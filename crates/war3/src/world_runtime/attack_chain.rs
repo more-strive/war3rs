@@ -65,6 +65,37 @@
 //! Execute 八臂/6f47f380 来源拷贝表}/e0340×2 {6f6716b0/6f6760d0 getter 族
 //! 五钉}/e0308 {6f677ef0 Unit_ReviveFinalize}/e0269 {6f67b5b0 owner 写
 //! 原语}）在库引用即闭零重证。本节纯登记零行为。
+//! **EV26 0x6f48/0x6f22 带收账（WSIM-W23 纯消费注记级 R301，2026-12-13；
+//! 单源＝`docs/evidence/e0340.md` 增补十六①，零行为改动）**＝0x6f48 带
+//! 攻击订单域两体：攻击订单可达/重定臂 FUN_6f480a00（624B/35blk；SEH 帧+
+//! cookie；门六 {[%THIS+0x20]&0x4000、[rec+0x20]&0x200、[+0x220]≤0、
+//! [+0x2bc]&[+0x2c0]==-1→FUN_6f044150 缺省访问器 join、FUN_6f40f820 目标查、
+//! vt+0x13c}；FUN_6f1b9690(param_1[3]) 订单错误对象→FUN_6f66e870→vt+0xb8→
+//! 6f47b720/6f47ad30→FUN_6f03e3a0 点等判→FUN_6f47adf0 射程→
+//! FUN_6f651900(rec,1,0)→**DAT_6fbe79fc COMISS CMOVBE 上钳 join（EV25 攻击
+//! 发起核同常量）**→FUN_6f475c40(&[+0x248],…)＋[+0x24c] 读站 0x6f480bbb→
+//! vt+0xec<0xc 门→[+0x70]&[+0x6c]==-1→FUN_6f891520→尾链 {6f47e510,
+//! 6f480c70,6f65daa0,6f476cc0}；−1 哨兵返值面＝攻击记录域对象〔类未定谳
+//! 维持〕）；攻击重定位/武器索引臂 FUN_6f481000（306B/12blk；param+0xc→
+//! {[EDX+0x38],[EDX+0x40]}→栈点；[+0x30] null→FUN_6f038ae0 惰取；
+//! FUN_6f6a0ad0(rec,1,0x40000001)→**FUN_6f186d70(node,&栈四CC imm
+//! 0x74757272)＝读法裁定 BE 'turr'**〔消费窗裁定＝'agl' tag 门 dword
+//! 0x2b61676c＝BE "+agl" 同族读法先例＋e0318 在库 join＝FUN_6f186d70 系
+//! SetUnitLookAt/ResetUnitLookAt 链原语（0x6f1f76e0→0x6f1f8680→0x6f186d70）；
+//! 全名 'turret' 拼写与附着点语义归按需串表取证〕；FUN_6f67c310(rec,0,&p1,
+//! &p2,[0x6fbb81d4])→[+0x20]|=0x4000000；FUN_6f476c20(this)→**[+0x2b8]
+//! 武器索引槽 join**；FUN_6f47ad70→DAT_6fbe79fc CMOVBE 钳→6f47ad30；
+//! FUN_6f03e260 点等判；[+0x20]&0x8000∧[+0x24c] 读站 0x6f4810dd 二次比较；
+//! [+0x20]|=0x200＋FUN_6f47fa00(this,0x6fb593bc,0)〔0x6fb593bc=0.1f＝e0327
+//! 在库浮点常量〕＋[rec+0x5c]&=0xfffffffe（bit0 清）＋[+0x20]|=0x4＝攻击
+//! 记录域对象）＝0x6f22 带击杀/功勋分配域：FUN_6f22d6b0（147B/10blk；
+//! vt+0xec→EBX<0xc 界；FUN_6f66ea60(this,1)→[EBP−0xc]；[+0x248]&0x10→
+//! [EBP−0x8]（CUnit 位串域 bit4 站 0x6f22d6da）；FUN_6f667100→[EBP−0x4]；
+//! 英雄门二件 {byte[+0x33]−0x41≤0x19（'A'..'Z'）∧[+0x5c]&0x40000000==0→
+//! FUN_6f667a20(this) 加值＝E-0257 增补七 byte33 家族 join＋EV25 6f67ead0
+//! 同极性 join}→分路 {[EBP−0x8]==0∧[EBP−0xc]==0→路A {+0x6c,+0x3c+4i}／
+//! 否则→路B {+0x34,+0x4+4i}＝功勋/经验双表候选〔ESI 容器对象类沿留〕}）。
+//! 本节纯登记零行为。
 
 use crate::script_runtime::trigger_events;
 use crate::world_runtime::attack_exec::{

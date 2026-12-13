@@ -95,6 +95,48 @@
 //! 归其域窗）。本节纯登记零行为；带内余 3 宿主（引闭 {6f3a0f50=
 //! e0335 注入体逐句/6f3a5da0=e0335 同形＋尾 6f356e50 恢复/6f3a6a70＝
 //! e0335 消费方链 [e+0x28]==1→6f373ac0→6f379120}）引用即闭零重证。
+//! **EV26 八 callee＋订单重推双体收账（WSIM-W23 纯消费注记级 R301，
+//! 2026-12-13；单源＝`docs/evidence/e0250.md` 增补二十二①②③＋
+//! `docs/evidence/e0340.md` 增补十六①②，零行为改动）**＝上节「下游八 callee
+//! 体级按需沿留」销账，右键分派核 FUN_6f3a62a0 下游全闭：定位族四薄壳＝
+//! p_flag 分岔委托（thiscall 栈参透传壳 39–54B/3blk）＝FUN_6f3bee50
+//! （[EBP+0x1c]==0→FUN_6f2760d0 else FUN_6f276530；RET 0x18）/FUN_6f3beee0
+//! （[EBP+0x18]==0→FUN_6f276350 else FUN_6f2767e0；RET 0x14）/FUN_6f3bef10
+//! （[EBP+0x1c]≠0→5 push→FUN_6f276880 else 4 push→FUN_6f276350；RET 0x18）/
+//! FUN_6f37cf00（[EBP+0x18]==0→FUN_6f2762b0 else FUN_6f276740；RET 0x14）＝
+//! **0x6f276xxx 命令/ESC 带推入 wrapper 簇选择**（FUN_6f680620 推入原语
+//! callers 面 {0x6f2760d0,0x6f276530} 在档 join＝e0250「命令消费带
+//! 0x6f216xxx／ESC 带 0x6f276xxx」上游面）；分派族四体＝旗打包模板族（同
+//! 模板 prologue 逐位重排 137–143B/1blk；源旗 word2 {bit4,bit2,bit3,bit1,
+//! bit0}＋word1 {bit11→0x100、bit16→0x20、bit18→0x4}→packed ESI→push
+//! {packed,&f2,&f1(,extra…)}→CALL）＝FUN_6f3ae540→FUN_6f69fcd0（RET 0x18）/
+//! FUN_6f3ae660→FUN_6f69feb0（RET 0x1c）/FUN_6f3ae5d0→FUN_6f69fda0（RET
+//! 0x20）/FUN_6f3ae780→FUN_6f6a02b0（RET 0x20）＝**UI 点单带 0x6f69xxx
+//! 推入族直达**（FUN_6f680620 callers {6f69fcd0,6f69fda0,6f69feb0,6f6a02b0}
+//! join；模板 asm 逐位排布以 raw 单源为准）。订单重推臂 FUN_6f5eb170
+//! （0x6f5e 单位行为带；413B/14blk）：[+0x5c]&4 门（清零→返 0）→值源三支
+//! {[+0x248]&8 置位→FUN_6f89c030→FUN_6f3f8270(1,1,0,1)→FUN_6f46f440
+//! （GetOrAdd 'AIab' join）→[ability+0x50]→FUN_6f3fa330(out)＝能力缺省值；
+//! 否则 FUN_6f5ea3f0(this,&cur,&target,ε 基址 CMOVZ {0x6fbeb6d0=
+//! 9.54699281e-05f,0x6fbeb6dc=0.000229095371f})／[0x6fb59478]=0x7f7fffff＝
+//! FLT_MAX 缺省哨兵}→vt+0xb8→FUN_6f03b720 取现点→FUN_6f03e260 现点等判：
+//! 等→**FUN_6f680620(this,0xd0012,vt+0xec(0),&p1,&p2,0,0,1,1)＝订单
+//! 0xd0012 直推**（e0250 推入原语 join）→OK→FUN_6f67e640(0xd0012,…)→
+//! FUN_6f662bf0→FUN_6f675d20 收尾；不等→能力面重推 {vt+0xa0/vt+0xec/
+//! vt+0x348}→FUN_6f680830→FUN_6f3f12b0(EDI,ESI,1)→FUN_6f675d20；0xd0012
+//! 订单业务名＝E-0340EV2 订单注册表 348 对在档域（名面按需沿留）。分派核
+//! caller 新站＝FUN_6f39a0e0 命令模式重入/重分派体（961B/63blk；0x6f3a 带
+//! 增量：[param_1+8]&1==0∧param_2≠0→FUN_6f3a62a0(param_1,param_2,0) 三参形
+//! 直调＝EV25 join 增量；param_2==4∧[iVar3]==0→FUN_6f3770b0(param_1,0)；
+//! param_2==0→FUN_6f356e50；DAT_6fbe4238=CGameState→FUN_6f1c3330([+0x28])→
+//! FUN_6f272380→FUN_6f1b9690→FUN_6f272610 链；站 0x6f39a370 [+0x24c] 未定谳
+//! 维持）。**中段管道现态更新**（e0250 L41 沿留①对账）＝本窗闭 0x6f5eb170＋
+//! 0x6f276xxx 簇四体＋八 callee wrapper 面；余上游 {0x6f1e8fd0/94b0/9710、
+//! 0x6f216530/600、0x6f69d0c0 群其余}按需沿留。选集清理臂 FUN_6f270d00 订单
+//! 面对齐（0x6f27 带；FUN_6f373c00(param_1,&snap,3,0,0xc,1,1,param_2==0,0)＝
+//! 预算 0xc 第 5 直调站＝e0335 预算面 join）＝选择域承载注 game_input/
+//! selection 系域窗零触碰（对齐归其域窗），本节只登记订单/分派域承载面。
+//! 本节纯登记零行为。
 
 use crate::world_runtime::motion_dispatch;
 

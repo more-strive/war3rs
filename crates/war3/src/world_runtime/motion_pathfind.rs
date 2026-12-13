@@ -102,6 +102,12 @@
 //!   沿留维持；0xa9-0xaa＝静态码源已闭（FUN_6f4791b0 单站位分＝EV25
 //!   增补十五①；文案运行期验证仍他机）/blighted/D2 活实例/R260 相机域
 //!   OnWheel＝他机/域窗原样（R292 沿留清单顺延 R300 起＝WSIM-W22 R299 注）。
+//!   EV26（R300 增补二十二）对账＝订单重推双体 {0x6f5eb170,0x6f270d00}＋
+//!   右键分派核下游八 callee wrapper 面＝订单/分派域承载（request_queue.rs
+//!   EV26 收账节 R301 落注）；e0250 L41 沿留①「中段管道」现态更新＝本窗闭
+//!   0x6f5eb170＋0x6f276xxx 簇四体，余上游 {0x6f1e8fd0/94b0/9710、
+//!   0x6f216530/600、0x6f69d0c0 群其余}按需；本档 callee 面无余量维持
+//!   （沿留清单指针顺延 R301 起＝WSIM-W23 R301 注）。
 
 use super::softfloat::{soft_add, soft_mul, soft_sqrt, soft_sub};
 

@@ -406,6 +406,81 @@
 //!   句柄双槽换装/6f0fa210 回收资格判定体 e0231 闭}＋六体在库引闭）＝
 //!   motion_pathfind.rs 沿留段本窗对齐。余量 66→38 宿主按带铺继续
 //!   （小带散布 22 带＝邻带成批候选 {0x6f65:4,0x6f28:4,0x6f27:3}）。
+//! ㉑ **五槽直调 181 宿主全清账＝第七铺 20 宿主体级＋18 在库引闭（22 带余量
+//!   38→0）**（⑳「余量 38 宿主按带铺继续」终铺清账；单源＝`docs/evidence/
+//!   e0340.md` 增补十六①②③④⑤＋`e0250.md` 增补二十二；raw ev26-a-bigband2
+//!   60 调用＋ev26-b-dispatch-callees 24 调用＋零桥 PE 直读五槽站 26 断言）：
+//!   域归属归类＝**0x6f27 带＝同步选集清理/对象链回调域**（FUN_6f270d00 同步
+//!   选集清理/重选臂〔"Sync remove dead %s %x:%x for player %d"@0x6f974a74＋
+//!   AUCUnitListNode TD@0x6fb88774＋'agl' tag 门＋DAT_6fbe40a8 id 表族＋
+//!   FUN_6f373c00(…,3,0,0xc,1,1,…) 预算 0xc 第 5 直调站＝e0262/e0335 join；
+//!   选择域承载注 game_input/selection 系＝域窗文件零触碰；订单面注＝
+//!   request_queue.rs EV26 收账节〕/FUN_6f27db90 对象链每帧回调〔vt+0xec∈
+//!   [0xc,0xf] 门＋0x6fbe4f94 容器挂节点〔域身份沿留〕＋node+0x20=
+//!   (([obj+0x248]>>4)^1)&1＝**CUnit+0x248 位串域 bit4 取反读法**＝e0254
+//!   L91「+0x92>>4」两读法并登＝勘正候选(b)〕）＋**0x6f28 带＝UI/选项屏域**
+//!   （勘正候选(a) 带域名修正＝EV24 0x6f29 同例第二例；FUN_6f282080 门控五槽
+//!   getter〔FUN_6f30e910()==0 放行形＋[this+0x258] 站 0x6f282090；0x6f2877b0
+//!   thunk 进入＝勘正候选(d)〕/FUN_6f28d100 Options 选项屏复位臂〔五子件
+//!   vt+0xd0＋6f29c180(0) EV24 join〕＝menuflow 侧承载＝MENU 域窗零触碰）＋
+//!   **0x6f5e 带＝单位行为/目标选举域**（勘正候选(a) 带域名修正＝「float 门」
+//!   措辞收窄）：FUN_6f5e9fd0/FUN_6f5ea100 最近目标选举门 A/B〔英雄排除门
+//!   byte[+0x33]−0x41≤0x19∨[+0x5c]&0x40000000；旗一致门 A（[+0x248]&4 XOR
+//!   [rec+0x10]）/旗要求门 B 异形；门限 0.037958961f（0x6fbb823c）/
+//!   1.28109634f（0x6fbb81d4）双钉；record {A:+0 界/+4 best/+8 obj/+0x10
+//!   旗cache, B:+0 旗要求/+4 旗cache/+8 min/+0xc max/+0x10 best/+0x14 obj}；
+//!   调用方谱沿留〕＋FUN_6f5eb170 单位行为订单重推臂〔订单 0xd0012 直推＝
+//!   订单域承载注 request_queue.rs EV26 收账节〕＋**0x6f3a 带＝右键命令分派
+//!   域增量**（FUN_6f39a0e0 命令模式重入/重分派体〔[param_1+8]&1==0∧
+//!   param_2≠0→FUN_6f3a62a0(param_1,param_2,0) 三参形直调＝**分派核 caller
+//!   新站**＝EV25 join 增量；站 0x6f39a370 [+0x24c] 未定谳维持〕＝订单/请求
+//!   域承载注 request_queue.rs）＋**0x6f48 带＝攻击订单域**（FUN_6f480a00
+//!   攻击订单可达/重定臂〔复合缺省对 [+0x2bc]&[+0x2c0]==-1→FUN_6f044150
+//!   join＋DAT_6fbe79fc 上钳 join＋[+0x24c] 读站 0x6f480bbb〕/FUN_6f481000
+//!   攻击重定位/武器索引臂〔[+0x2b8] join＋FUN_6f186d70(node,&栈四CC imm
+//!   0x74757272)＝**读法裁定 BE 'turr'**〔'agl' tag 门 dword 0x2b61676c＝BE
+//!   "+agl" 同族读法先例＋e0318 在库 join＝FUN_6f186d70 系
+//!   SetUnitLookAt/ResetUnitLookAt 链原语；全名 'turret' 拼写归按需串表
+//!   取证〕＋[+0x24c] 读站 0x6f4810dd〕＝attack_chain.rs 承载注）＋**0x6f22
+//!   带＝击杀功勋域**（FUN_6f22d6b0 击杀/功勋分配体〔byte33 英雄门 join＋
+//!   双路 {+0x6c,+0x3c+4i}/{+0x34,+0x4+4i}＝功勋/经验双表候选；ESI 容器
+//!   对象类沿留〕＝attack_chain.rs 承载注）＋**0x6f3d/0x6f40 带＝供给峰值域**
+//!   （FUN_6f3d8530 裸 delta 形〔stat [this+0x80]±→[this+0x248]=max(old,new)
+//!   站 0x6f3d8552；caller 0x6f4f1140〕/FUN_6f40a980 record delta 形＋减臂
+//!   〔delta=FUN_6f662900([EBP+0xc])＋NEG＋[EBX+0x248]=max 站 0x6f40a9b4；
+//!   callers {0x6f40a7d0 BuildQueue＋0x6f57/0x6f58 订单域四站}＝**e0340 L167
+//!   「+0x248 臂 delta=6f662900」更新体本尊定谳＝勘正候选(c) 裁定**〕＝
+//!   CPlayerWar3+0x248 供给峰值域三件成族 {6f23dac0 占用峰在档 join}＝
+//!   economy.rs 承载注）＋**其余带＝域界外只登记**（0x6f36 FUN_6f367980 尾跳
+//!   转发壳〔CGameUI 选集管理器槽域→vt+0x18〕＝e0313 case15 join＝selection
+//!   域窗零触碰／0x6f1c FUN_6f1ca740 世界重置清理体〔四缓冲零对＋玩家 0..0xb
+//!   环＋AVRCString TD@0x6fb7b51c〕＝e0213 join／0x6f25 FUN_6f251000 观察者
+//!   换席/共享位重置臂〔10 位环跳 9＋FUN_6f24d7b0/FUN_6f233e90/FUN_6f3618f0
+//!   三 join＋FUN_6f270d00 直调链〕＝玩家/观察者域按需／0x6f31 FUN_6f31cae0
+//!   UnitUIDef 析构体〔源路径串 …/UI/CUnitUIManager.cpp 行号 {0x153..0x157,
+//!   0x15b}＋TD 名面族〕＝勘正候选(a) 0x6f31 带域名修正＝UnitUIDef UI 管理
+//!   器域／0x6f39 FUN_6f391fa0 argless getter 孪生〔E8→6f398520;
+//!   MOV EAX,[EAX+0x250]; RET＝CDragScrollManager [+0x250] 候选不写死＝
+//!   e0335 域面 join〕／0x6f71/0x6f73 FUN_6f71e670 terrain ctx 平均混合核
+//!   〔16 位饱和形〕＋FUN_6f73fe30 脏矩形重建体〔FUN_6f725030 36 站族 join〕
+//!   ＝**lesson 61 铁证＝terrain ctx 同 disp32 偏移＝矩形坐标域非五槽域**＝
+//!   render 域承载候选零触碰只登记）。18 在库引闭锚注（0x6f23 {6f23dac0}／
+//!   0x6f27 {6f27d450}／0x6f28 {6f28b570,6f28c880}／0x6f32 {6f326ae0,
+//!   6f326b20}／0x6f36 {6f363020}／0x6f64 {6f64cae0,6f64cb40}／0x6f65
+//!   {6f652b80,6f652c80,6f656da0,6f65a140}／0x6f66 {6f666cd0,6f667900}／
+//!   0x6f3b {6f3bb8c0}／0x6f68 {6f685560}／0x6f69 {6f691240}）引用即闭零重证。
+//!   **五槽站七读法分域 +8 数据点**（lesson 61 延续）：{CUnit+0x248 分类位串
+//!   域（6f27db90 bit4 取反/6f5e9fd0·6f5ea100 bit2/6f5eb170 bit3/6f22d6b0
+//!   bit4）/CPlayerWar3+0x248 供给峰值域（6f3d8530/6f40a980 max 形）/
+//!   CGameUI+0x24c 选集管理器槽域（6f270d00/6f367980/6f1ca740/6f251000 经
+//!   FUN_6f34f3a0）/Options 子件槽域（6f28d100 {+0x250,+0x254,+0x258}）/
+//!   攻击记录域（6f480a00/6f481000 [+0x24c]）/terrain ctx 矩形域（6f71e670/
+//!   6f73fe30）/UnitUIDef 成员域（6f31cae0）/argless getter 站（6f391fa0
+//!   [+0x250]/6f282080 [+0x258]）/未定谳（6f39a0e0 [+0x24c]）}。**勘正候选
+//!   四件登记**（原文不回改其节为准）：(a) 增补八①带域名修正三则；(b) e0254
+//!   L91「+0x92>>4」vs 本体 [obj+0x248] 位4 取反两读法并登；(c) e0340 L167
+//!   更新体本尊＝FUN_6f40a980；(d) e0287ev2 thunk 形坐实。181 宿主带铺
+//!   **全清账**（余量 38→0；逐宿主业务名精化按需＝消费窗沿留）。
 
 use std::collections::BTreeMap;
 
