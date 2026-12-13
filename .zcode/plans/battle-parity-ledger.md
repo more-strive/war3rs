@@ -4571,3 +4571,15 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证（定向；全量未跑〔多窗口令〕）**：修复驱动 GPU 读回＝**俯视白 19.2%→0.0%＋地面白 4.1%→0.0%**（R283/R287「HUD 白字≈4%」归因一并勘正＝近处白垫树；HUD 面零贡献）＝树冠 Ashenvale 树皮真纹理；SCENE-ENTITIES 109/109 loadfail=0 零回归＝回滚探针后干净树 build EXIT=0＋lib 1128/1128＋camera_tick 10/10＋battle_camera_fog 6/6＋render_team_color_e0279 19/19＋rustfmt 三件幂等＋check EXIT=0＝零 War3.exe 启动/attach、零运行期探针、零视觉判读。
 - **账目**＝crates/war3/src/render/{entity_model_source.rs,game_frame.rs,world_scene.rs}＋docs/tracks/tr-battle.md（前沿行 R289 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-treefix-w-20261213.md＝探针/bin/PNG 留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
 - **沿留移交（R290 起）**＝①引擎 tileset→树纹理族映射表（多 tileset 域）＋Blight 变体切换（E-0259/E-0278 域）②replaceable 1/2 队色 per-instance 施加（运行期槽面）③HUD 面按勘正后口径独立沿留④R279/R281 清单原样。
+
+## R290（2026-12-13 CAM-OVLSRC-W overlay 覆盖源勘误候选取证窗（开工实读前沿 R289＝CAM-TREEFIX-W 96322bef 本班顺延零撞号；REA ev30-a/b 两 job 零 isError＋MPQ wpm 字节域扫描；零 crates、零 War3.exe 启动/attach、零运行期探针、零视觉判读）——**E-0298「wpm 装载字节源」绑定勘误候选实锤＝覆盖真源＝ctx+0x17c 角点数组（w3e 角面域）**）
+
+- **face 修正（两源对合后撤回原 face）**：R290 原 face＝TileSlot 真纹理档——撤回依据＝①E-0252 勘正 1（assembly 级定谳）：20 桶纹理＝**纯色纹理**（FUN_6f703410 色表惰建），overlay mesh＝纯色覆盖/显示层非 tile 贴图 pass（TileSlot 档无引擎对应物）；②DotA wpm 字节值域语义实证＝**寻路旗标**（262,144 子格全谱：lo 半 {0:187152 全阻, 8:14944 fly-only, 10(0xA):24464, 14(0xE):35584 walk+fly+build}；hi 半 {0,4,6,12(0xC),14} 建造/变体旗域）＝war3map.wpm＝寻路图。「不写猜测回退」纪律执行。
+- **引擎覆盖源链（ev30-a）**：FUN_6f7178d0（ctx+0x970&4 门）→FUN_6f725030→覆盖环＝FUN_6f7250b0(uVar12,uVar9,…)/FUN_6f725150（**坐标形**——x/y 实参非字节）→FUN_6f726960。
+- **FUN_6f726960 体级（ev30-b）＝字节级定谳**：覆盖字节＝`*(u32*)(ctx+0x17c + (ctx+0xbc)*y + x)`（**ctx+0x17c 角点 u32 数组**、0xbc=角 stride）按 4×12B 模板（DAT_6fa581e0 掩码/DAT_6fa581e4 移位/DAT_6fa581e8 位门；值&0x40=白旗 bVar1）拆位组装——**纯内存角面读零 MPQ 读取站**；FUN_6f7178d0/FUN_6f726960/覆盖环与 war3map.wpm 零读取关系（引擎 wpm 消费=寻路面 FUN_6f6cf930 族独立域）。
+- **勘误候选实锤（归归属窗裁定）**：E-0298 消费刀② OverlayFace「wpm 装载字节源」绑定＝覆盖域源误绑（wpm=寻路图；覆盖真源=ctx+0x17c 角点数组＝w3e 角面 rec 域装载）＝e0298 档勘误＋OverlayFace 装载源改 w3e 角面。
+- **类实参面（未决② 收窄）**：拆位模板值&0x40=白旗（alpha 面）——引擎类实参（DAT_6fbed4e0[桶*4+类] 的类）沿留收窄为 alpha 类选择面候选。
+- **DotA 覆盖域谱（修复窗消费面）**：(lo,hi) 对谱 (0,4)=127,524/(0,6)=59,628/(8,0)=8,936/(8,4)=6,008/(10,12)=24,268/(14,12)=29,072/(10,14)=180/(14,14)=6,512/(10,0)=16＝纯色 alpha 色洗谱域。
+- **验证**：干净树维持（零 crates 触碰）；REA 两 job 零 isError；零 War3.exe 启动/attach、零运行期探针、零视觉判读。班中实录＝face 修正一次（TileSlot→勘误候选）＝两源对合撤回（不写猜测回退纪律）。
+- **账目**＝docs/tracks/tr-battle.md（前沿行 R290 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋evidence/{jobs/ev30-a-ovlsrc.json,ev30-b-26960.json,raw/out-…-ev30-{a,b}-*.json}＋任务记录 .zcode/plans/cam-ovlsrc-w-20261213.md＝扫描脚本留 .local（cam-ev3）不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
+- **沿留移交（R291 起）**＝①overlay 真色洗修复面（OverlayFace 装载源改 w3e 角面 rec 域＝下一写码窗）②e0298 勘误裁定（归归属窗）③R289 沿留清单原样（tileset 映射表/Blight 变体/队色 per-instance）④R279 清单余项（类实参未决②收窄为 alpha 类选择面候选）。

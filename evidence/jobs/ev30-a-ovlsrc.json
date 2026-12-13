@@ -1,0 +1,18 @@
+{
+ "name": "ev30-a-ovlsrc",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f7178d0",
+     "0x6f71f0c0",
+     "0x6f7250b0"
+    ]
+   }
+  },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f7178d0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f7178d0" } }
+ ]
+}
