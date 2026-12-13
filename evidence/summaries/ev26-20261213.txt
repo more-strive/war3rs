@@ -1,0 +1,72 @@
+WSIM-EV26 对局线沿留续取证窗 静态探针摘要（evidence/parsers/probe_wsim_ev26_static.py）
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw ev26-a = out-20261213052915-ev26-a-bigband2-qnxk.json sha256=dd7d384ed0a5bc193c93e574d38334161ff77cdad0af103363f4e018385d06fa
+raw ev26-b = out-20261213052929-ev26-b-dispatch-callees-4jau.json sha256=8c412f956af85c30593105170879a3df57b140a5a2ff5502d390d7f71f3d5878
+在库 raw join：out-20261212044038-e0340z-ev3-5slot-atnw.json（e0340z 五槽普查）＋.local/wsim-ev16/slot5_hosts.json（ev16 census 派生）
+
+断言 327/327 PASS
+
+体级 28 宿主（job ev26-a 20＋ev26-b 8）体界/块数：
+  FUN_6f1ca740: 243B/10blk [0x6f1ca740,0x6f1ca832)
+  FUN_6f22d6b0: 147B/10blk [0x6f22d6b0,0x6f22d742)
+  FUN_6f251000: 459B/21blk [0x6f251000,0x6f2511ca)
+  FUN_6f270d00: 1418B/99blk [0x6f270d00,0x6f271289)
+  FUN_6f27db90: 128B/5blk [0x6f27db90,0x6f27dc0f)
+  FUN_6f282080: 24B/3blk [0x6f282080,0x6f282097)
+  FUN_6f28d100: 143B/5blk [0x6f28d100,0x6f28d18e)
+  FUN_6f31cae0: 1035B/72blk [0x6f31cae0,0x6f31ceea)
+  FUN_6f367980: 21B/1blk [0x6f367980,0x6f367994)
+  FUN_6f391fa0: 12B/1blk [0x6f391fa0,0x6f391fab)
+  FUN_6f39a0e0: 961B/63blk [0x6f39a0e0,0x6f39a32c)
+  FUN_6f3d8530: 68B/3blk [0x6f3d8530,0x6f3d8573)
+  FUN_6f40a980: 86B/5blk [0x6f40a980,0x6f40a9d5)
+  FUN_6f480a00: 624B/35blk [0x6f480a00,0x6f480c6f)
+  FUN_6f481000: 306B/12blk [0x6f481000,0x6f481131)
+  FUN_6f5e9fd0: 197B/13blk [0x6f5e9fd0,0x6f5ea094)
+  FUN_6f5ea100: 219B/15blk [0x6f5ea100,0x6f5ea1da)
+  FUN_6f5eb170: 413B/14blk [0x6f5eb170,0x6f5eb30c)
+  FUN_6f71e670: 343B/11blk [0x6f71e670,0x6f71e7c6)
+  FUN_6f73fe30: 629B/25blk [0x6f73fe30,0x6f7400a4)
+  FUN_6f37cf00: 39B/3blk [0x6f37cf00,0x6f37cf26)（八 callee，非 census 宿主）
+  FUN_6f3ae540: 137B/1blk [0x6f3ae540,0x6f3ae5c8)（八 callee，非 census 宿主）
+  FUN_6f3ae5d0: 143B/1blk [0x6f3ae5d0,0x6f3ae65e)（八 callee，非 census 宿主）
+  FUN_6f3ae660: 140B/1blk [0x6f3ae660,0x6f3ae6eb)（八 callee，非 census 宿主）
+  FUN_6f3ae780: 143B/1blk [0x6f3ae780,0x6f3ae80e)（八 callee，非 census 宿主）
+  FUN_6f3bee50: 42B/3blk [0x6f3bee50,0x6f3bee79)（八 callee，非 census 宿主）
+  FUN_6f3beee0: 39B/3blk [0x6f3beee0,0x6f3bef06)（八 callee，非 census 宿主）
+  FUN_6f3bef10: 54B/3blk [0x6f3bef10,0x6f3bef45)（八 callee，非 census 宿主）
+
+五槽站机械对拍（e0340z matches＋PE 直读 disp32，站指令 8b/modrm/disp32）：
+  FUN_6f1ca740: ['0x24c']
+  FUN_6f22d6b0: ['0x248']
+  FUN_6f251000: ['0x24c']
+  FUN_6f270d00: ['0x24c']
+  FUN_6f27db90: ['0x248']
+  FUN_6f282080: ['0x258']
+  FUN_6f28d100: ['0x250', '0x254', '0x258']
+  FUN_6f31cae0: ['0x24c']
+  FUN_6f367980: ['0x24c']
+  FUN_6f391fa0: ['0x250']
+  FUN_6f39a0e0: ['0x24c']
+  FUN_6f3d8530: ['0x248']
+  FUN_6f40a980: ['0x248']
+  FUN_6f480a00: ['0x24c']
+  FUN_6f481000: ['0x24c']
+  FUN_6f5e9fd0: ['0x248', '0x248']
+  FUN_6f5ea100: ['0x248', '0x248']
+  FUN_6f5eb170: ['0x248']
+  FUN_6f71e670: ['0x258', '0x248']
+  FUN_6f73fe30: ['0x258']
+  八 callee：五槽站零命中（非 census 宿主自洽）
+
+R4 带铺账面：余带 22 带宿主和 38＝job 20＋在库引闭 18；0x6f36 直调二 {6f363020,6f367980}（vtable 宿主三件外）；0x6f66 直调二 {6f666cd0,6f667900}（6f6693e0=CUnit vt+0x114 vtable 宿主外）。
+
+R5 常量钉值（PE 直读）：
+  [0x6fb59478] = 0x7f7fffff
+  [0x6fbb81d4] = 0x3fa3faf7
+  [0x6fbb823c] = 0x3d1b7adb
+  [0x6fbeb6d0] = 0x38c83707
+  [0x6fbeb6dc] = 0x39703952
+  'Sync remove dead %s %x:%x for player %d' @ 0x6f974a74
+  '.?AUCUnitListNode@@' TD 串 @ 0x6fb88774
+  6f481000 栈四CC imm 0x74757272＝内存序 'rrut'／BE 读法 'turr'（两读法并登）
