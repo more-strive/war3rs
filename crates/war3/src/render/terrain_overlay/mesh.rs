@@ -74,33 +74,11 @@ impl OverlayFace {
             .map(|(a, b)| (f32::from_bits(a), f32::from_bits(b)))?;
         let z_model = super::super::world_scene::TerrainZModel::from_terrain_data(&data)?;
         let subgrid = OverlaySubgrid::from_w3e_dims(data.width, data.height);
-        // 覆盖字节源（R291 勘误消费）：w3e 角面 rec0 模板拆位（R290 ev30-a/b
-        // 字节级定谳——FUN_6f726960＝ctx+0x17c 角点 u32 按 4×12B 模板拆位；
-        // 旧 wpm 装载字节源＝寻路图误绑〔勘误候选归归属窗〕）。
+        // 覆盖字节源（R305 正名：引擎 ctx+0x19c memset 0 装载期空——
+        // R297/R300 定谳 rec0 模板源非引擎等价；运行期放置域写入＝沿留）。
         let tile_w = (data.width - 1) as usize;
         let tile_h = (data.height - 1) as usize;
-        let mut cov_bytes = vec![0_u8; tile_w * tile_h];
-        for ty in 0..tile_h {
-            for tx in 0..tile_w {
-                let idx = (ty * data.width as usize + tx) as u32;
-                let rec = crate::render::terrain_normal::CornerRecordLoad::from_w3e(
-                    idx,
-                    data.width,
-                    &parsed.tiles[idx as usize],
-                    origin,
-                );
-                let rec0 = rec.rec0;
-                let b0 = (rec0 & 0x0000_00ff) as u8;
-                let b1 = ((rec0 & 0x0000_ff00) >> 8) as u8;
-                let b2 = ((rec0 & 0xff00_0000) >> 24) as u8;
-                let b3 = ((rec0 & 0x00ff_0000) >> 16) as u8;
-                let white = (b0 & 0x40) | (b1 & 0x40) | (b2 & 0x40) | (b3 & 0x40);
-                let base = if white != 0 { 0 } else { b0 };
-                cov_bytes[ty * tile_w + tx] = base | b1 | b2 | b3;
-            }
-        }
-        // 子格展开（引擎 ctx+0x19c＝子格域：每 tile 4×4 子格共享 tile 覆盖字节
-        // ——FUN_6f7250b0 子格坐标经 FUN_6f726960 世界换算回 tile 角点）。
+        let cov_bytes = vec![0_u8; tile_w * tile_h];
         let mut cov_sub = vec![0_u8; subgrid.width as usize * subgrid.height as usize];
         for ty in 0..tile_h {
             for tx in 0..tile_w {

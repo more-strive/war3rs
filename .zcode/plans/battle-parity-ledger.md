@@ -4716,3 +4716,10 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**：零 crates 触碰（纯取证窗）；ev32-a raw 在库消费零新 job＝零 War3.exe 启动/attach、零运行期探针、零视觉判读。
 - **账目**＝docs/tracks/tr-battle.md（前沿行 R304 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-placement-w-20261213.md＝探针留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
 - **沿留移交（R305 起）**＝①OverlayFace 放置域承载落码（本窗契约＝修复窗首选）②footprint 位图 SLK 列对应面取证③Blight 变体＋tileset 映射表＋队色 per-instance＋R279 清单余项。
+
+## R305（2026-12-13 CAM-OVLEMPTY-W overlay 装载期空承载正名窗（开工实读前沿 R304＝CAM-PLACEMENT-W 2d85e989 本班顺延零撞号；R303/R304 已落库零重录；零 crates 行为面净变化＝装载期空对齐、零 War3.exe 启动/attach、零运行期探针、零视觉判读）——落 R304 沿留＝OverlayFace 覆盖字节源正名＝装载期空（引擎 ctx+0x19c memset 0 对齐）替代 rec0 模板拆位误绑源退役）
+
+- **落码（一件）**：`terrain_overlay/mesh.rs`＝OverlayFace::from_map_file 覆盖字节源改 **装载期空**（`vec![0_u8; tile_w * tile_h]`＝引擎 ctx+0x19c memset 0 对齐＝R297/R300 定谳覆盖域装载期空语义）；rec0 模板拆位退役（R290/R297/R300 勘误消费完成＝非引擎等价源面退役）。
+- **验证（定向；全量未跑〔多窗口令〕）**：cargo build EXIT=0 零 warning＋lib **1128/1128**＋零行为面净变化（R302 门控已回退＝视觉面不变）＝零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+- **账目**＝crates/war3/src/render/terrain_overlay/mesh.rs＋docs/tracks/tr-battle.md（前沿行 R305 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-ovlempty-w-20261213.md＝探针留 .local 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
+- **沿留移交（R306 起）**＝①OverlayFace 放置域承载落码＝footprint pathing 位图 SLK 列对应面取证＋write_coverage_tile API 声明（R304 契约消费＝修复窗首选）②Blight 变体＋tileset 映射表（R289 沿留）＋引擎类实参（未决② R295 关闭＝静态类表定谳）③队色 per-instance（R293 沿留）④R279 清单余项。
