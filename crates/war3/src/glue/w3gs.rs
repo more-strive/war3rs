@@ -44,7 +44,13 @@ pub const OP_PING_FROM_HOST: u8 = 0x01;
 /// state<3∧`[node+0x244]==0` 本地支→写带 movdqu GUID 16B 站 0x6f8606ed→
 /// slot40 虚调用站 0x6f8607b5→`FUN_6f8507a0`＝kind 0x19 名串广播（ev9 壳表
 /// join＝非释放定谳）站 0x6f8607c8；远端支（op 0x02，`+0x244!=0`）走
-/// `FUN_6f8504b0` kind 0x10 直呼）。
+/// `FUN_6f8504b0` kind 0x10 直呼。E-0341 增补 EV14 事实E14-②：`FUN_6f8507a0`
+/// 装载全形＝{u16 len≤0x80, bytes} 门站 0x6f8507ca→memcpy 站 0x6f8507e2→
+/// push 0x19 站 0x6f8507f3→`FUN_6f84ca80` 站 0x6f8507f5＝130B 串面（与本 op
+/// `sub esp,0xa0` 130B 缓冲对合）；`FUN_6f8504b0` 装载全形精化＝ev25-d 在库
+/// raw join 0x10 支装配＋体级 E8 勘正＝ev25-d 伪码部分截断＝体续 kind 0x14 支
+/// （站 0x6f850590/0x6f850594）＋kind 0x15 支（站 0x6f850633/0x6f850635）＝
+/// 三壳三支同宿 {0x10,0x14,0x15}）。
 pub const OP_SLOTINFOJOIN: u8 = 0x04;
 /// H→C 拒绝加入（E-0325；cb2 op 0x05 接收臂体级＝E-0341 增补 EV13 事实E13-②
 /// 退出通知臂〔衍生命名〕：载荷 u32（reader 0x6f866440）→state<3∧
@@ -64,8 +70,14 @@ pub const OP_COUNTDOWN_START: u8 = 0x0A;
 pub const OP_COUNTDOWN_END: u8 = 0x0B;
 /// H→C 聊天（E-0325；cb2 op 0x0f 接收臂体级＝E-0341 增补 EV13 事实E13-②
 /// 聊天解析转发 thunk：头 `55 8b ec 6a 00 ff 75 10` 四参 push 0 形→尾 E8
-/// 0x6f86082e→`FUN_6f862570`＝EV7 callers 表 join「聊天解析」（862570 自身
-/// 体级沿留维持））。
+/// 0x6f86082e→`FUN_6f862570`＝EV7 callers 表 join「聊天解析」。E-0341 增补
+/// EV14 事实E14-②：862570 体级全闭＝reader 构造 `FUN_6f865b10`＋载荷长门
+/// len≤0x100 站 0x6f862642＋param_4 限频支 interval=max(1000, len×1000÷32)
+/// →`FUN_6f845120` thiscall [ebx+0x50]（EV6 事实㉟ 限频槽 join，返 0 即弃）
+/// →`FUN_6f85dc30` 宿主查找（ECX=0x6fbf1438＝EV31 join）→dst-slot 匹配→
+/// 自/宿门→`FUN_6f850830(dst_slot, ptr, len)`＝kind 0x20 聊天消息事件站
+/// thiscall [node+0x58]（L781 join 实体化）→dtor [0x6f952120]＝op 0x0f
+/// 转发 thunk 消费端全链闭合）。
 pub const OP_CHAT_FROM_HOST: u8 = 0x0F;
 pub const OP_REQJOIN: u8 = 0x1E;
 pub const OP_LEAVEGAME: u8 = 0x21;
@@ -86,13 +98,20 @@ pub const OP_PONG_TO_HOST: u8 = 0x46;
 /// 匹配→`[node2+0x80]|=1`（站组 0x6f860e12/2b/30；自票守卫 0x10000 位）→
 /// `FUN_6f8509f0(pid)`＝kind 0x18 wrapper 新钉（`6a 18` @0x6f8509fd→
 /// `FUN_6f84cfc0` ret 4）→`FUN_6f859e60` 全员检查〔e0325 增补二 join＝全员
-/// bit0 置齐→850780(1)→c620(7) 全员就绪〕）。
+/// bit0 置齐→850780(1)→c620(7) 全员就绪〕。E-0341 增补 EV14 事实E14-③：
+/// wrapper 体形精化＝单参 byte 存本帧再传址（`mov eax,[ebp+8]`/`mov
+/// [ebp+0xb],al`/`lea eax,[ebp+0xb]`/push）＝载荷实参非空；writer
+/// `FUN_6f83f0d0`＝`movzx eax,[edx]`→`FUN_6f04dfa0` push-byte＝kind 0x18
+/// wire 载荷定谳＝[u8 pid]）。
 pub const OP_PLAYERLOADED: u8 = 0x08;
 /// H→C 空回合帧（`[u16 gap]`，事实⑨ `0x0C` 支；接收臂体级＝E-0341 增补
 /// EV11 事实E11-⑥：wire 0x0C/0x48 输入臂 thunk 对 `FUN_6f861800`〔`6A 0C`
 /// @0x6f861803→call `FUN_6f8628a0` @0x6f861810〕＝e0325「{0x1e,0x1f} 输入
 /// 臂」实体化；`FUN_6f8628a0` 第三 caller 站＝EV12-② wire-op 预分派宿主
-/// `FUN_6f861520` case 0x0C·0x48 臂 E8 @0x6f8615c6）。
+/// `FUN_6f861520` case 0x0C·0x48 臂 E8 @0x6f8615c6。E-0341 增补 EV14
+/// 事实E14-①：thunk 体 25B 全形＝`push 0x0c`＋`push 0`＋三参直转 call＋
+/// `ret 0xc`＝`FUN_6f8628a0` 五参形 {p1,p2,p3,0,kind}＝一体三 kind
+/// {0x0c, 0x2a, 0x48}（E10-⑥ 兼抛 kind 0x2a 站 0x6f862c70 同体对合）。
 pub const OP_TURN_EMPTY: u8 = 0x0C;
 /// H→C lag 投票对 A（载荷未决④，不结构化）。
 pub const OP_LAG_VOTE_A: u8 = 0x10;
@@ -103,7 +122,13 @@ pub const OP_LAG_VOTE_A: u8 = 0x10;
 /// bit1 清→会话计数归零→state setter 7〔EV4 (j) join〕＝lag 解算收尾回
 /// state7）。
 pub const OP_LAG_VOTE_B: u8 = 0x11;
-/// H→C Router ping（`[u8]`，事实⑩ `0x6f8601c0`）。
+/// H→C Router ping（`[u8]`，事实⑩ `0x6f8601c0`；cb2 op 0x14 接收臂体级＝
+/// E-0341 增补 EV14 事实E14-① lag 换链 +0x44 {1→7} 写臂：持图旗 test
+/// `[eax+0x80],0x100000` 站 0x6f86024f＝置位→跳过链处理（EV22 join）→
+/// 索引表 [+0x114]/[+0x118] 换链 walk→`cmp [edi+0x44],1` 站 0x6f860295＋
+/// `mov [edi+0x44],7` 站 0x6f86029b＝+0x44 域 {1→7} 写＝E13-② 三写路
+/// {862d90 委托/0x13 常量/0x1c 载荷} 扩谱第四写路→尾链 `FUN_6f862510`/
+/// `FUN_6f8560f0` 两 callee 体级未逐＝沿留）。
 pub const OP_ROUTER_PING: u8 = 0x14;
 /// H→C 踢出（空载荷，事实⑩ `0x6f86ac00`）。
 pub const OP_KICK: u8 = 0x1B;
@@ -123,33 +148,69 @@ pub const OP_ACTION: u8 = 0x26;
 pub const OP_ACK: u8 = 0x27;
 /// C→H 对局内 ping（空载荷，事实⑩ `0x6f857510`）。
 pub const OP_PING_TO_ROUTER: u8 = 0x29;
-/// H→C 起传指令（`[u32 file_idx][u8 slot][u32 offset]`，事实⑧ `0x6f866df0`）。
+/// H→C 起传指令（`[u32 file_idx][u8 slot][u32 offset]`，事实⑧ `0x6f866df0`；
+/// cb2 op 0x3e 接收臂体级＝E-0341 增补 EV14 事实E14-① STARTUPLOAD ack 臂
+/// （FUN_6f85fd70＝e0325 L142 对合）：[rec+0x248]=帧 u32 新钉站 0x6f85fe7c
+/// ＝下片起点 offset 域＝下载记录第四域写＋供者 slot byte 存站 0x6f85fe73
+/// ＋首波 8 计数站 0x6f85fe82×`FUN_6f85bdb0` 站 0x6f85fe95 join 复钉＋
+/// [rec+0x240]=2 站 0x6f85fe66（E10 kind dword join 复钉）＋fallback
+/// `FUN_6f85bec0`）。
 pub const OP_UPLOAD_START: u8 = 0x3E;
-/// H→C 下载指令（`[u32 file_idx][u8 slot]`，事实⑧ `0x6f866dd0`）。
+/// H→C 下载指令（`[u32 file_idx][u8 slot]`，事实⑧ `0x6f866dd0`；cb2 op 0x3f
+/// 接收臂体级＝E-0341 增补 EV14 事实E14-① STARTDOWNLOAD ack 臂（FUN_6f85fc50
+/// ＝e0325 L143 对合）：[rec+0x240]=4 站 0x6f85fd43（E10 join 复钉落位）＋
+/// 完成门 `[rec+0x214]≤[rec+0x23c]`＝已收≥总长→fallback）。
 pub const OP_DOWNLOAD_START: u8 = 0x3F;
-/// H→C 下载进度 16B 块（未决②，不结构化）。
+/// H→C 下载进度 16B 块（未决②→类型身份已闭＝E-0341 增补 EV14 事实E14-①：
+/// cb2 op 0x40 接收臂体级＝DistFileProgress kind 0x2c 转发臂（`FUN_6f850320`
+/// 载荷转发站 0x6f85fbff＝E10-⑦ join＋typed-free）＋SEH TD 名新钉
+/// `.?AUDISTFILEPROGRESS@Net@@` @0x6fb8a958＝载荷对象类型定谳；wire 16B 块
+/// 字段结构仍未逐＝「不结构化」维持）。
 pub const OP_DOWNLOAD_PROGRESS: u8 = 0x40;
 /// C→H MAPCHECK 反向 echo（与 `0x3D` 同构，Router 中段未决②）。
 pub const OP_MAPCHECK_ECHO: u8 = 0x41;
-/// C→H 地图分片（`[u8 src][u8 dst][u32 idx][u32 crc][u16 len]+data`）。
+/// C→H 地图分片（`[u8 src][u8 dst][u32 idx][u32 crc][u16 len]+data`；cb2 op
+/// 0x43 接收臂体级＝E-0341 增补 EV14 事实E14-① 收片臂 e0325 L144 精化：
+/// 载荷长门 len≤0x5a2 站 0x6f85e734 字节落位＋完成支 [rec+0x240]=1 站
+/// 0x6f85e92c＝回置 idle→crc 门 [rec+0x21c]→`FUN_6f84f7a0` 落盘→
+/// `FUN_6f850280`→**码≠1 才写 [rec+0x240]=5 站 0x6f85e9b6**＝「置 5」
+/// persist 门控精化＝5 非完成态常态＋体 E8 谱 10 调用＝E10-③ esi 源 join
+/// 对合）。
 pub const OP_MAPPART: u8 = 0x43;
-/// C→H 分片 ACK（`[u8 src][u8 dst][u32 idx][u32 offset]`）。
+/// C→H 分片 ACK（`[u8 src][u8 dst][u32 idx][u32 offset]`；cb2 op 0x44 接收
+/// 臂体级＝E-0341 增补 EV14 事实E14-① ACK 续发臂：门 `[rec+0x240]==2 ∧
+/// [rec+0x244]==帧 src`→供者 `FUN_6f85cb40`→elem≠0→`FUN_6f85bdb0` 站
+/// 0x6f85eaca 单次续发＝非 8 计数＋`ret 0xc`）。
 pub const OP_MAPPART_ACK: u8 = 0x44;
-/// C→H 分片 NOT OK（`[u8 src][u8 dst][u32 idx]`）。
+/// C→H 分片 NOT OK（`[u8 src][u8 dst][u32 idx]`；cb2 op 0x45 接收臂体级＝
+/// E-0341 增补 EV14 事实E14-① NOT OK 回退臂＝e0325 L145 对合＋[rec+0x248]=0
+/// 清零站 0x6f85eb9a 新钉＝{回 1/清供者/清 offset 三写＋`FUN_6f85bec0` 重
+/// 发}＋`ret 0xc`）。
 pub const OP_MAPPART_NOTOK: u8 = 0x45;
 /// H→C 有 pending 回合帧（`[u16 gap][u16 crc16][data]`，事实⑨ `0x48`；接收
 /// 臂体级＝E-0341 增补 EV11 事实E11-⑥：输入臂 thunk `FUN_6f861820`〔`6A 48`
 /// @0x6f861823→call `FUN_6f8628a0` @0x6f861830〕，与 0x0C 臂同形对偶；第二
-/// 到达路＝EV12-② `FUN_6f861520` case 0x48 臂 E8 @0x6f8615c6 同站）。
+/// 到达路＝EV12-② `FUN_6f861520` case 0x48 臂 E8 @0x6f8615c6 同站。E-0341
+/// 增补 EV14 事实E14-①：thunk 体 25B 全形同 0x0C 臂＝8628a0 五参形一体三
+/// kind {0x0c,0x2a,0x48}）。
 pub const OP_TURN_PENDING: u8 = 0x48;
-/// H→C 状态对（未决⑤，不结构化；cb2 op 全表登记＝EV12-② `50→FUN_6f8616b0`，
-/// 体级未逐＝EV12 沿留）。
+/// H→C 状态对（未决⑤→0x50 半边已实体化＝E-0341 增补 EV14 事实E14-①：cb2
+/// op 0x50 handler＝`FUN_6f8616b0` 直转壳 23B 全形＝push 0＋三参直转
+/// `FUN_6f8627c0`（站 0x6f8616be）＋ret 0xc＝E12-② 臂族 join 实体化＝非独
+/// 立 handler 体；8627c0 语义臂＝0x100000 持图旗门＋state 过滤 {p4==0→
+/// {7,8}, else 10}（E12-② join）。e0325 未决⑤ 0x50 实体化；wire 载荷仍不
+/// 结构化）。
 pub const OP_STATE_PAIR_50: u8 = 0x50;
-/// H→C 状态对（未决⑤，不结构化；cb2 op 全表登记＝EV12-② `51→FUN_6f862060`，
-/// 体级未逐＝EV12 沿留）。
+/// H→C 状态对（未决⑤→0x51 半闭＝E-0341 增补 EV14 事实E14-①：cb2 op 0x51
+/// handler＝`FUN_6f862060` 持图旗门转发臂＝持图旗必置门站 0x6f862067＋锁级
+/// 0 变体＋`FUN_6f8857f0` thiscall(node+0x10) 站 0x6f8620b7 未名转发（载荷
+/// [u32][u32] e0325 L169 join）＋[node+0x14] 门站 0x6f8620bc；8857f0 体级
+/// 未逐＝沿留。e0325 未决⑤ 0x51 部分闭＝余量移交；wire 载荷仍不结构化）。
 pub const OP_STATE_PAIR_51: u8 = 0x51;
 
-/// 地图分片数据上限（`0x5a2`，发送/Client 收/Router 收三处独立门，事实⑧）。
+/// 地图分片数据上限（`0x5a2`，发送/Client 收/Router 收三处独立门，事实⑧；
+/// Client 收门字节落位＝E-0341 增补 EV14 事实E14-① op 0x43 收片臂 `cmp
+/// ebx,0x5a2; ja` 站 0x6f85e734）。
 pub const MAP_CHUNK_MAX: usize = 0x5A2;
 /// `0x3D` 收包文件长上限（8 MiB，`0x6f85f970` 门）。
 pub const MAP_CHECK_MAX_SIZE: u32 = 0x80_0000;
@@ -164,7 +225,8 @@ pub const TURN_RECV_MAX_DATA: usize = 0x5AC;
 pub const ACK_MAX_GROUPS: usize = 0x60;
 /// Client 本地输入 journal 槽数（64 槽环，事实⑨）。
 pub const TURN_JOURNAL_SLOTS: usize = 0x40;
-/// 首波在途分片数（`mov [ebp+8],8` 循环，事实⑧）。
+/// 首波在途分片数（`mov [ebp+8],8` 循环，事实⑧；op 0x3e 臂站 0x6f85fe82
+/// `c7 45 08 08 00 00 00`＝E-0341 增补 EV14 事实E14-① join 复钉）。
 pub const MAP_FIRST_WAVE_CHUNKS: u8 = 8;
 /// lag 累计 cap（`0xafc8` = 45000 ms，事实⑨/⑩；E12-② lag 截止延长臂
 /// `[node+0x88]`=min(0xafc8,max(old,new)) @0x6f8618da 同值 join＝EV7 (n)）。

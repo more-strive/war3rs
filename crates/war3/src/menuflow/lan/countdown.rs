@@ -18,7 +18,12 @@
 //! doc 对齐（op 0x01/04/05/08/09/0f/1c 接收臂体级）＋lan_net/client_session.rs
 //! 泵门旗域第三面 doc 行（EV13 面＝EV12 新沿留（低优）全闭：12 handler 体级/
 //! 门族 12 员扩谱/op→载荷形表/wire 0x15 帧形勘正「节点携带记录帧」/85f570·
-//! 875610 容器闭合），本档零新增域）。
+//! 875610 容器闭合）／MENU-W23 R230 消费增补 EV14＝登记面注记归 runtime/lan.rs
+//! GameStarting 客机臂注记块＋glue/w3gs.rs 常量 doc 对齐（op 0x04/08/0c/0f/
+//! 14/3e/3f/40/43/44/45/48/50/51 接收臂体级＋MAP_CHUNK_MAX/MAP_FIRST_WAVE_
+//! CHUNKS 钉值补注；EV14 面＝EV13 新残沿（低优）全闭：12 handler 体级收口/
+//! 862570·8507a0·8504b0 装配全形/广播族 wire 语义/0x80000 位域封闭），本档
+//! 零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
