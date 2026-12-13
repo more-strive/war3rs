@@ -297,7 +297,21 @@ impl TerrainOverlayGpu {
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
                     format,
-                    blend: None,
+                    // 引擎 alpha 色洗（R291：α表 DAT_6fa54518={0x40,0x80,0xc0,0xff}
+                    // 消费＝SRC_ALPHA,ONE_MINUS_SRC_ALPHA〔E-0234 档 1/2=Alpha；
+                    // FUN_6f12a6a0 施加参 mode=2〕；旧 blend:None=不透明＝R269 黑覆根因）。
+                    blend: Some(wgpu::BlendState {
+                        color: wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::SrcAlpha,
+                            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                            operation: wgpu::BlendOperation::Add,
+                        },
+                        alpha: wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::One,
+                            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                            operation: wgpu::BlendOperation::Add,
+                        },
+                    }),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
             }),

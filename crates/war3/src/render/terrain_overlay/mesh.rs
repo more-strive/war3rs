@@ -66,7 +66,6 @@ impl OverlayFace {
     pub fn from_map_file(map_path: &std::path::Path) -> Option<Self> {
         let mut archive = crate::mapload::MapArchive::open(map_path).ok()?;
         let w3e_raw = archive.read(b"war3map.w3e").ok()?;
-        let wpm_raw = archive.read(b"war3map.wpm").ok()?;
         let parsed = crate::mapload::parse_w3e_terrain(&w3e_raw).ok()?;
         let data =
             super::super::terrain::TerrainRenderData::from_w3e(&parsed, w3e_raw.len()).ok()?;
@@ -74,13 +73,50 @@ impl OverlayFace {
             .tail10
             .map(|(a, b)| (f32::from_bits(a), f32::from_bits(b)))?;
         let z_model = super::super::world_scene::TerrainZModel::from_terrain_data(&data)?;
-        let grid = crate::mapload::parse_wpm_grid(&wpm_raw)?;
         let subgrid = OverlaySubgrid::from_w3e_dims(data.width, data.height);
-        // 维度等式（E-0298 事实⑥：wpm=(w−1)×4×(h−1)×4 子格域）。
-        if grid.width != subgrid.width || grid.height != subgrid.height {
-            return None;
+        // 覆盖字节源（R291 勘误消费）：w3e 角面 rec0 模板拆位（R290 ev30-a/b
+        // 字节级定谳——FUN_6f726960＝ctx+0x17c 角点 u32 按 4×12B 模板拆位；
+        // 旧 wpm 装载字节源＝寻路图误绑〔勘误候选归归属窗〕）。
+        let tile_w = (data.width - 1) as usize;
+        let tile_h = (data.height - 1) as usize;
+        let mut cov_bytes = vec![0_u8; tile_w * tile_h];
+        for ty in 0..tile_h {
+            for tx in 0..tile_w {
+                let idx = (ty * data.width as usize + tx) as u32;
+                let rec = crate::render::terrain_normal::CornerRecordLoad::from_w3e(
+                    idx,
+                    data.width,
+                    &parsed.tiles[idx as usize],
+                    origin,
+                );
+                let rec0 = rec.rec0;
+                let b0 = (rec0 & 0x0000_00ff) as u8;
+                let b1 = ((rec0 & 0x0000_ff00) >> 8) as u8;
+                let b2 = ((rec0 & 0xff00_0000) >> 24) as u8;
+                let b3 = ((rec0 & 0x00ff_0000) >> 16) as u8;
+                let white = (b0 & 0x40) | (b1 & 0x40) | (b2 & 0x40) | (b3 & 0x40);
+                let base = if white != 0 { 0 } else { b0 };
+                cov_bytes[ty * tile_w + tx] = base | b1 | b2 | b3;
+            }
         }
-        let cov = overlay_coverage_from_wpm(&grid, 0xf, false, false);
+        // 子格展开（引擎 ctx+0x19c＝子格域：每 tile 4×4 子格共享 tile 覆盖字节
+        // ——FUN_6f7250b0 子格坐标经 FUN_6f726960 世界换算回 tile 角点）。
+        let mut cov_sub = vec![0_u8; subgrid.width as usize * subgrid.height as usize];
+        for ty in 0..tile_h {
+            for tx in 0..tile_w {
+                let byte = cov_bytes[ty * tile_w + tx];
+                for sy in 0..4 {
+                    for sx in 0..4 {
+                        cov_sub[(ty * 4 + sy) * subgrid.width as usize + (tx * 4 + sx)] = byte;
+                    }
+                }
+            }
+        }
+        let cov = OverlayCoverage {
+            bytes: cov_sub,
+            alternate: false,
+            dirty_version: false,
+        };
         let z = subgrid_corner_z(&z_model, origin, subgrid);
         let attrs = vec![[0u8; 12]; z.len()];
         let corners = OverlayCornerSources {
@@ -93,7 +129,9 @@ impl OverlayFace {
             let b = b as usize;
             if b < OVERLAY_BUCKET_COUNT && plan.buckets[b].is_none() {
                 plan.buckets[b] = Some(OverlayBucketTexture::PureColor {
-                    class: (b % 4) as u8,
+                    // 类=声明形 0（色表黑 0x00000000＋α 0x40=25% 暗洗——war3
+                    // 地面拼接过洗观感；引擎类实参=未决②沿留）。
+                    class: 0,
                 });
             }
         }

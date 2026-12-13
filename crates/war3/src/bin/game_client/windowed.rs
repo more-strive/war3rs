@@ -505,7 +505,29 @@ impl ClientApp {
         // 未决② 沿留）；本装载域=诊断路径不入对局呈现 ⇒ overlay_gpu 恒不
         // 构建（overlay_face 诊断面保留）。Geoset 主路径单层承载（E-0268
         // 四段序 ①；叠层随真纹理档接入）。
-        let _ = self.overlay_face.as_ref();
+        // 覆盖层呈现接入（R291：真覆盖域源 w3e 角面＋alpha 色洗混合修复——
+        // R269 黑覆根因〔blend:None 不透明〕已修；TileSlot 真纹理档＝沿留
+        // 〔E-0252 勘正 1：桶纹理=纯色〕）。
+        if let Some(o) = self.overlay_face.as_ref() {
+            let rebuild = !self
+                .overlay_gpu
+                .as_ref()
+                .is_some_and(|(fmt, _)| *fmt == view_format);
+            if rebuild {
+                let payloads: Vec<war3::render::terrain_art::TerrainTexturePayload> = Vec::new();
+                let gpu = TerrainOverlayGpu::new(
+                    &gfx.device,
+                    &gfx.queue,
+                    &o.mesh,
+                    view_format,
+                    &o.plan,
+                    &payloads,
+                    0x4e,
+                )
+                .expect("覆盖层管线构建（mesh/plan 已过装配校验）");
+                self.overlay_gpu = Some((view_format, gpu));
+            }
+        }
         if let Some(f) = self.geoset_face.as_ref() {
             let rebuild = !self
                 .geoset_gpu
