@@ -1,0 +1,39 @@
+{
+  "name": "ev50-b-render-d57a0-sub-and-e0b70",
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+        "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+        "provider_id": "ghidra"
+      }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f0e0b70",
+          "0x6f174d50",
+          "0x6f0d73a0",
+          "0x6f0d51e0",
+          "0x6f0d50c0",
+          "0x6f0d5150",
+          "0x6f0e0e30"
+        ]
+      }
+    },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0e0b70" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f174d50" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0d73a0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0d51e0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0d50c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0d5150" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0e0e30" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0e0b70" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f174d50" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e0b70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f174d50" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f174d50" } }
+  ]
+}

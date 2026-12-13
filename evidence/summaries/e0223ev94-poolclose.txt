@@ -1,0 +1,167 @@
+# E-0223 RENDER-EV-94 零桥探针摘要（第 93 轮沿留①–⑧ 池域残面全收口）
+target=Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] HDR_SHA: sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## A. 核心新定谳体精确 asm 站钉
+[PASS] A1_deb70_6f0deb74: 0x6f0deb74=('mov', 'edi, dword ptr [esi + 0x10]')
+[PASS] A1_deb70_6f0deb82: 0x6f0deb82=('not', 'ecx')
+[PASS] A1_deb70_6f0deba7: 0x6f0deba7=('lea', 'ecx, [esi + 0x48]')
+[PASS] A1_deb70_6f0debaa: 0x6f0debaa=('call', '0x6f0dec10')
+[PASS] A1_deb70_6f0debb1: 0x6f0debb1=('mov', 'edx, 0x6fb66590')
+[PASS] A1_deb70_6f0debc6: 0x6f0debc6=('not', 'ecx')
+[PASS] A1_deb70_6f0debe8: 0x6f0debe8=('mov', 'ecx, dword ptr [0x6fb66590]')
+[PASS] A1_deb70_6f0debfc: 0x6f0debfc=('mov', 'dword ptr [0x6fb66590], edx')
+[PASS] A1_deb70_6f0dec03: 0x6f0dec03=('jmp', '0x6f0d75e0')
+[PASS] A2_e0b70_6f0e0b74: 0x6f0e0b74=('mov', 'esi, dword ptr [ebp + 8]')
+[PASS] A2_e0b70_6f0e0b77: 0x6f0e0b77=('cmp', 'dword ptr [esi + 8], 0')
+[PASS] A2_e0b70_6f0e0b85: 0x6f0e0b85=('mov', 'ecx, dword ptr [esi + 8]')
+[PASS] A2_e0b70_6f0e0b8c: 0x6f0e0b8c=('not', 'ecx')
+[PASS] A2_e0b70_6f0e0bb1: 0x6f0e0bb1=('lea', 'edx, [esi + 0xc]')
+[PASS] A2_e0b70_6f0e0bc2: 0x6f0e0bc2=('not', 'ecx')
+[PASS] A2_e0b70_6f0e0be6: 0x6f0e0be6=('ret', '4')
+[PASS] A2_e0b70_no_input_ecx: first_ecx_use=0x6f0e0b85 mov ecx, dword ptr [esi + 8] (overwrite, never read as input)
+[PASS] A3_174d50_exact_6insns: len=6 tail=0x6f174d68->0x6f175df0
+[PASS] A3_175c40_ret_stub: 1B ret stub
+[PASS] A4_d8740_6f0d8746: 0x6f0d8746=('cmp', 'dword ptr [ebx + 0xc], esi')
+[PASS] A4_d8740_6f0d8750: 0x6f0d8750=('mov', 'eax, dword ptr [ebx + 0x10]')
+[PASS] A4_d8740_6f0d8753: 0x6f0d8753=('mov', 'edi, dword ptr [eax + esi*4]')
+[PASS] A4_d8740_6f0d875c: 0x6f0d875c=('call', '0x6f0d5b80')
+[PASS] A4_d8740_6f0d8763: 0x6f0d8763=('push', '-1')
+[PASS] A4_d8740_6f0d8765: 0x6f0d8765=('push', '0x6f950b70')
+[PASS] A4_d8740_6f0d876b: 0x6f0d876b=('call', '0x6f1205ce')
+[PASS] A4_d8740_6f0d8779: 0x6f0d8779=('ret', '')
+[PASS] A5_cfac0_6f0cfac6: 0x6f0cfac6=('push', '-2')
+[PASS] A5_cfac0_6f0cfac8: 0x6f0cfac8=('push', '0x6fb7dda0')
+[PASS] A5_cfac0_6f0cfacf: 0x6f0cfacf=('mov', 'ecx, 0x6fbba1d0')
+[PASS] A5_cfac0_6f0cfad4: 0x6f0cfad4=('call', '0x6f04d150')
+[PASS] A5_cfac0_6f0cfae9: 0x6f0cfae9=('lea', 'eax, [esi + 0x20]')
+[PASS] A5_cfac0_6f0cfb15: 0x6f0cfb15=('mov', 'dword ptr [eax], eax')
+[PASS] A5_cfac0_6f0cfb17: 0x6f0cfb17=('not', 'eax')
+[PASS] A5_cfac0_6f0cfb19: 0x6f0cfb19=('mov', 'dword ptr [esi + 0x1c], 0x10')
+[PASS] A5_cfac0_6f0cfb20: 0x6f0cfb20=('mov', 'dword ptr [esi + 0x24], eax')
+[PASS] A5_cfac0_6f0cfb5b: 0x6f0cfb5b=('lea', 'edi, [ebx + 4]')
+[PASS] A5_cfac0_6f0cfb5e: 0x6f0cfb5e=('mov', 'dword ptr [edx], edi')
+[PASS] A5_cfac0_6f0cfb60: 0x6f0cfb60=('mov', 'eax, dword ptr [edi + 4]')
+[PASS] A5_cfac0_6f0cfb75: 0x6f0cfb75=('mov', 'dword ptr [edi + 4], esi')
+[PASS] A5_cfac0_6f0cfb90: 0x6f0cfb90=('mov', 'dword ptr [edi + 4], esi')
+[PASS] A5_cfac0_6f0cfb97: 0x6f0cfb97=('ret', '0xc')
+[PASS] A5_d0620_6f0d0624: 0x6f0d0624=('mov', 'edx, dword ptr [edi + 8]')
+[PASS] A5_d0620_6f0d0629: 0x6f0d0629=('jle', '0x6f0d0660')
+[PASS] A5_d0620_6f0d062b: 0x6f0d062b=('mov', 'eax, dword ptr [edi]')
+[PASS] A5_d0620_6f0d063c: 0x6f0d063c=('not', 'edx')
+[PASS] A5_d0620_6f0d0651: 0x6f0d0651=('mov', 'dword ptr [eax], 0')
+[PASS] A5_d0620_6f0d0657: 0x6f0d0657=('mov', 'dword ptr [eax + 4], 0')
+[PASS] A5_d0620_6f0d0662: 0x6f0d0662=('ret', '')
+[PASS] A6_944510_6f944515: 0x6f944515=('push', '0x6f8b6f54')
+[PASS] A6_944510_6f944532: 0x6f944532=('mov', 'dword ptr [0x6fbbd360], 0x6f95d690')
+[PASS] A6_944510_6f94453e: 0x6f94453e=('mov', 'ecx, 0x6fbbd360')
+[PASS] A6_944510_6f94454a: 0x6f94454a=('call', '0x6f0db450')
+[PASS] A6_944510_6f94454f: 0x6f94454f=('mov', 'ecx, 0x6fbbd374')
+[PASS] A6_944510_6f944554: 0x6f944554=('call', '0x6f0d4d60')
+[PASS] A6_944510_6f944559: 0x6f944559=('mov', 'ecx, 0x6fbbd364')
+[PASS] A6_944510_6f94455e: 0x6f94455e=('call', '0x6f0e0f60')
+[PASS] A6_944510_6f944595: 0x6f944595=('mov', 'dword ptr [0x6fbbd368], 0')
+[PASS] A6_944510_6f94459f: 0x6f94459f=('mov', 'dword ptr [0x6fbbd36c], 0')
+[PASS] A6_944510_6f9445b7: 0x6f9445b7=('ret', '')
+[PASS] A6_d4010_6f0d4017: 0x6f0d4017=('mov', 'dword ptr [esi], 0x6f95d690')
+[PASS] A6_d4010_6f0d402e: 0x6f0d402e=('mov', 'dword ptr [esi + 4], 0xdddddddd')
+[PASS] A6_d4010_6f0d405b: 0x6f0d405b=('cmp', 'dword ptr [esi + 4], 0xc')
+[PASS] A6_d4010_6f0d4064: 0x6f0d4064=('call', '0x6f0e0f60')
+[PASS] A7_ce2f0_CGxFont_deldtor: 0x6f0ce2f0 len=43 call=0x6f0d57a0 Ordinal_403(-1,delete)
+[PASS] A7_ce320_CGxString_deldtor: 0x6f0ce320 len=43 call=0x6f0d5910 Ordinal_403(-1,delete)
+[PASS] A7_ce4a0_TEXTLINETEX_deldtor: 0x6f0ce4a0 len=43 call=0x6f0d5b80 Ordinal_403(-1,delete)
+[PASS] A7_ce570_CGxString_drain: 0x6f0ce570 len=38 call=0x6f0d5910 TD=0x6fb7de00
+[PASS] A7_ce800_TEXTLINETEX_drain: 0x6f0ce800 len=38 call=0x6f0d5b80 TD=0x6fb7ddc4
+
+## B. E8/E9＋数据面＋imm32 双通道普查
+[PASS] B1_174d50_e8_exact_1: hits=[('0x6f02773d', 'call')]
+[PASS] B1_174d50_data_dw_0: data_dw=[]
+[PASS] B1_174d50_push_imm_0: push_imm=[]
+[PASS] B2_e0b70_e8_exact_1: caller=0x6f0d75e0
+[PASS] B2_d8740_e8_exact_4: 4 callers=ce0d0/ce3f0/ce750/d86c0 (1:1 REA)
+[PASS] B2_deb70_e8_exact_2: 2 callers=cee40/cf310 (1:1 REA)
+[PASS] B2_d4910_e9_exact_2: 2 SEH unwind jmps in 0x6f8b6xxx
+[PASS] B3_d5d80_e89_0: E8/E9=0
+[PASS] B3_d5d80_data_dw_0: data_dw=0
+[PASS] B3_d5d80_push_imm_3: 3 push imm32: d4300(ctor)/d57a0(dtor)/Unwind@6f8b6edd
+[PASS] B4_zero_static_ce0d0: 0x6f0ce0d0 E8/E9=0 data_dw=0
+[PASS] B4_zero_static_ce3f0: 0x6f0ce3f0 E8/E9=0 data_dw=0
+[PASS] B4_zero_static_ce2f0: 0x6f0ce2f0 E8/E9=0 data_dw=0
+[PASS] B4_zero_static_ce4a0: 0x6f0ce4a0 E8/E9=0 data_dw=0
+[PASS] B4_zero_static_ce800: 0x6f0ce800 E8/E9=0 data_dw=0
+[PASS] B4_zero_static_ce320: 0x6f0ce320 E8/E9=0 data_dw=0
+[PASS] B4_zero_static_ce570: 0x6f0ce570 E8/E9=0 data_dw=0
+[PASS] B4_zero_static_cdb50: 0x6f0cdb50 E8/E9=0 data_dw=0
+[PASS] B4_zero_static_cdfa0: 0x6f0cdfa0 E8/E9=0 data_dw=0
+
+## C. RTTI COL->TD 五表全钉＋CGxFont 子体群＋TSExplicitList 析构三胞胎
+[PASS] C1_rtti_6f95d640: vft=0x6f95d640->COL=0x6fa70580->TD=0x6fb7e16c .?AV?$TSHashTable@UGLYPHBITMAPDATA@@VHASHKEY_NONE@@@@
+[PASS] C1_rtti_6f95d654: vft=0x6f95d654->COL=0x6fa705c8->TD=0x6fb7e1ac .?AV?$TSHashTable@UCHARCODEDESC@@VHASHKEY_NONE@@@@
+[PASS] C1_rtti_6f95d668: vft=0x6f95d668->COL=0x6fa70610->TD=0x6fb7e1e8 .?AV?$TSHashTable@UKERNNODE@@VKERNINGHASHKEY@@@@
+[PASS] C1_rtti_6f95d67c: vft=0x6f95d67c->COL=0x6fa70658->TD=0x6fb7e228 .?AV?$TAllocatorHashTable@UKERNNODE@@VKERNINGHASHKEY@@$0IA@@@
+[PASS] C1_rtti_6f95d690: vft=0x6f95d690->COL=0x6fa706a4->TD=0x6fb7e270 .?AV?$TSHashTable@USTRINGVIEWMATRICES@@VHASHKEY_NONE@@@@
+[PASS] C2_d50c0_CHARCODEDESC: 0x6f0d50c0 144B vft=0x6f95d654 seh=0x6f8b6da6 calls=(6f0db2a0,6f0d4be0,6f0e0e30)
+[PASS] C2_d5150_GLYPHBITMAPDATA: 0x6f0d5150 144B vft=0x6f95d640 seh=0x6f8b6de6 calls=(6f0db330,6f0d4c60,6f0e0e80)
+[PASS] C2_d51e0_KERNNODE: 0x6f0d51e0 144B vft=0x6f95d668 seh=0x6f8b6e26 calls=(6f0db3c0,6f0d4ce0,6f0e0f10)
+[PASS] C2_d4300_ctor: 0x6f0d4300 245B CGxFont ctor: KERNNODE alloc-vft + eh_vector_ctor(0x20,8,d4860,d5d80)
+[PASS] C2_d73a0_reset: 0x6f0d73a0 36B: [+0xa0]->6f0e1b90 + zero + tail-jmp 6f0d74a0
+[PASS] C2_e0e30_pop_loop: 0x6f0e0e30 67B: TSExplicitList pop-until-empty (not layout constants)
+[PASS] C3_tsexplicit_dtor_cdb50: 0x6f0cdb50 61B: call d06b0@6f0cdb53 + sentinel {+4,+8} detach
+[PASS] C3_tsexplicit_dtor_cdfa0: 0x6f0cdfa0 61B: call d06b0@6f0cdfa3 + sentinel {+4,+8} detach
+[PASS] C3_tsexplicit_dtor_d4910: 0x6f0d4910 61B: call d06b0@6f0d4913 + sentinel {+4,+8} detach
+
+## D. ⑦ 全局池锚带 7×TSExplicitList＋8×CRT init＋8×atexit＋读写站全谱
+[PASS] D1_data_CGxFont: 0x6fb66554={+0:0x0, +4:0x6fb66558(SELF), +8:0x0}
+[PASS] D2_crt_CGxFont: CRT 0x6f0030a0: [0x6fb6655c]=~0x6fb66558 + atexit(0x6f944180)
+[PASS] D3_atexit_CGxFont: atexit 0x6f944180: call 0x6f0d0670 + zero [0x6fb6655c]
+[PASS] D1_data_CGxStringBatch: 0x6fb66560={+0:0x0, +4:0x6fb66564(SELF), +8:0x0}
+[PASS] D2_crt_CGxStringBatch: CRT 0x6f0030e0: [0x6fb66568]=~0x6fb66564 + atexit(0x6f944280)
+[PASS] D3_atexit_CGxStringBatch: atexit 0x6f944280: call 0x6f0d0700 + zero [0x6fb66568]
+[PASS] D1_data_TEXTLINETEXTURE: 0x6fb66574={+0:0x0, +4:0x6fb66578(SELF), +8:0x0}
+[PASS] D2_crt_TEXTLINETEXTURE: CRT 0x6f0031a0: [0x6fb6657c]=~0x6fb66578 + atexit(0x6f944390)
+[PASS] D3_atexit_TEXTLINETEXTURE: atexit 0x6f944390: call 0x6f0e0fb0 + zero [0x6fb6657c]
+[PASS] D1_data_IGXUTEXTLINE: 0x6fb66580={+0:0x0, +4:0x6fb66584(SELF), +8:0x0}
+[PASS] D2_crt_IGXUTEXTLINE: CRT 0x6f0031c0: [0x6fb66588]=~0x6fb66584 + atexit(0x6f9443f0)
+[PASS] D3_atexit_IGXUTEXTLINE: atexit 0x6f9443f0: call 0x6f0e0ed0 + zero [0x6fb66588]
+[PASS] D1_data_CGxString_free: 0x6fb6658c={+0:0x0, +4:0x6fb66590(SELF), +8:0x0}
+[PASS] D2_crt_CGxString_free: CRT 0x6f003180: [0x6fb66594]=~0x6fb66590 + atexit(0x6f944330)
+[PASS] D3_atexit_CGxString_free: atexit 0x6f944330: call 0x6f0e0df0 + zero [0x6fb66594]
+[PASS] D1_data_CGxString_active: 0x6fb66598={+0:0x0, +4:0x6fb6659c(SELF), +8:0x0}
+[PASS] D2_crt_CGxString_active: CRT 0x6f0031e0: [0x6fb665a0]=~0x6fb6659c + atexit(0x6f944450)
+[PASS] D3_atexit_CGxString_active: atexit 0x6f944450: call 0x6f0e0df0 + zero [0x6fb665a0]
+[PASS] D1_data_STRINGVIEWMATRICES_free: 0x6fb665a8={+0:0x18, +4:0x6fb665ac(SELF), +8:0x0}
+[PASS] D2_crt_STRINGVIEWMATRICES_free: CRT 0x6f003200: [0x6fb665b0]=~0x6fb665ac + atexit(0x6f9444b0)
+[PASS] D3_atexit_STRINGVIEWMATRICES_free: atexit 0x6f9444b0: call 0x6f0e0f60 + zero [0x6fb665b0]
+[PASS] D2_crt_STRINGVIEWMATRICES_hash: CRT 0x6f003220: ctor 6f0d4010(0x6fbbd360) + atexit(0x6f944510)
+[PASS] D5_cebd0_push_CGxFont: 0x6f0cec92=('mov', 'dword ptr [0x6fb66558], edx')
+[PASS] D5_cf660_read_CGxFont: 0x6f0cf7dc=('mov', 'esi, dword ptr [0x6fb6655c]')
+[PASS] D5_decc0_push_TEXTLINETEX: 0x6f0ded3e=('mov', 'dword ptr [0x6fb66578], edx')
+[PASS] D5_dd700_pop_TEXTLINETEX: 0x6f0dd701=('mov', 'esi, dword ptr [0x6fb6657c]')
+[PASS] D5_dec40_push_IGXUTEXTLINE: 0x6f0deca9=('mov', 'dword ptr [0x6fb66584], esi')
+[PASS] D5_dd460_pop_IGXUTEXTLINE: 0x6f0dd461=('mov', 'esi, dword ptr [0x6fb66588]')
+[PASS] D5_d94f0_pop_CGxString_free: 0x6f0d94f1=('mov', 'esi, dword ptr [0x6fb66594]')
+[PASS] D5_d94f0_link_CGxString_active: 0x6f0d9565=('mov', 'ecx, 0x6fb66598')
+[PASS] D5_d9580_hash_mask: 0x6f0d9580=('mov', 'eax, dword ptr [0x6fbbd384]')
+[PASS] D5_d9580_hash_buckets: 0x6f0d9592=('mov', 'eax, dword ptr [0x6fbbd37c]')
+[PASS] D5_d9580_pop_SVM_free: 0x6f0d95b2=('mov', 'esi, dword ptr [0x6fb665b0]')
+[PASS] D5_d9580_push_SVM_new: 0x6f0d9684=('mov', 'dword ptr [0x6fb665ac], edx')
+[PASS] D5_df070_read_SVM_mask: 0x6f0df1c5=('mov', 'eax, dword ptr [0x6fbbd384]')
+[PASS] D5_df070_read_SVM_buckets: 0x6f0df1cf=('mov', 'edx, dword ptr [0x6fbbd37c]')
+[PASS] D5_e0740_read_SVM_mask: 0x6f0e07c1=('mov', 'eax, dword ptr [0x6fbbd384]')
+[PASS] D5_e0740_read_SVM_buckets: 0x6f0e07d4=('mov', 'edx, dword ptr [0x6fbbd37c]')
+[PASS] D5_da310_drain_SVM_anchor: 0x6f0da310=('mov', 'ecx, 0x6fb665a8')
+[PASS] D6_6fbe3b74_text_occ_5: raw_occ=['0x6f175da9', '0x6f175ddb', '0x6f175df5', '0x6f175e04', '0x6f175f03']
+[PASS] D6_6fbe3b74_5sites_exact: write=175da0, zero=175df0, read=175da0/175df0/175f00
+
+## E. TD/源串/SEH 与 IGXUTEXTLINE 拆机对断言
+[PASS] E1_TD_STRINGVIEWMATRICES: 0x6fb7dfc8='.?AUSTRINGVIEWMATRICES@@'
+[PASS] E1_TD_PAUTEXTLINETEXTURE: 0x6fb7de50='.PAUTEXTLINETEXTURE@@'
+[PASS] E1_TD_TEXTLINETEXTURE: 0x6fb7ddc4='.?AUTEXTLINETEXTURE@@'
+[PASS] E1_TD_CGxString: 0x6fb7de00='.?AUCGxString@@'
+[PASS] E1_STR_delete: 0x6f950b70='delete'
+[PASS] E1_STR_GxuFontUtil: 0x6f95d6c4='GxuFontUtil.cpp'
+[PASS] E2_ce0d0_IGXUTEXTLINE_dtor: 0x6f0ce0d0 138B dtor-only: seh=6f8b6b93 + d8740 + PAUTEXTLINETEXTURE free + unlink
+[PASS] E2_ce3f0_IGXUTEXTLINE_deldtor: 0x6f0ce3f0 163B deleting-dtor: seh=6f8b6bf3 + d8740 + PAUTEXTLINETEXTURE + flag&1 delete
+[PASS] E3_dd700_alloc_args: 0x6f0dd700 97B slow path: Ordinal_401(0x78, GxuFontUtil.cpp, 0xa46, 0) + tail-jmp ctor 6f0d4750
+
+TOTAL PASS=153 FAIL=0
