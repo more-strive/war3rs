@@ -263,9 +263,26 @@ pub enum FrameRenderError {
 /// `blend_pair_e0234`/`alpha_test_ref_e0234` 单源）。mode 经
 /// [`DrawList::texture_modes`] 逐纹理携带（空/短表＝全 0＝旧「混合关闭」
 /// 行为——外部手构列表缺省）。
-/// 残余登记：UI 批 flush 体（AlphaMode→GL 状态 setter）零体沿留
-/// （E-0223 未决⑤a）——本消费按枚举+引擎级混合站（E-0234 `eb230`）有界
-/// 链承载，方程面全部零桥钉值非猜测。
+/// **批链收口（E-0223 RENDER-EV-84a 事实①–⑤）**：未决⑤a「UI 批 flush 体
+/// （AlphaMode→GL 状态 setter）零体」读法推翻——施加体存在＝`FUN_6f0c0260`
+/// （唯一 caller＝`FUN_6f0b7c90`＝CSimpleTop〔COL 0x6fa6f914／主表
+/// 0x6f95c768〕槽12 编排：+0x194 注册链回调汇入→槽内 qsort 按纹理池句柄
+/// 聚批〔比较器 `FUN_6f0c1470`＝`*a−*b`〕→逐槽 flush）→设备槽38
+/// （`FUN_6f0e34b0`）暂存→ctx+0x3a0→predraw `FUN_6f0eb230`
+/// glBlendFunc/glAlphaFunc 施加；本管线 mode 2＝引擎档 2 精确同值（RGB
+/// 对/alpha ref 零桥钉值）。批记录（0x1C）＝{+0x00 纹理池句柄, +0x04 顶点
+/// 缓存, +0x08 UV, +0x0C AlphaMode, +0x10 色指针, +0x14 平铺位, +0x18 尺度}
+/// ——本层逐纹理 `texture_modes`/`texture_flags` 携带为同构承载。
+/// 承载差登记（注记级候选，不落码）：①引擎槽内 qsort 重排聚批 vs 本层
+/// painter 序连续段（`texture_runs` 不重排）；②引擎批顶点 z＝批记录尺度
+/// ×(−500.0)（[0x6f95ce5c] 常量）＋槽38 record[0]＝状态强制关掩码（平铺批
+/// 0xb＝LIGHTING/FOG/DepthMask 强关＋DepthFunc=ALWAYS〔bit2=0〕、非平铺批
+/// 0xf＝DepthFunc=LEQUAL〔bit2=1〕，RENDER-EV-87 事实④ 位域谱）vs 本层
+/// 无深度缓冲 painter 序（深度位不承载）；③引擎六档 HighlightAlphaMode
+/// （E-0085② 0..5）经批记录 +0x0C→flush fmt 透传六表（E-0234 表族 1/3/4/5
+/// 行；直发轨逐片 fmt=BlendAll 布尔 {false→0, true→2} 两档化，RENDER-EV-85
+/// 事实③）vs 本层仅承载 0/2/255（其余值缺省走不透明管，见
+/// [`FramePipeline::pipeline_for_mode`]）。
 /// 绘制序＝DrawList 序（painter；无深度缓冲）。
 pub struct FramePipeline {
     /// 不透明管线（AlphaMode 0=DISABLE——混合/alpha test 双关，E-0234
@@ -376,7 +393,9 @@ impl FramePipeline {
         // ONE_MINUS_SRC_ALPHA)`（UI-BLEND-A-FIX-W 推广，载体档同式）**——
         // 产品两段合成的 RGB 等价充要条件（目标 α＝覆盖度），沿档 2 单式
         // α 自混 `a²+d(1−a)` 时半透纹素渗漏 `a−a²` 场景（E-0223 注记六
-        // 框架延伸；α 因子非引擎取证值=产品内建承载注记）。
+        // 框架延伸）。α 因子定性精化（RENDER-EV-84a 事实⑤）：引擎真值=
+        // glBlendFunc 非 separate 的 α 自混形（E-0011 导入面，静态闭合）；
+        // 本层覆盖累加＝两段合成架构必要承载，非引擎同值承载。
         let blend2 = Some(wgpu::BlendState {
             color: wgpu::BlendComponent {
                 src_factor: wgpu::BlendFactor::SrcAlpha,
@@ -417,7 +436,9 @@ impl FramePipeline {
         // `a²+d(1−a)` 会让半透纯色叠不透明底残留 `a−a²` 场景渗漏、叠空底只剩 `a²`
         // 覆盖度。带纹理 BLEND quad 的同类渗漏已随 UI-BLEND-A-FIX-W 同式推广修闭
         // （mode 2 α 通道同覆盖累加；修前锚=render_direct_e0216 α 自混 191/t6 对照臂
-        // 194/92，随锚重制退役）。
+        // 194/92，随锚重制退役）。α 因子定性精化（RENDER-EV-84a 事实⑤）：引擎
+        // 真值=glBlendFunc 非 separate 自混形（静态闭合）；覆盖累加＝两段合成
+        // 架构必要承载，非引擎同值承载。
         let blend_solid_fill = Some(wgpu::BlendState {
             color: wgpu::BlendComponent {
                 src_factor: wgpu::BlendFactor::SrcAlpha,

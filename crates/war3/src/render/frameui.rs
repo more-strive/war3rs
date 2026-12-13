@@ -307,6 +307,12 @@ impl DrawQuad {
 /// 目标 α＝覆盖度，两段合成 RGB 等价充要条件）+alpha test ref 4/255〔E-0234
 /// 六表族，`blend_pair_e0234`/`alpha_test_ref_e0234` 单源〕；合成纯色载体
 /// [`SOLID_WHITE_TEX_KEY`] 记产品内建档 [`SOLID_FILL_BLEND_MODE`]）。
+/// 批链收口（RENDER-EV-84a 事实③④）：引擎批记录 +0x0C=AlphaMode 经 flush
+/// 体 `FUN_6f0c0260` fmt 推导（色指针==0∨AlphaMode>1)?AlphaMode:2→设备
+/// 槽38→predraw 施加＝本表 mode 消费面的引擎原语；mode 生产端面＝纹理
+/// 不透明位派生 {0,2}∪FDF 显式 AlphaMode 0..5（FUN_6f0c0a90 直写批记录
+/// +0x90）∪直发轨 BlendAll 布尔两档化 {false→0, true→2}（RENDER-EV-85
+/// 事实③，E-0255 直写表）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DrawList {
     pub quads: Vec<DrawQuad>,
@@ -372,7 +378,9 @@ pub const SOLID_WHITE_TEX_KEY: &str = "builtin://solid_white";
 ///   覆盖度。带纹理 BLEND quad 的同类渗漏已随 UI-BLEND-A-FIX-W 推广修闭——mode 2
 ///   α 通道同覆盖累加，载体档与档 2 的 blend 状态自此文全同（哨兵分派保留＝生产端
 ///   语义分层：载体=顶点色承载半透、档 2=载荷 α 承载半透；修前锚 α 自混 191/194/92
-///   随锚重制退役）。
+///   随锚重制退役）。α 因子定性精化（RENDER-EV-84a 事实⑤）：引擎真值=
+///   glBlendFunc 非 separate 自混形（静态闭合）；覆盖累加＝两段合成架构
+///   必要承载，非引擎同值承载。
 pub const SOLID_FILL_BLEND_MODE: u8 = 0xff;
 
 // ── 子模块注记：布局求值器与槽9 序遍历/发射 walker 各自成文件；槽9 常量、DrawList、颜色调制与像素矩形原语留根 ──
