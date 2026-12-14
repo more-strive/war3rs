@@ -1,0 +1,147 @@
+WSIM-EV35 (R333) static probe — wsim-ev35-20261214
+dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+summary sha256 (self, computed at write/check): see below
+passed 66 / failed 0
+
+[PASS] P1 dll sha256 e04d1716603c075e...
+[PASS] P2 raw a n=16 isError=0
+[PASS] P2 raw b n=21 isError=0
+[PASS] P2 raw c n=8 isError=0
+[PASS] P3 raw body ranges match (14 fns)
+[PASS] P4a 6f6cc910 prologue PUSH EBX/ESI/EDI + MOV EBX,ECX
+[PASS] P4b table base ESI=0x6fa51248
+[PASS] P4c table span 0x378/12 = 74 entries
+[PASS] P4d compare call -> 0x6f12070c
+[PASS] P4e not-found OR EAX,-1
+[PASS] P4f stride ADD ESI,0xc
+[PASS] P5a census 74 entries, 74 named, flags_nonzero=56
+[PASS] P5b first entry name = 'int'
+  P5 entry[00] name='int' flag=0x0 aux=0xffffffff
+  P5 entry[01] name='real' flag=0x1 aux=0xffffffff
+  P5 entry[02] name='unreal' flag=0x2 aux=0xffffffff
+  P5 entry[03] name='string' flag=0x3 aux=0x0
+  P5 entry[04] name='bool' flag=0x0 aux=0xffffffff
+  P5 entry[05] name='char' flag=0x3 aux=0x0
+  P5 entry[06] name='unit' flag=0x3 aux=0x0
+  P5 entry[07] name='item' flag=0x3 aux=0x0
+  P5 entry[08] name='unitClass' flag=0x3 aux=0x3
+  P5 entry[09] name='unitList' flag=0x3 aux=0x1
+  P5 entry[10] name='itemList' flag=0x3 aux=0x1
+  P5 entry[11] name='regenType' flag=0x3 aux=0x2
+  P5 entry[12] name='attackType' flag=0x3 aux=0x2
+  P5 entry[13] name='weaponType' flag=0x3 aux=0x2
+  P5 entry[14] name='targetList' flag=0x3 aux=0x3
+  P5 entry[15] name='moveType' flag=0x3 aux=0x2
+  P5 entry[16] name='defenseType' flag=0x3 aux=0x2
+  P5 entry[17] name='defenseTypeInt' flag=0x0 aux=0x2
+  P5 entry[18] name='pathingTexture' flag=0x3 aux=0x2
+  P5 entry[19] name='upgradeList' flag=0x3 aux=0x1
+  P5 entry[20] name='stringList' flag=0x3 aux=0x1
+  P5 entry[21] name='abilityList' flag=0x3 aux=0x1
+  P5 entry[22] name='heroAbilityList' flag=0x3 aux=0x1
+  P5 entry[23] name='attributeType' flag=0x3 aux=0x2
+  P5 entry[24] name='attackBits' flag=0x0 aux=0x2
+  P5 entry[25] name='upgradeClass' flag=0x3 aux=0x2
+  P5 entry[26] name='upgradeEffect' flag=0x3 aux=0x2
+  P5 entry[27] name='destructableCategory' flag=0x3 aux=0x2
+  P5 entry[28] name='doodadCategory' flag=0x3 aux=0x2
+  P5 entry[29] name='tilesetList' flag=0x3 aux=0x3
+  P5 entry[30] name='unitSound' flag=0x3 aux=0x2
+  P5 entry[31] name='unitCode' flag=0x3 aux=0x0
+  P5 entry[32] name='abilCode' flag=0x3 aux=0x0
+  P5 entry[33] name='upgradeCode' flag=0x3 aux=0x0
+  P5 entry[34] name='model' flag=0x3 aux=0x2
+  P5 entry[35] name='icon' flag=0x3 aux=0x2
+  P5 entry[36] name='intList' flag=0x3 aux=0x0
+  P5 entry[37] name='unrealList' flag=0x3 aux=0x0
+  P5 entry[38] name='pathingListPrevent' flag=0x3 aux=0x3
+  P5 entry[39] name='pathingListRequire' flag=0x3 aux=0x3
+  P5 entry[40] name='unitRace' flag=0x3 aux=0x2
+  P5 entry[41] name='detectionType' flag=0x0 aux=0x2
+  P5 entry[42] name='defenseTable' flag=0x3 aux=0x0
+  P5 entry[43] name='attackTable' flag=0x3 aux=0x0
+  P5 entry[44] name='itemClass' flag=0x3 aux=0x2
+  P5 entry[45] name='armorType' flag=0x3 aux=0x2
+  P5 entry[46] name='deathType' flag=0x0 aux=0x2
+  P5 entry[47] name='uberSplat' flag=0x3 aux=0x2
+  P5 entry[48] name='shadowTexture' flag=0x3 aux=0x2
+  P5 entry[49] name='shadowImage' flag=0x3 aux=0x2
+  P5 entry[50] name='teamColor' flag=0x0 aux=0x2
+  P5 entry[51] name='aiBuffer' flag=0x3 aux=0x2
+  P5 entry[52] name='combatSound' flag=0x3 aux=0x2
+  P5 entry[53] name='soundLabel' flag=0x3 aux=0x2
+  P5 entry[54] name='texture' flag=0x3 aux=0x2
+  P5 entry[55] name='techList' flag=0x3 aux=0x1
+  P5 entry[56] name='morphFlags' flag=0x0 aux=0x2
+  P5 entry[57] name='silenceFlags' flag=0x0 aux=0x2
+  P5 entry[58] name='stackFlags' flag=0x0 aux=0x2
+  P5 entry[59] name='interactionFlags' flag=0x0 aux=0x2
+  P5 entry[60] name='pickFlags' flag=0x0 aux=0x2
+  P5 entry[61] name='modelList' flag=0x3 aux=0x3
+  P5 entry[62] name='orderString' flag=0x3 aux=0x2
+  P5 entry[63] name='musicFile' flag=0x3 aux=0x2
+  P5 entry[64] name='versionFlags' flag=0x0 aux=0x2
+  P5 entry[65] name='fullFlags' flag=0x0 aux=0x2
+  P5 entry[66] name='channelType' flag=0x0 aux=0x2
+  P5 entry[67] name='buffList' flag=0x3 aux=0x1
+  P5 entry[68] name='effectList' flag=0x3 aux=0x1
+  P5 entry[69] name='spellDetail' flag=0x0 aux=0x2
+  P5 entry[70] name='techAvail' flag=0x0 aux=0x2
+  P5 entry[71] name='lightningEffect' flag=0x3 aux=0x2
+  P5 entry[72] name='lightningList' flag=0x3 aux=0x3
+  P5 entry[73] name='channelFlags' flag=0x0 aux=0x2
+[PASS] P6a SUB ESP,0x40c
+[PASS] P6b cookie DAT_6fb6a774 (MOV EAX,moffs)
+[PASS] P6c type gate CMP {1,2,0x25}
+[PASS] P6d reject path FLDZ
+[PASS] P6e seven call targets
+[PASS] P6f record vt+0xc indirect call
+[PASS] P6g rec[+0x1cc] save/zero/restore
+[PASS] P6h RET 4 x2
+[PASS] P7a 6f6de450 exact 17B body
+[PASS] P7b E8 census target=1 site=['0x6f6de443']
+[PASS] P8a out preset *ESI=0
+[PASS] P8b RET 0xC x2
+[PASS] P8c EDX dead in 6f18aff0 body
+[PASS] P9a doc manager [0x6fbed44c]
+[PASS] P9b tail call -> 6f18aff0
+[PASS] P9c RET 4
+[PASS] P9d file-image doc ptr = 0 (runtime slot, got 0x0)
+[PASS] P10g1 DAT 0x6fbed470 file-image 0
+[PASS] P10g1 ctor call -> 0x6f6c0380
+[PASS] P10g1 line=0xd5b src@0x6fa57448 size=0x1f0 call 0x6f120628
+[PASS] P10g2 DAT 0x6fbed47c file-image 0
+[PASS] P10g2 ctor call -> 0x6f6bfae0
+[PASS] P10g2 line=0xd5e src@0x6fa57448 size=0x1f0 call 0x6f120628
+[PASS] P10g3 DAT 0x6fbed494 file-image 0
+[PASS] P10g3 ctor call -> 0x6f6bf400
+[PASS] P10g3 line=0xd64 src@0x6fa57448 size=0x1f0 call 0x6f120628
+[PASS] P10g4 DAT 0x6fbed498 file-image 0
+[PASS] P10g4 ctor call -> 0x6f6bf500
+[PASS] P10g4 line=0xd65 src@0x6fa57448 size=0x1f0 call 0x6f120628
+[PASS] P10g5 DAT 0x6fbed478 file-image 0
+[PASS] P10g5 ctor call -> 0x6f6bf810
+[PASS] P10g5 line=0xd5d src@0x6fa57448 size=0x200 call 0x6f120628
+[PASS] P10g6 DAT 0x6fbed474 file-image 0
+[PASS] P10g6 ctor call -> 0x6f6bf8f0
+[PASS] P10g6 line=0xd5c src@0x6fa57448 size=0x210 call 0x6f120628
+[PASS] P10g7 DAT 0x6fbed49c file-image 0
+[PASS] P10g7 ctor call -> 0x6f6c04e0
+[PASS] P10g7 line=0xd66 src@0x6fa57448 size=0x1f0 call 0x6f120628
+[PASS] P10 src string = WEUtilities.cpp build path
+[PASS] P11g1 ctor 0x6f6c0380 vt=0x6fa5272c rtti=.?AVCUnitDB@@
+[PASS] P11g2 ctor 0x6f6bfae0 vt=0x6fa52754 rtti=.?AVCItemDB@@
+[PASS] P11g3 ctor 0x6f6bf400 vt=0x6fa52370 rtti=.?AVCAbilityDB@@
+[PASS] P11g4 ctor 0x6f6bf500 vt=0x6fa5277c rtti=.?AVCBuffDB@@
+[PASS] P11g5 ctor 0x6f6bf810 vt=0x6fa527f4 rtti=.?AVCDestructableDB@@
+[PASS] P11g6 ctor 0x6f6bf8f0 vt=0x6fa527cc rtti=.?AVCDoodadDB@@
+[PASS] P11g7 ctor 0x6f6c04e0 vt=0x6fa527a4 rtti=.?AVCUpgradeDB@@
+[PASS] P11 known rtti 0x6f6bf500 == .?AVCBuffDB@@
+[PASS] P11 known rtti 0x6f6bf810 == .?AVCDestructableDB@@
+[PASS] P11 known rtti 0x6f6bf8f0 == .?AVCDoodadDB@@
+  P11 rtti map: {"0x6f6bf400": ".?AVCAbilityDB@@", "0x6f6bf500": ".?AVCBuffDB@@", "0x6f6bf810": ".?AVCDestructableDB@@", "0x6f6bf8f0": ".?AVCDoodadDB@@", "0x6f6bfae0": ".?AVCItemDB@@", "0x6f6c0380": ".?AVCUnitDB@@", "0x6f6c04e0": ".?AVCUpgradeDB@@"}
+  P12 0x6f12070c head bytes ff250ce7946f (thunk classify)
+[PASS] P12a 6f6c8d00 exact 31B body (fastcall ECX=dword -> EDX buf[5] LSB-first + NUL)
+[PASS] P12b 6f6cdf00 this[+0x21c] gate
+[PASS] P12c 6f6cdf00 arms -> 6f18b030 / 6f701dd0
+[PASS] P12d 6f6cdf00 RET 0xC x2
