@@ -279,7 +279,18 @@ pub const OP_STATE_PAIR_50: u8 = 0x50;
 /// 7b28f0 其余 56 臂全量体级深读（11566B，连 0x5e 全 57 臂闭合；57/57 唯一
 /// caller 在 7b28f0 内；除 0x00 外 56/56 首阶解码器全落 0x6f795–798 带；互斥
 /// 七族 2+1+7+5+3+8+30=56，含 0x44 八子臂与 0x50..56 认证握手状态机 `7b0310`/
-/// `7b0300`）。0x50/0x51「状态对」
+/// `7b0300`）。E-0341 增补 EV20 事实E20-②⑤：0x44 八子臂全连续 1586B＋8/8
+/// 唯一 caller 全落 7b5910 体内（case2 `7b8480` 570B 3 段 NC 五 4CC
+/// {URL,MAP,TYPE,DESC,LADR} 地图偏好元数据；case4/7/8/9 ANONPROFILE_*/ICONDATA
+/// 档案赛程图标）；7b28f0 其余 55 首阶解码器全连续 9980B＝连 0x5e 全 56/56
+/// 覆盖＋56/56 唯一 caller 定理（统一骨架：55/55 建 CDataStore vft=0x6f95211c
+/// 尾清 04de90、54/55 各含恰 1 站 vt slot6 门 0344b0＝[+0x14]==[+0x10]（绝对
+/// ff 15 [0x6f952134] 或寄存 ff /2 disp8=0x18 两形）唯 0x4d 委托 798260 尾跳
+/// 同槽）；WardenClient slots[8..12] 双子类静闭＝上行 W3GS 帧对偶本行下行对：
+/// slot8 Game 嵌入形 8655a0 写 W3GS [0xF7][0x52][u16 len+4][blob]（0x100000
+/// 持图门）／BNChat 7bca90→7a2d20 写 BNCS [0xFF][0x5E]，slot12 解压变换体
+/// {865790,7bcb10}→FUN_6f887950＝zlib uncompress（E-0092/e92c join，全 .text
+/// E8 恰 3 站 {7bbe33,7bcb1f,86579f}）。0x50/0x51「状态对」
 /// 正名＝**Warden 下行数据承载对**（H→C 0x50 wrap [u32][u32]→Client 0x51 臂
 /// →WardenClient blob append/vt 消费/裁剪/冲刷链）；wire 载荷 [u32][u32]
 /// e0325 L169 维持）。

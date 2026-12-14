@@ -1669,7 +1669,8 @@ impl MenuRuntime {
                     // ＋域外登记维持（game_hud/frame_slot14/layer.rs 0x6f950b70=
                     // delete 并存面归 game_hud 域窗／save 系 FUN_6f04ea50 读法张力
                     // 归 save 域窗；均零触碰）＝〔EV20 定谳面消费收口〔MENU-W29
-                    // R242〕〕段全量落地清账＝〔E20-①〕0x44 (SID_WARCRAFTGENERAL)
+                    // R243；班中 LOADING-SCREEN-W 2e4acb4c 先落库占 R242 顺延让号，
+                    // 本块曾随其提交卷入落库、本窗提交仅改号注记〕〕段全量落地清账＝〔E20-①〕0x44 (SID_WARCRAFTGENERAL)
                     // 8 子臂全连续 1586B 闭合＋8/8 唯一 caller 定理全落 7b5910
                     // [0x6f7b5910,0x6f7b5a81] 体内（站序 {59b5,59cb,59de,59f1,5a04,
                     // 5a2a,5a17,5a3d}↔case{0,1,2,3,4,7,8,9}；E9=0/dw=0）＋9 二阶回调

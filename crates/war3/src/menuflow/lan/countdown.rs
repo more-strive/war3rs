@@ -47,7 +47,19 @@
 //! 对齐（EV19 面＝E18 新沿留七项全清账＝7abce0 上游 BnetConnect 注册链
 //! 7ad060←7afd40/四伴生原语/885370 四 callee＋E18-⑤ RSA-2048 勘正精化/
 //! 8472d0 case4·7/slot36 84fd80 体级/CDataStoreCache<1460> E-0319 join/
-//! 7b28f0 其余 56 臂全量体级七族分类），本档零新增域）。
+//! 7b28f0 其余 56 臂全量体级七族分类），本档零新增域）／MENU-W29 R243（班中
+//! LOADING-SCREEN-W 2e4acb4c 先落库占 R242 顺延让号）消费
+//! 增补 EV20＝登记面注记归 runtime/lan.rs GameStarting 客机臂注记块 EV20 段
+//! ＋glue/w3gs.rs 常量 doc 对齐（EV20 面＝EV19 新沿留五项全清账＝0x44
+//! 八子臂唯一 caller 定理＋9 二阶回调体＋2 解包器/WardenClient slots[8..12]
+//! 双子类静闭＝slot12 解压变换体 FUN_6f887950＝zlib uncompress（E-0092
+//! 零重证 join；收口 EV19 vt slot12 与 E16-⑦ standalone slot8 张力；slot8
+//! 双传输上行＝Game W3GS [0xF7][0x52] vs BNChat BNCS [0xFF][0x5E]）/7afd40
+//! 体级与全链上溯至 NetProviderBNET::slot3（8473d0←791300←7acf40←164740
+//! 异步 DNS）/1664e0 底层异步 TCP 连接池体级＋164970 全 4 站 caller 闭合/
+//! 7b28f0 其余 55 首阶解码器全连续 9980B＝连 0x5e 全 56/56 覆盖＋56/56 唯一
+//! caller 定理＋04d590 GetInt64＋8 复合原语＋9 二阶解包器＋55 行逐 op 字段级
+//! 清册），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
