@@ -302,3 +302,26 @@ pub struct HudEmissionFrame {
 pub fn layout_rect_to_screen_px(c: [f32; 4], screen_h: f32) -> [f32; 4] {
     [c[1], screen_h - c[2], c[3], screen_h - c[0]]
 }
+
+/// winit 客户域物理像素→ctx 空间像素（命中域发射输入核——显式接线选择：
+/// `host_px` 系 ctx 空间（[`layout_rect_to_screen_px`] 以上下文高度翻转），
+/// 光标读数须同空间比对方可进 emission 域 `cover_hit_step` 的矩形谓词）。
+/// 零尺寸窗守卫＝比例 1（首帧未布局等缺席如实，非引擎语义断言）。纯函数
+/// （套件 T04 向量域）。
+pub fn cursor_to_ctx_px(
+    cursor_px: [i32; 2],
+    window_size: [u32; 2],
+    ctx_size: [f32; 2],
+) -> [f32; 2] {
+    let sx = if window_size[0] == 0 {
+        1.0
+    } else {
+        ctx_size[0] / window_size[0] as f32
+    };
+    let sy = if window_size[1] == 0 {
+        1.0
+    } else {
+        ctx_size[1] / window_size[1] as f32
+    };
+    [cursor_px[0] as f32 * sx, cursor_px[1] as f32 * sy]
+}

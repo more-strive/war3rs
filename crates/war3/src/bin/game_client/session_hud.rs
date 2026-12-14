@@ -37,7 +37,7 @@
 //! **显式不猜**（未证域不落行为）：
 //! - 投影态的**产生时机**（引擎侧资源初始化写站/OBSERVER 格置位时机——
 //!   增补B 观察级不存在统一原语直写；本模型只读投影，不产值不产时机）；
-//! - OBSERVER 格（state 11／`+0xf0`）已入快照拷出面（HUD-EMIT-W2 R343
+//! - OBSERVER 格（state 11／`+0xf0`）已入快照拷出面（HUD-EMIT-W2 R344
 //!   扩展——读数站门消费）；`tick_exec` 侧该格
 //!   的产品承载 `verdict_cell`（旧名「胜负布尔格」，E-0255 增补一沿留①′）
 //!   的接线归 E-0255 归属窗（e0333 消费注记未决项）；
@@ -73,7 +73,8 @@ use war3::world_entry::WorldEntryChain;
 // ─────────────────────────
 
 /// 消费态集（读数域单一源：state 0=GAME_RESULT 原值读/1=GOLD/2=LUMBER——
-/// E-0255 §2/§3；HUD-EMIT-W2 R343 扩展＝4/5/6（FOOD_USED/CAP/CEILING——
+/// E-0255 §2/§3；HUD-EMIT-W2 R344 扩展＝4/5/6（FOOD_CAP/FOOD_USED/
+/// FOOD_CAP_CEILING——
 /// Supply 帧真值域，E-0255 §3 读数站）＋11（OBSERVER 格——读数站门，
 /// E-0333 ④；车道 SetPlayerState 写侧在档 E-0245，缺席=结构化缺席如实）。
 /// 余态消费方按需扩，快照不盲抄全表。
@@ -149,7 +150,7 @@ impl ResourceProjection {
         self.states.get(&(slot, state)).copied()
     }
 
-    /// 公开域读面（HUD-EMIT-W2 R343 命中域/读数站全链——windowed 站面
+    /// 公开域读面（HUD-EMIT-W2 R344 命中域/读数站全链——windowed 站面
     /// `cells` 闭包消费；StateReader 同构 `(slot,state)→域原值`）。
     pub fn state_value(&self, slot: i32, state: i32) -> Option<i32> {
         self.get(slot, state)
@@ -513,7 +514,7 @@ impl SessionEmission {
     }
 }
 
-/// H4 站面文本组合（腿二数值面→Gold/Lumber 两帧真值；HUD-EMIT-W2 R343
+/// H4 站面文本组合（腿二数值面→Gold/Lumber 两帧真值；HUD-EMIT-W2 R344
 /// 起 Upkeep/Supply 真值由 [`station_texts_full`] 承载——本函数保留为
 /// 数值面单帧组合（R342 前形态，`battle_hud_e0333` 套件锚）。
 #[cfg_attr(not(test), allow(dead_code))]
@@ -526,7 +527,7 @@ pub fn station_texts(readout: &ResourceReadout) -> [Option<String>; 4] {
     ]
 }
 
-/// 四帧文本全量组合（HUD-EMIT-W2 R343）：`stations::Readout` 站面（Env
+/// 四帧文本全量组合（HUD-EMIT-W2 R344）：`stations::Readout` 站面（Env
 /// 全链接入——L10n 双表＋阈值表＋食物上限）→ Gold/Lumber/Upkeep/Supply
 /// 四帧真值（build_contract TEXT_FRAME_NAMES 槽序）。维护帧文案＝档位
 /// 查表链（E-0333 Q1③）；Supply 帧＝食物 `"%u/%u"`。
@@ -540,7 +541,7 @@ pub fn station_texts_full(readout: &stations::Readout) -> [Option<String>; 4] {
     ]
 }
 
-/// 四帧色组合（HUD-EMIT-W2 R343）：Gold/Lumber/Upkeep 三帧白（色未钉域
+/// 四帧色组合（HUD-EMIT-W2 R344）：Gold/Lumber/Upkeep 三帧白（色未钉域
 /// ＝调用方显式输入沿守）；Supply 帧＝`stations::readout` 站面食物色
 /// （`food_color`——0xffffffff 常态/0xffff0000 超上限，e0333 A 段在档）。
 #[cfg_attr(not(test), allow(dead_code))]

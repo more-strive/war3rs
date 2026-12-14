@@ -304,7 +304,7 @@ pub(super) struct ClientApp {
     /// 已上传图集页数（增量上传基线；fontraster 门内增量上传段消费）。
     #[cfg(feature = "fontraster")]
     atlas_pages_uploaded: usize,
-    /// L10n 双表（HUD-EMIT-W2 R343：`GlobalStrings.fdf` 主表＋
+    /// L10n 双表（HUD-EMIT-W2 R344：`GlobalStrings.fdf` 主表＋
     /// `InfoPanelStrings.fdf` 回退表——E-0246 事实①双表回退查取；主/回退
     /// 指派=调用方〔未决②沿守〕；None=语料装载失败＝维护帧文本缺席如实）。
     l10n: Option<war3::glue::getstr::GetStringTables>,
@@ -342,7 +342,7 @@ impl ClientApp {
         let font: Option<()> = None;
         #[cfg(not(feature = "fontraster"))]
         let _ = &font;
-        // L10n 双表（HUD-EMIT-W2 R343）：GlobalStrings 主表＋InfoPanelStrings
+        // L10n 双表（HUD-EMIT-W2 R344）：GlobalStrings 主表＋InfoPanelStrings
         // 回退表——E-0246 事实①回退查取语义；装载失败=结构化缺席行（维护帧
         // 文本缺席如实）。
         let l10n = {
@@ -380,7 +380,7 @@ impl ClientApp {
             }
         };
         // H9 四盖绑定（handler＝`[bar+0x160]` 槽值＝Ordinal_401(0x10b) 分配
-        // id——build_contract HANDLER_ALLOC 在档；HUD-EMIT-W2 R343 命中域
+        // id——build_contract HANDLER_ALLOC 在档；HUD-EMIT-W2 R344 命中域
         // 接线——未绑＝命中环不派发）。
         let mut link = HudSessionLink::new(args.local_slot);
         link.bind_covers(war3::game_hud::resources::build_contract::HANDLER_ALLOC);
@@ -506,7 +506,7 @@ impl ClientApp {
                 self.last_wiring = Some(line);
             }
             let (list, stats) = self.hud.first_frame();
-            // 站面全链（HUD-EMIT-W2 R343）：Env＝L10n 双表文案闭包＋缺省表
+            // 站面全链（HUD-EMIT-W2 R344）：Env＝L10n 双表文案闭包＋缺省表
             // （Sources::EMPTY＝注册表源未接线）＋FoodCeiling 缺席（地图 Misc
             // 接线沿留）＋row_selector=0 显式输入——四帧真值（Gold/Lumber/
             // Upkeep/Supply）。
@@ -612,25 +612,20 @@ impl ClientApp {
                 .as_ref()
                 .map(session_hud::station_colours_full)
                 .unwrap_or([0xffff_ffffu32; 4]);
-            // 命中域鼠标读数（HUD-EMIT-W2 R343）：winit 物理像素→ctx 空间
-            // 映射（窗口实际尺寸→HOST 比例——显式接线选择）。None=无光标
-            // 读数＝命中环不派发如实。
+            // 命中域鼠标读数（HUD-EMIT-W2 R344）：winit 物理像素→ctx 空间
+            // 映射（窗口实际尺寸→ctx 比例——显式接线选择；纯函数核
+            // `cursor_to_ctx_px`＝套件 T04 向量域）。None=无光标读数＝命中
+            // 环不派发如实。
             let mouse = {
                 // winit 0.30 无 Window::cursor_position——客户域物理像素已由
                 // WinitInputHost::on_cursor_moved 捕获（窗口化事件循环喂入）。
                 let (cx, cy) = self.input.last_cursor();
                 let s = gfx.window.inner_size();
-                let sx = if s.width == 0 {
-                    1.0
-                } else {
-                    frame.ctx_size[0] / s.width as f32
-                };
-                let sy = if s.height == 0 {
-                    1.0
-                } else {
-                    frame.ctx_size[1] / s.height as f32
-                };
-                Some([cx as f32 * sx, cy as f32 * sy])
+                Some(war3::game_hud::first_frame::cursor_to_ctx_px(
+                    [cx, cy],
+                    [s.width, s.height],
+                    frame.ctx_size,
+                ))
             };
             let inputs = session_hud::EmissionInputs {
                 host_px: Some(frame.host_px),
