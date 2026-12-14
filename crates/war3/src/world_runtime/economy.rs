@@ -228,6 +228,52 @@
 //! 还原 `RET 0x4`＝**EV28 钉站 0x6f248e5a 即此 SEH 尾声**（bytes 20B 全形钉级在
 //! 档零波及）＝增补十八④「arg!=0 臂尾直返＝两臂标度张力」叙事勘正全闭（站属邻
 //! 体非臂内）。本节纯登记零行为。
+//! **EV31' 定谳面消费＝FUN_6f50b1d0 `'AHer'` 勘正＋0x6f248b20 回调全形＋
+//! FUN_6f689700(race_id) maxlevel 勘正（WSIM-W28 纯消费注记级 R323〔开工 fetch 后
+//! HEAD 43b5b80b＝R321 CAM-WATERROW-EV 附录笔，预取 R322；班中 CAM-WATERDEPTH-W
+//! 5e8148a3 先落库占 R322＝按先落库保号后到让号让号实取 R323〕，2026-12-14；单源＝
+//! `docs/evidence/e0340.md` 增补二十一①③，零行为改动）**＝上段
+//! EV30 两处勘正兑现与未全形回调体收口（EV30 原始注记段不回改，以本段勘正为准）。
+//! **①FUN_6f50b1d0 勘正＋0x6f248b20 回调体全形**＝**勘正上段②「0x6f50b1d0 共享创建
+//! 原语」**：实为 **6B 4CC 常量返回器 `'AHer'`（`0x41486572`）**——体
+//! `[0x6f50b1d0,0x6f50b1d6)` 1 块 0 callee，全体字节 `b8 72 65 48 41 c3`（`MOV EAX,
+//! 0x41486572; RET`）；与 `e0308.md:235`（`Player_CollectHeroes @ 0x6f248de0` 遍历
+//! `'AHer'` 能力池）字节级闭合（`FUN_6f248de0` 取 `'AHer'` 后调
+//! `FUN_6f02f230(ECX='AHer', EDX=0x6f248b20)`）。全 `.text` 16 处 E8 站（0 E9）双通道
+//! 全闭：15 站归 9 函数 {FUN_6f248de0(0x6f248e49), FUN_6f3b9520(0x6f3b95e5),
+//! FUN_6f47bc80(0x6f47bd0f=CAbilityAttack::Initialize), FUN_6f50e300(0x6f50e33f),
+//! FUN_6f50f370(0x6f50f37f), FUN_6f63e3c0(0x6f63e3f7/406/430 ×3),
+//! FUN_6f642dd0(0x6f642ec8), FUN_6f653220(0x6f653c3e/c61/cbe ×3=morph 实现体),
+//! FUN_6f657230(0x6f657245/254/28a ×3)}（与 REA `procedure_callers` 9 项 1:1 全等）
+//! ＋余 1 站 `0x6f00d140`（`not_in_procedure` 启动静态初始化写 `[0x6fbe8758]=EAX,
+//! [0x6fbe875c]=0`）。**`0x6f248b20` 回调体全形**（118B `[0x6f248b20,0x6f248b96)`＋
+//! 10B `0xCC` 至 `0x6f248ba0`；PE 全节 LE dword 唯一引用 `('.text',0x6f248e4f)`∈
+//! `FUN_6f248de0`，E8/E9=0）＝`fastcall(ECX=CAbilityHero*, EDX=ctx*)`
+//! （`ctx={[+0]=player_slot,[+4]=out_vec*}` 对齐 `FUN_6f248de0` 栈帧）七道过滤门：
+//! ①`ESI=[ECX+0x30]`（0→`0x6f038ae0`）→②`0x6f037350([ESI+0xC],[ESI+0x10])`→
+//! ③`[EAX+0xC]==0x2b61676c ('+agl')`→④`[ECX+0x20]==0` AGILE 存活门→⑤`byte33
+//! 'A'..'Z'` 英雄首字节门→⑥`[ESI+0x5C]&0x40000000==0` 非幻象门→⑦`[ESI->vt+0xEC]==
+//! [EDI]` 归属玩家槽门；命中调 `FUN_6f24a530`（147B 9 块，SEH `0x6f8c87a9`，
+//! `TSGrowableArray` 扩容 `FUN_6f1c8d30` 返新槽）→`FUN_6f1bde60`（89B 13 块，引用计数
+//! 写槽＋旧槽归零虚析构）；尾恒返 1。
+//! **③FUN_6f689700 值 accessor 族全闭＋EV30 语义勘正**＝**勘正上段①「FUN_6f689700
+//! key 4CC 对门」**：实为 **`race_id` 对门＋`"used"!=0` 启用门＋`"maxlevel"` 求和＝
+//! `TECH_PERCENT` 计分分母**。三枚 24B 字段槽 wrapper 精确对应 `CUpgradeDatabase` 绑定
+//! 体 `FUN_6f6944f0` 槽偏移：`FUN_6f6994c0`（`+0x18/+0x1C` `"race"@0x6fa4d4f0`→
+//! `FUN_6f68f920` str 核）、`FUN_6f699520`（`+0x38/+0x3C` `"used"@0x6fa4da8c`→
+//! `FUN_6f68f690` int 核）、`FUN_6f695b00`（`+0x30/+0x34` `"maxlevel"@0x6fa4da80`→
+//! `FUN_6f68f690` int 核）；双底层核 `FUN_6f68f690`/`FUN_6f68f920` 对称：
+//! `FUN_6f68ed20()` 取 `CCustomUpgradeData`→`FUN_6f6995b0` 覆写门→
+//! `FUN_6f690420`(int)/`FUN_6f690d20`(str)，未命中则 `FUN_6f68f130` 查父继承链递归
+//! （＋`FUN_6f17bc40` 释串），无继承回退基 SLK `FUN_6f17bff0`(int)/`FUN_6f17c1a0`(str)。
+//! **`FUN_6f668de0`（82B 8 块）＝种族名串→种族枚举查表器**：`ECX==0` 返 `7 (other)`，
+//! 否则遍历 `.data` `0x6fb69fb8`（11 项＋NULL 哨兵，8B 步长，`Ordinal_508` `SStrCmpI`
+//! thunk `0x6f12070c` 忽略大小写，未命中返 `0 (unknown)`＝{nightelf→4, demon→5,
+//! human→1, orc→2, undead→3, creeps→8, other→7, critters→10, commoner→9, naga→11,
+//! unknown→0}）。主环 `[0x6f689795..0x6f6897c6]` 精确序列：`FUN_6f6994c0("race")`→
+//! `FUN_6f668de0`→`CMP [EBP+8],EAX`（`race_id` 匹配）→`FUN_6f699520("used")!=0`→
+//! `FUN_6f695b00("maxlevel")`→`ADD [EBP-0x14],EAX`＝该种族已启用升级 `maxlevel` 总和。
+//! 本节纯登记零行为。
 
 /// 资源 id（db90 第一参；金木包装 db10/db50 的内部 id）。
 pub mod res {

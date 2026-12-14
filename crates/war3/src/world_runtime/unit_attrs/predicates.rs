@@ -227,6 +227,43 @@ pub const fn is_unit_owned_by_player(owner_slot: i32, player_slot: i32) -> bool 
 /// +0x98=type6} 同域同构同值域＝e0259 R-F2「键语义与许可对象同一性未证」销项
 /// （迷雾许可＝SHARED_VISION/SHARED_VISION_FORCED 两槽聚合）。单源＝
 /// `docs/evidence/e0250.md` 增补二十六④⑤。
+/// E-0250EV 增补二十七④a/b/c 消费（WSIM-W28/R323〔班中 CAM-WATERDEPTH-W 5e8148a3
+/// 先占 R322＝让号实取 R323〕；登记面对齐）：上段「FUN_6f248af0
+/// 引用通道按需沿留」与 census 容器深形全闭＋重大再分类（EV30 原始注记段不回改，以
+/// 本段为准）。**计数订正**＝R315/R316 提要句「单读容器七件」实为 6 件（13 容器＝1
+/// 头环 `6f233e90`＋2 写侧聚合 `6f24d7b0`/`d8a0`＋1 专用谓词 `6f248af0`＋3
+/// `FUN_6f215590` 成对容器＋6 件其余容器）。**新钉 `FUN_6f218eb0`（36B
+/// `[0x6f218eb0,0x6f218ed4)`）＝`FUN_6f248af0`（+0x88 type5）的 `+0xC8`（type9
+/// `ALLIANCE_SHARED_VISION_FORCED`）亲兄弟位选谓词**（`ADD ECX,0xC8; CALL
+/// FUN_6f039860; MOV ECX,[EBP+8]; MOV EDX,1; SHL EDX,CL; AND EAX,EDX; NEG; SBB;
+/// NEG; RET 4`），将 6 件中 3 件（`FUN_6f64c5a0`/`FUN_6f6527b0`/`FUN_6f65aa20`）再
+/// 分类为 **type5∪type9 成对消费**（读 `+0x88` 后紧跟 `CALL FUN_6f218eb0` 回退），
+/// **真·单读 type5 仅 3 件 UI 容器**。**九容器全形**：组 1（`FUN_6f215590` 成对 3
+/// 件）＝`FUN_6f234420` 504B 对象雾修饰分发体（`param_2==0xFFFF` 遍历 `obj+0x24` 16
+/// 槽 OR `type5|type9`→按 `obj+0x20&0x38` 施加 `6f1f5180`/`6f1f4dd0`）／`FUN_6f234620`
+/// 233B 单位视野施加体（存活门→owner `vt+0xEC` `type5|type9|6f668f40`→
+/// `6f64e7e0+6f64e750+6f234710`）／`FUN_6f64e750` 134B 单位共享视野缓存刷新体（写
+/// `[+0x148]/[+0x14C]` 后 0..11 槽 OR `type5|type9` 进 `[+0x14C]`）；组 2
+/// （`FUN_6f218eb0` 成对 3 件）＝`FUN_6f64c5a0` 70B 单位对 `param_1` 单向共享视野判定
+/// （owner `+0x88` 或 `6f218eb0`）／`FUN_6f6527b0` 137B 玩家对本机可见性判定（`+0x88`
+/// →`6f218eb0(local_slot)`→本机 `[+0xF0]`→`[map+0x24]&1`）／`FUN_6f65aa20` 184B 单位
+/// 可见性联动更新（本机 `+0x88` 或 `6f218eb0` 得 `bVar1`→`6f65a9c0` 触发
+/// `6f6338e0+6f67fb00`/`vt+0xB4`）；组 3（真单读 UI 3 件）＝`FUN_6f3aa8e0` 2203B
+/// `CInfoPanelUnitDetail::vt[27]` 单位详情面板刷新（owner `+0x88` 含本机槽或
+/// `owner<=11` 回退本机 `[+0xF0]`）／`FUN_6f3b2950` 615B Allies Dialog 单行控件刷新
+/// （`+0x18C←+0x38 ALLY`、`+0x190←+0x88 VISION`、`+0x194←+0x98 CONTROL`）／
+/// `FUN_6f38dbf0` 685B Allies Dialog 提交差分发送体（12 行 4 复选框比对
+/// `{域根+0x38/+0x88/+0x98,玩家+0xC0}`→`6f37d0c0(0xa0050)`；资源赠予→
+/// `6f37d230(0xa0051)`）。**④b `FUN_6f248af0` 三通道零引用负结论闭环**＝REA
+/// `xrefs=[] ∧ callers=[]`＋零桥 PE 全节 4B LE dword `0x6f248af0`＝0＋`.text` E8/E9＝
+/// 0→定谳为未剥离死成员谓词。**④c `FUN_6f24d7b0`/`d8a0` 新 caller 11 站全归 8 容器**
+/// ＝`FUN_6f23dd90` 56B（`0x6f23ddac` d8a0+`0x6f23ddbd` d7b0）／`FUN_6f24c020` 56B
+/// （`0x6f24c03c` d8a0+`0x6f24c04d` d7b0）／`FUN_6f24cf30` 59B（`0x6f24cf61` d7b0，
+/// `e0255:166` 胜负布尔写体）／`FUN_6f251000` 459B（`0x6f2510e2` d7b0+`0x6f25116d`
+/// d8a0）／`FUN_6f280340` 823B（`0x6f280445` d8a0）／`FUN_6f282510` 1086B（`0x6f2826bd`
+/// d8a0，`e0255`/`e0266` 胜负评估体）／`FUN_6f1c1020` 21B（`0x6f1c102c` d8a0）／
+/// `FUN_6f1ca1e0` 1265B（`0x6f1ca640` d8a0）。单源＝`docs/evidence/e0250.md` 增补
+/// 二十七④a/b/c。
 /// `IsUnitAlly`（`0x6f1e8520`，V2 / K-6）：
 /// 两实参无 `alliancetype`——`mask = whichPlayer` 域根 `+0x38` 子对象 `+0x78`
 /// （type0 槽），结果＝`(1 << (ownerId & 31)) & mask` 归一 0/1。

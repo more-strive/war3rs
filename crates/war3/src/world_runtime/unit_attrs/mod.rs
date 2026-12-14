@@ -611,6 +611,40 @@
 //!   tab0 e0294 join}＋FUN_6f24d5e0 新 caller 两站 {0x6f3a5747,0x6f1e5b54(jmp)}
 //!   ＝按需沿留。request_queue.rs/motion 系＝EV30 无该域新面＝零改动登记。
 //!   本节纯登记零行为。
+//! ㉖ **EV31' 定谳面消费＝总账＋三笔勘正兑现＋锦标赛分链 caller/e0266 勘正域界外登记
+//!   （WSIM-W28 纯消费注记级 R323〔开工 fetch 后 HEAD 43b5b80b＝R321 CAM-WATERROW-EV
+//!   附录笔，预取 R322；班中 CAM-WATERDEPTH-W 5e8148a3 先落库占 R322＝按先落库保号
+//!   后到让号让号实取 R323〕；单源＝`docs/evidence/e0340.md` 增补
+//!   二十一＋`e0250.md` 增补二十七；零 REA job 零新 E-ID 零行为改动）**＝四静态面全收账＝
+//!   **①③`FUN_6f50b1d0` `'AHer'` 勘正＋`0x6f248b20` 回调全形＋`FUN_6f689700(race_id)`
+//!   `maxlevel` 勘正（`economy.rs` EV31' 承载段同步＝兑现 ㉕段 EV30 两勘正）**＝
+//!   ①`FUN_6f50b1d0` 6B 非「创建原语」，实为 `'AHer'`（`0x41486572`）4CC 常量返回器
+//!   （16 E8 站全闭：15→9 函数 1:1 全等＋`0x6f00d140` 静态表 init；同步互证下方
+//!   `MORPH_TYPE_REPLACE_CORE`=`FUN_6f653220` 3 处 `FUN_6f50b1d0` 站 `0x6f653c3e/c61/cbe`
+//!   即取 `'AHer'` 键喂 `FUN_6f46f440`）＋`0x6f248b20` 118B 回调体七门与
+//!   `FUN_6f24a530`(147B)/`FUN_6f1bde60`(89B) 写槽全形（PE dword 唯一引用 `0x6f248e4f`，
+//!   与 `e0308:235` 闭合）；③`FUN_6f689700(race_id)` 非「key 4CC 对门」，实经三 24B
+//!   wrapper（`6f6994c0` `"race"`/`6f699520` `"used"`/`6f695b00` `"maxlevel"`，
+//!   `FUN_6f6944f0` 精确互证）＋对称底层核 `6f68f690`/`6f68f920`＋`FUN_6f668de0` 82B 种族表
+//!   `0x6fb69fb8` 11 项求和该种族已启用升级 `maxlevel`（`TECH_PERCENT` 计分分母）＋
+//!   **④type5/9 九容器全形＋`FUN_6f218eb0` 再分类＋`FUN_6f248af0` 负结论＋11 站归属
+//!   （`predicates.rs` EV31' 承载段同步＝收口 ㉕段 EV30 沿留）**＝订正「单读七件」实为 6
+//!   件＋新钉 `FUN_6f218eb0`（36B `+0xC8` type9 亲兄弟谓词）将 `6f64c5a0`/`6f6527b0`/
+//!   `6f65aa20` 再分类为成对消费（真单读仅 3 件 UI 容器 `6f3aa8e0`/`6f3b2950`/`6f38dbf0`）
+//!   ＋`FUN_6f248af0` 三通道（REA xrefs/callers 空＋PE dword 0＋E8/E9 0）闭环死谓词＋
+//!   `FUN_6f24d7b0`/`d8a0` 新 caller 11 站全归 8 容器＋**②`FUN_6f24d5e0` 新 caller 两站＋
+//!   `FUN_6f24bee0` 282B 与 `e0266.md:69` 勘正＝域界外只登记**（收口 ㉕段「新 caller 两站
+//!   按需沿留」）＝新 caller#1 `0x6f3a5747`∈`FUN_6f3a56d0`（165B 12 块，callers
+//!   `{6f39f4e0,6f39fd80}`，`e0192:18` case `0xb` 退局/投降上报 `EDX=3 DEFEAT`）＋新
+//!   caller#2 `0x6f1e5b54`∈`FUN_6f1e5b40`（25B 3 块＝`GetTournamentScore (Hplayer;)I`
+//!   `e0278:65` 唯一注册站 `0x6f1eaa28`）＋`FUN_6f24bee0` 282B 在库引闭（`ev-p2-evsrc2-d`
+//!   [1]；`{0→4 VIC, 1→3 DEF, 2→5 TIE}`→`FUN_6f30f7f0`；`[+0x268]!=0` 触发 `6f244f90`/
+//!   `6f242050`）＋**勘正 `e0266.md:69` 伪码读法**：`0x6f24bfa2`/`0x6f3a5745` `PUSH 0` 均
+//!   系提前压给 `FUN_6f30f7f0` 的第三栈参（`FUN_6f23e570`/`FUN_6f24d5e0` 无参 `RET`），
+//!   且伪码漏显 `CL=player_slot` 与 `EDX={4,3,5}` 两寄存器参（原始记录不回改）＝承载域
+//!   归 `hero/revive.rs`、`script_runtime/tick_exec/native/{players.rs,presentation.rs}`、
+//!   `glue/cases/escmenu.rs`、`e0266.md`＝消费接口归各自域窗（本窗零触碰）。
+//!   `request_queue.rs`/motion 系＝EV31' 无该域新面＝零改动登记。本节纯登记零行为。
 
 use std::collections::BTreeMap;
 
