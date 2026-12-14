@@ -1,0 +1,129 @@
+{
+  "name": "ev54-e-upstream-pool",
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+        "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+        "provider_id": "ghidra"
+      }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f8473d0",
+          "0x6f791300",
+          "0x6f166640",
+          "0x6f1609c0",
+          "0x6f163020",
+          "0x6f846130",
+          "0x6f83dee0",
+          "0x6f83e070",
+          "0x6f83e0c0",
+          "0x6f7bce00",
+          "0x6f7bce20",
+          "0x6f7bce30",
+          "0x6f7952f0"
+        ]
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f8473d0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f791300"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f166640"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f1609c0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f163020"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f846130"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f83dee0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f83e070"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f83e0c0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7bce00"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7bce20"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7bce30"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7952f0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f791300"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f8473d0"
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": {
+        "procedure": "0x6f166640"
+      }
+    }
+  ]
+}

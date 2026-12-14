@@ -1,0 +1,209 @@
+{
+  "name": "ev54-c-decoders2",
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+        "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+        "provider_id": "ghidra"
+      }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f798630",
+          "0x6f798450",
+          "0x6f798540",
+          "0x6f7987f0",
+          "0x6f798710",
+          "0x6f797560",
+          "0x6f7977d0",
+          "0x6f797480",
+          "0x6f797700",
+          "0x6f797630",
+          "0x6f796640",
+          "0x6f796250",
+          "0x6f796520",
+          "0x6f796410",
+          "0x6f796340",
+          "0x6f796040",
+          "0x6f796fc0",
+          "0x6f796ab0",
+          "0x6f796da0",
+          "0x6f796bc0",
+          "0x6f796cd0",
+          "0x6f796740",
+          "0x6f796840",
+          "0x6f796920",
+          "0x6f7969e0",
+          "0x6f796140",
+          "0x6f796eb0"
+        ]
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f798630"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f798450"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f798540"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7987f0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f798710"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f797560"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7977d0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f797480"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f797700"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f797630"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796640"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796250"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796520"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796410"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796340"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796040"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796fc0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796ab0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796da0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796bc0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796cd0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796740"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796840"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796920"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7969e0"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796140"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f796eb0"
+      }
+    }
+  ]
+}
