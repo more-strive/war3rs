@@ -210,12 +210,21 @@ impl Model3dRenderer {
             self.instance_capacity = cap;
         }
         let mut bytes = Vec::with_capacity(worlds.len() * INSTANCE_UNIFORM_STRIDE as usize);
+        // 实例路段内 `alpha_ref` 槽＝**哨兵 -1.0**（HUD-CONSOLEFIX 2026-12-14 R329）：uniform 段
+        // 为实例共享、无逐部件位——逐部件的 alpha test 阈值由部件缓冲 `PartMat.ext.x` 承载
+        // （`pipelines[..].alpha_ref()`，构造期写入），片元着色器取 `max(u.alpha_ref, part.ext.x)`
+        // ＝本部件档位 ref（SHADER 注）。旧承载段内 0.0＝「近似恒过〔仅 a==0 丢弃〕」沿留注记，
+        // 致 Transparent 件（档 1）实例路 alpha test 实际关闭；档 0 件现为引擎式禁用 alpha test。
+        // 雾四元＝渲染器当前雾（E-0304；实例路构造缺省无雾）。
         for world in worlds {
             let mvp = mat_mul(view_proj, world);
-            // 段内 alpha_ref=0.0 承载（多实例段无逐部件位——alpha 测试在
-            // 实例路=近似恒过〔仅 a==0 丢弃〕；逐部件 alpha_ref=实例段
-            // 扩展面沿留注记）。雾四元＝渲染器当前雾（E-0304；实例路构造缺省无雾）。
-            let seg = uniform_bytes(&mvp, self.tone_near, self.tone_far, 0.0, self.fog.as_ref());
+            let seg = uniform_bytes(
+                &mvp,
+                self.tone_near,
+                self.tone_far,
+                INSTANCE_ALPHA_REF_SENTINEL,
+                self.fog.as_ref(),
+            );
             bytes.extend_from_slice(&seg);
             bytes.resize(
                 bytes.len() + (INSTANCE_UNIFORM_STRIDE as usize - UNIFORM_BYTES),
@@ -227,24 +236,105 @@ impl Model3dRenderer {
 
     /// 场景多实例绘制·pass 内发射（调用方持 pass——**跨渲染器单 pass**
     /// 保实例间深度交互；`count`=已写入段数，逐部件×逐实例 dynamic
-    /// offset 绑定+单实例 draw）。
+    /// offset 绑定+单实例 draw）。登记序全部件一次发射（既有口径；两相
+    /// 序见 [`Self::draw_instances_phase`]）。
     pub fn draw_instances<'p>(&self, pass: &mut wgpu::RenderPass<'p>, count: usize) {
+        self.emit_instances(pass, count, None, None, None);
+    }
+
+    /// 场景多实例绘制·分相发射（HUD-CONSOLEFIX 2026-12-14 R329）：只发射归属
+    /// [`DrawPhase`] 的部件（相内登记序）。调用方先对全部渲染器发
+    /// [`DrawPhase::Pass`]、再对全部渲染器发 [`DrawPhase::Distance`]——
+    /// 见 [`DrawPhase`] 文档。
+    pub fn draw_instances_phase<'p>(
+        &self,
+        pass: &mut wgpu::RenderPass<'p>,
+        count: usize,
+        phase: DrawPhase,
+    ) {
+        self.emit_instances(pass, count, None, None, Some(phase));
+    }
+
+    /// 实例发射核（无姿态＝共享顶点缓冲全段；有姿态＝`vertex` 流＋单实例
+    /// `instance` 段下标）。`phase`=None 全部件登记序；Some＝只发该相部件。
+    pub(super) fn emit_instances<'p>(
+        &self,
+        pass: &mut wgpu::RenderPass<'p>,
+        count: usize,
+        vertex: Option<&wgpu::Buffer>,
+        instance: Option<u32>,
+        phase: Option<DrawPhase>,
+    ) {
         if count == 0 || self.instance_binds.is_empty() {
             return;
         }
-        pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+        match vertex {
+            Some(v) => {
+                pass.set_vertex_buffer(0, v.slice(..));
+            }
+            None => {
+                pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+            }
+        }
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        for ((range, bind), &pipeline) in self
+        for (i, ((range, bind), &pipeline)) in self
             .part_ranges
             .iter()
             .zip(&self.instance_binds)
             .zip(&self.part_pipelines)
+            .enumerate()
         {
+            if phase.is_some_and(|p| self.part_phase(i) != p) {
+                continue;
+            }
             pass.set_pipeline(&self.pipelines[pipeline].1);
-            for i in 0..count as u32 {
-                pass.set_bind_group(0, bind, &[(i * INSTANCE_UNIFORM_STRIDE as u32)]);
-                pass.draw_indexed(range.0..range.1, 0, i..i + 1);
+            match instance {
+                // 姿态实例：单实例单段。
+                Some(seg) => {
+                    pass.set_bind_group(0, bind, &[(seg * INSTANCE_UNIFORM_STRIDE as u32)]);
+                    pass.draw_indexed(range.0..range.1, 0, seg..seg + 1);
+                }
+                // 无姿态：全段。
+                None => {
+                    for i in 0..count as u32 {
+                        pass.set_bind_group(0, bind, &[(i * INSTANCE_UNIFORM_STRIDE as u32)]);
+                        pass.draw_indexed(range.0..range.1, 0, i..i + 1);
+                    }
+                }
             }
         }
     }
+
+    /// 部件 `i` 的提交相（`drawpass::submit_band` 单一源：设备混合档 <2＝逐趟带）。
+    fn part_phase(&self, i: usize) -> DrawPhase {
+        if crate::render::drawpass::submit_band(self.part_modes[i])
+            == crate::render::drawpass::SubmitBand::Pass
+        {
+            DrawPhase::Pass
+        } else {
+            DrawPhase::Distance
+        }
+    }
+}
+
+/// 实例路段内 `alpha_ref` 槽哨兵（逐部件阈值见 `PartMat.ext.x`，`write_instance_uniforms` 注）。
+const INSTANCE_ALPHA_REF_SENTINEL: f32 = -1.0;
+
+/// 实例路绘制相（HUD-CONSOLEFIX 2026-12-14 R329）——部件归属＝E-0303 事实⑲
+/// 提交分拣门（`FUN_6f1387e0`：设备混合档 `fmt < 2` 走逐趟带、否则距离带），
+/// 单一源＝[`crate::render::drawpass::submit_band`]；相内＝登记序。
+///
+/// **跨渲染器两相序**（对局世界模型 pass）：全部渲染器的 [`DrawPhase::Pass`] 部件
+/// 先于全部渲染器的 [`DrawPhase::Distance`] 部件。依据：距离带件（filter 2 与
+/// 3..6）旗 bit3 置＝不写深度（事实㊽旗式）——若先于其后绘制的写深度件发射，会被
+/// 在其后方的写深度件整体覆写（加色/半透面消失）；引擎逐模型内「逐趟带先于距离带」
+/// （事实⑲＋E-0291 事实①刷新序）是同一约束。**不等价声明**：引擎跨对象的距离带
+/// 带内序（E-0274 事实④ q2 键→视距²）未承载＝沿留，本相序只保证「写深度件先于
+/// 不写深度件」这一必要序，不声明与原版逐像素同序。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DrawPhase {
+    /// 逐趟带（设备混合档 0/1——不透明与 alpha 测试件）。
+    Pass,
+    /// 距离带（设备混合档 ≥2——alpha 混合/加色件，不写深度）。
+    Distance,
 }

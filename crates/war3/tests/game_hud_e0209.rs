@@ -664,9 +664,11 @@ fn ending_result_dialog_dynamic_emission() {
         ],
         "ctor 四帧+动态成员（序=ctor 体序在前，动态集在后）"
     );
-    // ── 解锁钉断言（E-0223 2026-12-01 CornerSize 勘误更新）──
-    // GameResultBackdrop：BackdropCornerSize=0.048×800=38.4、BackgroundSize=0.128×800=102.4，
-    // 对话框高 153.6>2×38.4 ⇒ 1 背景+8 边框片（UL/UR/BL/BR/L/R/T/B）全发射。
+    // ── 解锁钉断言（E-0223 2026-12-01 CornerSize 勘误＋HUD-CONSOLEFIX R329
+    // E-0235 UiScale::from_host 勘误：`800×600` 下定标 `800/0.8=1000.0`）──
+    // GameResultBackdrop：BackdropCornerSize=0.048×1000=48.0、BackgroundSize=0.128×1000=128.0，
+    // 对话框高 0.192×1000=192.0>2×48.0 ⇒ 1 背景+8 边框片（UL/UR/BL/BR/L/R/T/B）全发射；
+    // 中心 cx=400, cy_up=300+0.05×1000=350 ⇒ rect_px=[232,154,568,346]。
     assert_eq!(
         end_stats.quads, 21,
         "Ending=控制台基线 12+GameResultBackdrop 9（1 背景+8 边框片；CAM-CONSOLE 勘正）"
@@ -674,15 +676,15 @@ fn ending_result_dialog_dynamic_emission() {
     let close = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.01);
     // 对话框片起点=控制台基线 12 之后（CAM-CONSOLE 基线勘正；槽9 序=ctor 体序在前）。
     let expected_dst: [[f32; 4]; 9] = [
-        [273.6, 191.2, 526.4, 328.8],   // 背景片=insets 8 内缩
-        [265.6, 183.2, 304.0, 221.6],   // UL 角（38.4×38.4）
-        [496.0, 183.2, 534.4, 221.6],   // UR 角
-        [265.6, 298.4, 304.0, 336.8],   // BL 角
-        [496.0, 298.4, 534.4, 336.8],   // BR 角
-        [265.6, 219.68, 304.0, 300.32], // L 竖边（0.95×38.4 内缩）
-        [496.0, 219.68, 534.4, 300.32], // R 竖边
-        [304.0, 183.2, 496.0, 221.6],   // T 横边（1.0×38.4 内缩）
-        [304.0, 298.4, 496.0, 336.8],   // B 横边
+        [242.0, 164.0, 558.0, 336.0], // 背景片=insets 10 内缩
+        [232.0, 154.0, 280.0, 202.0], // UL 角（48×48）
+        [520.0, 154.0, 568.0, 202.0], // UR 角
+        [232.0, 298.0, 280.0, 346.0], // BL 角
+        [520.0, 298.0, 568.0, 346.0], // BR 角
+        [232.0, 199.6, 280.0, 300.4], // L 竖边（0.95×48=45.6 内缩）
+        [520.0, 199.6, 568.0, 300.4], // R 竖边
+        [280.0, 154.0, 520.0, 202.0], // T 横边（1.0×48 内缩）
+        [280.0, 298.0, 520.0, 346.0], // B 横边
     ];
     for (i, want) in expected_dst.iter().enumerate() {
         assert!(
@@ -889,13 +891,13 @@ fn ending_result_variant_button_layer() {
         "QuitOnly 矩形 H=0.112×800=89.6（cy=340 保持）：{:?}",
         rect.c
     );
-    // DrawList：CornerSize=38.4，矮框 H=89.6>2×38.4 ⇒ 全 9 片（基线 12+9；
-    // 2026-12-12 CinematicPanel ctor 隐藏勘正＋CAM-CONSOLE 控制台基线勘正）。
+    // DrawList：CornerSize=48.0（scale=1000），矮框 H=112.0>2×48.0 ⇒ 全 9 片（基线 12+9；
+    // 2026-12-12 CinematicPanel ctor 隐藏勘正＋CAM-CONSOLE 基线勘正＋R329 UiScale 勘正）。
     let (v3_list, v3_stats) = rt.first_frame();
     assert_eq!(v3_stats.quads, 21);
-    // 对话框片起点=控制台基线 12 之后（CAM-CONSOLE 基线勘正）。
+    // 对话框片起点=控制台基线 12 之后；cy_up=350, H=112 ⇒ y_px=[194,306], insets 10 ⇒ [242,204,558,296]。
     assert!(
-        close4(v3_list.quads[12].dst, [273.6, 223.2, 526.4, 296.8]),
+        close4(v3_list.quads[12].dst, [242.0, 204.0, 558.0, 296.0]),
         "QuitOnly 背景片 dst={:?}",
         v3_list.quads[12].dst
     );
@@ -924,9 +926,9 @@ fn ending_result_variant_button_layer() {
         rect.c
     );
     let (v2_list, v2_stats) = rt.first_frame();
-    // 对话框片起点=控制台基线 12 之后（CAM-CONSOLE 基线勘正）。
+    // 对话框片起点=控制台基线 12 之后；cy_up=350, H=912 ⇒ y_px=[-206,706], insets 10 ⇒ [242,-196,558,696]。
     assert!(
-        close4(v2_list.quads[12].dst, [273.6, -96.8, 526.4, 616.8]),
+        close4(v2_list.quads[12].dst, [242.0, -196.0, 558.0, 696.0]),
         "两者背景片 dst={:?}",
         v2_list.quads[12].dst
     );

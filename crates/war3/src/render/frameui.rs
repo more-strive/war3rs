@@ -187,18 +187,52 @@ pub fn texture_face_file(node: &Node) -> Option<&str> {
         })
 }
 
-/// `TexCoord u0,v0,u1,v1` UV 窗（语料形 `TexCoord 0, 1, 0, 0.125`；缺席=
-/// 全矩形）。四值序=u0,v0,u1,v1（DrawQuad::uv 同形）。
+/// FDF `TexCoord` 四值的引擎分量序（HUD-CONSOLEFIX 2026-12-14，R329）。
+///
+/// 语料文法 `TexCoord left, right, top, bottom` 的四个分量**不是** `u0,v0,u1,v1`。
+/// 两路在库证据对拍定谳（零新取证，零桥字节复核）：
+///
+/// - **解析侧**（E-0085 语义摘要 `evidence/summaries/e0085-value-semantics.txt`
+///   §Sprite 块 c990 case：`0x1da 4f→+0x48/+0x50/+0x44/+0x4c`）——四分量
+///   `raw[0..4]` 依次落 FDF Texture 节点：`raw[0]→+0x48`、`raw[1]→+0x50`、
+///   `raw[2]→+0x44`、`raw[3]→+0x4c`；
+/// - **消费侧**（E-0223 事实④⑦，装配体 `FUN_6f096610` 调 `FUN_6f0c0ef0(node+0x44)`，
+///   raw `evidence/raw/out-20261113044727-e0223a-simpletexture-y7ca.json`）：
+///   `p = node+0x44` ⇒ `p[0]=raw[2](v0)`、`p[1]=raw[0](u0)`、`p[2]=raw[3](v1)`、
+///   `p[3]=raw[1](u1)`；`SetUVRect` 写 `+0xC4..+0xE0` 四角 `(u,v)` 对恰好对应
+///   `FUN_6f0c0e60` 顶点序 `(TL, BL, TR, BR)` = `{(raw[0],raw[2]), (raw[0],raw[3]),
+///   (raw[1],raw[2]), (raw[1],raw[3])}`，即 **`u ∈ [raw[0], raw[1]]`、
+///   `v ∈ [raw[2], raw[3]]`**。
+///
+/// 语料自洽复核（`UI\FrameDef\UI\ConsoleUI.fdf` 生效档，sha16 `76a3208eef2cbfa8`）：
+/// 顶带首面 `Width 0.256 Height 0.032 TexCoord 0, 1, 0, 0.125` ⇒ `u∈[0,1], v∈[0,0.125]`
+/// （8:1 与 `0.256/0.032` 一致）；二面 `Width 0.087 TexCoord 0, 0.33984375, 0, 0.125`
+/// （`0.087/0.256 = 0.33984375`）；底带 `Width 0.256 Height 0.176 TexCoord 0, 1, 0.3125, 1`
+/// （`1 - 0.3125 = 0.6875 = 0.176/0.256`）；`UpperButtonBar.fdf` 四行纵堆
+/// `u∈[0, 0.6640625] × v∈[0,0.172]/[0.25,0.422]/[0.5,0.672]/[0.75,0.922]` 全对合。
+///
+/// 旧读法（把 `[u0, u1, v0, v1]` 原样直灌 [`DrawQuad::uv`]）自 CAM-CONSOLE
+/// 2026-12-12 起在库＝底带 `v0==v1==1.0` 整片拉成单行竖纹、顶带 `u0==u1==0.0`
+/// 压成单列横纹（用户截图定址 2026-12-14）。
+pub const TEXCOORD_FDF_ORDER: [usize; 4] = [0, 2, 1, 3];
+
+/// `TexCoord left, right, top, bottom` UV 窗 → [`DrawQuad::uv`] 的 `[u0, v0, u1, v1]`
+/// （缺席=全矩形）。分量重排依据见 [`TEXCOORD_FDF_ORDER`]。
 pub fn texture_face_texcoord(node: &Node) -> Option<[f32; 4]> {
     let p = node.properties.iter().find(|p| p.name == "TexCoord")?;
     if p.values.len() != 4 {
         return None;
     }
-    let mut uv = [0.0f32; 4];
+    let mut raw = [0.0f32; 4];
     for (i, v) in p.values.iter().enumerate() {
-        uv[i] = crate::fdf::value::value_float(v)? as f32;
+        raw[i] = crate::fdf::value::value_float(v)? as f32;
     }
-    Some(uv)
+    Some([
+        raw[TEXCOORD_FDF_ORDER[0]],
+        raw[TEXCOORD_FDF_ORDER[1]],
+        raw[TEXCOORD_FDF_ORDER[2]],
+        raw[TEXCOORD_FDF_ORDER[3]],
+    ])
 }
 
 /// `AlphaMode` 名 → 混合模式字节（E-0085⑤ 六名全表〔E-0100 收口〕：

@@ -129,20 +129,31 @@ impl HudRuntime {
         host: LayoutRect,
         scale: f32,
     ) -> Option<LayoutRect> {
+        self.ending_emission_rect_xy(name, host, UiScale::uniform(scale))
+    }
+
+    /// 分轴定标版 [`Self::ending_emission_rect`]（E-0235 定标勘误 `UiScale::from_host`：
+    /// `x = W/0.8, y = H/0.6`；4:3 下与单尺度 `1000.0@800×600` 逐位等价）。
+    pub fn ending_emission_rect_xy(
+        &self,
+        name: &str,
+        host: LayoutRect,
+        scale: UiScale,
+    ) -> Option<LayoutRect> {
         let &(_, anchor_y) = ENDING_ROOT_ANCHOR.iter().find(|(n, _)| *n == name)?;
         let b = self.bindings.iter().find(|b| b.name == name)?;
         let tree = b.tree.as_ref()?;
         let root = tree.node(tree.root())?;
-        let width = root.layout.width? as f32 * scale;
+        let width = root.layout.width? as f32 * scale.x;
         let height_factor = match self.result_variant {
             Some(_) => self.result_dialog_height()?,
             None => root.layout.height? as f32,
         };
-        let height = height_factor * scale;
-        // slot55 居中锚：own 中心 ↔ 宿主中心 + (0, y×scale)（E-0222③ 偏移
+        let height = height_factor * scale.y;
+        // slot55 居中锚：own 中心 ↔ 宿主中心 + (0, y×scale.y)（E-0222③ 偏移
         // 原样写入后经求值器 scale 换算——SetPoint 偏移同一约定）。
         let cx = (host.c[1] + host.c[3]) / 2.0;
-        let cy = (host.c[0] + host.c[2]) / 2.0 + anchor_y * scale;
+        let cy = (host.c[0] + host.c[2]) / 2.0 + anchor_y * scale.y;
         Some(LayoutRect {
             c: [
                 cy - height / 2.0,
@@ -150,6 +161,33 @@ impl HudRuntime {
                 cy + height / 2.0,
                 cx + width / 2.0,
             ],
+        })
+    }
+
+    /// 首帧发射成员的显式锚定根矩形（HUD-CONSOLEFIX 2026-12-14，R329）：
+    /// - `ResourceBarFrame`：E-0333 C-EV10-5 定谳（`CGameUI` ctor 站
+    ///   [`frame_chain::RESOURCE_BAR_ANCHOR_SITE`] `0x6f34_ac85`）把栏体锚点 2
+    ///   （上右）钉定到 `CGameUI+0xb4` 锚点 2（上右）偏移 `(0,0)`；宽高取
+    ///   `ResourceBar.fdf` 声明值（`0.33828125 × 0.0218`）经 `scale` 换算。
+    /// - 其余首帧发射成员（`ConsoleUI`/`UpperButtonBarFrame`/`CinematicPanel`）
+    ///   返回 `None`（沿整屏 `host` 发射）。
+    pub(super) fn first_frame_anchored_rect(
+        &self,
+        name: &str,
+        host: LayoutRect,
+        scale: UiScale,
+    ) -> Option<LayoutRect> {
+        if name != "ResourceBarFrame" {
+            return None;
+        }
+        let b = self.bindings.iter().find(|b| b.name == name)?;
+        let tree = b.tree.as_ref()?;
+        let root = tree.node(tree.root())?;
+        let width = root.layout.width? as f32 * scale.x;
+        let height = root.layout.height? as f32 * scale.y;
+        let [right, top] = frame_chain::anchor_point(host.c, 2, (0.0, 0.0), 1.0, false)?;
+        Some(LayoutRect {
+            c: [top - height, right - width, top, right],
         })
     }
 }

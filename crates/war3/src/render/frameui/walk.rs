@@ -381,9 +381,12 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
         let Some(dst) = intersect_px(inset, frame) else {
             return;
         };
-        let mode = super::texture_face_alpha_mode(node);
-        let index = self.texture_index_mode(&path, 0x11, mode);
         let uv = super::texture_face_texcoord(node).unwrap_or([0.0, 0.0, 1.0, 1.0]);
+        // E-0223 事实⑦（FUN_6f096610）：*(node+0x50)(u1) > 1.0 || *(node+0x4c)(v1) > 1.0
+        // 时以 tile=1 传给 FUN_6f0c11e0 → flags = 0x11 | 0xC；否则 0x11（双轴 CLAMP）。
+        let tile = uv[2] > 1.0 || uv[3] > 1.0;
+        let mode = super::texture_face_alpha_mode(node);
+        let index = self.texture_index_mode(&path, ui_texture_flags(tile), mode);
         let color = modulated_white_color(alpha, 1.0, None);
         self.out.quads.push(DrawQuad {
             dst,

@@ -416,10 +416,23 @@ impl Frame3d {
                 if has_splat_gpu {
                     depth_initialized = true;
                 }
-                for (r, (un, po)) in wm.renderers.iter().zip(unposed.iter().zip(&posed)) {
-                    r.draw_instances(&mut pass, un.len());
-                    for (j, (_, pose)) in po.iter().enumerate() {
-                        r.draw_pose_instance(&mut pass, &pose.buffer, (un.len() + j) as u32);
+                // 两相序（HUD-CONSOLEFIX 2026-12-14 R329；`DrawPhase` 文档）：全部渲染器的
+                // 逐趟带件（档 0/1，写深度）先于全部渲染器的距离带件（档 ≥2，不写深度）——
+                // 相内＝渲染器登记序×实例段序（既有序不变）。PRE2 粒子仍在几何集之后。
+                for phase in [
+                    crate::render::model3d::DrawPhase::Pass,
+                    crate::render::model3d::DrawPhase::Distance,
+                ] {
+                    for (r, (un, po)) in wm.renderers.iter().zip(unposed.iter().zip(&posed)) {
+                        r.draw_instances_phase(&mut pass, un.len(), phase);
+                        for (j, (_, pose)) in po.iter().enumerate() {
+                            r.draw_pose_instance_phase(
+                                &mut pass,
+                                &pose.buffer,
+                                (un.len() + j) as u32,
+                                phase,
+                            );
+                        }
                     }
                 }
                 // E-0326 增补二：每实体 PRE2 粒子在模型几何集之后同 pass 发射

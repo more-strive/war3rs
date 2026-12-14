@@ -164,7 +164,7 @@ use std::path::PathBuf;
 
 use crate::fdf::cframe::{def_node_from_tree, DefNode, FrameArena, FrameId};
 use crate::fdf::dfa::Dfa;
-use crate::fdf::layout::LayoutRect;
+use crate::fdf::layout::{LayoutRect, UiScale};
 use crate::fdf::tree::TreeCompiler;
 use crate::fdf::value::ValueFaces;
 use crate::game_session::{GameSession, HudSnapshot};
@@ -176,7 +176,7 @@ use crate::hudframes::{
 };
 use crate::mpq::{Archive, CryptTable};
 use crate::pe::PeImage;
-use crate::render::frameui::{walk_screen, DrawList};
+use crate::render::frameui::{walk_screen_with_widgets_xy, DrawList};
 
 // ===== 子模块（2026-11-14 规范一致性重构拆出；crate::game_hud::* 经 re-export 路径零变） =====
 
@@ -692,16 +692,26 @@ impl std::fmt::Display for HudVariantError {
 
 impl std::error::Error for HudVariantError {}
 
-/// 合并 DrawList（quads 顺序拼接=发射集序；纹理表去重、下标重映射）。
+/// 合并 DrawList（quads 顺序拼接=发射集序；纹理表去重、下标重映射，
+/// `texture_flags` 与 `texture_modes` 同下标随表——HUD-CONSOLEFIX 2026-12-14
+/// R329 补齐 `texture_modes` 随表，防 ALPHAKEY/BLEND/ADD 在合并后退化为 0）。
 fn merge_draw_list(into: &mut DrawList, from: DrawList) {
+    if into.texture_flags.len() < into.textures.len() {
+        into.texture_flags.resize(into.textures.len(), 0x11);
+    }
+    if into.texture_modes.len() < into.textures.len() {
+        into.texture_modes.resize(into.textures.len(), 0);
+    }
     let mut remap = Vec::with_capacity(from.textures.len());
     for (i, path) in from.textures.iter().enumerate() {
         let index = match into.textures.iter().position(|p| p == path) {
-            Some(i) => i as u32,
+            Some(pos) => pos as u32,
             None => {
                 into.textures.push(path.clone());
                 into.texture_flags
                     .push(from.texture_flags.get(i).copied().unwrap_or(0x11));
+                into.texture_modes
+                    .push(from.texture_modes.get(i).copied().unwrap_or(0));
                 (into.textures.len() - 1) as u32
             }
         };

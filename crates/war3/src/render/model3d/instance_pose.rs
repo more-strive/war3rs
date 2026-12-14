@@ -13,7 +13,7 @@
 use crate::render::anima::SeqTime;
 use crate::render::wgpu;
 
-use super::pipeline::{INSTANCE_UNIFORM_STRIDE, VERTEX_STRIDE};
+use super::pipeline::VERTEX_STRIDE;
 use super::Model3dRenderer;
 
 /// 逐实例姿态顶点流步长（字节）＝渲染器顶点缓冲步长 `{pos3,uv2,light4}`。
@@ -60,20 +60,19 @@ impl Model3dRenderer {
         vertex: &wgpu::Buffer,
         instance: u32,
     ) {
-        if self.instance_binds.is_empty() {
-            return;
-        }
-        pass.set_vertex_buffer(0, vertex.slice(..));
-        pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        for ((range, bind), &pipeline) in self
-            .part_ranges
-            .iter()
-            .zip(&self.instance_binds)
-            .zip(&self.part_pipelines)
-        {
-            pass.set_pipeline(&self.pipelines[pipeline].1);
-            pass.set_bind_group(0, bind, &[(instance * INSTANCE_UNIFORM_STRIDE as u32)]);
-            pass.draw_indexed(range.0..range.1, 0, instance..instance + 1);
-        }
+        self.emit_instances(pass, 1, Some(vertex), Some(instance), None);
+    }
+
+    /// 逐实例姿态绘制的分相形（HUD-CONSOLEFIX 2026-12-14 R329；`phase` 语义与
+    /// 相序见 [`super::DrawPhase`]）——只发射归属该相的部件，实参同
+    /// [`Self::draw_pose_instance`]。
+    pub fn draw_pose_instance_phase<'p>(
+        &self,
+        pass: &mut wgpu::RenderPass<'p>,
+        vertex: &wgpu::Buffer,
+        instance: u32,
+        phase: super::DrawPhase,
+    ) {
+        self.emit_instances(pass, 1, Some(vertex), Some(instance), Some(phase));
     }
 }

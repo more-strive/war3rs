@@ -82,8 +82,10 @@ fn consoleui_def_tree_has_nine_texture_faces_with_alpha_key() {
         .filter_map(|n| war3::render::frameui::texture_face_file(n))
         .collect();
     assert_eq!(files.len(), 9, "File 三读器命中数：{files:?}");
-    // 语料值面（ConsoleUI.fdf 生效档全文，CAM-EV3 ⑦）：九面全 ALPHAKEY；
-    // 顶带首面 TexCoord=(0,1,0,0.125) 宽 0.256 高 0.032。
+    // 语料值面（ConsoleUI.fdf 生效档全文，CAM-EV3 ⑦；HUD-CONSOLEFIX R329 轴序勘正）：
+    // 九面全 ALPHAKEY；顶带首面 FDF `TexCoord 0, 1, 0, 0.125`（[left, right, top, bottom]）
+    // 按 E-0085 0x1da（4f→+0x48/+0x50/+0x44/+0x4c）＋E-0223 FUN_6f0c0ef0/6f0c0e60
+    // 映射为 DrawQuad::uv `[u0, v0, u1, v1] = [0.0, 0.0, 1.0, 0.125]`。
     for n in &tex_nodes {
         assert_eq!(
             war3::render::frameui::texture_face_alpha_mode(n),
@@ -92,11 +94,23 @@ fn consoleui_def_tree_has_nine_texture_faces_with_alpha_key() {
             war3::render::frameui::texture_face_file(n)
         );
     }
+    let want_uvs: [[f32; 4]; 9] = [
+        [0.0, 0.0, 1.0, 0.125],
+        [0.0, 0.0, 0.33984375, 0.125],
+        [0.79296875, 0.0, 1.0, 0.125],
+        [0.0, 0.0, 1.0, 0.125],
+        [0.0, 0.0, 1.0, 0.125],
+        [0.0, 0.3125, 1.0, 1.0],
+        [0.0, 0.4140625, 1.0, 1.0],
+        [0.0, 0.3125, 1.0, 1.0],
+        [0.0, 0.3125, 1.0, 1.0],
+    ];
+    for (i, (n, want)) in tex_nodes.iter().zip(&want_uvs).enumerate() {
+        let got = war3::render::frameui::texture_face_texcoord(n).expect("TexCoord");
+        assert_eq!(got, *want, "ConsoleUI face[{i}] DrawQuad::uv [u0,v0,u1,v1]");
+        assert!(got[0] < got[2] && got[1] < got[3], "face[{i}] 非退化 UV");
+    }
     let first = tex_nodes[0];
-    assert_eq!(
-        war3::render::frameui::texture_face_texcoord(first),
-        Some([0.0, 1.0, 0.0, 0.125])
-    );
     assert_eq!(first.layout.width, Some(0.256));
     assert_eq!(first.layout.height, Some(0.032));
 }
@@ -186,5 +200,195 @@ fn resourcebar_icons_emit_three_quads_via_walk() {
     assert_eq!(
         icon_quads, 3,
         "三图标面（Gold/Lumber/Supply）quads={icon_quads} textures={names:?}"
+    );
+}
+
+#[test]
+fn first_frame_console_uv_alphakey_scale_and_resourcebar_topright_r327() {
+    let session = real_session();
+    let mut rt = HudRuntime::bind(&session, HudAssetContext::new(CORPUS)).expect("绑定");
+    let (list, stats) = rt.first_frame();
+    assert_eq!(stats.quads, 12, "首帧 9 ConsoleUI + 3 ResourceBar 图标");
+    assert_eq!(
+        list.texture_modes.len(),
+        list.textures.len(),
+        "merge_draw_list＋skins_resolved 须保持 texture_modes 与 textures 同长"
+    );
+    assert_eq!(
+        list.texture_flags.len(),
+        list.textures.len(),
+        "texture_flags 须与 textures 同长"
+    );
+    // ConsoleTexture01..04（经 [Default] 解析为 HumanUITile01..04.blp）须全部保留 ALPHAKEY(1)。
+    let mut console_tex_checked = 0usize;
+    for (i, tex) in list.textures.iter().enumerate() {
+        if tex.contains("UITile0") {
+            assert_eq!(
+                list.texture_modes[i], 1,
+                "控制台纹理 {tex} 经 merge+remap 后须保留 ALPHAKEY=1"
+            );
+            console_tex_checked += 1;
+        }
+    }
+    assert_eq!(console_tex_checked, 4, "ConsoleTexture01..04 全 4 张");
+
+    let close4 = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.02);
+    // 800×600 下 UiScale::from_host = (1000, 1000)：底带 4 片 [0,256]/[256,512]/[512,768]/[768,800]
+    // 严丝合缝铺满全屏（无 20% 中间断口），且 UV 非退化。
+    //
+    // 发射序＝arena 子链序＝`AddChild FUN_6f098390` **LAYERNODE 头插**（fdf/cframe.rs 既有
+    // 登记）⇒ FDF 声明序的**逆序**（首声明=顶带 01 面最后发射）。期望表按此序书写；
+    // 同时以「集合相等」断言布局不依赖下标。
+    let want_console_dst: [[f32; 4]; 9] = [
+        [768.0, 424.0, 800.0, 600.0], // ⑨ 底带 04 BR(0,0)
+        [512.0, 424.0, 768.0, 600.0], // ⑧ 底带 03 BR(-0.032,0)
+        [256.0, 450.0, 512.0, 600.0], // ⑦ 底带 02 BL(0.256,0)
+        [0.0, 424.0, 256.0, 600.0],   // ⑥ 底带 01 BL(0,0)
+        [768.0, 0.0, 800.0, 32.0],    // ⑤ 顶带 04 TR(0,0)
+        [512.0, 0.0, 768.0, 32.0],    // ④ 顶带 03 TR(-0.032,0)
+        [459.0, 0.0, 512.0, 32.0],    // ③ 顶带 02 TR(-0.288,0)
+        [256.0, 0.0, 343.0, 32.0],    // ② 顶带 02 TL(0.256,0)
+        [0.0, 0.0, 256.0, 32.0],      // ① 顶带 01 TL(0,0)
+    ];
+    let mut got: Vec<[f32; 4]> = Vec::new();
+    for (i, want) in want_console_dst.iter().enumerate() {
+        let q = &list.quads[i];
+        assert!(
+            close4(q.dst, *want),
+            "ConsoleUI quad[{i}] dst={:?} 期望 {want:?}",
+            q.dst
+        );
+        assert!(
+            q.uv[0] < q.uv[2] && q.uv[1] < q.uv[3],
+            "ConsoleUI quad[{i}] uv={:?} 不可退化为单行/单列",
+            q.uv
+        );
+        got.push(q.dst);
+    }
+    // 集合锚（不依赖发射下标）：九面恰为顶带五片＋底带四片。
+    let mut sorted_got = got.clone();
+    sorted_got.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let mut sorted_want = want_console_dst.to_vec();
+    sorted_want.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    assert_eq!(sorted_got.len(), sorted_want.len());
+    for (g, w) in sorted_got.iter().zip(&sorted_want) {
+        assert!(close4(*g, *w), "集合锚 dst={g:?} 期望 {w:?}");
+    }
+    // 无断口（不依赖发射下标）：底带四片 x 区间连续覆盖 [0,800]。
+    let bottom_xs: Vec<(f32, f32)> = list.quads[..9]
+        .iter()
+        .filter(|q| (q.dst[3] - 600.0).abs() < 0.02)
+        .map(|q| (q.dst[0], q.dst[2]))
+        .collect();
+    let mut xs = bottom_xs.clone();
+    xs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    assert_eq!(
+        xs,
+        vec![(0.0, 256.0), (256.0, 512.0), (512.0, 768.0), (768.0, 800.0)],
+        "底带四片须严丝合缝铺满全屏宽"
+    );
+    // 顶带五片同理覆盖 [0,800]×[0,32]。
+    let mut top_xs: Vec<(f32, f32)> = list.quads[..9]
+        .iter()
+        .filter(|q| (q.dst[1] - 0.0).abs() < 0.02)
+        .map(|q| (q.dst[0], q.dst[2]))
+        .collect();
+    top_xs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    assert_eq!(
+        top_xs,
+        vec![
+            (0.0, 256.0),
+            (256.0, 343.0),
+            (459.0, 512.0),
+            (512.0, 768.0),
+            (768.0, 800.0)
+        ]
+    );
+    // ResourceBarFrame 3 图标：E-0333 C-EV10-5 (0x6f34ac85) 右上角锚 2↔2，
+    // 栏左缘 = 800 - 0.33828125*1000 = 461.71875；发射序同为头插逆序
+    // （Supply、Lumber、Gold）。图标嵌在右顶带内、全部位于栏矩形里。
+    let bar_left = 800.0 - 0.33828125 * 1000.0;
+    let icon_side = 0.01640625 * 1000.0;
+    let icon_y = 0.003125 * 1000.0;
+    let want_icons: [[f32; 4]; 3] = [
+        [
+            bar_left + 0.17265625 * 1000.0,
+            icon_y,
+            bar_left + 0.17265625 * 1000.0 + icon_side,
+            icon_y + icon_side,
+        ],
+        [
+            bar_left + 0.0859375 * 1000.0,
+            icon_y,
+            bar_left + 0.0859375 * 1000.0 + icon_side,
+            icon_y + icon_side,
+        ],
+        [bar_left, icon_y, bar_left + icon_side, icon_y + icon_side],
+    ];
+    for (i, want) in want_icons.iter().enumerate() {
+        let q = &list.quads[9 + i];
+        assert!(
+            close4(q.dst, *want),
+            "ResourceBar 图标[{i}] dst={:?} 期望 {want:?}（栏左缘 {bar_left}）",
+            q.dst
+        );
+        assert!(
+            q.dst[2] <= 800.02 && q.dst[0] >= bar_left - 0.02,
+            "图标须在右上锚定的栏矩形内"
+        );
+    }
+
+    // 宽屏 1280×720（UiScale = (1600, 1200)）：底带仍满宽无断口、资源栏仍右对齐
+    // （区间断言，不依赖发射下标）。
+    let mut rt_wide = HudRuntime::bind(
+        &session,
+        HudAssetContext::new(CORPUS).with_resolution(1280, 720),
+    )
+    .expect("宽屏绑定");
+    let (wlist, _) = rt_wide.first_frame();
+    let mut w_bottom: Vec<(f32, f32, f32)> = wlist.quads[..9]
+        .iter()
+        .filter(|q| (q.dst[3] - 720.0).abs() < 0.05)
+        .map(|q| (q.dst[0], q.dst[2], q.dst[1]))
+        .collect();
+    w_bottom.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let wx = |v: f32| v * 1600.0;
+    let wy = |v: f32| v * 1200.0;
+    let want_w_bottom = [
+        (wx(0.0), wx(0.256), 720.0 - wy(0.176)),
+        (wx(0.256), wx(0.512), 720.0 - wy(0.15)),
+        (wx(0.512), wx(0.768), 720.0 - wy(0.176)),
+        (wx(0.768), wx(0.8), 720.0 - wy(0.176)),
+    ];
+    assert_eq!(w_bottom.len(), 4, "宽屏底带四片");
+    for (g, w) in w_bottom.iter().zip(&want_w_bottom) {
+        assert!(
+            (g.0 - w.0).abs() < 0.05 && (g.1 - w.1).abs() < 0.05 && (g.2 - w.2).abs() < 0.05,
+            "宽屏底带片 {g:?} 期望 {w:?}（f32 逐路径舍入容差）"
+        );
+    }
+    let wide_bar_left = 1280.0 - 0.33828125 * 1600.0;
+    for q in &wlist.quads[9..12] {
+        assert!(
+            (q.dst[0] - wide_bar_left).abs() < 500.0
+                && q.dst[2] <= 1280.02
+                && q.dst[2] > wide_bar_left,
+            "宽屏资源栏图标须位于右上锚定栏矩形内：{:?}（栏左缘 {wide_bar_left}）",
+            q.dst
+        );
+        assert!(
+            q.dst[1] >= -0.02 && q.dst[1] < 10.0,
+            "宽屏图标贴顶：{:?}",
+            q.dst
+        );
+    }
+    // 栏右缘＝屏右缘：最右图标的右缘 = bar_left + 0.17265625*1600 + 图标宽。
+    let rightmost = wlist.quads[9..12]
+        .iter()
+        .map(|q| q.dst[2])
+        .fold(0.0f32, f32::max);
+    assert!(
+        (rightmost - (wide_bar_left + 0.17265625 * 1600.0 + 0.01640625 * 1600.0)).abs() < 0.05,
+        "宽屏最右图标右缘 {rightmost}"
     );
 }

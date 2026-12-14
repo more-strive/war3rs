@@ -17,17 +17,18 @@ impl HudRuntime {
     /// 集如实返回（普查/登记计数仍报，布局生效=0）。
     ///
     /// 宿主矩形=资产上下文分辨率（LayoutRect c=[底0, 左0, 顶高, 右宽]，
-    /// frameui 顶行在上换算基准）；ui_scale=宽（E-0005 缺省 800；单一尺度=
-    /// frameui 选型 6 沿留）。
+    /// frameui 顶行在上换算基准）；定标=`UiScale::from_host(&host)`（E-0235
+    /// 定标勘误 `x = W/0.8, y = H/0.6`，800×600 下 `1000.0`——与菜单线单源
+    /// 对齐；勘正旧 `scale = width` 致 `ConsoleUI.fdf` 0.8 满宽底/顶带在屏中
+    /// 裂开 20% 缺口，HUD-CONSOLEFIX 2026-12-14 R329）。
     ///
-    /// 布局轨提交值=宿主矩形四分量（发射根矩形=宿主矩形，E-0216⑤ 与
-    /// walk 同值同源——不另造布局参数；E-0209g：+0x44..+0x50 写入方=
-    /// 拉取式布局求值，本刀以槽3 提交面承载首帧注入，求值瀑布面沿留）。
+    /// 布局轨提交值=发射根矩形四分量（`ResourceBarFrame` 消费 E-0333 C-EV10-5
+    /// `0x6f34_ac85` 右上角锚 2↔2 矩形，其余首帧成员沿整屏 `host`）。
     pub fn first_frame(&mut self) -> (DrawList, FirstFrameStats) {
         let host = LayoutRect {
             c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
         };
-        let scale = self.ctx.width as f32;
+        let scale = UiScale::from_host(&host);
         // 普查（纯函数，bind 面事实——与发射门无关）。
         let names: Vec<&'static str> = self.bindings.iter().map(|b| b.name).collect();
         let census = slot3_census(&names);
@@ -35,6 +36,7 @@ impl HudRuntime {
         let mut walked: Vec<&'static str> = Vec::new();
         if self.ui_built {
             for name in FIRST_FRAME_EMISSION {
+                let anchored = self.first_frame_anchored_rect(name, host, scale);
                 // 字段局部借用（bindings/arena/slot3_layout 不相交——布局轨
                 // 提交需要 &mut slot3_layout）。
                 let Some(b) = self.bindings.iter().find(|b| b.name == *name) else {
@@ -46,12 +48,26 @@ impl HudRuntime {
                     continue;
                 };
                 walked.push(name);
-                let sub = walk_screen(&self.arena, tree, b.frame, host, scale, bg_resolver);
+                let walk_rect = anchored.unwrap_or(host);
+                let mut sub = walk_screen_with_widgets_xy(
+                    &self.arena,
+                    tree,
+                    b.frame,
+                    walk_rect,
+                    scale,
+                    bg_resolver,
+                    &[],
+                    None,
+                    None,
+                );
+                if let Some(rect) = anchored {
+                    translate_to_host(&mut sub, &rect, &host);
+                }
                 merge_draw_list(&mut list, sub);
                 // 布局轨提交：发射成员已登记 simple 族布局域 → 首帧宿主矩形
                 // 注入（0x6f0bd920 体序模型）；未登记=非 simple 类，不提交。
                 if self.slot3_layout.state(b.frame).is_some() {
-                    self.slot3_layout.apply_layout_rect(b.frame, host.c);
+                    self.slot3_layout.apply_layout_rect(b.frame, walk_rect.c);
                 }
             }
             // 动态发射（会话驱动·结果状态面，层 4）：GameResultDialog 显示位
@@ -73,16 +89,34 @@ impl HudRuntime {
                         continue; // 嵌套声明无独立树（当前契约集无此类，防御性）
                     };
                     walked.push(name);
-                    match self.ending_emission_rect(name, host, scale) {
+                    match self.ending_emission_rect_xy(name, host, scale) {
                         Some(rect) => {
-                            let mut sub =
-                                walk_screen(&self.arena, tree, b.frame, rect, scale, bg_resolver);
+                            let mut sub = walk_screen_with_widgets_xy(
+                                &self.arena,
+                                tree,
+                                b.frame,
+                                rect,
+                                scale,
+                                bg_resolver,
+                                &[],
+                                None,
+                                None,
+                            );
                             translate_to_host(&mut sub, &rect, &host);
                             merge_draw_list(&mut list, sub);
                         }
                         None => {
-                            let sub =
-                                walk_screen(&self.arena, tree, b.frame, host, scale, bg_resolver);
+                            let sub = walk_screen_with_widgets_xy(
+                                &self.arena,
+                                tree,
+                                b.frame,
+                                host,
+                                scale,
+                                bg_resolver,
+                                &[],
+                                None,
+                                None,
+                            );
                             merge_draw_list(&mut list, sub);
                         }
                     }
@@ -158,8 +192,10 @@ impl HudRuntime {
         // （缺失面由 missing_textures 承载）。
         if !skins_resolved.is_empty() {
             let mut new_textures: Vec<String> = Vec::with_capacity(list.textures.len());
+            let mut new_flags: Vec<u8> = Vec::with_capacity(list.textures.len());
+            let mut new_modes: Vec<u8> = Vec::with_capacity(list.textures.len());
             let mut index_map: Vec<u32> = Vec::with_capacity(list.textures.len());
-            for path in &list.textures {
+            for (i, path) in list.textures.iter().enumerate() {
                 let resolved = skins_resolved
                     .iter()
                     .find(|(k, _)| k == path)
@@ -170,12 +206,16 @@ impl HudRuntime {
                 } else {
                     index_map.push(new_textures.len() as u32);
                     new_textures.push(resolved);
+                    new_flags.push(list.texture_flags.get(i).copied().unwrap_or(0x11));
+                    new_modes.push(list.texture_modes.get(i).copied().unwrap_or(0));
                 }
             }
             for q in list.quads.iter_mut() {
                 q.texture = index_map[q.texture as usize];
             }
             list.textures = new_textures;
+            list.texture_flags = new_flags;
+            list.texture_modes = new_modes;
         }
         // 生效域计数：登记面（ctor 形状）与生效面（已提交=+0x54 置位）。
         let layout_registered = self

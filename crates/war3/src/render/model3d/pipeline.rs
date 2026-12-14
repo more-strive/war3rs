@@ -118,6 +118,25 @@ pub fn menu_effective_state(flags: u32) -> PartDepthState {
     }
 }
 
+/// 对局实体路径的设备有效态（HUD-CONSOLEFIX 2026-12-14 R329）。
+///
+/// 设备态机式不分菜单/对局——逐 draw 渲染态是逐件绝对量（事实㊻：基态 ∧ ¬本件旗；
+/// 位映射事实㊼：bit2 关深度比较→`GL_ALWAYS`〔否则基态 `GL_LEQUAL`〕、bit3 关深度写；
+/// 旗式事实㊽：`filter=2→|8`、`filter∈{3..6}→|0xA`、`shading 0x40→|4`、`shading 0x80→|8`）。
+/// 故深度比较/深度写两位与 [`menu_effective_state`] 同式。
+///
+/// **CULL 位沿留关（不越界）**：CULL 承载契约（第 70 轮）的正面判据验收向量只覆盖菜单
+/// 相机路（透视 `dot((v1−v0)×(v2−v0), eye−v0) > 0`／正交绕序法向 z），对局视图基
+/// （[`look_at_d3d_z_up`]）与实例世界矩阵下的屏面绕序符号未验收——对局开剔除属独立刀。
+pub fn world_effective_state(flags: u32) -> PartDepthState {
+    let menu = menu_effective_state(flags);
+    PartDepthState {
+        compare: menu.compare,
+        write: menu.write,
+        cull_back: false,
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct PartPipeline {
     pub(super) mode: u32,
@@ -125,6 +144,21 @@ pub(super) struct PartPipeline {
 }
 
 impl PartPipeline {
+    /// 部件→管线态（档 uniform 的 `alpha_ref` 与混合对按 `mode` 取）。
+    ///
+    /// **混合档单一源**（E-0303 第 52 轮落码契约 4；HUD-CONSOLEFIX 2026-12-14 R329 把
+    /// 对局支并入同一契约）：设备混合档 `fmt = M(层0 filter_mode)`，
+    /// `M={0→0, 1→1, 2→2, 3→3, 4→3, 5→4, >5→0}`（跳转表 `@0x6f13cc04` 字节级；写方
+    /// `FUN_6f13ca00`）——由 [`MenuMaterial::from_layer`] 单一源承载，菜单/对局两构造器
+    /// 同值（`ModelMesh::build` 对局域同样逐部件建 `menu_material`）。
+    ///
+    /// 旧对局支 `filter_mode & !1` 剥位承载（契约 4 明令「废除」的在库欠账）的后果：
+    /// filter 1（Transparent，树叶/树枝镂空）退档 0＝alpha test 关 ⇒透明区画成实色片；
+    /// filter 3（Additive 加色）退档 2＝加色件按普通 alpha 混合（加色贴图 α 多为全 255、
+    /// 无光处 RGB=0 ⇒整片不透明黑）。
+    ///
+    /// **深度态**：菜单＝[`menu_effective_state`]（第 70 轮验收）；对局＝
+    /// [`world_effective_state`]（深度比较/写两位同式，CULL 沿留关）。
     fn for_part(part: &MeshPart, menu_materials: bool) -> Self {
         if menu_materials {
             // Bits 0/1 stay in the material record; E-0303 menu evidence
@@ -134,15 +168,9 @@ impl PartPipeline {
                 state: menu_effective_state(part.menu_material.render_flags),
             }
         } else {
-            // E-0303 本刀只验菜单语料；对局保留旧模型管线。
-            let mode = part.filter_mode & !1;
             Self {
-                mode: if mode <= 5 { mode } else { 0 },
-                state: PartDepthState {
-                    compare: DepthCompare::Less,
-                    write: true,
-                    cull_back: false,
-                },
+                mode: part.menu_material.blend_mode,
+                state: world_effective_state(part.menu_material.render_flags),
             }
         }
     }
@@ -182,9 +210,12 @@ struct Uniforms {
 @group(0) @binding(0) var<uniform> u: Uniforms;
 // rgb=色基 RGB；w=层 alpha × KGAO 的帧字节调制量，非色基 alpha。
 // flags：x=Unshaded（EMISSION=趟色）、y=光照开（记录 bit0 清）、z=雾开（记录 bit1 清）——E-0304。
+// ext：x=本部件混合档的 alpha 测试阈值（逐部件绝对量，HUD-CONSOLEFIX 2026-12-14 R329）——
+// 见 `fs` 内 `alpha_ref` 取值说明。
 struct PartMat {
     modulation: vec4f,
     flags: vec4f,
+    ext: vec4f,
 };
 @group(0) @binding(3) var<uniform> part: PartMat;
 @group(0) @binding(1) var tex: texture_2d<f32>;
@@ -242,7 +273,16 @@ fn fs(in: VsOut) -> @location(0) vec4f {
         rgb = f * rgb + (1.0 - f) * u.fog_color.rgb;
     }
     // E-0303 契约7 / E-0274③：调制先于 E-0234 的 GL_GREATER 门与混合。
-    if (alpha <= u.alpha_ref) {
+    // alpha test 阈值＝逐部件绝对量（E-0234 m：`FUN_6f0eb230` 单元环按本趟设备混合档取
+    // ref——档 0 禁用、档 1=192/255、档 2/3=4/255）。承载分两路，取大值即本部件档位值：
+    //   - 单模型路（菜单）：`u.alpha_ref`＝本管线档位值（`mode_uniforms`，`set_scene_shading` 重写）；
+    //   - 实例路（对局世界模型）：uniform 段为实例共享、无逐部件位——`u.alpha_ref` 是段内
+    //     哨兵（-1.0），逐部件值由 `part.ext.x` 承载（部件缓冲逐部件独立）。旧承载「段内
+    //     alpha_ref=0.0 近似恒过〔仅 a==0 丢弃〕」致 Transparent 件（档 1）实例路 alpha test
+    //     实际关闭＝镂空面画成实片（HUD-CONSOLEFIX 2026-12-14 R329）。
+    //   两路 `max(u.alpha_ref, part.ext.x)` 恒＝本部件档位 ref（菜单两值同源逐位相等）。
+    let alpha_ref = max(u.alpha_ref, part.ext.x);
+    if (alpha <= alpha_ref) {
         discard;
     }
     return vec4f(rgb, alpha);
@@ -495,7 +535,7 @@ impl Model3dRenderer {
                 cache: None,
             })
         };
-        let mut states = Vec::new();
+        let mut states: Vec<PartPipeline> = Vec::new();
         let part_pipelines: Vec<usize> = mesh
             .parts
             .iter()
@@ -510,7 +550,8 @@ impl Model3dRenderer {
             })
             .collect();
         let part_modes = part_pipelines.iter().map(|&i| states[i].mode).collect();
-        let pipelines = states.iter().map(|&s| (s, make_pipeline(s))).collect();
+        let pipelines: Vec<(PartPipeline, wgpu::RenderPipeline)> =
+            states.iter().map(|&s| (s, make_pipeline(s))).collect();
         let mut vbytes = Vec::with_capacity(mesh.vertices.len() * VERTEX_STRIDE as usize);
         for v in &mesh.vertices {
             for f in v {
@@ -678,7 +719,7 @@ impl Model3dRenderer {
                 if menu_materials {
                     uploaded_alpha.push(alpha);
                 }
-                let mut bytes = Vec::with_capacity(32);
+                let mut bytes = Vec::with_capacity(48);
                 for v in [
                     rgb[0] as f32 / 255.0,
                     rgb[1] as f32 / 255.0,
@@ -689,6 +730,11 @@ impl Model3dRenderer {
                 }
                 // E-0304 旗标四元：着色未开（构造缺省）＝光照关/雾关；set_scene_shading 按部件渲染态旗改写。
                 for v in part_shading_flags(&part.menu_material, false, false) {
+                    bytes.extend_from_slice(&v.to_le_bytes());
+                }
+                // ext 四元（HUD-CONSOLEFIX R329）：x=本部件管线档位的 alpha test 阈值
+                // （实例路的逐部件承载——见 SHADER `alpha_ref` 注）。
+                for v in [pipelines[part_pipelines[i]].0.alpha_ref(), 0.0, 0.0, 0.0] {
                     bytes.extend_from_slice(&v.to_le_bytes());
                 }
                 make_buffer(

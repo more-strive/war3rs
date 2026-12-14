@@ -772,7 +772,14 @@ fn warp_corpus_depth_states_wired() {
     assert_eq!(&ids[3..], &keys[3..], "其余件键不变");
 }
 
-/// 守卫：非菜单构造（对局管线）深度态不变＝Less＋写深度＋不剔除。
+/// 对局管线（非菜单构造）深度态（HUD-CONSOLEFIX 2026-12-14 R329 改写）。
+///
+/// 原为第 66 轮作用域守卫 `warp_guard_non_menu_pipeline_unchanged`（钉「对局管线
+/// 不变＝Less＋写深度＋不剔除」＝无证据出处的旧工程值，只锁「本窗没碰」）。对局支
+/// 自 R329 起按 E-0303 勘误·事实㊻–㊽ 落引擎式（深度比较/写两位＝基态 ∧ ¬旗，
+/// CULL 沿留关），守卫对象不存在 ⇒ 改写为契约断言：同一夹具 `(filter 3, filter 0)`
+/// 期望＝加色件 LEQUAL＋**不写深度**、不透明件 LEQUAL＋写深度，两者 CULL 均关。
+/// 对局路径极性全表验收见 `tests/world_material_r327.rs`。
 #[test]
 fn warp_guard_non_menu_pipeline_unchanged() {
     let Some((device, queue)) = warp_device() else {
@@ -802,12 +809,17 @@ fn warp_guard_non_menu_pipeline_unchanged() {
         r.part_depth_states(),
         vec![
             PartDepthState {
-                compare: DepthCompare::Less,
+                compare: DepthCompare::LessEqual,
+                write: false,
+                cull_back: false
+            },
+            PartDepthState {
+                compare: DepthCompare::LessEqual,
                 write: true,
                 cull_back: false
-            };
-            2
-        ]
+            },
+        ],
+        "对局管线态＝引擎式（E-0303 事实㊻–㊽；加色件关深度写）∧ CULL 沿留关"
     );
-    assert!(!r.queue_bands());
+    assert!(!r.queue_bands(), "对局构造不启带刷新序（沿守）");
 }
