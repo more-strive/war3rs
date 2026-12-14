@@ -1,0 +1,40 @@
+{
+  "name": "ev52-e-closers",
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+        "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+        "provider_id": "ghidra"
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f7b0036"
+      }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f7b0310",
+          "0x6f7b0300"
+        ]
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7b0310"
+      }
+    },
+    {
+      "tool": "procedure_info",
+      "args": {
+        "procedure": "0x6f7b0300"
+      }
+    }
+  ]
+}

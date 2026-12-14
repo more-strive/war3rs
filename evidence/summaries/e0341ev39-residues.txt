@@ -1,0 +1,116 @@
+MENU-EV39 probe (E-0341 EV19) — EV18 新沿留全量续取证，零桥+PE 直读+ev52-a..e raw 消费
+Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0.game.sha256  target digest re-verified at probe run time
+
+-- S1  7abce0 自身上游注册链＝BnetConnect 工作线程 FUN_6f7ad060 (ev52-a/b/e + ev44-f join) --
+[PASS] S1.7abce0.nodirect  7abce0 全 .text E8/E9 恰 0 站且 ev44-f REA callers=[]（纯回调注册入路）
+[PASS] S1.7abce0.sole.dword  全文件 dword census 恰 1 站 0x6f7ad407（指令 0x6f7ad406: push 0x6f7abce0）
+[PASS] S1.7ad407.host  resolve_containing_procedure(0x6f7ad407) = FUN_6f7ad060
+[PASS] S1.7ad060.extent  FUN_6f7ad060 1308B 86 blocks 非连续 2 段 [6f7ad060,6f7ad209]∪[6f7ad210,6f7ad581]
+[PASS] S1.7ad060.regwindow  注册站窗：mov edx,0x17e0(端口6112) + push 0x6f7abce0 + call 0x6f164970；DAT_6fbee698 读站 0x6f7ad112（E17-⑨ 76 容器 join）
+[PASS] S1.chatconnuser.rtti  0x6fa5d314 vft → COL 0x6facd014 → TD 0x6fbb5858 ChatConnUser@BattleNetChat@BattleNet（slot0=0x6f7ab390；BattleNetChat.cpp:0x289 alloc 0x18B）
+[PASS] S1.164970.thunk  FUN_6f164970 38B 全形：DAT_6fbe3520 门 → FUN_6f1664e0(ip,port,cb,ctx,0,0)；全 .text E8 恰 4 站
+[PASS] S1.7ad060.upstream  7ad060 唯一引用站 0x6f7b0036∈FUN_6f7afd40(928B, E17-⑨ afd40 容器)：mov ecx,0x6f7ad060 → call 0x6f157530 启 'BnetConnect' 线程
+
+-- S2  7abce0 四伴生原语 {7afb30, 7922e0, 794840, 7b87e0} 体级闭合 (ev52-a) --
+[PASS] S2.7afb30  FUN_6f7afb30 95B 7bb：读锁 157840(0)→walk [+0x38]→152c10 增引用→158460(0) 解锁；唯一 caller=7abce0×4 站双通道
+[PASS] S2.7922e0  FUN_6f7922e0 125B 8bb 非连续 2 段：加锁 157840(mode)→walk 双桶 [+0x40+(id&1)*0xc]→命中持锁写句柄 (mode!=0?2:0)+(id&1)；callers={7abce0×4,7ae980×5}
+[PASS] S2.794840  FUN_6f794840 39B ret 0xc 全形：handle!=-1 → 桶锁 [+0x20+(handle&1)*0xc] 调 158460(handle>=2) 释放（7922e0 成对解锁）；callers={7abce0×1,7ae980×5}
+[PASS] S2.7b87e0  FUN_6f7b87e0 153B 11bb：152ac0 减引用→归0写锁 157840(1)→[node+0x10]==0 时 7bbe70 摘链→解锁→ff12 call [edx] vft slot0 销毁；callers={7abce0,7b8390}
+
+-- S3  885370 变换链四 callee {8aec00, 885620, 7bfff0, 885910} 全闭＋EV18 E18-⑤ 勘正精化 (ev52-a/b) --
+[PASS] S3.8aec00.rc4ksa  FUN_6f8aec00 107B 非连续 2 段 E8=0 唯一 caller 885370@0x6f8853c3：RC4 KSA（256B S-box 0..255 + [+0x100..0x101]=0 + 256 轮 key 置换）
+[PASS] S3.885620.rc4prga  FUN_6f885620 106B E8=0 唯一 caller 885370@0x6f8853d0：RC4 PRGA（原地流密码异或变换）
+[PASS] S3.7bfff0.rsa  FUN_6f7bfff0 348B 16bb：'SIGN'+0xBB+SHA1+SBig RSA 验签器；callers 4 站双通道 {30d140(e0213 join), 76df00, 76e670, 885370}
+[PASS] S3.7bfee0.signmagic  FUN_6f7bfee0 53B 全形：检查尾标 dword==0x5349474e ('SIGN'，小端字节 4e474953)
+[PASS] S3.7bff20.sha1  FUN_6f7bff20 200B 非连续 2 段：调 6f02b6e0/b540/b600（5×SHA-1 IV 铁证，e0211/e0212 join）计算摘要写 0xBB 缓冲首
+[PASS] S3.7c01a0.7c01d0.sbig  7c01a0(38B)/7c01d0(123B)：Storm BigInt #624(New)/#609(FromBin)/#628(PowMod)/#638(ToBin)/#606(Del) 模幂验签
+[PASS] S3.rsa.exponents3  三 RSA 公钥指数全=0x10001(65537)：885370 2048-bit@6fa68ec0 / op 0x50 1024-bit@6fa5d260 / e0213 1024-bit@6f986778 → 勘正 EV18 E18-⑤ S-box 措辞
+[PASS] S3.885910.peloader  FUN_6f885910 644B 35bb 非连续 2 段唯一 caller 885370@0x6f885480：反射式内存模块装载器（7 Win32 API + memcpy + 失败回滚 885bb0；e0012-callers LoadLibraryA join）
+
+-- S4  8472d0 case4/7 臂 {850430, 850220} 体级闭合 (ev52-a + ev28-c/ev30-b join) --
+[PASS] S4.850430  FUN_6f850430 82B 1bb：RaiseEvent(0x11, 188B=u32+0x2e dwords rep movsd) 封装体；callers 4 站双通道 (ev30-b join)
+[PASS] S4.850220  FUN_6f850220 24B 全形（ev28-c/E8/E9 在库 join）：RaiseEvent(0x0f, &u32) 薄壳；callers 5 站双通道补闭
+
+-- S5  slot36 体 FUN_6f84fd80 体级闭合 (ev52-a) --
+[PASS] S5.84fd80.extent  FUN_6f84fd80 373B 15bb ret 0xc（3 栈参：asm 站 0x6f84fdf0 push [ebp+0x10] 补齐 Ghidra 漏显第 3 参，与 845fb0/847860 (2,0,0) 三实参闭合）
+[PASS] S5.84fd80.calls  E8 8 站 + 双虚调 [eax+0x1c]@fe11 / [eax+0x20]@fea8；NetProvider.cpp:0x6e6 alloc 8B 同步对象挂 [+0x2bc] + 86ec40 + 清 [+0x2b8]
+[PASS] S5.84fd80.callers  callers 2 站双通道 {847860(BNET slot41), 8480e0} + 四 NetProvider vft slot36 共享体（E18-⑦ join）
+
+-- S6  CDataStoreCache<1460> 对 {2522a0, 2521a0} 在库 E-0319 零重证 join 闭合 --
+[PASS] S6.e0319.join  E-0319 Q8B-EV5 G8 在库全闭复钉：2522a0(24B ret 0xc, *out_cap=0x5b4=1460) / 2521a0(58B ret 0xc, Storm!#403 CDataStore.h:0x10a) 零重证收口
+
+-- S7  7b28f0 其余 56 臂全量体级深读与七族分类收口（连同在库 0x5e=7b6600 全 57 臂覆盖；ev52-b/c/d/e） --
+[PASS] S7.all56.coverage  56/56 臂 batch_decompile+procedure_info 全覆盖（总长 11566B；非连续 2 段仅 0x46=7b5c70 与 0x51=7b3aa0，余 54 臂连续）
+[PASS] S7.all57.solecaller  57/57 臂全 .text E8 caller 均恰 1 站且全落于 FUN_6f7b28f0 [0x6f7b28f0,0x6f7b2e35] 体内（零外部直调定理）
+全 56 臂体级清册（op | VA | len | bb | 连续 | 特征[LAFS] | 首阶解码器→下游核心调用）：
+  0x00 0x6f7b5f10   15B  1bb C  [....] dec=-      -> 
+  0x09 0x6f7b54f0  434B 22bb C  [..FS] dec=797890 -> 793a80,79aa10,Ordinal_403
+  0x0a 0x6f7b4da0  168B  5bb C  [L...] dec=7970d0 -> 1577e0,7b0300,7b7600,158440
+  0x0b 0x6f7b56d0  189B  8bb C  [L.F.] dec=797950 -> 1577e0,7b6a70,158440,Ordinal_403
+  0x0f 0x6f7b4160  169B  5bb C  [L...] dec=795d80 -> 1577e0,7b6b20,158440
+  0x13 0x6f7b4f50   45B  3bb C  [....] dec=7973b0 -> 
+  0x15 0x6f7b4210  137B  3bb C  [....] dec=795e40 -> 7b6bc0
+  0x19 0x6f7b5bf0  124B  3bb C  [....] dec=797d80 -> 7b79a0
+  0x1c 0x6f7b6240  102B 10bb C  [....] dec=798380 -> 7b7e20
+  0x25 0x6f7b5f20   60B  3bb C  [....] dec=797f40 -> 7a1820
+  0x26 0x6f7b6070  181B  9bb C  [..F.] dec=7981b0 -> 7b7c10,Ordinal_403
+  0x2d 0x6f7b5850  189B  5bb C  [L...] dec=797b60 -> 1577e0,7bc660,7b9e80,158440
+  0x33 0x6f7b5790  177B  7bb C  [....] dec=797a50 -> 7b7410,7b0210
+  0x35 0x6f7b5f60  146B  5bb C  [....] dec=798000 -> 7b7b10
+  0x3c 0x6f7b42a0   75B  5bb C  [....] dec=795f60 -> 7b6c60
+  0x41 0x6f7b6000  110B  3bb C  [....] dec=7980e0 -> 7b7bb0
+  0x43 0x6f7b5ab0   54B  3bb C  [....] dec=797c40 -> 7b6810
+  0x44 0x6f7b5910  370B 16bb C  [...S] dec=7955d0 -> 7b3040,7b3140,7b5bc0,7b2fb0,7b3270,7b6530,7b33a0,7b5af0,04de90
+  0x46 0x6f7b5c70  655B 32bb NC [L.F.] dec=797e70 -> 1577e0,7b7a30,7bb070,1550b0,7b2140,158440,Ordinal_403
+  0x4a 0x6f7b4ed0  113B  3bb C  [....] dec=7972e0 -> 7ae230
+  0x4c 0x6f7b4e50  113B  3bb C  [....] dec=7971f0 -> 7ae230
+  0x4d 0x6f7b6130  266B 10bb C  [..F.] dec=7982c0 -> 7b7cc0,Ordinal_403
+  0x50 0x6f7b3f40  533B 12bb C  [.A..] dec=795cc0 -> Ordinal_624,7c01a0,7c01d0,164400,Ordinal_606,Ordinal_401,7a5d00,7b9d50
+  0x51 0x6f7b3aa0 1149B 56bb NC [L.FS] dec=795c00 -> 1577e0,Ordinal_471,7bae10,0e5c60,Ordinal_403,79fdd0,7a6f60,7b0310,164400,79d440,7b72f0,158440
+  0x52 0x6f7b3740  212B 15bb C  [L..S] dec=795940 -> 1577e0,7b0310,7b73b0,158440
+  0x53 0x6f7b3850  263B 12bb C  [L...] dec=795a20 -> 1577e0,7bd010,7b0310,7b78e0,79ced0,158440
+  0x54 0x6f7b3960  277B 13bb C  [L..S] dec=795b20 -> 1577e0,7bce80,7b0310,7b78e0,158440
+  0x55 0x6f7b3490  447B 13bb C  [L...] dec=795790 -> 1577e0,7bd010,7b0310,7b6a40,7afc30,7bd050,14f6b0,79c960,077d90,7acd00,158440
+  0x56 0x6f7b3650  228B 11bb C  [L...] dec=795870 -> 1577e0,7b0310,7b6a40,7bce80,158440
+  0x60 0x6f7b6380  149B  6bb C  [..F.] dec=798630 -> 7b7f20,Ordinal_403
+  0x61 0x6f7b62b0   91B  3bb C  [....] dec=798450 -> 7b7e50
+  0x62 0x6f7b6310   98B  3bb C  [....] dec=798540 -> 7b7eb0
+  0x63 0x6f7b6480  166B  6bb C  [..F.] dec=7987f0 -> 7b8020,Ordinal_403
+  0x64 0x6f7b6420   95B  3bb C  [....] dec=798710 -> 7b7fc0
+  0x65 0x6f7b50d0  485B 22bb C  [LAF.] dec=797560 -> 1577e0,7b7740,7accb0,Ordinal_401,7b7690,158440,Ordinal_403
+  0x66 0x6f7b5440  176B  6bb C  [L...] dec=7977d0 -> 1577e0,7af790,7b77d0,158440
+  0x67 0x6f7b4f80  328B 13bb C  [LA..] dec=797480 -> 1577e0,Ordinal_401,7b7690,158440
+  0x68 0x6f7b53c0  120B  7bb C  [L...] dec=797700 -> 1577e0,7af790,7b7740,7add70,158440
+  0x69 0x6f7b52c0  248B 18bb C  [L...] dec=797630 -> 1577e0,7af790,7b7710,158440
+  0x70 0x6f7b45d0  157B  6bb C  [..F.] dec=796640 -> 7b6f00,Ordinal_403
+  0x71 0x6f7b43b0  100B  3bb C  [....] dec=796250 -> 7b6d40
+  0x72 0x6f7b44a0  303B  9bb C  [L.F.] dec=796520 -> 1577e0,79e480,7b6e10,158440,Ordinal_403
+  0x73 0x6f7b4460   62B  3bb C  [....] dec=796410 -> 7b6de0
+  0x74 0x6f7b4420   62B  3bb C  [....] dec=796340 -> 7b6db0
+  0x75 0x6f7b42f0   65B  3bb C  [....] dec=796040 -> 7b6c90
+  0x76 0x6f7b4d60   57B  3bb C  [....] dec=796fc0 -> 7b72c0
+  0x77 0x6f7b4b40   62B  3bb C  [....] dec=796ab0 -> 7b7140
+  0x78 0x6f7b4ca0   62B  3bb C  [....] dec=796da0 -> 7b7220
+  0x79 0x6f7b4b80  219B  6bb C  [L...] dec=796bc0 -> 1577e0,79ef60,7b7170,158440
+  0x7a 0x6f7b4c60   62B  3bb C  [....] dec=796cd0 -> 7b71f0
+  0x7c 0x6f7b4670  116B  3bb C  [....] dec=796740 -> 7b6fb0
+  0x7d 0x6f7b46f0  451B 26bb C  [LAF.] dec=796840 -> 1577e0,7adcc0,7b7020,Ordinal_401,7b70e0,158440,Ordinal_403
+  0x7e 0x6f7b48c0  241B 15bb C  [L.F.] dec=796920 -> 1577e0,158440,Ordinal_509,7b7020,Ordinal_403
+  0x7f 0x6f7b49c0  372B 18bb C  [LA..] dec=7969e0 -> 1577e0,Ordinal_509,Ordinal_401,7b70e0,158440
+  0x81 0x6f7b4340   98B  3bb C  [....] dec=796140 -> 7b6cd0
+  0x82 0x6f7b4ce0  120B  3bb C  [....] dec=796eb0 -> 7b7250
+[PASS] S7.g1.minimal  G1 极简本地臂(2)：0x00(15B len==0 空桩)/0x13(45B 7973b0→写 [ecx+0x328]=0x28)
+[PASS] S7.g2.subdispatch44  G2 二级子派发臂(1)：0x44(370B) switch(local_11) 8 子臂 {0→3040,1→3140,2→5bc0,3→2fb0,4→3270,7→6530,8→33a0,9→5af0} + 栈 CDataStore(p3+1,p4-1) 尾 04de90
+[PASS] S7.g3.auth50_56  G3 认证握手簇(7: 0x50..0x56)：0x50 RSA-1024 验签+FileRequestParamVersioning；0x51..0x56 全加锁+门控 [+0x3fc]={4,0xb,7,8,9,10}→7b0310(32B SetSessionState) 推进状态机（7b0310(0)→7b0300 清 [+0x410]）
+[PASS] S7.g4.friends65_69  G4 好友系统簇(5: 0x65..0x69)：全加锁 1577e0/158440 + FriendInfo/NAMED_FRIEND 标签 + 共调 7af790/7b7690/7b7740
+[PASS] S7.g5.clan7d_7f  G5 战队成员管理簇(3: 0x7d..0x7f)：全加锁 + CLANMEMBER_INFO/ClanMemberInfo 标签 + Ordinal_509 + 共调 7b7020/7b70e0
+[PASS] S7.g6.other_complex  G6 其余加锁/复杂业务臂(8: 0x09/0a/0b/0f/2d/46/72/79)：含 0x09 GETADVLISTEX_GAME / 0x0a 调 7b0300 / 0x2d 含 e0319q8b 带外站 0x6f7b58b2 / 0x46 SYSCMD_SC_NEWSITEM
+[PASS] S7.g7.forward30  G7 无锁单阶解包→直接转发薄臂(30)：零 1577e0 锁（含 0x25 ping→7a1820 / 0x4a·4c→7ae230 / 0x4d SCHEDULEDPLAYER / 0x60..64 队赛簇 / 0x70·71·73..78·7a·7c·81·82 战队通知簇）；七组互斥合计 2+1+7+5+3+8+30=56 臂完备
+[PASS] S7.decoders.79band  除 0x00 空桩外 55/55 臂（连同在库 0x5e→795510 共 56/56）首阶解码器全部落于 0x6f795xxx–0x6f798xxx 解包带
+
+-- S8  bookkeeping --
+[PASS] S8.jobs  ev52-a..e 五 job = 95 调用 0 isError = 5 open_binary + 4 batch_decompile(74 items) + 75 procedure_info + 9 procedure_callers + 2 resolve_containing_procedure
+
+-- 38 checks: 38 PASS / 0 FAIL --
+digest sha256 = 1f37e56b69ea55afe0ddba8c29c023c0236af27328803d22b5a750c62fcee481

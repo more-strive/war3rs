@@ -1,0 +1,41 @@
+{
+  "name": "ev52-d-arms-info2",
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+        "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+        "provider_id": "ghidra"
+      }
+    },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b3650" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b6380" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b62b0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b6310" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b6480" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b6420" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b50d0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b5440" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4f80" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b53c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b52c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b45d0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b43b0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b44a0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4460" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4420" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b42f0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4d60" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4b40" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4ca0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4b80" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4c60" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4670" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b46f0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b48c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b49c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4340" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f7b4ce0" } }
+  ]
+}
