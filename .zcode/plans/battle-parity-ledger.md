@@ -5239,3 +5239,10 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 验证＝零桥直读（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R364 起）＝①TD 名解待桥②[edi+0x124]/[edi+0x128] 宿主对象身份（CGameUI 域）③MINIMAP-NORMBOX-EV 在途沿留照录④R355 沿留回放闸照录。
 
+## R364（2026-12-15 FUN_6f3a4400 查库命中核转·无限开发循环第九轮·纯文档对账零码）
+
+- 查库命中＝e0340 C㉑ 在库＝CSimpleConsole slot14 事件体（第八轮定谳完全对合）＋TD 名＝CControlTrackEvent RTTI 直证在档＝R363 沿留①②销案。
+- 订正＝e0262 消费注记十二（BLOBFILE）＝TD 直读法不适判沿录（0x6fa6fd08/60＝COL 内嵌形态非裸 TD）。
+- 验证＝纯文档对账（cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R365 起）＝①CControlTrackEvent 0x40090068 事件码族沿留⑤（e0340 在档）②MINIMAP-NORMBOX-EV 在途沿留照录③R355 回放闸照录。
+
