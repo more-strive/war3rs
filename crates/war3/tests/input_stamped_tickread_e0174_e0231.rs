@@ -58,7 +58,6 @@ fn pan_event(x: f32, y: f32) -> InputEvent {
         y,
         readings: PanReadings {
             pan_enabled: true,
-            clamp_limit: 4000.0,
             occupied_user: false,
             quickpos_ring_empty: false,
             obj84_getter_zero: false,

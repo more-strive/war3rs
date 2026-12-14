@@ -507,7 +507,6 @@ fn inputs_collected_and_command_pump_outbound() {
         y: -6000.0,
         readings: PanReadings {
             pan_enabled: true,
-            clamp_limit: 5000.0,
             occupied_user: false,
             quickpos_ring_empty: false,
             obj84_getter_zero: false,

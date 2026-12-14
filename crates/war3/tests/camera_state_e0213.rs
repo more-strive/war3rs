@@ -24,7 +24,6 @@ fn approx(a: f32, b: f32) -> bool {
 fn readings(open: bool) -> PanReadings {
     PanReadings {
         pan_enabled: open,
-        clamp_limit: 600.0,
         occupied_user: false,
         quickpos_ring_empty: true,
         obj84_getter_zero: true,
@@ -346,8 +345,8 @@ mod funnel {
         };
         let mut bus = InputCommandBus::new();
         let mut cam = GameCamera::new([0.0, 0.0, 0.0], 0, 0, None);
-        // 序列：3 条 pan tick（300/0 两条重复施加改目标；700/0 超钳位
-        // 600 读数被泵钳到 600）。
+        // 序列：3 条 pan tick（300/0 两条重复施加改目标；700/0 目标缓存读数
+        // 直通——R335 定谳无载荷钳，钳语义在累加器 DAT_6fbe4fc4 min 0.5f）。
         for (x, y) in [(300.0, 0.0), (300.0, 0.0), (700.0, 0.0)] {
             bus.feed(
                 &mut session,
@@ -371,9 +370,9 @@ mod funnel {
         };
         assert!(approx(d, 0.5), "0.5s tween=PAN_TWEEN_SECS 单一源");
         cam.advance(0.25);
-        assert!(approx(cam.position[0], 300.0), "1/4 周期=半程（600 目标）");
+        assert!(approx(cam.position[0], 350.0), "1/4 周期=半程（700 目标）");
         cam.advance(0.25);
-        assert!(approx(cam.position[0], 600.0), "到达钳后目标");
+        assert!(approx(cam.position[0], 700.0), "到达目标缓存读数目标");
     }
 
     /// 冻结支：使能门断→PanFrozenNoted→暂存队列空→施加面空转。

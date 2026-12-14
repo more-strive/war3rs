@@ -685,7 +685,6 @@ fn camera_queue_staging_and_pause_gate() {
         y: 20.0,
         readings: war3::game_input::PanReadings {
             pan_enabled: true,
-            clamp_limit: 4000.0,
             occupied_user: false,
             quickpos_ring_empty: false,
             obj84_getter_zero: false,
@@ -697,7 +696,6 @@ fn camera_queue_staging_and_pause_gate() {
         y: -5.0,
         readings: war3::game_input::PanReadings {
             pan_enabled: true,
-            clamp_limit: 4000.0,
             occupied_user: false,
             quickpos_ring_empty: false,
             obj84_getter_zero: false,
@@ -724,7 +722,6 @@ fn camera_queue_staging_and_pause_gate() {
         y: 1.0,
         readings: war3::game_input::PanReadings {
             pan_enabled: true,
-            clamp_limit: 4000.0,
             occupied_user: false,
             quickpos_ring_empty: false,
             obj84_getter_zero: false,

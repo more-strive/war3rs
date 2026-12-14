@@ -320,14 +320,14 @@ fn input_commands_enter_session_outbox_and_camera_queues() {
     let mut chain = mk_chain("input");
     let readings = SendGateReadings::OPEN;
 
-    // 镜头平移 tick（本地相机操作面，非 CNetCommand）→ 暂存队列（钳制）——
+    // 镜头平移 tick（本地相机操作面，非 CNetCommand）→ 暂存队列——
     // 先于暂停发射喂入（面四三门链：暂停后平移冻结=正确行为，冻结锚随后专测）。
+    // R335 定谳：x/y=目标缓存读数直通（无载荷钳——钳语义在累加器 min 0.5f）。
     let pan = InputEvent::CameraPanTick {
         x: 3000.0,
         y: -6000.0,
         readings: PanReadings {
             pan_enabled: true,
-            clamp_limit: 5000.0,
             occupied_user: false,
             quickpos_ring_empty: false,
             obj84_getter_zero: false,
@@ -336,8 +336,12 @@ fn input_commands_enter_session_outbox_and_camera_queues() {
     let rec = chain.feed_input(SourcedInput::host(pan), &readings);
     match &rec.outcome {
         war3::game_input::Outcome::PanCommand(p) => {
-            assert!(p.clamped, "y=-6000 经上限 5000 对称钳（DAT_6fb593ec 读数）");
-            assert_eq!(p.y, -5000.0);
+            assert_eq!(p.y, -6000.0, "y 目标缓存读数直通（无载荷钳）");
+            assert_eq!(
+                p.acc1.to_bits(),
+                war3::camstate::PAN_PERIOD.to_bits(),
+                "首步累加器=0.03f"
+            );
         }
         other => panic!("应 PanCommand，得 {other:?}"),
     }
@@ -377,7 +381,6 @@ fn input_commands_enter_session_outbox_and_camera_queues() {
             y: 10.0,
             readings: PanReadings {
                 pan_enabled: true,
-                clamp_limit: 5000.0,
                 occupied_user: false,
                 quickpos_ring_empty: false,
                 obj84_getter_zero: false,

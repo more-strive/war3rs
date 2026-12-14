@@ -112,11 +112,15 @@ pub mod cam_mgr {
 
 // ===== 面一：平移驱动（事件键族与门链） =====
 
-/// 0x8026x 事件键族界（零桥 imm32 全库清单在档）。
+/// 0x8026x 事件键族界（零桥 imm32 全库清单在档；**带定性勘正**＝昼夜/特效/
+/// 定时器/观察者事件键逐键全表，非「边缘检测读点带」——E-0213 增补①，
+/// CAM-EDGE-EV R335 证伪）。
 pub const EVT_FAMILY_LO: u32 = 0x80258;
 pub const EVT_FAMILY_HI: u32 = 0x80272;
-/// 平移 tick 事件键（唯一 imm32 站：imm32 操作数字段 @0x6f26de6f，
-/// 承载 `push 0x8026a` 指令起始 @0x6f26de6e，∈注册对 FUN_6f26de60）。
+/// 0x8026a＝**CAgentTimer 周期键**（E-0250 增补十二③ 勘误 c 裁定采纳：
+/// CGameState+0x294 内嵌 timer 周期键，非「平移 tick 事件键」；臂体=行走链
+/// 泵+镜头平移施加双消费并容）。唯一 imm32 站：imm32 操作数字段 @0x6f26de6f，
+/// 承载 `push 0x8026a` 指令起始 @0x6f26de6e，∈注册对 FUN_6f26de60。
 pub const EVT_PAN_TICK: u32 = 0x8026a;
 pub const EVT_PAN_TICK_IMM_SITE: u32 = 0x6f26_de6f;
 /// CGameUI 注销键（E-0177 在库，族内锚）。
@@ -124,15 +128,20 @@ pub const EVT_CGAMEUI_UNREGISTER: u32 = 0x80259;
 /// 平移 tween 时长（FUN_6f27d450：FUN_6f344750(x,y,0.5f,0,0)）。
 pub const PAN_TWEEN_SECS: f32 = 0.5;
 
-/// 平移门链序（FUN_6f30e9a0 在局门 → FUN_6f27d450 未暂停门 →
-/// FUN_6f26b620 使能门；暂停冻结=三门链任一断即冻结）。
+/// 平移施加级链 VA（勘正序＝E-0213 增补③ R335 体级：FUN_6f26b620 门＝
+/// 在局门→使能门→施加+第二级；**未暂停门在 FUN_6f27d450 四臂 OR 门链内**，
+/// 非独立第三门；全链模型=[`edge_pan`]）。暂停冻结=三门链任一断即冻结的
+/// 模型级读法维持 E-0213 面四原口径（运行期未证）。
 pub mod pan_gates {
     pub const FN_IN_GAME_GATE: u32 = 0x6f30_e9a0; // [基址+0x610]==1
-    pub const FN_PAN_APPLY: u32 = 0x6f27_d450; // [gs+0x20]==0 未暂停门
-    pub const FN_PAN_TICK_GATE: u32 = 0x6f26_b620; // DAT_6fbe4fd0 使能门
-    pub const FN_PAN_SECOND: u32 = 0x6f27_d6e0; // 第二平移/跟随级
+    pub const FN_PAN_APPLY: u32 = 0x6f27_d450; // 四臂 OR 门链（未暂停门=臂二）
+    pub const FN_PAN_TICK_GATE: u32 = 0x6f26_b620; // 在局门→使能门 DAT_6fbe4fd0
+    pub const FN_PAN_SECOND: u32 = 0x6f27_d6e0; // 选区/跟随刷新级
     pub const DAT_ENABLE: u32 = 0x6fbe_4fd0;
-    pub const DAT_SLOT: u32 = 0x6fbb_82c4; // 平移事件槽（float 原子读）
+    /// **0.03f 周期常量**（E-0250 增补十二③ 勘误 a 裁定采纳：CRT thunk
+    /// 0x6f001e00 唯一装填，非「平移事件槽」——FUN_6f27d450/6f27d6e0 的槽读
+    /// ＝周期读入累加器 DAT_6fbe4fc4/fc8）。
+    pub const DAT_SLOT: u32 = 0x6fbb_82c4;
 }
 
 // ===== 面二：暂停-恢复命令对 =====
@@ -242,13 +251,17 @@ pub const CHAT_LEN_MAX: u32 = 0x81;
 // ── 子模块注记：暂停-恢复编排契约模型层与 GameCamera 运行态状态机各自成文件；
 //    CAM-EV 补间引擎转录（注册表/求值核/FLT_MAX 哨兵门/旋转积分面，R225）自成
 //    文件；CAM-EV2 .mdx 过场相机轨迹交接面（槽协议/模式机/回调体/装载链，
-//    R229）自成文件；native 注册表、镜头域序、平移事件键与暂停命令对留根 ──
+//    R229）自成文件；边缘滚动施加级契约（四原语/0.03s 施加级链/速度 setter，
+//    CAM-EDGE-W R341 消费 CAM-EDGE-EV R335 ⑪落码契约）自成文件；native 注册
+//    表、镜头域序、平移事件键与暂停命令对留根 ──
 mod camera;
 mod cinematic;
+mod edge_pan;
 mod pause_hosts;
 mod tween_registry;
 
 pub use camera::*;
 pub use cinematic::*;
+pub use edge_pan::*;
 pub use pause_hosts::*;
 pub use tween_registry::*;

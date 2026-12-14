@@ -356,14 +356,15 @@ use war3::game_input::{PanCommandRecord, PanFreeze, PanReadings, PanRoute};
 fn pan_readings() -> PanReadings {
     PanReadings {
         pan_enabled: true,
-        clamp_limit: 4000.0,
         occupied_user: false,
         quickpos_ring_empty: false,
         obj84_getter_zero: false,
     }
 }
 
-/// 路径①对局内过三门链：0.5s tween 施加（FUN_6f344750 参数面）。
+/// 路径①对局内过三门链：0.5s tween 重施加（FUN_6f344750 参数面）——
+/// x/y=目标缓存读数直通（无载荷钳：钳语义在累加器，E-0250 十二③ a/
+/// E-0254 事实⑥）；acc1=首步累加 0.03f。
 #[test]
 fn pan_tick_applies_tween_in_game() {
     let mut session = booty_session("pan_apply");
@@ -382,7 +383,7 @@ fn pan_tick_applies_tween_in_game() {
         Outcome::PanCommand(PanCommandRecord {
             x: 100.0,
             y: -200.0,
-            clamped: false,
+            acc1: war3::camstate::PAN_PERIOD,
             route: PanRoute::Tween {
                 va: war3::camstate::cam_mgr::FN_PAN_TIMED,
                 secs: war3::camstate::PAN_TWEEN_SECS,
@@ -393,28 +394,45 @@ fn pan_tick_applies_tween_in_game() {
     assert!(rec.summary().contains("非 CNetCommand"));
 }
 
-/// 路径②钳制：DAT_6fb593ec 上限读数供给，超限值对称钳（模型面）。
+/// 路径②累加器钳（R335 定谳替换旧「载荷对称钳」面）：acc1 每 tick 软加
+/// 0.03f 后 min 钳 `DAT_6fb593ec`=0.5f（E-0254 事实⑥站序）；x/y 直通。
 #[test]
-fn pan_tick_clamps_to_supplied_limit() {
-    let mut session = booty_session("pan_clamp");
+fn pan_tick_accumulator_caps_at_half_second() {
+    let mut session = booty_session("pan_acc");
     let mut pump = GameInputPump::new();
-    let rec = pump.feed(
-        &mut session,
-        InputEvent::CameraPanTick {
-            x: 5000.0,
-            y: -3000.0,
-            readings: PanReadings {
-                clamp_limit: 100.0,
-                ..pan_readings()
+    let mut first_acc = None;
+    let mut last = None;
+    for i in 0..20 {
+        let rec = pump.feed(
+            &mut session,
+            InputEvent::CameraPanTick {
+                x: 5000.0,
+                y: -3000.0,
+                readings: pan_readings(),
             },
-        },
+        );
+        let Outcome::PanCommand(p) = rec.outcome else {
+            panic!("第 {i} 步应施加：{}", rec.summary());
+        };
+        // 读数直通（无载荷钳——旧 clamp_limit 面退役）。
+        assert_eq!(p.x, 5000.0);
+        assert_eq!(p.y, -3000.0);
+        if i == 0 {
+            first_acc = Some(p.acc1);
+        }
+        last = Some(p.acc1);
+    }
+    // 首步=min(0+0.03f,0.5f)=0.03f 位型；20 步后=min(Σ0.03f,0.5f)=0.5f 位型。
+    assert_eq!(
+        first_acc.unwrap().to_bits(),
+        war3::camstate::PAN_PERIOD.to_bits(),
+        "首步累加=周期 0.03f"
     );
-    let Outcome::PanCommand(p) = rec.outcome else {
-        panic!("应施加：{}", rec.summary());
-    };
-    assert_eq!(p.x, 100.0);
-    assert_eq!(p.y, -100.0);
-    assert!(p.clamped);
+    assert_eq!(
+        last.unwrap().to_bits(),
+        war3::camstate::ACC_CAP.to_bits(),
+        "饱和=钳上限 0.5f（DAT_6fb593ec PE 直读钉）"
+    );
 }
 
 /// 路径③暂停态：三门链未暂停门断（[gs+0x20]!=0——暂停冻结锚①）。
@@ -496,14 +514,15 @@ fn pan_frozen_disabled() {
 }
 
 /// 四臂门链 raw 谓词全组合（FUN_6f27d450 档文原样：或——唯一假组合=
-/// 全零；泵路径会话臂恒真→备用时长支在会话路径不可达）。
+/// 全零；泵路径会话臂恒真→备用时长支在会话路径不可达）。谓词单源
+/// =camstate::pan_apply_tween（CAM-EDGE-W R341 迁移自 game_input 根模块）。
 #[test]
 fn pan_apply_tween_predicate_full_domain() {
     for occupied in [false, true] {
         for alive in [false, true] {
             for quickpos_empty in [false, true] {
                 for obj84_zero in [false, true] {
-                    let got = war3::game_input::pan_apply_tween(
+                    let got = war3::camstate::pan_apply_tween(
                         occupied,
                         alive,
                         quickpos_empty,
@@ -518,9 +537,7 @@ fn pan_apply_tween_predicate_full_domain() {
             }
         }
     }
-    assert!(!war3::game_input::pan_apply_tween(
-        false, false, false, false
-    ));
+    assert!(!war3::camstate::pan_apply_tween(false, false, false, false));
 }
 
 /// 平移族契约行：锚链与 camstate 单一源对合（事件键/tick 门/施加体/

@@ -50,6 +50,11 @@ pub mod ability_override;
 /// 对局命令分发注册链（E-0335 INPUT-EV2 增补 Q2 消费，2026-12-06 INPUT-W
 /// ——15 项注册表＋64 桶哈希＋包装观察者 thunk＋命令对象布局）。
 pub mod cmd_dispatch;
+/// 光标屏幕 xy 源链契约（E-0213 增补⑥⑧ CAM-EDGE-EV R335 消费，2026-12-14
+/// CAM-EDGE-W——WndProc 消息泵逐消息喂入模型＋IAT 站面＋鼠标缓存读者族
+/// ＝相机域零读者负结论；devchain 锚「FUN_6f153710 逐消息面归泵面窗」本件
+/// 落 ⑥ 已证路由面）。
+pub mod cursor_source;
 /// 注入链与 handler 栈（E-0335 INPUT-EV3 增补 Q1 消费，2026-12-07 INPUT-W3
 /// ——0x1a0065 信号→CGameUI slot3 门→[0x1b4] 转发→模式臂→存档栈顶 slot3
 /// 直调闭环；切换体主干序＋存档栈两原语＋注入体三臂逐句）。
@@ -110,6 +115,12 @@ pub use ability_override::{
     SpellPressOutcome, OVERRIDE_CENSUS,
 };
 pub use cmd_dispatch::{wire_code, CommandObject, CommandRegistry, RegNode, REGISTRY_TABLE};
+pub use cursor_source::{
+    cache as cursor_cache, message_route, va as cursor_va, CursorFeed, MessageRoute, BUTTON_FAMILY,
+    CACHE_WRITE_CALLERS, CAMERA_DOMAIN_ZERO_READERS, GETCURSORPOS_STATIONS,
+    MOUSE_CACHE_READER_FAMILIES, SETCURSORPOS_STATIONS, WM_CAPTURECHANGED, WM_MOUSEMOVE,
+    WM_MOUSEWHEEL, WNDPROC_FEED_STATIONS,
+};
 pub use handler_stack::{
     inject_scroll_press, key_dispatch_forward, restore_top, signal_press_arm, slot14_signal_arm,
     slot3_gate, switch_handler, ChainOutcome, CursorInfoFrame, DispatchOutcome, GameUiState,
@@ -193,10 +204,14 @@ pub enum InputEvent {
         kind: KeyKind,
         gate: ActivateGate,
     },
-    /// 镜头平移 tick（E-0213 面③：事件键 0x8026a 载荷 {x,y}——事件槽
-    /// `DAT_6fbb82c4` float 对。**输入起源未证**〔未决①：光标边缘检测
-    /// 读点 0x6f265xxx-0x6f267xxx 激发带逐体未取〕——载荷显式输入承载，
-    /// 不做鼠标坐标转换；读数见 [`PanReadings`]）。
+    /// 镜头平移周期 tick（0x8026a＝**CAgentTimer 周期键**，E-0250 增补十二③
+    /// 勘误 c 裁定采纳——**无事件载荷**；旧「事件槽 `DAT_6fbb82c4` float 对
+    /// 载荷 {x,y}」读法勘正＝0.03f 周期常量非事件槽〔勘误 a〕）。
+    /// `x/y`＝`FUN_6f666d50(out,0)` **目标缓存读数**（`FUN_6f27d450` 重施加
+    /// 取值源——显式输入承载，不做鼠标坐标转换）；**边缘判定生产体静态未
+    /// 定位**＝E-0213 增补⑩七通道排除沿留，产品不造边缘检测输入源、不写
+    /// 猜测回退。读数见 [`PanReadings`]；施加级模型=camstate::edge_pan
+    /// 再导出面（[`crate::camstate::PanBand`]）。
     CameraPanTick {
         x: f32,
         y: f32,
@@ -220,15 +235,12 @@ pub enum InputEvent {
     Unknown(&'static str),
 }
 
-/// 平移消费读数（`FUN_6f27d450`/`FUN_6f26b620` 消费域——各写方未证
-/// 〔E-0213 未决④〕，一律显式供给不冒充宿主读数）。
+/// 平移消费读数（`FUN_6f26b620` 使能门＋`FUN_6f27d450` 四臂门链宿主读数——
+/// 各写方宿主读数显式供给不冒充；施加级全模型=[`crate::camstate::PanBand`]）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PanReadings {
-    /// 使能门 `DAT_6fbe4fd0 != 0`（`FUN_6f26b620` 第三门）。
+    /// 使能门 `DAT_6fbe4fd0 != 0`（`FUN_6f26b620` 第二门）。
     pub pan_enabled: bool,
-    /// 钳制上限（`DAT_6fb593ec` 值域读数；对称钳=模型面，引擎单/双侧
-    /// 极性未逐句）。
-    pub clamp_limit: f32,
     /// `DAT_6fbe4fbc != 0`（占用户）——`FUN_6f27d450` 门链臂一。
     pub occupied_user: bool,
     /// `CGameUI+0x24c` 对象 `+0xa0==0`（quickpos 环头空）——门链臂三。
@@ -430,41 +442,27 @@ pub enum PanFreeze {
     Disabled,
 }
 
-/// 平移施加路由（`FUN_6f27d450` 门链 → tween / 备用时长；raw 形状转录，
-/// 四臂业务极性未证〔E-0213 未决④〕）。
+/// 平移施加路由（`FUN_6f27d450` 门链 → tween 重施加 / 备用时长；raw 形状
+/// 转录，四臂业务极性未证〔E-0213 未决④〕——谓词单源=
+/// [`crate::camstate::pan_apply_tween`]）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PanRoute {
-    /// 0.5s tween 平移（`FUN_6f344750(x,y,0.5f,0,0)`）。
+    /// 0.5s tween 平移重施加（`FUN_6f344750(x,y,0.5f,0,0)`；x/y=目标缓存读数）。
     Tween { va: u32, secs: f32 },
     /// 备用时长（落 `DAT_6fbb81cc`——值未在档，只记 VA）。
     FallbackDuration { dat_va: u32 },
 }
 
-/// 平移命令记录（钳后载荷+路由）。
+/// 平移命令记录（目标缓存读数直通＋累加器步值＋路由）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PanCommandRecord {
-    /// 钳后 x/y（事件槽读数经 `DAT_6fb593ec` 上限钳）。
+    /// 目标缓存读数直通（`FUN_6f666d50(out,0)`——**无载荷钳**：钳语义在
+    /// 累加器 `DAT_6fbe4fc4` min 0.5f，E-0254 事实⑥/E-0250 十二③ a）。
     pub x: f32,
     pub y: f32,
-    /// 是否发生钳制。
-    pub clamped: bool,
+    /// 步后累加器值（`acc1=min(acc1+0.03,0.5)`；门败=备用时长源覆盖）。
+    pub acc1: f32,
     pub route: PanRoute,
-}
-
-/// `FUN_6f27d450` 门链 raw 谓词（四臂**或**——档文原样转录）：
-/// `(占用户) ∨ (会话活 ∧ 未暂停) ∨ (quickpos 环头空) ∨ (CGameUI+0x84 getter==0)`
-/// → 真=0.5s tween；假=备用时长。四臂各自业务语义未证（未决④）。
-///
-/// 泵路径上会话臂（对局内 ∧ 未暂停）恒真——三门链已过；备用时长支在
-/// 会话路径不可达（会话活但暂停/离局态在门链处已冻结），纯谓词面按
-/// raw 全域转录（测试全组合核对）。
-pub fn pan_apply_tween(
-    occupied_user: bool,
-    session_open_not_paused: bool,
-    quickpos_ring_empty: bool,
-    obj84_getter_zero: bool,
-) -> bool {
-    occupied_user || session_open_not_paused || quickpos_ring_empty || obj84_getter_zero
 }
 
 /// 一条结构化命令记录（成功/失败/登记皆留痕）。
@@ -496,8 +494,8 @@ impl CommandRecord {
                 self.family, echo.code, echo.name, echo.state_byte, echo.send_core_va, result
             ),
             Outcome::PanCommand(p) => format!(
-                "#{seq} [{:?}] pan=({},{}) clamped={} route={:?}（本地相机操作，非 CNetCommand）",
-                self.family, p.x, p.y, p.clamped, p.route
+                "#{seq} [{:?}] pan=({},{}) acc1={} route={:?}（目标缓存读数直通；本地相机操作，非 CNetCommand）",
+                self.family, p.x, p.y, p.acc1, p.route
             ),
             Outcome::PanFrozen(r) => {
                 format!("#{seq} [{:?}] 平移冻结：{r:?}（面四三门链）", self.family)
@@ -669,6 +667,9 @@ pub struct GameInputPump {
     /// 按下态镜像（[0]=Return / [1]=Space）。
     down: [bool; 2],
     records: Vec<CommandRecord>,
+    /// 平移带状态镜像（`DAT_6fbe4fbc/fc0/fc4/fc8/fd0`——施加级
+    /// `FUN_6f27d450` 累加器步进承载；单源=camstate::edge_pan [`PanBand`]）。
+    pan_band: camstate::PanBand,
 }
 
 /// 干净激活门（type=6 激活路、flags=0——测试/调用方便捷常量；真实读数
@@ -740,12 +741,15 @@ impl GameInputPump {
         rec
     }
 
-    /// 平移 tick（E-0213 面③/面四）：三门链（在局→未暂停→使能）任一断即
-    /// 冻结；过链后钳制（`DAT_6fb593ec` 上限，对称钳=模型面）→ 四臂门链
-    /// 定路由（tween / 备用时长——`pan_apply_tween` raw 谓词，泵路径会话臂
-    /// 恒真）。**本地相机操作面，非 CNetCommand**——不进 submit（无命令码）。
+    /// 平移周期 tick（0x8026a→`FUN_6f26b620` 门→`FUN_6f27d450` 施加级，
+    /// E-0213 面③/增补②③ R335 体级）：三门链冻结（在局→未暂停→使能，
+    /// 面四模型级锚）→**累加器步进** `acc1=min(acc1+0.03f,0.5f)`（E-0254
+    /// 事实⑥站序）→四臂 OR 定路由（tween 重施加 / 备用时长——谓词单源
+    /// [`crate::camstate::pan_apply_tween`]）。**无载荷钳**：x/y=目标缓存
+    /// 读数直通（旧对称钳退役＝钳语义在累加器，E-0250 十二③ a）。
+    /// **本地相机操作面，非 CNetCommand**——不进 submit（无命令码）。
     fn pan_tick(&mut self, session: &mut GameSession, x: f32, y: f32, r: &PanReadings) -> Outcome {
-        // 三门链序=面四（在局门→未暂停门→使能门）。
+        // 三门链序=面四（在局门→未暂停门→使能门；模型级冻结锚，运行期未证）。
         if !session.phase().is_in_game() {
             return Outcome::PanFrozen(PanFreeze::NotInGame);
         }
@@ -755,30 +759,30 @@ impl GameInputPump {
         if !r.pan_enabled {
             return Outcome::PanFrozen(PanFreeze::Disabled);
         }
-        // 钳制（DAT_6fb593ec 上限读数供给；对称钳=模型面）。
-        let lim = r.clamp_limit.abs();
-        let (cx, cy) = (x.clamp(-lim, lim), y.clamp(-lim, lim));
-        let clamped = cx != x || cy != y;
-        // 四臂门链（FUN_6f27d450 raw 形状）：会话臂=三门链已过→恒真。
-        let route = if pan_apply_tween(
-            r.occupied_user,
-            true,
-            r.quickpos_ring_empty,
-            r.obj84_getter_zero,
-        ) {
-            PanRoute::Tween {
+        // 施加级步（FUN_6f27d450 单源）：累加器 min 钳 + 四臂门链。
+        // 会话臂=三门链已过→恒真（泵路径）。
+        let applied = self.pan_band.apply(
+            &camstate::ApplyGates {
+                occupied_user: r.occupied_user,
+                session_live_not_paused: true,
+                quickpos_ring_empty: r.quickpos_ring_empty,
+                obj84_getter_zero: r.obj84_getter_zero,
+            },
+            (x, y),
+        );
+        let route = match applied.route {
+            camstate::ApplyRoute::TweenReapply { .. } => PanRoute::Tween {
                 va: camstate::cam_mgr::FN_PAN_TIMED,
                 secs: camstate::PAN_TWEEN_SECS,
-            }
-        } else {
-            PanRoute::FallbackDuration {
-                dat_va: 0x6fbb_81cc,
-            }
+            },
+            camstate::ApplyRoute::BackupDuration => PanRoute::FallbackDuration {
+                dat_va: camstate::band::DAT_BACKUP_6FBB81CC,
+            },
         };
         Outcome::PanCommand(PanCommandRecord {
-            x: cx,
-            y: cy,
-            clamped,
+            x,
+            y,
+            acc1: applied.acc1,
             route,
         })
     }
