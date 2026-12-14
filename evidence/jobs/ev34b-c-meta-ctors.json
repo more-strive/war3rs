@@ -1,0 +1,8 @@
+{"name": "ev34b-c-meta-ctors", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f6c05f0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f6c05f0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f6c05f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f6bf480"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f6bf480"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f6bf480"}}
+]}

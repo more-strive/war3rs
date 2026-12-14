@@ -1,0 +1,17 @@
+WSIM-EV34 static probe (R328) — CCustomData base-read dependency family closure
+dll_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] C0_dll_hash :: Game.dll digest pinned
+[PASS] C1_6f6e6090_body :: 68B: vt+0x14(field,6,buf1024,0x400)->6f6cc910(buf)->cookie; stdcall ret 4
+[PASS] C2_6f6c62f0_gate :: 20B: CMP ECX,0x49 JA fail; LEA x3; MOV [0x6fa5124c+id*0xc]; OR EAX,-1 fail
+[PASS] C3_6f6cdb70_lookup :: 99B: type dispatch 7 getters (jumptable bytes) + *out=rec_tbl[type] {1:1,2:0,3:2,4:3,5:4}
+[PASS] C4_6f6cae10_canonical :: 183B: display name + dec-index suffix; %02d when vt+0x40!=0 else %d; type==0: %d dim-1
+[PASS] C5_6f6de410_slot :: 62B: vt+0x38 count, vt+0x3c array flag, slot=key[+0xc]-1; else 6f6de450(id)
+[PASS] C6_6f6ce0c0_convert :: 65B: [this+0x21c] holder gate -> 6f18aff0(record; text,&out,slot) | 6f701fb0(desc;EDX=text)
+[PASS] C7_6f6e1740_remove :: 397B: t1 lookup/t2 fallback/field idx + 0x418B shift + shrink + compact + dirty
+[PASS] C8_6f6e4700_equal_branch_removes :: 69B: read 6f6cdf50; equal -> CALL 6f6e1740 (remove) + ret 8; else 6f6d0090 write+dirty
+[PASS] C9_meta_db_ctors :: 118B twins: 6f6bfd30(Units\UpgradeMetaData|Units\AbilityMetaData, ID/INHERITS) + vftable + 6f6c5880 bands
+[PASS] C10_data_plane :: strings/ID-INHERITS pair/vtables slot0 differs slots1-5 equal/band names/desc table e0..3
+[PASS] C11_6f6e1740_callers :: E8 census == {6f6e1370,6f6e4660,6f6e4700,6f6e4750,6f6e4840} sites; E9 == 0
+[PASS] C12_rea_raw_asm_lines :: REA raw asm lines match zero-bridge disasm (ev34b-a/b/c/d)
+
+SUMMARY: 13/13 PASS
