@@ -1,0 +1,45 @@
+{
+ "name": "ev53-b-shore-draw-bodies",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f198c00",
+     "0x6f13a0e0",
+     "0x6f19dff0",
+     "0x6f13a0b0"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f137540",
+     "0x6f1374c0",
+     "0x6f137790",
+     "0x6f137460"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f198c00"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f198c00"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f198c00"
+   }
+  }
+ ]
+}

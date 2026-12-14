@@ -1,0 +1,65 @@
+{
+ "name": "ev53-a-shore-draw-discovery",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f137af0",
+     "0x6f1375c0",
+     "0x6f743c40"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f139190"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f1375c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f139190"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f1375c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f137af0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbc6bd8"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbc6be0"
+   }
+  }
+ ]
+}

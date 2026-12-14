@@ -704,6 +704,7 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
         56,
         56,
         TerrainLayer::Geoset {
+            water: None,
             ground: &gpu,
             overlay: None,
         },
@@ -751,6 +752,7 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
         56,
         56,
         TerrainLayer::Geoset {
+            water: None,
             ground: &gpu,
             overlay: Some(&overlay),
         },
@@ -786,6 +788,7 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
             56,
             56,
             TerrainLayer::Geoset {
+                water: None,
                 ground: &gpu,
                 overlay: None,
             },
@@ -814,6 +817,7 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
             56,
             56,
             TerrainLayer::Geoset {
+                water: None,
                 ground: &bgra,
                 overlay: None
             },
@@ -1058,6 +1062,7 @@ fn frame3d_geoset_under_real_overlay() {
         w,
         h,
         TerrainLayer::Geoset {
+            water: None,
             ground: &gpu,
             overlay: Some(&overlay),
         },

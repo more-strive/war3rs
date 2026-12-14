@@ -1,0 +1,72 @@
+[A] identity
+served_by=War3X.mpq bytes=12863 sha256=8c5b8580da80d00380db8c144ae8eb64730a07975de99eb11fa3222639bdf699 skipped=War3Patch.mpq:MISSING;War3XLocal.mpq:MISSING
+rows=19 cols=51 dims=(51, 19)
+header=waterID,height,impassable,texFile,mmAlpha,mmRed,mmGreen,mmBlue,numTex,texRate,texOffset,alphaMode,lighting,cells,minX,minY,minZ,maxX,maxY,maxZ,rateX,rateY,rateZ,revX,revY,shoreInFog,shoreDir,shoreSFile,shoreSVar,shoreOCFile,shoreOCVar,shoreICFile,shoreICVar,Smin_A,Smin_R,Smin_G,Smin_B,Smax_A,Smax_R,Smax_G,Smax_B,Dmin_A,Dmin_R,Dmin_G,Dmin_B,Dmax_A,Dmax_R,Dmax_G,Dmax_B,version,InBeta
+[B] all-rows shore columns
+row LSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row FSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row WSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row NSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row ASha: height=-0.6 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row DSha: height=-0.75 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=0 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row CSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=0 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row BSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row YSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row XSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row VSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row QSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row GSha: height=-0.6 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=0 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row ZSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row ISha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row OSha: height=-1.5 | texFile=ReplaceableTextures\TeamColor\TeamColor | numTex=1 | alphaMode=0 | lighting=1 | shoreSFile=OutlandShoreline | shoreSVar=1 | shoreOCFile=OutlandShoreline | shoreOCVar=1 | shoreICFile=OutlandShoreline | shoreICVar=1
+row KSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+row JSha: height=-0.7 | texFile=ReplaceableTextures\Water\Water | numTex=45 | alphaMode=0 | lighting=1 | shoreSFile=Shoreline | shoreSVar=1 | shoreOCFile=ShorelineOutsideCorner | shoreOCVar=1 | shoreICFile=ShorelineInsideCorner | shoreICVar=1
+[C] anchor rows LSha / CSha verbatim
+LSha.height=-0.7
+LSha.texFile=ReplaceableTextures\Water\Water
+LSha.numTex=45
+LSha.alphaMode=0
+LSha.lighting=1
+LSha.shoreSFile=Shoreline
+LSha.shoreSVar=1
+LSha.shoreOCFile=ShorelineOutsideCorner
+LSha.shoreOCVar=1
+LSha.shoreICFile=ShorelineInsideCorner
+LSha.shoreICVar=1
+CSha.height=-0.7
+CSha.texFile=ReplaceableTextures\Water\Water
+CSha.numTex=45
+CSha.alphaMode=0
+CSha.lighting=0
+CSha.shoreSFile=Shoreline
+CSha.shoreSVar=1
+CSha.shoreOCFile=ShorelineOutsideCorner
+CSha.shoreOCVar=1
+CSha.shoreICFile=ShorelineInsideCorner
+CSha.shoreICVar=1
+[D] shore file MPQ read-chain reachability
+LSha shoreOCFile: ShorelineOutsideCorner -> NO-HIT(all-forms)
+LSha shoreICFile: ShorelineInsideCorner -> NO-HIT(all-forms)
+OSha shoreSFile: OutlandShoreline -> NO-HIT(all-forms)
+[E] alphaMode census (FUN_6f6c6130 join context)
+alphaMode=0 rows=18
+[S] self-check
+PASS n_rows==19(header+18)
+PASS header[0]==waterID
+PASS named_cols==51
+PASS served_by==War3X.mpq
+PASS col:height
+PASS col:texFile
+PASS col:numTex
+PASS col:alphaMode
+PASS col:lighting
+PASS col:shoreSFile
+PASS col:shoreSVar
+PASS col:shoreOCFile
+PASS col:shoreOCVar
+PASS col:shoreICFile
+PASS col:shoreICVar
+PASS row_keys
+PASS anchor:LSha:shore_cols_nonempty
+PASS anchor:CSha:shore_cols_nonempty
+PASS=18 FAIL=0

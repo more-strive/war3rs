@@ -50,5 +50,6 @@
 ## 收尾核验
 
 - git status 复核：本窗文件六件（两 rust＋三共享档＋任务记录）＋.local 工作件不入仓；他窗未跟踪件（cam-finish-brief/ev30-c 系）零触碰。
-- （提交后回填：提交哈希、push 结果、git show --stat 清单）
+- 提交＝`window_stage commit` temp-index 六件（两 rust 直件＋三共享档 blob 形＋本记录）；提交后 `git diff` 空＝盘面与库同步（SKIP-WORKTREE-SYNC 三档不覆盖＝盘面本即由同字节构造写入）。push 于本窗收班执行。
+- 回填（2026-12-14 CAM-SHOREEV 收口窗 R332 实读补登）：提交＝`0a908302`（2026-12-13 19:58:03），六件清单与上句一致（entity_render.rs +71／render_team_color_e0279.rs +147／e0279.md +7／tr-render 2±1／worldrender 台账 +9／本记录 +54）。push 状态＝已在 `origin/main`（`git branch -r --contains 0a908302` → `origin/main`；收口窗开工 `git log origin/main..HEAD` 输出为空＝零未推提交）。
 

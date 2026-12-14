@@ -117,15 +117,19 @@ impl SkirmishMapListState {
             return;
         };
         let mut chain = crate::mpq::chain::ArchiveChain::new();
-        let opened = match crate::loader::installroot::open_install_root_default(&root, &mut chain)
-        {
-            Ok(o) => o,
-            Err(e) => {
-                println!("MINIMAP-ART-ERROR reason=install-root err={e:?} root={root}");
-                return;
-            }
-        };
-        let base = PathBuf::from(opened.root.base());
+        let install_root =
+            match crate::loader::installroot::InstallRoot::locate_from_exe_path(&root) {
+                Ok(r) => r,
+                Err(e) => {
+                    println!("MINIMAP-ART-ERROR reason=install-root err={e:?} root={root}");
+                    return;
+                }
+            };
+        if let Err(e) = crate::loader::installroot::open_archive_chain(&mut chain, &install_root) {
+            println!("MINIMAP-ART-ERROR reason=archive-chain err={e:?} root={root}");
+            return;
+        }
+        let base = PathBuf::from(install_root.base());
         self.minimap_art = crate::menuflow::minimap::load_icon_art(
             &mut chain,
             &base,
