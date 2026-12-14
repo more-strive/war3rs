@@ -71,6 +71,9 @@
 - 批 2–5（`4e18558b`）：`render/particle2.rs` 1948→205（六域，GPU 通道含 WGSL 原始字符串整段随迁）；`render/splat_pass.rs` 1024→106；`player_trig_geom/blight_core.rs` 2263→247（按 BLIGHT-W2..W5 四证据窗）；`item/shop.rs` 1493→830、`item/inventory.rs` 1067→677（单测外移）；`misc_ui_flow/flow_save.rs` 1299→261（五域，两个常量内联 mod 随 borrow 整段迁）；`fx_env/daynight.rs` 1125→584；`save/content.rs` 1066→117（四域，`prim_va` 单源留根）；`script_runtime/item_natives.rs` 1676→340（core/dispatch，`try_call_item` 巨型 match 整段随迁）；`doodad_audio_natives.rs` 1066→274（两个巨型分派 match 各自成文件）；`tick_exec/native/nested.rs` 1078→651、`native/units.rs` 1026→178（`call_units` 巨型 match 整段，保 `pub(in crate::script_runtime::tick_exec::native)`＝原 `pub(super)` 等价域）；`tick_consumers/mod.rs` 1058→590（`domain.rs`＝TimerDomain impl；`#[path]` 双编译根零新 crate 依赖）；`game_hud/frame_slot14.rs` 1218→309；`game_hud/resources/tooltip_frame.rs` 1089→610；`glue/teamsetup.rs` 1074→541（三域）；`glue/textarea.rs` 1047→378。7 个自包含子文件按 unused 警告摘除 `use super::*`。
 - 补刀批（menuflow/lan.rs 3154→119＝join/create/chatroom/common＋测试外移 1403；`fx_env/lightning.rs` 1899→137＝anchors/callbacks/resolver/data/manager 五域；`LightningDataTable` 结构随其 impl 走 data.rs）。
 - 单刀补录（2026-12-11 同日，用户令「这个文件还没有拆」）：`render/lightning_strip.rs` 2791→218（根＝`//!` 证据契约档头＋glob 再导出＋`ABSENT_FACES` 缺席登记面留根），+16 子文件按证据面承载＝anchors（地址与常量锚＋回调协议站＋装配体＋25 直呼站表）/callees（callee 谱 18 unique）/gate（六槽惰性恒等填充门序）/identity（恒等基区＋装卸五站）/submit（提交骨架 journal 与入口）/vertex_math（E13f 顶点数学叶体）/slots（E13g 锚＋E13h 六槽消费序）/tex_quad（E13n 除数门＋E13i quad 半宽基）/tail（E13ab 尾段转录）/depth_stack（E13j op 谱＋E13u 深度栈）/draw_submit（E13s 栈参通路）/frame_stat（E13x 累计值读方链）/leaf（E13w 叶体接线）/device_vt（E13o/r＋E13aa 设备 vt 面）/flush_channels（E13p 冲刷链）/family_vt（E13ag–E13ar 八族主表实测界＋类型 ID/生命周期/镜像/对象域注记）；对外路径经 `pub use` glob 再导出零变更；唯一可见性平移＝`identity::fill_slot_identity` 升 `pub(super)`（submit 跨文件调用）；基底＝远端 W9（fd84db69，E13ak–E13ar 消费 +127 行）快进后重拆（首拆 2664 旧基底因同文件远端演进作废，循「pull 冲突拆分刀 --theirs 取壳重拆」配方零冲突消化）；机械核对＝行级恒等（原 2791 行多重集全等＋逐文件分段逐位恒等，重组脚本 `.local/lightning-strip-split-20261211/`）。
+
+第四轮（2026-12-14，纯搬家零取证零行为）：拆分 5 个新增 >1000 行且无在途窗口冲突的源文件（`glue/netglue.rs` 1020→606＋`netglue/{cases,tests}.rs`、`render/world_scene.rs` 1004→727＋`world_scene/{terrain_z,gpu}.rs`、`render/frame3d.rs` 1022→489＋`frame3d/encode.rs`、`render/frameui/backend.rs` 1001→391＋`backend/{shader,geometry,draw,submit_audit}.rs`、`world_runtime/world_sim_sub/request_queue.rs` 1475→503＋`request_queue/{ws29_prov_arms,ws30_threshold_timer,ws31_ws32_joins}.rs`）；合计 5522 行拆至入口 2716 行，新增 12 个子文件（最长 540 行），对外经 `pub use` 零路径变化，5 份规格 token 恒等式全部 OK；联动更新 `tests/battle_wsimsub_e0231.rs` 中 6 处直读 `request_queue.rs` 的红线检查为全树拼接读取。[第四轮拆分记录](../.zcode/plans/split-modules-20261214.md)
+
 ## 沿留判定（例外条款成立或阻塞在案）
 
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。
@@ -88,6 +91,10 @@
   - 单函数正身：`menuflow/runtime/refresh.rs` 1356＝单个 1341 行 `refresh` 函数＋15 行壳（同 `stream_vm.rs` `dispatch_loop` 口径，按函数不可拆）；`menuflow/assemble.rs` 1055＝单个 893 行 `assemble_with_display_modes` 主装配序函数＋四域子模块根（同口径）。
   - 测试外移件（回归表豁免）：`menuflow/tests.rs` 2375、`menuflow/lan/tests.rs` 1403、`menuflow/runtime/tests.rs` 595（<1000 不列）。
   - 拆分期间他窗在途跳过件：无余留（`menuflow/lan.rs`、`save/content.rs`、`fx_env/lightning.rs` 均已在其归属窗收口后由补刀批拆毕）。
+- **第四轮沿留（2026-12-14 拆分后现势，>1000 行 src 全清单）**：
+  - 既有结构/单表/单函数沿留正身（11 个，不动）：`jass/native_table.rs` 3186、`script_runtime/stream_vm.rs` 1623、`glue/cases/score_station.rs` 1555、`menuflow/runtime/refresh.rs` 1371、`framedef/attr_dispatch.rs` 1274、`world_runtime/player_trig_geom/blight_core/ev6_contracts.rs` 1253、`objdata.rs` 1095、`world_entry.rs` 1084、`hudframes/slot3.rs` 1080、`menuflow/assemble.rs` 1077、`framedef/layers.rs` 1025（原沿留 `bin/game_client/main.rs` 已降至 684 行销案）。
+  - 待后续空闲窗评估拆分（3 个，本轮因热区/刚落库未越面）：`world_runtime/unit_attrs/mod.rs` 1825、`menuflow/runtime/lan.rs` 1781、`world_runtime/economy.rs` 1042。
+  - 测试外移件（回归表豁免）：`menuflow/tests.rs` 2414、`menuflow/lan/tests.rs` 1585。
 ## 组织约定补遗（本班固化）
 
 - 目录模块根文件布局：`//!` doc → `use` 组 → 「子模块」注记块（`pub mod` 声明+`pub use` 再导出）→ 域内容；内联 mod 提升位点的原段位声明保留（历史段注可考）。

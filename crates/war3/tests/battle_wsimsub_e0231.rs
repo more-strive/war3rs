@@ -4728,14 +4728,26 @@ fn l12_bit31_imm_form_zero_census() {
         assert!(r.contains(pat), "ws16r MOV 形 pattern 在钉：{pat}");
     }
     // 铸位源在档（L3 已对拍 OR 站）＋负普查登记注记。
-    let src = String::from_utf8(read_evidence(
-        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
-    ))
-    .unwrap();
+    let src = read_request_queue_module_src();
     assert!(
         src.contains("句柄域 bit31 立即形写方双形全域零命中"),
         "bit31 负普查登记注记缺位"
     );
+}
+
+/// 读 request_queue 模块全树源码（根＋WS29/WS30/WS31-32 子模块；供模块档红线与勘误反查同口径覆盖）。
+fn read_request_queue_module_src() -> String {
+    let mut out = String::new();
+    for rel in [
+        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
+        "crates/war3/src/world_runtime/world_sim_sub/request_queue/ws29_prov_arms.rs",
+        "crates/war3/src/world_runtime/world_sim_sub/request_queue/ws30_threshold_timer.rs",
+        "crates/war3/src/world_runtime/world_sim_sub/request_queue/ws31_ws32_joins.rs",
+    ] {
+        out.push_str(&String::from_utf8(read_evidence(rel)).unwrap());
+        out.push('\n');
+    }
+    out
 }
 
 /// L13：模块档红线——request_queue.rs 判定升级消费边界（机制层闭合项承载/
@@ -4743,10 +4755,7 @@ fn l12_bit31_imm_form_zero_census() {
 /// 候选块→定谳＋R240 增量）落注 token。
 #[test]
 fn l13_module_doc_redlines() {
-    let rq = String::from_utf8(read_evidence(
-        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
-    ))
-    .unwrap();
+    let rq = read_request_queue_module_src();
     for tok in [
         "机制层静态闭合可达",
         "命名面非机制面，不阻塞消费写码窗落码",
@@ -5553,10 +5562,7 @@ fn m5_handle_primitives_cross_and_orphan() {
 /// 消费注记六/勘误注记一＋e0247.md 勘误注记一（36B→0x2C／+0xc=1/0 位位）。
 #[test]
 fn m6_module_doc_redlines_and_errata() {
-    let rq = String::from_utf8(read_evidence(
-        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
-    ))
-    .unwrap();
+    let rq = read_request_queue_module_src();
     for tok in [
         "WS29 prov 臂内九件体级登记面",
         "PROV_REPORT_WINDOW_BYTES",
@@ -6215,10 +6221,7 @@ fn n4_soft_sub_div_abi_and_quantizer_tail_chain() {
     );
     assert!(emu.contains("*out = (v − clamp) / rate"), "链式公式 token");
     // 量化语义定谳＋勘正 token（产品注）。
-    let rq = String::from_utf8(read_evidence(
-        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
-    ))
-    .unwrap();
+    let rq = read_request_queue_module_src();
     assert!(
         rq.contains("*out=(v−clamp(base+rate·live))/rate"),
         "量化体语义定谳 token"
@@ -6485,10 +6488,7 @@ fn n7_cagent_timer_shells_and_redlines() {
     assert!(s.contains("timerev3 J2"));
     assert!(s.contains("e0330 G2"));
     // 模块档红线（WS30 全节 token）。
-    let rq = String::from_utf8(read_evidence(
-        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
-    ))
-    .unwrap();
+    let rq = read_request_queue_module_src();
     for tok in [
         "WS30 双微体＋三臂旁站双体",
         "零引用站＝遗留构建变体候选",
@@ -7466,10 +7466,7 @@ fn o8_errata_and_ledger_tokens() {
     ] {
         assert!(e0250.contains(tok), "e0250 勘误注记 token 缺：{tok}");
     }
-    let rq = String::from_utf8(read_evidence(
-        "crates/war3/src/world_runtime/world_sim_sub/request_queue.rs",
-    ))
-    .unwrap();
+    let rq = read_request_queue_module_src();
     for tok in [
         "WS31 prov 域四体＋调度域四体＋WS32 类属/取消旗写读闭环",
         "R244 沿留新面已闭账",
