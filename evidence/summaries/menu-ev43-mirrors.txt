@@ -1,0 +1,7 @@
+MENU-EV43 EV22 沿留零桥探针摘要（R365）
+＝四枚 Ghidra 未析区真码镜像 {0x6f795730,0x6f797cf0,0x6f7a8cc0,0x6f7a9690}（EV22-⑤ 在档·首判形 795730 系省 6f 前缀 VA）：
+①真码确认＝四镜像序言 56578bf28bf9 族全对（push esi/edi＋mov esi,edx/mov edi,ecx＝thiscall 双参复合读取器形·capstone 24 条/体）。
+②E8/E9 rel32 caller 全 .text 普查＝四镜像全零。
+③dword 数据引用普查（.text/.rdata/.data 三段 LE dword＋capstone 站级复核）＝四镜像全零。
+＝静态不可达定谳候选（死码镜像·双普查通道零引用；xrefs 表间接/动态构造引用通道归桥恢复后补证）＝EV22-⑤「四枚未析镜像复合读取器」上游 callers 沿留收口为负结论候选。
+＝探针＝evidence/parsers/probe_e0341ev43_mirrors.py（--write/--check 双跑同哈希 sha256=fc71470a8d2b701dddebaacc47b1c523b47ac30e6778fe5570f613678a16aa17）。
