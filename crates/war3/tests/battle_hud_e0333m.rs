@@ -135,18 +135,26 @@ fn t02_cmdbutton_vt_full_table() {
 }
 
 #[test]
-fn t03_bind_reject_new_not_better() {
-    // 呈现选择判据（FUN_6f3afe40 vt+0x2dc 比较）：新 ≤ 旧 ⇒ 返 0 不重绑。
+fn t03_bind_prefers_shorter_cooldown() {
+    // 呈现选择判据（FUN_6f3afe40 vt+0x2dc 比较；R344 asm 机械对拍极性勘正
+    // 0x6f3afec1..0x6f3afedc＝`comiss 新,旧; jb→接受`）：**新 < 旧 → 换绑**
+    // （vt+0x2dc＝冷却剩余秒，R343 B1 终裁——选最先就绪者）；新 ≥ 旧
+    // （含等值）→ 返 0 拒。e0335 增补二散文「新值 ≤ 旧值 → 返 0」极性笔误
+    // （消费注记登记，原文不改）。
     let mut b = CmdButtonBinding::default();
     b.bind(Some(BindRec::new(LGA_TAG, 0, 7)), &|r| r.value, true);
     let out = b.bind(Some(BindRec::new(LGA_TAG, 0, 7)), &|r| r.value, true);
-    assert_eq!(out, BindOutcome::Rejected, "T03a 新=旧 → 拒");
-    let out = b.bind(Some(BindRec::new(LGA_TAG, 0, 3)), &|r| r.value, true);
-    assert_eq!(out, BindOutcome::Rejected, "T03b 新<旧 → 拒");
-    assert_eq!(b.current().map(|r| r.value), Some(7), "T03c 旧绑定不动");
+    assert_eq!(out, BindOutcome::Rejected, "T03a 新=旧 → 拒（jb 不跳）");
     let out = b.bind(Some(BindRec::new(LGA_TAG, 0, 9)), &|r| r.value, true);
-    assert_eq!(out, BindOutcome::Applied, "T03d 新>旧 → 换绑");
-    assert_eq!(b.current().map(|r| r.value), Some(9));
+    assert_eq!(out, BindOutcome::Rejected, "T03b 新>旧 → 拒");
+    assert_eq!(b.current().map(|r| r.value), Some(7), "T03c 旧绑定不动");
+    let out = b.bind(Some(BindRec::new(LGA_TAG, 0, 3)), &|r| r.value, true);
+    assert_eq!(
+        out,
+        BindOutcome::Applied,
+        "T03d 新<旧 → 换绑（冷却更短＝最先就绪）"
+    );
+    assert_eq!(b.current().map(|r| r.value), Some(3));
 }
 
 #[test]
@@ -157,7 +165,8 @@ fn t04_bind_gates_lga_busy_and_accept_query() {
     assert_eq!(out, BindOutcome::Rejected, "T04a 标签门（'lga+' 外拒）");
     let out = b.bind(Some(BindRec::new(LGA_TAG, 1, 9)), &|r| r.value, true);
     assert_eq!(out, BindOutcome::Rejected, "T04b 忙门（[+0x20]!=0 拒）");
-    let out = b.bind(Some(BindRec::new(LGA_TAG, 0, 9)), &|r| r.value, false);
+    // 比较门先行（新 3 < 旧 5 过门）；接受查询 0 → 清槽。
+    let out = b.bind(Some(BindRec::new(LGA_TAG, 0, 3)), &|r| r.value, false);
     assert_eq!(out, BindOutcome::Cleared, "T04c 接受查询 0 → 清槽");
     assert!(b.current().is_none(), "T04d 槽空");
     let mut b2 = CmdButtonBinding::default();
@@ -177,8 +186,8 @@ fn t05_refcount_and_clear_frame_ops() {
     shared.refcount = 2;
     let mut b = CmdButtonBinding::default();
     b.bind(Some(shared), &|r| r.value, true);
-    let out = b.bind(Some(BindRec::new(LGA_TAG, 0, 11)), &|r| r.value, true);
-    assert_eq!(out, BindOutcome::Applied);
+    let out = b.bind(Some(BindRec::new(LGA_TAG, 0, 4)), &|r| r.value, true);
+    assert_eq!(out, BindOutcome::Applied, "T05 换绑（新 4 < 旧 9）");
     assert_eq!(b.current().unwrap().refcount, 2, "T05a 新引用 +1");
     assert_eq!(
         b.bind(None, &|_| 0, true),

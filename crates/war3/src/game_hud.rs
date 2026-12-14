@@ -196,6 +196,7 @@ pub mod aunp_factory;
 /// 命令卡按钮记录绑定链（E-0335 增补（HUD-PRESENT-EV）面 B；R340 消费，
 /// 2026-12-14——vt 30 dword 全表钉＋绑定/解绑/清帧逐句门序）。
 pub mod cmdbar_bind;
+pub mod cmdbar_icon;
 /// fdf 帧名工厂注册/查找/实例化链＋资源栏矩形缺省面（增补（HUD-EV7）
 /// 契约 G3；HUD-W8 消费，2026-12-08——双表精化＋屏上锚负结论承载）。
 pub mod frame_chain;
@@ -208,6 +209,7 @@ pub mod panel_ctrl;
 /// CSimpleStatusBar ctor 常量与 COccupUI 池归属（E-0264 增补六面 D；R340
 /// 消费，2026-12-14——100.0f/50.0f 位型钉＋池归属定谳登记面）。
 pub mod statusbar;
+pub mod simple_button;
 /// UpperButtonBar 构造带＋显帧原语＋按钮路由（E-0209 增补面 C；R340 消费，
 /// 2026-12-14——双表钉＋域帧槽切换器逐句＋case 表）。
 pub mod upper_buttonbar;
