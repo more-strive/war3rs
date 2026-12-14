@@ -451,6 +451,100 @@ pub fn db_by_name(name: &str) -> Option<&'static DbStandard> {
     DB_STANDARD_BAND.iter().find(|d| d.name == name)
 }
 
+/// 七记录类 DB 懒单例 getter 面单行钉（E-0340EV 增补二十五⑦：同构 133B/5 块
+/// SEH 访问器族 `if(!DAT){p=Ordinal_401(0x6f120628)(size,src,line,0,cookie);
+/// p?ctor(p):0; DAT=p} 返 DAT`；分配失败→DAT=0 返 0 可重试形；源串
+/// `WEUtilities.cpp`@0x6fa57448，行号集 0xd5b..0xd66〔0xd5f..0xd63 缺口＝
+/// EV33⑨ MetaDB 访问器对带〕）。
+pub struct DbGetterPin {
+    /// DB 类名（与 [`DB_STANDARD_BAND`] 行名同源，交叉互锁）。
+    pub db_name: &'static str,
+    /// 懒单例 getter 体 VA（133B/5 块）。
+    pub getter_va: u32,
+    /// 单例槽 DAT_6fbed4xx 文件像 0（BSS `.data` 虚尾，运行期写入）。
+    pub dat_slot_va: u32,
+    /// ctor 首个 vftable 存储 imm（RTTI 链锚：vt−4→COL→+12→TD→+8=类名串）。
+    pub vt_va: u32,
+    /// 分配尺寸（Ordinal_401 第一参 imm）。
+    pub alloc_bytes: u32,
+    /// WEUtilities.cpp 源行号（Ordinal_401 行参 imm）。
+    pub src_line: u32,
+}
+
+/// 七记录类 DB 懒单例 getter 族钉值表（E-0340EV 增补二十五⑦，WSIM-W31/R336
+/// 消费落码；raw ev35b-b 在库、探针摘要 P10/P11 为权威）。CBuffMetaDB 行＝
+/// 元数据库域（EV33⑨ 访问器对 6f7062d0/6f700560），不在本表＝两命名域分立。
+/// ctor 与 [`DB_STANDARD_BAND`] 逐行一致（测试交叉互锁）；EV34③ 跳表语义
+/// {表型1..5→CUnitDB〔记录类 int {1,0,2,3,4}〕／6→CItemDB／7→CAbilityDB／
+/// 8→CBuffDB／9→CDestructableDB／10→CDoodadDB／11→CUpgradeDB} 的 getter
+/// 目标即本表七体。
+pub const DB_GETTER_PINS: [DbGetterPin; 7] = [
+    DbGetterPin {
+        db_name: "CUnitDB",
+        getter_va: 0x6f70_6020,
+        dat_slot_va: 0x6fbed_470,
+        vt_va: 0x6fa5_272c,
+        alloc_bytes: 0x1f0,
+        src_line: 0xd5b,
+    },
+    DbGetterPin {
+        db_name: "CItemDB",
+        getter_va: 0x6f70_4510,
+        dat_slot_va: 0x6fbed_47c,
+        vt_va: 0x6fa5_2754,
+        alloc_bytes: 0x1f0,
+        src_line: 0xd5e,
+    },
+    DbGetterPin {
+        db_name: "CAbilityDB",
+        getter_va: 0x6f70_04d0,
+        dat_slot_va: 0x6fbed_494,
+        vt_va: 0x6fa5_2370,
+        alloc_bytes: 0x1f0,
+        src_line: 0xd64,
+    },
+    DbGetterPin {
+        db_name: "CBuffDB",
+        getter_va: 0x6f70_0b90,
+        dat_slot_va: 0x6fbed_498,
+        vt_va: 0x6fa5_277c,
+        alloc_bytes: 0x1f0,
+        src_line: 0xd65,
+    },
+    DbGetterPin {
+        db_name: "CDestructableDB",
+        getter_va: 0x6f70_2730,
+        dat_slot_va: 0x6fbed_478,
+        vt_va: 0x6fa5_27f4,
+        alloc_bytes: 0x200,
+        src_line: 0xd5d,
+    },
+    DbGetterPin {
+        db_name: "CDoodadDB",
+        getter_va: 0x6f70_2ac0,
+        dat_slot_va: 0x6fbed_474,
+        vt_va: 0x6fa5_27cc,
+        alloc_bytes: 0x210,
+        src_line: 0xd5c,
+    },
+    DbGetterPin {
+        db_name: "CUpgradeDB",
+        getter_va: 0x6f70_61b0,
+        dat_slot_va: 0x6fbed_49c,
+        vt_va: 0x6fa5_27a4,
+        alloc_bytes: 0x1f0,
+        src_line: 0xd66,
+    },
+];
+
+/// 按类名查 getter 面钉值行。
+pub fn db_getter_pin(name: &str) -> &'static DbGetterPin {
+    DB_GETTER_PINS
+        .iter()
+        .find(|p| p.db_name == name)
+        .expect("七记录类 DB getter 钉值行")
+}
+
 /// CUnitDB 装载序（FUN_6f6c0380）：profile 装载（FUN_6f6c0790）+四辅 .slk 逐档
 /// 装载（FUN_6f6c5900）+种族表遍历（FUN_6f6c5880）。
 pub const FN_CUNITDB_LOAD: u32 = 0x6f6c_0380;

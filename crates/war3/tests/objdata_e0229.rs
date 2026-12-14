@@ -586,6 +586,110 @@ fn game_dll_byte_anchors() {
 }
 
 // ---------------------------------------------------------------------------
+// ⑥b 七记录类 DB 懒单例 getter 面 PE 直读机械对拍（E-0340EV 增补二十五⑦，
+//    WSIM-W31/R336 消费落码；权威＝probe_wsim_ev35_static.py 摘要 P10/P11
+//    ＋raw ev35b-b 在库；哈希门同 game_dll_byte_anchors）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn db_getter_pins_ev35_seven_record_db() {
+    use objdata::*;
+    let path = Path::new(CORPUS).join("Game.dll");
+    assert!(path.exists(), "缺基准目标 Game.dll");
+    let data = std::fs::read(&path).expect("Game.dll 读取失败");
+    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 身份门");
+    let image = PeImage::parse(&data).expect("PE 解析");
+
+    fn bytes_at<'a>(image: &'a PeImage, va: u32, n: usize) -> &'a [u8] {
+        let rva = image.va_to_rva(va).expect("VA→RVA");
+        image.read(rva, n).expect("段内读")
+    }
+    fn u32_at(image: &PeImage, va: u32) -> u32 {
+        u32::from_le_bytes(bytes_at(image, va, 4).try_into().unwrap())
+    }
+    let contains_dword = |body: &[u8], val: u32, what: &str, va: u32| {
+        let pat = val.to_le_bytes();
+        assert!(
+            body.windows(4).any(|w| w == pat),
+            "{what} imm32 {val:#x} 未现于 getter 体 @{va:#x}"
+        );
+    };
+
+    assert_eq!(DB_GETTER_PINS.len(), 7);
+    // 表面自洽：七名=标准带七 DB 行（CBuffMetaDB 不在）；getter/DAT 全唯一。
+    for p in &DB_GETTER_PINS {
+        let band = db_by_name(p.db_name).expect("标准带行");
+        assert_ne!(p.db_name, "CBuffMetaDB");
+        let body = bytes_at(&image, p.getter_va, 133); // 同构 133B/5 块 SEH 族
+                                                       // E8 站普查：ctor 恰一站（与标准带行交叉互锁）＋Ordinal_401(0x6f120628)
+                                                       // 恰一站＝P10 `call 0x6f120628`。
+        let mut ctor_hits = 0usize;
+        let mut ord_hits = 0usize;
+        for i in 0..=body.len() - 5 {
+            if body[i] != 0xe8 {
+                continue;
+            }
+            let rel = i32::from_le_bytes(body[i + 1..i + 5].try_into().unwrap());
+            let target = (p.getter_va as i64 + i as i64 + 5 + rel as i64) as u32;
+            if target == band.ctor {
+                ctor_hits += 1;
+            }
+            if target == 0x6f12_0628 {
+                ord_hits += 1;
+            }
+        }
+        assert_eq!(ctor_hits, 1, "{} getter ctor 站数", p.db_name);
+        assert_eq!(ord_hits, 1, "{} getter Ordinal_401 站数", p.db_name);
+        // imm32 面四钉：DAT 槽 / 源串 VA / WEUtilities.cpp 行号 / 分配尺寸。
+        contains_dword(body, p.dat_slot_va, "DAT 槽", p.getter_va);
+        contains_dword(body, 0x6fa5_7448, "src 串", p.getter_va);
+        contains_dword(body, p.src_line, "源行号", p.getter_va);
+        contains_dword(body, p.alloc_bytes, "分配尺寸", p.getter_va);
+        // RTTI 链机械走查：vt−4→COL→+12→TD→+8 cstr=类名（P11）。
+        let col = u32_at(&image, p.vt_va - 4);
+        let td = u32_at(&image, col + 12);
+        let rva = image.va_to_rva(td + 8).expect("TD+8 VA→RVA");
+        let want = format!(".?AV{}@@", p.db_name);
+        assert_eq!(
+            image.cstr(rva, 64).unwrap_or(""),
+            want,
+            "{} RTTI 类名",
+            p.db_name
+        );
+    }
+    // getter/DAT/vt 全唯一（七体互异）。
+    let mut uniq: Vec<u32> = DB_GETTER_PINS
+        .iter()
+        .flat_map(|p| [p.getter_va, p.dat_slot_va, p.vt_va])
+        .collect();
+    uniq.sort_unstable();
+    uniq.dedup();
+    assert_eq!(uniq.len(), 21);
+    // 分配尺寸 census：0x1f0×5（Unit/Item/Ability/Buff/Upgrade）＋0x200
+    // （Destructable）＋0x210（Doodad）＝增补二十五⑦。
+    let f1f0 = DB_GETTER_PINS
+        .iter()
+        .filter(|p| p.alloc_bytes == 0x1f0)
+        .count();
+    assert_eq!(f1f0, 5);
+    assert_eq!(db_getter_pin("CDestructableDB").alloc_bytes, 0x200);
+    assert_eq!(db_getter_pin("CDoodadDB").alloc_bytes, 0x210);
+    // EV34③ 跳表 getter 目标全在本表（表型1..5 同宿 CUnitDB getter）。
+    let jump_targets = [
+        ("CUnitDB", 0x6f70_6020), // 型 1..5
+        ("CItemDB", 0x6f70_4510),
+        ("CAbilityDB", 0x6f70_04d0),
+        ("CBuffDB", 0x6f70_0b90),
+        ("CDestructableDB", 0x6f70_2730),
+        ("CDoodadDB", 0x6f70_2ac0),
+        ("CUpgradeDB", 0x6f70_61b0),
+    ];
+    for (name, getter) in jump_targets {
+        assert_eq!(db_getter_pin(name).getter_va, getter, "{name} 跳表 getter");
+    }
+}
+
+// ---------------------------------------------------------------------------
 // ⑦ 六图对象数据在档矩阵（语料观察；可读取口径；不对引擎行为下断言）
 // ---------------------------------------------------------------------------
 

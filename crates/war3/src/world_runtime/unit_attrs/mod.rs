@@ -720,6 +720,21 @@
 //!   登记不消费（详目见台账 R326 节沿留移交）。`predicates.rs`/`request_queue` 系
 //!   （第四轮拆分后 `world_sim_sub/request_queue/` 子模块群）/motion 系＝EV33 无该域
 //!   新面＝零改动登记。本节纯登记零行为。
+//! ㉙ **EV35 定谳面消费＝勘正两笔＋依赖族沿留清账（WSIM-W31 消费注记级 R336〔开工
+//!   fetch 后 HEAD 3a4ca383＝MENU-W30 R245 落库提交；台账末节实读 R335＝本窗顺延
+//!   取号 R336 零撞号；零 REA job 零新 E-ID 零行为改动〕，2026-12-14；单源＝
+//!   `economy.rs` EV35 承载段（细目单源）＋`docs/evidence/e0340.md` 增补二十四
+//!   ①..⑨／增补二十五①..⑨）**＝上段㉘②「R326 沿留①②③维持」的 `FUN_6f6cdfc0`
+//!   依赖族六件＋元数据库单例 ctor 两件＋`FUN_6f6e1740` 等值支自此全闭清账；
+//!   勘正两件＝`FUN_6f6c62f0`「有效门」→**类型 id→基类旗读**／`FUN_6f6e6090`
+//!   「显示名读封装」→**字段类型名读封装**（`FUN_6f6cc910` 遍历 74 项 WE 字段
+//!   类型名表 [0x6fa51248,0x6fa515c0) 12B×74＝增补二十五①②⑨，机制字节不变）；
+//!   「等值短路」记法勘正＝覆盖冗余即回收（增补二十四⑧⑨）；EV33③「4CC 键」
+//!   串化半闭＝INI 分节模型定谳（节=对象 4CC 串、键=canonical 字段名→
+//!   `FUN_6f6cdf00` 双支 6f18b030/6f701dd0＝增补二十五⑤⑥；SLK 列 intern 取序
+//!   仍归 E-0229 维持）。七记录类 DB getter 钉值表落 `objdata.rs`
+//!   `DB_GETTER_PINS`＋契约测试 `objdata_e0229::db_getter_pins_ev35_seven_record_db`
+//!   （同窗交叉互锁）。本节纯登记零行为。
 
 use std::collections::BTreeMap;
 
