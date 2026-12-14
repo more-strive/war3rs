@@ -709,6 +709,21 @@ fn e049_water_slk_color_columns_parse_real_corpus() {
     // 首帧路径访问器（FUN_6f743420 "%s%02d" 首帧形）。
     let name = row.texture_name0().expect("首帧路径在档");
     assert!(name.ends_with("00"), "首帧 = texFile+00：{name}");
+    // 全行键清单锚（stdout 数值面）：tileset→行选择域。
+    for r in table.rows() {
+        let id = String::from_utf8_lossy(&r.water_id).into_owned();
+        println!(
+            "WATER-ROW id={id} cells={} numTex={} texRate={:.3} rate=({:.3},{:.3},{:.3})",
+            r.cells, r.num_tex, r.tex_rate, r.rate_xyz[0], r.rate_xyz[1], r.rate_xyz[2]
+        );
+    }
+    let sel = table
+        .lookup_with_fallback(b'C', 0)
+        .expect("tileset C 行在档");
+    println!(
+        "WATER-ROW selected-C={}",
+        String::from_utf8_lossy(&sel.water_id).into_owned()
+    );
 }
 
 #[test]
