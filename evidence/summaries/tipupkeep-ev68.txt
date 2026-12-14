@@ -1,7 +1,2 @@
-TIP-UPKEEP-EV 留盘件消化·零桥探针摘要（R358）
-＝ev68-a raw（out-20261214152832-ev68-a-upkeep-tax-readers-i2wc.json·121730B）解析＝11 content.text＝[0] open_binary Game.dll sha e04d1716…＋[1][6] 两体 body 元数据（FUN_6f02a9e0/FUN_6f02aaf0·各 272B/9 块·ghidra-function-body-address-set）＋[2-5][7-10] 八 procedure_* 调用 raw_result 全 null（assembly/pseudo_code/callers/callees×两地址）＝空取证（按纪律未取得证据·体界元数据微事实在档）。
-＝零桥探针 probe_e0333_tipupkeep_ev68.py（capstone·只读 Game.dll）双跑同哈希 sha256=7211be71b6cb4524034bba612fb4362119d08adc053a4396ee0c9c1b2c0d0d93：
-①税表 BSS 两槽全 .text disp32 普查＝各恰 1 读站：0x6fbb80e8→0x6f02aa7a mov eax,[0x6fbb80e8]；0x6fbb8110→0x6f02ab8a mov eax,[0x6fbb8110]；两读站均落 ev68 体界区间内 ret 后邻接码段（Ghidra 体界恒 272B 并邻＝真函数起点待体级细判＝第五轮面）。
-②FUN_6f02a9e0 体级 53 条（ret@0x6f02aa79）＝阈值表装填体定谳候选：十元装填循环 esi 0..9→[esi*4+0x6fbb8138]（新钉十元缓存表 0x6fbb8138·与 R350 Q1③ 十元缓存 [0x6fb59310] 两址并存待域窗对合）＋[ebx*4+0x6fbb8138] 按行取值返回；FUN_6f029ec0..a9e0 尾段 80 条截录（上限缓存读链·详 pins）。
-③全谱读站恰 1×2＝BSS 两槽无第二读者（零桥单通道·E8 普查归第五轮双通道补证）。
-＝沿留（R359）：两读站宿主函数体级（0x6f02aa7a/0x6f02ab8a 起点＝ret 后邻接段·55 8B EC 回溯）；0x6fbb8138 与 0x6fb59310 两十元缓存对合；税表行结构（[slot+行×4]？）与 upkeep::Sources 承载对合。
+
+＝R359 第五轮追记（零桥 --site 回溯双体全形，先例脚本 zero_disasm_func.py）：FUN_6f02a9e0＝阈值表取行体定谳（74 条·管理器门 call 0x6f021fb0→[+4]/[+8] 双非空门→0x6f022250 存在判〔节/键串 VA 0x6f951b14/0x6f951f6c〕→键在⇒0x6f0221d0 十元装填循环→缓存 0x6fbb8138→[ebx*4+缓存] 取行；管理器空/键不在⇒0x6f02aa7a 臂＝BSS 缺省表行 0 装填（0x6fbb80e8..0x6fbb810c 十元逐拷→0x6fbb8138）→取行。FUN_6f02aaf0＝行 1 侧对称体（62 条·读站 0x6f02ab8a 臂＝0x6fbb8110..0x6fbb8120 行 1 缺省表十元→缓存 0x6fbb8160）。＝两行缺省表 BSS 物理载体定谳（行 0=0x6fbb80e8 十元·行 1=0x6fbb8110 十元）＋两工作缓存（0x6fbb8138 行 0／0x6fbb8160 行 1）＝Q1②③ 静态面闭合；0x6fbb8138/0x6fb59310 两址并存＝工作缓存 vs 读数缓存不同域待域窗对合。第四轮探针「ret 后邻接段」判读勘正＝0x6f02aa79 ret 系分派臂提前返回·0x6f02aa7a 属 FUN_6f02a9e0 本体（--site 回溯恰落证明）。反汇编全文＝.local/round1/disasm_body{1,2}.txt（留盘不入仓）

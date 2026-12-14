@@ -5218,3 +5218,10 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 验证＝探针 --write/--check 双跑同哈希 7211be71…（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R359 起）＝①两读站宿主函数体级（0x6f02aa7a/0x6f02ab8a）②0x6fbb8138/0x6fb59310 对合③税表行结构与 Sources 承载对合④E8 双通道补证⑤三取证窗（CAM-EDGE-EV4/MINIMAP-NORMBOX-EV 过夜在途）沿留照录。
 
+## R359（2026-12-15 阈值表取行体零桥定谳·无限开发循环第五轮·纯取证登记零码）
+
+- 消费＝R358 沿留①②（两读站宿主体级＋两缓存对合）＝零桥 --site 回溯双体全形（先例脚本 zero_disasm_func.py；桥冷通道）。
+- 定谳＝FUN_6f02a9e0 阈值表取行体（管理器门/存在判/装填循环/缺省臂全形）＋FUN_6f02aaf0 行 1 对称体＋两行缺省表 BSS 载体（0x6fbb80e8/0x6fbb8110 各十元）＋两工作缓存（0x6fbb8138/0x6fbb8160）＝e0333 消费注记二十三（BLOBFILE）；第四轮「ret 后邻接段」判读勘正随档。
+- 验证＝探针（R358）双跑同哈希维持＋--site 回溯恰落校验（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R360 起）＝①0x6fbb8138/0x6fb59310 两址对合（域窗）②upkeep::Sources 产品承载与两 BSS 行对合（写码窗）③CAM-EDGE-EV4/MINIMAP-NORMBOX-EV 过夜在途沿留照录④行 1 侧触发条件（选择子==1 路径）与 stations::Env 值域对合。
+
