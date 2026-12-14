@@ -1734,6 +1734,58 @@ impl MenuRuntime {
                     // 循环）/ 7bbe33 zlib uncompress 第三消费者宿主 / 0x44 二级内层
                     // 数组与子体 {78caf0,78cba0,78cc50,78c990,78ca40,78ccd0,
                     // 794ec0..795410,7a8a10,7aa960}＋UI→NetProviderBNET slot3 接线}
+                    // ＝〔EV21 定谳面消费收口〔MENU-W30 R245〕〕段全量落地清账＝
+                    // 〔E21-①〕FUN_6f160bf0 异步 DNS 工作线程体 709B 2 段 NC
+                    // [0x6f160bf0,0x6f160de7]∪[0x6f160df0,0x6f160ebc]（E8=0/全 .text
+                    // dword 唯一 0x6f160af9∈1609c0 push 0x6f160bf0；WaitForSingleObject
+                    // ([ctx+0x620])→162e70 弹请求→Storm.dll!#569/#501 拷 1KB 栈缓冲
+                    // 0x400→数字 IP 路 1644b0/163ad0/0e59f0 vs 名字路 WS2_32!#52
+                    // gethostbyname〔FF15 指令起点 0x6f160d51、操作数位 0x6f160d53〕
+                    // →164450/15da60/0e59f0→收尾 SetEvent([ctx+0x54c]) 唤池＋CRT 尾
+                    // 771125）＝〔E21-②〕FUN_6f1620a0 池插入原语 140B 9bb（CS [+0x10]/
+                    // 计数 [+0x28][+0x2c]，callers 恰 3 {160860 83B 唤 +0x54c←1607a0,
+                    // 1630e0 55B 唤 +0x24←163020, 166640←1664e0}）＋1607a0 FILECONNECT
+                    // 工厂 178B（W32\OsTcp.cpp:0xef6，CreateFileA＋vft 0x6f963a0c
+                    // .?AUFILECONNECT@OsNet@@→160860，caller 1642c0）＋I/O 轮询双模式
+                    // 定谳（1668d0 守护启动体 170B←161340：[+0x618]==0 才调 164b70，
+                    // param&2 起看守 162a50 495B 1s tick，恒起 166fe0；164b70 双 caller
+                    // {161b70,1668d0}，站内 0x6f164b91 mov esi,161d40＋0x6f164bab mov
+                    // eax,165d40＋0x6f164bb0 cmovne eax,esi 字节钉死 `[+0x618]!=0` 择
+                    // IOCP 泵 161d40 37B→161bf0 336B GetQueuedCompletionStatus〔callers
+                    // {161d40 E8@161d4b, 164b00 43B 门壳 E9 尾跳@164b1a}〕vs 无 IOCP
+                    // 择 165d40 1168B 100ms 轮询 Sleep(100)）＋LOOP 泵 163420 1299B（纯
+                    // _beginthreadex@163253∈163220）＝〔E21-③〕0x6f7bbe33 宿主＝
+                    // FUN_6f7bbd70 244B 压缩 blob 读器＝zlib 第三消费者（u16 声明长＋
+                    // 04d5d0 读＋887950 解压＋04d420/401/403，callers 恰 5＝case2 五
+                    // FourCC 解码器→全 .text 887950 三消费者 {7bbd70,7bcb10,865790}
+                    // 归属全闭）＝〔E21-④〕0x44 内层六件勘误（E20-①「定界数组」按字节
+                    // 实况正名＝`55 8B EC` 函数体非数组＝动态数组读模板六实例 {78c990
+                    // 171B/78ca40 176B/78caf0 171B/78cba0 176B/78ccd0 171B/78cc50 115B}，
+                    // 五 RTTI 串 ANONPROFILE_CLAN{LADDER,RACE}/{LADDER,RACE}/ICONDATA；
+                    // 消费侧直读记：全 .text E8 普查每体 4 站〔除 Ghidra 报 2 caller
+                    // 外另含 0x6f795/797d 与 0x6f7a8/7a96 两处 E8 站〕）＋五 FourCC
+                    // 解码器＝压缩字段读模板五实例（7bbd70→CDataStore vft 0x6f95211c
+                    // 尾清 slot1 04de90＋Ordinal_403 释放行 0x1824〔URL 795410=0x183c〕；
+                    // 消费侧直读精化候选：实字节配对 {795410 URL idx0→78ec00 0x183c,
+                    // 7950a0 MAP idx1→794da0, 795190 TYPE idx2→794e30, 794ec0 DESC idx3
+                    // →794c80, 794fb0 LADR idx4→794d10}，EV21 原文 794c80 标 URL idx0
+                    // 不回改只登记）＋附件 7a8a10 137B（0x09 场列表条目：4×04d4f0＋
+                    // 83ded0 Int64＋3×04dcb0 {0x20,0x10,0x80}）＋7aa960 17B（{ptr,len}
+                    // →04e350 写壳）＝〔E21-⑤〕NetProviderBNET::slot3 (8473d0) 双通道
+                    // 负（E8=0/E9=0/.text dw=0、全文件 dw 唯 .rdata 0x6fa6758c）＝纯虚表
+                    // 分派 UI 接线 Pending 归后窗＝〔E21-⑥〕_beginthreadex (IAT
+                    // 0x6f94e3ec) 全谱 8 站 {157540 dyn-edx, 15af12→166c80, 15df0e→
+                    // 15df40, 160b01→160bf0, 163253→163420, 164bb8 cmov(161d40|165d40),
+                    // 166906→162a50, 16695e→166fe0}＋157530 45B 通用线程包装 5 站
+                    // {05e22d,05e620,1546ee,169bbf,7b003a}＝EV21 新沿留（低优·按需，P3
+                    // 战网协议纵深）接转 {166fe0 池第二工作线程/161b70 IOCP 启动宿主/
+                    // 161340 池 bootstrap/1642c0 FILECONNECT 上游/164b00 43B 门壳/五内层
+                    // 走码器 {794c80,794d10,794da0,794e30,78ec00}/六元素读取器与三复合
+                    // 宿主 {78da30,78da80,78e410}/DNS 原语族细字段/157530 其余四站/
+                    // 163220·163420 LOOP 泵上下游/UI→NetProviderBNET::slot3 虚分派}
+                    // ＋域外登记新增（save/write.rs L131 `FUN_6f160860〔体未开，E-0092
+                    // 未决④〕` 现已由 E21-② 体级闭合，归 save 域窗按需回写；与既定
+                    // game_hud 0x6f950b70 及 save 系 04ea50 同零触碰维持）
                     // ＋勘正精化三笔维持（E16-⑤/E16-⑥/E18-⑤ 原文不回改）＋消费侧
                     // 两件维持不裁定（op 0x09/op 0x05）＋(vii)(viii) 运行期维持归
                     // 他机（WardenClient slots[8..12] 静态双子类与 NetProviderBNET

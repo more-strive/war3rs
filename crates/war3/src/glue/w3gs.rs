@@ -290,7 +290,20 @@ pub const OP_STATE_PAIR_50: u8 = 0x50;
 /// slot8 Game 嵌入形 8655a0 写 W3GS [0xF7][0x52][u16 len+4][blob]（0x100000
 /// 持图门）／BNChat 7bca90→7a2d20 写 BNCS [0xFF][0x5E]，slot12 解压变换体
 /// {865790,7bcb10}→FUN_6f887950＝zlib uncompress（E-0092/e92c join，全 .text
-/// E8 恰 3 站 {7bbe33,7bcb1f,86579f}）。0x50/0x51「状态对」
+/// E8 恰 3 站 {7bbe33,7bcb1f,86579f}）。E-0341 增补 EV21 事实E21-①..⑥：
+/// 0x6f7bbe33 宿主＝`FUN_6f7bbd70`（244B 压缩 blob 读器＝zlib 第三消费者，
+/// callers 恰 5＝case2 五 FourCC 解码器 {794ec0,794fb0,7950a0,795190,795410}
+/// →全 .text 三消费者 {7bbd70,7bcb10,865790} 归属收口）；0x44 内层六件勘误＝
+/// `55 8B EC` 函数体非数组（动态数组读模板六实例 {78c990,78ca40,78caf0,78cba0,
+/// 78ccd0,78cc50}，五 RTTI 名 `ANONPROFILE_CLAN{LADDER,RACE}/{LADDER,RACE}/
+/// ICONDATA`）＋五 FourCC 解码器＝压缩字段读模板（内层走码器 {794c80 DESC,
+/// 794d10 LADR,794da0 MAP,794e30 TYPE,78ec00 URL}，释放行 `0x1824`／URL
+/// `0x183c`）＋`7a8a10` 137B/`7aa960` 17B `{ptr,len}→04e350` 写壳；`160bf0`
+/// DNS 线程体 709B（`WS2_32!#52=gethostbyname` FF15 站 0x6f160d51＋Storm!
+/// #569/#501＋`SetEvent([+0x54c])`）＋`1620a0` 池插入 140B（callers 3
+/// {160860,1630e0,166640}）＋I/O 双模式定谳（`[+0x618]!=0` cmov 选 IOCP 泵
+/// 161d40→161bf0 vs 100ms 轮询 165d40）＋`NetProviderBNET::slot3`(8473d0)
+/// 纯虚表双通道负＋`_beginthreadex` 全谱 8 站／`157530` 包装 5 站。0x50/0x51「状态对」
 /// 正名＝**Warden 下行数据承载对**（H→C 0x50 wrap [u32][u32]→Client 0x51 臂
 /// →WardenClient blob append/vt 消费/裁剪/冲刷链）；wire 载荷 [u32][u32]
 /// e0325 L169 维持）。

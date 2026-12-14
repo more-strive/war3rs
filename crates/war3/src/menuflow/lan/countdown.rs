@@ -59,7 +59,15 @@
 //! 异步 DNS）/1664e0 底层异步 TCP 连接池体级＋164970 全 4 站 caller 闭合/
 //! 7b28f0 其余 55 首阶解码器全连续 9980B＝连 0x5e 全 56/56 覆盖＋56/56 唯一
 //! caller 定理＋04d590 GetInt64＋8 复合原语＋9 二阶解包器＋55 行逐 op 字段级
-//! 清册），本档零新增域）。
+//! 清册），本档零新增域）／MENU-W30 R245 消费增补 EV21＝登记面注记归
+//! runtime/lan.rs GameStarting 客机臂注记块 EV21 段＋glue/w3gs.rs 常量 doc
+//! 对齐（EV21 面＝EV20 新沿留四件全清账＝160bf0 DNS 线程体 709B〔WS2_32!#52
+//! gethostbyname＋Storm!#569/#501〕/1620a0 池插入 140B＋I/O 双模式定谳
+//! 〔IOCP 161bf0 vs 100ms 轮询 165d40，164b70 cmov 对〕＋守护 1668d0＋
+//! FILECONNECT 1607a0/7bbe33 宿主＝7bbd70 244B 压缩 blob 读器＝zlib 第三
+//! 消费者〔三消费者全归属〕/0x44 内层六件勘误＝函数体非数组＋五 FourCC 解码器
+//! 压缩模板＋7a8a10·7aa960/slot3 双通道负＝纯虚表分派 UI 接线 Pending/
+//! _beginthreadex 全谱 8 站＋157530 包装 5 站），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：
