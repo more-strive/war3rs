@@ -5210,3 +5210,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 残余观察＝OBJDATA-EV R354 节正文行（行 5198）行首「## R352：」引用形态＝markdown 标题污染（非真节标题·他窗已落库正文）＝原样维持沿录。
 - 验证＝纯文档零码（cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R358 起）＝①R355 沿留①回放闸产品接线（profile 串供给＝启动壳/回放域窗）②三取证窗（CAM-EDGE-EV4/MINIMAP-NORMBOX-EV/TIP-UPKEEP-EV）沿留照录（其盘面 ev67/ev68 在途件零触碰）③码表 idx10 两面张力归 CAM-EDGE-EV4。
+
+## R358（2026-12-15 HUD-TIP-UPKEEP-EV 留盘件消化·无限开发循环第四轮·纯取证登记零码）
+
+- 消费＝TIP-UPKEEP-EV 死窗留盘 ev68-a（job+raw 在盘未入库）消化入库＋零桥探针补证（桥冷不预热＝零桥通道纪律）。
+- 定谳＝ev68 八 procedure_* 全 null＝空取证；两槽读站各恰 1（0x6f02aa7a/0x6f02ab8a）＋FUN_6f02a9e0＝阈值表装填体候选（十元缓存 0x6fbb8138 新钉）＝e0333 消费注记二十二（BLOBFILE）。
+- 验证＝探针 --write/--check 双跑同哈希 7211be71…（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R359 起）＝①两读站宿主函数体级（0x6f02aa7a/0x6f02ab8a）②0x6fbb8138/0x6fb59310 对合③税表行结构与 Sources 承载对合④E8 双通道补证⑤三取证窗（CAM-EDGE-EV4/MINIMAP-NORMBOX-EV 过夜在途）沿留照录。
+
