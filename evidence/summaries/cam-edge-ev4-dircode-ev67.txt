@@ -6,3 +6,4 @@ CAM-EDGE-EV4 留盘件消化·零桥探针摘要（R362）
 ③0x6f95cd6c＝第三 COL 对首三 dword（0x6f031fb0/0x6f0be230/0x6e6f4343）＋尾嵌串 "CCntrol.ppc"（0x6c6f7274 0x7070632e）＝4CC 串邻接段。
 ④0x6f992da0＝0x6f3a4400（自身指针＝vtable 槽/注册表项指向体）。
 ＝沿留（R363）：0x6f3a4400 全形续（88 条后段·方向码派发臂）＋TD 名解（0x6fa6fd08/60→TD+8 类名）＋0x6f992da0 写方谱＋"CCntrol.ppc" 语料对照。
+＝R363 第八轮追记（pins 后段判读＋TD 直读＋写方谱）：FUN_6f3a4400＝比较旗合成＋观察者通知双臂体定谳（88 条·ret 4@0x6f3a4534＋int3 尾）＝[edi+0x124] 旗合成链（comiss/cmovae/or 三段写站）＋[edi+0x128] 观察者槽 vt+0xc 双站（0x6f3a44fc/0x6f3a451e＝ev67 resolve 参数即此两站·≠0/==0 分支臂）＋[ebp-0x20]=0x6f95cd48 COL 表引用进 SEH 框架（try 登记）。0x6f992da0＝静态初值表项（值=0x6f3a4400 自指·全 .text disp32 写站谱 0＝初值承载非代码写）。TD 0x6fa6fd08/0x6fa6fd60 直读全 0＝PE 映射/语义待桥沿留（不自证）。
