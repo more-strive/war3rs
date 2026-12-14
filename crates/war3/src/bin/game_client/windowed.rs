@@ -312,6 +312,9 @@ pub(super) struct ClientApp {
     /// `war3mapMisc.txt` presence-aware 解析——CMiscCustom war3map 域
     /// 承载，E-0333 Q1②③源侧；站面 Env 每帧借用）。
     hud_misc: war3::game_hud::resources::misc_sources::HudMiscSources,
+    /// 维护阈值表行选择子（R355：Q-C 契约安装档探测＝War3x.mpq 在 ⇒ 1
+    /// ＝TFT 行；站面 Env 与 tip 构建输入消费）。
+    hud_row_selector: i32,
     /// L10n 双表域本体（HUD-TIP-W R352：tip 构建体输入域 `L10n` 需域引用
     /// ——`GetStringTables` 为扁表拷贝不带域；随表同生命周期持有。读者＝
     /// fontraster 门内 tip 构建输入束——默认门＝装载照跑、读面缺席）。
@@ -334,6 +337,7 @@ impl ClientApp {
         mode_prefs: Option<ModePrefs>,
         window: WindowSource,
         hud_misc: war3::game_hud::resources::misc_sources::HudMiscSources,
+        hud_row_selector: i32,
     ) -> Self {
         // 对局字体栈（fontraster 门内；HUD-EMIT-W R342——装配核单源
         // `assemble_font_reads`，读取面=`HudRuntime::read_bytes` 链首中）。
@@ -458,6 +462,7 @@ impl ClientApp {
             atlas_pages_uploaded: 0,
             l10n,
             hud_misc,
+            hud_row_selector,
             l10n_domains,
         }
     }
@@ -549,7 +554,9 @@ impl ClientApp {
                 let mut food_cache = war3::game_hud::resources::food_cap::Cache::new();
                 let mut env = war3::game_hud::resources::stations::Env {
                     table: &mut table,
-                    row_selector: 0,
+                    // R355：Q-C 契约安装档探测值（War3x.mpq 在 ⇒ 1＝TFT
+                    // 行；显式 0 先例升级——回放闸接线沿留照录）。
+                    row_selector: self.hud_row_selector,
                     sources: self.hud_misc.upkeep_sources(),
                     food: &mut food_cache,
                     food_source: self.hud_misc.food_source(),
@@ -704,7 +711,8 @@ impl ClientApp {
                     .map(|(main, fallback)| session_hud::TipBuildInputs {
                         bar: 1,
                         covers: [0, 1, 2, 3],
-                        row_selector: 0,
+                        // R355：Q-C 契约安装档探测值（同站面 Env）。
+                        row_selector: self.hud_row_selector,
                         sources: war3::game_hud::resources::upkeep::Sources::EMPTY,
                         food_source: war3::game_hud::resources::food_cap::Source::Absent,
                         l10n: war3::game_hud::resources::tooltip_keys::L10n {
@@ -1242,6 +1250,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         mode_prefs,
         input_schedule: _,
         hud_misc,
+        hud_row_selector,
     } = launch;
     ClientApp::new(
         driver,
@@ -1256,6 +1265,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         mode_prefs,
         window,
         hud_misc,
+        hud_row_selector,
     )
 }
 

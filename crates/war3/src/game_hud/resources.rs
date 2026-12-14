@@ -65,6 +65,9 @@ pub mod hover;
 /// 2026-12-14——CMiscCustom war3map 域 presence-aware 解析面）。
 pub mod misc_sources;
 pub mod read_chain;
+/// 维护阈值表行选择子输入面（E-0333 增补 Q-C 契约直转录，R355——
+/// 安装档探测＋回放支纯函数）。
+pub mod row_selector;
 pub mod stations;
 pub mod tooltip;
 pub mod tooltip_frame;

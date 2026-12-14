@@ -514,6 +514,9 @@ fn enter_frame_loop(launch: WorldLaunch, args: &Args, started: Instant) -> i32 {
             // HUD 地图 Misc 两源＝窗口化站面 Env 消费域（HUD-EMIT-W3
             // R350）；无头支站面 Env 未接线（absent() 缺省如实）＝不消费。
             hud_misc: _,
+            // 行选择子安装档探测值（R355）＝窗口化站面/tip 构建输入
+            // 消费域；无头支显式 0 维持（absent() 缺省如实）＝不消费。
+            hud_row_selector: _,
         } = launch;
         run_headless(
             driver,

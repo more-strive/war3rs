@@ -70,6 +70,10 @@ pub(super) struct WorldLaunch {
     /// presence-aware 解析＝CMiscCustom war3map 域承载，E-0333 Q1②③
     /// 源侧——FoodCeiling/UpkeepUsage；窗口化站面 Env 消费）。
     pub(super) hud_misc: war3::game_hud::resources::misc_sources::HudMiscSources,
+    /// 维护阈值表行选择子（R355：Q-C 契约安装档探测＝War3x.mpq 在 ⇒ 1
+    /// ＝TFT 行；窗口化站面 Env 与 tip 构建输入消费；headless 支不消费
+    /// ＝显式 0 维持）。
+    pub(super) hud_row_selector: i32,
 }
 
 /// 单阶段世界装配推进结果（LOADING-SCREEN-W R242；E-0338 G3-4 单线程增量帧维持
@@ -898,6 +902,15 @@ impl WorldAssemblyStepper {
             "HUD-MISC-SOURCES {} (map Misc override domain, E-0333 Q1②③ source side)",
             hud_misc.line()
         );
+        // 4.4 HUD 行选择子安装档探测（R355：Q-C 契约源序号侧——
+        //     War3x.mpq 在 ⇒ 1＝TFT 行；回放支 `row_selector_for` 见
+        //     `game_hud::resources::row_selector`；回放 profile 串供给
+        //     产品侧未接线＝非回放支直通，回放闸接线沿留照录）。
+        let row_probe = war3::game_hud::resources::row_selector::detect_source_index(&self.root);
+        println!(
+            "HUD-ROW-SELECTOR {} (E-0333 增补 Q-C source-index side)",
+            row_probe.line
+        );
         Ok(WorldLaunch {
             driver,
             hud,
@@ -910,6 +923,7 @@ impl WorldAssemblyStepper {
             mode_prefs,
             input_schedule,
             hud_misc,
+            hud_row_selector: row_probe.selector,
         })
     }
 }
