@@ -1,0 +1,34 @@
+FONT-EV probe: FUN_6f78a270 consumer face (render ledger R101)
+game=testdata/WarcraftIIIFrozenThrone/Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+rea_raw=3 ev64-a/b/c (digests pinned in probe)
+
+[PASS] game_dll_sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] a260_body_16b  558becd94508d83598b4976f5dc20400
+[PASS] a270_body_16b  558becd94508d8359cb4976f5dc20400
+[PASS] a260_a270_adjacent  0x789660+16==0x789670
+[PASS] const_0.6f  0x3f19999a
+[PASS] const_0.8f  0x3f4ccccd
+[PASS] const_clamp_1.0f  0x3f800000
+[PASS] a270_sites==[6f17fcf8]  ['0x6f17fcf8']
+[PASS] a260_sites==[6f17f89a,6f17fce5]  ['0x6f17f89a', '0x6f17fce5']
+[PASS] fcd0_callers==[6f0a9829,6f0b47bf,6f0c055d]  ['0x6f0a9829', '0x6f0b47bf', '0x6f0c055d']
+[PASS] site_6f17f89a_bytes  e8c1a96000
+[PASS] site_6f17fce5_bytes  e876a56000
+[PASS] site_6f17fcf8_bytes  e873a56000
+[PASS] site_6f0a9829_bytes  e8a2640d00
+[PASS] fcd0_body_147b  558bec51f30f1045085657518bf2f30f1104248bf9e876a56000f30f10450c51…
+[PASS] fcd0_prologue  558bec51
+[PASS] fcd0_tail_ret_0x10  c21000
+[PASS] container_6f0a9770_prologue  558bec51578bf9
+[PASS] container_6f0b4770_prologue  558bec568b7508
+[PASS] container_6f0c0500_prologue  568bf10f57c0
+[PASS] a260_dword_refs_zero  count=0
+[PASS] a270_dword_refs_zero  count=0
+[PASS] raw_out-20261214132643-ev64-…  2d676c278dc8da8b415a8f90cb93c22d64bd293bf2e056768607136ba3d41ea4
+[PASS] raw_out-20261214132806-ev64-…  3425f1aaa0a1b26ba3601447a4e163c85d6b9fb468e73436113a67296bc64f8d
+[PASS] raw_out-20261214133145-ev64-…  94504ba63caa9b8d562e49881ce54b5121ac6250aad7c514a9db6792803d9b7a
+[PASS] rea_callers_270_eq_census  FUN_6f78a270 callers=[0x6f17fcd0] (ev64-a)
+[PASS] rea_callers_260_eq_census  FUN_6f78a260 callers=[0x6f17f870,0x6f17fcd0] (ev64-a)
+
+SUMMARY: 27/27 PASS, 0 FAIL
+SELF_DIGEST: 652b01ba9779369e1d35dc753e1ef54492269c89c2d58441347fdc00c2e31c64
