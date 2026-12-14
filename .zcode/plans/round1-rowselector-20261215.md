@@ -25,4 +25,4 @@
 
 ## 验证结果
 
-（收班时回填）
+cargo check lib/bin 双绿＋新套件 hud_row_selector_wiring 3/3＋同域四套件 29/29＋rustfmt 六件 CLEAN；提交 136bdca1（10 files·216 insertions 纯追加）＋push 完成；提交后守卫核：e0333 消费注记二十恰 1／台账 R355 节恰 1／tr-battle 前沿行 R355 插位正确（R352 三份缺陷原样保留＝LEDGER-FIX 面）。
