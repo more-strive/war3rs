@@ -77,10 +77,19 @@ pub use submit_audit::*;
 /// 恒绘于 3D 场景之上）⇒ **常态 2D UI 全域与本层无深度缓冲严格等价**；
 /// 仅**世界空间 3D 血条/状态条**（`CStatBar`/`CHeroLevelBar` slot31
 /// `FUN_6f3b06a0` 写 `[+0x80]` 并置 `or [+0x7c],2`；`CUnitTip` slot28
-/// `FUN_6f3b0700` 写 `[+0x80]`）清 bit2 得 `record[0]=0xb`（`eff_bit2=1`）→
+/// `FUN_6f3b0700` 写 `[+0x80]`〔slot28 槽语义按类族局部化＝非全族共享深度
+/// 槽：三表基体 `FUN_6f0bc080`＝lerp 归一化 getter `(cur−min)/(max−min)`、
+/// `CSimpleRegion` slot28=`FUN_6f0c0190` 双参非深度域，RENDER-EV-97 事实②〕）
+/// 清 bit2 得 `record[0]=0xb`（`eff_bit2=1`）→
 /// **`GL_LEQUAL(0x203)`** 与 3D 场景深度缓冲遮挡测试——两段合成 UI 层无场景
-/// 深度面（且 3D 血条上游 3D→NDC 调用站在 EV95 沿留②）＝架构不可达维持
-/// 登记；③引擎六档 HighlightAlphaMode（E-0085⑤ 0..5）经批记录 +0x0C→flush
+/// 深度面＝架构不可达维持登记〔上游到达面 RENDER-EV-97 已甄别＝直呼/FF/2
+/// disp8+disp32/FF/4/绝对形四通道普查 39 站容器身份全表零站指向三深度施加
+/// 体，静态到达仅剩 CFrame 族 slot31 基体传播站 `0x6f09b8cb` 与
+/// `CGameWar3::slot3` 十二槽广播站 `0x6f1c1ec2`（接收者由运行期槽内容决定）
+/// ＋GameState 0x80268 事件域注册帧桥；深度 float 注入族＝FDF 构造路径
+/// 〔CStatusBar slot60／`FUN_6f0ca1d0` 0.0153f 常量／CChatDialog slot55
+/// 偏好 float〕＋运行期到达沿留，EV97 事实①③⑤⑥⑦〕；③引擎六档
+/// HighlightAlphaMode（E-0085⑤ 0..5）经批记录 +0x0C→flush
 /// fmt 透传六表（E-0234 表族；直发轨逐片 fmt=BlendAll 布尔 `{false→0,
 /// true→2}` 两档化，RENDER-EV-85 事实③——`walk.rs emit_backdrop` 当前传
 /// mode 0，承载缺席作为候选登记，见 e0223 消费注记九/十）——本层已落码档 1
