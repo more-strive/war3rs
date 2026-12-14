@@ -67,7 +67,14 @@
 //! FILECONNECT 1607a0/7bbe33 宿主＝7bbd70 244B 压缩 blob 读器＝zlib 第三
 //! 消费者〔三消费者全归属〕/0x44 内层六件勘误＝函数体非数组＋五 FourCC 解码器
 //! 压缩模板＋7a8a10·7aa960/slot3 双通道负＝纯虚表分派 UI 接线 Pending/
-//! _beginthreadex 全谱 8 站＋157530 包装 5 站），本档零新增域）。
+//! _beginthreadex 全谱 8 站＋157530 包装 5 站），本档零新增域）／MENU-W31 R247
+//! 消费增补 EV22＝登记面注记归 runtime/lan.rs GameStarting 客机臂注记块 EV22 段
+//! ＋glue/w3gs.rs 常量 doc 对齐＋glue/lansession.rs 工厂链·tag 表·挂接支 join
+//! ＋menuflow/lmload_e0338.rs 孪生收口 join＋glue/evtrt/dispatch.rs case1 join
+//! （EV22 面＝E21-⑤ slot3 Pending 撤销＝UI→NetProviderBNET::slot3 静态全链贯通
+//! ＋孪生收口 E-0338 未决⑥⑦闭＝30d5c0/83fa30/84ed30 三体定谳＋I/O 池余体全闭
+//! ＋COsThread 命名原语 5/5＋LOOP 泵上下游与 DNS 原语族＋0x44 内层全闭＋W30 精化
+//! ③④双裁定），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：

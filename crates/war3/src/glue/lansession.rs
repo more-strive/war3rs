@@ -118,6 +118,19 @@ pub const LOAD_PAYLOAD_FIELDS: [u32; 9] = [0x0, 0x4, 0x8, 0xc, 0x10, 0x14, 0x118
 // ─────────────────────────
 
 /// `FUN_6f840080` 网络提供器 4CC：Battle.net（`'BNET'`→`0x6f847440`；E-0323①）。
+/// E-0341 增补 EV22 事实E22-① 工厂链体级贯通：`847440`（Ordinal_401(0x7dc,
+/// "NetProviderBNET.cpp",400) 分配）→`846f30` ctor（基 `84e250`＋vft 写站
+/// `0x6f846f70`＝`Net::NetProviderBNET::vftable` `0x6fa67580`〔全文件 dword 恰 2
+/// 引用＝ctor `0x6f846f72`＋析构侧候选 `0x6f8470cc`〕＋零填 +0x694..+0x7d8＋
+/// `858290`→[+0x2b4]=8B 组件对象）→`6fbf018c` 注册＋单例 0xe 写入→尾
+/// `83fa50` slot3 分派＝唯一静态 UI 站（44 站 getter 普查唯一 [+0xc] 虚调，
+/// 唯一 E8 caller 0x6f30e7ea∈`FUN_6f30e610`）。E-0341 增补 EV22 续 事实E22-⑥
+/// 组件定谳：[+0x2b4] 8B 组件＝**`Net::NetClient` 实例**（组件 ctor `FUN_6f858290`
+/// 15B 写 vft `0x6fa678d8`＝真主表 18 槽，COL `0x6facf61c` sig=0 offset=0＋TD
+/// `0x6fbb7444`＝`.?AUNetClient@Net@@`；callers 恰 3＝三 provider 类族公共组件
+/// {0x6f845970 LOOP/0x6f846f30 BNET/0x6f84a360 LTCP}，BASE 不建）；真 slot12
+/// (+0x30)=`FUN_6f85a400`／真 slot13 (+0x34)=`FUN_6f864a50`（`84ed30` 尾跳真
+/// 目标＝85a400、`852150` 尾跳真目标＝864a50 双孪生闭合）。
 pub const PROVIDER_BNET: u32 = 0x424e_4554;
 /// `FUN_6f840080` 网络提供器 4CC：本地回环（`'LOOP'`→`0x6f845d60`；E-0323①）。
 pub const PROVIDER_LOOP: u32 = 0x4c4f_4f50;
@@ -350,7 +363,11 @@ pub fn attach_status_byte(provider_present: bool, status: u8) -> u8 {
 
 /// FUN_6f30e610 十站 tag 表·逐站钉 9 站（E-0271 增补·MENU-EV3 §L2 第 23–31
 /// 行：站址→(tag, 名)；第 8 个 LOOP 站（E8 全集 10−9=1 差额）无逐站钉，
-/// 不补猜——全集计数见 [`E8_TOTAL_CALLERS`]）。
+/// 不补猜——全集计数见 [`E8_TOTAL_CALLERS`]）。E-0341 增补 EV22 事实E22-①
+/// BNET 行复核：`0x6f2c81e1`＝tag 装载指令起点（`mov ecx,0x424e4554`，E8 调站
+/// `0x6f2c81e6`）∈`FUN_6f2c8120` BN init 臂（E-0273 join；体首
+/// `FUN_6f2f0470("BNET_CONNECT_INIT")`→尾 `FUN_6f30e610`）——本站 E8 站址
+/// 在 [`E8_TOTAL_CALLERS`] 全集与 [`TAG_SITES`] 装载起点两约定并存维持。
 pub const TAG_SITES: [(u32, u32, &str); 9] = [
     (0x6f1c_d692, PROVIDER_LOOP, "LOOP"),
     (0x6f28_5188, PROVIDER_LOOP, "LOOP"),
@@ -420,7 +437,11 @@ pub struct NetworkDelivery {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionGenOutcome {
     /// 挂接支：三字段写+FUN_6f83fa50+下载回调对安装（形状级——三体细面
-    /// 未证③，不展开）。
+    /// 未证③，不展开）。E-0341 增补 EV22 事实E22-① fa50 细面闭：27B
+    /// getter(0xe)→je→FF 52 0C 站 0x6f83fa66＝slot3 唯一静态 UI 站（44 站
+    /// getter 普查唯一 [+0xc] 虚调；唯一 E8 caller 0x6f30e7ea∈FUN_6f30e610）；
+    /// slot3 本体 `FUN_6f8473d0` 97B（[+0x698] 门→[+0x69c] 布防→847560+791300／
+    /// else 850240(5)）。
     Attached {
         /// 会话缺省名（+0x22c8 strncpy 0x80）。
         name: &'static str,

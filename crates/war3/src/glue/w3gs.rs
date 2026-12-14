@@ -303,7 +303,18 @@ pub const OP_STATE_PAIR_50: u8 = 0x50;
 /// #569/#501＋`SetEvent([+0x54c])`）＋`1620a0` 池插入 140B（callers 3
 /// {160860,1630e0,166640}）＋I/O 双模式定谳（`[+0x618]!=0` cmov 选 IOCP 泵
 /// 161d40→161bf0 vs 100ms 轮询 165d40）＋`NetProviderBNET::slot3`(8473d0)
-/// 纯虚表双通道负＋`_beginthreadex` 全谱 8 站／`157530` 包装 5 站。0x50/0x51「状态对」
+/// 纯虚表双通道负＋`_beginthreadex` 全谱 8 站／`157530` 包装 5 站。E-0341 增补
+/// EV22 事实E22-①：slot3 双通道负收口＝静态全链贯通（E21-⑤ Pending 撤销＝静态面
+/// 已闭，运行期触发序归他机）——唯一静态 UI 站 `FUN_6f83fa50`（27B getter(0xe)→
+/// FF 52 0C 站 0x6f83fa66；全 .text 44 站 getter 普查唯一 [+0xc] 虚调站）唯一
+/// E8 caller 0x6f30e7ea∈`FUN_6f30e610`；slot3 本体 97B（[+0x698] 门→[+0x69c]
+/// 布防→`847560`＋`791300`／else `850240(5)`）；孪生收口＝E-0338 未决⑥⑦闭
+/// （`30d5c0` StartGame 臂辅助体 getter(0xd) latch 门 je rel32 @0x6f30d5da→
+/// `83fa30` 无门死代码变体三通道零引用→`84ed30` 组件 vt slot12 尾跳与 `852150`
+/// slot13 孪生；Ghidra 伪码归属伪影第三起＝字节面权威两体分立）＋`840560` 排歧
+/// ＝slot24 getter 非 slot3；E22-⑤ W30 精化④裁定＝URL idx0 走码器 `78ec00`
+/// （体界 4×04dcb0(0x104)）成立、EV21 原文 `794c80` 标签勘误不回改（本 doc
+/// 上面按精化标签登记）。0x50/0x51「状态对」
 /// 正名＝**Warden 下行数据承载对**（H→C 0x50 wrap [u32][u32]→Client 0x51 臂
 /// →WardenClient blob append/vt 消费/裁剪/冲刷链）；wire 载荷 [u32][u32]
 /// e0325 L169 维持）。

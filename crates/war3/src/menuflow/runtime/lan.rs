@@ -1790,7 +1790,86 @@ impl MenuRuntime {
                     // 两件维持不裁定（op 0x09/op 0x05）＋(vii)(viii) 运行期维持归
                     // 他机（WardenClient slots[8..12] 静态双子类与 NetProviderBNET
                     // slot3→7abce0 静态全链均已闭合；余＝泵字节流来源/Warden 模块
-                    // 装载时序/DAT_6fbee698 写方时序）＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
+                    // 装载时序/DAT_6fbee698 写方时序）＝产品无网络栈承载纯注记）
+                    // ＝〔EV22 定谳面消费收口〔MENU-W31 R247〕〕段全量落地清账＝
+                    // 〔E22-①〕UI→NetProviderBNET::slot3 静态全链贯通收口（E21-⑤
+                    // Pending 撤销＝静态面已闭；运行期触发序仍归他机 (vii)(viii)
+                    // 维持）：2c8120 BN init（体首 FUN_6f2f0470"BNET_CONNECT_INIT"
+                    // →尾 FUN_6f30e610；tag 装载指令起点 0x6f2c81e1 mov ecx,'BNET'
+                    // ＝十站表 BNET×1，E-0273 join）→尾 840080 工厂（'BNET' 四字
+                    // 分派）→847440→846f30 ctor（vft 写站 0x6f846f70＝Net::
+                    // NetProviderBNET::vftable 0x6fa67580，全文件 dword 恰 2 引用＝
+                    // ctor 0x6f846f72＋析构侧候选 0x6f8470cc；零填 +0x694..+0x7d8
+                    // →[+0x2b4]=8B 组件对象）→6fbf018c 注册＋单例 0xe 写入→尾
+                    // 83fa50 slot3 分派（27B getter(0xe)→je→FF 52 0C 站 0x6f83fa66；
+                    // 全 .text 44 站 getter 普查唯一 [+0xc] 虚调站；唯一 E8 caller
+                    // 0x6f30e7ea∈30e610＝上文挂接支三体之一）→8473d0 slot3 本体
+                    // 97B（[+0x698] 门→[+0x69c] 布防→847560＋791300 E20-③ join／
+                    // else 850240(5) 事件原语）＝〔孪生收口 E-0338 未决⑥⑦闭〕
+                    // 30d5c0 31B（getter(0xd)→latch 门 je rel32 @0x6f30d5da→fa30）
+                    // ＝StartGame 臂辅助体（唯一 E8 caller 0x6f2dc6d0∈2dc570
+                    // case0）／fa30 22B 无门变体三通道零引用＝死代码变体／84ed30
+                    // 11B＝组件 vt slot12 尾跳（与 852150 slot13 孪生）＋Ghidra 伪码
+                    // 归属伪影第三起（fa30 伪码名/callers 返 30d5c0/2dc570 合并体边
+                    // ＝字节面权威两体分立）＋840560 排歧＝slot24 getter（FF 52 60
+                    // 站 0x6f840580，唯一 caller 0x6f28399a∈283860）＝〔E22-②〕
+                    // I/O 池余体全闭（161b70 119B IOCP 启动宿主唯一 caller 16151e∈
+                    // 161340／161ab0 IOCP 创建站 CreateIoCompletionPort＋
+                    // GetSystemInfo→[ecx]=2×CPU／166fe0 829B 100ms 节拍辅助泵
+                    // _beginthreadex@16695e／164b00 38B 等待门＝IOCP 泵 vs Sleep
+                    // 双模式／1642c0 FILECONNECT 上游唯一 caller 87925e∈8791d0
+                    // 存档侧／15df40 2357B OsTcp 核心泵线程新体级）＝〔E22-③〕
+                    // 157530 5/5 站归属全钉（169b10 196B SndLoader 串 0x6f963b34
+                    // 音效装载线程命名站＝第 5 站闭＋_beginthreadex 8/8 新容器
+                    // 15af12∈15aea0→166c80）＝〔E22-④〕LOOP 泵上下游四件＋DNS
+                    // 原语族六件全闭（163220 95B bootstrap 唯一 caller 1614bc／
+                    // 163180 160B 0x5b4 tag 回收唯一 caller 163624∈163420／
+                    // 15f450 326B 发送缓冲唯一 caller 1635f4＋164180 send 恰 4 站／
+                    // 1604a0 47B 断开辅助 11 caller 集 15a-16a 带／15f400 65B IOCP
+                    // 文件分派唯一 caller 161cf5／167b10 142B 桶间搬移 6 caller＝
+                    // 4∈15df40+2∈163420／162e70 34B 请求表查找 4 caller∈160bf0／
+                    // 163ad0 槽分配 2 caller／1644b0 本机 sockaddr 唯一 caller
+                    // 160cd6／164450 46B 直构 8 caller 含 0x6f7ad869∈15B 未析真码
+                    // 壳 7ad860／15da60 ';' 追加 2 caller／0e59f0 67B 尾插 4 caller
+                    // 跨域）＝〔E22-⑤〕0x44 内层全闭＋W30 精化③④双裁定（四走码器
+                    // {794c80 DESC,794d10 LADR,794da0 MAP,794e30 TYPE} 唯一 caller
+                    // ∈对应解码器＋grow/逐元素站钉；78ec00 URL idx0 走码器裁定成立
+                    // ＝体界 [0x6f78ec00,0x6f78ec7d) 4×04dcb0(0x104)＋2 caller
+                    // {78ea56 复用,795481 专属}；六元素读取器 {78d860,78d880,78d8a0,
+                    // 78d8c0,78ea10,78d8e0} 全 .text E8 恰 1 站＝复合宿主；三复合
+                    // 宿主 {78da30,78da80,78e410} 唯一 caller∈0x6f2f CNetEvent
+                    // 记录域〔E22-⑧ 正名＝CBattleNetEvent* 事件构造体族：2f35d0=
+                    // AnonProfile 0x400900e0/2f3710=AnonProfileClan 0x400900fa/
+                    // 2f5890=IconList 0x400900f7＝0x44 内层复合读取业务终点〕；四枚
+                    // 未析区真码镜像 {795730,797cf0,7a8cc0,7a9690} 序言 56 57 8b f2
+                    // 8b f9＝真码非伪影＋**E22-⑧ 三通道全零＝未接线编译器重复体
+                    // 死代码销案**（与 fa30 同型；E22-⑤「镜像上游 callers 沿留」
+                    // 按死代码销案不必再追））＋消费侧直读精化登记（不回改
+                    // EV22 原文）：E22-⑤ 精化③「六读取器每体恰 4 站」的「六读取器」
+                    // 按 callers 签名甄别＝EV21-④ 动态数组读模板六实例 {78c990,
+                    // 78ca40,78caf0,78cba0,78ccd0,78cc50}（4 站＝{复合宿主,795/797d
+                    // 带,7a8/7a96 带,7b3xxx 臂带}；E22-⑤ 六元素读取器恰 1 站——两
+                    // 「六件」集合分立，T25 (e) 双组全钉）＝EV22 新沿留处置＝E22
+                    // 续⑥⑦⑧（同窗续批 2945b981，R246 续）闭账 {847560 27B
+                    // slot2/slot3 共享臂定谳/850240 22B 薄壳→84bba0 220B 真投递体
+                    // ＝回收池 CDataStore 载荷"EngineNet#Recycled#Event#Data"/
+                    // 164180 73B send 包装/15c510 双相侵入式回收/169810 10B 上游
+                    // 144b50/161340 thunk 上游容器全钉/8470a0 180B 矢量删除析构＝
+                    // 第二 vft 写站 0x6f8470cc 析构侧裁定成立/859190 NetClient
+                    // 组件 dtor/+0x2b4 组件类 TD＝Net::NetClient 定谳〔真主表
+                    // 0x6fa678d8 18 槽；84ed30 尾跳真目标 85a400·852150→864a50
+                    // 双孪生闭合〕/0x6f2f 三容器＝CBattleNetEvent* 正名/四镜像簇
+                    // ＋7ad860 三通道死代码销案}＝EV22 续新沿留（低优·按需，P3
+                    // 战网协议纵深）接转 {855bb0 slot12 state-4 臂体/855f30 slot13
+                    // state-4·5 臂体/850ab0 CDataStore 投递本体与事件码全表/
+                    // 84f9f0 对取原语/160990 socket 函数对取/859190 体级/7adef0
+                    // 桶派发体/166ba0 余段〔头段在档 1616B 大分配〕/CBattleNetEvent
+                    // 族其余事件 id}＋勘正候选登记（e0341 fact⑦「主表 0x6fa678b4
+                    // 恰 27 槽」表基错位 9 槽＝真主表 0x6fa678d8 18 槽，归其域窗）
+                    // ＋UI→slot3 运行期触发序归他机维持＋消费侧两件维持不裁定＋
+                    // 域外登记维持（save/write.rs L131 FUN_6f160860 已 E21-② 闭合）
+                    // ＋勘正精化维持（E16-⑤/E16-⑥/E18-⑤/E22-⑤ URL idx0 标签裁定
+                    // ＝EV21 原文不回改）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
                         if let Some(chat) = self.lan_chatroom.as_mut() {

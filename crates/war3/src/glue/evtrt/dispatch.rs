@@ -361,6 +361,13 @@ impl EventRuntime {
             // case 0x1b/0x1f 状态机驱动）。已证执行面=SUSPEND 置位
             // （[`ActionEvent::SuspendSet`] 档注「case0x01 BN 初始化等置位」）；
             // 串/注册链/FUN_6f09c700 形状级沿留（Recorded 登记）。
+            // E-0341 增补 EV22 事实E22-① 体级贯通：2c8120 体首
+            // `FUN_6f2f0470("BNET_CONNECT_INIT")`→尾 `FUN_6f30e610()`（tag 装载
+            // 指令起点 `0x6f2c81e1` mov ecx,'BNET'＝E-0271 十站表 BNET×1，E8 调站
+            // `0x6f2c81e6`）→840080 工厂→846f30 ctor（vft 写站 `0x6f846f70`＝
+            // `Net::NetProviderBNET::vftable 0x6fa67580`）→尾 `83fa50` slot3
+            // 分派＝唯一静态 UI 站（E21-⑤ Pending 撤销＝静态面闭；运行期触发序
+            // 归他机）——详 [`crate::glue::lansession`] PROVIDER_BNET doc。
             0x01 => {
                 self.mgr.set_suspend();
                 self.log.push(ActionEvent::SuspendSet);

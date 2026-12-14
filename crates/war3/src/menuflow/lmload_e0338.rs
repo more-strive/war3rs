@@ -253,10 +253,24 @@ pub const START_GAME_POPUP: u32 = 0x6f29e8f0;
 /// 合法支隐面板虚调槽（S6 `vt+0x10c-hide`：隐 AdvancedOptions 面板）。
 pub const START_GAME_HIDE_PANEL_VT_SLOT: u32 = 0x10c;
 /// `+0x610` latch 通知体（S6／S7：latch 比对相等→尾跳 `0x6f83fa30` provider-0xe 转发族）。
+/// E-0341 增补 EV22 事实E22-① 体级定谳：31B（getter(**0xd**)→[+0x10]→[+8]→
+/// `cmp esi,[eax+0x610]` latch 门→**je rel32** 站 `0x6f30d5da`→`0x6f83fa30`
+/// 〔条件跳非尾跳〕）；唯一 E8 caller `0x6f2dc6d0`∈`FUN_6f2dc570`＝case0
+/// StartGame 臂（E-0341 fact④ join）。
 pub const START_GAME_LATCH_NOTIFY: u32 = 0x6f30d5c0;
 /// latch 字段（S7：`cmp esi,[…+0x610]`）。
 pub const START_GAME_LATCH_FIELD: u32 = 0x610;
 /// provider-0xe 转发族头（S7；`FUN_6f84ed30` 伪码名＝归属伪影登记）。
+/// E-0341 增补 EV22 事实E22-① 孪生收口（E-0338 未决⑥⑦闭）定谳：22B 无 +0x610
+/// 门变体＝getter(0xe)→je→尾 E9 `0x6f83fa40`→`FUN_6f84ed30`（11B＝组件 vt
+/// slot12 尾跳，与 `FUN_6f852150` slot13 孪生）；E8/E9/dword 三通道零引用＝
+/// **死代码变体**（唯一到达路＝`0x6f30d5c0` 的 je）；上记「伪码名归属伪影」
+/// 升级定谳＝Ghidra 伪码归属伪影第三起（batch_decompile fa30 返 30d5c0 名／
+/// callers fa30 返 2dc570 合并体边＝字节面权威两体分立）。E-0341 增补 EV22 续
+/// 事实E22-⑥ 尾跳真目标体级：`84ed30`→**`FUN_6f85a400`**（122B＝真 slot12：
+/// state==4 门∧远端会话旗→`FUN_6f855bb0`）、`852150`→**`FUN_6f864a50`**（真
+/// slot13：state∈{4,5} 门→`FUN_6f855f30`）——双孪生闭合；组件类定谳＝
+/// `Net::NetClient`（组件 vft `0x6fa678d8` 真 18 槽）。
 pub const START_GAME_PROVIDER_FORWARD: u32 = 0x6f83fa30;
 /// TeamSetup 两单存体（S6：`[+0x34]=0`／`[+0x38]=0`）。
 pub const START_GAME_TEAMSETUP_CLEAR: [u32; 2] = [0x6f286d40, 0x6f286d60];
