@@ -1,0 +1,95 @@
+{
+ "name": "ev59-b-edge-bodies2",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll"
+   }
+  },
+  {
+   "tool": "binary_session",
+   "args": {}
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f342730",
+     "0x6f342db0",
+     "0x6f344dc0",
+     "0x6f3437d0",
+     "0x6f3436b0",
+     "0x6f343c00",
+     "0x6f3a73b0",
+     "0x6f0ef590",
+     "0x6f6bf5a0",
+     "0x6f7acd00",
+     "0x6f7afc30",
+     "0x6f7babf0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f342730"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f342db0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f344dc0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f3437d0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f342db0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f344dc0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f3437d0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f343c00"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f266294"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f343fb8"
+   }
+  }
+ ]
+}

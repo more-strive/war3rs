@@ -1,0 +1,159 @@
+[PASS] 0 Game.dll sha256 = e04d1716…0c3a
+PE sec .text    va=0x6f001000 vsz=0x94ce9a raw=0x400
+PE sec .rdata   va=0x6f94e000 vsz=0x20a25a raw=0x94d400
+PE sec .data    va=0x6fb59000 vsz=0xa163c raw=0xb57800
+PE sec _RDATA   va=0x6fbfb000 vsz=0x920 raw=0xbb6800
+PE sec .rsrc    va=0x6fbfc000 vsz=0x608 raw=0xbb7200
+PE sec .reloc   va=0x6fbfd000 vsz=0xda478 raw=0xbb7a00
+[PASS] PE .text 节恰 1
+## S1 CCameraWar3 记录类 vt/RTTI/vt 写站＋InstanceGenerator 邻接表
+  CCameraWar3 vt 0x6f98b37c 槽表(17): 0x6f0218c0 0x6f340f70 0x6f056af0 0x6f343dd0 0x6f0562e0 0x6f056300 0x6f038eb0 0x6f343450 0x6f3428e0 0x6f341950 0x6f0384f0 0x6f038bb0 0x6f038ba0 0x6f342db0 0x6f344dc0 0x6f3437d0 0x6f021bc0
+[PASS] S1 vt slot0=0x6f0218c0 AddRef 形（模式族公共基）
+[PASS] S1 vt slot2=0x6f056af0（E-0108 注册体形）
+[PASS] S1 vt slot3=0x6f343dd0＝滚动/键事件臂（本窗定谳）
+[PASS] S1 vt slot4/5=0x6f0562e0/0x6f056300（模式族形）
+[PASS] S1 vt slot7=0x6f343450 tag getter
+[PASS] S1 vt slot8=0x6f3428e0 缺省初始化器（CAM-EV4 在档）
+[PASS] S1 vt slot9=0x6f341950 快照序列化器（CAM-EV4 在档）
+[PASS] S1 vt slot13/14/15=0x6f342db0/0x6f344dc0/0x6f3437d0（复位/载体收集/载体初始化）
+[PASS] S1 vt[-1] COL 0x6fa86630 → TD 0x6fb8d4b4 名=.?AVCCameraWar3@@
+[PASS] S1 邻接 generator vt 0x6f98b36c COL 0x6fa86684 → TD 0x6fb8d4fc 名=.?AV?$InstanceGenerator@VCCameraWar3@@@@
+[PASS] S1 generator vt 3 槽 {0x6f342f10 create, 0x6f342d80, 0x6f342710 recycle}
+[PASS] S1 ctor vt 写站 0x6f33fe28 = c7 07 7c b3 98 6f（mov [edi],0x6f98b37c，.text 唯一 dword 引用）
+[PASS] S1 全 .text dword 引用 0x6f98b37c 恰 {0x6f33fe2a}（操作数位）
+## S2 相机 ctor FUN_6f33fdd0 偏好装填面（id 0x29→+0x500 / 0x27→+0x4fc / 0x28→+0x30）
+[PASS] S2 0x6f340807 call FUN_6f023e00（偏好缓存管理器取用，E-0127 在档） [e8]
+[PASS] S2 0x6f340812 push 0x29（keyscroll id） [6a29]
+[PASS] S2 0x6f340816 call FUN_6f023ed0（缓存读） [e8]
+[PASS] S2 0x6f34084b call FUN_6f3461b0（keyscroll setter → [mgr+0x500]） [e8]
+[PASS] S2 0x6f340856 push 0x27（mousescroll id） [6a27]
+[PASS] S2 0x6f34088d call FUN_6f3461e0（mousescroll setter → [mgr+0x4fc]） [e8]
+[PASS] S2 0x6f340898 push 0x28（mousescrolldisable id） [6a28]
+[PASS] S2 0x6f3408a2 mov [edi+0x30],eax（mousescrolldisable 直写） [894730]
+[PASS] S2 除数 [0x6f9517b8]=100.0f（v/100 换算）
+## S3 速度域真指令级站表（capstone 解码甄别；勘 R335『mov 形扫描』形态漏）
+[PASS] S3 0x4fc mousescroll 真指令站集恰 16 站（实测 16）
+[PASS] S3   0x6f0ea8a0 movss r → movss xmm0, dword ptr [edi + 0x4fc] [f30f1087fc040000]
+[PASS] S3   0x6f0eacc0 ucomiss r → ucomiss xmm0, dword ptr [esi + 0x4fc] [0f2e86fc040000]
+[PASS] S3   0x6f0eace0 mov w → mov dword ptr [esi + 0x4fc], eax [8986fc040000]
+[PASS] S3   0x6f0ef7ca push r → push dword ptr [ebx + 0x4fc] [ffb3fc040000]
+[PASS] S3   0x6f340641 mov 1.0f w → mov dword ptr [edi + 0x4fc], 0x3f800000 [c787fc0400000000803f]
+[PASS] S3   0x6f343aa3 lea → lea eax, [edi + 0x4fc] [8d87fc040000]
+[PASS] S3   0x6f343ebc movss r → movss xmm0, dword ptr [esi + 0x4fc] [f30f1086fc040000]
+[PASS] S3   0x6f3453af movss r → movss xmm0, dword ptr [edi + 0x4fc] [f30f1087fc040000]
+[PASS] S3   0x6f346192 movss w → movss dword ptr [ecx + 0x4fc], xmm0 [f30f1181fc040000]
+[PASS] S3   0x6f34619e movss w → movss dword ptr [ecx + 0x4fc], xmm2 [f30f1191fc040000]
+[PASS] S3   0x6f6bf602 mov 0 w → mov dword ptr [esi + 0x4fc], 0 [c786fc04000000000000]
+[PASS] S3   0x6f7a5953 mov 0 w → mov dword ptr [edi + 0x4fc], 0 [c787fc04000000000000]
+[PASS] S3   0x6f7acd0a push r → push dword ptr [esi + 0x4fc] [ffb6fc040000]
+[PASS] S3   0x6f7acd20 mov 0 w → mov dword ptr [esi + 0x4fc], 0 [c786fc04000000000000]
+[PASS] S3   0x6f7afc4e mov r → mov edi, dword ptr [ebx + 0x4fc] [8bbbfc040000]
+[PASS] S3   0x6f7afc90 push r → push dword ptr [ebx + 0x4fc] [ffb3fc040000]
+  相机带 [0x6f33f000,0x6f350000) 0x4fc mousescroll 站: ['0x6f340641', '0x6f343aa3', '0x6f343ebc', '0x6f3453af', '0x6f346192', '0x6f34619e']
+[PASS] S3 0x500 keyscroll 真指令站集恰 23 站（实测 23）
+[PASS] S3   0x6f0ea538 movzx r byte → movzx eax, byte ptr [edi + 0x500] [0fb68700050000]
+[PASS] S3   0x6f0eaced cmp r → cmp eax, dword ptr [esi + 0x500] [3b8600050000]
+[PASS] S3   0x6f0ead6e mov w → mov dword ptr [esi + 0x500], eax [898600050000]
+[PASS] S3   0x6f0ef7db push r → push dword ptr [ebx + 0x500] [ffb300050000]
+[PASS] S3   0x6f34064b mov 1.0f w → mov dword ptr [edi + 0x500], 0x3f800000 [c787000500000000803f]
+[PASS] S3   0x6f343ab1 lea → lea eax, [edi + 0x500] [8d8700050000]
+[PASS] S3   0x6f344081 movss r → movss xmm0, dword ptr [esi + 0x500] [f30f108600050000]
+[PASS] S3   0x6f3440ba movss r → movss xmm0, dword ptr [esi + 0x500] [f30f108600050000]
+[PASS] S3   0x6f3440e1 movss r → movss xmm0, dword ptr [esi + 0x500] [f30f108600050000]
+[PASS] S3   0x6f344109 movss r → movss xmm0, dword ptr [esi + 0x500] [f30f108600050000]
+[PASS] S3   0x6f3453c4 movss r → movss xmm0, dword ptr [edi + 0x500] [f30f108700050000]
+[PASS] S3   0x6f346112 movss w → movss dword ptr [ecx + 0x500], xmm0 [f30f118100050000]
+[PASS] S3   0x6f34611e movss w → movss dword ptr [ecx + 0x500], xmm2 [f30f119100050000]
+[PASS] S3   0x6f68371f mov 0 w → mov dword ptr [ecx + 0x500], 0 [c7810005000000000000]
+[PASS] S3   0x6f6869f2 lea → lea eax, [edi + 0x500] [8d8700050000]
+[PASS] S3   0x6f69395e lea → lea eax, [esi + 0x500] [8d8600050000]
+[PASS] S3   0x6f698343 lea → lea eax, [ecx + 0x500] [8d8100050000]
+[PASS] S3   0x6f731091 lea → lea ebx, [ebx + 0x500] [8d9b00050000]
+[PASS] S3   0x6f7a595d mov 0 w → mov dword ptr [edi + 0x500], 0 [c7870005000000000000]
+[PASS] S3   0x6f7a798c mov r → mov eax, dword ptr [edi + 0x500] [8b8700050000]
+[PASS] S3   0x6f7acd12 push r → push dword ptr [esi + 0x500] [ffb600050000]
+[PASS] S3   0x6f7afc96 push r → push dword ptr [ebx + 0x500] [ffb300050000]
+[PASS] S3   0x6f7bac5e push r → push dword ptr [ebx + 0x500] [ffb300050000]
+  相机带 [0x6f33f000,0x6f350000) 0x500 keyscroll 站: ['0x6f34064b', '0x6f343ab1', '0x6f344081', '0x6f3440ba', '0x6f3440e1', '0x6f344109', '0x6f3453c4', '0x6f346112', '0x6f34611e']
+[PASS] S3 [mgr+0x30] cmp 站 0x6f343e6d = 39 46 30（FUN_6f343dd0 事件臂 mousescrolldisable 门）
+## S4 FUN_6f342730 滚动方向施加原语 census＋邻域 census
+[PASS] S4 FUN_6f342730 E8 恰 5 站全在 FUN_6f343dd0 体界 [0x6f343dd0,+1357)＝唯一宿主（键盘 4+鼠标尾臂 1）
+[PASS] S4 FUN_6f343dd0 事件臂直调站零（E8/E9 census 0＝纯 vt slot3 派发）
+[PASS] S4 FUN_6f3436b0 [mgr+0x464] 句柄门 E8 恰 5 {slot15 内 1＋事件臂内 3＋0x6f347xxx 目标选择体 1}
+[PASS] S4 FUN_6f343c00 缩放模式设置体 E8 恰 4 {slot13 内 1＋事件臂内 3}
+[PASS] S4 FUN_6f344350 kind0x20 周期臂 E8 恰 1（事件臂内）
+[PASS] S4 FUN_6f343bc0 组切换臂 E8 恰 4（全在事件臂内）
+## S5 门/Getter 微体字节
+[PASS] S5 FUN_6f3436a0 = 8b 41 30 c3（[mgr+0x30] mousescrolldisable 4B getter；E8/E9 census 0）
+[PASS] S5 FUN_6f3436a0 引用面 E8/E9=0（直呼内联/未见站＝getter 微体）
+[PASS] S5 FUN_6f374ae0 = 8b 81 84 00 00 00 c3（[mgr+0x84] 拖拽进行旗 7B getter）
+[PASS] S5 FUN_6f374ae0 E8 站恰 5（容器 1:1 REA ev59-a callers {FUN_6f27d450 平移施加/FUN_6f343dd0 滚动事件臂/FUN_6f376d00 模态恢复/FUN_6f3a62a0 右键三参/FUN_6f3a6af0 右键二参}）
+[PASS] S5 FUN_6f343450 = mov eax,0x2b63616d; ret（tag getter；LE 字节 6d 61 63 2b='mac+' 形）
+[PASS] S5 FUN_6f3436b0 头 = mov ecx,[ecx+0x464]（句柄域门，体尾 FUN_6f037350 解析）
+## S6 [mgr+0x88] 读写闭环（R335 C⑤ 沿留收口）
+[PASS] S6 唯一读站 0x6f37c539 = 83 bf 88 00（cmp dword [edi+0x88],0 ∈ FUN_6f37c520 提交臂，CAM-EV3 T6 在档体级）
+[PASS] S6 FUN_6f37c520 E8 恰 1 = 0x6f368597（∈FUN_6f368480 CWorldFrameWar3 slot11 鼠标状态更新臂；REA ev59-a callers 1:1）
+[PASS] S6 R335 候选站 0x6f3799ad 排除＝lea eax,[ebp-0x78] ∈ FUN_6f379560（disp8 0x88=ebp-0x78 巧合）
+[PASS] S6 R335 候选站 0x6f37c1ad 排除＝mov [ebp-0x78],eax ∈ FUN_6f37be80（disp8 0x88=ebp-0x78 巧合）
+[PASS] S6 R335 候选站 0x6f3a6ce4 排除＝mov [ebp-0x78],eax ∈ FUN_6f3a6af0（disp8 0x88=ebp-0x78 巧合）
+[PASS] S6 FUN_6f37a1d0 置 1 原语 E8 恰 1 = 0x6f3681a1（slot16，R335 复读）
+## S7 0x6f772xxx 五 IAT thunk 连排带（R335 ⑥ 沿留销案）
+[PASS] S7 SetCursorPos thunk 0x6f772dd0 = jmp [0x6f94e7f4]（6B ff 25 形）
+[PASS] S7 SetCursorPos thunk E8/E9/dword 引用全零＝纯跳板（直呼走 ff 15 IAT）
+[PASS] S7 GetCursorPos thunk 0x6f772dd6 = jmp [0x6f94e7f8]（6B ff 25 形）
+[PASS] S7 GetCursorPos thunk E8/E9/dword 引用全零＝纯跳板（直呼走 ff 15 IAT）
+[PASS] S7 ClipCursor thunk 0x6f772ddc = jmp [0x6f94e7fc]（6B ff 25 形）
+[PASS] S7 ClipCursor thunk E8/E9/dword 引用全零＝纯跳板（直呼走 ff 15 IAT）
+[PASS] S7 ShowCursor thunk 0x6f772e8a = jmp [0x6f94e870]（6B ff 25 形）
+[PASS] S7 ShowCursor thunk E8/E9/dword 引用全零＝纯跳板（直呼走 ff 15 IAT）
+[PASS] S7 SetCursor thunk 0x6f772fbc = jmp [0x6f94e7ec]（6B ff 25 形）
+[PASS] S7 SetCursor thunk E8/E9/dword 引用全零＝纯跳板（直呼走 ff 15 IAT）
+## S8 键 handler 附加通道（FUN_6f357810/FUN_6f343460/ctor 自注册）
+[PASS] S8 FUN_6f357810 键装卸体 E8 恰 4 {CGameUI ctor 相机附加 0x6f34b69d/FUN_6f350ed0 ×2/FUN_6f355730 域}
+[PASS] S8 FUN_6f357810 注册键 push 0x40060064 @0x6f35781f
+[PASS] S8 FUN_6f357810 注册键 push 0x40060065 @0x6f357839
+[PASS] S8 FUN_6f357810 注册键 push 0x40060066 @0x6f35784b
+[PASS] S8 FUN_6f357810 注册键 push 0x400500cd @0x6f35785f
+[PASS] S8 FUN_6f343460 相机缺省复位器 E8 恰 2 {CGameUI ctor 0x6f34a409/FUN_6f355730 域}（CAM-EV4 在档对合）
+[PASS] S8 CGameUI ctor 自注册站 0x6f34a50b（call FUN_6f056af0，键 {0x40060064/65/66/67,0x400500c8,0x40040065}）
+[PASS] S8 CGameUI ctor 自注册站 0x6f34a51d（call FUN_6f056af0，键 {0x40060064/65/66/67,0x400500c8,0x40040065}）
+[PASS] S8 CGameUI ctor 自注册站 0x6f34a52f（call FUN_6f056af0，键 {0x40060064/65/66/67,0x400500c8,0x40040065}）
+[PASS] S8 CGameUI ctor 自注册站 0x6f34a541（call FUN_6f056af0，键 {0x40060064/65/66/67,0x400500c8,0x40040065}）
+[PASS] S8 CGameUI ctor 自注册站 0x6f34a553（call FUN_6f056af0，键 {0x40060064/65/66/67,0x400500c8,0x40040065}）
+[PASS] S8 CGameUI ctor 自注册站 0x6f34a565（call FUN_6f056af0，键 {0x40060064/65/66/67,0x400500c8,0x40040065}）
+## S9 偏好表语料直读（表基 0x6f950dc8，16B 项 {名*,子键,类型,默认*}，E-0032 在档布局）
+[PASS] S9 id 0x27: name='mousescroll' default='50' subkey=2(Gameplay) [名串 0x6f9514f4]
+[PASS] S9 id 0x28: name='mousescrolldisable' default='0' subkey=2(Gameplay) [名串 0x6f951504]
+[PASS] S9 id 0x29: name='keyscroll' default='50' subkey=2(Gameplay) [名串 0x6f951518]
+## S10 双跳表边界（勘误③ B 面定性勘正承载）
+[PASS] S10 FUN_6f363020 跳表 0x6f3632d0 恰 22 项（kind 0..0x15）；entry[0x15]=0x6f363289
+[PASS] S10 表尾 0x6f363324 = int3 填充（表界闭合；E-0313 FHSTRIP D.1『表外体 0x6f363289 可达性』就此闭合＝表内 kind0x15 臂）
+[PASS] S10 FUN_6f76f060 跳表 0x6f76f148 恰 17 项（case 0..0x10 世界渲染 pass 分派器，E-0268 SPLAT-EV A 节在档对合）
+## S11 ev59-a resolve 容器钉值（REA ev59-a 定谳，本节核体界字节＋站址归属）
+[PASS] S11 0x6f340641 ∈ 0x6f33fdd0 体界 [+0x6f33fdd0,+0x6f340dd0)（ev59-a resolve 钉）
+[PASS] S11 0x6f34084b ∈ 0x6f33fdd0 体界 [+0x6f33fdd0,+0x6f340dd0)（ev59-a resolve 钉）
+[PASS] S11 0x6f34088d ∈ 0x6f33fdd0 体界 [+0x6f33fdd0,+0x6f340dd0)（ev59-a resolve 钉）
+[PASS] S11 0x6f3408a2 ∈ 0x6f33fdd0 体界 [+0x6f33fdd0,+0x6f340dd0)（ev59-a resolve 钉）
+[PASS] S11 0x6f343aa3 ∈ 0x6f3437d0 体界 [+0x6f3437d0,+0x6f343b0f)（ev59-a resolve 钉）
+[PASS] S11 0x6f343ab1 ∈ 0x6f3437d0 体界 [+0x6f3437d0,+0x6f343b0f)（ev59-a resolve 钉）
+[PASS] S11 0x6f343e6d ∈ 0x6f343dd0 体界 [+0x6f343dd0,+0x6f34431d)（ev59-a resolve 钉）
+[PASS] S11 0x6f343ebc ∈ 0x6f343dd0 体界 [+0x6f343dd0,+0x6f34431d)（ev59-a resolve 钉）
+[PASS] S11 0x6f344081 ∈ 0x6f343dd0 体界 [+0x6f343dd0,+0x6f34431d)（ev59-a resolve 钉）
+[PASS] S11 0x6f3453af ∈ 0x6f344dc0 体界 [+0x6f344dc0,+0x6f345420)（ev59-a resolve 钉）
+[PASS] S11 0x6f3453c4 ∈ 0x6f344dc0 体界 [+0x6f344dc0,+0x6f345420)（ev59-a resolve 钉）
+[PASS] S11 0x6f346112 ∈ 0x6f3460d0 体界 [+0x6f3460d0,+0x6f346250)（ev59-a resolve 钉）
+[PASS] S11 0x6f34611e ∈ 0x6f3460d0 体界 [+0x6f3460d0,+0x6f346250)（ev59-a resolve 钉）
+[PASS] S11 0x6f346192 ∈ 0x6f346150 体界 [+0x6f346150,+0x6f346250)（ev59-a resolve 钉）
+[PASS] S11 0x6f34619e ∈ 0x6f346150 体界 [+0x6f346150,+0x6f346250)（ev59-a resolve 钉）
+[PASS] S11 0x6f3a68c6 ∈ 0x6f3a62a0 体界 [+0x6f3a62a0,+0x6f3a68e4)（ev59-a resolve 钉）
+[PASS] S11 0x6f3a7078 ∈ 0x6f3a6af0 体界 [+0x6f3a6af0,+0x6f3a7098)（ev59-a resolve 钉）
+[PASS] S11 0x6f3a73f3 ∈ 0x6f3a73b0 体界 [+0x6f3a73b0,+0x6f3a74e8)（ev59-a resolve 钉）
+## S12 CDragScroll 补面（R335 C 面沿留收口）
+[PASS] S12 FUN_6f3739e0 E8 恰 4（R335 复读）；后两站容器 = FUN_6f3a62a0/FUN_6f3a6af0（e0340 增补十五① 在档体级）
+[PASS] S12 CDragScrollManager ctor FUN_6f371660 E8 恰 1 = 0x6f34af1b（CGameUI ctor）
+[PASS] S12 CSelectionManager ctor FUN_6f371aa0 E8 恰 1 = 0x6f34aee0（CGameUI ctor）
+## S13 CGameUI ctor +0x254 相机 TRef 装载站
+[PASS] S13 0x6f34a3d5 = mov ecx,[edi+0x254]（旧值读，TRef 换装前半）
+[PASS] S13 0x6f34a3fd = mov [edi+0x254],esi（新值写＝FUN_6f1012b0(1)→+0x54 相机对象 attach，e0193a raw L143-172）
+== 合计: pass=135 fail=0 ==
+== sha256(本摘要 stdout) 将由 --write 双跑核对 ==
