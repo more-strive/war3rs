@@ -61,6 +61,9 @@ pub mod command_bar;
 pub mod food_cap;
 pub mod fps_mem;
 pub mod hover;
+/// 地图 Misc 两源承载（E-0333 Q1②③源侧接线，HUD-EMIT-W3 消费，
+/// 2026-12-14——CMiscCustom war3map 域 presence-aware 解析面）。
+pub mod misc_sources;
 pub mod read_chain;
 pub mod stations;
 pub mod tooltip;

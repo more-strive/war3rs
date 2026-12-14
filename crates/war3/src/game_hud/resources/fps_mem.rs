@@ -30,6 +30,16 @@
 //! 站间互不共享状态（两槽分立 `0x6fbe6e4c`/`0x6fbe6588`）。`FUN_6f3b0c80`
 //! （[bar+0x144] 布防旗唯一动态写站，flag==0 ⇒ FPS/mem 双帧写空串）＝
 //! E-0333 §F 在档、不在本模型（布防旗运行期触发面沿留）。
+//!
+//! **源体转录精化（HUD-EMIT-W3 R350 消费；E-0333「G 消费注记七沿留复
+//! 核定谳」节在档转录——命中即引零重证）**：`FUN_6f154d30`＝**GetTickCount
+//! 毫秒 thunk**（字节 ff25d8e1946f；IAT 0x6f94e1d8）⇒ **节流窗
+//! 0x2710/0xfa 量纲＝毫秒定谳**；`FUN_6f0e3510(n)`＝`FUN_6f0e5b30(
+//! [0x6fbc5420], n)`＝**`[device+0x34+4n]` 读原语**（6+4 条全解码，
+//! E-0303 通道1=+0x38 互证；FPS 通道 7=+0x50）；`FUN_6f819184`＝
+//! Storm!Ordinal_482 thunk（IAT 名铁证）；`FUN_6f154da0`＝E-0271 L162
+//! 逐句互证。**计数/遍历的写方（通道计数维护者、遍历协议）仍未转录**
+//! ＝值语义维持显式输入非引擎断言。
 
 /// FPS 站体 `FUN_6f3b0bc0`。
 pub const FPS_STATION_VA: u32 = 0x6f3b_0bc0;
@@ -39,9 +49,11 @@ pub const MEM_STATION_VA: u32 = 0x6f3b_18e0;
 pub const FPS_LAST_TICK_ADDR: u32 = 0x6fbe_6e4c;
 /// mem 站上次时刻槽 `0x6fbe6588`。
 pub const MEM_LAST_TIME_ADDR: u32 = 0x6fbe_6588;
-/// tick 源 `FUN_6f154d30`（int tick；118 站——体未转录）。
+/// tick 源 `FUN_6f154d30`（int tick；118 站——GetTickCount 毫秒 thunk，
+/// G 节转录定谳；R350 消费）。
 pub const TICK_SOURCE_VA: u32 = 0x6f15_4d30;
-/// 通道 7 帧计数 `FUN_6f0e3510(7)`（体未转录＝显式输入）。
+/// 通道 7 帧计数 `FUN_6f0e3510(7)`（读原语=[device+0x34+0x50] G 节转录；
+/// 计数写方未转录＝值语义显式输入）。
 pub const FRAME_COUNTER_VA: u32 = 0x6f0e_3510;
 /// 帧计数通道号（`FUN_6f0e3510` 实参）。
 pub const FRAME_COUNTER_CHANNEL: i32 = 7;

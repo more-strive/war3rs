@@ -66,6 +66,10 @@ pub(super) struct WorldLaunch {
     pub(super) mode_prefs: Option<ModePrefs>,
     /// 帧循环输入脚本（`--input-script` 解析产物）。
     pub(super) input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
+    /// HUD 地图 Misc 两源（HUD-EMIT-W3 R350：`war3mapMisc.txt` 覆盖档
+    /// presence-aware 解析＝CMiscCustom war3map 域承载，E-0333 Q1②③
+    /// 源侧——FoodCeiling/UpkeepUsage；窗口化站面 Env 消费）。
+    pub(super) hud_misc: war3::game_hud::resources::misc_sources::HudMiscSources,
 }
 
 /// 单阶段世界装配推进结果（LOADING-SCREEN-W R242；E-0338 G3-4 单线程增量帧维持
@@ -881,6 +885,19 @@ impl WorldAssemblyStepper {
             "GATE-CLOSED reason=no-open-gate (trigger source unproven; explicit injection discipline)"
         );
         }
+        // 4.3 HUD 地图 Misc 两源承载（HUD-EMIT-W3 R350）：覆盖档
+        //     `war3mapMisc.txt`→CMiscCustom war3map 域（E-0337 增补②
+        //     `FUN_6f022420`：+4=war3map／+8=war3campaign）；FoodCeiling/
+        //     UpkeepUsage presence-aware 解析＝`game_hud::resources::
+        //     misc_sources` 单源（xp.rs 单值缺口＝有意口径维持不改，
+        //     economy 归属窗两模型并存注记沿守）。
+        let hud_misc = war3::game_hud::resources::misc_sources::HudMiscSources::parse(
+            hero_misc.map_override.as_deref(),
+        );
+        println!(
+            "HUD-MISC-SOURCES {} (map Misc override domain, E-0333 Q1②③ source side)",
+            hud_misc.line()
+        );
         Ok(WorldLaunch {
             driver,
             hud,
@@ -892,6 +909,7 @@ impl WorldAssemblyStepper {
             gate,
             mode_prefs,
             input_schedule,
+            hud_misc,
         })
     }
 }
