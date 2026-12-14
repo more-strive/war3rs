@@ -25,8 +25,8 @@ worktree 收口窗：把死窗 / 半窗遗留的未提交件按归属处置干�
 | `.local/cam-shoreev/ev53b-raw.json`（外部工作区） | 同上，ev53-b 应答本体 76,154B，从未进仓 | **收进仓** `evidence/raw/out-20261214013017-ev53-b-shore-draw-bodies-1lwn.json`（按 spool `started` 时间戳命名） |
 | `evidence/parsers/probe_e0300ev22_shoreslk.py` | 同上（自称 v1，实测自检 1/16＝两处真 bug） | **修 bug → v2 → 入仓** |
 | `evidence/summaries/e0300ev22-shoreslk.txt` | 同上（1/16 脏产物） | **重生成后入仓**（18/18） |
-| `.zcode/plans/cam-finish-brief-20261212.md` | CAM-EV3（2026-12-12）任务书 | **不入仓**：全库 `--diff-filter=A` 零命中＝任务书类历来不入仓，维持未跟踪 |
-| `evidence/jobs/ev30-c-template.json`＋`evidence/raw/out-20261213015857-ev30-c-template-x2j2.json` | CAM-EV3 遗留：三个 `read_bytes`（`0x6fa581e0` 48B 帧描述符表 / `0x6fa583c4` 16B `{0,1,0,1}` / `0x6fa583d4` 16B `{0,0,1,1}`） | **不入仓**：三值与 E-0249 事实②/E-0252 事实①/E-0298 §112/E-0300 L227 的**已档值逐字一致**＝在库证据的重跑复核件、非新事实（保留在盘面，沿留登记） |
+| `.zcode/plans/cam-finish-brief-20261212.md` | CAM-EV3（2026-12-12）任务书（两阶段：取证窗＋写码窗） | **入仓**（补录笔更正首判）：任务书是下一窗的输入契约，长期挂未跟踪会随窗口死亡丢失 |
+| `evidence/jobs/ev30-c-template.json`＋`evidence/raw/out-20261213015857-ev30-c-template-x2j2.json` | CAM-EV3 遗留：三个 `read_bytes`（`0x6fa581e0` 48B 帧描述符表 / `0x6fa583c4` 16B `{0,1,0,1}` / `0x6fa583d4` 16B `{0,0,1,1}`） | **入仓**（补录笔更正首判）：`evidence/README.md` 制度 1「仓库是唯一产地」＋制度 3「raw 输出保留原名」；三值与 E-0249 事实②/E-0252 事实①/E-0298 §112/E-0300 L227 已档值逐字一致＝重跑复核件，不单独立 E-ID |
 | `crates/war3/tests/render_terrain_geoset_e0300.rs` | R318（`747180ef`）加 `TerrainLayer::Geoset.water` 字段时**漏改 5 处测试字面** → HEAD 该套件**编译不过**（实测 5×E0063 `missing field water`） | **补 5 处 `water: None`**（唯一改动，零语义） |
 | `crates/war3/src/menuflow/maplist/minimap.rs` | 并行会话（"点击创建游戏时卡顿"）修复的**兜底侧**：`ensure_minimap_art` 由 `open_install_root_default`（重跑 7 件约 950MB SHA-256，实测 3.46s）改 `locate_from_exe_path`＋`open_archive_chain`。注入侧（`assemble.rs:714 set_minimap_art`）已随 `2e4acb4c` 入仓 | **入仓**（补齐该修复） |
 | `.zcode/plans/teamcolor-pi-w-20261213.md` | TEAMCOLOR-PI-W 收尾核验的「提交后回填」占位句 → 实际提交信息 | **入仓**（回填件） |
@@ -90,6 +90,8 @@ worktree 收口窗：把死窗 / 半窗遗留的未提交件按归属处置干�
 - `.zcode/plans/teamcolor-pi-w-20261213.md`（回填句）
 - `.zcode/plans/battle-parity-ledger.md`（R332 节，BLOBFILE）
 - `docs/tracks/tr-battle.md`（前沿行 R332，BLOBFILE）
+- `.zcode/plans/cam-finish-brief-20261212.md`（CAM-FINISH 两阶段任务书，补录笔入仓）
+- `evidence/jobs/ev30-c-template.json`＋`evidence/raw/out-20261213015857-ev30-c-template-x2j2.json`（补录笔入仓）
 - 本记录（LF）
 - 构造脚本留 `.local/closeout/` 不入仓。
 - `EVIDENCE.md` / `TRACKS.md` 索引 token 归收班窗，零触碰。
@@ -101,4 +103,4 @@ worktree 收口窗：把死窗 / 半窗遗留的未提交件按归属处置干�
 3. R330 沿留②「from_map_file 覆盖源切换接线窗」（R331 §1/§3/§5⑦ 前置依据已落档）。
 4. R331 沿留①③④原样维持。
 5. `render_terrain_geoset_e0300` 唯一红（`frame3d_geoset_layer_composite_and_overlay_order` 桶格色）归 wgpu 漂移面域窗。
-6. `cam-finish-brief-20261212.md`（任务书类不入仓）与 `ev30-c`（在库证据重跑复核件）维持盘面未跟踪。
+6. （**收口后补录笔撤销**）首判「`cam-finish-brief-20261212.md` 任务书类不入仓／`ev30-c` 重跑复核件不入仓」已更正为**随本窗入仓**，理由与判据见上表。
