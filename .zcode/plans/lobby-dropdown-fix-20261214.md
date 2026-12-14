@@ -122,3 +122,19 @@
 - 复现结论（修复前）：DotA v6.83d 房主大厅条目文本与使能态本身与证据一致（名称/队伍/残障三钮可点，
 - 种族/颜色钮因固定玩家设置禁用）——用户所见「不对」最可能是弹窗画法（缺陷 4）与种族项序（缺陷 1）。
 - 诊断件留 `.local/lobby-dropdown-diag/`（日志与脚本，85 KB；FDF/绘制表转储等可再生产物已清）。
+
+## 收班实录（提交推送，2026-12-14）
+
+- **提交两度让位**：首笔 `e878f81c`（基 `cc1dfe86`，快进后合并树复跑终跑批 13 套件 95/0、lib 44/0、两套
+  check EXIT=0）推送被拒——远端再进两笔（`e2a85c0e` CAM-EDGE-W2 R349、`aa879491` HUD-EMIT-W3 R350；14 文件，
+  与本窗 17 件零交叠）→ `git rebase origin/main` 变基为 **`7e63ffb8`**（`git range-diff` 补丁逐字节相同 `=`），
+  已推送（`aa879491..7e63ffb8`）。
+- **变基树上的验证缺口（如实登记）**：远端 `aa879491` 给 `WorldLaunch` 加字段 `hud_misc`
+  （`bin/game_client/world_build.rs`），已提交的 `bin/game_client/windowed.rs:1121` 解构未跟上 ⇒
+  **`game_client` bin 在 origin/main 既有编译红**（`error[E0027]`；`windowed.rs` 末次提交 `214b03af` 20:52 早于
+  `hud_misc` 22:31＝他机在途件未提交，与本窗零关联）。Cargo 为集成测试一律构建包内 bin ⇒ 本包任何集成套件在
+  变基树上都跑不起来（`INTEG_EXIT=101`，零套件执行）。变基树上**实跑**的只有 lib 面：`--lib` 域内单测 44/0
+  （含 `teamsetup_ui::tests` 两测）、`cargo check -p war3 --lib` 缺省与 `render fontraster` 均 EXIT=0。
+  集成 13 套件的最近全绿读数取自变基前（`cc1dfe86`＋本补丁）；变基仅换父提交，新进 14 文件不触
+  `menuflow`/`glue`/`render/frameui`。未改他人文件救编译（协作规程）；HUD-EMIT 线窗收口后本面集成套件需在
+  其树上复跑一次。dist 发布包因该红暂不可重打。
