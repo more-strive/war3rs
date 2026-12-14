@@ -1,0 +1,8 @@
+CAM-EDGE-EV4 留盘件消化·零桥探针摘要（R362）
+＝ev67-a raw（out-20261214152615-ev67-a-edge-dircode-source-umla.json·100337B）解析＝10 content＝open_binary＋九调用（procedure_info/callers 0x6f3a4400＋read_bytes 312B＋resolve_containing_procedure×2〔0x6f3a44fc/0x6f3a451e〕＋xrefs×2〔0x6f95cd48/0x6f95cd6c〕＋read_bytes 24B×2＋0x6f992da0 4B）raw_result 全 null＝空取证。
+＝零桥探针 probe_e0262_dircode_ev67.py 双跑同哈希 sha256=645a4d123e47921f9f442982c7f0490f132b0e15f8ee3fd5ac42b870e811fab4：
+①FUN_6f3a4400 体 88 条＝SEH 防护函数（push -1/push 0x6f8e0838/fs:[0] 装填＋cookie xor eax,ebp）＝方向码事件源候选体。
+②0x6f95cd48 六 dword＝两 try-COL 对（{0x6f031fb0,0x6f0be260,0x6fa6fd08}＋{0x6f031fb0,0x6f0be1d0,0x6fa6fd60}＝两 TD 指针·类名解沿留）＝SEH 双 try 块形态。
+③0x6f95cd6c＝第三 COL 对首三 dword（0x6f031fb0/0x6f0be230/0x6e6f4343）＋尾嵌串 "CCntrol.ppc"（0x6c6f7274 0x7070632e）＝4CC 串邻接段。
+④0x6f992da0＝0x6f3a4400（自身指针＝vtable 槽/注册表项指向体）。
+＝沿留（R363）：0x6f3a4400 全形续（88 条后段·方向码派发臂）＋TD 名解（0x6fa6fd08/60→TD+8 类名）＋0x6f992da0 写方谱＋"CCntrol.ppc" 语料对照。

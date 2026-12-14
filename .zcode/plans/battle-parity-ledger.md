@@ -5225,3 +5225,10 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 验证＝探针（R358）双跑同哈希维持＋--site 回溯恰落校验（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R360 起）＝①0x6fbb8138/0x6fb59310 两址对合（域窗）②upkeep::Sources 产品承载与两 BSS 行对合（写码窗）③CAM-EDGE-EV4/MINIMAP-NORMBOX-EV 过夜在途沿留照录④行 1 侧触发条件（选择子==1 路径）与 stations::Env 值域对合。
 
+## R362（2026-12-15 CAM-EDGE-EV4 留盘件消化·无限开发循环第七轮·纯取证登记零码）
+
+- 消费＝CAM-EDGE-EV4 过夜在途窗留盘 ev67-a（job+raw）消化入库＋零桥探针补证（桥冷通道）。
+- 定谳＝ev67 十调用全 null＝空取证；零桥补证＝FUN_6f3a4400 SEH 防护函数体 88 条＋两 try-COL 对＋"CCntrol.ppc" 嵌串＋0x6f992da0 自身指针＝e0262 消费注记十（BLOBFILE）。
+- 验证＝探针双跑同哈希 645a4d12…（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R363 起）＝①FUN_6f3a4400 全形续（88 条后段·方向码派发臂）②TD 名解（0x6fa6fd08/60）③0x6f992da0 写方谱④"CCntrol.ppc" 语料对照⑤MINIMAP-NORMBOX-EV 在途沿留照录。
+

@@ -1,0 +1,15 @@
+{
+  "name": "ev67-a-edge-dircode-source",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f3a4400"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3a4400"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f3a4400", "length": 312}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3a44fc"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3a451e"}},
+    {"tool": "xrefs", "args": {"address": "0x6f95cd48"}},
+    {"tool": "xrefs", "args": {"address": "0x6f95cd6c"}},
+    {"tool": "read_bytes", "args": {"address": "0x6f95cd48", "length": 24}},
+    {"tool": "read_bytes", "args": {"address": "0x6f992da0", "length": 4}}
+  ]
+}
