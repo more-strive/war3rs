@@ -1,0 +1,322 @@
+[PASS] 0 Game.dll sha256 = e04d1716…0c3a
+PE sec .text    va=0x6f001000 vsz=0x94ce9a raw=0x400
+PE sec .rdata   va=0x6f94e000 vsz=0x20a25a raw=0x94d400
+PE sec .data    va=0x6fb59000 vsz=0xa163c raw=0xb57800
+PE sec _RDATA   va=0x6fbfb000 vsz=0x920 raw=0xbb6800
+PE sec .rsrc    va=0x6fbfc000 vsz=0x608 raw=0xbb7200
+PE sec .reloc   va=0x6fbfd000 vsz=0xda478 raw=0xbb7a00
+[PASS] PE .text 节恰 1
+## S1 user32 输入 IAT call [abs] 站普查（槽锚=E-0130 光标面）
+  GetCursorPos @0x6f94e7f8 站 7:
+    0x6f0e2f21
+    0x6f14b119
+    0x6f14d5d2
+    0x6f1534ac
+    0x6f153a10
+    0x6f153af9
+    0x6f772dd8
+  SetCursorPos @0x6f94e7f4 站 5:
+    0x6f0e2f31
+    0x6f152ce3
+    0x6f153585
+    0x6f153dde
+    0x6f772dd2
+  ClipCursor @0x6f94e7fc 站 3:
+    0x6f0e2ecd
+    0x6f0e2f13
+    0x6f772dde
+  SetCursor @0x6f94e7ec 站 3:
+    0x6f148de5
+    0x6f14dc4c
+    0x6f772fbe
+  ShowCursor @0x6f94e870 站 4:
+    0x6f0e9dcd
+    0x6f0e9fb3
+    0x6f14dde3
+    0x6f772e8c
+[PASS] S1 GetCursorPos 站含 e0056 锚 0x6f0e2f1f+2=0x6f0e2f21（锚=call 操作码位，本探针=操作数位；ClipCursor 辅助体 FUN_6f0e2e90）
+## S2 DAT_6fbede80（光标 xy 块候选，BSS 无初值=WRES-EV §2）全 dword 站分型
+  全镜像站 12（按节）:
+    0x6f017c76  mov_ecx    ctx=00 b9  [.text]
+    0x6f651a43  push       ctx=00 68  [.text]
+    0x6f656a9c  push       ctx=fc 68  [.text]
+    0x6f767246  push       ctx=ff 68  [.text]
+    0x6f767262  push       ctx=ff 68  [.text]
+    0x6f76ebd7  push       ctx=6f 68  [.text]
+    0x6f770b45  push       ctx=ff 68  [.text]
+    0x6f770b6e  push       ctx=04 68  [.text]
+    0x6f88bedc  push       ctx=10 68  [.text]
+    0x6f88bef8  push       ctx=ff 68  [.text]
+    0x6f88d109  push       ctx=c9 68  [.text]
+    0x6f88d151  push       ctx=ff 68  [.text]
+[PASS] S2 DAT_6fbede80 .text push 站恰 11（WRES-EV §2 钉）
+[PASS] S2 mov_ecx 站恰 {0x6f017c76}（int→float 死 thunk，WRES-EV §2 钉）
+## S3 0x1a0068 dword 站普查（E-0335 Q2「恰 10」复读）
+  .text 站 10:
+    0x6f351b19  cmp_eax    ctx=ff 3d  [.text]
+    0x6f35f96e  push       ctx=56 68  [.text]
+    0x6f35f973  push       ctx=00 68  [.text]
+    0x6f367e35  push       ctx=e8 68  [.text]
+    0x6f367ee5  push       ctx=00 68  [.text]
+    0x6f367fb6  push       ctx=53 68  [.text]
+    0x6f368087  push       ctx=61 68  [.text]
+    0x6f39fcda  cmp_eax    ctx=08 3d  [.text]
+    0x6f39fd2a  cmp_eax    ctx=08 3d  [.text]
+    0x6f3a095c  cmp_eax    ctx=00 3d  [.text]
+[PASS] S3 0x1a0068 .text dword 站恰 10（E-0335 Q2 钉）
+## S4 0x8026x 事件键 imm32 全表（勘正面：带内=昼夜/特效句柄/定时器/rotate 观察者）
+  0x80262 站 1:
+    0x6f26e0a2  push       ctx=57 68  [.text]
+  0x80263 站 2:
+    0x6f2660f3  push       ctx=f0 68  [.text]
+    0x6f2661a2  push       ctx=56 68  [.text]
+  0x80264 站 5:
+    0x6f269db8  push       ctx=00 68  [.text]
+    0x6f26c44c  push       ctx=08 68  [.text]
+    0x6f26cee4  push       ctx=00 68  [.text]
+    0x6f26e877  push       ctx=08 68  [.text]
+    0x6f672d87  sub_eax    ctx=48 2d  [.text]
+  0x80265 站 5:
+    0x6f266294  modrm?81c7 ctx=81 c7  [.text]
+    0x6f269dca  push       ctx=00 68  [.text]
+    0x6f26c5dc  push       ctx=08 68  [.text]
+    0x6f26cef6  push       ctx=00 68  [.text]
+    0x6f26e8e7  push       ctx=08 68  [.text]
+  0x80266 站 5:
+    0x6f266aa6  modrm?45ec ctx=45 ec  [.text]
+    0x6f269ddc  push       ctx=00 68  [.text]
+    0x6f26c46c  push       ctx=08 68  [.text]
+    0x6f26cf08  push       ctx=00 68  [.text]
+    0x6f26e897  push       ctx=08 68  [.text]
+  0x80267 站 3:
+    0x6f2652cf  push       ctx=57 68  [.text]
+    0x6f26711a  push       ctx=18 68  [.text]
+    0x6f26981a  push       ctx=18 68  [.text]
+  0x80268 站 10:
+    0x6f25c73e  push       ctx=56 68  [.text]
+    0x6f25d115  push       ctx=56 68  [.text]
+    0x6f25ed2e  modrm?7808 ctx=78 08  [.text]
+    0x6f25f8de  modrm?7908 ctx=79 08  [.text]
+    0x6f262c30  modrm?0000 ctx=00 00  [.text]
+    0x6f262d6c  modrm?4108 ctx=41 08  [.text]
+    0x6f269888  modrm?0000 ctx=00 00  [.text]
+    0x6f26c5a9  push       ctx=01 68  [.text]
+    0x6f26d05e  push       ctx=ff 68  [.text]
+    0x6f69daf7  modrm?0053 ctx=00 53  [.text]
+  0x80269 站 2:
+    0x6f267166  push       ctx=51 68  [.text]
+    0x6f26de2f  push       ctx=51 68  [.text]
+  0x8026a 站 1:
+    0x6f26de6f  push       ctx=51 68  [.text]
+  0x8026b 站 3:
+    0x6f24a63d  modrm?45e8 ctx=45 e8  [.text]
+    0x6f24bb7d  push       ctx=08 68  [.text]
+    0x6f24d737  push       ctx=08 68  [.text]
+  0x8026c 站 3:
+    0x6f24a670  modrm?45e8 ctx=45 e8  [.text]
+    0x6f24bd0d  push       ctx=08 68  [.text]
+    0x6f24d777  push       ctx=08 68  [.text]
+  0x8026d 站 3:
+    0x6f24a6a1  modrm?45e8 ctx=45 e8  [.text]
+    0x6f24bc2f  push       ctx=08 68  [.text]
+    0x6f24d757  push       ctx=08 68  [.text]
+  0x8026e 站 3:
+    0x6f24a6ac  modrm?45e8 ctx=45 e8  [.text]
+    0x6f24bdbf  push       ctx=08 68  [.text]
+    0x6f24d797  push       ctx=08 68  [.text]
+  0x8026f 站 3:
+    0x6f24a716  modrm?45e8 ctx=45 e8  [.text]
+    0x6f24ba9d  push       ctx=08 68  [.text]
+    0x6f24d717  push       ctx=08 68  [.text]
+  0x80270 站 3:
+    0x6f24a6e3  modrm?45e8 ctx=45 e8  [.text]
+    0x6f24b9bd  push       ctx=08 68  [.text]
+    0x6f24d6f7  push       ctx=08 68  [.text]
+  0x80271 站 1:
+    0x6f2655ac  push       ctx=56 68  [.text]
+  0x80272 站 1:
+    0x6f227eb4  push       ctx=51 68  [.text]
+[PASS] S4 0x8026a imm32 站恰 {0x6f26de6f}（E-0213 增补#3 钉）
+## S5 平移系统对象带/常量带/鼠标缓存全 dword 站分型
+  DAT_6fbe4fa0(对象链头) @0x6fbe4fa0 .text 站 4:
+    0x6f27d7a2  sbb_eax    ctx=8b 1d  [.text]
+    0x6f946bdf  or_eax     ctx=8b 0d  [.text]
+    0x6f946bfe  abs_ld_eax ctx=6f a1  [.text]
+    0x6f946c11  add_eax    ctx=c7 05  [.text]
+[PASS] S5 DAT_6fbe4fa0(对象链头) 站非空（4）
+  DAT_6fbe4f94(容器) @0x6fbe4f94 .text 站 10:
+    0x6f008531  mov_ecx    ctx=cc b9  [.text]
+    0x6f27cc33  mov_ecx    ctx=00 b9  [.text]
+    0x6f27cf13  mov_ecx    ctx=00 b9  [.text]
+    0x6f27d927  mov_ecx    ctx=6f b9  [.text]
+    0x6f27d93d  abs_ld_eax ctx=00 a1  [.text]
+    0x6f27d942  mov_ecx    ctx=6f b9  [.text]
+    0x6f27dbb6  mov_ecx    ctx=57 b9  [.text]
+    0x6f27dbc8  mov_ecx    ctx=57 b9  [.text]
+    0x6f946ba4  add_eax    ctx=c7 05  [.text]
+    0x6f946baf  mov_ecx    ctx=01 b9  [.text]
+[PASS] S5 DAT_6fbe4f94(容器) 站非空（10）
+  DAT_6fbe4f98(链表) @0x6fbe4f98 .text 站 4:
+    0x6f27d901  abs_ld_eax ctx=10 a1  [.text]
+    0x6f27d922  abs_ld_eax ctx=10 a1  [.text]
+    0x6f8ce421  mov_ecx    ctx=cc b9  [.text]
+    0x6f946bca  mov_ecx    ctx=ff b9  [.text]
+[PASS] S5 DAT_6fbe4f98(链表) 站非空（4）
+  DAT_6fbe4fbc(占用户) @0x6fbe4fbc .text 站 13:
+    0x6f27cc3e  or_eax     ctx=8b 0d  [.text]
+    0x6f27cc51  add_eax    ctx=c7 05  [.text]
+    0x6f27cf1e  or_eax     ctx=8b 0d  [.text]
+    0x6f27cf31  add_eax    ctx=c7 05  [.text]
+    0x6f27d498  or_eax     ctx=8b 0d  [.text]
+    0x6f27d510  or_eax     ctx=8b 0d  [.text]
+    0x6f27d74f  cmp_eax    ctx=83 3d  [.text]
+    0x6f27d76a  or_eax     ctx=8b 0d  [.text]
+    0x6f27d780  add_eax    ctx=c7 05  [.text]
+    0x6f27d8e5  mov_ecx    ctx=50 b9  [.text]
+    0x6f27d954  abs_ld_eax ctx=ff a1  [.text]
+    0x6f8ce3c1  mov_ecx    ctx=cc b9  [.text]
+    0x6f946b42  or_eax     ctx=8b 0d  [.text]
+[PASS] S5 DAT_6fbe4fbc(占用户) 站非空（13）
+  DAT_6fbe4fc0 @0x6fbe4fc0 .text 站 7:
+    0x6f27cc5b  or_eax     ctx=8b 0d  [.text]
+    0x6f27cc6e  add_eax    ctx=c7 05  [.text]
+    0x6f27cf3b  or_eax     ctx=8b 0d  [.text]
+    0x6f27cf4e  add_eax    ctx=c7 05  [.text]
+    0x6f27d95a  add_eax    ctx=3b 05  [.text]
+    0x6f8ce3f1  mov_ecx    ctx=cc b9  [.text]
+    0x6f946b62  or_eax     ctx=8b 0d  [.text]
+[PASS] S5 DAT_6fbe4fc0 站非空（7）
+  DAT_6fbe4fc4(时长累加) @0x6fbe4fc4 .text 站 8:
+    0x6f27cb06  abs_st_eax ctx=6f a3  [.text]
+    0x6f27cf5c  abs_st_eax ctx=6f a3  [.text]
+    0x6f27d45a  mov_edx    ctx=fc ba  [.text]
+    0x6f27d473  abs_st_eax ctx=00 a3  [.text]
+    0x6f27d47a  add_eax    ctx=2f 05  [.text]
+    0x6f27d48a  mov_edx    ctx=6f ba  [.text]
+    0x6f27d49f  abs_st_eax ctx=00 a3  [.text]
+    0x6f27d55d  abs_st_eax ctx=6f a3  [.text]
+[PASS] S5 DAT_6fbe4fc4(时长累加) 站非空（8）
+  DAT_6fbe4fc8(第二累加) @0x6fbe4fc8 .text 站 8:
+    0x6f27cf66  abs_st_eax ctx=6f a3  [.text]
+    0x6f27d70e  mov_edx    ctx=6f ba  [.text]
+    0x6f27d71d  abs_st_eax ctx=00 a3  [.text]
+    0x6f27d725  add_eax    ctx=10 05  [.text]
+    0x6f27d738  mov_edx    ctx=6f ba  [.text]
+    0x6f27d747  abs_st_eax ctx=00 a3  [.text]
+    0x6f27d966  mov_edx    ctx=6f ba  [.text]
+    0x6f27d975  abs_st_eax ctx=00 a3  [.text]
+[PASS] S5 DAT_6fbe4fc8(第二累加) 站非空（8）
+  DAT_6fbe4fd0(使能门) @0x6fbe4fd0 .text 站 3:
+    0x6f27cc78  add_eax    ctx=c7 05  [.text]
+    0x6f27cca2  or_eax     ctx=89 0d  [.text]
+    0x6f27dc12  cmp_eax    ctx=83 3d  [.text]
+[PASS] S5 DAT_6fbe4fd0(使能门) 站非空（3）
+  DAT_6fbb81cc(备用时长) @0x6fbb81cc .text 站 7:
+    0x6f001d96  mov_ecx    ctx=ff b9  [.text]
+    0x6f1b3d7d  push       ctx=10 68  [.text]
+    0x6f1b40a4  push       ctx=10 68  [.text]
+    0x6f1b68c7  mov_edx    ctx=f4 ba  [.text]
+    0x6f1b69d2  push       ctx=c3 68  [.text]
+    0x6f27cb01  abs_ld_eax ctx=cc a1  [.text]
+    0x6f27d558  abs_ld_eax ctx=c3 a1  [.text]
+[PASS] S5 DAT_6fbb81cc(备用时长) 站非空（7）
+  DAT_6fbb81d4(rotate tween 下限) @0x6fbb81d4 .text 站 3611:
+    （>40 站：低区分度/高频常量，全表略——按需零桥复扫）
+[PASS] S5 DAT_6fbb81d4(rotate tween 下限) 站非空（3611）
+  DAT_6fbb81d8(第二钳) @0x6fbb81d8 .text 站 418:
+    （>40 站：低区分度/高频常量，全表略——按需零桥复扫）
+[PASS] S5 DAT_6fbb81d8(第二钳) 站非空（418）
+  DAT_6fbb81dc @0x6fbb81dc .text 站 98:
+    （>40 站：低区分度/高频常量，全表略——按需零桥复扫）
+[PASS] S5 DAT_6fbb81dc 站非空（98）
+  DAT_6fbb82c4(0.03f 周期) @0x6fbb82c4 .text 站 5:
+    0x6f001e06  mov_ecx    ctx=6f b9  [.text]
+    0x6f26de74  push       ctx=00 68  [.text]
+    0x6f27d45f  push       ctx=6f 68  [.text]
+    0x6f27d709  push       ctx=00 68  [.text]
+    0x6f76ebd2  push       ctx=ff 68  [.text]
+[PASS] S5 DAT_6fbb82c4(0.03f 周期) 站非空（5）
+  DAT_6fb5939c(0.01f 昼夜 ε) @0x6fb5939c .text 站 108:
+    （>40 站：低区分度/高频常量，全表略——按需零桥复扫）
+[PASS] S5 DAT_6fb5939c(0.01f 昼夜 ε) 站非空（108）
+  DAT_6fb593ec(钳上限) @0x6fb593ec .text 站 152:
+    （>40 站：低区分度/高频常量，全表略——按需零桥复扫）
+[PASS] S5 DAT_6fb593ec(钳上限) 站非空（152）
+  DAT_6fbb9e04(鼠标 x 缓存) @0x6fbb9e04 .text 站 20:
+    0x6f099a5a  add_eax    ctx=7e 05  [.text]
+    0x6f099c61  mov_eax    ctx=cc b8  [.text]
+    0x6f09b581  or_eax     ctx=d6 0d  [.text]
+    0x6f0b324a  add_eax    ctx=10 05  [.text]
+    0x6f0b3c4a  add_eax    ctx=10 05  [.text]
+    0x6f0b3e6a  add_eax    ctx=10 05  [.text]
+    0x6f36461b  add_eax    ctx=7e 05  [.text]
+    0x6f36496d  add_eax    ctx=7e 05  [.text]
+    0x6f364aca  add_eax    ctx=7e 05  [.text]
+    0x6f364afa  add_eax    ctx=7e 05  [.text]
+    0x6f36d5d3  add_eax    ctx=10 05  [.text]
+    0x6f36d749  add_eax    ctx=7e 05  [.text]
+    0x6f36d8d0  add_eax    ctx=7e 05  [.text]
+    0x6f36f21a  add_eax    ctx=7e 05  [.text]
+    0x6f372f43  add_eax    ctx=7e 05  [.text]
+    0x6f3737bc  add_eax    ctx=7e 05  [.text]
+    0x6f3747fa  add_eax    ctx=7e 05  [.text]
+    0x6f37a94a  add_eax    ctx=7e 05  [.text]
+    0x6f37bed6  add_eax    ctx=7e 05  [.text]
+    0x6f3c2ab8  add_eax    ctx=10 05  [.text]
+[PASS] S5 DAT_6fbb9e04(鼠标 x 缓存) 站非空（20）
+  DAT_6fbb9e08(鼠标 y 缓存) @0x6fbb9e08 .text 站 5:
+    0x6f0b325b  add_eax    ctx=10 05  [.text]
+    0x6f0b3c5e  add_eax    ctx=10 05  [.text]
+    0x6f0b3e7a  add_eax    ctx=10 05  [.text]
+    0x6f36d5e9  add_eax    ctx=10 05  [.text]
+    0x6f3c2ace  add_eax    ctx=10 05  [.text]
+[PASS] S5 DAT_6fbb9e08(鼠标 y 缓存) 站非空（5）
+  DAT_6fbb9e0c(鼠标 z 缓存?) @0x6fbb9e0c .text 站 14:
+    0x6f099a60  or_eax     ctx=8b 0d  [.text]
+    0x6f09b586  abs_st_eax ctx=6f a3  [.text]
+    0x6f364613  abs_ld_eax ctx=00 a1  [.text]
+    0x6f364975  abs_ld_eax ctx=08 a1  [.text]
+    0x6f364acf  abs_ld_eax ctx=6f a1  [.text]
+    0x6f364aff  abs_ld_eax ctx=6f a1  [.text]
+    0x6f36d752  or_eax     ctx=8b 0d  [.text]
+    0x6f36d8db  abs_ld_eax ctx=00 a1  [.text]
+    0x6f36f222  abs_ld_eax ctx=08 a1  [.text]
+    0x6f372f4b  abs_ld_eax ctx=e8 a1  [.text]
+    0x6f3737c1  abs_ld_eax ctx=6f a1  [.text]
+    0x6f374801  abs_ld_eax ctx=d2 a1  [.text]
+    0x6f37a94f  abs_ld_eax ctx=6f a1  [.text]
+    0x6f37bece  abs_ld_eax ctx=ff a1  [.text]
+[PASS] S5 DAT_6fbb9e0c(鼠标 z 缓存?) 站非空（14）
+[PASS] S5 DAT_6fbb82c4 push 站集=WRES-EV §2 四站钉+1（操作数位约定）{6f26de74,6f27d45f,6f27d709,6f76ebd2}
+## S6 E8/E9 直调普查
+  FUN_6f023310(偏好应用分发) @0x6f023310: E8 站 50 ['0x6f0232e5', '0x6f1cbfe2', '0x6f1f3e9e', '0x6f1f4903', '0x6f28c90d', '0x6f28c93b', '0x6f28c969', '0x6f28c997', '0x6f28c9c5', '0x6f28c9f3', '0x6f28ca24', '0x6f28ca55', '0x6f28ca86', '0x6f28cab7', '0x6f295c0a', '0x6f296d2e', '0x6f29825d', '0x6f2982ae', '0x6f298313', '0x6f298363', '0x6f2986bd', '0x6f29872e', '0x6f29901b', '0x6f299025', '0x6f2e2848', '0x6f2eddfd', '0x6f2ede08', '0x6f352dac', '0x6f3a0e65', '0x6f3a0e8d', '0x6f3a0eb9', '0x6f3a0ee1', '0x6f3a0f09', '0x6f3a0f31', '0x6f3a52d3', '0x6f3a5323', '0x6f3a5c04', '0x6f3a5c31', '0x6f3a5c5c', '0x6f3a5c96', '0x6f3a5cce', '0x6f3a5cf7', '0x6f3a5d20', '0x6f3a5d49', '0x6f3a5d72', '0x6f3a760d', '0x6f3a7637', '0x6f3a7661', '0x6f3a768b', '0x6f3a76b5']
+  FUN_6f344420(平移·瞬移核) @0x6f344420: E8 站 3 ['0x6f1f198c', '0x6f1f1aa3', '0x6f209fc8']
+  FUN_6f344750(平移·timed 核) @0x6f344750: E8 站 4 ['0x6f1f19eb', '0x6f1f1a50', '0x6f20a062', '0x6f27d54d']
+  FUN_6f363020(光标形状选择体) @0x6f363020: E8 站 21 ['0x6f368243', '0x6f368251', '0x6f36825f', '0x6f368272', '0x6f368280', '0x6f36828e', '0x6f36829c', '0x6f3682aa', '0x6f3682c1', '0x6f3682cf', '0x6f3682dd', '0x6f3682eb', '0x6f36830b', '0x6f368319', '0x6f36833e', '0x6f36834c', '0x6f36835a', '0x6f368368', '0x6f36837c', '0x6f36838b', '0x6f36839a']
+  FUN_6f398520(CGameUI getter 别名) @0x6f398520: E8 站 88 ['0x6f37512d', '0x6f3751da', '0x6f3758b5', '0x6f375d8e', '0x6f375e5a', '0x6f375edf', '0x6f376046', '0x6f37638a', '0x6f3763b3', '0x6f376a3b', '0x6f376ba0', '0x6f376c63', '0x6f376d04', '0x6f376e27', '0x6f376e8c', '0x6f376f0f', '0x6f37717f', '0x6f3774b9', '0x6f3774d2', '0x6f377502', '0x6f37751b', '0x6f377982', '0x6f37799e', '0x6f377a73', '0x6f377b29', '0x6f377b6d', '0x6f377b97', '0x6f377bd8', '0x6f38ba5e', '0x6f38babb', '0x6f38bf3c', '0x6f390781', '0x6f3907db', '0x6f390ac6', '0x6f390ad8', '0x6f390b6c', '0x6f390bf0', '0x6f391939', '0x6f391956', '0x6f391989', '0x6f3919a6', '0x6f3919d7', '0x6f391ac7', '0x6f391fa0', '0x6f39f994', '0x6f39fc83', '0x6f3a0290', '0x6f3a0631', '0x6f3a0643', '0x6f3a0fba', '0x6f3a1bc4', '0x6f3a1bee', '0x6f3a1c43', '0x6f3a1c88', '0x6f3a1ed8', '0x6f3a1f0f', '0x6f3a1f3b', '0x6f3a20a6', '0x6f3a4ad8', '0x6f3a4fc1', '0x6f3a5003', '0x6f3a550e', '0x6f3a5e0a', '0x6f3a6ada', '0x6f3a6b61', '0x6f3a6e82', '0x6f3a701e', '0x6f3ae4d0', '0x6f3c2b37', '0x6f3c2bed', '0x6f3c2bff', '0x6f3c2d54', '0x6f3c2d66', '0x6f3c2df8', '0x6f3c2e0a', '0x6f3c2fa4', '0x6f3c2fb6', '0x6f3c3007', '0x6f3c3019', '0x6f3c3064', '0x6f3c30c4', '0x6f3c30d6', '0x6f3c3188', '0x6f3c319a', '0x6f3c3313', '0x6f3c3325', '0x6f3c343e', '0x6f3c345b']
+  FUN_6f666d50(管理器目标缓存读出) @0x6f666d50: E8 站 36 ['0x6f26dd4e', '0x6f27d51c', '0x6f31fc7e', '0x6f3238cb', '0x6f33b3cc', '0x6f341d47', '0x6f3421ae', '0x6f343da1', '0x6f344231', '0x6f34db3f', '0x6f35a06b', '0x6f3615bd', '0x6f362aac', '0x6f3699e2', '0x6f369c91', '0x6f370a55', '0x6f370e55', '0x6f37c244', '0x6f38e4fd', '0x6f3bdc43', '0x6f40a0dc', '0x6f5deb7d', '0x6f65417a', '0x6f65a115', '0x6f66d592', '0x6f6735eb', '0x6f67366b', '0x6f6736ba', '0x6f67374a', '0x6f67378a', '0x6f67381e', '0x6f673cd5', '0x6f67aa6d', '0x6f67d155', '0x6f67d176', '0x6f6b8c5a']
+  FUN_6f37a1d0(CDragScrollManager 每移臂) @0x6f37a1d0: E8 站 1 ['0x6f3681a1']
+  FUN_6f373650([game+0x250] 臂) @0x6f373650: E8 站 6 ['0x6f3739f3', '0x6f3908df', '0x6f3a0f77', '0x6f3a4fb6', '0x6f3a5dc7', '0x6f3a6a40']
+[PASS] S6 FUN_6f363020 E8 站恰 21（E-0262/E-0335 勘误③ 钉）
+## S7 FUN_6f398520 体字节直读（16B）
+  bytes: 33 d2 8d 4a 01 e9 76 6e fb ff cc cc cc cc cc cc
+## S8 平移带微写体/输入喂入 E8 caller census（ev58 零桥定谳复读）
+  FUN_6f27cca0(使能[fd0]=ecx) @0x6f27cca0: E8 1 ['0x6f1c1f0f']
+  FUN_6f27cb00(fc4=81cc 原语) @0x6f27cb00: E8 2 ['0x6f352c2a', '0x6f3908f3']
+  FUN_6f27cc30(拆解) @0x6f27cc30: E8 1 ['0x6f1c1cba']
+  FUN_6f27cf10(复位) @0x6f27cf10: E8 1 ['0x6f1cd36a']
+  FUN_6f153df0(移后缓存) @0x6f153df0: E8 3 ['0x6f1534c0', '0x6f15356e', '0x6f153a7c']
+  FUN_6f153650(鼠标喂入) @0x6f153650: E8 14 ['0x6f153745', '0x6f153772', '0x6f1537d6', '0x6f153868', '0x6f1538b8', '0x6f15393b', '0x6f1539c5', '0x6f1539f7', '0x6f153a4b', '0x6f153a72', '0x6f153ab9', '0x6f153b14', '0x6f153bc6', '0x6f153c0c']
+  FUN_6f37a1d0(拖拽推进标记) @0x6f37a1d0: E8 1 ['0x6f3681a1']
+  FUN_6f373650(拖拽停用) @0x6f373650: E8 6 ['0x6f3739f3', '0x6f3908df', '0x6f3a0f77', '0x6f3a4fb6', '0x6f3a5dc7', '0x6f3a6a40']
+  FUN_6f3739e0(拖拽启动) @0x6f3739e0: E8 4 ['0x6f376d56', '0x6f3a68c6', '0x6f3a6a30', '0x6f3a7078']
+[PASS] S8 FUN_6f27cca0 唯一 caller=0x6f1c1f0f（未析 wrapper 0x6f1c1f00 带内）
+[PASS] S8 FUN_6f27cc30 唯一 caller=0x6f1c1cba（∈FUN_6f1c1cb0 序言带，E-0213 互证）
+[PASS] S8 FUN_6f37a1d0 唯一 caller=0x6f3681a1（∈FUN_6f368160 slot16 体界 0x6f368160..0x6f3681b0）
+## S9 mgr 速度因子 [reg+0x4fc]/[reg+0x500] disp32 站＋[reg+0x84]=1 disp8 站
+  mgr+0x4fc modrm 站 6: ['0x6f0eace2(8986)', '0x6f340643(c787)', '0x6f683717(c781)', '0x6f6bf604(c786)', '0x6f7a5955(c787)', '0x6f7acd22(c786)']
+  mgr+0x500 modrm 站 6: ['0x6f0ead70(8986)', '0x6f34064d(c787)', '0x6f683721(c781)', '0x6f684931(c781)', '0x6f7a595f(c787)', '0x6f7a798e(8b87)']
+  mov [reg+0x84],1 站: ['0x6f02ff45', '0x6f373aa2', '0x6f477508', '0x6f477672', '0x6f4bcad1', '0x6f4c51c0', '0x6f7d92be']
+[PASS] S9 [reg+0x84]=1 站含 0x6f373aa2（FUN_6f3739e0 体界 0x6f3739e0+217 内）
+== 合计: pass=31 fail=0 ==
+== sha256(本摘要 stdout) 将由 --write 双跑核对 ==

@@ -1,0 +1,19 @@
+{
+  "name": "ev58-d-edge-tail",
+  "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+  "calls": [
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1c1f0f"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1c1cba"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3418d2"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f38d8f8"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f38de2d"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f39c9e0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f38bb80"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f390890"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f346150"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3460d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f346130"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f36c900"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0b73b0"}}
+  ]
+}
