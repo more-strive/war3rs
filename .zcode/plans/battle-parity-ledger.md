@@ -5198,3 +5198,15 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 落码四件＋新套件：`game_hud/resources/row_selector.rs`（`row_selector_for` Q-C 直转录＋`detect_source_index` 安装档探测＋结构化行）／`world_build.rs`（装配段探测一次→`WorldLaunch.hud_row_selector`＋`HUD-ROW-SELECTOR` 行）／`windowed.rs`（ClientApp 持有＋stations Env＋TipBuildInputs 两处显式 0 升级）／`main.rs`（headless 支 `hud_row_selector: _` 不消费＝显式 0 维持）＋`tests/hud_row_selector_wiring.rs` 3/3。
 - 验证（定向；全量未跑〔多窗口令〕）：cargo check lib/bin 双绿＋同域四套件 hud_sources_wiring 7/7＋hud_emission_wiring_r340 2/2＋wiring2_r342 4/4＋battle_hud_e0333m 16/16＋rustfmt 六件 CLEAN＋行尾守恒（i/lf 全保持）。
 - 沿留移交（R356 起）：①回放闸产品接线（profile 串供给＝启动壳/回放域窗）②在途三取证窗沿留照录③码表 idx10 两面张力归 CAM-EDGE-EV4 在途窗。
+
+## R356（2026-12-15 LEDGER-FIX 战台账重复节修复·补登笔＝第二轮修复提交 cddce946 漏登本节·随 R357 合并补登）
+
+- 修复面＝删 R352 重复份 B（L5175–5181·与份 A L5168–5174 逐字节全等 sha256=521995e4＝OBJDATA-EV R354 观察缺陷）＝修复后真节标题恰 1·总行数 5208→5201；全档节唯一性扫描＝R256×2/R260×2 两对（当时误判为历史重复·R357 订正）。
+- 验证＝构造守卫（两份全等断言＋删后计数恰 1＋行数守卫＋CR=0）；提交 cddce946（1 file·BLOBFILE 自 HEAD blob）＋push。
+
+## R357（2026-12-15 LEDGER-FIX 订正笔·R256/R260 改判）
+
+- **改判**＝R256×2/R260×2 两对**非缺陷**＝合法同轮双节形态（R256＝WSIM-EV13〔对局线取证〕＋CAM-W〔世界相机接线刀〕两窗同班各落一节；R260＝WSIM-W13〔对局线消费〕＋CAM-NOISE〔噪声/旋转纯函数核〕同型——先例＝并行窗同号双节历史形态〔WSIM-EV13/CAM-W·WSIM-W13/CAM-NOISE 实录〕）；R356 节内「登记沿留归后续差异合并修复窗」系**误判撤销**＝零修复需求、两对维持原样。
+- 残余观察＝OBJDATA-EV R354 节正文行（行 5198）行首「## R352：」引用形态＝markdown 标题污染（非真节标题·他窗已落库正文）＝原样维持沿录。
+- 验证＝纯文档零码（cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R358 起）＝①R355 沿留①回放闸产品接线（profile 串供给＝启动壳/回放域窗）②三取证窗（CAM-EDGE-EV4/MINIMAP-NORMBOX-EV/TIP-UPKEEP-EV）沿留照录（其盘面 ev67/ev68 在途件零触碰）③码表 idx10 两面张力归 CAM-EDGE-EV4。
