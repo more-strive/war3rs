@@ -212,8 +212,12 @@ pub(super) fn run_headless(
                 })
                 .transpose()
                 .expect("geoset gpu 构建不应失败（CPU 面已过校验）");
+            // 覆盖层 GPU＝真实投影面（R322 沿留①深度域 reopening 接线，
+            // OVL-FACE-FIX-W 2026-12-14：origin+grid×32.0→view_proj；LEQUAL
+            // +写开＝E-0300 增补十 A record=0——ground/water 同形 write_view_proj
+            // 逐帧重写；窗口化支同形接线点=windowed.rs〔CAM 窗域，本窗零触碰〕）。
             let overlay_gpu = overlay_face.as_ref().map(|o| {
-                TerrainOverlayGpu::new(
+                TerrainOverlayGpu::new_with_projection(
                     &gfx.device,
                     &gfx.queue,
                     &o.mesh,
@@ -221,6 +225,7 @@ pub(super) fn run_headless(
                     &o.plan,
                     &[],
                     0x4e,
+                    o.origin,
                 )
                 .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
             });
@@ -273,6 +278,11 @@ pub(super) fn run_headless(
                 }
                 if let Some(water) = water_gpu.as_ref() {
                     water.write_view_proj(&gfx.queue, &cf.view_proj);
+                }
+                // 覆盖层投影面同源矩阵（R322 沿留①接线；构造期=零矩阵，
+                // 相机缺席=验证面声明域不写）。
+                if let Some(overlay) = overlay_gpu.as_ref() {
+                    overlay.write_view_proj(&gfx.queue, &cf.view_proj);
                 }
                 println!(
                     "CAMERA-GAME attached=1 fov={:.6} near={:.3} far={:.3} eye=({:.3},{:.3},{:.3}) target=({:.3},{:.3},{:.3}) aspect={:.4}",

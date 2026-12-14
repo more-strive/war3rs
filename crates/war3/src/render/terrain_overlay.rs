@@ -114,6 +114,7 @@ mod block_resources;
 mod coverage_source;
 mod gpu;
 mod mesh;
+mod placement;
 mod plan;
 
 pub use block_gpu::*;
@@ -122,4 +123,5 @@ pub use block_resources::*;
 pub use coverage_source::*;
 pub use gpu::*;
 pub use mesh::*;
+pub use placement::*;
 pub use plan::*;

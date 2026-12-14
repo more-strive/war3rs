@@ -54,9 +54,18 @@ pub fn subgrid_corner_z(
 /// None=地图无 wpm/维度依赖缺席（v<11 或原点缺）——调用方显式降级
 /// （诊断地形沿留承载；引擎小地图图像回退支=E-0298 事实⑥后半沿留）。
 /// 计划=非空桶纯色（类=桶号%4 验证面选择，引擎类实参=未决②）。
+///
+/// 覆盖字节源=装载域显式承载：地图域（from_map_file）现行 ground14 色洗
+/// 面（R314）维持＝**放置域切换接线点在档**（R304 修复契约＝装载期空+
+/// 放置戳记域承载——[`OverlayPlacementState`]；源切换待 footprint 位图
+/// SLK 列取证＋在途 geoset 实测件收口，OVL-FACE-FIX-W 2026-12-14 登记）；
+/// 放置域构造=[`OverlayFace::from_coverage`]。
 #[derive(Debug, Clone)]
 pub struct OverlayFace {
     pub subgrid: OverlaySubgrid,
+    /// w3e 头双 float 原点（世界坐标域——GPU 投影面 world 标度承载，
+    /// OVL-FACE-FIX-W 2026-12-14 增设）。
+    pub origin: (f32, f32),
     pub mesh: TerrainOverlayMesh,
     pub plan: OverlayTexturePlan,
 }
@@ -98,12 +107,33 @@ impl OverlayFace {
                 }
             }
         }
+        Self::from_coverage(subgrid, origin, &z_model, cov_sub, 0)
+    }
+
+    /// 覆盖字节注入装配（放置域承载构造＝R304 契约「覆盖网格→mesh 渲染」
+    /// link；OVL-FACE-FIX-W 2026-12-14）。
+    ///
+    /// `coverage_bytes`=子格域覆盖字节（行主序 len=W4×H4——放置域=
+    /// [`OverlayPlacementState::coverage_bytes`] 产出；地图域=from_map_file
+    /// ground14 展开同域）。`pure_color_class`=非空桶纯色类（显式入参，
+    /// 引擎类实参=未决②沿留零缺省注入）。None=覆盖字节长度失配或 z 模型
+    /// 装配失败。
+    pub fn from_coverage(
+        subgrid: OverlaySubgrid,
+        origin: (f32, f32),
+        z_model: &super::super::world_scene::TerrainZModel,
+        coverage_bytes: Vec<u8>,
+        pure_color_class: u8,
+    ) -> Option<Self> {
+        if coverage_bytes.len() != subgrid.width as usize * subgrid.height as usize {
+            return None;
+        }
         let cov = OverlayCoverage {
-            bytes: cov_sub,
+            bytes: coverage_bytes,
             alternate: false,
             dirty_version: false,
         };
-        let z = subgrid_corner_z(&z_model, origin, subgrid);
+        let z = subgrid_corner_z(z_model, origin, subgrid);
         let attrs = vec![[0u8; 12]; z.len()];
         let corners = OverlayCornerSources {
             z: &z,
@@ -115,14 +145,13 @@ impl OverlayFace {
             let b = b as usize;
             if b < OVERLAY_BUCKET_COUNT && plan.buckets[b].is_none() {
                 plan.buckets[b] = Some(OverlayBucketTexture::PureColor {
-                    // 类=声明形 0（色表黑 0x00000000＋α 0x40=25% 暗洗——war3
-                    // 地面拼接过洗观感；引擎类实参=未决②沿留）。
-                    class: 0,
+                    class: pure_color_class,
                 });
             }
         }
         Some(Self {
             subgrid,
+            origin,
             mesh,
             plan,
         })

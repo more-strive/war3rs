@@ -13,9 +13,14 @@ struct Params {
     buckets: array<vec4u, 20>,
     // x=画布宽 y=画布高
     tex: vec4u,
+    // x=origin_x y=origin_y z=子格世界标度(32.0) w=投影模式(0=NDC 验证面)
+    world: vec4f,
 };
 
 @group(0) @binding(0) var<uniform> params: Params;
+// 投影面 view_proj（列主序 clip 矩阵；仅 vs_project 消费——验证面管线
+// 布局不含此 binding，未引用入口不作布局校验）。
+@group(0) @binding(1) var<uniform> view_proj: mat4x4<f32>;
 @group(1) @binding(0) var tex: texture_2d_array<f32>;
 @group(1) @binding(1) var samp: sampler;
 
@@ -33,6 +38,27 @@ fn vs(
     let h = f32(params.grid.y);
     var out: VsOut;
     out.pos = vec4f(grid.x / w * 2.0 - 1.0, 1.0 - grid.y / h * 2.0, 0.0, 1.0);
+    out.bucket = bucket;
+    return out;
+}
+
+// 投影面（真实投影接线＝R322 沿留①深度域 reopening，OVL-FACE-FIX-W
+// 2026-12-14）：顶点 grid.xy=子格整数坐标→世界=origin+grid×32.0
+//（DAT_6fb6a724=0x42000000=32.0 子格域标度，E-0249）；z=顶点 wire @8
+//（世界高度域已采样＋OVERLAY_Z_OFFSET，mesh.rs 装配面）→列主序 clip。
+@vertex
+fn vs_project(
+    @location(0) grid: vec2f,
+    @location(2) z: f32,
+    @location(1) @interpolate(flat) bucket: u32,
+) -> VsOut {
+    var out: VsOut;
+    let world = vec3f(
+        params.world.x + grid.x * params.world.z,
+        params.world.y + grid.y * params.world.z,
+        z,
+    );
+    out.pos = view_proj * vec4f(world, 1.0);
     out.bucket = bucket;
     return out;
 }
@@ -84,8 +110,8 @@ impl std::error::Error for TerrainOverlayGpuError {}
 
 /// 覆盖层顶点 GPU wire stride（grid2f+z f32+attr 12B+桶号 u32=28B）。
 pub const OVERLAY_VERTEX_STRIDE: u64 = 8 + 4 + 12 + 4;
-/// uniform 字节数：grid(16)+clear(16)+buckets(20×16)+tex(16)。
-const PARAMS_BYTES: usize = 16 + 16 + OVERLAY_BUCKET_COUNT * 16 + 16;
+/// uniform 字节数：grid(16)+clear(16)+buckets(20×16)+tex(16)+world(16)。
+const PARAMS_BYTES: usize = 16 + 16 + OVERLAY_BUCKET_COUNT * 16 + 16 + 16;
 
 fn padded_rgba_rows(data: &[u8], width: u32, height: u32) -> Vec<u8> {
     let row = (width * 4) as usize;
@@ -101,6 +127,12 @@ fn padded_rgba_rows(data: &[u8], width: u32, height: u32) -> Vec<u8> {
 }
 
 /// 覆盖层 GPU 管线（顶点 wire=grid xy+z+attr 12B+桶号；逐桶索引绘制）。
+///
+/// 双管线承载（OVL-FACE-FIX-W 2026-12-14）：`pipeline`=NDC 验证面
+/// （Always+写关声明形保持）；`project`＝真实投影面（world=origin+
+/// grid×32.0→view_proj；LEQUAL+写开＝E-0300 增补十 A 地形 pass record=0
+/// 生效域）——构造 [`Self::new_with_projection`] 时在位，[`Self::draw_all`]
+/// 按在场面选择。
 pub struct TerrainOverlayGpu {
     pipeline: wgpu::RenderPipeline,
     params_buffer: wgpu::Buffer,
@@ -113,10 +145,20 @@ pub struct TerrainOverlayGpu {
     format: wgpu::TextureFormat,
     /// 逐桶索引段（累计基；桶序=引擎绘制序 0..19）。
     bucket_ranges: [(u32, u32); OVERLAY_BUCKET_COUNT],
+    /// 真实投影面（None=NDC 验证面专用——`new` 构造形）。
+    project: Option<ProjectFace>,
+}
+
+/// 真实投影面资源（R322 沿留①深度域 reopening 承载）。
+struct ProjectFace {
+    pipeline: wgpu::RenderPipeline,
+    view_buffer: wgpu::Buffer,
+    bind: wgpu::BindGroup,
 }
 
 impl TerrainOverlayGpu {
-    /// 构建覆盖层通道（画布/计划错误构造期拒绝）。
+    /// 构建覆盖层通道（画布/计划错误构造期拒绝）＝NDC 验证面（既有形，
+    /// 签名不变——在途件/既有套件零扰动）。
     ///
     /// `storm406_bits`=E-0252 ③ 采样 flags 承载（显式入参不注入缺省）。
     pub fn new(
@@ -127,6 +169,61 @@ impl TerrainOverlayGpu {
         plan: &OverlayTexturePlan,
         tile_payloads: &[TerrainTexturePayload],
         storm406_bits: u8,
+    ) -> Result<Self, TerrainOverlayGpuError> {
+        Self::build(
+            device,
+            queue,
+            overlay,
+            format,
+            plan,
+            tile_payloads,
+            storm406_bits,
+            None,
+        )
+    }
+
+    /// 构建覆盖层通道·真实投影面（R322 沿留①深度域 reopening；
+    /// OVL-FACE-FIX-W 2026-12-14）。
+    ///
+    /// `origin`=w3e 头双 float 原点（[`OverlayFace::origin`]——世界坐标
+    /// 域）。投影面顶点变换=origin+grid×32.0（子格域标度）→`write_view_proj`
+    /// 列主序 clip 矩阵（geoset/water 同形）；深度态=LEQUAL+写开（E-0300
+    /// 增补十 A：地形 pass record=0→bit2 生效 LEQUAL、bit3 生效 DepthMask
+    /// 写开；覆盖层带=同 pass geoset 族绘制〔E-0252 事实④ FUN_6f12a6a0
+    /// 注册＝E-0268 面② ①→③ 同 pass 序〕，带间 record 切换无证据＝
+    /// 与地面带同态承载，差量记录沿留）。
+    pub fn new_with_projection(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        overlay: &TerrainOverlayMesh,
+        format: wgpu::TextureFormat,
+        plan: &OverlayTexturePlan,
+        tile_payloads: &[TerrainTexturePayload],
+        storm406_bits: u8,
+        origin: (f32, f32),
+    ) -> Result<Self, TerrainOverlayGpuError> {
+        Self::build(
+            device,
+            queue,
+            overlay,
+            format,
+            plan,
+            tile_payloads,
+            storm406_bits,
+            Some(origin),
+        )
+    }
+
+    /// 构建共体（`origin=None`=NDC 验证面专用）。
+    fn build(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        overlay: &TerrainOverlayMesh,
+        format: wgpu::TextureFormat,
+        plan: &OverlayTexturePlan,
+        tile_payloads: &[TerrainTexturePayload],
+        storm406_bits: u8,
+        origin: Option<(f32, f32)>,
     ) -> Result<Self, TerrainOverlayGpuError> {
         let (canvas, mapping) =
             overlay_bucket_canvases(plan, tile_payloads).map_err(TerrainOverlayGpuError::Canvas)?;
@@ -144,6 +241,14 @@ impl TerrainOverlayGpu {
         let tex_off = 16 + 16 + OVERLAY_BUCKET_COUNT * 16;
         params[tex_off..tex_off + 4].copy_from_slice(&tw.to_le_bytes());
         params[tex_off + 4..tex_off + 8].copy_from_slice(&th.to_le_bytes());
+        let world_off = tex_off + 16;
+        if let Some((ox, oy)) = origin {
+            params[world_off..world_off + 4].copy_from_slice(&ox.to_le_bytes());
+            params[world_off + 4..world_off + 8].copy_from_slice(&oy.to_le_bytes());
+            params[world_off + 8..world_off + 12]
+                .copy_from_slice(&SUBCELL_WORLD_SCALE.to_le_bytes());
+            params[world_off + 12..world_off + 16].copy_from_slice(&1.0_f32.to_le_bytes());
+        }
         let params_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("war3-overlay-params"),
             size: PARAMS_BYTES as u64,
@@ -278,6 +383,18 @@ impl TerrainOverlayGpu {
                 shader_location: 1,
             },
         ];
+        let blend_state = wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::SrcAlpha,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::One,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                operation: wgpu::BlendOperation::Add,
+            },
+        };
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("war3-overlay-pipeline"),
             layout: Some(&pipeline_layout),
@@ -300,18 +417,7 @@ impl TerrainOverlayGpu {
                     // 引擎 alpha 色洗（R291：α表 DAT_6fa54518={0x40,0x80,0xc0,0xff}
                     // 消费＝SRC_ALPHA,ONE_MINUS_SRC_ALPHA〔E-0234 档 1/2=Alpha；
                     // FUN_6f12a6a0 施加参 mode=2〕；旧 blend:None=不透明＝R269 黑覆根因）。
-                    blend: Some(wgpu::BlendState {
-                        color: wgpu::BlendComponent {
-                            src_factor: wgpu::BlendFactor::SrcAlpha,
-                            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-                            operation: wgpu::BlendOperation::Add,
-                        },
-                        alpha: wgpu::BlendComponent {
-                            src_factor: wgpu::BlendFactor::One,
-                            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-                            operation: wgpu::BlendOperation::Add,
-                        },
-                    }),
+                    blend: Some(blend_state.clone()),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
             }),
@@ -332,6 +438,125 @@ impl TerrainOverlayGpu {
             multisample: wgpu::MultisampleState::default(),
             multiview_mask: None,
             cache: None,
+        });
+        // 真实投影面（R322 沿留①深度域 reopening；origin 在场才建——
+        // `new` 验证面构造零增量）。
+        let project = origin.map(|_| {
+            let view_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("war3-overlay-viewproj"),
+                size: 64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let project_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("war3-overlay-project-bgl"),
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        // params=VS（world 域）＋FS（桶映射/clear 域）双段
+                        // 消费——投影面布局须含 FRAGMENT 可见。
+                        visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Buffer {
+                            ty: wgpu::BufferBindingType::Uniform,
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
+                        count: None,
+                    },
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::VERTEX,
+                        ty: wgpu::BindingType::Buffer {
+                            ty: wgpu::BufferBindingType::Uniform,
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
+                        count: None,
+                    },
+                ],
+            });
+            let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("war3-overlay-project-bg"),
+                layout: &project_bgl,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: params_buffer.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: view_buffer.as_entire_binding(),
+                    },
+                ],
+            });
+            let project_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("war3-overlay-project-pl"),
+                bind_group_layouts: &[Some(&project_bgl), Some(&layer_bgl)],
+                immediate_size: 0,
+            });
+            let project_attrs: Vec<wgpu::VertexAttribute> = vec![
+                wgpu::VertexAttribute {
+                    format: wgpu::VertexFormat::Float32x2,
+                    offset: 0,
+                    shader_location: 0,
+                },
+                wgpu::VertexAttribute {
+                    format: wgpu::VertexFormat::Uint32,
+                    offset: 24,
+                    shader_location: 1,
+                },
+                wgpu::VertexAttribute {
+                    format: wgpu::VertexFormat::Float32,
+                    offset: 8,
+                    shader_location: 2,
+                },
+            ];
+            let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("war3-overlay-project-pipeline"),
+                layout: Some(&project_layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some("vs_project"),
+                    compilation_options: Default::default(),
+                    buffers: &[Some(wgpu::VertexBufferLayout {
+                        array_stride: OVERLAY_VERTEX_STRIDE,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &project_attrs,
+                    })],
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some("fs"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format,
+                        blend: Some(blend_state.clone()),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                primitive: wgpu::PrimitiveState {
+                    cull_mode: None,
+                    ..Default::default()
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: wgpu::TextureFormat::Depth24Plus,
+                    // 投影面深度态（E-0300 增补十 A：地形 pass record=0→
+                    // bit2 生效=glDepthFunc LEQUAL、bit3 生效=DepthMask 写开
+                    // ——覆盖层带与地面带同 pass 同态承载，带间差量沿留）。
+                    depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                    depth_write_enabled: Some(true),
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: wgpu::MultisampleState::default(),
+                multiview_mask: None,
+                cache: None,
+            });
+            ProjectFace {
+                pipeline,
+                view_buffer,
+                bind,
+            }
         });
 
         // 顶点 wire：grid xy @0（投影面）+z f32 @8+attr 12B @12（PTYP=2
@@ -392,6 +617,7 @@ impl TerrainOverlayGpu {
             _sampler: sampler,
             format,
             bucket_ranges,
+            project,
         })
     }
 
@@ -403,10 +629,51 @@ impl TerrainOverlayGpu {
         self.bucket_ranges[OVERLAY_BUCKET_COUNT - 1].1
     }
 
-    /// 全桶绘制（桶序 0..19=引擎逐桶序；空段跳过）。
+    /// 投影面在位否（`new_with_projection` 构造形=true）。
+    pub fn has_projection(&self) -> bool {
+        self.project.is_some()
+    }
+
+    /// 顶点变换矩阵更新（列主序 clip 矩阵——geoset/water `write_view_proj`
+    /// 同形；对局相机逐帧重写为同源 view_proj）。投影面缺席（`new` 构造形
+    /// ＝NDC 验证面）=零操作（调用方显式声明面）。
+    pub fn write_view_proj(&self, queue: &wgpu::Queue, view_proj: &[f32; 16]) {
+        let Some(p) = self.project.as_ref() else {
+            return;
+        };
+        let mut out = Vec::with_capacity(64);
+        for f in view_proj {
+            out.extend_from_slice(&f.to_le_bytes());
+        }
+        queue.write_buffer(&p.view_buffer, 0, &out);
+    }
+
+    /// 全桶绘制（桶序 0..19=引擎逐桶序；空段跳过）。投影面在位=投影管线
+    /// （bind0=project 组〔params+view_proj〕）；缺席=NDC 验证面（既有形）。
     pub fn draw_all(&self, pass: &mut wgpu::RenderPass<'_>) {
+        match self.project.as_ref() {
+            Some(p) => {
+                pass.set_pipeline(&p.pipeline);
+                pass.set_bind_group(0, &p.bind, &[]);
+            }
+            None => {
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &self.params_bind, &[]);
+            }
+        }
+        self.draw_buckets(pass);
+    }
+
+    /// NDC 验证面强制绘制（oracle 直绘专用——投影构造形下 `draw_all` 的
+    /// 面选择不影响离屏 oracle 语义，既有字节面保持）。
+    fn draw_all_validation(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &self.params_bind, &[]);
+        self.draw_buckets(pass);
+    }
+
+    /// 桶序发射体（管线/bind0 选择后的共体）。
+    fn draw_buckets(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_bind_group(1, &self.layer_bind, &[]);
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
@@ -490,7 +757,9 @@ impl TerrainOverlayGpu {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            self.draw_all(&mut pass);
+            // 验证面强制（oracle 语义与构造形无关——投影构造形下仍走 NDC
+            // 直绘，既有字节面保持）。
+            self.draw_all_validation(&mut pass);
         }
         let bytes_per_row = width * 4;
         let padded = bytes_per_row.next_multiple_of(256);
