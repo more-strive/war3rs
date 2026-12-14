@@ -682,6 +682,44 @@
 //!   域窗本窗零触碰）＋`FUN_6f24d8a0` 133B 语义精化（type5|type9 视野共享圈内 0..11
 //!   槽全 `[+0x268]!=0`→`[+0x20]|=2` 否则 `&=~2`）。`request_queue.rs`/motion 系＝
 //!   EV32 无该域新面＝零改动登记。本节纯登记零行为。
+//! ㉘ **EV33 定谳面消费＝总账（WSIM-W30 纯消费注记级 R327〔开工 fetch 后 HEAD
+//!   c4fdfe67＝WSIM-EV33 R326 落库提交；台账末节实读 R326＝任务书预判顺延零撞号；
+//!   班中 HEAD 前移逐笔现读核归属均零涉本窗触及件〕；单源＝`docs/evidence/e0340.md`
+//!   增补二十三①..⑨（EV33 无 `e0250.md` 增补节＝`e0250.md` 本窗零触碰登记）；
+//!   零 REA job 零新 E-ID 零行为改动）**＝**①`'maxl'` 门未命中侧双通道全闭＋
+//!   `CCustomUpgradeData` vftable 与 `vt+0x4` 孪生体（`economy.rs` EV33 承载段同步
+//!   ＝收口 ㉗段①句尾「否则 `FUN_6f6cdf50`」与 ㉖段③「`"maxlevel"` 求和」链尾）**
+//!   ＝`FUN_6f6cdf50` 102B 回退体全闭（`[+0x28]` 父库门→`FUN_6f6ddd80(&key,0)` 在场
+//!   →递归 `FUN_6f6d0260`；默认路径 `FUN_6f6cd480` id 映射→`vt+0x8`→`FUN_6f6cdfc0`
+//!   栈参穿透；caller 双通道 1:1 恰 2 站 {`0x6f6d02a9`,`0x6f6e470c`}＝E8/E9/盘外
+//!   dword 三通道）＋`FUN_6f6d0090` 364B 19bb 自定义表查址核全闭（三级 id 查址
+//!   `FUN_6f6cc790`/`FUN_6f6cb5e0`＋父库建槽 `FUN_6f6dc120`/`FUN_6f6c9dd0` 映射对＋
+//!   字段查址 `FUN_6f6cc580` 24B 步长＋建 0x418B 记录 `FUN_6f6dc190`→返
+//!   `idx*0x418+[desc+0x10]`；callers 16 站）＋`FUN_6f6e4700` 69B int 设置器（读-改-
+//!   仅变写 `record[+0x10]`＋置脏 `[+0x24]=1`）＋`FUN_6f6cdfc0` 247B 基表值读/应用尾
+//!   （`type==0x24` 例外门＋1KB 文本缓冲＋`FUN_6f6de410` 槽号＋`FUN_6f6ce0c0` 型
+//!   转换/记录对象 `vt+0x8` 写值）＋`CCustomUpgradeData::vftable=0x6fa4de9c` 三通道
+//!   定谳（工厂 asm＋跳转表字节＋getter 返 6；**CCustomData 七族 vtable 常量全表**
+//!   {Unit `ddec`/Item `de14`/Destructable `dec4`/Doodad `deec`/Ability `de44`/Buff
+//!   `de6c`/Upgrade `de9c`}，Ghidra 工厂伪码 case5/6 源行互换＝字节定谳）＋
+//!   `vt+0x4` 孪生体 `FUN_6f6dd7c0`/`FUN_6f6dd780` 56B（键 {id, DAT_6fbed3d0/3cc,
+//!   0,0,0}→尾调 `FUN_6f6d0260`；递归有界）＋field 常量装载期定谳
+//!   DAT_6fbed3cc=0x76656C61（LSB 先 'alev'）/DAT_6fbed3d0=0x6C766C67（'glvl'）
+//!   （writers `FUN_6f017800`/`FUN_6f017a00` 43B＋`.rdata 0x6f950808/80c` 动态 init
+//!   表槽；文件像 0＝`.data` 虚尾 E-0269 先例同型）＋`vt+0x18` getter 三件（Upgrade
+//!   `FUN_6f6962b0` 返 6/Ability `FUN_6f696250` 返 4/Unit `FUN_6f6962a0` 恒 0）＝门
+//!   `∈{4,6}` 语义逐字节钉死（Unit 侧不可达）＋`vt+0x8` 懒单例访问器
+//!   {`0x6f695cc0`→`FUN_6f7062d0`, `0x6f695c60`→`FUN_6f700560`}（`Ordinal_401`
+//!   (0x224, WEUtilities.cpp) 分配 548B→ctor `FUN_6f6c05f0`/`FUN_6f6bf480`）＝
+//!   **语义总收口：'maxl' 门＝maxlevel 请求→能力 Levels/升级 Growth Levels 实存
+//!   字段转译闭环**。**②域界外只登记**＝R326 沿留①②③维持（`FUN_6f6cdfc0` 依赖族
+//!   六件 {`FUN_6f6e6090`,`FUN_6f6c62f0`,`FUN_6f6cdb70`,`FUN_6f6cae10`,
+//!   `FUN_6f6de410`,`FUN_6f6ce0c0`}＋元数据库单例 ctor 两件 {`FUN_6f6c05f0`,
+//!   `FUN_6f6bf480`}＋`FUN_6f6e1740` 等值短路支＋4CC 键双约定对合〔LSB 先机器形 vs
+//!   'maxl' MSB 先字面；SLK 列 intern 取序归 E-0229 解析域〕）＝证据侧按需项本窗只
+//!   登记不消费（详目见台账 R326 节沿留移交）。`predicates.rs`/`request_queue` 系
+//!   （第四轮拆分后 `world_sim_sub/request_queue/` 子模块群）/motion 系＝EV33 无该域
+//!   新面＝零改动登记。本节纯登记零行为。
 
 use std::collections::BTreeMap;
 

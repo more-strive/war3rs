@@ -320,6 +320,72 @@
 //! `vt+0x4(key[+0])` 返等级上限，否则回退 `FUN_6f6cdf50(&key)`（对照 `FUN_6f6d02c0`
 //! 回退 `FUN_6f6ce1d0`）＝上段①③「`"maxlevel"` 求和」链尾自定义表兜底读法定谳。
 //! 本节纯登记零行为。
+//! **EV33 定谳面消费＝`'maxl'` 门未命中侧双通道全闭＋`CCustomUpgradeData` vftable
+//! 与 `vt+0x4` 孪生体（WSIM-W30 纯消费注记级 R327〔开工 fetch 后 HEAD c4fdfe67＝
+//! WSIM-EV33 R326 落库提交；台账末节实读 R326＝任务书预判顺延零撞号；班中 HEAD
+//! 前移逐笔现读核归属均零涉本窗触及件〕，2026-12-14；单源＝`docs/evidence/e0340.md`
+//! 增补二十三①..⑨，零行为改动）**＝上段 EV32「否则回退 `FUN_6f6cdf50(&key)`」指认
+//! 展开（上段原文不回改，以本段展开为准）＝EV32 增补二十二③「兜底读法」未命中侧
+//! 双通道自此全闭。**①`FUN_6f6cdf50`（102B `[0x6f6cdf50,0x6f6cdfb5)` 4 块）＝未命中
+//! 回退体全闭**＝`[+0x28]` 父库门（基构造体 `FUN_6f6bf790` 置零＝`CCustomObjectData`
+//! 布局 `[+0x24]` 脏旗/`[+0x28]` 父库）→父库在场 `FUN_6f6ddd80(&key,0)` 在场检查→
+//! 命中递归 `FUN_6f6d0260(&key)`；默认路径＝20B 键复制→键首 dword `FUN_6f6cd480`
+//! （58B，24B 步长父 4CC 映射，EV32 在档）换算基 id→`vt+0x8(&mapped_key)`→
+//! `FUN_6f6cdfc0`（`&mapped_key` 栈参穿透）；caller 双通道 1:1 恰 2 站
+//! {`0x6f6d02a9`∈`FUN_6f6d0260`, `0x6f6e470c`∈`FUN_6f6e4700`}＝E8=2/E9=0/盘外
+//! dword=0 三通道。**②`FUN_6f6d0090`（364B `[0x6f6d0090,0x6f6d01fb)` 19 块）＝
+//! 自定义表查址核全闭**＝三级 id 查址（`FUN_6f6cc790` 表一 `[+0xc]`/`FUN_6f6cb5e0`
+//! 表二 `[+0x1c]`）→两未中且建槽旗：`FUN_6f6d57e0` 域判→`FUN_6f6dc120` 表一建槽
+//! `[+0x4]`/父库在场 `FUN_6f6c9dd0`＋`FUN_6f6cd480` 映射对表二建槽 `[+0x14]`（均置
+//! 脏 `[+0x24]=1`）；id 命中→id 描述符 **24B 步长** `[表基+idx*0x18]`→
+//! `FUN_6f6cc580` 字段查址→未中且建槽旗：`FUN_6f6dc190` 建 **0x418B 记录**
+//! （`rec[0]=field/rec[4]=FUN_6f6ce870(field)/rec[8]=key[3]/rec[0xC]=key[2]/
+//! rec[0x410]=DAT_6fbb81d4` 全局缺省）→返 `idx*0x418+[desc+0x10]`（命中通道
+//! `FUN_6f6d0260` 直取 `[entry+0x10]`＝值 dword）；callers 16 站全表在档（raw
+//! ev33-a [8]）。**③`FUN_6f6e4700`（69B 5bb）＝int 设置器＝「读-改-仅变写＋脏旗」
+//! 形**＝`FUN_6f6cdf50(&key)` 现值读→等值短路 `FUN_6f6e1740`（体未闭＝沿留）→
+//! 不等 `FUN_6f6d0090(&key,1)` 建槽→`record[+0x10]!=param_2` 才写 `[+0x10]=param_2`
+//! 并置脏 `[this+0x24]=1`。**④`FUN_6f6cdfc0`（247B 6bb）＝基表值读/应用尾**＝
+//! `FUN_6f6e6090(field)`＋`FUN_6f6c62f0` 有效门（`type==0x24` 例外）→
+//! `FUN_6f6cae10(&key, buf[1024], 0x400, 1)` 基表字段文本→无记录 `FUN_6f6de410`
+//! 槽号（-1→0）→`FUN_6f6ce0c0` 型转换返值；有记录走记录对象 `vt+0x8` 写值＋
+//! `[+0x1cc]` 暂存恢复。**⑤`CCustomUpgradeData::vftable=0x6fa4de9c` 三通道定谳**＝
+//! 工厂 asm `case6` 块 `0x6f69575e`→`0x6f69578e MOV [ESI],0x6fa4de9c`＋跳转表字节
+//! `dword[0x6f695884+6*4]=0x6f69575e`＋`vt+0x18` getter 返 6 互证；**CCustomData
+//! 七族 vtable 常量全表** {Unit `0x6fa4ddec`/Item `0x6fa4de14`/Destructable
+//! `0x6fa4dec4`/Doodad `0x6fa4deec`/Ability `0x6fa4de44`/Buff `0x6fa4de6c`/Upgrade
+//! `0x6fa4de9c`} 各 10 槽 0x28 步距尾槽跨族共享；Ghidra 工厂伪码 case5/case6 源行
+//! 互换＝以跳转表字节＋getter 返值定谳。**⑥`vt+0x4` 孪生体全闭**＝`FUN_6f6dd7c0`
+//! （Upgrade 槽 56B `RET 0x4`）＝20B 栈键 {id, **DAT_6fbed3d0**, 0,0,0}→尾调
+//! `FUN_6f6d0260`（this 透传）；`FUN_6f6dd780`（Ability 槽，逐指令孪生）＝
+//! DAT_6fbed3cc；递归有界＝键 field≠'maxl'，二次入 `FUN_6f6d0260` 走
+//! `FUN_6f6d0090` 命中/回退通道不再触门。**⑦运行期 field 常量静态定谳**＝
+//! `DAT_6fbed3cc`/`DAT_6fbed3d0` 文件像 0（`.data` rawsz=0x5f000<VA 偏移 0x943cc
+//! 零填充虚尾＝E-0269 先例同型）；装载期动态 init 直线 writer `FUN_6f017800`（43B）
+//! imm `0x616C6576`→`MOV [0x6fbed3cc],EAX`＝**DAT_6fbed3cc=0x76656C61（LSB 先
+//! 'alev'）**；`FUN_6f017a00`（43B）imm `0x676C766C`→**DAT_6fbed3d0=0x6C766C67
+//! （'glvl'）**；两 writer .text E8/E9 census=0、各恰一 dword 引用＝相邻 `.rdata
+//! 0x6f950808/0x6f95080c` 动态初始化表槽（模块装载期执行＝值确定性成立）。**⑧
+//! `vt+0x18` 型别 getter 三件钉死门语义**＝Upgrade `FUN_6f6962b0` `MOV EAX,6;RET`/
+//! Ability `FUN_6f696250` `MOV EAX,4;RET`/Unit `FUN_6f6962a0` `XOR EAX,EAX;RET`
+//! （33 形）＋Unit `vt+0x4`＝`FUN_6f696100` 恒零桩 `RET 0x4`＝门 `∈{4,6}`＝「this
+//! 是 CCustomAbilityData/CCustomUpgradeData」逐字节定谳（Unit 侧不可达）。**⑨
+//! `vt+0x8`＝懒单例访问器（非基读体）**＝`0x6f695cc0`（E9→`FUN_6f7062d0` 133B）/
+//! `0x6f695c60`（E9→`FUN_6f700560` 133B）：`DAT_6fbed4bc`/`DAT_6fbed4b4` 懒惰时
+//! `Ordinal_401(0x224, "…WEUtilities.cpp", 0xd6e/0xd6c)` 分配 548B→ctor
+//! `FUN_6f6c05f0`（Upgrade 元数据库）/`FUN_6f6bf480`（Ability）→写单例槽；`&key`
+//! 栈参穿透成 `FUN_6f6cdfc0(singleton,&mapped_key)`（1 参 thiscall 无清栈）。
+//! **语义总收口（`'maxl'` 门全链定谳）**＝`FUN_6f6d0260(key{id,'maxl',…})` 未命中且
+//! this∈{Ability,Upgrade}→`vt+0x4(id)`→键 {id, LSB-first('alev'/'glvl')} 复入→
+//! 命中自定义记录返 `[rec+0x10]`；未命中→`FUN_6f6cdf50`：父库在场且 `FUN_6f6ddd80`
+//! 在场→父库递归；否则 `FUN_6f6cd480` id 映射→`vt+0x8` 元数据库单例→`FUN_6f6cdfc0`
+//! 基表读（1KB 文本缓冲＋`FUN_6f6ce0c0` 型转换）＝「maxlevel 请求→能力 Levels/
+//! 升级 Growth Levels 实存字段转译」闭环＝㉖段③「`"maxlevel"` 求和」链尾自定义表
+//! 兜底读法全链定谳。依赖族沿留（证据侧 R326 沿留①②③维持，本窗只登记不消费）＝
+//! `FUN_6f6cdfc0` 依赖族深体 {`FUN_6f6e6090`,`FUN_6f6c62f0`,`FUN_6f6cdb70`,
+//! `FUN_6f6cae10`,`FUN_6f6de410`,`FUN_6f6ce0c0`}＋元数据库单例 ctor
+//! {`FUN_6f6c05f0`,`FUN_6f6bf480`}＋`FUN_6f6e4700` 等值短路支 `FUN_6f6e1740` 体＝
+//! 低优按需。本节纯登记零行为。
 
 /// 资源 id（db90 第一参；金木包装 db10/db50 的内部 id）。
 pub mod res {
