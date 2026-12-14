@@ -339,7 +339,7 @@ pub struct HudRuntime {
 
 // ── 子模块注记：HudRuntime 的绑定族、对局结果对话框族与首帧装配以分文件 impl 承载；资源链常量、结构体、访问器、槽3 桥与自由辅助函数留根 ──
 mod bind;
-mod first_frame;
+pub mod first_frame;
 mod result_dialog;
 
 impl HudRuntime {
@@ -377,6 +377,19 @@ impl HudRuntime {
     /// 读纹理字节（链首中=覆盖序；渲染消费面——解析重映射后的真实路径
     /// 即可直接读取）。
     pub fn read_texture_bytes(&mut self, path: &str) -> std::io::Result<Vec<u8>> {
+        for (_source, arc) in self.archives.iter_mut() {
+            if let Ok(data) = arc.read_file(&self.crypt, path.as_bytes()) {
+                return Ok(data);
+            }
+        }
+        Err(std::io::Error::other(format!("链四档全不命中：{path}")))
+    }
+
+    /// 读档案文件原始字节（链首中=覆盖序；泛化读面——纹理域见
+    /// [`Self::read_texture_bytes`]；HUD-EMIT-W R342 消费＝字体域
+    /// `Fonts\\*.ttf` 供给，menuflow 装配核
+    /// `assemble_font_reads` 读取闭包注入）。
+    pub fn read_bytes(&mut self, path: &str) -> std::io::Result<Vec<u8>> {
         for (_source, arc) in self.archives.iter_mut() {
             if let Ok(data) = arc.read_file(&self.crypt, path.as_bytes()) {
                 return Ok(data);

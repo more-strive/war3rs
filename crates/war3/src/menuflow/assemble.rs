@@ -33,7 +33,9 @@ use super::{HOST_H, HOST_W};
 // （单函数）与根常量、安装根辅助留根；对外路径经再导出零变更 ──
 mod art;
 mod audio;
-mod font;
+/// 字体装配核（fontraster 门内；HUD-EMIT-W R342 起对局入口复用
+/// `assemble_font_reads`——读取闭包注入单源）。
+pub mod font;
 mod init;
 
 use art::*;

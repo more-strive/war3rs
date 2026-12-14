@@ -12,11 +12,21 @@ pub(super) fn assemble_font(
     chain: &mut ArchiveChain,
     gamedir: &Path,
 ) -> Result<FontRuntime, String> {
+    let mut read = |name: &str| chain_read(chain, gamedir, name);
+    assemble_font_reads(&mut read)
+}
+
+/// 装配核（读取闭包注入——E-0105 FRIZQT 锚＋主/CJK/chat 三族 face＋cache/
+/// atlas＋probe 全族；调用方供给档案读取面：menuflow=chain_read、HUD 对局
+/// =`HudRuntime::read_bytes`——HUD-EMIT-W R342 单源承载，装配逻辑零复制）。
+#[cfg(feature = "fontraster")]
+pub fn assemble_font_reads(
+    read: &mut dyn FnMut(&str) -> std::io::Result<Vec<u8>>,
+) -> Result<FontRuntime, String> {
     use crate::font::raster::{Align, FreetypeLibrary};
     use crate::loader::installroot::{hex_lower, Sha256};
 
-    let ttf = chain_read(chain, gamedir, "Fonts\\FRIZQT__.TTF")
-        .map_err(|e| format!("Fonts\\FRIZQT__.TTF: {e}"))?;
+    let ttf = read("Fonts\\FRIZQT__.TTF").map_err(|e| format!("Fonts\\FRIZQT__.TTF: {e}"))?;
     if ttf.len() != FRIZQT_LEN {
         return Err(format!(
             "FRIZQT__.TTF len {} != E-0105 anchor {FRIZQT_LEN}",
@@ -74,7 +84,7 @@ pub(super) fn assemble_font(
     // `DAT_6fbb9ca8!=0` 字体名覆写死支的运行期真值；FDF 帧名 miss→dfst
     // 接管）。尺寸锚=e0275① 资源面 dfst-m3u.ttf=6221576B；装载失败=结构化
     // 行降级回 FRIZQT（豆腐面如实）。
-    let cjk_cache = match chain_read(chain, gamedir, "Fonts\\dfst-m3u.ttf") {
+    let cjk_cache = match read("Fonts\\dfst-m3u.ttf") {
         Ok(bytes) if bytes.len() == 6_221_576 => match lib.new_memory_face(bytes.to_vec()) {
             Ok(face) => {
                 let leaked: &'static mut std::cell::RefCell<
@@ -131,7 +141,7 @@ pub(super) fn assemble_font(
         ("Fonts\\tt5500m_.ttf", 5_034_348),
         ("Fonts\\DFHeiMd.ttf", 1_603_592),
     ]
-    .map(|(path, len)| match chain_read(chain, gamedir, path) {
+    .map(|(path, len)| match read(path) {
         Ok(bytes) if bytes.len() == len => match lib.new_memory_face(bytes) {
             Ok(face) => {
                 let cell: &'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>> =

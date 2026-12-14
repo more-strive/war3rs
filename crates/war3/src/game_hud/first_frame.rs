@@ -258,4 +258,43 @@ impl HudRuntime {
         };
         (list, stats)
     }
+
+    /// 发射域帧面（HUD-EMIT-W R342 消费入口）：资源栏宿主矩形屏上锚＝
+    /// `first_frame_anchored_rect("ResourceBarFrame",…)`（E-0333 C-EV10-5
+    /// 锚 2↔2＋`ResourceBar.fdf` 0.33828125×0.0218 经 `UiScale::from_host`，
+    /// R329 落码面）经 **LayoutRect→屏像素转换**（`layout_rect_to_screen_px`
+    /// ——engine y-up `c=[底,左,顶,右]` → emission `anchor_point_px` y-down
+    /// `[x0,y0,x1,y1]`）。`ui_scale`/`y_scale`＝`UiScale::from_host`
+    /// （E-0235 x=W/0.8、y=H/0.6）。绑定缺席（未 bind/未建树）＝`None`
+    /// 结构化缺席——调用方 `EmissionInputs::absent()` 如实。
+    pub fn resource_bar_emission_frame(&self) -> Option<HudEmissionFrame> {
+        let host = LayoutRect {
+            c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
+        };
+        let scale = UiScale::from_host(&host);
+        let rect = self.first_frame_anchored_rect("ResourceBarFrame", host, scale)?;
+        Some(HudEmissionFrame {
+            host_px: layout_rect_to_screen_px(rect.c, self.ctx.height as f32),
+            ui_scale: scale.x,
+            y_scale: scale.y,
+        })
+    }
+}
+
+/// 发射域帧面（屏像素坐标；HUD-EMIT-W R342）。
+pub struct HudEmissionFrame {
+    /// 资源栏宿主矩形 `[x0,y0,x1,y1]`（屏坐标，顶行在上——emission
+    /// `anchor_point_px` 序）。
+    pub host_px: [f32; 4],
+    /// UI 单尺度（`UiScale.x`＝W/0.8）。
+    pub ui_scale: f32,
+    /// 全局 Y 尺度（`UiScale.y`＝H/0.6）。
+    pub y_scale: f32,
+}
+
+/// engine 矩形（`LayoutRect c=[底0,左0,顶高,右宽]`——first_frame 域 y-up
+/// 形）→ 屏像素矩形 `[x0,y0,x1,y1]`（y-down，emission 域）。`screen_h`＝
+/// 上下文高度（y 翻转基准）。纯函数（套件 T1 向量域）。
+pub fn layout_rect_to_screen_px(c: [f32; 4], screen_h: f32) -> [f32; 4] {
+    [c[1], screen_h - c[2], c[3], screen_h - c[0]]
 }

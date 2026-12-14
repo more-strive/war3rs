@@ -4,10 +4,14 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use war3::devchain::backend::{nearest_mode, ModePrefs, ModeRecord};
+#[cfg(feature = "fontraster")]
+use war3::font::misc_ui::ChatFontFace;
 use war3::frame_driver::FrameDriver;
 use war3::game_hud::HudRuntime;
 use war3::game_input::winit_host::WinitInputHost;
 use war3::glue::evtrt::ActivateGate;
+#[cfg(feature = "fontraster")]
+use war3::menuflow::runtime::FontRuntime;
 use war3::netcmd::SendGateReadings;
 use war3::render::frame3d::{PoseRef, WorldModels};
 use war3::render::terrain_geoset_gpu::TerrainGeosetGpu;
@@ -15,6 +19,8 @@ use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
 use war3::render::world_scene::{
     build_world_models_gpu, UnitPoseLayer, WorldModelsGpu, WorldScene,
 };
+#[cfg(feature = "fontraster")]
+use war3::render::AtlasGlyphProvider;
 use war3::render::{
     derive_present_mode, derive_surface_config, select_adapter_index, upload_rgba8_mips, wgpu,
     Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR, WINDOW_TITLE,
@@ -286,13 +292,25 @@ pub(super) struct ClientApp {
     last_camera_line: Option<String>,
     /// 上帧入口时间戳（补间推进 dt 供给；None=首帧零推进，CAM-TWEEN）。
     last_step_ts: Option<i32>,
+    /// 对局字体栈（fontraster 门内；HUD-EMIT-W R342——装配核
+    /// `assemble_font_reads` 读取闭包注入 `HudRuntime::read_bytes`；None=
+    /// 门关/装载失败＝发射文本域缺席如实）。
+    #[cfg(feature = "fontraster")]
+    font: Option<FontRuntime>,
+    /// 图集页 GPU 纹理（追加式——`quad.texture` 下标直索引
+    /// `hud_textures`，encode.rs:144 前置检；页只增不下撤＝atlas 页
+    /// 追加不变式）。
+    atlas_gpu: Vec<wgpu::Texture>,
+    /// 已上传图集页数（增量上传基线；fontraster 门内增量上传段消费）。
+    #[cfg(feature = "fontraster")]
+    atlas_pages_uploaded: usize,
 }
 
 impl ClientApp {
     /// `window`＝世界窗口来源（自建／复用菜单窗口，见 [`WindowSource`]）。
     fn new(
         driver: FrameDriver<ClientHost>,
-        hud: HudRuntime,
+        mut hud: HudRuntime,
         geoset_face: Option<GeosetFaceCpu>,
         overlay_face: Option<OverlayFace>,
         splat_face: Option<SplatStripFace>,
@@ -303,6 +321,23 @@ impl ClientApp {
         mode_prefs: Option<ModePrefs>,
         window: WindowSource,
     ) -> Self {
+        // 对局字体栈（fontraster 门内；HUD-EMIT-W R342——装配核单源
+        // `assemble_font_reads`，读取面=`HudRuntime::read_bytes` 链首中）。
+        #[cfg(feature = "fontraster")]
+        let font = {
+            let mut read = |name: &str| hud.read_bytes(name);
+            match war3::menuflow::assemble::font::assemble_font_reads(&mut read) {
+                Ok(f) => Some(f),
+                Err(msg) => {
+                    println!("HUD-FONT-MISSING detail={msg}");
+                    None
+                }
+            }
+        };
+        #[cfg(not(feature = "fontraster"))]
+        let font: Option<()> = None;
+        #[cfg(not(feature = "fontraster"))]
+        let _ = &font;
         let mut tally = Tally::default();
         tally.exit_reason = "window-close";
         let strip = match splat_face.as_ref() {
@@ -348,6 +383,11 @@ impl ClientApp {
             last_emission: None,
             last_camera_line: None,
             last_step_ts: None,
+            #[cfg(feature = "fontraster")]
+            font,
+            atlas_gpu: Vec::new(),
+            #[cfg(feature = "fontraster")]
+            atlas_pages_uploaded: 0,
         }
     }
 
@@ -399,8 +439,13 @@ impl ClientApp {
         // 拷出快照/缺席=显式空投影）→ 相位/资源读数/结果码投影 → 发射级
         // （HUD-SESSION-W：缺省域=发射显式输入域〔字形/纹理/鼠标/宿主矩形
         // ——R140 登记〕未收口=零发射记录如实）→ 首帧面。变化才打印（逐帧
-        // 面抑制；行=接线/发射报告结构化单行）。
-        let (list, stats) = {
+        // 面抑制；行=接线/发射报告结构化单行）。HUD-EMIT-W R342：发射级
+        // 从缺席态接线——真供给域（几何=resource_bar_emission_frame／文本=
+        // station_texts／FPS 站显式源）在 cache.refresh 之后走 `link.emit`
+        // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
+        // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
+        #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
+        let (mut list, stats, readout) = {
             let domain: ResourceProjection = session_hud::domain_snapshot(
                 self.driver.chain_mut(),
                 &session_hud::domain_slots(self.local_slot, None),
@@ -413,19 +458,136 @@ impl ClientApp {
                 println!("{line}");
                 self.last_wiring = Some(line);
             }
+            let (list, stats) = self.hud.first_frame();
+            (list, stats, wiring.readout)
+        };
+        self.tally.last_quads = stats.quads;
+        self.cache.refresh(&mut self.hud, &list);
+        #[cfg(not(feature = "fontraster"))]
+        let _ = &readout;
+        let Some(gfx) = self.gfx.as_mut() else {
+            return;
+        };
+        // ─────────────────────────
+        // 发射级接线（HUD-EMIT-W R342）：真供给域＝几何
+        // （`resource_bar_emission_frame`）＋文本（`station_texts` Gold/Lumber
+        // 两帧真值；Upkeep/Supply 显式缺席沿守）＋FPS 站显式源
+        // （`FUN_6f154d30`/`FUN_6f0e3510` 体未转录＝ts_ms/帧计数供给，非引擎
+        // 语义断言——R140 同纪律）；色＝`[0xffffffff;4]` 显式输入（证据只钉
+        // 食物色 0xffffffff/0xffff0000——金/木色未钉）。命中域/tip 域缺席沿守
+        // （winit 光标与 tooltip 构建链未接线）。图集页＝`hud_textures` 尾部
+        // 直挂（`quad.texture` 下标直索引，encode.rs:144 前置检；绕开 BLP
+        // 缓存链——`HudTextureCache` 零改动零 per-frame epoch 抖动；
+        // provider `page_base`=cache.entries.len()＝FDF 纹理表运行期稳定基）。
+        // ─────────────────────────
+        #[cfg(feature = "fontraster")]
+        let atlas_pages: Option<Vec<(u32, u32, Vec<u8>)>> = 'emit: {
+            let frame = match self.hud.resource_bar_emission_frame() {
+                Some(f) => f,
+                None => {
+                    let emission = self.link.emit(&session_hud::EmissionInputs::absent());
+                    let eline = session_hud::emission_line(&emission);
+                    if self.last_emission.as_deref() != Some(eline.as_str()) {
+                        println!("{eline}");
+                        self.last_emission = Some(eline);
+                    }
+                    break 'emit None;
+                }
+            };
+            let Some(f) = self.font.as_ref() else {
+                let emission = self.link.emit(&session_hud::EmissionInputs::absent());
+                let eline = session_hud::emission_line(&emission);
+                if self.last_emission.as_deref() != Some(eline.as_str()) {
+                    println!("{eline}");
+                    self.last_emission = Some(eline);
+                }
+                break 'emit None;
+            };
+            // 'static 引用拷出（Box::leak 装配面）——provider 持引用不借 self。
+            let cache = f.cache;
+            let atlas = f.atlas;
+            let file = f.file;
+            let cjk = f.cjk_cache;
+            let chat = f.chat_extra;
+            let page_base = self.cache.entries.len() as u32;
+            let mut provider =
+                AtlasGlyphProvider::new(cache, atlas, page_base).with_font_file(file);
+            if let Some(c) = cjk {
+                provider = provider.with_cjk_cache(c);
+            }
+            for (face, cell) in [
+                (ChatFontFace::DffnB31, &chat[0]),
+                (ChatFontFace::Tt5500m, &chat[1]),
+                (ChatFontFace::DfHeiMd, &chat[2]),
+            ] {
+                if let Some(cell) = cell {
+                    provider = provider.with_chat_cache(face, cell);
+                }
+            }
+            let st = readout.as_ref().map(session_hud::station_texts);
+            let texts = st.as_ref().map(|a| {
+                [
+                    a[0].as_deref(),
+                    a[1].as_deref(),
+                    a[2].as_deref(),
+                    a[3].as_deref(),
+                ]
+            });
+            let colours = [0xffff_ffffu32; 4];
+            let inputs = session_hud::EmissionInputs {
+                host_px: Some(frame.host_px),
+                ui_scale: frame.ui_scale,
+                y_scale: frame.y_scale,
+                provider: Some(&provider),
+                texts,
+                colours: Some(colours),
+                fps_source: Some(session_hud::FpsSource {
+                    now_tick: ts_ms as u32,
+                    frame_count: self.tally.frames as i32,
+                }),
+                mem_source: None,
+                mouse: None,
+                texture_of: None,
+                tip: None,
+                host_428_px: None,
+            };
+            let emission = self.link.emit(&inputs);
+            let eline = session_hud::emission_line(&emission);
+            if self.last_emission.as_deref() != Some(eline.as_str()) {
+                println!("{eline}");
+                self.last_emission = Some(eline);
+            }
+            list.quads.extend(emission.text_quads);
+            list.quads.extend(emission.fps_quads);
+            break 'emit Some(provider.page_payloads());
+        };
+        #[cfg(not(feature = "fontraster"))]
+        let atlas_pages: Option<Vec<(u32, u32, Vec<u8>)>> = {
             let emission = self.link.emit(&session_hud::EmissionInputs::absent());
             let eline = session_hud::emission_line(&emission);
             if self.last_emission.as_deref() != Some(eline.as_str()) {
                 println!("{eline}");
                 self.last_emission = Some(eline);
             }
-            self.hud.first_frame()
+            None
         };
-        self.tally.last_quads = stats.quads;
-        self.cache.refresh(&mut self.hud, &list);
-        let Some(gfx) = self.gfx.as_mut() else {
-            return;
-        };
+        #[cfg(not(feature = "fontraster"))]
+        let _ = atlas_pages;
+        // 图集页增量上传（页只增不下撤＝atlas 追加不变式）。
+        #[cfg(feature = "fontraster")]
+        if let Some(pages) = atlas_pages.as_ref() {
+            while self.atlas_pages_uploaded < pages.len() {
+                let (w, h, p) = &pages[self.atlas_pages_uploaded];
+                self.atlas_gpu.push(upload_rgba8_mips(
+                    &gfx.device,
+                    &gfx.queue,
+                    *w,
+                    *h,
+                    &[(0, p.clone())],
+                ));
+                self.atlas_pages_uploaded += 1;
+            }
+        }
         // 对局相机域读面（CAM-W 2026-12-12）：域值当前值投影→呈现相机
         // （E-0323 C1/C5 球坐标 eye/target×E-0254 WRES-EV FUN_6f0d31d0/
         // FUN_6f0d2ad0 转录单一源=game_camera::from_state；aspect=实际
@@ -495,6 +657,11 @@ impl ClientApp {
         let Some((_, texs)) = self.gpu_textures.as_ref() else {
             return;
         };
+        // HUD 纹理域合并（HUD-EMIT-W R342）：FDF 纹理表＋图集页尾部直挂
+        // （`quad.texture` 下标直索引——emission quads 的 tex=page_base+k，
+        // page_base=cache.entries.len()；页只增＝下标稳定）。
+        let mut hud_texs: Vec<wgpu::Texture> = texs.clone();
+        hud_texs.extend(self.atlas_gpu.iter().cloned());
         let frame = match gfx.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f)
             | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
@@ -685,7 +852,7 @@ impl ClientApp {
             world_models,
             model_anim_ms: None,
             hud: &list,
-            hud_textures: texs,
+            hud_textures: &hud_texs,
             camera: None,
             // splat 条带（SPLAT-W5b 接线）：每呈现帧 FUN_6f368480 两站（离线
             // 声明=无相机→视域重装站不调〔增补十六 §4〕、门关→站 1 跳、dt_idle=0

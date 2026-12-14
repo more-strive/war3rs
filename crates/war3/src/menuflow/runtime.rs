@@ -129,7 +129,7 @@ pub(super) fn chain_read(
 /// 恒等绑定面——provider 声明后逐帧选择分类真值化：名==文件→Named、
 /// miss→DefaultFallback〔E-0275② 父链→CScreenFrame FRIZQT 默认档〕）。
 #[cfg(feature = "fontraster")]
-pub(crate) struct FontRuntime {
+pub struct FontRuntime {
     pub cache: &'static std::cell::RefCell<crate::font::raster::GlyphCache<'static>>,
     /// CJK face（dfst-m3u——用户令 2026-11-19「跟随本机实测行为」：本安装
     /// 运行期字体钩机械重建；None=装载失败结构化降级回 FRIZQT）。
