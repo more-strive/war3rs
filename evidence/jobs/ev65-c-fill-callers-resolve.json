@@ -1,0 +1,49 @@
+{
+ "name": "ev65-c-fill-callers-resolve",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f1c60be"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f1c623e"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f2813ee"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f2830b9"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f2c3266"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f1c60a0"
+   }
+  }
+ ]
+}

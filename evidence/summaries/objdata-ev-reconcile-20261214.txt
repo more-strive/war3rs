@@ -1,0 +1,125 @@
+OBJDATA-EV reconciliation probe summary (zero-bridge static + in-repo REA raw re-parse)
+window: OBJDATA-EV, battle ledger, 2026-12-14; reconciliation window, nothing re-registered
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+channels: PE section map + capstone linear disassembly + raw byte windows + dword census;
+          second channel = REA raw ev65-a (26 calls) / ev65-b (7 calls) / ev65-c (7 calls) / ev99-a (9) / ev99-b (17), zero isError
+scope: render ledger R100 leftover 1 + R102 leftover 2 ('ylp+' key source / FUN_6f038b20 / FUN_6f1012b0)
+library carriers: E-0250 fact Z / E-0239 facts 1,2,5,6 / E-0257 supp 7 / E-0278 L3,L5 / E-0319 supp 5 /
+                  E-0328 / E-0223 RENDER-EV-99 fact 1 / E-0340 supp 6,28
+
+checks: 41/41 PASS
+
+===== A. '+ply' tag 0x2b706c79 (BE reading; LE bytes 'ylp+'): getter, caller census dual channel, imm32 census, class self-tag =====
+[A1] PASS Game.dll sha256 pinned  [e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a]
+[A2] PASS tag getter FUN_6f248010 == mov eax,0x2b706c79; ret (BE '+ply' / LE 'ylp+')  [b8796c702bc3 BE='+ply' LE='ylp+']
+[A3] PASS FUN_6f248010 E8/E9 caller census == 14 E8 / 0 E9 sites (exact list)  [0x6f1b954f 0x6f1bdd51 0x6f1bddaf 0x6f1bf654 0x6f1c1445 0x6f1c1454 0x6f1c148a 0x6f1c9b44 0x6f1ca3a0 0x6f1ca40b 0x6f1ca437 0x6f210c2f 0x6f210cbf 0x6f24d05f]
+[A4] PASS hosts of the 14 sites (Ghidra resolve, address keyed) == Ghidra procedure_callers (10/10)  [zb=0x6f1b9510,0x6f1bdd40,0x6f1bdda0,0x6f1bf580,0x6f1c1430,0x6f1c9ae0,0x6f1ca1e0,0x6f210c20,0x6f210cb0,0x6f24d050 gh=0x6f1b9510,0x6f1bdd40,0x6f1bdda0,0x6f1bf580,0x6f1c1430,0x6f1c9ae0,0x6f1ca1e0,0x6f210c20,0x6f210cb0,0x6f24d050]
+[A5] PASS imm32 0x2b706c79 image census == 3 .text sites {getter, CPlayerWar3 slot7, stub}; zero data dwords  [.text:0x6f248011 .text:0x6f249131 .text:0x6f24b8ed]
+[A6] PASS CPlayerWar3 vt 0x6f9716f4 RTTI .?AVCPlayerWar3@@; slot7 (+0x1c) == FUN_6f249130 == mov eax,0x2b706c79; ret  [slot7=0x6f249130 b8796c702bc3]
+[A7] PASS is-derived gate FUN_6f02fbf0: cmp edx,'+aga'; cmp ecx,edx; mgr slot; call FUN_6f02fc20 then ret (not a tail jmp)  [81fa6167612b74133bca740f528bd18b0dbc82bb6fe816000000c3]
+[A8] PASS parent tag getter FUN_6f0219a0 == mov eax,0x2b773361; ret ('+w3a')  [b86133772bc3]
+
+===== B. registration: stub FUN_6f24b8e0 (factory 0x6fbe47e4, parent '+w3a'), orchestrator FUN_6f1c9460, table base mgr+0xc =====
+[B1] PASS registration stub FUN_6f24b8e0 == 23 B / 6 instr (REA procedure_info length 23)  [bytes=68e447be6fe8b660ddff8bd0b9796c702be8ca4fdeffc3 sha256=ee403b47ef324dca6769be12ef9e11d029e7b6842f59f1753eb189970a2cf16c]
+[B2] PASS stub form: push 0x6fbe47e4 (factory); call FUN_6f0219a0 (parent); mov edx,eax; mov ecx,'+ply'; call FUN_6f0308c0; ret  [rel@+5->0x6f0219a0 rel@+0x11->0x6f0308c0]
+[B3] PASS stub callers: E8 == {0x6f1c9492} / E9 0; Ghidra callers == {FUN_6f1c9460}; resolve(0x6f1c9492) == FUN_6f1c9460  [0x6f1c9492:E8]
+[B4] PASS orchestrator FUN_6f1c9460: 115 stub calls at stride 5 from entry, then jmp FUN_6f2605c0 @+575 (REA length 580); raw 0xE8 byte census = 116 (+436 is a displacement byte, not a call)  [stub call #11 @0x6f1c9492; raw E8 bytes=116]
+[B5] PASS orchestrator callers: zero-bridge E8 sites == 2 / E9 0; Ghidra procedure_callers == 2 entries (host pairing of the two sites not pinned)  [0x6f1c1d26E8 0x6f1ce5f6E8]
+[B6] PASS FUN_6f0308c0 head: mgr=[0x6fbb82bc]; table object edx=[mgr+0xc]; mask=[edx+0x24] => mgr+0x30 (fill-body field), buckets +0x1c => mgr+0x28  [8b1dbc82bb6f]
+[B7] PASS parent tag getter FUN_6f0219a0 E8/E9 sites == 56 / 0 (E-0278 L3 count re-derived)  [56]
+
+===== C. factory InstanceGenerator<CPlayerWar3>: object slot, vtable, RTTI, create/destroy/prewarm, ctor vft stores =====
+[C1] PASS CRT init 0x6f007846: mov [0x6fbe47e4],0x6f9716e4 (vft store)  [c705e447be6fe416976f]
+[C2] PASS generator object getter FUN_6f248680 == mov eax,0x6fbe47e4; ret  [b8e447be6fc3]
+[C3] PASS vtable 0x6f9716e4 = 3 slots {create FUN_6f246760, destroy FUN_6f241b90, prewarm FUN_6f23f6b0}; +0xc = CPlayerWar3 COL (table ends)  [0x6f246760 0x6f241b90 0x6f23f6b0 0x6fa780e0]
+[C4] PASS generator RTTI: COL 0x6fa7818c -> TD 0x6fb854f4 .?AV?$InstanceGenerator@VCPlayerWar3@@@@  [(.?AV?$InstanceGenerator@VCPlayerWar3@@@@, TD 0x6fb854f4)]
+[C5] PASS create FUN_6f246760: generator getter -> pool alloc FUN_6f04d150(-2,'.?AVCPlayerWar3@@',0) -> ctor FUN_6f2387b0  [name@0x6fb84d18=.?AVCPlayerWar3@@]
+[C6] PASS destroy FUN_6f241b90: call [vt+4](0) -> generator getter -> pool free FUN_6f04d1f0; ret 4  [ok]
+[C7] PASS prewarm FUN_6f23f6b0: (1,-2,'.?AVCPlayerWar3@@') -> generator getter -> FUN_6f04d0f0  [ok]
+[C8] PASS CPlayerWar3 ctor FUN_6f2387b0 vft stores: CAgent vt 0x6f950bd0 then CPlayerWar3 vt 0x6f9716f4 (@0x6f238811); E-0340 supp-6 offsets 61/97 are decimal (imm / store)  [agent store @+0x3b (imm @+0x3d=61) player store @+0x61=97]
+
+===== D. CGameWar3 fill body FUN_6f1ca1e0: segment-1 station forms, segment-2 channel census, lookup vs inlined lookup =====
+[D1] PASS fill body ranges (inclusive end): ev65-a procedure_info == ev99-b resolve == [0x6f1ca1e0..0x6f1ca264]+[0x6f1ca270..0x6f1ca6db], 1265 B  [[('0x6f1ca1e0', '0x6f1ca264'), ('0x6f1ca270', '0x6f1ca6db')]]
+[D2] PASS segment-1 E8 sites [0x6f1ca3a0,0x6f1ca4b4): getter x3 {3a0,40b,437}; hash/ctx/borrow/gate x1 each; no Ordinal_465(0x57) call and no 'push 0x57' byte  [ok]
+[D3] PASS segment-1 station forms: 27 byte pins (Agile lookup inlined + ctx ctor + borrow + gate + refcount swap)  [ok]
+[D4] PASS segment-1 touches 0x6fbb82bc exactly once, as a manager-pointer load (mov ecx,[0x6fbb82bc]); never pushed / loaded as key  [count=1]
+[D5] PASS segment-2 per-slot census: FUN_6f209b80 x9 {0,1,2,3,4,6,7}(i) + (0,0xf) on [player+0x38] + (0,i) on [[this+0x94]+0x38]; slot 5 via FUN_6f23dd90(player,i)  [ok calls=9]
+[D6] PASS non-inlined lookup FUN_6f0219f0: same fields (mgr+0x30 mask / mgr+0x28 base / node +4,+0x18); miss => push 0x57 + call Ordinal_465 (0x6f120622)  [ok instr=43]
+
+===== E. primitive bodies FUN_6f17a710 / FUN_6f038b20 / FUN_6f1012b0 + bit-level hash model vs E-0257 vectors =====
+[E1] PASS FUN_6f17a710 (HASHKEY_4CC::Hash) == 31 instr / 77 B / RET 0; seeds 0x7fed7fed,0xeeeeeeee; LUT reads @0x6f17a735/0x6f17a73c (REA length 77)  [ok sha256=1c0a6e835e5ab1110ec5f347ee18a5c58a6dd8aa1aec933673e96a68cef70b20]
+[E2] PASS LUT 0x6f964420 (16 x u32) sha256 == 1d98b650...38a1f (E-0333 pin)  [1d98b6505dac9f4ff4d68980f1d923e2256493807a85164fecef88c0f2a38a1f]
+[E3] PASS bit-level hash model == six E-0257 vectors (5 + zero key); derived hash4cc(0x2b706c79) = 0x81c23bfd (model-derived, not emulated)  [vectors ok=True ply=0x81c23bfd]
+[E4] PASS FUN_6f038b20 (+agl ctx ctor) == 26 instr / 96 B / ret 4; {+0='lga+',+4=tag,+8=0,+0xc=FUN_6f038a60,+0x10=param,+0x24/+0x28=-1} (REA length 96)  [ok sha256=35e96c08b5b0f15f60627b4de75bbc3ca54e99313d114cd1671219682714141a]
+[E5] PASS FUN_6f1012b0 (borrow) == 30 instr / 59 B / ret 4; [0x6fbc5fb0]+0x10 resolver; EDX!=0 -> vt+0xc; arg!=0 -> vt+0x44; returns q (REA length 59)  [ok sha256=10e5953b550207c459db1edff5011602a26c4b8e5804b3c830949f44049c2e12]
+
+===== F. Agile pointer slot 0x6fbb82bc: 239 occurrences (237 read / 2 write), ctor FUN_6f02fb10 / dtor FUN_6f02f1f0 =====
+[F1] PASS slot 0x6fbb82bc .text dword occurrences == 239 = 237 reads (172 A1 + 65 8B/r) + 2 writes (1 A3 + 1 C7 05) (E-0250 fact Z re-derived)  [total=239 a1=172 8b=65 a3=1 c705=1]
+[F2] PASS write stations == 2: 0x6f02fb67 (mov [slot],eax) in ctor FUN_6f02fb10; 0x6f02f200 (mov [slot],0) in dtor FUN_6f02f1f0 (Ghidra resolve, ev65-b)  [0x6f02fb67 0x6f02f200]
+[F3] PASS ctor FUN_6f02fb10: Ordinal_401(0x8c,'Agile.cpp',0x5a,0) -> FUN_6f02cf00 -> store; [mgr+4]=this; [mgr+8]=1; dtor FUN_6f02f1f0: call [vt](1) then clear  [ok src=Agile.cpp]
+
+===== G. in-library raw re-parse: raw sha256 pins + FUN_6f1ca1e0 pseudocode anchors + callers 5 sites / 4 hosts =====
+[G1] PASS raw sha256 pins: ev65-a / ev65-b / ev65-c / ev99-a / ev99-b; zero isError; results 26 / 7 / 7 / 9 / 17  [ok]
+[G2] PASS EV99 raw pseudocode of FUN_6f1ca1e0 carries the 11 anchors (manager load / hash / mask / node tag / node+0x70 / ctx / borrow / +0x54 / gate / vt+0x78)  [ok]
+[G3] PASS FUN_6f1ca1e0 callers: zero-bridge E8 == 5 sites / 4 hosts == Ghidra procedure_callers (4); FUN_6f1c60a0 holds TWO sites {0x6f1c60be, 0x6f1c623e}  [ok sites=0x6f1c60be 0x6f1c623e 0x6f2813ee 0x6f2830b9 0x6f2c3266]
+[G4] PASS second site = shared tail block of FUN_6f1c60a0 @0x6f1c623c: after 'ret 0x10' epilogue; mov ecx,esi; call FUN_6f1ca1e0; reached by je x3 {0x6f1c614b,0x6f1c615e,0x6f1c61c7}  [ok]
+
+===== H. station-form table: fill body segment 1 [0x6f1ca3a0,0x6f1ca4b4) =====
+  0x6f1ca3a0: e86bdc0700     call FUN_6f248010            ; tag
+  0x6f1ca3a5: 8b0dbc82bb6f   mov ecx,[0x6fbb82bc]        ; Agile mgr (table root)
+  0x6f1ca3ae: 8d4dbc         lea ecx,[ebp-0x44]
+  0x6f1ca3b1: 8945bc         mov [ebp-0x44],eax           ; key = tag
+  0x6f1ca3b4: e85703fbff     call FUN_6f17a710            ; hash
+  0x6f1ca3be: 8b4230         mov eax,[edx+0x30]           ; mask
+  0x6f1ca3c1: 83f8ff         cmp eax,-1                   ; -1 = table not allocated
+  0x6f1ca3c6: 23c3           and eax,ebx
+  0x6f1ca3c8: 8d0c40         lea ecx,[eax+eax*2]          ; *12 bucket stride
+  0x6f1ca3cb: 8b4228         mov eax,[edx+0x28]           ; bucket base
+  0x6f1ca3d1: 8b548808       mov edx,[eax+ecx*4+8]        ; head
+  0x6f1ca3e0: 395a04         cmp [edx+4],ebx              ; node hash
+  0x6f1ca3e5: 394218         cmp [edx+0x18],eax           ; node tag
+  0x6f1ca406: 33d2           xor edx,edx                   ; miss -> node 0
+  0x6f1ca408: ff7270         push [edx+0x70]              ; domain object ref
+  0x6f1ca412: 8d4dc4         lea ecx,[ebp-0x3c]           ; +agl ctx
+  0x6f1ca41a: 6a01           push 1                       ; borrow arg
+  0x6f1ca41c: ba01000000     mov edx,1                   ; borrow flag
+  0x6f1ca430: 8b5854         mov ebx,[eax+0x54]           ; borrowed instance
+  0x6f1ca442: ff521c         call [edx+0x1c]              ; instance vt slot7 (tag)
+  0x6f1ca46b: ff4904         dec [ecx+4]                  ; release old
+  0x6f1ca47f: ff4304         inc [ebx+4]                  ; addref new
+  0x6f1ca482: 8906           mov [esi],eax                 ; slot = new
+  0x6f1ca488: ff5078         call [eax+0x78]              ; instance vt slot30
+  0x6f1ca4a1: 8998ac010000   mov [eax+0x1ac],ebx         ; [[player+0x34]+0x1ac] = i
+  0x6f1ca4ab: 3b5f54         cmp ebx,[edi+0x54]           ; loop bound 16
+  0x6f1ca4ae: 0f82ecfeffff   jb 0x6f1ca3a0               ; loop
+
+===== I. segment-2 per-slot call census (immediates as pushed) =====
+  FUN_6f209b80(sub=[player+0x38], ch, i): ch = 0 1 2 3 4 6 7   (ch 5 replaced by FUN_6f23dd90(player,i))
+  FUN_6f209b80(sub=[player+0x38], 0, 0xf); FUN_6f209b80([this+0x94]+0x38 obj, 0, i)
+  bound: cmp ebx,[edi+0x54] @0x6f1ca5d4 (jb)  == 16 (capacity set by ctor FUN_6f1bab90)
+
+===== J. reconciliation reading (errata candidates against EV99 fact-1 prose; originals not edited) =====
+  J1 '[0x6fbb82bc] builds the lookup key' -> wrong: the global is the Agile manager pointer (table root);
+     the key is the tag returned by FUN_6f248010 (A2/A6/D3/D4/G2; E-0250 fact Z, E-0278 L5).
+  J2 'FUN_6f038b20/FUN_6f1012b0 take item 1' -> wrong: ctx ctor + borrow primitive; EDX=1 selects
+     q->vt[3], the stack arg 1 selects q->vt[17]; the borrowed instance is [q+0x54] (E4/E5).
+  J3 tag spelling 'ylp+' is the LE byte order; library convention (BE reading) spells it '+ply' = player
+     type of the Agile registry, parent '+w3a' (E-0319 supp 5 / E-0278 L3 / E-0328).
+  J4 domain attribution: not the object-data domain; it is the Agile type-registry domain (E-0239 / E-0278).
+  J5 segment-2 prose 'FUN_6f209b80(sub,0,i) + (sub,1,i) dual channel' is a subset: 9 calls per slot (I.).
+  J6 'callers == {0x6f1c60a0, ...} (REA 1:1)' is function level (4 hosts); site level is 5 E8 sites,
+     FUN_6f1c60a0 holding two (0x6f1c60be and shared tail block 0x6f1c623e) (G3/G4).
+  J7 (wording only) FUN_6f02fbf0 ends in 'call FUN_6f02fc20; ret', not a tail jmp (A7).
+
+===== K. derived values =====
+  hash4cc(0x2b706c79) = 0x81c23bfd  (bit-level model; six E-0257 vectors reproduced; not emulated)
+  sha256 stub[0x6f24b8e0,+23]  = ee403b47ef324dca6769be12ef9e11d029e7b6842f59f1753eb189970a2cf16c
+  sha256 FUN_6f17a710[+77]    = 1c0a6e835e5ab1110ec5f347ee18a5c58a6dd8aa1aec933673e96a68cef70b20
+  sha256 FUN_6f038b20[+96]    = 35e96c08b5b0f15f60627b4de75bbc3ca54e99313d114cd1671219682714141a
+  sha256 FUN_6f1012b0[+59]    = 10e5953b550207c459db1edff5011602a26c4b8e5804b3c830949f44049c2e12
+  raw sha256 ev65-a = 516424e7eaf272f9da87168947db52a1c2da323274e08d8b4e957a63e56abe69
+  raw sha256 ev65-b = b3b2e023a26795238d1a0eeea4fbfc2af291b83cbaf3c70a8e6d0c747cc35231
+  raw sha256 ev65-c = ecdb79de81519c05284d940b0ff00f95cf69f1e379bb4685a65d7f9d7ceec6b3
+  raw sha256 ev99-a = 47beda63fe2c00f5c718882d20ce6357ffeaf1b99ed6ed1942206216653c3aa6
+  raw sha256 ev99-b = 4b60ff9b3c647818f856f52eb4a15bc49d313111317d2faaa5a097605e9de359
+
