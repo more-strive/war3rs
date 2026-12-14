@@ -72,6 +72,11 @@ pub mod dispatch;
 /// 语义（K17）＋73 项调用序锚）。
 pub mod draw;
 
+/// Update 站与重建触发（增补 HUD-EV11 面 A；R340 消费，2026-12-14——vt
+/// 写站恰 2＋时钟上钳 2.0f＋重建门 `[+0x1cc]==0→[vt+0xe4]`＋ping 环生命
+/// 周期步；ClickEvent ctor 单源=`dispatch::ClickEventBlock`）。
+pub mod update_chain;
+
 // ─────────────────────────
 // 引擎锚（E-0333 ②／③；minimap-static §3 逐地址引证）
 // ─────────────────────────
