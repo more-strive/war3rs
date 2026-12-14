@@ -178,61 +178,105 @@ pub(in crate::menuflow) fn composite_teamsetup(
         }
     }
 
-    // 3. 置顶展开的下拉菜单（背板＋边框＋悬停高亮＋项文本或 12 队色色块）
+    // 3. 置顶展开的下拉菜单（两族分型，见 [`PopupFace`]）：背板 → 悬停高亮/队色块 → 项文字。
     if let Some(popup) = ui.active_popup.as_ref() {
         let mut list = DrawList::default();
-        // 背景平铺＋边框（与 Options 展开菜单同形）
-        let bg_idx = push_tex(&mut list, POPUP_BG_TEX);
-        let edge_idx = push_tex(&mut list, POPUP_EDGE_TEX);
-        let solid_idx = push_tex(&mut list, crate::render::frameui::SOLID_WHITE_TEX_KEY);
-        let m = popup.menu_px;
-        list.quads.push(DrawQuad {
-            dst: m,
-            uv: [0.0, 0.0, 1.0, 1.0],
-            uv_corners: None,
-            texture: bg_idx,
-            color: [1.0, 1.0, 1.0, 0.96],
-            frame_alpha: 1.0,
-            z: None,
-        });
-        let cx_px = (0.012 * ui_scale.x).clamp(6.0, 24.0);
-        let cy_px = (0.012 * ui_scale.y).clamp(6.0, 24.0);
-        push_simple_border_xy(&mut list, m, cx_px, cy_px, edge_idx);
-
-        if popup.kind == SlotPopupKind::Color {
-            for (idx, (&c, &ir)) in popup
-                .color_indices
-                .iter()
-                .zip(popup.item_pxs.iter())
-                .enumerate()
+        // 3a. 背板＝走查侧 `emit_open_popup_overlay_after_text_xy` 单源（`emit_backdrop`：
+        //     背景平铺/内缩/九宫边片含 T·B 90° 旋 UV——全取面节点属性，E-0223②③④）。
+        //     - 内嵌 `CMenu` 族：面＝菜单节点 `ControlBackdrop`（语料
+        //       `StandardPopupMenuMenuBackdropTemplate` INHERITS `StandardBorderedButtonBackdropTemplate`），
+        //       树＝`PlayerSlot` 模板（E-0315 事实④ 模板链，与 Options 屏展开菜单同单源）；
+        //     - `CTeamColorMenu` 族：面＝`TeamColorMenuBackdrop`（`PlayerSlot.fdf`，INHERITS 同
+        //       模板），树＝`TeamColorMenu` 模板。
+        //     旧「整贴拉伸背景＋八片不旋边」手搓承载废止（2026-12-14 用户报障「下拉 options
+        //     不对」对版）。高亮子件色恒 0（E-0334 事实④/C11）⇒ 走查侧不发悬停条。
+        let backdrop_frame = match &popup.face {
+            PopupFace::CMenu(f) => f.backdrop_frame.clone(),
+            PopupFace::TeamColor(f) => f.backdrop_frame.clone(),
+        };
+        let backdrop_tree = match &popup.face {
+            PopupFace::CMenu(_) => ui.template.as_ref(),
+            PopupFace::TeamColor(_) => ui.teamcolor_menu.as_ref(),
+        };
+        // `fontraster` 下留一份叠层供步骤 3c 项文字出字（`popup_item_text_quads_xy` 的入参）。
+        #[cfg(feature = "fontraster")]
+        let mut overlay: Option<OpenPopupOverlay> = None;
+        if let Some(tree) = backdrop_tree {
+            let def_root = def_node_from_tree(tree, tree.root());
+            let mut arena = FrameArena::new();
+            let root = arena.build_from_defs(&def_root);
+            let (item_font_height, highlight_argb) = match &popup.face {
+                PopupFace::CMenu(f) => (f.item_font_height, f.highlight_argb),
+                PopupFace::TeamColor(_) => (0.0, 0),
+            };
+            let ov = OpenPopupOverlay {
+                popup_frame: root,
+                menu_px: popup.menu_px,
+                item_px: popup.item_pxs.clone(),
+                hover_index: popup.hover_idx,
+                backdrop_frame,
+                highlight_child_color: 0,
+                texts: popup.labels.clone(),
+                item_font_height,
+                highlight_argb,
+            };
+            #[cfg(feature = "fontraster")]
             {
-                let hovered = popup.hover_idx == Some(idx);
-                if hovered {
+                overlay = Some(ov.clone());
+            }
+            let mut widgets = WidgetRenderOverlay::default();
+            widgets.open_popup = Some(ov);
+            crate::render::emit_open_popup_overlay_after_text_xy(
+                &arena,
+                tree,
+                root,
+                host,
+                ui_scale,
+                |n| backdrop_background(n).map(str::to_owned),
+                &[],
+                skin_cb,
+                &widgets,
+                &mut list,
+            );
+        }
+
+        // 3b. 条目图形（仅 `CTeamColorMenu` 族——条目绘制体 `CTeamColorData` 无在库证据＝
+        //     工程承载沿留：队色 BLP 色块／悬停条；内嵌 `CMenu` 族项＝文字帧，无图形件）。
+        if matches!(popup.face, PopupFace::TeamColor(_)) {
+            if popup.kind == SlotPopupKind::Color {
+                let solid_idx = push_tex(&mut list, SOLID_WHITE_TEX_KEY);
+                for (idx, (&c, &ir)) in popup
+                    .color_indices
+                    .iter()
+                    .zip(popup.item_pxs.iter())
+                    .enumerate()
+                {
+                    if popup.hover_idx == Some(idx) {
+                        list.quads.push(DrawQuad {
+                            dst: ir,
+                            uv: [0.0, 0.0, 1.0, 1.0],
+                            uv_corners: None,
+                            texture: solid_idx,
+                            color: [0.25, 0.45, 0.95, 0.55],
+                            frame_alpha: 1.0,
+                            z: None,
+                        });
+                    }
+                    let swatch_tex = push_tex(&mut list, &team_color_texture_path(c));
+                    let inset = 2.0;
                     list.quads.push(DrawQuad {
-                        dst: ir,
+                        dst: [ir[0] + inset, ir[1] + inset, ir[2] - inset, ir[3] - inset],
                         uv: [0.0, 0.0, 1.0, 1.0],
                         uv_corners: None,
-                        texture: solid_idx,
-                        color: [0.25, 0.45, 0.95, 0.55],
+                        texture: swatch_tex,
+                        color: [1.0; 4],
                         frame_alpha: 1.0,
                         z: None,
                     });
                 }
-                let swatch_tex = push_tex(&mut list, &team_color_texture_path(c));
-                let inset = 2.0;
-                list.quads.push(DrawQuad {
-                    dst: [ir[0] + inset, ir[1] + inset, ir[2] - inset, ir[3] - inset],
-                    uv: [0.0, 0.0, 1.0, 1.0],
-                    uv_corners: None,
-                    texture: swatch_tex,
-                    color: [1.0; 4],
-                    frame_alpha: 1.0,
-                    z: None,
-                });
-            }
-        } else {
-            for (idx, &ir) in popup.item_pxs.iter().enumerate() {
-                if popup.hover_idx == Some(idx) {
+            } else if let Some(idx) = popup.hover_idx {
+                let solid_idx = push_tex(&mut list, SOLID_WHITE_TEX_KEY);
+                if let Some(&ir) = popup.item_pxs.get(idx) {
                     list.quads.push(DrawQuad {
                         dst: ir,
                         uv: [0.0, 0.0, 1.0, 1.0],
@@ -257,36 +301,49 @@ pub(in crate::menuflow) fn composite_teamsetup(
                 if let Some(cjk) = f.cjk_cache {
                     provider = provider.with_cjk_cache(cjk);
                 }
-                let face_view = provider.editbox_face_view();
-                let item_px_h =
-                    crate::font::metrics::pixel_height_e0236(0.011 * ui_scale.y, MENU_Y_SCALE)
-                        .max(10) as f32;
-                for (idx, (label, &ir)) in
-                    popup.labels.iter().zip(popup.item_pxs.iter()).enumerate()
-                {
-                    let hovered = popup.hover_idx == Some(idx);
-                    let col = if hovered {
-                        [1.0, 1.0, 1.0, 1.0]
-                    } else {
-                        argb_to_rgba_f32(TEAMSETUP_HEADER_COLOR_ARGB)
-                    };
-                    let txt_r = [ir[0] + 4.0, ir[1], ir[2] - 4.0, ir[3]];
-                    let w = (txt_r[2] - txt_r[0]).max(1.0);
-                    list.quads
-                        .extend(crate::render::frameui::text_markup_quads_e0224_anchored(
-                            label,
-                            item_px_h as u16,
-                            0,
-                            crate::font::MarkupAlign::Left,
-                            MarkupVAlign::Middle,
-                            w,
-                            col,
-                            txt_r,
-                            item_px_h,
+                match (&popup.face, overlay.as_ref()) {
+                    // 内嵌 `CMenu` 族：`CListBoxItem` 项帧即文字帧——`JustH LEFT`/`JustV
+                    // MIDDLE`、rest 白、悬停项＝`+0x1f8` 高亮通道、旗标 0x208、字号＝`+0x208`
+                    // （E-0334 事实④；出字单源 `popup_items`，与 Options 屏同一发射站）。
+                    (PopupFace::CMenu(_), Some(ov)) => {
+                        list.quads
+                            .extend(crate::render::frameui::popup_item_text_quads_xy(
+                                ov,
+                                ui_scale,
+                                MENU_Y_SCALE,
+                                &provider.face_view(true),
+                            ));
+                    }
+                    // `CTeamColorMenu` 族条目文字＝工程承载沿留（金色标题色；证据体未取）。
+                    _ => {
+                        let face_view = provider.editbox_face_view();
+                        let item_px_h = crate::font::metrics::pixel_height_e0236(
+                            0.011 * ui_scale.y,
                             MENU_Y_SCALE,
-                            0.0,
-                            &face_view,
-                        ));
+                        )
+                        .max(10) as f32;
+                        let gold = argb_to_rgba_f32(TEAMSETUP_HEADER_COLOR_ARGB);
+                        for (label, &ir) in popup.labels.iter().zip(popup.item_pxs.iter()) {
+                            let txt_r = [ir[0] + 4.0, ir[1], ir[2] - 4.0, ir[3]];
+                            let w = (txt_r[2] - txt_r[0]).max(1.0);
+                            list.quads.extend(
+                                crate::render::frameui::text_markup_quads_e0224_anchored(
+                                    label,
+                                    item_px_h as u16,
+                                    0,
+                                    crate::font::MarkupAlign::Left,
+                                    MarkupVAlign::Middle,
+                                    w,
+                                    gold,
+                                    txt_r,
+                                    item_px_h,
+                                    MENU_Y_SCALE,
+                                    0.0,
+                                    &face_view,
+                                ),
+                            );
+                        }
+                    }
                 }
                 for (k, payload) in provider.page_payloads().into_iter().enumerate() {
                     let key = format!("atlas://teamsetup/popup/page{k}");

@@ -43,7 +43,7 @@ use war3::glue::vtables::SCREEN_VTABLES;
 use war3::loader::installroot::open_install_root_default;
 use war3::menuflow::lan::subscreen::SubScreenInstance;
 use war3::menuflow::lan::teamsetup_ui::{
-    compute_teamsetup_layout, SlotPopupKind, TeamSetupUiState,
+    compute_teamsetup_layout, PopupFace, SlotPopupKind, TeamSetupUiState,
 };
 use war3::menuflow::lan::LanChatroomState;
 use war3::mpq::chain::{ArchiveChain, OpenedFile};
@@ -322,7 +322,10 @@ fn read_mpq(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> Vec<u8> {
     buf
 }
 
-/// T4：真语料点击链——屏 11 `TeamSetup` 五组弹窗几何＝高度式×定标（条目 13px／上内缩 8px）。
+/// T4：真语料点击链——屏 11 `TeamSetup` `CTeamColorMenu` 两族（队伍/颜色）弹窗几何＝高度式×定标
+/// （条目 13px／上内缩 8px）。内嵌 `CMenu` 三族（名称/种族/残障）自 2026-12-14 起按
+/// `StandardPopupMenuMenuTemplate`×`CMenu::Layout` 分型（E-0315 事实④），几何钉移至
+/// `menu_lobby_dropdown_e0321` T3；本测对三族只核「可展开」。
 #[test]
 fn t4_real_corpus_popup_geometry_follows_formula() {
     let root = Path::new(CORPUS);
@@ -448,29 +451,40 @@ fn t4_real_corpus_popup_geometry_follows_formula() {
             .unwrap_or_else(|| panic!("点击 {control} 应展开弹窗"));
         assert_eq!(popup.kind, kind, "{control}");
         assert_eq!(popup.item_pxs.len(), n, "{control} 条目数");
-        let want_h = teamcolor_menu_height_ui(n as u32) * UI_SCALE;
-        let got_h = popup.menu_px[3] - popup.menu_px[1];
-        assert!(
-            (got_h - want_h).abs() < 0.05,
-            "{control} 弹窗高 {got_h}≠{want_h}"
-        );
-        for (i, &ir) in popup.item_pxs.iter().enumerate() {
+        if matches!(kind, SlotPopupKind::Team | SlotPopupKind::Color) {
             assert!(
-                (ir[3] - ir[1] - item_px).abs() < 1e-3,
-                "{control} 条目 {i} 高"
+                matches!(popup.face, PopupFace::TeamColor(_)),
+                "{control} 应为 CTeamColorMenu 族"
             );
-            let want_top = popup.menu_px[1] + pad_px + i as f32 * item_px;
+            let want_h = teamcolor_menu_height_ui(n as u32) * UI_SCALE;
+            let got_h = popup.menu_px[3] - popup.menu_px[1];
             assert!(
-                (ir[1] - want_top).abs() < 1e-3,
-                "{control} 条目 {i} 纵向位置"
+                (got_h - want_h).abs() < 0.05,
+                "{control} 弹窗高 {got_h}≠{want_h}"
+            );
+            for (i, &ir) in popup.item_pxs.iter().enumerate() {
+                assert!(
+                    (ir[3] - ir[1] - item_px).abs() < 1e-3,
+                    "{control} 条目 {i} 高"
+                );
+                let want_top = popup.menu_px[1] + pad_px + i as f32 * item_px;
+                assert!(
+                    (ir[1] - want_top).abs() < 1e-3,
+                    "{control} 条目 {i} 纵向位置"
+                );
+            }
+            // 条目带之下＝下内缩 0.008＋尾部补值 0.0025。
+            let last = popup.item_pxs[n - 1];
+            assert!(
+                (popup.menu_px[3] - last[3] - 10.5).abs() < 0.05,
+                "{control} 底部余量"
+            );
+        } else {
+            assert!(
+                matches!(popup.face, PopupFace::CMenu(_)),
+                "{control} 应为内嵌 CMenu 族"
             );
         }
-        // 条目带之下＝下内缩 0.008＋尾部补值 0.0025。
-        let last = popup.item_pxs[n - 1];
-        assert!(
-            (popup.menu_px[3] - last[3] - 10.5).abs() < 0.05,
-            "{control} 底部余量"
-        );
         opened += 1;
         press(&mut chat, 2.0, 2.0); // 点容器外关闭
         assert!(

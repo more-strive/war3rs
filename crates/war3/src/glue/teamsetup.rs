@@ -98,8 +98,12 @@ pub const TEAM_CAP: u32 = 12;
 /// MENU-EV3 §T6「(arg−1)&~0x40」同形；旧承载 0x00ff_ffbf 高 16 位多清零，
 /// 2026-12-06 M-MISC-W2 按证据改）。
 pub const RACE_MASK: u32 = 0xffff_ffbf;
-/// race 位码域 {HUMAN=1, ORC=2, NE=8, UNDEAD=4, RANDOM=0x20}（PS case1
-/// switch {1→1,2→2,3→8,4→4,default→0x20}——**选项序→位码**，3→8 定谳）。
+/// race 位码域 {HUMAN=1, ORC=2, NIGHT_ELF=4, UNDEAD=8, RANDOM=0x20}（PS case1
+/// switch {1→1,2→2,3→8,4→4,default→0x20}——**选项序→位码**，3→8 定谳）。位码↔族名由
+/// `RacePopupMenuMenu` 静态 `MenuItem` 文件序钉（`PlayerSlot.fdf`：RANDOM/HUMAN/ORC/
+/// UNDEAD/NIGHT_ELF ⇒ 选项 3=UNDEAD→8、4=NIGHT_ELF→4），与载入屏字节表 `0x6f2e8ad4`
+/// （E-0287D 事实⑱：码 4→`NIGHT_ELF`、码 8→`UNDEAD`，单源 [`crate::fdf::slot55::loading_row_content::race_code_to_key`]）
+/// 同口径——旧注记「NE=8, UNDEAD=4」为族名笔误（2026-12-14 勘正，数值表不变）。
 pub const RACE_RANDOM: u32 = 0x20;
 
 /// PlayerSlot case1 选项序→race 位码（E-0277 事实② 定谳表）。
@@ -318,7 +322,8 @@ pub struct SlotRecord9B {
     pub team: u8,
     /// `rec[5]`：阵营颜色索引（`0..11`；`FUN_6f29c260`）。
     pub color: u8,
-    /// `rec[6]`：种族位码（`1=Human, 2=Orc, 4=Undead, 8=NightElf, 0x20=Random, |0x40`；`FUN_6f29cd20`）。
+    /// `rec[6]`：种族位码（`1=Human, 2=Orc, 4=NightElf, 8=Undead, 0x20=Random, |0x40`；`FUN_6f29cd20`；
+    /// 位码↔族名见 [`RACE_RANDOM`] 注）。
     pub race: u8,
     /// `rec[7]`：AI 难度（0=Easy, 1=Normal, 2=Insane）。
     pub ai_difficulty: u8,
@@ -400,7 +405,8 @@ pub const fn is_valid_color(color: u8) -> bool {
     color < 12
 }
 
-/// `FUN_6f29cd20` 精确菜单下标映射（`race & ~0x40` → `1→1 Human, 2→2 Orc, 8→3 NightElf, 4→4 Undead, else→0 Random`；E-0321 Q2-E5）。
+/// `FUN_6f29cd20` 精确菜单下标映射（`race & ~0x40` → `1→1 Human, 2→2 Orc, 8→3 Undead, 4→4 NightElf, else→0 Random`；E-0321 Q2-E5；
+/// 下标→族名＝`RACE_MENU_KEYS` 同序）。
 pub const fn race_menu_index(race: u8) -> usize {
     match race & !0x40 {
         1 => 1,
@@ -460,8 +466,11 @@ pub const NAME_MENU_KEYS: [&str; 5] = [
 ];
 
 /// `RaceMenu` 五项串表键（下标 `0..=4` 与 `FUN_6f298560`/`FUN_6f29cd20` 对位：
-/// `0=RANDOM(0x20), 1=HUMAN(1), 2=ORC(2), 3=NIGHT_ELF(8), 4=UNDEAD(4)`）。
-pub const RACE_MENU_KEYS: [&str; 5] = ["RANDOM", "HUMAN", "ORC", "NIGHT_ELF", "UNDEAD"];
+/// `0=RANDOM(0x20), 1=HUMAN(1), 2=ORC(2), 3=UNDEAD(8), 4=NIGHT_ELF(4)`）。
+/// 序＝`PlayerSlot.fdf` `RacePopupMenuMenu` 静态 `MenuItem` 文件序（第三值全 `-2`＝尾插）
+/// ——旧承载末两项写反（`…, NIGHT_ELF, UNDEAD`：位码 8 标成暗夜、4 标成不死；界面靠
+/// `mapinfo` w3i→码同向错标双重补偿才显示无误，槽记录码错），2026-12-14 勘正。
+pub const RACE_MENU_KEYS: [&str; 5] = ["RANDOM", "HUMAN", "ORC", "UNDEAD", "NIGHT_ELF"];
 
 /// `HandicapMenu` 六项标签（下标 `0..=5` 与 `FUN_6f296d40`/`FUN_6f29c670` 对位）。
 pub const HANDICAP_MENU_LABELS: [&str; 6] = ["100%", "90%", "80%", "70%", "60%", "50%"];

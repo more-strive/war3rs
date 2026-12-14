@@ -140,6 +140,13 @@ pub fn handle_teamsetup_press_xy(
         if !vis || (prep.enable_mask & ctrl.enable_bit()) == 0 {
             continue;
         }
+        // 内嵌 `CMenu` 族：模板样式缺席＝结构化缺席，不展开（无证据几何不走工程回退菜单）。
+        let cmenu_style = kind
+            .cmenu_control()
+            .and_then(|control| ui.cmenu_styles.get(control));
+        if kind.is_cmenu() && cmenu_style.is_none() {
+            continue;
+        }
         let Some(local_r) = rects.iter().find_map(|&(fid, r)| {
             (prep.arena.body(fid).fdf_name.as_deref() == Some(fname)).then_some(r)
         }) else {
@@ -162,6 +169,8 @@ pub fn handle_teamsetup_press_xy(
                 adv_flags,
                 meta,
                 &ui.strings,
+                rec,
+                cmenu_style,
             ));
             return Some((slot_idx, SlotMutation::VisualOnly));
         }

@@ -1,7 +1,8 @@
 use super::*;
 use crate::glue::events::TEAM_SETUP_PAIRS;
 
-/// 选项序→race 位码定谳表（3→8 为关键锚——选项 3=Night Elf→位码 8）。
+/// 选项序→race 位码定谳表（3→8 为关键锚——选项 3=UNDEAD→位码 8；族名序＝
+/// `PlayerSlot.fdf` `RacePopupMenuMenu` MenuItem 文件序，见 [`RACE_MENU_KEYS`]）。
 #[test]
 fn race_option_table() {
     assert_eq!(race_code_of_option(1), 1);

@@ -83,37 +83,13 @@ impl OptionsWidgetsState {
                         st.button_inset = inset;
                     }
                     // 读取内嵌 CMenu 节点的样式与 FDF 静态 MenuItem（E-0315 事实④ `apply[21]`；
-                    // 项字号/高亮色＝E-0334 事实④ C5——2026-12-05 M-TEXT-2 补站）。
+                    // 项字号/高亮色＝E-0334 事实④ C5——2026-12-05 M-TEXT-2 补站）。样式四站
+                    // （MenuItemHeight/MenuBorder/MenuFontHeight/MenuTextHighlightColor）
+                    // 单源＝`PopupMenuState::apply_menu_template_style`（屏 11 `PlayerSlot`
+                    // 三族 `CPopupMenu` 同一读站，2026-12-14 外提）。
                     if let Some(menu_name) = popup_menu_frame_name(node) {
                         if let Some(mnode) = node_by_name.get(menu_name) {
-                            if let Some(ih) = node_f32_prop(mnode, "MenuItemHeight") {
-                                st.item_height = ih;
-                            }
-                            if let Some(bd) = node_f32_prop(mnode, "MenuBorder") {
-                                st.border = bd;
-                            }
-                            // `MenuFontHeight` → `FUN_6f0b3740`（`+0x208`；0＝未设走父链）。
-                            if let Some(fh) = node_f32_prop(mnode, "MenuFontHeight") {
-                                st.item_font_height = fh;
-                            }
-                            // `MenuTextHighlightColor` → `A<<24|R<<16|G<<8|B` →
-                            // `FUN_6f0b3790`（`+0x204`；FDF 分量序 R G B [A]，缺省
-                            // A=1.0——`FUN_6f08be70`，E-0334 事实④末条）。
-                            if let Some(prop) = mnode
-                                .properties
-                                .iter()
-                                .rev()
-                                .find(|p| p.name == "MenuTextHighlightColor")
-                            {
-                                let comp = |i: usize| -> f32 {
-                                    prop.values.get(i).and_then(val_f32).unwrap_or(1.0)
-                                };
-                                let byte = |c: f32| -> u32 { (c * 255.0) as u32 & 0xFF };
-                                st.highlight_argb = byte(comp(3)) << 24
-                                    | byte(comp(0)) << 16
-                                    | byte(comp(1)) << 8
-                                    | byte(comp(2));
-                            }
+                            st.apply_menu_template_style(mnode);
                             for p in &mnode.properties {
                                 if p.name == "MenuItem" {
                                     if let Some(Value::Str(raw)) = p.values.first() {

@@ -79,18 +79,10 @@ impl OptionsWidgetsState {
                 (rect_map.get(&pfid), self.popups.get(&pfid))
             {
                 if pm.open && !pm.items.is_empty() {
-                    // 项宽估测口径沿留（项字号取 `MenuFontHeight`，缺省 0.011——
+                    // 项宽估测口径沿留（单源＝`PopupMenuState::estimated_item_widths_ui`：
+                    // `chars × 项字号 × 0.6`，项字号取 `MenuFontHeight`、缺省 0.011——
                     // 语料 `StandardPopupMenuMenuTemplate FrameFont "MasterFont",0.011`）。
-                    let item_font = if pm.item_font_height > 0.0 {
-                        pm.item_font_height
-                    } else {
-                        0.011
-                    };
-                    let item_ws: Vec<f32> = pm
-                        .items
-                        .iter()
-                        .map(|s| (s.chars().count() as f32) * item_font * 0.6)
-                        .collect();
+                    let item_ws = pm.estimated_item_widths_ui();
                     let ml = pm.layout_menu(&item_ws);
                     let mw = ml.width * ui_scale.x;
                     let mh = ml.height * ui_scale.y;

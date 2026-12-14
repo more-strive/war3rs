@@ -567,7 +567,8 @@ impl LanChatroomState {
                 }
             }
         } else {
-            // 循环种族：Random(0) -> Human(1) -> Orc(2) -> NightElf(3) -> Undead(4)
+            // 循环种族（菜单下标序＝`RACE_MENU_KEYS`）：
+            // Random(0) -> Human(1) -> Orc(2) -> Undead(3) -> Night Elf(4)
             let cur_opt = crate::glue::teamsetup::race_menu_index(slot.race);
             let next_opt = (cur_opt + 1) % 5;
             slot.race = race_code_of_option(next_opt as u32) as u8;
@@ -649,11 +650,13 @@ impl LanChatroomState {
                 _ => format!("Player {}", s.player_id),
             }
         };
+        // 菜单下标→英文族名（序＝`glue::teamsetup::RACE_MENU_KEYS`：RANDOM/HUMAN/ORC/
+        // UNDEAD/NIGHT_ELF；位码 4=NightElf、8=Undead——旧承载末两项写反，2026-12-14 勘正）。
         let race = match crate::glue::teamsetup::race_menu_index(s.race) {
             1 => "Human",
             2 => "Orc",
-            3 => "Night Elf",
-            4 => "Undead",
+            3 => "Undead",
+            4 => "Night Elf",
             _ => "Random",
         };
         let team = format_team_label(s.team, 12, "Team", false)

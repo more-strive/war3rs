@@ -1,0 +1,445 @@
+//! 内嵌 `CMenu` 弹窗合成发射结构测（库内测——`composite_teamsetup` 为 `pub(in crate::menuflow)`；
+//! 2026-12-14 用户报障「下拉的 options 不对」修复窗）。
+//!
+//! 断言面（期望值＝语料模板属性×`backdrop_border_pieces_xy` 证据式现场重算，不取实现输出）：
+//! - 背板＝`StandardPopupMenuMenuBackdropTemplate`（INHERITS `StandardBorderedButtonBackdropTemplate`：
+//!   平铺背景 `GlueScreen-Button1-BackdropBackground.blp`／`BackdropBackgroundSize 0.032`／
+//!   `BackdropBackgroundInsets 0.004`／`BackdropCornerSize 0.016`／`BackdropEdgeFile`
+//!   `GlueScreen-Button1-BorderedBackdropBorder.blp`）——1 背景片＋八边片（T·B 90° 旋 UV）；
+//! - 悬停高亮＝仅文字色通道（项 `+0x240/+0x244` 子件色恒 0 ⇒ 无悬停条，E-0334 事实④/C11）；
+//! - 项文字：rest 白／悬停项＝`MenuTextHighlightColor`（`0.99 0.827 0.0705 1.0`⇒`0xFFFCD211`）；
+//! - 层序：弹窗背板在全部行绘制之后、项文字之前（置顶层）。
+//! - `CTeamColorMenu` 族背板＝`TeamColorMenuBackdrop`（同模板）。
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use super::*;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+const HOST: LayoutRect = LayoutRect {
+    c: [0.0, 0.0, 600.0, 800.0],
+};
+
+const BG_SUFFIX: &str = "GlueScreen-Button1-BackdropBackground.blp";
+const EDGE_SUFFIX: &str = "GlueScreen-Button1-BorderedBackdropBorder.blp";
+
+fn read_mpq(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> std::io::Result<Vec<u8>> {
+    let fid = match chain.open_file(name.as_bytes(), 0, gamedir) {
+        Ok(crate::mpq::chain::OpenedFile::ArchiveHit {
+            filerec: Some(fid), ..
+        }) => fid,
+        _ => return Err(std::io::Error::new(std::io::ErrorKind::NotFound, name)),
+    };
+    let size = chain.files[fid].block.as_ref().unwrap().entry.real_size as usize;
+    let mut buf = vec![0u8; size];
+    let mut done = 0;
+    while done < size {
+        let n = chain
+            .read_file_rec(fid, done as u64, &mut buf[done..])
+            .unwrap();
+        if n == 0 {
+            break;
+        }
+        done += n;
+    }
+    Ok(buf)
+}
+
+fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-3
+}
+
+fn rect_near(a: [f32; 4], b: [f32; 4]) -> bool {
+    a.iter().zip(b.iter()).all(|(x, y)| near(*x, *y))
+}
+
+fn tex_index(list: &DrawList, suffix: &str) -> Option<usize> {
+    list.textures.iter().position(|t| t.ends_with(suffix))
+}
+
+/// 在绘制表中核出弹窗背板九片（1 背景片＋八边片），返回背景片下标。
+fn assert_backdrop(list: &DrawList, menu_px: [f32; 4]) -> usize {
+    let bg_idx = tex_index(list, BG_SUFFIX).expect("背板背景贴图应在位");
+    let edge_idx = tex_index(list, EDGE_SUFFIX).expect("背板边贴图应在位");
+    assert_ne!(bg_idx, edge_idx);
+    // 模板：CornerSize 0.016／BackgroundSize 0.032／Insets 0.004（UI 域×定标 1000）。
+    let corner_px = 0.016 * 1000.0;
+    let inset_px = 0.004 * 1000.0;
+    let tile_px = 0.032 * 1000.0;
+    let bg_dst = [
+        menu_px[0] + inset_px,
+        menu_px[1] + inset_px,
+        menu_px[2] - inset_px,
+        menu_px[3] - inset_px,
+    ];
+    let bg_uv = [
+        0.0,
+        0.0,
+        (menu_px[2] - menu_px[0]) / tile_px,
+        (menu_px[3] - menu_px[1]) / tile_px,
+    ];
+    let bg_hits: Vec<usize> = list
+        .quads
+        .iter()
+        .enumerate()
+        .filter(|(_, q)| q.texture == bg_idx as u32 && rect_near(q.dst, bg_dst))
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(
+        bg_hits.len(),
+        1,
+        "弹窗背景片应恰一片（平铺 UV、Insets 内缩）"
+    );
+    let bg = &list.quads[bg_hits[0]];
+    assert!(
+        rect_near(bg.uv, bg_uv),
+        "背景片平铺 UV {:?}≠{bg_uv:?}",
+        bg.uv
+    );
+    assert!(bg.color.iter().zip([1.0f32; 4]).all(|(a, b)| near(*a, b)));
+
+    let pieces = crate::render::frameui::backdrop_border_pieces_xy(
+        menu_px, corner_px, corner_px, true, false,
+    );
+    for piece in &pieces {
+        let hits: Vec<&DrawQuad> = list
+            .quads
+            .iter()
+            .filter(|q| q.texture == edge_idx as u32 && rect_near(q.dst, piece.dst))
+            .collect();
+        assert_eq!(
+            hits.len(),
+            1,
+            "边片 {:?} 应恰一片 {:?}",
+            piece.piece,
+            piece.dst
+        );
+        assert!(rect_near(hits[0].uv, piece.uv), "边片 {:?} UV", piece.piece);
+        // T·B 90° 旋转 UV（`uv_corners` 在位）；其余片无四角 UV。
+        assert_eq!(
+            hits[0].uv_corners.is_some(),
+            piece.uv_corners.is_some(),
+            "边片 {:?} uv_corners 在位性",
+            piece.piece
+        );
+        if let (Some(a), Some(b)) = (hits[0].uv_corners, piece.uv_corners) {
+            for pa in a.iter().zip(b.iter()) {
+                assert!(near(pa.0[0], pa.1[0]) && near(pa.0[1], pa.1[1]));
+            }
+        }
+    }
+    bg_hits[0]
+}
+
+/// 装配真语料夹具（字体＋FDF 编译器＋屏 11 `TeamSetupContainer` 矩形）。
+struct Scene {
+    chain: ArchiveChain,
+    gamedir: PathBuf,
+    font: FontFace,
+    game: FrameTree,
+    game_arena: FrameArena,
+    game_root: FrameId,
+    ts_px: [f32; 4],
+    chat: crate::menuflow::lan::LanChatroomState,
+}
+
+fn open_scene() -> Option<Scene> {
+    let root = Path::new(CORPUS);
+    if !root.join("War3xLocal.mpq").exists() {
+        println!("SKIP: 语料根缺席 ({CORPUS})");
+        return None;
+    }
+    let gamedir_str = format!("{}\\", root.canonicalize().unwrap().to_string_lossy());
+    let mut chain = ArchiveChain::new();
+    let opened = crate::loader::installroot::open_install_root_default(&gamedir_str, &mut chain)
+        .expect("打开安装根");
+    let gamedir = PathBuf::from(opened.root.base());
+    let font = {
+        let mut read = |name: &str| read_mpq(&mut chain, &gamedir, name);
+        crate::menuflow::assemble::font::assemble_font_reads(&mut read).expect("font")
+    };
+    let toc = String::from_utf8_lossy(
+        &read_mpq(&mut chain, &gamedir, "UI\\FrameDef\\FrameDef.toc").unwrap(),
+    )
+    .into_owned();
+    let mut paths: Vec<String> = toc.split_whitespace().map(str::to_owned).collect();
+    for extra in [
+        "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+        "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+        "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+    ] {
+        paths.push(extra.to_string());
+    }
+    let defs = crate::fdf::tree::Definitions::load(paths, |p| read_mpq(&mut chain, &gamedir, p))
+        .expect("FDF");
+    let compiler = defs.compiler().expect("compiler");
+    let game_dll = std::fs::read(gamedir.join("Game.dll")).unwrap();
+    let pe = crate::pe::PeImage::parse(&game_dll).unwrap();
+    let dfa = crate::fdf::dfa::Dfa::from_pe(&pe).unwrap();
+    let faces = crate::fdf::value::ValueFaces::from_pe(&pe).unwrap();
+    let game = compiler
+        .build("GameChatroom", &dfa, &faces)
+        .expect("GameChatroom");
+    let game_def = def_node_from_tree(&game, game.root());
+    let mut game_arena = FrameArena::new();
+    let game_root = game_arena.build_from_defs(&game_def);
+    let strings = compiler.strings().expect("串域");
+    let resolve = |k: &str| {
+        strings
+            .resolve(k)
+            .map(str::to_string)
+            .unwrap_or_else(|_| k.to_string())
+    };
+    let mut chat = crate::menuflow::lan::LanChatroomState::default();
+    chat.teamsetup_ui = TeamSetupUiState::build(&compiler, &dfa, &faces, &resolve);
+    assert!(chat.teamsetup_ui.template.is_some());
+    assert!(
+        chat.teamsetup_ui.teamcolor_menu.is_some(),
+        "TeamColorMenu 模板须编译"
+    );
+    chat.open_hosted("%s's Game", "玩家测试", None, None, 0x648, 1, 8);
+    chat.slots[1].slot_status = 0;
+    let ov = WidgetRenderOverlay::default();
+    let rects = layout_px_rects_with_widgets_xy(
+        &game_arena,
+        &game,
+        game_root,
+        HOST,
+        UiScale::from_host(&HOST),
+        &ov,
+    );
+    let ts_px = rects
+        .iter()
+        .find_map(|&(fid, r)| {
+            (game_arena.body(fid).fdf_name.as_deref() == Some("TeamSetupContainer")).then_some(r)
+        })
+        .expect("TeamSetupContainer");
+    Some(Scene {
+        chain,
+        gamedir,
+        font,
+        game,
+        game_arena,
+        game_root,
+        ts_px,
+        chat,
+    })
+}
+
+/// 点击宿主像素坐标并返回展开弹窗的下标（`active_popup` 在位）。
+fn press(scene: &mut Scene, x: f32, y: f32) {
+    let (handled, mut_kind) = scene.chat.handle_mouse_press_ex(
+        &scene.game_arena,
+        &scene.game,
+        scene.game_root,
+        HOST,
+        1000.0,
+        x,
+        y,
+    );
+    assert!(handled);
+    assert_eq!(mut_kind, Some(SlotMutation::VisualOnly));
+    assert!(
+        scene.chat.teamsetup_ui.active_popup.is_some(),
+        "点击应展开弹窗"
+    );
+}
+
+fn composite(scene: &mut Scene) -> (crate::menuflow::runtime::FrameVisual, [f32; 4]) {
+    let ui = &scene.chat.teamsetup_ui;
+    let menu_px = ui.active_popup.as_ref().expect("弹窗应展开").menu_px;
+    let names: BTreeMap<u8, String> = BTreeMap::new();
+    let mut cache: HashMap<String, TexturePayload> = HashMap::new();
+    let mut frame = crate::menuflow::runtime::FrameVisual::default();
+    let rows = composite_teamsetup(
+        ui,
+        &scene.chat.slots,
+        scene.ts_px,
+        HOST,
+        true,
+        1,
+        "玩家测试",
+        &names,
+        scene.chat.adv_flags,
+        scene.chat.map_lobby_meta.as_ref(),
+        &mut cache,
+        &mut scene.chain,
+        &scene.gamedir,
+        Some(&scene.font),
+        None,
+        &mut frame,
+    );
+    assert_eq!(rows, 2);
+    (frame, menu_px)
+}
+
+/// 内嵌 `CMenu` 族（NameMenu 5 项）：背板九片＝模板证据式；无悬停条；项文字白／悬停金；置顶层序。
+#[test]
+fn cmenu_popup_backdrop_pieces_and_item_text_colours() {
+    let Some(mut scene) = open_scene() else {
+        return;
+    };
+    let rows = compute_teamsetup_layout_xy(
+        scene.ts_px,
+        UiScale::from_host(&HOST),
+        &scene.chat.slots,
+        None,
+        &scene.chat.teamsetup_ui.strings,
+    );
+    let row1 = rows.rows[1].rect_px;
+    // NameMenu＝行内首个下拉钮（宽 0.178125，左沿贴 DownloadValue 右沿 +0.0035）。
+    let name_btn = control_rect(
+        scene.chat.teamsetup_ui.template.as_ref().unwrap(),
+        row1,
+        "NameMenu",
+    );
+    press(
+        &mut scene,
+        (name_btn[0] + name_btn[2]) * 0.5,
+        (name_btn[1] + name_btn[3]) * 0.5,
+    );
+    let (popup_menu, item_pxs, labels_n) = {
+        let p = scene.chat.teamsetup_ui.active_popup.as_mut().unwrap();
+        assert!(matches!(p.face, PopupFace::CMenu(_)));
+        assert_eq!(p.kind, SlotPopupKind::Name);
+        p.hover_idx = Some(3);
+        (p.menu_px, p.item_pxs.clone(), p.labels.len())
+    };
+    let (frame, menu_px) = composite(&mut scene);
+    assert_eq!(menu_px, popup_menu);
+    let list = &frame.list;
+
+    // 1. 背板九片。
+    let bg_at = assert_backdrop(list, menu_px);
+
+    // 2. 无悬停条：无实心白 quad 落在任何条目矩形上（子件色恒 0）。
+    if let Some(solid) = tex_index(list, crate::render::frameui::SOLID_WHITE_TEX_KEY) {
+        for q in &list.quads {
+            if q.texture == solid as u32 {
+                for ir in &item_pxs {
+                    assert!(!rect_near(q.dst, *ir), "CMenu 族不得发悬停条 {:?}", q.dst);
+                }
+            }
+        }
+    }
+    // 负钉：旧手搓承载（整贴拉伸背景 alpha 0.96）不再出现。
+    assert!(!list.quads.iter().any(|q| {
+        near(q.color[3], 0.96) && q.dst[0] >= popup_menu[0] - 1.0 && q.dst[0] <= popup_menu[2] + 1.0
+    }));
+
+    // 3. 项文字：atlas 页 quad；条目 3 悬停＝高亮色，其余白。
+    let page_idxs: Vec<usize> = list
+        .textures
+        .iter()
+        .enumerate()
+        .filter(|(_, t)| t.starts_with("atlas://teamsetup/popup/page"))
+        .map(|(i, _)| i)
+        .collect();
+    assert!(!page_idxs.is_empty(), "弹窗项文字应出字");
+    let mut per_item = vec![0usize; labels_n];
+    let mut first_glyph = usize::MAX;
+    for (i, q) in list.quads.iter().enumerate() {
+        if !page_idxs.contains(&(q.texture as usize)) {
+            continue;
+        }
+        let cy = (q.dst[1] + q.dst[3]) * 0.5;
+        let cx = (q.dst[0] + q.dst[2]) * 0.5;
+        let Some(item) = item_pxs.iter().position(|r| {
+            cy >= r[1] - 0.5 && cy <= r[3] + 0.5 && cx >= r[0] - 0.5 && cx <= r[2] + 0.5
+        }) else {
+            panic!("弹窗字形应落在某条目矩形内 {:?}", q.dst);
+        };
+        per_item[item] += 1;
+        first_glyph = first_glyph.min(i);
+        let want = if item == 3 {
+            [
+                0xFC as f32 / 255.0,
+                0xD2 as f32 / 255.0,
+                0x11 as f32 / 255.0,
+                1.0,
+            ]
+        } else {
+            [1.0; 4]
+        };
+        for (a, b) in q.color.iter().zip(want.iter()) {
+            assert!(
+                (a - b).abs() < 1e-4,
+                "条目 {item} 文字色 {:?}≠{want:?}",
+                q.color
+            );
+        }
+    }
+    assert!(per_item.iter().all(|&n| n > 0), "五项均应出字 {per_item:?}");
+
+    // 4. 层序：背景片起至表尾全部落在弹窗矩形内（背景 1＋边 8＋字形）＝弹窗置顶层，
+    //    全部行绘制（可与弹窗共用同两张背板贴图）在其前。
+    assert!(first_glyph > bg_at);
+    for (i, q) in list.quads.iter().enumerate().skip(bg_at) {
+        assert!(
+            q.dst[0] >= popup_menu[0] - 1e-3
+                && q.dst[1] >= popup_menu[1] - 1e-3
+                && q.dst[2] <= popup_menu[2] + 1e-3
+                && q.dst[3] <= popup_menu[3] + 1e-3,
+            "下标 {i} 应属弹窗置顶层 {:?}∉{:?}",
+            q.dst,
+            popup_menu
+        );
+    }
+}
+
+/// `CTeamColorMenu` 族（TeamButton）：背板＝`TeamColorMenuBackdrop`（同模板九片）。
+#[test]
+fn teamcolor_popup_backdrop_uses_teamcolor_menu_face() {
+    let Some(mut scene) = open_scene() else {
+        return;
+    };
+    let rows = compute_teamsetup_layout_xy(
+        scene.ts_px,
+        UiScale::from_host(&HOST),
+        &scene.chat.slots,
+        None,
+        &scene.chat.teamsetup_ui.strings,
+    );
+    let row0 = rows.rows[0].rect_px;
+    let team_btn = control_rect(
+        scene.chat.teamsetup_ui.template.as_ref().unwrap(),
+        row0,
+        "TeamButton",
+    );
+    press(
+        &mut scene,
+        (team_btn[0] + team_btn[2]) * 0.5,
+        (team_btn[1] + team_btn[3]) * 0.5,
+    );
+    assert!(matches!(
+        scene.chat.teamsetup_ui.active_popup.as_ref().unwrap().face,
+        PopupFace::TeamColor(_)
+    ));
+    let (frame, menu_px) = composite(&mut scene);
+    assert_backdrop(&frame.list, menu_px);
+}
+
+/// `PlayerSlot` 模板子帧在宿主像素空间的矩形（`row`＝行矩形，`name`＝控件帧名）。
+fn control_rect(template: &FrameTree, row: [f32; 4], name: &str) -> [f32; 4] {
+    let p_def = def_node_from_tree(template, template.root());
+    let mut p_arena = FrameArena::new();
+    let p_root = p_arena.build_from_defs(&p_def);
+    let ov = WidgetRenderOverlay::default();
+    let p_rects = layout_px_rects_with_widgets_xy(
+        &p_arena,
+        template,
+        p_root,
+        SubScreenInstance::root_rect(row, HOST),
+        UiScale::from_host(&HOST),
+        &ov,
+    );
+    let r = p_rects
+        .iter()
+        .find_map(|&(fid, r)| (p_arena.body(fid).fdf_name.as_deref() == Some(name)).then_some(r))
+        .unwrap_or_else(|| panic!("PlayerSlot 应含 {name}"));
+    [row[0] + r[0], row[1] + r[1], row[0] + r[2], row[1] + r[3]]
+}

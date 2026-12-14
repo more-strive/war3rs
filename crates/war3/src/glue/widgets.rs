@@ -408,6 +408,58 @@ impl PopupMenuState {
         }
     }
 
+    /// 内嵌 `CMenu` 节点的 FDF 模板样式读站（单源：Options 屏下拉与屏 11 `PlayerSlot`
+    /// 三族 `CPopupMenu` 共用）。E-0315 事实④ `apply[21]`：`MenuItemHeight`→`+0x1fc`、
+    /// `MenuBorder`→`+0x200`；E-0334 事实④：`MenuFontHeight`→`FUN_6f0b3740`（`+0x208`；
+    /// 0＝未设走父链）、`MenuTextHighlightColor`→`A<<24|R<<16|G<<8|B`→`FUN_6f0b3790`
+    /// （`+0x204`；FDF 分量序 R G B [A]，缺省 A=1.0——`FUN_6f08be70`）。仅样式四站：
+    /// `MenuItem` 装填与 `PopupButtonInset`（宿主 `CPopupMenu` 节点）留调用方；缺属性
+    /// 保持 [`Self::default`]。
+    pub fn apply_menu_template_style(&mut self, menu_node: &crate::fdf::tree::Node) {
+        use crate::render::frameui::node_f32_prop;
+        if let Some(ih) = node_f32_prop(menu_node, "MenuItemHeight") {
+            self.item_height = ih;
+        }
+        if let Some(bd) = node_f32_prop(menu_node, "MenuBorder") {
+            self.border = bd;
+        }
+        if let Some(fh) = node_f32_prop(menu_node, "MenuFontHeight") {
+            self.item_font_height = fh;
+        }
+        if let Some(prop) = menu_node
+            .properties
+            .iter()
+            .rev()
+            .find(|p| p.name == "MenuTextHighlightColor")
+        {
+            let val_f32 = |v: &crate::fdf::Value| match v {
+                crate::fdf::Value::Num(s) => s.parse::<f32>().ok(),
+                _ => None,
+            };
+            let comp = |i: usize| -> f32 { prop.values.get(i).and_then(val_f32).unwrap_or(1.0) };
+            let byte = |c: f32| -> u32 { (c * 255.0) as u32 & 0xFF };
+            self.highlight_argb =
+                byte(comp(3)) << 24 | byte(comp(0)) << 16 | byte(comp(1)) << 8 | byte(comp(2));
+        }
+    }
+
+    /// 展开项宽估测（UI 域；喂 [`Self::layout_menu`] 的 `item.GetWidth()`）。**工程估测，
+    /// 非证据**：原版项宽＝`CListBoxItem` 自适应文本宽（E-0315 事实① 单行测宽
+    /// `FUN_6f17fb90`），逐项真测宽接线未落（沿留登记）；本口径＝`chars × 项字号 × 0.6`，
+    /// 项字号＝`MenuFontHeight`、未设取模板语料 `MasterFont 0.011`。Options 屏
+    /// （`options_widgets/render.rs`）与屏 11 `PlayerSlot` 弹窗同一口径。
+    pub fn estimated_item_widths_ui(&self) -> Vec<f32> {
+        let item_font = if self.item_font_height > 0.0 {
+            self.item_font_height
+        } else {
+            0.011
+        };
+        self.items
+            .iter()
+            .map(|s| (s.chars().count() as f32) * item_font * 0.6)
+            .collect()
+    }
+
     /// `CPopupMenu::SelectItem` (`0x6f0b41a0`)：程序侧设选中索引（不发用户变更通知）。
     pub fn select_item(&mut self, index: usize) -> bool {
         if index < self.items.len() {

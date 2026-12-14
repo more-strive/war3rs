@@ -652,11 +652,16 @@ pub fn parse_map_lobby_meta(
         } else {
             (initial_slots.len() % 2) as u8
         };
+        // `.w3i` 玩家 race 枚举（1=Human, 2=Orc, 3=Undead, 4=NightElf）→ 槽记录位码域
+        // {1, 2, 8=Undead, 4=NightElf, 0x20=Random}（`glue::teamsetup::RACE_MENU_KEYS` 注：
+        // 位码↔族名由 `RacePopupMenuMenu` MenuItem 序＋载入屏字节表钉）。旧承载 3→4/4→8
+        // 把不死/暗夜写反（2026-12-14 勘正）。**初始槽位推导体**（`.w3i`→9B 槽记录）
+        // 无体级证据＝工程承载（E-0287 消费注记三 未决④沿留）。
         let race_base: u8 = match p.fields_a[2].unwrap_or(0) {
             1 => 1, // Human
             2 => 2, // Orc
-            3 => 4, // Undead
-            4 => 8, // NightElf
+            3 => 8, // Undead
+            4 => 4, // NightElf
             _ => 0x20,
         };
         let race = if fixed_player_settings {

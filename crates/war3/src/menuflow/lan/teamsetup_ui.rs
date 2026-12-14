@@ -10,10 +10,17 @@
 //! - 逐槽按 `FUN_6f29a690` / `FUN_6f29cfe0`（Q1 显隐矩阵）与 `FUN_6f282960`
 //!   （`glue::slot_perm::player_slot_control_mask` 5 组权限矩阵）同步显隐、禁用态、文本与
 //!   `ReplaceableTextures\TeamColor\TeamColor{:02}.blp` 队色贴图；
-//! - 承接 5 组控件的鼠标点击弹出菜单（`NameMenu` 5 项、`RaceMenu` 5 项、`TeamButton`
-//!   `TeamColorMenu` 队伍＋观战、`ColorButton` `TeamColorMenu` 12 队色、`HandicapMenu` 6 项；
-//!   `FUN_6f29eac0` 上下翻向门）与悬停高亮，回写 `SlotRecord9B` 并产出 [`SlotMutation`]
-//!   供房主/客机网络同步。
+//! - 承接 5 组控件的鼠标点击弹出菜单，按原版**两族**分型（`PlayerSlot.fdf`）：
+//!   - 内嵌 `CMenu` 三族（`NameMenu` 5 项、`RaceMenu` 5 项、`HandicapMenu` 6 项＝`POPUPMENU`
+//!     的 `PopupMenuFrame` 子帧 `Frame "MENU" INHERITS WITHCHILDREN
+//!     "StandardPopupMenuMenuTemplate"`）：几何＝`CMenu::Layout`（E-0315 事实④）、背板＝
+//!     `ControlBackdrop` 绑定面（走查侧 `emit_backdrop` 单源）、项文字白／悬停模板高亮色、
+//!     无高亮条（E-0334 事实④）；
+//!   - `CTeamColorMenu` 族（`TeamButton` 队伍＋观战、`ColorButton` 12 队色＝懒建
+//!     `TeamColorMenu` 控件，`FUN_6f29eac0` 上下翻向门）：几何＝槽55 浮点域（E-0287 事实②）、
+//!     背板＝`TeamColorMenuBackdrop` 面；**条目绘制体（`CTeamColorData`）无在库证据＝工程承载
+//!     沿留**；
+//!   回写 `SlotRecord9B` 并产出 [`SlotMutation`] 供房主/客机网络同步。
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -39,10 +46,12 @@ use crate::glue::teamsetup::{
 use crate::glue::w3gs::{
     CHAT_FLAG_COLOR_CHANGE, CHAT_FLAG_HANDICAP_CHANGE, CHAT_FLAG_RACE_CHANGE, CHAT_FLAG_TEAM_CHANGE,
 };
+use crate::glue::widgets::PopupMenuState;
 use crate::mpq::chain::ArchiveChain;
 use crate::render::frameui::{
-    backdrop_background, layout_px_rects_with_widgets_xy, DrawList, DrawQuad, MarkupVAlign,
-    RuntimeText, RuntimeTextMap, WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK,
+    backdrop_background, layout_px_rects_with_widgets_xy, node_str_prop, popup_menu_frame_name,
+    DrawList, DrawQuad, MarkupVAlign, OpenPopupOverlay, RuntimeText, RuntimeTextMap,
+    WidgetRenderOverlay, SLOT9_GUARD_VISIBLE_MASK, SOLID_WHITE_TEX_KEY,
 };
 
 use super::super::runtime::{load_cache_misses, FrameVisual};
@@ -59,6 +68,8 @@ mod composite;
 mod layout;
 mod popup;
 mod press;
+#[cfg(all(test, feature = "fontraster"))]
+mod tests;
 
 pub(in crate::menuflow) use composite::composite_teamsetup;
 pub use layout::{
@@ -67,16 +78,20 @@ pub use layout::{
 pub use press::{handle_teamsetup_hover, handle_teamsetup_press, handle_teamsetup_press_xy};
 type TexturePayload = (u32, u32, Vec<u8>);
 
-/// 弹出菜单背板/边框贴图（与 `StandardPopupMenuMenuTemplate` / `TeamColorMenuBackdrop` 同源）。
-const POPUP_BG_TEX: &str = "UI\\Widgets\\Glues\\GlueScreen-Button1-BackdropBackground.blp";
-const POPUP_EDGE_TEX: &str = "UI\\Widgets\\Glues\\GlueScreen-Button1-BorderedBackdropBorder.blp";
+/// 内嵌 `CMenu` 三族的宿主 `CPopupMenu` 控件帧名（`PlayerSlot.fdf`；键＝`cmenu_styles`）。
+pub const SLOT_CMENU_CONTROLS: [&str; 3] = ["NameMenu", "RaceMenu", "HandicapMenu"];
+/// `TeamColorMenu` 控件模板帧名（`PlayerSlot.fdf` `Frame "CONTROL" "TeamColorMenu"`；队伍/颜色弹窗）。
+pub const TEAMCOLOR_MENU_FRAME: &str = "TeamColorMenu";
+/// `TeamColorMenu` 展开背板面帧名（`ControlBackdrop "TeamColorMenuBackdrop"` INHERITS
+/// `StandardBorderedButtonBackdropTemplate`）。
+pub const TEAMCOLOR_MENU_BACKDROP_FRAME: &str = "TeamColorMenuBackdrop";
 
 /// `ChatroomHeaders` 字号（UI 域；`UI\MiscUI.txt` 常规聊天室标题档）。
 const CHATROOM_HEADER_FONT_HEIGHT_UI: f32 = 0.011;
-/// 下拉菜单条目横向内缩（UI 域）。**工程值＝UNPROVEN**：`CTeamColorMenu` 槽55 四内缩域中
+/// `CTeamColorMenu` 族下拉条目横向内缩（UI 域）。**工程值＝UNPROVEN**：槽55 四内缩域中
 /// `+0x204/+0x20c` 的消费站（是否即列表条目左右内缩）未取证——纵向几何已按证据换接
 /// （[`teamcolor_menu_height_ui`]），本值只管横向、不随证据外推；4px 下限为工程可点选性
-/// 护栏（非证据）。
+/// 护栏（非证据）。内嵌 `CMenu` 三族不消费本值（横向＝`MenuBorder` 证据值）。
 const POPUP_PAD_X_UI: f32 = 0.006;
 
 /// `TeamSetup` / `PlayerSlot` 本地化字符串表（装配期自 `GlobalStrings.fdf` 解析）。
@@ -105,12 +120,13 @@ impl Default for TeamSetupStrings {
                 "Computer (Normal)".to_string(),
                 "Computer (Insane)".to_string(),
             ],
+            // 序＝`RACE_MENU_KEYS`（`RacePopupMenuMenu` MenuItem 文件序）。
             race_items: [
                 "Random".to_string(),
                 "Human".to_string(),
                 "Orc".to_string(),
-                "Night Elf".to_string(),
                 "Undead".to_string(),
+                "Night Elf".to_string(),
             ],
             team: "Team".to_string(),
             team_format: "Team %u".to_string(),
@@ -178,6 +194,78 @@ pub enum SlotPopupKind {
     Handicap,
 }
 
+impl SlotPopupKind {
+    /// 是否内嵌 `CMenu` 族（`CPopupMenu`：名称/种族/残障——`StandardPopupMenuMenuTemplate`）。
+    pub const fn is_cmenu(self) -> bool {
+        matches!(
+            self,
+            SlotPopupKind::Name | SlotPopupKind::Race | SlotPopupKind::Handicap
+        )
+    }
+
+    /// 宿主 `CPopupMenu` 控件帧名（仅 `CMenu` 族有定义；`CTeamColorMenu` 族返 `None`）。
+    pub const fn cmenu_control(self) -> Option<&'static str> {
+        match self {
+            SlotPopupKind::Name => Some("NameMenu"),
+            SlotPopupKind::Race => Some("RaceMenu"),
+            SlotPopupKind::Handicap => Some("HandicapMenu"),
+            _ => None,
+        }
+    }
+}
+
+/// 内嵌 `CMenu` 模板样式（装配期自 `PlayerSlot` 编译模板解析）。
+#[derive(Debug, Clone)]
+pub struct SlotCMenuStyle {
+    /// `CMenu` 状态机（`glue::widgets::PopupMenuState`——`CMenu::Layout` 几何与高亮色单源；
+    /// 展开时 `items` 换装为本次条目、`open_menu(钮宽)` 写 `min_width`）。
+    pub menu: PopupMenuState,
+    /// 展开背板面帧名（菜单节点 `ControlBackdrop`＝子 BACKDROP 帧名；`None`＝无背景面不画）。
+    pub backdrop_frame: Option<String>,
+}
+
+impl SlotCMenuStyle {
+    /// 自编译模板按宿主控件帧名解析：控件节点 `PopupMenuFrame` → 菜单节点 → 样式四站＋
+    /// `ControlBackdrop`。任一环缺席返 `None`（结构化缺席，调用方不开工程回退菜单）。
+    pub fn from_tree(tree: &FrameTree, control: &'static str) -> Option<Self> {
+        let node = tree.named(control).next()?;
+        let menu_node = tree.named(popup_menu_frame_name(node)?).next()?;
+        let mut menu = PopupMenuState::default();
+        menu.apply_menu_template_style(menu_node);
+        Some(Self {
+            menu,
+            backdrop_frame: node_str_prop(menu_node, "ControlBackdrop").map(str::to_string),
+        })
+    }
+}
+
+/// 展开弹窗的**面分型**（原版两族，`PlayerSlot.fdf`）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum PopupFace {
+    /// 内嵌 `CMenu` 三族——证据面（几何/背板/项文字色全证据）。
+    CMenu(PopupCMenuFace),
+    /// `CTeamColorMenu` 族——背板证据面；条目绘制体（`CTeamColorData`）无在库证据＝工程承载。
+    TeamColor(PopupTeamColorFace),
+}
+
+/// 内嵌 `CMenu` 展开面。
+#[derive(Debug, Clone, PartialEq)]
+pub struct PopupCMenuFace {
+    /// 展开背板面帧名（菜单节点 `ControlBackdrop`；`None`＝无背景面不画）。
+    pub backdrop_frame: Option<String>,
+    /// 项文字悬停高亮色 ARGB（`MenuTextHighlightColor`→`+0x204`→项 `+0x1f8`；语料
+    /// `0.99 0.827 0.0705 1.0`⇒`0xFFFCD211`）。
+    pub highlight_argb: u32,
+    /// 项字号（UI 域；`MenuFontHeight`，0＝父链模板 `MasterFont 0.011`）。
+    pub item_font_height: f32,
+}
+
+/// `CTeamColorMenu` 展开面（背板＝`TeamColorMenuBackdrop`，`PlayerSlot.fdf`）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct PopupTeamColorFace {
+    pub backdrop_frame: Option<String>,
+}
+
 /// 屏 11 当前展开的槽位下拉菜单状态。
 #[derive(Debug, Clone)]
 pub struct ActiveSlotPopup {
@@ -189,6 +277,9 @@ pub struct ActiveSlotPopup {
     pub color_indices: Vec<u8>,
     pub team_values: Vec<u8>,
     pub hover_idx: Option<usize>,
+    /// 面分型（[`PopupFace::CMenu`]＝几何与绘制走证据单源；[`PopupFace::TeamColor`]＝背板
+    /// 走证据面、条目工程承载）。
+    pub face: PopupFace,
 }
 
 /// 槽位交互产生的同步动作（交 `mouse.rs` / `runtime.rs` 通知 `lan_net`）。
@@ -232,6 +323,12 @@ pub struct TeamSetupUiState {
     pub strings: TeamSetupStrings,
     /// 当前展开的下拉菜单（`NameMenu`/`RaceMenu`/`TeamButton`/`ColorButton`/`HandicapMenu`）。
     pub active_popup: Option<ActiveSlotPopup>,
+    /// 内嵌 `CMenu` 三族模板样式（键＝宿主控件帧名 [`SLOT_CMENU_CONTROLS`]；装配期自
+    /// `template` 解析）。`PlayerSlot` 未编译时为空——`CMenu` 族弹窗不开（无证据几何）。
+    pub cmenu_styles: HashMap<&'static str, SlotCMenuStyle>,
+    /// `TeamColorMenu` 控件编译模板（队伍/颜色弹窗背板面宿主；`PlayerSlot.fdf`）。
+    /// `None`＝模板编译缺席（结构化降级：队伍/颜色弹窗背板不画，条目照发）。
+    pub teamcolor_menu: Option<FrameTree>,
 }
 
 impl TeamSetupUiState {
@@ -264,10 +361,27 @@ impl TeamSetupUiState {
                 None
             }
         };
+        let mut cmenu_styles = HashMap::new();
+        if let Some(tree) = template.as_ref() {
+            for control in SLOT_CMENU_CONTROLS {
+                if let Some(style) = SlotCMenuStyle::from_tree(tree, control) {
+                    cmenu_styles.insert(control, style);
+                }
+            }
+        }
+        let teamcolor_menu = match compiler.build(TEAMCOLOR_MENU_FRAME, dfa, faces) {
+            Ok(tree) => Some(tree),
+            Err(e) => {
+                println!("LAN-TEAMCOLORMENU-BUILD-MISS detail={e:?} (结构化降级：弹窗背板缺席)");
+                None
+            }
+        };
         Self {
             template,
             strings: TeamSetupStrings::from_resolver(resolve),
             active_popup: None,
+            cmenu_styles,
+            teamcolor_menu,
         }
     }
 
@@ -379,7 +493,8 @@ fn prepare_slot_row(
     let mut disabled = Vec::new();
     let mut runtime_text = RuntimeTextMap::new();
 
-    // 隐藏三个 POPUPMENU 自带的静态内嵌菜单子帧（展开时由步骤 3 置顶独立绘制）。
+    // 隐藏三个 POPUPMENU 自带的静态内嵌菜单子帧（展开时由 `composite` 步骤 3 置顶独立发射：
+    // 背板走 `emit_open_popup_overlay_after_text_xy`、项文字走 `popup_item_text_quads_xy`）。
     for menu_name in [
         "NamePopupMenuMenu",
         "RacePopupMenuMenu",
@@ -566,31 +681,6 @@ fn push_tex(list: &mut DrawList, path: &str) -> u32 {
     list.texture_flags
         .push(crate::render::UI_TEXTURE_FLAGS_BASE);
     idx
-}
-
-/// 8 切片标准 WC3 边框（与 `render/frameui/walk.rs` 的 8-slice 贴图分片一致：UL/UR/BL/BR/T/B/L/R；支持 X/Y 分轴角厚）。
-fn push_simple_border_xy(list: &mut DrawList, r: [f32; 4], cx: f32, cy: f32, tex: u32) {
-    let [x0, y0, x1, y1] = r;
-    let cw = cx.min((x1 - x0) * 0.5);
-    let ch = cy.min((y1 - y0) * 0.5);
-    let slice = |dst: [f32; 4], col_i: usize| DrawQuad {
-        dst,
-        uv: [col_i as f32 / 8.0, 0.0, (col_i + 1) as f32 / 8.0, 1.0],
-        uv_corners: None,
-        texture: tex,
-        color: [1.0; 4],
-        frame_alpha: 1.0,
-        z: None,
-    };
-    // 0:L, 1:R, 2:T, 3:B, 4:UL, 5:UR, 6:BL, 7:BR
-    list.quads.push(slice([x0, y0 + ch, x0 + cw, y1 - ch], 0));
-    list.quads.push(slice([x1 - cw, y0 + ch, x1, y1 - ch], 1));
-    list.quads.push(slice([x0 + cw, y0, x1 - cw, y0 + ch], 2));
-    list.quads.push(slice([x0 + cw, y1 - ch, x1 - cw, y1], 3));
-    list.quads.push(slice([x0, y0, x0 + cw, y0 + ch], 4));
-    list.quads.push(slice([x1 - cw, y0, x1, y0 + ch], 5));
-    list.quads.push(slice([x0, y1 - ch, x0 + cw, y1], 6));
-    list.quads.push(slice([x1 - cw, y1 - ch, x1, y1], 7));
 }
 
 fn point_in_rect(r: [f32; 4], x: f32, y: f32) -> bool {
