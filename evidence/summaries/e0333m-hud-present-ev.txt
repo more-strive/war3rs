@@ -1,0 +1,119 @@
+[PASS] 0 Game.dll sha256 = e04d1716…0c3a
+[PASS] PE .text 节恰 1
+
+=== A1 CMinimap vt 0x6f99244c 引用与 ctor ===
+A1 vt dword 操作数站: 0x6f38217a@.text, 0x6f387dfd@.text
+A1 换算指令起始: 0x6f382178, 0x6f387dfb
+[PASS] A1 CMinimap vt 0x6f99244c 指令站恰 2 = {0x6f382178 ctor, 0x6f387dfb}
+[PASS] A1a ctor 站 0x6f382178 形=C7 07 (mov dword [edi],imm32)；实际=c707
+[PASS] A1b 第二站 0x6f387dfb 形=C7 06 (mov dword [esi],imm32)；实际=c706
+
+=== A2 CMinimapClickEvent vt 0x6f99256c 与构造体 ===
+A2 click-vt 操作数站: 0x6f383127 → 指令站 0x6f383125
+[PASS] A2 ClickEvent vt 0x6f99256c 指令站恰 1 = 0x6f383125 (构造体内写)
+[PASS] A2a 构造体 FUN_6f383100 体 44B 可读
+A2a 前 16B: c74104000000008bc1c7410864000100
+[PASS] A2b 体内含立即数 0x10064（偏移 12）
+[PASS] A2c 0x10064 写形为 C7 41 <disp8> <imm32>（[+8] 槽）
+[PASS] A2d 体 44B ⇒ u/v 槽 [+0x24]/[+0x28] 不在构造体内（初值由派发方填）
+
+=== A3 小地图重建体 FUN_6f39a680 常量与结构 ===
+A3 0x40000 imm32 在 .text 出现 184 次
+[PASS] A3a 0x40000 地形图字节量 imm32 在 .text 存在
+A3 FUN_6f1a8140 (3x3 乘) E8 站 23: 0x6f0d17e4, 0x6f1a8771, 0x6f1a877d, 0x6f1a8941, 0x6f1a894d, 0x6f1a8b14, 0x6f1a8b20, 0x6f1a8ce4, 0x6f1a8cf0, 0x6f1a8eb1, 0x6f1a8ebd, 0x6f1a9081, 0x6f1a908d, 0x6f1a92a4, 0x6f1a92f2, 0x6f1a9348, 0x6f340ef1, 0x6f347c3d, 0x6f39accb, 0x6f39acd8, 0x6f39ad16, 0x6f39ad50, 0x6f39aee9
+[PASS] A3b 3x3 乘核 FUN_6f1a8140 有直调站
+A3 FUN_6f0d3340 (反投影/单位阵?) E8 站 3
+A3 重建体内 E8→0x6f0d3340 站 3
+[PASS] A3c 重建体 FUN_6f39a680 内 E8→FUN_6f0d3340 恰 3 站（实际 3）
+
+=== A4 视口四角常量 [+0x584..+0x5b0] ===
+A4 [+0x750] disp32 在重建体出现 3 次（3x3 矩阵链读写）
+[PASS] A4a [+0x750] 基矩阵 disp32 站 >=3（实际 3；伪码证三次 3x3 乘输出）
+A4 corner disp 0x584 出现 1 次
+[PASS] A4 corner [+0x584] 写站存在（实际 1）
+A4 corner disp 0x590 出现 1 次
+[PASS] A4 corner [+0x590] 写站存在（实际 1）
+A4 corner disp 0x59c 出现 1 次
+[PASS] A4 corner [+0x59c] 写站存在（实际 1）
+A4 corner disp 0x5a8 出现 1 次
+[PASS] A4 corner [+0x5a8] 写站存在（实际 1）
+
+=== A5 画布提交 FUN_6f0e38a0 ===
+[PASS] A5a FUN_6f0e38a0 体 41B 可读
+[PASS] A5b 体序言 = 55 8B EC 83 EC 10（栈帧 0x10）；实际 558bec83ec10
+[PASS] A5c 体尾声 = 8B E5 5D C2 0C 00（leave; pop ebp; ret 0xc 三实参）；实际 8be55dc20c00
+A5 体内 E8: 6f0e38be→6f0e3890
+[PASS] A5d 体内 E8 恰 1 站（实际 1）
+
+=== B1 CCommandButton vt 0x6f98f6a8 全 30 槽 ===
+B1 vt-4..+0x70 dwords: 6fa88294, 6f332030, 6f0bd240, 6f38a240, 6f0bd920, 6f0bce10, 6f0b9fa0, 6f0bce40, 6f0bcdf0, 6f0b9740, 6f0b9650, 6f0ba1a0, 6f0b9b40, 6f3a2c90, 6f0b9b80, 6f0b9b50, 6f0b9950, 6f0b9a60, 6f0b9ae0, 6f0b9af0, 6f0b9b00, 6f0bb6c0, 6f0bb760, 6f0b9b30, 6f3a2270, 6f3a2900, 6f0b96b0, 6f0ba100, 6f0bb560, 6f3afb40
+[PASS] B1a CCommandButton 30 dword 可读
+[PASS] B1b vt-4=COL 0x6fa88294（实际 0x6fa88294）
+[PASS] B1c vt[0]=0x6f332030（实际 0x6f332030）
+[PASS] B1d vt[12]=0x6f3a2c90 或近值（实际 0x6f3a2c90）
+
+=== B2 记录绑定 FUN_6f3afe40 与解绑体 ===
+[PASS] B2a FUN_6f3afe40 入口可读
+[PASS] B2b [+0x6d4] 记录绑定槽 disp32 在体内 ≥3 站（实际 5）
+[PASS] B2c FUN_6f3925a0 (vt[12]) 体 28B 可读
+
+=== B3 FindButton FUN_6f398950 体 94B ===
+[PASS] B3a FUN_6f398950 体 94B 可读
+B3 体内 E8 目标: 0x6f17a760, 0x6f3a7cb0, 0x6f771125, 0x6f771125
+[PASS] B3b FindButton 体内 E8 = {0x6f17a760 哈希辅助, 0x6f3a7cb0 查核}
+
+=== C1 UpperButtonBar 主表 33 槽 / 次表 6 槽 ===
+C1 主表: 6f0b99c0, 6f0bd240, 6f38b700, 6f0bd920, 6f0bce10, 6f0b9fa0, 6f0bce40, 6f0bcdf0, 6f0b9740, 6f398340, 6f0ba1a0, 6f0b9b40, 6f0b9ad0, 6f0b9b80, 6f0b9b50, 6f0b9950, 6f0b9a60, 6f0b9ae0, 6f0b9af0, 6f0b9b00, 6f0b9b10, 6f0b9b20, 6f0b9b30, 6f0b9a70, 6f0b9aa0, 6f0b96b0, 6f0ba100, 6fa877e8, 6f031fb0, 6f389a80, 6f056af0, 6f3a0af0, 6f0562e0
+[PASS] C1a 主表[0]=0x6f0b99c0（实际 0x6f0b99c0）
+C1 次表: 6f031fb0, 6f389a80, 6f056af0, 6f3a0af0, 6f0562e0, 6f056300
+[PASS] C1b 次表六槽与 E-0209 定案逐值相等
+
+=== C2 UpperButtonBar ctor FUN_6f3852f0 ===
+[PASS] C2a ctor 体 170B 可读
+C2 体内 E8: 6f38531d→6f0b8c00, 6f38532f→6f055c90, 6f385362→6f7c0290
+[PASS] C2b ctor 体内 E8→FUN_6f0b8c00（基构）
+[PASS] C2c ctor 体内 E8→FUN_6f055c90（模式基构）
+[PASS] C2d ctor 体内 E8→FUN_6f7c0290（内嵌 CEventTimer）
+[PASS] C2e ctor 含 [+0x164]=1 写站字节形 C7 87 64 01 00 00 01 00 00 00
+[PASS] C2f ctor 含主表 vt 0x6f98ef64
+[PASS] C2g ctor 含次表 vt 0x6f98efd4
+
+=== C3 显帧原语 FUN_6f356ac0 结构 ===
+[PASS] C3a 显帧原语 298B 可读
+[PASS] C3b [+0x1b4] 当前显示帧槽 disp32 ≥2 站（实际 2）
+
+=== C4 按钮路由 FUN_6f3a0af0 ===
+[PASS] C4a 按钮路由器 247B 可读
+[PASS] C4 case0 disp 0x228 在路由器体内存在
+[PASS] C4 case1 disp 0x238 在路由器体内存在
+[PASS] C4 case2 disp 0x240 在路由器体内存在
+[PASS] C4 case3 disp 0x23c 在路由器体内存在
+
+=== D1 CSimpleStatusBar ctor 常量 ===
+[PASS] D1a ctor FUN_6f0bbfa0 体 77B 可读
+[PASS] D1b ctor 含 0x42c80000 = 100.0f
+[PASS] D1c ctor 含 0x42480000 = 50.0f
+[PASS] D1d 浮点解码 100.0f/50.0f 自证
+
+=== D2 池增容 FUN_6f3b1630 归属（COccupUI.cpp）===
+[PASS] D2a 池增容体 680B 可读
+[PASS] D2b 分配尺寸 imm 0x138 在体内
+D2 FUN_6f0bbfa0 (CSimpleStatusBar ctor) E8 站: 0x6f08f542, 0x6f3181f0, 0x6f37eca0, 0x6f383f8f, 0x6f3b16e9
+[PASS] D2c 池增容体内 E8→FUN_6f0bbfa0（分配 CSimpleStatusBar 实例）
+[PASS] D2d 全镜像含串 'COccupUI.cpp'（1 处）
+D2 池增容 E8 callers (3): 0x6f3ada66, 0x6f3b1d93, 0x6f3b38df
+[PASS] D2e 池增容三 caller（实际 3）
+
+=== D3 四残站归属（COccupUI 族非血条）===
+D3 0x6f3a7d10 体内 [0x6fbe6dd8] 引用 0
+D3 0x6f391530 体内 [0x6fbe6dd8] 引用 2
+D3 0x6f3990c0 体内 [0x6fbe6dd8] 引用 3
+D3 0x6f3ac130 体内 [0x6fbe6dd8] 引用 2
+[PASS] D3a 四残站池全局引用普查完成（详见上行）
+[PASS] D3b 0x6f368950 站形 E8（CALL 0x6f3ac130）
+[PASS] D3c 0x6f368950 CALL 目标 = 0x6f3ac130（实际 0x6f3ac130）
+
+=== D4 每帧 SetMinMax 位置写站（世界帧 Update 内）===
+[PASS] D4a 世界帧体内 [+0x3b4] 槽计数 disp32 ≥2
+
+合计 60 断言：60 PASS / 0 FAIL
