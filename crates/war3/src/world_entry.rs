@@ -889,6 +889,19 @@ impl WorldEntryChain {
     /// 对局相机场写入（CAM-PANO 刀 2026-12-13 承载面＝SetCameraField native
     /// 同形——E-0323 C1 `set_field` 语义：度入弧出、钳位表、`|dur|<0.001`
     /// 立即；字段表/钳位界见 `clamp_camera_field`。车道缺席=如实 false）。
+
+    /// 相机平移目标（HUD-MINIMAP-CLICK-W R345 命中域下游＝小地图点击
+    /// 世界坐标消费；`camera.pan_to`＝PanCameraTo 产品面 FUN_6f344420
+    /// 定速 3000 u/s——车道缺席=如实 false）。
+    pub fn camera_pan_to(&mut self, x: f32, y: f32) -> bool {
+        match self.script.as_mut() {
+            Some(lane) => {
+                lane.domain.core.camera_fog_mut().camera.pan_to(x, y, None);
+                true
+            }
+            None => false,
+        }
+    }
     pub fn camera_set_field(&mut self, field: u32, raw_val: f32, dur: f32, is_deg: bool) -> bool {
         match self.script.as_mut() {
             Some(lane) => {

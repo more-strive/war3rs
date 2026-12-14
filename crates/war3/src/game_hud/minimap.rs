@@ -77,6 +77,10 @@ pub mod draw;
 /// 周期步；ClickEvent ctor 单源=`dispatch::ClickEventBlock`）。
 pub mod update_chain;
 
+/// 点击→相机平移目标组合层（§Q2② M(+0x72c) 直算式；HUD-MINIMAP-CLICK-W
+/// R351 消费——norm→click_world；NormBox/m72c=显式输入沿留）。
+pub mod click_route;
+
 // ─────────────────────────
 // 引擎锚（E-0333 ②／③；minimap-static §3 逐地址引证）
 // ─────────────────────────
