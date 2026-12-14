@@ -645,6 +645,43 @@
 //!   归 `hero/revive.rs`、`script_runtime/tick_exec/native/{players.rs,presentation.rs}`、
 //!   `glue/cases/escmenu.rs`、`e0266.md`＝消费接口归各自域窗（本窗零触碰）。
 //!   `request_queue.rs`/motion 系＝EV31' 无该域新面＝零改动登记。本节纯登记零行为。
+//! ㉗ **EV32 定谳面消费＝总账＋两笔勘正兑现＋`e0245.md:37/101` 勘正域界外登记
+//!   （WSIM-W29 纯消费注记级 R325〔开工 fetch 后 HEAD 35ab13bf＝WSIM-EV32 R324 落库
+//!   提交；台账末节实读 R324＝任务书预判顺延零撞号〕；单源＝`docs/evidence/e0340.md`
+//!   增补二十二＋`e0250.md` 增补二十八；零 REA job 零新 E-ID 零行为改动）**＝两静态面
+//!   全收账＝**①`CUpgradeDatabase` 父对象继承链与四型别双层查询核全闭＋`'maxl'`
+//!   特判门（`economy.rs` EV32 承载段同步＝收口 ㉖段沿留①）**＝`FUN_6f68f130` 136B
+//!   解析器（`param_1==0` 门→`6f68ed20()`→`FUN_6f696110` 49B 经 `FUN_6f68b600` 42B
+//!   `bswap32` 与 `FUN_6f6cd480` 58B 24B 步长查父 4CC→`parent!=id` 门→
+//!   `FUN_6f04f110(5)`→`FUN_6f17bd00` 查基 SLK 父行；callers 双通道 1:1 恰 4 站＝
+//!   四型别查询核唯一共用继承步进体 {`6f68f400` float,`6f68f690` int,`6f68f920` str,
+//!   `6f68fbf0` out-ptr}）＋`FUN_6f690420`(int)/`FUN_6f690d20`(str) 92B 逐指令对称
+//!   孪生对（20B 键 `{bswap32(p1),p2,p4,p3,0}`，callers 严格 7+7 对称）＋底层读核
+//!   `FUN_6f6d0260` 93B 未命中含 **`'maxl'`(0x6d61786c) 特判门**（`vt+0x18()∈{4
+//!   Ability,6 Upgrade}`→`vt+0x4(*key)`，否则 `FUN_6f6cdf50`）＝㉖段③「`"maxlevel"`
+//!   求和」链尾自定义表兜底读法定谳＋**②六件未在档容器深体全闭＋两件三通道死函数＋
+//!   `FUN_6f251000` 动作码 `0x50` 精化勘正＋`FUN_6f218eb0` 全量 caller 闭环与
+//!   `e0245.md:37/101` 勘正＝域界外只登记（`predicates.rs` EV32 承载段同步＝收口
+//!   ㉖段沿留②）**＝六容器 {`FUN_6f23dd90` 56B 开启共享视野 type5 耦合同步体（callers
+//!   3 站归 `6f1ca1e0` 开局自联盟初始化/`6f280690` 同队互开共享视野）／`FUN_6f24c020`
+//!   56B 关闭共享视野 type5 对偶耦合同步体＝三通道闭合零引用死成员方法（与
+//!   `FUN_6f248af0` 同类）／`FUN_6f1c1020` 21B `[+0x268]` 局态写器＝三通道闭合零引用
+//!   内联残留死壳（等价体已内联至 `6f280340`/`6f1ca1e0`）／`FUN_6f251000` 459B＝
+//!   Allies Dialog 联盟变更动作包 `0x50` 处理器〔勘正精化 EV26 `e0340.md:640` 暂标
+//!   「观察者换席/共享位重置臂」＝原记录不回改；PE dword 恰 2 站 `6f253650` 注册
+//!   （`CL=0x50`）/`6f2537d0` 反注册，紧邻 `0x51→6f251f20` 与 `FUN_6f38dbf0`
+//!   `0x000a0050/51` 发送闭环〕／`FUN_6f280340` 823B 开局玩家态旧版兼容初始化体
+//!   （唯一 caller `FUN_6f2848d0`，`<0x11dc` 读 `[+0xF0]` OBSERVER 写 `[+0x268]=5`→
+//!   `d8a0`）／`FUN_6f1ca1e0` 1265B `CGameWar3` 对局状态重置初始化体（callers 4 站，
+//!   type5 自联盟调 `6f23dd90`，尾环 4 中立槽 `[+0x88..0x94]`（`players[12..15]`）写
+//!   `[+0x268]=4`→`d8a0`→`[+0x270]=1`）}＋`FUN_6f218eb0` 36B caller 双通道 1:1 恰
+//!   4 站 {`6f24d827∈6f24d7b0`,`6f64c5ce∈6f64c5a0`,`6f652803∈6f6527b0`,
+//!   `6f65aa7b∈6f65aa20`}＝**勘正 `e0245.md:37/101`「观察者判定依赖」读法**（真观察者
+//!   前置门＝`FUN_6f24d7b0@0x6f24d7c1` 读 `[+0xF0]`→`0xfff`，`6f218eb0` 实为 `+0xC8`
+//!   type9 `ALLIANCE_SHARED_VISION_FORCED` 位选谓词；原始记录不回改＝`e0245.md` 归其
+//!   域窗本窗零触碰）＋`FUN_6f24d8a0` 133B 语义精化（type5|type9 视野共享圈内 0..11
+//!   槽全 `[+0x268]!=0`→`[+0x20]|=2` 否则 `&=~2`）。`request_queue.rs`/motion 系＝
+//!   EV32 无该域新面＝零改动登记。本节纯登记零行为。
 
 use std::collections::BTreeMap;
 

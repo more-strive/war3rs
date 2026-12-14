@@ -274,6 +274,52 @@
 //! `FUN_6f668de0`→`CMP [EBP+8],EAX`（`race_id` 匹配）→`FUN_6f699520("used")!=0`→
 //! `FUN_6f695b00("maxlevel")`→`ADD [EBP-0x14],EAX`＝该种族已启用升级 `maxlevel` 总和。
 //! 本节纯登记零行为。
+//! **EV32 定谳面消费＝CUpgradeDatabase 父对象继承链全闭＋四型别双层查询核＋
+//! `'maxl'` 特判门（WSIM-W29 纯消费注记级 R325〔开工 fetch 后 HEAD 35ab13bf＝
+//! WSIM-EV32 R324 落库提交；台账末节实读 R324＝任务书预判顺延零撞号〕，2026-12-14；
+//! 单源＝`docs/evidence/e0340.md` 增补二十二①②③，零行为改动）**＝上段③「未命中则
+//! `FUN_6f68f130` 查父继承链递归」指认展开与 R323 沿留①「`FUN_6f68f130`/`6f690420`/
+//! `6f690d20`＝按需沿留」收口（上段原文不回改，以本段展开为准）。
+//! **①`FUN_6f68f130`（136B `[0x6f68f130,0x6f68f1b8)` 4 块）＝升级数据库父对象继承链
+//! 解析器**＝stack cookie `[0x6fb6a774]^EBP` 双出口校验 `FUN_6f771125`＋`RET 0x10`
+//! 四栈参（与单位域 `FUN_6f68f0a0` 141B 精确姊妹体）；入参 `(this=CUpgradeDatabase*,
+//! slk_row_handle, upgrade_4cc, out_parent_row*, out_parent_4cc*)`：①前置门
+//! `CMP [EBP+8],0; JNZ ret_0`（仅基 SLK 无此自定义 `upgrade_4cc` 行时才查父继承）→
+//! ②`FUN_6f68ed20()` 取 `CCustomUpgradeData` 单例（`e0229` 在库引闭）→
+//! `FUN_6f696110(upgrade_4cc)` 取父 4CC `EDI`→③`EDI==upgrade_4cc`（无父/已到根）
+//! 返 0→④否则 `FUN_6f04f110(ECX=EDI,EDX=&buf,5)` 父 4CC 串化→写
+//! `*out_parent_4cc`→`FUN_6f17bd00(ECX=[this+4],EDX=&buf)` 查基 SLK 父行句柄写
+//! `*out_parent_row`→返 1。**caller 双通道 1:1 全闭（0 E9，0 DW）**＝REA
+//! `procedure_callers`＝`.text` E8 census＝恰 4 站 4 容器＝四型别双层查询核的唯一共用
+//! 继承步进体 {`FUN_6f68f400` 148B float@`0x6f68f450`／`FUN_6f68f690` 146B int@
+//! `0x6f68f6e0`／`FUN_6f68f920` 146B str@`0x6f68f970`／`FUN_6f68fbf0` 166B out-ptr@
+//! `0x6f68fc46`}。**四型别查询核三步模板**（补齐上段③零桥双核＋新增 float/out-ptr
+//! 两核）＝`FUN_6f68ed20()`→`FUN_6f6995b0(row_4cc,col_4cc,0,0)` 覆写存在门（命中→
+//! `FUN_6f68ffd0`(float)/`FUN_6f690420`(int)/`FUN_6f690d20`(str)/`FUN_6f6910c0`
+//! (out-ptr)）→未命中 `FUN_6f68f130` 取父行递归自调＋`FUN_6f17bc40` 释临时句柄→
+//! 无父回退基 SLK 读（`FUN_6f17bf30`/`FUN_6f17bff0`/`FUN_6f17c1a0`/`FUN_6f17c1f0`）。
+//! **②父 4CC 查找全链**＝`FUN_6f68b600`（42B `[0x6f68b600,0x6f68b62a)` 1 块无栈参）
+//! ＝32 位字节序反转原语 `bswap32(ECX)`（逐字节交换 b0↔b3、b1↔b2＝内存 4CC 与自定义
+//! 表键字节序双向转换）；`FUN_6f696110`（49B `[0x6f696110,0x6f696141)` 3 块 `RET 4`）
+//! ＝`CCustom*Data::GetParentId`＝`[this+8]==0` 直返原 `param_1`，否则
+//! `bswap32(param_1)`→`FUN_6f6cd480([this+8],swapped)`→`bswap32(res)` 返父 4CC；
+//! `FUN_6f6cd480`（58B `[0x6f6cd480,0x6f6cd4ba)`＋6B `0xCC`，零桥全形）＝
+//! `FUN_6f6cb5e0(id,1)` 查自定义表索引，`!=-1` 按 **24B 步长**读 `[esi+0x1c][idx*24]`
+//! 原基 4CC 返回，`-1` 回退 `FUN_6f6d57e0(id)`，非零返原 `id`、零返 `0`。
+//! **③`FUN_6f690420`(int)/`FUN_6f690d20`(str) 92B 逐指令对称孪生对＋`FUN_6f6d0260`
+//! `'maxl'` 特判门**＝两体均清零 20B 栈键结构 `[EBP-0x14..EBP-0x04]`，以
+//! `key={bswap32(p1),p2,p4,p3,0}` 交叉落槽（`p3→+0xC, p4→+0x8`，与 `FUN_6f6995b0`
+//! 完全一致），以 `ECX=[this+8]` 分别调 `FUN_6f6d0260(&key)`（int）与
+//! `FUN_6f6d02c0(&key)`（str，在库 `wsimev14-a` 引闭），`RET 0x10`；caller 双侧 7+7
+//! 严格对称（双通道 1:1 全等，0 E9，0 DW）＝int 核 7 站 {6f68f4a0,6f68f540,6f68f5e0,
+//! 6f68f690,6f690290,6f690480,6f6904a0}／str 核 7 站 {6f68f730,6f68f7d0,6f68f870,
+//! 6f68f920,6f690b90,6f690d80,6f690da0}。**底层读核 `FUN_6f6d0260`（93B
+//! `[0x6f6d0260,0x6f6d02bd)` 7 块）`'maxl'` 特判门**＝先 `FUN_6f6d0090(&key,0)` 命中
+//! 直返 `[entry+0x10]`（对照 `FUN_6f6d02c0` 43B 返 `entry+0x10` 串指针）；未命中时若
+//! `key[+4]==0x6d61786c ('maxl')` 且 `vt+0x18() ∈ {4 (Ability), 6 (Upgrade)}`，直调
+//! `vt+0x4(key[+0])` 返等级上限，否则回退 `FUN_6f6cdf50(&key)`（对照 `FUN_6f6d02c0`
+//! 回退 `FUN_6f6ce1d0`）＝上段①③「`"maxlevel"` 求和」链尾自定义表兜底读法定谳。
+//! 本节纯登记零行为。
 
 /// 资源 id（db90 第一参；金木包装 db10/db50 的内部 id）。
 pub mod res {

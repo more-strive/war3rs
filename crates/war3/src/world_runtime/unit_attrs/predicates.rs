@@ -264,6 +264,63 @@ pub const fn is_unit_owned_by_player(owner_slot: i32, player_slot: i32) -> bool 
 /// d8a0，`e0255`/`e0266` 胜负评估体）／`FUN_6f1c1020` 21B（`0x6f1c102c` d8a0）／
 /// `FUN_6f1ca1e0` 1265B（`0x6f1ca640` d8a0）。单源＝`docs/evidence/e0250.md` 增补
 /// 二十七④a/b/c。
+/// E-0250EV 增补二十八①②消费（WSIM-W29/R325〔开工 fetch 后 HEAD 35ab13bf＝
+/// WSIM-EV32 R324 落库提交；台账末节实读 R324＝任务书预判顺延零撞号〕；登记面对齐）：
+/// 上段④c「新 caller 11 站全归 8 容器」六件未在档容器深体全闭＋`FUN_6f218eb0` 全量
+/// caller 闭环＋两笔勘正（EV31' 原始注记段不回改，以本段为准）。
+/// **①六容器深体全闭**（连同 `e0255`/`e0266` 已在档 `FUN_6f24cf30`/`FUN_6f282510`
+/// ＝8 容器 11 站封口）：1. `FUN_6f23dd90` 56B `[0x6f23dd90,0x6f23ddc8)`＝**开启共享
+/// 视野 (type5) 耦合同步体**＝`FUN_6f209b80([this+0x38],5,slot)` 置
+/// `ALLIANCE_SHARED_VISION` 位→`FUN_6f24d8a0(this)` 刷自身共享视野退出态 `[+0x20]&2`
+/// →`FUN_6f24d7b0(player(slot))` 刷目标玩家视野聚合 `[+0x2e0]`；caller 双通道 1:1
+/// 全闭（3 E8, 0 E9, 0 DW）＝`0x6f1ca525`∈`FUN_6f1ca1e0`（开局自联盟初始化）＋
+/// `0x6f280e36`/`0x6f280e43`∈`FUN_6f280690`（同队互开共享视野）。2. `FUN_6f24c020`
+/// 56B `[0x6f24c020,0x6f24c058)`＝**关闭共享视野 (type5) 对偶耦合同步体——三通道
+/// 闭合零引用死成员方法**（与上件逐指令对称，仅首调换 `FUN_6f226de0([this+0x38],5,
+/// slot)` 清 type5 位，随后同样 `d8a0(this)`→`d7b0(player(slot))`；REA callers/xrefs
+/// 空＋`.text` E8/E9=0＋PE 全节 LE dword=0＝未剥离死成员方法，与 `FUN_6f248af0`
+/// 同类）。3. `FUN_6f1c1020` 21B `[0x6f1c1020,0x6f1c1035)`＝**`[player+0x268]`
+/// 局态/结果槽写器——三通道闭合零引用内联残留死壳**（`MOV [ECX+0x268],param_1;
+/// CALL FUN_6f24d8a0; RET 4`；等价体已内联至 `FUN_6f280340`（`[+0x268]=5`）与
+/// `FUN_6f1ca1e0`（`[+0x268]=4`））。4. `FUN_6f251000` 459B 21 块（完整 asm＋伪码在库
+/// `ev26-a-bigband2 [42..44]` 引闭）＝**动作码 `0x50`（`SetAlliance`/Allies Dialog
+/// 联盟变更网包）处理器〔勘正精化 EV26 `e0340.md:640` 暂标「观察者换席/共享位重置
+/// 臂」＝原记录不回改〕**＝PE dword 恰 2 站（与 REA xrefs 1:1）＝`0x6f253652`∈
+/// `FUN_6f253650`（382B，`PUSH 0; MOV EDX,0x6f251000; MOV CL,0x50; CALL
+/// FUN_6f30f9e0` 注册动作 `0x50`，紧邻 `0x51→0x6f251f20` 与 `FUN_6f38dbf0` 发送
+/// `0x000a0050`/`0x000a0051` 精确闭环）＋`0x6f2537d4`∈`FUN_6f2537d0`（436B，
+/// `CALL FUN_6f30ed60` 反注册）＝体语义 `[+0x15]` 发送者槽、`[+0x18]` 目标槽、
+/// `[+0x1c]` 联盟位图 bits 0..9＋bit10 `0x400` 写 `FUN_6f039900`；锁队位
+/// `[+0x38]&0x400` 时仅许同队改 type6；跳过 type9；循环后调 `FUN_6f24d7b0` 刷聚合
+/// 视野＋`FUN_6f24d8a0` 刷共享退出态，置 `[fog+0x24]|=2` 并调 `FUN_6f233e90` 重建
+/// 每帧许可表。5. `FUN_6f280340` 823B 28 块非连续 4 段 `[0x6f280340..0x6f280682]`
+/// （伪码在库 `e109c [0]` 引闭；唯一 caller `0x6f284a74`∈`FUN_6f2848d0` 双通道 1:1）
+/// ＝**开局玩家态与旧版兼容初始化体**＝`FUN_6f2f20e0() < 0x11dc (4572)` 时遍历 0..11
+/// 槽，零桥 asm 确认 `0x6f28042a: LEA ECX,[EDI+0xf0]; CALL FUN_6f039860`（读
+/// `[player+0xF0]`＝`PLAYER_STATE_OBSERVER`；非零写 `[player+0x268]=5` 并调
+/// `FUN_6f24d8a0` @`0x6f280445`）。6. `FUN_6f1ca1e0` 1265B 63 块非连续 2 段
+/// `[0x6f1ca1e0..0x6f1ca264]`＋`[0x6f1ca270..0x6f1ca6db]`（callers
+/// `{6f1c60a0,6f281330,6f282fc0,6f2c3160}`）＝**`CGameWar3` 对局状态重置初始化体**
+/// ＝重建 `[+0x30]`/`[+0x34]` 与 `[+0x54]` 玩家表 `[+0x58[i]]`；玩家循环初始化自联盟
+/// （type 0..4,6,7 调 `FUN_6f209b80`，**type 5 调 `FUN_6f23dd90(i)` @`0x6f1ca525`**，
+/// 并与槽 15 互盟）；尾环针对 4 个中立玩家槽 `[in_ECX+0x88..0x94]`（`players[12..15]`，
+/// `0x58+12*4=0x88`）先写 `[+0xb0]=1`，再逐个写 `[player+0x268]=4`→调
+/// `FUN_6f24d8a0` @`0x6f1ca640`→写 `[player+0x270]=1`。
+/// **②`FUN_6f218eb0` 全量 caller 双通道 1:1 严密封闭＋勘正 `e0245.md:37/101`＋
+/// `FUN_6f24d8a0` 语义精化**＝REA `procedure_callers`＝`xrefs`＝`.text` E8 census
+/// （0 E9，0 DW）＝恰 4 站 4 容器 {`0x6f24d827∈FUN_6f24d7b0, 0x6f64c5ce∈FUN_6f64c5a0,
+/// 0x6f652803∈FUN_6f6527b0, 0x6f65aa7b∈FUN_6f65aa20`}（除 `FUN_6f24d7b0` 聚合循环外
+/// 其余 3 站即上段④a 再分类的全部 3 件成对消费容器，全镜像无第 5 处引用）＝**勘正
+/// `e0245.md:37`/`101`「观察者判定依赖」读法（域界外只登记＝`e0245.md` 归其域窗，
+/// 本窗零触碰；原始记录不回改）**：真观察者前置门位于 `FUN_6f24d7b0` 入口
+/// `0x6f24d7c1`（`LEA ECX,[EBX+0xF0]; CALL FUN_6f039860` 读 `[player+0xF0]`＝
+/// `PLAYER_STATE_OBSERVER`，非零直写 `[+0x2e0]=0xfff`）；循环内 `0x6f24d827` 调用的
+/// `FUN_6f218eb0(slot)` 实为联盟域根 `+0xC8`（type9 `ALLIANCE_SHARED_VISION_FORCED`）
+/// 位选谓词而非观察者判定。**`FUN_6f24d8a0`（133B）语义精化**＝`ECX=CPlayerWar3*`，
+/// 读 `[[this+0x38]+0x88] (type5) | FUN_6f215590([this+0x38]) (+0xC8 type9)`，遍历
+/// 0..11 槽凡在共享视野并集内者检 `[player+0x268] != 0`；全非零则 `[this+0x20] |= 2`
+/// （本玩家视野共享圈内已无在局非观察/未离场活人），任一为 0 则 `[this+0x20] &= ~2`。
+/// 单源＝`docs/evidence/e0250.md` 增补二十八①②。
 /// `IsUnitAlly`（`0x6f1e8520`，V2 / K-6）：
 /// 两实参无 `alliancetype`——`mask = whichPlayer` 域根 `+0x38` 子对象 `+0x78`
 /// （type0 槽），结果＝`(1 << (ownerId & 31)) & mask` 归一 0/1。
