@@ -1,0 +1,21 @@
+{
+ "name": "ev32b-a-upginherit",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f68f130"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f68f130"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f68f130"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f68f130"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f690420"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f690420"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f690420"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f690420"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f690d20"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f690d20"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f690d20"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f68f690"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f68f690"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f68f920"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f68f920"}}
+ ]
+}

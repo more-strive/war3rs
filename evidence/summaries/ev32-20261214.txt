@@ -1,0 +1,53 @@
+# WSIM-EV32 (R324) static zero-bridge + REA raw verification summary
+target=Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] GAME_DLL_SHA256 :: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] RAW_a_ZERO_ERR :: calls=15 sha256=b2d6640dd9e27ce6
+[PASS] RAW_b_ZERO_ERR :: calls=16 sha256=78406a0d0f9de2e8
+[PASS] RAW_c_ZERO_ERR :: calls=10 sha256=0999c994b4b25a66
+[PASS] RAW_d_ZERO_ERR :: calls=17 sha256=99617b097a33d5e4
+[PASS] RAW_TOTAL_58_CALLS :: total=58
+
+## A. FUN_6f68f130 parent inheritance chain + 4 typed query cores
+[PASS] A1_6f68f130_info :: len=136 bb=4
+[PASS] A2_6f68f130_call_seq :: calls=[('0x6f68f156', '0x6f68ed20'), ('0x6f68f160', '0x6f696110'), ('0x6f68f173', '0x6f04f110'), ('0x6f68f183', '0x6f17bd00'), ('0x6f68f199', '0x6f771125'), ('0x6f68f1ad', '0x6f771125')]
+[PASS] A3_6f68f130_param1_zero_gate :: param1==0 gate & parent!=id gate
+[PASS] A4_6f68f130_callers_4_exact :: callers=['0x6f68f400', '0x6f68f690', '0x6f68f920', '0x6f68fbf0'] e8=['0x6f68f450', '0x6f68f6e0', '0x6f68f970', '0x6f68fc46']
+[PASS] A5_core_FUN_6f68f690 :: len=146 custom=FUN_6f690420 slk=FUN_6f17bff0
+[PASS] A5_core_FUN_6f68f920 :: len=146 custom=FUN_6f690d20 slk=FUN_6f17c1a0
+[PASS] A5_core_FUN_6f68f400 :: len=148 custom=FUN_6f68ffd0 slk=FUN_6f17bf30
+[PASS] A5_core_FUN_6f68fbf0 :: len=166 custom=FUN_6f6910c0 slk=FUN_6f17c1f0
+
+## B. FUN_6f696110 parent lookup + FUN_6f68b600 bswap32 + FUN_6f6cd480
+[PASS] B1_6f696110_info :: len=49 bb=3
+[PASS] B2_6f696110_seq :: calls=['0x6f68b600', '0x6f6cd480', '0x6f68b600']
+[PASS] B3_6f68b600_bswap32 :: 42B bswap32(ECX) no-stack-arg ret
+[PASS] B4_6f6cd480_parent_table :: 58B 24B-stride [esi+0x1c][idx*24] + fallback 6f6d57e0
+
+## C. FUN_6f690420 (int) / FUN_6f690d20 (str) custom table readers + FUN_6f6d0260
+[PASS] C1_0420_0d20_92B_twins :: both 92B 1bb
+[PASS] C2_0420_0d20_calls_and_key_layout :: key={bswap(p1),p2,p4,p3,0} -> 6f6d0260(int)/6f6d02c0(str), ret 0x10
+[PASS] C3_0420_callers_7_exact :: callers=['0x6f68f4a0', '0x6f68f540', '0x6f68f5e0', '0x6f68f690', '0x6f690290', '0x6f690480', '0x6f6904a0']
+[PASS] C4_0d20_callers_7_exact :: callers=['0x6f68f730', '0x6f68f7d0', '0x6f68f870', '0x6f68f920', '0x6f690b90', '0x6f690d80', '0x6f690da0']
+[PASS] C5_6f6d0260_maxl_special_gate :: 93B 7bb: 'maxl'(0x6d61786c) + vt+0x18 in {4,6} -> vt+0x4(*key), else 6f6cdf50
+
+## D. FUN_6f24d7b0 / FUN_6f24d8a0 six containers deep bodies
+[PASS] D1_6f23dd90_set_type5_pair :: 56B: set type5(6f209b80) -> d8a0(this) -> d7b0(player(slot))
+[PASS] D2_6f23dd90_callers_2_funcs_3_sites :: e8=['0x6f1ca525', '0x6f280e36', '0x6f280e43']
+[PASS] D3_6f24c020_clear_type5_twin :: 56B: clear type5(6f226de0) -> d8a0(this) -> d7b0(player(slot))
+[PASS] D4_6f24c020_3chan_zero_ref :: 3-channel closed negative: REA callers/xrefs=[] + E8/E9=0 + PE dword=0
+[PASS] D5_6f1c1020_setter_21B :: 21B: [this+0x268]=param1 -> call 6f24d8a0, ret 4
+[PASS] D6_6f1c1020_3chan_zero_ref :: 3-channel closed negative: inlined at 6f280340 & 6f1ca1e0
+[PASS] D7_6f251000_action_0x50_reg_unreg :: reg=6f253650(0x6f253652) unreg=6f2537d0(0x6f2537d4)
+[PASS] D8_6f251000_opcode_0x50_bytes :: cl=0x50 SetAlliance -> 6f30f9e0(reg)/6f30ed60(unreg)
+[PASS] D9_6f280340_info_and_caller :: 823B 28bb 4-range, sole caller 0x6f284a74 in FUN_6f2848d0
+[PASS] D10_6f280340_obs_f0_to_268_5_d8a0 :: player+0xF0(OBSERVER) != 0 -> [player+0x268]=5 -> call 6f24d8a0
+[PASS] D11_6f1ca1e0_info_and_callers :: 1265B 63bb 2-range, callers={6f1c60a0,6f281330,6f282fc0,6f2c3160}
+[PASS] D12_6f1ca1e0_neutral4_268_4_d8a0 :: neutral[12..15](@+0x88,count=4): [+0x268]=4 -> call 6f24d8a0 -> [+0x270]=1
+
+## E. FUN_6f218eb0 full caller closure + e0245.md:37/101 erratum & d8a0 semantics
+[PASS] E1_6f218eb0_info_and_c8_slot :: 36B 1bb: ADD ECX,0xC8 (type9 SHARED_VISION_FORCED) -> bit test
+[PASS] E2_6f218eb0_callers_4_closed :: exact 4 callers/sites=['0x6f24d827', '0x6f64c5ce', '0x6f652803', '0x6f65aa7b']
+[PASS] E3_6f24d7b0_real_observer_at_f0 :: observer gate=[+0xF0]->0xfff; loop=+0x88(type5) OR 6f218eb0(+0xC8 type9)
+[PASS] E4_6f24d8a0_shared_vision_all_268_nonzero :: all 0..11 in (type5|type9) have [+0x268]!=0 -> [+0x20]|=2 else &=~2
+
+SUMMARY: 39/39 PASS

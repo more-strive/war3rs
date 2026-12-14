@@ -1,0 +1,16 @@
+{
+ "name": "ev32b-c-vision-cont2",
+ "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll",
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f251000"}},
+  {"tool": "xrefs", "args": {"address": "0x6f251000"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f280340"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f280340"}},
+  {"tool": "xrefs", "args": {"address": "0x6f280340"}},
+  {"tool": "procedure_info", "args": {"procedure": "FUN_6f218eb0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "FUN_6f218eb0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "FUN_6f218eb0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f218eb0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f218eb0"}}
+ ]
+}
