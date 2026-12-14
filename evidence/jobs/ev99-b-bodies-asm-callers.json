@@ -1,0 +1,123 @@
+{
+ "name": "ev99-b-bodies-asm-callers",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f245270",
+     "0x6f1c1d40",
+     "0x6f1c0600",
+     "0x6f1b8c10",
+     "0x6f1bdda0",
+     "0x6f377fd0",
+     "0x6f358cf0",
+     "0x6f0a9d10",
+     "0x6f0a9d30",
+     "0x6f78a260",
+     "0x6f25bd30",
+     "0x6f25bd40"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f17f870"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0b02e0"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0a9d10"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f245270"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f3746c0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f358cf0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0b02e0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0a9d10"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f1bdda0"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f3b0780"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f3b0780",
+    "length": 16
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f393e6f"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f1ca482"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f378151"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f3abc63"
+   }
+  }
+ ]
+}

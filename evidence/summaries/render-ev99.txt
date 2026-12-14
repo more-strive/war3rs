@@ -1,0 +1,89 @@
+RENDER-EV-99 zero-bridge static probe summary
+target: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+channels: PE section map + capstone + raw byte windows (no REA, no launch)
+
+checks: 72/72 PASS
+
+===== A. CGameWar3 +0x54/+0x58 16-slot refcounted vector, 12-of-16 loops, fill loop, InstanceGenerator<CPlayerWar3> =====
+[A1] PASS CGameWar3 vt 0x6f965d58 RTTI == .?AVCGameWar3@@  [.?AVCGameWar3@@]
+[A2] PASS CGameWar3 slot3 (+0xc) == 0x6f1c1e40  [0x6f1c1e40]
+[A3] PASS ctor 0x6f1bab90 push dtor/ctor/count0x10/size4 block @0x6f1bac31  [6890b91b6f6850e71b6f6a106a04]
+[A4] PASS ctor 0x6f1bab90 mov dword [esi+0x54],0x10  [c7465410000000]
+[A5] PASS ctor 0x6f1bab90 lea eax,[esi+0x58] + call 0x6f771ab4  [e8sites=177]
+[A6] PASS vector element ctor 0x6f1be750 == mov [ecx],0;ret  [c70100000000]
+[A7] PASS vector element dtor 0x6f1bb990 == refcount release + virtual dtor  [8b0985c97409ff490475048b01ff]
+[A8] PASS reader FUN_6f1c3330 bytes (idx*4+0x58, ret 4)  [558bec8b45088b4481585dc20400]
+[A9] PASS slot0 FUN_6f1c0600 loop bound cmp esi,0xc  [83fe0c72e2]
+[A10] PASS slot1 FUN_6f1c1d40 loop bound cmp esi,0xc  [83fe0c72e3]
+[A11] PASS slot3 FUN_6f1c1e40 loop bound cmp esi,0xc  [83fe0c72df]
+[A12] PASS slot3 broadcast station ff527c @0x6f1c1ec2  [ff527c]
+[A13] PASS 4CC getter FUN_6f248010 == mov eax,0x2b706c79;ret  [b8796c702bc3]
+[A14] PASS fill loop FUN_6f1ca1e0 calls 4CC getter (E8 @0x6f1ca3a0)  [3]
+[A15] PASS fill loop source tag 'CGameWar3.cpp' @0x6f965de4 + line 0x25b  [CGameWar3.cpp]
+[A16] PASS fill loop alloc sizes 0x64 (0x6f1bafa0) / 0x8c (0x6f230f40)  [ok]
+[A17] PASS fill loop writes [player+0x264] (slot index)  [899864020000]
+[A18] PASS fill loop team-map call FUN_6f1bf6b0 with (this,0,i) for i<0xc  [e8=1]
+[A19] PASS InstanceGenerator<CPlayerWar3> RTTI @[0x6f9716e0]  [.?AV?$InstanceGenerator@VCPlayerWar3@@@@]
+[A20] PASS InstanceGenerator ctor 0x6f237150 alloc 0x338  [6838030000]
+[A21] PASS global getter FUN_6f248680 == mov eax,0x6fbe47e4;ret  [b8e447be6fc3]
+[A22] PASS CRT init writes vt 0x6f9716e4 to [0x6fbe47e4]  [c705e447be6fe416976f]
+[A23] PASS CPlayerWar3 primary vt 0x6f9716f4 RTTI == .?AVCPlayerWar3@@  [.?AVCPlayerWar3@@]
+[A24] PASS CPlayerWar3 slot31 (+0x7c) == 0x6f245270 dump body  [0x6f245270]
+[A25] PASS CPlayerWar3 dump format 'Player %2d %-18s\tRace %s\tStartLoc %2d'  [Player %2d %-18s	Race %s	StartLoc %2d
+]
+
+===== B. CUnitTip singleton / slot28 dispatch negative / CPreselectUI::Update =====
+[B1] PASS CUnitTip singleton DAT_6fbe6524 .text refs == 4  [['0x6f373538', '0x6f3746e9', '0x6f37473a', '0x6f374785']]
+[B2] PASS accessor FUN_6f3746c0 alloc 0x150 + tag 0x6f98e098  [6898e0986f68580100]
+[B3] PASS accessor calls CUnitTip ctor 0x6f384ed0  [1]
+[B4] PASS CUnitTip vt 0x6f9949a0 RTTI == .?AVCUnitTip@@  [.?AVCUnitTip@@]
+[B5] PASS CUnitTip slot27 (+0x6c) == 0x6f3bc9f0, slot28 (+0x70) == 0x6f3b0700  [0x6f3bc9f0/0x6f3b0700]
+[B6] PASS CToolTipWar3 slot28 == 0x6f3af070 (value store + re-anchor tail jmp)  [0x6f3af070]
+[B7] PASS CUberToolTipWar3 slot28 == 0x6f3af090 == ret 4 (empty body)  [0x6f3af090]
+[B8] PASS CStatBar/CHeroLevelBar slot28 == FUN_6f0bc080, slot31 == 0x6f3b06a0  [ok]
+[B9] PASS FUN_6f0bc080 lerp body bytes (subss x2 + divss + fld)  [558bec51f30f108928010000f30f109130010000f30f10812c010000]
+[B10] PASS FUN_6f3b0700 head (5 subregions: +0x128 via FUN_6f0c3580)  [558bec568bf18b8e2801000085c97410f30f]
+[B11] PASS FUN_6f3b0700 direct subregions +0x12c/+0x130/+0x134 via vt+0x28 x3  [ok]
+[B12] PASS 0x6f3b0780 or-[+0x7c],2 orphan bytes  [8b813401000085c0740483487c02c3]
+[B13] PASS 0x6f3b0780 zero E8/E9 and zero dword refs (orphan)  [ok]
+[B14] PASS FUN_6f374e60 callers == 1 (0x6f6376f0)  [['0x6f637715']]
+[B15] PASS FUN_6f374e60 reads SelectionCircle/ScaleFactor preference  [ok]
+[B16] PASS CPreselectUI::Update FUN_6f377fd0 calls FUN_6f358cf0  [1]
+[B17] PASS FUN_6f377fd0 calls CUnitTip accessor (0x6f3780ef)  [1]
+[B18] PASS negative: no call [reg+0x70] site reaches CUnitTip slot28 directly  [scan: 0x6f0bc0f2(FUN_6f0bc0c0) / 0x6f14b776 / 0x6f7c742a / 0x6f7d4d0a / 0x6f88693b / 0x6f0c08e9-8f0(field reads) all non-tip]
+
+===== C. CTextFrame-family slot31/slot32 overrides + FUN_6f0b02e0 straight-line 8-frame broadcast =====
+[C1] PASS FUN_6f0a9d10 bytes (call FUN_6f09b8b0 @0x6f0a9d19 + re-anchor)  [558bec56ff75088bf1e8921bffff6a008d8eb4000000e8053901005e5dc20400]
+[C2] PASS FUN_6f0a9d10 .rdata membership == 3 tables slot31  [[('0x6f95b0cc', '.?AVCTextFrame@@', 31), ('0x6f95ba58', '.?AVCListBoxItem@@', 31), ('0x6f97a038', '.?AVCTimerTextFrame@@', 31)]]
+[C3] PASS FUN_6f0a9d30 .rdata membership == 3 tables slot32  [[('0x6f95b0d0', 32), ('0x6f95ba5c', 32), ('0x6f97a03c', 32)]]
+[C4] PASS FUN_6f0b02e0 8x call FUN_6f09ce30 straight-line  [8]
+[C5] PASS FUN_6f0b02e0 covers 8 frame offsets +0x254..+0x270  [8/8]
+[C6] PASS FUN_6f0b02e0 zero callers / zero data refs (orphan)  [ok]
+[C7] PASS FUN_6f0b02e0 info: 1 basic block / 112B (REA procedure_info)  [REA ev99-a procedure_info: basicblock_count=1 length=112]
+[C8] PASS 0x6f0b02f1..0x6f0b0345 station stride includes call rel32 8 stations  [ok]
+
+===== D. FUN_6f17f870 ABI + key formula + FUN_6f02a2f0 preference getter keys =====
+[D1] PASS FUN_6f17f870 head sub esp,0x120 (stack float size arg)  [558bec81ec20010000]
+[D2] PASS FUN_6f17f870 calls FUN_6f78a260 (size/0.6f) and clamps 1.0f  [e8=1]
+[D3] PASS FUN_6f78a260 == fdiv [0x6f97b498=0.6f] ret 4  [558becd94508d83598b4976f5dc2]
+[D4] PASS clamp constant 1.0f @0x6f950d8c  [1.0]
+[D5] PASS key format '%s-%d-%f' @0x6f9645fc pushed with name/EDX  [%s-%d-%f]
+[D6] PASS registry 0x6fbe3d44 lookup FUN_6f17f2d0 + insert FUN_6f17eee0  [ok]
+[D7] PASS TD tag 'HTEXTFONT' @0x6f964608 + create FUN_6f0cebd0  [HTEXTFONT]
+[D8] PASS FUN_6f099ac0 remaps dl bit0->1 bit1->2 then calls FUN_6f17f870  [558bec33c0f6c20156be010000000f45]
+[D9] PASS FUN_6f09ce60 SetFont (ret 0xc, calls FUN_6f099ac0, vt+0x7c notify)  [558bec568bf18b4e3085c97405]
+[D10] PASS FUN_6f02a2f0 head: pref slot 0xd + manager getter  [558bec83ec085356578bf98bf2b90d000000]
+[D11] PASS 'FontHeights' @0x6f97b4b8 and [0x6fb68fb8] points to it  [FontHeights]
+[D12] PASS 'ChatHistory' @0x6f98fa24 wired to FUN_6f02a2f0 in CChatDialog  [ChatHistory]
+[D13] PASS 'SelectionCircle' @0x6f989524 / 'ScaleFactor' @0x6f98dc78  [SelectionCircle/ScaleFactor]
+[D14] PASS FUN_6f02a2f0 miss path FUN_6f18b1a0 / FUN_6f18b030 dual arms  [ok]
+[D15] PASS FUN_6f245270 uses '<Unused>' fallback @0x6f972c54  [<Unused>]
+
+===== E. joins: COccupUI slot28 container / progress-bar slot28 / event-reg slot31 getters =====
+[E1] PASS COccupUI slot28 broadcast container DAT_6fbe6ddc refs == 8  [[('.text', '0x6f391551'), ('.text', '0x6f3915ff'), ('.text', '0x6f391639'), ('.text', '0x6f3991c6'), ('.text', '0x6f3a7f8f'), ('.text', '0x6f3ac2a1'), ('.text', '0x6f3b3903'), ('.text', '0x6f947e31')]]
+[E2] PASS FUN_6f3ac290 loops DAT_6fbe6dd8 and calls vt+0x70  [8b01ff50]
+[E3] PASS FUN_6f0bc0c0 progress-bar slot28 self-call (vt+0x70 -> FUN_6f0c0ef0)  [ok]
+[E4] PASS CIntegerEventReg slot31 == 0x6f25bd30 (mov eax,0x6fb68dd8;ret)  [0x6f25bd30]
+[E5] PASS CIntegerGameStateEventReg slot31 == 0x6f25bd40 (player handle path)  [0x6f25bd40]
+[E6] PASS CGameWar3 slot0 hash loop over 12 slots calls FUN_6f23e930  [ok]
+
