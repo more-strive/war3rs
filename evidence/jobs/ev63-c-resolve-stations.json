@@ -1,0 +1,13 @@
+{
+  "name": "ev63-c-resolve-stations",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f34026b"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f340275"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f34029d"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f340a47"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f34f929"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f34f887"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3b5038"}}
+  ]
+}

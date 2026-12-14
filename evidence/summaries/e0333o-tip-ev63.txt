@@ -1,0 +1,92 @@
+probe_e0333o_tip_ev63 -- HUD-TIP-EV（battle R345，2026-12-14）tip 提示域零桥探针
+DLL sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+检查总数 = 82
+PASS = 82  FAIL = 0
+
+[PASS] S1.Game.dll sha256  (e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a)
+[PASS] S2.TD(vt 0x6f98f364)  (.?AVCUberToolTipWar3@@)
+[PASS] S2.TD(vt 0x6f98f2e4)  (.?AVCToolTipWar3@@)
+[PASS] S2.TD(CUnitTip 0x6f9949a0)  (.?AVCUnitTip@@)
+[PASS] S2.COL uber  (0x6fa87a24)
+[PASS] S2.COL tip  (0x6fa879d4)
+[PASS] S2.TD VA uber  (0x6fb8e288)
+[PASS] S2.TD VA tip  (0x6fb8e26c)
+[PASS] S3.FUN_6f399720 全 23B  (33d233c9e8775cfbff85c074078bc8e9ec60fbff33c0c3)
+[PASS] S3.FUN_6f3997c0 全 23B  (33d233c9e8d75bfbff85c074078bc8e9dc60fbff33c0c3)
+[PASS] S3.shell 尾跳 normal
+[PASS] S3.shell 尾跳 uber
+[PASS] S3.单例调用
+[PASS] S4.门站 cmp [esi+0x1c8],0
+[PASS] S4.alloc 链 (0,0x18ee,CGameUI.cpp,0x180)
+[PASS] S4.基构 FUN_6f384770 调站
+[PASS] S4.存站 [esi+0x1c8]
+[PASS] S4.返读 [esi+0x1c8]
+[PASS] S4.体 E8 目标集={alloc,基构}  (['0x6f120628', '0x6f384770'])
+[PASS] S4.体零锚站(无 FUN_6f0bd8a0)
+[PASS] S5.门站 cmp [esi+0x1cc],0
+[PASS] S5.存站 [esi+0x1cc]
+[PASS] S5.y=0.1625f imm
+[PASS] S5.锚 rel=[esi+0x428]
+[PASS] S5.锚站 call FUN_6f0bd8a0
+[PASS] S5.返读 [esi+0x1cc]
+[PASS] S6.簿记读 [esi+0x188]
+[PASS] S6.call FUN_6f399720(类 1)
+[PASS] S6.call FUN_6f3997c0(类 2)
+[PASS] S6.[tip+0x90]=0
+[PASS] S6.call [vt+0x64] 隐
+[PASS] S6.簿记清 [esi+0x188]=0
+[PASS] S7.cmp [esi+0x1b4]
+[PASS] S7.cmp [eax+0x1d0]
+[PASS] S7.uber getter 调站
+[PASS] S7.tip vt+0x74 调站
+[PASS] S7.包装 FUN_6f3aec00 调站
+[PASS] S8.[edi+0x1d0]=eax 站
+[PASS] S8.FUN_6f023e00 调站
+[PASS] S8.FUN_6f023ed0 调站(键 0x2a)
+[PASS] S8.键 0x2a push
+[PASS] S8.[edi+0x1d4]=eax 站(键 0x3f)
+[PASS] S8.宿主=CGameUI ctor 体界  (REA ev63-d resolve)
+[PASS] S9.FUN_6f356ac0 体零 tip 槽(298B)
+[PASS] S9.FUN_6f391780 体零 tip 槽(136B)
+[PASS] S9.FUN_6f392060 体零 tip 槽(214B)
+[PASS] S9.FUN_6f391780 静态 0x6f95cd48
+[PASS] S9.FUN_6f391780 vt+0xc 调站
+[PASS] S9.FUN_6f391780 E8={FUN_6f0b9570}  (['0x6f0b9570'])
+[PASS] S9.FUN_6f356ac0 E8 目标集  (['0x6f09cca0', '0x6f392200', '0x6f34cd50', '0x6f342ef0', '0x6f346a60', '0x6f392060', '0x6f391780', '0x6f392200', '0x6f356e50'])
+[PASS] S9.FUN_6f392060 [this+0x1dc] 写站  ([('0x6f392071', 'dword ptr [edi + 0x1dc], esi')])
+[PASS] S10.TD(0x6f98b37c)  (.?AVCCameraWar3@@)
+[PASS] S10.TD(0x6f950bd0)  (.?AVCAgent@@)
+[PASS] S10.TD(0x6f95214c)  (.?AVTRefCnt@@)
+[PASS] S10.TD(0x6f96fd60)  (.?AVFloat@@)
+[PASS] S10.CCameraWar3 ctor +0x1d0=CFloat vt 站
+[PASS] S10.CCameraWar3 析构段尾 vt 回 CAgent
+[PASS] S10.TRefCnt 哨兵槽恰 14  (['0x4ac', '0x468', '0x1d0', '0x1b4', '0x1a4', '0x18c', '0x174', '0x15c', '0x144', '0x12c', '0x114', '0xfc', '0xe4', '0xcc'])
+[PASS] S10.哨兵槽集
+[PASS] S11.体界 257B
+[PASS] S11.+0x38 缺省 0x3ccccccd(0.025f)
+[PASS] S11.sstr1 lea esi,[edi+0x14]
+[PASS] S11.sstr2 lea esi,[edi+0x20]
+[PASS] S11.RCString vt 写(×2)
+[PASS] S11.RCStaticString vt 终值写(×2)
+[PASS] S11.RCString/RCStaticString TD 名  (.?AVRCString@@/.?AVRCStaticString@@)
+[PASS] S12.E8 6f39a510 恰 1 站  (['0x6f3a290b'])
+[PASS] S12.E8 6f3b5010 恰 1 站  (['0x6f3a2284'])
+[PASS] S12.E8 6f3a7400 恰 1 站  (['0x6f3a083d'])
+[PASS] S12.E8 6f3a07d0 恰 0 站  ([])
+[PASS] S12.E8 6f399720 恰 3 站  (['0x6f39a522', '0x6f3ac7b4', '0x6f3b50fe'])
+[PASS] S12.E8 6f3997c0 恰 3 站  (['0x6f39a52e', '0x6f3ac824', '0x6f3b5047'])
+[PASS] S12.E8 6f391780 恰 3 站  (['0x6f35444e', '0x6f356bac', '0x6f357938'])
+[PASS] S12.E8 6f392060 恰 8 站  (['0x6f34ae99', '0x6f3518d1', '0x6f352163', '0x6f3524b7', '0x6f3566ee', '0x6f356ba1', '0x6f37f75c', '0x6f39fc4e'])
+[PASS] S12.E8 FUN_6f34f820 恰 14 站  (['0x6f34d945', '0x6f352f48', '0x6f352fad', '0x6f390a31', '0x6f39972f', '0x6f3a2212', '0x6f3a23a6', '0x6f3a2424', '0x6f3a2792', '0x6f3a28cd', '0x6f3a294f', '0x6f3a29a0', '0x6f3a2a8f', '0x6f3b116f'])
+[PASS] S12.E8 FUN_6f34f8b0 恰 21 站  (['0x6f34d92a', '0x6f352f18', '0x6f352fa4', '0x6f390a19', '0x6f39174d', '0x6f3997cf', '0x6f39f0a6', '0x6f3a21c7', '0x6f3a2360', '0x6f3a241d', '0x6f3a253b', '0x6f3a26e2', '0x6f3a28a0', '0x6f3a2948', '0x6f3a2999', '0x6f3a2a2e', '0x6f3a2a77', '0x6f3a743b', '0x6f3ac2f2', '0x6f3b113a', '0x6f3bc2a0'])
+[PASS] S12.FUN_6f399720 恰 3 站（e0333:300 对拍）
+[PASS] S12.FUN_6f3997c0 恰 3 站（e0333:300 对拍）
+[PASS] S13.War3Patch war3skins.txt 720 行  (720)
+[PASS] S13.[Default] ToolTip 键恰 11  (['OccupBackdrop', 'OccupBackground', 'OccupBorder', 'ToolTipBackground', 'ToolTipBorder', 'ToolTipGoldIcon', 'ToolTipLumberIcon', 'ToolTipManaIcon', 'ToolTipStonesIcon', 'ToolTipSupplyIcon', 'UnitTipBackground'])
+[PASS] S13.[Default] 键值全表
+[PASS] S13.war3.mpq [Default] ToolTip 键集(旧版 7 键)  (['ToolTipBackground', 'ToolTipBorder', 'ToolTipGoldIcon', 'ToolTipLumberIcon', 'ToolTipManaIcon', 'ToolTipStonesIcon', 'ToolTipSupplyIcon'])
+
+REA 对合：ev63-a-tip-faces（16 调用）/ ev63-c-resolve-stations（8）/ ev63-d-tip-trigger-hosts（6）
+raw：out-20261214125440-ev63-c-resolve-stations-dmkd.json
+      out-20261214125445-ev63-a-tip-faces-r98u.json
+      out-20261214125801-ev63-d-tip-trigger-hosts-p4lv.json

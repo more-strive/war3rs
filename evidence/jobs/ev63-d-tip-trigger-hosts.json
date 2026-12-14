@@ -1,0 +1,11 @@
+{
+  "name": "ev63-d-tip-trigger-hosts",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f34b712"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f3a07d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3a07d0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f3a2270"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f3a2900"}}
+  ]
+}
