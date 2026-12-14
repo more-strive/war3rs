@@ -1,0 +1,25 @@
+{
+ "name": "ev55-f-gamebar-registry-fxk1",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f1c3330",
+     "0x6f1c1e40",
+     "0x6f02a2f0",
+     "0x6f17f870",
+     "0x6f09cea0"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "name": "ev55-c-slotdepth-upstream-3i3u",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f09b8b0",
+     "0x6f1c1e40",
+     "0x6f25ed00",
+     "0x6f25c6f0",
+     "0x6f266f90",
+     "0x6f09ce30",
+     "0x6f09ce60",
+     "0x6f0e3580",
+     "0x6f0e9940",
+     "0x6f0e9c90",
+     "0x6f4bb4d0",
+     "0x6f6aa900",
+     "0x6f6aa940",
+     "0x6f6ad500",
+     "0x6f6b7310",
+     "0x6f7513f0"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f803b39"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f8030af"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0e3508"
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+RENDER-EV-97 E-0223 沿留② slot31/slot28 上游深度调用站面 — 探针摘要
+探针: probe_e0223ev97_slotdepth.py  PASS 220 / FAIL 0
+raws(8):
+  out-20261214034920-ev55-a-slotdepth-sites-b71y-9z0r.json sha256=b6975bfd33f2ac5a377341a91e221a3a729611c3d217906089f64dd12947ac9e
+  out-20261214035056-ev55-b-slotdepth-bodies-6ami-djxm.json sha256=e11a8f9cec7d01013a68a1a73aea7bd06980746c63edc2846c6c8c1c24dd1da0
+  out-20261214035416-ev55-c-slotdepth-upstream-3i3u-s930.json sha256=541f99dd0725979dd31442285b4560b4382c89120b3a03667a8a3de231af5af4
+  out-20261214035538-ev55-d-depth-conversion-as6j-2uyd.json sha256=f73b393073769f64385fd9a6907c4f5df919f91d194703efe1393a007e71b5ef
+  out-20261214041043-ev55-e-tooltip-sibs-callers-o4yd-3f2a.json sha256=d7f197cc6ab0512ae7cefa83812e2116185fb4be4ab950977d41f9ae33b98a43
+  out-20261214041143-ev55-f-gamebar-registry-fxk1-ap86.json sha256=ec199ac99aeeeeeb88f30363ebe5130db41613450fc37a3c48bca80348190ca9
+  out-20261214041304-ev55-g-gamewar3-ctors-b5dp-dzgy.json sha256=f51639e3b80c7dd3cf09da6613ca748ff4397dd69a3b69087fa2c129c3095f76
+  out-20261214041315-ev55-h-gamewar3-fill-ek54-gql0.json sha256=73f2351cad11aec48df38df0b7edaa3378fb3004221c086a62a13ee72d2351a5
+REA 调用总数=71 全零 isError
+B4 disp8 0x7c 站 23／0x70 站 16／disp32 零／jmp 3／绝对形零／disp8 0x78 站 54
+E8: 6f3b06a0=0 6f3b0700=0 6f3b0620=0 6f3b0670=0 6f09b8b0=1(0x6f0a9d19) 6f09ce30=9 6f09ce60=63
+①深度施加体族：CStatBar/CHeroLevelBar slot31=FUN_6f3b06a0（[+0x144]/[+0x134] 两子区域 or[+0x7c],2+vt+0x28 深度，EV95 join）；新闭 FUN_6f3b0620=行环深度助手（[+0x12c] 数组×[+0x134] 计数→元素[+0x134] 子区域 vt+0x28）与 FUN_6f3b0670=单区深度助手（[this+0x134] 直写）＝两者 vtable 成员零＋E8/E9 零＝静态未达。
+②slot28 基体=FUN_6f0bc080 lerp 归一化 getter（(cur−min)/(max−min)，asm 钉 subss×2+divss float10 返回）＝CBuildTimeIndicator/CStatBar/CHeroLevelBar 三表共享；CToolTipWar3 slot28=FUN_6f3af070（[+0x17c]=值+FUN_6f0bcb50）、CUberToolTipWar3 slot28=空体、CUnitTip slot28=FUN_6f3b0700 深度覆写＝tooltip 三兄弟分域；CSimpleRegion slot28=FUN_6f0c0190（slot25=6f0bf980/slot26=6f0bf890 与 EV95 join）；FUN_6f3a5480 [+0x134]->slot28(2,1)/(1,0)=CSimpleRegion::slot28 双参（非深度域销案）。
+③上游四通道负结论：直呼 E8/E9 四体全零；call [reg+0x7c]（disp8 23 站+disp32 0）与 call [reg+0x70]（disp8 16 站）39 站容器身份全表甄别＝零站指向三体接收者；jmp [reg+0x7c/0x70]（FF/4）三站 {0x6f0e3548,0x6f8020cf,0x6f802b79}=文本/回放带非三体；绝对形 call/jmp [abs] 对三 vt 槽址=零站。
+④CLayer/CFrame 泛型 slot31 基体=FUN_6f09b8b0（0x2B asm：cmp [ecx+0x30],0 短路＋[+0x1c] 子帧链逐子 call [eax+0x7c] 站 0x6f09b8cb）＝[+0x30]==0 传播/≠0 吸收停传，150+ CFrame 族表共享；值 setter 兄弟族 FUN_6f09ce30（[+0x30]=FUN_6f04f200() 获取+派发）/FUN_6f09ce60（[+0x30]=FUN_6f099ac0(p)（→FUN_6f17f870 stpl.h intern "%s-%d-%f" ≤1.0 钳制）+派发）/FUN_6f09cea0（[+0x34]+守卫+slot32 派发）；E8 callers：6f09ce30=9（0x6f0aa9fc+FUN_6f0b02e0 七站簇 jumptable 折叠）、6f09ce60=63（HUD 带 0x6f3bf6bc∈FUN_6f3bf490 CMultiboardListBoxElement ctor/0x6f393e97∈FUN_6f393ce0 CChatDialog slot55/0x6f39ccf4+0x6f39ce33∈FUN_6f39ca70 CLeaderboardListBoxItem slot69/0x6f0ca27e∈FUN_6f0ca1d0 0.0153f 注入）；CSimpleFrame 基表 0x6f95c8a4 短表（slot31 越界=0）＝条族长表槽位类自扩展、与 CFrame 族 slot31 非同虚点；基链 RTTI：CStatBar←CSimpleStatusBar←CSimpleFrame←CLayoutFrame／CHeroLevelBar←CStatBar／CUnitTip←CSimpleFrame←CLayoutFrame。
+⑤CGameWar3::slot3=FUN_6f1c1e40（主表 0x6f965d58 slot3；基链←CSynchronousData；次基 vt 0x6f965d88=TAllocatorHashTable<IdReg,HASHKEY_STRIPACKED,32>@off0 写站 0x6f1bab35 [this+0x7c]；主表写站 0x6f1babbd∈FUN_6f1bab90（callers {0x6f026190,0x6f234420}）与 0x6f1bd61f∈FUN_6f1bd5f0（caller {0x6f1bf0a0}=恰主表 slot2））；slot3 体=版本日志（War3Build 1.27.0.52224）→[+0x30] 委托 vt+0 派发→十二槽广播 [this+0x58+i*4]→vt+0x7c(p1,p2)（asm 站 0x6f1c1ec2 ff527c；读取器 FUN_6f1c3330）；12 槽填装方静态未达（C7imm/89r/SIB 三形普查零+两 ctor 无该带写）＝沿留。
+⑥事件域 join（e0231 增补五/e0242 在库零重证）：0x80268=GameState 事件固定键（TriggerRegisterGameStateEvent 0x6f1f9650 订阅族；CGameVarChangedEvent@域+0x244→FUN_6f056340 桶分发）；0x80268 imm32 十站/0x80267 三站全表钉；FUN_6f25c6f0=订阅构造体（FUN_6f039880(&p2,-1,0x80268,this,0) 订阅原语+自身 slot31）与 FUN_6f25ed00=slot3 滤 [p1+8]==0x80268 派发自身 slot31＝事件→注册帧 slot31 桥。
+⑦构造路径注入：CStatusBar slot60（FUN_6f0aa8f0→FUN_6f09cea0 [+0x34]/slot32 域）；FUN_6f0ca1d0 0.0153f 常量；CChatDialog slot55 FUN_6f02a2f0(0) 偏好 float；CMultiboard/CLeaderboard Ordinal_401 池+FUN_6f0bd8a0 锚系。
+⑧杂带甄别销案：CMaskDetect slot23/CInventoryBar slot27 自呼、CSimpleButton 族 slot20/21 鼠标事件七表、0x6f1cb240 未解析 thunk（mov eax,[ecx];call [eax+0x7c];mov eax,1）＝CGameWar3 带自呼助手到达沿留。
+沿留（第 98 轮起）：①CGameWar3 12 槽填装方与 12 对象身份②CUnitTip::slot28 专有派发站③深度 float 的 GameState 键名/写方（e0231/e0242 域窗）④FUN_6f17f870 变体 float10/指针 ABI 与 FUN_6f02a2f0 键0 名⑤0x6f0a9d19 与 FUN_6f0b02e0 七站簇 jumptable 臂语义⑥(b″)/(g) 运行期他机＋跨轨素材归域窗＋第 96 轮移交①③④维持。

@@ -1,0 +1,39 @@
+{
+ "name": "ev55-b-slotdepth-bodies-6ami",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f380d60",
+     "0x6f3a5480",
+     "0x6f3aa5e0",
+     "0x6f3ac290",
+     "0x6f3bd1e0",
+     "0x6f350900",
+     "0x6f09c9f0",
+     "0x6f0bb4e0",
+     "0x6f0bb6c0",
+     "0x6f0bb760",
+     "0x6f186520",
+     "0x6f758300",
+     "0x6f759880",
+     "0x6f840ee0",
+     "0x6f383f60",
+     "0x6f384ed0",
+     "0x6f388980",
+     "0x6f3e9800",
+     "0x6f840fe0"
+    ]
+   }
+  }
+ ]
+}

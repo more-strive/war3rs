@@ -1,0 +1,28 @@
+{
+ "name": "ev55-e-tooltip-sibs-callers-o4yd",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f3af070",
+     "0x6f3af090",
+     "0x6f3bf490",
+     "0x6f393ce0",
+     "0x6f39ca70",
+     "0x6f0ca1d0",
+     "0x6f3b06a0",
+     "0x6f3a5480"
+    ]
+   }
+  }
+ ]
+}
