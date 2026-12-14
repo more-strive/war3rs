@@ -1,0 +1,52 @@
+probe_e0298_ovl_fp v1 (footprint SLK column face; R330 沿留①)
+dll_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] A1 Game.dll sha256 == e04d1716603c075e
+[PASS] B1 [0x6fa51628]='footprints' 字面
+[PASS] B2 CTerrainDB 字段名表 0x6fa50cf0..0x6fa50d18 十项=['dir', 'file', 'name', 'buildable', 'footprints', 'walkable', 'flyable', 'blightPri', 'convertTo', 'version']
+[PASS] B3 'TerrainArt\\Terrain' 串在档 off=0xa5224c
+[PASS] B4 'tileID' 键列串在档 off=0xa52244
+[PASS] C1 TerrainArt\Terrain.slk 在档（覆盖序首档=War3Patch.mpq）
+[PASS] C2 Terrain.slk cols=14 rows=178 (winner=War3Patch.mpq sha=ea046ed80be44c98)
+[PASS] C3 Terrain.slk 列名全表与引擎注册十项对合（+tileID/cliffSet/comment/InBeta）
+[PASS] C4 footprints(X8) 值域={'0','1'} 布尔（2 值）
+[PASS] D Units\UnitUI.slk winner=War3Patch.mpq cols=51 foot列=[]（期望 0）
+[PASS] D Units\UnitData.slk winner=War3Patch.mpq cols=31 foot列=[]（期望 0）
+[PASS] D Units\UnitBalance.slk winner=War3Patch.mpq cols=60 foot列=[]（期望 0）
+[PASS] D Units\DestructableData.slk winner=War3Patch.mpq cols=57 foot列=[]（期望 0）
+[PASS] D Doodads\Doodads.slk winner=War3Patch.mpq cols=67 foot列=[]（期望 0）
+[PASS] D War3Patch.mpq find_neutral('Units\\Unit.slk')=缺席
+[PASS] D War3Patch.mpq find_neutral('Units\\UnitFootprint.slk')=缺席
+[PASS] D War3Patch.mpq find_neutral('Units\\Footprints.slk')=缺席
+[PASS] D War3xLocal.mpq find_neutral('Units\\Unit.slk')=缺席
+[PASS] D War3xLocal.mpq find_neutral('Units\\UnitFootprint.slk')=缺席
+[PASS] D War3xLocal.mpq find_neutral('Units\\Footprints.slk')=缺席
+[PASS] D War3x.mpq find_neutral('Units\\Unit.slk')=缺席
+[PASS] D War3x.mpq find_neutral('Units\\UnitFootprint.slk')=缺席
+[PASS] D War3x.mpq find_neutral('Units\\Footprints.slk')=缺席
+[PASS] D war3.mpq find_neutral('Units\\Unit.slk')=缺席
+[PASS] D war3.mpq find_neutral('Units\\UnitFootprint.slk')=缺席
+[PASS] D war3.mpq find_neutral('Units\\Footprints.slk')=缺席
+[PASS] E1 CDoodads vt+0x150/0x154/0x15c = 0x6f75bb30/0x6f759820/0x6f74f2d0
+[PASS] F1 FUN_6f74d800 E8/E9 全 .text 站数=0（实测 0）
+[PASS] F2 FUN_6f74d800 imm32 全文件引用=0（实测 0）
+[PASS] G1 带 +0x17c 写站恰 2 且全零立即数（FUN_6f74afd0 wipe 族）=[('0x6f74b153', 'c7867c01000000000000'), ('0x6f74b304', 'c7877c01000000000000')]
+[PASS] G2 带 +0x180 写站恰 2 且全零立即数=[('0x6f74b15d', 'c7868001000000000000'), ('0x6f74b30e', 'c7878001000000000000')]
+[PASS] G3 FUN_6f74e120 消费站字节在位 0x6f74e2ec=83b87c010000 / 0x6f74e2f5=8b8080010000
+[PASS] G4 0x6f74e2f5 = mov eax,[eax+0x180]（8b8080010000）
+H raw ev57-a-fp-hosts = out-20261214050527-ev57-a-fp-hosts-n89w.json sha256=25d447129dc296eb
+[PASS] H ev57-a-fp-hosts raw 在库
+H raw ev57-b-fp-fill-bodies = out-20261214050649-ev57-b-fp-fill-bodies-i64r.json sha256=30204852075e7240
+[PASS] H ev57-b-fp-fill-bodies raw 在库
+H raw ev57-c-fp-apply = out-20261214050829-ev57-c-fp-apply-uwsa.json sha256=8b044d953f45c73e
+[PASS] H ev57-c-fp-apply raw 在库
+H raw ev57-d-fp-rowapply = out-20261214050926-ev57-d-fp-rowapply-igt7.json sha256=5f7ad3da4c70f81e
+[PASS] H ev57-d-fp-rowapply raw 在库
+H raw ev57-e-fp-tailfam = out-20261214051042-ev57-e-fp-tailfam-vzbo.json sha256=dd91da4f330ba119
+[PASS] H ev57-e-fp-tailfam raw 在库
+H raw ev57-f-fp-lifepath = out-20261214051340-ev57-f-fp-lifepath-e52l.json sha256=8879b44e63aad4ae
+[PASS] H ev57-f-fp-lifepath raw 在库
+H raw ev57-g-fp-spawncallers = out-20261214051542-ev57-g-fp-spawncallers-0sm7.json sha256=ced13fdb6fa840f5
+[PASS] H ev57-g-fp-spawncallers raw 在库
+H raw ev57-h-terraintbl = out-20261214051635-ev57-h-terraintbl-o0tp.json sha256=ac5d7bb4fa4a1e4f
+[PASS] H ev57-h-terraintbl raw 在库
+summary: PASS=41 FAIL=0 assert_digest_sha256=b63a4aff8dd5d17a2ff007948ea738b28597e68a2eac13585b4cabec75d45bd7
