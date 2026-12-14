@@ -1,0 +1,20 @@
+WSIM-EV33 static probe (R326) — CCustomUpgradeData read-chain tail closure
+dll_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] C0_dll_hash :: Game.dll digest pinned
+[PASS] C1_6f6cdf50_body :: 102B: [+0x28] door->6f6ddd80(presence)->6f6d0260; else 6f6cd480 remap->vt+0x8->6f6cdfc0
+[PASS] C2_6f6cdf50_caller_census :: E8=2 sites {0x6f6d02a9, 0x6f6e470c} == REA callers; E9=0; no vtable/data dword ref
+[PASS] C3_6f6e4700_setter :: setter: 6f6cdf50 read->equal shortcut 6f6e1740; else record[+0x10]=p2, dirty [+0x24]=1
+[PASS] C4_6f6d0090_core :: record 0x418B stride, [+0x410]=DAT_6fbb81d4, ret idx*0x418+[desc+0x10]
+[PASS] C5_vt4_twins_alev_glvl :: 56B twins: key{id, DAT_6fbed3d0/0x6fbed3cc, 0,0,0} -> 6f6d0260 tail call
+[PASS] C6_type_id_getters :: Upgrade MOV EAX,6;RET / Ability MOV EAX,4;RET / Unit XOR EAX,EAX(33-form);RET (+vt+0x4 RET 0x4 stub)
+[PASS] C7_factory_jump_table :: case0..6 -> blocks; case6=0x6f69575e writes CCustomUpgradeData::vftable
+[PASS] C8_factory_vtable_writes :: 7 writes: Unit/Item/Destr/Doodad/Ability/Buff/Upgrade vftables
+[PASS] C9_vtable_slot_dwords :: vt+0x4: Upg 6f6dd7c0/Abl 6f6dd780/Unit 6f696100 stub; vt+0x8 thunks; vt+0x18 id getters
+[PASS] C10_vt8_thunks :: Upgrade vt+0x8 0x6f695cc0->0x6f7062d0; Ability vt+0x8 0x6f695c60->0x6f700560 (E9 thunks)
+[PASS] C11_singleton_accessors :: lazy singletons: Upg DAT_6fbed4bc ctor 6f6c05f0 / Abl DAT_6fbed4b4 ctor 6f6bf480, Ordinal_401(0x224, WEUtilities.cpp)
+[PASS] C12_init_writers :: FUN_6f017800: 'alev'(MSB 0x616c6576) rotate -> DAT_6fbed3cc=0x76656c61; FUN_6f017a00: 'glvl'(0x676c766c) -> DAT_6fbed3d0=0x6c766c67
+[PASS] C13_init_table_slots :: .rdata 0x6f950808/0x6f95080c adjacent dynamic-init fnptr slots
+[PASS] C14_writer_census_negative :: E8/E9 census 0/0/0/0; sole refs are the two .rdata slots (load-time dynamic init)
+[PASS] C15_raw_cross :: REA raw asm lines match zero-bridge disasm (ev33-a/c/e)
+
+SUMMARY: 16/16 PASS

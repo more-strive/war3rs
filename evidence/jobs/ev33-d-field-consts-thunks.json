@@ -1,0 +1,1 @@
+{"name": "ev33-d-field-consts-thunks", "subject": "testdata/WarcraftIIIFrozenThrone/Game.dll", "calls": [{"tool": "read_bytes", "args": {"address": "0x6fbed3cc", "length": 8}}, {"tool": "read_bytes", "args": {"address": "0x6f695cc0", "length": 16}}, {"tool": "read_bytes", "args": {"address": "0x6f695c60", "length": 16}}]}
