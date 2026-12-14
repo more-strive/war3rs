@@ -5,9 +5,10 @@ raw: out-20261214110649-ev62-a-iopool-bodies-0fjw.json sha256=6f171b9092593f199f
 raw: out-20261214110718-ev62-b-044-composite-xr3v.json sha256=871974cc2a8da65d3c7493f3c1656ea82c24468bb00a75c76ebe1eea85c30535
 raw: out-20261214110719-ev62-c-dns-prims-kha2.json sha256=d433d7f9bc172064e36a5fe4311f40f06c98323b1ca0702f30985839f3a97cd8
 raw: out-20261214110720-ev62-d-slot3-chain-7qtw.json sha256=4cc5bcec5eb8f6ba2962870ae1003f138b879293bdd4621609ac855bc5ff261d
-[PASS] S0.ev62_4jobs_69calls_zero_err  calls=69 err=0
+raw: out-20261214122704-ev62-e-ev22-followups-w57y.json sha256=882b80df5782d6de638e7f119e2f9c82e278362260ea2a37dd87085c3354e854
+[PASS] S0.ev62_5jobs_86calls_zero_err  calls=86 err=0
 [PASS] S0.ev62_subjects_match  all Game.dll sha256
-[PASS] S0.ev62_decomp_37_ok  decomp=37
+[PASS] S0.ev62_decomp_46_ok  decomp=46
 [PASS] S0.join_raw_e67b-slots  out-20261110134636-e67b-slots-06lm.json has 0x6f161340
 [PASS] S0.join_raw_e92d-savequeue4  out-20261111024732-e92d-savequeue4-511s.json has 0x6f1642c0
 [PASS] S0.join_raw_e0231b-engineloop  out-20261114051421-e0231b-engineloop-p2n0.json has 0x6f1648a0
@@ -76,5 +77,20 @@ raw: out-20261214110720-ev62-d-slot3-chain-7qtw.json sha256=4cc5bcec5eb8f6ba2962
 [PASS] S6.beginthreadex_15af12_in_15aea0_asyncfile  spawns FUN_6f166c80 (AsyncFile worker, E-0080/E-0082/E-0092 join)
 [PASS] S6.beginthreadex_8_of_8_closed  8/8 closed: ['0x6f157540', '0x6f15af12', '0x6f15df0e', '0x6f160b01', '0x6f163253', '0x6f164bb8', '0x6f166906', '0x6f16695e']
 
-# TOTAL: 59/59 PASS, 0 FAIL
-# SHA256_BODY: 1cd974931a101ee0d9142e653937fdb220f9cb7af7b9743a7a1e4052e7542e17
+## S7: EV22 Continuation — NetClient Component, Dtor Chain, CDataStore Event Post
+[PASS] S7.component_ctor_vft_rtti_netclient  [provider+0x2b4] 8B component = Net::NetClient (primary vtable 0x6fa678d8)
+[PASS] S7.component_ctor_3_provider_ctors  LOOP/BNET/LTCP ctors all build the NetClient component
+[PASS] S7.component_vtable_true_base_18_slots  true slot3=85cde0(E-0341 fact2 join), slot12=85a400, slot13=864a50; tail tag @0x6fa67920
+[PASS] S7.slot12_85a400_pure_vtable  state==4 arm -> 855bb0; sole .text ref = vtable slot @0x6fa67908
+[PASS] S7.slot13_864a50_w13_join  state 4..5 arm -> 855f30 (W13 slot13 join)
+[PASS] S7.84bba0_cdatastore_event_post  850240(code)->84bba0: CDataStore + tag 'EngineNet#Recycled#Event#Data' @0x6fa6770c -> 850ab0
+[PASS] S7.event_tag_0x6f95211c_rtti_cdatastore  84bba0 record head tag = CDataStore RTTI
+[PASS] S7.bnet_dtor_chain  slot0 scalar(847190) -> vector(8470a0, 180B): vft reset + 859190 component dtor + 84e820 base
+[PASS] S7.mirror_composites_dead_5  E8/E9/dword all zero -> unwired compiler duplicates (parallel to 83fa30)
+[PASS] S7.847560_shared_arm_7916a0  vt+0x20 + vt+0x14 + jmp 7916a0 (DAT_6fbee698 bucket walk -> 7adef0)
+[PASS] S7.bnet_event_containers_named  ANONPROFILE(e0)/IconList(f7)/AnonProfileClan(fa) <- composites 78da30/78e410/78da80
+[PASS] S7.169810_wrapper_upstream_pinned  call 168d70 + jmp 169b10(SndLoader); caller container = FUN_6f144b50
+[PASS] S7.161340_thunk_containers_pinned  NetGameStore zone / 7b04a0 / 845f00 (LOOP) / 84ae40 (LTCP)
+
+# TOTAL: 72/72 PASS, 0 FAIL
+# SHA256_BODY: 0b6e5bca1057dde7e468eb66091e160a3205d0bf498f6d7968dfc4f4f162d9c8

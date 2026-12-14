@@ -37,6 +37,7 @@ RAW_JOBS = [
     "out-20261214110718-ev62-b-044-composite-xr3v.json",
     "out-20261214110719-ev62-c-dns-prims-kha2.json",
     "out-20261214110720-ev62-d-slot3-chain-7qtw.json",
+    "out-20261214122704-ev62-e-ev22-followups-w57y.json",
 ]
 JOIN_RAWS = [
     ("e67b-slots", "out-20261110134636-e67b-slots-06lm.json", "0x6f161340"),
@@ -180,9 +181,9 @@ check("S0.game_dll_sha256", img.sha256 == GAME_DLL_SHA256, img.sha256)
 total_calls, err_calls, subjects_ok, decomp, infos, callers, resolves, raw_digests = load_raw_summary()
 for fn, dig in raw_digests:
     emit(f"raw: {fn} sha256={dig}")
-check("S0.ev62_4jobs_69calls_zero_err", total_calls == 69 and err_calls == 0, f"calls={total_calls} err={err_calls}")
+check("S0.ev62_5jobs_86calls_zero_err", total_calls == 86 and err_calls == 0, f"calls={total_calls} err={err_calls}")
 check("S0.ev62_subjects_match", subjects_ok, "all Game.dll sha256")
-check("S0.ev62_decomp_37_ok", len(decomp) == 37, f"decomp={len(decomp)}")
+check("S0.ev62_decomp_46_ok", len(decomp) == 46, f"decomp={len(decomp)}")
 
 for label, fn, expect_addr in JOIN_RAWS:
     p = os.path.join(RAW_DIR, fn)
@@ -576,6 +577,141 @@ check(
         0x6F16695E,
     ],
     f"8/8 closed: {[hex(x) for x in bt_sites]}",
+)
+
+# ==============================================================================
+# S7: EV22 Continuation Batch (ev62-e) — Component RTTI, Dtor Chain, Event Post
+# ==============================================================================
+emit("\n## S7: EV22 Continuation — NetClient Component, Dtor Chain, CDataStore Event Post")
+# 8B component ctor writes NetClient primary vtable; RTTI walk (COL offset=0 => primary)
+col_comp = dw(0x6FA678D8 - 4)
+td_comp = dw(col_comp + 0xC)
+check(
+    "S7.component_ctor_vft_rtti_netclient",
+    rb(0x6F858290, 15) == bytes.fromhex("c701d878a66f8bc1c7410400000000")
+    and col_comp == 0x6FACF61C
+    and dw(col_comp + 4) == 0
+    and td_comp == 0x6FBB7444
+    and cstr(td_comp + 8) == ".?AUNetClient@Net@@",
+    "[provider+0x2b4] 8B component = Net::NetClient (primary vtable 0x6fa678d8)",
+)
+check(
+    "S7.component_ctor_3_provider_ctors",
+    callers.get("0x6f858290") == ["0x6f845970", "0x6f846f30", "0x6f84a360"],
+    "LOOP/BNET/LTCP ctors all build the NetClient component",
+)
+check(
+    "S7.component_vtable_true_base_18_slots",
+    dw(0x6FA678D8 + 0xC) == 0x6F85CDE0
+    and dw(0x6FA678D8 + 0x30) == 0x6F85A400
+    and dw(0x6FA678D8 + 0x34) == 0x6F864A50
+    and cstr(0x6FA67920) == "NetClient.cpp",
+    "true slot3=85cde0(E-0341 fact2 join), slot12=85a400, slot13=864a50; tail tag @0x6fa67920",
+)
+# 84ed30 tail target = true slot12 (zero direct callers => pure vtable); e0341 fact7 base-shift candidate
+check(
+    "S7.slot12_85a400_pure_vtable",
+    text_op_census(0xE8, 0x6F85A400) == []
+    and text_op_census(0xE9, 0x6F85A400) == []
+    and dw(0x6FA67908) == 0x6F85A400
+    and callers.get("0x6f85a400") == []
+    and "0x130" in decomp["0x6f85a400"]
+    and "0x244" in decomp["0x6f85a400"]
+    and "FUN_6f855bb0" in decomp["0x6f85a400"],
+    "state==4 arm -> 855bb0; sole .text ref = vtable slot @0x6fa67908",
+)
+check(
+    "S7.slot13_864a50_w13_join",
+    "FUN_6f855f30" in decomp["0x6f864a50"]
+    and "3 < *(int *)(iVar2 + 0x130)" in decomp["0x6f864a50"]
+    and "6" in decomp["0x6f864a50"],
+    "state 4..5 arm -> 855f30 (W13 slot13 join)",
+)
+# Event post: 850240 -> 84bba0 builds CDataStore with recycled tag, posts via 850ab0
+ev_tag_off = img.data.find(b"EngineNet#Recycled#Event#Data")
+ev_tag_va = None
+for name, va0, vsz, raw, rsz, _x in img.secs:
+    if raw <= ev_tag_off < raw + rsz:
+        ev_tag_va = va0 + (ev_tag_off - raw)
+        break
+check(
+    "S7.84bba0_cdatastore_event_post",
+    ev_tag_va == 0x6FA6770C
+    and "CDataStore::vftable" in decomp["0x6f84bba0"]
+    and "FUN_6f850ab0" in decomp["0x6f84bba0"]
+    and rb(0x6F85024F, 5) == bytes.fromhex("e84cb9ffff")
+    and rb(0x6F84BBDE, 7) == bytes.fromhex("c745d41c21956f"),
+    "850240(code)->84bba0: CDataStore + tag 'EngineNet#Recycled#Event#Data' @0x6fa6770c -> 850ab0",
+)
+check(
+    "S7.event_tag_0x6f95211c_rtti_cdatastore",
+    cstr(dw(dw(0x6F95211C - 4) + 0xC) + 8) == ".?AVCDataStore@@",
+    "84bba0 record head tag = CDataStore RTTI",
+)
+# BNET dtor chain: vft slot0 (scalar) 847190 -> vector 8470a0 (vft reset + component teardown)
+check(
+    "S7.bnet_dtor_chain",
+    dw(0x6FA67580) == 0x6F847190
+    and text_op_census(0xE8, 0x6F8470A0) == [0x6F847196]
+    and resolves.get("0x6f847196") == (True, "0x6f847190")
+    and rb(0x6F8470CA, 6) == bytes.fromhex("c7068075a66f")
+    and "FUN_6f859190" in decomp["0x6f8470a0"]
+    and "FUN_6f84e820" in decomp["0x6f8470a0"],
+    "slot0 scalar(847190) -> vector(8470a0, 180B): vft reset + 859190 component dtor + 84e820 base",
+)
+# Mirror composites + sockaddr stub: three-channel zero-reference => dead variants
+def _dead(va):
+    return (
+        text_op_census(0xE8, va) == []
+        and text_op_census(0xE9, va) == []
+        and dword_census_text(va) == []
+    )
+check(
+    "S7.mirror_composites_dead_5",
+    all(_dead(v) for v in [0x6F795730, 0x6F797CF0, 0x6F7A8CC0, 0x6F7A9690, 0x6F7AD860]),
+    "E8/E9/dword all zero -> unwired compiler duplicates (parallel to 83fa30)",
+)
+# 847560 shared arm: slot8+slot5 queries then tail-jmp 7916a0 bucket dispatch
+check(
+    "S7.847560_shared_arm_7916a0",
+    rb(0x6F847565, 3) == bytes.fromhex("ff5020")
+    and rb(0x6F84756C, 3) == bytes.fromhex("ff5014")
+    and rb(0x6F847576, 5) == bytes.fromhex("e925a1f4ff")
+    and "DAT_6fbee698" in decomp["0x6f7916a0"]
+    and "FUN_6f7adef0" in decomp["0x6f7916a0"],
+    "vt+0x20 + vt+0x14 + jmp 7916a0 (DAT_6fbee698 bucket walk -> 7adef0)",
+)
+# CBattleNetEvent* containers: Ghidra-named vftables + event ids + composite fills
+check(
+    "S7.bnet_event_containers_named",
+    "CBattleNetEventAnonProfile::vftable" in decomp["0x6f2f35d0"]
+    and "0x400900e0" in decomp["0x6f2f35d0"]
+    and "FUN_6f78da30" in decomp["0x6f2f35d0"]
+    and "CBattleNetEventAnonProfileClan::vftable" in decomp["0x6f2f3710"]
+    and "0x400900fa" in decomp["0x6f2f3710"]
+    and "FUN_6f78da80" in decomp["0x6f2f3710"]
+    and "CBattleNetEventIconList::vftable" in decomp["0x6f2f5890"]
+    and "0x400900f7" in decomp["0x6f2f5890"]
+    and "FUN_6f78e410" in decomp["0x6f2f5890"]
+    and "FUN_6f30ada0" in decomp["0x6f2f35d0"],
+    "ANONPROFILE(e0)/IconList(f7)/AnonProfileClan(fa) <- composites 78da30/78e410/78da80",
+)
+# 169810 tiny wrapper + upstream container
+check(
+    "S7.169810_wrapper_upstream_pinned",
+    rb(0x6F169810, 5) == bytes.fromhex("e85bf5ffff")
+    and rb(0x6F169815, 5) == bytes.fromhex("e9f6020000")
+    and resolves.get("0x6f144b94") == (True, "0x6f144b50"),
+    "call 168d70 + jmp 169b10(SndLoader); caller container = FUN_6f144b50",
+)
+# thunk callers of OsTcp bootstrap containerized
+check(
+    "S7.161340_thunk_containers_pinned",
+    resolves.get("0x6f2f19f4") == (True, "0x6f2f1980")
+    and resolves.get("0x6f7b04f5") == (True, "0x6f7b04a0")
+    and resolves.get("0x6f845f52") == (True, "0x6f845f00")
+    and resolves.get("0x6f84ae93") == (True, "0x6f84ae40"),
+    "NetGameStore zone / 7b04a0 / 845f00 (LOOP) / 84ae40 (LTCP)",
 )
 
 # Final summary footer
