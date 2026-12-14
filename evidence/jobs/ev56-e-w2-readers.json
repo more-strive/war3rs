@@ -1,0 +1,19 @@
+{
+  "name": "ev56-e-w2-readers",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f78c990", "0x6f78ca40", "0x6f78caf0", "0x6f78cba0", "0x6f78ccd0", "0x6f78cc50"]}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f78c990"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f78ca40"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f78caf0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f78cba0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f78ccd0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f78cc50"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78c990"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78ca40"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78caf0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78cba0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78ccd0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78cc50"}}
+  ]
+}

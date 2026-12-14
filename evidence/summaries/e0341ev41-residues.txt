@@ -1,0 +1,424 @@
+MENU-EV41 probe (E-0341 EV21) — EV20 新沿留四件清账，零桥+PE 直读+IAT+ev56-a..f raw 消费
+targets: War3.exe(本窗零启动) / Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[PASS] S0.Game.dll.sha256
+[PASS] S1.raw.calls60  calls=60
+[PASS] S1.raw.noIsError  isError=0
+[PASS] S1.raw.open6
+[PASS] S1.raw.bodies25  bd_items=25
+[PASS] S1.raw.pi27.pc19.rcp3  pi=27 pc=19 rcp=3
+[PASS] S2.160bf0.info  len=709 ranges=[(1863715824, 1863716328), (1863716336, 1863716541)]
+[PASS] S2.160bf0.gethostbyname  ['WS2_32.dll!#52'](WS2_32!#52=gethostbyname 知名序号；FF15 直调)
+[PASS] S2.160bf0.SetEvent  ['KERNEL32.dll!SetEvent']
+[PASS] S2.160bf0.pseudo.consts
+[PASS] S2.160bf0.zeroE8  纯 _beginthreadex 启动零 E8
+[PASS] S2.160bf0.pushSite  dword .text sites=['0x6f160af9'](push imm32 位)
+[PASS] S3.1620a0.info
+[PASS] S3.1620a0.pseudo  CS [+0x10]/计数 [+0x28][+0x2c]
+[PASS] S3.1620a0.callers3  ['0x6f160860', '0x6f1630e0', '0x6f166640']
+[PASS] S4.160860.wake54c
+[PASS] S4.1630e0.wake24
+[PASS] S4.160860.caller1607a0
+[PASS] S4.1630e0.caller163020
+[PASS] S4.161bf0.iocp  IAT=['KERNEL32.dll!GetQueuedCompletionStatus', 'KERNEL32.dll!GetTickCount', 'KERNEL32.dll!QueryPerformanceCounter']
+[PASS] S4.161d40.tail  161d40(37B)=161bf0(0xffffffff) 阻塞泵入口
+[PASS] S4.161bf0.callers  ['0x6f161d40', '0x6f164b00']
+[PASS] S4.165d40.poll  100ms 轮询变体 CS [+0x528]
+[PASS] S4.162a50.keeper  看守线程 1s tick，零 E8
+[PASS] S4.1668d0.starter  守护启动体：无 IOCP 才 164b70；param&2 起 162a50→[+0x514]；恒起 166fe0→[+0x18]
+[PASS] S4.1668d0.caller  ['0x6f161340']
+[PASS] S4.164b70.callers  ['0x6f161b70', '0x6f1668d0']
+[PASS] S4.164bb8.cmovpair  mov esi,0x6f161d40@b91 + mov eax,0x6f165d40@bab + cmovne eax,esi@bb0
+[PASS] S4.1607a0.fileconnect  FILECONNECT 工厂 CreateFileA(+FILE_FLAG_OVERLAPPED 于 IOCP)→160860 入池
+[PASS] S5.resolve7bbe33  host=0x6f7bbd70 bytes=244 ranges=[{'start': '0x6f7bbd70', 'end': '0x6f7bbe63'}]
+[PASS] S5.7bbe33.e8to887950  site=0x6f7bbe33 target=0x6f887950
+[PASS] S5.7bbd70.callers5  ['0x6f794ec0', '0x6f794fb0', '0x6f7950a0', '0x6f795190', '0x6f795410']
+[PASS] S5.0x6f794ec0.e8to7bbd70  sites=1
+[PASS] S5.0x6f794fb0.e8to7bbd70  sites=1
+[PASS] S5.0x6f7950a0.e8to7bbd70  sites=1
+[PASS] S5.0x6f795190.e8to7bbd70  sites=1
+[PASS] S5.0x6f795410.e8to7bbd70  sites=1
+[PASS] S6.0x6f78c990.funcprolog  55 8B EC 函数序言 len=171
+[PASS] S6.0x6f78ca40.funcprolog  55 8B EC 函数序言 len=176
+[PASS] S6.0x6f78caf0.funcprolog  55 8B EC 函数序言 len=171
+[PASS] S6.0x6f78cba0.funcprolog  55 8B EC 函数序言 len=176
+[PASS] S6.0x6f78ccd0.funcprolog  55 8B EC 函数序言 len=171
+[PASS] S6.0x6f78cc50.funcprolog  55 8B EC 函数序言 len=115
+[PASS] S6.rtti.78c990  '.?AUANONPROFILE_CLANLADDER@BattleNet@@'
+[PASS] S6.rtti.78ca40  '.?AUANONPROFILE_CLANRACE@BattleNet@@'
+[PASS] S6.rtti.78caf0  '.?AUANONPROFILE_LADDER@BattleNet@@'
+[PASS] S6.rtti.78cba0  '.?AUANONPROFILE_RACE@BattleNet@@'
+[PASS] S6.rtti.78ccd0  '.?AUICONDATA@BattleNet@@'
+[PASS] S6.readers.callers  case4={78caf0,78cba0,78cc50}/case8={78c990,78ca40}/case9={78ccd0}＋复合宿主三件
+[PASS] S7.0x6f794ec0.template  SEH 尾清 04de90＋Ordinal_403 0x1824 len=230
+[PASS] S7.0x6f794fb0.template  SEH 尾清 04de90＋Ordinal_403 0x1824 len=230
+[PASS] S7.0x6f7950a0.template  SEH 尾清 04de90＋Ordinal_403 0x1824 len=230
+[PASS] S7.0x6f795190.template  SEH 尾清 04de90＋Ordinal_403 0x1824 len=230
+[PASS] S7.0x6f795410.template  SEH 尾清 04de90＋Ordinal_403 0x183c len=225
+[PASS] S7.7a8a10.fields  场列表条目：4×u32+Int64+3 定长 cstr{0x20,0x10,0x80}
+[PASS] S7.7aa960.put  17B {ptr,len} 写壳→04e350
+[PASS] S8.slot3.reaZeroE8  BNET slot3 零 E8 caller（REA 通道）
+[PASS] S8.slot3.dwordZero  .text dword sites=[]
+[PASS] S8.slot3.vftslot  vft 0x6fa67580 slot3(+0x0c)=8473d0（E20-③ join）
+[PASS] S9.btex.sites8  sites=['0x6f157540', '0x6f15af12', '0x6f15df0e', '0x6f160b01', '0x6f163253', '0x6f164bb8', '0x6f166906', '0x6f16695e']
+[PASS] S9.btex.procmap  0x6f157540->dyn-edx(157530):ok 0x6f15af12->0x6f166c80:ok 0x6f15df0e->0x6f15df40:ok 0x6f160b01->0x6f160bf0:ok 0x6f163253->0x6f163420:ok 0x6f164bb8->cmov(161d40|165d40):ok 0x6f166906->0x6f162a50:ok 0x6f16695e->0x6f166fe0:ok
+[PASS] S9.157530.join  通用线程包装 5 站＝E20-③ BnetConnect join
+
+== 摘录（消费窗免回读 raw）==
+-- E21-① DNS 工作线程 FUN_6f160bf0（len=709）
+  | 
+  | void FUN_6f160bf0(int *param_1)
+  | 
+  | {
+  |   int iVar1;
+  |   bool bVar2;
+  |   DWORD DVar3;
+  |   int iVar4;
+  |   undefined1 *puVar5;
+  |   undefined4 *puVar6;
+  |   undefined4 uVar7;
+  |   hostent *phVar8;
+  |   int iVar9;
+  |   code *pcVar10;
+  |   char **ppcVar11;
+  |   undefined4 local_418;
+  |   undefined4 uStack_414;
+  |   undefined4 uStack_410;
+  |   undefined4 uStack_40c;
+  |   char local_408 [1024];
+  |   uint local_8;
+  |   
+  |   local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  |   iVar9 = param_1[1];
+  |   iVar1 = *param_1;
+  |   SetEvent((HANDLE)param_1[2]);
+  |   do {
+  |     do {
+  |       while( true ) {
+  |         pcVar10 = WaitForSingleObject_exref;
+  |         bVar2 = false;
+  |         local_408[0] = '\0';
+  |         DVar3 = WaitForSingleObject(*(HANDLE *)(iVar1 + 0x620),0xffffffff);
+  |         if ((DVar3 == 0) &&
+  |            (iVar4 = FUN_6f162e70(iVar9), pcVar10 = WaitForSingleObject_exref, iVar4 != 0)) {
+  |           if (*(int *)(iVar4 + 0xc) != 0) {
+  |             puVar5 = (undefined1 *)Ordinal_569();
+  |             if (puVar5 != (undefined1 *)0x0) {
+  |               *puVar5 = 0;
+  |               puVar5 = puVar5 + 1;
+  |             }
+  |             Ordinal_501(local_408,*(undefined4 *)(iVar4 + 0xc),0x400);
+  |             *(undefined1 **)(iVar4 + 0xc) = puVar5;
+  |           }
+  |           bVar2 = true;
+  |           pcVar10 = WaitForSingleObject_exref;
+  |         }
+  |         SetEvent(*(HANDLE *)(iVar1 + 0x620));
+
+-- E21-② 池插入原语 FUN_6f1620a0（len=140）
+  | 
+  | uint FUN_6f1620a0(int param_1)
+  | 
+  | {
+  |   int iVar1;
+  |   uint uVar2;
+  |   int in_ECX;
+  |   int *piVar3;
+  |   int *piVar4;
+  |   
+  |   InterlockedIncrement((LONG *)(in_ECX + 0x28));
+  |   EnterCriticalSection((LPCRITICAL_SECTION)(in_ECX + 0x10));
+  |   if (param_1 == 0) {
+  |     piVar4 = (int *)(in_ECX + 8);
+  |   }
+  |   else {
+  |     piVar4 = (int *)(*(int *)(in_ECX + 4) + param_1);
+  |   }
+  |   iVar1 = *piVar4;
+  |   if (iVar1 != 0) {
+  |     uVar2 = piVar4[1];
+  |     if ((int)uVar2 < 1) {
+  |       piVar3 = (int *)~uVar2;
+  |     }
+  |     else {
+  |       piVar3 = (int *)((int)piVar4 + (uVar2 - *(int *)(iVar1 + 4)));
+  |     }
+  |     *piVar3 = iVar1;
+  |     *(int *)(*piVar4 + 4) = piVar4[1];
+  |     *piVar4 = 0;
+  |     piVar4[1] = 0;
+  |   }
+  |   iVar1 = *(int *)(in_ECX + 8);
+  |   *piVar4 = iVar1;
+  |   piVar4[1] = *(int *)(iVar1 + 4);
+  |   *(int *)(iVar1 + 4) = param_1;
+  |   *(int **)(in_ECX + 8) = piVar4;
+  |   LeaveCriticalSection((LPCRITICAL_SECTION)(in_ECX + 0x10));
+  |   uVar2 = InterlockedIncrement((LONG *)(in_ECX + 0x2c));
+  |   return uVar2 & 0xffffff00;
+  | }
+  | 
+
+-- E21-② IOCP 泵体 FUN_6f161bf0（len=336）
+  | 
+  | void FUN_6f161bf0(int *param_1)
+  | 
+  | {
+  |   int *dwMilliseconds;
+  |   int iVar1;
+  |   DWORD DVar2;
+  |   int in_ECX;
+  |   int iVar3;
+  |   int *piVar4;
+  |   LARGE_INTEGER local_20;
+  |   LARGE_INTEGER local_18;
+  |   LPOVERLAPPED local_10;
+  |   DWORD local_c;
+  |   int local_8;
+  |   
+  |   dwMilliseconds = param_1;
+  |   piVar4 = (int *)0x0;
+  |   local_18.s.LowPart = 0;
+  |   local_18.s.HighPart = 0;
+  |   local_8 = in_ECX;
+  |   if (param_1 != (int *)0xffffffff) {
+  |     if (DAT_6fbe34e0 == 0) {
+  |       local_18.s.LowPart = GetTickCount();
+  |     }
+  |     else {
+  |       QueryPerformanceCounter(&local_18);
+  |     }
+  |   }
+  |   iVar1 = GetQueuedCompletionStatus
+  |                     (*(HANDLE *)(in_ECX + 0x618),&local_c,(PULONG_PTR)&param_1,&local_10,
+  |                      (DWORD)dwMilliseconds);
+  |   iVar3 = local_8;
+  |   do {
+  |     if ((DAT_6fbe352c != 0) ||
+  |        (((dwMilliseconds != (int *)0xffffffff && (iVar1 == 0)) && (local_10 == (LPOVERLAPPED)0x0))))
+  |     {
+  |       return;
+  |     }
+  |     local_8 = iVar3;
+  |     if (param_1 == (int *)0x0) {
+  |       if ((local_10 != (LPOVERLAPPED)0x0) && (local_10[1].Internal == 2)) {
+  |         FUN_6f15f400((undefined1 *)((int)&local_10[-1].u + 4),iVar1);
+  |       }
+  |     }
+  |     else {
+  |       if (local_10 != (LPOVERLAPPED)0x0) {
+  |         if (local_10[1].Internal == 0) {
+
+-- E21-② 池守护启动体 FUN_6f1668d0（len=170）
+  | 
+  | undefined4 FUN_6f1668d0(byte param_1)
+  | 
+  | {
+  |   int iVar1;
+  |   HANDLE pvVar2;
+  |   uintptr_t uVar3;
+  |   void *in_ECX;
+  |   uint local_8;
+  |   
+  |   if ((*(int *)((int)in_ECX + 0x618) == 0) && (iVar1 = FUN_6f164b70(), iVar1 == 0)) {
+  |     return 0;
+  |   }
+  |   if ((param_1 & 2) != 0) {
+  |     FUN_6f161200();
+  |     pvVar2 = (HANDLE)_beginthreadex((void *)0x0,0,FUN_6f162a50,in_ECX,0,&local_8);
+  |     if (pvVar2 == (HANDLE)0x0) goto LAB_6f166913;
+  |     *(HANDLE *)((int)in_ECX + 0x514) = pvVar2;
+  |     SetThreadPriority(pvVar2,-1);
+  |   }
+  |   pvVar2 = CreateEventA((LPSECURITY_ATTRIBUTES)0x0,0,0,(LPCSTR)0x0);
+  |   *(HANDLE *)((int)in_ECX + 0x1c) = pvVar2;
+  |   if (pvVar2 == (HANDLE)0x0) {
+  |     return 0;
+  |   }
+  |   FUN_6f161200();
+  |   uVar3 = _beginthreadex((void *)0x0,0,FUN_6f166fe0,in_ECX,0,&local_8);
+  |   if (uVar3 != 0) {
+  |     *(uintptr_t *)((int)in_ECX + 0x18) = uVar3;
+  |     return 1;
+  |   }
+  | LAB_6f166913:
+  |   FUN_6f1600b0();
+  |   return 0;
+  | }
+  | 
+
+-- E21-② FILECONNECT 工厂 FUN_6f1607a0（len=178）
+  | 
+  | void FUN_6f1607a0(LPCSTR param_1,undefined4 param_2,undefined4 param_3,int param_4)
+  | 
+  | {
+  |   DWORD dwDesiredAccess;
+  |   HANDLE pvVar1;
+  |   undefined4 *puVar2;
+  |   int in_ECX;
+  |   
+  |   dwDesiredAccess = 0xc0000000;
+  |   if (param_4 != 0) {
+  |     dwDesiredAccess = 0x80000000;
+  |   }
+  |   pvVar1 = CreateFileA(param_1,dwDesiredAccess,(uint)(param_4 != 0) * 2 + 1,
+  |                        (LPSECURITY_ATTRIBUTES)0x0,2,
+  |                        -(uint)(*(int *)(in_ECX + 0x618) != 0) & 0x40000000 | 0x10000000,(HANDLE)0x0)
+  |   ;
+  |   puVar2 = (undefined4 *)Ordinal_401(0x24,"W32\\OsTcp.cpp",0xef6,0);
+  |   if (puVar2 == (undefined4 *)0x0) {
+  |     puVar2 = (undefined4 *)0x0;
+  |   }
+  |   else {
+  |     puVar2[1] = 0xffffffff;
+  |     puVar2[2] = 0;
+  |     puVar2[3] = 0;
+  |     *puVar2 = OsNet::FILECONNECT::vftable;
+  |   }
+  |   puVar2[8] = param_2;
+  |   puVar2[4] = param_3;
+  |   puVar2[5] = 0;
+  |   puVar2[6] = 0;
+  |   puVar2[7] = pvVar1;
+  |   FUN_6f160860(puVar2);
+  |   return;
+  | }
+  | 
+
+-- E21-③ 压缩 blob 读器 FUN_6f7bbd70（len=244）
+  | 
+  | undefined4 FUN_6f7bbd70(short *param_1)
+  | 
+  | {
+  |   short sVar1;
+  |   short *psVar2;
+  |   undefined4 uVar3;
+  |   undefined4 uVar4;
+  |   int iVar5;
+  |   int in_ECX;
+  |   undefined4 *in_EDX;
+  |   
+  |   psVar2 = param_1;
+  |   *in_EDX = 0;
+  |   *param_1 = 0;
+  |   FUN_6f04d420(param_1);
+  |   if (*(uint *)(in_ECX + 0x14) <= *(uint *)(in_ECX + 0x10)) {
+  |     param_1 = (short *)0x0;
+  |     FUN_6f04d420(&param_1);
+  |     if (*(uint *)(in_ECX + 0x14) <= *(uint *)(in_ECX + 0x10)) {
+  |       uVar3 = Ordinal_401((uint)param_1 & 0xffff,"BattleNetChat.cpp",0x17fe,0);
+  |       FUN_6f04d5d0(uVar3,(uint)param_1 & 0xffff);
+  |       if (*(uint *)(in_ECX + 0x10) < *(uint *)(in_ECX + 0x14)) {
+  |         Ordinal_403(uVar3,"BattleNetChat.cpp",0x1801);
+  |       }
+  |       else {
+  |         uVar4 = Ordinal_401(*psVar2,"BattleNetChat.cpp",0x1805,0);
+  |         *in_EDX = uVar4;
+  |         sVar1 = *psVar2;
+  |         iVar5 = FUN_6f887950(uVar3,(uint)param_1 & 0xffff);
+  |         Ordinal_403(uVar3,"BattleNetChat.cpp",0x180c,0);
+  |         if ((iVar5 == 0) && (sVar1 == *psVar2)) {
+  |           return 1;
+  |         }
+  |       }
+  |       return 0;
+  |     }
+  |   }
+  |   return 0;
+  | }
+  | 
+
+-- E21-④ FourCC 解码器模板(URL idx0) FUN_6f794ec0（len=230）
+  | 
+  | /* WARNING: Type propagation algorithm not settling */
+  | 
+  | void FUN_6f794ec0(undefined4 param_1)
+  | 
+  | {
+  |   uint uVar1;
+  |   int iVar2;
+  |   int in_ECX;
+  |   int local_2c [4];
+  |   uint local_1c;
+  |   int local_18;
+  |   ushort local_14 [2];
+  |   void *local_10;
+  |   undefined1 *puStack_c;
+  |   undefined4 local_8;
+  |   
+  |   local_8 = 0xffffffff;
+  |   puStack_c = &LAB_6f935278;
+  |   local_10 = ExceptionList;
+  |   uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  |   ExceptionList = &local_10;
+  |   iVar2 = FUN_6f7bbd70(local_14);
+  |   if (iVar2 == 0) {
+  |     *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x10) + 1;
+  |   }
+  |   else {
+  |     local_2c[3] = (int)local_14[0];
+  |     local_2c[0] = local_18;
+  |     local_2c[1] = 0;
+  |     local_2c[2] = -1;
+  |     local_1c = 0;
+  |     local_8 = 0;
+  |     FUN_6f794c80(param_1);
+  |     if (local_1c != local_2c[3]) {
+  |       *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x10) + 1;
+  |     }
+  |     local_8 = 0xffffffff;
+  |     if (local_2c[2] != -1) {
+  |       FUN_6f04de90(local_2c,local_2c + 1,local_2c + 2);
+  |     }
+  |   }
+  |   if (local_18 != 0) {
+  |     Ordinal_403(local_18,"BattleNetChat.cpp",0x1824,0,uVar1);
+  |   }
+  |   ExceptionList = local_10;
+  |   return;
+  | }
+
+-- E21-④ 数组读模板(LADDER) FUN_6f78caf0（len=171）
+  | 
+  | void FUN_6f78caf0(byte param_1)
+  | 
+  | {
+  |   int in_ECX;
+  |   undefined4 *in_EDX;
+  |   uint uVar1;
+  |   byte bStack00000007;
+  |   
+  |   bStack00000007 = param_1 + 1;
+  |   FUN_6f04d3b0(&stack0x00000007);
+  |   if (bStack00000007 <= param_1) {
+  |     uVar1 = (uint)bStack00000007;
+  |     if (uVar1 != in_EDX[1]) {
+  |       if (bStack00000007 == 0) {
+  |         if (in_EDX[2] != 0) {
+  |           Ordinal_403(in_EDX[2],s___AUANONPROFILE_LADDER_BattleNet_6fb899d4,0xfffffffe,0);
+  |         }
+  |         *in_EDX = 0;
+  |         in_EDX[1] = 0;
+  |         in_EDX[2] = 0;
+  |       }
+  |       else {
+  |         FUN_6f2dfa30(uVar1);
+  |         in_EDX[1] = uVar1;
+  |       }
+  |     }
+  |     uVar1 = 0;
+  |     if (in_EDX[1] != 0) {
+  |       do {
+  |         FUN_6f78d8a0();
+  |         uVar1 = uVar1 + 1;
+  |       } while (uVar1 < (uint)in_EDX[1]);
+  |     }
+  |     return;
+  |   }
+  |   *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x10) + 1;
+  |   return;
+  | }
+  | 
+
+
+TOTAL 62/62 PASS

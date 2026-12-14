@@ -1,0 +1,14 @@
+{
+  "name": "ev56-b-044-decoders",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f794ec0", "0x6f794fb0", "0x6f7950a0", "0x6f795190", "0x6f795410", "0x6f7a8a10", "0x6f7aa960"]}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f794ec0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f794fb0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7950a0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f795190"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f795410"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7a8a10"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7aa960"}}
+  ]
+}

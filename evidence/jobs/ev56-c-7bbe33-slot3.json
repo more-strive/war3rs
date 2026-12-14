@@ -1,0 +1,9 @@
+{
+  "name": "ev56-c-7bbe33-slot3",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7bbe33"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f8473d0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f8473d0"}}
+  ]
+}

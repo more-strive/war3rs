@@ -1,0 +1,14 @@
+{
+  "name": "ev56-f-w3-iocore",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f161bf0", "0x6f1668d0", "0x6f1607a0"]}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f161bf0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1668d0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1607a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f7bbd70"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1607a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1668d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f161bf0"}}
+  ]
+}
