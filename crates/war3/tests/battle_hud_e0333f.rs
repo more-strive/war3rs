@@ -298,6 +298,7 @@ fn session_emission_live_full_chain() {
         texture_of: None,
         tip: None,
         host_428_px: None,
+        tip_build: None,
     };
     let emi = link.emit(&inputs);
 
@@ -353,7 +354,13 @@ fn session_emission_live_full_chain() {
         "进入派发序（Deliver 先于处理器门面——H9 已验收模型序）"
     );
     assert_eq!(emi.cover_hit, Some(0), "命中盖序");
-    assert!(emi.gaps.is_empty(), "缺席域段零 gaps");
+    // 改钉（HUD-TIP-W R352 链承载）：门过＋命中 ⇒ RouteBuild 路由面跑；
+    // 构建输入域缺席（本测试未供 tip_build）⇒ 结构化缺口登记＝缺席如实
+    // （原「缺席域段零 gaps」钉在 tip 链承载未接线时代）。
+    assert!(
+        emi.gaps.contains(&"tip_build_inputs_absent"),
+        "构建输入缺席＝结构化缺口（tip 链承载 R352）"
+    );
 
     // 活会话帧结构面不变（基线 0 quads：CinematicPanel ctor 隐藏——发射
     // 记录不进 DrawList，GPU 接线归渲染线消费窗）。
@@ -416,6 +423,7 @@ fn cover_hit_cross_frame_state() {
         texture_of: None,
         tip: None,
         host_428_px: None,
+        tip_build: None,
     };
 
     // 帧1：入盖0。
@@ -583,6 +591,7 @@ fn tip_emission_via_session() {
         }),
         tip: Some(&frame),
         host_428_px: Some([500.0, 550.0, 800.0, 600.0]),
+        tip_build: None,
     };
     let emi = link.emit(&inputs);
     assert_eq!(
@@ -607,7 +616,12 @@ fn tip_emission_via_session() {
         "九宫缺口＝描述体实例面闭合后退役"
     );
     assert!(tip.gaps.contains(&"render1_wrap_width_unpinned"));
-    assert!(emi.gaps.is_empty(), "会话级 gaps 只承接已验收入口产物");
+    // 改钉（HUD-TIP-W R352 链承载）：命中环 Tooltip ⇒ RouteBuild 路由面跑；
+    // 构建输入域缺席 ⇒ 结构化缺口登记（原零 gaps 钉在链承载未接线时代）。
+    assert!(
+        emi.gaps.contains(&"tip_build_inputs_absent"),
+        "构建输入缺席＝结构化缺口（tip 链承载 R352）"
+    );
 }
 
 // ═══════════════════════════
@@ -731,6 +745,7 @@ fn k11_fix_and_cost_chain_internalized() {
         texture_of: Some(&|_| Some(0)),
         tip: Some(&frame),
         host_428_px: Some(host428),
+        tip_build: None,
     });
     let tip = emi.tip.as_ref().expect("tip 域在场");
     let br = em::anchor_point_px(8, 0.0, tf::LAZY_ANCHOR_Y * UI_SCALE, host428);
@@ -891,6 +906,7 @@ fn fps_mem_inputs<'a>(
         texture_of: None,
         tip: None,
         host_428_px: None,
+        tip_build: None,
     }
 }
 

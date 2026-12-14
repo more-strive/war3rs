@@ -55,11 +55,16 @@ use std::collections::BTreeMap;
 
 use war3::game_hud::emission as emission_face;
 use war3::game_hud::emission::{CoverHover, TipEmission, TipQuadEnv};
+use war3::game_hud::resources::food_cap;
 use war3::game_hud::resources::fps_mem::{FpsStation, MemStation};
 use war3::game_hud::resources::hover::{self, HoverEnv, HoverOp};
 use war3::game_hud::resources::stations;
-use war3::game_hud::resources::tooltip_frame::TipFrame;
+use war3::game_hud::resources::tooltip::{self, Cover, TooltipEnv};
+use war3::game_hud::resources::tooltip_frame::{self as tf, TipFrame};
+use war3::game_hud::resources::tooltip_keys::L10n;
+use war3::game_hud::resources::upkeep;
 use war3::game_hud::resources::{game_result_code, resource_readout, ResourceReadout, ResultCode};
+use war3::game_hud::tip_chain;
 use war3::game_hud::{HudRuntime, HudVariantError};
 use war3::game_session::GameSession;
 use war3::glue::ingame::Phase;
@@ -206,6 +211,13 @@ pub struct HudSessionLink {
     fps_station: FpsStation,
     /// mem 站（`FUN_6f3b18e0`，E4——跨帧态 `[0x6fbe6588]` 模型承载）。
     mem_station: MemStation,
+    /// tip 链 CGameUI 槽面（HUD-TIP-W R352——`+0x1c8`/`+0x1cc`/`+0x1d0`
+    /// 偏好缓存；运行期源显式输入，[`Self::tip_face_mut`] 供给门）。
+    tip_face: tip_chain::CGameUITipFace,
+    /// tip 链惰取产物（uber 路跨帧态——资源盖链取用 `FUN_6f34f8b0` 在档
+    /// tooltip.rs 头注；普通路惰取＝[`tip_chain::lazy_get_normal`] 模型面，
+    /// 命令按钮链集成＝E-0244 域沿留）。
+    tip_frame: Option<TipFrame>,
 }
 
 impl HudSessionLink {
@@ -220,6 +232,8 @@ impl HudSessionLink {
             hover_env: HoverEnv::default(),
             fps_station: FpsStation::new(),
             mem_station: MemStation::new(),
+            tip_face: tip_chain::CGameUITipFace::default(),
+            tip_frame: None,
         }
     }
 
@@ -293,6 +307,21 @@ impl HudSessionLink {
         &mut self.hover_env
     }
 
+    /// tip 链槽面供给门（HUD-TIP-W R352——`+0x1c8`/`+0x1cc` 槽与 `+0x1d0`
+    /// 偏好缓存的运行期来源未接线＝显式输入；先例 [`Self::hover_env_mut`]）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn tip_face_mut(&mut self) -> &mut tip_chain::CGameUITipFace {
+        &mut self.tip_face
+    }
+
+    /// tip 链展示帧读面（show_flag≠0 门＝vt+0x68 显示门首项 `[+0x90]≠0`
+    /// 在档 tooltip_frame.rs；父帧/自身 `+0x94` 两合取帧模型承载沿留——
+    /// `None`＝未构建/已隐＝tip 发射缺席如实）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn tip_display_frame(&self) -> Option<&TipFrame> {
+        self.tip_frame.as_ref().filter(|f| f.show_flag != 0)
+    }
+
     /// 会话级发射组合器（ctor 链序承载；各域段前置全在场才跑，域缺席＝
     /// 零发射记录如实——gaps 只承接已验收入口自身缺口登记面）：
     /// ①几何域（host_px）：`string_frame_rects`（语料锚）→`cover_rects`；
@@ -361,6 +390,23 @@ impl HudSessionLink {
                 provider,
             );
         }
+        // ③ 前置惰取承载（HUD-TIP-W R352）：资源盖链取用＝uber 路
+        // （`FUN_6f34f8b0`＝tooltip.rs TIP_GET_VA 在档）——`[CGameUI+0x1cc]`
+        // 空 ⇒ alloc 0x188B→派生 ctor→锚（slot8↔+0x428 y=0.1625）→存槽。
+        // 门序＝处理器 V6 三门（观察者→偏好 0x2a→惰取空）：门败不惰取如实；
+        // 槽值面不建模（在场旗承载），ctor parent=0＝句柄值缺席面非引擎
+        // 语义断言。
+        if !self.hover_env.observer && self.hover_env.pref_on && self.tip_face.uber_slot.is_none() {
+            let mut cface = tf::CGameUIFace {
+                tip_slot: None,
+                anchor_rel: 0,
+            };
+            if let Some((frame, _ops)) = tf::lazy_get(&mut cface, 0, 1) {
+                self.tip_frame = Some(frame);
+                self.tip_face.uber_slot = cface.tip_slot;
+            }
+        }
+        self.hover_env.tooltip_frame = u32::from(self.tip_face.uber_slot.is_some());
         // ③ 命中域（离开先于进入＝R140 工程承载沿守；悬停环境＝链上持久态）。
         if let (Some(mouse), Some(rects), Some(covers)) =
             (inputs.mouse, out.cover_rects.as_ref(), self.covers.as_ref())
@@ -375,7 +421,77 @@ impl HudSessionLink {
             );
             out.cover_hit = self.cover_hover.hovered;
         }
-        // ④ tip 域（构建体链承载未接线＝显式输入；域不齐＝零 tip 如实）。
+        // ③' 构建体路由承载（HUD-TIP-W R352）：HoverOp::Tooltip（码 5）→
+        // 构建体 `FUN_6f3ac2c0`（tooltip::build 单源）＋行集回放（TipShow→
+        // `[tip+0x90]=1`）；HoverOp::HideTooltip（码 6）→`[tip+0x90]=0`
+        // （FUN_6f39a510 隐站镜像——hover::handle 已清 env 旗族）。帧内
+        // 事件序＝尾事件定终态（引擎逐事件处理器调用序）。
+        // upkeep 盖输入缺席（税表 BSS 0x6fbb80e8/0x6fbb8110＋上限
+        // `FUN_6f029ec0` 缓存值未 dump＝显式输入沿留）⇒该盖构建跳过＋缺口
+        // 登记（不猜补）；构建输入域整体缺席 ⇒ 路由不跑＋缺口登记。
+        let last_tip_op = out
+            .hover_ops
+            .iter()
+            .rev()
+            .find(|op| matches!(op, HoverOp::Tooltip | HoverOp::HideTooltip));
+        match (inputs.tip_build.as_ref(), self.cover_hover.hovered) {
+            (Some(build), Some(idx)) if matches!(last_tip_op, Some(HoverOp::Tooltip)) => {
+                let cover = build.covers[idx];
+                let upkeep_inputs_absent = build.taxes.is_none() || build.ceiling.is_none();
+                if tooltip::cover_branch(&build.covers, cover) == Some(Cover::Upkeep)
+                    && upkeep_inputs_absent
+                {
+                    out.gaps.push("upkeep_tip_inputs_absent");
+                } else if let Some(frame) = self.tip_frame.as_mut() {
+                    let mut table = upkeep::TableCache::new();
+                    let mut food = food_cap::Cache::new();
+                    let (tax_gold, tax_lumber, tax_mult) =
+                        build.taxes.unwrap_or(([0.0; 10], [0.0; 10], 0.0));
+                    let mut env = TooltipEnv {
+                        table: &mut table,
+                        row_selector: build.row_selector,
+                        sources: build.sources,
+                        food: &mut food,
+                        food_source: build.food_source,
+                        l10n: build.l10n,
+                        local_record: Some(build.cells),
+                        observed: None,
+                        observer_name: build.observer_name,
+                        name_size: build.name_size,
+                        // 上限仅在维护环 m 项消费（upkeep 支）——缺席门已拦。
+                        ceiling: build.ceiling.unwrap_or(0),
+                        tax_gold,
+                        tax_lumber,
+                        tax_mult,
+                        tip_frame: Some(1),
+                    };
+                    let mut ops: Vec<tooltip::TooltipOp> = Vec::new();
+                    let mut log = Vec::new();
+                    tooltip::build(
+                        build.bar,
+                        &build.covers,
+                        cover,
+                        &mut env,
+                        &mut log,
+                        &mut ops,
+                    );
+                    tf::replay_build(&ops, frame, &mut self.hover_env.bar_hover);
+                }
+            }
+            (None, Some(_)) => {
+                if matches!(last_tip_op, Some(HoverOp::Tooltip)) {
+                    out.gaps.push("tip_build_inputs_absent");
+                }
+            }
+            _ => {}
+        }
+        if matches!(last_tip_op, Some(HoverOp::HideTooltip)) {
+            if let Some(frame) = self.tip_frame.as_mut() {
+                frame.show_flag = 0; // [tip+0x90]=0
+            }
+        }
+        // ④ tip 域（HUD-TIP-W R352：显式输入＝链上帧回填〔show_flag≠0 门〕
+        // ＋host_428_px＋texture_of；域不齐＝零 tip 如实）。
         if let (Some(tip), Some(host428), Some(texture_of), Some(provider)) = (
             inputs.tip,
             inputs.host_428_px,
@@ -399,6 +515,39 @@ impl HudSessionLink {
 // 会话级发射面（显式输入域＋产物记录）
 // ─────────────────────────
 
+/// tip 构建体输入域（HUD-TIP-W R352；构建体 `FUN_6f3ac2c0`＝tooltip::build
+/// 单源消费的显式输入束——`None`＝路由不跑＋缺口登记如实）。
+#[derive(Clone)]
+pub struct TipBuildInputs<'a> {
+    /// 资源条帧句柄（`bar`——句柄值面未建模＝显式选择非引擎语义断言）。
+    pub bar: u32,
+    /// 四盖句柄值（`[bar+0x134..+0x140]` 值面未建模＝显式选择；分派序
+    /// 黄金/木材/维护/食物＝build_contract COVER_SLOTS 在档）。
+    pub covers: [u32; 4],
+    /// 维护阈值表行选择子（缺省表行＝显式输入，R344 先例 row_selector=0）。
+    pub row_selector: i32,
+    /// 阈值表两源（注册表源未接线＝[`upkeep::Sources::EMPTY`] 先例）。
+    pub sources: upkeep::Sources<'a>,
+    /// 地图 Misc `FoodCeiling` 源（接线沿留＝[`food_cap::Source::Absent`]
+    /// 先例 R344）。
+    pub food_source: food_cap::Source<'a>,
+    /// 本地化双表域（A 优先 B 回退——[`L10n`]）。
+    pub l10n: L10n<'a>,
+    /// 本机槽记录闭包（门记录；`None` ⇒ 全静——`Some` 形必需）。
+    pub cells: &'a dyn Fn(i32) -> Option<i32>,
+    /// 观察者路观察槽玩家名（惰建输入面）。
+    pub observer_name: &'a str,
+    /// 观察者路缓冲容量。
+    pub name_size: usize,
+    /// 全局食物上限 `FUN_6f029ec0` 缓存值（维护环 m 项；**未 dump＝None
+    /// ＝upkeep 盖构建缺席登记**）。
+    pub ceiling: Option<i32>,
+    /// 税率十元缓存对＋乘数（`FUN_6f02a9e0`/`6f02aaf0`/`[0x6fbb8248]`；
+    /// **BSS 缺省表 0x6fbb80e8/0x6fbb8110 未 dump＝None＝upkeep 盖构建缺席
+    /// 登记**）。
+    pub taxes: Option<([f32; 10], [f32; 10], f32)>,
+}
+
 /// 发射显式输入域（逐字段证据锚；缺席域 [`EmissionInputs::absent`]＝产品
 /// 路径缺省——四域收口前零发射记录如实，非引擎语义断言）。
 #[derive(Clone)]
@@ -417,9 +566,11 @@ pub struct EmissionInputs<'a> {
     pub texts: Option<[Option<&'a str>; 4]>,
     /// 四帧色（站面文本色未钉域＝调用方显式；None＝文本域缺席）。
     pub colours: Option<[u32; 4]>,
-    /// FPS 站运行期源（E4：now_tick＝`FUN_6f154d30` 读数、frame_count＝
-    /// `FUN_6f0e3510(7)` 读数——两源体未转录＝显式输入；None＝站不 step、
-    /// FPS 文本缺席）。
+    /// FPS 站运行期源（E4：now_tick＝`FUN_6f154d30` 读数＝GetTickCount 毫秒
+    /// thunk〔e0333 消费注记七 G 节：IAT 直跳在档〕、frame_count＝
+    /// `FUN_6f0e3510(7)` 读数＝`[device+0x34+4n]` 通道 n 计数〔R350 G 节
+    /// 沿留复核定谳——读原语在档转录〕；**计数/遍历写方仍未转录**＝值语义
+    /// 显式输入非引擎断言；None＝站不 step、FPS 文本缺席）。
     pub fps_source: Option<FpsSource>,
     /// mem 站运行期源（E4：now＝`FUN_6f154da0` 浮点时刻、sum_a/sum_b＝
     /// `FUN_6f819184` 遍历两 int 累加和——遍历协议体未转录＝显式输入；
@@ -431,10 +582,14 @@ pub struct EmissionInputs<'a> {
     /// 纹理解析（皮肤名→调用方纹理表下标；None＝tip 域不齐零 tip）。
     pub texture_of: Option<&'a dyn Fn(&str) -> Option<u32>>,
     /// tooltip 已构建面（`tf::lazy_get`＋`replay_build` 已验收入口产物；
-    /// 构建体链 CGameUI+0x1cc 承载未接线＝显式输入）。
+    /// HUD-TIP-W R352 起＝链上帧显式回填面〔`HudSessionLink::
+    /// tip_display_frame` show_flag 门读面〕——调用方克隆回填）。
     pub tip: Option<&'a TipFrame>,
-    /// CGameUI+0x428 锚相对帧像素矩形（tip 惰取锚 rel＝显式输入）。
+    /// CGameUI+0x428 锚相对帧像素矩形（tip 惰取锚 rel＝显式输入；契约 (a)
+    /// ＝ctor 填满全屏客户区——windowed 供 [0,0,ctx_w,ctx_h]）。
     pub host_428_px: Option<[f32; 4]>,
+    /// tip 构建体输入束（HUD-TIP-W R352；None＝路由不跑＋缺口登记）。
+    pub tip_build: Option<TipBuildInputs<'a>>,
 }
 
 impl<'a> EmissionInputs<'a> {
@@ -454,6 +609,7 @@ impl<'a> EmissionInputs<'a> {
             texture_of: None,
             tip: None,
             host_428_px: None,
+            tip_build: None,
         }
     }
 }

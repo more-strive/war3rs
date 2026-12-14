@@ -308,6 +308,15 @@ pub(super) struct ClientApp {
     /// `InfoPanelStrings.fdf` 回退表——E-0246 事实①双表回退查取；主/回退
     /// 指派=调用方〔未决②沿守〕；None=语料装载失败＝维护帧文本缺席如实）。
     l10n: Option<war3::glue::getstr::GetStringTables>,
+    /// HUD 地图 Misc 两源（HUD-EMIT-W3 R350：世界启动期从覆盖档
+    /// `war3mapMisc.txt` presence-aware 解析——CMiscCustom war3map 域
+    /// 承载，E-0333 Q1②③源侧；站面 Env 每帧借用）。
+    hud_misc: war3::game_hud::resources::misc_sources::HudMiscSources,
+    /// L10n 双表域本体（HUD-TIP-W R352：tip 构建体输入域 `L10n` 需域引用
+    /// ——`GetStringTables` 为扁表拷贝不带域；随表同生命周期持有。读者＝
+    /// fontraster 门内 tip 构建输入束——默认门＝装载照跑、读面缺席）。
+    #[cfg_attr(not(feature = "fontraster"), allow(dead_code))]
+    l10n_domains: Option<(war3::fdf::tree::StringDomain, war3::fdf::tree::StringDomain)>,
 }
 
 impl ClientApp {
@@ -324,6 +333,7 @@ impl ClientApp {
         gate: ActivateGate,
         mode_prefs: Option<ModePrefs>,
         window: WindowSource,
+        hud_misc: war3::game_hud::resources::misc_sources::HudMiscSources,
     ) -> Self {
         // 对局字体栈（fontraster 门内；HUD-EMIT-W R342——装配核单源
         // `assemble_font_reads`，读取面=`HudRuntime::read_bytes` 链首中）。
@@ -342,10 +352,10 @@ impl ClientApp {
         let font: Option<()> = None;
         #[cfg(not(feature = "fontraster"))]
         let _ = &font;
-        // L10n 双表（HUD-EMIT-W2 R344）：GlobalStrings 主表＋InfoPanelStrings
-        // 回退表——E-0246 事实①回退查取语义；装载失败=结构化缺席行（维护帧
-        // 文本缺席如实）。
-        let l10n = {
+        // L10n 双表（HUD-EMIT-W2 R344；HUD-TIP-W R352 域本体随持）：GlobalStrings
+        // 主表＋InfoPanelStrings 回退表——E-0246 事实①回退查取语义；装载失败=
+        // 结构化缺席行（维护帧文本缺席如实）。
+        let l10n_domains = {
             let mut read = |name: &str| hud.read_bytes(name);
             let mut load = |path: &str| -> Option<war3::fdf::tree::StringDomain> {
                 let raw = read(path).ok()?;
@@ -367,7 +377,7 @@ impl ClientApp {
                         tables.len_main(),
                         tables.len_fallback()
                     );
-                    Some(tables)
+                    Some((main, fallback))
                 }
                 (main, fallback) => {
                     println!(
@@ -379,11 +389,23 @@ impl ClientApp {
                 }
             }
         };
+        let l10n = l10n_domains.as_ref().map(|(main, fallback)| {
+            war3::glue::getstr::GetStringTables::from_domains(main, fallback)
+        });
         // H9 四盖绑定（handler＝`[bar+0x160]` 槽值＝Ordinal_401(0x10b) 分配
         // id——build_contract HANDLER_ALLOC 在档；HUD-EMIT-W2 R344 命中域
         // 接线——未绑＝命中环不派发）。
         let mut link = HudSessionLink::new(args.local_slot);
         link.bind_covers(war3::game_hud::resources::build_contract::HANDLER_ALLOC);
+        // tip 链悬停门显式供给（HUD-TIP-W R352；**非引擎语义断言**——偏好
+        // 0x2a 注册表源未接线〔键名沿留〕＝pref_on=true 显式供给；`+0x1ac`
+        // 写方 FUN_6f34ebd0 门翻转族未接线＝cui_field_nonzero=true 显式供给
+        // ——R140 ts_ms 同纪律）。观察者门缺省 false＝非观察如实。
+        {
+            let env = link.hover_env_mut();
+            env.pref_on = true;
+            env.cui_field_nonzero = true;
+        }
         let mut tally = Tally::default();
         tally.exit_reason = "window-close";
         let strip = match splat_face.as_ref() {
@@ -435,6 +457,8 @@ impl ClientApp {
             #[cfg(feature = "fontraster")]
             atlas_pages_uploaded: 0,
             l10n,
+            hud_misc,
+            l10n_domains,
         }
     }
 
@@ -506,10 +530,15 @@ impl ClientApp {
                 self.last_wiring = Some(line);
             }
             let (list, stats) = self.hud.first_frame();
-            // 站面全链（HUD-EMIT-W2 R344）：Env＝L10n 双表文案闭包＋缺省表
-            // （Sources::EMPTY＝注册表源未接线）＋FoodCeiling 缺席（地图 Misc
-            // 接线沿留）＋row_selector=0 显式输入——四帧真值（Gold/Lumber/
-            // Upkeep/Supply）。
+            // 站面全链（HUD-EMIT-W2 R344 建立；HUD-EMIT-W3 R350 源侧接线）：
+            // Env＝L10n 双表文案闭包＋阈值表两源＝地图 Misc 覆盖档
+            // `UpkeepUsage`（CMiscCustom war3map 域承载——源 A，源 B=
+            // war3campaign 域恒空，E-0333 Q1③＋E-0337 增补②；键不在 ⇒
+            // Sources::EMPTY 缺省表）＋FoodCeiling 源（键在 ⇒ 列表首元钳
+            // [1,300]，键不在 ⇒ Absent 缺省表行——Q1②）＋row_selector=0
+            // 显式输入（上游＝ROC/TFT 版本旗，启动体 FUN_6f029470 回放
+            // 魔数门/源序号——E-0333 增补 Q-C 在档；客户端版本旗输入面
+            // 未接线＝沿留）——四帧真值（Gold/Lumber/Upkeep/Supply）。
             let stations_out = self.l10n.as_ref().and_then(|tables| {
                 let cells = |state: i32| domain.state_value(self.local_slot, state);
                 let texts = |key: war3::game_hud::resources::upkeep::TextKey| {
@@ -521,9 +550,9 @@ impl ClientApp {
                 let mut env = war3::game_hud::resources::stations::Env {
                     table: &mut table,
                     row_selector: 0,
-                    sources: war3::game_hud::resources::upkeep::Sources::EMPTY,
+                    sources: self.hud_misc.upkeep_sources(),
                     food: &mut food_cache,
-                    food_source: war3::game_hud::resources::food_cap::Source::Absent,
+                    food_source: self.hud_misc.food_source(),
                     texts: &texts,
                     observer_name: "",
                     name_size: 256,
@@ -533,6 +562,32 @@ impl ClientApp {
             (list, stats, wiring.readout, stations_out)
         };
         self.tally.last_quads = stats.quads;
+        // tip 语料纹理挂载（HUD-TIP-W R352；契约 (b)）：war3skins [Default]
+        // 名集（bg 对＋四图标名＝tip 发射可引用名面）→语料路径 append 纹理表
+        // ——texture_of 闭包按表下标解析；表恒等键逐帧稳定（append-only）＝
+        // cache 短路不重建；flags/modes 同形追加＝first_frame 重映射缺省形
+        // （0x11/0）。引擎 GPU 纹理装载链＝渲染线沿留（本挂载走既有
+        // HudTextureCache 机制）。
+        #[cfg(feature = "fontraster")]
+        {
+            const TIP_TEX_NAMES: [&str; 6] = [
+                "ToolTipBackground",
+                "ToolTipBorder",
+                "ToolTipManaIcon",
+                "ToolTipGoldIcon",
+                "ToolTipLumberIcon",
+                "ToolTipSupplyIcon",
+            ];
+            for name in TIP_TEX_NAMES {
+                if let Some(path) = war3::game_hud::tip_chain::skin_texture_path(name) {
+                    if !list.textures.iter().any(|t| t == path) {
+                        list.textures.push(path.to_string());
+                        list.texture_flags.push(0x11);
+                        list.texture_modes.push(0);
+                    }
+                }
+            }
+        }
         self.cache.refresh(&mut self.hud, &list);
         #[cfg(not(feature = "fontraster"))]
         {
@@ -546,8 +601,11 @@ impl ClientApp {
         // 发射级接线（HUD-EMIT-W R342）：真供给域＝几何
         // （`resource_bar_emission_frame`）＋文本（`station_texts` Gold/Lumber
         // 两帧真值；Upkeep/Supply 显式缺席沿守）＋FPS 站显式源
-        // （`FUN_6f154d30`/`FUN_6f0e3510` 体未转录＝ts_ms/帧计数供给，非引擎
-        // 语义断言——R140 同纪律）；色＝`[0xffffffff;4]` 显式输入（证据只钉
+        // （读原语在档转录＝e0333 消费注记七 G 节：now_tick=`FUN_6f154d30`
+        // ＝GetTickCount 毫秒 thunk〔节流窗 0x2710/0xfa 量纲＝毫秒定谳〕、
+        // frame_count=`FUN_6f0e3510(7)`＝[device+0x34+0x50] 通道 7 计数读；
+        // **计数写方未转录**＝ts_ms/帧计数显式供给非引擎语义断言——R140
+        // 同纪律沿守）；色＝`[0xffffffff;4]` 显式输入（证据只钉
         // 食物色 0xffffffff/0xffff0000——金/木色未钉）。命中域/tip 域缺席沿守
         // （winit 光标与 tooltip 构建链未接线）。图集页＝`hud_textures` 尾部
         // 直挂（`quad.texture` 下标直索引，encode.rs:144 前置检；绕开 BLP
@@ -627,6 +685,38 @@ impl ClientApp {
                     frame.ctx_size,
                 ))
             };
+            // tip 链帧回填（HUD-TIP-W R352）：show_flag≠0 门读面克隆——
+            // `tip_display_frame`；None＝未构建/已隐＝tip 发射缺席如实。
+            let chain_tip = self.link.tip_display_frame().cloned();
+            // tip 构建体输入束（HUD-TIP-W R352）：l10n 域引用＋本机槽记录
+            // 闭包（域快照重取＝发射块内独立拷出，与站面块域分离）；税表/
+            // 上限缺省（BSS 0x6fbb80e8/0x6fbb8110＋`FUN_6f029ec0` 未 dump＝
+            // None＝upkeep 盖构建缺席登记，不猜补）；covers=[0,1,2,3]／bar=1
+            // ＝句柄值面未建模显式选择非引擎语义断言；阈值/食物源＝
+            // Sources::EMPTY/Absent 先例沿守（R350 hud_misc 落库后 tip 食物
+            // 支可同步改引其源）。
+            let tip_cells_dom =
+                session_hud::domain_snapshot(self.driver.chain_mut(), &[self.local_slot]);
+            let tip_cells = |state: i32| tip_cells_dom.state_value(self.local_slot, state);
+            let tip_build =
+                self.l10n_domains
+                    .as_ref()
+                    .map(|(main, fallback)| session_hud::TipBuildInputs {
+                        bar: 1,
+                        covers: [0, 1, 2, 3],
+                        row_selector: 0,
+                        sources: war3::game_hud::resources::upkeep::Sources::EMPTY,
+                        food_source: war3::game_hud::resources::food_cap::Source::Absent,
+                        l10n: war3::game_hud::resources::tooltip_keys::L10n {
+                            a: main,
+                            b: fallback,
+                        },
+                        cells: &tip_cells,
+                        observer_name: "",
+                        name_size: 256,
+                        ceiling: None,
+                        taxes: None,
+                    });
             let inputs = session_hud::EmissionInputs {
                 host_px: Some(frame.host_px),
                 ui_scale: frame.ui_scale,
@@ -634,15 +724,32 @@ impl ClientApp {
                 provider: Some(&provider),
                 texts,
                 colours: Some(colours),
+                // FPS 站源（HUD-EMIT-W3 R350 精化）：now_tick＝会话起点
+                // 毫秒＝GetTickCount 同量纲（e0333 消费注记七 G 节定谳，
+                // 节流窗 Δ 语义量纲保真；会话起点起算＝显式输入非引擎
+                // 全域 tick 断言）；frame_count＝本会话帧计数＝通道 7
+                // 计数读原语的显式替身（**计数写方未转录**＝值语义非
+                // 引擎断言——EmissionInputs 域注记同步）。
                 fps_source: Some(session_hud::FpsSource {
                     now_tick: ts_ms as u32,
                     frame_count: self.tally.frames as i32,
                 }),
                 mem_source: None,
                 mouse,
-                texture_of: None,
-                tip: None,
-                host_428_px: None,
+                // tip 域显式输入（HUD-TIP-W R352；先例 R342/R344 absent() 结构化
+                // 缺席式——域不齐零 tip 如实）：texture_of＝语料表→路径→纹理表
+                // 下标闭包（挂载在 cache.refresh 前——cache.entries.len() 稳定基
+                // 含挂载域）；host_428_px＝契约 (a)＝SimpleConsole 命名帧 ctor
+                // 填满全屏客户区（ctx 空间 [0,0,w,h]——C-EV10-5 节在档）；tip＝
+                // 链上帧回填（`tip_display_frame` show_flag≠0 门读面克隆）。
+                texture_of: Some(&|name: &str| -> Option<u32> {
+                    war3::game_hud::tip_chain::skin_texture_path(name)
+                        .and_then(|p| list.textures.iter().position(|t| t == p))
+                        .map(|i| i as u32)
+                }),
+                tip: chain_tip.as_ref(),
+                host_428_px: Some([0.0, 0.0, frame.ctx_size[0], frame.ctx_size[1]]),
+                tip_build,
             };
             let emission = self.link.emit(&inputs);
             let eline = session_hud::emission_line(&emission);
@@ -652,6 +759,11 @@ impl ClientApp {
             }
             list.quads.extend(emission.text_quads);
             list.quads.extend(emission.fps_quads);
+            // tip quad 上屏（HUD-TIP-W R352）：发射门＝show_flag≠0（session_hud
+            // 链承载已滤）——文本/纹理下标同表（挂载域含 tip 语料路径）。
+            if let Some(t) = emission.tip.as_ref() {
+                list.quads.extend(t.quads.iter().cloned());
+            }
             break 'emit Some(provider.page_payloads());
         };
         #[cfg(not(feature = "fontraster"))]
@@ -1129,6 +1241,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         gate,
         mode_prefs,
         input_schedule: _,
+        hud_misc,
     } = launch;
     ClientApp::new(
         driver,
@@ -1142,6 +1255,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         gate,
         mode_prefs,
         window,
+        hud_misc,
     )
 }
 

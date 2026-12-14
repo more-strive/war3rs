@@ -213,6 +213,8 @@ pub mod simple_button;
 /// UpperButtonBar 构造带＋显帧原语＋按钮路由（E-0209 增补面 C；R340 消费，
 /// 2026-12-14——双表钉＋域帧槽切换器逐句＋case 表）。
 pub mod upper_buttonbar;
+/// tip 提示域链（E-0333 增补（HUD-TIP-EV63）契约 ①；HUD-TIP-W 消费，2026-12-14——getter 子生/普通惰取/离开面/getter 分支/war3skins 语料表）。
+pub mod tip_chain;
 
 pub use context::*;
 pub use data::*;
