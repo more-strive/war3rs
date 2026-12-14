@@ -3709,3 +3709,10 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 查库命中＝0x6f0578d0＝AUEvtContext 查询体（e0206 L72）＋0x6f1587b0=SetEvent/0x6f158940=WaitForSingleObject/0x6f158460 锁 A 对（e0092 L35/L92＋e0193 事实 I）＝EV49 入队判读勘正（EvtSched 分发投递）＋R367/R368 三原语站定名 join＝e0341 增补 EV50 订正（BLOBFILE·原文不回改）。
 - 验证＝纯文档对账（cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R373 起）＝①0x6f850ab0 尾段 EvtSched 域窗对合（e0206 域）②0x6f851150 失败支体级③MINIMAP-NORMBOX-EV 在途照录。
+
+## R373（2026-12-15 失败支＝CDataRecycler 回收转发定谳·无限开发循环第十八轮·纯取证登记零码）
+
+- 消费＝R372 沿留②＝零桥 0x6f851150 反汇编（10 行薄转发）。
+- 定谳＝失败支＝CDataRecycler 回收转发（this+0x664 回收器槽新钉·0x6f78a5c0 e0092 join）＝EV49 失败支判读勘正＝e0341 增补 EV51（BLOBFILE）。
+- 验证＝零桥线性反汇编（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R374 起）＝①[esi+0x14]（AUEvtContext 句柄）+0x664 槽宿主对合②MINIMAP-NORMBOX-EV 在途照录③EV22 余项照录。
