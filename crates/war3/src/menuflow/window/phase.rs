@@ -84,6 +84,29 @@ impl MenuWindowPhase {
         self.app.world_ready = true;
     }
 
+    /// 托管形下屏 1 装载屏已呈现帧数（LOADING-SCREEN-W R242：宿主据以确认装载屏已上屏
+    /// 再分阶段推进世界装配，并在装配完满进度再呈现一帧后切入世界相位）。
+    pub fn loading_frames_presented(&self) -> u64 {
+        self.app.loading_frames_presented
+    }
+
+    /// 喂入 E-0238 进度时间片（世界装配每阶段后调用；`FUN_6f2b3590`→`FUN_6f2b4fd0` 单源）。
+    pub fn pump_loading_progress(&mut self, slice: f32) {
+        self.app.menu.pump_loading_progress(slice);
+    }
+
+    /// 将装载进度条推至满标度（装配完结前最后一帧呈现满进度条）。
+    pub fn snap_loading_progress_full(&mut self) {
+        self.app.menu.snap_loading_progress_full();
+    }
+
+    /// 请求窗口重绘一帧（分阶段装配每步之后驱动下一帧装载屏绘制）。
+    pub fn request_redraw(&self) {
+        if let Some(gfx) = self.app.gfx.as_ref() {
+            gfx.window.request_redraw();
+        }
+    }
+
     /// 相位切换：释放 GFX（与 [`MenuApp`] 的 `exiting` 清理同序），保留窗口
     /// 句柄交世界相位复用。`None`＝窗口未建（GFX 未就绪即交接——结构化缺席，
     /// 由宿主自建窗口）。
@@ -120,6 +143,8 @@ impl MenuApp {
         self.ui.take();
         self.model3d.take();
         self.corner3d.clear();
+        self.loading_bg_3d.take();
+        self.loading_bar_3d.take();
         self.tex_cache = None;
         self.compose = None;
         self.ui_target = None;

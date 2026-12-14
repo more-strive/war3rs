@@ -529,6 +529,10 @@ impl MenuRuntime {
         match pending {
             super::super::lan::countdown::PendingChatroomStart::Host { game_type_flags } => {
                 self.loading_gate_pending = game_type_flags;
+                // 地图路径 pending（LOADING-SCREEN-W R242：屏 1 切入前供 w3i/wts
+                // 装载屏元数据读取；与 `loading_gate_pending` 同栅消费）。
+                self.loading_map_path_pending =
+                    self.lan_chatroom.as_ref().and_then(|c| c.map_path.clone());
                 self.switch_with_audio(1, "lan-chatroom-start");
                 if self.loading.is_some() {
                     let chat_ref = self.lan_chatroom.as_ref();
@@ -590,6 +594,8 @@ impl MenuRuntime {
                 true
             }
             super::super::lan::countdown::PendingChatroomStart::Client => {
+                self.loading_map_path_pending =
+                    self.lan_chatroom.as_ref().and_then(|c| c.map_path.clone());
                 self.switch_with_audio(1, "lan-client-start-0x0b");
                 true
             }
@@ -1662,7 +1668,76 @@ impl MenuRuntime {
                     // 运行期维持归他机（注：7abce0 transport 注册语境已由 E19-① 静态闭）
                     // ＋域外登记维持（game_hud/frame_slot14/layer.rs 0x6f950b70=
                     // delete 并存面归 game_hud 域窗／save 系 FUN_6f04ea50 读法张力
-                    // 归 save 域窗；均零触碰）＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
+                    // 归 save 域窗；均零触碰）＝〔EV20 定谳面消费收口〔MENU-W29
+                    // R242〕〕段全量落地清账＝〔E20-①〕0x44 (SID_WARCRAFTGENERAL)
+                    // 8 子臂全连续 1586B 闭合＋8/8 唯一 caller 定理全落 7b5910
+                    // [0x6f7b5910,0x6f7b5a81] 体内（站序 {59b5,59cb,59de,59f1,5a04,
+                    // 5a2a,5a17,5a3d}↔case{0,1,2,3,4,7,8,9}；E9=0/dw=0）＋9 二阶回调
+                    // 体与 2 解包器全闭（case0/1/3 匿匹 [+0x64c]＋057790 拆 [+0x650/
+                    // +0x654]＋状态码映射 {0→1,1→0x30,3→0x2f,4→0x38,5→0x39,6→0x3a,
+                    // default→0x2e}；case2 7b5bc0 47B 锁壳→7b8480 570B 3 段 NC 五
+                    // 4CC {URL,MAP,TYPE,DESC,LADR} 地图偏好元数据 {795410,7950a0,
+                    // 795190,794ec0,794fb0}；case4 ANONPROFILE_{RACE,LADDER}＋
+                    // Ordinal_403；case7 FixedString<0xDA>@CDataStore 锦标赛/赛程；
+                    // case8 ANONPROFILE_CLAN{RACE,LADDER}；case9 ICONDATA 战网头像）
+                    // ＝〔E20-②〕WardenClient 纯虚槽 slots[8..12] 双子类静闭（slot0=
+                    // 8852e0 全文件恰 3 表 {standalone 6fa68fe8(off=0,s8..12=purecall
+                    // ×5)/Game 6fa67898(off=0x10)/BNChat 6fa5d3a8(off=0x10)}＝两具体
+                    // 宿主 100% 静态覆写 5 枚纯虚槽；同步收口 EV19 vt slot12 与
+                    // E16-⑦ slot8 张力并正名 EV5 事实㉕前表尾段 6 dword＝Game
+                    // slots[7..12]：slot8 双传输上行 {Game 8655a0 458B W3GS
+                    // [0xF7][0x52][u16 len+4][blob]＋持图门 [in_ECX+0x138]!=0&&
+                    // [+0x80]&0x100000 / BNChat 7bca90 41B ret 8 (dl=0x5E
+                    // SID_WARDEN)→7a2d20 436B BNCS [0xFF][0x5E][u16 0→04ecb0
+                    // backpatch]}，均用 CDataStoreCache<1460>→1648e0；slot9/10 同形
+                    // bncache.dat 读写 {7bd6e0→7be090 1474B "(hash table)"/"(block
+                    // table)" 5MiB 上限 / 7bd670→7bdc20 678B "BattleNetCache.cpp"}；
+                    // slot11 Ordinal_403 释放缓存 {NetClient.cpp:0x1e7b /
+                    // BattleNetChat.cpp:0x2616}；slot12 同形 29B {865790,7bcb10}→
+                    // FUN_6f887950＝zlib uncompress（E-0092/e92c 零重证 join，全
+                    // .text E8 恰 3 站 {7bbe33,7bcb1f,86579f}，neg eax; sbb eax,eax;
+                    // inc eax＝Z_OK==0→true）＝〔E20-③〕7afd40 928B GetHostUser/
+                    // AddrGateway→BnetConnect 唯一引用 0x6f7acfcd∈7acf40 284B（push
+                    // 0x6f7afd40＋mov edx,6112＋call 164740；置 state=2＋建
+                    // BattleNet::BattleNetChat::GetHostUser→7b0990 注册）＋164740→
+                    // 1609c0 558B（8 ff15 站/6 枚去重 IAT 含 MSVCR120!
+                    // _beginthreadex(160bf0) 异步 DNS）←唯一 caller 0x6f791355∈
+                    // 791300 127B（DAT_6fbee698 桶表 E17-⑨ join）←唯一 caller
+                    // 0x6f84741b∈8473d0 97B＝NetProviderBNET vft 0x6fa67580 slot3
+                    // (+0xc)（E10-⑦ 850240 join）全链静态贯通＝〔E20-④〕1664e0
+                    // 350B（ip==0→163020 181B OsNet::LOOPCONNECT 0x24B / 非零→
+                    // OsNet::TCPCONNECT 0x28B→166640 379B Winsock2 非阻塞
+                    // socket/ioctlsocket FIONBIO/connect WSAEWOULDBLOCK=0x2733/
+                    // 1620a0 入队/SetEvent 10 枚 IAT）＋164970 全 4 站 caller 闭合
+                    // {7ad060(BnetConnect cb=7abce0), 7af3c0 232B BNCS 文件传输
+                    // cb=7ae980（cb push 恰 1 站 0x6f7af473；callers {7af570,7b9d50}
+                    // ＝op 0x50 FileRequestParamVersioning 下游 join）, BNET slot14
+                    // 847ef0 43B, LTCP slot14 84b2b0 43B}＝〔E20-⑤〕7b28f0 其余 55
+                    // 首阶解码器全连续 9980B 闭合（连 E16 在库 0x5e→795510 全 56/56
+                    // 覆盖＋56/56 唯一 caller 定理零例外〔站全落臂体带〕；统一骨架
+                    // 55/55 建 CDataStore (vft=0x6f95211c) 尾清 04de90＋54/55 各含
+                    // 恰 1 站 vt slot6 门（0344b0＝[+0x14]==[+0x10] 精确消费门，
+                    // E17-① join；绝对 ff 15 [0x6f952134] 或寄存 ff /2 disp8=0x18
+                    // 两形）唯 0x4d=7982c0 委托 798260 尾跳 vt+0x18；0x13=7973b0
+                    // 151B 零字段读＝空载荷校验）＋字段原语补闭 {04d590 57B
+                    // CDataStore::GetInt64（04d310(pos,8)＋pos+=8，83dee0 13B 包装）/
+                    // 7bce00·7bce30 15B bytes[0x20]/7bce20 15B bytes[0x14]
+                    // （04d5d0＝e0219/e0298 join）/9 二阶解包器 {7a9460 0x09≤99
+                    // 场列表/7a9500 0x0b 频道表/7a8ed0 0x0f 聊天事件/7a98a0 0x26
+                    // 资料表/7a9800 0x35/7a8b90 0x44 单 u8 子码/7a9720 0x46 新闻表/
+                    // 7a8e50 0x50 签名载荷/7a8dc0 0x51 条件串}（每解体 2 站＝体内
+                    // 1＋解体前 15B 前置桩尾跳 [eax+0x18]）}（全 55 枚逐 op 字段级
+                    // 清册＝evidence/summaries/e0341ev40-residues.txt S5）＝EV20 新
+                    // 沿留（低优·按需，全属 P3 Battle.net 协议纵深）接转 {160bf0
+                    // 异步 DNS 工作线程体 / 1620a0＋I/O 轮询线程（TCPCONNECT 收发
+                    // 循环）/ 7bbe33 zlib uncompress 第三消费者宿主 / 0x44 二级内层
+                    // 数组与子体 {78caf0,78cba0,78cc50,78c990,78ca40,78ccd0,
+                    // 794ec0..795410,7a8a10,7aa960}＋UI→NetProviderBNET slot3 接线}
+                    // ＋勘正精化三笔维持（E16-⑤/E16-⑥/E18-⑤ 原文不回改）＋消费侧
+                    // 两件维持不裁定（op 0x09/op 0x05）＋(vii)(viii) 运行期维持归
+                    // 他机（WardenClient slots[8..12] 静态双子类与 NetProviderBNET
+                    // slot3→7abce0 静态全链均已闭合；余＝泵字节流来源/Warden 模块
+                    // 装载时序/DAT_6fbee698 写方时序）＝产品无网络栈承载纯注记）；切屏 1 挂完成支。
                     // tag3 保险/case3 超时＝定谳登记不承载（EV2 事实⑦⑨）。
                     if self.rt.mgr.current == Some(11) && self.lan_chatroom.is_some() {
                         if let Some(chat) = self.lan_chatroom.as_mut() {
@@ -1685,6 +1760,8 @@ impl MenuRuntime {
                     } else {
                         // 非屏 11 语境（事件迟到/已离屏）：既有即切面保持。
                         println!("LAN-GAME-STARTING (0x0A/0x0B countdown)");
+                        self.loading_map_path_pending =
+                            self.lan_chatroom.as_ref().and_then(|c| c.map_path.clone());
                         self.switch_with_audio(1, "lan-client-start-0x0b");
                     }
                 }

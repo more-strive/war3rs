@@ -156,8 +156,136 @@ impl MenuApp {
                 multiview_mask: None,
             });
         }
-        // 背景三层（全部胶合屏；E-0233 第 70 轮增补节事实⑤——原版构造后常显、SetScreen 不改）。
-        let show_model = model_bg_layers_visible(self.menu.rt.mgr.current);
+        // 屏 1 `CLoading` 装载屏 3D 精灵路（LOADING-SCREEN-W R242，E-0165 增补事实③＋
+        // E-0238 事实①②③＋E-0304 事实㊳）：`LoadingBackground` 铺满 UI 正交域 [0,0.8]×[0,0.6]，
+        // `LoadingBar` 按 FDF `SetPoint BOTTOMLEFT 0.0, 0.0025` 叠加，每帧经 `LoadingProgress`
+        // 推进 `LoadBar.mdx` `Birth` 序列（KGSC 缩放轨）。屏 1 不绘制主菜单 3D 背景与角层。
+        let on_loading_screen =
+            self.menu.rt.mgr.current == Some(1) && self.menu.loading_visual.is_some();
+        if on_loading_screen {
+            let fmt = wgpu::TextureFormat::Rgba8Unorm;
+            let extent = surface_extent;
+            let now_ms: u32 = self
+                .started
+                .map(|s| s.elapsed().as_millis() as u32)
+                .unwrap_or(0);
+            if let Some(vis) = self.menu.loading_visual.as_mut() {
+                let epoch = vis.asset_epoch;
+                let placeholder = crate::render::SceneCamera {
+                    eye: [0.0, 0.0, 499.0],
+                    at: [0.0, 0.0, 0.0],
+                    fov: 0.54,
+                    near: 1.0,
+                    far: 500.0,
+                };
+                // 1) LoadingBackground (+0x188)
+                if let Some(bg) = vis.background.as_ref() {
+                    let need_bg = match &self.loading_bg_3d {
+                        Some((ep, st)) => *ep != epoch || st.format != fmt || st.extent != extent,
+                        None => true,
+                    };
+                    if need_bg {
+                        let mut renderer = crate::render::Model3dRenderer::with_menu_skeleton(
+                            &gfx.device,
+                            &gfx.queue,
+                            fmt,
+                            &bg.mesh,
+                            &placeholder,
+                            &bg.textures,
+                            bg.skeleton.clone(),
+                            bg.vertex_nodes.clone(),
+                        );
+                        let ortho = crate::render::ndc_z_unit_range(&crate::render::ortho_e0233(
+                            0.0, 0.8, 0.0, 0.6, 500.0, -500.0,
+                        ));
+                        renderer.set_view_proj(&ortho, 1.0, 2.0);
+                        let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
+                            label: Some("menuflow-loading-bg-depth"),
+                            size: wgpu::Extent3d {
+                                width: extent[0],
+                                height: extent[1],
+                                depth_or_array_layers: 1,
+                            },
+                            mip_level_count: 1,
+                            sample_count: 1,
+                            dimension: wgpu::TextureDimension::D2,
+                            format: wgpu::TextureFormat::Depth24Plus,
+                            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                            view_formats: &[],
+                        });
+                        self.loading_bg_3d = Some((
+                            epoch,
+                            Model3dState::new(fmt, extent, renderer, depth, now_ms, 0, None, 0),
+                        ));
+                    }
+                    if let Some((_, st)) = self.loading_bg_3d.as_mut() {
+                        st.renderer.render_animated_in_sequence(0, &[]);
+                        let dv = st
+                            .depth
+                            .create_view(&wgpu::TextureViewDescriptor::default());
+                        st.renderer.render(&mut encoder, &compose_view, &dv);
+                    }
+                }
+                // 2) LoadingBar (+0x18c) —— E-0238 补间推进 Birth 序列
+                if let Some(bar) = vis.bar.as_ref() {
+                    let need_bar = match &self.loading_bar_3d {
+                        Some((ep, st)) => *ep != epoch || st.format != fmt || st.extent != extent,
+                        None => true,
+                    };
+                    if need_bar {
+                        let mut renderer = crate::render::Model3dRenderer::with_menu_skeleton(
+                            &gfx.device,
+                            &gfx.queue,
+                            fmt,
+                            &bar.mesh,
+                            &placeholder,
+                            &bar.textures,
+                            bar.skeleton.clone(),
+                            bar.vertex_nodes.clone(),
+                        );
+                        let y_off = super::super::loading_visual::LOADING_BAR_OFFSET_Y_UI;
+                        let ortho = crate::render::ndc_z_unit_range(&crate::render::ortho_e0233(
+                            0.0,
+                            0.8,
+                            -y_off,
+                            0.6 - y_off,
+                            500.0,
+                            -500.0,
+                        ));
+                        renderer.set_view_proj(&ortho, 1.0, 2.0);
+                        let depth = gfx.device.create_texture(&wgpu::TextureDescriptor {
+                            label: Some("menuflow-loading-bar-depth"),
+                            size: wgpu::Extent3d {
+                                width: extent[0],
+                                height: extent[1],
+                                depth_or_array_layers: 1,
+                            },
+                            mip_level_count: 1,
+                            sample_count: 1,
+                            dimension: wgpu::TextureDimension::D2,
+                            format: wgpu::TextureFormat::Depth24Plus,
+                            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                            view_formats: &[],
+                        });
+                        self.loading_bar_3d = Some((
+                            epoch,
+                            Model3dState::new(fmt, extent, renderer, depth, now_ms, 0, None, 0),
+                        ));
+                    }
+                    let bar_ms = vis.step_bar_frame_ms();
+                    if let Some((_, st)) = self.loading_bar_3d.as_mut() {
+                        st.renderer.render_animated_in_sequence(bar_ms, &[]);
+                        let dv = st
+                            .depth
+                            .create_view(&wgpu::TextureViewDescriptor::default());
+                        st.renderer.render(&mut encoder, &compose_view, &dv);
+                    }
+                }
+            }
+        }
+        // 背景三层（全部胶合屏；E-0233 第 70 轮增补节事实⑤——原版构造后常显、SetScreen 不改；
+        // 屏 1 由上方 `LoadingBackground`/`LoadingBar` 精灵接管）。
+        let show_model = !on_loading_screen && model_bg_layers_visible(self.menu.rt.mgr.current);
         if show_model && self.menu.model_bg.is_some() {
             // 全局帧钟（E-0302 事实⑤：呈现环每帧写一次）：本帧毫秒值，背景与角层
             // 各模型实例的序列钟共用（未绘制的帧不推进＝引擎经绘制路径推进）。
@@ -716,8 +844,9 @@ impl MenuApp {
                 self.handoff_hold = true;
                 // 装载屏停留泵（E-0271④ case1/case2＋E-0287 增补二 事实⑮；
                 // `now`＝墙钟秒，与 `+0x1ec` 同域）。世界装配由宿主在停留期
-                // 执行并置 `world_ready`——装配完成即放行交接，不加人为停留。
+                // 分阶段执行并喂入 E-0238 时间片，完成后置 `world_ready`。
                 if self.menu.loading_hold_on_screen() {
+                    self.loading_frames_presented += 1;
                     let step =
                         self.loading_hold
                             .pump(&mut self.menu, now_secs as f32, self.world_ready);

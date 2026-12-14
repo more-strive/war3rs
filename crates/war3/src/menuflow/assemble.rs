@@ -507,6 +507,9 @@ pub(super) fn assemble_with_display_modes(
         bn_buttons_disabled: menu_bn_gate,
         prefs_store,
         loading: None,
+        loading_visual: None,
+        loading_map_path_pending: None,
+        loading_visual_epoch: 0,
         fps_text: None,
         options_widgets: None,
         map_list: None,
@@ -708,6 +711,11 @@ pub(super) fn assemble_with_display_modes(
 
         let mut lmc = super::maplist::SkirmishMapListState::new_lm_create(&gamedir);
         lmc.set_world_edit_table(we_table.clone());
+        lmc.set_minimap_art(super::minimap::load_icon_art(
+            &mut menu.chain,
+            &menu.gamedir,
+            Some(&we_table),
+        ));
         lmc.text_measurer = meas;
         if let Some(root9) = menu.slots.get(9).and_then(|s| s.as_ref()).map(|s| s.root) {
             lmc.sync_panel_visibility_for_root(&mut menu.rt.mgr.arena, root9);

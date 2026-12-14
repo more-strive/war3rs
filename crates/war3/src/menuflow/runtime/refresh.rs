@@ -107,6 +107,7 @@ impl MenuRuntime {
                 misc_ui: _misc_ui,
                 lan_error_strings,
                 sp_profile,
+                loading_visual,
                 ..
             } = self;
             // 分轴定标单一源（host 宽高派生 `(W/0.8, H/0.6)`；E-0297 / E-0313）。
@@ -214,6 +215,20 @@ impl MenuRuntime {
                                 }
                             }
                             Some(ov)
+                        } else if cur == 1 {
+                            // 屏 1 `CLoading`（LOADING-SCREEN-W R242，E-0165 增补事实③＋B2）：
+                            // 自适应文本度量＋地图 `.w3i`/`.wts` 装载文本覆写（自定义路标题/副标题/正文；
+                            // 近战路地图名）。面板显隐已在切入屏 1 时落帧树 `flags_c`。
+                            #[cfg(feature = "fontraster")]
+                            let mut ld_ov = crate::render::WidgetRenderOverlay::adaptive(
+                                _text_measurer.as_ref().map(|m| m.handle().0),
+                            );
+                            #[cfg(not(feature = "fontraster"))]
+                            let mut ld_ov = crate::render::WidgetRenderOverlay::adaptive(None);
+                            if let Some(lv) = loading_visual.as_ref() {
+                                lv.apply_runtime_text(&rt.mgr.arena, &mut ld_ov);
+                            }
+                            Some(ld_ov)
                         } else {
                             None
                         };

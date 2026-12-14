@@ -339,6 +339,14 @@ pub(crate) struct MenuRuntime {
     /// 装载屏运行时（CLoading 槽3/槽55 域；切入 screen 1 时懒建——
     /// E-0271③④ 消费面，见 [`MenuRuntime::pump_loading_tick`]）。
     pub loading: Option<crate::glue::loadingpump::LoadingScreenRt>,
+    /// 装载屏视觉资产与进度条驱动状态（E-0165 增补事实③＋E-0238 事实①–⑦；
+    /// LOADING-SCREEN-W R242：切入 screen 1 时由地图 w3i/wts 装配）。
+    pub loading_visual: Option<super::loading_visual::LoadingVisualState>,
+    /// 屏 1 切入前的待消费地图路径（与 [`Self::loading_gate_pending`] 同型：
+    /// Skirmish Play／LAN StartGame 切入屏 1 前写入，[`Self::enter_loading_screen`] 消费）。
+    pub loading_map_path_pending: Option<String>,
+    /// 装载屏视觉资产版本号（每次重装配递增，用于 GPU 渲染器缓存失效）。
+    pub(crate) loading_visual_epoch: u64,
     /// FPS 帧文本（用户裁定 2026-11-20：原版 1.27.0.52240 菜单**默认左下角**
     /// 显示 FPS——行为面同 dfst 接管先例口径=用户原版实测即还原依据。
     /// 窗口层每秒更新驱动；headless 不设文本=结构化行/测试计数零波及）。

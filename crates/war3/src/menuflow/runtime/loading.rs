@@ -3,16 +3,26 @@
 use super::*;
 
 impl MenuRuntime {
-    /// 装载屏进入（CLoading 槽55 初始化算式消费形：`+0x1f0` 预算）。
-    ///
-    /// 预算算式=`clamp(Σ(文本长×0.1)+3.0, ≤300)`（E-0238⑦ 已落
-    /// [`crate::glue::loadingpump::budget_from_texts`]）；入口链=Skirmish
-    /// Play→启动体 SetScreen(1)（w37 R3 已闭）——**预算文本源**（装载目标
-    /// 名/任务串来自装载请求载荷）=Skirmish 地图选择态沿留，以空集 basis
-    /// 承载并结构化登记，不伪造文本。
+    /// 装载屏进入（CLoading 槽55 初始化算式消费形：`+0x1f0` 预算＋`+0x1e4` 门＋
+    /// 双分支面板显隐＋地图装载屏背景/进度条 MDX 资产装配；E-0165 增补事实③＋
+    /// E-0238 事实⑦＋E-0287 增补二事实⑫，LOADING-SCREEN-W R242）。
     pub(in crate::menuflow) fn enter_loading_screen(&mut self, game_type_flags: u32) {
-        let budget = crate::glue::loadingpump::budget_from_texts(&[]);
+        let map_path = self.loading_map_path_pending.take();
+        self.loading_visual_epoch = self.loading_visual_epoch.wrapping_add(1).max(1);
+        let vis = super::super::loading_visual::LoadingVisualState::assemble(
+            map_path.as_deref(),
+            &mut self.chain,
+            &self.gamedir,
+            &self.director.resolver,
+            self.loading_visual_epoch,
+        );
+        let budget = vis.meta.budget_secs;
+        let custom_present = vis.meta.custom_screen_present;
         let mut rt = crate::glue::loadingpump::LoadingScreenRt::new(budget);
+        // E-0165 增补事实③／E-0287 增补二事实⑫：`+0x1e4` 地图自带装载屏资产在场旗。
+        rt.loading_active = custom_present;
+        // E-0165 B2／E-0177 极性勘正：`+0x1e4` 双分支显隐矩阵落入帧树。
+        vis.apply_panel_visibility(&mut self.rt.mgr.arena);
         // 屏 22 玩家槽带宿主（E-0287D ⑦⑧：CLoading 属主，容器 `+0x1b8`＝屏 1
         // `LoadingMeleePlayerContainer`——13 绑定表末项，屏 1 帧树已装配）。
         // 带门（EV2 事实⑫）：game_type_flags bit9（0x200）＝存档局位——==0 才
@@ -34,9 +44,29 @@ impl MenuRuntime {
             );
         }
         self.loading = Some(rt);
+        self.loading_visual = Some(vis);
+        let basis = if map_path.is_some() {
+            "map-w3i"
+        } else {
+            "empty-default"
+        };
         println!(
-            "LOADING-INIT budget={budget:.1} basis=text-source-pending (E-0238⑦ 预算算式已落；文本源=地图选择态沿留)"
+            "LOADING-INIT budget={budget:.1} custom_present={custom_present} basis={basis} (E-0165 增补事实③＋E-0238⑦)"
         );
+    }
+
+    /// 喂入 E-0238 进度时间片（世界装配每阶段调用；`FUN_6f2b3590`→`FUN_6f2b4fd0` 语义单源）。
+    pub fn pump_loading_progress(&mut self, slice: f32) {
+        if let Some(vis) = self.loading_visual.as_mut() {
+            vis.pump_slice(slice);
+        }
+    }
+
+    /// 将装载进度条推至满标度（世界装配完结前最后一帧呈现满条）。
+    pub fn snap_loading_progress_full(&mut self) {
+        if let Some(vis) = self.loading_visual.as_mut() {
+            vis.snap_full();
+        }
     }
 
     /// 装载请求登记（E-0338 装载会话执行链类型化链；w37 `LOAD_TASK_MAP`/

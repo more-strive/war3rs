@@ -243,6 +243,12 @@ struct MenuApp {
     loading_hold: crate::menuflow::loading_hold::LoadingHold,
     /// 上次停留泵读数（变化才打印——逐帧面抑制）。
     last_hold_step: Option<crate::menuflow::loading_hold::LoadingHoldStep>,
+    /// 屏 1 `LoadingBackground` MDX 3D 渲染态（`(asset_epoch, state)`；LOADING-SCREEN-W R242）。
+    loading_bg_3d: Option<(u64, Model3dState)>,
+    /// 屏 1 `LoadingBar` MDX 3D 渲染态（`(asset_epoch, state)`；E-0238 进度链驱动 `Birth` 序列）。
+    loading_bar_3d: Option<(u64, Model3dState)>,
+    /// 托管形下屏 1 装载屏已呈现的帧数（宿主据以确认首帧已上屏后再分阶段推进世界装配）。
+    loading_frames_presented: u64,
 }
 
 /// 主帧尾退出判定（DOTA-START-W；E-0229 面2⑧ 启动体尾=世界启动面的交接门）。
@@ -342,6 +348,9 @@ impl MenuApp {
             world_ready: false,
             loading_hold: crate::menuflow::loading_hold::LoadingHold::default(),
             last_hold_step: None,
+            loading_bg_3d: None,
+            loading_bar_3d: None,
+            loading_frames_presented: 0,
         }
     }
 

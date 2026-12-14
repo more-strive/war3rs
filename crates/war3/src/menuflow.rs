@@ -74,6 +74,9 @@ pub mod host_display;
 // DOTA-START-W 消费刀（2026-12-12 R202）：装载屏停留泵——Play 交接在案后、装载屏
 // 在屏期间的每帧驱动（E-0271④ case1/case2＋E-0287 增补二 事实⑮；`+0x1ec` 写站）。
 pub mod loading_hold;
+// LOADING-SCREEN-W 消费刀（2026-12-14 R242）：屏 1 装载屏视觉资产（地图 w3i/wts→
+// +0x1e4 双分支→LoadingBackground/LoadingBar MDX 与文本覆写＋E-0238 进度链驱动）。
+pub mod loading_visual;
 pub mod maplist;
 // E-0321③ / E-0329④ 消费刀（2026-12-08 R126）：屏 9 `MinimapImage` 归档真图解码＋`.mmp`
 // 图标叠栅＋`WorldEditArt` 五键 16×16 BGRA 图标缓存装载体。

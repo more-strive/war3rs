@@ -170,6 +170,7 @@ impl MenuRuntime {
                 println!(
                     "LOAD-ENTRY-REQUESTED source=skirmish-play (启动体 FUN_6f2848d0→SetScreen(1))"
                 );
+                self.loading_map_path_pending = Some(map_path.clone());
                 self.switch_with_audio(1, "skirmish-play-start");
                 switched = true;
                 if self.loading.is_some() {

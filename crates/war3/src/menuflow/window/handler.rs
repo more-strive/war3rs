@@ -247,6 +247,8 @@ impl ApplicationHandler for MenuApp {
         self.ui.take();
         self.model3d.take();
         self.corner3d.clear();
+        self.loading_bg_3d.take();
+        self.loading_bar_3d.take();
         self.tex_cache = None;
         self.compose = None;
         self.ui_target = None;
