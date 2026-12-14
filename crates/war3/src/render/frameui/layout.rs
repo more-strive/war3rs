@@ -1,4 +1,11 @@
 //! 布局求值器（拉取式：按名字递归解依赖，环=哨兵失败）与内容定尺寸回退的单帧像素矩形。
+//!
+//! `(e′)` `CLayoutFrame` 域继承关系收口（E-0223 RENDER-EV-95 事实③，注记级零行为）：
+//! `CLayoutFrame` 构造体 `FUN_6f0bc420` 全镜像 callers 恰 3——`CFrame`（`FUN_6f0a0b80`，
+//! 多重继承次基 `@+0xb4`, `PMD=(180,-1,0)`，`CSimpleTop` 同持次基 `@+0xb4`）、
+//! `CSimpleFrame`（`FUN_6f0b8c00`，单继承 `@+0`）与 `CSimpleRegion`（`FUN_6f0bf740`，
+//! 单继承 `@+0`，`CSimpleTexture`/`CSimpleFontString`/`CUnitTip` 同基）；`CFrame_sub`
+//! （`0x6f95a848`）9 槽覆写对照闭 `e0140` 未决 4（slot8 `FUN_6f0a1b70`＝`([CFrame+0x0c]>>3)&1`）。
 
 use super::*;
 

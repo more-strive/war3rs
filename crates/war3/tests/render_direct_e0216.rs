@@ -10,7 +10,9 @@
 //! 等价承诺（验收输入/预期）：
 //! 1. **双路径逐位恒等**：同 DrawList/纹理/目标尺寸下，GpuUiRenderer 直绘
 //!    （Rgba8Unorm 目标+read back）== FramePipeline::render_list_to_rgba8
-//!    ——批量段合并（painter 序保持）与逐 quad 绘制在无混合/无深度下等价。
+//!    ——批量段合并（painter 序保持）与逐 quad 绘制在无混合/无深度下等价
+//!    （RENDER-EV-95 事实①② 已证常态 2D UI `[+0x7c]&2==0` 置 `record[0]=0xf`
+//!    强关 bit2 ⇒ `GL_ALWAYS`，与无深度缓冲 painter 序严格等价）。
 //! 2. **clear→Load 叠加**：pass1 Clear 画前半+pass2 Load 画后半 == 单 pass
 //!    Clear 画全部（shell「clear→内容钩子」结构的正确性承载）。
 //! 3. **小批分段**：max_quads_per_batch=2 强制切段 == 缺省段（u16 域上限
@@ -2007,4 +2009,132 @@ fn add_mode_semantics_e0223_e0234() {
     queue.submit([encoder.finish()]);
     let direct = read_target(&device, &queue, &target);
     assert_eq!(direct, px, "add 双路径逐位恒等");
+}
+
+/// 常态 2D UI `GL_ALWAYS` z-不变性＋档 4/5 承载沿留机械锚（RENDER-EV-96-C；
+/// 消费 E-0223 RENDER-EV-95 事实①② 与 RENDER-EV-90-C 承载边界，零行为改动）：
+/// - **常态 2D UI z-不变性**：RENDER-EV-95 事实①② 闭式收口——`CSimpleTop` 槽11
+///   `FUN_6f0b7e50` 装链 2 正交 `FUN_6f190000` `(-500,+500)`+列 2×−1 后，槽12
+///   `FUN_6f0c0260` 发射 `z_engine=[CSimpleRegion+0x80]×(-500.0)` ⇒ `z_ndc=+[+0x80]`,
+///   `z_depth=([+0x80]+1)/2`；按 `e0234:300` `eff=(1<<b)&~block&0x7f`，常态 2D UI
+///   （`[+0x7c]&2==0`）保持 `record[0]=0xf`（强制关 bit2 ⇒ `eff_bit2=0` ⇒ `GL_ALWAYS`），
+///   3D 世界血条（`[+0x7c]&2!=0`）清 bit2 得 `0xb`（`eff_bit2=1` ⇒ `GL_LEQUAL`）。
+///   故常态 2D UI 与无深度缓冲 painter 序严格等价：无论 `DrawQuad.z` 携带近/远值
+///   （`Some(-500.0)` / `Some(LAYER_BACKDROP_Z)`）还是 `None`，`assemble_quad_geometry`
+///   输出逐位恒等，且 `FramePipeline`／`GpuUiRenderer` 恒由后发 quad 覆盖先发 quad。
+/// - **档 4/5（MODULATE/MODULATE2X）承载边界**：两段合成 UI 层无场景底板＋语料
+///   零声明，按 RENDER-EV-90-C 沿留走不透明臂——与 mode 0 逐位恒等。
+#[test]
+fn normal_2d_ui_z_invariant_and_modulate_fallback_e0223_ev95() {
+    // 1. 静态闭式与 ~block 极性算术钉（RENDER-EV-95 事实①② / e0234:300）。
+    let layer_z = war3::render::frameui::LAYER_BACKDROP_Z;
+    assert_eq!(layer_z, 500.0, "链 1 层背景 z 锚＝500.0（E-0216 ④）");
+    // 链 1 (0, +500): z_ndc = z/250 - 1, z_depth = z/500
+    assert_eq!(layer_z / 250.0 - 1.0, 1.0, "链 1 z=500 → z_ndc=+1.0");
+    assert_eq!(layer_z / 500.0, 1.0, "链 1 z=500 → z_depth=1.0");
+    // 链 2 (-500, +500)+列 2×-1 配合 6f0c0260 z_engine = rec_z * (-500.0):
+    // z_ndc = -z_engine/500 = +rec_z, z_depth = (rec_z + 1.0)/2.0
+    for (rec_z, exp_ndc, exp_depth) in
+        [(1.0f32, 1.0f32, 1.0f32), (0.0, 0.0, 0.5), (-1.0, -1.0, 0.0)]
+    {
+        let z_engine = rec_z * -500.0;
+        let z_ndc = -z_engine / 500.0;
+        let z_depth = (z_ndc + 1.0) / 2.0;
+        assert_eq!(z_ndc, exp_ndc, "链 2+6f0c0260 rec_z={rec_z} → z_ndc");
+        assert_eq!(z_depth, exp_depth, "链 2+6f0c0260 rec_z={rec_z} → z_depth");
+    }
+    let eff_bit2 = |block: u32| ((1u32 << 2) & !block & 0x7f) != 0;
+    assert!(
+        !eff_bit2(0x0f),
+        "常态 2D UI record[0]=0xf → eff_bit2=0 → GL_ALWAYS（RENDER-EV-95 事实② 极性勘正）"
+    );
+    assert!(
+        eff_bit2(0x0b),
+        "3D 世界血条 record[0]=0xb → eff_bit2=1 → GL_LEQUAL（RENDER-EV-95 事实② 极性勘正）"
+    );
+
+    // 2. 产品几何装配 z-不变性（纯 CPU，无 WARP 亦必跑）：
+    //    q0（先发）带近 z=-500.0、q1（后发）带远 z=+500.0，与全 None 逐位恒等。
+    let make_quad = |tex: u32, z: Option<f32>| DrawQuad {
+        dst: [0.0, 0.0, 2.0, 2.0],
+        uv: [0.0, 0.0, 1.0, 1.0],
+        uv_corners: None,
+        texture: tex,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z,
+    };
+    let list_none = DrawList {
+        quads: vec![make_quad(0, None), make_quad(1, None)],
+        textures: vec!["q0".into(), "q1".into()],
+        texture_flags: vec![0x11, 0x11],
+        texture_modes: vec![0, 0],
+    };
+    let list_z = DrawList {
+        quads: vec![make_quad(0, Some(-500.0)), make_quad(1, Some(layer_z))],
+        textures: vec!["q0".into(), "q1".into()],
+        texture_flags: vec![0x11, 0x11],
+        texture_modes: vec![0, 0],
+    };
+    let (v_none, i_none) = assemble_quad_geometry(&list_none, 2.0, 2.0);
+    let (v_z, i_z) = assemble_quad_geometry(&list_z, 2.0, 2.0);
+    assert_eq!(v_z, v_none, "常态 2D UI 顶点载荷对 DrawQuad.z 不变");
+    assert_eq!(i_z, i_none, "常态 2D UI 索引载荷对 DrawQuad.z 不变");
+
+    // 3. WARP 双路径像素验证：后发 q1（虽 z=500.0 更远）恒覆盖先发 q0（z=-500.0），
+    //    且 mode 4/5 承载沿留与 mode 0 逐位恒等。
+    let Some((device, queue)) = warp_device() else {
+        println!("SKIP_ENV：无 WARP 适配器（EV-95 像素臂空转绿——CPU 几何与极性钉已执行）");
+        return;
+    };
+    let pipe = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let t0 = upload_rgba8_mips(&device, &queue, 1, 1, &[(0, vec![20, 40, 200, 255])]);
+    let t1 = upload_rgba8_mips(&device, &queue, 1, 1, &[(0, vec![210, 60, 30, 128])]);
+    let px_none = pipe
+        .render_list_to_rgba8(&device, &queue, &list_none, &[t0.clone(), t1.clone()], 2, 2)
+        .expect("none render");
+    let px_z = pipe
+        .render_list_to_rgba8(&device, &queue, &list_z, &[t0.clone(), t1.clone()], 2, 2)
+        .expect("z render");
+    assert_eq!(
+        px_z, px_none,
+        "常态 2D UI GL_ALWAYS 等价：反序 DrawQuad.z 与 None 像素逐位恒等"
+    );
+    assert_eq!(
+        &px_z[0..4],
+        &[210, 60, 30, 128],
+        "painter 序后发 q1（mode 0 不透明）直写覆盖先发 q0"
+    );
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 2, 2);
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("ev95-z-direct-enc"),
+    });
+    let mut ui = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    ui.render_list_to_view(
+        &device,
+        &queue,
+        &mut encoder,
+        &target.create_view(&wgpu::TextureViewDescriptor::default()),
+        &list_z,
+        &[t0.clone(), t1.clone()],
+        Some(CLEAR),
+        MAX_QUADS_PER_BATCH,
+    )
+    .expect("z direct");
+    queue.submit([encoder.finish()]);
+    let direct_z = read_target(&device, &queue, &target);
+    assert_eq!(direct_z, px_z, "EV-95 z-不变性双路径逐位恒等");
+
+    // mode 4 (MODULATE) / mode 5 (MODULATE2X) 架构沿留＝走不透明臂（与 mode 0 逐位恒等）。
+    for mode in [4u8, 5u8] {
+        let mut list_m = list_none.clone();
+        list_m.texture_modes = vec![0, mode];
+        let px_m = pipe
+            .render_list_to_rgba8(&device, &queue, &list_m, &[t0.clone(), t1.clone()], 2, 2)
+            .expect("modulate fallback render");
+        assert_eq!(
+            px_m, px_none,
+            "AlphaMode {mode}（MODULATE/MODULATE2X 架构沿留）落不透明臂与 mode 0 逐位恒等"
+        );
+    }
 }

@@ -289,25 +289,49 @@ pub enum FrameRenderError {
 /// （`FUN_6f0e34b0`）暂存→ctx+0x3a0→predraw `FUN_6f0eb230`
 /// glBlendFunc/glAlphaFunc 施加；本层 mode 2＝引擎档 2 精确同值（RGB
 /// 对/alpha ref 零桥钉值）。批记录（0x1C）＝{+0x00 纹理池句柄, +0x04 顶点
-/// 缓存, +0x08 UV, +0x0C AlphaMode, +0x10 色指针, +0x14 平铺位, +0x18 尺度}
-/// ——本层逐纹理 `texture_modes`/`texture_flags` 携带为同构承载；批轨
-/// texenv=record +0x04=1（MODULATE，E-0223 84a 事实③）＝本层 `tex×color`
-/// shader 同形。
-/// 承载差登记（RENDER-EV-90-C 精化；①②注记级维持、③档 1/3 落码+档 4/5
-/// 沿留）：①引擎槽内 qsort 重排聚批（比较器 `FUN_6f0c1470`＝`*a−*b`，
-/// 键=纹理池句柄）vs 本层 painter 序连续段（`texture_runs` 不重排）——
-/// 引擎跨纹理 flush 序=句柄升序（运行期堆址序，静态不可复现）＋槽分配
-/// 结构=注册链入链站运行期沿留（第 86/87 轮 (b″)），产品单 DrawList 与
-/// 引擎 50 槽批序无在档映射，任何重排=猜测，维持登记（无重叠/不透明面
-/// 两序等价；重叠半透跨纹理序差=登记面）；②引擎批顶点 z＝批记录尺度×
-/// (−500.0)（[0x6f95ce5c] 常量）＋槽38 record[0]＝状态强制关掩码（平铺批
-/// 0xb＝LIGHTING/FOG/DepthMask 强关＋DepthFunc=ALWAYS〔bit2=0〕＝深度无
-/// 效果＝与本层无深度缓冲在平铺批面等价、非平铺批 0xf＝DepthFunc=
-/// LEQUAL〔bit2=1〕——场景遮挡语义依赖 UI 投影矩阵 z 映射（不在档）＋
-/// 场景深度面（两段合成 UI 层无）＝架构不可达维持登记，RENDER-EV-87
-/// 事实④ 位域谱）；③引擎六档 HighlightAlphaMode（E-0085⑤ 0..5）经批
-/// 记录 +0x0C→flush fmt 透传六表（E-0234 表族；直发轨逐片 fmt=BlendAll
-/// 布尔 {false→0, true→2} 两档化，RENDER-EV-85 事实③）——本层已落码档 1
+/// 缓存, +0x08 UV, +0x0C AlphaMode, +0x10 色指针, +0x14 3D 深度测试使能旗
+/// `[CSimpleRegion+0x7c]&2`, +0x18 归一化 NDC 深度 `[CSimpleRegion+0x80]`
+/// 〔ctor 缺省 `1.0f`〕}（RENDER-EV-95 事实② 勘正 EV84a「平铺位/尺度」
+/// 误名；本层 `texture_flags` 承载的是 `FUN_6f0c11e0` UI 采样寻址平铺位
+/// `0xC`，与 `rec+0x14` 不同域）——本层逐纹理 `texture_modes` 携带与批记录
+/// +0x0C 同构；批轨 texenv=record +0x04=1（MODULATE，E-0223 84a 事实③）＝
+/// 本层 `tex×color` shader 同形。
+/// **池域收口（RENDER-EV-92/93/94 `(d″)` 全闭）**：批槽次级块
+/// `CGxStringBatch`（`TAllocatorHashTable<BATCHEDRENDERFONTDESC,HASHKEY_NONE,96>`，
+/// 构造期 adjusted vft `0x6f95d4f4`／拆机基形 `0x6f95d4e0`）＋
+/// `CDataAllocator.cpp` 具名池家族 `{d150/d1f0/d0f0}`（管理器 `0x6fbba1d0`）＋
+/// `.data` 七组 12B `TSExplicitList` 锚带（`0x6fb66554..0x6fb665b0`，桶条目
+/// `{+0 link_offset,+4/+8 内嵌哨兵 TSLink}`）＋`STRINGVIEWMATRICES` 全局表
+/// `0x6fbbd360`＋顶层关机链 `FUN_6f027700→6f174d50→6f175df0→6f0cf420` 均为
+/// 引擎 C++ 内存管理细节，与本层 Rust `Vec` 承载正交（零行为差）。
+/// 承载差登记（RENDER-EV-90-C/96-C 精化；①②注记级维持、③档 1/3 落码+档
+/// 4/5 与 backdrop BlendAll 沿留）：①引擎槽内 qsort 重排聚批（比较器
+/// `FUN_6f0c1470`＝`*a−*b`，键=纹理池句柄）vs 本层 painter 序连续段
+/// （`texture_runs` 不重排）——引擎跨纹理 flush 序=句柄升序（运行期堆址序，
+/// 静态不可复现）＋槽分配结构=注册链入链站运行期沿留（第 86/87 轮 `(b″)`），
+/// 产品单 DrawList 与引擎 50 槽批序无在档映射，任何重排=猜测，维持登记
+/// （无重叠/不透明面两序等价；重叠半透跨纹理序差=登记面）；②**UI 投影 z
+/// 映射与 `record[0]` bit2 极性勘正（RENDER-EV-95 事实①② 收口，勘正 EV87
+/// L461 bit2 极性倒置）**：三条 UI 正交链闭式已全闭（链 1 `FUN_6f175550`
+/// `(0,+500)`→`z_depth=z/500`；链 2 `FUN_6f190000` `(-500,+500)`+列 2×−1→
+/// `z_ndc=-z/500`，callers 恰 3 含 `CSimpleTop` 槽11 `FUN_6f0b7e50`；链 3
+/// 文本 `FUN_6f0d6990`/`6f0e0740` `(-1,+1)`→`z_ndc=+z`；GL 双负相消
+/// `6f0f1010`/`6f0f0f30`＋`glDepthRange(0,1)`）；`CSimpleTop` 槽11 覆盖链 1
+/// 为链 2 后，槽12 `FUN_6f0c0260` 发射 `z_engine=rec+0x18×(-500.0)`
+/// （`[0x6f95ce5c]=-500.0f`）⇒ `z_ndc=+rec+0x18`、`z_depth=(rec+0x18+1)/2`。
+/// 按 `e0234:300` 有效态公式 `eff=(1<<b)&~block&0x7f`（`record[0]` 为强制关
+/// 掩码）：**常态 2D HUD/菜单**（`[+0x7c]&2==0`）保持 `record[0]=0xf`（强制
+/// 关 bit2 ⇒ `eff_bit2=0`）→ **`GL_ALWAYS(0x207)`**（无视缺省 `1.0f→1.0`，
+/// 恒绘于 3D 场景之上）⇒ **常态 2D UI 全域与本层无深度缓冲严格等价**；
+/// 仅**世界空间 3D 血条/状态条**（`CStatBar`/`CHeroLevelBar` slot31
+/// `FUN_6f3b06a0` 写 `[+0x80]` 并置 `or [+0x7c],2`；`CUnitTip` slot28
+/// `FUN_6f3b0700` 写 `[+0x80]`）清 bit2 得 `record[0]=0xb`（`eff_bit2=1`）→
+/// **`GL_LEQUAL(0x203)`** 与 3D 场景深度缓冲遮挡测试——两段合成 UI 层无场景
+/// 深度面（且 3D 血条上游 3D→NDC 调用站在 EV95 沿留②）＝架构不可达维持
+/// 登记；③引擎六档 HighlightAlphaMode（E-0085⑤ 0..5）经批记录 +0x0C→flush
+/// fmt 透传六表（E-0234 表族；直发轨逐片 fmt=BlendAll 布尔 `{false→0,
+/// true→2}` 两档化，RENDER-EV-85 事实③——`walk.rs emit_backdrop` 当前传
+/// mode 0，承载缺席作为候选登记，见 e0223 消费注记九/十）——本层已落码档 1
 /// （ALPHAKEY 同因子对+ref 192/255 discard）/档 3（ADD (SRC_ALPHA, ONE)+
 /// α 不贡献覆盖度，见 [`FramePipeline::pipeline_alphakey`]/
 /// [`FramePipeline::pipeline_add`]）；档 4/5（MODULATE/MODULATE2X）＝目的
@@ -441,7 +465,7 @@ impl FramePipeline {
         });
         // BLEND 档 2（E-0234 表对档 2 消费）：RGB=glBlendFunc(SRC_ALPHA,
         // ONE_MINUS_SRC_ALPHA)；alpha test ref 4/255 在 shader discard 承载
-        // （见 SHADER_FS_PLAIN_BLEND）。**α 通道=覆盖累加 `(ONE,
+        // （见 [`SHADER_FS_ALPHA_TEST_TEMPLATE`]）。**α 通道=覆盖累加 `(ONE,
         // ONE_MINUS_SRC_ALPHA)`（UI-BLEND-A-FIX-W 推广，载体档同式）**——
         // 产品两段合成的 RGB 等价充要条件（目标 α＝覆盖度），沿档 2 单式
         // α 自混 `a²+d(1−a)` 时半透纹素渗漏 `a−a²` 场景（E-0223 注记六
@@ -719,7 +743,7 @@ impl FramePipeline {
     /// [`crate::render::gpu_ui`] 消费）：绑定顶点/索引 buffer，逐段换绑+
     /// `draw_indexed`；**逐段按 [`DrawList::texture_modes`] 选管**（段内同
     /// 纹理⇒同 AlphaMode——E-0223 批记录逐纹理携带同构；mode 0=不透明/
-    /// 2=BLEND 档 2）。`bind_groups`＝按下标稀疏表（`textures.len()` 槽位，
+    /// 1=ALPHAKEY/2=BLEND/3=ADD/0xff=载体，4/5 沿留走不透明臂）。`bind_groups`＝按下标稀疏表（`textures.len()` 槽位，
     /// `None`=未建组——本帧未引用；run 引用到 `None` 槽＝纹理下标越界，
     /// 返回 [`FrameRenderError::TextureMissing`]）；`modes`＝逐纹理 AlphaMode
     /// 表（短/缺＝全 0）；`runs` 由调用方经 [`texture_runs_into`] 预计算

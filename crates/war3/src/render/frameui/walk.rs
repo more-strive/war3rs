@@ -14,8 +14,10 @@ use super::*;
 ///
 /// 槽9 序转录：守卫 → 槽46 边界 → 槽47 内衬（矩形相交）→ 翻转门 →
 /// 绘制三元组（槽11 背景子件 quad＝E-0223②③ 调制/Insets/Tile 面；槽12
-/// 空体；槽13 边框族＝E-0223④ 九宫发射）→ 子链递归 → 裁剪还原（局部
-/// 变量自然还原）。
+/// `CFrame` 基体空体——`CSimpleTop` 上槽11 `FUN_6f0b7e50` 重装链 2 投影
+/// `FUN_6f190000`、槽12 `FUN_6f0b7c90` 编排批 flush `FUN_6f0c0260`，SIMPLE
+/// 族槽12 为批提交入口〔RENDER-EV-84a/88/95〕；槽13 边框族＝E-0223④ 九宫
+/// 发射）→ 子链递归 → 裁剪还原（局部变量自然还原）。
 pub fn walk_screen(
     arena: &FrameArena,
     tree: &FrameTree,
@@ -440,6 +442,9 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                         _ => [0.0, 0.0, 1.0, 1.0],
                     };
                     let uv = if flip { flip_uv_gate(base_uv) } else { base_uv };
+                    // 注（RENDER-EV-90-C/96-C 承载差候选，只登记零行为）：此处经
+                    // `texture_index` 传 mode 0；引擎直发轨逐片 fmt 受 `BlendAll`
+                    // 布尔 {false→0, true→2} 控制（RENDER-EV-85 事实③），沿留后续裁定。
                     let index = self.texture_index(&path, ui_texture_flags(face.tile));
                     self.out.quads.push(DrawQuad {
                         dst,
@@ -448,7 +453,7 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                         texture: index,
                         color: modulated_white_color(alpha, 1.0, None),
                         frame_alpha: alpha,
-                        z: None, // 帧树 quad z 未证
+                        z: None, // 常态 2D UI record[0]=0xf→GL_ALWAYS 与无深度等价（RENDER-EV-95 事实①②）
                     });
                 }
             }

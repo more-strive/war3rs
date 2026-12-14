@@ -10,9 +10,15 @@
 //! - **E-0216 事实③**：槽11 基体 `FUN_6f0a2300`：背景 `this+0x140≠0` →
 //!   `FUN_6f18f030` 背景子件遍历（CSimpleTexture 族派发）；边框门
 //!   （+0x158>0 ∨ +0x14c>0）→ 边框发射族。
-//! - **E-0216 事实④**：合成编排 `FUN_6f175550` 层背景 quad z=500.0f
-//!   （`FUN_6f0d30f0`）＝z 序锚（本层常量 [`LAYER_BACKDROP_Z`]；帧树
-//!   quad 的 z 未证＝未决①，DrawQuad.z 承载 `Option`）。
+//! - **E-0216 事实④**（z 映射由 **E-0223 RENDER-EV-95 事实①②** 全链收口）：
+//!   合成编排 `FUN_6f175550` 链 1 正交 `(0,+500)`（`FUN_6f0d30f0`）下层背景
+//!   quad `z=500.0f`（[`LAYER_BACKDROP_Z`]）落 `z_ndc=+1, z_depth=1.0`；
+//!   `CSimpleTop` 槽11 `FUN_6f0b7e50` 覆盖为链 2 `FUN_6f190000` `(-500,+500)`
+//!   ＋列 2×−1 后，槽12 `FUN_6f0c0260` 发射 `z_engine=[CSimpleRegion+0x80]×(-500.0)`
+//!   ⇒ `z_ndc=+[+0x80], z_depth=([+0x80]+1)/2`；常态 2D UI（`[+0x7c]&2==0`）
+//!   置 `record[0]=0xf` 强关 bit2 ⇒ `GL_ALWAYS`（无视缺省 `1.0f`），与本层无深度
+//!   缓冲严格等价；仅 3D 世界血条置 `[+0x7c]|=2`→`0xb`→`GL_LEQUAL`（架构沿留，
+//!   `DrawQuad.z` 维持 `Option` 零行为改动）。
 //! - **E-0216 事实⑧**：翻转门 `&4∧&8` 时 UV=1.0−u / 1.0−v 翻转形；
 //!   层背景常态 UV=(0,1.0)。
 //! - **E-0140/E-0143/E-0222**（`fdf::layout` 已落码）：[`SlotQuadEval`] 六求值器
@@ -124,8 +130,10 @@ pub use crate::fdf::frameflags::{SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MAS
 pub const SLOT9_FLIP_U_BIT: u32 = 4;
 /// 翻转门 v 位（this+0xb0 `&8`）。
 pub const SLOT9_FLIP_V_BIT: u32 = 8;
-/// 层背景 quad z 锚（`FUN_6f0d30f0(…, z=500.0f)`，E-0216 ④；帧树 quad 的
-/// z 未证＝未决①，本常量供合成层消费方锚定）。
+/// 层背景 quad z 锚（`FUN_6f0d30f0(…, 0.0f, 500.0f)`，E-0216 ④；RENDER-EV-95
+/// 事实①② 闭式收口：链 1 `FUN_6f175550` 下 `z=500.0`→`z_ndc=+1, z_depth=1.0`；
+/// `CSimpleTop` 槽11 `FUN_6f0b7e50` 切换链 2 `FUN_6f190000` 后，常态 2D UI 批经
+/// `record[0]=0xf`→`GL_ALWAYS` 忽略 z，本常量供合成层消费方锚定）。
 pub const LAYER_BACKDROP_Z: f32 = 500.0;
 
 /// 翻转门 UV 变换（E-0216 ①/⑧：`&4∧&8` 时设备带收 `1.0−v / 1.0−u` 形——
@@ -272,8 +280,11 @@ fn frame_in_set(arena: &FrameArena, id: FrameId, set: &[FrameId]) -> bool {
 /// [`DrawList::textures`] 下标；`color` 为顶点色——纹理面=E-0223② 调制形
 /// （默认白，见 [`modulated_white_color`]；边框直发轨恒白），文本字形面=
 /// E-0111 已证 `|cRRGGBB` 染色（两类语义并存于同一字段，消费方按 quad
-/// 来源区分）；`frame_alpha` 忠实记录帧 face+0x60 值（E-0017）；`z` 为已证
-/// z 锚（帧树 quad `None`＝未证）。
+/// 来源区分）；`frame_alpha` 忠实记录帧 face+0x60 值（E-0017）；`z` 为可选
+/// z 锚（常态 2D 帧树 quad 保持 `None`——RENDER-EV-95 事实①② 已证常态 2D UI
+/// `record[0]=0xf`→`GL_ALWAYS` 与无深度缓冲 painter 序严格等价，仅世界空间 3D
+/// 血条走 `0xb→GL_LEQUAL` 架构沿留，见 [`crate::render::frameui::backend`]
+/// FramePipeline 头注）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DrawQuad {
     pub dst: [f32; 4],
@@ -322,6 +333,13 @@ impl DrawQuad {
 /// 不透明位派生 {0,2}∪FDF 显式 AlphaMode 0..5（FUN_6f0c0a90 直写批记录
 /// +0x90）∪直发轨 BlendAll 布尔两档化 {false→0, true→2}（RENDER-EV-85
 /// 事实③，E-0255 直写表）。
+/// 池域与投影/布局根收口（RENDER-EV-92/93/94/95）：引擎 C++ 批/文本池族
+/// （`CGxStringBatch`/`BATCHEDRENDERFONTDESC`/`CDataAllocator.cpp` 具名池
+/// `0x6fbba1d0`/`.data` 七组 `TSExplicitList` 锚带/`STRINGVIEWMATRICES`
+/// `0x6fbbd360`/关机链 `FUN_6f027700→6f174d50→6f175df0→6f0cf420`）为纯内存
+/// 管理细节，与本层 `Vec` 承载正交；UI 投影 z 映射与 `record[0]` bit2 极性
+/// 勘正见 [`crate::render::frameui::backend`] `FramePipeline` 头注；`(e′)`
+/// `CLayoutFrame` 域收口见 `layout` 子模块头注。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DrawList {
     pub quads: Vec<DrawQuad>,
@@ -347,9 +365,10 @@ pub struct DrawList {
 /// - 宿主字节桥：模型帧 alpha（face+0x60，E-0017）按 `≤0 → 0xFF` 承载——
 ///   构造清零面+SetAlpha ε 门（E-0017②：`|新−旧|≥FLT_EPSILON` 才动作，
 ///   0.0→0.0 恒被拦）下 `0.0` 只能是「未立值」，映射原版宿主 +0x88 缺省
-///   0xFF（否则缺省 UI 全透明，与 E-0223② 默认白缺省路径矛盾）；float→
-///   字节写方（帧 +0x114 float → 宿主 +0x88 字节）未逐体＝E-0223 未决②
-///   沿留，此处以 round 承载。
+///   0xFF（否则缺省 UI 全透明，与 E-0223② 默认白缺省路径矛盾）；`+0x88`
+///   字节写方已由 RENDER-EV-87 事实③ 收口（`FUN_6f0b9db0` 直接写 `[this+0x88]`
+///   并经 `+0xd8`/`+0x120` 链向子帧 vt 槽9 传播；`CFrame_sub` 槽5 `FUN_6f0a26b0`
+///   见 EV-95 事实③），本层 float→字节桥维持 `round` 承载。
 pub fn modulated_white_color(host_alpha: f32, self_alpha: f32, rgb: Option<[f32; 3]>) -> [f32; 4] {
     let host_byte = if host_alpha <= 0.0 {
         0xFF
