@@ -42,7 +42,7 @@
 | TR-SAVE 存档线 | P2 | 读侧+写侧落盘+写会话级整合落码 | 无在做刀 | 无外部阻塞（P2 主链未到） |
 | TR-NET 客户端联网表面 | P3 | netsetup/bnet 静态面落码；逐消息映射=P3 | 无在做刀 | 后置：用户令 2026-11-14 联网不用考虑；服务端最后考虑 |
 | TR-HARNESS 动态验收 | 横切 | harness 首版+真机接线+节奏钳制+K2 断言接线落码，K2 关口闭合；菜单像素面：用户 2026-11-28 目测回执「现在很好了」，D1·D3–D5 沿第 39 轮绿 | 菜单像素面验收口径（用户裁决）；E-0206 运行期武装触发观测（静态问已闭，12-07 对账） | REPRO 实质不可复现/首帧 dump 非确定/补充门是否入闸=三项待用户裁决；K2 帧面重采归他机 |
-| TR-BATTLE 对局链 | P2 | 对局 HUD/命令/JASS/地图/镜头/录像/运动/输入/生产/AI 各域批量取证+落码持续推进；轮流水 2026-12-10 迁 docs/tracks/tr-battle.md（迁入时最新=R216 FHRES-W 消费注记十六，E-0313） | 前沿与下一入口见 docs/tracks/tr-battle.md（前沿行现读 R335＝CAM-EDGE-EV 边缘滚动/对局光标域取证窗〔e0213/e0262/e0340 增补＝边缘滚动链+光标源链+CDragScroll 补面〕；R334 OVL-FP-SWITCH-W''／R333 WSIM-EV35／R332 CAM-SHOREEV 补录收口＋补录笔／R331 OVL-FP-SLK-EV2／R330 OVL-FACE-FIX-W／R329 HUD-CONSOLEFIX-W／R328 WSIM-EV34／R327 WSIM-W30／R326 WSIM-EV33／R325 WSIM-W29／R324 WSIM-EV32／R323 WSIM-W28／R322 CAM-WATERDEPTH-W／R321 CAM-WATERROW-EV／R314 CAM-GSHADE-W 订正笔〔R306→R314〕随注，12-14） | 见轨道档 |
+| TR-BATTLE 对局链 | P2 | 对局 HUD/命令/JASS/地图/镜头/录像/运动/输入/生产/AI 各域批量取证+落码持续推进；轮流水 2026-12-10 迁 docs/tracks/tr-battle.md | 前沿与下一入口见 docs/tracks/tr-battle.md（前沿行现读 R359＝阈值表取行体零桥定谳登记窗〔e0333 消费注记二十三〕；R355–R358 ROWSEL/LEDGER-FIX/TIP-UPKEEP 消化／R353 MINIMAP-CLICK-EV／R348 HUD-PRESENT-W2／R346 CAM-EDGE-EV3／R341 CAM-EDGE-W／R335 CAM-EDGE-EV 等随注链见轨道档前沿流水，12-14/15） | 见轨道档 |
 
 ## 台账末节索引
 
