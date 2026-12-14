@@ -143,8 +143,21 @@ pub const TAG_LGA: u32 = 0x2b61_676c;
 pub const GEAR_SCALEFACTOR_KEY_VA: u32 = 0x6f98_dc78;
 /// GEAR 'SelectionCircle' 节串 VA（同站第二实参）。
 pub const GEAR_SECTION_SELECTION_VA: u32 = 0x6f98_9524;
-/// 血条 scale 系数池 VA（0x6f98da8c；语义命名＝沿留 §E⑦）。
+/// 血条 scale 系数池 VA（0x6f98da8c；语义命名＝沿留 §E⑦；**值面＝0.0005f**
+/// 〔位型 0x3a03126f，本窗 PE 直读复钉〕——E-0223 RENDER-EV-99 事实② raw 伪码
+/// 折叠同址互证：`FUN_6f374e60` 内 `FUN_6f0bd960(GEAR×FUN_6f3260b0 对象尺度×本常量)`
+/// ＝CPreselectUI/CUnitTip 尺寸链消费）。
 pub const SCALE_COEFF_VA: u32 = 0x6f98_da8c;
+/// 血条 scale 系数值（RENDER-EV-99 事实② 互证＝0.0005f）。
+pub const SCALE_COEFF: f32 = 0.0005;
+
+/// COccupUI slot28 广播体 `FUN_6f3ac290`（E-0223 RENDER-EV-99 事实⑤——
+/// `DAT_6fbe6ddc` 容器八站全谱之广播站：`for i<[0x6fbe6dd8]: obj->vt+0x70()`，
+/// 站 [`SLOT28_BROADCAST_SITE`]＝`ff 50 70`；容器＝本文件 V7 活动总表同体；
+/// `vt+0x70` 各元素实现体归其族窗）。
+pub const FN_SLOT28_BROADCAST: u32 = 0x6f3a_c290;
+/// 广播站字节钉址（0x6f3ac2ac）。
+pub const SLOT28_BROADCAST_SITE: u32 = 0x6f3a_c2ac;
 
 // ── 活动总表（V7；探针 E4） ──
 

@@ -88,7 +88,18 @@ pub use submit_audit::*;
 /// `CGameWar3::slot3` 十二槽广播站 `0x6f1c1ec2`（接收者由运行期槽内容决定）
 /// ＋GameState 0x80268 事件域注册帧桥；深度 float 注入族＝FDF 构造路径
 /// 〔CStatusBar slot60／`FUN_6f0ca1d0` 0.0153f 常量／CChatDialog slot55
-/// 偏好 float〕＋运行期到达沿留，EV97 事实①③⑤⑥⑦〕；③引擎六档
+/// 偏好 float〕＋运行期到达沿留，EV97 事实①③⑤⑥⑦；**RENDER-EV-99 精化**＝
+/// 广播枢纽容器＝**16 元引用计数槽**（ctor `FUN_6f1bab90` `push 0x10/4`＋
+/// `[+0x54]=0x10`，三广播体循环界 `cmp esi,0xc`＝12 有效玩家槽；填装体
+/// `FUN_6f1ca1e0`＝'ylp+' 键查 `InstanceGenerator<CPlayerWar3>` 对象写槽＋槽序号
+/// `[+0x264]`＋team map；`DAT_6fbe4238`＝CGameWar3 单例指针写站恰 4）；
+/// `CUnitTip` 专有派发站＝`FUN_6f374e60`（CPreselectUI 单例 `DAT_6fbe6524`，
+/// 上游＝`CPreselectUI::Update FUN_6f377fd0` 链；`("SelectionCircle","ScaleFactor")`
+/// 偏好尺寸链），`mov reg,[reg+0x70]` 后直呼 7 站全甄别零站指向 CUnitTip＋
+/// `0x6f3b0780` 孤儿体；三表 `CTextFrame`/`CListBoxItem`/`CTimerTextFrame`
+/// slot31/32 覆写＝`FUN_6f0a9d10`/`6f0a9d30`（体＝基体传播＋`FUN_6f0bd630(+0xb4,0)`）；
+/// `FUN_6f0b02e0`＝八站直线 SetFontHandle 广播孤儿体（「七站簇 jumptable 臂」措辞
+/// 勘正）〕；③引擎六档
 /// HighlightAlphaMode（E-0085⑤ 0..5）经批记录 +0x0C→flush
 /// fmt 透传六表（E-0234 表族；直发轨逐片 fmt=BlendAll 布尔 `{false→0,
 /// true→2}` 两档化，RENDER-EV-85 事实③——`walk.rs emit_backdrop` 当前传

@@ -92,7 +92,14 @@ pub const SET_FONT_HEIGHT_CALLERS_11: [u32; 11] = [
     0x6f0b_5065,
 ];
 
-/// `CEditBox` 8 帧 `SetFontHandle`（`FUN_6f0b02e0`；零调用零表引用＝死体）。
+/// `CEditBox` 8 帧 `SetFontHandle`（`FUN_6f0b02e0`；零调用零表引用＝死体/孤儿）。
+///
+/// RENDER-EV-99 事实④⑤ 体形精化：1 basic block / 112B **八站直线体**——对
+/// `+0x254..+0x270` 八内建文字帧（与 [`FN_EDITBOX_SET_TEXT_HEIGHT`] 写带同域）
+/// 逐帧 `push esi; mov ecx,[帧]; call FUN_6f09ce30`（站 `0x6f0b02f1..0x6f0b0345`，
+/// 步进 12B），`ret 4`；`FUN_6f09ce30`＝`[+0x30]` 句柄引用获取写（`FUN_6f04f200`）
+/// ＋`vt+0x7c` 派发（e0236 域 SetFontHandle 槽语义；EV99 ④ 记名 SetZ——名面差异
+/// 登记归字体线域窗，与本文件命名不冲突）。
 pub const FN_EDITBOX_SET_FONT_HANDLE_DEAD: u32 = 0x6f0b_02e0;
 
 /// `StandardFrameTemplate`／`BattleNetFrameTemplate` 共用声明字体名与字号。

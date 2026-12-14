@@ -30,8 +30,11 @@
 //!
 //! 边界（不冒充）：注册表**写入端**未取证（沿留①）——版本化名注册表按显式输入
 //! 建模（[`VersionedNameRegistry`]），语料侧取值由 [`SkinFontTable`]（war3skins
-//! `[Default]` 节解析）供给；`FUN_6f02a2f0` 配置高读体未取证——安装环高度为显式
-//! 输入；`FUN_6f2a1f40` 的 ini 对象 `0x6fb68fac` 归档未证（沿留④）——ChatFont%u
+//! `[Default]` 节解析）供给；~~`FUN_6f02a2f0` 配置高读体未取证~~ **E-0223
+//! RENDER-EV-99 事实④ 体面已定谳**（ECX=节名/EDX=键名/栈缺省 float、`ret 4`，
+//! 偏好槽 0xd：存在判 `FUN_6f022250`→直取 `FUN_6f022010`，miss→`FUN_6f18b1a0`/
+//! `FUN_6f18b030` 双路、全 miss 返栈缺省——安装环高度仍显式输入承载）；
+//! `FUN_6f2a1f40` 的 ini 对象 `0x6fb68fac` 归档未证（沿留④）——ChatFont%u
 //! 键值显式输入。
 
 use super::chain::{self, FontHandle, SetFontStep};
@@ -391,7 +394,9 @@ pub const CONTROL_INSTALL_RING_CALLERS: [u32; 2] = [0x6f2e_7ed0, 0x6f2e_fb20];
 /// 域归属以 callers 为准；「建 TEXT 帧→配置高→解析→SetFont」链形不变）。
 pub const GLUETOOLTIP_WAR3_CTOR_FN: u32 = 0x6f28_8840;
 
-/// 配置高读体（`FUN_6f02a2f0(cfg)`；**体未取证**——高度为安装环显式输入）。
+/// 配置高读体（`FUN_6f02a2f0`；RENDER-EV-99 事实④ 体面定谳——ECX=节名/EDX=键名/
+/// 栈缺省 float、`ret 4`，偏好槽 0xd：存在判 FUN_6f022250→直取 FUN_6f022010，
+/// miss→FUN_6f18b1a0/FUN_6f18b030 双路、全 miss 返栈缺省；安装环高度仍显式输入）。
 pub const CONFIG_HEIGHT_READER_FN: u32 = 0x6f02_a2f0;
 
 /// ~~安装环键名表~~（e0294 事实① 勘正：`DAT_6fb69420/24/28` 族＝FontColor
@@ -404,10 +409,11 @@ pub const CONFIG_HEIGHT_READER_FN: u32 = 0x6f02_a2f0;
 pub struct ControlFontDescriptor<'a> {
     /// 版本化名键（如 `MasterFont`）。
     pub key: &'a str,
-    /// 配置高（`FUN_6f02a2f0` 读值；体未取证——显式输入）。
+    /// 配置高（`FUN_6f02a2f0` 读值；体面＝RENDER-EV-99 事实④——值仍显式输入）。
     pub height: f32,
-    /// 该键解析出的字体对象柄（显式输入——`"%s-%d-%f"` 的 `%d` 实参来源未取证
-    /// 〔E-0096 未决②〕，柄由调用方经 [`chain::FontCacheRegistry`] 供给；None＝未建）。
+    /// 该键解析出的字体对象柄（显式输入——键 `"%s-%d-%f"` 的 `%d`＝EDX 旗标
+    /// 〔RENDER-EV-99 事实④，E-0096 未决②收口〕，柄由调用方经
+    /// [`chain::FontCacheRegistry`] 供给；None＝未建）。
     pub handle: Option<FontHandle>,
 }
 

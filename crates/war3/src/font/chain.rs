@@ -10,9 +10,12 @@
 //!   被当作**文件名** `MasterFont` 去开档。对外唯一入口 [`font_file_for_name`]。
 //!   附带：`Ordinal_578` = snprintf 族跳板（事实⑥，RVA 0x3ae30）——拷贝语义按
 //!   snprintf 截断（0x104 缓冲含 NUL），见 [`font_name_buffer_copy`]。
-//! - **注册表填充侧 = 惰性自域**（事实①）：`FUN_6f17f870(名,尺寸,旗标)` →
-//!   `Ordinal_578` 键 `"%s-%d-%f"` → `FUN_6f17f2d0` 查 → miss 插节点
-//!   （`FUN_6f17eee0`）→ `FUN_6f0cebd0` 创建；失败 `FUN_6f17fe40` 摘节点。
+//! - **注册表填充侧 = 惰性自域**（事实①；**ABI＝E-0223 RENDER-EV-99 事实④
+//!   定谳**）：`FUN_6f17f870(ECX=名, EDX=旗标, 栈=字号 float)`（`ret 4`）→
+//!   字号经 `FUN_6f78a260` ÷0.6f 后 `comiss/ja` 钳 ≤1.0f 进 `%f`、`EDX` 原值进
+//!   `%d` → `Ordinal_578` 键 `"%s-%d-%f"` → `FUN_6f17f2d0` 查 → miss 走
+//!   `Ordinal_590` 哈希＋`FUN_6f17eee0` 插节点 → `FUN_6f0cebd0(变换字号, flag&3)`
+//!   创建；失败 `FUN_6f17fe40` 摘节点返 0、成功 `FUN_6f04f1c0(node,"HTEXTFONT")`。
 //!   E-0096「填充侧自域触发 / 模块外」两候选＝**前者为真**——本模块
 //!   [`FontCacheRegistry`] 即该填充/查询侧。
 //! - **名源三通道**（事实①，装配带 `FUN_6f0959a0`）：①帧自有 intern 串
@@ -21,11 +24,18 @@
 //! - **空名/非档名后果链**（事实①）：face 装载失败（+0xa0=0）→ 创建失败 →
 //!   节点摘除 → **帧字体柄 0** → 文本帧走父链 → 仍无则默认档（FRIZQT 族，
 //!   E-0096① 两处无条件装载）。
-//! - **`+0x30` 写方唯一入口 = SetFont**（事实②）：`FUN_6f09ce60` 释旧柄 →
-//!   `FUN_6f099ac0(name)`（薄壳→`6f17f870`）→ 写 `+0x30` → `vt+0x7c` 通知；
-//!   通知槽语义对 0x7c 字体 / 0x80 字号 / 0x84 广播（0x80 体 `FUN_6f0a9d30`：
-//!   字号未设（+0x34≤0）则向子链下行 + 重排队；0x84 体 `FUN_6f09b7f0`：根帧门
-//!   `+0x2c==0` ∧ 当前屏守卫 `DAT_6fbb9d8c==this`）。
+//! - **`+0x30` 写方入口 = SetFont / SetFontHandle 对**（事实②；**E-0223
+//!   RENDER-EV-99 事实③④ 补全**）：`FUN_6f09ce60`（SetFont，`ret 0xc`）释旧柄 →
+//!   `FUN_6f099ac0(name,size,flags)`（薄壳：`EDX` 按 `dl&1→1, dl&2→2` 重映射→
+//!   `6f17f870`）→ 写 `+0x30` → `vt+0x7c` 通知；`FUN_6f09ce30`（`ret 4`，释旧柄→
+//!   `FUN_6f04f200(handle)` 取引用→写 `+0x30`→`vt+0x7c` 通知；E-0334 记为
+//!   `SetFontHandle`、EV99 记名 `SetZ`，实为同一 `+0x30` TRef 句柄写方，与条族
+//!   `CStatBar` slot31 深度写非同槽虚函数）；通知槽语义对 0x7c 字体（三表
+//!   `CTextFrame`/`CListBoxItem`/`CTimerTextFrame` 覆写 `FUN_6f0a9d10`＝
+//!   `FUN_6f09b8b0`＋`FUN_6f0bd630(this+0xb4,0)`） / 0x80 字号（同三表覆写
+//!   `FUN_6f0a9d30`＝`FUN_6f09b8e0`＋`FUN_6f0bd630(this+0xb4,0)`：字号未设 `+0x34≤0`
+//!   则向子链下行 + 重排队） / 0x84 广播（`FUN_6f09b7f0`：根帧门 `+0x2c==0` ∧ 当前屏
+//!   守卫 `DAT_6fbb9d8c==this`）。
 //!
 //! 未证不实现（沿留，不猜）：
 //! - ~~face 装载带内层名字→数据获取（E-0236 未决①）~~ **E-0275① 收口**：内层＝
@@ -40,7 +50,9 @@
 //! - `FUN_6f0cebd0` 体内部（E-0096 未决②）——`Size`/`scale` 如何进 FT 面尺寸由
 //!   raster 面（E-0150 度量链）承载。
 
-use super::{cache_key, fallback_slot_loads, FONT_NAME_BUF, FRIZQT_TTF};
+use super::{
+    cache_key, create_flag_map, fallback_slot_loads, key_size_field, FONT_NAME_BUF, FRIZQT_TTF,
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 一、名字→文件绑定（事实①：`"%s"` 原样拷贝）
@@ -214,17 +226,22 @@ impl FontInventory {
     }
 }
 
-/// 一个已创建字体缓存条目（键 `"%s-%d-%f"`，事实①）。
+/// 一个已创建字体缓存条目（键 `"%s-%d-%f"`，事实①；ABI＝RENDER-EV-99 事实④）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct FontCacheEntry {
     /// 缓冲键（[`super::cache_key`] 产物）。
     pub key: String,
     /// 字体名（恒等绑定后即文件名的候选）。
     pub name: String,
-    /// `%d` 实参（尺寸域；来源未取证——E-0096 未决②，由调用方供给）。
+    /// `%d` 实参（**RENDER-EV-99 事实④定谳**：`FUN_6f17f870` 的 `EDX` 旗标原值，
+    /// 非旧 E-0224 猜读的尺寸域；字段名保留历史兼容，传入 `FUN_6f0cebd0` 前经
+    /// [`super::create_flag_map`] 掩为低两位）。
     pub size: i32,
-    /// `%f` 实参（缩放，钳 ≤1.0——E-0224② `FUN_6f17f870` 键段）。
+    /// `%f` 实参（变换后字号＝[`super::key_size_field`] 产物，即栈字号 ÷0.6f
+    /// 后经 `comiss/ja` 钳 ≤1.0——RENDER-EV-99 事实④ raw asm）。
     pub scale: f32,
+    /// 传给 `FUN_6f0cebd0` 的重映射旗标（`flag & 3`＝[`super::create_flag_map`]）。
+    pub create_flags: u32,
     /// 字体对象柄（有效）。
     pub handle: FontHandle,
 }
@@ -282,20 +299,22 @@ impl FontCacheRegistry {
         Self::default()
     }
 
-    /// 按（名, 尺寸, 缩放）解析字体对象（= `FUN_6f17f870` 链）。
+    /// 按（名, 旗标, 字号 fraction）解析字体对象（= `FUN_6f17f870` 链；
+    /// **ABI＝RENDER-EV-99 事实④**）。
     ///
-    /// 序（事实①）：缩放钳 ≤1.0 → 键 `"%s-%d-%f"` → 查 → 命中返柄；miss 名空/不在
-    /// 档内 → 失败（不建节点）；否则插节点并创建。
+    /// 序：字号 fraction 经 [`super::key_size_field`]（÷0.6f 钳 ≤1.0）变换 → 键
+    /// `"%s-%d-%f"`（`%d`=旗标 `flag` 原值、`%f`=变换后值）→ 查 → 命中返柄；miss
+    /// 名空/不在档内 → 失败（不建节点）；否则插节点并以 `create_flag_map(flag)` 创建。
     pub fn resolve(
         &mut self,
         name: &str,
-        size: i32,
-        scale: f32,
+        flag: i32,
+        size_fraction: f32,
         inventory: &FontInventory,
     ) -> FontCacheResolve {
-        // 事实①：`FUN_6f17f870` 缩放钳 ≤1.0（E-0224② 键段）。
-        let scale = scale.min(1.0);
-        let key = cache_key(name, size, scale);
+        // RENDER-EV-99 事实④：`FUN_6f78a260` ÷0.6f 后 `comiss 1.0,v; ja` 钳 ≤1.0。
+        let scale = key_size_field(size_fraction);
+        let key = cache_key(name, flag, size_fraction);
         if let Some(e) = self.entries.iter().find(|e| e.key == key) {
             self.hits += 1;
             return FontCacheResolve {
@@ -326,8 +345,9 @@ impl FontCacheRegistry {
         self.entries.push(FontCacheEntry {
             key: key.clone(),
             name: name.to_owned(),
-            size,
+            size: flag,
             scale,
+            create_flags: create_flag_map(flag),
             handle,
         });
         FontCacheResolve {

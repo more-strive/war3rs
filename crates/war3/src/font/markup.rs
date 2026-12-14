@@ -769,13 +769,15 @@ mod tests {
         assert_eq!(WAR3SKINS_FONT_KEYS.len(), 6);
     }
 
-    /// E-0096 C12：缓存键 `"%s-%d-%f"` 的 C printf 语义（%f 六位小数）。
+    /// E-0096 C12：缓存键 `"%s-%d-%f"` 的 C printf 语义（%f 六位小数）；
+    /// 键式＝RENDER-EV-99 事实④（`%d`＝EDX 旗标原值、`%f`＝字号 fraction÷0.6f
+    /// 钳 ≤1.0）：0.01→0.016667、0.012→0.020000（e0096 L20「0.02×0.6」机械逆对合）。
     #[test]
     fn cache_key_matches_printf_semantics() {
-        assert_eq!(cache_key("MasterFont", 0, 0.01), "MasterFont-0-0.010000");
+        assert_eq!(cache_key("MasterFont", 0, 0.01), "MasterFont-0-0.016667");
         assert_eq!(
             cache_key(FRIZQT_TTF, 1, SLOT_EFFECTIVE_SCALE),
-            "FRIZQT__.TTF-1-0.012000"
+            "FRIZQT__.TTF-1-0.020000"
         );
     }
 

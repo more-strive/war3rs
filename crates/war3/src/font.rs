@@ -13,15 +13,19 @@
 //! 1. `FRIZQT__.TTF` = 引擎硬编码回退字体：引擎初始化 FUN_6f175e20 双槽 + CScreenFrame
 //!    链 FUN_6f0ca1d0 两处**无条件**装载，与 locale 无关（locale 旗标只切字形处理，
 //!    不切字体文件）。
-//! 2. FDF Font 属性按名解析：名字+缩放 → 缓存键 `"%s-%d-%f"` → FUN_6f0cebd0 创建。
+//! 2. FDF Font 属性按名解析：名字+旗标+字号 fraction → 缓存键 `"%s-%d-%f"` →
+//!    FUN_6f0cebd0 创建（键式＝RENDER-EV-99 事实④，见 [`cache_key`]）。
 //! 3. war3skins.txt 全局字体映射行（`MasterFont=Fonts\dfst-m3u.ttf` 等）在 Game.dll
 //!    静态面内**无消费者**——名字→dfst 文件绑定不在 Game.dll 静态可达面（E-0096
 //!    未决①：候选=字体名注册表填充侧 / OS fonts 目录回退链 / 模块外）。
 //!
 //! 未取证面不实现（不猜）：注册表填充侧（E-0096 未决③：6f0c8460 仅 2 自域调用址、
-//! 6f0c5c50 零 xref）、注册表插入/查找函数体（E-0077 未决④）、FUN_6f0cebd0 体内部
-//! 与 `"%s-%d-%f"` 中 `%d` 实参来源（E-0096 未决②）、FUN_6f153fc0（GetWindowsDirectoryA
-//! 加 `fonts\` 前缀）消费方。
+//! 6f0c5c50 零 xref）、注册表插入/查找函数体（E-0077 未决④）、FUN_6f0cebd0 体内部、
+//! FUN_6f153fc0（GetWindowsDirectoryA 加 `fonts\` 前缀）消费方。
+//! ~~`"%s-%d-%f"` 中 `%d` 实参来源（E-0096 未决②）~~ **RENDER-EV-99 事实④收口**
+//! （`docs/evidence/e0223.md` 增补节）：`FUN_6f17f870`＝三参 thiscall（ECX=名／
+//! EDX=旗标／栈首参=字号 float，`ret 4`）——键 `%d`＝EDX 旗标原值、`%f`＝栈字号
+//! ÷0.6f 钳 ≤1.0（见 [`key_size_field`]）。
 //!
 //! **E-0236 收口（2026-11-16）**：「名字→文件绑定缺位」不再按缺位处理——绑定模板
 //! `0x6f95193c="%s"`（read_bytes 钉值）定谳为**字体名原样拷贝**（无 dfst/war3skins
@@ -300,62 +304,132 @@ pub const CSCREENFRAME_UNKNOWN_ARG: u32 = 0x3c75_c28f;
 /// 缓存键格式串（FUN_6f17f870 → Ordinal_578 `"%s-%d-%f"`，E-0096 事实②/C12）。
 pub const CACHE_KEY_FORMAT: &str = "%s-%d-%f";
 
-/// 缓存键字体创建函数 FUN_6f17f870（E-0096 事实②/C12：
-/// Ordinal_578 键 → Ordinal_590 哈希 → FUN_6f17eee0 表 → stpl.h intern →
-/// FUN_6f0cebd0(缩放,旗标) 创建 → FUN_6f17fe40 + `*DAT_6fbe3d44` vcall）。
+/// 缓存键格式串 VA（0x6f9645fc；RENDER-EV-99 事实④ raw asm `PUSH 0x6f9645fc`）。
+pub const CACHE_KEY_FORMAT_VA: u32 = 0x6f96_45fc;
+
+/// 缓存键字体创建函数 FUN_6f17f870（E-0096 事实②/C12；**ABI＝RENDER-EV-99 事实④
+/// 定谳**：三参 thiscall——`ECX`＝字体名、`EDX`＝旗标、栈首参＝字号 float，
+/// `ret 4`。序（raw asm ev99-b[2]）：字号÷0.6f（[`FN_KEY_SIZE_DIV_06`]）→
+/// comiss/ja 钳 ≤1.0f（[`KEY_SIZE_CLAMP_ADDR`]）→ `cvtps2pd` 进键 `%f`；
+/// `EDX` 原值进键 `%d`；查 [`FONT_CACHE_REGISTRY_ADDR`]（FUN_6f17f2d0）→miss：
+/// Ordinal_590 哈希 thunk→FUN_6f17eee0 插节点（node+8=哈希/node+0x1c=intern）→
+/// 旗标映射 `{bit0→1, bit1→2, 高位丢}` 后 FUN_6f0cebd0(变换字号, 映射旗标) 创建→
+/// 失败 FUN_6f17fe40 摘节点返 0／成功 FUN_6f04f1c0(node, "HTEXTFONT") 安装。
 pub const CACHE_KEY_CREATE_FN: u32 = 0x6f17_f870;
+
+/// 字号 ÷ 0.6f 体（`FUN_6f78a260`＝`fld [ebp+8]; fdiv [0x6f97b498]; ret 4`；
+/// RENDER-EV-99 事实④——键 `%f` 段与创建实参共用的字号变换）。
+pub const FN_KEY_SIZE_DIV_06: u32 = 0x6f78_a260;
+
+/// 邻体 `FUN_6f78a270`＝÷ 0.8f（除数 `[0x6f97b49c]`；RENDER-EV-99 事实④ 同编译
+/// 单元，消费面未定位仅锚登记）。
+pub const FN_KEY_SIZE_DIV_08: u32 = 0x6f78_a270;
+
+/// 键字号除数（0.6f＝[`KEY_SIZE_DIVISOR_ADDR`] 位型 0x3f19999a；本窗 PE 直读复钉）。
+pub const KEY_SIZE_DIVISOR: f32 = 0.6;
+
+/// 键字号除数常量 VA（0x6f97b498）。
+pub const KEY_SIZE_DIVISOR_ADDR: u32 = 0x6f97_b498;
+
+/// 键字号钳制上限常量 VA（0x6f950d8c＝1.0f；comiss/ja 钳——RENDER-EV-99 事实④）。
+pub const KEY_SIZE_CLAMP_ADDR: u32 = 0x6f95_0d8c;
+
+/// 键字号钳制上限（1.0f；NaN 经 comiss 无序→JA 不跳→同钳 1.0）。
+pub const KEY_SIZE_CLAMP_MAX: f32 = 1.0;
+
+/// 字体缓存注册表全局（`0x6fbe3d44`；查 FUN_6f17f2d0／插 FUN_6f17eee0／摘
+/// FUN_6f17fe40／失败尾 `call [EAX]` vcall——RENDER-EV-99 事实④ raw asm）。
+pub const FONT_CACHE_REGISTRY_ADDR: u32 = 0x6fbe_3d44;
+
+/// HTEXTFONT TRef tag 串 VA（0x6f964608；成功 `FUN_6f04f1c0(node, tag)`）。
+pub const HTEXTFONT_TAG_VA: u32 = 0x6f96_4608;
 
 /// FUN_6f0cebd0 = 字体创建底层（消费缩放+locale 旗标；体内部未取证——E-0096 未决②，
 /// 名字→文件消费方式在此函数内如何发生不在案）。
 pub const FONT_CREATE_FN: u32 = 0x6f0c_ebd0;
 
-/// 创建链步骤（E-0096 事实② FUN_6f17f870 逐段；地址为各段函数/表址）。
+/// 创建链步骤（RENDER-EV-99 事实④ raw 线性站序；E-0096 事实② FUN_6f17f870 逐段；
+/// 地址为各段函数/表址。旧序 `[CacheKey, Hash, TableLookup, …]` 按 raw 翻正——
+/// FUN_6f17f2d0 查在前（内部 Ordinal_590 哈希+Ordinal_508 串比），miss 侧哈希
+/// thunk 0x6f120694 二次求值后插节点）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CreationStep {
     /// Ordinal_578 sprintf 族格式化缓存键（[`CACHE_KEY_FORMAT`]）。
     CacheKey,
-    /// Ordinal_590 哈希（算法未转录——E-0077 未决④同族，只登记序号事实）。
-    Hash,
-    /// FUN_6f17eee0 表查询。
+    /// FUN_6f17f2d0 注册表查（内部 Ordinal_590 哈希＋Ordinal_508 串比；命中→
+    /// FUN_6f04f1c0 取引用返柄）。
     TableLookup,
-    /// stpl.h intern（Storm 串池；E-0096 与 E-0058/E-0026 互证）。
+    /// miss 侧 Ordinal_590 哈希 thunk（FUN_6f120694）二次求值＋FUN_6f17eee0 插
+    /// 节点（node+8=哈希；算法未转录——E-0077 未决④同族，只登记序号事实）。
+    Hash,
+    /// stpl.h intern（Storm 串池，FUN_6f120688→node+0x1c；E-0096 与 E-0058/E-0026
+    /// 互证）。
     Intern,
-    /// FUN_6f0cebd0(缩放, 旗标) 创建——locale 旗标在此进入，字体文件选择不在此判。
+    /// FUN_6f0cebd0(变换字号, 映射旗标) 创建——locale 旗标在此进入，字体文件选择
+    /// 不在此判。
     Create,
-    /// FUN_6f17fe40 安装 + `*DAT_6fbe3d44` vcall。
+    /// 成功 FUN_6f04f1c0(node,"HTEXTFONT") TRef 安装／失败支 FUN_6f17fe40 摘节点
+    /// ＋注册表 vcall 返 0。
     Install,
 }
 
-/// 一次缓存键字体创建链的可执行记录（E-0096 事实② FUN_6f17f870 逐段的产品化）。
+/// EDX 位映射（RENDER-EV-99 事实④ raw：`TEST BL,1→CMOVNZ 1`／`TEST BL,2→OR 2`／
+/// 其余位丢＝`flag & 3`）——FUN_6f0cebd0 的旗标实参。
+pub fn create_flag_map(flag: i32) -> u32 {
+    (flag as u32) & 3
+}
+
+/// 键 `%f` 段／创建字号变换（RENDER-EV-99 事实④）：
+/// `min(f32(size_fraction ÷ 0.6f), 1.0)`。
+///
+/// 除法在 x87 扩展精度完成、`FSTP m32` 单次舍入——本模型以 f64 中间精度逼近
+/// （`render::selection_circle::radius` 同先例）；`0.6f32 as f64`＝常量
+/// [`KEY_SIZE_DIVISOR_ADDR`] 位型 0x3f19999a 的精确 f64 值。钳分支按 raw
+/// `COMISS 1.0,v; JA keep`（v<1.0 保 v，否则 1.0；NaN 无序不跳→1.0）。
+pub fn key_size_field(size_fraction: f32) -> f32 {
+    let v = ((size_fraction as f64) / (KEY_SIZE_DIVISOR as f64)) as f32;
+    if v < KEY_SIZE_CLAMP_MAX {
+        v
+    } else {
+        KEY_SIZE_CLAMP_MAX
+    }
+}
+
+/// 一次缓存键字体创建链的可执行记录（RENDER-EV-99 事实④ ABI 的产品化；
+/// E-0096 事实② 链面维持）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct CreationChain {
     /// `%s` 源：FDF 按名解析为字体名（终裁②）、回退槽装载为格式化后的
     /// [`FRIZQT_TTF`] 文件名（事实② FUN_6f175f20 → FUN_6f17f870）。
     pub source: String,
-    /// [`CACHE_KEY_FORMAT`] 格式化结果（`%f` 取 C printf 6 位小数语义）。
+    /// [`CACHE_KEY_FORMAT`] 格式化结果（`%d`＝[`creation_chain`] 的 `flag` 原值、
+    /// `%f`＝[`key_size_field`] 产物；`%f` 取 C printf 6 位小数语义）。
     pub key: String,
-    /// FUN_6f0cebd0 缩放实参（回退链为 [`SLOT_EFFECTIVE_SCALE`]）。
+    /// FUN_6f0cebd0 字号实参＝[`key_size_field`] 变换后值（回退链 0.012→0.02＝
+    /// [`DEFAULT_SCALE_TABLE`][0]；RENDER-EV-99 事实④ raw `FSTP [EBP+8]`＋钳）。
     pub scale: f32,
-    /// FUN_6f0cebd0 locale 旗标实参（字形处理开关，非字体文件选择——终裁①）。
-    pub locale_flag: bool,
+    /// FUN_6f0cebd0 旗标实参＝EDX 位映射（[`create_flag_map`]＝`flag & 3`）。
+    /// E-0096 终裁①「旗标不切文件」维持；旧 bool locale 旗标＝本域 bit0 读法。
+    pub create_flags: u32,
     /// 链步骤全序（见 [`CreationStep`]）。
     pub steps: [CreationStep; 6],
 }
 
-/// 一次创建链记录（E-0096 事实②/C12 的可执行面）。
+/// 一次创建链记录（RENDER-EV-99 事实④ 三参 thiscall ABI 的可执行面；E-0096
+/// 事实②/C12 链序）。
 ///
-/// `d` 为 `"%s-%d-%f"` 中 `%d` 的实参——**来源未取证**（E-0096 未决②），由调用方
-/// 供给，本函数不指认来源。
-pub fn creation_chain(name: &str, d: i32, scale: f32, flag: bool) -> CreationChain {
+/// `flag` 为 `FUN_6f17f870` 的 `EDX` 原值（键 `%d` 段原样透传）；`size_fraction`
+/// 为栈首参字号 fraction（键 `%f` 段与创建实参经 [`key_size_field`] 变换）。
+pub fn creation_chain(name: &str, flag: i32, size_fraction: f32) -> CreationChain {
     CreationChain {
         source: name.to_string(),
-        key: cache_key(name, d, scale),
-        scale,
-        locale_flag: flag,
+        key: cache_key(name, flag, size_fraction),
+        scale: key_size_field(size_fraction),
+        create_flags: create_flag_map(flag),
         steps: [
             CreationStep::CacheKey,
-            CreationStep::Hash,
             CreationStep::TableLookup,
+            CreationStep::Hash,
             CreationStep::Intern,
             CreationStep::Create,
             CreationStep::Install,
@@ -365,9 +439,11 @@ pub fn creation_chain(name: &str, d: i32, scale: f32, flag: bool) -> CreationCha
 
 /// 按缓存键格式串拼装键（`"%s-%d-%f"` 的 C printf 语义产品化：`%f` 默认 6 位小数）。
 ///
-/// `d` 的实参来源未取证（E-0096 未决②），由调用方供给。
-pub fn cache_key(name: &str, d: i32, scale: f32) -> String {
-    format!("{}-{}-{:.6}", name, d, scale)
+/// RENDER-EV-99 事实④ 语义：`flag`＝`FUN_6f17f870` 的 `EDX`（键 `%d` 段**原样**，
+/// 位映射只作用于创建实参）；`size_fraction`＝栈首参字号 fraction，`%f` 段经
+/// [`key_size_field`]（÷0.6f 钳 ≤1.0）变换。E-0096 未决②「`%d` 来源未取证」收口。
+pub fn cache_key(name: &str, flag: i32, size_fraction: f32) -> String {
+    format!("{}-{}-{:.6}", name, flag, key_size_field(size_fraction))
 }
 
 /// SIMPLEFONTSTRINGREGHASH 具名池节点符号名

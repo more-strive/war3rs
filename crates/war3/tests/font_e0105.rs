@@ -231,19 +231,18 @@ fn loading_order_levels_match_e0096() {
     assert_eq!(reg.bindings()[0].origin, BindingOrigin::ExternalFill);
     assert_eq!(reg.lookup("EscMenuTextFont"), LookupOutcome::Unbound);
 
-    // 级 4（E-0096 终裁②/C12）：按名解析走缓存键 + 创建链（与注册表状态无关地可执行）。
-    assert_eq!(cache_key("MasterFont", 0, 0.01), "MasterFont-0-0.010000");
-    let chain = creation_chain("MasterFont", 0, 0.01, true);
-    assert_eq!(chain.key, "MasterFont-0-0.010000");
+    // 级 4（E-0096 终裁②/C12；键式＝RENDER-EV-99 事实④：%d=旗标原值/%f=字号
+    // ÷0.6f 钳 ≤1.0）：按名解析走缓存键 + 创建链（与注册表状态无关地可执行）。
+    assert_eq!(cache_key("MasterFont", 0, 0.01), "MasterFont-0-0.016667");
+    let chain = creation_chain("MasterFont", 0, 0.01);
+    assert_eq!(chain.key, "MasterFont-0-0.016667");
     assert_eq!(chain.source, "MasterFont");
-    assert!(chain.locale_flag);
+    assert_eq!(chain.scale.to_bits(), 0x3c88_8888, "0.01÷0.6 位型");
+    assert_eq!(chain.create_flags, 0);
     assert_eq!(chain.steps[4], CreationStep::Create);
     assert_eq!(chain.steps.len(), 6);
-    // 旗标只进 Create 实参登记，不改变链步骤序（终裁①：旗标不切文件）。
-    assert_eq!(
-        creation_chain("MasterFont", 0, 0.01, false).steps,
-        chain.steps
-    );
+    // 旗标只进 Create 实参登记（flag&3），不改变链步骤序（终裁①：旗标不切文件）。
+    assert_eq!(creation_chain("MasterFont", 0b101, 0.01).steps, chain.steps);
 
     // 级 5（E-0096 终裁③/A1）：war3skins 映射行消费面恒空；消费方全量恰 2 均非字体行。
     assert!(war3skins_font_line_consumers().is_empty());

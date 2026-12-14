@@ -22,6 +22,12 @@ use war3::font::textblock::{
     LineHeightSource, CTX_FLAGS_OFF, CTX_FLAG_ITALIC, CTX_FONT_OFF, CTX_LINE_HEIGHT_OFF,
     CTX_RECT_Z_OFF, TEXTBLOCK_LAYOUT_FN, TEXTBLOCK_VFTABLE,
 };
+use war3::font::{
+    cache_key, create_flag_map, key_size_field, CACHE_KEY_CREATE_FN, CACHE_KEY_FORMAT,
+    CACHE_KEY_FORMAT_VA, FN_KEY_SIZE_DIV_06, FN_KEY_SIZE_DIV_08, FONT_CACHE_REGISTRY_ADDR,
+    HTEXTFONT_TAG_VA, KEY_SIZE_CLAMP_ADDR, KEY_SIZE_CLAMP_MAX, KEY_SIZE_DIVISOR,
+    KEY_SIZE_DIVISOR_ADDR, SLOT_EFFECTIVE_SCALE,
+};
 use war3::font::{FONTFLAGS_TABLE, FONT_NAME_BUF, FRIZQT_TTF, WAR3SKINS_DFST_PATH};
 
 /// FIXEDSIZE 位（E-0111 八名表；引擎位 4 源侧）。
@@ -74,7 +80,9 @@ fn name_source_three_channels() {
     assert_eq!(hook.name(), FRIZQT_TTF);
 }
 
-/// E-0236① 惰性名键注册表：键 `"%s-%d-%f"`、命中不重建、缩放钳 ≤1.0。
+/// E-0236① 惰性名键注册表：键 `"%s-%d-%f"`、命中不重建、字号 ÷0.6f 钳 ≤1.0
+/// （ABI＝E-0223 RENDER-EV-99 事实④：`%d`＝EDX 旗标原值、`%f`＝栈字号 fraction
+/// 经 `FUN_6f78a260` ÷0.6f 后 `comiss/ja` 钳）。
 #[test]
 fn lazy_registry_creates_then_hits() {
     let inv = FontInventory::frizqt_only();
@@ -82,30 +90,30 @@ fn lazy_registry_creates_then_hits() {
     assert!(!inv.contains("MasterFont"));
 
     let mut reg = FontCacheRegistry::new();
-    let first = reg.resolve(FRIZQT_TTF, 16, 0.02, &inv);
-    assert_eq!(first.key, format!("{FRIZQT_TTF}-16-0.020000"));
+    let first = reg.resolve(FRIZQT_TTF, 0, SLOT_EFFECTIVE_SCALE, &inv);
+    assert_eq!(first.key, format!("{FRIZQT_TTF}-0-0.020000"));
     assert_eq!(first.outcome, FontCacheOutcome::Created);
     let handle = first.handle.expect("创建成功有柄");
     assert!(handle.is_valid());
     assert_eq!(reg.len(), 1);
 
-    let second = reg.resolve(FRIZQT_TTF, 16, 0.02, &inv);
+    let second = reg.resolve(FRIZQT_TTF, 0, SLOT_EFFECTIVE_SCALE, &inv);
     assert_eq!(second.outcome, FontCacheOutcome::Hit, "同键命中不重建");
     assert_eq!(second.handle, Some(handle));
     assert_eq!(reg.len(), 1);
     assert_eq!(reg.hits(), 1);
     assert_eq!(reg.misses(), 1);
 
-    // 尺寸不同 → 新键新条目。
-    let other = reg.resolve(FRIZQT_TTF, 24, 0.02, &inv);
+    // 旗标不同 → 新键新条目（`%d`＝EDX 原值进键，RENDER-EV-99 事实④）。
+    let other = reg.resolve(FRIZQT_TTF, 1, SLOT_EFFECTIVE_SCALE, &inv);
     assert_eq!(other.outcome, FontCacheOutcome::Created);
     assert_ne!(other.handle, Some(handle));
     assert_ne!(other.key, first.key);
     assert_eq!(reg.len(), 2);
 
-    // 缩放钳 ≤1.0（E-0224② `FUN_6f17f870` 键段）。
-    let clamped = reg.resolve(FRIZQT_TTF, 16, 5.0, &inv);
-    assert_eq!(clamped.key, format!("{FRIZQT_TTF}-16-1.000000"));
+    // 字号 ÷0.6f 后钳 ≤1.0（RENDER-EV-99 事实④ `FUN_6f78a260`＋`comiss/ja`）。
+    let clamped = reg.resolve(FRIZQT_TTF, 0, 5.0, &inv);
+    assert_eq!(clamped.key, format!("{FRIZQT_TTF}-0-1.000000"));
     assert_eq!(reg.entries().last().expect("末条目").scale, 1.0);
 }
 
@@ -115,7 +123,7 @@ fn missing_font_fails_without_caching_node() {
     let inv = FontInventory::frizqt_only();
     let mut reg = FontCacheRegistry::new();
 
-    let missing = reg.resolve("MasterFont", 12, 0.01, &inv);
+    let missing = reg.resolve("MasterFont", 0, 0.01, &inv);
     assert_eq!(
         missing.outcome,
         FontCacheOutcome::Failed(FontLoadFailure::NotInArchive)
@@ -124,14 +132,14 @@ fn missing_font_fails_without_caching_node() {
     assert!(reg.is_empty(), "失败节点已摘（FUN_6f17fe40）");
     assert_eq!(reg.failures(), 1);
 
-    let empty = reg.resolve("", 12, 0.01, &inv);
+    let empty = reg.resolve("", 0, 0.01, &inv);
     assert_eq!(
         empty.outcome,
         FontCacheOutcome::Failed(FontLoadFailure::EmptyName)
     );
 
     // 失败不入表 ⇒ 同键重复仍是 miss（可重试）。
-    let again = reg.resolve("MasterFont", 12, 0.01, &inv);
+    let again = reg.resolve("MasterFont", 0, 0.01, &inv);
     assert!(matches!(again.outcome, FontCacheOutcome::Failed(_)));
     assert_eq!(reg.misses(), 3);
     assert_eq!(reg.failures(), 3);
@@ -420,4 +428,130 @@ fn cgxfont_metrics_chain() {
     let no_face = cgxfont_metrics_e0236(16.0, 1.0, false, None);
     assert_eq!(no_face.ascender_px, 0);
     assert_eq!(no_face.em_ratio, 0.0);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// E-0223 RENDER-EV-99 事实④ 契约（消费窗 RENDER-W-100 2026-12-14；零 REA job）：
+// 权威面＝docs/evidence/e0223.md 增补节（RENDER-EV-99）＋raw
+// evidence/raw/out-20261214094711-ev99-b-bodies-asm-callers-vetz.json（asm [2]）
+// ＋摘要 evidence/summaries/render-ev99.txt（72/72，D1..D15）。期望值＝证据式独立
+// 推导（raw asm＋PE 直读常量位型），非本实现输出。
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// EV99④ 锚常量对合：÷0.6 体/邻体 0.8/除数与钳制 VA 位型/键式串与 VA/注册表全局/
+/// HTEXTFONT tag/创建函数——全部与摘要 D1..D7/D13 钉值相等。
+#[test]
+fn ev99_cache_key_anchors_match_evidence() {
+    assert_eq!(CACHE_KEY_CREATE_FN, 0x6f17_f870);
+    assert_eq!(FN_KEY_SIZE_DIV_06, 0x6f78_a260, "D3 ÷0.6f 体");
+    assert_eq!(
+        FN_KEY_SIZE_DIV_08, 0x6f78_a270,
+        "邻体 ÷0.8f（消费面未定位仅锚）"
+    );
+    assert_eq!(KEY_SIZE_DIVISOR_ADDR, 0x6f97_b498);
+    assert_eq!(
+        KEY_SIZE_DIVISOR.to_bits(),
+        0x3f19_999a,
+        "0.6f 位型（PE 直读复钉）"
+    );
+    assert_eq!(KEY_SIZE_CLAMP_ADDR, 0x6f95_0d8c);
+    assert_eq!(KEY_SIZE_CLAMP_MAX.to_bits(), 0x3f80_0000, "D4 钳制 1.0f");
+    assert_eq!(CACHE_KEY_FORMAT_VA, 0x6f96_45fc, "D5 键式串 VA");
+    assert_eq!(CACHE_KEY_FORMAT, "%s-%d-%f");
+    assert_eq!(FONT_CACHE_REGISTRY_ADDR, 0x6fbe_3d44, "D6 注册表全局");
+    assert_eq!(HTEXTFONT_TAG_VA, 0x6f96_4608, "D7 TRef tag");
+}
+
+/// EV99④ 键式：`%f`＝fraction÷0.6f 钳 ≤1.0；`%d`＝旗标原样（含负值透传）。
+/// 回退槽装载形状（e0096 L20「0.02×0.6」机械逆对合）与屏根链形状（0.015→0.025）。
+#[test]
+fn ev99_key_formula_div06_clamp_and_flag_passthrough() {
+    // 回退槽 0.012 → f32 0.02 位型 0x3ca3d70a（PE 直读常量独立推导）。
+    let f012 = key_size_field(SLOT_EFFECTIVE_SCALE);
+    assert_eq!(f012.to_bits(), 0x3ca3_d70a, "0.012÷0.6＝f32 0.02 位型");
+    assert_eq!(
+        cache_key(FRIZQT_TTF, 0, SLOT_EFFECTIVE_SCALE),
+        format!("{FRIZQT_TTF}-0-0.020000")
+    );
+    // 屏根链 0.015（StandardFrameTemplate 0x3c75c28f）→ f32 0.025 位型 0x3ccccccc。
+    assert_eq!(
+        key_size_field(0.015).to_bits(),
+        0x3ccc_cccc,
+        "0.015÷0.6 位型"
+    );
+    assert_eq!(cache_key("MasterFont", 3, 0.015), "MasterFont-3-0.025000");
+    // 钳制：fraction ≥0.6 → 恒 1.0（comiss/ja：v≥1.0 钳；0.6f÷0.6f＝1.0 精确）。
+    assert_eq!(key_size_field(0.6), 1.0);
+    assert_eq!(key_size_field(1.0), 1.0);
+    assert_eq!(key_size_field(5.0), 1.0);
+    assert_eq!(
+        key_size_field(f32::NAN),
+        1.0,
+        "NaN：comiss 无序 JA 不跳→钳 1.0"
+    );
+    // 不钳支：fraction<0.6 原值透传（与独立 f64 模型逐位相等）。
+    for x in [0.01f32, 0.012, 0.015, 0.02, 0.5] {
+        let expect = ((x as f64) / (0.6f32 as f64)) as f32;
+        assert_eq!(key_size_field(x).to_bits(), expect.to_bits(), "x={x}");
+    }
+    // `%d`＝EDX 原样（C printf %d 有符号十进制；位映射只作用于创建实参）。
+    assert_eq!(cache_key("A", -2, 5.0), "A--2-1.000000");
+    assert_eq!(cache_key("A", 0b101, 5.0), "A-5-1.000000");
+}
+
+/// EV99④ 创建旗标映射：`bit0→1`、`bit1→2`、高位丢（raw `TEST BL,1/2` 序）。
+#[test]
+fn ev99_create_flag_mapping() {
+    assert_eq!(create_flag_map(0), 0);
+    assert_eq!(create_flag_map(1), 1);
+    assert_eq!(create_flag_map(2), 2);
+    assert_eq!(create_flag_map(3), 3);
+    assert_eq!(create_flag_map(0b101), 1, "bit2 丢弃");
+    assert_eq!(create_flag_map(0b110), 2);
+    assert_eq!(create_flag_map(0b100), 0);
+    assert_eq!(create_flag_map(-1), 3, "i32 全低位 1");
+}
+
+/// EV99④ 创建链站序勘正（raw ev99-b[2] 线性序：查 FUN_6f17f2d0 在前，miss 侧
+/// Ordinal_590 哈希 thunk 0x6f120694 二次求值后 FUN_6f17eee0 插节点）；scale＝
+/// 变换后值（创建实参）而非原始 fraction。
+#[test]
+fn ev99_creation_chain_order_and_transformed_scale() {
+    let chain = war3::font::creation_chain("MasterFont", 0, 0.015);
+    assert_eq!(
+        chain.steps,
+        [
+            war3::font::CreationStep::CacheKey,
+            war3::font::CreationStep::TableLookup,
+            war3::font::CreationStep::Hash,
+            war3::font::CreationStep::Intern,
+            war3::font::CreationStep::Create,
+            war3::font::CreationStep::Install,
+        ]
+    );
+    assert_eq!(
+        chain.scale.to_bits(),
+        0x3ccc_cccc,
+        "scale＝0.015÷0.6＝0.025 位型"
+    );
+    assert_eq!(chain.create_flags, 0);
+    assert_eq!(chain.key, "MasterFont-0-0.025000");
+}
+
+/// EV99④ 注册表条目承载变换后值：条目 `size`＝旗标原值、`scale`＝÷0.6f 后值
+/// （非原始 fraction）；既有命中/失败机械性质零回归。
+#[test]
+fn ev99_registry_entry_carries_transformed_scale() {
+    let inv = FontInventory::frizqt_only();
+    let mut reg = FontCacheRegistry::new();
+    let r = reg.resolve(FRIZQT_TTF, 2, SLOT_EFFECTIVE_SCALE, &inv);
+    assert_eq!(r.outcome, FontCacheOutcome::Created);
+    let e = reg.entries().last().unwrap();
+    assert_eq!(e.size, 2, "%d＝旗标原值");
+    assert_eq!(
+        e.scale.to_bits(),
+        0x3ca3_d70a,
+        "条目 scale＝变换后 0.02 非 0.012"
+    );
+    assert_eq!(e.create_flags, 2, "创建实参＝flag&3");
 }

@@ -19,6 +19,11 @@
 //! `1 << (ref & 31)`（E-0328）——增补节称「观察者扫描／本机观察 idx」，按该定性即「cand 视 ref
 //! 为盟友」。`FUN_6f1c3330`＝`game+0x58+idx*4` 槽记录域（E-0213）。`FUN_6f32df50` 体未读——其
 //! 返回值作显式输入。
+//!
+//! 容器口径（**E-0223 RENDER-EV-99 事实①互证**）：`[game+0x58]` 槽带＝16 元引用
+//! 计数槽（ctor `FUN_6f1bab90` `[+0x54]=0x10` 容量），12＝有效玩家槽（三广播体循环
+//! 界 `cmp esi,0xc`）；填装体 `FUN_6f1ca1e0` 第二段写 `[记录+0x264]=槽序号`——与
+//! [`SLOT_RECORD_COLOR`] 读法同址；元素对象＝`InstanceGenerator<CPlayerWar3>` 生成。
 
 use std::collections::{BTreeMap, BTreeSet};
 
