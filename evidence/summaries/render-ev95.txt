@@ -1,0 +1,46 @@
+render-ev95 — RENDER-EV-95 零桥＋REA 双通道取证摘要（render 台账第 95 轮）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+checks=237/237 PASS (fails=0); REA ev51-a..f 6 jobs / 69 calls / 0 isError
+
+== 0. REA raw 哈希表（ev51-a..f 六件）==
+  out-20261213235006-ev51-a-teamcolor-notify-mqpo.json  sha256=b0318452bf9d167b40af96f9e1e9c6b8e49b6a3f04173c616c210c35a0e68ddb
+  out-20261213235007-ev51-b-teamcolor-resolves-z73t.json  sha256=96b3d19c9b3a6e430b5075189c48b2b672037422ac0c484eced709a778efd788
+  out-20261213235008-ev51-c-uiproj-layout-nh06.json  sha256=a546d23331d9eb0c8f230533a3feadf8f1d74569a312fcffcaceb6fd178e3be1
+  out-20261213235308-ev51-d-follow-65q2.json  sha256=2244afb80afffab2125aa0055eae237264b6cb7e80bf42b0c89a94440daf0b63
+  out-20261213235659-ev51-e-closers-1zzd.json  sha256=476bb4cc21a15fac571a3e98dfc10689c8987a3a0ad21835963710deb6a7e35d
+  out-20261213235804-ev51-f-final-ozah.json  sha256=c603cfd536383c565cf0f9f825e99b526ced46d1c0ee6124dc15138f785a3fdd
+
+== A. 面A·[0x6fbe61ec] 语义链 + 0x6f2ef09b 宿主回溯 + 两通知体（落 e0279 增补㉘）==
+A1 FUN_6f31f1d0（job18x1 在库）：if (in_ECX != DAT_6fbe61ec) { DAT_6fbe61ec = in_ECX; FUN_6f3350c0(); FUN_6f3c0880(); }；callers 恰 2 宿主 3 站 {0x6f2ef09b∈FUN_6f2ef090, 0x6f34d4a2+0x6f34d4bf∈FUN_6f34d480}（REA≡E8 1:1）。
+A2 0x6f2ef09b 宿主回溯定谳：resolve=FUN_6f2ef090（[0x6f2ef090,0x6f2ef0ca) 58B，首四字节 56 57 8b f9 无 push ebp 序言→解释 UPRES-EV2 零桥回扫失败）。体序：FUN_6f33e1b0()（DAT_6fbe61ec==0）→mov ecx,eax→FUN_6f31f1d0（0↔1 翻转）→循环 FUN_6f2e13b0×[this+0x184]→尾跳 JMP FUN_6f2e9e70。E-0194「DAT_6fbe61ec=TeamColor 面板当前对象 / case0xe=关闭面板」定谳勘误：实为队色过滤 0/1 旗，结算屏点击 ScoreScreenTeamColorButton 翻转 0↔1 并重绘玩家行色。
+A3 FUN_6f34d480（allyFilter 偏好 0x38 施加体，E-0127:36 在档；唯一 caller 0x6f0237ea∈FUN_6f023310）：ECX=[CGameUI+0x3c0]（小地图对象）；三档映射：param==0/默认→FUN_6f3b4fb0(1)+FUN_6f31f1d0(1)（全原色，MiniMapAllyButtonOff*）；param==1→FUN_6f3b4fb0(0)+FUN_6f31f1d0(1)（仅小地图盟友色，MiniMapAllyButtonInactive*）；param==2→FUN_6f3b4fb0(0)+FUN_6f31f1d0(0)（小地图+单位皆关系色，MiniMapAllyButtonActive*）；三臂均尾调 FUN_6f355a20 换装按钮三态贴图（八官方串 @0x6f98c73c..0x6f985fe4 字节直读）。FUN_6f3b4fb0=[minimap+0x638]=arg+[+0x620]=1+[+0x61c]=1，callers={FUN_6f34d480, FUN_6f382140}。
+A4 notify1 FUN_6f3350c0（123B；callers 恰 4={FUN_6f209b80/FUN_6f226de0 SetPlayerAlliance PASSIVE 臂, FUN_6f31f1d0 61ec 切换器, FUN_6f356f30 "Switching replay view to %s" 录像切视角}）：①枚举全部 CUnit（FUN_6f667470()=0x2b773375='u3w+'）→回调 FUN_6f335170(28B)→FUN_6f6a1200→FUN_6f339390 重刷队色；②枚举全部迷雾幽灵影像（FUN_6f6bd090()=0x2b776768='hgw+'）→回调 0x6f335140（Ghidra not_in_procedure，PE 直读 40B：FUN_6f324c90→FUN_6f339390）；③CGameUI（FUN_6f34f3a0）四刷新站：FUN_6f355080(1)（+0x3f4 vt+0x110）/FUN_6f34f630→FUN_6f3abb30（+0x178 vt+0x12c）/FUN_6f355620→FUN_6f3be5c0(0)（12 槽表重填）/[+0x3bc]→FUN_6f36a840（三精灵数组逐项 FUN_6f3393e0）。
+A5 notify2 FUN_6f3c0880（29B；唯一 caller=FUN_6f31f1d0 尾跳 0x6f31f1e3）：DAT_6fbe6e68≠0→清 DAT_6fbe6e58(u16)/DAT_6fbe6e5c(u32)→尾跳 FUN_6f3c1420（盟友资源多栏面板重建：FUN_6f24d440 盟友掩码→12 玩家环→四列 名称色 FUN_6f3266b0 / 金÷10 / 木÷10 / 人口 "%u/%u"+维持费绿黄红 0xff00ff00/0xffffff00/0xffff0000）。
+
+== B. 面A·FUN_6f32df50 极性勘误终裁 + rec+0xe0/+0xf0 字段语义定谳（落 e0279 增补㉘，互指 e0264）==
+B1 FUN_6f32df50（44B [0x6f32df50,0x6f32df7c)；唯一 caller 0x6f31f120∈FUN_6f31f0d0）机器码＋REA asm 双通道：0x6f32df53 LEA ECX,[ESI+0xf0]→CALL 6f039860→0x6f32df60 JZ(74 16) 返 0；0x6f32df62 LEA ECX,[ESI+0xe0]→CALL 6f039860→0x6f32df6f JNZ(75 07) 返 0；否则返 1。定谳勘误 e0264:154（及 e0279:1034 转引）：原「两格皆返 0 才返 1，任一非零→返 0」把 +0xf0 分支极性读反，真值为 (+0xf0 != 0) && (+0xe0 == 0)。
+B2 SetPlayerState 内层 FUN_6f1cbea0 字节钉 0x6f1cbeda `add ecx,4; shl ecx,4`（83 c1 04 c1 e1 04）＝`CPlayerWar3 + (state + 4) * 0x10`；对合 common.j（在档 ev-p2-initbase-closure/ev-r3-verdict_blizzardj）：state=10 ⇒ +0xe0 = PLAYER_STATE_OBSERVER_ON_DEATH（败后观察者旗，独立读包装 0x6f249320）；state=11 ⇒ +0xf0 = PLAYER_STATE_OBSERVER（观察者旗，IsPlayerObserver 0x6f1e8170 与 0x6f1c4fa0 直读，唯一 6f039900 写站 0x6f24cf45∈FUN_6f24cf30，callers={6f24a7c0,6f24bee0,6f282510}）。
+B3 语义合成：FUN_6f32df50(local_player) = `PLAYER_STATE_OBSERVER(+0xf0)!=0 && PLAYER_STATE_OBSERVER_ON_DEATH(+0xe0)==0`＝纯初始观察者谓词（排除败后观战者），解释 FUN_6f31f0d0 为何仅在此支扫描互盟玩家借用队色。
+
+== C. 面A·FUN_6f187220→FUN_6f134be0→0x6f7784c0（[+0x54]&0x10 动画混合使能旗）==
+C1 0x6f7784c0（7B `8b 41 54 83 e0 10 c3`）无 E8/E9 caller，仅 0x6f134be8 Jcc(0f 85) 尾跳（Ghidra 归为 FUN_6f134be0 非连续体第二段）。
+C2 位 0x10 唯二置位方：①FUN_6f1330d0（非连续体含 0x6f777b50..bf6；callers={FUN_6f183a30, FUN_6f185d80}）：非零支 `|=0x10` 分配逐节点混合状态数组 +0x6c 与剩余过渡时间数组 +0x70 并清零；零支 `&=~0x10` 并以官方 RTTI tag `.?AUCAnimObjBlendStatus@@`@0x6fbb4b90（Ordinal_403）释放 +0x6c 与 "delete[]" 释放 +0x70；②FUN_6f774a60（caller=FUN_6f774c20，CAnimData 初始化）：`(param_1 & 8) != 0` 时 `|=0x10` 同分配，并存 `[+0xe4] = [model+0x3a4]`（MODL BlendTime）。
+C3 消费方闭合：姿态求值 FUN_6f77b560/6f77c7f0（slerp 过渡 FUN_6f789780）、节点重置 FUN_6f777a60/6f778100（写 [+0x70][node]=[+0xe4]）、CSpriteUber 存档序列化/反序列化对 FUN_6f186330/6f185d80、及单位切换链 FUN_6f6a0b10→FUN_6f187220→FUN_6f35a2f0（经偏好 7 门控产位 8 喂给 FUN_6f774a60）。
+
+== D. 面B1·UI 投影矩阵 z 映射全链 + [CSimpleRegion+0x80]/[+0x7c]&2 极性勘正（落 e0223 增补节）==
+D1 三条 UI 正交投影链闭式汇总（全经 FUN_6f0d30f0 `m[10]=+2/(f-n), m[14]=-(f+n)/(f-n)`＋GL 上传 FUN_6f0f1010/6f0f0f30 双负相消⇒GL 裁剪坐标≡引擎裁剪坐标，glDepthRange(0,1)）：
+   - 链 1（合成层遍历二 FUN_6f175550，e0268n 在库）：ortho(rect, 0.0, +500.0) → z_ndc = +z/250 - 1, z_depth = z/500（z∈[0,500]→[0,1]）。
+   - 链 2（帧站 FUN_6f190000，callers 恰 3={FUN_6f0a27a0 CSpriteFrame, FUN_6f0b7e50 CSimpleTop 槽11, FUN_6f2d7cc0 菜单场景}，REA≡E8 1:1）：ortho(rect-center, -500.0, +500.0) 再 FUN_6f1add40 第 2 列×-1 → P[10]=-1/500, P[14]=0 → z_ndc = -z/500, z_depth = (1 - z/500)/2。
+   - 链 3（文本管线 FUN_6f0d6990 / FUN_6f0e0740，e0234f/ev50d 在库）：ortho(floor_rect, -1.0, +1.0) → z_ndc = +z, z_depth = (z+1)/2。
+D2 CSimpleTop 槽11 FUN_6f0b7e50（在槽12 FUN_6f0b7c90→FUN_6f0c0260 之前）无条件调用 FUN_6f190000 覆盖链 1 投影为链 2；批 flush FUN_6f0c0260 发射顶点 z_engine = rec+0x18 × (-500.0f)（[0x6f95ce5c]=0xc3fa0000=-500.0f）⇒ 代入链 2 得 z_ndc = +rec+0x18、z_depth = (rec+0x18 + 1)/2（rec+0x18=1.0→z_depth=1.0 远面；0.0→0.5；-1.0→0.0 近面）。
+D3 rec+0x18 源字段定谳（勘正 EV84a「尺度 scale」误名）：=[CSimpleRegion+0x80] 归一化 NDC 深度（ctor 0x6f0bf7a5 初值 1.0f；slot10 setter FUN_6f0bf980 / slot11 getter FUN_6f0bf890，三张 SIMPLE 表 0x6f95cd88/cdc4/ce00 共用；世界空间覆盖件写入方＝CStatBar/CHeroLevelBar slot31 FUN_6f3b06a0 与 CUnitTip slot28 FUN_6f3b0700→FUN_6f0c3580）。
+D4 [CSimpleRegion+0x7c]&2 与 record[0] bit2 极性勘正（勘正 EV84a「平铺位」误名与 EV87 e0223:461 bit2 极性反转）：FUN_6f3b06a0 在写 [+0x80] 深度前同时执行 `or dword [region+0x7c], 2`（0x6f3b06b0/d4）；按 e0234:300 已证公式 `eff_bit = ((1<<bit) & ~block & 0x7f) != 0`（block=强制关掩码）：常态 2D UI（[+0x7c]&2==0）→record[0]=0xf（bit2=1 强制关）→eff_bit2=0→GL_ALWAYS(0x207)（无视 z_depth=1.0 恒画在 3D 场景之上）；3D 血条/状态条（[+0x7c]&2≠0）→FUN_6f0c0260 `AND ~4`→record[0]=0xb（bit2=0 不关）→eff_bit2=1→GL_LEQUAL(0x203)（按 [+0x80] 深度与 3D 场景深度缓冲遮挡测试）。四层机制完全自洽。
+
+== E. 面B2·(e′) CLayoutFrame 域闭合 + e0140 未决 4 收口（落 e0223 增补节）==
+E1 ctor FUN_6f0bc420（155B，e235n 在库）全镜像 callers 恰 3（REA≡E8 1:1）：{FUN_6f0a0b80 CFrame ctor (`lea ecx,[esi+0xb4]`), FUN_6f0b8c00 CSimpleFrame ctor (`+0`), FUN_6f0bf740 CSimpleRegion ctor (`+0`)}；9 槽主表 0x6f95cb54 与 dtor FUN_6f0bc680 均已在 e0140/e235n 闭合。
+E2 CFrame / CSimpleTop 与 CLayoutFrame 关系（10 张 vtable RTTI COL→CHD→BaseClassArray 全验）：CFrame 多重继承 `CLayer(0)→CObserver(0)→TRefCnt(0)` ＋ **次基 `CLayoutFrame` 于偏移 `+0xb4`（PMD=(180,-1,0)）**，双表主 0x6f95a760 / 副 0x6f95a848（CSimpleTop 派生自 CFrame，主 0x6f95c768 / 副 0x6f95c850）；SIMPLE 族（CSimpleFrame / CSimpleRegion / CSimpleTexture / CSimpleFontString / CUnitTip）单继承 CLayoutFrame 于 `+0`（PMD=(0,-1,0)）。
+E3 CFrame_sub(0x6f95a848) 9 槽覆写对照：继承 [1,4,6,7] 四槽，覆写 [0]0x6f0a1f00(事件派发+OnRect)、[2]0x6f0a118a(sub ecx,0xb4 adjustor thunk→6f0a11a0；CSimpleTop_sub 为 0x6f0b6fc0→6f0b7050)、[3]0x6f0a2730(SetRect 含 -0xa8 bit0x40 门)、[5]0x6f0a26b0(SetAlpha)、[8]0x6f0a1b70。
+E4 e0140 未决 4（vt+0x20 Y 基线门非基线实现）收口：CFrame_sub slot8 FUN_6f0a1b70 字节直证 `mov eax,[ecx-0xa8]; shr eax,3; and eax,1; ret`（8b 81 58 ff ff ff c1 e8 03 83 e0 01 c3）＝`([CFrame+0x0c] >> 3) & 1`（CLayer+0x0c 旗标 bit3）。
+
+== F. e0279:674 跨轨勘正素材收口（7f926637 移交④）==
+F1 FUN_6f174d50（0x6f174d59 字节直证 E8 rel32→FUN_6f178060，唯一 caller=0x6f02773d∈FUN_6f027700）：e0279:674 旧「FUN_6f178060 非 E8 直调进入形态」勘正成立（实为 E8 直调，系 Ghidra 未划 6f027700 函数边界导致假阴性）。

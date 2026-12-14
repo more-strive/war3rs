@@ -1,0 +1,29 @@
+{
+ "name": "ev51-f-final",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot",
+    "provider_id": "ghidra"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f1330d0",
+     "0x6f774a60",
+     "0x6f3b0620",
+     "0x6f185d80",
+     "0x6f186f60"
+    ]
+   }
+  },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f1330d0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f186f60" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f3b0620" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f774a60" } }
+ ]
+}
