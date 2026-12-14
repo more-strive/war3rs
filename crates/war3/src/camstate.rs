@@ -257,11 +257,13 @@ pub const CHAT_LEN_MAX: u32 = 0x81;
 mod camera;
 mod cinematic;
 mod edge_pan;
+mod edge_pan_drive;
 mod pause_hosts;
 mod tween_registry;
 
 pub use camera::*;
 pub use cinematic::*;
 pub use edge_pan::*;
+pub use edge_pan_drive::*;
 pub use pause_hosts::*;
 pub use tween_registry::*;
