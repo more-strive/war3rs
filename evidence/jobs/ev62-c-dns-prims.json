@@ -1,0 +1,19 @@
+{
+  "name": "ev62-c-dns-prims",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f162e70", "0x6f163ad0", "0x6f1644b0", "0x6f164450", "0x6f15da60", "0x6f0e59f0"]}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f162e70"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f164450"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f0e59f0"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f26c772"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7eca12"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f846125"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f847ee5"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f849143"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f84b2a5"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7ad869"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f164835"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f7a8c2d"}}
+  ]
+}

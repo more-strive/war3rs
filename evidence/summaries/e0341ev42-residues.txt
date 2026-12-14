@@ -1,0 +1,80 @@
+# MENU-EV42 (E-0341 EV22) Static Verification Summary
+target: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0.game_dll_sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw: out-20261214110649-ev62-a-iopool-bodies-0fjw.json sha256=6f171b9092593f199fe539aae61d12708094e30105e940ad4f7b49ee02d846f7
+raw: out-20261214110718-ev62-b-044-composite-xr3v.json sha256=871974cc2a8da65d3c7493f3c1656ea82c24468bb00a75c76ebe1eea85c30535
+raw: out-20261214110719-ev62-c-dns-prims-kha2.json sha256=d433d7f9bc172064e36a5fe4311f40f06c98323b1ca0702f30985839f3a97cd8
+raw: out-20261214110720-ev62-d-slot3-chain-7qtw.json sha256=4cc5bcec5eb8f6ba2962870ae1003f138b879293bdd4621609ac855bc5ff261d
+[PASS] S0.ev62_4jobs_69calls_zero_err  calls=69 err=0
+[PASS] S0.ev62_subjects_match  all Game.dll sha256
+[PASS] S0.ev62_decomp_37_ok  decomp=37
+[PASS] S0.join_raw_e67b-slots  out-20261110134636-e67b-slots-06lm.json has 0x6f161340
+[PASS] S0.join_raw_e92d-savequeue4  out-20261111024732-e92d-savequeue4-511s.json has 0x6f1642c0
+[PASS] S0.join_raw_e0231b-engineloop  out-20261114051421-e0231b-engineloop-p2n0.json has 0x6f1648a0
+
+## S1: UI -> NetProviderBNET::slot3 & NetProvider slot12/slot13 twins
+[PASS] S1.83fa50_bytes_27B  27B exact prologue..ret including FF 52 0C @0x6f83fa66
+[PASS] S1.83fa50_unique_e8_30e7ea  e8=['0x6f30e7ea']
+[PASS] S1.83fa50_rea_caller_30e610  rea=['0x6f30e610'] resolve=(True, '0x6f30e610')
+[PASS] S1.slot0e_getter_44_sites  count=44
+[PASS] S1.slot0e_unique_slot3_dispatch_83fa50  slot3_0e=[('0x6f83fa58', '0x6f83fa66')]
+[PASS] S1.840560_slot24_ff5260  call [edx+0x60]
+[PASS] S1.840560_caller_283860  disambiguated from slot3
+[PASS] S1.bnet_vft_text_2_refs  refs=['0x6f846f72', '0x6f8470cc']
+[PASS] S1.bnet_ctor_factory_chain  2c8120->30e610->840080->847440->846f30
+[PASS] S1.bnet_slot3_8473d0_vft_and_pure_virtual  BNET slot3=0x6f8473d0, BASE slot3=0x6f771134 (_purecall), 0 direct callers
+[PASS] S1.30d5c0_je_83fa30_twin_slot12  30d5c0 je 83fa30 -> jmp 84ed30 -> jmp [eax+0x30] (slot12 twin to 852150 slot13)
+
+## S2: I/O Pool, IOCP Startup & Bootstrap Family
+[PASS] S2.166fe0_pool2_worker_829B_zero_direct  spawned via _beginthreadex @0x6f16695e in 1668d0
+[PASS] S2.161b70_iocp_host_119B_caller_161340  test ebx,0x40000000 -> call 161ab0 -> [esi+0x618]
+[PASS] S2.161ab0_iocp_create_and_getsysinfo  iat=[('0x6f161ac2', 'KERNEL32.dll!CreateIoCompletionPort'), ('0x6f161aec', 'KERNEL32.dll!GetSystemInfo')] 2*nProcs
+[PASS] S2.161340_thunk_164890_5_callers  E-0067/E-0231 join; E8x4 + E9 6f878cb7 (<- 6f2f19f4)
+[PASS] S2.1642c0_unique_caller_87925e_e0092_join  AsyncFile ctx ctor FUN_6f8791d0 -> 1642c0 -> 1607a0
+[PASS] S2.164b00_38B_sleep_or_iocp_tailjmp  unique caller 0x6f1648ac in FUN_6f1648a0 (E-0231); tail-jmp Sleep vs 161bf0
+
+## S3: LOOP Pump Upstream/Downstream & Queue Drain Family
+[PASS] S3.163220_loop_init_95B  bit 0x01 in 161340; CreateEventA->[+0x24] + _beginthreadex(163420)->[+0x20]
+[PASS] S3.163180_mss_recycler_160B  0x5b4 (1460B) free-list recycler; unique caller 163420
+[PASS] S3.15f450_stream_reassembler_326B  0x5b4 residual buf [+0x84], FUN_6f164180 x2, error vt+0x24
+[PASS] S3.1604a0_47B_disconnect_helper_11_callers  vt+0x24 + 162280(this,4) + cond 1641d0 + 160090
+[PASS] S3.15f400_iocp_file_65B_caller_161bf0  ret 8; 15f2e0 != -1 -> 166ba0
+[PASS] S3.167b10_drain_142B_6_callers  4 in 15df40 + 2 in 163420; InterlockedDecrement [+0x2c]
+
+## S4: 0x44 Walkers, Element Readers, Composite Hosts & W30 Obs ③④ Closure
+[PASS] S4.walker_DESC_idx3  0x6f794ec0->0x6f794c80 e8=['0x6f794f34'] grow=FUN_6f793b70 elem=FUN_6f78eab0
+[PASS] S4.walker_LADR_idx4  0x6f794fb0->0x6f794d10 e8=['0x6f795024'] grow=FUN_6f793c00 elem=FUN_6f78eb10
+[PASS] S4.walker_MAP_idx1  0x6f7950a0->0x6f794da0 e8=['0x6f795114'] grow=FUN_6f793c90 elem=FUN_6f78eb60
+[PASS] S4.walker_TYPE_idx2  0x6f795190->0x6f794e30 e8=['0x6f795204'] grow=FUN_6f793d90 elem=FUN_6f78ebe0
+[PASS] S4.walker_URL_idx0_78ec00_w30_obs4_adjudicated  795410(URL idx0)->78ec00(4x cstr 0x104); e8=['0x6f78ea56', '0x6f795481']
+[PASS] S4.elem_78d860_CLANLADDER  e8=['0x6f78ca1c']
+[PASS] S4.elem_78d880_CLANRACE  e8=['0x6f78cace']
+[PASS] S4.elem_78d8a0_LADDER  e8=['0x6f78cb7c']
+[PASS] S4.elem_78d8c0_RACE  e8=['0x6f78cc2e']
+[PASS] S4.elem_78ea10_ICONDATA  e8=['0x6f78cd5c']
+[PASS] S4.elem_78d8e0_CASE4_3RD  e8=['0x6f78cca7']
+[PASS] S4.comp_78da30_case4  caller 0x6f2f3666 in 0x6f2f35d0
+[PASS] S4.comp_78da80_case8  caller 0x6f2f3791 in 0x6f2f3710
+[PASS] S4.comp_78e410_case9  caller 0x6f2f58fc in 0x6f2f5890
+[PASS] S4.w30_obs3_mirror_795730  real cc+56578bf28bf9 mirror fn; Ghidra unanalyzed (resolve=False)
+[PASS] S4.w30_obs3_mirror_797cf0  real cc+56578bf28bf9 mirror fn; Ghidra unanalyzed (resolve=False)
+[PASS] S4.w30_obs3_mirror_7a8cc0  real c3+56578bf28bf9 mirror fn; Ghidra unanalyzed (resolve=False)
+[PASS] S4.w30_obs3_mirror_7a9690  real cc+56578bf28bf9 mirror fn; Ghidra unanalyzed (resolve=False)
+[PASS] S4.w30_obs3_six_readers_all_4_e8_vs_2_rea  all 6 readers: 4 real .text E8 sites vs 2 Ghidra procedure_callers
+
+## S5: DNS Primitives Family
+[PASS] S5.162e70_dns_list_find_34B  4 E8 all inside 160bf0; walks [ctx+0x630] matching [node+0x10]
+[PASS] S5.163ad0_sockaddr16_grow_new  2 E8 in 160bf0; TSGrowableArray<sockaddr16>::NewElement stride 0x10
+[PASS] S5.1644b0_ip_port_str_sockaddr  unique E8 0x6f160cd6 in 160bf0; AF_INET(2)+htons+inet_addr
+[PASS] S5.164450_u32_port_sockaddr_46B_8_callers  8 E8 callers; 0x6f7ad869 inside unanalyzed 15B stub 0x6f7ad860
+[PASS] S5.15da60_semicolon_host_append  2 E8 in 160bf0; W32\OsTcp.cpp:0x3fb/0x402 ';' join at [req+0x24]
+[PASS] S5.0e59f0_growable_ptr_67B_e0313_join  E-0313 join; TSGrowableArray<u32/ptr>::NewElement stride 4
+
+## S6: _beginthreadex 8/8 & FUN_6f157530 5/5 Complete Closure
+[PASS] S6.169b10_sndloader_196B  5th/final FUN_6f157530 caller = W32\OsISndCache.cpp:0x229 SndLoader
+[PASS] S6.15df40_core_dispatch_worker_2357B  spawned @0x6f15df0e in FUN_6f15dec0; OsTcp core completion + DNS reaper
+[PASS] S6.beginthreadex_15af12_in_15aea0_asyncfile  spawns FUN_6f166c80 (AsyncFile worker, E-0080/E-0082/E-0092 join)
+[PASS] S6.beginthreadex_8_of_8_closed  8/8 closed: ['0x6f157540', '0x6f15af12', '0x6f15df0e', '0x6f160b01', '0x6f163253', '0x6f164bb8', '0x6f166906', '0x6f16695e']
+
+# TOTAL: 59/59 PASS, 0 FAIL
+# SHA256_BODY: 1cd974931a101ee0d9142e653937fdb220f9cb7af7b9743a7a1e4052e7542e17

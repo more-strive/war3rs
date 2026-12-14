@@ -1,0 +1,29 @@
+{
+  "name": "ev62-a-iopool-bodies",
+  "calls": [
+    {"tool": "open_binary", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll", "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot", "provider_id": "ghidra"}},
+    {"tool": "batch_decompile", "args": {"addresses": ["0x6f166fe0", "0x6f161b70", "0x6f163220", "0x6f163180", "0x6f15f450", "0x6f167b10", "0x6f169b10", "0x6f15df40"]}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f166fe0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f161b70"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f163220"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f163180"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f15f450"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1604a0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f167b10"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f169b10"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f15df40"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f164890"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f163624"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1635f4"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f161cf5"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f16151e"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f166906"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f16695e"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f15af12"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f15df0e"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f166fe0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f161b70"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f163220"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f169b10"}}
+  ]
+}
