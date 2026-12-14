@@ -216,19 +216,31 @@ pub(super) fn run_headless(
             // OVL-FACE-FIX-W 2026-12-14：origin+grid×32.0→view_proj；LEQUAL
             // +写开＝E-0300 增补十 A record=0——ground/water 同形 write_view_proj
             // 逐帧重写；窗口化支同形接线点=windowed.rs〔CAM 窗域，本窗零触碰〕）。
-            let overlay_gpu = overlay_face.as_ref().map(|o| {
-                TerrainOverlayGpu::new_with_projection(
-                    &gfx.device,
-                    &gfx.queue,
-                    &o.mesh,
-                    wgpu::TextureFormat::Rgba8Unorm,
-                    &o.plan,
-                    &[],
-                    0x4e,
-                    o.origin,
-                )
-                .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
-            });
+            // 装载期空覆盖不构建（OVL-FP-SWITCH-W'' 2026-12-14 切换＝引擎装载
+            // 期空面：E-0298 事实⑧装载期无填充站＋增补三 §3 唯一 setter 死码；
+            // 空计划=NoTextures 结构化拒契约域）——放置域承载=from_coverage
+            // 戳记面，结构化行显式降级非静默。
+            let overlay_gpu = overlay_face
+                .as_ref()
+                .filter(|o| o.mesh.index_count() > 0)
+                .map(|o| {
+                    TerrainOverlayGpu::new_with_projection(
+                        &gfx.device,
+                        &gfx.queue,
+                        &o.mesh,
+                        wgpu::TextureFormat::Rgba8Unorm,
+                        &o.plan,
+                        &[],
+                        0x4e,
+                        o.origin,
+                    )
+                    .expect("覆盖层管线构建（mesh/plan 已过装配校验）")
+                });
+            if overlay_gpu.is_none() {
+                println!(
+                    "SCENE-OVERLAY-SKIP reason=load-empty-coverage (engine load-time face; placement domain=from_coverage)"
+                );
+            }
             // 水体 GPU（R318 WATERWIRE：E-0300 增补十二消费；无水=空槽通道）。
             // 帧动画预步进（R319：固定步 25ms×已走帧数＝FUN_6f715270 数学
             // 单源逐帧——确定性锚面）。

@@ -16,7 +16,9 @@
 //!    gate 未逐边界，任务记录未决项 2）；
 //! 5. 覆盖网格→mesh 渲染 link（from_coverage：空=零索引/戳记=桶 16 组+
 //!    纯色计划类显式＋origin 承载；长度失配=None）＋from_map_file 覆盖源
-//!    维持 ground14（切换接线点在档——本套件钉值守门）；
+//!    切换后钉值＝引擎装载期空面（OVL-FP-SWITCH-W'' 2026-12-14，battle 台账
+//!    R333＝R331 增补三 §5 定谳消费——R314 ground14 洗面退役、原
+//!    from_map_file_coverage_source_pin_ground14 钉值守门同步改钉）；
 //! 6. GPU 真实投影面（R322 沿留①）：WARP 离屏 end-to-end——合成戳记
 //!    4×4 子格域、ortho view_proj（列主序）、draw_all 投影管线像素统计
 //!    （戳记格=纯色混合域、余格=clear；深度 LEQUAL+写开 pass 附着）。
@@ -242,10 +244,12 @@ fn from_coverage_carries_placement_mesh() {
 }
 
 #[test]
-fn from_map_file_coverage_source_pin_ground14() {
-    // 源接线点守门：from_map_file 现行 ground14 色洗面（R314）维持——
-    // 切换=放置域 SLK 取证＋在途 geoset 实测件收口后的接线窗（本套件钉值
-    // 随切换同步改钉）。
+fn from_map_file_engine_load_state_pin() {
+    // 源切换钉值（OVL-FP-SWITCH-W'' 2026-12-14，battle 台账 R333）：from_map_file
+    // ＝引擎装载期空面（E-0298 事实⑧装载期无填充站＋增补三 §3 唯一 setter
+    // 死码＝装载基态全零→空桶组；wpm=路径查询域两域分立〔四期 Q〕）——
+    // R314 ground14 色洗源退役；R330 沿留②接线点兑现（R331 增补三 §5
+    // 「切换裁决归其接线窗」）。结构面（subgrid/origin/z 模型域）在场承载。
     if !corpus_ready() {
         eprintln!("skip-with-reason: 缺安装根语料");
         return;
@@ -257,9 +261,21 @@ fn from_map_file_coverage_source_pin_ground14() {
         eprintln!("skip-with-reason: 覆盖层装配失败");
         return;
     };
+    assert_eq!(
+        face.mesh.index_count(),
+        0,
+        "装载期空=空桶组（引擎装载基态全零）"
+    );
     assert!(
-        face.mesh.index_count() > 0,
-        "ground14 源=非空桶组（现源维持）"
+        face.mesh
+            .tile_buckets
+            .iter()
+            .all(|&b| b == BUCKET_SKIP || b as usize >= OVERLAY_BUCKET_COUNT),
+        "装载期覆盖全 SKIP"
+    );
+    assert!(
+        face.plan.buckets.iter().all(|b| b.is_none()),
+        "装载期计划全空（无绑定桶）"
     );
     assert!(face.origin != (0.0, 0.0), "origin 字段承载（w3e tail10）");
 }

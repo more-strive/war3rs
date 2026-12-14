@@ -48,18 +48,18 @@ pub fn subgrid_corner_z(
     out
 }
 
-/// 对局覆盖层 CPU 装配（地图容器→wpm 装载字节源→子格 mesh+纯色计划；
-/// E-0298 消费刀②合帧接线承载面）。
+/// 对局覆盖层 CPU 装配（地图容器结构链→子格 mesh+计划；放置域承载面）。
 ///
-/// None=地图无 wpm/维度依赖缺席（v<11 或原点缺）——调用方显式降级
+/// None=地图/w3e/维度依赖缺席（v<11 或原点缺）——调用方显式降级
 /// （诊断地形沿留承载；引擎小地图图像回退支=E-0298 事实⑥后半沿留）。
-/// 计划=非空桶纯色（类=桶号%4 验证面选择，引擎类实参=未决②）。
 ///
-/// 覆盖字节源=装载域显式承载：地图域（from_map_file）现行 ground14 色洗
-/// 面（R314）维持＝**放置域切换接线点在档**（R304 修复契约＝装载期空+
-/// 放置戳记域承载——[`OverlayPlacementState`]；源切换待 footprint 位图
-/// SLK 列取证＋在途 geoset 实测件收口，OVL-FACE-FIX-W 2026-12-14 登记）；
-/// 放置域构造=[`OverlayFace::from_coverage`]。
+/// 覆盖字节源两域（OVL-FP-SWITCH-W'' 2026-12-14 切换，battle 台账 R333）：
+/// 地图域（[`OverlayFace::from_map_file`]）＝**装载期空引擎面**（E-0298
+/// 事实⑧「ctx+0x17c 显示网格无装载期填充站」穷尽级负结论＋增补三 §3 唯一
+/// setter 死码＝装载基态全零→空桶组；wpm 字节=路径查询域〔host+0x238〕
+/// 两域分立＝四期 Q）；放置域（[`OverlayFace::from_coverage`]）＝
+/// [`OverlayPlacementState`] 戳记承载（运行期计数平面/平面 8 域＝增补三 §5）。
+/// R314 ground14 色洗面（呈现替代形）随切换退役。
 #[derive(Debug, Clone)]
 pub struct OverlayFace {
     pub subgrid: OverlaySubgrid,
@@ -71,7 +71,16 @@ pub struct OverlayFace {
 }
 
 impl OverlayFace {
-    /// 地图容器装配（w3e 维/原点/z+wpm 字节单源链）。
+    /// 地图容器装配（w3e 维/原点/z 结构链＋覆盖=装载期空引擎面）。
+    ///
+    /// 覆盖字节源＝**装载期空**（OVL-FP-SWITCH-W'' 2026-12-14 切换，battle
+    /// 台账 R333；R305 前例形）：引擎装载期/生成期不产生 SLK 驱动的放置
+    /// 位图——ctx+0x17c 显示网格装载期无填充站（E-0298 事实⑧）＋唯一非零
+    /// setter FUN_6f74d800 死码、类 8 位图戳记分支数据面静态空（E-0298 增补三
+    /// §3）＝装载基态全零（OVL-BUCKET-EV §3 K）→空桶组（`index_count()==0`、
+    /// 计划全空）。wpm 字节=路径查询域（host+0x238，两域分立＝四期 Q），不入
+    /// 显示网格；R314 ground14 色洗源随切换退役。放置域承载=
+    /// [`OverlayFace::from_coverage`]（运行期戳记域）。
     pub fn from_map_file(map_path: &std::path::Path) -> Option<Self> {
         let mut archive = crate::mapload::MapArchive::open(map_path).ok()?;
         let w3e_raw = archive.read(b"war3map.w3e").ok()?;
@@ -83,30 +92,8 @@ impl OverlayFace {
             .map(|(a, b)| (f32::from_bits(a), f32::from_bits(b)))?;
         let z_model = super::super::world_scene::TerrainZModel::from_terrain_data(&data)?;
         let subgrid = OverlaySubgrid::from_w3e_dims(data.width, data.height);
-        // 覆盖字节源（R306：ground14 低 nibble＝tileset 组合域桶选择——
-        // 逐 tile 的 TL 角 ground14 低 4 位→bucket_of_coverage_byte 位组合
-        // →桶→纯色类 0 暗洗；tileset 组合域 0..15 ＝ E-0252 事实④）。
-        let tile_w = (data.width - 1) as usize;
-        let tile_h = (data.height - 1) as usize;
-        let mut cov_bytes = vec![0_u8; tile_w * tile_h];
-        for ty in 0..tile_h {
-            for tx in 0..tile_w {
-                let idx = ty * data.width as usize + tx;
-                let tile = &parsed.tiles[idx as usize];
-                cov_bytes[ty * tile_w + tx] = (tile.ground14() & 0xf) as u8;
-            }
-        }
-        let mut cov_sub = vec![0_u8; subgrid.width as usize * subgrid.height as usize];
-        for ty in 0..tile_h {
-            for tx in 0..tile_w {
-                let byte = cov_bytes[ty * tile_w + tx];
-                for sy in 0..4 {
-                    for sx in 0..4 {
-                        cov_sub[(ty * 4 + sy) * subgrid.width as usize + (tx * 4 + sx)] = byte;
-                    }
-                }
-            }
-        }
+        // 覆盖字节源＝装载期空（引擎装载基态全零直译）。
+        let cov_sub = vec![0_u8; subgrid.width as usize * subgrid.height as usize];
         Self::from_coverage(subgrid, origin, &z_model, cov_sub, 0)
     }
 
@@ -115,7 +102,7 @@ impl OverlayFace {
     ///
     /// `coverage_bytes`=子格域覆盖字节（行主序 len=W4×H4——放置域=
     /// [`OverlayPlacementState::coverage_bytes`] 产出；地图域=from_map_file
-    /// ground14 展开同域）。`pure_color_class`=非空桶纯色类（显式入参，
+    /// 装载期空同域〔R333 切换〕）。`pure_color_class`=非空桶纯色类（显式入参，
     /// 引擎类实参=未决②沿留零缺省注入）。None=覆盖字节长度失配或 z 模型
     /// 装配失败。
     pub fn from_coverage(

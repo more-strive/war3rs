@@ -386,9 +386,10 @@ impl WorldAssemblyStepper {
                 None
             }
         };
-        // 2.5b 覆盖层 CPU 面（E-0298 消费刀②：wpm 装载字节源——对局地形呈现
-        //     覆盖层优先；None=无 wpm/维度缺席→诊断地形回退，结构化行显式
-        //     降级非静默）。
+        // 2.5b 覆盖层 CPU 面（OVL-FP-SWITCH-W'' 2026-12-14 切换＝引擎装载期
+        //     空面：E-0298 事实⑧「装载期无填充站」＋增补三 §5 定谳；R314
+        //     ground14 洗源退役；覆盖承载=放置域 from_coverage 戳记面。
+        //     None=地图/维度缺席→诊断地形回退，结构化行显式降级非静默）。
         let overlay_face = match OverlayFace::from_map_file(Path::new(&map)) {
             Some(o) => {
                 println!(

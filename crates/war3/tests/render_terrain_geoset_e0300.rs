@@ -997,12 +997,27 @@ fn three_maps_declared_inputs_oracle() {
     assert_ne!(hashes_a[1], hashes_a[2], "跨图帧互异 1-2");
 }
 
-/// BootyBay 真图：frame3d `Geoset{ground, Some(overlay)}`——纯色覆盖层叠于
-/// 地面游程带之上（E-0268 面②四段序 ①→③：桶格=覆盖层纯色后画覆写、SKIP
-/// 格=游程带纹素）。
+/// BootyBay 真图：frame3d `Geoset{ground, Some(overlay)}`——放置域戳记覆盖层
+/// 叠于地面游程带之上（E-0268 面②四段序 ①→③：戳记格=覆盖层纯色混合、
+/// 余格=游程带原样）。
+///
+/// OVL-FP-SWITCH-W'' 2026-12-14 切换消费（battle 台账 R333＝R330 交接
+/// 「overlaid>0 断言依赖现源」清账）：from_map_file＝**引擎装载期空面**
+/// （E-0298 增补三 §5 定谳：装载期/生成期无 SLK 驱动放置位图；R314
+/// ground14 洗源退役）→本测试先钉空桶组；覆盖承载=`OverlayPlacementState`
+/// 戳记块（`write_coverage_tile`→桶 16）→`from_coverage`（对局放置域路径）。
+/// oracle=**混合公式形**（R291 α表 DAT_6fa54518={0x40,0x80,0xc0,0xff}/
+/// E-0234 档 1/2＝SRC_ALPHA,ONE_MINUS_SRC_ALPHA；R330 gpu 投影面像素统计
+/// 同式，±1 容差）：RGB=(c·a+dst·(255−a))/255、A=a+dst_a·(255−a)/255——
+/// 原「直接覆写」oracle 形与 α 混合管线不符（`frame3d_geoset_layer_
+/// composite_and_overlay_order` 红族同因＝已档既有面，本窗零触碰）。
+/// 基准=同 ground 带 ground-only 帧（同管线自校准，不涉 CPU oracle）。
 #[test]
 fn frame3d_geoset_under_real_overlay() {
-    use war3::render::terrain_overlay::OverlayTexturePlan;
+    use war3::render::terrain_overlay::{
+        OverlayBucketTexture, OverlayPlacementState, OverlaySubgrid, OverlayTexturePlan,
+    };
+    use war3::render::world_scene::TerrainZModel;
     if !corpus_ready() {
         eprintln!("skip-with-reason: 缺安装根语料");
         return;
@@ -1010,17 +1025,63 @@ fn frame3d_geoset_under_real_overlay() {
     let Some((device, queue)) = warp_device() else {
         return;
     };
-    let Some(map) = map_file("(2)BootyBay.w3m", "stack") else {
-        eprintln!("skip-with-reason: 提取失败");
-        return;
+    // 局部提取（子目录写——TEMP 根直写=code 5 环境护栏；共享 map_file=TEMP
+    // 根写属其他实测件行为面，本窗零触碰维持 skip 形）。
+    let map = {
+        let src = Path::new(CORPUS).join("war3.mpq");
+        let mut archive = war3::mpq::Archive::open(&src).expect("war3.mpq 打开");
+        let crypt = war3::mpq::CryptTable::new();
+        let blob = archive
+            .read_file(&crypt, "(2)BootyBay.w3m".as_bytes())
+            .expect("(2)BootyBay.w3m 提取");
+        let dir = std::env::temp_dir().join("geoset_stack_ovl_switch");
+        std::fs::create_dir_all(&dir).expect("临时子目录建");
+        let tmp = dir.join("_2_BootyBay.w3m");
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        tmp
     };
     let loaded = load_terrain(&map);
-    let face = OverlayFace::from_map_file(&map);
+    let face0 = OverlayFace::from_map_file(&map);
     let _ = std::fs::remove_file(&map);
-    let (Some((data, w3e_sha)), Some(face)) = (loaded, face) else {
+    let (Some((data, w3e_sha)), Some(face0)) = (loaded, face0) else {
         eprintln!("skip-with-reason: w3e/wpm 装载失败");
         return;
     };
+    // ① from_map_file＝引擎装载期空面钉（R333 切换）：结构在场＋覆盖空。
+    assert_eq!(
+        face0.mesh.index_count(),
+        0,
+        "from_map_file=装载期空桶组（引擎装载基态全零）"
+    );
+    let origin = declared_grid(&data).1;
+    assert_eq!(face0.origin, (origin[0], origin[1]), "origin 承载一致");
+    let sub = OverlaySubgrid::from_w3e_dims(data.width, data.height);
+    assert_eq!(
+        (face0.subgrid.width, face0.subgrid.height),
+        (sub.width, sub.height)
+    );
+    let z_model = TerrainZModel::from_terrain_data(&data).expect("z 模型");
+    // ② 放置域戳记块（4×4 子格 @ (100,100)）→from_coverage（放置域承载）。
+    let mut st = OverlayPlacementState::empty(sub);
+    for sy in 100..104 {
+        for sx in 100..104 {
+            st.write_coverage_tile(sx, sy, true, true, 0x01);
+        }
+    }
+    let face = OverlayFace::from_coverage(
+        sub,
+        (origin[0], origin[1]),
+        &z_model,
+        st.coverage_bytes(0xf),
+        0,
+    )
+    .expect("放置域覆盖装配");
+    assert_eq!(face.mesh.index_count(), 6 * 16, "戳记块=16 格×6 索引");
+    assert_eq!(
+        face.plan.buckets[16],
+        Some(OverlayBucketTexture::PureColor { class: 0 }),
+        "桶 16 纯色类显式"
+    );
     let Some(mut flow) = asset_flow() else {
         return;
     };
@@ -1055,6 +1116,22 @@ fn frame3d_geoset_under_real_overlay() {
     )
     .unwrap();
     let mut f3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    // ③ 基帧（ground-only）→叠帧（同 pass 覆盖层后画）。
+    let (ground_only, outcome0) = compose_and_read(
+        &mut f3d,
+        &device,
+        &queue,
+        w,
+        h,
+        TerrainLayer::Geoset {
+            water: None,
+            ground: &gpu,
+            overlay: None,
+        },
+        None,
+    )
+    .unwrap();
+    assert!(outcome0.terrain_drawn && outcome0.terrain_textured);
     let (stacked, outcome) = compose_and_read(
         &mut f3d,
         &device,
@@ -1070,35 +1147,46 @@ fn frame3d_geoset_under_real_overlay() {
     )
     .unwrap();
     assert!(outcome.terrain_drawn && outcome.terrain_textured);
-    // 预期：底=游程带 oracle；已绑定桶的子格=覆盖层纯色（后画覆写）。
-    let mut expect = geoset_opaque_oracle(
-        &geoset,
-        &payloads,
-        &opaque_plan(),
-        &view,
-        full_range(&geoset),
-        CLEAR,
-    )
-    .unwrap();
-    let mut overlaid = 0usize;
-    for (idx, &bucket) in face.mesh.tile_buckets.iter().enumerate() {
-        let Some(war3::render::terrain_overlay::OverlayBucketTexture::PureColor { class }) =
-            face.plan.buckets.get(bucket as usize).copied().flatten()
-        else {
-            continue;
-        };
-        let rgba = OverlayTexturePlan::pure_color_rgba(bucket, class).unwrap();
-        let at = idx * 4;
-        expect[at..at + 4].copy_from_slice(&rgba);
-        overlaid += 1;
+    // ④ 像素统计：差集=戳记块恰 16 px；戳记格=桶 16 类 0 纯色（黑 α0x40）
+    // α 混合（±1 容差）；余格=地面原样。
+    let rgba = OverlayTexturePlan::pure_color_rgba(16, 0).unwrap();
+    assert_eq!(rgba, [0x00, 0x00, 0x00, 0x40], "桶 16 类 0=黑 α0x40");
+    let a = rgba[3] as u16;
+    let mut diff = 0usize;
+    for y in 0..h as usize {
+        for x in 0..w as usize {
+            let at = (y * w as usize + x) * 4;
+            let g = &ground_only[at..at + 4];
+            let s = &stacked[at..at + 4];
+            let in_cell = (100..104).contains(&x) && (100..104).contains(&y);
+            if in_cell {
+                diff += 1;
+                for c in 0..3 {
+                    let want = ((rgba[c] as u16 * a + g[c] as u16 * (255 - a)) / 255) as u8;
+                    assert!(
+                        s[c].abs_diff(want) <= 1,
+                        "戳记格混合 ({x},{y}) ch{c} got {} want {want}（地面 {}）",
+                        s[c],
+                        g[c]
+                    );
+                }
+                let want_a = (a + g[3] as u16 * (255 - a) / 255) as u8;
+                assert!(
+                    s[3].abs_diff(want_a) <= 1,
+                    "戳记格 α ({x},{y}) got {} want {want_a}",
+                    s[3]
+                );
+            } else {
+                assert_eq!(s, g, "非戳记格=地面原样 ({x},{y})");
+            }
+        }
     }
-    assert!(overlaid > 0, "覆盖层有桶格");
-    assert_eq!(stacked, expect, "合帧==游程带 oracle+覆盖层纯色覆写");
+    assert_eq!(diff, 16, "差集=戳记块 16 px");
     eprintln!(
-        "GEOSET-REPRO (2)BootyBay.w3m stacked {}x{} overlaid_subcells={} w3e_sha256={} frame_sha256={}",
+        "GEOSET-REPRO (2)BootyBay.w3m placement-stamp {}x{} stamped={} w3e_sha256={} frame_sha256={}",
         w,
         h,
-        overlaid,
+        diff,
         hex(&w3e_sha),
         hex(&sha256(&stacked))
     );
