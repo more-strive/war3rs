@@ -37,10 +37,10 @@
 //! **显式不猜**（未证域不落行为）：
 //! - 投影态的**产生时机**（引擎侧资源初始化写站/OBSERVER 格置位时机——
 //!   增补B 观察级不存在统一原语直写；本模型只读投影，不产值不产时机）；
-//! - OBSERVER 格（state 11／`+0xf0`）**未入快照拷出面**（[`CONSUMED_STATES`]
-//!   不含 11）——车道快照下观察槽覆盖时读数=结构化缺席；`tick_exec` 侧该格
+//! - OBSERVER 格（state 11／`+0xf0`）已入快照拷出面（HUD-EMIT-W2 R343
+//!   扩展——读数站门消费）；`tick_exec` 侧该格
 //!   的产品承载 `verdict_cell`（旧名「胜负布尔格」，E-0255 增补一沿留①′）
-//!   与 state 11 的接线归 E-0255 归属窗（e0333 消费注记未决项）；
+//!   的接线归 E-0255 归属窗（e0333 消费注记未决项）；
 //! - 读数站文本/色值写方已落 `war3::game_hud::resources::stations`（E-0333
 //!   ④）；屏上发射面已接会话级帧路径（HUD-SESSION-W 2026-12-07 消费＝
 //!   E-0333 消费注记五 R140 沿留接口）：[`HudSessionLink::emit`] 按 ctor
@@ -73,9 +73,11 @@ use war3::world_entry::WorldEntryChain;
 // ─────────────────────────
 
 /// 消费态集（读数域单一源：state 0=GAME_RESULT 原值读/1=GOLD/2=LUMBER——
-/// E-0255 §2/§3；余态消费方按需扩，快照不盲抄全表。OBSERVER 格 state 11
-/// 未入——见模块头「显式不猜」）。
-pub const CONSUMED_STATES: [i32; 3] = [0, 1, 2];
+/// E-0255 §2/§3；HUD-EMIT-W2 R343 扩展＝4/5/6（FOOD_USED/CAP/CEILING——
+/// Supply 帧真值域，E-0255 §3 读数站）＋11（OBSERVER 格——读数站门，
+/// E-0333 ④；车道 SetPlayerState 写侧在档 E-0245，缺席=结构化缺席如实）。
+/// 余态消费方按需扩，快照不盲抄全表。
+pub const CONSUMED_STATES: [i32; 7] = [0, 1, 2, 4, 5, 6, 11];
 
 /// 投影态来源（诚实面：值从哪来）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -145,6 +147,12 @@ impl ResourceProjection {
     /// 域读面（`resource_readout` 的 StateReader 同构）。
     fn get(&self, slot: i32, state: i32) -> Option<i32> {
         self.states.get(&(slot, state)).copied()
+    }
+
+    /// 公开域读面（HUD-EMIT-W2 R343 命中域/读数站全链——windowed 站面
+    /// `cells` 闭包消费；StateReader 同构 `(slot,state)→域原值`）。
+    pub fn state_value(&self, slot: i32, state: i32) -> Option<i32> {
+        self.get(slot, state)
     }
 
     /// 来源（`None`=缺席空投影）。
@@ -505,12 +513,9 @@ impl SessionEmission {
     }
 }
 
-/// H4 站面文本组合（腿二数值面→四帧 texts，未决⑦指向；E-0333 ④ 站文本式
-/// 已验收入口）：GoldText/LumberText＝[`stations::format_u32`]（×10 读侧
-/// /10 已由 `resource_readout` 承载）；UpkeepText 帧2＝维护档文案（档位域
-/// 13/14＋阈值表＋键名接入 C2 未消费＝显式缺席）；SupplyText 帧3＝食物
-/// `"%u/%u"`（states 4/5/6 未入 [`CONSUMED_STATES`] 拷出面＝显式缺席，
-/// OBSERVER 格 11 显式不猜维持）。色域未收口＝colours 调用方显式。
+/// H4 站面文本组合（腿二数值面→Gold/Lumber 两帧真值；HUD-EMIT-W2 R343
+/// 起 Upkeep/Supply 真值由 [`station_texts_full`] 承载——本函数保留为
+/// 数值面单帧组合（R342 前形态，`battle_hud_e0333` 套件锚）。
 #[cfg_attr(not(test), allow(dead_code))]
 pub fn station_texts(readout: &ResourceReadout) -> [Option<String>; 4] {
     [
@@ -519,6 +524,28 @@ pub fn station_texts(readout: &ResourceReadout) -> [Option<String>; 4] {
         None,
         None,
     ]
+}
+
+/// 四帧文本全量组合（HUD-EMIT-W2 R343）：`stations::Readout` 站面（Env
+/// 全链接入——L10n 双表＋阈值表＋食物上限）→ Gold/Lumber/Upkeep/Supply
+/// 四帧真值（build_contract TEXT_FRAME_NAMES 槽序）。维护帧文案＝档位
+/// 查表链（E-0333 Q1③）；Supply 帧＝食物 `"%u/%u"`。
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn station_texts_full(readout: &stations::Readout) -> [Option<String>; 4] {
+    [
+        Some(readout.gold.clone()),
+        Some(readout.lumber.clone()),
+        Some(readout.upkeep.clone()),
+        Some(readout.food.clone()),
+    ]
+}
+
+/// 四帧色组合（HUD-EMIT-W2 R343）：Gold/Lumber/Upkeep 三帧白（色未钉域
+/// ＝调用方显式输入沿守）；Supply 帧＝`stations::readout` 站面食物色
+/// （`food_color`——0xffffffff 常态/0xffff0000 超上限，e0333 A 段在档）。
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn station_colours_full(readout: &stations::Readout) -> [u32; 4] {
+    [0xffff_ffff, 0xffff_ffff, 0xffff_ffff, readout.food_color]
 }
 
 /// 发射记录结构化单行（HUD-EMISSION；变化才打印由调用方承载——同

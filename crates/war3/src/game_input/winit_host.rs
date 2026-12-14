@@ -250,6 +250,12 @@ impl WinitInputHost {
     }
 
     /// 鼠标移动映射核（物理像素客户坐标；winit 位置=窗口客户域）。
+    /// 最近 `CursorMoved` 客户域物理像素位置（HUD-EMIT-W2 R343 命中域
+    /// 读面——默认 (0,0)＝首帧未动如实）。
+    pub fn last_cursor(&self) -> (i32, i32) {
+        self.last_cursor
+    }
+
     pub fn on_cursor_moved(&mut self, x: f64, y: f64) {
         let (x, y) = (x as i32, y as i32);
         self.last_cursor = (x, y);

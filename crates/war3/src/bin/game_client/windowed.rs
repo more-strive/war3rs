@@ -304,6 +304,10 @@ pub(super) struct ClientApp {
     /// 已上传图集页数（增量上传基线；fontraster 门内增量上传段消费）。
     #[cfg(feature = "fontraster")]
     atlas_pages_uploaded: usize,
+    /// L10n 双表（HUD-EMIT-W2 R343：`GlobalStrings.fdf` 主表＋
+    /// `InfoPanelStrings.fdf` 回退表——E-0246 事实①双表回退查取；主/回退
+    /// 指派=调用方〔未决②沿守〕；None=语料装载失败＝维护帧文本缺席如实）。
+    l10n: Option<war3::glue::getstr::GetStringTables>,
 }
 
 impl ClientApp {
@@ -338,6 +342,48 @@ impl ClientApp {
         let font: Option<()> = None;
         #[cfg(not(feature = "fontraster"))]
         let _ = &font;
+        // L10n 双表（HUD-EMIT-W2 R343）：GlobalStrings 主表＋InfoPanelStrings
+        // 回退表——E-0246 事实①回退查取语义；装载失败=结构化缺席行（维护帧
+        // 文本缺席如实）。
+        let l10n = {
+            let mut read = |name: &str| hud.read_bytes(name);
+            let mut load = |path: &str| -> Option<war3::fdf::tree::StringDomain> {
+                let raw = read(path).ok()?;
+                let text = String::from_utf8(raw).ok()?;
+                war3::fdf::parse(&text).ok().map(|doc| {
+                    war3::fdf::tree::StringDomain::from_documents(std::iter::once(&doc))
+                        .expect("StringList 域构建（语料档门内）")
+                })
+            };
+            match (
+                load("UI\\FrameDef\\GlobalStrings.fdf"),
+                load("UI\\FrameDef\\InfoPanelStrings.fdf"),
+            ) {
+                (Some(main), Some(fallback)) => {
+                    let tables =
+                        war3::glue::getstr::GetStringTables::from_domains(&main, &fallback);
+                    println!(
+                        "L10N ok main={} fallback={}",
+                        tables.len_main(),
+                        tables.len_fallback()
+                    );
+                    Some(tables)
+                }
+                (main, fallback) => {
+                    println!(
+                        "L10N-MISSING global={} infopanel={} (维护帧文本缺席如实)",
+                        main.is_some(),
+                        fallback.is_some()
+                    );
+                    None
+                }
+            }
+        };
+        // H9 四盖绑定（handler＝`[bar+0x160]` 槽值＝Ordinal_401(0x10b) 分配
+        // id——build_contract HANDLER_ALLOC 在档；HUD-EMIT-W2 R343 命中域
+        // 接线——未绑＝命中环不派发）。
+        let mut link = HudSessionLink::new(args.local_slot);
+        link.bind_covers(war3::game_hud::resources::build_contract::HANDLER_ALLOC);
         let mut tally = Tally::default();
         tally.exit_reason = "window-close";
         let strip = match splat_face.as_ref() {
@@ -378,7 +424,7 @@ impl ClientApp {
             local_slot: args.local_slot,
             particles_applied: args.particles_applied,
             particles_logged: false,
-            link: HudSessionLink::new(args.local_slot),
+            link,
             last_wiring: None,
             last_emission: None,
             last_camera_line: None,
@@ -388,6 +434,7 @@ impl ClientApp {
             atlas_gpu: Vec::new(),
             #[cfg(feature = "fontraster")]
             atlas_pages_uploaded: 0,
+            l10n,
         }
     }
 
@@ -445,7 +492,7 @@ impl ClientApp {
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
-        let (mut list, stats, readout) = {
+        let (mut list, stats, readout, stations_out) = {
             let domain: ResourceProjection = session_hud::domain_snapshot(
                 self.driver.chain_mut(),
                 &session_hud::domain_slots(self.local_slot, None),
@@ -459,12 +506,39 @@ impl ClientApp {
                 self.last_wiring = Some(line);
             }
             let (list, stats) = self.hud.first_frame();
-            (list, stats, wiring.readout)
+            // 站面全链（HUD-EMIT-W2 R343）：Env＝L10n 双表文案闭包＋缺省表
+            // （Sources::EMPTY＝注册表源未接线）＋FoodCeiling 缺席（地图 Misc
+            // 接线沿留）＋row_selector=0 显式输入——四帧真值（Gold/Lumber/
+            // Upkeep/Supply）。
+            let stations_out = self.l10n.as_ref().and_then(|tables| {
+                let cells = |state: i32| domain.state_value(self.local_slot, state);
+                let texts = |key: war3::game_hud::resources::upkeep::TextKey| {
+                    let name = war3::game_hud::resources::tooltip_keys::key_name(key);
+                    tables.get(&name, 256)
+                };
+                let mut table = war3::game_hud::resources::upkeep::TableCache::new();
+                let mut food_cache = war3::game_hud::resources::food_cap::Cache::new();
+                let mut env = war3::game_hud::resources::stations::Env {
+                    table: &mut table,
+                    row_selector: 0,
+                    sources: war3::game_hud::resources::upkeep::Sources::EMPTY,
+                    food: &mut food_cache,
+                    food_source: war3::game_hud::resources::food_cap::Source::Absent,
+                    texts: &texts,
+                    observer_name: "",
+                    name_size: 256,
+                };
+                war3::game_hud::resources::stations::readout(&cells, None, &mut env)
+            });
+            (list, stats, wiring.readout, stations_out)
         };
         self.tally.last_quads = stats.quads;
         self.cache.refresh(&mut self.hud, &list);
         #[cfg(not(feature = "fontraster"))]
-        let _ = &readout;
+        {
+            let _ = &readout;
+            let _ = &stations_out;
+        }
         let Some(gfx) = self.gfx.as_mut() else {
             return;
         };
@@ -482,6 +556,7 @@ impl ClientApp {
         // ─────────────────────────
         #[cfg(feature = "fontraster")]
         let atlas_pages: Option<Vec<(u32, u32, Vec<u8>)>> = 'emit: {
+            let _ = &readout;
             let frame = match self.hud.resource_bar_emission_frame() {
                 Some(f) => f,
                 None => {
@@ -524,7 +599,7 @@ impl ClientApp {
                     provider = provider.with_chat_cache(face, cell);
                 }
             }
-            let st = readout.as_ref().map(session_hud::station_texts);
+            let st = stations_out.as_ref().map(session_hud::station_texts_full);
             let texts = st.as_ref().map(|a| {
                 [
                     a[0].as_deref(),
@@ -533,7 +608,30 @@ impl ClientApp {
                     a[3].as_deref(),
                 ]
             });
-            let colours = [0xffff_ffffu32; 4];
+            let colours = stations_out
+                .as_ref()
+                .map(session_hud::station_colours_full)
+                .unwrap_or([0xffff_ffffu32; 4]);
+            // 命中域鼠标读数（HUD-EMIT-W2 R343）：winit 物理像素→ctx 空间
+            // 映射（窗口实际尺寸→HOST 比例——显式接线选择）。None=无光标
+            // 读数＝命中环不派发如实。
+            let mouse = {
+                // winit 0.30 无 Window::cursor_position——客户域物理像素已由
+                // WinitInputHost::on_cursor_moved 捕获（窗口化事件循环喂入）。
+                let (cx, cy) = self.input.last_cursor();
+                let s = gfx.window.inner_size();
+                let sx = if s.width == 0 {
+                    1.0
+                } else {
+                    frame.ctx_size[0] / s.width as f32
+                };
+                let sy = if s.height == 0 {
+                    1.0
+                } else {
+                    frame.ctx_size[1] / s.height as f32
+                };
+                Some([cx as f32 * sx, cy as f32 * sy])
+            };
             let inputs = session_hud::EmissionInputs {
                 host_px: Some(frame.host_px),
                 ui_scale: frame.ui_scale,
@@ -546,7 +644,7 @@ impl ClientApp {
                     frame_count: self.tally.frames as i32,
                 }),
                 mem_source: None,
-                mouse: None,
+                mouse,
                 texture_of: None,
                 tip: None,
                 host_428_px: None,

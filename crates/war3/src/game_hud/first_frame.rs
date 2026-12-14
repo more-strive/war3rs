@@ -277,6 +277,7 @@ impl HudRuntime {
             host_px: layout_rect_to_screen_px(rect.c, self.ctx.height as f32),
             ui_scale: scale.x,
             y_scale: scale.y,
+            ctx_size: [self.ctx.width as f32, self.ctx.height as f32],
         })
     }
 }
@@ -290,6 +291,9 @@ pub struct HudEmissionFrame {
     pub ui_scale: f32,
     /// 全局 Y 尺度（`UiScale.y`＝H/0.6）。
     pub y_scale: f32,
+    /// 上下文分辨率 `[宽,高]`（HUD-EMIT-W2 R343 命中域接线——winit 光标
+    /// 物理像素→ctx 空间映射基准）。
+    pub ctx_size: [f32; 2],
 }
 
 /// engine 矩形（`LayoutRect c=[底0,左0,顶高,右宽]`——first_frame 域 y-up
