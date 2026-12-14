@@ -4862,3 +4862,12 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**：render_terrain_water_e0300 **11/11**（WATER-ROW 全行清单＋selected-C=CSha 锚）＋rustfmt --check CLEAN＝纯取证零行为面。
 - **账目**＝docs/evidence/e0300.md（增补二十一 CRLF 追加）＋crates/war3/tests/render_terrain_water_e0300.rs（WATER-ROW 锚行）＋evidence/jobs/ev52-a-waterrow-id.json＋evidence/raw/out-20261213235929-ev52-a-waterrow-id-f6g4.json＋docs/tracks/tr-battle.md（前沿行 R321 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-waterrow-ev-20261214.md＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件（render-ev95/ev51 teamcolor 域＝render 域；battle 台账/tr-battle 死窗残留 M 件零触碰零卷入）。
 - **沿留移交（R322 起）**＝①岸波帧动画接线（shore_sprite 已落码，独立窗）＋水体 pass 深度交互＋多水层②R317 沿留①③原样（关系色域链他窗在途避让／doo 时序声明面）＋R279 清单余项。
+
+## R322（2026-12-14 CAM-WATERDEPTH-W 水体深度交互接线窗（开工实读前沿 R321＝CAM-WATERROW-EV 12b6a65f 顺延零撞号；预检三 job ev52-b/c/d 11 调用零 isError＝增补十已闭合面链证不半追；零 War3.exe 启动/attach、零运行期探针、零视觉判读）——pass1 深度附着＋水体管线深度态＝增补十 A 节六位机位转录落地）
+
+- **证据（查库先行）**：增补十 A 节＝设备态六位机位（bit2=glDepthFunc LEQUAL/ALWAYS＋bit3=glDepthMask；极性 `base&~record&bit`；水体 record_mask 8/9＝bit3）＝深度语义既有闭合；ev52-b/c/d 三 job＝FUN_6f704950 6B 薄壳→6f197840 getter+6f704970 暂存态机（DAT_6fbedb08..1c→6f0e34b0 冲刷=vtable+0x98）＋6f705120 mode3/4 索引展开＝链证毕（raw×3 入 evidence/raw/）。
+- **落码**：frame3d pass1 深度附着（Depth24Plus Clear 1.0/Store）＋one_shot_depth_view 共享助手＋管线深度态五件＝geoset LEQUAL+写开／water LEQUAL+写关（record bit3 转录）／overlay+textured+diagnostic Always 直通+写关（NDC 验证面无相机域声明形；wgpu 30 pass 附着全管线同格式）＋四模块内 oracle 直绘面同步深度附着。
+- **验证（定向；全量未跑〔多窗口令〕）**：零回归＝水 11/11＋owner_team 2/2＋camera 3/3＋e0282 7P＋wpm 6P＋geoset 5P 与触及前持平＋**HEAD 全量对拍隔离**＝三处红（geoset composite 1F/e0282 parity 1F/wpm 2F）HEAD 同字节同数红＝本机既有红族（wgpu 30.0.2 漂移面，勘正归其域窗）＋DotA 真档锚全持平（SCENE-WATER 120/1133/45of45＋ANIM tex_idx=3＋WATER-PX 40686）＝零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+- **班中实录**＝wgpu 30 深度态 Option 形＋pass 附着全管线同格式规则（NDC 面 Always 声明形两轮回退即检即改）＋三红 HEAD 隔离归既有族＋terrain_geoset_gpu 混合行尾即检即归一。
+- **账目**＝crates/war3/src/render/{frame3d.rs,terrain_geoset_gpu.rs,terrain_gpu.rs,terrain_overlay/gpu.rs,terrain_textured.rs,terrain_water_gpu.rs}＋evidence/jobs/ev52-{b,c,d}*.json＋evidence/raw/out-20261214*ev52-{b,c,d}*.json 三件＋docs/tracks/tr-battle.md（前沿行 R322 插入，HEAD blob 构造＋行级守卫）＋本节（HEAD blob 追加）＋任务记录 .zcode/plans/cam-waterdepth-w-20261214.md＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗＝他窗在途件零触碰零卷入。
+- **沿留移交（R323 起）**＝①overlay/textured/diagnostic 真实投影接线（深度域 reopening）②本机既有 GPU oracle 红族勘正（归其域窗）③岸波帧动画接线＋多水层④R317 沿留①③原样＋R279 清单余项。

@@ -319,7 +319,16 @@ impl TerrainOverlayGpu {
                 cull_mode: None,
                 ..Default::default()
             },
-            depth_stencil: None,
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth24Plus,
+                // NDC 验证面编码（无相机域）＝Always 直通＋写关（语义等价无
+                // 深度；wgpu 30 pass 附着面要求全管线同格式——真实投影接线
+                // 后随深度域 reopening）。
+                depth_compare: Some(wgpu::CompareFunction::Always),
+                depth_write_enabled: Some(false),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
             multisample: wgpu::MultisampleState::default(),
             multiview_mask: None,
             cache: None,
@@ -462,7 +471,21 @@ impl TerrainOverlayGpu {
                         store: wgpu::StoreOp::Store,
                     },
                 })],
-                depth_stencil_attachment: None,
+                depth_stencil_attachment: {
+                    // 模块内 oracle 直绘面与 pass 附着同深度（R322 WATERDEPTH-W
+                    // ——pass 附着面要求全管线同格式）。
+                    let dsz = target.size();
+                    Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: &crate::render::frame3d::one_shot_depth_view(
+                            device, dsz.width, dsz.height,
+                        ),
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(1.0),
+                            store: wgpu::StoreOp::Store,
+                        }),
+                        stencil_ops: None,
+                    })
+                },
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,

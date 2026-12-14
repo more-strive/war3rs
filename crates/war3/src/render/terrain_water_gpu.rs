@@ -394,7 +394,15 @@ impl TerrainWaterGpu {
                 cull_mode: None,
                 ..Default::default()
             },
-            depth_stencil: None,
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth24Plus,
+                depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                // FUN_6f704970 record_mask bit3（8/9 双态）＝glDepthMask 写关——
+                // 增补十 A 节六位机位转录（test=LEQUAL 生效）。
+                depth_write_enabled: Some(false),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
             multisample: wgpu::MultisampleState::default(),
             multiview_mask: None,
             cache: None,

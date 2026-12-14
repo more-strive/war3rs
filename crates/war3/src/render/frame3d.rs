@@ -379,6 +379,30 @@ pub struct FrameOutcome {
     pub splat_gpu_draws: usize,
 }
 
+/// 一次性深度视图（Depth24Plus RENDER_ATTACHMENT；模块内 oracle 直绘面
+/// 与 pass 附着共用格式）。
+pub(crate) fn one_shot_depth_view(
+    device: &wgpu::Device,
+    width: u32,
+    height: u32,
+) -> wgpu::TextureView {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("war3-depth-oneshot"),
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Depth24Plus,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+    });
+    tex.create_view(&wgpu::TextureViewDescriptor::default())
+}
+
 /// RenderFrame 组合器（持有 HUD 直绘器+深度纹理缓存+惰性叠层 GPU 栅格化器；跨帧复用，目标
 /// 尺寸变化时深度纹理重建——深度格式 Depth24Plus 与颜色格式无关）。
 pub struct Frame3d {
@@ -720,6 +744,11 @@ impl Frame3d {
         // pass1 地形：恒 Clear 开帧（无地形=清屏空 pass——E-0216④
         // clear→内容同形）。
         {
+            // 地形 pass 深度（R322 WATERDEPTH-W：增补十 A 节六位机位——
+            // 地面 record=0 全生效＝DepthFunc LEQUAL＋DepthMask 写开；水体
+            // 槽=bit3 记录→写关 test 开，见各管线深度态）。
+            let size = view.texture().size();
+            let depth = self.ensure_depth(device, size.width, size.height);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("war3-frame3d-terrain-pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -731,7 +760,14 @@ impl Frame3d {
                         store: wgpu::StoreOp::Store,
                     },
                 })],
-                depth_stencil_attachment: None,
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: depth,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0),
+                        store: wgpu::StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,
