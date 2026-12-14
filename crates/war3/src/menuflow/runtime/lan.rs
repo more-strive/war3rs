@@ -1589,10 +1589,12 @@ impl MenuRuntime {
                     // [esi+0x7d0]@0x6f84738a＋锁面 [esi+0x6d0]→1577e0/158440）＝
                     // 〔E18-⑤〕885370 体级＝Warden 模块变换链（345B 6 blocks E8 12
                     // 站：Ordinal_401×2 行 0xd9/0xf0＋memcpy thunk 771a66＋8aec00＋
-                    // 885620＋7bfff0(0x100 表首 0x2df5ce6b @0x6fa68ec0＋4B key
-                    // 0x00010001 @0x6fa68ebc)＋vt slot12＋Ordinal_403×2 行 0xf8/
-                    // 0x102＋885910＋8858e0(1)；WardenClient.cpp imm32 全 .text 恰
-                    // 10 站含本函 4 站；RC4 族形态学登记算法名不裁定）＝〔E18-⑥〕
+                    // 885620＋7bfff0(0x100 表首 0x2df5ce6b @0x6fa68ec0＋4B 值
+                    // 0x00010001 @0x6fa68ebc〔E19-③ 勘正精化＝RC4 仅在 8aec00/
+                    // 885620；7bfff0 实为 RSA-2048 'SIGN' 公钥验签器，6fa68ec0 为
+                    // 模数、6fa68ebc=65537 为公钥指数，EV18 原文不回改〕)＋vt slot12＋
+                    // Ordinal_403×2 行 0xf8/0x102＋885910＋8858e0(1)；
+                    // WardenClient.cpp imm32 全 .text 恰 10 站含本函 4 站）＝〔E18-⑥〕
                     // 885560＝"%02x"×16B→".mod" 模块文件名构造器＋slot1/2 消费体
                     // 定谳（DAT_6fa69030="%02x"/DAT_6fa69038=".mod" 全 .text imm32
                     // 各恰 1 站 {0x6f88557b,0x6f885595} 均在体内；Storm!#578 thunk
@@ -1605,19 +1607,59 @@ impl MenuRuntime {
                     // 845fb0 call [vft+0x90] 与 847860 直调 84fd80 同宿对合）＝
                     // 〔E18-⑧〕0x6f7ab300＝三通道负观察静态零引用孤儿（38B 全形
                     // ＝7ab2d0 去 dtor call 变体；全文件 dword/全 .text E8/E9 恰 0
-                    // ＋adjustor 全谱 83 e9 10 e9 恰 2 对无第三）＝EV18 新沿留接转
-                    // 下一取证窗 {7b28f0 57 臂其余 56 臂逐体深读〔case 0x5e=7b6600
-                    // 已在库 E15 节〕/7abce0 自身上游 callers（transport 注册语境）/
-                    // 7abce0 四伴生原语 {7afb30,7922e0,794840,7b87e0}/885370 四
-                    // callee {885620,8aec00,7bfff0,885910}/8472d0 case4·7 臂
-                    // {850430,850220}/slot36 体 84fd80 体级；注：EV18 沿留所列
-                    // CDataStoreCache<1460> 对 {2522a0,2521a0} 已由 E-0319/
-                    // world_runtime/cache_hashtable/turnsync.rs 在库闭合零重证 join}
-                    // ＝按需取证
+                    // ＋adjustor 全谱 83 e9 10 e9 恰 2 对无第三）＝EV18 新沿留七项由
+                    // 〔EV19 定谳面消费收口〔MENU-W28 R240〕〕段全量落地清账＝
+                    // 〔E19-①〕7abce0 上游注册链静态全贯通（全 .text E8/E9=0∧ev44-f
+                    // callers=[]；全文件 dword 恰 1 站 0x6f7ad407：mov edx,0x17e0
+                    // [6112]＋push 0x6f7abce0＋call 0x6f164970∈FUN_6f7ad060 1308B
+                    // 86bb 非连续 BnetConnect 工作线程；读 DAT_6fbee698 站 0x6f7ad112
+                    // ＋alloc ChatConnUser vft 0x6fa5d314/COL 0x6facd014/TD 0x6fbb5858
+                    // slot0=7ab390；164970 38B ret 0x10→6f1664e0 全 .text E8 恰 4 站；
+                    // 7ad060 唯一引用站 0x6f7b0036∈FUN_6f7afd40 928B E17-⑨ afd40 容器
+                    // mov ecx,7ad060→call 157530 启 "BnetConnect" 线程）＝〔E19-②〕
+                    // 7abce0 四伴生原语全闭（7afb30 95B 读锁 157840(0)→walk [+0x38]
+                    // →152c10 增引用→158460(0) 唯一 caller 7abce0×4 / 7922e0 125B
+                    // 非连续双桶持锁写句柄 (mode!=0?2:0)+(id&1) callers {7abce0×4,
+                    // 7ae980×5} / 794840 39B ret 0xc 成对解码桶锁 [+0x20+(h&1)*0xc]
+                    // 158460(h>=2) callers {7abce0×1,7ae980×5} / 7b87e0 153B 152ac0
+                    // 减引用归 0 写锁 7bbe70 摘链＋ff 12 vft slot0 销毁 callers
+                    // {7abce0,7b8390}）＝〔E19-③〕885370 变换链四 callee 全闭＋勘正
+                    // 精化 E18-⑤（8aec00 107B 非连续 E8=0 唯一 caller 885370@8853c3
+                    // ＝RC4 KSA / 885620 106B E8=0 唯一 caller 885370@8853d0＝RC4 PRGA
+                    // / 7bfff0 348B＋四辅助体 {7bfee0 53B 'SIGN' 0x5349474e, 7bff20
+                    // 200B 非连续 02b6e0/b540/b600 5×SHA-1 IV 写 0xBB 缓冲, 7c01a0 38B
+                    // +7c01d0 123B Storm BigInt #624/#609/#628/#638/#606}＝RSA 公钥
+                    // 验签器 callers 4 站双通道 {30d140(e0213 join),76df00,76e670,
+                    // 885370}，三方指数全=0x10001：885370 2048-bit@6fa68ec0 / op 0x50
+                    // 1024-bit@6fa5d260 / e0213 1024-bit@6f986778 / 885910 644B 非连续
+                    // 唯一 caller 885370@885480＝Warden 反射式内存 PE 装载器：7 KERNEL32
+                    // IAT + memcpy + RLE 解压 + 2B/4B 大端重定位 + 失败回滚 885bb0 与
+                    // E17-④ FreeLibrary 计数对称闭环）＝〔E19-④〕8472d0 case4/7 臂全闭
+                    // （850430 82B RaiseEvent(0x11,188B=u32+0x2e dwords rep movsd)
+                    // callers 4 站双通道 / 850220 24B RaiseEvent(0x0f,4B) ev28-c join
+                    // +callers 5 站双通道）＝〔E19-⑤〕slot36 体 84fd80 全闭（373B 15bb
+                    // ret 0xc 3 栈参〔asm 站 0x6f84fdf0 push [ebp+0x10] 补齐 Ghidra
+                    // 漏显第 3 参，与 845fb0/847860 (2,0,0) 闭合〕；NetProvider.cpp:
+                    // 0x6e6 alloc 8B 挂 [+0x2bc]＋86ec40＋清 [+0x2b8]＋双虚调
+                    // vt+0x1c@fe11/+0x20@fea8；callers 2 站双通道 {847860,8480e0}＝
+                    // NetProvider 会话挂断/清理体）＝〔E19-⑥〕CDataStoreCache<1460>
+                    // {2522a0(24B),2521a0(58B)} E-0319 Q8B-EV5 G8 在库零重证 join 收口
+                    // ＝〔E19-⑦〕7b28f0 其余 56 臂全量体级深读（11566B，非连续仅 0x46/
+                    // 0x51，连 0x5e 全 57 臂闭合；57/57 唯一 caller 在 7b28f0 内；除
+                    // 0x00 外 56/56 首阶解码器全落 0x6f795–798 带；互斥七族
+                    // 2+1+7+5+3+8+30=56：G1 极简{0x00,0x13}/G2 二级子派发 0x44 八子臂
+                    // /G3 认证握手 0x50..56 7b0310 32B SetSessionState·7b0300 16B/G4
+                    // 好友 0x65..69/G5 战队成员 0x7d..7f/G6 复杂业务 8 臂/G7 无锁转发
+                    // 30 臂）＝EV19 新沿留（低优·按需，全属 P3 Battle.net 协议纵深）
+                    // 接转 {0x44 八子臂 {7b3040,7b3140,7b5bc0,7b2fb0,7b3270,7b6530,
+                    // 7b33a0,7b5af0} 逐体 / 7b28f0 首阶解码器 0x6f795–798 字段级 wire
+                    // 布局 / FUN_6f1664e0 异步 TCP 连接池 / 885370 vt slot12 变换体 /
+                    // 7afd40 上层触发点}
                     // ＋勘正销项三笔（E15-② 866b50 空桩/E15-③ 8851b0 析构/
-                    // E15-④ 83da70 正名）＋勘正精化两笔（E16-⑤ 6f0344b0 谓词/
-                    // E16-⑥ 0x6f950b70 名格式串，站值零改）＋消费侧两件维持
-                    // 不裁定（op 0x09/op 0x05）＋(vii)(viii) 运行期维持归他机
+                    // E15-④ 83da70 正名）＋勘正精化三笔（E16-⑤ 6f0344b0 谓词/
+                    // E16-⑥ 0x6f950b70 名格式串/E18-⑤ 885370·7bfff0 RSA-2048 精化，
+                    // 站值零改）＋消费侧两件维持不裁定（op 0x09/op 0x05）＋(vii)(viii)
+                    // 运行期维持归他机（注：7abce0 transport 注册语境已由 E19-① 静态闭）
                     // ＋域外登记维持（game_hud/frame_slot14/layer.rs 0x6f950b70=
                     // delete 并存面归 game_hud 域窗／save 系 FUN_6f04ea50 读法张力
                     // 归 save 域窗；均零触碰）＝产品无网络栈承载纯注记）；切屏 1 挂完成支。

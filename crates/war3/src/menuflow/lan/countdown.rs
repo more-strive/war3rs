@@ -42,7 +42,12 @@
 //! E17 新沿留九件收口＝794ad0 上游 7abce0 会话泵分派器/7b28f0 57 case 臂族
 //! 全枚举/7a1640 上行发送体/8472d0 会话收尾状态分派器/885370 模块变换链/
 //! 885560 "%02x"×16B→".mod" 构造器与 slot1·2 消费体/slot36=84fd80 定谳/
-//! 0x6f7ab300 静态零引用孤儿），本档零新增域）。
+//! 0x6f7ab300 静态零引用孤儿）／MENU-W28 R240 消费增补 EV19＝登记面注记归
+//! runtime/lan.rs GameStarting 客机臂注记块 EV19 段＋glue/w3gs.rs 常量 doc
+//! 对齐（EV19 面＝E18 新沿留七项全清账＝7abce0 上游 BnetConnect 注册链
+//! 7ad060←7afd40/四伴生原语/885370 四 callee＋E18-⑤ RSA-2048 勘正精化/
+//! 8472d0 case4·7/slot36 84fd80 体级/CDataStoreCache<1460> E-0319 join/
+//! 7b28f0 其余 56 臂全量体级七族分类），本档零新增域）。
 //!
 //! 证据契约（纯消费零 REA job；权威面=`docs/evidence/e0341.md` 事实③④＋摘要
 //! `evidence/summaries/menu-ev22-countdown-face.txt`）：

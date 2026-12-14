@@ -266,7 +266,20 @@ pub const OP_STATE_PAIR_50: u8 = 0x50;
 /// 795510 下行装载对偶）；885560＝`"%02x"`×16B→`".mod"` 模块文件名构造器（
 /// 唯一双消费方＝standalone vft slot1/8855b0 查模块＋置 `[edi+0x44]=1` 与
 /// slot2/885510 vt slot9 上报）；885370＝Warden 模块变换链（Ordinal_401/403＋
-/// 7bfff0 0x100 S-box 表/4B key＋vt slot12＋8858e0）。0x50/0x51「状态对」
+/// 8aec00 RC4 KSA/885620 RC4 PRGA＋7bfff0 RSA-2048 `'SIGN'` 验签〔E19-③ 勘正
+/// 精化 E18-⑤ S-box 措辞：`&DAT_6fa68ec0` 为 0x100B 模数、`&DAT_6fa68ebc=
+/// 0x10001` 为公钥指数 e=65537〕＋vt slot12＋885910 反射式内存 PE 装载器＋
+/// 8858e0）。E-0341 增补 EV19 事实E19-①②③⑤⑥⑦：7abce0 上游注册链静态全贯通
+/// ＝`FUN_6f7ad060`（1308B 非连续 `BnetConnect` 工作线程，`push 0x6f7abce0;
+/// call 0x6f164970` 端口 6112=`0x17e0`；`ChatConnUser` vft 0x6fa5d314）←唯一
+/// 引用站 0x6f7b0036∈`FUN_6f7afd40`（928B 启 `"BnetConnect"` 线程）；7abce0
+/// 四伴生原语 `{7afb30,7922e0,794840(ret 0xc 桶锁 +0x20),7b87e0}` 全闭；slot36
+/// 体 `FUN_6f84fd80`（373B `ret 0xc` 3 栈参＝NetProvider 会话挂断/清理体）全闭；
+/// `CDataStoreCache<1460>` `{2522a0,2521a0}` E-0319 Q8B-EV5 G8 零重证 join 收口；
+/// 7b28f0 其余 56 臂全量体级深读（11566B，连 0x5e 全 57 臂闭合；57/57 唯一
+/// caller 在 7b28f0 内；除 0x00 外 56/56 首阶解码器全落 0x6f795–798 带；互斥
+/// 七族 2+1+7+5+3+8+30=56，含 0x44 八子臂与 0x50..56 认证握手状态机 `7b0310`/
+/// `7b0300`）。0x50/0x51「状态对」
 /// 正名＝**Warden 下行数据承载对**（H→C 0x50 wrap [u32][u32]→Client 0x51 臂
 /// →WardenClient blob append/vt 消费/裁剪/冲刷链）；wire 载荷 [u32][u32]
 /// e0325 L169 维持）。

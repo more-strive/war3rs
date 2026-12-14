@@ -27,7 +27,10 @@
 //! E17-①⑤⑧ 精化（站值零改）＋T20 EV17 定谳面机械锚。MENU-W27 R238 消费
 //! 增补 EV18：runtime/lan.rs GameStarting 注记块 EV18 段（E17 沿留九件收口）
 //! ＋glue/w3gs.rs 常量 doc 对齐＋T20 两断言消息 E18-④⑤ 精化（站值零改）
-//! ＋T21 EV18 定谳面机械锚）。
+//! ＋T21 EV18 定谳面机械锚。MENU-W28 R240 消费增补 EV19：runtime/lan.rs
+//! GameStarting 注记块 EV19 段（EV18 新沿留七项全清账）＋glue/w3gs.rs 常量
+//! doc 勘正对齐＋T21 两断言消息 E19-③ 精化（站值零改）＋T22 EV19 定谳面
+//! 机械锚）。
 //!
 //! 权威面＝`docs/evidence/e0341.md` 事实③④＋增补 EV2 事实⑥–⑩＋增补 EV3
 //! 事实⑪–⑯＋增补 EV4 事实⑰–⑳＋增补 EV5 事实㉑–㉗（含勘误裁定一）＋增补 EV6
@@ -39,7 +42,8 @@
 //! （含勘误裁定＝E14-②「三壳三支同宿」推翻＝三体分立）＋增补 EV16 事实
 //! E16-①–⑨（含勘正销项三笔＝866b50 3B 空桩/8851b0 SEH 析构/83da70 正名）＋
 //! 增补 EV17 事实E17-①–⑩（含勘正精化两笔＝6f0344b0 vt slot6 相等谓词/
-//! 0x6f950b70 "%s_V%d" 审计释放名格式串）＋增补 EV18 事实E18-①–⑧；
+//! 0x6f950b70 "%s_V%d" 审计释放名格式串）＋增补 EV18 事实E18-①–⑧＋增补
+//! EV19 事实E19-①–⑦（含勘正精化第三笔＝E18-⑤ 885370/7bfff0 RSA-2048 精化）；
 //! 验收向量＝
 //! `evidence/summaries/menu-ev22-countdown-face.txt`（53/53 PASS 双跑同哈希
 //! `0ac8e21fe4c8a656…`，C 节 tick 体字节锚＋D 节常量族＋E 节注册表锚＋H 节
@@ -74,7 +78,9 @@
 //! ＋`evidence/summaries/e0341ev37-residues.txt`（70/70 PASS 双跑同哈希
 //! `2c6e75e18fafe24ad01f3277f5170c61549e3d7c26a9f0787a5493bca4aa2324`）
 //! ＋`evidence/summaries/e0341ev38-residues.txt`（57/57 PASS 双跑同哈希
-//! `9fd8a78d9bb8b149170fe3a5f416dd5cf9dbefeb76c34357e181d36cd231da42`）；
+//! `9fd8a78d9bb8b149170fe3a5f416dd5cf9dbefeb76c34357e181d36cd231da42`）
+//! ＋`evidence/summaries/e0341ev39-residues.txt`（38/38 PASS 双跑同哈希
+//! `1f37e56b69ea55afe0ddba8c29c023c0236af27328803d22b5a750c62fcee481`）；
 //! 模型来源＝
 //! `evidence/parsers/probe_menu_ev22_countdown_face.py`、
 //! `evidence/parsers/probe_e0341ev2_countdown_followups.py`、
@@ -86,7 +92,8 @@
 //! `evidence/parsers/probe_e0341ev35_residues.py`、
 //! `evidence/parsers/probe_e0341ev36_residues.py`、
 //! `evidence/parsers/probe_e0341ev37_residues.py`、
-//! `evidence/parsers/probe_e0341ev38_residues.py`（EV5/EV6 侧 T9 锚另经消费窗
+//! `evidence/parsers/probe_e0341ev38_residues.py`、
+//! `evidence/parsers/probe_e0341ev39_residues.py`（EV5/EV6 侧 T9 锚另经消费窗
 //! PE 直读对拍脚本核，脚本留 `.local/menu-w15/` 不入仓；EV9 侧 T12 锚同法
 //! 核 31/31，脚本留 `.local/menu-w18/` 不入仓；EV10 侧 T13 锚同法核 41/41，
 //! 脚本留 `.local/menu-w19/` 不入仓；EV11 侧 T14 锚同法核（基线双跑同
@@ -101,7 +108,9 @@
 //! `9a867d751d7156de4f48e32aa2f8c2f5333ea1255648838e3edf1dfa2bbb8357`），
 //! 脚本留 `.local/menu-w26/` 不入仓；EV18 侧 T21 锚同法核（110/110 双跑同
 //! digest `faadf706c530b1dbfa391f78f6a8904c193134b3cecbebe2956d733e50bebc86`），
-//! 脚本留 `.local/menu-w27/` 不入仓）。
+//! 脚本留 `.local/menu-w27/` 不入仓；EV19 侧 T22 锚同法核（136/136 双跑同
+//! digest `d0bd04dbd8c77f82dace941b7f422a2b6347bd081427b16f5773942357e4e4bd`），
+//! 脚本留 `.local/menu-w28/` 不入仓）。
 //! 钉值机械引用／模型逐句转录；期望值机械摘自摘要，不取自本实现输出。
 //!
 //! 登记面边界（E-0341 增补 EV2 后未决④⑤⑥⑧全闭＝定谳、产品仍登记不承载，
@@ -6530,12 +6539,12 @@ fn t21_e0341ev18_verdict_anchors() {
     assert_eq!(
         dw_at(0x6fa6_8ec0),
         0x2df5_ce6b,
-        "(e) 变换参数面 &DAT_6fa68ec0 表首 dword=0x2df5ce6b（0x100 S-box 表）"
+        "(e) 变换参数面 &DAT_6fa68ec0 首 dword=0x2df5ce6b（E19-③ 精化＝RSA-2048 0x100B 模数首 dword；站值零改）"
     );
     assert_eq!(
         dw_at(0x6fa6_8ebc),
         0x0001_0001,
-        "(e) 变换参数面 &DAT_6fa68ebc=0x00010001（4B key 值）"
+        "(e) 变换参数面 &DAT_6fa68ebc=0x00010001（E19-③ 精化＝RSA-2048 公钥指数 e=65537；站值零改）"
     );
 
     // ── (f)（事实E18-⑥）：885560="%02x"×16B→".mod" 构造器＋slot1/2 消费体。
@@ -6716,4 +6725,813 @@ fn t21_e0341ev18_verdict_anchors() {
         vec![(0x6f7a_ac43, 0x6f7a_b2d0), (0x6f85_9523, 0x6f85_9920)],
         "(g) 全 .text adjustor 全谱（83 e9 10 e9）恰 2 对＝无第三 adjustor 指向 0x6f7ab300＝静态零引用孤儿"
     );
+}
+
+/// T22（MENU-W28 R240）：E-0341 增补 EV19 事实E19-①–⑦ 定谳面机械锚（权威面＝
+/// `docs/evidence/e0341.md` 增补 EV19＋摘要 `e0341ev39-residues.txt` 38/38
+/// 同哈希 `1f37e56b…ee481`＋消费探针 136/136 同 digest `d0bd04db…e4bd`）。
+/// 与全节扫描一律机械解码不手抄：
+/// (a) 事实E19-① 7abce0 上游注册链静态全贯通（E8/E9 恰 0＋全文件 dword 恰 1 站
+///     0x6f7ad407∈7ad060 BnetConnect 工作线程＋port 0x17e0=6112＋164970 38B
+///     与全 .text E8 恰 4 站＋DAT_6fbee698/锁-0x20 站＋ChatConnUser RTTI＋
+///     7ad060 唯一引用站 0x6f7b0036∈7afd40 启 "BnetConnect" 线程）；
+/// (b) 事实E19-② 7abce0 四伴生原语 {7afb30, 7922e0, 794840, 7b87e0} 体级 E8/
+///     全形/虚调 ff 12 与全 .text E8 callers 普查；
+/// (c) 事实E19-③ 885370 四 callee {8aec00, 885620, 7bfff0+四 RSA 辅助体,
+///     885910 反射式内存 PE 装载器}＋三方 RSA 公钥指数全 0x10001（勘正精化
+///     E18-⑤ S-box 措辞）＋5×Storm BigInt IAT 与 7×KERNEL32 IAT 走链实证；
+/// (d) 事实E19-④ 8472d0 case4/7 臂 {850430, 850220} 体级与 callers 双通道；
+/// (e) 事实E19-⑤ slot36 体 FUN_6f84fd80（373B ret 0xc＋push [ebp+0x10] 补齐
+///     第 3 参＋E8 8 站＋双虚调 vt+0x1c/+0x20＋NetProvider.cpp:0x6e6＋callers
+///     2 站双通道）；
+/// (f) 事实E19-⑥ CDataStoreCache<1460> 对 {2522a0(24B), 2521a0(58B)} E-0319
+///     在库零重证 join 字节复钉；
+/// (g) 事实E19-⑦ 7b28f0 57/57 臂唯一 caller 定理（全落 [0x6f7b28f0,0x6f7b2e35]）
+///     ＋G1 {0x00,0x13} 全形＋G2 0x44 八子臂 E8 与尾 04de90＋G3 7b0310/7b0300
+///     状态机原语＋G4/G5/G6/G7 七枚 RTTI 标签串。
+#[test]
+fn t22_e0341ev19_verdict_anchors() {
+    let dll_path = Path::new(CORPUS).join("Game.dll");
+    let raw = std::fs::read(&dll_path).expect("read Game.dll");
+    assert_eq!(
+        hex(&sha256(&raw)),
+        GAME_DLL_SHA256,
+        "基准哈希（E-0341 档头）"
+    );
+    let pe = PeImage::parse(&raw).expect("parse Game.dll");
+    let img_base = pe.image_base();
+    let text_sec = pe.section(".text").expect(".text section");
+    let text_va = img_base.wrapping_add(text_sec.virtual_address);
+    let text_start = text_sec.raw_pointer as usize;
+    let text_len = (text_sec.virtual_size.min(text_sec.raw_size)) as usize;
+    let text_bytes = &raw[text_start..text_start + text_len];
+
+    let read_at = |va: u32, n: usize| -> Vec<u8> {
+        let rva = pe
+            .va_to_rva(va)
+            .unwrap_or_else(|| panic!("VA {va:#x} below image base"));
+        pe.read(rva, n)
+            .unwrap_or_else(|| panic!("RVA {rva:#x} unmapped"))
+            .to_vec()
+    };
+    let dw_at = |va: u32| -> u32 {
+        let b = read_at(va, 4);
+        u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+    };
+    let cstr_at = |va: u32| -> String {
+        let rva = pe
+            .va_to_rva(va)
+            .unwrap_or_else(|| panic!("VA {va:#x} below image base"));
+        let mut out = Vec::new();
+        let mut off = 0u32;
+        loop {
+            let b = pe
+                .read(rva + off, 1)
+                .unwrap_or_else(|| panic!("RVA {:#x} unmapped", rva + off))[0];
+            if b == 0 {
+                break;
+            }
+            out.push(b);
+            off += 1;
+            assert!(off <= 256, "cstr at {va:#x} exceeded 256B");
+        }
+        String::from_utf8(out).expect("ascii cstr")
+    };
+    let e8_target = |station: u32| -> u32 {
+        let b = read_at(station, 5);
+        assert_eq!(b[0], 0xE8, "{station:#x} 非 E8 call");
+        let rel = i32::from_le_bytes([b[1], b[2], b[3], b[4]]);
+        station.wrapping_add(5).wrapping_add(rel as u32)
+    };
+    let text_e8_census = |target: u32| -> Vec<u32> {
+        let mut out = Vec::new();
+        for k in 0..text_bytes.len().saturating_sub(4) {
+            if text_bytes[k] == 0xE8 {
+                let rel = i32::from_le_bytes([
+                    text_bytes[k + 1],
+                    text_bytes[k + 2],
+                    text_bytes[k + 3],
+                    text_bytes[k + 4],
+                ]);
+                let st = text_va.wrapping_add(k as u32);
+                if st.wrapping_add(5).wrapping_add(rel as u32) == target {
+                    out.push(st);
+                }
+            }
+        }
+        out
+    };
+    let text_e9_census = |target: u32| -> Vec<u32> {
+        let mut out = Vec::new();
+        for k in 0..text_bytes.len().saturating_sub(4) {
+            if text_bytes[k] == 0xE9 {
+                let rel = i32::from_le_bytes([
+                    text_bytes[k + 1],
+                    text_bytes[k + 2],
+                    text_bytes[k + 3],
+                    text_bytes[k + 4],
+                ]);
+                let st = text_va.wrapping_add(k as u32);
+                if st.wrapping_add(5).wrapping_add(rel as u32) == target {
+                    out.push(st);
+                }
+            }
+        }
+        out
+    };
+    let dword_census_all = |val: u32| -> Vec<u32> {
+        let pat = val.to_le_bytes();
+        let mut out = Vec::new();
+        for sec in pe.sections() {
+            let start = sec.raw_pointer as usize;
+            let len = (sec.virtual_size.min(sec.raw_size)) as usize;
+            let seg = &raw[start..start + len];
+            let sec_va = img_base.wrapping_add(sec.virtual_address);
+            for k in 0..seg.len().saturating_sub(3) {
+                if seg[k..k + 4] == pat {
+                    out.push(sec_va.wrapping_add(k as u32));
+                }
+            }
+        }
+        out
+    };
+
+    // PE 导入目录直读（头字段直读 raw 文件字节，表走链 RVA+base，循 PeImage::read 口径）。
+    let pe_off = u32::from_le_bytes([raw[0x3c], raw[0x3d], raw[0x3e], raw[0x3f]]) as usize;
+    let imp_rva = u32::from_le_bytes([
+        raw[pe_off + 0x80],
+        raw[pe_off + 0x81],
+        raw[pe_off + 0x82],
+        raw[pe_off + 0x83],
+    ]);
+    let mut iat_map = std::collections::HashMap::<u32, String>::new();
+    let mut desc_va = img_base.wrapping_add(imp_rva);
+    loop {
+        let ot = dw_at(desc_va);
+        let nrva = dw_at(desc_va + 12);
+        let ft = dw_at(desc_va + 16);
+        if ot == 0 && nrva == 0 && ft == 0 {
+            break;
+        }
+        let dll = cstr_at(img_base.wrapping_add(nrva));
+        let thunk_base = img_base.wrapping_add(if ot != 0 { ot } else { ft });
+        let mut idx = 0u32;
+        loop {
+            let v = dw_at(thunk_base + idx * 4);
+            if v == 0 {
+                break;
+            }
+            let slot = img_base.wrapping_add(ft) + idx * 4;
+            let sym = if (v & 0x8000_0000) != 0 {
+                format!("{dll}!#{}", v & 0xFFFF)
+            } else {
+                format!("{dll}!{}", cstr_at(img_base.wrapping_add(v) + 2))
+            };
+            iat_map.insert(slot, sym);
+            idx += 1;
+        }
+        desc_va += 20;
+    }
+
+    // ── (a)（事实E19-①）：7abce0 上游注册链→7ad060 (BnetConnect)←7afd40。
+    assert!(
+        text_e8_census(0x6f7a_bce0).is_empty(),
+        "(a) 7abce0 全 .text E8 恰 0 站（纯回调注册入路）"
+    );
+    assert!(
+        text_e9_census(0x6f7a_bce0).is_empty(),
+        "(a) 7abce0 全 .text E9 恰 0 站"
+    );
+    assert_eq!(
+        dword_census_all(0x6f7a_bce0),
+        vec![0x6f7a_d407],
+        "(a) 7abce0 全文件 dword census 恰 1 站 0x6f7ad407∈FUN_6f7ad060"
+    );
+    assert_eq!(
+        read_at(0x6f7a_d3fc, 5),
+        vec![0xBA, 0xE0, 0x17, 0x00, 0x00],
+        "(a) 7ad060 注册站窗 0x6f7ad3fc mov edx,0x17e0（端口 6112）"
+    );
+    assert_eq!(
+        read_at(0x6f7a_d406, 10),
+        vec![0x68, 0xE0, 0xBC, 0x7A, 0x6F, 0xE8, 0x60, 0x75, 0x9B, 0xFF],
+        "(a) 7ad060 注册站窗 0x6f7ad406 push 0x6f7abce0 + call 0x6f164970"
+    );
+    assert_eq!(
+        e8_target(0x6f7a_d40b),
+        0x6f16_4970,
+        "(a) 7ad060 0x6f7ad40b→FUN_6f164970"
+    );
+    assert_eq!(
+        read_at(0x6f7a_d112, 7),
+        vec![0x8B, 0x0C, 0xB5, 0x98, 0xE6, 0xBE, 0x6F],
+        "(a) 7ad060 站 0x6f7ad112 读 DAT_6fbee698（E17-⑨ 76 容器 join）"
+    );
+    assert_eq!(
+        read_at(0x6f7a_d106, 7),
+        vec![0x8D, 0x0C, 0xB5, 0x78, 0xE6, 0xBE, 0x6F],
+        "(a) 7ad060 站 0x6f7ad106 桶锁 lea ecx,[esi*4+0x6fbee678]（DAT_6fbee698−0x20）"
+    );
+    let col_ccu = dw_at(0x6fa5_d314 - 4);
+    assert_eq!(
+        col_ccu, 0x6fac_d014,
+        "(a) ChatConnUser vft−4 COL=0x6facd014"
+    );
+    let td_ccu = dw_at(col_ccu + 12);
+    assert_eq!(td_ccu, 0x6fbb_5858, "(a) ChatConnUser COL+12 TD=0x6fbb5858");
+    assert_eq!(
+        cstr_at(td_ccu + 8),
+        ".?AUChatConnUser@BattleNetChat@BattleNet@@",
+        "(a) ChatConnUser TD 名"
+    );
+    assert_eq!(
+        dw_at(0x6fa5_d314),
+        0x6f7a_b390,
+        "(a) ChatConnUser vft slot0=0x6f7ab390"
+    );
+    assert_eq!(
+        read_at(0x6f16_4970, 38),
+        vec![
+            0x55, 0x8B, 0xEC, 0x8B, 0xC1, 0x8B, 0x0D, 0x20, 0x35, 0xBE, 0x6F, 0x85, 0xC9, 0x74,
+            0x13, 0xFF, 0x75, 0x14, 0xFF, 0x75, 0x10, 0xFF, 0x75, 0x0C, 0xFF, 0x75, 0x08, 0x52,
+            0x50, 0xE8, 0x4E, 0x1B, 0x00, 0x00, 0x5D, 0xC2, 0x10, 0x00,
+        ],
+        "(a) FUN_6f164970 38B ret 0x10 全形（DAT_6fbe3520 门→FUN_6f1664e0）"
+    );
+    assert_eq!(
+        e8_target(0x6f16_498d),
+        0x6f16_64e0,
+        "(a) FUN_6f164970 0x6f16498d→FUN_6f1664e0"
+    );
+    assert_eq!(
+        text_e8_census(0x6f16_4970),
+        vec![0x6f7a_d40b, 0x6f7a_f477, 0x6f84_7f10, 0x6f84_b2d0],
+        "(a) FUN_6f164970 全 .text E8 恰 4 站"
+    );
+    assert!(
+        text_e8_census(0x6f7a_d060).is_empty() && text_e9_census(0x6f7a_d060).is_empty(),
+        "(a) FUN_6f7ad060 全 .text E8/E9 恰 0 站"
+    );
+    assert_eq!(
+        dword_census_all(0x6f7a_d060),
+        vec![0x6f7b_0036],
+        "(a) FUN_6f7ad060 全文件 dword census 恰 1 站 0x6f7b0036∈FUN_6f7afd40"
+    );
+    assert_eq!(
+        read_at(0x6f7b_0023, 5),
+        vec![0x68, 0xA8, 0xD5, 0xA5, 0x6F],
+        "(a) 7afd40 0x6f7b0023 push 0x6fa5d5a8"
+    );
+    assert_eq!(
+        cstr_at(0x6fa5_d5a8),
+        "BnetConnect",
+        "(a) 0x6fa5d5a8 线程名=\"BnetConnect\""
+    );
+    assert_eq!(
+        read_at(0x6f7b_0035, 10),
+        vec![0xB9, 0x60, 0xD0, 0x7A, 0x6F, 0xE8, 0xF1, 0x74, 0x9A, 0xFF],
+        "(a) 7afd40 0x6f7b0035 mov ecx,0x6f7ad060 + call 0x6f157530"
+    );
+    assert_eq!(
+        e8_target(0x6f7b_003a),
+        0x6f15_7530,
+        "(a) 7afd40 0x6f7b003a→FUN_6f157530 启 BnetConnect 线程"
+    );
+
+    // ── (b)（事实E19-②）：7abce0 四伴生原语 {7afb30, 7922e0, 794840, 7b87e0}。
+    for (st, tgt) in [
+        (0x6f7a_fb49u32, 0x6f15_7840u32),
+        (0x6f7a_fb66, 0x6f15_8460),
+        (0x6f7a_fb77, 0x6f15_2c10),
+        (0x6f7a_fb81, 0x6f15_8460),
+    ] {
+        assert_eq!(e8_target(st), tgt, "(b) 7afb30 E8 站 {st:#x}→{tgt:#x}");
+    }
+    assert_eq!(
+        text_e8_census(0x6f7a_fb30),
+        vec![0x6f7a_bd25, 0x6f7a_bd67, 0x6f7a_bdb0, 0x6f7a_bdeb],
+        "(b) 7afb30 全 .text E8 恰 4 站均在 7abce0 内"
+    );
+    assert_eq!(
+        e8_target(0x6f79_2308),
+        0x6f15_7840,
+        "(b) 7922e0 加锁 157840"
+    );
+    assert_eq!(
+        e8_target(0x6f79_2330),
+        0x6f15_8460,
+        "(b) 7922e0 未命中解锁 158460"
+    );
+    assert_eq!(
+        text_e8_census(0x6f79_22e0),
+        vec![
+            0x6f7a_bd46,
+            0x6f7a_bd88,
+            0x6f7a_bdd1,
+            0x6f7a_be08,
+            0x6f7a_ea2f,
+            0x6f7a_ea95,
+            0x6f7a_ec04,
+            0x6f7a_ecd0,
+            0x6f7a_ef43,
+        ],
+        "(b) 7922e0 全 .text E8 恰 9 站（7abce0×4＋7ae980×5）"
+    );
+    assert_eq!(
+        read_at(0x6f79_4840, 39),
+        vec![
+            0x55, 0x8B, 0xEC, 0x8B, 0x55, 0x08, 0x83, 0xFA, 0xFF, 0x74, 0x18, 0x83, 0xFA, 0x02,
+            0x1B, 0xC0, 0x83, 0xE2, 0x01, 0x40, 0x50, 0x8D, 0x04, 0x52, 0x8D, 0x0C, 0x81, 0x83,
+            0xC1, 0x20, 0xE8, 0xFD, 0x3B, 0x9C, 0xFF, 0x5D, 0xC2, 0x0C, 0x00,
+        ],
+        "(b) 794840 39B ret 0xc 全形（解码桶锁 [+0x20+(h&1)*0xc]→158460）"
+    );
+    assert_eq!(
+        e8_target(0x6f79_485e),
+        0x6f15_8460,
+        "(b) 794840 解锁 158460"
+    );
+    assert_eq!(
+        text_e8_census(0x6f79_4840),
+        vec![
+            0x6f7a_be39,
+            0x6f7a_ea61,
+            0x6f7a_eabb,
+            0x6f7a_ec44,
+            0x6f7a_ed0a,
+            0x6f7a_ef63,
+        ],
+        "(b) 794840 全 .text E8 恰 6 站（7abce0×1＋7ae980×5）"
+    );
+    for (st, tgt) in [
+        (0x6f7b_87f9u32, 0x6f15_2ac0u32),
+        (0x6f7b_8816, 0x6f15_7840),
+        (0x6f7b_8833, 0x6f15_8460),
+        (0x6f7b_884c, 0x6f7b_be70),
+        (0x6f7b_885e, 0x6f15_8460),
+    ] {
+        assert_eq!(e8_target(st), tgt, "(b) 7b87e0 E8 站 {st:#x}→{tgt:#x}");
+    }
+    assert_eq!(
+        read_at(0x6f7b_886c, 2),
+        vec![0xFF, 0x12],
+        "(b) 7b87e0 0x6f7b886c ff 12 call [edx]（vft slot0 销毁）"
+    );
+    assert_eq!(
+        text_e8_census(0x6f7b_87e0),
+        vec![0x6f7a_be44, 0x6f7b_83af],
+        "(b) 7b87e0 全 .text E8 恰 2 站（7abce0/7b8390）"
+    );
+
+    // ── (c)（事实E19-③）：885370 四 callee＋RSA-2048 勘正精化＋反射式 PE 装载器。
+    assert_eq!(
+        text_e8_census(0x6f8a_ec00),
+        vec![0x6f88_53c3],
+        "(c) 8aec00 RC4 KSA 唯一 caller 885370@0x6f8853c3"
+    );
+    assert_eq!(
+        text_e8_census(0x6f88_5620),
+        vec![0x6f88_53d0],
+        "(c) 885620 RC4 PRGA 唯一 caller 885370@0x6f8853d0"
+    );
+    assert_eq!(
+        text_e8_census(0x6f7b_fff0),
+        vec![0x6f30_d238, 0x6f76_df7e, 0x6f76_e6ec, 0x6f88_53f0],
+        "(c) 7bfff0 RSA 验签器全 .text E8 恰 4 站（30d140/76df00/76e670/885370）"
+    );
+    for (st, tgt) in [
+        (0x6f7c_0030u32, 0x6f7b_fee0u32),
+        (0x6f7c_003f, 0x6f77_20d0),
+        (0x6f7c_004d, 0x6f77_16ba),
+        (0x6f7c_0068, 0x6f7b_ff20),
+        (0x6f7c_006f, 0x6f77_20d0),
+        (0x6f7c_0083, 0x6f77_1a66),
+        (0x6f7c_008f, 0x6f81_91b4),
+        (0x6f7c_0098, 0x6f81_91b4),
+        (0x6f7c_00b4, 0x6f7c_01a0),
+        (0x6f7c_00be, 0x6f7c_01d0),
+        (0x6f7c_0117, 0x6f81_91ae),
+        (0x6f7c_011f, 0x6f81_91ae),
+        (0x6f7c_0141, 0x6f77_1125),
+    ] {
+        assert_eq!(e8_target(st), tgt, "(c) 7bfff0 E8 站 {st:#x}→{tgt:#x}");
+    }
+    assert_eq!(
+        read_at(0x6f7b_fee0, 53),
+        vec![
+            0x55, 0x8B, 0xEC, 0x8B, 0x45, 0x0C, 0x56, 0x8B, 0x75, 0x08, 0x57, 0x8B, 0xFA, 0x2B,
+            0xFE, 0x83, 0xC7, 0xFC, 0x89, 0x38, 0x8D, 0x46, 0x04, 0x3B, 0xD0, 0x72, 0x12, 0x33,
+            0xC0, 0x81, 0x3C, 0x0F, 0x4E, 0x47, 0x49, 0x53, 0x5F, 0x0F, 0x94, 0xC0, 0x5E, 0x5D,
+            0xC2, 0x08, 0x00, 0x5F, 0x33, 0xC0, 0x5E, 0x5D, 0xC2, 0x08, 0x00,
+        ],
+        "(c) 7bfee0 53B 全形：检查尾标 0x5349474e ('SIGN' 小端 4e474953)"
+    );
+    for (st, tgt) in [
+        (0x6f7b_ff4cu32, 0x6f02_b6e0u32),
+        (0x6f7b_ff65, 0x6f02_b540),
+        (0x6f7b_ff77, 0x6f02_b540),
+        (0x6f7b_ff89, 0x6f12_0634),
+        (0x6f7b_ff95, 0x6f81_914e),
+        (0x6f7b_ffc9, 0x6f02_b540),
+        (0x6f7b_ffda, 0x6f02_b600),
+        (0x6f7b_ffe4, 0x6f77_1125),
+    ] {
+        assert_eq!(e8_target(st), tgt, "(c) 7bff20 E8 站 {st:#x}→{tgt:#x}");
+    }
+    assert_eq!(
+        vec![
+            dw_at(0x6f02_b6f0),
+            dw_at(0x6f02_b6f7),
+            dw_at(0x6f02_b6fe),
+            dw_at(0x6f02_b705),
+            dw_at(0x6f02_b70c),
+        ],
+        vec![
+            0x6745_2301,
+            0xEFCD_AB89,
+            0x98BA_DCFE,
+            0x1032_5476,
+            0xC3D2_E1F0
+        ],
+        "(c) 6f02b6e0 5×标准 SHA-1 IV 铁证"
+    );
+    assert_eq!(
+        e8_target(0x6f7c_01ae),
+        0x6f81_91c0,
+        "(c) 7c01a0 E8 1→SBig#609"
+    );
+    assert_eq!(
+        e8_target(0x6f7c_01bc),
+        0x6f81_91c0,
+        "(c) 7c01a0 E8 2→SBig#609"
+    );
+    for (st, tgt) in [
+        (0x6f7c_01dfu32, 0x6f81_91b4u32),
+        (0x6f7c_01ef, 0x6f81_91c0),
+        (0x6f7c_01f8, 0x6f81_91b4),
+        (0x6f7c_0208, 0x6f81_91c6),
+        (0x6f7c_0216, 0x6f81_91cc),
+        (0x6f7c_022a, 0x6f77_16ba),
+        (0x6f7c_0235, 0x6f81_91ae),
+        (0x6f7c_023d, 0x6f81_91ae),
+    ] {
+        assert_eq!(e8_target(st), tgt, "(c) 7c01d0 E8 站 {st:#x}→{tgt:#x}");
+    }
+    for (va, slot, api) in [
+        (0x6f81_91b4u32, 0x6f94_e660u32, "Storm.dll!#624"),
+        (0x6f81_91ae, 0x6f94_e664, "Storm.dll!#606"),
+        (0x6f81_91c0, 0x6f94_e5d4, "Storm.dll!#609"),
+        (0x6f81_91c6, 0x6f94_e5d0, "Storm.dll!#628"),
+        (0x6f81_91cc, 0x6f94_e5cc, "Storm.dll!#638"),
+    ] {
+        assert_eq!(
+            read_at(va, 2),
+            vec![0xFF, 0x25],
+            "(c) SBig thunk {va:#x} ff 25"
+        );
+        assert_eq!(dw_at(va + 2), slot, "(c) SBig thunk {va:#x} slot={slot:#x}");
+        assert_eq!(
+            iat_map.get(&slot).map(String::as_str),
+            Some(api),
+            "(c) SBig IAT {slot:#x}={api}"
+        );
+    }
+    assert_eq!(
+        dw_at(0x6fa6_8ebc),
+        0x0001_0001,
+        "(c) RSA-2048 885370 e=65537"
+    );
+    assert_eq!(
+        read_at(0x6fa6_8ec0, 8),
+        vec![0x6B, 0xCE, 0xF5, 0x2D, 0x2A, 0x7D, 0x7A, 0x67],
+        "(c) RSA-2048 885370 模数首 8B @0x6fa68ec0"
+    );
+    assert_eq!(
+        dw_at(0x6fa5_d25c),
+        0x0001_0001,
+        "(c) RSA-1024 op 0x50 e=65537"
+    );
+    assert_eq!(
+        read_at(0x6fa5_d260, 8),
+        vec![0xD5, 0xA3, 0xD6, 0xAB, 0x0F, 0x0D, 0xC5, 0x0F],
+        "(c) RSA-1024 op 0x50 模数首 8B @0x6fa5d260"
+    );
+    assert_eq!(
+        dw_at(0x6f98_67f8),
+        0x0001_0001,
+        "(c) RSA-1024 e0213 e=65537"
+    );
+    assert_eq!(
+        read_at(0x6f98_6778, 8),
+        vec![0x43, 0x8A, 0x2B, 0x3D, 0xD4, 0x97, 0xCC, 0x2A],
+        "(c) RSA-1024 e0213 模数首 8B @0x6f986778"
+    );
+    assert_eq!(
+        text_e8_census(0x6f88_5910),
+        vec![0x6f88_5480],
+        "(c) 885910 反射式内存 PE 装载器唯一 caller 885370@0x6f885480"
+    );
+    assert_eq!(e8_target(0x6f88_59d5), 0x6f77_1a66, "(c) 885910 memcpy 站");
+    assert_eq!(
+        e8_target(0x6f88_5b8a),
+        0x6f88_5bb0,
+        "(c) 885910 失败回滚 885bb0"
+    );
+    for (st, slot, api) in [
+        (0x6f88_5968u32, 0x6f94_e270u32, "KERNEL32.dll!VirtualAlloc"),
+        (0x6f88_5a84, 0x6f94_e170, "KERNEL32.dll!LoadLibraryA"),
+        (0x6f88_5aac, 0x6f94_e168, "KERNEL32.dll!GetProcAddress"),
+        (0x6f88_5abf, 0x6f94_e168, "KERNEL32.dll!GetProcAddress"),
+        (0x6f88_5b03, 0x6f94_e0f4, "KERNEL32.dll!VirtualProtect"),
+        (0x6f88_5b15, 0x6f94_e16c, "KERNEL32.dll!GetCurrentProcess"),
+        (
+            0x6f88_5b1c,
+            0x6f94_e274,
+            "KERNEL32.dll!FlushInstructionCache",
+        ),
+        (0x6f88_5b4e, 0x6f94_e26c, "KERNEL32.dll!VirtualFree"),
+    ] {
+        assert_eq!(
+            read_at(st, 2),
+            vec![0xFF, 0x15],
+            "(c) 885910 间接调用 {st:#x} ff 15"
+        );
+        assert_eq!(
+            dw_at(st + 2),
+            slot,
+            "(c) 885910 间接调用 {st:#x} slot={slot:#x}"
+        );
+        assert_eq!(
+            iat_map.get(&slot).map(String::as_str),
+            Some(api),
+            "(c) 885910 KERNEL32 IAT {slot:#x}={api}"
+        );
+    }
+
+    // ── (d)（事实E19-④）：8472d0 case4/7 臂 {850430, 850220}。
+    assert_eq!(
+        e8_target(0x6f85_046b),
+        0x6f84_c000,
+        "(d) 850430→84c000 RaiseEvent(0x11)"
+    );
+    assert_eq!(e8_target(0x6f85_0477), 0x6f77_1125, "(d) 850430 cookie 站");
+    assert_eq!(
+        read_at(0x6f85_044c, 5),
+        vec![0xB9, 0x2E, 0x00, 0x00, 0x00],
+        "(d) 850430 mov ecx,0x2e（46 dwords=184B）"
+    );
+    assert_eq!(
+        read_at(0x6f85_0464, 4),
+        vec![0xF3, 0xA5, 0x50, 0x6A],
+        "(d) 850430 rep movsd + push eax + push 0x11"
+    );
+    assert_eq!(
+        text_e8_census(0x6f85_0430),
+        vec![0x6f84_7330, 0x6f84_7b76, 0x6f84_7be2, 0x6f84_8878],
+        "(d) 850430 全 .text E8 恰 4 站双通道"
+    );
+    assert_eq!(
+        read_at(0x6f85_0220, 24),
+        vec![
+            0x55, 0x8B, 0xEC, 0x8B, 0x45, 0x08, 0x89, 0x45, 0x08, 0x8D, 0x45, 0x08, 0x50, 0x6A,
+            0x0F, 0xE8, 0x8C, 0xB8, 0xFF, 0xFF, 0x5D, 0xC2, 0x04, 0x00,
+        ],
+        "(d) 850220 24B 全形（RaiseEvent(0x0f, &u32)）"
+    );
+    assert_eq!(
+        text_e8_census(0x6f85_0220),
+        vec![
+            0x6f84_7375,
+            0x6f84_7fba,
+            0x6f84_80af,
+            0x6f84_8187,
+            0x6f84_82a8
+        ],
+        "(d) 850220 全 .text E8 恰 5 站双通道"
+    );
+
+    // ── (e)（事实E19-⑤）：slot36 体 FUN_6f84fd80。
+    assert_eq!(
+        read_at(0x6f84_fef2, 3),
+        vec![0xC2, 0x0C, 0x00],
+        "(e) 84fd80 尾 ret 0xc（3 栈参）"
+    );
+    assert_eq!(
+        read_at(0x6f84_fdf0, 3),
+        vec![0xFF, 0x75, 0x10],
+        "(e) 84fd80 0x6f84fdf0 push [ebp+0x10]（补齐 Ghidra 漏显第 3 参）"
+    );
+    for (st, tgt) in [
+        (0x6f84_fdbcu32, 0x6f85_25b0u32),
+        (0x6f84_fe33, 0x6f12_0628),
+        (0x6f84_fe5b, 0x6f15_7050),
+        (0x6f84_fe75, 0x6f86_ec40),
+        (0x6f84_fe8c, 0x6f85_25b0),
+        (0x6f84_fe93, 0x6f85_2110),
+        (0x6f84_feae, 0x6f85_23c0),
+        (0x6f84_feea, 0x6f77_1125),
+    ] {
+        assert_eq!(e8_target(st), tgt, "(e) 84fd80 E8 站 {st:#x}→{tgt:#x}");
+    }
+    assert_eq!(
+        read_at(0x6f84_fe11, 3),
+        vec![0xFF, 0x50, 0x1C],
+        "(e) 84fd80 0x6f84fe11 call [eax+0x1c]（vt slot7）"
+    );
+    assert_eq!(
+        read_at(0x6f84_fea8, 3),
+        vec![0xFF, 0x50, 0x20],
+        "(e) 84fd80 0x6f84fea8 call [eax+0x20]（vt slot8）"
+    );
+    assert_eq!(
+        cstr_at(0x6fa6_7804),
+        "NetProvider.cpp",
+        "(e) 0x6fa67804 文件名串"
+    );
+    assert_eq!(
+        read_at(0x6f84_fe27, 10),
+        vec![0x68, 0xE6, 0x06, 0x00, 0x00, 0x68, 0x04, 0x78, 0xA6, 0x6F],
+        "(e) 84fd80 NetProvider.cpp:0x6e6 alloc 8B"
+    );
+    assert_eq!(
+        text_e8_census(0x6f84_fd80),
+        vec![0x6f84_7875, 0x6f84_81f5],
+        "(e) 84fd80 全 .text E8 恰 2 站（847860/8480e0）"
+    );
+
+    // ── (f)（事实E19-⑥）：CDataStoreCache<1460> 对 {2522a0, 2521a0} E-0319 join。
+    assert_eq!(
+        read_at(0x6f25_22a0, 24),
+        vec![
+            0x55, 0x8B, 0xEC, 0x8B, 0x45, 0x08, 0x83, 0xC1, 0x18, 0x89, 0x08, 0x8B, 0x45, 0x10,
+            0xC7, 0x00, 0xB4, 0x05, 0x00, 0x00, 0x5D, 0xC2, 0x0C, 0x00,
+        ],
+        "(f) 2522a0 24B ret 0xc 全形（*out_cap=0x5b4=1460；E-0319 Q8B-EV5 G8 join）"
+    );
+    assert_eq!(
+        read_at(0x6f25_21a0, 58),
+        vec![
+            0x55, 0x8B, 0xEC, 0x56, 0x8B, 0x75, 0x08, 0x8D, 0x41, 0x18, 0x8B, 0x16, 0x3B, 0xD0,
+            0x74, 0x16, 0x85, 0xD2, 0x74, 0x12, 0x6A, 0x00, 0x68, 0x0A, 0x01, 0x00, 0x00, 0x68,
+            0x38, 0x2C, 0x95, 0x6F, 0x52, 0xE8, 0x08, 0xE4, 0xEC, 0xFF, 0x8B, 0x45, 0x10, 0xC7,
+            0x06, 0x00, 0x00, 0x00, 0x00, 0x5E, 0xC7, 0x00, 0x00, 0x00, 0x00, 0x00, 0x5D, 0xC2,
+            0x0C, 0x00,
+        ],
+        "(f) 2521a0 58B ret 0xc 全形（Storm!#403 CDataStore.h:0x10a；E-0319 Q8B-EV5 G8 join）"
+    );
+
+    // ── (g)（事实E19-⑦）：57/57 唯一 caller 定理＋G1..G7 代表锚。
+    let arms57: [u32; 57] = [
+        0x6f7b_5f10,
+        0x6f7b_54f0,
+        0x6f7b_4da0,
+        0x6f7b_56d0,
+        0x6f7b_4160,
+        0x6f7b_4f50,
+        0x6f7b_4210,
+        0x6f7b_5bf0,
+        0x6f7b_6240,
+        0x6f7b_5f20,
+        0x6f7b_6070,
+        0x6f7b_5850,
+        0x6f7b_5790,
+        0x6f7b_5f60,
+        0x6f7b_42a0,
+        0x6f7b_6000,
+        0x6f7b_5ab0,
+        0x6f7b_5910,
+        0x6f7b_5c70,
+        0x6f7b_4ed0,
+        0x6f7b_4e50,
+        0x6f7b_6130,
+        0x6f7b_3f40,
+        0x6f7b_3aa0,
+        0x6f7b_3740,
+        0x6f7b_3850,
+        0x6f7b_3960,
+        0x6f7b_3490,
+        0x6f7b_3650,
+        0x6f7b_6600,
+        0x6f7b_6380,
+        0x6f7b_62b0,
+        0x6f7b_6310,
+        0x6f7b_6480,
+        0x6f7b_6420,
+        0x6f7b_50d0,
+        0x6f7b_5440,
+        0x6f7b_4f80,
+        0x6f7b_53c0,
+        0x6f7b_52c0,
+        0x6f7b_45d0,
+        0x6f7b_43b0,
+        0x6f7b_44a0,
+        0x6f7b_4460,
+        0x6f7b_4420,
+        0x6f7b_42f0,
+        0x6f7b_4d60,
+        0x6f7b_4b40,
+        0x6f7b_4ca0,
+        0x6f7b_4b80,
+        0x6f7b_4c60,
+        0x6f7b_4670,
+        0x6f7b_46f0,
+        0x6f7b_48c0,
+        0x6f7b_49c0,
+        0x6f7b_4340,
+        0x6f7b_4ce0,
+    ];
+    let mut arm_sites = std::collections::HashMap::<u32, Vec<u32>>::new();
+    for &va in &arms57 {
+        arm_sites.insert(va, Vec::new());
+    }
+    for k in 0..text_bytes.len().saturating_sub(4) {
+        if text_bytes[k] == 0xE8 {
+            let rel = i32::from_le_bytes([
+                text_bytes[k + 1],
+                text_bytes[k + 2],
+                text_bytes[k + 3],
+                text_bytes[k + 4],
+            ]);
+            let st = text_va.wrapping_add(k as u32);
+            let tgt = st.wrapping_add(5).wrapping_add(rel as u32);
+            if let Some(xs) = arm_sites.get_mut(&tgt) {
+                xs.push(st);
+            }
+        }
+    }
+    for &va in &arms57 {
+        let xs = &arm_sites[&va];
+        assert!(
+            xs.len() == 1 && (0x6f7b_28f0..=0x6f7b_2e35).contains(&xs[0]),
+            "(g) 57/57 唯一 caller 定理：{va:#x} 实测 E8 站={xs:?} 须恰 1 站且∈[0x6f7b28f0,0x6f7b2e35]"
+        );
+    }
+    assert_eq!(
+        read_at(0x6f7b_5f10, 15),
+        vec![
+            0x55, 0x8B, 0xEC, 0x33, 0xC0, 0x39, 0x45, 0x14, 0x0F, 0x94, 0xC0, 0x5D, 0xC2, 0x10,
+            0x00,
+        ],
+        "(g) G1 op 0x00 7b5f10 15B 空桩全形"
+    );
+    assert_eq!(
+        read_at(0x6f7b_4f50, 45),
+        vec![
+            0x55, 0x8B, 0xEC, 0x51, 0x8B, 0x55, 0x14, 0x8D, 0x45, 0xFF, 0x56, 0x8B, 0xF1, 0x8B,
+            0x4D, 0x10, 0x50, 0xE8, 0x4A, 0x24, 0xFE, 0xFF, 0x85, 0xC0, 0x74, 0x0A, 0xC7, 0x86,
+            0x28, 0x03, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00, 0x33, 0xC0, 0x5E, 0x8B, 0xE5, 0x5D,
+            0xC2, 0x10, 0x00,
+        ],
+        "(g) G1 op 0x13 7b4f50 45B 全形（写 [ecx+0x328]=0x28）"
+    );
+    for (st, tgt) in [
+        (0x6f7b_5947u32, 0x6f79_55d0u32),
+        (0x6f7b_59b5, 0x6f7b_3040),
+        (0x6f7b_59cb, 0x6f7b_3140),
+        (0x6f7b_59de, 0x6f7b_5bc0),
+        (0x6f7b_59f1, 0x6f7b_2fb0),
+        (0x6f7b_5a04, 0x6f7b_3270),
+        (0x6f7b_5a17, 0x6f7b_33a0),
+        (0x6f7b_5a2a, 0x6f7b_6530),
+        (0x6f7b_5a3d, 0x6f7b_5af0),
+    ] {
+        assert_eq!(
+            e8_target(st),
+            tgt,
+            "(g) G2 op 0x44 7b5910 E8 站 {st:#x}→{tgt:#x}"
+        );
+    }
+    assert_eq!(
+        read_at(0x6f7b_5a67, 6),
+        vec![0xFF, 0x15, 0x20, 0x21, 0x95, 0x6F],
+        "(g) G2 op 0x44 尾 call [0x6f952120]=04de90"
+    );
+    assert_eq!(
+        read_at(0x6f7b_0310, 32),
+        vec![
+            0x55, 0x8B, 0xEC, 0x56, 0x57, 0x8B, 0x7D, 0x08, 0x8B, 0xF1, 0x85, 0xFF, 0x75, 0x06,
+            0x57, 0xE8, 0xDC, 0xFF, 0xFF, 0xFF, 0x89, 0xBE, 0xFC, 0x03, 0x00, 0x00, 0x5F, 0x5E,
+            0x5D, 0xC2, 0x04, 0x00,
+        ],
+        "(g) G3 7b0310 32B SetSessionState（置 0 时联动 7b0300）"
+    );
+    assert_eq!(
+        read_at(0x6f7b_0300, 16),
+        vec![
+            0x55, 0x8B, 0xEC, 0x8B, 0x45, 0x08, 0x89, 0x81, 0x10, 0x04, 0x00, 0x00, 0x5D, 0xC2,
+            0x04, 0x00,
+        ],
+        "(g) G3 7b0300 16B 清 [+0x410]"
+    );
+    for (va, name) in [
+        (0x6fbb_57f4u32, ".?AUFriendInfo@BattleNetChat@BattleNet@@"),
+        (0x6fbb_539c, ".?AUNAMED_FRIEND@BattleNet@@"),
+        (0x6fbb_53c4, ".?AUCLANMEMBER_INFO@BattleNet@@"),
+        (0x6fbb_5828, ".?AUClanMemberInfo@BattleNetChat@BattleNet@@"),
+        (0x6fbb_52a8, ".?AUGETADVLISTEX_GAME@BattleNet@@"),
+        (0x6fbb_52f8, ".?AUSYSCMD_SC_NEWSITEM@BattleNet@@"),
+        (0x6fb8_9ab8, ".?AUSCHEDULEDPLAYER@BattleNet@@"),
+    ] {
+        assert_eq!(cstr_at(va), name, "(g) RTTI 标签 {va:#x}={name}");
+    }
 }
