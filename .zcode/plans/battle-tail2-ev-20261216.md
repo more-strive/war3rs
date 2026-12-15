@@ -28,3 +28,11 @@
 
 ## 账目
 docs/evidence/e0213.md（增补三·BLOBFILE 自 HEAD blob 纯 LF 尾追加·显式 --base）＋.zcode/plans/battle-parity-ledger.md（R403 节·BLOBFILE 同口径）＋docs/tracks/tr-battle.md（前沿行 R403 插入·BLOBFILE 同口径）＋evidence/parsers/probe_battle_tail2_ev.py＋evidence/summaries/battle-tail2-ev-20261216.txt（两新件）＋本任务记录（新件 LF）。工作件留 .local/battle-tail2-ev/ 不入仓；他窗在途件（盘面 M 与未跟踪件）零触碰零代修零卷入。
+
+## 追记：R404 自任接续核转刀（2026-12-16 同窗）
+- 目标＝R403 沿留②（[0x6fbed120]/[0x6fbed128] 表归属域与运行期写方）查库核销＝纯引用核转（零新取证零探针零字节断言）。
+- 核销内容＝e0279 ev29 增补（L966/979/980/1006）在档全闭：replaceable 注册域完整模块带（34 站全读形＋33 掩码读形·零直写站·双通道互证）＋写侧经管理对象 0x6fbed104 基址间接（CRT 初始化器 FUN_6f94c130·vtable 0x6fa50184·ctor FUN_6f6a4a50(1)·GetOrAdd 核 FUN_6f6a4ce0·callers {FUN_6f6a2380,6f6a57b0}）＋插入体候选 FUN_6f6a2380（哈希服务插入 L1006）＝前窗死窗查库候选独立复核成立。
+- 账目＝台账 R404 节＋tr-battle 前沿行 R404（BLOBFILE 自落位前一刻 HEAD blob 纯 LF·显式 --base）＋本追记＝零探针/摘要（纯引用核转·探针面不适用）。
+- 验证＝零新字节断言＝无探针面；班中他窗连落 c308ba59/4ba7de47（audio 线·零交集）＝blob 基点取落位前一刻 HEAD 现读；全量未跑〔多窗口令〕。
+- 沿留移交（R405 起）＝①FUN_6f271290/6f275d90 体级②R398 沿留⑦照录③0x6f713b20 中段值语义余件④populate 三词表消费域＝写码窗按需⑤FUN_6f6a2380 体级＝e0279 域窗按需。
+
