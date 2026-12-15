@@ -1,0 +1,37 @@
+## 0 载体身份
+[PASS] 0 Game.dll sha256 = e04d1716…d0c3a
+[PASS] 0 capstone 可用
+## T1 码表/跳表字节钉（0x6f344320 跳表＋0x6f344328 码表 11B）
+[PASS] T1 跳表[0]@0x6f344320 = 0x6f343e54（登记值 0x6f343e54 滚动臂）
+[PASS] T1 跳表[1]@0x6f344324 = 0x6f343f66（登记值 0x6f343f66 拒绝臂）
+[PASS] T1 码表@0x6f344328 11B = 000001000000010000008b ＝ 产品 CODE_TABLE_11B（idx10=0x8b）
+T1 表区 0x6f344318..0x6f344350 hexline＝e55dc204008d4900543e346f663f346f000001000000010000008bff663f346f2e40346f00010001000100cccccccccccccccccccccccccc
+## T2 唯一读者站指令形＋门序列（线性扫 FUN_6f343dd0 头段 0x6f343dd0..0x6f343e60）
+[PASS] T2 码表读者站存在：<CsInsn 0x6f343e46 [0fb6872843346f]: movzx eax, byte ptr [edi + 0x6f344328]>
+[PASS] T2 读者站 0x6f343e46 mnemonic=movzx（期望 movzx）
+[PASS] T2 读者站索引基寄存器 = edi（disp32 索引形）
+T2 读者站全字节 = 0fb6872843346f @ 0x6f343e46  movzx eax, byte ptr [edi + 0x6f344328]
+[PASS] T2 门序列 dec edi 存在（读者站前）
+[PASS] T2 门序列 cmp edi,9 存在（dec 之后、读者站之前）
+[PASS] T2 门序列 ja 0x6f343f66 存在（cmp 之后、读者站之前＝拒绝臂目标）
+[PASS] T2 门序列次序 dec<cmp<ja<读者站
+[PASS] T3 索引域机械推导＝读者站基寄存器 edi 即被 dec/cmp9 界定寄存器 ⇒ 索引 ∈ [0,9] ⇒ 码表 idx10 不可达
+## T3 全镜像 dword 普查（各 section 原始字节滑窗·全对齐）
+[PASS] T3 dword 0x6f344320 命中 [('0x6f343e50', True)]（期望 [('0x6f343e50', True)]）
+[PASS] T3 dword 0x6f344328 命中 [('0x6f343e49', False)]（期望 [('0x6f343e49', False)]）
+[PASS] T3 dword 0x6f344332 命中 []（期望 []）
+[PASS] T3 dword 0x6f344334 命中 [('0x6f344023', False)]（期望 [('0x6f344023', False)]）
+[PASS] T3 dword 0x6f34433c 命中 [('0x6f34401c', True)]（期望 [('0x6f34401c', True)]）
+[PASS] T3 idx10 单元地址 0x6f344332 全镜像零直读（表值死值直证）
+## T4 宿主函数界（FUN_6f343dd0 [0x6f343dd0,0x6f34431d)＝1357B 登记）
+[PASS] T4 FUN_6f343dd0 prologue = 558bec（55 8b ec）
+[PASS] T4 站 0x6f343e46 ∈ FUN_6f343dd0 [0x6f343dd0,0x6f34431d)
+[PASS] T4 站 0x6f343e50 ∈ FUN_6f343dd0 [0x6f343dd0,0x6f34431d)
+[PASS] T4 站 0x6f34401c ∈ FUN_6f343dd0 [0x6f343dd0,0x6f34431d)
+[PASS] T4 站 0x6f344023 ∈ FUN_6f343dd0 [0x6f343dd0,0x6f34431d)
+## 裁定
+裁定＝码表 @0x6f344328 全镜像唯一读者站 0x6f343e46 系（movzx, disp32 0x6f344328），索引域被门 dec/cmp 9/ja 0x6f343f66 钳在 [0,9]；idx10 单元 0x6f344332 全镜像零直读；∴ CODE_TABLE_11B[10]=0x8b（逸出值）静态不可达＝Escape 变体不产出于分派链。
+两面张力销案＝R349「控制流优先」坐实；产品 edge_pan_drive.rs 并录形态（表值事实＋控制流优先＋Escape 臂死代码承载）维持零改动；R346①「code 11→0x8b 逸出」按门域勘正精化＝code 11 在cmp edi,9 即拒（edi=10>9），0x8b 逸出值系死表值非活分支（登记不翻原文）。
+消费面＝死窗 sess_aa32b9cb 留盘 explore2.out A/B 普查对拍一致；ev67-a raw 在库（evidence/raw/out-20261214152615-ev67-a-edge-dircode-source-umla.json·十调用零 isError）。
+
+== PASS 24 / FAIL 0 ==
