@@ -1,0 +1,65 @@
+# render-tail2-ev — E-0302 未决 14 精灵路宿主矩阵生产体执行闭合＋精灵四体族面
+#   （render·worldrender 台账 w44 第 113 轮 RENDER-TAIL2-EV；零桥零码零进程；
+#    capstone 5.0.7 ＋ uc_emu32/unicorn 2.1.4）
+
+0. 身份
+   Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（探针逐跑断言同值）
+
+1. 静态面
+① FUN_6f12f3b0（精灵路相机宿主）E8 全谱恰 3 站＝{0x6f12f467, 0x6f182199, 0x6f18242b}
+   （0x6f12f467∈FUN_6f12f410＝第 62 轮已判不可达体〔两角度成基调〕；两精灵全量体站为在用站）
+② FUN_6f12f7e0（带渲染路相机宿主＝事件带链头）E8 全谱恰 5 站＝{0x6f1822e8, 0x6f1825bd, 0x6f1826b0, 0x6f1827e6, 0x6f76385a}
+   精灵家族四站 0x6f1822e8/0x6f1825bd∈全量体、0x6f1826b0/0x6f1827e6∈轻量体＋带渲染已知站
+   0x6f76385a∈FUN_6f7637e0＝第 62 轮事实㉚「带渲染每条目」caller 清单精化（四站语义本窗新钉）
+③ FUN_6f137170（3×3 拷贝/清平移）E8 全谱恰 5 站＝{0x6f182102, 0x6f182345, 0x6f18265f, 0x6f182795, 0x6f76c877}（含两轻量体站 0x6f18265f/0x6f182795）
+   FUN_6f1ab240（行×s 平移不动）E8 含两全量体站 0x6f182287/0x6f182519（全谱 10 站）
+④ 精灵四体族（RTTI 定谳）＝CSpriteMini_/CSpriteUber_ × 全量/轻量：
+   CSpriteMini_（vt 基 0x6f9646f4·COL 0x6fa743b0）slot3=FUN_6f1820c0（全量）slot4=FUN_6f1825e0（轻量）
+   CSpriteUber_（vt 基 0x6f9647bc·COL 0x6fa7445c＝事实㉙「0x6f9647bc 槽 3」对合）slot3=FUN_6f182300
+   （全量）slot4=FUN_6f1826c0（轻量）；每体恰 2 dword 引用＝主虚表＋副虚表成对
+   （Mini {0x6f964700,0x6f9648e0}／Uber {0x6f9647c8,0x6f964868}／轻 Mini {0x6f964704,0x6f9648e4}／
+    轻 Uber {0x6f9647cc,0x6f96486c}——副表对内亦为 全量@N·轻量@N+4 相邻形）
+⑤ 生产段站级钉（全量两体）：FUN_6f137170(&栈矩阵[ebp-0x58], &精灵+0x64/+0x108)→movq 平移双浮点
+   [ebp-0x34]←[精灵+0x88/+0xc0]＋[ebp-0x2c]←[精灵+0x90/+0xc8]（矩阵 12 浮点＝{9×3×3, 3×位置}）
+   →FUN_6f12f3b0(ECX=[精灵+0x20] owner, EDX=&栈矩阵) 站 0x6f182199/0x6f18242b
+⑥ 尾段站级钉（全量两体）：movdqu×3 拷 [ebp-0x58]→[ebp-0x88]→FUN_6f1ab240（行×[精灵+0x94]³ Mini
+   ／[精灵+0xe8]³ Uber·平移行不动）→FUN_6f12f0a0(ECX=owner, EDX=&带基, 栈=(尺度,&eye,&target))
+   站 0x6f1822ab/0x6f18253d→门 |栈arg|≥2^-22→FUN_6f12f7e0(ECX=owner, EDX=&裸栈矩阵) 站
+   0x6f1822e8/0x6f1825bd；两体尾 ret 0x10；Uber 尾另有 [edi+0x74]≥0 支 FUN_6f12f4c0 站 0x6f182580
+⑦ 辅助体全形钉：FUN_6f137170 27 条 ret 4＝[edx+k×4]→[ecx+k×4] k=0..8（3×3 拷贝）＋[ecx+0x24/28/2c]
+   三清（平移）＝矩阵 12 浮点布局定谳；FUN_6f1ab240 34 条 ret 4＝{f0-2}×s0/{f3-5}×s1/{f6-8}×s2、
+   平移三浮点零触碰（ECX=矩阵, 栈=&s）
+⑧ 门常数：0x6f95a884=2.3841858e-07（=2^-22，与契约 9 |v|²<2⁻²² 同族）、0x6f950d84=0.0f
+   （四体门语义同一＝|栈arg|≥2^-22）、0x6f95668c=1000.0f（可见度索引乘子）、0x6f95a890=abs 掩码
+⑨ 轻量两体（FUN_6f1825e0/FUN_6f1826c0）＝生产（+0x64/+0x108 与 +0x88·+0x90/+0xc0·+0xc8→
+   [ebp-0x30]/[ebp-0xc]/[ebp-4]）＋FUN_6f12f7e0 直达（ret 4）；体级零 FUN_6f12f3b0/FUN_6f12f0a0/
+   FUN_6f139ae0 调用（负钉）；Uber 轻量体同有 [esi+0x94] 分支 FUN_6f12fb80/FUN_6f12f500
+⑩ FUN_6f139ae0 替身合法性钉：push-0 路径 0x6f139b53 cmp [ebp+8],0→je 0x6f139c08→xor eax,eax
+   ret 4（返 0）；体级零 [edi] 目的存储＝对宿主矩阵只读（读侧 movdqu 仅 0x6f139b90-ba8 非零支）
+
+2. 执行面（uc_emu32 真字节；替身＝62 轮同款旁支清单）
+① CSpriteMini_ 全量体 FUN_6f1820c0（arg=0.5·真字节跑）：FUN_6f12f3b0 实收 (ECX=owner,
+   EDX 12 浮点＝{9×3×3, 3×位置} 位级)；FUN_6f12f0a0 实收带基＝行×2.0/平移不动（真 FUN_6f1ab240
+   跑出）＋栈参 (尺度=2.0, &eye, &target) 且 eye/target 内容＝CAMGET 替身所写（轨 #7/#8 链闭）；
+   FUN_6f12f7e0 实收 (ECX=owner, EDX＝裸矩阵·与带基不同位级)；副作用 [精灵+0x28]|=0x200000、
+   返 eax=FUN_6f139ae0 替身值（经 [ebp-0x1c] 回读）；FUN_6f18f030/FUN_6f137170 真跑恰 1
+② 门反例（同体 arg=0.0）：FUN_6f12f7e0 零调用、FUN_6f12f3b0/FUN_6f12f0a0 照常各 1
+   ＝|栈arg|≥2^-22 门语义执行级定谳（宿主矩阵生产/提交不受 arg 门控）
+③ CSpriteUber_ 全量体 FUN_6f182300（arg=0.5·真字节跑）：生产源 +0x108/平移 +0xc0·+0xc8 实收同构
+   （FUN_6f12f3b0 位级 {9×3×3, 3×位置}；FUN_6f12f0a0 带基＝行×3.5；FUN_6f12f7e0＝裸矩阵）；
+   [edi+0x94]≠0 支取 FUN_6f12f500（替身 1 次）/FUN_6f12fb80 与 FUN_6f12f4c0 零触；返 eax=1
+④ 轻量两体（FUN_6f1825e0/FUN_6f1826c0·真字节跑）：FUN_6f12f7e0 实收 (ECX=owner, EDX＝
+   {3×3, 位置} 位级)；FUN_6f12f3b0/FUN_6f12f0a0 零命中（执行级证实负钉）；FUN_6f137170 真跑恰 1；
+   Uber 轻量体 [esi+0x94]≠0 支 FUN_6f12f500 替身 1 次
+
+⑤ 替身清单（只落旁支）：FUN_6f139ae0→(argc1,eax1)〔第 62 轮同款·push-0 只读已钉〕、
+   FUN_6f12ee90/faa0/ef70→可见度门放行(eax=1)、FUN_6f18ea90→轨 #7/#8 写已知向量、
+   FUN_6f12fb80/f500/f4c0→Uber 分支替身、FUN_6f133600/353540·FUN_6f04f1a0→arg2≠0 路径零触。
+   真字节跑＝体入口至尾 ret 全程（生产段/拷贝段/FUN_6f137170/FUN_6f1ab240/FUN_6f18f030 无替身）。
+
+裁定（登记面见 docs/evidence/e0302.md 增补）：未决 14 闭合＝两全量体生产栈矩阵执行级
+   {9×3×3 拷贝, 3×精灵位置} 与 FUN_6f12f3b0(ECX=[精灵+0x20], EDX=&栈矩阵) 实参证毕；
+   勘误候选＝第 62 轮事实㉚ FUN_6f12f7e0 caller 清单（带渲染每条目）精化为 全谱 5 站
+   ＝带渲染 1＋精灵家族 4（宿主矩阵＝裸生产矩阵·非带基·门 |arg|≥2^-22）——登记不翻原文。
+
+FAILS: (none)
