@@ -1,0 +1,285 @@
+[PASS] T0 Game.dll sha256 = e04d1716603c075e…b09d0c3a
+[PASS] .text = [0x6f001000, 0x6f94e000)（全节普查覆盖·R392 探针窗口 0x180000 之后的复核基准）
+## 结论摘要（适用范围＝Game.dll e04d1716…静态字节；CTargetMode vt 0x6f98be80；运行期语义沿留）
+① FUN_6f669690(ecx=选集元素, [ebp+8]=arg1, [ebp+0xc]=arg2, [ebp+0x10]=&out; ret 0xc)：链＝能力记录句柄对链（头 [arg0+0x1dc]／next [abil+0x24]，双 −1 或 FUN_6f044150 返 0 终止；FUN_6f044150＝句柄对解引用＋[rec+0x20]==0 活性门→取 [rec+0x54]）；逐节点 CAbility 六门：vt+0x21c(arg1)≠0 ∧ vt+0xa0()==arg2 ∧ vt+0x264(arg1,本机玩家,3)==0 ∧ [esi+0x40]≤0 ∧ [esi+0x3c]≤0 ∧ [esi+0x44]≤0（三整数比较 >0 跳过·全 ≤0 才入命中臂）；首个命中→is-a(vt+0x1c(),'abil') typed 赋入 *out（旧释放/新 +1），未命中→*out=NULL。
+② FUN_6f275300(this=选集容器, [ebp+8]=&out; ret 4)：[this+0x20c]==0→FUN_6f1bbf60(&out) 释放＋{+0,+4,+8} 三零（空快照）；否则 pop ebp; jmp FUN_6f275d90（选集快照原语·e0262:142 join）。
+③ FUN_6f399560(this; 无栈参 ret)：edx=[this+0x1c]; ecx=[this+0x18]; call FUN_6f037350→非空∧[eax+0xc]=='lga+'→[eax+0x54]；否则 0（e0335:100 逐字节 join）。R392 站位读法精化：slot9 调用点先 push &[ebp-0x54] 是为随后 FUN_6f669690 预压的 out 槽（6f399560 无栈参），push eax(6f399560 返回) 作其 arg2、push [edi+0x10] 作 arg1。
+④ FUN_6f388b30(this=&dst, [ebp+8]=&src; ret 4)：edi=*src≠0∧is-a(vt+0x1c(),'abil')→esi=edi 否则 esi=0；*dst==esi 短路；旧 refcount−1（归零 vt[0] 释放）；新 +1；*dst=esi；返回 &dst。
+⑤ FUN_6f356a60(this=CGameUI, [ebp+8]=文本对象, [ebp+0xc]=float, [ebp+0x10]=arg2; ret 0xc)：ecx=[this+0x3e4]（CSimpleMessageFrame·帧名 "WorldFrameMessage"）为 0→直退；否则 FUN_6f0c2340(ecx) 清行→vt+0x6c(ecx)(文本对象, &arg2, float, 0)；vt slot27=FUN_6f0c2070：[this+0x174] 向量 16B 步追加记录 {+0 文本副本(FUN_6f120688), +4=*arg2, +8=float, +0xc=arg3}；ret 0x10。
+⑦ slot3(this, [ebp+8]=evt; ret 4)：eax=[evt+8] 事件码 13 臂尾跳（见 TC/TD）；slot7(this)＝mov eax,1; ret；slot10(this)=退出回调：FUN_6f34f3a0→wf=[CGameUI+0x3bc]→FUN_6f38f890(this)→FUN_6f056e00(wf,0x1a0066,this)/(wf,0x1a0067,this) 注销对→FUN_6f36d870(wf,0)→FUN_6f36d700(wf,0,0,&zero)→FUN_6f356a60(CGameUI,0x6f950d90 静态零对象(8B 全零),10.0f,0xfffed312)→FUN_6f354fc0(CGameUI,0)→[this+0x34]=0→FUN_6f372b90()。
+FUN_6f38f890(this; 276B)：esi=[this+0x30]（局部持有 +1）；FUN_6f371540(&hold,&out)→edi=out；edi≠0∧解引用 [edi+0xc/0x10] 为活 'lga+'∧[edi+0x20]&0x1000→[edi]vt+0x190(0,0)，否则回退 [esi]vt+0x190(0,0)；释放 [this+0x30] 并清 0。
+FUN_6f372b90(; 475B)：esi=[0x6fbe6560] 且 is-a(CUnit)→持有；遍历全局列表 {0x6fbe6550 cap, 0x6fbe6554 count, 0x6fbe6558 array}：句柄解引用＋'lga+'∧[+0x20]==0→[rec+0x280]&=~0x100→FUN_6f6376f0(rec, rec==esi, rec==esi)；逐元释放→FUN_6f1205ce(array,0x6fb82838,-2,0) typed-free→三全局清 0→释放 esi。
+未决项（沿留）：slot3 十臂体级（10 体 6398B）；[arg0+0x1dc] 链宿主类写方；vt+0x21c 业务名；+0x3c/+0x40/+0x44 三计数字段名；[mode+0x10]/[mode+0x18..0x1c]/[mode+0x30]/[mode+0x34] 写方；0xfffed312 语义与 bit23/bit24 旗语义（运行期他机）；e0335:156/e0335:235 勘正候选（CTargetMode slot3 六臂→十三臂·0x400500c9/ca→0x50064/0x50065）。
+## T1 ① FUN_6f669690＝能力链六门谓词查询→'abil' typed 出参
+[PASS] 序言 push ebp; mov ebp,esp; push ecx（0x6f669690·4B＝558bec51）
+[PASS] mov eax,[0x6fbe4238]（CGameState 单例·e0257 join）＋add ecx,0x1dc（链头槽 [arg0+0x1dc]）（0x6f669694·11B＝a13842be6f81c1dc010000）
+[PASS] movzx eax,word [eax+0x28]（CGameState+0x28 本机玩家 id）→[ebp-4]（0x6f6696a2·7B＝0fb740288945fc）
+[PASS] mov eax,[ecx+4]; and eax,[ecx]; cmp eax,-1; je（链节点句柄对双 −1 终止门）（0x6f6696a9·11B＝8b4104230183f8ff7469e8）
+[PASS] mov ebx,[ebp+0xc]（arg2）; mov edi,[ebp+8]（arg1）（0x6f6696be·6B＝8b5d0c8b7d08）
+[PASS] mov eax,[esi]; mov ecx,esi; push edi; call [eax+0x21c]（门① vt+0x21c(arg1)≠0）（0x6f6696c4·10B＝8b068bce57ff901c0200）
+[PASS] call [eax+0xa0]（既有记录匹配目标 getter·E-0250 事实J join）＋cmp ebx,eax（门② ==arg2）（0x6f6696d3·16B＝8b068bceff90a00000003bd875238b06）
+[PASS] push 3; push [ebp-4]; push edi; call [eax+0x264]（门③ 立即推入 (arg1,本机玩家,3)·E-0250 事实J join）（0x6f6696e5·12B＝6a03ff75fc57ff9064020000）
+[PASS] 门④⑤⑥ 整数三比较 [esi+0x40]<=0 ∧ [esi+0x3c]<=0 ∧ [esi+0x44]<=0（>0 跳过·全<=0 入命中臂·E-0250 事实J join）（0x6f6696f5·15B＝3946407f0a39463c7f053946447e39）
+[PASS] next 链：mov eax,[esi+0x28]; lea ecx,[esi+0x24]; and eax,[ecx]; cmp eax,-1; je（0x6f669704·16B＝8b46288d4e24230183f8ff740be83aaa）
+[PASS] 清出参臂 mov esi,[ebp+0x10]（arg3 出参）; mov ecx,[esi]（0x6f66971c·6B＝8b75108b0e85）
+[PASS] mov [esi],0; pop edi; pop esi; pop ebx; mov esp,ebp; pop ebp; ret 0xc（0x6f66972e·18B＝c706000000005f5e5b8be55dc20c00e88ee7）
+[PASS] 命中臂 call FUN_6f3f7ed0（返回 'abil' 父 tag）（0x6f66973d·5B＝e88ee7d8ff）
+[PASS] call [edx+0x1c]（vt+0x1c slot7 tag getter）（0x6f669748·3B＝ff521c）
+[PASS] neg edi; sbb edi,edi（is-a 布尔→0/−1 掩码）; mov ecx,[ebx]（0x6f669759·6B＝f7df1bff8b0b）
+[PASS] and edi,esi; cmp ecx,edi; je（旧==新 短路门）（0x6f66975f·7B＝23fe3bcf74cf85）
+[PASS] inc [esi+4]; mov [ebx],edi; pop edi; pop esi; pop ebx; mov esp,ebp; pop ebp（0x6f669776·18B＝ff4604893b5f5e5b8be55dc20c00cccccccc）
+[PASS] ret 0xc（命中臂尾）（0x6f669781·3B＝c20c00）
+[PASS] 体界 0x6f669784 CC 填充 12B（0x6f669784·12B＝cccccccccccccccccccccccc）
+[PASS] FUN_6f3f7ed0 全形 mov eax,0x6162696c('abil'); ret（e0278/e0310/e0335 join）（0x6f3f7ed0·6B＝b86c696261c3）
+[PASS] FUN_6f044150 全形 27B（记录解析 0x20 空门＋0x54 缺省取值体·e0340 join）（0x6f044150·27B＝8b51048b09e8f631ffff85c0740a8378200075048b4054c333c0c3）
+## T2 ② FUN_6f275300＝选集快照守卫壳
+[PASS] 序言＋mov ecx,[ecx+0x20c]; test ecx,ecx（0x6f275300·15B＝558bec8b890c02000085c97524568b）
+[PASS] jne 0x6f275331（[sel+0x20c]≠0 支→尾跳快照）（0x6f275309·4B＝85c97524）
+[PASS] push esi; mov esi,[ebp+8]（出参）; mov ecx,esi（0x6f27530d·6B＝568b75088bce）
+[PASS] call FUN_6f1bbf60 后三零写 {+0,+4,+8}; pop esi; pop ebp; ret 4（0x6f275318·22B＝c70600000000c7460400000000c74608000000005e5d）
+[PASS] jmp 0x6f275d90（尾跳选集快照原语·e0262 join）（0x6f275332·5B＝e9590a0000）
+[PASS] 体界 0x6f275337 CC 填充 9B（0x6f275337·9B＝cccccccccccccccccc）
+## T3 ③ FUN_6f399560＝模式上下文 getter（e0335:100 销案级引用）
+[PASS] FUN_6f399560 全形 31B（e0335:100 CCommandBar 光标读法 join）（0x6f399560·31B＝8b511c8b4918e8e5ddc9ff85c0740d81780c6c67612b75048b4054c333c0c3）
+[PASS] 体界：int3 单发垫＋下一函数序言 55 8b ec @0x6f399580（0x6f39957f·4B＝cc558bec）
+## T4 ④ FUN_6f388b30＝'abil' typed AgentPtr 赋值体
+[PASS] 序言＋mov eax,[ebp+8]; push ebx; push esi; push edi; mov edi,[eax]（0x6f388b30·14B＝558bec8b45085356578b388bd985）
+[PASS] mov ebx,ecx; test edi,edi（0x6f388b3b·4B＝8bd985ff）
+[PASS] call FUN_6f3f7ed0（'abil' 父 tag）（0x6f388b41·5B＝e88af30600）
+[PASS] mov edx,[edi]; mov ecx,edi; mov esi,eax; call [edx+0x1c]（0x6f388b46·13B＝8b178bcf8bf0ff521c8bd68bc8）
+[PASS] call FUN_6f02fbf0（is-a）; test eax,eax; je（0x6f388b53·11B＝e89870caff85c074048bf7）
+[PASS] xor esi,esi; mov ecx,[ebx]; cmp ecx,esi（0x6f388b60·8B＝33f68b0b3bce741a）
+[PASS] je 0x6f388b82（旧==新 短路门）（0x6f388b64·4B＝3bce741a）
+[PASS] inc [edi+4]（0x6f388b7d·4B＝ff470489）
+[PASS] mov [ebx],esi; pop edi; pop esi; mov eax,ebx（0x6f388b80·12B＝89335f5e8bc35b5dc20400cc）
+[PASS] mov eax,ebx; pop ebx; pop ebp（0x6f388b84·5B＝8bc35b5dc2）
+[PASS] ret 4（0x6f388b88·3B＝c20400）
+[PASS] 体界 0x6f388b8b CC 填充 5B（0x6f388b8b·5B＝cccccccccc）
+## T5 ⑤ FUN_6f356a60＝CGameUI 消息帧转发体＋CSimpleMessageFrame slot27
+[PASS] 序言＋push esi; mov esi,ecx; mov ecx,[esi+0x3e4]; test ecx,ecx（0x6f356a60·16B＝558bec568bf18b8ee403000085c97424）
+[PASS] je 0x6f356a94（[CGameUI+0x3e4]==0 支→直接 ret）（0x6f356a6c·4B＝85c97424）
+[PASS] call FUN_6f0c2340（消息区清空）（0x6f356a70·5B＝e8cbb8d6ff）
+[PASS] mov ecx,[esi+0x3e4]; lea edx,[ebp+0x10]; movss xmm0,[ebp+0xc]; push 0; push ecx（0x6f356a75·23B＝8b8ee40300008d5510f30f10450c6a00518b01f30f1104）
+[PASS] mov eax,[ecx]; movss [esp],xmm0; push edx; push [ebp+8]; call [eax+0x6c]（0x6f356a86·15B＝8b01f30f11042452ff7508ff506c5e）
+[PASS] pop esi; pop ebp; ret 0xc（0x6f356a94·5B＝5e5dc20c00）
+[PASS] 体界 0x6f356a99 CC 填充 7B（0x6f356a99·7B＝cccccccccccccc）
+[PASS] FUN_6f0c2340 全形 56B（逐行 [this+0x18c] 数组 0xc 步→FUN_6f0c2450；尾跳 FUN_6f0c2380·e0328 join）（0x6f0c2340·56B＝568bf15733ff39be2401000076215333db8b868c0100008bceff740308e8ee000000478d5b0c3bbe2401000072e35b5f8bce5ee908000000）
+[PASS] CSimpleMessageFrame ctor FUN_6f0c1ac0 基类调用 FUN_6f0b8c00（0x6f0c1ac9·5B＝e83271ffff）
+[PASS] mov [esi],0x6f95cf38（CSimpleMessageFrame vt·e0340 C㉒ join）（0x6f0c1ace·6B＝c70638cf956f）
+[PASS] CSimpleMessageFrame vt slot27＝FUN_6f0c2070 全形 138B（记录压入体）（0x6f0c2070·138B＝558bec568bb178010000578db974010000463b3776278b4f0c85c9750a568bcfe8db0100008bc833d28bc6f7f185d274042bca03f1568bcfe8330800008b47048bf0c1e6048d40018947040377087409c7460400000000eb0233f66a6f68a8cf956fff7508e8aee50500f30f10451089068b450c5f8b008946048b4514f30f11460889460c5e5dc21000）
+[PASS] CGameUI ctor：call FUN_6f0c1ac0（0x6f34af58·5B＝e8636bd7ff）
+[PASS] CGameUI ctor：mov [edi+0x3e4],eax（0x6f34af61·6B＝8987e4030000）
+[PASS] 帧名串 "WorldFrameMessage"（0x6f98c5a4·20B＝576f726c644672616d654d657373616765000000）
+[PASS] 字体键串 "MessageFont"（0x6f98c5b8·12B＝4d657373616765466f6e7400）
+[PASS] vt 0x6f95cf38 slot27 表值 0x6f0c2070（0x6f95cfa4·4B＝70200c6f）
+[PASS] vt 表尾串 "CSimpleMessageFrame.cpp"（0x6f95cfa8·23B＝4353696d706c654d6573736167654672616d652e637070）
+[PASS] 静态零对象 0x6f950d90（8B 全零）（0x6f950d90·8B＝0000000000000000）
+[PASS] 0x6f950d90+8 非零（零对象止于 8B）（0x6f950d98·4B＝db0f4940）
+## T6 ⑦ slot7＝0x6f39ca10 常真谓词
+[PASS] slot7 全形 mov eax,1; ret（0x6f39ca10·6B＝b801000000c3）
+[PASS] 体界 0x6f39ca16 CC 填充 10B（0x6f39ca16·10B＝cccccccccccccccccccc）
+## T7 ⑦ slot10＝0x6f390c40 退出回调全形＋两 callee
+[PASS] 序言＋xor edx,edx; mov ebx,ecx; push esi; push edi（0x6f390c40·20B＝558bec515333d28bd956578d4a01e84de7fbff8b）
+[PASS] lea ecx,[edx+1]（0x6f390c4b·5B＝8d4a01e84d）
+[PASS] mov edi,eax（CGameUI）; mov ecx,ebx; mov esi,[edi+0x3bc]（wf）（0x6f390c53·10B＝8bf88bcb8bb7bc030000）
+[PASS] push ebx; push 0x1a0066; mov ecx,esi; call FUN_6f056e00（注销 0x1a0066）（0x6f390c62·13B＝536866001a008bcee89161ccff）
+[PASS] push ebx; push 0x1a0067; mov ecx,esi; call FUN_6f056e00（注销 0x1a0067）（0x6f390c6f·13B＝536867001a008bcee88461ccff）
+[PASS] push 0; mov ecx,esi; call FUN_6f36d870（名字清 NULL）（0x6f390c7c·9B＝6a008bcee8ebcbfdff）
+[PASS] FUN_6f36d700 实参构栈 (wf,0,0,&local{0})（0x6f390c85·23B＝8d45fcc745fc000000005051c70424000000008bce6a00）
+[PASS] 通知实参构栈 push ecx; mov eax,esp; push ecx; mov [esp],0x41200000; mov ecx,edi; push 0x6f950d90（0x6f390ca1·18B＝518bc451c70424000020418bcf68900d956f）
+[PASS] mov [eax],0xfffed312; call FUN_6f356a60（0x6f390cb3·11B＝c70012d3feffe8a25dfcff）
+[PASS] push 0; mov ecx,edi; call FUN_6f354fc0（脏标）（0x6f390cbe·9B＝6a008bcfe8f942fcff）
+[PASS] mov [ebx+0x34],0（模式槽清 0）（0x6f390cc7·8B＝c7433400000000e8）
+[PASS] pop edi; pop esi; pop ebx; mov esp,ebp（0x6f390cd3·7B＝5f5e5b8be55dc3）
+[PASS] ret（0x6f390cd9·1B＝c3）
+[PASS] 体界 0x6f390cda CC 填充 6B（0x6f390cda·6B＝cccccccccccc）
+[PASS] 序言 push ebp; mov ebp,esp; push -1（SEH）（0x6f38f890·7B＝558bec6aff6870）
+[PASS] mov ebx,ecx; mov esi,[ebx+0x30]; mov [ebp-0x14],esi; test esi,esi（0x6f38f8ba·13B＝8b73308975ec85f67403ff4604）
+[PASS] mov [ebp-4],0; test esi,esi; jne→inc [esi+4]（局部持有 +1）（0x6f38f8c7·11B＝c745fc0000000085f60f84）
+[PASS] lea eax,[ebp-0x10]; push eax; lea ecx,[ebp-0x14]; call FUN_6f371540（0x6f38f8d6·12B＝8d45f0508d4dece85e1cfeff）
+[PASS] mov ecx,[ebp-0x10]; mov edi,ecx（0x6f38f8e2·5B＝8b4df08bf9）
+[PASS] mov edx,[edi+0x10]; mov ecx,[edi+0xc]; call FUN_6f037350; test eax,eax; je（0x6f38f909·21B＝8b57108b4f0ce83c7acaff85c0742c33c981780c6c）
+[PASS] 'lga+' 门 sete/cmovne＋[edx+0x20]==0 活性门（0x6f38f91a·27B＝81780c6c67612b0f94c133d285c90f45d085d27415837a2000750f）
+[PASS] test [edi+0x20],0x1000; je; mov eax,[edi]; mov ecx,edi; jmp（0x6f38f935·15B＝f747200010000074148b078bcfeb04）
+[PASS] 回退支 mov eax,[esi]; mov ecx,esi; push 0; push 0; call [eax+0x190]（0x6f38f944·14B＝8b068bce6a006a00ff9090010000）
+[PASS] mov [ebp-4],0; test edi,edi; je（0x6f38f952·8B＝c645fc0085ff740b）
+[PASS] dec [edi+4]; jne; mov eax,[edi]; mov ecx,edi; call [eax]（0x6f38f95a·13B＝ff4f0475068b078bcfff108b4b）
+[PASS] mov ecx,[ebx+0x30]; test; je; dec [ecx+4]; jne; mov eax,[ecx]; call [eax]; mov [ebx+0x30],0（0x6f38f965·22B＝8b4b3085c97410ff490475048b01ff10c74330000000）
+[PASS] mov [ebp-4],-1（0x6f38f97c·7B＝c745fcffffffff）
+[PASS] ret（0x6f38f9a3·1B＝c3）
+[PASS] 体界 0x6f38f9a4 CC 填充 12B（0x6f38f9a4·12B＝cccccccccccccccccccccccc）
+[PASS] FUN_6f371540 全形 30B（out=FUN_6f1d3600(&out,*hold)）（0x6f371540·30B＝558bec51ff318b4d08c745fc00000000e8ab20e6ff8b45088be55dc20400）
+[PASS] 序言 push ebp; mov ebp,esp; push -1（SEH）（0x6f372b90·7B＝558bec6aff68c0）
+[PASS] mov ebx,[0x6fbe6560]; xor esi,esi（0x6f372bb8·8B＝8b1d6065be6f33f6）
+[PASS] mov [ebp-0x14],esi; mov [ebp-4],esi; test ebx,ebx; je（0x6f372bbf·10B＝f68975ec8975fc85db74）
+[PASS] call FUN_6f667470（返回 'u3w+' CUnit tag·e0257 join）（0x6f372bca·5B＝e8a1482f00）
+[PASS] mov edx,[ebx]; mov ecx,ebx; mov edi,eax; call [edx+0x1c]; mov edx,edi; mov ecx,eax; call FUN_6f02fbf0; test eax,eax; je（0x6f372bcf·22B＝8b138bcb8bf8ff521c8bd78bc8e80fd0cbff85c07408）
+[PASS] inc [ebx+4]; mov esi,ebx; mov [ebp-0x14],esi（0x6f372be1·13B＝85c07408ff43048bf38975ec33）
+[PASS] cmp [0x6fbe6554],edx; jbe（全局列表计数界）（0x6f372bf9·12B＝39155465be6f0f86d4000000）
+[PASS] mov edi,[0x6fbe40a8]（句柄双表）（0x6f372c05·6B＝8b3da840be6f）
+[PASS] mov eax,[0x6fbe6558]; mov edx,[eax+edx*4]; test edx,edx（0x6f372c10·11B＝a15865be6f8b149085d20f）
+[PASS] and [edx+0x280],0xfffffeff（清 0x100 位）（0x6f372ca6·10B＝81a280020000fffeffff）
+[PASS] xor eax,eax; cmp edx,esi; mov ecx,edx; sete al（0x6f372cb0·11B＝33c03bd68bca0f94c05050）
+[PASS] push eax; push eax; call FUN_6f6376f0（0x6f372cb9·12B＝5050e8304a2c008b3da840be）
+[PASS] push 0; push -2; push 0x6fb82838; push eax; call FUN_6f1205ce（0x6f372d0a·15B＝6a006afe683828b86f50e8b5d8daff）
+[PASS] mov [0x6fbe6550],0（0x6f372d19·10B＝c7055065be6f00000000）
+[PASS] mov [0x6fbe6554],0（0x6f372d23·10B＝c7055465be6f00000000）
+[PASS] mov [0x6fbe6558],0（0x6f372d2d·10B＝c7055865be6f00000000）
+[PASS] ret（0x6f372d5e·1B＝c3）
+[PASS] 体界 0x6f372d6b CC 填充 5B（0x6f372d6b·5B＝cccccccccc）
+[PASS] 邻接单槽清位体 and [ecx+0x280],0xfffffeff; ret @0x6f372d60（0x6f372d60·11B＝81a180020000fffeffffc3）
+[PASS] FUN_6f6376f0 头 cmp [ebp+8],0（e0223:900 join·闪选可见性派发体）（0x6f6376f0·13B＝558bec837d0800568bf1742383）
+[PASS] FUN_6f667470 全形 mov eax,0x2b773375('u3w+'); ret（0x6f667470·6B＝b87533772bc3）
+## T8 ⑦ slot3＝0x6f3a09b0 事件码分发体
+[PASS] 序言＋mov edx,[ebp+8]; mov eax,[edx+8]; cmp eax,0x1a0064（0x6f3a09b0·14B＝558bec8b55088b42083d64001a00）
+[PASS] ja 0x6f3a0a1d; je 0x6f3a0a14（0x6f3a09be·4B＝775d7452）
+[PASS] cmp eax,0x30065; ja 0x6f3a09f8（0x6f3a09c2·7B＝3d65000300772f）
+[PASS] je 0x6f3a09ef（0x30065）（0x6f3a09c9·2B＝7424）
+[PASS] cmp eax,0x10064; je 0x6f3a09e6（0x6f3a09cb·7B＝3d640001007414）
+[PASS] cmp eax,0x30064; jne 0x6f3a0a6b（0x6f3a09d2·12B＝3d640003000f858e00000089）
+[PASS] sub eax,0x50064; je 0x6f3a0a0b（0x6f3a09f8·6B＝2d6400050074）
+[PASS] dec eax; jne 0x6f3a0a6b（0x6f3a09ff·3B＝487569）
+[PASS] cmp eax,0x40060064; ja 0x6f3a0a64（0x6f3a0a1d·7B＝3d640006407740）
+[PASS] je 0x6f3a0a5b（0x40060064）（0x6f3a0a24·2B＝7435）
+[PASS] sub eax,0x1a0065; cmp eax,3; ja 0x6f3a0a6b（0x6f3a0a26·10B＝2d65001a0083f803773b）
+[PASS] jmp [eax*4+0x6f3a0a80]（跳表 0x1a0065..0x1a0068）（0x6f3a0a30·7B＝ff2485800a3a6f）
+[PASS] cmp eax,0x40060066; je 0x6f3a0a74（0x6f3a0a64·7B＝3d660006407409）
+[PASS] lea ecx,[ecx]（表前对齐垫）（0x6f3a0a7d·3B＝8d4900）
+[PASS] 跳表 4 项（0x6f3a0a80·16B＝370a3a6f490a3a6f520a3a6f400a3a6f）
+[PASS] 0x1a0064 臂 0x6f3a5e20 全形 22B（壳→FUN_6f3a62a0）（0x6f3a5e20·22B＝558bec8b450850ff7028ff7030e86e0400005dc20400）
+[PASS] 体界 0x6f3a5e36 CC 填充 10B（0x6f3a5e36·10B＝cccccccccccccccccccc）
+## T9 R392 进场回调体 FUN_6f38c070 内调用站位对合
+[PASS] 循一：push &[ebp-0x54]（6f669690 第 3 参先压）→call FUN_6f399560→push eax→push [edi+0x10]→mov ecx,ebx→call FUN_6f669690（0x6f38c1d9·22B＝8d45ac8bcf50e87cd3000050ff77108bcbe8a1d42d00）
+[PASS] 循二：同形站位（0x6f38c326·22B＝8d45ac508bcfe82fd2000050ff77108bcbe854d32d00）
+[PASS] cmp [ebp-0x6c],0（bit24 旗）; je（0x6f38c1f6·6B＝837d9400742a）
+[PASS] 评分站 call [eax+0x2bc](&[ebp-0x88])→movss→comiss [ebp-0x68]→jbe（0x6f38c1fc·25B＝8b018d9578ffffff52ff90bc020000f30f10000f2f45987611）
+[PASS] best 更新：movss [ebp-0x68],xmm0→push &[ebp-0x54]→lea ecx,[ebp-0x60]→call FUN_6f388b30（0x6f38c215·17B＝8d45acf30f114598508d4da0e80ac9ffff）
+[PASS] cmp [ebp-0x74],0（bit23 旗）; jne 0x6f38c246（0x6f38c226·6B＝837d8c00751a）
+[PASS] bit23 支：push &[ebp-0x54]→lea ecx,[ebp-0x60]→call FUN_6f388b30（0x6f38c246·12B＝8d45ac508d4da0e8dec8ffff）
+[PASS] 尾段通知：SELECTTARGET→[ebp-0x50] 0x40 缓冲→FUN_6f356a60(&buf,0.0f,0xfffed312)（0x6f38c5ca·47B＝6a408d55b0b9fc44996fe82745d0ff518bc4518b8d74ffffffc7042400000000c70012d3feff8d45b050e867a4fcff）
+[PASS] PINS 分段守恒：138 == 138
+## TA E8 rel32 机械解（五体及其一级 callee 调用站）
+[PASS] call 0x6f6696b3 → 0x6f044150
+[PASS] call 0x6f669711 → 0x6f044150
+[PASS] call 0x6f66973d → 0x6f3f7ed0
+[PASS] call 0x6f66974f → 0x6f02fbf0
+[PASS] call 0x6f275313 → 0x6f1bbf60
+[PASS] call 0x6f399566 → 0x6f037350
+[PASS] call 0x6f388b41 → 0x6f3f7ed0
+[PASS] call 0x6f388b53 → 0x6f02fbf0
+[PASS] call 0x6f356a70 → 0x6f0c2340
+[PASS] call 0x6f0c1ac9 → 0x6f0b8c00
+[PASS] call 0x6f0c2090 → 0x6f0c2270
+[PASS] call 0x6f0c20a8 → 0x6f0c28e0
+[PASS] call 0x6f0c20d5 → 0x6f120688
+[PASS] call 0x6f0c235d → 0x6f0c2450
+[PASS] call 0x6f34af58 → 0x6f0c1ac0
+[PASS] call 0x6f390c4e → 0x6f34f3a0
+[PASS] call 0x6f390c5d → 0x6f38f890
+[PASS] call 0x6f390c6a → 0x6f056e00
+[PASS] call 0x6f390c77 → 0x6f056e00
+[PASS] call 0x6f390c80 → 0x6f36d870
+[PASS] call 0x6f390c9c → 0x6f36d700
+[PASS] call 0x6f390cb9 → 0x6f356a60
+[PASS] call 0x6f390cc2 → 0x6f354fc0
+[PASS] call 0x6f390cce → 0x6f372b90
+[PASS] call 0x6f38f8dd → 0x6f371540
+[PASS] call 0x6f38f90f → 0x6f037350
+[PASS] call 0x6f372bca → 0x6f667470
+[PASS] call 0x6f372bdc → 0x6f02fbf0
+[PASS] call 0x6f372cbb → 0x6f6376f0
+[PASS] call 0x6f372d14 → 0x6f1205ce
+[PASS] call 0x6f371550 → 0x6f1d3600
+[PASS] call 0x6f637702 → 0x6f374560
+[PASS] call 0x6f637715 → 0x6f374e60
+[PASS] call 0x6f637726 → 0x6f3790d0
+[PASS] call 0x6f3a5e2d → 0x6f3a62a0
+[PASS] call 0x6f38c1df → 0x6f399560
+[PASS] call 0x6f38c1ea → 0x6f669690
+[PASS] call 0x6f38c32c → 0x6f399560
+[PASS] call 0x6f38c337 → 0x6f669690
+[PASS] call 0x6f38c221 → 0x6f388b30
+[PASS] call 0x6f38c24d → 0x6f388b30
+[PASS] call 0x6f38c5d4 → 0x6f090b00
+[PASS] call 0x6f38c5f4 → 0x6f356a60
+## TB E9 rel32 机械解（尾跳站）
+[PASS] jmp 0x6f275332 → 0x6f275d90
+[PASS] jmp 0x6f0c2373 → 0x6f0c2380
+[PASS] jmp 0x6f3a09e1 → 0x6f39f3e0
+[PASS] jmp 0x6f3a09ea → 0x6f3a4af0
+[PASS] jmp 0x6f3a09f3 → 0x6f3a1aa0
+[PASS] jmp 0x6f3a0a06 → 0x6f3a1920
+[PASS] jmp 0x6f3a0a0f → 0x6f3a5530
+[PASS] jmp 0x6f3a0a18 → 0x6f3a5e20
+[PASS] jmp 0x6f3a0a3b → 0x6f3a0fd0
+[PASS] jmp 0x6f3a0a44 → 0x6f3a6af0
+[PASS] jmp 0x6f3a0a4d → 0x6f3a5e40
+[PASS] jmp 0x6f3a0a56 → 0x6f3a1620
+[PASS] jmp 0x6f3a0a5f → 0x6f3a1f30
+[PASS] jmp 0x6f3a0a6f → 0x6f3a0250
+[PASS] jmp 0x6f3a0a78 → 0x6f3a20a0
+## TC slot3 分发体 13 臂全表（事件码→尾跳站→终目标）
+[PASS] 0x30064 臂 0x6f3a09e1 → 0x6f39f3e0
+[PASS] 0x10064 臂 0x6f3a09ea → 0x6f3a4af0
+[PASS] 0x30065 臂 0x6f3a09f3 → 0x6f3a1aa0
+[PASS] 0x400500c9 臂 0x6f3a0a0f → 0x6f3a5530
+[PASS] 0x400500ca 臂 0x6f3a0a06 → 0x6f3a1920
+[PASS] 0x1a0064 臂 0x6f3a0a18 → 0x6f3a5e20
+[PASS] 0x1a0065 臂 0x6f3a0a3b → 0x6f3a0fd0
+[PASS] 0x1a0066 臂 0x6f3a0a4d → 0x6f3a5e40
+[PASS] 0x1a0067 臂 0x6f3a0a56 → 0x6f3a1620
+[PASS] 0x1a0068 臂 0x6f3a0a44 → 0x6f3a6af0
+[PASS] 0x40060064 臂 0x6f3a0a5f → 0x6f3a1f30
+[PASS] 0x40060066 臂 0x6f3a0a78 → 0x6f3a20a0
+[PASS] 缺省臂 0x6f3a0a6f → 0x6f3a0250
+[PASS] 跳表 0x6f3a0a80 四项＝['0x6f3a0a37', '0x6f3a0a49', '0x6f3a0a52', '0x6f3a0a40']（0x1a0065..0x1a0068 序）
+## TD 十二臂体体界（序言 55 8b ec＋CC 填充；0x1a0064 臂 22B 壳另列 T8）
+[PASS] 臂体 [0x6f3a0fd0, 0x6f3a161f) = 1615B
+[PASS] 臂体 [0x6f3a1620, 0x6f3a191c) = 764B
+[PASS] 臂体 [0x6f3a1920, 0x6f3a1a18) = 248B
+[PASS] 臂体 [0x6f3a1aa0, 0x6f3a1c08) = 360B
+[PASS] 臂体 [0x6f3a1f30, 0x6f3a2095) = 357B
+[PASS] 臂体 [0x6f3a20a0, 0x6f3a2157) = 183B
+[PASS] 臂体 [0x6f3a4af0, 0x6f3a4f97) = 1191B
+[PASS] 臂体 [0x6f3a5530, 0x6f3a5674) = 324B
+[PASS] 臂体 [0x6f3a5e40, 0x6f3a6297) = 1111B
+[PASS] 臂体 [0x6f39f3e0, 0x6f39f4d5) = 245B
+[PASS] 臂体 [0x6f3a0250, 0x6f3a02a5) = 85B
+[PASS] 臂体 [0x6f3a6af0, 0x6f3a71a8) = 1720B
+## TE 类身份／字符串／常量
+[PASS] CTargetMode vt 0x6f98be80 slot3/7/9/10 表值＝0x6f3a09b0/0x6f39ca10/0x6f38c070/0x6f390c40（R392 join）
+[PASS] vt 0x6f95cf38 COL 0x6fa6ffb4→TD 0x6fb7d8c4 .?AVCSimpleMessageFrame@@（e0340 C㉒ RTTI join）
+[PASS] vt 0x6f95cf38 恰 28 槽（slot27=+0x6c=0x6f0c2070·slot28 起为源文件串）
+[PASS] 帧名串 0x6f98c5a4="WorldFrameMessage"（[CGameUI+0x3e4]）／0x6f98c5dc="WorldFrameUnitMessage"（[CGameUI+0x3e8]）
+[PASS] CGameUI ctor 第二实例写站 mov [edi+0x3e8],eax @0x6f34b16c（同 ctor FUN_6f0c1ac0 族·e0328 ClearTextMessages 面）
+[PASS] float 实参位型：0x41200000=10.0f（slot10 等 5 站）／0x00000000=0.0f（slot9 站）
+[PASS] 0xfffed312 有符号读＝−77038（通知 id 字面·语义运行期他机·本刀不取）
+[PASS] 类型 tag 常量体：FUN_6f667470→'u3w+'（CUnit）／FUN_6f3f7ed0→'abil'（CAbility 父 tag）
+## TF 全 .text E8/E9 直调普查（调用站清单）
+[PASS] FUN_6f669690 恰 2 站＝全在 CTargetMode slot9 体（实测 ['0x6f38c1ea', '0x6f38c337']）
+[PASS] FUN_6f275300 恰 1 站＝CTargetMode slot9 体（实测 ['0x6f38c11f']）
+[PASS] FUN_6f388b30 恰 2 站＝全在 CTargetMode slot9 体（实测 ['0x6f38c221', '0x6f38c24d']）
+[PASS] FUN_6f399560 恰 17 站＝模式族事件臂共享 getter（实测 ['0x6f34f14d', '0x6f367e1e', '0x6f36eec8', '0x6f38c1df', '0x6f38c32c', '0x6f392939', '0x6f39294c', '0x6f39f4b8', '0x6f3a105d', '0x6f3a17f7', '0x6f3a1b72', '0x6f3a1fe5', '0x6f3a4b39', '0x6f3a5fa2', '0x6f3a5fbb', '0x6f3a632a', '0x6f3a6b86']）
+[PASS] FUN_6f356a60 恰 6 站（slot9＋slot10＋CGameUI 域 4 站）（实测 ['0x6f35073e', '0x6f35075f', '0x6f358a46', '0x6f35a0f9', '0x6f38c5f4', '0x6f390cb9']）
+[PASS] FUN_6f38f890 恰 9 站（slot10＋slot3 的 0x1a0067/0x1a0066 臂×8）（实测 ['0x6f390c5d', '0x6f3a168a', '0x6f3a1796', '0x6f3a18d9', '0x6f3a5e93', '0x6f3a5f55', '0x6f3a5f7d', '0x6f3a605f', '0x6f3a626c']）
+[PASS] FUN_6f372b90 恰 4 站（含 FUN_6f37a570 闪选圈尾体 0x6f37a570 内 1 站）（实测 ['0x6f368fe5', '0x6f373558', '0x6f37a58c', '0x6f390cce']）
+[PASS] FUN_6f3a5e20 唯一引用＝slot3 分发体 E9 尾跳站 0x6f3a0a18（零 E8 直调）（实测 ['0x6f3a0a18']）
+[PASS] R392 主定谳复核：FUN_6f38c070 全 .text E8/E9 零直调维持（R392 探针普查窗口 0x180000 未覆盖 0x6f190000 之后·本探针整节复核）（实测 []）
+[PASS] 虚槽面两通道：0x6f3a09b0 E8/E9 零站＋全镜像 imm32 恰 1＝.rdata 0x6f98be8c（CTargetMode slot3）
+[PASS] 虚槽面两通道：0x6f39ca10 E8/E9 零站＋全镜像 imm32 恰 1＝.rdata 0x6f98be9c（CTargetMode slot7）
+[PASS] 虚槽面两通道：0x6f390c40 E8/E9 零站＋全镜像 imm32 恰 1＝.rdata 0x6f98bea8（CTargetMode slot10）
+[PASS] 虚槽面两通道：0x6f38c070 E8/E9 零站＋全镜像 imm32 恰 1＝.rdata 0x6f98bea4（CTargetMode slot9）
+[PASS] 0x6f669690 全镜像 imm32 零出现（非函数指针安装·仅 E8 直调）
+[PASS] 0x6f275300 全镜像 imm32 零出现（非函数指针安装·仅 E8 直调）
+[PASS] 0x6f388b30 全镜像 imm32 零出现（非函数指针安装·仅 E8 直调）
+## TG 0xfffed312 字面 .text 普查（附带静态读数·不语义定谳）
+[PASS] 0xfffed312 .text 恰 14 站＝['0x6f29366a', '0x6f29376d', '0x6f299bd1', '0x6f34e35a', '0x6f350738', '0x6f35075b', '0x6f354f95', '0x6f35817a', '0x6f358a40', '0x6f35a0f5', '0x6f3812d6', '0x6f384bab', '0x6f38c5ec', '0x6f390cb5']
+[PASS] FUN_6f356a60 调用站 0x6f35073e 前携 0xfffed312 写站 0x6f350738（六站全携·id＝该转发体固定实参）
+[PASS] FUN_6f356a60 调用站 0x6f35075f 前携 0xfffed312 写站 0x6f35075b（六站全携·id＝该转发体固定实参）
+[PASS] FUN_6f356a60 调用站 0x6f358a46 前携 0xfffed312 写站 0x6f358a40（六站全携·id＝该转发体固定实参）
+[PASS] FUN_6f356a60 调用站 0x6f35a0f9 前携 0xfffed312 写站 0x6f35a0f5（六站全携·id＝该转发体固定实参）
+[PASS] FUN_6f356a60 调用站 0x6f38c5f4 前携 0xfffed312 写站 0x6f38c5ec（六站全携·id＝该转发体固定实参）
+[PASS] FUN_6f356a60 调用站 0x6f390cb9 前携 0xfffed312 写站 0x6f390cb5（六站全携·id＝该转发体固定实参）
+[PASS] 同形异体：FUN_6f3574b0 调用站 0x6f358185 前亦携 (10.0f,0xfffed312) 实参对（0x6f358178 写站）
+
+## 结果: 257 PASS / 0 FAIL
