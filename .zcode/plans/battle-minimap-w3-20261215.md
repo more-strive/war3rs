@@ -30,3 +30,7 @@
 ## 验证结果
 
 纯取证零 crates＝cargo 门不适用（多窗口令全量未跑）。零桥探针五批机械读数即证据本体：主表 33 型名序、缺省表 33+5 条目 dump、wrapper→ctor 30 条目、门站/写站/索引站反汇编、RTTI 八解（CGameUI/CScreenFrame/CScrollFrame/AGILE_DATA/TAllocatorHashTable/FloatMini/COL 链）、常数四读（0.8f/0.6f/0.57700001f/模板 16B）——全部 capstone/PE 直读双通道以内自洽，跨档对合（e0050 槽序/E-0030 主表/R365 矩形区/E-0143③ 类名族）零冲突；两处与在档描述相异（T1 非空/常数非 tan30°）按勘正候选登记不翻原文。
+
+## R383 追加段（同窗自任续轮·同日）
+
+消费 R382 沿留③④静态面三件全闭（零桥探针 probe_r383.py＋三补读；细节＝e0333 增补 EV58＋台账 R383 节）：①TEXT 尾跳真身 0x6f0a9560＝alloc(0x240,类描述符 0x6f95b188,line 0x1bc)→ctor 0x6f0a9000 写 vt 0x6f95b050→RTTI .?AVCTextFrame@@＝TEXT 型缺省帧类 CTextFrame；②slot3 前置门 0x6f0a1600 全体 0x3c 字节（0x6f0ca010 门→父链布局 vt slot4(&零16B)→ret·零 rect 写站＝写回唯 0x6f0bd920 站维持）；③尾段五条目 RTTI＝CSimpleFrame/CSimpleGrid/CSimpleButton/CSimpleCheckbox/CSimpleStatusBar（SimpleMessageFrame 缺席＝六缺一）＋派生族排除（E-0030 派生表七名全读＝GLUE×5+SLASHCHATBOX+TIMERTEXT）＋负结论＝尾段基全 .text disp32 零读者＝消费站窄沿留。精化勘正候选：FUN_6f120628 第 2 参＝类描述符指针非 vtable（EV57①「vt」措辞精化）。验证＝零桥 capstone（纯取证零 crates）；全量未跑〔多窗口令〕。落库＝e0333 EV58＋台账 R383 节＋前沿行 R383（BLOBFILE 自 HEAD 24007587 blob）＋本段。
