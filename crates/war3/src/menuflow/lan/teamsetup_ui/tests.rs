@@ -444,52 +444,62 @@ fn control_rect(template: &FrameTree, row: [f32; 4], name: &str) -> [f32; 4] {
     [row[0] + r[0], row[1] + r[1], row[0] + r[2], row[1] + r[3]]
 }
 
-/// `FUN_6f29eac0` 翻向门比较域（E-0321 增补 Q3；本窗勘正消费）：`btn.bottom−popup_h>0`
-/// 〔y-up，原点＝屏底〕⇒ 向下弹出；否则向上翻折。px-down 等价形＝host 底沿−按钮底沿>menu_h。
-/// 判别例：600×800 宿主、按钮底沿 580——旧承载（窗宽 600 当比较域）误翻向上，勘正后向下。
+/// `FUN_6f29eac0` 翻向门比较域（E-0321 增补 Q3）：`btn.bottom−popup_h>0`〔y-up，原点＝屏底〕
+/// ⇒ 向下弹出；否则向上翻折。px-down 等价形＝按钮底沿+menu_h ≤ host 高。
+/// `LayoutRect.c=[下,左,上,右]`：HOST=[0,0,600,800]＝宽 800×高 600（R393 勘正回退——
+/// R392 曾误读 c 约定把比较域改成 c[3]＝右沿＝宽度域，本测按正确域重钉）。
 #[test]
-fn teamcolor_popup_flip_gate_uses_host_bottom_domain() {
+fn teamcolor_popup_flip_gate_downward_fits_host_height() {
     let Some(scene) = open_scene() else {
         return;
     };
     let ui_scale = UiScale::from_host(&HOST);
-    // 向下支：按钮底沿 580（host 底沿 800−580=220 > menu_h）＝菜单顶沿贴按钮底沿。
+    // 双队 meta：菜单 2 项（无观战项，adv_flags=0x648 无观察者位）≈59.3px 高。
+    let meta = crate::glue::mapinfo::MapLobbyMeta {
+        is_custom_forces: false,
+        fixed_player_settings: false,
+        force_names: Vec::new(),
+        initial_slots: Vec::new(),
+        slot_fixed_player: Vec::new(),
+        team_count: 2,
+    };
+    // 向下支：按钮底沿 530（530+menu_h≈589.3 ≤ host 高 600）＝菜单顶沿贴按钮底沿。
     let down = super::popup::build_popup(
         0,
         SlotPopupKind::Team,
-        [100.0, 550.0, 150.0, 580.0],
+        [100.0, 500.0, 150.0, 530.0],
         ui_scale,
-        HOST.c[3],
+        (HOST.c[2] - HOST.c[0]).max(1.0),
         8,
         0x648,
-        None,
+        Some(&meta),
         &scene.chat.teamsetup_ui.strings,
         &scene.chat.slots[0],
         None,
     );
     assert!(
-        (down.menu_px[1] - 580.0).abs() < 1e-3,
+        (down.menu_px[1] - 530.0).abs() < 1e-3,
         "向下支＝菜单顶沿贴按钮底沿 menu={:?}",
         down.menu_px
     );
-    // 向上支：按钮底沿 790（800−790=10 < menu_h）＝菜单底沿贴按钮顶沿 760。
+    // 向上支：按钮底沿 590（590+menu_h≈649.3 > 600）＝菜单底沿贴按钮顶沿 560。
     let up = super::popup::build_popup(
         0,
         SlotPopupKind::Team,
-        [100.0, 760.0, 150.0, 790.0],
+        [100.0, 560.0, 150.0, 590.0],
         ui_scale,
-        HOST.c[3],
+        (HOST.c[2] - HOST.c[0]).max(1.0),
         8,
         0x648,
-        None,
+        Some(&meta),
         &scene.chat.teamsetup_ui.strings,
         &scene.chat.slots[0],
         None,
     );
     assert!(
-        (up.menu_px[3] - 760.0).abs() < 1e-3,
+        (up.menu_px[3] - 560.0).abs() < 1e-3,
         "向上支＝菜单底沿贴按钮顶沿 menu={:?}",
         up.menu_px
     );
-    assert!(up.menu_px[1] < 760.0, "菜单整体在按钮上方");
+    assert!(up.menu_px[1] < 560.0, "菜单整体在按钮上方");
 }

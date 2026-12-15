@@ -3811,3 +3811,20 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 账目＝docs/evidence/e0169.md（增补·worktree CRLF 保形·blob LF 归一）＝探针与摘要入仓（evidence/parsers+summaries）＝探针工作件留 .local/list-anchor-w2/ 不入仓。
 - 验证＝纯取证零 crates（cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R395 起）＝①注册表种子装载初始化器（.data 表零直接 .text 引用＝0x6f071cf0 域种子路未逐句）②FUN_6f09ef40 内环 0x6f09f000 查询体③0x6f0603b0 次要 vt[55] 调用语境④+0x238 双向形归属窗核⑤R390 沿留①–⑤照录维持。
+
+## R395（2026-12-15 翻向门勘正回退窗·R392 flip_y0 改动撤销·STARTGATE-W 续·写码刀）
+
+- **勘正＝R392「flip_y0 比较域勘正」整体撤销（改错了）**：`LayoutRect.c` 约定＝`[下, 左, 上, 右]`
+  （`menuflow/lan/subscreen.rs` root_rect 档头明载＋`assemble.rs` host 构造 `c:[0,0,HOST_H,HOST_W]`
+  同证）——`c[2]−c[0]`＝上−下＝**高度域**，非宽度。R392 把原承载 `host_h_px=host.c[2]−host.c[0]`
+  误读为「窗宽当比较域」并改成 `host.c[3]`（＝右沿＝宽度域）＝改错；**原承载即 E-0321 增补 Q3
+  证据形的正确 px-down 等价**（按钮底沿+menu_h ≤ host 高）。本窗回退 press.rs/popup.rs 至原门形
+  ＋翻向门测试按正确域重钉（HOST=[0,0,600,800]＝宽 800×高 600；向下支 530+menu_h≈589≤600／
+  向上支 590+menu_h≈649>600）。
+- **教训入档**：改共享几何原语前先核 `LayoutRect.c` 四元约定（本仓两处档案明载，R392 两读皆凭
+  `[x0,y0,x1,y1]` 惯性）。
+- 验证＝teamsetup_ui 内测 13/13（翻向门双支重钉）＋lan_startgate_e0338 3/3＋menuflow::lan::tests
+  16/16＋cargo check 绿＋触及三文件 rustfmt 绿；全量未跑〔多窗口令〕。
+- 账目＝docs/evidence/e0321.md（消费注记五勘误·CRLF 追加）＋本台账 R395 节（LF 直追加）＋
+  docs/tracks/tr-glue.md（R395 前沿行插入）＋任务记录补记＋码面三件（press.rs/popup.rs/tests.rs
+  回退与重钉）＝开始门槛三件（start_lineup_violation／三键装载／(11,0) 臂）不受本勘正影响照旧。

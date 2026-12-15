@@ -93,3 +93,18 @@
 - EVIDENCE.md／TRACKS.md 索引 token 归收班窗零触碰；他窗在途件（battle/worldrender 台账、
   e0223/e0333、tr-battle 等 M 件）零触碰零卷入。
 - 探针/临时件：临时诊断测试已删；`.local/startgate-w/fix_e0338_append.py` 留盘不入仓。
+
+---
+
+## 补记（R395 勘正回退，2026-12-15）
+
+- 本任务记录「实现范围 4」与验证面的翻向门勘正内容**作废**：`LayoutRect.c` 约定＝
+  `[下, 左, 上, 右]`（`menuflow/lan/subscreen.rs` root_rect 档头＋`assemble.rs` host 构造双证），
+  `c[2]−c[0]`＝高度域——原承载 `flip_y0`（`host_h_px=host.c[2]−host.c[0]`）即 E-0321 增补 Q3
+  证据形的正确 px-down 等价，R392 把它当「窗宽误用」改成 `host.c[3]`＝改错。R395 已回退
+  press.rs/popup.rs 至原门形，翻向门测试按正确域重钉（宽 800×高 600 host：向下支 530+59.3≤600／
+  向上支 590+59.3>600）。
+- 本记录其余内容（开始门槛三件、测试前置、同域回归读数、账目）不受影响照旧；验证读数追加：
+  teamsetup_ui 内测 13/13（重钉后）＋lan_startgate_e0338 3/3＋menuflow::lan::tests 16/16。
+- 教训：改共享几何原语前先核 `LayoutRect.c` 四元约定（两处档案明载，勿凭 `[x0,y0,x1,y1]`
+  惯性读）。

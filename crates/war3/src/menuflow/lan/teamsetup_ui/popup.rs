@@ -19,7 +19,7 @@ pub(super) fn build_popup(
     kind: SlotPopupKind,
     btn_px: [f32; 4],
     ui_scale: UiScale,
-    host_bottom_px: f32,
+    host_h_px: f32,
     slot_count: usize,
     adv_flags: u32,
     meta: Option<&MapLobbyMeta>,
@@ -86,10 +86,11 @@ pub(super) fn build_popup(
     };
     // `FUN_6f29eac0` 上下翻向门（E-0321 增补 Q3）：`btn.bottom − popup_h > 0`（y-up UI 坐标，
     // 原点＝屏底）⇒ 向下弹出（TOP(1)→BOTTOM(7)），否则向上翻折（BOTTOM(7)→TOP(1)）。
-    // px-down 等价形＝`host 底沿 − 按钮底沿 > menu_h`。内嵌 `CMenu` 族近屏底的翻折体未取证
-    // （沿留登记）——同一门形作工程承载。旧承载误用窗宽当比较域（本窗勘正）。
+    // px-down 等价形＝`按钮底沿+menu_h ≤ host 高`（`host_h_px`＝host.c[2]−c[0]＝高度域；
+    // `LayoutRect.c=[下,左,上,右]`）。内嵌 `CMenu` 族近屏底的翻折体未取证（沿留登记）——
+    // 同一门形作工程承载。R392 曾误读 c 约定改用 c[3]（右沿＝宽度域）＝R393 勘正回退。
     let flip_y0 = |menu_h: f32| {
-        if host_bottom_px - btn_px[3] > menu_h {
+        if btn_px[3] + menu_h <= host_h_px {
             btn_px[3]
         } else {
             (btn_px[1] - menu_h).max(0.0)
