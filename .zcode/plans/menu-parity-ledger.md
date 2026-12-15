@@ -3716,3 +3716,11 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 定谳＝失败支＝CDataRecycler 回收转发（this+0x664 回收器槽新钉·0x6f78a5c0 e0092 join）＝EV49 失败支判读勘正＝e0341 增补 EV51（BLOBFILE）。
 - 验证＝零桥线性反汇编（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R374 起）＝①[esi+0x14]（AUEvtContext 句柄）+0x664 槽宿主对合②MINIMAP-NORMBOX-EV 在途照录③EV22 余项照录。
+
+## R374（2026-12-15 AUEvtContext 域对合消费·无限开发循环第十九轮·纯查库对合零码）
+
+- 消费＝R372 沿留①＝EV49 尾段调用形 vs e0206 L72 查询体五项对拍（键参✅/记录✅/尺寸✅/ECX 槽值⚠沿留/eax 门⚠沿留）＝查库命中 R225 L1085 同体同站先例（edx=0x18/push 0x14 形对合已在档）。
+- 域标签勘正＝「EvtSched」＝E-0231 引擎线程名借用·0x6f0578d0 本体域＝AUEvtContext（0x6fbb8800 vs 0x6fbb82bc 零交叉）＝净读法 AUEvtContext 域键 0x18 查询投递＝e0341 增补 EV52（BLOBFILE）＋e0206 增补对合注记（BLOBFILE）。
+- 产品承载普查＝evtctx.rs lookup_notify 模型在档＝无承载缺口；lan.rs L1416 注记 EV50/EV51 勘正未消费＝移交；零行为（c 项不触发·体级沿留）。
+- 验证＝纯注记对合（cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R375 起）＝①[esi+0x14] 槽值身份定谳②0x6f05b2b0 分发体＋eax 门映射③lan.rs 注记勘正消费④e0325 L444 0x14B 候选域窗裁定⑤MINIMAP-NORMBOX-EV2 在途照录⑥EV22 余项照录。
