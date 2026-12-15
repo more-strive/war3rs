@@ -1,0 +1,70 @@
+[PASS] P0 game_dll_sha256  e04d1716603c075e
+
+## Q1 五屏 slot55 MapListBox 字段偏移（E-0243 审计表空洞补正）
+[PASS] q1_filelistframe_str  FileListFrame 名串 0x6f980808（E-0243 同源）
+[PASS] q1_maplistbox_str  MapListBox 名串 0x6f97bad4（E-0331① 同源）
+[PASS] q1_s5_sk_len  188 条
+[PASS] q1_s5_sk_create  建帧站 0x6f2bfd1a→FUN_6f0909c0
+[PASS] q1_s5_sk_store  字段存站 0x6f2bfd27：mov dword ptr [esi + 0x2e0], eax
+[PASS] q1_s5_sk_name_ld  名串装入站 0x6f2bfd15
+[PASS] q1_s6_cc_len  174 条
+[PASS] q1_s6_cc_create  建帧站 0x6f2bcaa7→FUN_6f0909c0
+[PASS] q1_s6_cc_store  字段存站 0x6f2bcab0：mov dword ptr [esi + 0x32c], eax
+[PASS] q1_s6_cc_name_ld  名串装入站 0x6f2bca9a
+[PASS] q1_s6_cc_mode  mode push 0x6f2bcaac＝3
+[PASS] q1_s6_cc_modeinit  FUN_6f29e5b0(mode) 站 0x6f2bcab6
+[PASS] q1_s10_lml_len  105 条
+[PASS] q1_s10_lml_create  建帧站 0x6f2be11d→FUN_6f0909c0
+[PASS] q1_s10_lml_store  字段存站 0x6f2be126：mov dword ptr [esi + 0x1c0], eax
+[PASS] q1_s10_lml_name_ld  名串装入站 0x6f2be110
+[PASS] q1_s10_lml_mode  mode push 0x6f2be122＝1
+[PASS] q1_s10_lml_modeinit  FUN_6f29e5b0(mode) 站 0x6f2be12c
+[PASS] q1_s10_lml_anchor  锚装配站 0x6f2be14e
+[PASS] q1_s10_lml_ev6  事件注册站 0x6f2be15e（type6→case2）
+[PASS] q1_s10_lml_ev8  事件注册站 0x6f2be16e（type8→case0）
+[PASS] q1_s13_vr_len  110 条
+[PASS] q1_s13_vr_create  建帧站 0x6f2c0017→FUN_6f0909c0
+[PASS] q1_s13_vr_store  字段存站 0x6f2c0020：mov dword ptr [esi + 0x2ec], eax
+[PASS] q1_s13_vr_name_ld  名串装入站 0x6f2c000a
+[PASS] q1_s13_vr_mode  mode push 0x6f2c001c＝2
+[PASS] q1_s13_vr_modeinit  FUN_6f29e5b0(mode) 站 0x6f2c0026
+[PASS] q1_s13_vr_anchor  锚装配站 0x6f2c0048
+[PASS] q1_s13_vr_ev6  事件注册站 0x6f2c0058（type6→case2）
+[PASS] q1_s13_vr_ev8  事件注册站 0x6f2c0068（type8→case0）
+[PASS] q1_s14_ls_len  108 条
+[PASS] q1_s14_ls_create  建帧站 0x6f2bd2d7→FUN_6f0909c0
+[PASS] q1_s14_ls_store  字段存站 0x6f2bd2e0：mov dword ptr [esi + 0x2ec], eax
+[PASS] q1_s14_ls_name_ld  名串装入站 0x6f2bd2ca
+[PASS] q1_s14_ls_mode  mode push 0x6f2bd2dc＝1
+[PASS] q1_s14_ls_modeinit  FUN_6f29e5b0(mode) 站 0x6f2bd2e6
+[PASS] q1_s14_ls_anchor  锚装配站 0x6f2bd308
+[PASS] q1_s14_ls_ev6  事件注册站 0x6f2bd318（type6→case2）
+[PASS] q1_s14_ls_ev8  事件注册站 0x6f2bd328（type8→case0）
+[PASS] q1_s5_pref_load  屏 5 slot55 偏好装载站 0x6f2bffab（E-0317① 在库复钉·屏 5 无 FUN_6f29e5b0 直调＝ctor mode0 承载）
+[PASS] q1_s6_gamesettings  屏 6 GameSettingsPanel 名串 0x6f9807f4
+
+## Q2 滚动条可见性门（CListBoxWar3 族 slot71 FUN_6f28e690）
+[PASS] q2_vt_slot71_CListBoxWar3  vt 0x6f976390 slot71=FUN_6f28e690（CListBoxWar3）
+[PASS] q2_vt_slot71_CMapList  vt 0x6f9785fc slot71=FUN_6f28e690（CMapList）
+[PASS] q2_vt_slot71_CCheckListBox  vt 0x6f977d44 slot71=FUN_6f28e690（CCheckListBox）
+[PASS] q2_vt_slot71_CQuestList  vt 0x6f9931fc slot71=FUN_6f28e690（CQuestList）
+[PASS] q2_body_len  219 条
+[PASS] q2_sb_read  mov ecx, dword ptr [esi + 0x238]
+[PASS] q2_vis_read  可见容量 [+0x224] 读站 0x6f28e701
+[PASS] q2_null_skip  滚动条空跳过 0x6f28e711
+[PASS] q2_domainA_guard  域A 位0/1 幂等守卫 0x6f28e719（E-0325 增补十一位级名）
+[PASS] q2_count_read  条目总数 [+0x1f0] 读站 0x6f28e722
+[PASS] q2_cmp_gate  count≤visible→隐支 门 0x6f28e728/72a
+[PASS] q2_max_write  max=(float)(count−visible) 写站 0x6f28e74d
+[PASS] q2_max_vt  max-changed vt[0x108] 站 0x6f28e755
+[PASS] q2_setpos_show  SetPosition 原语 FUN_6f0ab3b0 站 0x6f28e76d
+[PASS] q2_show_station  ★ SHOW vt[0xd4] 站 0x6f28e77a
+[PASS] q2_cmp_gate2  count>visible→显支 门 0x6f28e79a/7a0
+[PASS] q2_setpos_hide  SetPosition(max) 站 0x6f28e7b2
+[PASS] q2_hide_station  ★ HIDE vt[0xd0] 站 0x6f28e7bf
+[PASS] q2_max_recalc  int→float {0.0,2^32} 表习语 0x6f9517c0（E-0169 行 i→float 同源）站 0x6f28e7ff
+[PASS] q2_max_write2  max 重算写站 0x6f28e81c
+[PASS] q2_count_inc  行插入路径 [+0x1f0] inc 站 0x6f28c02e＝FF 87 F0 01 00 00（count 语义实证·inc dword ptr [edi+0x1f0]）
+[PASS] q2_count_inc_follow  inc 后 FUN_6f291b10 首可见行 站 0x6f28c058（E-0277④ 在库 join）
+
+总计 64 检查，FAIL=0

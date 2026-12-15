@@ -1,0 +1,12 @@
+# LIST-ANCHOR-W3 续棒取证窗（任务记录·2026-12-15）
+
+- **目标**（WATCHER 续棒令）：menu 台账 R396 沿留①②清账（纯取证零码·零桥）＝①屏 6/10/13/14 MapListBox 字段偏移逐屏取证（R396 读数锚 0 占位补正·MENU-SCROLL-W a146299b 移交）②滚动条可见性门取证（内容适配时隐藏＝原版机制·产品恒显是否对合）。
+- **开工对账**：git fetch 后 HEAD `716b1e28`（R397 换队槽位重派窗）；台账末节现读 R397＝本窗取 **R398**。基准身份 certutil 实跑一致（`War3.exe` `487622df…5e0f2`／`Game.dll` `e04d1716…0c3a`）。MENU-SCROLL-W 已收班＝码面零在途；battle 台账清账窗（BATTLE-STALE-EV）在途＝battle 域零触碰。
+- **证据 ID 与查库**：E-0243（八屏槽55 审计表＝**零 MapListBox 行空洞实证**＋FileListFrame@0x6f980808 temp 锚读法＋屏 6 音频宿主 +0x1a8）／E-0320②③（三屏按名建 MapListBox＋共享后置步 FUN_6f29e5b0）／E-0325 C4（屏 10 +0x1c0 在库）／E-0317①（屏 5 +0x2e0＋偏好装载站 0x6f2bffab）／E-0331①②（FUN_6f0909c0 建帧链＋MapListBox 名串 0x6f97bad4）／E-0316 Q5（[+0x224]=visible 在档读法）／E-0169（int→float {0.0,2^32} 表 0x6f9517c0／ctor 值站）／E-0277④（slot71 行窗口布流身份）／E-0325 增补十一（+0xb0 域A 位级名）／R394（slot55 绑定链＋+0x238 双向形）。
+- **取证经过（零桥）**：①四屏 slot55（6=0x6f2bca60/10=0x6f2be0e0/13=0x6f2bffd0/14=0x6f2bd290·E-0243 L25 真入口表）按函数边界全形解体（105–174 条）→每屏恰一站 `FUN_6f0909c0('MapListBox')` 建帧组→字段存站机械提取；②首扫窗口越界混邻屏站＝改函数边界重跑（探索坑在档）；③可见性门＝带内 [+0x238] 读站×vt[0xd0/0xd4] 近邻扫描→FUN_6f28e290（后判 CBattleNetNewsBox slot71 镜像域·非本面）与 FUN_6f28e690（CListBoxWar3 族 slot71·真面）→slot-71 全形 219 条对齐重解（首扫中点起解错位坑）→门序全形；④count 语义＝行插入路径 inc 站 0x6f28c02e 字节钉（FF 87 F0 01 00 00）＋随调 FUN_6f291b10。
+- **定谳（沿留①）**：屏 6=**+0x32c**／屏 10=+0x1c0（在库复钉）／屏 13=**+0x2ec**／屏 14=**+0x2ec**（与屏 13 同偏移）／屏 5=+0x2e0（在库复钉）——R396 SUBSCREEN_SPECS 读数锚 0 占位补正表齐；附钉屏 6 GameSettingsPanel→+0x330。回写接线归写码窗（本窗零码）。
+- **定谳（沿留②）**：可见性门＝slot71 FUN_6f28e690（16 子类虚表共享 join）：**count([+0x1f0]) ≤ visible([+0x224]) → HIDE（vt[+0xd0] 站 0x6f28e7bf）；count > visible → SHOW（vt[+0xd4] 站 0x6f28e77a）**＋max=(float)(count−visible) 重算＋域A 位0/1 幂等守卫。**产品恒显 vs 原版内容适配隐藏＝确定性差异登记**（接线归写码窗）。
+- **探针与双跑验证**：`evidence/parsers/probe_list_anchor_w3_offsets_visgate.py` → `evidence/summaries/list-anchor-w3-offsets-visgate.txt`（sha256 `631b0a90710c3b2498eb365cc17ddbde38d99324228158b07a5b404b33cf3966`，**64/64 PASS**，--write/--check 双跑同哈希）。实现范围＝零 crates 行为码。
+- **未决项（移交 R399 起）**：①slot-71 行布流段逐句（首可见行算式/行窗滑动）②[+0x1f0] 全部写站归属归类（带内 12+ 站）③slot-71 caller 链（SetData/脏标路径）④R396 沿留③④照录。
+- **验证结果**：探针 64/64 PASS 双跑同哈希；纯取证零 crates（cargo 门不适用）；**全量未跑〔多窗口令〕**；零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 unicorn/执行台。
+- **提交清单（本窗文件）**：`evidence/parsers/probe_list_anchor_w3_offsets_visgate.py`、`evidence/summaries/list-anchor-w3-offsets-visgate.txt`、`docs/evidence/e0320.md`（增补二·LF）、`docs/evidence/e0169.md`（增补二·CRLF 保形）、`.zcode/plans/menu-parity-ledger.md`（R398 行）、本记录。探针工作件留 `.local/list-anchor-w3/` 不入仓。

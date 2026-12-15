@@ -3846,3 +3846,12 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 落码＝glue::teamsetup::apply_team_change 原语＋apply_popup_selection Team 支接线（整笔拒绝＝VisualOnly）＋host_session TEAM 申请同原语＋HostSession.custom_forces 创房带入＋start_host 参数链。
 - 验证＝lan_startgate_e0338 4/4（T3 重写移槽语义钉值＋T4 分支矩阵六例）＋menuflow::lan 38/38＋teamsetup 内测 13/13＋同域五套件（countdown 25·teamsetup_e0321 6·lobby_dropdown 4·teamcolor_geom 6·menu_lan 8）＋cargo check 绿＋触及九文件 rustfmt 绿；全量未跑〔多窗口令〕。出包复测经用户批准（AskUserQuestion）＝本节提交后 package-milestone。
 - 账目＝docs/evidence/e0321.md（消费注记六·CRLF 追加）＋本台账 R397 节（LF 追加）＋docs/tracks/tr-glue.md（R397 前沿行）＋任务记录续节＋码面九件（glue/teamsetup.rs·teamsetup_ui/{popup,press}.rs·lan_net.rs·lan_net/{host,host_session,tests}.rs·runtime/lan.rs·tests/lan_startgate_e0338.rs）＝沿留五件见 e0321 消费注记六。
+
+## R398（2026-12-15 五屏 MapListBox 字段偏移逐屏定谳＋滚动条可见性门＝R396 沿留①②清账·LIST-ANCHOR-W3 续棒·纯取证登记零码）
+
+- 消费＝R396 沿留①②（MENU-SCROLL-W a146299b 移交「读数锚 0 占位·归取证域窗」）＝零桥（probe_list_anchor_w3_offsets_visgate.py **64/64 PASS** --write/--check 双跑同哈希 631b0a90…3966）。
+- 沿留① 定谳＝**E-0243 八屏槽55 审计表零 MapListBox 行（空洞实证）→五屏 slot55 逐屏补全**＝屏 5 +0x2e0（E-0317① 复钉·存站 0x6f2bfd27）／屏 6 **+0x32c 新钉**（存站 0x6f2bcab0·mode3·FileListFrame EDI 暂存锚装配·事件 type6→case2/type8→case0·音频宿主 +0x1a8）／屏 10 +0x1c0（E-0325 C4 复钉·存站 0x6f2be126·mode1）／屏 13 **+0x2ec 新钉**（存站 0x6f2c0020·mode2）／屏 14 **+0x2ec 新钉**（存站 0x6f2bd2e0·mode1·与屏 13 同偏移）＝R396 SUBSCREEN_SPECS 读数锚 0 占位补正表齐（回写接线归写码窗·本窗零码）＝e0320 增补二。
+- 沿留② 定谳＝**滚动条可见性门＝CListBoxWar3 族 slot71 FUN_6f28e690（219 条·16 子类虚表共享 join）**＝门输入 `[列表+0x1f0]`（条目总数·行插入 inc 站 0x6f28c02e＝FF 87 F0 01 00 00 实证＋随调 FUN_6f291b10）vs `[列表+0x224]`（可见容量·E-0316 Q5 在档）＝**count ≤ visible → HIDE（vt[+0xd0] 站 0x6f28e7bf）／count > visible → SHOW（vt[+0xd4] 站 0x6f28e77a）**＋max=(float)(count−visible) 重算（int→float 表 0x6f9517c0＝E-0169 同源）＋域A 位0/1 幂等守卫（0x6f28e719·E-0325 增补十一 join）＝**产品恒显 vs 原版内容适配隐藏＝确定性差异登记（接线归写码窗）**＝e0169 增补二（CBattleNetNewsBox slot71 同形镜像域归属判读照录）。
+- 账目＝docs/evidence/e0320.md（增补二·LF）＋docs/evidence/e0169.md（增补二·CRLF 保形）＋本台账 R398 节（LF 追加）＋任务记录 .zcode/plans/list-anchor-w3-20261215.md＝探针与摘要入仓（evidence/parsers+summaries）＝探针工作件留 .local/list-anchor-w3/ 不入仓。
+- 验证＝纯取证零 crates（cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R399 起）＝①slot-71 行布流段逐句（首可见行算式/行窗滑动·E-0277④ 延伸）②[+0x1f0] 全部写站归属归类③slot-71 caller 链（SetData/脏标路径）④R396 沿留③④照录。
