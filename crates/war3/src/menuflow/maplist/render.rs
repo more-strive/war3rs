@@ -35,15 +35,15 @@ impl SkirmishMapListState {
         });
 
         if let Some(lr) = list_rect {
-            // 屏 9＝`CListBoxWar3` 槽 72 钉面（E-0169 增补 S9ROWS-EV Q1/Q2＋E-0317 增补
-            // S9ROWS-EV Q7 行子件；2026-12-07 S9ROWS-W）；他屏＝旧承载零变化。
-            let pinned = self.screen_id == 9;
-            let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
-            let visible_cap = if pinned {
-                listbox_layout::visible_cap_ui((lr[3] - lr[1]) / ui_scale.y)
-            } else {
-                (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize
-            };
+            // 行几何＝`CListBoxWar3` 槽 72 钉面（E-0169 增补 S9ROWS-EV Q1/Q2 行锚公式
+            // 与容量式；六屏列表宿主＝`CMapList`〔屏 5/6/9/10/13/14，E-0317③ 槽 72
+            // 继承未覆写＋E-0320②③ 共享骨架〕。2026-12-07 S9ROWS-W 走屏 9 先例，
+            // 2026-12-15 R379 沿留② 延伸屏 5/6/10/13/14）。
+            // 屏 9 专属钉面（行子件几何/标题提取/文本距/角标色/影）＝`s9` 门维持
+            // （E-0317 增补 S9ROWS-EV Q7 行子件站＝屏 9 消费先例；他屏行子件钉面沿留
+            // ＝任务记录未决 3）。
+            let s9 = self.screen_id == 9;
+            let visible_cap = listbox_layout::visible_cap_ui((lr[3] - lr[1]) / ui_scale.y);
             let total = self.browser.row_count();
             let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
             // 影偏移换算（E-0234① 承载＋y 翻转；emit.rs 同式）。
@@ -61,25 +61,22 @@ impl SkirmishMapListState {
                 let Some(entry) = self.browser.entry_at(row_idx) else {
                     break;
                 };
-                let (row_px, icon_px, highlight_clip_x1_px) = if pinned {
-                    let rp = listbox_layout::row_rect_px_xy(lr, ui_scale, slot_i);
-                    // 高亮右界＝滚动条帧左缘（行右缘＝滚动条帧右缘；排序序＝滚动条
-                    // 在行上——字段文档载机制链；2026-12-15 用户报障「选中高亮盖过
-                    // 滚动条」消费）。
+                let rp = listbox_layout::row_rect_px_xy(lr, ui_scale, slot_i);
+                // 高亮右界＝滚动条帧左缘（行右缘＝滚动条帧右缘；排序序＝滚动条
+                // 在行上——字段文档载机制链；2026-12-15 用户报障「选中高亮盖过
+                // 滚动条」消费）。范围门＝屏 9 专属：屏 5/6/10/13/14 产品无滚动条
+                // 承载（MapListBox 子屏合成未建＝任务记录未决 1），裁剪等价性前提
+                // 不成立 ⇒ `None` 维持（R378 范围门口径；无滚动条时裁剪＝平白截断
+                // 高亮带反缺陷）。
+                let (row_px, icon_px, highlight_clip_x1_px) = if s9 {
                     (
                         rp,
                         listbox_row_icon_rect_px_xy(rp, ui_scale),
                         Some(listbox_layout::highlight_clip_x1_px(lr[2], ui_scale)),
                     )
                 } else {
-                    let y0 = lr[1] + slot_i as f32 * row_h;
-                    let y1 = (y0 + row_h).min(lr[3]);
                     let icon_w = (ROW_HEIGHT_UI * ui_scale.x).max(1.0);
-                    (
-                        [lr[0], y0, lr[2], y1],
-                        [lr[0], y0, (lr[0] + icon_w).min(lr[2]), y1],
-                        None,
-                    )
+                    (rp, [rp[0], rp[1], (rp[0] + icon_w).min(rp[2]), rp[3]], None)
                 };
                 let selected = self.browser.selected_row == Some(row_idx);
                 let text_col = argb_to_rgba_f32(row_effective_text_color(
@@ -89,22 +86,22 @@ impl SkirmishMapListState {
                     true,
                 ));
                 // 屏 9 行标题＝显示名提取面（地图项）；他屏＝`title` 承载原样。
-                let text = if pinned {
+                let text = if s9 {
                     self.extracted_row_title(entry)
                 } else {
                     entry.title.clone()
                 };
-                let (text_pad_px, badge_color, text_shadow_delta_px, badge_shadow_delta_px) =
-                    if pinned {
-                        (
-                            Some(ROW_ITEM_TEXT_GAP_UI * ui_scale.x),
-                            Some(argb_to_rgba_f32(COLOR_ROW_BADGE)),
-                            Some(name_shadow),
-                            Some(badge_shadow),
-                        )
-                    } else {
-                        (None, None, None, None)
-                    };
+                let (text_pad_px, badge_color, text_shadow_delta_px, badge_shadow_delta_px) = if s9
+                {
+                    (
+                        Some(ROW_ITEM_TEXT_GAP_UI * ui_scale.x),
+                        Some(argb_to_rgba_f32(COLOR_ROW_BADGE)),
+                        Some(name_shadow),
+                        Some(badge_shadow),
+                    )
+                } else {
+                    (None, None, None, None)
+                };
                 overlay.map_list_rows.push(MapListRowOverlay {
                     row_px,
                     icon_px,

@@ -25,14 +25,16 @@
 //!
 //! 覆盖：
 //! - T0：Game.dll 哈希门＋摘要 blob 锚＋ctor 值站字节恒等；
-//! - T1（C1）：屏 9 行锚公式（行矩形/容量逐值）与他屏旧承载零变化；
+//! - T1（C1）：屏 9 行锚公式（行矩形/容量逐值）＋屏 5 同钉面对合（2026-12-15
+//!   R379 沿留② 六屏几何延伸；屏 5 行子件钉面＝屏 9 专属门维持 None）；
 //! - T2（C2）：行子件几何（图标/文本距/角标金/影位移）与角标显隐 type 门；
 //! - T3（C3）：屏 9 行标题＝显示名提取（w3i 名/失败回落/缓存命中只装载一次）＋命中行带内缩；
 //! - T4（C4）：auth kind 分支（表四值贴图/kind==2 无图标/顶行 shift 两态）；
 //! - T5（C5）：介绍折行截断向量（A=0 原样/单行整串/折行截断/0x200 上限/无省略号）；
 //! - T6（C1）：滚动条 slot 72 写站（子屏实例 SetHeight/SetPoint 读回）；
 //! - T7（2026-12-15 用户报障消费）：选中高亮右界＝滚动条帧带裁剪
-//!   （`highlight_clip_x1_px`＝「高亮画在滚动条之下」的等价可见结果；屏 5 旧承载零变化）。
+//!   （`highlight_clip_x1_px`＝「高亮画在滚动条之下」的等价可见结果；屏 5 裁剪
+//!   范围门 None 维持＝R379② 滚动条承载未建前提注记）。
 
 use std::path::{Path, PathBuf};
 
@@ -431,7 +433,8 @@ fn t1_row_anchor_formula_and_capacity() {
         close(ov.map_list_rows[0].row_px[1], lr[1] + inset),
         "首行顶＝容器顶＋0.013125f"
     );
-    // 他屏旧承载零变化（屏 5 行叠层＝无内缩原路）。
+    // 屏 5 行几何＝同钉面（2026-12-15 R379 沿留② 延伸：六屏共享 `CMapList` 槽 72
+    // 布局＝E-0317③ 继承未覆写）；行子件钉面（文本距/角标色）＝屏 9 专属门维持。
     let mut ml5 = SkirmishMapListState::new(".");
     ml5.set_scan(Box::new(|_| Ok(vec![("(2)MapA.w3m".to_string(), false)])));
     ml5.load_from_root();
@@ -440,12 +443,23 @@ fn t1_row_anchor_formula_and_capacity() {
     let rects5 = layout_px_rects_with_widgets(&arena5, &tree5, root5, HOST, UI_SCALE, &base);
     let lr5 = rect_of(&arena5, &rects5, ml5.container_frame).expect("屏 5 容器矩形");
     let row5 = ov5.map_list_rows.first().expect("屏 5 行");
+    let expect5 = listbox_layout::row_rect_px(lr5, UI_SCALE, 0);
     assert!(
-        close(row5.row_px[0], lr5[0]) && close(row5.row_px[1], lr5[1]),
-        "屏 5 旧承载：行锚＝容器左上（无内缩）"
+        close(row5.row_px[0], expect5[0])
+            && close(row5.row_px[1], expect5[1])
+            && close(row5.row_px[2], expect5[2])
+            && close(row5.row_px[3], expect5[3]),
+        "屏 5 行锚＝槽 72 同式（行 x＝+0x204、首行顶＝容器顶++0x200）"
     );
-    assert_eq!(row5.text_pad_px, None, "屏 5 旧承载文本距");
-    assert_eq!(row5.badge_color, None, "屏 5 旧承载角标色（发射站白）");
+    assert!(
+        close(row5.row_px[0], lr5[0] + inset),
+        "屏 5 行 x＝+0x204 内缩"
+    );
+    assert_eq!(row5.text_pad_px, None, "屏 5 文本距＝屏 9 专属门维持 None");
+    assert_eq!(
+        row5.badge_color, None,
+        "屏 5 角标色＝屏 9 专属门维持 None（发射站白）"
+    );
 }
 
 // ─────────────────────────
@@ -907,7 +921,9 @@ fn t7_highlight_clip_at_scrollbar_frame_band() {
         assert!(clip < row.row_px[2], "裁剪界在行右缘之内");
     }
 
-    // 屏 5 旧承载零变化：无裁剪界（行几何与滚动条承载沿留登记）。
+    // 屏 5 高亮裁剪＝None 维持（R379② 范围门口径：屏 5/6/10/13/14 产品无滚动条
+    // 承载＝MapListBox 子屏合成未建〔任务记录未决 1〕，裁剪等价性前提不成立——
+    // 行几何已同钉面〔R379②〕，唯裁剪面维持旧承载零变化）。
     let mut ml5 = SkirmishMapListState::new(".");
     ml5.set_scan(Box::new(|_| Ok(vec![("(2)MapA.w3m".to_string(), false)])));
     ml5.load_from_root();
@@ -916,6 +932,6 @@ fn t7_highlight_clip_at_scrollbar_frame_band() {
     let row5 = ov5.map_list_rows.first().expect("屏 5 行");
     assert!(
         row5.highlight_clip_x1_px.is_none(),
-        "屏 5 旧承载＝None（零变化）"
+        "屏 5 裁剪范围门＝None（滚动条承载未建＝裁剪等价性前提不成立）"
     );
 }

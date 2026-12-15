@@ -22,7 +22,7 @@ use war3::glue::maplist::{
     SkirmishMapBrowser, CAMPAIGN_DIFFICULTY_KEYS, CAMPAIGN_LIST_BOX_HEIGHT_UI,
     CAMPAIGN_LIST_BOX_OFFSET_UI, CAMPAIGN_LIST_BOX_WIDTH_UI, ENTRY_TYPE_CAMPAIGN,
     ENTRY_TYPE_PARENT_DIR, ENTRY_TYPE_REPLAY, ENTRY_TYPE_SIGNED, FILE_LIST_CONTAINER_FRAME,
-    PREF_ID_DOMAIN_MAX, ROW_HEIGHT_UI,
+    LIST_BOX_INSET_UI, PREF_ID_DOMAIN_MAX, ROW_HEIGHT_UI,
 };
 use war3::loader::installroot::open_install_root_default;
 use war3::menuflow::maplist::{SkirmishMapClickOutcome, SkirmishMapListState};
@@ -318,8 +318,10 @@ fn t4_three_sp_file_list_screens_corpus_layout_click_and_overlay() {
         // 双击行 0 进入 SubFolder → Backspace 返回 → 双击行 1 触发 PlayFile(OK)
         let row_h = ROW_HEIGHT_UI * ui_scale;
         let cx = (list_rect[0] + list_rect[2]) * 0.5;
-        let cy0 = list_rect[1] + row_h * 0.5;
-        let cy1 = list_rect[1] + row_h * 1.5;
+        // 槽 72 钉面行带（R379② 六屏几何延伸）：行 k 中心＝容器顶＋内缩＋row_h×(k+0.5)。
+        let inset = LIST_BOX_INSET_UI * ui_scale;
+        let cy0 = list_rect[1] + inset + row_h * 0.5;
+        let cy1 = list_rect[1] + inset + row_h * 1.5;
         let mut prefs = RuntimePreferences::new();
         assert_eq!(
             ml.handle_click(&arena, &tree, root, host, ui_scale, cx, cy0, 1000, &mut prefs),

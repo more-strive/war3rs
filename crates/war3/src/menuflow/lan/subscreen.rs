@@ -56,6 +56,11 @@ pub const MAP_LIST_BOX: &str = "MapListBox";
 pub const MAP_LIST_SCROLL_BAR: &str = "MapListScrollBar";
 /// 屏 8 列表框子屏（`ListBoxWar3.fdf`：背板＋滚动条）。
 pub const LIST_BOX_WAR3: &str = "ListBoxWar3";
+/// 屏 8 列表框子屏滚动条帧名（`ListBoxWar3.fdf` `Frame "SCROLLBAR" "ListScrollBar"
+/// INHERITS WITHCHILDREN "StandardScrollBarTemplate" { SetPoint TOPRIGHT, "ListBoxWar3",
+/// TOPRIGHT, 0.0, 0.0 }`——FDF 锚 (0,0)≠slot-72 值 ⇒ 运行期改锚；E-0169 增补
+/// S9ROWS-EV 槽 72 写站目标 `[+0x238]`，屏 8 同族＝E-0331 事实② 子屏树）。
+pub const LIST_SCROLL_BAR: &str = "ListScrollBar";
 /// 地图信息子屏（`MapInfoPane.fdf`；`CMapInfoPane`）。
 pub const MAP_INFO_PANE: &str = "MapInfoPane";
 /// 屏 9 高级选项子屏（`AdvancedOptionsPane.fdf`：7 对标签＋5 复选框＋2 下拉）。

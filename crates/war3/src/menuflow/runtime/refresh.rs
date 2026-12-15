@@ -913,37 +913,56 @@ impl MenuRuntime {
                                     .cloned()
                                     .unwrap_or_else(|| k.to_string())
                             };
-                            // 屏 9 `MapListBox` 子屏滚动条 slot 72 布局写站（E-0169 增补
-                            // S9ROWS-EV Q1/Q2，2026-12-07 S9ROWS-W）：`SetHeight(h−+0x208−+0x200)`
-                            // ＋`SetPoint(2 TOPRIGHT→容器 TOPRIGHT, −+0x20c, −+0x200)`——容器
-                            // 矩形＝宿主 `MapListContainer` 帧布局矩形（子屏根矩形同源）。
-                            if cur == 9 {
-                                if let Some(inst) = lan_create_extras.as_mut().and_then(|s| {
-                                    s.subscreens
-                                        .get_mut(super::super::lan::subscreen::MAP_LIST_BOX)
-                                }) {
-                                    if let Some(c) = inst.container_px_xy(
-                                        &rt.mgr.arena,
-                                        &slot.tree,
-                                        slot.root,
-                                        *host,
-                                        ui_scale,
-                                    ) {
-                                        let h_ui = (c[3] - c[1]) / ui_scale.y;
-                                        let (h, x_off, y_off) = crate::glue::maplist::listbox_layout::scrollbar_placement_ui(h_ui);
-                                        inst.set_height(
-                                            super::super::lan::subscreen::MAP_LIST_SCROLL_BAR,
-                                            h as f64,
-                                        );
-                                        inst.set_point(
-                                            super::super::lan::subscreen::MAP_LIST_SCROLL_BAR,
-                                            crate::glue::mapinfo::layout_e0331::ANCHOR_TOPRIGHT,
-                                            crate::glue::mapinfo::layout_e0331::ANCHOR_TOPRIGHT,
-                                            super::super::lan::subscreen::MAP_LIST_BOX,
-                                            x_off as f64,
-                                            y_off as f64,
-                                        );
-                                    }
+                            // 屏 8/9 列表框子屏滚动条 slot 72 布局写站（E-0169 增补
+                            // S9ROWS-EV Q1/Q2：`SetHeight(h−+0x208−+0x200)`＋
+                            // `SetPoint(2 TOPRIGHT→容器 TOPRIGHT, −+0x20c, −+0x200)`；屏 9＝
+                            // 2026-12-07 S9ROWS-W，屏 8 `ListScrollBar` 改锚＝2026-12-15
+                            // R379 沿留①）——容器矩形＝宿主列表容器帧布局矩形（子屏根
+                            // 矩形同源；屏 9＝`MapListContainer`、屏 8＝`GameListContainer`，
+                            // E-0331 事实①②）。FDF 模板锚 (0,0)（MapListBox.fdf/
+                            // ListBoxWar3.fdf）≠slot-72 值 ⇒ 运行期改锚。
+                            let list_scrollbar_target = match cur {
+                                9 => lan_create_extras
+                                    .as_mut()
+                                    .and_then(|s| {
+                                        s.subscreens
+                                            .get_mut(super::super::lan::subscreen::MAP_LIST_BOX)
+                                    })
+                                    .map(|i| {
+                                        (i, super::super::lan::subscreen::MAP_LIST_SCROLL_BAR)
+                                    }),
+                                8 => lan_join
+                                    .as_mut()
+                                    .and_then(|s| {
+                                        s.subscreens
+                                            .get_mut(super::super::lan::subscreen::LIST_BOX_WAR3)
+                                    })
+                                    .map(|i| (i, super::super::lan::subscreen::LIST_SCROLL_BAR)),
+                                _ => None,
+                            };
+                            if let Some((inst, scrollbar_frame)) = list_scrollbar_target {
+                                if let Some(c) = inst.container_px_xy(
+                                    &rt.mgr.arena,
+                                    &slot.tree,
+                                    slot.root,
+                                    *host,
+                                    ui_scale,
+                                ) {
+                                    let h_ui = (c[3] - c[1]) / ui_scale.y;
+                                    let (h, x_off, y_off) = crate::glue::maplist::listbox_layout::scrollbar_placement_ui(h_ui);
+                                    inst.set_height(scrollbar_frame, h as f64);
+                                    inst.set_point(
+                                        scrollbar_frame,
+                                        crate::glue::mapinfo::layout_e0331::ANCHOR_TOPRIGHT,
+                                        crate::glue::mapinfo::layout_e0331::ANCHOR_TOPRIGHT,
+                                        if cur == 9 {
+                                            super::super::lan::subscreen::MAP_LIST_BOX
+                                        } else {
+                                            super::super::lan::subscreen::LIST_BOX_WAR3
+                                        },
+                                        x_off as f64,
+                                        y_off as f64,
+                                    );
                                 }
                             }
                             // `MinimapImage` 装载体（E-0321③/E-0329④；2026-12-08 R126＋屏 11 复用）：

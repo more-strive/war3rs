@@ -31,8 +31,8 @@ use war3::glue::mapinfo::{
 };
 use war3::glue::maplist::{
     MapEntry, MapListDoubleClickAction, SkirmishMapBrowser, ENTRY_TYPE_DIR, ENTRY_TYPE_MAP,
-    ENTRY_TYPE_MAP_UMS, ENTRY_TYPE_PARENT_DIR, MAP_LIST_CONTAINER_FRAME, PREF_ID_BASE,
-    PREF_ID_BASE_BNCREATE, PREF_ID_BASE_LMCREATE, ROW_HEIGHT_UI,
+    ENTRY_TYPE_MAP_UMS, ENTRY_TYPE_PARENT_DIR, LIST_BOX_INSET_UI, MAP_LIST_CONTAINER_FRAME,
+    PREF_ID_BASE, PREF_ID_BASE_BNCREATE, PREF_ID_BASE_LMCREATE, ROW_HEIGHT_UI,
 };
 use war3::loader::installroot::open_install_root_default;
 use war3::menuflow::maplist::{SkirmishMapClickOutcome, SkirmishMapListState};
@@ -468,9 +468,11 @@ fn t5_skirmish_e2e_click_select_descend_backspace_overlay_and_dblclick_play() {
     .expect("MapListContainer rect");
     let row_h = ROW_HEIGHT_UI * ui_scale;
     let cx = (list_rect[0] + list_rect[2]) * 0.5;
+    // 槽 72 钉面行带（R379② 六屏几何延伸）：行 k 中心＝容器顶＋内缩＋row_h×(k+0.5)。
+    let inset = LIST_BOX_INSET_UI * ui_scale;
 
     // 单击行 1 = (4)LostTemple.w3x → 写回 0x43；距上次装载(t=201)已 >200ms 故首跳立载（FUN_6f2e74c0 真语义）
-    let cy_row1 = list_rect[1] + row_h * 1.5;
+    let cy_row1 = list_rect[1] + inset + row_h * 1.5;
     assert_eq!(
         ml.handle_click(&arena, &tree, root, host, ui_scale, cx, cy_row1, 1000, &mut prefs),
         SkirmishMapClickOutcome::Consumed
@@ -489,7 +491,7 @@ fn t5_skirmish_e2e_click_select_descend_backspace_overlay_and_dblclick_play() {
     assert_eq!(disp.max_players, "2");
 
     // 200ms 内快速连点行 2（ScorchedEarth，t=1050 <= 1000+200）→ 防抖抑制至 t=1251
-    let cy_row2_init = list_rect[1] + row_h * 2.5;
+    let cy_row2_init = list_rect[1] + inset + row_h * 2.5;
     assert_eq!(
         ml.handle_click(
             &arena,
@@ -550,7 +552,7 @@ fn t5_skirmish_e2e_click_select_descend_backspace_overlay_and_dblclick_play() {
     );
 
     // 双击行 0（Scenario 目录）→ 下行进入 Scenario 并带 ".." 上级项＋清空 MapInfoPane
-    let cy_row0 = list_rect[1] + row_h * 0.5;
+    let cy_row0 = list_rect[1] + inset + row_h * 0.5;
     assert_eq!(
         ml.handle_click(&arena, &tree, root, host, ui_scale, cx, cy_row0, 2000, &mut prefs),
         SkirmishMapClickOutcome::Consumed
@@ -569,7 +571,7 @@ fn t5_skirmish_e2e_click_select_descend_backspace_overlay_and_dblclick_play() {
     assert_eq!(ml.browser.sub_path, "FrozenThrone\\");
 
     // 双击行 2（(4)LostTemple.w3x：dir_entries=[.., Scenario]）→ 返回 PlayFile
-    let cy_row2 = list_rect[1] + row_h * 2.5;
+    let cy_row2 = list_rect[1] + inset + row_h * 2.5;
     assert_eq!(
         ml.handle_click(&arena, &tree, root, host, ui_scale, cx, cy_row2, 3000, &mut prefs),
         SkirmishMapClickOutcome::Consumed

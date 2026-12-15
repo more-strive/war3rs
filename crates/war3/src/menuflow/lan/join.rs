@@ -161,8 +161,18 @@ impl LanJoinState {
                 // 注记升级，非行为改动）。
                 self.player_name.set_focused(false);
                 let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
+                // 命中带＝槽 72 钉面四向内缩带（屏 9 同式先例＝maplist/input.rs；
+                // E-0169 增补 S9ROWS-EV 行锚公式：行 x＝+0x204、首行顶＝容器顶++0x200）。
+                let inset_x = LIST_BOX_INSET_UI * ui_scale.x;
+                let inset_y = LIST_BOX_INSET_UI * ui_scale.y;
+                let hit_band = [
+                    gl_rect[0] + inset_x,
+                    gl_rect[1] + inset_y,
+                    gl_rect[2] - inset_x,
+                    gl_rect[3] - inset_y,
+                ];
                 if let Some(row) =
-                    hit_test_row(gl_rect, row_h, self.first_visible, self.games.len(), x, y)
+                    hit_test_row(hit_band, row_h, self.first_visible, self.games.len(), x, y)
                 {
                     self.selected_game = Some(row);
                 }
@@ -268,28 +278,38 @@ impl LanJoinState {
             ));
         }
         if let Some(gl_rect) = find_rect_by_name(arena, &rects, "GameListContainer") {
-            let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
-            let max_vis = ((gl_rect[3] - gl_rect[1]) / row_h).floor().max(0.0) as usize;
+            // 屏 8＝`CListBoxWar3` 槽 72 钉面（E-0169 增补 S9ROWS-EV Q1/Q2 行锚公式与
+            // 容量式；ListBoxWar3.fdf 子屏＝E-0331 事实② 按名建帧锚定
+            // `GameListContainer`。2026-12-15 R379 沿留① 屏 8 行几何钉面刀——屏 9
+            // 同式先例＝S9ROWS-W/R378）。
+            let cap = listbox_layout::visible_cap_ui((gl_rect[3] - gl_rect[1]) / ui_scale.y);
             let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
-            for (vis_idx, (idx, g)) in self
+            // 高亮右界＝滚动条帧左缘：行右缘＝容器右−+0x204＝滚动条帧右缘（SetPoint
+            // TOPRIGHT −+0x20c 同源同值 0.013125f），滚动条画在行上（E-0325 增补十一
+            // z 序裁定）＝屏 8 子屏滚动条在场（refresh.rs slot-72 改锚写站），可见
+            // 高亮带＝行带减滚动条帧带（R378 承载模式沿例）。
+            let highlight_clip_x1_px =
+                Some(listbox_layout::highlight_clip_x1_px(gl_rect[2], ui_scale));
+            for (slot_i, (idx, g)) in self
                 .games
                 .iter()
                 .enumerate()
                 .skip(self.first_visible)
-                .take(max_vis)
+                .take(cap)
                 .enumerate()
             {
-                let y0 = gl_rect[1] + (vis_idx as f32) * row_h;
-                let row_px = [gl_rect[0], y0, gl_rect[2], y0 + row_h];
+                let row_px = listbox_layout::row_rect_px_xy(gl_rect, ui_scale, slot_i);
                 let selected = self.selected_game == Some(idx);
                 ov.map_list_rows.push(MapListRowOverlay {
                     row_px,
-                    icon_px: [gl_rect[0], y0, gl_rect[0], y0 + row_h],
+                    // 行图标＝零宽占位（屏 8 行帧＝`CListBoxItemWar3`，ctor 零
+                    // +0x1e4..+0x1f4 子帧域＝无图标/高亮/角标子帧，E-0169 增补 Q1；
+                    // 发射站零宽矩形不入 quad）。
+                    icon_px: [row_px[0], row_px[1], row_px[0], row_px[3]],
                     icon_tex: "",
                     selected,
                     sel_bg_color: sel_bg,
-                    // 屏 8 行/滚动条几何未走钉面（沿留登记）＝不裁剪维持旧承载。
-                    highlight_clip_x1_px: None,
+                    highlight_clip_x1_px,
                     text: format!("{} ({})", g.game_name, g.host_name),
                     text_color: argb_to_rgba_f32(if selected {
                         COLOR_ROW_TEXT_FOCUSED_SEL

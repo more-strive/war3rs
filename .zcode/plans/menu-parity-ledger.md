@@ -3771,6 +3771,15 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - **R388 沿留①动态数组追加体全形闭合追记**（2026-12-15 无限开发循环第四十六轮续·零桥）＝0x6f04d150 全形 66 条（ret 0xc·三参）＝动态数组追加体（容量 1 特判→0x98/0x6f952d74 双默认 cmovne→imul 容量＋4→0x6f120628 分配→链式扩容循环＋尾零→[esi+0xc] 头换新→0x6f7716ba 清零原语→inc [esi+8]→返新节点）＝0x6f071cf0 注册体节点分配源全形闭合＝e0325 增补 EV57'（BLOBFILE）＝反汇编留盘。
 - **R389 沿留三重 join 订正追记**（2026-12-15 无限开发循环第四十七轮续·查库＋PE 直读）＝0x6f120628＝Storm!#401 alloc 定名（e0053 在库）＋FUN_6f04d150＝池扩容建链体（e0133 L41 池域在档·E-0115 事实⑤＝EV57' 判读勘正·E-0115 池域窗）＋0x6f952d74＝"CDataAllocat…" 类名串起点直证（e0092 邻域）＝e0325 增补 EV58'（BLOBFILE·原文不回改）。
 
+## R390（2026-12-15 屏 8 行几何钉面＋ListScrollBar slot-72 改锚＋屏 5/6/10/13/14 行几何钉面延伸写码刀·MENU-SCROLL-W·模型 GLM-5.3-Flash）
+
+- 消费＝R379 沿留①②（2cb27da8 让渡写码窗·R381③/R382③ 照录·R391 LIST-ANCHOR-W 对账互认让渡码面）＋R381 续消费注记五（壳钉值 Height 0.275＝容量 12 互证）＋R391 ctor 负结论（六屏行几何沿承缺省＝本刀前提面补强）。
+- 落码＝①屏 8（lan/join.rs）：行锚/容量/命中带＝槽 72 公式（row_rect_px_xy/visible_cap_ui 容量 12·四向内缩带）、高亮裁剪 Some＝滚动条帧左缘（屏 8 子屏滚动条在场＝R378 承载模式沿例）＋ListScrollBar slot-72 改锚写站（refresh.rs 屏 8/9 合并臂·lan/subscreen.rs LIST_SCROLL_BAR 常量·ListBoxWar3.fdf FDF 锚 (0,0)≠slot-72 值＝运行期改锚必要）②屏 5/6/10/13/14（maplist render/input/minimap）：行几何/容量/命中带同钉面（E-0317③ CMapList 槽 72 继承未覆写＋R391 ctor 体级负结论双通道）；高亮裁剪范围门 None 维持＝产品无滚动条承载（裁剪等价性前提不成立＝R378 门口径机制细化）；行子件钉面/标题提取＝屏 9 专属门维持。
+- 测试＝新套件 menu_s8rows_slot72_consume_e0169 5/5＋s9rows 8/8（T1/T7 屏 5 段随证更新）＋maplist_ui_e0317 5/5／sp_pages_e0320 4/4／lib menuflow 三处点击坐标随钉面行带加内缩（menuflow 151 全绿）＋同域回归 maplist_e0316 5/5·campaign_scroll_e0322 5/5·lmcreate 6/6·lan_subscreen 19/19·lan_e0325 8/8＋lib glue 222/render 162＋cargo check -p war3 绿＋触面十二件 rustfmt --check 绿（tests.rs CRLF 保形往返）＝全量未跑〔多窗口令〕。
+- 验证通道＝首跑隔离树（git archive HEAD＝805760cf 基＋本窗文件叠加＋独立 target＋testdata Junction；彼时主树 cfg(test) 被 STARTGATE-W 在途中间态红挡＝零代修）→ R392 落库后主树现 HEAD 复跑同读数全绿（与 R392 共存）。
+- 账目＝码面八件（menuflow lan.rs/lan/join.rs/lan/subscreen.rs/maplist render·input·minimap/runtime/refresh.rs/menuflow tests.rs）＋测试五件（新套件＋s9rows/maplist_ui/sp_pages）＋docs/evidence/e0317.md（消费注记六·BLOBFILE 自 HEAD blob）＋本台账（R390 节·BLOBFILE 自 HEAD blob·升序插 R382/R391 之间）＋docs/tracks/tr-glue.md（前沿行 R390 插入 R392/R382 间·BLOBFILE）＋任务记录 .zcode/plans/menu-s8rows-slot72-w-20261215.md＝工作件留 .local/menu-s8rows-slot72/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件（battle/worldrender 台账·e0223/e0317/e0333/tr-battle M 件·QA 窗 tmp 测试件）零触碰零卷入。
+- 沿留移交（R393 起）＝①屏 5/6/10/13/14 列表背板＋滚动条承载（MapListBox 按名建帧锚定证据在库＝e0317①/e0320③；产品子屏合成未建＝本刀高亮裁剪 None 前提注记）②屏 8 滚轮路由（feed_wheel 无 case 8 臂＝旧承载）③屏 5/6/10/13/14 行子件钉面（图标/角标/影/文本距·证据同域可延伸）④R138 行字号键沿留照录⑤R391 沿留①②照录（LIST-ANCHOR-W 认领域）＝下一棒按台账末节沿留自任接续。
+
 ## R391（2026-12-15 CMapList ctor 全形零桥补体＝LIST-ANCHOR-W 同面让渡后证据登记·纯取证登记零码）
 
 - 消费＝任务书 LIST-ANCHOR-W 阶段一②（屏 5/6/8/10/13/14 行几何 ctor 面）＝查库命中（E-0169 闭未决④ ctor 值站＋槽 72 全式／E-0317③ CMapList vtable／E-0331 事实①②／E-0320②③／E-0325 C4 全在档）＋唯一空洞 CMapList ctor 体级＝零桥补全。

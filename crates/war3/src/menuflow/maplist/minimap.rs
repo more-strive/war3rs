@@ -54,14 +54,10 @@ impl SkirmishMapListState {
         else {
             return false;
         };
-        // 可见容量与行渲染同源（屏 9＝槽 72 钉面公式带四向内缩；他屏＝旧承载无内缩）。
-        let visible_cap = if self.screen_id == 9 {
-            let h_ui = (lr[3] - lr[1]) / ui_scale.y;
-            crate::glue::maplist::listbox_layout::visible_cap_ui(h_ui)
-        } else {
-            let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
-            (((lr[3] - lr[1]) / row_h).floor().max(0.0)) as usize
-        };
+        // 可见容量与行渲染同源（槽 72 钉面公式带四向内缩；六屏共享＝E-0317③
+        // `CMapList` 槽 72 继承，2026-12-15 R379 沿留② 延伸屏 5/6/10/13/14）。
+        let h_ui = (lr[3] - lr[1]) / ui_scale.y;
+        let visible_cap = crate::glue::maplist::listbox_layout::visible_cap_ui(h_ui);
         self.scroll
             .sync_window(self.browser.row_count(), visible_cap);
         let consumed = self.scroll.handle_wheel(delta);

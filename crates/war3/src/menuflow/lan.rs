@@ -40,7 +40,7 @@ use crate::glue::mapinfo::{
     argb_to_rgba_f32, hit_test_row, MapInfoDisplay, MapInfoPaneState, COLOR_ROW_TEXT_FOCUSED_SEL,
     COLOR_ROW_TEXT_NORMAL, COLOR_SEL_HIGHLIGHT_BG,
 };
-use crate::glue::maplist::ROW_HEIGHT_UI;
+use crate::glue::maplist::{listbox_layout, LIST_BOX_INSET_UI, ROW_HEIGHT_UI};
 use crate::glue::teamsetup::{
     format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
     ADV_OPT_PAIRS,

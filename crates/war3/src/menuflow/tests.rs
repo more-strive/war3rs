@@ -2164,7 +2164,9 @@ fn skirmish_maplist_ui_click_descend_backspace_and_dblclick_play() {
     let cx = ((list_rect[0] + list_rect[2]) * 0.5) as i32;
 
     // 单击行 1 = (4)LostTemple.w3x
-    let cy_row1 = (list_rect[1] + row_h * 1.5) as i32;
+    let cy_row1 = (list_rect[1]
+        + crate::glue::maplist::LIST_BOX_INSET_UI * m.ui_scale()
+        + row_h * 1.5) as i32; // 槽 72 钉面行带（R379②）
     m.rt.set_timer_clock(2.0);
     mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy_row1);
     let _ = m.pump_case_timers(2.25);
@@ -2175,7 +2177,9 @@ fn skirmish_maplist_ui_click_descend_backspace_and_dblclick_play() {
     assert!(m.map_list.as_ref().unwrap().map_info.display.is_some());
 
     // 双击行 0 = Scenario 目录
-    let cy_row0 = (list_rect[1] + row_h * 0.5) as i32;
+    let cy_row0 = (list_rect[1]
+        + crate::glue::maplist::LIST_BOX_INSET_UI * m.ui_scale()
+        + row_h * 0.5) as i32; // 槽 72 钉面行带（R379②）
     m.rt.set_timer_clock(3.0);
     mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy_row0);
     m.rt.set_timer_clock(3.1);
@@ -2193,7 +2197,9 @@ fn skirmish_maplist_ui_click_descend_backspace_and_dblclick_play() {
     );
 
     // 双击行 2 = (4)LostTemple.w3x → 触发 Play → SetScreen(1)
-    let cy_row2 = (list_rect[1] + row_h * 2.5) as i32;
+    let cy_row2 = (list_rect[1]
+        + crate::glue::maplist::LIST_BOX_INSET_UI * m.ui_scale()
+        + row_h * 2.5) as i32; // 槽 72 钉面行带（R379②）
     m.rt.set_timer_clock(4.0);
     mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy_row2);
     m.rt.set_timer_clock(4.1);
@@ -2269,8 +2275,12 @@ fn single_player_four_subpages_filelists_and_campaign_difficulty() {
         .unwrap_or_else(|| panic!("screen {scr} FileListFrame rect"));
         let row_h = crate::glue::maplist::ROW_HEIGHT_UI * m.ui_scale();
         let cx = ((list_rect[0] + list_rect[2]) * 0.5) as i32;
-        let cy0 = (list_rect[1] + row_h * 0.5) as i32;
-        let cy1 = (list_rect[1] + row_h * 1.5) as i32;
+        let cy0 = (list_rect[1]
+            + crate::glue::maplist::LIST_BOX_INSET_UI * m.ui_scale()
+            + row_h * 0.5) as i32; // 槽 72 钉面行带（R379②）
+        let cy1 = (list_rect[1]
+            + crate::glue::maplist::LIST_BOX_INSET_UI * m.ui_scale()
+            + row_h * 1.5) as i32; // 槽 72 钉面行带（R379②）
 
         // 双击目录 Sub → 下行 → Backspace 返回
         m.rt.set_timer_clock(10.0 + f64::from(scr));

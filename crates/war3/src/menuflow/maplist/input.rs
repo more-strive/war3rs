@@ -54,19 +54,16 @@ impl SkirmishMapListState {
             return SkirmishMapClickOutcome::NotHandled;
         }
         let row_h = (ROW_HEIGHT_UI * ui_scale.y).max(1.0);
-        // 屏 9＝槽 72 钉面行带（四向内缩 0.013125f 按分轴换算）；他屏＝旧承载容器全域。
-        let hit_band = if self.screen_id == 9 {
-            let inset_x = crate::glue::maplist::LIST_BOX_INSET_UI * ui_scale.x;
-            let inset_y = crate::glue::maplist::LIST_BOX_INSET_UI * ui_scale.y;
-            [
-                lr[0] + inset_x,
-                lr[1] + inset_y,
-                lr[2] - inset_x,
-                lr[3] - inset_y,
-            ]
-        } else {
-            lr
-        };
+        // 槽 72 钉面行带（四向内缩 0.013125f 按分轴换算；六屏列表宿主＝`CMapList`
+        // 槽 72 布局共享＝E-0317③，2026-12-15 R379 沿留② 延伸屏 5/6/10/13/14）。
+        let inset_x = crate::glue::maplist::LIST_BOX_INSET_UI * ui_scale.x;
+        let inset_y = crate::glue::maplist::LIST_BOX_INSET_UI * ui_scale.y;
+        let hit_band = [
+            lr[0] + inset_x,
+            lr[1] + inset_y,
+            lr[2] - inset_x,
+            lr[3] - inset_y,
+        ];
         let Some(row) = hit_test_row(
             hit_band,
             row_h,
