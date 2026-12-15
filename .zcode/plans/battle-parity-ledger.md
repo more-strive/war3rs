@@ -5288,3 +5288,4 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**＝零桥 capstone 探针（.local/battle-minimap-w3/probe_r383.py＋三补读留盘不入仓；纯取证零 crates＝cargo 门不适用）；零 REA job〔桥冷〕；全量未跑〔多窗口令〕。
 - **账目**＝docs/evidence/e0333.md（增补 EV58 BLOBFILE 自 HEAD blob 纯 LF）＋docs/tracks/tr-battle.md（前沿行 R383 插入 BLOBFILE）＋本节（BLOBFILE 自 HEAD blob）＋.zcode/plans/battle-minimap-w3-20261215.md（任务记录追加）＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件零触碰零卷入。
 - **沿留移交（R384 起）**＝R382 沿留①②⑤原样（os_pkt 上游坐标定义＋0.577 边界分区语义／T2 id−6 折算写侧／EV22 余八项）＋本轮新增＝尾段五条目消费站（esi*4 计算基候选）＝下一轮循环棒接续。
+- **R382 沿留①三元组勘正＋旗泛位追记**（2026-12-15 无限开发循环第十六轮续·零桥）＝`0x6fb69e88/8c/90` 三址各恰 1 站（全 0x6f669ca0 自身读站·零写站）＝静态常量偏移三元组勘正（EV61「BSS 增量」措辞·原文不回改）＋旗 `[esi+0x20]&0x1000` 置位方普查＝0x1000 泛位 113 站无特异＝对象身份域窗沿留＝e0333 增补 EV62（BLOBFILE）＝探针 scan_bss.py 留盘。
