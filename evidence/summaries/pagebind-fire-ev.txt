@@ -1,0 +1,55 @@
+sha256 a22a16c3a1d76e3f1958831c3340397430b7a439478cad0c02a147ad8ecd9a2d
+== 基准 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS base-sha 
+
+== 字节钉值 ==
+PASS pins 137 钉全符
+
+== 面A 虚表槽与静态事件件组 ==
+PASS vt-gs GS vtable 0x6f975558 slot2/3/4/5=0x6f056af0/0x6f2843d0/0x6f0562e0/0x6f056300（E-0109 事实①）
+PASS vt-tgs-slot2 TGS vtable 0x6f9755cc slot2 同体 0x6f056af0
+PASS vt-ccontrol CControl 0x6f95cbf4 slot4=0x6f0991f0（event+0xC 宿主桥）/slot5=0x6f056300（守卫）
+PASS vt-ctext CTextFrame 0x6f95b050 slot4/5 同基类（标题帧 fire 链）
+PASS static-ev 静态事件件组 0x6fb66424{+0 vt,+8=0x40090064}／0x6fb6643c 组 0x40090065
+
+== 面① fire 链调用边 ==
+PASS e-s4jmp FUN_6f0991f0 尾跳→FUN_6f0562e0
+PASS e-grdwalk FUN_6f056300→FUN_6f056340（唯一调用边·E-0102⑤）
+PASS e-fireq FUN_6f0be3a0 观察者查询→FUN_6f0566d0
+PASS e-hit case0xb 命中→FUN_6f2917f0（本地槽行定位）
+PASS e-apply case0xb→FUN_6f28ccb0（队伍选择入口）
+PASS e-team FUN_6f28ccb0 网络支→FUN_6f286670（R397⑤ 申请原语）
+PASS e-local FUN_6f28ccb0 本地支→FUN_6f286a10
+PASS e-e020 FUN_6f2917f0 记录标识→FUN_6f30e020
+PASS e-db40 FUN_6f2917f0 本地标识→FUN_6f30db40
+PASS e-d1c0 FUN_6f28ccb0 显示刷新→FUN_6f29d1c0（现值）
+PASS e-c890 FUN_6f29a520 行尾→FUN_6f29c890（三域写站）
+PASS e-c370 FUN_6f29a520 行数组计数→FUN_6f29c370
+PASS e-e10 FUN_6f29a520→FUN_6f282e10（arg1=[GS+0x40] 势力数界）
+
+== 面② 委托体十对（FUN_6f29a860→GS slot2） ==
+PASS del-pairs 十对 (键=NetGlue 事件码, 载荷=本屏槽3 case)=[(0, 0), (1, 1), (2, 2), (8, 3), (9, 4), (10, 5), (11, 6), (12, 7), (13, 8), (4, 9)]
+PASS del-call8 十站 call [GS vt+8]（slot2=0x6f056af0 注册原语）
+
+== 面E TeamSetup 槽3 跳表 0x6f296c70 十二项与臂被调 ==
+PASS jt 跳表=['0x6f296bc9', '0x6f296bd8', '0x6f296be7', '0x6f296bf6', '0x6f296c05', '0x6f296c14', '0x6f296c23', '0x6f296c32', '0x6f296c41', '0x6f296c50', '0x6f296c65', '0x6f296c5f']（case0xa=共享尾空臂返 1）
+PASS arms 十一臂被调=['0x6f296ce0', '0x6f295bd0', '0x6f298610', '0x6f298820', '0x6f298840', '0x6f298210', '0x6f2987c0', '0x6f298800', '0x6f2987e0', '0x6f296170', '0x6f296df0']
+PASS w-inner wrapper 内层：case6→FUN_6f29c260(色)/case7→0x6f29cd20(种族)/case8→0x6f29c670(残障)/case3→0x6f29a640/case4→0x6f29a640/case9 尾跳 0x6f29c5d0(进度)
+PASS w4-first case4 wrapper 先 FUN_6f29d1c0(row,event+0x14) 后 FUN_6f29a640
+PASS w5-two case5 wrapper FUN_6f29a640 双调(+0x10/+0x14)＝MoveSlot
+PASS w9-byte case9 wrapper movzx byte [event+0x14]（进度字节）后尾跳
+
+== 面① 条目 +0（行号）读方普查＝全像零读方 ==
+PASS census180 0x6f288000..0x6f2a0000 域 disp32 0x180 deref 站 15 处全表=['0x6f289102', '0x6f289ee3', '0x6f28b036', '0x6f28d081', '0x6f28d095', '0x6f28d0a9', '0x6f28d0bc', '0x6f28d0ea', '0x6f296985', '0x6f296e07', '0x6f297065', '0x6f29764b', '0x6f29b6cd', '0x6f29d284', '0x6f29e96b']
+PASS census-known 表族五站体域归置：0x6f296e07∈FUN_6f296df0〔0x6f296df0,0x6f296e33)／0x6f29d284∈FUN_6f29d270（E-0287 增补 E 42B）／0x6f289102∈CTeamSetup ctor FUN_6f2890a0／清除对偶五站∈FUN_6f28d070〔0x6f28d070,0x6f28d0f7)（R414·两体前缘无 CC 填充＝find_start 启发式不适用）
+PASS census-fp 余站宿主（find_start CC+序言）=['0x6f289e30', '0x6f28b030', '0x6f296850', '0x6f297050', '0x6f297630', '0x6f29b6b0', '0x6f29e8f0']＝屏对象域假阳性（体含离场旗 0x6fb662e8／音频 FUN_6f3222b0·0x6f3225f0／+0x1a0 屏域，非 CTeamSetup 表族）
+PASS scan-only4 case0xb 体唯一条目内读=cmp [eax],edi@0x6f296e10（eax=表基+4+8i·条目+4）；表基装载唯站 mov eax,[ecx+0x180]@0x6f296e07——条目+0 无读（cmp 站=['0x6f296e10']）
+
+== 面③ 序段门三体调用方普查（E8+E9 双码） ==
+PASS callers-ac FUN_6f282af0 E8 恰 4 站/E9 零=['0x6f284fb5', '0x6f2999f3', '0x6f2e145f', '0x6f2e14ba']（GS case0 体 0x6f284fb5／行构造体序段／FUN_6f2e1400×2）
+PASS callers-2c FUN_6f286b80 E8 恰 8 站/E9 零=['0x6f28cce1', '0x6f29181d', '0x6f296da2', '0x6f2985bb', '0x6f298fa6', '0x6f2999e1', '0x6f29a612', '0x6f29a673']
+PASS callers-rec FUN_6f282140 E8 恰 5 站/E9 零=['0x6f281826', '0x6f2870ea', '0x6f299a1b', '0x6f2bd0a3', '0x6f2e1439']（G3 链 0x6f281826∈FUN_6f281770＝e0338 同站）
+PASS dl-host 0x6f284217 宿主=FUN_6f284140（e0109 事实⑥「DistFile 完成+Auth」体）
+
+PASS 36 FAIL 0
