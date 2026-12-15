@@ -1,0 +1,41 @@
+# PREFS-FONTFLAG-EV（e0287 增补 P·menu 台账 R421·2026-12-16）零桥字节钉＋MPQ 语料直读摘要
+# 面：字体旗 0x200／8 位名（HIGHLIGHTONMOUSEOVER／FIXEDSIZE）＋[FontHeights] ChatroomHeaders 语料数值闭合
+
+## §0 目标身份锚
+  [PASS] S0.war3_sha：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] S0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 位名面：FontFlags 八名表＋strtok 分隔串＋势力标题帧写站族（join 增补 L 事实㊿）
+  [PASS] S1.table_pairs：八名表 0x6f959c98 全 8 {名,旗标位} 对（E-0111 事实③ join 复钉）：FIXEDSIZE=0x8, PASSWORDFIELD=0x100, FIXEDCOLOR=0x10, NONPROPORTIONAL=0x20, HIGHLIGHTONMOUSEOVER=0x200, NOWRAP=0x1, IGNORECOLORCODES=0x1000, IGNORENEWLINES=0x2000
+  [PASS] S1.verdict_names：本窗裁定位名：字体旗 0x200=HIGHLIGHTONMOUSEOVER（表[4]）、0x8=FIXEDSIZE（表[0]）
+  [PASS] S1.table_raw：八名表 64B 原字节钉：d89c956f08000000e49c956f00010000f49c956f10000000009d956f20000000049c956f000200006497956f01000000109d956f00100000249d956f00200000
+  [PASS] S1.strtok_sep：FUN_6f081920 strtok 分隔串 @0x6f956d8c = ' |'（空格+竖线，E-0111 join）
+  [PASS] S1.cflags_bytes：势力标题帧字体旗站 0x6f299c0d–c22：push 0x200；mov ecx,esi；call；push 8；mov ecx,esi；call
+  [PASS] S1.cflags_targets：两 call 靶 0x6f0a93e0/0x6f0a93e0 = FUN_6f0a93e0（置旗原语·E-0224 APPLY 序既档）
+  [PASS] S1.color_stations：色站族 mov [ebp-0xf8],imm32：主色 0xfffed312／高亮色 0xffffffff／禁用色 0xff666666（增补 L 事实㊿ 表 join；高亮色即 HIGHLIGHTONMOUSEOVER 生效时的替换色）
+  [PASS] S1.shadow_imms：影偏对 mov [ebp-0x144],0x3a83126f(+0.001)／mov [ebp-0x140],0xba83126f(-0.001)（join）
+
+## §2 消费面：FUN_6f0a9490 旗标块解引位测试＋slot66 两测试站＋FUN_6f0a93e0 置旗原语体
+  [PASS] S2.a9490_body：FUN_6f0a9490 体 0x1A=26B：mov eax,[ecx+0x1f0]→mov edx,[eax]（块[0]=flags）→and edx,[ebp+8]→cmp edx,[ebp+8]→sete al→ret 4＝测试源=旗标块解引非合成值（本窗新钉）
+  [PASS] S2.slot66_200_station：slot66 高亮支站 0x6f0aa37c：push 0x200；call FUN_6f0a9490；test eax,eax；je +0xd（跳过高亮支）；push 0x10（态门 FUN_6f0be360(0x10) 首参）＝0x200 真才走态门（本窗新钉）
+  [PASS] S2.slot66_200_target：0x200 测试 call 靶 = FUN_6f0a9490
+  [PASS] S2.slot66_80_station：slot66 禁用标记站 0x6f0aa356：push 0x80；call FUN_6f0a9490；test；je +8（E-0224 禁用色标记位 join）
+  [PASS] S2.slot66_80_target：0x80 测试 call 靶 = FUN_6f0a9490
+  [PASS] S2.slot66_census：slot66 体 push+call→FUN_6f0a9490 恰 2 站 {0x80,0x200}＝无 0x100（PASSWORDFIELD 不在色三态挑支·E-0224 重建路既档）
+  [PASS] S2.a93e0_head：FUN_6f0a93e0 体头 0x2E=46B：mov eax,[esi+0x1f0]→edx=[eax](old)→ecx=[eax+4](mask)→or ecx,edx→or ecx,[ebp+8]→mov [eax],ecx＝块[0] flags|=(mask|old|arg)（E-0224「|= 入参|块[1]」字节级坐实）；xor ecx,edx; je +8＝delta 零跳过通知（本窗新钉）
+  [PASS] S2.a93e0_delta_target：delta 通知 call 靶 = FUN_6f0a9e70（E-0224「delta→FUN_6f0a9e70」join）
+  [PASS] S2.a93e0_dirty：置旗后脏位写 mov dword [esi+0x224],1（旗标缓存脏位·E-0224 +0x224 域 join）
+
+## §3 语料面：UI\MiscUI.txt [FontHeights] ChatroomHeaders 数值（本窗新证）
+  [PASS] S3.x_absent：War3x.mpq 无 MiscUI.txt（E-0334 B.1 join）
+  [PASS] S3.war3_sha：war3.mpq 版 5843B sha 复钉符（E-0334 B.1 join）
+  [PASS] S3.loc_sha：War3xLocal 版 6345B sha 复钉符（E-0334 B.1 join）
+  [PASS] S3.patch_sha：War3Patch 版 6348B sha 复钉符（生效源·E-0334 B.1 join）
+  [PASS] S3.chatroomheaders_value：ChatroomHeaders=0.011 三版本同值（本窗新证·E-0334 B.2 42 键在谱数值首读）：{'war3.mpq': '0.011', 'War3xLocal.mpq': '0.011', 'War3Patch.mpq': '0.011'}
+  [PASS] S3.raw_line_comment：三版本原行均 ChatroomHeaders=0.011＋注释 'team headers in the pre-game chatroom'（原版自带业务名佐证·本窗新录）
+  [PASS] S3.join_core_vals：EV9 15 核心键子集继承复钉（E-0334 B.4 值 join）：{'ChatEditBar': '0.013', 'ChatroomChatEditBox': '0.015', 'ChatroomTextArea': '0.011', 'ChatHistory': '0.011', 'GlueToolTip': '0.011', 'ListBoxItem': '0.013'}
+  [PASS] S3.read_station_bytes：ChatroomHeaders 读站 0x6f299b45–66：mov ecx,[0x6fb68fb8](节 cell)→mov esi,eax→push 0（缺省 0.0f）→mov edx,0x6f979f8c('ChatroomHeaders')→call FUN_6f02a2f0（增补 L 事实㊿ join）
+  [PASS] S3.read_station_call：读站 call 靶 = FUN_6f02a2f0（偏好浮点读器·E-0223 事实④既档）
+  [PASS] S3.fadd_bits：fadd 位型 0x6f97b458=0x3b449ba6(+0.003f 高加项·增补 L 浮点钉 join)；生效标题高=0.011+0.003=0.014（UI 域）
+
+总计：29 PASS / 0 FAIL
