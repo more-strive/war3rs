@@ -1413,9 +1413,11 @@ impl MenuRuntime {
                     // ＋FUN_6f850ab0 体级＝[node+0x58] ECX 实有消费（Ghidra
                     // 伪码零显形＝「伪码隐 ECX 键参须字节裁决」先例再证＝
                     // GetTickCount 时源→DataStore vt slot10→mov ecx,
-                    // [esi+0x14]＝[node+0x58]+0x14 调度队列→EvtSched
-                    // 6f0578d0→失败支 851150 即时分派＝点对象＝EngineNet
-                    // 事件管理对象 {+0x14 队列, +0x664 观察者集合}；类名
+                    // [esi+0x14]＝[node+0x58]+0x14 调度队列→AUEvtContext 域键 0x18 查询投递（R374 勘正＝EvtSched 系 E-0231
+                    // 线程名借用·域≠线程锚·EV50）6f0578d0→失败支 851150＝CDataRecycler 回收转发（R373 EV51
+                    // 勘正＝[this+0x664] 回收器槽→0x6f78a5c0；旧读「即时分派」与 e0325 L444「+0x664 观察者集合」
+                    // ＝e0092 回收器内部释放误挂候选并存登记）＝点对象＝EngineNet
+                    // 事件管理对象 {+0x14 队列, +0x664 回收器槽}；类名
                     // RTTI 归按需＝vtable-imm32 census 恰 4 站 CAgentTimer
                     // ×2/FloatMini×2 非 EngineNet 带）＋kind 0x20/0x2e wire
                     // 新钉 {83f020={u8,u16,bytes}/83f050=push 0x10 上限＋
