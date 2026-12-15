@@ -1,0 +1,429 @@
+== S1 .data 节边界与镜像通道 ==
+.data VA=6fb59000 VSIZE=a163c RAW=00b57800 RAWSIZE=5f000；VA 0x6fbb81d4 节内偏移 0005f1d4 ≥ RAWSIZE 5f000＝零填充尾区（文件无字节·加载值 0x00000000）。
+0x3fa3faf7 全文件恰 1 站＝文件偏移 00bb69d4＝.data raw 尾(+0x1d4)＝_RDATA VA 6fbfb1d4 字节——EV21「镜像 0x3fa3faf7」系 .data 越界读落在 _RDATA 的假值（勘正候选⑥ 推翻）。
+R110 thunk 0x6f001bf0（edx=0x12c=300→[0x6fbb8268]=300.0f）：
+  站 6f001bf0  mov edx, 0x12c
+  站 6f001bf5  mov ecx, 0x6fbb8268
+  站 6f001bfa  jmp 0x6f053b90
+
+== S2 动态初始化通道 ==
+写原语 FUN_6f053b90（零臂原值存／非零臂软件 int→float 位转换）：
+  站 6f053b91  mov edi, ecx
+  站 6f053b93  test edx, edx
+  站 6f053b95  jne 0x6f053b9d
+  站 6f053b97  mov dword ptr [edi], edx
+  站 6f053bb2  call 0x6f052b50
+  站 6f053bd6  shl eax, 0x17
+  站 6f053bdb  or eax, ebx
+[0x6fbb81d4] 初始化 thunk（xor edx,edx＝显式写 0）：
+  站 6f001a30  xor edx, edx
+  站 6f001a32  mov ecx, 0x6fbb81d4
+  站 6f001a37  jmp 0x6f053b90
+动态初始化 thunk 带：E9→写原语 FUN_6f053b90 恰 205 站（首站 6f0019c8）＝节尾零填充全局的int→float 动态初始化器族；[0x6fbb81d4] 的 thunk 写值 0→运行期初值 0.0f。
+
+== S3 [0x6fbb81d4] 全引擎普查（E8 函数起点法） ==
+E8 函数起点 30996·覆盖 2135091 条指令：[0x6fbb81d4] 读站恰 2551（mov 1706／push 取址 517／comiss+ucomiss 246／movss 73）·绝对写站 0——全引擎热读 float 槽（静态零填充＋动态初始化写 0）。
+
+== S4 FUN_6f6e4e20 组计数取值体（岸波三组·Var 列） ==
+FUN_6f6e4e20 组计数（thiscall(ecx=CWaterDB 行), 栈参 2=组 i） [6f6e4e20,6f6e4e5e)（24 条线性·体摘要 sha256 1c67e40350e11588…）：
+  6f6e4e20 push ebp
+  6f6e4e21 mov ebp, esp
+  6f6e4e23 mov eax, dword ptr [ebp + 0xc]
+  6f6e4e26 sub eax, 0
+  6f6e4e29 je 0x6f6e4e51
+  6f6e4e2b dec eax
+  6f6e4e2c je 0x6f6e4e44
+  6f6e4e2e dec eax
+  6f6e4e2f je 0x6f6e4e37
+  6f6e4e31 xor eax, eax
+  6f6e4e33 pop ebp
+  6f6e4e34 ret 8
+  6f6e4e37 mov eax, dword ptr [ecx]
+  6f6e4e39 mov dword ptr [ebp + 0xc], 0x1b
+  6f6e4e40 pop ebp
+  6f6e4e41 jmp dword ptr [eax + 0x18]
+  6f6e4e44 mov eax, dword ptr [ecx]
+  6f6e4e46 mov dword ptr [ebp + 0xc], 0x19
+  6f6e4e4d pop ebp
+  6f6e4e4e jmp dword ptr [eax + 0x18]
+  6f6e4e51 mov eax, dword ptr [ecx]
+  6f6e4e53 mov dword ptr [ebp + 0xc], 0x17
+  6f6e4e5a pop ebp
+  6f6e4e5b jmp dword ptr [eax + 0x18]
+组→Var 列三臂（i=0→0x17=23 shoreSVar／i=1→0x19=25 shoreOCVar／i=2→0x1b=27 shoreICVar）＋列值覆写栈参 2 尾跳 vt+0x18＋i 越界零臂 ret 8：
+  站 6f6e4e23  mov eax, dword ptr [ebp + 0xc]
+  站 6f6e4e39  mov dword ptr [ebp + 0xc], 0x1b
+  站 6f6e4e41  jmp dword ptr [eax + 0x18]
+  站 6f6e4e46  mov dword ptr [ebp + 0xc], 0x19
+  站 6f6e4e4e  jmp dword ptr [eax + 0x18]
+  站 6f6e4e53  mov dword ptr [ebp + 0xc], 0x17
+  站 6f6e4e5b  jmp dword ptr [eax + 0x18]
+  站 6f6e4e31  xor eax, eax
+  站 6f6e4e34  ret 8
+计数列公式 col_Var(i) = 23 + 2*i（i∈{0,1,2}）＝{23 shoreSVar, 25 shoreOCVar, 27 shoreICVar}；取值通道＝行 vtable（CWaterDB::vftable 0x6fa5304c）槽 6（+0x18·整数取值体 FUN_6f6cf0f0）——vtable 槽 5/6/8 实核 {6f6d0d30, 6f6cf0f0, 6f6d1c60}。i∉{0,1,2} 返 0。
+
+== S5 FUN_6f6e4d10 岸波串取值体（shoreDir 前缀＋File 列＋Storm!578 组装） ==
+FUN_6f6e4d10 串取值（thiscall(ecx=行), 栈参 行,组,目的,0x104,j） [6f6e4d10,6f6e4df7)（84 条线性·体摘要 sha256 19dc0118900bbb0a…）：
+  6f6e4d10 push ebp
+  6f6e4d11 mov ebp, esp
+  6f6e4d13 sub esp, 0x210
+  6f6e4d19 mov eax, dword ptr [0x6fb6a774]
+  6f6e4d1e xor eax, ebp
+  6f6e4d20 mov dword ptr [ebp - 4], eax
+  6f6e4d23 mov eax, dword ptr [ebp + 0x10]
+  6f6e4d26 push ebx
+  6f6e4d27 mov ebx, dword ptr [ebp + 0x18]
+  6f6e4d2a push esi
+  6f6e4d2b mov esi, dword ptr [ebp + 0xc]
+  6f6e4d2e push edi
+  6f6e4d2f push esi
+  6f6e4d30 push dword ptr [ebp + 8]
+  6f6e4d33 mov edi, ecx
+  6f6e4d35 mov dword ptr [ebp - 0x210], eax
+  6f6e4d3b call 0x6f6e4e20
+  6f6e4d40 test eax, eax
+  6f6e4d42 jne 0x6f6e4d59
+  6f6e4d44 pop edi
+  6f6e4d45 pop esi
+  6f6e4d46 xor eax, eax
+  6f6e4d48 pop ebx
+  6f6e4d49 mov ecx, dword ptr [ebp - 4]
+  6f6e4d4c xor ecx, ebp
+  6f6e4d4e call 0x6f771125
+  6f6e4d53 mov esp, ebp
+  6f6e4d55 pop ebp
+  6f6e4d56 ret 0x14
+  6f6e4d59 cmp ebx, -1
+  6f6e4d5c jne 0x6f6e4d69
+  6f6e4d5e mov edx, eax
+  6f6e4d60 xor ecx, ecx
+  6f6e4d62 call 0x6f704ee0
+  6f6e4d67 mov ebx, eax
+  6f6e4d69 mov edx, dword ptr [edi]
+  6f6e4d6b lea eax, [ebp - 0x20c]
+  6f6e4d71 push 0x104
+  6f6e4d76 push eax
+  6f6e4d77 push 0x15
+  6f6e4d79 push dword ptr [ebp + 8]
+  6f6e4d7c mov ecx, edi
+  6f6e4d7e call dword ptr [edx + 0x14]
+  6f6e4d81 sub esi, 0
+  6f6e4d84 je 0x6f6e4d98
+  6f6e4d86 dec esi
+  6f6e4d87 je 0x6f6e4d91
+  6f6e4d89 dec esi
+  6f6e4d8a jne 0x6f6e4d44
+  6f6e4d8c lea ecx, [esi + 0x1a]
+  6f6e4d8f jmp 0x6f6e4d9d
+  6f6e4d91 mov ecx, 0x18
+  6f6e4d96 jmp 0x6f6e4d9d
+  6f6e4d98 mov ecx, 0x16
+  6f6e4d9d mov eax, dword ptr [edi]
+  6f6e4d9f lea edx, [ebp - 0x108]
+  6f6e4da5 push 0x104
+  6f6e4daa push edx
+  6f6e4dab push ecx
+  6f6e4dac push dword ptr [ebp + 8]
+  6f6e4daf mov ecx, edi
+  6f6e4db1 call dword ptr [eax + 0x14]
+  6f6e4db4 push 0x6f970c50
+  6f6e4db9 push ebx
+  6f6e4dba lea eax, [ebp - 0x108]
+  6f6e4dc0 push eax
+  6f6e4dc1 push eax
+  6f6e4dc2 lea eax, [ebp - 0x20c]
+  6f6e4dc8 push eax
+  6f6e4dc9 push 0x6fa5308c
+  6f6e4dce push dword ptr [ebp + 0x14]
+  6f6e4dd1 push dword ptr [ebp - 0x210]
+  6f6e4dd7 call 0x6f1205d4
+  6f6e4ddc mov ecx, dword ptr [ebp - 4]
+  6f6e4ddf add esp, 0x20
+  6f6e4de2 xor ecx, ebp
+  6f6e4de4 mov eax, 1
+  6f6e4de9 pop edi
+  6f6e4dea pop esi
+  6f6e4deb pop ebx
+  6f6e4dec call 0x6f771125
+  6f6e4df1 mov esp, ebp
+  6f6e4df3 pop ebp
+  6f6e4df4 ret 0x14
+计数→j==-1 随机臂→vt 槽 5 col 0x15（shoreDir）→组 File 列 {0x16,0x18,0x1a}→Storm!#578(dest,0x104,fmt,dir,file,file,j,ext)→返 1：
+  站 6f6e4d23  mov eax, dword ptr [ebp + 0x10]
+  站 6f6e4d27  mov ebx, dword ptr [ebp + 0x18]
+  站 6f6e4d2b  mov esi, dword ptr [ebp + 0xc]
+  站 6f6e4d3b  call 0x6f6e4e20
+  站 6f6e4d42  jne 0x6f6e4d59
+  站 6f6e4d5e  mov edx, eax
+  站 6f6e4d60  xor ecx, ecx
+  站 6f6e4d62  call 0x6f704ee0
+  站 6f6e4d77  push 0x15
+  站 6f6e4d7e  call dword ptr [edx + 0x14]
+  站 6f6e4d8c  lea ecx, [esi + 0x1a]
+  站 6f6e4d91  mov ecx, 0x18
+  站 6f6e4d98  mov ecx, 0x16
+  站 6f6e4db1  call dword ptr [eax + 0x14]
+  站 6f6e4db4  push 0x6f970c50
+  站 6f6e4dc9  push 0x6fa5308c
+  站 6f6e4dd7  call 0x6f1205d4
+  站 6f6e4de4  mov eax, 1
+  站 6f6e4df4  ret 0x14
+FUN_6f704ee0 均匀随机 [lo,hi)（ecx=lo, edx=hi） [6f704ee0,6f704f00)（18 条线性·体摘要 sha256 90a1916e0531a6b3…）：
+  6f704ee0 push esi
+  6f704ee1 push edi
+  6f704ee2 mov esi, edx
+  6f704ee4 mov edi, ecx
+  6f704ee6 sub esi, edi
+  6f704ee8 test esi, esi
+  6f704eea jg 0x6f704ef1
+  6f704eec mov eax, edi
+  6f704eee pop edi
+  6f704eef pop esi
+  6f704ef0 ret 
+  6f704ef1 call dword ptr [0x6f94e414]
+  6f704ef7 cdq 
+  6f704ef8 idiv esi
+  6f704efa lea eax, [edi + edx]
+  6f704efd pop edi
+  6f704efe pop esi
+  6f704eff ret 
+range<=0 返 lo／否则 MSVCR120!rand()%range+lo：
+  站 6f704ee6  sub esi, edi
+  站 6f704ef1  call dword ptr [0x6f94e414]
+  站 6f704ef8  idiv esi
+  站 6f704efa  lea eax, [edi + edx]
+  站 6f704eff  ret 
+尾调 thunk 0x6f1205d4＝jmp [0x6f94e5c4]＝Storm.dll!Ordinal_578；fmt='%s\%s\%s'@0x6fa5308c·ext='.mdl'@0x6f970c50；j==-1→FUN_6f704ee0(0,count) 随机变体（MSVCR120!rand IAT 0x6f94e414）。
+Storm!Ordinal_578 校验壳 [1503ae30,1503ae64)（24 条·体摘要 sha256 3cd92c20963c5103…）：
+  1503ae30 push ebp
+  1503ae31 mov ebp, esp
+  1503ae33 mov ecx, dword ptr [ebp + 8]
+  1503ae36 mov edx, dword ptr [ebp + 0x10]
+  1503ae39 neg ecx
+  1503ae3b mov eax, edx
+  1503ae3d sbb ecx, ecx
+  1503ae3f neg eax
+  1503ae41 sbb eax, eax
+  1503ae43 test eax, ecx
+  1503ae45 jne 0x1503ae52
+  1503ae47 push 0x57
+  1503ae49 call 0x1501d770
+  1503ae4e xor eax, eax
+  1503ae50 pop ebp
+  1503ae51 ret 
+  1503ae52 mov ecx, dword ptr [ebp + 8]
+  1503ae55 lea eax, [ebp + 0x14]
+  1503ae58 push eax
+  1503ae59 push edx
+  1503ae5a mov edx, dword ptr [ebp + 0xc]
+  1503ae5d call 0x1503a3f0
+  1503ae62 pop ebp
+  1503ae63 ret 
+Storm 侧＝参数校验壳：负参 raise 0x57（0x1501d770）→尾调内业 0x1503a3f0（令牌拆分内业归 Storm 域沿留）。
+
+== S6 行装载环站（FUN_6f719230 尾段三组环）＋跨域 join ==
+三组环：组计数→行 +0x184+4i（0x6f719421）／组串逐 j→行 +0x190+0x208i+0x104j／cmp 3：
+  站 6f7193fd  lea eax, [ecx + 0x190]
+  站 6f719406  lea eax, [ecx + 0x184]
+  站 6f719414  call 0x6f6e4e20
+  站 6f719421  mov dword ptr [ecx], eax
+  站 6f719434  push 0x104
+  站 6f71943e  call 0x6f6e4d10
+  站 6f719444  add edi, 0x104
+  站 6f719452  add dword ptr [ebp - 4], 4
+  站 6f719457  add dword ptr [ebp - 8], 0x208
+  站 6f719461  cmp ebx, 3
+E8 调用方普查：FUN_6f6e4e20←{FUN_6f6e4d10 内部 0x6f6e4d3b, FUN_6f6f1c80 0x6f6f1e74, FUN_6f719230 0x6f719414}；FUN_6f6e4d10←{FUN_6f6f1c80 0x6f6f1e9b, FUN_6f719230 0x6f71943e}——FUN_6f6f1c80＝tilesetSpecific 门预载走查器（e0281 域）同调两体＝e0281 R2「FUN_6f6e4d10 族三段语义未证」的同体事实面由本节闭合（其调用域侧归 e0281 窗消费）。
+
+== S7 FUN_6f715270 水体帧动画步进（三方向旗定谳） ==
+FUN_6f715270（thiscall(ecx=ctx), 栈参 arg8,argC,dt；逐层 [ctx+0x310]+i*0x17c·[ctx+0x30c] 层） [6f715270,6f715505)（132 条线性·体摘要 sha256 b171fe04f32e33a2…）：
+  6f715270 push ebp
+  6f715271 mov ebp, esp
+  6f715273 push ecx
+  6f715274 movss xmm6, dword ptr [ebp + 0x10]
+  6f715279 push ebx
+  6f71527a mov ebx, ecx
+  6f71527c mov dword ptr [ebp - 4], 0
+  6f715283 cmp dword ptr [ebx + 0x30c], 0
+  6f71528a jbe 0x6f7154eb
+  6f715290 movss xmm4, dword ptr [0x6f950d8c]
+  6f715298 push esi
+  6f715299 push edi
+  6f71529a xor esi, esi
+  6f71529c lea esp, [esp]
+  6f7152a0 mov edi, dword ptr [ebx + 0x310]
+  6f7152a6 movss xmm0, dword ptr [esi + edi + 0x130]
+  6f7152af movd xmm1, dword ptr [esi + edi + 0x170]
+  6f7152b8 movss xmm3, dword ptr [esi + edi + 0x128]
+  6f7152c1 movss xmm5, dword ptr [esi + edi + 0x12c]
+  6f7152ca cvtdq2ps xmm1, xmm1
+  6f7152cd mulss xmm0, xmm6
+  6f7152d1 mulss xmm3, xmm6
+  6f7152d5 mulss xmm1, xmm0
+  6f7152d9 movss xmm0, dword ptr [esi + edi + 0x118]
+  6f7152e2 mulss xmm5, xmm6
+  6f7152e6 addss xmm1, dword ptr [esi + edi + 0x164]
+  6f7152ef comiss xmm1, xmm0
+  6f7152f2 movss dword ptr [esi + edi + 0x164], xmm1
+  6f7152fb jbe 0x6f71530a
+  6f7152fd mov dword ptr [esi + edi + 0x170], 0xffffffff
+  6f715308 jmp 0x6f715323
+  6f71530a movss xmm0, dword ptr [esi + edi + 0x124]
+  6f715313 comiss xmm0, xmm1
+  6f715316 jbe 0x6f71532c
+  6f715318 mov dword ptr [esi + edi + 0x170], 1
+  6f715323 movss dword ptr [esi + edi + 0x164], xmm0
+  6f71532c cmp dword ptr [esi + edi + 0x134], 0
+  6f715334 movd xmm2, dword ptr [esi + edi + 0x168]
+  6f71533d movd xmm1, dword ptr [esi + edi + 0x16c]
+  6f715346 cvtdq2ps xmm2, xmm2
+  6f715349 cvtdq2ps xmm1, xmm1
+  6f71534c mulss xmm2, xmm3
+  6f715350 mulss xmm1, xmm5
+  6f715354 addss xmm2, dword ptr [esi + edi + 0x15c]
+  6f71535d addss xmm1, dword ptr [esi + edi + 0x160]
+  6f715366 movss dword ptr [esi + edi + 0x15c], xmm2
+  6f71536f movss dword ptr [esi + edi + 0x160], xmm1
+  6f715378 je 0x6f7153c2
+  6f71537a movss xmm0, dword ptr [esi + edi + 0x110]
+  6f715383 comiss xmm2, xmm0
+  6f715386 jbe 0x6f71539e
+  6f715388 movss dword ptr [esi + edi + 0x15c], xmm0
+  6f715391 mov dword ptr [esi + edi + 0x168], 0xffffffff
+  6f71539c jmp 0x6f7153ed
+  6f71539e movss xmm0, dword ptr [esi + edi + 0x11c]
+  6f7153a7 comiss xmm0, xmm2
+  6f7153aa jbe 0x6f7153ed
+  6f7153ac movss dword ptr [esi + edi + 0x15c], xmm0
+  6f7153b5 mov dword ptr [esi + edi + 0x168], 1
+  6f7153c0 jmp 0x6f7153ed
+  6f7153c2 comiss xmm2, dword ptr [esi + edi + 0x110]
+  6f7153ca jbe 0x6f7153d2
+  6f7153cc subss xmm2, xmm4
+  6f7153d0 jmp 0x6f7153e4
+  6f7153d2 movss xmm0, dword ptr [esi + edi + 0x11c]
+  6f7153db comiss xmm0, xmm2
+  6f7153de jbe 0x6f7153ed
+  6f7153e0 addss xmm2, xmm4
+  6f7153e4 movss dword ptr [esi + edi + 0x15c], xmm2
+  6f7153ed cmp dword ptr [esi + edi + 0x138], 0
+  6f7153f5 je 0x6f71543f
+  6f7153f7 movss xmm0, dword ptr [esi + edi + 0x114]
+  6f715400 comiss xmm1, xmm0
+  6f715403 jbe 0x6f71541b
+  6f715405 movss dword ptr [esi + edi + 0x160], xmm0
+  6f71540e mov dword ptr [esi + edi + 0x16c], 0xffffffff
+  6f715419 jmp 0x6f71546a
+  6f71541b movss xmm0, dword ptr [esi + edi + 0x120]
+  6f715424 comiss xmm0, xmm1
+  6f715427 jbe 0x6f71546a
+  6f715429 movss dword ptr [esi + edi + 0x160], xmm0
+  6f715432 mov dword ptr [esi + edi + 0x16c], 1
+  6f71543d jmp 0x6f71546a
+  6f71543f comiss xmm1, dword ptr [esi + edi + 0x114]
+  6f715447 jbe 0x6f71544f
+  6f715449 subss xmm1, xmm4
+  6f71544d jmp 0x6f715461
+  6f71544f movss xmm0, dword ptr [esi + edi + 0x120]
+  6f715458 comiss xmm0, xmm1
+  6f71545b jbe 0x6f71546a
+  6f71545d addss xmm1, xmm4
+  6f715461 movss dword ptr [esi + edi + 0x160], xmm1
+  6f71546a mov ecx, dword ptr [esi + edi + 0x140]
+  6f715471 movaps xmm3, xmm6
+  6f715474 addss xmm3, dword ptr [esi + edi + 0x174]
+  6f71547d movd xmm2, ecx
+  6f715481 cvtdq2ps xmm2, xmm2
+  6f715484 movaps xmm0, xmm3
+  6f715487 movss dword ptr [esi + edi + 0x174], xmm3
+  6f715490 movaps xmm1, xmm2
+  6f715493 divss xmm1, dword ptr [esi + edi + 0x150]
+  6f71549c divss xmm0, xmm1
+  6f7154a0 cvttss2si eax, xmm0
+  6f7154a4 movd xmm0, eax
+  6f7154a8 cvtdq2ps xmm0, xmm0
+  6f7154ab mulss xmm0, xmm1
+  6f7154af subss xmm3, xmm0
+  6f7154b3 divss xmm3, xmm1
+  6f7154b7 mulss xmm3, xmm2
+  6f7154bb cvttss2si eax, xmm3
+  6f7154bf add eax, dword ptr [esi + edi + 0x14c]
+  6f7154c6 cdq 
+  6f7154c7 idiv ecx
+  6f7154c9 mov eax, dword ptr [ebp - 4]
+  6f7154cc mov dword ptr [esi + edi + 0x178], edx
+  6f7154d3 inc eax
+  6f7154d4 add esi, 0x17c
+  6f7154da mov dword ptr [ebp - 4], eax
+  6f7154dd cmp eax, dword ptr [ebx + 0x30c]
+  6f7154e3 jb 0x6f7152a0
+  6f7154e9 pop edi
+  6f7154ea pop esi
+  6f7154eb push ecx
+  6f7154ec movss dword ptr [esp], xmm6
+  6f7154f1 mov ecx, ebx
+  6f7154f3 push dword ptr [ebp + 0xc]
+  6f7154f6 push dword ptr [ebp + 8]
+  6f7154f9 call 0x6f715110
+  6f7154fe pop ebx
+  6f7154ff mov esp, ebp
+  6f715501 pop ebp
+  6f715502 ret 0xc
+Z 振荡臂 +0x164/+0x170（越 maxZ[+0x118] 置 −1 0x6f7152fd·低 minZ[+0x124] 置 +1 0x6f715318）＋U 臂 +0x15c/+0x168（revX[+0x134]≠0 往复·0x6f715391/0x6f7153b5）＋V 臂 +0x160/+0x16c（revY[+0x138] 门·0x6f71540e/0x6f715432）＋帧链 +0x174/+0x150/+0x140/+0x14c/+0x178＋尾调 FUN_6f715110：
+  站 6f715283  cmp dword ptr [ebx + 0x30c], 0
+  站 6f7152a0  mov edi, dword ptr [ebx + 0x310]
+  站 6f7152a6  movss xmm0, dword ptr [esi + edi + 0x130]
+  站 6f7152af  movd xmm1, dword ptr [esi + edi + 0x170]
+  站 6f7152e6  addss xmm1, dword ptr [esi + edi + 0x164]
+  站 6f7152ef  comiss xmm1, xmm0
+  站 6f7152fd  mov dword ptr [esi + edi + 0x170], 0xffffffff
+  站 6f715318  mov dword ptr [esi + edi + 0x170], 1
+  站 6f71532c  cmp dword ptr [esi + edi + 0x134], 0
+  站 6f715334  movd xmm2, dword ptr [esi + edi + 0x168]
+  站 6f71533d  movd xmm1, dword ptr [esi + edi + 0x16c]
+  站 6f715354  addss xmm2, dword ptr [esi + edi + 0x15c]
+  站 6f71535d  addss xmm1, dword ptr [esi + edi + 0x160]
+  站 6f715391  mov dword ptr [esi + edi + 0x168], 0xffffffff
+  站 6f7153b5  mov dword ptr [esi + edi + 0x168], 1
+  站 6f7153ed  cmp dword ptr [esi + edi + 0x138], 0
+  站 6f71540e  mov dword ptr [esi + edi + 0x16c], 0xffffffff
+  站 6f715432  mov dword ptr [esi + edi + 0x16c], 1
+  站 6f715474  addss xmm3, dword ptr [esi + edi + 0x174]
+  站 6f715493  divss xmm1, dword ptr [esi + edi + 0x150]
+  站 6f7154bf  add eax, dword ptr [esi + edi + 0x14c]
+  站 6f7154c7  idiv ecx
+  站 6f7154cc  mov dword ptr [esi + edi + 0x178], edx
+  站 6f7154d4  add esi, 0x17c
+  站 6f7154f9  call 0x6f715110
+三方向旗定谳：+0x170＝Z 振荡方向旗（int ±1·初 1·每帧超界翻向无 rev 门）；+0x168＝U 滚动方向旗（int ±1·初 1·仅 revX≠0 往复模式写·环绕模式恒不写）；+0x16c＝V 滚动方向旗（int ±1·初 1·仅 revY≠0 往复模式写）——环绕步进 ±1.0（[0x6f950d8c]=1.0f）钳界［maxX/maxY +0x110/+0x114·minX/minY +0x11c/+0x120］；帧索引链与 W14 公式逐式实证（t=+0x174+dt 存回·period=numTex[+0x140]/texRate[+0x150]·idx=(trunc(rem/period*numTex)+texOffset[+0x14c]) % numTex→+0x178）。
+
+== S8 行填充体 init 写站（FUN_6f743420） ==
+init：[ebp-0x118]=1／[ebp-0x114]=1→movq [+0x168]=+0x16c=1；[+0x170]=1；xorps 零对 [+0x15c,+0x160]=0；[+0x164]=eax（Z 偏移源）：
+  站 6f7435d9  mov dword ptr [ebp - 0x118], 1
+  站 6f7435e5  mov dword ptr [ebp - 0x114], 1
+  站 6f74369e  movq qword ptr [ebx + 0x15c], xmm0
+  站 6f7436ae  movq qword ptr [ebx + 0x168], xmm0
+  站 6f7436b6  mov dword ptr [ebx + 0x164], eax
+  站 6f7436bc  mov dword ptr [ebx + 0x170], 1
+WaterLevelInfo 运行期域 init：+0x15c/+0x160（U/V 滚动位）＝0、+0x164（Z 振荡位）＝eax、+0x168/+0x16c/+0x170（三方向旗）＝1 常量——EV21 记录表「=1」三域的写站闭面。
+
+== S9 [0x6fbb81d4] 消费站（terrain 域＋e0245 域） ==
+FUN_6f72b370 两站（has==0 臂 H＝全局；角环 w 臂）：
+  站 6f72b388  mov eax, dword ptr [0x6fbb81d4]
+  站 6f72b424  mov eax, dword ptr [0x6fbb81d4]
+FUN_6f727e60 count==0 臂（*out＝全局）：
+  站 6f727e66  cmp dword ptr [esi + 0x780], 0
+  站 6f727e72  mov ecx, dword ptr [0x6fbb81d4]
+  站 6f727e79  mov dword ptr [eax], ecx
+rect getter @6f1e4590 解析失败臂：
+  站 6f1e459f  mov eax, dword ptr [0x6fbb81d4]
+rect getter @6f1e45b0 解析失败臂：
+  站 6f1e45bf  mov eax, dword ptr [0x6fbb81d4]
+rect getter @6f1e45d0 解析失败臂：
+  站 6f1e45df  mov eax, dword ptr [0x6fbb81d4]
+rect getter @6f1e45f0 解析失败臂：
+  站 6f1e45ff  mov eax, dword ptr [0x6fbb81d4]
+terrain 域消费＝缺省单元值语义（FUN_6f72b370 has==0 臂 H／角环 w；FUN_6f727e60 count==0 臂 *out）＝运行期初值 0.0f；e0245 四 rect getter 解析失败臂同值——e0245 原文「DAT_6fbb81d4=0.0f」维持（勘正候选⑥ 推翻·裁定注记归 e0245.md）。
+
+== S10 join 叙事 ==
+①岸波精灵串列组：装载环 FUN_6f719230 尾段 3 组环（在库伪码 join）逐组FUN_6f6e4e20(行,i) 取计数（Var 列 col=23+2i·vtable 槽 6 整数取值体）存行 +0x184+4i，FUN_6f6e4d10(行,i,buf,0x104,j) 逐串（vt 槽 5 先取 col 21 shoreDir 前缀、再取 File 列 col=22+2i、Storm!Ordinal_578 以 '%s\%s\%s'+'.mdl' 组装第 j 个精灵路径入 buf）存行 +0x190+0x208i+0x104j；组序＝shoreS/shoreOC/shoreIC——EV21 S3 尾段「列组为推定」由本节机械证实转实证。②[0x6fbb81d4]＝.data 零填充尾区全局 float 槽：静态无字节、动态初始化thunk 显式写 0、全引擎 2551 读站零绝对写站；terrain 域缺省单元语义（0.0f）与 e0245 解析失败返回值（0.0f）维持；业务名与指针通道运行期再写＝沿留。③WaterLevelInfo +0x168/+0x16c/+0x170＝U/V/Z 三方向旗（int ±1·dword 写非位域·init=1·消费体 FUN_6f715270 站级全钉）——R44 沿留「位语义」措辞精化为方向旗语义。
