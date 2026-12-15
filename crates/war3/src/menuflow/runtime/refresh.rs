@@ -485,9 +485,12 @@ impl MenuRuntime {
                             }
                         }
                         // E-0323 C2/C3/C5：局域网屏动态文字发射（屏 8 PlayerNameEditBox/房间行、
-                        // 屏 11 GameNameValue/TeamSetup 槽位/ChatTextArea/ChatEditBox）。屏 9
-                        // `GameSpeedValue` 不在此直发——走控件叠层的运行期文本覆写
-                        // （`LanCreateExtras::apply_to_overlay`，LMCREATE-W K4）。
+                        // 屏 11 TeamSetup 槽位/ChatTextArea/ChatEditBox）。屏 9
+                        // `GameSpeedValue` 不在此直发——走控件叠层的运行时文本覆写
+                        // （`LanCreateExtras::apply_to_overlay`，LMCREATE-W K4）；屏 11
+                        // `GameNameValue` 同款（`lan::gamename`，E-0331 增补 GAMENAME-EV——
+                        // 2026-12-15 自本站摘除：旧直发左对齐、`0.011` 白字、取空文本帧矩形
+                        // 垂直居中 ⇒ 压到 `GameNameLabel` 上一行）。
                         #[cfg(feature = "fontraster")]
                         if matches!(cur, 8 | 11) {
                             if let Some(f) = font.as_ref() {
@@ -676,20 +679,9 @@ impl MenuRuntime {
                                     }
                                     11 => {
                                         if let Some(chat) = lan_chatroom.as_ref() {
-                                            if let Some(gn) = super::super::lan::find_rect_by_name(
-                                                &rt.mgr.arena,
-                                                &rects,
-                                                "GameNameValue",
-                                            ) {
-                                                emit_text(
-                                                    &chat.game_name,
-                                                    gn,
-                                                    [1.0; 4],
-                                                    crate::font::MarkupAlign::Left,
-                                                    px_h,
-                                                    0,
-                                                );
-                                            }
+                                            // `GameNameValue` 局名行＝叠层运行期文本覆写
+                                            // （`build_render_overlay_xy`→`lan::gamename`），
+                                            // 由通用帧文本站出字——此处不再直发。
                                             if let Some(ov) = widget_overlay.as_ref() {
                                                 for row in &ov.map_list_rows {
                                                     emit_text(

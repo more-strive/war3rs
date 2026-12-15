@@ -739,7 +739,8 @@ impl LanChatroomState {
         }
     }
 
-    /// 构建屏 11 `WidgetRenderOverlay`（聊天光标＋MapInfo 图标/小地图＋TeamSetup 槽位行）。
+    /// 构建屏 11 `WidgetRenderOverlay`（局名行运行期文本＋聊天光标＋MapInfo 图标/小地图＋
+    /// TeamSetup 槽位行）。
     pub fn build_render_overlay(
         &self,
         arena: &FrameArena,
@@ -762,6 +763,10 @@ impl LanChatroomState {
     ) -> WidgetRenderOverlay<'static> {
         let mut ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
         let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &ov);
+        // 局名行（E-0331 增补 GAMENAME-EV；`menuflow::lan::gamename`）：`GameNameValue`
+        // 运行期文本＝slot55 尾步 `FUN_6f2a2540` 截断局名（字体/对齐/色取帧 FDF——
+        // 右对齐贴行右缘、与标签同行）；旧 `runtime::refresh` 直发站已摘。
+        self.apply_game_name_overlay(arena, tree, &rects, ui_scale, &mut ov);
         let viewport_y = host.c[2] - host.c[0];
         if let Some(r) = find_rect_by_name(arena, &rects, "ChatEditBox") {
             // MENU-EV9 §B（契约 MF-2）：屏 11 `ChatEditBox`（`SLASHCHATBOX`）走

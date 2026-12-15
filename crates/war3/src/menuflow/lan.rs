@@ -17,6 +17,9 @@ pub mod chat_area;
 // E-0341 消费刀（2026-12-12 COUNTDOWN-W，台账 R204）：屏 11 对局开始倒计时承载
 // （case6 武装＋case2 tick 链 `FUN_6f2dd3d0` 转录面；TIMER_COUNTDOWN/ChatroomTimerTick 语料锚）。
 pub mod countdown;
+// E-0331 增补 GAMENAME-EV 消费刀（2026-12-15 用户报障「大厅游戏名字排版不对」）：屏 11
+// 局名行（`GameNameLabel`/`GameNameValue`）文本契约——slot55 尾步截断写承载。
+pub mod gamename;
 pub mod lmjoin_summary;
 pub mod mapinfo_pane;
 pub mod subscreen;

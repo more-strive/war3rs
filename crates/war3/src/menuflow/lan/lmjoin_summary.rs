@@ -322,11 +322,12 @@ mod tests {
             "LongNameIs15cha",
             "原样拷贝支受 16B 上限"
         );
-        // 28 个 ASCII 码点（每 0.013×0.55）放得下 27 个 ≥ cap ⇒ 钳 15 字节，再退位三轮（每轮裁 2 码点）
-        // ⇒ 9 码点＋省略号。
+        // 28 个 ASCII 码点（每 0.013×0.55）放得下 27 个 ≥ cap ⇒ 钳 15 字节，再退位三轮（每轮恰裁
+        // 1 码点——`FUN_6f050190` 先查 dst[esi]；2026-12-15 勘正，旧「每轮 2 码点」作废）
+        // ⇒ 12 码点＋省略号。
         assert_eq!(
             fit("abcdefghijklmnopqrstuvwxyzab"),
-            "abcdefghi...",
+            "abcdefghijkl...",
             "截断支：cap 钳＋退位环＋省略号"
         );
 

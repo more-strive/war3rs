@@ -85,11 +85,15 @@ fn copy_capped(bytes: &[u8], dst_cap: usize) -> String {
     String::from_utf8_lossy(&bytes[..cut]).into_owned()
 }
 
-/// `FUN_6f050190(str, pos, -1)`：先退一字节再跳过 UTF-8 续字节（`b & 0xc0 == 0x80`）。
-/// 原版作用于 C 串——上一轮截断写下的 NUL（下标＝当前串长）不是续字节，退到它上面即空转一轮；
-/// 多字节名下每轮因此未必恰好退一个码点（见测试样例）。
-fn prev_codepoint_start(bytes: &[u8], pos: usize) -> usize {
-    let mut i = pos - 1;
+/// `FUN_6f050190(str, idx)`＝`push -1; call FUN_6f050160`（真体 `0x6f050160..0x6f050198`，
+/// E-0331 增补 GAMENAME-EV 字节勘正）：**先查 `str[idx]`**——`idx<=0`／NUL／非续字节
+/// （ASCII、多字节首字节）原样返回 `idx`；是续字节（`b & 0xc0 == 0x80`）才按 `step=-1`
+/// 逐字节退到码点首字节。即「含第 `idx` 字节的码点的首字节下标」。
+///
+/// 2026-12-15 勘正：旧承载按「先退一字节再跳续字节」建模（ASCII 每轮裁 2 码点）——
+/// 与 `0x6f050170 mov al,[ecx+edx]`（首查 `[str+idx]`）不符，作废。
+fn prev_codepoint_start(bytes: &[u8], idx: usize) -> usize {
+    let mut i = idx;
     while i > 0 && i < bytes.len() && bytes[i] & 0xc0 == 0x80 {
         i -= 1;
     }
@@ -111,9 +115,10 @@ fn prev_codepoint_start(bytes: &[u8], pos: usize) -> usize {
 /// 4. `fit_bytes`＝该前缀的字节数，`0` → 空；
 /// 5. `stripped_len <= fit_bytes` → 原样拷贝（受 `dst_cap` 限），**不拼省略号**；
 /// 6. 截断支：`fit_bytes >= dst_cap` 时钳到 `dst_cap − 1`，拷贝该前缀；
-/// 7. 退位环：`dec esi` 后 `esi > 0` 起至多 [`RETREAT_ROUNDS`] 轮，每轮退到前一码点首字节处截断并
-///    再 `dec esi`，`esi <= 0` 提前停（ASCII 名每轮因此裁掉 2 个码点；多字节名按字节游标走，退到上一轮
-///    NUL 上即空转一轮——登记句「至多裁 3 码点」说的是 3 轮，以指令序为准）；
+/// 7. 退位环（`0x6f2a262d..0x6f2a264c`）：`dec esi` 后 `esi > 0` 起至多 [`RETREAT_ROUNDS`] 轮，每轮
+///    `esi = FUN_6f050190(dst, esi)` 截到码点首字节并写 NUL、再 `dec esi`，`esi <= 0` 提前停——
+///    **每轮恰裁 1 个码点**（ASCII 与多字节同；至多裁 3 码点给省略号腾位）。2026-12-15 勘正：
+///    旧注「ASCII 每轮裁 2 码点／NUL 上空转一轮」系对 `FUN_6f050190` 的误读，作废；
 /// 8. 无条件拼接 [`ELLIPSIS`]。
 pub fn fit_text_ellipsis(
     src: &str,
@@ -158,6 +163,7 @@ pub fn fit_text_ellipsis(
         fit_bytes
     };
     let mut buf = bytes[..end].to_vec();
+    // `0x6f2a262d dec esi`：游标落在串末字节（`dst[end]`＝NUL）。
     let mut esi = end as isize - 1;
     if esi > 0 {
         for _ in 0..RETREAT_ROUNDS {
@@ -383,29 +389,43 @@ mod tests {
         // 5) 原样拷贝支受 cap 限（Ordinal_501）——同样不拼省略号。
         assert_eq!(fit_text_ellipsis("abcdef", 100.0, 4, &ADV), "abc");
         assert_eq!(fit_text_ellipsis("abcdefghij", 10.0, 6, &ADV), "abcde");
-        // 6–8) 截断支：每轮 `esi=FUN_6f050190(esi)` 退到上一码点首字节处写 NUL、再 dec esi，
-        // 故 ASCII 名每轮裁 2 码点；`esi<=0` 提前停。fit=4：esi=3 → 长 2 → esi=1 → 长 0 → esi=-1 停。
-        assert_eq!(fit_text_ellipsis("abcdefgh", 4.0, 16, &ADV), "...");
-        // fit=5：→ 长 3（esi=2）→ 长 1（esi=0 停）。
-        assert_eq!(fit_text_ellipsis("abcdefgh", 5.0, 16, &ADV), "a...");
-        // fit=6：→ 长 4 → 长 2 → 长 0。
-        assert_eq!(fit_text_ellipsis("abcdefgh", 6.0, 16, &ADV), "...");
-        // fit=10：三轮到顶 ⇒ 长 8 → 6 → 4。
+        // 6–8) 截断支：`dec esi` 后每轮 `esi=FUN_6f050190(dst,esi)`（先查 dst[esi]；非续字节原样
+        // 返回）截一字节并写 NUL、再 dec esi——**每轮恰裁 1 码点**（ASCII 与多字节同）；
+        // `esi<=0` 提前停。2026-12-15 勘正（旧注「ASCII 每轮裁 2 码点」作废）。
+        // fit=4：长 4 → 3 → 2 → 1（esi=0 停）。
+        assert_eq!(fit_text_ellipsis("abcdefgh", 4.0, 16, &ADV), "a...");
+        // fit=5：长 5 → 4 → 3 → 2。
+        assert_eq!(fit_text_ellipsis("abcdefgh", 5.0, 16, &ADV), "ab...");
+        // fit=6：长 6 → 5 → 4 → 3。
+        assert_eq!(fit_text_ellipsis("abcdefgh", 6.0, 16, &ADV), "abc...");
+        // fit=10：三轮到顶 ⇒ 长 10 → 9 → 8 → 7。
         assert_eq!(
             fit_text_ellipsis("abcdefghijklmn", 10.0, 16, &ADV),
-            "abcd..."
+            "abcdefg..."
         );
-        // 6) cap 钳：fit_bytes(10) >= cap(6) ⇒ 先钳到 5 字节再退位：长 3（esi=2）→ 长 1（esi=0 停）。
-        assert_eq!(fit_text_ellipsis("abcdefghijklmn", 10.0, 6, &ADV), "a...");
-        // 多字节码点（每字 3 字节、宽 3）：游标按字节走——fit=4 字 ⇒ 12 字节 "中文测试"，
-        // esi=11 → 退到 '测' 首字节 8 ⇒ "中文"，esi=7 → 退到 NUL(6) 空转，esi=5 → 退到 '文' 首字节 2 ⇒ "中"。
+        // 6) cap 钳：fit_bytes(10) >= cap(6) ⇒ 先钳到 5 字节再退位：长 5 → 4 → 3 → 2。
+        assert_eq!(fit_text_ellipsis("abcdefghijklmn", 10.0, 6, &ADV), "ab...");
+        // 多字节码点（每字 3 字节、宽 3）：fit=4 字 ⇒ 12 字节 "中文测试"，esi=11 → dst[11] 为
+        // '试' 续字节 → 退到首字节 9 ⇒ "中文测"，esi=8 → '测' 首字节 6 ⇒ "中文"，esi=5 → '文' 首字节 3 ⇒ "中"。
         let wide = |_: char| 3.0;
         assert_eq!(fit_text_ellipsis("中文测试样例", 12.0, 32, &wide), "中...");
-        // fit=5 字 ⇒ 15 字节 "中文测试样"：→ 12 "中文测试"（esi=11）→ 8 "中文"（esi=7）→ NUL 空转（esi=5）。
+        // fit=5 字 ⇒ 15 字节 "中文测试样"：12 "中文测试" → 9 "中文测" → 6 "中文"。
         assert_eq!(
             fit_text_ellipsis("中文测试样例", 15.0, 32, &wide),
             "中文..."
         );
+        // 原版截图对拍向量（E-0331 增补 GAMENAME-EV；用户 2026-12-15 原版大厅截图）：原版局名＝31
+        // 原始字节（尾 2 字节残缺，适配环不计）⇒ 前 11 码点 29 字节「当地局域网内的游戏 (」放得下而
+        // 串更长 ⇒ 截断支自 29 字节起退位三轮（每轮恰裁 1 码点：'('、' '、'戏'）＝「当地局域网内的游」
+        // ＋省略号。残尾非 UTF-8 无法以 `&str` 表达——退位环只依赖截点 29 字节，故以等价构造对拍：
+        // max_w=10.0（宽字符 1.0／ASCII 0.5）恰容 11 码点＝29 字节，源串更长。
+        {
+            let mixed = |ch: char| if ch.is_ascii() { 0.5 } else { 1.0 };
+            assert_eq!(
+                fit_text_ellipsis("当地局域网内的游戏 (愤怒小仙儿)", 10.0, 32, &mixed),
+                "当地局域网内的游..."
+            );
+        }
         // 2) 色码只进 stripped_len 比较：整串放得下时原样保留色码。
         assert_eq!(
             fit_text_ellipsis("|cffff0000ab|r", 20.0, 64, &ADV),

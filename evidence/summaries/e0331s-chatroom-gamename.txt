@@ -1,0 +1,163 @@
+# 屏 11 GameChatroom 局名行取证摘要（静态字节＋语料；GAMENAME-EV，2026-12-15）
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  覆盖序 War3.mpq→War3X.mpq→War3XLocal.mpq→War3Patch.mpq；语言基线 zh-CN
+
+## A. 目标身份＋slot55 尾步窗（FUN_6f2bcd60）
+  [PASS] Game.dll sha256 对 E-0130 基线 | e04d1716603c075e…
+  [PASS] 串 0x6f983260 = 'GameNameLabel' | 'GameNameLabel'
+  [PASS] 串 0x6f983270 = 'GameNameValue' | 'GameNameValue'
+  [PASS] 串 0x6f950d90 = '' | ''
+  [PASS] 串 0x6f984f94 = 'GAMENAME' | 'GAMENAME'
+  [PASS] 取 GameNameLabel(+0x204) @0x6f2bd145 | mov ecx, dword ptr [edi + 0x204]
+  [PASS] 标签文本缓冲 cap 0x80 @0x6f2bd153 | push 0x80
+  [PASS] 取标签运行期文本 @0x6f2bd159 | call 0x6f0a99e0
+  [PASS] Storm!#506 strlen(标签文) @0x6f2bd185 | call 0x6f1206e2
+  [PASS] 标签文本单行宽 @0x6f2bd19e | call 0x6f17fb90
+  [PASS] 标签帧对象 +0xb4 @0x6f2bd1a9 | add ecx, 0xb4
+  [PASS] 标签帧 vt+0x18 宽 getter @0x6f2bd1b1 | mov eax, dword ptr [eax + 0x18]
+  [PASS] max_w＝标签帧宽−标签文宽 @0x6f2bd1b6 | fsub dword ptr [ebp - 0x3b0]
+  [PASS] 取 GameNameValue(+0x208) @0x6f2bd1bc | mov ecx, dword ptr [edi + 0x208]
+  [PASS] 局名非空判 @0x6f2bd1cd | test ebx, ebx
+  [PASS] dst_cap 0x20 @0x6f2bd1cf | push 0x20
+  [PASS] 空支回落 ""@0x6f950d90 @0x6f2bd1d1 | cmove esi, eax
+  [PASS] 截断省略体 @0x6f2bd204 | call 0x6f2a2540
+  [PASS] SetText(GameNameValue) @0x6f2bd213 | call 0x6f0aa130
+  [PASS] 栈参序 push cap(0x20)→push dst(ebp−0x24)→fstp font_h→movss max_w→call FUN_6f2a2540 | 四站命中
+  [PASS] 解码失败/空支：esi←空串 0x6f950d90（cmove） | 两站命中
+
+## B. FUN_6f2a2540 截断支与退位环
+  [PASS] 测宽迭代起始 edx=src @0x6f2a25c0 | mov edx, ebx
+  [PASS] 整串测宽（得 fit_chars） @0x6f2a25d8 | call 0x6f17fa90
+  [PASS] 测宽环 edx=当前下标 @0x6f2a25f0 | mov edx, esi
+  [PASS] 测宽环 ecx=src @0x6f2a25f2 | mov ecx, ebx
+  [PASS] 前进一码点 @0x6f2a25f4 | call 0x6f050150
+  [PASS] esi=新下标 @0x6f2a25f9 | mov esi, eax
+  [PASS] 计数递减 @0x6f2a25fb | dec edi
+  [PASS] 循环 fit_chars 次 @0x6f2a25fc | jne 0x6f2a25f0
+  [PASS] stripped_len 对 fit_bytes @0x6f2a260c | cmp dword ptr [ebp - 0x208], esi
+  [PASS] 放得下→原样拷贝支（不拼省略号） @0x6f2a2612 | jle 0x6f2a2671
+  [PASS] 取 dst_cap @0x6f2a2614 | mov eax, dword ptr [ebp + 0x14]
+  [PASS] fit_bytes 对 dst_cap @0x6f2a2617 | cmp esi, eax
+  [PASS] 钳 dst_cap−1 @0x6f2a261b | lea esi, [eax - 1]
+  [PASS] memcpy(dst, src, esi) @0x6f2a2621 | call 0x6f771a66
+  [PASS] memcpy 后 NUL @0x6f2a2626 | mov byte ptr [edi + esi], 0
+  [PASS] 退位环前 dec esi @0x6f2a262d | dec esi
+  [PASS] esi<=0 早停 @0x6f2a262e | test esi, esi
+  [PASS] 早停支 @0x6f2a2630 | jle 0x6f2a264e
+  [PASS] FUN_6f050190 实参 idx=esi @0x6f2a2634 | mov edx, esi
+  [PASS] FUN_6f050190 实参 str=dst @0x6f2a2636 | mov ecx, edi
+  [PASS] 后退到码点首字节 @0x6f2a2638 | call 0x6f050190
+  [PASS] esi=返回下标 @0x6f2a263d | mov esi, eax
+  [PASS] dst[esi]=0 @0x6f2a263f | mov byte ptr [edi + esi], 0
+  [PASS] 轮尾 dec esi @0x6f2a2643 | dec esi
+  [PASS] esi<=0 早停 @0x6f2a2644 | test esi, esi
+  [PASS] 早停支 @0x6f2a2646 | jle 0x6f2a264e
+  [PASS] 轮计数+1 @0x6f2a2648 | inc ebx
+  [PASS] 轮数上限 3 @0x6f2a2649 | cmp ebx, 3
+  [PASS] 环回 @0x6f2a264c | jl 0x6f2a2634
+  [PASS] strcat 第三参 −1 长 @0x6f2a264e | push 0x7fffffff
+  [PASS] "..." 像素串 @0x6f2a2653 | push 0x6f974f6c
+  [PASS] dst @0x6f2a2658 | push edi
+  [PASS] Ordinal_503 追加 "..." @0x6f2a2659 | call 0x6f12063a
+  [PASS] 四栈参弹出 @0x6f2a266e | ret 0x10
+  [PASS] 省略号串 DAT_6f974f6c = "..." | b'...\x00'
+
+## C. UTF-8 步进原语 FUN_6f050150/160/190
+  [PASS] FUN_6f050150 push 1 @0x6f050150 | push 1
+  [PASS] FUN_6f050150 inc edx @0x6f050152 | inc edx
+  [PASS] FUN_6f050150 调 160 @0x6f050153 | call 0x6f050160
+  [PASS] FUN_6f050150 ret @0x6f050158 | ret 
+  [PASS] FUN_6f050160 体首 @0x6f050160 | push ebp
+  [PASS] idx<=0 支 @0x6f050163 | test edx, edx
+  [PASS] step 实参 @0x6f050168 | mov esi, dword ptr [ebp + 8]
+  [PASS] 首查 str[idx] @0x6f050170 | mov al, byte ptr [ecx + edx]
+  [PASS] NUL 判 @0x6f050173 | test al, al
+  [PASS] NUL 即停 @0x6f050175 | je 0x6f050183
+  [PASS] 续字节判 and @0x6f050177 | and al, 0xc0
+  [PASS] 续字节判 cmp @0x6f050179 | cmp al, 0x80
+  [PASS] 非续字节即停 @0x6f05017b | jne 0x6f050183
+  [PASS] idx+=step @0x6f05017d | add edx, esi
+  [PASS] idx>0 才续 @0x6f05017f | test edx, edx
+  [PASS] 环回 @0x6f050181 | jg 0x6f050170
+  [PASS] 返回 idx @0x6f050183 | mov eax, edx
+  [PASS] ret 4（弹 step 实参） @0x6f050187 | ret 4
+  [PASS] FUN_6f050190 push −1 @0x6f050190 | push -1
+  [PASS] FUN_6f050190 调 160 @0x6f050192 | call 0x6f050160
+  [PASS] FUN_6f050190 ret @0x6f050197 | ret 
+  [PASS] 前进（FUN_6f050150＝inc edx 后 step160(+1)）自 0→3→6→7→8→9(NUL) 每步一码点 | step150/160 模型
+  [PASS] 后退：自 2→0／5→3／1→0（续字节退到码点首字节） | step160 模型
+  [PASS] 后退：ASCII/NUL/0/负下标 原样返回（非续字节即停） | step160 模型
+  [PASS] 退位环 ASCII：15 字节三轮各裁 1 码点 → 12 | b'abcdefghijkl'
+  [PASS] 退位环 3 字节字：中文测试 → 中 | b'\xe4\xb8\xad'
+  [PASS] 退位环 混排：「当地局域网内的游戏 (」(29B) 三轮 → 「当地局域网内的游」(24B) | '当地局域网内的游'
+
+## D. 创局名字节链（LMCreate/LMLoad case0＋FUN_6f090b00＋Storm 跳板）
+  [PASS] LMCreate case0 模板查取 cap 0x20 @0x6f2cd10c | push 0x20
+  [PASS] LMCreate case0 查串 dst（dst=ebp-0x40／arg=ebp-0x1280（玩家名）） @0x6f2cd10e | lea edx, [ebp - 0x60]
+  [PASS] LMCreate case0 键 GAMENAME @0x6f2cd111 | mov ecx, 0x6f984f94
+  [PASS] LMCreate case0 按名取串（ecx=key, edx=dst, 栈=cap） @0x6f2cd116 | call 0x6f090b00
+  [PASS] LMCreate case0 #578 size 0x20 @0x6f2cd129 | push 0x20
+  [PASS] LMCreate case0 Ordinal_578（模板格式化） @0x6f2cd12c | call 0x6f1205d4
+  [PASS] LMCreate case0 调用方清栈 16B @0x6f2cd131 | add esp, 0x10
+  [PASS] LMCreate case0 #578 栈参四连：push arg→push fmt→push 0x20→push dst | 四站命中
+  [PASS] LMLoad case0 模板查取 cap 0x20 @0x6f2cd35c | push 0x20
+  [PASS] LMLoad case0 查串 dst（dst=ebp-0x24／arg=ebp-0x1244（玩家名）） @0x6f2cd35e | lea edx, [ebp - 0x44]
+  [PASS] LMLoad case0 键 GAMENAME @0x6f2cd361 | mov ecx, 0x6f984f94
+  [PASS] LMLoad case0 按名取串（ecx=key, edx=dst, 栈=cap） @0x6f2cd366 | call 0x6f090b00
+  [PASS] LMLoad case0 #578 size 0x20 @0x6f2cd379 | push 0x20
+  [PASS] LMLoad case0 Ordinal_578（模板格式化） @0x6f2cd37c | call 0x6f1205d4
+  [PASS] LMLoad case0 调用方清栈 16B @0x6f2cd387 | add esp, 0x10
+  [PASS] LMLoad case0 #578 栈参四连：push arg→push fmt→push 0x20→push dst | 四站命中
+  [PASS] FUN_6f090b00 体首 @0x6f090b00 | push ebp
+  [PASS] ecx=key @0x6f090b04 | mov esi, ecx
+  [PASS] edx=dest @0x6f090b07 | mov edi, edx
+  [PASS] cap==0 支 @0x6f090b16 | cmp dword ptr [ebp + 8], 0
+  [PASS] A 表查 key @0x6f090b1c | push esi
+  [PASS] A 表 0x6fbb9cd4 @0x6f090b1d | mov ecx, 0x6fbb9cd4
+  [PASS] dest 先置空 @0x6f090b22 | mov byte ptr [edi], 0
+  [PASS] 表 A 查找 @0x6f090b25 | call 0x6f06b030
+  [PASS] entry+0x1c 串非空判 @0x6f090b2e | cmp dword ptr [eax + 0x1c], 0
+  [PASS] 命中→取串 @0x6f090b32 | jne 0x6f090b3f
+  [PASS] B 表查 key @0x6f090b34 | push esi
+  [PASS] B 表 0x6fbb9cac @0x6f090b35 | mov ecx, 0x6fbb9cac
+  [PASS] 表 B 查找 @0x6f090b3a | call 0x6f06b030
+  [PASS] 取 entry+0x1c 串首址 @0x6f090b43 | mov eax, dword ptr [eax + 0x1c]
+  [PASS] cap 入栈（第三实参） @0x6f090b4a | push dword ptr [ebp + 8]
+  [PASS] str 入栈 @0x6f090b4d | push eax
+  [PASS] dest 入栈 @0x6f090b4e | push edi
+  [PASS] Ordinal_501(dest, str, cap) @0x6f090b4f | call 0x6f120634
+  [PASS] ret 4（弹 cap 实参） @0x6f090b5c | ret 4
+  [PASS] 串 0x6f984f94 = 'GAMENAME' | 'GAMENAME'
+  [PASS] 跳板 0x6f120634 → IAT 0x6f94e680（#501） | jmp dword ptr [0x6f94e680]
+  [PASS] IAT 0x6f94e680 → Storm.dll Ordinal 501 | Storm.dll:501
+  [PASS] 跳板 0x6f12063a → IAT 0x6f94e684（#503） | jmp dword ptr [0x6f94e684]
+  [PASS] IAT 0x6f94e684 → Storm.dll Ordinal 503 | Storm.dll:503
+  [PASS] 跳板 0x6f1205d4 → IAT 0x6f94e5c4（#578） | jmp dword ptr [0x6f94e5c4]
+  [PASS] IAT 0x6f94e5c4 → Storm.dll Ordinal 578 | Storm.dll:578
+  [PASS] 跳板 0x6f1206e2 → IAT 0x6f94e750（#506） | jmp dword ptr [0x6f94e750]
+  [PASS] IAT 0x6f94e750 → Storm.dll Ordinal 506 | Storm.dll:506
+
+## E. 语料（三档 FDF：GameChatroom／StandardTemplates／GlobalStrings）
+  [PASS] War3Patch.mpq sha256 对 E-0130 基线 | 873825f51ea7213e…
+  [PASS] War3xLocal.mpq sha256 对 E-0130 基线 | 973f32a69d4f4587…
+  [PASS] GameChatroom.fdf：War3xLocal explode 3520 B sha 7e804d…1a3fd | explode 3520B 7e804da845147666
+  [PASS] War3Patch 无 GameChatroom.fdf（生效档唯一） | absent
+  [PASS] StandardTemplates.fdf：War3xLocal explode 42243 B sha 5abcba…3d73a | explode 42243B
+  [PASS] GlobalStrings.fdf：War3Patch zlib 69972 B sha 8f15e3…9552d7（生效档，后档胜） | zlib 69972B
+  [PASS] GlobalStrings.fdf：War3xLocal explode 66041 B sha 02fe06…a2700（被后档覆盖） | explode 66041B
+  [PASS] GameChatroom.fdf 行尾 CRLF | CRLF
+  [PASS] GameNameLabel：INHERITS StandardLabelTextTemplate／宽 0.234375／BOTTOM←MapInfoPaneContainer TOP (0,0.008)／Text COLON_GAME_NAME | 四字段命中
+  [PASS] GameNameValue：INHERITS StandardValueTextTemplate／宽 0.234375／TOPLEFT←GameNameLabel TOPLEFT (0,0)／JUSTIFYRIGHT | 四字段命中
+  [PASS] MapInfoPaneContainer：宽 0.234375／高 0.225／TOPRIGHT←GameChatroom TOPRIGHT (−0.025625,−0.05625) | 三字段命中
+  [PASS] StandardLabelTextTemplate：MasterFont 0.013／LEFT／MIDDLE／FIXEDSIZE／金 0.99 0.827 0.0705／影 0.9 (0.001,−0.001) | 六字段命中
+  [PASS] StandardValueTextTemplate：MasterFont 0.013／LEFT／MIDDLE／FIXEDSIZE／白 1 1 1 1／影 0.9 (0.001,−0.001) | 六字段命中
+  [PASS] GlobalStrings[生效=War3Patch] GAMENAME = "当地局域网内的游戏 (%s)"（32 UTF-8 B，恰 1 条） | '当地局域网内的游戏 (%s)'
+  [PASS] GlobalStrings[生效=War3Patch] COLON_GAME_NAME = "游戏名字："（15 UTF-8 B，恰 1 条） | '游戏名字：'
+
+## F. 机械向量（创局名字节链＋截断省略体）
+  [PASS] 创局名字节链：#578(template, player, cap 0x20) → 31 B（前缀 29 B「当地局域网内的游戏 (」＋残尾 E6 84） | 31 B e684
+  [PASS] 显示：31 B > fit 29 B（残尾不计入 fit，假设）→ 截断支 → 退位三轮裁 '('\' '\'戏' → 「当地局域网内的游...」 | 当地局域网内的游...
+  [PASS] 对照：29 B 合法串 → stripped_len(29) <= fit_bytes(29) → 原样拷贝不拼省略号 | 29 B
+  [PASS] 截断支 cap 钳：fit 36 B ≥ cap 0x20 → 钳 31 B（10 码点＋常首字节）→ 退位三轮 → 「当地局域网内的游...」 | 69 B fit=36 clamp=31 out=当地局域网内的游...
+
+-- SUMMARY PASS=146 FAIL=0 SKIP=0
