@@ -1,0 +1,36 @@
+[PASS] P0 game_dll_sha256  e04d1716603c075e
+
+## Q1 CMapList ctor 全形（真入口 FUN_6f288bc0；E-0320② 所载 0x6f288c24=站址非入口）
+函数入口=0x6f288bc0 站点=0x6f288c24
+[PASS] q1_entry_prologue
+[PASS] q1_body_len  36 条
+[PASS] q1_seh_push  push -1
+[PASS] q1_seh_handler  push 0x6f8cf318
+[PASS] q1_basector_arg2  push 0
+[PASS] q1_basector_arg3  push 0
+[PASS] q1_basector_arg1  push dword ptr [ebp + 8]
+[PASS] q1_basector_call  call 0x6f288a90（E-0169 L92 CListBoxWar3 ctor）
+[PASS] q1_vtable  mov dword ptr [esi], 0x6f9785fc
+[PASS] q1_layoutvt  mov dword ptr [esi + 0xb4], 0x6f97877c
+[PASS] q1_ready_23c  mov dword ptr [esi + 0x23c], 0
+[PASS] q1_ready_240  mov dword ptr [esi + 0x240], 0
+[PASS] q1_pref_65c  mov dword ptr [esi + 0x65c], 0x4f
+[PASS] q1_init_call  call 0x6f29e5b0（FUN_6f29e5b0(0)＝E-0320②）
+[PASS] q1_ret4  ret 4
+
+体内 mov dword ptr [esi..] 对象域写站全表：
+  0x6f288c00: mov dword ptr [esi], 0x6f9785fc
+  0x6f288c06: mov dword ptr [esi + 0xb4], 0x6f97877c
+  0x6f288c10: mov dword ptr [esi + 0x23c], 0
+  0x6f288c1a: mov dword ptr [esi + 0x240], 0
+  0x6f288c24: mov dword ptr [esi + 0x65c], 0x4f
+[PASS] q1_neg_ins_census  5 处对象域写站
+[PASS] q1_neg_ins_geom_zero  几何域写站 0 处
+
+体区间字节面几何域编码普查（C7 86 disp32 imm32 / C7 46 disp8 imm32 / 89 86 disp32 / 89 46 disp8）：
+[PASS] q1_neg_byte_geom_zero  字节面命中 0 处
+
+## Q2 RTTI 对合
+[PASS] q2_rtti_main  .?AVCMapList@@
+
+总计 20 检查，FAIL=0
