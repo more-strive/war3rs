@@ -54,6 +54,7 @@ fn host_advertise_and_client_discover_join_chat_over_loopback() {
             1,
             0x648,
             sample_slots(4),
+            false,
         )
         .expect("host bind");
     assert!(host.is_hosting());
@@ -203,6 +204,7 @@ fn host_decreate_removes_game_from_discovery() {
         1,
         0,
         sample_slots(2),
+        false,
     )
     .expect("host bind");
     assert!(host.hosting_udp_port().is_some());
@@ -253,6 +255,7 @@ fn statstring_speed_and_adv_flags_independent_over_loopback() {
         0, // SLOW
         non_default,
         sample_slots(2),
+        false,
     )
     .expect("host bind");
 

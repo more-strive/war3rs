@@ -64,7 +64,7 @@ pub fn handle_teamsetup_press_xy(
     if let Some(popup) = ui.active_popup.take() {
         if point_in_rect(popup.menu_px, x, y) {
             if let Some(pick) = popup.item_pxs.iter().position(|r| point_in_rect(*r, x, y)) {
-                let mut_res = apply_popup_selection(slots, &popup, pick, is_host, my_pid);
+                let mut_res = apply_popup_selection(slots, &popup, pick, is_host, my_pid, meta);
                 return Some((popup.slot_idx, mut_res));
             }
             return Some((popup.slot_idx, SlotMutation::VisualOnly));

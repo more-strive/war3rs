@@ -421,14 +421,39 @@ fn t3_dota_lobby_teamswitch_regroup_chain() {
     .expect("选项应命中");
     assert_eq!(slot_idx, 0);
     assert_eq!(mutation, SlotMutation::HostChanged, "房主改队＝HostChanged");
-    assert_eq!(chat.slots[0].team, 1, "rec[4] 回写＝1（天灾）");
-    let y_after = row_y_of(&chat.slots, 0);
+    // 槽位重派语义（FUN_6f286670 自定义势力路＋FUN_6f281df0/FUN_6f282ea0 零桥定谳）：
+    // 房主占天灾首个空槽（槽 5），槽 0 回 Open；全体 rec[4] 不动＝势力槽数守恒 5+5；
+    // color/race/handicap 不随移（自定义势力旗 FUN_6f282ae0=[+0x28]&2）＝继承目标槽色。
+    assert_eq!(chat.slots[0].team, 0, "槽 0 队伍字节不动（势力绑定守恒）");
+    assert_eq!(chat.slots[5].team, 1, "槽 5 队伍字节不动");
+    assert_eq!(chat.slots[0].slot_status, 0, "源槽回 Open");
+    assert_eq!(chat.slots[0].player_id, 0, "源槽 pid 清零");
+    assert_eq!(chat.slots[0].download_percent, 0xff, "源槽 download=0xff");
+    assert_eq!(chat.slots[0].ai_difficulty, 1, "源槽 ai=1");
+    assert_eq!(chat.slots[0].color, 1, "源槽色不随移（自定义势力）");
+    assert_eq!(chat.slots[0].race, 0x4, "源槽种族不随移");
+    assert_eq!(chat.slots[5].slot_status, 2, "目标槽占用");
+    assert_eq!(chat.slots[5].player_id, 1, "目标槽＝房主 pid");
+    assert_eq!(chat.slots[5].color, 7, "玩家继承目标槽色（天灾首槽色）");
+    assert_eq!(chat.slots[5].race, 0x8, "目标槽种族保留（不死）");
+    assert_eq!(chat.slots[5].handicap, 100, "目标槽残障保留");
+    let y_after = row_y_of(&chat.slots, 5);
     assert!(
         y_after > second_header_y(&chat.slots),
-        "换队后房主行迁入天灾组（{y_before}→{y_after}，组随 rec[4] 重排）"
+        "房主行迁入天灾组（槽 5 行 y={y_after}）"
     );
+    // 组规模守恒：近卫 5 行（槽 0..4 全 Open）＋天灾 5 行。
+    let layout_after = compute_teamsetup_layout_xy(
+        ts_px,
+        UiScale::from_host(&HOST),
+        &chat.slots,
+        Some(&meta),
+        &strings_ts,
+    );
+    assert_eq!(layout_after.rows.len(), 10, "10 行全在");
+    assert_eq!(layout_after.headers.len(), 2, "双势力标题");
 
-    // ── 换回 2→1：新位置按钮 → 异队项 ──
+    // ── 换回 2→1：新位置（槽 5 行）按钮 → 异队项 ──
     let row0b = compute_teamsetup_layout_xy(
         ts_px,
         UiScale::from_host(&HOST),
@@ -438,7 +463,7 @@ fn t3_dota_lobby_teamswitch_regroup_chain() {
     )
     .rows
     .iter()
-    .find(|r| r.slot_idx == 0)
+    .find(|r| r.slot_idx == 5)
     .expect("行在")
     .rect_px;
     let team_btn_b = control_rect(&template, row0b, "TeamButton");
@@ -455,7 +480,7 @@ fn t3_dota_lobby_teamswitch_regroup_chain() {
         let pick_b = popup
             .team_values
             .iter()
-            .position(|&t| t != chat.slots[0].team)
+            .position(|&t| t != chat.slots[5].team)
             .expect("应有异队项");
         (pick_b, popup.item_pxs[pick_b])
     };
@@ -467,7 +492,11 @@ fn t3_dota_lobby_teamswitch_regroup_chain() {
         (ir_b[1] + ir_b[3]) * 0.5,
     )
     .expect("选项应命中");
-    assert_eq!(chat.slots[0].team, 0, "回切 rec[4]=0");
+    // 回切＝从槽 6 环绕扫首个近卫开放槽＝槽 0（FUN_6f281df0 环绕语义）。
+    assert_eq!(chat.slots[0].slot_status, 2, "回切占回槽 0");
+    assert_eq!(chat.slots[0].player_id, 1, "回切 pid=1");
+    assert_eq!(chat.slots[5].slot_status, 0, "槽 5 回 Open");
+    assert_eq!(chat.slots[5].player_id, 0, "槽 5 pid 清零");
     let y_back = row_y_of(&chat.slots, 0);
     assert!(
         y_back < second_header_y(&chat.slots),
@@ -477,4 +506,101 @@ fn t3_dota_lobby_teamswitch_regroup_chain() {
         (y_back - y_before).abs() < 1e-3,
         "回切行位与初始一致（双向链闭合）"
     );
+}
+
+/// T4：`apply_team_change` 分支矩阵（零桥定谳语义独立推导，不取实现输出）。
+#[test]
+fn t4_apply_team_change_branch_matrix() {
+    use war3::glue::teamsetup::{apply_team_change, TEAM_OBSERVER_SENTINEL};
+    let fixed = [false; 10];
+    let mut slots: Vec<SlotRecord9B> = (0..10)
+        .map(|i| SlotRecord9B {
+            player_id: if i == 0 { 1 } else { 0 },
+            download_percent: if i == 0 { 100 } else { 0xff },
+            slot_status: if i == 0 { 2 } else { 0 },
+            is_computer: 0,
+            team: if i < 5 { 0 } else { 1 },
+            color: i as u8,
+            race: 0x20,
+            ai_difficulty: 1,
+            handicap: 100,
+        })
+        .collect();
+    // 标准势力：rec[4] 直写。
+    let mut std_slots = slots.clone();
+    assert!(apply_team_change(
+        &mut std_slots,
+        0,
+        1,
+        false,
+        false,
+        &fixed
+    ));
+    assert_eq!(std_slots[0].team, 1, "标准势力＝直写 rec[4]");
+    assert_eq!(std_slots[0].slot_status, 2, "标准势力槽不动");
+    // 自定义势力：移槽（同 T3 语义，紧凑形）。
+    let mut cf_slots = slots.clone();
+    assert!(apply_team_change(&mut cf_slots, 0, 1, true, true, &fixed));
+    assert_eq!(cf_slots[5].player_id, 1, "目标槽＝首个新队开放槽");
+    assert_eq!(cf_slots[0].slot_status, 0, "源槽回 Open");
+    // DotA 无观战槽：转观战＝整笔拒绝。
+    let mut obs_slots = slots.clone();
+    assert!(
+        !apply_team_change(
+            &mut obs_slots,
+            0,
+            TEAM_OBSERVER_SENTINEL,
+            true,
+            true,
+            &fixed
+        ),
+        "无 rec[4]==0xc 开放槽＝拒绝"
+    );
+    assert_eq!(obs_slots[0].slot_status, 2, "拒绝＝零变化");
+    // 占用电脑槽不得转观战（0x6f286711 bail）。
+    let mut comp_slots = slots.clone();
+    comp_slots[6].slot_status = 2;
+    comp_slots[6].is_computer = 1;
+    assert!(
+        !apply_team_change(
+            &mut comp_slots,
+            6,
+            TEAM_OBSERVER_SENTINEL,
+            true,
+            true,
+            &fixed
+        ),
+        "占用电脑槽转观战＝拒绝"
+    );
+    // 目标势力全满：无开放槽＝拒绝。
+    let mut full_slots = slots.clone();
+    for s in full_slots.iter_mut().skip(5) {
+        s.slot_status = 2;
+        s.player_id = 9;
+    }
+    assert!(
+        !apply_team_change(&mut full_slots, 0, 1, true, true, &fixed),
+        "天灾全满＝拒绝"
+    );
+    assert_eq!(full_slots[0].slot_status, 2, "拒绝＝零变化");
+    // 固定槽门：源固定＝拒绝。
+    let mut fix_slots = slots.clone();
+    let fix_true = {
+        let mut f = [false; 10];
+        f[0] = true;
+        f
+    };
+    assert!(
+        !apply_team_change(&mut fix_slots, 0, 1, true, true, &fix_true),
+        "源槽固定＝拒绝"
+    );
+    // 环绕查找：源＝末槽 9（天灾占用），从 10 环绕回 0 扫近卫开放槽＝槽 0（槽 1..4 同队但序在后）。
+    let mut wrap_slots = slots.clone();
+    wrap_slots[0].slot_status = 0;
+    wrap_slots[0].player_id = 0;
+    wrap_slots[9].slot_status = 2;
+    wrap_slots[9].player_id = 3;
+    assert!(apply_team_change(&mut wrap_slots, 9, 0, true, true, &fixed));
+    assert_eq!(wrap_slots[0].player_id, 3, "环绕＝扫到近卫槽 0");
+    assert_eq!(wrap_slots[9].slot_status, 0, "源槽回 Open");
 }

@@ -645,16 +645,37 @@ impl HostSession {
                         | CHAT_FLAG_TEAM_CHANGE
                         | CHAT_FLAG_COLOR_CHANGE
                         | CHAT_FLAG_HANDICAP_CHANGE => {
-                            if let (Some(&val), Some(slot)) = (
-                                extra.first(),
-                                self.slots.iter_mut().find(|s| s.player_id == from_pid),
-                            ) {
-                                match flag {
-                                    CHAT_FLAG_RACE_CHANGE => slot.race = val,
-                                    CHAT_FLAG_TEAM_CHANGE => slot.team = val,
-                                    CHAT_FLAG_COLOR_CHANGE => slot.color = val,
-                                    CHAT_FLAG_HANDICAP_CHANGE => slot.handicap = val,
-                                    _ => {}
+                            let slot_idx = self.slots.iter().position(|s| s.player_id == from_pid);
+                            if let (Some(&val), Some(slot_idx)) = (extra.first(), slot_idx) {
+                                if flag == CHAT_FLAG_TEAM_CHANGE {
+                                    // E-0321 增补 Q3 队伍申请链（FUN_6f286670 零桥定谳）：房主侧
+                                    // 申请应用与本地选队同原语——自定义势力＝槽位重派（槽数守恒），
+                                    // 标准势力＝rec[4] 直写；整笔拒绝（无目标槽等）＝零变化。
+                                    let fixed: Vec<bool> = self
+                                        .slots
+                                        .iter()
+                                        .map(|s| self.custom_forces && s.is_computer != 0)
+                                        .collect();
+                                    if !crate::glue::teamsetup::apply_team_change(
+                                        &mut self.slots,
+                                        slot_idx,
+                                        val,
+                                        self.custom_forces,
+                                        self.custom_forces,
+                                        &fixed,
+                                    ) {
+                                        // 原版整笔拒绝＝静默零变化（无广播无事件）。
+                                        continue;
+                                    }
+                                } else if let Some(slot) =
+                                    self.slots.iter_mut().find(|s| s.player_id == from_pid)
+                                {
+                                    match flag {
+                                        CHAT_FLAG_RACE_CHANGE => slot.race = val,
+                                        CHAT_FLAG_COLOR_CHANGE => slot.color = val,
+                                        CHAT_FLAG_HANDICAP_CHANGE => slot.handicap = val,
+                                        _ => {}
+                                    }
                                 }
                                 self.broadcast_slotinfo();
                                 events.push(LanNetEvent::SlotsUpdated {

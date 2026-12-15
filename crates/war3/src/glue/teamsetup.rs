@@ -484,6 +484,100 @@ pub fn start_lineup_violation(slots: &[SlotRecord9B]) -> Option<&'static str> {
     None
 }
 
+/// TeamButton 选队回写原语（E-0321 增补 Q3 队伍申请链零桥定谳，2026-12-15 STARTGATE-W 续窗；
+/// 探针 `.local/startgate-w/probe_teamapply_*.py` 留盘）：
+/// `FUN_6f286670(CTeamSetup, 槽号, 新队)` 双路——
+/// - **自定义势力排布门**（`FUN_6f282ad0 = [+0x28]&1`＝真，自定义势力图）＝**槽位重派**：
+///   `FUN_6f281df0` 从当前槽+1 环绕扫首个 `rec[4]==新队 ∧ rec[2]==0`（Open）目标槽（无目标＝
+///   整笔拒绝）；`FUN_6f282ea0(源,目标,1)` 移槽＝{player_id, download, slot_status, is_computer,
+///   ai_difficulty} 五字节随移（自定义势力旗 `FUN_6f282ae0=[+0x28]&2` 为真 ⇒ color/race/handicap
+///   **不随移**＝玩家继承目标槽色），源槽复位 Open（`dword [esi]=0xff00`＝pid=0/download=0xff/
+///   status=0/is_comp=0 ＋ `rec[7]=1`；**team/color/race/handicap 全程不动＝势力槽数守恒**，
+///   0x6f282f9d/0x6f282fa8 站）。观战两臂：占用电脑槽（`rec[2]==2 ∧ rec[3]!=0`）不得转观战
+///   （0x6f286711 bail）；转观战（新队==0xc）目标槽写 color=0x0c/race=0x60/handicap=100
+///   （`FUN_6f281920` 0xc 臂 word 0x600c＋0x64 站）；观战回玩家重派颜色（FUN_6f281aa0）＝
+///   派色体未取＝工程承载保留目标槽自有色。
+/// - **标准势力**（门假）＝`rec[4]=新队` 直写字节（0x6f2867c2 站；队数界 FUN_6f282e10、在局
+///   玩家门 FUN_6f287460＝登记沿留，产品大厅无对应态）。
+/// 固定玩家槽门（`FUN_6f281ba0`＝`[CTeamSetup+0x44+idx*4]`：源/目标任一固定 ⇒ 拒，
+/// 0x6f282efc..0x6f282f21 站）。返回 false＝原版整笔拒绝（下拉关闭零变化）。
+///
+/// `custom_forces_perm`＝`FUN_6f282ae0`（`[+0x28]&2`）建模位；产品以 `.w3i` flags&0x40 同源供
+/// 排布/权限两位＝建模简化（原始两位分立读法沿留）。color/race/handicap 随移支（旗假∧
+/// allow_edit 域 `FUN_6f282b20` 真）＝产品 allow_edit 恒真建模下不承载＝登记沿留。
+pub fn apply_team_change(
+    slots: &mut [SlotRecord9B],
+    slot_idx: usize,
+    new_team: u8,
+    layout_custom_forces: bool,
+    custom_forces_perm: bool,
+    slot_fixed: &[bool],
+) -> bool {
+    if slot_idx >= slots.len() {
+        return false;
+    }
+    let fixed = |i: usize| slot_fixed.get(i).copied().unwrap_or(false);
+    if !layout_custom_forces {
+        // 标准势力：rec[4] 直写（FUN_6f286670 0x6f2867c2 站）。
+        slots[slot_idx].team = new_team;
+        return true;
+    }
+    let src = &slots[slot_idx];
+    // 占用电脑槽不得转观战（0x6f286705..0x6f286714 bail 形）。
+    if src.slot_status == 2 && src.is_computer != 0 && new_team == TEAM_OBSERVER_SENTINEL {
+        return false;
+    }
+    // 目标槽查找（FUN_6f281df0）：从 slot_idx+1 环绕扫首个 rec[4]==新队 ∧ Open。
+    let count = slots.len();
+    let mut target = count;
+    let mut i = (slot_idx + 1) % count.max(1);
+    for _ in 0..count {
+        let s = &slots[i];
+        if s.team == new_team && s.slot_status == 0 && !fixed(i) {
+            target = i;
+            break;
+        }
+        i = (i + 1) % count.max(1);
+    }
+    // 源槽固定亦拒（FUN_6f282ea0 0x6f282efc..0x6f282f21 门；源固定早退等价形）。
+    if target == count || fixed(slot_idx) {
+        return false;
+    }
+    // 移槽（FUN_6f282ea0 0x6f282f32..0x6f282f8d 站）：五字节随移＋源槽复位 Open。
+    let (lo, hi) = if slot_idx < target {
+        (slot_idx, target)
+    } else {
+        (target, slot_idx)
+    };
+    let (left, right) = slots.split_at_mut(hi);
+    let (src_r, dst_r) = if slot_idx < target {
+        (&mut left[lo], &mut right[0])
+    } else {
+        (&mut right[0], &mut left[lo])
+    };
+    dst_r.player_id = src_r.player_id;
+    dst_r.download_percent = src_r.download_percent;
+    dst_r.slot_status = src_r.slot_status;
+    dst_r.is_computer = src_r.is_computer;
+    dst_r.ai_difficulty = src_r.ai_difficulty;
+    if new_team == TEAM_OBSERVER_SENTINEL {
+        // 转观战簿记（FUN_6f281920 0xc 臂：word 0x600c ＋ 0x64）。
+        dst_r.color = 0x0c;
+        dst_r.race = 0x60;
+        dst_r.handicap = 100;
+    }
+    // 旧队==0xc（观战回玩家）重派色（FUN_6f281aa0）＝派色体未取＝工程承载保留目标槽自有色。
+    src_r.player_id = 0;
+    src_r.download_percent = 0xff;
+    src_r.slot_status = 0;
+    src_r.is_computer = 0;
+    src_r.ai_difficulty = 1;
+    // 自定义势力旗（FUN_6f282ae0=[+0x28]&2）为真 ⇒ color/race/handicap 不随移＝双方各自保留
+    //（DotA 形）；旗假支（随移＋源槽 0x600c/0x64 复位）＝allow_edit 恒真建模下不承载＝沿留。
+    let _ = custom_forces_perm;
+    true
+}
+
 pub use crate::glue::slot_perm::{
     player_slot_control_enabled, player_slot_control_mask, PlayerSlotControl, SlotPermissionContext,
 };

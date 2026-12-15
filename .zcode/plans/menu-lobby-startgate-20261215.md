@@ -108,3 +108,23 @@
   teamsetup_ui 内测 13/13（重钉后）＋lan_startgate_e0338 3/3＋menuflow::lan::tests 16/16。
 - 教训：改共享几何原语前先核 `LayoutRect.c` 四元约定（两处档案明载，勿凭 `[x0,y0,x1,y1]`
   惯性读）。
+
+---
+
+## 续节（R397 换队槽位重派落码，2026-12-15）
+
+- 用户 AskUserQuestion 三问裁定：①行移了但仍有问题 ②原版换队后**队伍1多一行、槽数不变**（DotA
+  守恒 5+5）③先出新包再测。＝报障①真因＝原版换队＝**槽位重派**（玩家占目标势力首个空槽、源槽
+  回 Open、全体 rec[4] 不动），我们旧承载 rec[4] 字节写＝组形状 4+6 与原版 5+5 不同。
+- 零桥定谳（探针 `.local/startgate-w/probe_teamapply_{family,ident,move}.py` 留盘）：队伍申请链
+  `FUN_6f28ccb0`→`FUN_6f286670` 双路（自定义势力排布门 `FUN_6f282ad0=[+0x28]&1` 真＝移槽；
+  假＝直写）＋`FUN_6f281df0` 目标槽查找＋`FUN_6f282ea0` 移槽原语＋`FUN_6f281920` 观战簿记＋
+  `FUN_6f286a90` 广播尾——全貌见 `docs/evidence/e0321.md` 消费注记六。
+- 落码＝`apply_team_change` 原语＋`apply_popup_selection` Team 支（整笔拒绝＝VisualOnly）＋
+  `host_session` TEAM 申请同原语＋`HostSession.custom_forces` 创房带入。color/race/handicap
+  随移支等五件沿留见消费注记六。
+- 验证＝`lan_startgate_e0338` 4/4（T3 重写＝移槽钉值：源槽回 Open 五字节形、目标槽继承色/种族、
+  全队 rec[4] 守恒 5+5、双向环绕回位；T4 分支矩阵：标准直写/无观战槽拒/电脑转观战拒/满员拒/
+  固定槽拒/环绕查找）＋menuflow::lan 38/38＋teamsetup 内测 13/13＋同域五套件全绿＋cargo check
+  绿＋触及九文件 rustfmt 绿；全量未跑〔多窗口令〕。R395 勘正后翻向门保持原承载。
+- 出包：用户批准（AskUserQuestion）＝本节提交后 `package-milestone` 复测包。

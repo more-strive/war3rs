@@ -258,6 +258,9 @@ struct HostSession {
     speed: u8,
     adv_flags: u32,
     slots: Vec<SlotRecord9B>,
+    /// 自定义势力旗（E-0321 增补 Q3 队伍申请链：FUN_6f282ad0 排布门——TEAM 申请按
+    /// `apply_team_change` 槽位重派/直写双路；创房时自地图大厅元数据带入）。
+    custom_forces: bool,
     player_names: BTreeMap<u8, String>,
     next_pid: u8,
     peers: Vec<PeerConn>,

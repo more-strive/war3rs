@@ -253,6 +253,10 @@ impl MenuRuntime {
                             speed,
                             adv_flags,
                             slots,
+                            self.lan_chatroom
+                                .as_ref()
+                                .and_then(|c| c.map_lobby_meta.as_ref())
+                                .is_some_and(|m| m.is_custom_forces),
                         ) {
                             Ok(port) => {
                                 println!("LAN-HOST-LISTENING tcp_port={port} (E-0325 增补一 C7)");

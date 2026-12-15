@@ -3838,3 +3838,11 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 账目＝码面九件（lan/subscreen.rs·maplist.rs·maplist/life.rs·maplist/render.rs·assemble.rs·runtime/refresh.rs·mouse/hover.rs·lan.rs·lan/join.rs）＋测试三件（s8rows/s9rows/lan_subscreen）＋docs/evidence/e0317.md（消费注记七·BLOBFILE 自 HEAD blob）＋本台账（R396 节·BLOBFILE 自 HEAD blob·尾追加）＋docs/tracks/tr-glue.md（前沿行 R396 插入·BLOBFILE）＋任务记录 .zcode/plans/menu-s5subscroll-w-20261215.md＝工作件留 .local/menu-s5subscroll/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件零触碰零卷入。
 - 沿留移交（R397 起）＝①屏 6/10/13/14 MapListBox 字段偏移未逐屏取证（读数锚 0 占位·归取证域窗按需补）②列表框滚动条可见性门（内容适配时隐藏＝未取证·产品恒显＝屏 8/9 同口径维持）③R390 沿留③④照录（行子件钉面延伸/R138 字号键）④R391 沿留①②已由 R394 清账·余项与 R392 沿留原样照录＝下一棒按台账末节沿留自任接续。
 
+
+## R397（2026-12-15 换队槽位重派落码窗·用户裁定「队伍1多一行槽数不变」消费·STARTGATE-W 续·写码刀）
+
+- 用户三问裁定＝原版换队后**队伍1多一行、槽数不变**（DotA 守恒 5+5）＝原版换队＝**槽位重派**＝我们旧承载 rec[4] 字节写＝真差异定因（报障①谜底：行移了但组形状 4+6 与原版 5+5 不同）。
+- 零桥定谳（探针留盘 .local/startgate-w/）＝队伍申请链 FUN_6f28ccb0→FUN_6f286670 双路：自定义势力排布门（FUN_6f282ad0=[+0x28]&1）真＝槽位重派（FUN_6f281df0 环绕扫首个新队开放槽→FUN_6f282ea0 移槽五字节随移〔自定义势力旗 &2 真 ⇒ color/race/handicap 不随移＝继承目标槽色；固定槽门 FUN_6f281ba0〕→源槽复位 Open dword 0xff00＋ai=1→FUN_6f281920 观战两臂→FUN_6f286a90 广播尾）；门假＝rec[4] 直写（0x6f2867c2）。同族五申请原语＋本地支五件全谱在档。
+- 落码＝glue::teamsetup::apply_team_change 原语＋apply_popup_selection Team 支接线（整笔拒绝＝VisualOnly）＋host_session TEAM 申请同原语＋HostSession.custom_forces 创房带入＋start_host 参数链。
+- 验证＝lan_startgate_e0338 4/4（T3 重写移槽语义钉值＋T4 分支矩阵六例）＋menuflow::lan 38/38＋teamsetup 内测 13/13＋同域五套件（countdown 25·teamsetup_e0321 6·lobby_dropdown 4·teamcolor_geom 6·menu_lan 8）＋cargo check 绿＋触及九文件 rustfmt 绿；全量未跑〔多窗口令〕。出包复测经用户批准（AskUserQuestion）＝本节提交后 package-milestone。
+- 账目＝docs/evidence/e0321.md（消费注记六·CRLF 追加）＋本台账 R397 节（LF 追加）＋docs/tracks/tr-glue.md（R397 前沿行）＋任务记录续节＋码面九件（glue/teamsetup.rs·teamsetup_ui/{popup,press}.rs·lan_net.rs·lan_net/{host,host_session,tests}.rs·runtime/lan.rs·tests/lan_startgate_e0338.rs）＝沿留五件见 e0321 消费注记六。

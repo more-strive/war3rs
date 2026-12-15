@@ -186,12 +186,16 @@ pub(super) fn build_popup(
 }
 
 /// 将用户选中的下拉菜单项写入 `slots[slot_idx]` 并返回同步动作。
+///
+/// Team 支＝`apply_team_change` 原语（E-0321 增补 Q3 队伍申请链零桥定谳：自定义势力＝槽位重派
+/// ＋势力槽数守恒；标准势力＝rec[4] 直写；原版整笔拒绝＝`VisualOnly` 零变化）。
 pub(super) fn apply_popup_selection(
     slots: &mut [SlotRecord9B],
     popup: &ActiveSlotPopup,
     pick: usize,
     is_host: bool,
     my_pid: u8,
+    meta: Option<&MapLobbyMeta>,
 ) -> SlotMutation {
     let Some(rec) = slots.get_mut(popup.slot_idx) else {
         return SlotMutation::VisualOnly;
@@ -229,7 +233,21 @@ pub(super) fn apply_popup_selection(
             let Some(&new_team) = popup.team_values.get(pick) else {
                 return SlotMutation::VisualOnly;
             };
-            rec.team = new_team;
+            let layout_custom = meta.is_some_and(|m| m.is_custom_forces);
+            // 建模简化：.w3i flags&0x40 同源供排布（[+0x28]&1）/权限（&2）两位＝登记沿留。
+            let perm_custom = layout_custom;
+            let fixed: &[bool] = meta.map(|m| m.slot_fixed_player.as_slice()).unwrap_or(&[]);
+            if !crate::glue::teamsetup::apply_team_change(
+                slots,
+                popup.slot_idx,
+                new_team,
+                layout_custom,
+                perm_custom,
+                fixed,
+            ) {
+                // 原版整笔拒绝（无目标槽/固定槽/电脑转观战 bail）＝零变化。
+                return SlotMutation::VisualOnly;
+            }
             if is_host {
                 SlotMutation::HostChanged
             } else {

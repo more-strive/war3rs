@@ -160,6 +160,7 @@ impl LanNetworkHost {
         speed: u8,
         adv_flags: u32,
         slots: Vec<SlotRecord9B>,
+        custom_forces: bool,
     ) -> Result<u16, String> {
         self.stop();
         let base_port = if preferred_tcp_port == 0 {
@@ -207,6 +208,7 @@ impl LanNetworkHost {
             speed,
             adv_flags,
             slots,
+            custom_forces,
             player_names,
             next_pid: 2,
             peers: Vec::new(),
