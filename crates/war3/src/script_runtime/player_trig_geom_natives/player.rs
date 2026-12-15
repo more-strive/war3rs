@@ -132,11 +132,13 @@ pub(super) fn dispatch_player(
         "GetPlayers" => int_slot(core.map_host.players.unwrap_or(0)),
         "SetPlayerName" => {
             if let Some(s) = player_slot(int_arg(args, 0)) {
-                let (txt, _) = match text_arg(core, name, args, 1) {
+                let (txt, id) = match text_arg(core, name, args, 1) {
                     Ok(v) => v,
                     Err(e) => return Some(Err(e)),
                 };
+                // E-0327 A5：+0x24 同一姓名供 UI 文本与 GetPlayerName 串 ID 读取。
                 core.player_trig_geom.players.slot_mut(s).name = txt;
+                core.player_names.insert(s, id);
             }
             null_slot()
         }

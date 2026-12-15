@@ -1395,6 +1395,64 @@ fn h6_alliance_matches_summary_vectors() {
 // H4 读数站
 // ═══════════════════════════
 
+/// E-0333 §7 单站向量。稀疏快照是客户端的缺值边界，不假设原版格初值。
+#[test]
+fn h4_partial_frames_preserve_independent_text_and_food_color() {
+    use read_chain::{
+        PS_FOOD_CAP, PS_FOOD_CAP_CEILING, PS_FOOD_USED, PS_GOLD, PS_LUMBER, PS_OBSERVER,
+    };
+    pass_line(hudres(), "门=0：黄金 \"1234\"");
+    pass_line(hudres(), "占用 60 > 上限 50");
+    let mut table = upkeep::TableCache::new();
+    let mut food = food_cap::Cache::new();
+    let mut env = station_env(&mut table, &mut food, &full_table);
+    let partial = cells(&[
+        (PS_OBSERVER, 0),
+        (PS_GOLD, 12345),
+        (PS_LUMBER, 250),
+        (PS_FOOD_USED, 30),
+    ]);
+    let frames = stations::read_frames(&reader(&partial), None, &mut env);
+    assert_eq!(
+        frames.texts.each_ref().map(|s| s.as_deref()),
+        [Some("1234"), Some("25"), Some("[none]"), None]
+    );
+    assert_eq!(frames.food_color, None);
+    assert!(stations::readout(&reader(&partial), None, &mut env).is_none());
+
+    let over = cells(&[
+        (PS_OBSERVER, 0),
+        (PS_FOOD_USED, 60),
+        (PS_FOOD_CAP, 50),
+        (PS_FOOD_CAP_CEILING, 100),
+    ]);
+    let frames = stations::read_frames(&reader(&over), None, &mut env);
+    assert_eq!(frames.texts[0..2], [None, None]);
+    assert_eq!(frames.texts[3].as_deref(), Some("60/50"));
+    assert_eq!(frames.food_color, Some(0xffff0000));
+}
+
+#[test]
+fn h4_partial_frames_respect_observer_gate() {
+    use read_chain::{PS_GOLD, PS_OBSERVER};
+    pass_line(hudres(), "本机观察者门≠0 ⇒ 四站改读观察槽容器");
+    let mut table = upkeep::TableCache::new();
+    let mut food = food_cap::Cache::new();
+    let mut env = station_env(&mut table, &mut food, &full_table);
+    let local = cells(&[(PS_OBSERVER, 1), (PS_GOLD, 12345)]);
+    let other = cells(&[(PS_GOLD, 7000)]);
+    assert_eq!(
+        stations::read_frames(&reader(&other), None, &mut env),
+        stations::FrameReadout::default()
+    );
+    assert_eq!(
+        stations::read_frames(&reader(&local), None, &mut env),
+        stations::FrameReadout::default()
+    );
+    let frames = stations::read_frames(&reader(&local), Some(&reader(&other)), &mut env);
+    assert_eq!(frames.texts, [Some("700".to_string()), None, None, None]);
+}
+
 #[test]
 fn h4_stations_match_summary_vectors() {
     let (gold, lumber, used, supply, ceiling, obs) = (

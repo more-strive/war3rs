@@ -111,6 +111,7 @@ impl ResourceOrigin {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ResourceProjection {
     states: BTreeMap<(i32, i32), i32>,
+    observers: BTreeMap<i32, bool>,
     origin: Option<ResourceOrigin>,
 }
 
@@ -119,6 +120,7 @@ impl ResourceProjection {
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn explicit(values: &[(i32, i32, i32)]) -> Self {
         let mut p = ResourceProjection {
+            observers: BTreeMap::new(),
             states: BTreeMap::new(),
             origin: Some(ResourceOrigin::ExplicitSeed),
         };
@@ -137,10 +139,12 @@ impl ResourceProjection {
     /// `slots`（读域单一源）；缺槽不补零（缺席=结构化缺席）。
     pub fn from_tick_core(core: &TickExecCore, slots: &[i32]) -> Self {
         let mut p = ResourceProjection {
+            observers: BTreeMap::new(),
             states: BTreeMap::new(),
             origin: Some(ResourceOrigin::ScriptLaneSnapshot),
         };
         for &slot in slots {
+            p.observers.insert(slot, core.player_observer(slot));
             for state in CONSUMED_STATES {
                 if let Some(v) = core.player_state(slot, state) {
                     p.states.insert((slot, state), v);
@@ -159,6 +163,18 @@ impl ResourceProjection {
     /// `cells` 闭包消费；StateReader 同构 `(slot,state)→域原值`）。
     pub fn state_value(&self, slot: i32, state: i32) -> Option<i32> {
         self.get(slot, state)
+    }
+
+    /// E-0333 H4 和 E-0269 的观察者门都读 player+0xf0。直接格在场时
+    /// 保留原值，缺格时才取同槽 IsPlayerObserver 输入。原始快照不补值。
+    pub fn station_value(&self, slot: i32, state: i32) -> Option<i32> {
+        self.state_value(slot, state).or_else(|| {
+            if state == war3::game_hud::resources::read_chain::PS_OBSERVER {
+                self.observers.get(&slot).copied().map(i32::from)
+            } else {
+                None
+            }
+        })
     }
 
     /// 来源（`None`=缺席空投影）。
@@ -671,7 +687,7 @@ impl SessionEmission {
 }
 
 /// H4 站面文本组合（腿二数值面→Gold/Lumber 两帧真值；HUD-EMIT-W2 R344
-/// 起 Upkeep/Supply 真值由 [`station_texts_full`] 承载——本函数保留为
+/// 起 Upkeep/Supply 真值由 [`stations::read_frames`] 承载——本函数保留为
 /// 数值面单帧组合（R342 前形态，`battle_hud_e0333` 套件锚）。
 #[cfg_attr(not(test), allow(dead_code))]
 pub fn station_texts(readout: &ResourceReadout) -> [Option<String>; 4] {
@@ -681,28 +697,6 @@ pub fn station_texts(readout: &ResourceReadout) -> [Option<String>; 4] {
         None,
         None,
     ]
-}
-
-/// 四帧文本全量组合（HUD-EMIT-W2 R344）：`stations::Readout` 站面（Env
-/// 全链接入——L10n 双表＋阈值表＋食物上限）→ Gold/Lumber/Upkeep/Supply
-/// 四帧真值（build_contract TEXT_FRAME_NAMES 槽序）。维护帧文案＝档位
-/// 查表链（E-0333 Q1③）；Supply 帧＝食物 `"%u/%u"`。
-#[cfg_attr(not(test), allow(dead_code))]
-pub fn station_texts_full(readout: &stations::Readout) -> [Option<String>; 4] {
-    [
-        Some(readout.gold.clone()),
-        Some(readout.lumber.clone()),
-        Some(readout.upkeep.clone()),
-        Some(readout.food.clone()),
-    ]
-}
-
-/// 四帧色组合（HUD-EMIT-W2 R344）：Gold/Lumber/Upkeep 三帧白（色未钉域
-/// ＝调用方显式输入沿守）；Supply 帧＝`stations::readout` 站面食物色
-/// （`food_color`——0xffffffff 常态/0xffff0000 超上限，e0333 A 段在档）。
-#[cfg_attr(not(test), allow(dead_code))]
-pub fn station_colours_full(readout: &stations::Readout) -> [u32; 4] {
-    [0xffff_ffff, 0xffff_ffff, 0xffff_ffff, readout.food_color]
 }
 
 /// 发射记录结构化单行（HUD-EMISSION；变化才打印由调用方承载——同

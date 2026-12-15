@@ -418,6 +418,12 @@ impl TickExecCore {
         self.verdict_cells.get(&slot).copied().unwrap_or(false)
     }
 
+    /// IsPlayerObserver（E-0269 增补段，FUN_6f1e8170）与 HUD（E-0333 H4）
+    /// 共用 player+0xf0 的观察者输入。IntMini 实例挂接沿留，沿用脚本侧缺省。
+    pub fn player_observer(&self, slot: i32) -> bool {
+        self.player_observers.get(&slot).copied().unwrap_or(false)
+    }
+
     /// 玩家 state 值读面（SetPlayerState 写域——state 代理寻址未逐③，
     /// 产品=值表）。
     pub fn player_state(&self, slot: i32, state: i32) -> Option<i32> {

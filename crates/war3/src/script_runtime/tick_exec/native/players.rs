@@ -43,7 +43,7 @@ impl TickExecCore {
             // 缺省 false（IntMini 运行期挂接=未决①同族）。
             "IsPlayerObserver" => {
                 let v = match player_slot_of(handle_arg(args, 0)) {
-                    Some(slot) => self.player_observers.get(&slot).copied().unwrap_or(false),
+                    Some(slot) => self.player_observer(slot),
                     None => false,
                 };
                 Ok(Slot {
@@ -72,17 +72,6 @@ impl TickExecCore {
                     })
                 }
             },
-
-            // SetPlayerName 0x6f1f6240（E-0327 A5）：0x6f051310(player+0x24,
-            // name)＝RCString 赋 `[player+0x24]`——产品=槽→实参串 id 原样
-            // （与 map_host `name_id` 同型先例；native 无返回值）。
-            "SetPlayerName" => {
-                if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
-                    let id = args.get(1).map(|s| s.value).unwrap_or(0);
-                    self.player_names.insert(slot, id);
-                }
-                Ok(null_slot())
-            }
 
             // FUN_6f1f1e70：`mov ecx,[host]; push index; call FUN_6f1c3330`
             // （=`*(host+0x58+index*4)` 槽表读，无门）→FUN_6f1c3200（句柄表

@@ -169,14 +169,7 @@ pub fn read_station(
     Some(match station {
         Station::Gold => format_u32(read_chain::read_gold(c(PS_GOLD)?)),
         Station::Lumber => format_u32(read_chain::read_lumber(c(PS_LUMBER)?)),
-        Station::Food => {
-            let used = read_chain::read_food_used(c(PS_FOOD_USED)?);
-            let global = env.food.get(env.row_selector, env.food_source);
-            format_food(
-                used,
-                food_cap::food_cap(c(PS_FOOD_CAP)?, c(PS_FOOD_CAP_CEILING)?, global),
-            )
-        }
+        Station::Food => food_readout(c, env)?.0,
         Station::Upkeep => upkeep::render_plan(
             upkeep::text_plan(tier_of(cells, observed, env)?, gate, |key| {
                 (env.texts)(key).is_some()
@@ -186,6 +179,45 @@ pub fn read_station(
             env.name_size,
         ),
     })
+}
+
+/// E-0333 H4 食物站的文本及颜色共用一次占用和上限读取。
+fn food_readout(c: &dyn Fn(i32) -> Option<i32>, env: &mut Env) -> Option<(String, u32)> {
+    let used = read_chain::read_food_used(c(PS_FOOD_USED)?);
+    let global = env.food.get(env.row_selector, env.food_source);
+    let cap = food_cap::food_cap(c(PS_FOOD_CAP)?, c(PS_FOOD_CAP_CEILING)?, global);
+    Some((format_food(used, cap), food_color(used, cap)))
+}
+
+/// 按文本帧槽序排列。缺少某站输入不抹去其他站已经取得的读数。
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct FrameReadout {
+    pub texts: [Option<String>; 4],
+    pub food_color: Option<u32>,
+}
+
+/// E-0333 H4：四个独立写方，共享本机 OBSERVER 门。只在维护站需要文案表。
+pub fn read_frames(
+    cells: &dyn Fn(i32) -> Option<i32>,
+    observed: Option<&dyn Fn(i32) -> Option<i32>>,
+    env: &mut Env,
+) -> FrameReadout {
+    let Some(gate) = observer_gate(cells) else {
+        return FrameReadout::default();
+    };
+    let Some(c) = container(cells, observed, gate) else {
+        return FrameReadout::default();
+    };
+    let (food, food_color) = food_readout(c, env).unzip();
+    FrameReadout {
+        texts: [
+            read_station(Station::Gold, cells, observed, env),
+            read_station(Station::Lumber, cells, observed, env),
+            read_station(Station::Upkeep, cells, observed, env),
+            food,
+        ],
+        food_color,
+    }
 }
 
 fn tier_of(
@@ -223,16 +255,14 @@ pub fn readout(
     let c = container(cells, observed, gate)?;
     let gold = format_u32(read_chain::read_gold(c(PS_GOLD)?));
     let lumber = format_u32(read_chain::read_lumber(c(PS_LUMBER)?));
-    let used = read_chain::read_food_used(c(PS_FOOD_USED)?);
-    let global = env.food.get(env.row_selector, env.food_source);
-    let cap = food_cap::food_cap(c(PS_FOOD_CAP)?, c(PS_FOOD_CAP_CEILING)?, global);
+    let (food, food_color) = food_readout(c, env)?;
     let tier = upkeep::station_tier(cells, observed, env.table, env.row_selector, env.sources)?;
     let plan = upkeep::text_plan(tier, gate, |key| (env.texts)(key).is_some());
     Some(Readout {
         gold,
         lumber,
-        food: format_food(used, cap),
-        food_color: food_color(used, cap),
+        food,
+        food_color,
         upkeep_tier: tier,
         upkeep: upkeep::render_plan(plan, env.texts, env.observer_name, env.name_size),
     })

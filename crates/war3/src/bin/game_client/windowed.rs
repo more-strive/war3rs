@@ -429,7 +429,7 @@ impl ClientApp {
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
-        let (mut list, stats, readout, stations_out) = {
+        let (mut list, stats, domain, stations_out) = {
             let domain: ResourceProjection = session_hud::domain_snapshot(
                 self.driver.chain_mut(),
                 &session_hud::domain_slots(self.local_slot, None),
@@ -437,7 +437,18 @@ impl ClientApp {
             let wiring = self
                 .link
                 .apply(&mut self.hud, self.driver.chain().session(), &domain);
-            let line = session_hud::wiring_line(&wiring);
+            // 聚合读数缺席时仍保留逐格实况。只在状态可用性变化时追加一行。
+            let mut line = session_hud::wiring_line(&wiring);
+            let missing: Vec<_> = session_hud::CONSUMED_STATES
+                .into_iter()
+                .filter(|&id| domain.state_value(self.local_slot, id).is_none())
+                .collect();
+            if !missing.is_empty() {
+                line.push_str(&format!(
+                    " slot={} missing_states={missing:?}",
+                    self.local_slot
+                ));
+            }
             if self.last_wiring.as_deref() != Some(line.as_str()) {
                 println!("{line}");
                 self.last_wiring = Some(line);
@@ -448,15 +459,12 @@ impl ClientApp {
             // `UpkeepUsage`（CMiscCustom war3map 域承载——源 A，源 B=
             // war3campaign 域恒空，E-0333 Q1③＋E-0337 增补②；键不在 ⇒
             // Sources::EMPTY 缺省表）＋FoodCeiling 源（键在 ⇒ 列表首元钳
-            // [1,300]，键不在 ⇒ Absent 缺省表行——Q1②）＋row_selector=0
-            // 显式输入（上游＝ROC/TFT 版本旗，启动体 FUN_6f029470 回放
-            // 魔数门/源序号——E-0333 增补 Q-C 在档；客户端版本旗输入面
-            // 未接线＝沿留）——四帧真值（Gold/Lumber/Upkeep/Supply）。
-            let stations_out = self.l10n.as_ref().and_then(|tables| {
-                let cells = |state: i32| domain.state_value(self.local_slot, state);
+            // [1,300]，键不在 ⇒ Absent 缺省表行）。缺失文案表不阻断数值站。
+            let stations_out = {
+                let cells = |state: i32| domain.station_value(self.local_slot, state);
                 let texts = |key: war3::game_hud::resources::upkeep::TextKey| {
                     let name = war3::game_hud::resources::tooltip_keys::key_name(key);
-                    tables.get(&name, 256)
+                    self.l10n.as_ref()?.get(&name, 256)
                 };
                 let mut table = war3::game_hud::resources::upkeep::TableCache::new();
                 let mut food_cache = war3::game_hud::resources::food_cap::Cache::new();
@@ -472,9 +480,9 @@ impl ClientApp {
                     observer_name: "",
                     name_size: 256,
                 };
-                war3::game_hud::resources::stations::readout(&cells, None, &mut env)
-            });
-            (list, stats, wiring.readout, stations_out)
+                war3::game_hud::resources::stations::read_frames(&cells, None, &mut env)
+            };
+            (list, stats, domain, stations_out)
         };
         self.tally.last_quads = stats.quads;
         // tip 语料纹理挂载（HUD-TIP-W R352；契约 (b)）：war3skins [Default]
@@ -506,7 +514,7 @@ impl ClientApp {
         self.cache.refresh(&mut self.hud, &list);
         #[cfg(not(feature = "fontraster"))]
         {
-            let _ = &readout;
+            let _ = &domain;
             let _ = &stations_out;
         }
         // ─────────────────────────
@@ -524,7 +532,6 @@ impl ClientApp {
         // ─────────────────────────
         #[cfg(feature = "fontraster")]
         'emit: {
-            let _ = &readout;
             let frame = match self.hud.resource_bar_emission_frame() {
                 Some(f) => f,
                 None => {
@@ -567,19 +574,11 @@ impl ClientApp {
                     provider = provider.with_chat_cache(face, cell);
                 }
             }
-            let st = stations_out.as_ref().map(session_hud::station_texts_full);
-            let texts = st.as_ref().map(|a| {
-                [
-                    a[0].as_deref(),
-                    a[1].as_deref(),
-                    a[2].as_deref(),
-                    a[3].as_deref(),
-                ]
-            });
-            let colours = stations_out
-                .as_ref()
-                .map(session_hud::station_colours_full)
-                .unwrap_or([0xffff_ffffu32; 4]);
+            let texts = Some(stations_out.texts.each_ref().map(|s| s.as_deref()));
+            let mut colours = [war3::game_hud::resources::stations::COLOR_NORMAL; 4];
+            if let Some(color) = stations_out.food_color {
+                colours[3] = color;
+            }
             // 命中域鼠标读数（HUD-EMIT-W2 R344）：winit 物理像素→ctx 空间
             // 映射（窗口实际尺寸→ctx 比例——显式接线选择；纯函数核
             // `cursor_to_ctx_px`＝套件 T04 向量域）。None=无光标读数＝命中
@@ -598,16 +597,9 @@ impl ClientApp {
             // tip 链帧回填（HUD-TIP-W R352）：show_flag≠0 门读面克隆——
             // `tip_display_frame`；None＝未构建/已隐＝tip 发射缺席如实。
             let chain_tip = self.link.tip_display_frame().cloned();
-            // tip 构建体输入束（HUD-TIP-W R352）：l10n 域引用＋本机槽记录
-            // 闭包（域快照重取＝发射块内独立拷出，与站面块域分离）；税表/
-            // 上限缺省（BSS 0x6fbb80e8/0x6fbb8110＋`FUN_6f029ec0` 未 dump＝
-            // None＝upkeep 盖构建缺席登记，不猜补）；covers=[0,1,2,3]／bar=1
-            // ＝句柄值面未建模显式选择非引擎语义断言；阈值/食物源＝
-            // Sources::EMPTY/Absent 先例沿守（R350 hud_misc 落库后 tip 食物
-            // 支可同步改引其源）。
-            let tip_cells_dom =
-                session_hud::domain_snapshot(self.driver.chain_mut(), &[self.local_slot]);
-            let tip_cells = |state: i32| tip_cells_dom.state_value(self.local_slot, state);
+            // 资源栏与提示共用本帧玩家快照、地图覆盖和版本行。税表及缓存上限
+            // 仍未接入，不推断维护费提示。盖和条的显式句柄保持原承载。
+            let tip_cells = |state: i32| domain.station_value(self.local_slot, state);
             let tip_build =
                 self.l10n_domains
                     .as_ref()
@@ -616,8 +608,8 @@ impl ClientApp {
                         covers: [0, 1, 2, 3],
                         // R355：Q-C 契约安装档探测值（同站面 Env）。
                         row_selector: self.hud_row_selector,
-                        sources: war3::game_hud::resources::upkeep::Sources::EMPTY,
-                        food_source: war3::game_hud::resources::food_cap::Source::Absent,
+                        sources: self.hud_misc.upkeep_sources(),
+                        food_source: self.hud_misc.food_source(),
                         l10n: war3::game_hud::resources::tooltip_keys::L10n {
                             a: main,
                             b: fallback,

@@ -738,12 +738,33 @@ fn construction_readers_and_player_name_gate() {
         ret(core.try_call("GetCancelledStructure", &[]).unwrap()),
         0x8000_6666_u32 as i32
     );
-    // GetPlayerName：域外→0；域内=串 getter 链拒面。
+    // E-0269 补记八：域外→0。域内按 E-0327 A5 已接入的名字槽验证读写。
     assert_eq!(
         ret(core.try_call("GetPlayerName", &[i(0x1234_5678)]).unwrap()),
         0
     );
-    assert!(core.try_call("GetPlayerName", &[i(0x3000_0000)]).is_err());
+    core.set_literal_strings(&[String::new(), "Arthas".to_string()]);
+    let player = i(0x3000_0000);
+    let name = Slot {
+        kind: war3::jass::slot_kind::STRING,
+        value: 1,
+    };
+    core.try_call("SetPlayerName", &[player, name]).unwrap();
+    let got = core.try_call("GetPlayerName", &[player]).unwrap();
+    assert_eq!((got.kind, got.value), (name.kind, name.value));
+    assert_eq!(
+        core.player_trig_geom().players.slot_or_default(0).name,
+        "Arthas"
+    );
+    core.try_call("SetPlayerName", &[player, Slot { value: 0, ..name }])
+        .unwrap();
+    assert_eq!(ret(core.try_call("GetPlayerName", &[player]).unwrap()), 0);
+    assert!(core
+        .player_trig_geom()
+        .players
+        .slot_or_default(0)
+        .name
+        .is_empty());
 }
 
 // ===== 15) Force 族补臂（E-0269 补记九：ForceClear/OfPlayer/ForForce） =====

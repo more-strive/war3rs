@@ -321,6 +321,20 @@ fn domain_snapshot_sources_fallback_and_lane_label() {
     let core = TickExecCore::new();
     let snap = ResourceProjection::from_tick_core(&core, &[0]);
     assert_eq!(snap.origin(), Some(ResourceOrigin::ScriptLaneSnapshot));
+    // E-0269 IsPlayerObserver 与 E-0333 H4 同读 +0xf0，保留原始缺格诊断。
+    use war3::game_hud::resources::read_chain::{PS_GOLD, PS_OBSERVER};
+    assert_eq!(proj.station_value(0, PS_OBSERVER), None);
+    assert_eq!(snap.state_value(0, PS_OBSERVER), None);
+    assert_eq!(snap.station_value(0, PS_OBSERVER), Some(0));
+    assert_eq!(snap.station_value(1, PS_OBSERVER), None);
+    assert_eq!(snap.station_value(0, PS_GOLD), None);
+    let mut observing = TickExecCore::new();
+    observing.set_player_observer(0, true);
+    let observed = ResourceProjection::from_tick_core(&observing, &[0]);
+    assert_eq!(observed.station_value(0, PS_OBSERVER), Some(1));
+    assert_eq!(snap.station_value(0, PS_OBSERVER), Some(0));
+    let raw = ResourceProjection::explicit(&[(0, PS_OBSERVER, 1)]);
+    assert_eq!(raw.station_value(0, PS_OBSERVER), Some(1));
     let report = link.apply(&mut rt, chain.session(), &snap);
     assert!(report.readout.is_none(), "空核快照=缺席不猜 0");
     assert_eq!(
