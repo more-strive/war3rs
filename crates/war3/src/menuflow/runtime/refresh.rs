@@ -933,6 +933,18 @@ impl MenuRuntime {
                             // 矩形同源；屏 9＝`MapListContainer`、屏 8＝`GameListContainer`，
                             // E-0331 事实①②）。FDF 模板锚 (0,0)（MapListBox.fdf/
                             // ListBoxWar3.fdf）≠slot-72 值 ⇒ 运行期改锚。
+                            // 行计数源（slot-71 门输入＝`[列表+0x1f0]` 条目总数，R398 沿留②；
+                            // 屏 8＝房间表条数；预取于可变借用前）。
+                            let list_row_count: Option<usize> = match cur {
+                                5 => map_list.as_ref().map(|s| s.browser.row_count()),
+                                6 => custom_campaign_list.as_ref().map(|s| s.browser.row_count()),
+                                8 => lan_join.as_ref().map(|s| s.games.len()),
+                                9 => lm_create_list.as_ref().map(|s| s.browser.row_count()),
+                                10 => lm_load_list.as_ref().map(|s| s.browser.row_count()),
+                                13 => view_replay_list.as_ref().map(|s| s.browser.row_count()),
+                                14 => load_saved_list.as_ref().map(|s| s.browser.row_count()),
+                                _ => None,
+                            };
                             let list_scrollbar_target = match cur {
                                 9 => lan_create_extras
                                     .as_mut()
@@ -950,7 +962,7 @@ impl MenuRuntime {
                                             .get_mut(super::super::lan::subscreen::LIST_BOX_WAR3)
                                     })
                                     .map(|i| (i, super::super::lan::subscreen::LIST_SCROLL_BAR)),
-                                // R394 五屏：`MapListBox` 子屏单件（屏 5 锚 `MapListContainer`，
+                                // R396 五屏：`MapListBox` 子屏单件（屏 5 锚 `MapListContainer`，
                                 // 屏 6/10/13/14 锚 `FileListFrame`——`container_px_xy` 经规格表
                                 // 解析），滚动条＝`MapListScrollBar`（slot-72 写站同式）。
                                 5 => map_list
@@ -1023,6 +1035,20 @@ impl MenuRuntime {
                                         x_off as f64,
                                         y_off as f64,
                                     );
+                                    // slot-71 可见性门（R398 沿留② 定谳接线；e0169/e0320
+                                    // 增补二）：门输入＝`[列表+0x1f0]` 条目总数 vs 可见容量
+                                    // （`[+0x224]` 同源读法）——count ≤ visible → HIDE
+                                    // （vt+0xd0 站 0x6f28e7bf）／count > visible → SHOW
+                                    // （vt+0xd4 站 0x6f28e77a）。R396「恒显」确定性差异
+                                    // 登记解除（原版内容适配隐藏承载）。
+                                    let cap =
+                                        crate::glue::maplist::listbox_layout::visible_cap_ui(h_ui);
+                                    let count = list_row_count.unwrap_or(0);
+                                    if count > cap {
+                                        inst.show(scrollbar_frame);
+                                    } else {
+                                        inst.hide(scrollbar_frame);
+                                    }
                                 }
                             }
                             // `MinimapImage` 装载体（E-0321③/E-0329④；2026-12-08 R126＋屏 11 复用）：

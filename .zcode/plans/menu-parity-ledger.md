@@ -3855,3 +3855,12 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 账目＝docs/evidence/e0320.md（增补二·LF）＋docs/evidence/e0169.md（增补二·CRLF 保形）＋本台账 R398 节（LF 追加）＋任务记录 .zcode/plans/list-anchor-w3-20261215.md＝探针与摘要入仓（evidence/parsers+summaries）＝探针工作件留 .local/list-anchor-w3/ 不入仓。
 - 验证＝纯取证零 crates（cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R399 起）＝①slot-71 行布流段逐句（首可见行算式/行窗滑动·E-0277④ 延伸）②[+0x1f0] 全部写站归属归类③slot-71 caller 链（SetData/脏标路径）④R396 沿留③④照录。
+## R399（2026-12-15 读数锚回写＋slot-71 可见性门接线写码刀·MENU-SCROLL-W 续棒·模型 GLM-5.3-Flash）
+
+- 消费＝R398 沿留①②（LIST-ANCHOR-W3 取证·「回写接线归写码窗」·probe 64/64 在库）＋WATCHER 续棒令。
+- 落码＝①SUBSCREEN_SPECS 五屏读数锚回写（屏 6 0→+0x32c／屏 10 0→+0x1c0／屏 13 0→+0x2ec／屏 14 0→+0x2ec·屏 5 +0x2e0 复钉维持·存站五处在档＝e0320 增补二）＝R396「读数锚 0 占位」未决解除②slot-71 可见性门接线＝refresh 滚动条写站臂行计数预取（屏 5/6/9/10/13/14＝`browser.row_count()`＝`[+0x1f0]` 条目总数承载·屏 8＝games.len()·预取于可变借用前）＋门施加 count≤cap→hide／count>cap→show（SubScreenInstance 守卫位幂等形＝vt+0xd0/vt+0xd4 HIDE/SHOW 承载·visible＝visible_cap_ui 槽 72 容量式＝`[+0x224]` 同源读法）＝R396「产品恒显 vs 原版内容适配隐藏」确定性差异登记解除。
+- 测试＝s8rows 8/8（T0 读数锚五钉＋T7 门语义/屏 5 容量钉值 5＝⌊(133.75−26.25)/20⌋ 新两测）＋同域八套件全绿（s9rows 8/8·maplist_ui 5/5·maplist_e0316 5/5·sp_pages 4/4·campaign_scroll 5/5·lmcreate 6/6·lan_subscreen 19/19·lan_e0325 8/8）＋lib menuflow 151/glue 222/render 162＋cargo check -p war3 绿＋触面三件 rustfmt --check 绿＝全量未跑〔多窗口令〕。
+- 验证通道＝主树直跑（他窗中间态红已随其落库解除）。
+- 账目＝码面二件（lan/subscreen.rs·runtime/refresh.rs）＋测试一件（s8rows）＋docs/evidence/e0320.md（消费注记·BLOBFILE 自 HEAD blob）＋docs/evidence/e0169.md（消费注记·BLOBFILE 自 HEAD blob）＋本台账（R399 节·BLOBFILE 自 HEAD blob·尾追加）＋docs/tracks/tr-glue.md（前沿行 R399 插入·BLOBFILE）＋任务记录 .zcode/plans/menu-slot71-visgate-w-20261215.md＝工作件留 .local/menu-s5subscroll/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件零触碰零卷入。
+- 沿留移交（R400 起）＝R398 沿留①②③原样照录（slot-71 行布流段逐句／[+0x1f0] 全部写站归属归类／slot-71 caller 链）＋R396 沿留③④照录（行子件钉面延伸/R138 字号键）＋R390 沿留③④照录＝下一棒按台账末节沿留自任接续。
+

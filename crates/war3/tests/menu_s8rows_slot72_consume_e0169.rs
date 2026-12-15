@@ -34,7 +34,9 @@
 //!   命中带同式；
 //! - T5（R394 face ②）：屏 8 滚轮路由（状态机/容量式与文件列表屏同源＋钳制）；
 //! - T6（R394 face ①）：屏 5 `MapListBox` 子屏承载（背板＋滚动条节点＋slot-72
-//!   写站读回）。
+//!   写站读回）；
+//! - T7（R399）：读数锚五屏回写钉值（R398 沿留①·e0320 增补二）＋slot-71 可见性
+//!   门承载（R398 沿留②·e0169 增补二：count≤visible→HIDE／count>visible→SHOW）。
 //!
 //! 语料门：testdata 安装根缺席即 skip（带原因行，不静默）。
 
@@ -53,6 +55,7 @@ use war3::glue::screenmgr::GlueMgr;
 use war3::loader::installroot::{hex_lower, open_install_root_default, Sha256};
 use war3::menuflow::lan::subscreen::{
     LanSubScreens, LIST_BOX_WAR3, LIST_SCROLL_BAR, MAP_LIST_BOX, MAP_LIST_SCROLL_BAR,
+    SUBSCREEN_SPECS,
 };
 use war3::menuflow::lan::{LanGameEntry, LanJoinState};
 use war3::menuflow::maplist::SkirmishMapListState;
@@ -222,6 +225,22 @@ fn t0_identity_gates() {
     // 滚动条帧名（ListBoxWar3.fdf `Frame "SCROLLBAR" "ListScrollBar"`）。
     assert_eq!(LIST_SCROLL_BAR, "ListScrollBar");
     assert_eq!(LIST_BOX_WAR3, "ListBoxWar3");
+    // 读数锚五屏回写钉值（R398 沿留① 定谳·e0320 增补二：存站 0x6f2bfd27/
+    // 0x6f2bcab0/0x6f2be126/0x6f2c0020/0x6f2bd2e0）。
+    for (screen, off) in [
+        (5u8, 0x2e0u32),
+        (6, 0x32c),
+        (10, 0x1c0),
+        (13, 0x2ec),
+        (14, 0x2ec),
+    ] {
+        let spec = SUBSCREEN_SPECS
+            .iter()
+            .find(|s| s.screen == screen)
+            .unwrap_or_else(|| panic!("屏 {screen} 规格行缺席"));
+        assert_eq!(spec.frame_def, MAP_LIST_BOX, "屏 {screen} 子屏＝MapListBox");
+        assert_eq!(spec.host_field, off, "屏 {screen} MapListBox 读数锚");
+    }
     // 选中高亮色（屏 8 行高亮＝CHighlightFrame 同色承载，vt[71] 面）。
     assert_eq!(COLOR_SEL_HIGHLIGHT_BG, 0x9900_00ff);
     // 语料 Game.dll 门（缺席 skip）。
@@ -627,5 +646,43 @@ fn t6_screen5_listbox_subscreen_carrying() {
     assert!(
         close(pt.x as f32, -0.013125) && close(pt.y as f32, -0.013125),
         "锚偏移取负（slot-72 同源同值）"
+    );
+}
+
+// ─────────────────────────
+// T7（R399）读数锚回写＋slot-71 可见性门
+// ─────────────────────────
+
+#[test]
+fn t7_slot71_visibility_gate() {
+    let Some(corpus) = load_corpus() else {
+        println!("SKIP t7: corpus missing ({CORPUS})");
+        return;
+    };
+    let (arena, tree, root) = build_host_screen(&corpus, 5).expect("屏 5 宿主树构建失败");
+    let mut subs = LanSubScreens::build(5, &corpus.compiler, &corpus.dfa, &corpus.faces);
+    let inst = subs.get_mut(MAP_LIST_BOX).expect("屏 5 MapListBox 子屏");
+    let c = inst
+        .container_px(&arena, &tree, root, HOST, UI_SCALE)
+        .expect("MapListContainer 矩形");
+    let h_ui = (c[3] - c[1]) / UI_SCALE;
+    let cap = listbox_layout::visible_cap_ui(h_ui);
+    // 屏 5 MapListContainer 高 0.13375 UI（Skirmish.fdf）⇒ cap＝⌊(133.75−26.25)/20⌋＝5。
+    assert_eq!(
+        cap, 5,
+        "屏 5 容量钉值（slot-71 门 visible＝[+0x224] 同源读法）"
+    );
+    // 门语义（R398 沿留②·e0169 增补二：count ≤ visible → HIDE＝vt+0xd0 站
+    // 0x6f28e7bf／count > visible → SHOW＝vt+0xd4 站 0x6f28e77a；本承载＝
+    // 守卫位 show/hide 幂等形，refresh 写站每帧按 count/cap 施加）。
+    inst.hide(MAP_LIST_SCROLL_BAR);
+    assert!(
+        !inst.is_visible(MAP_LIST_SCROLL_BAR),
+        "count≤visible → HIDE（内容适配隐藏）"
+    );
+    inst.show(MAP_LIST_SCROLL_BAR);
+    assert!(
+        inst.is_visible(MAP_LIST_SCROLL_BAR),
+        "count>visible → SHOW（溢出显条）"
     );
 }
