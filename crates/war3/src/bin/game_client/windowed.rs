@@ -16,14 +16,15 @@ use war3::netcmd::SendGateReadings;
 use war3::render::frame3d::{PoseRef, WorldModels};
 use war3::render::terrain_geoset_gpu::TerrainGeosetGpu;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
+use war3::render::window_gfx::WindowGfx;
 use war3::render::world_scene::{
     build_world_models_gpu, UnitPoseLayer, WorldModelsGpu, WorldScene,
 };
 #[cfg(feature = "fontraster")]
 use war3::render::AtlasGlyphProvider;
 use war3::render::{
-    derive_present_mode, derive_surface_config, select_adapter_index, upload_rgba8_mips, wgpu,
-    Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR, WINDOW_TITLE,
+    upload_rgba8_mips, wgpu, Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR,
+    WINDOW_TITLE,
 };
 use war3::world_entry::ChainPhase;
 use war3::world_state::ScriptUnitsFace;
@@ -66,106 +67,6 @@ impl WallCadence {
         self.next_frame += 1;
         (self.start.elapsed().as_millis() as i64).min(i32::MAX as i64) as i32
     }
-}
-
-// ---------------------------------------------------------------------------
-// 窗口模式：winit 事件循环 + surface 直绘呈现（menu_preview 同源工程胶水）
-// ---------------------------------------------------------------------------
-
-struct WindowGfx {
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-    surface: wgpu::Surface<'static>,
-    format: wgpu::TextureFormat,
-    present_mode: wgpu::PresentMode,
-    alpha_mode: wgpu::CompositeAlphaMode,
-    info: wgpu::AdapterInfo,
-    window: Arc<Window>,
-}
-
-/// 三段适配器请求（**w45 定谳序**，与 menuflow `window_gfx` 单一源对齐——
-/// 2026-12-04 缺陷刀：本副本仍为 ADR-0002 §3 旧序〔首段 `force_fallback_
-/// adapter=true`=WARP 优先且几乎必中〕，世界相位窗口恒落 Microsoft Basic
-/// Render Driver ⇒ 呈现黑屏/丢 UI，即 w45 定谳的「WARP→DWM 合成路径缺陷」
-/// ——w45 修菜单侧时本姊妹胶水漏改）：①常规请求（硬适配器）→②枚举+
-/// `select_adapter_index`→③WARP 兜底（无独显机仍可窗）。无头验收面仍
-/// WARP（ADR-0002 §3 两域分离不变）。
-fn window_gfx(window: Arc<Window>) -> Result<WindowGfx, String> {
-    let instance = war3::render::headless_instance();
-    let surface = instance
-        .create_surface(window.clone())
-        .map_err(|e| format!("create_surface: {e:?}"))?;
-    let adapter = match war3::render::pollster::block_on(instance.request_adapter(
-        &wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::None,
-            force_fallback_adapter: false,
-            compatible_surface: Some(&surface),
-            apply_limit_buckets: false,
-        },
-    )) {
-        Ok(a) => Some(a),
-        Err(_) => {
-            let adapters = war3::render::pollster::block_on(
-                instance.enumerate_adapters(wgpu::Backends::all()),
-            );
-            let infos: Vec<wgpu::AdapterInfo> = adapters.iter().map(|a| a.get_info()).collect();
-            select_adapter_index(&infos)
-                .filter(|&i| adapters[i].is_surface_supported(&surface))
-                .map(|i| adapters[i].clone())
-                .or_else(|| {
-                    war3::render::pollster::block_on(instance.request_adapter(
-                        &wgpu::RequestAdapterOptions {
-                            power_preference: wgpu::PowerPreference::None,
-                            force_fallback_adapter: true,
-                            compatible_surface: Some(&surface),
-                            apply_limit_buckets: false,
-                        },
-                    ))
-                    .ok()
-                })
-        }
-    };
-    let adapter = adapter.ok_or_else(|| "no-adapter".to_string())?;
-    let info = adapter.get_info();
-    let (device, queue) =
-        war3::render::pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("game-client-device"),
-            required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::default(),
-            experimental_features: wgpu::ExperimentalFeatures::disabled(),
-            memory_hints: wgpu::MemoryHints::default(),
-            trace: wgpu::Trace::Off,
-        }))
-        .map_err(|e| format!("request_device: {e:?}"))?;
-    let caps = surface.get_capabilities(&adapter);
-    // 格式选择（w45 定谳另一半，menuflow 同源）：**首个非 sRGB 优先**——
-    // Intel Arc/Vulkan 下 sRGB swapchain 呈现丢 UI pass 输出（3D 层在、
-    // HUD 全不可见）；帧缓冲无 gamma=原版固定管线口径。
-    let (format, present_mode, alpha_mode) = match (
-        caps.formats.iter().copied().find(|f| !f.is_srgb()),
-        derive_present_mode(&caps.present_modes),
-        caps.alpha_modes.first().copied(),
-    ) {
-        (Some(f), Some(p), Some(a)) => (f, p, a),
-        _ => match (
-            caps.formats.first().copied(),
-            derive_present_mode(&caps.present_modes),
-            caps.alpha_modes.first().copied(),
-        ) {
-            (Some(f), Some(p), Some(a)) => (f, p, a),
-            _ => return Err("surface-capability-empty".to_string()),
-        },
-    };
-    Ok(WindowGfx {
-        device,
-        queue,
-        surface,
-        format,
-        present_mode,
-        alpha_mode,
-        info,
-        window,
-    })
 }
 
 /// 全屏支试探（E-0139 选择器命中时调用）：主显示器 VideoMode 枚举 →
@@ -297,13 +198,9 @@ pub(super) struct ClientApp {
     /// 门关/装载失败＝发射文本域缺席如实）。
     #[cfg(feature = "fontraster")]
     font: Option<FontRuntime>,
-    /// 图集页 GPU 纹理（追加式——`quad.texture` 下标直索引
-    /// `hud_textures`，encode.rs:144 前置检；页只增不下撤＝atlas 页
-    /// 追加不变式）。
-    atlas_gpu: Vec<wgpu::Texture>,
-    /// 已上传图集页数（增量上传基线；fontraster 门内增量上传段消费）。
+    /// 与 font 同寿命，按字形追加同步旧末页和新页，保留已有纹理绑定。
     #[cfg(feature = "fontraster")]
-    atlas_pages_uploaded: usize,
+    atlas_gpu: war3::render::atlas::GpuGlyphAtlas,
     /// L10n 双表（HUD-EMIT-W2 R344：`GlobalStrings.fdf` 主表＋
     /// `InfoPanelStrings.fdf` 回退表——E-0246 事实①双表回退查取；主/回退
     /// 指派=调用方〔未决②沿守〕；None=语料装载失败＝维护帧文本缺席如实）。
@@ -457,9 +354,8 @@ impl ClientApp {
             last_step_ts: None,
             #[cfg(feature = "fontraster")]
             font,
-            atlas_gpu: Vec::new(),
             #[cfg(feature = "fontraster")]
-            atlas_pages_uploaded: 0,
+            atlas_gpu: Default::default(),
             l10n,
             hud_misc,
             hud_row_selector,
@@ -489,6 +385,18 @@ impl ClientApp {
     /// 一帧：入口显式时间戳+输入环排空 → FrameDriver（固定序五步）→
     /// RenderFrame（HUD DrawList → clear→直绘→present）。
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
+        // 交接首帧也可能遭遇表面过期。取帧成功后才排空输入和推进一拍。
+        let Some(gfx) = self.gfx.as_mut() else {
+            return;
+        };
+        let surface_frame = match gfx.acquire() {
+            Ok(Some(frame)) => frame,
+            Ok(None) => return,
+            Err(e) => {
+                self.fail(event_loop, e.to_string());
+                return;
+            }
+        };
         let ts_ms = self.cadence.next_ts();
         // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——逐帧
         // 收面，新增/移动/移除即时入场景；单位模型装载走 HUD 同一读档闭包）。
@@ -601,26 +509,21 @@ impl ClientApp {
             let _ = &readout;
             let _ = &stations_out;
         }
-        let Some(gfx) = self.gfx.as_mut() else {
-            return;
-        };
         // ─────────────────────────
         // 发射级接线（HUD-EMIT-W R342）：真供给域＝几何
-        // （`resource_bar_emission_frame`）＋文本（`station_texts` Gold/Lumber
-        // 两帧真值；Upkeep/Supply 显式缺席沿守）＋FPS 站显式源
+        // （`resource_bar_emission_frame`）＋资源栏四项文本＋FPS 站显式源
         // （读原语在档转录＝e0333 消费注记七 G 节：now_tick=`FUN_6f154d30`
         // ＝GetTickCount 毫秒 thunk〔节流窗 0x2710/0xfa 量纲＝毫秒定谳〕、
         // frame_count=`FUN_6f0e3510(7)`＝[device+0x34+0x50] 通道 7 计数读；
         // **计数写方未转录**＝ts_ms/帧计数显式供给非引擎语义断言——R140
         // 同纪律沿守）；色＝`[0xffffffff;4]` 显式输入（证据只钉
-        // 食物色 0xffffffff/0xffff0000——金/木色未钉）。命中域/tip 域缺席沿守
-        // （winit 光标与 tooltip 构建链未接线）。图集页＝`hud_textures` 尾部
+        // 食物色 0xffffffff/0xffff0000——金/木色未钉）。图集页＝`hud_textures` 尾部
         // 直挂（`quad.texture` 下标直索引，encode.rs:144 前置检；绕开 BLP
         // 缓存链——`HudTextureCache` 零改动零 per-frame epoch 抖动；
         // provider `page_base`=cache.entries.len()＝FDF 纹理表运行期稳定基）。
         // ─────────────────────────
         #[cfg(feature = "fontraster")]
-        let atlas_pages: Option<Vec<(u32, u32, Vec<u8>)>> = 'emit: {
+        'emit: {
             let _ = &readout;
             let frame = match self.hud.resource_bar_emission_frame() {
                 Some(f) => f,
@@ -631,7 +534,7 @@ impl ClientApp {
                         println!("{eline}");
                         self.last_emission = Some(eline);
                     }
-                    break 'emit None;
+                    break 'emit;
                 }
             };
             let Some(f) = self.font.as_ref() else {
@@ -641,7 +544,7 @@ impl ClientApp {
                     println!("{eline}");
                     self.last_emission = Some(eline);
                 }
-                break 'emit None;
+                break 'emit;
             };
             // 'static 引用拷出（Box::leak 装配面）——provider 持引用不借 self。
             let cache = f.cache;
@@ -772,33 +675,16 @@ impl ClientApp {
             if let Some(t) = emission.tip.as_ref() {
                 list.quads.extend(t.quads.iter().cloned());
             }
-            break 'emit Some(provider.page_payloads());
-        };
+            self.atlas_gpu
+                .sync(&gfx.device, &gfx.queue, &atlas.borrow());
+        }
         #[cfg(not(feature = "fontraster"))]
-        let atlas_pages: Option<Vec<(u32, u32, Vec<u8>)>> = {
+        {
             let emission = self.link.emit(&session_hud::EmissionInputs::absent());
             let eline = session_hud::emission_line(&emission);
             if self.last_emission.as_deref() != Some(eline.as_str()) {
                 println!("{eline}");
                 self.last_emission = Some(eline);
-            }
-            None
-        };
-        #[cfg(not(feature = "fontraster"))]
-        let _ = atlas_pages;
-        // 图集页增量上传（页只增不下撤＝atlas 追加不变式）。
-        #[cfg(feature = "fontraster")]
-        if let Some(pages) = atlas_pages.as_ref() {
-            while self.atlas_pages_uploaded < pages.len() {
-                let (w, h, p) = &pages[self.atlas_pages_uploaded];
-                self.atlas_gpu.push(upload_rgba8_mips(
-                    &gfx.device,
-                    &gfx.queue,
-                    *w,
-                    *h,
-                    &[(0, p.clone())],
-                ));
-                self.atlas_pages_uploaded += 1;
             }
         }
         // 对局相机域读面（CAM-W 2026-12-12）：域值当前值投影→呈现相机
@@ -807,7 +693,7 @@ impl ClientApp {
         // 视口宽/高，E-0295 事实⑮）。up=ẑ 承载与补间/边界沿留=模块文档
         // 声明；车道缺席（None）＝保持装载面相机，不猜缺省。
         let (size_w, size_h) = {
-            let s = gfx.window.inner_size();
+            let s = surface_frame.texture.size();
             (s.width as f32, s.height as f32)
         };
         // 对局相机补间推进（CAM-TWEEN）：显式帧 dt 供给（本帧入口 ts−上帧
@@ -873,16 +759,13 @@ impl ClientApp {
         // HUD 纹理域合并（HUD-EMIT-W R342）：FDF 纹理表＋图集页尾部直挂
         // （`quad.texture` 下标直索引——emission quads 的 tex=page_base+k，
         // page_base=cache.entries.len()；页只增＝下标稳定）。
-        let mut hud_texs: Vec<wgpu::Texture> = texs.clone();
-        hud_texs.extend(self.atlas_gpu.iter().cloned());
-        let frame = match gfx.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(f)
-            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
-            _ => {
-                // 呈现期 surface 异常：等待 Resized 重配（shell.rs 同口径）。
-                return;
-            }
-        };
+        #[cfg(feature = "fontraster")]
+        let combined = [texs.as_slice(), self.atlas_gpu.textures()].concat();
+        #[cfg(feature = "fontraster")]
+        let hud_texs = combined.as_slice();
+        #[cfg(not(feature = "fontraster"))]
+        let hud_texs = texs.as_slice();
+        let frame = surface_frame;
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -1065,7 +948,7 @@ impl ClientApp {
             world_models,
             model_anim_ms: None,
             hud: &list,
-            hud_textures: &hud_texs,
+            hud_textures: hud_texs,
             camera: None,
             // splat 条带（SPLAT-W5b 接线）：每呈现帧 FUN_6f368480 两站（离线
             // 声明=无相机→视域重装站不调〔增补十六 §4〕、门关→站 1 跳、dt_idle=0
@@ -1144,21 +1027,10 @@ impl ApplicationHandler for ClientApp {
         if let Some(prefs) = self.mode_prefs.clone() {
             apply_fullscreen(&window, event_loop, &prefs);
         }
-        match window_gfx(window) {
-            Ok(gfx) => {
+        match WindowGfx::new(window, "game-client-device") {
+            Ok(mut gfx) => {
                 let size = gfx.window.inner_size();
-                let mut config = derive_surface_config(
-                    size.width,
-                    size.height,
-                    gfx.format,
-                    gfx.present_mode,
-                    gfx.alpha_mode,
-                );
-                // COPY_SRC 恒开（w45 定谳，menuflow 侧同源）：swapchain 图像
-                // usage 集影响驱动呈现同步路径——本机 A/B 实证不带时偶丢
-                // UI pass 输出；恒开=诊断门与呈现共用一配置。
-                config.usage |= wgpu::TextureUsages::COPY_SRC;
-                gfx.surface.configure(&gfx.device, &config);
+                gfx.configure(size.width, size.height);
                 self.adapter_label = format!("{:?}", gfx.info);
                 self.started.get_or_insert_with(Instant::now);
                 self.cadence = WallCadence::new();
@@ -1196,19 +1068,10 @@ impl ApplicationHandler for ClientApp {
             }
             WindowEvent::Resized(size) => {
                 if let Some(gfx) = self.gfx.as_mut() {
-                    let mut config = derive_surface_config(
-                        size.width,
-                        size.height,
-                        gfx.format,
-                        gfx.present_mode,
-                        gfx.alpha_mode,
-                    );
-                    // COPY_SRC 恒开（w45 定谳；重配两路同源，resumed 处注记）。
-                    config.usage |= wgpu::TextureUsages::COPY_SRC;
-                    gfx.surface.configure(&gfx.device, &config);
-                }
-                if let Some(gfx) = self.gfx.as_ref() {
-                    gfx.window.request_redraw();
+                    gfx.configure(size.width, size.height);
+                    if size.width != 0 && size.height != 0 {
+                        gfx.window.request_redraw();
+                    }
                 }
             }
             WindowEvent::RedrawRequested => self.frame(event_loop),

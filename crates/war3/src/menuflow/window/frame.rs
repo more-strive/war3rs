@@ -43,29 +43,16 @@ impl MenuApp {
         let Some(gfx) = self.gfx.as_mut() else {
             return;
         };
-        // 最小化跳帧（winit 最小化报 0×0；0 尺寸 surface 不能附着——直接
-        // 不呈现，恢复后 Resized 正常重配再续）。
-        let client_size = gfx.window.inner_size();
-        if client_size.width == 0 || client_size.height == 0 {
-            return;
-        }
         let redraw_window = gfx.window.clone();
-        let frame = match gfx.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(f)
-            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
-            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
-                // 最大化/还原/切换显示器时 swapchain 可能先于或滞后于 Resized 过期；
-                // 按当前物理客户区尺寸重配表面并同步宿主矩形后请求重绘。
-                let (w, h) = clamp_surface_extent(client_size.width, client_size.height);
-                let mut config =
-                    derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
-                config.usage |= wgpu::TextureUsages::COPY_SRC;
-                gfx.surface.configure(&gfx.device, &config);
-                self.menu.resize_host(w, h);
-                redraw_window.request_redraw();
+        let frame = match gfx.acquire() {
+            Ok(Some(frame)) => frame,
+            Ok(None) => return,
+            Err(e) => {
+                println!("GPU-FAILED stage=window kind={e}");
+                self.error = true;
+                el.exit();
                 return;
             }
-            _ => return,
         };
         let view = frame
             .texture

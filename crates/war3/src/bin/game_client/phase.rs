@@ -247,7 +247,10 @@ impl ApplicationHandler for PhaseApp {
     }
 
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
-        self.advance_menu(el);
+        // 关窗、预算耗尽或 GPU 失败已请求退出时，不再装配下一阶段或创建新设备。
+        if !el.exiting() {
+            self.advance_menu(el);
+        }
     }
 
     fn exiting(&mut self, el: &ActiveEventLoop) {

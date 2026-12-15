@@ -211,6 +211,68 @@ mod real_corpus {
         ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah
     }
 
+    /// E-0224 事实③的在窗 HUD 接缝。强制缩小页以覆盖一次发射跨多页。
+    /// 对照为已验证的 CPU 字形页，不依赖屏幕观感或截图。
+    #[test]
+    fn hud_atlas_sync_updates_bound_page_before_adding_pages() {
+        use war3::render::{atlas::GpuGlyphAtlas, headless_instance, pollster, wgpu, BlitPipeline};
+
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let instance = headless_instance();
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            force_fallback_adapter: true,
+            ..Default::default()
+        }))
+        .expect("offscreen adapter");
+        let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))
+            .expect("offscreen device");
+        let blit = BlitPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+        let read = |texture: &wgpu::Texture| {
+            blit.render_to_rgba8(&device, &queue, texture, texture.width(), texture.height())
+                .expect("read atlas")
+        };
+        let (mut cache, _) = fresh_runtime(&ttf);
+        let mut atlas = GlyphAtlas::new(64);
+        let mut gpu = GpuGlyphAtlas::default();
+        assert_eq!(gpu.sync(&device, &queue, &atlas), 0);
+
+        atlas.ensure_glyph(&mut cache, 16, '1').unwrap();
+        assert_eq!(gpu.sync(&device, &queue, &atlas), 1);
+        let bound = gpu.textures()[0].clone();
+        let first = read(&bound);
+        assert!(first.iter().any(|&b| b != 0));
+        assert!(first == atlas.pages()[0].pixels);
+
+        let next = atlas.ensure_glyph(&mut cache, 16, '2').unwrap();
+        assert_eq!(next.page, 0);
+        assert!(first != atlas.pages()[0].pixels);
+        assert_eq!(gpu.sync(&device, &queue, &atlas), 1);
+        assert!(
+            read(&bound) == atlas.pages()[0].pixels,
+            "原绑定须读到新增数字"
+        );
+        atlas.ensure_glyph(&mut cache, 16, '2').unwrap();
+        assert_eq!(gpu.sync(&device, &queue, &atlas), 0);
+
+        let before = read(&bound);
+        for ch in '!'..='~' {
+            atlas.ensure_glyph(&mut cache, 16, ch).unwrap();
+        }
+        assert!(atlas.pages().len() >= 3);
+        assert!(before != atlas.pages()[0].pixels);
+        assert_eq!(gpu.sync(&device, &queue, &atlas), atlas.pages().len());
+        assert_eq!(gpu.textures().len(), atlas.pages().len());
+        assert!(
+            read(&bound) == atlas.pages()[0].pixels,
+            "跨页帧仍要更新原末页"
+        );
+        for (i, page) in atlas.pages().iter().enumerate() {
+            assert!(read(&gpu.textures()[i]) == page.pixels, "页 {i} 回读不符");
+        }
+    }
+
     // ── ① 打包/命中不重打包/页填充不重叠/像素承载 ──
 
     /// 真档打包：placement 页界内、成对不重叠、页像素=GlyphEntry 位图同值

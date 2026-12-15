@@ -14,11 +14,9 @@
 //! 会话快照：`begin_world` 必须通过。此前门恒关→`JASS-FAILED` 码 6，DotA
 //! 永远进不了世界相位。
 //!
-//! 边界如实：`main@世界启动期` 在运行期串模型处结构化受阻（native 桥不产出
-//! 运行期串——`GetPlayerName` 串 getter 链尾未转录／`I2S`/`R2S` 平台沿留），
-//! 按纪律不假开局（不开跑站、不进帧循环）。拒面 native 名不写死（名入桥即红
-//! ——`tests/common/native_ledger.rs` 动态取样纪律）；受阻面翻转为完成态时本
-//! 断言随之更新。
+//! 2026-12-15 进局回归：运行期串接通后，旧的 Blocked 预期已过期。
+//! E-0211 J3（FUN_6f1ef710）要求 main 在预算内返回完成码 1。完成脚本与
+//! 开启对局走时是独立步骤，此处不注入走时门、不声明可玩。
 //!
 //! 语料门：testdata 安装根（Game.dll+四 MPQ）或 DotA 缺失即 skip（带原因行）。
 
@@ -143,7 +141,7 @@ fn dota_minimal_policy_reaches_world_entry_via_lane_gate() {
     let policy = LoadPolicy {
         base_files: &["war3map.w3i"],
     };
-    let mut session = match LoadSession::new(&path, policy).run() {
+    let session = match LoadSession::new(&path, policy).run() {
         StartOutcome::Started(s) => s,
         other => panic!("DotA 最小装载策略应起会话，得 {other:?}"),
     };
@@ -203,11 +201,16 @@ fn dota_minimal_policy_reaches_world_entry_via_lane_gate() {
         "世界编排终门已过、走时门未开"
     );
 
-    // ④ main@世界启动期：运行期串模型处结构化受阻（不假开局）。拒面 native
-    //    名不写死——动态取样纪律；完成态落地时本断言翻转为 Completed。
+    // ④ E-0211 J3（e0211j-c-thunk）：main 的成功判据为 EAX==1。
+    // 不固定内部返回值或指令数，只检查确实执行且未超出预算。
     let main = run_main_at_world_start(&mut chain).expect("车道在场");
     assert!(
-        matches!(main, MainOutcome::Blocked { .. }),
-        "DotA main 当前应受阻于运行期串模型（翻转为 Completed 时更新本断言）：{main:?}"
+        matches!(
+            main,
+            MainOutcome::Completed { exit_code: 1, dispatched, .. }
+                if (1..=war3::script_runtime::boot::BOOT_OP_LIMIT).contains(&dispatched)
+        ),
+        "DotA main 应在启动预算内完成：{main:?}"
     );
+    assert_eq!(chain.chain_phase(), ChainPhase::WorldInitialized);
 }

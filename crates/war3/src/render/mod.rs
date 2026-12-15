@@ -162,6 +162,7 @@ pub mod drawpass;
 pub mod present;
 pub mod quad;
 pub mod shell;
+pub mod window_gfx;
 // w3e → 地形绘制输入（E-0212 刀15 消费；纯数据零 wgpu，与 GPU UI 分离——
 // 纹理/层级/裁剪/相机链路未证，顶点只承载证据闭合字段）。
 pub mod terrain;

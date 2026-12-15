@@ -105,9 +105,11 @@ pub const TEXT_WRAP_SLACK_PX: f32 = 0.75;
 
 // ── 子模块注记：字形 provider 实装、递归出字与 TEXT 帧字体参数提取各自成文件；发射入口、尺寸测量与布局镜像留根 ──
 mod emit;
+mod gpu;
 mod providers;
 
 use emit::emit_frame;
+pub use gpu::GpuGlyphAtlas;
 pub use providers::*;
 
 // ─────────────────────────
