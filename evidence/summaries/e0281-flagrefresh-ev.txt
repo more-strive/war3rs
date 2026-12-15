@@ -1,0 +1,26 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 CDoodads::vftable 面（FUN_6f7596b0 槽宿主归属）==
+  vtable 基 0x6fa59c7c：[-1]→COL 0x6facbc4c（sig=0·td 绝对 VA 0x6fbb4460）＝OK
+  TD 名＝'.?AVCDoodads@@'＝OK
+  槽对合双证＝vt+0x64=FUN_6f74eaa0（e0229 join）＝OK／vt+0xbc=FUN_6f753820（e0281 事实C join）＝OK
+  FUN_6f7596b0＝CDoodads vt+0x70（idx 28）＝OK ⇒ mgr=CDoodads 单例闭合
+  vftable 写方两站＝mov dword [esi],0x6fa59c7c（c7 06 前缀）站 VA ['0x6f74a893', '0x6f74bedc']＝OK（ctor 域）
+  三段式＝CDoodads [0x6fa59c7c,0x6fa59e18) 全 .text＝OK／CClippable 基 0x6fa59e1c TD '.?AVCClippable@@'＝OK／CBlightPuffs 基 0x6fa59e48 TD '.?AVCBlightPuffs@@'＝OK
+== S2 FUN_6f7596b0 尾段（bit24 置位支）==
+  尾段四站钉（vt+0x38 虚调(rec,0)＋call FUN_6f74dfb0＝轮 55 整覆写宿主 join＋ret 4）＝OK
+  CDoodads vt+0x38 槽值＝0x6f74e860
+  体界＝[0x6f7596b0,0x6f7597db)（ret 4 尾随 int3×2）＝OK
+== S3 FUN_6f759200＝CBlightPuffs vt+0x28 动画状态推进体 ==
+  槽 0x6fa59e70 槽值=FUN_6f759200＝OK／CBlightPuffs 基 0x6fa59e48 槽带全 .text＝OK／槽位 vt+0x28（idx 10）＝OK
+  状态机 15 站级钉＝OK（state0 birth/stand→1／state1 [0x148]>[0x14c]→death→2·否则 stand／state2 终态清 bit24）
+  动画名串 6f98a388＝'birth'＝OK
+  动画名串 6f98a390＝'death'＝OK
+  动画名串 6f95b1a4＝'stand'＝OK
+  体界＝[0x6f759200,0x6f75929a)（50 条·ret 4 尾随 int3×2）＝OK
+  ⇒ 类属精化＝轮 55 复位站 0x6f759218 宿主＝CBlightPuffs 动画终态支（登记不翻原文·本节为类属补面）
+== S4 caller 通道 ==
+  FUN_6f759200 E8/E9 恰 0＝OK
+  FUN_6f7596b0 E8/E9 恰 0＝OK
+  FUN_6f759200 指针槽恰 1＝VA ['0x6fa59e70']＝CBlightPuffs vt+0x28 虚分派＝OK
+  FUN_6f7596b0 指针槽恰 1＝VA 0x6fa59cec＝CDoodads vt+0x70（轮 55 复证）＝OK
