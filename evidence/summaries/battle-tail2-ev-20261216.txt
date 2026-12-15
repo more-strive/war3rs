@@ -1,0 +1,107 @@
+== BATTLE-TAIL2-EV R403 摘要（真字节直读·零桥）==
+[PASS] Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## S1 populate 家族三体（R402 沿留①·FUN_6f6a74c0 全转录新面＋FUN_6f6a6f50 e0332 join）
+[PASS] S1 FUN_6f6a7730 head（[0x6fbed140] 惰建访问器·三件套补钉） @0x6f6a7730 = a140d1be6f85c07519b9
+[PASS] S1 FUN_6f6a7760 head（[0x6fbed144]·R401 在档复钉） @0x6f6a7760 = a144d1be6f85c07519b9
+[PASS] S1 FUN_6f6a7700 head（[0x6fbed148]·R401 在档复钉） @0x6f6a7700 = a148d1be6f85c07519b9
+[PASS] S1 taker[0x6fbed140] 工厂 ecx=0x6f95a550 @0x6f6a7739 = b950a5956f
+[PASS] S1 taker[0x6fbed144] 工厂 ecx=0x6f95a550 @0x6f6a7769 = b950a5956f
+[PASS] S1 taker[0x6fbed148] 工厂 ecx=0x6f95a550 @0x6f6a7709 = b950a5956f
+[PASS] S1 FUN_6f6a7730→FUN_6f6a73e0 populate call 恰 1 站 0x6f6a7748
+[PASS] S1 taker30 populate @0x6f6a7748 rel32 -> 0x6f6a73e0 (期望 0x6f6a73e0)
+[PASS] S1 taker60 populate @0x6f6a7778 rel32 -> 0x6f6a74c0 (期望 0x6f6a74c0)
+[PASS] S1 taker00 populate @0x6f6a7718 rel32 -> 0x6f6a6f50 (期望 0x6f6a6f50)
+
+## S1a FUN_6f6a6f50＝[0x6fbed148] 注册体 64 项（e0332 §② 全表三元组全等对拍·零重取）
+[PASS] S1a FUN_6f6a6f50 head（mov ecx,[0x6fbed148]; mov edx,0x6f9acac0("attack"); push 6） @0x6f6a6f50 = 8b0d48d1be6fbac0ca9a6f6a
+[PASS] S1a FUN_6f6a6f50 注册 64 项（期望 64·e0332 S2.1）
+[PASS] S1a 全 64 项 slot=[0x6fbed148]
+[PASS] S1a 全 64 项 call 0x6f18e490（枚举注册形·e0264:581 join）
+[PASS] S1a 64 个 id 两两不同（e0332 S2.2）
+[PASS] S1a 全 64 项串可读（edx imm32→cstr）
+[PASS] S1a extent 尾 ret+int3（e0332「止于 0x6f6a73d3 ret」复钉） @0x6f6a73d3 = c3cccccc
+[PASS] S1a 机械重提 64 三元组 (id,词,站) 与 e0332 §② 全表全等（命中即引·字节级对拍闭）
+  S1a 定谳＝FUN_6f6a6f50＝[0x6fbed148] AnimAttach 动画标签词表注册体（64 项·四 token 任意序注册形·整数值 id 0x00..0x3e＋0x80000000(cinematic)·全部 call 0x6f18e490）；与 e0332 §② 全表三元组零差＝join 闭（业务名维持 e0332「单位动画标签词表」＋e0279「AnimAttach 取表器」族名）。
+
+## S1b FUN_6f6a74c0＝[0x6fbed144] 注册体 27 项（R402 沿留① 主新面·全转录）
+[PASS] S1b FUN_6f6a74c0 head（mov ecx,[0x6fbed144]; mov edx,0x6fa503d8("chest"); push 0x63686573） @0x6f6a74c0 = 8b0d44d1be6fbad803a56f68
+[PASS] S1b FUN_6f6a74c0 注册 27 项（期望 27）
+[PASS] S1b 全 27 项 slot=[0x6fbed144]
+[PASS] S1b 全 27 项 call 0x6f18e490
+[PASS] S1b 27 个 id 两两不同
+[PASS] S1b extent 尾 ret+int3（extent [0x6f6a74c0,0x6f6a76f8)） @0x6f6a76f7 = c3cccccc
+[PASS] S1b id 规则＝词去 bone_ 前缀后前 4 字符 BE 打包（27 项全符）
+  S1b 全表（机械读出 27 项）＝[(0x63686573,'chest'), (0x66656574,'feet'), (0x666f6f74,'foot'), (0x68616e64,'hand'), (0x68656164,'head'), (0x6f726967,'origin'), (0x6f766572,'overhead'), (0x73707269,'sprite'), (0x77656170,'weapon'), (0x616c7465,'alternate'), (0x6c656674,'left'), (0x72696768,'right'), (0x6d6f756e,'mount'), (0x72656172,'rear'), (0x736d6172,'smart'), (0x66697273,'first'), (0x7365636f,'second'), (0x74686972,'third'), (0x666f7572,'fourth'), (0x66696674,'fifth'), (0x73697874,'sixth'), (0x736d616c,'small'), (0x6d656469,'medium'), (0x6c617267,'large'), (0x676f6c64,'gold'), (0x72616c6c,'rallypoint'), (0x65617474,'eattree')]
+  S1b 定谳＝FUN_6f6a74c0＝[0x6fbed144] AnimSub 挂接点/变体词表注册体（27 项：chest/feet/foot/hand/head/origin/overhead/sprite/weapon/alternate/left/right/mount/rear/smart/first..sixth/small/medium/large/gold/rallypoint/eattree·id=词前 4 字符 BE 打包·全部 call 0x6f18e490）；业务名读法＝e0279「AnimSub 取表器」族名＋词面（挂接点/序数/尺寸/变体词族）＝登记 derived 读法。
+
+## S1c FUN_6f6a73e0＝[0x6fbed140] 注册体 10 项（顺带·三件套族闭合）
+[PASS] S1c FUN_6f6a73e0 head（mov ecx,[0x6fbed140]; mov edx,0x6fa5039c("bone_chest"); push 0x63686573） @0x6f6a73e0 = 8b0d40d1be6fba9c03a56f68
+[PASS] S1c FUN_6f6a73e0 注册 10 项（期望 10）
+[PASS] S1c 全 10 项 slot=[0x6fbed140]
+[PASS] S1c 全 10 项 call 0x6f18e490
+[PASS] S1c 10 个 id 两两不同
+[PASS] S1c extent 尾 ret+int3（extent [0x6f6a73e0,0x6f6a74b3)） @0x6f6a74b2 = c3cccccc
+[PASS] S1c id 规则＝词去 bone_ 前缀后前 4 字符 BE 打包（10 项全符）
+  S1c 全表（机械读出 10 项）＝[(0x63686573,'bone_chest'), (0x666f6f74,'bone_foot'), (0x68616e64,'bone_hand'), (0x68656164,'bone_head'), (0x74757272,'bone_turret'), (0x616c7465,'alternate'), (0x6c656674,'left'), (0x72696768,'right'), (0x6d6f756e,'mount'), (0x736d6172,'smart')]
+  S1c 定谳＝FUN_6f6a73e0＝[0x6fbed140] AnimKind bone_ 骨骼变体词表注册体（10 项：bone_chest/bone_foot/bone_hand/bone_head/bone_turret＋alternate/left/right/mount/smart）；三件套族闭合＝三槽 {[0x6fbed140]/[0x6fbed144]/[0x6fbed148]} ×三填充体 {6f6a73e0/6f6a74c0/6f6a6f50} ×三取用器 {FUN_6f6a7730/6f6a7760/6f6a7700}＝e0264:168/e0279:158 在档结构·本窗字节级三面全转录收口。
+
+## S2 0x6f713b20 深层体（R402 沿留①·extent [0x6f713b20,0x6f713c19) 249B 站级全形）
+[PASS] S2 head（push ebp; mov ebp,esp; sub esp,0x10c; mov eax,[0x6fb6a774]; xor eax,esp）＝SEH cookie DAT_6fb6a774（E0281-REG-EV 同 cookie 槽 join） @0x6f713b20 = 558bec81ec0c010000a174a7b66f33c5
+[PASS] S2 参装载（mov eax,[ebp+0xc]=arg2 暂存; push ebx/esi; mov esi,[ebp+8]=arg1 名串; mov ebx,ecx=this; push edi） @0x6f713b33 = 8b450c53568b75088bd95768
+[PASS] S2 push 0x7fffffff（Storm 串容量常量·两次拷贝同参） @0x6f713b3e = 68ffffff7f
+[PASS] S2 mov [ebp-0x10c],eax（arg2 存局） @0x6f713b43 = 8985f4feffff
+[PASS] S2 前缀串 imm32=0x6fa5919c（push 0x6fa5919c 站 0x6f713b4f） @0x6f713b50 dword = 0x6fa5919c
+[PASS] S2 前缀串 0x6fa5919c = 'ReplaceableTextures\\Shadows\\'（e0229:528/e0249:76/e0264:111 在档·体内 imm32+串字节复核）
+[PASS] S2 push eax(&buf [ebp-0x108]) ＋ call @0x6f713b54 = 50e8
+[PASS] S2 串拷贝①（buf←前缀） @0x6f713b55 rel32 -> 0x6f120634 (期望 0x6f120634)
+[PASS] S2 thunk① jmp [0x6f94e680] @0x6f120634 = ff2580e6946f
+[PASS] S2 IAT[0x6f94e680]=0x800001f5＝按序号导入 Storm.dll!Ordinal_501 @0x6f94e680 dword = 0x800001f5
+[PASS] S2 push esi(名串); lea eax,[ebp-0x108]; push eax @0x6f713b5f = 568d85f8feffff50
+[PASS] S2 串拷贝②（buf←buf+名·两跳拼出全路径） @0x6f713b67 rel32 -> 0x6f12063a (期望 0x6f12063a)
+[PASS] S2 thunk② jmp [0x6f94e684] @0x6f12063a = ff2584e6946f
+[PASS] S2 IAT[0x6f94e684]=0x800001f7＝Storm.dll!Ordinal_503 @0x6f94e684 dword = 0x800001f7
+[PASS] S2 lea ecx,[ebp-0x108]; push ecx; lea ecx,[ebx+0x29c]（this+0x29c 缓存容器） @0x6f713b6c = 8d8df8feffff518d8b9c020000
+[PASS] S2 缓存查（FUN_6f732d80·e0229:528 纹理缓存在档名·ecx=容器） @0x6f713b79 rel32 -> 0x6f732d80 (期望 0x6f732d80)
+[PASS] S2 test edi,edi; jne +0x6e（命中臂直跳 0x6f713bf2 尾段） @0x6f713b80 = 85ff756e
+[PASS] S2 miss 臂：lea eax,buf; push eax; call thunk③; push edi @0x6f713b84 = 8d85f8feffff50e804cba0ff57
+[PASS] S2 miss 串处理 thunk③ @0x6f713b8b rel32 -> 0x6f120694 (期望 0x6f120694)
+[PASS] S2 thunk③ jmp [0x6f94e6c0] @0x6f120694 = ff25c0e6946f
+[PASS] S2 IAT[0x6f94e6c0]=0x8000024e＝Storm.dll!Ordinal_590 @0x6f94e6c0 dword = 0x8000024e
+[PASS] S2 push edi(0); mov esi,eax(名串); lea ecx,[ebx+0x29c]; push edi; push esi ＋ call @0x6f713b90 = 578bf08d8b9c0200005756e8d08401008b
+[PASS] S2 缓存插（FUN_6f72c070·e0229:528 在档名·(名串,0,0)） @0x6f713b9b rel32 -> 0x6f72c070 (期望 0x6f72c070)
+[PASS] S2 miss 记录段：mov edi,eax; lea ecx,buf; mov [edi],esi（记录+0=名串）; mov eax,[edi+0x14]; cmp eax,ecx; je +0x2f（中段值语义站级登记·+0x14 对 buf 址比较语义沿留） @0x6f713ba0 = 8bf88d8df8feffff89378b47143bc1742f
+[PASS] S2 断言对①：test eax; je; push 0; push 0xad7; push 0x6f9518fc; push eax; call @0x6f713bb1 = 85c074126a0068d70a000068fc18956f50e807caa0ff
+[PASS] S2 断言串 0x6f9518fc = 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h'（0xad7=stpl.h 行 2775·Storm 调试断言宏）
+[PASS] S2 断言对②：push 0xad8; push 0x6f9518fc; lea eax,buf… @0x6f713bc7 = 68d80a000068fc18956f8d85f8fe
+[PASS] S2 mov [edi+0x14],eax（记录+0x14 写站） @0x6f713bdd = 894714
+[PASS] S2 je 臂：lea eax,[edi+0x18]; mov ecx,ebx; push eax; lea eax,buf; push eax @0x6f713be0 = 8d47188bcb508d85f8feffff50
+[PASS] S2 miss 记录装载体（FUN_6f72f200(buf,[edi+0x18])·业务名沿留） @0x6f713bed rel32 -> 0x6f72f200 (期望 0x6f72f200)
+[PASS] S2 尾段（命中臂汇入）：push [ebp+0x10]=arg3; lea eax,[edi+0x18]=影图槽; mov ecx,ebx=this; push [ebp-0x10c]=arg2; push eax @0x6f713bf2 = ff75108d47188bcbffb5f4feffff50
+[PASS] S2 尾贴印 FUN_6f713920（唯一 caller join e0264:41·this=ebx·(影图槽,arg2,arg3)） @0x6f713c01 rel32 -> 0x6f713920 (期望 0x6f713920)
+[PASS] S2 epi：mov ecx,[ebp-4]; pop edi/esi; xor ecx,ebp; pop ebx; call __security_check_cookie; mov esp,ebp; pop ebp; ret 0xc（3 栈参自清） @0x6f713c06 = 8b4dfc5f5e33cd5be812d505008be55dc20c00
+[PASS] S2 cookie check＝FUN_6f771125（R391 EDGE-PUMP3-EV __security_check_cookie join） @0x6f713c0e rel32 -> 0x6f771125 (期望 0x6f771125)
+[PASS] S2 extent 尾 int3（extent [0x6f713b20,0x6f713c19)·249B） @0x6f713c19 = cccccccc
+[PASS] S2 全体 call 普查恰 10 站靶集全符（['0x6f1205ce', '0x6f120634', '0x6f12063a', '0x6f120688', '0x6f120694', '0x6f713920', '0x6f72c070', '0x6f72f200', '0x6f732d80', '0x6f771125']）
+  S2 定谳＝0x6f713b20＝阴影纹理装载体（thiscall ebx=影 ctx·(arg1 名串,arg2,arg3) ret 0xc）：Storm 串两跳拼路径（thunk① Ordinal_501 buf←"ReplaceableTextures\Shadows\"／thunk② Ordinal_503 buf←buf+名）→[ebx+0x29c] 容器 FUN_6f732d80 查→命中臂直跳尾段／miss 臂 thunk③(Ordinal_590) 处理名串→FUN_6f72c070(名串,0,0) 缓存插→记录 {+0 名串,+0x14 断言对 (stpl.h 2775/2776) 与写站,+0x18 影图槽}→FUN_6f72f200(buf,[edi+0x18]) 记录装载→尾 FUN_6f713920(影图槽,arg2,arg3) 贴印→cookie check FUN_6f771125→ret 0xc。R402 链 join＝FUN_6f76d720 效果施加共享原语第二跳即本体＝CGhostImage structureShadow/持有挂接效果施加终端（世界渲染带 caller 0x6f76d720 e0264:41 在档）。
+
+## S3 FUN_6f17a710 句柄解析体（e0278 P 复钉在档 31 条·本窗字节复核 join）
+[PASS] S3 head（push ebx; mov ebx,[ecx]; push esi; mov esi,0x7fed7fed; push edi; mov edi,0xeeeeeeee; test） @0x6f17a710 = 538b1956beed7fed7f57bfeeeeeeee85
+[PASS] S3 种子① 0x7fed7fed（e0278「种子 0x7fed7fed/0xeeeeeeee」join） @0x6f17a715 dword = 0x7fed7fed
+[PASS] S3 种子② 0xeeeeeeee（双种子 join） @0x6f17a71b dword = 0xeeeeeeee
+[PASS] S3 LUT 站① 0x6f964420（e0278「LUT 0x6f964420 双站复钉」join） @0x6f17a738 dword = 0x6f964420
+[PASS] S3 LUT 站② 0x6f964420（恰双站·join） @0x6f17a73f dword = 0x6f964420
+[PASS] S3 extent 尾 ret+int3（extent [0x6f17a710,0x6f17a75d)） @0x6f17a75c = c3cccccc
+[PASS] S3 FUN_6f6a67a0 桶查 hash call 站（R402「句柄解析」站·脚本算靶） @0x6f6a67ac rel32 -> 0x6f17a710 (期望 0x6f17a710)
+[PASS] S3 FUN_6f6a67a0 TRef 读原语站（R402 已钉复钉） @0x6f6a67f3 rel32 -> 0x6f0516f0 (期望 0x6f0516f0)
+  S3 定谳＝FUN_6f17a710＝HASHKEY_4CC 哈希核（ecx=&键 dword→返 4CC 哈希·e0278 P 九件在档 31 条·种子双＋LUT 0x6f964420 双站字节复核全符）；FUN_6f6a67a0 双键桶查的「句柄解析」＝对 dword 句柄 id 取 4CC 哈希作桶键（非另义解析）＝R402「句柄解析·体级沿留」读法精化候选（登记不翻原文）。
+
+## S4 FUN_6f6bc900 构造体（R398 全形在档·head 复钉 join）
+[PASS] S4 head（push ebp; mov ebp,esp; push -1; push 0x3f8…·SEH）＝R398「ctor 209B·thiscall 零栈参·SEH」全形在档引用·R402 定谳⑤ create 链构造初始化位 join @0x6f6bc900 = 558bec6aff68f803
+
+## S5 ②顺带件：[0x6fb59478] 值域＋'orp^' 域 join
+[PASS] S5 [0x6fb59478]=0x7f7fffff＝FLT_MAX 常量槽（e0250:328 在档·dword 复钉） @0x6fb59478 dword = 0x7f7fffff
+  S5 定谳＝[0x6fb59478] 值域＝FLT_MAX（0x7f7fffff）常量槽闭（'orp^'/'sop`' 观测记录 +0xc 缺省阈值与 CPoPos 构造缺省、运动域阈值对同源·e0250:328/e0264:320 join）；'orp^' 域＝Ipse 十六支 kind 前缀族（e0278 G 表 orp/{ler→0x6f0fb6b0, sop→0x6f0fb590, hbp→0x6f0fb5c0, ucp→0x6f0fb5f0, glf→0x6f0fb4a0, knl→0x6f0fb4d0} 在档·引用即闭）＝「观测/上报 kind 前缀域」读法成立（业务语义仍维持 e0211:183 沿留·静态可证边界不变）。
+
+== 统计 ==
+PASS=79 FAIL=0
