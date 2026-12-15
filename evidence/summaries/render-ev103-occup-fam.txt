@@ -1,0 +1,20 @@
+render-ev103-occup-fam zero-bridge probe (render ledger R103)
+dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== FACE1 COccupUI broadcast element family ==
+A. RTTI zero-subclass: COL@vt-4=0x6fa8745c TD=.?AVCOccupUI@@@0x6fb8e0e4 CHD numBase=3 [COccupUI,CSimpleFrame,CLayoutFrame]; classTD .rdata refs exactly [0x6fa87468(COL), 0x6fa87490(base0 BCD)]
+B. slot28 (vt+0x70) sole impl = FUN_6f3abb40 extent 661B [0x6f3abb40,0x6f3abdd5) 201 insns; prologue 558bec83ec24568bf1578bbe24010000
+   flow: edi=[esi+0x124]; lga+ gate cmp [eax+0xc],0x2b61676c; childmgr [esi+0x128] FUN_6f3b1d80([ebx+0x74]) + vt+0x18/vt+0x1c -> FUN_6f0bd960/6f0bd7c0; six gates (FUN_6f635190, vt+0x13c, [edi+0x20]&1, vt+0x100(0,4), FUN_6f3597c0, FUN_6f358cf0); show path: FUN_6f34f3a0(1)->[eax+0x3bc]+0xb4 vt+0x10(&zero xmm), own vt+0x1c/vt+0x18, clamp consts 0.5f@0x6f950d88/0.0425f@0x6f994ea8/0.004f@0x6f994e78, FUN_6f0bd830(1,y,x,1)+FUN_6f0bd630(1), [+0x90]=1 + vt+0x68; hide path: [+0x90]=0 + vt+0x64; ebx/edi chain fail -> FUN_6f3ad9e0
+C. registration chain unique: ctor FUN_6f383240 <- 1 E8 (0x6f39911c in factory); factory FUN_6f3990c0 (297B/101 insns, Ordinal_401(0x130,"...COccupUI.cpp",0xe9), ctor(0), pool 0x6fbe6de4/{de8 count,dec arr,df0 gran}, reg tail arr[count++]=esi) <- 1 E8 (0x6f67c6c5 in FUN_6f67c6a0); bind FUN_6f3b37f0 <- 1 E8 (0x6f67c6d7); unbind FUN_6f3ad9e0 <- 5 E8 {0x6f3915f2 dtor band, 0x6f3abdbc/0x6f3abdca slot28 tails, 0x6f3b3942 bind-body cap-fail, 0x6f67c6eb arg0 branch}
+   FUN_6f67c6a0 (85B/28 insns): gate FUN_6f668890(host.vt+0xec -> FUN_6f1c3330(singleton)) + FUN_6f249300(byte [r+0x30] == word [0x6fbe4238+0x28] sete) -> [esi+0x2c8] lazy cache -> bind; arg0 -> unbind; 3 E8 callers {0x6f5873d4 in stub 0x6f5873c0(push 0), 0x6f588f84 in stub 0x6f588f70(push 1), 0x6f589a2a in FUN_6f5899f0(push 1)}
+   stubs 0x6f5873c0/0x6f588f70 (thiscall, [ecx+0x30] or FUN_6f038ae0 fallback, zero vtable slots): hide E8 {0x6f570168, 0x6f57deb2}; show E8 {0x6f5823d5}
+   FUN_6f5899f0 (cargo slot15 = vt+0x3c, zero E8 callers, 5 vtables): CAbilityCargoHold 0x6f9b5580 / CAbilityBunker 0x6f9c74ac / CAbilityEntangleCargo 0x6f9f7ea0 / CAbilityDevourCargo 0x6fa1bac4 / CAbilityMeatCargo 0x6fa40e70 (COL TD decoded); flow: edi=[esi+0x30] or fallback, FUN_6f3f7410 query, FUN_6f052f30, [esi+0x74]!=0 -> FUN_6f67c6a0(1), then FUN_6f567f40(1,0)
+D. broadcast FUN_6f3ac290 (18 insns, zero E8, station 0x6f3ac2ac ff5070): sole caller 0x6f368a07 in FUN_6f368480 (CWorldFrameWar3::Update); ctx: loop [esi+0x3b4] x 0x18 with FUN_6f0caa90 -> FUN_6f378420 -> broadcast -> FUN_6f369370
+
+== FACE2 FUN_6f78a2d0 selector ruling (station 0x6f17fd53) ==
+FUN_6f78a2d0 49B/14 insns [0x6f78a2d0,0x6f78a301): dual zero-pointer gates test ecx,ecx/je(skip out_x) + test edx,edx/je(skip out_y); out_x=[ebp+8]*0.8f([0x6f97b49c])@0x6f78a2dc, out_y=[ebp+0xc]*0.6f([0x6f97b498])@0x6f78a2f1, ret 8
+FUN_6f17fcd0 147B/44 insns [0x6f17fcd0,0x6f17fd63) thiscall ret 0x10; station 0x6f17fd53 bytes e878a56000 -> FUN_6f78a2d0
+RULING: first pseudo-arg 0 = ECX = out_x pointer NULL (xor ecx,ecx @0x6f17fd44) -> out_x gate closed (test ecx,ecx/je) -> y-only domain multiply; EDX=&[ebp-4] (lea edx,[ebp-4] @0x6f17fd39) activates out_y gate = *0.6f; stack arg1 = 0 placeholder (mov [esp],0 @0x6f17fd4c, ignored by closed gate); stack arg2 = raw value (FUN_6f0cf130 x87 return via fstp [ebp-4]); after call fld [ebp-4] returns UI-domain height in st0. NOT an array-slot selector: it is the selective-output zero-pointer gate; axis coefficient chosen by which gate is open (x=0.8f, y=0.6f)
+consistency: e0315 fact1 GetHeight (FUN_6f17fcd0 -> *0.6f back to UI domain) + e0313k sec3c body + e0096 face3 (FUN_6f78a2d0(0,st0) pseudo form) all agree
+
+PASS 104 FAIL 0
