@@ -37,3 +37,13 @@ e0178:55-60（CAgent 槽表 slot8/9/10/14/15 基体）、e0211:183/1181＋增补
 ## 账目
 
 docs/evidence/e0213.md（增补 CALLEEBATCH-EV R401·BLOBFILE 自 5f1a331f HEAD blob 纯 LF 尾追加·显式 --base）＋.zcode/plans/battle-parity-ledger.md（R401 节·BLOBFILE 同口径）＋docs/tracks/tr-battle.md（前沿行 R401 插入·BLOBFILE 同口径）＋evidence/parsers/probe_calleebatch_ev.py＋evidence/summaries/calleebatch-ev-20261216.txt（两新件）＋本记录（新件 LF）。工作件留 .local/calleebatch-ev/ 不入仓。
+
+## 追记：R402 同窗自任接续（R401 沿留①⑤ 清账，落库待提交）
+
+- **避让**＝R401 落库（5c9a8c64 已推）后 ListSessions＋git log 核避让＝零他窗挂 R402 面；基点＝5c9a8c64。
+- **定谳①FUN_6f6bcb00 全转录闭**＝104 条 extent [0x6f6bcb00,0x6f6bcc61) ret 8＝CGhostImage 显隐状态机步进体（三分派站 −3/−2/−1·bit10 门双站·尾段 [esi+0x40]:=(arg1≠0?−2:−3)·无写回退出两臂；R400「复位」称谓逐支行为收档）＋效果双通道业务名＝bit10 开侧 FUN_6f6a2090（FUN_6f6a67a0 双键 (id,arg) 桶查 TRef 读原语·表 {[0x6fbed120]/[0x6fbed128]}→0x6f76d720 施加共享原语＝FUN_6f771060→0x6f713b20 两跳）；bit10 关侧 FUN_6f3265c0＝"structureShadow"（0x6f98a960 串钉·库外新钉）命名效果查找薄壳（FUN_6f327020→[eax+0x50]→同一施加原语）。
+- **定谳⑤IG create 借出体 0x6f6bcf30 全形**＝FUN_6f6bd0b0 取 [0x6fbed398]→IG+4 分配器槽位→FUN_6f04d150（CDataAllocator::Allocate·E-0017 在档 join）借出→空记录 FUN_6f6bc900 构造（沿留）＝R401 沿留⑤闭。
+- **验证**＝探针扩段 S11–S12 **108 PASS / 0 FAIL**（71→108）；`--write` 双跑同哈希 `cba52e6c246a351d73a082e7bee897803c5d4b4c111de587bd68235305e1b79b`；`--check` same=True；自检红一轮 7 笔全自身钉值缺陷（长度不配×6·hex 抄写笔误×1）逐笔修正。纯取证零 crates＝cargo 门不适用；全量未跑〔多窗口令〕。
+- **账目（R402）**＝docs/evidence/e0213.md 增补二＋台账 R402 节＋tr-battle 前沿行 R402（三件 BLOBFILE 自 5c9a8c64 HEAD blob 纯 LF·显式 --base）＋探针/摘要更新＋本追记。
+- **沿留移交（R403 起）**＝①populate 体语义（FUN_6f6a74c0/6f6a6f50）＋0x6f713b20 深层＋FUN_6f6bc900 构造体＋FUN_6f17a710 句柄解析体②'orp^' 域业务语义＋[0x6fb59478] 值域③FUN_6f271290/6f275d90 体级④[0x6fbed120]/[0x6fbed128] 表归属域与运行期写方⑤R398 沿留⑦照录。
+

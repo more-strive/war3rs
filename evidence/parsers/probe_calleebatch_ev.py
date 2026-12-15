@@ -286,6 +286,73 @@ def main():
     pin_jmp_thunk(0x6f275ed0, 0x1e8, 0x6f275d90, 'S10 realize thunk +0x1e8')
 
     say('')
+    say('## S11 R402①FUN_6f6bcb00 全转录闭（extent [0x6f6bcb00,0x6f6bcc61)·104 条·ret 8）')
+    pin(0x6f6bcb28, 26, '8b464083f8fd0f84a300000083f8fe742383f8ff0f8517010000',
+        'S11 三哨兵分派（[esi+0x40] cmp −3 je/cmp −2 je/cmp −1 jne·余值直退）')
+    pin(0x6f6bcb4d, 9, '5fc74640fdffffff5e',
+        'S11 −1 态 arg1==0 臂＝pop edi→[esi+0x40]:=−3→pop esi（无效果施加·直接降态）')
+    pin(0x6f6bcb5c, 15, '8b7d0885ff740a837d0c000f84ec00',
+        'S11 −2 态门＝arg1==0 或 arg2≠0 才施加（arg1≠0∧arg2==0 无写回退出）')
+    pin(0x6f6bcbd7, 12, '8b7d0885ff7505397d0c7476',
+        'S11 −3 态门＝arg1≠0 或 arg2≠0 才施加（全零无写回退出）')
+    pin(0x6f6bcbe6, 11, 'b800040000668546487429',
+        'S11 −3 支 bit10 门站（mov eax,0x400; test word[esi+0x48],ax·与 −2 支同构双站）')
+    pin(0x6f6bcc4c, 10, '33c085ff0f95c083c0fd',
+        'S11 尾段状态写回＝[esi+0x40]:=(arg1≠0?−2:−3)（setne+add −3 形）')
+    pin(0x6f6bcc59, 8, '5f5e8be55dc20800',
+        'S11 无写回退出臂（pop edi/pop esi/mov esp,ebp/pop ebp/ret 8）＝extent 尾 0x6f6bcc61')
+    pin_call(0x6f6bcb9d, 0x6f6a2090, 'S11 −2 支 bit10 开侧施加')
+    pin_call(0x6f6bcba7, 0x6f3265c0, 'S11 −2 支 bit10 关侧名查')
+    pin_call(0x6f6bcc13, 0x6f6a2090, 'S11 −3 支 bit10 开侧施加')
+    pin_call(0x6f6bcc1a, 0x6f3265c0, 'S11 −3 支 bit10 关侧名查')
+    pin_call(0x6f6bcc47, 0x6f76d720, 'S11 关侧命名效果施加原语（mov ecx,eax 后）')
+    say('  S11 定谳＝FUN_6f6bcb00＝CGhostImage 显隐状态机步进体（thiscall esi=this·栈参 (arg1,arg2) ret 8）：'
+        '头 FUN_6f03b720([esi+0x30] Position→[ebp-0x18] 12B) 暂存重排 [ebp-0xc/-8/-4]；三分支 −3/−2/−1 门'
+        '（全零组合无写回退出两臂）；效果双通道＝bit10 开侧 FUN_6f6a2090(ecx=[esi+0x50],edx=&vec,push arg1)／'
+        '关侧 FUN_6f3265c0()→"structureShadow" 命名效果 [obj+0x50]→ecx,eax→0x6f76d720；尾段 [esi+0x40]:='
+        '(arg1≠0?−2:−3)；−1 态 arg1==0 臂直写 −3。R400「复位」称谓按逐支行为定谳收档。')
+
+    say('')
+    say('## S12 R402①效果双通道业务名＋支撑四点（⑤IG create 体并入）')
+    pin(0x6f3265c0, 19, 'ba60a9986fe8560a000085c07501c38b4050c3',
+        'S12 FUN_6f3265c0 全体（7 条 ret）＝"structureShadow" 命名效果查找薄壳'
+        '（mov edx,名串→FUN_6f327020→返 [eax+0x50]·eax=0 直返）')
+    pin(0x6f98a960, 16, '737472756374757265536861646f7700',
+        'S12 命名效果串 0x6f98a960 = "structureShadow\\0"（库外新钉·CGhostImage 非持有挂接变体名查源）')
+    pin(0x6f6a2090, 8, '558bec83ec0c568b', 'S12 FUN_6f6a2090 head（0xc 栈帧·esi=edx=&vec12B）')
+    pin(0x6f6a20be, 7, '5e8be55dc20400', 'S12 FUN_6f6a2090 尾 ret 4·extent 0x6f6a20c3')
+    pin(0x6f6a20a8, 3, 'f30f7e', 'S12 movq xmm0,[esi]（12B 向量前 8B 搬运→[ebp-0xc]）')
+    pin_call(0x6f6a20b9, 0x6f76d720, 'S12 宿主取得后施加转发（ecx=eax·push [ebp+8]=arg1）')
+    pin(0x6f6a67b3, 5, 'a128d1be6f', 'S12 FUN_6f6a67a0 掩码读 [0x6fbed128]（−1 哨兵）')
+    pin(0x6f6a67bd, 6, '8b0d20d1be6f', 'S12 FUN_6f6a67a0 表基读 [0x6fbed120]')
+    pin(0x6f6a67c5, 3, '8d1440', 'S12 桶索引 lea edx,[eax+eax*2]（12B/桶·[ecx+edx*4]）')
+    pin(0x6f6a67f0, 3, '83c138', 'S12 命中臂 add ecx,0x38（条目+0x38=TRef）')
+    pin_call(0x6f6a67f3, 0x6f0516f0, 'S12 TRef 读原语（E-0053 ⑤b/E-0094 在档名·引用即闭）')
+    pin(0x6f6a67e8, 8, '5f33c05e8be55dc3', 'S12 未命中返 0 臂（pop edi/xor eax/eax=0/epi/ret）')
+    pin(0x6f76d720, 24, '558becff75085251e8333900008bc8e8ec63faff5dc20400',
+        'S12 0x6f76d720 全体（20B ret 4）＝效果施加共享原语（push [ebp+8]/push edx/push ecx→'
+        'FUN_6f771060→mov ecx,eax→0x6f713b20）——FUN_6f76f010 两跳第一跳同体')
+    pin_call(0x6f76d728, 0x6f771060, 'S12 施加原语第一跳（与 FUN_6f76f010 第一跳同靶）')
+    pin_call(0x6f76d72f, 0x6f713b20, 'S12 施加原语第二跳')
+    pin(0x6f327020, 16, '558bec5153568bd98d4dfc57895dfce8', 'S12 FUN_6f327020 head（0x18 栈帧·ebx=ecx）')
+    pin(0x6f6bcf30, 16, '558bec6aff68c104936f64a100000000',
+        'S12 0x6f6bcf30 head（SEH·0x8 栈帧）＝IG<CGhostImage> create 借出体')
+    pin_call(0x6f6bcf56, 0x6f6bd0b0, 'S12 create 首跳＝5B 地址 getter（[0x6fbed398]·S9 join）')
+    pin(0x6f6bcf5b, 9, '6afe687027bb6f6a00', 'S12 create 栈参（push −2/push 0x6fbb2770/push 0）')
+    pin(0x6f6bcf64, 3, '8d4804', 'S12 lea ecx,[eax+4]（IG+4 分配器槽位）')
+    pin_call(0x6f6bcf67, 0x6f04d150, 'S12 CDataAllocator::Allocate 借出（E-0017:36 在档名·引用即闭）')
+    pin(0x6f6bcf7b, 11, '85f674078bcee87af9ffff', 'S12 空记录臂（test esi; je+7; mov ecx,esi; call）')
+    pin_call(0x6f6bcf81, 0x6f6bc900, 'S12 新记录构造初始化（0x6f6bc900·体级沿留）')
+    pin(0x6f6bcf86, 12, '8bc68b4df464890d00000000', 'S12 create 尾（mov eax,esi; fs:[0] 恢复）')
+    pin(0x6f6bcf97, 1, 'c3', 'S12 create extent 尾 ret·extent [0x6f6bcf30,0x6f6bcf98)')
+    say('  S12 定谳＝效果双通道业务名：bit10 开侧＝FUN_6f6a2090＝效果对象经 FUN_6f6a67a0 双键桶查'
+        '（表 {[0x6fbed120] 基,[0x6fbed128] 掩码 −1 哨兵}·桶 12B·条目 {+0=id,+0x14=arg,+0x38=TRef}）'
+        '取宿主 TRef→12B 向量转发 0x6f76d720 施加原语（FUN_6f771060→0x6f713b20 两跳·与 FUN_6f76f010 '
+        '第一跳同靶）；bit10 关侧＝FUN_6f3265c0 按 "structureShadow" 名串查效果（FUN_6f327020 名查壳）'
+        '取 [obj+0x50] 直呼同一施加原语；⑤IG create 借出体 0x6f6bcf30 全形（0x6f6bd0b0 取 [0x6fbed398] '
+        'IG 址→IG+4 分配器槽位→FUN_6f04d150(0,0x6fbb2770,−2) CDataAllocator::Allocate 借出→'
+        '空记录 0x6f6bc900 构造→返记录）。')
+    say('')
     say('== 统计 ==')
     say(f'PASS={PASS} FAIL={FAIL}')
     return FAIL
