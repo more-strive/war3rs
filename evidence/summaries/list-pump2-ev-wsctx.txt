@@ -1,0 +1,79 @@
+[PASS] p0_game_dll_sha256  e04d1716603c075e
+
+[PASS] q1_roster_214_94  [+0x214] 写站＝94（bodies 权威复扫·R401 同口径）
+    [+0x210] 写站＝170（本窗新扫·权威口径）
+
+## Q1 六直装类 [+0x214]/[+0x210] 写站语境（R401 沿留①）
+[PASS] q1_vtable_diffs  六类 vtable 全表 diff（0..0x160）＝glue 两类自有带 0x6f28-0x6f29／HUD 四类自有带 0x6f38-0x6f3c（slot1/73/74[/59] 覆写族）
+[PASS] q1_hud_ctors_call_base  四 HUD ctor（0x6f381fc0/0x6f383a40/0x6f383910/0x6f3bf420）E8 调基类 ctor 0x6f288a90＝[+0x214]/[+0x210]=0 清零站 0x6f288b0f/0x6f288b05 沿承
+[PASS] q1_hud_own_zero_stations  四 HUD 类自有带（ctor＋slot1/73/74[/59] 覆写族）[+0x214]/[+0x210] 写站＝0＝写语境全沿承基类机械（ctor 清零＋slot55 基尾旗 0x6f28ff90＋slot11 门 FUN_6f297f70）
+[PASS] q1_teamcolor_slot55  CTeamColorMenu slot55 覆写 0x6f290fb0（extent [..0x6f2910bb)·CC 收口）＝[+0x210]=1@0x6f2910a2＋[+0x214]=1@0x6f2910ac 绑定尾双旗（同基 slot55 尾形）
+[PASS] q1_teamcolor_slotloader  CTeamColorMenu 槽行装载体 0x6f29eac0（extent [..0x6f29ed7f)）＝[+0x210]=1@0x6f29ecea＋[+0x214]=1@0x6f29ece0 双旗｜锚串 CPlayerSlot.cpp×2＋分节 TEAM/REFEREE/OBSERVER＝CPlayerSlot 域槽行装载语境
+[PASS] q1_teamcolor_reload_pair  重载宿主对 0x6f296060/0x6f298ec0（extent 界内·各 push 'TeamColorMenu' 帧名）→ 0x6f29eac0；唯一 E8 caller 站＝小转发对 0x6f296b22/0x6f296b19（字节窗 e8+5d+c20400 各自 ret 4）；转发对自身的上游触发面＝沿留
+[PASS] q1_slot21_arms  基类 slot21 0x6f297690（extent [..0x6f2978a1)·CC 收口）＝键码分派臂六站各调置旗族 b7xx（0x6f2976ed→0x6f29bc00 0x6f29770f→0x6f29bb80 0x6f297720→0x6f29b880 0x6f297731→0x6f29b7a0 0x6f297742→0x6f29bd30 0x6f297753→0x6f29bc80）；置旗族六体各恰 1 站 [+0x210]=1＝行重绑脏旗
+[PASS] q1_teamcolor_slot21  CTeamColorMenu slot21 覆写 0x6f297930＝call 0x6f292270（slot52 隐伴生清扫体·MENU-EV24 R210 join）＋mov eax,1＋ret 4＝清扫+确认 thunk
+[PASS] q1_profile_slot55_ctor  CBattleNetProfileListBox slot55 覆写 0x6f28f070（extent [..0x6f28f16d)）＝[+0x210]=1@0x6f28f155＋[+0x214]=1@0x6f28f15f 双旗｜ctor 0x6f288190 E8 调基类 ctor（清零沿承）
+[PASS] q1_profile_anchor_host  锚宿主 0x6f28b490（extent [..0x6f28b562)·CC 收口）＝CBattleNetProfileListBox.cpp 锚 imm 站 0x6f28b49d（push 锚＋push 0x185/0x90→call 0x6f120628）＋尾段 slot87 虚调 [eax+0x15c]@0x6f28b54c 后 [+0x210]=1@0x6f28b552 置行重绑脏旗·ret 4（装载→置旗·bodies 名册 fn=0x6f28b490 在案）；邻域窗 0x6f28b562..（体界未定＝站级钉照录）＝'.w3z'/'.w3g'/'.w3n' mov edx 站 0x6f28b5d1/d8/df（rdata 0x6f965f60/0x6f951c24/0x6f978810）＋push 'Blizzard'@0x6f28b690（0x6f978818）／push 'CustomSaves'@0x6f28b6ee（0x6f9670d4）＝存档/自定义图列表装载语境
+[PASS] q1_dirty_stub_pair_slot94  [+0x210] 单写桩对＝0x6f28eb60（参→[+0x24c]＋[+0x210]=1·ret 4）／0x6f28eb80（参→[+0x244]＋[+0x210]=1）；调用者＝CMapPreferenceBox slot94（vt 0x6f978a3c+0x178=0x6f29abb0·站 0x6f29abbf）／CCheckListBox slot94（vt 0x6f977d44+0x178=0x6f29ab00·站 0x6f29ab0f）
+[PASS] q1_shared_count_flags_primitive  共享计数+双旗写原语 0x6f0a9390（引擎带）＝[+0x210],eax@0x6f0a93a6＋[+0x214],eax@0x6f0a93af 双站成对；全 .text E8 站＝32（含 set 族 0x6f292x/0x6f293x 带站）＝批量装载族共尾
+    六类语境小结＝四 HUD 类零自有写站（全沿承）／CTeamColorMenu＝slot55 双旗＋槽行装载体双旗＋slot21 清扫 thunk／CBattleNetProfileListBox＝slot55 双旗＋锚宿主零旗；共享机械＝基 ctor 清零＋slot21 分派臂置旗族 b7xx＋slot94 单写桩对＋计数双旗原语 0x6f0a9390。
+
+## Q2 World 域 27 站逐站业务名（R401 沿留②·e0313 沿留5 口径）
+[PASS] q2_world_band_27  call [reg+0x11C] 全 .text＝31 站（R401 复验）·World 带＝27 站全在业务名表
+[PASS] q2_vt_0x6f49af30_0x6f9bbe64  .?AVCBuffAuraThorns@@｜ref 0x6f9bbe64＝vt 0x6f9bbd68 slot 63（COL 回溯≤220）
+[PASS] q2_vt_0x6f49e370_0x6f9bcd08  .?AVCBuffAuraVampiric@@｜ref 0x6f9bcd08＝vt 0x6f9bcb98 slot 92（COL 回溯≤220）
+[PASS] q2_vt_0x6f525e50_0x6f9f6b00  .?AVCBuffItemVampirePotion@@｜ref 0x6f9f6b00＝vt 0x6f9f6990 slot 92（COL 回溯≤220）
+[PASS] q2_vt_0x6f5444d0_0x6f9f9430  .?AVCBuffRejuvination@@｜ref 0x6f9f9430＝vt 0x6f9f9424 slot 3（COL 回溯≤220）
+[PASS] q2_vt_0x6f5444d0_0x6f9f9be4  .?AVCBuffRegeneration@@｜ref 0x6f9f9be4＝vt 0x6f9f9bd8 slot 3（COL 回溯≤220）
+[PASS] q2_vt_0x6f560f80_0x6fa020e4  .?AVCAbilityThorns@@｜ref 0x6fa020e4＝vt 0x6fa01fe8 slot 63（COL 回溯≤220）
+[PASS] q2_vt_0x6f560f80_0x6fa02440  .?AVCAbilityThornyShield@@｜ref 0x6fa02440＝vt 0x6fa02344 slot 63（COL 回溯≤220）
+[PASS] q2_vt_0x6f5a8b10_0x6fa31040  .?AVCBuffFrostArmor@@｜ref 0x6fa31040＝vt 0x6fa30f44 slot 63（COL 回溯≤220）
+[PASS] q2_vt_0x6f5b3b30_0x6fa203ac  .?AVCMissileDrain@@｜ref 0x6fa203ac＝vt 0x6fa20328 slot 33（COL 回溯≤220）
+[PASS] q2_vt_0x6f60ec60_0x6fa3f154  .?AVCMissileManaBurn@@｜ref 0x6fa3f154＝vt 0x6fa3f0d0 slot 33（COL 回溯≤220）
+[PASS] q2_vt_0x6f67dc40_0x6fa4a824  .?AVCUnit@@｜ref 0x6fa4a824＝vt 0x6fa4a704 slot 72（COL 回溯≤220）
+[PASS] q2_vt_0x6f6b0930_0x6fa50654  .?AVCArtilleryLine@@｜ref 0x6fa50654＝vt 0x6fa5057c slot 54（COL 回溯≤220）
+[PASS] q2_vt_0x6f6b0c60_0x6f9ebf18  .?AVCMissileBounce@@｜ref 0x6f9ebf18＝vt 0x6f9ebe4c slot 51（COL 回溯≤220）
+[PASS] q2_artillery_slot51_refs  0x6f6b0170＝炮兵族九表 slot51 共享体（refs 9＝CArtillery/CMissileSummonFactory/ClusterRockets/FragShards/BallsOfFire/FrostBreath/CBuffArtillery/PlagueToss/ArtilleryLine）
+[PASS] q2_holybolt_vt424  0x6f5b9fc0＝CAbilityHolyBolt vt+0x424（e0310 AHhb 行 join·slot 265）
+[PASS] q2_cunit_vt_slot72  CUnit vt 0x6fa4a704+0x120 直读＝0x6f67dc40（E-0240 承伤管线·e0313 方法验证锚同钉）
+[PASS] q2_string_pins  锚串/业务串 imm 站 11 钉全中（窗内 imm 事实·容器界按 extent 另claim的仅 Q1 面）
+    域归属小结＝World 域 27 站全为 buff/ability/missile/damage 族＋CSaveGame＋misc 读形的同槽（+0x11C）异类面——与 R401『World 域 27 站宿主照录』逐站对合；对局线域所有权照录（消费归 battle 线窗）。
+      0x6f355122 -> 0x6f355118  buff 注册/提示域宿主（'RegisterBuffOnce'/'Tool tip missing!'/MiniMapAllyButton 纹理键·零 E8 零 vt＝间接寻址面）｜新
+      0x6f46ddc6 -> 0x6f46dd80  Unit_InsertAbil 单位能力链头插｜e0310/e0278 join
+      0x6f49afdf -> 0x6f49af30  CBuffAuraThorns slot63 光环荆棘 buff 体（CAbilityCouple.cpp 锚）｜新
+      0x6f49e3ff -> 0x6f49e370  CBuffAuraVampiric 光环吸血 buff 体（'IllusionsCanRestoreLife'）｜新
+      0x6f4eb1a6 -> 0x6f4eb170  CMissileCarrionSwarm::DamageTarget 腐肉蜂群伤害目标体｜新·e0250e A 类 join
+      0x6f525f11 -> 0x6f525e50  CBuffItemVampirePotion 物品吸血药水 buff 体（'MagicImmunesResistLeech'）｜新
+      0x6f52f184 -> 0x6f52f120  伤害/杂项 misc 读形宿主（DAT_6fbb81d4 比较·'InvulnSummonDispelDamage'/'PingColor'）｜e0313 附录/e0313y join
+      0x6f544505 -> 0x6f5444d0  回复/再生 buff 族共享 slot3 体（CBuffRejuvination/CBuffRegeneration/CBuffRegenLife/CBuffRegenMana/CBuffEatTree）｜新
+      0x6f561030 -> 0x6f560f80  CAbilityThorns/CAbilityThornyShield slot63 荆棘能力体｜新
+      0x6f56b73e -> 0x6f56b6fc  CAbility 域 'BuildingAngle' misc 读形宿主（零 E8 零 vt＝间接寻址面）｜新
+      0x6f573b22 -> 0x6f573b10  0x6f57 带无串宿主（自递归·间接寻址面）｜新
+      0x6f5a8b3f -> 0x6f5a8b10  CBuffFrostArmor slot63 霜甲 buff 体｜新
+      0x6f5b3b7d -> 0x6f5b3b30  CMissileDrain slot33 抽取弹道体｜e0313t/u Drain join
+      0x6f5ba060 -> 0x6f5b9fc0  CAbilityHolyBolt vt+0x424 施法级体｜e0310 AHhb join
+      0x6f5bb2e2 -> 0x6f5bb2b0  伤害/misc 读形宿主（TRef 期望值域·DAT_6fbb81d4 push）｜e0250e A 类 join
+      0x6f60ecb7 -> 0x6f60ec60  CMissileManaBurn slot33 魔法燃烧弹道体｜e0313t/u ManaBurn join
+      0x6f60efd9 -> 0x6f60efd7  形态域宿主（'MorphAlternateDisable'）｜新
+      0x6f62f1f2 -> 0x6f62f1e0  CSaveGame 域宿主（CSaveGame.h 锚×2＋'%s%d'＋delete 重载语境）｜新
+      0x6f67dd2f -> 0x6f67dc40  CUnit::ReceiveDamage 承伤管线（CUnit vt slot72=+0x120）｜E-0240/e0313 join
+      0x6f6af8d3 -> 0x6f6af815  伤害免疫门域宿主（'MagicImmunesResistDamage'）｜新
+      0x6f6b01e6 -> 0x6f6b0170  炮兵族共享 slot51 弹道体（CArtillery/CMissileSummonFactory/ClusterRockets/FragShards/BallsOfFire/FrostBreath/CBuffArtillery/PlagueToss/ArtilleryLine 九表）｜新·e0257 AttackGate caller join
+      0x6f6b03ce -> 0x6f6b0320  弹道更新域宿主（AttackGateHost_Query caller·e0257 join）｜e0257 join
+      0x6f6b0556 -> 0x6f6b04e0  弹道更新域宿主（AttackGateHost_Query caller·e0257 join）｜e0257 join
+      0x6f6b09dc -> 0x6f6b0930  CArtilleryLine slot54 炮兵线弹道体｜新
+      0x6f6b0cb1 -> 0x6f6b0c60  CMissileBounce slot51 反弹弹道体（+0xcc 槽 e0250h join）｜e0250e/h join
+      0x6f6b1771 -> 0x6f6b1660  闪电/弹道共用缩放结算体（EV8 §C param_2 写通 0 join；callers=ChainLightning/Drain/ForkedLightning/LightningAttack/Morph）｜e0313x/EV8 join
+      0x6f6b6ec3 -> 0x6f6b6e70  CMissile 族弹道更新域 callee（FUN_6f6afb60 直接目标·e0250 join）｜E-0250 join
+
+## Q3 e0313 根派发站照录（R401 沿留③·对局线域照录不深取）
+[PASS] q3_root_station_bytes  根派发站 0x6f09bf29 字节 ff 50 24（call [eax+0x24]＝根 slot9 walk）＋0x6f09bf22 字节 8b 01 68 cc 9d bb 6f（mov eax,[ecx]＋push 0x6fbb9dcc）＝e0313g §11/e0313i §5 复钉
+    照录归属＝泵链上游根派发站＝0x6f09bf29∈FUN_6f09be30 尾窗（层回调·world_entry 帧走查驱动 e0170 ⑤）——站主＝FUN_6f09be30，根实例＝become-root 全局 [0x6fbb9d88]；EV6 §D.1『根派发站未逐』已由 e0313 增补 FHDRV-EV5 §F/§G.4 闭。对局线域（e0313）所有权照录，本窗不重开（登记归属＝零深取）。
+
+## Q4 CEvent 三宿主业务名（R401 沿留④）
+[PASS] q4_mappref_slot55  FUN_6f290130＝CMapPreferenceBox slot55 FDF 绑定体（vt 0x6f978a3c+0xdc 直读同值｜'MapPreferenceScrollBar' imm 站 0x6f290136｜零 E8 caller＝纯虚槽面｜call 0x6f090b00 按名取串原语 join）
+[PASS] q4_absent_fire_host  FUN_6f296e50＝CEvent 缺席门发射体：[this+0x1f8]=条数／[this+0x1fc]=表基／arg+0xc=id 查重（4B 步）；缺席→call FUN_6f29b950（站 0x6f296e81·CEvent 发射型装载 R401 已钉）返 1／在表→返 0；唯一 E8 caller 站 0x6f296233（0x6f2962 带·容器界未定＝照录）
+[PASS] q4_hit_fire_host  FUN_6f29b900＝CEvent 命中发射体（极性与 0x6f296e50 相反）：[this+0x204]=条数／[this+0x208]+8=表基／0x20 步 stride 查重（arg=ecx 参）；命中→0x6f29b934→call FUN_6f29b950（站 0x6f29b937）／缺席→xor eax,eax 返 0；唯一 E8 caller 站 0x6f2d5b72∈0x6f2d5a8c（BattleNet 带·CC 界内核）
+    R401 caller 三站归位＝{0x6f296e81/0x6f296e9d∈0x6f296e50 体段（发射站对·0x6f296e90 起点为体内续段非独立函数候选＝照录）, 0x6f29b937∈0x6f29b900}；两发射体＝R400/R401『CEvent 发射型装载 FUN_6f29b950』的成员表查重门宿主（缺席门/命中门极性对）。
+
+总计 36 检查，FAIL=0
