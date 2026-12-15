@@ -1,0 +1,138 @@
+sha256 b35eb770ed0ba6110fd65c7572ec8cbd0c2f490d61d43796d6b63d746556026c
+== 基准 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS base-sha 
+
+== 字节钉值 ==
+PASS pins 55 钉全符
+
+== 面①-A 写面 FUN_6f286260（粘滞保位） ==
+PASS w-jt 跳表 0x6f286374={有效臂 0x6f286325, 出口 0x6f28635a}
+PASS w-jt-index 下标表 0x6f28637c 零位＝race−1∈{0,1,3,7,31}（race∈{1,2,4,8,0x20}）
+PASS w-arg-no-0x40 race 实参 0x40 被 lea eax,[ecx-1]; cmp eax,0x1f; ja 拒（经本包装无人能写 bit6）
+
+== 面①-B FUN_6f286260／FUN_6f286910 caller 三通道 ==
+FUN_6f286260 E8 callers: 0x6f2854d7 0x6f287423 0x6f2985d4
+PASS c26-e8 E8 恰 3 站
+PASS c26-e9-dw E9 零／dword 零
+PASS c910 FUN_6f286910 E8 恰 1 站同臂
+  站 0x6f2854d7 ∈ CC 界体 0x6f2854b0
+  站 0x6f287423 ∈ CC 界体 0x6f2872a0
+  站 0x6f2985d4 ∈ CC 界体 0x6f298560
+  站 0x6f2985e2 ∈ CC 界体 0x6f298560
+PASS gs-vt-rtti GS vtable 0x6f975558 RTTI b'.?AVCNetGlueGameSetup@@'
+PASS gs-vt-s14 GS vtable +0x38(slot14)=FUN_6f2854b0
+PASS gs-vt-s15 GS vtable +0x3c(slot15)=FUN_6f285470
+PASS msg-rtti 消息 vftable 0x6f9754a4 RTTI b'.?AVCNetMessageGluePlayerSelectRacePref@@'
+PASS msg-refs vftable 0x6f9754a4 立即数引用 0x6f27efb6 0x6f28695a 0x6f2869da 0x6f2fc755（含 FUN_6f286910 站 0x6f28695a）
+
+== 面①-C REBUILD FUN_6f282b40 记录 +6 三形 ==
+PASS r-active-target 臂选择 call FUN_6f282ae0（自定义势力旗）
+PASS r-get-target 活跃槽 race←FUN_6f281c70
+PASS r-noncustom-val word 0x600c → rec+5=0x0c/rec+6=0x60
+PASS r-inactive-val dword 0x01600c0c → rec+4..+7＝0c 0c 60 01
+note: FUN_6f281c70＝(x&0xBF)|(x&0x40)＝x（记录 bit6 镜像自玩家对象 +0x25c；位5 清后回置＝identity）
+
+== 面①-D native 三体＋注册站 ==
+PASS n-reg-pref-name 注册：名 0x6f967d28→体 0x6f1f62a0
+PASS n-reg-sel-name 注册：名 0x6f967d50→体 0x6f1f62d0
+PASS n-pref-sig 签名串
+PASS n-dw-refs 两体 dword 引用恰各 1＝注册站
+
+== 成员级锁位对 FUN_6f1f27d0 与死码三通道 ==
+  0x6f1f27d0 E8=0 E9=0 dword=0
+  0x6f1c8690 E8=0 E9=0 dword=0
+  0x6f286fc0 E8=0 E9=0 dword=0
+PASS dead-3ch FUN_6f1f27d0／FUN_6f1c8690／FUN_6f286fc0 三通道（E8/E9/4 对齐 dword）零引用
+  全映像 LE32 反扫 0x6f1f27d0: 0 处 
+  全映像 LE32 反扫 0x6f1c8690: 0 处 
+  全映像 LE32 反扫 0x6f286fc0: 0 处 
+  全映像 LE32 反扫 0x6f1f62d0: 1 处 0x1e9694
+  全映像 LE32 反扫 0x6f2491f0: 1 处 0x970b6c
+PASS dead-whole-image 三体全映像（全节·非对齐）指针出现 0 次；对照 native 注册立即数／slot30 虚表槽各恰 1
+
+== 玩家对象 +0x25c 其余写站 ==
+PASS pw-vt-rtti CPlayerWar3 vtable 0x6f9716f4 RTTI b'.?AVCPlayerWar3@@'
+PASS pw-vt-s15 slot15=FUN_6f249400（唯一引用＝虚表槽）
+PASS pw-vt-s30 slot30=FUN_6f2491f0（唯一引用＝虚表槽）
+PASS s15-stream slot15 逐字段 call FUN_6f04d4f0（流读）后回填
+PASS ws-caller 世界启动体唯一 E8 caller 0x6f1c813b
+PASS a-caller apply FUN_6f282510 唯一 E8 caller 0x6f280b67
+
+== +0x25c 全域写站普查（disp32·含变址形·CC 界线性扫对齐） ==
+对齐写站总数 55（全 .text）
+玩家/会话带 [0x6f1c0000,0x6f2500000): 0x6f1c86a2 0x6f1cc3c6 0x6f1f27d9 0x6f1f27e4 0x6f1f4488 0x6f1f62be 0x6f1f62e5 0x6f1f62ee 0x6f238915 0x6f249217 0x6f2496da
+大厅带 [0x6f280000,0x6f290000): 0x6f2826f9 0x6f285f20 0x6f286fc6 0x6f288e97 0x6f28bc43 0x6f28f506 0x6f28f74f
+PASS f25-player-band 玩家带对齐写站恰 11（含他类 SetCineFilterDuration 站 0x6f1f4488）
+PASS f25-lobby-band 大厅带对齐写站恰 7（玩家域 2＝apply 0x6f2826f9＋死码 0x6f286fc6；余 5＝他类 UI 帧/面板类）
+PASS cine-native 0x6f1f4488∈FUN_6f1f4470（native SetCineFilterDuration·注册站 0x6f1eeac4·E-0328 在库·他类 +0x25c）
+PASS ts-reset 他类两站原值 −1／0
+
+== UI 门 FUN_6f282960 Race 行 ==
+PASS u-jt 五控件跳表 0x6f282a98（Race=下标 1→0x6f282a4b）
+PASS u-cf-src ebx←call FUN_6f282ae0（站 0x6f2829c4·自定义势力旗）
+PASS u-gate-rel 两 je 同落返 0 出口 0x6f282a8c
+
+== CPlayerSlot +0x188 带内写站普查 [0x6f288000,0x6f2a0000) ==
+带内对齐写站: 0x6f288f4e 0x6f289116 0x6f28c6d6 0x6f28feb1 0x6f29cd26
+PASS f188-band 带内对齐写站恰 5
+PASS p188-ctor-rtti ctor FUN_6f288f00 站 0x6f288f14 装 vftable 0x6f979b94=.?AVCPlayerSlot@@
+PASS p188-ts-ctor 0x6f289116∈CTeamSetup ctor FUN_6f2890a0（站 0x6f2890b4 装 vftable 0x6f979e74）
+PASS p188-ts-caller FUN_6f28c6d0 唯一 caller∈屏 11 装载体 FUN_6f2bcd60
+PASS p188-sel-c14 0x6f288e97∈COptionsMenu ctor FUN_6f288df0（站 0x6f288e32 装 vftable 0x6f9792ac）
+PASS p188-0x28feb1 0x6f28feb1∈FUN_6f28fcf0：值←call FUN_6f0a66a0（站 0x6f28fea1）结果＝UI 帧域非 race
+
+== 语料：Scripts\common.j（四档链首命中） ==
+PASS commonj-found 链 War3Patch.mpq 命中
+源 War3Patch.mpq sha256 9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924 (166690 B CRLF)
+RACE_PREF 常量: HUMAN=1 ORC=2 NIGHTELF=4 UNDEAD=8 DEMON=16 RANDOM=32 USER_SELECTABLE=64
+PASS commonj-const RACE_PREF_USER_SELECTABLE=64／RANDOM=32／DEMON=16
+
+== 语料：w3i 玩家 race 字段（引擎转录 parse_w3i） ==
+custom-DotA683d ver=25 flags=0x15c78(bit6 0x40=1 bit5 0x20=1) players=10 race c=[4, 4, 4, 4, 4, 3, 3, 3, 3, 3] bit6 置位数=0
+tft-melee-4p-LostTemple ver=25 flags=0xdc16(bit6 0x40=0 bit5 0x20=0) players=4 race c=[1, 2, 3, 4] bit6 置位数=0
+tft-melee-8p-Battleground ver=18 flags=0x1c16(bit6 0x40=0 bit5 0x20=0) players=8 race c=[1, 2, 3, 4, 1, 2, 3, 4] bit6 置位数=0
+PASS w3i-samples 三样本玩家表解析一致
+
+== 面② 屏 5 装载体 FUN_6f2bfcd0 四容器类属 ==
+PASS f5-key-MapListBox 名键 0x6f97bad4='MapListBox'
+PASS f5-rec-MapListBox 注册表记录 0x6fb6916c={名,工厂 0x6f2a4000,−1}
+PASS f5-rec-unique-MapListBox .data 记录唯一
+PASS f5-factory-ctor-MapListBox 工厂 0x6f2a4000 站 0x6f2a404f→ctor 0x6f288bc0
+PASS f5-vstore-MapListBox ctor 站 0x6f288c00 mov [esi],0x6f9785fc
+PASS f5-rtti-MapListBox vftable 0x6f9785fc RTTI b'.?AVCMapList@@'（COL 0x6fa7f654 TD 0x6fb896e0）
+PASS f5-alloc-MapListBox 工厂 alloc(0x660) 标签 0x6f97fbb0 站 0x6f2a4036
+PASS f5-srctag-MapListBox alloc 标签串尾 b'\\war3\\source\\glue\\CMapList.h'（源文件路径第三佐证）
+  +0x2e0 MapListBox → '.?AVCMapList@@'
+PASS f5-key-TeamSetup 名键 0x6f97ba50='TeamSetup'
+PASS f5-rec-TeamSetup 注册表记录 0x6fb69124={名,工厂 0x6f2a4520,−1}
+PASS f5-rec-unique-TeamSetup .data 记录唯一
+PASS f5-factory-ctor-TeamSetup 工厂 0x6f2a4520 站 0x6f2a4576→ctor 0x6f2890a0
+PASS f5-vstore-TeamSetup ctor 站 0x6f2890b4 mov [esi],0x6f979e74
+PASS f5-rtti-TeamSetup vftable 0x6f979e74 RTTI b'.?AVCTeamSetup@@'（COL 0x6fa7fbfc TD 0x6fb89884）
+PASS f5-alloc-TeamSetup 工厂 alloc(0x194) 标签 0x6f982f28 站 0x6f2a4559
+PASS f5-srctag-TeamSetup alloc 标签串尾 b'ar3\\source\\glue\\CTeamSetup.h'（源文件路径第三佐证）
+  +0x2e4 TeamSetup → '.?AVCTeamSetup@@'
+PASS f5-key-MapInfoPane 名键 0x6f97bae0='MapInfoPane'
+PASS f5-rec-MapInfoPane 注册表记录 0x6fb6919c={名,工厂 0x6f2a2740,−1}
+PASS f5-rec-unique-MapInfoPane .data 记录唯一
+PASS f5-factory-ctor-MapInfoPane 工厂 0x6f2a2740 站 0x6f2a278f→ctor 0x6f2a8090
+PASS f5-vstore-MapInfoPane ctor 站 0x6f2a80a2 mov [esi],0x6f97fd84
+PASS f5-rtti-MapInfoPane vftable 0x6f97fd84 RTTI b'.?AVCMapInfoPane@@'（COL 0x6fa80b64 TD 0x6fb8a260）
+PASS f5-alloc-MapInfoPane 工厂 alloc(0x3f4) 标签 0x6f97fe90 站 0x6f2a2776
+PASS f5-srctag-MapInfoPane alloc 标签串尾 b'3\\source\\glue\\CMapInfoPane.h'（源文件路径第三佐证）
+  +0x2ec MapInfoPane → '.?AVCMapInfoPane@@'
+PASS f5-key-AdvancedOptionsPane 名键 0x6f97baec='AdvancedOptionsPane'
+PASS f5-rec-AdvancedOptionsPane 注册表记录 0x6fb691b4={名,工厂 0x6f2a4380,−1}
+PASS f5-rec-unique-AdvancedOptionsPane .data 记录唯一
+PASS f5-factory-ctor-AdvancedOptionsPane 工厂 0x6f2a4380 站 0x6f2a43cf→ctor 0x6f2a5ea0
+PASS f5-vstore-AdvancedOptionsPane ctor 站 0x6f2a5eb2 mov [esi],0x6f97cca0
+PASS f5-rtti-AdvancedOptionsPane vftable 0x6f97cca0 RTTI b'.?AVCAdvancedOptionsPane@@'（COL 0x6fa802d0 TD 0x6fb89f60）
+PASS f5-alloc-AdvancedOptionsPane 工厂 alloc(0x1a0) 标签 0x6f97cdb0 站 0x6f2a43b6
+PASS f5-srctag-AdvancedOptionsPane alloc 标签串尾 b'\\glue\\CAdvancedOptionsPane.h'（源文件路径第三佐证）
+  +0x2f8 AdvancedOptionsPane → '.?AVCAdvancedOptionsPane@@'
+PASS f5-ps-key 'PlayerSlot' 同形注册表记录 0x6fb69130
+PASS f5-ps-ctor 工厂 0x6f2a3ae0→ctor FUN_6f288f00（CPlayerSlot）
+PASS f5-ps-srctag 工厂 alloc 标签串尾 b'r3\\source\\glue\\CPlayerSlot.h'
+
+PASS 80 FAIL 0
