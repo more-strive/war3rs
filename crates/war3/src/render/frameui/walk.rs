@@ -701,17 +701,24 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
         // E-0317 C2：Skirmish MapListBox 可见行（选中底框 0x990000ff＋行图标 BLP）。
         for row in &w.map_list_rows {
             if row.selected {
-                if let Some(dst) = intersect_px(clip, row.row_px) {
-                    let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
-                    self.out.quads.push(DrawQuad {
-                        dst,
-                        uv: [0.0, 0.0, 1.0, 1.0],
-                        uv_corners: None,
-                        texture: widx,
-                        color: row.sel_bg_color,
-                        frame_alpha: 1.0,
-                        z: None,
-                    });
+                if let Some(mut dst) = intersect_px(clip, row.row_px) {
+                    // 高亮右界裁剪（`highlight_clip_x1_px`）：滚动条帧带内不发射
+                    // ＝「高亮画在滚动条之下」的等价可见结果（字段文档载机制链）。
+                    if let Some(cx1) = row.highlight_clip_x1_px {
+                        dst[2] = dst[2].min(cx1);
+                    }
+                    if dst[2] > dst[0] {
+                        let widx = self.texture_index(SOLID_WHITE_TEX_KEY, UI_TEXTURE_FLAGS_BASE);
+                        self.out.quads.push(DrawQuad {
+                            dst,
+                            uv: [0.0, 0.0, 1.0, 1.0],
+                            uv_corners: None,
+                            texture: widx,
+                            color: row.sel_bg_color,
+                            frame_alpha: 1.0,
+                            z: None,
+                        });
+                    }
                 }
             }
             if let Some(dst) = intersect_px(clip, row.icon_px) {

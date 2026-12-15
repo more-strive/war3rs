@@ -61,9 +61,16 @@ impl SkirmishMapListState {
                 let Some(entry) = self.browser.entry_at(row_idx) else {
                     break;
                 };
-                let (row_px, icon_px) = if pinned {
+                let (row_px, icon_px, highlight_clip_x1_px) = if pinned {
                     let rp = listbox_layout::row_rect_px_xy(lr, ui_scale, slot_i);
-                    (rp, listbox_row_icon_rect_px_xy(rp, ui_scale))
+                    // 高亮右界＝滚动条帧左缘（行右缘＝滚动条帧右缘；排序序＝滚动条
+                    // 在行上——字段文档载机制链；2026-12-15 用户报障「选中高亮盖过
+                    // 滚动条」消费）。
+                    (
+                        rp,
+                        listbox_row_icon_rect_px_xy(rp, ui_scale),
+                        Some(listbox_layout::highlight_clip_x1_px(lr[2], ui_scale)),
+                    )
                 } else {
                     let y0 = lr[1] + slot_i as f32 * row_h;
                     let y1 = (y0 + row_h).min(lr[3]);
@@ -71,6 +78,7 @@ impl SkirmishMapListState {
                     (
                         [lr[0], y0, lr[2], y1],
                         [lr[0], y0, (lr[0] + icon_w).min(lr[2]), y1],
+                        None,
                     )
                 };
                 let selected = self.browser.selected_row == Some(row_idx);
@@ -103,6 +111,7 @@ impl SkirmishMapListState {
                     icon_tex: row_icon_for_type(entry.entry_type),
                     selected,
                     sel_bg_color: sel_bg,
+                    highlight_clip_x1_px,
                     text,
                     text_color: text_col,
                     badge: row_badge_text(entry),

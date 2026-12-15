@@ -288,6 +288,8 @@ impl LanJoinState {
                     icon_tex: "",
                     selected,
                     sel_bg_color: sel_bg,
+                    // 屏 8 行/滚动条几何未走钉面（沿留登记）＝不裁剪维持旧承载。
+                    highlight_clip_x1_px: None,
                     text: format!("{} ({})", g.game_name, g.host_name),
                     text_color: argb_to_rgba_f32(if selected {
                         COLOR_ROW_TEXT_FOCUSED_SEL

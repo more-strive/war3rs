@@ -30,7 +30,9 @@
 //! - T3（C3）：屏 9 行标题＝显示名提取（w3i 名/失败回落/缓存命中只装载一次）＋命中行带内缩；
 //! - T4（C4）：auth kind 分支（表四值贴图/kind==2 无图标/顶行 shift 两态）；
 //! - T5（C5）：介绍折行截断向量（A=0 原样/单行整串/折行截断/0x200 上限/无省略号）；
-//! - T6（C1）：滚动条 slot 72 写站（子屏实例 SetHeight/SetPoint 读回）。
+//! - T6（C1）：滚动条 slot 72 写站（子屏实例 SetHeight/SetPoint 读回）；
+//! - T7（2026-12-15 用户报障消费）：选中高亮右界＝滚动条帧带裁剪
+//!   （`highlight_clip_x1_px`＝「高亮画在滚动条之下」的等价可见结果；屏 5 旧承载零变化）。
 
 use std::path::{Path, PathBuf};
 
@@ -52,7 +54,7 @@ use war3::glue::mapinfo::{
 use war3::glue::maplist::{
     listbox_layout, listbox_row_icon_rect_px, LIST_BOX_INSET_UI, LIST_BOX_ROW_GAP_UI,
     MAP_LIST_CONTAINER_FRAME, ROW_HEIGHT_UI, ROW_ITEM_ICON_OFFSET_UI, ROW_ITEM_ICON_SIZE_UI,
-    ROW_ITEM_ICON_Y_OFFSET_UI, ROW_ITEM_TEXT_GAP_UI,
+    ROW_ITEM_ICON_Y_OFFSET_UI, ROW_ITEM_TEXT_GAP_UI, SCROLLBAR_WIDTH_UI,
 };
 use war3::glue::screenmgr::GlueMgr;
 use war3::loader::installroot::{hex_lower, open_install_root_default, Sha256};
@@ -822,4 +824,98 @@ fn t6_scrollbar_slot72_placement() {
         .expect("TOPRIGHT 槽锚写");
     assert_eq!(pt.name, MAP_LIST_BOX, "相对帧＝容器（子屏根）");
     assert!(close(pt.x as f32, -0.013125) && close(pt.y as f32, -0.013125));
+}
+
+// ─────────────────────────
+// T7（2026-12-15 用户报障消费）选中高亮右界＝滚动条帧带裁剪
+//
+// 证据链（全部在库＋2026-12-15 零桥探针补录）：
+// - 高亮＝CHighlightFrame `SetAllPoints` 铺满行帧（E-0317④ 补事实④）⇒ 高亮带＝行带；
+// - 行右缘＝容器右−+0x204（E-0169 增补 S9ROWS-EV 行锚式）＝滚动条帧右缘
+//   （SetPoint TOPRIGHT −+0x20c 同源同值 0.013125f）⇒ 高亮带与滚动条帧带
+//   （模板 `Width 0.0165`，StandardScrollBarTemplate；MapListBox.fdf
+//   `INHERITS WITHCHILDREN` 无 Width 覆写）完全重叠；
+// - 子帧排序键＝`+0xa8`＝CLayer 构造第三参升序、同键按创建序（E-0233/E-0304/
+//   E-0325 增补七事实㉔）；行帧 ctor 链 `FUN_6f28d830→FUN_6f288a20→FUN_6f0bddc0`
+//   三参全 `(parent,0,0)`＝行 z=0（2026-12-15 零桥探针，`.local/listbox-zorder/`
+//   不入仓）；FDF 建帧 z＝走查携带值非 0＝滚动条在行上（原版目视序，用户报障
+//   「我方高亮盖过滚动条、原版没有」对版面）⇒ 可见高亮带＝行带减滚动条帧带；
+// - 承载＝发射站右界裁剪（`highlight_clip_x1_px`）＝「画在滚动条之下」的等价可见结果。
+// ─────────────────────────
+
+#[test]
+fn t7_highlight_clip_at_scrollbar_frame_band() {
+    // 常量位型钉值（语料 `Width 0.0165` 文本经 f32 解析的位型）。
+    assert_eq!(SCROLLBAR_WIDTH_UI, 0.0165);
+    let Some(corpus) = load_corpus() else {
+        println!("SKIP t7: corpus missing ({CORPUS})");
+        return;
+    };
+
+    // 语料编译实例宽：INHERITS WITHCHILDREN 链生效（MapListBox.fdf 无 Width 覆写）。
+    {
+        let mut subs = LanSubScreens::build(9, &corpus.compiler, &corpus.dfa, &corpus.faces);
+        let inst = subs.get_mut(MAP_LIST_BOX).expect("屏 9 MapListBox 子屏");
+        let node = inst
+            .node("MapListScrollBar")
+            .map(|n| inst.tree.node(n).expect("节点在树").clone())
+            .expect("MapListScrollBar 节点");
+        // 语料树宽＝f64 文本精确解析（0.0165f64）；引擎字段＝float（f32 域）——
+        // 位型对拍在 f32 域（f64→f32 回舍位型恒等）。
+        let w = node.layout.width.expect("模板 Width 在册");
+        assert_eq!(
+            (w as f32).to_bits(),
+            SCROLLBAR_WIDTH_UI.to_bits(),
+            "滚动条帧宽＝模板 0.0165"
+        );
+    }
+
+    // 屏 9 行叠层：裁剪界＝滚动条帧左缘（与 scrollbar_placement_ui 代数恒等）。
+    let (arena, tree, root) = build_host_screen(&corpus, 9).expect("屏 9 宿主树构建失败");
+    let (mut fx, _loads) = ListFixture::new(vec![("ATemple.w3x", "Lost Temple")]);
+    fx.ml.load_from_root();
+    // 显式选首行（count>1 自动选 idx=1；高亮发射态由 selected 行承载）。
+    let mut prefs = war3::prefs::RuntimePreferences::new();
+    fx.ml.browser.select_row(0, &mut prefs);
+    let ov = fx
+        .ml
+        .build_render_overlay(&arena, &tree, root, HOST, UI_SCALE);
+    assert!(!ov.map_list_rows.is_empty(), "可见行非空");
+    assert!(ov.map_list_rows[0].selected, "首行选中＝高亮发射态");
+    let base = WidgetRenderOverlay::adaptive(None);
+    let rects = layout_px_rects_with_widgets(&arena, &tree, root, HOST, UI_SCALE, &base);
+    let lr = rect_of(&arena, &rects, MAP_LIST_CONTAINER_FRAME).expect("MapListContainer 矩形");
+    let expect_clip = lr[2] - (LIST_BOX_INSET_UI + SCROLLBAR_WIDTH_UI) * UI_SCALE;
+    // 行右缘＝滚动条帧右缘（同源同值内缩），裁剪界＝滚动条帧左缘（代数恒等对拍）。
+    let h_ui = (lr[3] - lr[1]) / UI_SCALE;
+    let (_sb_h, sb_x_off, _sb_y_off) = listbox_layout::scrollbar_placement_ui(h_ui);
+    let sb_left = lr[2] + sb_x_off * UI_SCALE - SCROLLBAR_WIDTH_UI * UI_SCALE;
+    assert!(
+        close(expect_clip, sb_left),
+        "裁剪界＝SetPoint(TOPRIGHT,−+0x20c) 派生的滚动条帧左缘"
+    );
+    for (k, row) in ov.map_list_rows.iter().enumerate() {
+        assert!(
+            close(row.row_px[2], lr[2] - LIST_BOX_INSET_UI * UI_SCALE),
+            "行 {k} 右缘不变（行矩形不受裁剪影响）"
+        );
+        let clip = row.highlight_clip_x1_px.expect("屏 9 行携裁剪界");
+        assert!(
+            close(clip, expect_clip),
+            "行 {k} 裁剪界＝容器右−(+0x204+0.0165)×scale"
+        );
+        assert!(clip < row.row_px[2], "裁剪界在行右缘之内");
+    }
+
+    // 屏 5 旧承载零变化：无裁剪界（行几何与滚动条承载沿留登记）。
+    let mut ml5 = SkirmishMapListState::new(".");
+    ml5.set_scan(Box::new(|_| Ok(vec![("(2)MapA.w3m".to_string(), false)])));
+    ml5.load_from_root();
+    let (arena5, tree5, root5) = build_host_screen(&corpus, 5).expect("屏 5 宿主树构建失败");
+    let ov5 = ml5.build_render_overlay(&arena5, &tree5, root5, HOST, UI_SCALE);
+    let row5 = ov5.map_list_rows.first().expect("屏 5 行");
+    assert!(
+        row5.highlight_clip_x1_px.is_none(),
+        "屏 5 旧承载＝None（零变化）"
+    );
 }

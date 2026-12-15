@@ -83,6 +83,18 @@ pub struct MapListRowOverlay {
     pub selected: bool,
     /// 选中高亮底框 RGBA（`DAT_6fb68ec0 = 0x990000ff`）。
     pub sel_bg_color: [f32; 4],
+    /// 选中高亮 quad 的右界裁剪（屏幕像素 x；`None`＝不裁剪——旧承载）。
+    ///
+    /// 原版高亮＝`CHighlightFrame` `SetAllPoints` 铺满行帧（E-0317④ 补事实④），
+    /// 行右缘＝容器右−`+0x204`（E-0169 增补 S9ROWS-EV 行锚式）＝运行期改锚后的
+    /// 滚动条帧**右**缘——高亮矩形与滚动条帧带（模板宽 `Width 0.0165`，
+    /// `StandardScrollBarTemplate`）完全重叠。子帧排序键＝`+0xa8`＝CLayer 构造
+    /// 第三参升序、同键按创建序（E-0233/E-0304/E-0325 增补七事实㉔）；行帧
+    /// ctor 链 `FUN_6f28d830→FUN_6f288a20→FUN_6f0bddc0` 三参全 `(parent,0,0)`
+    /// ＝行 z=0（2026-12-15 零桥探针字节核），FDF 建帧 z＝走查携带值非 0（滚动条
+    /// 在行上——原版目视序），故可见高亮带＝行带减滚动条帧带。本裁剪即「高亮
+    /// 发射在滚动条之下」的等价承载：`x1 ≤ 滚动条帧左缘`。
+    pub highlight_clip_x1_px: Option<f32>,
     /// 行标题文本（`entry+0x150`）。
     pub text: String,
     /// 行标题 RGBA（`0xffffffff`/`0xffffcc00`/`0xffaaaaaa`/`0xff666666`）。

@@ -76,6 +76,10 @@ pub const ROW_ICON_TEXT_PAD_UI: f32 = f32::from_bits(0x3c75_c28f);
 pub const LIST_BOX_INSET_UI: f32 = f32::from_bits(0x3c57_0a3d);
 /// 行距增量 `+0x234`（ctor 0x6f288b91 站＝0.0f——行 y 步长＝行高＋0）。
 pub const LIST_BOX_ROW_GAP_UI: f32 = 0.0;
+/// 滚动条帧宽（UI 域；`StandardScrollBarTemplate` `Width 0.0165`，
+/// `UI\FrameDef\Glue\StandardTemplates.fdf`——`MapListScrollBar`/`ListScrollBar`
+/// 均 `INHERITS WITHCHILDREN` 本模板且无 Width 覆写，MapListBox.fdf/ListBoxWar3.fdf）。
+pub const SCROLLBAR_WIDTH_UI: f32 = 0.0165;
 /// 行项图标距行左沿偏移（SetPoint `3 LEFT→行 3 LEFT`，x=0.005f；E-0317 增补
 /// S9ROWS-EV Q7 站 0x6f2943f7）。
 pub const ROW_ITEM_ICON_OFFSET_UI: f32 = 0.005;
@@ -98,7 +102,7 @@ pub const ROW_ITEM_TEXT_GAP_UI: f32 = 0.005;
 ///
 /// UI 域入参换像素：`×ui_scale`（800×600 下 ui_scale=1000，R115 对拍口径）。
 pub mod listbox_layout {
-    use super::{LIST_BOX_INSET_UI, LIST_BOX_ROW_GAP_UI, ROW_HEIGHT_UI};
+    use super::{LIST_BOX_INSET_UI, LIST_BOX_ROW_GAP_UI, ROW_HEIGHT_UI, SCROLLBAR_WIDTH_UI};
     use crate::fdf::layout::UiScale;
 
     /// 可见行容量＝`(h−底内缩−顶内缩)/(行高+行距)` 截断（UI 域入参；非负域）。
@@ -133,6 +137,14 @@ pub mod listbox_layout {
             -LIST_BOX_INSET_UI,
             -LIST_BOX_INSET_UI,
         )
+    }
+
+    /// 选中高亮 quad 的滚动条帧带右界裁剪（像素 x；行右缘＝滚动条帧右缘，见
+    /// `row_rect_px_xy`/`scrollbar_placement_ui`——高亮带与滚动条帧带完全重叠，
+    /// 排序序＝滚动条在行上，可见高亮带＝行带减滚动条帧带）。退化形（裁剪界
+    /// 不大于行左缘）由发射站的 `x1 > x0` 门兜底。
+    pub fn highlight_clip_x1_px(container_right_px: f32, scale: UiScale) -> f32 {
+        container_right_px - (LIST_BOX_INSET_UI + SCROLLBAR_WIDTH_UI) * scale.x
     }
 }
 

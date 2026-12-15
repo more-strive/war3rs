@@ -803,6 +803,8 @@ impl LanChatroomState {
                             icon_tex: "",
                             selected,
                             sel_bg_color: sel_bg,
+                            // 屏 11 队伍槽行非列表框承载＝不裁剪。
+                            highlight_clip_x1_px: None,
                             text,
                             text_color: argb_to_rgba_f32(if selected {
                                 COLOR_ROW_TEXT_FOCUSED_SEL

@@ -3738,3 +3738,11 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 验证＝零桥普查（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R378 起）＝①桥恢复后 xrefs/写方谱补证②MINIMAP-NORMBOX-EV2 沿留照录③EV22 余项照录。
 
+
+## R378（2026-12-15 屏 9 选中高亮盖滚动条定因修复·用户报障消费窗·写码刀·模型 GLM-5.3-Flash）
+
+- 报障＝屏 9（LMCreate）选中行高亮延伸到滚动条（原版没有）＝产品合成序（列表框子屏整批先并入＝高亮画在滚动条上）×几何重叠（行右缘＝容器右−0.013125＝滚动条帧右缘、滚动条帧带宽 0.0165＝模板 `Width 0.0165`）。
+- 补录（查库→零桥探针→登记循环）＝e0325 增补十一＝CLayer ctor 站 0x6f097167 `mov [esi+0xa8],eax`←arg3 排序键字节再证＋行帧 ctor 链 `FUN_6f28d830→FUN_6f288a20→FUN_6f0bddc0` 三参 `(parent,0,0)`＝行 z=0＋CControl ctor 内嵌背板 z=0 先建（站 0x6f0abe41）＋FDF 建帧 z＝走查 `FUN_6f07c2b0` EDX 携带值（工厂调用器 `FUN_6f07aae0` arg3→包装栈参→ctor 第三参；SCROLLBAR wrapper `FUN_6f08e9e0`@DAT_6fb66230 表位 0x6fb66264）＋序裁定＝背板→行→滚动条（textarea 层沿留维持）；探针与反汇编留 `.local/listbox-zorder/` 不入仓。
+- 落码＝高亮 quad 发射站右界裁剪（e0317 消费注记三）＝`MapListRowOverlay.highlight_clip_x1_px`（None＝旧承载）＋walk.rs `emit_overlays` min/x0 门＋屏 9 钉面 `listbox_layout::highlight_clip_x1_px`＋新常量 `SCROLLBAR_WIDTH_UI=0.0165`；屏 5/6/8/10/11/13/14 None 零变化。
+- 验证＝`menu_s9rows_consume_e0169` 8/8（新 T7）＋同域五套件（maplist_ui_e0317 5/5、maplist_e0316 5/5、lmcreate_widgets_e0325 6/6、lan_subscreen_e0331 8/8、lan_e0325 19/19）＋lib menuflow 151/glue 223/render 162＋`cargo check -p war3` 绿＋触面七文件 rustfmt --check 绿；全量未跑〔多窗口令〕。
+- 沿留移交（R379 起）＝①屏 8 行几何钉面＋`ListScrollBar` slot-72 改锚接线②屏 5/6/10/13/14 行几何与滚动条承载③walk EDX 绝对值语义（资源号候选）④R377 沿留照录（桥恢复补证／MINIMAP-NORMBOX-EV2／EV22 余项）。
