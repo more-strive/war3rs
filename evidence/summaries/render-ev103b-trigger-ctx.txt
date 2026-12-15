@@ -1,0 +1,9 @@
+render-ev103b-trigger-ctx zero-bridge probe (render ledger R103 续轮·沿留③④)
+dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+a. FUN_6f57b3b0 = 6B const-4CC getter: mov eax,0x41636172("Acar" BE read); ret (bare ret = stack-arg sharing: slot28 pre-pushes (1,1,0,1) consumed by FUN_6f46f440 ret 0x14); 54 E8 callers incl. slot28 station 0x6f3abb92
+b. FUN_6f46f440 = 4CC-dispatch unit-field getter (ret 0x14, 937 E8 callers): direct-slot arms AInv->[+0x1f8], AHer->[+0x1f0], set {ANbu,AHbu,AEbu,AGbu,AObu,AUbu,AHer,AInv,Aatk,Amov}; default arm 0x6f46f4cf = index-chain walk (FUN_6f044150 resolve, [ebx+0x20]&0x20 gate); slot28 path passes 0x41636172 -> default arm
+c. FUN_6f635190 = 43B/14-insn predicate [0x6f635190,0x6f6351bb): word [ecx+0x2e]&0x8000 gate + FUN_6f30e9a0() + [0x6fbe4238]->[+0x34]->byte [+0x24]&1 gate; returns 0/1 (slot28 gate 1: nonzero -> hide path)
+d. container placement (entries verified by int3/tail padding): hide-stub caller 0x6f570168 ∈ FUN_6f56feb0 (order-band body, zero vtable slots, 2 E8 callers {0x6f56fc38 ∈ FUN_6f56fba0, 0x6f5704d2 ∈ FUN_6f570480}); hide-stub caller 0x6f57deb2 ∈ FUN_6f57dac0 = cargo-ability slot194 (vt+0x308) shared body ×5 (CargoHold/Bunker/EntangleCargo/DevourCargo/MeatCargo, zero E8); show-stub caller 0x6f5823d5 ∈ FUN_6f582330 (cargo-slot scan body)
+
+PASS 33 FAIL 0
