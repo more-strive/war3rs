@@ -1,0 +1,71 @@
+[PASS] P0 game_dll_sha256  e04d1716603c075e
+
+## Q1 名→工厂注册表（.data；12B 记录 {名串 VA, 工厂 VA, 0xffffffff}）
+[PASS] q1_rec_ListBoxWar3  @0x6fb69160 名=0x6f97c194 工厂=0x6f2a2fd0
+[PASS] q1_rec_MapListBox  @0x6fb6916c 名=0x6f97bad4 工厂=0x6f2a4000
+[PASS] q1_rec_DecoratedMapListBox  @0x6fb69178 名=0x6f97c360 工厂=0x6f2a4000
+[PASS] q1_rec_MinimapImage  @0x6fb69154 名=0x6f97c350 工厂=0x6f2a4400
+[PASS] q1_rec_MapPreferenceBox  @0x6fb69184 名=0x6f97bd28 工厂=0x6f2a2b50
+[PASS] q1_rec_CheckListBox  @0x6fb69190 名=0x6f97c0b0 工厂=0x6f2a38e0
+[PASS] q1_rec_MapInfoPane  @0x6fb6919c 名=0x6f97bae0 工厂=0x6f2a2740
+[PASS] q1_rec_AdvancedOptionsDisplay  @0x6fb691a8 名=0x6f97bfd0 工厂=0x6f2a4200
+[PASS] q1_maplist_factory_join  MapListBox 与 DecoratedMapListBox 同工厂 FUN_6f2a4000
+
+## Q2 工厂体（零 +0x238 写站＋零直接 caller＝表派发）
+[PASS] q2_FUN_6f2a2fd0(_len  44 条
+[PASS] q2_FUN_6f2a2fd0(_alloc  站 0x6f2a3009→0x6f120628
+[PASS] q2_FUN_6f2a2fd0(_ctor  站 0x6f2a3026→0x6f288a90
+[PASS] q2_FUN_6f2a2fd0(_nosbstore  +0x238 写站 0 处
+[PASS] q2_FUN_6f2a2fd0(_nocaller  E8/E9 直接 caller 0 处
+[PASS] q2_FUN_6f2a4000(_len  42 条
+[PASS] q2_FUN_6f2a4000(_alloc  站 0x6f2a4036→0x6f120628
+[PASS] q2_FUN_6f2a4000(_ctor  站 0x6f2a404f→0x6f288bc0
+[PASS] q2_FUN_6f2a4000(_nosbstore  +0x238 写站 0 处
+[PASS] q2_FUN_6f2a4000(_nocaller  E8/E9 直接 caller 0 处
+
+## Q3 slot55 绑定体（列表类 slot55＝滚动条绑定虚槽）
+[PASS] q3_vt_slot55_clb  CListBoxWar3 vt 0x6f976390 slot55=FUN_6f28ff90
+[PASS] q3_vt_slot55_cml  CMapList vt 0x6f9785fc slot55=FUN_6f290060
+[PASS] q3_vt_slot55_clanmate  CBattleNetClanMateListBox vt 0x6f976fac slot55=FUN_6f28ec60（同族互证）
+[PASS] q3_name_clb  CListBoxWar3 slot55 名串 0x6f97848c
+[PASS] q3_name_cml  CMapList slot55 名串 0x6f978848
+[PASS] q3_name_clanmate  ClanMate slot55 名串 0x6f977840
+[PASS] q3_clb_lookup  mov ecx, 0x6f97848c
+[PASS] q3_clb_lookup_call  FUN_6f09ef40 按名查 站 0x6f28ff9e
+[PASS] q3_clb_bind  写站 0x6f28ffa3：mov dword ptr [esi + 0x238], eax
+[PASS] q3_clb_flag200  push 0x200
+[PASS] q3_clb_flagb_clear  域B 清除器 FUN_6f0bf320 站 0x6f28ffc3（E-0074 在库 join）
+[PASS] q3_clb_sbec0  mov dword ptr [ecx + 0x1ec], 0
+[PASS] q3_clb_sbf0  mov dword ptr [ecx + 0x1f0], 0x3f800000
+[PASS] q3_clb_setval  FUN_6f0ab3b0(sb,1.0f,0) 站 0x6f290008
+[PASS] q3_clb_obs0  滑条事件注册 FUN_6f0ab340(观察者=列表) 站 0x6f290024
+[PASS] q3_clb_obs5  观察者 type5 FUN_6f0bf290(5,列表,1) 站 0x6f290034（E-0169⑦ 三体同带）
+[PASS] q3_clb_dirty  mov dword ptr [esi + 0x210], 1
+[PASS] q3_clb_ret8  ret 8
+[PASS] q3_cml_lookup  mov ecx, 0x6f978848
+[PASS] q3_cml_lookup_call  FUN_6f09ef40 站 0x6f29006e
+[PASS] q3_cml_bind  写站 0x6f29007a：mov dword ptr [esi + 0x238], eax
+[PASS] q3_cml_flagb_clear  站 0x6f29008a
+[PASS] q3_cml_setval  站 0x6f2900cf
+[PASS] q3_cml_obs0  站 0x6f2900eb
+[PASS] q3_cml_obs5  站 0x6f2900fb
+[PASS] q3_cml_tail_rebuild  尾段 FUN_6f29a920(1,1) 站 0x6f290107（CMapList 变体增段）
+[PASS] q3_cml_tail_vt73  尾段 vt[73] 站 0x6f290110
+[PASS] q3_cml_tail_hook  尾段 FUN_6f0bea20 挂接 站 0x6f290119
+[PASS] q3_cml_ret8  ret 8
+
+## Q4 触发链（命名建帧体 vt[55] 虚调＋FUN_6f09ef40 薄壳）
+[PASS] q4_vt55_call  call dword ptr [eax+0xdc] 站 0x6f0907c3
+[PASS] q4_vt55_call_host  宿主=FUN_6f090750 命名建帧体（zero_disasm_func.py --site 回溯核）
+[PASS] q4_parse_station  前文解析站 FUN_6f091430（E-0325 增补十 face② host 对合）站 0x6f0907b6
+[PASS] q4_lookup_shell  FUN_6f09ef40→0x6f09f000 查询 站 0x6f09ef4a
+[PASS] q4_lookup_out  查得返 [eax+0x18] 帧柄（站 0x6f09ef53）·查不得返 0（0x6f09ef5a）
+
+## Q5 布局表 COL/TD 对读（R391 沿留②）
+[PASS] q5_CMapList 布局表  COL=0x6fa7f6bc TD=0x6fb896e0 name=.?AVCMapList@@
+[PASS] q5_CMapList 主表   COL=0x6fa7f654 TD=0x6fb896e0 name=.?AVCMapList@@
+[PASS] q5_CListBoxWar3  COL=0x6fa7ec2c TD=0x6fb8938c name=.?AVCListBoxWar3@@
+[PASS] q5_CListBoxWar3  COL=0x6fa7ec90 TD=0x6fb8938c name=.?AVCListBoxWar3@@
+[PASS] q5_layout_col_shape  布局 COL 八 dword=['0x0', '0xb4', '0x0', '0x6fb896e0', '0x6fa7f668', '0x0', '0x0', '0x0']＝offset 0xb4 成员定位形（R108 双 COL 先例对合）
+
+总计 59 检查，FAIL=0

@@ -3802,3 +3802,12 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 复核＝R391 落库笔证据充分性＝①探针独立复跑 `probe_list_anchor_w_ctor.py --check`＝20/20 FAIL=0·runtime/ondisk 同哈希 `b89716dd…8a31`（与台账 R391 申报一致）②内容复核＝ctor 真入口 `FUN_6f288bc0` 勘正候选一（`0x6f288c24`＝站址非入口）不影响 R390 所引 E-0320② 事实（`+0x65c` 缺省站仍为体内执行站·本窗引用仅涉共享骨架/按名建帧面）③负结论双通道与 E-0169 闭未决④/E-0317③/R390 消费链自洽（六屏行几何沿承缺省＝R390 face② 前提成立）④R391 沿留①「[+0x238] FDF 实例化装载写站」与 R390 产品写站（按帧名绑承载＝LIST_SCROLL_BAR/MAP_LIST_SCROLL_BAR）＝等价承载对合不冲突。
 - 复核结论＝R391 证据充分、与 R390 落码无矛盾；R390 验收预期维持（menu_s8rows_slot72_consume_e0169 5/5＋同域九套件＋lib 三面全绿在档）。
 - 沿留移交（R394 起）＝R390 沿留①–⑤原样＋R391 沿留①②原样＝下一棒按台账末节沿留自任接续。
+
+## R394（2026-12-15 CListBoxWar3 [+0x238] slot55 绑定链＋布局表 COL/TD＝R391 沿留①②清账·LIST-ANCHOR-W2 续棒·纯取证登记零码）
+
+- 消费＝R391/R393 沿留①②＝零桥（probe_list_anchor_w2_slot55bind.py **59/59 PASS** --write/--check 双跑同哈希 6044e3f7…5a5e）。
+- 沿留① 定谳＝**[+0x238] FDF 实例化装载＝slot55 绑定虚槽链销案**＝名→工厂注册表（.data 12B 记录：ListBoxWar3→FUN_6f2a2fd0→CListBoxWar3 ctor／MapListBox 与 DecoratedMapListBox 同工厂 FUN_6f2a4000→CMapList ctor；两工厂零 +0x238 写站零直接 caller＝表派发）＋**列表类 slot55＝滚动条绑定虚槽**（CListBoxWar3 FUN_6f28ff90 名串 'ListScrollBar'／CMapList FUN_6f290060 名串 'MapListScrollBar'／ClanMate 同族互证）＝`FUN_6f09ef40` 按名查→**写站 0x6f28ffa3/0x6f29007a `[esi+0x238]=eax`**→配置链（域B 0x200 清除器／+0x1ec/+0x1f0/vt[0x108]×2/FUN_6f0ab3b0/vt[0xd0] 隐/列表观察者注册 FUN_6f0ab340+FUN_6f0bf290(5)）＝触发链 **vt[55] 虚调站 0x6f0907c3 ∈ FUN_6f090750 命名建帧体**（解析站 0x6f091430 后＝实例化尾即绑定）＝R390 产品按帧名绑定＝同机制等价承载（R393 复核④ 对合成立）＋**+0x238 跨类双向形新钉**（CQuestList 装配 0x6f396c90 三站观察者侧←滑条·归属窗核）。
+- 沿留② 定谳＝**布局表 COL/TD 销案**＝CMapList 布局表 0x6f97877c 与主表同 TD `.?AVCMapList@@`／CListBoxWar3 主/布局同 TD `.?AVCListBoxWar3@@`＝布局 COL 八 dword `{0,0xb4,0,TD,…}`＝offset 0xb4 成员定位形＝[+0xb4]＝CLayoutFrame 接口嵌入表（R108 双 COL 先例对合）。
+- 账目＝docs/evidence/e0169.md（增补·worktree CRLF 保形·blob LF 归一）＝探针与摘要入仓（evidence/parsers+summaries）＝探针工作件留 .local/list-anchor-w2/ 不入仓。
+- 验证＝纯取证零 crates（cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R395 起）＝①注册表种子装载初始化器（.data 表零直接 .text 引用＝0x6f071cf0 域种子路未逐句）②FUN_6f09ef40 内环 0x6f09f000 查询体③0x6f0603b0 次要 vt[55] 调用语境④+0x238 双向形归属窗核⑤R390 沿留①–⑤照录维持。
