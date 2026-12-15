@@ -5246,3 +5246,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 验证＝纯文档对账（cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R365 起）＝①CControlTrackEvent 0x40090068 事件码族沿留⑤（e0340 在档）②MINIMAP-NORMBOX-EV 在途沿留照录③R355 回放闸照录。
 
+## R365（2026-12-15 MINIMAP-NORMBOX-EV2 小地图 NormBox 屏上值域取证接替窗〔纯取证零码·号位让号＝任务书预取 R364 被班中无限开发循环第九轮先落库占用＝顺延实取 R365 落库前重读 HEAD 台账 blob 真尾零撞号；前身死窗 sess_080dd307 MINIMAP-NORMBOX-EV ReadSession 核实＝idle 无落库零盘面件零撞车＝本窗接替其任务面；查库先行全命中＝零 REA job 零桥零探针零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台；全量未跑〔多窗口令〕〕，消费 R351 沿留「NormBox 屏上值域取证＝点击可见生效前置」全闭）
+
+- **定谳四面**（详见 e0333 增补〔MINIMAP-NORMBOX-EV2〕）＝①NormBox 结构＝CFrame 内嵌布局锚点系（CLayoutFrame 锚槽 layout+8+slot×4＋矩形 +0x44..+0x50 帧序 [y0,x0,y1,x1]；解算惰性 slot46→FUN_6f0bc910 瀑布分轴定标 scale=W/0.8·H/0.6）②CMinimap 锚点声明＝ctor 期一次性写站（E-0193 raw 消费：CGameUI ctor 创建站 0x6f34a9ea..0x6f34aaa0＝分配 0x818B→ctor FUN_6f382140→[+0x3c0]=实例→两锚 FUN_6f0bd8a0＝own6←容器[+0x41c] to6 (+0.009375,+0.006875)、own2←同容器 to6 (+0.14875,+0.145) 全 inv=1；容器=FRAME[1] 工厂 fill CGameUI；wf 锚 own6←CGameUI6+(0,+0.13f)＝底部 13% 控制台带）③换算链闭＝pump 客户端像素→环队原样→[消费站沿留]→os_pkt×(0.8f,0.6f)→UI 事件坐标→走查翻转位条件平移钳0（平移非归一化·无除法·slot46 出参帧序字节链）→按下体直入 M(+0x72c)④对接契约＝norm_box 与 (x_px,y_px) 同域（UI 事件坐标域）；M(+0x72c) 定义域＝小地图局部 UI 域；产品 [0,1] 归一化 ⇒ 供给方 m72c 须单位域组合；静态参考矩形（4:3 基准≈139.4×138.1 px 近方）＝推演值标注。
+- **勘正候选两笔（登记不翻原文）**＝①R164「u,v 归一化站＝小地图 u,v 产生方」误挂（+0x12c..+0x138＝slot11 渲染走查矩形缓存＝wf 世界拾取域；在库唯二 caller＝Button 槽10 基座＋FUN_6f366950）②前身窗「产品 NormBox=CFrame [+0x12c..+0x138]」同源改判（小地图点击路径无 [0,1] 归一化站；产品 NormBox＝布局锚点系解＝R351 显式输入层等价重构）。
+- **验证**＝纯查库消费对账（零 crates＝cargo 门不适用；零 REA job＝查库先行全命中；零新探针＝R364/R369 先例形）；全量未跑〔多窗口令〕。
+- **账目**＝docs/evidence/e0333.md（增补〔MINIMAP-NORMBOX-EV2〕BLOBFILE 自 HEAD blob 纯 LF）＋docs/tracks/tr-battle.md（前沿行 R365 整行替换 BLOBFILE 自 HEAD blob）＋本节（BLOBFILE 自 HEAD blob）＋.zcode/plans/minimap-normbox-ev2-20261215.md（任务记录 LF）＝构造脚本留 .local/minimap-normbox-ev2/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝盘面 M 七件＋logo.png 他窗在途零触碰零卷入。
+- **沿留移交（R366 起）**＝①环队消费站归一化域（§H.3 在册沿留维持）②CMinimap 祖先链翻转位（+0xc bit3）走查翻译域③CGameUI 自身矩形写站④FUN_6f0bd750 双锚默认逐句⑤0.577 门归世界拾取域窗⑥容器 [+0x41c] 业务名⑦R353 沿留照录＋R364 沿留照录（CControlTrackEvent 事件码族⑤／R355 回放闸）。
+
