@@ -1,0 +1,128 @@
+render-occup-w2-owner zero-bridge probe (RENDER-OCCUP-W2·render ledger R106)
+dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+0x6f56fba0 body [0x6f56fba0, 0x6f56fca5) 261B 90 insns -> .local/render-occup-w2/disasm_56fba0.txt
+0x6f570480 body [0x6f570480, 0x6f57059f) 287B 82 insns -> .local/render-occup-w2/disasm_570480.txt
+FUN_6f56feb0(order-band) body [0x6f56feb0, 0x6f57018e) 734B 262 insns -> .local/render-occup-w2/disasm_56feb0.txt
+
+--- 0x6f56fba0 ownership census ---
+  E8 callers: ['0x6f56fe93', '0x6f57e114']
+  E9 tailjmp: NONE
+  dword refs (all sections): NONE
+  caller containers:
+    site 0x6f56fe93 -> container 0x6f56fd80
+      container 0x6f56fd80 census: E8=['0x6f4ae41e', '0x6f56d661', '0x6f56ec70'] E9=[] dword=NONE
+    site 0x6f57e114 -> container 0x6f57e100
+      container 0x6f57e100 census: E8=[] E9=[] dword=['.rdata:0x6f9b5894', '.rdata:0x6f9c77c0', '.rdata:0x6f9f81b4', '.rdata:0x6fa1bdd8', '.rdata:0x6fa41184']
+        .rdata ref 0x6f9b5894 -> vt base 0x6f9b5580 slot +0x314 -> COL 0x6fa92410 TD .?AVCAbilityCargoHold@@
+        .rdata ref 0x6f9c77c0 -> vt base 0x6f9c74ac slot +0x314 -> COL 0x6fa978f4 TD .?AVCAbilityBunker@@
+        .rdata ref 0x6f9f81b4 -> vt base 0x6f9f7ea0 slot +0x314 -> COL 0x6faa71b0 TD .?AVCAbilityEntangleCargo@@
+        .rdata ref 0x6fa1bdd8 -> vt base 0x6fa1bac4 slot +0x314 -> COL 0x6fab3628 TD .?AVCAbilityDevourCargo@@
+        .rdata ref 0x6fa41184 -> vt base 0x6fa40e70 slot +0x314 -> COL 0x6fabf1f4 TD .?AVCAbilityMeatCargo@@
+
+--- 0x6f570480 ownership census ---
+  E8 callers: ['0x6f4afa1e', '0x6f4c8ff1', '0x6f5325ce']
+  E9 tailjmp: NONE
+  dword refs (all sections): NONE
+  caller containers:
+    site 0x6f4afa1e -> container 0x6f4af930
+      container 0x6f4af930 census: E8=['0x6f4a1cd4', '0x6f4ae4a2'] E9=[] dword=NONE
+    site 0x6f4c8ff1 -> container 0x6f4c8fa0
+      container 0x6f4c8fa0 census: E8=[] E9=[] dword=['.rdata:0x6f9b4ccc', '.rdata:0x6f9b5120', '.rdata:0x6f9b5574', '.rdata:0x6f9d5434', '.rdata:0x6f9d5888']
+        .rdata ref 0x6f9b4ccc -> vt base 0x6f9b4894 slot +0x438 -> COL 0x6fa920b4 TD .?AVCAbilityAnimateDead@@
+        .rdata ref 0x6f9b5120 -> vt base 0x6f9b4ce8 slot +0x438 -> COL 0x6fa921d0 TD .?AVCAbilityCreepAnimateDead@@
+        .rdata ref 0x6f9b5574 -> vt base 0x6f9b513c slot +0x438 -> COL 0x6fa922f0 TD .?AVCAbilityItemAnimateDead@@
+        .rdata ref 0x6f9d5434 -> vt base 0x6f9d4ffc slot +0x438 -> COL 0x6fa9bed4 TD .?AVCAbilityResurrection@@
+        .rdata ref 0x6f9d5888 -> vt base 0x6f9d5450 slot +0x438 -> COL 0x6fa9bff4 TD .?AVCAbilityItemResurrection@@
+    site 0x6f5325ce -> container 0x6f5324e0
+      container 0x6f5324e0 census: E8=['0x6f5293df', '0x6f531812'] E9=[] dword=NONE
+
+FUN_6f56feb0 call list: ['0x6f56fec2->FUN_6f038ae0(host-fallback)', '0x6f56fed1->0x6f57b390', '0x6f56fed9->FUN_6f46f440(Unit_FindAbility)', '0x6f56fef1->FUN_6f044150(handle-pair-resolve)', '0x6f56ff8a->0x6f03b720', '0x6f56ffc3->FUN_6f044150(handle-pair-resolve)', '0x6f56ffdd->0x6f5712c0', '0x6f56fffc->0x6f570190', '0x6f57002c->0x6f635580', '0x6f570033->0x6f46e570', '0x6f57005e->0x6f46fbf0', '0x6f57007a->0x6f46f180', '0x6f57008f->0x6f66e630', '0x6f5700aa->0x6f685690', '0x6f5700e3->0x6f053660', '0x6f57010d->FUN_6f038ae0(host-fallback)', '0x6f570133->0x6f67e640', '0x6f57013b->0x6f675d60', '0x6f57014c->0x6f40a0a0', '0x6f570168->hide-stub(push0)', '0x6f57016f->0x6f64e750', '0x6f570176->0x6f3e4860', '0x6f57017d->0x6f676600']
+
+slot28 Acar call shape (from 0x6f3abb7d):
+  6f3abb7d  add      byte ptr [eax], al
+  6f3abb7f  cmp      dword ptr [ecx + 0x20], 0
+  6f3abb83  jne      0x6f3abdc8
+  6f3abb89  push     ebx
+  6f3abb8a  push     1
+  6f3abb8c  push     1
+  6f3abb8e  push     0
+  6f3abb90  push     1
+  6f3abb92  call     0x6f57b3b0
+  6f3abb97  push     eax
+  6f3abb98  mov      ecx, edi
+  6f3abb9a  call     0x6f46f440
+  6f3abb9f  mov      ebx, eax
+  6f3abba1  test     ebx, ebx
+  6f3abba3  je       0x6f3abdba
+  6f3abba9  mov      ecx, ebx
+  6f3abbab  call     0x6f037810
+  6f3abbb0  test     eax, eax
+  6f3abbb2  je       0x6f3abdba
+
+FUN_6f30e9a0 body [0x6f30e9a0, 0x6f30e9be) 30B 9 insns -> .local/render-occup-w2/
+  6f30e9a0  mov      ecx, 0xd
+  6f30e9a5  call     0x6f04efb0
+  6f30e9aa  mov      eax, dword ptr [eax + 0x10]
+  6f30e9ad  mov      ecx, dword ptr [eax + 8]
+  6f30e9b0  xor      eax, eax
+  6f30e9b2  cmp      dword ptr [ecx + 0x610], 1
+  6f30e9b9  sete     al
+  6f30e9bc  ret      
+  6f30e9bd  int3     
+
+slot28 FUN_6f34f3a0 site + following 12 insns:
+  6f3abc7c  call     0x6f34f3a0
+  6f3abc81  lea      edx, [ebp - 0x24]
+  6f3abc84  push     edx
+  6f3abc85  mov      ecx, dword ptr [eax + 0x3bc]
+  6f3abc8b  mov      eax, dword ptr [ecx + 0xb4]
+  6f3abc91  add      ecx, 0xb4
+  6f3abc97  call     dword ptr [eax + 0x10]
+  6f3abc9a  mov      eax, dword ptr [esi]
+  6f3abc9c  mov      ecx, esi
+  6f3abc9e  mov      eax, dword ptr [eax + 0x1c]
+  6f3abca1  call     eax
+  6f3abca3  mov      eax, dword ptr [esi]
+  6f3abca5  mov      ecx, esi
+
+L2 container 0x6f56fd80 upstream:
+  site 0x6f4ae41e -> container 0x6f4ae2d0
+    census: E8=[] dword=['.rdata:0x6f9c18e0']
+      .rdata ref 0x6f9c18e0 -> vt base 0x6f9c1520 slot +0x3c0 -> COL 0x6fa95c54 TD .?AVCAbilityBerserkerRage@@
+  site 0x6f56d661 -> container 0x6f56d4f0
+    census: E8=[] dword=['.rdata:0x6fa13a74']
+      .rdata ref 0x6fa13a74 -> vt base 0x6fa1365c slot +0x418 -> COL 0x6fab07bc TD .?AVCAbilityCargoDrop@@
+  site 0x6f56ec70 -> container 0x6f56ec30
+    census: E8=[] dword=['.rdata:0x6f9b5c80']
+      .rdata ref 0x6f9b5c80 -> vt base 0x6f9b58c0 slot +0x3c0 -> COL 0x6fa92478 TD .?AVCAbilityCargoDropInstant@@
+
+L2 container 0x6f4af930 upstream:
+  site 0x6f4a1cd4 -> container 0x6f4a1cb0
+    census: E8=[] dword=['.rdata:0x6f9c8ce0']
+      .rdata ref 0x6f9c8ce0 -> vt base 0x6f9c88f0 slot +0x3f0 -> COL 0x6fa97e78 TD .?AVCAbilityCannibalize@@
+  site 0x6f4ae4a2 -> container 0x6f4ae430
+    census: E8=[] dword=['.rdata:0x6f9c8cf0']
+      .rdata ref 0x6f9c8cf0 -> vt base 0x6f9c88f0 slot +0x400 -> COL 0x6fa97e78 TD .?AVCAbilityCannibalize@@
+
+L2 container 0x6f5324e0 upstream:
+  site 0x6f5293df -> container 0x6f5293a0
+    census: E8=[] dword=['.rdata:0x6f9e3bd4', '.rdata:0x6f9e4068', '.rdata:0x6f9e5364', '.rdata:0x6fa003ec']
+      .rdata ref 0x6f9e3bd4 -> vt base 0x6f9e37e4 slot +0x3f0 -> COL 0x6faa06f8 TD .?AVCAbilityRaiseDead@@
+      .rdata ref 0x6f9e4068 -> vt base 0x6f9e3c78 slot +0x3f0 -> COL 0x6faa0774 TD .?AVCAbilityCarrionScarabs@@
+      .rdata ref 0x6f9e5364 -> vt base 0x6f9e4f74 slot +0x3f0 -> COL 0x6faa0b10 TD .?AVCAbilityVengeance@@
+      .rdata ref 0x6fa003ec -> vt base 0x6f9ffffc slot +0x3f0 -> COL 0x6faa9e78 TD .?AVCAbilityItemRaiseDead@@
+  site 0x6f531812 -> container 0x6f5317a0
+    census: E8=[] dword=['.rdata:0x6f9e3be4', '.rdata:0x6f9e4078', '.rdata:0x6f9e5374', '.rdata:0x6fa003fc']
+      .rdata ref 0x6f9e3be4 -> vt base 0x6f9e37e4 slot +0x400 -> COL 0x6faa06f8 TD .?AVCAbilityRaiseDead@@
+      .rdata ref 0x6f9e4078 -> vt base 0x6f9e3c78 slot +0x400 -> COL 0x6faa0774 TD .?AVCAbilityCarrionScarabs@@
+      .rdata ref 0x6f9e5374 -> vt base 0x6f9e4f74 slot +0x400 -> COL 0x6faa0b10 TD .?AVCAbilityVengeance@@
+      .rdata ref 0x6fa003fc -> vt base 0x6f9ffffc slot +0x400 -> COL 0x6faa9e78 TD .?AVCAbilityItemRaiseDead@@
+
+FUN_6f57b390 head b86f726441c3 -> imm 0x4164726f (BE read 'Adro')
+
+CWorldFrameWar3 ctor FUN_6f35efb0 [0x6f35efb0,0x6f35fa7f) 2767B 531 insns; +0xb4 vtable writes: ['0x6f35f004->vt 0x6f98ddb8']
+  vt 0x6f98ddb8 -> COL 0x6fa86c34 TD .?AVCWorldFrameWar3@@
+  secondary vtable 0x6f98ddb8: COL 0x6fa86c34 fields sig=0 offset=0xb4 cd=0x0 TD=0x6fb8da98 CD=0x6fa86bec; extent: 9 slots
+
+PASS 11 FAIL 0
