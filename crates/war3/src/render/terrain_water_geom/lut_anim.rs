@@ -173,9 +173,11 @@ pub struct WaterAnimParams {
     pub min_xyz: [f32; 3],
     /// `+0x128..+0x130`：`(rateX, rateY, rateZ)`。
     pub rate_xyz: [f32; 3],
-    /// `+0x134`：U 轴是否往复（非零钳界翻向；零为 ±1.0 环绕）。
+    /// `+0x134`：U 轴是否往复（非零钳界翻向；零为 ±1.0 环绕。消费站 `FUN_6f715270`
+    /// 0x6f71532c——AUDIO-EV22⑤；语料 revX=revY=1 全行＝往复模式恒开、环绕模式零行
+    /// ——AUDIO-EV23⑤）。
     pub rev_x: bool,
-    /// `+0x138`：V 轴是否往复。
+    /// `+0x138`：V 轴是否往复（消费站 0x6f7153ed——AUDIO-EV22⑤；语料全行 1）。
     pub rev_y: bool,
     /// `+0x140`：帧纹理张数（`numTex`）。
     pub num_tex: i32,
@@ -194,11 +196,14 @@ pub struct WaterAnimState {
     pub v_off: f32,
     /// `+0x164`：当前 Z 偏移。
     pub z_off: f32,
-    /// `+0x168`：U 方向（`+1`／`-1`）。
+    /// `+0x168`：U 方向（`+1`／`-1`）＝U 滚动方向旗 int 全字非位域（init=1·仅往复模式
+    /// 钳界翻向写·写站 0x6f715391/0x6f7153b5·环绕模式不写——AUDIO-EV22⑤）。
     pub dir_x: i32,
-    /// `+0x16c`：V 方向（`+1`／`-1`）。
+    /// `+0x16c`：V 方向（`+1`／`-1`）＝V 滚动方向旗（同构·写站 0x6f71540e/0x6f715432
+    /// ——AUDIO-EV22⑤）。
     pub dir_y: i32,
-    /// `+0x170`：Z 方向（`+1`／`-1`）。
+    /// `+0x170`：Z 方向（`+1`／`-1`）＝Z 振荡方向旗（init=1·每帧超界翻向写·无 rev 门
+    /// ·写站 0x6f7152fd/0x6f715318——AUDIO-EV22⑤）。
     pub dir_z: i32,
     /// `+0x174`：累计时间（秒）。
     pub time_acc: f32,
@@ -207,6 +212,17 @@ pub struct WaterAnimState {
 }
 
 /// `FUN_6f715270` 单层水体帧动画步进：Z 振荡、U/V 往复或 ±1.0 环绕、纹理帧索引更新。
+///
+/// AUDIO-EV22⑤ 站级全形对齐（132 条·thiscall(ecx=ctx)·逐层环 edi=[ctx+0x310]·界
+/// [ctx+0x30c]·步长 0x17c）：Z 振荡臂＝dir（cvtdq2ps `[+rec+0x170]`）×rateZ（`[+0x130]`·dt）
+/// ＋`[+0x164]`→超 `maxZ[+0x118]` 钳且 `[+0x170]=-1`／低 `minZ[+0x124]` 钳且 `[+0x170]=+1`
+/// （无 rev 门）；U 臂＝revX 门（`[+0x134]` 站 0x6f71532c）往复模式同构钳界翻向／环绕模式
+/// ±1.0（`[0x6f950d8c]=1.0f` 实核）**不写方向旗**；V 臂同构；帧索引链＝t=`[+0x174]`+dt 存回·
+/// period=numTex`[+0x140]`/texRate`[+0x150]`·idx=(trunc(rem/period·numTex)+texOffset`[+0x14c]`)
+/// % numTex（cdq/idiv 有符号取余）；init 写站＝`FUN_6f743420`（`[ebp-0x118]`/`[ebp-0x114]`=1→
+/// `movq [rec+0x168],xmm0`＝**+0x168=+0x16c=1 常量**·`[rec+0x170]=1`·xorps 零对
+/// `[rec+0x15c,+0x160]`＝U/V 滚动位 init=0）＝三域 int 全字方向旗（勘正 R44「运行期状态位·
+/// 位语义」旧读法＝AUDIO-EV22⑤ 精化③）。本实现逐臂同构零行为改动。
 pub fn step_water_anim(params: &WaterAnimParams, st: &mut WaterAnimState, dt: f32) {
     let mut z = (st.dir_z as f32) * (params.rate_xyz[2] * dt) + st.z_off;
     if z > params.max_xyz[2] {

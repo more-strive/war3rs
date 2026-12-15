@@ -51,3 +51,11 @@
 - 验证（实际输出）：rustfmt --check CLEAN；cargo check -p war3 --lib EXIT=0；render_terrain_w13_e0300 **7/7**；render_terrain_water_e0300 **11/11**；render_shore_light_ribb_w17 **5/5**；terrain_water_table.rs blob/盘面纯 LF（602 行）。
 - 登记：e0134.md 消费注记③节／台账轮 51 节／tr-audio 前沿行 1:1（均 BLOBFILE 自 1254a30d HEAD blob 纯 LF·显式 --base 1254a30d）＋本记录追记。
 - 沿留移交（轮 52 起）：①R45 消费接口②三方向旗 lut_anim.rs 注记引用＝按需②EV22② fmt 截写勘误候选归其档裁定（仍开放）③Storm!578 内业＝Storm 域④轮 50 沿留①–④＝e0281 域⑤TR-HARNESS/E-0151/静音带接线归 game_client 等原样接转。
+
+## 续棒刀（轮 53·调度续棒注记，2026-12-16）
+- 避让与取号：续棒令收到时现读台账末节＝轮 52 为 E0281-REG-EV（AUDIO-ALERT2-EV 续棒窗·按名缓存条目体·a89c81a3）；其沿留①–⑤全归他域窗（e0326/e0303/0x6f75/e0250g/e0281）＝按续棒令不取＝取⑥转接件第一未闭＝**lut_anim.rs 三方向旗注记**（R45 消费接口②＝轮 51 沿留①·写码窗按需）＝取号轮 53 零撞号；开工 fetch HEAD=a89c81a3 与本窗文件面零交集。
+- 消费前查库核验：lut_anim.rs 零 AUDIO-EV22/EV23 引用（git grep 实证）＝本刀为首个消费落点；行为面（i32 ±1 方向旗·环绕臂不写旗·Z 恒写）与 AUDIO-EV22⑤ 逐臂一致＝轮 51「行为级已承载仅缺注记引用」判定兑现。
+- 消费落位：`crates/war3/src/render/terrain_water_geom/lut_anim.rs` blob 450→466 行·纯注记零行为＝WaterAnimParams.rev_x/rev_y 注（消费站＋语料全行 1）＋WaterAnimState.dir_x/dir_y/dir_z 注（int 全字非位域勘正 R44 位语义旧读法＋init=1＋写站四对逐钉·环绕不写）＋step_water_anim 注（FUN_6f715270 132 条站级全形三臂逐式＋帧索引链＋init 写站 movq [rec+0x168],xmm0 常量）＝e0134.md 消费注记 TERRAIN-WATER-TABLE2-W④ 节。
+- 验证（实际输出）：rustfmt --check CLEAN；cargo check -p war3 --lib EXIT=0；render_terrain_water_e0300 **11/11**；render_terrain_w13_e0300 **7/7**；render_shore_light_ribb_w17 **5/5**；lut_anim.rs blob/盘面纯 LF（466 行）。
+- 登记：e0134.md 消费注记④节／台账轮 53 节／tr-audio 前沿行 1:1（均 BLOBFILE 自 a89c81a3 HEAD blob 纯 LF·显式 --base a89c81a3）＋本记录追记。
+- 沿留移交（轮 54 起）：①EV22② fmt 截写勘误候选归其档裁定（仍开放·e0134 域）②Storm!578 内业＝Storm 域③轮 52 沿留①–⑤＝各域窗④TR-HARNESS/E-0151/静音带接线归 game_client 等原样接转。
