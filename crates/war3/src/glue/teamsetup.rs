@@ -448,6 +448,42 @@ pub fn team_popup_entries(
     out
 }
 
+/// StartGame 臂非法阵容三支判定（E-0338 S6「StartGame 臂收口」：`FUN_6f2dc570`＝网络槽门
+/// ＋TeamSetup getter 门→阵容走查 `FUN_6f287280`→`FUN_6f2820b0` 门→非法支取串＋
+/// `FUN_6f29e8f0` 弹窗 (0,0,0,4,0)＝不放行；合法支才清焦点位＋通知转发）。
+///
+/// 走查语义（S6 原文）：9 字节步长槽记录带，字节 `[+2]==2`＝占用计数、字节 `[+4]`＝队伍号、
+/// `==0xc`＝裁判队计数、跨队混杂位。三支非法（S6 原文序）：
+/// ①单占用（恰 1 占用槽）→ `NEED_MORE_THAN_ONE`；
+/// ②占用−裁判<2（非观战玩家不足 2）→ `NEED_AT_LEAST_TWO`；
+/// ③同队多占用（占用非观战玩家无跨队混杂＝全部同队）→ `NEED_MORE_TEAMS`。
+/// 返回值＝非法支取串键（三串指针 0x6f9830d8/`0x6f9830ec`/`0x6f983100` 与条件序按 S6 原文序
+/// 一一对应＝转录读法；串文本＝`GlobalStrings.fdf` `NEED_*` 三键）；`None`＝合法支放行。
+pub fn start_lineup_violation(slots: &[SlotRecord9B]) -> Option<&'static str> {
+    let occupied: Vec<&SlotRecord9B> = slots.iter().filter(|s| s.slot_status == 2).collect();
+    if occupied.len() == 1 {
+        return Some("NEED_MORE_THAN_ONE");
+    }
+    let referee_team = occupied
+        .iter()
+        .filter(|s| s.team == TEAM_OBSERVER_SENTINEL)
+        .count();
+    if occupied.len() - referee_team < 2 {
+        return Some("NEED_AT_LEAST_TWO");
+    }
+    let mut player_teams: Vec<u8> = occupied
+        .iter()
+        .filter(|s| s.team != TEAM_OBSERVER_SENTINEL)
+        .map(|s| s.team)
+        .collect();
+    player_teams.sort_unstable();
+    player_teams.dedup();
+    if player_teams.len() <= 1 {
+        return Some("NEED_MORE_TEAMS");
+    }
+    None
+}
+
 pub use crate::glue::slot_perm::{
     player_slot_control_enabled, player_slot_control_mask, PlayerSlotControl, SlotPermissionContext,
 };

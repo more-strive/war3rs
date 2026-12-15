@@ -779,6 +779,11 @@ pub(super) fn assemble_with_display_modes(
             "NETERROR_NOMAPSELECTED",
             "NETERROR_NOSAVEDGAMESELECTED",
             "ERROR_ID_GAMEFULL",
+            // E-0338 S6：StartGame 臂非法阵容三支取串（`GlobalStrings.fdf` `NEED_*`；串指针
+            // 0x6f9830d8/`0x6f9830ec`/`0x6f983100` → `FUN_6f090b00` 按名取串）。
+            "NEED_MORE_THAN_ONE",
+            "NEED_AT_LEAST_TWO",
+            "NEED_MORE_TEAMS",
         ] {
             menu.lan_error_strings.insert(key, resolve_str(key));
         }

@@ -413,6 +413,9 @@ fn e2e_t8_lmload_source_start_game_hands_off() {
     // 交接只在 StartGame 臂登记（屏 10 OK 只创房进大厅）。
     assert!(m.play_handoff.is_none());
 
+    // E-0338 S6 非法阵容门前置：solo 开局＝单占用支被拦（NEED_MORE_THAN_ONE 弹窗），
+    // 测试链先补一名占用玩家（槽 1 置电脑）再点开始。
+    admit_second_occupied(&mut m);
     click_test_control(&mut m, 11, "StartGameButton");
     // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R205）：屏 11 保持
     // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
@@ -563,6 +566,9 @@ fn e2e_t9_lmload_savedgame_formal_entry_reaches_world_initialized() {
         "屏 10 OK 只创房进大厅（交接只在 StartGame 臂）"
     );
 
+    // E-0338 S6 非法阵容门前置：solo 开局＝单占用支被拦（NEED_MORE_THAN_ONE 弹窗），
+    // 测试链先补一名占用玩家（槽 1 置电脑）再点开始。
+    admit_second_occupied(&mut m);
     click_test_control(&mut m, 11, "StartGameButton");
     // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R205）：屏 11 保持
     // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
@@ -769,6 +775,9 @@ fn e2e_t10_lmload_kind0_start_and_kind1_cancel_do_not_cross() {
     click_test_control(&mut m, 10, "OKButton");
     assert_eq!(m.rt.mgr.current, Some(11));
     assert_eq!(m.lan_chatroom.as_ref().unwrap().return_screen, 10);
+    // E-0338 S6 非法阵容门前置：solo 开局＝单占用支被拦（NEED_MORE_THAN_ONE 弹窗），
+    // 测试链先补一名占用玩家（槽 1 置电脑）再点开始。
+    admit_second_occupied(&mut m);
     click_test_control(&mut m, 11, "StartGameButton");
     // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R205）：屏 11 保持
     // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。
@@ -795,6 +804,19 @@ fn e2e_t10_lmload_kind0_start_and_kind1_cancel_do_not_cross() {
     );
 }
 
+/// E-0338 S6 非法阵容门测试前置：槽 1 置电脑占用并强制异队（≥2 非观战占用玩家且跨队混杂
+/// ＝合法支；带 meta 槽带可能全同队，须显式岔开）。
+fn admit_second_occupied(m: &mut crate::menuflow::runtime::MenuRuntime) {
+    let chat = m.lan_chatroom.as_mut().unwrap();
+    let host_team = chat.slots.first().map(|s| s.team).unwrap_or(0);
+    let other_team = if host_team == 0 { 1u8 } else { 0 };
+    if let Some(s) = chat.slots.get_mut(1) {
+        s.slot_status = 2;
+        s.is_computer = 1;
+        s.team = other_team;
+    }
+}
+
 /// COUNTDOWN-W R205（E-0341 事实③④ 消费）：StartGame 武装→屏 11 保持→tick 链
 /// 5..1 逐秒追加 `ChatTextArea`（TIMER_COUNTDOWN 语料形）＋tag2 到期事件带→
 /// 完成支切屏 1＋交接在案；武装中退房＝清防面（零交接零 pending＋tag2 拆防＋
@@ -814,6 +836,9 @@ fn e2e_t11_chatroom_countdown_arm_tick_complete_and_cancel_disarm() {
     assert_eq!(m.rt.mgr.current, Some(9));
     click_test_control(&mut m, 9, "PlayButton");
     assert_eq!(m.rt.mgr.current, Some(11));
+    // E-0338 S6 非法阵容门前置：solo 开局＝单占用支被拦（NEED_MORE_THAN_ONE 弹窗），
+    // 测试链先补一名占用玩家（槽 1 置电脑）再点开始。
+    admit_second_occupied(&mut m);
     click_test_control(&mut m, 11, "StartGameButton");
     assert_eq!(
         m.rt.mgr.current,
@@ -888,6 +913,8 @@ fn e2e_t11_chatroom_countdown_arm_tick_complete_and_cancel_disarm() {
     }
     click_test_control(&mut m2, 8, "CreateButton");
     click_test_control(&mut m2, 9, "PlayButton");
+    // E-0338 S6 非法阵容门前置：solo 开局＝单占用支被拦，先补一名占用玩家。
+    admit_second_occupied(&mut m2);
     click_test_control(&mut m2, 11, "StartGameButton");
     assert!(
         m2.lan_chatroom.as_ref().unwrap().countdown.armed,
@@ -1065,6 +1092,9 @@ fn e2e_t5_chatroom_chat_echo_start_and_escape() {
     click_test_control(&mut m, 8, "CreateButton");
     click_test_control(&mut m, 9, "PlayButton");
     assert_eq!(m.rt.mgr.current, Some(11));
+    // E-0338 S6 非法阵容门前置：solo 开局＝单占用支被拦（NEED_MORE_THAN_ONE 弹窗），
+    // 测试链先补一名占用玩家（槽 1 置电脑）再点开始。
+    admit_second_occupied(&mut m);
     click_test_control(&mut m, 11, "StartGameButton");
     // 倒计时武装后不再同批切屏（E-0341 事实④，COUNTDOWN-W R205）：屏 11 保持
     // 在场至 tick 链走完（5..1 逐秒追加 ChatTextArea＋播音），完成支切屏 1。

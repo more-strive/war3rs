@@ -55,7 +55,10 @@ pub fn handle_teamsetup_press_xy(
     x: f32,
     y: f32,
 ) -> Option<(usize, SlotMutation)> {
-    let host_h_px = (host.c[2] - host.c[0]).max(1.0);
+    // `FUN_6f29eac0` 翻向门比较域＝宿主底沿（E-0321 增补 Q3：`btn.bottom − popup_h > 0`
+    // 〔y-up UI 坐标，原点＝屏底〕⇒ 向下弹出；px-down 等价形＝host 底沿 − 按钮底沿 > menu_h。
+    // 旧承载误用窗宽 `host.c[2]−host.c[0]` 当比较域＝本窗勘正）。
+    let host_bottom_px = host.c[3];
     // 1. 已有展开的下拉菜单：优先消费点击（选一项或点外部关闭）。
     if let Some(popup) = ui.active_popup.take() {
         if point_in_rect(popup.menu_px, x, y) {
@@ -164,7 +167,7 @@ pub fn handle_teamsetup_press_xy(
                 kind,
                 btn_px,
                 ui_scale,
-                host_h_px,
+                host_bottom_px,
                 slots.len(),
                 adv_flags,
                 meta,

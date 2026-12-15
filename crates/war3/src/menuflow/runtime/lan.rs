@@ -330,6 +330,21 @@ impl MenuRuntime {
                 // ── 屏 11 GameChatroom：StartGame(0)→倒计时武装（E-0341 事实③④，
                 // COUNTDOWN-W R205）/ Cancel(1|4)→DAT_6fb69028（E-0323⑤）──
                 (11, 0) => {
+                    // E-0338 S6 StartGame 臂阵容走查门（`FUN_6f2dc570`：网络槽门＋TeamSetup getter
+                    // 门→阵容走查→非法支取串＋`FUN_6f29e8f0` 弹窗 (0,0,0,4,0)＝不武装倒计时；
+                    // 合法支才走下方武装面。前置「网络槽门 `FUN_6f30e890`」＝NONE 哨兵玩家记录门，
+                    // 产品无对应记录带面＝登记不承载）。
+                    if let Some(chat) = self.lan_chatroom.as_ref() {
+                        if let Some(key) =
+                            crate::glue::teamsetup::start_lineup_violation(&chat.slots)
+                        {
+                            println!(
+                                "LAN-START-LINEUP-BLOCK screen=11 key={key} (E-0338 S6 非法阵容三支)"
+                            );
+                            self.show_lan_error(key, None);
+                            continue;
+                        }
+                    }
                     let multi = self.lan_chatroom.as_ref().is_some_and(|c| c.multiplayer);
                     // 交接 game_type_flags 同源一次计算（E-0338 增补 LMLOAD-EV S3
                     // 双形表）：读档源 `return_screen==10` → `0x200` 字面＝存档局位

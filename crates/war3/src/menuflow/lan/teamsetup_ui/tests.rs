@@ -443,3 +443,53 @@ fn control_rect(template: &FrameTree, row: [f32; 4], name: &str) -> [f32; 4] {
         .unwrap_or_else(|| panic!("PlayerSlot 应含 {name}"));
     [row[0] + r[0], row[1] + r[1], row[0] + r[2], row[1] + r[3]]
 }
+
+/// `FUN_6f29eac0` 翻向门比较域（E-0321 增补 Q3；本窗勘正消费）：`btn.bottom−popup_h>0`
+/// 〔y-up，原点＝屏底〕⇒ 向下弹出；否则向上翻折。px-down 等价形＝host 底沿−按钮底沿>menu_h。
+/// 判别例：600×800 宿主、按钮底沿 580——旧承载（窗宽 600 当比较域）误翻向上，勘正后向下。
+#[test]
+fn teamcolor_popup_flip_gate_uses_host_bottom_domain() {
+    let Some(scene) = open_scene() else {
+        return;
+    };
+    let ui_scale = UiScale::from_host(&HOST);
+    // 向下支：按钮底沿 580（host 底沿 800−580=220 > menu_h）＝菜单顶沿贴按钮底沿。
+    let down = super::popup::build_popup(
+        0,
+        SlotPopupKind::Team,
+        [100.0, 550.0, 150.0, 580.0],
+        ui_scale,
+        HOST.c[3],
+        8,
+        0x648,
+        None,
+        &scene.chat.teamsetup_ui.strings,
+        &scene.chat.slots[0],
+        None,
+    );
+    assert!(
+        (down.menu_px[1] - 580.0).abs() < 1e-3,
+        "向下支＝菜单顶沿贴按钮底沿 menu={:?}",
+        down.menu_px
+    );
+    // 向上支：按钮底沿 790（800−790=10 < menu_h）＝菜单底沿贴按钮顶沿 760。
+    let up = super::popup::build_popup(
+        0,
+        SlotPopupKind::Team,
+        [100.0, 760.0, 150.0, 790.0],
+        ui_scale,
+        HOST.c[3],
+        8,
+        0x648,
+        None,
+        &scene.chat.teamsetup_ui.strings,
+        &scene.chat.slots[0],
+        None,
+    );
+    assert!(
+        (up.menu_px[3] - 760.0).abs() < 1e-3,
+        "向上支＝菜单底沿贴按钮顶沿 menu={:?}",
+        up.menu_px
+    );
+    assert!(up.menu_px[1] < 760.0, "菜单整体在按钮上方");
+}
