@@ -1,0 +1,22 @@
+[PASS] T0 Game.dll sha256 = e04d1716603c075e…b09d0c3a
+## T1 FUN_6f771125 体级＝CRT __security_check_cookie（E-0169 收口候选证实）
+[PASS] FUN_6f771125 cmp ecx,[0x6fb6a774]（__security_cookie 全局）＝ 3b 0d 74 a7 b6 6f
+[PASS] FUN_6f771125 jne +2（失败支）
+[PASS] FUN_6f771125 F3 C3 rep ret（MSVC 校验体返回形）
+[PASS] FUN_6f771125 失败支 jmp __report_gsfailure 机械解 = 0x6f771c63（实测 0x6f771c63）
+[PASS] （体界 0x6f771125..0x6f771133 = 0xF·下一函数起 0x6f771134）
+  体字节 0x10 窗: 3b0d74a7b66f7502f3c3e92f0b0000ff
+## T2 __security_cookie 全局 0x6fb6a774 同址 join（R390④ 序言）
+[PASS] FUN_6f355730 序言 mov eax,[0x6fb6a774]＝ a1 74 a7 b6 6f @0x6f355736（R390④ SEH cookie 写栈同址·实测 a174a7b66f）
+## T3 caller 尾调站复验（FUN_6f023240/FUN_6f355730）
+[PASS] FUN_6f023240（e0127 每路径恒触发） E8→FUN_6f771125 站 3 处: 0x6f02326c 0x6f0232b6 0x6f0232f1
+[PASS] FUN_6f355730（R390④ 站 0x6f355821） E8→FUN_6f771125 站 1 处: 0x6f355821
+## T4 FUN_6f056b10 注册核尾段四钉（e0338 S2 节在库销案级引用）
+[PASS] FUN_6f056b10 mov eax,[ebp+0xc]（送达码读站 @0x6f056c25·e0338 +0xc=送达码 join）
+[PASS] FUN_6f056b10 mov [edi+8],ebx（node+8=target 写站 @0x6f056c41·e0338 +8=target join）
+[PASS] FUN_6f056b10 inc [ebx+4]（target 引用计数++ 站 @0x6f056c2f·e0338 join）
+[PASS] FUN_6f056b10 尾 ret 0xc @0x6f056c5d（e0338「RET 0xc」join）
+[PASS] 体界 0x6f056b10+0x150=0x6f056c5f（336B·e0338 join·实测尾 0055）
+  FUN_6f056b10 收尾 call @0x6f056c54 机械解目标 = 0x6effc341（E-0141 名 FUN_6f0566b0 相邻 1 字节·插入收尾域·不裁决）
+
+## 结果: 14 PASS / 0 FAIL
