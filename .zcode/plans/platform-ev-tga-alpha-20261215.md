@@ -1,5 +1,25 @@
 # 任务记录：PLATFORM-EV TGA-ALPHA 装载域取证窗（2026-12-15）
 
+## 二轮（调度注记续棒）：TGA-ARMS 分发臂六体铺面（沿留①＋②③换证）
+
+按沿留序①铺面。查库先行：七体（FUN_6f055410/0x6f05504f/FUN_6f0552e0/FUN_6f055a20/FUN_6f0551e0/FUN_6f054ed0/FUN_6f055090）均无体级转录在库（仅一轮引用）。落定谳六件：
+
+- **FUN_6f055410（110 条全形）＝码 10/11 压缩装载臂** @tga.cpp:0xf8/0xfe/0x109：扩容旗→分配→Storm!265（thunk 0x6f12071e）tell−FUN_6f0551e0 尺寸==−1 门→Storm!269 读块→FUN_6f055220 展开→free→α 扩展
+- **FUN_6f055220（80 条全形）＝TGA 标准 RLE 解码核＝RLE 真身**：符号位分派游程 (bl&0x7F)+1/字面 bl+1；溢出报错 0xf7200077；完成尾 [this+0xA]−=8＝**格式码与 TGA imgtype 直通（10→2/11→3）**
+- **FUN_6f0552e0（38 条全形）＝码 1/9 二级分发**（<9→码 2 臂/≥9→RLE 臂；位 1∧码 1→FUN_6f054c60）
+- **FUN_6f055a20（17 条全形）＝bpp−α深度==0x18 自证门**＝16bpp 拒绝报错码 0xf720007c 实证
+- **FUN_6f0551e0（25 条全形）＝源流尺寸计算器**（0x12=18 头偏移；0x55555556=÷3）
+- **FUN_6f054c60（117 条全形）＝色映射→真彩展开核＝色映射真身**（[this+0x40] 表＋[this+0xB] origin 查表；尾段 [this+9]:=0x200；返 0 被丢弃）
+- **换证定谳**：e0046「RLE·色映射·16bpp 零证据」→**引擎三路径全有实现，产品结构化拒绝＝产品选择非引擎缺席**；格式码直通 TGA imgtype（1/2/3/9/10/11）
+- **FUN_6f195b50 旗 3 站（0x6f195ba8）＝位 0 扩容真身调用者**（一轮 ebx=1 悬案闭合）；旗语义＝位 0 扩容/位 1 色映射后处理；α 存在性出参（sete desc 低4位==0）；caller 恰 2 站 {0x6f195d66, 0x6f197fed}（业务名沿留）
+- 0x6f771a66=FF 25 thunk→MSVCR120!memcpy；分发器 FUN_6f054f60 恰 4 站 imm32 零
+
+探针 evidence/parsers/probe_tga_loader_dispatch_arms.py 53/53 ALL-GREEN 双跑逐字节同哈希 3c37bf4c70379cd1fb994286cf9f286b9bdd061f35fbf9d3d773fa7cbf763fe8（摘要 evidence/summaries/tga-loader-dispatch-arms-20261215.txt）；自纠 2 笔全探针钉值错（prologue 第 4 字节 F6、尾站 0x6f0552a8）。
+
+**沿留（三轮起）**：①FUN_6f055090/FUN_6f054ed0/头解析上游（[this+0x8/0x9/0xB/0xD/0xF/0x40] 域写入方）②FUN_6f195b50/195900 业务名 ③码 3 黑白解出后语义/码 4..8 臂 0x6f05504f 落点语义 ④Storm!265/269/271 Storm 侧语义（需切桥）⑤arg3≠0 死支候选运行期（他机）⑥e0046 沿留原样（war3.mpq 319 名直取/双后缀消费面）。
+
+验证：53/53 双跑同哈希；纯取证零码零 cargo 面；全量未跑（多窗口令）。
+
 ## 目标
 
 平台线（启动链·平台·资源装载）复活轮纯取证窗。本线无台账（四本台账不覆盖 tr-shell/tr-storm 轨，tr-storm 前沿行原文存证），按 INDEX-platform.md 索引未竟面＋查库空洞选题：**e0046.md 消费注记沿留①「FUN_6f0549c0 转换体逐字节（α 承载声明非转录）」**（TGA 装载域＝资源装载线管辖，零桥可做，小批快刀）。选题依据登记：INDEX-platform.md 资源装载节 TGA 条目「How to apply：TGA 沿留=FUN_6f0549c0 体级/…」；tr-storm.md 前沿行「最近一刀=STORM-EV」后本线静默 5 天。

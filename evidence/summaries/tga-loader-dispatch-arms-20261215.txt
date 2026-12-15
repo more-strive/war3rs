@@ -1,0 +1,55 @@
+PASS FUN_6f055410 线性 110 条 (got 110)
+PASS FUN_6f055410 prologue（55 8B EC F6=test 位0 门首字节）
+PASS 行号锚 0xf8/0xfe/0x109 三站
+PASS Storm!265 tell 站 0x6f055479 + 尺寸站 0x6f055482
+PASS tell−尺寸==−1 门 @0x6f055489
+PASS Storm!269 读块站 + RLE 展开站 0x6f0554e8
+PASS 压缩块 free 站 @0x6f0554fe
+PASS α 扩展尾站 0x6f055525
+PASS FUN_6f055410 尾 ret 4
+PASS FUN_6f055220 线性 80 条 (got 80)
+PASS 控制字节读站 @0x6f055256
+PASS 符号位分派 jns @0x6f05525c
+PASS 游程长 (bl&0x7F)+1 双站
+PASS 字面长 bl+1 @0x6f05528a
+PASS memcpy thunk 双站（游程 0x6f055273/字面 0x6f055296）
+PASS 像素计数尾站 @0x6f0552a8
+PASS 完成尾格式码 -=8 @0x6f0552b1（10→2/11→3）
+PASS 溢出报错 0xf7200077 @0x6f0552c3
+PASS FUN_6f055220 尾 ret 8
+PASS FUN_6f0552e0 线性 38 条 (got 38)
+PASS 码 9 分派门（<9→码 2 臂/≥9→RLE 臂）
+PASS 二级分发双站
+PASS 栈参位 1 色映射后处理旗 @0x6f055323
+PASS 码 1 色映射展开站 0x6f055330
+PASS FUN_6f0552e0 尾 ret 4
+PASS FUN_6f055a20 线性 17 条 (got 17)
+PASS desc 低4位提取 @0x6f055a27
+PASS bpp−α深度==0x18 门双站
+PASS 16bpp 分派报错 0xf720007c/0xf720007d 三站
+PASS Storm!465 报错站 @0x6f055a48
+PASS FUN_6f0551e0 线性 25 条 (got 25)
+PASS ÷3 魔法数 @0x6f0551e3
+PASS [this+0xF] 深度/[this+8] 基址/0x12 头偏移三站
+PASS min(深度/3, 8) 钳 @0x6f055204
+PASS [this+0xD] 维度读 @0x6f055207
+PASS FUN_6f054c60 线性 117 条 (got 117)
+PASS 行号锚 0x72/0x7c/0x7d 三站
+PASS 目标深度=α深度+24 @0x6f054c7e
+PASS 色映射表基址 [this+0x40] @0x6f054d12
+PASS 首索引 origin [this+0xB] 偏移双站
+PASS 查表 memcpy 站 @0x6f054d1c
+PASS [this+9]:=0x200 尾段 @0x6f054d8e
+PASS 色映射表清 @0x6f054d85
+PASS 返 0（调用方丢弃）@0x6f054d72
+PASS FUN_6f054f60 E8 恰 4 站 {0x6f02fa0f,0x6f195a14,0x6f195ba8,0x6f6f0364}
+PASS FUN_6f054f60 imm32 零
+PASS FUN_6f195b50 旗 3 站字节 6A 03 @0x6f195ba4
+PASS α 存在性出参 sete @0x6f195b9e
+PASS FUN_6f195b50 恰 2 站 {0x6f195d66,0x6f197fed} + imm32 零
+PASS FUN_6f195900 恰 1 站 0x6f195c7e + imm32 零
+PASS 0x6f771a66 = FF 25 thunk→0x6f94e468
+PASS IAT 0x6f94e468 == MSVCR120!memcpy
+PASS IAT 0x6f94e718 == Storm!265（tell 候选）
+tga-loader-dispatch-arms 探针 53/53 ALL-GREEN
+SHA256:3c37bf4c70379cd1fb994286cf9f286b9bdd061f35fbf9d3d773fa7cbf763fe8
