@@ -51,10 +51,10 @@ use war3::mpq::{crypt::CryptTable, Archive};
 use war3::soundinfo::animlookups::{AnimLookups, ANIM_LOOKUPS_PATH, ANIM_LOOKUPS_SHA256};
 use war3::soundinfo::splatkeys::{
     ext_cap5, fnv1, probe_cache_decay, splat_audio_label, storm590_hash, storm590_normalize,
-    SplatAudioOutcome, SplatDataTable, SplatEventKind, SplatKeysRegistry, DEFAULT_SOUND_EXT,
-    DEFAULT_WATER_EXT, FN_ARM, FN_ASSEMBLER, FN_CAPACITY_GROW, FN_CELL_CLEAR, FN_COLUMN_MAPPER,
-    FN_DB_OPEN, FN_FPT_GATE, FN_GET_OR_ADD, FN_GET_OR_CREATE, FN_GROW, FN_LAZY_BUCKETS,
-    FN_LAZY_HOST, FN_NODE_FACTORY, FN_QUERY, FN_RESERVE, FN_RESIZE, FN_RESOLVER,
+    FptGate, SplatAudioOutcome, SplatDataTable, SplatEventKind, SplatKeysRegistry,
+    DEFAULT_SOUND_EXT, DEFAULT_WATER_EXT, FN_ARM, FN_ASSEMBLER, FN_CAPACITY_GROW, FN_CELL_CLEAR,
+    FN_COLUMN_MAPPER, FN_DB_OPEN, FN_FPT_GATE, FN_GET_OR_ADD, FN_GET_OR_CREATE, FN_GROW,
+    FN_LAZY_BUCKETS, FN_LAZY_HOST, FN_NODE_FACTORY, FN_QUERY, FN_RESERVE, FN_RESIZE, FN_RESOLVER,
     FN_UBER_COLUMN_MAPPER, FN_WRITER, GET_OR_CREATE_CALL_GET_OR_ADD_SITE,
     GET_OR_CREATE_CALL_ORDINAL590_SITE, GROW_CACHE_THRESHOLD, GROW_NEW_BUCKETS, MASK_CAP,
     NODE_EXT1_OFFSET, NODE_EXT2_OFFSET, NODE_FIELDS_OFFSET, NODE_HASH_OFFSET, NODE_NAME_OFFSET,
@@ -1237,8 +1237,11 @@ fn splat_data_corpus_pins() {
 
 // ===== SPL/FPT 臂音频切片（e0279c 执行台②向量） =====
 
-/// 臂门序向量：SPLxWSL0→BigWaterStep／FPTxWSS0（门开）→WaterStep／NULL 零调／
-/// 表外码 INIT 调而未送达／未就绪返 0／位字 0x7f 拒 AWBS／FPT 门关零送达／查询 miss。
+/// 臂门序向量（AUDIO-SPLAT-W 契约＝E-0134④ 增补 AUDIO-EV14/16）：SPLxWSL0→
+/// BigWaterStep〔SPL 不检门：旗=0 门关仍直行〕／FPTxWSS0 旗=0 门开→WaterStep／
+/// FPT 旗=1 越门（门关）→WaterStep〔0x6f76475a jmp 0x6f764783 站级钉〕／FPT 旗=0
+/// 门关→零送达返 1〔0x6f764aac mov eax,1〕／NULL 零调／表外码 INIT 调而未送达／
+/// 未就绪返 0／位字 0x7f 拒 AWBS／查询 miss。
 #[test]
 fn spl_fpt_arm_audio_vectors() {
     let Some(table) = splat_data_table() else {
@@ -1249,7 +1252,12 @@ fn spl_fpt_arm_audio_vectors() {
     };
     let registry = load_registry(&table);
 
-    // SPLxWSL0→节点 AWBS→'BigWaterStep'（e0279c L46）
+    // SPLxWSL0→节点 AWBS→'BigWaterStep'（e0279c L46）；SPL 不检门＝旗=0 臂 SPL 走
+    // FUN_6f1859d0 比例因子（E-0134④ 增补 AUDIO-EV14 S6①），门关件显式给死
+    let closed_gate = FptGate {
+        arm_branch_flag: false,
+        record_mgmt_field: 0,
+    };
     assert_eq!(
         splat_audio_label(
             &registry,
@@ -1257,12 +1265,16 @@ fn spl_fpt_arm_audio_vectors() {
             SplatEventKind::Spl,
             "WSL0",
             0xffff_ffff,
-            true
+            closed_gate
         ),
         SplatAudioOutcome::Label("BigWaterStep"),
-        "SPLxWSL0→AWBS→BigWaterStep"
+        "SPLxWSL0→AWBS→BigWaterStep（SPL 不检门）"
     );
-    // FPTxWSS0（门开）→AWST→'WaterStep'
+    // FPTxWSS0 旗=0 门开（[AGILE_TYPE_DATA+0x124]≠0）→AWST→'WaterStep'
+    let open_gate = FptGate {
+        arm_branch_flag: false,
+        record_mgmt_field: 0x1,
+    };
     assert_eq!(
         splat_audio_label(
             &registry,
@@ -1270,12 +1282,16 @@ fn spl_fpt_arm_audio_vectors() {
             SplatEventKind::Fpt,
             "WSS0",
             0xffff_ffff,
-            true
+            open_gate
         ),
         SplatAudioOutcome::Label("WaterStep"),
-        "FPTxWSS0→AWST→WaterStep"
+        "FPTxWSS0 旗=0 门开→WaterStep"
     );
-    // FPT 门关→零送达
+    // FPT 旗=1 越门（0x6f76475a jmp 0x6f764783＝旗=1 臂直落查询，门关件不检）
+    let bypassed_gate = FptGate {
+        arm_branch_flag: true,
+        record_mgmt_field: 0,
+    };
     assert_eq!(
         splat_audio_label(
             &registry,
@@ -1283,10 +1299,23 @@ fn spl_fpt_arm_audio_vectors() {
             SplatEventKind::Fpt,
             "WSS0",
             0xffff_ffff,
-            false
+            bypassed_gate
+        ),
+        SplatAudioOutcome::Label("WaterStep"),
+        "FPT 旗=1 越门→WaterStep"
+    );
+    // FPT 旗=0 门关→零送达返 1（站 0x6f764aac mov eax,1）
+    assert_eq!(
+        splat_audio_label(
+            &registry,
+            &anim,
+            SplatEventKind::Fpt,
+            "WSS0",
+            0xffff_ffff,
+            closed_gate
         ),
         SplatAudioOutcome::FptGateClosed,
-        "FPT 门关零送达"
+        "FPT 旗=0 门关零送达"
     );
     // 标签 NULL→零调用解析器（DBL0 行 Sound=NULL）
     assert_eq!(
@@ -1296,7 +1325,7 @@ fn spl_fpt_arm_audio_vectors() {
             SplatEventKind::Spl,
             "DBL0",
             0xffff_ffff,
-            true
+            closed_gate
         ),
         SplatAudioOutcome::SoundExtNull,
         "标签 NULL 零调解析器"
@@ -1309,14 +1338,21 @@ fn spl_fpt_arm_audio_vectors() {
             SplatEventKind::Spl,
             "INIT",
             0xffff_ffff,
-            true
+            closed_gate
         ),
         SplatAudioOutcome::UnknownCode,
         "表外码 INIT 调而未送达"
     );
     // 类别字 0x7f（bit7 清）→AWBS 被首字 'A' 门拒
     assert_eq!(
-        splat_audio_label(&registry, &anim, SplatEventKind::Spl, "WSL0", 0x7f, true),
+        splat_audio_label(
+            &registry,
+            &anim,
+            SplatEventKind::Spl,
+            "WSL0",
+            0x7f,
+            closed_gate
+        ),
         SplatAudioOutcome::ParserGateRejected,
         "位字 0x7f 拒 AWBS"
     );
@@ -1328,7 +1364,7 @@ fn spl_fpt_arm_audio_vectors() {
             SplatEventKind::Spl,
             "ZZZZ",
             0xffff_ffff,
-            true
+            closed_gate
         ),
         SplatAudioOutcome::NoNode,
         "查询 miss"
@@ -1343,7 +1379,7 @@ fn spl_fpt_arm_audio_vectors() {
             SplatEventKind::Spl,
             "MISS0",
             0xffff_ffff,
-            true
+            closed_gate
         ),
         SplatAudioOutcome::NodeNotReady,
         "节点未就绪返 0"

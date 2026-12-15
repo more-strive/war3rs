@@ -6,7 +6,8 @@
 //! Storm!590 normalize 前置＋名门 fold 两面 gate 落码，消费注记十四）、AUDIO-W14
 //! count 面注记对齐窗（2026-12-12，注记级零行为，消费注记十五）、AUDIO-W15 缺省
 //! 支面注记消费窗（2026-12-12，注记级零行为＝负缓存承载注记＋Water 标签递归作名
-//! 面未承载登记，消费注记十六）。
+//! 面未承载登记，消费注记十六）、AUDIO-SPLAT-W FPT 使能门真值来源接线窗（2026-12-15
+//! ＝E-0134④ 增补 AUDIO-EV14/16 消费：[`FptGate`] 值形承载＋旗=0 臂门检位置对齐）。
 //!
 //! ① 定位：SPL/FPT 事件臂（`FUN_6f7646d0`）以贴花名查询注册表取 `CSplatKeys` 节点，
 //!    经 ext2（Sound 侧）判读送解析器 `FUN_6f33b210` 查 AnimLookups 标签——水面足迹
@@ -100,9 +101,14 @@
 //!    - **四 dword 域语义未定谳**（E-0293 未决3：interval 对/ARGB 对字段名）——
 //!      [`SplatKeysRegistry::write_loaded`] 以显式入参承载，装载侧真实取值归
 //!      内容文件解析（未领）。
-//!    - **FPT 使能门 `FUN_6f76e7d0` 真体条件未证**（执行台桩控门开/门关两形）——
-//!      [`splat_audio_label`] 以显式布尔承载；门检位置未证（本实现前置，结果同为
-//!      零送达）；就绪门/NULL 门双败序未证（本实现先就绪门）。
+//!    - ~~FPT 使能门 `FUN_6f76e7d0` 真体条件未证~~＝**AUDIO-SPLAT-W 已闭（E-0134④
+//!      增补 AUDIO-EV14①③④＋EV16③④）**：门真值＝该格覆载类型记录
+//!      `AGILE_TYPE_DATA`（fourCC 注册表查询体 `FUN_6f7274a0`）`+0x124` 管理对象/
+//!      句柄域**非零**（[`FptGate`] 值形）；门检位置＝装载体头段**旗=0 臂**（站
+//!      0x6f76476b，查询前；旗=1 臂 `0x6f76475a jmp 0x6f764783` 直落查询＝越门，
+//!      [`FptGate`] 承载）；门关退出＝零送达**返 1**（站 0x6f764aac mov eax,1，与
+//!      `+0x3c` 未就绪 xor eax,eax 返 0 两出口分立）；SPL 不检门。就绪门/NULL 门
+//!      双败序未证（本实现先就绪门）。
 //!    - 事件名→贴花名的裁剪归分派器 `FUN_6f765130`（执行台以已裁名直调臂，
 //!      `e0279c_bench_events.py` L139）；本模块入口收已裁名。
 
@@ -811,12 +817,41 @@ impl SplatDataTable {
     }
 }
 
-/// SPL/FPT 事件族（分派器 `FUN_6f765130` 魔数臂；FPT 臂另有使能门）。
+/// FPT 臂头段使能态载体（AUDIO-SPLAT-W 落码；E-0134④ 增补 AUDIO-EV14①③④＋
+/// EV16③④）。
+///
+/// 引擎两件：**臂支旗**＝装载体头段旗 `[ebp-0x44]`，`1 ⟺ FUN_6f76e630({x,y,z})≠0 ∧
+/// 可行走覆载高度>贴图 z`（comiss+jbe 站 0x6f76473c/740，≤ 含 NaN/无序→0）；**门
+/// 真值**＝`FUN_6f76e7d0`（13B 蹦床，装载体站 0x6f76476b＝消费者全引擎唯一）→
+/// `FUN_6f72e520`（格索引−1 早退返 0→商/余分解）→`FUN_6f72e560`（商/余界门→格
+/// 记录 rec+0xc 位 2 清〔变体旗〕→rec'+8 低 nibble→[terrain+0xf4] 16B id 表）→
+/// `FUN_6f7274a0`（AGILE_TYPE_DATA 类型注册表查询体，fourCC 键）→
+/// **[AGILE_TYPE_DATA+0x124] 非零**＝门开（管理对象/句柄域；E-0134④ SPN 支同
+/// offset 对合）。头段使能判定＝旗=1 越门直落查询（`0x6f76475a jmp 0x6f764783`
+/// 站级钉）；旗=0 臂 FPT 须门开否则零送达返 1；SPL 不检门。产品不挂地形引擎，
+/// 两件均由调用方显式供给（接线归 game_client 窗）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FptGate {
+    /// 臂支旗 `[ebp-0x44]`（可行走覆载高度>贴图 z；旗=1 越门）。
+    pub arm_branch_flag: bool,
+    /// 门真值原值＝覆载类型记录 `AGILE_TYPE_DATA` `+0x124` 域（管理对象/句柄域；
+    /// 非零＝门开）。
+    pub record_mgmt_field: u32,
+}
+
+impl FptGate {
+    /// 头段使能判定：旗=1 越门；旗=0 须门真值非零（E-0134④ 增补 AUDIO-EV14①③）。
+    pub const fn passes(self) -> bool {
+        self.arm_branch_flag || self.record_mgmt_field != 0
+    }
+}
+
+/// SPL/FPT 事件族（分派器 `FUN_6f765130` 魔数臂；FPT 臂头段旗=0 臂另有使能门）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SplatEventKind {
     /// `SPL` 臂。
     Spl,
-    /// `FPT` 臂（`FUN_6f76e7d0` 使能门受检）。
+    /// `FPT` 臂（头段旗=0 臂过 `FUN_6f76e7d0` 使能门；旗=1 越门＝[`FptGate`]）。
     Fpt,
 }
 
@@ -825,7 +860,9 @@ pub enum SplatEventKind {
 pub enum SplatAudioOutcome<'a> {
     /// 命中：AnimLookups 标签（如 AWBS→"BigWaterStep"）。
     Label(&'a str),
-    /// FPT 使能门关（`FUN_6f76e7d0`；执行台「门关→零送达」）。
+    /// FPT 使能门关（头段旗=0 臂 `FUN_6f76e7d0` 门关＝[`FptGate::record_mgmt_field`]
+    /// 为 0）→引擎零送达**返 1**（站 0x6f764aac mov eax,1，E-0134④ 增补 AUDIO-EV14①；
+    /// 与 [`SplatAudioOutcome::NodeNotReady`]〔`+0x3c` 未就绪返 0〕两出口分立）。
     FptGateClosed,
     /// 注册表查询 miss（惰建早退/异名/同名异串哈希碰撞〔双门拒，增补㉑① V10〕；
     /// `FUN_6f76a410` 返 0）。
@@ -843,27 +880,37 @@ pub enum SplatAudioOutcome<'a> {
 
 /// SPL/FPT 臂音频切片（`FUN_6f7646d0` 尾消费面：查询→就绪门→"NULL" 门→首字门→查表）。
 ///
+/// **头段使能判定（AUDIO-SPLAT-W 落码；E-0134④ 增补 AUDIO-EV14①③ 站级）**：旗=1
+/// 臂 `0x6f76475a jmp 0x6f764783` 直落查询＝**越门**；旗=0 臂 FPT 须过 `FUN_6f76e7d0`
+/// 门（站 0x6f76476b，查询前）门关退出＝零送达返 1（站 0x6f764aac）；SPL 不检门——
+/// [`FptGate`] 以臂支旗＋门真值二件承载该判定。
+///
 /// **Water 标签递归作名面＝未承载登记**（增补㉔②，AUDIO-W15 注记级零行为）：引擎
-/// 臂尾就绪后另有臂支旗门（`[ebp-0x44]`，行级触发条件＝E-0134④ 域沿留定性）→
-/// ext1 空检→**查询#2＝Water 标签（ext1）作名**→parser#2→`+0x3c` 门#2→几何→
-/// "NULL" 门→送达（ext2 从不作名查询；缺省 ext 字面值可经标签递归成为注册名＝
-/// D5/D6——语料可达面 Water="NULL"×2 FWR0/FWR1、SUCK 不可达＝增补㉔③）。本实现
-/// 止于首查节点 ext2 判读（二查承接需臂支旗显式输入＋递归查询域；行级触发条件
-/// 不在档不造）＝登记零承载零行为；臂流接线归 game_client 接线窗。
+/// 臂尾就绪后另有臂支旗门（`[ebp-0x44]`，行级触发条件已定谳＝可行走覆载高度>贴图
+/// z〔E-0134④ 增补 AUDIO-EV14①；NaN/无序→0〕）→ext1 空检→**查询#2＝Water 标签
+/// （ext1）作名**→parser#2→`+0x3c` 门#2→几何→"NULL" 门→送达（ext2 从不作名查询；
+/// 缺省 ext 字面值可经标签递归成为注册名＝D5/D6——语料可达面 Water="NULL"×2
+/// FWR0/FWR1、SUCK 不可达＝增补㉔③）。本实现止于首查节点 ext2 判读（二查承接的
+/// 递归查询域/臂尾几何面仍未取证不造；臂支旗输入已由 [`FptGate`] 承载）＝登记零
+/// 承载零行为；臂流接线归 game_client 接线窗。
 ///
 /// 入参：注册表、AnimLookups 表、事件族、**已裁贴花名**（分派器产物）、显式类别位字
-/// （`DAT_6fb694a4`）、FPT 使能门态。**三门分立**：解析器首字门复用
-/// [`parser_gate_open`]；b890 通道门与播放总门归 `animlookups::channel_gate`／
-/// `AudioDirector`（不合并）。装载期**不调用**（禁止遍播贴花音）。
+/// （`DAT_6fb694a4`）、FPT 臂头段使能态（[`FptGate`]＝臂支旗〔可行走覆载高度>贴图 z〕
+/// ＋门真值〔覆载类型记录 `AGILE_TYPE_DATA` `+0x124` 域，非零＝开〕；两件均由地形域
+/// 调用方显式供给）。**三门分立**：解析器首字门复用 [`parser_gate_open`]；b890 通道
+/// 门与播放总门归 `animlookups::channel_gate`／`AudioDirector`（不合并）。装载期
+/// **不调用**（禁止遍播贴花音）。
 pub fn splat_audio_label<'a>(
     registry: &'a SplatKeysRegistry,
     table: &'a AnimLookups,
     kind: SplatEventKind,
     decal_name: &str,
     word: u32,
-    fpt_gate_open: bool,
+    fpt_gate: FptGate,
 ) -> SplatAudioOutcome<'a> {
-    if kind == SplatEventKind::Fpt && !fpt_gate_open {
+    // 头段使能判定（站序 0x6f76476b < 0x6f764783 push esi＝查询前；旗=1 越门＝
+    // [`FptGate::passes`]；SPL 不进此门）。
+    if kind == SplatEventKind::Fpt && !fpt_gate.passes() {
         return SplatAudioOutcome::FptGateClosed;
     }
     let Some(node) = registry.query(decal_name) else {
