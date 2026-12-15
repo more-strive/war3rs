@@ -1,0 +1,38 @@
+sha256 b746097dcad28dd5fc204fa4725df4e5a18b3ad78293b98c50cd5777e24accab
+== 基准 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS base-sha 
+
+== 面① CTestGameSetup 六弟臂 ==
+PASS c1-preload-call case1 FUN_6f2846e0 call FUN_6f284590（[this+0x128] 预载）
+PASS c1-dat69028 case1 DAT_6fb69028=2（待切屏选择器）
+PASS c1-notify-key case1 通知键 0x40090081（edx=5 送达码）
+PASS c1-flag-set case1 [this+0x258]=1
+PASS c2-unreg-7d case2 注销键 0x4009007d
+PASS c2-emit-7e case2 发射键 0x4009007e（edx=3 送达码）
+PASS c3-unreg-7e case3 注销键 0x4009007e
+PASS c3-emit-7f case3 发射键 0x4009007f（edx=4 送达码）
+PASS c4-unreg-7f case4 注销键 0x4009007f
+PASS c4-prefcall case4 call FUN_6f280310（偏好槽 0xd 旗写·or 0x80/0x40）
+PASS c5-unreg-81 case5 注销键 0x40090081
+PASS c5-flag-clr case5 [this+0x258]=0
+PASS c1-preload-key FUN_6f284590 预载体用 0x40090073（会话已建立键）
+
+== 面② BN 面板 13 case 映射 ==
+PASS f2-table 13 路跳表 0x6f2d0c00 全表
+case0→FUN_6f2cc9f0(0) 建局臂 arg0 / case5→FUN_6f2dd550 过滤臂→建局臂(1)
+PASS f2-case1 case1→FUN_6f2c8af0 透传
+PASS f2-case2 case2→FUN_6f2db440 透传
+PASS f2-case3 case3→FUN_6f2cf860 透传
+PASS f2-case4 case4→FUN_6f2ce270 透传
+PASS f2-case6 case6→FUN_6f2d3f90 透传
+PASS f2-case7 case7→FUN_6f2d3670 透传
+PASS f2-case8 case8→FUN_6f2d4f70 透传
+PASS f2-case9-keys case9 偏好键 0x6f9793c8/0x6f9793dc→FUN_6f3222b0([this+0x180])
+PASS f2-case11-or case11 or [0x6fb662e8],1（DAT_6fb662e8 旗）
+PASS f2-case10-hide case10 vt+0xd0 HIDE→FUN_6f2aee60
+
+== 面③④ 照录维持＝零改 ==
+PASS f34-nochange FUN_6f280690 11603B 其余面（E-0266② 收窄维持）＋R392①④＋R405 五项照录零改
+
+PASS 26 FAIL 0
