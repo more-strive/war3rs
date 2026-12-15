@@ -1,0 +1,2643 @@
+occup-order-ev-cargo zero-bridge probe (OCCUP-ORDER-EV·render ledger w44 R109·E-0264 增补十)
+dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+pin stations: 424  PASS 424 FAIL 0
+
+## A. Adro class identification
+imm/dword 0x4164726f (BE read 'Adro') all-section sites: ['.text:0x6f57b391', '.text:0x6f57e581', '.text:0x6f58bd3d', '.text:0x6f8986e8', '.text:0x6f8a9c59']
+ASCII "Adro" occurrences in all sections: 0 (no string-keyed factory table)
+FUN_6f57e580 dword refs (all sections): ['.rdata:0x6fa13678']
+vtable base 0x6fa1365c (slot 0x6fa13678 = base+0x1c): COL 0x6fab07bc offset=0x0 TD=.?AVCAbilityCargoDrop@@ extent=267 slots
+base chain: .?AVCAbilityCargoDrop@@ -> .?AVCAbilitySimpleSpell@@ -> .?AVCAbilitySpell@@ -> .?AVCAbilityButton@@ -> .?AVCPower@@ -> .?AVCAbilityInterfaced@@ -> .?AVCAbility@@ -> .?AVCUnitRefList@@ -> .?AVCAgentWar3@@ -> .?AVCAgent@@ -> .?AVCObserver@@ -> .?AVTRefCnt@@
+  .?AVCAbilityCargoDrop@@        vt=0x6fa1365c n=267  vt+0xc=0x6f587430 vt+0x1c=0x6f57e580 vt+0x308=0x6f589260 vt+0x348=0x6f418180 vt+0x3cc=0x6f418230 vt+0x3d0=0x6f418270
+  .?AVCAbilitySimpleSpell@@      vt=0x6f9981b4 n=267  vt+0xc=0x6f4082a0 vt+0x1c=0x6f3fd100 vt+0x308=0x6f409480 vt+0x348=0x6f418180 vt+0x3cc=0x6f418230 vt+0x3d0=0x6f418270
+  .?AVCAbilitySpell@@            vt=0x6f997dbc n=249  vt+0xc=0x6f408360 vt+0x1c=0x6f3fd110 vt+0x308=0x6f409480 vt+0x348=0x6f418180 vt+0x3cc=0x6f418250 vt+0x3d0=0x6f418290
+  .?AVCAbilityButton@@           vt=0x6f997a60 n=210  vt+0xc=0x6f4065e0 vt+0x1c=0x6f3fcde0 vt+0x308=0x6f409480 vt+0x348=- vt+0x3cc=- vt+0x3d0=-
+  .?AVCPower@@                   vt=0x6f9962b4 n=194  vt+0xc=0x6f021bb0 vt+0x1c=0x6f3fd290 vt+0x308=- vt+0x348=- vt+0x3cc=- vt+0x3d0=-
+  .?AVCAbilityInterfaced@@       vt=0x6f995fa8 n=190  vt+0xc=0x6f021bb0 vt+0x1c=0x6f3fcea0 vt+0x308=- vt+0x348=- vt+0x3cc=- vt+0x3d0=-
+  .?AVCAbility@@                 vt=0x6f9957ec n=189  vt+0xc=0x6f021bb0 vt+0x1c=0x6f3fccd0 vt+0x308=- vt+0x348=- vt+0x3cc=- vt+0x3d0=-
+
+## A2. CAbility family survey of vt+0x348/0x3cc/0x3d0 (class count by slot triple)
+CAbility* classes: 493
+  348=0x0        3cc=0x0        3d0=0x0        -> 168 classes
+        (e.g. .?AVCAbility@@, .?AVCAbilityInterfaced@@, .?AVCAbilityAcolyteHarvest@@, .?AVCAbilityAlarm@@)
+  348=0x6f3dca80 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityQueue@@)
+  348=0x6f3dfda0 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityNeutralInteract@@)
+  348=0x6f3dff70 3cc=0x0        3d0=0x0        ->   5 classes
+        (e.g. .?AVCAbilityNeutralSpell@@, .?AVCAbilityNeutralG2L@@, .?AVCAbilityNeutralL2G@@, .?AVCAbilityNeutralDetectAoe@@)
+  348=0x6f3ff4b0 3cc=0x0        3d0=0x0        ->  10 classes
+        (e.g. .?AVCAbilityAura@@, .?AVCAbilityAuraRegenLife@@, .?AVCAbilityAuraRegenMana@@, .?AVCAbilityAuraBlightRegen@@)
+  348=0x6f40c840 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityBuildInProgress@@)
+  348=0x6f40c900 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityInProgress@@)
+  348=0x6f418140 3cc=0x6f418230 3d0=0x6f418270 ->   3 classes
+        .?AVCAbilityModalSpell@@
+        .?AVCAbilityAutoTargetSpell@@
+        .?AVCAbilityRangerArrow@@
+  348=0x6f418150 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityRenew@@
+  348=0x6f418160 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityRepair@@
+  348=0x6f418170 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityRestoration@@
+  348=0x6f418180 3cc=0x6f418230 3d0=0x6f418270 -> 178 classes
+        .?AVCAbilitySimpleSpell@@
+        .?AVCAbilityBlightPlacement@@
+        .?AVCAbilityClosestTargetSpell@@
+        .?AVCAbilityDetectAoe@@
+        .?AVCAbilityFarSight@@
+        .?AVCAbilityItemDetectByBuff@@
+        .?AVCAbilityItemDetectAoe@@
+        .?AVCAbilityMassTeleport@@
+        .?AVCAbilityDarkSummoning@@
+        .?AVCAbilityItemTeleport@@
+        .?AVCAbilityItemTownPortal@@
+        .?AVCAbilityItemRecall@@
+        .?AVCAbilityClusterRockets@@
+        .?AVCAbilityHealingSpray@@
+        .?AVCAbilityAcidBomb@@
+        .?AVCAbilityTransmute@@
+        .?AVCAbilityAnimateDead@@
+        .?AVCAbilityCreepAnimateDead@@
+        .?AVCAbilityItemAnimateDead@@
+        .?AVCAbilitySoulPreservation@@
+        .?AVCAbilityDarkPortal@@
+        .?AVCAbilityFingerOfDeath@@
+        .?AVCAbilityRainOfChaos@@
+        .?AVCAbilityChannel@@
+        .?AVCAbilityBanish@@
+        .?AVCAbilityBlackArrowSpell@@
+        .?AVCAbilityBlink@@
+        .?AVCAbilityBlizzard@@
+        .?AVCAbilityRainOfFire@@
+        .?AVCAbilityCarrionSwarm@@
+        .?AVCAbilityBreathOfFire@@
+        .?AVCAbilityBreathOfFrost@@
+        .?AVCAbilitySilence@@
+        .?AVCAbilityChainLightning@@
+        .?AVCAbilityPossession@@
+        .?AVCAbilityPossessionTwo@@
+        .?AVCAbilityItemCommand@@
+        .?AVCAbilityCharm@@
+        .?AVCAbilityControlMagic@@
+        .?AVCAbilityCloudOfFog@@
+        .?AVCAbilityDecouple@@
+        .?AVCAbilityCripple@@
+        .?AVCAbilityCyclone@@
+        .?AVCAbilityItemRestore@@
+        .?AVCAbilityItemRestoreAoe@@
+        .?AVCAbilityResurrection@@
+        .?AVCAbilityItemResurrection@@
+        .?AVCAbilityBattleRoar@@
+        .?AVCAbilitySacrificialLamb@@
+        .?AVCAbilityUnstableConcoction@@
+        .?AVCAbilitySentinel@@
+        .?AVCAbilityShadowStrike@@
+        .?AVCAbilityShockwave@@
+        .?AVCAbilitySleep@@
+        .?AVCAbilityDarkConversion@@
+        .?AVCAbilitySoulTrap@@
+        .?AVCAbilityItemSpeed@@
+        .?AVCAbilityItemSpeedAoe@@
+        .?AVCAbilitySpellShield@@
+        .?AVCAbilitySpellShieldAoe@@
+        .?AVCAbilitySpiritLink@@
+        .?AVCAbilityStampede@@
+        .?AVCAbilityStasisTrap@@
+        .?AVCAbilityItemBuild@@
+        .?AVCAbilityDispelMagic@@
+        .?AVCAbilityDisenchant@@
+        .?AVCAbilityDetonate@@
+        .?AVCAbilityPurge@@
+        .?AVCAbilityCargoHoldDeath@@
+        .?AVCAbilityItemDispelAoe@@
+        .?AVCAbilityItemDispelChain@@
+        .?AVCAbilityItemCureAoe@@
+        .?AVCAbilityAttributeMod@@
+        .?AVCAbilityAgilityMod@@
+        .?AVCAbilityIntelligenceMod@@
+        .?AVCAbilityStrengthMod@@
+        .?AVCAbilityTome@@
+        .?AVCAbilityAttackMod@@
+        .?AVCAbilityLevelMod@@
+        .?AVCAbilityMaxLifeMod@@
+        .?AVCAbilityMaxManaMod@@
+        .?AVCAbilityExperienceMod@@
+        .?AVCAbilityItemGiveGold@@
+        .?AVCAbilityItemGiveLumber@@
+        .?AVCAbilityRebirth@@
+        .?AVCAbilityItemVampirePotion@@
+        .?AVCAbilityItemRandomItem@@
+        .?AVCAbilityItemHeal@@
+        .?AVCAbilityItemHealAoe@@
+        .?AVCAbilityRejuvination@@
+        .?AVCAbilityRegeneration@@
+        .?AVCAbilityItemFlyingCarpet@@
+        .?AVCAbilityLightningPurge@@
+        .?AVCAbilityTankLoadPilot@@
+        .?AVCAbilityTaunt@@
+        .?AVCAbilityThunderBolt@@
+        .?AVCAbilityCreepThunderBolt@@
+        .?AVCAbilityFireBolt@@
+        .?AVCAbilityFrostNova@@
+        .?AVCAbilityThunderClap@@
+        .?AVCAbilityStomp@@
+        .?AVCAbilityCreepThunderClap@@
+        .?AVCAbilitySummonFactory@@
+        .?AVCAbilityTornado@@
+        .?AVCAbilityVoodoo@@
+        .?AVCAbilityMonsoon@@
+        .?AVCAbilityUnholyFrenzy@@
+        .?AVCAbilityUnsummon@@
+        .?AVCAbilityWard@@
+        .?AVCAbilityItemMonsterLure@@
+        .?AVCAbilityCargoDrop@@
+        .?AVCAbilityCargoLoad@@
+        .?AVCAbilityItemDamageAoe@@
+        .?AVCAbilityDeathAndDecay@@
+        .?AVCAbilityDarkRitual@@
+        .?AVCAbilityDeathPact@@
+        .?AVCAbilitySteal@@
+        .?AVCAbilityAbsorb@@
+        .?AVCAbilityItemDefenseAoe@@
+        .?AVCAbilityDevour@@
+        .?AVCAbilityCreepDevour@@
+        .?AVCAbilityEnsnare@@
+        .?AVCAbilityItemWeb@@
+        .?AVCAbilityEntanglingRoots@@
+        .?AVCAbilityDevourMagic@@
+        .?AVCAbilityDoom@@
+        .?AVCAbilityDrain@@
+        .?AVCAbilityDrunkenHaze@@
+        .?AVCAbilityEarthquake@@
+        .?AVCAbilityEatTree@@
+        .?AVCAbilityGrabTree@@
+        .?AVCAbilityElementalFury@@
+        .?AVCAbilityPolymorph@@
+        .?AVCAbilityEvilEye@@
+        .?AVCAbilityShadowSight@@
+        .?AVCAbilityFanOfKnives@@
+        .?AVCAbilityFigurine@@
+        .?AVCAbilityFigurineRedDrake@@
+        .?AVCAbilityFigurineRockGolem@@
+        .?AVCAbilityFigurineDoomGuard@@
+        .?AVCAbilityFigurineFelHound@@
+        .?AVCAbilityFigurineFurbolg@@
+        .?AVCAbilityFigurineSkeleton@@
+        .?AVCAbilitySoulBurn@@
+        .?AVCAbilityVolcano@@
+        .?AVCAbilityFlameStrike@@
+        .?AVCAbilityFlare@@
+        .?AVCAbilityItemFlare@@
+        .?AVCAbilityForceOfNature@@
+        .?AVCAbilityForkedLightning@@
+        .?AVCAbilityFrostArmor@@
+        .?AVCAbilityGlyph@@
+        .?AVCAbilityHealingWard@@
+        .?AVCAbilityHealingWave@@
+        .?AVCAbilityHex@@
+        .?AVCAbilityHolyBolt@@
+        .?AVCAbilityDeathCoil@@
+        .?AVCAbilityLightningShield@@
+        .?AVCAbilityImpale@@
+        .?AVCAbilityInferno@@
+        .?AVCAbilityDreadLordInferno@@
+        .?AVCAbilityInvisibility@@
+        .?AVCAbilityItemInvis@@
+        .?AVCAbilityItemInvul@@
+        .?AVCAbilityItemPlaceMine@@
+        .?AVCAbilityLocustSwarm@@
+        .?AVCAbilityAntiMagicShell@@
+        .?AVCAbilityAntiMagicShellInstant@@
+        .?AVCAbilityMagicLeash@@
+        .?AVCAbilityManaBurn@@
+        .?AVCAbilityManaFlare@@
+        .?AVCAbilityItemManaRestore@@
+        .?AVCAbilityItemManaRestoreAoe@@
+        .?AVCAbilityManaShield@@
+        .?AVCAbilityMindRot@@
+        .?AVCAbilityItemIllusion@@
+        .?AVCAbilityPreservation@@
+        .?AVCAbilitySanctuary@@
+  348=0x6f418180 3cc=0x6f418250 3d0=0x6f418290 ->  38 classes
+        .?AVCAbilitySpell@@
+        .?AVCAbilityItemRevealMap@@
+        .?AVCAbilityCargoDropInstant@@
+        .?AVCAbilityAuraSpell@@
+        .?AVCAbilityAvatar@@
+        .?AVCAbilityBerserkerRage@@
+        .?AVCAbilityBattlestations@@
+        .?AVCAbilityStandDown@@
+        .?AVCAbilityReincarnation@@
+        .?AVCAbilityCreepReincarnation@@
+        .?AVCAbilityRevenge@@
+        .?AVCAbilityBounce@@
+        .?AVCAbilityRoar@@
+        .?AVCAbilityWaterElemental@@
+        .?AVCAbilityScout@@
+        .?AVCAbilitySpellBook@@
+        .?AVCAbilitySpiritOfVengeance@@
+        .?AVCAbilitySpiritWolf@@
+        .?AVCAbilitySpiritTroll@@
+        .?AVCAbilityItemChangeTOD@@
+        .?AVCAbilityRetrain@@
+        .?AVCAbilityTankDropPilot@@
+        .?AVCAbilityTranquility@@
+        .?AVCAbilityStarfall@@
+        .?AVCAbilityWateryMinion@@
+        .?AVCAbilityMechanicalCritter@@
+        .?AVCAbilitySummonGrizzly@@
+        .?AVCAbilitySummonQuillbeast@@
+        .?AVCAbilitySummonWarEagle@@
+        .?AVCAbilityWhirlwind@@
+        .?AVCAbilityWindWalk@@
+        .?AVCAbilityDivineShield@@
+        .?AVCAbilityLavaMonster@@
+        .?AVCAbilityHowlOfTerror@@
+        .?AVCAbilityImmolation@@
+        .?AVCAbilityMeatDrop@@
+        .?AVCAbilityMirrorImage@@
+        .?AVCAbilitySummonPhoenix@@
+  348=0x6f49d990 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityCleavingAttack@@)
+  348=0x6f4ab550 3cc=0x0        3d0=0x0        ->   3 classes
+        (e.g. .?AVCAbilityCriticalStrike@@, .?AVCAbilityDrunkenBrawler@@, .?AVCAbilityBash@@)
+  348=0x6f4be4c0 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityAuraEndurance@@)
+  348=0x6f4be500 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityAuraPlague@@)
+  348=0x6f4be510 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityAuraSlow@@)
+  348=0x6f4be5d0 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityAuraThorns@@)
+  348=0x6f4be630 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityAuraUnholy@@)
+  348=0x6f4d1230 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityAncestralSpirit@@
+  348=0x6f4d1240 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityBarkskin@@
+  348=0x6f4d1250 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityBlackArrow@@
+  348=0x6f4d1260 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityBloodlust@@
+  348=0x6f4d1270 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityCannibalize@@
+  348=0x6f4d1280 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityColdArrows@@
+  348=0x6f4d1290 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityCoupleInstant@@
+  348=0x6f4d12a0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityFlamingArrows@@
+  348=0x6f4d12b0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityFrenzy@@
+  348=0x6f4d12c0 3cc=0x6f418250 3d0=0x6f418290 ->  14 classes
+        .?AVCAbilityMorph@@
+        .?AVCAbilityChemicalRage@@
+        .?AVCAbilityBearForm@@
+        .?AVCAbilityBurrow@@
+        .?AVCAbilitySubmerge@@
+        .?AVCAbilityRavenForm@@
+        .?AVCAbilityStoneForm@@
+        .?AVCAbilityAvengerForm@@
+        .?AVCAbilityMount@@
+        .?AVCAbilityRoboGoblin@@
+        .?AVCAbilityEtherealForm@@
+        .?AVCAbilityCorporealForm@@
+        .?AVCAbilityMetamorphosis@@
+        .?AVCAbilityPhoenix@@
+  348=0x6f507860 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityCarrionScarabs@@
+  348=0x6f507870 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityRaiseDead@@
+  348=0x6f507880 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityReplenish@@
+  348=0x6f507890 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityReplenishLife@@
+  348=0x6f5078a0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityReplenishMana@@
+  348=0x6f5078b0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilitySelfDestruct@@
+  348=0x6f5078c0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilitySlow@@
+  348=0x6f5078d0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilitySpellSteal@@
+  348=0x6f5078e0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityVengeance@@
+  348=0x6f5264d0 3cc=0x0        3d0=0x0        ->   2 classes
+        (e.g. .?AVCAbilityBuild@@, .?AVCAbilityHumanBuild@@)
+  348=0x6f5264e0 3cc=0x0        3d0=0x0        ->   3 classes
+        (e.g. .?AVCAbilityNeutralBuild@@, .?AVCAbilityOrcBuild@@, .?AVCAbilityNagaBuild@@)
+  348=0x6f526530 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityNightElfBuild@@)
+  348=0x6f526690 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityUndeadBuild@@)
+  348=0x6f529070 3cc=0x0        3d0=0x0        ->   4 classes
+        (e.g. .?AVCAbilityPoisonAttack@@, .?AVCAbilityPoisonDamage@@, .?AVCAbilityVenomSpear@@, .?AVCAbilitySlowPoison@@)
+  348=0x6f52d840 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityAttributeModSkill@@)
+  348=0x6f54c0f0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityAutoDispelMagic@@
+  348=0x6f54c100 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityHeal@@
+  348=0x6f54c110 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityItemRaiseDead@@
+  348=0x6f54c120 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityNeutralHeal@@
+  348=0x6f561aa0 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityFactory@@)
+  348=0x6f562fe0 3cc=0x0        3d0=0x0        ->   2 classes
+        (e.g. .?AVCAbilityTrain@@, .?AVCAbilitySacrifice@@)
+  348=0x6f5705e0 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityCorrosiveBreath@@)
+  348=0x6f5705f0 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityLiquidFire@@)
+  348=0x6f588c20 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityThornyShield@@)
+  348=0x6f58bb60 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityUpgradeInProgress@@)
+  348=0x6f590a70 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityTankPilot@@
+  348=0x6f5aa5b0 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityIncinerate@@)
+  348=0x6f5ccb10 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityDefend@@)
+  348=0x6f5ccb20 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityMagicDefense@@)
+  348=0x6f5db4a0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityCurse@@
+  348=0x6f5db4b0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityExhume@@
+  348=0x6f5db4c0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityFaerieFire@@
+  348=0x6f5db4d0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityFlamingAttack@@
+  348=0x6f5db4e0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityFrostArmorAuto@@
+  348=0x6f5db4f0 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityIncinerateArrow@@
+  348=0x6f5db500 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityWeb@@
+  348=0x6f605480 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityItemCloakOfFlames@@)
+  348=0x6f605590 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityPandaImmolation@@)
+  348=0x6f6056a0 3cc=0x0        3d0=0x0        ->   1 classes
+        (e.g. .?AVCAbilityPermImmolation@@)
+  348=0x6f62d320 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityInnerFire@@
+  348=0x6f62d330 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityManaBattery@@
+  348=0x6f62d340 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityMeatLoad@@
+  348=0x6f62d350 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityParasite@@
+  348=0x6f62d360 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityPhaseShift@@
+  348=0x6f62d370 3cc=0x6f418230 3d0=0x6f418270 ->   1 classes
+        .?AVCAbilityPoisonArrows@@
+classes by (vt+0x3cc, vt+0x3d0) pair over all CAbility classes: {('0x6f418230', '0x6f418270'): 220, ('0x6f418250', '0x6f418290'): 52}
+  (0x6f418230,0x6f418270) classes all CAbilitySimpleSpell-derived: True; (0x6f418250,0x6f418290) classes all CAbilitySpell-derived-not-SimpleSpell: True
+
+## B. slot bodies (full transcription)
+--- FUN_6f418180(CAbilitySpell vt+0x348 thunk->vt+0x308) [0x6f418180,0x6f418188) 8B 2 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_418180.txt
+    6f418180  mov      eax, dword ptr [ecx]
+    6f418182  jmp      dword ptr [eax + 0x308]
+
+--- FUN_6f418230(CAbilitySimpleSpell vt+0x3cc: *out=[this+0xf8]) [0x6f418230,0x6f418242) 18B 7 insns pre=08c2ffc3cccccccc -> .local/occup-order-ev/disasm_418230.txt
+    6f418230  push     ebp
+    6f418231  mov      ebp, esp
+    6f418233  mov      eax, dword ptr [ebp + 8]
+    6f418236  mov      ecx, dword ptr [ecx + 0xf8]
+    6f41823c  mov      dword ptr [eax], ecx
+    6f41823e  pop      ebp
+    6f41823f  ret      4
+
+--- FUN_6f418270(CAbilitySimpleSpell vt+0x3d0: *out=[this+0x100]) [0x6f418270,0x6f418282) 18B 7 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_418270.txt
+    6f418270  push     ebp
+    6f418271  mov      ebp, esp
+    6f418273  mov      eax, dword ptr [ebp + 8]
+    6f418276  mov      ecx, dword ptr [ecx + 0x100]
+    6f41827c  mov      dword ptr [eax], ecx
+    6f41827e  pop      ebp
+    6f41827f  ret      4
+
+--- FUN_6f418250(CAbilitySpell vt+0x3cc: *out=0.0f) [0x6f418250,0x6f418262) 18B 7 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_418250.txt
+    6f418250  push     ebp
+    6f418251  mov      ebp, esp
+    6f418253  mov      eax, dword ptr [ebp + 8]
+    6f418256  mov      ecx, dword ptr [0x6fbb81d4]
+    6f41825c  mov      dword ptr [eax], ecx
+    6f41825e  pop      ebp
+    6f41825f  ret      4
+
+--- FUN_6f418290(CAbilitySpell vt+0x3d0: *out=0.0f) [0x6f418290,0x6f4182a2) 18B 7 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_418290.txt
+    6f418290  push     ebp
+    6f418291  mov      ebp, esp
+    6f418293  mov      eax, dword ptr [ebp + 8]
+    6f418296  mov      ecx, dword ptr [0x6fbb81d4]
+    6f41829c  mov      dword ptr [eax], ecx
+    6f41829e  pop      ebp
+    6f41829f  ret      4
+
+--- FUN_6f589260(CAbilityCargoDrop vt+0x308: order id 0xd0050) [0x6f589260,0x6f589266) 6B 2 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_589260.txt
+    6f589260  mov      eax, 0xd0050
+    6f589265  ret      
+
+--- FUN_6f57e580('Adro' code getter, vtable slot) [0x6f57e580,0x6f57e586) 6B 2 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_57e580.txt
+    6f57e580  mov      eax, 0x4164726f
+    6f57e585  ret      
+
+--- FUN_6f57e100(five-cargo shared tick, slot197) [0x6f57e100,0x6f57e14a) 74B 29 insns pre=5e8be55dc3cccccc -> .local/occup-order-ev/disasm_57e100.txt
+    6f57e100  push     ebp
+    6f57e101  mov      ebp, esp
+    6f57e103  push     ecx
+    6f57e104  push     esi
+    6f57e105  mov      esi, ecx
+    6f57e107  test     dword ptr [esi + 0x20], 0x200
+    6f57e10e  je       0x6f57e11e
+    6f57e110  push     0
+    6f57e112  push     0
+    6f57e114  call     0x6f56fba0
+    6f57e119  pop      esi
+    6f57e11a  mov      esp, ebp
+    6f57e11c  pop      ebp
+    6f57e11d  ret      
+    6f57e11e  lea      eax, [ebp - 4]
+    6f57e121  push     eax
+    6f57e122  push     0
+    6f57e124  call     0x6f567f40
+    6f57e129  test     eax, eax
+    6f57e12b  je       0x6f57e145
+    6f57e12d  push     dword ptr [ebp - 4]
+    6f57e130  or       dword ptr [esi + 0x20], 0x800
+    6f57e137  mov      ecx, esi
+    6f57e139  call     0x6f581540
+    6f57e13e  and      dword ptr [esi + 0x20], 0xfffff7ff
+    6f57e145  pop      esi
+    6f57e146  mov      esp, ebp
+    6f57e148  pop      ebp
+    6f57e149  ret      
+
+contrast 0x348 implementations: 0x6f418140=[0x6fa4a5d8]; 0x6f418150=0xd00c1; 0x6f418160=0xd0038; 0x6f418170=0xd00ea (order-id constants of CAbilityModalSpell group/Renew/Repair/Restoration)
+[0x6fbb81d4] is beyond raw section size (BSS zero float, E-0256 pin = 0.0f)
+
+## B2. order band FUN_6f56feb0 (full transcription + call list)
+--- FUN_6f56feb0(order-band: drop cargo slot) [0x6f56feb0,0x6f57018d) 733B 261 insns pre=8be55dc21000cccc -> .local/occup-order-ev/disasm_56feb0.txt
+    6f56feb0  push     ebp
+    6f56feb1  mov      ebp, esp
+    6f56feb3  sub      esp, 0x44
+    6f56feb6  push     ebx
+    6f56feb7  push     esi
+    6f56feb8  push     edi
+    6f56feb9  mov      edi, ecx
+    6f56febb  mov      ebx, dword ptr [edi + 0x30]
+    6f56febe  test     ebx, ebx
+    6f56fec0  jne      0x6f56fec9
+    6f56fec2  call     0x6f038ae0
+    6f56fec7  mov      ebx, eax
+    6f56fec9  push     1
+    6f56fecb  push     1
+    6f56fecd  push     0
+    6f56fecf  push     0
+    6f56fed1  call     0x6f57b390
+    6f56fed6  push     eax
+    6f56fed7  mov      ecx, ebx
+    6f56fed9  call     0x6f46f440
+    6f56fede  lea      ecx, [ebx + 0x19c]
+    6f56fee4  mov      dword ptr [ebp - 4], eax
+    6f56fee7  mov      eax, dword ptr [ecx + 4]
+    6f56feea  and      eax, dword ptr [ecx]
+    6f56feec  cmp      eax, -1
+    6f56feef  je       0x6f56ff17
+    6f56fef1  call     0x6f044150
+    6f56fef6  test     eax, eax
+    6f56fef8  je       0x6f56ff17
+    6f56fefa  mov      ecx, dword ptr [ebp - 4]
+    6f56fefd  test     ecx, ecx
+    6f56feff  je       0x6f56ff17
+    6f56ff01  mov      esi, dword ptr [eax + 0x24]
+    6f56ff04  mov      eax, dword ptr [ecx]
+    6f56ff06  call     dword ptr [eax + 0x348]
+    6f56ff0c  cmp      esi, eax
+    6f56ff0e  jne      0x6f56ff17
+    6f56ff10  mov      edx, 1
+    6f56ff15  jmp      0x6f56ff19
+    6f56ff17  xor      edx, edx
+    6f56ff19  mov      eax, dword ptr [ebp + 8]
+    6f56ff1c  mov      ecx, dword ptr [ebp + 0xc]
+    6f56ff1f  mov      dword ptr [ebp - 0x10], 0
+    6f56ff26  mov      dword ptr [ebp - 0x14], 0
+    6f56ff2d  mov      eax, dword ptr [edi + eax*4 + 0x250]
+    6f56ff34  mov      dword ptr [ebp - 8], eax
+    6f56ff37  test     ecx, ecx
+    6f56ff39  je       0x6f56ff48
+    6f56ff3b  mov      eax, dword ptr [ecx]
+    6f56ff3d  mov      dword ptr [ebp - 0x14], eax
+    6f56ff40  mov      eax, dword ptr [ecx + 4]
+    6f56ff43  mov      dword ptr [ebp - 0x10], eax
+    6f56ff46  jmp      0x6f56ff9b
+    6f56ff48  mov      ecx, dword ptr [ebp - 4]
+    6f56ff4b  test     ecx, ecx
+    6f56ff4d  je       0x6f56ff7a
+    6f56ff4f  test     edx, edx
+    6f56ff51  je       0x6f56ff7a
+    6f56ff53  test     al, 4
+    6f56ff55  jne      0x6f56ff7a
+    6f56ff57  mov      eax, dword ptr [ecx]
+    6f56ff59  lea      edx, [ebp + 0xc]
+    6f56ff5c  push     edx
+    6f56ff5d  call     dword ptr [eax + 0x3d0]
+    6f56ff63  mov      ecx, dword ptr [ebp - 4]
+    6f56ff66  lea      edx, [ebp - 0xc]
+    6f56ff69  mov      esi, eax
+    6f56ff6b  push     edx
+    6f56ff6c  mov      eax, dword ptr [ecx]
+    6f56ff6e  call     dword ptr [eax + 0x3cc]
+    6f56ff74  mov      ecx, dword ptr [esi]
+    6f56ff76  mov      eax, dword ptr [eax]
+    6f56ff78  jmp      0x6f56ff95
+    6f56ff7a  lea      eax, [ebp - 0x20]
+    6f56ff7d  mov      ecx, ebx
+    6f56ff7f  push     eax
+    6f56ff80  mov      eax, dword ptr [ebx]
+    6f56ff82  call     dword ptr [eax + 0xb8]
+    6f56ff88  mov      ecx, eax
+    6f56ff8a  call     0x6f03b720
+    6f56ff8f  mov      eax, dword ptr [ebp - 0x20]
+    6f56ff92  mov      ecx, dword ptr [ebp - 0x1c]
+    6f56ff95  mov      dword ptr [ebp - 0x10], ecx
+    6f56ff98  mov      dword ptr [ebp - 0x14], eax
+    6f56ff9b  xor      eax, eax
+    6f56ff9d  cmp      dword ptr [edi + 0x74], eax
+    6f56ffa0  sete     al
+    6f56ffa3  mov      dword ptr [ebp + 0xc], eax
+    6f56ffa6  mov      eax, dword ptr [ebp + 8]
+    6f56ffa9  lea      eax, [eax + eax*2]
+    6f56ffac  lea      eax, [eax + 0x21]
+    6f56ffaf  lea      ecx, [edi + eax*4]
+    6f56ffb2  mov      eax, dword ptr [ecx + 4]
+    6f56ffb5  and      eax, dword ptr [ecx]
+    6f56ffb7  mov      dword ptr [ebp + 8], ecx
+    6f56ffba  cmp      eax, -1
+    6f56ffbd  jne      0x6f56ffc3
+    6f56ffbf  xor      esi, esi
+    6f56ffc1  jmp      0x6f56ffca
+    6f56ffc3  call     0x6f044150
+    6f56ffc8  mov      esi, eax
+    6f56ffca  test     dword ptr [esi + 0x5c], 0x100
+    6f56ffd1  je       0x6f56ffe2
+    6f56ffd3  lea      eax, [ebp - 0x10]
+    6f56ffd6  mov      ecx, edi
+    6f56ffd8  push     eax
+    6f56ffd9  lea      eax, [ebp - 0x14]
+    6f56ffdc  push     eax
+    6f56ffdd  call     0x6f5712c0
+    6f56ffe2  xor      eax, eax
+    6f56ffe4  mov      ecx, edi
+    6f56ffe6  cmp      dword ptr [ebx + 0x1fc], 0x10
+    6f56ffed  push     0
+    6f56ffef  sete     al
+    6f56fff2  push     eax
+    6f56fff3  lea      eax, [ebp - 0x10]
+    6f56fff6  push     eax
+    6f56fff7  lea      eax, [ebp - 0x14]
+    6f56fffa  push     eax
+    6f56fffb  push     esi
+    6f56fffc  call     0x6f570190
+    6f570001  test     eax, eax
+    6f570003  jne      0x6f570158
+    6f570009  mov      eax, dword ptr [ebp + 8]
+    6f57000c  mov      ecx, edi
+    6f57000e  push     dword ptr [ebp - 8]
+    6f570011  push     esi
+    6f570012  mov      dword ptr [eax + 4], 0xffffffff
+    6f570019  mov      dword ptr [eax], 0xffffffff
+    6f57001f  mov      eax, dword ptr [edi]
+    6f570021  call     dword ptr [eax + 0x334]
+    6f570027  push     0
+    6f570029  push     edi
+    6f57002a  mov      ecx, esi
+    6f57002c  call     0x6f635580
+    6f570031  mov      ecx, esi
+    6f570033  call     0x6f46e570
+    6f570038  mov      eax, dword ptr [esi]
+    6f57003a  lea      ecx, [ebp - 0x10]
+    6f57003d  push     0
+    6f57003f  push     -1
+    6f570041  push     0
+    6f570043  push     0
+    6f570045  push     0
+    6f570047  push     -1
+    6f570049  push     1
+    6f57004b  push     1
+    6f57004d  push     ecx
+    6f57004e  lea      ecx, [ebp - 0x14]
+    6f570051  push     ecx
+    6f570052  mov      ecx, esi
+    6f570054  call     dword ptr [eax + 0x180]
+    6f57005a  push     1
+    6f57005c  mov      ecx, esi
+    6f57005e  call     0x6f46fbf0
+    6f570063  sub      dword ptr [edi + 0x74], eax
+    6f570066  mov      ecx, esi
+    6f570068  mov      eax, dword ptr [esi]
+    6f57006a  call     dword ptr [eax + 0x80]
+    6f570070  push     0
+    6f570072  push     0
+    6f570074  push     0
+    6f570076  push     1
+    6f570078  mov      ecx, esi
+    6f57007a  call     0x6f46f180
+    6f57007f  mov      eax, dword ptr [edi]
+    6f570081  mov      ecx, edi
+    6f570083  push     0
+    6f570085  push     esi
+    6f570086  call     dword ptr [eax + 0x318]
+    6f57008c  push     ebx
+    6f57008d  mov      ecx, esi
+    6f57008f  call     0x6f66e630
+    6f570094  test     eax, eax
+    6f570096  je       0x6f5700c5
+    6f570098  push     0
+    6f57009a  push     0x210
+    6f57009f  push     ebx
+    6f5700a0  push     0
+    6f5700a2  push     0x6fbb81d4
+    6f5700a7  lea      ecx, [ebp - 0x44]
+    6f5700aa  call     0x6f685690
+    6f5700af  mov      eax, dword ptr [esi]
+    6f5700b1  lea      ecx, [ebp - 0x44]
+    6f5700b4  push     0
+    6f5700b6  push     0
+    6f5700b8  push     ecx
+    6f5700b9  lea      ecx, [ebp + 8]
+    6f5700bc  push     ecx
+    6f5700bd  mov      ecx, esi
+    6f5700bf  call     dword ptr [eax + 0x120]
+    6f5700c5  push     dword ptr [ebp - 8]
+    6f5700c8  mov      eax, dword ptr [edi]
+    6f5700ca  mov      ecx, edi
+    6f5700cc  push     esi
+    6f5700cd  call     dword ptr [eax + 0x338]
+    6f5700d3  mov      eax, dword ptr [ebp + 0x10]
+    6f5700d6  test     eax, eax
+    6f5700d8  je       0x6f570140
+    6f5700da  lea      ecx, [ebp - 0x14]
+    6f5700dd  mov      edx, eax
+    6f5700df  push     ecx
+    6f5700e0  lea      ecx, [ebp + 8]
+    6f5700e3  call     0x6f053660
+    6f5700e8  movss    xmm0, dword ptr [ebp + 8]
+    6f5700ed  comiss   xmm0, dword ptr [0x6fbea88c]
+    6f5700f4  jb       0x6f570140
+    6f5700f6  mov      eax, dword ptr [esi + 0x5c]
+    6f5700f9  test     eax, 0x100
+    6f5700fe  jne      0x6f570140
+    6f570100  test     al, 4
+    6f570102  jne      0x6f570140
+    6f570104  mov      ecx, dword ptr [edi + 0x30]
+    6f570107  test     ecx, ecx
+    6f570109  jne      0x6f570114
+    6f57010b  mov      ecx, edi
+    6f57010d  call     0x6f038ae0
+    6f570112  mov      ecx, eax
+    6f570114  mov      edx, dword ptr [ebp + 0x10]
+    6f570117  push     0
+    6f570119  push     0
+    6f57011b  lea      eax, [edx + 4]
+    6f57011e  push     eax
+    6f57011f  mov      eax, dword ptr [ecx]
+    6f570121  push     edx
+    6f570122  push     0
+    6f570124  push     0
+    6f570126  call     dword ptr [eax + 0xec]
+    6f57012c  mov      edx, eax
+    6f57012e  mov      ecx, 0xd0002
+    6f570133  call     0x6f67e640
+    6f570138  push     eax
+    6f570139  mov      ecx, esi
+    6f57013b  call     0x6f675d60
+    6f570140  test     dword ptr [edi + 0x20], 0x400
+    6f570147  jne      0x6f570151
+    6f570149  push     ebx
+    6f57014a  mov      ecx, edi
+    6f57014c  call     0x6f40a0a0
+    6f570151  mov      esi, 1
+    6f570156  jmp      0x6f57015a
+    6f570158  xor      esi, esi
+    6f57015a  cmp      dword ptr [ebp + 0xc], 0
+    6f57015e  jne      0x6f57016d
+    6f570160  cmp      dword ptr [edi + 0x74], 0
+    6f570164  jne      0x6f57016d
+    6f570166  mov      ecx, edi
+    6f570168  call     0x6f5873c0
+    6f57016d  mov      ecx, ebx
+    6f57016f  call     0x6f64e750
+    6f570174  mov      ecx, edi
+    6f570176  call     0x6f3e4860
+    6f57017b  mov      ecx, ebx
+    6f57017d  call     0x6f676600
+    6f570182  pop      edi
+    6f570183  mov      eax, esi
+    6f570185  pop      esi
+    6f570186  pop      ebx
+    6f570187  mov      esp, ebp
+    6f570189  pop      ebp
+    6f57018a  ret      0xc
+
+(extent [0x6f56feb0,0x6f57018e) = 733B body + trailing int3 = 734B; body count 261 insns, R106 counted 262 including the int3)
+call list (34): ['6f56fec2->0x6f038ae0', "6f56fed1->FUN_6f57b390('Adro' const getter, E8-shared)", '6f56fed9->0x6f46f440', '6f56fef1->0x6f044150', '6f56ff06->dword ptr [eax + 0x348]', '6f56ff5d->dword ptr [eax + 0x3d0]', '6f56ff6e->dword ptr [eax + 0x3cc]', '6f56ff82->dword ptr [eax + 0xb8]', '6f56ff8a->0x6f03b720', '6f56ffc3->0x6f044150', '6f56ffdd->0x6f5712c0', '6f56fffc->0x6f570190', '6f570021->dword ptr [eax + 0x334]', '6f57002c->0x6f635580', '6f570033->0x6f46e570', '6f570054->dword ptr [eax + 0x180]', '6f57005e->FUN_6f46fbf0(cargo size of unit)', '6f57006a->dword ptr [eax + 0x80]', '6f57007a->0x6f46f180', '6f570086->dword ptr [eax + 0x318]', '6f57008f->0x6f66e630', '6f5700aa->0x6f685690', '6f5700bf->dword ptr [eax + 0x120]', '6f5700cd->dword ptr [eax + 0x338]', '6f5700e3->0x6f053660', '6f57010d->0x6f038ae0', '6f570126->dword ptr [eax + 0xec]', '6f570133->0x6f67e640', '6f57013b->0x6f675d60', '6f57014c->0x6f40a0a0', '6f570168->0x6f5873c0', '6f57016f->0x6f64e750', '6f570176->0x6f3e4860', '6f57017d->0x6f676600']
+
+## C. timer 0xd01c1 consumer chain
+--- FUN_6f56fba0(drop-one+rearm) [0x6f56fba0,0x6f56fca4) 260B 89 insns pre=005f5e5dc20400cc -> .local/occup-order-ev/disasm_56fba0.txt
+    6f56fba0  push     ebp
+    6f56fba1  mov      ebp, esp
+    6f56fba3  sub      esp, 0xc
+    6f56fba6  push     edi
+    6f56fba7  mov      edi, ecx
+    6f56fba9  cmp      dword ptr [edi + 0x7c], 0
+    6f56fbad  jne      0x6f56fbbd
+    6f56fbaf  and      dword ptr [edi + 0x20], 0xfffffdff
+    6f56fbb6  pop      edi
+    6f56fbb7  mov      esp, ebp
+    6f56fbb9  pop      ebp
+    6f56fbba  ret      8
+    6f56fbbd  push     ebx
+    6f56fbbe  xor      edx, edx
+    6f56fbc0  mov      dword ptr [ebp - 4], 0
+    6f56fbc7  lea      eax, [edi + 0x224]
+    6f56fbcd  mov      dword ptr [ebp - 8], edx
+    6f56fbd0  push     esi
+    6f56fbd1  xor      ebx, ebx
+    6f56fbd3  mov      dword ptr [ebp - 0xc], eax
+    6f56fbd6  lea      esi, [edi + 0x84]
+    6f56fbdc  lea      ecx, [edi + 0x224]
+    6f56fbe2  mov      eax, dword ptr [esi + 4]
+    6f56fbe5  and      eax, dword ptr [esi]
+    6f56fbe7  cmp      eax, -1
+    6f56fbea  je       0x6f56fc17
+    6f56fbec  mov      ecx, esi
+    6f56fbee  call     0x6f044150
+    6f56fbf3  mov      ecx, dword ptr [ebp - 0xc]
+    6f56fbf6  test     eax, eax
+    6f56fbf8  je       0x6f56fc14
+    6f56fbfa  mov      eax, dword ptr [ecx]
+    6f56fbfc  test     eax, eax
+    6f56fbfe  je       0x6f56fc14
+    6f56fc00  dec      eax
+    6f56fc01  mov      dword ptr [ecx], eax
+    6f56fc03  jne      0x6f56fc14
+    6f56fc05  mov      eax, 1
+    6f56fc0a  mov      edx, ebx
+    6f56fc0c  mov      dword ptr [ebp - 4], eax
+    6f56fc0f  mov      dword ptr [ebp - 8], edx
+    6f56fc12  jmp      0x6f56fc1a
+    6f56fc14  mov      edx, dword ptr [ebp - 8]
+    6f56fc17  mov      eax, dword ptr [ebp - 4]
+    6f56fc1a  inc      ebx
+    6f56fc1b  add      ecx, 4
+    6f56fc1e  add      esi, 0xc
+    6f56fc21  mov      dword ptr [ebp - 0xc], ecx
+    6f56fc24  cmp      ebx, 0xa
+    6f56fc27  jb       0x6f56fbe2
+    6f56fc29  pop      esi
+    6f56fc2a  pop      ebx
+    6f56fc2b  test     eax, eax
+    6f56fc2d  je       0x6f56fc9d
+    6f56fc2f  push     dword ptr [ebp + 0xc]
+    6f56fc32  mov      ecx, edi
+    6f56fc34  push     dword ptr [ebp + 8]
+    6f56fc37  push     edx
+    6f56fc38  call     0x6f56feb0
+    6f56fc3d  mov      eax, dword ptr [ebp - 8]
+    6f56fc40  lea      ecx, [edi + 0x278]
+    6f56fc46  mov      dword ptr [edi + eax*4 + 0x250], 0
+    6f56fc51  mov      dword ptr [edi + eax*4 + 0x224], 0
+    6f56fc5c  dec      dword ptr [edi + 0x7c]
+    6f56fc5f  call     0x6f0434f0
+    6f56fc64  cmp      dword ptr [edi + 0x7c], 0
+    6f56fc68  mov      ecx, edi
+    6f56fc6a  jne      0x6f56fc78
+    6f56fc6c  call     0x6f573780
+    6f56fc71  pop      edi
+    6f56fc72  mov      esp, ebp
+    6f56fc74  pop      ebp
+    6f56fc75  ret      8
+    6f56fc78  push     dword ptr [edi + 0x50]
+    6f56fc7b  lea      eax, [ebp + 0xc]
+    6f56fc7e  push     eax
+    6f56fc7f  call     0x6f3f78b0
+    6f56fc84  push     0
+    6f56fc86  push     0
+    6f56fc88  push     edi
+    6f56fc89  push     0xd01c1
+    6f56fc8e  lea      eax, [ebp + 0xc]
+    6f56fc91  push     eax
+    6f56fc92  lea      ecx, [edi + 0x28c]
+    6f56fc98  call     0x6f043700
+    6f56fc9d  pop      edi
+    6f56fc9e  mov      esp, ebp
+    6f56fca0  pop      ebp
+    6f56fca1  ret      8
+
+--- FUN_6f043700(timer arm wrapper, ret 0x14, 350 E8 callers) [0x6f043700,0x6f0437d9) 217B 76 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_43700.txt
+    6f043700  push     ebp
+    6f043701  mov      ebp, esp
+    6f043703  push     -1
+    6f043705  push     0x6f8b04a2
+    6f04370a  mov      eax, dword ptr fs:[0]
+    6f043710  push     eax
+    6f043711  sub      esp, 8
+    6f043714  push     ebx
+    6f043715  push     esi
+    6f043716  push     edi
+    6f043717  mov      eax, dword ptr [0x6fb6a774]
+    6f04371c  xor      eax, ebp
+    6f04371e  push     eax
+    6f04371f  lea      eax, [ebp - 0xc]
+    6f043722  mov      dword ptr fs:[0], eax
+    6f043728  mov      edi, ecx
+    6f04372a  mov      dword ptr [ebp - 0x10], 0
+    6f043731  mov      eax, dword ptr [ebp + 0x10]
+    6f043734  test     eax, eax
+    6f043736  je       0x6f043754
+    6f043738  push     eax
+    6f043739  lea      ecx, [ebp - 0x14]
+    6f04373c  call     0x6f037ca0
+    6f043741  mov      ecx, eax
+    6f043743  mov      esi, dword ptr [ebp + 0x10]
+    6f043746  mov      ebx, 1
+    6f04374b  mov      dword ptr [ebp - 4], 0
+    6f043752  jmp      0x6f043770
+    6f043754  mov      esi, dword ptr [edi + 8]
+    6f043757  mov      dword ptr [ebp + 0x10], esi
+    6f04375a  test     esi, esi
+    6f04375c  je       0x6f043761
+    6f04375e  inc      dword ptr [esi + 4]
+    6f043761  lea      ecx, [ebp + 0x10]
+    6f043764  mov      dword ptr [ebp - 4], 1
+    6f04376b  mov      ebx, 2
+    6f043770  push     dword ptr [ebp + 0x18]
+    6f043773  mov      eax, dword ptr [edi]
+    6f043775  push     dword ptr [ebp + 0x14]
+    6f043778  mov      dword ptr [ebp - 0x10], ebx
+    6f04377b  push     dword ptr [ebp + 0xc]
+    6f04377e  push     dword ptr [ebp + 8]
+    6f043781  push     dword ptr [ecx]
+    6f043783  mov      ecx, edi
+    6f043785  call     dword ptr [eax + 8]
+    6f043788  mov      dword ptr [ebp - 4], 0
+    6f04378f  test     bl, 2
+    6f043792  je       0x6f0437a9
+    6f043794  and      ebx, 0xfffffffd
+    6f043797  mov      dword ptr [ebp - 0x10], ebx
+    6f04379a  test     esi, esi
+    6f04379c  je       0x6f0437a9
+    6f04379e  dec      dword ptr [esi + 4]
+    6f0437a1  jne      0x6f0437a9
+    6f0437a3  mov      eax, dword ptr [esi]
+    6f0437a5  mov      ecx, esi
+    6f0437a7  call     dword ptr [eax]
+    6f0437a9  mov      dword ptr [ebp - 4], 0xffffffff
+    6f0437b0  test     bl, 1
+    6f0437b3  je       0x6f0437c5
+    6f0437b5  mov      ecx, dword ptr [ebp - 0x14]
+    6f0437b8  test     ecx, ecx
+    6f0437ba  je       0x6f0437c5
+    6f0437bc  dec      dword ptr [ecx + 4]
+    6f0437bf  jne      0x6f0437c5
+    6f0437c1  mov      eax, dword ptr [ecx]
+    6f0437c3  call     dword ptr [eax]
+    6f0437c5  mov      ecx, dword ptr [ebp - 0xc]
+    6f0437c8  mov      dword ptr fs:[0], ecx
+    6f0437cf  pop      ecx
+    6f0437d0  pop      edi
+    6f0437d1  pop      esi
+    6f0437d2  pop      ebx
+    6f0437d3  mov      esp, ebp
+    6f0437d5  pop      ebp
+    6f0437d6  ret      0x14
+
+FUN_6f037ca0 (subscription-handle base, E-0231 in-library) E8 callers: ['0x6f04373c', '0x6f04381c']
+--- FUN_6f48a960(cargo base ctor) [0x6f48a960,0x6f48ab35) 469B 70 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_48a960.txt
+    6f48a960  push     ebp
+    6f48a961  mov      ebp, esp
+    6f48a963  push     -1
+    6f48a965  push     0x6f8f7886
+    6f48a96a  mov      eax, dword ptr fs:[0]
+    6f48a970  push     eax
+    6f48a971  sub      esp, 0x14
+    6f48a974  push     esi
+    6f48a975  mov      eax, dword ptr [0x6fb6a774]
+    6f48a97a  xor      eax, ebp
+    6f48a97c  push     eax
+    6f48a97d  lea      eax, [ebp - 0xc]
+    6f48a980  mov      dword ptr fs:[0], eax
+    6f48a986  mov      esi, ecx
+    6f48a988  call     0x6f3cac90
+    6f48a98d  mov      dword ptr [esi], 0x6f9b5580
+    6f48a993  lea      ecx, [esi + 0x80]
+    6f48a999  mov      dword ptr [esi + 0x6c], 0x6f96fd80
+    6f48a9a0  mov      eax, dword ptr [0x6fbb81d4]
+    6f48a9a5  mov      dword ptr [esi + 0x70], eax
+    6f48a9a8  mov      dword ptr [esi + 0x74], 0
+    6f48a9af  mov      dword ptr [esi + 0x78], 0
+    6f48a9b6  mov      dword ptr [esi + 0x7c], 0
+    6f48a9bd  call     0x6f489930
+    6f48a9c2  lea      ecx, [esi + 0xfc]
+    6f48a9c8  call     0x6f489930
+    6f48a9cd  lea      ecx, [esi + 0x178]
+    6f48a9d3  call     0x6f489a60
+    6f48a9d8  lea      ecx, [esi + 0x1cc]
+    6f48a9de  call     0x6f489a60
+    6f48a9e3  mov      dword ptr [esi + 0x220], 0xa
+    6f48a9ed  mov      dword ptr [esi + 0x224], 0
+    6f48a9f7  mov      dword ptr [esi + 0x228], 0
+    6f48aa01  mov      dword ptr [esi + 0x22c], 0
+    6f48aa0b  mov      dword ptr [esi + 0x230], 0
+    6f48aa15  mov      dword ptr [esi + 0x234], 0
+    6f48aa1f  mov      dword ptr [esi + 0x238], 0
+    6f48aa29  mov      dword ptr [esi + 0x23c], 0
+    6f48aa33  mov      dword ptr [esi + 0x240], 0
+    6f48aa3d  mov      dword ptr [esi + 0x244], 0
+    6f48aa47  mov      dword ptr [esi + 0x248], 0
+    6f48aa51  mov      dword ptr [esi + 0x24c], 0xa
+    6f48aa5b  mov      dword ptr [esi + 0x250], 0
+    6f48aa65  mov      dword ptr [esi + 0x254], 0
+    6f48aa6f  mov      dword ptr [esi + 0x258], 0
+    6f48aa79  mov      dword ptr [esi + 0x25c], 0
+    6f48aa83  mov      dword ptr [esi + 0x260], 0
+    6f48aa8d  mov      dword ptr [esi + 0x264], 0
+    6f48aa97  mov      dword ptr [esi + 0x268], 0
+    6f48aaa1  mov      dword ptr [esi + 0x26c], 0
+    6f48aaab  mov      dword ptr [esi + 0x270], 0
+    6f48aab5  mov      dword ptr [esi + 0x274], 0
+    6f48aabf  mov      dword ptr [esi + 0x27c], 0
+    6f48aac9  mov      dword ptr [esi + 0x278], 0x6f95254c
+    6f48aad3  mov      dword ptr [esi + 0x280], 0
+    6f48aadd  mov      dword ptr [esi + 0x284], 0
+    6f48aae7  mov      dword ptr [esi + 0x288], 0
+    6f48aaf1  mov      dword ptr [esi + 0x290], 0
+    6f48aafb  mov      dword ptr [esi + 0x28c], 0x6f95254c
+    6f48ab05  mov      dword ptr [esi + 0x294], 0
+    6f48ab0f  mov      dword ptr [esi + 0x298], 0
+    6f48ab19  mov      eax, esi
+    6f48ab1b  mov      dword ptr [esi + 0x29c], 0
+    6f48ab25  mov      ecx, dword ptr [ebp - 0xc]
+    6f48ab28  mov      dword ptr fs:[0], ecx
+    6f48ab2f  pop      ecx
+    6f48ab30  pop      esi
+    6f48ab31  mov      esp, ebp
+    6f48ab33  pop      ebp
+    6f48ab34  ret      
+
+CAgentTimer vtable(s) by RTTI: ['0x6f95254c']; COL 0x6fa6bc80; extent 10; bases ['.?AVCAgentTimer@@', '.?AVTRefCnt@@']
+CAgentTimer slots: [0]=0x6f031fb0 [1]=0x6f0382d0 [2]=0x6f042fc0 [3]=0x6f043ad0 [4]=0x6f0433c0 [5]=0x6f0435d0 [6]=0x6f0438c0 [7]=0x6f043460 [8]=0x6f0439d0 [9]=0x6f043530
+
+--- FUN_6f042fc0(CAgentTimer slot2 Start) [0x6f042fc0,0x6f0430cb) 267B 99 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_42fc0.txt
+    6f042fc0  push     ebp
+    6f042fc1  mov      ebp, esp
+    6f042fc3  push     ecx
+    6f042fc4  push     ebx
+    6f042fc5  push     esi
+    6f042fc6  mov      esi, dword ptr [0x6fbb82bc]
+    6f042fcc  push     edi
+    6f042fcd  mov      edi, ecx
+    6f042fcf  cmp      dword ptr [edi + 0xc], 0
+    6f042fd3  je       0x6f042fda
+    6f042fd5  call     0x6f0434f0
+    6f042fda  cmp      dword ptr [ebp + 0x18], 0
+    6f042fde  je       0x6f042fe9
+    6f042fe0  or       dword ptr [edi + 0x10], 4
+    6f042fe4  mov      esi, dword ptr [esi + 0x44]
+    6f042fe7  jmp      0x6f042fec
+    6f042fe9  mov      esi, dword ptr [esi + 0x40]
+    6f042fec  mov      eax, dword ptr [ebp + 0xc]
+    6f042fef  mov      ecx, dword ptr [esi + 0x48]
+    6f042ff2  mov      dword ptr [ebp - 4], ecx
+    6f042ff5  xor      ecx, ecx
+    6f042ff7  mov      eax, dword ptr [eax]
+    6f042ff9  mov      dword ptr [ebp + 0x18], eax
+    6f042ffc  movss    xmm0, dword ptr [ebp + 0x18]
+    6f043001  comiss   xmm0, dword ptr [ebp - 4]
+    6f043005  setae    cl
+    6f043008  test     ecx, ecx
+    6f04300a  je       0x6f04301e
+    6f04300c  push     0x6fb59398
+    6f043011  lea      edx, [ebp - 4]
+    6f043014  lea      ecx, [ebp + 0x18]
+    6f043017  call     0x6f0528b0
+    6f04301c  mov      eax, dword ptr [eax]
+    6f04301e  movss    xmm0, dword ptr [0x6fb59394]
+    6f043026  lea      edx, [esi + 0x40]
+    6f043029  mov      ecx, dword ptr [ebp + 0x10]
+    6f04302c  mov      dword ptr [ebp + 0x18], eax
+    6f04302f  comiss   xmm0, dword ptr [ebp + 0x18]
+    6f043033  mov      dword ptr [ebp + 0xc], ecx
+    6f043036  lea      ecx, [ebp + 0x10]
+    6f043039  cmova    eax, dword ptr [0x6fb59394]
+    6f043040  inc      dword ptr [esi + 0x50]
+    6f043043  push     dword ptr [esi + 0x50]
+    6f043046  mov      dword ptr [ebp + 0x18], eax
+    6f043049  lea      eax, [ebp + 0x18]
+    6f04304c  push     eax
+    6f04304d  call     0x6f0529d0
+    6f043052  push     eax
+    6f043053  mov      eax, dword ptr [ebp + 0x18]
+    6f043056  push     ecx
+    6f043057  mov      edx, esp
+    6f043059  mov      ecx, esi
+    6f04305b  mov      dword ptr [edx], eax
+    6f04305d  lea      eax, [ebp + 0xc]
+    6f043060  push     eax
+    6f043061  push     edi
+    6f043062  call     0x6f043670
+    6f043067  cmp      dword ptr [ebp + 0x14], 0
+    6f04306b  mov      dword ptr [edi + 0xc], eax
+    6f04306e  je       0x6f043078
+    6f043070  or       dword ptr [edi + 0x10], 2
+    6f043074  or       dword ptr [eax + 0x10], 1
+    6f043078  mov      ebx, dword ptr [ebp + 8]
+    6f04307b  test     ebx, ebx
+    6f04307d  je       0x6f04309e
+    6f04307f  call     0x6f038ad0
+    6f043084  mov      edx, dword ptr [ebx]
+    6f043086  mov      ecx, ebx
+    6f043088  mov      esi, eax
+    6f04308a  call     dword ptr [edx + 0x1c]
+    6f04308d  mov      edx, esi
+    6f04308f  mov      ecx, eax
+    6f043091  call     0x6f02fbf0
+    6f043096  test     eax, eax
+    6f043098  je       0x6f04309e
+    6f04309a  mov      esi, ebx
+    6f04309c  jmp      0x6f0430a0
+    6f04309e  xor      esi, esi
+    6f0430a0  mov      ecx, dword ptr [edi + 8]
+    6f0430a3  cmp      ecx, esi
+    6f0430a5  je       0x6f0430c2
+    6f0430a7  test     ecx, ecx
+    6f0430a9  je       0x6f0430b4
+    6f0430ab  dec      dword ptr [ecx + 4]
+    6f0430ae  jne      0x6f0430b4
+    6f0430b0  mov      eax, dword ptr [ecx]
+    6f0430b2  call     dword ptr [eax]
+    6f0430b4  test     esi, esi
+    6f0430b6  je       0x6f0430bf
+    6f0430b8  test     ebx, ebx
+    6f0430ba  je       0x6f0430bf
+    6f0430bc  inc      dword ptr [ebx + 4]
+    6f0430bf  mov      dword ptr [edi + 8], esi
+    6f0430c2  pop      edi
+    6f0430c3  pop      esi
+    6f0430c4  pop      ebx
+    6f0430c5  mov      esp, ebp
+    6f0430c7  pop      ebp
+    6f0430c8  ret      0x14
+
+--- FUN_6f043670(timer manager node alloc+enqueue) [0x6f043670,0x6f0436ef) 127B 45 insns pre=8be55dc20400cccc -> .local/occup-order-ev/disasm_43670.txt
+    6f043670  push     ebp
+    6f043671  mov      ebp, esp
+    6f043673  push     esi
+    6f043674  push     edi
+    6f043675  mov      edi, ecx
+    6f043677  mov      edx, dword ptr [edi + 0x38]
+    6f04367a  test     edx, edx
+    6f04367c  jne      0x6f043692
+    6f04367e  push     -2
+    6f043680  push     0x6fb7a8e0
+    6f043685  push     edx
+    6f043686  lea      ecx, [edi + 0x24]
+    6f043689  call     0x6f04d150
+    6f04368e  mov      edx, eax
+    6f043690  jmp      0x6f043697
+    6f043692  mov      eax, dword ptr [edx]
+    6f043694  mov      dword ptr [edi + 0x38], eax
+    6f043697  inc      dword ptr [edi + 0x3c]
+    6f04369a  lea      esi, [edx + 4]
+    6f04369d  mov      dword ptr [esi], 0
+    6f0436a3  mov      eax, dword ptr [0x6fbb81d4]
+    6f0436a8  mov      dword ptr [esi + 4], eax
+    6f0436ab  mov      eax, dword ptr [ebp + 0x10]
+    6f0436ae  mov      dword ptr [esi + 8], eax
+    6f0436b1  mov      eax, dword ptr [ebp + 0x18]
+    6f0436b4  mov      dword ptr [esi + 0x14], eax
+    6f0436b7  mov      eax, dword ptr [ebp + 8]
+    6f0436ba  mov      dword ptr [esi + 0x18], eax
+    6f0436bd  mov      eax, dword ptr [ebp + 0xc]
+    6f0436c0  mov      dword ptr [esi + 0x10], 0
+    6f0436c7  mov      dword ptr [esi + 0xc], edi
+    6f0436ca  push     esi
+    6f0436cb  mov      ecx, dword ptr [eax]
+    6f0436cd  mov      dword ptr [esi + 0x1c], ecx
+    6f0436d0  mov      ecx, dword ptr [ebp + 0x14]
+    6f0436d3  mov      ecx, dword ptr [ecx]
+    6f0436d5  mov      dword ptr [esi + 4], ecx
+    6f0436d8  lea      ecx, [edi + 4]
+    6f0436db  mov      dword ptr [esi + 0x10], 0x20000
+    6f0436e2  call     0x6f032650
+    6f0436e7  pop      edi
+    6f0436e8  mov      eax, esi
+    6f0436ea  pop      esi
+    6f0436eb  pop      ebp
+    6f0436ec  ret      0x14
+
+--- FUN_6f043ad0(CAgentTimer slot3 OnEvent: deliver static event) [0x6f043ad0,0x6f043b6a) 154B 51 insns pre=105dc20400cccccc -> .local/occup-order-ev/disasm_43ad0.txt
+    6f043ad0  push     ebp
+    6f043ad1  mov      ebp, esp
+    6f043ad3  push     -1
+    6f043ad5  push     0x6f8b0518
+    6f043ada  mov      eax, dword ptr fs:[0]
+    6f043ae0  push     eax
+    6f043ae1  push     esi
+    6f043ae2  mov      eax, dword ptr [0x6fb6a774]
+    6f043ae7  xor      eax, ebp
+    6f043ae9  push     eax
+    6f043aea  lea      eax, [ebp - 0xc]
+    6f043aed  mov      dword ptr fs:[0], eax
+    6f043af3  mov      eax, dword ptr [ebp + 8]
+    6f043af6  mov      eax, dword ptr [eax + 0x1c]
+    6f043af9  mov      dword ptr [0x6fb59828], eax
+    6f043afe  mov      dword ptr [0x6fb59830], ecx
+    6f043b04  mov      esi, dword ptr [ecx + 8]
+    6f043b07  mov      dword ptr [ebp + 8], esi
+    6f043b0a  test     esi, esi
+    6f043b0c  je       0x6f043b11
+    6f043b0e  inc      dword ptr [esi + 4]
+    6f043b11  test     byte ptr [ecx + 0x10], 2
+    6f043b15  mov      dword ptr [ebp - 4], 0
+    6f043b1c  jne      0x6f043b23
+    6f043b1e  call     0x6f0434f0
+    6f043b23  mov      eax, dword ptr [0x6fbb82bc]
+    6f043b28  test     eax, eax
+    6f043b2a  je       0x6f043b42
+    6f043b2c  cmp      dword ptr [eax + 8], 0
+    6f043b30  je       0x6f043b42
+    6f043b32  test     esi, esi
+    6f043b34  je       0x6f043b42
+    6f043b36  mov      eax, dword ptr [esi]
+    6f043b38  mov      ecx, esi
+    6f043b3a  push     0x6fb59820
+    6f043b3f  call     dword ptr [eax + 0xc]
+    6f043b42  mov      dword ptr [ebp - 4], 0xffffffff
+    6f043b49  test     esi, esi
+    6f043b4b  je       0x6f043b58
+    6f043b4d  dec      dword ptr [esi + 4]
+    6f043b50  jne      0x6f043b58
+    6f043b52  mov      eax, dword ptr [esi]
+    6f043b54  mov      ecx, esi
+    6f043b56  call     dword ptr [eax]
+    6f043b58  mov      ecx, dword ptr [ebp - 0xc]
+    6f043b5b  mov      dword ptr fs:[0], ecx
+    6f043b62  pop      ecx
+    6f043b63  pop      esi
+    6f043b64  mov      esp, ebp
+    6f043b66  pop      ebp
+    6f043b67  ret      4
+
+--- FUN_6f0434f0(CAgentTimer Cancel) [0x6f0434f0,0x6f04352b) 59B 20 insns pre=c3cccccccccccccc -> .local/occup-order-ev/disasm_434f0.txt
+    6f0434f0  push     esi
+    6f0434f1  mov      esi, ecx
+    6f0434f3  mov      eax, dword ptr [esi + 0xc]
+    6f0434f6  test     eax, eax
+    6f0434f8  je       0x6f043507
+    6f0434fa  test     byte ptr [eax + 0x12], 1
+    6f0434fe  jne      0x6f043507
+    6f043500  or       dword ptr [eax + 0x10], 0x10000
+    6f043507  mov      dword ptr [esi + 0xc], 0
+    6f04350e  mov      ecx, dword ptr [esi + 8]
+    6f043511  test     ecx, ecx
+    6f043513  je       0x6f043525
+    6f043515  dec      dword ptr [ecx + 4]
+    6f043518  jne      0x6f04351e
+    6f04351a  mov      eax, dword ptr [ecx]
+    6f04351c  call     dword ptr [eax]
+    6f04351e  mov      dword ptr [esi + 8], 0
+    6f043525  and      dword ptr [esi + 0x10], 0xfffffff9
+    6f043529  pop      esi
+    6f04352a  ret      
+
+--- FUN_6f0433c0(CAgentTimer slot4 timeout read) [0x6f0433c0,0x6f0433e2) 34B 14 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_433c0.txt
+    6f0433c0  push     ebp
+    6f0433c1  mov      ebp, esp
+    6f0433c3  mov      ecx, dword ptr [ecx + 0xc]
+    6f0433c6  mov      eax, dword ptr [ebp + 8]
+    6f0433c9  test     ecx, ecx
+    6f0433cb  jne      0x6f0433d9
+    6f0433cd  mov      ecx, dword ptr [0x6fbb81d4]
+    6f0433d3  mov      dword ptr [eax], ecx
+    6f0433d5  pop      ebp
+    6f0433d6  ret      4
+    6f0433d9  mov      ecx, dword ptr [ecx + 8]
+    6f0433dc  mov      dword ptr [eax], ecx
+    6f0433de  pop      ebp
+    6f0433df  ret      4
+
+FUN_6f043670 E8 callers: ['0x6f043062', '0x6f04319f', '0x6f0431ee', '0x6f0432ab', '0x6f043328', '0x6f043cb6']
+FUN_6f0434f0 E8 callers: 437
+static timer event @0x6fb59820: +0 vt=0x6f952acc (.?AVCAgentTimerEvent@@; bases ['.?AVCAgentTimerEvent@@', '.?AVCEvent@@', '.?AVTRefCnt@@']); +4=0x0; +8(id slot)=0xffffffff; +0x10=0x0
+consts: [0x6fb59394]=9.999999747378752e-05 (min clamp) [0x6fb59398]=0.0010000000474974513
+
+## C2. five cargo classes: shared OnEvent dispatch + slot table + errata candidates
+.?AVCAbilityCargoHold@@ vt=0x6f9b5580 COL=0x6fa92410 n=207 code='Acar' codefn=0x6f57e5a0 | slot3=0x6f587460 slot15=0x6f582020 slot16=0x6f5899f0 slot194=0x6f4bea70 slot195=0x6f57dac0 slot196=0x6f57e040 slot197=0x6f57e100 slot203=0x6f4c6500
+.?AVCAbilityBunker@@ vt=0x6f9c74ac COL=0x6fa978f4 n=207 code='Abun' codefn=0x6f4bbac0 | slot3=0x6f587460 slot15=0x6f582020 slot16=0x6f5899f0 slot194=0x6f4bea70 slot195=0x6f57dac0 slot196=0x6f57e040 slot197=0x6f57e100 slot203=0x6f4c6500
+.?AVCAbilityEntangleCargo@@ vt=0x6f9f7ea0 COL=0x6faa71b0 n=207 code='Aenc' codefn=0x6f53ecd0 | slot3=0x6f587460 slot15=0x6f582020 slot16=0x6f5899f0 slot194=0x6f4bea70 slot195=0x6f57dac0 slot196=0x6f57e040 slot197=0x6f57e100 slot203=0x6f4c6500
+.?AVCAbilityDevourCargo@@ vt=0x6fa1bac4 COL=0x6fab3628 n=208 code='Advc' codefn=0x6f5c8fe0 | slot3=0x6f587460 slot15=0x6f582020 slot16=0x6f5899f0 slot194=0x6f5cc8e0 slot195=0x6f57dac0 slot196=0x6f5c8b30 slot197=0x6f57e100 slot203=0x6f4c6500
+.?AVCAbilityMeatCargo@@ vt=0x6fa40e70 COL=0x6fabf1f4 n=207 code='Amtc' codefn=0x6f61dfe0 | slot3=0x6f587460 slot15=0x6f582020 slot16=0x6f5899f0 slot194=0x6f620c70 slot195=0x6f57dac0 slot196=0x6f57e040 slot197=0x6f57e100 slot203=0x6f4c6500
+code getters: CargoHold=Acar Bunker=Abun EntangleCargo=Aenc DevourCargo=Advc MeatCargo=Amtc ; FUN_6f5c5e20=Advc
+FUN_6f587460 dword refs: ['.rdata:0x6f9b558c', '.rdata:0x6f9c74b8', '.rdata:0x6f9f7eac', '.rdata:0x6fa1bad0', '.rdata:0x6fa40e7c'] (== five cargo vtables slot 3)
+--- FUN_6f587460(five-cargo shared OnEvent, slot3) [0x6f587460,0x6f5874df) 127B 43 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_587460.txt
+    6f587460  push     ebp
+    6f587461  mov      ebp, esp
+    6f587463  mov      edx, dword ptr [ebp + 8]
+    6f587466  mov      eax, dword ptr [edx + 8]
+    6f587469  cmp      eax, 0xd01a0
+    6f58746e  ja       0x6f5874aa
+    6f587470  je       0x6f587498
+    6f587472  cmp      eax, 0xd004f
+    6f587477  je       0x6f587489
+    6f587479  cmp      eax, 0xd0144
+    6f58747e  jne      0x6f5874b6
+    6f587480  mov      eax, 1
+    6f587485  pop      ebp
+    6f587486  ret      4
+    6f587489  push     edx
+    6f58748a  call     0x6f589550
+    6f58748f  mov      eax, 1
+    6f587494  pop      ebp
+    6f587495  ret      4
+    6f587498  mov      eax, dword ptr [ecx]
+    6f58749a  push     edx
+    6f58749b  call     dword ptr [eax + 0x30c]
+    6f5874a1  mov      eax, 1
+    6f5874a6  pop      ebp
+    6f5874a7  ret      4
+    6f5874aa  sub      eax, 0xd01a2
+    6f5874af  je       0x6f5874cd
+    6f5874b1  sub      eax, 0x1f
+    6f5874b4  je       0x6f5874bc
+    6f5874b6  xor      eax, eax
+    6f5874b8  pop      ebp
+    6f5874b9  ret      4
+    6f5874bc  mov      eax, dword ptr [ecx]
+    6f5874be  call     dword ptr [eax + 0x314]
+    6f5874c4  mov      eax, 1
+    6f5874c9  pop      ebp
+    6f5874ca  ret      4
+    6f5874cd  mov      eax, dword ptr [ecx]
+    6f5874cf  push     edx
+    6f5874d0  call     dword ptr [eax + 0x310]
+    6f5874d6  mov      eax, 1
+    6f5874db  pop      ebp
+    6f5874dc  ret      4
+
+--- FUN_6f587430(CAbilityCargoDrop OnEvent) [0x6f587430,0x6f587456) 38B 12 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_587430.txt
+    6f587430  push     ebp
+    6f587431  mov      ebp, esp
+    6f587433  mov      eax, dword ptr [ebp + 8]
+    6f587436  cmp      dword ptr [eax + 8], 0xd01c3
+    6f58743d  je       0x6f587448
+    6f58743f  mov      dword ptr [ebp + 8], eax
+    6f587442  pop      ebp
+    6f587443  jmp      0x6f4082a0
+    6f587448  call     0x6f5e8700
+    6f58744d  mov      eax, 1
+    6f587452  pop      ebp
+    6f587453  ret      4
+
+--- FUN_6f5899f0(five-cargo slot16 show-occupancy+start-unload) [0x6f5899f0,0x6f589a40) 80B 34 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_5899f0.txt
+    6f5899f0  push     ebp
+    6f5899f1  mov      ebp, esp
+    6f5899f3  push     ecx
+    6f5899f4  push     esi
+    6f5899f5  mov      esi, ecx
+    6f5899f7  push     edi
+    6f5899f8  mov      edi, dword ptr [esi + 0x30]
+    6f5899fb  test     edi, edi
+    6f5899fd  jne      0x6f589a06
+    6f5899ff  call     0x6f038ae0
+    6f589a04  mov      edi, eax
+    6f589a06  push     dword ptr [esi + 0x50]
+    6f589a09  lea      eax, [ebp - 4]
+    6f589a0c  mov      ecx, esi
+    6f589a0e  push     eax
+    6f589a0f  call     0x6f3f7410
+    6f589a14  lea      ecx, [ebp - 4]
+    6f589a17  call     0x6f052f30
+    6f589a1c  test     eax, eax
+    6f589a1e  je       0x6f589a2f
+    6f589a20  cmp      dword ptr [esi + 0x74], 0
+    6f589a24  je       0x6f589a2f
+    6f589a26  push     1
+    6f589a28  mov      ecx, edi
+    6f589a2a  call     0x6f67c6a0
+    6f589a2f  push     0
+    6f589a31  push     1
+    6f589a33  mov      ecx, esi
+    6f589a35  call     0x6f567f40
+    6f589a3a  pop      edi
+    6f589a3b  pop      esi
+    6f589a3c  mov      esp, ebp
+    6f589a3e  pop      ebp
+    6f589a3f  ret      
+
+(FUN_6f5899f0 extent ends at ret 0x6f589a3f; next function 0x6f589a40 follows without CC padding)
+--- FUN_6f3f78b0(CAbility::DataField base value +8) [0x6f3f78b0,0x6f3f7909) 89B 37 insns pre=e55dc3cccccccccc -> .local/occup-order-ev/disasm_3f78b0.txt
+    6f3f78b0  push     ebp
+    6f3f78b1  mov      ebp, esp
+    6f3f78b3  push     esi
+    6f3f78b4  push     edi
+    6f3f78b5  mov      edi, dword ptr [ebp + 0xc]
+    6f3f78b8  mov      esi, ecx
+    6f3f78ba  test     edi, edi
+    6f3f78bc  js       0x6f3f78f8
+    6f3f78be  cmp      dword ptr [esi + 0x54], 0
+    6f3f78c2  jne      0x6f3f78d1
+    6f3f78c4  mov      ecx, dword ptr [esi + 0x34]
+    6f3f78c7  xor      edx, edx
+    6f3f78c9  call     0x6f68edf0
+    6f3f78ce  mov      dword ptr [esi + 0x54], eax
+    6f3f78d1  mov      eax, dword ptr [esi + 0x54]
+    6f3f78d4  test     eax, eax
+    6f3f78d6  je       0x6f3f78f8
+    6f3f78d8  cmp      dword ptr [eax + 0x2c], 0
+    6f3f78dc  je       0x6f3f78f8
+    6f3f78de  cmp      dword ptr [eax + 0x50], edi
+    6f3f78e1  jbe      0x6f3f78f8
+    6f3f78e3  mov      eax, dword ptr [eax + 0x54]
+    6f3f78e6  imul     ecx, edi, 0x68
+    6f3f78e9  pop      edi
+    6f3f78ea  pop      esi
+    6f3f78eb  mov      ecx, dword ptr [eax + ecx + 8]
+    6f3f78ef  mov      eax, dword ptr [ebp + 8]
+    6f3f78f2  mov      dword ptr [eax], ecx
+    6f3f78f4  pop      ebp
+    6f3f78f5  ret      8
+    6f3f78f8  mov      eax, dword ptr [ebp + 8]
+    6f3f78fb  mov      ecx, dword ptr [0x6fbb81d4]
+    6f3f7901  pop      edi
+    6f3f7902  pop      esi
+    6f3f7903  mov      dword ptr [eax], ecx
+    6f3f7905  pop      ebp
+    6f3f7906  ret      8
+
+--- FUN_6f3f7410(CAbility::DataField current value +0x20) [0x6f3f7410,0x6f3f7469) 89B 37 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_3f7410.txt
+    6f3f7410  push     ebp
+    6f3f7411  mov      ebp, esp
+    6f3f7413  push     esi
+    6f3f7414  push     edi
+    6f3f7415  mov      edi, dword ptr [ebp + 0xc]
+    6f3f7418  mov      esi, ecx
+    6f3f741a  test     edi, edi
+    6f3f741c  js       0x6f3f7458
+    6f3f741e  cmp      dword ptr [esi + 0x54], 0
+    6f3f7422  jne      0x6f3f7431
+    6f3f7424  mov      ecx, dword ptr [esi + 0x34]
+    6f3f7427  xor      edx, edx
+    6f3f7429  call     0x6f68edf0
+    6f3f742e  mov      dword ptr [esi + 0x54], eax
+    6f3f7431  mov      eax, dword ptr [esi + 0x54]
+    6f3f7434  test     eax, eax
+    6f3f7436  je       0x6f3f7458
+    6f3f7438  cmp      dword ptr [eax + 0x2c], 0
+    6f3f743c  je       0x6f3f7458
+    6f3f743e  cmp      dword ptr [eax + 0x50], edi
+    6f3f7441  jbe      0x6f3f7458
+    6f3f7443  mov      eax, dword ptr [eax + 0x54]
+    6f3f7446  imul     ecx, edi, 0x68
+    6f3f7449  pop      edi
+    6f3f744a  pop      esi
+    6f3f744b  mov      ecx, dword ptr [eax + ecx + 0x20]
+    6f3f744f  mov      eax, dword ptr [ebp + 8]
+    6f3f7452  mov      dword ptr [eax], ecx
+    6f3f7454  pop      ebp
+    6f3f7455  ret      8
+    6f3f7458  mov      eax, dword ptr [ebp + 8]
+    6f3f745b  mov      ecx, dword ptr [0x6fbb81d4]
+    6f3f7461  pop      edi
+    6f3f7462  pop      esi
+    6f3f7463  mov      dword ptr [eax], ecx
+    6f3f7465  pop      ebp
+    6f3f7466  ret      8
+
+E8 callers: FUN_6f3f78b0=221 FUN_6f3f7410=429 (generic CAbility data-field getters)
+
+## D. slot28 COccupUI per-frame refresh: six gates + COccupGrid
+--- FUN_6f3abb40(COccupUI slot28 per-frame refresh) [0x6f3abb40,0x6f3abdd5) 661B 201 insns pre=ffa02c010000cccc -> .local/occup-order-ev/disasm_3abb40.txt
+    6f3abb40  push     ebp
+    6f3abb41  mov      ebp, esp
+    6f3abb43  sub      esp, 0x24
+    6f3abb46  push     esi
+    6f3abb47  mov      esi, ecx
+    6f3abb49  push     edi
+    6f3abb4a  mov      edi, dword ptr [esi + 0x124]
+    6f3abb50  test     edi, edi
+    6f3abb52  je       0x6f3abdc8
+    6f3abb58  mov      edx, dword ptr [edi + 0x10]
+    6f3abb5b  mov      ecx, dword ptr [edi + 0xc]
+    6f3abb5e  call     0x6f037350
+    6f3abb63  test     eax, eax
+    6f3abb65  je       0x6f3abdc8
+    6f3abb6b  xor      ecx, ecx
+    6f3abb6d  cmp      dword ptr [eax + 0xc], 0x2b61676c
+    6f3abb74  cmove    ecx, eax
+    6f3abb77  test     ecx, ecx
+    6f3abb79  je       0x6f3abdc8
+    6f3abb7f  cmp      dword ptr [ecx + 0x20], 0
+    6f3abb83  jne      0x6f3abdc8
+    6f3abb89  push     ebx
+    6f3abb8a  push     1
+    6f3abb8c  push     1
+    6f3abb8e  push     0
+    6f3abb90  push     1
+    6f3abb92  call     0x6f57b3b0
+    6f3abb97  push     eax
+    6f3abb98  mov      ecx, edi
+    6f3abb9a  call     0x6f46f440
+    6f3abb9f  mov      ebx, eax
+    6f3abba1  test     ebx, ebx
+    6f3abba3  je       0x6f3abdba
+    6f3abba9  mov      ecx, ebx
+    6f3abbab  call     0x6f037810
+    6f3abbb0  test     eax, eax
+    6f3abbb2  je       0x6f3abdba
+    6f3abbb8  mov      ecx, dword ptr [esi + 0x128]
+    6f3abbbe  test     ecx, ecx
+    6f3abbc0  je       0x6f3abbca
+    6f3abbc2  push     dword ptr [ebx + 0x74]
+    6f3abbc5  call     0x6f3b1d80
+    6f3abbca  mov      ecx, dword ptr [esi + 0x128]
+    6f3abbd0  mov      eax, dword ptr [ecx]
+    6f3abbd2  mov      eax, dword ptr [eax + 0x18]
+    6f3abbd5  call     eax
+    6f3abbd7  push     ecx
+    6f3abbd8  mov      ecx, esi
+    6f3abbda  fstp     dword ptr [esp]
+    6f3abbdd  call     0x6f0bd960
+    6f3abbe2  mov      ecx, dword ptr [esi + 0x128]
+    6f3abbe8  mov      eax, dword ptr [ecx]
+    6f3abbea  mov      eax, dword ptr [eax + 0x1c]
+    6f3abbed  call     eax
+    6f3abbef  push     ecx
+    6f3abbf0  mov      ecx, esi
+    6f3abbf2  fstp     dword ptr [esp]
+    6f3abbf5  call     0x6f0bd7c0
+    6f3abbfa  mov      ecx, edi
+    6f3abbfc  mov      dword ptr [ebp - 0x14], 0
+    6f3abc03  mov      dword ptr [ebp - 0x10], 0
+    6f3abc0a  call     0x6f635190
+    6f3abc0f  test     eax, eax
+    6f3abc11  jne      0x6f3abda2
+    6f3abc17  mov      eax, dword ptr [edi]
+    6f3abc19  mov      ecx, edi
+    6f3abc1b  call     dword ptr [eax + 0x13c]
+    6f3abc21  test     eax, eax
+    6f3abc23  jne      0x6f3abda2
+    6f3abc29  test     byte ptr [edi + 0x20], 1
+    6f3abc2d  jne      0x6f3abda2
+    6f3abc33  mov      eax, dword ptr [edi]
+    6f3abc35  mov      ecx, edi
+    6f3abc37  push     4
+    6f3abc39  push     0
+    6f3abc3b  call     dword ptr [eax + 0x100]
+    6f3abc41  test     eax, eax
+    6f3abc43  je       0x6f3abda2
+    6f3abc49  call     0x6f3597c0
+    6f3abc4e  test     eax, eax
+    6f3abc50  je       0x6f3abda2
+    6f3abc56  mov      ecx, dword ptr [esi + 0x124]
+    6f3abc5c  lea      eax, [ebp - 0xc]
+    6f3abc5f  push     eax
+    6f3abc60  lea      edx, [ebp - 0x14]
+    6f3abc63  call     0x6f358cf0
+    6f3abc68  test     eax, eax
+    6f3abc6a  je       0x6f3abda2
+    6f3abc70  xor      edx, edx
+    6f3abc72  xorps    xmm0, xmm0
+    6f3abc75  movups   xmmword ptr [ebp - 0x24], xmm0
+    6f3abc79  lea      ecx, [edx + 1]
+    6f3abc7c  call     0x6f34f3a0
+    6f3abc81  lea      edx, [ebp - 0x24]
+    6f3abc84  push     edx
+    6f3abc85  mov      ecx, dword ptr [eax + 0x3bc]
+    6f3abc8b  mov      eax, dword ptr [ecx + 0xb4]
+    6f3abc91  add      ecx, 0xb4
+    6f3abc97  call     dword ptr [eax + 0x10]
+    6f3abc9a  mov      eax, dword ptr [esi]
+    6f3abc9c  mov      ecx, esi
+    6f3abc9e  mov      eax, dword ptr [eax + 0x1c]
+    6f3abca1  call     eax
+    6f3abca3  mov      eax, dword ptr [esi]
+    6f3abca5  mov      ecx, esi
+    6f3abca7  fstp     dword ptr [ebp - 4]
+    6f3abcaa  mov      eax, dword ptr [eax + 0x18]
+    6f3abcad  call     eax
+    6f3abcaf  movss    xmm4, dword ptr [ebp - 0x1c]
+    6f3abcb4  movss    xmm1, dword ptr [ebp - 4]
+    6f3abcb9  fmul     dword ptr [0x6f950d88]
+    6f3abcbf  subss    xmm4, xmm1
+    6f3abcc3  movss    xmm0, dword ptr [ebp - 0x24]
+    6f3abcc8  comiss   xmm0, xmm4
+    6f3abccb  fstp     dword ptr [ebp - 8]
+    6f3abcce  jbe      0x6f3abcd3
+    6f3abcd0  movaps   xmm4, xmm0
+    6f3abcd3  addss    xmm0, xmm1
+    6f3abcd7  movss    dword ptr [ebp - 0x1c], xmm4
+    6f3abcdc  addss    xmm0, dword ptr [0x6f994ea8]
+    6f3abce4  comiss   xmm0, xmm4
+    6f3abce7  jbe      0x6f3abcec
+    6f3abce9  movaps   xmm0, xmm4
+    6f3abcec  movss    xmm2, dword ptr [ebp - 0x18]
+    6f3abcf1  movss    xmm3, dword ptr [ebp - 8]
+    6f3abcf6  movss    xmm1, dword ptr [ebp - 0x20]
+    6f3abcfb  subss    xmm2, xmm3
+    6f3abcff  movss    dword ptr [ebp - 0x24], xmm0
+    6f3abd04  comiss   xmm1, xmm2
+    6f3abd07  jbe      0x6f3abd0c
+    6f3abd09  movaps   xmm2, xmm1
+    6f3abd0c  addss    xmm1, xmm3
+    6f3abd10  movss    dword ptr [ebp - 0x18], xmm2
+    6f3abd15  comiss   xmm1, xmm2
+    6f3abd18  jbe      0x6f3abd1d
+    6f3abd1a  movaps   xmm1, xmm2
+    6f3abd1d  movss    xmm3, dword ptr [ebp - 0x10]
+    6f3abd22  comiss   xmm4, xmm3
+    6f3abd25  movss    dword ptr [ebp - 0x20], xmm1
+    6f3abd2a  ja       0x6f3abd34
+    6f3abd2c  movaps   xmm3, xmm4
+    6f3abd2f  movss    dword ptr [ebp - 0x10], xmm3
+    6f3abd34  comiss   xmm3, xmm0
+    6f3abd37  ja       0x6f3abd41
+    6f3abd39  movaps   xmm3, xmm0
+    6f3abd3c  movss    dword ptr [ebp - 0x10], xmm3
+    6f3abd41  movss    xmm0, dword ptr [ebp - 0x14]
+    6f3abd46  comiss   xmm2, xmm0
+    6f3abd49  ja       0x6f3abd53
+    6f3abd4b  movaps   xmm0, xmm2
+    6f3abd4e  movss    dword ptr [ebp - 0x14], xmm0
+    6f3abd53  comiss   xmm0, xmm1
+    6f3abd56  ja       0x6f3abd60
+    6f3abd58  movaps   xmm0, xmm1
+    6f3abd5b  movss    dword ptr [ebp - 0x14], xmm0
+    6f3abd60  subss    xmm3, dword ptr [0x6f994e78]
+    6f3abd68  push     1
+    6f3abd6a  sub      esp, 8
+    6f3abd6d  mov      ecx, esi
+    6f3abd6f  movss    dword ptr [esp + 4], xmm3
+    6f3abd75  movss    dword ptr [esp], xmm0
+    6f3abd7a  push     1
+    6f3abd7c  call     0x6f0bd830
+    6f3abd81  push     1
+    6f3abd83  mov      ecx, esi
+    6f3abd85  call     0x6f0bd630
+    6f3abd8a  mov      eax, dword ptr [esi]
+    6f3abd8c  mov      ecx, esi
+    6f3abd8e  mov      dword ptr [esi + 0x90], 1
+    6f3abd98  call     dword ptr [eax + 0x68]
+    6f3abd9b  pop      ebx
+    6f3abd9c  pop      edi
+    6f3abd9d  pop      esi
+    6f3abd9e  mov      esp, ebp
+    6f3abda0  pop      ebp
+    6f3abda1  ret      
+    6f3abda2  mov      eax, dword ptr [esi]
+    6f3abda4  mov      ecx, esi
+    6f3abda6  mov      dword ptr [esi + 0x90], 0
+    6f3abdb0  call     dword ptr [eax + 0x64]
+    6f3abdb3  pop      ebx
+    6f3abdb4  pop      edi
+    6f3abdb5  pop      esi
+    6f3abdb6  mov      esp, ebp
+    6f3abdb8  pop      ebp
+    6f3abdb9  ret      
+    6f3abdba  mov      ecx, esi
+    6f3abdbc  call     0x6f3ad9e0
+    6f3abdc1  pop      ebx
+    6f3abdc2  pop      edi
+    6f3abdc3  pop      esi
+    6f3abdc4  mov      esp, ebp
+    6f3abdc6  pop      ebp
+    6f3abdc7  ret      
+    6f3abdc8  mov      ecx, esi
+    6f3abdca  call     0x6f3ad9e0
+    6f3abdcf  pop      edi
+    6f3abdd0  pop      esi
+    6f3abdd1  mov      esp, ebp
+    6f3abdd3  pop      ebp
+    6f3abdd4  ret      
+
+COccupGrid: vt=0x6f992f68 COL=0x6fa890b8 .?AVCOccupGrid@@ extent=27 bases=['.?AVCOccupGrid@@', '.?AVCSimpleFrame@@', '.?AVCLayoutFrame@@']
+FUN_6f0bce40 dword refs: 137 ; FUN_6f0bcdf0 dword refs: 137 (CLayoutFrame shared scaled width/height getters)
+COccupUI vt 0x6f992fd8 slot6/7 = 0x6f0bce40/0x6f0bcdf0 (same getters); COL 0x6fa8745c .?AVCOccupUI@@
+
+--- FUN_6f3831a0(COccupGrid ctor) [0x6f3831a0,0x6f38323b) 155B 37 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_3831a0.txt
+    6f3831a0  push     ebp
+    6f3831a1  mov      ebp, esp
+    6f3831a3  push     -1
+    6f3831a5  push     0x6f8ddb66
+    6f3831aa  mov      eax, dword ptr fs:[0]
+    6f3831b0  push     eax
+    6f3831b1  push     ecx
+    6f3831b2  push     esi
+    6f3831b3  mov      eax, dword ptr [0x6fb6a774]
+    6f3831b8  xor      eax, ebp
+    6f3831ba  push     eax
+    6f3831bb  lea      eax, [ebp - 0xc]
+    6f3831be  mov      dword ptr fs:[0], eax
+    6f3831c4  mov      esi, ecx
+    6f3831c6  mov      dword ptr [ebp - 0x10], esi
+    6f3831c9  push     dword ptr [ebp + 8]
+    6f3831cc  call     0x6f0b8c00
+    6f3831d1  mov      dword ptr [esi], 0x6f992f68
+    6f3831d7  mov      dword ptr [ebp - 4], 0
+    6f3831de  mov      dword ptr [esi + 0x124], 0
+    6f3831e8  mov      dword ptr [esi + 0x128], 0
+    6f3831f2  mov      dword ptr [esi + 0x12c], 0
+    6f3831fc  mov      dword ptr [esi + 0x130], 0
+    6f383206  push     0
+    6f383208  mov      ecx, esi
+    6f38320a  mov      byte ptr [ebp - 4], 1
+    6f38320e  mov      dword ptr [esi + 0x134], 0
+    6f383218  mov      dword ptr [esi + 0x138], 0
+    6f383222  call     0x6f3b1d80
+    6f383227  mov      eax, esi
+    6f383229  mov      ecx, dword ptr [ebp - 0xc]
+    6f38322c  mov      dword ptr fs:[0], ecx
+    6f383233  pop      ecx
+    6f383234  pop      esi
+    6f383235  mov      esp, ebp
+    6f383237  pop      ebp
+    6f383238  ret      4
+
+--- FUN_6f3b1d80(COccupGrid::SetLitCount) [0x6f3b1d80,0x6f3b1de9) 105B 37 insns pre=5f5e5dc20400cccc -> .local/occup-order-ev/disasm_3b1d80.txt
+    6f3b1d80  push     ebp
+    6f3b1d81  mov      ebp, esp
+    6f3b1d83  push     ebx
+    6f3b1d84  mov      ebx, ecx
+    6f3b1d86  push     edi
+    6f3b1d87  mov      edi, dword ptr [ebp + 8]
+    6f3b1d8a  cmp      edi, dword ptr [ebx + 0x134]
+    6f3b1d90  jbe      0x6f3b1d98
+    6f3b1d92  push     edi
+    6f3b1d93  call     0x6f3b1630
+    6f3b1d98  cmp      edi, dword ptr [ebx + 0x138]
+    6f3b1d9e  je       0x6f3b1de3
+    6f3b1da0  push     esi
+    6f3b1da1  mov      ecx, ebx
+    6f3b1da3  call     0x6f38f5d0
+    6f3b1da8  xor      esi, esi
+    6f3b1daa  mov      dword ptr [ebx + 0x138], edi
+    6f3b1db0  test     edi, edi
+    6f3b1db2  je       0x6f3b1de2
+    6f3b1db4  jmp      0x6f3b1dc0
+    6f3b1db6  lea      esp, [esp]
+    6f3b1dbd  lea      ecx, [ecx]
+    6f3b1dc0  mov      eax, dword ptr [ebx + 0x12c]
+    6f3b1dc6  mov      eax, dword ptr [eax + esi*4]
+    6f3b1dc9  mov      ecx, dword ptr [eax + 0x134]
+    6f3b1dcf  test     ecx, ecx
+    6f3b1dd1  je       0x6f3b1ddd
+    6f3b1dd3  push     0x6fb69bb0
+    6f3b1dd8  call     0x6f0bfa30
+    6f3b1ddd  inc      esi
+    6f3b1dde  cmp      esi, edi
+    6f3b1de0  jb       0x6f3b1dc0
+    6f3b1de2  pop      esi
+    6f3b1de3  pop      edi
+    6f3b1de4  pop      ebx
+    6f3b1de5  pop      ebp
+    6f3b1de6  ret      4
+
+--- FUN_6f38f5d0(COccupGrid::ResetAllCells unlit color) [0x6f38f5d0,0x6f38f609) 57B 20 insns pre=ffa078010000cccc -> .local/occup-order-ev/disasm_38f5d0.txt
+    6f38f5d0  push     esi
+    6f38f5d1  push     edi
+    6f38f5d2  mov      edi, ecx
+    6f38f5d4  xor      esi, esi
+    6f38f5d6  cmp      dword ptr [edi + 0x134], esi
+    6f38f5dc  jbe      0x6f38f606
+    6f38f5de  mov      edi, edi
+    6f38f5e0  mov      eax, dword ptr [edi + 0x12c]
+    6f38f5e6  mov      eax, dword ptr [eax + esi*4]
+    6f38f5e9  mov      ecx, dword ptr [eax + 0x134]
+    6f38f5ef  test     ecx, ecx
+    6f38f5f1  je       0x6f38f5fd
+    6f38f5f3  push     0x6fb69bb4
+    6f38f5f8  call     0x6f0bfa30
+    6f38f5fd  inc      esi
+    6f38f5fe  cmp      esi, dword ptr [edi + 0x134]
+    6f38f604  jb       0x6f38f5e0
+    6f38f606  pop      edi
+    6f38f607  pop      esi
+    6f38f608  ret      
+
+--- 0x6f0bce40 [0x6f0bce40,0x6f0bce47) 7B 3 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_0bce40.txt
+    6f0bce40  fld      dword ptr [ecx + 0x60]
+    6f0bce43  fmul     dword ptr [ecx + 0x58]
+    6f0bce46  ret      
+
+--- 0x6f0bcdf0 [0x6f0bcdf0,0x6f0bcdf7) 7B 3 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_0bcdf0.txt
+    6f0bcdf0  fld      dword ptr [ecx + 0x60]
+    6f0bcdf3  fmul     dword ptr [ecx + 0x5c]
+    6f0bcdf6  ret      
+
+--- 0x6f0bce10 [0x6f0bce10,0x6f0bce34) 36B 13 insns pre=81085dc20400cccc -> .local/occup-order-ev/disasm_0bce10.txt
+    6f0bce10  push     ebp
+    6f0bce11  mov      ebp, esp
+    6f0bce13  cmp      dword ptr [ecx + 0x54], 0
+    6f0bce17  jne      0x6f0bce1f
+    6f0bce19  xor      eax, eax
+    6f0bce1b  pop      ebp
+    6f0bce1c  ret      4
+    6f0bce1f  mov      eax, dword ptr [ebp + 8]
+    6f0bce22  movdqu   xmm0, xmmword ptr [ecx + 0x44]
+    6f0bce27  movdqu   xmmword ptr [eax], xmm0
+    6f0bce2b  mov      eax, 1
+    6f0bce30  pop      ebp
+    6f0bce31  ret      4
+
+colors: [0x6fb69bb0]=0xfffff010 (lit) [0x6fb69bb4]=0x40808080 (unlit/reset)
+--- FUN_6f3b1630(COccupGrid::Resize cells) [0x6f3b1630,0x6f3b18d8) 680B 210 insns pre=74080000cccccccc -> .local/occup-order-ev/disasm_3b1630.txt
+    6f3b1630  push     ebp
+    6f3b1631  mov      ebp, esp
+    6f3b1633  push     -1
+    6f3b1635  push     0x6f8e0d21
+    6f3b163a  mov      eax, dword ptr fs:[0]
+    6f3b1640  push     eax
+    6f3b1641  sub      esp, 8
+    6f3b1644  push     ebx
+    6f3b1645  push     esi
+    6f3b1646  push     edi
+    6f3b1647  mov      eax, dword ptr [0x6fb6a774]
+    6f3b164c  xor      eax, ebp
+    6f3b164e  push     eax
+    6f3b164f  lea      eax, [ebp - 0xc]
+    6f3b1652  mov      dword ptr fs:[0], eax
+    6f3b1658  mov      edi, ecx
+    6f3b165a  mov      eax, dword ptr [edi + 0x134]
+    6f3b1660  mov      ebx, dword ptr [ebp + 8]
+    6f3b1663  cmp      ebx, eax
+    6f3b1665  jbe      0x6f3b1736
+    6f3b166b  cmp      ebx, dword ptr [edi + 0x128]
+    6f3b1671  lea      esi, [edi + 0x124]
+    6f3b1677  jbe      0x6f3b16ae
+    6f3b1679  cmp      ebx, dword ptr [esi]
+    6f3b167b  jbe      0x6f3b16ae
+    6f3b167d  mov      eax, dword ptr [esi + 0xc]
+    6f3b1680  mov      dword ptr [ebp + 8], eax
+    6f3b1683  test     eax, eax
+    6f3b1685  jne      0x6f3b1692
+    6f3b1687  push     ebx
+    6f3b1688  mov      ecx, esi
+    6f3b168a  call     0x6f38e220
+    6f3b168f  mov      dword ptr [ebp + 8], eax
+    6f3b1692  xor      edx, edx
+    6f3b1694  mov      eax, ebx
+    6f3b1696  div      dword ptr [ebp + 8]
+    6f3b1699  mov      ecx, ebx
+    6f3b169b  test     edx, edx
+    6f3b169d  je       0x6f3b16a6
+    6f3b169f  mov      ecx, dword ptr [ebp + 8]
+    6f3b16a2  sub      ecx, edx
+    6f3b16a4  add      ecx, ebx
+    6f3b16a6  push     ecx
+    6f3b16a7  mov      ecx, esi
+    6f3b16a9  call     0x6f3a8660
+    6f3b16ae  mov      dword ptr [esi + 4], ebx
+    6f3b16b1  mov      esi, dword ptr [edi + 0x134]
+    6f3b16b7  mov      dword ptr [ebp + 8], esi
+    6f3b16ba  cmp      esi, ebx
+    6f3b16bc  jae      0x6f3b17a3
+    6f3b16c2  push     0
+    6f3b16c4  push     0x3f
+    6f3b16c6  push     0x6f993050
+    6f3b16cb  push     0x138
+    6f3b16d0  call     0x6f120628
+    6f3b16d5  mov      dword ptr [ebp - 0x10], eax
+    6f3b16d8  mov      dword ptr [ebp - 0x14], eax
+    6f3b16db  mov      dword ptr [ebp - 4], 0
+    6f3b16e2  test     eax, eax
+    6f3b16e4  je       0x6f3b16f2
+    6f3b16e6  push     edi
+    6f3b16e7  mov      ecx, eax
+    6f3b16e9  call     0x6f0bbfa0
+    6f3b16ee  mov      ecx, eax
+    6f3b16f0  jmp      0x6f3b16f4
+    6f3b16f2  xor      ecx, ecx
+    6f3b16f4  mov      eax, dword ptr [edi + 0x12c]
+    6f3b16fa  lea      edx, [esi*4]
+    6f3b1701  push     2
+    6f3b1703  mov      dword ptr [ebp - 4], 0xffffffff
+    6f3b170a  mov      dword ptr [edx + eax], ecx
+    6f3b170d  mov      ecx, 0x6f98e3bc
+    6f3b1712  mov      esi, dword ptr [edi + 0x12c]
+    6f3b1718  add      esi, edx
+    6f3b171a  xor      edx, edx
+    6f3b171c  call     0x6f324ad0
+    6f3b1721  mov      ecx, dword ptr [esi]
+    6f3b1723  push     eax
+    6f3b1724  call     0x6f0bc130
+    6f3b1729  mov      esi, dword ptr [ebp + 8]
+    6f3b172c  inc      esi
+    6f3b172d  mov      dword ptr [ebp + 8], esi
+    6f3b1730  cmp      esi, ebx
+    6f3b1732  jb       0x6f3b16c2
+    6f3b1734  jmp      0x6f3b17a3
+    6f3b1736  jae      0x6f3b17a3
+    6f3b1738  mov      esi, ebx
+    6f3b173a  lea      ebx, [ebx]
+    6f3b1740  mov      eax, dword ptr [edi + 0x12c]
+    6f3b1746  mov      ecx, dword ptr [eax + esi*4]
+    6f3b1749  test     ecx, ecx
+    6f3b174b  je       0x6f3b1754
+    6f3b174d  mov      eax, dword ptr [ecx]
+    6f3b174f  push     1
+    6f3b1751  call     dword ptr [eax + 8]
+    6f3b1754  inc      esi
+    6f3b1755  cmp      esi, dword ptr [edi + 0x134]
+    6f3b175b  jb       0x6f3b1740
+    6f3b175d  cmp      ebx, dword ptr [edi + 0x128]
+    6f3b1763  lea      esi, [edi + 0x124]
+    6f3b1769  jbe      0x6f3b17a0
+    6f3b176b  cmp      ebx, dword ptr [esi]
+    6f3b176d  jbe      0x6f3b17a0
+    6f3b176f  mov      eax, dword ptr [esi + 0xc]
+    6f3b1772  mov      dword ptr [ebp + 8], eax
+    6f3b1775  test     eax, eax
+    6f3b1777  jne      0x6f3b1784
+    6f3b1779  push     ebx
+    6f3b177a  mov      ecx, esi
+    6f3b177c  call     0x6f38e220
+    6f3b1781  mov      dword ptr [ebp + 8], eax
+    6f3b1784  xor      edx, edx
+    6f3b1786  mov      eax, ebx
+    6f3b1788  div      dword ptr [ebp + 8]
+    6f3b178b  mov      ecx, ebx
+    6f3b178d  test     edx, edx
+    6f3b178f  je       0x6f3b1798
+    6f3b1791  mov      ecx, dword ptr [ebp + 8]
+    6f3b1794  sub      ecx, edx
+    6f3b1796  add      ecx, ebx
+    6f3b1798  push     ecx
+    6f3b1799  mov      ecx, esi
+    6f3b179b  call     0x6f3a8660
+    6f3b17a0  mov      dword ptr [esi + 4], ebx
+    6f3b17a3  mov      dword ptr [edi + 0x134], ebx
+    6f3b17a9  test     ebx, ebx
+    6f3b17ab  je       0x6f3b18c4
+    6f3b17b1  movss    xmm1, dword ptr [edi + 0x13c]
+    6f3b17b9  movss    xmm0, dword ptr [0x6f98636c]
+    6f3b17c1  comiss   xmm1, xmm0
+    6f3b17c4  ja       0x6f3b17c9
+    6f3b17c6  movaps   xmm1, xmm0
+    6f3b17c9  lea      eax, [ebx - 1]
+    6f3b17cc  movaps   xmm2, xmm1
+    6f3b17cf  movd     xmm0, eax
+    6f3b17d3  cvtdq2pd xmm0, xmm0
+    6f3b17d7  shr      eax, 0x1f
+    6f3b17da  push     ecx
+    6f3b17db  mov      ecx, edi
+    6f3b17dd  addsd    xmm0, qword ptr [eax*8 + 0x6f9517c0]
+    6f3b17e6  cvtpd2ps xmm0, xmm0
+    6f3b17ea  mulss    xmm0, dword ptr [0x6f994e70]
+    6f3b17f2  subss    xmm2, xmm0
+    6f3b17f6  movd     xmm0, ebx
+    6f3b17fa  cvtdq2pd xmm0, xmm0
+    6f3b17fe  shr      ebx, 0x1f
+    6f3b1801  addsd    xmm0, qword ptr [ebx*8 + 0x6f9517c0]
+    6f3b180a  movss    dword ptr [esp], xmm1
+    6f3b180f  cvtpd2ps xmm0, xmm0
+    6f3b1813  divss    xmm2, xmm0
+    6f3b1817  movss    dword ptr [ebp + 8], xmm2
+    6f3b181c  call     0x6f0bd960
+    6f3b1821  push     ecx
+    6f3b1822  mov      ecx, edi
+    6f3b1824  mov      dword ptr [esp], 0x3ba3d70a
+    6f3b182b  call     0x6f0bd7c0
+    6f3b1830  xor      esi, esi
+    6f3b1832  mov      ecx, edi
+    6f3b1834  cmp      dword ptr [edi + 0x134], esi
+    6f3b183a  jbe      0x6f3b18bb
+    6f3b1840  mov      eax, dword ptr [edi + 0x12c]
+    6f3b1846  mov      ebx, dword ptr [eax + esi*4]
+    6f3b1849  test     esi, esi
+    6f3b184b  jne      0x6f3b1852
+    6f3b184d  xorps    xmm0, xmm0
+    6f3b1850  jmp      0x6f3b185a
+    6f3b1852  movss    xmm0, dword ptr [0x6f994e70]
+    6f3b185a  push     1
+    6f3b185c  sub      esp, 8
+    6f3b185f  mov      eax, esi
+    6f3b1861  neg      eax
+    6f3b1863  sbb      eax, eax
+    6f3b1865  mov      dword ptr [esp + 4], 0
+    6f3b186d  and      eax, 2
+    6f3b1870  movss    dword ptr [esp], xmm0
+    6f3b1875  push     eax
+    6f3b1876  push     ecx
+    6f3b1877  push     0
+    6f3b1879  mov      ecx, ebx
+    6f3b187b  call     0x6f0bd8a0
+    6f3b1880  movss    xmm0, dword ptr [ebp + 8]
+    6f3b1885  push     ecx
+    6f3b1886  mov      ecx, ebx
+    6f3b1888  movss    dword ptr [esp], xmm0
+    6f3b188d  call     0x6f0bd960
+    6f3b1892  push     ecx
+    6f3b1893  mov      ecx, ebx
+    6f3b1895  mov      dword ptr [esp], 0x3ba3d70a
+    6f3b189c  call     0x6f0bd7c0
+    6f3b18a1  mov      eax, dword ptr [ebx]
+    6f3b18a3  push     ecx
+    6f3b18a4  mov      ecx, ebx
+    6f3b18a6  mov      dword ptr [esp], 0x42c80000
+    6f3b18ad  call     dword ptr [eax + 0x6c]
+    6f3b18b0  inc      esi
+    6f3b18b1  mov      ecx, ebx
+    6f3b18b3  cmp      esi, dword ptr [edi + 0x134]
+    6f3b18b9  jb       0x6f3b1840
+    6f3b18bb  push     0
+    6f3b18bd  mov      ecx, edi
+    6f3b18bf  call     0x6f0bd630
+    6f3b18c4  mov      ecx, dword ptr [ebp - 0xc]
+    6f3b18c7  mov      dword ptr fs:[0], ecx
+    6f3b18ce  pop      ecx
+    6f3b18cf  pop      edi
+    6f3b18d0  pop      esi
+    6f3b18d1  pop      ebx
+    6f3b18d2  mov      esp, ebp
+    6f3b18d4  pop      ebp
+    6f3b18d5  ret      4
+
+FUN_6f3b1630 E8 callers: ['0x6f3ada66', '0x6f3b1d93', '0x6f3b38df']
+consts: [0x6f98636c]=0.029999999329447746 [0x6f994e70]=0.0020000000949949026 0x3ba3d70a=0.004999999888241291 0x42c80000=100.0 ; str@0x6f98e3bc=b'SimpleHpBarConsoleSmall' ; str@0x6f993050='UI/COccupUI.cpp'
+--- FUN_6f3b37f0(COccupUI::Bind unit) [0x6f3b37f0,0x6f3b394e) 350B 108 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_3b37f0.txt
+    6f3b37f0  push     ebp
+    6f3b37f1  mov      ebp, esp
+    6f3b37f3  sub      esp, 8
+    6f3b37f6  push     ebx
+    6f3b37f7  push     esi
+    6f3b37f8  push     edi
+    6f3b37f9  push     1
+    6f3b37fb  push     1
+    6f3b37fd  push     0
+    6f3b37ff  push     1
+    6f3b3801  mov      dword ptr [ebp - 4], ecx
+    6f3b3804  call     0x6f57b3b0
+    6f3b3809  mov      edi, dword ptr [ebp + 8]
+    6f3b380c  mov      ecx, edi
+    6f3b380e  push     eax
+    6f3b380f  call     0x6f46f440
+    6f3b3814  mov      ebx, eax
+    6f3b3816  test     ebx, ebx
+    6f3b3818  je       0x6f3b3938
+    6f3b381e  mov      edx, dword ptr [ebx + 0x10]
+    6f3b3821  mov      ecx, dword ptr [ebx + 0xc]
+    6f3b3824  call     0x6f037350
+    6f3b3829  test     eax, eax
+    6f3b382b  je       0x6f3b3938
+    6f3b3831  xor      ecx, ecx
+    6f3b3833  cmp      dword ptr [eax + 0xc], 0x2b61676c
+    6f3b383a  cmove    ecx, eax
+    6f3b383d  test     ecx, ecx
+    6f3b383f  je       0x6f3b3938
+    6f3b3845  cmp      dword ptr [ecx + 0x20], 0
+    6f3b3849  jne      0x6f3b3938
+    6f3b384f  mov      eax, dword ptr [ebx]
+    6f3b3851  mov      ecx, ebx
+    6f3b3853  call     dword ptr [eax + 0x1c]
+    6f3b3856  mov      esi, eax
+    6f3b3858  call     0x6f5c5e20
+    6f3b385d  cmp      esi, eax
+    6f3b385f  je       0x6f3b3938
+    6f3b3865  mov      esi, dword ptr [ebp - 4]
+    6f3b3868  push     edi
+    6f3b3869  lea      ecx, [esi + 0x124]
+    6f3b386f  call     0x6f1bde60
+    6f3b3874  mov      eax, dword ptr [esi + 0x124]
+    6f3b387a  mov      ecx, dword ptr [eax + 0x30]
+    6f3b387d  call     0x6f3260b0
+    6f3b3882  fstp     dword ptr [ebp - 8]
+    6f3b3885  push     0
+    6f3b3887  mov      edx, 0x6f98dc78
+    6f3b388c  mov      ecx, 0x6f989524
+    6f3b3891  call     0x6f02a2f0
+    6f3b3896  mov      eax, dword ptr [esi + 0x128]
+    6f3b389c  fstp     dword ptr [ebp + 8]
+    6f3b389f  movss    xmm0, dword ptr [ebp + 8]
+    6f3b38a4  mulss    xmm0, dword ptr [ebp - 8]
+    6f3b38a9  mulss    xmm0, dword ptr [0x6f98da8c]
+    6f3b38b1  movss    dword ptr [eax + 0x13c], xmm0
+    6f3b38b9  cmp      dword ptr [esi + 0x128], 0
+    6f3b38c0  je       0x6f3b38e4
+    6f3b38c2  push     dword ptr [ebx + 0x50]
+    6f3b38c5  lea      eax, [ebp + 8]
+    6f3b38c8  mov      ecx, ebx
+    6f3b38ca  push     eax
+    6f3b38cb  call     0x6f3f7410
+    6f3b38d0  lea      ecx, [ebp + 8]
+    6f3b38d3  call     0x6f052f30
+    6f3b38d8  mov      ecx, dword ptr [esi + 0x128]
+    6f3b38de  push     eax
+    6f3b38df  call     0x6f3b1630
+    6f3b38e4  mov      eax, dword ptr [esi]
+    6f3b38e6  mov      ecx, esi
+    6f3b38e8  mov      dword ptr [esi + 0x90], 1
+    6f3b38f2  call     dword ptr [eax + 0x68]
+    6f3b38f5  mov      ecx, dword ptr [0x6fbe6dd8]
+    6f3b38fb  xor      eax, eax
+    6f3b38fd  test     ecx, ecx
+    6f3b38ff  je       0x6f3b3947
+    6f3b3901  mov      edx, dword ptr [0x6fbe6ddc]
+    6f3b3907  mov      esi, dword ptr [edx + eax*4]
+    6f3b390a  test     esi, esi
+    6f3b390c  je       0x6f3b3916
+    6f3b390e  cmp      dword ptr [esi + 0x124], edi
+    6f3b3914  je       0x6f3b391b
+    6f3b3916  inc      eax
+    6f3b3917  cmp      eax, ecx
+    6f3b3919  jb       0x6f3b3907
+    6f3b391b  test     esi, esi
+    6f3b391d  je       0x6f3b3947
+    6f3b391f  cmp      eax, ecx
+    6f3b3921  jne      0x6f3b3947
+    6f3b3923  mov      ecx, 0x6fbe6dd4
+    6f3b3928  call     0x6f39e640
+    6f3b392d  pop      edi
+    6f3b392e  mov      dword ptr [eax], esi
+    6f3b3930  pop      esi
+    6f3b3931  pop      ebx
+    6f3b3932  mov      esp, ebp
+    6f3b3934  pop      ebp
+    6f3b3935  ret      4
+    6f3b3938  mov      ecx, edi
+    6f3b393a  call     0x6f677e80
+    6f3b393f  mov      ecx, dword ptr [ebp - 4]
+    6f3b3942  call     0x6f3ad9e0
+    6f3b3947  pop      edi
+    6f3b3948  pop      esi
+    6f3b3949  pop      ebx
+    6f3b394a  mov      esp, ebp
+    6f3b394c  pop      ebp
+    6f3b394d  ret      4
+
+(FUN_6f3b37f0 extent ends at ret 4 0x6f3b394d; next function 0x6f3b3950 follows without CC padding)
+consts: [0x6f98da8c]=0.0005000000237487257 ; str@0x6f989524=b'SelectionCircle' ; str@0x6f98dc78=b'ScaleFactor'
+
+## D2. six gates bodies
+CUnit vt=0x6fa4a704 COL=0x6fac2c58 .?AVCUnit@@ n=118: vt+0xb8=0x6f668da0 vt+0xfc=0x6f6516e0 vt+0x100=0x6f6515f0 vt+0x13c=0x6f671fc0
+--- FUN_6f635190(gate1 47-caller predicate) [0x6f635190,0x6f6351bb) 43B 14 insns pre=e55dc20400cccccc -> .local/occup-order-ev/disasm_635190.txt
+    6f635190  mov      eax, 0x8000
+    6f635195  test     word ptr [ecx + 0x2e], ax
+    6f635199  je       0x6f6351b8
+    6f63519b  call     0x6f30e9a0
+    6f6351a0  test     eax, eax
+    6f6351a2  je       0x6f6351b2
+    6f6351a4  mov      eax, dword ptr [0x6fbe4238]
+    6f6351a9  mov      eax, dword ptr [eax + 0x34]
+    6f6351ac  test     byte ptr [eax + 0x24], 1
+    6f6351b0  jne      0x6f6351b8
+    6f6351b2  mov      eax, 1
+    6f6351b7  ret      
+    6f6351b8  xor      eax, eax
+    6f6351ba  ret      
+
+--- 0x6f671fc0 [0x6f671fc0,0x6f671fca) 10B 4 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_671fc0.txt
+    6f671fc0  mov      eax, dword ptr [ecx + 0x5c]
+    6f671fc3  shr      eax, 8
+    6f671fc6  and      eax, 1
+    6f671fc9  ret      
+
+--- FUN_6f3597c0(gate5 CGameUI world-frame validity) [0x6f3597c0,0x6f3597e8) 40B 13 insns pre=f473ffffc3cccccc -> .local/occup-order-ev/disasm_3597c0.txt
+    6f3597c0  xor      edx, edx
+    6f3597c2  xor      ecx, ecx
+    6f3597c4  call     0x6f34f3a0
+    6f3597c9  test     eax, eax
+    6f3597cb  je       0x6f3597e5
+    6f3597cd  cmp      dword ptr [eax + 0x1ac], 0
+    6f3597d4  je       0x6f3597e5
+    6f3597d6  cmp      dword ptr [eax + 0x1b0], 0
+    6f3597dd  je       0x6f3597e5
+    6f3597df  mov      eax, 1
+    6f3597e4  ret      
+    6f3597e5  xor      eax, eax
+    6f3597e7  ret      
+
+--- FUN_6f6515f0(CUnit vt+0x100 visible-to-local-player) [0x6f6515f0,0x6f6516d3) 227B 85 insns pre=e55dc20400cccccc -> .local/occup-order-ev/disasm_6515f0.txt
+    6f6515f0  push     ebp
+    6f6515f1  mov      ebp, esp
+    6f6515f3  sub      esp, 8
+    6f6515f6  push     ebx
+    6f6515f7  push     esi
+    6f6515f8  mov      esi, dword ptr [0x6fbe4238]
+    6f6515fe  mov      ebx, ecx
+    6f651600  test     esi, esi
+    6f651602  je       0x6f6516c9
+    6f651608  cmp      dword ptr [esi + 0x3e0], 0
+    6f65160f  je       0x6f6516c9
+    6f651615  movzx    eax, word ptr [esi + 0x28]
+    6f651619  mov      ecx, esi
+    6f65161b  push     eax
+    6f65161c  call     0x6f1c3330
+    6f651621  mov      dword ptr [ebp - 8], eax
+    6f651624  mov      ecx, 0xd
+    6f651629  movzx    eax, word ptr [esi + 0x28]
+    6f65162d  mov      dword ptr [ebp - 4], eax
+    6f651630  call     0x6f04efb0
+    6f651635  mov      ecx, dword ptr [eax + 0x10]
+    6f651638  mov      ecx, dword ptr [ecx]
+    6f65163a  test     ecx, ecx
+    6f65163c  je       0x6f65164e
+    6f65163e  test     dword ptr [ecx + 4], 0x200
+    6f651645  je       0x6f65164e
+    6f651647  mov      ecx, 1
+    6f65164c  jmp      0x6f651650
+    6f65164e  xor      ecx, ecx
+    6f651650  xor      eax, eax
+    6f651652  test     ecx, ecx
+    6f651654  push     edi
+    6f651655  mov      edi, dword ptr [ebp + 8]
+    6f651658  setne    al
+    6f65165b  or       edi, eax
+    6f65165d  call     0x6f30e9a0
+    6f651662  test     eax, eax
+    6f651664  je       0x6f651672
+    6f651666  mov      eax, dword ptr [esi + 0x34]
+    6f651669  test     byte ptr [eax + 0x24], 1
+    6f65166d  je       0x6f651672
+    6f65166f  or       edi, 1
+    6f651672  mov      ecx, dword ptr [ebp - 8]
+    6f651675  add      ecx, 0xf0
+    6f65167b  call     0x6f039860
+    6f651680  mov      ecx, esi
+    6f651682  push     0
+    6f651684  push     dword ptr [ebp + 0xc]
+    6f651687  push     edi
+    6f651688  push     ebx
+    6f651689  test     eax, eax
+    6f65168b  je       0x6f6516ae
+    6f65168d  call     0x6f1c0170
+    6f651692  test     eax, eax
+    6f651694  jne      0x6f6516bb
+    6f651696  mov      edi, dword ptr [ebp - 4]
+    6f651699  push     edi
+    6f65169a  mov      ecx, ebx
+    6f65169c  call     0x6f67c3f0
+    6f6516a1  test     eax, eax
+    6f6516a3  jne      0x6f6516bb
+    6f6516a5  pop      edi
+    6f6516a6  pop      esi
+    6f6516a7  pop      ebx
+    6f6516a8  mov      esp, ebp
+    6f6516aa  pop      ebp
+    6f6516ab  ret      8
+    6f6516ae  mov      edi, dword ptr [ebp - 4]
+    6f6516b1  push     edi
+    6f6516b2  call     0x6f1bfd10
+    6f6516b7  test     eax, eax
+    6f6516b9  je       0x6f651699
+    6f6516bb  pop      edi
+    6f6516bc  pop      esi
+    6f6516bd  mov      eax, 1
+    6f6516c2  pop      ebx
+    6f6516c3  mov      esp, ebp
+    6f6516c5  pop      ebp
+    6f6516c6  ret      8
+    6f6516c9  pop      esi
+    6f6516ca  xor      eax, eax
+    6f6516cc  pop      ebx
+    6f6516cd  mov      esp, ebp
+    6f6516cf  pop      ebp
+    6f6516d0  ret      8
+
+--- FUN_6f6516e0(CUnit vt+0xfc visible-to-player-slot [IsUnitVisible native path]) [0x6f6516e0,0x6f65175f) 127B 49 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_6516e0.txt
+    6f6516e0  push     ebp
+    6f6516e1  mov      ebp, esp
+    6f6516e3  push     esi
+    6f6516e4  mov      esi, dword ptr [0x6fbe4238]
+    6f6516ea  push     edi
+    6f6516eb  mov      edi, ecx
+    6f6516ed  test     esi, esi
+    6f6516ef  je       0x6f651757
+    6f6516f1  cmp      dword ptr [esi + 0x3e0], 0
+    6f6516f8  je       0x6f651757
+    6f6516fa  mov      ecx, 0xd
+    6f6516ff  call     0x6f04efb0
+    6f651704  mov      eax, dword ptr [eax + 0x10]
+    6f651707  mov      eax, dword ptr [eax]
+    6f651709  test     eax, eax
+    6f65170b  je       0x6f65171d
+    6f65170d  test     dword ptr [eax + 4], 0x200
+    6f651714  je       0x6f65171d
+    6f651716  mov      ecx, 1
+    6f65171b  jmp      0x6f65171f
+    6f65171d  xor      ecx, ecx
+    6f65171f  xor      eax, eax
+    6f651721  test     ecx, ecx
+    6f651723  push     0
+    6f651725  push     dword ptr [ebp + 0x10]
+    6f651728  setne    al
+    6f65172b  mov      ecx, esi
+    6f65172d  or       eax, dword ptr [ebp + 0xc]
+    6f651730  push     eax
+    6f651731  push     edi
+    6f651732  push     dword ptr [ebp + 8]
+    6f651735  call     0x6f1bfd10
+    6f65173a  test     eax, eax
+    6f65173c  jne      0x6f65174c
+    6f65173e  push     dword ptr [ebp + 8]
+    6f651741  mov      ecx, edi
+    6f651743  call     0x6f67c3f0
+    6f651748  test     eax, eax
+    6f65174a  je       0x6f651757
+    6f65174c  pop      edi
+    6f65174d  mov      eax, 1
+    6f651752  pop      esi
+    6f651753  pop      ebp
+    6f651754  ret      0xc
+    6f651757  pop      edi
+    6f651758  xor      eax, eax
+    6f65175a  pop      esi
+    6f65175b  pop      ebp
+    6f65175c  ret      0xc
+
+--- 0x6f1e8e80(native IsUnitVisible) [0x6f1e8e80,0x6f1e8eb9) 57B 26 insns pre=e58d1e6ff38d1e6f -> .local/occup-order-ev/disasm_1e8e80.txt
+    6f1e8e80  push     ebp
+    6f1e8e81  mov      ebp, esp
+    6f1e8e83  mov      ecx, dword ptr [ebp + 8]
+    6f1e8e86  push     esi
+    6f1e8e87  call     0x6f1d1550
+    6f1e8e8c  mov      esi, eax
+    6f1e8e8e  test     esi, esi
+    6f1e8e90  jne      0x6f1e8e97
+    6f1e8e92  xor      eax, eax
+    6f1e8e94  pop      esi
+    6f1e8e95  pop      ebp
+    6f1e8e96  ret      
+    6f1e8e97  mov      ecx, dword ptr [ebp + 0xc]
+    6f1e8e9a  call     0x6f1d03d0
+    6f1e8e9f  test     eax, eax
+    6f1e8ea1  je       0x6f1e8e92
+    6f1e8ea3  movzx    eax, byte ptr [eax + 0x30]
+    6f1e8ea7  mov      ecx, esi
+    6f1e8ea9  mov      edx, dword ptr [esi]
+    6f1e8eab  push     4
+    6f1e8ead  push     0
+    6f1e8eaf  push     eax
+    6f1e8eb0  call     dword ptr [edx + 0xfc]
+    6f1e8eb6  pop      esi
+    6f1e8eb7  pop      ebp
+    6f1e8eb8  ret      
+
+--- 0x6f1e86c0(native IsUnitHidden) [0x6f1e86c0,0x6f1e86d9) 25B 12 insns pre=e55dc3cccccccccc -> .local/occup-order-ev/disasm_1e86c0.txt
+    6f1e86c0  push     ebp
+    6f1e86c1  mov      ebp, esp
+    6f1e86c3  mov      ecx, dword ptr [ebp + 8]
+    6f1e86c6  call     0x6f1d1550
+    6f1e86cb  test     eax, eax
+    6f1e86cd  jne      0x6f1e86d1
+    6f1e86cf  pop      ebp
+    6f1e86d0  ret      
+    6f1e86d1  mov      eax, dword ptr [eax + 0x20]
+    6f1e86d4  and      eax, 1
+    6f1e86d7  pop      ebp
+    6f1e86d8  ret      
+
+--- 0x6f668da0 [0x6f668da0,0x6f668da7) 7B 2 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_668da0.txt
+    6f668da0  lea      eax, [ecx + 0x164]
+    6f668da6  ret      
+
+--- 0x6f03b720 [0x6f03b720,0x6f03b748) 40B 13 insns pre=088d04c15dc20400 -> .local/occup-order-ev/disasm_03b720.txt
+    6f03b720  push     ebp
+    6f03b721  mov      ebp, esp
+    6f03b723  push     esi
+    6f03b724  mov      esi, dword ptr [ebp + 8]
+    6f03b727  push     esi
+    6f03b728  mov      dword ptr [esi + 8], 0
+    6f03b72f  mov      dword ptr [esi + 4], 0
+    6f03b736  mov      dword ptr [esi], 0
+    6f03b73c  call     0x6f03d790
+    6f03b741  mov      eax, esi
+    6f03b743  pop      esi
+    6f03b744  pop      ebp
+    6f03b745  ret      4
+
+clamp consts (slot28 tail, in-library EV58/R374): [0x6f950d88]=0.5 [0x6f994ea8]=0.042500000447034836 [0x6f994e78]=0.004000000189989805
+
+## D3. occupancy number source: [cargo-ability + 0x74] writers/readers
+--- FUN_6f582330(cargo load) [0x6f582330,0x6f582602) 722B 255 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_582330.txt
+    6f582330  push     ebp
+    6f582331  mov      ebp, esp
+    6f582333  sub      esp, 8
+    6f582336  push     ebx
+    6f582337  push     esi
+    6f582338  mov      esi, ecx
+    6f58233a  mov      eax, dword ptr [esi + 0x30]
+    6f58233d  mov      dword ptr [ebp - 4], eax
+    6f582340  test     eax, eax
+    6f582342  jne      0x6f58234c
+    6f582344  call     0x6f038ae0
+    6f582349  mov      dword ptr [ebp - 4], eax
+    6f58234c  mov      ebx, dword ptr [ebp + 8]
+    6f58234f  test     ebx, ebx
+    6f582351  je       0x6f58237b
+    6f582353  push     ebx
+    6f582354  mov      ecx, esi
+    6f582356  call     0x6f585f20
+    6f58235b  push     ebx
+    6f58235c  mov      ecx, esi
+    6f58235e  call     0x6f583230
+    6f582363  test     eax, eax
+    6f582365  je       0x6f582385
+    6f582367  push     1
+    6f582369  mov      ecx, esi
+    6f58236b  call     0x6f57e480
+    6f582370  test     eax, eax
+    6f582372  je       0x6f58237b
+    6f582374  mov      ecx, esi
+    6f582376  call     0x6f5897c0
+    6f58237b  pop      esi
+    6f58237c  xor      eax, eax
+    6f58237e  pop      ebx
+    6f58237f  mov      esp, ebp
+    6f582381  pop      ebp
+    6f582382  ret      8
+    6f582385  xor      eax, eax
+    6f582387  cmp      dword ptr [esi + 0x74], eax
+    6f58238a  push     edi
+    6f58238b  sete     al
+    6f58238e  lea      edi, [esi + 0x84]
+    6f582394  mov      dword ptr [ebp - 8], eax
+    6f582397  xor      eax, eax
+    6f582399  mov      dword ptr [ebp + 8], eax
+    6f58239c  lea      esp, [esp]
+    6f5823a0  mov      eax, dword ptr [edi + 4]
+    6f5823a3  and      eax, dword ptr [edi]
+    6f5823a5  cmp      eax, -1
+    6f5823a8  je       0x6f58240e
+    6f5823aa  mov      ecx, edi
+    6f5823ac  call     0x6f044150
+    6f5823b1  test     eax, eax
+    6f5823b3  je       0x6f58240e
+    6f5823b5  mov      ecx, dword ptr [ebp + 8]
+    6f5823b8  add      edi, 0xc
+    6f5823bb  inc      ecx
+    6f5823bc  mov      dword ptr [ebp + 8], ecx
+    6f5823bf  cmp      ecx, 0xa
+    6f5823c2  jb       0x6f5823a0
+    6f5823c4  mov      edi, dword ptr [ebp - 4]
+    6f5823c7  cmp      dword ptr [ebp - 8], 0
+    6f5823cb  je       0x6f5823da
+    6f5823cd  cmp      dword ptr [esi + 0x74], 0
+    6f5823d1  je       0x6f5823da
+    6f5823d3  mov      ecx, esi
+    6f5823d5  call     0x6f588f70
+    6f5823da  mov      ecx, esi
+    6f5823dc  call     0x6f3e4860
+    6f5823e1  mov      ecx, edi
+    6f5823e3  call     0x6f676600
+    6f5823e8  push     1
+    6f5823ea  mov      ecx, esi
+    6f5823ec  call     0x6f57e480
+    6f5823f1  test     eax, eax
+    6f5823f3  je       0x6f5825ce
+    6f5823f9  mov      ecx, esi
+    6f5823fb  call     0x6f5897c0
+    6f582400  pop      edi
+    6f582401  pop      esi
+    6f582402  mov      eax, 1
+    6f582407  pop      ebx
+    6f582408  mov      esp, ebp
+    6f58240a  pop      ebp
+    6f58240b  ret      8
+    6f58240e  mov      eax, dword ptr [esi]
+    6f582410  mov      ecx, esi
+    6f582412  push     ebx
+    6f582413  call     dword ptr [eax + 0x32c]
+    6f582419  mov      edi, dword ptr [ebx + 0x5c]
+    6f58241c  mov      ecx, ebx
+    6f58241e  shr      edi, 8
+    6f582421  not      edi
+    6f582423  and      edi, 1
+    6f582426  call     0x6f5dc610
+    6f58242b  push     1
+    6f58242d  push     1
+    6f58242f  push     0
+    6f582431  push     0
+    6f582433  call     0x6f61bd50
+    6f582438  push     eax
+    6f582439  mov      ecx, ebx
+    6f58243b  call     0x6f46f440
+    6f582440  test     eax, eax
+    6f582442  je       0x6f58244c
+    6f582444  push     eax
+    6f582445  mov      ecx, ebx
+    6f582447  call     0x6f471160
+    6f58244c  test     edi, edi
+    6f58244e  je       0x6f582464
+    6f582450  test     dword ptr [ebx + 0x5c], 0x100
+    6f582457  je       0x6f582464
+    6f582459  pop      edi
+    6f58245a  pop      esi
+    6f58245b  xor      eax, eax
+    6f58245d  pop      ebx
+    6f58245e  mov      esp, ebp
+    6f582460  pop      ebp
+    6f582461  ret      8
+    6f582464  mov      eax, dword ptr [ebp + 8]
+    6f582467  mov      edx, dword ptr [ebx + 0x10]
+    6f58246a  mov      ecx, dword ptr [ebx + 0xc]
+    6f58246d  lea      eax, [eax + eax*2]
+    6f582470  lea      eax, [eax + 0x21]
+    6f582473  lea      eax, [esi + eax*4]
+    6f582476  mov      dword ptr [ebp + 8], eax
+    6f582479  call     0x6f037350
+    6f58247e  test     eax, eax
+    6f582480  je       0x6f5824a2
+    6f582482  xor      ecx, ecx
+    6f582484  cmp      dword ptr [eax + 0xc], 0x2b61676c
+    6f58248b  cmove    ecx, eax
+    6f58248e  test     ecx, ecx
+    6f582490  je       0x6f5824a2
+    6f582492  mov      edx, dword ptr [ebp + 8]
+    6f582495  mov      eax, dword ptr [ecx + 0x14]
+    6f582498  mov      dword ptr [edx], eax
+    6f58249a  mov      eax, dword ptr [ecx + 0x18]
+    6f58249d  mov      dword ptr [edx + 4], eax
+    6f5824a0  jmp      0x6f5824b2
+    6f5824a2  mov      eax, dword ptr [ebp + 8]
+    6f5824a5  mov      dword ptr [eax + 4], 0xffffffff
+    6f5824ac  mov      dword ptr [eax], 0xffffffff
+    6f5824b2  cmp      dword ptr [ebp + 0xc], 0
+    6f5824b6  mov      ecx, ebx
+    6f5824b8  jne      0x6f5824ce
+    6f5824ba  test     edi, edi
+    6f5824bc  je       0x6f5824c7
+    6f5824be  push     1
+    6f5824c0  call     0x6f662cc0
+    6f5824c5  jmp      0x6f5824d3
+    6f5824c7  call     0x6f6568b0
+    6f5824cc  jmp      0x6f5824d3
+    6f5824ce  call     0x6f656750
+    6f5824d3  mov      edi, dword ptr [ebp - 4]
+    6f5824d6  mov      ecx, ebx
+    6f5824d8  push     edi
+    6f5824d9  call     0x6f4718c0
+    6f5824de  push     1
+    6f5824e0  push     esi
+    6f5824e1  mov      ecx, ebx
+    6f5824e3  call     0x6f635580
+    6f5824e8  mov      ecx, edi
+    6f5824ea  call     0x6f64e750
+    6f5824ef  push     1
+    6f5824f1  mov      ecx, ebx
+    6f5824f3  call     0x6f46fbf0
+    6f5824f8  add      dword ptr [esi + 0x74], eax
+    6f5824fb  mov      ecx, dword ptr [0x6fbe4238]
+    6f582501  mov      dword ptr [ebp - 4], ecx
+    6f582504  movzx    eax, word ptr [ecx + 0x28]
+    6f582508  push     eax
+    6f582509  call     0x6f1c3330
+    6f58250e  push     ebx
+    6f58250f  mov      eax, dword ptr [eax + 0x34]
+    6f582512  mov      ecx, eax
+    6f582514  mov      dword ptr [ebp + 8], eax
+    6f582517  call     0x6f272c50
+    6f58251c  test     eax, eax
+    6f58251e  je       0x6f582534
+    6f582520  mov      ecx, dword ptr [ebp + 8]
+    6f582523  call     0x6f272610
+    6f582528  mov      dword ptr [ebp + 0xc], 1
+    6f58252f  cmp      eax, 1
+    6f582532  je       0x6f58253b
+    6f582534  mov      dword ptr [ebp + 0xc], 0
+    6f58253b  mov      eax, dword ptr [ebx]
+    6f58253d  mov      ecx, ebx
+    6f58253f  call     dword ptr [eax + 0x84]
+    6f582545  cmp      dword ptr [ebp + 0xc], 0
+    6f582549  je       0x6f58257e
+    6f58254b  mov      ecx, edi
+    6f58254d  call     0x6f66e700
+    6f582552  test     eax, eax
+    6f582554  je       0x6f58257e
+    6f582556  mov      eax, dword ptr [ebp - 4]
+    6f582559  mov      ecx, dword ptr [ebp + 8]
+    6f58255c  push     1
+    6f58255e  push     0
+    6f582560  movzx    eax, word ptr [eax + 0x28]
+    6f582564  push     0
+    6f582566  push     eax
+    6f582567  push     edi
+    6f582568  call     0x6f26ff80
+    6f58256d  mov      ecx, dword ptr [ebp + 8]
+    6f582570  push     0
+    6f582572  call     0x6f2735e0
+    6f582577  xor      ecx, ecx
+    6f582579  call     0x6f3599f0
+    6f58257e  mov      eax, dword ptr [esi]
+    6f582580  mov      ecx, esi
+    6f582582  push     1
+    6f582584  push     ebx
+    6f582585  call     dword ptr [eax + 0x318]
+    6f58258b  push     0
+    6f58258d  push     0
+    6f58258f  push     1
+    6f582591  push     1
+    6f582593  mov      ecx, ebx
+    6f582595  call     0x6f46f180
+    6f58259a  mov      ecx, ebx
+    6f58259c  call     0x6f6715a0
+    6f5825a1  push     edi
+    6f5825a2  mov      ecx, ebx
+    6f5825a4  call     0x6f65d220
+    6f5825a9  mov      eax, dword ptr [esi]
+    6f5825ab  mov      ecx, esi
+    6f5825ad  push     ebx
+    6f5825ae  call     dword ptr [eax + 0x330]
+    6f5825b4  test     dword ptr [esi + 0x20], 0x400
+    6f5825bb  jne      0x6f5823c7
+    6f5825c1  push     edi
+    6f5825c2  mov      ecx, esi
+    6f5825c4  call     0x6f40a0a0
+    6f5825c9  jmp      0x6f5823c7
+    6f5825ce  test     byte ptr [edi + 0x5c], 4
+    6f5825d2  je       0x6f5825f4
+    6f5825d4  push     1
+    6f5825d6  push     1
+    6f5825d8  push     0
+    6f5825da  push     0
+    6f5825dc  call     0x6f57b390
+    6f5825e1  push     eax
+    6f5825e2  mov      ecx, edi
+    6f5825e4  call     0x6f46f440
+    6f5825e9  test     eax, eax
+    6f5825eb  je       0x6f5825f4
+    6f5825ed  mov      ecx, eax
+    6f5825ef  call     0x6f590fd0
+    6f5825f4  pop      edi
+    6f5825f5  pop      esi
+    6f5825f6  mov      eax, 1
+    6f5825fb  pop      ebx
+    6f5825fc  mov      esp, ebp
+    6f5825fe  pop      ebp
+    6f5825ff  ret      8
+
+--- FUN_6f46fbf0(cargo size of unit) [0x6f46fbf0,0x6f46fc4a) 90B 38 insns pre=cccccccccccccccc -> .local/occup-order-ev/disasm_46fbf0.txt
+    6f46fbf0  push     ebp
+    6f46fbf1  mov      ebp, esp
+    6f46fbf3  cmp      dword ptr [ebp + 8], 0
+    6f46fbf7  push     esi
+    6f46fbf8  push     edi
+    6f46fbf9  mov      edi, ecx
+    6f46fbfb  je       0x6f46fc32
+    6f46fbfd  push     1
+    6f46fbff  push     1
+    6f46fc01  push     0
+    6f46fc03  push     1
+    6f46fc05  call     0x6f61be20
+    6f46fc0a  push     eax
+    6f46fc0b  mov      ecx, edi
+    6f46fc0d  call     0x6f46f440
+    6f46fc12  mov      esi, eax
+    6f46fc14  test     esi, esi
+    6f46fc16  je       0x6f46fc32
+    6f46fc18  mov      edx, dword ptr [esi]
+    6f46fc1a  mov      ecx, esi
+    6f46fc1c  call     dword ptr [edx + 0x370]
+    6f46fc22  test     eax, eax
+    6f46fc24  je       0x6f46fc32
+    6f46fc26  mov      eax, dword ptr [esi + 0xe8]
+    6f46fc2c  pop      edi
+    6f46fc2d  pop      esi
+    6f46fc2e  pop      ebp
+    6f46fc2f  ret      4
+    6f46fc32  mov      ecx, dword ptr [edi + 0x30]
+    6f46fc35  call     0x6f652a40
+    6f46fc3a  or       ecx, 0xffffffff
+    6f46fc3d  test     eax, eax
+    6f46fc3f  pop      edi
+    6f46fc40  cmovne   ecx, eax
+    6f46fc43  mov      eax, ecx
+    6f46fc45  pop      esi
+    6f46fc46  pop      ebp
+    6f46fc47  ret      4
+
+FUN_6f61be20 = const getter 'Bply'
+
+## Summary of findings (station-level)
+A. Adro class: the only Adro const body with a .rdata vtable reference is FUN_6f57e580 (mov eax,0x4164726f; ret), slot 0x6fa13678 = vt 0x6fa1365c + 0x1c (code getter slot) -> COL 0x6fab07bc .?AVCAbilityCargoDrop@@, chain CAbilityCargoDrop->CAbilitySimpleSpell->CAbilitySpell->CAbilityButton->CPower->CAbilityInterfaced->CAbility. FUN_6f57b390 (same bytes) is the E8-shared lookup-key helper (22 E8 callers), not a slot.
+B. vt+0x348 = order-id getter (basis: the order band compares its result against the host current order object [+0x24]; the class-specific bodies return 0xd00xx ids = order-id namespace per E-0250). Introduced by CAbilitySpell (CAbility base vtable has 189 slots, no such slot); base body 0x6f418180 = mov eax,[ecx]; jmp [eax+0x308] (thunk to the class order-id slot 194). CAbilityCargoDrop slot194 = FUN_6f589260 = mov eax,0xd0050; ret => Adro order id 0xd0050. Other families return constants directly: 0x6f418150=0xd00c1 (Renew) / 0x6f418160=0xd0038 (Repair) / 0x6f418170=0xd00ea (Restoration) / 0x6f418140=[0x6fa4a5d8] (ModalSpell group).
+B2. vt+0x3cc / vt+0x3d0 = target-point out-float getters. CAbilitySimpleSpell: *arg=[this+0xf8] / *arg=[this+0x100] (0x6f418230 / 0x6f418270, ret 4); CAbilitySpell base: *arg=[0x6fbb81d4]=0.0f (0x6f418250 / 0x6f418290). CAbilityCargoDrop inherits the SimpleSpell pair (slot values pinned).
+B3. order band FUN_6f56feb0 middle segment: host=[this+0x30]; Adro=FUN_6f46f440(host,Adro); edx=1 iff host+[0x19c] handle pair resolves (FUN_6f044150) and [order+0x24] == Adro->vt+0x348() (i.e. the host current order IS the Adro order 0xd0050). Drop point (x,y)=[ebp-0x14],[ebp-0x10]: if arg2==0 && Adro && edx && !(slotflag&4): x=Adro->vt+0x3cc() ([Adro+0xf8]), y=Adro->vt+0x3d0() ([Adro+0x100]) (drop at the Adro target point); else fallback host->vt+0xb8(&out) (CUnit vt+0xb8 = 0x6f668da0 returns &unit+0x164) + FUN_6f03b720 then x=out[0], y=out[1] (drop at host position). x/y roles follow position parity with the fallback pair ([ebp-0x14]<-out[0], [ebp-0x10]<-out[1]); the (x,y) naming itself is by that parity, not by a named writer.
+C. key 0xd01c1 chain: FUN_6f56fba0 arms cargo+0x28c (CAgentTimer, ctor write 0x6f48aafb) via FUN_6f043700(node,&delay,0xd01c1,cargo,0,0) with delay=DataField(cargo,[[cargo+0x50]]) (FUN_6f3f78b0); FUN_6f043700 = wrapper (ret 0x14): obj!=0 -> handle=FUN_6f037ca0(&obj) else reuse node->[+8]; then node->vt+8 (CAgentTimer::Start 0x6f042fc0). Start cancels old (FUN_6f0434f0), overwrites its arg2 slot with the key, allocates a timer-manager node (FUN_6f043670) whose +0x1c = key, +4 = due, +8 = timeout, +0xc = clock source, +0x10 = 0x20000 flags, +0x14 = seq, +0x18 = owner CAgentTimer; node -> [timer+0xc], target -> [timer+8]. The key is never looked up in a table: it is a tag carried in node+0x1c.
+C2. delivery: CAgentTimer::OnEvent (slot3 0x6f043ad0; upstream fire FUN_6f035100->FUN_6f0370f0 per E-0213) copies [mgr_evt+0x1c] (=key) into the static CAgentTimerEvent 0x6fb59820 {vt 0x6f952acc, +8 id, +0x10 timer} and calls target->vt+0xc(target,&static_event); non-periodic timers cancel themselves first. Cargo receiver = FUN_6f587460 (slot3 shared by the five cargo classes): id==0xd01a0 -> vt+0x30c (slot195 FUN_6f57dac0 death/unbind); id==0xd004f -> FUN_6f589550; id==0xd0144 -> return 1; id-0xd01a2==0 -> vt+0x310; id-0xd01a2-0x1f==0 (0xd01c1) -> vt+0x314 (slot197 FUN_6f57e100 tick); else 0. Slot203 vt+0x32c for cargo = 0x6f4c6500 (ret 4 empty stub): the cargo family consumes the timer id on slot197, not on the 0x32c timer slot used by SellItem/Harvest (E-0309/E-0256).
+C3. tick body FUN_6f57e100: [+0x20]&0x200 (unloading flag) ? FUN_6f56fba0(this,0,0) (drop one more + rearm) : try start: FUN_6f567f40(this,0,&n); if started -> [+0x20]|=0x800; FUN_6f581540(this,n); [+0x20]&=~0x800. FUN_6f56fba0: [+0x7c]==0 -> clear 0x200 & return; else scan 10 slots ([+0x84]+i*0xc handle pair, count [+0x224+i*4]) dec -> first zero -> FUN_6f56feb0(this,i,arg1,arg2); clear slot flags/count; dec [+0x7c]; FUN_6f0434f0(cargo+0x278); [+0x7c]==0 -> FUN_6f573780 (finish) else rearm 0xd01c1.
+D. slot28 FUN_6f3abb40 (661B/201 insns): [this+0x124] bound unit ref -> FUN_6f037350 -> lga+ tag & [+0x20]==0; Acar=FUN_6f46f440(unit,'Acar',1,0,1,1); IsLiveAgile FUN_6f037810; COccupGrid=[this+0x128]: FUN_6f3b1d80([Acar+0x74]) then this->FUN_6f0bd960(grid->vt+0x18()) / FUN_6f0bd7c0(grid->vt+0x1c()) (grid scaled width/height copied onto the COccupUI frame).
+D2. six gates (any failure -> [+0x90]=0 + vt+0x64 hide at 0x6f3abda2; all pass -> anchor/show at 0x6f3abd8e): g1 FUN_6f635190(unit)==0: unit word[+0x2e]&0x8000 && (FUN_6f30e9a0() && !(byte[game->[+0x34]+0x24]&1)) is the hide case; g2 unit->vt+0x13c()==0: CUnit 0x6f671fc0 = [unit+0x5c]>>8&1 (death bit, E-0336); g3 byte[unit+0x20]&1==0: IsUnitHidden (native 0x6f1e86c0 same expression, E-0259); g4 unit->vt+0x100(0,4)!=0: CUnit 0x6f6515f0 local-player visibility (fog branch FUN_6f1c0170 / FUN_6f1bfd10 / own FUN_6f67c3f0); sibling vt+0xfc(slot,0,4)=0x6f6516e0 is the native IsUnitVisible path (0x6f1e8e80 calls vt+0xfc); g5 FUN_6f3597c0()!=0: CGameUI!=0 && [CGameUI+0x1ac]!=0 && [CGameUI+0x1b0]!=0; g6 FUN_6f358cf0(unit_ref,&out_xy,&out_y)!=0: 3D->2D projection (R373 in-library).
+D3. occupancy number source = cargo ability instance [+0x74] (space used): zero at ctor 0x6f48a9a8; += FUN_6f46fbf0(cargo,1) at load 0x6f5824f8; -= same at drop 0x6f570063 (order band) and 0x6f57dc65/0x6f57dda2 (FUN_6f57dac0); read by slot28 0x6f3abbc2 (lit count) and slot16 FUN_6f5899f0 (show when capacity!=0 && used!=0). FUN_6f46fbf0 = transport size of a unit: FindAbility(unit, FUN_6f61be20()='Bply') with vt+0x370()!=0 -> [ability+0xe8], else [[unit+0x30] agile] -> FUN_6f652a40 (unit data), -1 when unknown.
+D4. COccupGrid (vt 0x6f992f68, CSimpleFrame-derived): fields +0x124 TSGrowableArray of CSimpleStatusBar* cells (array +0x12c, granularity +0x130, count +0x128 per the e0264 增补八 C TSGrowableArray layout), +0x134 cell count, +0x138 last lit count, +0x13c total width. FUN_6f3b1d80(n): n>[+0x134] -> FUN_6f3b1630(n) (grow); n!=[+0x138] -> FUN_6f38f5d0 (all cells -> 0x40808080) and [+0x138]=n; then cells[0..n) -> FUN_6f0bfa30(cell,&0xfffff010). FUN_6f3b1630(n): creates CSimpleStatusBar cells (0x138B, FUN_6f0bbfa0, skin base SimpleHpBarConsoleSmall via FUN_6f324ad0+FUN_6f0bc130(..,2)), grid width = max([+0x13c],0.03f), cell width=(W-(n-1)*0.002f)/n, cell height 0.005f, cell max value 100.0f, FUN_6f0bd630(grid,0) re-anchor. Bind FUN_6f3b37f0(unit): Acar lookup; fail if code==Advc (FUN_6f5c5e20, CAbilityDevourCargo); store unit ref [+0x124]; grid width = SelectionCircle.ScaleFactor * unit scale * 0.0005f -> [grid+0x13c]; capacity = trunc(FUN_6f3f7410(Acar,[Acar+0x50])) -> FUN_6f3b1630; show; register in table 0x6fbe6dd4/dd8/ddc keyed by [+0x124].
+ERRATA CANDIDATES (registered, original text not rewritten): (1) e0264 增补八 C names FUN_6f5899f0 as slot15 (vt+0x3c); bytes: slot15 = FUN_6f582020 (stream load body 776B), FUN_6f5899f0 = slot16 (vt+0x40) (origin: probe_render_ev103_occup_fam.py hard-codes tuple slot-VA 0x6f9b55c0 with label 0x3c; 0x6f9b55c0-0x6f9b5580=0x40). (2) e0264 增补八 续轮①/增补九 A name FUN_6f57dac0 as slot194 (vt+0x308); bytes: slot194 = 0x6f4bea70 (xor eax,eax;ret; DevourCargo/MeatCargo override return 1), FUN_6f57dac0 = slot195 (vt+0x30c), the 0xd01a0 arm target (origin: MeatCargo slot-VA 0x6fa4117c - vt 0x6fa40e70 = 0x30c).
+OPEN (not closed here): order names for ids 0xd0050/0xd004f not resolved (string pool 0x6f9acac0 has no pointer table in-file); Start time normalization (pool [+0x40]/[+0x44], [+0x48], FUN_6f0528b0/FUN_6f0529d0) transcribed but not named; gate1 business meaning of word[unit+0x2e] bit 0x8000 and of [game->[+0x34]+0x24] bit0 not named (runtime domain); [cargo+0x50] data-field index value and [Adro+0xf8]/[+0x100] writers not traced; host vt+0xb8 -> FUN_6f03b720 vector idiom body-level not named beyond position copy.
+
+PASS 489 FAIL 0
