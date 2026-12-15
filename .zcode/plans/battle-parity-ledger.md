@@ -5254,3 +5254,9 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **账目**＝docs/evidence/e0333.md（增补〔MINIMAP-NORMBOX-EV2〕BLOBFILE 自 HEAD blob 纯 LF）＋docs/tracks/tr-battle.md（前沿行 R365 整行替换 BLOBFILE 自 HEAD blob）＋本节（BLOBFILE 自 HEAD blob）＋.zcode/plans/minimap-normbox-ev2-20261215.md（任务记录 LF）＝构造脚本留 .local/minimap-normbox-ev2/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝盘面 M 七件＋logo.png 他窗在途零触碰零卷入。
 - **沿留移交（R366 起）**＝①环队消费站归一化域（§H.3 在册沿留维持）②CMinimap 祖先链翻转位（+0xc bit3）走查翻译域③CGameUI 自身矩形写站④FUN_6f0bd750 双锚默认逐句⑤0.577 门归世界拾取域窗⑥容器 [+0x41c] 业务名⑦R353 沿留照录＋R364 沿留照录（CControlTrackEvent 事件码族⑤／R355 回放闸）。
 
+## R379（2026-12-15 §H.3 环队弹出侧零桥收口·无限开发循环第二十四轮·纯取证登记零码）
+
+- 消费＝MINIMAP-NORMBOX-EV2 沿留①（§H.3 环队消费站归一化域在册沿留）＝零桥弹出侧体＋×0.8 原语 E8 普查。
+- 定谳＝弹出侧原样四 dword 零换算＋FUN_6f78a2d0 14 callers（归一化域在下游）＝§H.3①收口＝e0333 增补 EV54（BLOBFILE）。
+- 验证＝零桥（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R380 起）＝①下游 14 callers 逐站域归属（ctor 族在档·0x6f17f 字体域五站归字体域窗·余六站域判）②MINIMAP-NORMBOX-EV2 其余沿留（R366 起）照录③EV22 余项照录。
