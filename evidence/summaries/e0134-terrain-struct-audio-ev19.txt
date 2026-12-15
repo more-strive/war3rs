@@ -1,0 +1,40 @@
+S0 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a／War3.exe 487622dfee2dcdb9…5e0f2／Storm.dll f8f519cfaa6275a5…e63eb（三哈希门全过）。
+
+S1 FUN_6f72e430 层门真体 [6f72e430,6f72e4b4)（45 条线性）：
+  定谳：使能门＝cmp dword [terrain+0x30c],0（0→返 0）＝**+0x30c dword 形**；记录旗 rec+0xc byte 0x10 **位 1 置位才续**（test/jne 取存在支＝勘正 EV14③「位 0 才续」）；层表 deref 形＝mov eax,[terrain+0x310]→addss xmm0,[eax+idx·0x17c+0x108]＝**[[terrain+0x310]+idx·0x17c+0x108]**（勘正 EV14③ 简写脱 deref 括号·EV14② [[+0x310]+0x108] 同形 join）；判据＝FUN_6f727a80(rec,7) x87 基面高（fstp [ebp-4]）与 15 位高度解码−6144.0+层 Z 相减后 comiss 阈 seta＝**层 Z−基面高>阈→1**（EV14③「层 Z>阈」精化＝被比较量是差值）。
+
+S2 FUN_6f72e560 FPT 真值真体 [6f72e560,6f72e5de)（46 条线性）：
+  定谳：arg 序＝[ebp+8]=col(余)/[ebp+0xc]=row(商)（界门 {+0xb4,+0xb8} ja 站 0x6f72e56b/76）；rec'+8 **movsx byte** 低 nibble vs [+0xf0] **dword compare jae**＝nibble≥[+0xf0] 拒；[+0xf4]＝**16B 步长表基指针**（shl 4），条目首 dword＝fourCC→FUN_6f7274a0→[obj+0x124]（EV16③④ join 全对合）。
+
+S3 FUN_6f72e520 商/余分解真体 [6f72e520,6f72e558)（25 条线性）：
+  定谳：div（edx:eax=idx／除数=[+0xb4]+1）→eax=商=row(y)／edx=余=col(x)（EV16① join）；调用序 push 商再 push 余＝e560 [ebp+8]=余 col/[ebp+0xc]=商 row（EV14③「edx=余,栈=商」措辞精化＝栈序与寄存器起源分立）。
+
+S4 FUN_6f72df50 +0x310 deref 第三站 [6f72df50,6f72e01a)（58 条线性）：
+  定谳：df50 旗源真体同 deref 形＝[[terrain+0x310]+0x108]（EV14② 站级字节复核＝三消费站 e430/df50/e560 全 deref 形一致）。
+
+S5 FUN_6f721930 层表释放体 [6f721930,6f7219de)（49 条线性）：
+  定谳：**+0x30c＝层数（layer count，层循环界）＋+0x310＝层表基指针**（层 idx 寻址 [[+0x310]+idx·0x17c]）；层记录域＝+0x108 Z 偏移/+0x140 元素计数/+0x144 元素指针表（FUN_6f04f1a0 逐元素释放）；+0x308 与层表同组重置（FUN_6f70ea80 体＝沿留）。使能门语义精化＝层数≠0（e0300 L2697「水层存在」对合）。
+
+S6 FUN_6f70be00 terrain ctor 零值初始化带 [6f70be00,6f70c300)（157 条线性）：
+  定谳：ctor 结构域零值初始化全带＝+0xc4/+0xc8/+0xcc/+0xd0（原点四值）＋+0xdc/+0xe0/+0xe4（角记录数组对象）＋**+0xf0（站 0x6f70bf6c）/+0xf4（站 0x6f70bf76）零值**——变体上限/表惰填充。
+
+S7 FUN_6f771060 单例 getter [6f771060,6f7710e0)（44 条线性）：
+  定谳：惰性构造链＝DAT_6fbee158 门→Ordinal_401(0x22f0, tag [0x6f952094])→**ctor FUN_6f70be00**→回存（E-0250 L59「惰性构造 Ordinal_401(0x22f0)」实站钉）。
+
+S8 FUN_6f733490 w3e 角记录装载体 [6f733490,6f7336b0)（150 条线性）：
+  定谳：**+0xb4=w−1（站 0x6f7334d1）/+0xb8=h−1（站 0x6f7334da）实写站**（E-0250 L58/E-0212 join）；数组分配＝FUN_6f73c260(this=terrain+0xdc, w·h)（数组对象 +0xdc 容量/+0xe0 计数/+0xe4 基指针——FUN_6f729920 以 [+0xe0]=计数 [+0xe4]=基 读＝e0300 L2910 「三域分配」读法精化）；**+0xf0 装载钳制形＝nibble≥[+0xf0]→and cl,0xf0 清 nibble**（站 0x6f733635..40）；28B 记录写侧＝16B(movdqu)+8B(movq)+4B(mov) 三段（stride 0x1c 写侧二次钉）；尾三调 FUN_6f729920/6f73cd30/6f7299e0。
+
+S9 FUN_6f729920 原点四值反解体 [6f729920,6f7299d8)（46 条线性）：
+  定谳：首记录 [base+0]（站 0x6f72994c）与末记录 [base+(计数−1)·28]（站 0x6f729946 [ecx+edx*4-0x1c]）位装配 (d>>9)&0x7fc000|0x47800000（x）／d&0x7fc000|0x47800000（y）−98304.0→**movdqu [terrain+0xc4],xmm0 一次性四值写（站 0x6f7299cb）＝+0xc4=y_min/+0xc8=x_min/+0xcc=y_max/+0xd0=x_max 原点四值序**（e0250 L58 消费序 col用x−[+0xc8]/row用y−[+0xc4] 对合）。体界 [0x6f729920,0x6f7299d8) 41 条 int3 实钉＝**e0300 L2910 「184 条」勘正候选（体界按 int3 实钉 41 条）**。
+
+S10 常量族：[0x6fa59554]=98304.0（原点基）／[0x6fa59548]=6144.0（高度解码减项）／[0x6f952108]=0.0078125（1/128）／[0x6f950d88]=0.5／[0x6fa59550]=65536.0（取整恒等式位技巧）＝EV16 S1 join 全对合。
+
+S11 写站普查（[0x6f720000,0x6f742000) 线性·非穷尽宣称＝线性扫可能漏）：+0x30c/+0x310 写站仅 2 处＝0x6f7219c5/0x6f7219cf（层表释放体尾组**零值写**）＝**非零写站本域未捕获**（层表构建方沿留，候选域＝SetTerrainType 深链/变体注册/registry settings；五候选函数 6f76f790/6f727510/6f727550/6f7281d0/6f7299e0 对齐窗普查全零命中）。+0xdc/+0xe0/+0xe4 零值写站另两组＝0x6f72115e/68/72（FUN_6f720e20 域）与 0x6f7292d6/e6/f0（FUN_6f729260 域·地形复位带）。
+
+S12 join（在库零重证）：
+  FUN_6f7231a0 取整恒等式全形＝**在库闭合确认零重证**（e0250g-agile-asm.txt L1355..1422 66 条体全形已在档＋EV16 S1 常量钉＋e0250 L58 公式）＝体尾返回值＝[表+4+idx·28+4]&0x3ffff （站 0x6f72327e..8a）tile id 侧注。
+  FUN_6f727a80＝e0300 L2942 真体（div w→FUN_6f7279d0(col,row,rec,mask) ret 0x10）＋e0298 L343 RET 0x8 调用约定＋e0300 L2934 mask=7 两调用方＝本窗 S1 站 0x6f72e45d..60 调用形对合（thiscall(terrain)＋栈参 {rec,7}）＝零重证。
+  FUN_6f7274a0＝EV16 L108 全形（TAllocatorHashTable<AGILE_TYPE_DATA,HASHKEY_4CC,64>·e0239 join）＝本窗 S2 站级调用形对合＝零重证。
+  域归属：本节＝terrain 结构域逐域（E-0250 地形单例域对合登记·音频线 R42① 消费）；e430/e560/e520 三体＝E-0134④ FPT/臂支旗消费链上游＝音频域消费接口；层表/角记录/变体表域＝地形域（E-0212/E-0250/E-0300/E-0314 域）·深内业（FUN_6f7279d0 三加成逐式/FUN_6f73c260 全形/FUN_6f7299e0/FUN_6f73cd30）各域沿留原样；运行期归 TR-HARNESS。
+
+适用范围：静态真字节（零桥 capstone 自入口线性解码＋单站核对）；+0xf0/+0xf4 非零值填充写方、层表构建方（+0x30c 非零写站）、+0x308 域语义（FUN_6f70ea80 体）＝沿留未决；运行期归 TR-HARNESS。零 REA job、零新 raw、零 War3.exe 启动/attach、零运行期探针、零 unicorn/执行台、零视觉判读、零 crates/。
