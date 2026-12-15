@@ -3724,3 +3724,9 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 产品承载普查＝evtctx.rs lookup_notify 模型在档＝无承载缺口；lan.rs L1416 注记 EV50/EV51 勘正未消费＝移交；零行为（c 项不触发·体级沿留）。
 - 验证＝纯注记对合（cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R375 起）＝①[esi+0x14] 槽值身份定谳②0x6f05b2b0 分发体＋eax 门映射③lan.rs 注记勘正消费④e0325 L444 0x14B 候选域窗裁定⑤MINIMAP-NORMBOX-EV2 在途照录⑥EV22 余项照录。
+
+## R375（2026-12-15 R374 沿留③ lan.rs 注记勘正消费·无限开发循环第二十一轮·补登节＝提交 538366e1 漏登随本节补）
+
+- 消费＝R374（EVT-SCHED-W 6399510e）沿留③「lan.rs L1416 注记 EV50/EV51 勘正未消费＝移交」＝lan.rs runtime/lan.rs EngineNet 事件管理对象注记块三点勘正落位：①「→EvtSched 6f0578d0」→「AUEvtContext 域键 0x18 查询投递（R374 勘正＝EvtSched 系 E-0231 线程名借用·域≠线程锚·EV50）」②「失败支 851150 即时分派」→「CDataRecycler 回收转发（R373 EV51 勘正＝[this+0x664] 回收器槽→0x6f78a5c0；旧读「即时分派」与 e0325 L444「+0x664 观察者集合」＝e0092 回收器内部释放误挂候选并存登记）」③「+0x664 观察者集合」→「+0x664 回收器槽」＝python 行级保形替换（防 Edit 整文件归一）。
+- 验证＝cargo check -p war3 --lib 绿（8.50s·注记级零行为）；全量未跑〔多窗口令〕。
+- 沿留移交（R376 起）＝①[esi+0x14] 槽值身份定谳（R375 沿留①照录）②0x6f05b2b0 分发体＋eax 门映射③0x14B 候选域窗裁定④MINIMAP-NORMBOX-EV2 沿留（R366 起）照录。
