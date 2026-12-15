@@ -1,0 +1,84 @@
+sha256 c1bd363991073a87f608e70e3eed264dfba2e73004bf382469440447842ef603
+== 基准 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS base-sha 
+
+== 面① pagebind 本体＝事件注册原语 FUN_6f0bf020（类别键 0x40090064）＋同形兄弟 FUN_6f0b4070（0x40130064） ==
+PASS r-e8 反注册支 call FUN_6f056e00（站 0x6f0bf048）
+PASS r-pad 体 [0x6f0bf020,0x6f0bf051) 49B·后随 CC
+PASS r-sib-shape 两原语体仅类别键与反注册 rel32 不同（同形）
+PASS r-sib-key FUN_6f0b4070 两站类别键均 0x40130064
+
+== 面② FUN_6f2998f0（CTeamSetup 行排布刷新体）建帧后调用链站级 ==
+PASS f-extent 线性反汇编 392 条·尾 RET 0x6f299f3c·后随 CC×3
+PASS f-producer E8 恰 1 站 0x6f29a5b7（唯一生产站·事实㉓）／E9 零
+PASS f-e8-table E8 直调站序全表 38 站（站→被调体）
+PASS f-indirect 间接调用站 8（矩形槽4×1／布局槽7 高×3／槽53 显示×2／槽52 隐藏×2）
+PASS f-no-ten 对十帧零生产：查帧 FUN_6f09ef40 零站／注册仅 0x6f299b7b 一站（0xb）
+PASS f-jcc 四条件跳转目标（标准模式／隐藏行／下一行／标题已建）
+PASS f-step y 步进 fsubr 三站（标题帧后／槽行后／标准模式槽行后）
+PASS f-prepush FUN_6f324ad0 调用与 FUN_6f09ce60 调用之间无 add esp；6f324ad0 尾 ret（零清栈）；6f09ce60 ret 0xc＝两预压栈归 SetFont
+PASS f-setfont-order push 0（旗）→push 占位（后由 fstp 覆写为高）→call 6f324ad0→push eax（名）→SetFont(名,高,旗)
+PASS f-load-same 装载屏宿主 FUN_6f288840 同形：站 0x6f288998→FUN_6f324ad0 后无 add esp 即 0x6f2889a4→FUN_6f09ce60（本档 EV2 增补「三参」记法＝同一预压栈）
+  站 0x6f299b40→0x6f0a9560
+  站 0x6f299b7b→0x6f0bf020
+  站 0x6f299c78→0x6f0bd8a0
+  站 0x6f299d88→0x6f0bd8a0
+  站 0x6f299ecd→0x6f0bd8a0
+
+== 面③ 清除对偶 FUN_6f28d070（反注册 0xb→槽54 卸载→释放表→三字段清零） ==
+PASS x-caller E8 恰 1 站 0x6f299977∈FUN_6f2998f0／E9 零
+PASS x-extent 体 [0x6f28d070,0x6f28d0f7)·尾 ret·后随 CC
+PASS x-unreg-site 站 0x6f28d090→FUN_6f0bf020／站 0x6f28d0d0→FUN_6f1205ce
+PASS x-free-type 释放标签 0x6fb891e8＝类型描述符名域指针（TD 0x6fb891e0+8）·装饰名 b'.?AUTEAM_HEADER@@'
+
+== 面④ 十帧来源＝CPlayerSlot 槽55 FUN_6f290c90 十连查站＋字段写站 ==
+  DownloadValue      名 0x6f979d48 查站 0x6f290cb7 写站 0x6f290cbe → +0x19c
+  NameMenu           名 0x6f979d58 查站 0x6f290cc9 写站 0x6f290cd0 → +0x1a0
+  RaceMenu           名 0x6f979d64 查站 0x6f290cdb 写站 0x6f290ce2 → +0x1a4
+  TeamButton         名 0x6f979d70 查站 0x6f290ced 写站 0x6f290cf4 → +0x1a8
+  TeamButtonTitle    名 0x6f979d7c 查站 0x6f290cff 写站 0x6f290d06 → +0x1b0
+  TeamButtonArrow    名 0x6f979d8c 查站 0x6f290d11 写站 0x6f290d18 → +0x1ac
+  ColorButton        名 0x6f979d9c 查站 0x6f290d23 写站 0x6f290d2a → +0x1b4
+  ColorButtonValue   名 0x6f979da8 查站 0x6f290d35 写站 0x6f290d3c → +0x1b8
+  ColorButtonArrow   名 0x6f979dbc 查站 0x6f290d47 写站 0x6f290d4e → +0x1bc
+  HandicapMenu       名 0x6f979dd0 查站 0x6f290d59 写站 0x6f290d64 → +0x1c0
+PASS ten-lookups 十连查：mov edx,esi(builder)→mov ecx,名→call FUN_6f09ef40→mov [edi+字段],eax
+PASS ten-gate 十帧全在场门：十处 je 同落出口 0x6f290f95（xor eax,eax）
+PASS ten-first-hide 首帧 [edi+0x19c]→[vt+0xd0]（隐藏 DownloadValue）
+  注册对 站 0x6f290ee8：帧 [+0x1a0]→FUN_6f0b4070(事件 0, this, 1)
+  注册对 站 0x6f290ef8：帧 [+0x1a4]→FUN_6f0b4070(事件 1, this, 1)
+  注册对 站 0x6f290f08：帧 [+0x1a8]→FUN_6f0bf020(事件 4, this, 1)
+  注册对 站 0x6f290f18：帧 [+0x1b4]→FUN_6f0bf020(事件 5, this, 1)
+  注册对 站 0x6f290f28：帧 [+0x1c0]→FUN_6f0b4070(事件 3, this, 1)
+PASS ten-reg 五注册对：mov ecx,[edi+字段]; push 1; push edi; push 事件号; call 原语
+PASS ten-extent 线性反汇编 182 条·体 [0x6f290c90,0x6f290fa9) 793B·尾 ret 8·后随 CC×7
+PASS ten-prims FUN_6f0b4070 恰 3 站（事件 0/1/3）／FUN_6f0bf020 恰 2 站（事件 4/5＝E-0102[20] direct 4/5）／查帧恰 10 站
+
+== 面⑤ 虚表槽与跳表 ==
+PASS v-ps-rtti CPlayerSlot vftable 0x6f979b94（ctor 站 0x6f288f14 装表）
+PASS v-ps-slots 槽52=0x6f09a320（隐藏）／槽53=0x6f09d450（显示）／槽54=0x6f0a1870（卸载·E-0059）／槽55=0x6f290c90（FDF 初始化）
+PASS v-ps-layout CPlayerSlot +0xb4 布局虚表 0x6f979c7c（ctor 站 0x6f288f1c）
+PASS v-layout-slots 布局槽4=GetRect FUN_6f0bce10×3；槽7：CPlayerSlot/CTeamSetup=FUN_6f0bcdf0（[+0x60]×[+0x5c]）／CTextFrame=FUN_6f0a9770（文本高覆写）
+PASS v-ts CTeamSetup 槽2=0x6f056af0（CControl 槽2）／槽3=0x6f296bb0／槽53=0x6f09d450／槽55=0x6f2910c0
+PASS v-ts-layout CTeamSetup +0xb4 布局虚表 0x6f979f5c（ctor 站 0x6f2890bc）
+PASS v-tf-rtti CTextFrame vftable 0x6f95b050 RTTI
+PASS v-ts-jt TeamSetup 槽3：cmp edx,0xb; ja 出口; jmp [edx*4+0x6f296c70]·case0xb→0x6f296c5f（case0xa 与越界同落出口 0x6f296c65）
+PASS v-ts-case11 case0xb 臂 push eax(event)→call FUN_6f296df0（线性查行选中·E-0273）
+
+== 面⑥ 常量（串／浮点／色） ==
+PASS k-strs 0x6f979f8c='ChatroomHeaders' 0x6f979f9c='COLON_OBSERVERS' 0x6f979fac='TEAM_FORMAT' 0x6f97756c='MasterFont' 0x6f95b188='CTextFrame.cpp'
+PASS k-fontsec [0x6fb68fb8]→节名 'FontHeights'@0x6f97b4b8（E-0223）
+PASS k-f32 0x6f97b454=0.0024999999441206455 0x6f97b458=0.003000000026077032 0x6f97b4b4=-0.0024999999441206455；影偏位型 0x3a83126f/0xba83126f=0.0010000000474974513/-0.0010000000474974513
+PASS k-colors 主色 0xfffed312／高亮 0xffffffff／禁用 0xff666666（站内 imm32·形如 0xAARRGGBB·E-0223 先例记法）
+
+== 面⑦ 谓词与单例 getter ==
+PASS g-pred FUN_6f282ad0=[GS+0x28]&1（分组门）／FUN_6f282ae0=&2（兄弟 getter）
+PASS g-ac FUN_6f282af0=[GS+0xac]
+PASS g-single FUN_6f2821e0=[0x6fbe4fe0]（GS）／FUN_6f2821f0=[0x6fbe5358]（数据核·E-0109）
+PASS g-hide-show 槽52 FUN_6f09a320：[+0xb0] 位0 已置即返，否则 or 1／槽53 FUN_6f09d450：位0 未置即返，否则 and ~1（E-0169 位0 自隐藏）
+
+== 字节钉值 ==
+PASS pins 89 钉全符
+
+PASS 43 FAIL 0
