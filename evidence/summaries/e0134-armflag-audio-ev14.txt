@@ -1,0 +1,35 @@
+S0 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a／War3.exe 487622dfee2dcdb9…5e0f2／Storm.dll f8f519cfaa6275a5…e63eb（三哈希门全过＝E-0058 基准同一二进制连续性）。
+
+S1 SPL/FPT 共用装载体 FUN_6f7646d0 头段（旗写段 [0x6f7646d0,0x6f7647c9)，E-0134④ 域；站级钉自线性解码，全部真字节）：
+  出口尾两形：+0x3c 未就绪尾 [0x6f7647ab,0x6f7647bd) xor eax,eax＝返 0；门关/正常尾 [0x6f764aa9,0x6f764ac0) mov eax,1＝返 1——FPT 门关＝零送达但返 1（与 e0279 增补⑪「+0x3c 门 0 返 0」两出口分立）。
+  旗槽 [ebp-0x44] 全域普查：整数形恰 3 站 {0x6f764750 写 1／0x6f764760 写 0／0x6f7647bf 读门}；movss 浮点复用 5 站起于 0x6f7648e6（矩阵段草稿）＝旗生命周期止于 0x6f7647bf 门（EV13 单站读法全域唯一性闭）。
+
+S2 三蹦床＋两真体（真字节站级；体界 int3 填充规则沿 probe_e0250e_bodies）：
+  FUN_6f76e630（13B [0x6f76e630,0x6f76e63f)）＝旗源蹦床：edx（高度出参）push 穿透、ecx thiscall→栈参转换（[ebp+8]={x,y,z}／[ebp+0xc]=出参）。
+  FUN_6f76e7d0（13B [0x6f76e7d0,0x6f76e7de)）＝FPT 门蹦床：仅 push ecx（edx 不穿透＝真体只产布尔无出参）。
+  FUN_6f76e5d0（5B [0x6f76e5d0,0x6f76e5d5)）＝jmp 0x6f766910 尾跳 thunk——装载体 callees 列「0x6f76e5d0 悬案」销案＝非独立门体（E-0134④「FUN_6f76e630/e7d0 门」读法收窄为两门＋ thunk 别名）。
+
+  FUN_6f72df50（旗源真体，59 条 [0x6f72df50,0x6f72e01a)，ret 8 后 cc×4＋次序言 55 8b @0x6f72e020）＝thiscall(terrain)＋栈参({x,y,z},出参)：
+
+  FUN_6f72e520（FPT 门真体，24 条 [0x6f72e520,0x6f72e555)，ret 4 后 cc×7）＝thiscall(terrain)＋栈参({x,y,z})：
+
+S3 域邻接下游两查询体（真体内部仅一步；深内业归地形域沿留，本窗只钉返回臂）：
+  FUN_6f72e430（45 条 [0x6f72e430,0x6f72e4b2)，ret 0xc）＝thiscall(terrain)＋栈参(rec,层 idx,阈)——df50 调用形 (rec,0,0)：
+  FUN_6f72e560（46 条 [0x6f72e560,0x6f72e5dc)，ret 8）＝thiscall(terrain)＋edx=余＋栈参(商)——e520 调用形：
+
+S4 caller 普查（find_calls 指令对齐 E8，capstone 复核 size=5；.text 全节）：
+  FUN_6f76e630＝16 站：0x6f3638aa 0x6f366764 0x6f36dabd 0x6f6320fd 0x6f650227 0x6f67d501 0x6f67d547 0x6f67d58a 0x6f67d5dc 0x6f67d7f1 0x6f67d837 0x6f67d87d 0x6f67d9fa 0x6f67da49 0x6f680333 0x6f76472e——音频装载体 0x6f76472e∈FUN_6f7646d0 ＋ 地形/拾取域 15 站（0x6f6320fd∈FUN_6f6320b0＝E-0327 GetLocationZ；0x6f650227∈FUN_6f650050＝e0250g 上覆物修正；0x6f366764＝E-0333 拾取 bVar14 组合域；0x6f67d290 宿主 ×10 等）。
+  FUN_6f76e7d0＝恰 1 站 0x6f76476b∈FUN_6f7646d0＝FPT 门消费者全引擎唯一＝音频域专属。
+  FUN_6f72df50／FUN_6f72e520＝各恰 1 站（0x6f76e639／0x6f76e7d8）＝全经蹦床间接。
+  FUN_6f76e5d0＝恰 2 站 {0x6f7631ef∈FUN_6f762ef0（Splats 解析器）,0x6f76480c∈FUN_6f7646d0（装载体）}。
+
+S5 高度解码常量：[0x6fa59548]=6144.0（0000c045）；0x45800000=4096.0；矩阵行 [0x6f95ac20]={1.0,0,0,0}；符号掩码 [0x6f95a590]={−0.0×4}＝obj+0x2c 比例取负（E-0134④ fVar8=−scale join）。
+
+S6 行级触发条件定谳（机械摘自 S1–S5 站级；摘要不含探针外推导）：
+  ① 臂支旗 [ebp-0x44]=1 ⟺ FUN_6f76e630({x,y,z}) 返非零 ∧ 高度出参 [ebp-0x7c] > struct.z（comiss+jbe @0x6f76473c/40；≤ 含 NaN/无序→旗 0）；旗=0 臂＝SPL 走 FUN_6f1859d0 比例因子、FPT（param_2≠0）另须 FUN_6f76e7d0≠0 否则门关退出＝零送达返 1。
+  ② FUN_6f76e630 真体 FUN_6f72df50 返 1 ⟺ x∈(terrain+0xc8,terrain+0xd0) ∧ y∈(terrain+0xc4,terrain+0xcc)（开区间四门）∧ 格记录 [terrain+0xe4+28·idx] 经 FUN_6f72e430(rec,层0,阈0) 三关（terrain+0x30c≠0 使能 ∧ rec+0xc 位 0x10 可行走 ∧ 层0 Z>阈0）；高度出参＝((rec+4>>9)&0x7ffe00|0x45800000) 浮点 −6144.0 ＋ [[terrain+0x310]+0x108]＝[−2048,+2048) 域层 0 偏移合成。
+  ③ FUN_6f76e7d0 真体 FUN_6f72e520＝格索引 −1→返 0；否则商/余分解（除数 terrain+0xb4+1）→FUN_6f72e560：商/余界门→0x6f72e0f0 非零拒→rec'+8 byte 低 nibble<[terrain+0xf0]→[terrain+0xf4] 16B 表→0x6f7274a0→返回 [obj+0x124]＝FPT 门真值。
+  ④ 装载体高度消费＝[ebp-0x48]→四角 Z（0x6f764823 eax→0x6f764856/61/76/87e 四存站）；旗门 je 直跳 +0x3c 门#2 @0x6f764803＝EV13 臂序 join。
+  域归属：FUN_6f7646d0/6f76e7d0/e5d0 thunk 站＝音频域（E-0134④）；FUN_6f76e630 其余 15 站与 FUN_6f72df50/6f72e430/6f72e560 真体深内业＝地形/拾取域（E-0327/E-0250/E-0333 沿留原样，本窗只钉返回臂与调用形）。
+
+适用范围：静态真字节（零桥 capstone 线性解码）＋返回臂语义；地形域真体深内业（0x6f727a80/0x6f72e0f0/0x6f7274a0/格索引 0x6f7231a0 内部、terrain 结构域语义）沿留原样；运行期行为归 TR-HARNESS。零 REA job、零新 raw、零 War3.exe 启动/attach、零运行期探针、零 unicorn/执行台、零视觉判读、零 crates/。
