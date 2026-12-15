@@ -1,0 +1,25 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 fmt@0x6fa5308c 真字节与截写机制 ==
+  真形 13B b'%s\%s\%s%1d%s'＋NUL@13＝OK
+  EV22② 引文形 8B b'%s\%s\%s'＝严格前缀＝OK（截写＝前缀截断机制字节级实证）
+  余段 bytes[8:13]=b'%1d%s'＝OK
+  24B 邻域窗＝OK（尾随 NUL×3＋'WESTRING' 邻串）
+== S2 ext 与旁证常量（EV23② 旁证对独立复证）==
+  ext@0x6f970c50=b'.mdl\0'＝OK
+  0x6fa53070='waterID'＝OK／0x6fa53078='TerrainArt\Water'＝OK
+== S3 调用站站级钉（FUN_6f6e4d10 尾段·0x6f6e4d8c 真指令界）==
+  三臂列号站 0x6f6e4d8c/91/98＝OK
+  vt 槽 5 取值站 0x6f6e4db1 call [eax+0x14]＝OK
+  装配链 push 序＝OK（arg8 '.mdl'@db4→arg7 j[ebx]@db9→arg6/5 &FileBuf@dc0/dc1
+    →arg4 &DirBuf@dc8→arg3 fmt@dc9→arg2 0x104[d ebp+0x14]@dce→arg1 目的[d ebp-0x210]@dd1→call thunk@dd7）＝OK
+  caller 清栈 add esp,0x20＝OK（8 参×4 cdecl vararg）／返 1＝OK／ret 0x14＝OK（5 栈参）
+  计算断言＝OK 消费位（'%s'×4＋'%1d'×1＝5）≡ fmt 后 vararg 5（8 push−fmt/0x104/目的）1:1
+    ⇒ j→%1d、'.mdl'→%s 为格式消费位非死参＝截写勘误候选机械证明
+== S4 thunk 与 IAT ==
+  thunk 0x6f1205d4＝ff25c4e5946f＝jmp [0x6f94e5c4]＝OK
+  IAT 槽 0x6f94e5c4 u32=0x80000242＝按序号导入 flag|0x242(578)＝Storm.dll!Ordinal_578＝OK
+== S5 imm32 消费站普查（全文件）==
+  fmt 0x6fa5308c imm32 恰 1 站＝OK（off 0x6e41ca·操作数 VA 0x6f6e4dca＝指令站 0x6f6e4dc9+1·prev=0x68 push·指令∈FUN_6f6e4d10 [6f6e4d10,6f6e4df7)）
+  thunk imm32 0x6f94e5c4 恰 1 站＝OK（off 0x11f9d6·prev=0x25＝jmp [imm32]）
+  ext 0x6f970c50 imm32 14 站＝OK（共享 '.mdl' 常量·含本站 off 0x6e41b5→VA 0x6f6e4db4）＝OK
