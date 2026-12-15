@@ -116,8 +116,9 @@ impl TickExecCore {
                 };
                 let source = self.alloc_timer_handle();
                 let seq = self.next_node_seq();
-                // 触发器通道（FUN_6f25cce0 注册体——tier 沿旧面，注册算术本
-                // 窗证据未及）。
+                // 触发器通道（FUN_6f25cce0 注册体；E-0264 增补十二裁定＝订阅
+                // 容器 CTimerEventReg+0x34 内嵌 CAgentTimerExtended——与
+                // TimerStart 同一 slot2 体 0x6f0430d0，层装填/eps 钳同形）。
                 let face =
                     timer_start_e0231(self.family_now(), timeout, periodic, seq, true, false);
                 let due = face.node.due_04;

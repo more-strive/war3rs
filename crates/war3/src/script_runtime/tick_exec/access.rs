@@ -152,8 +152,10 @@ impl TickExecCore {
 
     pub(crate) fn rearm_timer_node_crate(&mut self, handle: i32, duration: f32, periodic: bool) {
         let seq = self.next_node_seq();
-        // 重挂面（ResumeTimer 0x6f227e90 形）＝触发器通道参（extended=false
-        // 沿旧算术——分层臂=TimerStart 0x6f0430d0 通道专用，TIMER-EV2 ⑥）。
+        // 重挂面（ResumeTimer 0x6f227e90 形）＝`[timer+0x24]` 容器
+        // CAgentTimerExtended 同体（E-0264 增补十二：两通道同一 slot2 体
+        // 0x6f0430d0——层装填/eps 钳对本面同形；extended=false 为通道来源
+        // 记录参，TIMER-EV2 ⑥「分层臂=TimerStart 通道专用」旧读勘误候选）。
         let face = timer_start_e0231(self.family_now(), duration, periodic, seq, true, false);
         let due = face.node.due_04;
         self.targets.insert(seq, FireTarget::Timer { handle });

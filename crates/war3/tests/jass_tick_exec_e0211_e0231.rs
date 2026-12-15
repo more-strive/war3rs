@@ -2446,18 +2446,37 @@ fn timer_tiered_clock_contract_e0231() {
         soft_fmod(250.0, 120.0),
         "[Ext+0x18]=fmod 核近似"
     );
-    // 非分层臂：N==0→due=soft_add(堆钟,timeout)。
+    // 非分层臂：N==0→dur=max(soft_fmod(timeout,120.0),eps)（体共径站
+    // 0x6f043137 soft_fmod→0x6f0431b8 同槽落 dur→0x6f0431c5 eps 钳——
+    // E-0264 增补十二；TIMER-EV2 旧「dur=timeout」漏 fmod 回绕＝勘误候选）。
     let face0 = timer_start_e0231(5.25, 85.375, false, 2, false, true);
+    let m0 = soft_fmod(85.375, 120.0);
+    let dur0 = if m0 < 1e-4 { 1e-4 } else { m0 };
     assert_eq!(
         face0.node.due_04,
-        soft_add(5.25, 85.375),
-        "N=0→due=soft_add(堆钟,timeout)"
+        soft_add(5.25, dur0),
+        "N=0→due=soft_add(堆钟,clamp(soft_fmod,eps))——fmod 回绕位级可见"
     );
     assert!(face0.node.tier.is_none());
-    // 触发器通道沿旧面（注册算术未及证据）。
+    // 触发器通道＝同一 slot2 体 0x6f0430d0（E-0264 增补十二裁定：订阅容器
+    // CTimerEventReg+0x34＝CAgentTimerExtended）——timeout=250 走层装填臂，
+    // due=soft_add(堆钟,120)=220；模数上限钳不在体（零 [Q+0x48] 读站）不承载。
     let face_trig = timer_start_e0231(100.0, 250.0, false, 3, false, false);
-    assert_eq!(face_trig.node.due_04, 350.0, "触发器通道=now+timeout 沿旧");
-    assert!(face_trig.node.tier.is_none());
+    assert_eq!(
+        face_trig.node.due_04.to_bits(),
+        0x435C_0000,
+        "触发器通道同体：250s 层臂 due=soft_add(堆钟,120)=220"
+    );
+    let trig_tier = face_trig.node.tier.expect("触发器通道同体：层装填臂");
+    assert_eq!(
+        trig_tier.base_014, 2,
+        "触发器通道 word[+0x14]=trunc(250)/120=2"
+    );
+    assert_eq!(
+        face_trig.node.period.to_bits(),
+        0x42F0_0000,
+        "触发器通道同体：node+8=120"
+    );
     // emu E2 公式位级：slot4=N×120+mod=250.0；slot6=(N−1)×120+(due−堆钟)+mod
     // =280.0——emu E2 输入=合成 mod=10.0（非 fmod 核输出；装填面 mod=核近似
     // 已由上方 tier.mod_018 断言承载）。

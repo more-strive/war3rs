@@ -481,41 +481,58 @@ pub struct TimerStartFace {
 }
 
 /// TimerStart native（0x6f1f8fe0）决策面。`seq`=节点序号（模型输入——
-/// 引擎侧序号源未证）。`extended_channel`＝注册通道选择（TIMER-EV2 ⑥④＋
-/// TIMER-EV4 H2 / G4）：`true`＝Extended 通道（`TimerStart→FUN_6f0430d0`——
-/// `due` 算子 `soft_add` ＋ **分层臂装填**：`w = (soft_f32_to_i32(timeout) / 120)
-/// as u16`〔`0x6f043126 idiv 120 → 0x6f043133` 16 位截断 → `0x6f04313f movzx`
-/// → `0x6f043150 cmp ecx,1; jb`〕，`w != 0`→tier 装填〔`base=rem=w`、
-/// `mod=soft_fmod(timeout,120.0)`、`due=soft_add(now,120.0)`、`period=120.0`、
-/// `armed_bit4=true`；EM3c 负超时 `-130.0` 得 `w=0xFFFF`、`mod=0xC1200005`〕；
-/// `w == 0`→`due=soft_add(now,timeout)`）；`false`＝触发器通道
-/// （`TriggerRegisterTimerEvent→FUN_6f25cce0`——沿旧 `now+timeout`，`tier=None`）。
+/// 引擎侧序号源未证）。`_extended_channel`＝注册通道来源记录参（TIMER-EV2
+/// ⑥④＋TIMER-EV4 H2 / G4）。**E-0264 增补十二裁定＝两通道同一 slot2 体**
+/// `0x6f0430d0`（`CAgentTimerExtended::StartCore`）：`TriggerRegisterTimerEvent
+/// →FUN_6f25cce0` 的订阅容器＝AGILE 借出链（E-0245 §33 同链）借出的
+/// `CTimerEventReg` 实例 `+0x34` 内嵌 `CAgentTimerExtended`（工厂站
+/// 0x6f25aa0d/0x6f25b726 直写 vt 0x6f952aa0；TD 0x6fb873bc），与
+/// `TimerStart` 的 `[timer+0x24]` 容器同类同槽（ResumeTimer 同）——故
+/// `due` 算子/层装填/eps 钳对两通道同形，本参不再分支计算。
+///
+/// 层装填：`w = (soft_f32_to_i32(timeout) / 120) as u16`〔`0x6f043126 idiv
+/// 120 → 0x6f043133` 16 位截断 → `0x6f04313f movzx` → `0x6f043150 cmp
+/// ecx,1; jb`〕，`w != 0`→tier 装填〔`base=rem=w`、
+/// `mod=soft_fmod(timeout,120.0)`、`dur=120.0`、`due=soft_add(now,120.0)`、
+/// `period=120.0`、`armed_bit4=true`；EM3c 负超时 `-130.0` 得 `w=0xFFFF`、
+/// `mod=0xC1200005`〕；`w == 0`→**非层臂 eps 下限钳**
+/// `dur=max(soft_fmod(timeout,120.0),1e-4f)`〔`0x6f0431b0 movss
+/// [0x6fb59394] → 0x6f0431bb comiss → 0x6f0431c5 cmova` 惯式；NaN 透传＝
+/// 无序比较 cmova 不取，V11 同判〕＋`due=soft_add(now,dur)`。**模数上限钳
+/// 不在体**（体内零 `[Q+0x48]`/`[0x6fb59398]` 读站——E-0264 增补十一 B＋
+/// 本窗字节复核），两通道均不承载。`period`=node+8（`FUN_6f043670` 第 4 参
+/// &timeout 槽：层臂 0x6f043183 写 120.0f／非层臂 0x6f0431d2 写钳后 dur）。
 pub fn timer_start_e0231(
     now: f32,
     timeout: f32,
     periodic: bool,
     seq: u32,
     already_initialized: bool,
-    extended_channel: bool,
+    _extended_channel: bool,
 ) -> TimerStartFace {
-    let tier = extended_channel
-        .then(|| (soft_f32_to_i32(timeout) / 120) as u16)
-        .filter(|&w| w != 0)
-        .map(|w| TimerTierChain {
-            base_014: w,
-            remaining_016: w,
-            mod_018: soft_fmod(timeout, 120.0),
-            armed_bit4: true,
-        });
-    let due_04 = if extended_channel {
-        if tier.is_some() {
-            soft_add(now, 120.0)
-        } else {
-            soft_add(now, timeout)
-        }
+    let w = (soft_f32_to_i32(timeout) / 120) as u16;
+    let tier = (w != 0).then(|| TimerTierChain {
+        base_014: w,
+        remaining_016: w,
+        mod_018: soft_fmod(timeout, 120.0),
+        armed_bit4: true,
+    });
+    // dur＝FUN_6f043670 第 4 参 &timeout 槽（node+8）：层臂站 0x6f043183
+    // 写 120.0f；非层臂站 0x6f0431d2 写 eps 钳后 soft_fmod（0x6f0431b8 先落
+    // soft_fmod 输出、0x6f0431c5 cmova 取下限）。
+    let dur_08 = if tier.is_some() {
+        120.0
     } else {
-        now + timeout
+        let m = soft_fmod(timeout, 120.0);
+        if m.is_nan() {
+            m
+        } else if m < TIMER_DUR_EPS_FLOOR_1E4 {
+            TIMER_DUR_EPS_FLOOR_1E4
+        } else {
+            m
+        }
     };
+    let due_04 = soft_add(now, dur_08);
     TimerStartFace {
         lazy_init_040: !already_initialized,
         jass_handler_registered: true,
@@ -527,7 +544,7 @@ pub fn timer_start_e0231(
             enabled_012: 1,
             seq_014: seq,
             callback: FamilyCallback::DispatchStation,
-            period: if tier.is_some() { 120.0 } else { timeout },
+            period: dur_08,
             tier,
         },
     }

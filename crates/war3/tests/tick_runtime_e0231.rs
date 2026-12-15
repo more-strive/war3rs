@@ -1180,7 +1180,8 @@ fn timer_create_destroy_faces_e0231() {
 
 /// TimerStart 四步注册真值：惰建门两态+自订阅键（=TriggerRegisterTimerEvent
 /// 同键 0x80204——与 trigger_events_e0211.rs:145 的 KEY_TIMER_EVENT 锁传递
-/// 对合）+注册产物节点（族1/DispatchStation、due=now+timeout、periodic=bit0）。
+/// 对合）+注册产物节点（族1/DispatchStation、due=soft_add(now,钳后 dur)＝
+/// 两通道同体 0x6f0430d0〔E-0264 增补十二〕、periodic=bit0）。
 #[test]
 fn timer_start_registration_face_e0231() {
     let first = tick_consumers::timer_start_e0231(10.0, 2.0, true, 7, false, false);

@@ -459,3 +459,10 @@ pub const SESSION_EDGE_DT_BITS: u32 = 0x3DCC_CCCD;
 /// =`script_runtime::trigger_events::KEY_TIMER_EVENT` 的本模块钉值对合常量
 /// （`#[path]` 双编译域无 crate 根就地产值；两侧各自测试锁 0x80204=传递对合）。
 pub const TIMER_SELF_SUBSCRIPTION_KEY_E0231: u32 = 0x80204;
+
+/// Start 族时长下限 eps＝**1e-4f**（0x38D1B717；`[0x6fb59394]`——E-0231
+/// eps 钳同源常量，增补十一 B 14 向量 V3/V4/V9 钉面）。E-0264 增补十二：
+/// Extended StartCore `0x6f0430d0` 非层臂同址四读站（0x6f043163/0x6f043179/
+/// 0x6f0431b4/0x6f0431c8）＝层臂空转 max(120.0f,eps)＋非层臂真钳
+/// max(soft_fmod(timeout,120.0),eps)。
+pub const TIMER_DUR_EPS_FLOOR_1E4: f32 = 1e-4;
