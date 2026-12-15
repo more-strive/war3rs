@@ -1,0 +1,46 @@
+sha256 0f70058bb7fd96ef8b2231f79085b4928c7330512e7d1770e0a14d61f1e26dfc
+== custom-DotA683d version=25 flags=0x15c78
+player_count=10
+player[0] a=1 b=1 c=4 d=1 e=3319267328 f=3320971264 g=0 h=60 name=b'Player 1'
+player[1] a=2 b=1 c=4 d=1 e=3319267328 f=3320971264 g=0 h=58 name=b'Player 2'
+player[2] a=3 b=1 c=4 d=1 e=3319267328 f=3320971264 g=0 h=54 name=b'Player 3'
+player[3] a=4 b=1 c=4 d=1 e=3319267328 f=3320971264 g=0 h=46 name=b'Player 4'
+player[4] a=5 b=1 c=4 d=1 e=3319267328 f=3320971264 g=0 h=30 name=b'Player 5'
+player[5] a=7 b=1 c=3 d=1 e=1170866176 f=1171652608 g=0 h=3840 name=b'Player 6'
+player[6] a=8 b=1 c=3 d=1 e=1170866176 f=1171652608 g=0 h=3712 name=b'Player 7'
+player[7] a=9 b=1 c=3 d=1 e=1170866176 f=1171652608 g=0 h=3456 name=b'Player 8'
+player[8] a=10 b=1 c=3 d=1 e=1170866176 f=1171652608 g=0 h=2944 name=b'Player 9'
+player[9] a=11 b=1 c=3 d=1 e=1170866176 f=1171652608 g=0 h=1920 name=b'Player 10'
+force_count=2
+force[0] a=0 b=0xfffff07f name=b'TRIGSTR_50002'
+force[1] a=0 b=0xf80 name=b'TRIGSTR_50003'
+== tft-melee-4p-LostTemple version=25 flags=0xdc16
+player_count=4
+player[0] a=0 b=1 c=1 d=0 e=1151336448 f=3319136256 g=0 h=10 name=b'TRIGSTR_000'
+player[1] a=1 b=1 c=2 d=0 e=3319005184 f=3307995136 g=0 h=5 name=b'TRIGSTR_001'
+player[2] a=2 b=1 c=3 d=0 e=3289382912 f=1170472960 g=0 h=10 name=b'TRIGSTR_002'
+player[3] a=3 b=1 c=4 d=0 e=1171652608 f=1155530752 g=0 h=5 name=b'TRIGSTR_003'
+force_count=6
+force[0] a=0 b=0xffffffff name=b'TRIGSTR_004'
+force[1] a=0 b=0x0 name=b'TRIGSTR_005'
+force[2] a=0 b=0x0 name=b'TRIGSTR_006'
+force[3] a=0 b=0x0 name=b'TRIGSTR_007'
+force[4] a=0 b=0x0 name=b'TRIGSTR_008'
+force[5] a=0 b=0x0 name=b'TRIGSTR_009'
+== tft-melee-8p-Battleground version=18 flags=0x1c16
+player_count=8
+player[0] a=0 b=1 c=1 d=0 e=3313631232 f=3316908032 g=0 h=130 name=b'TRIGSTR_007'
+player[1] a=1 b=1 c=2 d=0 e=3290431488 f=3316776960 g=0 h=9 name=b'TRIGSTR_008'
+player[2] a=2 b=1 c=3 d=0 e=3293577216 f=1171521536 g=0 h=96 name=b'TRIGSTR_009'
+player[3] a=3 b=1 c=4 d=0 e=1170997248 f=3315597312 g=0 h=18 name=b'TRIGSTR_010'
+player[4] a=4 b=1 c=1 d=0 e=1171259392 f=3282042880 g=0 h=40 name=b'TRIGSTR_011'
+player[5] a=5 b=1 c=2 d=0 e=1169162240 f=1166409728 g=0 h=20 name=b'TRIGSTR_012'
+player[6] a=6 b=1 c=3 d=0 e=3315990528 f=1167327232 g=0 h=132 name=b'TRIGSTR_013'
+player[7] a=7 b=1 c=4 d=0 e=3319136256 f=3279945728 g=0 h=65 name=b'TRIGSTR_014'
+force_count=6
+force[0] a=0 b=0xffffffff name=b'TRIGSTR_015'
+force[1] a=0 b=0x0 name=b'TRIGSTR_016'
+force[2] a=0 b=0x0 name=b'TRIGSTR_017'
+force[3] a=0 b=0x0 name=b'TRIGSTR_018'
+force[4] a=0 b=0x0 name=b'TRIGSTR_019'
+force[5] a=0 b=0x0 name=b'TRIGSTR_020'
