@@ -1,0 +1,84 @@
+== S0 哈希门 ==
+  Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  War3.exe 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+== S1 两体界（体摘要 sha256＋尾字节） ==
+  R:6f12aa60 [6f12aa60,6f12ab33) 67 条·序言 558bec81ec0c0100·体摘要 sha256 edebd6355ed20fe4…
+  D:6f6dd5f0 [6f6dd5f0,6f6dd60d) 11 条·序言 568bf183becc0100·体摘要 sha256 10589ddb3e017327…
+  R-ret @6f12ab2f [8be55dc3]
+  R-last @6f12ab32 [c3]
+  D-last @6f6dd60c [c3]
+  D 体后 pad 前 3B cccccc
+  R 体后 pad 前 4B cccccccc（cc×13 后邻体 FUN_6f12ab41 序言 558bec）
+== S2 FUN_6f12aa60 站级钉＝按名模型缓存条目取用/载荷重置体 ==
+  序言 SEH cookie（DAT_6fb6a774·与 FUN_6f6f1c80 同 cookie 槽）：：
+  站 6f12aa69  mov      eax, dword ptr [0x6fb6a774]          [a174a7b66f]
+  站 6f12aa6e  xor      eax, ebp                             [33c5]
+  站 6f12aa70  mov      dword ptr [ebp - 4], eax             [8945fc]
+  键构造支：FUN_6f129750(ecx=名串入参,edx=&[ebp-0x10c],栈=&buf[0x104])＝名串哈希/键构造（体级沿留）·eax=0→尾段：：
+  站 6f12aa74  lea      eax, [ebp - 0x108]                   [8d85f8feffff]
+  站 6f12aa7a  mov      esi, edx                             [8bf2]
+  站 6f12aa7c  push     eax                                  [50]
+  站 6f12aa7d  lea      edx, [ebp - 0x10c]                   [8d95f4feffff]
+  站 6f12aa83  call     0x6f129750                           [e8c8ecffff]
+  站 6f12aa88  test     eax, eax                             [85c0]
+  站 6f12aa8a  je       0x6f12ab24                           [0f8494000000]
+  桶查与双门：FUN_6f12b630(ecx=0x6fbc6af0 按名缓存单例〔e0326 join〕,键,&buf)→ebx=条目（==0→尾段）→[ebx+0x18] 主对象句柄门〔条目布局 {+0 名,+0x14 名串,+0x18 主对象句柄} e0326 join〕（==0→重置支）→旗 esi≠0 门（==0→重置支跳尾清理）：：
+  站 6f12aa97  mov      ecx, 0x6fbc6af0                      [b9f06abc6f]
+  站 6f12aa9c  push     eax                                  [50]
+  站 6f12aa9d  push     dword ptr [ebp - 0x10c]              [ffb5f4feffff]
+  站 6f12aaa3  call     0x6f12b630                           [e8880b0000]
+  站 6f12aaa8  mov      ebx, eax                             [8bd8]
+  站 6f12aaaa  test     ebx, ebx                             [85db]
+  站 6f12aaac  je       0x6f12ab23                           [7475]
+  站 6f12aaae  mov      ecx, dword ptr [ebx + 0x18]          [8b4b18]
+  站 6f12aab1  test     ecx, ecx                             [85c9]
+  站 6f12aab3  je       0x6f12ab04                           [744f]
+  站 6f12aab5  test     esi, esi                             [85f6]
+  站 6f12aab7  je       0x6f12aafc                           [7443]
+  重建支（句柄在∧旗=1）：FUN_6f1333f0(回调 FUN_6f12dde0·请求记录 NULL＝e0303 五调用点表 join)→[主对象+0x94] bit4 门→[+0xec] 基/[+0xe8] 计数循环逐项 [项+0x18c]≠0→FUN_6f197a00（e0223 域 join＝释放侧）→FUN_6f04f1a0(句柄) 清理（e0017 join）：：
+  站 6f12aaba  push     0                                    [6a00]
+  站 6f12aabc  mov      edx, 0x6f12dde0                      [bae0dd126f]
+  站 6f12aac1  call     0x6f1333f0                           [e82a890000]
+  站 6f12aac6  mov      edi, dword ptr [ebx + 0x18]          [8b7b18]
+  站 6f12aac9  test     byte ptr [edi + 0x94], 0x10          [f6879400000010]
+  站 6f12aad0  je       0x6f12aafb                           [7429]
+  站 6f12aad2  mov      esi, dword ptr [edi + 0xec]          [8bb7ec000000]
+  站 6f12aad8  mov      edi, dword ptr [edi + 0xe8]          [8bbfe8000000]
+  站 6f12aae2  mov      eax, dword ptr [esi]                 [8b06]
+  站 6f12aae5  mov      ecx, dword ptr [eax + 0x18c]         [8b888c010000]
+  站 6f12aaef  call     0x6f197a00                           [e80ccf0600]
+  站 6f12aafb  pop      edi                                  [5f]
+  站 6f12aafc  mov      ecx, dword ptr [ebx + 0x18]          [8b4b18]
+  站 6f12aaff  call     0x6f04f1a0                           [e89c46f2ff]
+  重置支（句柄空∨旗=0）：[ebx+0x18]=0→FUN_6f12d890(缓存,条目)→vt[0](条目)虚分派（体级沿留）：：
+  站 6f12ab05  mov      ecx, 0x6fbc6af0                      [b9f06abc6f]
+  站 6f12ab0a  mov      dword ptr [ebx + 0x18], 0            [c7431800000000]
+  站 6f12ab11  call     0x6f12d890                           [e87a2d0000]
+  站 6f12ab16  mov      eax, dword ptr [0x6fbc6af0]          [a1f06abc6f]
+  站 6f12ab21  call     dword ptr [eax]                      [ff10]
+  尾 cookie check＝FUN_6f771125（EV21⑦ join）：：
+  站 6f12ab24  mov      ecx, dword ptr [ebp - 4]             [8b4dfc]
+  站 6f12ab27  xor      ecx, ebp                             [33cd]
+  站 6f12ab2a  call     0x6f771125                           [e8f6656400]
+== S3 FUN_6f6dd5f0 全形逐条钉＝扩展带表数 ==
+  扩展带表数：[柄+0x1cc]（扩展带旗·与 FUN_6f6cac30 扩展带门同字段）≠0→FUN_6f6c6410（扩展带填充·e0250g join）→返 [柄+0x1e4]（扩展带条数·同 FUN_6f6cac30 补偿臂界字段）；未启用→0：：
+  站 6f6dd5f0  push     esi                                  [56]
+  站 6f6dd5f1  mov      esi, ecx                             [8bf1]
+  站 6f6dd5f3  cmp      dword ptr [esi + 0x1cc], 0           [83becc01000000]
+  站 6f6dd5fa  jne      0x6f6dd600                           [7504]
+  站 6f6dd5fc  xor      eax, eax                             [33c0]
+  站 6f6dd5fe  pop      esi                                  [5e]
+  站 6f6dd5ff  ret                                           [c3]
+  站 6f6dd600  call     0x6f6c6410                           [e80b8efeff]
+  站 6f6dd605  mov      eax, dword ptr [esi + 0x1e4]         [8b86e4010000]
+  站 6f6dd60b  pop      esi                                  [5e]
+  站 6f6dd60c  ret                                           [c3]
+== S4 上游普查 ==
+  E8 直调 FUN_6f12aa60：6 站 6f6f1d14, 6f6f1db0, 6f6f1e25, 6f6f1eab, 6f75d21f, 6f75d86c（前四站＝FUN_6f6f1c80 四注册站·上刀 join；0x6f75d21f∈宿主候选 FUN_6f75c920／0x6f75d86c∈宿主候选 FUN_6f75cfb0＝0x6f75 域他宿主·深内业沿留）
+  E8 直调 FUN_6f6dd5f0：1 站 6f6dd676（∈FUN_6f6dd660＝上刀 join）
+  E9 尾跳 0x6f12aa60：0 命中
+  imm32 全文件 0x6f12aa60：0 命中
+  E9 尾跳 0x6f6dd5f0：0 命中
+  imm32 全文件 0x6f6dd5f0：0 命中
+== S5 回调函数体首钉 ==
+  FUN_6f12dde0 序言 [558bec83ec0c8b42]＝push ebp/mov ebp,esp/sub esp,0xc/mov edx,[edx]（e0303 五调用点回调表在档·体级沿留）
