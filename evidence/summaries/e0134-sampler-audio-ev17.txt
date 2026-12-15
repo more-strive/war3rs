@@ -1,0 +1,24 @@
+S0 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a／War3.exe 487622dfee2dcdb9…5e0f2／Storm.dll f8f519cfaa6275a5…e63eb（三哈希门全过）。
+
+S1 vt57（FUN_6f650050）调用侧：
+  **勘正注记二（R37 站语境读法）**：vt57 栈参＝查询点 {x,y} 指针（穿入采样体 [ebp+8]）＝**非阈参**；采样体内 [ebp+8] 槽被改用作 walkable_z 高度出参槽（edx 站 0x6f67d4e5 lea edx,[ebp+8]）与浮点草稿——R37 摘要「高度>[ebp+8] 栈参阈＝与音频装载体旗门同形」读法勘正（形似实异：comiss 比较对象＝同点基面高 vs 覆载高与样本高度极值链，无调用方阈参）。
+
+S2 采样体入口链：
+  R=FUN_6f322200([unit+0x30])→[ebp-4]；θ_base=unit vt+0xb8→vt+0x1c(&[ebp-8])；可行走臂旗 edi=[unit+0x1fc]&0x38（0→walkable 段整体跳过站 0x6f67d4da/0x6f67d9cd）；三态分派＝FUN_6f3221e0 状态 {2→0x6f67d8d9, 1→0x6f67d64a, 0→主臂}。
+
+S3 角族常量与三角：
+  [0x6f95a588]=π／[0x6fa4d4e0]=π/2／[0x6fa4d4dc]=π/4。三角＝IAT 尾跳 thunk：0x6f771fb6→[0x6f94e3fc]=MSVCR120!_libm_sse2_sin_precise；0x6f77212e→[0x6f94e3d8]=_libm_sse2_cos_precise（5B ff 25 形）。采样点＝查询点＋R·(cosθ_i, sinθ_i)：state0 角族 θ+{0,π,−π/2,+π/2}；state1 θ+{π,−π/4,…}；state2 π 族两点。
+
+S4 每点双探形（基面高＋可行走覆载高→comiss 择高支）：
+  站级形＝{x',y',0}（z=0 push 0）→FUN_6f76fab0(ecx=−2)＝基面高；edi≠0 时同点 walkable_z（edx=出参槽）→comiss 基面 vs 覆载→ja 保基面支；**择高支极性与存槽逐式（d521 形）＝单位域沿留**（本窗只钉形不裁极性）；E-0327 GetLocationZ max(基面,可行走) 同族 join。
+
+S5 九 walkable_z 站＝三态布局 4/3/2：
+  state0 主臂 4（d501/547/58a/5dc）＋state1 3（d7f1/837/87d）＋state2 2（d9fa/a49）；**共享出口 0x6f67da8f＝st(0) 返回聚合有效地面高度**（fld [ebp+8]→x87 浮点返回；x87 返回约定与 FUN_6f322200 fstp 消费侧对合）。聚合＝样本高度 comiss 链取极值（d5dc..d648/d619 jbe 共享出口）。
+
+S6 定谳（机械摘自 S1–S5；摘要不含探针外推导）：
+  ① 勘正注记二＝[ebp+8] 非调用方阈参（查询点指针/出参槽/草稿三用；R37「栈参阈」读法勘正）。
+  ② 采样体全形（机制级）＝FUN_6f67d290(ecx=unit, 栈=&{x,y}) → st(0) 聚合高度；R/θ/可行走臂旗/三态分派如 S2；角族如 S3；每点双探如 S4；九站 4/3/2 如 S5。
+  ③ vt57＝[unit+0x280] bit3 门（0x6f65007a）＋bit1 getter（e0264 勘误行 join）＋FUN_6f66ea60(1) 门→采样体。
+  ④ 域归属：本节＝单位域（E-0250/E-0264 CUnit）按需件的音频线交付（R37 沿留②闭合）；深内业＝三态业务语义/state0..2 对应单位形态/择高极性逐式/FUN_6f322200 半径语义/FUN_6f3221e0 状态语义/FUN_6f66ea60 门体＝单位域沿留原样。音频侧关联＝R36 臂支旗查询域同族（audio 装载体＝单点门版；本采样体＝多点聚合版）。
+
+适用范围：静态真字节（零桥 capstone）＋IAT 名直读；运行期归 TR-HARNESS。零 REA job、零新 raw、零 War3.exe 启动/attach、零运行期探针、零 unicorn/执行台、零视觉判读、零 crates/。
