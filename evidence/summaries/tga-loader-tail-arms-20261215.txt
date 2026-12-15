@@ -1,0 +1,19 @@
+PASS FUN_6f055600 线性 14 条 (got 14)
+PASS FUN_6f055600 prologue 56 8B F1
+PASS id 块指针读站 @0x6f055603
+PASS free 行号 0x1ad + Storm!403 站
+PASS [esi+8]=0 id 长度清零字节（C6 46 08 00）
+PASS [esi+0x1C]=0 字节（C7 46 1C ...）
+PASS 尾 pop esi; ret（裸 ret）
+PASS 码 4..8 失败臂 push 0xf720007b 字节（68 7B 00 20 F7）
+PASS Storm!465 报错 + 返 0 + ret 4 三站
+PASS 分发器终点 0x6f05505d（C2 04 00）＋数据区首字节 97 @0x6f055060
+PASS 跳转表后 int3 填充 @0x6f05508c..0f
+PASS 下函数 FUN_6f055090 序言 @0x6f055090
+PASS 报错码 0xf7200078 站 0x6f054f97 复核
+PASS 报错码 0xf720007a 站 0x6f054fcc 复核
+PASS 报错码 0xf720007b 站 0x6f05504f 复核
+PASS 报错码 0xf720007f 站 0x6f054e97 复核
+PASS 报错码 0xf7200080 站 0x6f055102 复核
+tga-loader-tail-arms 探针 17/17 ALL-GREEN
+SHA256:8afe3e06a89480ea2ffc8d096f2327c6b8b3dcaa0c22b07e0d842e40c8a4fe8a
