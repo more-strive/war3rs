@@ -327,9 +327,11 @@ pub fn metadata_preload(path: &str, record_count: u32) -> PlayMetadataPreload {
 /// 未决 4／消费注记二未决 5 的「0x6c 步长→9B 槽记录」前置读法作废）——
 /// 9B 记录域＝`FUN_6f282b40`（`glue::netglue` 重建链段）。
 pub const FN_ROW_NAME_DISPATCH: u32 = 0x6f29_d270;
-/// 接收者行名带计数域（GS 单例 +0x17c；asm `MOV EAX,[ECX+0x17c]`）。
+/// 接收者行名带计数域（CTeamSetup 容器实例 +0x17c；asm `MOV EAX,[ECX+0x17c]`；
+/// 接收者勘正＝E-0287 增补 F 事实㉔）。
 pub const ROW_NAME_COUNT_OFF: u32 = 0x17c;
-/// 接收者行名带表域（GS 单例 +0x180；asm `MOV ECX,[ECX+0x180]`）。
+/// 接收者行名带表域（CTeamSetup 容器实例 +0x180；asm `MOV ECX,[ECX+0x180]`；
+/// 同事实㉔）。
 pub const ROW_NAME_TABLE_OFF: u32 = 0x180;
 /// 行名带条目步长（asm `EDX*0x8`）。
 pub const ROW_NAME_ENTRY_STRIDE: u32 = 8;
@@ -341,9 +343,14 @@ pub const ROW_NAME_PLAY_STATION: u32 = 0x6f2c_3399;
 /// Play 面循环体字节区间（C7 钉值 loop 0x6f2c3380..0x6f2c33a4；`INC ESI/
 /// ADD EDI,0x6c/CMP ESI,EBX/JC` 循环闭）。
 pub const ROW_NAME_PLAY_LOOP: (u32, u32) = (0x6f2c_3380, 0x6f2c_33a5);
-/// TeamSetup pane→GS 单例持域（asm `MOV ECX,[EAX+0x2e4]`，EAX=[EBP-0x39a8]
-/// ＝0x6f2c3194 prologue 存 this＝非出参域写；C7 对合）。
-pub const PANE_GS_PTR_OFF: u32 = 0x2e4;
+/// TeamSetup pane→CTeamSetup 容器实例持域（asm `MOV ECX,[EAX+0x2e4]`，
+/// EAX=[EBP-0x39a8]＝0x6f2c3194 prologue 存 this＝非出参域写；C7 对合）。
+/// **接收者勘正（E-0287 增补 F 事实㉔）**：`[pane+0x2e4]`＝CTeamSetup 容器
+/// 实例（工厂产物——屏 5 装载体 `FUN_6f2bfcd0` 经工厂 `FUN_6f0909c0` 建立，
+/// 事实㉓），非 GS 单例（GS ctor `FUN_6f27ed60` 对象界 0xb4，无此域）；
+/// R200 常量原名 `PANE_GS_PTR_OFF`「GS 单例」属误名，PREFS-SEMNAME-W 勘正
+/// 落码（值与 asm 事实不变）。
+pub const PANE_TEAM_SETUP_PTR_OFF: u32 = 0x2e4;
 /// `FUN_6f76e060` 出参域归属 RTTI 标签（增补 E 事实㉒ 双标签释放字节裁决）：
 /// `'.?AUWEForceData@@'` 于 out2 域／`'.?AUWEPlayerData@@'` 于 out1 域——
 /// **out1[2]=PlayerData 表／out2[2]=ForceData 表**（行名串=ForceData 记录）。
@@ -354,21 +361,22 @@ pub const RTTI_TAG_PLAYER_DATA_VA: u32 = 0x6fb8_904c;
 /// 全谱之三，另两站见 [`crate::glue::netglue::SLOT_SETUP_REBUILD_STATIONS`]）。
 pub const SLOT_SETUP_PLAY_STATION: u32 = 0x6f2c_32be;
 
-/// GS 行名带（`FUN_6f29d270` 接收者域投影：+0x17c 计数／+0x180 8B 步长表，
-/// 条目 +4=CTextFrame）。**表构造方未逐句＝沿留**（E-0287 增补 E 沿留移交
-/// 「GS 单例 +0x17c/+0x180 行文本帧表构造方」）——本投影只承载已建立面，
-/// 表条目以帧柄（`None`=空位）显式输入。
+/// CTeamSetup 行名带（`FUN_6f29d270` 接收者域投影：+0x17c 计数／+0x180 8B
+/// 步长表，条目 +4=CTextFrame）。**表构造方已定谳**（E-0287 增补 F 事实㉓：
+/// `FUN_6f2998f0` 唯一生产站，按 GS 9B 带 rec+4 team 分组建帧，8B 条目双写
+/// {+0=行号,+4=CTextFrame*}）——本投影只承载已建立面，表条目以帧柄
+/// （`None`=空位）显式输入。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GsRowNameBand {
-    /// `[GS+0x17c]` 行计数。
+pub struct TeamSetupRowNameBand {
+    /// `[CTeamSetup+0x17c]` 行计数（增补 F 事实㉔ 接收者勘正）。
     pub count: u32,
-    /// `[GS+0x180]` 表条目 +4 帧柄带（长度==count 为建模完整态）。
+    /// `[CTeamSetup+0x180]` 表条目 +4 帧柄带（长度==count 为建模完整态）。
     pub frames: Vec<Option<u32>>,
     /// 分派记录（`(index, text)` 站序 headless 投影＝SetText 实参序）。
     pub dispatched: Vec<(u32, String)>,
 }
 
-impl GsRowNameBand {
+impl TeamSetupRowNameBand {
     /// `FUN_6f29d270(index, text)` 逐句：`count!=0 ∧ index<count`（asm
     /// `TEST EAX,EAX; JZ`＋`CMP EDX,EAX; JNC`——**无符号比较**，index=
     /// 0xFFFFFFFF 不回绕放行）→`entry=table+index*8+4`→
@@ -393,7 +401,7 @@ impl GsRowNameBand {
 /// `texts[i]`＝第 i 条 ForceData 记录 +8 串（读面产物显式输入；偏移族＝
 /// [`metadata_preload`] 的 [`PlayMetadataPreload::slot_fills`] 同单源）。
 /// 返回逐行分派序（门拒行不计——原版体门拒静默）。
-pub fn row_name_chain(band: &mut GsRowNameBand, texts: &[String]) -> Vec<(u32, String)> {
+pub fn row_name_chain(band: &mut TeamSetupRowNameBand, texts: &[String]) -> Vec<(u32, String)> {
     let mut out = Vec::new();
     for (i, text) in texts.iter().enumerate() {
         let i = i as u32;
@@ -549,7 +557,7 @@ mod tests {
     }
 
     /// G3-EV20：行名分派壳钉值（42B 体界/域偏移/步长/条目内槽/唯一生产站/
-    /// 循环区间/pane→GS 持域/RTTI 双标签/9B Play 站；E-0287 增补 E 事实⑳㉒）。
+    /// 循环区间/pane→CTeamSetup 持域/RTTI 双标签/9B Play 站；E-0287 增补 E 事实⑳㉒）。
     #[test]
     fn row_name_dispatch_pins() {
         assert_eq!(FN_ROW_NAME_DISPATCH, 0x6f29_d270);
@@ -557,7 +565,7 @@ mod tests {
         assert_eq!((ROW_NAME_ENTRY_STRIDE, ROW_NAME_FRAME_IN_ENTRY), (8, 4));
         assert_eq!(ROW_NAME_PLAY_STATION, 0x6f2c_3399);
         assert_eq!(ROW_NAME_PLAY_LOOP, (0x6f2c_3380, 0x6f2c_33a5));
-        assert_eq!(PANE_GS_PTR_OFF, 0x2e4);
+        assert_eq!(PANE_TEAM_SETUP_PTR_OFF, 0x2e4);
         assert_eq!(
             (RTTI_TAG_FORCE_DATA_VA, RTTI_TAG_PLAYER_DATA_VA),
             (0x6fb8_9068, 0x6fb8_904c)
@@ -574,7 +582,7 @@ mod tests {
     /// 在界分派序＝SetText 站序投影）。
     #[test]
     fn row_name_dispatch_gate() {
-        let mut band = GsRowNameBand {
+        let mut band = TeamSetupRowNameBand {
             count: 0,
             frames: vec![Some(0x11), Some(0x22)],
             dispatched: Vec::new(),
@@ -600,7 +608,7 @@ mod tests {
     #[test]
     fn row_name_chain_joins_preload() {
         let p = metadata_preload("Maps\\C.w3x", 3);
-        let mut band = GsRowNameBand {
+        let mut band = TeamSetupRowNameBand {
             count: 3,
             frames: vec![Some(1), Some(2), None],
             dispatched: Vec::new(),

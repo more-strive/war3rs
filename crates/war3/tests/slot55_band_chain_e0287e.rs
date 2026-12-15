@@ -31,10 +31,10 @@ use war3::fdf::slot55::loading_band_fill::{
 use war3::fdf::slot55::loading_targets::{BAND_CTOR, GS_SLOT_GETTER, GS_SLOT_TABLE_OFF};
 use war3::fdf::slot55::ready_route::PumpRecordHashRow;
 use war3::game_session::loadchain::{
-    metadata_preload, row_name_chain, GsRowNameBand, FN_ROW_NAME_DISPATCH, METADATA_FILL_HEAD_OFF,
-    METADATA_RECORD_STRIDE, PANE_GS_PTR_OFF, ROW_NAME_COUNT_OFF, ROW_NAME_ENTRY_STRIDE,
-    ROW_NAME_FRAME_IN_ENTRY, ROW_NAME_PLAY_LOOP, ROW_NAME_PLAY_STATION, ROW_NAME_TABLE_OFF,
-    RTTI_TAG_FORCE_DATA_VA, RTTI_TAG_PLAYER_DATA_VA, SLOT_SETUP_PLAY_STATION,
+    metadata_preload, row_name_chain, TeamSetupRowNameBand, FN_ROW_NAME_DISPATCH,
+    METADATA_FILL_HEAD_OFF, METADATA_RECORD_STRIDE, PANE_TEAM_SETUP_PTR_OFF, ROW_NAME_COUNT_OFF,
+    ROW_NAME_ENTRY_STRIDE, ROW_NAME_FRAME_IN_ENTRY, ROW_NAME_PLAY_LOOP, ROW_NAME_PLAY_STATION,
+    ROW_NAME_TABLE_OFF, RTTI_TAG_FORCE_DATA_VA, RTTI_TAG_PLAYER_DATA_VA, SLOT_SETUP_PLAY_STATION,
 };
 use war3::glue::builders::TEXTFRAME_SET_TEXT;
 use war3::glue::loadingpump::{
@@ -104,7 +104,11 @@ fn row_name_dispatch_shell_pins() {
         (0x6f2c_3380, 0x6f2c_33a5),
         "C7 循环区间"
     );
-    assert_eq!(PANE_GS_PTR_OFF, 0x2e4, "asm MOV ECX,[EAX+0x2e4]");
+    assert_eq!(
+        PANE_TEAM_SETUP_PTR_OFF,
+        0x2e4,
+        "asm MOV ECX,[EAX+0x2e4]；接收者勘正＝E-0287 增补 F 事实㉔（CTeamSetup 容器实例非 GS 单例）"
+    );
     assert_eq!(
         (RTTI_TAG_FORCE_DATA_VA, RTTI_TAG_PLAYER_DATA_VA),
         (0x6fb8_9068, 0x6fb8_904c),
@@ -120,7 +124,7 @@ fn row_name_chain_play_loop() {
     let p = metadata_preload("Maps\\(4)Plains of Snow.w3x", 3);
     assert_eq!(METADATA_RECORD_STRIDE, 0x6c);
     assert_eq!(METADATA_FILL_HEAD_OFF, 8);
-    let mut band = GsRowNameBand {
+    let mut band = TeamSetupRowNameBand {
         count: 3,
         frames: vec![Some(0xa1), None, Some(0xa3)],
         dispatched: Vec::new(),
@@ -150,7 +154,7 @@ fn row_name_chain_play_loop() {
         );
     }
     // 门拒面：计数门（count==0）与无符号越界（JNC）。
-    let mut empty = GsRowNameBand {
+    let mut empty = TeamSetupRowNameBand {
         count: 0,
         frames: vec![],
         dispatched: Vec::new(),
