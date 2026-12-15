@@ -1,0 +1,16 @@
+S0 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a／War3.exe 487622dfee2dcdb9…5e0f2／Storm.dll f8f519cfaa6275a5…e63eb（三哈希门全过）。
+
+S1 装载体门#2 后尾段站钉（[0x6f764803,0x6f764abf)＝臂尾几何面）：
+  四角高度项：[ebp-0x48]（旗源臂高/out 高度槽）进角计算站 0x6f76494a／0x6f7649d1（addss xmm3,[ebp-0x48]）＝EV14 高度→四角 Z 源的消费面（矩阵四点变换 z 项）。比例链＝obj+0x2c→xmm0→xorps [0x6f95a590]（−0.0×4 符号掩码＝取负·EV14 S5 join）→四角矩阵逐项 mulss/addss（0x6f76484e..0x6f7649e4 密集段）→FUN_6f87c410(&local,&顶点带)。
+
+S2 递归可达性定谳（尾段 [0x6f764803,0x6f764ac0) 回边扫描＋在库普查 join）：
+  尾段回边恰 1 条＝0x6f764807 je 0x6f7647ab＝门#2 未就绪**退 0 边**（非循环）；全臂无回边进查询#2（0x6f7647e7）/parser#2（0x6f7647fb）/旗门（0x6f7647bf）。
+  join＝e0279 增补㉔ E8 普查：query FUN_6f76a410 恰 2 站 {0x6f764789,0x6f7647e7}、parser FUN_6f762ef0 恰 2 站 {0x6f76479d,0x6f7647fb}＝全部在装载体体内，parser 零查询调用（其内部 GetOrAdd＝建节点非重查，EV13④）。
+  **定谳＝装载臂单趟线性：查询#1→（miss）parser#1→门#1→查询#2（Water 标签作名）→（miss）parser#2→门#2→tokenizer→几何段→NULL 门→送达＝每臂至多一查一解析、Water 标签递归深度恒 1（不重入、无标签链追查）**——产品侧 splat_audio_label 的 Water 二查即引擎全形，无第三级。
+
+S3 join（在库零重证）：
+  e0147 L50＝FUN_6f87c410＝4 迭代 do-while 浮点累加（顶点带 +0x20/+0x24 几何）＝包围盒/四点累积体，**唯一 caller＝本装载体 FUN_6f7646d0**（本窗钉站 0x6f764a8d）；E-0134④＝obj+0x2c 比例/obj+0x20/+0x24 几何（本窗站 0x6f764832 字节钉）；e0293 uber-geometry 摘要同体载（L427 四点几何累加互证）。
+  EV13 站表 join＝门#2 0x6f764803／NULL 门 0x6f764a92／送达 0x6f764aa4；EV14 join＝tokenizer thunk 0x6f76480c／符号掩码 [0x6f95a590]／高度槽 [ebp-0x48] 四角 Z 源。
+  域归属：本节＝音频装载体臂尾面（E-0134④ 域）；FUN_6f87c410 体级逐式＝e0147 收口注记4 已定谳（四点几何累加）＝零重证；运行期归 TR-HARNESS。
+
+适用范围：静态真字节（零桥 capstone）＋回边扫描；几何段密集浮点逐式（0x6f76484e..0x6f764a89）＝本窗钉结构与关键项站级、逐式全转录沿留（单位/渲染域按需）；运行期归 TR-HARNESS。零 REA job、零新 raw、零 War3.exe 启动/attach、零运行期探针、零 unicorn/执行台、零视觉判读、零 crates/。
