@@ -3764,3 +3764,4 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 消费＝R381 沿留①＝五串 PE 直读＝FUN_6f07c2b0 语义改判（FDF 帧名注册/查重走查构建体·帧名哈希键·双错误臂）＝e0325 增补十四（BLOBFILE）＝R381 判读勘正（原文不回改）。
 - 验证＝PE 直读（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R383 起）＝①0x6f957ffc 16B dump 解②0x6f071cf0/0x6f06aef0 分发原语体级③屏 8 写码面让渡。
+- **R384 沿留分发原语＋三错误臂追记**（2026-12-15 无限开发循环第四十二轮续·零桥）＝0x6f957ffc dump 解＝'…framename "%s" nested too deeply!'（第三错误臂）＝FUN_6f07c2b0 三错误臂全形闭合（too long/nested/already found＝FDF 帧名注册/查重/嵌套三臂）＋0x6f071cf0 SEH 建帧记录分发体（0x6fbb8c14 单例·-2/TD 0x6fb7c228 查询·体大沿留）＋0x6f06aef0 哈希桶查询体（[ebx+0x24] 掩码·桶组 [ebx+0x1c]·E-0257/E-0193 同族对合）＝e0325 增补 EV52'（BLOBFILE）＝探针留盘。
