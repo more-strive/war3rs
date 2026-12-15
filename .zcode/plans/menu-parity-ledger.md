@@ -3746,3 +3746,9 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 落码＝高亮 quad 发射站右界裁剪（e0317 消费注记三）＝`MapListRowOverlay.highlight_clip_x1_px`（None＝旧承载）＋walk.rs `emit_overlays` min/x0 门＋屏 9 钉面 `listbox_layout::highlight_clip_x1_px`＋新常量 `SCROLLBAR_WIDTH_UI=0.0165`；屏 5/6/8/10/11/13/14 None 零变化。
 - 验证＝`menu_s9rows_consume_e0169` 8/8（新 T7）＋同域五套件（maplist_ui_e0317 5/5、maplist_e0316 5/5、lmcreate_widgets_e0325 6/6、lan_subscreen_e0331 8/8、lan_e0325 19/19）＋lib menuflow 151/glue 223/render 162＋`cargo check -p war3` 绿＋触面七文件 rustfmt --check 绿；全量未跑〔多窗口令〕。
 - 沿留移交（R379 起）＝①屏 8 行几何钉面＋`ListScrollBar` slot-72 改锚接线②屏 5/6/10/13/14 行几何与滚动条承载③walk EDX 绝对值语义（资源号候选）④R377 沿留照录（桥恢复补证／MINIMAP-NORMBOX-EV2／EV22 余项）。
+
+## R379（2026-12-15 R379 沿留③⑤消化·无限开发循环第二十九轮 menu 续·纯取证登记零码）
+
+- 消费＝R379 沿留③⑤＝零桥 FUN_6f07c2b0 走查体头段（EDX 工厂键参定谳·「绝对值语义」候选销案）＝e0325 增补十二（BLOBFILE）＋targets.rs L71 勘误候选登记＝e0317 消费注记四（BLOBFILE）。
+- 验证＝零桥线性反汇编（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R381 起）＝①屏 8 行几何钉面＋slot-72 改锚接线（写码面让渡写码窗）②屏 5/6/10/13/14 行几何与滚动条承载（写码面让渡）③FUN_6f07c2b0 尾段（0x6f07ac70 循环带）体级续④R377 沿留照录（桥恢复补证）。
