@@ -1,0 +1,136 @@
+# PREFS-FILL-EV（e0287 增补 S·menu 台账 R424·2026-12-16）零桥字节钉摘要
+# 面：[核+0x3f0]/[+0x3f4] 填充写方＝带基 disp8 通道闭合（slot15 尾段→2834c0→842fd0→841960→230010）＋转换/搬运链＋全图 disp32 普查（0x3fd 零站·核侧唯 init 清零 6 站）＋核带 accessor 面＋GS 带第二装载通道 join
+
+## §0 目标身份锚
+  [PASS] S0.war3_sha：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] S0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 slot15＝存档流装载注册体（尾段＝填充发起站·全体 disp 写站零）
+  [PASS] S1.s15_end：体末=0x6f22ffcc（ret 4）
+  [PASS] S1.lea_band：站 0x6f22ff80 lea ecx,[edi+0x3ec]＝核带带基（edi=this=核）
+  [PASS] S1.lea_buf：站 0x6f22ff88 lea edx,[ebp-0x114c]＝apply 缓冲（§6 搬运产物）
+  [PASS] S1.call_2834c0：站 0x6f22ff8e call FUN_6f2834c0＝装载+校验薄壳（ecx=带·edx=缓冲）
+  [PASS] S1.mov400：站 0x6f22ff9b mov dword [edi+0x400],1＝装载完成旗（R420 O2 复钉）
+  [PASS] S1.key_ins：全体关键指令恰 2 站 {0x6f22ff80,0x6f22ff9b}（实得 ['0x6f22ff80', '0x6f22ff9b']）
+  [PASS] S1.zero_disp_writes：slot15 全体 [核+0x3ec..0x3fd] disp32 写站恰 0＝填充不经本体内联 disp32（R420 负结论本体级坐实）
+
+## §2 FUN_6f2834c0＝装载+校验薄壳（842fd0 单呼＋校验读站复钉）
+  [PASS] S2.head：push esi; mov esi,ecx（esi=带基）
+  [PASS] S2.call_842fd0：站 0x6f2834c3 call FUN_6f842fd0（装载驱动·ecx=带·edx=缓冲转发）
+  [PASS] S2.fail_ret：test eax,eax; jne +4; xor eax,eax＝装载失败返 0 面
+  [PASS] S2.count_read：mov edx,[esi+4]＝count 读（R420 O2 复钉·[核+0x3f0]）
+  [PASS] S2.cap_read：movzx eax,byte [esi+0x11]＝cap 读（复钉·[核+0x3fd]）
+  [PASS] S2.cmp_ja：cmp eax,edx; ja＝count≤cap 上界校验（R423 定谳⑤ join 复钉）
+  [PASS] S2.base_read：mov edi,[esi+8]＝base 读（复钉·[核+0x3f4]）
+  [PASS] S2.zero_writes：薄壳全体 mem 写指令恰 0（127B 纯读校验·装载委派 842fd0；实得 []）
+  [PASS] S2.callers：E8 caller 恰 6 站（slot15=核带/0x6f28 系 4 站=栈集装载/0x6f1c 系 1 站）
+
+## §3 FUN_6f842fd0＝记录块应用驱动（u16 头+迭代器构造+单呼链）
+  [PASS] S3.u16：movzx esi,word [edx]＝缓冲头 u16 记录数
+  [PASS] S3.lea_recs：lea eax,[edx+2]＝记录串基
+  [PASS] S3.iter_vt：[ebp-0x24]=0x6f95211c（迭代器 vt·R420 O4 join）＋[ebp-0x20]=记录基
+  [PASS] S3.sentinel：[ebp-0x18]=-1＝哨兵（R420 O4 哨兵 join）
+  [PASS] S3.fwd：mov edx,ecx＝带基转发（edx=驱动入参）
+  [PASS] S3.call_841960：lea ecx,[ebp-0x24]（迭代器）→call FUN_6f841960（ecx=迭代器·edx=带）
+  [PASS] S3.sete：cmp eax,[ebp-0x14]（done vs total）→sete bl＝全部应用完判定
+  [PASS] S3.callers：E8 caller 恰 1 站 0x6f2834c3（薄壳单呼）
+
+## §4 FUN_6f841960＝逐记录应用体（带 disp8 写站全形）
+  [PASS] S4.regs：mov esi,edx（带）mov edi,ecx（迭代器）
+  [PASS] S4.cnt_gate：cmp al,0x10; jae＝记录数上界 0x10 门（越界支 0x6f841a13）
+  [PASS] S4.eq_early：cmp ebx,[esi+4]; je＝新 count==带 count 相等早退
+  [PASS] S4.zero_branch：test al,al; jne＝al==0 清零支分派
+  [PASS] S4.clr_readbase：mov ecx,[esi+8]＝旧 base 读（清零支）
+  [PASS] S4.clr_key：push -2; push 0x6fb8278c→call Ordinal_402＝旧 blob 释放（键 join）
+  [PASS] S4.clr_band0：mov dword [esi],0＝[带+0] 清零站（[核+0x3ec]）
+  [PASS] S4.clr_band4：mov dword [esi+4],0＝[带+4] 清零站（**[核+0x3f0] count 清零支写站**）
+  [PASS] S4.clr_band8：mov dword [esi+8],0＝[带+8] 清零站（**[核+0x3f4] base 清零支写站**）
+  [PASS] S4.reb_call：push ebx（新 count）→mov ecx,esi（带）→call FUN_6f230010＝带重建核
+  [PASS] S4.reb_band4：mov [esi+4],ebx＝**[带+4]=新 count 主写站（[核+0x3f0] 填充写站）**
+  [PASS] S4.loop_lea：lea edx,[eax+eax*8]＝记录下标×9（SIB C0）
+  [PASS] S4.loop_base：add edx,[esi+8]＝&带记录[i]（edx=逐记录应用体入参）
+  [PASS] S4.rec_call：call FUN_6f841ab0＝逐记录 9B 写体（6f841a30 +0..6 逐字节/6f841a90 +7/6f841ab0 +8 经 6f04d3b0 原语）
+  [PASS] S4.tail_c：lea eax,[esi+0xc]→6f04d4f0＝[带+0xc]（dword）迭代器尾段读入
+  [PASS] S4.tail_10：lea eax,[esi+0x10]→6f04d3b0＝[带+0x10]（byte）读入
+  [PASS] S4.tail_11：lea eax,[esi+0x11]→6f04d3b0＝**[带+0x11] cap 写通道（[核+0x3fd] 填充写站）**
+  [PASS] S4.callers：E8 caller 恰 1 站 0x6f84302b（驱动单呼）
+
+## §5 FUN_6f230010＝带重建核（[带+0]=count/[带+8]=新 base·min 拷贝）
+  [PASS] S5.movedi_lea9：mov edi,ecx（带）＋lea esi,[eax+eax*8]＝new_count×9（SIB C0）
+  [PASS] S5.key：push 0x6fb8278c＝Ordinal_402 注册键
+  [PASS] S5.oldbase：mov ebx,[edi+8]＝旧 base
+  [PASS] S5.band0：mov dword [edi],eax＝**[带+0]=new_count 写站（[核+0x3ec]）**
+  [PASS] S5.thunk1：call 0x6f12062e＝Ordinal_402 重分配 thunk1
+  [PASS] S5.band8：mov [edi+8],eax＝**[带+8]=新 base 主写站（[核+0x3f4] 填充写站）**
+  [PASS] S5.thunk2_fb：回退支 call 0x6f120628（Ordinal_401）→mov [edi+8],eax＝base 回退写站
+  [PASS] S5.mincopy：mov esi,[edi+4]（旧 count）＋cmp [ebp+8],esi＋cmovb esi＝min(new,old) 保留拷贝（R423 join 复钉）
+  [PASS] S5.step9：add eax,9＝9B/记录步进
+  [PASS] S5.callers：E8 caller 恰 3 站（0x6f282b9e=REBUILD R423 join/0x6f8419c1=本窗主链/0x6f2300f3=2300b0）
+
+## §6 转换 staging＋搬运链（FUN_6f2300b0→2834b0→842cd0→apply 缓冲）
+  [PASS] S6.2300b0_eq：cmp edi,[esi+4]＝新 count 相等早退（count setter 形）
+  [PASS] S6.2300b0_zero：edi==0 支三清 {+0,+4,+8}（Ordinal_402 释放后）
+  [PASS] S6.2300b0_cnt：mov [esi+4],edi＝重建支 count 写站
+  [PASS] S6.s15_stg1：站 0x6f22fd0a：lea ecx,[ebp-0x1174]（旧格式 staging 集）→call FUN_6f2300b0（预分配）
+  [PASS] S6.s15_stg2：站 0x6f22fdd3：同 staging 集→FUN_6f2300b0（新格式 8B→9B 预分配·ecx 同 [ebp-0x1174]）
+  [PASS] S6.2300b0_callers：E8 caller 恰 3 站（slot15 两站＋FUN_6f280690 一站·均 staging 集非带）
+  [PASS] S6.thunk2834b0：FUN_6f2834b0＝5B jmp thunk→FUN_6f842cd0（搬运体本体·E8 caller 0 站）
+  [PASS] S6.ser_vt：[ebp-0xa8]=0x6fa67088＝序列化器对象（.data 槽分发形）
+  [PASS] S6.ser_call：call FUN_6f841d60＝staging 集内容收集体
+  [PASS] S6.bound：cmp dword [ebp-0x98],0x80＝序列化尺寸上界 128B 门
+  [PASS] S6.word_head：mov word [edi],ax＝apply 缓冲头 u16 记录数（§3 0x6f842ff7 解析形对合）
+  [PASS] S6.memcpy：lea eax,[edi+2]→call 0x6f771a66（memcpy）→add esp,0xc＝记录串搬运（cdecl 3 参）
+  [PASS] S6.s15_xfer：slot15 站 0x6f22fe6c-fe78：lea edx,[ebp-0x1174]（转换 staging）→lea ecx,[ebp-0x114c]（apply 缓冲）→call FUN_6f2834b0＝搬运
+  [PASS] S6.s15_free：搬运后读 [ebp-0x116c]（staging base）→Ordinal_402(0x6fb8278c) 释放转换 blob
+  [PASS] S6.s15_sentinel：cmp [ebp-0x1188],-1（旧迭代器哨兵·R420 O4 join）＋[ebp-0x1194]=0x6f95211c（dtor 相）
+
+## §7 核带 accessor 面（取址体形/析构清理体/异类对/init 体）
+  [PASS] S7.getter：0x6f1c3440＝7B lea eax,[ecx+0x3ec]; ret＝核带取址体形（GS 带取址体 FUN_6f287280 同构）
+  [PASS] S7.getter_callers：0x6f1c3440 E8 caller 恰 0 站（死码或虚表通道·登记）
+  [PASS] S7.dt_sub424：FUN_6f1bd940 lea ecx,[esi+0x424]＝子对象 3（O1 join）
+  [PASS] S7.dt_sub418：lea ecx,[esi+0x418]＝子对象 2（O1 join）
+  [PASS] S7.dt_sub40c：lea ecx,[esi+0x40c]＝子对象 1（O1 join）
+  [PASS] S7.dt_read：mov eax,[esi+0x3f4]＝带基读（[核+0x3f4]）
+  [PASS] S7.dt_free：Ordinal_402(0x6fb8278c)＝带 blob 释放站（键 join·核带释放通道）
+  [PASS] S7.dt_callers：E8 caller 恰 32 站·首站 0x6f1bf1f6∈slot4 体（R420 O1 slot4=0x6f1bf1f0 join）
+  [PASS] S7.lz_cmp：FUN_6f1c35b0 cmp dword [esi+0x3ec],0＝+0x3ec 懒建判空
+  [PASS] S7.lz_alloc：push 0x13a3; push 0x6f965de4＝懒建尺寸 5003B＋Storm 键（异类对象·非带）
+  [PASS] S7.lz_write：mov [esi+0x3ec],eax＝+0x3ec 懒建 blob 指针写（disp32 形·异类站）
+  [PASS] S7.lz_callers：FUN_6f1c35b0 E8 caller 恰 2 站（0x6f1fba23 this=[0x6fbe4238] 单例＝异类非核）
+  [PASS] S7.lz2_read：FUN_6f1ce010＝同族释放体（读+清零 [esi+0x3ec]·E8 caller 恰 1 站 0x6f1c2141）
+  [PASS] S7.init_pins：FUN_6f1bab90 init 体 [esi+0x3ec/+0x3f0/+0x3f4] 清零三站（disp32 形·值全 0·核侧写站族）
+  [PASS] S7.init_callers：FUN_6f1bab90 E8 caller 恰 2 站（0x6f0261eb∈prefs 域/0x6f2344b8）
+  [PASS] S7.alien_3f4：FUN_6f2d186e mov eax,[esi+0x3f4]＝+0x3f4 异类读站（0x6f2d 字符串域对象·R420 异类注记同族）
+
+## §8 全图 disp32 写站普查（写形白名单＋operands[0]=mem 方向＋sweep 边界规则）
+  [PASS] S8.c3ec：disp32 [x+0x3ec] 写站恰 21（实得 ['0x6f1bae07', '0x6f1bb150', '0x6f1c3614', '0x6f1ce035']）
+  [PASS] S8.c3f0：disp32 [x+0x3f0] 写站恰 21（实得 21）
+  [PASS] S8.c3f4：disp32 [x+0x3f4] 写站恰 15（实得 15）
+  [PASS] S8.c3fd_zero：disp32 [x+0x3fd] 写站全图恰 0＝cap byte 唯带基 disp8 [x+0x11] 形触碰
+  [PASS] S8.core_init_six：核侧 disp32 写站=init/清零族恰 6 站（ctor 三＋FUN_6f1bab90 三·值全 0）＝填充真值 disp32 形全图零命中（R420 段位普查升全图）
+  [PASS] S8.lea3ec：lea [x+0x3ec] 全图恰 7 站（0x6f22ff80=slot15/0x6f1c3440=取址体形/余 5 站异类域）
+
+## §9 GS 带第二装载通道（FUN_6f284d80/FUN_6f1c2330/FUN_6f286bd0）
+  [PASS] S9.g_movesi：FUN_6f284d80 mov esi,ecx（this=GS）
+  [PASS] S9.g_gate：mov ecx,[esi+0x2c]→call FUN_6f30e890＝会话活性门（R420 O6 join）
+  [PASS] S9.g_setzero：栈集 [ebp-0x30] {flag,count,base} 三清
+  [PASS] S9.g_staging：edx=[ebp+8]（arg）+0x14（staging）→ecx=栈集→call FUN_6f2834c0＝装载+校验
+  [PASS] S9.g_band：lea edi,[esi+0x18]＝GS 带基＋mov dword [esi+0x10],1＝装载完成旗写站
+  [PASS] S9.g_guard：lea eax,[ebp-0x30]＋cmp edi,eax＝自拷贝守卫（FUN_6f281ec0 同构·R423 join）
+  [PASS] S9.g_copy：push [ebp-0x28]（base）→mov ecx,edi（带）→push [ebp-0x2c]（count）→call FUN_6f286bd0＝栈集→GS 带整带拷贝
+  [PASS] S9.g_scatter：散字段三写站 [带+0xc]/[带+0x10]/[带+0x11]（GS+0x24/0x28/0x29·FUN_6f281ec0 同形第二实例）
+  [PASS] S9.g_lazy_fire：mov ecx,esi→call FUN_6f2810d0→mov [esi+0x40],eax＝懒建（e0109 join）
+  [PASS] S9.g_fire：[ebp-0x1c]=0x6f9754bc（事件 vt·R415 join）→call [eax+0x10]＝GS slot4 fire
+  [PASS] S9.g_free：Ordinal_402(0x6fb8278c)＝栈集 blob 释放
+  [PASS] S9.g_zero_callers：FUN_6f284d80 E8 caller 恰 0 站（GS 方法集虚表通道·e0109 既档 GS+0x18 槽表读取体）
+  [PASS] S9.w_setzero：FUN_6f1c2330 栈集 [ebp-0x40] 三清
+  [PASS] S9.w_staging：lea edx,[edi+0x33c]（staging）→ecx=栈集→call FUN_6f2834c0
+  [PASS] S9.w_ngs：call FUN_6f2821e0（NGS getter·R423 join）→push 0xc→call FUN_6f281ec0＝栈集→NGS+0x18 带（R423 沿留⑨ 站 0x6f1c2472 前文闭合）
+  [PASS] S9.w_callers：FUN_6f1c2330 E8 caller 恰 3 站
+  [PASS] S9.copy_band0：FUN_6f286bd0 mov ecx,[edi+8]→mov dword [edi],esi＝**[带+0]=count 写站**＋test ecx 重建门
+  [PASS] S9.copy_lea9：lea eax,[esi+esi*8]＝count×9（SIB F6）
+  [PASS] S9.copy_band8：mov [edi+8],eax＝[带+8]=新 base 写站
+  [PASS] S9.copy_band4：mov [edi+4],esi＝[带+4]=count 写站（尾段）
+  [PASS] S9.copy_callers：FUN_6f286bd0 E8 caller 恰 6 站（0x6f281f32∈FUN_6f281ec0 R423 join/0x6f284e11=本窗新通道/0x6f27e/f 四站=同族其他集）
+
+总计：112 PASS / 0 FAIL
