@@ -1,0 +1,48 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 A 面 DAT_6fbed448 时序静态不可达 ==
+  写站 FUN_6f705410 体 16B＝89 0d 48 d4 be 6f c3＋int3×9＝OK
+  站钉 0x6f705410 mov [0x6fbed448],ecx＝OK／0x6f705416 ret＝OK（写值=ecx 传参形）
+  E8/E9 直呼恰 0＝OK（e0314 U-2 先证复证）
+  imm32 全文件恰 0＝OK（本窗新通道＝无函数指针装载）
+  导出表＝OK（Game.dll 全模块恰 1 导出 GameMain ord1 @6f0297d0＝不含写站）
+  ⇒ A 面定谳＝DAT_6fbed448 时序静态不可达＝运行期他机裁决（四通道负结论）
+== S2 D 面 +0x87 读站全谱 ==
+  test byte [x+0x87],1 恰 26 站＝OK（带 0x6f74eabb..0x6f75e4ca 紧聚记录域带）
+  带界 [0x6f74e000,0x6f75f000)＝OK
+  在库 join：站 6f756188∈谱＝OK（FUN_6f756180 门/FUN_6f75c5f0 门/FUN_6f759820 谓词）
+  在库 join：站 6f75c5fa∈谱＝OK（FUN_6f756180 门/FUN_6f75c5f0 门/FUN_6f759820 谓词）
+  在库 join：站 6f759826∈谱＝OK（FUN_6f756180 门/FUN_6f75c5f0 门/FUN_6f759820 谓词）
+  ⇒ census 与 e0249/e0298 REA 读法三方逐位互证
+== S3 B 面 +0x87 字节粒度写站全文件零 ==
+  sar 候选 6f71419e 销案＝站字节处于 xor edx,edx（33 d2）中段＋后随 b9 87000000（mov ecx,0x87 imm32 传参·非内存 disp）＝OK
+  sar 候选 6f71fcd1 销案＝站字节处于 xor edx,edx（33 d2）中段＋后随 b9 87000000（mov ecx,0x87 imm32 传参·非内存 disp）＝OK
+  disp32+0x87 写站 census＝恰 2 站且全为上两销案假阳性＝真写站恰 0＝OK
+== S4 B 面宽写覆盖面 ==
+  disp32=0x85 写站恰 0＝OK（该位移宽写可覆盖 +0x87 字节＝覆盖面零）
+  disp32=0x86 写站恰 0＝OK（该位移宽写可覆盖 +0x87 字节＝覆盖面零）
+  bit24(+0x87 bit0) 置位站 or 0x1000000 恰 3＝OK（['0x6f74d9b0', '0x6f75281f', '0x6f7596d0']）
+  bit24 复位站 and 0xfeffffff 恰 2＝OK（['0x6f759218', '0x6f7596dc']）
+  邻位域对＝bit25(+0x87 bit1) ['0x6f75975d', '0x6f759769']／bit26(+0x87 bit2) ['0x6f75d13f', '0x6f75d15c']＝OK
+== S5 B 面 13 站宿主归属（序言锚定真流 sweep 立真）==
+  6f74d800 → 站 6f74d9b0 or dword ptr [esi + 0x84], 0x1000000＝OK
+  6f752600 → 站 6f75281f or dword ptr [eax + 0x84], 0x1000000＝OK
+  6f7596b0 → 站 6f7596d0 or dword ptr [esi + 0x84], 0x1000000＝OK
+  6f7596b0 → 站 6f7596dc and dword ptr [esi + 0x84], 0xfeffffff＝OK
+  6f7596b0 → 站 6f7596f6 mov dword ptr [esi + 0x84], eax＝OK
+  6f759200 → 站 6f759218 and dword ptr [esi + 0x84], 0xfeffffff＝OK
+  6f74e120 → 站 6f74e1cf mov dword ptr [edi + 0x84], ecx＝OK
+  6f74e420 → 站 6f74e4ba mov dword ptr [esi + 0x84], ecx＝OK
+  6f74e420 → 站 6f74e56c mov dword ptr [esi + 0x84], ecx＝OK
+  6f74dfb0 → 站 6f74e073 mov dword ptr [esi + 0x84], eax＝OK
+  6f750bc0 → 站 6f750c5d mov dword ptr [edi + 0x84], eax＝OK
+  6f75ddf0 → 站 6f75df1b mov dword ptr [esi + 0x84], eax＝OK
+  6f74a970 → 站 6f74aa59 mov dword ptr [esi + 0x84], 0＝OK
+  ⇒ 9 宿主全真序言（55 8b ec 族）＋13 站真界立真；bit24 定向写方＝置位×3/复位×2＋整覆写×7
+== S6 C 面 FUN_6f7596b0 记录旗刷新体 ==
+  真序言 55 8b ec 56 8b 75 08 57＝OK
+  门链/写回/分流/三连查询 19 站级钉＝OK
+  门＝[mgr+0xf8](CDestructableDB·e0249 join)→FUN_6f6d5790(objId,1,0)（在库门 join）命中→or bit24／未命中→and 清
+  写回＝and eax,0xfdff7fbb（清 bit25/16/15/2/6）＋or eax,0x80（置 bit7）
+  ⇒ R2 机制定谳＝rec+0x87 bit0＝「objId 在 CDestructableDB 注册」旗（死态门只对可破坏物发·装饰恒不发＝e0229 哨兵 join）
+  caller 通道＝E8/E9 恰 0＝OK＋指针槽 VA 0x6fa59cec（槽值 6f7596b0）恰 1＝OK＝虚分派
