@@ -1,0 +1,287 @@
+[S1.gate] entry=0x6f2820b0 insns=2
+  0x6f2820b0: 8b410c mov eax, dword ptr [ecx + 0xc]
+  0x6f2820b3: c3 ret 
+[S2.b0] entry=0x6f281a80 insns=2
+  0x6f281a80: 8b81b0000000 mov eax, dword ptr [ecx + 0xb0]
+  0x6f281a86: c3 ret 
+[S3.ctor] entry=0x6f27ed60 insns_to_ret=30
+  0x6f27ed60: 56 push esi
+  0x6f27ed61: 8bf1 mov esi, ecx
+  0x6f27ed63: e8286fddff call 0x6f055c90
+  0x6f27ed68: 660f6f055057976f movdqa xmm0, xmmword ptr [0x6f975750]
+  0x6f27ed70: 8bc6 mov eax, esi
+  0x6f27ed72: c7065855976f mov dword ptr [esi], 0x6f975558
+  0x6f27ed78: c7460c06000000 mov dword ptr [esi + 0xc], 6
+  0x6f27ed7f: c7461000000000 mov dword ptr [esi + 0x10], 0
+  0x6f27ed86: c7461400000000 mov dword ptr [esi + 0x14], 0
+  0x6f27ed8d: c7461800000000 mov dword ptr [esi + 0x18], 0
+  0x6f27ed94: c7461c00000000 mov dword ptr [esi + 0x1c], 0
+  0x6f27ed9b: c7462000000000 mov dword ptr [esi + 0x20], 0
+  0x6f27eda2: c7462c00000000 mov dword ptr [esi + 0x2c], 0
+  0x6f27eda9: c7463001000000 mov dword ptr [esi + 0x30], 1
+  0x6f27edb0: c7463401000000 mov dword ptr [esi + 0x34], 1
+  0x6f27edb7: c7463801000000 mov dword ptr [esi + 0x38], 1
+  0x6f27edbe: c7464000000000 mov dword ptr [esi + 0x40], 0
+  0x6f27edc5: c786a400000001000000 mov dword ptr [esi + 0xa4], 1
+  0x6f27edcf: c786a800000000000000 mov dword ptr [esi + 0xa8], 0
+  0x6f27edd9: c786ac00000000000000 mov dword ptr [esi + 0xac], 0
+  0x6f27ede3: c786b000000000000000 mov dword ptr [esi + 0xb0], 0
+  0x6f27eded: f30f7f4644 movdqu xmmword ptr [esi + 0x44], xmm0
+  0x6f27edf2: f30f7f4654 movdqu xmmword ptr [esi + 0x54], xmm0
+  0x6f27edf7: f30f7f4664 movdqu xmmword ptr [esi + 0x64], xmm0
+  0x6f27edfc: 660f6f055057976f movdqa xmm0, xmmword ptr [0x6f975750]
+  0x6f27ee04: f30f7f4674 movdqu xmmword ptr [esi + 0x74], xmm0
+  0x6f27ee09: f30f7f8684000000 movdqu xmmword ptr [esi + 0x84], xmm0
+  0x6f27ee11: f30f7f8694000000 movdqu xmmword ptr [esi + 0x94], xmm0
+  0x6f27ee19: 5e pop esi
+  0x6f27ee1a: c3 ret 
+[S3.ctor] 零填充常量 [0x6f975750] 16B=0c0000000c0000000c0000000c000000
+[S4.gssrc] 0x6f281460 = push ebp ; mov ebp,esp ; push -1 ; push 0x6f8ce971 ; mov eax,fs:[0] ; push eax ; sub esp,8 ; push ebx ; push esi ; push edi ; mov eax,[0x6fb6a774] ; xor eax,ebp…
+[S4.gssrc] 0x6f2821e0 = mov eax,[0x6fbe4fe0] ; ret 
+[S4.gssrc] 0x6f286b80 = mov eax,[ecx+0x2c] ; ret 
+[S4.gssrc] 0x6f282af0 = mov eax,[ecx+0xac] ; ret 
+[S5] gate 0x6f2820b0 callers E8=6 E9=0 站=['0x6f282b20', '0x6f284fa7', '0x6f29d0d0', '0x6f2dc645', '0x6f2e144f', '0x6f2e14ae']
+[S5] b0 0x6f281a80 callers E8=3 E9=0 站=['0x6f284fc0', '0x6f2e146a', '0x6f2e14c5']
+[S5] get2c 0x6f286b80 callers E8=8 E9=0 站=['0x6f28cce1', '0x6f29181d', '0x6f296da2', '0x6f2985bb', '0x6f298fa6', '0x6f2999e1', '0x6f29a612', '0x6f29a673']
+[S5] getac 0x6f282af0 callers E8=4 E9=0 站=['0x6f284fb5', '0x6f2999f3', '0x6f2e145f', '0x6f2e14ba']
+[S5] factory 0x6f281460 callers E8=5 E9=0 站=['0x6f1c2460', '0x6f28142b', '0x6f285857', '0x6f2858c6', '0x6f2c32ac']
+[S5] getter2 0x6f2821e0 callers E8=31 E9=0 站=['0x6f1c2465', '0x6f28143a', '0x6f284f9a', '0x6f28584a', '0x6f28590d', '0x6f2872ae', '0x6f28c6a3', '0x6f28c6e3', '0x6f28ccd4', '0x6f28cd20', '0x6f2917fd', '0x6f296d95', '0x6f2985ae', '0x6f298e75', '0x6f298f99', '0x6f299926', '0x6f29a52d', '0x6f29a64b', '0x6f29a749', '0x6f29a864', '0x6f29d0b8', '0x6f29f6c0', '0x6f29f8c4', '0x6f2b0666', '0x6f2c32b1', '0x6f2ce60c', '0x6f2dc59e', '0x6f2e1442', '0x6f2e14a1', '0x6f2e1b79', '0x6f2efa81']
+[S6] gate caller 站后 24B 判读窗
+  0x6f282b20: neg eax → negsbb
+  0x6f284fa7: mov ebx,eax ; cmp ebx,4 → cmp4
+  0x6f29d0d0: test eax,eax → testnz
+  0x6f2dc645: test eax,eax → testnz
+  0x6f2e144f: cmp eax,4 → cmp4
+  0x6f2e14ae: cmp eax,4 → cmp4
+[S6] ==4 比较站=['0x6f284fa7', '0x6f2e144f', '0x6f2e14ae'] / 非零·零判读站=['0x6f282b20', '0x6f29d0d0', '0x6f2dc645']
+[S7] GS 字段薄壳 getter 族（8B41/8B81+disp+C3 · disp∈跟踪集·全引擎同型族）
+  +0xc: 族=56 站=['0x6f031530', '0x6f038ff0', '0x6f039000', '0x6f058130', '0x6f05de60', '0x6f05df70', '0x6f0ab130', '0x6f0cae80']… GS标注=['0x6f2820b0']
+  +0x28: 族=23 站=['0x6f05de70', '0x6f091360', '0x6f099af0', '0x6f13c1aa', '0x6f17dfc0', '0x6f185a61', '0x6f1a78b0', '0x6f22f700']… GS标注=[]
+  +0x2c: 族=20 站=['0x6f041d50', '0x6f090e20', '0x6f0999a3', '0x6f15fdb0', '0x6f175aa0', '0x6f1e34e1', '0x6f1e4740', '0x6f1e4a90']… GS标注=['0x6f286b80']
+  +0xac: 族=4 站=['0x6f11d6a0', '0x6f282af0', '0x6f3fa580', '0x6f7fdf0c'] GS标注=['0x6f282af0']
+  +0xb0: 族=3 站=['0x6f281a80', '0x6f398750', '0x6f3f6d60'] GS标注=['0x6f281a80']
+[S8] A 阶段：GS 源函数流跟踪（六类 caller 站宿主＋直接 deref 宿主＋已知骨架）
+[S8] 宿主函数集=32
+[S8.sum] +0x2c A阶段 写站=0 [] / 读站=0
+[S8.sum] +0xc A阶段 写站=0 [] / 读站=0
+[S8.sum] +0xb0 A阶段 写站=0 [] / 读站=0
+[S8.sum] +0xac A阶段 写站=0 [] / 读站=0
+[S8.sum] +0x28 A阶段 写站=0 [] / 读站=0
+[S9] B 阶段：调用点 GS 传参判定（ecx thiscall／首栈参 push）→callee 扫描
+[S9] ecx-GS thiscall callee 候选=12 ['0x6f1205ce', '0x6f1c62b0', '0x6f281ea0', '0x6f281ec0', '0x6f2822d0', '0x6f282b40', '0x6f285bb0', '0x6f2864c0', '0x6f286a90', '0x6f287280', '0x6f30e890', '0x6f83fca0']
+[S9] 首栈参-GS callee 候选=0
+  m0x6f281ec0 0x6f282003: 8b4f2c mov ecx,[edi+0x2c] [+0x2c R]
+  m0x6f281ec0 0x6f28200f: 8b772c mov esi,[edi+0x2c] [+0x2c R]
+  m0x6f2822d0 0x6f2822d9: 89460c mov [esi+0xc],eax [+0xc W]
+  m0x6f285bb0 0x6f285bba: ff762c push [esi+0x2c] [+0x2c R]
+  m0x6f2864c0 0x6f2864ea: 8b4e2c mov ecx,[esi+0x2c] [+0x2c R]
+  m0x6f286a90 0x6f286af6: 8b572c mov edx,[edi+0x2c] [+0x2c R]
+[S9.sum] +0x2c B阶段 写站=0 宿主=[] 站=[] / 读站=5 宿主=['0x6f281ec0', '0x6f285bb0', '0x6f2864c0', '0x6f286a90']
+[S9.sum] +0xc B阶段 写站=1 宿主=['0x6f2822d0'] 站=['0x6f2822d9'] / 读站=0 宿主=[]
+[S9.sum] +0xb0 B阶段 写站=0 宿主=[] 站=[] / 读站=0 宿主=[]
+[S9.sum] +0xac B阶段 写站=0 宿主=[] 站=[] / 读站=0 宿主=[]
+[S9.sum] +0x28 B阶段 写站=0 宿主=[] 站=[] / 读站=0 宿主=[]
+[S10] FUN_6f285bb0（[GS+0x2c] 写方）体：
+  0x6f285bb0: 56 push esi
+  0x6f285bb1: 8bf1 mov esi, ecx
+  0x6f285bb3: 33d2 xor edx, edx
+  0x6f285bb5: b97c000940 mov ecx, 0x4009007c
+  0x6f285bba: ff762c push dword ptr [esi + 0x2c]
+  0x6f285bbd: 56 push esi
+  0x6f285bbe: e8dd910800 call 0x6f30eda0
+  0x6f285bc3: ff762c push dword ptr [esi + 0x2c]
+  0x6f285bc6: ba01000000 mov edx, 1
+  0x6f285bcb: b979000940 mov ecx, 0x40090079
+  0x6f285bd0: 56 push esi
+  0x6f285bd1: e8ca910800 call 0x6f30eda0
+  0x6f285bd6: ff762c push dword ptr [esi + 0x2c]
+  0x6f285bd9: ba02000000 mov edx, 2
+  0x6f285bde: b97a000940 mov ecx, 0x4009007a
+  0x6f285be3: 56 push esi
+  0x6f285be4: e8b7910800 call 0x6f30eda0
+  0x6f285be9: ff762c push dword ptr [esi + 0x2c]
+  0x6f285bec: ba03000000 mov edx, 3
+  0x6f285bf1: b98b000940 mov ecx, 0x4009008b
+  0x6f285bf6: 56 push esi
+  0x6f285bf7: e8a4910800 call 0x6f30eda0
+  0x6f285bfc: ff762c push dword ptr [esi + 0x2c]
+  0x6f285bff: ba04000000 mov edx, 4
+  0x6f285c04: b98c000940 mov ecx, 0x4009008c
+  0x6f285c09: 56 push esi
+  0x6f285c0a: e891910800 call 0x6f30eda0
+  0x6f285c0f: ff762c push dword ptr [esi + 0x2c]
+  0x6f285c12: ba05000000 mov edx, 5
+  0x6f285c17: b98d000940 mov ecx, 0x4009008d
+  0x6f285c1c: 56 push esi
+  0x6f285c1d: e87e910800 call 0x6f30eda0
+  0x6f285c22: ff762c push dword ptr [esi + 0x2c]
+  0x6f285c25: ba06000000 mov edx, 6
+  0x6f285c2a: b111 mov cl, 0x11
+  0x6f285c2c: 56 push esi
+  0x6f285c2d: e8ce910800 call 0x6f30ee00
+  0x6f285c32: ff762c push dword ptr [esi + 0x2c]
+  0x6f285c35: ba07000000 mov edx, 7
+  0x6f285c3a: b112 mov cl, 0x12
+  0x6f285c3c: 56 push esi
+  0x6f285c3d: e8be910800 call 0x6f30ee00
+  0x6f285c42: ff762c push dword ptr [esi + 0x2c]
+  0x6f285c45: ba08000000 mov edx, 8
+  0x6f285c4a: b113 mov cl, 0x13
+  0x6f285c4c: 56 push esi
+  0x6f285c4d: e8ae910800 call 0x6f30ee00
+  0x6f285c52: ff762c push dword ptr [esi + 0x2c]
+  0x6f285c55: ba09000000 mov edx, 9
+  0x6f285c5a: b114 mov cl, 0x14
+  0x6f285c5c: 56 push esi
+  0x6f285c5d: e89e910800 call 0x6f30ee00
+  0x6f285c62: 5e pop esi
+  0x6f285c63: c3 ret 
+[S10] FUN_6f2822d0（[GS+0xc] 写方）体：
+  0x6f2822d0: 55 push ebp
+  0x6f2822d1: 8bec mov ebp, esp
+  0x6f2822d3: 8b4508 mov eax, dword ptr [ebp + 8]
+  0x6f2822d6: 56 push esi
+  0x6f2822d7: 8bf1 mov esi, ecx
+  0x6f2822d9: 89460c mov dword ptr [esi + 0xc], eax
+  0x6f2822dc: e83f080000 call 0x6f282b20
+  0x6f2822e1: 85c0 test eax, eax
+  0x6f2822e3: 753b jne 0x6f282320
+  0x6f2822e5: 39461c cmp dword ptr [esi + 0x1c], eax
+  0x6f2822e8: 742b je 0x6f282315
+  0x6f2822ea: 8b4620 mov eax, dword ptr [esi + 0x20]
+  0x6f2822ed: 85c0 test eax, eax
+  0x6f2822ef: 740f je 0x6f282300
+  0x6f2822f1: 6a00 push 0
+  0x6f2822f3: 6afe push -2
+  0x6f2822f5: 688c27b86f push 0x6fb8278c
+  0x6f2822fa: 50 push eax
+  0x6f2822fb: e8cee2e9ff call 0x6f1205ce
+  0x6f282300: c7461800000000 mov dword ptr [esi + 0x18], 0
+  0x6f282307: c7461c00000000 mov dword ptr [esi + 0x1c], 0
+  0x6f28230e: c7462000000000 mov dword ptr [esi + 0x20], 0
+  0x6f282315: c7462400000000 mov dword ptr [esi + 0x24], 0
+  0x6f28231c: c6462900 mov byte ptr [esi + 0x29], 0
+  0x6f282320: 5e pop esi
+  0x6f282321: 5d pop ebp
+  0x6f282322: c20400 ret 4
+[S10] w2c 0x6f285bb0 callers E8=1 E9=0 站=['0x6f281501']
+[S10] wc 0x6f2822d0 callers E8=1 E9=0 站=['0x6f2814f6']
+[S10] r1 0x6f281ec0 callers E8=2 E9=0 站=['0x6f1c2472', '0x6f285934']
+[S10] r2 0x6f2864c0 callers E8=3 E9=0 站=['0x6f28735c', '0x6f2873e5', '0x6f298ea5']
+[S10] r3 0x6f286a90 callers E8=11 E9=0 站=['0x6f2801db', '0x6f2818d1', '0x6f28203e', '0x6f28586e', '0x6f285dfe', '0x6f286111', '0x6f286241', '0x6f286355', '0x6f286646', '0x6f2867ec']…
+[S11] 二层 GS 方法扩展（method_cands 内再收 ecx-GS 调用点→callee 扫描）
+[S11] 二层 callee 候选=7 ['0x6f120622', '0x6f2800f0', '0x6f2810d0', '0x6f282b20', '0x6f282df0', '0x6f282ea0', '0x6f286d70']
+[S11] 二层零命中→[GS+0xb0] disp32 直写站普查（89 mod=10 disp32=0xb0·全引擎）
+[S11] disp32=0xb0 写站=83 站=['0x6f0971b9', '0x6f0995e8', '0x6f099637', '0x6f09a330', '0x6f09d460', '0x6f0a202f', '0x6f0a222c', '0x6f0bffe4', '0x6f0fc1df', '0x6f116fec', '0x6f1170cd', '0x6f11b1e9', '0x6f11d7f8', '0x6f19d18b', '0x6f1cd499', '0x6f2f3413']…
+  0x6f0971b9 宿主0x6f097050 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f0995e8 宿主0x6f099210 ecx-init 扫描 W站=1 ['mov [edi+0xb0],eax'] b0命中=5
+  0x6f099637 宿主0x6f099610 ecx-init 扫描 W站=1 ['mov [esi+0xb0],eax'] b0命中=2
+  0x6f09a330 宿主0x6f09a080 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f09d460 宿主0x6f09d3d0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f0a202f 宿主0x6f0a1f80 ecx-init 扫描 W站=1 ['or [esi+0xb0],8'] b0命中=1
+  0x6f0a222c 宿主0x6f0a20f0 ecx-init 扫描 W站=1 ['xor [esi+0xb0],eax'] b0命中=2
+  0x6f0bffe4 宿主0x6f0bffc0 ecx-init 扫描 W站=2 ['mov [ecx+0xac],eax', 'mov [ecx+0xb0],eax'] b0命中=1
+  0x6f0fc1df 宿主0x6f0fc0b0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f116fec 宿主0x6f116ee0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f1170cd 宿主0x6f116ee0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f11b1e9 宿主0x6f11b1c0 ecx-init 扫描 W站=1 ['mov [esi+0xb0],eax'] b0命中=1
+  0x6f11d7f8 宿主0x6f11d7f0 ecx-init 扫描 W站=1 ['mov [ecx+0xb0],eax'] b0命中=1
+  0x6f19d18b 宿主0x6f19d0b0 ecx-init 扫描 W站=3 ['mov [edi+0xc],eax', 'mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f1cd499 宿主0x6f1cd480 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f2f3413 宿主0x6f2f33c0 ecx-init 扫描 W站=1 ['mov [edi+0xb0],eax'] b0命中=4
+  0x6f3fedf5 宿主0x6f3fecb0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f401bfe 宿主0x6f401b80 ecx-init 扫描 W站=2 ['mov [ebx+0xac],eax', 'mov [ebx+0xb0],eax'] b0命中=1
+  0x6f48cdfd 宿主0x6f48cbe0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f4bd884 宿主0x6f4bd7a0 ecx-init 扫描 W站=2 ['mov [esi+0xb0],eax', 'mov [esi+0xb0],0xffffffff'] b0命中=2
+  0x6f4bda43 宿主0x6f4bd990 ecx-init 扫描 W站=2 ['mov [ebx+0xb0],eax', 'mov [ebx+0xb0],0xffffffff'] b0命中=2
+  0x6f4be126 宿主0x6f4be0f0 ecx-init 扫描 W站=2 ['mov [ebx+0xac],eax', 'mov [ebx+0xb0],eax'] b0命中=1
+  0x6f4c4a78 宿主0x6f4c4a40 ecx-init 扫描 W站=2 ['mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f4da17c 宿主0x6f4d9fa0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f4da450 宿主0x6f4da380 ecx-init 扫描 W站=2 ['mov [esi+0xac],0x6f96fd80', 'mov [esi+0xb0],eax'] b0命中=1
+  0x6f4e3f92 宿主0x6f4e3b40 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f4e401b 宿主0x6f4e3b40 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f4e56a5 宿主0x6f4e5620 ecx-init 扫描 W站=4 ['mov [esi+0xac],eax', 'mov [esi+0xb0],eax', 'mov [esi+0xb0],0xffffffff', 'mov [esi+0xac],0xffffffff'] b0命中=2
+  0x6f4fb6d6 宿主0x6f4fb690 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f4fea14 宿主0x6f4fe940 ecx-init 扫描 W站=1 ['mov [ebx+0xb0],eax'] b0命中=1
+  0x6f4ff048 宿主0x6f4ff010 ecx-init 扫描 W站=2 ['mov [ebx+0xac],eax', 'mov [ebx+0xb0],eax'] b0命中=1
+  0x6f4ff37d 宿主0x6f4ff340 ecx-init 扫描 W站=4 ['mov [esi+0xac],eax', 'mov [esi+0xb0],eax', 'mov [esi+0xb0],0xffffffff', 'mov [esi+0xac],0xffffffff'] b0命中=2
+  0x6f506f38 宿主0x6f506f30 ecx-init 扫描 W站=1 ['mov [ecx+0xb0],eax'] b0命中=1
+  0x6f509880 宿主0x6f509780 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f515371 宿主0x6f515320 ecx-init 扫描 W站=1 ['mov [esi+0xb0],eax'] b0命中=1
+  0x6f526a00 宿主0x6f5269d0 ecx-init 扫描 W站=2 ['mov [esi+0xb0],eax', 'mov [esi+0xb0],0xffffffff'] b0命中=2
+  0x6f526c37 宿主0x6f526be0 ecx-init 扫描 W站=2 ['mov [esi+0xb0],eax', 'mov [esi+0xb0],0xffffffff'] b0命中=2
+  0x6f54067d 宿主0x6f540650 ecx-init 扫描 W站=2 ['mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f542c85 宿主0x6f542c50 ecx-init 扫描 W站=2 ['mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f542d98 宿主0x6f542d60 ecx-init 扫描 W站=2 ['mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f55677b 宿主0x6f5565a0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f580c7a 宿主0x6f580c60 ecx-init 扫描 W站=2 ['mov [esi+0xac],eax', 'mov [esi+0xb0],eax'] b0命中=1
+  0x6f59dc4d 宿主0x6f59d870 ecx-init 扫描 W站=3 ['mov [esi+0xac],0', 'mov [esi+0xac],0', 'mov [esi+0xb0],0'] b0命中=1
+  0x6f5c49d2 宿主0x6f5c4970 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f5cb6d7 宿主0x6f5cb650 ecx-init 扫描 W站=1 ['mov [edi+0xb0],eax'] b0命中=1
+  0x6f5cbbdd 宿主0x6f5cbbc0 ecx-init 扫描 W站=2 ['mov [esi+0xac],eax', 'mov [esi+0xb0],eax'] b0命中=1
+  0x6f5d0a87 宿主0x6f5d0a00 ecx-init 扫描 W站=2 ['mov [ebx+0xac],eax', 'mov [ebx+0xb0],eax'] b0命中=1
+  0x6f62039d 宿主0x6f620340 ecx-init 扫描 W站=4 ['mov [edi+0xac],eax', 'mov [edi+0xb0],eax', 'mov [edi+0xb0],0xffffffff', 'mov [edi+0xac],0xffffffff'] b0命中=2
+  0x6f62048f 宿主0x6f620420 ecx-init 扫描 W站=4 ['mov [esi+0xac],eax', 'mov [esi+0xb0],eax', 'mov [esi+0xb0],0xffffffff', 'mov [esi+0xac],0xffffffff'] b0命中=2
+  0x6f620600 宿主0x6f6205c0 ecx-init 扫描 W站=4 ['mov [esi+0xac],eax', 'mov [esi+0xb0],eax', 'mov [esi+0xb0],0xffffffff', 'mov [esi+0xac],0xffffffff'] b0命中=2
+  0x6f64368d 宿主0x6f643580 ecx-init 扫描 W站=2 ['mov [esi+0xac],0x6f96fd80', 'mov [esi+0xb0],eax'] b0命中=1
+  0x6f64ee55 宿主0x6f64e810 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f692590 宿主0x6f691d60 ecx-init 扫描 W站=4 ['mov [edi+0x28],eax', 'mov [edi+0x2c],eax', 'mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f6b5c5a 宿主0x6f6b5b10 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f6b606d 宿主0x6f6b6040 ecx-init 扫描 W站=2 ['mov [esi+0xac],eax', 'mov [esi+0xb0],eax'] b0命中=1
+  0x6f6b6108 宿主0x6f6b60d0 ecx-init 扫描 W站=2 ['mov [esi+0xac],eax', 'mov [esi+0xb0],eax'] b0命中=1
+  0x6f6b645d 宿主0x6f6b6350 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f6b6b33 宿主0x6f6b69f0 ecx-init 扫描 W站=2 ['mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f6b6d65 宿主0x6f6b6d30 ecx-init 扫描 W站=2 ['mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f6fc8d2 宿主0x6f6fc8c0 ecx-init 扫描 W站=1 ['mov [ecx+0xb0],eax'] b0命中=2
+  0x6f7276fb 宿主0x6f727660 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f727705 宿主0x6f727660 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f74af5c 宿主0x6f74af10 ecx-init 扫描 W站=2 ['mov [edi+0xac],eax', 'mov [edi+0xb0],eax'] b0命中=1
+  0x6f74d6eb 宿主0x6f74d6a0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f75a272 宿主0x6f75a0f0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f75cfc4 宿主0x6f75cfb0 ecx-init 扫描 W站=1 ['mov [esi+0xb0],eax'] b0命中=3
+  0x6f7844e7 宿主0x6f784350 ecx-init 扫描 W站=1 ['mov [edi+0xb0],ebx'] b0命中=1
+  0x6f78582c 宿主0x6f7855c0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f7fcf51 宿主0x6f7fcf30 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f823354 宿主0x6f823180 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f839d5c 宿主0x6f839920 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f839d89 宿主0x6f839920 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f839dd3 宿主0x6f839920 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f842698 宿主0x6f842600 ecx-init 扫描 W站=1 ['mov [esi+0xb0],eax'] b0命中=1
+  0x6f8472b3 宿主0x6f847240 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f85a6bd 宿主0x6f85a560 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f85ceca 宿主0x6f85cde0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f85f86f 宿主0x6f85f790 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f860bcc 宿主0x6f860a80 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f871dca 宿主0x6f871b80 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f873200 宿主0x6f872e60 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f875088 宿主0x6f874de0 ecx-init 扫描 W站=0 [] b0命中=0
+  0x6f87518b 宿主0x6f874de0 ecx-init 扫描 W站=0 [] b0命中=0
+[S11] +0xb0 写方终局：B阶段=[] L2=0
+[S12] +0xb0 语义钉（FUN_6f2e1400 两臂）＋FUN_6f284140 GS 方法（mov edi,ecx）
+  m0x6f284140 0x6f284198: 8d97b0000000 lea edx,[edi+0xb0] [+0xb0 R]
+  m0x6f284140 0x6f2841ac: 83bfb000000000 cmp [edi+0xb0],0 [+0xb0 R]
+  m0x6f284140 0x6f2841b5: 8b572c mov edx,[edi+0x2c] [+0x2c R]
+  m0x6f284140 0x6f28420d: c787b000000004000000 mov [edi+0xb0],4 [+0xb0 W]
+  m0x6f284140 0x6f284217: c787ac00000001000000 mov [edi+0xac],1 [+0xac W]
+  m0x6f284140 0x6f284221: 8b4f2c mov ecx,[edi+0x2c] [+0x2c R]
+  m0x6f284140 0x6f284291: 8b87b0000000 mov eax,[edi+0xb0] [+0xb0 R]
+[S13] 方法发现迭代至不动点→终局 GS 域写方/读方表
+[S13] GS 方法集（不动点）=18 ['0x6f1205ce', '0x6f1c62b0', '0x6f2800f0', '0x6f2810d0', '0x6f281ea0', '0x6f281ec0', '0x6f2822d0', '0x6f282b20', '0x6f282b40', '0x6f282df0', '0x6f284140', '0x6f285bb0', '0x6f2864c0', '0x6f286a90', '0x6f286d70', '0x6f287280', '0x6f30e890', '0x6f83fca0']
+[S13.sum] +0x2c 方法集写站=0 [] / 读站=7 宿主=['0x6f281ec0', '0x6f284140', '0x6f285bb0', '0x6f2864c0', '0x6f286a90']
+[S13.sum] +0xc 方法集写站=1 [('0x6f2822d9', '0x6f2822d0', '89460c mov')] / 读站=0 宿主=[]
+[S13.sum] +0xb0 方法集写站=1 [('0x6f28420d', '0x6f284140', 'c787b000000004000000 mov')] / 读站=3 宿主=['0x6f284140']
+[S13.sum] +0xac 方法集写站=1 [('0x6f284217', '0x6f284140', 'c787ac00000001000000 mov')] / 读站=0 宿主=[]
+[S13.sum] +0x28 方法集写站=0 [] / 读站=0 宿主=[]
+[S14] +0x2c·+0xb0 写方兜底：disp32 89/C7 全引擎站→方法集交集
+  +0x2c: disp32 写站全引擎=0 方法集内=0 []
+  +0x2c: 方法集外站样本（前 10）=[]
+  +0xb0: disp32 写站全引擎=237 方法集内=1 [('0x6f28420d', '0x6f284140')]
+[S15] [GS+0x2c] 写方五通道封闭普查＋终局语义钉
+  通道1 disp32 写站全引擎=0
+  通道2 disp8 写站全引擎=740 其中 GS 锚宿主=0
+  通道3 setter 壳形=0
+  通道4 GS 方法集内写站=0
+  通道5 GS 指针缓存存储站=0
+  [S15] 结论＝[GS+0x2c] 写方五通道全零（ctor dword 0 唯一初始）；真实写方在深指针/块拷贝通道外＝沿留（运行期他机裁决恒 0 假设）
+VERIFY ok=40 bad=0
+SUMMARY_SHA256 f9109951dc58468f134a66f5879265e256d9568781893dcc5436310130833157
