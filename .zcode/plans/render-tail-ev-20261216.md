@@ -28,3 +28,39 @@
 - 纯文档窗：cargo 门不适用；全量未跑（多窗口令）。
 - 基准哈希未动（未触碰 testdata 二进制；开工时点任务书双符 War3.exe 487622df…5e0f2／Game.dll e04d1716…0c3a 与库内各窗探针内置断言一致）。
 - 退场核验＝git status 本窗增量仅本任务记录一件。
+
+---
+
+# 续跑令接续班追记（2026-12-16 07:35–07:5x）＝R115 取证班
+
+## 目标（续跑令）
+调度续跑令到达后重对账：台账真身末节现读＝第 114 轮（RENDER-TAIL2-EV 64506dd1 已落库·R113 沿留⑥ 已闭）；同简报窗 sess_43a87caf ListSessions/ReadSession 核＝idle 停轮＝R115 取号窗开启。按令取「R112 沿留链现读顺延第一未闭件」＝R113 增补十四沿留①（e0302 未决 13 已在 bf39126b 内闭合先核过）＝被调面余留六体＋发射核，纯取证零码零 REA job。
+
+## 取证结果（e0264 增补十五）
+- **FUN_6f3dc6a0 转发壳**＝89B/35 条 ret 0x30·双 8 字节拷贝＋14 参转发 FUN_6f3dc4d0·自身零读 ecx/edx·E8 恰 2 callers（0x6f4acfcd 第二发射站新发现＋0x6f5702a8）。
+- **FUN_6f3dc4d0 发射核（真新体·本窗首录）**＝449B/159 条 ret 0x38·this=ecx 单位·vt+0xdc 两阶段（返零＝拒）·源==调点三分量全等安静返 0·接受支＝FUN_6f46f330(0x6f40e800 函数指针,0)＋FUN_6f6715a0＋unit vt+0x180 十参＋or/and [unit+0x20] bit23 环旗＋FUN_6f6338e0(-1,-1)＋FUN_6f662cc0(1)＋FUN_6f633980＝返 1。
+- **FUN_6f359ff0 谓词**＝28B·FUN_6f34f3a0(1,0)→[+0x288]!=0·E8 恰 4。
+- **FUN_6f053660 距离量定谳**＝930B/328 条 ret 4·早退全等→0·E8 恰 34。
+- **FUN_6f030840 正名**＝12B [mgr+0x88]=ecx 旗 setter（E-0231 单例 join）·E8 恰 4（0x6f4af8xx 同构第二簇）。
+- **FUN_6f5712c0 双表随机偏移落点源**＝308B/102 条 ret 8·四轮 rand(0xb)×[0x6fbb8250]−[0x6fbea898]→FUN_6f030eb0 区域门→败支乙表重掷·四表址全 BSS·E8 唯一 caller 0x6f56ffdd∈FUN_6f56feb0。
+- **FUN_6f634b40 地形高度采样器正名（勘误候选）**＝135B/48 条 bare ret·[x]−mgr[+0x6c/0x70]→×(1/32f) 指数场−5 幻术（机械对拍 5 向量内嵌）→FUN_6f052f30 朝零截断→FUN_6f76e560(ix,iy,0)·零间接存储＝不就地改写·E8 恰 28。
+- **FUN_6f570190 尾段精化三件**＝信封真形（R113 漏 [esi+0x30] 站＝勘误候选）＋cmove edi,0x4c＝发射核返 0 双义（0x4c 成因精化）＋范围门恒过·写回＝恒等回写（「调整后落点回传」勘误候选）。
+- **FUN_6f675f70 伸位**＝(ecx=&out,edx=槽号) 裸 ret·tick 对·FUN_6f8806a0 JASS 带随机核·返 &out。
+
+## 证据 ID
+消费既有 E-ID：E-0264（增补十四沿留①＝本窗任务面；增补十五＝本窗登记）、E-0231（DAT_6fbb82bc 管理器单例/DAT_6fbb81d4 tick 对/JASS 带）、E-0254（软浮点原语族正名）、E-0257/E-0314/e0264 L51（FUN_6f76e560 地形高查取 join）、E-0310（6f0528b0 参指针用法）。零新 E-ID、零 REA job、零新 raw。
+
+## 资源/REA 依赖
+零 REA job（桥冷·零桥 capstone 通道）；Game.dll sha256 e04d1716…0c3a 探针内置断言；War3.exe 487622df…5e0f2 开工核过。
+
+## 未决项
+见 e0264 增补十五沿留节（caller 容器五件/0x4c 业务义运行期面/字段域/'Amed' 键/R114 沿留①–⑤/R112 沿留②⑤ 原样接转；0x6f4acfcd/0x6f4af8xx 同构第二簇按需）。
+
+## 实现范围
+零 crates/、零行为代码；登记面＝docs/evidence/e0264.md（增补十五·BLOBFILE 自 3ca38b1d HEAD blob 纯 LF 尾追加·显式 --base）＋.zcode/plans/worldrender-parity-ledger.md（R115 节·同口径）＋docs/tracks/tr-render.md（前沿行第 115 轮置顶·第 114 轮降前序·BLOBFILE 同口径）＋探针/摘要两新件＋本任务记录追记。
+
+## 验证结果
+- 探针 evidence/parsers/probe_render_tail_ev.py **153/153 PASS**（三跑收敛：首跑 125/152、二跑 151/153、三跑全绿＝29 笔红全自身钉值缺陷〔读长切短族/ja 基址/复合表达式/期望串尾段/heredoc 反斜杠一笔〕逐笔真字节修正）。
+- `--write`/`--check` 双跑同哈希 sha256 aa42be2ecb052dcc6e20f09d82a0b29b1b77d3358763dde7173d319b6ececfb9（摘要 evidence/summaries/render-tail-ev-20261216.txt 6 行纯 LF）。
+- 纯取证零码：cargo 门不适用；全量未跑（多窗口令）。
+- blob 守卫：e0264 新 blob 222303B/CR=0；台账新 blob 588992B/CR=0；tr-render 14 行/CR=0/⓪当前前沿×1/第115轮×1/前序 114·113·112 各恰 1。
