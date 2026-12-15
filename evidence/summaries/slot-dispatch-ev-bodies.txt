@@ -1,0 +1,507 @@
+[PASS] p0_game_dll_sha256  e04d1716603c075e
+
+## Q0 查库对账（R408 沿留①＝语义面已被 E-0273／E-0277／E-0321 覆盖＝引用即闭）
+[PASS] q0_e277b_raw_covers_six_handlers  raw sha256 bd0e21396df5333b…  地址 10 项 succeeded=10 failed=0
+    在库覆盖＝E-0273 事实⑥ D4（PlayerSlot 槽3 6 case→handler 表＋内层映射）／E-0277 D 级（6 case handler 体语义＋raw e277b）／E-0321 增补 Q1（NameMenu 键序＋FUN_6f28d2e0 idx↔(status,is_comp,ai_diff) 六态编解码＋FUN_6f29cfe0 显隐矩阵 12/12）＋消费注记四（FUN_6f298ec0 观战门补钉＋申请原语命名 color=0x6f286030／race=0x6f286260／handicap=0x6f286190／name-status=0x6f2864c0／team=0x6f286670＋本地支 {0x6f286810/890/910/990/a10}）＋slot55 十帧映射（+0x1a0 NameMenu 事件0／+0x1a4 RaceMenu 事件1／+0x1a8 TeamButton 事件4／+0x1b4 ColorButton 事件5／+0x1c0 HandicapMenu 事件3）。
+    R408 勘正（登记不翻原文）＝「查库先行 15 地址全库零命中」系地址记法假阴性：上述三档用 Ghidra 记法 FUN_6f29xxxx（无 0x 前缀），按 0x6f29xxxx 形检索必漏＝查库须用裸十六进制串。
+    E-0277 勘正候选（登记不翻原文）＝case0 标签「矩形域／rect」不成立：raw e277b 伪码 FUN_6f298e30 的三个局部量＝FUN_6f28d2e0(idx,&a,&b,&c) 出参（E-0321 增补 Q1 定谳为槽状态三元组），下游 FUN_6f2864c0＝name-status 申请原语（E-0321 消费注记四）⇒ case0＝NameMenu 选择体（事件0）。
+
+## Q1 分发体 0x6f296ae0 站级全形（CPlayerSlot slot3）
+[PASS] q1_dispatcher_shape  code [0x6f296ae0,0x6f296b34) 84B＋跳表 [0x6f296b34,0x6f296b4c) 6×4B＋CC 4B→next 0x6f296b50；CC run [0x6f296ad4,e0) 12B 前置；序言 push ebp@ae0／mov ebp,esp@ae1（R408 head 列举漏列此条，站址不误）；缺省臂 mov [ebp+8],edx@b2b／pop ebp@b2e／jmp 0x6f09b470@b2f（基座尾跳·E-0273/E-0277 在库）
+### 分发体 0x6f296ae0  code_end=0x6f296b34  T=0x6f296b34  n=6  after=0x6f296b4c  CC前12/后4  next=0x6f296b50
+0x6f296ae0: 55                     push ebp
+0x6f296ae1: 8bec                   mov ebp, esp
+0x6f296ae3: 8b5508                 mov edx, dword ptr [ebp + 8]
+0x6f296ae6: 8b4208                 mov eax, dword ptr [edx + 8]
+0x6f296ae9: 83f805                 cmp eax, 5
+0x6f296aec: 773d                   ja 0x6f296b2b
+0x6f296aee: ff2485346b296f         jmp dword ptr [eax*4 + 0x6f296b34]
+0x6f296af5: e836230000             call 0x6f298e30
+0x6f296afa: 5d                     pop ebp
+0x6f296afb: c20400                 ret 4
+0x6f296afe: e84d240000             call 0x6f298f50
+0x6f296b03: 5d                     pop ebp
+0x6f296b04: c20400                 ret 4
+0x6f296b07: e8541a0000             call 0x6f298560
+0x6f296b0c: 5d                     pop ebp
+0x6f296b0d: c20400                 ret 4
+0x6f296b10: e82b020000             call 0x6f296d40
+0x6f296b15: 5d                     pop ebp
+0x6f296b16: c20400                 ret 4
+0x6f296b19: e8a2230000             call 0x6f298ec0
+0x6f296b1e: 5d                     pop ebp
+0x6f296b1f: c20400                 ret 4
+0x6f296b22: e839f5ffff             call 0x6f296060
+0x6f296b27: 5d                     pop ebp
+0x6f296b28: c20400                 ret 4
+0x6f296b2b: 895508                 mov dword ptr [ebp + 8], edx
+0x6f296b2e: 5d                     pop ebp
+0x6f296b2f: e93c49e0ff             jmp 0x6f09b470
+[PASS] q1_dispatcher_arms  六臂＝call handler／pop ebp／ret 4（各 9B；handler 以裸 ret 返臂尾＝E-0273『臂尾 ret 4 透传』字节级同）＝0x6f296af5→0x6f298e30／0x6f296afe→0x6f298f50／0x6f296b07→0x6f298560／0x6f296b10→0x6f296d40／0x6f296b19→0x6f298ec0／0x6f296b22→0x6f296060
+[PASS] q1_dispatcher_install  唯一 .rdata 安装 0x6f979ba0＝CPlayerSlot vt 0x6f979b94+0x0c（slot3）·零 E8 caller＝纯虚槽面（R408 复钉）
+[PASS] q1_handler_single_caller  六 handler 各恰 1 个 E8 caller＝对应转发臂（无其他直调入口）
+
+## Q2 四体站级全形（R408 已界内 call 面的四体）
+[PASS] q2_case0_name_menu  case0＝0x6f298e30＝NameMenu 选择体（事件0；E-0321 slot55 十帧映射 join）code 134B [0x6f298e30,0x6f298eb6)·CC 前4/后10；call 站谱＝0x6f298e59→0x6f28d2e0／0x6f298e70→0x6f29cfe0／0x6f298e75→0x6f2821e0／0x6f298e8f→0x6f28d2e0／0x6f298ea5→0x6f2864c0＝①FUN_6f28d2e0([this+0x184],&[ebp-0xc],&[ebp-8],&[ebp-4]) 槽态解码（站 e59）→②FUN_6f29cfe0(this,[ebp-0xc],[ebp-8],[ebp-4],&this+0x174) 显隐矩阵（站 e70·E-0321 Q1-E3）→③FUN_6f2821e0 全局 getter（站 e75）在场门→④FUN_6f28d2e0(ebx=[[this+0x1a0]+0x1f0],&[ebp-0xc],&[ebp-8],&[ebp-4]) 选中项解码（站 e8f）→⑤FUN_6f2864c0([this+0x1c8],[ebp-0xc],[ebp-8],[ebp-4]) name-status 申请（站 ea5·E-0321 消费注记四）→恒返 1
+### case0 0x6f298e30  code_end=0x6f298eb6  T=-  n=0  after=0x6f298eb6  CC前4/后10  next=0x6f298ec0
+0x6f298e30: 55                     push ebp
+0x6f298e31: 8bec                   mov ebp, esp
+0x6f298e33: 83ec0c                 sub esp, 0xc
+0x6f298e36: 53                     push ebx
+0x6f298e37: 56                     push esi
+0x6f298e38: 8bf1                   mov esi, ecx
+0x6f298e3a: 57                     push edi
+0x6f298e3b: 8b86a0010000           mov eax, dword ptr [esi + 0x1a0]
+0x6f298e41: 8b98f0010000           mov ebx, dword ptr [eax + 0x1f0]
+0x6f298e47: 8d45fc                 lea eax, [ebp - 4]
+0x6f298e4a: 50                     push eax
+0x6f298e4b: 8d45f8                 lea eax, [ebp - 8]
+0x6f298e4e: 50                     push eax
+0x6f298e4f: 8d45f4                 lea eax, [ebp - 0xc]
+0x6f298e52: 50                     push eax
+0x6f298e53: ffb684010000           push dword ptr [esi + 0x184]
+0x6f298e59: e88244ffff             call 0x6f28d2e0
+0x6f298e5e: 8d8674010000           lea eax, [esi + 0x174]
+0x6f298e64: 8bce                   mov ecx, esi
+0x6f298e66: 50                     push eax
+0x6f298e67: ff75fc                 push dword ptr [ebp - 4]
+0x6f298e6a: ff75f8                 push dword ptr [ebp - 8]
+0x6f298e6d: ff75f4                 push dword ptr [ebp - 0xc]
+0x6f298e70: e86b410000             call 0x6f29cfe0
+0x6f298e75: e86693feff             call 0x6f2821e0
+0x6f298e7a: 8bf8                   mov edi, eax
+0x6f298e7c: 85ff                   test edi, edi
+0x6f298e7e: 742a                   je 0x6f298eaa
+0x6f298e80: 8d45fc                 lea eax, [ebp - 4]
+0x6f298e83: 8bce                   mov ecx, esi
+0x6f298e85: 50                     push eax
+0x6f298e86: 8d45f8                 lea eax, [ebp - 8]
+0x6f298e89: 50                     push eax
+0x6f298e8a: 8d45f4                 lea eax, [ebp - 0xc]
+0x6f298e8d: 50                     push eax
+0x6f298e8e: 53                     push ebx
+0x6f298e8f: e84c44ffff             call 0x6f28d2e0
+0x6f298e94: ff75fc                 push dword ptr [ebp - 4]
+0x6f298e97: 8bcf                   mov ecx, edi
+0x6f298e99: ff75f8                 push dword ptr [ebp - 8]
+0x6f298e9c: ff75f4                 push dword ptr [ebp - 0xc]
+0x6f298e9f: ffb6c8010000           push dword ptr [esi + 0x1c8]
+0x6f298ea5: e816d6feff             call 0x6f2864c0
+0x6f298eaa: 5f                     pop edi
+0x6f298eab: 5e                     pop esi
+0x6f298eac: b801000000             mov eax, 1
+0x6f298eb1: 5b                     pop ebx
+0x6f298eb2: 8be5                   mov esp, ebp
+0x6f298eb4: 5d                     pop ebp
+0x6f298eb5: c3                     ret 
+[PASS] q2_case1_race_menu  case1＝0x6f298560＝RaceMenu 选择体（事件1）code 144B [0x6f298560,0x6f2985f0)＋跳表 5 项 [0x6f2985f0,0x6f298604)＋CC 12B；跳表 idx→位码 {"0": "0x20", "1": "0x1", "2": "0x2", "3": "0x8", "4": "0x4", "ja": "0x20"}（E-0277／E-0321 在库 {1→1,2→2,3→8,4→4,缺省→0x20} 字节级同；idx0 与 ja 同落 mov esi,0x20@0x6f298598＝E-0273『idx0→出口』）；现值域 [+0x188]@0x6f29859d；call 站谱＝0x6f2985a9→0x6f29cd20／0x6f2985ae→0x6f2821e0／0x6f2985bb→0x6f286b80／0x6f2985c2→0x6f30e890／0x6f2985d4→0x6f286260／0x6f2985e2→0x6f286910＝setter(旧值)→全局 getter→FUN_6f286b80→S6 门 0x6f30e890→过门 race 申请 0x6f286260([+0x1c8],码)／不过门本地 0x6f286910(码) 双路→恒返 1
+### case1 0x6f298560  code_end=0x6f2985f0  T=0x6f2985f0  n=5  after=0x6f298604  CC前6/后12  next=0x6f298610
+0x6f298560: 56                     push esi
+0x6f298561: 57                     push edi
+0x6f298562: 8bf9                   mov edi, ecx
+0x6f298564: 8b87a4010000           mov eax, dword ptr [edi + 0x1a4]
+0x6f29856a: 8b80f0010000           mov eax, dword ptr [eax + 0x1f0]
+0x6f298570: 83f804                 cmp eax, 4
+0x6f298573: 7723                   ja 0x6f298598
+0x6f298575: ff2485f085296f         jmp dword ptr [eax*4 + 0x6f2985f0]
+0x6f29857c: be01000000             mov esi, 1
+0x6f298581: eb1a                   jmp 0x6f29859d
+0x6f298583: be02000000             mov esi, 2
+0x6f298588: eb13                   jmp 0x6f29859d
+0x6f29858a: be08000000             mov esi, 8
+0x6f29858f: eb0c                   jmp 0x6f29859d
+0x6f298591: be04000000             mov esi, 4
+0x6f298596: eb05                   jmp 0x6f29859d
+0x6f298598: be20000000             mov esi, 0x20
+0x6f29859d: 8b8788010000           mov eax, dword ptr [edi + 0x188]
+0x6f2985a3: 3bc6                   cmp eax, esi
+0x6f2985a5: 7441                   je 0x6f2985e8
+0x6f2985a7: 53                     push ebx
+0x6f2985a8: 50                     push eax
+0x6f2985a9: e872470000             call 0x6f29cd20
+0x6f2985ae: e82d9cfeff             call 0x6f2821e0
+0x6f2985b3: 8bd8                   mov ebx, eax
+0x6f2985b5: 85db                   test ebx, ebx
+0x6f2985b7: 742e                   je 0x6f2985e7
+0x6f2985b9: 8bcb                   mov ecx, ebx
+0x6f2985bb: e8c0e5feff             call 0x6f286b80
+0x6f2985c0: 8bc8                   mov ecx, eax
+0x6f2985c2: e8c9620700             call 0x6f30e890
+0x6f2985c7: 8bcb                   mov ecx, ebx
+0x6f2985c9: 56                     push esi
+0x6f2985ca: 85c0                   test eax, eax
+0x6f2985cc: 7414                   je 0x6f2985e2
+0x6f2985ce: ffb7c8010000           push dword ptr [edi + 0x1c8]
+0x6f2985d4: e887dcfeff             call 0x6f286260
+0x6f2985d9: 5b                     pop ebx
+0x6f2985da: 5f                     pop edi
+0x6f2985db: b801000000             mov eax, 1
+0x6f2985e0: 5e                     pop esi
+0x6f2985e1: c3                     ret 
+0x6f2985e2: e829e3feff             call 0x6f286910
+0x6f2985e7: 5b                     pop ebx
+0x6f2985e8: 5f                     pop edi
+0x6f2985e9: b801000000             mov eax, 1
+0x6f2985ee: 5e                     pop esi
+0x6f2985ef: c3                     ret 
+[PASS] q2_case2_team_color_dialog  case2＝0x6f298f50＝队伍/色选择体（事件2·E-0277 命名；查询对象 [+0x1c4]＝case4/5 懒建的 TeamColorMenu 弹窗对象·vt+0x148 查询×2）code 142B [0x6f298f50,0x6f298fde)·CC 前6/后2；[obj+0x23c]==0 支（站 f5d·E-0277 记作 dword 下标 [+0x8f]）＝零选→FUN_6f28ccb0(查询值)；否则≠现值 [+0x18c]→setter(旧值)→同门双路 color 申请 0x6f286030([+0x1c8],值,1)／本地 0x6f286810(值)；call 站谱＝0x6f298f68→dword ptr [eax + 0x148]／0x6f298f71→0x6f28ccb0／0x6f298f7e→dword ptr [eax + 0x148]／0x6f298f94→0x6f29c260／0x6f298f99→0x6f2821e0／0x6f298fa6→0x6f286b80／0x6f298fad→0x6f30e890／0x6f298fc1→0x6f286030／0x6f298fd0→0x6f286810→恒返 1
+### case2 0x6f298f50  code_end=0x6f298fde  T=-  n=0  after=0x6f298fde  CC前6/后2  next=0x6f298fe0
+0x6f298f50: 56                     push esi
+0x6f298f51: 8bf1                   mov esi, ecx
+0x6f298f53: 8b8ec4010000           mov ecx, dword ptr [esi + 0x1c4]
+0x6f298f59: 85c9                   test ecx, ecx
+0x6f298f5b: 747a                   je 0x6f298fd7
+0x6f298f5d: 83b93c02000000         cmp dword ptr [ecx + 0x23c], 0
+0x6f298f64: 8b01                   mov eax, dword ptr [ecx]
+0x6f298f66: 7515                   jne 0x6f298f7d
+0x6f298f68: ff9048010000           call dword ptr [eax + 0x148]
+0x6f298f6e: 50                     push eax
+0x6f298f6f: 8bce                   mov ecx, esi
+0x6f298f71: e83a3dffff             call 0x6f28ccb0
+0x6f298f76: b801000000             mov eax, 1
+0x6f298f7b: 5e                     pop esi
+0x6f298f7c: c3                     ret 
+0x6f298f7d: 53                     push ebx
+0x6f298f7e: ff9048010000           call dword ptr [eax + 0x148]
+0x6f298f84: 8bd8                   mov ebx, eax
+0x6f298f86: 8b868c010000           mov eax, dword ptr [esi + 0x18c]
+0x6f298f8c: 3bc3                   cmp eax, ebx
+0x6f298f8e: 7446                   je 0x6f298fd6
+0x6f298f90: 57                     push edi
+0x6f298f91: 50                     push eax
+0x6f298f92: 8bce                   mov ecx, esi
+0x6f298f94: e8c7320000             call 0x6f29c260
+0x6f298f99: e84292feff             call 0x6f2821e0
+0x6f298f9e: 8bf8                   mov edi, eax
+0x6f298fa0: 85ff                   test edi, edi
+0x6f298fa2: 7431                   je 0x6f298fd5
+0x6f298fa4: 8bcf                   mov ecx, edi
+0x6f298fa6: e8d5dbfeff             call 0x6f286b80
+0x6f298fab: 8bc8                   mov ecx, eax
+0x6f298fad: e8de580700             call 0x6f30e890
+0x6f298fb2: 8bcf                   mov ecx, edi
+0x6f298fb4: 85c0                   test eax, eax
+0x6f298fb6: 7417                   je 0x6f298fcf
+0x6f298fb8: 6a01                   push 1
+0x6f298fba: 53                     push ebx
+0x6f298fbb: ffb6c8010000           push dword ptr [esi + 0x1c8]
+0x6f298fc1: e86ad0feff             call 0x6f286030
+0x6f298fc6: 5f                     pop edi
+0x6f298fc7: 5b                     pop ebx
+0x6f298fc8: b801000000             mov eax, 1
+0x6f298fcd: 5e                     pop esi
+0x6f298fce: c3                     ret 
+0x6f298fcf: 53                     push ebx
+0x6f298fd0: e83bd8feff             call 0x6f286810
+0x6f298fd5: 5f                     pop edi
+0x6f298fd6: 5b                     pop ebx
+0x6f298fd7: b801000000             mov eax, 1
+0x6f298fdc: 5e                     pop esi
+0x6f298fdd: c3                     ret 
+[PASS] q2_case3_handicap_menu  case3＝0x6f296d40＝HandicapMenu 选择体（事件3）code 151B [0x6f296d40,0x6f296dd7)＋nop 垫 1B＋跳表 6 项 [0x6f296dd8,0x6f296df0)＋后随下一函数序言（无 CC）；跳表 idx→档位 {"0": "0x64", "1": "0x5a", "2": "0x50", "3": "0x46", "4": "0x3c", "5": "0x32", "ja": "0x64"}（E-0277 {1→90,2→80,3→70,4→60,5→50,缺省→100} 字节级同；idx0 与 ja 同落 100）；现值域 [+0x194]@0x6f296d84；call 站谱＝0x6f296d90→0x6f29c670／0x6f296d95→0x6f2821e0／0x6f296da2→0x6f286b80／0x6f296da9→0x6f30e890／0x6f296dbb→0x6f286190／0x6f296dc9→0x6f286890＝setter(旧值)→全局 getter→FUN_6f286b80→S6 门→过门 handicap 申请 0x6f286190([+0x1c8],档)／不过门本地 0x6f286890(档)→恒返 1
+### case3 0x6f296d40  code_end=0x6f296dd7  T=0x6f296dd8  n=6  after=0x6f296df0  CC前3/后0  next=0x6f296df0
+0x6f296d40: 56                     push esi
+0x6f296d41: 57                     push edi
+0x6f296d42: 8bf9                   mov edi, ecx
+0x6f296d44: 8b87c0010000           mov eax, dword ptr [edi + 0x1c0]
+0x6f296d4a: 8b80f0010000           mov eax, dword ptr [eax + 0x1f0]
+0x6f296d50: 83f805                 cmp eax, 5
+0x6f296d53: 772a                   ja 0x6f296d7f
+0x6f296d55: ff2485d86d296f         jmp dword ptr [eax*4 + 0x6f296dd8]
+0x6f296d5c: be5a000000             mov esi, 0x5a
+0x6f296d61: eb21                   jmp 0x6f296d84
+0x6f296d63: be50000000             mov esi, 0x50
+0x6f296d68: eb1a                   jmp 0x6f296d84
+0x6f296d6a: be46000000             mov esi, 0x46
+0x6f296d6f: eb13                   jmp 0x6f296d84
+0x6f296d71: be3c000000             mov esi, 0x3c
+0x6f296d76: eb0c                   jmp 0x6f296d84
+0x6f296d78: be32000000             mov esi, 0x32
+0x6f296d7d: eb05                   jmp 0x6f296d84
+0x6f296d7f: be64000000             mov esi, 0x64
+0x6f296d84: 8b8794010000           mov eax, dword ptr [edi + 0x194]
+0x6f296d8a: 3bc6                   cmp eax, esi
+0x6f296d8c: 7441                   je 0x6f296dcf
+0x6f296d8e: 53                     push ebx
+0x6f296d8f: 50                     push eax
+0x6f296d90: e8db580000             call 0x6f29c670
+0x6f296d95: e846b4feff             call 0x6f2821e0
+0x6f296d9a: 8bd8                   mov ebx, eax
+0x6f296d9c: 85db                   test ebx, ebx
+0x6f296d9e: 742e                   je 0x6f296dce
+0x6f296da0: 8bcb                   mov ecx, ebx
+0x6f296da2: e8d9fdfeff             call 0x6f286b80
+0x6f296da7: 8bc8                   mov ecx, eax
+0x6f296da9: e8e27a0700             call 0x6f30e890
+0x6f296dae: 8bcb                   mov ecx, ebx
+0x6f296db0: 56                     push esi
+0x6f296db1: 85c0                   test eax, eax
+0x6f296db3: 7414                   je 0x6f296dc9
+0x6f296db5: ffb7c8010000           push dword ptr [edi + 0x1c8]
+0x6f296dbb: e8d0f3feff             call 0x6f286190
+0x6f296dc0: 5b                     pop ebx
+0x6f296dc1: 5f                     pop edi
+0x6f296dc2: b801000000             mov eax, 1
+0x6f296dc7: 5e                     pop esi
+0x6f296dc8: c3                     ret 
+0x6f296dc9: e8c2fafeff             call 0x6f286890
+0x6f296dce: 5b                     pop ebx
+0x6f296dcf: 5f                     pop edi
+0x6f296dd0: b801000000             mov eax, 1
+0x6f296dd5: 5e                     pop esi
+0x6f296dd6: c3                     ret 
+0x6f296dd7: 90                     nop   <pad>
+[PASS] q2_trio_shared_mid_chain  case1/2/3 中段同链＝setter(旧值)→FUN_6f2821e0 全局 getter→在场门 je→FUN_6f286b80→S6 门 FUN_6f30e890→test eax,eax 双路（在线申请／本地支）＝三体同形；三对申请原语＝race {0x6f286260,0x6f286910}／color {0x6f286030,0x6f286810}／handicap {0x6f286190,0x6f286890}（E-0321 消费注记四命名 join）
+
+## Q3 case4/5 join-only（R405 TeamColorMenu 懒建宿主对·E-0277／E-0321 在库语义引用不重取）
+[PASS] q3_case45_join  同头同形（指令级 15 条·[0x6f298ec3,0x6f298efc)≡[0x6f296063,0x6f29609c)·call rel32 与 jne 目标随址而异非字节恒等＝E-0273『同头逐字』措辞精化）＝[+0x1c4]==0 懒建（FUN_6f2c0920→FUN_6f0909c0(ecx="TeamColorMenu"@0x6f979d28, 0, 0x2422, [+0x1c8]; edx=FUN_6f2c0920())→FUN_6f29aa70(ecx=新对象, 2, this, 1) 注册→[+0x1c4]=eax）；尾调 FUN_6f29eac0 分参＝case4 0x6f298ec0（TeamButton 事件4·[+0x1a8],0,[+0x168],0xffff,is_referee[+0x16c],has_obs[+0x170]·槽态∈{2,3,4} 两参清零＝E-0321 观战门）／case5 0x6f296060（ColorButton 事件5·[+0x1b4],1,0xc,0xffff,0,0 定参）＝R405『TeamColorMenu 重载宿主』措辞 join E-0277『懒建对话框＋列表查询』；extent [0x6f298ec0,0x6f298f4a)／[0x6f296060,0x6f2960c1) 复钉
+
+## Q4 R405/R408 extent 勘正（登记不翻原文）
+[PASS] q4_old_extent_overrun  旧 extent 终点 vs 真足迹＝slot21 0x6f2978a1→0x6f297788（越 0x119B·吞 CMapList slot21 覆写 0x6f297790 全体＋CMapPreferenceBox slot21 覆写 0x6f297830 全体；旧终点恰＝后者真尾）／0x6f298560 0x6f298622→0x6f298604（越 0x1eB·吞 0x6f298610 一体）／0x6f296d40 0x6f296e35→0x6f296df0（越 0x45B·吞 0x6f296df0 一体）；R408「界内 7 call／8 call」＝真值 6／6 各加邻体 1／2 call（0x6f29a640／0x6f2917f0+0x6f28ccb0）；0x6f29782f=0xCC 复钉（CC run [0x6f297828,0x6f297830) 8B）；成因＝三函数尾后均内嵌 switch 跳表（ret 后无 CC），「ret 后随 CC／55 8B EC」extent 法线性解码穿表失步
+    fn 0x6f297690: 旧终点 0x6f2978a1 → 真足迹终 0x6f297788（越 0x119B）
+      吞并邻体 0x6f297790 CMapList slot21 覆写: call 0x6f2977ae→0x6f291e10／0x6f2977c4→0x6f292190／0x6f2977e3→0x6f2920f0／0x6f2977f3→0x6f291e10／0x6f297805→0x6f297690
+      吞并邻体 0x6f297830 CMapPreferenceBox slot21 覆写: call 0x6f297843→0x6f291d50／0x6f297884→0x6f29f710／0x6f297896→0x6f297690
+    fn 0x6f298560: 旧终点 0x6f298622 → 真足迹终 0x6f298604（越 0x1eB）
+      吞并邻体 0x6f298610（TeamSetup case2 thin→FUN_6f29a640）: call 0x6f298619→0x6f29a640
+    fn 0x6f296d40: 旧终点 0x6f296e35 → 真足迹终 0x6f296df0（越 0x45B）
+      吞并邻体 0x6f296df0（TeamSetup case0xb handler·E-0273）: call 0x6f296e22→0x6f2917f0／0x6f296e2a→0x6f28ccb0
+
+## Q5 slot21 真尾＋覆写族 RTTI 定谳＋slot43 基类体
+[PASS] q5_slot21_true_tail  基 slot21 0x6f297690 真尾＝0x6f297769（末指令 ret 4@0x6f297766·code 217B）＋对齐垫 3B `8d 49 00`＋内嵌键码跳表 7 项 [0x6f29776c,0x6f297788)＋CC 8B→next 0x6f297790＝**R405/R408『真尾 ≤0x6f29782f 不定谳』就此定谳**；跳表键→臂（首 call）{"0x207": "0x6f29bb80", "0x208": "ret0", "0x209": "ret0", "0x20a": "0x6f29b880", "0x20b": "0x6f29b7a0", "0x20c": "0x6f29bd30", "0x20d": "0x6f29bc80"}；表外支＝键 0x205→je 0x6f2976eb→0x6f29bc00／键 0x20→je 0x6f297751→0x6f29bc80／键 0x201→落穿 vt[+0x148] 查询@0x6f2976cc（值≥0 时 FUN_6f28dd60(this,值,1,this)@0x6f2976dc）→返 1／其余→ja 缺省臂 0x6f297762 返 0；头＝可见门 FUN_6f0be360(this,1)@0x6f297698（域A 谓词·E-0169）假→返 0；R405 六臂站全 <0x6f297769 维持
+### slot21 基类 0x6f297690  code_end=0x6f297769  T=0x6f29776c  n=7  after=0x6f297788  CC前12/后8  next=0x6f297790
+0x6f297690: 55                     push ebp
+0x6f297691: 8bec                   mov ebp, esp
+0x6f297693: 56                     push esi
+0x6f297694: 6a01                   push 1
+0x6f297696: 8bf1                   mov esi, ecx
+0x6f297698: e8c36ce2ff             call 0x6f0be360
+0x6f29769d: 85c0                   test eax, eax
+0x6f29769f: 0f84bd000000           je 0x6f297762
+0x6f2976a5: 8b4508                 mov eax, dword ptr [ebp + 8]
+0x6f2976a8: 8b4010                 mov eax, dword ptr [eax + 0x10]
+0x6f2976ab: 3d05020000             cmp eax, 0x205
+0x6f2976b0: 774a                   ja 0x6f2976fc
+0x6f2976b2: 7437                   je 0x6f2976eb
+0x6f2976b4: 83f820                 cmp eax, 0x20
+0x6f2976b7: 0f8494000000           je 0x6f297751
+0x6f2976bd: 3d01020000             cmp eax, 0x201
+0x6f2976c2: 0f859a000000           jne 0x6f297762
+0x6f2976c8: 8b06                   mov eax, dword ptr [esi]
+0x6f2976ca: 8bce                   mov ecx, esi
+0x6f2976cc: ff9048010000           call dword ptr [eax + 0x148]
+0x6f2976d2: 85c0                   test eax, eax
+0x6f2976d4: 780b                   js 0x6f2976e1
+0x6f2976d6: 56                     push esi
+0x6f2976d7: 6a01                   push 1
+0x6f2976d9: 50                     push eax
+0x6f2976da: 8bce                   mov ecx, esi
+0x6f2976dc: e87f66ffff             call 0x6f28dd60
+0x6f2976e1: b801000000             mov eax, 1
+0x6f2976e6: 5e                     pop esi
+0x6f2976e7: 5d                     pop ebp
+0x6f2976e8: c20400                 ret 4
+0x6f2976eb: 8bce                   mov ecx, esi
+0x6f2976ed: e80e450000             call 0x6f29bc00
+0x6f2976f2: b801000000             mov eax, 1
+0x6f2976f7: 5e                     pop esi
+0x6f2976f8: 5d                     pop ebp
+0x6f2976f9: c20400                 ret 4
+0x6f2976fc: 2d07020000             sub eax, 0x207
+0x6f297701: 83f806                 cmp eax, 6
+0x6f297704: 775c                   ja 0x6f297762
+0x6f297706: ff24856c77296f         jmp dword ptr [eax*4 + 0x6f29776c]
+0x6f29770d: 8bce                   mov ecx, esi
+0x6f29770f: e86c440000             call 0x6f29bb80
+0x6f297714: b801000000             mov eax, 1
+0x6f297719: 5e                     pop esi
+0x6f29771a: 5d                     pop ebp
+0x6f29771b: c20400                 ret 4
+0x6f29771e: 8bce                   mov ecx, esi
+0x6f297720: e85b410000             call 0x6f29b880
+0x6f297725: b801000000             mov eax, 1
+0x6f29772a: 5e                     pop esi
+0x6f29772b: 5d                     pop ebp
+0x6f29772c: c20400                 ret 4
+0x6f29772f: 8bce                   mov ecx, esi
+0x6f297731: e86a400000             call 0x6f29b7a0
+0x6f297736: b801000000             mov eax, 1
+0x6f29773b: 5e                     pop esi
+0x6f29773c: 5d                     pop ebp
+0x6f29773d: c20400                 ret 4
+0x6f297740: 8bce                   mov ecx, esi
+0x6f297742: e8e9450000             call 0x6f29bd30
+0x6f297747: b801000000             mov eax, 1
+0x6f29774c: 5e                     pop esi
+0x6f29774d: 5d                     pop ebp
+0x6f29774e: c20400                 ret 4
+0x6f297751: 8bce                   mov ecx, esi
+0x6f297753: e828450000             call 0x6f29bc80
+0x6f297758: b801000000             mov eax, 1
+0x6f29775d: 5e                     pop esi
+0x6f29775e: 5d                     pop ebp
+0x6f29775f: c20400                 ret 4
+0x6f297762: 33c0                   xor eax, eax
+0x6f297764: 5e                     pop esi
+0x6f297765: 5d                     pop ebp
+0x6f297766: c20400                 ret 4
+0x6f297769: 8d4900                 lea ecx, [ecx]  <pad>
+[PASS] q5_slot21_install_and_callers  基类安装 12 表 +0x54（CListBoxWar3／CBattleNetUserListBox／CBattleNetNewsBox／CBattleNetFriendsListBox／CBattleNetClanMateListBox／CCampaignListBox／CBattleNetProfileListBox／CBattleNetChatActionMenu／CLeaderboardList／CQuestList／CQuestItemList／CMultiboardList）；覆写四表（+0x54 槽值）＝CTeamColorMenu=0x6f297930／CCheckListBox=0x6f2975d0／CMapList=0x6f297790／CMapPreferenceBox=0x6f297830（16 类 slot21 面闭合：12 沿承＋4 覆写）；基类 E8 caller 恰 3 站＝三覆写体尾委托（0x6f29761d／0x6f297805／0x6f297896）
+[PASS] q5_override_cmaplist  fn 0x6f297790＝**CMapList slot21 覆写**（唯一 .rdata 安装 0x6f978650·零 E8 caller）code 128B [0x6f297790,0x6f297810)＋跳表 6 项 [0x6f297810,0x6f297828)（键基 0x201）＋CC 8B→next 0x6f297830；跳表键→臂（首 call·@＝ja 缺省臂 0x6f297802 尾委托）{"0x201": "0x6f291e10", "0x202": "0x6f292190", "0x203": "@", "0x204": "0x6f292190", "0x205": "@", "0x206": "0x6f291e10"}；0x201 臂内再分 [项+0x48]==5→项+0x150 处字节非零时 call 0x6f2920f0(this,项+0x150)／==4→call 0x6f292190；call 站谱＝0x6f2977ae→0x6f291e10／0x6f2977c4→0x6f292190／0x6f2977e3→0x6f2920f0／0x6f2977f3→0x6f291e10／0x6f297805→0x6f297690＝R405/R408 越界吞并的第一体（体级语义按需不深取）
+### CMapList slot21 覆写 0x6f297790  code_end=0x6f297810  T=0x6f297810  n=6  after=0x6f297828  CC前8/后8  next=0x6f297830
+0x6f297790: 55                     push ebp
+0x6f297791: 8bec                   mov ebp, esp
+0x6f297793: 56                     push esi
+0x6f297794: 57                     push edi
+0x6f297795: 8b7d08                 mov edi, dword ptr [ebp + 8]
+0x6f297798: 8bf1                   mov esi, ecx
+0x6f29779a: 8b4710                 mov eax, dword ptr [edi + 0x10]
+0x6f29779d: 05fffdffff             add eax, 0xfffffdff
+0x6f2977a2: 83f805                 cmp eax, 5
+0x6f2977a5: 775b                   ja 0x6f297802
+0x6f2977a7: ff24851078296f         jmp dword ptr [eax*4 + 0x6f297810]
+0x6f2977ae: e85da6ffff             call 0x6f291e10
+0x6f2977b3: 85c0                   test eax, eax
+0x6f2977b5: 744b                   je 0x6f297802
+0x6f2977b7: 8b4848                 mov ecx, dword ptr [eax + 0x48]
+0x6f2977ba: 83e905                 sub ecx, 5
+0x6f2977bd: 7415                   je 0x6f2977d4
+0x6f2977bf: 49                     dec ecx
+0x6f2977c0: 7540                   jne 0x6f297802
+0x6f2977c2: 8bce                   mov ecx, esi
+0x6f2977c4: e8c7a9ffff             call 0x6f292190
+0x6f2977c9: 5f                     pop edi
+0x6f2977ca: b801000000             mov eax, 1
+0x6f2977cf: 5e                     pop esi
+0x6f2977d0: 5d                     pop ebp
+0x6f2977d1: c20400                 ret 4
+0x6f2977d4: 0550010000             add eax, 0x150
+0x6f2977d9: 740d                   je 0x6f2977e8
+0x6f2977db: 803800                 cmp byte ptr [eax], 0
+0x6f2977de: 7408                   je 0x6f2977e8
+0x6f2977e0: 50                     push eax
+0x6f2977e1: 8bce                   mov ecx, esi
+0x6f2977e3: e808a9ffff             call 0x6f2920f0
+0x6f2977e8: 5f                     pop edi
+0x6f2977e9: b801000000             mov eax, 1
+0x6f2977ee: 5e                     pop esi
+0x6f2977ef: 5d                     pop ebp
+0x6f2977f0: c20400                 ret 4
+0x6f2977f3: e818a6ffff             call 0x6f291e10
+0x6f2977f8: 85c0                   test eax, eax
+0x6f2977fa: 7406                   je 0x6f297802
+0x6f2977fc: 83784805               cmp dword ptr [eax + 0x48], 5
+0x6f297800: 74d2                   je 0x6f2977d4
+0x6f297802: 57                     push edi
+0x6f297803: 8bce                   mov ecx, esi
+0x6f297805: e886feffff             call 0x6f297690
+0x6f29780a: 5f                     pop edi
+0x6f29780b: 5e                     pop esi
+0x6f29780c: 5d                     pop ebp
+0x6f29780d: c20400                 ret 4
+[PASS] q5_override_cmapreferencebox  fn 0x6f297830＝**CMapPreferenceBox slot21 覆写**（唯一 .rdata 安装 0x6f978a90·零 E8 caller）code 113B [0x6f297830,0x6f2978a1)＋CC 15B→next 0x6f2978b0；键 0x201→选中档 getter FUN_6f291d50@843（E-0152 消费者全集 8 站之一）→门＝[档+0x22c]==0 ∧（[this+0x23c]≠[this+0x240] ∨ [档+0x228]==0）→[档+0x228]←([档+0x228]==0) 翻转写@876→FUN_6f29f710(this, 新值==0)@884→[+0x210]=1 行重绑脏旗@889（R408 已钉）→尾委托基 slot21@896；call 站谱＝0x6f297843→0x6f291d50／0x6f297884→0x6f29f710／0x6f297896→0x6f297690＝R405 旧 extent 终点恰为本体真尾
+### CMapPreferenceBox slot21 覆写 0x6f297830  code_end=0x6f2978a1  T=-  n=0  after=0x6f2978a1  CC前8/后15  next=0x6f2978b0
+0x6f297830: 55                     push ebp
+0x6f297831: 8bec                   mov ebp, esp
+0x6f297833: 56                     push esi
+0x6f297834: 57                     push edi
+0x6f297835: 8b7d08                 mov edi, dword ptr [ebp + 8]
+0x6f297838: 8bf1                   mov esi, ecx
+0x6f29783a: 817f1001020000         cmp dword ptr [edi + 0x10], 0x201
+0x6f297841: 7550                   jne 0x6f297893
+0x6f297843: e808a5ffff             call 0x6f291d50
+0x6f297848: 8bd0                   mov edx, eax
+0x6f29784a: 85d2                   test edx, edx
+0x6f29784c: 7445                   je 0x6f297893
+0x6f29784e: 83ba2c02000000         cmp dword ptr [edx + 0x22c], 0
+0x6f297855: 753c                   jne 0x6f297893
+0x6f297857: 8b863c020000           mov eax, dword ptr [esi + 0x23c]
+0x6f29785d: 33c9                   xor ecx, ecx
+0x6f29785f: 398a28020000           cmp dword ptr [edx + 0x228], ecx
+0x6f297865: 0f94c1                 sete cl
+0x6f297868: 3b8640020000           cmp eax, dword ptr [esi + 0x240]
+0x6f29786e: 7504                   jne 0x6f297874
+0x6f297870: 85c9                   test ecx, ecx
+0x6f297872: 741f                   je 0x6f297893
+0x6f297874: 33c0                   xor eax, eax
+0x6f297876: 898a28020000           mov dword ptr [edx + 0x228], ecx
+0x6f29787c: 85c9                   test ecx, ecx
+0x6f29787e: 8bce                   mov ecx, esi
+0x6f297880: 0f94c0                 sete al
+0x6f297883: 50                     push eax
+0x6f297884: e8877e0000             call 0x6f29f710
+0x6f297889: c7861002000001000000   mov dword ptr [esi + 0x210], 1
+0x6f297893: 57                     push edi
+0x6f297894: 8bce                   mov ecx, esi
+0x6f297896: e8f5fdffff             call 0x6f297690
+0x6f29789b: 5f                     pop edi
+0x6f29789c: 5e                     pop esi
+0x6f29789d: 5d                     pop ebp
+0x6f29789e: c20400                 ret 4
+[PASS] q5_override_cchecklistbox  fn 0x6f2975d0＝**CCheckListBox slot21 覆写**（唯一 .rdata 安装 0x6f977d98·E-0273 CCheckListBox 选项点击语义在库）code 88B [0x6f2975d0,0x6f297628)＋CC 8B；键 0x201→选中档 getter→[档+0x48] 翻转→FUN_6f28cd40(新值)→[+0x210]=1@0x6f297610→尾委托基 slot21@0x6f29761d＝基类第三 E8 caller 归位
+### CCheckListBox slot21 覆写 0x6f2975d0  code_end=0x6f297628  T=-  n=0  after=0x6f297628  CC前11/后8  next=0x6f297630
+0x6f2975d0: 55                     push ebp
+0x6f2975d1: 8bec                   mov ebp, esp
+0x6f2975d3: 56                     push esi
+0x6f2975d4: 57                     push edi
+0x6f2975d5: 8b7d08                 mov edi, dword ptr [ebp + 8]
+0x6f2975d8: 8bf1                   mov esi, ecx
+0x6f2975da: 817f1001020000         cmp dword ptr [edi + 0x10], 0x201
+0x6f2975e1: 7537                   jne 0x6f29761a
+0x6f2975e3: e868a7ffff             call 0x6f291d50
+0x6f2975e8: 8bc8                   mov ecx, eax
+0x6f2975ea: 85c9                   test ecx, ecx
+0x6f2975ec: 742c                   je 0x6f29761a
+0x6f2975ee: 83be4402000000         cmp dword ptr [esi + 0x244], 0
+0x6f2975f5: 7506                   jne 0x6f2975fd
+0x6f2975f7: 83794800               cmp dword ptr [ecx + 0x48], 0
+0x6f2975fb: 741d                   je 0x6f29761a
+0x6f2975fd: 33c0                   xor eax, eax
+0x6f2975ff: 394148                 cmp dword ptr [ecx + 0x48], eax
+0x6f297602: 0f94c0                 sete al
+0x6f297605: 894148                 mov dword ptr [ecx + 0x48], eax
+0x6f297608: 8bce                   mov ecx, esi
+0x6f29760a: 50                     push eax
+0x6f29760b: e83057ffff             call 0x6f28cd40
+0x6f297610: c7861002000001000000   mov dword ptr [esi + 0x210], 1
+0x6f29761a: 57                     push edi
+0x6f29761b: 8bce                   mov ecx, esi
+0x6f29761d: e86e000000             call 0x6f297690
+0x6f297622: 5f                     pop edi
+0x6f297623: 5e                     pop esi
+0x6f297624: 5d                     pop ebp
+0x6f297625: c20400                 ret 4
+[PASS] q5_slot43_base  fn 0x6f297b80＝**列表框族 slot43（+0xac）基类体＝焦点试接覆写**（E-0244／E-0325 槽43 试接语义 join）：可见门 FUN_6f0be360(this,1)@b88→假返 0；基试接 FUN_6f0beed0(this,[ebp+8],[ebp+0xc])@ba0（原参透传·e0325『基试接 0x6f0beed0 前置』同形先例）→不过返 0；过门→[this+0x1f4]==0 则置旗族 0x6f29b880@bb4→[this+0x210]=1@bb9→返 1；ret 8；code 77B [0x6f297b80,0x6f297bcd)·CC 前 11B／后 3B（**R408『packed 无 CC 前缀』勘正**：其前置 CC run 即 thunk 0x6f297b70 之后的 [0x6f297b75,b80)）；16 表安装同值零覆写＝CListBoxWar3／CBattleNetUserListBox／CBattleNetNewsBox／CBattleNetFriendsListBox／CBattleNetClanMateListBox／CCheckListBox／CMapList／CMapPreferenceBox／CCampaignListBox／CTeamColorMenu／CBattleNetProfileListBox／CBattleNetChatActionMenu／CLeaderboardList／CQuestList／CQuestItemList／CMultiboardList；零 E8 caller
+### slot43 基类 0x6f297b80  code_end=0x6f297bcd  T=-  n=0  after=0x6f297bcd  CC前11/后3  next=0x6f297bd0
+0x6f297b80: 55                     push ebp
+0x6f297b81: 8bec                   mov ebp, esp
+0x6f297b83: 56                     push esi
+0x6f297b84: 6a01                   push 1
+0x6f297b86: 8bf1                   mov esi, ecx
+0x6f297b88: e8d367e2ff             call 0x6f0be360
+0x6f297b8d: 85c0                   test eax, eax
+0x6f297b8f: 7507                   jne 0x6f297b98
+0x6f297b91: 33c0                   xor eax, eax
+0x6f297b93: 5e                     pop esi
+0x6f297b94: 5d                     pop ebp
+0x6f297b95: c20800                 ret 8
+0x6f297b98: ff750c                 push dword ptr [ebp + 0xc]
+0x6f297b9b: 8bce                   mov ecx, esi
+0x6f297b9d: ff7508                 push dword ptr [ebp + 8]
+0x6f297ba0: e82b73e2ff             call 0x6f0beed0
+0x6f297ba5: 85c0                   test eax, eax
+0x6f297ba7: 74e8                   je 0x6f297b91
+0x6f297ba9: 83bef401000000         cmp dword ptr [esi + 0x1f4], 0
+0x6f297bb0: 7507                   jne 0x6f297bb9
+0x6f297bb2: 8bce                   mov ecx, esi
+0x6f297bb4: e8c73c0000             call 0x6f29b880
+0x6f297bb9: c7861002000001000000   mov dword ptr [esi + 0x210], 1
+0x6f297bc3: b801000000             mov eax, 1
+0x6f297bc8: 5e                     pop esi
+0x6f297bc9: 5d                     pop ebp
+0x6f297bca: c20800                 ret 8
+[PASS] q5_family_closure  列表框族 16 类闭合＝slot43 全 16 表同值（基类体）＋slot21 为 12 表沿承＋4 表覆写（CTeamColorMenu／CCheckListBox／CMapList／CMapPreferenceBox）＝两槽覆写集互斥
+
+## Q6 照录（本窗不取）
+    R408 沿留③ 0x6f0ab3b0 72 站逐站语境／④ 0x6f56b6f0／0x6f573b10 业务名／⑤ World 带宿主体级转录（对局线域按需）＝照录不启动。
+
+总计 20 检查，FAIL=0
