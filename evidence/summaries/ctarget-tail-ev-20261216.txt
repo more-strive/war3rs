@@ -1,0 +1,165 @@
+[PASS] T0 Game.dll sha256 = e04d1716603c075e…b09d0c3a
+CTARGET-TAIL-EV R396 沿留 ①③④ 清账探针（battle 台账 R398·纯取证零码）
+基准哈希 Game.dll e04d1716603c075e…；零桥 capstone＋真字节直读；双跑同哈希口径。
+账目＝docs/evidence/e0213.md 增补 CTARGET-TAIL-EV R398＋battle 台账 R398 节＋docs/tracks/tr-battle.md 前沿行 R398；消费面与勘误候选全文见 e0213 增补段。
+
+## S1 面③ 0xa0010 UnitOrderBasic 发送体 caller 面与 ret 4 调用清理语义
+[PASS] S1 发送体 0x6f69ffa0 E8 恰 1 站 = ['0x6f3ae52a']
+[PASS] S1 发送体 SEH 序言 @0x6f69ffa0 @0x6f69ffa0 = 558bec6aff6878de926f64a100000000
+[PASS] S1 记录+8 码=0xa0010 站（UnitOrderBasic·E-0210 名源） @0x6f69ffcc = c745d410000a00
+[PASS] S1 记录+0x14 word 子码 0x10 站 @0x6f69ffe1 = 66c745e01000
+[PASS] S1 记录+0 vt 0x6f986d7c 站 @0x6f69ffe7 = c745cc7c6d986f
+[PASS] S1 call FUN_6f1c3330（库内 246 caller 原语） @0x6f6a0028 -> 0x6f1c3330
+[PASS] S1 call FUN_6f2735e0（realize 体·第二参=0） @0x6f6a0032 -> 0x6f2735e0
+[PASS] S1 call FUN_6f699f10（发送核） @0x6f6a003c -> 0x6f699f10
+[PASS] S1 发送体 ret 4 @0x6f6a004f（stdcall callee 自清 1 栈参） @0x6f6a004f = c20400
+[PASS] S1 发送核 FUN_6f699f10 E8 恰 1 站 = ['0x6f6a003c']
+  S1 发送体栈记录布局=[ebp-0x34] 起：+0 vt 0x6f986d7c/+8=0xa0010/+0xc=0/+0x10=2/+0x14 word 0x10/+0x18 word[ebp+8](flags 低 word)/+0x1c=ecx(发送者)/+0x20=[edx+0xc]或-1/+0x24=[edx+0x10]或-1；word[[0x6fbe4238]+0x28] push→FUN_6f1c3330→[eax+0x34]→ecx
+  S1 唯一 caller FUN_6f3ae4e0＝订单 flags 位组装薄包装：
+[PASS] S1 caller 序言（无 SEH·52B） @0x6f3ae4e0 = 558bec8b55148bc2
+[PASS] S1 位组装 [ebp+0x14] bit1→eax @0x6f3ae4ee = d1e8c1ee0283e001
+[PASS] S1 位组装 bit2→esi·bit1→eax 收尾 @0x6f3ae4f6 = 83e60183e201
+[PASS] S1 位组装 [ebp+0x10] bit11→0x100 位段（含 add esi,esi 翻倍站） @0x6f3ae503 = c1e80303f625000100000bf0
+[PASS] S1 位组装 [ebp+0x10] bit21→0x20·bit20→4 位段 @0x6f3ae511 = c1e810c1e91283e0200bf0
+[PASS] S1 push esi（flags 栈参）站 @0x6f3ae529 = 56
+[PASS] S1 caller→发送体唯一站 @0x6f3ae52a -> 0x6f69ffa0
+[PASS] S1 caller 尾 pop esi/pop ebp/ret 0x10（无 add esp＝ret 4 callee 自清实证） @0x6f3ae52f = 5e5dc21000
+  S1 ret 4 语义定谳＝发送体 stdcall 1 栈参（flags dword·callee 自清）；caller FUN_6f3ae4e0 ret 0x10＝4 栈参（[ebp+8] 发送者记录指针/+0xc 句柄对源 edx/+0x10/+0x14 两 flags 源 dword）
+
+## S2 面④ FUN_6f33d980 门体／FUN_6f677e90 复位原语／三后缀支／点击确认总装尾段
+  S2 FUN_6f33d980（67B·[0x6f33d980,0x6f33d9c3)·真体界=尾 CC 前 ret）＝ack 语音全局节流门
+[PASS] S2 门体头段（mov eax,[0x6fbe5efc];push esi;cmp -1;je;and eax,ecx） @0x6f33d980 = a1fc5ebe6f5683f8ff742323c18d1440
+[PASS] S2 门体表基读站 mov eax,[0x6fbe5ef4] @0x6f33d990 = a1f45ebe6f
+[PASS] S2 门体桶首读 mov esi,[eax+edx*4+8] @0x6f33d995 = 8b749008
+[PASS] S2 链走查头 cmp [esi],ecx @0x6f33d9a0 = 390e
+[PASS] S2 链推进 mov esi,[eax+esi+4] @0x6f33d9a6 = 8b743004
+[PASS] S2 门体 GetTickCount thunk 调用站 @0x6f33d9b5 -> 0x6f154d30
+[PASS] S2 节流比较 cmp [esi+0x18],eax（tick>=[esi+0x18]→门关返 1） @0x6f33d9ba = 394618
+[PASS] S2 门开返 0（xor eax,eax @0x6f33d9bf） @0x6f33d9bf = 33c0
+[PASS] S2 门关返 1（mov eax,1 早退） @0x6f33d9ae = b801000000
+[PASS] S2 FUN_6f154d30 IAT 解析 = KERNEL32.dll!GetTickCount（门体时间源）
+[PASS] S2 FUN_6f154d30 = jmp [0x6f94e1d8]（IAT thunk） @0x6f154d30 = ff25d8e1946f
+  S2 门语义＝[0x6fbe5efc]==-1→门关返 1；(键&ecx) 桶链查 [0x6fbe5ef4] 表；未命中→返 1；命中→GetTickCount()<=[节点+0x18]→返 1（节流未过）；>→返 0（门开）
+  S2 FUN_6f677e90（41B·[0x6f677e90,0x6f677eb9)）＝点击会话节流状态复位原语
+[PASS] S2 复位原语全 41B（清 [0x6fbec284]/[0x6fbec288] 两轮转计数＋[0x6fb69e70]/[0x6fb69e74] 两句柄对哨兵） @0x6f677e90 = c70584c2be6f00000000c70588c2be6f00000000c705709eb66fffffffffc705749eb66fffffffffc3
+[PASS] S2 FUN_6f66b440（6B 微体）＝inc [0x6fbec284] 轮转计数自增原语 @0x6f66b440 = ff0584c2be6fc3
+[PASS] S2 门体 E8 恰 6 站 = ['0x6f6735d0', '0x6f673650', '0x6f6736a9', '0x6f673719', '0x6f673779', '0x6f6737d0']
+[PASS] S2 复位原语 E8 恰 8 站 = ['0x6f379215', '0x6f379bfe', '0x6f6735c9', '0x6f673620', '0x6f673649', '0x6f6737c9', '0x6f67a669', '0x6f67a6fc']
+  S2 三后缀支（FUN_6f33bcb0 edx=后缀·表 {0=What,1=Pissed,2=Yes,3=YesAttack,4=Ready,5=Warcry}）：
+[PASS] S2 FUN_6f6736a0（Pissed 支·104B）序言 @0x6f6736a0 = 558bec83ec10568b
+[PASS] S2 Pissed 支 edx=1 站 @0x6f6736c3 = ba01000000
+[PASS] S2 Pissed 支 a4=[0x6fbec284] 读站 @0x6f6736c9 = a184c2be6f
+[PASS] S2 Pissed 支 add eax,-3 站 @0x6f6736d2 = 83c0fd
+[PASS] S2 Pissed 支返 -1/3 时清 [0x6fbec284]=0 站 @0x6f6736f9 = c70584c2be6f00
+[PASS] S2 Pissed 支返非 {-1,2,3}→inc 计数站 @0x6f6736ef -> 0x6f66b440
+[PASS] S2 FUN_6f673710（Ready 支·91B）序言 @0x6f673710 = 558bec83ec0c578b
+[PASS] S2 Ready 支 call [eax+0x64]＝CUnit vt slot25（0x6f6688d0·名/串原语）站 @0x6f673732 = ff5064
+[PASS] S2 Ready 支 FUN_6f1cce70（CGameState 名表查询）站 @0x6f673738 -> 0x6f1cce70
+[PASS] S2 Ready 支 edx=4 站 @0x6f673759 = ba04000000
+[PASS] S2 FUN_6f673770（What 支·80B）序言 @0x6f673770 = 558bec83ec0c568b
+[PASS] S2 What 支 edx=0 站 @0x6f673799 = 33d2
+[PASS] S2 What 支返非 2→inc 计数站 @0x6f6737a8 -> 0x6f66b440
+  S2 点击确认总装体尾段（0x6f67a640..0x6f67a71f 区段·宿主起点异形序言沿留）＝句柄对哨兵缓存＋连续点击计数→Pissed/What 挑选：
+[PASS] S2 尾段 [edi+0xc] vs [0x6fb69e70] 哨兵 cmp 站 @0x6f67a656 = 3b05709eb66f
+[PASS] S2 尾段 [edi+0x10] vs [0x6fb69e74] 哨兵 cmp 站 @0x6f67a661 = 3b05749eb66f
+[PASS] S2 尾段换对象→复位站一 @0x6f67a669 -> 0x6f677e90
+[PASS] S2 尾段哨兵写站一 mov [0x6fb69e70],eax @0x6f67a671 = a3709eb66f
+[PASS] S2 尾段 [0x6fbec288] inc 站（连续点击计数·>=0x2a→FUN_6f35df10） @0x6f67a6a4 = a188c2be6f40a388
+[PASS] S2 尾段 cmp [0x6fbec284],3 门站（>=3 才播 Pissed） @0x6f67a6bb = 833d84c2be6f03
+[PASS] S2 尾段 Pissed 支调用站 @0x6f67a6c6 -> 0x6f6736a0
+[PASS] S2 尾段 vt+0x19c（slot103）尾调站 @0x6f67a6d8 = ff909c010000
+[PASS] S2 尾段 ret 0x14（5 栈参 stdcall） @0x6f67a6e4 = c21400
+[PASS] S2 尾段空选回落→复位站二 @0x6f67a6fc -> 0x6f677e90
+  S2 FUN_6f67a720（69B·ret 4）＝'lga+' AGILE 记录取值体：
+[PASS] S2 'lga+' tag 门站 cmp [eax+0xc],0x2b61676c @0x6f67a73e = 81780c6c67612b
+[PASS] S2 'lga+' 记录 [ecx+0x14]/[ecx+0x18]→出参 +0x2c/+0x30 写站 @0x6f67a74f = 89462c
+[PASS] S2 [0x6fbec284] 全引擎 6 站 = ['0x6f66b442', '0x6f6736ca', '0x6f6736fb', '0x6f677e92', '0x6f67a6bd', '0x6f67a6cd']
+[PASS] S2 [0x6fbec288] 全引擎 3 站 = ['0x6f677e9c', '0x6f67a6a5', '0x6f67a6ab']
+[PASS] S2 [0x6fb69e70] 全引擎 3 站 = ['0x6f677ea6', '0x6f67a658', '0x6f67a672']
+[PASS] S2 [0x6fb69e74] 全引擎 3 站 = ['0x6f677eb0', '0x6f67a663', '0x6f67a67a']
+
+## S3 面① CGhostImage（'+wgh'）类布局专项
+  S3 vt 0x6fa50c78 全 26 槽逐值断言（表尾 slot26 非 .text）：
+[PASS] S3 vt slot 0 (+0x00) = 0x6f0218c0
+[PASS] S3 vt slot 1 (+0x04) = 0x6f6bca70
+[PASS] S3 vt slot 2 (+0x08) = 0x6f056af0
+[PASS] S3 vt slot 3 (+0x0c) = 0x6f021bb0
+[PASS] S3 vt slot 4 (+0x10) = 0x6f0562e0
+[PASS] S3 vt slot 5 (+0x14) = 0x6f056300
+[PASS] S3 vt slot 6 (+0x18) = 0x6f038eb0
+[PASS] S3 vt slot 7 (+0x1c) = 0x6f6bd100
+[PASS] S3 vt slot 8 (+0x20) = 0x6f6bcd20
+[PASS] S3 vt slot 9 (+0x24) = 0x6f6bcc70
+[PASS] S3 vt slot10 (+0x28) = 0x6f6bcca0
+[PASS] S3 vt slot11 (+0x2c) = 0x6f038bb0
+[PASS] S3 vt slot12 (+0x30) = 0x6f038ba0
+[PASS] S3 vt slot13 (+0x34) = 0x6f6bcf00
+[PASS] S3 vt slot14 (+0x38) = 0x6f6bda60
+[PASS] S3 vt slot15 (+0x3c) = 0x6f6bd4a0
+[PASS] S3 vt slot16 (+0x40) = 0x6f6bd850
+[PASS] S3 vt slot17 (+0x44) = 0x6f6bccb0
+[PASS] S3 vt slot18 (+0x48) = 0x6f6bdb70
+[PASS] S3 vt slot19 (+0x4c) = 0x6f6bd690
+[PASS] S3 vt slot20 (+0x50) = 0x6f039300
+[PASS] S3 vt slot21 (+0x54) = 0x6f038da0
+[PASS] S3 vt slot22 (+0x58) = 0x6f6bd0a0
+[PASS] S3 vt slot23 (+0x5c) = 0x6f6bcd80
+[PASS] S3 vt slot24 (+0x60) = 0x6f6bd110
+[PASS] S3 vt slot25 (+0x64) = 0x6f684743
+[PASS] S3 表尾 slot26 = 0x6d497473 非 .text（26 槽表 +0x68 尾定谳）
+  S3 ctor FUN_6f6bc900（209B·thiscall·[0x6f6bc900,0x6f6bc9d1)）全形：
+[PASS] S3 ctor SEH 序言 @0x6f6bc900 = 558bec6aff68f803
+[PASS] S3 ctor 基构造 call 一（this） @0x6f6bc92a -> 0x6f055c90
+[PASS] S3 ctor 基阶段 [this]=0x6f950bd0（CControl 基 vt）站 @0x6f6bc939 = c707d00b956f
+[PASS] S3 ctor [this+0xc]=-1 站 @0x6f6bc93f = c7470cffffff
+[PASS] S3 ctor 子对象 [this+0x14] 构造 call 二 @0x6f6bc94d -> 0x6f055c90
+[PASS] S3 ctor inc [this+0x18]（引用计数）站 @0x6f6bc952 = ff4718
+[PASS] S3 ctor 换装 [this]=0x6fa50c78（CGhostImage vt）站 @0x6f6bc957 = c707780ca56f
+[PASS] S3 ctor [this+0x20]=-1 站 @0x6f6bc96b = c74720ffffff
+[PASS] S3 ctor [this+0x2c]=0（模型路径槽·e0279 回调域）站 @0x6f6bc979 = c7472c000000
+[PASS] S3 ctor [this+0x30]=0x6f98b2ec（次级接口静态 vt 表项·slot0=0x6f031fb0 Release 型）站 @0x6f6bc995 = c74730ecb2986f
+[PASS] S3 ctor [this+0x44]=-1（句柄槽·e0300 克隆链写站域）站 @0x6f6bc9b2 = c74744ffffff
+[PASS] S3 ctor [this+0x48]=0（word·低 8 位槽号域·e0279）站 @0x6f6bc99c = 894748
+[PASS] S3 ctor [this+0x60]=-1 站（ctor 布局尾=+0x60） @0x6f6bc9b9 = c74760ffffff
+[PASS] S3 ctor ret（无栈参） @0x6f6bc9d0 = c3
+  S3 ctor 字段带定谳＝+0xc/+0x10=-1 对、+0x14 子对象、+0x18 引用计数、+0x20/-1 +0x24/-1、+0x28=0、+0x2c=0 模型路径、+0x30=次级 vt 表项、+0x34=0、+0x38/-1 +0x3c/-1 +0x40/-1、+0x44/-1 句柄、word+0x48=0 槽号域、word+0x4c=0、+0x50=0 +0x54=0、+0x60/-1（布局尾）
+  S3 特征槽体级：
+[PASS] S3 slot7 (0x6f6bd100)＝mov eax,0x2b776768;ret＝'hgw+' 类型 id getter @0x6f6bd100 = b86867772bc3
+[PASS] S3 FUN_6f6bd090（4CC getter）＝同 'hgw+' id（Agile 注册表轴） @0x6f6bd090 = b86867772bc3
+[PASS] S3 slot13 (0x6f6bcf00)＝[esi+0x2c] 模型指针判空→释放→置 0（模型资源释放体） @0x6f6bcf00 = 568bf18b4e2c85c9740ce8912299ffc7
+[PASS] S3 slot17 (0x6f6bccb0)＝add ecx,0x20;pop ebp;jmp 0x6f043ff0（共享释放尾跳）
+[PASS] S3 slot22 (0x6f6bd0a0)＝mov eax,0x6fa50cdc;ret＝返回 slot25 表项址 @0x6f6bd0a0 = b8dc0ca56fc3
+[PASS] S3 [0x6fa50cdc]=slot25 表项值=0x6f684743（自洽）
+[PASS] S3 slot25 值=0x6f684743＝折叠清零带中段 00 字节（非入口伪影·该带=连续 mov dword [ecx+0x3d8/e0/…],0 序列·0x6f684745 起 mov [ecx+0x3d8],0） @0x6f684743 = 0000
+[PASS] S3 slot25 区真指令 mov [ecx+0x3d8],0 @0x6f684745 @0x6f684745 = c781d803000000
+  S3 双借出体同构异型（CAgentPtr 借出链）：
+[PASS] S3 FUN_6f1fdaa0 call FUN_6f6bd090（'hgw+' id 源）站 @0x6f1fdadf = e8acf54b00
+[PASS] S3 FUN_6f1fdaa0 句柄记录 vt slot7 解析站 @0x6f1fdaea = ff521c
+[PASS] S3 FUN_6f1fdaa0 is-a 门站（FUN_6f02fbf0·R397 同族） @0x6f1fdaf1 -> 0x6f02fbf0
+[PASS] S3 FUN_6f1b9690 call FUN_6f667470（'u3w+' CUnit id 源·e0279 在档）站 @0x6f1b96cf = e89cdd4a00
+[PASS] S3 FUN_6f1b9690 句柄记录 vt slot7 解析站（同构） @0x6f1b96da = ff521c
+[PASS] S3 FUN_6f1b9690 is-a 门站（同构） @0x6f1b96e1 -> 0x6f02fbf0
+  S3 域归属勘误候选定谳（R395 沿留③字段表）：
+[PASS] S3 CUnit vt slot60 (+0xf0) = 0x6f66e550（⑧臂 [h_vt+0xf0] 宿主）
+[PASS] S3 CUnit vt slot64 (+0x100) = 0x6f6515f0（⑧臂 [h_vt+0x100] 宿主）
+[PASS] S3 CUnit vt slot79 (+0x13c) = 0x6f671fc0（死亡位取值器·E-0340/R119 在档对合）
+[PASS] S3 CUnit vt slot100 (+0x190) = 0x6f6740d0（⑦⑧臂 [h_vt+0x190] 宿主）
+[PASS] S3 CUnit 表界 slot118 = 0x6fac2f2c 非 .text（118 槽·WSIM-EV17④ 在档对合）
+[PASS] S3 ⑧臂 [h_vt+0xf0](1) 调用站（h=FUN_6f1b9690 出参＝CUnit） @0x6f3a5ff3 = ff97f0000000
+[PASS] S3 ⑧臂 [h_vt+0x100](0,4|2b) 调用站 @0x6f3a6008 = ff9700010000
+[PASS] S3 ⑧臂 [h_vt+0x13c] 调用站（CUnit slot79 死亡位取值器域） @0x6f3a6023 = ff903c010000
+[PASS] S3 ⑧臂 [h_vt+0x190](1,1) 调用站 @0x6f3a6054 = ff9090010000
+[PASS] S3 ⑦臂 FUN_6f38f890 内 [vt+0x190](0,0) 调用站 @0x6f38f94c = ff9090010000
+[PASS] S3 ⑨臂 [o2+0x20]==0 门站（o2=FUN_6f1fdaa0 出参＝CGhostImage 或 NULL） @0x6f3a1741 = 837a2000
+[PASS] S3 ⑨臂 word[o2+0x48] bit10/bit8 test 站（CGhostImage 域·ctor word+0x48 布局对合） @0x6f3a17b2 = 66854848
+[PASS] S3 ⑨臂 word[o2+0x48] movzx 站 @0x6f3a1831 = 0fb74048
+  S3 勘误候选定谳＝[+0x48] bit10/bit8（⑨臂 o2=CGhostImage 域·ctor word+0x48）、vt+0xf0/+0x100/+0x13c/+0x190（⑧臂 h=CUnit 域·CUnit vt 槽 60/64/79/100）；[+0x60] bit0／[+0x280] bit0x400／[+0x20] bit1·0x1000 原始臂站属 CUnit 域（R119 +0x280 旗字在档）——R395 沿留③把这组字段并入「CGhostImage 全表」＝域归属混淆候选（CGhostImage vt 26 槽 +0x68 尾、ctor 布局 +0x60 尾均无 +0xf0/+0x100/+0x13c/+0x190 槽位）
+
+## S4 顺带② FUN_6f2735e0 骨架级（1453B 全转录沿留·容量受限）
+[PASS] S4 realize 体 SEH 序言（前窗已钉复核） @0x6f2735e0 = 558bec6aff6877d38c6f64a100000000
+[PASS] S4 串 @0x6f974f70 = 'Realizing %s for player %d'
+[PASS] S4 发送体 realize 调用站（第二参=0）复核 @0x6f6a0032 = e8a935bdff
+  S4 骨架级＝头段 push 串→FUN_6f273290(1,·)＋读 [this+0x1ac]＋六发送体共用（R396 在档）；1453B 逐指令全转录沿留（首间隙界·尾后非 CC 垫）
+
+== 统计 ==
+PASS=134 FAIL=0
