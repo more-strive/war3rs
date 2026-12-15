@@ -1,0 +1,118 @@
+[A] identity
+game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+served_by=War3X.mpq bytes=12863 sha256=8c5b8580da80d00380db8c144ae8eb64730a07975de99eb11fa3222639bdf699
+join_anchor=E-0300ev22 shoreslk sha256==8c5b8580da80d00380db8c144ae8eb64730a07975de99eb11fa3222639bdf699（逐字节同一件·其六岸波列真值直接 join）
+
+[B] structure
+dims=(51,19) cols=51 rows=18（头＋18 数据行）
+row_keys=LSha,FSha,WSha,NSha,ASha,DSha,CSha,BSha,YSha,XSha,VSha,QSha,GSha,ZSha,ISha,OSha,KSha,JSha
+
+[C] header join（引擎 49 名表 vs 语料表头）
+engine49 present=49/49 corpus_extras=waterID,InBeta
+position_divergence=49/49（engine idx+1 ≠ corpus X 全体）＝位置读法机械排除
+pos_map(height=X2,impassable=X3,mmAlpha=X5,numTex=X9,alphaMode=X12,shoreDir=X27,shoreSFile=X28,shoreICVar=X33,version=X50,InBeta=X51)
+resolution=by-name（FUN_6f6c5880 0x6c 步长 {hash,value,name[0x64]} 注册体＋ctor 49 名环）
+
+[D] value domains（18 行）
+height=-0.7（×128→-89.6）texRate={12,15} texOffset=0
+alphaMode=0（全行→FUN_6f6c6130 映射档 2）lighting={0:DSha,CSha,GSha} cells=2
+revX=revY=1（全行·往复模式恒开＝EV22⑤ 方向旗写臂对全行有效）rateX=rateY=8 rateZ=1 min/max 六域=0
+impassable=OSha 唯一 shoreInFog=OSha 唯一 version1={ZSha,ISha,OSha,KSha,JSha} InBeta={0x4,1x14}
+shoreDir=Doodads\LordaeronSummer\Water×17;Doodads\Outland\Water×1(OSha)
+shore files=Shoreline/ShorelineOutsideCorner/ShorelineInsideCorner（×17）;OSha=OutlandShoreline×3；Var 全=1
+Dee 行=0（18 行全 *Sha）＝引擎 %cDee 行查找恒落空（回退链语料面）
+
+[E] zero-bridge byte reads（Game.dll 直读）
+fmt@0x6fa5308c=b'%s\\%s\\%s%1d%s\x00'（EV22② 引文 '%s\%s\%s' 为截写勘误候选：%1d 与 %s 为格式消费位）
+ext@0x6f970c50=b'.mdl\x00' waterID@0x6fa53070=b'waterID\x00' pathbase@0x6fa53078=b'TerrainArt\\Water\x00'
+FUN_6f6c5880=按名注册体（0x6c 步长 {+0 hash=0x6f6ce7d0,+4 value,+8 name[0x64]=0x6f120634 拷贝}·查库零命中新钉）
+ctor 49 名环 0x6f6c0850/0x6f6c0866/0x6f6c086e 复钉（E-0134 增补 AUDIO-EV21 S1）
+
+[F] composed-path reachability + texture frames
+拼径 %s\%s\%s%1d%s+'.mdl' → .mdx 形四组全命中：LSha_S=war3.mpq 1890B,LSha_OC=war3.mpq 1478B,LSha_IC=war3.mpq 1159B,OSha_S=War3X.mpq 1179B
+.mdl 形四组全零命中＝语料存 .mdx（shoreslk [D] NO-HIT 根因＝裸名+无变体号+无扩展名）
+Var=1 边界：Shoreline1.mdx（j=1）零命中＝j∈[0,Var) 语料互证（FUN_6f704ee0 随机域）
+numTex 45 帧 Water00..44.blp 全命中（war3.mpq）＝numTex×'%s%02d' 语料互证
+Water00.tga 零命中＝帧扩展名 .blp 语料面；TeamColor00.blp（OSha numTex=1）命中
+
+  [PASS] game_dll_sha256：e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  [PASS] served_by：War3X.mpq
+  [PASS] bytes：12863
+  [PASS] slk_sha256_join_shoreslk：8c5b8580da80d00380db8c144ae8eb64730a07975de99eb11fa3222639bdf699
+  [PASS] cols==51：51
+  [PASS] rows==18：18
+  [PASS] header_names
+  [PASS] row_keys
+  [PASS] every_row_full_cells
+  [PASS] engine49_all_present：49/49
+  [PASS] corpus_extras：waterID,InBeta
+  [PASS] pos_map：[]
+  [PASS] position_reading_excluded_all49：engine idx+1 != corpus X for 49/49
+  [PASS] waterID_at_X1_InBeta_at_X51
+  [PASS] LSha_full_row
+  [PASS] OSha_full_row
+  [PASS] height_dict
+  [PASS] numTex_45_except_O
+  [PASS] texRate_dict
+  [PASS] const0_col_texOffset：0
+  [PASS] const0_col_minX：0
+  [PASS] const0_col_minY：0
+  [PASS] const0_col_minZ：0
+  [PASS] const0_col_maxX：0
+  [PASS] const0_col_maxY：0
+  [PASS] const0_col_maxZ：0
+  [PASS] const_col_revX：1
+  [PASS] const_col_revY：1
+  [PASS] const_col_rateX：8
+  [PASS] const_col_rateY：8
+  [PASS] const_col_rateZ：1
+  [PASS] cells_all_2
+  [PASS] alphaMode_all_0
+  [PASS] lighting
+  [PASS] impassable_O_only
+  [PASS] version
+  [PASS] shoreDir
+  [PASS] shore_file_cols
+  [PASS] shore_var_cols_all_1
+  [PASS] Smin_A
+  [PASS] Smax_A_dict
+  [PASS] Dmin_A
+  [PASS] Dmax_A_dict
+  [PASS] mmAlpha
+  [PASS] dom_Smin_R：[('0', 1), ('100', 2), ('200', 1), ('230', 1), ('255', 13)]
+  [PASS] dom_Smin_G：[('0', 1), ('100', 1), ('200', 1), ('230', 1), ('255', 14)]
+  [PASS] dom_Smin_B：[('0', 1), ('100', 1), ('150', 1), ('230', 1), ('255', 14)]
+  [PASS] dom_Smax_R：[('0', 1), ('117', 7), ('150', 2), ('200', 2), ('240', 3), ('255', 3)]
+  [PASS] dom_Smax_G：[('0', 1), ('117', 8), ('150', 1), ('240', 3), ('255', 5)]
+  [PASS] dom_Smax_B：[('0', 1), ('200', 8), ('240', 3), ('250', 1), ('255', 5)]
+  [PASS] dom_Dmin_R：[('0', 1), ('117', 10), ('200', 3), ('255', 4)]
+  [PASS] dom_Dmin_G：[('0', 1), ('117', 10), ('255', 7)]
+  [PASS] dom_Dmin_B：[('0', 1), ('117', 2), ('200', 7), ('250', 1), ('255', 7)]
+  [PASS] dom_Dmax_R：[('0', 1), ('150', 4), ('255', 6), ('96', 7)]
+  [PASS] dom_Dmax_G：[('0', 1), ('150', 1), ('180', 2), ('250', 1), ('255', 6), ('96', 7)]
+  [PASS] dom_Dmax_B：[('0', 1), ('150', 1), ('190', 1), ('192', 7), ('220', 2), ('255', 6)]
+  [PASS] dom_mmRed：[('0', 17), ('128', 1)]
+  [PASS] dom_mmGreen：[('0', 15), ('128', 3)]
+  [PASS] dom_mmBlue：[('0', 2), ('100', 1), ('128', 1), ('192', 14)]
+  [PASS] dom_InBeta：[('0', 4), ('1', 14)]
+  [PASS] all_rows_Sha
+  [PASS] no_Dee_rows
+  [PASS] waterID_identity
+  [PASS] fmt_string：b'%s\\%s\\%s%1d%s\x00'
+  [PASS] ext_string：b'.mdl\x00'
+  [PASS] waterID_string：b'waterID\x00'
+  [PASS] pathbase_string：b'TerrainArt\\Water\x00'
+  [PASS] fun_6f6c5880_byname_reg_body
+  [PASS] ctor_49name_loop
+  [PASS] hit_LSha_S_Shoreline0_mdx：war3.mpq 1890B
+  [PASS] hit_LSha_OC_ShorelineOutsideCorner0_mdx：war3.mpq 1478B
+  [PASS] hit_LSha_IC_ShorelineInsideCorner0_mdx：war3.mpq 1159B
+  [PASS] hit_OSha_S_OutlandShoreline0_mdx：War3X.mpq 1179B
+  [PASS] mdl_form_all_miss
+  [PASS] j1_boundary_miss
+  [PASS] frames45_all_hit：['war3.mpq']
+  [PASS] frames45_sizes
+  [PASS] tga_form_miss
+  [PASS] teamcolor00
+[S] self-check
+PASS=79 FAIL=0
