@@ -1,5 +1,23 @@
 # 任务记录：PLATFORM-EV TGA-ALPHA 装载域取证窗（2026-12-15）
 
+## 三轮（WATCHER 重发续棒令接续）：TGA-HEAD 头解析宿主铺面（沿留①域写入方）
+
+一轮沿留六项已由二轮消费（WATCHER 注记引一轮快照，简报澄清后续跑）。查库先行：FUN_6f055090 仅 e0252 引用（上游语境 join）、FUN_6f054ed0 零专节。落定谳三件：
+
+- **FUN_6f055090（123 条全形）＝头解析宿主＝[this+8] 起 TGA 头 18 字节直通镜像**（域映射 +8 id 长/+9 色映射类型/+0xA imgtype/+0xB 首索引/+0xD 表长/+0xF 项深/+0x14 w/+0x16 h/+0x18 bpp/+0x19 desc＝一二轮域全对合）；id 段跳过（[this+0x1C]）；色映射类型门（>1 报错 0xf7200080）＋**色映射表装载站闭合**（@tga.cpp:0x51→[this+0x40]）；尾段「bpp==24∧α==8」矛盾头归一（报错 0x8720012e·与 055540 0x8720012d 对偶族）
+- **FUN_6f054ed0（13 条全形）＝像素 buffer getter＝bpp==0x20 自证门**（0xf720007d 码复用注记；e0046-loader 拷贝环真身）
+- **FUN_6f054aa0（30 条全形）＝上下文复位体**（free buffer/流句柄 Storm!253 新观察序号/FUN_6f055600 延伸沿留/色映射表）
+- caller 全谱：FUN_6f055090 恰 5 站（含 e0252 FUN_6f193d20「TGA 路→CTgaTexture」join）；FUN_6f054ed0 恰 4 站（0x6f02fa5a 拷贝环前取指针）
+- **二轮勘正笔**：FUN_6f0551e0 语义精化＝像素数据段文件偏移计算器（头 18＋id＋色映射段；[this+0xD]/[0xF]=表长/项深非宽/维度）
+
+探针 evidence/parsers/probe_tga_loader_head_parse.py 27/27 ALL-GREEN 双跑逐字节同哈希 8e43c8be7f1aca4c24857bcf50dcdca2f8cdb827537d2f70ddaa473f13698dd6（摘要 evidence/summaries/tga-loader-head-parse-20261215.txt）；自纠 3 笔全自身钉值错（prologue 8B D9 钉反 8B CB/5 字节窗钉 6 字节串/Storm!280 猜测钉改实测 Storm!253）。
+
+fetch 两度 TLS 断开（代理与直连均连不上）＝网络瞬态，本地作业不受影响；push 待补。
+
+**沿留（四轮起）**：①FUN_6f055600（复位延伸）与 FUN_6f054aa0 余面②FUN_6f195b50/195900/FUN_6f193d20 语境（CTgaTexture 池对象域）③码 3 黑白/码 4..8 臂 0x6f05504f 落点语义④Storm!253/265/267/269/271 Storm 侧语义（需切桥）⑤arg3≠0 死支候选运行期（他机）⑥e0046 沿留原样（war3.mpq 319 名直取/双后缀消费面）。
+
+验证：27/27 双跑同哈希；纯取证零码零 cargo 面；全量未跑（多窗口令）。
+
 ## 二轮（调度注记续棒）：TGA-ARMS 分发臂六体铺面（沿留①＋②③换证）
 
 按沿留序①铺面。查库先行：七体（FUN_6f055410/0x6f05504f/FUN_6f0552e0/FUN_6f055a20/FUN_6f0551e0/FUN_6f054ed0/FUN_6f055090）均无体级转录在库（仅一轮引用）。落定谳六件：

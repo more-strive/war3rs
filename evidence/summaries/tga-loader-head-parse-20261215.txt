@@ -1,0 +1,29 @@
+PASS FUN_6f055090 线性 123 条 (got 123)
+PASS FUN_6f055090 prologue 55 8B EC 53 8B D9
+PASS 复位体调用站 0x6f055096→FUN_6f054aa0
+PASS Storm!267 流接入站 0x6f05509f
+PASS 18 字节头读入 [this+8] 三站
+PASS id 段零长支 [this+0x1C]:=0
+PASS id 块分配行号 0x44 + [this+0x1C] 写站
+PASS 色映射类型门（>1 报错 0xf7200080）
+PASS 无色映射支 [this+0x40]:=0
+PASS 色映射表装载四站（表长读/行号 0x51/[this+0x40] 写/读表）
+PASS bpp==24∧α==8 矛盾头归一四站（报错 0x8720012e）
+PASS FUN_6f055090 尾 ret 4（返 1）
+PASS FUN_6f054ed0 线性 13 条 (got 13)
+PASS getter [ecx+4] 读 + 报错 0xf720007f
+PASS bpp==0x20 自证门 + 报错 0xf720007d
+PASS FUN_6f054aa0 线性 30 条 (got 30)
+PASS buffer free @tga.cpp:0x1c 双站
+PASS 流句柄释放站 0x6f054ac7（Storm!280 候选 thunk）
+PASS 内部复位延伸站 0x6f054d4→FUN_6f055600（沿留微项）
+PASS 色映射表 free @tga.cpp:0x22 + 清站
+PASS FUN_6f055090 E8 恰 5 站（含 e0252 在库 FUN_6f193d20 join）
+PASS FUN_6f055090 imm32 零
+PASS FUN_6f054ed0 E8 恰 4 站（0x6f02fa5a 拷贝环前取指针 join）
+PASS FUN_6f054ed0 imm32 零
+PASS thunk 0x6f1205e0 → Storm!253（流关闭候选·新观察序号）(got Storm.dll!ordinal 253)
+PASS thunk 0x6f120604 → IAT 0x6f94e5a0 = Storm!267
+PASS IAT 0x6f94e5c8 == Storm!403（一轮对合维持）
+tga-loader-head-parse 探针 27/27 ALL-GREEN
+SHA256:8e43c8be7f1aca4c24857bcf50dcdca2f8cdb827537d2f70ddaa473f13698dd6
