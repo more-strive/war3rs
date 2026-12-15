@@ -14,6 +14,29 @@
 //!
 //! - `FUN_6f77a360`（模型动画步进内部）与 `FUN_6f12e120`（两标量 `a4`/`a5` 物理语义）属增补十三
 //!   待桥复核项：消费侧分别以显式步进回调与原样透传字段承载，不猜其内部逻辑。
+//!
+//! # 岸波模型名上游拼径链（E-0134 增补 AUDIO-EV22①②③＋AUDIO-EV23②③ 消费注记·2026-12-16）
+//!
+//! 本层 [`plan_shore_sprite_entry`]/[`ShoreSpriteCreation`] 的 `model_path` 即上游串列组装载链
+//! 产物；链本体（CWaterDB 行串列组两体）不在本层建模（注记级对齐·零行为）：
+//!
+//! - **装载环（AUDIO-EV22③）**：`Water.slk` 行装载尾段 `FUN_6f719230` 三组环（站 0x6f7193fd/06/
+//!   14/21/3e/52/57/61）→ **行 `+0x184`＝三组计数、`+0x190`＝三组串基（`0x104`/串·`0x208`/组）**
+//!   ＝组序 shoreS/shoreOC/shoreIC。
+//! - **组计数取值体 `FUN_6f6e4e20`（AUDIO-EV22①）**：组 i→Var 列三臂 **`col_Var(i)=23+2i`**
+//!   （shoreSVar/shoreOCVar/shoreICVar）尾跳行 vt 槽 6 整数取值体 `FUN_6f6cf0f0`。
+//! - **组串取值体 `FUN_6f6e4d10`（AUDIO-EV22②）**：`j==-1` 臂→`FUN_6f704ee0(0,计数)` 随机变体
+//!   （MSVCR120!`rand()%range+lo`）；vt 槽 5 `FUN_6f6d0d30` 取 **col 21 `shoreDir`** 前缀；File 列
+//!   **`col_File(i)=22+2i`**（shoreSFile/shoreOCFile/shoreICFile）；尾 **Storm!Ordinal_578**
+//!   （thunk 0x6f1205d4·站 0x6f6e4dd7）组装第 j 个精灵路径。
+//! - **真拼径真形（AUDIO-EV23② 勘误候选）**：fmt 常量 `0x6fa5308c` 字节钉 `b'%s\%s\%s%1d%s\0'`
+//!   （EV22② 引文 `'%s\%s\%s'` 为截写·j 与 `'.mdl'` 为格式消费位）＝真拼径
+//!   **{shoreDir}\{File}\{File}{j}.mdl**（j∈[0,Var)＝Var 列计数即 j 域上界）；旁证常量
+//!   `0x6fa53070`='waterID'／`0x6fa53078`='TerrainArt\Water'。
+//! - **语料可达性（AUDIO-EV23③）**：真形四组 .mdx 全命中（`Shoreline0`/`ShorelineOutsideCorner0`/
+//!   `ShorelineInsideCorner0`→war3.mpq；`OutlandShoreline0`→War3X.mpq）·.mdl 形零命中＝**语料存
+//!   .mdx**；Var=1 边界互证（j=1 零命中）。本层空 `model_path` 跳过＝上游 `[name]==0` 臂；按名
+//!   解析与列位映射见 [`crate::render::terrain_water_table`]。
 
 use crate::render::ribbon::NodeMat3x4;
 use crate::render::terrain_cliff_shadow::decode_block_origin;
@@ -117,7 +140,8 @@ pub struct ShoreSpriteEntry {
 /// 岸波精灵实例化审计记录（`FUN_6f718780` 建实例＋装回调；W18-EV 增补十四勘误②正名）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShoreSpriteCreation {
-    /// 传 `ecx` 进 `FUN_6f12a3c0 → FUN_6f128270` 的真实岸波 MDX 路径（空串跳过）。
+    /// 传 `ecx` 进 `FUN_6f12a3c0 → FUN_6f128270` 的真实岸波 MDX 路径（空串跳过）＝上游串列组
+    /// 装载链产物（模块头拼径链节＝AUDIO-EV22②③/AUDIO-EV23②③ 消费注记）。
     pub model_path: String,
     /// `6f12a3c0(ecx=model_path, status=NULL)` 缺省落回的 `CNullStatus` 全局地址（`0x6fb66e34`）。
     pub null_status_va: u32,

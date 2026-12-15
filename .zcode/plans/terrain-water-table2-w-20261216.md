@@ -36,3 +36,10 @@
 - ①真拼径形岸波精灵装载消费面＝`terrain_water_geom/shore_sprite.rs` 注记级对齐（承载模块在库 680 行·E-0300 增补十三 A–G 形·R45/R46 证据已闭＝后续窗按需）。
 - ②EV22② fmt 截写勘误候选归其档裁定（轮 46 沿留① 原样）。
 - ③Storm!Ordinal_578 内业 0x1503a3f0 令牌拆分语义＝Storm 域按需（原样）；④[0x6fbb81d4] 业务名与指针通道运行期再写＝跨域他机（原样）；⑤CTextureListUndoable 重放槽虚分派面＋FUN_6f72a230/6f7240e0 业务名＝World Editor 域按需（原样）；⑥采样体深内业／警报标签站／AGILE_TYPE_DATA 域值供给／FUN_6f769730 宿主域／+0x3c 列映射（E-0293 未决3）／Storm!590 内部四 caller（E-0221 未决9）／引擎执行级 TR-HARNESS／GetOrAdd MRU 低优／静音带接线归 game_client／E-0151 只登记不领＝原样接转。
+
+## 续刀（轮 49·同窗自任接续，2026-12-16）
+- 避让：ListSessions 全 idle/卸出态无在做刀；git log 本面零落库＝取号轮 49。
+- 消费落位：`crates/war3/src/render/terrain_water_geom/shore_sprite.rs` blob 680→704 行·纯注记零行为＝模块头「岸波模型名上游拼径链」消费节（装载环行 +0x184/+0x190＝AUDIO-EV22③；`col_Var(i)=23+2i`＝EV22①；`col_File(i)=22+2i`＋col 21 shoreDir＋j==-1 随机臂 FUN_6f704ee0＋尾 Storm!Ordinal_578＝EV22②；真拼径 {shoreDir}\{File}\{File}{j}.mdl·fmt 0x6fa5308c 截写勘误候选＝EV23②；四组 .mdx 全命中/.mdl 零命中/Var=1 边界＝EV23③）＋`ShoreSpriteCreation.model_path` 字段注＝上游链产物；查库核验＝链两体在 crates 零承载（本节为首个消费落点）＝e0134.md 消费注记 TERRAIN-WATER-TABLE2-W② 节。
+- 验证（实际输出）：rustfmt --check CLEAN；cargo check -p war3 --lib EXIT=0；render_shore_light_ribb_w17 **5/5**；render_terrain_water_e0300 **11/11**；shore_sprite.rs blob/盘面纯 LF。
+- 登记：e0134.md 消费注记②节／台账轮 49 节／tr-audio 前沿行 1:1（均 BLOBFILE 自 bcdf7388 HEAD blob 纯 LF·显式 --base bcdf7388）＋本记录追记。
+- 沿留移交（轮 50 起）：①R45 消费接口①「行 +0x184/+0x190 串列组布局与列号公式→terrain_water_table.rs 注记级对齐」＝仍开放（本刀零触碰 terrain_water_table.rs）②R45 消费接口②三方向旗 lut_anim.rs 注记引用（行为级已承载＝环绕臂不写旗）＝注记级对齐按需③Storm!578 内业＝Storm 域④FUN_6f6f1c80 域侧＝e0281 窗⑤轮 48 沿留②–④与其余原样接转。
