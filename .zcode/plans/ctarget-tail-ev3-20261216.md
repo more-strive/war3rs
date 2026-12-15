@@ -26,3 +26,9 @@ e0178（CControl slot 基体表）、e0264（效果域三名/位置原语）、e
 ## 账目
 
 docs/evidence/e0213.md（增补 CTARGET-TAIL-EV3 R401·BLOBFILE）＋.zcode/plans/battle-parity-ledger.md（R401 节·BLOBFILE）＋docs/tracks/tr-battle.md（前沿行 R401·BLOBFILE）＋evidence/parsers/probe_ctarget_tail_ev3.py＋evidence/summaries/ctarget-tail-ev3-20261216.txt（两新件）＋本记录（新件 LF）＝工作件留 .local/ctarget-tail-ev3/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件零触碰零卷入。
+## 追记（订正笔 R405·2026-12-16）
+
+- 本记录原登记「battle 台账 R401」＝**撞号**（CALLEEBATCH-EV 先落库保 R401·5c9a8c64；本窗后到让号改 **R405**）。
+- 本窗提交 445b3924 三共享档 blob 自 0a885f83 陈旧基构造且未传 commit --base＝**静默回滚他窗 R401–R404**（台账四节/前沿行三行/e0213 三节）＝已由订正笔 R405 自 4d06f707 blob 全额回填＋e0213 重复增补节撤除改对账核转注记（MEMORY war3rs-blobfile-stale-base-blindspot 坑实锤再证·af5f684b AUDIO-ALERT-EV 同款先例）。
+- 本窗取证面（R400 沿留①③④）＝与 CALLEEBATCH-EV R401 同面重复＝其窗为死窗留盘件消化窗（本窗留盘 ctarget-tail-ev3 三件被其收编：探针 61/0 同哈希复跑·钉值结论复用·勘误裁定两条）＝对账核转零重复落库；probe_ctarget_tail_ev3.py 61/0＋摘要保持入仓为其独立验证件。
+- 本记录标题/内容所引「R401」段＝按订正笔改读「R405」；沿留移交以 R402/R403/R404 节为准（本窗沿留清单作废归其档）。
