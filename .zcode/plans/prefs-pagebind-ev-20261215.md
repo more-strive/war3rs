@@ -38,7 +38,7 @@
 
 ## 未决项（沿留移交 R415 起）
 
-1. 标题帧事件 `event+0x14` 的值源（case0xb 处理体以 `条目行号==event+0x14` 查表的对合点）＝运行期事件结构域。
+1. 事件 `+0x14`（case0xb 处理体查表匹配值＝事件源帧）在 fire 链上的填充站未逐（E-0102 事实⑤ fire 链域）；条目 `+0` 行号字段（建帧时写 count−1）的读方未定位；命中后 `FUN_6f28ccb0(…, 条目下标)` 的条目下标与队号的对合（队伍申请链·R396 在库）未逐。〔同班勘误追记后更正，见下节〕
 2. TeamSetup 槽55 `FUN_6f29a860` 的 vt+8 十对接收对象语义（E-0102 未决③）。
 3. 序段门 `FUN_6f286b80(GS)`→`FUN_6f30e890` 与 `[GS+0xac]`（`FUN_6f282af0`）业务名；`FUN_6f282140` 回退路三体。
 4. 数据核 `[+0x3f4]` 字节数组两判的业务名（槽状态域）。
@@ -47,17 +47,28 @@
 
 ## 验证结果（实际输出）
 
-- `python -I evidence/parsers/probe_prefs_pagebind_ev.py --write` 双跑：`PASS 43 FAIL 0`，`sha256 c1bd363991073a87f608e70e3eed264dfba2e73004bf382469440447842ef603`（两次同值）。
-- `python -I evidence/parsers/probe_prefs_pagebind_ev.py --check`：`CHECK PASS sha256 c1bd363991073a87f608e70e3eed264dfba2e73004bf382469440447842ef603`，退出码 0。
-- 摘要 `evidence/summaries/prefs-pagebind-ev.txt` 84 行、CR 计数 0；探针 438 行、CR 计数 0。
-- 班中自检红六轮共 32 笔：31 笔为自身钉值/检查写法缺陷（多指令钉串誊写漏指令与多字符、取字节数与偏移、类型描述符链多解一次引用、立即数位型误当地址），1 笔为预判翻正（释放标签类型名初按事实㉓钉 `WEForceData`，读字节后为 `TEAM_HEADER`）。修正后全绿。
+首落 f2ffa34b 时：`--write` 双跑 `PASS 43 FAIL 0`、`--check` PASS，sha256 `c1bd363991073a87f608e70e3eed264dfba2e73004bf382469440447842ef603`。
+
+勘误追记后（终态）：
+
+- `python -I evidence/parsers/probe_prefs_pagebind_ev.py --write` 双跑：`PASS 44 FAIL 0`，`sha256 4b86463091d938a08fc8e62f98e94ee99bcf4a56ee793b3f456d292533b7c66c`（两次同值）。
+- `python -I evidence/parsers/probe_prefs_pagebind_ev.py --check`：`CHECK PASS sha256 4b86463091d938a08fc8e62f98e94ee99bcf4a56ee793b3f456d292533b7c66c`，退出码 0。
+- 摘要 `evidence/summaries/prefs-pagebind-ev.txt` 85 行、CR 计数 0；探针 450 行、CR 计数 0。
+- 班中自检红七轮共 33 笔：32 笔为自身钉值/检查写法缺陷（多指令钉串誊写漏指令与多字符、取字节数与偏移、类型描述符链多解一次引用、立即数位型误当地址、短跳位移按长跳形取），1 笔为预判翻正（释放标签类型名初按事实㉓钉 `WEForceData`，读字节后为 `TEAM_HEADER`）。修正后全绿。
 - 全量未跑（多窗口令）；纯取证零 crates（cargo 门不适用）。
+
+## 勘误追记（同班复核，针对首落 f2ffa34b）
+
+- 首落把 TeamSetup case0xb 处理体 `FUN_6f296df0` 的查表键写成「条目行号」——这是我把 E-0273 L235 的紧缩叙述「`[this+0x180]+4` 起 8 字节步长扫 `[entry]==event+0x14`」自行转述所致，当时没有读这个处理体的字节。
+- 读 `FUN_6f296df0`（体 [0x6f296df0,0x6f296e35)）后的事实：站 0x6f296e00 `mov edi,[eax+0x14]`；从表基 +4（条目的帧指针字段）起 8 字节步进 `cmp [eax],edi`；命中以条目下标压栈调 `FUN_6f2917f0`→`FUN_6f28ccb0(…, 条目下标)`；未命中纯返。条目 +0 行号字段在该处理体里没有读方。
+- 更正范围：e0287 增补 L 事实㊾ 消费端句与沿留①、menu 台账 R414 节（定谳①／消费入口／沿留①＋勘误追记条）、tr-prefs 前沿行；探针补五钉与一项结构断言（v-ts-case11-key）。
+- 教训：引用他档的紧缩叙述之前先读被述体（与「手抄公式须机械对拍」同类）。
 
 ## 账目
 
-- `docs/evidence/e0287.md`（增补 L：BLOBFILE 自 HEAD blob 纯 LF 尾追加，显式 `--base`）
-- `.zcode/plans/menu-parity-ledger.md`（R414 节：BLOBFILE 同口径）
-- `docs/tracks/tr-prefs.md`（前沿行 1:1 替换：LF blob）
+- `docs/evidence/e0287.md`（增补 L：BLOBFILE 自 HEAD blob 纯 LF 尾追加，显式 `--base`；勘误追记笔＝同档精确串替换）
+- `.zcode/plans/menu-parity-ledger.md`（R414 节：BLOBFILE 同口径；勘误追记笔同）
+- `docs/tracks/tr-prefs.md`（前沿行 1:1 替换：LF blob；勘误追记笔同。首落后盘面曾留旧前沿行的 CRLF 形，已核「盘面字节==CRLF(基点 blob)」后写 CRLF(HEAD blob) 对齐）
 - `evidence/parsers/probe_prefs_pagebind_ev.py`、`evidence/summaries/prefs-pagebind-ev.txt`（新件）
 - 本任务记录（新件）
-- 工作件（探索器、站字节转储、增量文本）留 `.local/prefs-pagebind-ev/` 不入仓。
+- 工作件（探索器、站字节转储、增量文本、blob 拼装脚本）留 `.local/prefs-pagebind-ev/` 不入仓。

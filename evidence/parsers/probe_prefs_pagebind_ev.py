@@ -187,6 +187,12 @@ PINS = [
     # 同形宿主：装载屏标题链 FUN_6f288840（本档 MENU-E0287-EV2 增补所记体·同一预压栈形）
     ("l-prepush", 0x6F288981, "6a0051d95d08f30f10450833d2b96c75976ff30f110424e833c10900", "push 0; push ecx; fstp [ebp+8]; movss; xor edx,edx; mov ecx,'MasterFont'; movss [esp],xmm0; call FUN_6f324ad0"),
     ("l-setfont", 0x6F28899D, "8b8e6c01000050e8b744e1ff", "mov ecx,[esi+0x16c]; push eax; call FUN_6f09ce60"),
+    # case0xb 处理体 FUN_6f296df0：查表键＝条目帧指针字段 对 event+0x14（同班勘误追记钉）
+    ("h-count", 0x6F296DF6, "8b917c010000", "mov edx,[ecx+0x17c]（表计数）"),
+    ("h-key", 0x6F296E00, "8b7814", "mov edi,[eax+0x14]（匹配值＝event+0x14）"),
+    ("h-base", 0x6F296E07, "8b818001000083c004", "mov eax,[ecx+0x180]; add eax,4（自条目帧指针字段起）"),
+    ("h-loop", 0x6F296E10, "3938740e4683c0083bf272f4", "cmp [eax],edi; je 命中; inc esi; add eax,8; cmp esi,edx; jb"),
+    ("h-hit", 0x6F296E22, "e8c9a9ffff568bc8e8815effff", "call FUN_6f2917f0; push esi（条目下标）; mov ecx,eax; call FUN_6f28ccb0"),
     # 面③ 清除对偶 FUN_6f28d070
     ("x-count", 0x6F28D077, "8b9e7c010000", "mov ebx,[esi+0x17c]"),
     ("x-unreg", 0x6F28D087, "6a00566a0b8b4cf904e88b1fe3ff", "push 0; push esi; push 0xb; mov ecx,[ecx+edi*8+4]; call FUN_6f0bf020（反注册）"),
@@ -376,6 +382,12 @@ check("v-tf-rtti", rtti(TF_VT)[1] == b".?AVCTextFrame@@", "CTextFrame vftable 0x
 jt = struct.unpack("<12I", read_bytes(0x6F296C70, 48))
 check("v-ts-jt", jt[11] == 0x6F296C5F and jt[10] == 0x6F296C65 and read_bytes(0x6F296BB9, 16) == bytes.fromhex("83fa0b0f87a3000000ff2495706c296f"), "TeamSetup 槽3：cmp edx,0xb; ja 出口; jmp [edx*4+0x6f296c70]·case0xb→0x6f296c5f（case0xa 与越界同落出口 0x6f296c65）")
 check("v-ts-case11", read_bytes(0x6F296C5F, 6) == b"\x50\xe8\x8b\x01\x00\x00" and rel(0x6F296C60) == 0x6F296DF0, "case0xb 臂 push eax(event)→call FUN_6f296df0（线性查行选中·E-0273）")
+check(
+    "v-ts-case11-key",
+    rel(0x6F296E22) == 0x6F2917F0 and rel(0x6F296E2A) == 0x6F28CCB0 and jcc(0x6F296E12, 1) == 0x6F296E22 and jcc(0x6F296E1A, 1) == 0x6F296E10
+    and read_bytes(0x6F296E1F, 3) == b"\xc2\x04\x00" and read_bytes(0x6F296E0D, 3) == b"\x83\xc0\x04",
+    "查表键＝条目帧指针字段（表基+4 起 8 字节步进）对 event+0x14；命中以条目下标调 FUN_6f28ccb0；未命中纯返（条目 +0 行号字段本处理体零读）",
+)
 
 # ---------- 面⑥ 常量 ----------
 lines.append("")

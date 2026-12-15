@@ -1,4 +1,4 @@
-sha256 c1bd363991073a87f608e70e3eed264dfba2e73004bf382469440447842ef603
+sha256 4b86463091d938a08fc8e62f98e94ee99bcf4a56ee793b3f456d292533b7c66c
 == 基准 ==
 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 PASS base-sha 
@@ -65,6 +65,7 @@ PASS v-ts-layout CTeamSetup +0xb4 布局虚表 0x6f979f5c（ctor 站 0x6f2890bc�
 PASS v-tf-rtti CTextFrame vftable 0x6f95b050 RTTI
 PASS v-ts-jt TeamSetup 槽3：cmp edx,0xb; ja 出口; jmp [edx*4+0x6f296c70]·case0xb→0x6f296c5f（case0xa 与越界同落出口 0x6f296c65）
 PASS v-ts-case11 case0xb 臂 push eax(event)→call FUN_6f296df0（线性查行选中·E-0273）
+PASS v-ts-case11-key 查表键＝条目帧指针字段（表基+4 起 8 字节步进）对 event+0x14；命中以条目下标调 FUN_6f28ccb0；未命中纯返（条目 +0 行号字段本处理体零读）
 
 == 面⑥ 常量（串／浮点／色） ==
 PASS k-strs 0x6f979f8c='ChatroomHeaders' 0x6f979f9c='COLON_OBSERVERS' 0x6f979fac='TEAM_FORMAT' 0x6f97756c='MasterFont' 0x6f95b188='CTextFrame.cpp'
@@ -79,6 +80,6 @@ PASS g-single FUN_6f2821e0=[0x6fbe4fe0]（GS）／FUN_6f2821f0=[0x6fbe5358]（�
 PASS g-hide-show 槽52 FUN_6f09a320：[+0xb0] 位0 已置即返，否则 or 1／槽53 FUN_6f09d450：位0 未置即返，否则 and ~1（E-0169 位0 自隐藏）
 
 == 字节钉值 ==
-PASS pins 89 钉全符
+PASS pins 94 钉全符
 
-PASS 43 FAIL 0
+PASS 44 FAIL 0
