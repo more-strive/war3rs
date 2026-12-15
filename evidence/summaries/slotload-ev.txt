@@ -1,0 +1,79 @@
+sha256 c61317e6af156bf9cb4d4f2f9cbaa034f2e7b3bdf4cbc91203ee9995ab69b128
+== 基准 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS base-sha 
+
+== 面② GS+0x28 写站 ==
+PASS f2-rebuild-clr 0x6f282bae mov byte[gs+0x28],0
+PASS f2-rebuild-or1 0x6f282bbe or byte[gs+0x28],al
+PASS f2-rebuild-or2 0x6f282bda or byte[gs+0x28],al
+PASS f2-src-b0 FUN_6f281be0 and eax,0x100000
+PASS f2-src-b1 FUN_6f281c00 and eax,0x200000
+PASS f2-w3i-relay 0x6f1c61d3 (f&0x20<<2|f&0x40)<<14 → or [session+0x38]
+PASS f2-ec0-word 0x6f281f42 mov [gs+0x28],al←param+0x10
+PASS f2-ec0-word2 0x6f281f48 mov [gs+0x29],al←param+0x11
+PASS f2-apply-word 0x6f2827d1 mov word[ebx+0x28],ax
+PASS f2-r-bit0 FUN_6f282ad0 movzx[ecx+0x28]&1
+PASS f2-r-bit1 FUN_6f282ae0 movzx[ecx+0x28]&2
+byte28-census note: 全 .text byte disp8=0x28 写站以 probe_e0250e_bodies --fieldscan 口径转录=29 站；GS 域实写站=REBUILD 三站(0x6f282bae/bbe/bda)+FUN_6f281ec0 word 两站(0x6f281f42/0x6f281f48)+FUN_6f282510 word 一站(0x6f2827d1)；其余 24 站容器均非三单例域（0x6f2f/0x6f30/0x6f7a/0x6f80/0x6f83/0x6f87 带）
+FUN_6f282ad0(bit0 读)E8 callers: 0x6f2810df 0x6f281d0c 0x6f282ed1 0x6f285d54 0x6f286723 0x6f287474 0x6f29998b
+FUN_6f282ae0(bit1 读)E8 callers: 0x6f281960 0x6f2829c4 0x6f282bf7 0x6f282cf3 0x6f282ef3 0x6f282f0c 0x6f282f55 0x6f283cc7 0x6f283cf6 0x6f285ce4 0x6f285d20 0x6f2860ae 0x6f2861f3 0x6f2862ff 0x6f286533 0x6f29d0c5
+PASS f2-readers-live 两位读器均有 caller
+
+== 面③ CGameWar3+0x54/+0x44 计数域 ==
+PASS f3-ctor-44 0x6f1bac42 mov [cw3+0x44],0xc
+PASS f3-ctor-54 0x6f1bac63 mov [cw3+0x54],0x10
+PASS f3-ctor-48 0x6f1bac49 mov [cw3+0x48],0
+PASS f3-ctor-4c 0x6f1bac50 mov [cw3+0x4c],0
+PASS f3-ctor-50 0x6f1bac57 mov [cw3+0x50],0xc
+PASS f3-reset-44 0x6f1ca21a reset mov [cw3+0x44],0
+PASS f3-reset-48 0x6f1ca221 reset mov [cw3+0x48],0
+PASS f3-reset-50 0x6f1ca213 reset mov [cw3+0x50],0xc
+PASS f3-no-24-writer 全 .text mov [reg+0x54],0x18 写站=0
+PASS f3-gs-fill-const 0x6f975750 xmm 填充常量={0xc,0xc,0xc,0xc}
+PASS f3-gs-fill-span GS ctor +0x44 起六笔 movdqu（+0x44..+0xA3=24 dword 0xc 合域）
+PASS f282d40-gate FUN_6f282d40 cmp eax,[cw3+0x44]
+PASS f3-tgs-54 0x6f28233b mov [tgs+0x54],ebx(=栈参)
+PASS f3-tgs-loader FUN_6f281520=TGS ctor 装载器（alloc 0x58/ctor 6f27ee20）
+PASS f3-hostflow-48 0x6f28305b mov [cw3+0x48],eax=req[0x9c]
+
+== 面① 槽对象域写方 ==
+PASS f1-init4-callers FUN_6f2387b0(四域 init +0x25c/+0x264/+0x278/+0x29c)E8 callers=0x6f2467b1 0x6f247bd8
+PASS f1-init4-29c 0x6f2389ba mov [player+0x29c],eax（域内 +0x29c 唯一活写站）
+PASS f1-dead-1cd4e0 E8/E9/dword 三通道零引用
+PASS f1-dead-1cd500 E8/E9/dword 三通道零引用
+PASS f1-dead-1c8690 E8/E9/dword 三通道零引用
+PASS f1-dead-286fc0 E8/E9/dword 三通道零引用
+PASS f1-dead-1cc050 E8/E9/dword 三通道零引用
+PASS f1-live-1cc390 FUN_6f1cc390(+0x25c 写)唯一 E8 caller 0x6f1c813b∈FUN_6f1c7fe0
+PASS f1-loader-body FUN_6f24d110 mov [ecx+0x30],bl（槽号字节写站）
+FUN_6f24d110 E8 callers: 0x6f1ca491 0x6f1ca4c8
+PASS f1-loader-callers 载入原语恰 2 站（FUN_6f1ca1e0 双段）
+PASS f1-vt-slot15 CPlayerWar3 vftable slot15=FUN_6f249400(三域 setter)
+PASS f1-vt-slot30 CPlayerWar3 vftable slot30=FUN_6f2491f0(race=0x60/team=-1)
+PASS f1-teammap-callers FUN_6f1c9bb0(+0x278 写)E8 callers=0x6f1c8216 0x6f2825f2 0x6f282885
+
+== 面④ Open 槽行显示域 ==
+PASS f4-no-color-write FUN_6f29cfe0 体零色 setter 调用（Open 行无专属色显示）
+PASS f4-hide-six vt+0xd0 HIDE 站=0x6f29d0ea,0x6f29d169,0x6f29d177,0x6f29d185,0x6f29d193,0x6f29d1a1（下载值 1+五控件 5）
+PASS f4-show-five vt+0xd4 SHOW 站=0x6f29d101,0x6f29d10f,0x6f29d11d,0x6f29d12b,0x6f29d139（下载值条件 1+四控件）
+PASS f4-kindmap FUN_6f28d390 槽型映射头
+PASS f4-allowedit FUN_6f2820b0 mov eax,[gs+0xc]
+
+== 面⑤ 会话请求链 ==
+PASS f5-thunk FUN_6f2833f0=jmp 0x6f842600
+PASS f5-count-gate 0x6f842692 mov eax,[req+0x9c];[out+0xb0],eax;dec;cmp 0xf;ja fail
+PASS f5-copy-flags 0x6f8426b0 mov esi,1（过门返 1）
+PASS f5-req540-callers FUN_6f283540 E8 callers=0x6f2813bb 0x6f28337f 0x6f2c3233
+FUN_6f2833f0(thunk) E8 callers: 0x6f280391 0x6f283742 0x6f2857bb 0x6f285838 0x6f287120
+PASS f5-thunk-callers 
+FUN_6f283320 E8 callers (22 站): 0x6f1c732e 0x6f1c74ec 0x6f283f0a 0x6f284099 0x6f2cb2ea 0x6f2cb481 0x6f2cb60a 0x6f2cb7a1 0x6f2cb92a 0x6f2cbac1 0x6f2cbc4a 0x6f2cbde1 0x6f2cbf6a 0x6f2cc101 0x6f2cc28a 0x6f2cc421 0x6f2ccb1b 0x6f2cd198 0x6f2cd3df 0x6f2cd9ce 0x6f39f61a 0x6f39f7b1
+FUN_6f283320 caller 容器: 0x6f1c71c0<-0x6f1c732e,0x6f1c74ec 0x6f283e00<-0x6f283f0a,0x6f284099 0x6f2cb1e0<-0x6f2cb2ea,0x6f2cb481 0x6f2cb500<-0x6f2cb60a,0x6f2cb7a1 0x6f2cb820<-0x6f2cb92a,0x6f2cbac1 0x6f2cbb40<-0x6f2cbc4a,0x6f2cbde1 0x6f2cbe60<-0x6f2cbf6a,0x6f2cc101 0x6f2cc180<-0x6f2cc28a,0x6f2cc421 0x6f2cc9f0<-0x6f2ccb1b 0x6f2cd000<-0x6f2cd198 0x6f2cd2e0<-0x6f2cd3df 0x6f2cd6f0<-0x6f2cd9ce 0x6f39f510<-0x6f39f61a,0x6f39f7b1
+PASS f5-c320-count FUN_6f283320 caller 22 站
+PASS f5-apply-caller FUN_6f282510 唯一 caller=FUN_6f280690 0x6f280b67
+PASS f5-gs-store FUN_6f281460 mov [0x6fbe4fe0],esi（GS=CNetGlueGameSetup 单例站）
+PASS f5-tgs-store FUN_6f281520 mov [0x6fbe4fe4],esi（TGS 单例站）
+PASS f5-cw3-store FUN_6f282fc0 mov [0x6fbe4238],edi（CGameWar3 单例站）
+PASS f5-getter FUN_6f2821e0 mov eax,[0x6fbe4fe0]（REBUILD this=GS）
+
+PASS 57 FAIL 0
