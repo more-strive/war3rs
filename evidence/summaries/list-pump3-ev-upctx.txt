@@ -1,0 +1,31 @@
+[PASS] p0_game_dll_sha256  e04d1716603c075e
+
+## Q1 转发对簇上游触发面（R405 沿留①）
+[PASS] q1_fwd6_shape  六转发器（0x6f296af5/afe/b07/b10/b19/b22·各 9B `e8 rel32; 5d; c2 04 00`）→{0x6f298e30/0x6f298f50/0x6f298560/0x6f296d40/0x6f298ec0/0x6f296060} 全对
+[PASS] q1_fwd_text_table  .text 函数指针表 [0x6f296b34..0x6f296b4c) 六值＝{af5,b07,afe,b10,b19,b22}（表基=首条目址·零直接 dword 引用＝经 jmp disp32 间接消费）
+[PASS] q1_dispatch6_body  六路分发体 0x6f296ae0（CC run [0x6f296ad4..e0) 12B 前置·head push ebp@ae0/mov edx,[ebp+8]@ae3/mov eax,[edx+8]@ae6/cmp eax,5@ae9/ja@aec/jmp [eax*4+0x6f296b34]@aee）＝栈参 [arg+8] 模式号 0..5 六路分发＝**CPlayerSlot vt 0x6f979b94 slot3 事件分发体**（唯一 .rdata 安装 0x6f979ba0＝vt+0x0c·COL RTTI 解码·邻条 0x6f056af0/0x6f0991f0 佐证主表）；零 E8 caller＝纯虚槽面·上游＝槽对象 slot3 虚调用者（走查/泵域沿留）＝face① 闭合到虚槽安装面
+[PASS] q1_sub_dispatchers  分发目标族＝双 Dispatcher 同形：0x6f298560（[[this+0x1a4]+0x1f0] 模式 0..4→jmp [0x6f2985f0]·界内 7 call 含 S6 门 0x6f30e890 join）／0x6f296d40（[[this+0x1c0]+0x1f0] 模式 0..5→jmp [0x6f296dd8]·界内 8 call 含 S6 门）＝页模式分发族（0x6f298e30 界内 call 0x6f29cfe0 行名显隐门体 join·0x6f298f50 界内 vt [eax+0x148]×2＋0x6f30e890）
+
+## Q2 置旗族 b7xx 真站谱＋slot14-24 安装面（R405 沿留②）
+[PASS] q2_b7xx_true_sites  b7xx 置旗族六体全 .text E8 站谱＝R405 六臂（0x6f2976ed/70f/720/731/742/753·slot21 本体区）＋新两站（0x6f28c085∈FUN_6f28be80 bodies 权威·E-0169 slot87 在档 R400 已钉／0x6f297bb4∈fn 0x6f297b80 packed claim）＝恰 8 站
+[PASS] q2_slot21_extent_correction  R405 勘正候选＝基 slot21 0x6f297690 extent [..0x6f2978a1) 线性越界（0x6f29782f=0xCC·fn 0x6f297830 独立体·bodies 名册自有 [+0x210]=1@0x6f297889 在案）＝slot21 真尾 ≤0x6f29782f 不定谳沿留（slot21 ret 尾非 CC 或线性失步＝extent 法在该区失效）；六臂站 0x6f2976ed..0x6f297753 <0x6f29782f＝slot21 本体判断维持（cmp 0x205 键码链 ja 0x6f2976fc 后臂区）
+[PASS] q2_slot14_24_values  基类 CListBoxWar3 vt slot14-24 十一值全表（0x6f0bec20/0x6f0bedf0/0x6f0bedb0/0x6f09ba50/0x6f09ba30/0x6f297b00/0x6f09b7e0/0x6f297690/0x6f297940/0x6f09b9d0/0x6f09b9a0·六直装类全表 diff 零覆写＝同值沿承）
+[PASS] q2_slot19_body  slot19＝0x6f297b00＝滚动条守卫臂（[this+0x238] 滚动条槽读＋[sb+0xb0]&3 域A 位守卫·e0169 增补二 门序 join）＋call 0x6f0ab3b0×2；四表安装（slot19 +0x4c＝CListBoxWar3/CBattleNetUserListBox/CBattleNetNewsBox/CBattleNetFriendsListBox·COL RTTI 解码）
+[PASS] q2_slot22_tailjump  slot22＝0x6f297940＝`mov eax,[this]; pop ebp; jmp [eax+0x54]` 尾跳 slot21 同体（e0059『slot14-24 同形纯尾跳族』列表族对应面）·四表安装同 slot19 族
+[PASS] q2_0x6f0ab3b0  0x6f0ab3b0＝[this+0x1f0] f32 比较原语（movss/comiss 形·extent [..0x6f0ab41a) 106B·零 .rdata 引用·全 .text E8 恰 72 站全域共用＝含 slot-71 布流段 0x6f28e5ad/0x6f28e76d/0x6f28e863 等六站＋set 族带＋HUD 带＋slot19 双站 0x6f297b37/0x6f297b5a）
+[PASS] q2_slot30_thunk  0x6f297b70＝COptionsMenu vt 0x6f9792ac+0x78（slot30）jmp-thunk→0x6f29b650（83B·CC run [0x6f297b75..7f)·零 E8 零 ref＝slot30 纯虚槽面·push 0x15/0/2 构造形）；后邻体 fn 0x6f297b80（packed 无 CC 前缀·sane 序言）＝0x6f297bb4 站容器
+
+## Q3 两间接寻址面（R405 沿留③）
+[PASS] q3_0x6f56b6f0  0x6f56b6f0＝真起点勘正（R405 0x6f56b6fc 为体内站址非起点·head `jmp 0x6f56b6f7` 条件跳过＋call 0x6f044150）·extent [..0x6f56b7c3)·界内 vt 混调（[eax+0x114] slot69/[eax+0x11c] slot71＝World-27 站 0x6f56b73e 宿主/[eax+0x360]/[edx+0x358]＋call 0x6f044150/0x6f667a80/0x6f511f10/0x6f46f440/0x6f3cdc00/0x6f483a10/0x6f46e090＝unit/ability 带）＝unit/ability 域宿主·间接寻址面维持；**R405 'BuildingAngle' 归属撤回**（rdata 0x6f970bc0 imm 站 {0x6f20a72f,0x6f22f390,0x6f56e944,0x6f5b9b7f} 全在界外）
+[PASS] q3_0x6f573b10  0x6f573b10（extent [..0x6f573c02)·界内 call 0x6f3cac90/0x6f3cb090/0x6f3cc380/0x6f3cc960/0x6f3cca20/0x6f3ccd30＝0x6f3c HUD 带＋0x6f48a960/0x6f48ae60/0x6f48c9d0/0x6f48cbe0/0x6f48cde0＝0x6f48 带＋0x6f3f7410/0x6f04d150）←0x6f573c02 微壳（29B 单 call·零 ref 零 E8）＝间接链双层；R405『自递归』措辞精化＝站 0x6f573c14∈0x6f573c02 壳体内（非本体自递归·壳对本体单 call）＝间接寻址面维持·业务名不可定谳沿留
+
+## Q4 0x6f0a9390 全形＋32 站语境（R405 沿留④）
+[PASS] q4_primitive_fullform  0x6f0a9390 全形（70B·extent [..0x6f0a93d6)）＝[this+0x200]=arg0／[this+0x210]=[arg1]／[this+0x214]=[arg1+4]（计数+双旗自出参块 deref）＋call 0x6f0a93e0 尾处理＋push 1; lea ecx,[this+0xb4]; call 0x6f0bd630（+0xb4 域通知）＋**[this+0x23c]=1 重建旗**（CMapList slot11 门读同域·e0169 增补三 join）＋ret 8＝**计数+双旗+重建旗批量装载原语**
+[PASS] q4_primitive_callers  32 站复验·CC-claim 容器 8 个＝['0x6f0b4f0b', '0x6f0b5d1e', '0x6f292acc', '0x6f293484', '0x6f294ac0', '0x6f299b76', '0x6f37f384', '0x6f39cbfd']（0x6f293484×3 站/0x6f294ac0×2/0x6f37f384×2/0x6f39cbfd×2 重复宿主）；余站 packed 照录（真起点无 CC 前缀·弱 claim 不登记）
+    域分布小结＝引擎带（0x6f0b4f0b/0x6f0b5d1e）＋set 族带（0x6f292acc/0x6f293484/0x6f294ac0/0x6f299b76）＋HUD 带（0x6f37f384/0x6f39cbfd·邻 CLeaderboardListBoxItem slot69 0x6f39ca70·e0223 join／0x6f3bf707 邻 CMultiboardListBoxElement ctor 0x6f3bf490·e0223 join）＝计数+双旗+重建旗原语为 set 族与 HUD 行项族共尾。
+
+## Q5 照录（R405 沿留⑤＋SLOT-LOAD-EV2 R404 沿留①-④）
+    ⑤World 带宿主体级转录＝对局线域所有权·按需未启动（27 站业务名表已 R405 全表在档）。
+    R404 沿留①-④（FUN_6f284120/FUN_6f2cc9f0/6f2d0aa0/6f2dd550 业务名／FUN_6f280690 栈参逐槽数组）＝slotload 域所有权·原样照录本窗不深取。
+
+总计 16 检查，FAIL=0

@@ -1,0 +1,8 @@
+# LIST-PUMP3-EV 转发对簇上游＋置旗族真站谱续取证窗（menu 台账 R408）
+
+- **窗口**：菜单线纯取证窗（2026-12-15）；WATCHER 续棒令＝消费 menu 台账 R405 沿留①②③④（⑤World 体级转录＝对局线域按需照录不启动；SLOT-LOAD-EV2 R404 沿留①-④原样照录）。开工 HEAD 现读 d67b1ba7（本窗 R405）；fetch 双路断（代理 TLS＋直连超时）；班中 HEAD 五度前移（AUDIO-EV15/16/18·SLOT-LOAD-EV3/EV4·PLATFORM-EV 等他窗线）＝R406/R407 被 SLOT-LOAD-EV3/EV4 先落＝五度让号取 R408，落库前以当轮 HEAD 重建 blob。
+- **目标**：①小转发对 0x6f296b19/0x6f296b22 上游触发面②置旗族 b7xx 真站谱＋slot14-24 安装对应面＋两站容器定界③两间接寻址面业务名④0x6f0a9390 全 32 站逐站语境。
+- **证据 ID/资源依赖**：E-0169（增补三/四/五＝R400/R401/R405 既有面·本窗增补六）；E-0169 slot87（FUN_6f28be80 在档）；e0169 增补二（[sb+0xb0]&3 门序 join）；E-0059（slot14-24 同形纯尾跳族 join）；e0223（CLeaderboardListBoxItem 0x6f39ca70/CMultiboardListBoxElement 0x6f3bf490 join）；E-0310/E-0240（unit 域 join 语境）；SLOT-LOAD-EV2 R404（0x6f29cfe0 行名显隐门体 join）；E-0109（S6 门 0x6f30e890/CPlayerSlot 槽域语境）；MENU-EV24 R210（0x6f292270 join 沿承）。语料＝testdata Game.dll（sha256 e04d1716…0c3a 动前核符）。零 REA job（桥冷＝零桥 capstone 通道，probe_list_pump2_ev_wsctx.py 同族骨架）。
+- **实现范围**：纯取证零行为码。探针 `evidence/parsers/probe_list_pump3_ev_upctx.py` 16 检查 → 摘要 `evidence/summaries/list-pump3-ev-upctx.txt`（--write/--check 双跑同哈希）；工作件（recon1-7/dbg）留 `.local/list-pump3-ev/` 不入仓。
+- **未决项**（沿留移交 R407 起）：见台账 R406 节沿留段。
+- **验证结果**：探针 --write 16/16 PASS 落摘要＋--check 双跑同哈希 b30a7c89…26c0（哈希见台账 R408 节）；纯取证零 crates（cargo 门不适用）；全量未跑（多窗口令）。自纠 6 笔全自身钉值缺陷（首轮 4 红＝分发体起点误钉 CC run 内 0x6f296adc→真起点 0x6f296ae0／0x6f296d40 头索引 [2]→[3]／0x6f29782f slice 索引误读 0x45→file-offset 口径 0xCC／「0x6f0ab3b0 slot 族专属」被 72 站普查翻正；二轮 2 笔＝heredoc `\\xcc` 转义致替换未生效改 Edit 工具／分发体 vt 安装（CPlayerSlot slot3）发现后槽条目断言 rd(vt 基)→rd(条目址)）＝「自检红先核自己钉值」先例续证。Codex 区分条款在档（无 R 号/E-ID 短句形态提交与 M 集零触碰）。
