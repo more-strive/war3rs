@@ -1,0 +1,63 @@
+PASS 源文件锚 0x6f9564f8 == 'tga.cpp' (got 'tga.cpp')
+PASS FUN_6f0549c0 线性 62 条 (got 62)
+PASS FUN_6f0549c0 prologue 55 8B EC 56
+PASS 格式码报错站 push 0xf7200083 @0x6f0549da
+PASS 分配/释放行号锚 0x141/0x145 双站
+PASS 装载核调用站 0x6f054a3f→FUN_6f0548c0
+PASS desc 低4位支站 0x6f0549f3→FUN_6f055540
+PASS [this+4]=新 buffer 站 0x6f054a58
+PASS FUN_6f0549c0 尾 ret 4
+PASS 分配公式 sar3→inc→imul 三站 (ceil(bpp/8)+1)*w*h
+PASS FUN_6f0548c0 线性 94 条 (got 94)
+PASS α=0xFF 预填站 mov byte [edi],0xFF @0x6f054986 (C6 07 FF)
+PASS α=0xFF 站助记复核
+PASS or al,8 + mov [esi+0x18] 尾段字节 @0x6f054996 (0C 08 C6 46)
+PASS 尾段 desc|8 @0x6f054996 + bpp:=0x20 @0x6f054998
+PASS [this+0x3C]=w*h*4 站 (shl 2 @0x6f0549a7)
+PASS memmove 间接调用 FF 15 6C E4 94 6F 双支同址
+PASS FUN_6f0548c0 尾 ret 0xC (三栈参)
+PASS FUN_6f054e90=[ecx+4] 校验 + 报错 0xf720007f (7 条)
+PASS FUN_6f055540 线性 76 条 (got 76)
+PASS 低4位==0∧bpp==0x18 门 + 报错 0x8720012d
+PASS α 深度≠8 报错 0xf7200082
+PASS bpp-=8 站 @0x6f05559a (80 46 18 F8)
+PASS desc 低4位清 0 站 (and cl,0xF0 → [esi+0x19])
+PASS 剥离 memmove 站 @0x6f0555cb call [0x6f94e46c]
+PASS 剥离循环步进 src+=bytes'/dst+=bytes'+1 尾三站
+PASS FUN_6f055340 线性 80 条 (got 80)
+PASS arg1 位0 扩容旗门 @0x6f055343
+PASS 行号锚 0xe4 @tga.cpp:228
+PASS 分配 w*h*(bytes+ebx) 合成站 (imul esi,ebx → add esi,eax)
+PASS [this+4]=新 buffer @0x6f0553b8
+PASS 流读取站 0x6f0553da→Storm!269 thunk
+PASS 装载站 0x6f0553fd→FUN_6f0548c0
+PASS 旗 0 字节窗 push 0;add ecx,edx;push ecx;push edx;mov edi,ecx
+PASS FUN_6f055410 站 0x6f055525 前窗与 FUN_6f055340 逐字节同构
+PASS LUT 0x6f055078 十二路 = [0,1,2,3,5,5,5,5,5,1,4,3]
+PASS 跳转表 0x6f055060 六有效项
+PASS 码 0 臂报错 0xf7200078
+PASS 码 3,11 臂报错 0xf720007a
+PASS 码 1,9 门败报错 0xf7200084
+PASS 分发器 [esi]==0 报错 0xf720007e
+PASS FUN_6f0549c0 E8 恰 3 站 {0x6f02fa45,0x6f195a32,0x6f6f039a}
+PASS FUN_6f0549c0 imm32 零引用
+PASS FUN_6f0548c0 E8 恰 3 站 {0x6f054a3f,0x6f0553fd,0x6f055525}
+PASS FUN_6f0548c0 imm32 零引用
+PASS FUN_6f055540 恰 1 站 0x6f0549f3 + imm32 零
+PASS FUN_6f0551e0 非 thunk（prologue push esi）
+PASS 站 0x6f02fa45 旗字节窗 6a 00 8d 4d ac
+PASS 站 0x6f195a32 旗字节窗 6a 00 8d 8d a8 fe ff ff
+PASS 站 0x6f6f039a 旗字节窗 6a 00 8d 4d ac
+PASS IAT 0x6f94e46c == MSVCR120.dll!memmove (got MSVCR120.dll!memmove)
+PASS IAT 0x6f94e674 == Storm.dll!ordinal 465 (got Storm.dll!ordinal 465)
+PASS IAT 0x6f94e678 == Storm.dll!ordinal 401 (got Storm.dll!ordinal 401)
+PASS IAT 0x6f94e5c8 == Storm.dll!ordinal 403 (got Storm.dll!ordinal 403)
+PASS IAT 0x6f94e72c == Storm.dll!ordinal 271 (got Storm.dll!ordinal 271)
+PASS IAT 0x6f94e728 == Storm.dll!ordinal 269 (got Storm.dll!ordinal 269)
+PASS thunk 0x6f120622 = jmp dword ptr [0x6f94e674] (FF 25 绝对间接形)
+PASS thunk 0x6f120628 = jmp dword ptr [0x6f94e678] (FF 25 绝对间接形)
+PASS thunk 0x6f1205ce = jmp dword ptr [0x6f94e5c8] (FF 25 绝对间接形)
+PASS thunk 0x6f12072a = jmp dword ptr [0x6f94e72c] (FF 25 绝对间接形)
+PASS thunk 0x6f120724 = jmp dword ptr [0x6f94e728] (FF 25 绝对间接形)
+tga-loader-alpha-host 探针 61/61 ALL-GREEN
+SHA256:3c35c07a0d955324b18fe498c7085561534e9676af1c49610784103eadad5d7d
