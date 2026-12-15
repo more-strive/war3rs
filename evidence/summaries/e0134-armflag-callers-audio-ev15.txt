@@ -1,0 +1,46 @@
+S0 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a／War3.exe 487622dfee2dcdb9…5e0f2／Storm.dll f8f519cfaa6275a5…e63eb（三哈希门全过）。
+
+S1 FUN_6f76e630 全引擎恰 16 站（find_calls 对齐 E8；逐站宿主＝55 8B EC 序言回溯＋线性解码恰落站双校验）：〔勘正注记一＝R36 各档「0x6f67d290 宿主×10」应读 ×9，本表 16 站计数为准〕
+  0x6f3638aa ∈ FUN_6f363830  (call 0x6f76e630)
+  0x6f366764 ∈ FUN_6f3655d0  (call 0x6f76e630)
+  0x6f36dabd ∈ FUN_6f36da30  (call 0x6f76e630)
+  0x6f6320fd ∈ FUN_6f6320b0  (call 0x6f76e630)
+  0x6f650227 ∈ FUN_6f650050  (call 0x6f76e630)
+  0x6f67d501 ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f67d547 ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f67d58a ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f67d5dc ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f67d7f1 ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f67d837 ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f67d87d ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f67d9fa ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f67da49 ∈ FUN_6f67d290  (call 0x6f76e630)
+  0x6f680333 ∈ FUN_6f680220  (call 0x6f76e630)
+  0x6f76472e ∈ FUN_6f7646d0  (call 0x6f76e630)
+
+S2 七宿主事实卡（体界 ret+cc 规则；RTTI＝宿主 VA 全 .rdata/.data 指针出现→回溯 vftable→COL 类型描述符名）：
+  FUN_6f363830 体界 [0x6f363830,0x6f363d39) 尺寸 0x509；E8 直调 4 站 {0x6f36dfff,0x6f37700f,0x6f38b927,0x6f38b9a4}；RTTI 无虚表引用（纯函数）
+  FUN_6f3655d0 体界 [0x6f3655d0,0x6f366a54) 尺寸 0x1484；E8 直调 1 站 {0x6f366a3d}；RTTI 无虚表引用（纯函数）
+  FUN_6f36da30 体界 [0x6f36da30,0x6f36e00d) 尺寸 0x5dd；E8 直调 1 站 {0x6f36e43d}；RTTI 无虚表引用（纯函数）
+  FUN_6f6320b0 体界 [0x6f6320b0,0x6f63213a) 尺寸 0x8a；E8 直调 34 站 {0x6f1da039,0x6f1da064,0x6f1e32c3,0x6f1f0d89,0x6f1f0db4,0x6f3eac7e,0x6f3ead2e,0x6f3ebb21,0x6f3ecae3,0x6f417af1,0x6f4ac6af,0x6f4d19bb}；RTTI 无虚表引用（纯函数）
+  FUN_6f650050 体界 [0x6f650050,0x6f650b05) 尺寸 0xab5；E8 直调 0 站 {}；RTTI vftable 0x6fa4a704 .?AVCUnit@@ slot+0xe4
+  FUN_6f67d290 体界 [0x6f67d290,0x6f67da9f) 尺寸 0x80f；E8 直调 1 站 {0x6f65009f}；RTTI 无虚表引用（纯函数）
+  FUN_6f680220 体界 [0x6f680220,0x6f68037f) 尺寸 0x15f；E8 直调 2 站 {0x6f370a5c,0x6f67aa7e}；RTTI 无虚表引用（纯函数）
+  RTTI 精断：FUN_6f650050＝CUnit vftable 0x6fa4a704 槽 +0xe4（e0264 L242/250 槽位勘误行「0x6f650050 实占 +0xe4·out=+0x280>>1&1」join）；FUN_6f67a920＝同 vftable 槽 +0x180（e0250 L880 放置体 FUN_6f635de0 直接调用方 6 之第 2 join）。
+
+S3 e0264 未决 R3 负侧三通道闭：FUN_6f650050（CUnit vt+0xe4）E8 直调 0／E9 尾跳 0／全节 4 字节 imm32 恰 1＝虚表槽 0x6fa4a7e8 自身＝静态纯虚槽（全引擎仅经 CUnit 虚表分派；负结论两通道（直调零＋尾跳零）成立，函数指针接线零；运行期分派调用面归运行期他机纪律；R3 消费接口＝e0264.md 增补注记同轮落档）。
+
+S4 FUN_6f67d290（单位可行走覆载多点采样体，0x80f B）九站站后首指令钉＝同构采样模式（逐样本 movss 读局部样本槽 [ebp-4..-0x20]）：
+  站语境（0x6f67d501 例）：样本点 {x,y,0} 三元组装配→call walkable_z→命中臂 comiss 高度 vs [ebp+8] 阈（与音频装载体旗门同形 eax≠0∧高度>阈）。
+
+S5 两真空洞宿主最小体级（全库 grep 零命中件；机制名＝本窗结构判读，无字符串证据沿注）：
+  FUN_6f363830（0x509B，E8 恰 4 站＝FUN_6f36da30/FUN_6f376ef0/FUN_6f38b8a0/FUN_6f38b940 四交互带宿主共享）＝**交互带可行走覆载查询包装体**（栈装配 {x,y}→walkable_z→eax 门＋旗阈支；and esp 对齐序言形）——上游=选择/模态恢复带（FUN_6f376ef0，e0340 L587 域精化）＋警报标签族调用方（FUN_6f36da30＝e0129-audio callers(FUN_6f33bc20)=36 成员）＋右键分派带（FUN_6f38b940＝e0340 L586 FUN_6f3a62a0 尾 callee）。
+  FUN_6f38b8a0（caller 恰 1＝0x6f3a1217∈FUN_6f3a0fd0＝0x6f3a 右键分派带，e0340 域）＝**目标可见性∧可行走联合判定体**（edx 目标空门→FUN_6f34f3a0 可见性门（E-0279 增补⑫ 同体join）→walkable_z 臂）。
+
+S6 在库 join（本窗零重复取证；E-ID 引用）：
+  0x6f6320fd∈FUN_6f6320b0＝GetLocationZ（E-0327 L108 在档）；0x6f650227∈FUN_6f650050＝CUnit vt+0xe4（e0264 L242/250 勘误行；体级描述本窗头段解码逐字对合）；0x6f366764∈FUN_6f3655d0＝命令卡/选板总控体（e0333 L660/710/722＝1403 条钉·E-0244 分层委托对局侧总控·唯一调用方 FUN_6f366950＝对局宿主 CFrame 槽10；R36 摘要「E-0333 拾取 bVar14 组合域」读法按 e0333 L772 精化为总控体内结果装配段）— bVar14＝成功∧FUN_6f76e630()≠0 组合（e0333 L772 在档）。
+  FUN_6f67d290＝e0250g L4305 已载 CUnit vt57→FUN_6f67d290 站（0x6f65009f）；FUN_6f680220＝e0264 L171 GEAR 'ScaleFactor' 读带宿主＋e0264c L229 站 0x6f6802db→FUN_6f02a2f0（选圈/指示环呈现域）；FUN_6f680220 上游＝FUN_6f370920（e0313 L914/972 Unit 同步体·选圈贴地每帧同步）＋FUN_6f67a920（CUnit vt+0x180·e0250 L880 放置链）。
+  上游二级命名：FUN_6f376ef0＝e0340 L587 0x6f37 带（选择/取消/模态恢复域）；FUN_6f38b940＝e0340 L586 FUN_6f3a62a0 尾 callee（右键命令分派域）；FUN_6f36da30＝e0129-audio L117 callers(FUN_6f33bc20)=36 成员（警报标签族）＋e0313 L563 ev6 callers 列表成员；FUN_6f36e2d0＝e0256-prodline L97 成员（FUN_6f037350 句柄体调用方）。
+  域归属：15 站（除装载体站）＝对局交互/拾取/呈现/单位域（E-0313/E-0327/E-0333/E-0250/E-0264/E-0340 域）；音频装载体 0x6f76472e＝音频域（E-0134④）＝全谱中唯一音频消费者。
+
+适用范围：静态真字节（零桥 capstone）＋RTTI 直读＋caller 普查；宿主深体（FUN_6f67d290 采样点全集语义/FUN_6f363830 全形/FUN_6f38b8a0 全形/FUN_6f3655d0 1403 条深体＝e0333 ⑦沿留）沿留原样；运行期虚槽分派面归 TR-HARNESS。零 REA job、零新 raw、零 War3.exe 启动/attach、零运行期探针、零 unicorn/执行台、零视觉判读、零 crates/。
