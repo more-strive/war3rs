@@ -5260,3 +5260,9 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 定谳＝弹出侧原样四 dword 零换算＋FUN_6f78a2d0 14 callers（归一化域在下游）＝§H.3①收口＝e0333 增补 EV54（BLOBFILE）。
 - 验证＝零桥（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R380 起）＝①下游 14 callers 逐站域归属（ctor 族在档·0x6f17f 字体域五站归字体域窗·余六站域判）②MINIMAP-NORMBOX-EV2 其余沿留（R366 起）照录③EV22 余项照录。
+
+## R380（2026-12-15 ×0.8 原语 14 callers 域归属全判·无限开发循环第二十五轮·纯取证登记零码）
+
+- 消费＝R379 沿留①＝六未知站 --site 回溯＋域归属全判（五域＋ctor 族＋字体五站＝14 站零悬站）＝通用 UI 坐标缩放原语跨五域复用＝e0333 增补 EV55（BLOBFILE）。
+- 验证＝零桥 --site 回溯（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R381 起）＝①MINIMAP-NORMBOX-EV2 沿留（R366 起）六项零桥续②EV22 余项照录。
