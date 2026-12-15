@@ -1,0 +1,161 @@
+[PASS] p0_game_dll_sha256  e04d1716603c075e
+
+## Q1 原语 0x6f0ab3b0 全形（SetPosition 滚动条钳位写位原语）
+[PASS] q1_setposition_fullform  0x6f0ab3b0＝**SetPosition(sb, value, notify)**：钳位 [下限+0x1ec, 上限+0x1f0] → 写位 +0x1f4@0x6f0ab3ec → vt+0x108@0x6f0ab3f4 → notify=[ebp+0xc]≠0 时 0x6f0ab060(this,[+0x1f4])@0x6f0ab410 → ret 8@0x6f0ab417；体 [0x6f0ab3b0,0x6f0ab41a) 106B＋CC 6B→next 0x6f0ab420；零 .rdata 引用；72 E8 站。**R408 措辞勘正候选（登记不翻原文）**＝「[this+0x1f0] f32 比较原语」系体前段 movss/comiss 误读＝库 E-0325f/E-0325h 已名 SetPosition（『钳到 [下限 +0x1ec, 上限 +0x1f0] 写位 +0x1f4 → vt+0x108 → 通知非零再 FUN_6f0ab060』）＝本窗字节级复验成立
+
+## Q2 72 E8 站集合
+[PASS] q2_site_set  72 站＝raw E8 扫描恰与钉值集合一致（唯一调用面；零间接 [reg] 调用计入＝本窗口径）
+
+## Q3 48 宿主表（band 同算法标尺＋prologue 并回＋63f0 拆分）
+[PASS] q3_host_table  48 宿主（47 band 标尺 −7 段中假锚并回真入口＋0x6f0b63f0 拆分）；站址区间断言全过；7 处真入口 prologue＝55 8B EC 且前字节 CC/ret/90（0x6f28e290/0x6f28e690/0x6f295030/0x6f38e650/0x6f38e940/0x6f39db40/0x6f396c90）；0x6f0b63ef=0xC3 且 0x6f0b63f0 首指令 mov eax,[ecx+0x200]＝无 CC 紧邻 leaf 对（0x6f0b63b0 位−行框数／0x6f0b63f0 位+行框数·库 e0325:455 双名 join）拆分成立
+    0x6f093a60  n=1  sites=0x6f093bb0
+    0x6f0ab840  n=1  sites=0x6f0ab858
+    0x6f0aba40  n=1  sites=0x6f0aba58
+    0x6f0aba60  n=2  sites=0x6f0aba9a,0x6f0abadc
+    0x6f0abd20  n=2  sites=0x6f0abd88,0x6f0abda7
+    0x6f0acdf0  n=1  sites=0x6f0acf83
+    0x6f0ad520  n=1  sites=0x6f0ad593
+    0x6f0adf70  n=2  sites=0x6f0ae038,0x6f0ae065
+    0x6f0b4350  n=1  sites=0x6f0b44d3
+    0x6f0b5340  n=2  sites=0x6f0b53aa,0x6f0b53da
+    0x6f0b56e0  n=1  sites=0x6f0b589e
+    0x6f0b6180  n=3  sites=0x6f0b620b,0x6f0b6257,0x6f0b6323
+    0x6f0b63b0  n=1  sites=0x6f0b63ea
+    0x6f0b63f0  n=1  sites=0x6f0b6426
+    0x6f0b6430  n=1  sites=0x6f0b644e
+    0x6f0b6460  n=1  sites=0x6f0b647e
+    0x6f0b6490  n=1  sites=0x6f0b64a6
+    0x6f0b64b0  n=1  sites=0x6f0b64c6
+    0x6f28e290  n=3  sites=0x6f28e5ad,0x6f28e5eb,0x6f28e673
+    0x6f28e690  n=3  sites=0x6f28e76d,0x6f28e7b2,0x6f28e863
+    0x6f28ec60  n=1  sites=0x6f28ecd3
+    0x6f28ed60  n=1  sites=0x6f28edd3
+    0x6f28ee60  n=1  sites=0x6f28eed4
+    0x6f28ef70  n=1  sites=0x6f28efe3
+    0x6f28f070  n=1  sites=0x6f28f0e3
+    0x6f28fa20  n=1  sites=0x6f28fa93
+    0x6f28fb20  n=1  sites=0x6f28fb93
+    0x6f28fc20  n=1  sites=0x6f28fc93
+    0x6f28ff90  n=1  sites=0x6f290008
+    0x6f290060  n=1  sites=0x6f2900cf
+    0x6f290130  n=1  sites=0x6f2901a3
+    0x6f290fb0  n=1  sites=0x6f291030
+    0x6f295030  n=5  sites=0x6f295082,0x6f295107,0x6f295394,0x6f2954f1,0x6f295576
+    0x6f296f90  n=2  sites=0x6f296fc3,0x6f296fe6
+    0x6f297b00  n=2  sites=0x6f297b37,0x6f297b5a
+    0x6f29ab20  n=1  sites=0x6f29ab82
+    0x6f29b710  n=1  sites=0x6f29b78c
+    0x6f29b7a0  n=1  sites=0x6f29b7fe
+    0x6f29b880  n=1  sites=0x6f29b8d6
+    0x6f29f940  n=1  sites=0x6f29fa36
+    0x6f2b7410  n=1  sites=0x6f2b74be
+    0x6f38e650  n=3  sites=0x6f38e68c,0x6f38e6e8,0x6f38e7a3
+    0x6f38e940  n=2  sites=0x6f38ea05,0x6f38eabf
+    0x6f38ed40  n=1  sites=0x6f38eda6
+    0x6f396c90  n=3  sites=0x6f396e69,0x6f397058,0x6f397261
+    0x6f39d810  n=3  sites=0x6f39d856,0x6f39d89d,0x6f39d91b
+    0x6f39db40  n=2  sites=0x6f39dbe4,0x6f39dc6e
+    0x6f39df90  n=1  sites=0x6f39e04e
+
+## Q4 notify 分布（站前 -320B 窗口 push 对重算）
+[PASS] q4_notify_distribution  notify 分布＝{0:38, 1:32, edx:1, ebx:1}；两寄存器站＝0x6f28e5eb(push edx)／0x6f28e76d(push ebx)＝slot71 可见性门 SHOW/HIDE 支的动态通知（0/1 由分支寄存器携带）；逐站重算与钉值全对
+
+## Q5 slot55（+0xdc）滚动条绑定宿主 14 个
+[PASS] q5_bind14  14 个 +0xdc 宿主（13 类单表＋0x6f28ff90 五表 CListBoxWar3/Leaderboard/Quest/QuestItem/Multiboard）＝滚动条绑定体统一尾段：`[sb+0x1f0]=1.0f → vt+0x108 → SetPosition(sb, 1.0f, notify=0)`（13 站）；CQuestDialog 0x6f396c90 例外＝3 站常量 3.0f/4.0f/3.0f（0x40400000/0x40800000/0x40400000·notify=0）＝三滚动条初值（库 e0209 s55 11 锚 join）；全 16 站 notify=0＝静默置位
+
+## Q6 slot71 可见性门双宿主
+[PASS] q6_slot71_gates  0x6f28e290＝CBattleNetNewsBox slot71（+0x11c 单表·e0169:143 镜像域 join）3 站 notify {0,edx,0}；0x6f28e690＝CListBoxWar3 族 slot71（+0x11c 15 表·e0169:137/138 真面 join·R398/R400 门序已钉）3 站 notify {ebx,0,0}＝SHOW/HIDE 支的静默/动态置位
+
+## Q7 slot19 滚轮步进臂 0x6f297b00
+[PASS] q7_slot19_wheel  0x6f297b00＝列表族 slot19（+0x4c）滚轮步进臂·16 表安装（R408 记四表＝当时四表口径·本窗 16 表全谱翻正登记）＋双站＝delta>0 加步（+0x1f8＋+0x1f4）@0x6f297b37／delta≤0 减步@0x6f297b5a（notify=1 双站·[ecx+0x238] 守卫＋[ecx+0xb0]&3 门·R408 已钉体前段）
+
+## Q8 CScrollBar 自体族
+[PASS] q8_cscrollbar_family  0x6f0aba60＝CScrollBar slot3 接收站（vt 0x6f95b5c8+0xc·库 menu-parity 2974 五臂转录 join）2 站＝token 0x40110064 +step／0x40110065 −step（notify=1 双站·站后 FUN_6f0abd00 武装）；0x6f0abd20＝自动重复体（0.125f 门限·库 E-0325h F19 join）2 站 notify=1；0x6f0ab840／0x6f0aba40＝两 leaf ±step 体（各 30B·`SetPosition([ecx+0x1f4]∓[ecx+0x1f8], 1)`·零 E8 零 vt＝指针/间接面）notify=1
+
+## Q9 CTextArea / Chat 滚动族
+[PASS] q9_ctextarea_family  0x6f0b63b0 位−行框数／0x6f0b63f0 位+行框数／0x6f0b6430 下滚一行／0x6f0b6460 上滚一行／0x6f0b6490 位取下限／0x6f0b64b0 位取上限＝六 leaf 滚动交互小体全 notify=1（库 e0325:455/menu-parity 2975 join）；0x6f0b6180 滚到底支谓词体 3 站 notify=0（库 menu-chat-hist U2 未决域）；0x6f0b56e0 TEXTAREA ctor 终态 1 站＝复位 1.0f notify=1（库 E-0325 事实④ join）
+
+## Q10 Options / Esc 面板族
+[PASS] q10_options_family  0x6f093a60＝FDF apply[11] SLIDER（库 E-0315/E-0325 join）1 站 notify=1 值 [esi+0x1bc]；0x6f295030＝偏好→控件初值装载主体（库 E-0272 未决①闭 join）5 站 notify=1（int→double 表 [eax*8+0x6f9517c0]→float 惯用式·接收方 [esi+0x200/208/238/27c/274]）；0x6f38e650（3 站 1/0/0）／0x6f38e940（2 站 0/0）／0x6f38ed40（1 站 0）＝Options per-tab apply/重应用（库 E-0192 c9/ca/E-0127 三滚动项 join）；0x6f39d810（3 站 0）／0x6f39db40（2 站 0）／0x6f39df90（1 站 0）＝CEscMenuOptionsPanel case0/1/2（库 E-0192 表行 join）
+
+## Q11 构造 / 清理 / 杂项宿主
+[PASS] q11_misc_hosts  0x6f0acdf0＝FDF id16 LISTBOX 装载体（库 battle 台账 5280 表 join）复位 0 notify=1；0x6f0b4350＝FDF id23 CHATDISPLAY 装载体复位 0 notify=1；0x6f0ad520／0x6f0adf70／0x6f0b5340＝未名滚动/复位体（库零命中·照录）notify=1；0x6f29ab20＝列表族 slot94 全清复位 1.0f notify=0（库 e0122:86 join）；0x6f29b710 选中行对齐／0x6f29b7a0 末项置底（库 E-0322 join）notify=0；0x6f29b880 置旗族一体值 [ecx+0x1f0] notify=0；0x6f29f940 未名（+0x210 接收方）notify=1；0x6f296f90 滚轮步进体（库零命中·e0325m RD 在档）2 站 notify=1；0x6f2b7410＝CBattleNetChatActionMenu slot55 复位 1.0f notify=0
+
+## 照录（本窗不取）
+    R408 沿留④ 0x6f56b6f0／0x6f573b10 业务名（间接链上游）／⑤ World 带宿主体级转录（对局线域按需）＝照录不启动。
+
+## 72 站逐站表（站 / 宿主 / notify / 常量值）
+    0x6f093bb0  host=0x6f093a60  notify=1
+    0x6f0ab858  host=0x6f0ab840  notify=1
+    0x6f0aba58  host=0x6f0aba40  notify=1
+    0x6f0aba9a  host=0x6f0aba60  notify=1
+    0x6f0abadc  host=0x6f0aba60  notify=1
+    0x6f0abd88  host=0x6f0abd20  notify=1
+    0x6f0abda7  host=0x6f0abd20  notify=1
+    0x6f0acf83  host=0x6f0acdf0  notify=1  const=0
+    0x6f0ad593  host=0x6f0ad520  notify=1  const=0
+    0x6f0ae038  host=0x6f0adf70  notify=1
+    0x6f0ae065  host=0x6f0adf70  notify=1
+    0x6f0b44d3  host=0x6f0b4350  notify=1  const=0
+    0x6f0b53aa  host=0x6f0b5340  notify=1
+    0x6f0b53da  host=0x6f0b5340  notify=1
+    0x6f0b589e  host=0x6f0b56e0  notify=1  const=0x3f800000
+    0x6f0b620b  host=0x6f0b6180  notify=0
+    0x6f0b6257  host=0x6f0b6180  notify=0
+    0x6f0b6323  host=0x6f0b6180  notify=0
+    0x6f0b63ea  host=0x6f0b63b0  notify=1
+    0x6f0b6426  host=0x6f0b63f0  notify=1
+    0x6f0b644e  host=0x6f0b6430  notify=1
+    0x6f0b647e  host=0x6f0b6460  notify=1
+    0x6f0b64a6  host=0x6f0b6490  notify=1
+    0x6f0b64c6  host=0x6f0b64b0  notify=1
+    0x6f28e5ad  host=0x6f28e290  notify=0
+    0x6f28e5eb  host=0x6f28e290  notify=edx
+    0x6f28e673  host=0x6f28e290  notify=0
+    0x6f28e76d  host=0x6f28e690  notify=ebx
+    0x6f28e7b2  host=0x6f28e690  notify=0
+    0x6f28e863  host=0x6f28e690  notify=0
+    0x6f28ecd3  host=0x6f28ec60  notify=0  const=0x3f800000
+    0x6f28edd3  host=0x6f28ed60  notify=0  const=0x3f800000
+    0x6f28eed4  host=0x6f28ee60  notify=0  const=0x3f800000
+    0x6f28efe3  host=0x6f28ef70  notify=0  const=0x3f800000
+    0x6f28f0e3  host=0x6f28f070  notify=0  const=0x3f800000
+    0x6f28fa93  host=0x6f28fa20  notify=0  const=0x3f800000
+    0x6f28fb93  host=0x6f28fb20  notify=0  const=0x3f800000
+    0x6f28fc93  host=0x6f28fc20  notify=0  const=0x3f800000
+    0x6f290008  host=0x6f28ff90  notify=0  const=0x3f800000
+    0x6f2900cf  host=0x6f290060  notify=0  const=0x3f800000
+    0x6f2901a3  host=0x6f290130  notify=0  const=0x3f800000
+    0x6f291030  host=0x6f290fb0  notify=0  const=0x3f800000
+    0x6f295082  host=0x6f295030  notify=1
+    0x6f295107  host=0x6f295030  notify=1
+    0x6f295394  host=0x6f295030  notify=1
+    0x6f2954f1  host=0x6f295030  notify=1
+    0x6f295576  host=0x6f295030  notify=1
+    0x6f296fc3  host=0x6f296f90  notify=1
+    0x6f296fe6  host=0x6f296f90  notify=1
+    0x6f297b37  host=0x6f297b00  notify=1
+    0x6f297b5a  host=0x6f297b00  notify=1
+    0x6f29ab82  host=0x6f29ab20  notify=0  const=0x3f800000
+    0x6f29b78c  host=0x6f29b710  notify=0
+    0x6f29b7fe  host=0x6f29b7a0  notify=0  const=0
+    0x6f29b8d6  host=0x6f29b880  notify=0
+    0x6f29fa36  host=0x6f29f940  notify=1
+    0x6f2b74be  host=0x6f2b7410  notify=0  const=0x3f800000
+    0x6f38e68c  host=0x6f38e650  notify=1
+    0x6f38e6e8  host=0x6f38e650  notify=0
+    0x6f38e7a3  host=0x6f38e650  notify=0
+    0x6f38ea05  host=0x6f38e940  notify=0
+    0x6f38eabf  host=0x6f38e940  notify=0
+    0x6f38eda6  host=0x6f38ed40  notify=0
+    0x6f396e69  host=0x6f396c90  notify=0  const=0x40400000
+    0x6f397058  host=0x6f396c90  notify=0  const=0x40800000
+    0x6f397261  host=0x6f396c90  notify=0  const=0x40400000
+    0x6f39d856  host=0x6f39d810  notify=0
+    0x6f39d89d  host=0x6f39d810  notify=0
+    0x6f39d91b  host=0x6f39d810  notify=0
+    0x6f39dbe4  host=0x6f39db40  notify=0
+    0x6f39dc6e  host=0x6f39db40  notify=0
+    0x6f39e04e  host=0x6f39df90  notify=0
+
+总计 12 检查，FAIL=0
