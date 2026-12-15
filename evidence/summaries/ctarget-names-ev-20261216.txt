@@ -6,7 +6,7 @@ CTARGET-NAMES-EV CTargetMode kind 码/返码/事件与光标对象字段/光标�
 ① kind 码 {2,4,6,0x100} 业务名链（字节级）：kind 由臂内两级跳表（键 kind−2）归组后调分派族；
    分派族五体尾 call 发送体，发送体内 CNetCommand 码 imm32 机械提取＝
    kind 2 → FUN_6f3ae540 → FUN_6f69fcd0（码 0xa0011 UnitOrderTargetPoint @0x6f69fcff）
-   kind 6 → FUN_6f3ae660 → FUN_6f69feb0（码 0xa0012 UnitOrderTargetImage @0x6f69fedf；体含第二记录 0xa0010 UnitOrderBasic @0x6f69ffcf）
+   kind 6 → FUN_6f3ae660 → FUN_6f69feb0（码 0xa0012 UnitOrderTargetImage @0x6f69fedf·单记录）
    kind 4/6（⑦臂有光标信息形）→ FUN_6f3ae6f0 → FUN_6f6a0180（码 0xa0014 UnitOrderTargetImageFogged @0x6f6a01af）
    kind 0x100 → FUN_6f3ae5d0 → FUN_6f69fda0（码 0xa0013 UnitOrderTargetImage2 @0x6f69fdcf）／
                 FUN_6f3ae780 → FUN_6f6a02b0（码 0xa0015 UnitOrderTargetImageFogged2 @0x6f6a02df）
@@ -14,7 +14,9 @@ CTARGET-NAMES-EV CTargetMode kind 码/返码/事件与光标对象字段/光标�
    kind→查询类归组＝e0333i（HUD-EV8）selector 分派在档：2→cls0=FUN_6f2760d0／4,6→cls1=FUN_6f2762b0／
    0x100→cls2=FUN_6f276210+FUN_6f276170（本刀零重证只 join）。
    即：kind 2＝点目标（TargetPoint）；kind 4/6＝图像目标（TargetImage 族；4＝近距 'CloseEnoughRange' 变体）；
-   kind 0x100＝图像目标 2（TargetImage2 族·带 0xa0010 UnitOrderBasic 回落臂）。
+   kind 0x100＝图像目标 2（TargetImage2 族）。〔R396 勘误：R395 曾记「FUN_6f69feb0 体含第二记录 0xa0010」
+   ＝ imm32 扫描窗误越体界——0xa0010 @0x6f69ffcf 实属邻接第二体 0x6f69ffa0（UnitOrderBasic 发送体），
+   非 FUN_6f69feb0 体内记录；FUN_6f69feb0 单记录 0xa0012→FUN_6f69a1f0（本刀 S11c 字节钉）。〕
 ② 返码业务名：0xdd＝E-0250 返码三态「0xdd（221）＝未识别订单」；本刀字节补钉＝
    FUN_6f2765e0（定位族第五形目标体）空选集 [sel+0x20c]==0 直接 mov edi,0xdd 返回站 0x6f27660f；
    显示路径＝FUN_6f353620(0xdd) 出表（0xdd−3=0xda>0xd8）→缺省返 0＝无文本无音效；
@@ -70,6 +72,23 @@ CTARGET-NAMES-EV CTargetMode kind 码/返码/事件与光标对象字段/光标�
    .blp+.mdx）＋war3skins.txt 五节 Cursor=UI\Cursor\<Race>Cursor.mdl／PlacementCursor 键（皮肤轴·
    e0130 五引用点）；功能 id↔贴图逐 id 一一对应静态面不存在＝同模型按 id 着色/序列区分（e0262:352）。
 
+== R396 接续定谳（同刀第二段·沿留①②④）==
+⑦ FUN_6f6737c0（156B·thiscall=单位）＝attack/attackground 战吼确认体：门 FUN_6f677e90→FUN_6f33d980
+   （零→返 1）→节流计数 [0x6fb6a018]（dec 负→PRNG FUN_6f199400(0x6fbe610c)×4+4 重填·shld/shl ×4）→
+   FUN_6f666d50（管理器目标点缓存读出·E-0249/E-0254 join）→FUN_6f33bcb0(unit, 后缀 5=Warcry, &pt, 0,
+   0x10, 0, unit)（ack 族音组组合件·unitSound×后缀表 0x6fb696b4 {What,Pissed,Yes,YesAttack,Ready,
+   Warcry,...}·E-0279 join）→返值==2 清计数／返值==1→返 0／否则返 1（setne）。
+⑧ FUN_6f673640（83B·thiscall=单位）＝通用订单确认体：同门→FUN_6f666d50→FUN_6f33bcb0(unit, 后缀 2=Yes,
+   &pt, 0,0,0)→布尔化返（==1）。两体＝FUN_6f38b940 特判支/兜底支的业务名锚（e0279「6 调用方全在
+   0x6f673xxx 选择/点击带」口径互证）。
+⑨ FUN_6f69feb0 单记录勘误＋邻接第二体：FUN_6f69feb0＝[0x6f69feb0,0x6f69ff93) 单记录 {vt 0x6f986d94,
+   码 0xa0012, 子码 word 0x12}→FUN_6f69a1f0；体间 CC 垫 13B；第二体 [0x6f69ffa0,0x6f6a0052)＝
+   UnitOrderBasic 发送体 {vt 0x6f986d7c, 码 0xa0010, 子码 word 0x10}→FUN_6f1c3330→FUN_6f2735e0→
+   FUN_6f699f10 发送（ret 4·调用方清理语义沿留）。
+⑩ FUN_6f2735e0（1453B·首间隙界）＝订单 realize 体（发送链公共步）：头段 push "Realizing %s for player
+   %d"@0x6f974f70→FUN_6f273290(1,·)（通知/日志原语·Ghidra 伪码在库 join·另串 "mirror update only..."／
+   "..."／"delta add %-20s %x:%x for player %d" 族）；读 [this+0x1ac]；全转录沿留。
+
 == 勘正候选（登记不翻原文·归属窗裁定）==
 (a) R394/摘要「FUN_6f38b940(this, [mode+0x10], …)」首参读法——真字节＝ecx=[mode+0x10]（订单 id）、
     edx=[ebp-0x8]（对象）；vt 对比较实为订单 id 对常量池 0xd000f/0xd0010（非类 vtable）。
@@ -81,12 +100,12 @@ CTARGET-NAMES-EV CTargetMode kind 码/返码/事件与光标对象字段/光标�
 - ugrep 相对路径假阴性一例（cwd 漂移致六 callee 身份查询全零→回仓库根重跑复原）＝「自检红先核自己」先例环境变体；
 - FUN_6f353620 全表机械导出（.local/ctarget-names-ev/keys_6f353620.txt 工作件不入仓）。
 
-== 沿留移交（R396 起）==
-① FUN_6f6737c0／FUN_6f673640 两体业务名（attack/attackground 支一/兜底支·体级未读）
-② FUN_6f69feb0 体 0xa0012/0xa0010 双记录臂的分派条件（何时回落 UnitOrderBasic）
-③ CGhostImage（'+wgh'）字段业务名全表（[+0x48] word bit10/bit8／[+0x60] bit0／[+0x280] bit0x400／
+== 沿留移交（R397 起）==
+① CGhostImage（'+wgh'）字段业务名全表（[+0x48] word bit10/bit8／[+0x60] bit0／[+0x280] bit0x400／
    [+0x20] bit1·0x1000／vt+0xf0/+0x100/+0x13c/+0x190 槽名——类布局专项）
-④ FUN_6f2735e0 体级与 [0x6fbb81d4] 缺省值语义（发送体上下文）
+② FUN_6f2735e0（1453B 订单 realize 体）全转录与 [0x6fbb81d4] 缺省值语义
+③ 0xa0010 UnitOrderBasic 发送体（0x6f69ffa0→FUN_6f699f10）caller 面与 ret 4 调用清理语义
+④ FUN_6f33d980（门体）／FUN_6f677e90（提交原语域）业务名
 ⑤ R394 沿留③（键码/配置键 id 键名·运行期）⑥⑥⑦ 照录（能力链余项／R393 ③④⑤⑥⑦）
 
 == 附录 A：站级钉值全表（PINS）==
@@ -209,6 +228,49 @@ CTARGET-NAMES-EV CTargetMode kind 码/返码/事件与光标对象字段/光标�
 [PASS] S8 slot14 record+0x24（[ebp-0x8c]）←[ebp-0x30] @0x6f367f8b = 898574ffffff
 [PASS] S8 slot14 mov eax,[ebx+0x14]（→record+0x28 源） @0x6f367f91 = 8b4314
 [PASS] S8 slot14 record+0x28（[ebp-0x88]）←[ebx+0x14] @0x6f367fa0 = 898578ffffff
+[PASS] S11a call FUN_6f677e90（提交原语域） @0x6f6737c9 -> 0x6f677e90
+[PASS] S11a call FUN_6f33d980（门·零→返 1） @0x6f6737d0 -> 0x6f33d980
+[PASS] S11a dec [0x6fb6a018]（战吼节流计数） @0x6f6737e3 = ff0d18a0b66f
+[PASS] S11a js 负→重填 @0x6f6737e9 = 7807
+[PASS] S11a mov ecx,0x6fbe610c（PRNG 源） @0x6f6737f3 = b90c61be6f
+[PASS] S11a call FUN_6f199400（PRNG·e0279 join） @0x6f6737f8 -> 0x6f199400
+[PASS] S11a shld edx,ecx,2（64 位 ×4 高半） @0x6f673803 = 0fa4ca02
+[PASS] S11a shl ecx,2（×4 低半） @0x6f673809 = c1e102
+[PASS] S11a mov [0x6fb6a018],eax（重填＝PRNG×4+4） @0x6f673815 = a318a0b66f
+[PASS] S11a call FUN_6f666d50（管理器目标点缓存读出·E-0249/E-0254 join） @0x6f67381e -> 0x6f666d50
+[PASS] S11a push 0x10 @0x6f673826 = 6a10
+[PASS] S11a mov edx,5（ack 后缀 5=Warcry·e0279 后缀表 0x6fb696b4） @0x6f67382d = ba05000000
+[PASS] S11a call FUN_6f33bcb0(unit,5,&pt,0,0x10,0,unit)（ack 族音组组合件） @0x6f673835 -> 0x6f33bcb0
+[PASS] S11a cmp edx,2（返 2→清计数） @0x6f673844 = 83fa02
+[PASS] S11a cmove ecx,eax @0x6f673848 = 0f44c8
+[PASS] S11a mov [0x6fb6a018],ecx @0x6f67384e = 890d18a0b66f
+[PASS] S11a setne al（返 eax!=1） @0x6f673854 = 0f95c0
+[PASS] S11a ret @0x6f67385b = c3
+[PASS] S11a FUN_6f6737c0 体尾 CC @0x6f67385c = cccccccc
+[PASS] S11b call FUN_6f677e90 @0x6f673649 -> 0x6f677e90
+[PASS] S11b call FUN_6f33d980（门·零→返 1） @0x6f673650 -> 0x6f33d980
+[PASS] S11b call FUN_6f666d50 @0x6f67366b -> 0x6f666d50
+[PASS] S11b mov edx,2（ack 后缀 2=Yes） @0x6f67367a = ba02000000
+[PASS] S11b call FUN_6f33bcb0(unit,2,&pt,0,0,0) @0x6f673682 -> 0x6f33bcb0
+[PASS] S11b dec/neg/sbb/neg（布尔化返 ==1） @0x6f673687 = 48f7d85e1bc0f7d8
+[PASS] S11b ret @0x6f673692 = c3
+[PASS] S11b FUN_6f673640 体尾 CC @0x6f673693 = cccccccccccccccc
+[PASS] S11c FUN_6f69feb0 记录 vt=0x6f986d94（CNetCommandUnitOrderTargetImage） @0x6f69fef7 = c745bc946d986f
+[PASS] S11c FUN_6f69feb0 word 子码=0x12 @0x6f69fef1 = 66c745d01200
+[PASS] S11c FUN_6f69feb0 发送 FUN_6f69a1f0（单记录 0xa0012） @0x6f69ff7d -> 0x6f69a1f0
+[PASS] S11c FUN_6f69feb0 ret 0x10 @0x6f69ff90 = c21000
+[PASS] S11c 体间 CC 垫 [0x6f69ff93,0x6f69ffa0)=13B
+[PASS] S11c 邻接第二体起（SEH 序言） @0x6f69ffa0 = 558bec6aff6878de926f64
+[PASS] S11c 第二体 [ebp-0x2c]=0xa0010（UnitOrderBasic） @0x6f69ffcc = c745d410000a00
+[PASS] S11c 第二体 word 子码=0x10 @0x6f69ffe1 = 66c745e01000
+[PASS] S11c 第二体 记录 vt=0x6f986d7c @0x6f69ffe7 = c745cc7c6d986f
+[PASS] S11c 第二体 call FUN_6f1c3330 @0x6f6a0028 -> 0x6f1c3330
+[PASS] S11c 第二体 call FUN_6f2735e0（订单 realize 体） @0x6f6a0032 -> 0x6f2735e0
+[PASS] S11c 第二体 发送 FUN_6f699f10 @0x6f6a003c -> 0x6f699f10
+[PASS] S11c 第二体 ret 4 @0x6f6a004f = c20400
+[PASS] S11d push "Realizing %s for player %d"@0x6f974f70 @0x6f273628 = 68704f976f
+[PASS] S11d call FUN_6f273290（通知/日志原语·Ghidra 伪码在库 join） @0x6f27362f -> 0x6f273290
+[PASS] S11d FUN_6f2735e0 码域 1453B（首间隙界·全转录沿留）
 [PASS] S9 串 0x6f9895c0 = "Normal"
 [PASS] S9 串 0x6f9895c8 = "Select"
 [PASS] S9 串 0x6f9895d0 = "Target"

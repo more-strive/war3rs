@@ -32,3 +32,13 @@ E-0210（70 命令码表：0xa0010..0xa0015 UnitOrder 族名源）／E-0250:38,1
 - 零桥探针 `python -I evidence/parsers/probe_ctarget_names_ev.py --write`：**PASS=131 FAIL=0**；`--check`：**same=True**；双跑同哈希 `12850f76153a06812a8a9114d829c10f31d58524a34f6895c78725b74acf02e1`。
 - 首跑 7 红全自身钉值缺陷（pin 长度参数与期望不符×2／push 站切片 1／slot14 站址三连偏移）逐笔对照生成器 raw 重算修正后全绿＝「自检红先核自己钉值」先例续证。
 - 纯取证零码刀＝零 crates 触碰，cargo 门不适用；**全量未跑（多窗口令）**。
+
+---
+
+# 追记：同窗接续 R396（沿留①②④ 清账＋R395 两处勘误追记）
+
+- **开工对账**＝落库基点 dc8c18bf（本窗 R395 提交）；ListSessions 零他窗挂本面；git log 零他窗消费＝自任接续零撞号。
+- **清账面**：①FUN_6f6737c0（156B）＝attack/attackground 战吼确认体（FUN_6f33d980 门→节流计数 [0x6fb6a018] PRNG×4+4 重填→FUN_6f666d50→FUN_6f33bcb0(unit, 后缀 5=Warcry, &pt, 0, 0x10, 0)·ack 族组合件 E-0279 join）；①FUN_6f673640（83B）＝通用订单确认体（同门→FUN_6f33bcb0(unit, 后缀 2=Yes, &pt, 0,0,0)→布尔化）；②FUN_6f69feb0 双记录臂问题＝勘误销案（单记录 0xa0012，0xa0010 属邻接第二体 0x6f69ffa0→FUN_6f699f10）；④FUN_6f2735e0（1453B）＝订单 realize 体分类（"Realizing %s for player %d"→FUN_6f273290；全转录沿留）。
+- **勘误追记**：R395①「FUN_6f69feb0 体含第二记录 0xa0010 @0x6f69ffcf」＝扫描窗越体界误归属（FUN_6f69feb0 真界 [0x6f69feb0,0x6f69ff93)）；连带更正「kind 0x100 含 0xa0010 回落臂」半句。R394 首参读法勘正候选补齐⑩尾站三 mov 字节钉（0x6f3a4e0c/0f/12）。
+- **验证结果**：探针扩 S11 `--write` **PASS=174 FAIL=0**＋`--check` same=True 双跑同哈希 `e895d7c36c6859eab4737f63d0e50c9540d344133a58ca907015a68e8b106d61`；R396 段首跑 3 红全自身钉值缺陷逐笔修正；纯取证零码＝cargo 门不适用；全量未跑（多窗口令）。
+- **沿留移交（R397 起）**：①CGhostImage 字段业务名全表（类布局专项）②FUN_6f2735e0 全转录与 [0x6fbb81d4] 语义③0xa0010 发送体 caller 面/ret 4 语义④FUN_6f33d980/FUN_6f677e90 业务名⑤R394 沿留③键码（运行期）⑥⑥⑦照录。
