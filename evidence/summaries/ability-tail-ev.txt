@@ -1,0 +1,129 @@
+[PASS] Game.dll sha256 基准  e04d1716603c075e…
+========================================================================
+ABILITY-TAIL-EV 摘要（menu 台账 R416 沿留③④⑤·七协作体＋第三工厂族＋四CC键）
+零桥 capstone 通道·零 REA job·只读 Game.dll·sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+========================================================================
+
+## Q1 0x6f3f7410＝AbilityDataLevel DataA 取值体（e0309 join）extent [0x6f3f7410,0x6f3f7469) 89B
+[PASS] Q1.prologue  558bec56578b7d0c8bf185ff783a837e = push ebp; mov ebp,esp; push esi; push edi; mov edi,[ebp+0xc]; mov esi,ecx; test edi,edi; js
+[PASS] Q1.ret8-first  ret 8@0x6f3f7455（idx 命中支）
+[PASS] Q1.extent-end  尾 ret 8@0x6f3f7466＋CC×7@0x6f3f7469 → extent [0x6f3f7410,0x6f3f7469) 89B
+[PASS] Q1.default-site  8b45088b0dd481bb = mov eax,[ebp+8]; mov ecx,[0x6fbb81d4 disp32 首字节]（缺省值全局·e0309 join）
+[PASS] Q1.sibling-b7  DataB 0x6f3f7470 同形序言（e0309 三列取值体族）
+[PASS] Q1.ret8-cleanup  thiscall(ecx=node; 栈=[out],[idx]) ret 8＝e0309 同形
+
+## Q2 0x6f3f6920＝AbilityDataLevel Area 取值体（e0310 字段表 join）extent [0x6f3f6920,0x6f3f6979) 89B
+[PASS] Q2.prologue  558bec56578b7d0c8bf185ff783a837e = 与 DataA 同形序言
+[PASS] Q2.extent-end  尾 ret 8@0x6f3f6976＋CC×7@0x6f3f6979 → extent [0x6f3f6920,0x6f3f6979) 89B
+[PASS] Q2.default-site  缺省支 0x6f3f6968：mov eax,[ebp+8]; mov ecx,[0x6fbb81d4]（默认值站·e0309 同族）
+[PASS] Q2.area-offset  命中支 mov ecx,[eax+ecx+0x18]@0x6f3f695b（列偏移 +0x18＝Area·e0310 字段表字节级互证；idx*0x68 imul@0x6f3f6956）
+
+## Q3 0x6f654740＝订单受理门体级（e0335 称谓 join）extent [0x6f654740,0x6f6547b7) 119B
+[PASS] Q3.prologue  558bec538b5d088bd356578b7d0c = push ebp; mov ebp,esp; push ebx; mov ebx,[ebp+8]; mov edx,ebx; push esi; push edi; mov edi,[ebp+0xc]
+[PASS] Q3.front1  push arg2; call 0x6f6547c0@0x6f654751（前门一·edx=arg1 ecx=this）
+[PASS] Q3.front2  578bd38bcee8 = push arg2; mov edx,ebx; mov ecx,esi（前门二前置）
+[PASS] Q3.front2-call  call 0x6f654890@0x6f65475f（前门二·edx=arg1 ecx=this push arg2）
+[PASS] Q3.mask-chain-1  mov eax,[esi+0x1e0]; lea ecx,[esi+0x1dc]; and eax,[ecx]（掩码对一·e0335 [this+0x1dc..]）
+[PASS] Q3.mask-chain-2  8b46288d4e2423 = mov eax,[esi+0x28]; lea ecx,[esi+0x24]; and（掩码对二·走查环）
+[PASS] Q3.resolve  call 0x6f044150@0x6f65477b（句柄对解引用·R416 join）
+[PASS] Q3.vt-slot155  call [edx+0x26c]@0x6f65478c（vt slot155·arg1/arg2 栈参）
+[PASS] Q3.ret-zero  xor eax,eax@0x6f6547ae（全链零票→0＝受理）
+[PASS] Q3.ret8  ret 8@0x6f6547b4（thiscall(ecx=单位; 栈=[arg1],[arg2])）
+[PASS] Q3.callers  E8 callers=62
+语义：前门二站任一非零→返回该非零（拒）；掩码链逐站解引用→vt slot155 查询任一非零→拒；
+      全链零票→返 0＝受理。Aura 覆写体 neg/sbb/and 0xdd 折返＝0xdd(拒)/0（e0335 语义闭合）。
+
+## Q4 0x6f3ede60＝vt slot167 取件透传薄壳 extent [0x6f3ede60,0x6f3ede83) 35B
+[PASS] Q4.prologue  558bec8b016a00 = push ebp; mov ebp,esp; mov eax,[ecx]; push 0
+[PASS] Q4.slot167  call [eax+0x29c]@0x6f3ede67（this vt slot167·arg=0）
+[PASS] Q4.forward  call 0x6f6ba730@0x6f3ede7a（ecx=[ebp+8] edx=[ebp+0xc] 栈=[slot167 件,0]）
+[PASS] Q4.ret8  ret 8@0x6f3ede80
+[PASS] Q4.callers  E8 callers=8 含 0x6f56a820∈fn 0x6f56a7f0（AOE 扫圆·R416 join）
+  0x6f3ede60  55                   push ebp
+  0x6f3ede61  8bec                 mov ebp, esp
+  0x6f3ede63  8b01                 mov eax, dword ptr [ecx]
+  0x6f3ede65  6a00                 push 0
+  0x6f3ede67  ff909c020000         call dword ptr [eax + 0x29c]
+  0x6f3ede6d  85c0                 test eax, eax
+  0x6f3ede6f  740e                 je 0x6f3ede7f
+  0x6f3ede71  8b550c               mov edx, dword ptr [ebp + 0xc]
+  0x6f3ede74  8b4d08               mov ecx, dword ptr [ebp + 8]
+  0x6f3ede77  6a00                 push 0
+  0x6f3ede79  50                   push eax
+  0x6f3ede7a  e8b1c82c00           call 0x6f6ba730
+  0x6f3ede7f  5d                   pop ebp
+  0x6f3ede80  c20800               ret 8
+
+## Q5 0x6f46e090＝二段转发薄壳 extent [0x6f46e090,0x6f46e0a7) 23B
+[PASS] Q5.prologue  558becff7508 = push ebp; mov ebp,esp; push [ebp+8]
+[PASS] Q5.first  call 0x6f46dd80@0x6f46e096（第一段·栈参=[ebp+8]）
+[PASS] Q5.second  call 0x6f50fe30@0x6f46e09e（第二段·ecx=[ebp+8]＝以参为 this）
+[PASS] Q5.ret4  ret 4@0x6f46e0a4（stdcall 1 栈参）
+[PASS] Q5.callers  E8 callers=236
+[PASS] Q5.spellshield-caller  caller 站 0x6f46e28b∈0x6f46e2a0（Spell Shield·R416 slot47 链 join）
+  0x6f46e090  55                   push ebp
+  0x6f46e091  8bec                 mov ebp, esp
+  0x6f46e093  ff7508               push dword ptr [ebp + 8]
+  0x6f46e096  e8e5fcffff           call 0x6f46dd80
+  0x6f46e09b  8b4d08               mov ecx, dword ptr [ebp + 8]
+  0x6f46e09e  e88d1d0a00           call 0x6f50fe30
+  0x6f46e0a3  5d                   pop ebp
+  0x6f46e0a4  c20400               ret 4
+
+## Q6 0x6f483a10＝'BPSE' 键 AGILE 借出链（「替身」称谓体级精化）extent [0x6f483a10,0x6f483ad4) 196B
+[PASS] Q6.prologue  558bec6aff6810678f6f = SEH 构造（scope 0x6f8f6710）
+[PASS] Q6.key  call 0x6f511f10@0x6f483a47（'BPSE' 键 getter）
+[PASS] Q6.session  call 0x6f0219f0@0x6f483a4e（session getter·E-0245 §33 同链）
+[PASS] Q6.push70  push [eax+0x70]@0x6f483a53（[节点+0x70] 域对象·同链）
+[PASS] Q6.hash  call 0x6f038b20@0x6f483a60（edx='BPSE' 键·ecx=[ebp-0x3c]＝键构造·E-0245 §33 同链）
+[PASS] Q6.borrow  call 0x6f1012b0@0x6f483a74（借出函数·ecx=[ebp-0x3c] edx=1 push 1·E-0245 §33 同链）
+[PASS] Q6.rec54  mov ebx,[eax+0x54]@0x6f483a79（[记录+0x54]·同链）
+[PASS] Q6.slot7  call [edx+0x1c]@0x6f483a8b（记录 vt slot7·同链）
+[PASS] Q6.gate  call 0x6f02fbf0@0x6f483a92（门·同链）→非零 [ebx+4]++ refcount
+[PASS] Q6.refcount  inc [ebx+4]@0x6f483a9b（refcount++·换槽模式·同链）
+[PASS] Q6.tail  mov esp,ebp; pop ebp; ret（无栈清理）
+[PASS] Q6.callers  E8 callers=12
+体级＝slot47 弹体空支（0x6f56b792）经此体借出 'BPSE' 键记录；返回=借出记录或 0。
+「替身构造」称谓体级精化＝借出缺省记录（E-0245 §33 六站同链逐站对上）非就地构造。
+
+## Q7 0x6f3cdc00＝就地构造体级 extent [0x6f3cdc00,0x6f3cdd35) 309B
+[PASS] Q7.prologue  558bec568b7508578bf985f60f841b01 = push ebp; mov ebp,esp; push esi; mov esi,[ebp+8]; push edi; mov edi,ecx; test esi,esi; je +0x11b
+[PASS] Q7.extent-end  尾 ret 8@0x6f3cdd32＋CC×11@0x6f3cdd35 → extent [0x6f3cdc00,0x6f3cdd35) 309B
+[PASS] Q7.mid-ret8  中段 ret 8@0x6f3cdcae（早退支·尾非 CC＝体内支）
+[PASS] Q7.callers  E8 callers=234
+[PASS] Q7.slot47-call  caller 站 0x6f56b768∈0x6f56b690（slot47 就地构造·R416 join）
+
+## Q8 0x6f573d60＝CAbilityCargoDrop 工厂；0x6f555200＝CAbilityCargoDrop ctor（④定谳）
+[PASS] Q8.factory-extent  ret@0x6f573dc7＋CC×8 → extent [0x6f573d60,0x6f573dc8) 104B
+[PASS] Q8.factory-alloc  call 0x6f57c520@0x6f573d86（分配原语）
+[PASS] Q8.factory-tag  push 0x6fba1014@0x6f573d8d（tag·工厂族专属）
+[PASS] Q8.factory-tagfn  call 0x6f04d150@0x6f573d97（tag 工厂原语·ecx=[分配件+4]·R416 三站之一）
+[PASS] Q8.factory-basector  call 0x6f555200@0x6f573db1（基构造·ecx=分配件）
+[PASS] Q8.factory-zero-e8  工厂 0 E8 caller（表项/邻域驱动·引用宿主沿留）
+[PASS] Q8.ctor-extent  ret@0x6f555326＋CC×9 → extent [0x6f555200,0x6f555327) 295B
+[PASS] Q8.ctor-vtable  mov [esi],0x6fa1365c@0x6f55522d（主 vtable）
+[PASS] Q8.col-name  .?AVCAbilityCargoDrop@@＝COL 定谳
+[PASS] Q8.side-vtables  副表 +0x124=0x6f96fd80（FloatMini·+0x124..+0x14c 六个同值）
+[PASS] Q8.timer-vt  +0x154/+0x168=0x6f95254c（CAgentTimer plain vtable·货运基继承链·R397 对照）
+[PASS] Q8.slot3  主 vtable slot3=0x6f587430（e0264『CAbilityCargoDrop 自有 slot3』join）
+[PASS] Q8.slot2  主 vtable slot2=0x6f056af0（M2 注册原语同体·R415 join）
+[PASS] Q8.ctor-callers  ctor E8 callers 恰 2＝0x6f573db1（本工厂）＋0x6f576fc8
+④定谳：0x6f573d60＝CAbilityCargoDrop 工厂（分配 0x6f57c520→tag 0x6fba1014→基构造）；
+      0x6f555200＝CAbilityCargoDrop ctor 带体（295B·主 vtable+副表×6+CAgentTimer plain×2）。
+
+## Q9 0x6f511f20/0x6f511f30＝'BBAR'/'Bprv' 四CC键常量体（⑤读法与用途）
+[PASS] Q9.511f20  mov eax,0x42424152; ret＝'BBAR'（MSB-first；内存字节 52 41 42 42）
+[PASS] Q9.511f30  mov eax,0x42707276; ret＝'Bprv'（MSB-first；内存字节 76 72 70 42）
+[PASS] Q9.511f20-callers  E8 callers=10
+[PASS] Q9.511f30-callers  E8 callers=9
+[PASS] Q9.borrow-form  'Bprv' 借出形站 0x6f63ef66→lea ecx,[ebp-0x3c]（0x6f038b20 键构造·'BPSE' 同族）
+[PASS] Q9.view-caller-site  'Bprv' 视野语境站 0x6f2412a7→mov edx,0x6f24be20 立即数（caller＝FUN_6f241240 CripplePlayer 核·e0278 join）
+读法＝无参 thiscall 不变（mov eax,imm32; ret 6B）·返回 4CC 键值供三种用途形：
+  ①push eax 作 GetOrAdd/查询键（0x6f46f440 族·'BPSE' 22 站最密）
+  ②mov edx,eax→0x6f038b20 键构造→0x6f1012b0 借出（AGILE 借出链·Q6 形）
+  ③mov esi,eax→call [edx+0x1c] 记录 vt slot7 带键查询（借出记录核对）
+  ④push <名串地址> 前置＋mov ecx,<0x42xxxxxx 4CC>（tag 节点带名查询·'BBAR' 族 0x6f4cacc0 等七站）
+勘误候选：e0278 CripplePlayer 句『+FUN_6f511f30（视野恢复…）』＝称谓错位——
+  0x6f511f30 本体仅返 'Bprv' 键（6B 常量体）；视野恢复效果由 caller FUN_6f241240（flag==0 分支）完成。
+
+TOTAL 70 checks, 70 PASS, 0 FAIL
