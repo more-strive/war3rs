@@ -1,0 +1,57 @@
+# PREFS-GSBAND-EV（e0287 增补 R·menu 台账 R423·2026-12-16）零桥字节钉摘要
+# 面：GS 带 +0x29 容量 byte 写站链（FUN_6f281ec0 站 0x6f281f48·带+0x11 形）＋REBUILD 宿主翻案候选（NGS+0x18 带·第四实例）＋双带重建体＋[GS+0x18] flag 静态未逐沿留
+
+## §0 目标身份锚
+  [PASS] S0.war3_sha：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] S0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 带取址体 FUN_6f287280＋count getter FUN_6f282df0（R420/O5 join 复钉）
+  [PASS] S1.f287280_body：FUN_6f287280 体 4B＝lea eax,[ecx+0x18]; ret（带基=GS+0x18·R420 定谳⑤ join 复钉）
+  [PASS] S1.f282df0_body：FUN_6f282df0 体 5B＝mov eax,[ecx+0x1c]; ret（记录数 getter·[带+0x04]·join 复钉）
+  [PASS] S1.f287280_callers：FUN_6f287280 E8 caller 恰 6 站（0x6f291811∈FUN_6f2917f0〔M4〕／0x6f299a3e∈FUN_6f2998f0〔O5〕／0x6f29a551·0x6f29a659∈FUN_6f29a520 区／0x6f2dc5b6 装载屏域）
+
+## §2 FUN_6f281ec0 装载完成体带段（[GS+0x29] 写站①＝带+0x11 byte 形）
+  [PASS] S2.f281ec0_bandbase：mov esi,[ebp+8]（栈上装载记录集）→lea ebx,[edi+0x18]（带基·edi=ECX 入参）→cmp ebx,esi（自拷贝守卫·字节 8b75088d5f183bde）
+  [PASS] S2.f281ec0_copy_call：push [esi+8]→mov ecx,ebx（带基）→push [esi+4]→call FUN_6f286bd0＝整带拷贝（栈装载集→GS 带·count/基址/记录体）
+  [PASS] S2.f281ec0_fieldc：mov eax,[esi+0xc]→mov ecx,edi（前奏·字节 8b460c8bcf）
+  [PASS] S2.f281ec0_c_write：mov [ebx+0xc],eax＝[带+0xc]（GS+0x24）←栈装载记录+0xc
+  [PASS] S2.f281ec0_cap_write：mov al,[esi+0x10]→mov [ebx+0x10],al（[带+0x10]=GS+0x28·R403「word 站 0x6f281f42」byte 级精化＝真编码带基+0x10 byte 形非 word）
+  [PASS] S2.f281ec0_cap_write_real：mov al,[esi+0x11]→mov [ebx+0x11],al＝**[带+0x11]=GS+0x29 容量 byte 写站①**（源=栈装载记录+0x11 同位拷贝·R403「GS+0x29←param+0x11」byte 级精化·站 0x6f281f48 复钉）
+  [PASS] S2.f281ec0_team_clear：w3i 观察 team 清遍历：mov eax,[edi+0x20]（带基址）→add eax,ecx→mov al,[eax+5]（记录+5）→cmp al,0xc（观察者哨兵跳过）→miss 支 push 0xc/push team→call FUN_6f286d70（team→0xc 重置）
+
+## §3 REBUILD FUN_6f282b40 站段全形＋宿主翻案候选（NGS+0x18 带·第四实例）
+  [PASS] S3.rebuild_cmp_count：mov esi,[ebp-4]（FUN_6f282d40 返回）→cmp esi,[edi+0x1c]（记录数比对·相等早退）
+  [PASS] S3.rebuild_free：esi==0 支：push esi→push -2→push 0x6fb8278c（Ordinal_402 注册键·R420 定谳④ join）→push 旧基址→call 0x6f1205ce（释放 thunk）
+  [PASS] S3.rebuild_triple_zero：mov dword [edi+0x18],0＝**带首 dword（flag）清零站**（写方实证唯此支·宿主见翻案候选）
+  [PASS] S3.rebuild_zero_1c_20：mov dword [edi+0x1c],0→mov dword [edi+0x20],0（记录数/基址清零）
+  [PASS] S3.rebuild_grow_call：esi!=0 支：push esi→lea ecx,[edi+0x18]（带基）→call FUN_6f230010（带重建体·§4）
+  [PASS] S3.rebuild_count_write：mov [edi+0x1c],esi＝记录数写站（esi=FUN_6f282d40 返回·新 count）
+  [PASS] S3.rebuild_cap_write：mov eax,[ebp+8]（arg1）→mov ecx,edi→**mov byte [edi+0x29],al**＝[+0x29]=arg1 低字节写站（站 0x6f282bab·R403 事实㉝① 站址复钉·宿主翻案见下）
+  [PASS] S3.rebuild_flag_bits：mov byte [edi+0x28],0→call FUN_6f281be0（位源读器）→setne al→or byte [edi+0x28],al（位0/1/2·事实㉝① 复钉——位域在带+0x10 域）
+  [PASS] S3.rebuild_callers：REBUILD E8 caller 恰 3 站
+  [PASS] S3.rebuild_host_evidence：**宿主翻案候选铁证：FUN_6f2821e0 体＝mov eax,[0x6fbe4fe0]; ret＝CNetGlueGameSetup getter**（R403 三分既档）——0x6f281441 站 pre `e8(rel→FUN_6f2821e0)＋8bc8(mov ecx,eax)`＝REBUILD(ECX=NGS)（本窗新钉）
+  [PASS] S3.rebuild_host_verdict：裁定（登记不翻原文）：REBUILD 站段写的是 **NGS+0x18 带（第四实例）**＝R403 事实㉝「GS+0x28/0x29」判读翻案候选＋R420「三实例同形」升格四实例（核 +0x3ec／GS +0x18／NGS +0x18／栈上装载集）候选；GS 侧带首 flag/容量 写站不取自 REBUILD
+
+## §4 FUN_6f230010/FUN_6f286bd0 双带重建/拷贝体（count×9 语义·9B/记录字节级）
+  [PASS] S4.f230010_count9：FUN_6f230010：lea esi,[eax+eax*8]＝**new_count×9 字节**→push 0x6fb8278c（Ordinal_402 标签·join）
+  [PASS] S4.f230010_count_write：mov [edi],eax＝带+0x00 count 写站（FUN_6f230010 ECX=带基·GS 布局 +0x18 flag 不动）
+  [PASS] S4.f230010_cmovb_min：copy_n=min(new,old)（cmp [ebp+8],esi→cmovb esi,[ebp+8]·grow 保留拷贝界）
+  [PASS] S4.f286bd0_count_write：FUN_6f286bd0：mov ecx,[edi+8]（旧基址）→mov [edi],esi＝带+0x00 count 写
+  [PASS] S4.f286bd0_realloc：lea eax,[esi+esi*8]＝count×9→push 0x6fb8278c→call 0x6f12062e（重分配·双 thunk join）
+  [PASS] S4.f286bd0_9b_copy：逐记录 movq xmm0（8B）＋mov al,[ecx+esi+8]→mov [edx+8],al（第 9B）＝**9B/记录整带拷贝字节级实锤**（R420 字段表 {+0 玩家号/+2 槽状态/+3 电脑旗/+4 team/…} 载体）
+
+## §5 cap 语义链＝核侧校验体字节实锤＋同位偏移 (+0x11) 对合
+  [PASS] S5.f2834c0_cap_read：FUN_6f2834c0（核带 +0x3ec 带基·thiscall）校验体：movzx eax,byte [esi+0x11]＝cap 读（R420 定谳② join 复钉）
+  [PASS] S5.f2834c0_count_cmp：mov edx,[esi+4]（count）→cmp eax,edx→ja 失败＝**count≤cap 上界校验（cap 语义核侧字节实锤）**
+  [PASS] S5.f2834c0_9b_walk：lea esi,[edi+edx*8]→add esi,edx→lea esi,[esi-9]＝9·行 倒走（R420 定谳② join 复钉）
+  [PASS] S5.cap_verdict：同位偏移对合＝带内 +0x11 处 byte（核 +0x3fd／GS +0x29／NGS +0x29／栈装载集 +0x11 全同位）＝**[GS+0x29] 容量 byte（cap）语义坐实**：FUN_6f281ec0 站 0x6f281f48（写站①·源=栈装载记录+0x11 同位拷贝）；GS 侧 cap 读方静态零命中（§6）＝消费静态未逐沿留
+
+## §6 假阳性销案面（capstone 真指令边界逐站定谳）
+  [PASS] S6.false_0x6f281b45：0x6f281b45 真指令=(1864899397, 'test', 'edx, edx')（假阳性销案·字节巧合/失步伪解）
+  [PASS] S6.false_0x6f281b48：0x6f281b48 真指令=(1864899399, 'je', '0x6f281b5d')（假阳性销案·字节巧合/失步伪解）
+  [PASS] S6.false_0x6f283384：0x6f283384 真指令=(1864905604, 'pop', 'esi')（假阳性销案·字节巧合/失步伪解）
+  [PASS] S6.false_0x6f284a27：0x6f284a27 真指令=(1864911397, 'dec', 'dword ptr [ebp + 0x259855]')（假阳性销案·字节巧合/失步伪解）
+  [PASS] S6.w18_census_void：band [0x6f280000,0x6f2a2000) disp8 [x+0x18] dword 写站 5 候选逐站真指令销案：0x6f28ba39=mov ebx,[ebp-0x3f30] 中段／0x6f29180b=mov esp,ebp 中段（FUN_6f2917f0 尾）／0x6f287af3=mov dword [ecx],0 中段／0x6f289cf7=int3 区／0x6f29a0c3=mov esi,[ebx+4]（真指令·4B 带重建姊妹体非 [x+0x18] 写）＝**[GS+0x18] flag 直接写站静态零命中**（REBUILD 清零站随宿主翻案归 NGS 带）＝域名读方写方皆静态未逐沿留（R420 登记名 flag 保留）
+  [PASS] S6.band29_void：band disp8 [x+0x29] byte 全图零命中（真编码=带基+0x11 形·写站恰 2＝FUN_6f281ec0 站 0x6f281f48（GS 带·宿主链静态未闭沿留）＋REBUILD 站 0x6f282bab（NGS 带·翻案候选））
+
+总计：39 PASS / 0 FAIL
