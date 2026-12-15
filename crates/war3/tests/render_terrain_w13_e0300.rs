@@ -533,6 +533,16 @@ fn q4_water_table_mapping_and_real_slk() {
             min_xyz: [-10.0, -20.0, -5.0],
             max_xyz: [10.0, 20.0, 5.0],
             rate_xyz: [4.0, 8.0, 2.0],
+            // 存量红补齐（TERRAIN-WATER-TABLE-W 2026-12-16）：s/d 四色列＝747180ef
+            // 引入、rev 旗＝598019ff(R319) 引入后本套件未跟进；两域不参与本组
+            // FUN_6f743420 断言（WaterLevelInfo::from_row 不读），rev 取语料全行值
+            // 1（AUDIO-EV23⑤）、四色显式 0。
+            rev_x: true,
+            rev_y: true,
+            s_min_argb: 0,
+            s_max_argb: 0,
+            d_min_argb: 0,
+            d_max_argb: 0,
         };
         let info = WaterLevelInfo::from_row(&row);
         assert_eq!(info.height_world.to_bits(), case.want_height_world_bits);

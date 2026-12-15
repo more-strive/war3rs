@@ -6,12 +6,45 @@
 //!
 //! | 体 | 式 | 本层转录 |
 //! |---|---|---|
-//! | 装载链 | `FUN_6f76e960`(w3e)→`6f72f180`→`6f702d60(...,6f743bf0)`→`6f743bf0`→`6f72ee70`→`FUN_6f72b160(1)`（扫 `byte[rec+0xc]&0x10` 有水才建）→`FUN_6f73bc40(ctx+0x308,1)`→`FUN_6f735030`（`TSGrowableArray<WaterLevelInfo>`，跨步 `0x17c`，写 `ctx+0x308/+0x30c/+0x310`，子构造 `FUN_6f70e1a0`）→`FUN_6f743ec0`→`6f727df0`→`6f719230`（`CWaterDB` `6f6c0810` 读 `TerrainArt\Water.slk` 49 列）→`FUN_6f743420` | [`WaterSlkTable`]·[`WaterLevelInfo`]·[`has_water_corners`] |
+//! | 装载链 | `FUN_6f76e960`(w3e)→`6f72f180`→`6f702d60(...,6f743bf0)`→`6f743bf0`→`6f72ee70`→`FUN_6f72b160(1)`（扫 `byte[rec+0xc]&0x10` 有水才建）→`FUN_6f73bc40(ctx+0x308,1)`→`FUN_6f735030`（`TSGrowableArray<WaterLevelInfo>`，跨步 `0x17c`，写 `ctx+0x308/+0x30c/+0x310`，子构造 `FUN_6f70e1a0`）→`FUN_6f743ec0`→`6f727df0`→`6f719230`（`CWaterDB` `6f6c0810` 读 `TerrainArt\Water.slk`·51 列语料按名解析 49 列——AUDIO-EV23①）→`FUN_6f743420` | [`WaterSlkTable`]·[`WaterLevelInfo`]·[`has_water_corners`] |
 //! | `FUN_6f6c6130(alphaMode)` | `{0→2, 1→3, 2→4, 3→5, 4→1, else→0}`（写 `WaterLevelInfo+0x154`＝传 `FUN_6f704950` 之 `fmt`/blend mode） | [`water_alpha_to_blend`] |
 //! | `FUN_6f743420` 态掩码 | `+0x158 = (lighting != 0) ? 8 : 9`（`8`=开灯禁深写、`9`=关灯禁深写）；`+0x108 = height * 128.0`；`+0x10c = cells`；`minX/minY/maxX/maxY/rateX/rateY` 乘 `1/(cells*128.0)`（Z 轴不变）；`+0x140/+0x144` 按 `"%s%02d"` 装载 `numTex` 张纹理（失败退纯色 `0x400000c0`） | [`water_lighting_to_state`]·[`WaterLevelInfo::from_row`] |
 //! | `FUN_6f743ec0`／`FUN_6f6c8d20` | `mode==2` 拼 `"%cDee"`、否则 `"%cSha"`（失败退 `'L'`）；**little-endian** 4CC 打包 `[+3]<<24 \| [+2]<<16 \| [+1]<<8 \| [+0]`（勘正 W12-5） | [`water_id_for_tileset`]·[`pack_fourcc_le`] |
 //! | 岸波旗 `ctx+0x964/968/96c` | `964`=水波总开关（ctor `1`／setter `FUN_6f722210`）；`968`=悬崖岸波（`(w3i_flags>>11)&1` via `FUN_6f722100`）；`96c`=缓坡岸波（`(w3i_flags>>12)&1` via `FUN_6f7221e0`） | [`ShoreWaveFlags`] |
 //! | 渲染入口 | 世界分派 `FUN_6f76f060` case 7→`FUN_6f714040`（`ctx+0x970&0x10` 门→`FUN_6f726500` 包围球→延迟回调 `0x6f743b20`→`FUN_6f737960`，排序队列优先级 `-100`） | 地址锚 |
+//!
+//! # 按名解析与列位映射＋岸波拼径真形（E-0134 增补 AUDIO-EV23 消费注记·2026-12-16）
+//!
+//! - **语料表头 join（定谳①）**：生效档 `War3X.mpq` `TerrainArt\Water.slk`（12863B，
+//!   sha256 `8c5b8580…f699`）共 **51 列**＝引擎 49 名全在（49/49）＋表外恰两列
+//!   {`waterID`@X1, `InBeta`@X51}；引擎索引→语料列位三段错位（`height` 0→X2／
+//!   `impassable` 7→X3／mm 四色 44..47→X5..X8／`version` 48→X50），49 名无一与语料位
+//!   重合＝**纯位置读法机械排除**（按位读 `height` 将取到 X1 行键串「LSha」）。
+//! - **按名解析为唯一自洽读法**：机制佐证＝`CWaterDB` ctor（`FUN_6f6c0810`）头段 49 名
+//!   表逐名环（`0x6f6c0850 mov esi,0x6fa510d8`／`0x6f6c0866 call FUN_6f6c5880`／
+//!   `0x6f6c086e cmp esi,0x6fa5119c`·EV21 S1 复钉）＋`FUN_6f6c5880`＝按名注册体
+//!   （[0x6f6c5880,0x6f6c58f8) ret 8·条目 0x6c 步长 {hash=`FUN_6f6ce7d0`(名)／value／
+//!   名串≤0x64}＝名→列槽注册映射）；本层 [`WaterSlkTable::parse`] 按表头列名匹配取列
+//!   ＝同构读法。字段注 `[N]`＝引擎列名表序（0 基），**非语料 X 位**。
+//! - **岸波拼径真形（定谳②·勘误候选待 EV22 档裁定）**：Storm!Ordinal_578 调用站
+//!   （站 `0x6f6e4dc9 push 0x6fa5308c`）fmt 常量字节钉 `b"%s\%s\%s%1d%s\0"`
+//!   ——EV22②「'%s\%s\%s'」为截写，栈参 j 与 `'.mdl'`（`0x6f970c50`）非死参，实为
+//!   %1d（变体号 j·单字符宽）与 %s（扩展名）的格式消费位＝真拼径
+//!   **{shoreDir}\{shoreXFile}\{shoreXFile}{j}.mdl**（j∈[0,Var)＝`FUN_6f704ee0(0,计数)`
+//!   随机域·Var 列计数即 j 域上界）；旁证常量 `0x6fa53070`='waterID'（行键列名）／
+//!   `0x6fa53078`='TerrainArt\Water'（路径基·ctor push 对）。
+//! - **真拼径可达性（定谳③·shoreslk [D] NO-HIT 翻案）**：四组 .mdx 全命中＝LSha
+//!   `Shoreline0.mdx`→war3.mpq 1890B／OC `ShorelineOutsideCorner0.mdx`→1478B／
+//!   IC `ShorelineInsideCorner0.mdx`→1159B／OSha `OutlandShoreline0.mdx`→War3X.mpq
+//!   1179B；.mdl 形四组全零命中＝**语料存 .mdx**（NO-HIT 根因＝裸名+无变体号+无扩展名
+//!   三缺，非资产缺失——E-0300 增补二十二 §5「资产名不在四档可达名集」结论按本条收窄）。
+//! - **缺省值语义（定谳⑤·语料 18 行全 `*Sha`·零 Dee 行）**：`alphaMode` 全 0（→
+//!   [`water_alpha_to_blend`] 档 2 全行）；`lighting` {0: DSha/CSha/GSha, 1: 余 15}；
+//!   `cells` 全 2（→1/(cells×128)=1/256）；`texOffset` 全 0；min/max 六域全 0；
+//!   rateX=rateY=8·rateZ=1；**revX=revY=1 全行＝往复模式恒开**（环绕模式零行）；
+//!   height {−0.6×2, −0.7×14, −0.75×1, −1.5×1}；texRate {12×7, 15×11}；零 Dee 行＝
+//!   `"%cSha"`/`"%cDee"` 双档行查找的 Dee 支在语料恒落空（e0300 L2347 行空回退链
+//!   语料面闭合）。
 //!
 //! # 边界（如实）
 //!
@@ -61,7 +94,8 @@ pub const FN_SET_CLIFF_SHORE_WAVES: u32 = 0x6f72_2100;
 /// `FUN_6f7221e0`（`ctx+0x96c` 缓坡岸波 setter）。
 pub const FN_SET_ROLLING_SHORE_WAVES: u32 = 0x6f72_21e0;
 
-/// `TerrainArt\Water.slk` 归档内路径。
+/// `TerrainArt\Water.slk` 归档内路径（生效档 `War3X.mpq` 12863B——AUDIO-EV23①；
+/// 覆盖序下 war3.mpq 47 列旧 RoC 版被盖，见 E-0300 增补二十二 §5）。
 pub const WATER_SLK_PATH: &str = "TerrainArt\\Water.slk";
 /// `WaterLevelInfo` 条目跨步（字节）。
 pub const WATER_LEVEL_INFO_STRIDE: usize = 0x17c;
@@ -69,7 +103,9 @@ pub const WATER_LEVEL_INFO_STRIDE: usize = 0x17c;
 pub const WATER_FALLBACK_SOLID_COLOR: u32 = 0x4000_00c0;
 /// 水体排序队列提交优先级（`FUN_6f1390c0`）。
 pub const WATER_SORT_PRIORITY: i32 = -100;
-/// `CWaterDB` 列名表长度（`0x6fa510d8..0x6fa5119c`，49 列）。
+/// `CWaterDB` 列名表长度（`0x6fa510d8..0x6fa5119c`，49 列；ctor 经 `FUN_6f6c5880`
+/// 按名注册——AUDIO-EV23①）。语料 `Water.slk` 51 列＝49 名全在＋表外两列
+/// {`waterID`@X1, `InBeta`@X51}。
 pub const WATER_DB_COLUMN_COUNT: usize = 49;
 /// 水面高度换算系数（`height × 128.0`）。
 pub const WATER_HEIGHT_SCALE: f32 = 128.0;
@@ -79,6 +115,7 @@ pub const WATER_HEIGHT_SCALE: f32 = 128.0;
 /// `FUN_6f6c6130`：`Water.slk[5] alphaMode` → 混合模式 `blend_mode`（写入 `+0x154`）。
 ///
 /// 映射：`{0→2, 1→3, 2→4, 3→5, 4→1, else→0}`，值域完全落入 6 档合法表 `0..=5`。
+/// （`[5]`＝引擎列名表序；语料全行 0→档 2——AUDIO-EV23⑤。）
 pub const fn water_alpha_to_blend(alpha_mode: u32) -> u32 {
     match alpha_mode {
         0 => 2,
@@ -93,6 +130,7 @@ pub const fn water_alpha_to_blend(alpha_mode: u32) -> u32 {
 /// `FUN_6f743420@0x6f743505..14`：`Water.slk[6] lighting` → 设备态 `record_mask`（写入 `+0x158`）。
 ///
 /// `lighting != 0` → `8`（开灯禁深写），否则 `9`（关灯禁深写）。
+/// （`[6]`＝引擎列名表序；语料 {0: DSha/CSha/GSha, 1: 余 15}→`8`/`9` 二档——AUDIO-EV23⑤。）
 pub const fn water_lighting_to_state(lighting: u32) -> u32 {
     if lighting != 0 {
         8
@@ -108,6 +146,9 @@ pub const fn pack_fourcc_le(bytes: [u8; 4]) -> u32 {
 }
 
 /// 拼出 tileset 对应的 4 字节水 ID：`mode == 2` → `"%cDee"`，否则 `"%cSha"`。
+///
+/// 语料面（AUDIO-EV23⑤）：18 行全 `*Sha`·零 Dee 行＝`"%cDee"` 支在语料恒落空
+/// （e0300 L2347 行空回退链语料面闭合）。
 pub const fn water_id_bytes(tileset_char: u8, mode: u32) -> [u8; 4] {
     if mode == 2 {
         [tileset_char, b'D', b'e', b'e']
@@ -158,50 +199,78 @@ impl ShoreWaveFlags {
 // ── Water.slk 解析与 WaterLevelInfo 装载映射 ──
 
 /// `TerrainArt\Water.slk` 单行（`CWaterDB` 装载消费子集）。
+///
+/// 字段注 `[N]`＝引擎列名表序（`0x6fa510d8..`，0 基）——**非语料 X 位**（引擎索引→
+/// 语料列位错位·AUDIO-EV23①）；本层解析按表头列名匹配取列（[`WaterSlkTable::parse`]）。
+/// 语料另有 `impassable`(X3)／mm 四色(X5..X8)／`shoreDir`(X27)／岸波 File/Var 六列
+/// （`shoreSFile..shoreICVar`·引擎列 22..27）／`version`(X50)／`InBeta`(X51) 列不在本
+/// 子集（岸波 File/Var 列供拼径真形——见模块头注定谳②③）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaterSlkRow {
-    /// 行键 4CC（如 `*b"LSha"`／`*b"LDee"`）。
+    /// 行键 4CC（如 `*b"LSha"`；语料 X1 `waterID` 列＝引擎 49 名表外列·值=行键恒等
+    /// ——AUDIO-EV23①⑤）。
     pub water_id: [u8; 4],
-    /// `[0] height`（SLK 原始值；乘 `128.0` 后入 `WaterLevelInfo+0x108`）。
+    /// `[0] height`（引擎列名表序 0·语料 X2；SLK 原始值，乘 `128.0` 后入
+    /// `WaterLevelInfo+0x108`。语料值域 {−0.6×2, −0.7×14, −0.75×1, −1.5×1}
+    /// ——AUDIO-EV23⑤）。
     pub height: f32,
-    /// `[1] texFile`（纹理路径前缀，按 `"%s%02d"` 拼接）。
+    /// `[1] texFile`（引擎列 1·语料 X4；纹理路径前缀，按 `"%s%02d"` 拼接）。
     pub tex_file: String,
-    /// `[2] numTex`（帧纹理张数）。
+    /// `[2] numTex`（引擎列 2·语料 X9；帧纹理张数。语料 45 帧 `Water00..44.blp`
+    /// 全命中＝.blp 语料面——AUDIO-EV23④）。
     pub num_tex: u32,
-    /// `[3] texRate`。
+    /// `[3] texRate`（引擎列 3·语料 X10；语料值域 {12×7, 15×11}——AUDIO-EV23⑤）。
     pub tex_rate: f32,
-    /// `[4] texOffset`。
+    /// `[4] texOffset`（引擎列 4·语料 X11；语料全行 0——AUDIO-EV23⑤）。
     pub tex_offset: u32,
-    /// `[5] alphaMode`（SLK 原始整数；经 `FUN_6f6c6130` 映到 `+0x154`）。
+    /// `[5] alphaMode`（引擎列 5·语料 X12；SLK 原始整数，经 `FUN_6f6c6130` 映到
+    /// `+0x154`。语料全行 0→档 2——AUDIO-EV23⑤）。
     pub alpha_mode: u32,
-    /// `[6] lighting`（非零→`8`、零→`9` 入 `+0x158`）。
+    /// `[6] lighting`（引擎列 6·语料 X13；非零→`8`、零→`9` 入 `+0x158`。语料
+    /// {0: DSha/CSha/GSha, 1: 余 15}——AUDIO-EV23⑤）。
     pub lighting: u32,
-    /// `[8] cells`（UV 缩放周期格数；写入 `+0x10c`）。
+    /// `[8] cells`（引擎列 8·语料 X14；UV 缩放周期格数，写入 `+0x10c`。语料全行 2
+    /// ——AUDIO-EV23⑤）。
     pub cells: u32,
-    /// `[9..11] minX/minY/minZ`。
+    /// `[9..11] minX/minY/minZ`（引擎列名表序·语料 X15..X17——探针 POS_MAP chk
+    /// 49/49 PASS·AUDIO-EV23①；语料全行 0——AUDIO-EV23⑤）。
     pub min_xyz: [f32; 3],
-    /// `[12..14] maxX/maxY/maxZ`。
+    /// `[12..14] maxX/maxY/maxZ`（引擎列名表序·语料 X18..X20——探针 POS_MAP chk
+    /// 49/49 PASS·AUDIO-EV23①；语料全行 0——AUDIO-EV23⑤）。
     pub max_xyz: [f32; 3],
-    /// `[15..17] rateX/rateY/rateZ`。
+    /// `[15..17] rateX/rateY/rateZ`（引擎列名表序·语料 X21..X23——探针 POS_MAP chk
+    /// 49/49 PASS·AUDIO-EV23①；语料 rateX=rateY=8·rateZ=1 全行——AUDIO-EV23⑤）。
     pub rate_xyz: [f32; 3],
-    /// `[18]/[19] revX/revY`（UV 往复旗——`FUN_6f715270` 钳界翻向支选择）。
+    /// `[18]/[19] revX/revY`（引擎列 18/19·语料 X24/X25——探针 POS_MAP chk 49/49
+    /// PASS·AUDIO-EV23①；UV 往复旗——`FUN_6f715270` 钳界翻向支选择。语料全行
+    /// 1＝往复模式恒开、环绕模式零行——AUDIO-EV23⑤）。
     pub rev_x: bool,
     pub rev_y: bool,
     /// `[28..31] Smin_A/Smin_R/Smin_G/Smin_B`（CWaterDB 列名表 `0x6fa510d8..`
-    /// 第 28–31 列）按 `FUN_6f6cd9a0` 装载形打包＝`A<<24|R<<16|G<<8|B`
-    /// （行对象 `+0x170`＝SMin——`FUN_6f72b270` LUT 浅水段起点色）。
+    /// 第 28–31 列·语料 X34..X37——探针 POS_MAP chk 49/49 PASS·AUDIO-EV23①；
+    /// mm 四色（引擎 44..47）错位至 X5..X8·AUDIO-EV23①）按
+    /// `FUN_6f6cd9a0` 装载形打包＝`A<<24|R<<16|G<<8|B`
+    /// （行对象 `+0x170`＝SMin——`FUN_6f72b270` LUT 浅水段起点色。语料
+    /// `Smin_A` {10×17, 255×1(OSha)}——AUDIO-EV23⑤）。
     pub s_min_argb: u32,
-    /// `[32..35] Smax_A/R/G/B`（行对象 `+0x174`＝SMax——浅水段终点色）。
+    /// `[32..35] Smax_A/R/G/B`（引擎列名表 32–35·语料 X38..X41——探针 POS_MAP
+    /// chk 49/49 PASS·AUDIO-EV23①；行对象 `+0x174`＝SMax——浅水段终点色）。
     pub s_max_argb: u32,
-    /// `[36..39] Dmin_A/R/G/B`（行对象 `+0x178`＝DMin——深水段起点色）。
+    /// `[36..39] Dmin_A/R/G/B`（引擎列名表 36–39·语料 X42..X45——探针 POS_MAP
+    /// chk 49/49 PASS·AUDIO-EV23①；行对象 `+0x178`＝DMin——深水段起点色）。
     pub d_min_argb: u32,
-    /// `[40..43] Dmax_A/R/G/B`（行对象 `+0x17c`＝DMax——深水段终点色）。
+    /// `[40..43] Dmax_A/R/G/B`（引擎列名表 40–43·语料 X46..X49——探针 POS_MAP
+    /// chk 49/49 PASS·AUDIO-EV23①；行对象 `+0x17c`＝DMax——深水段终点色）。
     pub d_max_argb: u32,
 }
 
 impl WaterSlkRow {
     /// 首帧纹理路径（`"%s%02d"` 第 0 帧——`FUN_6f743420` 装载形；空 texFile
     /// 或 `numTex==0` = None→设备层回退纯色 `0x400000c0`）。
+    ///
+    /// 语料互证（AUDIO-EV23④）：45 帧 `ReplaceableTextures\Water\Water00..44.blp`
+    /// 全命中（war3.mpq）、OSha `TeamColor00.blp` 命中、`Water00.tga` 零命中＝
+    /// 帧扩展名 .blp 语料面。
     pub fn texture_name0(&self) -> Option<String> {
         if self.tex_file.is_empty() || self.num_tex == 0 {
             None
@@ -482,6 +551,10 @@ impl WaterSlkTable {
     }
 
     /// 按 `FUN_6f743ec0` 规则查找：先试 `(tileset_char, mode)`，未命中回落 `'L'`。
+    ///
+    /// 语料面（AUDIO-EV23⑤）：18 行全 `*Sha`·零 Dee 行＝`mode==2` 主查（`%cDee`）
+    /// 与回落查（`LDee`）均落空返 `None`；引擎侧 Dee 支恒落空由 e0300 L2347
+    /// 行空回退链承载。
     pub fn lookup_with_fallback(&self, tileset_char: u8, mode: u32) -> Option<&WaterSlkRow> {
         let primary = water_id_bytes(tileset_char, mode);
         self.row(&primary)
