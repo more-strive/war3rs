@@ -1,0 +1,23 @@
+S0 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a／War3.exe 487622dfee2dcdb9…5e0f2／Storm.dll f8f519cfaa6275a5…e63eb（三哈希门全过）。
+
+S1 FUN_6f7231a0 格索引公式站级（e0250 L58 在档公式的字节钉 join；mgr=ecx/edi）：
+  常量钉：[0x6f952108]=0.0078125（1/128）／[0x6f950d88]=0.5／[0x6fa59550]=65536.0（2^16 位技巧整数提取）／[0x6f95a890]=双精度 abs 掩码；域外返 0xffffffff 站 0x6f723294（e0250 L58 公式 join＝col/row=round((p−origin)·2^-7+0.5)、界=宽−1 [+0xb4]／高−1 [+0xb8]）。
+  语义补强：FUN_6f72e520 div 除数=[terrain+0xb4]+1＝引擎宽 → 商=row(y)／余=col(x)（e560 内 idx'=(宽)·商+余 重排＝同 FUN_6f72e0f0 idx 公式）。
+
+S2 FUN_6f72e0f0 全形（19 条 [0x6f72e0f0,0x6f72e139)，ret 8）＝格记录 rec+0xc 位 2 读体：
+  界门（col>宽−1／row>高−1→返 1＝拒）→idx=(宽)·row+col→rec=[terrain+0xe4+28·idx]→**movzx word [rec+0xc]→shr 2→and 1＝位 2 读**；e560 门③＝该位须 0（变体旗清）。rec+0xc word 位语义表＝**位 4 可行走**（FUN_6f72e430 test byte,0x10·EV14 钉）＋**位 2 变体旗**（本体）。
+
+S3 FUN_6f7274a0 全形（[0x6f7274a0,0x6f727509)）＝AGILE_TYPE_DATA 类型注册表查询体：
+  链：键=ecx（ebx 备存）→**FUN_6f17a710 fourCC 哈希**（站 0x6f7274af＝e0239 查表域 join）→掩码 [0x6fbedef4]（−1=未初始化门）＋表基 [0x6fbedeec]（两全局＝运行期初始化，rest 残值不判值）→桶 stride 12（lea edx,[eax+eax*2]; lea edi,[ecx+edx*4]）→链头 [bucket+8]→遍历节点双门 **node+0==hash ∧ node+0x14==键原值**（站 0x6f7274d8/dc）→命中返节点（0x6f727500 mov eax,ecx）／miss 走 FUN_6f705cc0→FUN_6f719180 惰建插入（站 0x6f7274eb/f4）。
+  e0239 L27 join：类型注册子系统＝TAllocatorHashTable<AGILE_TYPE_DATA,HASHKEY_4CC,64>（PDB 模板名直出）＝本体 fourCC 键查询域 → **e560 返回 [obj+0x124] 的 obj＝该格覆载类型的 AGILE_TYPE_DATA 记录**；+0x124＝记录内管理对象/句柄域（E-0134④ SPN 支 FUN_6f76c710「管理对象 +0x124 门」同 offset 对合）。e0282 L45/e0252 L33 「FUN_6f7274a0() 取上下文」读法精化＝返 AGILE_TYPE_DATA 记录（其 ctx+0xf4 数组 stride 0x10＝e560 同表域）。
+
+S4 e520/e560 链接站复钉（EV14 probe_e0134_armflag 站表 cross-ref）：
+  e560 门序全形（语义补全后）：①商/余界门（宽−1/高−1）②FUN_6f72e0f0(col,row)==0（rec+0xc 位 2 变体旗清）③rec'+8 byte 低 nibble<[terrain+0xf0]→[terrain+0xf4] 16B id 表→FUN_6f7274a0(fourCC)→**[AGILE_TYPE_DATA+0x124] 非零**＝FPT 门真值。
+
+S5 定谳（机械摘自 S1–S4；摘要不含探针外推导）：
+  ① FUN_6f72e520 商/余＝row/col 格坐标（除数=[terrain+0xb4]+1=引擎宽；e0250 L58 界对 join）；FUN_6f72e0f0 idx=(宽)·row+col 与 FUN_6f7231a0 线性 idx 同式。
+  ② e560 门③＝FUN_6f72e0f0 位 2 读（界外返 1 拒）；rec+0xc word 位表＝位 4 可行走＋位 2 变体旗清。
+  ③ FPT 门真值链完整形＝格覆载类型 fourCC → FUN_6f7274a0 AGILE_TYPE_DATA 注册表查询（e0239 HASHKEY_4CC 域）→ **[AGILE_TYPE_DATA+0x124] 非零**＝门开（管理对象/句柄域，E-0134④ SPN 支同 offset 对合）。
+  写码窗消费接口（AUDIO-SPLAT-W）：splatkeys.rs `splat_audio_label` FPT 使能门注记素材＝「门真值＝该格覆载类型记录（AGILE_TYPE_DATA，fourCC 键）+0x124 域非零（管理对象/句柄域）」；臂支旗语义注记素材＝「可行走覆载高度>贴图 z」（e0134 增补 AUDIO-EV14①）。本窗零 crates 零码面——注记落位归 AUDIO-SPLAT-W。
+
+适用范围：静态真字节（零桥 capstone）；FUN_6f7231a0 取整恒等式全形/FUN_6f705cc0·FUN_6f719180 惰建体/AGILE_TYPE_DATA 节点全布局＝E-0250/E-0239 域沿留原样；运行期归 TR-HARNESS。零 REA job、零新 raw、零 War3.exe 启动/attach、零运行期探针、零 unicorn/执行台、零视觉判读、零 crates/。
