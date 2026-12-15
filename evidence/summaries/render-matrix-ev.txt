@@ -1,0 +1,135 @@
+RENDER-MATRIX-EV render 线取证窗零桥探针摘要（worldrender 台账 w44 第 112 轮；2026-12-16）
+任务面＝e0302.md 第 62 轮现行未决 13/14 静态面（第 57 轮未决 1–3 已被第 59/61/62 轮取证窗消费＝顺延先例；未决 12 执行面按任务书不取＝原样沿留）。零桥：capstone 反汇编＋原始字节钉＋E8/立即数普查；零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 crates。
+
+== 定谳 ==
+A. FUN_6f77cdd0 全形（104 条 extent [0x6f77cdd0,0x6f77cf34)；ECX=ctx、EDX=记录）：门＝[动画对象+0xcc] 回调非空 ∧ [动画对象+0x54] bit3(0x8) 清（0x6f77cde4/cdf1）→附件槽 ebx=[记录+0xac]<<6 + [动画对象+0xb4]（dword 索引×0x40）→全局门 [0x6fb6a7a4]==0 直过／否则 [[动画对象+8]+kind*0x10+4]&0x80000000 零过→kind=[动画对象+0x58] 字节→节点（[记录+0xd8]==-1 → [[记录+0xd0]+kind*8+4]；否则 dword [记录+0xc8]）→FUN_6f789eb0(ECX=&记录+0xc4 定位块, 栈[附件槽+0x28, ctx])→FUN_6f789c60(ECX=&记录+0xc4, 栈 7 参＝[动画对象+0x50, kind*0x8c+[ctx[1]+0x18], [动画对象+8]+kind*0x10, kind, ~([+0x54]>>2)&1, &本地三浮点, 附件槽+0x28])→FUN_6f1aaaf0(栈=[0x6fbee648] 栈顶, EDX=&vec)→vec+=[附件槽+0x34/0x38/0x3c]→回调 ECX=记录+0x58、EDX=&vec、push [动画对象+0xd0]、call [动画对象+0xcc]（读站 0x6f77cf25／call 站 0x6f77cf2b＝e0279 增补⑩复钉）。记录定位块＝记录+0xc4 起 0x18 字节（+0x14=+0xd8 哨兵形与 FUN_6f789eb0 ctx 读法对合）。
+B. FUN_6f77c280 全形（32 条 extent [0x6f77c280,0x6f77c2d1)）：数据段=[ECX+0x44]；FUN_6f77bfe0(ECX=[ebp-0x48] ctx 缓冲, 栈[动画对象, 数据段, 原 EDX])；环带＝[数据段+0x80] 基／[数据段+0x84] 计数；逐记录 call FUN_6f77cdd0（站 0x6f77c2b5，ECX=ctx、EDX=记录）步长 0xdc；尾调 FUN_6f77cf40（ECX=动画对象）＝[+0x54] |= 4（已求值旗 bit2）。
+C. 带归属定谳（勘误候选＝第 62 轮事实㉚「带渲染路逐相机体 FUN_6f77cdd0／菜单背景模型的 CAMS 在用的是前者」）：①c280 环带=[数据段+0x80/0x84]（附件带）≠相机带 [数据段+0x78/+0x7c]（FUN_6f7850b0 全形：记录=基+count*0xdc、count++@+0x7c、轨复制 +0x7c←KCTR(node+0x68)／+0x98←KCRL(node+0x80)／+0xc0←KTTR(node+0xa4)／+4←KCVS(node+0xbc)＋静态偏移 +0x70/+0xb4）；②工厂 FUN_6f7855c0 双带分开预分配（vt=0x6fa5d038；+0x80 带 FUN_6f7879b0／+0x78 带 FUN_6f787c20 两站 0x6f7857b3/0x6f78587e）；③相机记录构造体写入字段全集 {+4,+0x70..0x7b,+0x7c,+0x98,+0xb4..0xbf,+0xc0} 与 cdd0 所读 {+0xac,+0xc4..+0xd8} 不相交＝相机记录流经 cdd0 将读到构造体未写字段。三证合判：cdd0＝附件/事件记录施加体（e0279/e0282 域），非逐相机体。
+D. 相机带唯一读者链（E8 全表）：FUN_6f77c2f0（相机环：相机表 holder=[ctx+0x48]{+4 计数,+8 指针数组}；记录=[数据段+0x78]+i*0xdc；状态槽=[动画对象+0xac]+i*0x38；c560 站 0x6f77c332）←FUN_6f77c1d0（唯一站 0x6f77c230）←FUN_6f12f3b0（唯一站 0x6f12f401；门 [基+0x98]≠0 ∧ [基+0x94]&0x10；c1d0(ECX=[基+0x98], EDX=&[基+0xfc])）←三站 {0x6f12f467∈FUN_6f12f410（E8/立即数双通道零引用＝不可达，事实㉙复钉）, 0x6f182199∈FUN_6f1820c0, 0x6f18242b∈FUN_6f182300}。FUN_6f76f9b0 全形（55 条）＝带渲染驱动：FUN_6f18ea90(相机,8,&target) 先／(相机,7,&eye) 后（0x6f76f9cc/9f7）→FUN_6f190160→FUN_6f7637e0（带渲染）→FUN_6f199dd0/FUN_6f19a2f0；全形零 CCamera 写站＝只读。⇒KCTR/KTTR→CCamera 轨 7/8/5 的运行期唯一采样写方＝c560（CCamera 直写站 0x6f77c62d/0x6f77c6b5/0x6f77c6ed＝事实㉒复钉）；带渲染路只读相机（FUN_6f76f9b0/FUN_6f368480 系）。未决 12 的「相机值运行期生产方」静态面至此闭合；其执行面（真档采样值／原版同相位对拍）按任务书归他机原样沿留。
+E. cdd0 vs c560 规则比对（「是否同规则」静态回答＝不同体不同规则）：六维全不同——可见度门（KCVS 状态槽 vs 回调/bit3/全局门/节点）、采样原语（键插值族 d3d0/d350 vs 定位 eb0＋推进 c60＝与 FUN_6f77a940 多段族同机制）、记录字段（相机布局 vs 附件布局不相交）、写路（CCamera 直写 vs [+0xcc] 间接回调）、带归属（+0x78 vs +0x80）；唯一共性＝FUN_6f1aaaf0 矩阵栈顶变换。
+F. 回调槽 [+0xcc] 写方全集：写原语 FUN_6f7782c0（9 条 ret 4；[+0x54]&0x80 门→[+0xcc]=EDX／[+0xd0]=参；唯一 caller=0x6f12f99b∈FUN_6f12f960）；安装入口 FUN_6f12f960 E8 恰 3 站（0x6f12f9dc 递归／0x6f186d3a 薄壳／0x6f76c902 SPN 臂）；薄壳 FUN_6f186d30 E8 恰 7 站（e0279 表复验），EDX 逐站定谳＝4×0x6f765130（0x6f33df56/0x6f63cdcc/0x6f673c9f/0x6f6a5b3a 单位族装载尾）＋1×0（FUN_6f4d0c60 体 0x6f4d0ebb xor edx,edx）＋1×调用方参数（FUN_6f0a3a10 体 0x6f0a3ae4 mov edx,[ebp+0x10]）＋1×0x6f76c6f0（SPN，经 FUN_6f12f960）；参数化安装体 FUN_6f0a3a10 E8 恰 17 站（站表在档）。⇒回调目标全集 {0x6f765130, 0x6f76c6f0, FUN_6f0a3a10 上游实参, 0}＝e0279 域事件回调族；无相机专用安装站。「CCamera=[动画对象+0xd0]」＝读法勘误候选：+0xd0＝安装者第三参通用承载槽（FUN_6f7782c0 第二写站），非相机专用字段。
+G. FUN_6f7668e0 实参来源（「另一 0 路入口」）：全形 12 条 extent [0x6f7668e0,0x6f766900) ret 4＝FUN_6f766840（CSpawn 惰建）→FUN_6f7637e0(ECX=CSpawn, 栈[dt, 原 EDX, 原 ECX])＝两指针经栈透传带渲染（与 0 路 FUN_6f76f960 同形，少 FUN_6f199dd0/FUN_6f19a2f0 两尾调）。唯一 call 站 0x6f7706ce∈FUN_6f770670（53 条 八步体）：站前 mov edx,esi(0x6f7706c4)／mov ecx,edi(0x6f7706c7)＝入口 ECX/EDX 原样透传；栈参=[ebp+8] 同一浮点。FUN_6f770670 E8 恰 2 站（0x6f368837/0x6f368892 ∈ FUN_6f368480）：ECX=&[ebp-0x90]、EDX=&[ebp-0x9c] 两局部向量；站 1 栈参=常量 5.0f（0x40a00000@0x6f36882a）、站 2 栈参=[esi+0x238] 浮点（0x6f36888d）——与 0 路 eye/target 局部对同形；两局部向量具体语义归运行期（登记）。
+H. 精灵路宿主矩阵生产链（未决 14 静态面）：FUN_6f1820c0（163 条）栈矩阵 [ebp-0x58]=FUN_6f137170(&栈, &[edi+0x64])（3×3 拷贝、平移清零）＋平移行←[edi+0x88..0x93]（movq+dword @0x6f182107..121）→FUN_6f12f3b0（站 0x6f182199）；FUN_6f182300（202 条）＝FUN_6f137170(&栈, &[edi+0x108])（站 0x6f182345）＋平移行←[edi+0xc0..0xcb]（@0x6f18234a..364）→FUN_6f12f3b0（站 0x6f18242b）——两布局并存（plain: 矩阵 +0x64/位置 +0x88；uber: 矩阵 +0x108/位置 +0xc0；vt 0x6f9647bc 29 槽 slot3=0x6f182300、slot23=FUN_6f184850＝[+0x64] 引用计数指针 set 语义＝uber 布局 +0x64 非矩阵）。FUN_6f137170 全形（27 条）：out[ECX]=arg[0..8] 九 dword、out[9..11]=0。FUN_6f12f3b0 全形（22 条）：压栈拷旧顶 48B→栈顶 +0x30→FUN_6f780120(ECX=EDX 实参矩阵)→FUN_6f77c1d0(ECX=[基+0x98], EDX=&[基+0xfc])→退栈。FUN_6f12f7e0 全形（21 条）：压栈→FUN_6f780120(ECX=EDX=条目)＝栈顶←条目 +0 的 3×4 基→FUN_6f12ec90(ECX=基, EDX=[基+0x9c] 实例)→退栈（事实㉚前半复钉；「实例+0x5c」措辞＝[基+0x9c] 实例对象，勘误候选）。FUN_6f12f0a0：[ECX+0x64..0x90] ← EDX[0..11] 十二 dword 写站＝模型局部基生产体；FUN_6f7637e0 带渲染环（55 条）：FUN_6f12f0a0(ECX=模型, EDX=条目)→FUN_6f12f7e0，条目步长 0x3c（站 0x6f763850/0x6f76385a）。上游写方普查：+0x88 位置 setter＝FUN_6f184910（9 条 ret 4；[ECX+0x88..0x93]←[arg]）；区域 [0x6f181000,0x6f188000) 内 +0xc0/+0xc4/+0xc8 mov 形写站 0、SIMD 形（movq/movd/movups/movss store）disp∈{0x88,0x90,0xc0,0xc8,0x108,0x10c,0x110} 补扫读数在档；寄存器间接/he 带写方未穷尽＝如实登记（非负结论宣称）。
+
+== OPEN（不在本刀·移交后续窗）==
+I. 未决 12 执行面（真档 KCTR/KTTR 采样值、宿主矩阵非恒等端到端、原版同相位像素对拍）＝任务书不取，原样沿留归他机/运行期。
+J. FUN_6f0a3a10 17 上游站逐站回调实参值（本窗只钉站表与容器；逐站 push 值追踪归沿留）；F0A3 参数化安装体的相机回调存在性（若上游传相机写回调＝+0xcc 语义即闭合，未证）。
+K. FUN_6f368480 两局部向量 [ebp-0x90]/[ebp-0x9c] 的生产站（eye/target 类语义归运行期）；uber 布局 +0x108 矩阵块的写方（寄存器间接/他带，本窗 mov/SIMD 两形区域普查未命中）。
+L. c280 环带记录（附件带）的字段布局全图（本窗只钉 cdd0 所读子集；+0..+0xc3 其余字段归事件/附件域窗）；FUN_6f77bfe0 ctx 全字段（+0x44/+0x80/+0x84 三字段面已钉）。
+
+== 附录：站级钉值全文（按体分组）==
+## S1 FUN_6f77cdd0 全形站级钉（未决 13 体级；104 条 extent [0x6f77cdd0,0x6f77cf34)）
+   0x6f77cde4: cmp dword [edi+0xcc],0 / je exit
+   0x6f77cdf1: test byte [edi+0x54],8 / jne exit（bit3 清门）
+   0x6f77cdfc: ebx = dword [rec+0xac]<<6 + [animobj+0xb4]（附件槽=dword 索引×0x40）
+   0x6f77ce0b: cmp dword [0x6fb6a7a4],0／非零再 test [[animobj+8]+kind*0x10+4]&0x80000000
+   0x6f77ce48: rec+0xd8==-1 → node=[[rec+0xd0]+kind*8+4]；否则 node=dword [rec+0xc8]
+   0x6f77ce4f: 定位块 ECX=&rec+0xc4（+0x14=rec+0xd8 哨兵／+4=rec+0xc8／+0xc=rec+0xd0）
+   0x6f77ce7a: call FUN_6f789eb0（ECX=&rec+0xc4 定位块；栈 [附件槽+0x28 轨, ctx]）
+   0x6f77ceba: call FUN_6f789c60（ECX=&rec+0xc4；栈 7 参=[animobj+0x50, kind*0x8c+[ctx[1]+0x18], [animobj+8]+kind*0x10, kind, ~([animobj+0x54]>>2)&1, &本地三浮点, 附件槽+0x28]）
+   0x6f77cee4: call FUN_6f1aaaf0（栈=[0x6fbee648] 矩阵栈顶；EDX=&本地三浮点；ECX=[ebp-0x34] 本径不写）
+   0x6f77cef1: 位置合成：vec += [附件槽+0x34/0x38/0x3c]
+   0x6f77cf1f: 回调：ECX=rec+0x58、EDX=&位置、push [animobj+0xd0]、call [animobj+0xcc]（读站 0x6f77cf25／call 站 0x6f77cf2b＝e0279 增补⑩在档复钉）
+## S2 FUN_6f77c280 全形站级钉（环带=[数据段+0x80/0x84]；32 条 extent [0x6f77c280,0x6f77c2d1)）
+   0x6f77c28f: 数据段=[[ECX+0x44]]；FUN_6f77bfe0(ECX=[ebp-0x48] ctx 缓冲, 栈 [animobj, 数据段, 原 EDX])
+   0x6f77c299: 环带 base=[数据段+0x80]、count=[数据段+0x84]；逐记录 call FUN_6f77cdd0（站 0x6f77c2b5）（ECX=ctx、EDX=记录）；步长 0xdc
+   0x6f77c2c5: 尾调 FUN_6f77cf40（ECX=ebx=动画对象）＝已求值旗置位
+## S2b FUN_6f77cf40 全形（[ECX+0x54] |= 4＝已求值旗 bit2；2 条 ret）
+   0x6f77cf40: or dword [ecx+0x54], 4
+## S3 FUN_6f7850b0 全形站级钉（相机记录带构造；59 条 extent [0x6f7850b0,0x6f785163)；唯一 caller=0x6f775066∈FUN_6f775040 骨步编排）
+   0x6f7850b6: 相机带={EDX+0x78 基, +0x7c 计数}；记录=基+count*0xdc，count++
+   0x6f7850de: [rec+0x7c]←KCTR 轨（node+0x68）；[rec+0x98]←KCRL（node+0x80）；[rec+0xc0]←KTTR（node+0xa4）；[rec+4]←KCVS（node+0xbc）
+   0x6f785108: 静态偏移 [rec+0x70..0x7b]←node+0x50（position）、[rec+0xb4..0xbf]←node+0x98（target）＝构造体写入字段全集不含 +0xac／+0xc4..+0xd8
+## S3b 工厂 FUN_6f7855c0 双带分开预分配（vt=0x6fa5d038）＝附件带 {+0x80,+0x84} 与相机带 {+0x78,+0x7c} 同对象分立
+   0x6f78579b: mov dword [edi],0x6fa5d038（vt）
+   0x6f7857b3: count([edi+0x84])＝附件带条数；FUN_6f7879b0 分配 [edi+0x80]
+   0x6f78587e: count([edi+0x7c])＝相机带条数；FUN_6f787c20 分配 [edi+0x78]
+## S3c 带归属定谳（勘误候选：第 62 轮事实㉚「带渲染路逐相机体 FUN_6f77cdd0」——c280 环带＝附件带非相机带；相机记录流经 cdd0 将读到构造体未写字段）
+   0x6f77c299: c280 环带=[数据段+0x80]（附件带）≠相机带 [数据段+0x78]
+   0x6f7850b6: 相机带构造体只写 {+4,+0x70..0x7b,+0x7c,+0x98,+0xb4..0xbf,+0xc0}；cdd0 所读 {+0xac,+0xc4..+0xd8} 构造体零写站
+   0x6f7857b3: 工厂双带分开预分配＝两带互斥
+## S4 FUN_6f77c2f0 全形站级钉（相机记录环；43 条 extent [0x6f77c2f0,0x6f77c356)）
+   0x6f77c2fc: 相机表 holder=[ctx+0x48]（+4 计数、+8 相机指针数组）；ctx+0=动画对象、ctx+4=数据段
+   0x6f77c32d: 记录=[数据段+0x78]+i*0xdc；状态槽=[动画对象+0xac]+i*0x38
+   0x6f77c332: call FUN_6f77c560（站 0x6f77c332；ECX=ctx、EDX=记录、栈 [状态槽, CCamera]）
+## S4b FUN_6f77c560 站级复钉（键插值族采样＋CCamera 直写；与 cdd0 比对基准）
+   0x6f77c587: KCVS 可见度 FUN_6f77a940→状态槽[0]==0 ⇒ 本帧零写（第 59 轮 D 节 800 例在档）
+   0x6f77c5da: eye=(FUN_6f77d3d0(记录+0x7c KCTR, 槽+0x10)+[记录+0x70])·M；target=(FUN_6f77d3d0(记录+0xc0 KTTR, 槽+0x28)+[记录+0xb4])·M；roll=FUN_6f77d350(记录+0x98 KCRL)
+   0x6f77c62d: CCamera 直写站：轨7=0x6f77c62d／轨8=0x6f77c6b5（FUN_6f18ec20）；轨5=0x6f77c6ed（FUN_6f18ed50）＝事实㉒写站全集复钉
+## S4c FUN_6f76f9b0 全形（带渲染驱动；55 条 extent [0x6f76f9b0,0x6f76fa63)；caller=FUN_6f2d8110 两站 0x6f2d8150/0x6f2d843b）
+   0x6f76f9ef: FUN_6f18ea90(相机, edx=8, &target) 先、(相机, edx=7, &eye) 后（0x6f76f9cc/9f7）＝事实㉗顺序复钉
+   0x6f76fa29: FUN_6f7637e0(CSpawn 惰建单例, dt, &eye, &target)＝带渲染驱动；全形零 FUN_6f18ec20/FUN_6f18ed50 写站＝只读相机
+## S5 cdd0 vs c560 规则比对定谳（六维全不同＝「是否同规则」静态回答：不同体不同规则；两体唯一共性＝FUN_6f1aaaf0 矩阵栈顶变换）
+   维度1: 可见度门：c560＝FUN_6f77a940(KCVS 轨)→状态槽[0]==0 即零写（0x6f77c587）；cdd0＝回调非空∧[animobj+0x54] bit3 清∧全局 [0x6fb6a7a4]/bit31 门∧目标节点非空——无 KCVS 面
+   维度2: 采样原语：c560＝键插值族 FUN_6f77d3d0/d350（≡第 57 轮契约 2/3/5 节点轨规则，第 59 轮 1600 例执行在档）；cdd0＝定位 FUN_6f789eb0＋推进 FUN_6f789c60（cc0/d70 前后向门，与 FUN_6f77a940 多段族同机制）——非键插值族
+   维度3: 静态偏移：c560 读记录 {+4,+0x70,+0x7c,+0x98,+0xb4,+0xc0}（相机记录布局）；cdd0 读记录 {+0x58→动画对象 kind,+0xac,+0xc4,+0xc8,+0xd0,+0xd8}（附件记录布局）——不相交
+   维度4: 矩阵变换：两者同用 FUN_6f1aaaf0＋[0x6fbee648] 栈顶（唯一共性）
+   维度5: 写路：c560＝FUN_6f18ec20/FUN_6f18ed50 直写 CCamera 轨 7/8/5（站 0x6f77c62d/c6b5/c6ed）；cdd0＝call [animobj+0xcc] 间接回调（压参 [animobj+0xd0]）——写目标由安装者决定
+   维度6: 带归属：c560 的环体 FUN_6f77c2f0 读相机带 [数据段+0x78]；cdd0 的环体 FUN_6f77c280 读附件带 [数据段+0x80]——两条不同带（S3 三证）
+## S6 回调槽写方原语与安装入口（E8 全表复验＝e0279 在档读数逐站一致）
+   0x6f7782c0: 写原语 FUN_6f7782c0（9 条 ret 4）：[ECX+0x54]&0x80 门→[+0xcc]=EDX／[+0xd0]=[ebp+8]；唯一 caller=0x6f12f99b∈FUN_6f12f960
+   0x6f12f960: 安装入口 FUN_6f12f960：E8 恰 3 站＝0x6f12f9dc（自身递归）／0x6f186d3a（薄壳）／0x6f76c902（SPN 臂 FUN_6f76c710，e0279 增补⑩对合）
+   0x6f186d30: 薄壳 FUN_6f186d30：E8 恰 7 站（e0279 增补⑥表复验）
+## S6b FUN_6f186d30 七站 EDX（回调值）定谳：4×0x6f765130（单位族装载尾）／1×0（FUN_6f4d0c60 体0x6f4d0ebb xor edx,edx）／1×调用方参数（FUN_6f0a3a10 体，[ebp+0x10]）／FUN_6f33df0c 站（0x6f33def0 内容装载尾内）
+   0x6f33df5d: EDX=mov edx, ebx; mov edx, 0x6f765130；container=0x6f33df20
+   0x6f33df0c: EDX=mov edx, dword ptr [ebp + 0x1c]；container=0x6f33def0
+   0x6f63cdd1: EDX=mov edx, 0x6f765130；container=0x6f63cd50
+   0x6f673ca4: EDX=mov edx, 0x6f765130；container=0x6f673c30
+   0x6f6a5b3f: EDX=mov edx, dword ptr [eax]; lea edx, [ebp - 0x10]; mov edx, 0x6f765130；container=0x6f6a59e0
+   0x6f4d0ebf: EDX=mov edx, dword ptr [ebx]; mov edx, 1; lea edx, [ebp - 0x18]; mov edx, dword ptr [ecx]; mov edx, esi; mov edx, eax; mov edx, dword ptr [ecx]; mov edx, esi; xor edx, edx；container=0x6f4d0c60
+   0x6f0a3af3: EDX=xor edx, edx; mov edx, dword ptr [ebp + 0x10]；container=0x6f0a3a10
+## S6c FUN_6f0a3a10 17 上游站表（回调值由各上游容器实参决定＝参数化安装面；具体回调值逐站实参追踪归沿留）
+   0x6f0a3a10: 参数化安装体 FUN_6f0a3a10：[[ECX+0x178]] 解引用后 FUN_6f186d30（回调=自身 [ebp+0x10] 参）；E8 恰 17 站
+   0x6f0a3911: container=0x6f0a38c0
+   0x6f0aa7d8: container=0x6f0aa760
+   0x6f0bf3a0: container=0x6f0bf350
+   0x6f0c983a: container=0x6f0c9830
+   0x6f294f86: container=0x6f294f60
+   0x6f29c7be: container=0x6f29c760
+   0x6f2abb6d: container=0x6f2abb10
+   0x6f2e5db1: container=0x6f2e5d70
+   0x6f2e8bc7: container=0x6f2e8b40
+   0x6f2e8c21: container=0x0
+   0x6f2e8cd2: container=0x6f2e8c40
+   0x6f3838af: container=0x6f3837f0
+   0x6f38f679: container=0x0
+   0x6f38f7b5: container=0x0
+   0x6f3b2d3e: container=0x6f3b2ce0
+   0x6f3b3457: container=0x6f3b3370
+   0x6f3b3471: container=0x6f3b3370
+## S7 FUN_6f7668e0 全形（12 条 extent [0x6f7668e0,0x6f766900)；ret 4＝单栈参）
+   0x6f7668f0: FUN_6f766840（CSpawn 惰建）→FUN_6f7637e0（ECX=CSpawn；栈 [dt, 原 EDX, 原 ECX]）＝ECX/EDX 两指针经栈透传带渲染
+## S7b FUN_6f770670 全形与两上游站（ECX/EDX 原样透传；两局部向量＋标量＝与 0 路 FUN_6f76f960(eye,target 局部对) 同形；向量具体语义归运行期）
+   0x6f7706ce: 站前 mov edx,esi／mov ecx,edi＝FUN_6f7668e0(ECX=入口 ECX, EDX=入口 EDX, 栈=[ebp+8] 同一浮点)；同形前站 0x6f7706ba＝FUN_6f766ad0
+   0x6f368837: container=FUN_6f368480；ECX=&[ebp-0x90]、EDX=&[ebp-0x9c] 两局部向量；栈=常量 0x40a00000（5.0f）@0x6f36882a
+   0x6f368892: container=FUN_6f368480；ECX=&[ebp-0x90]、EDX=&[ebp-0x9c] 两局部向量；栈=[esi+0x238] 浮点@0x6f36888d
+## S8 FUN_6f1820c0 宿主矩阵构造段站级钉（栈矩阵 [ebp-0x58]）
+   0x6f182102: FUN_6f137170(ECX=&[ebp-0x58], arg=&[edi+0x64])＝栈矩阵 3×3 ← 精灵+0x64、平移行清零
+   0x6f182107: 平移行 ← [edi+0x88..0x93]（movq 8B＋dword 4B 落 [ebp-0x34/-0x30/-0x2c]）
+   0x6f182199: FUN_6f12f3b0(基, &[ebp-0x58])＝精灵路相机宿主站（事实㉙复钉）
+## S8b FUN_6f182300 宿主矩阵构造段站级钉（矩阵源 +0x108／平移 +0xc0＝两布局并存字节面）
+   0x6f182345: FUN_6f137170(ECX=&[ebp-0x58], arg=[edi+0x108 源 3×3])＝Uber 布局矩阵槽
+   0x6f18234a: 平移行 ← [edi+0xc0..0xcb]（+0xc0 三浮点）
+   0x6f18242b: FUN_6f12f3b0 站＝事实㉙复钉
+## S8c FUN_6f137170 全形（27 条 extent [0x6f137170,0x6f1371c5)）
+   0x6f137170: FUN_6f137170（27 条 ret 4）：out[ECX]=arg[[ebp+8]][0..8] 九 dword、out[+0x24/+0x28/+0x2c]=0（拷 3×3 清平移行）
+## S8d FUN_6f12f3b0 全形（22 条；门 [基+0x98]≠0 ∧ [基+0x94]&0x10）
+   0x6f12f3ca: FUN_6f780120(ECX=EDX 实参矩阵)＝栈顶整块←实参（压栈拷旧顶 48B→栈顶 0x30 步进）
+   0x6f12f401: FUN_6f77c1d0(ECX=[基+0x98]=动画对象, EDX=&[基+0xfc] 描述符)＝事实㉒链复钉
+## S8e FUN_6f12f7e0 全形（21 条；带渲染路压栈＋条目基换顶）
+   0x6f12f7e9: FUN_6f780120(ECX=EDX=条目)＝栈顶←条目 +0 的 3×4 基（事实㉚前半复钉）
+   0x6f12f81e: FUN_6f12ec90(ECX=基, EDX=[基+0x9c] 实例)→FUN_6f77c280（其环带=附件带）
+## S8f FUN_6f12f0a0 矩阵写字段（+0x64..0x90 十二站＝精灵/模型 +0x64 块的生产体）
+   0x6f12f0f3: [模型+0x64..0x93] ← EDX 十二浮点（movdqu [esi+0x64]@0x6f12f0f3 ＋尾段两站）＝模型局部基＝条目基拷贝
+## S8g FUN_6f7637e0 带渲染环站级钉（条目双站 EDX＝条目基供给）
+   0x6f763850: 带渲染环：FUN_6f12f0a0(ECX=模型, EDX=esi=条目)→FUN_6f12f7e0(ECX=基?, EDX=条目)；条目步长 0x3c
+## S8h 两 Draw 体虚表驻面（各在两张虚表＝事实㉙措辞的字节面）
+   0x6f9647bc: vtable 0x6f9647bc 29 槽：slot3=0x6f182300（Uber Draw）、slot23=0x6f184850（[+0x64]=引用计数指针槽 set 语义＝Uber 布局 +0x64 非矩阵）
+   0x6f1820c0: FUN_6f1820c0 在 .rdata 的槽位引用：0x6f964700 0x6f9648e0
+   0x6f182300: FUN_6f182300 在 .rdata 的槽位引用：0x6f9647c8 0x6f964868
+## S8i +0x88 位置 setter（FUN_6f184910）
+   0x6f184910: FUN_6f184910（9 条 ret 4）：[ECX+0x88..0x93] ← [arg+0..0xb]＝+0x88 位置三元组 setter；E8 callers=0：
+## S8j SIMD 写站普查（上游写方负结论的补扫）
+   0x6f181000: 区域 [0x6f181000,0x6f188000) SIMD 写站（movq/movd/movups/movss store，disp∈{0x88,0x90,0xc0,0xc8,0x108,0x10c,0x110}）：1 站：0x6f18491a(d=0x88)
+
+PASS 218 FAIL 0
