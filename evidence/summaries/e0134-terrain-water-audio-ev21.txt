@@ -1,0 +1,649 @@
+S0 目标身份：Game.dll sha256 e04d1716603c075e…／War3.exe 487622dfee2dcdb9…／Storm.dll f8f519cfaa6275a5…（三哈希门 PASS）。
+
+S1 CWaterDB（`.?AVCWaterDB@@`）列名表与 vtable：
+    6f6c083a  push 0x6fa53070
+    6f6c083f  push 0x6fa53078
+    6f6c0844  call 0x6f6c0670
+    6f6c0850  mov esi, 0x6fa510d8
+    6f6c0855  mov dword ptr [edi], 0x6fa5304c
+    6f6c0866  call 0x6f6c5880
+    6f6c086e  cmp esi, 0x6fa5119c
+  列名表 0x6fa510d8..0x6fa5119c（49 项·指针解串）：
+    [ 0]  0 0x00 height
+    [ 1]  1 0x01 texFile
+    [ 2]  2 0x02 numTex
+    [ 3]  3 0x03 texRate
+    [ 4]  4 0x04 texOffset
+    [ 5]  5 0x05 alphaMode
+    [ 6]  6 0x06 lighting
+    [ 7]  7 0x07 impassable
+    [ 8]  8 0x08 cells
+    [ 9]  9 0x09 minX
+    [10] 10 0x0a minY
+    [11] 11 0x0b minZ
+    [12] 12 0x0c maxX
+    [13] 13 0x0d maxY
+    [14] 14 0x0e maxZ
+    [15] 15 0x0f rateX
+    [16] 16 0x10 rateY
+    [17] 17 0x11 rateZ
+    [18] 18 0x12 revX
+    [19] 19 0x13 revY
+    [20] 20 0x14 shoreInFog
+    [21] 21 0x15 shoreDir
+    [22] 22 0x16 shoreSFile
+    [23] 23 0x17 shoreSVar
+    [24] 24 0x18 shoreOCFile
+    [25] 25 0x19 shoreOCVar
+    [26] 26 0x1a shoreICFile
+    [27] 27 0x1b shoreICVar
+    [28] 28 0x1c Smin_A
+    [29] 29 0x1d Smin_R
+    [30] 30 0x1e Smin_G
+    [31] 31 0x1f Smin_B
+    [32] 32 0x20 Smax_A
+    [33] 33 0x21 Smax_R
+    [34] 34 0x22 Smax_G
+    [35] 35 0x23 Smax_B
+    [36] 36 0x24 Dmin_A
+    [37] 37 0x25 Dmin_R
+    [38] 38 0x26 Dmin_G
+    [39] 39 0x27 Dmin_B
+    [40] 40 0x28 Dmax_A
+    [41] 41 0x29 Dmax_R
+    [42] 42 0x2a Dmax_G
+    [43] 43 0x2b Dmax_B
+    [44] 44 0x2c mmAlpha
+    [45] 45 0x2d mmRed
+    [46] 46 0x2e mmGreen
+    [47] 47 0x2f mmBlue
+    [48] 48 0x30 version
+  vtable 0x6fa5304c 槽 0（+0x0）→ 6f6c4c50
+  vtable 0x6fa5304c 槽 1（+0x4）→ 6f6d0e60
+  vtable 0x6fa5304c 槽 2（+0x8）→ 6f6cf340
+  vtable 0x6fa5304c 槽 3（+0xc）→ 6f6ceb40
+  vtable 0x6fa5304c 槽 4（+0x10）→ 6f6d1d80
+  vtable 0x6fa5304c 槽 5（+0x14）→ 6f6d0d30
+  vtable 0x6fa5304c 槽 6（+0x18）→ 6f6cf0f0
+  vtable 0x6fa5304c 槽 7（+0x1c）→ 6f6ce900
+  vtable 0x6fa5304c 槽 8（+0x20）→ 6f6d1c60
+槽 5（字符串·vt+0x14）FUN_6f6d0d30 [6f6d0d30,6f6d0d57)（13 条线性·体摘要 sha256 9535d68954c9b10b…）：
+槽 6（整数·vt+0x18）FUN_6f6cf0f0 [6f6cf0f0,6f6cf110)（10 条线性·体摘要 sha256 c64098fb8bb4eead…）：
+槽 7（浮点 st(0)·vt+0x1c）FUN_6f6ce900 [6f6ce900,6f6ce920)（10 条线性·体摘要 sha256 a8412501a22920ad…）：
+槽 8（浮点出参指针·vt+0x20）FUN_6f6d1c60 [6f6d1c60,6f6d1c87)（13 条线性·体摘要 sha256 803189e7d36290eb…）：
+包装 FUN_6f6d3690（槽 7·列 0·ret 4） [6f6d3690,6f6d36a4)（10 条线性·体摘要 sha256 d9f6a586d6615684…）：
+包装 FUN_6f6d36b0（槽 8·列 0·出参指针穿透·ret 8） [6f6d36b0,6f6d36c8)（11 条线性·体摘要 sha256 84f03dc90df889ad…）：
+    6f6d3695  push 0
+    6f6d369a  mov eax, dword ptr [eax + 0x1c]
+    6f6d36b5  push 0
+    6f6d36bd  call dword ptr [eax + 0x20]
+    6f6d36c0  mov eax, dword ptr [ebp + 8]
+    6f6d36c4  ret 8
+  FUN_6f6d36b0 调用站 E8 1＝6f72b3a5（全引擎唯一＝每格均高数组构建体）。
+
+S2 CWaterDB 列取值体列序号（机械提取：call 前的 imm 压栈序列＝列号·压栈逆序）：
+  height FUN_6f6d3690 [6f6d3690,6f6d36a4)：call 6f6d369d 前压 [0]  ⇐ height
+  texFile FUN_6f6e5b80 [6f6e5b80,6f6e5b98)：call 6f6e5b90 前压 [1]  ⇐ texFile
+  numTex FUN_6f6dd930 [6f6dd930,6f6dd941)：call 6f6dd93a 前压 [2]  ⇐ numTex
+  texRate FUN_6f6e5be0 [6f6e5be0,6f6e5bf3)：call 6f6e5bed 前压 [3]  ⇐ texRate
+  texOffset FUN_6f6e5bc0 [6f6e5bc0,6f6e5bd1)：call 6f6e5bca 前压 [4]  ⇐ texOffset
+  alphaMode FUN_6f6c6130 [6f6c6130,6f6c617c)：call 6f6c613a 前压 [5]  ⇐ alphaMode
+  lighting FUN_6f6e7280 [6f6e7280,6f6e7298)：call 6f6e728a 前压 [6]  ⇐ lighting
+  impassable FUN_6f6d39d0 [6f6d39d0,6f6d39e8)：call 6f6d39da 前压 [7]  ⇐ impassable
+  cells FUN_6f6c7350 [6f6c7350,6f6c7362)：call 6f6c735a 前压 [8]  ⇐ cells
+  mmColor FUN_6f6db680 [6f6db680,6f6db6a0)：call 6f6db691 前压 [44,47,46,45]  ⇐ mmAlpha/mmRed/mmGreen/mmBlue
+  vec9 FUN_6f6db4a0 [6f6db4a0,6f6db4f6)：call 6f6db4ca 前压 [9]；call 6f6db4d8 前压 [10]；call 6f6db4e7 前压 [11]  ⇐ minX/minY/minZ
+  vec12 FUN_6f6dab80 [6f6dab80,6f6dabd6)：call 6f6dabaa 前压 [12]；call 6f6dabb8 前压 [13]；call 6f6dabc7 前压 [14]  ⇐ maxX/maxY/maxZ
+  vec15 FUN_6f6ca380 [6f6ca380,6f6ca3d6)：call 6f6ca3aa 前压 [15]；call 6f6ca3b8 前压 [16]；call 6f6ca3c7 前压 [17]  ⇐ rateX/rateY/rateZ
+  revX FUN_6f6e25b0 [6f6e25b0,6f6e25c8)：call 6f6e25ba 前压 [18]  ⇐ revX
+  revY FUN_6f6e25d0 [6f6e25d0,6f6e25e8)：call 6f6e25da 前压 [19]  ⇐ revY
+  shoreInFog FUN_6f6e4e00 [6f6e4e00,6f6e4e18)：call 6f6e4e0a 前压 [20]  ⇐ shoreInFog
+  Smin FUN_6f6e4c40 [6f6e4c40,6f6e4c5d)：call 6f6e4c51 前压 [28,31,30,29]  ⇐ Smin_A/Smin_R/Smin_G/Smin_B
+  Smax FUN_6f6e4c20 [6f6e4c20,6f6e4c3d)：call 6f6e4c31 前压 [32,35,34,33]  ⇐ Smax_A/Smax_R/Smax_G/Smax_B
+  Dmin FUN_6f6ca080 [6f6ca080,6f6ca09d)：call 6f6ca091 前压 [36,39,38,37]  ⇐ Dmin_A/Dmin_R/Dmin_G/Dmin_B
+  Dmax FUN_6f6ca060 [6f6ca060,6f6ca07d)：call 6f6ca071 前压 [40,43,42,41]  ⇐ Dmax_A/Dmax_R/Dmax_G/Dmax_B
+    6f6c6135  push 5
+    6f6c613a  call dword ptr [eax + 0x18]
+    6f6c613d  cmp eax, 4
+    6f6c6140  ja 0x6f6c6176
+    6f6c6142  jmp dword ptr [eax*4 + 0x6f6c617c]
+    6f6c6176  xor eax, eax
+  alphaMode 跳表 0x6f6c617c 五项＝6f6c6149 6f6c6152 6f6c615b 6f6c6164 6f6c616d；映射＝6f6c6149 mov eax, 2；6f6c6152 mov eax, 3；6f6c615b mov eax, 4；6f6c6164 mov eax, 5；6f6c616d mov eax, 1；越界（>4）→ 0（站 0x6f6c6176）。
+
+S3 CWaterDB 行装载体 FUN_6f719230（行对象＝FUN_6f72c250 桶摘插节点·thiscall(db,行键)）：
+行装载体全形 [6f719230,6f719470)（192 条线性·体摘要 sha256 a01557fe9d9ab13d…）：
+    6f719244  call 0x6f6d5740
+    6f71925a  call 0x6f17a710
+    6f71926b  call 0x6f72c250
+    6f719276  mov dword ptr [ebx], esi
+    6f71927e  mov dword ptr [ebx + 0x14], ecx
+    6f719283  mov dword ptr [ebx + 0x18], edi
+    6f719286  call 0x6f6d3690
+    6f71928b  fmul dword ptr [0x6f95d80c]
+    6f719291  lea eax, [ebx + 0x20]
+    6f719294  push 0x104
+    6f7192a0  call 0x6f6e5b80
+    6f71929d  fstp dword ptr [ebx + 0x1c]
+    6f719461  cmp ebx, 3
+  机械配对（取值调用站→行偏移存储）：
+    call 6f719286→FUN_6f6d3690 ⇒ [row+0x1c]
+    call 6f7192ac→FUN_6f6db680 ⇒ [row+0x124]
+    call 6f7192bc→FUN_6f6dd930 ⇒ [row+0x128]
+    call 6f7192ca→FUN_6f6e5be0 ⇒ [row+0x12c]
+    call 6f7192d8→FUN_6f6e5bc0 ⇒ [row+0x130]
+    call 6f7192e6→FUN_6f6c6130 ⇒ [row+0x134]
+    call 6f7192f4→FUN_6f6e7280 ⇒ [row+0x138]
+    call 6f719302→FUN_6f6d39d0 ⇒ [row+0x13c]
+    call 6f719310→FUN_6f6c7350 ⇒ [row+0x140]
+    call 6f719322→FUN_6f6db4a0 ⇒ [row+0x144]
+    call 6f719322→FUN_6f6db4a0 ⇒ [row+0x14c]
+    call 6f719343→FUN_6f6dab80 ⇒ [row+0x150]
+    call 6f719343→FUN_6f6dab80 ⇒ [row+0x158]
+    call 6f719364→FUN_6f6ca380 ⇒ [row+0x15c]
+    call 6f719364→FUN_6f6ca380 ⇒ [row+0x164]
+    call 6f719381→FUN_6f6e25b0 ⇒ [row+0x168]
+    call 6f71938f→FUN_6f6e25d0 ⇒ [row+0x16c]
+    call 6f7193a1→FUN_6f6e4c40 ⇒ [row+0x170]
+    call 6f7193b5→FUN_6f6e4c20 ⇒ [row+0x174]
+    call 6f7193c9→FUN_6f6ca080 ⇒ [row+0x178]
+    call 6f7193dd→FUN_6f6ca060 ⇒ [row+0x17c]
+    call 6f7193ed→FUN_6f6e4e00 ⇒ [row+0x180]
+  字符串列 texFile（列 1）经 FUN_6f6e5b80(行,[ebx+0x20],0x104) 出参直写（站 0x6f719291 lea）＝行 +0x20 起 0x104 字节。
+  尾段 3 组岸波精灵串（i<3：FUN_6f6e4e20(row,i) 计数＋FUN_6f6e4d10(row,i,buf,0x104,j) 逐串·步长 0x208／组、0x104／串·行 +0x184/+0x190 起）＝推定列组 shoreSFile/shoreSVar·shoreOCFile/shoreOCVar·shoreICFile/shoreICVar（22..27）——两取值体内业未逐＝推定（沿留）。
+
+S4 WaterLevelInfo 行填充体 FUN_6f743420（thiscall(ecx=水行 4CC·edx=记录)·唯一调用站 0x6f72b1e8∈FUN_6f72b160）：
+行填充体全形（体尾 ret 后紧随下一函数序言＝无填充打包区） [6f743420,6f7436d0)（154 条线性·体摘要 sha256 454e497c5ec3e8ed…）：
+    6f74343a  call 0x6f727df0
+    6f743441  mov dword ptr [ebx], esi
+    6f743443  push 0x104
+    6f743448  lea eax, [ebx + 4]
+    6f74344b  lea ecx, [edi + 0x20]
+    6f743450  call 0x6f120634
+    6f743458  lea esi, [ebx + 0x13c]
+    6f743505  mov eax, 8
+    6f74350a  cmp dword ptr [edi + 0x138], 0
+    6f743511  cmove eax, ecx
+    6f743514  mov dword ptr [ebx + 0x158], eax
+    6f74351a  mov edi, dword ptr [edi + 0x128]
+    6f743520  cmp edi, dword ptr [esi + 4]
+    6f743525  cmp edi, dword ptr [esi]
+    6f743539  call 0x6f131b30
+    6f743561  call 0x6f1352b0
+    6f743566  mov dword ptr [esi + 4], edi
+    6f743575  push 0x6f9701e8
+    6f74359a  call 0x6f6fe6d0
+    6f7435a8  mov dword ptr [eax], 0x400000c0
+    6f7435ae  call 0x6f1974f0
+    6f7435bb  mov dword ptr [eax + esi*4], ecx
+    6f7435cb  movss xmm1, dword ptr [0x6f950d8c]
+    6f7435d9  mov dword ptr [ebp - 0x118], 1
+    6f7435e5  mov dword ptr [ebp - 0x114], 1
+    6f7435fa  mulss xmm0, dword ptr [0x6f95d80c]
+    6f743609  mov dword ptr [ebx + 0x174], 0
+    6f743613  divss xmm1, xmm0
+    6f743617  mov dword ptr [ebx + 0x178], 0
+    6f74369e  movq qword ptr [ebx + 0x15c], xmm0
+    6f7436ae  movq qword ptr [ebx + 0x168], xmm0
+    6f7436b6  mov dword ptr [ebx + 0x164], eax
+    6f7436bc  mov dword ptr [ebx + 0x170], 1
+    6f7436c7  call 0x6f771125
+    6f7436cf  ret 
+  记录域全表（机械合成：行填充存储站｜记录偏移←行偏移｜Water.slk 列）：
+    6f74345e  rec +0x108 ← row +0x01c ⇐ 列 0 height
+    6f74346f  rec +0x10c ← row +0x140 ⇐ 列 8 cells
+    6f74347d  rec +0x11c ← row +0x144 ⇐ 列 9 minX
+    6f74348b  rec +0x124 ← row +0x14c ⇐ 列 11 minZ
+    6f743499  rec +0x110 ← row +0x150 ⇐ 列 12 maxX
+    6f7434a7  rec +0x118 ← row +0x158 ⇐ 列 14 maxZ
+    6f7434b5  rec +0x128 ← row +0x15c ⇐ 列 15 rateX
+    6f7434c3  rec +0x130 ← row +0x164 ⇐ 列 17 rateZ
+    6f7434cf  rec +0x134 ← row +0x168 ⇐ 列 18 revX
+    6f7434db  rec +0x138 ← row +0x16c ⇐ 列 19 revY
+    6f7434e7  rec +0x150 ← row +0x12c ⇐ 列 3 texRate
+    6f7434f3  rec +0x14c ← row +0x130 ⇐ 列 4 texOffset
+    6f7434ff  rec +0x154 ← row +0x134 ⇐ 列 5 alphaMode
+  缩放站（×1/(cells×128.0)）：+0x110@6f74362d／+0x114@6f743641／+0x11c@6f743654／+0x120@6f743668／+0x128@6f74367c／+0x12c@6f743690
+  定谳：记录头 {+0＝水行 4CC（esi＝ecx 实参·站 0x6f743441）｜+4..+0x107＝texFile 串拷贝（FUN_6f120634(dst=[ebx+4],src=[row+0x20],0x104)·站 0x6f743450）}；浮点/整数域 13 站见上表（qword 存储站 0x6f74347d／0x6f743499／0x6f7434b5 各携两 float：+0x11c/+0x120←minX/minY、+0x110/+0x114←maxX/maxY、+0x128/+0x12c←rateX/rateY）；+0x158＝(行 lighting≠0) ? 8 : 9（cmove 站 0x6f743511·cmp [row+0x138]）；内嵌 CArray<HTEXTURE>@+0x13c（esi＝ebx+0x13c·站 0x6f743458）：容量 +0x13c／计数 +0x140←行 numTex（[row+0x128]·站 0x6f743566）／基 +0x144／粒度 +0x148（增长：n>[esi+4]∧n>[esi]→粒度缺省 FUN_6f131b30／Reserve FUN_6f1352b0·站 0x6f743539/0x6f743561）；逐帧 i<numTex：sprintf(buf,"%s%02d",texFile,i)→FUN_6f6fe6d0(buf,0,1,1)（站 0x6f74359a·edx=0＝无旗标指针）→空则 FUN_6f1974f0(0x400000c0) 纯色（站 0x6f7435ae）→[基+i*4]（站 0x6f7435bb）；缩放 inv＝1.0[0x6f950d8c]/(cells×128.0[0x6f95d80c]) 乘 maxX/maxY/minX/minY/rateX/rateY 六域；运行期初值：+0x15c/+0x160＝0（UV 滚动）／+0x164＝0（Z 偏移）／+0x168／+0x16c＝1（运行期状态位·位语义沿留）／+0x170＝1／+0x174＝0（动画时间）／+0x178＝0（纹理帧号）。在库 join：E-0300 增补十一 D「关键字段精确式」与增补十二 A/C（maxZ=+0x118／minZ=+0x124／revX=+0x134／revY=+0x138／texRate=+0x150／texOffset=+0x14c／+0x15c·+0x160 UV／+0x164 Z／+0x174 时间／+0x178 帧号）与本表逐项对合。
+
+S5 元素子构造 FUN_6f70e1a0 零初始化集＋水层初始化 FUN_6f72b160 参数站＋水行 id 体 FUN_6f743ec0：
+子构造 FUN_6f70e1a0（this＝元素+0x110） [6f70e1a0,6f70e235)（23 条线性·体摘要 sha256 bc59a65641a8354f…）：
+    6f73bc93  mov ecx, dword ptr [esi + 8]
+    6f73bc96  add ecx, ebx
+    6f73bc9a  add ecx, 0x110
+    6f73bca0  call 0x6f70e1a0
+    6f73bcae  dec eax
+    6f73bcb2  jne 0x6f73bc93
+    6f73bcb4  mov dword ptr [esi + 4], edi
+  零初始化偏移（元素基）：+0x110／+0x114／+0x118／+0x11c／+0x120／+0x124／+0x128／+0x12c／+0x130／+0x134／+0x138／+0x13c／+0x140／+0x144／+0x148／+0x15c／+0x160／+0x164／+0x168／+0x16c／+0x170。
+  ⇒ WaterLevelInfo 记录＝{+0 水行 4CC｜+4 texFile[0x104]｜+0x110 起子对象（高/界/速率/内嵌 HTEXTURE 容器/动画域·0x6c 字节）}，步长 0x17c；子构造只清指针/容器/运行期域，+0x14c..+0x158 与 +0x178 由行填充体赋值。
+    6f72b1b2  call 0x6f73bc40
+    6f72b1b7  mov cl, byte ptr [esi + 0x1d0]
+    6f72b1bd  mov edx, 1
+    6f72b1c2  call 0x6f743ec0
+    6f72b1cb  call 0x6f727df0
+    6f72b1d7  mov cl, 0x4c
+    6f72b1d9  call 0x6f743ec0
+    6f72b1e0  mov edx, dword ptr [esi + 0x310]
+    6f72b1e8  call 0x6f743420
+    6f72b1ef  mov edx, 0x6fa593a8
+    6f72b1f4  mov ecx, 0x6fa593bc
+    6f72b1f9  call 0x6f701dd0
+    6f72b1fe  mov cl, byte ptr [esi + 0x1d0]
+    6f72b206  fstp dword ptr [esi + 0x31c]
+    6f72b20c  call 0x6f743ec0
+    6f72b213  call 0x6f727df0
+    6f72b21d  mov edx, dword ptr [eax + 0x124]
+    6f72b228  mov dword ptr [esi + 0x320], edx
+    6f72b22e  mov edx, dword ptr [eax + 0x180]
+    6f72b234  mov dword ptr [esi + 0x734], edx
+    6f72b23a  mov edx, 0x6fa593c4
+    6f72b23f  mov eax, dword ptr [eax + 0x13c]
+    6f72b247  mov dword ptr [esi + 0x738], eax
+    6f72b24d  call 0x6f701dd0
+    6f72b254  fstp dword ptr [esi + 0x730]
+    6f72b25a  call 0x6f72b270
+水行 id 体 FUN_6f743ec0（thiscall 约定外·cl=tileset 字母·edx=档） [6f743ec0,6f743f10)（29 条线性·体摘要 sha256 87f1d4006868e0b7…）：
+    6f743ed1  cmp edx, 2
+    6f743ed4  mov eax, 0x6fa59398
+    6f743ed9  mov esi, 0x6fa5939c
+    6f743ede  cmovne eax, esi
+    6f743ee2  movsx eax, cl
+    6f743ee6  push 0x6fa593a0
+    6f743ef1  call 0x6f1205d4
+    6f743efc  call 0x6f6c8d20
+  FUN_6f743ec0 调用站 E8 3＝6f72b1c2∈6f72b160 6f72b1d9∈6f72b160 6f72b20c∈6f72b160｜E9 0｜dword 引用 0。
+  FUN_6f727df0 调用站 E8 5＝6f71891b∈6f718780 6f72b1cb∈6f72b160 6f72b213∈6f72b160 6f72b2ff∈6f72b270 6f74343a∈6f743420｜E9 0｜dword 引用 0。
+  FUN_6f743420 调用站 E8 1＝6f72b1e8∈6f72b160｜E9 0｜dword 引用 0。
+  FUN_6f72b270 调用站 E8 1＝6f72b25a∈6f72b160｜E9 0｜dword 引用 0。
+  FUN_6f70e1a0 调用站 E8 2＝6f70e359∈6f70e350 6f73bca0∈6f73bc40｜E9 0｜dword 引用 0。
+  定谳（FUN_6f72b160 参数站·体摘要见增补 AUDIO-EV20 S5）：SetCount(1) 后①FUN_6f743ec0(cl=[terrain+0x1d0] tileset 字母, edx=1)→sprintf("%c%s", 字母, 档≠2 ? "Sha" : "Dee")（cmovne 站 0x6f743ede）→FUN_6f6c8d20 little-endian 打包 4CC；②FUN_6f727df0(4CC) 查行·空→回退 FUN_6f743ec0('L',1)＝「LSha」（站 0x6f72b1d7/0x6f72b1d9）；③FUN_6f743420(行 4CC, 记录基=[terrain+0x310])（站 0x6f72b1e0/0x6f72b1e8）；④FUN_6f701dd0("Water","DeepLevelPathing",0)→[terrain+0x31c]（x87 fstp·站 0x6f72b206）；⑤二次 FUN_6f743ec0(tileset 字母, 0)→FUN_6f727df0 取行→行空即返回（站 0x6f72b21b）→[terrain+0x320]←行 +0x124（列 44..47 mm 色 ARGB·ev49-c/d 打包形）／[terrain+0x734]←行 +0x180（列 20 shoreInFog）／[terrain+0x738]←行 +0x13c（列 7 impassable）；⑥FUN_6f701dd0("Water","WavesDepth",0)→[terrain+0x730]（站 0x6f72b254）；⑦FUN_6f72b270 深度色 LUT（站 0x6f72b25a·在库 W14／ev49-a）。
+
+S6 每格地表（含水）均高数组 CArray<unreal>@terrain+0x77c（构建体 FUN_6f72b370·读者 FUN_6f727e60）：
+构建体 FUN_6f72b370 全形 [6f72b370,6f72b545)（150 条线性·体摘要 sha256 b4a72217324ecaf8…）：
+    6f72b37b  cmp eax, dword ptr [ecx + 0x30c]
+    6f72b381  sbb eax, eax
+    6f72b383  neg eax
+    6f72b385  mov dword ptr [ebp - 0x20], eax
+    6f72b388  mov eax, dword ptr [0x6fbb81d4]
+    6f72b38d  mov dword ptr [ebp - 0x1c], eax
+    6f72b392  mov eax, dword ptr [ecx + 0x310]
+    6f72b398  push dword ptr [eax]
+    6f72b39e  call 0x6f7064d0
+    6f72b3a5  call 0x6f6d36b0
+    6f72b3af  mov dword ptr [ebp - 0x1c], eax
+    6f72b3b4  mov esi, dword ptr [ecx + 0xb4]
+    6f72b3ba  imul esi, dword ptr [ecx + 0xb8]
+    6f72b3c2  lea edi, [ecx + 0x77c]
+    6f72b3d8  push esi
+    6f72b3db  call 0x6f719cf0
+    6f72b3f7  call 0x6f334df0
+    6f72b401  mov dword ptr [edi + 4], esi
+    6f72b424  mov eax, dword ptr [0x6fbb81d4]
+    6f72b42b  mov dword ptr [ebp - 0x14], eax
+    6f72b433  mov edi, dword ptr [esi + 0x6fa583c4]
+    6f72b43e  mov ebx, dword ptr [esi + 0x6fa583d4]
+    6f72b446  push ebx
+    6f72b447  push edi
+    6f72b449  call 0x6f727ab0
+    6f72b452  mov eax, dword ptr [ebp - 0xc]
+    6f72b455  mov dword ptr [ebp - 0x10], eax
+    6f72b45d  mov eax, dword ptr [edx + 0xb4]
+    6f72b463  inc eax
+    6f72b472  mov eax, dword ptr [edx + 0xe4]
+    6f72b478  mov edx, 0x1800
+    6f72b47d  mov eax, dword ptr [eax + ecx*4 + 4]
+    6f72b484  shr eax, 9
+    6f72b487  and eax, 0x7ffe00
+    6f72b48c  or eax, 0x45800000
+    6f72b494  call 0x6f053b90
+    6f72b4a0  call 0x6f0528b0
+    6f72b4a5  lea eax, [ebp - 0x1c]
+    6f72b4af  call 0x6f0529d0
+    6f72b4b6  mov dword ptr [ebp - 0x10], eax
+    6f72b4c1  comiss xmm0, dword ptr [ebp - 0x10]
+    6f72b4cb  cmovbe eax, ecx
+    6f72b4d2  call 0x6f0529d0
+    6f72b4e2  mov dword ptr [ebp - 0x14], eax
+    6f72b4e5  cmp esi, 0x10
+    6f72b4f8  mov edi, dword ptr [esi + 0xb4]
+    6f72b4fe  mov esi, dword ptr [esi + 0x784]
+    6f72b504  imul edi, edx
+    6f72b507  mov edx, 0x6fb593d4
+    6f72b50e  call 0x6f0527e0
+    6f72b51f  mov dword ptr [esi + edi*4], eax
+    6f72b544  ret 
+unreal 整数→浮点 FUN_6f053b90（ecx=&out·edx=int→&out） [6f053b90,6f053be5)（39 条线性·体摘要 sha256 f8778361e338a7ce…）：
+unreal 减 FUN_6f0528b0（ecx=&out·edx=&a·栈=&b→&out·ret 4） [6f0528b0,6f0529b4)（101 条线性·体摘要 sha256 ef62e69485b4aba3…）：
+unreal 加 FUN_6f0529d0（同形·ret 4） [6f0529d0,6f052ae2)（108 条线性·体摘要 sha256 413a0df20acb95fc…）：
+unreal 乘 FUN_6f0527e0（同形·ret 4） [6f0527e0,6f0528ab)（78 条线性·体摘要 sha256 33cf1bf7aa99ad51…）：
+角点全加成地面高（(col,row) 形）FUN_6f727ab0·ret 0xc [6f727ab0,6f727b6c)（60 条线性·体摘要 sha256 ac22c4195b6768e7…）：
+读者 FUN_6f727e60（thiscall(terrain)·栈参 3·ret 0xc） [6f727e60,6f727ed8)（47 条线性·体摘要 sha256 722a4c724c975d06…）：
+转发桩 FUN_6f7707b0（getter→读者·ret 4） [6f7707b0,6f7707ce)（14 条线性·体摘要 sha256 1dd1d84fd7406e29…）：
+容器释放 thunk FUN_6f70f1c0 [6f70f1c0,6f70f1d7)（9 条线性·体摘要 sha256 f8f5fd4d6e861be1…）：
+CArray<unreal> 粒度缺省 FUN_6f719cf0 [6f719cf0,6f719d29)（21 条线性·体摘要 sha256 c51eeadbaa9e30ae…）：
+CArray<unreal> Reserve FUN_6f334df0 [6f334df0,6f334e71)（52 条线性·体摘要 sha256 a60cbee070af02da…）：
+    6f727abc  mov edx, 0x1800
+    6f727ac5  imul eax, dword ptr [ebp + 0x10]
+    6f727aca  mov esi, dword ptr [ecx + 0xe4]
+    6f727ad4  add eax, dword ptr [ebp + 0xc]
+    6f727ae3  and eax, 0x3fff
+    6f727ae8  or eax, 0x22c000
+    6f727aed  shl eax, 9
+    6f727af3  call 0x6f053b90
+    6f727aff  call 0x6f0528b0
+    6f727b04  mov al, byte ptr [esi + edi*4 + 0xa]
+    6f727b0b  and al, 0xf
+    6f727b0d  push 0x6fbede84
+    6f727b15  call 0x6f053b90
+    6f727b1f  call 0x6f0527e0
+    6f727b25  mov edx, 0x6fbede88
+    6f727b2d  call 0x6f0529d0
+    6f727b3f  call 0x6f726fa0
+    6f727b52  call 0x6f0529d0
+    6f727b5c  call 0x6f0529d0
+    6f727b69  ret 0xc
+    6f727e66  cmp dword ptr [esi + 0x780], 0
+    6f727e72  mov ecx, dword ptr [0x6fbb81d4]
+    6f727e79  mov dword ptr [eax], ecx
+    6f727e7c  ret 0xc
+    6f727e83  and edx, 3
+    6f727e87  mov edi, dword ptr [esi + 0xb4]
+    6f727e97  sar ecx, 2
+    6f727e9c  lea edx, [edi - 1]
+    6f727e9f  sar eax, 2
+    6f727eb3  dec edx
+    6f727ebf  imul edi, eax
+    6f727ec2  mov eax, dword ptr [esi + 0x784]
+    6f727eca  mov ecx, dword ptr [eax + edi*4]
+    6f727ed5  ret 0xc
+    6f7707b4  push dword ptr [ebp + 8]
+    6f7707b7  mov esi, ecx
+    6f7707b9  push edx
+    6f7707ba  push esi
+    6f7707bb  call 0x6f771060
+    6f7707c2  call 0x6f727e60
+    6f7707cb  ret 4
+    6f70f1c0  mov eax, dword ptr [ecx + 8]
+    6f70f1cb  push 0x6fb8c814
+    6f70f1d1  call 0x6f1205ce
+    6f72b0f0  mov ecx, ebx
+    6f72b0f2  call 0x6f729d90
+    6f72b0f7  cmp dword ptr [0x6fbed448], 0
+    6f72b0fe  jne 0x6f72b107
+    6f72b102  call 0x6f72b370
+    6f72b10d  ret 8
+  FUN_6f72b370 调用站 E8 1＝6f72b102∈6f72ad30｜E9 0｜dword 引用 0。
+  FUN_6f727e60 调用站 E8 1＝6f7707c2∈6f7707b0｜E9 0｜dword 引用 0。
+  FUN_6f7707b0 调用站 E8 2＝6f23487c∈6f234710 6f666f62∈6f666f20｜E9 0｜dword 引用 0。
+  FUN_6f727ab0 调用站 E8 1＝6f72b449∈6f72b370｜E9 0｜dword 引用 0。
+  0x77c：全 .text 确认 9｜地形带内 2｜带外 7。
+    带内 6f70c3da｜disp｜W   ｜f=6f70c177｜mov dword ptr [ebx + 0x77c], eax
+    带内 6f72b3c2｜disp｜addr｜f=6f72b370｜lea edi, [ecx + 0x77c]
+  0x780：全 .text 确认 7｜地形带内 2｜带外 5。
+    带内 6f70c3e0｜disp｜W   ｜f=6f70c177｜mov dword ptr [ebx + 0x780], eax
+    带内 6f727e66｜disp｜R   ｜f=6f727e60｜cmp dword ptr [esi + 0x780], 0
+  0x784：全 .text 确认 7｜地形带内 4｜带外 3。
+    带内 6f70c3e6｜disp｜W   ｜f=6f70c177｜mov dword ptr [ebx + 0x784], eax
+    带内 6f70fd5d｜disp｜R   ｜f=6f70fc70｜mov eax, dword ptr [esi + 0x784]
+    带内 6f727ec2｜disp｜R   ｜f=6f727e60｜mov eax, dword ptr [esi + 0x784]
+    带内 6f72b4fe｜disp｜R   ｜f=6f72b370｜mov esi, dword ptr [esi + 0x784]
+  0x788：全 .text 确认 5｜地形带内 1｜带外 4。
+    带内 6f70c3ec｜disp｜W   ｜f=6f70c177｜mov dword ptr [ebx + 0x788], eax
+  定谳：容器 {容量@+0x77c／计数@+0x780／基@+0x784／粒度@+0x788}（ctor 零值带四站·锚 0x6f70c177 为 ctor FUN_6f70be00 体内标签）＝CArray<unreal>（释放 thunk FUN_6f70f1c0 typed-free 标签 .?AVunreal@@）。FUN_6f72b370（thiscall(terrain)·无栈参）：has＝([terrain+0x30c]≠0)；H＝[0x6fbb81d4]（静态缺省单元·镜像字节 0x3fa3faf7），has≠0 时 H＝*CWaterDB 槽 8(out, 层 0 记录 +0 的水行 4CC 值, 列 0 height·原值不乘 128)；SetCount 至 N＝[+0xb4]×[+0xb8]（粒度缺省 FUN_6f719cf0／Reserve FUN_6f334df0·计数站 0x6f72b401）；逐格 (col,row)：S＝[0x6fbb81d4]；四角 (col+dx,row+dy)（dx={0,1,0,1}@0x6fa583c4·dy={0,0,1,1}@0x6fa583d4）：g＝FUN_6f727ab0(col',row')（角点全加成地面高）；has≠0 时 w＝(角基高位装配 ((rec1>>9)&0x7ffe00|0x45800000) − 6144.0)＋H（unreal 减／加）；S＋＝(g≤w·含无序 ? w : g)（comiss＋cmovbe 选指针·站 0x6f72b4c1/0x6f72b4cb），has＝0 时 S＋＝g；基[(w−1)·row+col]＝0.25[0x6fb593d4]×S（unreal 乘·写站 0x6f72b51f）＝每格四角「地表或水面取高」均值。调用方唯一＝FUN_6f72ad30（格均高度 MIP 金字塔·E-0282）尾门 [0x6fbed448]==0（游戏态才建·World Editor 不建）。读者 FUN_6f727e60(&out,x,y)：计数 0→out＝[0x6fbb81d4]；否则 col＝x/4（向零截断）钳 [0,w−2]·row＝y/4 钳 [0,h−2]→out＝基[(w−1)·row+col]；唯一调用方＝转发桩 FUN_6f7707b0（ecx=x·edx=y·栈=&out→getter FUN_6f771060→读者·ret 4）←FUN_6f234710／FUN_6f666f20 两站。unreal 四原语（软浮点族·E-0211 增补R「real 助手族」）：FUN_6f053b90＝int→浮点（E-0211 已名「浮点指数打包助手」）／FUN_6f0528b0＝减（栈参 b 取负后与 a 相加·站 0x6f0528c4 xor 0x80000000／0x6f052944 lea）／FUN_6f0529d0＝加（站 0x6f052a60 lea）／FUN_6f0527e0＝乘（站 0x6f052837 mul）。
+
+S7 CTerrain 成员 unwind 目录全成员表（逐项 mov ecx,[this 槽]／add ecx,K／jmp 析构 thunk）：
+    6f70be03  push -1
+    6f70be05  push 0x6f9321a5
+    6f9321b6  mov eax, 0x6fb466c0
+    6f9321bb  jmp 0x6f771234
+  目录 A [6f931fa0,6f9321a5) 项数 38（this 槽 [ebp - 0x14]）｜FuncInfo 0x6fb466c0：magic 0x19930522·maxState 38·pUnwindMap 0x6fb466e4｜属主＝序言 push 0x6f9321a5@6f70be05。
+    6f931fa0 [ebp - 0x14] +0xc           jmp@6f931fa6→6f70ef20 ⇒ 6f70ef20（9 条）.?AUOcclusionVertex@CTerrain@@
+    6f931fab [ebp - 0x14] +0x1c          jmp@6f931fb1→6f70ef40 ⇒ 6f70ef40（9 条）.?AUOcclusionVertexObjects@CTerrain@@
+    6f931fb6 [ebp - 0x14] +0x2c          jmp@6f931fbc→6f70ef00 ⇒ 6f70ef00（9 条）.?AUOccluderObject@CTerrain@@
+    6f931fc1 [ebp - 0x14] +0xa0          jmp@6f931fca→6f6ea4f0 ⇒ 6f6ea4f0（9 条）.?AUObjectChance@@
+    6f931fcf [ebp - 0x14] +0xdc          jmp@6f931fd8→6f70f1a0 ⇒ 6f70f1a0（9 条）.?AVTerrainVertex@@
+    6f931fdd [ebp - 0x14] +0xec          jmp@6f931fe6→6f70f0c0 ⇒ 6f70f0c0（9 条）.?AUTerrainTexture@@
+    6f931feb [ebp - 0x14] +0xfc          jmp@6f931ff4→6f70f080 ⇒ 6f70f080（37 条）.?AUTerrainModel@@；.?AUTerrainTexture@@
+    6f931ff9 [ebp - 0x14] +0x10c         jmp@6f932002→6f70edc0 ⇒ 6f70edc0（9 条）.PAUTerrainModel@@
+    6f932007 [ebp - 0x14] +0x11c         jmp@6f932010→6f70f000 ⇒ 6f70f000（93 条）.?AUTerrainGridModel@@；.?AUTerrainImage@@；.?AUTerrainModel@@；.?AUTerrainTexture@@
+    6f932015 [ebp - 0x14] +0x12c         jmp@6f93201e→6f70eeb0 ⇒ 6f70eeb0（9 条）.?AUCliffType@@
+    6f932023 [ebp - 0x14] +0x13c         jmp@6f93202c→6f70ee60 thunk链[6f70ee60 jmp 0x6f70e580] ⇒ 6f70e580（34 条）.?AVCImVector@NTempest@@；.?AUCliffDoodad@@
+    6f932031 [ebp - 0x10] (基类·无 add)     jmp@6f932034→6f70e370 thunk链[6f70e370 jmp 0x6f1a6fd0] ⇒ 6f1a6fd0（7 条）
+    6f932039 [ebp - 0x14] +0x154         jmp@6f932042→6f70e390 thunk链[6f70e396 jmp 0x6f1a6fd0] ⇒ 6f1a6fd0（7 条）
+    6f932047 [ebp - 0x14] +0x174         jmp@6f932050→6f05ca70 ⇒ 6f05ca70（9 条）
+    6f932055 [ebp - 0x14] +0x184         jmp@6f93205e→6f70eed0 ⇒ 6f70eed0（9 条）.?AUDoodadPathing@@
+    6f932063 [ebp - 0x14] +0x194         jmp@6f93206c→6f029d40 ⇒ 6f029d40（9 条）
+    6f932071 [ebp - 0x14] +0x1a4         jmp@6f93207a→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f93207f [ebp - 0x14] +0x1bc         jmp@6f932088→6f19aa40 ⇒ 6f19aa40（9 条）
+    6f93208d [ebp - 0x14] +0x1e0         jmp@6f932096→6f029d40 ⇒ 6f029d40（9 条）
+    6f93209b [ebp - 0x14] +0x218         jmp@6f9320a4→6f0d4ee0 ⇒ 6f0d4ee0（9 条）.?AVCImVector@NTempest@@
+    6f9320a9 [ebp - 0x14] +0x228         jmp@6f9320b2→6f0d4e20 ⇒ 6f0d4e20（9 条）
+    6f9320b7 [ebp - 0x14] +0x238         jmp@6f9320c0→6f70f180 ⇒ 6f70f180（9 条）.?AVShadowPixel@@
+    6f9320c5 [ebp - 0x14] +0x268         jmp@6f9320ce→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f9320d3 [ebp - 0x14] +0x278         jmp@6f9320dc→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f9320e1 [ebp - 0x14] +0x288         jmp@6f9320ea→6f70ef60 ⇒ 6f70ef60（9 条）.?AUShadowTexture@@
+    6f9320ef [ebp - 0x14] +0x29c         jmp@6f9320f8→6f70f4e0 ⇒ 6f70f4e0（47 条）
+    6f9320fd [ebp - 0x14] +0x2c4         jmp@6f932106→6f70f040 ⇒ 6f70f040（65 条）.?AUTerrainImage@@；.?AUTerrainModel@@；.?AUTerrainTexture@@
+    6f93210b [ebp - 0x14] +0x2d4         jmp@6f932114→6f70f600 ⇒ 6f70f600（47 条）
+    6f932119 [ebp - 0x14] +0x308         jmp@6f932122→6f70f100 thunk链[6f70f100 jmp 0x6f70ea80] ⇒ 6f70ea80（34 条）.PAUHTEXTURE__@@；.?AUWaterLevelInfo@@
+    6f932127 [ebp - 0x14] +0x740         jmp@6f932130→6f0d4ec0 ⇒ 6f0d4ec0（9 条）.?AVC3Vector@NTempest@@
+    6f932135 [ebp - 0x14] +0x750         jmp@6f93213e→6f0d4ea0 ⇒ 6f0d4ea0（9 条）.?AVC2Vector@NTempest@@
+    6f932143 [ebp - 0x14] +0x760         jmp@6f93214c→6f0d4ee0 ⇒ 6f0d4ee0（9 条）.?AVCImVector@NTempest@@
+    6f932151 [ebp - 0x14] +0x77c         jmp@6f93215a→6f70f1c0 ⇒ 6f70f1c0（9 条）.?AVunreal@@
+    6f93215f [ebp - 0x14] +0x794         jmp@6f932168→6f70eef0 thunk链[6f70eef0 jmp 0x6f70e650] ⇒ 6f70e650（34 条）.?AUHeightMap@@
+    6f93216d [ebp - 0x14] +0x7a4         jmp@6f932176→6f710480 ⇒ 6f710480（9 条）
+    6f93217b [ebp - 0x14] +0x9ac         jmp@6f932184→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f932189 [ebp - 0x14] +0x9bc         jmp@6f932192→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f932197 [ebp - 0x14] +0x9cc         jmp@6f9321a0→6f70edc0 ⇒ 6f70edc0（9 条）.PAUTerrainModel@@
+    6f70fc73  push -1
+    6f70fc75  push 0x6f93255d
+    6f93256e  mov eax, 0x6fb46814
+    6f932573  jmp 0x6f771234
+  目录 B [6f932360,6f93255d) 项数 37（this 槽 [ebp - 0x10]）｜FuncInfo 0x6fb46814：magic 0x19930522·maxState 37·pUnwindMap 0x6fb46838｜属主＝序言 push 0x6f93255d@6f70fc75。
+    6f932360 [ebp - 0x10] +0xc           jmp@6f932366→6f70ef20 ⇒ 6f70ef20（9 条）.?AUOcclusionVertex@CTerrain@@
+    6f93236b [ebp - 0x10] +0x1c          jmp@6f932371→6f70ef40 ⇒ 6f70ef40（9 条）.?AUOcclusionVertexObjects@CTerrain@@
+    6f932376 [ebp - 0x10] +0x2c          jmp@6f93237c→6f70ef00 ⇒ 6f70ef00（9 条）.?AUOccluderObject@CTerrain@@
+    6f932381 [ebp - 0x10] +0xa0          jmp@6f93238a→6f6ea4f0 ⇒ 6f6ea4f0（9 条）.?AUObjectChance@@
+    6f93238f [ebp - 0x10] +0xdc          jmp@6f932398→6f70f1a0 ⇒ 6f70f1a0（9 条）.?AVTerrainVertex@@
+    6f93239d [ebp - 0x10] +0xec          jmp@6f9323a6→6f70f0c0 ⇒ 6f70f0c0（9 条）.?AUTerrainTexture@@
+    6f9323ab [ebp - 0x10] +0xfc          jmp@6f9323b4→6f70f080 ⇒ 6f70f080（37 条）.?AUTerrainModel@@；.?AUTerrainTexture@@
+    6f9323b9 [ebp - 0x10] +0x10c         jmp@6f9323c2→6f70edc0 ⇒ 6f70edc0（9 条）.PAUTerrainModel@@
+    6f9323c7 [ebp - 0x10] +0x11c         jmp@6f9323d0→6f70f000 ⇒ 6f70f000（93 条）.?AUTerrainGridModel@@；.?AUTerrainImage@@；.?AUTerrainModel@@；.?AUTerrainTexture@@
+    6f9323d5 [ebp - 0x10] +0x12c         jmp@6f9323de→6f70eeb0 ⇒ 6f70eeb0（9 条）.?AUCliffType@@
+    6f9323e3 [ebp - 0x10] +0x13c         jmp@6f9323ec→6f70ee60 thunk链[6f70ee60 jmp 0x6f70e580] ⇒ 6f70e580（34 条）.?AVCImVector@NTempest@@；.?AUCliffDoodad@@
+    6f9323f1 [ebp - 0x10] +0x154         jmp@6f9323fa→6f70e390 thunk链[6f70e396 jmp 0x6f1a6fd0] ⇒ 6f1a6fd0（7 条）
+    6f9323ff [ebp - 0x10] +0x174         jmp@6f932408→6f05ca70 ⇒ 6f05ca70（9 条）
+    6f93240d [ebp - 0x10] +0x184         jmp@6f932416→6f70eed0 ⇒ 6f70eed0（9 条）.?AUDoodadPathing@@
+    6f93241b [ebp - 0x10] +0x194         jmp@6f932424→6f029d40 ⇒ 6f029d40（9 条）
+    6f932429 [ebp - 0x10] +0x1a4         jmp@6f932432→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f932437 [ebp - 0x10] +0x1bc         jmp@6f932440→6f19aa40 ⇒ 6f19aa40（9 条）
+    6f932445 [ebp - 0x10] +0x1e0         jmp@6f93244e→6f029d40 ⇒ 6f029d40（9 条）
+    6f932453 [ebp - 0x10] +0x218         jmp@6f93245c→6f0d4ee0 ⇒ 6f0d4ee0（9 条）.?AVCImVector@NTempest@@
+    6f932461 [ebp - 0x10] +0x228         jmp@6f93246a→6f0d4e20 ⇒ 6f0d4e20（9 条）
+    6f93246f [ebp - 0x10] +0x238         jmp@6f932478→6f70f180 ⇒ 6f70f180（9 条）.?AVShadowPixel@@
+    6f93247d [ebp - 0x10] +0x268         jmp@6f932486→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f93248b [ebp - 0x10] +0x278         jmp@6f932494→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f932499 [ebp - 0x10] +0x288         jmp@6f9324a2→6f70ef60 ⇒ 6f70ef60（9 条）.?AUShadowTexture@@
+    6f9324a7 [ebp - 0x10] +0x29c         jmp@6f9324b0→6f70f4e0 ⇒ 6f70f4e0（47 条）
+    6f9324b5 [ebp - 0x10] +0x2c4         jmp@6f9324be→6f70f040 ⇒ 6f70f040（65 条）.?AUTerrainImage@@；.?AUTerrainModel@@；.?AUTerrainTexture@@
+    6f9324c3 [ebp - 0x10] +0x2d4         jmp@6f9324cc→6f70f600 ⇒ 6f70f600（47 条）
+    6f9324d1 [ebp - 0x10] +0x308         jmp@6f9324da→6f70f100 thunk链[6f70f100 jmp 0x6f70ea80] ⇒ 6f70ea80（34 条）.PAUHTEXTURE__@@；.?AUWaterLevelInfo@@
+    6f9324df [ebp - 0x10] +0x740         jmp@6f9324e8→6f0d4ec0 ⇒ 6f0d4ec0（9 条）.?AVC3Vector@NTempest@@
+    6f9324ed [ebp - 0x10] +0x750         jmp@6f9324f6→6f0d4ea0 ⇒ 6f0d4ea0（9 条）.?AVC2Vector@NTempest@@
+    6f9324fb [ebp - 0x10] +0x760         jmp@6f932504→6f0d4ee0 ⇒ 6f0d4ee0（9 条）.?AVCImVector@NTempest@@
+    6f932509 [ebp - 0x10] +0x77c         jmp@6f932512→6f70f1c0 ⇒ 6f70f1c0（9 条）.?AVunreal@@
+    6f932517 [ebp - 0x10] +0x794         jmp@6f932520→6f70eef0 thunk链[6f70eef0 jmp 0x6f70e650] ⇒ 6f70e650（34 条）.?AUHeightMap@@
+    6f932525 [ebp - 0x10] +0x7a4         jmp@6f93252e→6f710480 ⇒ 6f710480（9 条）
+    6f932533 [ebp - 0x10] +0x9ac         jmp@6f93253c→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f932541 [ebp - 0x10] +0x9bc         jmp@6f93254a→6f02dcb0 ⇒ 6f02dcb0（9 条）
+    6f93254f [ebp - 0x10] +0x9cc         jmp@6f932558→6f70edc0 ⇒ 6f70edc0（9 条）.PAUTerrainModel@@
+  定谳：目录 A＝CTerrain ctor FUN_6f70be00 的 unwind 表（FuncInfo 0x6fb466c0·maxState 38·序言 push 0x6f9321a5@0x6f70be05）：38 项＝37 成员＋1 基类项（第 12 项·this 槽 [ebp-0x10]·无成员偏移→thunk 0x6f70e370→0x6f1a6fd0 基类析构）；目录 B＝地形大析构体 FUN_6f70fc70 的 unwind 表（FuncInfo 0x6fb46814·maxState 37·push 0x6f93255d@0x6f70fc75）：37 项＝同序成员、无基类项、this 槽 [ebp-0x10]。两表同序＝CTerrain 成员构造序。虚表名：6f964df8=.?AVCMemBlock@NTempest@@／6f952158=.?AVCEntity@NTempest@@／6fa588d0=.?AV?$CPriorityQ@VTerrainLayerPriority@@V1@@NTempest@@（＋0x154 成员＝CPriorityQ<TerrainLayerPriority,TerrainLayerPriority>〔CEntity 派生·vftable 0x6fa588d0〕子对象·析构链 FUN_6f70e390→0x6f1a6fd0）。三容器成员：+0xdc→FUN_6f70f1a0（TerrainVertex[]）／+0xec→FUN_6f70f0c0（TerrainTexture[]）／+0x308→thunk 0x6f70f100→FUN_6f70ea80（WaterLevelInfo[]）／+0x77c→FUN_6f70f1c0（unreal[]＝每格均高数组）。
+
+S8 TerrainTexture 条目域（写方两体钉表＋基址 0xf4 读站普查与读者分类）：
+条目创建体 FUN_6f713e90（thiscall(terrain)·ret 8） [6f713e90,6f713f9e)（97 条线性·体摘要 sha256 054634745554b915…）：
+缺省项追加体 FUN_6f713fa0 [6f713fa0,6f714037)（55 条线性·体摘要 sha256 7975cf0cb66c5926…）：
+    6f713eaa  and eax, 0xffffffd1
+    6f713eaf  or eax, 0x11
+    6f713eb2  push ebx
+    6f713eb6  call 0x6f6fe6d0
+    6f713ebf  jne 0x6f713ec9
+    6f713ec6  ret 8
+    6f713ec9  add edi, 0xec
+    6f713efa  call 0x6f734c70
+    6f713f0a  mov dword ptr [edi + 4], eax
+    6f713f12  mov dword ptr [esi + 8], 0
+    6f713f20  mov dword ptr [esi + 4], ebx
+    6f713f27  mov dword ptr [esi], 0
+    6f713f2f  call 0x6f6fe930
+    6f713f34  mov eax, dword ptr [ebp + 8]
+    6f713f39  cmp eax, dword ptr [ebp - 4]
+    6f713f3c  mov eax, 0xff000000
+    6f713f41  setg cl
+    6f713f44  mov dword ptr [esi + 0xc], ecx
+    6f713f47  cmp dword ptr [0x6fbed448], 0
+    6f713f4e  je 0x6f713f8d
+    6f713f61  mov dword ptr [ebp - 0xc], 0x3e000000
+    6f713f68  cmp eax, dword ptr [ebp - 4]
+    6f713f6b  jg 0x6f713f74
+    6f713f6d  mov dword ptr [ebp - 0xc], 0x3e800000
+    6f713f79  mov dword ptr [ebp - 0x10], 0x3e800000
+    6f713f86  call 0x6f6ecf00
+    6f713f8d  mov dword ptr [esi + 8], eax
+    6f713f90  mov eax, 1
+    6f713f9b  ret 8
+    6f713fac  lea edi, [ecx + 0xec]
+    6f713fe9  mov dword ptr [edi + 4], eax
+    6f713ffc  mov ecx, 2
+    6f714001  call 0x6f703b80
+    6f714008  call 0x6f04f200
+    6f71400d  push 3
+    6f71400f  mov edx, 2
+    6f714014  mov dword ptr [esi + 4], eax
+    6f71401a  call 0x6f703460
+    6f714020  mov eax, dword ptr [eax]
+    6f714022  mov dword ptr [esi + 8], eax
+    6f714025  mov dword ptr [esi], 0
+    6f71402b  mov dword ptr [esi + 0xc], 0
+  0xf4 全 .text 确认 597 站｜地形带内 27 站（读站后 8 条内首个以基址派生寄存器寻址的内存访问＝条目域；disp&0xf＝条目内偏移）：
+    6f70bf76｜disp｜W   ｜锚 6f70bf5f｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f710045｜disp｜R   ｜锚 6f70fc70｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f713e72｜disp｜R   ｜锚 6f713e40｜getter感知=0｜条目 +0x0 W @6f713e7a mov dword ptr [ecx + edx*8 - 0x10], edi
+    6f719ffc｜disp｜R   ｜锚 6f719fa0｜getter感知=0｜条目 +0x0 R @6f71a005 mov eax, dword ptr [ecx + eax]
+    6f71d3e1｜disp｜R   ｜锚 6f71d3d0｜getter感知=0｜条目 +0x4 R @6f71d3e7 mov ecx, dword ptr [edi + eax + 4]
+    6f71d3f4｜disp｜R   ｜锚 6f71d3d0｜getter感知=0｜条目 +0x4 W @6f71d3fa mov dword ptr [edi + eax + 4], 0
+    6f71d40f｜disp｜R   ｜锚 6f71d3d0｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f71d43c｜disp｜W   ｜锚 6f71d3d0｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f722f36｜disp｜R   ｜锚 6f722f10｜getter感知=0｜条目 +0x0 R @6f722f40 cmp dword ptr [ecx], edx
+    6f723040｜disp｜R   ｜锚 6f722f80｜getter感知=0｜条目 +0x0 R @6f723048 push dword ptr [eax + ecx]
+    6f7230f8｜disp｜R   ｜锚 6f722f80｜getter感知=0｜条目 +0x0 R @6f723100 mov eax, dword ptr [edx]
+    6f7242ce｜disp｜R   ｜锚 6f724120｜getter感知=0｜条目 +0x8 R @6f7242d6 mov ecx, dword ptr [ecx + eax*8 + 8]
+    6f727591｜disp｜R   ｜锚 6f727550｜getter感知=0｜条目 +0x0 R @6f727599 mov eax, dword ptr [eax + ecx*8]
+    6f727610｜disp｜R   ｜锚 6f7275b0｜getter感知=0｜条目 +0x0 R @6f72761c mov eax, dword ptr [esi + eax - 0x10]
+    6f729c5f｜disp｜R   ｜锚 6f729c40｜getter感知=0｜条目 +0xc R @6f729c65 cmp dword ptr [ecx + 0xc], 0
+    6f72ceab｜disp｜R   ｜锚 6f72ccc0｜getter感知=0｜条目 +0x0 R @6f72ceb3 mov ecx, dword ptr [eax + ecx*8]
+    6f72e5b7｜disp｜R   ｜锚 6f72e560｜getter感知=0｜条目 +0x0 R @6f72e5bd mov ecx, dword ptr [ecx]
+    6f730ef6｜disp｜R   ｜锚 6f730a70｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f73a610｜disp｜R   ｜锚 6f73a5c0｜getter感知=0｜条目 +0x0 R @6f73a618 push dword ptr [eax + ebx]
+    6f73d400｜disp｜R   ｜锚 6f73d020｜getter感知=0｜条目 +0x0 R @6f73d40f mov esi, dword ptr [ebx + eax]
+    6f73f0f0｜disp｜R   ｜锚 6f73f0c0｜getter感知=0｜条目 +0x0 R @6f73f0f6 mov ecx, dword ptr [ecx + edi]
+    6f7429c0｜disp｜R   ｜锚 6f742990｜getter感知=0｜条目 +0x0 R @6f7429cc push dword ptr [eax + ebx]
+    6f74a82f｜disp｜W   ｜锚 6f74a7e0｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f74a902｜disp｜W   ｜锚 6f74a860｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f74d9c4｜disp｜R   ｜锚 6f74d920｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f74f394｜disp｜R   ｜锚 6f74f2d0｜getter感知=0｜（基址整体使用／无派生寻址）
+    6f74f3a2｜disp｜R   ｜锚 6f74f2d0｜getter感知=0｜（基址整体使用／无派生寻址）
+  体内标签站真入口：0x6f7242ce∈FUN_6f7240e0（锚 0x6f724120）／0x6f729c5f∈FUN_6f729b80（锚 0x6f729c40）。
+  带外 getter 感知读站 0。
+  派生寻址站按条目内偏移计数：+0x0×13／+0x4×2／+0x8×1／+0xc×1（余为基址整体使用：ctor 零值／释放清零／typed-free／同偏移他类）。
+  定谳（条目 16B·在库 e0300 增补十九 §C 布局 {+0 fourCC／+4 纹理对象／+8 色／+0xc 旗} 的语义定名）：FUN_6f713e90(路径, 句柄=0)：句柄 0→FUN_6f6fe6d0(路径,0,1,1)（旗标 (0&~0x2e)|0x11＝0x11·站 0x6f713eaa/0x6f713eaf）→仍 0 → ret 0（不建条目）；增长（粒度 FUN_6f7199f0／Reserve FUN_6f734c70·计数站 0x6f713f0a）→条目 {+4＝句柄／+0＝0（fourCC 由 FUN_6f713e40 站 0x6f713e7a 回写）／+0xc＝(W>H)（FUN_6f6fe930：edx 出参→[ebp+8]＝宽·栈出参 [ebp-4]＝高·setg 站 0x6f713f41）／+8＝色：0xff000000（游戏态·[0x6fbed448]==0）或 World Editor 旗≠0 时 FUN_6f6ecf00(纹理,{0,0,0.25 或 0.125,0.25},0) 平均色（站 0x6f713f86·e0300 L846「纹理子区平均色」）}→ret 1。FUN_6f713fa0（缺省项）：+4＝FUN_6f04f200(FUN_6f703b80(2)) 纯色桶纹理／+8＝*FUN_6f703460(2,3)（缺省纯色桶色·0xAARRGGBB）／+0＝0／+0xc＝0。读者：+4＝FUN_6f71d3d0（逐句柄释放／清零）与 FUN_6f729b80（站 0x6f729c69·变体旗≠0 时经 FUN_6f715510 取变体纹理·越表取缺省桶色·调用方 FUN_6f72a230）；+0xc＝FUN_6f729b80（站 0x6f729c65）；**+8 色唯一读者＝FUN_6f7240e0 站 0x6f7242d6（静态零引用：E8／E9／全镜像 dword 三通道）**。四站（0x6f730ef6／0x6f74d9c4／0x6f74f394／0x6f74f3a2）宿主不含地形单例 getter 调用且无派生寻址＝同偏移他类（与 EV20 S12 同口径排除）。
+  FUN_6f7240e0（+8 色）：E8 0＝｜E9 0｜dword 引用 0。
+  FUN_6f729b80（+0xc／+4）：E8 1＝6f72a423∈6f72a230｜E9 0｜dword 引用 0。
+
+S9 注册上游逐站（FUN_6f73d020 三站／FUN_6f722f10 三站）：
+  FUN_6f73d020（tileset 装载编排·PDB 锚 WorldEdit/CTerrainTextures.cpp）调用站 E8 3＝6f72f6b1∈6f72f640 6f736199∈6f736190 6f73e3f9∈6f73e3f0｜E9 0。
+站①宿主 FUN_6f72f640（字母路径：Terrain.slk 字母→行号→tile 列表→重建） [6f72f640,6f72f788)（108 条线性·体摘要 sha256 1daa80dab4477484…）：
+    6f72f684  push dword ptr [ebp + 8]
+    6f72f687  mov ecx, dword ptr [esi + 0x81c]
+    6f72f694  call 0x6f6d1860
+    6f72f69d  mov ecx, dword ptr [esi + 0x81c]
+    6f72f6a4  call 0x6f6d18d0
+    6f72f6a9  push 0
+    6f72f6ae  mov ecx, esi
+    6f72f6b1  call 0x6f73d020
+    6f72f6c1  push 0x6fb7b868
+  FUN_6f72f640 调用站 E8 3＝6f7295c6∈6f729260 6f7333cb∈6f733230 6f73d70a∈6f73d6f0。
+站② CTextureListUndoable 虚槽体 FUN_6f73e3f0 [6f73e3f0,6f73e404)（7 条线性·体摘要 sha256 beb8a748adefc4b2…）：
+    6f73e3f0  lea eax, [ecx + 8]
+    6f73e3f3  mov ecx, dword ptr [ecx + 4]
+    6f73e3f6  push 0
+    6f73e3f8  push eax
+    6f73e3f9  call 0x6f73d020
+    6f73e3fe  mov eax, 1
+    6f73e403  ret 
+  FUN_6f73e3f0：E8 0｜E9 0｜dword 引用＝rdata:6fa5893c（虚表槽·无直调）。
+站③ CTextureListUndoable 虚槽体 FUN_6f736190 [6f736190,6f7361a4)（7 条线性·体摘要 sha256 1f7481580c34af43…）：
+    6f736190  lea eax, [ecx + 0x18]
+    6f736193  mov ecx, dword ptr [ecx + 4]
+    6f736196  push 0
+    6f736198  push eax
+    6f736199  call 0x6f73d020
+    6f73619e  mov eax, 1
+    6f7361a3  ret 
+  FUN_6f736190：E8 0｜E9 0｜dword 引用＝rdata:6fa58940（虚表槽·无直调）。
+  vtable 6fa58900（COL 6facb8d4·.?AVCVertexUndoable@@）：6f711b70 6f73e410 6f7361b0 6f6efdb0 6f6ee480 6f731390
+  vtable 6fa5891c（COL 6facb860·.?AVCVertexUndoableGroup@@）：6f711ba0 6f73e430 6f7361d0 6f72d120 6f6ee480 6f7313a0
+  vtable 6fa58938（COL 6facb920·.?AVCTextureListUndoable@@）：6f711ab0 6f73e3f0 6f736190 6f6efdb0 6f6ee480 6f731380
+  vtable 6fa58954（COL 6facb96c·.?AVCCliffDoodadUndoable@@）：6f7119f0 6f73e3b0 6f736150 6f6efdb0 6f6ee480 6f731330
+  CTextureListUndoable vtable dword 引用＝text:6f70ca20 text:6f710165 text:6f711ab8。
+  CVertexUndoable vtable dword 引用＝text:6f70cbf8。
+  CVertexUndoableGroup vtable dword 引用＝text:6f70cc72 text:6f71029c text:6f7124fa text:6f714168 text:6f71a28e text:6f71a531 text:6f71ad86 text:6f71ba86 text:6f71c0b9 text:6f71c5a3 text:6f7208e6 text:6f7237dd text:6f737afe。
+  CCliffDoodadUndoable vtable dword 引用＝text:6f70bd9d。
+  FUN_6f722f10（find-or-insert）调用站 E8 3＝6f71bc85∈6f71b5e0 6f71c101∈6f71bf80 6f741ae8∈6f741980｜E9 0。
+    6f71bc80  push 1
+    6f71bc82  push ecx
+    6f71bc83  mov ecx, ebx
+    6f71bc85  call 0x6f722f10
+    6f71bc8a  mov ch, al
+    6f71c0ea  cmp esi, 0x48544f4e
+    6f71c0f0  jne 0x6f71c0fc
+    6f71c0f2  mov dword ptr [esp + 0x20], 0xffffffff
+    6f71c0fc  push 1
+    6f71c0fe  push esi
+    6f71c0ff  mov ecx, ebx
+    6f71c101  call 0x6f722f10
+    6f71c106  mov dword ptr [esp + 0x20], eax
+    6f741ae3  push 1
+    6f741ae5  push eax
+    6f741ae6  mov ecx, esi
+    6f741ae8  call 0x6f722f10
+    6f741aed  mov cl, byte ptr [ebx + 8]
+    6f741af0  shl al, 4
+    6f741af3  and cl, 0xf
+    6f741af6  or al, cl
+    6f741af8  mov byte ptr [ebx + 8], al
+  站①宿主 FUN_6f71b5e0：E8 0＝｜E9 0｜dword 引用 0。
+  站②宿主 FUN_6f71bf80：E8 1＝6f76f7a9∈6f76f790｜E9 0｜dword 引用 0。
+  站③宿主 FUN_6f741980：E8 3＝6f717870∈6f717820 6f721ad8∈6f721a50 6f74196a∈6f741950｜E9 0｜dword 引用 0。
+  定谳：FUN_6f73d020 三站＝①FUN_6f72f640（字母路径：[terrain+0x81c] Terrain.slk DB→FUN_6f6d1860(字母)→行号→FUN_6f6d18d0(行,列表)→FUN_6f73d020(列表,0)；调用站 FUN_6f729260@0x6f7295c6（地形复位带）／FUN_6f733230@0x6f7333cb（w3e 装载链）／FUN_6f73d6f0@0x6f73d70a）②③＝CTextureListUndoable（vtable 0x6fa58938·COL 0x6facb920·E-0252 ctor FUN_6f70ca10·vtable 引用 0x6f70ca20/0x6f710165/0x6f711ab8）槽 1（vt+4）FUN_6f73e3f0＝以 this+8 数组、槽 2（vt+8）FUN_6f736190＝以 this+0x18 数组各调 FUN_6f73d020(数组头,0) 并返 1＝World Editor 撤销系统对前后两份 tile 4CC 数组的重放槽（虚分派·无直调·dword 引用唯一＝vtable 槽）；兄弟类 CVertexUndoable／CVertexUndoableGroup／CCliffDoodadUndoable 同形。FUN_6f722f10 三站＝①0x6f71bc85∈FUN_6f71b5e0（静态零引用·顶点编辑带：push 1／push fourCC→al 存 [ebp-0x75]）②0x6f71c101∈FUN_6f71bf80（"NOTH" 0x48544f4e→−1·否则 find-or-insert；调用方 FUN_6f76f790 世界分派带）③0x6f741ae8∈FUN_6f741980（悬崖角纹理 nibble 重建：byte10 高 nibble＝idx·站 0x6f741af8）。
+
+S10 FUN_6f771125＝__security_check_cookie：
+FUN_6f771125（体尾紧随下一函数序言） [6f771125,6f771134)（4 条线性·体摘要 sha256 0d4e90af21ab05bf…）：
+    6f771125  cmp ecx, dword ptr [0x6fb6a774]
+    6f77112b  jne 0x6f77112f
+    6f77112d  repz ret 
+    6f77112f  jmp 0x6f771c63
+    6f772600  mov dword ptr [0x6fb6a774], ecx
+    6f743429  mov eax, dword ptr [0x6fb6a774]
+    6f74342e  xor eax, ebp
+    6f743430  mov dword ptr [ebp - 4], eax
+    6f7435d6  mov ecx, dword ptr [ebp - 4]
+    6f7435e3  xor ecx, ebp
+    6f7436c7  call 0x6f771125
+  调用站 E8 17320｜E9 0。
+
+S11 join 与勘正：
+  查库先行（命中即引用·零重证）：E-0300 增补十一 D Q4b（2026-12-01）已闭 LayerTableLoad 全链FUN_6f72b160(1)→FUN_6f73bc40→FUN_6f735030→FUN_6f743ec0→FUN_6f727df0→FUN_6f719230→FUN_6f743420，并由消费注记十落码（terrain_water_table.rs）；增补十二（W14）＝FUN_6f72b270 深度色 LUT／FUN_6f715270 帧动画（maxZ/minZ/revX/revY/帧索引读式）并由消费注记十一落码；增补二十／二十一（ev49-a/b/c/d·ev52-a）＝FUN_6f743420／6f70e1a0／6f72b160／6f72b270／6f71ef30／6f719230／6f6c0810／6f727df0 伪码与 49 列名表、四色打包形；e0268-b raw＝FUN_6f713e40／6f713e90 伪码与 FUN_6f73d020 三调用站；E-0252＝FUN_6f73d020 编排与 CTextureListUndoable 构造 FUN_6f70ca10；E-0282＝FUN_6f722f10 find-or-insert 与 FUN_6f741980；e0300 增补十七／十八／十九＝FUN_6f6fe930（宽高出参）／FUN_6f703460 （缺省纯色桶）／条目 16B 布局与 +0xc=(W>H)。
+  勘正候选（登记不翻原文）：①增补 AUDIO-EV20③「E-0300 band2 ③ 装载写方未定位＝本节闭合」——该洞先由 E-0300 增补十一 D 闭合（2026-12-01），EV20③ 属独立复证；②增补 AUDIO-EV20 S9「ctor EH funclet 目录两族」——目录 B（0x6f932360·37 项·无基类项·this=[ebp-0x10]）属主＝地形大析构体 FUN_6f70fc70（push 0x6f93255d），非 ctor；两目录真界＝A [0x6f931fa0,0x6f9321a5)／B [0x6f932360,0x6f93255d)；③E-0300 增补二十「FUN_6f727df0 callers 恰 4」＝函数级，站级恰 5（FUN_6f72b160 内两站）；④E-0300 增补二十「49 列名」摘要为缩写，漏列 minZ(11)／maxZ(14)／shoreICFile(26)／shoreICVar(27)；⑤E-0282 G「FUN_6f789c60 callers={0x6f71bc85/0x6f71c101/0x6f741ae8/0x6f77ceba}」前三站实为 FUN_6f722f10 调用站；⑥E-0245「DAT_6fbb81d4=0.0f」与镜像字节 0x3fa3faf7 不符（静态单元·.text 零写形）；⑦增补 AUDIO-EV20④「条目 16B {+4 对象句柄／+8 值／+0xc 旗}」域定名＝+8 色 dword（游戏态恒 0xff000000）／+0xc＝(W>H) 变体旗。
+  跨域销面：FUN_6f771125 身份沿留（battle 台账 R391②／E-0255／e0333）＝__security_check_cookie；E-0211 增补R「real 助手族 FUN_6f0527e0／6f0528b0／6f0529d0 体未取」＝unreal 乘／减／加三原语。
+  消费接口：WaterLevelInfo 记录域全表（S4）＋行偏移↔列号（S2/S3）供 terrain_water_table.rs 注记级对齐；每格均高数组（S6）＝FUN_6f72ad30 MIP 金字塔底层（游戏态重建·读者经转发桩）；条目 +8 色唯一读者 FUN_6f7240e0 静态零引用、+4／+0xc 读者 FUN_6f729b80；注册上游三站语义（字母路径／World Editor 撤销虚槽）。crates 零触碰。
+  适用范围：静态真字节（零桥 capstone·线性解码＋体摘要＋机械配对＋对齐窗多锚投票普查）；负结论均两通道成立（E8／E9／全镜像 dword）。零 REA job、零新 raw、零新 E-ID、零 War3.exe 启动/attach、零运行期探针、零 unicorn/执行台、零视觉判读。
