@@ -381,6 +381,149 @@ def main():
         '1453B 逐指令全转录沿留（首间隙界·尾后非 CC 垫）')
 
     say('')
+    say('## S5 面③ CGhostImage 九槽体级（R398 沿留③·slot8/9/10/14/15/16/18/19/23）')
+    say('  S5 slot8 (0x6f6bcd20·43B·ret 4)＝Position 计数挂接包装：')
+    pin(0x6f6bcd20, 8, '558bec5357ff7508', 'S5 slot8 序言')
+    call_pin(0x6f6bcd2a, 0x6f0385c0, 'S5 slot8 call FUN_6f0385c0（[ebp+8] 查询原语）')
+    pin(0x6f6bcd2f, 7, '6a026860110000', 'S5 slot8 push 2/push 0x1160（事件 id 常量）')
+    pin(0x6f6bcd3b, 3, '8d4b30', 'S5 slot8 ecx=[this+0x30]（内嵌 Position 子对象）')
+    call_pin(0x6f6bcd3f, 0x6f03c180, 'S5 slot8 call FUN_6f03c180（Position 域挂接）')
+    pin(0x6f6bcd44, 3, '8d4701', 'S5 slot8 返 edi+1（计数+1 惯形）')
+    pin(0x6f6bcd4a, 3, 'c20400', 'S5 slot8 ret 4')
+    say('  S5 slot9 (0x6f6bcc70·40B·ret 4)＝Position 绑定查询包装：')
+    call_pin(0x6f6bcc7a, 0x6f0384d0, 'S5 slot9 call FUN_6f0384d0（[ebp+8] 查询原语）')
+    pin(0x6f6bcc82, 3, '8b5630', 'S5 slot9 edx=[esi+0x30]（Position vt）')
+    pin(0x6f6bcc8b, 3, 'ff520c', 'S5 slot9 call [edx+0xc]＝Position slot3（0x6f043d80·E-0250「绑 agent 槽位」在档）')
+    pin(0x6f6bcc8f, 3, '8d4301', 'S5 slot9 返 ebx+1')
+    say('  S5 slot10 (0x6f6bcca0·14B·ret 4)＝计数查询+1 薄包装：')
+    call_pin(0x6f6bcca6, 0x6f0384f0, 'S5 slot10 call FUN_6f0384f0（[ebp+8] 查询原语）')
+    pin(0x6f6bccab, 1, '40', 'S5 slot10 inc eax')
+    say('  S5 slot14 (0x6f6bda60)＝模型装配/参数同步体（set 族 0x6f04e0xx·字段带→模型对象 edi）：')
+    call_pin(0x6f6bda6e, 0x6f0390d0, 'S5 slot14 call FUN_6f0390d0（[ebp+8]）')
+    pin(0x6f6bda73, 3, '8b4e2c', 'S5 slot14 ecx=[esi+0x2c]（模型路径槽）')
+    call_pin(0x6f6bda78, 0x6f186330, 'S5 slot14 call FUN_6f186330（模型设置·edx=edi）')
+    pin(0x6f6bda7d, 4, '0fb74648', 'S5 slot14 movzx word[esi+0x48]（队色/槽号域）')
+    call_pin(0x6f6bda84, 0x6f04e050, 'S5 slot14 set 族 FUN_6f04e050（+0x48→模型）')
+    call_pin(0x6f6bda90, 0x6f04e050, 'S5 slot14 set 族 FUN_6f04e050（word+0x4a→模型·第二 16 位参）')
+    call_pin(0x6f6bda9a, 0x6f04e1d0, 'S5 slot14 set 族 FUN_6f04e1d0（[+0x50]→模型）')
+    call_pin(0x6f6bdaa4, 0x6f04e110, 'S5 slot14 set 族 FUN_6f04e110（[+0x54]→模型）')
+    call_pin(0x6f6bdaae, 0x6f04e0b0, 'S5 slot14 set 族 FUN_6f04e0b0（[+0x40]→模型）')
+    call_pin(0x6f6bdab8, 0x6f04e110, 'S5 slot14 set 族 FUN_6f04e110（[+0x58]→模型）')
+    call_pin(0x6f6bdac2, 0x6f04e110, 'S5 slot14 set 族 FUN_6f04e110（[+0x5c]→模型）')
+    call_pin(0x6f6bdae2, 0x6f185a10, 'S5 slot14 call FUN_6f185a10（[+0x2c] 出参读→movss）')
+    say('  S5 slot15 (0x6f6bd4a0)＝模型装载/参数回读装载体（get 族 0x6f04d4xx·与 slot14 对偶）：')
+    call_pin(0x6f6bd4af, 0x6f038c60, 'S5 slot15 call FUN_6f038c60（[ebp+8]）')
+    call_pin(0x6f6bd4b8, 0x6f6a7760, 'S5 slot15 call FUN_6f6a7760（0,0·弹道带查询）')
+    call_pin(0x6f6bd4be, 0x6f6a7700, 'S5 slot15 call FUN_6f6a7700（链上进阶）')
+    pin(0x6f6bd4c6, 3, '8d4b2c', 'S5 slot15 ecx=[ebx+0x2c]（模型路径槽）')
+    call_pin(0x6f6bd4c9, 0x6f185d80, 'S5 slot15 call FUN_6f185d80（模型装载·edx=esi）')
+    call_pin(0x6f6bd4d4, 0x6f04d420, 'S5 slot15 get 族 FUN_6f04d420（→&[ebx+0x48]）')
+    call_pin(0x6f6bd4e0, 0x6f04d420, 'S5 slot15 get 族 FUN_6f04d420（→&[ebx+0x4a]）')
+    call_pin(0x6f6bd4ec, 0x6f04d4f0, 'S5 slot15 get 族 FUN_6f04d4f0（→&[ebx+0x50]）')
+    call_pin(0x6f6bd4f8, 0x6f04d490, 'S5 slot15 get 族 FUN_6f04d490（→&[ebx+0x54]）')
+    call_pin(0x6f6bd504, 0x6f04d460, 'S5 slot15 get 族 FUN_6f04d460（→&[ebx+0x40]）')
+    call_pin(0x6f6bd510, 0x6f04d490, 'S5 slot15 get 族 FUN_6f04d490（→&[ebx+0x58]）')
+    call_pin(0x6f6bd51c, 0x6f04d490, 'S5 slot15 get 族 FUN_6f04d490（→&[ebx+0x5c]）')
+    say('  S5 slot16 (0x6f6bd850)＝位置/效果应用体（[+0x40] 哨兵门＋[+0x50]→效果对象→Position 查询→应用）：')
+    pin(0x6f6bd85a, 3, '8b4740', 'S5 slot16 eax=[edi+0x40]（哨兵槽）')
+    pin(0x6f6bd85d, 3, '83f8ff', 'S5 slot16 cmp −1（无效跳过）')
+    pin(0x6f6bd866, 3, '83f8fd', 'S5 slot16 cmp −3')
+    pin(0x6f6bd86f, 3, '83f8fe', 'S5 slot16 cmp −2（→FUN_6f6bcb00(1,1) 复位）')
+    call_pin(0x6f6bd885, 0x6f326210, 'S5 slot16 call FUN_6f326210（[edi+0x50]→效果对象）')
+    pin(0x6f6bd898, 3, '8d4f30', 'S5 slot16 ecx=[edi+0x30]（Position 子对象）')
+    call_pin(0x6f6bd89b, 0x6f03b720, 'S5 slot16 call FUN_6f03b720（Position 查询→[ebp-0x14] 三 dword）')
+    call_pin(0x6f6bd8b8, 0x6f339400, 'S5 slot16 call FUN_6f339400（效果域应用·edx=[edi+0x50]）')
+    call_pin(0x6f6bd8dd, 0x6f339470, 'S5 slot16 call FUN_6f339470（效果域第二应用）')
+    say('  S5 slot18 (0x6f6bdb70·44B·ret 4)＝属性同步体（+0x20/24/28 三槽→esi=[ebp+8]）：')
+    pin(0x6f6bdb7c, 3, 'ff7720', 'S5 slot18 push [edi+0x20]')
+    call_pin(0x6f6bdb7f, 0x6f04e1d0, 'S5 slot18 set 族 FUN_6f04e1d0（→esi）')
+    call_pin(0x6f6bdb89, 0x6f04e1d0, 'S5 slot18 set 族 FUN_6f04e1d0（[edi+0x24]→esi）')
+    call_pin(0x6f6bdb93, 0x6f04e170, 'S5 slot18 set 族 FUN_6f04e170（[edi+0x28]→esi）')
+    say('  S5 slot19 (0x6f6bd690·89B·ret 4)＝属性回读体（esi=[ebp+8]→三值→[edi+0x20/24/28]·slot18 对偶）：')
+    call_pin(0x6f6bd6b8, 0x6f04d4f0, 'S5 slot19 get 族 FUN_6f04d4f0（esi→&[ebp-0xc]）')
+    call_pin(0x6f6bd6c3, 0x6f04d4f0, 'S5 slot19 get 族 FUN_6f04d4f0（esi→&[ebp-8]）')
+    call_pin(0x6f6bd6ce, 0x6f04d4c0, 'S5 slot19 get 族 FUN_6f04d4c0（esi→&[ebp-4]）')
+    pin(0x6f6bd6db, 4, '660fd647', 'S5 slot19 movq 写 [edi+0x20]（三值落槽）')
+    pin(0x6f6bd6e0, 3, '894728', 'S5 slot19 mov [edi+0x28],eax')
+    say('  S5 slot23 (0x6f6bcd80·SEH)＝挂接对象双型重验体（word+0x48 bit10 门）：')
+    pin(0x6f6bcdad, 4, '66854648', 'S5 slot23 test word[esi+0x48],0x400（bit10＝持有物品挂接旗·⑨臂 bit10→HoldItem 光标读法对合）')
+    pin(0x6f6bcdb3, 3, '8b4624', 'S5 slot23 eax=[esi+0x24]（句柄对）')
+    pin(0x6f6bcdb9, 2, '2301', 'S5 slot23 and eax,[esi+0x20]')
+    call_pin(0x6f6bcdc4, 0x6f044150, 'S5 slot23 call FUN_6f044150（句柄对解析·ABILITY-HOST-NAMES-EV 在档）')
+    call_pin(0x6f6bcdcd, 0x6f1d3600, 'S5 slot23 call FUN_6f1d3600（智能指针持有·e0213 R394⑦ 在档）')
+    call_pin(0x6f6bcde3, 0x6f635bd0, 'S5 slot23 call FUN_6f635bd0（[esi+0x40] 判活）')
+    call_pin(0x6f6bcdf2, 0x6f6bcb00, 'S5 slot23 call FUN_6f6bcb00（失效复位(0,0)）')
+    pin(0x6f6bcdf7, 3, '8b4660', 'S5 slot23 eax=[esi+0x60]（第二句柄·−1 哨兵）')
+    call_pin(0x6f6bce06, 0x6f635bb0, 'S5 slot23 call FUN_6f635bb0（第二判活）')
+    call_pin(0x6f6bce12, 0x6f76f010, 'S5 slot23 call FUN_6f76f010（[esi+0x60] 尾处理）')
+    pin(0x6f6bce1a, 7, 'c74660ffffffff', 'S5 slot23 mov [esi+0x60],-1（失效清哨兵）')
+    pin(0x6f6bce26, 4, '837e5000', 'S5 slot23 bit10 关侧 [esi+0x50]!=0 门')
+    call_pin(0x6f6bce4a, 0x6f1b9690, 'S5 slot23 关侧 call FUN_6f1b9690（CAgentPtr<CUnit> 借出·双型重验）')
+    say('  S5 九槽业务名定谳＝slot8/9/10＝[this+0x30] 内嵌 Position 的挂接/绑定/计数三包装（返值+1 惯形）；'
+        'slot14＝模型装配/参数同步体（set 族·字段带→模型对象）；slot15＝模型装载/参数回读装载体（get 族·对偶）；'
+        'slot16＝位置/效果应用体（[+0x40] 哨兵门·[+0x50]→效果对象→Position 查询→FUN_6f339400/470 应用）；'
+        'slot18/19＝+0x20/24/28 三槽 set/get 对偶；slot23＝挂接对象双型重验体（bit10 门＝持有物品挂接旗·'
+        "bit10 开='hgw+' 持有链 FUN_6f1d3600+6f635bd0/bb0+6f76f010·关=[esi+0x50] CUnit 借出 FUN_6f1b9690·"
+        '[esi+0x60] −1 哨兵失效清）；连带＝word[CGhostImage+0x48] 三域定谳（低 8 位=队色槽号 e0279·bit8/bit10=挂接旗）＋'
+        '字段带业务名补强（+0x40/+0x50/+0x54/+0x58/+0x5c/+0x2c＝模型参数带·word+0x4a=第二 16 位参）')
+
+    say('')
+    say('## S6 面④ 0x6f98b2ec＝E-0250 Position 包装器 vt（8 槽·尾 0 终止）与 [0x6fbed398] 常量槽')
+    pos_vt = [0x6f031fb0, 0x6f340fa0, 0x6f043e10, 0x6f043d80, 0x6f043e40, 0x6f043e60, 0x6f03f380, 0x6f03d880]
+    for i, v in enumerate(pos_vt):
+        check(imm32(0x6f98b2ec + i * 4) == v, f'S6 Position vt slot{i} (+{i*4:#x}) = {v:#010x}')
+    check(imm32(0x6f98b2ec + 32) == 0, f'S6 Position 表尾 slot8 = 0（8 槽终止·E-0250 L840「Position 0x6f98b2ec（8）」对合）')
+    check(imm32(0x6f98b2ec) == 0x6f031fb0, 'S6 Position slot0=0x6f031fb0＝Release 型转发（R398 判读维持）')
+    check(imm32(0x6f98b2ec + 12) == 0x6f043d80, 'S6 Position slot3=0x6f043d80＝「绑 agent 槽位」（E-0250 L695 在档对合）')
+    say('  S6 定谳＝[CGhostImage+0x30]＝内嵌 **Position 位置包装器**（E-0250 L695 包装器族三件之一·'
+        'slot2/3/4/5=0x6f043d/e 域软浮点/位置原语族·slot1=0x6f340fa0 UI 域）＝沿留④收口（join 不重证）；'
+        'ctor [+0x30] imm 直写 vt＝轻量内嵌形态（无独立基构造·FUN_6f055c90 双 call 只覆盖 this 与 [+0x14] 子对象）')
+    check(imm32(0x6fbed398) == 0x343833db, f'S6 [0x6fbed398] 静态 = {imm32(0x6fbed398):#010x}（0x6f6bd0b0 stub 常量槽·非指针形数据）')
+
+    say('')
+    say('## S7 面⑥ CUnit slot25/60/64/100 四体（join 在档三件＋slot60 体级新证）')
+    check(vt_slot(0x6fa4a704, 25) == 0x6f6688d0, 'S7 CUnit slot25 (+0x64) = 0x6f6688d0')
+    check(vt_slot(0x6fa4a704, 60) == 0x6f66e550, 'S7 CUnit slot60 (+0xf0) = 0x6f66e550（⑧臂 [h_vt+0xf0] 宿主）')
+    check(vt_slot(0x6fa4a704, 64) == 0x6f6515f0, 'S7 CUnit slot64 (+0x100) = 0x6f6515f0（⑧臂 [h_vt+0x100] 宿主）')
+    check(vt_slot(0x6fa4a704, 100) == 0x6f6740d0, 'S7 CUnit slot100 (+0x190) = 0x6f6740d0（⑦⑧臂 [h_vt+0x190] 宿主）')
+    say('  S7 join（在档引用不重证）＝slot25=0x6f6688d0＝`mov eax,[ecx+0x58];ret`＝unit+0x58 字段 getter'
+        '（e0264 vt+0x64 槽语义直证）；slot64=0x6f6515f0＝本地玩家可见性（227B·e0264 六重门 g4：雾支'
+        ' FUN_6f1c0170/FUN_6f1bfd10/自有 FUN_6f67c3f0·姊妹槽 vt+0xfc=0x6f6516e0 native IsUnitVisible 路径）；'
+        'slot100=0x6f6740d0＝脉冲恒高驱动（e0264 unit+0x4c 脉冲恒高接管旗驱动体 @0x6f674165·兼关系色值四读带）')
+    pin(0x6f66e550, 9, '558bec5de907050000', 'S7 slot60 = 5B 尾跳壳（push ebp;mov ebp,esp;pop ebp;jmp +0x507）')
+    say('  S7 slot60 真身 0x6f66ea60（45B·ret 4）＝[unit+0x5c] 位旗三判谓词：')
+    pin(0x6f66ea63, 3, '8b415c', 'S7 真身 eax=[ecx+0x5c]（旗字）')
+    pin(0x6f66ea66, 5, 'a900000100', 'S7 真身 test bit16（0x10000 挂接基旗门）')
+    pin(0x6f66ea6d, 3, '837d08', 'S7 真身 cmp [ebp+8],0（arg!=0 门）')
+    pin(0x6f66ea73, 2, '84c0', 'S7 真身 test al,al（低 8 位符号）')
+    pin(0x6f66ea77, 5, 'a900000008', 'S7 真身 test bit27（0x8000000）')
+    pin(0x6f66ea7e, 5, 'b801000000', 'S7 真身 全过返 1（mov eax,1）')
+    pin(0x6f66ea87, 2, '33c0', 'S7 真身 任一败返 0（xor eax,eax）')
+    pin(0x6f66ea8a, 3, 'c20400', 'S7 真身 ret 4（两参 stdcall）')
+    say('  S7 slot60 业务名＝**[unit+0x5c] 位旗三判谓词**（bit16 门→arg!=0→低 8 位符号→bit27 组合判；'
+        '⑧臂 [h_vt+0xf0](1) 调用＝arg=1 恒真支）；0x6f66eaa0 微体＝`mov eax,[ecx+0x28];and 0x10;ret`'
+        '（[unit+0x28] bit4 直读器·邻位参照）')
+
+    say('')
+    say('## S8 面⑤ FUN_6f2735e0（1453B·订单 realize 体）全转录（R398 沿留⑤·469 指令 23 call）')
+    pin(0x6f2735e0, 16, '558bec6aff6877d38c6f64a100000000', 'S8 SEH 序言复核')
+    say('  S8 头段＝push "Realizing %s for player %d"@0x6f974f70→FUN_6f273290(1,·)（0x6f27362f·通知/日志原语）；'
+        '串族在档＝"mirror update only..."@0x6f974f54/"..."@0x6f974f6c/"delta add %-20s %x:%x for player %d"@0x6f974f90')
+    import capstone as _cs
+    _md = _cs.Cs(_cs.CS_ARCH_X86, _cs.CS_MODE_32)
+    _code = rd(0x6f2735e0, 1453)
+    _n = 0
+    for _ins in _md.disasm(_code, 0x6f2735e0):
+        _n += 1
+        say(f'  {_ins.address:#x} {_ins.bytes.hex():<18} {_ins.mnemonic} {_ins.op_str}')
+    check(_n == 469, f'S8 全转录指令数 = {_n}（1453B·469 指令）')
+    say('  S8 结构判读＝头段日志→FUN_6f275ee0/0x6f275ed0 对偶（0x6f27369d/0x6f2736a8）→FUN_6f271290'
+        '（0x6f2736d7）→FUN_6f326ba0×2＋FUN_6f273290×2（0x6f2737e2/0x6f273a78/0x6f2737ef/0x6f273a85·'
+        '重复日志对）→**三段同构 CAgentPtr<CUnit> 借出/释放块**（0x6f27384b/0x6f273905/0x6f273ae4→FUN_6f1c8d30＋'
+        "FUN_6f667470('u3w+' id)＋call [edx+0x1c] 解析＋FUN_6f02fbf0 is-a 门＋call [eax] 析构＝R398 双借出体"
+        '同构内联展开）＝订单 realize 体＝发送链公共步（六发送体共用·R396 在档）全转录闭')
+
+    say('')
     say(f'== 统计 ==')
     say(f'PASS={PASS} FAIL={FAIL}')
     return FAIL

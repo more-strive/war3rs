@@ -44,3 +44,34 @@
 - 探针 `python -I evidence/parsers/probe_ctarget_tail_ev.py`：**PASS=134 FAIL=0**（首跑 115/18、二跑 128/6、三跑 134/0——24 笔红全自身钉值缺陷：长度差/站址差 1/slot17 rel 读位与尾跳手算差位/FUN_6f1fdaa0 站址多写一个 a/slot25 区读位/imm32 操作数位混淆，逐笔对照真字节修正＝「自检红先核自己钉值」先例续证）。
 - `--write` 双跑同哈希：`5648cfc7e5efbc7469dba3ed48fab468cb14eb9df37a9740c0ba102f6a3122fd`；`--check` same=True。
 - 纯取证零 crates＝cargo 门不适用；**全量未跑（多窗口令）**。
+
+---
+
+# CTARGET-TAIL-EV2 续棒追记（battle 台账 R400·2026-12-16）
+
+## 目标（续棒注记顺延）
+
+续棒注记所引 e0257 残面（写站 152 站去噪＋0xa9/0xaa 命名标签）**查库核销＝已闭**（e0340.md L1「契约闭合 2026-12-12 BATTLE-NATIVE-EV」＋L23「152/152 全解」＋0xa9/0xaa=E-0309 报错码族在档）＝按注记顺延取 R398 沿留未闭件 **③④⑤⑥**（CGhostImage/CUnit 域·与 TIMER-CLAMP-W 在跑 R399①② 零交集）。
+
+## 开工对账
+
+- 初读 HEAD＝9b08e994、battle 台账真身末节 R398→初取 R399；**班中他窗 CLICKCONFIRM-EV 先落库 battle 台账 R399（2b43e793·01:52·消费 R398 沿留①②）＝按「先落库保号、后到让号」改取 R400**（提交前现读 HEAD=2b43e793 台账真身真尾 R399＝本节实落 R400）；其「前门 0x6f66ea60＝bit16+byte0-bit7+bit27 三级精化门」与本窗 slot60 真身独立读数同体互证；0x6f043ff0=RefMini 迷你转储体/0x6f055c90=CObserver 构造原语＝其档在案。
+- ListSessions＝本窗＋三前棒 idle，零他窗挂本面；基准哈希双符（探针 T0 断言）；BLOBFILE 三件自 9b08e994 HEAD blob 纯 LF·显式 --base。
+- 查库先行大面 join＝E-0250 Position vt（0x6f98b2ec·L695/L840）／e0264 CUnit slot25/64/100 三件／ABILITY-HOST 句柄对解析 FUN_6f044150／e0213 R394⑦ FUN_6f1d3600／E-0211 rcp 0x6f053ff0。
+
+## 定谳摘要（全文见 e0213 增补 CTARGET-TAIL-EV2 R400 段）
+
+1. **③**九槽体级：slot8/9/10＝Position 三包装（0x1160 事件 id·返值+1）；slot14＝模型装配参数同步体（set 族 0x6f04e0xx）；slot15＝模型装载参数回读装载体（get 族 0x6f04d4xx·对偶）；slot16＝位置/效果应用体；slot18/19＝+0x20/24/28 set/get 对偶；slot23＝挂接对象双型重验体（**word+0x48 bit10=持有物品挂接旗**）→word[CGhostImage+0x48] 三域定谳。
+2. **④**0x6f98b2ec＝E-0250 `Position` vt（8 槽 slot8=0 终止）＝[CGhostImage+0x30] 内嵌 Position 位置包装器；[0x6fbed398]=0x343833db 非指针数据。
+3. **⑥**CUnit 四体：slot25=unit+0x58 getter（e0264 直证）／slot64=本地玩家可见性（e0264 g4）＝⑧臂 [h_vt+0x100] 定谳／slot100=脉冲恒高驱动（e0264）＝⑧臂 [h_vt+0x190] 定谳／slot60=5B 尾跳壳→真身 0x6f66ea60＝[unit+0x5c] 位旗三判谓词（bit16/arg/al 符号/bit27）。
+4. **⑤**FUN_6f2735e0（1453B）全转录闭＝469 指令 23 call·三段同构 CAgentPtr<CUnit> 借出/释放块＝发送链公共步。
+
+## 未决项（沿留移交 R400 起）
+
+① R398 沿留①②照录（TIMER-CLAMP-W 在跑面勿撞）②新 callee 业务名批量（Position/CControl 域/效果域/弹道带/模型域/重验族/realize 族/set-get 原语族逐体）③0x1160 事件 id 常量语义④[0x6fbed398] 业务名⑤R398 沿留⑦照录。
+
+## 验证结果（实际输出）
+
+- 探针同文件扩段 S5–S8：**PASS=229 FAIL=0**（首跑 227/2——slot8 push 段与 slot23 清哨兵长度差；前置两轮 SyntaxError＝S5/S8 判读行内嵌单引号截断字符串）。
+- `--write` 双跑同哈希 `05022545e634df28eb8051f0569886ab54894b42d6daced12fc07a5459cd059c`（753 行）；`--check` same=True。
+- 纯取证零 crates＝cargo 门不适用；**全量未跑（多窗口令）**。
