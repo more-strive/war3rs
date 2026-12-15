@@ -11,12 +11,16 @@ pub enum TeamSetupEvent {
     /// case1/2/3：行操作(event+0x10)（FUN_6f29a640：idx*9 基址+行帧）。
     RowOp { idx: u32 },
     /// case4：FUN_6f29d1c0(+0x14)＋行操作(+0x10)（双载荷——次载荷未达时
-    /// 只承主载荷，注记型）。
+    /// 只承主载荷，注记型；M6 精化＝FUN_6f29d1c0=队号 setter：row=
+    /// [+0x170][event+0x10]、值=event+0x14→+0x190→TeamButtonTitle 帧
+    /// +0x1b0，0xc=观察者支取串 0x6f979ca0/0x6f979ca8 且 [row+0x190]=
+    /// [row+0x168] 显示现值；势力数门=显式输入未建模）。
     Body14ThenRowOp { payload10: u32 },
     /// case5：行操作对（+0x10/+0x14）。
     RowOpPair,
-    /// case6：队伍 setter（<12 门）。
-    TeamSet { team: u32, accepted: bool },
+    /// case6：颜色 setter（FUN_6f29c260→+0x18c，`<0xc` 界→取色施色——
+    /// M5/M6 正名，旧「队伍 setter」＝E-0277② 标签错消费改）。
+    ColorSet { color: u32, accepted: bool },
     /// case7：种族 setter（先写 arg 原值＋(arg−1)&~0x40≤0x1f 索引门）。
     RaceSet { race: u32, accepted: bool },
     /// case8：残障 setter（档归并＋0x64 特值刷新位）。
@@ -26,11 +30,13 @@ pub enum TeamSetupEvent {
         /// `==0x64`（100）→尾跳 FUN_6f0b41a0 刷新位（MENU-EV3 §T6.c670）。
         refresh: bool,
     },
-    /// case9：颜色 setter（分类面＋0xff 特值工厂位）。
-    ColorSet {
-        color: u32,
+    /// case9：下载进度 setter（FUN_6f29c5d0→+0x198；0xff/0xfe 特值取串、
+    /// <0x64→snprintf 百分比→DownloadValue 帧 +0x19c——M5/M6 正名，旧
+    /// 「颜色 setter」＝标签错消费改）。
+    ProgressSet {
+        progress: u32,
         special: bool,
-        /// `==0xff`→FUN_6f0909c0 工厂位（ecx=0x6f979cfc；MENU-EV3 §T6.c5d0）。
+        /// `==0xff`→FUN_6f0909c0 取串位（键=0x6f979cfc；MENU-EV3 §T6.c5d0）。
         factory: bool,
     },
     /// case0xb：线性查行选中。
@@ -63,7 +69,9 @@ pub enum TeamSetupEvent {
 /// TeamSetup/PlayerSlot 屏族运行时（域+行带+装载序+门读；子日志模式）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct TeamSetupRt {
-    /// 域状态（+0x18c/+0x188/+0x194/+0x198——setter 族写位）。
+    /// 域状态（+0x18c 色/+0x188 种族/+0x194 残障/+0x198 下载进度——setter
+    /// 族写位；+0x190 队号=case4 臂 FUN_6f29d1c0 注记级。M6 域标签精化
+    /// ——旧「+0x18c 队伍/+0x198 颜色」＝E-0277② 标签错消费改）。
     pub domain: SlotDomain,
     /// 行带（9B 步+行帧+0x16c 重建门）。
     pub band: RowBand,
@@ -114,13 +122,6 @@ impl TeamSetupRt {
             TeamSetupCase::RowOpPair => {
                 self.log.push(TeamSetupEvent::RowOpPair);
             }
-            TeamSetupCase::SetTeam => {
-                let accepted = self.domain.set_team(payload);
-                self.log.push(TeamSetupEvent::TeamSet {
-                    team: payload,
-                    accepted,
-                });
-            }
             TeamSetupCase::SetRace => {
                 let accepted = self.domain.set_race(payload);
                 self.log.push(TeamSetupEvent::RaceSet {
@@ -138,10 +139,17 @@ impl TeamSetupRt {
                 });
             }
             TeamSetupCase::SetColor => {
-                let special = !matches!(classify_color(payload), ColorValue::Player(_));
-                let factory = self.domain.set_color(payload);
+                let accepted = self.domain.set_color(payload);
                 self.log.push(TeamSetupEvent::ColorSet {
                     color: payload,
+                    accepted,
+                });
+            }
+            TeamSetupCase::SetProgress => {
+                let special = !matches!(classify_progress(payload), ProgressValue::Other(_));
+                let factory = self.domain.set_progress(payload);
+                self.log.push(TeamSetupEvent::ProgressSet {
+                    progress: payload,
                     special,
                     factory,
                 });
@@ -149,6 +157,14 @@ impl TeamSetupRt {
             TeamSetupCase::LinearFindSelect => {
                 // case0xb（FUN_6f296df0）：+0x180 键数组以行带计数域承载（键表=
                 // 运行期装载域，显式输入面：按 key==idx 恒等带承载）。
+                // E-0287 增补 M 事实 M3/M4 对合：键数组=[CTeamSetup+0x180]
+                // （+0x178 容量/+0x17c 计数）、条目={+0 行号（FUN_6f2998f0 写站
+                // 0x6f299d31 行号=count−1——**写后零读方**）/+4 标题帧指针}；
+                // 条目下标=team 值（FUN_6f2998f0 外层 team 0..0xc 升幂追加·仅对
+                // 有行 team·M4）；观察者条目下标=势力数（[GS+0x40]→FUN_6f29c890
+                // 写 [row+0x168] 界）→FUN_6f28ccb0 cmove 哨兵（选择值==势力数→
+                // 引擎观察者 0xc）；命中→FUN_6f2917f0 本地行定位→显示刷新取现值
+                // ＝不乐观改。
                 let keys: Vec<u32> = (0..self.band.count as u32).collect();
                 let found = self.band.linear_find(payload, &keys).map(|i| i as u32);
                 self.log.push(TeamSetupEvent::LinearSelect {

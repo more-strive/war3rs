@@ -176,12 +176,14 @@ fn evtrt_screen_19_20_dispatch_wired() {
     use war3::glue::teamsetup::{TeamSetupEvent, TeamSetupRt};
     let mut rt = EventRuntime::new();
     rt.teamsetup = TeamSetupRt::new(4);
-    // TeamSetup case6 队伍 setter（<12 门）经 dispatch_case(19)。
+    // TeamSetup case6 颜色 setter（FUN_6f29c260→+0x18c，<0xc 界——M5/M6
+    // 正名：NetGlue 键 0xb=Color；旧「队伍 setter」＝E-0277② 标签错消费改）
+    // 经 dispatch_case(19)。
     rt.dispatch_case(19, 6, 5);
     assert!(rt.teamsetup.log.iter().any(|e| matches!(
         e,
-        TeamSetupEvent::TeamSet {
-            team: 5,
+        TeamSetupEvent::ColorSet {
+            color: 5,
             accepted: true
         }
     )));

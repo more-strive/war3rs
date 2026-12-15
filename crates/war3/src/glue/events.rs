@@ -427,7 +427,8 @@ pub const SCREEN_EVENTS: [ScreenEvents; 24] = [
         registrations: &[],
     },
     // [19] TeamSetup：槽55 委托 FUN_6f29a860 → 全局对象 DAT_6fbe4fe0
-    // vt+8 十对（见 [`TEAM_SETUP_PAIRS`]；E-0102 事实⑦/E-0125 三向接线）。
+    // vt+8 十对（见 [`TEAM_SETUP_PAIRS`]；E-0102 事实⑦/E-0125 三向接线；
+    // 接收对象=CNetGlueGameSetup 单例＝E-0287 增补 M 事实 M5 定谳）。
     ScreenEvents {
         index: 19,
         frame_def: "TeamSetup",
@@ -547,11 +548,20 @@ pub const REG_HELPER_NO_SET_ADD: u32 = 0x6f2c_3590; // 查+注册，无集加挂
 pub const REG_HELPER_THREE_PARAM: u32 = 0x6f2c_3840; // 三参（名,事件,使能态）
 
 /// TeamSetup 委托目标全局对象（FUN_6f29a860 → getter FUN_6f2821e0；
-/// E-0102 事实⑦/E-0125 三向接线）。
+/// E-0102 事实⑦/E-0125 三向接线；接收对象=CNetGlueGameSetup 单例〔vtable
+/// 0x6f975558〕——E-0287 增补 M 事实 M5 定谳）。
 pub const TEAM_SETUP_GLOBAL_VA: u32 = 0x6fbe_4fe0;
 
-/// TeamSetup vt+8 (事件,序号) 十对（E-0102 B3 节；语义未决=E-0102 未决③，
-/// 值对原样转录）。
+/// TeamSetup vt+8 (事件,序号) 十对（E-0102 B3 节；语义已闭合＝E-0102 未决③
+/// 收口注记＋E-0287 增补 M 事实 M5，2026-12-16 TEAMSETUP-BIND-W 消费落注）：
+/// **键=NetGlue 事件码**（E-0109 事实⑦ 码表：0=ChangeGameSetup/1=AddPlayer/
+/// 2=RemovePlayer/8=StatusControl/9=Team/0xa=MoveSlot/0xb=Color/
+/// 0xc=RacePref@GS/0xd=Handicap/4=DistFileProgress）、**载荷=本屏槽3 case
+/// 号**、**观察者=CTeamSetup**（委托体 FUN_6f29a860 十站 `call [GS vt+8]`＝
+/// GS vtable 0x6f975558 slot2=0x6f056af0＝观察者注册原语与 CControl slot2
+/// 同体，注册在 GS+8 惰建观察者注册表）；GS fire（槽4→槽5→FUN_6f056340
+/// 桶走查）命中键→`event+8←载荷`→CTeamSetup 槽3 派发，事件 +0x10/+0x14=
+/// NetGlue 事件参数原样透传（M2/M5）。
 pub const TEAM_SETUP_PAIRS: [(u32, u32); 10] = [
     (0, 0),
     (1, 1),

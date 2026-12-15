@@ -50,20 +50,21 @@ fn race_setter_mask() {
     assert!(!d.set_race(0), "门 (−1)&~0x40=0xffffffbf>0x1f");
 }
 
-/// 队伍 12 上限门。
+/// 颜色 setter 12 界门（M6 正名：FUN_6f29c260=颜色 setter `cmp ecx,0xc`——
+/// 旧「队伍 setter」＝E-0277② 标签错消费改）。
 #[test]
 fn team_cap_gate() {
     let mut d = SlotDomain::default();
-    assert!(d.set_team(11));
-    assert!(!d.set_team(12), "team<0xc 门（12 拒绝）");
+    assert!(d.set_color(11));
+    assert!(!d.set_color(12), "color<0xc 界门（12 拒绝）");
 }
 
-/// 颜色特值分类。
+/// 下载进度特值分类（FUN_6f29c5d0；M6 正名——0xff/0xfe 取串、<0x64 百分比）。
 #[test]
 fn color_specials() {
-    assert_eq!(classify_color(0xff), ColorValue::SpecialFf);
-    assert_eq!(classify_color(0xfe), ColorValue::SpecialFe);
-    assert_eq!(classify_color(42), ColorValue::Player(42));
+    assert_eq!(classify_progress(0xff), ProgressValue::SpecialFf);
+    assert_eq!(classify_progress(0xfe), ProgressValue::SpecialFe);
+    assert_eq!(classify_progress(42), ProgressValue::Other(42));
 }
 
 /// 行带 9B 步长+重建门+线性查行。
@@ -127,7 +128,10 @@ fn delegate_pairs_in_library() {
 
 /// TeamSetup case 表（MENU-EV3 §T2 跳表字节钉勘误定谳，2026-12-06
 /// M-MISC-W2：case0xa 非臂、case0xb=LinearFindSelect、case3/4 归属按 raw
-/// e277a 伪码）。
+/// e277a 伪码；case6/case9 语义 M5/M6 字节复钉正名，2026-12-16
+/// TEAMSETUP-BIND-W＝case6=SetColor（键 0xb=Color）/case9=SetProgress（键
+/// 4=DistFileProgress）——旧「case6=SetTeam/case9=SetColor」＝E-0277②
+/// 标签错消费改）。
 #[test]
 fn teamsetup_case_table() {
     for c in [0u32, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xb] {
@@ -138,7 +142,16 @@ fn teamsetup_case_table() {
         "case0xa 与越界同落出口 0x6f296c65＝非臂（§T2.jt 字节钉）"
     );
     assert!(teamsetup_case(0xc).is_none());
-    assert_eq!(teamsetup_case(6), Some(TeamSetupCase::SetTeam));
+    assert_eq!(
+        teamsetup_case(6),
+        Some(TeamSetupCase::SetColor),
+        "case6→FUN_6f2987c0→FUN_6f29c260 颜色 setter（M5/M6：NetGlue 键 0xb=Color）"
+    );
+    assert_eq!(
+        teamsetup_case(9),
+        Some(TeamSetupCase::SetProgress),
+        "case9→FUN_6f296170→movzx [event+0x14]→FUN_6f29c5d0 下载进度 setter（M5/M6：键 4=DistFileProgress）"
+    );
     // case3/4 归属勘误（raw e277a：FUN_6f298820=纯行操作、FUN_6f298840=
     // FUN_6f29d1c0+行操作；E-0277 事实② 归属互换＝勘误候选）。
     assert_eq!(
@@ -149,7 +162,7 @@ fn teamsetup_case_table() {
     assert_eq!(
         teamsetup_case(4),
         Some(TeamSetupCase::Body14ThenRowOp),
-        "case4→FUN_6f298840＝FUN_6f29d1c0(+0x14)+行操作(+0x10)"
+        "case4→FUN_6f298840＝FUN_6f29d1c0(+0x14 队号 setter)+行操作(+0x10)"
     );
     assert_eq!(
         teamsetup_case(0xb),

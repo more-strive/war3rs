@@ -405,11 +405,11 @@ fn screen_disposition_matrix_d1() {
                 let mut rt = evtrt::EventRuntime::new();
                 rt.teamsetup = teamsetup::TeamSetupRt::new(2);
                 if *i == 19 {
-                    rt.dispatch_case(19, 6, 3); // 队伍 setter
+                    rt.dispatch_case(19, 6, 3); // 颜色 setter（M5/M6 正名：键 0xb=Color）
                     assert!(rt.teamsetup.log.iter().any(|e| matches!(
                         e,
-                        teamsetup::TeamSetupEvent::TeamSet {
-                            team: 3,
+                        teamsetup::TeamSetupEvent::ColorSet {
+                            color: 3,
                             accepted: true
                         }
                     )));

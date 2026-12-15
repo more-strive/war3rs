@@ -5,7 +5,10 @@
 //! - **装载序**：TeamSetup 槽55=FUN_6f2910c0 薄壳→FUN_6f29a860 委托体＝
 //!   getter FUN_6f2821e0（`return DAT_6fbe4fe0`）→vt+8 十对注册
 //!   (0,0)(1,1)(2,2)(8,3)(9,4)(10,5)(0xb,6)(0xc,7)(0xd,8)(4,9)
-//!   （[`crate::glue::events::TEAM_SETUP_PAIRS`] 在库，本模块引用零重录）。
+//!   （[`crate::glue::events::TEAM_SETUP_PAIRS`] 在库，本模块引用零重录；
+//!   语义闭合＝E-0287 增补 M 事实 M5：观察者=CTeamSetup、接收对象=
+//!   CNetGlueGameSetup〔GS+8 惰建观察者注册表〕、键=NetGlue 事件码→载荷=
+//!   本屏槽3 case 号，详见 glue::events::TEAM_SETUP_PAIRS doc）。
 //! - **PlayerSlot 槽55=FUN_6f290c90**：builder 实参→FUN_6f09ef40 十连查帧→
 //!   +0x19c/+0x1a0/+0x1a4/+0x1a8/+0x1ac/+0x1b0/+0x1b4/+0x1b8/+0x1bc/+0x1c0
 //!   十帧域→**十帧全在场门**→首帧 vt+0xd0（隐藏）→FUN_6f0be300(0x80)×12
@@ -13,19 +16,26 @@
 //!   FUN_6f0b4070(0/1/3,this,1)+FUN_6f0bf020(4/5,this,1)（direct 4/5）→
 //!   取串 0x100+文本装配+颜色 0xffff0000+刷新。
 //! - **TeamSetup 槽3（FUN_6f296bb0）case0..9/0xb 十一臂**（MENU-EV3 §T2 跳表
-//!   字节钉勘误定谳，2026-12-06 M-MISC-W2）：case0→行重建 FUN_6f29a520；
-//!   case1/2/3→行操作(event+0x10)；case4→FUN_6f29d1c0(+0x14)＋行操作(+0x10)；
-//!   case5→行操作×2；case6→队伍 setter(team)；case7→种族 setter(race)；
-//!   case8→残障 setter(v)；case9→颜色 setter(color)；case0xa 非臂（与越界
-//!   同落出口 0x6f296c65）；case0xb→计数/数组线性查行选中 FUN_6f296df0
-//!   （E-0277 事实② 的 case3/4 归属互换与 0xa/0xb 错位＝勘误候选，原文不改
-//!   ——见 e0273.md 消费注记二）。
+//! 字节钉勘误定谳，2026-12-06 M-MISC-W2；case6/case9 语义 E-0287 增补 M
+//! 事实 M5/M6 字节复钉正名，2026-12-16 TEAMSETUP-BIND-W 消费）：case0→
+//! 行重建 FUN_6f29a520；case1/2/3→行操作(event+0x10)；case4→FUN_6f29d1c0
+//! (队号 setter，+0x14)＋行操作(+0x10)；case5→行操作×2；case6→颜色 setter
+//! FUN_6f29c260（+0x18c，NetGlue 键 0xb=Color）；case7→种族 setter(race)；
+//! case8→残障 setter(v)；case9→下载进度 setter FUN_6f29c5d0（+0x198，
+//! NetGlue 键 4=DistFileProgress）；case0xa 非臂（与越界同落出口
+//! 0x6f296c65）；case0xb→计数/数组线性查行选中 FUN_6f296df0（E-0277 事实②
+//! 的 case3/4 归属互换与 0xa/0xb 错位＝勘误候选，原文不改——见 e0273.md
+//! 消费注记二；旧「case6=队伍/case9=颜色」＝E-0277② 标签错〔勘误候选③
+//! 字节定谳消费〕）。
 //! - **行操作 FUN_6f29a640(idx)**：`idx*9+[全局+8]` 基址+`+0x170[idx*4]` 行帧
-//!   ——**9B 步长槽记录带**（对 E-0229 行区 1B/9B 定谳）。
-//! - **setter 族**：队伍（team<0xc=12 队上限）；种族（`race&0xffffffbf` 掩码
+//! ——**9B 步长槽记录带**（对 E-0229 行区 1B/9B 定谳）。
+//! - **setter 族**（M6 域标签精化）：颜色（FUN_6f29c260→+0x18c，`<0xc` 界→
+//!   取色→ColorButtonValue 帧 +0x1b8 施色）；种族（`race&0xffffffbf` 掩码
 //!   =0x40 扩展位屏蔽后 switch {1,2,4,8}→刷新）；残障（档 {100|[90,100)|
-//!   [80,90)|[70,80)|else}）；颜色（0xff/0xfe 特值→取串 4+SetText；<100→
-//!   Ordinal_578(&buf,4,&DAT_6f964e34,color) 表驱动名）。
+//!   [80,90)|[70,80)|else}）；队号（FUN_6f29d1c0→+0x190→TeamButtonTitle 帧
+//!   +0x1b0；0xc=观察者支取串——case4 臂，势力数门显式输入未建模）；下载
+//!   进度（FUN_6f29c5d0→+0x198→DownloadValue 帧 +0x19c；0xff/0xfe 特值→
+//!   取串、<0x64→snprintf 百分比）。
 //! - **PlayerSlot 槽3（FUN_6f296ae0）6 case**：case0=矩形域；case1=种族选择
 //!   （switch {1→1,2→2,3→**8**,4→4,default→**0x20**}＝race 位码，0x20=random；
 //!   ≠现值(+0x188)→旧 setter→FUN_6f30e890 门→过门 FUN_6f286260(在线写)/
@@ -74,14 +84,20 @@ pub const FN_PLAYERSLOT_SLOT55: u32 = 0x6f29_0c90;
 pub const FN_ROW_OP: u32 = 0x6f29_a640;
 /// 行创建体（FUN_6f29a520：+0x16c 计数门→按名建行帧→逐行装配）。
 pub const FN_ROW_CREATE: u32 = 0x6f29_a520;
-/// 队伍 setter（FUN_6f29c260(team)→+0x18c）。
-pub const FN_SET_TEAM: u32 = 0x6f29_c260;
+/// 颜色 setter（FUN_6f29c260→+0x18c；`<0xc` 界→取色施色——M6 正名，
+/// 旧名 FN_SET_TEAM＝E-0277② 标签错消费改）。
+pub const FN_SET_COLOR: u32 = 0x6f29_c260;
 /// 种族 setter（FUN_6f29cd20(race)→+0x188；掩码 0xffffffbf）。
 pub const FN_SET_RACE: u32 = 0x6f29_cd20;
 /// 残障 setter（FUN_6f29c670(v)→+0x194）。
 pub const FN_SET_HANDICAP: u32 = 0x6f29_c670;
-/// 颜色 setter（FUN_6f29c5d0(color)→+0x198；0xff/0xfe 特值）。
-pub const FN_SET_COLOR: u32 = 0x6f29_c5d0;
+/// 队号 setter（FUN_6f29d1c0(row,值)→+0x190→TeamButtonTitle 帧 +0x1b0；
+/// 0xc=观察者支取串 0x6f979ca0/0x6f979ca8 且 [row+0x190]=[row+0x168]——
+/// M6；case4 臂 FUN_6f298840 内，势力数门 [row+0x168]=显式输入未建模）。
+pub const FN_SET_TEAM: u32 = 0x6f29_d1c0;
+/// 下载进度 setter（FUN_6f29c5d0(color)→+0x198；0xff/0xfe 特值取串、
+/// <0x64→snprintf 百分比——M6 正名，旧名 FN_SET_COLOR＝标签错消费改）。
+pub const FN_SET_PROGRESS: u32 = 0x6f29_c5d0;
 /// TeamSetup 域装载体（FUN_6f2bfcd0：PlayGameButton 0xb/CancelButton 0xc
 /// 查询→FUN_6f0909c0×2→+0xb8/+0xb9→双帧布局→注册 8/0xb）。
 pub const FN_TEAMSETUP_DOMAIN_LOAD: u32 = 0x6f2b_fcd0;
@@ -148,23 +164,25 @@ pub fn race_code_valid(code: u32) -> bool {
     matches!(code & RACE_MASK, 1 | 2 | 4 | 8)
 }
 
-/// 颜色特值域（0xff/0xfe→取串 4+SetText；<100→表驱动名）。
+/// 下载进度值域（FUN_6f29c5d0 分类；0xff/0xfe→取串 SetText、<0x64→
+/// snprinf 百分比——M6；旧名 ColorValue/「表驱动名」＝标签错消费改）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ColorValue {
-    /// 普通玩家色索引（<100；Ordinal_578(&buf,4,&DAT_6f964e34,color) 表名）。
-    Player(u32),
-    /// 0xfe 特值（取串 4）。
+pub enum ProgressValue {
+    /// 常规值（M6：`<0x64`→snprintf(格式串 0x6f964e34) 百分比；≥100 值域
+    /// 未证不解释）。
+    Other(u32),
+    /// 0xfe 特值（=−2 下载错误哨兵·e0109 事实⑧→取串 0x6f979d14）。
     SpecialFe,
-    /// 0xff 特值（取串 4）。
+    /// 0xff 特值（取串 0x6f979cfc——旧「工厂站」正名取串键）。
     SpecialFf,
 }
 
-/// 颜色值分类（FUN_6f29c5d0）。
-pub fn classify_color(color: u32) -> ColorValue {
-    match color {
-        0xff => ColorValue::SpecialFf,
-        0xfe => ColorValue::SpecialFe,
-        n => ColorValue::Player(n),
+/// 下载进度值分类（FUN_6f29c5d0；旧名 classify_color）。
+pub fn classify_progress(progress: u32) -> ProgressValue {
+    match progress {
+        0xff => ProgressValue::SpecialFf,
+        0xfe => ProgressValue::SpecialFe,
+        n => ProgressValue::Other(n),
     }
 }
 
@@ -229,7 +247,10 @@ impl RowBand {
     }
 
     /// TeamSetup case0xb 线性查行（FUN_6f296df0：+0x180 数组按 event+0x14
-    /// 线性查→选中 FUN_6f2917f0+FUN_6f28ccb0(idx)）。
+    /// 线性查→选中 FUN_6f2917f0+FUN_6f28ccb0(idx)；E-0287 增补 M 事实 M3/
+    /// M4 对合＝键数组条目 {+0 行号〔写后零读〕/+4 标题帧指针}、条目下标=
+    /// team 值〔外层 team 0..0xc 升幂·仅对有行 team〕、观察者条目下标=势力数
+    /// →FUN_6f28ccb0 cmove 哨兵 0xc）。
     pub fn linear_find(&self, key: u32, keys: &[u32]) -> Option<usize> {
         keys.iter().position(|&k| k == key)
     }
@@ -257,30 +278,36 @@ pub enum TeamSetupCase {
     Body14ThenRowOp,
     /// case5：行操作(+0x10)＋行操作(+0x14)。
     RowOpPair,
-    /// case6：队伍 setter（FUN_6f29c260）。
-    SetTeam,
+    /// case6：颜色 setter（FUN_6f29c260→+0x18c，`<0xc` 界——M5/M6 正名，
+    /// 旧「队伍 setter」＝E-0277② 标签错消费改）。
+    SetColor,
     /// case7：种族 setter（FUN_6f29cd20）。
     SetRace,
     /// case8：残障 setter（FUN_6f29c670）。
     SetHandicap,
-    /// case9：颜色 setter（FUN_6f29c5d0）。
-    SetColor,
+    /// case9：下载进度 setter（FUN_6f29c5d0→+0x198，0xff/0xfe 特值——
+    /// M5/M6 正名，旧「颜色 setter」＝标签错消费改）。
+    SetProgress,
     /// case0xb：线性查行选中（FUN_6f296df0；字节钉——case0xa 非臂）。
     LinearFindSelect,
 }
 
 /// TeamSetup 槽3 case → 语义（MENU-EV3 §T2 跳表字节钉＋raw e277a 伪码定谳表；
-/// E-0277 事实② 的 case3/4 归属与 0xa/0xb 两点被证据改判——见枚举 doc）。
+/// E-0277 事实② 的 case3/4 归属与 0xa/0xb 两点被证据改判——见枚举 doc；
+/// case6/case9 语义由 E-0287 增补 M 事实 M5/M6 字节复钉正名
+/// （2026-12-16 TEAMSETUP-BIND-W 消费）＝case6=颜色 setter（NetGlue 键
+/// 0xb=Color）、case9=下载进度 setter（键 4=DistFileProgress）——旧
+/// 「case6=队伍/case9=颜色」＝E-0277② 标签错（勘误候选③ 定谳消费））。
 pub fn teamsetup_case(case: u32) -> Option<TeamSetupCase> {
     Some(match case {
         0 => TeamSetupCase::RowRebuild,
         1 | 2 | 3 => TeamSetupCase::RowOpAt10,
         4 => TeamSetupCase::Body14ThenRowOp,
         5 => TeamSetupCase::RowOpPair,
-        6 => TeamSetupCase::SetTeam,
+        6 => TeamSetupCase::SetColor,
         7 => TeamSetupCase::SetRace,
         8 => TeamSetupCase::SetHandicap,
-        9 => TeamSetupCase::SetColor,
+        9 => TeamSetupCase::SetProgress,
         0xb => TeamSetupCase::LinearFindSelect,
         // case0xa 与越界同落出口 0x6f296c65（§T2.jt 字节钉）——非臂。
         _ => return None,

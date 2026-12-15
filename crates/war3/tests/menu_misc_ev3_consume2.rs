@@ -564,10 +564,12 @@ fn b02_teamsetup_playerslot_jt_pins() {
 }
 
 /// §T6 行域写站四条 × SlotDomain 对拍（门与特值：0xc 上限／写原值+索引门／
-/// 0x64 尾跳／0xff 工厂）。
+/// 0x64 尾跳／0xff 特值位；域标签 M6 正名＝+0x18c 色（FUN_6f29c260 颜色
+/// setter）/+0x198 下载进度（FUN_6f29c5d0）——E-0287 增补 M 勘误候选③
+/// 定谳消费，2026-12-16 TEAMSETUP-BIND-W）。
 #[test]
 fn b04_row_domain_write_stations() {
-    use war3::glue::teamsetup::screen21_forward::COLOR_DIALOG_FACTORY_ECX;
+    use war3::glue::teamsetup::screen21_forward::PROGRESS_FF_GETSTR_KEY;
     let s = load_summary_lf(SUMMARY_TEAMSETUP);
     // 四站行逐行 contains 门形（摘要行原样）。
     assert!(line_with(&s, "T6.c260").contains("[row+0x18c]=arg"));
@@ -579,17 +581,26 @@ fn b04_row_domain_write_stations() {
     assert!(c5d0.contains("[row+0x198]=arg") && c5d0.contains("0xff"));
 
     let mut d = war3::glue::teamsetup::SlotDomain::default();
-    assert!(d.set_team(11));
-    assert!(!d.set_team(12), "0xc 上限门（12 拒绝）");
+    assert!(
+        d.set_color(11),
+        "颜色 setter <0xc 界（M6 正名，域同 set_team 旧承载）"
+    );
+    assert!(!d.set_color(12), "0xc 界门（12 拒绝）");
     assert!(d.set_race(0x41), "写 arg 原值（0x40 位保留）＋索引门过");
     assert_eq!(d.race, 0x41);
     assert!(d.set_handicap(0x64), "==0x64→尾跳刷新位");
     assert!(!d.set_handicap(90), "非 0x64 无刷新位");
     assert_eq!(d.handicap, 90, "写总是发生（先写后门）");
-    assert!(d.set_color(0xff), "==0xff→工厂位");
-    assert!(!d.set_color(3));
-    assert_eq!(d.color, 3);
-    assert_eq!(COLOR_DIALOG_FACTORY_ECX, 0x6f97_9cfc, "0xff 工厂站 ecx");
+    assert!(
+        d.set_progress(0xff),
+        "==0xff→特值取串位（M6 取串键 0x6f979cfc）"
+    );
+    assert!(!d.set_progress(3));
+    assert_eq!(d.progress, 3);
+    assert_eq!(
+        PROGRESS_FF_GETSTR_KEY, 0x6f97_9cfc,
+        "0xff 取串键（M6 正名）"
+    );
 }
 
 // ─────────────────────────

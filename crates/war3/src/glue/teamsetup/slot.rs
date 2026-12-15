@@ -45,24 +45,36 @@ impl PlayerSlotLoadState {
     }
 }
 
-/// TeamSetup/PlayerSlot 域状态（+0x18c 队伍/+0x188 种族/+0x194 残障/
-/// +0x198 颜色——setter 族写位）。
+/// TeamSetup/PlayerSlot 域状态（行 setter 族写位；E-0287 增补 M 事实 M6
+/// 精化五 setter 域标签：**+0x18c 色**/FUN_6f29c260→ColorButtonValue 帧
+/// +0x1b8、**+0x188 种族**/FUN_6f29cd20、**+0x194 残障**/FUN_6f29c670、
+/// **+0x190 队号**/FUN_6f29d1c0→TeamButtonTitle 帧 +0x1b0、**+0x198 下载
+/// 进度**/FUN_6f29c5d0→DownloadValue 帧 +0x19c。旧注记「+0x18c 队伍/
+/// +0x198 颜色」＝E-0277② 标签错（勘误候选③ 字节定谳，2026-12-16
+/// TEAMSETUP-BIND-W 消费改）；+0x190 队号域=case4 臂（FUN_6f29d1c0），
+/// 势力数门 [row+0x168]=显式输入未建模（域位注记级）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SlotDomain {
-    pub team: u32,
-    pub race: u32,
-    pub handicap: u32,
+    /// +0x18c 行色域（FUN_6f29c260 颜色 setter 写位；`<0xc` 界→取色
+    /// FUN_6f3266a0(0)→ColorButtonValue 帧 +0x1b8 施色）。
     pub color: u32,
+    /// +0x188 行种族域（FUN_6f29cd20 写 arg 原值＋索引门）。
+    pub race: u32,
+    /// +0x194 行残障域（FUN_6f29c670 写位＋0x64 特值刷新）。
+    pub handicap: u32,
+    /// +0x198 行下载进度域（FUN_6f29c5d0 写位；0xff/0xfe 特值取串）。
+    pub progress: u32,
 }
 
 impl SlotDomain {
-    /// 队伍 setter（FUN_6f29c260：`team<0xc` 门→+0x18c 写→FUN_6f3266a0…；
-    /// MENU-EV3 §T6.c260——越界拒绝）。
-    pub fn set_team(&mut self, team: u32) -> bool {
-        if team >= TEAM_CAP {
+    /// 颜色 setter（FUN_6f29c260：`cmp ecx,0xc` 界→+0x18c 写→取色→
+    /// ColorButtonValue 帧 +0x1b8 施色；MENU-EV3 §T6.c260＋M6 精化——
+    /// 越界拒绝；旧名 `set_team`＝标签错消费改）。
+    pub fn set_color(&mut self, color: u32) -> bool {
+        if color >= TEAM_CAP {
             return false;
         }
-        self.team = team;
+        self.color = color;
         true
     }
 
@@ -85,12 +97,16 @@ impl SlotDomain {
         v == 0x64
     }
 
-    /// 颜色 setter（FUN_6f29c5d0；MENU-EV3 §T6.c5d0）：+0x198 写；`==0xff`→
-    /// FUN_6f0909c0 工厂（ecx=`0x6f979cfc`、push 4）——返回＝0xff 特值工厂位
-    /// （2026-12-06 M-MISC-W2 按证据补门形；分类面 [`classify_color`] 保留）。
-    pub fn set_color(&mut self, color: u32) -> bool {
-        self.color = color;
-        color == 0xff
+    /// 下载进度 setter（FUN_6f29c5d0；MENU-EV3 §T6.c5d0＋M6 精化——旧名
+    /// `set_color`＝标签错消费改）：+0x198 写；`==0xff`→FUN_6f0909c0 取串
+    /// （键=`0x6f979cfc`、push 4）——返回＝0xff 特值取串位；`==0xfe`（=−2
+    /// 下载错误哨兵·e0109 事实⑧）→取串 `0x6f979d14`；`<0x64`→snprintf
+    /// 百分比（格式串 `0x6f964e34`）——三者皆 SetText 于 [row+0x19c]
+    /// DownloadValue 帧（M6；2026-12-06 M-MISC-W2 按证据补门形；分类面
+    /// [`classify_progress`] 保留）。
+    pub fn set_progress(&mut self, progress: u32) -> bool {
+        self.progress = progress;
+        progress == 0xff
     }
 }
 

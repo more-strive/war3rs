@@ -174,10 +174,12 @@ pub const PS_DIALOG_FACTORY_EVENT: u32 = 0x2422;
 pub const PS_DIALOG_GATE_OFF: u32 = 0x1c4;
 
 // ─────────────────────────
-// 行域子原语写站（§T6）＋0xff 工厂
+// 行域子原语写站（§T6）＋0xff 特值取串键
 // ─────────────────────────
 
-/// 0xff 工厂站 ecx（FUN_6f29c5d0 的 `==0xff` 特值支 `FUN_6f0909c0(ecx=0x6f979cfc,…,push 4,…)`）。
-pub const COLOR_DIALOG_FACTORY_ECX: u32 = 0x6f97_9cfc;
+/// 0xff 特值取串键（FUN_6f29c5d0〔下载进度 setter·M6 正名〕的 `==0xff` 特值支
+/// `FUN_6f0909c0(ecx=0x6f979cfc,…,push 4,…)`；旧名 COLOR_DIALOG_FACTORY_ECX
+/// ＝「对话框工厂」读法被 M6 正名取串键消费改）。
+pub const PROGRESS_FF_GETSTR_KEY: u32 = 0x6f97_9cfc;
 /// 残障 setter `==0x64`（100）尾跳刷新站（FUN_6f0b41a0([row+0x1c0])）。
 pub const FN_REFRESH_TAIL: u32 = 0x6f0b_41a0;
