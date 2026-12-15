@@ -3796,3 +3796,9 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 验证＝定向：lan_startgate_e0338 3/3（T1 三支矩阵/T2 三键语料钉值/T3 DotA 换队重排两向链）＋teamsetup_ui 内测 13/13（含翻向门双支判别）＋menuflow::lan::tests 16/16＋同域十一套件（countdown_e0341 25·teamsetup_e0321 6·lobby_dropdown_e0321 4·teamcolor_geom_e0287 6·menu_lan_e0325 8·input_scrollbar 4·chat_scrollbar_e0325h 6·chat_hist 12·kbdnav_e0094 19·focusvis 5·tabring 6）全绿＋cargo check -p war3 绿＋触及八文件 rustfmt 绿；全量未跑〔多窗口令〕。
 - 账目＝docs/evidence/e0338.md（S6 消费注记·LF 追加）＋docs/evidence/e0321.md（消费注记五·CRLF 追加）＋本台账 R392 节（LF 追加）＋docs/tracks/tr-glue.md（前沿行插入）＋.zcode/plans/menu-lobby-startgate-20261215.md（任务记录）＋码面八件（glue/teamsetup.rs·menuflow/assemble.rs·menuflow/runtime/lan.rs·teamsetup_ui/{press,popup,tests}.rs·menuflow/lan/tests.rs·tests/lan_startgate_e0338.rs 新件）＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件零触碰零卷入。
 - 沿留移交（R393 起）＝①报障①用户复测仍现＝确切点击序列再取证②槽色域 pnum vs pnum−1 候选（DotA 近卫首槽蓝 vs 原版红——初始槽位推导体＝E-0287 消费注记三未决④沿留，本窗零改）③S6 网络槽门 FUN_6f30e890（NONE 哨兵门）产品面登记不承载④三支→串绑定按序对应＝转录读法（原版支序未逐）⑤注记四沿留②（内嵌 CMenu 族近屏底翻折体未取证）照录。
+## R393（2026-12-15 同面撞车协调复核注记·MENU-SCROLL-W 复核角色·纯文档零码）
+
+- 缘起＝WATCHER 同面协调注记（以 LIST-ANCHOR-W 为该面主责窗·本窗改查库复核角色）——注记所引「LIST-ANCHOR-W 在途」快照已被班中落库超越：R391 已落库并显式让渡码面（其开工对账发现本窗 R390 在途＝「本窗代码面让渡」），本窗 R390（fafbbda8）码面已先行落库推送＝无并行落码发生（协调在档自洽）。
+- 复核＝R391 落库笔证据充分性＝①探针独立复跑 `probe_list_anchor_w_ctor.py --check`＝20/20 FAIL=0·runtime/ondisk 同哈希 `b89716dd…8a31`（与台账 R391 申报一致）②内容复核＝ctor 真入口 `FUN_6f288bc0` 勘正候选一（`0x6f288c24`＝站址非入口）不影响 R390 所引 E-0320② 事实（`+0x65c` 缺省站仍为体内执行站·本窗引用仅涉共享骨架/按名建帧面）③负结论双通道与 E-0169 闭未决④/E-0317③/R390 消费链自洽（六屏行几何沿承缺省＝R390 face② 前提成立）④R391 沿留①「[+0x238] FDF 实例化装载写站」与 R390 产品写站（按帧名绑承载＝LIST_SCROLL_BAR/MAP_LIST_SCROLL_BAR）＝等价承载对合不冲突。
+- 复核结论＝R391 证据充分、与 R390 落码无矛盾；R390 验收预期维持（menu_s8rows_slot72_consume_e0169 5/5＋同域九套件＋lib 三面全绿在档）。
+- 沿留移交（R394 起）＝R390 沿留①–⑤原样＋R391 沿留①②原样＝下一棒按台账末节沿留自任接续。
