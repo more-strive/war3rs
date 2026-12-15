@@ -3864,3 +3864,13 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 账目＝码面二件（lan/subscreen.rs·runtime/refresh.rs）＋测试一件（s8rows）＋docs/evidence/e0320.md（消费注记·BLOBFILE 自 HEAD blob）＋docs/evidence/e0169.md（消费注记·BLOBFILE 自 HEAD blob）＋本台账（R399 节·BLOBFILE 自 HEAD blob·尾追加）＋docs/tracks/tr-glue.md（前沿行 R399 插入·BLOBFILE）＋任务记录 .zcode/plans/menu-slot71-visgate-w-20261215.md＝工作件留 .local/menu-s5subscroll/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件零触碰零卷入。
 - 沿留移交（R400 起）＝R398 沿留①②③原样照录（slot-71 行布流段逐句／[+0x1f0] 全部写站归属归类／slot-71 caller 链）＋R396 沿留③④照录（行子件钉面延伸/R138 字号键）＋R390 沿留③④照录＝下一棒按台账末节沿留自任接续。
 
+
+## R400（2026-12-15 slot-71 行布流全形＋[+0x1f0] 三重对象归类＋触发链全谱＝R398 沿留①②③清账·LIST-ANCHOR-W4 续棒·纯取证登记零码）
+
+- 消费＝R398 沿留①②③＝零桥（probe_list_anchor_w4_slot71chain.py **68/68 PASS** --write/--check 双跑同哈希 4880010f…ccb0·字节恒等钉节＝capstone 8 字节窗偶发空解坑规避）。
+- 沿留① 定谳＝**slot-71 FUN_6f28e690 布流段全形（219 条）**＝头段脏标清零（0x6f28e6ac）＋矩形双有效性门（0x6f28e6cd/0x6f28e6e9·无效早退 0x6f28e9d8）＋行窗段（FUN_6f291b10 首可见行 0x6f28e86a→[+0x218] 门→滚动条 vt6 st0 返值宽度调整 x87 fstp 0x6f28e8c4→行宽参=[宽]−(2×+0x204+st0)＝行内容宽承 E-0317④ 算式）＋**链哨兵行读法**（[+0x1ec] 头·node+4=next·有符号 jg 终止 0x6f28e9a4＝哨兵负值语义）＋行四虚调（vt[+0x118] slot70 数据绑定/vt[+0xd4] 显/FUN_6f0bd960 SetWidth/vt[+0x11c] 选中旗 sete node==[+0x1f4]）＋超额行槽隐＋FUN_6f0bd6b0 脏通知＋[+0x218]=0 清。
+- 沿留② 定谳＝**+0x1f0 偏移三重对象语义**＝LIST 条目总数（inc 族 8 站 5 函数＋set 族 7 站 7 函数批量装载＋cmp 读族三同胞 FUN_6f298b40/c70/d40）／ROW 选中高亮底框槽（行项 ctor 族 4 站·E-0317④ join）／SB max（slot55 绑定族＋slot-71 重算 movss 形·R398/R394 已钉）＝跨类同名偏移读站按对象类别归类（R398 归类债清偿）。
+- 沿留③ 定谳＝**slot-71 触发链全谱**＝E8/E9 直调 0（负结论）＋call [reg+0x11C] 全 .text 31 站＋菜单带两路＝①装载体直调 FUN_6f29ba20 尾站 0x6f29baf0（前置 FUN_6f2a1500·E-0316② join）②**slot11 脏标消费门 FUN_6f297f70＝CListBoxWar3 slot11**（[+0x214]→vt[72] 站 0x6f297f81／[+0x210]→vt[71] 站 0x6f297f94＋尾 FUN_6f0a2300）＋**CMapList slot11＝覆写 FUN_6f297fd0**（[+0x23c] 重建旗→FUN_6f2a1500→尾调基门）＝触发链全图（泵→slot11→三旗门→vt[72]/vt[71]；装载体→count 重算→vt[71] 直调；slot-72 尾 [+0x210]=1→下轮 slot11；slot-55 绑定尾双旗→首轮布流）＝e0169 增补三。
+- 账目＝docs/evidence/e0169.md（增补三·CRLF 保形）＋本台账 R400 节（LF 追加·R399 他窗已落库让号错开）＋任务记录 .zcode/plans/list-anchor-w4-20261215.md＝探针与摘要入仓＝探针工作件留 .local/list-anchor-w4/ 不入仓。
+- 验证＝纯取证零 crates（cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R401 起）＝①slot11（FUN_6f297f70）泵侧调用链（slot-11 caller 面·帧更新泵域）②set 族七函数逐函数身份③[+0x214] 全部写站谱④World 域同槽站归属照录。

@@ -1,0 +1,76 @@
+[PASS] P0 game_dll_sha256  e04d1716603c075e
+
+## Q1 slot-71 FUN_6f28e690 布流段全形（219 条；滚动条门段 R398 已钉不重钉）
+[PASS] q1_dirty_clear  体首脏标清零 0x6f28e6ac
+[PASS] q1_rect_vt  矩形 vt[+0x10] 站 0x6f28e6ba（y0,x0,y1,x1 序）
+[PASS] q1_w_sub  宽=x1−x0 0x6f28e6cd
+[PASS] q1_h_sub  高=y1−y0 0x6f28e6e9
+[PASS] q1_w_exit  宽无效早退 0x6f28e6de
+[PASS] q1_h_exit  高无效早退 0x6f28e6f5
+[PASS] q1_firstvis  FUN_6f291b10 首可见行 站 0x6f28e86a（E-0277④ join）
+[PASS] q1_218_gate  [+0x218] 门 0x6f28e887
+[PASS] q1_sb_vt6  滚动条布局节点 vt[+0x18] 调用 0x6f28e8ae/b1（st0 返值）
+[PASS] q1_fstp  x87 返值落栈 0x6f28e8c4
+[PASS] q1_nosb_width  无滚动条支 2×inset 0x6f28e8d6
+[PASS] q1_width_sub  行宽参=[ebp-0x10]−xmm0 0x6f28e8da/df/e3
+[PASS] q1_chain_head  链头 [+0x1ec] 0x6f28e8e8
+[PASS] q1_chain_empty  空链 jle 0x6f28e8f0
+[PASS] q1_slot_gate  槽<可见容量 门 0x6f28e900
+[PASS] q1_firstvis_skip  首可见行前跳过 0x6f28e908/a
+[PASS] q1_row_data  行 vt[+0x118]=slot70 数据绑定 0x6f28e920（push [ebx+8]）
+[PASS] q1_row_show  行 vt[+0xd4] 显 0x6f28e931
+[PASS] q1_row_width  行 SetWidth FUN_6f0bd960 站 0x6f28e968
+[PASS] q1_sel_cmp  选中判定 node==[+0x1f4] 0x6f28e979/f
+[PASS] q1_row_sel  行 vt[+0x11c]=slot71 选中旗 0x6f28e985（同槽异类）
+[PASS] q1_sentinel  哨兵 [+0x1e8] cmovne 0x6f28e993/99
+[PASS] q1_next  node+4=next 0x6f28e99c
+[PASS] q1_loop_jg  有符号 jg 环 0x6f28e9a4
+[PASS] q1_excess_hide  超额行槽 vt[+0xd0] 隐 0x6f28e9bc
+[PASS] q1_dirty_notify  FUN_6f0bd6b0 脏通知 站 0x6f28e9c7
+[PASS] q1_218_clear  [+0x218] 清 0x6f28e9cd
+[PASS] q1_ret  ret 0x6f28e9dc
+
+## Q2 [+0x1f0] 写站三重对象归类（字节恒等钉）
+[PASS] q2_inc_6f28b3ee  0x6f28b3ee FUN_6f28b270 插入族：inc 字节恒等
+[PASS] q2_inc_6f28b452  0x6f28b452 FUN_6f28b270 插入族：inc 字节恒等
+[PASS] q2_inc_6f28bb07  0x6f28bb07 FUN_6f28b570 插入族：inc 字节恒等
+[PASS] q2_inc_6f28bb64  0x6f28bb64 FUN_6f28b570 插入族：inc 字节恒等
+[PASS] q2_inc_6f28c02e  0x6f28c02e FUN_6f28be80（E-0169 slot87 在档 join）：inc 字节恒等
+[PASS] q2_inc_6f28c48a  0x6f28c48a FUN_6f28c3a0 插入族：inc 字节恒等
+[PASS] q2_inc_6f28c51b  0x6f28c51b FUN_6f28c3a0 插入族：inc 字节恒等
+[PASS] q2_inc_6f2a1644  0x6f2a1644 FUN_6f2a1500（E-0316② 枚举重建 join）：inc 字节恒等
+[PASS] q2_set_6f2902ff  0x6f2902ff FUN_6f2902c0 批量装载：mov reg 字节恒等
+[PASS] q2_set_6f29249c  0x6f29249c FUN_6f292420 批量装载：mov reg 字节恒等
+[PASS] q2_set_6f2929e9  0x6f2929e9 FUN_6f292970 批量装载：mov reg 字节恒等
+[PASS] q2_set_6f293279  0x6f293279 FUN_6f293200 批量装载：mov reg 字节恒等
+[PASS] q2_set_6f293ced  0x6f293ced FUN_6f293c70 批量装载：mov reg 字节恒等
+[PASS] q2_set_6f29b9c4  0x6f29b9c4 FUN_6f29b950 批量装载：mov reg 字节恒等
+[PASS] q2_set_6f29ff90  0x6f29ff90 FUN_6f29ff70 批量装载：mov reg 字节恒等
+[PASS] q2_row_6f288a60  0x6f288a60 行项 ctor FUN_6f288a20（+0x1f0 零站·E-0169 L93 零域 join）：字节恒等
+[PASS] q2_row_6f2940cd  0x6f2940cd 行项 ctor 族 FUN_6f294050：字节恒等
+[PASS] q2_row_6f2942dd  0x6f2942dd CMapListBoxItem vt[68] FUN_6f294260（E-0317④ +0x1f0 高亮底框 join）：字节恒等
+[PASS] q2_row_6f29468d  0x6f29468d 行项 ctor 族 FUN_6f294610：字节恒等
+[PASS] q2_sb_max_movss  SB max movss 形站（slot-71 0x6f28e74d/0x6f28e81c＋slot55 绑定族 0x6f28ffe8/0x6f2900af/0x6f290183＝R398/R394 已钉不重钉；F3 0F 11 编码不在整数扫描形）
+[PASS] q2_cmp_6f298b5e  0x6f298b5e 空链读 FUN_6f298b40：cmp 字节恒等
+[PASS] q2_cmp_6f298c8e  0x6f298c8e 空链读 FUN_6f298c70：cmp 字节恒等
+[PASS] q2_cmp_6f298d86  0x6f298d86 空链读 FUN_6f298d40：cmp 字节恒等
+
+## Q3 slot-71 触发链
+[PASS] q3_no_direct  E8/E9 直调 slot-71 ＝ 0（负结论）
+[PASS] q3_vt_call_count  call [reg+0x11C] 全 .text 31 站
+[PASS] q3_loader_trigger  菜单带触发＝FUN_6f29ba20 装载体尾站 0x6f29baf0（前置 FUN_6f2a1500 站 0x6f29bae7·E-0316② join）
+[PASS] q3_slot11_gate  菜单带触发＝FUN_6f297f70 脏标门站 0x6f297f94
+[PASS] q3_rowitem_self  slot-71 体内外调用＝行项 slot71 选中旗（同槽异类）站 0x6f28e985
+[PASS] q3_slot11_owner_clb  FUN_6f297f70＝CListBoxWar3 slot11（vt 0x6f976390）
+[PASS] q3_gate_214  [+0x214] 门 0x6f297f76
+[PASS] q3_gate_vt72  →vt[72] 站 0x6f297f81（slot-55 绑定尾 [+0x214]=1 触发·R394 已钉）
+[PASS] q3_gate_210  [+0x210] 门 0x6f297f87
+[PASS] q3_gate_vt71  →vt[71] 站 0x6f297f94
+[PASS] q3_gate_tail  尾 FUN_6f0a2300 站 0x6f297fb7
+[PASS] q3_cml_slot11  CMapList slot11＝覆写 FUN_6f297fd0
+[PASS] q3_cml_23c  [+0x23c] 重建旗门 0x6f297fd6
+[PASS] q3_cml_reenum  →FUN_6f2a1500 枚举重建 站 0x6f297fdf
+[PASS] q3_cml_tailcall  尾调基类门 FUN_6f297f70 站 0x6f298001
+[PASS] q3_cml_ret0xc  ret 0xc
+
+总计 68 检查，FAIL=0
