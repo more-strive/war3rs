@@ -1,0 +1,50 @@
+RENDER-STUB3-EV 摘要（render 台账 w44 第 111 轮·纯取证零码·零桥 capstone·零 REA job〔桥冷〕）
+
+== 对账裁定 ==
+A. 任务书面「桩三 caller 容器体级闭合」三面在库消费状态：容器定位＝e0264 增补八 续轮追记（隐桩 caller 0x6f570168∈FUN_6f56feb0／0x6f57deb2∈FUN_6f57dac0／显桩 caller 0x6f5823d5∈FUN_6f582330·五入口 int3/前函数尾验证）已闭；容器业务名＝增补九 A（FUN_6f56fba0/FUN_6f570480＝CAbility 载货实例域）＋增补九 B（FUN_6f56feb0＝订单带体·this=载货实例）＋增补十（FUN_6f57dac0＝死亡解绑/slot195）＋R103（FUN_6f582330＝载货环扫描体）已闭；桩的装载语义＝增补八 C（隐桩 push 0/显桩 push 1·FUN_6f67c6a0 arg 分派）已闭；隐桩 caller① 站语境＝增补九 B 尾段已闭。
+B. 本窗余项清账＝隐桩 caller②（0x6f57deb2）站语境体级＋显桩 caller（0x6f5823d5）站语境体级＋两桩体全形字节级＋装载语义底层 FUN_6f67c6a0 全形＋R109 增补十 勘误候选①②字节裁定；R110 消费候选（timer_start_e0231 两级钳）已由 battle 台账 R397（TIMER-CLAMP-W·d53d6c90·本档增补十二）消费＝不重证。
+
+== 定谳 ==
+C. 两桩体全形：FUN_6f5873c0＝隐桩＝COccupUI 解绑薄壳（26B/10 条·thiscall 零栈参）／FUN_6f588f70＝显桩＝绑定薄壳（同形 push 1）——eax=[this+0x30] host（空→FUN_6f038ae0 兜底·仍空直 ret）→push 0/1; mov ecx,eax; call FUN_6f67c6a0→ret；两桩零 vtable 槽位＝纯直调（增补八 C 在档）。装载语义底层 FUN_6f67c6a0（85B/28 条·双 ret 4）：arg==0→[host+0x2c8] 有实例才 FUN_6f3ad9e0 解绑；arg!=0→FUN_6f668890→FUN_6f249300 等值门→[host+0x2c8] 惰建 COccupUI（FUN_6f3990c0）→FUN_6f3b37f0 绑定。
+D. FUN_6f57dac0 体级＝五货运 slot195（vt+0x30c）共享卸载体（598B/327 条·ret 4·thiscall(arg1)）：arg1+0xc＝卸载单位承载；＝host（分支A 全卸带：FUN_6f0434f0 撤双计时器 [this+0x278]/[+0x28c]→and [esi+0x20],0xfffffcff 清位 8/9→FUN_6f53b570（6B 常量 getter·裸 ret 栈参共享形·四 dummy 0,0,1,1）＝'Achd'→FUN_6f46f440(host,'Achd') 查询→十槽环逐载 FUN_6f570190(rec,&位,·,0,0) 卸放（位=rec 自身 vt+0xb8→FUN_6f03b720）＋vt+0x334/vt+0x180(10 参)/FUN_6f635580/FUN_6f46f180/vt+0x318 通知族→FUN_6f46fbf0(rec,1) 尺寸 sub [esi+0x74]（0x6f57dc65·R109 已记）→槽柄清）；≠host（分支B 单载卸放：十槽找 rec==arg1+0xc→宿主位卸放（ebx vt+0x180 第三参 0）→sub [esi+0x74]（0x6f57dda2·R109 已记）→计数槽清＋dec [esi+0x7c]＋十计数紧缩链 10 对（+0x224..+0x248 逐对 jle 跳过/else dec）→[esi+0x7c]==0→FUN_6f573780→槽柄清）。
+E. FUN_6f582330 体级＝装载体（722B/255 条·ret 8·thiscall(arg1=待载单位,arg2)）：早退面（arg1=0 返 0；FUN_6f583230!=0→FUN_6f57e480(this,1)==0 返 0/否则 FUN_6f5897c0 后返 0）；主路径＝入口快照 [ebp-8]=sete([+0x74]==0)→十槽扫第一个空/不可解析槽→vt+0x32c(arg1)（五货运＝空桩 0x4c6500 钩·R109 在档）→活旗=~死亡位（[arg1+0x5c]>>8&1 取反）→FUN_6f61bd50（6B 常量 getter·同裸 ret 形）＝'Bmil'→FUN_6f46f440(arg1,'Bmil')→非零 FUN_6f471160→活∧[arg1+0x5c]&0x100→abort 返 0→槽柄对经 FUN_6f037350 TRef 门＋'lga+' Agile tag 对合自 [rec+0x14/0x18] 写入（否则 {-1,-1}）→arg2 分派三体→FUN_6f4718c0/FUN_6f635580/FUN_6f64e750→FUN_6f46fbf0(arg1,1) 尺寸 add [esi+0x74]（0x6f5824f8·R109 已记）→单例走查（[0x6fbe4238]→word+0x28→FUN_6f1c3330→[·+0x34]→FUN_6f272c50/FUN_6f272610→arg1 vt+0x84→==1 臂 FUN_6f66e700/FUN_6f26ff80/FUN_6f2735e0/FUN_6f3599f0）→vt+0x318/FUN_6f46f180(arg1,1,1,0,0)/FUN_6f6715a0/FUN_6f65d220/vt+0x330→[esi+0x20]&0x400 门（置位跳过 FUN_6f40a0a0）。
+F. 两转移门对偶定谳＝占用 UI 恰在载货计数非零区间绑定：显桩门（FUN_6f582330 0x6f5823c7..0x6f5823d5）＝「入带时空（[ebp-8]!=0）∧装载后非零（[esi+0x74]!=0）」→FUN_6f588f70（绑定）；隐桩门（FUN_6f57dac0 公共尾段 0x6f57dea4..0x6f57deb2）＝「入带时非空（[ebp-0x14]==0）∧卸后归零」→FUN_6f5873c0（解绑）；两入口快照同为 sete([esi+0x74]==0) 前置（0x6f57db05..0x6f57db0d／0x6f582385..0x6f582394）。隐桩 caller①（FUN_6f56feb0 0x6f570160 门＝arg2==0 链后置 [edi+0x74]==0）与隐桩 caller② 门同语义（增补九 B 对合）。
+G. 勘误裁定（R109 增补十 勘误候选①②·字节复核成立·登记不翻原文）：①FUN_6f5899f0＝slot16（vt+0x40·五表 +0x3c 全=FUN_6f582020／+0x40 全=FUN_6f5899f0）；②FUN_6f57dac0＝slot195（vt+0x30c·五表全同；slot194 基体 0x6f4bea70 返 0／DevourCargo·MeatCargo 覆写返 1）。对照 CargoDrop 不在五货运共享网络（+0x308=0x6f589260 订单 id getter·R110 在档）。
+H. R106 措辞张力观察（勘误候选登记归其窗）：增补九 A「FUN_6f570480 九计数紧缩（+0x224..+0x248 其余八计数…）」——区间 +0x224..+0x248 自身跨 10 dword；本窗在 FUN_6f57dac0 分支B 字节实见 10 对紧缩链；FUN_6f570480 本体面归其窗复核。
+
+== OPEN（不在本刀·移交后续窗）==
+I. FUN_6f570190（FUN_6f57dac0 分支A 每载卸放体·本窗转录 256B 头段）全形与业务名；合作体业务名批（call 形态已在档·语义归能力域窗）：FUN_6f585f20/FUN_6f583230/FUN_6f57e480/FUN_6f5897c0/FUN_6f590fd0/FUN_6f3e4860/FUN_6f676600/FUN_6f64e750/FUN_6f40a0a0/FUN_6f46e570/FUN_6f573780/FUN_6f635580/FUN_6f667900/FUN_6f67b290/FUN_6f65c480/FUN_6f46ffc0/FUN_6f5dc610/FUN_6f471160/FUN_6f4718c0/FUN_6f662cc0/FUN_6f6568b0/FUN_6f656750/FUN_6f66e700/FUN_6f26ff80/FUN_6f3599f0/FUN_6f65d220/FUN_6f6715a0/FUN_6f46f180。
+J. 'Achd'（0x41636864·FUN_6f53b570）/'Bmil'（0x426d696c·FUN_6f61bd50）两键业务名（能力数据域；e0169 R417 伴随键族 0x42xxxxxx 批量业务名沿留在先——Bmil 常量体本窗已钉，0x6fbe7exx 串址面仍归 e0169 沿留）；arg1 记录 +0xc 承载来源（事件对象布局·运行期他机）；CargoDrop slot195 0x6f5637a0／slot15 0x6f581f60／slot16 0x6f40a4c0 业务面（Adro 域窗）；FUN_6f582020（slot15 流装载体·776B·R109 在档）细面。
+K. R110 沿留①③④（FUN_6f6c5a20 宿主巨体／[Q+0x4c] bit12／FUN_6f031ce0 第二 caller 语境）与 R109 沿留③⑤（g1 两旗运行期／vt+0xb8→FUN_6f03b720 惯用对细面）原样接转（本窗不取）。
+
+== 附录：站级钉值全文（按体分组；结论所依赖的可核摘录）==
+## 两桩体 FUN_6f5873c0（隐桩·解绑薄壳 26B/10 条）／FUN_6f588f70（显桩·绑定薄壳 26B/10 条）
+   0x6f5873c0/0x6f588f70: mov eax,[ecx+0x30]; test; jne +9（host 取取·空则 FUN_6f038ae0 兜底·仍空直 ret）
+   隐桩 0x6f5873d0: push 0; mov ecx,eax; call FUN_6f67c6a0; ret（arg=0＝解绑）
+   显桩 0x6f588f80: push 1; mov ecx,eax; call FUN_6f67c6a0; ret（arg=1＝绑定）
+   extent：[0x6f5873c0,0x6f5873da)／[0x6f588f70,0x6f588f8a)；尾 6×int3＋邻函数 55 序言（真入口验证）
+## 装载语义底层 FUN_6f67c6a0（85B/28 条·双 ret 4·[0x6f67c6a0,0x6f67c6f5)）
+   arg=[ebp+8]：==0→0x6f67c6e1（[esi+0x2c8] 有实例才 FUN_6f3ad9e0 解绑）
+   arg!=0→FUN_6f668890(esi)→FUN_6f249300 等值门（零→0x6f67c6f0 不绑退）→[esi+0x2c8] 惰建（工厂 FUN_6f3990c0·站 0x6f67c6c5 增补八 C 对合）→FUN_6f3b37f0(instance,esi=host) 绑定
+## 隐桩 caller② FUN_6f57dac0（五货运 slot195 共享卸载体·598B/327 条·ret 4·[0x6f57dac0,0x6f57ded8)）
+   头段：edi=[esi+0x30] host（FUN_6f038ae0 兜底）→host vt+0xb8(&out)→FUN_6f03b720 位置对；ebx=[arg1+0xc]（卸载单位承载·零→直退）；入口快照 [ebp-0x14]=sete([esi+0x74]==0)
+   分派：cmp ebx,host（0x6f57db1e）→等＝分支A（0x6f57db26 全卸带）／不等＝分支B（0x6f57dcd7 单载卸放）
+   分支A：FUN_6f0434f0(this+0x278)＋(this+0x28c) 撤双计时器→and [esi+0x20],0xfffffcff（清位 8/9）→FUN_6f53b570(裸 ret 形·四 dummy 0,0,1,1)＝'Achd'→FUN_6f46f440(host,'Achd') 存 [ebp-0xc]→十槽环（+0x84 步 0xc·计数 0xa）逐载：FUN_6f044150 解析→[host+0x5c]&0x10 臂 FUN_6f46ffc0 环→rec vt+0xb8+FUN_6f03b720 取自身位→FUN_6f570190(rec,&位,&?,0,0) 卸放→vt+0x334(rec,0)→rec vt+0x180(10 参·旗=[ebp+8]=FUN_6f570190 返 0 与否)→FUN_6f635580(rec,esi,0)→FUN_6f46f180(rec,1,0,0,0)→vt+0x318(rec,0)→旗=0 支 FUN_6f667900/FUN_6f67b290/FUN_6f65c480/[host+0x5c]|=0x1000→FUN_6f46fbf0(rec,1) 尺寸 sub [esi+0x74]（0x6f57dc65·R109 已记）→FUN_6f46e570→旗!=0 支 rec vt+0x80→槽柄对 {-1,-1}→[ebp-0xc]!=0∧[host+0x5c]&0x100==0∧host vt+0x114()&4→[ebp-0xc] vt+0x42c(host)→vt+0x338(rec,0)
+   分支B：十槽扫 rec==ebx 命中 i（未命中→FUN_6f676600(host) 后落尾段）→vt+0x334(ebx,0)→[host+0x5c]&0x10 臂 FUN_6f46ffc0 环→host 位（vt+0xb8+FUN_6f03b720）→ebx vt+0x180(10 参·第三参 0)→FUN_6f46f180(ebx,1,0,0,0)→vt+0x318(ebx,0)→FUN_6f46fbf0(ebx,1) sub [esi+0x74]（0x6f57dda2·R109 已记）→[esi+i*4+0x250]=0／+0x224=0→dec [esi+0x7c]→十计数紧缩链 10 对（+0x224..+0x248 逐对 cmp/jle 跳过/else dec·0x6f57ddcd..0x6f57de59）→[esi+0x7c]==0→FUN_6f573780→FUN_6f46e570(ebx)→[ebx+0x5c]|=0x1000→槽柄对 {-1,-1}（0x84+12i）→vt+0x338(ebx,2)
+   公共尾段转移门（0x6f57dea4..0x6f57deb2）：cmp [ebp-0x14],0; jne +0xd（入带已空→跳）／cmp [esi+0x74],0; jne +7（现非零→跳）／mov ecx,esi; call FUN_6f5873c0＝隐桩（COccupUI 解绑）＝「入带时非空∧卸后归零」转移触发
+   尾段：arg1+0xc!=host→FUN_6f635580([ebp-8],esi,0)（ecx=arg1+0xc）→FUN_6f64e750(host)→ret 4
+## 显桩 caller FUN_6f582330（装载体·722B/255 条·ret 8·[0x6f582330,0x6f582602)·thiscall(arg1,arg2)）
+   早退面：arg1==0→返 0（0x6f582382）；FUN_6f583230(this,arg1)!=0→FUN_6f57e480(this,1)==0→返 0／否则 FUN_6f5897c0(this) 后返 0（0x6f58237b）
+   主路径：入口快照 [ebp-8]=sete([esi+0x74]==0)（0x6f582387..0x6f582394）→十槽扫（+0x84 步 0xc）：第一个空槽（[slot]&[slot+4]==-1）或 FUN_6f044150==0→出环进装载（0x6f58240e）；十槽全占且全可解析→0x6f5823c4（edi=[ebp-4] 后落转移门·不装载）
+   装载段：this vt+0x32c(arg1)（五货运=空桩 0x6f4c6500 钩·R109 已记）→活旗 edi=~([arg1+0x5c]>>8&1)（死亡位取反·0x6f582419..0x6f582423）→FUN_6f5dc610(arg1)→FUN_6f61bd50(裸 ret 形·四 dummy 0,0,1,1)＝'Bmil'→FUN_6f46f440(arg1,'Bmil')→非零 FUN_6f471160(arg1,·)→活∧[arg1+0x5c]&0x100→abort 返 0（0x6f582461）→i=[ebp+8]（环计数复用）→slot=&this[0x84+12i]（存回 [ebp+8]）→FUN_6f037350(arg1 句柄对 cx=[arg1+0xc]/dx=[arg1+0x10])→'[lga+' Agile tag（[o+0xc]==0x2b61676c）对合→[rec+0x14/0x18] 写入槽柄对／否则 {-1,-1}→arg2 分派（==0：活 FUN_6f662cc0(arg1,1)／亡 FUN_6f6568b0；!=0：FUN_6f656750）→FUN_6f4718c0(arg1,host)→FUN_6f635580(arg1,this,1)→FUN_6f64e750(host)→FUN_6f46fbf0(arg1,1) 尺寸 add [esi+0x74]（0x6f5824f8·R109 已记）→单例走查 [0x6fbe4238]（[ebp-4] 改写）→word[+0x28]→FUN_6f1c3330→[·+0x34]→FUN_6f272c50(arg1)/FUN_6f272610→arg1 vt+0x84→==1 臂 FUN_6f66e700(host)→FUN_6f26ff80(host,word,0,0,1)→FUN_6f2735e0(slotptr,0)→FUN_6f3599f0(0)→vt+0x318(arg1,1)→FUN_6f46f180(arg1,1,1,0,0)→FUN_6f6715a0(arg1)→FUN_6f65d220(arg1,host)→vt+0x330(arg1)→[esi+0x20]&0x400 门（置位跳过 FUN_6f40a0a0(esi,host)）
+   显支转移门（0x6f5823c7..0x6f5823d5）：cmp [ebp-8],0; je +0xd（入带非空→跳）／cmp [esi+0x74],0; je +7（现零→跳）／mov ecx,esi; call FUN_6f588f70＝显桩（COccupUI 绑定）＝「入带时空∧装载后非零」转移触发
+   尾段：FUN_6f3e4860(this)→FUN_6f676600(host)→FUN_6f57e480(this,1)：非零→FUN_6f5897c0→返 1／零→[host+0x5c]&4 置位→FUN_6f57b390（裸 ret 形）＝'Adro'→FUN_6f46f440(host,'Adro')→非零 FUN_6f590fd0(adro)→返 1
+   槽复用观察：[ebp-4] 装载段中被改写为单例（0x6f582501）、[ebp+8]/[ebp+0xc] 复用作槽指针/局部（0x6f582476/0x6f582528）——「无空槽」路径（0x6f5823c4 edi=[ebp-4] reload）不经过改写站＝两路 0x6f5823e1 FUN_6f676600 的 edi 均为宿主；Ghidra 伪码消费时勿把 [ebp-4] 读成常驻 host
+## 勘误裁定字节复核（R109 增补十 勘误候选①②·成立·登记不翻原文）
+   ① FUN_6f5899f0＝slot16（vt+0x40）：五表 vt+0x3c 全＝FUN_6f582020（流装载体）／+0x40 全＝FUN_6f5899f0
+   ② FUN_6f57dac0＝slot195（vt+0x30c）：五表 +0x30c 全＝0x6f57dac0；+0x308＝slot194（基体 0x6f4bea70=33 c0 c3 返 0·DevourCargo 0x6f5cc8e0／MeatCargo 0x6f620c70=b8 01 00 00 00 c3 返 1 覆写）
+   对照：CargoDrop vt 0x6fa1365c +0x308=0x6f589260（订单 id getter·R110 在档）／+0x30c=0x6f5637a0／+0x314=0x6f3ffb60／+0x3c=0x6f581f60／+0x40=0x6f40a4c0＝不在五货运共享网络
+## 隐桩 caller① FUN_6f56feb0 尾段门复钉（增补九 B 对合）
+   0x6f570160: cmp [edi+0x74],0; jne +7; mov ecx,edi; call FUN_6f5873c0（0x6f570168·e8 53 72 01 00）→mov ecx,ebx（FUN_6f64e750）→ret 0xc（0x6f57018a）——arg2==0 链前置（增补九 B 在档）∧计数零门字节对合
+
+PASS 156 FAIL 0
