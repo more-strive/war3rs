@@ -35,6 +35,10 @@ pub struct LanJoinState {
     pub selected_game: Option<usize>,
     /// 房间列表首行偏移。
     pub first_visible: usize,
+    /// 反向滚动条状态机（`ListScrollState`＝5/6/9/10/13/14 列表滚轮同源承载；
+    /// 滚轮臂＝E-0322④ `CListBoxWar3` vt[19] `FUN_6f297b00` 族——2026-12-15 R394
+    /// 屏 8 滚轮路由刀；`first_visible` 为其投影字段）。
+    pub scroll: ListScrollState,
     /// 最近一次校验失败串键（如 `NETERROR_NOPLAYERNAMESPECIFIED` / `NETERROR_NOGAMESPECIFIED`）。
     pub last_error_key: Option<&'static str>,
     /// 槽 55 三件子屏（`ListBoxWar3`/`MapInfoPane`/`AdvancedOptionsDisplay`；E-0331 事实②）。
@@ -70,6 +74,7 @@ impl Default for LanJoinState {
             discovered_games: Vec::new(),
             selected_game: None,
             first_visible: 0,
+            scroll: ListScrollState::new(),
             last_error_key: None,
             subscreens: LanSubScreens::default(),
             map_info: MapInfoPaneState::default(),
@@ -186,6 +191,43 @@ impl LanJoinState {
         // ctor 无 bit7 站＝E-0325 增补六事实㉓）命中支由 `consume_click` 屏 8 支
         // 承载焦点移交（相位近似注记见彼处）。
         false
+    }
+
+    /// 屏 8 滚轮（E-0322④ 滚轮臂族；容量＝槽 72 钉面公式带四向内缩；状态机
+    /// `ListScrollState` 与文件列表屏同源——R394 屏 8 滚轮路由刀）。返回是否消费。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_wheel(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: f32,
+        delta: i32,
+    ) -> bool {
+        self.handle_wheel_xy(arena, tree, root, host, UiScale::uniform(ui_scale), delta)
+    }
+
+    /// 分轴定标版 [`Self::handle_wheel`]。
+    pub fn handle_wheel_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        delta: i32,
+    ) -> bool {
+        let base = WidgetRenderOverlay::adaptive(None);
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base);
+        let Some(lr) = find_rect_by_name(arena, &rects, "GameListContainer") else {
+            return false;
+        };
+        let cap = listbox_layout::visible_cap_ui((lr[3] - lr[1]) / ui_scale.y);
+        self.scroll.sync_window(self.games.len(), cap);
+        let consumed = self.scroll.handle_wheel(delta);
+        self.first_visible = self.scroll.first_visible();
+        consumed
     }
 
     /// 键盘字符输入（`PlayerNameEditBox` 聚焦时消费）。

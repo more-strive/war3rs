@@ -64,19 +64,15 @@ impl SkirmishMapListState {
                 let rp = listbox_layout::row_rect_px_xy(lr, ui_scale, slot_i);
                 // 高亮右界＝滚动条帧左缘（行右缘＝滚动条帧右缘；排序序＝滚动条
                 // 在行上——字段文档载机制链；2026-12-15 用户报障「选中高亮盖过
-                // 滚动条」消费）。范围门＝屏 9 专属：屏 5/6/10/13/14 产品无滚动条
-                // 承载（MapListBox 子屏合成未建＝任务记录未决 1），裁剪等价性前提
-                // 不成立 ⇒ `None` 维持（R378 范围门口径；无滚动条时裁剪＝平白截断
-                // 高亮带反缺陷）。
-                let (row_px, icon_px, highlight_clip_x1_px) = if s9 {
-                    (
-                        rp,
-                        listbox_row_icon_rect_px_xy(rp, ui_scale),
-                        Some(listbox_layout::highlight_clip_x1_px(lr[2], ui_scale)),
-                    )
+                // 滚动条」消费）。范围门＝六屏 Some（R394 五屏 `MapListBox` 子屏
+                // 承载落码＝滚动条在场，R390 的 None 前提〔承载未建〕解除）。
+                let highlight_clip_x1_px =
+                    Some(listbox_layout::highlight_clip_x1_px(lr[2], ui_scale));
+                let (row_px, icon_px) = if s9 {
+                    (rp, listbox_row_icon_rect_px_xy(rp, ui_scale))
                 } else {
                     let icon_w = (ROW_HEIGHT_UI * ui_scale.x).max(1.0);
-                    (rp, [rp[0], rp[1], (rp[0] + icon_w).min(rp[2]), rp[3]], None)
+                    (rp, [rp[0], rp[1], (rp[0] + icon_w).min(rp[2]), rp[3]])
                 };
                 let selected = self.browser.selected_row == Some(row_idx);
                 let text_col = argb_to_rgba_f32(row_effective_text_color(

@@ -868,7 +868,7 @@ impl MenuRuntime {
                         // 列表框运行期子帧（画在背板之上；与屏 5 原生 `MapListBox`「静态帧→行
                         // 叠层」同序）；地图信息／高级选项／队伍子屏仍在其后。
                         // （产物离屏读数暴露：整表之后并入时半透明背板压暗行文字与选中高亮。）
-                        let lan_list_screen = matches!(cur, 8 | 9);
+                        let lan_list_screen = matches!(cur, 5 | 6 | 8 | 9 | 10 | 13 | 14);
                         if !lan_list_screen {
                             frame.append(&slot.list, &slot.payload_cache);
                         }
@@ -884,6 +884,18 @@ impl MenuRuntime {
                                 lan_create_extras.as_ref(),
                                 lan_chatroom.as_ref(),
                             )
+                            .or_else(|| {
+                                // R394 五屏：列表子屏度量器随 `SkirmishMapListState` 持有。
+                                match cur {
+                                    5 => map_list.as_ref(),
+                                    6 => custom_campaign_list.as_ref(),
+                                    10 => lm_load_list.as_ref(),
+                                    13 => view_replay_list.as_ref(),
+                                    14 => load_saved_list.as_ref(),
+                                    _ => None,
+                                }
+                                .and_then(|ml| ml.subscreens.text_measurer)
+                            })
                             .map(|h| h.0);
                             // 屏 9：`AdvancedOptionsPane` 子屏叠层带 5 个复选框勾选态（句柄取子屏独立帧池）。
                             let adv_checked = match cur {
@@ -938,6 +950,54 @@ impl MenuRuntime {
                                             .get_mut(super::super::lan::subscreen::LIST_BOX_WAR3)
                                     })
                                     .map(|i| (i, super::super::lan::subscreen::LIST_SCROLL_BAR)),
+                                // R394 五屏：`MapListBox` 子屏单件（屏 5 锚 `MapListContainer`，
+                                // 屏 6/10/13/14 锚 `FileListFrame`——`container_px_xy` 经规格表
+                                // 解析），滚动条＝`MapListScrollBar`（slot-72 写站同式）。
+                                5 => map_list
+                                    .as_mut()
+                                    .and_then(|s| {
+                                        s.subscreens
+                                            .get_mut(super::super::lan::subscreen::MAP_LIST_BOX)
+                                    })
+                                    .map(|i| {
+                                        (i, super::super::lan::subscreen::MAP_LIST_SCROLL_BAR)
+                                    }),
+                                6 => custom_campaign_list
+                                    .as_mut()
+                                    .and_then(|s| {
+                                        s.subscreens
+                                            .get_mut(super::super::lan::subscreen::MAP_LIST_BOX)
+                                    })
+                                    .map(|i| {
+                                        (i, super::super::lan::subscreen::MAP_LIST_SCROLL_BAR)
+                                    }),
+                                10 => lm_load_list
+                                    .as_mut()
+                                    .and_then(|s| {
+                                        s.subscreens
+                                            .get_mut(super::super::lan::subscreen::MAP_LIST_BOX)
+                                    })
+                                    .map(|i| {
+                                        (i, super::super::lan::subscreen::MAP_LIST_SCROLL_BAR)
+                                    }),
+                                13 => view_replay_list
+                                    .as_mut()
+                                    .and_then(|s| {
+                                        s.subscreens
+                                            .get_mut(super::super::lan::subscreen::MAP_LIST_BOX)
+                                    })
+                                    .map(|i| {
+                                        (i, super::super::lan::subscreen::MAP_LIST_SCROLL_BAR)
+                                    }),
+                                14 => load_saved_list
+                                    .as_mut()
+                                    .and_then(|s| {
+                                        s.subscreens
+                                            .get_mut(super::super::lan::subscreen::MAP_LIST_BOX)
+                                    })
+                                    .map(|i| {
+                                        (i, super::super::lan::subscreen::MAP_LIST_SCROLL_BAR)
+                                    }),
                                 _ => None,
                             };
                             if let Some((inst, scrollbar_frame)) = list_scrollbar_target {
@@ -955,7 +1015,7 @@ impl MenuRuntime {
                                         scrollbar_frame,
                                         crate::glue::mapinfo::layout_e0331::ANCHOR_TOPRIGHT,
                                         crate::glue::mapinfo::layout_e0331::ANCHOR_TOPRIGHT,
-                                        if cur == 9 {
+                                        if matches!(cur, 5 | 6 | 9 | 10 | 13 | 14) {
                                             super::super::lan::subscreen::MAP_LIST_BOX
                                         } else {
                                             super::super::lan::subscreen::LIST_BOX_WAR3
@@ -1040,6 +1100,12 @@ impl MenuRuntime {
                                 8 => lan_join.as_mut().map(|s| &mut s.subscreens),
                                 9 => lan_create_extras.as_mut().map(|s| &mut s.subscreens),
                                 11 => lan_chatroom.as_mut().map(|s| &mut s.subscreens),
+                                // R394 五屏：列表子屏随列表状态体持有（底板批序同 8/9）。
+                                5 => map_list.as_mut().map(|s| &mut s.subscreens),
+                                6 => custom_campaign_list.as_mut().map(|s| &mut s.subscreens),
+                                10 => lm_load_list.as_mut().map(|s| &mut s.subscreens),
+                                13 => view_replay_list.as_mut().map(|s| &mut s.subscreens),
+                                14 => load_saved_list.as_mut().map(|s| &mut s.subscreens),
                                 _ => None,
                             };
                             let mut n = 0usize;

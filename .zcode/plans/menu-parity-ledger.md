@@ -3828,3 +3828,13 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 账目＝docs/evidence/e0321.md（消费注记五勘误·CRLF 追加）＋本台账 R395 节（LF 直追加）＋
   docs/tracks/tr-glue.md（R395 前沿行插入）＋任务记录补记＋码面三件（press.rs/popup.rs/tests.rs
   回退与重钉）＝开始门槛三件（start_lineup_violation／三键装载／(11,0) 臂）不受本勘正影响照旧。
+## R396（2026-12-15 五屏列表背板＋滚动条承载＋屏 8 滚轮路由写码刀·MENU-SCROLL-W 续棒·模型 GLM-5.3-Flash）
+
+- 消费＝R390 沿留①②（WATCHER 续棒令·本窗移交清单前两项）＋R394 节对合（LIST-ANCHOR-W2 取证确认 R390 按帧名承载＝同机制等价·本刀写站机制上游证据补强）；班中 R394/R395 已被取证/回退两窗取号＝本窗顺延取 R396（撞号复核无）。
+- 落码＝①五屏 `MapListBox` 子屏承载＝SUBSCREEN_SPECS 五屏单件扩展（屏 5 锚 MapListContainer＝e0317①·屏 6/10/13/14 锚 FileListFrame＝e0320③/e0323④·字段偏移未逐屏取证＝读数锚 0 占位）＋`SkirmishMapListState.subscreens` 持有＋装配五站构建＋refresh 底板批序合成（屏 8/9 同构）＋slot-72 写站五屏臂（MapListScrollBar 同式·相对帧 MAP_LIST_BOX）＋**高亮裁剪范围门翻转 None→Some**（滚动条在场＝等价承载前提成立·R390 注记六 None 前提解除·原文不回改）②屏 8 滚轮路由＝feed_wheel case 8 臂＋`LanJoinState.scroll`（ListScrollState 与文件列表屏同源＝E-0322④ 滚轮臂族·step=1·钳制 [0,total−visible]）＋槽 72 容量式。
+- 机械对拍＝编译实例背板节点名＝父帧前缀重写形 `MapListBoxBackdrop`（FDF 源名 ListBoxBackdrop→编译树重写·一次性探针核名即删）＝子屏树名查找按编译实例名。
+- 测试＝s8rows 7/7（T4 五屏裁剪翻 Some/T5 屏 8 滚轮钳制/T6 屏 5 子屏承载＝新三测）＋s9rows 8/8（T7 屏 5 段同翻）＋lan_subscreen 19/19（T2 规格表 9→14 行随证更新）＋maplist_ui 5/5/maplist_e0316 5/5/sp_pages 4/4/campaign_scroll 5/5/lmcreate 6/6/lan_e0325 8/8＋lib menuflow 151/glue 222/render 162＋cargo check -p war3 绿＋触面十二件 rustfmt --check 绿＝全量未跑〔多窗口令〕。
+- 验证通道＝隔离树（HEAD=7a80d975 基＋本窗文件叠加＋独立 target＋testdata Junction；主树 cfg(test) 被 STARTGATE-W 在途中间态红挡＝零代修）＝落位前核账 7a80d975..HEAD 两笔（R394 取证/R395 回退）触及件 teamsetup_ui·e0169·e0321·台账·tr-glue 与本窗九码三测**零交集**（menuflow/tests.rs 未动＝151 读数有效）。
+- 账目＝码面九件（lan/subscreen.rs·maplist.rs·maplist/life.rs·maplist/render.rs·assemble.rs·runtime/refresh.rs·mouse/hover.rs·lan.rs·lan/join.rs）＋测试三件（s8rows/s9rows/lan_subscreen）＋docs/evidence/e0317.md（消费注记七·BLOBFILE 自 HEAD blob）＋本台账（R396 节·BLOBFILE 自 HEAD blob·尾追加）＋docs/tracks/tr-glue.md（前沿行 R396 插入·BLOBFILE）＋任务记录 .zcode/plans/menu-s5subscroll-w-20261215.md＝工作件留 .local/menu-s5subscroll/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件零触碰零卷入。
+- 沿留移交（R397 起）＝①屏 6/10/13/14 MapListBox 字段偏移未逐屏取证（读数锚 0 占位·归取证域窗按需补）②列表框滚动条可见性门（内容适配时隐藏＝未取证·产品恒显＝屏 8/9 同口径维持）③R390 沿留③④照录（行子件钉面延伸/R138 字号键）④R391 沿留①②已由 R394 清账·余项与 R392 沿留原样照录＝下一棒按台账末节沿留自任接续。
+

@@ -291,8 +291,9 @@ fn t1_summary_sha256_anchor_and_game_dll_gate() {
 
 #[test]
 fn t2_c1_three_screens_three_subscreens_instantiated() {
-    // 规格表＝九行，逐行对 E-0331 事实①②＋E-0243 字段表。
-    assert_eq!(SUBSCREEN_SPECS.len(), 9);
+    // 规格表＝九行（屏 8/9/11 三屏三件，E-0331 事实①②＋E-0243 字段表）＋R394
+    // 五屏单件扩展（屏 5/6/10/13/14 各一件 MAP_LIST_BOX）＝14 行。
+    assert_eq!(SUBSCREEN_SPECS.len(), 14);
     for (screen, rows) in EXPECTED {
         let specs = LanSubScreens::specs(screen);
         assert_eq!(specs.len(), 3, "屏 {screen} 应有三件规格");

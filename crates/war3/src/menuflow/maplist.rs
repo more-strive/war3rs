@@ -183,4 +183,8 @@ pub struct SkirmishMapListState {
     /// 文本帧自适应尺寸真测回调句柄（E-0315 事实①；第 106 轮 ②——列表屏标签/标题帧
     /// 同源真测，命中面与渲染面同一测量器；装配期由 menuflow 接线，`None`＝内置估测回退）。
     pub text_measurer: Option<super::text_measurer::TextMeasurerHandle>,
+    /// 列表框子屏（`MapListBox.fdf`：背板＋滚动条；槽 55 按名建帧的运行期承载，
+    /// E-0317①/E-0320③/E-0323④——2026-12-15 R394 五屏承载刀；屏 8/9 同构先例
+    /// ＝`lan::LanSubScreens`，槽 72 滚动条写站与底板批序同源）。
+    pub subscreens: crate::menuflow::lan::LanSubScreens,
 }

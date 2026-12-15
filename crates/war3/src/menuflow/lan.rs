@@ -41,6 +41,7 @@ use crate::glue::mapinfo::{
     COLOR_ROW_TEXT_NORMAL, COLOR_SEL_HIGHLIGHT_BG,
 };
 use crate::glue::maplist::{listbox_layout, LIST_BOX_INSET_UI, ROW_HEIGHT_UI};
+use crate::glue::scroll::ListScrollState;
 use crate::glue::teamsetup::{
     format_team_label, handicap_of_option, race_code_of_option, AdvancedOptionsState, SlotRecord9B,
     ADV_OPT_PAIRS,

@@ -79,6 +79,7 @@ impl SkirmishMapListState {
             last_saved_meta: None,
             needs_list_refresh: false,
             text_measurer: None,
+            subscreens: crate::menuflow::lan::LanSubScreens::default(),
         }
     }
 

@@ -34,7 +34,7 @@
 //! - T6（C1）：滚动条 slot 72 写站（子屏实例 SetHeight/SetPoint 读回）；
 //! - T7（2026-12-15 用户报障消费）：选中高亮右界＝滚动条帧带裁剪
 //!   （`highlight_clip_x1_px`＝「高亮画在滚动条之下」的等价可见结果；屏 5 裁剪
-//!   范围门 None 维持＝R379② 滚动条承载未建前提注记）。
+//!   界随 R394 五屏承载落码翻 Some＝滚动条帧左缘代数恒等）。
 
 use std::path::{Path, PathBuf};
 
@@ -921,17 +921,21 @@ fn t7_highlight_clip_at_scrollbar_frame_band() {
         assert!(clip < row.row_px[2], "裁剪界在行右缘之内");
     }
 
-    // 屏 5 高亮裁剪＝None 维持（R379② 范围门口径：屏 5/6/10/13/14 产品无滚动条
-    // 承载＝MapListBox 子屏合成未建〔任务记录未决 1〕，裁剪等价性前提不成立——
-    // 行几何已同钉面〔R379②〕，唯裁剪面维持旧承载零变化）。
+    // 屏 5 高亮裁剪＝Some（R394 五屏 `MapListBox` 子屏承载落码＝滚动条在场，
+    // R390 的 None 前提〔承载未建〕解除；界＝滚动条帧左缘代数恒等）。
     let mut ml5 = SkirmishMapListState::new(".");
     ml5.set_scan(Box::new(|_| Ok(vec![("(2)MapA.w3m".to_string(), false)])));
     ml5.load_from_root();
     let (arena5, tree5, root5) = build_host_screen(&corpus, 5).expect("屏 5 宿主树构建失败");
     let ov5 = ml5.build_render_overlay(&arena5, &tree5, root5, HOST, UI_SCALE);
-    let row5 = ov5.map_list_rows.first().expect("屏 5 行");
-    assert!(
-        row5.highlight_clip_x1_px.is_none(),
-        "屏 5 裁剪范围门＝None（滚动条承载未建＝裁剪等价性前提不成立）"
-    );
+    let rects5 = layout_px_rects_with_widgets(&arena5, &tree5, root5, HOST, UI_SCALE, &base);
+    let lr5 = rect_of(&arena5, &rects5, ml5.container_frame).expect("屏 5 容器矩形");
+    let expect5 = lr5[2] - (LIST_BOX_INSET_UI + SCROLLBAR_WIDTH_UI) * UI_SCALE;
+    for row5 in &ov5.map_list_rows {
+        let clip = row5.highlight_clip_x1_px.expect("屏 5 行携裁剪界");
+        assert!(
+            close(clip, expect5),
+            "屏 5 裁剪界＝滚动条帧左缘（R394 五屏承载前提）"
+        );
+    }
 }

@@ -646,6 +646,10 @@ pub(super) fn assemble_with_display_modes(
         } else {
             ml.sync_skirmish_panel_visibility(&mut menu.rt.mgr.arena);
         }
+        // R394 五屏列表子屏（E-0317①/E-0320③/E-0323④）：`MapListBox.fdf` 背板＋滚动条
+        // 槽 55 运行期承载（屏 8/9 同构先例＝lan::LanSubScreens::build）。
+        ml.subscreens = super::lan::LanSubScreens::build(5, &compiler, &dfa, &faces);
+        ml.subscreens.text_measurer = meas;
         menu.map_list = Some(ml);
 
         let mut cc = super::maplist::SkirmishMapListState::new_file_list(
@@ -656,6 +660,8 @@ pub(super) fn assemble_with_display_modes(
         );
         cc.set_world_edit_table(we_table.clone());
         cc.text_measurer = meas;
+        cc.subscreens = super::lan::LanSubScreens::build(6, &compiler, &dfa, &faces);
+        cc.subscreens.text_measurer = meas;
         menu.custom_campaign_list = Some(cc);
 
         let mut vr = super::maplist::SkirmishMapListState::new_file_list(
@@ -666,6 +672,8 @@ pub(super) fn assemble_with_display_modes(
         );
         vr.set_world_edit_table(we_table.clone());
         vr.text_measurer = meas;
+        vr.subscreens = super::lan::LanSubScreens::build(13, &compiler, &dfa, &faces);
+        vr.subscreens.text_measurer = meas;
         menu.view_replay_list = Some(vr);
 
         let mut ls = super::maplist::SkirmishMapListState::new_file_list(
@@ -676,6 +684,8 @@ pub(super) fn assemble_with_display_modes(
         );
         ls.set_world_edit_table(we_table.clone());
         ls.text_measurer = meas;
+        ls.subscreens = super::lan::LanSubScreens::build(14, &compiler, &dfa, &faces);
+        ls.subscreens.text_measurer = meas;
         menu.load_saved_list = Some(ls);
 
         menu.campaign_state = Some(crate::glue::maplist::CampaignMenuState::new(
@@ -740,6 +750,8 @@ pub(super) fn assemble_with_display_modes(
         );
         lml.set_world_edit_table(we_table);
         lml.text_measurer = meas;
+        lml.subscreens = super::lan::LanSubScreens::build(10, &compiler, &dfa, &faces);
+        lml.subscreens.text_measurer = meas;
         menu.lm_load_list = Some(lml);
 
         // （MENU-EV9 §B misc_ui 读数已前移至屏 3 装配前——E6 ChatSupportMenu

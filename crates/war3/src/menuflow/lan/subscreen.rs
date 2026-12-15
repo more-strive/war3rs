@@ -98,7 +98,19 @@ const fn spec(
 
 /// 三屏三件规格表（屏 8＝E-0331 事实②；屏 9＝事实①；屏 11＝E-0243/E-0325 字段表）。
 /// 行序＝槽 55 构造期建帧序。
-pub const SUBSCREEN_SPECS: [SubScreenSpec; 9] = [
+/// 五屏单件扩展（2026-12-15 R394）：屏 5 `CSkirmish::slot55` 按名建 `MapListBox`
+/// 锚定 `MapListContainer`（E-0317①，字段 +0x2e0）；屏 6/13/14 三文件列表屏与屏 10
+/// LMLoad 同按名建 `MapListBox` 锚定 `FileListFrame`（E-0320③/E-0323④）——
+/// 6/10/13/14 的字段偏移未逐屏取证＝读数锚 0 占位（不参与运行期逻辑）。
+pub const SUBSCREEN_SPECS: [SubScreenSpec; 14] = [
+    // 屏 5 Skirmish：slot55 按名建 MapListBox（E-0317①）。
+    spec(5, MAP_LIST_BOX, "MapListContainer", 0x2e0),
+    // 屏 6 CustomCampaign／屏 10 LMLoad／屏 13 ViewReplay／屏 14 LoadSaved：
+    // 按名建 MapListBox 锚定 FileListFrame（E-0320③/E-0323④；字段偏移未逐屏取证）。
+    spec(6, MAP_LIST_BOX, "FileListFrame", 0),
+    spec(10, MAP_LIST_BOX, "FileListFrame", 0),
+    spec(13, MAP_LIST_BOX, "FileListFrame", 0),
+    spec(14, MAP_LIST_BOX, "FileListFrame", 0),
     // 屏 8 LocalMultiplayerJoin：slot55 0x6f2bdd90。
     spec(8, LIST_BOX_WAR3, "GameListContainer", 0x1c8),
     spec(8, MAP_INFO_PANE, "MapInfoPaneContainer", 0x1d0),

@@ -153,7 +153,8 @@ pub(super) fn update_pressed(m: &mut MenuRuntime, down: bool, x: f32, y: f32) {
 }
 
 /// 滚轮喂入（E-0244 事实① case12=滚轮臂＋E-0322 C3：`CListBoxWar3::vt[3]` type=5 → `FUN_6f297b00`）：
-/// 屏 5/6/13/14 路由至共享文件列表的反向滚动条状态机，屏 7 路由至 `campaign_rt`，消费后触发 `refresh()`。
+/// 屏 5/6/13/14 路由至共享文件列表的反向滚动条状态机，屏 8 路由至房间列表（R394）、
+/// 屏 7 路由至 `campaign_rt`，消费后触发 `refresh()`。
 pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
     m.tally.wheel += 1;
     let Some(cur) = m.rt.mgr.current else {
@@ -161,6 +162,22 @@ pub(crate) fn feed_wheel(m: &mut MenuRuntime, x: i32, delta: i32) {
         return;
     };
     let consumed = match cur {
+        // 屏 8（R394 滚轮路由刀）：`GameListContainer` 列表＝`CListBoxWar3` 族
+        // （E-0331 事实②），滚轮臂同 E-0322④ 族；状态机/容量式与文件列表屏同源。
+        8 => {
+            if let Some(slot) = m.slots[cur as usize].as_ref() {
+                let root = slot.root;
+                let host = m.host;
+                let ui_scale = m.ui_scale_xy();
+                let arena = &m.rt.mgr.arena;
+                let tree = &slot.tree;
+                m.lan_join
+                    .as_mut()
+                    .is_some_and(|lj| lj.handle_wheel_xy(arena, tree, root, host, ui_scale, delta))
+            } else {
+                false
+            }
+        }
         5 | 6 | 9 | 10 | 13 | 14 => {
             if let Some(slot) = m.slots[cur as usize].as_ref() {
                 let root = slot.root;
