@@ -1,0 +1,50 @@
+# PREFS-IDENTPRIM-EV（e0287 增补 Q·menu 台账 R422·2026-12-16）零桥字节钉摘要
+# 面：FUN_6f30e020/6f30c590/6f30c1f0/6f30db40 四体全形＋[记录+0x290] 桶表与 [记录+0x2dc] 直读槽域语义闭合＋caller 全谱＋写方静态面
+
+## §0 目标身份锚
+  [PASS] S0.war3_sha：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] S0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 FUN_6f30e020 体全形（标识原语·ECX=标识字节/EDX=记录下标）
+  [PASS] S1.e020_body：FUN_6f30e020 体 0x39=57B 全形（extent [0x6f30e020,0x6f30e059)·本窗新钉）
+  [PASS] S1.e020_mgr_call：槽 0xd 管理器惰装 call 靶 = FUN_6f04efb0（e0149 glue-data 查询链 join）
+  [PASS] S1.e020_chain_deref：记录带基 = *(链+0x10)+8（mov eax,[eax+0x10]→mov esi,[eax+8]→test esi,esi 空门）
+  [PASS] S1.e020_imul：imul ecx,edi,0x304＝0x304 记录带步进（edi=EDX=idx·本窗字节实锤）
+  [PASS] S1.e020_env_off：push ebx(标识字节=栈参)＋add ecx,0x290＋add ecx,esi＝records+idx*0x304+0x290（R419 沿留⑤公式字节级实锤）
+  [PASS] S1.e020_c590_call：查询 call 靶 = FUN_6f30c590（ECX=env·栈参=标识字节）
+  [PASS] S1.e020_default_or_ff：缺省支（管理器/带空）：pop edi/pop esi/**or al,0xff**/pop ebx＝e0149「0xff 哨兵|高 24 位」字节实锤
+
+## §2 FUN_6f30c590 体全形（记录哈希查→槽号字节）
+  [PASS] S2.c590_body：FUN_6f30c590 体 0x1E=30B 全形（extent [0x6f30c590,0x6f30c5ae)·本窗新钉）
+  [PASS] S2.c590_key_push：push [ebp+8]（标识字节栈参再推）＝c1f0(ECX=env, 栈参=key) 两参形
+  [PASS] S2.c590_c1f0_call：call 靶 = FUN_6f30c1f0（哈希桶链查·e0210 泵 sender 查同锚 join）
+  [PASS] S2.c590_hit_slot36：命中支 mov al,[eax+0x36]＝链节点记录 +0x36 槽号字节（e0210「记录+0x36 字节→obj+0x15」join）
+  [PASS] S2.c590_miss_orff：miss 支 or al,0xff→pop ebp→ret 4＝e0210「无记录返 0xff」字节实锤
+
+## §3 FUN_6f30c1f0 体全形（桶链查·env+0x1c 桶基/+0x24 掩码）
+  [PASS] S3.c1f0_body：FUN_6f30c1f0 体 0x3B=59B 全形（extent [0x6f30c1f0,0x6f30c22b)·本窗新钉）
+  [PASS] S3.c1f0_mask_gate：掩码门 mov eax,[esi+0x24]→cmp eax,-1→je miss＝掩码 -1 空表哨兵（e0210 桶式同构 join）
+  [PASS] S3.c1f0_bucket12：and eax,edx(key&0xff)→lea ecx,[eax+eax*2]（×3）→mov eax,[esi+0x1c] 桶基＝桶项 12B（e0210「([env+0x24]&key&0xff)*0xc」join）
+  [PASS] S3.c1f0_bucket_head：lea esi,[eax+ecx*4]（桶项址）→mov eax,[esi+0x8] 桶头
+  [PASS] S3.c1f0_walk：链走查 test→jle miss→cmp [节点],key&0xff→je 命中→mov ecx,[esi]→mov eax,[ecx+eax*4+4]（next 池编码未展开＝沿留·会话域按需）
+  [PASS] S3.c1f0_miss_null：miss 支 xor eax,eax→pop esi→pop ebp→ret 4（返 NULL→c590 or al,0xff）
+
+## §4 FUN_6f30db40 体全形（标识字节直读·+0x2dc 域本窗定谳）
+  [PASS] S4.db40_body：FUN_6f30db40 体 0x2A=42B 全形（extent [0x6f30db40,0x6f30db6a)·本窗新钉）
+  [PASS] S4.db40_band_base：记录带基 = *(链+0x10)+8（mov eax,[eax+0x10]→mov edx,[eax+8]·与 e020 同源互证）
+  [PASS] S4.db40_sib_read：imul eax,esi,0x304→pop esi→**mov al,[eax+edx+0x2dc]**（SIB eax+edx·记录带基+idx*0x304+0x2dc）→ret＝第 idx 记录标识字节直读（本窗定谳·M4「FUN_6f30db40(序号)」体级闭合）
+  [PASS] S4.db40_miss_orff：miss 支 or al,0xff→pop esi（0xff 哨兵·e020 同形）
+  [PASS] S4.db40_pair_semantics：域语义定谳：[记录+0x290]=标识→槽号哈希桶表（c590/c1f0 查询路）｜[记录+0x2dc]=标识字节直读槽（db40 直读路）＝M4「e020(记录首字节,序号) vs db40(序号) 标识对拍」两通道体级闭合
+
+## §5 caller 全谱（E8 普查·全 .text）
+  [PASS] S5.e020_callers：FUN_6f30e020 E8 caller 恰 35 站（含在库语境：0x6f2da375/405/475∈FUN_6f2da460 就绪流去重·e0287 事实⑬；0x6f291840∈FUN_6f2917f0 M4 对拍；0x6f285351/384/414∈双孪生区0x6f285370/400·e0149；0x6f30ec2a∈NONE 门 FUN_6f30e890 邻域）
+  [PASS] S5.db40_callers：FUN_6f30db40 E8 caller 恰 21 站（含 0x6f29184b∈FUN_6f2917f0 M4 对拍另一侧；0x6f280164/e020 与 0x6f2804f0/db40 等成对语境＝GS 域标识双通道消费族）
+  [PASS] S5.c590_callers：FUN_6f30c590 E8 caller 恰 3 站 {0x6f30877c, 0x6f30b220, 0x6f30e04a∈e020 内}＝e0210「三消费体」之查体窄化（e0210 清单三体为 c1f0 消费·c590 仅此 3 站）
+  [PASS] S5.c1f0_callers：FUN_6f30c1f0 E8 caller 恰 3 站 {0x6f3078cb∈FUN_6f3078c0 注销, 0x6f30c596∈c590 内, 0x6f3103da∈FUN_6f310380 PlayerLeave}＝e0210「三消费体清单」字节级互证
+
+## §6 写方静态面：[记录+0x2dc] 三形普查＝读站恰一真形·写站零命中
+  [PASS] S6.sib_census：SIB 形 disp32=0x2dc 全图恰 2 真形：{0x6f2d45e8 mov [esi+ebx*4+0x2dc],edi（非记录带对象域）, 0x6f30db5e db40 直读＝唯一记录带读站·写站零命中}
+  [PASS] S6.band4c_census：会话带 [0x6f30a000,0x6f314000) disp8 [x+0x4c] 唯一站 0x6f30b828＝假阳性销案（宿主 0x6f30b603 销毁体：eax=偏好槽 0xd 管理器 *(链+0x10)·[链+0x44]/[链+0x48]/[链+0x4c] 三对象 vt+0 虚调逐槽销毁＝管理器链成员非 env+0x4c）
+  [PASS] S6.writer_static_none：[记录+0x2dc] 填充写方静态零命中（mod10 disp32 全图 61 候选 0x6f30 带全假／SIB 真形恰 db40 读站／会话带 disp8 零）＝沿留运行期他机或整带 memset/寄存器间接拼形
+
+总计：32 PASS / 0 FAIL
