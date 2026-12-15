@@ -5266,3 +5266,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - 消费＝R379 沿留①＝六未知站 --site 回溯＋域归属全判（五域＋ctor 族＋字体五站＝14 站零悬站）＝通用 UI 坐标缩放原语跨五域复用＝e0333 增补 EV55（BLOBFILE）。
 - 验证＝零桥 --site 回溯（纯取证零 crates＝cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R381 起）＝①MINIMAP-NORMBOX-EV2 沿留（R366 起）六项零桥续②EV22 余项照录。
+
+## R381（2026-12-15 BATTLE-MINIMAP-W2 对局小地图域 R365 沿留续取证窗〔任务书派窗·前身 sess_11c4c326（R365）ReadSession 核实＝idle 已收班零撞车＝接棒；班中状态对账＝沿留①已由 R379/R380 闭（EV54/EV55）＝本窗转对账＋余项六面·真尾 R380 基取号 R381；零桥探针六批·零 REA job〔桥冷＝驱动未运行·纪律不单开冷桥〕零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台；全量未跑〔多窗口令〕〕，消费 R380 沿留①「MINIMAP-NORMBOX-EV2 沿留（R366 起）六项零桥续」全闭）
+
+- **六面定谳**（详见 e0333 增补 EV56）＝②CMinimap 祖先链翻转位（+0xc bit3）＝**链上全零**（CMinimap ctor +0xc 0→0x40／容器 +0xc=0x12／CGameUI +0xc=0x1·出生面＋普查面双通道；imm 形 bit3 唯一直写站 0x6f0a3c90 宿主＝**CScrollFrame 专用 ctor 0x6f0a3c20**〔vt 0x6f95a9d4→COL→TD .?AVCScrollFrame@@·装载体 248[06]〕＝「出生即滚动变换帧」旗；寄存器形 CGameUI ctor 带内恰 2 站＝双容器 [+0x424]/[+0x41c] 同配方；走查翻转支对链不触发→**M(+0x72c) 直收屏幕 UI 域**＝R365 A4「无翻译时」支字节坐实）③CGameUI 自身矩形写站＝ctor 链四体＋layout init FUN_6f0bc420 全负（rect 初值 (0,0,0,0)·scale=1.0f·锚槽恰 9·布局 vt 基 0x6f95d3cc→覆写 0x6f98c4d4）＝承载＝通用求解缓存写回（E-0143 在库）·根帧供给方沿留收窄 E-0143 未决①③域④FUN_6f0bd750 双锚默认逐句＝E-0140:36 转写零新取证（双锚 (0,0)／FRAMENODE 0xf／param_2=1 立即失效·容器 fill 站语境）⑤0.577 门＝**归 wf 世界拾取域窗**（三档在库对合：FUN_6f366950 门链/e0313:967 NoHit 臂/e0335:106 前置门＋R365 勘正①同源·非小地图域·操作数单位域窄沿留）⑥容器 [+0x41c] 业务名＝**引擎侧不存在**（FRAME[1] 工厂三参全零无名·FUN_6f120628(0,0x168,0x6f95a878,0xe2)→FUN_6f0a0b80·匿名泛容器·E-0225④ 对合）⑦R353/R364 沿留照录。
+- **①对合补强＋勘正候选**（R379 EV54 不翻原文）＝弹出真身入口 **FUN_6f1535a0**（0x6f1535c0＝体内内点站·E8 census 零命中佐证）＋读环**五 dword**（EV54「四 dword」漏计首字段 0x6fbdaa38→[ecx]·E-0174 push 面五字段对合）＋泵 FUN_6f1532b0 三臂体级（WM_SIZE 门臂原始 int 合成／环队臂／空环 PeekMessage 臂·泵内零缩放＝EV55 下游域判对合）。
+- **验证**＝零桥探针六批（capstone 只读 Game.dll sha256 e04d1716… certutil 实跑一致；纯取证零 crates＝cargo 门不适用）；零 REA job〔桥冷＝驱动未运行〕；全量未跑〔多窗口令〕。
+- **账目**＝docs/evidence/e0333.md（增补 EV56 BLOBFILE 自 HEAD blob 纯 LF）＋docs/tracks/tr-battle.md（前沿行 R381 插入 BLOBFILE 自 HEAD blob）＋本节（BLOBFILE 自 HEAD blob）＋.zcode/plans/battle-minimap-w2-20261215.md（任务记录 LF）＝探针与反汇编全文留 .local/battle-minimap-w2/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰＝他窗在途件（盘面 M 件＋logo.png）零触碰零卷入。
+- **沿留移交（R382 起）**＝①248 表 06 条目 FDF 型名（e0333:739「身份逐型」沿留域·bit3 旗型名收尾）②0.577 门操作数 param_2 精确单位域③CGameUI 根帧矩形供给方（E-0143 未决①③域·全空锚推导行为）④运行期函数指针形 +0xc 写站（普查覆盖 imm/寄存器直写形）⑤EV22 余项照录（R380 沿留②转录）。
