@@ -1,0 +1,61 @@
+ANIMA-MATRIX-EV 带渲染路 FUN_6f77c280/FUN_6f77cdd0 链记录带身份与回调语义裁定（render 台账 w44 第 112 轮）
+基准：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（探针逐跑断言同值）
+
+断言 126/126 PASS
+
+① FUN_6f77c280 事件带迭代器（81B/32 条 [0x6f77c280,0x6f77c2d1) ret thiscall(ECX=动画对象,EDX=实例)）：
+   bfe0 三栈参 ctx 构造（ctx+0=动画对象/+4=数据段 [动画对象+0x44]/+0x44=实例；+8..+0x40 清零 15 dword；ret 0xc）
+   →迭代 [数据段+0x80] 基址（0x6f77c299）/ [数据段+0x84] 计数（0x6f77c29f）、0xdc 步（0x6f77c2ba）、
+   逐记录 call FUN_6f77cdd0(&ctx, 记录) 站 0x6f77c2b5 →尾调 FUN_6f77cf40 站 0x6f77c2c5
+   FUN_6f77cf40＝5B `or [ecx+0x54],4; ret`＝事件派发完置内容体 bit2（83495404c3）
+   体调用目标集恰 {0x6f77bfe0, 0x6f77cdd0, 0x6f77cf40}＝零其他
+
+② FUN_6f77cdd0 事件施加体（356B/104 条 [0x6f77cdd0,0x6f77cf34) ret thiscall(ECX=&ctx, EDX=记录)）＝
+   门序：〔门1〕回调 [内容体+0xcc] 非空（cmp 站 0x6f77cde4/je 0x6f77cdeb）
+   〔门2〕内容体 bit3 清（test byte [edi+0x54],8 站 0x6f77cdf1/jne 0x6f77cdf5）
+   〔门3〕[0x6fb6a7a4]≠0 时节点旗表 [[内容体+8]+byte×16+4] bit31 清（cmp 站 0x6f77ce0b/test 0x6f77ce37；
+          byte＝[内容体+0x58] 站 0x6f77ce26）
+   〔门4〕目标节点非空（[记录+0xd8]==-1→[[记录+0xd0]+byte×8+4] 站 0x6f77ce5f/65；否则 [记录+0xc8]
+          站 0x6f77ce5a；test 站 0x6f77ce6c）
+   〔门5〕FUN_6f789eb0(this=&记录+0xc4 定位槽结构, stack=(&骨矩阵平移 [ebx+0x28], ctx)) 站 0x6f77ce7a
+          ＋FUN_6f789c60(内容体+0x50, [数据段+0x18]+byte×0x8c, [[内容体+8]+byte×16], byte,
+          bit2 取反旗=[内容体+0x54]>>2 not and 1 站 0x6f77cea5-ad, &平移拷贝 [ebp-0x28],
+          &骨矩阵平移 [ebx+0x28]) 站 0x6f77ceba
+          →test 站 0x6f77cebf 非 0 才续
+   骨矩阵＝[内容体+0xb4]+[记录+0xac]×0x40（站 0x6f77cdfc/02/05）；平移行 +0x28..+0x30 拷出（0x6f77ce15-23）
+   世界变换＝FUN_6f1aaaf0(ECX=&栈缓冲, EDX=&零化 vec3, push [0x6fbee648] 栈顶) 站 0x6f77cee4
+   →位置 += 骨矩阵平移 [+0x34/+0x38/+0x3c]（站 0x6f77cef1/f01/f10）
+   分派＝`call [内容体+0xcc]` 站 0x6f77cf2b（mov eax,[edi+0xcc] 0x6f77cf25/ffd0）
+   （ECX=记录+0x58 内联事件名 站 0x6f77cef6/f9、EDX=&3 浮点位置、压参 [内容体+0xd0] 站 0x6f77cf1f）
+   体调用目标集恰 {0x6f789eb0, 0x6f789c60, 0x6f1aaaf0}＋1 间接＝零轨采样调用
+   （FUN_6f77a940/6f77d3d0/6f77d350/6f77d460 四采样体全不在目标集）＝与 c560 的「采样同规则」问句溶解
+   ＝与 E-0279 EV3 执行级读数逐门逐站对合（回调非空/bit3 清/目标节点/eb0+9c60 过/ECX=记录+0x58/
+   EDX=&位置/压参 [+0xd0]）；本窗补钉＝门3 全局门控节点旗支、骨矩阵 0x40 步、+0x34/38/3c 平移加站
+
+③ FUN_6f77c2f0 相机环对照体（102B/43 条 [0x6f77c2f0,0x6f77c356) thiscall(ECX=&ctx)）：
+   相机表 [[[ctx+0x48]+8]+i×4]（站 0x6f77c2fc/19/1c）×[[ctx+0x48]+4] 计数（0x6f77c304）
+   ＋相机记录带 [ctx[1]+0x78]+i×0xdc（站 0x6f77c32a/2d/30；基址为指针解引）
+   ＋状态槽 [动画对象+0xac]+i×0x38（站 0x6f77c31f/3e）→call FUN_6f77c560 站 0x6f77c332
+   ⇒相机带 [数据段+0x78] 与事件带 [数据段+0x80/0x84] 分立（不同字段、不同迭代体、不同消费者）
+
+④ FUN_6f7668e0＝带渲染入口薄包装（46B/17 条 [0x6f7668e0,0x6f76690e) ret 4）：
+   (ECX, EDX, 栈=尺度)→push 尺度/edx/ecx（站 0x6f7668e9/ee/ef）→FUN_6f766840 CSpawn 懒建（0x6f7668f0）
+   →FUN_6f7637e0(ECX=单例) 残留三实参 (eye=&ECX, target=&EDX, 尺度)（站 0x6f7668f7）
+   ＝第 62 轮事实㉘ 0 路 FUN_6f76f960 同形第三入口（契约=(ECX=&eye vec3, EDX=&target vec3, 栈=尺度 float)）
+   实参来源链：唯一调用站 0x6f7706ce ∈ FUN_6f770670（53 条 [0x6f770670,0x6f770710) ret 4）
+   ＝宿主自身 (ECX→edi→ecx, EDX→esi→edx, dt [ebp+8]) 直通（站 0x6f7706c4/c7/c9/ce）
+   FUN_6f770670 E8 callers 恰 2＝{0x6f368837, 0x6f368892} 同容器 FUN_6f368480（1542B/379 条）
+   eye←FUN_6f343150 站 0x6f368785（lea eax,[ebp-0x90] 0x6f368772）、target←FUN_6f3431c0 站 0x6f368797
+   （lea eax,[ebp-0x9c] 0x6f368790）；两轮 770670 调用各以 (ECX=&[ebp-0x90], EDX=&[ebp-0x9c], dt) 传参
+   （站 0x6f368824/31/37 与 0x6f368880/87/92）；FUN_6f76ef80 两站 0x6f36881e/0x6f368859
+   （各在 770670 调用前）语义未逐＝沿留按需
+
+⑤ E8 调用站唯一性全谱：c280←{0x6f12eca9∈FUN_6f12ec90}／cdd0←{0x6f77c2b5∈c280}／
+   c2f0←{0x6f77c230∈FUN_6f77c1d0}／cf40←{0x6f77c2c5∈c280}／668e0←{0x6f7706ce∈FUN_6f770670}／
+   770670←{0x6f368837, 0x6f368892}∈FUN_6f368480
+
+裁定：第 62 轮事实㉚「其内逐相机体 FUN_6f77cdd0…菜单背景模型的 CAMS 在用的是前者（带渲染路）」与
+音频线 E-0279 增补⑥/EV3 执行级读法矛盾，字节级裁定＝cdd0 为事件施加体（带渲染路派发模型事件）、
+相机带与事件带分立、[内容体+0xd0]＝安装期参数非 CCamera——勘误候选登记归 e0302 归属窗（登记不翻原文）。
+
+FAILS: (none)
