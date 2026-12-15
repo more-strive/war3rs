@@ -46,6 +46,25 @@
 //!   `"%cSha"`/`"%cDee"` 双档行查找的 Dee 支在语料恒落空（e0300 L2347 行空回退链
 //!   语料面闭合）。
 //!
+//! # 岸波精灵串列组装载链与列号公式（E-0134 增补 AUDIO-EV22①②③ 消费注记·2026-12-16 轮 51）
+//!
+//! - **装载环（定谳③）**：`Water.slk` 行装载尾段 `FUN_6f719230` 三组环（站 0x6f7193fd/06/14/21/
+//!   3e/52/57/61）→ **行 `+0x184`＝三组计数、`+0x190`＝三组串基（`0x104`/串·`0x208`/组）**
+//!   ＝组序 shoreS/shoreOC/shoreIC。
+//! - **组计数取值体 `FUN_6f6e4e20`（定谳①）**：24 条 thiscall(ecx=行)·栈参组 i·ret 8；组→Var 列
+//!   三臂 **`col_Var(i)=23+2i`**（i==0→23 shoreSVar／i==1→25 shoreOCVar／i==2→27 shoreICVar）尾跳
+//!   行 vt 槽 6 整数取值体 `FUN_6f6cf0f0`；i∉{0,1,2} 返 0。
+//! - **组串取值体 `FUN_6f6e4d10`（定谳②）**：84 条 thiscall(ecx=行)·栈参 {行,组 i,目的 buf,
+//!   0x104,j}·ret 0x14；`j==-1` 臂→`FUN_6f704ee0(0,计数)` 随机变体（MSVCR120!`rand()%range+lo`）；
+//!   vt 槽 5 字符串取值体 `FUN_6f6d0d30` 取 **col 21 `shoreDir`** 前缀；File 列三臂
+//!   **`col_File(i)=22+2i`**（22 shoreSFile／24 shoreOCFile／26 shoreICFile）；尾 **Storm!Ordinal_578**
+//!   （thunk 0x6f1205d4·站 0x6f6e4dd7）组装第 j 个精灵路径——真形（fmt `0x6fa5308c` 截写勘误候选）
+//!   与语料 .mdx 可达性见上文 AUDIO-EV23 节定谳②③，消费端注记见
+//!   [`crate::render::terrain_water_geom::shore_sprite`] 模块头拼径链节。
+//! - **跨域 join（定谳③）**：`FUN_6f6f1c80`（tilesetSpecific 门预载走查器·e0281 域）同调两体（站
+//!   0x6f6f1e74/0x6f6f1e9b·E0281-WALK-EV 轮 50 字节钉升格）＝其调用域侧归 e0281 窗；列号公式与
+//!   工程侧列位对照见本模块头 AUDIO-EV23 节（`shoreSFile..shoreICVar`＝语料 X28..X33）。
+//!
 //! # 边界（如实）
 //!
 //! - 本模块闭合 `LayerTableLoad`（`Water.slk` 装载映射与 `+0x154/+0x158` 态式）；
@@ -203,8 +222,9 @@ impl ShoreWaveFlags {
 /// 字段注 `[N]`＝引擎列名表序（`0x6fa510d8..`，0 基）——**非语料 X 位**（引擎索引→
 /// 语料列位错位·AUDIO-EV23①）；本层解析按表头列名匹配取列（[`WaterSlkTable::parse`]）。
 /// 语料另有 `impassable`(X3)／mm 四色(X5..X8)／`shoreDir`(X27)／岸波 File/Var 六列
-/// （`shoreSFile..shoreICVar`·引擎列 22..27）／`version`(X50)／`InBeta`(X51) 列不在本
-/// 子集（岸波 File/Var 列供拼径真形——见模块头注定谳②③）。
+/// （`shoreSFile..shoreICVar`·引擎列 22..27·语料 X28..X33）／`version`(X50)／`InBeta`(X51)
+/// 列不在本子集（岸波 File/Var 列供拼径真形与串列组装载链＝列号公式 col_Var(i)=23+2i／
+/// col_File(i)=22+2i——见模块头注 AUDIO-EV22 节与 AUDIO-EV23 节定谳②③）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaterSlkRow {
     /// 行键 4CC（如 `*b"LSha"`；语料 X1 `waterID` 列＝引擎 49 名表外列·值=行键恒等

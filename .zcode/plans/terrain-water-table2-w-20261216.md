@@ -43,3 +43,11 @@
 - 验证（实际输出）：rustfmt --check CLEAN；cargo check -p war3 --lib EXIT=0；render_shore_light_ribb_w17 **5/5**；render_terrain_water_e0300 **11/11**；shore_sprite.rs blob/盘面纯 LF。
 - 登记：e0134.md 消费注记②节／台账轮 49 节／tr-audio 前沿行 1:1（均 BLOBFILE 自 bcdf7388 HEAD blob 纯 LF·显式 --base bcdf7388）＋本记录追记。
 - 沿留移交（轮 50 起）：①R45 消费接口①「行 +0x184/+0x190 串列组布局与列号公式→terrain_water_table.rs 注记级对齐」＝仍开放（本刀零触碰 terrain_water_table.rs）②R45 消费接口②三方向旗 lut_anim.rs 注记引用（行为级已承载＝环绕臂不写旗）＝注记级对齐按需③Storm!578 内业＝Storm 域④FUN_6f6f1c80 域侧＝e0281 窗⑤轮 48 沿留②–④与其余原样接转。
+
+## 续棒刀（轮 51·调度续棒注记，2026-12-16）
+- 避让与取号：续棒令收到时现读台账末节＝轮 50 已被 E0281-WALK-EV（AUDIO-ALERT2-EV 续棒窗·FUN_6f6f1c80 e0281 面·1254a30d）占用＝顺延取号轮 51 零撞号；开工 fetch HEAD=1254a30d 与本窗文件面零交集；②lut_anim.rs 注记按需不取、③Storm 域不取、④FUN_6f6f1c80 域侧已由轮 50 闭＝勿取（续棒注记照办）。
+- 消费前查库核验：R45 接口①面在 crates 零承载（git grep 0x184/23+2/col_Var 零命中）＝本刀为首个消费落点；真形/可达性已由轮 48 消费注记一与轮 49 shore_sprite 拼径链节承载＝交叉引用零重复登记。
+- 消费落位：`crates/war3/src/render/terrain_water_table.rs` blob 582→602 行·纯注记零行为＝模块头「岸波精灵串列组装载链与列号公式」消费节（AUDIO-EV22 定谳①②③：装载环行 +0x184 三组计数/+0x190 三组串基·col_Var(i)=23+2i／col_File(i)=22+2i 三臂·col 21 shoreDir·j==-1 随机臂 FUN_6f704ee0·尾 Storm!Ordinal_578 thunk 0x6f1205d4 站 0x6f6e4dd7·跨域 join FUN_6f6f1c80 两站＝e0281 域侧）＋WaterSlkRow 结构体注岸波六列补语料 X28..X33 对照＝e0134.md 消费注记 TERRAIN-WATER-TABLE2-W③ 节。
+- 验证（实际输出）：rustfmt --check CLEAN；cargo check -p war3 --lib EXIT=0；render_terrain_w13_e0300 **7/7**；render_terrain_water_e0300 **11/11**；render_shore_light_ribb_w17 **5/5**；terrain_water_table.rs blob/盘面纯 LF（602 行）。
+- 登记：e0134.md 消费注记③节／台账轮 51 节／tr-audio 前沿行 1:1（均 BLOBFILE 自 1254a30d HEAD blob 纯 LF·显式 --base 1254a30d）＋本记录追记。
+- 沿留移交（轮 52 起）：①R45 消费接口②三方向旗 lut_anim.rs 注记引用＝按需②EV22② fmt 截写勘误候选归其档裁定（仍开放）③Storm!578 内业＝Storm 域④轮 50 沿留①–④＝e0281 域⑤TR-HARNESS/E-0151/静音带接线归 game_client 等原样接转。
