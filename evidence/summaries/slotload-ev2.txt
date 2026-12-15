@@ -1,0 +1,60 @@
+sha256 e9f94c84b113176ab1f771e93f232c2f07639c90146644d3c4527f7731632867
+== 基准 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS base-sha 
+
+== 面① CGameWar3+0x44 写站四通道普查 ==
+PASS f1-imm-d8-0xc 全域 [reg+0x44]=0xc 恰 ctor 一站 ['0x6f1bac42']
+PASS f1-imm-d32 全域 disp32 形 +0x44 imm 写站=0
+PASS f1-absolute 绝对 [0x6fbe427c] 写站=0
+PASS f1-regform-band 带内寄存器形 +0x44 写站 8 容器全异类（CGameWar3EventHandler/事件域）；四 reset-caller 零写站
+PASS f1-eventhandler-td FUN_6f1baf00 vftable 0x6f965dcc TD=.?AVCGameWar3EventHandler@@（+0x44 word 域属 EventHandler）
+PASS f1-vt-slot32 CGameWar3 vftable slot32=FUN_6f1c7530
+PASS f1-slot32-noe8 FUN_6f1c7530 零 E8＝纯虚派发
+
+== 面② FUN_6f282510 值源 ==
+PASS f2-src-load 0x6f28265e mov eax,[ebp+ecx*4-0x54]（栈参逐槽数组）
+PASS f2-src-save 0x6f282665 mov [ebp-0xc4],eax（保存）
+PASS f2-s6-getter 0x6f2827b7 call FUN_6f30db40（S6 byte getter）
+PASS f2-s6-cmp 0x6f2827c5 cmp [ebp+ecx*4-0x54],al
+语义：word GS+0x28 ← 栈参逐槽数组项 [ebp+ecx*4-0x54]（[ebp-0xc4] 缓存），当 == FUN_6f30db40() 返回值（S6 当前匹配）时镜像写（站 0x6f2827d1·v1 已钉）；数组供给方=FUN_6f280690（唯一 caller·E-0266 未决② 11603B 宿主）
+
+== 面③ FUN_6f283320 22 站容器业务名 ==
+FUN_6f283320 caller 容器: 0x6f1c71c0<-0x6f1c732e,0x6f1c74ec 0x6f283e00<-0x6f283f0a,0x6f284099 0x6f2cb1e0<-0x6f2cb2ea,0x6f2cb481 0x6f2cb500<-0x6f2cb60a,0x6f2cb7a1 0x6f2cb820<-0x6f2cb92a,0x6f2cbac1 0x6f2cbb40<-0x6f2cbc4a,0x6f2cbde1 0x6f2cbe60<-0x6f2cbf6a,0x6f2cc101 0x6f2cc180<-0x6f2cc28a,0x6f2cc421 0x6f2cc9f0<-0x6f2ccb1b 0x6f2cd000<-0x6f2cd198 0x6f2cd2e0<-0x6f2cd3df 0x6f2cd6f0<-0x6f2cd9ce 0x6f39f510<-0x6f39f61a,0x6f39f7b1
+PASS f3-22-stations caller 22 站
+PASS f3-1c71c0-key FUN_6f1c71c0 mov ecx,0x40090064（事件键）
+PASS f3-1c71c0-unreg 0x6f1c7204 push [esi+0x10]（注销参）
+PASS f3-1c71c0-unreg-call 0x6f1c7207 call FUN_6f30fa20（注销）
+PASS f3-skirmish-shell FUN_6f2cbe60 唯一 caller=0x6f2cc4bc∈FUN_6f2cc4b0（e0338 Skirmish case0xd 透传 join）
+PASS f3-main-runner FUN_6f1ef710 唯一 caller=0x6f1c8328∈FUN_6f1c7fe0（e0211 跑 main 站 join）
+NAMED 0x6f1c71c0 = CGameWar3 slot32 事件臂（本窗零桥定名·宿主 slot32=FUN_6f1c7530 纯虚）
+NAMED 0x6f283e00 = NetGlue 带会话建立臂（宿主 FUN_6f284120 零 E8＝虚槽/回调面·业务名沿留）
+NAMED 0x6f2cb1e0 = Campaign case0xe 透传体（e0123 摘要 L39）
+NAMED 0x6f2cb500 = CustomCampaign case3 透传体（e0123 摘要 L51）
+NAMED 0x6f2cb820 = LoadSaved 屏 case3 续臂体（e0126⑦/e0338 S2·edx=4）
+NAMED 0x6f2cbb40 = MM(CMainMenu) case0x14 体（e0338 S3.7 全转录在库）
+NAMED 0x6f2cbe60 = Skirmish case0xd 真体（壳=FUN_6f2cc4b0 透传·edx=0xe）
+NAMED 0x6f2cc180 = ViewReplay 屏 case4 续臂体（e0126⑦/e0338 S2·edx=5）
+NAMED 0x6f2cc9f0 = 双分发宿主（FUN_6f2d0aa0/FUN_6f2dd550）呼叫臂·业务名沿留
+NAMED 0x6f2cd000 = LMCreate Play 主路 case0（e0123⑤）
+NAMED 0x6f2cd2e0 = LMLoad 槽3 case0（e0273 D1）
+NAMED 0x6f2cd6f0 = BN 进入编排大体（CBattleNetMain 域·e0333）
+NAMED 0x6f39f510 = CEscMenuSaveGamePanel case7 存档面板（e0192 摘要 case 表）
+NAMED 0x6f1c7fe0 = 会话生命周期宿主/世界启动编排本体（e0254/e0211 在库直名）
+PASS f3-named-14 14 容器全对号（12 在库 join＋2 本窗定名/沿留）
+
+== 面④ FUN_6f1c7fe0 ==
+PASS f4-lifecyle-host main 运行器唯一 caller=FUN_6f1c7fe0 内站（世界启动编排本体·e0211）
+PASS f4-e960-callers FUN_6f76e960 caller 含 FUN_6f1c7fe0（e0254 会话生命周期宿主 join·callers=['0x6f1c5d31', '0x6f1c808d']）
+
+== 面⑤ GS ctor 字节复核 ==
+PASS f5-gs-c06 GS ctor [0xc]=6（e0109「[3]=6」偏移基勘正候选）
+PASS f5-gs-30 GS ctor [0x30]=1
+PASS f5-gs-34 GS ctor [0x34]=1
+PASS f5-gs-38 GS ctor [0x38]=1
+PASS f5-gs-a4 GS ctor [0xa4]=1（disp32 形·e0109「[0x29]=1」对应域）
+
+== 面⑥ R392 沿留①④照录核＝零改（报障①运行期点击序列面／三支→串绑定转录读法·登记维持） ==
+PASS f6-nochange 零改声明（本面无码/无档改动）
+
+PASS 27 FAIL 0
