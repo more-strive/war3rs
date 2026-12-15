@@ -1,0 +1,101 @@
+== CALLEEBATCH-EV R401 摘要（真字节直读·零桥）==
+来源＝死窗 TIMER-CLAMP-W 留盘件 CTARGET-TAIL-EV3 钉值消化·本窗重跑自证（勘正二·增强二见档头注记）
+[PASS] Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## S1 Position/CControl 域七体
+[PASS] S1 FUN_6f0385c0 全体=恒 0 空桩（xor eax,eax; ret 4·2 条）——e0178:55「空体（return 0）」＋e0211 增补Z-3§3「恒零体（无条件）」在档 join·字节复核（留盘件「e0211:1181 勘误候选」销案：1181 系 Z-2 历史段·Z-3 L1319 已登记勘正） @0x6f0385c0 = 33c0c20400cc
+[PASS] S1 FUN_6f0384d0 head（CAgent slot9 基体·e0178:56「转发壳→虚调槽10」） @0x6f0384d0 = 558bec8b01ff7508
+[PASS] S1 FUN_6f0384f0 全体（CAgent slot10 基体·e0178:57「空体 return 0」） @0x6f0384f0 = 33c0c20400cccccc
+[PASS] S1 FUN_6f0390d0 head（CAgent slot14 基体·e0178:59「重销毁带」＝虚调槽18+引用释放族） @0x6f0390d0 = 558bec6aff683800
+[PASS] S1 FUN_6f038c60 head（CAgent slot15 基体·e0178:60「广播遍历带」＝虚调槽19+FUN_6f04d4f0+FUN_6f037be0） @0x6f038c60 = 558bec6aff68e0ff
+[PASS] S1 FUN_6f03c180 head（SEH·0x30 栈帧） @0x6f03c180 = 558bec83ec30a174
+[PASS] S1 FUN_6f03b720 head（位置读取原语·e0264/e0250 在档名·本批 join 引用） @0x6f03b720 = 558bec568b750856
+
+## S2 效果域三体（e0264 增补在档名·字节复核）
+[PASS] S2 FUN_6f339400 head（外观['shadowOffset'] 节点取值 {+0x80,+0x84}） @0x6f339400 = 558bec83ec088bc2
+[PASS] S2 FUN_6f339470 head（外观['shadowSize'] 节点取值 {+0x88,+0x8c}） @0x6f339470 = 558bec83ec088bc2
+[PASS] S2 FUN_6f326210 head（影名节点取值＝配置对象+0x4c） @0x6f326210 = ba58a9986fe8060e
+
+## S3 注册表惰建访问器对（0x6f6a7760/0x6f6a7700＝R400「弹道带」读法未证注记）
+[PASS] S3 FUN_6f6a7760 head（[0x6fbed144] 惰建访问器） @0x6f6a7760 = a144d1be6f85c07519b9
+[PASS] S3 FUN_6f6a7700 head（[0x6fbed148] 惰建访问器） @0x6f6a7700 = a148d1be6f85c07519b9
+[PASS] S3 工厂 ecx=0x6f95a550（静态上下文） @0x6f6a7769 = b950a5956f
+[PASS] S3 populate 调用（0x6fbed144 臂） @0x6f6a7778 rel32 -> 0x6f6a74c0 (期望 0x6f6a74c0)
+[PASS] S3 populate 调用（0x6fbed148 臂） @0x6f6a7718 rel32 -> 0x6f6a6f50 (期望 0x6f6a6f50)
+  S3 定谳＝两体＝[0x6fbed144]/[0x6fbed148] 双注册表惰建访问器对（FUN_6f18e390 工厂·populate FUN_6f6a74c0/6f6a6f50·R400「弹道带查询链」称谓未证维持）；[0x6fbed148]＝e0264:581 枚举表注册形在档（FUN_6f18e490([0x6fbed148],名,值)·"attack"=6·第三站 0x6f6a6f56 ∈ populate FUN_6f6a6f50）·e0265:25 音频链经过点（6f6a7730→6f6a7760→6f6a7700→FUN_6f33def0）。〔留盘件引用 E-ID 勘正：e0210→e0264〕
+
+## S4 模型域三体（e0279 序列化对在档名）
+[PASS] S4 FUN_6f186330 head（CSpriteUber 存档序列化/设侧·e0279 对档） @0x6f186330 = 558bec6aff6878b9
+[PASS] S4 FUN_6f185d80 head（CSpriteUber 反序列化/装侧·e0279 对档） @0x6f185d80 = 558bec6aff6801b9
+[PASS] S4 FUN_6f185a10 head（0xc 栈帧·edx=&out12B） @0x6f185a10 = 558bec8b0183ec0c
+[PASS] S4 call [vt+0x3c]（slot15 位置原语） @0x6f185a1f = ff503c
+[PASS] S4 movq xmm0,[eax]（结果 12B 前段） @0x6f185a22 = f30f7e00
+[PASS] S4 movq [esi],xmm0（out 前 8B） @0x6f185a26 = 660fd606
+[PASS] S4 mov eax,[eax+8]（out+8） @0x6f185a2a = 8b4008
+  S4 FUN_6f185a10＝模型对象 vt slot15 位置三元组 out 读原语（12B {+0/+4/+8}→edx 出参·ret）
+
+## S5 重验族四体
+[PASS] S5 FUN_6f6bcb00 head（SEH·0x3c 栈帧·状态机步进体） @0x6f6bcb00 = 558bec83ec3c568bf18d
+[PASS] S5 lea ecx,[esi+0x30]+call FUN_6f03b720 @0x6f6bcb0e = 8d4e30e80a
+[PASS] S5 mov [esi+0x40],-3（−1 态 arg1==0 臂状态写回） @0x6f6bcb4e = c74640fdffff
+[PASS] S5 test word[esi+0x48],0x400（bit10 持有挂接旗·R400 对合） @0x6f6bcb75 = 66854648742cf30f1045
+  S5 FUN_6f6bcb00＝CGhostImage 位置/效果状态机步进体（[esi+0x40] 哨兵 −3/−2/−1 三臂·Position 三向量入局·效果应用 FUN_6f6a2090/FUN_6f3265c0·状态写回；R400「复位」称谓=逐支行为）；FUN_6f635bd0＝vt slot92 读 −4 哨兵门→slot93 设 arg 体（20B）；FUN_6f635bb0＝[ecx+0x38] −4 门+直写体（12B）；FUN_6f76f010＝两跳包装（push ecx→FUN_6f771060→FUN_6f7367c0·5B+尾自清·深层 callee 名沿留）
+[PASS] S5 FUN_6f635bd0 head（vt slot92 读门） @0x6f635bd0 = 558bec568bf18b06
+[PASS] S5 cmp eax,-4（−4 哨兵门） @0x6f635bde = 83f8fc74
+[PASS] S5 FUN_6f635bb0 head（[ecx+0x38] −4 门） @0x6f635bb0 = 558bec837938fc74
+[PASS] S5 FUN_6f76f010 全体（两跳包装+int3） @0x6f76f010 = 51e84a2000008bc8e8a377fcffc3cc
+
+## S6 realize 族五体
+[PASS] S6 FUN_6f275ee0 thunk（add ecx,0x1c4→同靶） @0x6f275ee0 add ecx,0x1c4 jmp -> 0x6f275d90 (期望 0x6f275d90)
+[PASS] S6 FUN_6f275ed0 thunk（add ecx,0x1e8→同靶） @0x6f275ed0 add ecx,0x1e8 jmp -> 0x6f275d90 (期望 0x6f275d90)
+[PASS] S6 FUN_6f271290 head（SEH realize 族配套体·[0x6fbe4238]+word+0x28） @0x6f271290 = 558bec6aff6808d08c6f
+[PASS] S6 FUN_6f1c8d30 head（TRef 数组段批量释放体） @0x6f1c8d30 = 558bec8b4508538bd956578bf08b7b08
+  S6 FUN_6f326ba0＝"Sync remove dead" 选集死清日志（e0250:1690 在档名·引用即闭）；FUN_6f275ee0/ed0＝两容器（+0x1c4/+0x1e8）快照清 thunk 对（同靶 FUN_6f275d90·e0250:1666 「6f275ed0(EDI,&snap 16B 清)」:189「FUN_6f275d90 快照」在档）；FUN_6f1c8d30＝[ebx+8] 槽阵 [arg..count) 逐项 dec+vt slot0 析构（e0250/e0335「容量保障」语境 join）。
+
+## S7 set/get 原语族（流对象 {+8 游标,+0xc 界,+0x10 位置}·界检 FUN_6f04d310）
+[PASS] S7 FUN_6f04e050 head（+2 字节=word 写·slot14 word[+0x48/+0x4a] 臂·e0219:45「写 u16 原语」在档） @0x6f04e050 = 558bec568bf18b4608578d7e088b
+[PASS] S7 FUN_6f04e1d0 head（+4=dword 写·e0210:51/e0250「写原语」在档） @0x6f04e1d0 = 558bec568bf18b4608578d7e088b
+[PASS] S7 FUN_6f04e110 head（dword 写·+0x54/+0x58/+0x5c 臂） @0x6f04e110 = 558bec568bf18b4608578d7e088b
+[PASS] S7 FUN_6f04e0b0 head（dword 写·+0x40 臂） @0x6f04e0b0 = 558bec568bf18b4608578d7e088b
+[PASS] S7 FUN_6f04e170 head（dword 写·slot18 +0x20/+0x24 臂） @0x6f04e170 = 558bec568bf18b4608578d7e088b
+[PASS] S7 FUN_6f04d420 head（push 2=word 读·e0210:51「read word」在档） @0x6f04d420 = 558bec568bf16a02ff76
+[PASS] S7 FUN_6f04d490 head（push 4=dword 读·e0231「双 dword 读」在档） @0x6f04d490 = 558bec568bf16a04ff76
+[PASS] S7 FUN_6f04d4f0 head（push 4=dword 读·e0210:51「read dword」/e0250「流读」在档） @0x6f04d4f0 = 558bec568bf16a04ff76
+[PASS] S7 FUN_6f04d460 head（dword 读·游标推进出参形 A） @0x6f04d460 = 558bec568bf16a04ff76
+[PASS] S7 FUN_6f04d4c0 head（dword 读·游标推进出参形 B） @0x6f04d4c0 = 558bec568bf16a04ff76
+[PASS] S7 读原语 push N 头（界检 FUN_6f04d310） @0x6f04d466 = 6a04ff76
+
+## S8 ③0x1160 事件 id 常量语义
+[PASS] S8 CTriggerWar3 slot8 上报 16B 模板 A＝{'orp^','gfl`',0x1160,2}（e0211:183/1181 在档·字节复核） @0x6f975400 = 6f72705e676c66606011000002000000
+[PASS] S8 模板 B＝{'orp^','gfl`',0x1160,1}（两模板仅 +0xc 异） @0x6f9753f0 = 6f72705e676c66606011000001000000
+[PASS] S8 CGhostImage slot8 体 FUN_6f6bcd20 head（vt slot8=0x6f6bcd20） @0x6f6bcd20 = 558bec5357ff75088bd9
+[PASS] S8 push 0x1160（FUN_6f03c180 arg2 门参） @0x6f6bcd31 = 6860110000
+[PASS] S8 call FUN_6f0385c0（恒 0 空桩·seq 基位） @0x6f6bcd2a rel32 -> 0x6f0385c0 (期望 0x6f0385c0)
+[PASS] S8 call FUN_6f03c180（'orp^'+'sop`' 记录装配上报） @0x6f6bcd3f rel32 -> 0x6f03c180 (期望 0x6f03c180)
+[PASS] S8 FUN_6f03c180 记录 +0='orp^'/+4='sop`' imm 写 @0x6f03c1ca = c745d06f72705ec745d4
+[PASS] S8 call FUN_6f043dd0（E-0211 上报体·引用即闭） @0x6f03c1f2 rel32 -> 0x6f043dd0 (期望 0x6f043dd0)
+  S8 定谳＝0x1160＝'orp^' 观测域记录 dword2（id 槽）取值：CTriggerWar3 slot8 上报 16B 静态模板 [+8]=0x1160（kind='gfl`'·variant 2/1 双枚）；CGhostImage slot8 以 0x1160 作 FUN_6f03c180 非零门参（arg2 门·不入记录·其记录 +8=2/+0xc=[0x6fb59478]）。'orp^' 域业务语义＝e0211:183「观测/上报域，语义未证沿留」同沿留——静态可证边界止于 0x11xx 段 id 常量同值两域。
+
+## S9 ④[0x6fbed398]＝InstanceGenerator<CGhostImage> 静态单例槽
+[PASS] S9 0x6fbed398 ∈ .data BSS 零填充区（sec=0x6fb59000 off=0x94398 ≥ raw=0x5f000）＝R400「静态=0x343833db」系 .data 越界读假值（SHOREBAND-EV 同款坑·runtime 0 起构造）
+[PASS] S9 天真映射文件位 0x0xbebb98 字节=db333834→imm32=0x343833db（落 .reloc raw 区）＝R400「0x343833db」假值成因精确复现（增强一）
+[PASS] S9 唯一写站 mov [0x6fbed398],0x6fa50c68（生成器 vt 直写·动态初始化） @0x6f0176f6 = c70598d3be6f680ca56f
+[PASS] S9 FUN_6f6bd0b0 全体=mov eax,0x6fbed398; ret（5B 地址 getter·slot25 表项址惯形） @0x6f6bd0b0 = b898d3be6f
+[PASS] S9 push 0x6fbed398（生成器地址实参站） @0x6f6bda40 = 6898d3be6f
+[PASS] S9 vt 0x6fa50c68 前 dword=COL 0x6facaa90 @0x6fa50c64 dword = 0x6facaa90
+[PASS] S9 COL 0x6facaa90→TD 0x6fbb2784＝InstanceGenerator<CGhostImage>（RTTI 名自证）
+[PASS] S9 对照 CGhostImage vt 0x6fa50c78 前 dword=COL 0x6facaa3c（TD CGhostImage·R398 在档） @0x6fa50c74 dword = 0x6facaa3c
+
+## S10 rel32 靶解析断言全集（增强二·口算禁令）
+[PASS] S10 CGhostImage slot8 call1 @0x6f6bcd2a rel32 -> 0x6f0385c0 (期望 0x6f0385c0)
+[PASS] S10 CGhostImage slot8 call2 @0x6f6bcd3f rel32 -> 0x6f03c180 (期望 0x6f03c180)
+[PASS] S10 FUN_6f03c180 上报体 call @0x6f03c1f2 rel32 -> 0x6f043dd0 (期望 0x6f043dd0)
+[PASS] S10 0x6fbed144 臂 populate @0x6f6a7778 rel32 -> 0x6f6a74c0 (期望 0x6f6a74c0)
+[PASS] S10 0x6fbed148 臂 populate @0x6f6a7718 rel32 -> 0x6f6a6f50 (期望 0x6f6a6f50)
+[PASS] S10 FUN_6f76f010 第一跳 @0x6f76f011 rel32 -> 0x6f771060 (期望 0x6f771060)
+[PASS] S10 FUN_6f76f010 第二跳 @0x6f76f018 rel32 -> 0x6f7367c0 (期望 0x6f7367c0)
+[PASS] S10 realize thunk +0x1c4 @0x6f275ee0 add ecx,0x1c4 jmp -> 0x6f275d90 (期望 0x6f275d90)
+[PASS] S10 realize thunk +0x1e8 @0x6f275ed0 add ecx,0x1e8 jmp -> 0x6f275d90 (期望 0x6f275d90)
+
+== 统计 ==
+PASS=71 FAIL=0
