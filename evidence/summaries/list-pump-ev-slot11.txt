@@ -1,0 +1,83 @@
+[PASS] P0 game_dll_sha256  e04d1716603c075e
+
+## Q1 slot11 泵侧调用链（R400 沿留①）
+[PASS] q1_e8_direct_count  E8/E9 直调共享体 FUN_6f297f70＝9 站
+    0x6f297dde -> host 0x6f297dc0（.?AVCBattleNetClanMateListBox@@ slot11 壳尾调）
+    0x6f297e0e -> host 0x6f297df0（.?AVCBattleNetFriendsListBox@@ slot11 壳尾调）
+    0x6f297e7e -> host 0x6f297e60（.?AVCBattleNetNewsBox@@ slot11 壳尾调）
+    0x6f297eae -> host 0x6f297e90（.?AVCBattleNetUserListBox@@ slot11 壳尾调）
+    0x6f297ede -> host 0x6f297ec0（.?AVCCampaignListBox@@ slot11 壳尾调）
+    0x6f297f0e -> host 0x6f297ef0（.?AVCCheckListBox@@ slot11 壳尾调）
+    0x6f298001 -> host 0x6f297fd0（.?AVCMapList@@ slot11 壳尾调）
+    0x6f29802e -> host 0x6f298010（.?AVCMapPreferenceBox@@ slot11 壳尾调）
+    0x6f2d80fe -> host 0x6f2d80e0（.?AVCBattleNetChatActionMenu@@ slot11 壳尾调）
+[PASS] q1_e8_hosts_shells  九站宿主＝八壳＋CMapList 覆写（启发式定界·E8 目标一致）
+[PASS] q1_shell_rtti_ids  八壳＋覆写类身份＝COL→TD RTTI 全解码（每壳唯一 .rdata slot11 安装）
+[PASS] q1_shared_seven_vtables  FUN_6f297f70 七类直装 slot11（+e0223 五类表 join；CQuestItemList/CMultiboardList 新钉）
+[PASS] q1_cmaplist_override_zero_e8  CMapList slot11 覆写 FUN_6f297fd0＝零 E8/E9 直调
+[PASS] q1_vcall_disp32_zero  call [reg+0x2C] disp32 形＝0 站（负结论）
+[PASS] q1_vcall_disp8_call26  call [reg+0x2C] disp8 形＝26 站（e0313 §6 桥权威容器表全 join）
+[PASS] q1_framehost_station  0x6f099446＝UI 走查体 FUN_6f099210 对控件派 slot11（e0313 §A 帧宿主派发站 join）
+[PASS] q1_vcall_jmp_two  jmp [reg+0x2C] 形＝2 站（e0313 26 站面外增量）
+[PASS] q1_jmp_gs_slot3_case5  0x6f284418∈FUN_6f2843d0＝GS slot3 事件键分发器 case5 尾跳（e0109 L85 join：case0..9→vt+0x18+4k，+0x2C=case5）
+[PASS] q1_jmp_adjustor_thunk  0x6f851f2c∈FUN_6f851f20＝成员指针 adjustor thunk（[this+0x2b4] 成员→转派其 slot11·NetProvider 带）
+[PASS] q1_slot9_walkbody_join  CListBoxWar3/CMapList vt slot9(+0x24)＝FUN_6f099210（e0313 157 类走查体集内 join＝泵链闭合到列表族）
+[PASS] q1_walkbody_station_bytes  走查体站 0x6f099446 字节 ff 52 2c（call [edx+0x2C]·e0313 §A 复钉）
+    泵链全图＝CGameUI 根（上游根派发站＝e0313 §D1 沿留照录）→CGameUI vt 0x6f98dcd0 slot11=FUN_6f368480 独占帧宿主→UI 走查体 FUN_6f099210（157 类共享 slot9）站 0x6f099446 对控件派 slot11→CListBoxWar3 族 slot11=FUN_6f297f70 脏标消费门→[+0x214]→vt[72]／[+0x210]→vt[71]（R400）。
+
+## Q2 set 族七函数身份（R400 沿留②·源路径锚＋RTTI＋在库 join）
+[PASS] q2_frames_0x6f2902c0  COptionsMenu slot55（e0167/e0084 在库 join·53 vt-imm 站 0x6f9794xx 带）｜帧名串 'GameplayButton' push 站 1（在库身份 join 不重取）
+[PASS] q2_anchor_0x6f292420  CBattleNetClanMateListBox init（e0152 源锚 join）｜锚串 'CBattleNetClanMateListBox.cpp'｜体内站 5
+[PASS] q2_anchor_0x6f292970  CBattleNetFriendsListBox init（新·源锚）｜锚串 'CBattleNetFriendsListBox.cpp'｜体内站 5
+[PASS] q2_anchor_0x6f293200  CBattleNetUserListBoxItem init（新·源锚·行项域）｜锚串 'CBattleNetUserListBoxItem.cpp'｜体内站 4
+[PASS] q2_anchor_0x6f293c70  CCheckListBoxItem init（新·源锚·行项域）｜锚串 'CCheckListBoxItem.cpp'｜体内站 3
+[PASS] q2_cevent_0x6f29b950  CEvent 发射型装载（3 caller）｜CEvent RTTI＋callers 3 站 ['0x6f296e81', '0x6f296e9d', '0x6f29b937']
+[PASS] q2_slot68_0x6f29ff70  CBattleNetIconSelectBoxItem slot68（行项装载虚槽）｜唯一 .rdata 安装 0x6f97aaf8＝vt 0x6f97a9e8 slot 0x110（=slot68 行项装载·CMapListBoxItem vt[68] e0317④ 同形）
+    R400 归类精化＝set 族内行项域三体 0x6f293200（CBattleNetUserListBoxItem）／0x6f293c70（CCheckListBoxItem）／0x6f29ff70（CBattleNetIconSelectBoxItem slot68）——其 [+0x1f0] mov 站归 ROW 选中高亮底框槽域（行项对象），非 LIST 条目总数；与 R400 ROW 行项 ctor 族（0x6f294050/0x6f294260/0x6f294610·E-0317④）同域对合。R400 原文以「字节恒等钉」钉站归族成立，函数身份级归类按本节源路径锚/slot68 定谳精化。
+
+## Q3 [+0x214] 全部写站谱（R400 沿留③·bodies --fieldscan 权威口径）
+[PASS] q3_fieldscan_total_94  [+0x214] 写站＝94 站（bodies 权威扫描）
+[PASS] q3_join_0x6f288b0f  CListBoxWar3 ctor 清零（e0169 L92 join）｜站 0x6f288b0f∈fn 0x6f288a90
+[PASS] q3_join_0x6f28df2f  CMapList slot72 脏标（e0317 L29 join）｜站 0x6f28df2f∈fn 0x6f28df10
+[PASS] q3_join_0x6f28ed4f  CBattleNetClanMateListBox slot55 尾旗（e0169 L128 join）｜站 0x6f28ed4f∈fn 0x6f28ec60
+[PASS] q3_join_0x6f290048  CListBoxWar3 slot55 尾旗（e0169 L128/R394 join）｜站 0x6f290048∈fn 0x6f28ff90
+[PASS] q3_join_0x6f29e633  CMapList ctor mode0 缺省体（e0320 L66 join）｜站 0x6f29e633∈fn 0x6f29e5b0
+[PASS] q3_glue_band_rows  glue 带（0x6f287-0x6f300）站数＝43（列表族核心域）
+[PASS] q3_band_split  域段分布＝引擎带 11／网络命令带 2／glue 带 43／World·JASS·网络带 38
+    域段分布＝0x6f001-0x6f200 引擎带 11 站／0x6f20-0x6f287 网络命令带 2 站／0x6f287-0x6f300 glue 带 43 站（列表族核心）／0x6f30-0x6fa0 World·JASS·网络带 38 站＝跨类共用偏移照录（bodies 原始行全表见本探针输出留档口径）。
+
+## Q4 call [reg+0x11C] 31 站照录（R400 沿留④·World 域同槽站归属）
+[PASS] q4_count_31  31 站（R400 计数复验）
+[PASS] q4_hosts_table  31 站宿主照录表全对（启发式定界）
+[PASS] q4_menu_band_three  菜单带 3 站 join：0x6f28e985∈内层体 0x6f28e770（slot-71 布流段·同槽异类选中旗 R400）／0x6f297f94∈FUN_6f297f70（slot11 门 vt[71] 站）／0x6f29baf0∈FUN_6f29ba20（装载体尾站 R400）
+[PASS] q4_chataction_join  0x6f2e1170∈FUN_6f2e0a00＝CBattleNetChatActionMenu 行令牌体尾槽71 行帧重建站（e0277 事实① join）
+    World 域 27 站照录（宿主启发式定界；逐站业务名沿留同 e0313 沿留5 口径）：
+      0x6f355122 -> 0x6f355118
+      0x6f46ddc6 -> 0x6f46dd80
+      0x6f49afdf -> 0x6f49af30
+      0x6f49e3ff -> 0x6f49e370
+      0x6f4eb1a6 -> 0x6f4eb170
+      0x6f525f11 -> 0x6f525e50
+      0x6f52f184 -> 0x6f52f120
+      0x6f544505 -> 0x6f5444d0
+      0x6f561030 -> 0x6f560f80
+      0x6f56b73e -> 0x6f56b6fc
+      0x6f573b22 -> 0x6f573b10
+      0x6f5a8b3f -> 0x6f5a8b10
+      0x6f5b3b7d -> 0x6f5b3b30
+      0x6f5ba060 -> 0x6f5b9fc0
+      0x6f5bb2e2 -> 0x6f5bb2b0
+      0x6f60ecb7 -> 0x6f60ec60
+      0x6f60efd9 -> 0x6f60efd7
+      0x6f62f1f2 -> 0x6f62f1e0
+      0x6f67dd2f -> 0x6f67dc40
+      0x6f6af8d3 -> 0x6f6af815
+      0x6f6b01e6 -> 0x6f6b0170
+      0x6f6b03ce -> 0x6f6b0320
+      0x6f6b0556 -> 0x6f6b04e0
+      0x6f6b09dc -> 0x6f6b0930
+      0x6f6b0cb1 -> 0x6f6b0c60
+      0x6f6b1771 -> 0x6f6b1660
+      0x6f6b6ec3 -> 0x6f6b6e70
+
+总计 33 检查，FAIL=0

@@ -3874,3 +3874,13 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - 账目＝docs/evidence/e0169.md（增补三·CRLF 保形）＋本台账 R400 节（LF 追加·R399 他窗已落库让号错开）＋任务记录 .zcode/plans/list-anchor-w4-20261215.md＝探针与摘要入仓＝探针工作件留 .local/list-anchor-w4/ 不入仓。
 - 验证＝纯取证零 crates（cargo 门不适用）；全量未跑〔多窗口令〕。
 - 沿留移交（R401 起）＝①slot11（FUN_6f297f70）泵侧调用链（slot-11 caller 面·帧更新泵域）②set 族七函数逐函数身份③[+0x214] 全部写站谱④World 域同槽站归属照录。
+## R401（2026-12-15 slot-11 泵侧调用链全谱＋set 族七函数身份＋[+0x214] 写站谱＋slot-71 31 站照录＝R400 沿留①②③④清账·LIST-PUMP-EV 纯取证零码）
+
+- 消费＝R400 沿留①②③④＝零桥（probe_list_pump_ev_slot11.py **33/33 PASS** --write/--check 双跑同哈希 eff3de00…9df1·八壳 RTTI 解码＋源路径锚＋subprocess bodies fieldscan 权威口径）。
+- 沿留① 定谳＝**slot-11 泵侧调用链全谱**＝E8/E9 直调共享体 FUN_6f297f70 恰 9 站＝八壳尾调（ClanMate 0x6f297dc0/Friends 0x6f297df0/NewsBox 0x6f297e60/UserListBox 0x6f297e90/Campaign 0x6f297ec0/CheckList 0x6f297ef0/MapPreferenceBox 0x6f298010/ChatActionMenu 0x6f2d80e0·COL→TD RTTI 全解码）＋CMapList 覆写尾调（R400 已钉）＝**slot-11 门共 15 类面**（7 类直装：五类表 e0223 join＋CQuestItemList 0x6f993500/CMultiboardList 0x6f995184 新钉＋8 壳尾调）＝虚调用面 disp32 0/disp8 call 26 站（e0313 §6 桥权威表全 join）/jmp 2 站增量（GS slot3 case5 尾跳 e0109 join＋FUN_6f851f20 成员 adjustor thunk）＝**泵链闭合**＝CListBoxWar3/CMapList vt slot9＝FUN_6f099210（157 类走查体集内 join）＋站 0x6f099446 ff 52 2c 复钉＝CGameUI 根→帧宿主 FUN_6f368480→走查体→slot11 门全图（上游根派发站＝e0313 §D1 沿留照录）。
+- 沿留② 定谳＝**set 族七函数身份**＝0x6f2902c0=COptionsMenu slot55（e0167 join）／0x6f292420=CBattleNetClanMateListBox init（e0152 join）／0x6f292970=CBattleNetFriendsListBox init／0x6f293200=CBattleNetUserListBoxItem init／0x6f293c70=CCheckListBoxItem init（三件新·源路径锚体内站 5/4/3）／0x6f29b950=CEvent 发射型装载（RTTI＋callers 恰 3）／0x6f29ff70=CBattleNetIconSelectBoxItem slot68 行项装载虚槽（COL 反推 slot 0x110·e0317④ vt[68] 同形）＝**R400 归类精化＝行项域三体（0x6f293200/0x6f293c70/0x6f29ff70）的 [+0x1f0] 站归 ROW 高亮底框域非 LIST count**（源路径锚/slot68 定谳·R400 字节恒等钉维持·身份级再分）。
+- 沿留③ 定谳＝**[+0x214] 写站谱＝94 站**（bodies --fieldscan 全 .text 权威口径·subprocess 同仓零桥）＝引擎带 11/网络命令带 2/glue 带 43（列表族核心）/World 带 38＝在库 join 五钉（ctor/slot72/slot55 尾×2/ctor 缺省体·e0169 L92/L128/e0317 L29/R394/e0320 L66）。
+- 沿留④ 定谳＝**call [reg+0x11C] 31 站照录**＝菜单带 3 站 join（R400）＋0x6f2e1170∈FUN_6f2e0a00=CBattleNetChatActionMenu 行令牌体尾槽71 重建站（e0277 事实① join）＋World 域 27 站宿主照录（逐站业务名沿留同 e0313 沿留5 口径）。
+- 账目＝docs/evidence/e0169.md（增补四·BLOBFILE 自 HEAD blob）＋本台账 R401 节（LF 追加）＋任务记录 .zcode/plans/list-pump-ev-20261215.md＝探针与摘要入仓＝探针工作件留 .local/list-pump-ev/ 不入仓。
+- 验证＝纯取证零 crates（cargo 门不适用）；全量未跑〔多窗口令〕。
+- 沿留移交（R402 起）＝①slot11 门 15 类面中六直装类（CTeamColorMenu/ProfileListBox/Leaderboard/QuestList/QuestItemList/Multiboard）各自 [+0x214]/[+0x210] 写站语境②World 域 27 站逐站业务名③e0313 §D1 根派发站（对局线域照录）④FUN_6f290130/0x6f296e50/0x6f29b900 三宿主业务名。
