@@ -1,0 +1,40 @@
+sha256 accd00e1330cac2cf3c6efd86f717bf86d62ea3d5bdfc76919e52c8b74312c32
+== 基准 ==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS base-sha 
+
+== 面① CTestGameSetup 会话臂链 ==
+PASS f1-adjustor-add FUN_6f284120 add ecx,0x128（成员指针 adjustor）
+PASS f1-adjustor-call FUN_6f283e00 唯一 E8 caller=0x6f28412c∈FUN_6f284120
+PASS f1-adj-ret4 FUN_6f284120 mov eax,1; pop ebp（返 1）
+PASS f1-vt-slots vft 0x6f9756d8 6 槽（slot3=FUN_6f2844c0）
+PASS f1-td COL 0x6fa7e8a8 TD=.?AVCTestGameSetup@@
+PASS f1-ctor-vft FUN_6f27f020 ctor mov [esi],vft（站 A）
+PASS f1-dtor-vft FUN_6f27f533 dtor mov [esi],vft（站 B）
+PASS f1-ctor-crt CTestGameSetup ctor 唯一 E8 caller=0x6f008615（CRT 静态初始化带）
+PASS f3-jump-table FUN_6f2844c0 跳表 0x6f284514 六臂
+PASS f1-arm-targets 六臂尾跳目标=['0x6f284120', '0x6f2846e0', '0x6f284550', '0x6f285080', '0x6f284c30', '0x6f2848a0']（case0→adjustor→FUN_6f283e00 会话臂）
+PASS f5-getter-5358 FUN_6f2821f0 mov eax,[0x6fbe5358]（CSaveGame 会话核·e0109 join）
+
+== 面② CBattleNetCustomLoadPanel ==
+PASS f2-panel-slot3 vft 0x6f9805d8 slot3=FUN_6f2d0aa0
+PASS f2-panel-td COL 0x6fa80df4 TD=.?AVCBattleNetCustomLoadPanel@@（前邻串 LoadGameButton@0x6f9805c4）
+PASS f2-panel-str 前邻帧名串 'LoadGameButton'
+PASS f2-disp-head FUN_6f2d0aa0 push esi; mov esi,ecx
+PASS f2-disp-jmp 0x6f2d0ab0 jmp dword [ecx*4+0x10043]（capstone 重排：[ecx*4+0x6f2d0c00] 13 路跳表）
+PASS f2-filter-cmp FUN_6f2dd550 cmp dword [eax+0x10],2
+PASS f2-filter-call FUN_6f2cc9f0 恰 2 E8 caller=0x6f2d0afd∈FUN_6f2d0aa0＋0x6f2dd55e∈FUN_6f2dd550
+PASS f2-key-tourn 键 BNET_TOURNAMENT_WARNING@0x6f97ebd0
+PASS f2-key-noname 键 NETERROR_NOGAMENAMESPECIFIED@0x6f97ff14
+
+== 面③ FUN_6f282510 数组来源与 word 站基址 ==
+PASS f3-head-ebx FUN_6f282510 head mov ebx,[0x6fbe4238]（CGameWar3·word 站基址）
+PASS f3-arr-fill FUN_6f2837b0 站 0x6f283840 尾调 FUN_6f282d40（活跃玩家索引收集器）
+PASS f3-call-37b0 FUN_6f282510 head call FUN_6f2837b0（ecx=[ebp-0x54] 12 dword 数组）
+语义链：FUN_6f280690(0x6f280b61 lea ecx,[ebp-0x3c5c] 记录块/0x6f280b5e mov edx,esi/0x6f280b60 push &[ebp-0xe4])→FUN_6f282510(this=记录块)：FUN_6f2837b0(S6 门)→FUN_6f282d40 活跃玩家索引数组[ebp-0x54]/计数[ebp-0xcc]→逐玩家 FUN_6f1c3330→9B 记录施加（+0x268/+0x26c/+0x270/+0x264/+0x25c XOR/+0x298 回调）→FUN_6f30db40()==数组项时 word CGameWar3+0x28←玩家索引（0x6f2827d1·ebx=CGameWar3 基址勘正）
+PASS f3-word-station 0x6f2827d1 mov word [ebx+0x28],ax（ebx=CGameWar3→+0x28 字段勘正）
+
+== 面④ R392①④照录维持＝零改 ==
+PASS f6-nochange 零改声明
+
+PASS 26 FAIL 0
