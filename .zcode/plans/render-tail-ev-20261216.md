@@ -64,3 +64,38 @@
 - `--write`/`--check` 双跑同哈希 sha256 aa42be2ecb052dcc6e20f09d82a0b29b1b77d3358763dde7173d319b6ececfb9（摘要 evidence/summaries/render-tail-ev-20261216.txt 6 行纯 LF）。
 - 纯取证零码：cargo 门不适用；全量未跑（多窗口令）。
 - blob 守卫：e0264 新 blob 222303B/CR=0；台账新 blob 588992B/CR=0；tr-render 14 行/CR=0/⓪当前前沿×1/第115轮×1/前序 114·113·112 各恰 1。
+
+---
+
+# 第 2 次续跑令接续班追记（2026-12-16 07:53–08:0x）＝R117 取证班
+
+## 目标（第 2 次续跑令）
+令文快照（5582c23e/R112·「SPRITE-UNLOAD-EV 已领 R113① 勿取」）过时——现读 origin/main＝e29f6e9d（本窗 R115 已落库）·台账前沿第 115 轮。按令「顺延取下一未闭件」＝增补十五沿留①（R113 增补十四沿留②原样＝caller 容器体级待领五件）。班中 RENDER-MATRIX-EV（前身「判死」实况慢速长跑）先落 R116（e0302 未决 12–14 对账核转＋增量·与本窗面零交集·其节内明记本窗 R115 零交集）＝按「先落库保号、后到让号」本窗让号改取 **R117**。
+
+## 取证结果（e0264 增补十六）
+- **FUN_6f49db10** 90B/41 条 bare ret＝emit 信封 {rec,&[esi+0x24],&[esi+0x28],[esi+0x1c],[esi+0x20]}→零→FUN_6f4d21f0→sete 尾·非零返 1＋5B 自呼 thunk 0x6f49db60。
+- **FUN_6f4aee40** 169B/65 条＝零直呼（勘误候选：R113 站容器配对错置·0x6f4af3f7 真宿主＝FUN_6f4af1b0 未析）＝掩码门→FUN_6f044150→FUN_6f669be0→FUN_6f417e80 三出参→bit10→FUN_6f4d2500。
+- **FUN_6f564a40** 253B/110 条 ret 0xc＝逐货环卸放执行体（缺能力 0xdd·全败 0x4c·计数零 FUN_6f587160 拣选 emit(0,1)）。
+- **FUN_6f564b80** 266B/114 条 ret 4＝定靶变体（vt+0x308==arg 或 0xdd·全败 0xdd）。
+- **FUN_6f571400** 219B/96 条 ret 0xc＝先发后序（高度钳 cmovl min→vt+0dc 双试→重发 neg/sbb/neg＝返回码不对称首发 1/重发 0）。
+- **FUN_6f4acf10** 719B/257 条＝6f3dc6a0 第二发射站（信封含 int(Area)·返回消费反转→[0x6fbe4238] 单例走查）。
+- **FUN_6f4af640** 738B/246 条 ret 8＝**范围钳制点序执行体·真·调整后落点写回**（谓词门控旗环同构·七槽 BSS 记账块 {0x6fbe8048..60}·拒 0x41/受 *arg1/*arg2 调整点写回）＝与 FUN_6f570190 恒等回写字节级对照。
+- **勘误候选**＝R113 caller 表配对（0x6f4af3f7∈FUN_6f4af1b0·6f4aee40 零直呼）＋15 站全集复钉（末站 0x6f5c8bfe∈slot196·0x6f5702a8 归 6f3dc6a0 谱）；**新失败码族 0xdd/0x41 join 0x4c**。
+
+## 证据 ID
+消费既有 E-ID：E-0264（增补十五沿留①＝本窗任务面；增补十六＝本窗登记）、R107（FUN_6f5c8b30 slot196 join）、E-0223（[0x6fbe4238] 单例 join）、e0250g（FUN_6f4af1b0 普查址）。零新 E-ID、零 REA job、零新 raw。
+
+## 资源/REA 依赖
+零 REA job（桥冷·零桥 capstone）；Game.dll sha256 e04d1716…0c3a 探针内置断言。
+
+## 未决项
+见 e0264 增补十六沿留节（零在档 callee 八件体级/FUN_6f4af1b0 体级/FUN_6f4acf10 深内业/七槽 BSS 写方族/失败码业务义/FUN_6f571400 返回码语境/R113③⑤·R114①–⑤·R112②⑤ 原样接转）。
+
+## 实现范围
+零 crates/；登记面＝docs/evidence/e0264.md（增补十六·BLOBFILE 自落位前一刻 HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R117 节＋tr-render 前沿行（第 117 轮置顶·第 116 轮降前序）＋探针/摘要更新＋本追记。
+
+## 验证结果
+- 探针 evidence/parsers/probe_render_tail_ev.py **233/233 PASS**（R115 节 153＋R116 增节 80；增节多跑收敛 22 红全自身钉值缺陷逐笔真字节修正）。
+- `--write`/`--check` 双跑同哈希 sha256 47e9f8eb58c3ba9d26a7b8c540907404e0b29de534cbbed2b6dd8be3a11cd5d1（摘要 6 行纯 LF）。
+- 纯取证零码：cargo 门不适用；全量未跑（多窗口令）。
+- blob 守卫：e0264/台账/tr-render 三档 CR=0·行数守恒·前沿行标记断言全绿（构建脚本输出在班）。

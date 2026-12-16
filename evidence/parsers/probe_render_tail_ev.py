@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 r"""
-probe_render_tail_ev.py — RENDER-TAIL-EV R113 沿留①被调面余留六体＋发射核零桥探针。
+probe_render_tail_ev.py — RENDER-TAIL-EV R113 沿留①被调面余留六佔＋发射核＋R113 沿留② caller 容器五件＋同构第二簇 零桥探针。
 
 面（render/worldrender 台账 w44 第 115 轮；消费 R113 增补十四沿留①＝R112 沿留链现读顺延第一未闭件）：
   ① FUN_6f3dc6a0 转发壳全形：89B/35 条 ret 0x30·双 8 字节拷贝＋14 参转发 FUN_6f3dc4d0·
@@ -32,6 +32,9 @@ probe_render_tail_ev.py — RENDER-TAIL-EV R113 沿留①被调面余留六体�
   ⑨ FUN_6f675f70 伸位事实：103B/40 条·(ecx=&out, edx=槽号) 裸 ret·0x6fbb81d4/1d8 tick 对·
      FUN_6f8806a0 JASS 带随机核·返 &out。
 
+  ⑪⑫ R116 增节（第 2 次续跑令）：R113 沿留② caller 容器五件体形（FUN_6f49db10/FUN_6f4aee40/FUN_6f564a40/
+     FUN_6f564b80/FUN_6f571400）＋同构第二簇 FUN_6f4acf10（0x6f4acfcd 站）与 FUN_6f4af640（谓词+旗+写回三站）＋
+     R113 caller 表勘误候选钉（0x6f4af3f7∈FUN_6f4af1b0、FUN_6f4aee40 零直呼）。
 零桥：只读盘面 Game.dll 字节（capstone 反汇编＋原始字节钉）；不启动任何进程、不 attach、
 零运行期探针、零视觉判读、零 crates 触碰。
 
@@ -395,9 +398,137 @@ check('idiom_f32_ratio', abs(_f32(_sanitize(0x3fc00000)) - 1.5 / 32.0) < 1e-9,
       repr(_f32(_sanitize(0x3fc00000))))
 
 # ---------------------------------------------------------------------------
+# ⑩ R116：caller 容器五件（R113 增补十四沿留②）：体形与发射信封
+# ---------------------------------------------------------------------------
+def _cont(site, maxback=0x3000):
+    for back in range(4, maxback):
+        va = site - back
+        o = va2off(va)
+        if o is None:
+            break
+        if DATA[o:o + 3] == b'\x55\x8b\xec':
+            return va
+    return None
+
+
+INS_J, END_J, PAD_J = extent(0x6f49db10)
+check('j10_extent', END_J == 0x6f49db6a, hex(END_J))
+check('j10_count', len(INS_J) == 41, len(INS_J))
+check('j10_pad', PAD_J == 6, PAD_J)
+check('j10_prologue', rd(0x6f49db10, 16).hex() == '558bec53568b750c8bd96a00ff76208b',
+      rd(0x6f49db10, 16).hex())
+check('j10_env', rd(0x6f49db1a, 20).hex() == '6a00ff76208b4e1c8d4628508d462450ff7508e8',
+      rd(0x6f49db1a, 20).hex())
+check('j10_emit_call', call_target(0x6f49db2d) == 0x6f570190, hex(call_target(0x6f49db2d)))
+check('j10_fallback', call_target(0x6f49db49) == 0x6f4d21f0, hex(call_target(0x6f49db49)))
+check('j10_ret_nonzero', rd(0x6f49db36, 8).hex() == '5eb8010000005b5d', rd(0x6f49db36, 8).hex())
+check('j10_sete_tail', rd(0x6f49db52, 11).hex() == '33c03946145e0f94c05b5d', rd(0x6f49db52, 11).hex())
+check('j10_thunk', rd(0x6f49db60, 9).hex() == '52518b0ae8a7ffffff', rd(0x6f49db60, 9).hex())
+
+INS_K, END_K, PAD_K = extent(0x6f4aee40)
+check('k_extent', END_K == 0x6f4aeee9, hex(END_K))
+check('k_count', len(INS_K) == 65, len(INS_K))
+check('k_pad', PAD_K == 7, PAD_K)
+_K_CALLS = [call_target(a) for (a, s, m, o) in INS_K if m == 'call']
+check('k_no_direct_emit', 0x6f570190 not in _K_CALLS, [hex(t) for t in _K_CALLS])
+check('k_call_seq', _K_CALLS == [0x6f044150, 0x6f038ae0, 0x6f669be0, 0x6f417e80, 0x6f038ae0, 0x6f4d2500],
+      [hex(t) for t in _K_CALLS])
+check('k_mask_gate', rd(0x6f4aee4a, 14).hex() == '8b86d00000008d8ecc0000002301', rd(0x6f4aee4a, 14).hex())
+check('k_bit10', rd(0x6f4aeec7, 9).hex() == 'c1ef0a8d4dfc83e701', rd(0x6f4aeec7, 9).hex())
+
+INS_L, END_L, PAD_L = extent(0x6f564a40)
+check('l_extent', END_L == 0x6f564b3d, hex(END_L))
+check('l_count', len(INS_L) == 110, len(INS_L))
+check('l_pad', PAD_L == 3, PAD_L)
+check('l_ret0c', rd(0x6f564b3a, 3).hex() == 'c20c00', rd(0x6f564b3a, 3).hex())
+_L_CALLS = [(a, call_target(a)) for (a, s, m, o) in INS_L if m == 'call']
+check('l_dual_emit', [a for (a, t) in _L_CALLS if t == 0x6f570190] == [0x6f564ade, 0x6f564b16],
+      [hex(a) for (a, t) in _L_CALLS if t == 0x6f570190])
+check('l_4cc_query', rd(0x6f564a70, 8).hex() == '6a016a016a006a01', rd(0x6f564a70, 8).hex())
+check('l_0xdd', rd(0x6f564a97, 5).hex() == 'b8dd000000', rd(0x6f564a97, 5).hex())
+check('l_0x4c', rd(0x6f564b30, 5).hex() == 'b84c000000', rd(0x6f564b30, 5).hex())
+check('l_pick_call', call_target(0x6f564b0e) == 0x6f587160, hex(call_target(0x6f564b0e)))
+check('l_pick_env', rd(0x6f564af5, 20).hex() == '6a016a008b008945f88b45108b008945fc8d45fc', rd(0x6f564af5, 20).hex())
+check('l_loop_cmp', rd(0x6f564ae7, 4).hex() == '463bf372', rd(0x6f564ae7, 4).hex())
+
+INS_M, END_M, PAD_M = extent(0x6f564b80)
+check('m_extent', END_M == 0x6f564c8a, hex(END_M))
+check('m_count', len(INS_M) == 114, len(INS_M))
+check('m_pad', PAD_M == 6, PAD_M)
+check('m_ret4', rd(0x6f564c87, 3).hex() == 'c20400', rd(0x6f564c87, 3).hex())
+check('m_vt308', rd(0x6f564b9d, 10).hex() == '8b068bceff9008030000', rd(0x6f564b9d, 10).hex())
+check('m_0xdd_a', rd(0x6f564bac, 5).hex() == 'b8dd000000', rd(0x6f564bac, 5).hex())
+check('m_0xdd_b', rd(0x6f564c7c, 5).hex() == 'b8dd000000', rd(0x6f564c7c, 5).hex())
+check('m_vtb8_slot', rd(0x6f564bd0, 6).hex() == 'ff92b8000000', rd(0x6f564bd0, 6).hex())
+_M_CALLS = [(a, call_target(a)) for (a, s, m, o) in INS_M if m == 'call']
+check('m_dual_emit', [a for (a, t) in _M_CALLS if t == 0x6f570190] == [0x6f564c2f, 0x6f564c63],
+      [hex(a) for (a, t) in _M_CALLS if t == 0x6f570190])
+
+INS_N, END_N, PAD_N = extent(0x6f571400)
+check('n_extent', END_N == 0x6f5714db, hex(END_N))
+check('n_count', len(INS_N) == 96, len(INS_N))
+check('n_pad', PAD_N == 5, PAD_N)
+check('n_ret0c', rd(0x6f5714d8, 3).hex() == 'c20c00', rd(0x6f5714d8, 3).hex())
+check('n_first_emit', rd(0x6f57140c, 12).hex() == '6a006a0153ff750c8bf956e8', rd(0x6f57140c, 12).hex())
+check('n_emit1', call_target(0x6f571417) == 0x6f570190, hex(call_target(0x6f571417)))
+check('n_vtd4', rd(0x6f571440, 9).hex() == '8b108bc8ff92d40000', rd(0x6f571440, 9).hex())
+check('n_height_call', call_target(0x6f571452) == 0x6f634b40, hex(call_target(0x6f571452)))
+check('n_h16_gate', rd(0x6f571459, 10).hex() == '8b451083b8fc01000010', rd(0x6f571459, 10).hex())
+check('n_cmovl', rd(0x6f571468, 7).hex() == '3bd10f4cca8bd1', rd(0x6f571468, 7).hex())
+check('n_vtdc_two', rd(0x6f571488, 6).hex() == 'ff90dc000000' and
+      rd(0x6f5714ad, 6).hex() == 'ff90dc000000', 'vtdc pair')
+check('n_negsbb', rd(0x6f5714ce, 6).hex() == 'f7d85f1bc05e', rd(0x6f5714ce, 6).hex())
+
+INS_O, END_O, PAD_O = extent(0x6f4acf10)
+check('o_extent', END_O == 0x6f4ad1df, hex(END_O))
+check('o_count', len(INS_O) == 257, len(INS_O))
+check('o_pad', PAD_O == 1, PAD_O)
+check('o_station_env', rd(0x6f4acfba, 19).hex() ==
+      '506a006a016a016a0156566a008d45d8505050', rd(0x6f4acfba, 19).hex())
+check('o_station_call', call_target(0x6f4acfcd) == 0x6f3dc6a0, hex(call_target(0x6f4acfcd)))
+check('o_ret_invert', rd(0x6f4acfd2, 8).hex() == '85c00f84fe010000', rd(0x6f4acfd2, 8).hex())
+check('o_singleton', rd(0x6f4acfda, 6).hex() == '8b0d3842be6f', rd(0x6f4acfda, 6).hex())
+check('o_area_chain', call_target(0x6f4acfa9) == 0x6f3f6920 and call_target(0x6f4acfb0) == 0x6f052f30,
+      'area+f2i')
+
+INS_P, END_P, PAD_P = extent(0x6f4af640)
+check('p_extent', END_P == 0x6f4af922, hex(END_P))
+check('p_count', len(INS_P) == 246, len(INS_P))
+check('p_pad', PAD_P == 14, PAD_P)
+check('p_ret8', rd(0x6f4af91f, 3).hex() == 'c20800', rd(0x6f4af91f, 3).hex())
+check('p_pred_station', call_target(0x6f4af77b) == 0x6f359ff0, hex(call_target(0x6f4af77b)))
+check('p_height_station', call_target(0x6f4af78b) == 0x6f634b40, hex(call_target(0x6f4af78b)))
+check('p_flag_set', rd(0x6f4af797, 10).hex() == 'b901000000e89f10b8ff', rd(0x6f4af797, 10).hex())
+check('p_flag_clr', rd(0x6f4af8ec, 9).hex() == '837de4005f740733c9', rd(0x6f4af8ec, 9).hex())
+check('p_flag_clr_call', call_target(0x6f4af8f5) == 0x6f030840, hex(call_target(0x6f4af8f5)) )
+check('p_pred_gate', rd(0x6f4af793, 4).hex() == '85f6740a', rd(0x6f4af793, 4).hex())
+check('p_pred_store', rd(0x6f4af788, 3).hex() == '8975e4', rd(0x6f4af788, 3).hex())
+check('p_0x41', rd(0x6f4af8df, 13).hex() == 'b941000000bb000000000f44d9', rd(0x6f4af8df, 13).hex())
+check('p_wb_tail', rd(0x6f4af908, 22).hex() ==
+      '8b4d088b45cc5e5b89018b4d0c8b45d0890133c08be5', rd(0x6f4af908, 22).hex())
+check('p_rng_const', rd(0x6f4af724, 5).hex() == '680894b56f', rd(0x6f4af724, 5).hex())
+check('p_bss_block', rd(0x6f4af7a6, 5).hex() == 'a34880be6f', rd(0x6f4af7a6, 5).hex())
+check('p_bss_4c', rd(0x6f4af7bf, 5).hex() == 'a34c80be6f', rd(0x6f4af7bf, 5).hex())
+
+# ---------------------------------------------------------------------------
+# ⑪ R116：R113 caller 表勘误候选钉（站归属回扫）＋站→容器全谱
+# ---------------------------------------------------------------------------
+check('q_15stations', len(e8_callers(0x6f570190)) == 15, [hex(x) for x in e8_callers(0x6f570190)])
+check('q_station_set', set(e8_callers(0x6f570190)) == set([
+    0x6f49db2d, 0x6f4af3f7, 0x6f532247, 0x6f564ade, 0x6f564b16, 0x6f564c2f, 0x6f564c63,
+    0x6f564d50, 0x6f56d7ba, 0x6f56fe25, 0x6f571417, 0x6f5714c9, 0x6f57dbd5, 0x6f56fffc,
+    0x6f5c8bfe]), 'station set')
+check('q_4af3f7_container', _cont(0x6f4af3f7) == 0x6f4af1b0, hex(_cont(0x6f4af3f7) or 0))
+check('q_acfcd_container', _cont(0x6f4acfcd) == 0x6f4acf10, hex(_cont(0x6f4acfcd) or 0))
+check('q_af640_trio', _cont(0x6f4af77b) == 0x6f4af640 and _cont(0x6f4af79c) == 0x6f4af640 and
+      _cont(0x6f4af8f5) == 0x6f4af640, 'trio')
+check('q_pred_4a1380', _cont(0x6f4a1380) == 0x6f4a12b0, hex(_cont(0x6f4a1380) or 0))
+check('q_pred_528d6a', _cont(0x6f528d6a) == 0x6f528cb0, hex(_cont(0x6f528d6a) or 0))
+
+# ---------------------------------------------------------------------------
 # 摘要
 # ---------------------------------------------------------------------------
-SUM.append('RENDER-TAIL-EV render/worldrender 台账 w44 第 115 轮（R113 增补十四沿留①消费）')
+SUM.append('RENDER-TAIL-EV render/worldrender 台账 w44 第 115–117 轮（R113 增补十四沿留①②消费）')
 SUM.append('零桥 PE 直读＋capstone；零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 REA job 零 crates')
 SUM.append('Game.dll sha256 %s' % DLL_SHA)
 SUM.append('PASS %d / FAIL %d' % (len(PASS), len(FAILS)))
