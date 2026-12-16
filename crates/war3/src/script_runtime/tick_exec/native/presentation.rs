@@ -139,13 +139,17 @@ impl TickExecCore {
             // 管理器）→FUN_6f345420 bounds 方法（四角变换+min/max 折叠存
             // +0x4cc..0x4d8——E-0213 体）→[CGameUI+0x3c0]≠0→FUN_6f3913b0
             // （监听器复位带）。变换=运行期角度矩阵（FUN_6f347b80：
-            // DAT_6fb696f8=π/2−θ 覆写）静态不可折算——产品=8 输入记录面。
+            // DAT_6fb696f8=π/2−θ 覆写）——**运行期折叠已定谳可算**（
+            // E-0211v FUN_6f347ae0/FUN_6f347b80 体级＋E-0323 增补 OPENING-A
+            // 消费，2026-12-16 R419）：记录面保持＋折叠写相机边界四界
+            // （无 CGameUI 零门＝E-0211v，恒施加）。
             "SetCameraBounds" => {
                 let mut bounds = [0.0f32; 8];
                 for (i, b) in bounds.iter_mut().enumerate() {
                     *b = real_arg(args, i);
                 }
                 self.presentation.camera_bounds = Some(bounds);
+                self.camera_fog_mut().camera.apply_bounds_corners(bounds);
                 Ok(null_slot())
             }
             // FUN_6f1f4940：FUN_6f34f3a0(1,0) 游戏对象门（TEST/JZ——零返仅

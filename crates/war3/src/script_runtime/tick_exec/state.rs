@@ -132,9 +132,22 @@ impl TickExecCore {
         h
     }
 
-    /// 折叠域读（缺省 0.0——管理器 ctor 初值未证 W-⑤）。
+    /// 折叠域读（+0x4cc MinY/+0x4d0 MinX/+0x4d4 MaxY/+0x4d8 MaxX——布局钉定
+    /// E-0211x）：显式输入 `camera_bound_folds` 优先；`SetCameraBounds` 运行期
+    /// 折叠在档（E-0213 `FUN_6f345420`＋E-0211v `FUN_6f347ae0`/`FUN_6f347b80`
+    /// 变换链定谳，R419 消费）→ 边界在档时返折叠四值；两者缺席=0.0（管理器
+    /// ctor 初值未证 W-⑤ 维持）。
     pub(super) fn camera_fold(&self, idx: usize) -> f32 {
-        self.camera_bound_folds.map(|f| f[idx]).unwrap_or(0.0)
+        if let Some(f) = self.camera_bound_folds.map(|f| f[idx]) {
+            return f;
+        }
+        match (idx, self.camera_fog.camera.boundary) {
+            (0, Some(b)) => b.y_min,
+            (1, Some(b)) => b.x_min,
+            (2, Some(b)) => b.y_max,
+            (3, Some(b)) => b.x_max,
+            _ => 0.0,
+        }
     }
 
     /// rect 四读（E-0245 事实面C：+0x24 minY/+0x28 minX/+0x2c maxY/+0x30

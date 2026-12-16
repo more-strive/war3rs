@@ -510,6 +510,57 @@ impl CameraState {
         });
     }
 
+    /// `SetCameraBounds` 折叠核（E-0213 `FUN_6f345420` 体级＋E-0211v
+    /// `FUN_6f347ae0`/`FUN_6f347b80` 变换链定谳；2026-12-16 OPENING-A 消费）。
+    /// 四角 `corners`＝native 8 参序 `(x0,y0,x1,y1,x2,y2,x3,y3)`，各经
+    /// `FUN_6f347ae0`（SetCameraBounds 路 param_4==1→偏移 (0,0)）：
+    /// `out=(m[3]*y + x*m[0] + m[6], m[4]*y + m[1]*x + m[7])`，矩阵＝
+    /// `FUN_6f347b80` 运行期角度矩阵＝`FUN_6f1a93f0(π/2−wrap(rotation),1)`
+    /// 列主序（`DAT_6fb696f8=π/2`；读侧 `FUN_6f045740` 严格回卷）；随后以首角
+    /// 初始化、逐角 min/max 折叠（E-0213 do-while 同形），写 `+0x4cc=min_y/
+    /// +0x4d0=min_x/+0x4d4=max_y/+0x4d8=max_x`（=边界四界）。缺省 rotation=90°
+    /// （a=0）→恒等变换（DotA v6.83d main 唯一一处 SetCameraBounds 即此形，
+    /// 四 margin 默认 0 → x∈[-7552,7552]、y∈[-7936,7424]）。**变换块
+    /// +0x528..+0x568 与逆角 +0x4dc..（`FUN_6f341a70` 段 A/B 消费）产品未建模
+    /// ＝沿留**（钳制轴=世界轴承载，rotation≡90° 时位级同形；非恒等旋转的
+    /// 边界钳制=沿留）。
+    pub fn apply_bounds_corners(&mut self, corners: [f32; 8]) {
+        let a = std::f32::consts::FRAC_PI_2 - wrap_angle_0_2pi(self.fields[5]);
+        let m = super::noise::axis_angle_z_matrix(a);
+        // 首角初始化＋逐角折叠（FUN_6f345420 do-while 同形：min 用 `<=` 慢于
+        // 当前值才替换＝NaN 角不进入，max 用 `当前值 <= 角` 同形）。
+        let (x0, y0) = (corners[0], corners[1]);
+        let u0 = m[3] * y0 + x0 * m[0] + m[6];
+        let v0 = m[4] * y0 + m[1] * x0 + m[7];
+        let mut min_x = u0;
+        let mut max_x = u0;
+        let mut min_y = v0;
+        let mut max_y = v0;
+        for c in corners.chunks_exact(2).skip(1) {
+            let (x, y) = (c[0], c[1]);
+            let u = m[3] * y + x * m[0] + m[6];
+            let v = m[4] * y + m[1] * x + m[7];
+            if u <= min_x {
+                min_x = u;
+            }
+            if max_x <= u {
+                max_x = u;
+            }
+            if v <= min_y {
+                min_y = v;
+            }
+            if max_y <= v {
+                max_y = v;
+            }
+        }
+        self.boundary = Some(CameraBoundary {
+            x_min: min_x,
+            x_max: max_x,
+            y_min: min_y,
+            y_max: max_y,
+        });
+    }
+
     /// `StopCamera`（`0x6f1f81d0`→`FUN_6f346a60(1)`，A6.1）：取消 pan ＋ 全部 10 字段补间（0..9）。
     pub fn stop_camera(&mut self) {
         self.pan_cancel_count += 1;
