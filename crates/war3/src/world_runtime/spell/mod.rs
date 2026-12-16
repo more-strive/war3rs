@@ -26,7 +26,8 @@
 //! - [`effect`]（S12＋U-S20 首批）：`vt+0x394` 通用提交门、`vt+0x3c0` 四路派发与代表 4CC 表；
 //!   目标类判定 `0x6f5c5210`、神圣之光体 `0x6f5b9fc0`；子模块 [`effect::aoe_scan`]（AOE 扫圆核
 //!   `0x6f56a7f0`＋逐目标回调 `0x6f573b10`）与 [`effect::missile_hit`]（雷击弹体命中体
-//!   `0x6f56b690`）＝E-0169 增补九/十共享核；
+//!   `0x6f56b690`）＝E-0169 增补九/十共享核；子模块 [`effect::terrain_sample`]（地形高度
+//!   采样器 `0x6f634b40`＝Q3 表 `AEbl` 行所引核，E-0264 增补十三⑦）＝U-S20 续批；
 //! - [`order_getters`]（S14）：六名订单事件取值器（双键门）；
 //! - [`skill`]（S15）：`AbilityId`/`AbilityId2String`/`GetLearnedSkill(Level)`/
 //!   `UnitModifySkillPoints` 六门；
@@ -40,8 +41,10 @@
 //! - `U-S18`：`vt+0x398`/`vt+0x388` 的逐类覆盖未展开；
 //! - `U-S20`：46 个 `vt+0x3c0` 直接覆盖类的效果体、`vt+0x418/41c/420/424/428`
 //!   逐类落地——**首批已落**（[`effect`] 目标类判定＋神圣之光体＋三个共享核，2026-12-17
-//!   DOTA-SPECEFF-W），余量未展开：多数类在库仅注记级、46 类完整清单零登记；逐类闭合
-//!   状态与证据缺口见 `.zcode/plans/dota-speceff-w-20261217.md`；
+//!   DOTA-SPECEFF-W），续批落 [`effect::terrain_sample`]（`AEbl` 行所引核，2026-12-17
+//!   DOTA-SPECEFF3-W）；余量未展开：其余类在库仅槽址钉＋注记级（零体级转录）、46 类完整
+//!   清单零登记；逐类闭合状态与证据缺口见 `.zcode/plans/dota-speceff-w-20261217.md`
+//!   （首批）与 `.zcode/plans/dota-speceff3-w-20261217.md`（续批复核）；
 //! - `U-S21`：句柄解引用链 `0x6f248370`/`0x6f6693c0` 与 `vt+0x180` 逐类吸收体未展开。
 
 pub mod ability;

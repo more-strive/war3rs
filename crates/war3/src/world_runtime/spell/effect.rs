@@ -31,6 +31,11 @@
 //! - 子模块 [`aoe_scan`]（扫圆核 `0x6f56a7f0`＋逐目标回调 `0x6f573b10`）与
 //!   [`missile_hit`]（雷击弹体命中/终局处理 `0x6f56b690`）＝E-0169 增补九/十全转录的
 //!   三个共享核（转录级，零执行向量）。
+//! - **U-S20 续批消费（2026-12-17，DOTA-SPECEFF3-W）**：子模块 [`terrain_sample`]（地形高度
+//!   采样器 `0x6f634b40`＝Q3 表 `AEbl` 行所引核，E-0264 增补十三⑦体级登记；幻术位门复用
+//!   `motion_cluster::flush_div32` 单源，转录级零执行向量）。其余未落类在库只有槽址钉与
+//!   注记串（零体级转录、零执行向量），逐类闭合状态与证据缺口见
+//!   `.zcode/plans/dota-speceff3-w-20261217.md`。
 //!
 //! **消费勘正（登记于 `docs/evidence/e0310.md` 消费注记三，取证原文不翻）**：
 //! 1. 旧 [`holy_bolt_apply`] 的「非亡灵全额、无旗」支无证据且与 V36 相抵——V36 真字节
@@ -41,11 +46,14 @@
 //!    即位 13／位 18，不属 flags 域；[`EffectOp::Damage`] 字段随之更名 `dt_bitmask`。
 //!
 //! **显式边界**：46 个 `vt+0x3c0` 直接覆盖类的各自效果体、以及 `vt+0x418/41c/420/424/428`
-//! 的逐类落地仍未展开（本模块承载派发骨架、代表表与上述首批闭合面，`U-S20`）；逐类
-//! 闭合状态与证据缺口见 `.zcode/plans/dota-speceff-w-20261217.md`。
+//! 的逐类落地仍未展开（本模块承载派发骨架、代表表与上述首批闭合面，`U-S20`；续批落
+//! [`terrain_sample`] 一核）；逐类闭合状态与证据缺口见
+//! `.zcode/plans/dota-speceff-w-20261217.md`（首批）与
+//! `.zcode/plans/dota-speceff3-w-20261217.md`（续批复核）。
 
 pub mod aoe_scan;
 pub mod missile_hit;
+pub mod terrain_sample;
 
 use super::data::{AbilityDefData, DEF_LEVEL_STRIDE};
 
