@@ -1,0 +1,14 @@
+RENDER-MTX5-EV render-mtx5-ev.txt（worldrender 台账 w44 第 128 轮·e0302 域件）
+S1 件① vt 0x6f964634 类型身份＝CBaseManaged（TManaged<X> 独立根基类·无基类）
+  COL 0x6fa74100 {0,0,0,pTD 0x6fb81818,pSub 0x6fa74114}·TD .?AVCBaseManaged@@·vt 槽界 3 {f0 Detach 35 条, f1/f2 空桩 ret 4}·CHD n=1 BCA[0] 指自身＝无基类；e0231 普查行 s17/s18/s19（+0x44/48/4c）对短 vt 越尾错位读数辨析（非勘误）
+
+S2 RTTI 层级全谱（CHD n@+8·pBCA 指针数组@+12·BCA{pTD@0,nb@4,mdisp@8,pdisp@c}）
+  管理支＝CBaseManaged（无基）→TManaged<M/H/C3Vector/C33Matrix/CImVector>（各 n=2）→CTime（n=3 : TManaged<M> : CBaseManaged·f3=0x6f184c00 与 TManaged<M> 共享）｜容器支＝CHandleObject→CDataMgr（n=2）→CSprite→CSpriteMini_/CSpriteUber_（各 n=4）→TAllocatedHandleObjectLeaf<CSpriteUber_,$0IA@>/<CSpriteMini_,$0BAA@@>（各 n=5）｜e0313 记录九槽身份全谱＝slot0=CTime slot1=TManaged<C3Vector> slot2=TManaged<M> slot3=TManaged<C3Vector> slot4=TManaged<C33Matrix> slot5=TManaged<CImVector> slot6=TManaged<H> slot7=TManaged<M> slot8=TManaged<H>
+
+S3 f0 降级写站族全谱（mov dword ptr [esi], 0x6f964634＝字节 c7063446966f）
+  管理支 7 体恰每体一站 {0x6f181d37/0x6f181b77/0x6f181b17/0x6f181e87/0x6f181c37/0x6f181bd7/0x6f181c97}＝MSVC 基类析构序（base dtor 先写基 vt）；容器支 CDataMgr/CSpriteMini_/TAlloc×2 0x30 窗零检出（CSpriteUber_ f0 0x40 窗命中 0x6f181e87＝窗越界滑入 CTime f0 体＝假命中·真流验证先例再证）
+
+S4 件④ caller 面＝克隆工厂 11 call 站＋新后继体 FUN_6f785be0＋FUN_6f783f00 零引用薄包装
+  克隆工厂 FUN_6f785b30 11 call 站全表（R126 三站 0x6f785b67/0x6f785b70/0x6f785bd4 复钉·extent 64 条 [..0x6f785bdf)＋int3 垫＝R126 对合）｜新后继体 FUN_6f785be0 49 条＝同款门旗 [ecx+0x54]&0x80 选择遍历源＋[esi+0xb8] 旗链 {4,2,8,1} 完整性检查/旗汇总体（业务名沿留）·caller 恰 2 {0x6f774a1e,0x6f774bd1} （0x6f77 宿主域·查库零命中＝宿主名沿留）｜0x6f788210/0x6f788270 caller 面各恰 2 站 {克隆工厂, 后继体}·imm32 三节零｜FUN_6f783f00 零引用双通道＝FUN_6f7841e0 同形无活调用保留体（{pBase,count} 二元组展开→enc410）
+
+PASS 79/79
