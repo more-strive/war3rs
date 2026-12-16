@@ -14,6 +14,9 @@
 //!   （首行算式勘正：FUN_6f291b10=使能门→(int)cur→si≥total 归 0→钳
 //!   (int)max→max−si；E-0277④ 正向钳制形旧读撤销——2026-12-16
 //!   MENU-SCROLLROW-W first_visible_row 签名改造，lib 单测复核锚）。
+//!   ＋2026-12-16 MENU-SYNCW-W：`ListScrollState::sync_window` 两附加支删支
+//!   对齐（R431 沿留②；raw e277e `FUN_6f28e690` L46-L79 引擎真形，lib 向量
+//!   复核锚镜像）。
 
 mod common;
 
@@ -176,6 +179,33 @@ fn listscroll_anchors() {
         SetSelectedOutcome::SetNotified(6)
     );
     assert_eq!(sel.lazy_resolve(), Some(1));
+
+    // R431 沿留② sync_window 删支对齐锚（2026-12-16 MENU-SYNCW-W；raw e277e
+    // `FUN_6f28e690` L46-L79 引擎真形：hidden 支门仅 `total>visible`（L48）；
+    // active 支 preserve 支后无 else 写侧钳制（L66-79））。lib 判别向量镜像在
+    // `glue::scroll` 单测 `sync_window_aligns_engine_true_form`。
+    let mut s = war3::glue::scroll::ListScrollState::new();
+    s.sync_window(25, 0);
+    assert_eq!(
+        (s.max, s.cur, s.visible),
+        (25.0, 25.0, true),
+        "hidden 支退化域：无 visible>0 守卫（raw L48）"
+    );
+    let mut s = war3::glue::scroll::ListScrollState::new();
+    s.sync_window(25, 15);
+    s.set_value(9.0, false);
+    s.sync_window(22, 15);
+    assert_eq!(
+        (s.max, s.cur),
+        (7.0, 6.0),
+        "active preserve 平移支（raw L69-77 同形）"
+    );
+    s.sync_window(19, 15);
+    assert_eq!(
+        (s.max, s.cur, s.first_visible()),
+        (4.0, 6.0, 0),
+        "active 支 stale cur：无 else 写侧钳制·读侧承载（raw L66-79）"
+    );
 }
 
 /// evtrt 屏 19/20 dispatch 接线（E-0277② D1 收口刀·2026-11-18 第 2 轮）。

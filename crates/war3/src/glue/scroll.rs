@@ -83,14 +83,21 @@ impl ListScrollState {
         (clamped, fire)
     }
 
-    /// 槽 71 行窗口布流（`0x6f28e719..0x6f28e868`）：按 `(total_rows, visible_rows)`
+    /// 槽 71 行窗口布流的滚动条同步段（`0x6f28e719..0x6f28e868`；raw e277e
+    /// `FUN_6f28e690` L46-L79 全体伪码在档）：按 `(total_rows, visible_rows)`
     /// 更新滚动条显隐与 `max = (total - visible) as f32`。
+    /// 引擎真形（2026-12-16 MENU-SYNCW-W 删支对齐消费＝R431 沿留②）：
+    /// - hidden 支门＝仅 `total > visible`（raw L48；无 `visible > 0` 守卫，
+    ///   `visible == 0` 退化域引擎照样 `max = total`、置位 `cur` 并显示）；
+    /// - active 支 max 变更后仅 `[+0x21c]` preserve 平移支（raw L66-L79 无
+    ///   `else`）——超域 `cur` 不做写侧钳制，由 `first_visible` 读侧
+    ///   `si > (int)max → si = (int)max`（E-0322④）承载。
     pub fn sync_window(&mut self, total_rows: usize, visible_rows: usize) {
         self.total_rows = total_rows;
         self.visible_rows = visible_rows;
 
         if !self.is_active() {
-            if total_rows > visible_rows && visible_rows > 0 {
+            if total_rows > visible_rows {
                 let new_max = (total_rows - visible_rows) as f32;
                 self.max = new_max;
                 self.set_value(new_max, false);
@@ -100,6 +107,9 @@ impl ListScrollState {
         }
 
         if total_rows <= visible_rows || visible_rows == 0 {
+            // 注：`|| visible_rows == 0` 为遗留附加子句，引擎 hide 门（raw L61
+            // `visible < total` 及其 else）无此条款；visible==0 退化域对齐归同域
+            // 下一刀（菜单台账 R434 沿留登记，本刀不落码）。
             let top = self.max;
             self.set_value(top, false);
             self.visible = false;
@@ -115,8 +125,6 @@ impl ListScrollState {
                 let target = if shifted > new_max { new_max } else { shifted };
                 self.preserve_top_on_resize = false;
                 self.set_value(target, false);
-            } else if self.cur > new_max {
-                self.set_value(new_max, false);
             }
         }
     }
@@ -242,5 +250,41 @@ mod tests {
         let last = s.scroll_to_bottom_and_select_last();
         assert_eq!(last, Some(24));
         assert_eq!((s.cur, s.first_visible()), (0.0, 10));
+    }
+
+    /// R431 沿留② 删支对齐（2026-12-16 MENU-SYNCW-W）：`sync_window` 两附加支
+    /// 按引擎真形撤除（raw e277e `FUN_6f28e690` L46-L79 全体伪码在档）。
+    #[test]
+    fn sync_window_aligns_engine_true_form() {
+        // hidden 支退化域（raw L47-54 门=仅 visible<total，无 visible>0 守卫）：
+        // visible==0 时引擎照样 max=total、cur=total、显示——行走查界为
+        // visible=0（raw L108 `uVar8 < uVar7`），退化首行值不被行走查消费。
+        let mut s = ListScrollState::new();
+        s.sync_window(25, 0);
+        assert_eq!((s.max, s.cur, s.visible), (25.0, 25.0, true));
+        assert_eq!(
+            s.first_visible(),
+            25,
+            "退化域引擎真形（读侧 si>=total→si=0）"
+        );
+
+        // active 支 stale cur（raw L66-79 无 else 写侧钳制）：默认态首轮 sync 走
+        // hidden 支（→show，preserve 未消费），第二轮 sync 才进 active 平移支
+        // （raw L69-77 同形）；preserve 消费后再收缩，引擎不写侧钳 cur，由
+        // first_visible 读侧 `si > (int)max → si = (int)max`（E-0322④）钳出。
+        let mut s = ListScrollState::new();
+        s.sync_window(25, 15);
+        assert!(s.is_active());
+        s.set_value(9.0, false);
+        s.sync_window(22, 15);
+        assert_eq!(
+            (s.max, s.cur),
+            (7.0, 6.0),
+            "preserve 平移支（raw L69-77：shifted=(7-10)+9=6）"
+        );
+        s.sync_window(19, 15);
+        assert_eq!(s.max, 4.0);
+        assert_eq!(s.cur, 6.0, "引擎真形：max 变更后无 else 写侧钳制");
+        assert_eq!(s.first_visible(), 0, "读侧钳制承载（E-0322④）");
     }
 }
