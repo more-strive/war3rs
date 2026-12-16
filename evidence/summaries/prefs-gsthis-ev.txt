@@ -1,0 +1,44 @@
+# PREFS-GSTHIS-EV（e0287 增补 U·menu 台账 R426·2026-12-16）零桥字节钉摘要
+# 面：FUN_6f2998f0 this 来源链定谳＝E8 单呼 FUN_6f29a520→this=CTeamSetup（R414 +0x16c 行界 join＋指针槽 [edi+0x1f8]/[ebx+0x2e4] 解引用）＋体内 ebx=FUN_6f2821e0()=NGS（体头直取）＝勘误候选⑫成立闭合（GS=NGS 同对象·带实例=核/NGS/栈装载集三实例·R423「第四实例」翻案成立）＋R423 既档勘误（0x6f2c32be REBUILD 宿主=NGS）＋[核+0]=vftable 指针域（次件闭合）
+
+## §0 目标身份锚
+  [PASS] S0.war3_sha：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] S0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 FUN_6f2998f0 E8 caller 恰 1 站（单呼链）
+  [PASS] S1.solo：E8 caller 恰 1 站 0x6f29a5b7∈FUN_6f29a520（实得 ['0x6f29a5b7']）
+  [PASS] S1.inbody：站 0x6f29a5b7 落于 FUN_6f29a520 体界 [0x6f29a520,0x6f29a638)
+
+## §2 FUN_6f2998f0 头部宿主辨析＝edi=this(CTeamSetup)＋ebx=NGS
+  [PASS] S2.this_edi：站 0x6f29991e mov edi,ecx＝this→edi（CTeamSetup·§3 域族）
+  [PASS] S2.ngs_get：站 0x6f299926 call FUN_6f2821e0＝NGS getter（体头直取）
+  [PASS] S2.ngs_ebx：站 0x6f29992b mov ebx,eax＝**ebx=NGS（非 this·R425 旧读法订正主钉）**
+  [PASS] S2.null_gate：test ebx,ebx; jne 过门＝NGS 空判（空→0x6f299f21 失败出口）
+  [PASS] S2.this_vt：mov edx,[edi+0xb4]→call [edx+0x10]＝this 域虚调（CTeamSetup +0xb4 槽）
+
+## §3 this=CTeamSetup 域族（FUN_6f29a520 流水线站）
+  [PASS] S3.cmp_16c：站 0x6f29a565 cmp dword [edi+0x16c],ebx; je＝**CTeamSetup 行界 vs NGS 带记录数比对（R414 既档 [CTeamSetup+0x16c] 行界 join）**
+  [PASS] S3.lea_168：站 0x6f29a575 lea ecx,[edi+0x168]→FUN_6f29c370＝行项容器重建
+  [PASS] S3.mov_170：站 0x6f29a590 mov eax,[edi+0x170]→FUN_6f0909c0 逐行建＝行项数组
+  [PASS] S3.push_18c：站 0x6f29a5d0 push dword [edi+0x18c]＝刷新后传参
+  [PASS] S3.pipe：FUN_6f29a520 流水线＝getter→带基取址体→count getter（0x6f29a52d/0x6f29a551/0x6f29a55b）
+
+## §4 FUN_6f29a520 caller 恰 3 站（CTeamSetup 指针槽解引用）
+  [PASS] S4.callers：E8 caller 恰 3 站（实得 ['0x6f296ce0', '0x6f2bd223', '0x6f2c32d4']）
+  [PASS] S4.slot_1f8：站 0x6f2bd223 前 mov ecx,[edi+0x1f8]＝CTeamSetup 指针槽（R400 +0x1f0 族邻域）
+  [PASS] S4.slot_2e4：站 0x6f2c32d4 前 mov ecx,[ebx+0x2e4]＝CTeamSetup 指针槽（Play 面 0x6f2c3160 持槽）
+  [PASS] S4.thunk：站 0x6f296ce0∈5B thunk（call FUN_6f29a520; ret 4·紧跟前体无 CC 填充）＝E8 零站虚表通道
+
+## §5 R423 既档勘误＝站 0x6f2c32be REBUILD 宿主=NGS（三 caller 全 NGS 补强）
+  [PASS] S5.factory：站 0x6f2c32aa xor ecx,ecx→call FUN_6f281460＝NGS 工厂懒建
+  [PASS] S5.ngsget：站 0x6f2c32b1 call FUN_6f2821e0＝NGS getter
+  [PASS] S5.mov_ecx：站 0x6f2c32bc mov ecx,eax＝ECX=NGS
+  [PASS] S5.rebuild：站 0x6f2c32be call FUN_6f282b40＝REBUILD 宿主=NGS（勘误 R423「ECX=edi∈Play 面」读法·REBUILD 三 caller 全 NGS 补强）
+
+## §6 [核+0]＝vftable 指针域（顺延次件闭合）
+  [PASS] S6.ctor_vt：ctor 站 0x6f1bb127 mov dword [esi],0x6f965c60＝**写 [核+0]（R420 O1 join·[核+0]=vftable 指针域字节级）**
+  [PASS] S6.vt_d4：站 0x6f299d3c 组：mov eax,[esi]→mov ecx,esi→call [eax+0xd4]＝vt 槽虚调（vt+0xd4）
+  [PASS] S6.vt_d0：站 0x6f299db4 组：同形 call [eax+0xd0]＝vt 槽虚调（vt+0xd0）
+  [PASS] S6.vt_1c：站 0x6f299d8d/0x6f299ed2 组：mov eax,[esi]→mov ecx,esi→mov eax,[eax+0x1c]→call eax＝vt 槽 0x1c 虚调×2
+
+总计：26 PASS / 0 FAIL
