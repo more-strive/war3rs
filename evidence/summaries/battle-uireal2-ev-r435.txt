@@ -1,0 +1,65 @@
+[PASS] S0 基准哈希 = e04d1716603c075e…
+
+── S1 FUN_6f376020 全形（逐站平铺）──
+[PASS] S1 体=[0x6f376020,0x6f37616d) 333B/113 条·尾 c21800·无 SEH·E8 站 13＝019→6f1c3330 026→6f398520 03a→6f398950 055→6f0576f0 09f→6f359d40 0c1→6f276740 0c8→6f2762b0 0d0→6f358930 0de→6f272380 0e7→6f668890 0f5→6f668e40 101→6f34fc10 13a→6f3ae810
+
+── S2 FUN_6f375100 全形（逐站平铺）──
+[PASS] S2 体=[0x6f375100,0x6f375216) 278B/93 条·尾 c20c00·SEH 0x6f8dc420·E8 站 11＝02d→6f398520 044→6f1c3330 04c→6f2725e0 078→6f6687d0 09a→6f668890 0a8→6f668e40 0b2→6f34fc10 0be→6f3c3360 0cf→6f3c33e0 0da→6f398520 0e1→6f356ac0
+
+── S3 FUN_6f377960 全形（逐站平铺）──
+[PASS] S3 体=[0x6f377960,0x6f377a4f) 239B/81 条·尾 c21000·无 SEH·E8 站 14＝015→6f1c3330 022→6f398520 03e→6f398520 053→6f398950 075→6f359d40 088→6f276490 08f→6f276040 096→6f358930 0a2→6f272380 0ab→6f668890 0b9→6f668e40 0c3→6f34fc10 0d6→6f3b4e60 0dd→6f3599f0
+
+── S4 分派体 FUN_6f3752c0 码域逐站平铺（三臂调用站＋实参编组＋两级跳表）──
+[PASS] S4 门序＝bit0→FUN_6f375ea0（返 1 即返）→&0x280→FUN_6f376020（返 1 即返）→&0x18→FUN_6f375100（直返）→kind−2 两级跳表 {2,4,6,0x100}→FUN_6f377a50／0x20→FUN_6f377960／其余返 0；实参＝0x280 臂六栈参原样透传／0x18 臂 (arg2,arg3,arg4)／0x20 臂 (arg1,arg2,arg4,arg6)
+
+── S5 三臂 caller 全谱（零 E9/imm32）＋callee ret 形对合 ──
+[PASS] S5 三臂各恰 1 个 E8 站、全在 FUN_6f3752c0（核专属臂）；E9/imm32 全零；callee ret 形对合＝FUN_6f3ae810 ret 0x14↔5 push／FUN_6f3c33e0 ret 0x10↔4 push／FUN_6f398950·6f6687d0·6f356ac0 ret 8↔2／FUN_6f3c3360 尾跳薄壳→FUN_6f3c4390 ret 4↔1／FUN_6f3b4e60 ret 4↔1／FUN_6f1c3330 ret 4↔1／FUN_6f34fc10 ret 0xc↔显式 2 push＋遗留 1 槽
+
+── S6 常量槽 join（.rdata 订单 id 字面量槽）──
+[PASS] S6 [0x6fa4a684]=0x000d00c6（OrderId unroot·E-0310 Q4 静态表＝order_table.rs）全镜像恰 1 站 0x6f3779cc＝FUN_6f377960 cmp esi,[0x6fa4a684]；[0x6fa4a614]=0x000d0003（OrderId smart·E-0250 事实K 沿留⑬）全镜像 12 站 4 宿主＝FUN_6f1c7fe0×1／FUN_6f375810×3／FUN_6f376ef0×2／FUN_6f3770b0×6
+
+── S7 错误路径三臂同构＋FUN_6f398520 取器薄壳＋计数包裹对 ──
+[PASS] S7 错误路径三臂同构＝归属取器→push [owner+0x260]→种族取器（ret 无清理·槽遗留）→push 种族; push r→命令错误提示 ret 0xc（第三栈参＝遗留槽·无独立 push 站）；FUN_6f398520＝CGameUI 取器薄壳（尾跳 FUN_6f34f3a0(1,0) 惰建门·[0x6fbe6350]）
+
+── S7b 零档 callee 观察钉（FUN_6f3c3360 尾跳薄壳／FUN_6f6687d0 引用对链匹配体）──
+[PASS] S7b FUN_6f3c3360＝12B/5 条尾跳薄壳（this=[this+0xc]→FUN_6f3c4390·55B/18 条·ret 4）；FUN_6f6687d0＝177B/74 条·ret 8＝unit 引用对 [unit+0x1e0]&[unit+0x1dc]→FUN_6f044150 解析→链逐员 call [vt+0x21c](arg1)→命中→FUN_6f3f7ed0+[vt+0x1c]→is-a 原语 FUN_6f02fbf0→out（引用计数 inc [esi+4]）·未命中→out 清零释放
+
+── S8 容器语境面＝宿主体界＋查询类直调站窗口＋选集容器派生站 ──
+[PASS] S8 宿主 0x6f375810=[0x6f375810,0x6f375a54) 580B/183 条·SEH 0x6f8dc448
+[PASS] S8 宿主 0x6f3770b0=[0x6f3770b0,0x6f3773f7) 839B/268 条·SEH 0x6f8dc570
+[PASS] S8 宿主 0x6f3a1620=[0x6f3a1620,0x6f3a191c) 764B/253 条·SEH 0x6f8e06f0
+[PASS] S8 宿主 0x6f3a5e40=[0x6f3a5e40,0x6f3a6297) 1111B/367 条·SEH 0x6f8e0930
+[PASS] S8 宿主 0x6f376ef0=[0x6f376ef0,0x6f3770a1) 433B/136 条
+[PASS] S8 宿主 0x6f3a4af0=[0x6f3a4af0,0x6f3a4fde) 1262B/467 条
+[PASS] S8 宿主 0x6f3756a0=[0x6f3756a0,0x6f375808) 360B/150 条
+[PASS] S8 宿主 0x6f376d70=[0x6f376d70,0x6f376e3d) 205B/67 条
+[PASS] S8 宿主 0x6f377b90=[0x6f377b90,0x6f377c75) 229B/80 条
+[PASS] S8 宿主 0x6f377400=[0x6f377400,0x6f3775be) 446B/155 条
+[PASS] S8 宿主 0x6f39a0e0=[0x6f39a0e0,0x6f39a4b7) 983B/315 条·SEH 0x6f8e03f8
+
+── S8a FUN_6f376eb0 全形（逐站平铺）──
+[PASS] S8a 体=[0x6f376eb0,0x6f376ee9) 57B/19 条·尾 c20400·无 SEH·E8 站 2＝00f→6f3770b0 030→6f376ef0
+
+── S8b FUN_6f376e40 全形（逐站平铺）──
+[PASS] S8b 体=[0x6f376e40,0x6f376ea7) 103B/30 条·尾 c20400·无 SEH·E8 站 3＝026→6f376ef0 04c→6f398520 053→6f34daa0
+
+── S9 RTTI 容器身份（CSelectMode / CTargetMode vtable slot3）──
+[PASS] S9 vtable 0x6f98e0ec＝.?AVCSelectMode@@（vt+0xc=FUN_6f3756a0 slot3 事件路由器·.rdata 恰 1 站 0x6f98e0f8）／vtable 0x6f98be80＝.?AVCTargetMode@@（vt+0xc=FUN_6f3a09b0 slot3 事件跳表·.rdata 恰 1 站 0x6f98be8c）；slot9/slot10 与在档 join 对合
+
+── S5b 接棒补钉 caller 谱（发送体 FUN_6f3ae810／零档 callee／直读形 FUN_6f276040）──
+[PASS] S5b FUN_6f3ae810 E8 恰 3 站＝{0x6f37615a∈FUN_6f376020（本刀 0x280 臂）／0x6f3773c0∈FUN_6f3770b0（四直调容器之一）／0x6f3a1bbd∈FUN_6f3a1aa0（R394 ④ 掉落单模式在档）}；FUN_6f6687d0 恰 1 站 0x6f375178（0x18 臂专属）／FUN_6f3c3360 恰 1 站 0x6f3751be（0x18 臂专属）／FUN_6f3c4390 仅 E9 0x6f3c3367（薄壳专属）／FUN_6f276040 E8 恰 4 站＝{FUN_6f375ea0 0x6f375f6b／FUN_6f377960 0x6f3779ef／FUN_6f377a50 0x6f377af0／薄壳 FUN_6f37ced0 0x6f37ceeb}；六体 E9/imm32 全零
+
+── S6b 订单名表 join（ORDER_TABLE 机械解析·E-0310 Q4 静态表）──
+[PASS] S6b [0x6fa4a684]=0xd00c6→unroot（order_table.rs 静态表唯一对）；0x6fa4a610 邻表六槽名＝{0xd004f unload／0xd0003 表外（smart·e0250:1488 单独注册 join）／0xd0020 表外（名未证）／0xd001a build／0xd001b humanbuild／0xd001c orcbuild}
+
+── S8d FUN_6f3756a0 全形（逐站平铺）──
+[PASS] S8d 体=[0x6f3756a0,0x6f375808) 360B/150 条·尾 c20400·无 SEH·E8 站 16＝008→6f30df40 046→6f3a0250 053→6f376d70 060→6f375500 080→6f377c80 08d→6f376170 09a→6f375220 0ae→6f375ca0 0bb→6f377cf0 0e6→6f3775c0 0f3→6f375a60 100→6f377400 10d→6f375810 11a→6f377b90 127→6f376360 13f→6f376c60
+[PASS] S8d 路由全表＝前置门 FUN_6f30df40(0) 返 al==0xff 才分发（否则返 1）；事件 id=[arg1+8]＝{0x10064→FUN_6f376d70／0x30064→FUN_6f375500／0x30065→FUN_6f376170／0x30066→FUN_6f377c80／0x30067→FUN_6f375220／0x50065→FUN_6f375ca0／0x5006e→FUN_6f377cf0／0x40060064→FUN_6f376360／0x40060066→FUN_6f376c60／0x1a0064..0x1a0068 跳表→{FUN_6f377400,FUN_6f375810,FUN_6f3775c0,FUN_6f375a60,FUN_6f377b90}／其余→缺省臂 FUN_6f3a0250}＝**FUN_6f375810＝0x1a0065 臂**＝e0335:45「0x40060064 站→FUN_6f375ca0」读法与字节相抵（FUN_6f375ca0←0x50065 臂·勘正候选）
+
+── S8e FUN_6f39a0e0 语境（[CGameUI+0x210]/[+0x214] 双帧校验·分派核站＋FUN_6f3770b0 站）──
+[PASS] S8e FUN_6f39a0e0（983B/315 条·SEH 0x6f8e03f8）＝[this+0x17c] 门→rec 句柄解出＋lga+ 门＋[rec+0x5c]&0x100 门→[CGameUI+0x210]/[+0x214] 双帧经 FUN_6f350bb0 校验→+0x210 帧有效：byte[rec+0x20]&1→错误码 0xa9/0xaa 支／arg2≠0→FUN_6f3a62a0(帧,rec,arg2,0)／否则刷新支；+0x210 帧空支：arg2==4∧byte[rec+0x20]&1==0→**FUN_6f3770b0(ecx=[CGameUI+0x214] 帧; rec,0)＝该容器本站 this＝[CGameUI+0x214] 帧对象**（另一入口 FUN_6f376eb0 不设 ecx）
+
+── S10 标注依据钉（读法所依 callee 字节面）──
+[PASS] S10 读法所依 callee 字节面 15 钉
+
+总计：732 PASS / 0 FAIL
