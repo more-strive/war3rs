@@ -1,0 +1,100 @@
+[PASS] S0 Game.dll sha256 门 e04d1716603c075e…0c3a
+== S1 按钮覆写带两 helper 体级 ==
+[PASS] FUN_6f34f820 头 16B（SEH 0x6f8da0a1） @0x6f34f820
+[PASS] FUN_6f34f820 cookie 0x6fb6a774 读站 @0x6f34f835
+[PASS] FUN_6f34f820 分配序 push0·tag0x18ee·模板 0x6f98c4f8 @0x6f34f851
+[PASS] FUN_6f34f820 分配 0x180→0x6f120628 站 0x6f34f862 @0x6f34f85d
+[PASS] FUN_6f34f820 ctor FUN_6f384770 站 0x6f34f87e @0x6f34f87e
+[PASS] FUN_6f34f820 写 [esi+0x1c8] @0x6f34f887
+[PASS] FUN_6f34f820 尾 ret @0x6f34f8a2 @0x6f34f8a2
+[PASS] FUN_6f34f8b0 头 16B（SEH 0x6f8da0d1） @0x6f34f8b0
+[PASS] FUN_6f34f8b0 门 cmp [esi+0x1cc],0 @0x6f34f8d8
+[PASS] FUN_6f34f8b0 分配 0x188·模板 0x6f98c4f8·tag 0x18f6→0x6f120628 站 0x6f34f8f2 @0x6f34f8e1
+[PASS] FUN_6f34f8b0 ctor ctx=[esi+0x428] 读 @0x6f34f90a
+[PASS] FUN_6f34f8b0 ctor FUN_6f384d50 站 0x6f34f912 @0x6f34f912
+[PASS] FUN_6f34f8b0 常数 0x3e266666（f32≈0.17） @0x6f34f933
+[PASS] FUN_6f34f8b0 FUN_6f0bd8a0 站 0x6f34f948 @0x6f34f948
+[PASS] FUN_6f34f8b0 写 [esi+0x1cc] @0x6f34f929
+[PASS] FUN_6f34f8b0 尾 ret @0x6f34f962 @0x6f34f962
+== S2 带体谱 [0x6f3a2160,0x6f3a2a50) ==
+[PASS] FUN_6f3a2160 头 558b／尾+257B=cc（extent 257B 形钉）
+[PASS] FUN_6f3a2270 头 568b／尾+27B=cc（extent 27B 形钉）
+[PASS] FUN_6f3a2290 头 568b／尾+52B=cc（extent 52B 形钉）
+[PASS] FUN_6f3a22d0 头 558b／尾+282B=cc（extent 282B 形钉）
+[PASS] FUN_6f3a23f0 头 5357／尾+110B=cc（extent 110B 形钉）
+[PASS] FUN_6f3a2460 头 568b／尾+97B=cc（extent 97B 形钉）
+[PASS] FUN_6f3a24d0 头 558b／尾+361B=cc（extent 361B 形钉）
+[PASS] FUN_6f3a2640 头 558b／尾+541B=cc（extent 541B 形钉）
+[PASS] FUN_6f3a2860 头 568b／尾+147B=cc（extent 147B 形钉）
+[PASS] FUN_6f3a2900 头 568b／尾+106B=cc（extent 106B 形钉）
+[PASS] FUN_6f3a2970 头 568b／尾+77B=cc（extent 77B 形钉）
+[PASS] FUN_6f3a29c0 头 568b／尾+78B=cc（extent 78B 形钉）
+[PASS] FUN_6f3a2a10 头 568b／尾+58B=cc（extent 58B 形钉）
+[PASS] CCommandButton slot23 thunk 尾站 jmp→0x6f3b5010 @0x6f3a2284 @0x6f3a2284
+[PASS] band 头序言形
+[PASS] 带 13 体 E8 69 站零指向带内＝虚表派发负（站级）
+== S3 slot23/24 归槽（9 表·RTTI 名链）==
+[PASS] 表 6f98f148 COL 指针 6fa87ff8
+[PASS] 表 6f98f148 TD 名 .?AVCBuffIndicator@@
+[PASS] 表 6f98f148 slot23 = FUN_6f3a2160
+[PASS] 表 6f98f148 slot24 = FUN_6f3a2860
+[PASS] 表 6f98f628 COL 指针 6fa881f4
+[PASS] 表 6f98f628 TD 名 .?AVCTrainableButton@@
+[PASS] 表 6f98f628 slot23 = FUN_6f3a2640
+[PASS] 表 6f98f628 slot24 = FUN_6f3a2a50
+[PASS] 表 6f98f6a8 COL 指针 6fa88294
+[PASS] 表 6f98f6a8 TD 名 .?AVCCommandButton@@
+[PASS] 表 6f98f6a8 slot23 = FUN_6f3a2270
+[PASS] 表 6f98f6a8 slot24 = FUN_6f3a2900
+[PASS] 表 6f990e44 COL 指针 6fa88844
+[PASS] 表 6f990e44 TD 名 .?AVCHeroBarButton@@
+[PASS] 表 6f990e44 slot23 = FUN_6f3a2270
+[PASS] 表 6f990e44 slot24 = FUN_6f3a2900
+[PASS] 表 6f991010 COL 指针 6fa888f4
+[PASS] 表 6f991010 TD 名 .?AVCHeroLevelBar@@
+[PASS] 表 6f991010 slot23 = FUN_6f3a2290
+[PASS] 表 6f9911ec COL 指针 6fa889a0
+[PASS] 表 6f9911ec TD 名 .?AVCIconCover@@
+[PASS] 表 6f9911ec slot23 = FUN_6f3a22d0
+[PASS] 表 6f993abc COL 指针 6fa89408
+[PASS] 表 6f993abc TD 名 .?AVCReplayButton@@
+[PASS] 表 6f993abc slot23 = FUN_6f3a23f0
+[PASS] 表 6f993abc slot24 = FUN_6f3a2970
+[PASS] 表 6f993dc8 COL 指针 6fa89460
+[PASS] 表 6f993dc8 TD 名 .?AVCResourceCover@@
+[PASS] 表 6f993dc8 slot23 = FUN_6f3a2460
+[PASS] 表 6f993dc8 slot24 = FUN_6f3a29c0
+[PASS] 表 6f994510 COL 指针 6fa89634
+[PASS] 表 6f994510 TD 名 .?AVCTimeCover@@
+[PASS] 表 6f994510 slot34 = FUN_6f3a24d0
+[PASS] 表 6f994510 slot35 = FUN_6f3a2a10
+== S4 FUN_6f3655d0 总控站谱抽样 ==
+[PASS] 总控 TRef 型签门 FUN_6f02fbf0 站 0x6f3661a3 @0x6f3661a3
+[PASS] 总控 句柄解析 FUN_6f037350 站 0x6f3693e7 @0x6f3693e7
+[PASS] 总控 虚调 [eax] 站 0x6f366204 @0x6f366204
+[PASS] 总控 虚调 [edx+0xd0] 站 0x6f367a52 @0x6f367a52
+[PASS] 总控 E8 790 站零指向 band 9 函数＝band 非总控直调负
+== S5 负结论 ==
+[PASS] [0x6f360000,0x6f3d0000) 带 slot23/24 形站 = 3（恰 3·宿主类身份沿留）
+[PASS] UI 带站 0x6f364dac 形字节 ff505c 在档
+[PASS] UI 带站 0x6f36ff15 形字节 ff505c 在档
+[PASS] UI 带站 0x6f3c649b 形字节 ff505c 在档
+[PASS] imm32 0x6fb8e188（CCommandBar TD）全 .text 零引用
+[PASS] imm32 0x6fa876a8（CBCD1）全 .text 零引用
+[PASS] imm32 0x6fa876d4（CBCD2）全 .text 零引用
+[PASS] imm32 0x6fb8e1a4（CInventoryBar TD）全 .text 零引用
+[PASS] CGameUI ctor 尾 ret 序 0x6f34b784..7 @0x6f34b784
+[PASS] CGameUI ctor 尾界 [6f349fa0,6f34b788) 6120B（尾+cc） @0x6f34b788
+[PASS] CGameUI ctor 后继体头 @0x6f34b790 @0x6f34b790
+[PASS] CGameUI ctor +0xf1/f2/f7/f8 disp8 形站 = 0（零站负）
+== S6 驱动站候选（沿留面）==
+[PASS] FUN_6f3d7740 头 8B（push esi;mov esi,ecx;mov eax,[esi+0x78];lea..） @0x6f3d7740
+[PASS] FUN_6f3d7740 句柄解析 FUN_6f044150 站 0x6f3d7750 @0x6f3d7750
+[PASS] FUN_6f3d7740 mov edx,[eax];mov ecx,eax;call [edx+0x5c] @0x6f3d7759
+[PASS] FUN_6f3d7740 尾 jmp 0x6f3d7530 @0x6f3d7763
+[PASS] FUN_6f3d7740 序言 push esi
+[PASS] 0x6f3e9766 同形站（mov edx,[eax];call [edx+0x5c] @0x6f3e9766） @0x6f3e9762
+
+SUMMARY PASS=90 FAIL=0 TOTAL=90
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-CMDBAND-EV 零桥 capstone 探针（R421）
