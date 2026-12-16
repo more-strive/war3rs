@@ -1,0 +1,14 @@
+probe_render_mtx8_ev.py — RENDER-MTX8-EV 零桥探针（w44 第 134 轮）
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+storm sha256 f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb
+S1-S8 resolve family x8 = slot append allocator 23insns each {count/base/stride}: atch 5c/58/e4 bone 4c/48/c8 pre2 6c/68/1a8 prem 64/60/188 evts 84/80/dc help 44/40/c4 lite 54/50/188 ribb 74/70/16c; count++ then slot=base+n*stride; slot==0 ret0; slot+ac=n; Storm!501(slot+58,rec,0x50); ret slot; no capacity gate
+S9 family scan head-signature exact 8 + tail-signature exact 8
+S10 census 8 targets e8x9 (0x6f785cb0 x2 @6f77543c/6f7754b0) e9x0 imm32x0
+S11 thunk 6f120634=jmp[6f94e680]=0x800001f5 Storm!501; neighbor 6f12062e=[6f94e67c]=0x80000195 #405; Storm#501@1503a6c0 [6c0,80a) ret 0xc x6
+S12 cc pads x9 + e0303 neighbour FUN_6f785db0 11insns [db0,dd4) caller 6f7767ea
+S13 attach 6f775b60 61insns [6f775b60,6f775bf5) ret0x14 register->flagmap->gate[target+1c]->3 track mounts ret1
+S14 register 6f786040 48insns ret0xc x3 {count 2c, table 28, result+a8=id}; flagmap 6f775d10 30insns; wrappers 6f786380/340/360 10insns ret0xc -> 6f780970(+4)/6f780770(+20)/6f780870(+3c); three targets 96insns ret0xc each
+S15 error strings: Object "%s" has an ID (%d) that exceeds the number of objects (%d) | Object "%s" has a duplicate object ID %d
+S16 census attach e8x9 e9x0 imm32x0; five callees e8x1 each imm32x0; three targets e8 {4,2,2} sites
+S17 cc pads x7 around attach and downstream
+PASS 256/256
