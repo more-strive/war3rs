@@ -1,0 +1,51 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 FUN_6f186a90 extent＋序言（SEH/cookie/ret 0x10）==
+  extent [0x6f186a90,0x6f186cd8) 168 条＝OK
+  ret 0x10 c2 10 00＝OK；SEH handler 0x6f8bb9b0＝OK；cookie 0x6fb6a774＝OK
+== S2 头门态步进段（edx→edi/[ebp-0x10]·三门·清旗）==
+  14 站＝OK（门旗 0x400000·清 bit28..30＝0x8fffffff 掩码）
+== S3 重建＋名串空门 ==
+  FUN_6f183290 站＋空门 je→epilogue＋FUN_6f1a0e00→[ebx+0x60]＝OK
+== S4 CModelStatus 栈块＋渲染对象建站 ==
+  vt 0x6f964840 RTTI＝OK .?AVCModelStatus@@；栈块自指带＋参数块 [ebp-0x50]=seq|0x10＋六零带＝OK
+== S5 消息派发＋记录基实例枚举环 ==
+  FUN_6f18cab0(栈块)（e0279 L661 join）＋FUN_6f133580 两站（edx=序号递增）＋环逐项 FUN_6f12fa70(项,0,0)＋FUN_6f130a10 析构×2＝OK
+== S6 登记带＋媒体构造＋旧媒体释放＋bit22 复测 ==
+  FUN_6f12fa50(edx=0x6f183970,栈=精灵) 站 0x6f186c35（e0332⑥ join）＋FUN_6f1a2e60(名串,渲染对象,词表)（e0306b B6 join）＋FUN_6f1a2060 旧释放＝OK
+== S7 双标签支（bit22 门内）＋双旗写 ==
+  FUN_6f1a5f90→vt+0x5c／FUN_6f1a5eb0→vt+0x60（e0297 事实⑭ join＝SprLinkTable entry 登记）＋or [ebx+0x139],8／[ebx+0x1a1],8＝OK
+== S8 尾段（序列字 0xfffe＋vt+0x20(-1)＋栈块析构＋epilogue）==
+  word [ebx+0x2c]=0xfffe（e0304 L274 join）＋vt+0x20(-1)＋FUN_6f04f2b0 栈块析构＝OK
+== S9 E8 直调普查（21 站 16 容器）＋e0235 18 容器对合 ==
+  E8 恰 21 站＝OK
+  E9 恰 0 站（体尾跳零）
+    0x6f0958fc
+    0x6f0aa79a
+    0x6f185f8c
+    0x6f2bf662
+    0x6f2c2750
+    0x6f33df02
+    0x6f33df51
+    0x6f345f92
+    0x6f34a706
+    0x6f366f4f
+    0x6f366fe0
+    0x6f3671a3
+    0x6f36d675
+    0x6f382e59
+    0x6f382ebc
+    0x6f382f79
+    0x6f383039
+    0x6f383871
+    0x6f3b8ccc
+    0x6f3b8d3e
+    0x6f3be822
+  对合：e0235 callers 18 容器−槽58 间接 FUN_6f0a38c0−垫片 call edi FUN_6f0bf350＝16 直调容器（21 站·FUN_6f366f10/6f382140/6f3b89f0 两站）
+== S10 FUN_6f1a0e00 按名条目体（HSTRINGREF 表取）==
+  [0x6f1a0e00,0x6f1a0e6f) 41 条·尾 int3＝OK；表柄 0x6fbe3fec（.data 零填充尾区＝运行期表柄·盘面读零）＝OK
+  miss 支 Storm!#590（thunk 0x6f120694）＋FUN_6f1a0660＋[条目+8]=哈希；替换支 #403(stpl.h:0xad7)＋#507 strdup(stpl.h:0xad8)→[条目+0x1c]＝OK
+  尾 jmp 0x6f04f1c0(ecx=条目,edx=0x6f964d7c＝"HSTRINGREF" 标签 OK)＝48535452494e475245460000
+== S11 常量钉（stpl.h 串·IAT 三槽 ordinal）==
+  0x6f9518fc＝D:\BuildServer\3\work-git\warcraft3-repository\Storm\H\stpl.h＝OK
+  IAT 槽 0x6f94e5c8=Storm!#403／0x6f94e6b8=Storm!#507／0x6f94e6c0=Storm!#590（盘面序号形·thunk 0x6f1205ce/0x6f120688/0x6f120694）＝OK
