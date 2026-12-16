@@ -1,0 +1,22 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 脏计数三原语 ==
+[PASS] FUN_6f359fe0 头 8B（xor eax; cmp [ecx+0x288],eax） @0x6f359fe0
+[PASS] setne al @0x6f359fe8
+[PASS] ret @0x6f359feb
+[PASS] FUN_6f359ff0 头（xor edx; lea ecx,[edx+1]） @0x6f359ff0
+[PASS] FUN_6f359ff0 cmp [ecx+0x288]/setne 域 @0x6f35a002
+[PASS] FUN_6f359ff0 ret @0x6f35a00b
+[PASS] FUN_6f359bc0 raw inc [ecx+0x288] @0x6f359bc0
+[PASS] FUN_6f359bc0 ret @0x6f359bc6
+== S2 帧侧消费体 ==
+[PASS] FUN_6f359ff0 E8 callers = 4（4）
+[PASS] 消费站 0x6f4a1380 ∈ FUN_6f4a12b0 → is_dirty
+[PASS] 消费站 0x6f4af77b ∈ FUN_6f4af640 → is_dirty
+[PASS] 消费站 0x6f528d6a ∈ FUN_6f528cb0 → is_dirty
+[PASS] 消费站 0x6f57025d ∈ FUN_6f570190 → is_dirty
+[PASS] FUN_6f35a010 E8 callers = 17（17·共享重算触发器域）
+[PASS] 17 站全落 0x6f3d-0x6f67 能力/UI 域
+[PASS] FUN_6f35a010 头（SEH 帧） @0x6f35a010
+
+SUMMARY PASS=17 FAIL=0 TOTAL=17
+BATTLE-CMDBAR-EV7 零桥 capstone 探针（R428）
