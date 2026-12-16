@@ -1,0 +1,6 @@
+RENDER-TAIL4-EV 第二刀 render/worldrender 台账 R125（e0264 域 U-2/U-4/U-5/U-6 四件）
+零桥 PE 直读＋capstone；零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 REA job 零 crates
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+PASS 60 / FAIL 0
+
+ALL CHECKS PASS
