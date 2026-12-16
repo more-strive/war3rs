@@ -5631,3 +5631,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**＝probe_e0333_cmdbar_ev4.py **28/28 PASS**＝--write 双跑＋--check 复跑同哈希 sha256 6d03f7500c8ff7d4f69609af414a095cfd648d3cbdc327e04b53ab13b1f5fee1＝自检红一轮（同构头 6B→8B）逐笔修正＝纯取证零 crates＝行尾守恒（BLOBFILE 自 9ce8bae3·显式 --base）。
 - **账目**＝docs/evidence/e0333.md（增补 CMD-BAR-EV4）＋本节＋docs/tracks/tr-battle.md（前沿行 R425 置顶·R424 降前序）＋探针/摘要两新件＋任务记录 .zcode/plans/battle-cmdbar-ev4-20261216.md 新件 LF＝工作件留 .local/battle-cmdband-ev/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝他窗在途件零触碰零卷入。
 - **沿留移交（R426 起）**＝①装配驱动主问＝总控 1403 条逐段转录＝专窗批（R411 未决⑤）②总控调用接边形式勘误候选③R424 沿留②③④/FUN_6f364d50 类身份/'Agho' 特例/R421③④ 原样接转＝下一棒按台账末节沿留自任接续＝本刀落库即收班不自任接续。
+
+## R426（2026-12-16 BATTLE-CMDBAR-EV5＝总控分相位骨架＋P4 unit/ability 段转录第一刀＝R425 沿留①〔GLM-5.3-Flash·纯取证零码 零 REA job〔零桥 capstone 通道〕零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台；全量未跑〔多窗口令〕〕）
+
+- **开工对账**＝fetch 后 HEAD bfbda30e（R425 本会话前刀·origin 同点）＝台账末节现读 R425＝取号 R426 零撞号＝基准哈希探针 S0＝查库命中即引（E-0209/CAM-EV3 ⑤/R425）＝零新 raw 零新 E-ID（E-0333 增补 CMD-BAR-EV5）。
+- **定谳**＝①总控 FUN_6f3655d0 体 [0x6f3655d0,0x6f366a54) 5252B/1403 条·尾 ret 0x14（5 栈参）＋第二出口·call 站全谱 100 站聚类七相位（P1 头段含地形采样 FUN_6f76fab0 CAM-EV3 ⑤ join/P2×3 块/P3×4 块/P4 unit 域段/P5 四面板/P6×4/P7 CGameUI+自递归）②P4 [0x6f36616a,0x6f366440)＝引用计数 agent 获取×3（FUN_6f214d20/6f6bd090/6f634dd0→vt+0x1c getter→型签门×4→[obj+4]++→FUN_6f363400(sink 0x6fbe64fc/0x6fbe64dc, 24B 结构)=全局 UI 状态槽写入→dec→release）＋gs 雾旗读（[0x6fbe4238]→[+0x34]→test byte [+0x24],1）＋FUN_6f30e9a0 门③自递归站 0x6f366a3d 站址钉。
+- **验证**＝probe_e0333_cmdbar_ev5.py **21/21 PASS**＝--write 双跑＋--check 复跑同哈希 sha256 3cd316c6efe7be32edc7ec29be025d67cac5ca231315bd6e384e66cf7d9ae437＝自检红三轮全自身钉值缺陷逐笔修正＝纯取证零 crates＝行尾守恒（BLOBFILE 自 bfbda30e·显式 --base）。
+- **账目**＝docs/evidence/e0333.md（增补 CMD-BAR-EV5）＋本节＋docs/tracks/tr-battle.md（前沿行 R426 置顶·R425 降前序）＋探针/摘要两新件＋任务记录 .zcode/plans/battle-cmdbar-ev5-20261216.md 新件 LF＝工作件留 .local/battle-cmdband-ev/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝他窗在途件零触碰零卷入。
+- **沿留移交（R427 起）**＝①总控 P1-P3/P5-P7 逐段（P5 四面板/P6 四臂语义）②P4 sink 全局业务名与 FUN_6f363400 体③装配驱动主问（R411 未决⑤）④R424 沿留②③④/'Agho' 特例/R421③④ 原样接转＝下一棒按台账末节沿留自任接续＝本刀落库即收班不自任接续。
