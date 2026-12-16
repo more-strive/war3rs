@@ -185,6 +185,29 @@ def scan_word48_100():
     return total
 
 
+def scan_flags5c_bits():
+    """[CUnit+0x5c] 五目标位直接立即数形站谱（test/and/or/cmp dword [reg+0x5c],imm32）"""
+    sva, vsz, raw, rsz = SECS[0]
+    blob = DATA[raw:raw + rsz]
+    targets = {0x10000: 'bit16', 0x80000: 'bit19', 0x2000000: 'bit25', 0x4000000: 'bit26', 0x8000000: 'bit27'}
+    ops = {0: 'test', 4: 'and', 1: 'or', 7: 'cmp'}
+    counts = {k: 0 for k in targets.values()}
+    for i in range(len(blob) - 10):
+        if blob[i] not in (0xF7, 0x81):
+            continue
+        modrm = blob[i + 1]
+        if (modrm >> 6) != 1 or (modrm & 7) in (4, 5):
+            continue
+        if ((modrm >> 3) & 7) not in ops:
+            continue
+        if blob[i + 2] != 0x5C:
+            continue
+        imm = struct.unpack_from('<I', blob, i + 3)[0]
+        if imm in targets:
+            counts[targets[imm]] += 1
+    return counts
+
+
 def transcribe(start, length, tag, expect_n):
     import capstone as cs
     md = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_32)
@@ -357,6 +380,29 @@ def main():
     say('  S8 聚合终表（详 e0213.md 增补节）＝字段带 +0xc..+0x60 逐槽业务名（R398 布局＋R400 补强＋R399 RefMini 修正）'
         '＋vt 26 槽逐值（R398）＋九槽体级（R400）＋slot17 RefMini 翻正（R399）＋域归属勘误（R398：R397① 清单四项归 CUnit 域）'
         '＋本窗勘误（两站均 bit10·bit8 零站死位候选）＝**沿留②「CGhostImage 字段全表」聚合闭**')
+
+    # ------------------------------------------------ S9 面③ R414 沿留③ [CUnit+0x5c] 五位业务名聚合收口
+    say('')
+    say('## S9 面③ [CUnit+0x5c] bit16/19/25/26/27 位业务名聚合收口（R399 谓词面 join＋本窗写方谱＋置位体贴形）')
+    say('  S9 位谱（直接立即数形 test/and/or/cmp dword [reg+0x5c] 全 .text 普查）＝bit16:3／bit19:10／bit25:34／bit26:4／bit27:12 站')
+    check(scan_flags5c_bits() == {'bit16': 3, 'bit19': 10, 'bit25': 34, 'bit26': 4, 'bit27': 12},
+          f'S9 位谱计数断言 = {scan_flags5c_bits()}')
+    pin(0x6f66e310, 10, '566a018bf1e846070000', 'S9 FUN_6f66e310 head（R399 在档 join＝bit25 谓词·slot60 前门＋test 0x2000000）')
+    pin(0x6f66ecd0, 10, '566a018bf1e886fdffff', 'S9 FUN_6f66ecd0 head（R399 在档 join＝bit26 谓词·同构仅位异）')
+    pin(0x6f66e31e, 7, 'f7465c00000002', 'S9 FUN_6f66e310 test bit25 站')
+    pin(0x6f66ecde, 7, 'f7465c00000004', 'S9 FUN_6f66ecd0 test bit26 站')
+    pin(0x6f67b170, 8, '81495c00000800c3', 'S9 **FUN_6f67b170＝bit19 置位薄桩 8B**（or [ecx+0x5c],0x80000; ret）')
+    pin(0x6f67b1f0, 8, '81495c00000100c3', 'S9 **FUN_6f67b1f0＝bit16 置位薄桩 8B**（or [ecx+0x5c],0x10000; ret）')
+    pin(0x6f66c9ba, 7, '814b5c00000100', 'S9 FUN_6f66c930 类型变换体 bit16 置位站（FUN_6f65b3c0==2 门后）')
+    call_pin(0x6f67a687, 0x6f66e310, 'S9 总装体 bit25 谓词站（R399 S2 join @0x6f67a687）')
+    call_pin(0x6f67a692, 0x6f66ecd0, 'S9 总装体 bit26 谓词站（R399 S2 join @0x6f67a692）')
+    pin(0x6f67a69b, 7, 'f7475c00000800', 'S9 总装体 bit19 test 站（42 击彩蛋资格门·R413 C4 join）')
+    say('  S9 归名终表＝bit16＝morph 形态写入旗（写方 morph 体 FUN_6f653220〔e0340 位族 join〕＋类型变换体 FUN_6f66c930'
+        '〔FUN_6f65b3c0==2 门〕＋置位薄桩 FUN_6f67b1f0；读方 slot60 位基门第一门〔R399「基旗」〕＋FUN_6f65c480 清理链门）'
+        '＝bit19＝42 击彩蛋资格旗（总装体两 test＋置位薄桩 FUN_6f67b170＋morph 写入族）＝bit25＝建造中反馈旗 A'
+        '（谓词 FUN_6f66e310〔R399 在档〕＋ConstructingBuilding 臂＋AI 域 7 站 0x6f89 带目标选择）＝bit26＝建造中反馈旗 B'
+        '（谓词 FUN_6f66ecd0＋能力域置位 FUN_6f57f7c0/FUN_6f5900d0）＝bit27＝slot60 位基门三级精化末判'
+        '（R399 在档＋置位族 FUN_6f3db260/FUN_6f4150b0/FUN_6f419230）＝E-0318 位表补条随增补节')
 
     say('')
     say(f'== 统计 ==')

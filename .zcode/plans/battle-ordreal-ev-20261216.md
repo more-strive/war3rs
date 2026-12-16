@@ -68,3 +68,10 @@ ZCode 派工体系窗（轮询调度派出·GLM-5.3-Flash）；落库即收班�
 - 增量＝①字段带逐槽终表（+0xc..+0x60 三轮聚合）②vt 26 槽聚合（含 slot3 恒 0 空桩/slot12 ret 4 桩/slot6 单例门/slot20/21 SEH 族本窗贴形）③勘误候选二件（R398 ⑨臂两站精读均 bit10＝「bit10/bit8」记法勘误；word+0x48 bit8(0x100) 全 .text 直接立即数形零站＝静态不可达死位候选·双通道负结论）。残余沿留＝+0x38/+0x3c 句柄对／word+0x4c／bit8（他机）／CControl 共享族六体（域窗）。
 - 验证＝探针扩段 S7–S8 累计 **88/88**；--write 双跑同哈希 be77bbcd9db2aeb13bb41a44f6ea4d180b44dfb938cfa801c3356f544cc9cb02；--check same=True；自检红两轮 9 笔全自身缺陷逐笔真字节修正；纯取证零 crates＝cargo 门不适用；全量未跑〔多窗口令〕。
 - 对账＝fetch 后 origin 顶 4b6a8f4c（menu R433·零交集）＝台账末节现读 R415＝取号 R416 零撞号；三共享档 BLOBFILE 自 4b6a8f4c HEAD blob 纯 LF·显式 --base。
+
+## R417 二次续棒追记（2026-12-16·调度续棒令·上限棒）
+- 面＝R414 沿留③ [CUnit+0x5c] bit16/19/25/26/27 位业务名定谳（调度路由「归 E-0318/E-0340 域窗＝本轨辖区可接」＝落档 e0318.md）。
+- 查库先行＝谓词读面 R399 全在档（FUN_6f66e310=bit25 谓词／FUN_6f66ecd0=bit26 谓词／FUN_6f66ea60 位基门 bit16→bit27 三级精化·L398/399/402）＋R413 C4（bit19 彩蛋资格门）＋E-0340 morph 位族＝本窗真增量＝写方谱＋置位体贴形＋E-0318 位表补条。
+- 增量＝①位谱（直接立即数形全 .text 普查＝bit16:3/bit19:10/bit25:34/bit26:4/bit27:12·AI 域 0x6f89 带占 bit25 七站）②置位体贴形（bit16 置位薄桩 FUN_6f67b1f0 8B／bit19 置位薄桩 FUN_6f67b170 8B／类型变换体 FUN_6f66c930 bit16 站 0x6f66c9ba＝FUN_6f65b3c0==2 门〔邻站 or 0x20000000＝bit29 morph 族〕／bit27 置位族三体 FUN_6f3db260/FUN_6f4150b0/FUN_6f419230）③五位归名终表＋位表补条落 e0318.md 增补节（bit16=morph 形态写入旗／bit19=42 击彩蛋资格旗／bit25=建造中反馈旗 A／bit26=建造中反馈旗 B／bit27=slot60 位基门末判）。
+- 验证＝探针扩段 S9 累计 **99/99**；--write 双跑同哈希 658182a7692a365e9e1ff17dea416833b8cfdf45d12a295c27ea016ac6a7828e；--check same=True；自检红一轮 5 笔全自身长度差逐笔真字节修正；纯取证零 crates＝cargo 门不适用；全量未跑〔多窗口令〕。
+- 对账＝fetch 后 origin 顶 b59a5699（MENU-SYNCW-W menu 台账·零交集）＝台账末节现读 R416＝取号 R417 零撞号；三共享档 BLOBFILE 自 b59a5699 HEAD blob 纯 LF·显式 --base。
