@@ -1,0 +1,28 @@
+S1 八子类族图谱（⑤）
+  H 0x6f784cc0 push 0 vt (承基 0x6fa5cfb0) mid-W=0
+  A 0x6f780ff0 push 3 vt 0x6fa5cfc0 mid-W=0
+  B 0x6f781480 push 5 vt 0x6fa5cfe0 mid-W=0
+  C 0x6f781780 push 4 vt 0x6fa5cfd8 mid-W=0
+  D-attach 0x6f781a30 push 7 vt 0x6fa5cfb8 mid-W=0
+  E 0x6f781c00 push 1 vt 0x6fa5cfc8 mid-W=0
+  F 0x6f781ee0 push 2 vt 0x6fa5cfd0 mid-W=0
+  G 0x6f7820c0 push 6 vt 0x6fa5cfe8 mid-W=0
+  相机对照：FUN_6f781010（独立基）ctor 中段十二站清 ['0x70', '0x74', '0x78', '0x7c', '0x80', '0x88', '0x8c', '0x90', '0x94', '0x98', '0x9c', '0xa4']
+
+S2 中间区零写方·通道一（闭包 24 体站级）
+  闭包 24 体中段写站＝零（相机族对照三体按钉）；锚字节唯写＝基类 0x6f782012 mov byte [esi+0x58],0
+  相机 dtor 中段两站 {+0x88,+0xa4}（0x6f782de3/0x6f782da7）
+
+S3 FUN_6f789eb0＝定位槽只读体（this=&rec+0xc4·写面全部经 esi=[ebp+8] 骨槽）
+  this=edi 全程只读（哨兵 rec+0xd8/节点 rec+0xc8/数组 rec+0xd0）；七站写经 esi=[ebp+8]＝cdd0 ebx+0x28 骨槽（序号时窗值）；callees {6f789830,6f789940,6f789960}
+
+S4 cdd0 分派尾＝ECX=记录+0x58 定谳（勘误候选证据面）
+  [ebp-0x10]＝入口 EDX＝记录（0x6f77cdda mov esi,edx→0x6f77cde1 保存）；ECX=rec+0x58 传回调＝中段零写方下「内联事件名」读法失支撑
+
+S5 FUN_6f781dc0＝0x7c 带元素 ctor（⑤）
+  33 条 bare ret·31 清站 [+0,+0x78]（30 dword＋1 word@+0x24 站 0x6f781e00）
+
+S6 通道二＝带区间真流扫描 [0x6f76f000,0x6f790000)（边界走查函数枚举·真指令边界验证）
+真流枚举＝178 站＝记录族闭包容器（17 区段）内零真站；对照＝相机 ctor 十二站·相机带构造体 FUN_6f7850b0 三站·工厂/拷贝体计数站；删器农场旁证＝FUN_6f782550 {push 0x6f782d30, push 0xdc}·FUN_6f782670 {push 0x6f783830, push 0xdc}
+字节模式启发式假阳实录（本窗侦察·不入钉）＝c280 尾 jne 操作数字节 0x75 与删器农场 push 序错位解码＝真流验证为必要精筛；S5 清站实数 31（30 dword＋1 word@+0x24）
+PASS 107/107
