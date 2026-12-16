@@ -1,0 +1,262 @@
+E-0323 OPENING-CAMERA-A STATIC SUMMARY (forensic window A, 2026-12-16)
+SOURCE parser=evidence/parsers/e0323-opening-camera-a.py
+SCOPE map/script/UnitUI/Neutral tables + Game.dll PE read; no REA job, no War3.exe start/attach
+LIMIT conclusions bound to sample sha256 below; no visual inference; headless binary run blocked in this environment
+== SAMPLES ==
+War3.exe       size=514536    sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Game.dll       size=13187048  sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+DotA-main      size=8230219   sha256=f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c
+DotA-install   size=8230219   sha256=f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c
+== MEMBERS ==
+war3map.w3i                        size=639 sha256=91613c2a26945ee795a080e4ea3504869d352498ef5c972e2200fe97e6d0b60d
+scripts\war3map.j                  size=3169637 sha256=2419cc4a7ebff0ef833acea42179bc78cce71c97e1087d7b5d9b6aeb364d9933
+Units\UnitUI.slk                   size=759625 sha256=93aaaf2c92223b392a8e2131e566cd39eb19c98ad21975128b23aa0d298fdc3d
+Units\NeutralUnitStrings.txt       size=40210 sha256=537d4d04f8b169cbe73c7c97d9423eba564c5d19401783724616dd43be2f0f06
+Units\NeutralUnitFunc.txt          size=40471 sha256=4cee965a58fcda099ef2f4156c437dee0b3be2e73f4d61a9f2a168678566a5b9
+war3mapUnits.doo                   MISSING
+== W3I ==
+ver=25 players=10 forces=2
+P0 num=1 type=1 race=4 startidx=1 name='Player 1' e=(-6912.0,-7744.0)
+P1 num=2 type=1 race=4 startidx=1 name='Player 2' e=(-6912.0,-7744.0)
+P2 num=3 type=1 race=4 startidx=1 name='Player 3' e=(-6912.0,-7744.0)
+P3 num=4 type=1 race=4 startidx=1 name='Player 4' e=(-6912.0,-7744.0)
+P4 num=5 type=1 race=4 startidx=1 name='Player 5' e=(-6912.0,-7744.0)
+P5 num=7 type=1 race=3 startidx=1 name='Player 6' e=(6464.0,6848.0)
+P6 num=8 type=1 race=3 startidx=1 name='Player 7' e=(6464.0,6848.0)
+P7 num=9 type=1 race=3 startidx=1 name='Player 8' e=(6464.0,6848.0)
+P8 num=10 type=1 race=3 startidx=1 name='Player 9' e=(6464.0,6848.0)
+P9 num=11 type=1 race=3 startidx=1 name='Player 10' e=(6464.0,6848.0)
+== SCRIPT ==
+lines=98426
+SET-CAMERA-BOUNDS L91310 fn=main call SetCameraBounds(-7552.0+GetCameraMargin(CAMERA_MARGIN_LEFT),-7936.0+GetCameraMargin(CAMERA_MARGIN_BOTTOM),7552.0-GetCameraMargin(CAMERA_MARGIN_RIGHT),7424.0-GetCameraMargin(CAMERA_MARGIN_TOP),-7552.0+GetCameraMargin(CAMERA_MARGIN_LEFT),7424.0-GetCameraMargin(CAMERA_MARGIN_TOP),7552.0-GetCameraMargin(CAMERA_MARGIN_RIGHT),-7936.0+GetCameraMargin(CAMERA_MARGIN_BOTTOM))
+DEFINE-START L98244 call DefineStartLocation(0,-6990.0,6840.0)
+DEFINE-START L98245 call DefineStartLocation(1,-6990.0,6840.0)
+DEFINE-START L98246 call DefineStartLocation(2,-6990.0,6840.0)
+DEFINE-START L98247 call DefineStartLocation(3,-6990.0,6840.0)
+DEFINE-START L98248 call DefineStartLocation(4,-6990.0,6840.0)
+DEFINE-START L98249 call DefineStartLocation(5,-6990.0,6840.0)
+DEFINE-START L98250 call DefineStartLocation(6,-6990.0,6840.0)
+DEFINE-START L98251 call DefineStartLocation(7,-6990.0,6840.0)
+DEFINE-START L98252 call DefineStartLocation(8,-6990.0,6840.0)
+DEFINE-START L98253 call DefineStartLocation(9,-6990.0,6840.0)
+BIND-START L98254 call SetPlayerStartLocation(Player(1),0)
+BIND-START L98260 call SetPlayerStartLocation(Player(2),1)
+BIND-START L98266 call SetPlayerStartLocation(Player(3),2)
+BIND-START L98272 call SetPlayerStartLocation(Player(4),3)
+BIND-START L98278 call SetPlayerStartLocation(Player(5),4)
+BIND-START L98284 call SetPlayerStartLocation(Player(7),5)
+BIND-START L98290 call SetPlayerStartLocation(Player(8),6)
+BIND-START L98296 call SetPlayerStartLocation(Player(9),7)
+BIND-START L98302 call SetPlayerStartLocation(Player(10),8)
+BIND-START L98308 call SetPlayerStartLocation(Player(11),9)
+SETPOS L29422 fn=CO2 call SetCameraPosition(C22+1,C32+1)
+SETPOS L29438 fn=CO2 call SetCameraPosition(C22,C32)
+SETPOS L40496 fn=PO2 call SetCameraPosition(GetUnitX(A8I),GetUnitY(A8I))
+SETPOS count=3
+QUICKPOS count=0
+RESET count=0
+SETFIELD count=0
+FUNC XZ2 defline=[39297]
+FUNC SB2 defline=[39285]
+FUNC PMI defline=[3966]
+FUNC ZG1 defline=[10160]
+PLACEHOLDER n0EO count=12 lines=[91842, 91845, 91849, 91851, 91857, 91865, 91867, 91870, 91872, 91878, 91880, 91882]
+PLACEHOLDER L91842 set NZ=CreateUnit(p,1848657231,-7168.0,6464.0,270.000)
+PLACEHOLDER L91845 set LZ=CreateUnit(p,1848657231,-7360.0,6464.0,270.000)
+PLACEHOLDER L91849 set VX=CreateUnit(p,1848657231,-7360.0,6784.0,270.000)
+PLACEHOLDER L91851 set HX=CreateUnit(p,1848657231,-6848.0,6784.0,270.000)
+PLACEHOLDER L91857 set IZ=CreateUnit(p,1848657231,-6848.0,6464.0,270.000)
+PLACEHOLDER L91865 set EZ=CreateUnit(p,1848657231,-7360.0,7104.0,270.000)
+PLACEHOLDER L91867 set ZX=CreateUnit(p,1848657231,-7168.0,7104.0,270.000)
+PLACEHOLDER L91870 set MZ=CreateUnit(p,1848657231,-7168.0,6784.0,270.000)
+PLACEHOLDER L91872 set HY=CreateUnit(p,1848657231,-6848.0,7104.0,270.000)
+PLACEHOLDER L91878 set JY=CreateUnit(p,1848657231,-6656.0,7104.0,270.000)
+PLACEHOLDER L91880 set KY=CreateUnit(p,1848657231,-6656.0,6464.0,270.000)
+PLACEHOLDER L91882 set YY=CreateUnit(p,1848657231,-6656.0,6784.0,270.000)
+READ set ZH1=GetUnitX(VX) lines=[93347]
+REMOVE call RemoveUnit(VX) lines=[10187, 93371]
+REBUILD L93383 EI0=n008 coords=1848651832
+REBUILD L93384 E10=n0GJ coords=1848657738
+REBUILD L93385 EO0=n01D coords=1848652100
+REBUILD L93386 E20=n0LH coords=1848659016
+REBUILD L93387 E30=n01N coords=1848652110
+REBUILD L93388 E40=n007 coords=1848651831
+REBUILD L93389 E50=n005 coords=1848651829
+REBUILD L93390 E60=n0LI coords=1848659017
+REBUILD L93391 E70=n01B coords=1848652098
+REBUILD L93392 E80=n01P coords=1848652112
+REBUILD L93393 E90=n0GK coords=1848657739
+REBUILD L93394 EA0=n0LJ coords=1848659018
+COLOR L93395 call SetUnitColor(EI0,ConvertPlayerColor(1))
+COLOR L93396 call SetUnitColor(E10,ConvertPlayerColor(1))
+COLOR L93397 call SetUnitColor(EO0,ConvertPlayerColor(9))
+COLOR L93398 call SetUnitColor(E20,ConvertPlayerColor(9))
+COLOR L93399 call SetUnitColor(E30,ConvertPlayerColor(6))
+COLOR L93400 call SetUnitColor(E40,ConvertPlayerColor(6))
+COLOR L93401 call SetUnitColor(E50,ConvertPlayerColor(10))
+COLOR L93402 call SetUnitColor(E60,ConvertPlayerColor(10))
+COLOR L93403 call SetUnitColor(E70,ConvertPlayerColor(0))
+COLOR L93404 call SetUnitColor(E80,ConvertPlayerColor(0))
+COLOR L93405 call SetUnitColor(E90,ConvertPlayerColor(11))
+COLOR L93406 call SetUnitColor(EA0,ConvertPlayerColor(11))
+POST EI0 ['L35673:call ShowUnit(EI0,false)', 'L36529:call PauseUnit(EI0,true)']
+POST E10 ['L35674:call ShowUnit(E10,false)', 'L36530:call PauseUnit(E10,true)']
+POST EO0 ['L35675:call ShowUnit(EO0,false)', 'L36531:call PauseUnit(EO0,true)']
+POST E20 ['L35676:call ShowUnit(E20,false)', 'L36532:call PauseUnit(E20,true)']
+POST E30 ['L35681:call ShowUnit(E30,false)', 'L36533:call PauseUnit(E30,true)']
+POST E40 ['L35682:call ShowUnit(E40,false)', 'L36534:call PauseUnit(E40,true)']
+POST E50 ['L35683:call ShowUnit(E50,false)', 'L36535:call PauseUnit(E50,true)']
+POST E60 ['L35684:call ShowUnit(E60,false)', 'L36536:call PauseUnit(E60,true)']
+POST E70 ['L35677:call ShowUnit(E70,false)', 'L36537:call PauseUnit(E70,true)']
+POST E80 ['L35678:call ShowUnit(E80,false)', 'L36538:call PauseUnit(E80,true)']
+POST E90 ['L35679:call ShowUnit(E90,false)', 'L36539:call PauseUnit(E90,true)']
+POST EA0 ['L35680:call ShowUnit(EA0,false)', 'L36540:call PauseUnit(EA0,true)']
+== UNITUI ==
+rows=1923 cols=51 X3="file" X7="name"
+UNIT n008 file="buildings\other\Tavern\Tavern" name="Custom_n008" class="Neutral25" scale=1 modelScale=0.7
+UNIT n0GJ file="buildings\other\Tavern\Tavern" name="Custom_n0GJ" class="Neutral25" scale=1 modelScale=0.7
+UNIT n01D file="buildings\other\Tavern\Tavern" name="Custom_n01D" class="Neutral25" scale=1 modelScale=0.7
+UNIT n0LH file="buildings\other\Tavern\Tavern" name="Custom_n0LH" class="Neutral25" scale=1 modelScale=0.7
+UNIT n01N file="buildings\other\Tavern\Tavern" name="Custom_n01N" class="Neutral25" scale=1 modelScale=0.7
+UNIT n007 file="buildings\other\Tavern\Tavern" name="Custom_n007" class="Neutral25" scale=1 modelScale=0.7
+UNIT n005 file="buildings\other\Tavern\Tavern" name="Custom_n005" class="Neutral25" scale=1 modelScale=0.7
+UNIT n0LI file="buildings\other\Tavern\Tavern" name="Custom_n0LI" class="Neutral25" scale=1 modelScale=0.7
+UNIT n01B file="buildings\other\Tavern\Tavern" name="Custom_n01B" class="Neutral25" scale=1 modelScale=0.7
+UNIT n01P file="buildings\other\Tavern\Tavern" name="Custom_n01P" class="Neutral25" scale=1 modelScale=0.7
+UNIT n0GK file="buildings\other\Tavern\Tavern" name="Custom_n0GK" class="Neutral25" scale=1 modelScale=0.7
+UNIT n0LJ file="buildings\other\Tavern\Tavern" name="Custom_n0LJ" class="Neutral25" scale=1 modelScale=0.7
+UNIT n0EO file="buildings\other\Tavern\Tavern" name="Custom_n0EO" class="Neutral25" scale=1 modelScale=0.7
+== NEUTRAL ==
+NEUTRAL n008 name=Name="Intelligence (Sentinel - 1)" sellunits=Sellunits=Hmbr,Hjai,H004,Hblm,N00B,N0EG,H00A,Emoo,Emns,H00S,N01A,E02J
+NEUTRAL n0GJ name=Name="Intelligence (Sentinel - 2)" sellunits=Sellunits=Ntin,H00K,Hmkg,E00P,Orkn,E02X,H0DO,N0MD
+NEUTRAL n01D name=Name="Intelligence (Scourge - 1)" sellunits=Sellunits=Uktl,Ulic,UC76,UC18,UC01,H00H,U00E,H00N,U00P,Oshd,E01C,E02H
+NEUTRAL n0LH name=Name="Intelligence (Scourge - 2)" sellunits=Sellunits=N0HP,Ekee,UC60,E01A,N01W,H00U,O016,N0M7
+NEUTRAL n01N name=Name="Agility (Sentinel - 1)" sellunits=Sellunits=N01V,E005,Edem,N01O,Nbbc,Ogrh,N016,HC92,HC49,O00P,Usyl,E02N
+NEUTRAL n007 name=Name="Agility (Sentinel - 2)" sellunits=Sellunits=Huth,E01Y,Nbrn,Naka,Hvwd,N0M0
+NEUTRAL n005 name=Name="Agility (Scourge - 1)" sellunits=Sellunits=U006,Hvsh,E01B,EC77,Ewar,U000,E004,Ubal,EC57,Eevi,Nfir,H00I
+NEUTRAL n0LI name=Name="Agility (Scourge - 2)" sellunits=Sellunits=H071,H00V,EC45,E002,N0MK
+NEUTRAL n01B name=Name="Strength (Sentinel - 1)" sellunits=Sellunits=Hamg,Ucrl,Harf,H000,Otch,H00D,H06S,H001,Npbm,O015,N01I,O01F
+NEUTRAL n01P name=Name="Strength (Sentinel - 2)" sellunits=Sellunits=Hlgr,H00Q,H00T,E02I,E02F,H008,E02K,E032,N0MU
+NEUTRAL n0GK name=Name="Strength (Scourge - 1)" sellunits=Sellunits=U00A,U008,NC00,Udea,UC91,Opgh,N00R,H00R,U00F,Udre,U00C,UC42
+NEUTRAL n0LJ name=Name="Strength (Scourge - 2)" sellunits=Sellunits=UC11,O00J,Ofar,U00K
+== MODEL-FILE REACHABILITY ==
+MPQ war3.mpq       buildings\other\Tavern\Tavern.mdx                NOT-FOUND
+MPQ war3.mpq       buildings\other\Tavern\Tavern.blp                NOT-FOUND
+MPQ War3Patch.mpq  buildings\other\Tavern\Tavern.mdx                NOT-FOUND
+MPQ War3Patch.mpq  buildings\other\Tavern\Tavern.blp                NOT-FOUND
+MPQ War3x.mpq      buildings\other\Tavern\Tavern.mdx                FOUND
+MPQ War3x.mpq      buildings\other\Tavern\Tavern.blp                FOUND
+== GAME.DLL PE ==
+CALLS FUN_6f3463b0       target=0x6f3463b0 n=1 sites=0x6f1cc883
+CALLS FUN_6f1cc590       target=0x6f1cc590 n=1 sites=0x6f1c8234
+CALLS FUN_6f1c7fe0       target=0x6f1c7fe0 n=1 sites=0x6f28505b
+CALLS FUN_6f1c5bb0       target=0x6f1c5bb0 n=1 sites=0x6f284a31
+CALLS FUN_6f1cd100       target=0x6f1cd100 n=2 sites=0x6f1c6041,0x6f1c8371
+CALLS FUN_6f1cd480       target=0x6f1cd480 n=2 sites=0x6f1df312,0x6f1df352
+CALLS FUN_6f1c2940       target=0x6f1c2940 n=1 sites=0x6f1e0e14
+CALLS FUN_6f1c8400       target=0x6f1c8400 n=10 sites=0x6f1c2254,0x6f1c7649,0x6f1c7741,0x6f1cc5da,0x6f1cc63a,0x6f1cc6da,0x6f1ccc01,0x6f1ccc28,0x6f1ce059,0x6f2eb0e8
+CALLS FUN_6f346440       target=0x6f346440 n=6 sites=0x6f1f423a,0x6f343dc0,0x6f344250,0x6f34dad6,0x6f34db65,0x6f37c611
+CALLS FUN_6f345420       target=0x6f345420 n=1 sites=0x6f1f414a
+CALLS FUN_6f344ca0       target=0x6f344ca0 n=1 sites=0x6f1f3133
+CALLS FUN_6f341350       target=0x6f341350 n=3 sites=0x6f343bed,0x6f343c2c,0x6f344d6a
+CALLS FUN_6f346210       target=0x6f346210 n=3 sites=0x6f1f4282,0x6f251316,0x6f35a0a2
+CALLS FUN_6f341a70       target=0x6f341a70 n=7 sites=0x6f341dac,0x6f3421ee,0x6f3444be,0x6f3447e5,0x6f346277,0x6f34649a,0x6f37c5e3
+CALLS FUN_6f343c40       target=0x6f343c40 n=1 sites=0x6f344176
+CALLS FUN_6f343dd0       target=0x6f343dd0 n=0 sites=
+CALLS FUN_6f34daa0       target=0x6f34daa0 n=5 sites=0x6f376e2e,0x6f376e93,0x6f3a0297,0x6f3a4e6a,0x6f3c306b
+CALLS FUN_6f34dae0       target=0x6f34dae0 n=5 sites=0x6f352c32,0x6f376921,0x6f39a40c,0x6f3a0406,0x6f3a5515
+CALLS FUN_6f34f3a0       target=0x6f34f3a0 n=479 sites=0x6f0236b9,0x6f02370e,0x6f023739,0x6f02378e,0x6f0237b7,0x6f0237dc,0x6f0237fb,0x6f02381a,0x6f1c20aa,0x6f1c20e6,0x6f1c2b2e,0x6f1c5991,0x6f1c5ecd,0x6f1ca749,0x6f1cab30,0x6f1caf75,0x6f1cb09d,0x6f1cbfa5,0x6f1cc832,0x6f1cd179
+CALLS FUN_6f03b630       target=0x6f03b630 n=14 sites=0x6f1f7cc1,0x6f1f7d21,0x6f341e83,0x6f342013,0x6f3422dc,0x6f344408,0x6f344586,0x6f344871,0x6f344942,0x6f344d0e,0x6f3463f7,0x6f3464f2,0x6f472eca,0x6f6bd264
+JUMPTABLE 0x6f1cc890=0x6f1cc619,0x6f1cc5b8,0x6f1cc714,0x6f1cc67b
+STR 0x6f965fc0=b' is '
+STR 0x6f965fc8=b' is not '
+STR 0x6f965fd4=b'--player %d is at slot %d and %s playing'
+== FUN_6f3463b0 ==
+ASM 0x6f3463b0 push     ebp
+ASM 0x6f3463b1 mov      ebp, esp
+ASM 0x6f3463b3 sub      esp, 0x10
+ASM 0x6f3463b6 mov      eax, dword ptr [ebp + 8]
+ASM 0x6f3463b9 movss    xmm0, dword ptr [ebp + 0xc]
+ASM 0x6f3463be push     esi
+ASM 0x6f3463bf mov      esi, ecx
+ASM 0x6f3463c1 movss    dword ptr [ebp - 4], xmm0
+ASM 0x6f3463c6 movss    xmm0, dword ptr [ebp + 8]
+ASM 0x6f3463cb movss    dword ptr [ebp - 0x10], xmm0
+ASM 0x6f3463d0 mov      dword ptr [esi + 0x4c4], eax
+ASM 0x6f3463d6 lea      ecx, [esi + 0x1a4]
+ASM 0x6f3463dc mov      eax, dword ptr [ebp + 0xc]
+ASM 0x6f3463df mov      dword ptr [esi + 0x4c8], eax
+ASM 0x6f3463e5 mov      eax, dword ptr [ebp - 4]
+ASM 0x6f3463e8 mov      dword ptr [ebp - 0xc], eax
+ASM 0x6f3463eb mov      eax, dword ptr [0x6fbb81d4]
+ASM 0x6f3463f0 mov      dword ptr [ebp - 8], eax
+ASM 0x6f3463f3 lea      eax, [ebp - 0x10]
+ASM 0x6f3463f6 push     eax
+ASM 0x6f3463f7 call     0x6f03b630
+ASM 0x6f3463fc mov      ecx, dword ptr [esi + 0xb0]
+ASM 0x6f346402 movss    xmm1, dword ptr [ebp + 8]
+ASM 0x6f346407 movss    xmm0, dword ptr [ebp + 0xc]
+== FUN_6f1cc590-tail ==
+ASM 0x6f1cc82d xor      edx, edx
+ASM 0x6f1cc82f lea      ecx, [edx + 1]
+ASM 0x6f1cc832 call     0x6f34f3a0
+ASM 0x6f1cc837 movzx    ecx, word ptr [edi + 0x28]
+ASM 0x6f1cc83b mov      esi, eax
+ASM 0x6f1cc83d push     ecx
+ASM 0x6f1cc83e mov      ecx, edi
+ASM 0x6f1cc840 call     0x6f1c3330
+ASM 0x6f1cc845 imul     eax, dword ptr [eax + 0x274], 0x2c
+ASM 0x6f1cc84c mov      ecx, dword ptr [eax + edi + 0xac]
+ASM 0x6f1cc853 mov      eax, dword ptr [eax + edi + 0xb0]
+ASM 0x6f1cc85a mov      dword ptr [ebp - 0x10], ecx
+ASM 0x6f1cc85d mov      ecx, esi
+ASM 0x6f1cc85f movss    xmm0, dword ptr [ebp - 0x10]
+ASM 0x6f1cc864 movss    dword ptr [ebp - 8], xmm0
+ASM 0x6f1cc869 mov      dword ptr [ebp - 0xc], eax
+ASM 0x6f1cc86c movss    xmm0, dword ptr [ebp - 0xc]
+ASM 0x6f1cc871 movss    dword ptr [ebp - 4], xmm0
+ASM 0x6f1cc876 push     dword ptr [ebp - 4]
+ASM 0x6f1cc879 push     dword ptr [ebp - 8]
+ASM 0x6f1cc87c call     0x6f34da20
+ASM 0x6f1cc881 mov      ecx, eax
+ASM 0x6f1cc883 call     0x6f3463b0
+ASM 0x6f1cc888 pop      edi
+ASM 0x6f1cc889 pop      esi
+ASM 0x6f1cc88a pop      ebx
+ASM 0x6f1cc88b mov      esp, ebp
+ASM 0x6f1cc88d pop      ebp
+ASM 0x6f1cc88e ret      
+== FUN_6f1cd480 ==
+ASM 0x6f1cd480 push     ebp
+ASM 0x6f1cd481 mov      ebp, esp
+ASM 0x6f1cd483 imul     edx, dword ptr [ebp + 8], 0x2c
+ASM 0x6f1cd487 mov      eax, dword ptr [ebp + 0xc]
+ASM 0x6f1cd48a add      edx, ecx
+ASM 0x6f1cd48c mov      ecx, dword ptr [eax]
+ASM 0x6f1cd48e mov      eax, dword ptr [ebp + 0x10]
+ASM 0x6f1cd491 mov      eax, dword ptr [eax]
+ASM 0x6f1cd493 mov      dword ptr [edx + 0xac], ecx
+ASM 0x6f1cd499 mov      dword ptr [edx + 0xb0], eax
+ASM 0x6f1cd49f mov      dword ptr [edx + 0xd0], 1
+ASM 0x6f1cd4a9 pop      ebp
+ASM 0x6f1cd4aa ret      0xc
+== FUN_6f1c2940 ==
+ASM 0x6f1c2940 push     ebp
+ASM 0x6f1c2941 mov      ebp, esp
+ASM 0x6f1c2943 push     esi
+ASM 0x6f1c2944 push     edi
+ASM 0x6f1c2945 push     dword ptr [ebp + 8]
+ASM 0x6f1c2948 mov      edi, ecx
+ASM 0x6f1c294a call     0x6f1c3330
+ASM 0x6f1c294f mov      esi, dword ptr [ebp + 0xc]
+ASM 0x6f1c2952 imul     edx, esi, 0x2c
+ASM 0x6f1c2955 push     1
+ASM 0x6f1c2957 lea      ecx, [eax + 0xd0]
+ASM 0x6f1c295d mov      dword ptr [edx + edi + 0xc4], 1
+ASM 0x6f1c2968 mov      dword ptr [edx + edi + 0xd4], 1
+ASM 0x6f1c2973 mov      dword ptr [eax + 0x274], esi
+ASM 0x6f1c2979 call     0x6f039900
+ASM 0x6f1c297e pop      edi
+ASM 0x6f1c297f pop      esi
+ASM 0x6f1c2980 pop      ebp
+ASM 0x6f1c2981 ret      8
