@@ -15,9 +15,14 @@
 //! - E-0331 事实②：屏 8 slot55（`0x6f2bdd90`）按名建 `ListBoxWar3` 锚定
 //!   `GameListContainer`（+0x1c8）＝屏 8 列表＝`CListBoxWar3` 族（e0331 L165
 //!   SelectRow 槽 83）；
-//! - E-0325 增补十一：z 序裁定＝背板→行帧→滚动条（行右缘＝容器右−`+0x204`＝
-//!   滚动条帧右缘，SetPoint TOPRIGHT −`+0x20c` 同源同值 0.013125f）＝滚动条画在
-//!   高亮之上；E-0317 消费注记三（R378）＝高亮裁剪承载模式；
+//! - E-0325 增补十一：z 序裁定＝背板→行帧→滚动条（SetPoint TOPRIGHT −`+0x20c`
+//!   同源同值 0.013125f）＝滚动条画在高亮之上；E-0317 消费注记三（R378）＝高亮
+//!   裁剪承载模式；
+//! - E-0169 增补三（R400，2026-12-16 LISTLAYOUT-W 消费）：slot-71 行窗段行宽参
+//!   定谳＝滚动条门后可见（`[sb+0xb0]&3==0`，count>cap）时行帧 SetWidth 收窄
+//!   `w−2×+0x204−0.0165`（行右缘＝滚动条帧左缘，R378 恒裁剪承载在 active 支
+//!   退化为恒等）；滚动条缺席或隐/禁时行帧全宽 `w−2×+0x204`（0x6f28e8ce-d6
+//!   无滚动条支＝E-0317④ 行宽算式原形），高亮 SetAllPoints 无带可裁 ⇒ clip=None。
 //! - 语料钉：`ListBoxWar3.fdf` `Frame "SCROLLBAR" "ListScrollBar"
 //!   INHERITS WITHCHILDREN "StandardScrollBarTemplate"`，FDF 锚
 //!   `SetPoint TOPRIGHT, "ListBoxWar3", TOPRIGHT, 0.0, 0.0`（≠slot-72 值 ⇒ 运行期
@@ -25,13 +30,13 @@
 //!
 //! 覆盖：
 //! - T0：常量位型＋滚动条帧名＋Game.dll 哈希门；
-//! - T1（face ①）：屏 8 行锚公式/容量逐值＋高亮裁剪界＝滚动条帧左缘（代数恒等）；
+//! - T1（face ①）：屏 8 行锚公式/容量逐值＋行右缘 slot-71 收窄（增补三）＋高亮
+//!   裁剪界＝滚动条帧左缘（active 支＝行右缘恒等）；
 //! - T2（face ①）：屏 8 `ListScrollBar` slot-72 写站（子屏实例 SetHeight/SetPoint
 //!   读回＋编译树模板宽位型）；
 //! - T3（face ①）：屏 8 命中带＝四向内缩带（顶内缩空带不命中／行 0 中心命中）；
-//! - T4（face ②）：屏 5/6/10/13/14 行几何＝同钉面公式＋高亮裁剪 Some（R394
-//!   五屏 `MapListBox` 子屏承载落码＝滚动条在场，R390 的 None 前提解除）＋屏 5
-//!   命中带同式；
+//! - T4（face ②）：屏 5/6/10/13/14 行几何＝同钉面公式＋clip=None（增补三 hidden
+//!   支＝行帧全宽，1≤cap 滚动条隐藏）＋屏 5 命中带同式；
 //! - T5（R394 face ②）：屏 8 滚轮路由（状态机/容量式与文件列表屏同源＋钳制）；
 //! - T6（R394 face ①）：屏 5 `MapListBox` 子屏承载（背板＋滚动条节点＋slot-72
 //!   写站读回）；
@@ -289,8 +294,9 @@ fn t1_screen8_row_anchor_capacity_and_clip() {
         cap,
         "可见行数＝容量（20 局合成表被容量截断）"
     );
-    // 高亮裁剪界＝滚动条帧左缘（与 scrollbar_placement_ui 代数恒等；E-0325 增补
-    // 十一 z 序＝滚动条画在行/高亮之上 ⇒ 可见高亮带＝行带减滚动条帧带）。
+    // 高亮裁剪界＝滚动条帧左缘（与 scrollbar_placement_ui 代数恒等；E-0169 增补
+    // 三 消费后 active 支行帧自身收窄到此缘 ⇒ 裁剪退化为行右缘恒等，保留作带缘
+    // 文档；hidden 支见 T4 clip=None）。
     let expect_clip = lr[2] - (LIST_BOX_INSET_UI + SCROLLBAR_WIDTH_UI) * UI_SCALE;
     let h_ui = (lr[3] - lr[1]) / UI_SCALE;
     let (_sb_h, sb_x_off, _sb_y_off) = listbox_layout::scrollbar_placement_ui(h_ui);
@@ -300,20 +306,30 @@ fn t1_screen8_row_anchor_capacity_and_clip() {
         "裁剪界＝SetPoint(TOPRIGHT,−+0x20c) 派生的滚动条帧左缘"
     );
     for (k, row) in ov.map_list_rows.iter().enumerate() {
-        let expect = listbox_layout::row_rect_px(lr, UI_SCALE, k);
+        // 2026-12-16 LISTLAYOUT-W（E-0169 增补三 行窗段消费）：20 局 > 容量 12 ⇒
+        // slot-71 可见性门后滚动条可见（`[sb+0xb0]&3==0`）⇒ 行帧 SetWidth 收窄
+        // `w−2×+0x204−0.0165`（站 0x6f28e8da/df/e3＋0x6f28e968），行右缘＝滚动条帧
+        // 左缘；x/y/高仍＝槽 72 锚式。
+        let expect = listbox_layout::row_rect_px_scrolled(lr, UI_SCALE, k, true);
         assert!(
             close(row.row_px[0], expect[0])
                 && close(row.row_px[1], expect[1])
                 && close(row.row_px[2], expect[2])
                 && close(row.row_px[3], expect[3]),
-            "行 {k} 锚公式：SetPoint(TOPLEFT→容器 TOPLEFT, x=+0x204, y=+0x200+i×+0x230)"
+            "行 {k} 锚公式：x/y/高＝槽 72 同式，右缘＝slot-71 行窗段收窄（增补三）"
         );
         assert!(close(row.row_px[0], lr[0] + inset), "行 x＝+0x204 内缩");
-        assert!(close(row.row_px[2], lr[2] - inset), "行宽＝w−2×+0x204");
+        assert!(
+            close(row.row_px[2], lr[2] - inset - SCROLLBAR_WIDTH_UI * UI_SCALE),
+            "行宽＝w−2×+0x204−滚动条帧宽（slot-71 行窗段收窄·增补三）"
+        );
         assert!(close(row.row_px[3] - row.row_px[1], row_h), "行高＝+0x230");
         let clip = row.highlight_clip_x1_px.expect("屏 8 行携裁剪界");
         assert!(close(clip, expect_clip), "行 {k} 裁剪界＝滚动条帧左缘");
-        assert!(clip < row.row_px[2], "裁剪界在行右缘之内");
+        assert!(
+            close(clip, row.row_px[2]),
+            "裁剪界＝行右缘恒等（行帧已收窄到滚动条帧左缘·增补三）"
+        );
         // 行图标＝零宽占位（CListBoxItemWar3 无图标子帧＝E-0169 增补 Q1）。
         assert!(
             close(row.icon_px[0], row.icon_px[2]),
@@ -478,6 +494,13 @@ fn t4_filelist_screens_pinned_geometry_clip_none() {
         let rects = layout_px_rects_with_widgets(&arena, &tree, root, HOST, UI_SCALE, &base);
         let lr = rect_of(&arena, &rects, ml.container_frame)
             .unwrap_or_else(|| panic!("屏 {screen} 容器矩形"));
+        // hidden 前提钉值：过滤后单条目 ≤ 容量（slot-71 门后滚动条隐藏态）。
+        let cap = listbox_layout::visible_cap_ui((lr[3] - lr[1]) / UI_SCALE);
+        assert!(
+            ml.browser.row_count() <= cap,
+            "屏 {screen} 单条目 {}≤容量 {cap}＝滚动条隐藏前提",
+            ml.browser.row_count()
+        );
         for (k, row) in ov.map_list_rows.iter().enumerate() {
             let expect = listbox_layout::row_rect_px(lr, UI_SCALE, k);
             assert!(
@@ -487,13 +510,13 @@ fn t4_filelist_screens_pinned_geometry_clip_none() {
                     && close(row.row_px[3], expect[3]),
                 "屏 {screen} 行 {k}＝槽 72 同式"
             );
-            let clip = row.highlight_clip_x1_px.expect("行携裁剪界");
+            // 2026-12-16 LISTLAYOUT-W（E-0169 增补三 行窗段消费）：单条目 ≤ 容量 ⇒
+            // slot-71 门后滚动条隐藏（`[sb+0xb0]&3!=0`）⇒ 行帧全宽（0x6f28e8ce-d6
+            // 无滚动条支）⇒ 高亮 SetAllPoints 全宽无带可裁 ⇒ clip=None（R390 前提
+            // 在增补三 语义下复立；R394 恒裁剪承载就此精化）。
             assert!(
-                close(
-                    clip,
-                    lr[2] - (LIST_BOX_INSET_UI + SCROLLBAR_WIDTH_UI) * UI_SCALE,
-                ),
-                "屏 {screen} 行 {k} 裁剪界＝滚动条帧左缘（R394 五屏承载前提）"
+                row.highlight_clip_x1_px.is_none(),
+                "屏 {screen} 行 {k} clip=None（1≤cap 滚动条隐藏＝无滚动条支全宽）"
             );
         }
     }

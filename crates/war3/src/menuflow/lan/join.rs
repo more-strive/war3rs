@@ -326,12 +326,17 @@ impl LanJoinState {
             // 同式先例＝S9ROWS-W/R378）。
             let cap = listbox_layout::visible_cap_ui((gl_rect[3] - gl_rect[1]) / ui_scale.y);
             let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
-            // 高亮右界＝滚动条帧左缘：行右缘＝容器右−+0x204＝滚动条帧右缘（SetPoint
-            // TOPRIGHT −+0x20c 同源同值 0.013125f），滚动条画在行上（E-0325 增补十一
-            // z 序裁定）＝屏 8 子屏滚动条在场（refresh.rs slot-72 改锚写站），可见
-            // 高亮带＝行带减滚动条帧带（R378 承载模式沿例）。
-            let highlight_clip_x1_px =
-                Some(listbox_layout::highlight_clip_x1_px(gl_rect[2], ui_scale));
+            // slot-71 可见性门后状态（E-0169 增补二）＝行窗段宽度支滚动条状态输入
+            // （增补三 消费 LISTLAYOUT-W；启用位产品恒真 ⇒ count>cap 单变量承载）。
+            let scrollbar_active = self.games.len() > cap;
+            // 高亮右界＝滚动条帧左缘：active 支行帧已收窄到滚动条帧左缘 ⇒ 裁剪界
+            // 退化为行右缘恒等（保留作带缘文档）；hidden 支行帧全宽（0x6f28e8ce-d6
+            // 无滚动条支）⇒ 高亮 SetAllPoints 全宽无带可裁 ⇒ None。
+            let highlight_clip_x1_px = if scrollbar_active {
+                Some(listbox_layout::highlight_clip_x1_px(gl_rect[2], ui_scale))
+            } else {
+                None
+            };
             for (slot_i, (idx, g)) in self
                 .games
                 .iter()
@@ -340,7 +345,12 @@ impl LanJoinState {
                 .take(cap)
                 .enumerate()
             {
-                let row_px = listbox_layout::row_rect_px_xy(gl_rect, ui_scale, slot_i);
+                let row_px = listbox_layout::row_rect_px_xy_scrolled(
+                    gl_rect,
+                    ui_scale,
+                    slot_i,
+                    scrollbar_active,
+                );
                 let selected = self.selected_game == Some(idx);
                 ov.map_list_rows.push(MapListRowOverlay {
                     row_px,

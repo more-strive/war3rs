@@ -45,6 +45,10 @@ impl SkirmishMapListState {
             let s9 = self.screen_id == 9;
             let visible_cap = listbox_layout::visible_cap_ui((lr[3] - lr[1]) / ui_scale.y);
             let total = self.browser.row_count();
+            // slot-71 可见性门后状态（E-0169 增补二：count>visible→SHOW 使
+            // `[sb+0xb0]&3==0`／≤→HIDE）＝行窗段宽度支的滚动条状态输入（增补三）；
+            // 产品启用位恒真 ⇒ 门后状态由 count>cap 单变量承载。
+            let scrollbar_active = total > visible_cap;
             let sel_bg = argb_to_rgba_f32(COLOR_SEL_HIGHLIGHT_BG);
             // 影偏移换算（E-0234① 承载＋y 翻转；emit.rs 同式）。
             let to_screen_delta = |off: [f32; 2]| -> [f32; 2] {
@@ -61,13 +65,17 @@ impl SkirmishMapListState {
                 let Some(entry) = self.browser.entry_at(row_idx) else {
                     break;
                 };
-                let rp = listbox_layout::row_rect_px_xy(lr, ui_scale, slot_i);
-                // 高亮右界＝滚动条帧左缘（行右缘＝滚动条帧右缘；排序序＝滚动条
-                // 在行上——字段文档载机制链；2026-12-15 用户报障「选中高亮盖过
-                // 滚动条」消费）。范围门＝六屏 Some（R394 五屏 `MapListBox` 子屏
-                // 承载落码＝滚动条在场，R390 的 None 前提〔承载未建〕解除）。
-                let highlight_clip_x1_px =
-                    Some(listbox_layout::highlight_clip_x1_px(lr[2], ui_scale));
+                let rp =
+                    listbox_layout::row_rect_px_xy_scrolled(lr, ui_scale, slot_i, scrollbar_active);
+                // 高亮右界＝滚动条帧左缘（slot-71 行窗段，E-0169 增补三 消费
+                // LISTLAYOUT-W）：active 支行帧已收窄到滚动条帧左缘 ⇒ 裁剪界退化为
+                // 行右缘恒等（保留作带缘文档）；hidden 支行帧全宽（0x6f28e8ce-d6
+                // 无滚动条支）⇒ 高亮 SetAllPoints 全宽无带可裁 ⇒ None。
+                let highlight_clip_x1_px = if scrollbar_active {
+                    Some(listbox_layout::highlight_clip_x1_px(lr[2], ui_scale))
+                } else {
+                    None
+                };
                 let (row_px, icon_px) = if s9 {
                     (rp, listbox_row_icon_rect_px_xy(rp, ui_scale))
                 } else {

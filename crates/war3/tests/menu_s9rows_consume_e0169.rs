@@ -32,9 +32,11 @@
 //! - T4（C4）：auth kind 分支（表四值贴图/kind==2 无图标/顶行 shift 两态）；
 //! - T5（C5）：介绍折行截断向量（A=0 原样/单行整串/折行截断/0x200 上限/无省略号）；
 //! - T6（C1）：滚动条 slot 72 写站（子屏实例 SetHeight/SetPoint 读回）；
-//! - T7（2026-12-15 用户报障消费）：选中高亮右界＝滚动条帧带裁剪
-//!   （`highlight_clip_x1_px`＝「高亮画在滚动条之下」的等价可见结果；屏 5 裁剪
-//!   界随 R394 五屏承载落码翻 Some＝滚动条帧左缘代数恒等）。
+//! - T7（2026-12-15 用户报障消费＋2026-12-16 LISTLAYOUT-W 增补三 行窗段精化）：
+//!   选中高亮右界随滚动条可见性分流——active 支（count>cap，`[sb+0xb0]&3==0`）
+//!   行帧 SetWidth 收窄到滚动条帧左缘（0x6f28e8da/df/e3＋0x6f28e968）⇒ 裁剪界
+//!   =行右缘恒等；hidden 支（count≤cap）行帧全宽（0x6f28e8ce-d6 无滚动条支）⇒
+//!   高亮 SetAllPoints 全宽无带可裁 ⇒ clip=None（R394 恒裁剪承载就此精化）。
 
 use std::path::{Path, PathBuf};
 
@@ -841,20 +843,21 @@ fn t6_scrollbar_slot72_placement() {
 }
 
 // ─────────────────────────
-// T7（2026-12-15 用户报障消费）选中高亮右界＝滚动条帧带裁剪
+// T7（2026-12-15 用户报障消费＋2026-12-16 LISTLAYOUT-W 增补三 行窗段精化）
+// 选中高亮右界随滚动条可见性分流
 //
-// 证据链（全部在库＋2026-12-15 零桥探针补录）：
+// 证据链（全部在库）：
 // - 高亮＝CHighlightFrame `SetAllPoints` 铺满行帧（E-0317④ 补事实④）⇒ 高亮带＝行带；
-// - 行右缘＝容器右−+0x204（E-0169 增补 S9ROWS-EV 行锚式）＝滚动条帧右缘
-//   （SetPoint TOPRIGHT −+0x20c 同源同值 0.013125f）⇒ 高亮带与滚动条帧带
-//   （模板 `Width 0.0165`，StandardScrollBarTemplate；MapListBox.fdf
-//   `INHERITS WITHCHILDREN` 无 Width 覆写）完全重叠；
+// - **slot-71 行窗段行宽参定谳（E-0169 增补三·raw e277e L93-103/117-119）**：
+//   滚动条门后可见（`[sb+0xb0]&3==0`＝count>visible，增补二 SHOW 支）时行帧
+//   SetWidth 收窄 `w−2×+0x204−0.0165`（站 0x6f28e8da/df/e3＋0x6f28e968）＝行右缘
+//   ＝滚动条帧左缘（R378「行带减滚动条帧带」承载在 active 支退化为恒等）；
+//   滚动条缺席或隐/禁时行帧全宽 `w−2×+0x204`（0x6f28e8ce-d6 无滚动条支＝
+//   E-0317④ 行宽算式原形）⇒ 高亮全宽无带可裁 ⇒ clip=None（R394 恒裁剪承载
+//   在 hidden 支就此撤除）；
 // - 子帧排序键＝`+0xa8`＝CLayer 构造第三参升序、同键按创建序（E-0233/E-0304/
-//   E-0325 增补七事实㉔）；行帧 ctor 链 `FUN_6f28d830→FUN_6f288a20→FUN_6f0bddc0`
-//   三参全 `(parent,0,0)`＝行 z=0（2026-12-15 零桥探针，`.local/listbox-zorder/`
-//   不入仓）；FDF 建帧 z＝走查携带值非 0＝滚动条在行上（原版目视序，用户报障
-//   「我方高亮盖过滚动条、原版没有」对版面）⇒ 可见高亮带＝行带减滚动条帧带；
-// - 承载＝发射站右界裁剪（`highlight_clip_x1_px`）＝「画在滚动条之下」的等价可见结果。
+//   E-0325 增补七事实㉔）＝active 支行帧收窄后与滚动条帧带零重叠（R378 z 序
+//   前提随之失效，历史注记保留于 2026-12-15 台账 R378/R390）。
 // ─────────────────────────
 
 #[test]
@@ -884,7 +887,7 @@ fn t7_highlight_clip_at_scrollbar_frame_band() {
         );
     }
 
-    // 屏 9 行叠层：裁剪界＝滚动条帧左缘（与 scrollbar_placement_ui 代数恒等）。
+    // 屏 9 hidden 支：1 ≤ cap13 ⇒ slot-71 门后滚动条隐藏 ⇒ 行帧全宽＋clip=None。
     let (arena, tree, root) = build_host_screen(&corpus, 9).expect("屏 9 宿主树构建失败");
     let (mut fx, _loads) = ListFixture::new(vec![("ATemple.w3x", "Lost Temple")]);
     fx.ml.load_from_root();
@@ -899,8 +902,29 @@ fn t7_highlight_clip_at_scrollbar_frame_band() {
     let base = WidgetRenderOverlay::adaptive(None);
     let rects = layout_px_rects_with_widgets(&arena, &tree, root, HOST, UI_SCALE, &base);
     let lr = rect_of(&arena, &rects, MAP_LIST_CONTAINER_FRAME).expect("MapListContainer 矩形");
+    let cap = listbox_layout::visible_cap_ui((lr[3] - lr[1]) / UI_SCALE);
+    assert_eq!(cap, 13, "屏 9 容量钉值 13（hidden/active 前提）");
+    for (k, row) in ov.map_list_rows.iter().enumerate() {
+        assert!(
+            close(row.row_px[2], lr[2] - LIST_BOX_INSET_UI * UI_SCALE),
+            "hidden 行 {k} 右缘＝容器右−+0x204（0x6f28e8ce-d6 全宽原形）"
+        );
+        assert!(
+            row.highlight_clip_x1_px.is_none(),
+            "hidden 行 {k} clip=None（高亮 SetAllPoints 全宽无带可裁）"
+        );
+    }
+
+    // 屏 9 active 支：16 > cap13 ⇒ slot-71 门后滚动条可见 ⇒ 行帧收窄到滚动条帧
+    // 左缘（0x6f28e8da/df/e3＋0x6f28e968）⇒ 裁剪界＝行右缘恒等（带缘文档保留）。
+    let mut ml16 = SkirmishMapListState::new_lm_create(".");
+    ml16.set_scan(Box::new(|_| {
+        Ok((0..16).map(|i| (format!("M{i:02}.w3x"), false)).collect())
+    }));
+    ml16.load_from_root();
+    let ov16 = ml16.build_render_overlay(&arena, &tree, root, HOST, UI_SCALE);
+    assert_eq!(ov16.map_list_rows.len(), cap, "active 支行数＝容量 13");
     let expect_clip = lr[2] - (LIST_BOX_INSET_UI + SCROLLBAR_WIDTH_UI) * UI_SCALE;
-    // 行右缘＝滚动条帧右缘（同源同值内缩），裁剪界＝滚动条帧左缘（代数恒等对拍）。
     let h_ui = (lr[3] - lr[1]) / UI_SCALE;
     let (_sb_h, sb_x_off, _sb_y_off) = listbox_layout::scrollbar_placement_ui(h_ui);
     let sb_left = lr[2] + sb_x_off * UI_SCALE - SCROLLBAR_WIDTH_UI * UI_SCALE;
@@ -908,21 +932,23 @@ fn t7_highlight_clip_at_scrollbar_frame_band() {
         close(expect_clip, sb_left),
         "裁剪界＝SetPoint(TOPRIGHT,−+0x20c) 派生的滚动条帧左缘"
     );
-    for (k, row) in ov.map_list_rows.iter().enumerate() {
+    for (k, row) in ov16.map_list_rows.iter().enumerate() {
         assert!(
-            close(row.row_px[2], lr[2] - LIST_BOX_INSET_UI * UI_SCALE),
-            "行 {k} 右缘不变（行矩形不受裁剪影响）"
+            close(row.row_px[2], expect_clip),
+            "active 行 {k} 右缘＝滚动条帧左缘（slot-71 行窗段收窄·增补三）"
         );
-        let clip = row.highlight_clip_x1_px.expect("屏 9 行携裁剪界");
+        let clip = row.highlight_clip_x1_px.expect("active 行携裁剪界");
         assert!(
             close(clip, expect_clip),
-            "行 {k} 裁剪界＝容器右−(+0x204+0.0165)×scale"
+            "active 行 {k} 裁剪界＝容器右−(+0x204+0.0165)×scale"
         );
-        assert!(clip < row.row_px[2], "裁剪界在行右缘之内");
+        assert!(
+            close(clip, row.row_px[2]),
+            "active 行 {k} 裁剪界＝行右缘恒等（行帧已收窄）"
+        );
     }
 
-    // 屏 5 高亮裁剪＝Some（R394 五屏 `MapListBox` 子屏承载落码＝滚动条在场，
-    // R390 的 None 前提〔承载未建〕解除；界＝滚动条帧左缘代数恒等）。
+    // 屏 5 hidden 支：1 ≤ cap5 ⇒ 行帧全宽＋clip=None（R394 恒裁剪承载撤除）。
     let mut ml5 = SkirmishMapListState::new(".");
     ml5.set_scan(Box::new(|_| Ok(vec![("(2)MapA.w3m".to_string(), false)])));
     ml5.load_from_root();
@@ -930,12 +956,14 @@ fn t7_highlight_clip_at_scrollbar_frame_band() {
     let ov5 = ml5.build_render_overlay(&arena5, &tree5, root5, HOST, UI_SCALE);
     let rects5 = layout_px_rects_with_widgets(&arena5, &tree5, root5, HOST, UI_SCALE, &base);
     let lr5 = rect_of(&arena5, &rects5, ml5.container_frame).expect("屏 5 容器矩形");
-    let expect5 = lr5[2] - (LIST_BOX_INSET_UI + SCROLLBAR_WIDTH_UI) * UI_SCALE;
     for row5 in &ov5.map_list_rows {
-        let clip = row5.highlight_clip_x1_px.expect("屏 5 行携裁剪界");
         assert!(
-            close(clip, expect5),
-            "屏 5 裁剪界＝滚动条帧左缘（R394 五屏承载前提）"
+            close(row5.row_px[2], lr5[2] - LIST_BOX_INSET_UI * UI_SCALE),
+            "屏 5 hidden 行右缘＝全宽原形"
+        );
+        assert!(
+            row5.highlight_clip_x1_px.is_none(),
+            "屏 5 hidden clip=None（1≤cap5 滚动条隐藏）"
         );
     }
 }

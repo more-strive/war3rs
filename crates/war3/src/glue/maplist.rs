@@ -139,12 +139,72 @@ pub mod listbox_layout {
         )
     }
 
-    /// 选中高亮 quad 的滚动条帧带右界裁剪（像素 x；行右缘＝滚动条帧右缘，见
-    /// `row_rect_px_xy`/`scrollbar_placement_ui`——高亮带与滚动条帧带完全重叠，
-    /// 排序序＝滚动条在行上，可见高亮带＝行带减滚动条帧带）。退化形（裁剪界
-    /// 不大于行左缘）由发射站的 `x1 > x0` 门兜底。
+    /// 选中高亮 quad 的滚动条帧带右界裁剪（像素 x；仅滚动条可见性门 SHOW 后
+    /// 状态施加——E-0169 增补三 行窗段定谳 active 支行帧本身收窄到滚动条帧左缘
+    /// ⇒ 本界退化为行右缘恒等（保留作带缘文档）；hidden 支行帧全宽无带 ⇒
+    /// 发射侧 clip=None，见 `row_rect_px_xy_scrolled`）。退化形（裁剪界不大于
+    /// 行左缘）由发射站的 `x1 > x0` 门兜底。
     pub fn highlight_clip_x1_px(container_right_px: f32, scale: UiScale) -> f32 {
         container_right_px - (LIST_BOX_INSET_UI + SCROLLBAR_WIDTH_UI) * scale.x
+    }
+
+    /// slot-71 行窗段行内容宽（UI 域；E-0169 增补三 行窗段，站 0x6f28e8da/df/e3）：
+    /// `行宽参 = w − (2×+0x204 [+ 滚动条帧宽])`——滚动条帧在场且可见+启用
+    /// （`[sb+0xb0]&3==0`＝slot-71 可见性门 SHOW 后状态，增补二）时减布局节点
+    /// `vt[+0x18]` 宽 getter 返值（＝模板 `Width 0.0165`，E-0325 增补十一语料钉）；
+    /// 滚动条缺席或隐/禁（`&3!=0`）时不减（0x6f28e8ce-d6 无滚动条支＝E-0317④
+    /// 行宽算式 w−2×内缩原形）。表达式序＝引擎 `(inset+inset[+sbw])` 后 `w−`。
+    pub fn row_content_width_ui(container_w_ui: f32, scrollbar_active: bool) -> f32 {
+        let sub = LIST_BOX_INSET_UI
+            + LIST_BOX_INSET_UI
+            + (if scrollbar_active {
+                SCROLLBAR_WIDTH_UI
+            } else {
+                0.0
+            });
+        container_w_ui - sub
+    }
+
+    /// slot-71 行窗段行矩形（像素域；`FUN_6f0bd960` SetWidth 承载，站 0x6f28e968）：
+    /// 基矩形＝[`row_rect_px_xy`]（槽 72 SetWidth w−2×+0x204）；`scrollbar_active`
+    /// （可见性门 SHOW 后 `[sb+0xb0]&3==0`＝count>visible_cap）时右缘收窄
+    /// −滚动条帧宽×scale.x；行内容宽 ≤0 时引擎不调 SetWidth（`0.0 < local_c` 门）
+    /// ＝保持槽 72 基宽（回退支）。
+    pub fn row_rect_px_xy_scrolled(
+        container_px: [f32; 4],
+        scale: UiScale,
+        i: usize,
+        scrollbar_active: bool,
+    ) -> [f32; 4] {
+        let base = row_rect_px_xy(container_px, scale, i);
+        if !scrollbar_active {
+            return base;
+        }
+        let w_ui = (container_px[2] - container_px[0]) / scale.x;
+        if row_content_width_ui(w_ui, true) <= 0.0 {
+            return base;
+        }
+        [
+            base[0],
+            base[1],
+            base[2] - SCROLLBAR_WIDTH_UI * scale.x,
+            base[3],
+        ]
+    }
+
+    /// 均匀定标版 [`row_rect_px_xy_scrolled`]。
+    pub fn row_rect_px_scrolled(
+        container_px: [f32; 4],
+        ui_scale: f32,
+        i: usize,
+        scrollbar_active: bool,
+    ) -> [f32; 4] {
+        row_rect_px_xy_scrolled(
+            container_px,
+            UiScale::uniform(ui_scale),
+            i,
+            scrollbar_active,
+        )
     }
 }
 
