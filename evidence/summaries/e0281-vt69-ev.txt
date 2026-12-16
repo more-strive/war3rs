@@ -1,0 +1,25 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 转发桩 0x6f1a0dd0 终局销案（复核＋reloc 通道）==
+  E8/E9 复核零＝OK；全镜像 dword 字面量复核零＝OK；reloc 目录 rva=00000000 size=0＝OK（无 reloc 表＝绝对指针通道与字面量通道结构性重合·无独立第四通道）
+  桩体 4 站复核（轮 65 基线 join）＝OK→**终局判定＝孤桩（死代码·终局销案）**；运行期间接面（call [reg] 计算地址）保守注记归他机
+== S2 tbl vt+8 FUN_6f19ffd0 条件释放体 ==
+  extent [0x6f19ffd0,0x6f19fffb) 18 条＝OK；ret 4＝OK
+  FUN_6f19fe00 清理（无条件）→flag&1∧this≠0→#403 free(this, tag "delete", -1, 0)→ret this 8 站＝OK
+== S3 tbl vt+0xc FUN_6f1a0190 clear 复位体 ==
+  extent [0x6f1a0190,0x6f1a01c7) 13 条＝OK
+  04c0(1) 摘全链＋容器清理＋[+0x10]=0＋mask=-1＋{+14/18/1c}=0 10 站＝OK
+== S4 entry vt+0 FUN_6f1a0000 条目 deleting dtor ==
+  extent [0x6f1a0000,0x6f1a0030) 18 条＝OK；ret 4＝OK
+  父 vt 0x6f95d6dc 切换＋FUN_6f19fd70 父清理＋flag&1→#403 free(node, "delete", -1, 0) 8 站＝OK
+== S5 entry vt+4 FUN_6f0e2170 deleting 转发器／vt+8 串 getter ==
+  FUN_6f0e2170 extent [0x6f0e2170,0x6f0e217b) 6 条＝OK（ecx 非零→push 1 call [[ecx]]=转发 vt+0(flag 1)）4 站＝OK
+  FUN_6f1a01e0 raw 8b411cc3＝mov eax,[ecx+0x1c]; ret＝GetName 串 getter＝OK
+== S6 两 cleanup helper ==
+  FUN_6f19fe00 边界 [..0x6f19fec4)（fe90 邻体直连无分隔）＝OK；SEH 0x6f8bcb46＝OK；体核 6 站（vt 重装/04c0(1)/容器清理/头框摘链/MRU 框舞步）＝OK
+  邻体 FUN_6f19fe90 [0x6f19fe90,0x6f19fec4) 13 条＝通用摘链箱（E8/E9 零）；FUN_6f19fd70 [0x6f19fd70,0x6f19fdf5) 49 条＝OK（[+0x14] 非零 #403 释放〔stpl.h 0xac8〕4 站＝OK）
+  census＝FUN_6f19fe00 E8 恰 1 站 {0x6f19ffd6∈tbl vt+8}＝OK；FUN_6f19fd70 E8 恰 1 站 {0x6f1a000f∈entry vt+0}＋E9 恰 1 站 {0x6f19ff19 尾跳别名}＝OK
+== S7 census＝五体 E8/E9 全零（vt 槽纯虚分派·预期正证据）＋tag/vt 双钉 ==
+  五体 E8/E9＝OK（6f19ffd0:0/0 6f1a0190:0/0 6f1a0000:0/0 6f0e2170:0/0 6f1a01e0:0/0）
+  tag 0x6f950b70='delete'＝OK（表/条目自身释放·与节点 tag .?AUSTRINGREF@@ 分立）
+  父 vt 0x6f95d6dc＝{6f0e1970, 6f0e2170, 6f0e1cf0, COL 6fa70734}＝OK（0x6f0e 模板带·无内嵌 tag；对照 tbl vt+0x10 "HSTRINGREF" 标签原址＝OK·轮 65 join）

@@ -89,3 +89,23 @@
 ### 沿留移交（轮 68 起）
 
 ①vt+8/vt+0xc 两体＋条目 vt 三体＝串/表域按需；②0x6fbe3ff0/0x6fbe4000 两邻件业务名；③转发桩/c30 孤体终局；④FUN_6f13c6f5 容器真界＝模型域按需；⑤TSExplicitList 模板全家族普查＝按需；⑥轮 64 沿留②③④⑤⑥与轮 63/61/60 接转原样。
+
+## 轮 68 追记（AUDIO-STUB-EV·调度续棒令自任接续·2026-12-17）
+
+### 目标
+
+消费轮 67 沿留③①＝转发桩 0x6f1a0dd0 终局销案＋tbl vt+8/vt+0xc 两体与条目 vt 三体体级。零桥 capstone＋PE 直读；零 REA job／零 crates／零启动／零 attach／零运行期探针／零视觉／零 unicorn。
+
+### 定谳（事实⑰–㉔，详见 e0281.md E0281-STUB-EV 节）
+
+⑰ 转发桩终局销案＝E8/E9 复核零＋全镜像 dword 字面量复核零＋PE 重定位目录 rva=0/size=0（无 reloc 表＝绝对指针通道与字面量通道结构性重合·无独立第四通道）→终局＝孤桩（死代码·终局），运行期间接面保守注记归他机。⑱ tbl vt+8 FUN_6f19ffd0（18 条·ret 4）＝条件释放体。⑲ tbl vt+0xc FUN_6f1a0190（13 条）＝clear 复位体。⑳ entry vt+0 FUN_6f1a0000（18 条）＝条目 deleting dtor（父 vt 0x6f95d6dc 切换）。㉑ entry vt+4 FUN_6f0e2170（6 条）＝deleting 转发器。㉒ entry vt+8 FUN_6f1a01e0（2 条）＝GetName 串 getter。㉓ 两 cleanup helper＝FUN_6f19fe00（47 条表清理·尾后无 int3 邻体直连）＋FUN_6f19fe90（13 条摘链箱）＋FUN_6f19fd70（49 条父清理·caller E8 恰 1＋E9 恰 1 尾跳别名）。㉔ tag/vt 双钉＝"delete" tag 0x6f950b70＋父 vt {6f0e1970, 6f0e2170, 6f0e1cf0, COL 6fa70734}（0x6f0e 模板带·无内嵌 tag）。census＝五体 E8/E9 全零＝vt 槽纯虚分派预期正证据。
+
+### 验证结果（定向口径；全量未跑〔多窗口令〕）
+
+- probe_e0281_vt69_ev.py --write 双跑 69/69 首跑绿（自检红零）同哈希 sha256 d4465484a0ad4fe95427579fc0c06de9f41e7a843f33ce20ba8394890d5f59cd；--check 70/0（含 summary_hash）。
+- 摘要 evidence/summaries/e0281-vt69-ev.txt 25 行纯 LF。
+- 行尾守恒：e0281.md/台账 HEAD blob 纯 LF 尾追加；tr-audio LF blob 11 行守恒。
+
+### 沿留移交（轮 69 起）
+
+①0x6fbe3ff0/0x6fbe4000 两邻件业务名＝串/表域按需；②FUN_6f13c6f5 容器真界＝模型域按需；③TSExplicitList 模板全家族普查＝按需；④父类布局/本表布局层间关系（父清理体 +0x14 释放支空转注记展开）＝串/表域按需；⑤轮 64 沿留②③④⑤⑥与轮 63/61/60 接转原样。
