@@ -40,8 +40,8 @@ use crate::glue::teamsetup::{
     slot_controls_visible, team_color_texture_path, teamcolor_menu_height_ui, SlotRecord9B,
     HANDICAP_MENU_LABELS, NAME_MENU_KEYS, RACE_MENU_KEYS, TEAMCOLOR_MENU_FALLBACK_WIDTH_UI,
     TEAMCOLOR_MENU_ITEM_GAP_UI, TEAMCOLOR_MENU_ITEM_HEIGHT_UI, TEAMCOLOR_MENU_PAD_208_UI,
-    TEAMSETUP_HEADER_HEIGHT_PAD_UI, TEAMSETUP_ROW_HEIGHT_UI, TEAMSETUP_Y_START_CUSTOM_UI,
-    TEAMSETUP_Y_START_STANDARD_UI, TEAM_OBSERVER_SENTINEL,
+    TEAMSETUP_ROW_HEIGHT_UI, TEAMSETUP_Y_START_CUSTOM_UI, TEAMSETUP_Y_START_STANDARD_UI,
+    TEAM_OBSERVER_SENTINEL,
 };
 use crate::glue::w3gs::{
     CHAT_FLAG_COLOR_CHANGE, CHAT_FLAG_HANDICAP_CHANGE, CHAT_FLAG_RACE_CHANGE, CHAT_FLAG_TEAM_CHANGE,
@@ -73,9 +73,13 @@ mod tests;
 
 pub(in crate::menuflow) use composite::composite_teamsetup;
 pub use layout::{
-    build_perm_ctx, compute_teamsetup_layout, compute_teamsetup_layout_xy, observers_from_adv_flags,
+    build_perm_ctx, compute_teamsetup_layout, compute_teamsetup_layout_xy,
+    observers_from_adv_flags, teamsetup_header_title, TeamHeaderStyle, TEAMSETUP_HEADER_STYLE,
 };
-pub use press::{handle_teamsetup_hover, handle_teamsetup_press, handle_teamsetup_press_xy};
+pub use press::{
+    handle_teamsetup_hover, handle_teamsetup_hover_xy, handle_teamsetup_press,
+    handle_teamsetup_press_xy,
+};
 type TexturePayload = (u32, u32, Vec<u8>);
 
 /// 内嵌 `CMenu` 三族的宿主 `CPopupMenu` 控件帧名（`PlayerSlot.fdf`；键＝`cmenu_styles`）。
@@ -86,8 +90,6 @@ pub const TEAMCOLOR_MENU_FRAME: &str = "TeamColorMenu";
 /// `StandardBorderedButtonBackdropTemplate`）。
 pub const TEAMCOLOR_MENU_BACKDROP_FRAME: &str = "TeamColorMenuBackdrop";
 
-/// `ChatroomHeaders` 字号（UI 域；`UI\MiscUI.txt` 常规聊天室标题档）。
-const CHATROOM_HEADER_FONT_HEIGHT_UI: f32 = 0.011;
 /// `CTeamColorMenu` 族下拉条目横向内缩（UI 域）。**工程值＝UNPROVEN**：槽55 四内缩域中
 /// `+0x204/+0x20c` 的消费站（是否即列表条目左右内缩）未取证——纵向几何已按证据换接
 /// （[`teamcolor_menu_height_ui`]），本值只管横向、不随证据外推；4px 下限为工程可点选性
@@ -298,6 +300,9 @@ pub enum SlotMutation {
 pub struct HeaderLayout {
     pub rect_px: [f32; 4],
     pub text: String,
+    /// 该标题的 team 值（布局外层 `team 0..=0xc`；势力标题＝队号、观察者标题＝0xc；
+    /// E-0287 增补 M 事实 M4：条目下标＝team 值、观察者条目下标＝势力数）。
+    pub team: u8,
 }
 
 /// `FUN_6f2998f0` 计算出的单条 `PlayerSlot` 行布局。
@@ -329,6 +334,10 @@ pub struct TeamSetupUiState {
     /// `TeamColorMenu` 控件编译模板（队伍/颜色弹窗背板面宿主；`PlayerSlot.fdf`）。
     /// `None`＝模板编译缺席（结构化降级：队伍/颜色弹窗背板不画，条目照发）。
     pub teamcolor_menu: Option<FrameTree>,
+    /// 当前鼠标悬停的势力标题 team 值（`None`＝无；E-0287 增补 P 定谳②：悬停标题→
+    /// 高亮色 `0xffffffff`、离开→主色 `0xfffed312`；`handle_teamsetup_hover_xy` 维护，
+    /// `composite_teamsetup` 渲染消费。弹窗展开时清空＝弹窗优先消费）。
+    pub hovered_header: Option<u8>,
 }
 
 impl TeamSetupUiState {
@@ -382,6 +391,7 @@ impl TeamSetupUiState {
             active_popup: None,
             cmenu_styles,
             teamcolor_menu,
+            hovered_header: None,
         }
     }
 

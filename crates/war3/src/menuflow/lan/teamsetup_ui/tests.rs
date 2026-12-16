@@ -503,3 +503,130 @@ fn teamcolor_popup_flip_gate_downward_fits_host_height() {
     );
     assert!(up.menu_px[1] < 560.0, "菜单整体在按钮上方");
 }
+
+use crate::glue::teamsetup::TEAMSETUP_HEADER_HIGHLIGHT_ARGB;
+
+/// 势力标题悬停色/影偏 composite 对拍（E-0287 增补 L 事实㊿＋增补 P 定谳②；TEAMHDR-W
+/// R430）：非悬停＝主色金 `0xfffed312`＋影色黑 `0xff000000`（影 quad=主 quad 平移
+/// `(+1,+1)`px＝影偏 (+0.001,−0.001)×定标 1000、max(1.0) 下限）；悬停标题＝高亮白
+/// `0xffffffff`、其余标题仍金（slot66 态门 0x200 HIGHLIGHTONMOUSEOVER ∧ 域A 0x10）。
+#[test]
+fn teamsetup_header_hover_colors_and_shadow_e0287p() {
+    let Some(mut scene) = open_scene() else {
+        return;
+    };
+    scene.chat.map_lobby_meta = Some(crate::glue::mapinfo::MapLobbyMeta {
+        is_custom_forces: true,
+        fixed_player_settings: false,
+        force_names: vec!["近卫军团".to_string(), "天灾军团".to_string()],
+        initial_slots: scene.chat.slots.clone(),
+        slot_fixed_player: vec![false; scene.chat.slots.len()],
+        team_count: 2,
+    });
+    let ui_scale = UiScale::from_host(&HOST);
+    let layout = compute_teamsetup_layout_xy(
+        scene.ts_px,
+        ui_scale,
+        &scene.chat.slots,
+        scene.chat.map_lobby_meta.as_ref(),
+        &scene.chat.teamsetup_ui.strings,
+    );
+    assert_eq!(layout.headers.len(), 2, "双势力标题");
+    let hdr0 = layout.headers[0].rect_px;
+    let hdr1 = layout.headers[1].rect_px;
+
+    let gold = argb_to_rgba_f32(TEAMSETUP_HEADER_COLOR_ARGB);
+    let white = argb_to_rgba_f32(TEAMSETUP_HEADER_HIGHLIGHT_ARGB);
+    let black = [0.0f32, 0.0, 0.0, 1.0];
+
+    // 合成并收集标题字形页 quad（`atlas://teamsetup/hdr/*`＝composite 步骤 2 专用键）。
+    let render = |scene: &mut Scene| -> Vec<DrawQuad> {
+        let ui = &scene.chat.teamsetup_ui;
+        let names: BTreeMap<u8, String> = BTreeMap::new();
+        let mut cache: HashMap<String, TexturePayload> = HashMap::new();
+        let mut frame = crate::menuflow::runtime::FrameVisual::default();
+        composite_teamsetup(
+            ui,
+            &scene.chat.slots,
+            scene.ts_px,
+            HOST,
+            true,
+            1,
+            "玩家测试",
+            &names,
+            scene.chat.adv_flags,
+            scene.chat.map_lobby_meta.as_ref(),
+            &mut cache,
+            &mut scene.chain,
+            &scene.gamedir,
+            Some(&scene.font),
+            None,
+            &mut frame,
+        );
+        let tex = frame
+            .list
+            .textures
+            .iter()
+            .position(|t| t.starts_with("atlas://teamsetup/hdr/"))
+            .expect("标题字形页应在位") as u32;
+        frame
+            .list
+            .quads
+            .iter()
+            .filter(|q| q.texture == tex)
+            .copied()
+            .collect()
+    };
+
+    // 非悬停：双标题主色金＋影黑；影 quad＝某主 quad 平移 (+1,+1)px（容差 1e-3）。
+    let quads = render(&mut scene);
+    assert!(!quads.is_empty(), "标题字形 quad 应非空");
+    let mains: Vec<&DrawQuad> = quads.iter().filter(|q| q.color == gold).collect();
+    let shadows: Vec<&DrawQuad> = quads.iter().filter(|q| q.color == black).collect();
+    assert!(!mains.is_empty(), "主色金 quad 应在位");
+    assert!(!shadows.is_empty(), "影色黑 quad 应在位");
+    assert!(
+        quads
+            .iter()
+            .all(|q| q.color == gold || q.color == white || q.color == black),
+        "标题页 quad 色域＝{{金,白,影黑}}"
+    );
+    let gold_origins: Vec<[f32; 2]> = mains.iter().map(|q| [q.dst[0], q.dst[1]]).collect();
+    for s in &shadows {
+        let hit = gold_origins
+            .iter()
+            .any(|g| (s.dst[0] - g[0] - 1.0).abs() < 1e-3 && (s.dst[1] - g[1] - 1.0).abs() < 1e-3);
+        assert!(hit, "影 quad {:?} 应为主 quad +(+1,+1)px 平移副本", s.dst);
+    }
+    // 主色金分布：标题 0 与标题 1 矩形内各有字形（双标题均金）。
+    for (i, hdr) in [hdr0, hdr1].iter().enumerate() {
+        assert!(
+            mains
+                .iter()
+                .any(|q| { q.dst[1] >= hdr[1] - 2.0 && q.dst[3] <= hdr[3] + 2.0 }),
+            "标题{i} 主色金应在位"
+        );
+    }
+
+    // 悬停标题 0：白取代金（slot66 真支高亮色），标题 1 仍金。
+    scene.chat.teamsetup_ui.hovered_header = Some(0);
+    let quads = render(&mut scene);
+    let in_h0 = |q: &DrawQuad| q.dst[1] >= hdr0[1] - 2.0 && q.dst[3] <= hdr0[3] + 2.0;
+    let in_h1 = |q: &DrawQuad| q.dst[1] >= hdr1[1] - 2.0 && q.dst[3] <= hdr1[3] + 2.0;
+    assert!(
+        quads.iter().any(|q| q.color == white && in_h0(q)),
+        "悬停标题 0＝高亮白应在位"
+    );
+    assert!(
+        !quads.iter().any(|q| q.color == gold && in_h0(q)),
+        "悬停标题 0 不再金色"
+    );
+    assert!(
+        quads.iter().any(|q| q.color == gold && in_h1(q)),
+        "非悬停标题 1 仍金色"
+    );
+    assert!(
+        quads.iter().any(|q| q.color == black),
+        "影色不随悬停变化（E-0287 事实㊿ 影色 0xff000000 恒黑）"
+    );
+}

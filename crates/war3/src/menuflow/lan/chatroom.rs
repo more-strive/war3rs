@@ -183,6 +183,7 @@ impl LanChatroomState {
         self.map_lobby_meta = None;
         self.minimap_source = super::super::minimap::MinimapImageSource::Cleared;
         self.teamsetup_ui.close_popup();
+        self.teamsetup_ui.hovered_header = None;
     }
 
     /// 写入地图大厅元信息（`.w3i`＋`war3map.wts` 自定义势力/初始槽位）与归档小地图源。
@@ -512,6 +513,39 @@ impl LanChatroomState {
     /// 屏 11 鼠标移动：更新展开中的 `TeamSetup` 弹出菜单悬停高亮。
     pub fn handle_mouse_move(&mut self, x: f32, y: f32) -> bool {
         teamsetup_ui::handle_teamsetup_hover(&mut self.teamsetup_ui, x, y)
+    }
+
+    /// 屏 11 鼠标移动·几何版：弹窗项悬停＋自定义势力标题悬停（E-0287 增补 P 定谳②：
+    /// 鼠标落在标题矩形内→高亮色、离开→主色；悬停态＝[`teamsetup_ui::
+    /// TeamSetupUiState::hovered_header`]，composite 渲染消费）。容器矩形按宿主屏
+    /// 布局现算（与按下链同源 `find_rect_by_name`）；模板缺席＝无标题可悬停。
+    #[allow(clippy::too_many_arguments)]
+    pub fn handle_mouse_move_xy(
+        &mut self,
+        arena: &FrameArena,
+        tree: &FrameTree,
+        root: FrameId,
+        host: LayoutRect,
+        ui_scale: UiScale,
+        x: f32,
+        y: f32,
+    ) -> bool {
+        let base_ov = WidgetRenderOverlay::adaptive(self.subscreens.text_measurer.map(|h| h.0));
+        let rects = layout_px_rects_with_widgets_xy(arena, tree, root, host, ui_scale, &base_ov);
+        let ts_px = if self.teamsetup_ui.template.is_some() {
+            find_rect_by_name(arena, &rects, "TeamSetupContainer")
+        } else {
+            None
+        };
+        teamsetup_ui::handle_teamsetup_hover_xy(
+            &mut self.teamsetup_ui,
+            &self.slots,
+            ts_px,
+            ui_scale,
+            self.map_lobby_meta.as_ref(),
+            x,
+            y,
+        )
     }
 
     /// 点击 `TeamSetupContainer` 某槽位行：左半切换 Open→Computer(Normal)→Closed（槽 0 房主不可关），右半切换种族。

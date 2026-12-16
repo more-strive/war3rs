@@ -163,6 +163,8 @@ pub fn handle_teamsetup_press_xy(
             local_r[3] + hit_row.rect_px[1],
         ];
         if point_in_rect(btn_px, x, y) {
+            // 弹窗展开＝弹窗优先消费指针（E-0287 增补 P ② 渲染面：标题悬停清空）。
+            ui.hovered_header = None;
             ui.active_popup = Some(build_popup(
                 slot_idx,
                 kind,
@@ -183,11 +185,8 @@ pub fn handle_teamsetup_press_xy(
     Some((slot_idx, SlotMutation::VisualOnly))
 }
 
-/// 屏 11 鼠标移动：更新展开下拉菜单的悬停项（返回是否需要重绘）。
-pub fn handle_teamsetup_hover(ui: &mut TeamSetupUiState, x: f32, y: f32) -> bool {
-    let Some(popup) = ui.active_popup.as_mut() else {
-        return false;
-    };
+/// 展开下拉菜单项悬停推进（`menu_px` 内→命中项下标、外→`None`；变更返回 true）。
+fn update_popup_hover(popup: &mut ActiveSlotPopup, x: f32, y: f32) -> bool {
     let next = if point_in_rect(popup.menu_px, x, y) {
         popup.item_pxs.iter().position(|r| point_in_rect(*r, x, y))
     } else {
@@ -199,4 +198,56 @@ pub fn handle_teamsetup_hover(ui: &mut TeamSetupUiState, x: f32, y: f32) -> bool
     } else {
         false
     }
+}
+
+/// 屏 11 鼠标移动：更新展开下拉菜单的悬停项（返回是否需要重绘）。
+pub fn handle_teamsetup_hover(ui: &mut TeamSetupUiState, x: f32, y: f32) -> bool {
+    let Some(popup) = ui.active_popup.as_mut() else {
+        return false;
+    };
+    update_popup_hover(popup, x, y)
+}
+
+/// 屏 11 鼠标移动·几何版：展开下拉菜单项悬停＋自定义势力标题悬停（E-0287 增补 P
+/// 定谳②：鼠标落在标题矩形内→高亮色 `0xffffffff`、离开→主色 `0xfffed312`——
+/// slot66 态门＝旗标块 0x200 HIGHLIGHTONMOUSEOVER ∧ 域A 0x10 悬停，禁用支优先于
+/// 高亮支；标题悬停态由 [`TeamSetupUiState::hovered_header`] 承载、`composite_teamsetup`
+/// 渲染消费 [`TEAMSETUP_HEADER_STYLE::text_color`]）。
+///
+/// 弹窗展开时弹窗优先消费（项悬停照旧、标题悬停清空）；`ts_px` 缺席（模板未装载/
+/// 容器矩形未解）＝无标题可悬停。返回任一悬停态变更（需重绘）。
+pub fn handle_teamsetup_hover_xy(
+    ui: &mut TeamSetupUiState,
+    slots: &[SlotRecord9B],
+    ts_px: Option<[f32; 4]>,
+    ui_scale: UiScale,
+    meta: Option<&MapLobbyMeta>,
+    x: f32,
+    y: f32,
+) -> bool {
+    let mut changed = false;
+    if let Some(popup) = ui.active_popup.as_mut() {
+        changed |= update_popup_hover(popup, x, y);
+    }
+    // 标题悬停：弹窗展开时清空（弹窗优先消费指针）；否则按分组布局标题矩形命中
+    // team 值（标准布局 headers 空＝无标题；容器外直接跳过布局求值）。
+    let next_header = if ui.active_popup.is_some() {
+        None
+    } else {
+        ts_px.and_then(|rect| {
+            if !point_in_rect(rect, x, y) {
+                return None;
+            }
+            compute_teamsetup_layout_xy(rect, ui_scale, slots, meta, &ui.strings)
+                .headers
+                .iter()
+                .find(|h| point_in_rect(h.rect_px, x, y))
+                .map(|h| h.team)
+        })
+    };
+    if ui.hovered_header != next_header {
+        ui.hovered_header = next_header;
+        changed = true;
+    }
+    changed
 }

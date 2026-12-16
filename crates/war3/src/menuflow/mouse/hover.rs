@@ -64,10 +64,24 @@ pub(crate) fn feed_move(m: &mut MenuRuntime, absolute: bool, a: i32, b: i32, ver
         }
     }
     if m.rt.mgr.current == Some(11) {
-        if m.lan_chatroom
-            .as_mut()
-            .is_some_and(|chat| chat.handle_mouse_move(x, y))
-        {
+        let host = m.host;
+        let ui_scale = m.ui_scale_xy();
+        let moved = {
+            let slot = m.slots.get(11).and_then(|s| s.as_ref());
+            match (slot, m.lan_chatroom.as_mut()) {
+                (Some(slot), Some(chat)) => chat.handle_mouse_move_xy(
+                    &m.rt.mgr.arena,
+                    &slot.tree,
+                    slot.root,
+                    host,
+                    ui_scale,
+                    x,
+                    y,
+                ),
+                _ => false,
+            }
+        };
+        if moved {
             m.refresh();
             return;
         }

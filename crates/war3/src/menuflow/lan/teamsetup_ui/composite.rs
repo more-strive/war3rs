@@ -3,6 +3,12 @@
 
 use super::*;
 
+#[cfg(feature = "fontraster")]
+use crate::glue::teamsetup::{
+    TEAMSETUP_HEADER_FONT_FLAGS, TEAMSETUP_HEADER_FONT_HEIGHT_UI, TEAMSETUP_HEADER_SHADOW_ARGB,
+    TEAMSETUP_HEADER_SHADOW_OFFSET_UI,
+};
+
 /// 刷新期合成屏 11 `TeamSetup` 全部真实 `PlayerSlot` 行、自定义势力金色标题及置顶弹出菜单。
 #[allow(clippy::too_many_arguments)]
 pub(in crate::menuflow) fn composite_teamsetup(
@@ -109,7 +115,9 @@ pub(in crate::menuflow) fn composite_teamsetup(
         rendered_rows += 1;
     }
 
-    // 2. 自定义势力金色标题（FUN_6f2998f0：0xfffed312 + 阴影 (+0.001, -0.001) 黑）
+    // 2. 自定义势力标题（FUN_6f2998f0 标题帧样式段：主色 0xfffed312＋影色 0xff000000＋
+    //    影偏 (+0.001,−0.001) 黑＋JustV=1＋旗标 0x200|0x8；悬停标题＝高亮色 0xffffffff
+    //    ——slot66 态门 0x200 HIGHLIGHTONMOUSEOVER ∧ 域A 0x10 悬停，E-0287 增补 P 定谳②）
     #[cfg(feature = "fontraster")]
     if !layout.headers.is_empty() {
         if let Some(f) = font {
@@ -121,13 +129,18 @@ pub(in crate::menuflow) fn composite_teamsetup(
             }
             let face_view = provider.editbox_face_view();
             let hdr_px_h = crate::font::metrics::pixel_height_e0236(
-                CHATROOM_HEADER_FONT_HEIGHT_UI * ui_scale.y,
+                TEAMSETUP_HEADER_FONT_HEIGHT_UI * ui_scale.y,
                 MENU_Y_SCALE,
             )
             .max(10) as f32;
-            let gold = argb_to_rgba_f32(TEAMSETUP_HEADER_COLOR_ARGB);
-            let sh_dx = (0.001 * ui_scale.x).max(1.0);
-            let sh_dy = (0.001 * ui_scale.y).max(1.0);
+            // 标题帧样式段（E-0287 增补 L 事实㊿＋增补 P 定谳①–⑤）：影色 0xff000000＋
+            // 影偏 (+0.001,−0.001)（UI y-up 负 y＝屏幕 px-down 正 y，max(1.0) 像素下限
+            // ＝既有产品护栏）；旗标块 0x200|0x8 透传出字面（markup_walk 不消费该两位
+            // ＝发射零变化，模型承载）；主色按悬停态挑（slot66：悬停→高亮白、离开→
+            // 主色金；禁用支标题帧无驱动＝false，任务记录 U-2）。
+            let shadow_rgba = argb_to_rgba_f32(TEAMSETUP_HEADER_SHADOW_ARGB);
+            let sh_dx = (TEAMSETUP_HEADER_SHADOW_OFFSET_UI[0] * ui_scale.x).max(1.0);
+            let sh_dy = (-TEAMSETUP_HEADER_SHADOW_OFFSET_UI[1] * ui_scale.y).max(1.0);
             for hdr in &layout.headers {
                 let w = (hdr.rect_px[2] - hdr.rect_px[0]).max(1.0);
                 let sh_rect = [
@@ -140,26 +153,28 @@ pub(in crate::menuflow) fn composite_teamsetup(
                     .extend(crate::render::frameui::text_markup_quads_e0224_anchored(
                         &hdr.text,
                         hdr_px_h as u16,
-                        0,
+                        TEAMSETUP_HEADER_FONT_FLAGS,
                         crate::font::MarkupAlign::Left,
                         MarkupVAlign::Middle,
                         w,
-                        [0.0, 0.0, 0.0, 1.0],
+                        shadow_rgba,
                         sh_rect,
                         hdr_px_h,
                         MENU_Y_SCALE,
                         0.0,
                         &face_view,
                     ));
+                let hovered = ui.hovered_header == Some(hdr.team);
+                let main_rgba = argb_to_rgba_f32(TEAMSETUP_HEADER_STYLE.text_color(hovered, false));
                 list.quads
                     .extend(crate::render::frameui::text_markup_quads_e0224_anchored(
                         &hdr.text,
                         hdr_px_h as u16,
-                        0,
+                        TEAMSETUP_HEADER_FONT_FLAGS,
                         crate::font::MarkupAlign::Left,
                         MarkupVAlign::Middle,
                         w,
-                        gold,
+                        main_rgba,
                         hdr.rect_px,
                         hdr_px_h,
                         MENU_Y_SCALE,

@@ -655,8 +655,39 @@ pub const TEAMSETUP_Y_START_CUSTOM_UI: f32 = 0.0025;
 pub const TEAMSETUP_ROW_HEIGHT_UI: f32 = 0.025;
 /// `FUN_6f2998f0` 势力标题高度附加值（`0x6f97b458 = 0.003f`；叠加 `ChatroomHeaders` 字号）。
 pub const TEAMSETUP_HEADER_HEIGHT_PAD_UI: f32 = 0.003;
+/// `UI\MiscUI.txt [FontHeights] ChatroomHeaders` 字号（UI 域语料生效值 `0.011`；
+/// E-0287 增补 P 定谳④⑤：三版本同值、生效源 War3Patch；读站 0x6f299b8d
+/// `FUN_6f02a2f0` 缺省 0.0f）。势力标题帧 `SetHeight`＝本值＋0.003 高加项。
+pub const TEAMSETUP_HEADER_FONT_HEIGHT_UI: f32 = 0.011;
 /// `FUN_6f2998f0` 势力标题常规色（`0xfffed312` 金色；E-0321 增补 Q2-S2）。
 pub const TEAMSETUP_HEADER_COLOR_ARGB: u32 = 0xfffed312;
+/// 势力标题帧悬停高亮色（`0xffffffff` 白；站 0x6f299be3 → `FUN_6f0aa280` 写 `rt+0x1f8`；
+/// slot66 态门：旗标块 0x200 HIGHLIGHTONMOUSEOVER ∧ 域A 0x10 悬停 → 本色＝悬停变白；
+/// E-0287 增补 P 定谳②）。
+pub const TEAMSETUP_HEADER_HIGHLIGHT_ARGB: u32 = 0xffff_ffff;
+/// 势力标题帧禁用色（`0xff666666`；站 0x6f299bfb → `FUN_6f0aa240` 写 `rt+0x1fc`＋旗标块
+/// 0x80；slot66 态门非置位支取本色；E-0287 增补 L 事实㊿／增补 P 定谳②）。
+pub const TEAMSETUP_HEADER_DISABLED_ARGB: u32 = 0xff66_6666;
+/// 势力标题帧影色（`0xff000000` 黑；站 0x6f299c22–c48 → `FUN_6f0a9390` 写 `rt+0x200`；
+/// E-0287 增补 L 事实㊿）。
+pub const TEAMSETUP_HEADER_SHADOW_ARGB: u32 = 0xff00_0000;
+/// 势力标题帧影偏 float 对（UI 域 `(+0.001, −0.001)`；位型 `0x3a83126f`／`0xba83126f`；
+/// `FUN_6f0a9390` 写 `rt+0x210/+0x214`；E-0287 增补 L 事实㊿）。
+pub const TEAMSETUP_HEADER_SHADOW_OFFSET_UI: [f32; 2] = [0.001, -0.001];
+/// 势力标题帧 JustV 写值（`1`＝JUSTIFYMIDDLE；站 0x6f299bbc → `FUN_6f0aa2b0` 写
+/// `rt+0x21c`；E-0287 增补 L 事实㊿）。
+pub const TEAMSETUP_HEADER_JUSTV: u32 = 1;
+/// 势力标题帧字体旗位 HIGHLIGHTONMOUSEOVER（`0x200`；E-0111③ 八名表[4]／E-0287 增补
+/// P 定谳① 位名闭合）。
+pub const TEAMSETUP_HEADER_FLAG_HIGHLIGHT_ON_MOUSEOVER: u32 = 0x200;
+/// 势力标题帧字体旗位 FIXEDSIZE（`0x8`；E-0111③ 八名表[0]／E-0287 增补 P 定谳①③：
+/// 合成链 0x8→0x200→引擎 4＝行高取帧高，不入 slot66 色挑支）。
+pub const TEAMSETUP_HEADER_FLAG_FIXEDSIZE: u32 = 0x8;
+/// 势力标题帧字体旗块（`|= 0x200` HIGHLIGHTONMOUSEOVER `|= 0x8` FIXEDSIZE；站
+/// 0x6f299c0d–c22 → `FUN_6f0a93e0`×2 写旗标块 `[帧+0x1f0]->flags`；E-0287 增补 P
+/// 定谳①：置旗原语 `flags |= (mask|old|arg)`）。
+pub const TEAMSETUP_HEADER_FONT_FLAGS: u32 =
+    TEAMSETUP_HEADER_FLAG_HIGHLIGHT_ON_MOUSEOVER | TEAMSETUP_HEADER_FLAG_FIXEDSIZE;
 /// `FUN_6f29eac0` `TeamColorMenu` 缺省宽回退（`0x6f97b484 = 0.08f`；E-0321 增补 Q3-S1）。
 pub const TEAMCOLOR_MENU_FALLBACK_WIDTH_UI: f32 = 0.08;
 /// `FUN_6f29eac0` `TeamColorMenu` 总高尾部补值（`0x6f97b454 = 0.0025f`；E-0321 增补 Q3-S1）。
