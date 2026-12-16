@@ -1,0 +1,16 @@
+[PASS] S0 基准哈希 = e04d1716603c075e…
+
+── S1 FUN_6f3bef10（kind0x100 case 主定位薄壳·核站 0x6f3a66dc）──
+
+── S2 FUN_6f3beeb0（0x100 case 零支定位薄壳·核站 0x6f3a6700 唯一 caller）──
+
+── S3 FUN_6f3bedd0（偏好双键谓词·CPreferencesWar3 键 0x2c/0x2d）──
+
+── S4 族旁三薄壳（FUN_6f3bee50/6f3beee0/6f3bee80·R395 join 复钉）──
+
+── S5 六体 caller 全谱（E8 精确站表）＋零 imm32/E9 负结论 ──
+[PASS] S5 站归谱：BEDD0 六站＝六分派容器（⑦/⑩/核/FUN_6f3a6af0）＋UI 域 {FUN_6f376ef0, FUN_6f3770b0}；BEEB0 恰 1 站＝核专属；BEE80 4 站＝⑦/⑩/核二次定位/FUN_6f3a6af0
+
+── S6 核内三站语境（BEDD0/BEEE0/门形）──
+
+总计：65 PASS / 0 FAIL

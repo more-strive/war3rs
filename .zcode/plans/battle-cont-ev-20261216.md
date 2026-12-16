@@ -32,3 +32,34 @@
 ## 未决项（沿留移交 R430 起）
 
 ①FUN_6f3bef10/FUN_6f3beeb0/FUN_6f3bedd0 定位族三形体级（0x100 case 门语境·按需）②FUN_6f3b3a60/3b3ac0/3b3a90 三 setter 与 FUN_6f377a50 下游 UI 面语义（UI 域窗按需）③FUN_6f635190 体级参数面（e0264 g1 语境已档·按需）④FUN_6f376020/FUN_6f375100/FUN_6f377960 三臂体级（UI 域 realize 分派余臂·按需）⑤FUN_6f3a6af0 kind{2,6}/{4} case 块余项（事件域窗按需）⑥R422 沿留①②③⑤原样接转（E-0323 域窗/E-0129·E-0151 域窗/他机件/运行期键名）⑦R426–R428 沿留原样接转（e0333 域）＝R409 沿留⑥就此双面闭。
+
+---
+
+# BATTLE-CONT-EV2 续棒追记（battle 台账 R430·2026-12-16）
+
+## 目标
+
+调度续棒令（前刀 R429 67d8965e 已落库已推）：battle 台账末节沿留现读顺延第一未闭件＝R429 沿留①「FUN_6f3bef10/6f3beeb0/6f3bedd0 定位族三形体级（0x100 case 门语境·按需）」＝纯取证零码。fetch 后 origin/main 3a44610b（menu 轮收口一笔·零交集）；台账真身末节现读 R429＝取号 **R430** 零撞号。
+
+## 证据 ID 与依赖
+
+- join 零重证：R395①⑦（FUN_6f3bee50/6f3beee0/6f3bee80 名与第五形 45B）、e0333i 查询类归组（cls0=FUN_6f2760d0·cls2=FUN_6f276210+FUN_6f276170）、E-0005（FUN_6f023e00=CPreferencesWar3 单例惰初始化）、E-0009+E-0032（FUN_6f023ed0=偏好读取器·域 0..0x4e 79 项·176 调用点）。
+- 本刀零新 E-ID 零 REA job（桥冷＝零桥 capstone 通道）零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台；基准哈希 Game.dll e04d1716…0c3a（探针 S0 断言）。
+
+## 定谳概要（详情在 docs/evidence/e0213.md 增补 BATTLE-CONT-EV2 R430 节）
+
+1. FUN_6f3bef10（54B/19 条·ret 0x18）＝arg6≠0→FUN_6f276880（5 参）/==0→FUN_6f276350（4 参·不透传 arg5）；caller 恰 2 站（核 0x6f3a66dc＋⑦ 0x6f3a1386）。
+2. FUN_6f3beeb0（42B/15 条·ret 0x18）＝arg6==0→FUN_6f276210（cls2 join 复钉）/≠0→FUN_6f276690（新查询类·零档命中沿留）；caller 恰 1 站＝核专属。
+3. FUN_6f3bedd0（88B/27 条·thiscall 形 ecx 未用＝静谓词）＝CPreferencesWar3 单例（E-0005）→偏好读取器 FUN_6f023ed0 键 0x2c→bl=(键0x2c==0)→键 0x2d→门 [键0x2d]≠0∧FUN_6f0576f0(2)≠0→返 (键0x2c≠0)/否则返 (键0x2c==0)；核语境＝结果仅门 esi flags bit4(0x10)；caller 恰 6 站＝六分派容器全带共用旗源。
+4. 五薄壳族全谱：FUN_6f3bee50（cls0）/FUN_6f3beee0（kind4/6·共享零支 FUN_6f276350）/FUN_6f3bee80（45B＝R395 join·cls2 第二形）＋caller 谱（BEE50 恰 3/BEEE0 恰 2/BEE80 恰 4）＋六体零 imm32/E9 纯直调负结论；核 kind4/6 case selector＝flags bit2（FUN_6f392c10 位）。
+
+## 验证结果（只认实际输出）
+
+- 探针 evidence/parsers/probe_battle_cont2_ev_r430.py：**65 PASS / 0 FAIL**（S0 sha 门＋S1/S2/S3 三体全形＋S4 族旁三薄壳复钉＋S5 六体 caller 谱/零间接负结论＋S6 核内三站语境）。
+- `--write` 双跑＋`--check` 复跑同哈希 sha256 `8ccda038819389aa170d668c46e09f0b330870dd8f9f0997f577df4d1a5dee8a`（--check 口径 True）。
+- 自检红两轮 6 笔全自身钉值缺陷（站址 bede0 误写 bee00/je 复测长度/sete al 编码 0f94c0/核 je rel8 形 74 0e/死行清理）逐笔真字节修正。
+- 纯取证零 crates＝cargo 门不适用；**全量未跑（多窗口令）**。
+
+## 未决项（沿留移交 R431 起）
+
+①FUN_6f276690 体级（新查询类）与六查询类支目标 {FUN_6f276350/6f2767e0/6f276880/6f276690/6f2765e0/6f276530} 体级（查询类域窗按需）②键 0x2c/0x2d 偏好业务名（E-0009 表域窗）＋FUN_6f0576f0(2) 谓词语义③UI 域 realize 余臂三体（R429④原样）④三 setter 与 FUN_6f377a50 下游（R429②原样）⑤FUN_6f635190 参数面（R429③原样）⑥FUN_6f3a6af0 余 case 块（R429⑤原样）⑦R422 沿留①②③⑤＋R426–R428 沿留接转（域窗件）＝R429 沿留①就此闭。
