@@ -1,0 +1,36 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 FUN_6f66c930 体界定谳＋census ==
+  真尾 0x6f66d989 `ret 0x10`（c2 10 00·四栈参 caller 清 16B＝FUN_6f65a140 四 push 站序一致）＝OK
+  E8 直调恰 160 站/去重 129 目标（体本体；合尾邻体 7 站→区域合计 167/130＝「132 调用大体」旧注升格）＝OK
+  E9 恰 1（0x6f66d06c→0x6f66cfcb 体内分支·非尾跳）＝OK；FF15/FF25=0
+  vt/间接 call 恰 42＝OK；尾后 0x6f66d98c..0x6f66d9af＝switch 跳表数据（S2）；0x6f66d9b0 起尾邻体（S7）
+  24 站序钉（首站 6f6355e0/建精灵 6f634ef0@ca86/出生站立 6f66b7b0@ceb9/攻击六站/尾邻 thunk 6f359880@969/cookie 6f771125@981）＝OK
+  thunk 0x6f359880＝jmp FUN_6f3a7880＝OK；Ordinal_504（strtok_s）thunk 0x6f12068e＝jmp [0x6f94e6bc]（IAT 槽新钉·站 0x6f66d3cb hero 串分词臂）＝OK
+== S2 攻击型 switch 跳表数据（0x6f66d98c）==
+  跳表六 dword {cf18,cf26,cf2d,cf1f,cf34,cf3b}＝OK；索引表 11B {00,01,02,03,05×6,04}＝OK（dispatch=value−1∈[0,10]·value 1/2/3/4/0xb→e490/ea40/ed80/e8a0/e700·0 与 5..10→e7d0 缺省＝e0340 六路 switch 读法字节级对合）
+== S3 0x6f63e 族 14 体全图 ==
+  14 体同构 196B SEH 工厂体（E8 恰 8：getter×3+FUN_6f0219f0+FUN_6f038b20+FUN_6f1012b0+FUN_6f02fbf0+FUN_6f771125；[eax+0x54]→[edx+0x1c] vt 初始化槽＝CUnit 同款分配式）＝OK
+  getter 表＝攻击六体 0x6f53b 带 {e490→6f53b6d0, ea40→6f53b8d0, ed80→6f53b9f0, e8a0→6f53b8c0, e7d0→6f53b8a0, e700→6f53b890}／0x6f3f 带 {eb10→6f3f8240, e560→6f3f8120, ebe0→6f3f82c0, ecb0→6f3f82e0}／ee50→6f57b700／e630→6f5df1d0／e2f0→6f47b310／e3c0→6f50b1d0
+  caller 普查＝11 体 {FUN_6f653220（morph 体）,FUN_6f66c930} 双宿主＝OK；e560/ebe0/ecb0 三体初始化器独占＝OK（R1「子初始化族」向量定谳＝攻击/能力子对象工厂·非模型挂接）
+  无槽＝14 体零 vtable 成员引用（纯直调工厂）＝OK
+== S4 FUN_6f6355e0 类别消息 0xd01a1 双通道投递体 ==
+  40B [0x6f6355e0,0x6f635608) 双出口 ret 8 {0x6f6355fc,0x6f635605}＝OK；arg2≠0→this.vt+8(0xd01a1,0xd01a1,arg1) 单位自投＝OK；arg2==0→FUN_6f056e00(0xd01a1,arg1) 全局通道＝OK
+  E8 caller 恰 41 站（0x6f3d..0x6f66 能力/订单/UI 带 35 宿主+初始化器）＝OK·含初始化器站＝OK＝e0250g「类别键 0xd01a1 绑定」体级升格
+== S5 [unit+0x38] 挂接解除/安装对＋[unit+0x2c] 写体 ==
+  FUN_6f635a60＝[unit+0x38] 句柄挂接解除体（24B）＝[esi+0x38]≥0→FUN_6f76f010(句柄)→[esi+0x38]=−1＝OK；caller 恰 5 {E8 6f6335f0/6f636700/6f66c930/6f673c30＋E9 0x6f6a31ac∈FUN_6f6a3130}＝OK
+  FUN_6f635b20＝[unit+0x2c] word 写体（113B）＝vt+0xf0(1) 门→DAT_6fbe4238 word[+0x2c]→位置 3-float→FUN_6f1c00b0→[edi+0x2c]=ax＝OK；caller 恰 4 {6f3db260/6f419230〔battle R417 bit27 置位族两体〕/6f4ab0b0/6f66c930}＝OK
+  FUN_6f632c80＝[unit+0x38] 安装体（276B）＝门 {[esi+0x38]<0 ∧ float[esi+0x40]==0x6fbb81d4 哨兵}→位置链（vt+0xb8→FUN_6f03b720）→vt+0xe4(&{x,y},−1,0,0) 取 z→FUN_6f324b90(记录) 碰撞→FUN_6f234f00/FUN_6f211540→FUN_6f76d4d0 终值→[esi+0x38]=句柄＝OK；caller 恰 6 {E9 6f636700＋E8 6f66c930/6f673c30/6f6a4960/6f6a59e0/6f6a6050}＝OK
+== S6 FUN_6f634ef0 放置+精灵装配体 ==
+  552B [0x6f634ef0,0x6f635118) ret 0x10 双出口 0x6f635108/0x6f635115＝OK
+  [unit+0x30]=记录＝OK；vt+0xd8 位置链（11 栈参序 desc/&desc[4]/第3栈参/1/第4栈参/0/0/1/&desc[0xc]/−1/0＝e0250 L881 勘误候选）＝OK；FUN_6f6a0d80(单位,desc) 建精灵站 0x6f634f2a＝OK
+  单位 3×3 单位阵 FUN_6f882640→FUN_6f186ec0(精灵,阵)＝OK；vt+0xc0/c4/c8/cc 四薄壳（desc+0x40/44/48/4c）+vt+0x140/0x144/0x124＝OK；[unit+0x38]=−1 复位+[unit+0x40]=desc+0x50+desc+0x54 门→[unit+0x20] bit4 置/清＝OK
+  vt+0xd8 十一栈参 push 序（desc→&desc[4]→第3栈参→1→第4栈参→0→0→1→&desc[0xc]→−1→0·与 mov [ebx+0x30]=记录/lea esi 交错）＝OK（e0250 L881『1 在 desc+4 前』勘误候选依据）
+== S7 尾邻体＝游戏常量懒缓存初始化体 ==
+  [0x6f66d9b0,0x6f66db18) 360B 序言 55 8b ec 51＝OK；4×FUN_6f02a4b0 站{d9c3,d9df,d9fb,da17}＝OK（'MinUnitSpeed'→[6fbec460]/'MaxUnitSpeed'→[6fbec464]/'MinBldgSpeed'→[6fbec468]/'MaxBldgSpeed'→[6fbec46c]·ecx=edx=0x6f951b14 常量对象）＝OK
+  3×FUN_6f02a380 站 {dade,daf4,db0a}（edx 6fa4adc8/6fa4ade0/6fa4adf4）→[6fbec27c]/[6fb69e64]/[6fb69e68]＝OK；平 ret 0x6f66db17＝OK；E8 caller 恰 1＝站 0x6f66b868∈FUN_6f66b840（SLK 五表装载体·e0336 L412 join）＝OK
+  ＝e0336 F6b-2「平 ret 0x6f66db17 属 FUN_6f66c930 caller 不清栈」勘误候选的尾邻体真身（FUN_6f66c930 真尾＝S1 ret 0x10@0x6f66d989）
+== S8 FUN_6f6a0d80 建精灵体（挂接链终站）==
+  210B [0x6f6a0d80,0x6f6a0f52)＝OK；门 [esi+0x28]==0→FUN_6f1850d0(desc+0x20)→[unit+0x28]（站 dad/db2·模型实例工厂＝挂接链终站·desc+0x20=模型引用域）＝OK
+  旗写 {FUN_6f186500(1)@e04/FUN_6f1870f0(5)@e11/FUN_6f186f20(desc+0x10)@e24/FUN_6f186d00(desc+0x1c·==[0x6fa4a5d4] 门)@e4b/FUN_6f186fc0(desc+0x14·≠−1 门)@e62/FUN_6f186d40(0x3000000,1)@e71/FUN_6f186f80(7,1)@e80}＝OK（e0332 ⑦ 精灵旗标 0x03440007 join）
+  vt+0x8c(0,0,0)@e95/vt+0x90(4,0,0)@ea9（S8.1/S8.2 e0332 站字节复证）＝OK；FUN_6f186f10(desc[0..c] 位置)@ed5+FUN_6f1a9320+FUN_6f186ec0(阵)@f46＝OK；E8 caller 恰 3 站 {0x6f634f2a∈FUN_6f634ef0（创建路）/0x6f6b589b∈FUN_6f6b5890/0x6f6bb785∈FUN_6f6bb630（0x6f6b 带两体·沿留）}＝OK
