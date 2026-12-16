@@ -1,0 +1,12 @@
+[PASS] S0 基准哈希 = e04d1716603c075e…
+
+── S1 聚合取最小体族七体全形（源槽/SEH/初值/环核/ret）──
+
+── S2 共享触发原语站（FUN_6f359d40 入/FUN_6f358930 出）──
+
+── S3 聚合体 caller 全谱（E8 精确站表）＋零 imm32 负结论 ──
+[PASS] S3 join：⑩ 0x6f3a4cb1→6f276530（R395 ⑩ join）/BEE50 零支 0x6f3bee68/BEE80 非零 0x6f3bee9b＝R409 C2 本体/BEEE0 非零 0x6f3beef5/BEF10 非零 0x6f3bef28/BEEB0 非零 0x6f3beec8；6f2763f0 E8 全 .text 零＝薄壳外零直调（vt/间接沿留）
+
+── S4 五闭包 caller 全谱＋R409「不接线」翻正候选＋cls 三体共享 ──
+
+总计：120 PASS / 0 FAIL
