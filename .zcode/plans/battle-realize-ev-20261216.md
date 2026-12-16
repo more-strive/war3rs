@@ -29,3 +29,31 @@ battle 台账 R406 沿留移交（R407 起）②③清账：②选集 realize �
 
 ## 账目
 docs/evidence/e0213.md（增补节）＋.zcode/plans/battle-parity-ledger.md（R407 节）＋docs/tracks/tr-battle.md（前沿行 R407 插入）＋evidence/parsers/probe_battle_realize_ev.py＋evidence/summaries/battle-realize-ev-20261216.txt（均新件/增量纯 LF）＋本记录。工作件留 .local/battle-realize-ev/ 不入仓；crates/ 零触碰；他窗在途件（盘面 M 与未跟踪 recon*.py 等）零触碰零代修零卷入。
+
+---
+
+# 追记：R408 自任接续刀（2026-12-16·同窗＝R406 沿留① 清账）
+
+## 目标
+任务书条款「本刀落库后，同域沿留若还有可独立闭合的下一件且无他窗在做，可自任接续再做一刀」兑现：R407 沿留①（＝R406 沿留① 原样接转）＝FUN_6f674250×4 站宿主语义＋0x6fbe4f10 全局写方。避让核＝ListSessions（battle 线全 idle 已收班）＋git fetch 后 origin 顶=本窗 b730477e＝零他窗在做。
+
+## 证据 ID 与资源/REA 依赖
+同 R407 证据链续用＋本刀 join：E-0231（DAT_6fbb81d4 tick 对池）、R400 沿留①（FUN_6f668890 管理对象在档名）、R403（FUN_6f17a710 句柄解析）、TIMER-EV3（test ah,0x44 相等惯式 join）、R406（FUN_6f275d90 快照站/[0x6fbe40a8] 双表基/尾段四站）、R407（FUN_6f672b30/FUN_6f274ae0/FUN_6f2758f0 断言门）。零 REA job；零 War3.exe 启动/attach；零视觉判读。
+
+## 实现范围（定谳面）
+- **定谳① FUN_6f674250 全形＝单位选集比较值装配体（候选名登记）**（54 条·[0x6f674250,0x6f6742f1) 161B·ret 4·thiscall=unit）：四段装配序（BSS tick 池基值两态→FUN_6f672b30 门值→hero 字母支（FUN_6f66aa60 差值＋FUN_6f66dfe0 门值）→[unit+0x30] 句柄解析支（FUN_6f674300/FUN_6f17a710 join）→0x6f05 带合并三原语→arg 出参）。
+- **定谳② FUN_6f271290 尾段四站宿主语义＝构建可比值选优**：edi/ebx 各两出参→ebx 出参首 dword movss vs edi 出参首 dword ucomiss 相等惯式→平局 [ebx+0x30] jge 决胜→[0x6fbe40a8] 续环；出参首 dword＝选集比较浮点键。
+- **定谳③ 0x6fbe4f10 写方恰 2 站全在 FUN_6f274330**（+1@0x6f2743ca／+0@0x6f274513）＝FUN_6f274330＝批量移除驱动体（快照→旗=1→FUN_6f274ae0 批量环→旗=0）＝0x6fbe4f10＝批量选集更新进行旗（读恰 8 站全 cmp 形·写读全封闭选集域 0x6f27 带·disp32 全落点恰 10 处）。
+- **S11 FUN_6f674250 caller 全谱恰 35 站 11 宿主**（序言回扫逐站归属全钉）。
+
+## 未决项（沿留移交 R409 起）
+①FUN_6f274330 全形；②0x6f05 带三原语 {FUN_6f053b90/FUN_6f0527e0/FUN_6f0529d0} 体级；③FUN_6f668890 管理对象与差值域语义；④FUN_6f674300 全形＋[0x6fbec494] 写方；⑤FUN_6f674250 11 宿主体级；⑥BSS 五全局运行期值＝他机件；⑦R407 沿留②–④⑥⑦ 原样接转。
+
+## 验证结果（实际输出）
+- 探针 evidence/parsers/probe_battle_realize_ev.py 增节 S8–S11 累计 **348 PASS / 0 FAIL**（R407 218＋R408 130）。
+- `--write` 双跑同哈希：`ecf2edddd1fa122cdfa5cb032f97799d93f8653ab3985f787e5072ffafd2e05a`；`--check` same=True。
+- R408 自检红一轮 4 笔全自身缺陷（jne n/hex 配比／cmp 方向误标 39 形／disp32 落点表址取指令首非 disp32 首）逐笔真字节修正。
+- 纯取证零 crates＝cargo 门不适用；evidence_index_format 未跑＝EVIDENCE.md/TRACKS.md 索引 token 零触碰；**全量未跑（多窗口令）**。
+
+## 账目（R408）
+docs/evidence/e0213.md（增补 R408 节·BLOBFILE 自 b730477e HEAD blob 尾追加·显式 --base）＋battle-parity-ledger.md（R408 节·同口径）＋docs/tracks/tr-battle.md（前沿行 R408 插入·同口径）＋探针/摘要更新＋本记录追记。

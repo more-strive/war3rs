@@ -444,6 +444,166 @@ def main():
         '（e0264:51 join）；FUN_6f67b5b0＝SetUnitOwner（R139 join）；FUN_6f66abd0'
         '（50 条）/FUN_6f63d2c0（45 条）/FUN_6f6a3bb0（167 条）＝宿主语义未析沿留')
 
+    # ==================================================================
+    # R408 增节（同窗自任接续＝R406 沿留① 清账：FUN_6f674250×4 站宿主语义＋
+    # 0x6fbe4f10 全局写方普查）
+    # ------------------------------------------------------------------
+    say('')
+    say('## S8 FUN_6f674250 全形（R408·54 条·extent [0x6f674250,0x6f6742f1) 161B·ret 4）')
+    say('  业务名（候选登记）＝单位选集比较值装配体：四段装配序＝BSS tick 池基值'
+        '（[0x6fbb81d4] 缺省／[unit+0x5c] bits30/31 置→[0x6fbb81c4]）→FUN_6f672b30 '
+        '门值→hero 字母支（FUN_6f66aa60 差值＋FUN_6f66dfe0 门值·edx=eax+1+esi）→'
+        '[unit+0x30] 句柄解析支（FUN_6f674300·FUN_6f17a710 R403 join·标签 0x6fbb829c）'
+        '→0x6f05 带合并/包装三原语（6f053b90×2/6f0527e0/6f0529d0×2）→arg 出参返 arg')
+    pin(0x6f674250, 11, '558bec83ec10b8d481bb6f', 'S8 head (基值池 0x6fbb81d4)')
+    pin(0x6f67425f, 7, 'f7475c000000c0', 'S8 test dword [edi+0x5c],0xc0000000 (bits30/31 两态门)')
+    pin(0x6f674266, 2, '7405', 'S8 je 0x6f67426d')
+    pin(0x6f674268, 5, 'b8c481bb6f', 'S8 mov eax,0x6fbb81c4 (备池)')
+    pin(0x6f67426d, 2, '8b00', 'S8 mov eax,[eax] (解引用)')
+    pin(0x6f67426f, 3, '8945f8', 'S8 mov [ebp-8],eax (段1 基值)')
+    pin_call(0x6f674272, 0x6f672b30, 'S8 call FUN_6f672b30 (R407 配套门·[unit+0x1f8]→FUN_6f543830)')
+    pin(0x6f674277, 2, '8bd0', 'S8 mov edx,eax')
+    pin(0x6f674279, 3, '8d4dfc', 'S8 lea ecx,[ebp-4]')
+    pin_call(0x6f67427c, 0x6f053b90, 'S8 call FUN_6f053b90 (段2 门值装配)')
+    pin(0x6f674281, 4, '0fb64733', 'S8 movzx eax,byte [edi+0x33] (hero 字母·e0257 join 同式)')
+    pin(0x6f674285, 3, '83c0bf', 'S8 add eax,-0x41')
+    pin(0x6f674288, 3, '83f819', 'S8 cmp eax,0x19')
+    pin(0x6f67428b, 2, '7722', 'S8 ja 0x6f6742af (非 hero 跳过)')
+    pin_call(0x6f67428f, 0x6f66aa60, 'S8 call FUN_6f66aa60 (hero 差值 getter)')
+    pin(0x6f674296, 2, '8bf0', 'S8 mov esi,eax')
+    pin_call(0x6f674298, 0x6f66dfe0, 'S8 call FUN_6f66dfe0 (hero 门 getter)')
+    pin(0x6f6742a0, 3, '8d5001', 'S8 lea edx,[eax+1]')
+    pin(0x6f6742a3, 2, '03d6', 'S8 add edx,esi (edx=门值+1+差值)')
+    pin_call(0x6f6742a5, 0x6f053b90, 'S8 call FUN_6f053b90 (段3 hero 装配)')
+    pin(0x6f6742aa, 2, '8b00', 'S8 mov eax,[eax]')
+    pin(0x6f6742ac, 3, '8945fc', 'S8 mov [ebp-4],eax (覆写段2)')
+    pin(0x6f6742af, 3, '8b5730', 'S8 mov edx,[edi+0x30] (句柄)')
+    pin(0x6f6742b5, 5, '689c82bb6f', 'S8 push 0x6fbb829c (BSS 标签槽)')
+    pin_call(0x6f6742ba, 0x6f674300, 'S8 call FUN_6f674300 (段4 句柄解析装配)')
+    pin(0x6f6742bf, 2, '8bd0', 'S8 mov edx,eax')
+    pin(0x6f6742c1, 3, '8d4df4', 'S8 lea ecx,[ebp-0xc]')
+    pin_call(0x6f6742c4, 0x6f0527e0, 'S8 call FUN_6f0527e0 (合并)')
+    pin(0x6f6742c9, 3, '8d45f8', 'S8 lea eax,[ebp-8]')
+    pin(0x6f6742cc, 1, '50', 'S8 push eax (段1)')
+    pin(0x6f6742cd, 3, '8d45fc', 'S8 lea eax,[ebp-4]')
+    pin(0x6f6742d0, 1, '50', 'S8 push eax (段2/3)')
+    pin(0x6f6742d1, 3, '8d55f4', 'S8 lea edx,[ebp-0xc]')
+    pin(0x6f6742d4, 3, '8d4df0', 'S8 lea ecx,[ebp-0x10]')
+    pin_call(0x6f6742d7, 0x6f0529d0, 'S8 call FUN_6f0529d0 (三段合并)')
+    pin(0x6f6742dc, 3, '8b4d08', 'S8 mov ecx,[ebp+8] (arg 出参)')
+    pin(0x6f6742df, 2, '8bd0', 'S8 mov edx,eax')
+    pin_call(0x6f6742e1, 0x6f0529d0, 'S8 call FUN_6f0529d0 (终装配→arg)')
+    pin(0x6f6742e6, 3, '8b4508', 'S8 mov eax,[ebp+8] (返 arg)')
+    pin(0x6f6742ee, 3, 'c20400', 'S8 ret 4')
+    n8, e8 = body_extent(0x6f674250)
+    check(n8 == 54 and e8 == 0x6f6742f1, f'S8 extent 条数={n8} end={hex(e8)} (期望 54/0x6f6742f1·161B)')
+    check(rd_raw(0x6f6742f1, 8).hex() == 'cc' * 8, 'S8 尾垫 int3 ×8')
+    say('  S8a 段4 宿主 FUN_6f674300 头段＋hero 对：')
+    pin(0x6f674300, 4, '558bec51', 'S8a FUN_6f674300 head')
+    pin(0x6f674309, 3, '8955fc', 'S8a mov [ebp-4],edx ([unit+0x30] 句柄)')
+    pin(0x6f67430c, 3, '8d4dfc', 'S8a lea ecx,[ebp-4]')
+    pin_call(0x6f67430f, 0x6f17a710, 'S8a call FUN_6f17a710 (R403 join 句柄解析体)')
+    pin(0x6f674316, 5, 'a194c4be6f', 'S8a mov eax,[0x6fbec494] (BSS 全局)')
+    pin(0x6f66aa60, 1, '56', 'S8b FUN_6f66aa60 push esi')
+    pin(0x6f66aa61, 6, '8bb1f0010000', 'S8b mov esi,[ecx+0x1f0]')
+    pin_call(0x6f66aa67, 0x6f668890, 'S8b call FUN_6f668890 (R400 沿留① 在档名·管理对象)')
+    pin(0x6f66aa6c, 6, '8b8034030000', 'S8b mov eax,[eax+0x334]')
+    pin(0x6f66aa72, 6, '2b8638010000', 'S8b sub eax,[esi+0x138] (差值)')
+    pin(0x6f66aa79, 1, 'c3', 'S8b ret')
+    pin(0x6f66dfe0, 6, '8b89f8010000', 'S8c FUN_6f66dfe0 mov ecx,[ecx+0x1f8]')
+    pin(0x6f66dfe8, 2, '7503', 'S8c jne +3')
+    pin(0x6f66dfea, 2, '33c0', 'S8c xor eax,eax (零门)')
+    b = rd_raw(0x6f66dfed, 5)
+    tgt9 = 0x6f66dfed + 5 + struct.unpack_from('<i', b, 1)[0] if b[:1] == b'\xe9' else None
+    check(tgt9 == 0x6f53b1e0, f'S8c E9 jmp -> {hex(tgt9) if tgt9 else "BSS/None"} (期望 0x6f53b1e0·FUN_6f672b30 同族尾调)')
+    say('  S8d BSS 静态空断言（五全局＝运行期初始化·读形登记）：')
+    for gva in (0x6fbb81d4, 0x6fbb81c4, 0x6fbb829c, 0x6fbec494):
+        check(rd_raw(gva, 4) == b'', f'S8d 0x{gva:08x} BSS 静态空（rd_raw rsz 界返空）')
+
+    # ------------------------------------------------------------------
+    say('')
+    say('## S9 0x6fbe4f10 全局读写普查（R408·disp32 全落点扫描·选集域封闭）')
+    pin(0x6f2743ca, 10, 'c705104fbe6f01000000', 'S9 写站#1 mov [0x6fbe4f10],1 (∈FUN_6f274330)')
+    pin(0x6f274513, 10, 'c705104fbe6f00000000', 'S9 写站#2 mov [0x6fbe4f10],0 (∈FUN_6f274330)')
+    for rva in (0x6f2714b8, 0x6f274cdd, 0x6f2755ee, 0x6f2757ac, 0x6f275869, 0x6f27596d):
+        pin(rva, 7, '833d104fbe6f00', f'S9 读站 cmp [g],0 @0x{rva:08x}')
+    pin(0x6f275264, 6, '390d104fbe6f', 'S9 读站 cmp [g],ecx @0x6f275264 (∈FUN_6f2751c0·39 形)')
+    pin(0x6f27590a, 6, '3915104fbe6f', 'S9 读站 cmp [g],edx @0x6f27590a (∈FUN_6f2758f0·R407 断言门·39 形)')
+    # 全落点断言：.text 内 disp32 模式恰 10 处（explore5/explore7 双通道一致·址=disp32 首字节）
+    PAT = struct.pack('<I', 0x6fbe4f10)
+    hits10 = []
+    for sva, vsz, raw, rsz in SECS:
+        code = DATA[raw:raw + rsz]
+        start = 0
+        while True:
+            i = code.find(PAT, start)
+            if i < 0:
+                break
+            hits10.append(sva + i)
+            start = i + 1
+    expect10 = sorted([0x6f2714ba, 0x6f2743cc, 0x6f274515, 0x6f274cdf, 0x6f275266,
+                       0x6f2755f0, 0x6f2757ae, 0x6f27586b, 0x6f27590c, 0x6f27596f])
+    check(sorted(hits10) == expect10,
+          f'S9 disp32 全落点恰 {len(hits10)} 处 = ' + ' '.join(f'{h:#x}' for h in sorted(hits10)))
+    say('  S9 写方定谳＝FUN_6f274330＝批量移除驱动体（快照 FUN_6f275d90 R406 join→'
+        '旗=1@0x6f2743ca→逐项 FUN_6f274ae0 移除环（站 0x6f2743eb·数组 [eax+ecx*4] '
+        '批量参）→旗=0@0x6f274513）＝0x6fbe4f10＝批量选集更新进行旗（读 8 站全 cmp '
+        '形＝批量期断言/行为抑制门·写读全封闭于选集域 0x6f27 带）')
+    pin_call(0x6f2743a0, 0x6f275d90, 'S9 FUN_6f274330 快照站 (R406 join FUN_6f275d90)')
+    pin_call(0x6f2743eb, 0x6f274ae0, 'S9 批量移除环站 (R407 join FUN_6f274ae0)')
+    check(0x6f2743ca < 0x6f2743eb < 0x6f274513, 'S9 旗写序：写1→移除环→写0')
+    for site, host in ((0x6f2714b8, 0x6f271290), (0x6f274cdd, 0x6f274c60),
+                       (0x6f275264, 0x6f2751c0), (0x6f2755ee, 0x6f2755b0),
+                       (0x6f2757ac, 0x6f275770), (0x6f275869, 0x6f275820),
+                       (0x6f27596d, 0x6f275930)):
+        h = backscan_host(site)
+        check(h == host, f'S9 读站宿主 0x{site:08x} ∈ FUN_{h:08x} (期望 FUN_{host:08x})')
+    insns_f = disasm_body(0x6f2758f0, cap_bytes=0x60)
+    check(0x6f27590a in {i.address for i in insns_f},
+          'S9 读站 0x6f27590a ∈ FUN_6f2758f0 (bare 体·序言回扫不适用·体界断言)')
+
+    # ------------------------------------------------------------------
+    say('')
+    say('## S10 FUN_6f271290 尾段四站宿主语义 join 复核（R406 在档站·本窗判读支撑）')
+    say('  判读＝尾段＝构建可比值选优：edi（AGILE 记录）/ebx（候选）各两出参 '
+        '{&[ebp-0x28],&[ebp-0x24]／&[ebp-0x20],&[ebp-0x30]}→ebx 出参首 dword '
+        'movss 浮点 vs edi 出参首 dword ucomiss 相等惯式（lahf/test ah,0x44/jp）'
+        '→平局 [ebx+0x30] vs [edi+0x30] jge 决胜→胜者经 [0x6fbe40a8] 双表基续环')
+    for site in (0x6f27169d, 0x6f2716aa, 0x6f2716be, 0x6f2716cb):
+        pin_call(site, 0x6f674250, f'S10 尾段站 0x{site:08x} call FUN_6f674250 (R406 join 同站)')
+    pin(0x6f2716d4, 3, '0f2e06', 'S10 ucomiss xmm0,[esi] (键比较)')
+    pin(0x6f2716d7, 1, '9f', 'S10 lahf')
+    pin(0x6f2716d8, 3, 'f6c444', 'S10 test ah,0x44 (相等惯式·TIMER-EV3 join)')
+    pin(0x6f2716db, 2, '7a13', 'S10 jp 0x6f2716f0')
+    pin(0x6f2716dd, 3, '8b4330', 'S10 mov eax,[ebx+0x30] (平局决胜)')
+    pin(0x6f2716e0, 3, '3b4730', 'S10 cmp eax,[edi+0x30]')
+    pin(0x6f2716e3, 2, '7d0b', 'S10 jge 0x6f2716f0')
+
+    # ------------------------------------------------------------------
+    say('')
+    say('## S11 FUN_6f674250 caller 全谱（E8 census 恰 35 站·选集域 0x6f27 带封闭）')
+    host35 = {
+        0x6f20aeb0: [0x6f20aefb],
+        0x6f26fa00: [0x6f26fafd, 0x6f26fb0b, 0x6f26fb1f, 0x6f26fb2d],
+        0x6f26ff80: [0x6f270025, 0x6f270032, 0x6f270047, 0x6f270054],
+        0x6f2701c0: [0x6f270217, 0x6f270268, 0x6f2702b8],
+        0x6f270630: [0x6f270687, 0x6f2706d8, 0x6f270728],
+        0x6f270d00: [0x6f2711c5, 0x6f2711d2, 0x6f2711e6, 0x6f2711f3],
+        0x6f271290: [0x6f27169d, 0x6f2716aa, 0x6f2716be, 0x6f2716cb],
+        0x6f272670: [0x6f2726cd, 0x6f272716],
+        0x6f2727f0: [0x6f27284d, 0x6f272896],
+        0x6f274700: [0x6f27485e, 0x6f27486b, 0x6f27487f, 0x6f27488c],
+        0x6f274c60: [0x6f274d8a, 0x6f274d97, 0x6f274dab, 0x6f274db8],
+    }
+    hits35 = e8_census(0x6f674250)
+    expect35 = sorted(s for lst in host35.values() for s in lst)
+    check(len(expect35) == 35 and sorted(hits35) == expect35,
+          f'S11 E8 census 恰 {len(hits35)} 站（期望 35·11 宿主全谱）')
+    for host, stations in host35.items():
+        for s in stations:
+            h = backscan_host(s)
+            check(h == host, f'S11 站 0x{s:08x} ∈ FUN_{h:08x} (期望 FUN_{host:08x})')
+
     # ------------------------------------------------------------------
     say('')
     say(f'== 总计：{PASS} PASS / {FAIL} FAIL ==')
