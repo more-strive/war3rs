@@ -102,3 +102,63 @@
 - **一处回写接口（本窗不落笔）**：`docs/evidence/e0264.md` 消费注记（增补十三⑦→`spell::effect::terrain_sample`）——该档为 Codex 在途 M，零触碰，待归属窗回写。
 - 域外观察（不落笔不改，供归属窗复核）：`render/healthbar.rs` 把 `FUN_6f0528b0` 记作「安全除原语」，`camstate/tween_registry.rs` 记作「量化核」，与单源 `math/softfloat.rs`（`FUN_6f0528b0` 软浮点减，E-0310 Q4 同读）相抵。
 - 工作件留 `.local/dota-speceff3-w/`，不入仓。
+
+## 第三批（续棒令，2026-12-17；零行为改动）
+
+- **对账**：续棒令记现顶 `6e9f5d57`；开工 `git fetch` 后 HEAD＝origin/main＝`a1c285ed`（本窗续批在顶），自 `a1c285ed` 起 `docs/evidence` 与 `evidence/{summaries,parsers,raw}` 对本面零变化；落笔前再 fetch 前移一笔 `b33ce896`（BATTLE-SETTER-EV＝battle 台账 R437，e0213 域六件，与本面零交集）。同面无他窗（`ListSessions`「DOTA」：本窗、DOTA-TAVERN-W、DOTA-SPECEFF2-W 均 idle，首代窗与 DOTA-TICK-W 停更）＝本批不落台账节、不占号。
+- **查库扩面**（前两批只核了 17 代表类与 5 引导类）：复用 `probe_e0310_us1_us2_us4_static.py` 的 `scan_cability_vtables`（RTTI→虚表），读全部 272 个 `CAbilitySpell` 派生类的 `vt+0x3c0/414/418/41c/420/424/428/42c/430/434/438/43c`，逐地址对三面：库内 raw 伪码／汇编记录（2461 份）、`docs/evidence`＋`evidence/summaries`＋`evidence/parsers` 提及、`crates/war3/src` 已落。脚本与全表留 `.local/dota-speceff3-w/`（`xref_effect_slots.py`、`xref.log`、`effect_slot_xref.tsv`）。**这是消费窗的查库现读，不是登记证据**；未经探针双跑，取证窗采用前须复核。
+- **结果**：
+  1. 直接覆盖 `vt+0x3c0` 的类恰 46 个（＝E-0310 增补三的计数复现），归并为 23 个不同实现（表 1）。**这 23 个实现地址在库伪码／汇编数全为 0**，文档面只有槽址钉与注记串。
+  2. 效果槽函数全集 854 个（去两基实现 `0x6f3ecb70`／`0x6f3ecdb0`）：库内有伪码 20、仅文档提及 156、全无 678；`crates/war3/src` 引用 42（含首批已落与通用缺省）。
+  3. 「有伪码」的 20 个里，8 个是直接子类虚表较短、越界读到的 CAgent 基类虚表（`0x6f950bd0`，E-0178 H2 的 24 槽）及其派生类（CCameraWar3／CControl 等）的槽成员，非效果体；1 个是售卖／采集族的 `vt+0xc` 事件槽覆写（E-0256 记）；余 11 个是真效果槽函数（表 2），**全部只有无关批次顺带反编译的 raw 伪码，证据档里没有任何一个有体级转录**。
+
+**表 1｜46 个 `vt+0x3c0` 直接覆盖类（RTTI 类名去 `CAbility` 前缀）**
+
+| `vt+0x3c0` 实现 | 类数 | 类 | 库内面（摘要／证据档／探针提及） | crates 已引址 |
+| --- | --- | --- | --- | --- |
+| `0x6f3eca50` | 1 | `ItemRevealMap` | 无 | 无 |
+| `0x6f4ae020` | 1 | `Avatar` | 无 | 无 |
+| `0x6f4ae140` | 1 | `Battlestations` | 摘要 | 无 |
+| `0x6f4ae2d0` | 1 | `BerserkerRage` | 证据档、摘要 | 无 |
+| `0x6f4ae3f0` | 1 | `StandDown` | 无 | 无 |
+| `0x6f4ef7a0` | 1 | `Revenge` | 无 | 无 |
+| `0x6f4ef7c0` | 2 | `HowlOfTerror`、`Roar` | 摘要 | 无 |
+| `0x6f4efa60` | 2 | `SpiritTroll`、`SpiritWolf` | 证据档、摘要、探针 | 有 |
+| `0x6f531500` | 1 | `ItemChangeTOD` | 摘要 | 无 |
+| `0x6f5315b0` | 14 | `AvengerForm`、`BearForm`、`Burrow`、`ChemicalRage`、`CorporealForm`、`EtherealForm`、`Metamorphosis`、`Morph`、`Mount`、`Phoenix`、`RavenForm`、`RoboGoblin`、`StoneForm`、`Submerge` | 无 | 无 |
+| `0x6f531670` | 1 | `Retrain` | 无 | 无 |
+| `0x6f56ec30` | 1 | `CargoDropInstant` | 证据档、摘要 | 无 |
+| `0x6f56ec80` | 1 | `Starfall` | 摘要、探针 | 有 |
+| `0x6f56ef60` | 1 | `Tranquility` | 摘要、探针 | 无 |
+| `0x6f56f210` | 1 | `Voodoo` | 摘要 | 无 |
+| `0x6f56f460` | 9 | `LavaMonster`、`MechanicalCritter`、`Scout`、`SpiritOfVengeance`、`SummonGrizzly`、`SummonQuillbeast`、`SummonWarEagle`、`WaterElemental`、`WateryMinion` | 证据档、摘要、探针 | 有 |
+| `0x6f56f570` | 1 | `Whirlwind` | 无 | 无 |
+| `0x6f56f6f0` | 1 | `WindWalk` | 无 | 无 |
+| `0x6f5baff0` | 1 | `DivineShield` | 摘要 | 无 |
+| `0x6f613390` | 1 | `Immolation` | 摘要 | 无 |
+| `0x6f613630` | 1 | `MeatDrop` | 无 | 无 |
+| `0x6f613670` | 1 | `MirrorImage` | 摘要 | 无 |
+| `0x6f613920` | 1 | `SummonPhoenix` | 证据档 | 无 |
+
+**表 2｜11 个「raw 伪码在库、未登记」的效果槽函数**
+
+| 地址 | 所属类与槽 | 伪码来源（无关批次顺带反编译） | 证据档现状 |
+| --- | --- | --- | --- |
+| `0x6f3ebc50` | `Renew`／`Repair`／`Restoration` 的 `vt+0x420` | `out-20261117070355-e0258-g-credit-2ha8.json` | 仅 E-0336 站级提及（0xd01da 触发全集的注册方） |
+| `0x6f3ebef0` | 同三类 `vt+0x424` | 同上 | 零提及 |
+| `0x6f4c6e10` | `ChainLightning`／`HealingWave` 的 `vt+0x43c` | `out-20261212083439-e0313v-splatstrip-ev9-a-a9v4.json` | E-0313 登记槽位归属（两表 slot271），体未转录 |
+| `0x6f5306d0` | `ItemGiveGold` 的 `vt+0x428` | `out-20261117070739-e0258-m-take-ogq4.json` | 零提及 |
+| `0x6f5afae0` | `ForkedLightning` 的 `vt+0x438` | `out-20261211120149-e0313u-splatstrip-ev8-b-ug6s.json` | 零提及 |
+| `0x6f5b6250` | `ForkedLightning` 的 `vt+0x434` | 同上 | 零提及 |
+| `0x6f5c0a90` | `ForkedLightning` 的 `vt+0x430` | `out-20261211120150-e0313u-splatstrip-ev8-c-cuda.json` | 零提及 |
+| `0x6f5b94b0` | `Exhume` 的 `vt+0x428` | `out-20261116165728-ev-p2-deathsource-j-callers-uznz.json` | 仅 E-0336 站级提及（动画请求面） |
+| `0x6f60b170` | `ManaBurn` 的 `vt+0x438` | `out-20261211120151-e0313u-splatstrip-ev8-d-hxux.json` | 零提及 |
+| `0x6f6103e0` | `ManaBurn` 的 `vt+0x434` | 同上 | 零提及 |
+| `0x6f617990` | `ManaBurn` 的 `vt+0x430` | 同上 | 零提及 |
+
+- **结论：零可落。** 按前两批的闭合标准（证据档体级转录＋探针字节钉，或执行向量），已落类之外没有任何一个类的效果体达标。表 2 的 11 件是「raw 伪码在库、未登记」，写码窗不从未登记伪码落行为码；本批零 crates 改动、验证不适用（无代码变更）。
+- **移交**：
+  1. 取证窗最省力的起点＝表 2 的 11 件（已反编译在库，只需零桥 capstone 钉字节＋转录入档）与 R436 所列的连锁闪电跳链回调伪码 `FUN_6f4c53e0`；其后是表 1 的 23 个共享体与 17 代表类余体。
+  2. G0（46 类完整清单登记）：表 1 已机械枚举，取证窗包成探针双跑登记即可。
+  3. E-0340 增补①所列 morph 调用站（12 站，11 体有在库伪码）本窗顺带看过：按被调形态判断多为建造／科技替换类宿主而非技能效果体（本窗推断，未核槽位归属），其中没有一个落在 272 类的效果槽上，故不入表 2。
+  4. 建议取证优先级按 DotA 实际引用的基能力排（需解析 `war3map.w3a` 的 `code` 列，本窗未做）。
