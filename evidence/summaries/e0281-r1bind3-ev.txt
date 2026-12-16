@@ -1,0 +1,19 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 FUN_6f33def0 转发壳（六栈参·edx 穿透）==
+  48B [0x6f33def0,0x6f33df20) ret 0x18（c2 18 00）＝OK；三站 {6f186a90@f02 内容安装/6f186d30@f0c 回调安装〔e0302 EDX=[ebp+0x1c] join〕/6f3393e0@f16 替换纹理}＝OK；本体零 edx 消费＝OK（edx 穿透至 FUN_6f186a90）
+  E8 caller 恰 12 站 11 容器＝OK·attach 三体全在 {FUN_6f6a0b10/FUN_6f6a0d80/FUN_6f6a0f60}＝OK（余 glue 带 0x6f2e/36/3a/3b 八容器）
+== S2 FUN_6f050d00 thunk＋FUN_6f0516f0 微体 ==
+  FUN_6f050d00＝jmp 0x6f0516f0（e9 eb 09 0000·e0338 join）＝OK；FUN_6f0516f0 14B＝OK＝`mov eax,[ecx+8]→[x+0x1c]`＝RCString{vt@0,?@4,node@+8}→char* getter（败返 0）＝OK
+== S3 FUN_6f051310 RCString intern 赋值原语 ==
+  88B [0x6f051310,0x6f051368) ret 4＝OK；arg==0 支＝[0x6fb59850] 计数@1e＋[str+8]=0x6fb5984c 空串单例@31（e0294 空串构造 join）＝OK；arg≠0 支＝FUN_6f051620@3d＋FUN_6f0510b0 intern@45＋[node+4]++@50＋[str+8]=new@5f＝OK
+== S4 FUN_6f3247b0 无参键查表 getter＝modelPath ==
+  19B [0x6f3247b0,0x6f3247c3)＝OK；edx=0x6f98a92c（ba 2c a9 98 6f）→FUN_6f327020@b5→败 ret@be／胜 [eax+0x34]@bf＝OK；键串 cstr(0x6f98a92c)=b'modelPath'＝OK
+  FUN_6f327020＝gameplay-var 表 getter（FUN_6f17a710 哈希@2f·表基 [0x6fbe6130]@40/掩码 [0x6fbe6138]@36·键域 [x+0x18]）＝OK
+== S5 块+0x2c modelPath 赋值站（FUN_6f65aea0 pre-delta）==
+  FUN_6f65aea0 站 0x6f65b0f6 FUN_6f3247b0()→push eax@fb→lea ecx,[ebx+0x2c]@fc→FUN_6f051310@ff＝OK（pre-delta ebxΔ=0＝块+0x2c 实位·add ebx,0xa0@139 在后）＝OK＝modelPath intern 赋值（FUN_6f638010 空构造{vt 0x6f952f7c@2c,0@30,0@34}＋FUN_6f051310(0) 空串前置·轮 62 在档）
+== S6 FUN_6f6a0d80 绑定尾（垫栈形复钉）==
+  头门 0x6f6a0d97 FUN_6f050d00(&块+0x2c)→test edi,edi@b5→je 0x6f6a0f4b@b7（空串跳尾）＝OK；垫栈形 push 0x6f765130@c0＋push eax 链（35a2f0→7730→7760→7700 五不弹栈）＋0x6f6a0de3 FUN_6f050d00（其前 push eax 留栈）→mov edx,eax@eb→call FUN_6f33def0@ed＝OK＝六栈参 {attach,sub,kind,旗算,精灵,0x6f765130} 恰平衡（ret 0x18）
+== S7 FUN_6f186a90 edx 消费实证＋FUN_6f35a2f0 旗算 ==
+  FUN_6f186a90 头 mov edi,edx@ab8→[ebp-0x10]=edi@ba＝edx 消费实证＝OK（modelPath 串入内容安装）；门 {[精灵+0x28]&0x400000@bf（e0332 构造旗 join）/[精灵+0x20]@c8/[精灵+0x74] js@cf}＝OK
+  FUN_6f35a2f0＝旗算小体（FUN_6f023e00(7,&out)@fd＋FUN_6f023ed0@304·返 {8|0x200} 旗·业务名沿留）＝OK

@@ -87,3 +87,10 @@ file 列→模型缓存链）＝挂接链深内业按需；③尾邻体三常量
 验证（实际输出）：探针 evidence/parsers/probe_e0281_r1bind2_ev.py --write 双跑＋--check 双跑同哈希 sha256 b200c3d7d94b764e49e3a54c543eaebb33b282d812dc9b7f4f78aafae15ec075（62/62；--check 口径 63 含 summary_hash 检；摘要 evidence/summaries/e0281-r1bind2-ev.txt 21 行纯 LF）；自检红一轮 1 笔（SEH handler push imm32 操作数址 0x6f6bb636 误钉 0x6f6bb635）真字节修正。全量未跑〔多窗口令·纯取证零 crates〕。
 账目：e0281.md 增补 E0281-R1BIND2-EV 节（327→336 行）＋audio 台账轮 62 节（554→562）＋tr-audio 前沿行（11 行守恒）＋探针/摘要两新件＋本记录追节；BLOBFILE 显式 --base；零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 unicorn/执行台、零 crates。
 沿留移交（轮 63 起）：①FUN_6f33def0 体级＋desc+0x2c/0x30 句柄对业务名＝挂接域②FUN_6f184f00 体级＝精灵域③FUN_6f6b5970/6f6b5a40 体级＝弹道域④FUN_6f6b7cf0 回调体⑤FUN_6f6b8a40 体级⑥块+0x20/0x1c 语义正名＝记录域按需⑦勘误候选三件＝归属窗⑧轮 61 沿留③⑤⑥与轮 60 沿留接转。
+
+## 续棒轮 63（2026-12-16·AUDIO-R1BIND3-EV·续棒 2 上限·消费轮 62 沿留①·R1 挂接站域三刀全闭）
+目标：FUN_6f33def0 体级＋desc+0x2c/0x30 句柄对业务名＝模型绑定真链精化。
+定谳五件（详见 e0281.md E0281-R1BIND3-EV 节·事实⑬–⑰）：FUN_6f33def0 48B 转发壳（ret 0x18 六栈参·三站 6f186a90/6f186d30/6f3393e0·本体零 edx 消费＝edx 穿透·E8 恰 12 站含 attach 三体）；FUN_6f6a0d80 绑定尾垫栈形（五调用全不弹栈⇒六栈参恰平衡＋头门空串跳尾）；三原语（FUN_6f050d00 jmp thunk/FUN_6f0516f0 14B char* getter/FUN_6f051310 88B RCString intern 赋值）；FUN_6f3247b0 19B 无参键查表 getter＝键串 modelPath（0x6f98a92c 字节钉·FUN_6f327020 gameplay-var 表）；块+0x2c 业务名＝modelPath RCString（FUN_6f65aea0 站 0x6f65b0f6-ff intern 赋值·FUN_6f186a90 头 mov edi,edx＝edx 消费实证）⇒R1 挂接链末段闭合＝record→modelPath var→块+0x2c RCString→c_str→FUN_6f186a90(精灵, modelPath, AnimKind/Sub/Attach 标签) 内容安装→[unit+0x28] 精灵。
+验证（实际输出）：探针 evidence/parsers/probe_e0281_r1bind3_ev.py --write 双跑＋--check 双跑同哈希 sha256 6e67e339d453a9c2a50afdc4921950105c3db7309816ab325e05c437f6d65fe6（51/51；--check 口径 52 含 summary_hash 检；摘要 evidence/summaries/e0281-r1bind3-ev.txt 19 行纯 LF）；自检红一轮 1 笔（mov esi,ecx 站址 0x6f33def7 误钉 0x6f33df04）真字节修正。全量未跑〔多窗口令·纯取证零 crates〕。
+账目：e0281.md 增补 E0281-R1BIND3-EV 节＋audio 台账轮 63 节＋tr-audio 前沿行＋探针/摘要两新件＋本记录追节；BLOBFILE 显式 --base；零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 unicorn/执行台、零 crates。
+沿留移交（轮 64 起）：①FUN_6f186a90 全体级＝精灵/模型态域②FUN_6f35a2f0 业务名＝语境域③FUN_6f051620/6f0510b0 intern 内层＝串域④FUN_6f3393e0→FUN_6f324c90 全形＝精灵域⑤轮 62 沿留②–⑥原样⑥勘误候选三件＝归属窗⑦轮 61 沿留③⑤⑥与轮 60 沿留接转。本刀为续棒 2 上限＝落库即收班。
