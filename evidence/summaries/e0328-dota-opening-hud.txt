@@ -1,0 +1,196 @@
+E-0328 增补探针：DotA v6.83d 普通开局 HUD 显隐/输入脚本静态可达性（probe_e0328_dota_opening_hud.py v1，零桥）
+基准：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+基准：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+语料：testdata/DotA v6.83d.w3x（磁盘只读）；提取物仅落仓外临时目录，不入库
+
+== T0 身份与提取 ==
+[PASS] T0.war3 sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+[PASS] T0.gamedll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+  map sha256=f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c size=8230219 hm3w=True nested_mpq@0x200=True
+  map 内名位: war3map.j=None scripts\war3map.j=3169637（E-0212 顶名未命中/回落命中同源）
+[PASS] T0.map_top_miss 
+[PASS] T0.script_sha scripts\war3map.j size=3169637 sha256=2419cc4a7ebff0ef833acea42179bc78cce71c97e1087d7b5d9b6aeb364d9933 lines=98425
+[PASS] T0.crlf_only lf=98425 crlf=98425 bare_lf=0（全 CRLF，无裸 LF）
+
+== T1 生效 Blizzard.j/common.j（覆盖序 War3Patch(8) > War3xLocal(3) > War3x(1) > war3(0)） ==
+  War3Patch.mpq  prio=8 Blizzard.j=451847B sha256=d290865bd673f839 common.j=166690B sha256=9cb04da1c75dd300
+  War3xLocal.mpq prio=3 Blizzard.j=none common.j=none
+  War3x.mpq      prio=1 Blizzard.j=401162B sha256=c7be17a10e6b2aa5 common.j=136697B sha256=9e1e542d1aab346d
+  war3.mpq       prio=0 Blizzard.j=296643B sha256=72d5b109657ef36f common.j=113082B sha256=e767bed7b4b22776
+[PASS] T1.effective_bj 生效 Blizzard.j=War3Patch.mpq 451847B sha256=d290865bd673f8394f4e6fb7b4d6720412fed3a447877523cec9e54e65b8e62c
+[PASS] T1.effective_cj 生效 common.j sha256=9cb04da1c75dd30025d96fec12b4302c2f6a1f1a8c864b66d6cf52c65ecde924
+
+== T2 scripts\war3map.j 界面/过场/选择调用普查（行号 1-based） ==
+  ShowInterface            lines=0 []
+  EnableUserUI             lines=0 []
+  EnableUserControl        lines=2 [29448, 29453]
+  CinematicModeBJ          lines=2 [29445, 29455]
+  CinematicModeExBJ        lines=0 []
+  StopCinematic            lines=0 []
+  SetCinematicScene        lines=0 []
+  EndCinematicScene        lines=0 []
+  PlayCinematic            lines=0 []
+  PlayModelCinematic       lines=0 []
+  ForceCinematicSubtitles  lines=0 []
+  SelectUnit               lines=9 [10814, 77575, 77603, 77664, 77824, 77839, 77868, 77882, 77947]
+  ClearSelection           lines=10 [10813, 40303, 77574, 77602, 77663, 77823, 77838, 77867, 77881, 77946]
+  ClearSelectionForPlayer  lines=40 [7970, 7979, 7988, 7997, 8006, 8015, 8024, 8033, 8042, 8051, 11085, 11698]
+  SelectUnitAddForPlayer   lines=50 [7971, 7980, 7989, 7998, 8007, 8016, 8025, 8034, 8043, 8052, 11086, 11700]
+  ExecuteFunc              lines=488 [3968, 4517, 10657, 10671, 10676, 10798, 10986, 10987, 10988, 10990, 10991, 10992]
+  TimerStart               lines=34 [2512, 2590, 4117, 4203, 4314, 7427, 10962, 11841, 11844, 13576, 13579, 29018]
+  TriggerRegisterTimerEvent lines=797 [2888, 2924, 3900, 4058, 4219, 4239, 4258, 4440, 4474, 4534, 4634, 4667]
+  TriggerSleepAction       lines=9 [2519, 2521, 29418, 29426, 29447, 29449, 90153, 91031, 91144]
+  PauseGame                lines=3 [29417, 29427, 29446]
+  TimerGetElapsed          lines=224 [2509, 2516, 2759, 2837, 2843, 2858, 7171, 10958, 11745, 11827, 11833, 12332]
+[PASS] T2.no_showinterface 
+[PASS] T2.no_enableuserui 
+[PASS] T2.enableusercontrol 
+[PASS] T2.cinematicmodebj 
+[PASS] T2.no_cine_ex 
+[PASS] T2.no_extra_cine 
+[PASS] T2.no_bj_ui_wrappers 
+[PASS] T2.selectunit_lines 
+[PASS] T2.clearselection_lines 
+
+== T3 电影模式调用链（C52 ← C82 ← ZB2/FF2） ==
+  func C52                          (29444, 29456)
+  func C62                          (29457, 29494)
+  func C72                          (29495, 29500)
+  func C82                          (29501, 29504)
+  func ZB2                          (31626, 31649)
+  func ZE2                          (31650, 31653)
+  func FF2                          (31669, 31690)
+  func AH_RegisterCommands          (31654, 31663)
+  func AH_RegisterCommands_Delayed  (31664, 31668)
+  func DB2                          (29882, 29988)
+  func PMI                          (3966, 3970)
+  func M4I                          (2507, 2525)
+  func HA1                          (7417, 7482)
+  func InitTrig_Map                 (7483, 7485)
+  func main                         (91235, 98237)
+  func config                       (98238, 98425)
+  func InitCustomTeams              (90132, 90143)
+[PASS] T3.c52_bounds 
+[PASS] T3.c82_bounds 
+[PASS] T3.zb2_bounds 
+[PASS] T3.ze2_bounds 
+[PASS] T3.ff2_bounds 
+[PASS] T3.db2_bounds 
+[PASS] T3.main_bounds 
+[PASS] T3.config_bounds 
+  C52 调用点: {'CinematicModeBJ': [29445, 29455], 'PauseGame': [29446], 'TriggerSleepAction': [29447, 29449], 'EnableUserControl': [29448, 29453], 'CO2': [29450], 'M4I': [29454]}
+[PASS] T3.c52_calls 
+  C52 行摘录: 29445=call CinematicModeBJ(true,bj_FORCE_ALL_PLAYERS) | 29448=call EnableUserControl(false) | 29450=if CO2()==false then | 29453=call EnableUserControl(true) | 29455=call CinematicModeBJ(false,bj_FORCE_ALL_PLAYERS)
+  refs C52                          [29444, 29502]
+  refs C82                          [29501, 31645, 31684]
+  refs C72                          [29495, 29503]
+  refs ZB2                          [31626, 31651]
+  refs ZE2                          [31650, 31657]
+  refs FF2                          [29964, 31669]
+  refs AH_RegisterCommands          [31654]
+  refs AH_RegisterCommands_Delayed  [31664]
+  refs DB2                          [29882, 97752]
+  refs M4I                          [2507, 29454]
+[PASS] T3.c52_only_caller 
+[PASS] T3.c82_callers 
+[PASS] T3.c82_called_by_zb2_ff2 
+[PASS] T3.zb2_only_exec 
+[PASS] T3.ze2_only_reg 
+[PASS] T3.ah_reg_orphan 仅函数定义行，零 call / 零 ExecuteFunc 引用
+[PASS] T3.ff2_registration 
+[PASS] T3.db2_chat_action 
+  DB2 聊天触发器注册行=[97742, 97743, 97744, 97745, 97746, 97747, 97748, 97749, 97750, 97751]
+[PASS] T3.db2_chat_players 
+[PASS] T3.ah_local 
+  FF2 门槛: {'elapsed_gt60': [31670], 'elapsed_lt15': [31673], 'player_WO': [31677], 'IL_false': [31681], 'uk2': [31683]}
+[PASS] T3.ff2_gates 
+  ZB2 门槛: {'mode1': [31628], 'mode2': [31629], 'elapsed_gt60': [31633], 'elapsed_lt15': [31636]}
+[PASS] T3.zb2_gates 
+[PASS] T3.wo_init 
+
+== T4 计时器 M 创建/启动与 elapsed 语义 ==
+  M=CreateTimer lines=[7419, 92675] TimerStart(M,99999) lines=[7427, 92683]
+  HA1=(7417, 7482) InitTrig_Map=(7483, 7485)（HA1 体 7417..7482；main 内联同段 92674..）
+  call HA1() lines=[7484]
+[PASS] T4.timer_m 
+[PASS] T4.ha1 
+
+== T5 config 槽位/阵营与 main 首选中单位 ==
+  SetPlayers=True SetTeams=True Placement=True
+  user_players=[1, 2, 3, 4, 5, 7, 8, 9, 10, 11]
+  races=[('1', 'RACE_PREF_NIGHTELF'), ('2', 'RACE_PREF_NIGHTELF'), ('3', 'RACE_PREF_NIGHTELF'), ('4', 'RACE_PREF_NIGHTELF'), ('5', 'RACE_PREF_NIGHTELF'), ('7', 'RACE_PREF_UNDEAD'), ('8', 'RACE_PREF_UNDEAD'), ('9', 'RACE_PREF_UNDEAD'), ('10', 'RACE_PREF_UNDEAD'), ('11', 'RACE_PREF_UNDEAD')]
+  start_locations=[('0', '-6990.0', '6840.0'), ('1', '-6990.0', '6840.0')] count=10
+[PASS] T5.config_players 
+[PASS] T5.config_races 
+  BO/CO 赋值行: BO=[7432, 7433, 7434, 7435, 7436, 7437] CO=[7438, 7439, 7440, 7441, 7442, 7443]
+[PASS] T5.bo_co 
+  main SelectUnitAddForPlayer 站数=10 首/末=93212 / 93293
+    L93212 call SelectUnitAddForPlayer(CT0,Player(1)) | prev=call ClearSelectionForPlayer(Player(1))
+    L93221 call SelectUnitAddForPlayer(CR0,Player(2)) | prev=call ClearSelectionForPlayer(Player(2))
+    L93230 call SelectUnitAddForPlayer(CP0,Player(3)) | prev=call ClearSelectionForPlayer(Player(3))
+    L93239 call SelectUnitAddForPlayer(CQ0,Player(4)) | prev=call ClearSelectionForPlayer(Player(4))
+    L93248 call SelectUnitAddForPlayer(CU0,Player(5)) | prev=call ClearSelectionForPlayer(Player(5))
+    L93257 call SelectUnitAddForPlayer(D00,Player(7)) | prev=call ClearSelectionForPlayer(Player(7))
+    L93266 call SelectUnitAddForPlayer(DI0,Player(8)) | prev=call ClearSelectionForPlayer(Player(8))
+    L93275 call SelectUnitAddForPlayer(D10,Player(9)) | prev=call ClearSelectionForPlayer(Player(9))
+    L93284 call SelectUnitAddForPlayer(DO0,Player(10)) | prev=call ClearSelectionForPlayer(Player(10))
+    L93293 call SelectUnitAddForPlayer(D20,Player(11)) | prev=call ClearSelectionForPlayer(Player(11))
+[PASS] T5.main_initial_selection 
+  main 首选中单位 CreateUnit 4CC 数值=['1852010352']（0x6e636f70=b'ncop'；10 枚同型=True）
+[PASS] T5.main_ncop_units 
+  Z01 线 93198=set Z01=25（远端玩家 alpha=25；本地 255）
+[PASS] T5.z01_alpha 
+
+== T6 生效 Blizzard.j：CinematicModeBJ 包装与 UI 调用点 ==
+  BJ ShowInterface            lines=[6208, 6216, 6522, 6544]
+  BJ EnableUserUI             lines=[5220, 5340, 6588, 6605]
+  BJ EnableUserControl        lines=[5216, 5336, 6192, 6200, 6523, 6545]
+  BJ CinematicModeBJ          lines=[6564]
+  BJ CinematicModeExBJ        lines=[6501, 6565]
+  BJ SetCinematicScene        lines=[6338]
+  BJ EndCinematicScene        lines=[6310]
+  BJ ForceCinematicSubtitles  lines=[6472]
+  BJ SetUserControlForceOn    lines=[6189]
+  BJ SetUserControlForceOff   lines=[6197]
+  BJ func CinematicModeExBJ=(6501, 6561) CinematicModeBJ=(6564, 6566) MarkGameStarted=(10061, 10064)
+[PASS] T6.bj_cine_bounds 
+  bj_CINEMODE_INTERFACEFADE=0.50 line=[114]；bj_GAME_STARTED_THRESHOLD=0.01 line=[36]
+[PASS] T6.consts 
+  CinematicModeBJ 体 6564-6566: function CinematicModeBJ takes boolean cineMode, force forForce returns nothing | call CinematicModeExBJ(cineMode, forForce, bj_CINEMODE_INTERFACEFADE) | endfunction
+  CinematicModeExBJ 6522/6523/6544/6545: call ShowInterface(false, interfaceFadeTime) | call EnableUserControl(false) | call ShowInterface(true, interfaceFadeTime) | call EnableUserControl(true)
+[PASS] T6.cine_true 
+[PASS] T6.cine_false 
+[PASS] T6.cine_bj_wrapper 
+  set bj_gameStarted=true lines=[10062]；MarkGameStarted=(10061, 10064)
+[PASS] T6.bj_game_started 
+[PASS] T6.map_init_bj_clean map main 调用的 BJ init 函数内 UI 调用=[]
+  main 直接调用命中 UI/BJ 包装集=[]（main 调用集合 86 名）
+[PASS] T6.main_no_ui 
+
+== T8 英雄选取与其余选择点（未取得英雄 ≠ 当前空选） ==
+  InitTrig_Circle_of_Power refs=[8089]；HD1 refs=[7936, 8090]（仅定义+被死触发器调用）
+[PASS] T8.cop_trigger_dead 
+  Clear/Select 调用归属函数=['A54', 'AT6', 'D06', 'E73', 'EK5', 'EM6', 'GG2', 'GU3', 'H3O', 'HD1', 'HK4', 'HP5', 'JI3', 'M13', 'M55', 'M75', 'MK2', 'NEO', 'P84', 'P94', 'QP1', 'T52', 'WF1', 'XI2', 'Y45', 'YY4', 'main']
+[PASS] T8.selection_sites 
+  h02C=1747989059 初始库存 0 站=[7708, 7931, 92959, 93177]；改 1,2 站=[32828, 32830]
+[PASS] T8.tavern_stock 
+  EVENT_UNIT_SELL 处理体={'YB2': (33947, 33978, []), 'KV2': (35817, 35848, []), 'L72': (36111, 36129, [])}
+[PASS] T8.sell_handlers_clean 
+  A141/A1WI 施法判定站=[21023]（JQO→JPO→JTO glyph 链，无 ShowInterface/EnableUser*）
+[PASS] T8.glyph_not_ui 
+  选择事件注册：97470 EVENT_PLAYER_UNIT_SELECTED / 97473 EVENT_PLAYER_UNIT_DESELECTED；条件 UVO/UZO 无 UI native
+
+== T7 静态可达性结论 ==
+  R1 普通无命令路径（config+main+触发注册+计时器）无 ShowInterface/EnableUserUI/EnableUserControl/CinematicModeBJ 直接或经 BJ 包装调用
+  R2 唯一可执行入口=聊天命令 "-ah" → DB2(29964 PMI("FF2",AH), AH=DC2=="-ah" 29911) → ExecuteFunc("FF2") → FF2 门(TimerGetElapsed(M) 15..60 ∧ GetTriggerPlayer()==WO ∧ IL==false) → C82 → C52
+  R3 C52 序：CinematicModeBJ(true) [→CinematicModeExBJ→ShowInterface(false,0.5)+EnableUserControl(false)] → PauseGame(false) → EnableUserControl(false) → CO2() → EnableUserControl(true) → M4I(1) → CinematicModeBJ(false) [→ShowInterface(true,0.5)+EnableUserControl(true)]
+  R4 "-mode1"/"-mode2" 路径(ZB2/ZE2/AH_RegisterCommands) 在脚本内零注册/零调用引用=静态死代码；不排除引擎侧按名调用未证
+  R5 首个 UI 影响时刻受 FF2 门槛约束：TimerGetElapsed(M) 须 ∈[15,60]（M 在 7419/92675 创建并 7419 同段 7427 启动 99999s）
+  R6 config：10 个 MAP_CONTROL_USER 槽 Player(1..5) NIGHTELF + Player(7..11) UNDEAD，10 队，起点 10 槽同坐标；main 为每槽 CreateUnit 'ncop'(1852010352) 并 ClearSelectionForPlayer+SelectUnitAddForPlayer 首选中（10 对，93211..93293）
+  R7 bj_gameStarted 于 0.01s 定时器置真（10062/10069），"-ah" 门槛 15s 之后恒真 → fade 恒=0.50>0 → ShowInterface 落四态 1（fadeout）与 2（fadein），非 3/4
+  R8 地图脚本未调用 CustomVictoryDialogBJ/CustomDefeatDialogBJ/ShowInterfaceForce*/CinematicFade*/SetUserControlForce*=0；Blizzard.j ShowInterface/EnableUserUI/EnableUserControl 的其余调用点不在普通开局路径
+  R9 未取得英雄≠当前空选：main 完成时每槽已选中 'ncop'（非空选）；酒馆库存 h02C 初始 0，选人 sell 触发器 YB2/KV2/L72 全无 UI/选择 native；InitTrig_Circle_of_Power/HD1 为静态死代码，不参与开局首选中
+
+== 验证 ==
+零桥只读探针；未启动/附加 War3.exe；未修改 crates/；资产不入库。
+PASS=59 FAIL=0
