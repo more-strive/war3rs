@@ -1,0 +1,46 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 FUN_6f1a0a40 查表原语 extent＋序言＋门 ==
+  extent [0x6f1a0a40,0x6f1a0ab3) 50 条＝OK；ret 4＝OK
+  序言/门/哈希帧/桶算 14 站＝OK（mask [+0x24]==-1 早退·桶=[slot+8] 头）
+== S2 查表原语节点门/折叠比较帧/链走/三出口 ==
+  哈希门 [node+8]/#509(cap 0x7fffffff)==0 命中/加数链 next=[slot+0]+node+4/返节点 13 站＝OK
+== S3 FUN_6f1a0660 插入原语 extent＋惰建门＋vt+4 帧 ==
+  extent [0x6f1a0660,0x6f1a06fc) 64 条＝OK；ret 0xc＝OK
+  惰建门→保底→vt+4(槽框,参2,参3)→[+4]加数框→MRU 摘链重链→[+8]=新头 28 站＝OK
+== S4 FUN_6f1a0e00 调帧 join（轮 64 站续钉）==
+  查表帧/哈希/插入帧 {哈希,0,0}/[条目+8]=哈希/尾标签 jmp 15 站＝OK；尾 int3＝OK
+== S5 装载链头＝.rdata 初始化表＋CRT 桩 ==
+  .rdata 0x6f94f10c→0x6f0055a0（邻项 5570/5590/55e0/5610）＝OK
+  CRT 桩 {ctor FUN_6f19fb80＋atexit(0x6f945d40) 经 0x6f77121f（e0178/e0143 join）} 6 站＝OK
+== S6 ctor FUN_6f19fb80 extent＋vt 装/节点区基/哨兵/零带 ==
+  extent [0x6f19fb80,0x6f19fbf6) 30 条＝OK
+  vt 0x6f964d6c 装/[+4]=0xdddddddd→0x14 节点区基/头框自指+取反哨兵/零带/+0x24=-1 12 站＝OK
+== S7 dtor FUN_6f945d40 extent＋SEH＋vt 重装＋邻件析构 ==
+  extent [0x6f945d40,0x6f945de8) 43 条＝OK；SEH 0x6f8bcb84＝OK；cookie＝OK
+  vt 重装 [0x6fbe3fec]=0x6f964d6c＝OK（raw c705）；FUN_6f1a04c0(1)＋邻件 0x6fbe4000/0x6fbe3ff0 析构＋[0x6fbe3ff4/ff8] 摘链清零 11 站＝OK
+== S8 惰建 FUN_6f1a0440 extent＋桶阵分配＋槽框 init ==
+  extent [0x6f1a0440,0x6f1a0495) 36 条＝OK
+  [+0x24]=3(4 桶)→FUN_6f1a0cb0(&+0x14,4)→逐槽 {+0=0xc,+4=自指,+8=~自指} 12 站＝OK
+== S9 vt 0x6f964d6c＋HSTRINGREF 标签原址＋条目 vt ==
+  vt+0..+c＝{FUN_6f1a0550, FUN_6f1a0580, FUN_6f19ffd0, FUN_6f1a0190}＝OK
+  vt+0x10＝0x6f964d7c＝"HSTRINGREF" 12B 标签原址（轮 64 edx 钉定谳）＝OK 48535452494e475245460000
+  条目 vt 0x6f964d5c＝{0x6f1a0000, 0x6f0e2170, 0x6f1a01e0, 0x6fa74e7c}＝OK
+== S10 vt+4 条目建体 FUN_6f1a0580 extent＋#401 帧＋条目 vt 装 ==
+  extent [0x6f1a0580,0x6f1a0652) 78 条＝OK
+  #401(参3|8, tag 0x6fb82314, -2, 参2+0x20)→零带→[节点]=0x6f964d5c→桶框摘链重链＝OK
+  分配 tag 0x6fb82314＝'.?AUSTRINGREF@@'＝OK（条目类型＝STRINGREF）
+== S11 vt+0 条目析构 FUN_6f1a0550 extent＋#403 同 tag 释放 ==
+  extent [0x6f1a0550,0x6f1a0573) 16 条＝OK
+  内层虚调(flag 0)＋#403(节点, tag 0x6fb82314, -2, 0) 6 站＝OK
+== S12 thunk/IAT 五槽（e0279 L928 join）＋stpl.h ==
+  thunk 0x6f120682=#509/0x6f120694=#590/0x6f1205ce=#403/0x6f120688=#507/0x6f120628=#401＝OK
+  IAT 0x6f94e6b4=0x800001fd/0x6f94e6c0=0x8000024e/0x6f94e5c8=0x80000193/0x6f94e6b8=0x800001fb/0x6f94e678=0x80000191＝OK
+  stpl.h 串 0x6f9518fc＝OK
+== S13 census＝0x6fbe3fec 六站＋caller 谱＋转发桩孤桩三通道 ==
+  0x6fbe3fec 全镜像恰 6 站＝OK
+  FUN_6f1a0a40 E8 恰 2 站＝OK；FUN_6f1a0660 E8 恰 3 站＝OK；FUN_6f1a0e00 E8 恰 2 站＝OK
+  转发桩 0x6f1a0dd0 E8/E9/指针三通道全零＝孤桩（死代码候选）＝OK；体 4 站＝OK
+== S14 维护带 extent＋衰减/扩容钉 ==
+  FUN_6f1a0800 [0x6f1a0800,0x6f1a0889) 53 条＝OK；钉 {0x1fff 上限/衰减 −3 取整/>0xd 扩容/FUN_6f1a0200(2*mask+2)} 6 站＝OK
+  extent 级：FUN_6f1a0200 [0x6f1a0200,0x6f1a042b) 208 条＝OK；FUN_6f1a0cb0 [0x6f1a0cb0,0x6f1a0da5) 97 条＝OK；FUN_6f1a0eb0 [0x6f1a0eb0,0x6f1a0ef3) 29 条＝OK
