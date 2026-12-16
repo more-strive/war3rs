@@ -1,0 +1,27 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 0x6fb6a4d0 旗表 7 项＋旗名/描述交替表 ==
+  tbl[0..6]＝[0, 0, 0, 0, 0, 1, 1]（默认 desthm/combinecliffs 置位）＝OK；idx7..9 邻接静态＝['0xffffffff', '0x1', '0x1']（无任何访问站·轮 57『表 10 项』读法订正＝有效界 7 项）
+  交替表 {cmd@8k+0x6fa53878, desc@8k+4} 七项全钉＝OK（wenodel/mmhires/mmfilter/wenoanim/debugimageload/combinecliffs/desthm）；消息推参站 0x6f707c3a（imm32 位 0x6f707c3d）[edx*8+0x6fa5387c]＝desc@8k+4 别名基＝OK
+== S2 三访问原语 ==
+  getter FUN_6f703e20＝2 条（mov eax,[ecx*4+tbl];ret）＝OK
+  翻转写体 FUN_6f705ee0＝无序言短体 5 站钉＝OK·E8/imm32 全零＝OK（sete al 翻转置位·静态不可达死孪体·负结论双通道）
+  消息翻转写体 FUN_6f707c00＝12 站钉＝OK（置旗 cl=(old==0)→sprintf '%s turned %s'(desc,ON 0x6f990814/OFF 0x6f990818)→FUN_6f179f20(&buf,0)＝SMVerbose 空体 e0279 L578 join→ret 1）；imm32 引用恰 2＝OK（0x6f7078a1 thunk 体 mov ecx 站＋0x6f707f21 注册环 push 站）
+== S3 注册环 FUN_6f707f00＝SM 控制台七连注册 ==
+  注册环＝9 站钉＝OK（esi=0..6：ecx=cmd[esi*8+0x6fa53878]·X 槽 [ebp-8]=3（整读法·e0279 增补⑳）·X 槽内容 [ebp-4]=esi＝旗索引·标签 'WorldEdit'（0x6fa54a14·节点+0x3c）·handler=FUN_6f707c00·registrar=FUN_6f179ce0）；FUN_6f707f00 E8 caller 恰 1＝0x6f704405＝OK；registrar 站数恰 6（rfind 宿主集五值＝0x6f339df0/0x6f35d2d0/0x6f707f00/0x6f736200/0x6f743aa0·e0279 L547 REA 直查 0x6f736280/0x6f743ae0 两站分野＝序言回扫合并·在档勘正候选既有）＝OK
+== S4 读者谱＝getter 九站索引图＋表直接站 ==
+  getter E8 caller 恰 9 站索引图＝OK（{71d8c4:5, 72410c:1, 74a92c:6, 75185b:3, 75309d:1, 7531fd:1, 7536db:6, 753be8:6, 758b38:6}·mov ecx,imm 回扫 40B 钉〔ctor gap=31B〕）；宿主集 7＝OK（prologue 回扫值·0x6f758b30 真体归属见 S5）；表直接 imm32 站恰 5＝OK（getter 自身＋FUN_6f705ee0×2＋FUN_6f707c00×2）
+== S5 idx6（desthm）消费四体＝[mgr+0x10c] 值域 ==
+  idx6 消费四体＝ctor 站 0x6f74a931（mgr+0x10c 缓存写）＋FUN_6f7536d0=CDoodads vt+0x140（tbl[6]==0→-1 门·6 站）＋FUN_6f753be0=CDoodads vt+0x138（三态 1/3·5 站）＋FUN_6f758b30=CDoodads vt+0x94（槽 0x6fa59d10 恰 1·E8 零＝虚分派·cmp [esi+0x10c],tbl[6] 漂移检测→写回+FUN_6f75e0c0(this,0,0) 刷新）＝OK ⇒ [mgr+0x10c] 值域定谳＝tbl[6] 缓存·域 {0,1}·ctor 取 1
+== S6 [obj+0x10c] 全文件 census（字节级 disp32 扫＋指令级 vetting） ==
+  全文件 [reg+0x10c] 指令级站恰 585（含 UI/动画域他对象）；CDoodads/CBlightPuffs 域带 [0x6f74a000,0x6f760000) 非 call 形恰 3＝['0x6f74a931', '0x6f758b3d', '0x6f758b4b']（ctor 写 0x6f74a931＋FUN_6f758b30 比对/写回 0x6f758b3d/0x6f758b4b）＝OK
+== S7 FUN_6f7592a0＝CDoodads vt+0x28＝birth/death 动画状态机 ==
+  体界 [0x6f7592a0,0x6f75938d)·槽 0x6fa59ca4＝CDoodads vft+0x28（COL TD .?AVCDoodads@@）＝OK；[rec+0x150] 0..7 跳表 8 项＝OK（0:birth→FUN_6f12fb80(10.0f)→state1／1,6:1.0f+FUN_6f6f20b0 停播／2:1.0f+death→state3／3:death(0,1)→state4／4:空转／5,7:委派 FUN_6f759430／>7:0x6f75932a 停播不写态）·20 站钉＝OK·birth/death 串＝OK＝FUN_6f759200（CBlightPuffs vt+0x28·轮 56）同构异类
+== S8 FUN_6f7593b0＝CWorldObjects vt+0x28＝按名播放分发体 ==
+  体界 [0x6f7593b0,0x6f759430) 40 条·槽 0x6fa59af0＝CWorldObjects vft+0x28（COL TD .?AVCWorldObjects@@）＝OK；vt+0x98 虚取名（buf 0x104）→空名早退→[rec+0x84] bit5 门选 FUN_6f6f21e0（随机选一）/FUN_6f6f1ff0（e0332 S6.1 join·体级归动画域窗）＝OK
+== S9 FUN_6f759430＝非虚＝CDoodads 自定义动画播放尾助 ==
+  体界 [0x6f759430,0x6f7594b3) 42 条 ret 4·E8 caller 恰 1＝0x6f759383∈FUN_6f7592a0·无槽＝OK；[rec+0x150]∈{5,7} 门→idx=[rec+0x154]≠-1→[this+0x148]+idx*0x6c（CArray<DoodadCustomAnim>·R57 join）→state7 预写 state6→[elem+4] 门选 FUN_6f6f21e0/FUN_6f6f1ff0(elem+8 名)→命中零→state6＝OK
+== S10 静态不可达负结论三通道＋附带 FUN_6f758ad0 体级 ==
+  FUN_6f752ff0（idx1 读者宿主）E8/E9＝0·imm32＝0·槽＝0 ⇒ 静态不可达（R55 时序件同形三通道先例）＝OK
+  FUN_6f7240e0（idx1 读者宿主）E8/E9＝0·imm32＝0·槽＝0 ⇒ 静态不可达（R55 时序件同形三通道先例）＝OK
+  附带＝FUN_6f758ad0＝CBlightPuffs vt+0x158（槽 0x6fa59fa0·TD .?AVCBlightPuffs@@）＝寿命批量推进体（arg float×[0x6f95668c]→cvttss2si→[ecx+0x40]×[ecx+0x44] stride 0x188 逐元素 bit24 门→[elem+0x148]+=值·ret 0xc·8 站钉＝OK；join R55 bit24/R57 +0x148/e0265 0x188 步带）；序言回扫坑订正＝0x6f758b30 真体（push esi 序言）非 FUN_6f758ad0 延续＝S5 归属
