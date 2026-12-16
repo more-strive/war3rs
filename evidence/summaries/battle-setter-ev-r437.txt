@@ -1,0 +1,96 @@
+BATTLE-SETTER-EV（battle 台账 R437）＝R435 沿留⑤⑥清账＝三 setter 与 FUN_6f377a50 下游＋FUN_6f635190 参数面
+[PASS] S0 基准哈希 = e04d1716603c075e…
+
+── S1a FUN_6f3b3a60 全形（逐站平铺）──
+[PASS] S1a 体=[0x6f3b3a60,0x6f3b3a8e) 46B/18 条·尾 c20400·无 SEH·E8 站 0＝
+
+── S1b FUN_6f3b3ac0 全形（逐站平铺）──
+[PASS] S1b 体=[0x6f3b3ac0,0x6f3b3aee) 46B/18 条·尾 c20400·无 SEH·E8 站 0＝
+
+── S1c FUN_6f3b3a90 全形（逐站平铺）──
+[PASS] S1c 体=[0x6f3b3a90,0x6f3b3abe) 46B/18 条·尾 c20400·无 SEH·E8 站 0＝
+[PASS] S1 三 setter 同构＝46B/18 条·thiscall·ret 4·this+{d,d+4}←源非空?{[源+0xc],[源+0x10]}:{-1,-1}（{d,d+4}＝{0x18,0x1c}/{0x20,0x24}/{0x28,0x2c}）；E8 caller 各恰 1 站全在 FUN_6f377a50·E9/imm32 全零
+
+── S2 FUN_6f377a50 全形（逐站平铺）──
+[PASS] S2 体=[0x6f377a50,0x6f377b87) 311B/110 条·尾 c21400·无 SEH·E8 站 19＝019→6f1c3330 023→6f398520 037→6f398950 057→6f359d40 080→6f276740 087→6f2762b0 099→6f276490 0a0→6f276040 0a7→6f358930 0b2→6f272380 0bc→6f668e40 0c6→6f34fc10 0d9→6f398520 0f9→6f3b3a60 103→6f3b3ac0 10a→6f272380 112→6f3b3a90 11d→6f398520 124→6f356ac0
+[PASS] S2 FUN_6f377a50＝FindButton→selector=btn?[btn+0x5b8]:0 ∧ bit10(arg3)==0→计数包裹内 kind==0x100?{selector?740:2b0(四参)}:{selector?490:040(三参)}→r!=0 错误路径（push 0 第三参）返 0／r==0：[CGameUI+0x210] 记录 {+0xc=arg1,+0x10=arg2,+0x14=arg3}＋三 setter(arg1/arg5/主选单位)＋FUN_6f356ac0(CGameUI,记录,1) 返 1；E8 caller 恰 1 站 0x6f3753bd∈FUN_6f3752c0；callee ret 形 9 体对合
+
+── S3 分派体 FUN_6f3752c0 臂调用站窗（五参编组）──
+[PASS] S3 站 0x6f3753bd 实参＝push arg5([ebp+0x18])·push edi·push arg3·push arg2·push arg1·ecx=this（五栈参 (arg1,arg2,arg3,arg4=edi,arg5)·ret 0x14 对合）
+
+── S4 this 身份链＝CGameUI 构造体行 0x204..0x209＋CTargetMode 构造器＋RTTI ──
+
+── S4b FUN_6f34b7d0 全形（逐站平铺）──
+[PASS] S4b 体=[0x6f34b7d0,0x6f34b85c) 140B/35 条·尾 c3·SEH 0x6f8d9550·E8 站 1＝028→6f055c90
+[PASS] S4 [CGameUI+0x210]＝行 0x205 alloc(0x38)→构造器 FUN_6f34b7d0→vt 0x6f98be80 .?AVCTargetMode@@（存站 0x6f34b4ae）；[+0x214]＝行 0x204 alloc(0x34)→FUN_6f371a30→vt 0x6f98e0ec CSelectMode（存站 0x6f34b456）；+0x218 CDragSelectMode／+0x21c CDragScrollMode／+0x220 FUN_6f3c29b0→vt 0x6f99556c／+0x224 CSignalMode；CTargetMode 构造初值＝+0xc=0·+0x10=[0x6fa4a5d8]=0xd0142 哨兵（348 静态订单表外）·+0x14=0·+0x18..+0x2c 六 dword=−1·+0x30=0；构造器 E8 caller 恰 1 站 0x6f34b477
+
+── S5 FUN_6f356ac0 全形（逐站平铺）──
+[PASS] S5 体=[0x6f356ac0,0x6f356bea) 298B/101 条·尾 c20800·无 SEH·E8 站 9＝01d→6f09cca0 065→6f392200 089→6f34cd50 0ae→6f342ef0 0bb→6f346a60 0e1→6f392060 0ec→6f391780 0ff→6f392200 115→6f356e50
+[PASS] S5 FUN_6f356ac0＝输入处理器切换体（handler_stack.rs:28 join·E-0177 别名「模态菜单切换体」）298B/101 条·ret 8·E8 恰 28 站（含 FUN_6f377a50 站 0x6f377b74·FUN_6f375100 站 0x6f3751e1）·零 E9/imm32
+
+── S6 分发核 FUN_6f3a62a0 读回 CTargetMode 记录（this=edi）──
+[PASS] S6 分派核 edi=this（mov edi,ecx @0x6f3a62c8）→FindButton([CGameUI+0x3c8], [edi+0xc], [edi+0x10])（与各臂 (arg1,arg2) 同形）／[edi+0x14]>>25&1 @0x6f3a63c7／[edi+0x14]&0x3ff＝kind @0x6f3a6486＝R429「kind 切换＝[edi+0x14]&0x3ff」读法坐实为读回 CTargetMode 记录
+
+── S7 FUN_6f635190 全形（逐站平铺）──
+[PASS] S7 体=[0x6f635190,0x6f6351bb) 43B/14 条·尾 c3·无 SEH·E8 站 1＝00b→6f30e9a0
+[PASS] S7 E8 恰 47 站＝6f271463 6f271585 6f31fc94 6f32389d 6f33bd84 6f361451 6f36161e 6f366357 6f36fc55 6f373039 6f3767d4 6f377156 6f37773a 6f37805f 6f37963b 6f37a4b5 6f37ac30 6f37acc6 6f37addf 6f37ae76 6f37b3bf 6f37b89b 6f37c230 6f3a5f69 6f3a6036 6f3a6170 6f3a646a 6f3abc0a 6f3bdc0e 6f3c3148 6f3c3296 6f3c37d2 6f3d8b0c 6f49b9f3 6f49bbb3 6f4b0577 6f4cb9d5 6f4d102f 6f50720a 6f573567 6f60edac 6f6347f9 6f662879 6f67fb08 6f67ff4b 6f6a3be2 6f6b8c13
+
+── S7b 逐站 ecx 两级回溯（站·宿主入口·ecx 写方·源上一写方·站前 call 间隔）──
+  6f271463 宿主≈6f271290 (+0x1d3)  ecx←[6f271461] mov ecx, edi ← [6f271384] cmovle edi, eax
+  6f271585 宿主≈6f271290 (+0x2f5)  ecx←[6f27157f] mov ecx, dword ptr [ebx + 0x1e4]
+  6f31fc94 宿主≈6f31fc10 (+0x84)  ecx←[6f31fc83] mov ecx, edi ← [6f31fc32] mov edi, dword ptr [esi + 0x134]
+  6f32389d 宿主≈6f3235c0 (+0x2dd)  ecx←[6f32389b] mov ecx, edi ← [6f32381b] pop edi
+  6f33bd84 宿主≈6f33bcb0 (+0xd4)  ecx←[6f33bd82] mov ecx, edi ← [6f33bd4f] pop edi
+  6f361451 宿主≈6f3613d0 (+0x81)  ecx←[6f36144f] mov ecx, esi ← [6f3613d7] mov esi, dword ptr [ebp + 8]
+  6f36161e 宿主≈6f361590 (+0x8e)  ecx←[6f36161c] mov ecx, esi ← [6f3615ac] mov esi, dword ptr [ebp + 8]
+  6f366357 宿主≈6f3655d0 (+0xd87)  ecx←[6f36634b] mov ecx, esi ← [6f3662e4] mov esi, edi
+  6f36fc55 宿主≈6f36f950 (+0x305)  ecx←[6f36fc53] mov ecx, edi ← [6f36fbe8] pop edi
+  6f373039 宿主≈6f372f10 (+0x129)  ecx←[6f373037] mov ecx, edi ← [6f372fe0] mov edi, dword ptr [ebp - 0x10]
+  6f3767d4 宿主≈6f376360 (+0x474)  ecx←[6f3767d2] mov ecx, ebx ← [6f376763] mov ebx, dword ptr [eax + ebx*4]
+  6f377156 宿主≈6f3770b0 (+0xa6)  ecx←[6f377140] mov ecx, dword ptr [ebp - 0x10]
+  6f37773a 宿主≈6f3775c0 (+0x17a)  ecx←[6f37772c] mov ecx, dword ptr [ebp + 8]
+  6f37805f 宿主≈6f377fd0 (+0x8f)  ecx←[6f37805d] mov ecx, ebx ← [6f377ffa] mov ebx, dword ptr [esi + 8]
+  6f37963b 宿主≈6f379560 (+0xdb)  ecx←[6f379639] mov ecx, edi ← [6f3795ee] mov edi, dword ptr [ebp + 8]
+  6f37a4b5 宿主≈6f37a400 (+0xb5)  ecx←[6f37a4b3] mov ecx, esi ← [6f37a42b] mov esi, ecx
+  6f37ac30 宿主≈6f37a900 (+0x330)  ecx←[6f37ac2a] mov ecx, dword ptr [ebp - 0xd4]
+  6f37acc6 宿主≈6f37a900 (+0x3c6)  ecx←[6f37acc0] mov ecx, dword ptr [ebp - 0xe4]
+  6f37addf 宿主≈6f37a900 (+0x4df)  ecx←[6f37add9] mov ecx, dword ptr [ebp - 0xe4]
+  6f37ae76 宿主≈6f37a900 (+0x576)  ecx←[6f37ae70] mov ecx, dword ptr [ebp - 0x120]
+  6f37b3bf 宿主≈6f37a900 (+0xabf)  ecx←[6f37b3bd] mov ecx, esi ← [6f37b2f3] mov esi, dword ptr [ecx + ebx*4]
+  6f37b89b 宿主≈6f37a900 (+0xf9b)  ecx←[6f37b899] mov ecx, edi ← [6f37b7d8] mov edi, dword ptr [eax + edi*4]
+  6f37c230 宿主≈6f37be80 (+0x3b0)  ecx←[6f37c22e] mov ecx, esi ← [6f37c1ca] mov esi, dword ptr [eax + ecx*4]
+  6f3a5f69 宿主≈6f3a5e40 (+0x129)  ecx←[6f3a5f66] mov ecx, dword ptr [ebp - 0x10]
+  6f3a6036 宿主≈6f3a5e40 (+0x1f6)  ecx←[6f3a602d] mov ecx, dword ptr [ebp + 8]
+  6f3a6170 宿主≈6f3a5e40 (+0x330)  ecx←[6f3a6169] mov ecx, dword ptr [ebp - 0x14]
+  6f3a646a 宿主≈6f3a62a0 (+0x1ca)  ecx←[6f3a6467] mov ecx, dword ptr [ebp + 0xc]
+  6f3abc0a 宿主≈6f3abb40 (+0xca)  ecx←[6f3abbfa] mov ecx, edi ← [6f3abb4a] mov edi, dword ptr [esi + 0x124]
+  6f3bdc0e 宿主≈6f3bd740 (+0x4ce)  ecx←[6f3bdc0c] mov ecx, esi ← [6f3bda66] mov esi, dword ptr [eax + edx*4]
+  6f3c3148 宿主≈6f3c3080 (+0xc8)  ecx←[6f3c3146] mov ecx, esi ← [6f3c3105] mov esi, dword ptr [ebp + 8]
+  6f3c3296 宿主≈6f3c3210 (+0x86)  ecx←[6f3c3294] mov ecx, esi ← [6f3c3284] mov esi, ebx
+  6f3c37d2 宿主≈6f3c36b0 (+0x122)  ecx←[6f3c37c6] mov ecx, dword ptr [ebp + 8]
+  6f3d8b0c 宿主≈6f3d8ae0 (+0x2c)  ecx←[6f3d8b0a] mov ecx, esi ← [6f3d8af1] mov esi, ecx
+  6f49b9f3 宿主≈6f49b930 (+0xc3)  ecx←[6f49b9f1] mov ecx, edi ← [6f49b95d] mov edi, eax
+  6f49bbb3 宿主≈6f49baf0 (+0xc3)  ecx←[6f49bbb1] mov ecx, edi ← [6f49bb1d] mov edi, eax
+  6f4b0577 宿主≈6f4b0240 (+0x337)  ecx←[6f4b0575] mov ecx, ebx ← [6f4b0498] mov ebx, eax
+  6f4cb9d5 宿主≈6f4cb960 (+0x75)  ecx←[6f4cb9d1] mov ecx, ebx ← [6f4cb97e] pop ebx
+  6f4d102f 宿主≈6f4d0c60 (+0x3cf)  ecx←[6f4d102b] mov ecx, ebx ← [6f4d0fbe] pop ebx
+  6f50720a 宿主≈6f5071d0 (+0x3a)  ecx←[6f507208] mov ecx, esi ← [6f5071e8] mov esi, edx
+  6f573567 宿主≈6f573520 (+0x47)  ecx←[6f573565] mov ecx, esi ← [6f57354d] mov esi, eax
+  6f60edac 宿主≈6f60ec60 (+0x14c)  ecx←[6f60edaa] mov ecx, esi ← [6f60eca8] mov esi, eax
+  6f6347f9 宿主≈6f6347f0 (+0x9)  ecx←入口 this（ecx 未改写）
+  6f662879 宿主≈6f662870 (+0x9)  ecx←入口 this（ecx 未改写）
+  6f67fb08 宿主≈6f67fb00 (+0x8)  ecx←入口 this（ecx 未改写）
+  6f67ff4b 宿主≈6f67ff40 (+0xb)  ecx←入口 this（ecx 未改写）
+  6f6a3be2 宿主≈6f6a3bb0 (+0x32)  ecx←[6f6a3be0] mov ecx, esi ← [6f6a3bc4] mov esi, ecx
+  6f6b8c13 宿主≈6f6b8c00 (+0x13)  ecx←入口 this（ecx 未改写）
+[PASS] S7c CUnit vt 槽 45(+0xb4)=FUN_6f67ff40·槽 61(+0xf4)=FUN_6f662870＝体首站 ecx=入口 this 直调 FUN_6f635190
+[PASS] S7c 邻体 vt 槽 94(+0x178)＝FUN_6f6347e0＝[this+0x40] 出参 getter（15B/7 条·ret 4·零 E8/E9）＝.?AVCWidget@@.vt=0x6fa49f4c／.?AVCSelectable@@.vt=0x6fa4a118／.?AVCItem@@.vt=0x6fa4a2ec／.?AVCUnit@@.vt=0x6fa4a704／.?AVCCaptainAI@@.vt=0x6fa6a834 五类共享（非 FUN_6f635190 宿主）
+[PASS] S7c 站 0x6f6347f9 属 FUN_6f6347e0 之后继无序言体 0x6f6347f0（非 6f6347e0 本体·55 8b ec 回扫盲区）
+[PASS] S7c 入口 this 直传另两体＝FUN_6f67fb00（站 +0x8·E8 10/E9 1）／FUN_6f6b8c00（站 +0x13·E8 6）
+[PASS] S8b COccupUI slot28 站 0x6f3abc0a（R435/e0264 g1 语境复钉）＝mov ecx,edi（edi=[esi+0x124] 绑定引用）→call FUN_6f635190→test eax,eax→jne 隐藏尾 0x6f3abda2＝非零→隐藏支（e0264 D 节读法一致）
+[PASS] S8 邻接体非 setter 族＝FUN_6f3b3950（+0x5a8·E8 零）／FUN_6f3b3b70（+0x3c←[arg]·E8 恰 1 站 0x6f1f47e9 域外）／FUN_6f3b3af0（引用对 +0x18/+0x1c 带 is-a 门·E8 恰 5 站全在 0x6f52f–0x6f54d 带）
+
+── S9 勘正候选依据（核内 [ebp+0xc] 槽复用＝换算体 FUN_6f1d5720）──
+[PASS] S9 核内 [ebp+0xc] 入口＝int 类型码（cmp esi,4／cmp esi,1）→FUN_6f1d5720(&[ebp+0xc],arg1)（[edi]=0 先清槽→源非空→标签取器 FUN_6f634dd0（mov eax,0x2b773377）→call [源 vt+0x1c]→is-a 门 FUN_6f02fbf0→门过 esi=源否则 0→旧值释放→inc [源+4]→落槽＝带型签门的引用计数持有·E8 恰 24 站含核内站 0x6f3a6341）→槽复用为 arg1 记录对象的持有槽→站 0x6f3a646a ecx=[ebp+0xc]＝arg1 记录对象（非入口 arg2）
+
+总计：802 PASS / 0 FAIL
