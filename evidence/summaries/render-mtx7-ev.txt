@@ -1,0 +1,15 @@
+probe_render_mtx7_ev.py — RENDER-MTX7-EV 零桥探针（w44 第 133 轮）
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S1 BONE 0x6f7753f0 60insns ret0x14 stride0xac base2618 resolve6f785cb0 attach6f775b60 +0xb1|=40 +0xc4=a8/a4gate dom2200{x3<<5 +0x34}
+S2 SEG5460 0x6f7754a0 36insns ret0x10 resolve6f785cb0 attach6f775b60 +0xc4=ff
+S3 LITE 0x6f7755c0 98insns ret0x10 resolve6f785e20 attach6f775b60 gate[target+1c] tracks{ee0 pair a8+c4|f20 e0|60b0 104|ea0 120|ec0 144} tail63a0 rec+160
+S4 HELP 0x6f775570 31insns ret0x10 resolve6f785de0 attach6f775b60 no-write
+S5 ATCH 0x6f775310 74insns ret0x14 stride0x1c4 base33e0 resolve6f785c70 attach6f775b60 tail63a0 rec+1a8 chase54{250c|2618|2614*ac} +0xe0=a8/ff
+S6 PREM 0x6f775850 103insns ret0x10 resolve6f785d30 attach6f775b60 tracks{6180 a4|61c0 c0|5f80 dc|5f60 f8|6200 218|6240 234} tail63a0 rec+250
+S7 PRE2 0x6f7756f0 114insns ret0x10 resolve6f785cf0 attach6f775b60 tracks{6160 11c|61a0 fc|5f40 e0|6220 a8|6260 c4|61e0 154|6280 138} +1a4=[rec+200] tail63a0 rec+1e8
+S8 RIBB 0x6f775990 93insns ret0x10 resolve6f785e60 attach6f775b60 tracks{62e0 a8|6300 c4|6320 134 2arg|62c0 104|62a0 e0} tail63a0 rec+14c
+S9 EVTS 0x6f775500 47insns ret0x10 resolve6f785d70 attach6f775b60 gate[target+1c] 5fa0 rec+a4
+S10 BIND 0x6f777080 12insns ret4 thunk 6f786580() -> 6f7860d0(this,h,idx)
+S11 census 10 targets e8x1 e9x0 imm32x0
+S12 cc-gap boundaries + BIND tail pad 4cc next 8bd1568b32
+PASS 200/200
