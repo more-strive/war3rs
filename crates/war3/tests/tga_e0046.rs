@@ -3,11 +3,15 @@
 //! 消费证据：`FUN_6f6f0260` TGA 分支体级（e0046-loader 摘要——头字段
 //! w@12/h@14/bpp@16/desc@17、bit5 行序翻转、4 字节/像素 BGRA 恒等拷贝环、
 //! 24bpp `FUN_6f0549c0(0)` 特判）+ 后缀表 `0x6fa53854`=`".tga\0.blp\0"`。
-//! 合成面=结构承载（32bpp 翻转两态/24bpp α 扩展/错误面/footer 容忍）；
-//! 真档段=War3x.mpq `PathTextures` 两件（语料普查 2026-11-16：War3x 64 名
-//! PathTextures 族；war3.mpq 319 名档案实存异写本机直取未通=消费注记在
-//! e0046.md），(listfile) 大小写不敏感解析（spritelayers_e0233 同配方），
+//! 合成面=结构承载（32bpp 翻转两态·α8 声明门/24bpp α 扩展/错误面/footer
+//! 容忍）；真档段=War3x.mpq `PathTextures` 两件（语料普查 2026-11-16：War3x
+//! 64 名 PathTextures 族；war3.mpq 319 名档案实存异写本机直取未通=消费注记
+//! 在 e0046.md），(listfile) 大小写不敏感解析（spritelayers_e0233 同配方），
 //! 语料缺失 skip-with-reason 不伪造。
+//!
+//! **32/伪8 裁决钉值（TGA-DECODE-ADJ-EV·2026-12-16）**：装载体 bpp==24 门
+//! （反编译 `if (local_40 == '\x18') FUN_6f0549c0(0)`）→32bpp 源 α 保留；
+//! 自证门 bpp−α==24 →32bpp 唯一放行形=α8（32/α0 拒 0xf720007d 同码）。
 
 use std::path::Path;
 
@@ -35,34 +39,57 @@ fn synth_tga(w: u16, h: u16, bits: u8, descriptor: u8, pixels: &[u8]) -> Vec<u8>
     d
 }
 
-/// 32bpp 自底向上（desc bit5=0）：目的行=height−1−row（拷贝环翻转体）。
+/// 32bpp 自底向上（desc bit5=0·α 深度声明 8＝自证门放行形）：目的行=
+/// height−1−row（拷贝环翻转体）；**源 α 保留**（装载体 bpp==24 门下 32bpp
+/// 不经 FUN_6f055540 剥离＝裁决真形·拷贝环 `dst[3]=src[3]`）。
 #[test]
 fn synth_32bpp_bottom_to_top_flips() {
-    // 行0=红（BGRA [0,0,255,255]）行1=蓝（[255,0,0,255]）。
-    let row0 = [0u8, 0, 255, 255, 0, 0, 255, 255];
-    let row1 = [255u8, 0, 0, 255, 255, 0, 0, 255];
+    // 行0=红（BGRA [0,0,255,0x42]）行1=蓝（[255,0,0,0x77]）——α 源值非
+    // 0xFF，保留面可判别（0xFF 重承载假形即红）。
+    let row0 = [0u8, 0, 255, 0x42, 0, 0, 255, 0x42];
+    let row1 = [255u8, 0, 0, 0x77, 255, 0, 0, 0x77];
     let mut px = row0.to_vec();
     px.extend_from_slice(&row1);
-    let d = synth_tga(2, 2, 32, 0x00, &px);
+    let d = synth_tga(2, 2, 32, 0x08, &px);
     let img = decode(&d).expect("解码");
     assert_eq!((img.width, img.height), (2, 2));
     assert_eq!(img.bgra.len(), 16);
-    // dst 行0=源行1（蓝）、dst 行1=源行0（红）。
+    // dst 行0=源行1（蓝·α=0x77 保留）、dst 行1=源行0（红·α=0x42 保留）。
     assert_eq!(&img.bgra[0..8], &row1, "翻转：dst 行0=源行1");
     assert_eq!(&img.bgra[8..16], &row0, "翻转：dst 行1=源行0");
 }
 
-/// 32bpp 自顶向下（desc bit5=1）：原序直通（拷贝环直通支）。
+/// 32bpp 自顶向下（desc bit5=1·α8 声明）：原序直通（拷贝环直通支）＋源 α 保留。
 #[test]
 fn synth_32bpp_top_to_bottom_is_identity() {
-    let row0 = [0u8, 0, 255, 255, 0, 0, 255, 255];
-    let row1 = [255u8, 0, 0, 255, 255, 0, 0, 255];
+    let row0 = [0u8, 0, 255, 0x42, 0, 0, 255, 0x42];
+    let row1 = [255u8, 0, 0, 0x77, 255, 0, 0, 0x77];
     let mut px = row0.to_vec();
     px.extend_from_slice(&row1);
-    let d = synth_tga(2, 2, 32, 0x20, &px);
+    let d = synth_tga(2, 2, 32, 0x28, &px);
     let img = decode(&d).expect("解码");
     assert_eq!(&img.bgra[0..8], &row0, "bit5=1：dst 行0=源行0");
     assert_eq!(&img.bgra[8..16], &row1);
+    assert_eq!(img.bgra[3], 0x42, "源 α 保留（行0·非 0xFF 重承载）");
+    assert_eq!(img.bgra[11], 0x77, "源 α 保留（行1）");
+}
+
+/// 32bpp 须声明 α 深度 8（自证门 bpp−α==0x18·`FUN_6f055a20` 增补二；分发器
+/// 返 0→`FUN_6f6f0260` 无输出＝反编译 `iVar5` 门）。32/α0 与 α∈{1..7} 拒。
+#[test]
+fn synth_32bpp_requires_alpha8_declaration() {
+    let px = [0u8, 0, 255, 255, 255, 0, 0, 255];
+    for desc in [0x00u8, 0x20, 0x23, 0x27] {
+        let d = synth_tga(2, 1, 32, desc, &px);
+        assert_eq!(
+            decode(&d),
+            Err(TgaError::FormatSelfCheckFailed {
+                bits: 32,
+                alpha_depth: desc & 0xF
+            }),
+            "32bpp α 声明 {desc:#x} 拒（0xf720007d 同码）"
+        );
+    }
 }
 
 /// 24bpp：`FUN_6f0549c0(0)` 特判后进同一 4 字节拷贝环——α=0xFF 承载声明

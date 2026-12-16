@@ -31,6 +31,14 @@
 //! 逐体站址钉值与产品侧承载（P1–P6）见任务记录
 //! `.zcode/plans/tga-full-w-20261216.md` 证据契约表。
 //!
+//! **32/伪8 承载裁决（2026-12-16 TGA-DECODE-ADJ-EV 消费裁决窗）**：装载体
+//! 调用加 `bpp==0x18` 门（`FUN_6f6f0260` 反编译 `if (local_40 == '\x18')
+//! FUN_6f0549c0(0)` 在档 raw job-9egq＋`FUN_6f195b50` census 无装载体站）——
+//! 32/α8 源 α 链级保留＝与 [`decode`] 同真形；TGA-FULL-W 勘误候选①对
+//! `decode()` 面=不成立（裁撤）、对 `decode_engine` 面=成立（本门修正）。
+//! 自证门 `FUN_6f055a20` 32bpp 唯一放行形=α8（32/α0 拒 0xf720007d）两面
+//! 同步落码；24bpp desc 低 4 位∈{1..7} 同门拒面＝沿留登记。
+//!
 //! 语料存量（2026-11-16 普查，(listfile) 计数）：war3.mpq 319 名（档案实存
 //! 异写，本机直取未通——消费注记在 e0046.md）；War3x.mpq 64 名
 //! （PathTextures 族，真档锚两件在册）；War3Patch.mpq 0 名。
@@ -61,6 +69,10 @@ pub enum TgaError {
     /// 非 24/32bpp（引擎仅 24bpp 特判+4 字节拷贝环两形；16bpp 打包位布局
     /// 零证据=E-0046 未决沿留同域）。
     BitsPerPixelUnsupported { bits: u8 },
+    /// 装载前格式自证败（引擎 `FUN_6f055a20` 同门·0xf720007d；分发器返 0 →
+    /// `FUN_6f6f0260` 无输出＝反编译 `iVar5` 门）：32bpp 唯一放行形=α 深度
+    /// 声明 8（bpp−α==0x18）；`alpha_depth`=descriptor 低 4 位。
+    FormatSelfCheckFailed { bits: u8, alpha_depth: u8 },
     /// 零尺寸（`w×h×4` 分配面退化；语料零样本=结构化拒绝）。
     ZeroSize,
     /// 像素区截断（`18+idlen+w×h×bytes` 越文件尾）。
@@ -75,17 +87,28 @@ impl TgaError {
             TgaError::ColorMapUnsupported { .. } => "色映射路径零证据（结构化拒绝）",
             TgaError::ImageTypeUnsupported { .. } => "非未压缩真彩 type2（结构化拒绝）",
             TgaError::BitsPerPixelUnsupported { .. } => "非 24/32bpp（结构化拒绝）",
+            TgaError::FormatSelfCheckFailed { .. } => "装载前格式自证败（32bpp 须声明 α 深度 8）",
             TgaError::ZeroSize => "零尺寸",
             TgaError::PixelDataOverrun { .. } => "像素区截断",
         }
     }
 }
 
-/// 解码未压缩真彩 TGA（imgtype==2、24/32bpp；行序按 descriptor bit5 归一）。
+/// 解码未压缩真彩 TGA（imgtype==2、24bpp／32bpp·α 深度声明 8；行序按
+/// descriptor bit5 归一）。
 ///
 /// 转录 `FUN_6f6f0260` TGA 分支体序：头字段读→bpp 特判门→拷贝环（4 字节/
 /// 像素、BGRA 恒等、bit5 行序翻转）。尾部附加字节（26 字节 TGA 2.0 footer
 /// 等）按引擎面忽略——拷贝环只消费 `w×h×bytes`。
+///
+/// **32/伪8 承载真形（TGA-DECODE-ADJ-EV 裁决·2026-12-16）**：反编译字节级
+/// `if (local_40 == '\x18') FUN_6f0549c0(0)`（e0046-loader 在档 raw job-9egq）
+/// ＝装载体仅 bpp==24 调用——32bpp 不进装载体，FUN_6f055540 剥离链不可达，
+/// 拷贝环 `dst[3]=src[3]`＝**源 α 保留**（TGA-FULL-W 勘误候选①对 decode()
+/// 面=不成立）。自证门 `FUN_6f055a20`（增补二·分发臂 [2]/[4] 入口，与旗无
+/// 关）bpp−(desc 低 4 位)==0x18：32bpp 唯一放行形=α8，32/α0 拒（0xf720007d
+/// →分发器返 0→无输出）。24bpp 的 desc 低 4 位∈{1..7} 同门拒面＝沿留登记
+/// （同门零新证据·未落本刀）。
 pub fn decode(data: &[u8]) -> Result<TgaImage, TgaError> {
     if data.len() < 18 {
         return Err(TgaError::HeaderTooShort { len: data.len() });
@@ -111,6 +134,16 @@ pub fn decode(data: &[u8]) -> Result<TgaImage, TgaError> {
         32 => 4usize,
         _ => return Err(TgaError::BitsPerPixelUnsupported { bits }),
     };
+    // 自证门（FUN_6f055a20·增补二）：bpp−(desc 低 4 位)==0x18 才放行；败=
+    // Storm!465 报错→分发器返 0→FUN_6f6f0260 无输出（反编译 iVar5 门）。
+    // 32bpp 唯一放行形=α8；32/α0 与 α∈{1..7} 拒（0xf720007d 同码）。24bpp
+    // 低 4 位∈{1..7} 同门拒面＝沿留（TGA-DECODE-ADJ-EV 登记）。
+    if bits == 32 && descriptor & 0xF != 8 {
+        return Err(TgaError::FormatSelfCheckFailed {
+            bits,
+            alpha_depth: descriptor & 0xF,
+        });
+    }
     let (w, h) = (width as usize, height as usize);
     let src_len = w * h * bytes_per_pixel;
     let src_start = 18 + id_len;
@@ -680,6 +713,12 @@ impl TgaContext {
     /// 0x6f0549f3）→分配 `(ceil(bpp/8)+1)×w×h`（sar3→inc→imul）→装载核
     /// FUN_6f0548c0(新,旧,旗)（站 0x6f054a3f）→free 旧→`[+4]`=新（0x6f054a58）
     /// 返 1。三站旗全 0（`6A 00` 字节窗：0x6f02fa45/0x6f195a32/0x6f6f039a）。
+    ///
+    /// **链级可达面（TGA-DECODE-ADJ-EV 裁决后）**：调用方门=decode_engine_ctx
+    /// `bpp==0x18`（FUN_6f6f0260 反编译门）——旗 3 形 24bpp 已由装载臂原地扩
+    /// 展（尾段 bpp:=0x20），门内仅色映射展开核 bpp==24 残面与零尺寸退化面；
+    /// `FUN_6f055540` 剥离支（低 4 位≠0）链级不可达＝体级转录保留（uc V2a/
+    /// V2c/V2d 在档）。
     fn pixel_buffer_load_body(&mut self) -> Result<(), TgaEngineError> {
         if self.pixel_buf.is_empty() {
             return Err(TgaEngineError::PixelBufferEmpty); // FUN_6f054e90：0xf720007f
@@ -804,9 +843,18 @@ impl TgaContext {
 }
 
 /// 引擎装载核入口（E-0046 增补一–五消费）：完整读链
-/// `FUN_6f055090→FUN_6f054f60→FUN_6f0552e0→FUN_6f0549c0→FUN_6f054ed0`，
+/// `FUN_6f055090→FUN_6f054f60→FUN_6f0552e0→[装载体 bpp==0x18 门]→FUN_6f054ed0`，
 /// 旗＝渲染装载驱动 `FUN_6f195b50` 旗 3 形（位 0 扩容｜位 1 色映射后处理，
 /// `6A 03` @0x6f195ba4）。输出 BGRA 8bit、`w×h×4`、自顶向下。
+///
+/// **装载体 bpp==0x18 门（TGA-DECODE-ADJ-EV 裁决落码·2026-12-16）**：
+/// `FUN_6f6f0260` 反编译字节级 `if (local_40 == '\x18') FUN_6f0549c0(0)`
+/// （e0046-loader 在档 raw job-9egq）＋`FUN_6f195b50` 无装载体站（增补一
+/// census 恰 3 站不含）⇒ 32bpp 真彩（自证门放行形 32/α8）不进装载体＝
+/// `FUN_6f055540` 剥离链链级不可达＝**源 α 保留**（TGA-FULL-W 勘误候选①对
+/// decode_engine 面=成立，本门修正）。旗 3 形装载臂已就位 24bpp α=0xFF 扩展
+/// （装载核尾段 bpp:=0x20），门下装载体仅色映射展开核 bpp==24 残面与零尺寸
+/// 退化面可达（Storm!401 归零语义沿留·混合链残面登记）。
 pub fn decode_engine(data: &[u8]) -> Result<TgaImage, TgaEngineError> {
     decode_engine_with_flag(
         data,
@@ -832,8 +880,15 @@ pub fn decode_engine_ctx(data: &[u8], flag: u32) -> Result<(TgaImage, TgaContext
     let mut ctx = TgaContext::default();
     ctx.head_parse(&mut stream)?; // FUN_6f055090
     ctx.dispatch(flag, &mut stream)?; // FUN_6f054f60
-    ctx.pixel_buffer_load_body()?; // FUN_6f0549c0
+
+    // 装载体 bpp==0x18 门（TGA-DECODE-ADJ-EV 裁决落码）：FUN_6f6f0260 反编译
+    // `if (local_40 == '\x18') FUN_6f0549c0(0)`＋FUN_6f195b50 census 无装载体
+    // 站——32/α8 源 α 保留（装载臂 ebx=0 原样 4B/px），不经 FUN_6f055540 剥离。
+    if ctx.bpp == 0x18 {
+        ctx.pixel_buffer_load_body()?; // FUN_6f0549c0（门内可达面见入口 doc）
+    }
     let buf = ctx.pixel_buffer()?.to_vec(); // FUN_6f054ed0 getter
+
     // P1：bit5==0（自底向上）→ 目的行=height−1−row（与 decode 同式）。
     let flip = ctx.desc & 0x20 == 0;
     let w = ctx.width as usize;

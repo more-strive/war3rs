@@ -13,10 +13,14 @@
 //! 面：FUN_6f0552e0 尺寸站写向（任务记录未决②）、FUN_6f055410 tell−尺寸
 //! ==−1 门（Storm!265 语义沿留·门不承载）、报错族头解析站序（登记文站级）。
 //!
-//! 引擎域承载（对拍实证·与既有 [`war3::tga::decode`] 分歧处显式登记）：
-//! 自证门只放行 bpp−α==24 两形（24/α0·32/α8）；32/α8 经 FUN_6f055540 剥离
-//! 重承载为不透明（uc V2a）——decode() 的 32bpp 保 α 承载＝2026-11-16 产品
-//! 转录面，任务书令其保持不变（分歧登记任务记录，勘误候选归消费窗后续）。
+//! 引擎域承载（TGA-DECODE-ADJ-EV 裁决后形·2026-12-16）：自证门只放行
+//! bpp−α==24 两形（24/α0·32/α8）；装载体 bpp==0x18 门（`FUN_6f6f0260` 反
+//! 编译 `if (local_40 == '\x18') FUN_6f0549c0(0)` 在档 raw job-9egq＋
+//! `FUN_6f195b50` census 无装载体站）——32/α8 源 α 链级保留＝与
+//! [`war3::tga::decode`] 同真形（TGA-FULL-W 勘误候选①裁定：对 decode() 面
+//! =不成立·对 decode_engine 面=成立并落码修正）。`FUN_6f055540` 剥离支=体级
+//! uc V2a/V2c/V2d 在档保留，链级经门后不可达；0xf7200082＝体级码（链级经门
+//! 后仅 getter 0xf720007d 复用面可达）。
 
 use std::path::Path;
 
@@ -152,18 +156,37 @@ fn head_parse_id_segment_skipped_and_contradiction_reported() {
 // ─────────────────────────
 
 #[test]
-fn alpha_depth_32bpp_a8_stripped_to_opaque() {
-    // 32/α8（自证门放行形·uc V2a）：FUN_6f055540 剥离重排→装载核 α=0xFF
-    // 重承载——引擎域输出恒不透明（与 decode() 保 α 承载分歧·登记面）。
+fn alpha_depth_32bpp_a8_chain_preserves_alpha() {
+    // 32/α8（自证门放行形）：装载体 bpp==0x18 门（FUN_6f6f0260 反编译）下
+    // 不经 FUN_6f055540 剥离——装载臂 ebx=0 原样 4B/px，拷贝环 dst[3]=src[3]
+    // ＝源 α 保留（TGA-DECODE-ADJ-EV 裁决落码；FUN_6f055540 剥离支=体级
+    // uc V2a 在档·链级不可达）。
     let mut d = header(0, 0, 2, 0, 0, 0, 1, 2, 32, 0x08).to_vec();
     d.extend_from_slice(&[10, 20, 30, 40, 50, 60, 70, 80]);
     let img = decode_engine(&d).expect("32/α8 装载");
-    // desc bit5=0 → 翻转：dst 行0=源行1。
+    // desc bit5=0 → 翻转：dst 行0=源行1（源 α 0x40/0x80 原样）。
     assert_eq!(
         img.bgra,
-        [50, 60, 70, 0xFF, 10, 20, 30, 0xFF],
-        "32/α8 剥离重承载不透明（uc V2a 链形）"
+        [50, 60, 70, 80, 10, 20, 30, 40],
+        "32/α8 源 α 保留（装载体 bpp==24 门·裁决真形）"
     );
+}
+
+/// 裁决落码回归：32/α8 引擎链与 `FUN_6f6f0260` 转录面（decode）同图逐字节
+/// 相等（α 保留真形两面一致·TGA-DECODE-ADJ-EV）。
+#[test]
+fn engine_32bpp_a8_matches_decode_alpha_preserved() {
+    let mut d = header(0, 0, 2, 0, 0, 0, 2, 2, 32, 0x28).to_vec();
+    let row0 = [10u8, 20, 30, 0x42, 40, 50, 60, 0x77];
+    let row1 = [70u8, 80, 90, 0x11, 100, 110, 120, 0x22];
+    d.extend_from_slice(&row0);
+    d.extend_from_slice(&row1);
+    let engine = decode_engine(&d).expect("引擎链 32/α8");
+    let legacy = decode(&d).expect("转录面 32/α8");
+    assert_eq!(engine, legacy, "32/α8 两链同图逐字节（α 保留）");
+    // desc=0x28 bit5=1 直通：dst 行0=源行0；α 源值原样。
+    assert_eq!(engine.bgra[3], 0x42, "源 α 保留（非 0xFF 重承载）");
+    assert_eq!(engine.bgra[7], 0x77);
 }
 
 #[test]
@@ -182,13 +205,15 @@ fn alpha_depth_self_check_faces() {
         Some(TgaEngineError::BitsPerPixel16),
         "16bpp 专属拒（0xf720007c）"
     );
-    // bpp=27∧α=3：自证 27−3=24 放行、归一体 α∉{0,8} → 0xf7200082 返 0。
+    // bpp=27∧α=3：自证 27−3=24 放行→装载臂 ebx=0 原样→装载体 bpp==0x18 门
+    // 不过→getter bpp≠0x20 → 0xf720007d（真链形：FUN_6f6f0260 门/FUN_6f195b50
+    // 无站两面同形；0xf7200082=体级码·uc V2d 在档·链级经门后不可达）。
     let mut d = header(0, 0, 2, 0, 0, 0, 1, 1, 27, 0x03).to_vec();
     d.extend_from_slice(&[0u8; 4]);
     assert_eq!(
         decode_engine(&d).err(),
-        Some(TgaEngineError::AlphaDepthInvalid),
-        "α∉{{0,8}}（0xf7200082·uc V2d 同码）"
+        Some(TgaEngineError::FormatSelfCheckFailed),
+        "bpp27/α3 getter 自证拒（0xf720007d 复用·真链形）"
     );
     // bpp=8 灰度（码 2）：自证 8−0=8≠24 → 0xf720007d。
     let d = header(0, 0, 2, 0, 0, 0, 1, 1, 8, 0x00).to_vec();
@@ -317,21 +342,24 @@ fn cmap_tga(code: u8, indices: &[u8], cmap: &[u8]) -> Vec<u8> {
 #[test]
 fn cmap_load_and_expand_pinned() {
     // 链形：分发 idx1→[+9]==1 门→二级分发→装载臂（ebx=0）→展开核（origin
-    // 减·项步长 3·目标 32）→装载体剥离重承载（uc V4a/V4c 钉值链）。
+    // 减·项步长 3·目标 32）→装载体 bpp==0x18 门不过（展开核尾段 bpp:=0x20）
+    // →getter（uc V4a/V4c 钉值链·TGA-DECODE-ADJ-EV 裁决后真链形）。
     let d = cmap_tga(1, &[1, 2], &[10, 20, 30, 40, 50, 60]);
     let (img, ctx) = decode_engine_ctx(&d, 0x3).expect("色映射装载");
-    // 展开核输出 [10,20,30,0, 40,50,60,0]（拷贝宽=项步长·尾字节分配零·uc
-    // V4c）→装载核 α=0xFF 重承载→翻转（desc bit5=0：dst 行0=源行1）。
+    // 展开核输出 [10,20,30,0, 40,50,60,0]（拷贝宽=项步长·尾字节=分配承载
+    // 0·uc V4c；FUN_6f195b50 真链无装载体站→无 0xFF 重承载。Storm!401 归零
+    // 语义沿留＝尾字节真值沿留，本钉=转录分配形）→翻转（desc bit5=0：dst
+    // 行0=源行1）。
     assert_eq!(
         img.bgra,
-        [40, 50, 60, 0xFF, 10, 20, 30, 0xFF],
-        "色映射展开（origin=1：索引 1,2→entry0,entry1）"
+        [40, 50, 60, 0x00, 10, 20, 30, 0x00],
+        "色映射展开（origin=1：索引 1,2→entry0,entry1·尾字节分配承载）"
     );
     assert_eq!(ctx.format_code, 2, "尾段 [+0xA]:=2（word 0x200 交叠）");
     assert_eq!(ctx.color_map_type, 0, "尾段 [+9]:=0");
     assert_eq!(ctx.cmap_len, 0, "尾段 [+0xD]:=0");
     assert!(ctx.cmap_table.is_empty(), "尾段 [+0x40]:=0（free 承载）");
-    assert_eq!(ctx.size_field, 8, "装载核尾段 w×h×4");
+    assert_eq!(ctx.size_field, 8, "展开核尾段 w×h×目标字节");
 }
 
 #[test]
@@ -340,7 +368,7 @@ fn cmap_rle_code9_decodes_then_expands() {
     // 展开门=位1∧码==1）。
     let d = cmap_tga(9, &[0x01, 1, 2], &[10, 20, 30, 40, 50, 60]);
     let (img, ctx) = decode_engine_ctx(&d, 0x3).expect("色映射 RLE 装载");
-    assert_eq!(img.bgra, [40, 50, 60, 0xFF, 10, 20, 30, 0xFF], "码 9 同图");
+    assert_eq!(img.bgra, [40, 50, 60, 0x00, 10, 20, 30, 0x00], "码 9 同图");
     assert_eq!(ctx.format_code, 2, "码 9→RLE 完成尾 1→展开尾段 2");
 }
 
