@@ -1,0 +1,122 @@
+PASS 110 / FAIL 0 / TOTAL 110
+S1: CButtonFrame s34/s35=0x6f0beac0/0x6f0beb10（E-0169③ join） CGlueButtonWar3=0x6f297190/0x6f2973c0 CGlueTextButtonWar3=0x6f297250/0x6f297400
+S2: CGlueButtonWar3.slot34=[base 0x6f0beac0]→[this+0x1e4]名对象 byte[+0]空门→jmp 0x6f29f460(ecx=this,edx=名)＝悬停进驱动 tooltip 链·非高亮面（负结论定谳）
+S3: CGlueButtonWar3.slot35=[base 0x6f0beb10]→jmp 0x6f292290＝悬停出驱动 tooltip 隐匿
+S4: tooltip 显=0x6f29f460（[0x6fbe5360] 惰性 0x17c/ctor 0x6f288840；[tip+0x168]=this+0xb4；0x6f0aa130(tip+0x16c,名)→vt+0xe4→vt+0xd4）隐=0x6f292290（宿主匹配→vt+0xd0）
+S5: 槽65=高亮子帧取器惰性建体——child0=[+0x1b0]/child1=[+0x1b4] 同构 CHighlightFrame（0x2a4/ctor 0x6f0a66a0/资源 0x2616/0x6f0a6ea0(child,0.09f)→bd750 填满宿主→建后 vt+0xd0 隐）＋arg>1 返 0
+S6: 槽66 FUN_6f0bf4f0=旗标字变化→选面体：能力字 [this+0x1cc] 位 0x10→child0 显=域A bit1(2 激活)；位 0x40→child1 显=域A bit0(1 enabled)∧bit4(0x10 悬停)＝悬停白光晕门；位 0x20→四态背板选板{enabled∧¬pushed→+0x1bc/enabled∧pushed→+0x1c0/¬enabled∧¬pushed→+0x1c4/¬enabled∧pushed→+0x1c8}（E-0255 增补一事实 join）＋域A=[+0x1d4]/能力字=[+0x1cc] 位测试原语两体钉
+S7: ButtonPushedTextOffset def 链＝t8 handler 0x6f0841f0（0x6f07f8b0 浮点解析×2→SET2 0x6f084260）→def+0x19c(x)/def+0x1a0(y)＝offset 字典 0x6f06d6d0 桩 {0x19c@0x6f06e0de,0x1a0@0x6f06e10e,0x1cc@0x6f06e31e}＋t29 0x6f08dbb0 另一 def 布局 [obj+0x148/0x14c]（type29 归属沿留）
+S8: 负结论＝t8/t29 E8 直调零站（跳表派发）；CTextButtonFrame ctor 0x6f0b2010 65 条零 def+0x19c/0x1a0 读；全 .text disp32 0x19c/0x1a0 读站在 0x6f0b 按钮带零命中＝菜单侧运行期消费站未定位（沿留，登记不猜）
+S9: 语料面全钉＝EscMenuTemplates.fdf 16134B/89467e8c…93a4ea7（HIGHLIGHT 模板 ADD+五绑定+ControlStyle AUTOTRACK|HIGHLIGHTONMOUSEOVER+ButtonPushedTextOffset 0.002f -0.002f）＋war3skins [Default] 九键（EscMenuButtonMouseOverHighlight=human-options-button-highlight.blp 等）＋war3.mpq 三贴图在场（highlight 12107B/7a3d1cc1…2eb9b7·background 175942B·border-down 6650B）
+
+-- detail --
+PASS S0.game_dll_sha256
+PASS S0.war3_exe_sha256
+PASS S1.cbf.s34
+PASS S1.cbf.s35
+PASS S1.cbf.s64
+PASS S1.cbf.s65
+PASS S1.cbf.s66
+PASS S1.gbw.s34
+PASS S1.gbw.s35
+PASS S1.gtb.s34
+PASS S1.gtb.s35
+PASS S2.gbw_slot34_extent
+PASS site_0x6f297193
+PASS site_0x6f297198
+PASS site_0x6f2971a2
+PASS site_0x6f2971aa
+PASS site_0x6f2973c3
+PASS site_0x6f2973cb
+PASS site_0x6f29f494
+PASS site_0x6f29f4a7
+PASS site_0x6f29f4ac
+PASS site_0x6f29f4cc
+PASS site_0x6f29f50c
+PASS site_0x6f29f51f
+PASS site_0x6f29f52c
+PASS site_0x6f29f53a
+PASS site_0x6f292292
+PASS site_0x6f2922a9
+PASS site_0x6f2922b3
+PASS S5.slot65_extent
+PASS site_0x6f0be87a
+PASS site_0x6f0be88a
+PASS site_0x6f0be897
+PASS site_0x6f0be89c
+PASS site_0x6f0be8a1
+PASS site_0x6f0be8a6
+PASS site_0x6f0be8c6
+PASS site_0x6f0be8bc
+PASS site_0x6f0be8fb
+PASS site_0x6f0be902
+PASS site_0x6f0be91c
+PASS site_0x6f0be929
+PASS site_0x6f0be95d
+PASS site_0x6f0be96c
+PASS site_0x6f0be9ca
+PASS S6.slot66_extent
+PASS site_0x6f0bf4f2
+PASS site_0x6f0bf4f6
+PASS site_0x6f0bf505
+PASS site_0x6f0bf50b
+PASS site_0x6f0bf511
+PASS site_0x6f0bf51e
+PASS site_0x6f0bf528
+PASS site_0x6f0bf52e
+PASS site_0x6f0bf541
+PASS site_0x6f0bf547
+PASS site_0x6f0bf556
+PASS site_0x6f0bf567
+PASS site_0x6f0bf573
+PASS site_0x6f0bf579
+PASS site_0x6f0bf599
+PASS site_0x6f0bf5b8
+PASS site_0x6f0bf5da
+PASS site_0x6f0bf5fc
+PASS site_0x6f0bf626
+PASS site_0x6f0be363
+PASS site_0x6f0be383
+PASS S7.t8_extent
+PASS site_0x6f084209
+PASS site_0x6f084214
+PASS site_0x6f084219
+PASS site_0x6f08424f
+PASS S7.set2_extent
+PASS site_0x6f084268
+PASS site_0x6f084271
+PASS site_0x6f08dbfc
+PASS site_0x6f08dc09
+PASS S7.dict.19c
+PASS S7.dict.1a0
+PASS S7.dict.1cc
+PASS S8.t8_e8_callers_zero
+PASS S8.t29_e8_callers_zero
+PASS S8.ctb_ctor_ins
+PASS S8.ctb_ctor_no_19c_read
+PASS S8.menu_band_readers_zero
+PASS S9.patch.EscMenuTemplates.fdf
+PASS S9.patch.war3skins.txt
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.fdf.frag
+PASS S9.skins.EscMenuButtonBackground
+PASS S9.skins.EscMenuButtonBorder
+PASS S9.skins.EscMenuButtonPushedBackground
+PASS S9.skins.EscMenuButtonPushedBorder
+PASS S9.skins.EscMenuButtonDisabledBackground
+PASS S9.skins.EscMenuButtonDisabledBorder
+PASS S9.skins.EscMenuButtonDisabledPushedBackground
+PASS S9.skins.EscMenuButtonDisabledPushedBorder
+PASS S9.skins.EscMenuButtonMouseOverHighlight
+PASS S9.war3mpq.highlight
+PASS S9.war3mpq.background
+PASS S9.war3mpq.border_down
