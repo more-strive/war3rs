@@ -1,0 +1,46 @@
+PREFS-ROWFRAME-EV probe (menu ledger R437) -- FUN_6f2998f0 row-frame decode
+game_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+body=[0x6f2998f0,0x6f299f3d) len=0x64d
+
+body_entry_bytes             PASS got=558bec exp=558bec
+body_tail_ret                PASS got=c3 exp=c3
+gettersi                     PASS got=8bf0 exp=8bf0
+save_core_esi                PASS got=89b5f0feffff exp=89b5f0feffff
+row_arr_base                 PASS got=8b8770010000 exp=8b8770010000
+row_load                     PASS got=8b3498 exp=8b3498
+save_row_esi                 PASS got=89b5ecfeffff exp=89b5ecfeffff
+reload_row_esi               PASS got=8bb5ecfeffff exp=8bb5ecfeffff
+g1_read                      PASS got=8b06 exp=8b06
+g1_show                      PASS got=ff90d4000000 exp=ff90d4000000
+g2_read                      PASS got=8b06 exp=8b06
+g2_hide                      PASS got=ff90d0000000 exp=ff90d0000000
+g3_read                      PASS got=8b06 exp=8b06
+g3_slot7                     PASS got=8b401c exp=8b401c
+g3_call                      PASS got=ffd0 exp=ffd0
+g3_fsubr                     PASS got=d8ad00ffffff exp=d8ad00ffffff
+g4_read                      PASS got=8b06 exp=8b06
+g4_slot7                     PASS got=8b401c exp=8b401c
+g4_call                      PASS got=ffd0 exp=ffd0
+g4_fsubr                     PASS got=d8ad04ffffff exp=d8ad04ffffff
+sub_read                     PASS got=8b86b4000000 exp=8b86b4000000
+sub_lea                      PASS got=8d8eb4000000 exp=8d8eb4000000
+sub_slot7                    PASS got=8b401c exp=8b401c
+sub_call                     PASS got=ffd0 exp=ffd0
+adv_sub                      PASS got=81c6b4000000 exp=81c6b4000000
+call_bd960                   PASS got=e8ff3be2ff exp=e8ff3be2ff
+std_reload_core              PASS got=8bb5f0feffff exp=8bb5f0feffff
+std_row_read                 PASS got=8b01 exp=8b01
+std_row_show                 PASS got=ff90d4000000 exp=ff90d4000000
+cnt_cmp                      PASS got=3b9ef0030000 exp=3b9ef0030000
+rec_base                     PASS got=8b86f4030000 exp=8b86f4030000
+std_cnt_cmp                  PASS got=3b9ef0030000 exp=3b9ef0030000
+std_rec_base                 PASS got=8b86f4030000 exp=8b86f4030000
+body_len                     PASS got=0x64d exp=0x64d
+esi_hits_total_5             PASS got=[1864997873, 1864998204, 1864998285, 1864998324, 1864998610] exp=4 real + 1 false
+esi_real_four                PASS got=sorted-ok exp=4 stations
+esi_false_hit_bf1            PASS got=yes exp=call-rel32 embedded bytes
+row_load_precedes_all        PASS got=yes exp=yes
+std_reload_after_g4          PASS got=yes exp=yes
+call_target_bd960            PASS got=0x6f0bd960 exp=0x6f0bd960
+
+RESULT 40/40 PASS 0 FAIL
