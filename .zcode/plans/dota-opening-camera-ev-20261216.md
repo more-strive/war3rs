@@ -4,6 +4,11 @@
 - 目标：用户反馈「普通开局（本地玩家不输入模式命令）看不到左上选英雄区、底部疑似过早显示小地图/菜单」。本窗只调查镜头、脚本单位、场景；HUD 显隐归并行窗（E-0328/E-0209 只读）。交付逐阶段输入/预期/来源、可钉值向量与欠证点，不改 `crates/`。
 - 开工对账：工作目录主目录（无 worktree）。`War3.exe` `487622df…5e0f2`／`Game.dll` `e04d1716…0c3a` 与 EVIDENCE 基准同；`testdata/DotA v6.83d.w3x` 与安装目录 Maps 副本同 `f7bbaad8…2140c`（8,230,219 B）；嵌套 `scripts\war3map.j` `2419cc4a…9933`（3,169,637 B）、`war3map.w3i` `91613c2a…b60d`；`war3mapUnits.doo` 缺档。地图含 LBVF CHEAT PACK 注释，仅此哈希有效，未执行/移植作弊逻辑。查库先行命中 E-0211/0212/0213/0229/0231/0253/0254/0281/E-0323（含消费注记三），未投新 REA job，零原版进程启动/attach，零视觉判读。台账前沿 R411 属并行 HUD 窗，顺延取号 **R412**。
 
+## 2026-12-16 勘误
+
+- 复核 E-0323 OPENING-A，修正回退槽选择。无有效候选时保留 `-1`。模型目录命中仅说明归档包含对应条目，逐酒馆加载、存活、可见与绘制继续待核。
+- 摘要重生成 306 行，SHA-256 `437de7f9b07f0551f919da65f2caf7adae97e7b973d3a635a5e61bdd788e5f96`，双跑一致。既有二进制三次离屏运行成功，目标均为 `(0,0,0)`，使用显式开局门。复核日志留在 `.local/dota-opening-20261216/`。下方保留原取证窗口的执行记录。本次勘误后执行 cargo test -p war3 --test evidence_index_format，实际 6 通过、0 失败。全量未跑（多窗口令）。
+
 ## 证据 ID / 依赖
 
 - 主写：`docs/evidence/e0323.md` **增补 OPENING-A**（新静态事实 A/B/C＋逐阶段向量＋未决）；`docs/EVIDENCE.md` E-0323 索引行增补列压缩后加 OPENING-A 标记（159/160 字，开发列不变）；`docs/tracks/tr-battle.md` 前沿行 R412。
@@ -15,8 +20,8 @@
 
 1. 起点链（原版）：config `DefineStartLocation` 0..9 全 (-6990,6840)；`ForcePlayerStartLocation` 写 c4/d4 旗与玩家 `[+0x274]`；`FUN_6f1cc590` 尾段选槽后以本地槽读起点表；`FUN_6f3463b0(x,y)` 写 `[mgr+0x4c4/+0x4c8]` 与 target 向量，唯一 caller 0x6f1cc883。w3i 坐标 (-6912,-7744)/(6464,6848) 不是本图镜头来源；无 units.doo 时真实来源为 JASS config 写入。
 2. 边界与移镜：`SetCameraBounds` 唯一处 L91310（四 margin 默认 0 即 -7552/-7936/7552/7424）→ `FUN_6f345420` 写 +0x4cc..+0x4d8，`FUN_6f341a70` 钳制投影；`SetCameraPosition` 3 处（CO2/PO2），Quick/Reset/Field 0 处；`XZ2` CameraSetup 只对 `Player(0)/Player(6)` 且受 `ZM` 门控。
-3. 酒馆：`main` 内联 12 个 n0EO 占位→原位重建 12 类（表见证据档），owner Player(15)、朝向 270；UnitUI file 全为 `buildings\other\Tavern\Tavern`（War3x.mpq 可达），Neutral 表给出名称/Sellunits；模式函数 X02/XH2/XI2 后续 `ShowUnit(false)`/`PauseUnit(true)`，普通开局未输模式命令不预设已执行；ZG1/InitTrig_Tavern 无调用方。
-4. 当前程序（只读）：`target_pos=(0,0,0)`、`boundary=None`，presentation 记录无生产读取方，headless 仅末帧一次 `update_script_units`、无 `set_camera_ground_z`。第一差异在初始目标写站；不能把酒馆缺失归因于模型查找失败。
+3. 酒馆：`main` 内联 12 个 n0EO 占位→原位重建 12 类（表见证据档），owner Player(15)、朝向 270；UnitUI file 全为 `buildings\other\Tavern\Tavern`（War3x.mpq 可达），Neutral 表给出名称/Sellunits；模式函数 X02/XH2/XI2 后续 `ShowUnit(false)`/`PauseUnit(true)`，普通开局未输模式命令不预设已执行。`InitTrig_Tavern` 调用 `ZG1`，未见前者有调用方。
+4. 当前程序（只读）：`target_pos=(0,0,0)`、`boundary=None`，presentation 记录无生产读取方，headless 仅末帧一次 `update_script_units`、无 `set_camera_ground_z`。已定位初始目标写站差异。逐酒馆运行状态待核。
 
 ## 未决项
 

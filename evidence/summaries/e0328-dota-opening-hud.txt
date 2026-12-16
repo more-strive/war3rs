@@ -1,4 +1,4 @@
-E-0328 增补探针：DotA v6.83d 普通开局 HUD 显隐/输入脚本静态可达性（probe_e0328_dota_opening_hud.py v1，零桥）
+E-0328 增补探针：DotA v6.83d 普通开局 HUD 显隐/输入脚本静态可达性（probe_e0328_dota_opening_hud.py v2，零桥）
 基准：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
 基准：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 语料：testdata/DotA v6.83d.w3x（磁盘只读）；提取物仅落仓外临时目录，不入库
@@ -6,6 +6,7 @@ E-0328 增补探针：DotA v6.83d 普通开局 HUD 显隐/输入脚本静态可�
 == T0 身份与提取 ==
 [PASS] T0.war3 sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
 [PASS] T0.gamedll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] T0.map_sha 
   map sha256=f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c size=8230219 hm3w=True nested_mpq@0x200=True
   map 内名位: war3map.j=None scripts\war3map.j=3169637（E-0212 顶名未命中/回落命中同源）
 [PASS] T0.map_top_miss 
@@ -173,7 +174,11 @@ E-0328 增补探针：DotA v6.83d 普通开局 HUD 显隐/输入脚本静态可�
   Clear/Select 调用归属函数=['A54', 'AT6', 'D06', 'E73', 'EK5', 'EM6', 'GG2', 'GU3', 'H3O', 'HD1', 'HK4', 'HP5', 'JI3', 'M13', 'M55', 'M75', 'MK2', 'NEO', 'P84', 'P94', 'QP1', 'T52', 'WF1', 'XI2', 'Y45', 'YY4', 'main']
 [PASS] T8.selection_sites 
   h02C=1747989059 初始库存 0 站=[7708, 7931, 92959, 93177]；改 1,2 站=[32828, 32830]
-[PASS] T8.tavern_stock 
+[PASS] T8.shop_stock_sites 
+[PASS] T8.object_e025 Units\NightElfUnitStrings.txt sha256=7938e8796d71942e8e712e5d1550abffe6a4958bbbe4b0202846dbc6b3436204
+[PASS] T8.object_u00Q Units\UndeadUnitStrings.txt sha256=86c0db9170dd1727d9a49506d25fb97c5b96a16c4e92af17fc7a778edc8ed30c
+[PASS] T8.object_h02C Units\HumanUnitStrings.txt sha256=2d2d5d500e1d15b3e35df68b1b12d0b455a755a4117cd5094f95f51a3c0894b3
+[PASS] T8.shop_owners 
   EVENT_UNIT_SELL 处理体={'YB2': (33947, 33978, []), 'KV2': (35817, 35848, []), 'L72': (36111, 36129, [])}
 [PASS] T8.sell_handlers_clean 
   A141/A1WI 施法判定站=[21023]（JQO→JPO→JTO glyph 链，无 ShowInterface/EnableUser*）
@@ -181,16 +186,16 @@ E-0328 增补探针：DotA v6.83d 普通开局 HUD 显隐/输入脚本静态可�
   选择事件注册：97470 EVENT_PLAYER_UNIT_SELECTED / 97473 EVENT_PLAYER_UNIT_DESELECTED；条件 UVO/UZO 无 UI native
 
 == T7 静态可达性结论 ==
-  R1 普通无命令路径（config+main+触发注册+计时器）无 ShowInterface/EnableUserUI/EnableUserControl/CinematicModeBJ 直接或经 BJ 包装调用
-  R2 唯一可执行入口=聊天命令 "-ah" → DB2(29964 PMI("FF2",AH), AH=DC2=="-ah" 29911) → ExecuteFunc("FF2") → FF2 门(TimerGetElapsed(M) 15..60 ∧ GetTriggerPlayer()==WO ∧ IL==false) → C82 → C52
+  R1 普通无命令路径的已查脚本站点未见上述界面调用。引擎侧启动显隐见证据档
+  R2 已识别的脚本路径=聊天命令 "-ah" → DB2(29964 PMI("FF2",AH), AH=DC2=="-ah" 29911) → ExecuteFunc("FF2") → FF2 门(TimerGetElapsed(M) ∈[15,60] ∧ GetTriggerPlayer()==WO ∧ IL==false) → C82 → C52
   R3 C52 序：CinematicModeBJ(true) [→CinematicModeExBJ→ShowInterface(false,0.5)+EnableUserControl(false)] → PauseGame(false) → EnableUserControl(false) → CO2() → EnableUserControl(true) → M4I(1) → CinematicModeBJ(false) [→ShowInterface(true,0.5)+EnableUserControl(true)]
   R4 "-mode1"/"-mode2" 路径(ZB2/ZE2/AH_RegisterCommands) 在脚本内零注册/零调用引用=静态死代码；不排除引擎侧按名调用未证
-  R5 首个 UI 影响时刻受 FF2 门槛约束：TimerGetElapsed(M) 须 ∈[15,60]（M 在 7419/92675 创建并 7419 同段 7427 启动 99999s）
+  R5 FF2 的计时门为闭区间 [15,60]，M 在 7419/92675 创建，7427/92683 启动
   R6 config：10 个 MAP_CONTROL_USER 槽 Player(1..5) NIGHTELF + Player(7..11) UNDEAD，10 队，起点 10 槽同坐标；main 为每槽 CreateUnit 'ncop'(1852010352) 并 ClearSelectionForPlayer+SelectUnitAddForPlayer 首选中（10 对，93211..93293）
-  R7 bj_gameStarted 于 0.01s 定时器置真（10062/10069），"-ah" 门槛 15s 之后恒真 → fade 恒=0.50>0 → ShowInterface 落四态 1（fadeout）与 2（fadein），非 3/4
+  R7 bj_gameStarted 定时器阈值为 0.01s（10062/10069）。回调已执行且本地 force 门满足时，CinematicModeBJ 传入 0.50
   R8 地图脚本未调用 CustomVictoryDialogBJ/CustomDefeatDialogBJ/ShowInterfaceForce*/CinematicFade*/SetUserControlForce*=0；Blizzard.j ShowInterface/EnableUserUI/EnableUserControl 的其余调用点不在普通开局路径
-  R9 未取得英雄≠当前空选：main 完成时每槽已选中 'ncop'（非空选）；酒馆库存 h02C 初始 0，选人 sell 触发器 YB2/KV2/L72 全无 UI/选择 native；InitTrig_Circle_of_Power/HD1 为静态死代码，不参与开局首选中
+  R9 main 对各本地玩家有 'ncop' 选择请求，实际选集待核。h02C 为两间商店的 Observer Wards。YB2/KV2/L72 函数体中未见直接 UI/选择调用
 
 == 验证 ==
 零桥只读探针；未启动/附加 War3.exe；未修改 crates/；资产不入库。
-PASS=59 FAIL=0
+PASS=64 FAIL=0

@@ -1,4 +1,4 @@
-# probe_e0328_dota_opening_hud.py v1 — E-0328 增补：DotA v6.83d 普通开局 HUD 显隐/输入的
+# probe_e0328_dota_opening_hud.py v2 — E-0328 增补：DotA v6.83d 普通开局 HUD 显隐/输入的
 # 脚本静态可达性核（零桥；只读磁盘语料，不启动/附加任何原版进程）。
 #
 # 目的（取证窗 B｜未选英雄时的 HUD 显隐与输入）：
@@ -25,6 +25,7 @@ import re
 import struct
 import sys
 import tempfile
+from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,11 +33,12 @@ from probe_e0130_mpq_effective import Arch
 
 WAR3_SHA256 = "487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2"
 GAME_DLL_SHA256 = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
-ROOT = r"D:\code\GameCode\war3rs"
-CORPUS = ROOT + r"\testdata\WarcraftIIIFrozenThrone"
-DOTA = ROOT + r"\testdata\DotA v6.83d.w3x"
-SUMMARY = ROOT + r"\evidence\summaries\e0328-dota-opening-hud.txt"
+ROOT = Path(__file__).resolve().parents[2]
+CORPUS = ROOT / "testdata" / "WarcraftIIIFrozenThrone"
+DOTA = ROOT / "testdata" / "DotA v6.83d.w3x"
+SUMMARY = ROOT / "evidence" / "summaries" / "e0328-dota-opening-hud.txt"
 NESTED_MPQ_OFFSET = 0x200
+DOTA_SHA256 = "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
 
 MAP_TOP_NAMES = ["war3map.j", "scripts\\war3map.j", "war3map.w3i", "war3map.w3e"]
 CHAIN = [
@@ -114,7 +116,7 @@ def main():
             fails.append(tag)
             A("[FAIL] %s %s" % (tag, detail))
 
-    A("E-0328 增补探针：DotA v6.83d 普通开局 HUD 显隐/输入脚本静态可达性（probe_e0328_dota_opening_hud.py v1，零桥）")
+    A("E-0328 增补探针：DotA v6.83d 普通开局 HUD 显隐/输入脚本静态可达性（probe_e0328_dota_opening_hud.py v2，零桥）")
     A("基准：War3.exe sha256=%s" % WAR3_SHA256)
     A("基准：Game.dll sha256=%s" % GAME_DLL_SHA256)
     A("语料：testdata/DotA v6.83d.w3x（磁盘只读）；提取物仅落仓外临时目录，不入库")
@@ -130,25 +132,36 @@ def main():
     chk("T0.gamedll", dll_sha == GAME_DLL_SHA256, "sha256=%s" % dll_sha)
     blob = open(DOTA, "rb").read()
     dota_sha = sha256_bytes(blob)
-    map_sha_ok = dota_sha == "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
+    if dota_sha != DOTA_SHA256:
+        sys.exit("DotA 语料哈希不符，实际 SHA-256 为 " + dota_sha)
+    chk("T0.map_sha", dota_sha == DOTA_SHA256)
     A("  map sha256=%s size=%d hm3w=%s nested_mpq@0x200=%s" % (
         dota_sha, len(blob), blob[:4] == b"HM3W",
         blob[NESTED_MPQ_OFFSET:NESTED_MPQ_OFFSET + 4] == b"MPQ\x1a"))
 
-    tmp = os.path.join(tempfile.gettempdir(), "e0212_scripts_j")
-    os.makedirs(tmp, exist_ok=True)
-    sliced = os.path.join(tmp, "dota_nested.mpq")
-    with open(sliced, "wb") as f:
-        f.write(blob[NESTED_MPQ_OFFSET:])
-    arc = Arch("custom-DotA683d", 0, sliced)
     present = {}
-    for name in MAP_TOP_NAMES:
-        d, err = arc.read_file(name.encode("ascii"))
-        present[name] = (None if d is None else len(d), err, None if d is None else sha256_bytes(d))
+    shop_members = (
+        rb"Units\NightElfUnitStrings.txt",
+        rb"Units\UndeadUnitStrings.txt",
+        rb"Units\HumanUnitStrings.txt",
+    )
+    with tempfile.TemporaryDirectory(prefix="e0328-opening-hud-") as tmp:
+        sliced = Path(tmp) / "dota_nested.mpq"
+        sliced.write_bytes(blob[NESTED_MPQ_OFFSET:])
+        arc = Arch("custom-DotA683d", 0, sliced)
+        try:
+            for name in MAP_TOP_NAMES:
+                d, err = arc.read_file(name.encode("ascii"))
+                present[name] = (None if d is None else len(d), err, None if d is None else sha256_bytes(d))
+            jdata, err = arc.read_file(rb"scripts\war3map.j")
+            if err is not None:
+                sys.exit("无法读取地图脚本，MPQ 读取结果为 " + err)
+            shop_tables = [arc.read_file(name)[0] for name in shop_members]
+        finally:
+            arc.close()
     A("  map 内名位: war3map.j=%s scripts\\war3map.j=%s（E-0212 顶名未命中/回落命中同源）" % (
         present["war3map.j"][0], present["scripts\\war3map.j"][0]))
     chk("T0.map_top_miss", present["war3map.j"][0] is None)
-    jdata = arc.read_file(b"scripts\\war3map.j")[0]
     jsha = sha256_bytes(jdata)
     jtext = jdata.decode("utf-8")
     jlines = jtext.splitlines()
@@ -415,13 +428,27 @@ def main():
             93211, 93212, 93220, 93221, 93229, 93230, 93238, 93239, 93247, 93248,
             93256, 93257, 93265, 93266, 93274, 93275, 93283, 93284, 93292, 93293]
         and len(sel_groups) == 27)
-    # 酒馆/选人单位：AddUnitToStock 初值为 0，VU2 后改为 1,2
+    # 库存站属于 II0/BL0 两间商店。另核对被出售对象的 4CC 与资源节。
     stock0 = [i + 1 for i, l in enumerate(jlines)
               if re.search(r"AddUnitToStock\((II0|BL0),1747989059,0,0\)", l)]
     stock12 = [i + 1 for i, l in enumerate(jlines)
                if "AddUnitToStock(II0,1747989059,1,2)" in l or "AddUnitToStock(BL0,1747989059,1,2)" in l]
     A("  h02C=1747989059 初始库存 0 站=%s；改 1,2 站=%s" % (stock0, stock12))
-    chk("T8.tavern_stock", stock0 == [7708, 7931, 92959, 93177] and stock12 == [32828, 32830])
+    chk("T8.shop_stock_sites", stock0 == [7708, 7931, 92959, 93177] and stock12 == [32828, 32830])
+    for member, table, rawcode, expected in zip(
+        shop_members, shop_tables, (b"e025", b"u00Q", b"h02C"),
+        (b"Ancient of Wonders", b"Tomb of Relics", b"Observer Wards"),
+    ):
+        pattern = rb"(?m)^\[" + rawcode + rb'\]\r?\nName="' + expected + rb'"\r?$'
+        chk("T8.object_" + rawcode.decode("ascii"),
+            table is not None and re.search(pattern, table) is not None,
+            "%s sha256=%s" % (member.decode("ascii"), sha256_bytes(table) if table else "missing"))
+    chk("T8.shop_owners",
+        "set II0=CreateUnit(EO,1697657397," in jlines[92875]
+        and "set BL0=CreateUnit(EO,1966092369," in jlines[93095]
+        and (1697657397).to_bytes(4, "big") == b"e025"
+        and (1966092369).to_bytes(4, "big") == b"u00Q"
+        and (1747989059).to_bytes(4, "big") == b"h02C")
     # 选人出售触发器：YB2/KV2/L72 三体不含任何界面/控制权/选择 native
     sell_handlers = {}
     for fn in ["YB2", "KV2", "L72"]:
@@ -444,15 +471,15 @@ def main():
     # ---- T7 结论行（静态可达性） ----
     A("")
     A("== T7 静态可达性结论 ==")
-    A("  R1 普通无命令路径（config+main+触发注册+计时器）无 ShowInterface/EnableUserUI/EnableUserControl/CinematicModeBJ 直接或经 BJ 包装调用")
-    A("  R2 唯一可执行入口=聊天命令 \"-ah\" → DB2(29964 PMI(\"FF2\",AH), AH=DC2==\"-ah\" 29911) → ExecuteFunc(\"FF2\") → FF2 门(TimerGetElapsed(M) 15..60 ∧ GetTriggerPlayer()==WO ∧ IL==false) → C82 → C52")
+    A("  R1 普通无命令路径的已查脚本站点未见上述界面调用。引擎侧启动显隐见证据档")
+    A("  R2 已识别的脚本路径=聊天命令 \"-ah\" → DB2(29964 PMI(\"FF2\",AH), AH=DC2==\"-ah\" 29911) → ExecuteFunc(\"FF2\") → FF2 门(TimerGetElapsed(M) ∈[15,60] ∧ GetTriggerPlayer()==WO ∧ IL==false) → C82 → C52")
     A("  R3 C52 序：CinematicModeBJ(true) [→CinematicModeExBJ→ShowInterface(false,0.5)+EnableUserControl(false)] → PauseGame(false) → EnableUserControl(false) → CO2() → EnableUserControl(true) → M4I(1) → CinematicModeBJ(false) [→ShowInterface(true,0.5)+EnableUserControl(true)]")
     A("  R4 \"-mode1\"/\"-mode2\" 路径(ZB2/ZE2/AH_RegisterCommands) 在脚本内零注册/零调用引用=静态死代码；不排除引擎侧按名调用未证")
-    A("  R5 首个 UI 影响时刻受 FF2 门槛约束：TimerGetElapsed(M) 须 ∈[15,60]（M 在 7419/92675 创建并 7419 同段 7427 启动 99999s）")
+    A("  R5 FF2 的计时门为闭区间 [15,60]，M 在 7419/92675 创建，7427/92683 启动")
     A("  R6 config：10 个 MAP_CONTROL_USER 槽 Player(1..5) NIGHTELF + Player(7..11) UNDEAD，10 队，起点 10 槽同坐标；main 为每槽 CreateUnit 'ncop'(1852010352) 并 ClearSelectionForPlayer+SelectUnitAddForPlayer 首选中（10 对，93211..93293）")
-    A("  R7 bj_gameStarted 于 0.01s 定时器置真（10062/10069），\"-ah\" 门槛 15s 之后恒真 → fade 恒=0.50>0 → ShowInterface 落四态 1（fadeout）与 2（fadein），非 3/4")
+    A("  R7 bj_gameStarted 定时器阈值为 0.01s（10062/10069）。回调已执行且本地 force 门满足时，CinematicModeBJ 传入 0.50")
     A("  R8 地图脚本未调用 CustomVictoryDialogBJ/CustomDefeatDialogBJ/ShowInterfaceForce*/CinematicFade*/SetUserControlForce*=0；Blizzard.j ShowInterface/EnableUserUI/EnableUserControl 的其余调用点不在普通开局路径")
-    A("  R9 未取得英雄≠当前空选：main 完成时每槽已选中 'ncop'（非空选）；酒馆库存 h02C 初始 0，选人 sell 触发器 YB2/KV2/L72 全无 UI/选择 native；InitTrig_Circle_of_Power/HD1 为静态死代码，不参与开局首选中")
+    A("  R9 main 对各本地玩家有 'ncop' 选择请求，实际选集待核。h02C 为两间商店的 Observer Wards。YB2/KV2/L72 函数体中未见直接 UI/选择调用")
     A("")
     A("== 验证 ==")
     A("零桥只读探针；未启动/附加 War3.exe；未修改 crates/；资产不入库。")
@@ -463,14 +490,20 @@ def main():
 
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     if mode == "--write":
+        if fails:
+            print(text, end="")
+            sys.exit(1)
         os.makedirs(os.path.dirname(SUMMARY), exist_ok=True)
         with open(SUMMARY, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         print(text, end="")
     elif mode == "--check":
         cur = open(SUMMARY, "r", encoding="utf-8").read()
+        same = cur == text
         print("CHECK same=%s sha256=%s bytes=%d" % (
-            cur == text, sha256_bytes(text.encode("utf-8")), len(text.encode("utf-8"))))
+            same, sha256_bytes(text.encode("utf-8")), len(text.encode("utf-8"))))
+        if not same:
+            sys.exit(1)
     else:
         print(text, end="")
     sys.exit(1 if fails else 0)

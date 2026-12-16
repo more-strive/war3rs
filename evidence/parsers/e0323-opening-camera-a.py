@@ -1,5 +1,5 @@
 # E-0323 增补·取证窗 A（开局镜头与左上酒馆）可复现静态解析。
-# 运行：python evidence/parsers/e0323-opening-camera-a.py > evidence/summaries/e0323-opening-camera-a.txt
+# 运行：python evidence/parsers/e0323-opening-camera-a.py
 # 注意：PE 反汇编段需要 capstone；须用普通 python（不可用 python -I，因其隔离用户
 # site-packages）。零 REA job / 零 War3.exe 启动/attach / 零视觉判读；只读样本文件。
 import csv
@@ -10,9 +10,10 @@ import re
 import struct
 import sys
 import tempfile
+from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
-ROOT = r"D:/code/GameCode/war3rs"
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, os.path.join(ROOT, "evidence", "parsers"))
 from probe_e0130_mpq_effective import Arch  # 既有 MPQ 解析器（不另造）
 
@@ -222,7 +223,7 @@ for i in range(nsec):
     secs.append((base + va, vsz, rptr, rsz, data[off:off+8]))
 def va2off(va):
     for sva, vsz, rptr, rsz, nm in secs:
-        if sva <= va < sva + max(vsz, rsz):
+        if sva <= va < sva + rsz:
             o = rptr + (va - sva)
             if 0 <= o < len(data):
                 return o
@@ -255,11 +256,12 @@ try:
         o = va2off(start)
         for ins in md.disasm(data[o:o + end - start], start):
             print("ASM 0x%08x %-8s %s" % (ins.address, ins.mnemonic, ins.op_str))
-    for a, b, label in ((0x6f3463b0, 0x6f346410, "FUN_6f3463b0"),
+    for a, b, label in ((0x6f3463b0, 0x6f34643b, "FUN_6f3463b0"),
+                        (0x6f1cc76a, 0x6f1cc7cb, "FUN_6f1cc590-slot-scan"),
                         (0x6f1cc82d, 0x6f1cc88f, "FUN_6f1cc590-tail"),
                         (0x6f1cd480, 0x6f1cd4ad, "FUN_6f1cd480"),
                         (0x6f1c2940, 0x6f1c2984, "FUN_6f1c2940")):
         print("== %s ==" % label)
         disasm(a, b)
 except ImportError:
-    print("CAPSTONE-UNAVAILABLE (run with plain python, not python -I)")
+    sys.exit("CAPSTONE-UNAVAILABLE (run with plain python, not python -I)")

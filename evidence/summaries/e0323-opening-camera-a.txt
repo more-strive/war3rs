@@ -196,6 +196,50 @@ ASM 0x6f3463f7 call     0x6f03b630
 ASM 0x6f3463fc mov      ecx, dword ptr [esi + 0xb0]
 ASM 0x6f346402 movss    xmm1, dword ptr [ebp + 8]
 ASM 0x6f346407 movss    xmm0, dword ptr [ebp + 0xc]
+ASM 0x6f34640c mov      dword ptr [esi + 0xa0], 0
+ASM 0x6f346416 mov      dword ptr [esi + 0xa4], 1
+ASM 0x6f346420 unpcklps xmm1, xmm0
+ASM 0x6f346423 mov      dword ptr [ebp - 8], 0
+ASM 0x6f34642a mov      eax, dword ptr [ebp - 8]
+ASM 0x6f34642d movq     qword ptr [ecx], xmm1
+ASM 0x6f346431 mov      dword ptr [ecx + 8], eax
+ASM 0x6f346434 pop      esi
+ASM 0x6f346435 mov      esp, ebp
+ASM 0x6f346437 pop      ebp
+ASM 0x6f346438 ret      8
+== FUN_6f1cc590-slot-scan ==
+ASM 0x6f1cc76a or       esi, 0xffffffff
+ASM 0x6f1cc76d lea      ecx, [edi + 0xc4]
+ASM 0x6f1cc773 xor      eax, eax
+ASM 0x6f1cc775 cmp      dword ptr [ecx + 0xc], 0
+ASM 0x6f1cc779 je       0x6f1cc786
+ASM 0x6f1cc77b cmp      dword ptr [ecx], 0
+ASM 0x6f1cc77e jne      0x6f1cc791
+ASM 0x6f1cc780 cmp      esi, -1
+ASM 0x6f1cc783 cmove    esi, eax
+ASM 0x6f1cc786 inc      eax
+ASM 0x6f1cc787 add      ecx, 0x2c
+ASM 0x6f1cc78a cmp      eax, 0xc
+ASM 0x6f1cc78d jb       0x6f1cc775
+ASM 0x6f1cc78f jmp      0x6f1cc793
+ASM 0x6f1cc791 mov      esi, eax
+ASM 0x6f1cc793 xor      ebx, ebx
+ASM 0x6f1cc795 push     ebx
+ASM 0x6f1cc796 mov      ecx, edi
+ASM 0x6f1cc798 call     0x6f1c3330
+ASM 0x6f1cc79d mov      dword ptr [ebp - 0xc], eax
+ASM 0x6f1cc7a0 lea      ecx, [eax + 0xf0]
+ASM 0x6f1cc7a6 call     0x6f039860
+ASM 0x6f1cc7ab test     eax, eax
+ASM 0x6f1cc7ad je       0x6f1cc7c5
+ASM 0x6f1cc7af mov      ecx, dword ptr [ebp - 0xc]
+ASM 0x6f1cc7b2 push     1
+ASM 0x6f1cc7b4 mov      dword ptr [ecx + 0x274], esi
+ASM 0x6f1cc7ba add      ecx, 0xd0
+ASM 0x6f1cc7c0 call     0x6f039900
+ASM 0x6f1cc7c5 inc      ebx
+ASM 0x6f1cc7c6 cmp      ebx, 0xc
+ASM 0x6f1cc7c9 jb       0x6f1cc795
 == FUN_6f1cc590-tail ==
 ASM 0x6f1cc82d xor      edx, edx
 ASM 0x6f1cc82f lea      ecx, [edx + 1]
