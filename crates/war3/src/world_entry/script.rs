@@ -3,6 +3,32 @@
 use super::*;
 
 impl WorldEntryChain {
+    /// 在运行主脚本前，用地图为本地玩家显式分配的起点设置相机平面目标。
+    /// 未安装脚本、未分配起点或缺少有效坐标时保留当前目标。
+    pub fn initialize_camera_from_player_start(&mut self) -> bool {
+        let Some(lane) = self.script.as_mut() else {
+            return false;
+        };
+        let map = lane.domain.core.map_host();
+        let Some(player) = map.players_state.get(&self.world.session.local_slot_0610) else {
+            return false;
+        };
+        if !player.start_location_assigned {
+            return false;
+        }
+        let Some(start) = map.start_locations.get(&player.start_location) else {
+            return false;
+        };
+        let (x, y) = (start.x, start.y);
+        if !start.defined || !x.is_finite() || !y.is_finite() {
+            return false;
+        }
+        let target = &mut lane.domain.core.camera_fog_mut().camera.target_pos;
+        target[0] = x;
+        target[1] = y;
+        true
+    }
+
     /// 采纳一个已装载会话（`LoadSession` 产物；`slots`/`local_slot_0610` 语义=
     /// [`WorldRuntime::new`]——玩家表长未证=调用方给定，slot 0=env 同体记录）。
     ///

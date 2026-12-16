@@ -815,6 +815,8 @@ impl WorldAssemblyStepper {
         }
     }
 
+        driver.chain_mut().initialize_camera_from_player_start();
+
         // 4.5 main@世界启动期（E-0211 J3：FUN_6f1ef710 唯一 caller=FUN_6f1c7fe0
         //     世界启动编排本体，e0063 调用点 0x28505b——begin_world 成功后、开跑
         //     站/帧循环前）。非完成=结构化受阻（不假开局：不开跑站、不进帧循环、

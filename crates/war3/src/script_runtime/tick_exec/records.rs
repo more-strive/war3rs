@@ -496,6 +496,8 @@ pub struct StartLocationRecord {
 pub struct PlayerSlotRecord {
     /// 对象 +0x274（SetPlayerStartLocation 0x6f1f6300）。
     pub start_location: i32,
+    /// 区分脚本显式分配起点 0 与记录默认值 0。
+    pub start_location_assigned: bool,
     /// 对象 +0x264（SetPlayerColor 0x6f1f60d0）。
     pub color: i32,
     /// 对象 +0x268（SetPlayerController 0x6f1f60f0；尾调 FUN_6f24d8a0
@@ -508,6 +510,13 @@ pub struct PlayerSlotRecord {
     /// SetPlayerTeam 0x6f1f63e0→FUN_6f1bf6b0(team, 槽字节)——队伍成员
     /// 登记容器体沿留 W-③，产品=记录承载。
     pub team: Option<i32>,
+}
+
+impl PlayerSlotRecord {
+    pub(in crate::script_runtime) fn assign_start_location(&mut self, index: i32) {
+        self.start_location = index;
+        self.start_location_assigned = true;
+    }
 }
 
 /// 会话宿主单例 `DAT_6fbe4238` 产品面（增补V 五体共域定谳：SetPlayers/

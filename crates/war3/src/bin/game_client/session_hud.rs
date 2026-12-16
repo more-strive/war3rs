@@ -6,9 +6,9 @@
 //! tooltip bg 描述体实例面〔九宫发射〕）。
 //!
 //! 三腿链（证据 ID 全在库；`game_hud` 既有契约层单源消费不复制）：
-//! 1. **会话相位→HUD 动态面**（腿一）：每 HUD 触点
-//!    [`HudSessionLink::apply`] 先 [`HudRuntime::update`]——快照相位经层 4
-//!    求值（`phase==Ending`⇒GameResultDialog 显示位在身；非 Ending⇒隐藏位）。
+//! 1. **会话相位→HUD 动态面**（腿一）：[`HudSessionLink::apply`] 读会话状态，
+//!    [`HudSessionLink::apply_world`] 读帧后的会话、选集与时钟，两者沿用同一相位求值
+//!    （`phase==Ending`⇒GameResultDialog 显示位在身；非 Ending⇒隐藏位）。
 //!    Ending 输入态=会话生命周期承载（原版=离场链原子三步，不可驻留）。
 //! 2. **资源读数**（腿二，E-0255 §3 读数站模型
 //!    [`war3::game_hud::resources::resource_readout`]；E-0333 ④／契约 H4
@@ -65,13 +65,15 @@ use war3::game_hud::resources::tooltip_keys::L10n;
 use war3::game_hud::resources::upkeep;
 use war3::game_hud::resources::{game_result_code, resource_readout, ResourceReadout, ResultCode};
 use war3::game_hud::tip_chain;
-use war3::game_hud::{HudRuntime, HudVariantError};
+use war3::game_hud::{HudDelta, HudRuntime, HudVariantError};
 use war3::game_session::GameSession;
 use war3::glue::ingame::Phase;
 use war3::glue::mousehit::HitRect;
 use war3::render::frameui::{DrawQuad, GlyphProvider};
 use war3::script_runtime::tick_exec::TickExecCore;
 use war3::world_entry::WorldEntryChain;
+use war3::world_prelude::EntitySnapshot;
+use war3::world_state::WorldStateSnapshot;
 
 // ─────────────────────────
 // 玩家资源域投影态
@@ -260,7 +262,7 @@ impl HudSessionLink {
         self
     }
 
-    /// 单帧三腿（调用点=HUD 触点：headless 末帧/finish_run/窗口化逐帧）。
+    /// 只有会话状态时施加相位、资源和结果码。
     pub fn apply(
         &mut self,
         hud: &mut HudRuntime,
@@ -269,7 +271,28 @@ impl HudSessionLink {
     ) -> HudWiringReport {
         // 腿一：会话相位→HUD 动态面（层 4 求值——Ending 显隐位）。
         hud.update(session);
-        let phase = session.phase();
+        self.apply_domain(hud, session.phase(), domain)
+    }
+
+    /// 将同一世界帧的选集、时钟和会话状态施加到 HUD，再处理资源和结果码。
+    pub fn apply_world(
+        &mut self,
+        hud: &mut HudRuntime,
+        snapshot: &WorldStateSnapshot,
+        entities: Option<&EntitySnapshot>,
+        domain: &ResourceProjection,
+    ) -> (HudWiringReport, HudDelta) {
+        let delta = hud.apply_world(snapshot, entities);
+        let report = self.apply_domain(hud, snapshot.hud.phase, domain);
+        (report, delta)
+    }
+
+    fn apply_domain(
+        &mut self,
+        hud: &mut HudRuntime,
+        phase: Phase,
+        domain: &ResourceProjection,
+    ) -> HudWiringReport {
         let read = |slot: i32, state: i32| domain.get(slot, state);
         // 腿二：资源读数（E-0255 §3 读数站模型；门＝OBSERVER 格——E-0333 ④；
         // 值源=投影态）。

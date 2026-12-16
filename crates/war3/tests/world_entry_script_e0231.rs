@@ -184,6 +184,12 @@ fn open_gate(chain: &mut WorldEntryChain, host: &mut ExecHost) {
 
 /// e2e 装配：编译→车道安装→〈init〉→handler 注册→begin_world→F3。
 fn boot_chain_e2e(tag: &str, src: &str) -> (WorldEntryChain, ExecHost) {
+    let (mut chain, mut host) = boot_chain_before_playing(tag, src);
+    open_gate(&mut chain, &mut host);
+    (chain, host)
+}
+
+fn boot_chain_before_playing(tag: &str, src: &str) -> (WorldEntryChain, ExecHost) {
     let out = compile(src);
     let mut chain = mk_chain(tag);
     chain
@@ -209,7 +215,6 @@ fn boot_chain_e2e(tag: &str, src: &str) -> (WorldEntryChain, ExecHost) {
     chain
         .begin_world(&mut host, true, 0, 0)
         .expect("world start");
-    open_gate(&mut chain, &mut host);
     (chain, host)
 }
 
@@ -246,37 +251,40 @@ fn timer_start_fires_through_world_frame() {
     let src = "\
 type timer extends handle
 globals
-    boolean acted = false
+    integer hits = 0
     timer expired = null
 endglobals
 function handler takes nothing returns nothing
-    set acted = true
+    set hits = hits + 1
     set expired = GetExpiredTimer()
 endfunction
 function arm takes nothing returns nothing
     local timer t = CreateTimer()
-    call TimerStart(t, 0.05, false, function handler)
+    call TimerStart(t, 0.075, false, function handler)
 endfunction
-function read_acted takes nothing returns boolean
-    return acted
+function read_hits takes nothing returns integer
+    return hits
 endfunction
 function read_expired takes nothing returns integer
     return GetHandleId(expired)
 endfunction
 ";
-    let (mut chain, mut host) = boot_chain_e2e("e2e_timer", src);
+    let (mut chain, mut host) = boot_chain_before_playing("e2e_timer", src);
     // arming（main 形——宿主推进面）。
     assert!(matches!(
         chain.script_run_named("arm", false),
         Some(RunOutcome::Ran { .. })
     ));
-    // 未到期帧。
     frames(&mut chain, &mut host, &[0, 25]);
+    assert_eq!(host.game_ticks, 0, "开跑前不推进 GameTick");
+    open_gate(&mut chain, &mut host);
+    // 未到期帧。
+    frames(&mut chain, &mut host, &[50]);
     assert!(script_tick_summaries(chain.ticks().journal())
         .iter()
         .all(|s| total(s) == 0));
-    // 到期帧（due=0.05≤now=0.05）。
-    frames(&mut chain, &mut host, &[50]);
+    // 到期帧（due=0.075≤now=0.075）。
+    frames(&mut chain, &mut host, &[75]);
     let summaries = script_tick_summaries(chain.ticks().journal());
     assert!(
         summaries.iter().any(|s| s.family1_fires >= 1
@@ -306,11 +314,11 @@ endfunction
         EXIT_COMPLETED
     );
     // 全局副作用+槽 5 读回（ctx 槽 5→GetExpiredTimer=timer 句柄恒等）。
-    let acted = match chain.script_run_named("read_acted", false) {
+    let hits = match chain.script_run_named("read_hits", false) {
         Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
-        _ => panic!("read_acted 应运行"),
+        _ => panic!("read_hits 应运行"),
     };
-    assert_eq!(acted, Some(1));
+    assert_eq!(hits, Some(1));
     let expired = match chain.script_run_named("read_expired", false) {
         Some(RunOutcome::Ran { result, .. }) => result.expect("vm err").return_value,
         _ => panic!("read_expired 应运行"),
@@ -319,6 +327,67 @@ endfunction
     // 走时门与泵面：GameTick 派发+hud 刷新发生。
     assert!(host.game_ticks > 0);
     assert!(host.hud_refreshes > 0);
+
+    frames(&mut chain, &mut host, &[100, 125, 150]);
+    let Some(RunOutcome::Ran { result, .. }) = chain.script_run_named("read_hits", false) else {
+        panic!("read_hits 应运行");
+    };
+    assert_eq!(result.expect("vm err").return_value, Some(1));
+}
+
+#[test]
+fn camera_uses_only_the_local_players_assigned_start() {
+    let src = "\
+type player extends handle
+function config takes nothing returns nothing
+    call DefineStartLocation(0, 140.0, -30.0)
+    call DefineStartLocation(1, -24.0, 92.0)
+    call SetPlayerStartLocation(Player(0), 0)
+    call SetPlayerTeam(Player(1), 1)
+endfunction
+function assign_local takes nothing returns nothing
+    call ForcePlayerStartLocation(Player(1), 1)
+endfunction
+function assign_missing takes nothing returns nothing
+    call SetPlayerStartLocation(Player(1), 2)
+endfunction
+function assign_zero takes nothing returns nothing
+    call SetPlayerStartLocation(Player(1), 0)
+endfunction
+";
+    let mut chain = mk_chain("camera_start");
+    assert!(!chain.initialize_camera_from_player_start());
+    let out = compile(src);
+    chain
+        .install_script_lane(out.words, out.symbol_names)
+        .expect("装载遍");
+    let run = |chain: &mut WorldEntryChain, name| {
+        let Some(RunOutcome::Ran { result, .. }) = chain.script_run_named(name, false) else {
+            panic!("{name} 应运行");
+        };
+        assert_eq!(result.expect("vm err").code, EXIT_COMPLETED);
+    };
+
+    let Some(RunOutcome::Ran { result, .. }) = chain.script_boot_config() else {
+        panic!("config 应运行");
+    };
+    assert_eq!(result.expect("vm err").code, EXIT_COMPLETED);
+    assert!(!chain.initialize_camera_from_player_start());
+    assert_eq!(chain.camera_state().unwrap().target_pos, [0.0; 3]);
+
+    run(&mut chain, "assign_local");
+    assert!(chain.initialize_camera_from_player_start());
+    assert_eq!(chain.camera_state().unwrap().target_pos, [-24.0, 92.0, 0.0]);
+
+    run(&mut chain, "assign_missing");
+    assert!(!chain.initialize_camera_from_player_start());
+    assert_eq!(chain.camera_state().unwrap().target_pos, [-24.0, 92.0, 0.0]);
+
+    run(&mut chain, "assign_zero");
+    assert!(chain.initialize_camera_from_player_start());
+    let camera = chain.camera_state().unwrap();
+    assert_eq!(camera.target_pos, [140.0, -30.0, 0.0]);
+    assert!(camera.pan_events.is_empty());
 }
 
 // ===== 2) 触发器通路：注册族→分发站→真评估（M①）→动作序=添加序 =====

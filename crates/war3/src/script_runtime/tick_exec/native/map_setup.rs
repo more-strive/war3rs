@@ -75,7 +75,7 @@ impl TickExecCore {
                         .players_state
                         .entry(slot)
                         .or_default()
-                        .start_location = handle_arg(args, 1);
+                        .assign_start_location(handle_arg(args, 1));
                 }
                 Ok(null_slot())
             }

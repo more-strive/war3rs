@@ -27,7 +27,6 @@ use war3::render::{
     WINDOW_TITLE,
 };
 use war3::world_entry::ChainPhase;
-use war3::world_state::ScriptUnitsFace;
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -156,7 +155,6 @@ pub(super) struct ClientApp {
     /// 世界模型 GPU 面（同上格式绑定；绘制清单逐帧刷新=场景差分单一源）。
     world_gpu: Option<(wgpu::TextureFormat, WorldModelsGpu)>,
     /// 本帧场景差分所用的脚本单位面快照（逐实例姿态层与场景见同一活性集；E-0332 消费注记二）。
-    unit_face: ScriptUnitsFace,
     /// 对局逐实例姿态层（世界场景在场期一份：单位动画链宿主＋姿态顶点缓冲）。
     unit_pose: Option<UnitPoseLayer>,
     /// 上一帧显式 ts（水体帧动画 dt 承载；R319 WATERANIM-W）。
@@ -330,7 +328,6 @@ impl ClientApp {
             overlay_gpu: None,
             water_gpu: None,
             world_gpu: None,
-            unit_face: ScriptUnitsFace::empty(),
             unit_pose: None,
             last_ts_ms: None,
             cadence: WallCadence::new(),
@@ -398,13 +395,6 @@ impl ClientApp {
             }
         };
         let ts_ms = self.cadence.next_ts();
-        // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——逐帧
-        // 收面，新增/移动/移除即时入场景；单位模型装载走 HUD 同一读档闭包）。
-        if let Some(scene) = self.world_scene.as_mut() {
-            let face = self.driver.chain().world_state().script_units;
-            scene.update_script_units(&face, |p| self.hud.read_texture_bytes(p));
-            self.unit_face = face;
-        }
         // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略=帧 ts 算术
         // 秒；写方未证=E-0231 未决⑧，显式输入非引擎语义断言）。
         if self.timer_clock {
@@ -418,6 +408,11 @@ impl ClientApp {
             self.tally.exit_reason = "session-exited";
             event_loop.exit();
             return;
+        }
+        // 场景与 HUD 共用帧推进后的单位快照（E-0253 U-D3）。
+        let snapshot = self.driver.chain().world_state();
+        if let Some(scene) = self.world_scene.as_mut() {
+            scene.update_script_units(&snapshot.script_units, |p| self.hud.read_texture_bytes(p));
         }
         // 会话→HUD 接线三腿（W2 班线F；HUD 触点=逐帧）：域快照（车道在场=
         // 拷出快照/缺席=显式空投影）→ 相位/资源读数/结果码投影 → 发射级
@@ -434,9 +429,10 @@ impl ClientApp {
                 self.driver.chain_mut(),
                 &session_hud::domain_slots(self.local_slot, None),
             );
-            let wiring = self
+            let entities = self.driver.chain().prelude().map(|p| &p.entities);
+            let (wiring, _) = self
                 .link
-                .apply(&mut self.hud, self.driver.chain().session(), &domain);
+                .apply_world(&mut self.hud, &snapshot, entities, &domain);
             // 聚合读数缺席时仍保留逐格实况。只在状态可用性变化时追加一行。
             let mut line = session_hud::wiring_line(&wiring);
             let missing: Vec<_> = session_hud::CONSUMED_STATES
@@ -863,7 +859,7 @@ impl ClientApp {
                     .get_or_insert_with(|| UnitPoseLayer::new(&gfx.device, &gfx.queue));
                 let attrs = self.driver.chain_mut().unit_attrs_mut();
                 if let Some(attrs) = attrs {
-                    layer.step(g, scene, &self.unit_face, attrs, ts_ms);
+                    layer.step(g, scene, &snapshot.script_units, attrs, ts_ms);
                 }
             }
         }

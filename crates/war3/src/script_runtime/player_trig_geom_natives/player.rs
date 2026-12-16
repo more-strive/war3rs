@@ -79,7 +79,7 @@ pub(super) fn dispatch_player(
                     .players_state
                     .entry(s)
                     .or_default()
-                    .start_location = loc;
+                    .assign_start_location(loc);
                 core.player_trig_geom.players.force_start_location(s, loc);
             }
             null_slot()

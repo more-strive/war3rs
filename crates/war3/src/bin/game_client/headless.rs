@@ -19,7 +19,6 @@ use war3::render::world_scene::{
 use war3::render::{
     upload_rgba8_mips, wgpu, Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR,
 };
-use war3::world_state::ScriptUnitsFace;
 
 use super::cli::Args;
 use super::client_host::ClientHost;
@@ -161,17 +160,15 @@ pub(super) fn run_headless(
     // 场景差分（脚本单位面=车道活记录投影；E-0253 U-D3×E-0281——末帧一次
     // 收面，无头固定步进段内新增/移动/移除累计于面内；单位模型装载走 HUD
     // 同一读档闭包）。
-    let mut unit_face = ScriptUnitsFace::empty();
+    let snapshot = driver.chain().world_state();
     if let Some(scene) = world_scene.as_mut() {
-        let face = driver.chain().world_state().script_units;
-        scene.update_script_units(&face, |p| hud.read_texture_bytes(p));
-        unit_face = face;
+        scene.update_script_units(&snapshot.script_units, |p| hud.read_texture_bytes(p));
     }
 
     // RenderFrame（无头面）：末帧一次离屏 WARP 呈现——`encode_frame` 组合
     // （地形 pass→世界模型层→HUD；HUD-only 帧契约合法缺席各层）。
     let (list, stats) = {
-        hud.update(driver.chain().session());
+        hud.apply_world(&snapshot, driver.chain().prelude().map(|p| &p.entities));
         hud.first_frame()
     };
     cache.refresh(&mut hud, &list);
@@ -373,7 +370,7 @@ pub(super) fn run_headless(
                 (Some(w), Some(s)) => {
                     let mut layer = UnitPoseLayer::new(&gfx.device, &gfx.queue);
                     if let Some(attrs) = driver.chain_mut().unit_attrs_mut() {
-                        layer.step(w, s, &unit_face, attrs, last_ts);
+                        layer.step(w, s, &snapshot.script_units, attrs, last_ts);
                     }
                     Some(layer)
                 }

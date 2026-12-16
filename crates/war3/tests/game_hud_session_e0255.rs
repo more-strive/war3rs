@@ -43,7 +43,9 @@ use war3::game_session::{
 use war3::glue::gameover::{ButtonWire, Variant};
 use war3::glue::ingame::{screen::NO_SCREEN, Phase};
 use war3::script_runtime::tick_exec::TickExecCore;
+use war3::world_entities::EntityId;
 use war3::world_entry::WorldEntryChain;
+use war3::world_state::ScriptUnitFace;
 
 const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -351,4 +353,64 @@ fn domain_slots_dedup_local_and_observed() {
     assert_eq!(session_hud::domain_slots(0, None), vec![0]);
     assert_eq!(session_hud::domain_slots(2, Some(2)), vec![2]);
     assert_eq!(session_hud::domain_slots(2, Some(5)), vec![2, 5]);
+}
+
+#[test]
+fn world_frame_projects_selection_without_interrupting_resources() {
+    let session = real_session();
+    let mut hud = bound_runtime(&session);
+    let slots = std::num::NonZeroUsize::new(1).unwrap();
+    let chain = WorldEntryChain::new(session, slots, 0);
+    let mut snapshot = chain.world_state();
+    let mut link = HudSessionLink::new(0);
+    let domain = ResourceProjection::explicit(&[(0, 0, 0), (0, 1, 5000), (0, 2, 2500)]);
+
+    let alpha = ScriptUnitFace {
+        entity: EntityId::new(10),
+        handle: 1010,
+        obj_id: *b"u001",
+        owner: 0,
+        x: 24.0,
+        y: -8.0,
+        face: 90.0,
+    };
+    let beta = ScriptUnitFace {
+        entity: EntityId::new(11),
+        handle: 1011,
+        obj_id: *b"u002",
+        x: -5.0,
+        ..alpha
+    };
+    snapshot.script_units.units = Box::new([alpha, beta]);
+    snapshot.script_units.ledger = 2;
+
+    let (_, initial) = link.apply_world(&mut hud, &snapshot, None, &domain);
+    assert!(initial.first_apply);
+    assert!(hud.world_data().unwrap().selection.is_empty());
+    let (base_draw, _) = hud.first_frame();
+
+    snapshot.selection.push(alpha.entity);
+    let (_, selected) = link.apply_world(&mut hud, &snapshot, None, &domain);
+    assert_eq!(&*selected.selection_added, &[alpha.entity]);
+    assert_eq!(hud.world_data().unwrap().selection[0].unit, Some(alpha));
+
+    snapshot.selection[0] = beta.entity;
+    snapshot.clock.game_ms = 25;
+    let (report, switched) = link.apply_world(&mut hud, &snapshot, None, &domain);
+    assert_eq!(&*switched.selection_added, &[beta.entity]);
+    assert_eq!(&*switched.selection_removed, &[alpha.entity]);
+    assert_eq!(switched.game_ms, Some((0, 25)));
+    let world = hud.world_data().unwrap();
+    assert_eq!(world.selection.len(), 1);
+    assert_eq!(world.selection[0].unit, Some(beta));
+    assert!(world.unresolved_selection.is_empty());
+    let readout = report.readout.expect("资源读数");
+    assert_eq!((readout.gold, readout.lumber), (500, 250));
+
+    snapshot.selection.clear();
+    let (_, cleared) = link.apply_world(&mut hud, &snapshot, None, &domain);
+    assert!(cleared.selection_cleared);
+    assert_eq!(&*cleared.selection_removed, &[beta.entity]);
+    assert!(hud.world_data().unwrap().selection.is_empty());
+    assert_eq!(hud.first_frame().0, base_draw);
 }
