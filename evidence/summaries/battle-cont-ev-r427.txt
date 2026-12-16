@@ -1,0 +1,19 @@
+[PASS] S0 基准哈希 = e04d1716603c075e…
+.text [0x6f001000,0x6f94e000) rsz=0x94d000
+
+── S1 kind0x100 两臂体全形（FUN_6f3ae5d0=0xa0013 臂 / FUN_6f3ae780=0xa0015 臂）──
+
+── S2 分派核 FUN_6f3a62a0（kind 切换＋kind0x100 case 臂选门）──
+
+── S3 臂体 caller 全谱＋⑦/⑩ 外层劈分（R395 在档 join 站复钉）──
+[PASS] S3 站归谱：a0013 {"0x6f3a4ded"∈FUN_6f3a4af0（⑩ 无光标形·R395 join）, "0x6f3a6810"∈核, "0x6f3a7006"∈FUN_6f3a6af0}；a0015 {"0x6f3a141b/0x6f3a149e"∈FUN_6f3a0fd0（⑦ 幽灵点击·R395 join）, "0x6f3a67de"∈核}
+
+── S4 0xa0010 回落臂三级链（sender→FUN_6f3ae4e0→FUN_6f375ea0→FUN_6f3752c0）──
+
+── S5 FUN_6f3752c0（UI 域 realize 总分派体·0xa0010 直发门）──
+
+── S6 FUN_6f3a6af0（事件分派体·kind0x100 恒走 0xa0013 臂负结论）──
+
+── S7 分派核 caller 全谱（6 站）＋UI 域带下游不触网发族负结论 ──
+
+总计：145 PASS / 0 FAIL
