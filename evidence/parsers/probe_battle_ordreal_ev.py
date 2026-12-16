@@ -160,6 +160,31 @@ def scan_bytes_global(va):
     return hits
 
 
+def vt_slot(vt_va, idx):
+    v = rd(vt_va + idx * 4, 4)
+    return struct.unpack_from('<I', v, 0)[0]
+
+
+def scan_word48_100():
+    """word+0x48 bit8(0x100) 直接立即数形全 .text 零站扫描（测试/写/movzx 组合三通道）"""
+    sva, vsz, raw, rsz = SECS[0]
+    blob = DATA[raw:raw + rsz]
+    total = 0
+    for modrm_reg in (0x40, 0x48, 0x50, 0x58, 0x70, 0x78):  # eax/ecx/edx/ebx/esi/edi
+        if blob.find(bytes([0x66, 0xF7, modrm_reg, 0x48, 0x00, 0x01])) >= 0:
+            total += 1
+    for i in range(len(blob) - 14):
+        if blob[i] == 0x0F and blob[i + 1] == 0xB7 and (blob[i + 2] & 0xC7) == 0x40 and blob[i + 3] == 0x48:
+            tail = blob[i + 4:i + 16]
+            if tail[:5] == b'\xa9\x00\x01\x00\x00' or tail[:6] == b'\x81\xe0\x00\x01\x00\x00' or tail[:3] == b'\xc1\xe8\x08':
+                total += 1
+    for modrm in range(0xC0, 0x100):
+        if (modrm >> 3) & 7 in (1, 2):  # or / and
+            if blob.find(bytes([0x66, 0x81, modrm, 0x48, 0x00, 0x01])) >= 0:
+                total += 1
+    return total
+
+
 def transcribe(start, length, tag, expect_n):
     import capstone as cs
     md = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_32)
@@ -305,6 +330,33 @@ def main():
     say('')
     say('## S6b 面⑤ FUN_6f32da10 全转录（336 指令·[0x6f32da10,0x6f32dea9)·播放引擎核真体界）')
     transcribe(0x6f32da10, 0x49a, 'S6b FUN_6f32da10', 336)
+
+    # ------------------------------------------------ S7 面② R398 两站精读勘误（bit10/bit8 记法）
+    say('')
+    say('## S7 面② CGhostImage word+0x48 R398 两站精读勘误＝两站均 bit10（「bit10/bit8」记法勘误候选）')
+    pin(0x6f3a17aa, 5, 'b900040000', 'S7 站1 掩码装载 mov ecx,0x400 @0x6f3a17aa（⑨臂·0x6f3a17b2 站前置）')
+    pin(0x6f3a17af, 7, '8b75f066854848', 'S7 站1 mov esi,[ebp-0x10]＋**test word [eax+0x48],cx（cx=0x400＝bit10）**')
+    pin(0x6f3a1831, 9, '0fb74048a900040000', 'S7 站2 movzx eax,word [eax+0x48]＋**test eax,0x400（bit10）**')
+    check(scan_word48_100() == 0, 'S7 word+0x48 bit8(0x100) 立即数形全 .text 零站（测试 6 寄存器形＋movzx 组合形＋写形 and/or 2 算子×8 modrm 双通道）')
+    say('  S7 定谳＝R398「⑨臂站 0x6f3a17b2/0x6f3a1831＝bit10/bit8」记法勘误候选（登记不翻原文）：两站精读均 bit10'
+        '（0x400）；**word+0x48 bit8(0x100) 全 .text 直接立即数形零站（双通道负结论）**＝静态不可达死位候选＝语义沿留他机')
+
+    # ------------------------------------------------ S8 面② CGhostImage 字段全表聚合 join 钉
+    say('')
+    say('## S8 面② CGhostImage 字段/槽位业务名全表聚合 join 钉（R398 ctor＋R400 补强＋R399 修正＋勘误裁定·聚合终表随增补节）')
+    pin(0x6f6bc900, 10, '558bec6aff68f803936f', 'S8 ctor FUN_6f6bc900 SEH 序言（R398 join）')
+    pin(0x6f6bc957, 6, 'c707780ca56f', 'S8 换装站 mov [edi],0x6fa50c78（全引擎 imm32 恰 1·R398 join）')
+    pin(0x6f6bc9b9, 6, 'c74760ffffff', 'S8 布局尾站 mov [edi+0x60],−1（ctor 布局 +0x60 尾·R398 join）')
+    check(vt_slot(0x6fa50c78, 3) == 0x6f021bb0 and rd(0x6f021bb0, 5).hex() == '33c0c20400',
+          'S8 vt slot3=0x6f021bb0＝xor eax,eax; ret 4 恒 0 空桩（CControl 基共享族·本窗贴形）')
+    check(vt_slot(0x6fa50c78, 12) == 0x6f038ba0 and rd(0x6f038ba0, 3).hex() == 'c20400',
+          'S8 vt slot12=0x6f038ba0＝ret 4 直接桩（3B·CControl 基共享族·本窗贴形）')
+    pin(0x6f038eb0, 8, '558beca1bc82bb6f', 'S8 vt slot6=0x6f038eb0 head（SEH 形·[0x6fbb82bc] 定时器管理器单例门·CControl 域）')
+    pin(0x6f039300, 8, '558bec6aff689800', 'S8 vt slot20=0x6f039300 head（SEH·CControl 域共享族）')
+    pin(0x6f038da0, 8, '558bec6aff681000', 'S8 vt slot21=0x6f038da0 head（SEH·CControl 域共享族）')
+    say('  S8 聚合终表（详 e0213.md 增补节）＝字段带 +0xc..+0x60 逐槽业务名（R398 布局＋R400 补强＋R399 RefMini 修正）'
+        '＋vt 26 槽逐值（R398）＋九槽体级（R400）＋slot17 RefMini 翻正（R399）＋域归属勘误（R398：R397① 清单四项归 CUnit 域）'
+        '＋本窗勘误（两站均 bit10·bit8 零站死位候选）＝**沿留②「CGhostImage 字段全表」聚合闭**')
 
     say('')
     say(f'== 统计 ==')
