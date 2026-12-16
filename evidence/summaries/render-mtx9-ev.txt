@@ -1,0 +1,13 @@
+probe_render_mtx9_ev.py — RENDER-MTX9-EV 零桥探针（w44 第 135 轮）
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S1 shell 6f7863a0 8insns ret0xc -> 6f780270(track,dst,type)
+S2 lookup 6f786580 3insns bare ret [[this+28]+id*4]
+S3 bindapply 6f7860d0 56insns ret4 root@this+a8 {cap,used,base,gran} | parent via lookup -> append &parent+b4
+S4 append 6f786890 32insns | S5 gran 6f7863c0 21insns pow2<=n min1 or 0x40 | S6 reserve 6f786aa0 52insns 405/401/403 tag PAUCAnimObj
+S7 float-family ctor x8 96insns 244B isomorphic mod 6 stride operands {idx 58,59,63,65,69,82} strides {8,10,14}; arg3 type switch; gate [dataseg+1c]
+S8 thunks 403/401/405 + tag .PAUCAnimObj@@
+S9 census 6 targets e8 {6,2,1,1,3,3} e9x0 imm32x0
+S10 pads x8 + neighbor wrap 6f7860b0 + ret forms
+S11 stride-vs-interp chain: trav ebx{4,1} -> bone arg5 -> attach arg5 -> wrap arg3 -> ctor arg3 type switch
+S12 camera-band container {base 78, count 7c, stride dc} at FUN_6f7850b0
+PASS 164/164

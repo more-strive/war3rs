@@ -55,3 +55,41 @@ worldrender 台账末节（开工现读＝第 133 轮 RENDER-MTX7-EV）顺延＝
 - 自检红一轮 5 笔全自身钉值缺陷（钉值串首尾换行／裸 `ret` 文本比对尾空格／成功 ret 站址 0x6f775bf3 误钉实为 0x6f775bf2／包装体下标 3,8 误取实为 4,7／Storm!#501 出口数 4 误读实为 6＝截窗），逐笔真字节修正后绿＝「自检红先核自己钉值」先例续证；钉值由 `gen_probe.py` 自字节派生不手抄。
 - 纯取证零码（cargo 门不适用）；**全量未跑（多窗口令）**；evidence_index_format 未跑（索引 token 零触碰）。
 - 三共享档 blob 守恒核（基 `7c9fd34b`）：e0302（235464→246668 B·CR=0）／世界渲染台账（696617→703932 B·CR=0）／tr-render（43124→45852 B·CR=0·L11/L12/L13 锚断言过·前沿行唯一）。
+- **勘正（R135 追记）**：上文「前身 sess_b1318eaa ListSessions 核已卸出」系误判——ListSessions 按标题子串查「RENDER-MTX」未命中其会话标题（worldrender e0302 域件台账顺延取证窗），实为 status=idle·updatedAt 2026-12-16T16:13:24Z＝已收班未复活；无复活撞车的结论不变。
+
+---
+
+# 自任接续刀 R135（RENDER-MTX9-EV·2026-12-17 同窗）
+
+## 目标
+
+R134 落库后按调度令核避让（ListSessions render 面唯本窗在跑；fetch 后 origin/main `8b6daab2`＝BATTLE-QCLS-EV2·零交集）自任接续：**R134 沿留② 0x6f7863a0 全形＋③ BIND 下游 0x6f786580/0x6f7860d0 两体**，④ 三轨目标查库 join 销案。纯取证零码，零 REA job（桥冷＝零桥 capstone 通道）。取号 **第 135 轮**。
+
+## 证据 ID
+
+- 消费：e0302 L680（相机带构造体 FUN_6f7850b0 站 0x6f785155）、L122/L472（浮点族构造体 #1 0x6f780270 语义与八成员同形模板）、L28/L370（R119 节点记录类名与 ctor 初值）、R131 事实 61/62、R133 事实 64–66、R134 事实 67–69；e0303 L288/L371（0x6f780270 调用形）；e0281 L312/L375（Storm 桩 #401/#403/#405）。
+- 查库空洞核：0x6f786580/0x6f7860d0 仅 R133 薄跳板行；0x6f786890/0x6f7863c0/0x6f786aa0 库内全零；三目标 evidence/raw 零文件。零新 E-ID 零新 raw。
+
+## 资源/REA 依赖
+
+- Game.dll sha256 `e04d1716…0c3a`（探针 S0 断言）；零桥 capstone（`.local/render-mtx9-ev/` gen_probe.py＋probe_template.py 钉值生成器）。
+
+## 定谳摘要（e0302 事实 70–72）
+
+- 事实 70：0x6f786580＝ID 查表体；0x6f7860d0＝父子挂接体（根表 this+0xa8／子表 &父+0xb4·CAnimObj 指针数组 tag `.PAUCAnimObj@@`）；R133「无参取柄」读法勘正；数组助手三体 0x6f7863c0/0x6f786aa0/0x6f786890 全形。
+- 事实 71：0x6f7863a0＝标量轨记录构造薄壳（第 4 壳）→0x6f780270(轨,目的记录,类型)；浮点族八成员机械同形（仅差 6 源步操作数）；构造体类型开关与 `[数据段+0x1c]==0` 不建门。
+- 事实 72：勘误登记＝绑定器尾参「步长」实为插值类型强制模式 {1,4}（十一站字节链）；join 销案＝+0x78/+0x7c 对＝相机带容器；join 候选＝resolve 族八域↔CAnimObj 族类名；勘误候选两条（R119「+0xa8 姿态下标」／L122「==1→封顶 2」）登记不翻原文。
+
+## 未决项（沿留移交·第 136 轮起）
+
+1. 轨挂载族 24 体体级。2. 数组助手第三 caller 宿主（0x6f786cc1／0x6f786cd9 所在体）。3. 0x6f780a70 体级与浮点族逐体钉值按需。4. 业务名域窗件（[绑定目标+0x1c] 门／+0x28 ID 表／+0x2c 对象数／record+0x50 索引与 arg3+8 表／强制模式位旗 arg2 bit2／八域类名核验）。5. 0x6f775c90 出参体级＋0x6f776660 体级。6. 运行期件他机顺延。7. 按需/域窗件原样。
+
+## 实现范围
+
+- `docs/evidence/e0302.md` 增补节（事实 70–72·BLOBFILE HEAD blob 纯 LF 尾追加·显式 --base）；`.zcode/plans/worldrender-parity-ledger.md` 第 135 轮节；`docs/tracks/tr-render.md` 前沿行第 135 轮置顶·第 134 轮降前序；`evidence/parsers/probe_render_mtx9_ev.py`＋`evidence/summaries/render-mtx9-ev.txt` 两新件；本记录追记。crates/ 零触碰；EVIDENCE.md/TRACKS.md 零触碰；他窗在途件零触碰。
+
+## 验证结果
+
+- 探针 `evidence/parsers/probe_render_mtx9_ev.py`：`--write` 双跑各 **PASS 164/164**，摘要 sha256 两跑同 `c7a19971151993d955998f3c001a9a6118eb169abfd88581b22c4d0d4c23db27`；`--check` 复跑 **PASS 165/165**。
+- 自检红一轮 4 笔全自身钉值缺陷（步长站地址假设／同形差集期望／普查站序误排／邻接包装目标 0x6f780670 误读 0x6f780470），逐笔真字节修正后绿。
+- 纯取证零码（cargo 门不适用）；**全量未跑（多窗口令）**；evidence_index_format 未跑（索引 token 零触碰）。
