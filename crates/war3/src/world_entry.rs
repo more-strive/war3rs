@@ -358,6 +358,39 @@ struct ScriptLane {
     loaded: LoadedStream,
     symbol_names: Vec<String>,
     domain: TickExecDomain,
+    applied_selection: Option<(i32, u64)>,
+}
+
+impl ScriptLane {
+    /// 同步本地脚本选集，并在单位被移除后过滤失效句柄。
+    fn sync_selection(&mut self, selection: &mut crate::world_state::SelectionModel) {
+        let core = &self.domain.core;
+        let Some((slot, table)) = core.map_host().local_slot.and_then(|slot| {
+            core.misc_ui_flow()
+                .selection
+                .synced
+                .get(&slot)
+                .map(|table| (slot, table))
+        }) else {
+            if selection.is_from_script() {
+                selection.clear();
+            }
+            self.applied_selection = None;
+            return;
+        };
+        let revision = Some((slot, table.revision));
+        let changed = self.applied_selection != revision && table.revision != 0;
+        if changed || selection.is_from_script() {
+            selection.replace_from_script(table.units.iter().filter_map(|&handle| {
+                let unit = core.units().get(&handle)?;
+                if unit.removed {
+                    return None;
+                }
+                core.world_entity_of(handle)
+            }));
+        }
+        self.applied_selection = revision;
+    }
 }
 
 /// 一次 GameTick 子步执行报告→journal 摘要（tick_runtime 面零依赖）。
@@ -751,6 +784,7 @@ pub struct WorldEntryChain {
     prelude: Option<WorldPrelude>,
     /// 本地选择模型（模型层；`0x16/0x17` 数组域未逐句——不编码不上线）。
     selection: crate::world_state::SelectionModel,
+    script_local_player_slot: i32,
     /// 脚本执行车道（None=未安装——GameTick 走 tick_runtime 形状面）。
     script: Option<ScriptLane>,
     /// AI 三文件编译单元供给面（E-0330 G12；宿主按 E-0130 生效覆盖序装入，
@@ -848,14 +882,30 @@ impl WorldEntryChain {
             Some(lane) => crate::world_state::script_units_face(&lane.domain.core),
             None => crate::world_state::ScriptUnitsFace::empty(),
         };
-        crate::world_state::assemble(
+        let mut snapshot = crate::world_state::assemble(
             &self.session,
             &self.world,
             self.chain_phase(),
             self.prelude.as_ref(),
             &self.selection,
             script_units,
-        )
+        );
+        if let Some(lane) = self.script.as_ref().filter(|_| !self.selection.is_empty()) {
+            let core = &lane.domain.core;
+            snapshot.selected_unit_vitals.extend(
+                snapshot
+                    .script_units
+                    .units
+                    .iter()
+                    .filter(|face| self.selection.contains(face.entity))
+                    .filter_map(|face| {
+                        let unit = core.units().get(&face.handle)?;
+                        let vitals = crate::world_state::UnitVitals::from_states(&unit.states)?;
+                        Some((face.handle, vitals))
+                    }),
+            );
+        }
+        snapshot
     }
 
     /// 对局相机状态读面（CAM-W 刀 2026-12-12）：脚本车道在场＝执行域
@@ -950,9 +1000,8 @@ impl WorldEntryChain {
     /// 本地选择模型：单选一实体（存在性门=前置快照 doo 实体仓 **或**
     /// 车道脚本单位活性集；未装配/未命中返回 false）。**模型层簿记**——
     /// 不编码 0x16/0x17、不映射引擎选择状态（数组域未逐句，E-0210 未决④）。
-    /// 跨仓 EntityId 数值撞号（两仓各自从 0 分配=另立面并立事实）的消解
-    /// 序=HUD 读侧 [`crate::game_hud::data::world_data`]（doo 先）同口径，
-    /// 选择模型来源域=接口未决（U-D3-a，归选择域后续刀）。
+    /// 此接口保留数值 ID 入口的前置实体优先顺序。脚本选择通过自己的选表
+    /// 同步并标记来源，避免同号脚本单位被解析成前置实体。
     pub fn select_entity(&mut self, id: crate::world_entities::EntityId) -> bool {
         let exists = self
             .prelude

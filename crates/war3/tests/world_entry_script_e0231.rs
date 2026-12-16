@@ -390,6 +390,152 @@ endfunction
     assert!(camera.pan_events.is_empty());
 }
 
+#[test]
+fn script_selection_reaches_hud_from_the_correct_store_and_player() {
+    use war3::entity_store::EntityStore;
+    use war3::game_hud::{diff_world, world_data};
+    use war3::world_entities::{ScriptUnitFacts, PLACEMENT_PENDING_FIELDS};
+    use war3::world_prelude::{DooOutcomeKind, EntitySnapshot};
+
+    let src = "\
+type player extends handle
+type unit extends handle
+type timer extends handle
+type unitstate extends handle
+globals
+    unit first = null
+    unit second = null
+endglobals
+function create_units takes nothing returns nothing
+    set first = CreateUnit(GetLocalPlayer(), 'u001', 0.0, 0.0, 0.0)
+    set second = CreateUnit(GetLocalPlayer(), 'u002', 8.0, 0.0, 0.0)
+    call SetUnitState(first, ConvertUnitState(0), 80.0)
+    call SetUnitState(first, ConvertUnitState(1), 100.0)
+    call SetUnitState(first, ConvertUnitState(2), 0.0)
+    call SetUnitState(first, ConvertUnitState(3), 50.0)
+endfunction
+function change_life takes nothing returns nothing
+    call SetUnitState(first, ConvertUnitState(0), 25.0)
+endfunction
+function choose_first takes nothing returns nothing
+    call SelectUnit(first, true)
+endfunction
+function choose_second takes nothing returns nothing
+    call SelectUnit(second, true)
+endfunction
+function switch_to_first takes nothing returns nothing
+    call ClearSelection()
+    call SelectUnit(first, true)
+endfunction
+function arm takes nothing returns nothing
+    call TimerStart(CreateTimer(), 0.05, false, function switch_to_first)
+endfunction
+function remove_first takes nothing returns nothing
+    call RemoveUnit(first)
+endfunction
+function clear_local takes nothing returns nothing
+    call ClearSelection()
+endfunction
+";
+    let (mut chain, mut host) = boot_chain_e2e("script_selection", src);
+    let run = |chain: &mut WorldEntryChain, name| {
+        let Some(RunOutcome::Ran { result, .. }) = chain.script_run_named(name, false) else {
+            panic!("{name} 应运行");
+        };
+        assert_eq!(result.expect("vm err").code, EXIT_COMPLETED);
+    };
+    run(&mut chain, "create_units");
+    let spawned = chain.world_state().script_units;
+    let [first, second] = spawned.units.as_ref() else {
+        panic!("应生成两个自编单位");
+    };
+    assert_eq!((first.owner, second.owner), (1, 1));
+
+    let mut store = EntityStore::new();
+    let other = store.instantiate_script_unit(
+        i32::from_be_bytes(*b"u901"),
+        ScriptUnitFacts {
+            handle: 101,
+            owner: 0,
+            x: 0.0,
+            y: 0.0,
+            face: 0.0,
+        },
+    );
+    assert_eq!(first.entity, other, "不同仓必须出现同号才能验证解析分支");
+    let placed = EntitySnapshot {
+        store,
+        doo_header: None,
+        placed: 1,
+        rejected: Box::new([]),
+        placement_pending_fields: &PLACEMENT_PENDING_FIELDS,
+        doo_outcome_kind: DooOutcomeKind::Absent,
+    };
+
+    assert!(chain.select_entity(first.entity));
+    let before = chain.world_state();
+    let previous = world_data(&before, Some(&placed));
+    assert_eq!(previous.selection[0].obj_id, *b"u901");
+
+    run(&mut chain, "choose_second");
+    assert!(
+        !chain.world_state().selection_from_script,
+        "拒绝加选保留宿主选集"
+    );
+    let core = &mut chain.script_exec_mut().unwrap().core;
+    core.set_unit_class_bits(first.handle, 2);
+    core.set_unit_class_bits(second.handle, 2);
+    core.misc_ui_flow_mut()
+        .selection
+        .select_unit(0, second.handle, true, true, true);
+    run(&mut chain, "choose_first");
+
+    let current = chain.world_state();
+    assert!(current.selection_from_script);
+    assert_eq!(current.selection, [first.entity]);
+    let selected = world_data(&current, Some(&placed));
+    assert_eq!(selected.selection[0].unit, Some(*first));
+    let vitals = selected.selection[0].vitals.expect("选中单位的生命和法力");
+    assert_eq!((vitals.life, vitals.max_life), (Some(80.0), Some(100.0)));
+    assert_eq!((vitals.mana, vitals.max_mana), (Some(0.0), Some(50.0)));
+    let delta = diff_world(Some(&before.hud), Some(&previous), &current.hud, &selected);
+    assert_eq!(&*delta.selection_removed, &[other]);
+    assert_eq!(&*delta.selection_added, &[first.entity]);
+
+    run(&mut chain, "change_life");
+    let changed = chain.world_state();
+    let updated = world_data(&changed, Some(&placed));
+    assert_eq!(updated.selection[0].vitals.unwrap().life, Some(25.0));
+    let delta = diff_world(Some(&current.hud), Some(&selected), &changed.hud, &updated);
+    assert_eq!(&*delta.selected_vitals_changed, &[first.entity]);
+    assert!(delta.selection_added.is_empty() && delta.selection_removed.is_empty());
+
+    assert!(chain.select_entity(second.entity));
+    let switched = world_data(&chain.world_state(), Some(&placed));
+    assert_eq!(switched.selection[0].unit, Some(*second));
+    assert!(switched.selection[0].vitals.is_none());
+    run(&mut chain, "arm");
+    frames(&mut chain, &mut host, &[0, 25]);
+    assert_eq!(chain.selection().ids(), [second.entity]);
+    frames(&mut chain, &mut host, &[50]);
+    assert_eq!(chain.selection().ids(), [first.entity]);
+    assert!(chain.world_state().selection_from_script);
+
+    run(&mut chain, "remove_first");
+    assert!(chain.selection().is_empty());
+    run(&mut chain, "choose_second");
+    assert_eq!(chain.selection().ids(), [second.entity]);
+    run(&mut chain, "clear_local");
+    assert!(chain.selection().is_empty());
+    assert!(chain.world_state().selected_unit_vitals.is_empty());
+    let core = &chain.script_exec_mut().unwrap().core;
+    assert_eq!(
+        core.misc_ui_flow().selection.selected_units(0),
+        [second.handle]
+    );
+    assert!(core.misc_ui_flow().selection.selected_units(1).is_empty());
+}
+
 // ===== 2) 触发器通路：注册族→分发站→真评估（M①）→动作序=添加序 =====
 
 #[test]

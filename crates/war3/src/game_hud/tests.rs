@@ -287,6 +287,7 @@ fn world_diff_reports_field_deltas() {
                     obj_id: *b"XXXX",
                     placement: None,
                     unit: None,
+                    vitals: None,
                 })
                 .collect(),
             unresolved_selection: Box::new([]),

@@ -55,6 +55,8 @@ pub struct SelectionTable {
     pub realize_calls: u32,
     /// `0x6f3599f0(0)` UI 刷新调用计数。
     pub refresh_calls: u32,
+    /// 本地投影只消费有效变更和显式清空。
+    pub(crate) revision: u64,
 }
 
 impl SelectionTable {
@@ -67,6 +69,7 @@ impl SelectionTable {
             return false;
         }
         self.units.push(unit);
+        self.revision = self.revision.wrapping_add(1);
         true
     }
 
@@ -75,6 +78,7 @@ impl SelectionTable {
         match self.units.iter().position(|&u| u == unit) {
             Some(i) => {
                 self.units.remove(i);
+                self.revision = self.revision.wrapping_add(1);
                 true
             }
             None => false,
@@ -84,6 +88,7 @@ impl SelectionTable {
     /// `CSelectionWar3::Clear(0x6f271ab0)`：清空当前选集。
     pub fn clear(&mut self) {
         self.units.clear();
+        self.revision = self.revision.wrapping_add(1);
     }
 
     pub fn contains(&self, unit: i32) -> bool {

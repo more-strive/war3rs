@@ -46,7 +46,7 @@ use crate::game_session::HudSnapshot;
 use crate::glue::ingame::Phase;
 use crate::world_entities::{DooFamily, EntityId, EntitySource};
 use crate::world_prelude::EntitySnapshot;
-use crate::world_state::{ScriptUnitFace, WorldStateSnapshot};
+use crate::world_state::{ScriptUnitFace, UnitVitals, WorldStateSnapshot};
 
 // ─────────────────────────
 // 元素契约（六面 ↔ 帧域 + Pending 清单）
@@ -210,6 +210,8 @@ pub struct SelectedEntityFace {
     /// 脚本单位面（E-0253 U-D3：被选成员命中快照 `script_units` 活性集时
     /// 的四域读面〔身份/owner/位置/朝向+句柄〕；doo/对象表来源=None）。
     pub unit: Option<ScriptUnitFace>,
+    /// 同一帧已记录的生命和法力。
+    pub vitals: Option<UnitVitals>,
 }
 
 /// doo 放置面（E-0229 增补十三 事实E-2 七浮点定名+事实C-2 行区生命值）。
@@ -286,6 +288,18 @@ impl HudWorldData {
             .collect()
     }
 
+    fn selection_keys(&self) -> Vec<(EntityId, Option<i32>, bool)> {
+        self.selection
+            .iter()
+            .map(|face| (face.entity, face.unit.map(|unit| unit.handle), true))
+            .chain(
+                self.unresolved_selection
+                    .iter()
+                    .map(|&id| (id, None, false)),
+            )
+            .collect()
+    }
+
     /// 被选脚本单位面（E-0253 U-D3：单位面板/血条消费入口——内容写方未证
     /// 不写帧，本入口只透出四域读面）。
     pub fn selected_unit_faces(&self) -> impl Iterator<Item = &ScriptUnitFace> {
@@ -318,6 +332,8 @@ pub struct HudDelta {
     pub selection_added: Box<[EntityId]>,
     /// 离开选择集的实体。
     pub selection_removed: Box<[EntityId]>,
+    /// 选择未变但生命或法力发生变化的单位。
+    pub selected_vitals_changed: Box<[EntityId]>,
     /// 选择集清空（旧非空→新空）。
     pub selection_cleared: bool,
     /// 首次施加（bind 后第一次 `apply_world`——全量首账标记）。
@@ -336,6 +352,7 @@ impl HudDelta {
             && self.game_state.is_none()
             && self.selection_added.is_empty()
             && self.selection_removed.is_empty()
+            && self.selected_vitals_changed.is_empty()
             && !self.selection_cleared
             && !self.first_apply
     }
@@ -348,9 +365,8 @@ impl HudDelta {
 ///    [`ScriptUnitFace`]，单一源=快照内投影〔`TickExecCore` 活记录现算〕）；
 /// 3. 双缺=入 `unresolved_selection`（结构化缺席，不猜）。
 ///
-/// 选择模型来源域（撞号时脚本成员被 doo 先解析）=接口未决 U-D3-a，归
-/// 选择域后续刀；本面零旁路——单位面板/血条内容写方未证不写帧不进
-/// DrawList（数值纪律同既有六面契约）。
+/// 明确来自脚本选表时只查脚本单位。宿主的旧数值 ID 入口沿用以上解析顺序。
+/// 单位面板和血条内容仍由后续界面层消费，本函数只投影数据。
 pub fn world_data(
     snapshot: &WorldStateSnapshot,
     entities: Option<&EntitySnapshot>,
@@ -358,12 +374,18 @@ pub fn world_data(
     let mut selection = Vec::with_capacity(snapshot.selection.len());
     let mut unresolved = Vec::new();
     for &id in &snapshot.selection {
-        if let Some(inst) = entities.and_then(|e| e.instance(id)) {
+        let placed = if snapshot.selection_from_script {
+            None
+        } else {
+            entities.and_then(|e| e.instance(id))
+        };
+        if let Some(inst) = placed {
             selection.push(SelectedEntityFace {
                 entity: id,
                 obj_id: inst.obj_id,
                 placement: placement_face(&inst.source),
                 unit: None,
+                vitals: None,
             });
             continue;
         }
@@ -373,6 +395,7 @@ pub fn world_data(
                 obj_id: face.obj_id,
                 placement: None,
                 unit: Some(*face),
+                vitals: snapshot.selected_unit_vitals.get(&face.handle).copied(),
             });
             continue;
         }
@@ -468,18 +491,32 @@ pub fn diff_world(
             if old.clock.game_state != new.clock.game_state {
                 d.game_state = Some((old.clock.game_state, new.clock.game_state));
             }
-            let old_ids = old.selection_ids();
-            let new_ids = new.selection_ids();
+            let old_ids = old.selection_keys();
+            let new_ids = new.selection_keys();
+            d.selected_vitals_changed = new
+                .selection
+                .iter()
+                .filter_map(|face| {
+                    let unit = face.unit?;
+                    let prior = old.selection.iter().find(|prior| {
+                        prior.entity == face.entity
+                            && prior
+                                .unit
+                                .is_some_and(|previous| previous.handle == unit.handle)
+                    })?;
+                    (prior.vitals != face.vitals).then_some(face.entity)
+                })
+                .collect();
             if old_ids != new_ids {
                 d.selection_added = new_ids
                     .iter()
                     .filter(|id| !old_ids.contains(id))
-                    .copied()
+                    .map(|entry| entry.0)
                     .collect();
                 d.selection_removed = old_ids
                     .iter()
                     .filter(|id| !new_ids.contains(id))
-                    .copied()
+                    .map(|entry| entry.0)
                     .collect();
                 d.selection_cleared = !old_ids.is_empty() && new_ids.is_empty();
             }

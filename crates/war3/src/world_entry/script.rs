@@ -99,6 +99,7 @@ impl WorldEntryChain {
             observer_pending,
             prelude: None,
             selection: crate::world_state::SelectionModel::default(),
+            script_local_player_slot: local_slot_0610,
             script: None,
             ai_script_source: None,
             unit_init_table_supply: None,
@@ -179,6 +180,7 @@ impl WorldEntryChain {
     ) -> Result<(), StreamLoadError> {
         let loaded = load_stream(&words, &|k| symbol_names.get(k as usize).cloned())?;
         let mut domain = TickExecDomain::new();
+        domain.core.map_host_mut().local_slot = Some(self.script_local_player_slot);
         // 位置读穿源装配（增补六 C20）：执行域的位置读侧经行走链 provider 现位
         // 作答——与 `unit_walk` 共享同一实例，不存副本。
         domain
@@ -201,11 +203,15 @@ impl WorldEntryChain {
         // 世界活跃门（E-0330 增补二 §3.3）：本车道执行域在世界建成后才推进，
         // `[0x6fbe4238]∧[+0x3e0]!=0` 恒真——线程定时事件可投递。
         domain.set_ai_world_active(true);
+        if self.selection.is_from_script() {
+            self.selection.clear();
+        }
         self.script = Some(ScriptLane {
             words,
             loaded,
             symbol_names,
             domain,
+            applied_selection: None,
         });
         self.script_ticks.clear();
         Ok(())
@@ -291,6 +297,7 @@ impl WorldEntryChain {
             loaded,
             symbol_names,
             domain,
+            ..
         } = lane;
         let program = CompiledProgram {
             words,
@@ -298,6 +305,7 @@ impl WorldEntryChain {
             symbol_names,
         };
         let outcome = domain.run_named_full(&program, name, run_init, BOOT_OP_LIMIT);
+        lane.sync_selection(&mut self.selection);
         // 落世界对账（脚本单位进世界单位集的同一站→运动链；装配期挂接接缝）。
         self.wire_motion_units();
         Some(outcome)

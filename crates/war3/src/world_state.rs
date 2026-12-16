@@ -27,7 +27,7 @@
 //!    输入驱动的模型状态机（`entity_store` 战斗子层；引擎机械零取证零断言
 //!    ——E-0211 刀6/14 接口面+E-0231 未决①）；快照只透计数与 journal 长度。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::entity_store::EntityAnomaly;
 use crate::game_session::{GameSession, HudSnapshot};
@@ -79,10 +79,36 @@ pub struct WorldStateSnapshot {
     pub script_units: ScriptUnitsFace,
     /// 本地选择模型快照（模型层；见边界 2）。
     pub selection: Vec<EntityId>,
+    /// 本次选集由脚本单位表提供，数值 ID 只在脚本实体仓内解释。
+    pub selection_from_script: bool,
+    /// 选中脚本单位的状态，按单位句柄索引。
+    pub selected_unit_vitals: BTreeMap<i32, UnitVitals>,
     /// 战斗面快照（模型层；P2 战斗基础刀面——HUD 消费面）。
     pub battle: BattleSummary,
     /// 模型声明清单（=[`MODEL_DECLARATIONS`]）。
     pub models: &'static [&'static str],
+}
+
+/// 当前执行域已记录的单位状态。缺少的字段与真实零值分开承载。
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct UnitVitals {
+    pub life: Option<f32>,
+    pub max_life: Option<f32>,
+    pub mana: Option<f32>,
+    pub max_mana: Option<f32>,
+}
+
+impl UnitVitals {
+    pub(crate) fn from_states(states: &BTreeMap<i32, f32>) -> Option<Self> {
+        let get = |id| states.get(&id).copied().filter(|value| value.is_finite());
+        let values = Self {
+            life: get(0),
+            max_life: get(1),
+            mana: get(2),
+            max_mana: get(3),
+        };
+        (values != Self::default()).then_some(values)
+    }
 }
 
 /// 时钟/状态面（会话镜像与世界时钟两层并列）。
@@ -263,6 +289,7 @@ pub fn script_units_face(core: &TickExecCore) -> ScriptUnitsFace {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SelectionModel {
     ids: BTreeSet<EntityId>,
+    from_script: bool,
 }
 
 /// 战斗面快照（P2 战斗基础刀面 2026-11-16；模型层——HUD 消费面）。
@@ -329,7 +356,7 @@ impl BattleSummary {
 impl SelectionModel {
     /// 单选替换（清空后插入）。
     pub fn select_only(&mut self, id: EntityId) {
-        self.ids.clear();
+        self.clear();
         self.ids.insert(id);
     }
 
@@ -346,6 +373,16 @@ impl SelectionModel {
     /// 清空。
     pub fn clear(&mut self) {
         self.ids.clear();
+        self.from_script = false;
+    }
+
+    pub(crate) fn replace_from_script(&mut self, ids: impl Iterator<Item = EntityId>) {
+        self.ids = ids.collect();
+        self.from_script = true;
+    }
+
+    pub(crate) fn is_from_script(&self) -> bool {
+        self.from_script
     }
 
     pub fn contains(&self, id: EntityId) -> bool {
@@ -433,6 +470,8 @@ pub fn assemble(
         entities,
         script_units,
         selection: selection.ids(),
+        selection_from_script: selection.is_from_script(),
+        selected_unit_vitals: BTreeMap::new(),
         battle,
         models: MODEL_DECLARATIONS,
     }
@@ -924,6 +963,45 @@ mod tests {
         assert_eq!(sel.len(), 1);
         sel.clear();
         assert!(sel.is_empty());
+    }
+
+    #[test]
+    fn unit_vitals_keep_missing_and_non_finite_absent() {
+        let states = BTreeMap::new();
+        assert_eq!(UnitVitals::from_states(&states), None);
+        let partial = BTreeMap::from([(0, 42.0f32)]);
+        assert_eq!(
+            UnitVitals::from_states(&partial),
+            Some(UnitVitals {
+                life: Some(42.0),
+                ..Default::default()
+            })
+        );
+        let pinned_zero = BTreeMap::from([(0, 0.0f32), (1, 0.0), (2, 0.0), (3, 0.0)]);
+        assert_eq!(
+            UnitVitals::from_states(&pinned_zero),
+            Some(UnitVitals {
+                life: Some(0.0),
+                max_life: Some(0.0),
+                mana: Some(0.0),
+                max_mana: Some(0.0),
+            })
+        );
+        let invalid = BTreeMap::from([
+            (0, f32::NAN),
+            (1, f32::INFINITY),
+            (2, 12.0f32),
+            (3, f32::NEG_INFINITY),
+        ]);
+        assert_eq!(
+            UnitVitals::from_states(&invalid),
+            Some(UnitVitals {
+                mana: Some(12.0),
+                ..Default::default()
+            })
+        );
+        let all_invalid = BTreeMap::from([(0, f32::NAN), (1, f32::INFINITY)]);
+        assert_eq!(UnitVitals::from_states(&all_invalid), None);
     }
 
     #[test]

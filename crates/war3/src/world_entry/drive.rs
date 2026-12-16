@@ -76,6 +76,7 @@ impl WorldEntryChain {
         // tick 钩后另有同一对账——装配期挂接接缝；地图域矩形随同供给；增补六
         // C18 行走链并行挂接／C22 钳制后写回）。
         if let Some(lane) = script.as_mut() {
+            lane.sync_selection(selection);
             crate::world_runtime::motion_wire::reconcile(
                 unit_commands,
                 motion_wire,
@@ -527,7 +528,7 @@ struct ChainHostBridge<'a> {
         std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>,
     >,
     /// 本地选择模型（CGroup 广播成员=选择快照；E-0262 选择域本地槽承载）。
-    selection: &'a crate::world_state::SelectionModel,
+    selection: &'a mut crate::world_state::SelectionModel,
     /// 运动链装配期挂接状态（帧内脚本 tick 钩后的对账用）。
     motion_wire: &'a mut crate::world_runtime::motion_wire::MotionWireState,
     /// 单位行走运行时（帧内对账站挂接；`motion_due_batch` 钩推进时钟与簇
@@ -728,6 +729,7 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
             loaded,
             symbol_names,
             domain,
+            ..
         } = lane;
         let program = CompiledProgram {
             words,
@@ -744,6 +746,7 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
             self.terrain,
             &mut self.unit_walk.borrow_mut(),
         );
+        lane.sync_selection(self.selection);
         let summary = summarize_script_tick(&report);
         self.script_ticks.push(report);
         Some(summary)
