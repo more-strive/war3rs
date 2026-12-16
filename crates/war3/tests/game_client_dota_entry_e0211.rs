@@ -19,6 +19,7 @@
 //! 开启对局走时是独立步骤，此处不注入走时门、不声明可玩。
 //!
 //! 语料门：testdata 安装根（Game.dll+四 MPQ）或 DotA 缺失即 skip（带原因行）。
+//! 单独验收时设置 WAR3_REQUIRE_DOTA_CORPUS=1，缺少任一文件必须失败。
 
 #![allow(dead_code)]
 
@@ -52,12 +53,18 @@ const DOTA_SHA256: [&str; 2] = [
 /// DotA 第三脚本字节长（`scripts\war3map.j`）。
 const DOTA_SCRIPT_BYTES: usize = 3_169_637;
 
-fn install_ready() -> bool {
-    let root = Path::new(CORPUS);
-    root.join("Game.dll").is_file()
-        && ["war3.mpq", "War3x.mpq", "War3xLocal.mpq", "War3Patch.mpq"]
-            .iter()
-            .all(|n| root.join(n).is_file())
+fn missing_corpus(root: &Path, map: &Path) -> Option<PathBuf> {
+    [
+        "Game.dll",
+        "war3.mpq",
+        "War3x.mpq",
+        "War3xLocal.mpq",
+        "War3Patch.mpq",
+    ]
+    .iter()
+    .map(|name| root.join(name))
+    .chain(std::iter::once(map.to_owned()))
+    .find(|path| !path.is_file())
 }
 
 fn dota_path() -> PathBuf {
@@ -121,13 +128,14 @@ impl WorldStartHost for LaneGateHost {
 /// `begin_world` 过终门（WorldInitialized）。
 #[test]
 fn dota_minimal_policy_reaches_world_entry_via_lane_gate() {
-    if !install_ready() {
-        eprintln!("SKIP_ENV 安装根语料不全：{CORPUS}");
-        return;
-    }
     let path = dota_path();
-    if !path.is_file() {
-        eprintln!("SKIP_ENV 缺基准语料 DotA v6.83d.w3x：{}", path.display());
+    if let Some(missing) = missing_corpus(Path::new(CORPUS), &path) {
+        assert!(
+            std::env::var_os("WAR3_REQUIRE_DOTA_CORPUS").as_deref() != Some("1".as_ref()),
+            "严格验收缺少语料：{}",
+            missing.display()
+        );
+        eprintln!("SKIP_ENV 缺少语料：{}", missing.display());
         return;
     }
     let blob = std::fs::read(&path).expect("读 DotA 语料");
