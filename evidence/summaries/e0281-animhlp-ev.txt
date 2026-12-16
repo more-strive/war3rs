@@ -1,0 +1,18 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 FUN_6f6f1ff0＝三段回退播放助写体 ==
+  64 条 ret 8·11 站钉＝OK（F50 精确→F21E0(0,arg1,arg2) 随机→#501 拷/#506 长→首 0x20/0x2d 截断（0x104 界·越界 0x6f771d5e）→F21E0 再试）；E8 恰 5 站＝OK（0x6f6f2714/0x6f74d3ad/0x6f75941a/0x6f759498/0x6f75c9f0）；无槽＝OK
+== S2 FUN_6f6f23b0＝全局动画名注册表重建＋'Stand' 注册表播放 ==
+  240 条 ret 8·27 站钉＝OK（惰性初始化 [0x6fbeddbc] bit0 门→0x6fbedd9c 带清零→FUN_6f706020/6f6dd540/6f6c6190 逐行名→注册表 stride 0x68 追加（扩容 0x6f6f38e0/0x6f6ebe30）→'alternate'/'Swim' 条件增删（FUN_6f7067a0）→十静态名增删→F21E0(ctl,'Stand',registry,0,0) 两试＋'Ready' 匹配保 flag 非匹配置 0→F1FF0 兜底）；E8 恰 0＋无槽＝OK（静态不可达候选）；十静态＝[b'Victory', b'Channel', b'Hit', b'Work', b'Gold', b'Lumber', b'Defend', b'Flesh', b'Ready', b'Fourth']＝OK
+== S3 FUN_6f709c20＝arg1 注册表域门 ==
+  95 条·18 站钉＝OK（#501 拷名→FUN_6f819154 规整→列表 B [ebx+0x14/18] 任一 FUN_6f709ba0≠0→ret 0／列表 A [ebx+4/8] 任一==0→ret 0／全过 ret 1·stride 0x68 {flag@0,名@4}）；E8 恰 1＝0x6f6f22ae＝OK·F21E0 门语境 3 站＝OK（arg1≠0 才调·eax=0 剔除候选）
+== S4 FUN_6f709ba0＝动画名匹配体（alternate/alternateex 别名链） ==
+  47 条·9 站钉＝OK（FUN_6f705b70(A,B,1) 原样比较→Ordinal_509(B,'alternate',MAX) 匹配→esi=NULL/不匹配→esi='alternateex'@0x6fa5025c→Ordinal_509(B,esi,MAX) 非零支 FUN_6f705b70(A,esi,1)／零支 FUN_6f705b70(A,'alternate',1)→1/0）；0x6fa5025c='alternateex'＝OK；FUN_6f705b70 头段＝旗=0 双串 #501 拷+FUN_6f819154 规整后比较/旗≠0 原样＝OK
+== S5 FUN_6f7011a0＝加权随机选一体 ==
+  115 条·21 站钉＝OK（count [ecx+4]≤0/＜8 跳 SIMD；SIMD 8 路段 weights@+4 步 8 两 paddd+psrldq 横加＋标量对偶余段→Σ；钳制旗≠0→Σ=max(Σ,0x64) cmovl＝本窗新面；r=FUN_6f704ee0(1,Σ) e0314 join；首个累计≥r 返 value／穷尽返 0）；E8 恰 3＝OK（0x6f6f1c56/0x6f6f232c/0x6f71c808·F21E0 语境 edx=0＝OK）；无槽＝OK
+== S6 FUN_6f6f3a10＝容器容量扩缩体 ==
+  61 条 ret 4·10 站钉＝OK（Storm!#405 0x6f12062e(旧,newcap*8,TD ObjectChance,-2,0x10) 重分配→NULL 回落 #401 0x6f120628+min 步 8 搬运+#403 0x6f1205ce 释放→[obj]=newcap/[obj+8]=newdata＝e0294 三 thunk join）；E8 恰 15 站＝OK（0x6f72f5d4∈FUN_6f72f580＝e0300『扩到 0x12』join 站钉＝OK）；无槽＝OK
+== S7 FUN_6f6ebeb0＝容量规整体 ==
+  21 条 ret 4·10 站钉＝OK（arg＜0x20→上取整 2 幂（and 链·min 1）／arg≥0x20→[ecx+0xc]=0x20 返 0x20＝e0229 join）；E8 恰 10 站＝OK；无槽＝OK
+== S8 FUN_6f819154 导入桩身份＋在档 join 复核 ==
+  FUN_6f819154＝FF 25 桩 jmp [0x6f94e61c]＝OK（Storm 导入族·序号未在档＝注记；FUN_6f705b70 旗=0 臂/FUN_6f709c20 作用于名串＝规整读法候选）；Storm!#405/#401/#403/#501/#506/#509 六 thunk 在档 join（e0294/e0053/e0331/R57）＝本窗三容器/三助写体引用全闭环
