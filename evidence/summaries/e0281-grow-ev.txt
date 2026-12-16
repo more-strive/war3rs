@@ -1,0 +1,29 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 grow FUN_6f1a0200 extent＋序言＋局部链头框 ==
+  extent [0x6f1a0200,0x6f1a042b) 208 条＝OK；双 ret 4＝OK
+  序言/旧 mask+1→计数/局部框 {加数,自指,~自指}＋FUN_6f1a0eb0 净化 8 站＝OK
+== S2 grow P1 摘全部旧槽节点入局部链 ==
+  槽走查（头≤0 跳）/链摘/局部链前插/stride 12 循环 8 站＝OK
+== S3 grow P2 新槽阵＋失败回退 mask=-1＋槽 init ==
+  FUN_6f1a0cb0(&+0x14, 新桶数)/败→esi=0→[+0x24]=−1 重置＝惰建再入回退/新槽 {0xc,自指,~自指}/新掩码=桶数−1 11 站＝OK
+== S4 grow P3 重散列＋P4 净化尾 ==
+  局部链弹出/[node+8]&新掩码@35e/新槽框摘链前插/尾框净化 10 站＝OK
+== S5 slotalloc FUN_6f1a0cb0 extent＋扩容臂＋收缩臂 ==
+  extent [0x6f1a0cb0,0x6f1a0da5) 97 条＝OK；ret 4＝OK
+  计数门→收缩臂 {jae 保计数/严格缩逐槽摘链}/扩容臂 {粒度 [+0xc]→0030→取整 div→af0→新槽 {0xdddddddd,自指,~自指}}→计数写 16 站＝OK
+== S6 数组重分配 FUN_6f1a0af0 站级（#405→败→#401 搬移→#403）==
+  extent [0x6f1a0af0,0x6f1a0c2f) 117 条＝OK
+  #405(0x10,-2, tag, 12·容量, 旧数组) 帧/败支 #401＋逐框搬移＋#403 旧释放 11 站＝OK
+  数组 tag 0x6fb8232c＝'.?AV?$TSExplicitList@USTRINGREF@@$0?CCCCCCCD'＝OK（桶槽容器模板 TSExplicitList<STRINGREF> 定名）
+== S7 粒度取幂 FUN_6f1a0030 全形 ==
+  extent [0x6f1a0030,0x6f1a0069) 21 条＝OK；0x15(21) 上限钉/2 幂塌缩环/cmovb 下限 1/[ecx+0xc] 粒度存 7 站＝OK
+== S8 reserve 包装 FUN_6f1a0c30 全形＋孤体双通道 ==
+  extent [0x6f1a0c30,0x6f1a0c74) 32 条＝OK；delta+[+4]＞容量才动/flag=0 跳粒度/af0/ret 8 5 站＝OK；E8/E9 双通道零＝孤体＝OK
+== S9 census＝维护带 caller 四谱 ==
+  FUN_6f1a0200 E8 恰 1 站 {0x6f1a0879∈ensure}＝OK
+  FUN_6f1a0cb0 E8 恰 2 站 {0x6f1a02c1∈grow P2, 0x6f1a0458∈惰建}＝OK
+  FUN_6f1a0af0 E8 恰 2 站 {0x6f1a0c69∈c30, 0x6f1a0ced∈cb0}＝OK；FUN_6f1a0030 E8 恰 2 站 {0x6f1a0c51∈c30, 0x6f1a0cd1∈cb0}＝OK；E9 全零＝OK
+== S10 thunk/IAT join（#405 新钉＋#401/#403 轮 65 连续）==
+  thunk 0x6f12062e=#405（新钉）/0x6f120628=#401/0x6f1205ce=#403＝OK
+  IAT 0x6f94e67c=0x80000195/0x6f94e678=0x80000191/0x6f94e5c8=0x80000193＝OK；节点 tag 0x6fb82314='.?AUSTRINGREF@@'＝OK

@@ -49,3 +49,23 @@
 - 自检红一轮 1 笔＝自身钉值笔误（je 0x6f1a06e2 实站 0x6f1a06b7），按 recon 真字节修正后全绿＝「自检红先核自己钉值」先例续证。
 - 行尾守恒：e0281.md/台账 HEAD blob 纯 LF 尾追加；tr-audio LF blob 11 行守恒 CR=0；探针/摘要/任务记录纯 LF（探针 LF 598 CR 0；摘要 LF 46 CR 0）。
 - 纯取证零 crates：cargo 门不适用；evidence_index_format 未跑（索引表零触碰）。
+
+## 轮 66 追记（AUDIO-GROW-EV·自任接续刀·2026-12-16）
+
+### 目标
+
+自任接续消费轮 65 沿留②③＝FUN_6f1a0200 扩容/rehash 体 208 条＋FUN_6f1a0cb0 槽阵分配体 97 条全体级（e0281 域·串/表域）。避让核：ListSessions audio 面唯一活跃窗＝本窗；git log 最新落库全在 battle/menu 零交集。纯取证零码，零 REA job／零 crates／零启动／零 attach／零运行期探针／零视觉／零 unicorn。
+
+### 定谳（事实⑨–⑮，详见 e0281.md E0281-GROW-EV 节）
+
+⑨ FUN_6f1a0200＝扩容/rehash 体全体级（208 条·ret 4）＝四相位：P1 局部链收集（栈头框 {0xc,自指,~自指}＋走全部旧槽摘节点重链）；P2 新槽阵 FUN_6f1a0cb0(&+0x14, 新桶数)，败→[+0x24]=−1 重置＝惰建再入回退，逐新槽 {0xc,自指,~自指}，新掩码=桶数−1；P3 重散列（[node+8]&新掩码 弹出重列）；P4 净化尾。⑩ FUN_6f1a0cb0＝槽阵分配/收缩体全体级（97 条）＝收缩臂（jae 保计数／严格缩逐槽摘链）＋扩容臂（粒度→0030→af0→新槽 {0xdddddddd,自指,~自指}→计数写）。⑪ FUN_6f1a0af0＝数组重分配体站级（117 条）＝#405(0x10,-2, tag 0x6fb8232c, 12·容量, 旧数组) thunk 0x6f12062e→败→#401＋逐框搬移＋#403（e0279 L162 字节坐实）。⑫ FUN_6f1a0030＝粒度取幂（21 条，0x15 上限钉）。⑬ FUN_6f1a0c30＝reserve 包装（32 条·ret 8·孤体 E8/E9 零）。⑭ RTTI tag 双钉＝节点 tag 0x6fb82314=.?AUSTRINGREF@@＋数组 tag 0x6fb8232c=.?AV?$TSExplicitList@USTRINGREF@@…＝TSExplicitList<STRINGREF> 桶容器模板定名。⑮ census 四谱＝0200 E8 恰 1∈ensure／cb0 恰 2／af0 恰 2／0030 恰 2·E9 全零＝维护带封闭自洽。
+
+### 验证结果（定向口径；全量未跑〔多窗口令〕）
+
+- 探针 probe_e0281_grow_ev.py --write 双跑 97/97 全绿同哈希 sha256 7051d97e7429ec7eb15afcd2819215409a4319275c440079009939805c23bfd6；--check 98/0（含 summary_hash）。自检红一轮 2 笔全自身钉值笔误（call af0 实站 0x6f1a0ced／0x6f1a0bcf 实为 mov [edx],eax），按 recon 真字节修正后全绿。
+- 摘要 evidence/summaries/e0281-grow-ev.txt 29 行纯 LF；探针纯 LF。
+- 行尾守恒：e0281.md/台账 HEAD blob 纯 LF 尾追加；tr-audio LF blob 11 行守恒。
+
+### 沿留移交（轮 67 起）
+
+①STRINGREF 链接编码全字段规则表（轮 65 沿留①原样）＝串/表域按需；②vt+8/vt+0xc 两体＋条目 vt 三体；③0x6fbe3ff0/0x6fbe4000 两邻件业务名；④转发桩 0x6f1a0dd0 孤桩＋FUN_6f1a0c30 孤体终局；⑤FUN_6f13c6f5 容器真界＝模型域按需；⑥TSExplicitList 模板全家族普查＝按需；⑦轮 64 沿留②③④⑤⑥与轮 63/61/60 接转原样。
