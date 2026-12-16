@@ -1,0 +1,14 @@
+probe_render_mtx12_ev.py - RENDER-MTX12-EV zero-bridge probe (w44 R136)
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S1 farm [6f785e94,6f7863c0): 31 fn + 31 cc pads (180B); no inner rel32 refs
+S2 std shells x21 27B/10insns ret 0xc (result,track,mode)->float member; head sig hits=21
+S3 LITE pair 6f785ee0 63B/25insns ret 0x10 -> #2 6f780370 x2 dest e0/fc
+S4 EVTS 6f785fa0 128B/50insns ret 8 inlined time-key track ctor dest +c4 rec 0x18
+S5 RIBB irregular 6f786320 24B/9insns ret 8 (result,track)->int A2 6f780af0 dest 150
+S6 hole shell 6f786020 18B/7insns ret 8 ->int A1 6f780a70; sole caller FUN_6f776790@6f7767f9
+S7 callers 24 bodies e8 x1 each (fact66 sites zero drift) e9x0 imm32x0; guard cmp [rec+field+4],0; LITE pair OR-gate
+S8 +0x1c gates x5 binders + ctor gates x3; ATCH/BONE/HELP no track mounts
+S9 stride closure x8: align4(c4 + 1c*(tail+mounted) + extra) == resolve stride | ATCH=0xe4(0+tail+0x1) BONE=0xc8(0+0x1) EVTS=0xdc(1+0x0) HELP=0xc4(0+0x0) LITE=0x188(6+tail+0x0) PRE2=0x1a8(7+tail+0x4) PREM=0x188(6+tail+0x0) RIBB=0x16c(5+tail+0x0)
+S10 int family A1 6f780a70 / A2 6f780af0 identical mod 3 call rel32; EVTS inline norm-diff 32 rows
+S11 callee identity pins x4 + frame-range ctor 11 sites + storm 401 thunk + alloc tag
+PASS 594/594
