@@ -1,0 +1,95 @@
+[PASS] T0 Game.dll sha256 门 = e04d1716603c075e…
+== S1 FUN_6f33ddd0 体级（200B·SEH 0x6f8d8730）==
+[PASS] S1 extent=[0x6f33ddd0,0x6f33de98) bytes=200 insns=60（200B/60）
+[PASS] S1 head＝SEH handler 0x6f8d8730 序言 @0x6f33ddd0 = 558bec6aff6830878d6f64a1
+[PASS] S1 tail＝pop ecx/edi/esi·mov esp,ebp·pop ebp·ret @0x6f33de90 = 00595f5e8be55dc3
+[PASS] S1 cookie 槽读站 mov eax,[0x6fb6a774]（R407 join 第五体） @0x6f33dde6 = a174a7b66f
+[PASS] S1 门一 test byte [0x6fbe61dc],1（e0152「门 DAT_6fbe61dc&1」对合） @0x6f33ddf9 = f605dc61be6f01
+[PASS] S1 flags 构造 mov dword [ebp-0x20],0xc0101 @0x6f33de1a = c745e001010c00
+[PASS] S1 CSndManagerNotificationEvent vt＝0x6f9899e4 新钉 @0x6f33de28 = c745d8e499986f
+[PASS] S1 事件数据槽清 [ebp-0x18]=0 @0x6f33de2f = c745e800000000
+[PASS] S1 push edi（=this+8 引用槽·FUN_6f256b50 栈参） @0x6f33de36 = 57
+[PASS] S1 lea ecx,[ebp-0x18]（事件数据槽·伪码「in_ECX+8」勘误候选） @0x6f33de37 = 8d4de8
+[PASS] S1 state=2（[ebp-4]） @0x6f33de3a = c745fc02000000
+[PASS] S1 事件位置参一 mov eax,[esi+0xc] @0x6f33de51 = 8b460c
+[PASS] S1 [ebp-0x14]=[esi+0xc] @0x6f33de54 = 8945ec
+[PASS] S1 [ebp-0x10]=movss [esi+0x10] @0x6f33de57 = f30f1145f0
+[PASS] S1 lea edx,[ebp-0x28]（&event·投递栈参） @0x6f33de62 = 8d55d8
+[PASS] S1 节流键装载 mov ecx,[edi]＝*[this+8] @0x6f33de69 = 8b0f
+[PASS] S1 事件尾段取回 mov ecx,[ebp-0x18] @0x6f33de70 = 8b4de8
+[PASS] S1 state=3 @0x6f33de73 = c745fc03000000
+[PASS] S1 事件 slot0 析构 call dword [eax] @0x6f33de85 = ff10
+[PASS] S1 容器读站 mov ecx,[0x6fbe5dcc] @0x6f33de4b = 8b0dcc5dbe6f
+[PASS] S1 投递＝容器 vt slot4（call [eax+0x10]） @0x6f33de66 = ff5010
+[PASS] S1 体内对齐 E8 恰 2：[('0x6f33de41', '0x6f256b50'), ('0x6f33de6b', '0x6f335ae0')]
+[PASS] S1 FUN_6f256b50 引用赋值原语（e0333:400 join） @0x6f33de41 -> 0x6f256b50
+[PASS] S1 节流登记 FUN_6f335ae0（R415 对合站） @0x6f33de6b -> 0x6f335ae0
+== S2 FUN_6f33dcd0 兄弟体（246B·SEH 0x6f8d86f0·flags 0xc0100）==
+[PASS] S2 extent=[0x6f33dcd0,0x6f33ddc6) bytes=246 insns=87（246B/87）
+[PASS] S2 head＝SEH handler 0x6f8d86f0 @0x6f33dcd0 = 558bec6aff68f0868d6f64a1
+[PASS] S2 tail＝pop ecx/edi/esi/ebx·ret @0x6f33ddbc = 0000595f5e5b8be55dc3
+[PASS] S2 flags 构造 mov dword [ebp-0x20],0xc0100（e0152「null 门+0xc0100」对合） @0x6f33dd09 = c745e000010c00
+[PASS] S2 同款 CSndManagerNotificationEvent vt 0x6f9899e4 @0x6f33dd19 = c745d8e499986f
+[PASS] S2 record vt slot7 虚调 call dword [edx+0x1c]（E-0151 ② +0x1c＝vt 槽调用侧） @0x6f33dd3c = ff521c
+[PASS] S2 FUN_6f667470 句柄解析（E-0213 join） @0x6f33dd31 -> 0x6f667470
+[PASS] S2 FUN_6f02fbf0 is-a 门 @0x6f33dd43 -> 0x6f02fbf0
+[PASS] S2 容器读站 @0x6f33dd7d = 8b0dcc5dbe6f
+[PASS] S2 投递＝容器 vt slot4 @0x6f33dd98 = ff5010
+[PASS] S2 头门 test byte [0x6fbe61dc],1 @0x6f33dc30 = f605dc61be6f01
+== S3 承载通道＝静态回调表 0x6f989bf0（e0152:17 join）==
+[PASS] S3 表字节 = ['0x6f33dcd0', '0x6f33ddd0', '0x6f339500', '0x6f33ddd0']（四成员两解·e0152 对合）
+[PASS] S3 邻位 int 表 0x6f989be0 = [0, 1, 2, 3]
+[PASS] S3 表尾邻串 = b'SoundManagerLog.'（"SoundManagerLog…"）
+[PASS] S3 imm32 census 0x6f33dcd0 恰表槽位 ['0x6f989bf0']
+[PASS] S3 imm32 census 0x6f33ddd0 恰表槽位 ['0x6f989bf4', '0x6f989bfc']
+[PASS] S3 imm32 census 0x6f339500 恰表槽位 ['0x6f989bf8']
+[PASS] S3 表基 0x6f989bf0 全文件 imm32 恰 1 读站 ['0x6f32ddc7']
+[PASS] S3 E8 caller 0x6f33dcd0 全零 []＝纯表承载坐实
+[PASS] S3 E8 caller 0x6f33ddd0 全零 []＝纯表承载坐实
+[PASS] S3 E8 caller 0x6f339500 全零 []＝纯表承载坐实
+[PASS] S3 置位薄桩 0x6f67b170 E8 caller 全零＋imm32 全文件零命中 []/[]（caller 面收窄沿留）
+[PASS] S3 置位薄桩 0x6f67b1f0 E8 caller 全零＋imm32 全文件零命中 []/[]（caller 面收窄沿留）
+== S4 表消费链＝FUN_6f32da10 push 对→FUN_6f324bd0（不读）→FUN_6f144e30 深栈帧 ==
+[PASS] S4 push 0x6f989bf0（回调表） @0x6f32ddc6 = 68f09b986f
+[PASS] S4 push 0x6f989be0（{0,1,2,3} int 表） @0x6f32ddcb = 68e09b986f
+[PASS] S4 call FUN_6f324bd0（随机音高核·E-0152 勘正 join） @0x6f32ddd9 -> 0x6f324bd0
+[PASS] S4 fstp dword [esp]（音高值落首参槽） @0x6f32dde2 = d91c24
+[PASS] S4 call FUN_6f144e30（提交核·E-0129 join）＝表穿透终端 @0x6f32ddfb -> 0x6f144e30
+== S5 FUN_6f324bd0 随机音高核（119B/40·E8 恰 1＝PRNG）==
+[PASS] S5 extent=[0x6f324bd0,0x6f324c47) bytes=119 insns=40（119B/40·E-0152 勘正容量对合）
+[PASS] S5 head＝test dword [esi+0x40],0x1000 门 @0x6f324bd0 = 558bec51568bf1f746400010
+[PASS] S5 体内对齐 E8 恰 1＝PRNG [('0x6f324bed', '0x6f199400')]
+[PASS] S5 全体零 [ebp+0x8..0x1c] 栈参读＝六枚 push 非其消费（垫帧穿透定谳）
+== S6 0x6fbe61dc＝音频系统门旗（bit0）写读方谱 ==
+[PASS] S6 置位站 or dword [0x6fbe61dc],1 @体 [0x6f329be0,0x6f329c9f) @0x6f329c6e = 830ddc61be6f01
+[PASS] S6 清 bit0 站 and dword [0x6fbe61dc],0xfe（同体对） @0x6f329c93 = 8325dc61be6ffe
+[PASS] S6 勘误候选钉：0x6f339e6f 实为 mov dword [0x6fbe5d74],0（e0283 L161 站址） @0x6f339e6f = c705745dbe6f00000000
+[PASS] S6 全清站 0x6f339e79＝mov dword [0x6fbe61dc],0（e0313 L1236 播种窗 join） @0x6f339e79 = c705dc61be6f00000000
+[PASS] S6 全清站后接 GetTickCount（call 0x6f154d30·e0313 join） @0x6f339e83 = e8a8aee1ff
+[PASS] S6 读者门三＝无序言门桩 0x6f33e1c0 @0x6f33e1c0 = f605dc61be6f01
+[PASS] S6 读者门四＝门入口体 0x6f32fc40（0x6f33e1c0 桩 call 靶） @0x6f32fc40 = f605dc61be6f01
+[PASS] S6 读者门一∈FUN_6f33dcd0 头门 @0x6f33dc30 = f605dc61be6f01
+[PASS] S6 读者门二∈FUN_6f33ddd0 头门 @0x6f33ddf9 = f605dc61be6f01
+== S7 0x6fbe61c4＝ack 节流登记使能旗 ==
+[PASS] S7 读者＝登记体 0x6f335ae0 前置门 cmp dword [..],0（R415 对合） @0x6f335ae0 = 833dc461be6f0057
+[PASS] S7 置 1 前置 mov [0x6fbe61c8],eax（init 族邻体 0x6f33a19x） @0x6f33a1a3 = a3c861be6f
+[PASS] S7 置 1 站 mov dword [0x6fbe61c4],1 @0x6f33a1a8 = c705c461be6f01000000
+[PASS] S7 清 0 站 @0x6f33d3a3（disp32）∈关停体 [0x6f33d380,0x6f33d81d) @0x6f33d3a2 = c705c461be6f00000000
+== S8 0x6fbe5dcc＝通知分发器引用计数智能槽 ==
+[PASS] S8 getter 微体 5B（mov eax,[..];ret） @0x6f339cf0 = a1cc5dbe6fc3
+[PASS] S8 swap 写站 mov [..],esi（inc 新/旧 release/vt slot0 序） @0x6f339ee7 = 8935cc5dbe6f
+[PASS] S8 清站 @0x6f33d7eb（disp32）∈关停体 @0x6f33d7ea = c705cc5dbe6f00000000
+[PASS] S8 释放尾跳桩 @0x6f947800（dec→零则 jmp [vt]） @0x6f947800 = 8b0dcc5dbe6f85c97409ff490475048b01ff
+== S9 CSndManagerNotificationEvent vt 0x6f9899e4 ==
+[PASS] S9 vt 8 槽 = ['0x6f031fb0', '0x6f31e820', '0x6fa86454', '0x6f31d7e0', '0x6f31fe90', '0x6f78a3c0', '0x6f78a670', '0x6f78a470']（slot0=Release 族/slot2=非 .text 沿留标注）
+[PASS] S9 前邻位 COL 0x6f9899e0 = 0x6fa86404（前邻 vt 表尾）
+== S10 FUN_6f144e30 提交核（494B·回填体候选沿留）==
+[PASS] S10 extent=[0x6f144e30,0x6f14501e) bytes=494 insns=154（494B/154）
+[PASS] S10 head @0x6f144e30 = 558bec51568bf28bd18b
+[PASS] S10 唯一 [ebp+0x1c] 写＝mov [ebp+0x1c],ecx（arg6 槽覆写·非回调回填） @0x6f144e4d = 894d1c
+== S11 音频 init 体（SEH 0x6f8d8422）==
+[PASS] S11 head＝SEH handler 0x6f8d8422（cc-scan 界 0x6f339df0 起真身） @0x6f339df0 = 558bec6aff6822848d6f64
+[PASS] S11 extent 尾=0x6f33a22f（[0x6f339df0,0x6f33a22f)·1119B 级）
+[PASS] S11 关停体 extent=[0x6f33d380,0x6f33d81d) bytes=1181（1181B/311 条）
+
+总计：82 PASS / 0 FAIL
