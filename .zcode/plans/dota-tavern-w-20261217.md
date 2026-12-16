@@ -178,3 +178,82 @@ main 后零帧与开走时门后 8 帧（帧时间戳 25…200ms，游戏毫秒�
 - `docs/evidence/e0328.md`：尾部追加缺口 C 注记。
 - 本记录追记。
 - EVIDENCE.md 与 TRACKS.md 索引 token、tr-battle、对局台账、e0323.md、e0333 域零触碰。
+
+---
+
+# 第三刀（2026-12-17 续棒）：「点选酒馆」世界态侧核验
+
+## 目标
+
+对应 `docs/DOTA_STATUS.md` §3 行「点选酒馆」的世界态部分：出售事件的登记面，以及酒馆进入本地选表后到世界态投影的记录链。信息栏、可售英雄与命令卡的 UI 接线不取（E-0333 域）。
+
+## 对账
+
+- 开工 `git fetch` 后 HEAD＝origin/main＝a167ed52。第二刀 458d8098 之后两笔＝RENDER-MTX12-EV，零交集。第二刀收尾已完成。
+- DOTA_STATUS §3「点选酒馆」行现文未被消费；ListSessions 同域无活跃窗。
+- 落库前重 fetch：HEAD＝origin/main 前移至 983bcef8（DOTA-SPECEFF3-W 续棒 c7894663、BATTLE 闭包取证 983bcef8，均零 crates 改动），与本窗文件零交集；共享档 blob 以该基点重造，提交显式带 `--base`。
+- 临时探针 `tests/dota_lane_probe_tmp.rs` 只用于调查，定稿前删除，不入库。
+
+## 证据 ID
+
+- E-0328：增补段（选人出售处理 YB2／KV2／L72 与 `EVENT_PLAYER_UNIT_SELL`）；§2.1 选择族。
+- E-0211 增补（注册族 21 名与事件键模型）：`TriggerRegisterPlayerUnitEvent`、键＝`KEY_BASE`＋枚举值；`EVENT_PLAYER_UNIT_SELL`＝`ConvertPlayerUnitEvent(269)`→0x8030D。
+- 脚本原文（原版文件解析数据）：`UMI`／`ULI`／`U11`／`UO1` 与 main 内三处出售登记块。
+
+## 资源/REA 依赖
+
+零 REA job，零运行期，零 War3.exe 启动或 attach，零视觉判读。输入与语料门同第一刀。
+
+## 实现范围
+
+- 新套件 `crates/war3/tests/dota_tavern_select_e0328.rs`，4 个测试，零产品代码改动；台架未改。
+  1. `dota_tavern_sell_trigger_blocks_match_script`：`UMI` 对 16 个玩家逐个登记、`ULI` 恒真、`U11`＝售出单位是英雄、`UO1`＝取售出单位与其拥有者后调 `TFI`；main 内出售登记行 L93462／L93478／L97119 及各块的建触发器、动作、条件行逐行等于钉值。
+  2. `dota_tavern_sell_event_registered_for_sixteen_players`：main 后键 0x8030D 恰 48 条＝3 个触发器×16，全经 `TriggerRegisterPlayerUnitEvent`，开走时门后 8 帧不变。
+  3. `dota_tavern_selection_records_given_selectable_flag`：显式注入可选旗后 `SelectUnit(酒馆,true)` 入本地槽选表，下一帧世界态选集投影同步；`ClearSelection` 后下一帧清空。
+  4. `dota_tavern_selection_via_select_unit`（`#[ignore]`）：缺口 C 的验收位。
+
+## 读数
+
+| 项 | 读数 |
+| --- | --- |
+| main 内出售登记 | L93461–93465（动作 `UO1`、条件 `U11`、存 `EV0`）、L93476–93479（带 0.5s 周期计时器，条件 `UD1`）、L97118–97121（条件 `ENO`） |
+| 键 0x8030D 注册 | 48 条；触发器 {4231, 4275, 4420}；各 16 条 |
+| 源玩家绑定／过滤条件绑定 | 0／0（该注册族通用臂不装绑定） |
+| 不注入可选旗 | `SelectUnit` 被门拒：`Realize` 与刷新计数各加 1，选集仍空 |
+| 注入可选旗后 | 本地槽选表＝[酒馆]；下一帧世界态选集＝[酒馆实体]，`selection_from_script`＝true |
+| 选中单位数值投影 | 空（酒馆单位记录无生命/法力供给） |
+| 宿主层显式分发出售事件 | `EvalBlocked`：「boolexpr 叶须同步执行 JASS 条件函数」 |
+
+## 调查经过（缺口 D）
+
+- 出售事件的登记链在 main 里跑通：三处 `UMI` 各 16 条，登记面完整。
+- 发射面缺：产品没有引擎的单位商店购买路径，`EVENT_PLAYER_UNIT_SELL` 没有任何发射点。在 VM 不在场的宿主层对登记触发器显式分发得 `EvalBlocked`，headless 测不到条件与动作，所以没有可写的验收测试。
+- 登记族通用臂（`tick_exec/native/timers.rs`）只给区域族与 PlayerEvent 三族装绑定，`TriggerRegisterPlayerUnitEvent` 的 `whichPlayer` 与过滤条件都不落 `TriggerEventRegistration`。本图过滤恒真，行为上暂无差别，按沿守面只记读数。
+- 选集记录链：门后一段是通的——`set_unit_class_bits(酒馆,2)` 显式供给后入表、下一帧投影同步、清选后清空。这是显式输入，不代表引擎语义。
+
+## 未决项
+
+1. 缺口 D：单位商店购买路径与 `EVENT_PLAYER_UNIT_SELL` 的发射面未建模。
+2. 缺口 C（沿第二刀）：可选旗无运行期供给。验收位 `dota_tavern_selection_via_select_unit`。
+3. 酒馆单位没有生命/法力数值供给，选中单位数值投影为空——归选中单位数值域，本刀未深究。
+4. `TriggerRegisterPlayerUnitEvent` 的源玩家槽与过滤条件绑定（登记族通用臂沿守面）。
+5. 鼠标命中到选择的生产接线未取（`WorldEntryChain::select_entity` 是模型层簿记）。
+
+## 验证结果
+
+主目录、严格模式（`WAR3_REQUIRE_DOTA_CORPUS=1`）、`TMP`/`TEMP` 指向项目子目录；主树含他窗在途改动，读数按主树口径记。
+
+- `cargo test --workspace --no-fail-fast --test dota_tavern_select_e0328 --test dota_initial_selection_e0328 --test dota_tavern_world_e0323 --test evidence_index_format -- --nocapture`：EXIT=0。dota_tavern_select_e0328 **3 passed／0 failed／1 ignored**（20.24s）；dota_initial_selection_e0328 **3 passed／0 failed／1 ignored**（20.33s）；dota_tavern_world_e0323 **3 passed／0 failed／2 ignored**（20.26s）；evidence_index_format **6 passed**。零警告指向本刀文件。
+- 同套件 `-- --ignored`：**0 passed／1 failed**，EXIT=101——红于「世界态选集应有酒馆」。
+- `dota_tick_e0231` 本刀未重跑：台架与该套件自第一刀验证后零改动。
+- rustfmt 单文件 `--edition 2021 --check`：通过；文件纯 LF。
+- `cargo check -p war3`：Finished，EXIT=0。
+- 全量未跑（多窗口令）。
+
+## 账目
+
+- `crates/war3/tests/dota_tavern_select_e0328.rs`（新）。
+- `docs/DOTA_STATUS.md`：§3「点选酒馆」行改写（列三处缺口）；依据行加点选酒馆世界态测试链接；§8 加核对记录。
+- `docs/evidence/e0328.md`：尾部追加缺口 D 注记。
+- 本记录追记。
+- EVIDENCE.md 与 TRACKS.md 索引 token、tr-battle、对局台账、e0323.md、e0333 域零触碰。
