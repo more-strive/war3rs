@@ -8,7 +8,7 @@
 
 - 主写：`docs/evidence/e0323.md` **增补 OPENING-A**（新静态事实 A/B/C＋逐阶段向量＋未决）；`docs/EVIDENCE.md` E-0323 索引行增补列压缩后加 OPENING-A 标记（159/160 字，开发列不变）；`docs/tracks/tr-battle.md` 前沿行 R412。
 - 复用只读：E-0211（config 装载核站先于世界编排）、E-0212（地图/脚本格式与回落路径）、E-0213/E-0254（相机 native、矩阵、margin）、E-0229（units.doo/sloc 缺档勘误）、E-0231（世界启动十三段）、E-0253（U-D3 脚本单位读面）、E-0281（unit file 域）、E-0323 消费注记三（旧跑 `target=(0,0,0)` 只记当时实现）。
-- 新入仓解析产物：`evidence/parsers/e0323-opening-camera-a.py`、`evidence/summaries/e0323-opening-camera-a.txt`（255 行，双跑同哈希 `d32280fd68bc1af7e08812e8cb36408ee2045ea022bd619ce789a5c5d8444a80`）。REA job/raw：本窗零投递（静态 PE 直读＋地图成员解析均命中既有证据面，未发现需新 job 的 REA 空洞）。地图脚本本体不入仓。
+- 新入仓解析产物：`evidence/parsers/e0323-opening-camera-a.py`、`evidence/summaries/e0323-opening-camera-a.txt`（262 行，双跑同哈希 `d32280fd68bc1af7e08812e8cb36408ee2045ea022bd619ce789a5c5d8444a80`）。REA job/raw：本窗零投递（静态 PE 直读＋地图成员解析均命中既有证据面，未发现需新 job 的 REA 空洞）。地图脚本本体不入仓。
 - 资源解析记录：MPQ 生效链复用 `probe_e0130_mpq_effective.Arch`（key=0、切 `@0x200` 嵌套 MPQ）；w3i 用 `e0212d15-parse-w3e-w3i.py::parse_w3i(b,3)`；UnitUI.slk 用 PWXL 坐标解析（Y 变开新行，X1=ID、X3=file、X7=name），行号按 LF 切分（样本含 1 个 0x85，不可用 `splitlines()`）。
 
 ## 取证范围与结论（详见 e0323.md 增补）
