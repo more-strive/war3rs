@@ -1,0 +1,29 @@
+S1 vt 0x6f96476c 邻域布局定谳（任务③·勘误候选证据面）
+  vt 0x6f96476c＝TManaged<C3Vector>（COL 0x6fa7427c）函数槽界 4；0x6f96477c 起＝TManaged<C33Matrix> vt（COL 0x6fa742c8·slot4 uber+0xec）；0x6f964790＝TManaged<CImVector> COL（slot5）
+  勘误候选＝第 119 轮「slot1 前 6 槽 {…,0x6fa742c8,0x6f181bd0}」跨两类型并读（0x6fa742c8＝次 vt COL·0x6f181bd0＝C33Matrix f0）
+
+S2 TManaged 两族 8 函数体级（任务③·全转录钉值）
+  f0 Detach（[esi]=0x6f964634 降级＋链摘除＋arg&1 门＋0x6f950b70 释放）｜f1 Notify+commit（call edi＋call [eax+0xc]＋and 0xfb）｜f2 Notify 无提交｜f3 SetIfChanged（ucomiss 3/9 分量＋or 8 脏旗）
+
+S3 快照区写方真身＝f3 族（+0xc0/+0x108 运行期写方通道定谳·勘误候选证据面）
+  向量版两站 {0x6f184d16 movq [ecx+0x1c], 0x6f184d22 mov [ecx+0x24]}｜矩阵版三站 {0x6f184cc0 movdqu [ecx+0x1c], 0x6f184cca movdqu [ecx+0x2c], 0x6f184cd6 mov [ecx+0x3c]}
+  勘误候选＝第 119 轮「slot1 vt 族抽查 0」漏 movq/movdqu 形；「+0x108 恒单位阵·覆写方字节级不存在」被三站推翻＝通道存在（SetIfChanged·运行期触发归他机）
+
+S4 FUN_6f7841e0＝拷贝体 thiscall 薄包装（任务④）
+  10 条 (ECX=dst,栈=src)→call FUN_6f784350→返 esi(this)；本机零引用（E8/E9＋imm32 双通道）
+
+S5 FUN_6f785920＝实例工厂 188 条全形（任务④·勘误候选配套）
+  双池 0x6fbee600/0x6fbee628（0x6f04d150·vt 0x6fa5d0b8/0x6fa5cf20）＋数据段 ctor FUN_6f781300＋九带计数求和＋[edi+0x28] esi×4 带＋索引表 [i]=i＋FUN_6f788b20 双容器拷贝＋FUN_6f780f50（CAnim ctor·vt 0x6fa5d018）
+  0x6f7781c0（CAnim::Reset）∉ callees＝在档 L28 语义段归属精化＝Reset 调用站在克隆工厂 FUN_6f785b30（勘误候选配套）
+
+S6 站 0x6f785b67 宿主＝FUN_6f785b30 克隆工厂（第 119 轮归属勘误候选成立）
+  64 条·门 test byte [edi+0x54],0x80＋vt 0x6fa5d038＋站 0x6f785b67 call 拷贝体＋0x6f7781c0（CAnim::Reset）站 0x6f785bd4
+  勘误候选＝第 119 轮「0x6f785b67∈FUN_6f785920」归属勘误成立（端点 0x6f785b2f）
+
+S7 带容器 resize/assign 封装两族 26 体全图（任务④·「四体」预估勘正）
+  封装族 13 体（enc410 44 条＋12 体 21-23 条＝旧基释放＋esi×4 重分配＋FUN_6f771a66 填充·分配器序列与拷贝体九带段 12 分配器全对称）＋薄壳族 13 体（各 13 条＝call 单分配器＋[edi+4]=esi）
+  enc410 E8 caller 恰 2 站 {0x6f783f0e∈FUN_6f783f00(12 条), 0x6f78436a∈FUN_6f784350}；enc480/thin920/thina60 零引用（双通道）＝「四体」预估勘正 26 体
+
+S8 邻域在档面对合（FUN_6f788b20/0x6f780f50/0x6f788210/0x6f788270）
+  FUN_6f788b20（容器拷贝·4 站 {工厂 0x6f78585f/0x6f78586a＋实例工厂 0x6f785a97/0x6f785aa5}）｜FUN_6f780f50（CAnim ctor·vt 0x6fa5d018·+0x48=1.0f·4 站）｜0x6f788210（33 条记录带遍历 [rec+0xb0] 门）｜0x6f788270（97 条数据段遍历·克隆编排）
+PASS 176/176
