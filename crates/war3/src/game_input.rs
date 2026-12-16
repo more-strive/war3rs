@@ -96,6 +96,9 @@ pub mod selection;
 pub mod selection_commit;
 /// 输入来源域与环记录/winit 归一化（E-0174 D7 × E-0117 ②④ × E-0094 ④）。
 pub mod source;
+/// 单位点击/订单确认音反馈纯核（E-0213 增补 R395⑤/R396①/R399/R398 消费，
+/// 2026-12-16 UNITACK-W）。
+pub mod unit_ack;
 /// winit 宿主输入适配面（render 门——winit 为 render feature 依赖；P1
 /// 客户端窗口输入面，2026-11-16：WindowEvent→InputRing 帧间采集）。
 #[cfg(feature = "render")]
