@@ -1,0 +1,9 @@
+probe_render_mtx12b_ev.py - RENDER-MTX12b-EV zero-bridge probe (w44 R137)
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S1 reserve variant 6f786ca0 68B/32insns ret 8: need=n+used, flag arg2 gates gran rounding; no direct refs
+S2 alloc 6f78a060 42B/19insns ret 8 (count,elemsize)->Storm#401 tag Interp.cpp line 0x7a; [hdr+8]=elemsize; slot 6f789940/950 twins E8 23/2; append 6f789700
+S3 builder band [6f788be0,6f788d40): 5 builders x0x40 (code 0x2e + 8bff + 4-entry table) sizes 6f788bf0:8/10 6f788c30:8/10 6f788c70:10/28 6f788cb0:10/28 6f788cf0:14/34
+S4 appender farm [6f784e70,6f7850b0): 9 bodies, write coverage == elemsize | 6f784e70:f6f786520/8 6f784ea0:f6f7865b0/10 6f784ee0:f6f786530/8 6f784f10:f6f7865c0/28 6f784f70:f6f786540/10 6f784fa0:f6f7865e0/28 6f785000:f6f786550/10 6f785030:f6f786600/34 6f785080:f6f786560/14
+S5 fetchers x9 baked elemsize + getters x5; generic slot reads [hdr+8]
+S6 stride-source closure: ctor->builder->(large,small) appenders->fetcher sizes | 0x6f780270->b0x6f788c30[8,10] 0x6f780370->b0x6f788c30[8,10] 0x6f780470->b0x6f788c70[10,28] 0x6f780570->b0x6f788c30[8,10] 0x6f780670->b0x6f788c30[8,10] 0x6f780770->b0x6f788cf0[14,34] 0x6f780870->b0x6f788cb0[10,28] 0x6f780970->b0x6f788cb0[10,28] 0x6f780a70->b0x6f788bf0[8,10] 0x6f780af0->b0x6f788bf0[8,10]
+PASS 342/342
