@@ -1,0 +1,34 @@
+[PASS] S0 Game.dll sha256 门 e04d1716603c075e…0c3a
+== S1 pow2 对齐工具函数族 ==
+[PASS] FUN_6f361a00 头 20B（pow2 形） @0x6f361a00
+[PASS] 域外臂 mov [ecx+0xc],0x40; mov eax,0x40 @0x6f361a29
+[PASS] ret 4 @0x6f361a26
+[PASS] 同构头 FUN_6f361a40 @0x6f361a40
+[PASS] 同构头 FUN_6f361a80 @0x6f361a80
+[PASS] 同构头 FUN_6f361ac0 @0x6f361ac0
+[PASS] 同构头 FUN_6f361b00 @0x6f361b00
+[PASS] 同构头 FUN_6f361b40 @0x6f361b40
+[PASS] 同构头 FUN_6f361b80 @0x6f361b80
+[PASS] 同构头 FUN_6f361bc0 @0x6f361bc0
+[PASS] 同构头 FUN_6f361c00 @0x6f361c00
+[PASS] 同构头 FUN_6f361c40 @0x6f361c40
+[PASS] 同构头 FUN_6f361c80 @0x6f361c80
+[PASS] 同构头 FUN_6f361cc0 @0x6f361cc0
+[PASS] FUN_6f361d00 异形头（628B） @0x6f361d00
+== S2 总控触发时机面 ==
+[PASS] 总控 FUN_6f3655d0 E8 caller 站数 = 1（恰 1＝自递归·零外部直调）
+[PASS] FUN_6f366950 E8 callers = 10（10 站·拾取/拖选域）
+[PASS] 站 0x6f364686 ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f364ca6 ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f367ec3 ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f36ef0d ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f372fa6 ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f37abb1 ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f37ad5b ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f37bf59 ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f37bfa8 ∈ 对局 UI/拾取域带
+[PASS] 站 0x6f3c37af ∈ 对局 UI/拾取域带
+
+SUMMARY PASS=28 FAIL=0 TOTAL=28
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-CMDBAR-EV4 零桥 capstone 探针（R425）

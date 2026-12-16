@@ -5623,3 +5623,11 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **验证**＝零桥探针 evidence/parsers/probe_e0333_cmdbar_ev3.py **53/53 PASS**＝--write 双跑＋--check 复跑同哈希 sha256 c60bc499c58aaab0a0d643932b983e8c8a2b38c49361c18bac4a9136995fa44c＝自检红两轮全自身钉值缺陷逐笔真字节修正＝「自检红先核自己钉值」先例续证＝纯取证零 crates（cargo 门不适用）＝行尾守恒（e0333/台账/tr-battle HEAD blob 纯 LF·BLOBFILE 自 fc21599e·显式 --base；探针/摘要/任务记录 LF）。
 - **账目**＝docs/evidence/e0333.md（增补 CMD-BAR-EV3）＋本节（同口径）＋docs/tracks/tr-battle.md（前沿行 R424 置顶·R423 降前序）＋探针/摘要两新件＋任务记录 .zcode/plans/battle-cmdbar-ev3-20261216.md 新件 LF＝工作件留 .local/battle-cmdband-ev/（recon11/blob 构造件）不入仓＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝他窗在途件零触碰零代修零卷入。
 - **沿留移交（R425 起）**＝①装配驱动终裁（总控 1403 条逐段＋0x361a00 handler 带逐函数语义＝下一转录批＋触发时机）②ctor 网格布局 FUN_6f0bb0f0(3,4) 形参序与锚面四常数语义③FUN_6f364d50 edi 类身份与 [esi+0x178] 域④[btn+0x190] 背针写方⑤R421 沿留③④/'Agho' 特例/R423 沿留②原样接转＝下一棒按台账末节沿留自任接续＝本刀落库即收班不自任接续。
+
+## R425（2026-12-16 BATTLE-CMDBAR-EV4＝R424 ③定性修正（0x40 步距族＝pow2 工具函数）＋总控触发时机面＝拾取/拖选按需刷新候选〔GLM-5.3-Flash·纯取证零码 零 REA job〔零桥 capstone 通道〕零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台；全量未跑〔多窗口令〕〕）
+
+- **开工对账**＝fetch 后 HEAD 9ce8bae3（R424 本会话前刀·origin 同点）＝台账末节现读 R424＝取号 R425 零撞号＝基准哈希探针 S0＝查库命中即引（R424 增补 CMD-BAR-EV3/E-0333 ⑤/E-0262 ⑥/CAM-EV3 ①）＝零新 raw 零新 E-ID（E-0333 增补 CMD-BAR-EV4）。
+- **定谳两件**＝①R424 ③「命令 handler 带」定性作废＝FUN_6f361a00 57B round-up-to-power-of-2 工具函数（头 20B/域外臂 11B/ret 4 全钉·band 12 同构头 8B＋FUN_6f361d00 628B 异形）＝0x40 步距族＝pow2 对齐工具族（总控 14 站＝容量/步距计算）②总控 FUN_6f3655d0 E8 caller 恰 1＝自递归（零外部直调）＋FUN_6f366950 E8 callers 恰 10 站全谱落对局 UI/拾取域带＝**总控＝拾取/拖选路径按需刷新候选**（R424「每帧编排体」修正）；「唯一调用方」接边形式＝勘误候选登记不翻原文。
+- **验证**＝probe_e0333_cmdbar_ev4.py **28/28 PASS**＝--write 双跑＋--check 复跑同哈希 sha256 6d03f7500c8ff7d4f69609af414a095cfd648d3cbdc327e04b53ab13b1f5fee1＝自检红一轮（同构头 6B→8B）逐笔修正＝纯取证零 crates＝行尾守恒（BLOBFILE 自 9ce8bae3·显式 --base）。
+- **账目**＝docs/evidence/e0333.md（增补 CMD-BAR-EV4）＋本节＋docs/tracks/tr-battle.md（前沿行 R425 置顶·R424 降前序）＋探针/摘要两新件＋任务记录 .zcode/plans/battle-cmdbar-ev4-20261216.md 新件 LF＝工作件留 .local/battle-cmdband-ev/ 不入仓＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝他窗在途件零触碰零卷入。
+- **沿留移交（R426 起）**＝①装配驱动主问＝总控 1403 条逐段转录＝专窗批（R411 未决⑤）②总控调用接边形式勘误候选③R424 沿留②③④/FUN_6f364d50 类身份/'Agho' 特例/R421③④ 原样接转＝下一棒按台账末节沿留自任接续＝本刀落库即收班不自任接续。
