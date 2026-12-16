@@ -14,7 +14,7 @@
 - **桥态自核**：`node D:/tools/rea-snapshots/rea-job.mjs --status`＝驱动未运行／Ghidra 桥冷／队列 40 ⇒ 零桥 capstone 通道零 REA job。
 - **本窗卡批**：调度侧观测（MTX12 任务记录与 R136 承接行所载）本窗 status=needs_attention·executionId=runtime_command_115·updatedAt 2026-12-16T21:04:14Z（05:04 本地）＝卡在一条待批准执行上（哈希/桥态自核或查库扫描两条之一，本窗无法分辨）；**07:16 本地续跑**（本窗 `date` 实测）。卡批期间（约 2 小时 12 分）任务面零落库。
 - **卡批期间落库（他窗）**：`082e4eb0`（06:09·RENDER-MTX12-EV·台账 R136·事实 73–76）＋订正笔 `a167ed52`（06:11）＋`16f8adc9`（06:34·RENDER-MTX12b-EV·台账 R137·事实 77–79）。
-- **07:16 续跑后**：fetch 后 HEAD＝origin/main＝`bbc6a815`（AUDIO-CALIST-EV）；台账末节现读第 137 轮；MTX12 窗 sess_debfbb8b＝status=idle·updatedAt 2026-12-16T22:36:18Z（06:36 本地）＝已收班。MTX12 提交说明与 R136 承接行明记其接棒的判死窗即本窗（sess_ec22cf4f），并已向本窗排入核转通知。
+- **07:16 续跑后**：fetch 后 HEAD＝origin/main＝`bbc6a815`（AUDIO-CALIST-EV）；台账末节现读第 137 轮；MTX12 窗 sess_debfbb8b＝status=idle·updatedAt 2026-12-16T22:36:18Z（06:36 本地）＝已收班。MTX12 提交说明与 R136 承接行明记其接棒的判死窗即本窗（sess_ec22cf4f），并已向本窗排入核转通知。续跑后首件即查库扫描，扫描命中 `probe_render_mtx12_ev.py`／e0302.md 第 1011 行以降新行才发现前移——**复活窗的开工基点快照是陈旧地图**，git 写操作前已重 fetch＋现读台账末节。
 
 ## 对账核转结果（任务面 vs 现库）
 
@@ -37,9 +37,14 @@
 - E-0302（`docs/evidence/e0302.md`）：事实 64–66（R133 绑定器族与轨挂载全图）／事实 70–72（R135 BIND 下游与浮点族同形、「步长」勘误）／事实 73–76（R136 轨挂载族体级）／事实 77–79（R137 数组助手与键数组体带）。零新 E-ID、零新 raw、零 REA job。
 - 语料只读盘面 `testdata/WarcraftIIIFrozenThrone/Game.dll`、`War3.exe` 字节（哈希见上）。
 
+## 自任接续评估（任务书收尾条款·07:22 本地现读）
+
+- R137 沿留移交五件中唯一不带「域窗／运行期他机／按需」标注的体级件＝②「0x6f775c90 出参体级＋0x6f776660 体级」。避让核（ListSessions＋盘面现读）＝**RENDER-MTX13-EV 窗 sess_bb0819b9 status=running**（updatedAt 2026-12-16T23:22:36Z＝07:22 本地·executionId=runtime_command_161），其未跟踪在途件 `evidence/parsers/probe_render_mtx13_ev.py`（07:20·55KB）与 `evidence/summaries/render-mtx13-ev.txt` 已引用 0x6f775c90／0x6f776660＝该件正被他窗在做 ⇒ **本窗不自任接续**，零触碰其件。
+- 余件①③④⑤均属任务书避雷④「不自取」类。⇒ 本窗无可独立闭合且无他窗在做的下一件＝收班。
+
 ## 未决项（R137 沿留移交原样，本窗零认领）
 
-①业务名域窗件（偏移谱域窗）＋24 体各轨业务名 ②0x6f775c90 出参体级＋0x6f776660 体级（自 R131 沿留②⑧原样携带） ③运行期件（他机顺延） ④按需/域窗件原样 ⑤按需件：`[头+8]` 全库写方普查、追加体农场前邻 reserve 族与帧带体（E-0282 域·不自取）。
+①业务名域窗件（偏移谱域窗）＋24 体各轨业务名 ②0x6f775c90 出参体级＋0x6f776660 体级（自 R131 沿留②⑧原样携带·**现由 RENDER-MTX13-EV 窗在做**） ③运行期件（他机顺延） ④按需/域窗件原样 ⑤按需件：`[头+8]` 全库写方普查、追加体农场前邻 reserve 族与帧带体（E-0282 域·不自取）。
 
 ## 实现范围（零行为改动）
 
