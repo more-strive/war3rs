@@ -410,3 +410,225 @@ pub fn jass_tokenize(name: &str) -> Vec<u32> {
         .map(|w| lookup_word(w, JASS_DEFAULT_TAG))
         .collect()
 }
+
+/// [0x6fbe_d144] AnimSub 挂接点/变体词表（R403 定谳①，27 项，登记序＝登记站升序；
+/// 登记体 FUN_6f6a74c0·extent [0x6f6a_74c0,0x6f6a_76f8)·id＝词去 bone_ 前缀后前 4 字符 BE 打包）。
+pub const ANIM_SUB_WORD_TABLE: [UnitWord; 27] = [
+    UnitWord {
+        word: "chest",
+        id: 0x6368_6573,
+        site: 0x6f6a_74d0,
+    },
+    UnitWord {
+        word: "feet",
+        id: 0x6665_6574,
+        site: 0x6f6a_74e5,
+    },
+    UnitWord {
+        word: "foot",
+        id: 0x666f_6f74,
+        site: 0x6f6a_74fa,
+    },
+    UnitWord {
+        word: "hand",
+        id: 0x6861_6e64,
+        site: 0x6f6a_750f,
+    },
+    UnitWord {
+        word: "head",
+        id: 0x6865_6164,
+        site: 0x6f6a_7524,
+    },
+    UnitWord {
+        word: "origin",
+        id: 0x6f72_6967,
+        site: 0x6f6a_7539,
+    },
+    UnitWord {
+        word: "overhead",
+        id: 0x6f76_6572,
+        site: 0x6f6a_754e,
+    },
+    UnitWord {
+        word: "sprite",
+        id: 0x7370_7269,
+        site: 0x6f6a_7563,
+    },
+    UnitWord {
+        word: "weapon",
+        id: 0x7765_6170,
+        site: 0x6f6a_7578,
+    },
+    UnitWord {
+        word: "alternate",
+        id: 0x616c_7465,
+        site: 0x6f6a_758d,
+    },
+    UnitWord {
+        word: "left",
+        id: 0x6c65_6674,
+        site: 0x6f6a_75a2,
+    },
+    UnitWord {
+        word: "right",
+        id: 0x7269_6768,
+        site: 0x6f6a_75b7,
+    },
+    UnitWord {
+        word: "mount",
+        id: 0x6d6f_756e,
+        site: 0x6f6a_75cc,
+    },
+    UnitWord {
+        word: "rear",
+        id: 0x7265_6172,
+        site: 0x6f6a_75e1,
+    },
+    UnitWord {
+        word: "smart",
+        id: 0x736d_6172,
+        site: 0x6f6a_75f6,
+    },
+    UnitWord {
+        word: "first",
+        id: 0x6669_7273,
+        site: 0x6f6a_760b,
+    },
+    UnitWord {
+        word: "second",
+        id: 0x7365_636f,
+        site: 0x6f6a_7620,
+    },
+    UnitWord {
+        word: "third",
+        id: 0x7468_6972,
+        site: 0x6f6a_7635,
+    },
+    UnitWord {
+        word: "fourth",
+        id: 0x666f_7572,
+        site: 0x6f6a_764a,
+    },
+    UnitWord {
+        word: "fifth",
+        id: 0x6669_6674,
+        site: 0x6f6a_765f,
+    },
+    UnitWord {
+        word: "sixth",
+        id: 0x7369_7874,
+        site: 0x6f6a_7674,
+    },
+    UnitWord {
+        word: "small",
+        id: 0x736d_616c,
+        site: 0x6f6a_7689,
+    },
+    UnitWord {
+        word: "medium",
+        id: 0x6d65_6469,
+        site: 0x6f6a_769e,
+    },
+    UnitWord {
+        word: "large",
+        id: 0x6c61_7267,
+        site: 0x6f6a_76b3,
+    },
+    UnitWord {
+        word: "gold",
+        id: 0x676f_6c64,
+        site: 0x6f6a_76c8,
+    },
+    UnitWord {
+        word: "rallypoint",
+        id: 0x7261_6c6c,
+        site: 0x6f6a_76dd,
+    },
+    UnitWord {
+        word: "eattree",
+        id: 0x6561_7474,
+        site: 0x6f6a_76f2,
+    },
+];
+
+/// [0x6fbe_d140] AnimKind bone_ 骨骼变体词表（R403 定谳①，10 项，登记序＝登记站升序；
+/// 登记体 FUN_6f6a73e0·extent [0x6f6a_73e0,0x6f6a_74b3)·id＝词去 bone_ 前缀后前 4 字符 BE 打包）。
+pub const ANIM_KIND_WORD_TABLE: [UnitWord; 10] = [
+    UnitWord {
+        word: "bone_chest",
+        id: 0x6368_6573,
+        site: 0x6f6a_73f0,
+    },
+    UnitWord {
+        word: "bone_foot",
+        id: 0x666f_6f74,
+        site: 0x6f6a_7405,
+    },
+    UnitWord {
+        word: "bone_hand",
+        id: 0x6861_6e64,
+        site: 0x6f6a_741a,
+    },
+    UnitWord {
+        word: "bone_head",
+        id: 0x6865_6164,
+        site: 0x6f6a_742f,
+    },
+    UnitWord {
+        word: "bone_turret",
+        id: 0x7475_7272,
+        site: 0x6f6a_7444,
+    },
+    UnitWord {
+        word: "alternate",
+        id: 0x616c_7465,
+        site: 0x6f6a_7459,
+    },
+    UnitWord {
+        word: "left",
+        id: 0x6c65_6674,
+        site: 0x6f6a_746e,
+    },
+    UnitWord {
+        word: "right",
+        id: 0x7269_6768,
+        site: 0x6f6a_7483,
+    },
+    UnitWord {
+        word: "mount",
+        id: 0x6d6f_756e,
+        site: 0x6f6a_7498,
+    },
+    UnitWord {
+        word: "smart",
+        id: 0x736d_6172,
+        site: 0x6f6a_74ad,
+    },
+];
+
+/// [0x6fbe_d144] 词表槽（登记体各站 `mov ecx,[0x6fbe_d144]`；取用体 `FUN_6f6a7760`）。
+pub const ANIM_SUB_WORD_TABLE_SLOT: u32 = 0x6fbe_d144;
+/// [0x6fbe_d144] 词表登记体入口（`FUN_6f6a74c0`，extent 27 项）。
+pub const ANIM_SUB_WORD_TABLE_BODY: u32 = 0x6f6a_74c0;
+/// [0x6fbe_d140] 词表槽（登记体各站 `mov ecx,[0x6fbe_d140]`；取用体 `FUN_6f6a7730`）。
+pub const ANIM_KIND_WORD_TABLE_SLOT: u32 = 0x6fbe_d140;
+/// [0x6fbe_d140] 词表登记体入口（`FUN_6f6a73e0`，extent 10 项）。
+pub const ANIM_KIND_WORD_TABLE_BODY: u32 = 0x6f6a_73e0;
+/// 三件套族第三槽（既有 64 项标签词表 `WORD_TABLE_SLOT` 是 [0x6fbe_d148]）。
+pub const ANIM_WORD_TABLE_FAMILY_SLOTS: [u32; 3] = [0x6fbe_d140, 0x6fbe_d144, 0x6fbe_d148];
+
+/// 两新词表查词（整串、大小写不敏感；表外返 `None`）。
+pub fn lookup_anim_sub_word(word: &str) -> Option<u32> {
+    ANIM_SUB_WORD_TABLE
+        .iter()
+        .find(|w| w.word.eq_ignore_ascii_case(word))
+        .map(|w| w.id)
+}
+
+/// AnimKind bone_ 词表查词（整串、大小写不敏感；表外返 `None`）。
+pub fn lookup_anim_kind_word(word: &str) -> Option<u32> {
+    ANIM_KIND_WORD_TABLE
+        .iter()
+        .find(|w| w.word.eq_ignore_ascii_case(word))
+        .map(|w| w.id)
+}
