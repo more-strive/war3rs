@@ -1,0 +1,5 @@
+menu-tailsweep-ev2 probe summary
+game_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+asserts=78/78 PASS
+fact=Z1 FUN_6f2822d0 count-compare eax = predicate boolean return (0 on this path) = count==0 empty-band test; game-type arg==0 -> body exits with no clearing
+fact=Z2 FUN_6f2872a0 full form 447B: cap==1&rows==2 dword0 fixup swap; bit0 first-record band copy via 6f281ea0->6f282ea0 (9B stride, src[+2]==2 gate); per-record apply family 64c0/6670/6030/6260/6190

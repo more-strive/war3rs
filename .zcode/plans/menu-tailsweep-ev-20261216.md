@@ -37,3 +37,27 @@ menu 台账 R438 沿留移交（R439 起）第一未闭件＝e0287 域「行帧 
 - fetch 后 HEAD 08ed6afe→班中 battle/render 域多笔先落（55c4889d/60121ae6/5130259e/fc21599e/9ce8bae3/bfbda30e）——diff 实证零触本窗四档；台账真身末节现读 R438 顺延取号 R439 零撞号。
 - 前窗 PREFS-ROWFRAME-EV（sess_50ace54e）ListSessions 多路搜索未命中＝第 2 次续棒上限老化卸出，无复活撞车；其产出（R437/R438）均在库。
 - 本机零 War3.exe 启动/attach/运行期探针；零视觉判读；零 unicorn/执行台。
+
+## 续跑令收口（2026-12-16 深夜·R440 刀）
+
+### 对账裁定（调度续跑令）
+
+- 调度令前提「本机该面未见落库提交·他机同名刀 MENU-TAILSWEEP-EV 已落库 c20c75b9」＝快照竞速误判：**c20c75b9 即本窗（本机会话）R439 刀**——commit 时刻 2026-12-16 22:09:34 +0800、七文件（e0287 增补 Y／e0059 增补／台账 R439 节／tr-prefs R439 前沿行／探针 probe_menu_tailsweep_ev.py／摘要 menu-tailsweep-ev.txt／本任务记录）全为本会话产出，与调度所述「R439·R438 沿留①行帧 slot7 业务名闭合＋勘误候选⑭⑮成立＋E-0059 未决③顺带闭合」逐项一致＝**零重复落库**（「idle 无落库」快照撞落库瞬间形态·重发无害由窗口现读自消化）。
+- fetch 现读＝origin/main=bb61b0de（班中 worldrender R129/R130·battle R426–R428 多笔先落·均零触本窗三档）；台账真身末节现读 R439（本窗刀）在库·沿留②未被消费。
+
+### 续跑刀（R440＝R439 沿留②＝R425 沿留③④闭合·e0287 增补 Z）
+
+- **Z1（R425 沿留④闭）**＝FUN_6f2822d0 [0x6f2822d0,0x6f282325) 85B 全形：站 0x6f2822e5 `cmp [esi+0x1c],eax` 的 **eax＝谓词 FUN_6f282b20 布尔返回值（该支恒 0）⇒count==0 空带判**；谓词链＝FUN_6f282b20 11B＝call FUN_6f2820b0（`mov eax,[ecx+0xc]` 读对局型）→neg/sbb/inc＝布尔化(==0)⇒**对局型 arg==0→整体直退零清空**；空带跳过 Ordinal_402 释放与三清 {+0x18/+0x1c/+0x20}·恒清 [+0x24]/[+0x29 cap]。
+- **Z2（R425 沿留③闭）**＝FUN_6f2872a0 [0x6f2872a0,0x6f28745f) 447B 175 条全形＝**CTeamSetup 记录块→NGS 9B 槽带整带应用体**：cap==1∧记录数==2 前奏＝bit1 记录 dword0==0 时 record[0]/record[bit1] 首 dword 互换（带序号借用修正）；bit0 首记录 dword0→FUN_6f281ea0(0,dword0)→**FUN_6f282ea0＝9B 带记录复制原语**（base+idx*9 步距·src[+2]==2 状态门）；team 1..11 FUN_6f2864c0(1,0,1,team) 重置形；首空闲 team 扫描；逐记录申请族 {6f2864c0/6f286670(team 或 0xc 哨兵)/6f286030/6f286260/6f286190}＝**五原语全对合 E-0321 消费注记四**；记录域图 {+0 带序号/+4 team/+8 race/+0xc team 判定/+0x10 handicap/+0x14 flags/+0x18}·bit0/bit1 业务名沿留。
+
+### 验证结果（R440 刀）
+
+- 探针 evidence/parsers/probe_menu_tailsweep_ev2.py：**78/78 PASS**（--write 双跑＋--check 复跑同文本；摘要 evidence/summaries/menu-tailsweep-ev2.txt sha256 fe66f559bce778ba38e8ab51292a89ed9bb1f640b95648453b4f66d5ea3ed8b0）。自检红一轮 2 笔全自身钉值缺陷（reset_push 读长 12B 应 9B／wrap call 站址 0x6f281eab 误写 EA8）逐笔真字节修正。
+- 纯取证零 crates（cargo 门不适用）；**全量未跑（多窗口令）**；evidence_index_format 未跑（EVIDENCE.md/TRACKS.md 索引 token 归收班窗零触碰）。
+
+### 未决项（R441 起）
+
+- CTeamSetup 记录块生产方（[this+0x120] 0x120 步长记录谁写·bit0/bit1 旗业务名·[rec+0x18] 域名·cap==1 的带容量生产条件）＝槽带域按需。
+- FUN_6f282ea0 尾段（9 字节拷贝环全形·FUN_6f282ae0/FUN_6f281ba0 门体）＝带域按需。
+- FUN_6f2872a0 caller 谱＝应用触发语境（按需）。
+- R439 沿留③④（R425 沿留⑥⑦⑧⑨接转链／0x6fbb9d90·94 通道身份）原样接转。
