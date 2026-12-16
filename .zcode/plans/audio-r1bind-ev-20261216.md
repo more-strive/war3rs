@@ -80,3 +80,10 @@ file 列→模型缓存链）＝挂接链深内业按需；③尾邻体三常量
 - evidence/summaries/e0281-r1bind-ev.txt（新件 LF·36 行）
 - .zcode/plans/audio-r1bind-ev-20261216.md（本记录·新件 LF）
 - 工作件留 .local/audio-r1bind-ev/（recon1–3 脚本/输出/blob 件/增量件）不入仓。
+
+## 续棒轮 62（2026-12-16·AUDIO-R1BIND2-EV·消费轮 61 沿留①②）
+目标：R1 挂接域余面＝FUN_6f6b5890/FUN_6f6bb630 两建精灵宿主体级＋FUN_6f1850d0 体级＋desc+0x20 填充源。
+定谳四件（详见 e0281.md E0281-R1BIND2-EV 节·事实⑨–⑫）：FUN_6f6b5890 弹道请求装配体（221B；FUN_6f6a0d80 建弹道精灵＋'+agl' 门 Agile 借出＋FUN_6f18ecb0(0x6f6b7cf0) 回调登记；caller 恰 3）；FUN_6f6bb630 弹道重铸体（468B ret 0x1c SEH；栈组 desc→FUN_6f6a0d80→FUN_6f184f00→FUN_6f6bc120；caller 恰 2）⇒FUN_6f6a0d80 三宿主全图闭（单位创建/弹道装配/弹道重铸）；FUN_6f1850d0 双池精灵工厂（218B；ECX 仅池分支键·非零池 0x6fbe3d88/TD 0x6f964830/vt 0x6f96485c/FUN_6f180800，零池 0x6fbe3d9c/TD 0x6f964948/vt 0x6f9648d4/FUN_6f180770＝e0149 CSpriteMini_ join；模型绑定=desc+0x2c/0x30 句柄对→FUN_6f050d00→FUN_6f33def0 链＝沿留；caller 33 站 26 容器）；块+0x20 源链闭＝FUN_6f638010 块 ctor [块+0x20]=1 缺省＋FUN_6f65aea0 写站谱零 +0x20（ebx 单次 +0xa0·站 0x6f65b221 实为块+0xc0）＋FUN_6f65a140 补写零⇒创建路恒走非零池·CSpriteMini_ 支不可达；块 ctor caller 恰 8（创建/morph/re-init/AI 四域）；块+0x1c 源=FUN_6f64c5f0（node+0x218）。
+验证（实际输出）：探针 evidence/parsers/probe_e0281_r1bind2_ev.py --write 双跑＋--check 双跑同哈希 sha256 b200c3d7d94b764e49e3a54c543eaebb33b282d812dc9b7f4f78aafae15ec075（62/62；--check 口径 63 含 summary_hash 检；摘要 evidence/summaries/e0281-r1bind2-ev.txt 21 行纯 LF）；自检红一轮 1 笔（SEH handler push imm32 操作数址 0x6f6bb636 误钉 0x6f6bb635）真字节修正。全量未跑〔多窗口令·纯取证零 crates〕。
+账目：e0281.md 增补 E0281-R1BIND2-EV 节（327→336 行）＋audio 台账轮 62 节（554→562）＋tr-audio 前沿行（11 行守恒）＋探针/摘要两新件＋本记录追节；BLOBFILE 显式 --base；零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 unicorn/执行台、零 crates。
+沿留移交（轮 63 起）：①FUN_6f33def0 体级＋desc+0x2c/0x30 句柄对业务名＝挂接域②FUN_6f184f00 体级＝精灵域③FUN_6f6b5970/6f6b5a40 体级＝弹道域④FUN_6f6b7cf0 回调体⑤FUN_6f6b8a40 体级⑥块+0x20/0x1c 语义正名＝记录域按需⑦勘误候选三件＝归属窗⑧轮 61 沿留③⑤⑥与轮 60 沿留接转。

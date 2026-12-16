@@ -1,0 +1,21 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 FUN_6f6b5890 弹道请求装配体 ==
+  221B [0x6f6b5890,0x6f6b596d) ret 4＝OK；站 0x6f6b589b FUN_6f6a0d80(this,edi) 建弹道精灵＝OK；'+agl'（0x2b61676c）门@b8→[x+0x14/0x18]→[this+0x2c/0x30]（败→−1/−1）＝OK
+  FUN_6f186f80(精灵,7,1)@947＋FUN_6f18ecb0(0x6f6b7cf0,this,1)@962 回调登记＝OK；E8 caller 恰 3 {0x6f6b57df∈FUN_6f6b57d0（点发射·e0250 join）/0x6f6b597e∈FUN_6f6b5970/0x6f6b5a4e∈FUN_6f6b5a40}＝OK
+== S2 FUN_6f6bb630 弹道重铸体 ==
+  468B [0x6f6bb630,0x6f6bb804) ret 0x1c·SEH handler 0x6f9302bb＝OK；栈组 desc 块→站 0x6f6bb785 FUN_6f6a0d80(this,&栈块) 建 [this+0x28]＝OK
+  FUN_6f186f80(7,1)@794＋FUN_6f184f00(精灵,0,0)@7ac＋FUN_6f6bc120(this,[arg5])@7dc＝OK；caller 恰 2 {E9 0x6f6bb3e4∈FUN_6f6bb3e0/E8 0x6f6bb437∈FUN_6f6bb3f0}＝OK
+== S3 FUN_6f1850d0 双池精灵工厂 ==
+  218B [0x6f1850d0,0x6f1851aa) ret＝OK；ECX≠0→FUN_6f04d150(池 0x6fbe3d88,0,TD 0x6f964830)@108→FUN_6f180800 ctor@122→[esi]=vt 0x6f96485c@127＝OK
+  ECX==0→池 0x6fbe3d9c/TD 0x6f964948@158/15f/FUN_6f180770 ctor@171（e0149 CSpriteMini_ join）/vt 0x6f9648d4@17b＝OK；FUN_6f04f1c0 类型标签@143/183＋败→返 0@198＝OK
+  E8 caller 恰 33 站 26 容器＝OK·含 FUN_6f6a0d80（创建路）与 FUN_6f6a0f60（换模型路）两站＝OK（e0129/e0124/e0297 join 容器在档复现）
+== S4 FUN_6f638010 块 ctor＝[块+0x20]=1 缺省 ==
+  216B [0x6f638010,0x6f6380e8)＝OK；[块+0x20]=1 缺省@4b（c7 46 20 01000000）＝OK；+0x14=0@36/+0x1c=(float)[0x6fa4a5d4] cvtdq2ps@40-63/+0x24←[0x6fa49f1c]@93＝OK
+  +0x2c 句柄对象 {vt 0x6f952f7c,0,0}@6f＋FUN_6f051310(0) 释放臂@89＝OK；caller 恰 8 {FUN_6f637f10/FUN_6f6394e0/FUN_6f63a040（re-init 族）/FUN_6f644b50/FUN_6f653220（morph）/FUN_6f65a140（创建）/FUN_6f6a3650/FUN_6f8a7ea0（AI 域）}＝OK
+== S5 FUN_6f65aea0 写站谱＝块+0x20 零写 ==
+  1086B [0x6f65aea0,0x6f65b2de) 338 条＝OK；ebx 单次 +0xa0 变迁@139＝OK；有效块偏移写站谱（+0x10/14/1c/28/3c..60/150..198）零 +0x20 站＝OK（0x6f65b221 站 ebxΔ+0xa0 后＝块+0xc0＝D 段天真扫勘正）
+  块+0x1c 唯一写站 0x6f65b129 fstp←FUN_6f64c5f0(记录)@11f＝OK（e0340 ② node+0x218 列 join＝FUN_6f6a0d80 旗门比较值源）；块+0x184/0x188 fstp 两站@ad/bc（e0336 L411 join）＝OK
+== S6 FUN_6f65a140 创建体＋vt+0x1ac 站序＝块+0x20 零补写 ==
+  1022B [0x6f65a140,0x6f65a53e) 275 条＝OK；FUN_6f638010(块)@19d＋FUN_6f65aea0(装载)@1d2＝OK；[ebp−0x1bc]（块+0x20）补写站零＝OK
+  vt+0x1ac 站序（push [ebp+0x1c]@3ac→lea &块@3b1→push [ebp+0x18]@3b7→push &块@3ba→push 记录@3bb→mov ecx,ebx@3bc→call [eax+0x1ac]@3be）＝OK（e0336 L127 四栈参站序字节复证）
