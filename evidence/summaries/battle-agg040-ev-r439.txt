@@ -1,0 +1,36 @@
+BATTLE-AGG040-EV（battle 台账 R439）＝R438 沿留②④清账＝FUN_6f276040 体级＋FUN_6f37ced0 体级＋查询类/聚合族族谱机械表
+[PASS] S0 基准哈希 = e04d1716603c075e…
+
+── S1 FUN_6f276040 全形（逐站平铺）──
+[PASS] S1 体=[0x6f276040,0x6f2760cf) 143B/51 条·尾 c20c00·SEH 0x6f8cd548·E8 站 3＝02d→6f359d40 054→6f680540 074→6f358930
+[PASS] S1 FUN_6f276040＝[this+0x1f4] 直读形聚合体·闭包 Unit_CanIssueImm@0x6f680540（能力虚槽 153·站 0x6f276094·三 push {arg3,arg2,arg1}）·ret 0xc；caller 恰 4 站＝0x6f375f6b∈FUN_6f375ea0／0x6f3779ef∈FUN_6f377960／0x6f377af0∈FUN_6f377a50／0x6f37ceeb∈FUN_6f37ced0；E9/imm32 零
+
+── S2 FUN_6f37ced0 全形（逐站平铺）──
+[PASS] S2 体=[0x6f37ced0,0x6f37cef4) 36B/13 条·尾 c21000·无 SEH·E8 站 2＝012→6f276490 01b→6f276040
+[PASS] S2 FUN_6f37ced0＝选择薄壳（cmp [ebp+0x14],0→三 push→selector==0→FUN_6f276040／≠0→FUN_6f276490·ret 0x10）＝**静态零引用体**（E8/E9/imm32 三通道全零）；邻体 FUN_6f37cf00 [0x6f37cf00,0x6f37cf27) 39B/14 条 ret 0x14（[ebp+0x18]→{740,2b0}）E8 恰 3 站复钉
+
+── S3 族谱机械表＝聚合体 14 体（七闭包×二源槽形）＋选择薄壳 7 体 ──
+  AGG 0x6f276040 [0x6f276040,0x6f2760cf) 143B/51 条·ret 0xc·SEH 0x6f8cd548·源 [this+0x1f4] 直读·闭包 0x6f680540（能力虚槽 153）@0x6f276094·闭包前连 push 3
+  AGG 0x6f2760d0 [0x6f2760d0,0x6f276165) 149B/53 条·ret 0x14·SEH 0x6f8cd578·源 [this+0x1f4] 直读·闭包 0x6f680620（能力虚槽 151）@0x6f27612a·闭包前连 push 5
+  AGG 0x6f276170 [0x6f276170,0x6f276208) 152B/54 条·ret 0x18·SEH 0x6f8cd5a8·源 [this+0x1f4] 直读·闭包 0x6f6806d0（能力虚槽 149）@0x6f2761cd·闭包前连 push 6
+  AGG 0x6f276210 [0x6f276210,0x6f2762a5) 149B/53 条·ret 0x14·SEH 0x6f8cd5d8·源 [this+0x1f4] 直读·闭包 0x6f680780（能力虚槽 150）@0x6f27626a·闭包前连 push 5
+  AGG 0x6f2762b0 [0x6f2762b0,0x6f276342) 146B/52 条·ret 0x10·SEH 0x6f8cd608·源 [this+0x1f4] 直读·闭包 0x6f680830（能力虚槽 152）@0x6f276307·闭包前连 push 4
+  AGG 0x6f276350 [0x6f276350,0x6f2763e2) 146B/52 条·ret 0x10·SEH 0x6f8cd638·源 [this+0x1f4] 直读·闭包 0x6f680900（能力虚槽 148）@0x6f2763a7·闭包前连 push 4
+  AGG 0x6f2763f0 [0x6f2763f0,0x6f276485) 149B/53 条·ret 0x14·SEH 0x6f8cd668·源 [this+0x1f4] 直读·闭包 0x6f6809d0（能力虚槽 147）@0x6f27644a·闭包前连 push 5
+  AGG 0x6f276490 [0x6f276490,0x6f27652b) 155B/54 条·ret 0xc·SEH 0x6f8cd698·源 [[this+0x20c] guard·闭包 0x6f680540（能力虚槽 153）@0x6f2764f0·闭包前连 push 3
+  AGG 0x6f276530 [0x6f276530,0x6f2765d1) 161B/56 条·ret 0x14·SEH 0x6f8cd6c8·源 [[this+0x20c] guard·闭包 0x6f680620（能力虚槽 151）@0x6f276596·闭包前连 push 5
+  AGG 0x6f2765e0 [0x6f2765e0,0x6f276684) 164B/57 条·ret 0x18·SEH 0x6f8cd6f8·源 [[this+0x20c] guard·闭包 0x6f6806d0（能力虚槽 149）@0x6f276649·闭包前连 push 6
+  AGG 0x6f276690 [0x6f276690,0x6f276731) 161B/56 条·ret 0x14·SEH 0x6f8cd728·源 [[this+0x20c] guard·闭包 0x6f680780（能力虚槽 150）@0x6f2766f6·闭包前连 push 5
+  AGG 0x6f276740 [0x6f276740,0x6f2767de) 158B/55 条·ret 0x10·SEH 0x6f8cd758·源 [[this+0x20c] guard·闭包 0x6f680830（能力虚槽 152）@0x6f2767a3·闭包前连 push 4
+  AGG 0x6f2767e0 [0x6f2767e0,0x6f27687e) 158B/55 条·ret 0x10·SEH 0x6f8cd788·源 [[this+0x20c] guard·闭包 0x6f680900（能力虚槽 148）@0x6f276843·闭包前连 push 4
+  AGG 0x6f276880 [0x6f276880,0x6f276921) 161B/56 条·ret 0x14·SEH 0x6f8cd7b8·源 [[this+0x20c] guard·闭包 0x6f6809d0（能力虚槽 147）@0x6f2768e6·闭包前连 push 5
+  SHELL 0x6f37ced0 [0x6f37ced0,0x6f37cef4) 36B/13 条·ret 0x10·cmp [ebp+0x14],0→零支 0x6f276040／非零支 0x6f276490·sha256 97c8933013533d19…
+  SHELL 0x6f3bee50 [0x6f3bee50,0x6f3bee7a) 42B/15 条·ret 0x18·cmp [ebp+0x1c],0→零支 0x6f2760d0／非零支 0x6f276530·sha256 0720fcf035c8e16f…
+  SHELL 0x6f3bee80 [0x6f3bee80,0x6f3beead) 45B/16 条·ret 0x1c·cmp [ebp+0x20],0→零支 0x6f276170／非零支 0x6f2765e0·sha256 900f3b8cb10a171f…
+  SHELL 0x6f3beeb0 [0x6f3beeb0,0x6f3beeda) 42B/15 条·ret 0x18·cmp [ebp+0x1c],0→零支 0x6f276210／非零支 0x6f276690·sha256 a7cf4ec73c0e47f7…
+  SHELL 0x6f3beee0 [0x6f3beee0,0x6f3bef07) 39B/14 条·ret 0x14·cmp [ebp+0x18],0→零支 0x6f276350／非零支 0x6f2767e0·sha256 7db24a88157656dd…
+  SHELL 0x6f3bef10 [0x6f3bef10,0x6f3bef46) 54B/19 条·ret 0x18·cmp [ebp+0x1c],0→零支 0x6f276350／非零支 0x6f276880·sha256 cc6d8ef07b67f872…
+  SHELL 0x6f37cf00 [0x6f37cf00,0x6f37cf27) 39B/14 条·ret 0x14·cmp [ebp+0x18],0→零支 0x6f2762b0／非零支 0x6f276740·sha256 e7c9037d3fb6e11e…
+[PASS] S3 族谱＝153:{040,490}／151:{0d0,530}／149:{170,5e0}／150:{210,690}／152:{2b0,740}／148:{350,7e0}／147:{3f0,880}；SEH 带 14 帧；薄壳七体六孪生一混对（FUN_6f3bef10{350,880}）
+
+总计：142 PASS / 0 FAIL
