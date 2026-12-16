@@ -1,0 +1,81 @@
+[PASS] P0 game_dll_sha256  e04d1716603c075e
+
+## Q1 构造期清零（CListBoxWar3 ctor FUN_6f288a90 三旗连清带）
+[PASS] q1_ctor_+0x210]=0  0x6f288b05 = [+0x210]=0（c7861002000000000000）
+[PASS] q1_ctor_+0x214]=0  0x6f288b0f = [+0x214]=0（c7861402000000000000）
+[PASS] q1_ctor_+0x218]=0  0x6f288b19 = [+0x218]=0（c7861802000000000000）
+[PASS] q1_cmaplist_ctor_chain  CMapList ctor 0x6f288bc0 站 0x6f288bf0 call 0x6f288a90（e89bfeffff）＝初始化沿承
+
+## Q2 slot-71 FUN_6f28e690 门站＋尾清站（字节钉）
+[PASS] q2_xor eax,eax_0x6f28e873  0x6f28e873 = xor eax,eax（cmp 参 0 源）
+[PASS] q2_test ebx,ebx_0x6f28e883  0x6f28e883 = test ebx,ebx（bVar3＝本 pass 可见性切换旗）
+[PASS] q2_jne 0x6f28e88f_0x6f28e885  0x6f28e885 = jne 0x6f28e88f
+[PASS] q2_cmp [esi+0x218],eax_0x6f28e887  0x6f28e887 = cmp [esi+0x218],eax（宽度参重算门·读站一）
+[PASS] q2_je 0x6f28e8e8_0x6f28e88d  0x6f28e88d = je 0x6f28e8e8（旗 0∧无切换→跳过重算）
+[PASS] q2_cmp [ebp-4],0_0x6f28e937  0x6f28e937 = cmp [ebp-4],0（local_8 门）
+[PASS] q2_jne 0x6f28e946_0x6f28e93b  0x6f28e93b = jne 0x6f28e946
+[PASS] q2_cmp [esi+0x218],0_0x6f28e93d  0x6f28e93d = cmp [esi+0x218],0（逐行 SetWidth 门·读站二）
+[PASS] q2_je 0x6f28e96d_0x6f28e944  0x6f28e944 = je 0x6f28e96d（旗 0∧local_8=0→跳过 SetWidth）
+[PASS] q2_call FUN_6f0bd960 SetWidth_0x6f28e968  0x6f28e968 = call FUN_6f0bd960 SetWidth
+[PASS] q2_[+0x218]=0_0x6f28e9cd  0x6f28e9cd = [+0x218]=0（尾清·消费即清）
+[PASS] q2_ret_0x6f28e9dc  0x6f28e9dc = ret
+
+## Q3 slot94 全清 FUN_6f29ab20（+0x210/+0x218 成对置 1·16/16 表覆盖）
+[PASS] q3_slot94_pair_210  0x6f29ab95 [+0x210]=1（c7861002000001000000）
+[PASS] q3_slot94_pair_218  0x6f29ab9f [+0x218]=1（c7861802000001000000·E-0122 字段面站级补钉）
+[PASS] q3_slot94_ret  0x6f29aba9 pop esi; ret
+[PASS] q3_slot94_installs_14  FUN_6f29ab20 .rdata 安装＝14 表（vt+0x178；余两表走 wrapper）
+[PASS] q3_wrapper_0x6f29ab00  0x6f29ab00 头 15B＝push esi; mov esi,ecx; push 1; [esi+0x240]=0
+[PASS] q3_wrapper_0x6f29abb0  0x6f29abb0 头 15B＝push esi; mov esi,ecx; push 1; [esi+0x240]=0
+[PASS] q3_wrapper_cc_jmp  CCheckListBox wrapper 尾 jmp 0x6f29ab20（基体）
+[PASS] q3_wrapper_cpb_jmp  CMapPreferenceBox wrapper 尾 jmp 0x6f29ab20（基体）＝16/16 覆盖闭合
+
+## Q4 slot76 虚 setter FUN_6f28ec50（纯虚槽 API 面·静态零调用）
+[PASS] q4_slot76_body  体级 16B＝mov eax,[ebp+8]; mov [ecx+0x218],eax; pop ebp; ret 4
+[PASS] q4_slot76_e8e9_zero  E8/E9 直调＝0 站（通道 A·负结论）
+[PASS] q4_slot76_refs16  全映像 dword 引用＝16 全 .rdata＝vt+0x130 安装（通道 B·负结论）
+[PASS] q4_slot76_rtti_16  16 表 RTTI 全解码＝列表族 16 类（CListBoxWar3…CMultiboardList）同装同值缺省体
+[PASS] q4_vcall130_total  call/jmp [reg+0x130] 全 .text＝118 站
+[PASS] q4_vcall130_bodies_cross  bodies --vcall 0x130＝118 站逐站同集互证＝118
+[PASS] q4_vcall130_glue_zero  glue 带 [0x6f287000,0x6f300000) 站数＝0（通道 C·负结论）＝纯虚槽面静态零调用
+
+## Q5 全 .text disp32 0x218 写站普查（bodies --fieldscan 权威口径）
+[PASS] q5_fieldscan_total  [+0x218] 写站全 .text＝68 站
+[PASS] q5_listcore_six  列表族核带 [0x6f288a90,0x6f2a0000) 恰 6 函数 6 站＝列表族 4 站＋异类 2 站（0x6f28f170/0x6f2902c0）
+    fn=0x6f288a90  0x6f288b19: mov    dword ptr [esi + 0x218], 0  [W]
+    fn=0x6f28e690  0x6f28e9cd: mov    dword ptr [esi + 0x218], 0  [W]
+    fn=0x6f28ec50  0x6f28ec56: mov    dword ptr [ecx + 0x218], eax  [W]
+    fn=0x6f28f170  0x6f28f237: mov    dword ptr [esi + 0x218], eax  [W]
+    fn=0x6f2902c0  0x6f29039e: mov    dword ptr [esi + 0x218], eax  [W]
+    fn=0x6f29ab20  0x6f29ab9f: mov    dword ptr [esi + 0x218], 1  [W]
+[PASS] q5_band_split  域段分布＝引擎带 0x6f001-0x6f200 11／网络命令带 0x6f20-0x6f287 12／glue 带 0x6f287-0x6f300 18／World/JASS/网络带 0x6f30-0x6fa0 27（glue 带 18＝列表族核 6＋装配/SS/script/装载存档异类 12 照录）
+    glue 带 12 照录站＝fn 0x6f2a5f30/0x6f2a62e0/0x6f2a70c0/0x6f2a8440（装配·SS 域）/0x6f2b8da0/0x6f2b92c0/0x6f2b9d60/0x6f2baa70/0x6f2bcd60（script·jass 域）/0x6f2d7060（装载域）/0x6f2f1980/0x6f2f2060（存档域·E-0082 +0x218←+0x20c 回拷对域）
+
+## Q6 列表族核带读+写普查（--fieldscan-any）
+[PASS] q6_any_total  列表族核带 [0x6f288a90,0x6f2a0000) R/W 站＝13（列表族 6＋异类 7）
+[PASS] q6_list_0x6f288b19_W  0x6f288b19 [W] mov    dword ptr [esi + 0x218], 0
+[PASS] q6_list_0x6f28e887_R  0x6f28e887 [R] cmp    dword ptr [esi + 0x218], eax
+[PASS] q6_list_0x6f28e93d_R  0x6f28e93d [R] cmp    dword ptr [esi + 0x218], 0
+[PASS] q6_list_0x6f28e9cd_W  0x6f28e9cd [W] mov    dword ptr [esi + 0x218], 0
+[PASS] q6_list_0x6f28ec56_W  0x6f28ec56 [W] mov    dword ptr [ecx + 0x218], eax
+[PASS] q6_list_0x6f29ab9f_W  0x6f29ab9f [W] mov    dword ptr [esi + 0x218], 1
+[PASS] q6_exclude_class_stations  异类站照录＝7（0x6f28f237/f2d1 ladder 面柄；0x6f29039e/044b/04d7 SubgroupCheckBox 柄；0x6f2951b1 E-0272 装载读；0x6f29b2f4 E-0337 OK 写回读）
+    0x6f28f237  fn=0x6f28f170  [W]
+    0x6f28f2d1  fn=0x6f28f170  [R]
+    0x6f29039e  fn=0x6f2902c0  [W]
+    0x6f29044b  fn=0x6f2902c0  [R]
+    0x6f2904d7  fn=0x6f2902c0  [R]
+    0x6f2951b1  fn=0x6f295030  [R]
+    0x6f29b2f4  fn=0x6f29b260  [R]
+
+## Q7 异类归因钉
+[PASS] q7_subgroup_checkbox  0x6f979534＝'SubgroupCheckBox'（COptionsMenu slot55 绑定 +0x218 柄·异类）
+[PASS] q7_ladder_marker  0x6f97b1e4＝'LadderLevelMinusOneMarker'（CBattleNetProfileListBoxItem slot55 绑定 +0x218 柄·e0118 +dc join·异类）
+[PASS] q7_ctextframe_spacing  0x6f0a9f8e movss [ecx+0x218],xmm0＝CTextFrame 字符间距 setter（E-0224 勘误域·异类）
+[PASS] q7_ctextframe_ctor  0x6f0a90fb＝CTextFrame ctor +0x218=0（E-0224 构造 0·异类）
+[PASS] q7_ceditbox_sel  0x6f0ae343＝CEditBox ctor +0x218=0 选区端清零（E-0108 ctor 清零站 join·异类）
+
+## 语义定谳（登记文本；探针只锁字节与谱）
+    [+0x218]＝列表族「行宽需重施加」粘滞旗（dword）：置位＝slot94 全清尾段（与 [+0x210]=1 成对·16/16 表同源含两 wrapper 尾跳）；slot76 虚 setter 为引擎开放 API 面（16 表同装缺省体）但全图静态零调用；清零＝每轮 slot-71 布流尾段（0x6f28e9cd 消费即清）；读＝slot-71 双门（0x6f28e887 宽度参重算门／0x6f28e93d 逐行 SetWidth 门）与「本 pass 滚动条可见性切换」OR 合流。构造期三旗连清（+0x210/+0x214/+0x218）=CListBoxWar3 ctor，CMapList 经基 ctor 沿承。
+
+## 自检：48/48 PASS
