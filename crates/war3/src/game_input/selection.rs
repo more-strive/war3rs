@@ -73,6 +73,49 @@ pub const GROUP_READ_DISPATCH_MAX: u8 = 9;
 /// FUN_6f379b40 组唤回恒传 3）。
 pub const COMMIT_KIND_FORCE_BUDGET: u8 = 3;
 
+// ===== 选集比较基值（E-0213 增补 BATTLE-REALIZE-EV R408 ①段1＋
+// BATTLE-ORDREAL-EV R415 定谳① 消费·2026-12-16 BATTLE-PWIRE-W） =====
+
+/// 选集比较值装配体（FUN_6f674250·161B·54 条·thiscall=unit·ret 4·
+/// E8 恰 35 站 11 宿主全封闭选集域）。R408 定谳①：段1 基值＝
+/// `test [unit+0x5c],0xc0000000` 置→[0x6fbb81c4]，否则缺省 *[0x6fbb81d4]；
+/// 段2 FUN_6f672b30 门值装配、段3 hero 字母支差值（FUN_6f66aa60＋
+/// FUN_6f66dfe0）、段4 句柄＋标签 0x6fbb829c 经 FUN_6f674300，合并链
+/// FUN_6f0527e0/FUN_6f0529d0（0x6f05 带三原语体级未逐＝沿留）。
+/// realize 走查体 FUN_6f271290 尾段四站构建「记录 vs 候选」比较值对
+/// （ucomiss 首 dword 浮点＋`[ebx+0x30] vs [edi+0x30] jge` 平局决胜·
+/// R408 定谳②）——本模块只承载段1 基值规则（字节级闭合段）。
+pub const FN_SELECTION_COMPARE_ASSEMBLE: u32 = 0x6f67_4250;
+/// 位旗单位基值沉底常量（[0x6fbb81c4]←0xfffe7960＝−100000·CRT thunk
+/// 0x6f001d60 写入·R415 定谳①；R408「BSS tick 池」命名翻正候选在档）。
+pub const SELECTION_COMPARE_FLAG_SINK: i32 = -100_000;
+/// 缺省基值（[0x6fbb81d4] BSS 0 槽·CRT thunk 0x6f001a30 写 0·R415 定谳①）。
+pub const SELECTION_COMPARE_DEFAULT: i32 = 0;
+/// 位旗支掩码（`test [unit+0x5c],0xc0000000`＝bit31|30·FUN_6f674250 段1）。
+pub const SELECTION_COMPARE_FLAGS_MASK: u32 = 0xc000_0000;
+
+/// BSS 全局常量槽族（R415 定谳① thunk 族定谳：{槽址←写入 thunk 常量}）。
+pub const BSS_CONSTANT_SLOTS: [(u32, i32); 6] = [
+    (0x6fbb_81c4, -100_000),
+    (0x6fbb_81c8, -10_000),
+    (0x6fbb_81d0, -1),
+    (0x6fbb_8294, 9_999),
+    (0x6fbb_8298, 10_000),
+    (0x6fbb_81f8, 9),
+];
+
+/// 选集比较基值（FUN_6f674250 段1 产品面·字节级闭合段）：位旗单位
+/// （[unit+0x5c] bit31|30 任一置位）基值沉底 −100000，普通单位缺省 0。
+/// 段2–段4（门值/hero 差值/句柄标签装配与 0x6f05 合并链）不在档体级＝
+/// 不建模（R408 沿留②）。
+pub fn selection_compare_base(flags_5c: u32) -> i32 {
+    if flags_5c & SELECTION_COMPARE_FLAGS_MASK != 0 {
+        SELECTION_COMPARE_FLAG_SINK
+    } else {
+        SELECTION_COMPARE_DEFAULT
+    }
+}
+
 // ===== 选集存储与变更（[player+0x34] 域产品面） =====
 
 /// 选集成员（引擎=CUnit 对象指针；模型以不透明 id 承载，不做句柄解析）。
@@ -934,5 +977,35 @@ mod tests {
         assert_eq!(GROUP_INDEX_MAX, 10);
         assert_eq!(GROUP_READ_DISPATCH_MAX, 9);
         assert_eq!(COMMIT_KIND_FORCE_BUDGET, 3);
+    }
+
+    #[test]
+    fn selection_compare_base_rule() {
+        // FUN_6f674250 段1（R408 ①＋R415 定谳①）：位旗沉底 −100000／缺省 0
+        assert_eq!(FN_SELECTION_COMPARE_ASSEMBLE, 0x6f67_4250);
+        assert_eq!(SELECTION_COMPARE_FLAGS_MASK, 0xc000_0000);
+        assert_eq!(SELECTION_COMPARE_FLAG_SINK, -100_000);
+        assert_eq!(SELECTION_COMPARE_DEFAULT, 0);
+        assert_eq!(selection_compare_base(0), 0);
+        assert_eq!(selection_compare_base(0x4000_0000), -100_000, "bit30");
+        assert_eq!(selection_compare_base(0x8000_0000), -100_000, "bit31");
+        assert_eq!(selection_compare_base(0xc000_0000), -100_000, "双位");
+        assert_eq!(
+            selection_compare_base(0x1_0000 | 0x200_0000),
+            0,
+            "低带位旗不触发（bit16/bit25 非位旗支）"
+        );
+        // BSS 常量槽族（R415 ① thunk 族六槽）
+        assert_eq!(
+            BSS_CONSTANT_SLOTS,
+            [
+                (0x6fbb_81c4, -100_000),
+                (0x6fbb_81c8, -10_000),
+                (0x6fbb_81d0, -1),
+                (0x6fbb_8294, 9_999),
+                (0x6fbb_8298, 10_000),
+                (0x6fbb_81f8, 9),
+            ]
+        );
     }
 }

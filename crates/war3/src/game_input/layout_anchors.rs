@@ -330,6 +330,143 @@ pub mod world_render_boundary {
     pub const FN_SYNC_ITEM: u32 = 0x6f37_0160;
 }
 
+// ─────────────────────────
+// CGhostImage（'+wgh'）类布局锚（E-0213 增补 CTARGET-TAIL-EV R398 ctor/vt＋
+// CTARGET-TAIL-EV2 R400 九槽体级＋BATTLE-ORDREAL-EV R416 聚合终表；2026-12-16
+// BATTLE-PWIRE-W 消费落码）——纯常量锚与布局表，零行为。
+// ─────────────────────────
+
+/// `'+wgh'` 动态类型 id（`0x2b776768`；slot7 id getter `mov eax,0x2b776768;ret`）。
+pub const GHOST_IMAGE_TYPE_ID: u32 = 0x2b77_6768;
+/// ctor（FUN_6f6bc900·209B·SEH·thiscall 零栈参；换装站 0x6f6bc957＝全引擎
+/// imm32 恰 1）；基构造双 call（FUN_6f055c90×2＝本体与 +0x14 子对象均
+/// CObserver 域）。
+pub const GHOST_IMAGE_CTOR: u32 = 0x6f6b_c900;
+/// ctor 基阶段 vt 写站（`[this]=0x6f950bd0` CControl 基 vt·站 0x6f6bc939）。
+pub const GHOST_IMAGE_BASE_VT: u32 = 0x6f95_0bd0;
+/// 换装后主 vt（ctor 站 0x6f6bc957 装 `0x6fa50c78`；26 槽 +0x68 尾·表尾
+/// slot26=0x6fa50cdc 处非 .text）。
+pub const GHOST_IMAGE_VT: u32 = 0x6fa5_0c78;
+/// vt 槽数（+0x68 表尾）。
+pub const GHOST_IMAGE_VT_SLOTS: usize = 26;
+
+/// cg vt 0x6fa50c78 全 26 槽逐值（R398 逐槽＋R400 九槽体级＋R399 slot17 翻正
+/// ＋R416 共享族贴形聚合终表；slot25＝折叠清零带中段死槽伪影标注）。
+pub const GHOST_IMAGE_VT_TABLE: [u32; GHOST_IMAGE_VT_SLOTS] = [
+    0x6f02_18c0, // slot0 Release 型转发
+    0x6f6b_ca70, // slot1 析构对偶（SEH 形）
+    0x6f05_6af0, // slot2 CControl 注册原语（PAGEBIND-FIRE-EV join）
+    0x6f02_1bb0, // slot3 恒 0 空桩（xor eax,eax;ret 4·R416 贴形）
+    0x6f05_62e0, // slot4 CControl fire 转发（E-0094 join）
+    0x6f05_6300, // slot5 CControl fire 守卫（E-0094 join）
+    0x6f03_8eb0, // slot6 [0x6fbb82bc] 定时器管理器单例门（SEH·R416 贴形）
+    0x6f6b_d100, // slot7 'hgw+' 0x2b776768 类型 id getter
+    0x6f6b_cd20, // slot8 [this+0x30] Position 包装（0x1160 事件·R400）
+    0x6f6b_cc70, // slot9 Position 包装（Position slot3 绑 agent·R400）
+    0x6f6b_cca0, // slot10 Position 包装（inc eax·R400）
+    0x6f03_8bb0, // slot11 CControl 共享谓词族（R416 贴形）
+    0x6f03_8ba0, // slot12 ret 4 直接桩 3B（R416 贴形）
+    0x6f6b_cf00, // slot13 [esi+0x2c] 模型资源释放体
+    0x6f6b_da60, // slot14 模型装配/参数同步（set 族·R400）
+    0x6f6b_d4a0, // slot15 模型装载/参数回读（get 族·R400）
+    0x6f6b_d850, // slot16 位置/效果应用体（R400）
+    0x6f6b_ccb0, // slot17 +0x20 子对象 RefMini 转储槽（add ecx,0x20 尾跳
+    // 0x6f043ff0＝RefMini 引用对迷你转储体·R399 称谓翻正在档）
+    0x6f6b_db70, // slot18 +0x20/24/28 set 对偶（R400）
+    0x6f6b_d690, // slot19 +0x20/24/28 get 对偶（R400）
+    0x6f03_9300, // slot20 CControl 域共享族（SEH·R416 贴形）
+    0x6f03_8da0, // slot21 CControl 域共享族（SEH·R416 贴形）
+    0x6f6b_d0a0, // slot22 返 slot25 表项址（mov eax,0x6fa50cdc;ret）
+    0x6f6b_cd80, // slot23 挂接对象双型重验（word+0x48 bit10 门·SEH·R400）
+    0x6f6b_d110, // slot24 克隆消费（e0300 在档）
+    0x6f68_4743, // slot25 折叠清零带中段死槽伪影（R398 标注·静态未见 +0x64 虚调站）
+];
+
+/// cg 字段带逐槽偏移业务名（R416 字段带终表；ctor 布局 +0x60 尾）。
+pub mod ghost_fields {
+    /// +0x0c/+0x10＝−1 句柄对（ctor 初值）。
+    pub const OFF_HANDLE_PAIR: u32 = 0x0c;
+    /// +0x14＝CObserver 子对象（ctor 双 call 第二）。
+    pub const OFF_OBSERVER_SUB: u32 = 0x14;
+    /// +0x18＝引用计数（ctor inc）。
+    pub const OFF_REFCOUNT: u32 = 0x18;
+    /// +0x20/+0x24＝−1 句柄对＝RefMini 引用对（slot17 转储槽对合）。
+    pub const OFF_REFMINI_A: u32 = 0x20;
+    pub const OFF_REFMINI_B: u32 = 0x24;
+    /// +0x2c＝模型路径槽（e0279 队色回调 [ecx+0x2c]＋slot13 释放体双 join）。
+    pub const OFF_MODEL_PATH: u32 = 0x2c;
+    /// +0x30＝内嵌 Position 位置包装器（vt 0x6f98b2ec 8 槽·E-0250 join）。
+    pub const OFF_POSITION: u32 = 0x30;
+    /// +0x40＝模型参数带槽 1（R400 slot14 set FUN_6f04e0b0/slot15 读）。
+    pub const OFF_MODEL_PARAM1: u32 = 0x40;
+    /// +0x44＝克隆链句柄（e0300 slot24 克隆链写站域 join）。
+    pub const OFF_CLONE_HANDLE: u32 = 0x44;
+    /// word+0x48＝队色/挂接旗字（低 8 位=队色槽号 e0279／bit10=持有物品挂接旗
+    /// R400 slot23 门／bit8=静态面零站死位候选·双通道负结论）。
+    pub const OFF_TEAM_COLOR_WORD: u32 = 0x48;
+    /// word+0x4a＝第二 16 位参（与 +0x48 成对处理·R400）。
+    pub const OFF_WORD_4A: u32 = 0x4a;
+    /// +0x50/+0x54/+0x58/+0x5c＝模型参数带槽 2..5。
+    pub const OFF_MODEL_PARAM2: u32 = 0x50;
+    pub const OFF_MODEL_PARAM3: u32 = 0x54;
+    pub const OFF_MODEL_PARAM4: u32 = 0x58;
+    pub const OFF_MODEL_PARAM5: u32 = 0x5c;
+    /// +0x60＝布局尾（−1·站 0x6f6bc9b9）。
+    pub const OFF_LAYOUT_TAIL: u32 = 0x60;
+}
+
+/// cg word+0x48 位域收敛（R416 勘误①② 后实际位域）。
+pub mod ghost_word48 {
+    /// 低 8 位＝队色槽号（e0279 `word[+0x48]&0xff`→FUN_6f324c90→FUN_6f339390）。
+    pub const LOW8_TEAM_SLOT_MASK: u32 = 0xff;
+    /// bit10（0x400）＝持有物品挂接旗（slot23 门＋⑨臂两站精读均 0x400·
+    /// R416 勘误①「bit10/bit8」记法勘正）。
+    pub const BIT10_HOLD_ITEM: u32 = 0x400;
+    /// bit8（0x100）＝静态不可达死位候选（全 .text 直接立即数形双通道零站·
+    /// R416 勘误②；reg 掩码形数据流未穷举＝保守口径·语义沿留他机）。
+    pub const BIT8_DEAD_CANDIDATE: u32 = 0x100;
+}
+
+/// cg 借出体同构异型双实例（R398 ③定谳）：模板 CAgentPtr<T> 双实例。
+pub mod ghost_borrow {
+    /// `CAgentPtr<CGhostImage>` 借出体（id 源＝FUN_6f6bd090 取 'hgw+'；
+    /// 站 0x6f1fdadf）。
+    pub const FN_BORROW_GHOST: u32 = 0x6f1f_daa0;
+    /// `CAgentPtr<CUnit>` 借出体（同构异型·唯一差异 id 源＝FUN_6f667470 取
+    /// 'u3w+'·站 0x6f1b96cf；e0279 在档）。
+    pub const FN_BORROW_UNIT: u32 = 0x6f1b_9690;
+}
+
+/// cg +0x30 内嵌 Position vt（0x6f98b2ec·8 槽·E-0250 包装器族 join 收口；
+/// ctor imm 直写＝轻量内嵌形态）。
+pub const GHOST_IMAGE_POSITION_VT: u32 = 0x6f98_b2ec;
+/// Position vt 8 槽逐值（slot8=0 终止·E-0250 L695/L840 双档对合）。
+pub const GHOST_IMAGE_POSITION_VT_TABLE: [u32; 8] = [
+    0x6f03_1fb0, // slot0 Release 型转发
+    0x6f34_0fa0, // slot1
+    0x6f04_3e10, // slot2 位置原语域
+    0x6f04_3d80, // slot3 绑 agent 槽位（E-0250 在档）
+    0x6f04_3e40, // slot4 位置原语域
+    0x6f04_3e60, // slot5 位置原语域
+    0x6f03_f380, // slot6
+    0x6f03_d880, // slot7
+];
+
+/// cg 模型域配套锚（R400 九槽体级 callee·按需消费位）。
+pub mod ghost_model_anchors {
+    /// slot14 set 族原语 {word+0x48/4a→6f04e050·+0x50→6f04e1d0·
+    /// +0x54/+0x58/+0x5c→6f04e110·+0x40→6f04e0b0}（R400）。
+    pub const FN_SET_WORD48: u32 = 0x6f04_e050;
+    pub const FN_SET_PARAM1: u32 = 0x6f04_e0b0;
+    pub const FN_SET_PARAM2: u32 = 0x6f04_e1d0;
+    pub const FN_SET_PARAM3_5: u32 = 0x6f04_e110;
+    /// slot15 get 族原语 {6f04d420×2·6f04d4f0·6f04d490·6f04d460}（R400）。
+    pub const FN_GET_WORD48: u32 = 0x6f04_d420;
+    pub const FN_GET_PARAM2: u32 = 0x6f04_d4f0;
+    pub const FN_GET_PARAM3_5: u32 = 0x6f04_d490;
+    pub const FN_GET_PARAM1: u32 = 0x6f04_d460;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -386,5 +523,52 @@ mod tests {
         // 世界帧 slot 系锚不与他类混淆。
         assert_ne!(wf_slots::SLOT10_WORLD_PICKUP, wf_slots::SLOT11_STATE_UPDATE);
         assert_eq!(CWORLDFRAME_VT_SLOTS, 57);
+    }
+
+    /// CGhostImage 布局锚形（R416 聚合终表）：vt 表槽数、类型 id、字段带
+    /// 偏移单调、word+0x48 位域收敛、双借出体互异、Position vt 表形。
+    #[test]
+    fn ghost_image_layout_shape() {
+        assert_eq!(GHOST_IMAGE_TYPE_ID, 0x2b77_6768);
+        assert_eq!(GHOST_IMAGE_CTOR, 0x6f6b_c900);
+        assert_eq!(GHOST_IMAGE_BASE_VT, 0x6f95_0bd0);
+        assert_eq!(GHOST_IMAGE_VT, 0x6fa5_0c78);
+        assert_eq!(GHOST_IMAGE_VT_SLOTS, 26);
+        assert_eq!(GHOST_IMAGE_VT_TABLE.len(), 26);
+        // 具名槽贴形（R416 聚合）
+        assert_eq!(GHOST_IMAGE_VT_TABLE[2], 0x6f05_6af0);
+        assert_eq!(GHOST_IMAGE_VT_TABLE[3], 0x6f02_1bb0);
+        assert_eq!(GHOST_IMAGE_VT_TABLE[7], 0x6f6b_d100);
+        assert_eq!(GHOST_IMAGE_VT_TABLE[13], 0x6f6b_cf00);
+        assert_eq!(GHOST_IMAGE_VT_TABLE[17], 0x6f6b_ccb0);
+        assert_eq!(GHOST_IMAGE_VT_TABLE[22], 0x6f6b_d0a0);
+        assert_eq!(GHOST_IMAGE_VT_TABLE[24], 0x6f6b_d110);
+        assert_eq!(GHOST_IMAGE_VT_TABLE[25], 0x6f68_4743);
+        // 字段带偏移单调（ctor 布局 +0x60 尾）
+        assert!(ghost_fields::OFF_HANDLE_PAIR < ghost_fields::OFF_OBSERVER_SUB);
+        assert!(ghost_fields::OFF_OBSERVER_SUB < ghost_fields::OFF_REFMINI_A);
+        assert!(ghost_fields::OFF_REFMINI_B < ghost_fields::OFF_MODEL_PATH);
+        assert!(ghost_fields::OFF_MODEL_PATH < ghost_fields::OFF_POSITION);
+        assert!(ghost_fields::OFF_POSITION < ghost_fields::OFF_MODEL_PARAM1);
+        assert!(ghost_fields::OFF_MODEL_PARAM1 < ghost_fields::OFF_CLONE_HANDLE);
+        assert!(ghost_fields::OFF_CLONE_HANDLE < ghost_fields::OFF_TEAM_COLOR_WORD);
+        assert!(ghost_fields::OFF_WORD_4A < ghost_fields::OFF_MODEL_PARAM2);
+        assert!(ghost_fields::OFF_MODEL_PARAM5 < ghost_fields::OFF_LAYOUT_TAIL);
+        assert_eq!(ghost_fields::OFF_LAYOUT_TAIL, 0x60);
+        // word+0x48 位域收敛（R416 勘误①②）
+        assert_eq!(ghost_word48::LOW8_TEAM_SLOT_MASK, 0xff);
+        assert_eq!(ghost_word48::BIT10_HOLD_ITEM, 0x400);
+        assert_eq!(ghost_word48::BIT8_DEAD_CANDIDATE, 0x100);
+        // 双借出体互异（同构异型）
+        assert_ne!(ghost_borrow::FN_BORROW_GHOST, ghost_borrow::FN_BORROW_UNIT);
+        // Position vt 表形（8 槽·slot3 绑 agent）
+        assert_eq!(GHOST_IMAGE_POSITION_VT, 0x6f98_b2ec);
+        assert_eq!(GHOST_IMAGE_POSITION_VT_TABLE.len(), 8);
+        assert_eq!(GHOST_IMAGE_POSITION_VT_TABLE[3], 0x6f04_3d80);
+        // 模型域 set/get 对偶互异
+        assert_ne!(
+            ghost_model_anchors::FN_SET_WORD48,
+            ghost_model_anchors::FN_GET_WORD48
+        );
     }
 }

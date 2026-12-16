@@ -11,6 +11,8 @@
 //! 负重填、返 2 清计数）＋门关／通用确认体布尔化／点击尾段四向量＋哨兵+
 //! Pissed 门／彩蛋记录布局（offset/size 逐字段）／彩蛋提交臂门。
 
+mod common;
+
 use std::mem::{offset_of, size_of};
 
 use war3::game_input::unit_ack as ua;
@@ -21,7 +23,8 @@ fn t00_anchor_pins() {
     assert_eq!(ua::FN_CONFIRM_ROUTE, 0x6f38_b940);
     assert_eq!(ua::FN_WARCRY_CONFIRM, 0x6f67_37c0);
     assert_eq!(ua::FN_COMMON_CONFIRM, 0x6f67_3640);
-    assert_eq!(ua::FN_AUTOCAST_CLICK, 0x6f67_35c0);
+    assert_eq!(ua::FN_YESATTACK_CONFIRM, 0x6f67_35c0);
+    assert_eq!(ua::FN_AUTOCAST_CLICK_TRUE_HOST, 0x6f67_3620);
     assert_eq!(ua::FN_PISSED_BRANCH, 0x6f67_36a0);
     assert_eq!(ua::FN_CLICK_CONFIRM_TAIL, 0x6f67_a2e0);
     assert_eq!(ua::FN_ACK_GATE, 0x6f33_d980);
@@ -130,7 +133,7 @@ fn t02_confirm_route_four_vectors() {
     assert!(r.warcry_called && !r.autocast_called);
     assert_eq!((w, a, y), (1, 0, 0), "Warcry 受理停链");
 
-    // 向量二：Warcry 返 0 → AutoCastButtonClick 受理停链
+    // 向量二：Warcry 返 0 → YesAttack 确认体受理停链（R415 勘误归名）
     let (mut w, mut a, mut y) = (0u32, 0u32, 0u32);
     let r = ua::confirm_route(
         ua::ORDER_ATTACK_ID,
@@ -149,7 +152,7 @@ fn t02_confirm_route_four_vectors() {
             1
         },
     );
-    assert_eq!(r.arm, ua::ConfirmArm::AutoCastButtonClick);
+    assert_eq!(r.arm, ua::ConfirmArm::YesAttack);
     assert_eq!(r.value, 5);
     assert!(r.warcry_called && r.autocast_called);
     assert_eq!((w, a, y), (1, 1, 0));
@@ -243,7 +246,7 @@ fn t02_confirm_route_four_vectors() {
             1
         },
     );
-    assert_eq!(r.arm, ua::ConfirmArm::AutoCastButtonClick);
+    assert_eq!(r.arm, ua::ConfirmArm::YesAttack);
     assert!(!r.warcry_called && r.autocast_called);
     assert_eq!((w, a, y), (0, 1, 0), "ja 0x6f38b9eb 跳过 Warcry");
 
@@ -780,4 +783,190 @@ fn t09_flags_5c_gate_and_predicates() {
     assert!(!ua::bit25_predicate(
         ua::CUNIT_FLAGS_BIT25 | ua::CUNIT_FLAGS_BIT7
     ));
+}
+
+// ─────────────────────────
+// R418 增补（BATTLE-ORDREAL-EV R415 ⑤⑥＋R417 消费·BATTLE-PWIRE-W）
+// ─────────────────────────
+
+use std::path::Path;
+
+use war3::pe::PeImage;
+
+const INSTALL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// testdata 语料缺席（两机分布）→ 字节门整段跳过（R414 t04 同口径）。
+fn game_dll() -> Option<Vec<u8>> {
+    let path = Path::new(INSTALL).join("Game.dll");
+    if !path.exists() {
+        return None;
+    }
+    let data = std::fs::read(&path).expect("读 Game.dll");
+    assert_eq!(common::sha256(&data), {
+        let mut h = [0u8; 32];
+        for (i, b) in GAME_DLL_SHA256.as_bytes().chunks(2).enumerate() {
+            h[i] = u8::from_str_radix(std::str::from_utf8(b).unwrap(), 16).unwrap();
+        }
+        h
+    });
+    Some(data)
+}
+
+fn bytes_at<'a>(img: &'a PeImage, va: u32, n: usize) -> &'a [u8] {
+    let rva = img
+        .va_to_rva(va)
+        .unwrap_or_else(|| panic!("VA {va:#010x} 不在镜像"));
+    img.read(rva, n)
+        .unwrap_or_else(|| panic!("读 {va:#010x}×{n} 失败"))
+}
+
+#[test]
+fn t10_ack_fold_and_outcome_domain() {
+    // 折叠器映射（R415 定谳⑤c：`sub ecx,0/dec/sub 2` 四站）
+    assert_eq!(ua::ack_fold(0), 0);
+    assert_eq!(ua::ack_fold(1), 1);
+    assert_eq!(ua::ack_fold(3), 2);
+    assert_eq!(ua::ack_fold(2), 4);
+    assert_eq!(ua::ack_fold(4), 4);
+    assert_eq!(ua::ack_fold(7), 4);
+    assert_eq!(ua::ack_fold(-1), 4);
+
+    // 返值域终表 {0=门拒,1=负缓存,2=播放成功,3=缺音,4=环境面拒}
+    assert_eq!(
+        ua::AckOutcome::from_code(0),
+        Some(ua::AckOutcome::GateRefused)
+    );
+    assert_eq!(
+        ua::AckOutcome::from_code(1),
+        Some(ua::AckOutcome::NegativeCached)
+    );
+    assert_eq!(ua::AckOutcome::from_code(2), Some(ua::AckOutcome::Played));
+    assert_eq!(
+        ua::AckOutcome::from_code(3),
+        Some(ua::AckOutcome::LabelMissing)
+    );
+    assert_eq!(
+        ua::AckOutcome::from_code(4),
+        Some(ua::AckOutcome::EnvRejected)
+    );
+    // Pissed 支 −1＝返值域外防御死值（域无 −1·保守判断）
+    assert_eq!(ua::AckOutcome::from_code(-1), None);
+
+    // 字节门：折叠器 34B 全形（R415 字节钉）——语料缺席跳过
+    let Some(data) = game_dll() else {
+        return;
+    };
+    let img = PeImage::parse(&data).expect("Game.dll PE 解析");
+    assert_eq!(
+        hex(bytes_at(&img, ua::FN_ACK_FOLD, 34)),
+        "83e900741a49741183e9027406b804000000c3b802000000c3b801000000c333c0c3"
+    );
+}
+
+#[test]
+fn t11_ack_throttle_table_250ms() {
+    // 门内表锚（R415 定谳⑤d）
+    assert_eq!(ua::FN_ACK_FOLD, 0x6f33_dea0);
+    assert_eq!(ua::FN_GETTICKCOUNT_THUNK, 0x6f15_4d30);
+    assert_eq!(ua::ACK_GATE_TABLE_BASE_ADDR, 0x6fbe_5ef4);
+    assert_eq!(ua::ACK_GATE_TABLE_MASK_ADDR, 0x6fbe_5efc);
+    assert_eq!(ua::ACK_GATE_CONTAINER_ADDR, 0x6fbe_5ed8);
+    assert_eq!(ua::FN_ACK_THROTTLE_REGISTER, 0x6f33_5ae0);
+    assert_eq!(ua::FN_ACK_THROTTLE_GETORADD, 0x6f32_d8d0);
+    assert_eq!(ua::FN_ACK_THROTTLE_REMOVE, 0x6f33_c290);
+    assert_eq!(ua::FN_ACK_THROTTLE_HOST, 0x6f33_ddd0);
+    assert_eq!(ua::FN_ACK_CLEANUP_HOST, 0x6f65_c480);
+    assert_eq!(ua::FN_ROTATE_INCREMENT, 0x6f66_b440);
+    assert_eq!(ua::THROTTLE_WINDOW_TICKS, 0xfa, "250ms 窗");
+
+    // 门语义：键未命中→门开；tick≤截止→门关；tick>截止→门开
+    let mut t = ua::AckThrottleTable::new();
+    assert!(t.gate_open(7, 1000), "未命中→门开");
+    assert_eq!(t.deadline(7), None);
+    t.register(7, 1000);
+    assert_eq!(t.deadline(7), Some(1250), "now+0xfa 截止");
+    assert!(!t.gate_open(7, 1250), "tick==截止→门关（返 1）");
+    assert!(!t.gate_open(7, 1001), "窗内→门关");
+    assert!(t.gate_open(7, 1251), "tick>截止→门开（返 0）");
+    assert!(t.gate_open(8, 1000), "他键不受影响");
+
+    // 撤销体：命中摘除；未命中 false
+    assert!(t.remove(7));
+    assert_eq!(t.deadline(7), None);
+    assert!(t.gate_open(7, 1000), "撤节点→门开");
+    assert!(!t.remove(7), "未命中撤销=false");
+
+    // 环绕加法（GetTickCount 环绕语义）＋GetOrAdd 命中复用
+    t.register(9, u32::MAX - 4);
+    assert_eq!(t.deadline(9), Some(245), "wrapping now+0xfa");
+    t.register(9, 0);
+    assert_eq!(t.deadline(9), Some(0xfa));
+}
+
+#[test]
+fn t12_yesattack_errata_byte_gates() {
+    // R415 勘误⑥②：FUN_6f6735c0=YesAttack 确认体；AutoCastButtonClick
+    // 真宿主=FUN_6f673620（站 0x6f67362a∈该体）。语料缺席跳过字节门。
+    let Some(data) = game_dll() else {
+        return;
+    };
+    let img = PeImage::parse(&data).expect("Game.dll PE 解析");
+    // mov edx,3 @0x6f6735fa（YesAttack 后缀 3·R415 站钉）
+    assert_eq!(
+        bytes_at(&img, 0x6f67_35fa, 5),
+        &[0xba, 0x03, 0x00, 0x00, 0x00]
+    );
+    // FUN_6f673620 体 21B：首指令 call FUN_6f677e90（E8 复位）
+    let body = bytes_at(&img, ua::FN_AUTOCAST_CLICK_TRUE_HOST, 21);
+    assert_eq!(body[0], 0xE8, "首指令=复位 call");
+    // 体内 mov ecx,0x6fa4cf58（B9 算子·imm32 机械扫描）
+    let found = body
+        .windows(5)
+        .any(|w| w[0] == 0xB9 && u32::from_le_bytes([w[1], w[2], w[3], w[4]]) == 0x6fa4_cf58);
+    assert!(found, "体内应有 mov ecx,0x6fa4cf58");
+    // 静态站 0x6f67362a∈FUN_6f673620 体内且 E8 靶=FUN_6f33bc20（LOOKUP 单源）
+    assert!(
+        ua::SITE_AUTOCAST_CLICK_LABEL > ua::FN_AUTOCAST_CLICK_TRUE_HOST
+            && ua::SITE_AUTOCAST_CLICK_LABEL < ua::FN_AUTOCAST_CLICK_TRUE_HOST + 21,
+        "站 0x6f67362a 落真宿主 21B 窗内"
+    );
+    let site = bytes_at(&img, ua::SITE_AUTOCAST_CLICK_LABEL, 5);
+    assert_eq!(site[0], 0xE8, "站首字节=E8");
+    let rel = i32::from_le_bytes([site[1], site[2], site[3], site[4]]);
+    let target = ua::SITE_AUTOCAST_CLICK_LABEL
+        .wrapping_add(5)
+        .wrapping_add(rel as u32);
+    assert_eq!(target, ua::FN_CLICK_SOUND_LOOKUP, "站靶=FUN_6f33bc20");
+}
+
+#[test]
+fn t13_named_flags_and_rotate() {
+    // R417 五位业务名终表（e0318 增补节位表补条）
+    assert_eq!(
+        ua::FLAGS_5C_NAMED_BITS,
+        [
+            (0x1_0000, "morph 形态写入旗"),
+            (0x8_0000, "42 击彩蛋资格旗"),
+            (0x200_0000, "建造中反馈旗 A"),
+            (0x400_0000, "建造中反馈旗 B"),
+            (0x800_0000, "slot60 位基门末判"),
+        ]
+    );
+    assert_eq!(ua::CUNIT_FLAGS_BIT7, 0x80);
+
+    // 轮转计数自增原语（FUN_6f66b440＝inc [0x6fbec284]）
+    let mut s = ua::ClickSession::reset_state();
+    assert_eq!(s.pissed_counter, 0);
+    s.rotate();
+    s.rotate();
+    assert_eq!(s.pissed_counter, 2, "rotate=inc");
+    assert_eq!(s.click_counter, 0, "rotate 不动连击计数");
 }

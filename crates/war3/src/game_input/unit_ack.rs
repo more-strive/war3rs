@@ -1,6 +1,8 @@
 //! 单位点击/订单确认音反馈纯核（E-0213 增补 CTARGET-NAMES-EV R395⑤／R396①＋
 //! CLICKCONFIRM-EV R399＋CTARGET-TAIL-EV R398 消费，2026-12-16 UNITACK-W，对局
-//! 台账 R411）。
+//! 台账 R411；**2026-12-16 BATTLE-PWIRE-W R418 增补**＝BATTLE-ORDREAL-EV
+//! R415（返值域终表/折叠器 FUN_6f33dea0/门内表 250ms 节流窗/勘误⑥②
+//! YesAttack 归名）＋R417（[CUnit+0x5c] 五位业务名·e0318 增补节）消费）。
 //!
 //! # 证据链（全部在库；探针 clickconfirm 70 断言／ctarget-names 174 断言双跑同哈希）
 //!
@@ -40,6 +42,28 @@
 //! - **位基门 FUN_6f66ea60**（[unit+0x5c] bit16 基旗→arg/byte0-bit7(0x80)→
 //!   bit27(0x8000000) 三级精化·ret 4）与 bit25/bit26 谓词 FUN_6f66e310／
 //!   FUN_6f66ecd0 字节直读（S3 站钉）。
+//! - **ack 返值域终表＋折叠器（R415 定谳⑤c）**：FUN_6f33bcb0 返值域
+//!   {0,1,2,3,4}＝{0=门拒/装载失败（负缓存已插）, 1=负缓存静默, 2=播放成功,
+//!   3=音组模板缺此类型音（标签查找失败）, 4=距离裁剪/ZOOMEDINONLY/文件名/
+//!   master/折叠器其他码}；折叠器 FUN_6f33dea0（34B 全形字节钉
+//!   `83e900741a49741183e9027406b804000000c3b802000000c3b801000000c333c0c3`）
+//!   ＝{0→0, 1→1, 3→2, 其他→4}；Pissed 支 −1＝返值域外防御死值（域无 −1）。
+//! - **门内表 250ms 节流窗（R415 定谳⑤d）**：FUN_6f33d980＝桶基
+//!   [0x6fbe5ef4]＋掩码 [0x6fbe5efc]（BSS 裸槽·运行期初始化链未定位＝
+//!   他机件，不建模）走查；登记体 0x6f335ae0＝FUN_6f32d8d0 GetOrAdd 节点
+//!   ＋GetTickCount（FUN_6f154d30 thunk）+0xfa→节点+0x18 截止；撤销体
+//!   FUN_6f33c290＝FUN_6f65c480 单位清理链（bit16 门）尾段；播后登记宿主
+//!   FUN_6f33ddd0（E8 零 caller 静态孤儿＝vt/函数指针承载候选·沿留）。
+//!   门语义＝门开（返 0）→播→播后登记 250ms 截止→窗内再点门关（返 1）
+//!   →单位清理撤节点。产品面＝[`AckThrottleTable`]。
+//! - **勘误⑥②（R415 字节级复核·回写消费）**：FUN_6f6735c0＝**YesAttack
+//!   确认体**（`mov edx,3`@0x6f6735fa·后缀 3）——R395⑤/R398「AutoCast
+//!   ButtonClick」业务名张冠李戴；AutoCastButtonClick 真宿主＝FUN_6f673620
+//!   （21B：FUN_6f677e90 复位→`mov ecx,0x6fa4cf58`→FUN_6f33bc20→返 1；
+//!   静态站 0x6f67362a∈该体）。确认音路由第二跳实际播 YesAttack。
+//! - **R417 五位业务名**（e0318 增补节位表补条）：bit16=morph 形态写入旗／
+//!   bit19=42 击彩蛋资格旗／bit25=建造中反馈旗 A／bit26=建造中反馈旗 B／
+//!   bit27=slot60 位基门末判（[`FLAGS_5C_NAMED_BITS`]）。
 //!
 //! # 显式输入 / 闭包边界（未在档内部不建模）
 //!
@@ -71,8 +95,12 @@ pub const FN_CONFIRM_ROUTE: u32 = FN_RIGHT_CLICK_DISPATCH;
 pub const FN_WARCRY_CONFIRM: u32 = 0x6f67_37c0;
 /// 通用订单确认体（83B）。
 pub const FN_COMMON_CONFIRM: u32 = 0x6f67_3640;
-/// 路由第二跳（R395⑤ 业务名 AutoCastButtonClick；body 字节＝ack 后缀 3 确认体）。
-pub const FN_AUTOCAST_CLICK: u32 = 0x6f67_35c0;
+/// 路由第二跳＝YesAttack 确认体（R415 勘误⑥② 归名：`mov edx,3`@0x6f6735fa
+/// ＝后缀 3；R395⑤「AutoCastButtonClick」业务名张冠李戴已翻）。
+pub const FN_YESATTACK_CONFIRM: u32 = 0x6f67_35c0;
+/// AutoCastButtonClick 真宿主（FUN_6f673620·21B：FUN_6f677e90 复位→
+/// `mov ecx,0x6fa4cf58`→FUN_6f33bc20→返 1；R415 勘误⑥②）。
+pub const FN_AUTOCAST_CLICK_TRUE_HOST: u32 = 0x6f67_3620;
 /// Pissed 后缀支（104B·FUN_6f6736a0）。
 pub const FN_PISSED_BRANCH: u32 = 0x6f67_36a0;
 /// 点选确认总装体 CUnit vt slot101（vt 0x6fa4a704+0x194）。
@@ -105,8 +133,38 @@ pub const FN_CLICK_SOUND_COLUMN: u32 = 0x6f33_b410;
 pub const FN_CONSTRUCTING_SOUND: u32 = audio::click_wrappers::CONSTRUCTING_BUILDING;
 /// 点击音查找体 FUN_6f33bc20（单源引用 audio.rs）。
 pub const FN_CLICK_SOUND_LOOKUP: u32 = audio::click_stations::LOOKUP;
-/// AutoCastButtonClick 标签静态站 site（audio.rs 静态站表 join）。
+/// AutoCastButtonClick 标签静态站 site（audio.rs 静态站表 join）——
+/// 站 0x6f67362a∈真宿主 FUN_6f673620 体内（R415 勘误⑥② 对合）。
 pub const SITE_AUTOCAST_CLICK_LABEL: u32 = 0x6f67_362a;
+/// ack 返码折叠器（FUN_6f33dea0·34B：{0→0,1→1,3→2,其他→4}·R415 ⑤c）。
+pub const FN_ACK_FOLD: u32 = 0x6f33_dea0;
+/// GetTickCount IAT thunk（FUN_6f154d30＝jmp [0x6f94e1d8]·R398 IAT join）。
+pub const FN_GETTICKCOUNT_THUNK: u32 = 0x6f15_4d30;
+/// ack 节流表桶基 BSS 槽（0x6fbe5ef4；Game.dll 内零静态写站＝运行期初始化
+/// 链未定位·他机件不建模）。
+pub const ACK_GATE_TABLE_BASE_ADDR: u32 = 0x6fbe_5ef4;
+/// ack 节流表掩码 BSS 槽（0x6fbe5efc；同上运行期件）。
+pub const ACK_GATE_TABLE_MASK_ADDR: u32 = 0x6fbe_5efc;
+/// ack 节流表容器头（0x6fbe5ed8·GetOrAdd/链摘除虚调宿主）。
+pub const ACK_GATE_CONTAINER_ADDR: u32 = 0x6fbe_5ed8;
+/// 节流窗登记体（0x6f335ae0·97B：[0x6fbe61c4] 前置门→GetOrAdd→+0x18=
+/// GetTickCount+0xfa 截止；E8 恰 1 caller∈FUN_6f33ddd0）。
+pub const FN_ACK_THROTTLE_REGISTER: u32 = 0x6f33_5ae0;
+/// 节流表 GetOrAdd 核（FUN_6f32d8d0·E-0149 vt+4 虚调同构第六孪生）。
+pub const FN_ACK_THROTTLE_GETORADD: u32 = 0x6f32_d8d0;
+/// 节流窗撤销体（FUN_6f33c290·107B：FUN_6f33e830 链摘除；E8 恰 1 caller∈
+/// FUN_6f65c480 单位清理链）。
+pub const FN_ACK_THROTTLE_REMOVE: u32 = 0x6f33_c290;
+/// 播后节流登记宿主（FUN_6f33ddd0·SEH·E8 零 caller 静态孤儿＝vt/函数指针
+/// 承载候选·R415 沿留①）。
+pub const FN_ACK_THROTTLE_HOST: u32 = 0x6f33_ddd0;
+/// 单位清理链尾段宿主（FUN_6f65c480·`test [esi+0x5c],0x10000` bit16 门→
+/// 撤销体＋定时器族移除；R415 ⑤d 在档）。
+pub const FN_ACK_CLEANUP_HOST: u32 = 0x6f65_c480;
+/// 轮转计数自增原语（FUN_6f66b440·6B＝inc [0x6fbec284];ret·R398 ④）。
+pub const FN_ROTATE_INCREMENT: u32 = 0x6f66_b440;
+/// ack 节流窗时长（0xfa＝250ms·节点+0x18=GetTickCount+0xfa）。
+pub const THROTTLE_WINDOW_TICKS: u32 = 0xfa;
 
 /// 彩蛋记录 vt（0x6f986ecc）。
 pub const CHEAT_CRITTER_VT: u32 = 0x6f98_6ecc;
@@ -152,16 +210,27 @@ pub const CUNIT_FLAGS_5C_OFF: u32 = 0x5c;
 
 /// [CUnit+0x5c] bit7（0x80；FUN_6f66ea60 第二级精化位）。
 pub const CUNIT_FLAGS_BIT7: u32 = 0x80;
-/// [CUnit+0x5c] bit16（0x10000；FUN_6f66ea60 基旗）。
+/// [CUnit+0x5c] bit16（0x10000；morph 形态写入旗〔R417〕＝FUN_6f66ea60 基旗）。
 pub const CUNIT_FLAGS_BIT16: u32 = 0x1_0000;
-/// [CUnit+0x5c] bit19（0x80000；连击彩蛋计数门）。
+/// [CUnit+0x5c] bit19（0x80000；42 击彩蛋资格旗〔R417〕＝本域连击门读方）。
 pub const CUNIT_FLAGS_BIT19: u32 = 0x8_0000;
-/// [CUnit+0x5c] bit25（0x2000000；ConstructingBuilding 反馈谓词一）。
+/// [CUnit+0x5c] bit25（0x2000000；建造中反馈旗 A〔R417〕＝ConstructingBuilding
+/// 谓词 FUN_6f66e310）。
 pub const CUNIT_FLAGS_BIT25: u32 = 0x200_0000;
-/// [CUnit+0x5c] bit26（0x4000000；ConstructingBuilding 反馈谓词二）。
+/// [CUnit+0x5c] bit26（0x4000000；建造中反馈旗 B〔R417〕＝谓词 FUN_6f66ecd0）。
 pub const CUNIT_FLAGS_BIT26: u32 = 0x400_0000;
-/// [CUnit+0x5c] bit27（0x8000000；FUN_6f66ea60 第三级精化位）。
+/// [CUnit+0x5c] bit27（0x8000000；slot60 位基门末判〔R417〕）。
 pub const CUNIT_FLAGS_BIT27: u32 = 0x800_0000;
+
+/// [CUnit+0x5c] 五位业务名终表（R417 e0318 增补节位表补条·位谱
+/// bit16:3/bit19:10/bit25:34/bit26:4/bit27:12 站）。
+pub const FLAGS_5C_NAMED_BITS: [(u32, &str); 5] = [
+    (CUNIT_FLAGS_BIT16, "morph 形态写入旗"),
+    (CUNIT_FLAGS_BIT19, "42 击彩蛋资格旗"),
+    (CUNIT_FLAGS_BIT25, "建造中反馈旗 A"),
+    (CUNIT_FLAGS_BIT26, "建造中反馈旗 B"),
+    (CUNIT_FLAGS_BIT27, "slot60 位基门末判"),
+];
 
 /// ack 后缀（e0279 后缀表 0x6fb696b4 前六项；R398 定谳）。
 pub mod ack_suffix {
@@ -193,8 +262,9 @@ pub fn is_attack_order(order_id: u32) -> bool {
 pub enum ConfirmArm {
     /// FUN_6f6737c0（Warcry 后缀 5）。
     Warcry,
-    /// FUN_6f6735c0（R395⑤ 业务名 AutoCastButtonClick）。
-    AutoCastButtonClick,
+    /// FUN_6f6735c0（YesAttack 后缀 3·R415 勘误⑥② 归名；
+    /// 原「AutoCastButtonClick」业务名张冠李戴）。
+    YesAttack,
     /// FUN_6f673640（Yes 后缀 2）。
     Yes,
 }
@@ -211,8 +281,8 @@ pub struct ConfirmRouteResult {
 /// 确认音路由（FUN_6f38b940 尾段 0x6f38b9b9..0x6f38b9fb）：
 ///
 /// - attack／attackground ∧ 对象非空：种族顶字节过门→warcry；返回非零停链；
-///   零→autocast；返回非零停链；零→yes；
-/// - attack／attackground ∧ 对象非空 ∧ 种族门不过→跳过 warcry 直走 autocast；
+///   零→YesAttack 确认体（FUN_6f6735c0·R415 勘误归名）；返回非零停链；零→yes；
+/// - attack／attackground ∧ 对象非空 ∧ 种族门不过→跳过 warcry 直走 YesAttack；
 /// - attack／attackground ∧ 对象空→直走 yes；
 /// - 他订单→直走 yes。
 pub fn confirm_route<W, A, Y>(
@@ -247,7 +317,7 @@ where
         autocast_called = true;
         if v != 0 {
             return ConfirmRouteResult {
-                arm: ConfirmArm::AutoCastButtonClick,
+                arm: ConfirmArm::YesAttack,
                 value: v,
                 warcry_called,
                 autocast_called,
@@ -298,6 +368,12 @@ impl ClickSession {
     /// `c705 709eb66f ffffffff`／`c705 749eb66f ffffffff`）。
     pub fn reset(&mut self) {
         *self = Self::reset_state();
+    }
+
+    /// 轮转计数自增原语（FUN_6f66b440·6B＝`inc [0x6fbec284];ret`·R398 ④）：
+    /// What 支返非 2／Pissed 支返非 {−1,2,3} 时调用（R415 ⑤c 调用方语义对合）。
+    pub fn rotate(&mut self) {
+        self.pissed_counter = self.pissed_counter.wrapping_add(1);
     }
 }
 
@@ -622,4 +698,101 @@ where
     let rec = CheatCritterRecord::for_unit(handle_a, handle_b);
     commit_arm(&rec);
     Some(rec)
+}
+
+// ─────────────────────────
+// C6：ack 返值域终表与折叠器（R415 ⑤c）
+// ─────────────────────────
+
+/// FUN_6f33bcb0 返值域业务语义终表（R415 定谳⑤c·返值域 {0,1,2,3,4}）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AckOutcome {
+    /// 0＝门拒／装载失败（负缓存已插）。
+    GateRefused,
+    /// 1＝负缓存静默。
+    NegativeCached,
+    /// 2＝播放成功（FUN_6f144e30 提交返 3→折叠 2）。
+    Played,
+    /// 3＝音组模板缺此类型音（FUN_6f3262e0 标签查找失败·"can't locate
+    /// sound label"）。
+    LabelMissing,
+    /// 4＝距离裁剪/ZOOMEDINONLY/文件名/master/折叠器其他码（环境面拒）。
+    EnvRejected,
+}
+
+impl AckOutcome {
+    /// 返码→语义（域 {0,1,2,3,4}；域外码返 None——Pissed 支 −1＝返值域外
+    /// 防御死值，域无 −1·保守判断〔R415 ⑤c〕）。
+    pub fn from_code(code: i32) -> Option<Self> {
+        match code {
+            0 => Some(Self::GateRefused),
+            1 => Some(Self::NegativeCached),
+            2 => Some(Self::Played),
+            3 => Some(Self::LabelMissing),
+            4 => Some(Self::EnvRejected),
+            _ => None,
+        }
+    }
+}
+
+/// 返码折叠器 FUN_6f33dea0（34B 全形字节钉·R415 定谳⑤c）：
+/// `sub ecx,0/dec/sub 2` 四站＝**{0→0, 1→1, 3→2, 其他→4}**。
+pub fn ack_fold(r: i32) -> i32 {
+    match r {
+        0 => 0,
+        1 => 1,
+        3 => 2,
+        _ => 4,
+    }
+}
+
+// ─────────────────────────
+// C7：ack 节流窗表（FUN_6f33d980 门内表·R415 定谳⑤d）
+// ─────────────────────────
+
+/// 单位 ack 音 250ms 节流窗表（FUN_6f33d980 门内表产品面·R415 定谳⑤d）：
+/// 桶基 [0x6fbe5ef4]＋掩码 [0x6fbe5efc]（BSS 裸槽·运行期初始化链未定位＝
+/// 他机件，键空间按不透明 u32 承载）；登记体 0x6f335ae0＝GetOrAdd 节点＋
+/// GetTickCount+0xfa→节点+0x18 截止；撤销体 FUN_6f33c290＝单位清理链
+/// FUN_6f65c480（bit16 门）尾段摘除。
+///
+/// 门语义＝门开（引擎返 0）→播→播后登记 250ms 截止→窗内再点门关（返 1）
+/// →单位清理撤节点。产品面只承载窗判定，桶/掩码布局不建模（BSS 布局
+/// 运行期件）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AckThrottleTable {
+    deadlines: std::collections::BTreeMap<u32, u32>,
+}
+
+impl AckThrottleTable {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 门判定（FUN_6f33d980 产品面）：键未命中→门开（引擎返 0）；
+    /// `tick <= [节点+0x18]`→门关（返 1）；`tick > 截止`→门开（返 0）。
+    /// 返 true＝门开可播。
+    pub fn gate_open(&self, unit_key: u32, now: u32) -> bool {
+        match self.deadlines.get(&unit_key) {
+            None => true,
+            Some(&deadline) => now > deadline,
+        }
+    }
+
+    /// 节点截止读数（未命中 None）。
+    pub fn deadline(&self, unit_key: u32) -> Option<u32> {
+        self.deadlines.get(&unit_key).copied()
+    }
+
+    /// 登记体（0x6f335ae0 产品面）：GetOrAdd 节点＋`now+0xfa` 截止
+    /// （GetTickCount 经 FUN_6f154d30 thunk；环绕加法）。
+    pub fn register(&mut self, unit_key: u32, now: u32) {
+        let deadline = now.wrapping_add(THROTTLE_WINDOW_TICKS);
+        self.deadlines.insert(unit_key, deadline);
+    }
+
+    /// 撤销体（FUN_6f33c290 产品面）：命中摘除返 true；未命中返 false。
+    pub fn remove(&mut self, unit_key: u32) -> bool {
+        self.deadlines.remove(&unit_key).is_some()
+    }
 }
