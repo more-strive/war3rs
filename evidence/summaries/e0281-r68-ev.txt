@@ -1,0 +1,28 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 对账核转复核（①vt 五体体级＝轮 68 已消费·在档标记）==
+  轮 68 摘要件 sha256＝OK；轮 64 摘要件 sha256＝OK
+  基点 c62daeb4 blob＝e0281.md 含 E0281-STUB-EV 节＝OK·五体名全在档＝OK；台账末节=轮 68（轮 69 空）＝OK→**①已消费·核转零重证**
+== S2 FUN_6f18cab0＝SysMessage.cpp 消息派发体（候选①·非环成员）==
+  extent [0x6f18cab0,0x6f18caf8) 28 条＝OK；"SysMessage.cpp"@0x6f964a2c＝OK
+  FUN_6f04f870 门→{FUN_6f04f7a0(0)→FUN_6f04f840→FUN_6f18cb00}→#403 free(buf,"SysMessage.cpp",0x94,0) 17 站＝OK
+  census E8 {6f0944cf,6f1861f8,6f186b69}＋E9 {6f33a6e6}＝四容器（e0279 L661 callers 站级拆分）＝OK
+== S3 FUN_6f186a90 E 段＝FUN_6f18cab0 环前单站＋容器内 census ==
+  SEH handler 0x6f8bb9b0＋栈块 vt 0x6f964840@[ebp-0x20]（首槽 6f181dc0）＋FUN_6f12a3c0→[ebx+0x20] 渲染对象→lea ecx,[ebp-0x20]→call FUN_6f18cab0@b69→渲染对象空门 je cb5 9 站＝OK
+  容器内 census＝18cab0 E8 {b69}／133580 E8 {bad,c14}／130a10 E8 {bd8,c27}／12fa70 E8 {bc6}·E9 全零＝OK→**FUN_6f18cab0＝环前单站·非环成员**
+== S4 记录基实例枚举环逐站（候选②③④站级）==
+  42 站＝序号 [ebp+0x14] 清零→出参组五 dword 清零→FUN_6f133580(渲染对象,edx=0,栈=&[ebp-0x34])→环 esi=[ebp-0x30] 计数·edi=[ebp-0x2c] 项指针→逐项 mov ecx,[edi]; xor edx,edx; push 0; call FUN_6f12fa70→lea edi,[edi+4]→FUN_6f130a10(&出参组)→序号++→FUN_6f133580(edx=序号)→jne 回环／je 出口 FUN_6f130a10＝OK
+== S5 FUN_6f133580 记录基实例表枚举门＋FUN_6f132530 出参组写方（候选②）==
+  FUN_6f133580 [0x6f133580,0x6f1335e1) 38 条 ret 4＝OK；门式 23 站＝OK：
+  [+0x94]&0x10 门→[+0x9c] 记录基 {edx<+0x4c 计数／[+0x50][edx*4]≠-1 索引／+0x44 记录带基 idx*8}＋[+0xc8] 实例表 idx*0xc→FUN_6f132530→1；census E8 {bad,c14}＝OK→**非相机域（e0297 L393 自勘 join）**
+  FUN_6f132530 出参组写方 13 站＝OK：[+0] 容量比较／[+4] 计数 +1／[+8] 数组基／[+0xc] granularity 0x40／[+0x10] 尾槽 FUN_6f04f200（HMODEL 句柄化）＝出参组五 dword 角色 join
+== S6 FUN_6f130a10＝HMODEL_ 释放环＋EH funclet（候选④）==
+  FUN_6f130a10 [0x6f130a10,0x6f130a91) 49 条＝OK；tag ".PAUHMODEL__@@"@0x6fb7d094（.data raw 内）＝OK；体 12 站＋FUN_6f04f1a0 Release 惯用法 3 站＋EH funclet 0x6f8bb9a8 2 站＝OK
+  ＝[+4] 计数环逐项 FUN_6f04f1a0([项])＋[+0x10] 槽同释＋#403 free([+8] 数组, tag, -2, 0)；census E8 {1333c4,bd8,c27}＋E9 {8b9773,8bb9ab}＝OK→**「收尾」＝出参组释放环两站（每轮环后 bd8／返 0 出口 c27）**
+== S7 FUN_6f12fa70＝模型置序入口（候选③·edx 穿透作序号）==
+  FUN_6f12fa70 13 站＋FUN_6f77a4a0 edx 门 1 站＝OK：[+0x98] 渲染对象门→零支 FUN_6f120622(3) 返 0／非零支 push [ebp+8]→FUN_6f77a4a0(ecx=渲染对象, edx=调用方 edx 穿透)→布尔·ret 4 单栈参
+  census E8 15 站（首站 0x6f183b3f·含环站 0x6f186bc6）E9 零＝OK→**环逐项＝FUN_6f12fa70(模型项, edx=0, 栈=0)＝模型序列置 0（e0304 L274/e0332 L126 join）×出参组计数·非相机数**
+== S8 收窄钉＝e0297 L206 其余链读维持（不在勘误范围）==
+  flags&0x400000 态步进 FUN_6f12f940／FUN_6f183290／[ebx+0x20]=渲染对象（S3）／FUN_6f12fa50(edx=0x6f183970)／FUN_6f1a2e60／FUN_6f1a2060 旧释放／[ebx+0x30]=esi 8 站＝OK→**L206 余链读维持·勘误范围收窄到括注一句**
+== S9 档 blob 钉（基点 c62daeb4·候选原文逐字＋既有定名行）==
+  e0297 L206 候选括注句逐字＋「体半读」＋L242 相机枚举门／L243 HMODEL_ 释放环／L393 不属相机域／L233 后段逐句；e0279 L661 派发体＋callers；e0281 L355 候选登记＋待收口；e0304 L274／e0332 L126 模型置序定名＝13 钉
