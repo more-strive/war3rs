@@ -73,6 +73,9 @@ pub mod modes;
 /// `CMouseEvent`（`vt 0x6f956574`）、`slot46`/`slot48` 157 类普查与 `0x6fb66308`
 /// 52B 静态镜像域（E-0313 INPUT-FHDRV-EV2 C-EV2-4/C-EV2-5 消费，2026-12-08 INPUT-W5）。
 pub mod mouse_event;
+/// 命令错误码→串键显示面＋选集订单尝试聚合＋kind→发送码/光标映射纯核
+/// （E-0213 增补 CTARGET-NAMES-EV R395/R396 消费，2026-12-16 ORDERERR-W）。
+pub mod order_error;
 /// 拾取谓词与光标前置门（E-0335 INPUT-EV2 增补 Q4 消费，2026-12-06
 /// INPUT-W——点选谓词＋前置门链；INPUT-W2 补比较器真值＋NaN 分组）。
 pub mod pickup;
