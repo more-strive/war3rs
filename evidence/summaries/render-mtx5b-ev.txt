@@ -1,0 +1,12 @@
+RENDER-MTX5-EV 续棒 render-mtx5b-ev.txt（worldrender 台账 w44 第 129 轮·e0302 域件）
+S1 FUN_6f785be0 caller 复钉＋两宿主边界（沿留③宿主体名定谳）
+
+S2 FUN_6f774930＝动画对象装载编排体一（106 条·SEH·ret 8）
+
+S3 FUN_6f774a60＝动画对象装载编排体二（146 条·同构变体·arg1&8 门写 0x54 旗 bit4）
+
+S4 FUN_6f774c20＝动画对象获取调度体（97 条·ret 4·命中克隆路/miss 实例工厂路）
+
+S5 caller 谱（编排体各恰 1·工厂两体恰 1 复钉）
+
+PASS 84/84
