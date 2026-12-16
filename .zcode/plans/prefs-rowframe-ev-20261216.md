@@ -10,3 +10,12 @@
 - **验证结果**：探针 evidence/parsers/probe_prefs_rowframe_ev.py **40/40 PASS**·--write 双跑＋--check 复跑同哈希（summary_check_same: True）；自检红一轮 30 笔全自身钉值缺陷（B() 读长多取×6／disp8 误写 disp32 形×3／fsubr 真编码 d8ad 误写 dc9d×2／派生断言两笔胡写）逐笔真字节修正＝「自检红先核自己钉值」先例续证；落库后核验三档 blob＝258931/1466160/2958B 全 CR=0；纯取证零 crates（cargo 门不适用）＝EVIDENCE.md/TRACKS.md 索引 token 零触碰；全量未跑（多窗口令）；tr-prefs 陈旧工作树已 checkout 同步。
 - **未决项（沿留移交 R438 起）**：①行帧 slot7 业务名（float 返回几何取值·E-0059 槽语义表扩展·按需）②R426 沿留④＝R425 沿留②③④（[核+0] 读方谱半开放／体 0x6f2872a0 全形／FUN_6f2822d0 eax 语义）③R426 沿留⑤＝R425 沿留⑥⑦⑧⑨④勘误候选⑬裁定（归 R425/R426 域档·随候选归档裁定窗）。
 - **工作件**：.local/prefs-errarch-ev/（f2998f0.txt 解码 392 条/文本件/blob 件/构造脚本）不入仓。
+
+## R438 续棒 2（PREFS-CAND13-ADJ-EV 勘误候选⑬归档裁定·2026-12-16）
+
+- **目标**：R437 沿留④＝勘误候选⑬归档裁定（纯文档对账·第 2 次续棒上限刀）。
+- **对账**：fetch 后本地 HEAD=1ddd4420（AUDIO-R1BIND2-EV）/origin/main=ee7b7932（Codex E-0323·crates 面）；ff 拉平被 BATTLE-R419-EV 在途 tr-battle.md M 挡（他窗件零触碰）＝改走「blob 从 ee7b7932 真身构造＋显式 --base ee7b7932＋push 被拒 fetch/rebase 重放」纪律路径；台账末节现读 R437 取号 R438 零撞号；候选⑬全库 grep 仅 R437 两件＋增补 W＝未被消费。
+- **裁定**：候选⑬成立落档 e0287.md 增补 X（T3/U 原文零改动）：①支一＝T3 四站「[数据核+0] 读」销案（W3 真字节：esi 站 0x6f299aaa 重写=行帧·四站=行帧 vftable 读）＝[核+0] 读方谱=静态未见；②支二·主结论维持＝定谳⑥「vt 槽 {0xd4,0xd0,0x1c}」槽位误归（行帧槽53/52/slot7 三形态）＝「[核+0]=vftable 指针域」维持（ctor 写站 0x6f1bb127＋C++ 布局类型学）但读方支撑面归零＝域名降回「写站+类型学推断·读方静态未见」态；③沿留③销案确认＝三槽属行帧 CFrame 系。消费口径＝四站按行帧 vftable 解引读/[核+0] 按静态未见读/CSaveGame 虚表按 16 槽真界读。
+- **验证**：纯文档对账刀＝无 cargo 面无探针；evidence_index_format 未跑（索引 token 归收班窗零触碰）；全量未跑（多窗口令）。
+- **账目**：e0287.md 增补 X＋menu 台账 R438 节＋tr-prefs.md 前沿行 R438＋本任务记录追节（均 BLOBFILE 自 ee7b7932 真身·显式 --base ee7b7932）。
+- **沿留移交（R439 起）**：R437 沿留①②③原样接转＝候选⑬裁定环闭合＝本刀落库即收班（第 2 次续棒上限）。
