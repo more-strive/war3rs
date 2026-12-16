@@ -1,0 +1,39 @@
+[PASS] S0 Game.dll sha256 门 e04d1716603c075e…0c3a
+== S1 FUN_6f363400 有序表插入 ==
+[PASS] FUN_6f363400 头 10B（push edi;push 1;push 0; mov [ebp-4],ecx） @0x6f363400
+[PASS] 容量保证 FUN_6f364ef0(0,1) @0x6f36340c -> 0x6f364ef0
+[PASS] 计数读 [eax+0x1c]; dec edi; cmp edi,1; jbe（8B 全形） @0x6f363414
+[PASS] 二分比较器 FUN_6f364f80 站 @0x6f363432
+[PASS] 条目 24B 后移 movdqu 对（源 [ecx+ebx]/目 [ecx+eax*8]） @0x6f363446
+[PASS] 尾 ret 0x18（callee 清 24B＝条目栈参定谳） @0x6f363488
+== S2 FUN_6f364ef0 容量体 ==
+[PASS] 容量体头 10B（delta=[ebp+0xc]; this=esi） @0x6f364ef0
+[PASS] lea eax,[ecx+edi]＝count+delta @0x6f364f0e
+[PASS] cmp eax,edx（容量门） @0x6f364f11
+[PASS] 零 delta 早退 ret 8 @0x6f364f04
+== S3 sink 引用站谱 ==
+[PASS] sink 0x6fbe64fc .text 站数 = 10（10）
+[PASS] sink 0x6fbe64dc .text 站数 = 12（12）
+[PASS] 站落总控体内 = 16（16）
+[PASS] 站落析构桩/thunk 带 = 6（6）
+== S4 FUN_6f8db570 析构薄桩带 ==
+[PASS] 桩1 mov eax,[0x6fbe644c] @0x6f8db570
+[PASS] 桩1 写回 [0x6fbe644c]; ret @0x6f8db578
+[PASS] 桩2 mov ecx,0x6fbe642c（sink 族成员） @0x6f8db57e
+[PASS] 桩2 jmp 尾桩（0x6f8db580+5+rel→realloc 面） @0x6f8db583
+[PASS] 桩3 mov ecx,0x6fbe6470 @0x6f8db5ae
+[PASS] 桩3 jmp 尾桩（同形） @0x6f8db5b3
+== S5 P5 脏计数对 ==
+[PASS] FUN_6f359d40 全 20B（inc 对全形） @0x6f359d40
+[PASS] inc 对 CGameUI getter @0x6f359d44 -> 0x6f34f3a0
+[PASS] inc [eax+0x288] @0x6f359d4d
+[PASS] FUN_6f358930 全 20B（dec 对全形） @0x6f358930
+[PASS] dec [eax+0x288] @0x6f35893d
+[PASS] P5 域函数 FUN_6f2762b0 头 10B（SEH 0x6f8cd5xx 各异） @0x6f2762b0
+[PASS] P5 域函数 FUN_6f2760d0 头 10B（SEH 0x6f8cd5xx 各异） @0x6f2760d0
+[PASS] P5 域函数 FUN_6f276210 头 10B（SEH 0x6f8cd5xx 各异） @0x6f276210
+[PASS] P5 域函数 FUN_6f276170 头 10B（SEH 0x6f8cd5xx 各异） @0x6f276170
+
+SUMMARY PASS=30 FAIL=0 TOTAL=30
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-CMDBAR-EV6 零桥 capstone 探针（R427）
