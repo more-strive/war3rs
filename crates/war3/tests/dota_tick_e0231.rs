@@ -40,6 +40,7 @@
 //! 语料门：testdata 安装根（Game.dll+四 MPQ）或 DotA 缺失即 skip（带原因行）。
 //! 单独验收时设置 WAR3_REQUIRE_DOTA_CORPUS=1，缺少任一文件必须失败。
 //! 逐帧读数在 `--nocapture` 下输出（`GATE-OPENED`／`TICK`／`CALLBACKS` 行）。
+//! 台架（装载核→世界启动→main＋宿主/帧推进）＝`tests/dota_lane/mod.rs`。
 
 #![allow(dead_code)]
 
@@ -48,40 +49,22 @@ mod common;
 #[path = "../src/bin/game_client/script_bootstrap.rs"]
 mod script_bootstrap;
 
-use std::collections::BTreeMap;
-use std::num::NonZeroUsize;
-use std::path::{Path, PathBuf};
+// DotA 车道共用台架（装载核→世界启动→main＋产品同形宿主/帧推进）。
+#[path = "dota_lane/mod.rs"]
+mod dota_lane;
 
-use script_bootstrap::{
-    install_and_boot_config, load_and_compile_unit, run_main_at_world_start, ChainScriptStore,
-    MainOutcome,
+use std::collections::BTreeMap;
+
+use dota_lane::{
+    boot_dota_lane, open_tick_gate, push_frame, script_call_sites, script_units_active,
+    skip_or_fail, FRAME_MS,
 };
-use war3::game_session::{LoadPolicy, LoadSession, StartOutcome};
-use war3::netsession::{state, DESCRIPTOR_DWORDS};
-use war3::script_runtime::boot::{FileStore, BOOT_OP_LIMIT};
+use war3::netsession::state;
 use war3::script_runtime::tick_exec::FireTarget;
 use war3::script_runtime::trigger_events::DispatchOutcome;
-use war3::tick_runtime::{DriveReport, HudRefreshCause, JournalOp, WorldTickHost};
+use war3::tick_runtime::JournalOp;
 use war3::world_entry::{ChainPhase, WorldEntryChain};
-use war3::worldclock::ClockEvent;
-use war3::worldstart::WorldStartHost;
 
-const CORPUS: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../testdata/WarcraftIIIFrozenThrone"
-);
-
-/// DotA 样本身份（DOTA_STATUS §8 登记值；与先例入口测试同集）。
-const DOTA_SHA256: &str = "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c";
-
-/// DotA 第三脚本成员名（`scripts\war3map.j`，E-0212 增补语料事实）。
-const DOTA_SCRIPT_MEMBER: &str = "scripts\\war3map.j";
-
-/// 产品缺省读数（`bin/game_client/cli.rs`：credit 10_000／buffer 25／rate_tier 0）。
-const PRODUCT_CREDIT: u32 = 10_000;
-const PRODUCT_BUFFER_SEED: i32 = 25;
-/// 产品固定帧步（headless.rs：fixed-step=25ms）。
-const FRAME_MS: i32 = 25;
 /// E-0231 事实D：每 turn 子步数＝`DAT_6fb69460={3,4,5}[档 0]`×因子 1。
 const SUB_STEPS_PER_TURN: i32 = 3;
 /// E-0231 事实D（增补②）：每子步 `[env+0x1c70]+=5`。
@@ -90,131 +73,6 @@ const GAME_MS_PER_SUB_STEP: i32 = 5;
 const CLOSED_FRAMES: usize = 3;
 /// 门开后推进帧数（与门关帧数合成走时窗口）。
 const GATED_FRAMES: usize = 24;
-
-fn missing_corpus(root: &Path, map: &Path) -> Option<PathBuf> {
-    [
-        "Game.dll",
-        "war3.mpq",
-        "War3x.mpq",
-        "War3xLocal.mpq",
-        "War3Patch.mpq",
-    ]
-    .iter()
-    .map(|name| root.join(name))
-    .chain(std::iter::once(map.to_owned()))
-    .find(|path| !path.is_file())
-}
-
-fn dota_path() -> PathBuf {
-    Path::new(CORPUS).join("../DotA v6.83d.w3x")
-}
-
-fn hex(bytes: &[u8]) -> String {
-    let mut s = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        s.push_str(&format!("{b:02x}"));
-    }
-    s
-}
-
-/// 地图脚本内某 native 的全位置调用站计数（`common::jass_corpus` 机械解析；
-/// 只作「脚本确有该登记面」的存在性依据，不推可达性）。
-fn script_call_sites(text: &str, native: &str) -> usize {
-    common::jass_corpus::jass_functions(text)
-        .values()
-        .flatten()
-        .map(|line| {
-            common::jass_corpus::call_site_names(line)
-                .into_iter()
-                .filter(|name| *name == native)
-                .count()
-        })
-        .sum()
-}
-
-/// 产品 `ClientHost` 同形宿主：worldstart 门全放行（生效门=车道装成）＋tick
-/// 读数=`--timer-clock ts` 供给策略（定时器域门开、[timer+0x48] 值源=帧 ts
-/// 算术秒，帧前逐帧供给）。Idle 下游门（`cgameui_present`）沿产品缺省关。
-#[derive(Debug, Clone)]
-struct DotATickHost {
-    /// JASS 会话门（先例入口测试 `LaneGateHost` 同规则：取车道装成）。
-    jass: bool,
-    /// 命令缓冲信用余额（有限——PAUSED 回充形态要求宿主信用有限）。
-    credit: u32,
-    /// 族 +0x48 刷新读数当前值。
-    now_sec: f32,
-    game_ticks_pumped: usize,
-    hud_refreshes: usize,
-}
-
-impl WorldStartHost for DotATickHost {
-    fn gate_flag(&mut self) -> bool {
-        true
-    }
-    fn world_init(&mut self) -> bool {
-        true
-    }
-    fn session_switch_reset(&mut self) -> bool {
-        true
-    }
-    fn gate_0x104(&mut self) -> bool {
-        true
-    }
-    fn mapset_ready(&mut self) -> bool {
-        true
-    }
-    fn jass_session(&mut self, _arg: u32, _extras_ok: bool) -> bool {
-        self.jass
-    }
-    fn rate_idx_param(&mut self) -> u32 {
-        0
-    }
-    fn probe_0210a0(&mut self) -> bool {
-        true
-    }
-    fn cgameui_present(&mut self) -> bool {
-        true
-    }
-    fn in_game_mode(&mut self) -> bool {
-        true
-    }
-    fn gfx_adapter_ok(&mut self) -> bool {
-        true
-    }
-    fn has_pending_result(&mut self) -> bool {
-        false
-    }
-}
-
-impl WorldTickHost for DotATickHost {
-    fn command_chain_step(&mut self) -> Option<i32> {
-        if self.credit == 0 {
-            return None;
-        }
-        self.credit -= 1;
-        Some(FRAME_MS)
-    }
-    fn command_pump(&mut self, _event: ClockEvent) {
-        self.game_ticks_pumped += 1;
-    }
-    fn hud_refresh(&mut self, _cause: HudRefreshCause) {
-        self.hud_refreshes += 1;
-    }
-    fn timer_gate_38(&mut self) -> bool {
-        true
-    }
-    fn timer_refresh_048(&mut self) -> f32 {
-        self.now_sec
-    }
-}
-
-/// 产品 headless 帧循环同形的一帧（headless.rs：相机补间固定步→`--timer-clock
-/// ts` 读数→push_frame）。镜头结果本测不断言（归开局镜头面）。
-fn push_frame(chain: &mut WorldEntryChain, host: &mut DotATickHost, ts_ms: i32) -> DriveReport {
-    chain.camera_step_dt(FRAME_MS as f32 / 1000.0);
-    host.now_sec = ts_ms as f32 / 1000.0;
-    chain.frame(host, ts_ms).expect("frame 驱动")
-}
 
 /// 本帧 journal 切片内的脚本执行读数。
 #[derive(Debug, Clone, Default)]
@@ -439,130 +297,15 @@ impl CounterTrack {
     }
 }
 
-struct Booted {
-    chain: WorldEntryChain,
-    host: DotATickHost,
-    /// 地图脚本 `TimerStart` 调用站数。
-    timer_start_sites: usize,
-    /// 地图脚本 `TriggerRegisterTimerEvent` 调用站数。
-    trigger_timer_sites: usize,
-}
-
-/// 语料缺席时返回缺失路径（调用方按严格模式决定 skip 或失败）。
-fn boot_dota_lane() -> Result<Booted, PathBuf> {
-    let path = dota_path();
-    if let Some(missing) = missing_corpus(Path::new(CORPUS), &path) {
-        return Err(missing);
-    }
-    let blob = std::fs::read(&path).expect("读 DotA 语料");
-    let got = hex(&common::sha256(&blob));
-    assert_eq!(
-        got, DOTA_SHA256,
-        "DotA 样本身份漂移（DOTA_STATUS §8 登记值；新身份须先登记）"
-    );
-
-    // ① 最小装载策略会话（菜单 Play 交接同策略）→车道装成→config@装载核。
-    let policy = LoadPolicy {
-        base_files: &["war3map.w3i"],
-    };
-    let session = match LoadSession::new(&path, policy).run() {
-        StartOutcome::Started(s) => s,
-        other => panic!("DotA 最小装载策略应起会话，得 {other:?}"),
-    };
-    assert_eq!(session.player_count_declared(), Some(10));
-    let slots = NonZeroUsize::new(10).expect("槽数");
-    let mut chain = WorldEntryChain::new(session, slots, 1);
-    let map_str = path.to_str().expect("路径 UTF-8").to_string();
-    let store = ChainScriptStore::open(Path::new(CORPUS), &path).expect("脚本档链开档");
-    let unit =
-        load_and_compile_unit(&store, &map_str, true).expect("DotA 三文件单元（scripts\\ 回落）");
-    // 脚本侧依据：地图脚本的计时器登记调用站（机械解析；存在性依据非可达性）。
-    let script = store
-        .read(DOTA_SCRIPT_MEMBER)
-        .unwrap_or_else(|| panic!("地图档成员 {DOTA_SCRIPT_MEMBER} 应在档"));
-    let text = std::str::from_utf8(&script).expect("DotA 脚本 UTF-8");
-    let timer_start_sites = script_call_sites(text, "TimerStart");
-    let trigger_timer_sites = script_call_sites(text, "TriggerRegisterTimerEvent");
-    let report = install_and_boot_config(&mut chain, unit).expect("config@装载核应完成");
-    assert_eq!(report.exit_code, 1, "config 完成码==1（EAX==1，E-0211 J3）");
-    assert!(chain.script_lane_installed(), "脚本车道装成");
-
-    // ② 世界启动编排（生效门=车道装成）→ main@世界启动期（完成码==1）。
-    let mut host = DotATickHost {
-        jass: chain.script_lane_installed(),
-        credit: PRODUCT_CREDIT,
-        now_sec: 0.0,
-        game_ticks_pumped: 0,
-        hud_refreshes: 0,
-    };
-    chain.register_tick_handlers();
-    chain
-        .begin_world(&mut host, true, 0, 0)
-        .expect("生效门取车道——DotA 应过世界启动编排终门");
-    assert_eq!(chain.chain_phase(), ChainPhase::WorldInitialized);
-    let main = run_main_at_world_start(&mut chain).expect("车道在场");
-    assert!(
-        matches!(
-            main,
-            MainOutcome::Completed { exit_code: 1, dispatched, .. }
-                if (1..=BOOT_OP_LIMIT).contains(&dispatched)
-        ),
-        "DotA main 应在启动预算内完成：{main:?}"
-    );
-    assert_eq!(chain.chain_phase(), ChainPhase::WorldInitialized);
-    Ok(Booted {
-        chain,
-        host,
-        timer_start_sites,
-        trigger_timer_sites,
-    })
-}
-
-fn skip_or_fail(missing: PathBuf) {
-    assert!(
-        std::env::var_os("WAR3_REQUIRE_DOTA_CORPUS").as_deref() != Some("1".as_ref()),
-        "严格验收缺少语料：{}",
-        missing.display()
-    );
-    eprintln!("SKIP_ENV 缺少语料：{}", missing.display());
-}
-
-/// 三站显式注入开门（产品 `--open-gate` 同形；F3 合法链 NONE→JOINED→3→PLAYING）
-/// ＋缓冲种子（产品缺省 25）。
-fn open_tick_gate(chain: &mut WorldEntryChain, host: &mut DotATickHost) {
-    let desc = [0u32; DESCRIPTOR_DWORDS];
-    assert_eq!(
-        chain.net_join(host, 0, 1, true, &desc, 1, 7),
-        Ok(true),
-        "加入站 FUN_6f3107d0（full 形）→JOINED"
-    );
-    assert_eq!(
-        chain.net_event_state3(host, 0, 1),
-        Ok(true),
-        "状态 3 站 FUN_6f310990"
-    );
-    assert_eq!(
-        chain.net_event_playing(host, 0, 1),
-        Ok(true),
-        "开跑站 FUN_6f310900→PLAYING（走时门开）"
-    );
-    chain.world_mut().session.records[0].cmd_buffer_0284 = PRODUCT_BUFFER_SEED;
-}
-
-fn script_units_active(chain: &WorldEntryChain) -> usize {
-    chain.world_state().script_units.units.len()
-}
-
 /// 走时门开＋时钟推进＋计时器回调：门关帧时钟早退（事实D）→三站开门→门开
 /// 首帧 3 turn×3 子步→其后每帧 1 turn；每子步经执行域车道真步进（单一定时器
 /// 域）；窗口内 DotA 脚本的两条计时器登记通路均触发且零结构化停。
 #[test]
 fn dota_tick_gate_opens_and_clock_advances() {
-    let Booted {
+    let dota_lane::Booted {
         mut chain,
         mut host,
-        timer_start_sites,
-        trigger_timer_sites,
+        script,
     } = match boot_dota_lane() {
         Ok(b) => b,
         Err(missing) => {
@@ -570,6 +313,9 @@ fn dota_tick_gate_opens_and_clock_advances() {
             return;
         }
     };
+    // 脚本侧依据：地图脚本的计时器登记调用站（机械解析；存在性依据非可达性）。
+    let timer_start_sites = script_call_sites(&script, "TimerStart");
+    let trigger_timer_sites = script_call_sites(&script, "TriggerRegisterTimerEvent");
     let units_at_open = script_units_active(&chain);
 
     // ③ 门关基线帧：走时门未开（GAME_STATE<PLAYING）——时钟早退，零 GameTick。
