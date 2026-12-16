@@ -1,9 +1,13 @@
 //! 列表滚动泵链最小模型（`glue::listscroll`，E-0277 消费刀·事实④）。
 //!
 //! 证据（evidence/e0277.md 事实④；E-0169 行帧数组对侧）：
-//! - **滚动位置源=滚动条帧**：FUN_6f291b10=可见首行计算体：this+0x238=
-//!   滚动条帧→帧 +0xb0 byte&3==0（使能门）→**[滚动条帧+0x1f4] float=
-//!   滚动位置**→钳制 [0, 行数-1]（FUN_6f7712e0 CRT 转换）→返回首行。
+//! - **滚动位置源=滚动条帧（首行算式＝E-0322④ 反向式定谳·Unicorn
+//!   Q4-E2..E5 对拍；E-0277④ 旧读「[+0x1f4]→钳制 [0,行数-1]→返回首行」
+//!   正向形承继撤销，2026-12-16 MENU-SCROLLROW-W）**：FUN_6f291b10=可见
+//!   首行计算体：this+0x238=滚动条帧→帧缺席或 +0xb0 byte&3!=0（隐藏/禁用）
+//!   返 0→si=(int)[滚动条帧+0x1f4]（反向 cur，ftol 向零）→si≥总行数归 0→
+//!   si>(int)[滚动条帧+0x1f0] 钳至 (int)max→返 (int)max−si（顶 cur==max→
+//!   first=0，底 cur==0→first=max=total−visible）。
 //! - **行窗口布流=槽71 FUN_6f28e690**（+0x210 脏标/+0x238 滚动条/+0x228
 //!   行帧数组/+0x1f0 总行数）：滚动→窗口→行帧定位布流体；槽72=行帧数组
 //!   （重）构建体；槽74=FUN_6f28d9c0 行帧工厂入口（E-0169④半闭）。
@@ -51,21 +55,25 @@ pub const EVENT_TYPE_ROW_CLICKED: u32 = 8;
 /// staging 行点击载荷全局组起点（0x6fb68f2c..0x6fb68f44——E-0246 弹窗带邻接）。
 pub const ROW_CLICK_STAGING_BASE: u32 = 0x6fb6_8f2c;
 
-/// 可见首行计算（FUN_6f291b10）：滚动条使能门（+0xb0&3==0）→位置 float→
-/// CRT 转换→钳制 [0, 行数-1]。行数=0 时返 0（钳制域退化——空表无行可显，
-/// 消费方 +0x1f0=0 时窗口空）。
-pub fn first_visible_row(scrollbar_enabled: bool, scroll_pos: f32, row_count: usize) -> usize {
-    if row_count == 0 {
+/// 可见首行计算（FUN_6f291b10，E-0322④ 反向式定谳·Unicorn Q4-E2..E5 对拍；
+/// E-0277④ 正向钳制形旧读承继撤销）：滚动条缺席或 `([sb+0xb0] & 3) != 0`
+/// （隐藏/禁用）返 0；否则 `si = (int)cur`（ftol 向零）→`si >= total_rows`
+/// 归 0→`si > (int)max` 钳至 `(int)max`→返 `(int)max - si`。反向值域：
+/// 顶 `cur == max → first = 0`，底 `cur == 0 → first = max`（槽71 布流写的
+/// `total - visible`，即末窗首行）。
+pub fn first_visible_row(scrollbar_active: bool, cur: f32, max: f32, total_rows: usize) -> usize {
+    if !scrollbar_active {
         return 0;
     }
-    // CRT 转换（FUN_6f7712e0）：float→int 截断（ftol 向零）。
-    let pos = if scrollbar_enabled {
-        scroll_pos as i64
-    } else {
-        0
-    };
-    let pos = pos.clamp(0, row_count as i64 - 1);
-    pos as usize
+    let mut si = cur as i32;
+    if si >= total_rows as i32 {
+        si = 0;
+    }
+    let max_i = max as i32;
+    if si > max_i {
+        si = max_i;
+    }
+    (max_i - si).max(0) as usize
 }
 
 /// 行命中测试输入（每行：使能门 +0xb0&3==0 + 矩形〔E-0244 谓词域〕）。
@@ -186,14 +194,20 @@ pub fn emit_row_clicked(row: usize, x: i32, y: i32, list_this: u32) -> RowClicke
     }
 }
 
-/// 滚动泵链步序（静态面；返回步序列供验收对拍）。
-pub fn scroll_pump_seq(scrollbar_enabled: bool, scroll_pos: f32, row_count: usize) -> Vec<String> {
-    let first = first_visible_row(scrollbar_enabled, scroll_pos, row_count);
+/// 滚动泵链步序（静态面；返回步序列供验收对拍）。滚动值走反向值域 `cur`
+/// （E-0322④：顶=max 底=0），首行经 [`first_visible_row`] 反向式计算。
+pub fn scroll_pump_seq(
+    scrollbar_active: bool,
+    cur: f32,
+    max: f32,
+    total_rows: usize,
+) -> Vec<String> {
+    let first = first_visible_row(scrollbar_active, cur, max, total_rows);
     vec![
         "wheel-case12".into(),
         "post-FUN_6f05ae90".into(),
         "sink(未决②显式输入)".into(),
-        format!("scrollbar-pos={scroll_pos}"),
+        format!("scrollbar-cur={cur}(reverse:top=max)"),
         format!("first-row={first}"),
         "row-window-layout(slot71)".into(),
         "dirty(+0x210=1)".into(),
@@ -205,14 +219,35 @@ pub fn scroll_pump_seq(scrollbar_enabled: bool, scroll_pos: f32, row_count: usiz
 mod tests {
     use super::*;
 
-    /// 首行计算：使能门/截断/钳制。
+    /// 首行计算反向式（E-0322④ 定谳·Unicorn T4 向量族）：使能门/ftol/
+    /// si≥total 归 0/钳至 (int)max/max−si。
     #[test]
-    fn first_row_gates() {
-        assert_eq!(first_visible_row(true, 3.7, 10), 3, "ftol 截断");
-        assert_eq!(first_visible_row(true, -5.0, 10), 0, "负位钳 0");
-        assert_eq!(first_visible_row(true, 99.0, 10), 9, "越顶钳 行数-1");
-        assert_eq!(first_visible_row(false, 7.0, 10), 0, "使能门关=0");
-        assert_eq!(first_visible_row(true, 0.0, 0), 0, "空表退化 0");
+    fn first_row_reverse_form() {
+        // total=25、visible=15 → 槽71 布流 max=10；顶 cur==max → first=0。
+        assert_eq!(first_visible_row(true, 10.0, 10.0, 25), 0, "顶 cur=max→0");
+        // 下滚 3 步 cur=7 → first=3；回滚 1 步 cur=8 → first=2。
+        assert_eq!(first_visible_row(true, 7.0, 10.0, 25), 3, "max−cur 反向式");
+        assert_eq!(
+            first_visible_row(true, 8.0, 10.0, 25),
+            2,
+            "cur 回加 first 回减"
+        );
+        // 底 cur==0 → first=max=10（末窗首行=total−visible）。
+        assert_eq!(
+            first_visible_row(true, 0.0, 10.0, 25),
+            10,
+            "底 cur=0→first=max"
+        );
+        // ftol 向零截断：cur=7.9 → si=7 → first=3。
+        assert_eq!(first_visible_row(true, 7.9, 10.0, 25), 3, "ftol 向零截断");
+        // si>=total 归 0 → first=max（越界防御支）。
+        assert_eq!(
+            first_visible_row(true, 99.0, 10.0, 25),
+            10,
+            "si≥total 归 0→max"
+        );
+        // 滚动条缺席或隐藏/禁用 → 0。
+        assert_eq!(first_visible_row(false, 5.0, 10.0, 25), 0, "使能门关=0");
     }
 
     /// 行命中测试：使能门+矩形谓词+miss。
@@ -270,11 +305,12 @@ mod tests {
         assert_eq!(e.list_this, 0xbee5_0000);
     }
 
-    /// 泵链静态全序形状。
+    /// 泵链静态全序形状（反向式钉：max=4−si=2 → first=2）。
     #[test]
     fn pump_seq_shape() {
-        let seq = scroll_pump_seq(true, 2.5, 8);
+        let seq = scroll_pump_seq(true, 2.5, 4.0, 8);
         assert_eq!(seq.len(), 8);
+        assert_eq!(seq[3], "scrollbar-cur=2.5(reverse:top=max)");
         assert_eq!(seq[4], "first-row=2");
         assert_eq!(seq.first().unwrap(), "wheel-case12");
         assert_eq!(seq.last().unwrap(), "repaint");

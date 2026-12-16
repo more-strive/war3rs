@@ -10,7 +10,10 @@
 //!   模型带→槽13 基类子链）；槽12 thunk=0x6f2d7e50{6f766840;6f76b420}。
 //! - E-0277②：TeamSetup 11 case 表/PS case1 race {1,2,8,4,0x20}/case3 残障
 //!   {90,80,70,60,50,100}/装载序十帧在场门（lib 单测复核锚）。
-//! - E-0277④：首行计算钳制/选择域状态机/行命中（lib 单测复核锚）。
+//! - E-0277④（选择域状态机/行命中/泵链静态面）＋E-0322④ 反向式定谳承继
+//!   （首行算式勘正：FUN_6f291b10=使能门→(int)cur→si≥total 归 0→钳
+//!   (int)max→max−si；E-0277④ 正向钳制形旧读撤销——2026-12-16
+//!   MENU-SCROLLROW-W first_visible_row 签名改造，lib 单测复核锚）。
 
 mod common;
 
@@ -147,10 +150,15 @@ fn teamsetup_playerslot_anchors() {
     assert!(!st.load(frames), "单缺席拦截");
 }
 
-/// 列表滚动泵链锚（E-0277④ 复核）。
+/// 列表滚动泵链锚（E-0277④ 复核；首行算式＝E-0322④ 反向式承继）。
 #[test]
 fn listscroll_anchors() {
-    assert_eq!(first_visible_row(true, 9.9, 10), 9, "截断+钳制");
+    // E-0322④ 反向式：gate→(int)cur→si≥total 归 0→钳 (int)max→max−si
+    // （total=25/visible=15→槽71 布流 max=10；顶 cur=10→0；cur=7→3；
+    // Unicorn T4 向量；E-0277④ 正向钳制形旧读撤销·R431 沿留①消费）。
+    assert_eq!(first_visible_row(true, 10.0, 10.0, 25), 0, "顶 cur=max→0");
+    assert_eq!(first_visible_row(true, 7.0, 10.0, 25), 3, "max−cur 反向式");
+    assert_eq!(first_visible_row(false, 5.0, 10.0, 25), 0, "使能门关=0");
     let rows = vec![
         HitRow {
             enabled: true,
