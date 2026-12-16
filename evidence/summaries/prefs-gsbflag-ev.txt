@@ -1,0 +1,43 @@
+# PREFS-GSBFLAG-EV（e0287 增补 T·menu 台账 R425·2026-12-16）零桥字节钉摘要
+# 面：GS 带 +0x18 flag 域名定谳＝带首 dword 纯读站恰 0（方法集封闭集普查）＝只写镜像字段（写值域 {0,count}·勘误候选⑨⑩升格成立候选）＋FUN_6f2822d0 带全清体新钉＋工厂存槽站 0x6f2814e4（方法集宿主=[0x6fbe4fe0]·归名候选⑪）＋「GS 带=NGS 带」三体直证＋站 0x6f2872cd [NGS+0x29] cap 读站翻案
+
+## §0 目标身份锚
+  [PASS] S0.war3_sha：War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+  [PASS] S0.game_sha：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 方法集封闭集普查（18 体＋带域补充体·[x+0x18/1c/20] 访问全表）
+  [PASS] S1.lea_prod：+0x18 lea 带基生产恰 5 站（实得 ['0x6f281f23', '0x6f282b9b', '0x6f284df8', '0x6f286adf', '0x6f287280']）
+  [PASS] S1.clear_w：+0x18 清零写恰 2 站（实得 ['0x6f282300', '0x6f282b83']）
+  [PASS] S1.read_zero：带首 dword [x+0x18] 纯读站恰 0＝带首只写镜像字段（读方零裁定·GS 域封闭集全域；杂散表 []）
+  [PASS] S1.count_ref：[x+0x1c] count 读/比对照站恰 6（实得 6）
+  [PASS] S1.base_ref：[x+0x20] base 读/取址对照站恰 13（实得 13）
+
+## §2 FUN_6f2822d0＝带全清体新钉（85B 全形·工厂单呼）
+  [PASS] S2.head：mov eax,[ebp+8]→mov [esi+0xc],eax＝[+0xc]←arg（R419 [GS+0xc]=对局型写 join·宿主精化 NGS）
+  [PASS] S2.pred：call FUN_6f282b20（谓词）→test→jne 直返＝谓词真不动带
+  [PASS] S2.cmp_cnt：cmp dword [esi+0x1c],eax＝count 比对（相等跳过三清）
+  [PASS] S2.free：Ordinal_402(0x6fb8278c)＝旧 blob 释放（键 join）
+  [PASS] S2.clr18：站 0x6f282300 mov dword [esi+0x18],0＝**带首 dword 清零站（新钉·c7 46 disp8 imm32 形＝R423 写站字节形清单漏 c7/0 族）**
+  [PASS] S2.clr1c20：[+0x1c]/[+0x20] 清零站（三清与 FUN_6f282b40 esi==0 支同构）
+  [PASS] S2.clr2429：jmp 落点 [+0x24]=0/[+0x29]=0（cap byte 清零）＝带全清体语义
+  [PASS] S2.callers：E8 caller 恰 1 站 0x6f2814f6∈FUN_6f281460 工厂体
+
+## §3 FUN_6f282b20 谓词薄壳＋工厂语境
+  [PASS] S3.pred_body：call FUN_6f2820b0→neg eax; sbb eax,eax; inc eax; ret＝布尔化（M7 族 [GS+0xc]==4 门 getter 形）
+  [PASS] S3.factory_slot：站 0x6f2814e4 mov dword [0x6fbe4fe0],esi＝工厂存槽（R403 NGS 槽·本窗新钉）
+  [PASS] S3.factory_call：站 0x6f2814f6：mov ecx,[0x6fbe4fe0]→call FUN_6f2822d0＝清体宿主=[0x6fbe4fe0] 对象
+
+## §4 带基持有体 disp0 读销案（六站五体＋两站个判）
+  [PASS] S4.f2998f0_reb：FUN_6f2998f0 站 0x6f299ab9 mov eax,[ebp-0x130]＝带基槽读回（随后 [eax+8] base 读·O3 join）＝无带首 disp0 读
+  [PASS] S4.a5ac_ctx：0x6f29a5a3 lea edi,[eax+esi*4]（[this+0x170] 行项数组·SIB B0）→0x6f29a5ac mov [edi],eax＝行项槽写非带写销案
+  [PASS] S4.f73d8_ctx：0x6f2873d8 push dword [edi+0x18]＝记录块内偏移读（edi=[ebx+0x120] 解引用·0x120 步长记录·非带首）销案
+  [PASS] S4.zero_d0：带基持有体非栈 disp0 mov 读恰 6 站逐站销案（实得 [('0x6f2872a0', ['0x6f287308']), ('0x6f2917f0', []), ('0x6f2998f0', ['0x6f299d3c', '0x6f299d8d', '0x6f299db4', '0x6f299e75', '0x6f299ed2']), ('0x6f29a520', [])]）
+  [PASS] S4.d0_core：0x6f287308 mov ecx,[edx] 销案＝edx=[edi+0x120] 记录块首（站 0x6f2872d8 join）非带首；FUN_6f2998f0 四站 mov eax,[esi]＝**[数据核+0] 读**（esi=站 0x6f29997c getter 链·R420 O3 join＝数据核 +0 读方新钉）＋0x6f299e75 mov eax,[ecx]＝行项 vftable 读（ecx=[edi+0x170]+ebx*4→call [eax+0xd4] 槽53 join）＝全非带首
+
+## §5 「GS 带=NGS 带」三体直证＋[NGS+0x29] cap 读站翻案
+  [PASS] S5.f72a0_chain：体 0x6f2872a0：站 0x6f2872ae call FUN_6f2821e0（NGS getter）→mov ebx,eax→mov ecx,ebx→站 0x6f2872c8 call FUN_6f287280＝取址体 ECX=NGS（同带直证①）
+  [PASS] S5.f2917f0_chain：FUN_6f2917f0：站 0x6f2917fd call FUN_6f2821e0→mov ecx,esi→站 0x6f291811 call FUN_6f287280＝取址体 ECX=NGS（同带直证②）
+  [PASS] S5.cap_read：站 0x6f2872cd cmp byte [eax+0x11],1＝**[NGS+0x29] cap byte 读站（R423 沿留⑤「GS 侧 cap 读方静态零命中」翻案站·体 0x6f2872a0 cap==1 判）**
+  [PASS] S5.factory：工厂 FUN_6f281460 存槽站 0x6f2814e4＝[0x6fbe4fe0]（R403 名 NGS 槽·方法集宿主归名候选⑪字节基）
+
+总计：27 PASS / 0 FAIL
