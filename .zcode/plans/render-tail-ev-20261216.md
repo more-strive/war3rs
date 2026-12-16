@@ -99,3 +99,35 @@
 - `--write`/`--check` 双跑同哈希 sha256 47e9f8eb58c3ba9d26a7b8c540907404e0b29de534cbbed2b6dd8be3a11cd5d1（摘要 6 行纯 LF）。
 - 纯取证零码：cargo 门不适用；全量未跑（多窗口令）。
 - blob 守卫：e0264/台账/tr-render 三档 CR=0·行数守恒·前沿行标记断言全绿（构建脚本输出在班）。
+
+---
+
+# 续棒令接续班追记三（2026-12-16 08:33–08:4x）＝R118 取证班
+
+## 目标（续棒令）
+调度续棒注记（快照 R117·HEAD 25a7f208）现读＝台账前沿第 117 轮（本窗）·R118 空闲；面路由 e0264 域件＝取增补十六沿留①（零在档 callee 八件体级）＋R117③ 回扫误报订正笔。班中他窗落 b730477e（非本域零交集）；RENDER-MTX2-EV 活窗在做 e0302 域（勿取面）。
+
+## 取证结果（e0264 增补十七）
+- **FUN_6f4d21f0** 235B/85 条 ret 0xc＝订单槽插入体（FUN_6f654a10 掩码门·[rec+0x33]∈'A'..'Z' 型门·空槽插节点·[槽+0x18]=1）。
+- **FUN_6f417e80** 71B/25 条＝**CAbility::SpecialEyeCandy(XYZ) 前导（业务名源码级定谳）**：断言名串 0x6f995e48 直读；四变体名串族首录 {0x6f995e04='(Widget)'/0x6f995e28='(XYZF)'/0x6f995e48='(XYZ)'/0x6f995e68='(XY)'}。
+- **FUN_6f3e0c30** 120B/49 条＝三重门（新失败码 0x52）；**FUN_6f3e0e30** 334B/126 条＝能力双形态校验门（**0xdd 源头定谳**＝校验拒非「缺能力」）。
+- **FUN_6f5924c0≅FUN_6f5705a0 结构孪生**＝十槽有效载货计数器；**FUN_6f57af40**＝第 i 个有效载货槽址取器（rec 实为槽基址）；**FUN_6f587160**＝拣选体计数==1 优先（[this+0x224] 计数带）。
+- **FUN_6f4af3e0＝真站宿主定谳（R117③ 订正笔）**＝[0x6f4af3e0,0x6f4af41a) 58B/28 条（fastcall ecx=单位/edx=请求结构·emit(单位,单位,&req+0xc,&req+0x10,[req+0x14],0)→FUN_6f4a0540→[req+4]=单位）；**回扫误报根因**＝FUN_6f4af1b0 extent 止于站前 243B＋int3×4 属上函数尾垫＝回扫被无 cc 垫边界骗过（配方教训：回扫命中必须前向走查确认包含性·探针 q_4af3f7_backscan_trap 钉陷阱）。
+
+## 证据 ID
+消费既有 E-ID：E-0264（增补十六沿留①＝本窗任务面；增补十七＝本窗登记）、E-0258 L436/E-0335 L204（FUN_6f654a10 目标掩码 join）、E-0257 L340/485/525（FUN_6f3fac30/FUN_6f322c30 名串 helper·GetMissileArt 同型）、e0250e-cells-scan（FUN_6f6ba710 普查址）。零新 E-ID、零 REA job、零新 raw。
+
+## 资源/REA 依赖
+零 REA job（桥冷·零桥 capstone）；Game.dll sha256 e04d1716…0c3a 探针内置断言。
+
+## 未决项
+见 e0264 增补十七沿留节（新真零在档四件体级 FUN_6f4c5720/FUN_6f11f5e0/FUN_6f3df660/FUN_6f4a0540；FUN_6f4af1b0 体级；FUN_6f6ba710 SpecialEyeCandy 核；七槽 BSS 写方族；失败码业务义；四变体宿主定位；R113③⑤·R114①–⑤·R112②⑤ 原样接转）。
+
+## 实现范围
+零 crates/；登记面＝docs/evidence/e0264.md（增补十七·BLOBFILE 自落位前一刻 HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R118 节＋tr-render 前沿行（第 118 轮置顶·第 117 轮降前序）＋探针/摘要更新＋本追记。
+
+## 验证结果
+- 探针 evidence/parsers/probe_render_tail_ev.py **306/306 PASS**（R117 节 233＋R118 增节 73；增节多跑收敛 15 红全自身钉值缺陷逐笔真字节修正）。
+- `--write`/`--check` 双跑同哈希 sha256 ddf2c6f28e6096faef7568148f8d36f44f5b26813ba9170ceac4e4b4f074ef76（摘要 6 行纯 LF）。
+- 纯取证零码：cargo 门不适用；全量未跑（多窗口令）。
+- blob 守卫：三档 CR=0·行数守恒·前沿行断言全绿（构建脚本输出在班）。

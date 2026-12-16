@@ -518,7 +518,8 @@ check('q_station_set', set(e8_callers(0x6f570190)) == set([
     0x6f49db2d, 0x6f4af3f7, 0x6f532247, 0x6f564ade, 0x6f564b16, 0x6f564c2f, 0x6f564c63,
     0x6f564d50, 0x6f56d7ba, 0x6f56fe25, 0x6f571417, 0x6f5714c9, 0x6f57dbd5, 0x6f56fffc,
     0x6f5c8bfe]), 'station set')
-check('q_4af3f7_container', _cont(0x6f4af3f7) == 0x6f4af1b0, hex(_cont(0x6f4af3f7) or 0))
+check('q_4af3f7_backscan_trap', _cont(0x6f4af3f7) == 0x6f4af1b0 and 0x6f4af3f7 >= extent(0x6f4af1b0)[1],
+      'R117 回扫误报订正：真宿主=FUN_6f4af3e0（⑫ y 节）')
 check('q_acfcd_container', _cont(0x6f4acfcd) == 0x6f4acf10, hex(_cont(0x6f4acfcd) or 0))
 check('q_af640_trio', _cont(0x6f4af77b) == 0x6f4af640 and _cont(0x6f4af79c) == 0x6f4af640 and
       _cont(0x6f4af8f5) == 0x6f4af640, 'trio')
@@ -526,9 +527,118 @@ check('q_pred_4a1380', _cont(0x6f4a1380) == 0x6f4a12b0, hex(_cont(0x6f4a1380) or
 check('q_pred_528d6a', _cont(0x6f528d6a) == 0x6f528cb0, hex(_cont(0x6f528d6a) or 0))
 
 # ---------------------------------------------------------------------------
+# ⑫ R118：零在档 callee 八件（R117 增补十六沿留①）＋真站宿主 FUN_6f4af3e0
+# ---------------------------------------------------------------------------
+INS_R, END_R, PAD_R = extent(0x6f4d21f0)
+check('r_extent', END_R == 0x6f4d22db, hex(END_R))
+check('r_count', len(INS_R) == 85, len(INS_R))
+check('r_pad', PAD_R == 5, PAD_R)
+check('r_ret0c', rd(0x6f4d22d8, 3).hex() == 'c20c00', rd(0x6f4d22d8, 3).hex())
+check('r_or800', rd(0x6f4d2201, 6).hex() == '81ce00080000', rd(0x6f4d2201, 6).hex())
+check('r_mask_call', call_target(0x6f4d221a) == 0x6f654a10, hex(call_target(0x6f4d221a)))
+check('r_gate_1000', rd(0x6f4d222d, 7).hex() == 'f7475c00100000', rd(0x6f4d222d, 7).hex())
+check('r_type_letter', rd(0x6f4d2236, 10).hex() == '0fb6473383c0bf83f819', rd(0x6f4d2236, 10).hex())
+check('r_occupied', rd(0x6f4d22c6, 7).hex() == 'c7431801000000', rd(0x6f4d22c6, 7).hex())
+check('r_ret1_tail', rd(0x6f4d22cd, 9).hex() == 'b8010000005b5f5e8b', rd(0x6f4d22cd, 9).hex())
+
+INS_S, END_S, PAD_S = extent(0x6f417e80)
+check('s_extent', END_S == 0x6f417ec7, hex(END_S))
+check('s_count', len(INS_S) == 25, len(INS_S))
+check('s_pad', PAD_S == 9, PAD_S)
+check('s_ret0c', rd(0x6f417ec4, 3).hex() == 'c20c00', rd(0x6f417ec4, 3).hex())
+check('s_sec34', rd(0x6f417e84, 3).hex() == '8b7134', rd(0x6f417e84, 3).hex())
+check('s_assert_imm', rd(0x6f417e90, 5).hex() == 'ba485e996f', rd(0x6f417e90, 5).hex())
+check('s_assert_str', rd(0x6f995e48, 31).rstrip(b'\x00') == b'CAbility::SpecialEyeCandy(XYZ)',
+      rd(0x6f995e48, 31))
+check('s_core_call', call_target(0x6f417ebe) == 0x6f6ba710, hex(call_target(0x6f417ebe)))
+check('s_names4', [rd(0x6f995e04, 34).split(b'\x00')[0], rd(0x6f995e28, 33).split(b'\x00')[0],
+                   rd(0x6f995e48, 31).split(b'\x00')[0], rd(0x6f995e68, 31).split(b'\x00')[0]] ==
+      [b'CAbility::SpecialEyeCandy(Widget)', b'CAbility::SpecialEyeCandy(XYZF)',
+       b'CAbility::SpecialEyeCandy(XYZ)', b'CAbility::SpecialEyeCandy(XY)'],
+      str([rd(0x6f995e04, 34).split(b'\x00')[0][:24]]))
+
+INS_T, END_T, PAD_T = extent(0x6f3e0c30)
+check('t_extent', END_T == 0x6f3e0ca8, hex(END_T))
+check('t_count', len(INS_T) == 49, len(INS_T))
+check('t_pad', PAD_T == 8, PAD_T)
+check('t_ret0c', rd(0x6f3e0ca5, 3).hex() == 'c20c00', rd(0x6f3e0ca5, 3).hex())
+check('t_push0xa', rd(0x6f3e0c34, 7).hex() == '6a0aff75088bf1', rd(0x6f3e0c34, 7).hex())
+check('t_inner_gate', call_target(0x6f3e0c3b) == 0x6f3e0e30, hex(call_target(0x6f3e0c3b)))
+check('t_vt410', rd(0x6f3e0c65, 6).hex() == 'ff9210040000', rd(0x6f3e0c65, 6).hex())
+check('t_0x52', rd(0x6f3e0c96, 5).hex() == 'b852000000', rd(0x6f3e0c96, 5).hex())
+_T_CALLS = [(a, call_target(a)) for (a, s, m, o) in INS_T if m == 'call' and rd(a, 1) == bytes([0xE8])]
+check('t_call_set', [t for (_, t) in _T_CALLS] ==
+      [0x6f3e0e30, 0x6f038ae0, 0x6f651900, 0x6f03e260], [hex(t) for (_, t) in _T_CALLS])
+
+INS_U, END_U, PAD_U = extent(0x6f3e0e30)
+check('u_extent', END_U == 0x6f3e0f7e, hex(END_U))
+check('u_count', len(INS_U) == 126, len(INS_U))
+check('u_pad', PAD_U == 2, PAD_U)
+check('u_ret8', rd(0x6f3e0f7b, 3).hex() == 'c20800', rd(0x6f3e0f7b, 3).hex())
+check('u_vt314', rd(0x6f3e0e36, 6).hex() == '8b07ff901403', rd(0x6f3e0e36, 6).hex())
+check('u_0xdd_a', rd(0x6f3e0e4d, 5).hex() == 'b8dd000000', rd(0x6f3e0e4d, 5).hex())
+check('u_0xdd_b', rd(0x6f3e0ee2, 5).hex() == 'b8dd000000', rd(0x6f3e0ee2, 5).hex())
+_U_CALLS = [(a, call_target(a)) for (a, s, m, o) in INS_U if m == 'call']
+check('u_fall_6f3df660', call_target(0x6f3e0eef) == 0x6f3df660, hex(call_target(0x6f3e0eef)))
+check('u_vt3dc', rd(0x6f3e0e79, 6).hex() == '6a006a00ff90', rd(0x6f3e0e79, 6).hex())
+
+check('v_extents', extent(0x6f5924c0)[1] == 0x6f5924f2 and extent(0x6f5705a0)[1] == 0x6f5705d2,
+      'twins')
+check('v_twin_structure', extent(0x6f5924c0)[1] - 0x6f5924c0 == extent(0x6f5705a0)[1] - 0x6f5705a0 and
+      len(extent(0x6f5924c0)[0]) == len(extent(0x6f5705a0)[0]) and
+      rd(0x6f5924c0, 16) == rd(0x6f5705a0, 16), 'structural twins')
+check('v_prologue', rd(0x6f5924c0, 16).hex() == '53565733ff8db1840000008d5f0a8bff',
+      rd(0x6f5924c0, 16).hex())
+check('v_slot_walk', rd(0x6f5924c5, 6).hex() == '8db184000000', rd(0x6f5924c5, 6).hex())
+check('v_resolve_call', call_target(0x6f5924dc) == 0x6f044150, hex(call_target(0x6f5924dc)))
+check('v_twin_pad', extent(0x6f5924c0)[2] == 14 and extent(0x6f5705a0)[2] == 14, 'pad14')
+check('v_twin_ret', rd(0x6f5924f1, 1) == b'\xc3' and rd(0x6f5705d1, 1) == b'\xc3', 'bare ret')
+
+INS_W, END_W, PAD_W = extent(0x6f57af40)
+check('w_extent', END_W == 0x6f57af7f, hex(END_W))
+check('w_count', len(INS_W) == 30, len(INS_W))
+check('w_pad', PAD_W == 1, PAD_W)
+check('w_ret4', rd(0x6f57af7c, 3).hex() == 'c20400', rd(0x6f57af7c, 3).hex())
+check('w_loop_cmp', rd(0x6f57af68, 4).hex() == '3b4d0874', rd(0x6f57af68, 4).hex())
+check('w_loop_jl', rd(0x6f57af71, 3).hex() == '83ff0a', rd(0x6f57af71, 3).hex())
+check('w_ret0', rd(0x6f57af76, 2).hex() == '33c0', rd(0x6f57af76, 2).hex())
+check('w_slot_ret', rd(0x6f57af65, 2).hex() == '8bcb', rd(0x6f57af65, 2).hex())
+
+INS_X, END_X, PAD_X = extent(0x6f587160)
+check('x_extent', END_X == 0x6f5871c8, hex(END_X))
+check('x_count', len(INS_X) == 47, len(INS_X))
+check('x_pad', PAD_X == 8, PAD_X)
+check('x_224_lea', rd(0x6f587167, 6).hex() == '8d8124020000', rd(0x6f587167, 6).hex())
+check('x_cmove', rd(0x6f58719c, 3).hex() == '0f44f9', rd(0x6f58719c, 3).hex())
+check('x_cnt1', rd(0x6f58719f, 3).hex() == '833801', rd(0x6f58719f, 3).hex())
+check('x_first_ret', rd(0x6f5871a4, 9).hex() == '5f5e8bc15b8be55dc3', rd(0x6f5871a4, 9).hex())
+check('x_tail_ret', rd(0x6f5871bf, 2).hex() == '8bc7', rd(0x6f5871bf, 2).hex())
+
+# 真站宿主 FUN_6f4af3e0（R117 回扫 0x6f4af1b0 误报订正笔）
+check('y_pre_cc4', rd(0x6f4af3dc, 4) == b'\xcc' * 4, rd(0x6f4af3dc, 4).hex())
+INS_Y, END_Y, PAD_Y = extent(0x6f4af3e0)
+check('y_extent', END_Y == 0x6f4af41a, hex(END_Y))
+check('y_count', len(INS_Y) == 28, len(INS_Y))
+check('y_prologue', rd(0x6f4af3e0, 6).hex() == '56578bf28bf9', rd(0x6f4af3e0, 6).hex())
+check('y_fastcall', rd(0x6f4af3e2, 4).hex() == '8bf28bf9', rd(0x6f4af3e2, 4).hex())
+check('y_env', rd(0x6f4af3e6, 18).hex() == '6a00ff76148b4e088d4610508d460c5057e8',
+      rd(0x6f4af3e6, 18).hex())
+check('y_emit_call', call_target(0x6f4af3f7) == 0x6f570190, hex(call_target(0x6f4af3f7)))
+check('y_ret1', rd(0x6f4af400, 7).hex() == '5fb8010000005e', rd(0x6f4af400, 7).hex())
+check('y_fall_call', call_target(0x6f4af40b) == 0x6f4a0540, hex(call_target(0x6f4af40b)))
+check('y_store_tail', rd(0x6f4af414, 6).hex() == '897e045f5ec3', rd(0x6f4af414, 6).hex())
+_Y_INS, _Y_END, _Y_PAD = extent(0x6f4af1b0)
+check('y_4af1b0_not_host', _Y_END < 0x6f4af3f7, hex(_Y_END))
+check('y_4af1b0_extent', _Y_END == 0x6f4af304 and len(_Y_INS) == 119,
+      '%s %d' % (hex(_Y_END), len(_Y_INS)))
+check('y_4af1b0_seh', rd(0x6f4af1b0, 16).hex() == '558bec6aff68d0be8f6f64a100000000',
+      rd(0x6f4af1b0, 16).hex())
+
+
+# ---------------------------------------------------------------------------
 # 摘要
 # ---------------------------------------------------------------------------
-SUM.append('RENDER-TAIL-EV render/worldrender 台账 w44 第 115–117 轮（R113 增补十四沿留①②消费）')
+SUM.append('RENDER-TAIL-EV render/worldrender 台账 w44 第 115–118 轮（R113 增补十四沿留①②消费）')
 SUM.append('零桥 PE 直读＋capstone；零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 REA job 零 crates')
 SUM.append('Game.dll sha256 %s' % DLL_SHA)
 SUM.append('PASS %d / FAIL %d' % (len(PASS), len(FAILS)))
