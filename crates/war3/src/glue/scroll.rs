@@ -86,9 +86,13 @@ impl ListScrollState {
     /// 槽 71 行窗口布流的滚动条同步段（`0x6f28e719..0x6f28e868`；raw e277e
     /// `FUN_6f28e690` L46-L79 全体伪码在档）：按 `(total_rows, visible_rows)`
     /// 更新滚动条显隐与 `max = (total - visible) as f32`。
-    /// 引擎真形（2026-12-16 MENU-SYNCW-W 删支对齐消费＝R431 沿留②）：
+    /// 引擎真形（2026-12-16 MENU-SYNCW-W 删支对齐消费＝R431 沿留②＋R434
+    /// 沿留 L102 子句）：
     /// - hidden 支门＝仅 `total > visible`（raw L48；无 `visible > 0` 守卫，
     ///   `visible == 0` 退化域引擎照样 `max = total`、置位 `cur` 并显示）；
+    /// - hide 门＝仅 `!(visible < total)`（raw L61 及其 else L81-86；无
+    ///   `visible == 0` 条款——active 且 `visible == 0` 且 `total > visible`
+    ///   时引擎走 active 同步支）；
     /// - active 支 max 变更后仅 `[+0x21c]` preserve 平移支（raw L66-L79 无
     ///   `else`）——超域 `cur` 不做写侧钳制，由 `first_visible` 读侧
     ///   `si > (int)max → si = (int)max`（E-0322④）承载。
@@ -106,10 +110,7 @@ impl ListScrollState {
             return;
         }
 
-        if total_rows <= visible_rows || visible_rows == 0 {
-            // 注：`|| visible_rows == 0` 为遗留附加子句，引擎 hide 门（raw L61
-            // `visible < total` 及其 else）无此条款；visible==0 退化域对齐归同域
-            // 下一刀（菜单台账 R434 沿留登记，本刀不落码）。
+        if total_rows <= visible_rows {
             let top = self.max;
             self.set_value(top, false);
             self.visible = false;
@@ -266,6 +267,16 @@ mod tests {
             s.first_visible(),
             25,
             "退化域引擎真形（读侧 si>=total→si=0）"
+        );
+
+        // hide 门（raw L61 门仅 `visible < total`·else L81-86 无 visible==0
+        // 条款＝R434 沿留 L102 子句消费）：active 且 visible==0 且 total>0 时
+        // 引擎走 active 同步支而非隐藏——total 增长照常推进 max/cur/保持显示。
+        s.sync_window(30, 0);
+        assert_eq!(
+            (s.max, s.cur, s.visible),
+            (30.0, 30.0, true),
+            "hide 门无 visible==0 条款（raw L61/L81-86）"
         );
 
         // active 支 stale cur（raw L66-79 无 else 写侧钳制）：默认态首轮 sync 走

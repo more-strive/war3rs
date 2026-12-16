@@ -206,6 +206,18 @@ fn listscroll_anchors() {
         (4.0, 6.0, 0),
         "active 支 stale cur：无 else 写侧钳制·读侧承载（raw L66-79）"
     );
+
+    // R434 沿留 L102 子句消费（同窗 R435）：hide 门无 `visible == 0` 条款
+    // （raw L61 门仅 `visible < total`·else L81-86）——active 且 visible==0
+    // 且 total>0 时引擎走 active 同步支而非隐藏。
+    let mut s = war3::glue::scroll::ListScrollState::new();
+    s.sync_window(25, 0);
+    s.sync_window(30, 0);
+    assert_eq!(
+        (s.max, s.cur, s.visible),
+        (30.0, 30.0, true),
+        "hide 门无 visible==0 条款（raw L61/L81-86）"
+    );
 }
 
 /// evtrt 屏 19/20 dispatch 接线（E-0277② D1 收口刀·2026-11-18 第 2 轮）。

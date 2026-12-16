@@ -32,3 +32,27 @@ R431 沿留移交②（R432/R433 原样接转）＝`glue::scroll::ListScrollStat
 
 ## 账目
 docs/evidence/e0277.md 消费注记三＋menu 台账 R434 节＋tr-glue 前沿行 R434 置顶（三共享档 BLOBFILE 自落位前一刻 HEAD blob 纯 LF、显式 --base）＋crates 两件＋本记录新件；工作件留 .local/menu-syncw-w/（check/test 日志＋blob 构建脚本）不入仓；EVIDENCE.md/TRACKS.md 索引 token 零触碰；他窗在途件（RENDER-TAIL3-EV 三新件＋音频 BLOBFILE 陈旧工作树态两件）零触碰零代修零卷入。
+
+---
+
+# 追记：R435 自任接续（2026-12-16 同窗·R434 落库推送 b59a5699 后）
+
+## 目标
+R434 沿留移交件消费＝`sync_window` hide 门 `|| visible_rows == 0` 附加子句删支对齐（raw e277e L61/L81-86 引擎真形，零新取证）。
+
+## 避让核查
+ListSessions 全 idle（四并行窗均已落库收班：03959544 render R122／65102f21 render R121／5f205697 audio 轮 59／7da17063 battle R416）＋git log 台账末节现读 R434＝无窗在做本面＝自任接续取号 R435。
+
+## 裁决与落码
+hide 门附加子句无引擎对应站（L61 门仅 `visible < total`；else 支 L81-86 无 visible==0 条款）＝撤。active 且 visible==0 且 total>visible 时引擎走 active 同步支（max=total、preserve/无-else 同形）非隐藏。下溢护栏不受影响（active 同步段仍由 `total_rows <= visible_rows` 门先返保证减法安全）。落码＝hide 门删子句＋doc 补 hide 门真形行＋lib 判别向量增段（`(25,0)`→`(30,0)`＝`{30.0,30.0,true}`，旧形 `{25.0,25.0,false}` 判别）＋menu_de_consume_e0277 锚镜像。
+
+## 验证结果（实际输出）
+- cargo check -p war3 rc=0 零警告（check2.log）。
+- lib 1186/0（test_lib3.log）；menu_de_consume_e0277 6/6＋menu_campaign_scroll_e0322 5/5＋list_layout_e0169 6/6＋menu_lan_subscreen_e0331 19/19＋menu_s8rows_slot72_consume_e0169 8/8＋menu_s9rows_consume_e0169 8/8（test_dom3.log）＝1238/0。全量未跑〔多窗口令〕。
+- rustfmt 两触面 --check rc=0；验证一轮绿零自检红。
+
+## 沿留移交（R436 起）
+R431③⑤ 原样；`sync_window` 对齐销案（hidden 支门／hide 门／preserve 无-else 三面全对齐 raw e277e L46-L86·visible==0 退化域分歧关闭）＝本窗收班不自任再接续。
+
+## R435 账目
+docs/evidence/e0277.md 消费注记四＋menu 台账 R435 节＋tr-glue 前沿行 R435 置顶（三共享档 BLOBFILE 自落位前一刻 HEAD blob 纯 LF、显式 --base）＋crates 两件＋本记录追记；工作件留 .local/menu-syncw-w/ 不入仓。
