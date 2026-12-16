@@ -209,6 +209,8 @@ pub mod panel_ctrl;
 /// CSimpleStatusBar ctor 常量与 COccupUI 池归属（E-0264 增补六面 D；R340
 /// 消费，2026-12-14——100.0f/50.0f 位型钉＋池归属定谳登记面）。
 pub mod statusbar;
+/// 载货占用界面 COccupUI/COccupGrid 纯核（E-0264 增补八/九/十；COCCUP-W 消费，2026-12-16——slot28 六门与钳制锚定＋COccupGrid 点亮/增容几何＋载货实例两算法＋'Adro' 落点规则）。
+pub mod coccup;
 pub mod simple_button;
 /// UpperButtonBar 构造带＋显帧原语＋按钮路由（E-0209 增补面 C；R340 消费，
 /// 2026-12-14——双表钉＋域帧槽切换器逐句＋case 表）。
