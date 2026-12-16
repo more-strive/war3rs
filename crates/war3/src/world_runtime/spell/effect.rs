@@ -17,11 +17,35 @@
 //! - **八组目标位表**（V32/V33）：神圣之光 `0x6fa17da4 = [1,-1,1,0,0,-1,0,-1]`、
 //!   死亡缠绕 `0x6fa17dc4 = [-1,1,0,1,-1,0,-1,0]`（`1`＝治疗向、`-1`＝伤害向、`0`＝不作用）；
 //! - **治疗/伤害体**（V34–V36）：友方活体全额治疗（400）；虚无友方乘
-//!   `Misc::EtherealHealBonus`（400×1.66＝664）；敌方亡灵**半额**伤害并带 `0x2000` 旗；
+//!   `Misc::EtherealHealBonus`（400×1.66＝664）；`kind=-1` 伤害 `DataA/2`（200）并带
+//!   `0x2000`（＝dt 位掩码位 13，见文末消费勘正 2）；
 //! - **逐级参数**（V37/V38）：`AbilityDataLevel` 步长 `0x68`，越界等级读 0。
 //!
+//! **U-S20 首批消费（2026-12-17，DOTA-SPECEFF-W）**：
+//! - **目标类判定** `0x6f5c5210(ecx=表, edx=施法者, target)`：三位下标
+//!   `(enemy<<2)|(ally<<1)|undead`（V32/V33 八组合枚举序，[`target_kind`]；undead＝
+//!   `CUnit+0x248` 分类位和的 `0x2` 位，E-0340 增补二词位表）；
+//! - **神圣之光体** `0x6f5b9fc0`（V34–V36，[`holy_bolt_apply`]）：`+1` 治疗 `DataA`（目标
+//!   虚无 `[+0x158]>0` 乘 `Misc::EtherealHealBonus`）、`-1` 伤害 `DataA/2.0f`——**伤害支
+//!   不读亡灵位**（`kind` 已含）；
+//! - 子模块 [`aoe_scan`]（扫圆核 `0x6f56a7f0`＋逐目标回调 `0x6f573b10`）与
+//!   [`missile_hit`]（雷击弹体命中/终局处理 `0x6f56b690`）＝E-0169 增补九/十全转录的
+//!   三个共享核（转录级，零执行向量）。
+//!
+//! **消费勘正（登记于 `docs/evidence/e0310.md` 消费注记三，取证原文不翻）**：
+//! 1. 旧 [`holy_bolt_apply`] 的「非亡灵全额、无旗」支无证据且与 V36 相抵——V36 真字节
+//!    （`kind=-1`、目标 `+0x248=0` 非亡灵、非虚无）产 `DataA/2=200.0` 与构造器第 2 栈参
+//!    `0x2000`，体内无亡灵分岔；
+//! 2. E-0310 增补三记作「旗标 `0x2000`/`0x40000`」者＝`0x6f685690` 构造器**第 2 栈参
+//!    dt 位掩码**（E-0240 班B 九域：`+0x14` dt 位掩码＝param_2；探针钩子读位 `a+4`），
+//!    即位 13／位 18，不属 flags 域；[`EffectOp::Damage`] 字段随之更名 `dt_bitmask`。
+//!
 //! **显式边界**：46 个 `vt+0x3c0` 直接覆盖类的各自效果体、以及 `vt+0x418/41c/420/424/428`
-//! 的逐类落地未展开（本模块只承载派发骨架与代表表，`U-S20`）。
+//! 的逐类落地仍未展开（本模块承载派发骨架、代表表与上述首批闭合面，`U-S20`）；逐类
+//! 闭合状态与证据缺口见 `.zcode/plans/dota-speceff-w-20261217.md`。
+
+pub mod aoe_scan;
+pub mod missile_hit;
 
 use super::data::{AbilityDefData, DEF_LEVEL_STRIDE};
 
@@ -115,9 +139,29 @@ pub const HOLY_BOLT_TABLE: [i32; 8] = [1, -1, 1, 0, 0, -1, 0, -1];
 /// 死亡缠绕的目标位表（`0x6fa17dc4`）。
 pub const DEATH_COIL_TABLE: [i32; 8] = [-1, 1, 0, 1, -1, 0, -1, 0];
 
+/// 目标类判定体（`CAbilityHolyBolt`/`CAbilityDeathCoil` 的 `vt+0x424` 体内首调）。
+pub const FN_TARGET_KIND: u32 = 0x6F5C_5210;
+/// `CUnit+0x248` 单位分类位和的 undead 位（E-0340 增补二词位表；V32/V33 探针置
+/// `[target+0x248]=2`）。
+pub const UNIT_CLASS_UNDEAD: u32 = 0x2;
+
 /// 查八组目标位表（越界按「不作用」＝0）。
 pub fn target_kind_entry(table: &[i32; 8], index: usize) -> i32 {
     table.get(index).copied().unwrap_or(0)
+}
+
+/// 目标类判定三位下标：`(enemy << 2) | (ally << 1) | undead`（V32/V33 的八组合枚举序）。
+pub fn target_kind_index(enemy: bool, ally: bool, undead: bool) -> usize {
+    (enemy as usize) << 2 | (ally as usize) << 1 | undead as usize
+}
+
+/// `0x6f5c5210(ecx=表, edx=施法者, target)`：三位查表（V32/V33 真字节，两表各八组合）。
+///
+/// **适用范围**：探针以 `0x6f66e630`→enemy、`0x6f67c450`→ally 两谓词挂桩、
+/// `0x6f668e40`（GetUnitRace 核，E-0318）恒返 0 跑通；**种族返非 0 的支未取向量**，
+/// 两谓词真体与 undead 位以外的输入不在此承载。
+pub fn target_kind(table: &[i32; 8], enemy: bool, ally: bool, undead: bool) -> i32 {
+    target_kind_entry(table, target_kind_index(enemy, ally, undead))
 }
 
 /// 效果落点（治疗/伤害/不作用）。
@@ -127,26 +171,24 @@ pub enum EffectOp {
     None,
     /// 治疗（含虚无加成后的量）。
     Heal(f32),
-    /// 伤害（`flags`＝伤害旗，亡灵半额时带 `0x2000`）。
-    Damage { amount: f32, flags: u32 },
+    /// 伤害：`amount`＝`0x6f685690` 构造器第 1 栈参所指之值；`dt_bitmask`＝第 2 栈参
+    /// （`WidgetDamageData +0x14`，E-0240 班B）。
+    Damage { amount: f32, dt_bitmask: u32 },
 }
 
-/// 亡灵伤害旗 `0x2000`（V36）。
-pub const DAMAGE_FLAG_UNDEAD: u32 = 0x2000;
+/// 神圣之光伤害支的 dt 位掩码（位 13；V36 构造器第 2 栈参）。
+pub const HOLY_BOLT_DT_BITMASK: u32 = 0x2000;
 /// 虚无治疗加成默认值（`Misc::EtherealHealBonus`；V35 用 1.66）。
 pub const ETHEREAL_HEAL_BONUS_DEFAULT: f32 = 1.66;
 
-/// 神圣之光的治疗/伤害体（V34–V36）。
+/// 神圣之光 `vt+0x424@0x6f5b9fc0` 的治疗/伤害体（V34–V36 真字节）。
 ///
-/// `entry` 为表值：`1` 治疗向、`-1` 伤害向、`0` 不作用。
-pub fn holy_bolt_apply(
-    entry: i32,
-    undead: bool,
-    ethereal: bool,
-    data_a: f32,
-    ethereal_bonus: f32,
-) -> EffectOp {
-    match entry {
+/// `kind`＝[`target_kind`] 查表值：`1` 治疗 `DataA`（`ethereal` 时乘 `ethereal_bonus`）；
+/// `-1` 伤害 `DataA/2.0f` 带 dt 位掩码位 13。伤害支**不读亡灵位**——V36 以非亡灵目标
+/// （`+0x248=0`）实跑仍产 `DataA/2` 与 `0x2000`。`0` 支未取向量，按表值语义不作用
+/// （既有承载，未证）。魔免门（`vt+0x11c`）与 `vt+0x42c` 返非 0 支由上游显式承载。
+pub fn holy_bolt_apply(kind: i32, ethereal: bool, data_a: f32, ethereal_bonus: f32) -> EffectOp {
+    match kind {
         1 => {
             let amount = if ethereal {
                 data_a * ethereal_bonus
@@ -155,19 +197,10 @@ pub fn holy_bolt_apply(
             };
             EffectOp::Heal(amount)
         }
-        -1 => {
-            if undead {
-                EffectOp::Damage {
-                    amount: data_a / 2.0,
-                    flags: DAMAGE_FLAG_UNDEAD,
-                }
-            } else {
-                EffectOp::Damage {
-                    amount: data_a,
-                    flags: 0,
-                }
-            }
-        }
+        -1 => EffectOp::Damage {
+            amount: data_a / 2.0,
+            dt_bitmask: HOLY_BOLT_DT_BITMASK,
+        },
         _ => EffectOp::None,
     }
 }
@@ -387,7 +420,7 @@ mod tests {
     }
 
     #[test]
-    fn target_kind_tables_vectors_v32_v33() {
+    fn target_kind_vectors_v32_v33() {
         assert_eq!(HOLY_BOLT_TABLE, [1, -1, 1, 0, 0, -1, 0, -1]);
         assert_eq!(DEATH_COIL_TABLE, [-1, 1, 0, 1, -1, 0, -1, 0]);
         for i in 0..8 {
@@ -395,40 +428,56 @@ mod tests {
         }
         // 越界 → 0。
         assert_eq!(target_kind_entry(&HOLY_BOLT_TABLE, 8), 0);
+        // V32/V33：三位下标 (enemy<<2)|(ally<<1)|undead 的八组合枚举序。
+        for i in 0..8 {
+            let (enemy, ally, undead) = (i & 4 != 0, i & 2 != 0, i & 1 != 0);
+            assert_eq!(target_kind_index(enemy, ally, undead), i);
+            assert_eq!(
+                target_kind(&HOLY_BOLT_TABLE, enemy, ally, undead),
+                HOLY_BOLT_TABLE[i]
+            );
+            assert_eq!(
+                target_kind(&DEATH_COIL_TABLE, enemy, ally, undead),
+                DEATH_COIL_TABLE[i]
+            );
+        }
+        // 具名组合（V32/V33 表值）：非敌非友亡灵（下标 1）＝神圣之光 -1／死亡缠绕 +1；
+        // 敌方亡灵（下标 5）＝神圣之光 -1／死亡缠绕 0；敌方非亡灵（下标 4）＝神圣之光 0／
+        // 死亡缠绕 -1。
+        assert_eq!(target_kind(&HOLY_BOLT_TABLE, false, false, true), -1);
+        assert_eq!(target_kind(&DEATH_COIL_TABLE, false, false, true), 1);
+        assert_eq!(target_kind(&HOLY_BOLT_TABLE, true, false, true), -1);
+        assert_eq!(target_kind(&DEATH_COIL_TABLE, true, false, true), 0);
+        assert_eq!(target_kind(&HOLY_BOLT_TABLE, true, false, false), 0);
+        assert_eq!(target_kind(&DEATH_COIL_TABLE, true, false, false), -1);
     }
 
     #[test]
     fn holy_bolt_effect_vectors_v34_to_v36() {
         // V34：友方活体全额治疗。
         assert_eq!(
-            holy_bolt_apply(1, false, false, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT),
+            holy_bolt_apply(1, false, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT),
             EffectOp::Heal(400.0)
         );
         // V35：虚无友方 ×1.66。
-        let op = holy_bolt_apply(1, false, true, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT);
+        let op = holy_bolt_apply(1, true, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT);
         match op {
             EffectOp::Heal(v) => assert!((v - 664.0).abs() < 0.01, "664 实测 {v}"),
             other => panic!("应为治疗，实得 {other:?}"),
         }
-        // V36：敌方亡灵半额 + 0x2000。
+        // V36：kind=-1 → DataA/2＝200 与构造器第 2 栈参 0x2000（dt 位掩码位 13）。
+        // 探针目标 `+0x248=0`（非亡灵）、`+0x158=0`（非虚无）——伤害支不读亡灵位。
         assert_eq!(
-            holy_bolt_apply(-1, true, false, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT),
+            holy_bolt_apply(-1, false, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT),
             EffectOp::Damage {
                 amount: 200.0,
-                flags: DAMAGE_FLAG_UNDEAD
+                dt_bitmask: HOLY_BOLT_DT_BITMASK
             }
         );
-        // 非亡灵：全额、无旗。
+        assert_eq!(HOLY_BOLT_DT_BITMASK, 1 << 13);
+        // 0 → 不作用（未取向量，既有承载）。
         assert_eq!(
-            holy_bolt_apply(-1, false, false, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT),
-            EffectOp::Damage {
-                amount: 400.0,
-                flags: 0
-            }
-        );
-        // 0 → 不作用。
-        assert_eq!(
-            holy_bolt_apply(0, false, false, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT),
+            holy_bolt_apply(0, false, 400.0, ETHEREAL_HEAL_BONUS_DEFAULT),
             EffectOp::None
         );
     }

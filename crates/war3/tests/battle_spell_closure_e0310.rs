@@ -513,20 +513,22 @@ fn effect_core_vectors() {
     assert_eq!(HOLY_BOLT_TABLE, [1, -1, 1, 0, 0, -1, 0, -1]);
     assert_eq!(DEATH_COIL_TABLE, [-1, 1, 0, 1, -1, 0, -1, 0]);
     assert_eq!(target_kind_entry(&HOLY_BOLT_TABLE, 8), 0);
-    // V34–V36：治疗/伤害体。
+    // V34–V36：治疗/伤害体（DOTA-SPECEFF-W 2026-12-17 按真字节修正：V36 探针目标
+    // `+0x248=0` 非亡灵仍产 DataA/2 与第 2 栈参 0x2000＝dt 位掩码位 13，伤害支不读
+    // 亡灵位，旧「非亡灵全额无旗」钉无证据已撤）。
     assert_eq!(
-        holy_bolt_apply(1, false, false, 400.0, 1.66),
+        holy_bolt_apply(1, false, 400.0, 1.66),
         EffectOp::Heal(400.0)
     );
-    match holy_bolt_apply(1, false, true, 400.0, 1.66) {
+    match holy_bolt_apply(1, true, 400.0, 1.66) {
         EffectOp::Heal(v) => assert!((v - 664.0).abs() < 0.01),
         other => panic!("{other:?}"),
     }
     assert_eq!(
-        holy_bolt_apply(-1, true, false, 400.0, 1.66),
+        holy_bolt_apply(-1, false, 400.0, 1.66),
         EffectOp::Damage {
             amount: 200.0,
-            flags: 0x2000
+            dt_bitmask: 0x2000
         }
     );
     // 代表表：17 个 4CC，`vt+0x394` 全为通用门址。
