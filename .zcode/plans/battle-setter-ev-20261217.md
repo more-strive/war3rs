@@ -54,3 +54,47 @@
 - `--write` 双跑：`sha256 e7fe0ea1f0647c8067792f9bd4a85bb177501df6cd16c3bf45632b21f8ac6735` ×2；`--check`：`摘要同哈希 = True`（同值）。
 - 自检红记录：首跑 21 FAIL＋二跑 1 FAIL 全在本窗手写钉值段（RTTI 名串自截 8 字符／FUN_6f34fc10 多 ret 体与 FUN_6f398520 尾跳薄壳的尾形／源码锚 token 漏下划线分组／无序言体的 SEH 判形／带前邻体尾字节切错），逐笔修正；生成器机械产出的 tile 段首跑即绿。另两处读法自查改判：宿主回扫的孤立 0xCC 伪边界（改最近填充边界法）、「槽 94 getter 调 FUN_6f635190」误读（实为后继无序言体 0x6f6347f0）。
 - **全量未跑（多窗口令）**：纯取证零码刀没有 cargo 面。
+
+---
+
+# 续棒（同窗第二刀）：BATTLE-CLOSURE-EV（battle 台账 R438）
+
+调度续棒令（原任务落库后接续 R437 沿留现读顺延第一未闭件）。
+
+## 目标
+
+- 消费 battle 台账 R437 沿留移交①「七闭包体级（FUN_6f680540/6f680830 入列·逐员核·按需）」；开工现读台账末节＝R437 → 取号 R438。
+
+## 开工对账
+
+- fetch 后 HEAD a167ed52（origin/main 同点；RENDER-MTX12-EV／DOTA-TAVERN-W 第二刀／DOTA-SPECEFF3-W 核转先落，与本窗面零交集）；落笔前再 fetch＝c7894663（DOTA-SPECEFF3-W 续棒第四批文档一笔，零交集）。
+- ListSessions：battle 线无活跃同面窗（sess_75fdf061／sess_997d3eb9 idle，sess_f53efeb0 unknown）。避让面零触碰：DotA 写码面、audio e0281、render e0302、Codex 在途 e0333／e0059／tick_exec。
+
+## 查库对账（先查库后取证）
+
+- 七「闭包」并非零档：五体在 E-0310 Q4 清账摘要 `evidence/summaries/e0310-e0309-e0308-e0247-closure.txt` §2 指针表＋体节已具名并全文汇编（`Unit_CanIssueImm@0x6f680540`／`CanIssuePt@620`／`CanIssueWidgetPt@6d0`／`CanIssueWidgetTgt@780`／`CanIssueTgt@830`），`docs/evidence/e0310.md:26-28·124-126·287-295` 语义在档，源码已落码（`spell/issue_core.rs:116-125`、`spell/orders.rs:9-15`、`unit_orders.rs:142-175`、`game_input/order_error.rs`）。
+- R431–R437 各窗按「闭包」照录而未跨档 grep 函数号＝查库欠账形态 → 本刀正名登记（不翻原文）。
+- 真缺口：未具名两体 `FUN_6f680900`／`FUN_6f6809d0`（全库零体级、源码零引用）＋族表。
+
+## 定谳摘要
+
+1. 七体＝CUnit 侧 CanIssue 包装族，逐员调 CAbility 虚槽 147..153 七连槽（vt+0x24c..0x264），尾常量 3；全无 SEH。族共性＝0xdd 初值 → 能力引用对链逐员（vt+0xa0() 返值与第三栈参比对 → 逐员虚调取最小错误码／零过三重门 0xdd／0xb9 → 全过即返 0）→ 链尽返最小错误码。
+2. `FUN_6f680900`（206B/70 条·ret 0x10·槽 148）＝`Unit_CanIssueTgt` 换槽变体（互异 4 字节）；`FUN_6f6809d0`（173B/66 条·ret 0x14·槽 147）＝`Unit_CanIssuePt` 换槽变体（互异 5 字节）。
+3. caller 谱复钉（与 R431②／R433② 同值·E9/imm32 零）：7／17／6／5／14／4／2；`FUN_6f680900` 单元域两站 0x6f69df2e∈FUN_6f69deb0、0x6f69e0de∈FUN_6f69e060（e0261:192 键 0x15／0x14 内层体），实参 `push &[rec+0xc]`、`push [rec+0x40]`、`push byte[evt+0x15]`、`push [evt+0x1c]`、ecx=unit。
+
+## 未决项（沿留移交 R439 起）
+
+- R437 沿留②–⑧原样接转。
+- 本刀新面：(a) 能力虚槽 147..153 七槽的 CAbility 侧实现体族与业务名；(b) 未名两体的在档正名与「记录内 +0xc 地址」目标形（E-0261／E-0310 域窗裁定）；(c) `[0x6fbec278]` 旗的读方（运行期域）。
+
+## 实现范围
+
+- 纯取证零码：零 crates 触碰；零 REA job；零 War3.exe 启动/attach/运行期探针；零视觉判读；零 unicorn/执行台。
+- 账目文件：`docs/evidence/e0213.md`（增补节）、`.zcode/plans/battle-parity-ledger.md`（R438 节）、`docs/tracks/tr-battle.md`（前沿行置顶）、`evidence/parsers/probe_battle_closure_ev.py`、`evidence/summaries/battle-closure-ev-r438.txt`、本任务记录追记。EVIDENCE.md／TRACKS.md 零触碰。
+
+## 验证结果
+
+- 探针直跑：`总计：270 PASS / 0 FAIL`（退出码 0）。
+- `--write` 双跑：`sha256 f9b4e9b0049f25746c0818dc36efbc869fdd23a52716393ecc39131e4871f283` ×2；`--check`：`摘要同哈希 = True`。
+- 自检红零（探针本体首跑即绿；生成器两处拼装笔误在产出前修正）。
+- **全量未跑（多窗口令）**：纯取证零码刀没有 cargo 面。

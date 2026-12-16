@@ -1,0 +1,47 @@
+BATTLE-CLOSURE-EV（battle 台账 R438）＝R437 沿留①清账＝七闭包正名（CUnit CanIssue 族·能力虚槽 147..153）＋FUN_6f680900/6809d0 体级
+[PASS] S0 基准哈希 = e04d1716603c075e…
+
+── S1 在档五体机械对拍（e0310-e0309-e0308-e0247-closure.txt §2 指针表＋体节地址序）──
+[PASS] S1 Unit_CanIssueImm@0x6f680540＝214B/80 条·尾 c20c00·sha256 3abbb966201f9284…·体节地址序逐条对合
+[PASS] S1 Unit_CanIssuePt@0x6f680620＝173B/66 条·尾 c21400·sha256 519f3c276e20e1ae…·体节地址序逐条对合
+[PASS] S1 Unit_CanIssueWidgetPt@0x6f6806d0＝176B/66 条·尾 c21800·sha256 f61aac5c43782b35…·体节地址序逐条对合
+[PASS] S1 Unit_CanIssueWidgetTgt@0x6f680780＝173B/66 条·尾 c21400·sha256 98e94826b738a23d…·体节地址序逐条对合
+[PASS] S1 Unit_CanIssueTgt@0x6f680830＝206B/70 条·尾 c21000·sha256 66baa5751951e95b…·体节地址序逐条对合
+
+── S2 七体族参数机械抽取（CUnit CanIssue 族·逐员虚槽＝CAbility vt 槽号）──
+  Unit_CanIssueImm       0x6f680540 [0x6f680540,0x6f680616) 214B/80 条·ret 0xc·能力虚槽 153(vt+0x264)·逐员实参 (…,3) 前置栈参 2
+  Unit_CanIssuePt        0x6f680620 [0x6f680620,0x6f6806cd) 173B/66 条·ret 0x14·能力虚槽 151(vt+0x25c)·逐员实参 (…,3) 前置栈参 4
+  Unit_CanIssueWidgetPt  0x6f6806d0 [0x6f6806d0,0x6f680780) 176B/66 条·ret 0x18·能力虚槽 149(vt+0x254)·逐员实参 (…,3) 前置栈参 5
+  Unit_CanIssueWidgetTgt 0x6f680780 [0x6f680780,0x6f68082d) 173B/66 条·ret 0x14·能力虚槽 150(vt+0x258)·逐员实参 (…,3) 前置栈参 4
+  Unit_CanIssueTgt       0x6f680830 [0x6f680830,0x6f6808fe) 206B/70 条·ret 0x10·能力虚槽 152(vt+0x260)·逐员实参 (…,3) 前置栈参 3
+  (未名)                   0x6f680900 [0x6f680900,0x6f6809ce) 206B/70 条·ret 0x10·能力虚槽 148(vt+0x250)·逐员实参 (…,3) 前置栈参 3
+  (未名)                   0x6f6809d0 [0x6f6809d0,0x6f680a7d) 173B/66 条·ret 0x14·能力虚槽 147(vt+0x24c)·逐员实参 (…,3) 前置栈参 4
+[PASS] S2 七体＝147=FUN_6f6809d0／148=FUN_6f680900／149=Unit_CanIssueWidgetPt／150=Unit_CanIssueWidgetTgt／151=Unit_CanIssuePt／152=Unit_CanIssueTgt／153=Unit_CanIssueImm（尾常量 3·SEH 全无）
+
+── S3 同形互异字节面（孪生体仅换逐员虚槽）──
+[PASS] S3 0x6f680900↔0x6f680830＝互异 4 字节：换槽 1（0x50→0x60）＋FUN_6f044150 rel32 位置差 3
+[PASS] S3 0x6f6809d0↔0x6f680620＝互异 5 字节：换槽 1（0x4c→0x5c）＋FUN_6f044150 rel32 位置差 4
+[PASS] S3 0x6f6809d0↔0x6f680780＝互异 5 字节：换槽 1（0x4c→0x58）＋FUN_6f044150 rel32 位置差 4
+[PASS] S3 0x6f680620↔0x6f680780＝互异 5 字节：换槽 1（0x5c→0x58）＋FUN_6f044150 rel32 位置差 4
+
+── S4a FUN_6f680900 全形（逐站平铺）──
+[PASS] S4a 体=[0x6f680900,0x6f6809ce) 206B/70 条·尾 c21000·无 SEH·E8 站 2＝022→6f044150 0ad→6f044150
+
+── S4b FUN_6f6809d0 全形（逐站平铺）──
+[PASS] S4b 体=[0x6f6809d0,0x6f680a7d) 173B/66 条·尾 c21400·无 SEH·E8 站 2＝01e→6f044150 090→6f044150
+[PASS] S4 FUN_6f680900＝Unit_CanIssueTgt 换槽形（206B/70 条·ret 0x10·逐员 vt+0x250·含 0xdc 旗写 [0x6fbec278]）；FUN_6f6809d0＝Unit_CanIssuePt 换槽形（173B/66 条·ret 0x14·逐员 vt+0x24c·无旗写）
+
+── S5 七体 caller 全谱（E8／E9／imm32）──
+  0x6f680540 Unit_CanIssueImm       E8 恰 7 站＝6f1e90df 6f216415 6f276094 6f2764f0 6f54416b 6f69b960 6f69c130
+  0x6f680620 Unit_CanIssuePt        E8 恰 17 站＝6f1e9041 6f1e9501 6f1e958a 6f1e95d3 6f1e97bd 6f21655f 6f216688 6f27612a 6f276596 6f5eb266 6f5f2d70 6f636ca0 6f65236f 6f69d1bc 6f69df58 6f69e10c 6f69e7ec
+  0x6f6806d0 Unit_CanIssueWidgetPt  E8 恰 6 站＝6f1e917a 6f1e92a4 6f2164a0 6f2761cd 6f276649 6f69cf6d
+  0x6f680780 Unit_CanIssueWidgetTgt E8 恰 5 站＝6f1e923b 6f216475 6f27626a 6f2766f6 6f69cee7
+  0x6f680830 Unit_CanIssueTgt       E8 恰 14 站＝6f1e9795 6f1e981c 6f1e985d 6f21662f 6f216709 6f276307 6f2767a3 6f3a1b9a 6f5657bf 6f5e73f4 6f5eb2de 6f5f2d4b 6f69b77e 6f69d147
+  0x6f680900 (未名)                   E8 恰 4 站＝6f2763a7 6f276843 6f69df2e 6f69e0de
+  0x6f6809d0 (未名)                   E8 恰 2 站＝6f27644a 6f2768e6
+
+── S6 单元域两站实参窗＋六站宿主入口（最近填充边界回扫）──
+[PASS] S6 FUN_6f680900 单元域两站 0x6f69df2e∈FUN_6f69deb0／0x6f69e0de∈FUN_6f69e060（e0261:192 键 0x15／0x14 内层体）＝实参 push &[rec+0xc]·push [rec+0x40]·push byte[evt+0x15]·push [evt+0x1c]·ecx=unit；查询类四站 0x6f2763a7∈FUN_6f276350／0x6f276843∈FUN_6f2767e0（900）·0x6f27644a∈FUN_6f2763f0／0x6f2768e6∈FUN_6f276880（9d0）
+[PASS] S7 在库正名 join＝spell/issue_core.rs:116-125 五名在码；未名两体 0x6f680900/0x6f6809d0 源码零引用
+
+总计：270 PASS / 0 FAIL
