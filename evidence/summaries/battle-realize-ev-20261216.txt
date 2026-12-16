@@ -1,0 +1,243 @@
+== BATTLE-REALIZE-EV R407 摘要（真字节直读·零桥 capstone）==
+任务面＝R406 沿留②（选集 realize 域五 callee 体级：6f64c5a0 join＋6f358af0/6f274ae0/6f274c30/6f635190 新转录）＋③（FUN_6f72f200 业务名定谳）；沿留①⑤不取⑥⑦照录接转
+[PASS] Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## S1 FUN_6f358af0 全形（12 条微体·extent [0x6f358af0,0x6f358b0b)）
+[PASS] S1 head push esi/mov esi,ecx/xor edx/xor ecx @0x6f358af0 n=8 = 568bf133d233c9e8
+[PASS] S1 call FUN_6f34f3a0 (CGameUI 单例惰建 getter·E-0177/E-0213 join·(0,0) 参形) @0x6f358af7 rel32 -> 0x6f34f3a0 (期望 0x6f34f3a0)
+[PASS] S1 test eax,eax @0x6f358afc n=2 = 85c0
+[PASS] S1 je 0x6f358b08 @0x6f358afe n=2 = 7408
+[PASS] S1 push esi (arg=ecx 原参) @0x6f358b00 n=1 = 56
+[PASS] S1 mov ecx,eax (this=CGameUI) @0x6f358b01 n=2 = 8bc8
+[PASS] S1 call FUN_6f34ed00 @0x6f358b03 rel32 -> 0x6f34ed00 (期望 0x6f34ed00)
+[PASS] S1 pop esi/ret @0x6f358b08 n=2 = 5ec3
+[PASS] S1 int3 @0x6f358b0a n=1 = cc
+[PASS] S1 extent 条数=12 end=0x6f358b0a (期望 12/0x6f358b0a·26B)
+[PASS] S1 邻函数头 @0x6f358b10 = 558bec56 (期望 558bec56·尾垫 int3 b0a..b0f)
+[PASS] S1b FUN_6f34ed00 call FUN_6f30e9a0 (在局门·e0213:182 join) @0x6f34ed06 rel32 -> 0x6f30e9a0 (期望 0x6f30e9a0)
+[PASS] S1b jne 0x6f34ed38（在局即返＝非在局面才执行） @0x6f34ed0d n=2 = 7529
+[PASS] S1b mov edi,[esi+0x220] (CGameUI+0x220 帧域) @0x6f34ed10 n=6 = 8bbe20020000
+[PASS] S1b call FUN_6f350bb0 (帧校验) @0x6f34ed19 rel32 -> 0x6f350bb0 (期望 0x6f350bb0)
+[PASS] S1b mov eax,[edi+0xc] @0x6f34ed22 n=3 = 8b470c
+[PASS] S1b mov eax,[eax+0x194] (+0x194 展示记录字段) @0x6f34ed25 n=6 = 8b8094010000
+[PASS] S1b cmp eax,[ebp+8] (==arg 命中) @0x6f34ed2b n=3 = 3b4508
+[PASS] S1b call FUN_6f356e50 (回正常对局 UI·e0177/e0209 join) @0x6f34ed32 rel32 -> 0x6f356e50 (期望 0x6f356e50)
+[PASS] S1b ret 4 @0x6f34ed3a n=3 = c20400
+[PASS] S1b FUN_6f34ed00 条数=24 (期望 24)
+
+## S2 FUN_6f274ae0 全形（114 条·extent [0x6f274ae0,0x6f274c29)·ret 8）
+  业务名＝异步子组移除体（fmt 串双录坐实）＝CSelectionWar3 [this+0x200] 子组链按粗匹配查找成员→FUN_6f326ba0 日志→链摘除→组计数--→空组二次日志→光标命中则 FUN_6f2758f0 重置
+[PASS] S2 head (frame/ebx=arg1/esi=ecx this) @0x6f274ae0 n=7 = 558bec83ec1453
+[PASS] S2 test ebx,ebx (arg1 空门) @0x6f274af0 n=2 = 85db
+[PASS] S2 xor eax,eax (返 0 臂) @0x6f274af5 n=2 = 33c0
+[PASS] S2 ret 8 (空参出口) @0x6f274afb n=3 = c20800
+[PASS] S2 call FUN_6f66e6a0 (单位门→[ebp-0xc]) @0x6f274b00 rel32 -> 0x6f66e6a0 (期望 0x6f66e6a0)
+[PASS] S2 mov eax,[ebx+0x30] ([arg1+0x30] 存 [ebp-0x10]) @0x6f274b08 n=3 = 8b4330
+[PASS] S2 lea eax,[esi+0x200] (子组链容器) @0x6f274b0e n=6 = 8d8600020000
+[PASS] S2 mov esi,[eax+4] (=[this+0x204] 头节点) @0x6f274b14 n=3 = 8b7004
+[PASS] S2 jle 0x6f274c1d (链空跳尾) @0x6f274b23 n=6 = 0f8ef4000000
+[PASS] S2 push 0 (索引 0＝子组首单位) @0x6f274b30 n=2 = 6a00
+[PASS] S2 lea ecx,[esi+8] (节点+8 子组对象) @0x6f274b32 n=3 = 8d4e08
+[PASS] S2 call FUN_6f272910 (子组按索引取单位) @0x6f274b35 rel32 -> 0x6f272910 (期望 0x6f272910)
+[PASS] S2 cmp [ebp-0xc],0 (单位门) @0x6f274b3a n=4 = 837df400
+[PASS] S2 cmp eax,ebx (首单位==arg1 身份匹配) @0x6f274b40 n=2 = 3bc3
+[PASS] S2 cmp [ebp+0xc],0 (arg2) @0x6f274b44 n=4 = 837d0c00
+[PASS] S2 cmp [eax+0x30],ecx (首单位+0x30 比对) @0x6f274b4d n=3 = 394830
+[PASS] S2 call [eax+8] (子组对象 vt+8 slot2 虚调精确匹配·arg=arg1) @0x6f274b59 n=3 = ff5008
+[PASS] S2 cmovne eax,esi (walk next＝[节点+4]) @0x6f274b65 n=3 = 0f45c6
+[PASS] S2 xor edx,edx (移除日志语境) @0x6f274b88 n=2 = 33d2
+[PASS] S2 mov ecx,[ebx+0x30] @0x6f274b8a n=3 = 8b4b30
+[PASS] S2 push [eax+0x1ac] (this+0x1ac) @0x6f274b94 n=6 = ffb0ac010000
+[PASS] S2 push [ebx+0x10] @0x6f274b9a n=3 = ff7310
+[PASS] S2 push [ebx+0xc] @0x6f274b9d n=3 = ff730c
+[PASS] S2 call FUN_6f326ba0 (R401 join「Sync remove dead」日志原语·#1) @0x6f274ba0 rel32 -> 0x6f326ba0 (期望 0x6f326ba0)
+[PASS] S2 push 0x6f974dd8 (fmt1) @0x6f274ba6 n=5 = 68d84d976f
+[PASS] S2 call FUN_6f273290 (日志桩) @0x6f274bad rel32 -> 0x6f273290 (期望 0x6f273290)
+[PASS] S2 cmp [esi+0x18],0 (子组对象+0x10 单位数) @0x6f274bb9 n=4 = 837e1800
+[PASS] S2 cmp [edi+0x20c],eax (光标==子组?) @0x6f274bc8 n=6 = 39870c020000
+[PASS] S2 sete bl @0x6f274bd4 n=3 = 0f94c3
+[PASS] S2 call FUN_6f271de0 (链摘除·ecx=&this+0x1fc) @0x6f274bd7 rel32 -> 0x6f271de0 (期望 0x6f271de0)
+[PASS] S2 dec [edi+0x208] (组计数--) @0x6f274bdc n=6 = ff8f08020000
+[PASS] S2 call FUN_6f326ba0 (日志原语·#2·新组计数入参) @0x6f274bfc rel32 -> 0x6f326ba0 (期望 0x6f326ba0)
+[PASS] S2 push 0x6f974e10 (fmt2) @0x6f274c02 n=5 = 68104e976f
+[PASS] S2 call FUN_6f273290 (日志桩) @0x6f274c09 rel32 -> 0x6f273290 (期望 0x6f273290)
+[PASS] S2 call FUN_6f2758f0 (光标重置·bl 门) @0x6f274c17 rel32 -> 0x6f2758f0 (期望 0x6f2758f0)
+[PASS] S2 mov eax,[ebp-4] (结果 0/1) @0x6f274c1d n=3 = 8b45fc
+[PASS] S2 ret 8 @0x6f274c25 n=3 = c20800
+[PASS] S2 int3 @0x6f274c28 n=1 = cc
+[PASS] S2 extent 条数=114 end=0x6f274c28 (期望 114/0x6f274c28·328B)
+  S2 字符串/TD：
+[PASS] S2 fmt1 @0x6f974dd8 = 'Async remove %-20s %x:%x from subgroup for player %d'
+[PASS] S2 fmt2 @0x6f974e10 = 'Async remove empty subgroup %s %x:%x for player %d (subcount: %d)'
+[PASS] S2 TD 释放名 @0x6fb88790 = .?AUCSubgroupListNode@@ (CSubgroupListNode·R406 UnitListNode 0x6fb88774 兄弟)
+[PASS] S2 源串 @0x6f974c2c = 'CSelectionWar3.cpp'
+[PASS] S2c FUN_6f273290 = ret 桩（单条） @0x6f273290 n=1 = c3
+[PASS] S2c FUN_6f273290 尾 int3
+[PASS] S2d FUN_6f2758f0 mov eax,[ecx+0x204] @0x6f2758f0 n=6 = 8b8104020000
+[PASS] S2d add eax,8 (首节点+8=首子组对象) @0x6f275901 n=3 = 83c008
+[PASS] S2d mov [ecx+0x20c],eax (光标写站) @0x6f275904 n=6 = 89810c020000
+[PASS] S2d cmp [0x6fbe4f10],edx (全局门·R406 沿留① 同址) @0x6f27590a n=6 = 3915104fbe6f
+[PASS] S2d push 0x6b2 (断言行 1714) @0x6f275912 n=5 = 68b2060000
+[PASS] S2d mov edx,0x6f974c2c (CSelectionWar3.cpp) @0x6f275917 n=5 = ba2c4c976f
+[PASS] S2d call FUN_6f358c30 (断言日志·R406 join) @0x6f27591e rel32 -> 0x6f358c30 (期望 0x6f358c30)
+[PASS] S2e FUN_6f272910 head @0x6f272910 n=4 = 558bec56
+[PASS] S2e cmp esi,[ecx+0x10] (索引越界门＝子组对象+0x10 单位数) @0x6f272917 n=3 = 3b7110
+[PASS] S2e jae +0x3c @0x6f27291a n=2 = 733c
+[PASS] S2e lea edi,[ecx+8] @0x6f27291e n=3 = 8d7908
+[PASS] S2e mov ecx,[edi+4] (链头＝[子组+0xc]) @0x6f272923 n=3 = 8b4f04
+[PASS] S2e cmp edx,esi (索引命中) @0x6f272930 n=2 = 3bd6
+[PASS] S2e mov ebx,[ecx+8] (命中＝链节点+8 单位) @0x6f27294c n=3 = 8b5908
+[PASS] S2e xor eax,eax (越界返 0) @0x6f272958 n=2 = 33c0
+[PASS] S2f FUN_6f271de0 head @0x6f271de0 n=3 = 558bec
+[PASS] S2f push -1 (SEH) @0x6f271de3 n=2 = 6aff
+[PASS] S2f cookie DAT_6fb6a774 @0x6f271df3 n=5 = a174a7b66f
+[PASS] S2f lea eax,[ecx+4] (node==0→表头) @0x6f271e0d n=3 = 8d4104
+[PASS] S2f call (下站解析) @0x6f271e20 n=5 = e8cbd5ffff
+[PASS] S2f rel32 -> 0x6f26f3f0 (期望 0x6f26f3f0·子组单位链清空体)
+[PASS] S2f jg +4 (next 带标记) @0x6f271e30 n=2 = 7f04
+[PASS] S2f not ecx (负值=尾标记按位取反) @0x6f271e32 n=2 = f7d1
+[PASS] S2f mov [esi],0 (prev 清) @0x6f271e47 n=6 = c70600000000
+[PASS] S2f push 0x6fb88790 (TD CSubgroupListNode) @0x6f271e58 n=5 = 689087b86f
+[PASS] S2f push -2 @0x6f271e56 n=2 = 6afe
+[PASS] S2f call 0x6f1205ce (Ordinal_403 释放 thunk·R406 join 同族) @0x6f271e5e rel32 -> 0x6f1205ce (期望 0x6f1205ce)
+
+## S3 FUN_6f274c30 全形（14 条·extent [0x6f274c30,0x6f274c57)·ret 4）
+  业务名＝AGILE 记录命中释放体＝arg==[this+0x1e4] 命中→FUN_6f2718f0 释放→返 1
+[PASS] S3 head (eax=arg) @0x6f274c30 n=6 = 558bec8b4508
+[PASS] S3 test eax,eax @0x6f274c36 n=2 = 85c0
+[PASS] S3 cmp eax,[ecx+0x1e4] (AGILE 记录槽·R406 段二同槽) @0x6f274c3a n=6 = 3b81e4010000
+[PASS] S3 call FUN_6f2718f0 (命中释放) @0x6f274c42 rel32 -> 0x6f2718f0 (期望 0x6f2718f0)
+[PASS] S3 mov eax,1 @0x6f274c47 n=5 = b801000000
+[PASS] S3 ret 4 (命中出口) @0x6f274c4d n=3 = c20400
+[PASS] S3 xor eax,eax @0x6f274c50 n=2 = 33c0
+[PASS] S3 ret 4 (未命中出口) @0x6f274c53 n=3 = c20400
+[PASS] S3 int3 @0x6f274c56 n=1 = cc
+[PASS] S3 extent 条数=14 end=0x6f274c56 (期望 14/0x6f274c56·38B)
+[PASS] S3b FUN_6f2718f0 push esi @0x6f2718f0 n=1 = 56
+[PASS] S3b mov esi,ecx @0x6f2718f1 n=2 = 8bf1
+[PASS] S3b mov ecx,[esi+0x1e4] @0x6f2718f3 n=6 = 8b8ee4010000
+[PASS] S3b push -1 @0x6f2718ff n=2 = 6aff
+[PASS] S3b push 1 @0x6f271901 n=2 = 6a01
+[PASS] S3b call [eax+0x194] (vt slot101 通知 (0,0,1,1,-1)) @0x6f271909 n=6 = ff9094010000
+[PASS] S3b dec [ecx+4] (记录引用计数--) @0x6f271919 n=3 = ff4904
+[PASS] S3b call [eax] (计数 0→vt[0] 析构) @0x6f271920 n=2 = ff10
+[PASS] S3b mov [esi+0x1e4],0 (槽清零) @0x6f271922 n=10 = c786e401000000000000
+[PASS] S3b pop esi @0x6f27192c n=1 = 5e
+[PASS] S3b ret @0x6f27192d n=1 = c3
+
+## S4 FUN_6f635190 全形（14 条微门·extent [0x6f635190,0x6f6351bb)·bare ret）
+  业务名＝单位活门复合谓词＝[unit+0x2e] bit15 置位 ∧（非在局 ∨ [CGameState+0x34]+0x24 bit0 清）→1；否则 0＝R406 段一「活门」宿主
+[PASS] S4 mov eax,0x8000 (bit15) @0x6f635190 n=5 = b800800000
+[PASS] S4 test word [ecx+0x2e],ax @0x6f635195 n=4 = 6685412e
+[PASS] S4 je 0x6f6351b8 (bit15 清→0) @0x6f635199 n=2 = 741d
+[PASS] S4 call FUN_6f30e9a0 (在局门·e0213:182 join) @0x6f63519b rel32 -> 0x6f30e9a0 (期望 0x6f30e9a0)
+[PASS] S4 je 0x6f6351b2 (非在局→1) @0x6f6351a2 n=2 = 740e
+[PASS] S4 mov eax,[0x6fbe4238] (CGameState 单例·e0257 增补七 join) @0x6f6351a4 n=5 = a13842be6f
+[PASS] S4 mov eax,[eax+0x34] @0x6f6351a9 n=3 = 8b4034
+[PASS] S4 test byte [eax+0x24],1 @0x6f6351ac n=4 = f6402401
+[PASS] S4 jne 0x6f6351b8 (bit 置→0) @0x6f6351b0 n=2 = 7506
+[PASS] S4 mov eax,1 @0x6f6351b2 n=5 = b801000000
+[PASS] S4 xor eax,eax @0x6f6351b8 n=2 = 33c0
+[PASS] S4 ret @0x6f6351ba n=1 = c3
+[PASS] S4 extent 条数=14 end=0x6f6351bb (期望 14/0x6f6351bb)
+[PASS] S4 走查站#1 @0x6f271463 ∈ FUN_6f271290 段一 (R406 join) @0x6f271463 rel32 -> 0x6f635190 (期望 0x6f635190)
+[PASS] S4 走查站#2 @0x6f271585 ∈ FUN_6f271290 (R406 join) @0x6f271585 rel32 -> 0x6f635190 (期望 0x6f635190)
+
+## S5 FUN_6f64c5a0 join 复核（e0250 增补二十七/二十九在档·70B·不重转录）
+[PASS] S5 extent 条数=26 end=0x6f64c5e6 (期望 26/0x6f64c5e6＝70B·e0250「70B」)
+[PASS] S5 head @0x6f64c5a0 n=4 = 558bec56
+[PASS] S5 lea ecx,[esi+0x88] (e0250:1746 「0x6f64c5b8∈FUN_6f64c5a0 70B」同站) @0x6f64c5b2 n=6 = 8d8e88000000
+[PASS] S5 call FUN_6f039860 (+0x88 位选读) @0x6f64c5b8 rel32 -> 0x6f039860 (期望 0x6f039860)
+[PASS] S5 call FUN_6f218eb0 (e0250:1802 caller 站 0x6f64c5ce join) @0x6f64c5ce rel32 -> 0x6f218eb0 (期望 0x6f218eb0)
+[PASS] S5 ret 4 (尾) @0x6f64c5e3 n=3 = c20400
+
+## S6 FUN_6f72f200 全形（108 条·extent [0x6f72f200,0x6f72f33f)·ret 8·SEH）
+  业务名定谳＝阴影图装载＋1 位 alpha 掩码生成体：FUN_6f6f0640 名字解析（E-0046 join 拼 .tga/.blp→FUN_6f6f0260 双格式装载）→记录 {+0 宽,+4 高}→掩码缓冲按对齐扩容（FUN_6f031430 取整/FUN_6f0355e0 扩容 {+0x10 cap,+0x14 用量,+0x18 指针}）→逐像素：BGRA[+3] alpha>0x80→掩码字节 0xFF 否则 0（sbb 极性）·索引＝源行 (height-1-y)×width+x→输出行 y·BGRA[+2]>0 记录 {+8 最右 x,+0xc 最下 y}→尾段 CImVector 像素缓冲 Ordinal_403 释放（TD .?AVCImVector@NTempest@@·Storm stpl.h 家族 e0176:10 join）；唯一 caller＝0x6f713bed∈FUN_6f713b20 阴影纹理装载体（e0229:528 join）
+[PASS] S6 head (SEH scope 0x6f932da8) @0x6f72f200 n=10 = 558bec6aff68a82d936f
+[PASS] S6 cookie DAT_6fb6a774 (宿主 0x6f713b20 同 cookie 槽 join) @0x6f72f217 n=5 = a174a7b66f
+[PASS] S6 mov esi,[ebp+0xc] (arg2=影图槽记录) @0x6f72f228 n=3 = 8b750c
+[PASS] S6 mov [esi],0 (记录清零 ×4 站 240/46/4d/54) @0x6f72f240 n=6 = c70600000000
+[PASS] S6 mov [esi+4],0 @0x6f72f246 n=7 = c7460400000000
+[PASS] S6 mov [esi+8],0 @0x6f72f24d n=7 = c7460800000000
+[PASS] S6 mov [esi+0xc],0 @0x6f72f254 n=7 = c7460c00000000
+[PASS] S6 mov ecx,[ebp+8] (arg1=路径 buf) @0x6f72f262 n=3 = 8b4d08
+[PASS] S6 push eax (&[ebp-0x24] 像素描述出参) @0x6f72f268 n=1 = 50
+[PASS] S6 push eax (&[ebp-0x14] 高出参) @0x6f72f273 n=1 = 50
+[PASS] S6 lea edx,[ebp-0x10] (宽出参) @0x6f72f274 n=3 = 8d55f0
+[PASS] S6 call FUN_6f6f0640 (名字解析→装载·E-0046 join) @0x6f72f277 rel32 -> 0x6f6f0640 (期望 0x6f6f0640)
+[PASS] S6 je 0x6f72f314 (装载败→尾) @0x6f72f27e n=6 = 0f8490000000
+[PASS] S6 mov [esi],eax (记录+0=宽) @0x6f72f28a n=2 = 8906
+[PASS] S6 mov [esi+4],eax (记录+4=高) @0x6f72f28f n=3 = 894604
+[PASS] S6 mov ebx,[ebp-0x20] (图像字节数) @0x6f72f287 n=3 = 8b5de0
+[PASS] S6 cmp ebx,[esi+0x14] (用量门) @0x6f72f292 n=3 = 3b5e14
+[PASS] S6 cmp ebx,[esi+0x10] (容量门) @0x6f72f297 n=3 = 3b5e10
+[PASS] S6 mov eax,[esi+0x1c] (对齐值·沿用) @0x6f72f29c n=3 = 8b461c
+[PASS] S6 call FUN_6f031430 (对齐取整) @0x6f72f2aa rel32 -> 0x6f031430 (期望 0x6f031430)
+[PASS] S6 div [ebp+0xc] (需求按对齐取整) @0x6f72f2b6 n=3 = f7750c
+[PASS] S6 call FUN_6f0355e0 (掩码缓冲扩容·容器=&[esi+0x10]) @0x6f72f2c8 rel32 -> 0x6f0355e0 (期望 0x6f0355e0)
+[PASS] S6 mov [esi+0x14],ebx (用量=需求字节) @0x6f72f2cd n=3 = 895e14
+[PASS] S6 jle 0x6f72f314 (高≤0→尾) @0x6f72f2d5 n=2 = 7e3d
+[PASS] S6 jle 0x6f72f30e (宽≤0→尾) @0x6f72f2db n=2 = 7e31
+[PASS] S6 mov eax,[esi+4] (高) @0x6f72f2e0 n=3 = 8b4604
+[PASS] S6 sub eax,ebx (行翻转：源行=高-1-y) @0x6f72f2e6 n=2 = 2bc3
+[PASS] S6 imul eax,[esi] (×宽) @0x6f72f2e9 n=3 = 0faf06
+[PASS] S6 cmp byte [ecx+eax*4+2],0 (BGRA[+2] 非零门) @0x6f72f2ee n=5 = 807c810200
+[PASS] S6 mov [esi+8],edi (最右非零 x) @0x6f72f2f5 n=3 = 897e08
+[PASS] S6 mov [esi+0xc],ebx (最下非零 y) @0x6f72f2f8 n=3 = 895e0c
+[PASS] S6 mov dl,0x80 (alpha 门) @0x6f72f2fb n=2 = b280
+[PASS] S6 cmp dl,byte [ecx+eax*4+3] (BGRA[+3]) @0x6f72f2fd n=4 = 3a548103
+[PASS] S6 sbb dl,dl (alpha>0x80→0xFF 否则 0) @0x6f72f304 n=2 = 1ad2
+[PASS] S6 mov byte [eax+ecx],dl (掩码写·基=[esi+0x18]) @0x6f72f307 n=3 = 881408
+[PASS] S6 push 0 @0x6f72f31b n=2 = 6a00
+[PASS] S6 push -2 @0x6f72f31d n=2 = 6afe
+[PASS] S6 push 0x6fb7dfec (TD) @0x6f72f31f n=5 = 68ecdfb76f
+[PASS] S6 call 0x6f1205ce (Ordinal_403 像素缓冲释放 thunk) @0x6f72f325 rel32 -> 0x6f1205ce (期望 0x6f1205ce)
+[PASS] S6 ret 8 @0x6f72f33b n=3 = c20800
+[PASS] S6 int3 @0x6f72f33e n=1 = cc
+[PASS] S6 extent 条数=108 end=0x6f72f33e (期望 108/0x6f72f33e·318B)
+  S6 TD/标签/配套体：
+[PASS] S6 TD 名 @0x6fb7dfec = .?AVCImVector@NTempest@@ (CImVector·Storm stpl.h 家族 e0176:10 join)
+[PASS] S6 TD 结构头 {vftable 0x6fa5aa9c, spare 0} @0x6fb7dfe4 n=8 = 9caaa56f00000000
+[PASS] S6a FUN_6f031430 cmp eax,0x100 @0x6f031436 n=5 = 3d00010000
+[PASS] S6a mov [ecx+0xc],0x100 (≥0x100 对齐钳＝[记录+0x1c]=0x100) @0x6f03145b n=7 = c7410c00010000
+[PASS] S6b FUN_6f0355e0 mov [esi],edi (容器+0=容量) @0x6f0355f9 n=2 = 893e
+[PASS] S6b push 0x6fb7a8b4 (分配器标签) @0x6f0355ef n=5 = 68b4a8b76f
+[PASS] S6b 标签字节 '.E' (短标签形·非 RTTI 长名形) @0x6fb7a8b4 n=3 = 2e4500
+[PASS] S6b call 0x6f12062e (realloc thunk) @0x6f0355fb rel32 -> 0x6f12062e (期望 0x6f12062e)
+[PASS] S6b cmp [ebp+8],edi (min(旧用量,新容量) 拷贝门) @0x6f03561f n=3 = 397d08
+[PASS] S6b call 0x6f1205ce (旧缓冲释放) @0x6f03564b rel32 -> 0x6f1205ce (期望 0x6f1205ce)
+[PASS] S6c FUN_6f6f0640 head (E-0046 在档 join·不重转录) @0x6f6f0640 n=9 = 558bec81ec10010000
+[PASS] S6c cookie DAT_6fb6a774 (同槽三连) @0x6f6f0649 n=5 = a174a7b66f
+
+## S7 caller 谱（E8 全段脚本普查＋序言回扫宿主归属）＋ realize 走查三站 join
+[PASS] S7 FUN_6f358af0 E8 census 恰 5 站 = 0x6f27133b 0x6f274cf9 0x6f656db3 0x6f66ac4b 0x6f67b909
+[PASS] S7 FUN_6f274ae0 E8 census 恰 3 站 = 0x6f271361 0x6f2743eb 0x6f274e04
+[PASS] S7 FUN_6f274c30 E8 census 恰 3 站 = 0x6f2715a2 0x6f63d2f8 0x6f6a3d3a
+[PASS] S7 FUN_6f72f200 E8 census 恰 1 站 = 0x6f713bed
+[PASS] S7 站 0x6f27133b call 0x6f358af0 @0x6f27133b rel32 -> 0x6f358af0 (期望 0x6f358af0)
+[PASS] S7 宿主回扫 0x6f27133b ∈ FUN_6f271290 (期望 FUN_6f271290)
+[PASS] S7 站 0x6f274cf9 call 0x6f358af0 @0x6f274cf9 rel32 -> 0x6f358af0 (期望 0x6f358af0)
+[PASS] S7 宿主回扫 0x6f274cf9 ∈ FUN_6f274c60 (期望 FUN_6f274c60)
+[PASS] S7 站 0x6f656db3 call 0x6f358af0 @0x6f656db3 rel32 -> 0x6f358af0 (期望 0x6f358af0)
+[PASS] S7 宿主回扫 0x6f656db3 ∈ FUN_6f656da0 (期望 FUN_6f656da0)
+[PASS] S7 站 0x6f66ac4b call 0x6f358af0 @0x6f66ac4b rel32 -> 0x6f358af0 (期望 0x6f358af0)
+[PASS] S7 宿主回扫 0x6f66ac4b ∈ FUN_6f66abd0 (期望 FUN_6f66abd0)
+[PASS] S7 站 0x6f67b909 call 0x6f358af0 @0x6f67b909 rel32 -> 0x6f358af0 (期望 0x6f358af0)
+[PASS] S7 宿主回扫 0x6f67b909 ∈ FUN_6f67b5b0 (期望 FUN_6f67b5b0)
+[PASS] S7 站 0x6f271361 call 0x6f274ae0 @0x6f271361 rel32 -> 0x6f274ae0 (期望 0x6f274ae0)
+[PASS] S7 宿主回扫 0x6f271361 ∈ FUN_6f271290 (期望 FUN_6f271290)
+[PASS] S7 站 0x6f2743eb call 0x6f274ae0 @0x6f2743eb rel32 -> 0x6f274ae0 (期望 0x6f274ae0)
+[PASS] S7 宿主回扫 0x6f2743eb ∈ FUN_6f274330 (期望 FUN_6f274330)
+[PASS] S7 站 0x6f274e04 call 0x6f274ae0 @0x6f274e04 rel32 -> 0x6f274ae0 (期望 0x6f274ae0)
+[PASS] S7 宿主回扫 0x6f274e04 ∈ FUN_6f274c60 (期望 FUN_6f274c60)
+[PASS] S7 站 0x6f2715a2 call 0x6f274c30 @0x6f2715a2 rel32 -> 0x6f274c30 (期望 0x6f274c30)
+[PASS] S7 宿主回扫 0x6f2715a2 ∈ FUN_6f271290 (期望 FUN_6f271290)
+[PASS] S7 站 0x6f63d2f8 call 0x6f274c30 @0x6f63d2f8 rel32 -> 0x6f274c30 (期望 0x6f274c30)
+[PASS] S7 宿主回扫 0x6f63d2f8 ∈ FUN_6f63d2c0 (期望 FUN_6f63d2c0)
+[PASS] S7 站 0x6f6a3d3a call 0x6f274c30 @0x6f6a3d3a rel32 -> 0x6f274c30 (期望 0x6f274c30)
+[PASS] S7 宿主回扫 0x6f6a3d3a ∈ FUN_6f6a3bb0 (期望 FUN_6f6a3bb0)
+[PASS] S7 站 0x6f713bed call 0x6f72f200 @0x6f713bed rel32 -> 0x6f72f200 (期望 0x6f72f200)
+[PASS] S7 宿主回扫 0x6f713bed ∈ FUN_6f713b20 (期望 FUN_6f713b20)
+  S7 宿主语境注记：FUN_6f271290＝选集 realize 双链走查体（R406 join·本窗三体即其段一/段二 callee 面）；FUN_6f274c60（154 条·ret 0x10）＝死链 [this+0x1f4]查 arg1 记录→arg4≠0 时 vt slot101 (0,0,1,arg3,arg2) 通知→移除臂（两站调本窗两体）＝「死单位记录移除（带可选通知）」宿主；FUN_6f656da0＝死亡处理器（e0264:51 join）；FUN_6f67b5b0＝SetUnitOwner（R139 join）；FUN_6f66abd0（50 条）/FUN_6f63d2c0（45 条）/FUN_6f6a3bb0（167 条）＝宿主语义未析沿留
+
+== 总计：218 PASS / 0 FAIL ==
