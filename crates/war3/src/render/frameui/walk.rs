@@ -122,6 +122,45 @@ pub fn walk_screen_with_widgets_xy(
     skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
     widgets: Option<&WidgetRenderOverlay<'_>>,
 ) -> DrawList {
+    walk_screen_with_control_state_xy(
+        arena,
+        tree,
+        root,
+        host_rect,
+        ui_scale,
+        texture_of,
+        disabled,
+        &[],
+        &[],
+        skin_lookup,
+        widgets,
+    )
+}
+
+/// [`walk_screen_with_widgets_xy`] 叠加按钮悬停/按压态帧集（E-0255 取证增补二
+/// 事实⑤ 消费）：`hover`＝悬停控件帧集、`pressed`＝按压控件帧集（本帧或
+/// 祖先∈集判定，同 `disabled` 域）——
+/// - CONTROL 族绑定面按四态选板换绑（enabled∧pushed→`ControlPushedBackdrop`、
+///   ¬enabled∧pushed→`ControlDisabledPushedBackdrop`；原版=槽66 `FUN_6f0bf4f0`
+///   能力位 0x20 臂四象限 [+0x1bc..+0x1c8] 预建背板切显隐，本层=同几何面换绑）；
+/// - 悬停∧启用时发射槽五 `ControlMouseOverHighlight` HIGHLIGHT 面＝单 quad
+///   填满宿主矩形（原版=槽65 惰性建 CHighlightFrame child1 [+0x1b4] bd750
+///   SetAllPoints＋门=域A enabled(1)∧悬停(0x10)；纹理=`HighlightAlphaFile`
+///   经 `DecorateFileNames` 皮肤键解析、混合=`HighlightAlphaMode`（语料 ADD=3））。
+#[allow(clippy::too_many_arguments)]
+pub fn walk_screen_with_control_state_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: UiScale,
+    texture_of: impl Fn(&Node) -> Option<String>,
+    disabled: &[FrameId],
+    hover: &[FrameId],
+    pressed: &[FrameId],
+    skin_lookup: Option<&dyn Fn(&str) -> Option<String>>,
+    widgets: Option<&WidgetRenderOverlay<'_>>,
+) -> DrawList {
     let mut solver = LayoutSolver::new_xy(arena, tree, ui_scale);
     if let Some(w) = widgets {
         solver = solver.with_widgets(w);
@@ -136,6 +175,8 @@ pub fn walk_screen_with_widgets_xy(
         texture_of: &texture_of,
         out: &mut out,
         disabled,
+        hover,
+        pressed,
         skin_lookup,
         widgets,
     };
@@ -179,6 +220,8 @@ pub fn emit_open_popup_overlay_after_text_xy(
         texture_of: &texture_of,
         out,
         disabled,
+        hover: &[],
+        pressed: &[],
         skin_lookup,
         widgets: Some(widgets),
     };
@@ -310,6 +353,11 @@ struct FrameWalker<'a, 'b, F> {
     out: &'a mut DrawList,
     /// 禁用控件帧集（E-0209② 四态背板消费面——CONTROL 绑定面按态换绑）。
     disabled: &'a [FrameId],
+    /// 悬停控件帧集（E-0255 取证增补二 事实⑤ child1 门=enabled∧悬停——
+    /// HIGHLIGHT 面发射输入；本帧或祖先∈集判定）。
+    hover: &'a [FrameId],
+    /// 按压控件帧集（事实⑤ 四态选板 pushed 位——Pushed 绑定面换绑输入）。
+    pressed: &'a [FrameId],
     /// `DecorateFileNames` 皮肤键解析回调（E-0306 增补二事实㉔，`[0x6fbb9ca8] = FUN_6f2b7040`）。
     skin_lookup: Option<&'a dyn Fn(&str) -> Option<String>>,
     /// 表单控件运行期叠加态（E-0315 C1–C5）。
@@ -505,22 +553,33 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
         }
     }
 
-    /// CONTROL 族绑定面帧（E-0069③ 绑定+E-0223④⑥ 几何；态选择=E-0209②
-    /// 四态机制消费）：owner 的背景面＝属性名引用的**子帧**（FDF 子帧形态
-    /// 不承载布局——原版侧背景面非独立布局帧：片元工厂四锚对宿主
-    /// `bd8a0`/insets、直发轨 `FUN_6f0a4cd0` 宿主矩形尺寸驱动，几何恒取
-    /// 宿主帧矩形）。**禁用控件**（本帧或祖先在 `disabled` 集）换绑
-    /// `ControlDisabledBackdrop` 面（原版=FUN_6f0be5a0 四态预建背板切显隐；
-    /// 本层同几何面换绑承载——纹理组即差量；Pushed/MouseOverHighlight
-    /// 两态沿留不消费）。面帧自身布局可解的罕见形由其自身走查发射（既有
-    /// 通例），此处只补无布局面帧——防双重发射。
+    /// CONTROL 族绑定面帧（E-0069③ 绑定+E-0223④⑥ 几何；态选择=E-0255
+    /// 取证增补二 事实⑤ 四态选板消费）：owner 的背景面＝属性名引用的
+    /// **子帧**（FDF 子帧形态不承载布局——原版侧背景面非独立布局帧：
+    /// 片元工厂四锚对宿主 `bd8a0`/insets、直发轨 `FUN_6f0a4cd0` 宿主矩形
+    /// 尺寸驱动，几何恒取宿主帧矩形）。四象限换绑（原版=槽66
+    /// `FUN_6f0bf4f0` 能力位 0x20 臂：FUN_6f0be5a0 四态预建背板切显隐
+    /// [+0x1bc..+0x1c8]；本层同几何面换绑承载——纹理组即差量）：
+    /// enabled∧¬pushed→`ControlBackdrop`／enabled∧pushed→`ControlPushedBackdrop`／
+    /// ¬enabled∧¬pushed→`ControlDisabledBackdrop`／¬enabled∧pushed→
+    /// `ControlDisabledPushedBackdrop`（enabled/pressed＝本帧或祖先∉/∈
+    /// `disabled`/`pressed` 集）。面帧自身布局可解的罕见形由其自身走查
+    /// 发射（既有通例），此处只补无布局面帧——防双重发射。
     fn control_backdrop_face_node(&mut self, id: FrameId) -> Option<&'b Node> {
         let arena = self.solver.arena;
-        let disabled = frame_in_set(arena, id, self.disabled);
+        let enabled = !frame_in_set(arena, id, self.disabled);
+        let pushed = frame_in_set(arena, id, self.pressed);
         let name = self
             .solver
             .node_of_frame(id)
-            .and_then(|n| control_state_backdrop(n, disabled))
+            .and_then(|n| {
+                // 四态选板（E-0255 取证增补二 事实⑤）；绑定缺席回落＝原版
+                // 「空槽不换面」（标准按钮链无 `ControlDisabledPushedBackdrop`
+                // 绑定——语料实测——按选板体 `[+0x1c8]==0 → 不切，当前面维持
+                // ＝禁用面）以两态 pick 承载。
+                control_state_backdrop4(n, enabled, pushed)
+                    .or_else(|| control_state_backdrop(n, !enabled))
+            })
             .map(str::to_owned)?;
         let face_frame = arena
             .children(id)
@@ -530,6 +589,68 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
             return None;
         }
         self.solver.node_of_frame(face_frame)
+    }
+
+    /// 槽五 HIGHLIGHT 面发射（E-0255 取证增补二 事实④⑤ 消费）：门=
+    /// **enabled∧hover**（原版=槽66 `FUN_6f0bf4f0` 能力位 0x40 臂 child1
+    /// [+0x1b4] 显门=域A 值 1∧值 0x10；隐支=vt+0xd0——本层=门不过即不
+    /// 发射）。面=槽五 `ControlMouseOverHighlight` 绑定的 HIGHLIGHT 型子帧
+    /// （0x12 型门↔型名对合）；几何=**单 quad 填满宿主矩形**（原版=槽65
+    /// 惰性建 CHighlightFrame bd750 SetAllPoints＋单 quad 直发体 rect 域
+    /// E-0223 84a；本层=宿主矩形∩裁剪）；纹理=`HighlightAlphaFile` 经
+    /// `DecorateFileNames` 皮肤键解析（E-0306 链，同背板装饰面）；混合=
+    /// `HighlightAlphaMode`（E-0085⑤ 六名表；语料 EscMenu 按钮恒 ADD=3，
+    /// 走 `texture_modes` 档 3 管线＝E-0223 消费注记九已落）。面帧自身
+    /// 布局可解的罕见形由其自身走查发射（同背板通例，防双发）。
+    fn emit_control_highlight(&mut self, id: FrameId, frame: PxRect, inset: PxRect, alpha: f32) {
+        let arena = self.solver.arena;
+        if frame_in_set(arena, id, self.disabled) {
+            return; // 门=enabled∧hover：禁用臂原版恒 vt+0xd0 隐。
+        }
+        if !frame_in_set(arena, id, self.hover) {
+            return;
+        }
+        let Some(name) = self
+            .solver
+            .node_of_frame(id)
+            .and_then(control_mouse_over_highlight)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let face_frame = arena
+            .children(id)
+            .into_iter()
+            .find(|c| arena.body(*c).fdf_name.as_deref() == Some(name.as_str()));
+        let Some(face_frame) = face_frame else {
+            return;
+        };
+        if self.solver.rect_of_frame(face_frame).is_some() {
+            return; // 自带布局的 HIGHLIGHT 帧由自身走查发射（防双发）。
+        }
+        let Some(face_node) = self.solver.node_of_frame(face_frame) else {
+            return;
+        };
+        let Some(raw_path) = highlight_alpha_file(face_node) else {
+            return;
+        };
+        let Some(path) = self.decorate_path(face_node, raw_path) else {
+            return;
+        };
+        let Some(dst) = intersect_px(inset, frame) else {
+            return;
+        };
+        let mode = highlight_alpha_mode(face_node);
+        let index = self.texture_index_mode(&path, ui_texture_flags(false), mode);
+        self.out.quads.push(DrawQuad {
+            dst,
+            uv: [0.0, 0.0, 1.0, 1.0],
+            uv_corners: None,
+            texture: index,
+            color: modulated_white_color(alpha, 1.0, None),
+            frame_alpha: alpha,
+            z: None,
+        });
     }
 
     fn frame(&mut self, id: FrameId, clip: PxRect) {
@@ -570,6 +691,9 @@ impl<'a, 'b, F: Fn(&Node) -> Option<String>> FrameWalker<'a, 'b, F> {
                 if let Some(face_node) = self.control_backdrop_face_node(id) {
                     self.emit_backdrop(face_node, frame, inset, alpha, flip);
                 }
+                // 槽五 HIGHLIGHT 面（E-0255 取证增补二 事实④⑤：门=enabled∧hover，
+                // 单 quad 填满宿主＋HighlightAlphaMode 管线档）。
+                self.emit_control_highlight(id, frame, inset, alpha);
                 // C2（E-0315 事实②）：CCheckBox 勾选高亮叠加（启用→CheckBoxCheckHighlight，
                 // 禁用→CheckBoxDisabledCheckHighlight；SetAllPoints 填满控件矩形）。
                 self.emit_checkbox_highlight(id, frame, inset, alpha, flip);

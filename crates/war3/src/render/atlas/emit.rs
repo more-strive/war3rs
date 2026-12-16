@@ -135,6 +135,22 @@ pub(super) fn emit_frame(
                     // （x·sx 右移、y·sy 上移＝屏幕系 −）；宽高/折行预算仍取帧矩形。
                     let anchor_px =
                         justification_anchor_rect_e0339(px, params.just_offset, ui_scale);
+                    // 按下文字位移（E-0255 取证增补二 事实⑥⑦⑧消费）：按压目标帧
+                    // （本帧或祖先∈pressed 集）携 `ButtonPushedTextOffset x y`（语料
+                    // EscMenuButtonTemplate=0.002f -0.002f）时锚矩形平移 [+x·sx, −y·sy]
+                    // （FDF y-up→屏幕系 −，同 FontJustificationOffset 换算族）；宽高/
+                    // 折行预算不动。菜单侧运行期消费站未定位＝事实⑦沿留（登记不猜），
+                    // 产品按 attr 名义承载（`ButtonPushedTextOffset`＝引擎声明语义面
+                    // ＋HUD 族 CSimpleButton ctor ±0.001/SetState 文本同步同形，E-0209）。
+                    let anchor_px = match pressed_text_offset_px(solver, id, pressed, ui_scale) {
+                        Some([dx, dy]) => [
+                            anchor_px[0] + dx,
+                            anchor_px[1] + dy,
+                            anchor_px[2] + dx,
+                            anchor_px[3] + dy,
+                        ],
+                        None => anchor_px,
+                    };
                     // 折行预算＝帧宽＋工程容差（容差只进预算，不进帧矩形——
                     // 见 [`TEXT_WRAP_SLACK_PX`]）。
                     let max_width = (px[2] - px[0]).max(0.0) + TEXT_WRAP_SLACK_PX;
@@ -185,6 +201,33 @@ pub(super) fn emit_frame(
 
 fn is_text_frame_kind(kind: Option<&str>) -> bool {
     matches!(kind, Some("TEXT" | "TEXTBUTTON" | "GLUETEXTBUTTON"))
+}
+
+/// 按下文字位移对（像素；E-0255 取证增补二 事实⑥⑦⑧消费）：本帧或祖先∈
+/// `pressed` 集时读该帧 `ButtonPushedTextOffset`（同名末次声明；缺两 float=
+/// 无位移），换算 `[x·sx, −y·sy]`（FDF y-up→屏幕系 −）。非按压/无声明=None。
+fn pressed_text_offset_px(
+    solver: &TextLayoutMirror<'_>,
+    id: FrameId,
+    pressed: Option<FrameId>,
+    ui_scale: UiScale,
+) -> Option<[f32; 2]> {
+    let target = pressed?;
+    let mut cur = Some(id);
+    while let Some(c) = cur {
+        if c == target {
+            let node = solver.node_of_frame(c)?;
+            let v = node
+                .properties
+                .iter()
+                .rev()
+                .find(|p| p.name == "ButtonPushedTextOffset")?;
+            let f = |i: usize| -> f32 { v.values.get(i).and_then(prop_value_f32).unwrap_or(0.0) };
+            return Some([f(0) * ui_scale.x, -f(1) * ui_scale.y]);
+        }
+        cur = solver.arena.body(c).parent;
+    }
+    None
 }
 
 /// TEXT 帧字体参数（E-0224② 运行侧参数面消费+E-0234① 阴影面；`None`=无

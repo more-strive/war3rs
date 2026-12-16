@@ -33,8 +33,12 @@
 //!   `ControlBackdrop`（CONTROL 族五连 0x145-0x14a，E-0069 事实③）＝
 //!   CONTROL 帧常态背景面的子帧名绑定——绑定面几何恒取宿主帧矩形
 //!   （E-0223④⑥：片元工厂四锚对宿主/insets、直发轨宿主尺寸驱动；面帧
-//!   FDF 子帧形态不承载布局），Pushed/Disabled/MouseOverHighlight 三态
-//!   绑定=运行态切换面未取证不消费（沿留）。
+//!   FDF 子帧形态不承载布局）。Pushed/Disabled/DisabledPushed/MouseOverHighlight
+//!   四态绑定已消费（E-0255 取证增补二 事实⑤：槽66 `FUN_6f0bf4f0` 四态选板
+//!   {enabled∧¬pushed→+0x1bc/enabled∧pushed→+0x1c0/¬enabled∧¬pushed→+0x1c4/
+//!   ¬enabled∧pushed→+0x1c8}＝绑定面同几何换绑承载；HIGHLIGHT 子帧=
+//!   单 quad 填满宿主＋HighlightAlphaFile/HighlightAlphaMode ADD=3，
+//!   门=enabled∧hover，事实④/⑤）。
 //! - **E-0223 事实②③④⑤**（2026-11-13 线E-2 消费刀，纹理面追加段）：
 //!   ②颜色调制链（CSimpleTexture 槽9 `FUN_6f0bf8f0`：宿主+0x88 alpha 字节 ×
 //!   自+0x68 alpha 字节 / 0xFF → 色 quad +0x69..+0x6C；合成非全不透明白 →
@@ -274,8 +278,7 @@ pub fn control_backdrop(node: &Node) -> Option<&str> {
 /// 未决② 收口：CONTROL 施加体四态门 def+0x170..0x17c + FUN_6f0be5a0(1,state)
 /// 四态背板预建〔每态建 CBackdropFrame 填满控件+隐藏存 +0x1bc..0x1c8〕+
 /// CButtonFrame 态机切态显隐——禁用态消费=禁用面子定义的纹理组）。
-/// Pushed/MouseOverHighlight 两态=按压/悬停面（按压域已有独立高亮承载，
-/// 本面沿留不消费）。值取首个字符串字面。
+/// 值取首个字符串字面。
 pub fn control_state_backdrop(node: &Node, disabled: bool) -> Option<&str> {
     let prop = if disabled {
         "ControlDisabledBackdrop"
@@ -290,6 +293,82 @@ pub fn control_state_backdrop(node: &Node, disabled: bool) -> Option<&str> {
             crate::fdf::Value::Str(s) => Some(s.as_str()),
             _ => None,
         })
+}
+
+/// CONTROL 族四态选板绑定名（E-0255 取证增补二 事实⑤：槽66 `FUN_6f0bf4f0`
+/// 选板体全形——能力字 [this+0x1cc] 位 0x20 臂四象限 {enabled∧¬pushed→
+/// [+0x1bc]=`ControlBackdrop`／enabled∧pushed→[+0x1c0]=`ControlPushedBackdrop`／
+/// ¬enabled∧¬pushed→[+0x1c4]=`ControlDisabledBackdrop`／¬enabled∧pushed→
+/// [+0x1c8]=`ControlDisabledPushedBackdrop`}；本层=同几何绑定面换绑承载，
+/// 纹理组即差量）。值取首个字符串字面。
+pub fn control_state_backdrop4(node: &Node, enabled: bool, pushed: bool) -> Option<&str> {
+    let prop = match (enabled, pushed) {
+        (true, false) => "ControlBackdrop",
+        (true, true) => "ControlPushedBackdrop",
+        (false, false) => "ControlDisabledBackdrop",
+        (false, true) => "ControlDisabledPushedBackdrop",
+    };
+    node.properties
+        .iter()
+        .find(|p| p.name == prop)
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s.as_str()),
+            _ => None,
+        })
+}
+
+/// 槽五绑定名读取（E-0255 取证增补二 事实⑤/取证增补一 槽五对合：STRSET
+/// 第五槽 `ControlMouseOverHighlight`→HIGHLIGHT 型子帧〔0x12 型门↔型名
+/// 对合〕；语料 `ControlMouseOverHighlight "ButtonMouseOverHighlightTemplate"`，
+/// EscMenuButtonTemplate 全档——事实⑧）。值取首个字符串字面。
+pub fn control_mouse_over_highlight(node: &Node) -> Option<&str> {
+    node.properties
+        .iter()
+        .find(|p| p.name == "ControlMouseOverHighlight")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s.as_str()),
+            _ => None,
+        })
+}
+
+/// HIGHLIGHT 面纹理名（`HighlightAlphaFile` attr 0x183；corpus 值=
+/// `EscMenuButtonMouseOverHighlight` war3skins 裸键〔DecorateFileNames 装饰面，
+/// E-0306 链〕——事实⑧）。值取首个字符串字面。
+pub fn highlight_alpha_file(node: &Node) -> Option<&str> {
+    node.properties
+        .iter()
+        .find(|p| p.name == "HighlightAlphaFile")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s.as_str()),
+            _ => None,
+        })
+}
+
+/// `HighlightAlphaMode` 名→混合模式字节（E-0085⑤/E-0100 六名全表同源：
+/// DISABLE=0/ALPHAKEY=1/BLEND=2/ADD=3/MODULATE=4/MODULATE2X=5；缺席=
+/// DISABLE 0——语料 EscMenu 按钮高亮恒 `ADD`=3〔事实⑧〕）。与
+/// [`texture_face_alpha_mode`] 同表不同属性名（HighlightAlphaMode 0x184）。
+pub fn highlight_alpha_mode(node: &Node) -> u8 {
+    node.properties
+        .iter()
+        .find(|p| p.name == "HighlightAlphaMode")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => match s.as_str() {
+                "DISABLE" => Some(0),
+                "ALPHAKEY" => Some(1),
+                "BLEND" => Some(2),
+                "ADD" => Some(3),
+                "MODULATE" => Some(4),
+                "MODULATE2X" => Some(5),
+                _ => None,
+            },
+            _ => None,
+        })
+        .unwrap_or(0)
 }
 
 /// 本帧或其祖先∈禁用集（同 [`crate::render::atlas`] 悬停父链判定的

@@ -70,12 +70,8 @@ pub(in crate::menuflow) fn walk_and_load_with_widgets(
     verbose: bool,
     font: Option<&super::super::FontFace>,
     logo: Option<&LogoSprite>,
-    #[cfg_attr(not(feature = "fontraster"), allow(unused_variables))] hover: Option<
-        crate::fdf::cframe::FrameId,
-    >,
-    #[cfg_attr(not(feature = "fontraster"), allow(unused_variables))] pressed: Option<
-        crate::fdf::cframe::FrameId,
-    >,
+    hover: Option<crate::fdf::cframe::FrameId>,
+    pressed: Option<crate::fdf::cframe::FrameId>,
     bn_buttons_disabled: bool,
     options_ok_disabled: bool,
     skin_resolver: Option<&dyn crate::audio::NameResolver>,
@@ -84,6 +80,11 @@ pub(in crate::menuflow) fn walk_and_load_with_widgets(
     let tree = &slot.tree;
     let root = slot.root;
     let ui_scale = ui_scale_xy_of(&host);
+    // 悬停/按压控件帧集（E-0255 取证增补二 事实⑤ 消费——槽五 HIGHLIGHT 面
+    // 门=enabled∧hover、四态选板 pushed 位；单帧集=menuflow 事件态单目标承载，
+    // `hover_frame`/`pressed_frame` 同源）。
+    let hover_frames: Vec<crate::fdf::cframe::FrameId> = hover.into_iter().collect();
+    let pressed_frames: Vec<crate::fdf::cframe::FrameId> = pressed.into_iter().collect();
     // 禁用控件帧集（背板四态换绑面〔E-0209②〕+文字灰化面〔E-0275⑤ 非激活支〕的输入）：
     // - 屏 2 BN 门（E-0166×E-0296）：`BattleNetButton`/`RealmButton`；
     // - 屏 3 Options 初始 `OKButton` 门（E-0167：`COptionsMenu::slot55` `0x6f290b48` 对 `+0x29c`
@@ -101,7 +102,7 @@ pub(in crate::menuflow) fn walk_and_load_with_widgets(
     let lookup = |key: &str| skin_resolver.and_then(|r| r.resolve(key));
     let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = skin_resolver.map(|_| &lookup as _);
     let mut list = {
-        crate::render::walk_screen_with_widgets_xy(
+        crate::render::walk_screen_with_control_state_xy(
             arena,
             tree,
             root,
@@ -109,6 +110,8 @@ pub(in crate::menuflow) fn walk_and_load_with_widgets(
             ui_scale,
             |n| backdrop_background(n).map(str::to_owned),
             &disabled_frames,
+            &hover_frames,
+            &pressed_frames,
             skin_cb,
             widgets,
         )
