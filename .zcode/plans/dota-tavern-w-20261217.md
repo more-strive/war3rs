@@ -97,3 +97,84 @@ main 后零帧与开走时门后 8 帧（帧时间戳 25…200ms，每帧 3 个 
 - 本记录。
 - EVIDENCE.md 与 TRACKS.md 索引 token、tr-battle 前沿行、对局台账、e0323.md 零触碰。DotA 面进度载体是 DOTA_STATUS.md。
 - 工作件与日志在 `.local/dota-tavern-w/`，不入仓。
+
+---
+
+# 第二刀（2026-12-17 续棒）：开局初始选择世界态核验
+
+## 目标
+
+对应 `docs/DOTA_STATUS.md` §3 行「初始选择」的世界态部分：main 内 10 个用户槽各自的能量圈 `ncop` 是否在世界态里、本地槽的选择请求是否落到本地槽选表、本地槽选集的实际内容。信息栏与命令卡的驱动接线不取（E-0333 域）。
+
+## 对账
+
+- 开工 `git fetch` 后 HEAD＝origin/main＝a1c285ed。第一刀 6e9f5d57 之后一笔＝DOTA-SPECEFF3-W（spell 域，零交集）。第一刀收尾已完成：任务记录随 6e9f5d57 落库并推送，盘面零残留。
+- 落库前重 fetch：HEAD＝origin/main 前移至 459c511d（BATTLE-SETTER-EV b33ce896、DOTA-SPECEFF3-W 续棒 459c511d，均零 crates 改动），与本窗文件零交集，验证读数有效；共享档 blob 以该基点重造，提交显式带 `--base`。
+- DOTA_STATUS §3「初始选择」行现文未被消费；ListSessions 同域无活跃窗（DOTA-SPECEFF3-W 已收班）。Codex 在途件与他窗在途件零触碰。
+- 临时探针 `tests/dota_lane_probe_tmp.rs` 只用于调查，定稿前删除，不入库。
+
+## 证据 ID
+
+- E-0328：增补段（10 个用户槽、main L93211–93293 十组、Blizzard.j 的本地玩家判断、「真实选集待查」）；§2.1 选择族（`ClearSelection`／`SelectUnit` 的门与收尾调用）。
+- E-0264／E-0259：`byte[unit+0x20]` bit0＝`IsUnitHidden`（与可选旗同字节不同位）。E-0340：单击选入门链含同一读位。
+- E-0253 §3／E-0211 增补Y（落世界事实）；E-0250 增补五 C11／增补六 C22（地图域钳制，第一刀缺口 A）。
+
+## 资源/REA 依赖
+
+零 REA job，零运行期，零 War3.exe 启动或 attach，零视觉判读。输入与语料门同第一刀。
+
+## 实现范围
+
+- 新套件 `crates/war3/tests/dota_initial_selection_e0328.rs`，4 个测试，零产品代码改动；台架未改。
+  1. `dota_ncop_selection_block_matches_script`：脚本回溯——main 体内 10 组能量圈块的行号、owner、能力、清选与加选调用，坐标变量回溯到占位 `n01F` 的创建位——逐项等于钉值表。
+  2. `dota_ncop_circles_and_local_selection_request`：菜单 Play 交接同策略下 10 个能量圈各归属一个用户槽、落世界事实坐标＝表值；同步选表只有本地槽建表，`Realize` 与刷新各 2 次，本地表零建表，世界态投影来自脚本选表，走时窗内不变。
+  3. `dota_ncop_circle_positions_equal_script_table_when_map_domain_supplied`：会话带地形时现行坐标＝表值。
+  4. `dota_local_slot_selection_is_own_ncop_circle`（`#[ignore]`）：缺口 C 的验收位。
+
+## 读数
+
+main 后零帧与开走时门后 8 帧（帧时间戳 25…200ms，游戏毫秒累计 120）逐帧相同。
+
+| 项 | 读数 |
+| --- | --- |
+| 能量圈块 | 10 组；`CreateUnit` 行 L93209…93290，清选行 L93211…93292，加选行 L93212…93293 |
+| owner 与坐标（落世界事实） | Player(1..5)：x＝−7424，y＝−6976／−6848／−6720／−6592／−6464；Player(7..11)：x＝7040，y＝6272／6144／6016／5888／5760 |
+| 能力实参 | 近卫五槽 1093743665（`A141`），天灾五槽 1093752649（`A1WI`） |
+| 活性实例 | 10 个，各槽恰 1 |
+| 同步选表 | 只有槽 1 建表；`Realize` 2 次、刷新 2 次；本地表 0 |
+| 世界态投影 | `selection_from_script`＝true，选集为空 |
+| 会话带地形时现行坐标 | 逐位＝表值 |
+| 菜单 Play 同策略下现行坐标 | 近卫五槽两坐标皆负，被钳到 (0,0)（第一刀缺口 A） |
+
+## 调查经过（缺口 C）
+
+- 探针首读：main 后本地槽同步选表为空，`Realize` 与刷新各 2 次；10 个能量圈 `class_bits_248` 均为 0。
+- 读码定位：`SelectUnit` 臂先算 `unit_selectable_flag`（＝`class_bits_248 & 2`，宿主显式注入、缺省不可选），不可选则在加选门前返回（仍计一次 `Realize` 与刷新）。真实地图上没有任何运行期写方给这个位赋值，所以脚本的 `SelectUnit(能量圈,true)` 一律被拒。
+- 2 次来源：Blizzard.j 包装只在本地玩家时调用 native，10 组里只有本地槽的那一组真正调了 `ClearSelection` 与 `SelectUnit`。
+- 查库：`byte[unit+0x20]` bit1 在证据库只有读方登记（E-0328 §2.1 加选门、E-0340 单击选入门链），写方与极性没有登记；`probe_e0328_misc_ui_flow_static.py` 只钉了加选与移除两个调用站，仿真摘要 SEL-1..4 也不含这一门的向量。本窗是写码窗，不投新取证，登记为缺口 C。
+
+## 未决项
+
+1. 缺口 C：单位可选旗无运行期供给，脚本选集一律为空。须先由取证窗闭合 `byte[unit+0x20]` bit1 的写方与极性，再落供给。验收位 `dota_local_slot_selection_is_own_ncop_circle`。
+2. 信息栏与命令卡对选集的驱动（E-0333 域）——选集为空时无从验证。
+3. 能量圈顶点色（本地 255／远端 25）属渲染域，未验。
+4. 缺口 A／B 沿第一刀。
+
+## 验证结果
+
+主目录、严格模式（`WAR3_REQUIRE_DOTA_CORPUS=1`）、`TMP`/`TEMP` 指向项目子目录；主树含他窗在途改动，读数按主树口径记。
+
+- `cargo test --workspace --no-fail-fast --test dota_initial_selection_e0328 --test dota_tavern_world_e0323 --test evidence_index_format -- --nocapture`：EXIT=0。dota_initial_selection_e0328 **3 passed／0 failed／1 ignored**（20.77s）；dota_tavern_world_e0323 **3 passed／0 failed／2 ignored**（20.92s）；evidence_index_format **6 passed**。零警告指向本刀文件。
+- 同套件 `-- --ignored`：**0 passed／1 failed**，EXIT=101——红于「at-main 本地槽选集应恰为本地玩家能量圈」。
+- `dota_tick_e0231` 本刀未重跑：台架与该套件自 6e9f5d57 验证后零改动。
+- rustfmt 单文件 `--edition 2021 --check`：通过；文件纯 LF。
+- `cargo check -p war3`：Finished，EXIT=0。
+- 全量未跑（多窗口令）。
+
+## 账目
+
+- `crates/war3/tests/dota_initial_selection_e0328.rs`（新）。
+- `docs/DOTA_STATUS.md`：§3「初始选择」行改写（列明确缺口）；依据行加初始选择世界态测试链接；§8 加核对记录。
+- `docs/evidence/e0328.md`：尾部追加缺口 C 注记。
+- 本记录追记。
+- EVIDENCE.md 与 TRACKS.md 索引 token、tr-battle、对局台账、e0323.md、e0333 域零触碰。
