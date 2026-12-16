@@ -64,10 +64,12 @@
 mod events;
 mod skirmish;
 mod slot;
+mod slot_table;
 
 pub use events::*;
 pub use skirmish::*;
 pub use slot::*;
+pub use slot_table::*;
 // ─────────────────────────
 // 活档锚常量（E-0277 事实②）
 // ─────────────────────────
@@ -522,8 +524,10 @@ pub fn start_lineup_violation(slots: &[SlotRecord9B]) -> Option<&'static str> {
 ///   status=0/is_comp=0 ＋ `rec[7]=1`；**team/color/race/handicap 全程不动＝势力槽数守恒**，
 ///   0x6f282f9d/0x6f282fa8 站）。观战两臂：占用电脑槽（`rec[2]==2 ∧ rec[3]!=0`）不得转观战
 ///   （0x6f286711 bail）；转观战（新队==0xc）目标槽写 color=0x0c/race=0x60/handicap=100
-///   （`FUN_6f281920` 0xc 臂 word 0x600c＋0x64 站）；观战回玩家重派颜色（FUN_6f281aa0）＝
-///   派色体未取＝工程承载保留目标槽自有色。
+///   （`FUN_6f281920` 0xc 臂 word 0x600c＋0x64 站）；观战回玩家重派颜色＝`FUN_6f281aa0`
+///   首空闲色查找器（扫反查表 0..11 首个 0xc 空哨·E-0287 增补 F 事实㉛/E-0321 消费注记七
+///   定谳＝引擎观战回玩家色＝首空闲色，旧承载「保留目标槽自有色」已替换·SLOTREBUILD-W
+///   R428；反查表＝移槽前从槽表现算快照，任务记录 U-7）。
 /// - **标准势力**（门假）＝`rec[4]=新队` 直写字节（0x6f2867c2 站；队数界 FUN_6f282e10、在局
 ///   玩家门 FUN_6f287460＝登记沿留，产品大厅无对应态）。
 /// 固定玩家槽门（`FUN_6f281ba0`＝`[CTeamSetup+0x44+idx*4]`：源/目标任一固定 ⇒ 拒，
@@ -570,6 +574,10 @@ pub fn apply_team_change(
     if target == count || fixed(slot_idx) {
         return false;
     }
+    // 反查表快照（移槽前算＝派色时刻的反查表现状；引擎运行期反查表在移槽/观战臂
+    // 处的维护未取证＝从槽表现算·活跃占用槽色→槽序·其余 0xc＝REBUILD 缺省支语义，
+    // 任务记录 U-7）。
+    let free_color_scan = reverse_table_from_slots(slots);
     // 移槽（FUN_6f282ea0 0x6f282f32..0x6f282f8d 站）：五字节随移＋源槽复位 Open。
     let (lo, hi) = if slot_idx < target {
         (slot_idx, target)
@@ -592,8 +600,15 @@ pub fn apply_team_change(
         dst_r.color = 0x0c;
         dst_r.race = 0x60;
         dst_r.handicap = 100;
+    } else if src_r.team == TEAM_OBSERVER_SENTINEL {
+        // 观战回玩家重派色（FUN_6f281920 玩家臂站 0x6f28196b→FUN_6f281aa0 首空闲
+        // 色查找器＝扫反查表 0..11 首个 0xc 空哨·E-0287 增补 F 事实㉛/E-0321 消费
+        // 注记七定谳＝引擎观战回玩家色＝首空闲色≠旧承载「保留目标槽自有色」·
+        // SLOTREBUILD-W R428 替换；反查表全满支未在档＝保留目标槽自有色兜底·沿留）。
+        if let Some(color) = find_first_free_color(&free_color_scan) {
+            dst_r.color = color;
+        }
     }
-    // 旧队==0xc（观战回玩家）重派色（FUN_6f281aa0）＝派色体未取＝工程承载保留目标槽自有色。
     src_r.player_id = 0;
     src_r.download_percent = 0xff;
     src_r.slot_status = 0;

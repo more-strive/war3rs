@@ -655,8 +655,14 @@ pub fn parse_map_lobby_meta(
         // `.w3i` 玩家 race 枚举（1=Human, 2=Orc, 3=Undead, 4=NightElf）→ 槽记录位码域
         // {1, 2, 8=Undead, 4=NightElf, 0x20=Random}（`glue::teamsetup::RACE_MENU_KEYS` 注：
         // 位码↔族名由 `RacePopupMenuMenu` MenuItem 序＋载入屏字节表钉）。旧承载 3→4/4→8
-        // 把不死/暗夜写反（2026-12-14 勘正）。**初始槽位推导体**（`.w3i`→9B 槽记录）
-        // 无体级证据＝工程承载（E-0287 消费注记三 未决④沿留）。
+        // 把不死/暗夜写反（2026-12-14 勘正）。
+        // 初始槽位推导对齐（E-0287 增补 F 事实㉘㉙/E-0321 消费注记七·SLOTREBUILD-W
+        // R428 消费）：`.w3i` 玩家号（fields_a[0]）＝0 基（语料三样本 DotA v6.83d
+        // {1,2,3,4,5,7,8,9,10,11}／(4)LostTemple {0..3}／(8)Battleground {0..7}）；
+        // 初始槽色＝0 基玩家号直写（REBUILD 值源链＝槽序→GS+0x44 中继→槽对象 +0x264
+        // ＝0 基玩家号·pnum−1 候选否决）＝`color: pnum.min(11)` 维持；残障初值
+        // 100＝REBUILD 缺省支 byte 0x64 对合；player_id=0＝缺省支 word 0xff00 的
+        // rec[0] 域对合（玩家号由会话路径写·R403 事实㉟）。
         let race_base: u8 = match p.fields_a[2].unwrap_or(0) {
             1 => 1, // Human
             2 => 2, // Orc
