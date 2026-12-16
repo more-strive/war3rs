@@ -1,0 +1,58 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 对账核转＋在档标记（基点 458d8098 blob）==
+  轮 68 摘要件 sha256＝OK；轮 69 摘要件 sha256＝OK
+  e0281.md 含 TBLPRIM／LINK／STUB／R68EV 四节＝OK；台账末节=轮 69（轮 70 空）＝OK；沿留①原文在档＝OK
+  在档 join 七标记（E-0326 池全局／E-0313 RNG 槽／E-0306 'SpRi'×2／E-0071 桶夹紧／E-0075 桶夹紧族／e0297 FUN_6f1a2060）＝OK→**任务面＝真空洞（两址归属与两成员类体级零在档）**
+== S2 T dtor 0x6f945d40 全体级（atexit 析构·43 条）==
+  extent [0x6f945d40,0x6f945de8) 43 条＝OK；SEH 0x6f8bcb84·cookie 0x6fb6a774；29 站＝OK；两 mov ecx 站 raw（b9 0040be6f／b9 f03fbe6f）＝OK
+  段形＝vt 重装@d62→EH 态 [ebp-4]=1@d73＋净化全链 FUN_6f1a04c0(T,1)@d7a→mov ecx,0x6fbe4000; call FUN_6f19fce0@d7f/d84→mov ecx,0x6fbe3ff0; call FUN_6f1a0eb0@d89/d8e→框舞步 d93..dcf（读写 [0x6fbe3ff4]／[0x6fbe3ff8]）
+== S3 归属裁定＝两「邻件」为 T 内嵌两成员（地址算术＋字面量 census 六谱）==
+  地址算术 T+4=0x6fbe3ff0／T+8=0x6fbe3ff4／T+0xc=0x6fbe3ff8／T+0x14=0x6fbe4000＝OK
+  字面量 census 六谱（3ff0 恰 2{funclet,dtor}／4000 恰 2{funclet,dtor}／3ff4 恰 4 全在 dtor／3ff8 恰 3 全在 dtor／T 恰 6＝轮 65 复钉／T+0x18..T+0x28 全零）＝OK
+  两 funclet 体（bcb70: mov ecx,T+4; jmp FUN_6f19fca0／bcb7a: mov ecx,T+0x14; jmp thunk→FUN_6f19fce0）＝OK；三 dtor 各恰 1 站 imm32＝自身 atexit 登记＋ctor E8 恰 1 站＝CRT 桩＝OK
+→**裁定＝0x6fbe3ff0＝T+4 表头框（框类实例）／0x6fbe4000＝T+0x14 桶阵容器（容器类实例）；两址无独立 ctor／atexit／vt／数据指针＝非独立对象；轮 65「邻件」措辞精化为「表对象内嵌两成员」·业务名已由轮 67 事实⑯ 隐含给出＝沿留①闭账**
+== S4 ctor 相对形＋FUN_6f1a0070 按加数重置体（内联源）==
+  ctor [0x6f19fb80,0x6f19fbf6) 30 条＝OK；相对形 21 站（[esi+4..0xc] 表头框 init／[esi+0x14..0x20] 容器零带／[esi+0x10] 衰减计数／[esi+0x24] mask）＝OK
+  FUN_6f1a0070 [0x6f1a0070,0x6f1a0095) 18 条·ret 4 {A}＝OK（A≠[this]→FUN_6f1a0eb0 净化→[this]=A／[this+4]=&this+4／[this+8]=~；ctor fbd1..fbe7 段＝其内联形）12 站＝OK
+== S5 框类链净化体 FUN_6f1a0eb0 全体级＋census ==
+  extent [0x6f1a0eb0,0x6f1a0ef3) 29 条·裸 ret·ecx=框＝OK；22 站＝OK
+  环形＝edx=[F+8]≤0 退出／eax=[F+0]（加数）+edx＝节点框基 N／esi=[N+0] 零则续／edx=[N+4]（>0 相对：+N−[esi+4]；≤0 取反）→[edx]=esi／[[N+0]+4]=[N+4]／{N+0,N+4} 清零
+  census＝E8 恰 14 站 13 容器（ctor／fca0／fce0／fe00／fed0／ff40／0070／0200／0440／04c0／af0×2{0b15,0bd7}／0cb0／dtor）·E9 零＝OK·OK
+== S6 容器类清理体 FUN_6f19fce0 全体级＋census＋相对形同形 ==
+  extent [0x6f19fce0,0x6f19fd5c) 53 条·裸 ret·ecx=容器＝OK；31 站＝OK
+  形＝计数 [C+4]≤0 跳环／环（edi=0..计数·ebx=12i）：槽框 esi=[C+8]+ebx→FUN_6f1a0eb0(槽)→槽舞步 {S+4／S+8}→数组 [C+8] 非零→#403(数组, tag '.?AV?$TSExplicitList@USTRINGREF@@$0?CCCCCCCD@@@', -2, 0)；不复位容量／计数／数组三域（调用方复位）＝OK
+  census＝E8 恰 5 站 {fe40∈FUN_6f19fe00／ffa6∈FUN_6f19ffa0／00a3∈FUN_6f1a00a0／01ab∈tbl vt+0xc／d84∈dtor}＋E9 恰 1 {thunk 0x6f19fd60}＝OK
+  相对形同形 9 站（fe3d/fe40→[esi+0x14]／fe45/fe48→[esi+4]／019a/01ab／04cd/04d0/04d7）＝OK＝dtor 绝对址形与 this 相对形同一对象
+== S7 两成员类邻带体（框类／容器类其余体＋轮 68 计数勘正）==
+  框类＝FUN_6f19fca0 框析构 [fca0,fcdd) 22 条·裸 ret（eb0(this)＋框舞步 {[+4]/[+8]}＝dtor d8e..dcf 与 fe00 fe48.. 的内联源）·E8 零＋E9 恰 2 {bcb36∈fe00 成员 unwind funclet／bcb75∈dtor 成员 unwind funclet}＝仅 unwind 路径直达
+  框类＝FUN_6f19fed0 [fed0,ff0d) 22 条＝fca0 孪生副本（助记符序列逐位相等）＝OK；FUN_6f19ff40 deleting 析构 [ff40,ffa0) 37 条·ret 4（eb0＋舞步→flag&1∧this≠0→#403(this,"delete",-1,0)）
+  容器类＝FUN_6f1a00a0 clear 复位 [00a0,00be) 8 条（fce0(this)＋三域清零＝tbl vt+0xc 内联源）／FUN_6f19ffa0 deleting 析构 [ffa0,ffcb) 18 条·ret 4／thunk 0x6f19fd60 [fd60,fd65) jmp FUN_6f19fce0（E9 恰 2＝两容器成员 unwind funclet）
+  邻带补钉＝thunk 0x6f19ff10 [ff10,ff1e) 3 条（[ecx]=父 vt 0x6f95d6dc／ecx+=8／jmp FUN_6f19fd70）＋FUN_6f19ff20 槽下标 getter [ff20,ff33) 8 条·ret 4＝&数组[3·idx]
+  extents 6 体＝OK；36 站＝OK；int3 填充带 5 处＝OK；"delete" tag＝OK；census＝OK；八体（fed0／ff40／0070／00a0／ffa0／ff10／ff20／fe90）E8/E9 全零＋十一体零数据指针＝OK
+→ deleting 析构两体（ff40／ffa0）与其余内联源体＝E8／E9／数据指针三通道零＝未入任何 vt＝孤体登记（不翻死代码终局·间接面归他机）
+  **勘正候选（本域·登记不翻原文）**＝轮 68 事实㉓「FUN_6f19fe90 [fe90,fec4) 13 条」实为 21 条（fe00 自身 [fe00,fe90) 47 条＋fe90 21 条＝68 对合；后接 int3×12 再到 FUN_6f19fed0）＝OK
+== S8 EH 成员 unwind 结构（T dtor＋泛实例 FUN_6f19fe00）==
+  T dtor FuncInfo 0x6fadcc54 {magic 19930522·maxState 2·pUnwindMap 0x6fadcc44}＝OK；unwind map 两项 {toState -1→0x6f8bcb70 框成员析构}／{toState 0→0x6f8bcb7a 容器成员析构}；两 funclet 指针全镜像各恰 1 引用＝OK
+  FUN_6f19fe00 FuncInfo 0x6fadcc20·unwind map 0x6fadcc10 {→-1: 0x6f8bcb30 this=[ebp-0x10]+4→FUN_6f19fca0}／{→0: 0x6f8bcb3b this=[ebp-0x10]+0x14→thunk}（泛实例形·this 存栈槽 [ebp-0x10]＝fe11 push ecx）＝OK
+  两 catch 处理体（bcb46→FuncInfo 0x6fadcc20／bcb84→FuncInfo 0x6fadcc54·均经 __security_check_cookie 0x6f771125）＋六 funclet 体等 16 站＝OK；int3×15 填充 [bcb61,bcb70)＝OK
+→ 字面量 census 里两「邻件」址的第二处引用（0x6f8bcb71／0x6f8bcb7b）＝dtor 的成员逆序析构 unwind funclet＝把两址当 **T 的成员** 用；成员声明序＝框（T+4）在前、容器（T+0x14）在后（体内析构序容器先框后）；运行期 unwind 索引语义不在本刀裁定范围
+== S9 真邻件 census（CRT 初始化函数指针表连续五项＋其邻三项）==
+  初始化表 [6f94f104..6f94f120] 八 dword＝{5570,5590,55a0,55e0,5610｜5600,5650,5630}＝OK
+  ①桩 0x6f005570 8 条＝push 0x100／push 0x1d8／mov ecx,0x6fbe3f80／call FUN_6f04d0a0／atexit 0x6f945d30＝**对象池全局 0x6fbe3f80**（FUN_6f04d0a0 18 条·ret 8＝min(4,arg1)→[this]／min(1,arg2)→[this+4] 桶夹紧构造器＝E-0071；池全局读法＝E-0326 事实⑨）·dtor 0x6f945d30 2 条＝mov ecx,0x6fbe3f80; jmp FUN_6f04d0e0（空体 ret）
+  ②桩 0x6f005590 4 条（无 atexit）＝push 0／mov ecx,0x6fbe3f94／call FUN_6f1ae7e0（50 条·ret 4·四魔数 22b63cbf／4325c53f／3521cfb3／ae4c415d＝rng_init）＝**RNG 槽 0x6fbe3f94**（seed 0＝E-0313 L300）
+  ③桩 0x6f0055a0 6 条＝T（轮 65）；④桩 0x6f0055e0 4 条＝movss 1.0f／divss 2πf／movss [0x6fbe4018]＝**静态 float 0x6fbe4018＝1.0f/(2π)**（字面量通道恰 1 站＝写站；读面不在本刀 census）；⑤桩 0x6f005610 6 条＝T2（S10）
+  extents 7 体＝OK；43 站＝OK；空体／填充 raw＝OK；float 常量 1.0／6.2831854820251465＝OK；census（4018 恰 1／池 5 站／RNG 槽 2 站）＝OK
+== S10 T2＝CAnimList 全局表 0x6fbe401c（同模板第二静态实例·T 真右邻）==
+  T2 ctor FUN_6f1a1580 [1580,15f6) 30 条（vt 0x6f964d98·**头框加数 0xc**〔T＝0x14〕）／atexit dtor 0x6f945e00 [e00,ea8) 43 条（SEH 0x6f8bcc24·T2+0x14=0x6fbe4030→FUN_6f1a1aa0／T2+4=0x6fbe4020→FUN_6f1a37c0／舞步 [T2+8]/[T2+0xc]）＝OK
+  十对孪生体助记符序列逐位相等＝ctor(30)／dtor(43)／容器清理 fce0↔1aa0(53)／链净化 eb0↔37c0(29)／净化全链 04c0↔2880(59)／框析构 fca0↔1a10(22)／clear 0190↔21b0(13)／按名查 a40↔3080(50)／deleting dtor ffd0↔1df0(18)／表清理 fe00↔1bd0(68)＝OK
+  vt 0x6f964d98 四槽 {FUN_6f1a2910／FUN_6f1a2a30／FUN_6f1a1df0／FUN_6f1a21b0}＋vt+0x10 串="SprAnimList.cpp"（T vt 0x6f964d6c 四槽＋"HSTRINGREF" 对照）＝OK；节点 tag ".?AUCAnimList@@"@0x6fb823d8（工厂 FUN_6f1a2a30 #401(参2+0x2c,tag,-2,参3|8)／vt+0 FUN_6f1a2910 #403）＋数组 tag ".?AV?$TSExplicitList@UCAnimList@@…"@0x6fb82404（站 0x6f1a1b0d）＝OK
+  EH 同构＝FuncInfo 0x6fadcd1c·unwind map 0x6fadcd0c {→-1: 0x6f8bcc10 T2+4→FUN_6f1a1a10}／{→0: 0x6f8bcc1a T2+0x14→thunk 0x6f1a1b30→FUN_6f1a1aa0}＝OK
+  字面量 census＝T2 恰 8 {桩 5611／FUN_6f1a2069·74·79／FUN_6f1a2e8e·eda／dtor e24·e2f}／T2+4 恰 2 {funclet,dtor}／T2+0x14 恰 2 {funclet,dtor}／T2+8 恰 4／T2+0xc 恰 3／T2+0x18..+0x24 全零＝OK
+  读者两面＝**FUN_6f1a2060 [2060,2082) 13 条＝CAnimList 引用计数释放体**（dec [this+0x18]→归零则 push this／FUN_6f1a3700(T2,this) 摘除／call [T2 vt+0] 节点释放＝轮 64「旧释放」正名）＋FUN_6f1a2e60 插入站（按名查 FUN_6f1a3080→miss 则 #401(0x2c,"SprAnimList.cpp",0x58,0)＋ctor FUN_6f1a16d0→#590 哈希→FUN_6f1a2940 插入＝轮 64「词表」＝CAnimList 注册表）；四孪生被调 census（2880 E8 3／1aa0 E8 5 E9 1／37c0 E8 14／ctor E8 1／1a10 E9 2）＝OK
+→ T2＝CAnimList 全局表（源文件名串＋节点 tag 双钉）＝TSExplicitList 模板第二静态实例；T2 体级（查／插／节点 ctor／FUN_6f1a3700）与 SprLinkTable 等续簇＝沿留
+== S11 静态簇续＋带扫标签站＋vt 簇 ==
+  带扫 push 标签站（imm32∈[0x6fb82000,0x6fb82800)）＝带 A [1a0400,1a1580) 6 站（STRINGREF×3／TSExplicitList<STRINGREF>×3）／带 B [1a1580,1a4500) 15 站（ANIM×4／CAnimList×4／TSExplicitList<CAnimList>×4／PROPARRAY／TSExplicitList<CBoneList>／TSExplicitList<CLinkList>）／带 C [1a4500,1a5a00) 6 站（CBoneList×3／CLinkList×3）＝OK
+  静态簇续＝桩 0x6f005600（push 'SpRi'／RNG 槽 0x6fbe4044／rng_init＝E-0306 L198）／桩 0x6f005650（0x6fbe4054·ctor FUN_6f1a3ad0 装 vt 0x6f964dbc）／桩 0x6f005630（0x6fbe407c·ctor FUN_6f1a3a50 装 vt 0x6f964dd0＋"SprLinkTable.cpp"）14 站＝OK
+  vt 簇 0x6f964d5c..0x6f964e10＝{STRINGREF 条目 vt／STRINGREF 表 vt+"HSTRINGREF"／CAnimList 表 vt+"SprAnimList.cpp"／vt 0x6f964dbc／vt 0x6f964dd0+"SprLinkTable.cpp"／vt 0x6f964df8+"cmemblock.cpp"} 槽钉＋安装站 raw c706＝OK
+  census＝0x6fbe4044 恰 2／四 vt 各恰 3 安装站（ctor／清理体／dtor）／四 vt 内嵌串（三源文件名＋HSTRINGREF）引用站（SprAnimList.cpp 恰 1＝0x6f1a2ea1／SprLinkTable.cpp 恰 2／cmemblock.cpp 恰 1／HSTRINGREF 恰 1＝轮 64 edx 钉复钉）＝OK
