@@ -36,8 +36,9 @@
 //! FUN_6f0549c0(0)` 在档 raw job-9egq＋`FUN_6f195b50` census 无装载体站）——
 //! 32/α8 源 α 链级保留＝与 [`decode`] 同真形；TGA-FULL-W 勘误候选①对
 //! `decode()` 面=不成立（裁撤）、对 `decode_engine` 面=成立（本门修正）。
-//! 自证门 `FUN_6f055a20` 32bpp 唯一放行形=α8（32/α0 拒 0xf720007d）两面
-//! 同步落码；24bpp desc 低 4 位∈{1..7} 同门拒面＝沿留登记。
+//! 自证门 `FUN_6f055a20` 全形两面同步落码（R130 32bpp·R131 补全 24bpp）：
+//! 32bpp 唯一放行形=α8；24bpp 唯一放行形=α0＋矛盾归一形 α8（头解析
+//! 0x8720012e 报告＋清声明·引擎非致命）；α∈{1..7} 两 bpp 同拒 0xf720007d。
 //!
 //! 语料存量（2026-11-16 普查，(listfile) 计数）：war3.mpq 319 名（档案实存
 //! 异写，本机直取未通——消费注记在 e0046.md）；War3x.mpq 64 名
@@ -106,9 +107,10 @@ impl TgaError {
 /// ＝装载体仅 bpp==24 调用——32bpp 不进装载体，FUN_6f055540 剥离链不可达，
 /// 拷贝环 `dst[3]=src[3]`＝**源 α 保留**（TGA-FULL-W 勘误候选①对 decode()
 /// 面=不成立）。自证门 `FUN_6f055a20`（增补二·分发臂 [2]/[4] 入口，与旗无
-/// 关）bpp−(desc 低 4 位)==0x18：32bpp 唯一放行形=α8，32/α0 拒（0xf720007d
-/// →分发器返 0→无输出）。24bpp 的 desc 低 4 位∈{1..7} 同门拒面＝沿留登记
-/// （同门零新证据·未落本刀）。
+/// 关）bpp−(desc 低 4 位)==0x18：32bpp 唯一放行形=α8；24bpp 唯一放行形=α0
+/// ＋矛盾归一形 α8（FUN_6f055090 尾段 0x8720012e 报告＋清声明后装载·引擎非
+/// 致命）；α∈{1..7} 两 bpp 同拒（0xf720007d→分发器返 0→无输出·R131 自证门
+/// 收口落码）。
 pub fn decode(data: &[u8]) -> Result<TgaImage, TgaError> {
     if data.len() < 18 {
         return Err(TgaError::HeaderTooShort { len: data.len() });
@@ -134,15 +136,20 @@ pub fn decode(data: &[u8]) -> Result<TgaImage, TgaError> {
         32 => 4usize,
         _ => return Err(TgaError::BitsPerPixelUnsupported { bits }),
     };
-    // 自证门（FUN_6f055a20·增补二）：bpp−(desc 低 4 位)==0x18 才放行；败=
-    // Storm!465 报错→分发器返 0→FUN_6f6f0260 无输出（反编译 iVar5 门）。
-    // 32bpp 唯一放行形=α8；32/α0 与 α∈{1..7} 拒（0xf720007d 同码）。24bpp
-    // 低 4 位∈{1..7} 同门拒面＝沿留（TGA-DECODE-ADJ-EV 登记）。
-    if bits == 32 && descriptor & 0xF != 8 {
-        return Err(TgaError::FormatSelfCheckFailed {
-            bits,
-            alpha_depth: descriptor & 0xF,
-        });
+    // 自证门全形（FUN_6f055a20·增补二）：bpp−α==0x18 才放行；败=Storm!465
+    // 报错→分发器返 0→FUN_6f6f0260 无输出（反编译 iVar5 门）。24bpp 低 4 位
+    // ==8＝头解析矛盾归一形（FUN_6f055090 尾段 0x8720012e 报告＋清声明→按
+    // α0 装载·引擎非致命报告）——decode() 无报告通道，按清声明后同形承载
+    // （α=0xFF 输出与引擎一致）；其余 α∈{1..7} 与全部 32bpp 非 α8 形拒
+    // （0xf720007d 同码·R131 自证门收口）。
+    let alpha_depth = descriptor & 0xF;
+    let effective_alpha = if bits == 24 && alpha_depth == 8 {
+        0u8
+    } else {
+        alpha_depth
+    };
+    if bits as u32 - effective_alpha as u32 != 0x18 {
+        return Err(TgaError::FormatSelfCheckFailed { bits, alpha_depth });
     }
     let (w, h) = (width as usize, height as usize);
     let src_len = w * h * bytes_per_pixel;

@@ -107,3 +107,53 @@ tr-asset 前沿「下一入口」首件＝E-0046 TGA「32/α8 剥离承载与 de
 - 本任务记录（新件 LF）
 - 工作件 .local/tga_adj/（blob 构造件/扫描脚本残件）不入仓
 - EVIDENCE.md/TRACKS.md 索引 token 零触碰；他窗在途件零触碰零代修零卷入
+
+---
+
+# R132 追节（2026-12-16·TGA-DECODE-ADJ-EV2 同窗自任接续微刀·调度续棒令）
+
+## 目标
+
+worldrender 台账 R130 沿留现读顺延第一未闭件＝沿留①「24bpp desc 低 4 位∈{1..7} 自证门拒面」
+消费落码（同门零新证据·微刀形）。纯消费零 REA job 零新取证。
+
+## 对账
+
+fetch 后 origin/main=3a44610b（班中 MENU-TAILSWEEP-EV R440·BATTLE-CONT-EV R429 先落＝
+menu/battle 域与本窗文件面零交集）；台账真身末节现读 R130 沿留①未被消费＝初取 R131＝提交前重 fetch 现读 RENDER-MTX6-EV（e0302 域）先落库保号 R131＝按「先落库保号、后到让号」改取 R132（零内容交集纯撞号·其节明注 TGA R130 沿留为 e0046/asset 份额零触碰）；
+沿留②–⑥均非静态可闭件（按需零桥/Storm!401 沿留族/e0223③ 域窗/切桥·他机不取/档务窗）。
+
+## 落码
+
+- decode()（crates/war3/src/tga.rs）：R130 的 32bpp 专属门推广为 FUN_6f055a20 全形——
+  `bpp−α==0x18` 唯一放行判据＋24bpp 低 4 位==8 矛盾归一形承载（引擎 0x8720012e 报告＋清声明
+  后按 α0 装载·decode() 无报告通道按清声明后同形承载＝接受且 α=0xFF 输出一致）＋24bpp 低 4 位
+  ∈{1..7} 拒（bpp−α∈{17..23}→0xf720007d 同码）。24bpp α8 形行为面正名（静默接受→矛盾归一形
+  承载·输出零变化）。模块头/decode() doc 两处注记随改。
+- tests/tga_e0046.rs：新测 synth_24bpp_self_check_faces（低 4 位∈{1,3,5,7} 四拒形＋α8 归一形
+  接受 α=0xFF）；套件头注记随改。
+- tests/tga_engine_e0046.rs：alpha_depth_self_check_faces 内嵌 +1 钉形（24bpp/α3→
+  FormatSelfCheckFailed·引擎面同门）。
+
+## 验证结果（实际输出·定向口径·全量未跑〔多窗口令〕）
+
+- 定向套件＋同域回归（cargo test --workspace 六套件）：tga_e0046 **9 passed; 0 failed**（8→9）
+  ＋tga_engine_e0046 **17 passed; 0 failed**＋motion_pathclose_e0250 **19/0**＋
+  loading_screen **5/0**＋hud_minimap **3/0**＋evidence_index_format **6/0**。
+- cargo check -p war3 --lib 零警告；rustfmt 三触面 --check 绿；零自检红。
+
+## 沿留移交（R133 起）
+
+R130 沿留②–⑥原样接转（②FUN_6f02f680/FUN_6f195900 装载体门形按需零桥／③色映射 α8 尾字节
+Storm!401 归零语义／④FUN_6f193d20 32bpp 承载形·e0223③／⑤TGA-FULL-W 未决①–⑧·前两项
+Storm!265 切桥/arg3≠0 死支他机不取／⑥tr-asset 孤立字节裁定档务窗）＝decode() 自证门面就此
+全形闭＝本刀落库即收班不自任接续。
+
+## 账目（R132 增量）
+
+- docs/evidence/e0046.md（消费注记·追·BLOBFILE 尾追加纯 LF·显式 --base）
+- .zcode/plans/worldrender-parity-ledger.md（R131 节·同口径）
+- docs/tracks/tr-asset.md（前沿行 R131 置顶·R130 降前序·1:1 锚替换·孤立字节保形）
+- crates/war3/src/tga.rs＋tests/tga_e0046.rs＋tests/tga_engine_e0046.rs
+- 本任务记录追 R131 节
+- 工作件 .local/tga_adj/（blob 构造件）不入仓

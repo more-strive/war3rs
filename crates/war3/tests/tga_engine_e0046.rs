@@ -222,6 +222,13 @@ fn alpha_depth_self_check_faces() {
         Some(TgaEngineError::FormatSelfCheckFailed),
         "灰度自证拒"
     );
+    // 24bpp∧α=3：自证 24−3=21≠24 → 0xf720007d（R131 同门补全·引擎面）。
+    let d = header(0, 0, 2, 0, 0, 0, 1, 1, 24, 0x03).to_vec();
+    assert_eq!(
+        decode_engine(&d).err(),
+        Some(TgaEngineError::FormatSelfCheckFailed),
+        "24bpp/α3 自证拒（0xf720007d）"
+    );
 }
 
 // ─────────────────────────

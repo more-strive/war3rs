@@ -11,7 +11,9 @@
 //!
 //! **32/伪8 裁决钉值（TGA-DECODE-ADJ-EV·2026-12-16）**：装载体 bpp==24 门
 //! （反编译 `if (local_40 == '\x18') FUN_6f0549c0(0)`）→32bpp 源 α 保留；
-//! 自证门 bpp−α==24 →32bpp 唯一放行形=α8（32/α0 拒 0xf720007d 同码）。
+//! 自证门 bpp−α==24 全形（R130 32bpp·R131 补全 24bpp）→32bpp 唯一放行形=α8、
+//! 24bpp 唯一放行形=α0＋矛盾归一形 α8（0x8720012e 报告＋清声明·引擎非致命）、
+//! α∈{1..7} 两 bpp 同拒 0xf720007d 同码。
 
 use std::path::Path;
 
@@ -100,6 +102,29 @@ fn synth_24bpp_expands_opaque_alpha() {
     let d = synth_tga(2, 1, 24, 0x20, &px);
     let img = decode(&d).expect("解码");
     assert_eq!(img.bgra, [1, 2, 3, 0xFF, 10, 20, 30, 0xFF]);
+}
+
+/// 24bpp 自证门补全（R131·同门零新证据）：desc 低 4 位∈{1..7} 拒
+/// （bpp−α≠0x18·0xf720007d 同码）；低 4 位==8＝头解析矛盾归一形（引擎
+/// FUN_6f055090 尾段 0x8720012e 报告＋清声明→按 α0 装载·非致命）——
+/// decode() 无报告通道按清声明后同形承载＝接受且 α=0xFF（与引擎同输出）。
+#[test]
+fn synth_24bpp_self_check_faces() {
+    let px = [1u8, 2, 3, 4, 5, 6];
+    for depth in [1u8, 3, 5, 7] {
+        let d = synth_tga(2, 1, 24, 0x20 | depth, &px);
+        assert_eq!(
+            decode(&d),
+            Err(TgaError::FormatSelfCheckFailed {
+                bits: 24,
+                alpha_depth: depth
+            }),
+            "24bpp α 声明 {depth} 拒（0xf720007d 同码）"
+        );
+    }
+    let d = synth_tga(2, 1, 24, 0x28, &px);
+    let img = decode(&d).expect("24bpp 矛盾头归一形（α8 声明·清声明后装载）");
+    assert_eq!(img.bgra, [1, 2, 3, 0xFF, 4, 5, 6, 0xFF]);
 }
 
 /// 尾部附加字节容忍（真档 WallFountain 26 字节 TGA 2.0 footer 形态同构）：
