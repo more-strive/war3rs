@@ -1,0 +1,115 @@
+== S0 基准哈希 ==
+[PASS] S0 Game.dll sha256 = e04d1716…0c3a
+== S1 光标 RGB 着色表 0x6f98dc24（R409 沿留⑤闭合） ==
+[PASS] S1 全表 54B（id0..7 四色周期×2 + id8=ff0a20 破周期 + id9..17 九项全 ffffff 新钉） @0x6f98dc24 = ffffffffff00ff000000ff00ffffffffff00ff000000ff00ff0a20ffffffffffffffffffffffffffffffffffffffffffffffffffffff
+[PASS] S1 id0 = ffffff（在档 join 项）
+[PASS] S1 id1 = ffff00（在档 join 项）
+[PASS] S1 id2 = ff0000（在档 join 项）
+[PASS] S1 id3 = 00ff00（在档 join 项）
+[PASS] S1 id4 = ffffff（在档 join 项）
+[PASS] S1 id5 = ffff00（在档 join 项）
+[PASS] S1 id6 = ff0000（在档 join 项）
+[PASS] S1 id7 = 00ff00（在档 join 项）
+[PASS] S1 id8 = ff0a20（在档 join 项）
+[PASS] S1 id9 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 id10 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 id11 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 id12 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 id13 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 id14 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 id15 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 id16 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 id17 = ffffff（本刀新钉·ERROR_TINTS_OPEN 闭合）
+[PASS] S1 FUN_6f36d1a0 extent=[0x6f36d1a0,0x6f36d22e) bytes=142 insns=47（142B/47）
+[PASS] S1 head（push ebp/mov ebp,esp/push ecx/xor edx,edx/push edi/mov edi,ecx） @0x6f36d1a0 = 558bec5133d2578bf9
+[PASS] S1 cursor id 读 mov edx,[edi+0x1ac] @0x6f36d1cc = 8b97ac010000
+[PASS] S1 id8 门 cmp edx,8 @0x6f36d1d2（仅 id==8 走玩家色支） @0x6f36d1d2 = 83fa08
+[PASS] S1 jne 0x6f36d1ed（其余 id → 静态表支） @0x6f36d1d5 = 7516
+[PASS] S1 玩家色支 mov ecx,[0x6fbe4238] @0x6f36d1d7 = 8b0d3842be6f
+[PASS] S1 玩家色链 FUN_6f3266b0（R396「id8→玩家色」语境 join·本窗不重证） @0x6f36d1e1 -> 0x6f3266b0
+[PASS] S1 静态读 movzx ecx,byte[edx*3+0x6f98dc24] @0x6f36d1ed = 0fb68c5224dc986f
+[PASS] S1 静态读 movzx eax,byte[edx*3+0x6f98dc25] @0x6f36d1f5 = 0fb6845225dc986f
+[PASS] S1 装配 or ecx,0xffffff00（0xFFFFFFrrggbb 形） @0x6f36d1fd = 81c900ffffff
+[PASS] S1 静态读 movzx eax,byte[edx*3+0x6f98dc26] @0x6f36d208 = 0fb6845226dc986f
+[PASS] S1 封装 FUN_6f18ebc0（edx=5） @0x6f36d223 -> 0x6f18ebc0
+[PASS] S1 表基 imm32 0x6f98dc24 站全谱 = ['0x6f36d1f1']（唯一站＝首 movzx 操作数 @0x6f36d1f1；另两条 movzx 引 +1/+2 字节址 0x6f98dc25/26 不落基址普查）
+== S2 FUN_6f34fc10 命令错误提示体结构（R409 沿留④） ==
+[PASS] S2 head（push ebp/mov ebp,esp/sub esp,8/mov eax,ecx/mov [ebp-8],eax） @0x6f34fc10 = 558bec83ec088bc18945f8
+[PASS] S2 门 cmp dword [CGameUI+0x1ac],0 @0x6f34fc1b @0x6f34fc1b = 83b8ac01000000
+[PASS] S2 je 0x6f34fd25（门清直退） @0x6f34fc22 = 0f84fd000000
+[PASS] S2 文本 FUN_6f353620(码) @0x6f34fc2e -> 0x6f353620
+[PASS] S2 空串门 cmp byte [eax],bl @0x6f34fc44 = 3818
+[PASS] S2 键=码−3 add eax,-3 @0x6f34fc4f = 83c0fd
+[PASS] S2 cmp eax,0xce（入域 0x03..0xd1·207 项） @0x6f34fc52 = 3dce000000
+[PASS] S2 ja 0x6f34fce0（域外→default） @0x6f34fc57 = 0f8783000000
+[PASS] S2 byte 索引表读 movzx eax,byte[eax+0x6f34fd54] @0x6f34fc5d = 0fb68054fd346f
+[PASS] S2 dword 跳表跳 jmp dword [eax*4+0x6f34fd2c] @0x6f34fc64 = ff24852cfd346f
+[PASS] S2 尾 A ret 0xc @0x6f34fd03（default/无音效路） @0x6f34fd03 = c20c00
+[PASS] S2 尾 B ret 0xc @0x6f34fd17（bc20 路） @0x6f34fd17 = c20c00
+[PASS] S2 尾 C ret 0xc @0x6f34fd28（bc60 路） @0x6f34fd28 = c20c00
+[PASS] S2 体尾后 nop 垫 @0x6f34fd2b（体界对合 283B） @0x6f34fd2b = 90
+== S3 两级跳表＋八音效串对象＋调用尾 ==
+[PASS] S3 dword 跳表 10 项全钉（idx0..9） @0x6f34fd2c = 6bfc346f7ffc346f86fc346f94fc346fd4fc346fa2fc346fdbfc346f9bfc346f8dfc346fe0fc346f
+[PASS] S3 byte 索引表 207B 全钉（键=码−3·值 0..9） @0x6f34fd54 = 000909090901020909090909090903090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090405090905090909090906090909090909090909090909070709090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090908
+[PASS] S3 NoFoodSound 臂 mov esi,0x6f98d678 @0x6f34fc73 = be78d6986f
+[PASS] S3 NoGoldSound 臂 mov esi,0x6f98d684 @0x6f34fc7f = be84d6986f
+[PASS] S3 NoLumberSound 臂 mov esi,0x6f98d690 @0x6f34fc86 = be90d6986f
+[PASS] S3 NoManaSound 臂 mov esi,0x6f98d6a0 @0x6f34fc8d = bea0d6986f
+[PASS] S3 InventoryFullSound 臂 mov esi,0x6f98d6ac @0x6f34fc94 = beacd6986f
+[PASS] S3 CantPlaceSound 臂 mov esi,0x6f98d6c0 @0x6f34fca2 = bec0d6986f
+[PASS] S3 OffBlightUndead 臂 mov esi,0x6f98d6d0 @0x6f34fcd4 = bed0d6986f
+[PASS] S3 CantRootNightElf 臂 mov esi,0x6f98d6e0 @0x6f34fcdb = bee0d6986f
+[PASS] S3 串 'NoFoodSound' @0x6f98d678 len=11 +NUL = 4e6f466f6f64536f756e6400
+[PASS] S3 串 'NoGoldSound' @0x6f98d684 len=11 +NUL = 4e6f476f6c64536f756e6400
+[PASS] S3 串 'NoLumberSound' @0x6f98d690 len=13 +NUL = 4e6f4c756d626572536f756e6400
+[PASS] S3 串 'NoManaSound' @0x6f98d6a0 len=11 +NUL = 4e6f4d616e61536f756e6400
+[PASS] S3 串 'InventoryFullSound' @0x6f98d6ac len=18 +NUL = 496e76656e746f727946756c6c536f756e6400
+[PASS] S3 串 'CantPlaceSound' @0x6f98d6c0 len=14 +NUL = 43616e74506c616365536f756e6400
+[PASS] S3 串 'OffBlightUndead' @0x6f98d6d0 len=15 +NUL = 4f6666426c69676874556e6465616400
+[PASS] S3 串 'CantRootNightElf' @0x6f98d6e0 len=16 +NUL = 43616e74526f6f744e69676874456c6600
+[PASS] S3 bc20 路 FUN_6f33bc20(键)（e0279:91 动态站 join） @0x6f34fd0c -> 0x6f33bc20
+[PASS] S3 bc60 路 FUN_6f33bc60(键,[ebp+0xc]) @0x6f34fd1d -> 0x6f33bc60
+[PASS] S3 无音效支 InterfaceError FUN_6f33b4f0 @0x6f34fcf8 -> 0x6f33b4f0
+[PASS] S3 显示 FUN_6f350700(CGameUI,文本,显示参) @0x6f34fcef -> 0x6f350700
+[PASS] S3 clamp 玩家域解析 FUN_6f1c3330 @0x6f34fcc4 -> 0x6f1c3330
+[PASS] S3 edi 分派 test edi,edi @0x6f34fd08 = 85ff
+[PASS] S3 jne 0x6f34fd1a（edi=1→bc60 路） @0x6f34fd0a = 750e
+[PASS] S3 bc60 参 mov edx,[ebp+0xc]（arg2 槽原样·非 clamp 显示参） @0x6f34fd1a = 8b550c
+[PASS] S3 显示参 cmovne eax,[ebp+0xc]（ebx=1 才取槽值） @0x6f34fce7 = 0f45450c
+[PASS] S3 clamp cmp eax,1 @0x6f34fcaf = 83f801
+[PASS] S3 jb 0x6f34fcb9（<1→玩家域） @0x6f34fcb2 = 7205
+[PASS] S3 clamp cmp eax,6 @0x6f34fcb4 = 83f806
+[PASS] S3 jbe 0x6f34fce0（∈[1,6] 保留） @0x6f34fcb7 = 7627
+[PASS] S3 玩家域 mov ecx,[0x6fbe4238] @0x6f34fcb9 = 8b0d3842be6f
+[PASS] S3 mov eax,[eax+0x260] @0x6f34fcc9 = 8b8060020000
+[PASS] S3 NoFoodSound 臂取第 3 参 mov eax,[ebp+0x10] @0x6f34fc6b = 8b4510
+[PASS] S3 第 3 参替换 [ebp+0xc] @0x6f34fc78 = 89450c
+[PASS] S3 仅显示参臂 ebx=1（0x5a/0x5b·esi=0 无音效） @0x6f34fc9b = bb01000000
+[PASS] S3 仅显示参臂 jmp 0x6f34fcac（显示参=第 2 参 clamp） @0x6f34fca0 = eb0a
+[PASS] S3 edi=1 汇合桩（bc60 形臂共用） @0x6f34fca7 = bf01000000
+[PASS] S3 NoFoodSound 串基 imm32 .text 站 = ['0x6f34fc74']（预期 0x6f34fc74 在谱·全文件 1 站）
+[PASS] S3 NoGoldSound 串基 imm32 .text 站 = ['0x6f34fc80']（预期 0x6f34fc80 在谱·全文件 1 站）
+[PASS] S3 NoLumberSound 串基 imm32 .text 站 = ['0x6f34fc87']（预期 0x6f34fc87 在谱·全文件 1 站）
+[PASS] S3 NoManaSound 串基 imm32 .text 站 = ['0x6f34fc8e']（预期 0x6f34fc8e 在谱·全文件 1 站）
+[PASS] S3 InventoryFullSound 串基 imm32 .text 站 = ['0x6f34fc95']（预期 0x6f34fc95 在谱·全文件 1 站）
+[PASS] S3 CantPlaceSound 串基 imm32 .text 站 = ['0x6f34fca3']（预期 0x6f34fca3 在谱·全文件 1 站）
+[PASS] S3 OffBlightUndead 串基 imm32 .text 站 = ['0x6f34fcd5']（预期 0x6f34fcd5 在谱·全文件 1 站）
+[PASS] S3 CantRootNightElf 串基 imm32 .text 站 = ['0x6f34fcdc']（预期 0x6f34fcdc 在谱·全文件 1 站）
+== S4 逐码→音效标签键控全闭 ==
+[PASS] S4 byte 表值域 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]（≤ jt 10 项界）
+[PASS] S4 码 0x03 → idx0 → 0x6f34fc6b → NoFoodSound（期望 NoFoodSound·0x6f34fc6b）
+[PASS] S4 码 0x08 → idx1 → 0x6f34fc7f → NoGoldSound（期望 NoGoldSound·0x6f34fc7f）
+[PASS] S4 码 0x09 → idx2 → 0x6f34fc86 → NoLumberSound（期望 NoLumberSound·0x6f34fc86）
+[PASS] S4 码 0x11 → idx3 → 0x6f34fc94 → InventoryFullSound（期望 InventoryFullSound·0x6f34fc94）
+[PASS] S4 码 0x43 → idx4 → 0x6f34fcd4 → OffBlightUndead（期望 OffBlightUndead·0x6f34fcd4）
+[PASS] S4 码 0x44 → idx5 → 0x6f34fca2 → CantPlaceSound（期望 CantPlaceSound·0x6f34fca2）
+[PASS] S4 码 0x47 → idx5 → 0x6f34fca2 → CantPlaceSound（期望 CantPlaceSound·0x6f34fca2）
+[PASS] S4 码 0x4d → idx6 → 0x6f34fcdb → CantRootNightElf（期望 CantRootNightElf·0x6f34fcdb）
+[PASS] S4 码 0x5a → idx7 → 0x6f34fc9b → 仅显示参/无音效（期望 仅显示参·0x6f34fc9b）
+[PASS] S4 码 0x5b → idx7 → 0x6f34fc9b → 仅显示参/无音效（期望 仅显示参·0x6f34fc9b）
+[PASS] S4 码 0xd1 → idx8 → 0x6f34fc8d → NoManaSound（期望 NoManaSound·0x6f34fc8d）
+[PASS] S4 default 臂（0x6f34fce0·InterfaceError 无音效）码数 = 196（域内 207−11 特码）
+[PASS] S4 负结论复证：0x57/0x04/0x07 → default 无音效（R395「0x57 无音效支」字节级 join）
+[PASS] S4 域外复证 cmp eax,0xce（0xdd−3=0xda>0xce→ja） @0x6f34fc52 = 3dce000000
+
+总计：108 PASS / 0 FAIL
