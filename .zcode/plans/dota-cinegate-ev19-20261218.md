@@ -129,3 +129,13 @@ R493 沿留②③就此闭合。落库即收班不自任接续（深夜拆小批
 **实现范围**＝纯取证零码零 crates：五宿主 extent 补钉＋真起点定谳（0x6f2bd70d 假候选判假＝全域重扫 cc 起点滤除）＋三小宿主 122 行全转录＋站语境/arg2 模式族＋五宿主 caller 谱（含 native 注册原语站解码）。
 **验证结果**＝探针 evidence/parsers/probe_e0328_cinegate_ev20d.py **169 PASS / 0 FAIL**（首跑 162/7＝裸 ret/lahf 尾空格坑六度＋清单 strip 副作用＝机器读数为准钉值修正后全绿）＝--write 双跑＋--check 复跑同哈希 sha256 b35341eb13fd5394984e1e8fed1e400afb147973b719d17e5bcfe0979c433534（摘要 3059B 纯 LF）＝全量未跑〔多窗口令·纯取证零 crates cargo 门不适用〕。
 **未决项**＝①FUN_6f2bd430/FUN_6f2edd80 own-body 逐句＝另批②FUN_6f1816a0＝EV22 在办③三上溯宿主＋五新见 callee own-body＝按需④R501/R502 沿留余项原样。
+## 续棒节五（2026-12-18·DOTA-CINEGATE-EV20 续棒四＝battle 台账 R505＝R504 沿留②闭合）
+
+**续棒令判读**＝接续 R504 沿留②（FUN_6f2edd80 own-body 逐句·659B 一批可完）·勿取沿留⑤（新见 callee 五体＝EV24 在办）/①（FUN_6f2bd430 1629B＝留后续单独成刀）＝**件名空间核查**＝本刀改挂 ev20e。
+
+**目标**＝FUN_6f2edd80 own-body 逐句全形（ZFog 雾幕安装体·e0297 既档业务名）。
+**证据 ID**＝E-0328 增补二十七＋battle 台账 R505＋tr-battle 前沿行 R505；join＝e0297（ZFog＋双串锚＋vt+0xe8）/R504（FUN_6f2c6b00 域族闭环＋FUN_6f2e91e0＋FUN_6f2aec70）/EV19（FUN_6f185540 兄弟域）/R474（FUN_6f1206e2）/R475（FUN_6f184f00）/R476·R502（alpha 族三形态）/e0281（FRAME_FETCH）/e0177（caller CLoading 域）。
+**资源/REA 依赖**＝零 REA job（桥冷·零桥 capstone＋PE 直读）；Game.dll sha256 e04d1716…0c3a（探针 S0 门）。
+**实现范围**＝纯取证零码零 crates：182 行一次探针全转录（SEQ 钉值表）＋相形分段 A..K＋callee census 33 站/27 callee 种全钉＋数据引用（双串锚既档＋模板五键新钉）＋caller 三通道复验＋**档引勘正注记**（R504 三处 FRAME_FETCH 档引 e0281→实为 e0233 族·历史节原文不回改）。
+**验证结果**＝探针 evidence/parsers/probe_e0328_cinegate_ev20e.py **233 PASS / 0 FAIL**（首跑 231/1＋二跑 232/1＝内嵌双引号闭合字符串＋FRAME_FETCH 档引 e0281 判错＋e0328 反引号锚差＝机器读数为准钉值修正后全绿）＝--write 双跑＋--check 复跑同哈希 sha256 528415105991ae67ec49428ae33f6fc016a9f4e1e4ae7cc9bbb2e2cd68b6c961（摘要 3682B 纯 LF）＝全量未跑〔多窗口令·纯取证零 crates cargo 门不适用〕。
+**未决项**＝①FUN_6f2bd430 own-body 逐句＝另批②FUN_6f186520 own-body＝按需③本刀新见 callee 十六种 own-body＝按需④模板五键数据面＝按需⑤R504 沿留①④⑤⑥原样。
