@@ -1,0 +1,12 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 对账 join＋在档标记（基点 26a5e633 blob·基点台账末节＝轮 72）==
+  轮 72 摘要 sha join＝OK；e0281 E0281-FAMILY-EV 节／台账轮 72／tr-audio 前沿行 blob 标记＝OK/OK/OK
+== S2 事实㊸ 四体体界＋四份字节全同＋4020/40b0 单字节孪生 ==
+  6b00 [6b00,6b43) 29 条／6b50 [6b50,6b93) 29 条／4020 [4020,40a5) 49 条／40b0 [40b0,4135) 49 条＝OK；6b00≡6b50≡FUN_6f1a0eb0(T)≡FUN_6f1a37c0(T2) 0x43 逐字节全同＝OK；4020 vs 40b0 全 0x85 仅 1 字节差 @+24（call #403 rel32 位差）·助记形 49 条全同＝OK
+== S3 事实㊸㊷ 转录钉（6b00 锚框摘净主环＋4020 条目体内务）==
+  6b00 主环＝[F+8] 门 jle→eax=[F]+[F+8]→esi=[eax] 零则重读→edx=[eax+4] >0 相对(±N−[esi+4])/≤0 取反→[edx]=esi→[[eax]+4]=[eax+4]→{eax,+4} 清零→重读 [F+8]；4020＝[esi+0x14] 非零 #403(ptr, stpl.h@0x6f9518fc, 0xac8, 0)→[+0xc] 框对摘链回挂→[+4] 框对摘链回挂＝OK
+== S4 事实㊸㊹㊺ caller census＋宿主/锚基/funclet join ==
+  census＝6b00 E8 恰 14（轮 72 全表复钉）/6b50 E8 恰 14＝OK；4020 E8 恰 3 {4570 deleting·4b59 ndtor·5541 release}＋E9 恰 2 {436e naked·6f8bcc73 funclet}/40b0 {45b0·4ba9·5571}＋{438e·6f8bcca3}＝OK；naked 4360/4380 三通道零＝OK；锚基＝407c+4=0x6fbe4080·4054+4=0x6fbe4058（funclet imm 对合）·加数 0xc＝ctor@3aac＝OK；tag 串族＝OK
+== S5 事实㊸㊹ 机械对拍（capstone 解码驱动解释器·真实字节流）==
+  锚框链摘净向量＝空态快出/3 节点/2 节点（前插协议复现→摘净→空态还原{0xc,&F+4,~&F+4}＋节点框全清零）＝OK；4020 条目体向量＝#403 一次录参(alloc, stpl.h, 0xac8, 0)＋两框摘链回挂清零＝OK；uc 通道（.local/audio-tail73-ev/sim1.py·护栏 10.3GB 过）＝16/17绿＋A4 期望笔误与 uc 读数自证一致＝同模型双通道互证
