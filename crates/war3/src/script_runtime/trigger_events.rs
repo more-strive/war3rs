@@ -197,6 +197,16 @@ pub const KEY_PLAYER_STATE_EVENT: u32 = 0x8020b;
 /// FUN_6f045f20 注册+trigger 挂固定键=EVENT_UNIT_TARGET_IN_RANGE(61)
 /// 语料✓；fire 站=FUN_6f65e830 单位桶分发）。
 pub const KEY_UNIT_IN_RANGE: u32 = 0x8023d;
+/// PlayerUnitSell 键 0x8030d（=KEY_BASE+269；E-0328 第三刀：DotA main 三处
+/// `UMI(t,EVENT_PLAYER_UNIT_SELL)` 登记键恰 48 行；E-0269 §8 字节直读：
+/// `GetSoldUnit 0x6f1e4b60`=CALL 0x6f1e5d90→+0x80200→减 0x8030d→JZ 匹配臂→
+/// 返源；E-0263 §7 带键门 {0x80212..0x80233}∪{0x8030d..0x80318} 走 unit
+/// 源臂＝fire 核 FUN_6f245080(key,source) CScriptEvent{+8=键,+0x10=源}。
+/// **发射体 FUN_6f65f1a0（E-0256 增补十一补钉：FUN_6f407f90 售卖核尾站
+/// `FUN_6f65f1a0(落地单位, GetBuyer)`）的键序/双键面未逐**——产品单键
+/// 0x8030d 承载（单位级孪生键存在性未证，不发）；读侧 GetSoldUnit=
+/// [`crate::script_runtime::tick_exec::native::event_context`] 已落）。
+pub const KEY_PLAYER_UNIT_SELL: u32 = 0x8030d;
 
 /// 死亡链内部键族（E-0247 事实面：三键分立+差报/分发/早警内部键——
 /// 桶路由面=观察者桶〔E-0231 af..ai 同设施〕，不随 0x80200 键算术）。

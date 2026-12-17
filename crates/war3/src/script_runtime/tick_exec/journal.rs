@@ -242,6 +242,42 @@ pub enum TriggerJournalOp {
         /// 分发宿主桶（玩家键＝owner 玩家对象桶／单位键＝单位自桶）。
         bucket: ItemBucket,
     },
+    /// 售卖单位购买请求入边（`FUN_6f407f90` 事件核入站＝E-0256 增补十一体级
+    /// 补钉＋dump `evidence/parsers/_dump/e0256-k/0x6f407f90.c`；evt+8=售表
+    /// 槽值、[evt+0xc]=购买方代理〔产品=显式供给槽〕）。拒绝站不发本边后的
+    /// 细目在 [`crate::script_runtime::tick_exec::PurchaseReport`]（引擎静默
+    /// 返 0/1，journal 只钉入边与激发边）。
+    PurchaseRequested {
+        /// 售卖方单位句柄（'Aneu' 能力宿主＝酒馆）。
+        seller: i32,
+        /// 购买方玩家槽（[evt+0xc] 代理解析的产品供给形；None=解析空＝引擎
+        /// `local_14==0` 早退面）。
+        buyer_slot: Option<i32>,
+        /// 购买订单 id＝售表槽值（evt+8）。
+        unit_id: i32,
+    },
+    /// 售卖单位事件发射站（`FUN_6f65f1a0(落地单位, GetBuyer)`——E-0256
+    /// 增补十一补钉尾站；buyer=FindAbility('Aneu') 缺席或 GetBuyer 空时=0，
+    /// 发射照发〔dump `if (local_18 != 0)` 支内无条件调用〕）。
+    SellUnitEmitted {
+        /// 售出单位句柄（落地产物）。
+        unit: i32,
+        /// 购买方句柄（0=无）。
+        buyer: i32,
+    },
+    /// 售卖事件单键激发核（键 0x8030d＝`trigger_events::KEY_PLAYER_UNIT_SELL`；
+    /// fire 核
+    /// FUN_6f245080 带键 unit 源臂同形〔E-0263 §5/§7：CScriptEvent{+8=键,
+    /// +0x10=源}〕；发射体键序/双键面未逐＝单键承载见键常量注记）。在册门
+    /// `FUN_6f0566d0` 零注册短路＝不发本边（与死亡/物品发射同序）。
+    SellUnitFireCore {
+        /// 激发键（0x8030d）。
+        key: u32,
+        /// CScriptEvent 源（+0x10——售出单位句柄）。
+        source: i32,
+        /// 源活性门读数（"dcsw" vt+0x1c——显式输入）。
+        source_valid: bool,
+    },
 }
 
 // ===== 回放面（刀16：输入带→journal 确定性断言） =====

@@ -147,6 +147,9 @@ mod boolexpr_eval;
 mod events;
 mod journal;
 mod native;
+/// 售卖单位购买执行域（'Aneu' 售表＋事件核 `FUN_6f407f90` 站序；E-0256
+/// 增补十/十一 dump 消费；DOTA-PURCHASE-W 2026-12-17）。
+mod purchase;
 /// WSIM 池域 (l) 伴队 → tick 域执行位接线（E-0231 §WS10/WS12/WS3 消费；
 /// TICK-HOOK-W 接线窗）。
 mod pool_fire;
@@ -179,6 +182,10 @@ pub use native::units::{
     OwnerChangeEvent, OwnerTransferRecord,
 };
 pub use native::{is_convert_identity, sig_argc, sig_ret, CONVERT_BLOCK_HI, CONVERT_BLOCK_LO};
+pub use purchase::{
+    PurchaseOutcome, PurchasePrices, PurchaseRejection, PurchaseReport, PurchaseRequest,
+    PurchaseStation, SellEmissionReport, SellKeyReport, SellUnitsAbility, SELL_TABLE_SLOTS,
+};
 pub use pool_fire::{
     pool_lane_exec, PoolFireExec, PoolFireRecord, PoolFireTickReport, PoolLaneExec,
     ASYNC_IDLE_L_QUEUE_ROWS, FAMILY_PAIR_ROW, POOL_FAMILY1_L_TARGET_DOMAIN_UNWIRED,
@@ -720,6 +727,13 @@ pub struct TickExecCore {
     /// FUN_6f88e130 guard 刷新/中立招募站登记面（FUN_6f88ca30/6f88cb10/
     /// 6f898560/6f635580 深体沿留＝门序与站命中面承载）。
     pub(crate) guard_refreshes: Vec<native::units::GuardRefreshRecord>,
+    // ===== E-0256 增补十一 售卖单位购买域（DOTA-PURCHASE-W 2026-12-17） =====
+    /// `'Aneu'` 能力售表面（键=售卖方单位句柄；装载方=HUD 命令卡窗/宿主
+    /// 显式登记——售表源=单位数据 `Sellunits`，profile 带未装载）。
+    pub(crate) sell_abilities: purchase::SellAbilityRegistry,
+    /// `[player+0x258]` 计数站承载（键=玩家槽；机械增量=E-0256 增补十一
+    /// dump；语义未证如实承载）。
+    pub(crate) player_counters_600: purchase::PlayerCounter600,
     // ===== native 臂内同步嵌套 VM 调用（E-0211 增补Z 未接项 U1／U4 消费）=====
     /// 续体通道状态（VM 在场旗＋挂起帧栈——`native/nested.rs`；字段私有＝仅
     /// tick_exec 模块树内访问，站侧一律经 `vm_attended()` 等方法择路）。
@@ -867,6 +881,8 @@ impl TickExecCore {
             guard_registrations: Vec::new(),
             guard_flags_walks: Vec::new(),
             guard_refreshes: Vec::new(),
+            sell_abilities: BTreeMap::new(),
+            player_counters_600: BTreeMap::new(),
             nested: native::nested::NestedState::default(),
         }
     }

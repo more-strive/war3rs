@@ -119,6 +119,16 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         // E-0309 I3 消费（2026-12-02 I2-W）：物品事件发射两边。
         TriggerJournalOp::ItemEmitted { .. } => "ItemEmitted",
         TriggerJournalOp::ItemFireCore { .. } => "ItemFireCore",
+        // GAME-TICK-W（R226 266cebde）三边——该窗漏更本表＝HEAD 既有编译红；
+        // DOTA-PURCHASE-W（2026-12-17）加边时机械补全（kind 名对齐
+        // tests/trigger_journal.rs 同名表）。
+        TriggerJournalOp::FamilyDispatch { .. } => "FamilyDispatch",
+        TriggerJournalOp::Family4Patrol { .. } => "Family4Patrol",
+        TriggerJournalOp::Family4PatrolRejected { .. } => "Family4PatrolRejected",
+        // DOTA-PURCHASE-W（2026-12-17）售卖单位购买域三边。
+        TriggerJournalOp::PurchaseRequested { .. } => "PurchaseRequested",
+        TriggerJournalOp::SellUnitEmitted { .. } => "SellUnitEmitted",
+        TriggerJournalOp::SellUnitFireCore { .. } => "SellUnitFireCore",
     }
 }
 
