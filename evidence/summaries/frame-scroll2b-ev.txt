@@ -1,0 +1,34 @@
+probe_frame_scroll2b_ev.py -- E-0333 R494 取证窗（FRAME-SCROLL2B-EV）
+R490 沿留③子集三件批＝90 PASS / 0 FAIL
+
+E1 FUN_6f0b0210 own-body 全形＝[0x6f0b0210,0x6f0b0226) 22B/8 条 ret 4＝颜色 setter
+  转发壳：mov ecx,[ecx+0x258]（读主对象颜色子对象柄）→lea eax,[ebp+8]（栈参地址）→
+  FUN_6f0aa210(子对象,&arg) 转传@0x6f0b021d＝E-0334「EditCursorColor（位 8）→
+  FUN_6f0b0210 随后覆写 +0x258 主色」既档语境·机器读数精化＝+0x258 为子对象柄读取
+  （非本层覆写字段·写面在 FUN_6f0aa210 内）＋caller 谱＝E8 恰 2 {0x6f093929∈
+  FUN_6f0937d0（E-0111 CTextFrame APPLY 族既档宿主·新站）/0x6f0ae7fe∈FUN_6f0ae290
+  （R490 站复验·栈值 0xffffffff）}·E9 恰 0＝封闭小谱。
+E2 FUN_6f0a1290 own-body 全形＝[0x6f0a1290,0x6f0a12a6) 22B/7 条 ret 4＝静默合并器
+  （E-0061 既档语义「this+0x124|=+0x128|n」逐句吻合站级补钉）：eax=[ecx+0x128]|
+  [ebp+8]→[ecx+0x124]|=eax＝双标志域掩码合并单写＋caller 谱＝E8 恰 2 {0x6f0ae828∈
+  FUN_6f0ae290（R490 站复验·arg=2 站 0x6f0ae824 push 2）/0x6f0bdeaa∈FUN_6f0bddc0
+  （glue 基类 ctor·R484 世系既钉宿主·新站）}·E9 恰 0＝封闭小谱。
+E3 FUN_6f0bd750 own-body 全形＝[0x6f0bd750,0x6f0bd7bd) 109B/34 条 ret 8＝锚点对装配体
+  （E-0070 既档语义「锚点对装配（FUN_6f0ca670 CFramePointRelative×2→this+8/+0x28）」
+  逐句吻合＋参形精化）：FUN_6f0bcca0(this) 子件数组激活@0x6f0bd757（E-0061 既档）→
+  esi=[ebp+8]＝锚宿主对象→FUN_6f0ca670(esi,(0,0),edx=0)@0x6f0bd775→[edi+8]=eax
+  ＝锚点一＋FUN_6f0ca670(esi,(0,0),edx=8)@0x6f0bd796→[edi+0x28]=eax＝锚点二
+  （edx 参 0/8＝锚点槽位标识对）→FUN_6f0bd520(esi,edi,0xf)@0x6f0bd7a3＝FRAMENODE
+  按 id 聚合注册（E-0061 既档·参 0xf）→[ebp+0xc]（arg2）零门→非零 FUN_6f0bd630(edi,0)
+  @0x6f0bd7b2＝条件插入第二全局环重排队（E-0061 既档）→ret 8＝R490 站 0x6f0ae6eb
+  复验（ecx=布局次面 [esi+0x268]+0xb4·arg1=锚宿主条件 lea·arg2=1）＋caller 谱＝
+  E8 恰 139 站带界登记（通用装配原语全域铺用·首 0x6f095b79 末 0x6f3c354b·含 R490
+  站·139 站宿主谱不逐站归容＝沿留另窗带界）·E9 恰 0。
+E4 销案与侦察＝FUN_6f0b0a70 own-body 销案（E-0334 CEditBox::slot66 真体域
+  [0x6f0b0a70,0x6f0b0fb6) 363 条全式既档＝引用不重证·extent 头尾机读复验）＋
+  FUN_6f0b0450 extent 侦察（[0x6f0b0450,0x6f0b04c7) 119B/43 条 ret 8·SetText 族
+  E-0111/E-0152 语境既档）＋FUN_6f0ae8e0 extent 侦察（[0x6f0ae8e0,0x6f0aeb28)
+  584B/149 条 ret 4·E-0176 IME 面语境既档）＝两件沿留另批。
+
+S0 Game.dll sha256 门 e04d1716…核符。
+零桥 capstone＋PE 直读（零 REA job·桥冷）；零 War3.exe 启动/attach 零运行期探针。
