@@ -40,3 +40,32 @@ R445 沿留②消费＋R444 沿留②收口：FUN_6f0cf130/6f0cf810 宿主 wrapp
 - 新件：evidence/parsers/probe_e0111_measure_r446.py、evidence/summaries/e0111-measure-r446.txt、本任务记录。
 - 共享档增量（BLOBFILE）：docs/evidence/e0111.md（增补节）、docs/evidence/e0168.md（增补节）、.zcode/plans/menu-parity-ledger.md（R446 节）、docs/tracks/tr-glue.md（前沿行 MENU-MEASURE-EV 置顶·MENU-R445-EV 降其前·行数 +1）。
 - 零触碰：EVIDENCE.md/TRACKS.md 索引 token、crates/、他窗在途件（RENDER-MTX17-EV 未跟踪件）；工作件留 .local/menu-measure-ev/（recon1–3/build_blobs）不入仓。
+
+# 续棒节（R449·2026-12-17 同窗续棒：R444 沿留⑤＝R442 沿留① E-0236 域接转核查＋R441 余项）
+
+## 目标（续棒令面）
+
+R444 沿留⑤核查：R442 沿留①「FUN_6f1205d4（sprintf）/0x6f324ad0/0x6f3260d0 站体格式化对 Storm 序号与格式文法＝E-0236 域接转」＋R441 余项现读。已被消费或悬空指针则顺延。
+
+## 对账（续棒）
+
+- fetch 后开工 HEAD=2d921653（AUDIO-TAIL77 轮 77）现读台账末节 R447 → 动手前重 fetch HEAD=origin/main=dbe4d73d：班中姊妹窗两笔先落（MENU-R447-EV R447＝0x6f324ad0/0x6f3260d0 站体格式化对闭合＋四笔勘正候选；MENU-R448-EV R448＝四笔候选裁定成立落档 e0124 三笔＋e0340 一笔）＝台账末节现读 R448 → 取号 **R449**。R448 避让核明写「R444 沿留⑤ E-0236 域接转与 R441 余项＝姊妹窗拟取互避」＝本面为我窗保留。
+- R442 沿留①三件拆解：0x6f324ad0/0x6f3260d0 → R447 已闭合（引用即闭）；FUN_6f1205d4 → 查库全命中（空洞不成立）。R441 余项 → R441/R442 已逐项裁定（登记不取/运行期窗/域归属）＝静态零可做。
+- ListSessions 避让核：menu 域全 idle（R444/R445/R446/R447/R448 均已落库收班）。基准哈希核符（Game.dll e04d1716…0c3a 直读门）。
+
+## 核查定谳（零新取证·纯对账核转）
+
+- FUN_6f1205d4＝thunk `jmp [0x6f94e5c4]`·IAT 槽 0x80000242＝**Storm.dll!Ordinal_578**；语义＝E-0236 事实⑥既档「578＝snprintf 族跳板」维持（Storm.dll 本体直读：三检断言 0x57→栈可变参→worker 0x3a3f0→ret；506=strlen 同节）。机械定谳既档＝e0134 岸波节⑦＋e0255 gold 钉；本窗直读复证零漂移（六字节 ff25c4e5946f＋IAT dword 读数）。格式文法＝消费站格式串清单既档（e0236 "%s-%d-%f" 键/"%s" 模板、e0223 键格式、e0134 '%s\%s\%s%1d%s' 拼径、e0341 16B hex 两式、e0294 双值式）。R442 记法「sprintf」以有界 snprintf 族定谳为准。＝接转即销案，零空洞。
+- 勘正候选一笔（登记待裁定·不改原文）：e0279「33 读体」节把 0x6f1205d4 记作「Ordinal_403 thunk」＝序号笔误（真值 578 三源同址；#403＝分配族另 thunk·e0053⑧ 域）。
+- R441 余项确认：斜体 0x80 运行期／E-0217② FT 旗标静态不可见／E-0226 运行期可达性／E-0294 ④域归属＝裁定维持，静态零可做销案。
+
+## 验证结果（续棒·实际输出）
+
+- 零桥直读复证一笔：thunk 六字节 `ff25c4e5946f`＋IAT [0x6f94e5c4]=0x80000242（＝by-ordinal|578）＝e0134⑦ 既档机械定谳零漂移；Game.dll sha256 门过。
+- 纯文档对账零新探针零新摘要零 crates（cargo 门不适用）；全量未跑（多窗口令）。
+- 行尾守恒：e0236/台账/tr-glue 三档 BLOBFILE 自落位前一刻 HEAD blob dbe4d73d 纯 LF 增量构造，**显式 --base dbe4d73d**（吸收 R446 刀漏传教训），提交前重 fetch。
+
+## 文件面（续棒）
+
+- 共享档增量（BLOBFILE）：docs/evidence/e0236.md（接转核查注记节）、.zcode/plans/menu-parity-ledger.md（R449 节）、docs/tracks/tr-glue.md（前沿行续棒 R449 置顶·MENU-R448-EV 行降其前·+1 行）。
+- 任务记录本文件追续棒节。零新探针/摘要/crates；工作件留 .local/menu-measure-ev/（build_blobs2）不入仓。
