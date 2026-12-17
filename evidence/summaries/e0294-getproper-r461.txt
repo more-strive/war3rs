@@ -1,0 +1,32 @@
+E-0294 R450②③④ 三件闭合摘要（MENU-R461-EV 窗·调度裁定归本窗，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[件②：FUN_6f50b550 英雄专名读取包装全形（[0x6f50b550,0x6f50b930) 992B）＝R450② 闭合]
+- 签名＝(ecx=this 单位/能力对象, 栈{arg1=edi, arg2=esi}) ret 8 多出口·序言含 stack cookie（[0x6fb6a774] xor ebp＝/GS 形）。
+- 语义链＝[ebx+0x30] typeId（空→call 0x6f038ae0 Ability_OwnerUnit 拿 owner unit 再 [eax+0x30]＝e0310 既档命名）＋
+  [ebx+0xe8] idx（movzx 16 位）→**call 6f325590 GetProperName 查表（e0310『HeroProperName_Read(typeId,idx)』命名 join）**→
+  查表空回退 push 0x6f9e868c＝**缺省串 'The Unknown Hero'（字节读证）**＝**英雄专名读取包装语义闭**（R450②）。
+- 三通道零引用＝E8/E9/abs32 全零＝静态零引用面（死码候选/虚表槽间接面＝运行期域窗按需·AUDIO-TAIL76 同族先例）。
+- 名字表内容物＝[配置+0xf8] 表基运行期值＝文件无 raw（指针通道沿留先例）＝登记按需。
+
+[件③：分发器 13 站逐宿主归属清单＝R450③ 清单层定谳]
+- 11 宿主（cc 边界＋头形真序言核·12 项清单·0x6f3e4c50 双站）：
+  0x6f33b210←0x6f33b31b·0x6f33b330←0x6f33b37f·0x6f33ba00←0x6f33bc80（0x6f33 音频域×3宿主）·
+  0x6f393890←0x6f39389e·0x6f3c3c90←0x6f3c4013·0x6f3c4040←0x6f3c4208·0x6f3e4c50←0x6f3e4d3e+0x6f3e4eee（双站）·
+  0x6f3f0020←0x6f3f054e·0x6f3f9520←0x6f3f955b·0x6f408bc0←0x6f408d0d·0x6f408d70←0x6f408e6e·0x6f568130←0x6f5682fe。
+- 带归属＝0x6f33 音频域×3 宿主·0x6f393/0x6f3c×2/0x6f3e/0x6f3f×2/0x6f40×2/0x6f568 各 1＝逐宿主业务名＝域窗按需。
+
+[件④：R450④ e0340 extent 回填＝销案确认]
+- e0340 档勘正位⑤（MENU-R454-EV 落档）已载真体 [0x6f2e67f0,0x6f2e7069)＝2169B/646 条＝『extent 值回填』就此完成
+  （勘正位不改原文纪律＝行值修订余项随勘正位视为完成·R450⑤ 行值修订同闭）。
+
+[查库复引]
+- e0310 cells-scan 摘要（0x6f50b580 站语境列装＋Ability_OwnerUnit/HeroProperName_Read(typeId,idx) 命名）＝本刀 join 闭；
+- R450（e0294 增补 MENU-R450-EV 节＝GetProperName 查表器/分发器/跳表既档）＝本刀消费闭合；
+- R454（e0340 勘正位⑤）＝件④销案引用；AUDIO-TAIL76（跳板零引用先例）＝S2 同族。
+
+[新沿留（按需）]
+- FUN_6f50b550 虚表槽间接面（零直调的运行期进点）＝运行期域窗按需；
+- 名字表内容物运行期值＝指针通道沿留先例按需；11 宿主逐宿主业务名＝音频/资产域窗按需。
+
+探针 8 断言：8 PASS / 0 FAIL

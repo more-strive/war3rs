@@ -66,15 +66,6 @@ pub enum DeathProcessOp {
     DeathTransitionDispatched { outcome: DeathTransitionOutcome },
 }
 
-/// 死亡处理器写面并集（E-0247 ⑤腐化就位 `0x200`＋⑥旗标步 `0x100|0x20`——
-/// 同 dword 单源 OR 写；读侧 DEAD=bit8=0x100〔E-0318 R444 契约〕；位选择性
-/// =R449 套件钉值：仅 0x100→1·仅 0x20/仅 0x200→0）。承伤/死亡链路→世界态
-/// `UnitRecord.flags_5c` 同步的产品写面（E-0318 R449 沿留②消费面——
-/// `TickExecDomain::apply_death_chain_flags_5c` 单源消费；步序 journal 内
-/// 逐行承载）。
-pub const DEATH_WRITE_FACE_5C: u32 =
-    rd::gates::FLAG_DEAD | chain_gates::DEATH_FLAG_0X20 | decay_mod::FLAG_READY_0x200;
-
 /// 死亡处理产出。
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeathProcessReport {

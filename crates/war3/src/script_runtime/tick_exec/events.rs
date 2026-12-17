@@ -227,33 +227,6 @@ impl TickExecDomain {
     /// 单位死亡事件发射（E-0263 消费，2026-11-17 写码窗 W2 线A——纯消费
     /// 零新 job；档=`docs/evidence/e0263.md`+`e0247.md`）。
     ///
-    /// 承伤/死亡链路→世界态记录同步（死亡旗标写方接线——E-0318 R449 沿留②
-    /// 消费；E-0318 增补节本窗登记）。
-    ///
-    /// 输入=承伤管线致死产物
-    /// [`crate::world_runtime::attack_chain::DeathProcessReport`]（写面已逐行
-    /// journal：`DecayReadyBitSet`⑤＋`DeathFlagsSet`⑥）。引擎语义＝死亡处理器
-    /// 对 `[unit+0x5c]` **同 dword 单源 OR 写**（E-0247）；产品双面＝执行链
-    /// 显式输入域 `AttackTargetFace.damage.flags_0x5c` 像与脚本可读世界态
-    /// `UnitRecord.flags_5c`——同步按 `|=` 保留世界态既有位（全值覆写=
-    /// `set_unit_flags_5c` 测试/宿主面非产品语义）。写面单源=
-    /// [`crate::world_runtime::attack_chain::DEATH_WRITE_FACE_5C`]；读侧
-    /// DEAD=bit8（`flags_5c>>8&1`——E-0318 R444 契约）。引擎序＝写面（⑤⑥）
-    /// 先于三键发射（⑦）——宿主先本函数后 [`Self::emit_unit_death`]。
-    /// 垂死句柄取自 `report.emission.dying`（u32 承 i32 位型——产品句柄域=
-    /// i32：`AttackExecuteInputs`/`AttackTargetFace` 以 u32 承载 i32 句柄
-    /// 〔先例 harness `target as u32`〕、世界态记录键=i32——位型回转
-    /// `as i32` 非值转换）；句柄无记录→None。
-    pub fn apply_death_chain_flags_5c(
-        &mut self,
-        report: &crate::world_runtime::attack_chain::DeathProcessReport,
-    ) -> Option<u32> {
-        let unit = report.emission.dying as i32;
-        let rec = self.core.units.get_mut(&unit)?;
-        rec.flags_5c |= crate::world_runtime::attack_chain::DEATH_WRITE_FACE_5C;
-        Some(rec.flags_5c)
-    }
-
     /// **发射面**（FUN_6f65e170 死亡发射体转录）：前提=死亡跨越已由世界域
     /// 裁定（E-0247 单一源 `death_gate`/receive_damage 管线——管线 journal
     /// 零死亡发射键=E-0240 消费注记「真实分发=trigger_events 域」；本函数
