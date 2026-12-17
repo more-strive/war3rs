@@ -966,6 +966,24 @@ impl WorldEntryChain {
         }
     }
 
+    /// 键盘方向键滚动位移施加（CAM-KEYSCROLL-EV R453 契约 3 消费·写码窗
+    /// R454）：`(dx, dy)`＝本帧轴速度分量和 × 因子 × dt（[`camstate::
+    /// key_scroll`] `KeyScrollState::frame_step` 产物），直写相机目标点
+    /// `target_pos`（+0x1a4 域值态机单一源）；边界钳制与地面 z 合成在读面
+    /// `tick_target_position` 既有链自动生效（boundary 显式域）。车道缺席
+    /// ＝如实 false。
+    pub fn camera_scroll_step(&mut self, dx: f32, dy: f32) -> bool {
+        match self.script.as_mut() {
+            Some(lane) => {
+                let cam = &mut lane.domain.core.camera_fog_mut().camera;
+                cam.target_pos[0] += dx;
+                cam.target_pos[1] += dy;
+                true
+            }
+            None => false,
+        }
+    }
+
     /// 对局相机 tick（CAM-TWEEN 刀 2026-12-12 补间推进＋CAM-TICK 刀
     /// 2026-12-12 扩展＝CAM-EV3 ①③④ 接线）：`dt_sec` 显式供给——原版
     /// 推进体 `FUN_6f11f280` 的 delta 精确帧位=沿留㊀（本域=显式输入非

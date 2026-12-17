@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use war3::camstate::{KeyScrollState, ScrollGateSupply};
 use war3::devchain::backend::{nearest_mode, ModePrefs, ModeRecord};
 #[cfg(feature = "fontraster")]
 use war3::font::misc_ui::ChatFontFace;
@@ -168,6 +169,10 @@ pub(super) struct ClientApp {
     fail: Option<String>,
     /// 输入采集环（P1 客户端窗口输入面：winit 事件→帧间 FIFO→逐帧 drain）。
     input: WinitInputHost,
+    /// 键盘方向键滚动状态镜像（CAM-KEYSCROLL-EV R453 契约 1 消费·写码窗
+    /// R454：winit 方向键按下集——相机滚动画吸收，不入输入环〔方向键非
+    /// 会话命令/页面事件域〕）。
+    scroll_keys: KeyScrollState,
     match_menu: MatchMenu,
     /// 帧时激活门读数（E-0094④；blocked=无 glue 焦点面的诚实读数）。
     gate: ActivateGate,
@@ -339,6 +344,7 @@ impl ClientApp {
             adapter_label: "none".to_string(),
             fail: None,
             input: WinitInputHost::new(),
+            scroll_keys: KeyScrollState::default(),
             match_menu: MatchMenu::default(),
             gate,
             mode_prefs,
@@ -719,6 +725,22 @@ impl ClientApp {
             let g = f.ground_z.clone();
             self.driver.chain_mut().set_camera_ground_z(g);
         }
+        // 键盘方向键滚动施加（CAM-KEYSCROLL-EV R453 契约 2/3·写码窗 R454）：
+        // 六门供给（in_game=会话相位；余门=沿守缺省面——ScrollGateSupply
+        // 缺省登记）→位移 (dx,dy)＝轴分量和×速度因子×dt（KEY_SPEED 因子
+        // [cam+0x500] 读数沿守＝缺省 1.0 显式登记）→相机位置直写
+        // （camera_scroll_step＝FUN_6f346440 转录面）。车道/相位缺席＝零位移。
+        if self.scroll_keys.any_active() {
+            let in_game = self.driver.chain().session().phase().is_in_game();
+            let supply = ScrollGateSupply {
+                in_game,
+                ..ScrollGateSupply::default()
+            };
+            let [dx, dy] = self.scroll_keys.frame_step(&supply, 1.0, step_dt);
+            if dx != 0.0 || dy != 0.0 {
+                self.driver.chain_mut().camera_scroll_step(dx, dy);
+            }
+        }
         self.driver.chain_mut().camera_step_dt(step_dt);
         let cam_frame = self
             .driver
@@ -1083,6 +1105,25 @@ impl ApplicationHandler for ClientApp {
         // 滚轮/焦点/关闭先入帧间采集环，帧时一次排空喂 FrameDriver 步①；
         // 未证族（鼠标命令面/ESC 键码域等）=结构化注记零伪造命令。
         self.input.on_window_event(&event);
+        // 键盘方向键滚动吸收（CAM-KEYSCROLL-EV R453 契约 1·写码窗 R454）：
+        // 方向键四 VK→键状态镜像（按下/释放＝0x40060064/66 语义对应）；键码
+        // 门→键盘臂→轴域三段单源在 camstate::key_scroll。方向键不入输入环
+        // （非会话命令/页面事件域——vk_of 本就不映射＝既有边界一致）。
+        if let WindowEvent::KeyboardInput { event: key, .. } = &event {
+            if let winit::keyboard::PhysicalKey::Code(code) = key.physical_key {
+                let vk = match code {
+                    winit::keyboard::KeyCode::ArrowLeft => Some(0x25),
+                    winit::keyboard::KeyCode::ArrowUp => Some(0x26),
+                    winit::keyboard::KeyCode::ArrowRight => Some(0x27),
+                    winit::keyboard::KeyCode::ArrowDown => Some(0x28),
+                    _ => None,
+                };
+                if let Some(vk) = vk {
+                    self.scroll_keys
+                        .on_key(vk, key.state == winit::event::ElementState::Pressed);
+                }
+            }
+        }
         match event {
             WindowEvent::CloseRequested => {
                 // 关闭请求已入采集环（WM_CLOSE 形态；退出决策在此）。

@@ -261,6 +261,7 @@ mod cinematic;
 mod drag_scroll;
 mod edge_pan;
 mod edge_pan_drive;
+mod key_scroll;
 mod pause_hosts;
 mod tween_registry;
 
@@ -269,5 +270,6 @@ pub use cinematic::*;
 pub use drag_scroll::*;
 pub use edge_pan::*;
 pub use edge_pan_drive::*;
+pub use key_scroll::*;
 pub use pause_hosts::*;
 pub use tween_registry::*;
