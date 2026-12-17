@@ -1,0 +1,78 @@
+E-0111/E-0168 测宽域定谳摘要（MENU-MEASURE-EV 窗·menu 台账 R446，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[定谳① FUN_6f0cf130 折行计数核体级 [0x6f0cf130,0x6f0cf21f) 239B·单出口 ret 0x10@0x6f0cf21c]
+- 签名＝(ecx=透传〔6f0d6e10 ECX·[ebp-0xc] 保存@0x6f0cf14a〕, edx=串, 栈{arg1=[ebp+8]=行高 f32·
+  arg2=[ebp+0xc]=宽 f32·arg3=[ebp+0x10]=f32 透传〔6f0d6e10 arg3〕·arg4=[ebp+0x14]=引擎旗标位域}) ret 0x10·返回 x87 st0。
+- 序言混合栈序＝cf4f0 栈参预推 {state=0@0x6f0cf13c/cap=0x800@0x6f0cf13e/buf=0x6fbbba38@0x6f0cf143}＋flags@0x6f0cf14d
+  先于 strlen 参 esi@0x6f0cf14e→506strlen@0x6f0cf14f 只清顶格→edx=eax 余量/ecx=esi→call 0x6f0cf4f0@0x6f0cf158（R444 S7d 复钉）。
+- [ebp+0x14] 槽双用＝flags 装载→清零@0x6f0cf15f→6f0d6e10 出参槽（arg6=&[ebp+0x14]@0x6f0cf1c5）→kind2 支写@0x6f0cf1a7→回读@0x6f0cf1e4。
+- 主环＝每行 strlen→d8780(ecx=esi, edx=&[ebp-4] len 出参, 栈{0·flags&0x800·flags&0x1000·&[ebp-0x10]·余量})@0x6f0cf19a〔栈参1 色出参=0＝e0168 E2-11「伪码参 1=0」字节级对合；arg2/arg3=引擎禁色/禁行断门透传〕→kind2 支 esi+=token len；
+  else 6f0d6e10(ecx=透传, edx=esi, 7 栈参{行高,宽,arg3,0,&[ebp-8],&[ebp+0x14],flags})@0x6f0cf1df；
+  inc edi@0x6f0cf1e7·单行即止门 test bl,2@0x6f0cf1e8（引擎位2＝NOWRAP 链 0x1→0x40→2 e0111 既档）。
+- 返回＝(double)行数＋±舍入修正表 [0x6f9517c0]@0x6f0cf1fc→cvtpd2ps→mulss [ebp+8]@0x6f0cf20c＝行数×arg1 行高→fld x87。
+- 体尾＝int3@0x6f0cf21f＋naked 静态初始化体 0x6f0cf220（call 0x6f0cf660 分辨率缓存 e0334 C8 既档→jmp 0x6f0da300）。
+
+[定谳② FUN_6f0cf810 行偏移拆分核体级 [0x6f0cf810,0x6f0cf93a) 298B·双出口 ret 0x1c {0x6f0cf92e/0x6f0cf937}]
+- 签名＝(ecx=CGxFont〔6f0cf000/6f0d6e10 ECX〕, edx=串, 栈{arg1=[ebp+8]=余量 int〔兼 6f0d6e10 出参槽@0x6f0cf8f7/0x6f0cf918〕·
+  arg2=[ebp+0xc]=行高 f32〔flags&4→6f0cf000 槽内覆写@0x6f0cf863〕·arg3=[ebp+0x10]=宽 f32·arg4=[ebp+0x14]=行起点偏移数组 int*·
+  arg5=[ebp+0x18]=最大行数 int·arg6=[ebp+0x1c]=第三 f32〔6f0d6e10 arg3〕·arg7=[ebp+0x20]=引擎旗标〔兼 d8780 len 出参槽@0x6f0cf8bc〕})
+  ret 0x1c·返回 eax=行数整数。
+- 四守卫＝串空/[串]==0/arg2==0.0f/arg3==0.0f→xor eax,eax·ret 0x1c；浮点门＝ucomiss 对零+lahf+test ah,0x44+jnp
+  ＝ordered 相等门（NaN 不触发·字节级边角照录）。
+- FIXEDSIZE 支＝test bl,4@0x6f0cf859→call 0x6f0cf000（AUTO_LINE_HEIGHT·e0224 Q3-12 既档）→fstp [ebp+0xc] 行高槽覆写。
+- 主环＝偏移写 [arg4+i*4]=esi-基（基 [ebp-8]@0x6f0cf883）→strlen→d8780(edx=&[ebp+0x20] 旗标槽兼 len 出参·栈{0·0x800门·0x1000门·&[ebp-0xc]·余量})@0x6f0cf8cf→kind2 支 esi+=[ebp+0x20]；else 6f0d6e10(ecx=CGxFont, 7 栈参{行高,宽,arg6 第三 f32,&[ebp-0x14],&[ebp-0x10],&[ebp+8],flags})@0x6f0cf913；
+  行帽 cmp edi,[ebp+0x18]@0x6f0cf899；热环对齐记号 mov edi,edi@0x6f0cf88e（2B nop）。
+- 尾随＝int3 垫 6B＋7×11B 同构 getter 微体族 [0x6f0cf940,0x6f0cf9b0)（mov eax,[ecx+8]/cmovle 钳非负/ret）。
+
+[定谳③ 全图 caller 普查＝两测宽变体各恰 1 E8·零 E9·零 abs32＝vt 槽引用零（E8＋abs32 双通道负结论）]
+- FUN_6f0cf130←0x6f17fd31∈FUN_6f17fcd0（宿主 wrapper·既档 e0096/e0315/e0313k）；
+- FUN_6f0cf810←0x6f17fe26∈FUN_6f17fda0（宿主 wrapper·本刀新钉）；
+- 两宿主 wrapper 自身亦零 abs32＝整条测宽包装带全直呼无 vtable 进点。
+
+[定谳④ 宿主 wrapper FUN_6f17fcd0 复钉（既档 e0315 147B 体界对合·调用面字节级补全）]
+- 签名＝(ecx=this, edx=串, 栈{arg1=行高 f32 UI 域·arg2=宽 f32 UI 域·arg3=f32 透传·arg4=font 旗标}) ret 0x10；
+- 体形＝arg1÷0.6f（0x6f78a260@0x6f17fce5）/arg2÷0.8f（0x6f78a270@0x6f17fcf8）原地回写→ecx=[ebp+0x14]→0x6f17e9c0 旗标翻译@0x6f17fd03→
+  cf130(ecx=[edi+0x20]@0x6f17fd0f, 栈{÷0.6 行高,÷0.8 宽,arg3,引擎旗标})@0x6f17fd31→fstp [ebp-4]→6f78a2d0 ×0.6f 回 UI 域@0x6f17fd53→fld 返回；
+  e0096 面③伪码渲染列 3 栈参缺 flags 参＝本刀字节级补全（arg4→0x6f17e9c0→eax 引擎位）。
+- 普查复钉＝E8 恰 3 {0x6f0a9829∈FUN_6f0a9770 CTextFrame GetHeight 覆写·0x6f0b47bf∈FUN_6f0b4770 文本行数计算体〔e0223〕·
+  0x6f0c055d∈FUN_6f0c0500 缓存自适应高计算体〔e0223〕}＝e0096 caller 恰 3 既档对合。
+
+[定谳⑤ 宿主 wrapper FUN_6f17fda0 体级（新钉）[0x6f17fda0,0x6f17fe31) 145B·单出口 ret 0x18@0x6f17fe2e]
+- 签名＝(ecx=this, edx=串, 栈{arg1=[ebp+8]=行高 f32〔÷0.6 原地〕·arg2=[ebp+0xc]=宽 f32〔÷0.8 原地〕·arg3=[ebp+0x10]=偏移数组 int*·
+  arg4=[ebp+0x14]=最大行数 int·arg5=[ebp+0x18]=第三 f32〔透传 6f0d6e10 arg3〕·arg6=[ebp+0x1c]=font 旗标}) ret 0x18·eax=行数整数（无缩放无 x87）。
+- 原地规范化走 FUN_6f78a220 门控除法原语两站（@0x6f17fdc3 y 门 edx=&[ebp+8]/x 门闭·@0x6f17fde2 x 门 ecx=&[ebp+0xc]/y 门闭）
+  ——与 FUN_6f17fcd0 的 6f78a260/270 单浮除数体两形并立·同域两风格。
+- cf810 面＝ecx=[edi+0x20]（与 cf130 同域 this+0x20）/edx=串/余量＝strlen+1（inc eax@0x6f17fe22）/7 栈参→eax=行数。
+- 普查＝E8 恰 1 {0x6f2a2452∈FUN_6f2a23d0}·零 E9·零 abs32。
+
+[定谳⑥ FUN_6f78a220 门控除法原语（新钉）[0x6f78a220,0x6f78a251) 49B·ret 8]
+- x 门＝ecx 非空→[ebp+8]÷[0x6f97b49c]→[ecx]；y 门＝edx 非空→[ebp+0xc]÷[0x6f97b498]→[edx]；除数常量字节直读 0.6f/0.8f
+  ＝6f78a260/270 体钉 d835{98,9c}b4976f 同源（e0096 既档对合）＝6f78a2d0 ×门乘原语的÷门对偶（render-ev103 RULING 域）。
+
+[定谳⑦ caller 宿主 FUN_6f2a23d0 聊天多行拆分体（新钉）[0x6f2a23d0,0x6f2a2540) 368B·ret 0x14 三出口 {0x6f2a2473/0x6f2a2493/0x6f2a253d}]
+- 签名＝(ecx=串, edx=CGxFont〔透传 wrapper ECX·[ebp-0x288] 槽存→后作行数〕, 栈{arg1=[ebp+8]=f32·arg2=[ebp+0xc]=宽 f32〔wrapper arg2〕·
+  arg3=[ebp+0x10]=行高 f32〔wrapper arg1·兼预算除数〕·arg4=[ebp+0x14]=int* 输出缓冲〔兼状态字节写〕·arg5=[ebp+0x18]=int*〔兼 6f12063a 尺寸参〕})；
+  /GS cookie [0x6fb6a774]。
+- 形＝行预算 [ebp+8]÷[ebp+0x10]→0x6f7712e0 float 截断（e0294⑧ 既档）→FUN_6f17fda0(ecx=本 edx, edx=本 ecx, {行高,宽,&[ebp-0x284] 偏移数组,0x20,0.0f,0})@0x6f2a2452→行数；零行 *arg4=0 出口/单行 6f120634 整串拷贝支/多行环＝偏移差分逐行 6f120634（≤0x200 钳）＋6f12063a 两串原语 call 形
+  （逐行语义细面＝聊天域按需沿留）。
+- 普查＝E8 恰 3 {0x6f2b3c06∈FUN_6f2b35b0·0x6f2bd70f∈FUN_6f2bd430·0x6f2dbaa2∈FUN_6f2db540}（0x6f2b/0x6f2d 聊天屏带）·零 E9·零 abs32；
+  宿主回溯＝零桥最近 55 8B EC 序言＋线性解码可达规则（e0294 方法论先例·naive 最近序言 0x6f2b1e20 被可达性检查否掉）。
+
+[查库复引（命中即引不重证）]
+- FUN_6f0cf4f0 体级/签名/8 站普查＝R444（probe_e0294_cf4f0_face_r444.py 28/28）＝S1c/S4d 站字节级复钉零漂移；
+- FUN_6f0d8780 体级/五栈参逐参站谱/&[ebp-8] 纯收器＝R445（probe_e0334_d8780_body_r445.py 39/39）＝本刀 caller 侧 {0·0x800门·0x1000门·&码点·余量} 对合；
+- e0168 E2-11「cf130/cf810 伪码参 1=0」＝本刀字节级对合（栈参1 色出参=0：cf130@0x6f0cf198/cf810@0x6f0cf8cd）；
+- FUN_6f0cf000＝AUTO_LINE_HEIGHT（e0224 Q3-12/e0236/e0334 既档）＝S4c FIXEDSIZE 支复引；
+- FUN_6f0d6e10 分割/FUN_6f0db5c0/db920 测宽＝e0111 渲染链既档（本刀只钉其 cf130/cf810 调用面）；
+- FUN_6f17e9c0 旗标翻译器＝e0217⑧ 既档；FUN_6f78a260/270÷0.6f/0.8f 体＝e0096 面③既档；FUN_6f78a2d0 ×门乘原语＝e0333/render-ev103 既档；
+- FUN_6f7712e0 float 截断＝e0294⑧ 既档；FUN_6f0cf660 分辨率缓存＝e0334 C8 既档；Ordinal_506=MSVCR120 strlen＝e0217⑧/FONT-EV8 既档。
+
+[新沿留（按需）]
+- FUN_6f17fa90 系（0x6f17f 带 wrapper 族第三件·FUN_6f2a2540 消费）体级＝聊天域按需；
+- FUN_6f2a23d0 多行环逐行语义细面（6f120634/6f12063a 序数解名与逐行拼接语义）＝聊天域按需；
+- 0x6f9517c0 ±舍入修正表双 qword 值语义＝编译器 (int→double) 偏置常量·按需精化；
+- cf130 arg3/cf810 arg6 第三 f32（透传 6f0d6e10 arg3）语义＝6f0d6e10 体级取证窗归属；
+- R444 沿留②③④⑤ 与 R445 沿留①③ 原样（R443② 0x6f324ad0/0x6f3260d0＝font/menu 域按需）。
+
+探针 41 断言：41 PASS / 0 FAIL
