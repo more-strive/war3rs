@@ -1,0 +1,12 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 对账 join＋在档标记（基点 b4f6cb3f blob·基点台账末节＝轮 73）==
+  轮 73 摘要 sha join＝OK；e0281 AUDIO-TAIL73-EV 节／台账轮 73／tr-audio 前沿行 blob 标记＝OK/OK/OK
+== S2 事实㊼ 释放体带 extents＋转录钉＋census（4910..49a2）==
+  释放体带＝4910/4930 表 teardown 8 条（call 3ef0/3f70→{+0,+4,+8} 三零·三通道零）＝OK；4950/4980 条目引用计数释放体 13 条（dec [esi+0x18] jne 返→ecx=0x6fbe407c/4054 call 6980/6a00 摘除→eax=[表]·ecx=表·push esi·call [vt+0]＝轮 72 ㊲「与 T2 2060 同形推断」证实）＝OK；E8 恰 3＝模型域孪生三站 {6f181255·6f18461a·6f18463d}/{6f181242·6f18483a·6f18485d}＝OK
+== S3 事实㊽ 摘除体 6980/6a00＝节点双框摘除＋erase 体 ==
+  摘除体＝6980/6a00 各 46 条＝节点双框摘除（[ebp+8]=node·{+4,+8} 桶框对＋{+0xc,+0x10} 表框对 各一标准摘链回挂〔owner-link 正=绝对/≤0=~解码〕·零调用零释放）＝OK；E8 恰 2＝{495e∈释放体·4af9∈erase}/{498e·4b19}＝OK；erase 体 4af0/4b10 13 条（push node·edi=表·摘除→[表]vt·ecx=表·push node·call [vt+0]＝5530/5560＝RemoveAndRelease 路径·三通道零）＝OK
+== S4 事实㊾ vt+8 deleting 槽＋表清理孪生闭包＋naked 区全清 ==
+  vt+8 deleting 槽＝4500/4530 各 18 条（表清理→flag&1→#403 self "delete" −1→ret 4 返 self）＝OK；表清理闭包＝4140 E8 恰 1 {4506}／41d0 E8 恰 1 {4536}＝OK；41d0 真界 [41d0,4260) ret@425f 47 条·助记形≡4140（轮 72「含 ret 闭于 [41d0,4260)」确认）＝OK；naked 区 [4294,43a0) extents 全钉＋六段 pad 全 int3＝全区零未解体＝OK
+== S5 事实㊼ 微体带 [49b0,4b30) 全谱 extents＋三通道零 ==
+  微体带 13 体 extents 全钉＝掩码体 49b0/49c0（[ecx+0x24]&[ebp+8]·ret 4）／三零体 49d0·49f0·4a10／双零体 4a30·4a40／锚空态重装体 4a50·4a70（{0,自指,~自指}）／锚重置体 4a90·4ab0（{[ecx]=[arg1]·自指·~自指}）／+4 读值体 4ad0·4ae0＝OK；全带三通道零（E8/E9/dword 无入路＝运行期入口）＝OK
