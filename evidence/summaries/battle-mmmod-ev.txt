@@ -1,0 +1,19 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  204B·ret 8 @0x6f0465bb（c2 08 00）·sha=750a3c5c83ead00c…
+[PASS] E1.cookie  cookie 守卫＋尾校验 FUN_6f771125（E-0169 在档）
+[PASS] E1.tagparse  p2 经 FUN_6f037350({+0xc,+0x10}) 解析
+[PASS] E1.agl.gate  'agl+' 门 cmove→esi=AGILE 对象
+[PASS] E1.tags  **请求块双 tag 首钉＝'^mod'(0x5e6d6f64)@[-0x30]＋'mvp`'(0x6070766d)@[-0x2c]**
+[PASS] E1.dirbit  **方向位＝[esi+0x14]&0x80000000==0（正）∧p3==2→[-0xc]=−2（p3∈{0,2}）**
+[PASS] E1.lend  FUN_6f1012b0(请求块,1,1)＝AGILE 借出链（e0213 §④ 'mac+' 借出同构·在档引用）
+[PASS] E1.copy  实例 [+0x14]/[+0x18]→新对象 [+8]/[+0xc]（覆写 R346⑥ 初值 -1/-1）
+[PASS] E1.apply  vt+0x1c(新对象, AGILE 对象, 借出实例)＝施加终站
+[PASS] E2.extent  30B·ret 4 @0x6f0467ed（c2 04 00）·sha=8b13e613354d62bd…
+[PASS] E2.parse  p1 子格 {+8,+0xc}→FUN_6f037350 解析
+[PASS] E2.write  FUN_6f10c8c0(解析对象, 时长, 0, 0)＝时长写核（callee 全库零在档＝沿留）
+[PASS] J.lend  FUN_6f1012b0 借出链在档（§④ 'mac+' 同构·引用不重证）
+[PASS] J.r457.chain  R457 增补二 FUN_6f0466d0/缺省时长节在档（本刀闭环对象·引用）
+
+TOTAL 15 checks: 15 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-MMMOD-EV（battle 台账 R458）＝R457 沿留①②两体全形＝FUN_6f0464f0 204B 施加核（'agl+' 解析＋'^mod'/'mvp`' 双 tag 请求块首钉＋方向位 −1/−2＋FUN_6f1012b0 借出＋vt+0x1c 施加）＋FUN_6f0467d0 30B 时长装载（FUN_6f10c8c0 写核 callee 沿留）＝[0x6fb59730] 缺省值语义闭（时长参数终进 0x6f10c8c0·缺省数值 BSS 运行期静态零读如实登记）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
