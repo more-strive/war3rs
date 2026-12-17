@@ -1,0 +1,8 @@
+E-0328 R483 DOTA-CINEGATE-EV11（R481 沿留①②闭合＝包装体族五体全形＋配对结构定谳）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f1842b0 [0x6f1842b0,0x6f1842f0) 64B/30 ret 8＝grow 型第三同胞（add esi,[edi+4] 增量形/对齐旗门/≤2 钳位/call 6f182820 grain（站 0x6f1842cd）/call 6f183f40 原语（站 0x6f1842e5））·三通道静态零引用＝死码候选
+E2 FUN_6f1846b0 [0x6f1846b0,0x6f1846f9) 73B/36 ret 4＝resize 型包装体（cmp esi,[edi+4] 绝对用量门/≤2 钳位/call 6f182820/call 6f183f40/包装体尾写 [edi+4]=esi）·三通道零引用＝死码候选
+E3 FUN_6f184700 [0x6f184700,0x6f184749) 73B/36 ret 4＝resize 型 0x40 域版（call 6f182860 站 0x6f18471e/call 6f184010 站 0x6f18473b/尾写用量）·三通道零引用＝死码候选＝resize 对闭合
+E4 FUN_6f182820 [0x6f182820,0x6f182852) 50B/20 ret 4＝pow2 族第四实例（CMP 0x40 版·与 FUN_6f182860 同构模板双实例）·caller E8 恰 6 {0x6f180005/0x6f181fda/0x6f182d58/0x6f1842cd/0x6f1846ce/0x6f1a23bc}
+E5 配对结构定谳＝primitive↔grain 实例绑定：FUN_6f183f40↔FUN_6f182820（grow 0x6f1842b0+resize 0x6f1846b0）/FUN_6f184010↔FUN_6f182860（grow 0x6f1842f0+resize 0x6f184700）/FUN_6f1840e0↔FUN_6f1828a0≤9 版（仅 grow 0x6f184330·无 resize 对）＝包装体族五体全形＋grow/resize 两形态（grow=usage+delta·用量写在原语；resize=绝对用量·尾写 [edi+4] 在包装体）
+PASS 54 FAIL 0
