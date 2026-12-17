@@ -1,0 +1,7 @@
+E-0328 R509 DOTA-CINEGATE-EV27（R508 沿留①闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f7e2d20 extent 补钉＝[0x6f7e2d20,0x6f7e2d48) 40B/18 ret 8＝55 8b ec（尾后 8B 0xCC 干净）＝TLS 会话表注册节点薄壳（e0211 既档「工人 0x6f7e2d20（40B，job-e 汇编逐行）」字节级坐实）：edi=ecx/esi=edx 出参对→FUN_6f04efb0(ecx=5)＝TLS 槽 5 会话表宿主取（e0211 既档 TLS 索引全局 0x6fbb8628/脚本会话表=槽 5）→FUN_6f7debe0(this=新节点, name, &out, fn, sig)＝TSHashTable GetOrAdd（e0211 既档分发表族）→ret 8 自弹双栈参（[ebp+8]=fn/[ebp+0xc]=sig＝R508 FUN_6f7e3710 栈形机器闭合）。
+E2 ABI 精化注记＝e0211 工人节「EDI=ECX(fn)/ESI=EDX(name)」与唯一调用方机器读数有差＝FUN_6f7e3710（R508 own-body 逐句）实站 mov ecx,edi（＝ecx=name·edx 原值 &out）＋ecx 原值 fn 与 esi sig 落栈参＝FUN_6f7e2d20 实 ABI＝(ecx=name, edx=&out, 栈=[fn,sig])＝精化注记登记·e0211 原文按「历史节原文不回改」先例保留。
+E4 caller 谱＝E8 恰 1 {0x6f7e373e∈FUN_6f7e3710 域（R508 既档 extent 内）·rel32 解码→FUN_6f7e2d20 复验}·E9 恰 0·imm32 恰 0＝单一调用方闭环（JASS native 注册管线专供）。
+J 既档 join＝e0211 工人节/TLS 槽 5/FUN_6f7debe0 GetOrAdd/注册器四既档（本刀字节级坐实）＋e0328 R508 节点原语站既档＋e0102 FUN_6f04efb0 既档＝语义面＝JASS native 注册管线：FUN_6f7e3710 签名解析（R508）→FUN_6f2d20（本刀）TLS 槽 5 会话表按名 GetOrAdd 建节点＝R508 沿留①就此闭合。
+PASS 30 FAIL 0
