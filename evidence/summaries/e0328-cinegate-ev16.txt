@@ -1,0 +1,6 @@
+E-0328 R490 DOTA-CINEGATE-EV16（R489 沿留①子集三小体闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f17ffa0 own-body＝[0x6f17ffa0,0x6f180059) 185B/81 裸 ret（R486 复验）＝wire 流批量 dword 数组读入容器（fastcall ecx=流值对象 {+0x10 界,+0x14 游标}/edx=容器描述符 {capacity/usage/array}）：哨兵 [esi+4] 零→cmove 0xffff0；FUN_6f04d4f0（read dword·e0210 既档）前置读 count→流越界先决门→count>哨兵→游标=界+1 越界标记早退（流内 count 值防御）→grow 块（FUN_6f183f40↔FUN_6f182820 族·clamp 2）→usage 绝对写回→逐元素 FUN_6f04d460（e0212 既档）读 dword 填数组（每轮流越界即断）＝caller E8 恰 1 {0x6f1816ec}（R486 复验）
+E2/E3 0x6f181fc0≡FUN_6f182030（104B/49 ret 8×2·R486 复验）＝append-many 模板双实例＝尾后槽批量追加（grow 块→拷贝环→usage+=count→返旧 usage＝追加起点索引）；三通道静态零引用（E8/E9/imm32 恰 0）＝死码候选（CONT 族形态·运行期间接面 unknown 不排除）；体字节恰 3 处差 {+0x16 clamp imm8 02/0x40·+0x1b grain rel32·+0x33 primitive rel32}＝与 R487 极值扫描孪生完全同型＝A 实例（0x6f181fc0·FUN_6f183f40↔FUN_6f182820 族·clamp 2）/B 实例（FUN_6f182030·FUN_6f184010↔FUN_6f182860 族·clamp 0x40）＝rel32 位差＝站址位移伪差·目标级对拍真值
+E4 宿主 FUN_6f1816d0 extent 补钉＝[0x6f1816d0,0x6f1816f6) 38B/11 裸 ret＝非标序言形（push esi/push edi·无 55 8b ec＝回扫假宿主坑实证·R486「FUN_6f1816a0 邻域」表述精化）＝流批量数组装载包装体（FUN_6f04d490 read dword→[esi] 计数前置·FUN_6f04d460→[esi+4] usage·call FUN_6f17ffa0 批量读）；流读取原语三胞胎 FUN_6f04d460/490/4f0 extent 补钉（48B/20 ret 4×3）＝零字节差双三实例（e0210/e0212/e0213 既档 join·FUN_6f04d310 界检 106B/54 ret 8）
+PASS 102 FAIL 0
