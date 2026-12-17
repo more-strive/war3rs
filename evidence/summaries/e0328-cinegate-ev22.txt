@@ -1,0 +1,8 @@
+E-0328 R501 DOTA-CINEGATE-EV22（R499 沿留④闭合＝复钉＋增量谱）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f038da0 extent 复钉＝[0x6f038da0,0x6f038e4b) 171B/64 ret 0xc＝SEH 形（push -1＋handler 0x6f8b0010＋cookie 0x6fb6a774 xor ebp＋sub esp 0xc）＋尾 fs:[0] 摘链/mov esp,ebp/ret 0xc＋尾后 10B 0xCC＝与 blight-ev2-static 既档 dump 64 条/末 ret 0xc 同读数＝机械复验过。
+E2 own-body 语义链＝CAgent slot21 基体（e0178 既档「观察者链遍历广播」）＝[ebp-0x18]=ecx（this 存）→FUN_6f04d4f0(ecx=ebx 句柄,&[ebp-0x14]) 读计数 N（e0210 read dword 既档族）→零门跳尾→环 N 次（动态界）：FUN_6f037be0(ecx=ebx,edx=&[ebp-0x10]) 链遍历出参（edx 第二寄存器参形）→FUN_6f04d4f0(ecx=ebx,&[ebp+8]) 读值覆写 arg1 槽位→esi=[ebp-0x10] 零门→**this.vt[8] 三参分派（push esi/push [ebp+8]/push [ebp+0xc]＝arg1=0xd0000 偏移参透传/arg2=读值/arg3=节点）**＝CWar3Image 静态靶 vt+8=0x6f056af0（e0094/e0108 槽2 注册体既档）→inc edi/cmp N/jb→尾 [ebp-4]=-1＋尾对象引用减门（dec [esi+4]·零→mov eax,[esi]/mov ecx,esi/call [eax] 虚槽 0 释放）→fs:[0] 摘链→ret 0xc。
+E3 caller 谱＝E8 恰 0·E9 恰 0·imm32 恰 0＝vt-only 纯分派体（无静态直调）。
+E4 vt 落位谱＝全文件 dword 0x6f038da0 恰 1077 处全落 .rdata＝去重恰 1077 个不同 vt 表·全部恰 +0x54（slot21）零例外＝CAgent 系派生 vt 群共享 slot21 体（vt 基带 0x6f950bd0..0x6fa6a834）＝CWar3Image vt 0x6f970694+0x54 落位在谱（R499 环体 call [eax+0x54] 静态分派链复验）。
+J 勘正与既档 join＝R499「slot21 静态分派靶＝0x6f038da0 零在档新钉」措辞勘正＝0x 地址形检索假阴性（FUN_ 前缀单名检索漏）——0x 形在档三主证：e0178 槽表 slot21「观察者链遍历广播（FUN_6f04d4f0 循环+FUN_6f037be0+虚调 vt+8）」提名＋blight-ev2-static 全 64 条 dump（同 extent/同尾读数）＋e0178-bridge Ghidra 伪码（&LAB_6f8b0010＋DAT_6fb6a774）＝本刀为复钉＋增量谱（caller 三通道/vt 落位谱/e0328 CINEGATE 域 join 为本刀新面·body 本体按既档引用不重证）＝R499 沿留④就此闭合。
+PASS 61 FAIL 0
