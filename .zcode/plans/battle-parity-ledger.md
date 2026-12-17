@@ -6349,3 +6349,13 @@ callee 补体 3（解锁真消费）：FUN_6f1e96c0（IssueTargetOrder 订单下
 - **账目**＝docs/evidence/e0328.md（增补三十二节·纯 LF 尾追加）＋本节＋docs/tracks/tr-battle.md（前沿行 R510 置顶·R509 降前序·第一条前沿行动态锚 1:1 前插）＋探针/摘要两新件＋任务记录 .zcode/plans/dota-cinegate-ev19-20261218.md 追续棒节七＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝crates/ 零触碰＝e0333/minimap/render/storm 面零触碰＝他窗在途件零触碰零代修零卷入＝工作件留 .local/dota-cinegate-ev20g/ 不入仓。
 - **注记七（extent/档引双勘正）**＝①R504 extent 越尾勘正（真 1448B/344）②R507 沿留①区间含 FUN_6f2bda00＝本节拆明③FRAME_FETCH 档引承 R505 注记六④FUN_6f1c3330 档引＝e0147 族。
 - **沿留移交（R511 起）**＝①e0287 95 槽族既档域零重复②本刀新见 callee own-body＝按需③控件名表 17＋4 键串数据面＝按需④种族名串四键 e0278 既档域零重复⑤R507 沿留②③与 R501/R502 沿留余项承原样＝**R507 沿留①就此闭合（拆段二·FUN_6f2bd430 own-body 逐句全形闭合）**·本刀落库即收班不自任接续〔深夜拆小批照旧〕。
+## R511（2026-12-18 DOTA-CINEGATE-EV28＝R509 沿留④⑤拼刀同体闭合＝FUN_6f4d0c60 extent 补钉 1091B/371 裸 ret＝SEH 大编排体＝站 0x6f4d1072 宿主闭合（extent 区间包含）＋COL→RTTI 类名实读 CBuffCyclone＝vt slot208 专有成员（纯取证零码 零 REA job〔零桥 capstone PE 直读〕零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台 零 crates；全量未跑〔多窗口令〕）
+- **开工对账与取号**＝续棒令取 R509 沿留④⑤＝fetch 后台账真身末节现读 R510＝取 R511 零撞号＝blob 自现 HEAD 真身构造＝件名核查 ev28 零冲突＝同体闭合定谳（站 0x6f4d1072∈FUN_6f4d0c60 extent·回扫早退启发失效＝既档坑形）＝④宿主即⑤本体。
+- **定谳① extent 补钉**＝FUN_6f4d0c60＝[0x6f4d0c60,0x6f4d10a3) 1091B/371 条裸 ret＝SEH 大编排体（handler 0x6f8ff3e8＋cookie 0x6fb6a774）＝thiscall ecx=ebx（[ebx+0x30] 惰性取·FUN_6f038ae0 e0250 既档）＋尾后 3B 0xCC＝逐句全转录沿留另批。
+- **定谳② callee census**＝63 call 站＝37 静态种＋13 虚站＝0x185 模型域/0x6f3 技能域/0x6f6 单位域混编＝线性走查一次失配自再同步注记（站窗 SEQ 窗起独立解码）。
+- **定谳③ 站 0x6f4d1072 语境**＝尾段 tag 0xb 查 ebx（FUN_6f66a710 e0336 既档查体）→命中则 FUN_6f50faf0(0xb)＋FUN_6f515460(4) 应用 edi＋[0x6fbb81d4] 槽常量块（e0169/e0213 既档族）＝R509 沿留④宿主闭合。
+- **定谳④ caller 谱＋vt**＝E8/E9/imm32 全零＝vt-only 纯分派体（R501 同形）＝全文件 dword 恰 1 处＝唯一 vt 0x6f9d0370（e0231 CBuffCyclone vft 既档）偏移 0x340＝slot208 专有成员。
+- **定谳⑤ COL→RTTI 类名**＝COL 0x6fa9a8fc→TD 0x6fb93f64→类名实读 .?AVCBuffCyclone@@＝CBuffCyclone（e0002 全类表既档）＝R509 沿留⑤就此闭合。
+- **验证**＝探针 evidence/parsers/probe_e0328_cinegate_ev28.py 65 PASS / 0 FAIL（S0＋E1＋E2 census＋E3 站窗 SEQ＋E4 三通道＋E5 vt/COL/RTTI 8 断言＋J1 八断言六档）＝--write 双跑＋--check 复跑同哈希 sha256 d43046c9fb38e2b02053af539e3afe759fb73f910bbee596c30ceefc1fb739a8（摘要 2050B 纯 LF）＝自检红三笔自身面（尾后读差/虚站手数/失配段窗起解码＝机器读数为准修正）＝纯取证零 crates（cargo 门不适用）＝全量未跑（多窗口令）。
+- **账目**＝docs/evidence/e0328.md（增补三十三节·BLOBFILE 纯 LF 尾追加）＋本节＋docs/tracks/tr-battle.md（前沿行 R511 置顶·R510 行降前序）＋探针/摘要两新件＋任务记录 .zcode/plans/dota-cinegate-ev28-20261218.md 新件＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝crates/ 零触碰＝他窗在途件零触碰零代修零卷入＝工作件留 .local/dota-cinegate-ev22/（ev28 复用）不入仓。
+- **沿留移交（R512 起）**＝①FUN_6f4d0c60 own-body 逐句全转录（371 行）＝另批专刀②CBuffCyclone 类域下游（应用对象 edi 身份）＝按需③tail 新 callee extent 面归既档域窗＝按需④R509/R510 沿留余项承原样＝R509 沿留④⑤就此闭合·本刀落库即收班不自任接续〔深夜拆小批照旧〕。
