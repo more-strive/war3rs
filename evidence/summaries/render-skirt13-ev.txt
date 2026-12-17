@@ -1,0 +1,17 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.setmode  支 A（设置模式）＝movdqa 三常量 [0x6f966180]/[0x6f966170]/[0x6f966160]（位掩码表）→[vc+0x99c+0x60]−1/[+0x6c]−1/[+0x68] 配置界钳→`shl esi, cl`（[+0x14] 位偏移·[+0x10]/[+0x14] 表基偏移算式 ×12×4）→`or cx, word [eax+edx]`（[vc+0x99c+0x30] 表项位选）→test ax,cx 三入口 {查表[edx]／第二表 word[..+0x2c+..] and 0xfff not→[edx+4]／[edx+8]}→`mov al, byte [eax+0x6fb6a6a8]`＝**色表 [0x6fb6a6a8] 基址查字节**→`mov byte [edi+ebx], al` 写 [0x9b4] 渐变缓冲·外环 ebx += [vc+0xb4] 行推进
+[PASS] D2.default  支 B（缺省·[vc+0x99c]==0）＝`movzx eax, byte [0x6fb6a6ac]`（**缺省填充字节静态源**）→`imul eax, eax, 0x1010101`（四字节重复）→`rep stosd`＋`rep stosb` 行 memset 缺省色→ebx += [vc+0xb4] 行推进
+[PASS] D3.extent  1036B·裸 ret @0x6f7404fb（c3）·331 条（复验一致）＝FUN_6f7400f0 own-body 全形静态面齐（前段 R167＋收集环/渐变头 R168＋渐变应用段本刀）
+[PASS] D4.e8  FUN_6f7400f0 E8 站＝['0x6f73fbda']＝FUN_6f73fb90 帧驱动体内（复验＝唯一调用者）
+
+[J] join 与语义闭环
+  FUN_6f725030＝增补九 B9 既档（块矩形）＝引用不重证（支 A 前置既钉）
+  [vc+0x99c] 设置域＝增补九 J1 旗标族语境（+0x99c 门/R168 段头既钉）
+  [0x6f966180]/[0x6f966170]/[0x6f966160]＝.rdata 位掩码三常量（本刀新钉）；
+  [0x6fb6a6a8] 色表基／[0x6fb6a6ac] 缺省填充字节＝同带静态数据族（0x6fb6a624 开关
+    邻区·增补九 A1 既档区段）＝新钉
+  语义闭环＝[0x9b4] 缓冲按帧填充（本段）→FUN_6f73fc30 渐变混合体逐帧朝 [0x9c4] 侧
+    靠近（R165/R166 既钉）＝「设置色→渐变过渡」完整链
+  FUN_6f7400f0 own-body 全形静态面齐＝前段 R167＋收集环/渐变头 R168＋渐变应用段本刀
+
+TOTAL 5  PASS 5  FAIL 0
