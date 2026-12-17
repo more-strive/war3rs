@@ -108,3 +108,14 @@
 - 验证结果（实际输出）：probe_render_mtx24_ev.py `PASS 61 / FAIL 0 / total 61`·--write 双跑同哈希 `a3ca4c8cf65568d49eddb15f1cf0ff97bce90e3dd69d744c0566dd0daeb68132`（摘要 635B 纯 LF）·--check `summary_hash_check: PASS`·首跑零红；MTX23 复核 `PASS 30 / FAIL 0`＋MTX22 `64/64`＋MTX21 `55/55`＋MTX20 `44/44`＋MTX19 `87/87`＋MTX18 `126/126`＋MTX17 `220/220` 零漂移；全量未跑（多窗口令·零 crates）。
 - 沿留移交（R151 起）：①R143 沿留①原样②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④实例③槽分配体 0x6f7765a0 三 caller 站容器（0x6f775fae/0x6f77696f/0x6f7769dc）体级＝按需（第四实例使用方）⑤R141 沿留②勘正候选裁定＝归属窗（0x6f7765a0＝第四实例槽分配体·其余成员体级原样）⑥帧带体＝E-0282 域原样。
 - 登记面：e0302.md（增补·事实 97）＋台账 R150 节＋tr-render.md 前沿行（R150 置顶·R149 降前序）＋probe_render_mtx24_ev.py/summaries/render-mtx24-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon13–14/build_blobs8）不入仓。
+
+---
+
+# 续棒八节（R151·2026-12-17 调度续棒令八）
+
+- 基点：fetch 后 HEAD=origin/main=18414ab4（班中 ee082603/762b46b0/18414ab4＝audio TAIL81-zero/menu R458 先落·三共享档 blob 全等零交集 diff 核）＝台账末节现读 R150＝取号 **R151** 零撞号；render 域无他窗；桥冷零 REA job 沿用。
+- 面：R150 沿留④（实例③槽分配体 0x6f7765a0 三 caller 站容器体级）。**查库对勘关键修正＝0x6f775f90＝R141 事实 88 既档「句柄登记体 FUN_6f775f90」命中**（全形＋全局 B＋call 0x6f7765a0＋stpl.h 0xad7/0xad8 全在档）＝零重证引用＋caller 链闭环登记面；0x6f776960/0x6f7769c0＝零他源＝本刀新档。
+- 定谳（e0302.md 事实 98）：①**句柄登记体 caller 链闭环＝0x6f775f90→第四实例槽分配体 0x6f7765a0→NameHash 族链（R147–R150）接通**（caller 恰 1＝0x6f774d91∈render 顶层注册体 R141 既档 extent 零漂移复钉·早退站 0x6f774d89 ret 4 对合；全站对合＝Storm!590/全局 B/记录 {键,+0x14 名串 stpl.h 0xad7/0xad8}/TRef 0x6f04f200）。②CONT-b 0x6f776960（32/83B ret 0x10 四栈参版·normalize caller 侧）＋CONT-c 0x6f7769c0（38/94B ret 0xc·normalize 内联 0x6f120694 站）＝**两死码候选本刀新档**（E8/E9/imm32/abs 四通道全零·与活体同构＝模板死码变体带扩谱）。③**全局 B 0x6fbee5d8 业务身份勘正候选补强＝stpl.h 名哈希容器单例（第四实例）**＝imm32 text 站谱恰 6＝{0x6f018261 早期带·0x6f774db3∈注册体·0x6f775c52∈前置哨兵体·0x6f775fa7∈句柄登记体·0x6f94d284/0x6f94d28f thunk 区两站}＝**R141 沿留②「全局 A/B 双管理器身份」B 半边闭合**（A 0x6fbee5d4 半边仍沿留）。④0x6f120688＝FF25 直槽 jmp [IAT 0x6f94e6b8]＝**Storm.dll!Ordinal_507**（导入表机器解析·分配形·509/590 同带既档 join）。
+- 验证结果（实际输出）：probe_render_mtx25_ev.py `PASS 43 / FAIL 0 / total 43`·--write 双跑同哈希 `8b80ac8ba0bc3ae1ea65879384d54914c4db9925ee4a9616d372e783c5da8c6b`（摘要 654B 纯 LF）·--check `summary_hash_check: PASS`；自检红一轮 1 笔＝占位清理误钉（0x6f774d89＝R141 既档早退 ret 4 站·机器读数修正）钉值零改动；MTX24 复核 `PASS 61 / FAIL 0`＋MTX23 `30/30`＋MTX22 `64/64`＋MTX21 `55/55`＋MTX20 `44/44`＋MTX19 `87/87`＋MTX18 `126/126`＋MTX17 `220/220` 零漂移；全量未跑（多窗口令·零 crates）。
+- 沿留移交（R152 起）：①R143 沿留①原样②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④**全局 A 0x6fbee5d4 半边身份＝按需**（B 半边本刀闭）⑤两死码候选间接 vt 引用判别＝运行期他机窗⑥R141 沿留②勘正候选裁定＝归属窗⑦帧带体＝E-0282 域原样。
+- 登记面：e0302.md（增补·事实 98）＋台账 R151 节＋tr-render.md 前沿行（R151 置顶·R150 降前序）＋probe_render_mtx25_ev.py/summaries/render-mtx25-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon14/build_blobs9）不入仓。

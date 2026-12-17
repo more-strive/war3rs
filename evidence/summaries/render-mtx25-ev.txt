@@ -1,0 +1,9 @@
+RENDER-MTX25-EV zero-bridge probe (worldrender ledger w44 round 151, MTX17 relay-8)
+S0 sha gates: DLL/EXE ok
+S1 census: handlereg E8x1@6f774d91 (R141 orch archived) / wrapb+wrapc four-channel zero = dead-code candidates / glob B refs six sites pinned
+S2 handlereg body re-pin: 42 ins [0x6f775f90,0x6f775ff9) 105B bare ret (R141 fact88)
+S3 wrapb: 32 ins [0x6f776960,0x6f7769b3) 83B ret0x10 dead-code candidate
+S4 wrapc: 38 ins [0x6f7769c0,0x6f776a1e) 94B ret0xc dead-code candidate (inline ord590)
+S5 0x6f120688 = FF25 jmp [0x6f94e6b8] = Storm.dll!Ordinal_507 (import-parsed)
+S6 orch 0x6f774d40 38/97B re-pin (R141 archived)
+checks passed: 43 / failed: 0
