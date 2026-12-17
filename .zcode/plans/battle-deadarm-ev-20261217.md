@@ -57,3 +57,15 @@ DotA 样本两条写码链（`dota_firstattack`／`dota_lane_spawn_e0328`）死�
 **验证（实际输出）**＝`python -I evidence/parsers/probe_battle_deadvt_ev.py --write` → EXIT=0，`TOTAL 15 checks: 15 PASS / 0 FAIL`（首跑即绿·标定由 recon7–9 三轮迭代＝初扫 BCD PMD 负值门缺陷与短表噪讯两轮收紧）；`--write` 双跑字节一致；`--check` → `CHECK SAME sha256=dc22c5268e3d1d8fc81c779bc0fb8ba17977ceeb0e5f2e8eb77d1ac7c5107c4a`（1,863B 纯 LF）。纯取证零 crates；全量未跑〔多窗口令〕；零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 REA job。
 
 **沿留移交（R446 起）**＝R444 沿留③（他机）④⑤（按需）原样＝无自任接续件＝本刀落库即收班。
+
+## 末次续棒刀 R447（BATTLE-DEADTAILS-EV，调度末次续棒令接续）
+
+**目标**＝R445 沿留顺延（第①件＝R444 沿留③他机件不自取）→取④⑤＝GetKillingUnit 链尾两深体（wrap `0x6f2651d0`＋SEH 解析 `0x6f1d0a10`）体级＝链尾面全闭。
+
+**查库对账**＝fetch 后班中两笔先落（DOTA-SPECEFF6-W 占 **R446**＋DOTA-TAVERN-MENU-RETURN-W·零交集）→台账末节现读 R446→取号 **R447**；HEAD 后又前移至 `888807b4`（FONT-EV8·font 面零交集·三 blob 自该真身重建）；两址全库零体级在档（E-0263 §5 只到引用级）＝空洞补证；不触 e0310（归 SPECEFF6 窗）。
+
+**定谳**＝①wrap `0x6f2651d0` 322B/103 条 ret 8 双出口＝null→0／tag 链→'agl+' 门→+0x20 门→查重桶（C+0x1c8 掩码=-1 短路·命中反查 disp32 -0xbffffc 形→已注册早退·语义候选登记观察）→注册主路＝**新句柄 H=C[+0x198]+0x100000**（空闲链臂 aca0→S1）／池复用臂→注册记录 N2=`0x6f269320` {0=id,+0x18=H,+0x1c=id}→**`0x6f039050`(ecx=P·栈 {0x80267,C})＝句柄注册事件键 0x80267 fire（在库首钉）**→返 eax=H·S1[0]++/S1+8=V；②SEH 解析 `0x6f1d0a10` 310B/112 条（静态转录·SEH 体惯例）＝S==0→0→`0x6f268380`+`0x6f1d4be0` 链→tag 重解析→引用计数节点（killer 对座 +0x2c/+0x30 落点·R444 对合）；③V-A–V-D 执行向量（uc·替身钩）：null→0／有效→H=0x100000＋fire 捕获＋两结构全字段／池臂→H=0x100007＋表槽终值 1。**消费语义收口＝GetKillingUnit 全链零在档体全闭；产品 harness 消费面=返 killer 句柄（R444 契约不变）**。
+
+**验证（实际输出）**＝`python -I evidence/parsers/probe_battle_deadtails_ev.py --write` → EXIT=0，`TOTAL 33 checks: 33 PASS / 0 FAIL`；双跑字节一致；`--check` → `CHECK SAME sha256=8b8ddd1b22994cd02323b38f809aa912ddd9e2f308527230676d7ae8f35f7852`（2,829B 纯 LF）。自检红两轮 3 笔全自身检查式/合成式缺陷（Q2 卸装站址／V-B 查重桶空读→掩码=-1 配置／V-D 表基混 dedup disp 形＋wrap 两结构分工修正）逐笔修正＝钉值零改动。纯取证零 crates；全量未跑〔多窗口令〕；零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 REA job。
+
+**沿留移交（R448 起）**＝R444 沿留③（他机）原样＋本刀新沿留＝新 callee 7 体（0x6f26aca0/0x6f0e6830/0x6f269320/0x6f039050/0x6f0380b0/0x6f268380/0x6f1d4be0）体级＝按需＝**无自任接续件＝本刀落库即收班（末次续棒）**。

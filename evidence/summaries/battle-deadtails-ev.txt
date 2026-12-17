@@ -1,0 +1,42 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] Q.extent.6f1d0a10  [0x6f1d0a10,0x6f1d0b46) 310B/112条 sha=820bcd05e4d1a27c…
+  slot5 SEH parse 0x6f1d0a10: [0x6f1d0a10,0x6f1d0b46) 310B/112条 sha=820bcd05e4d1a27c…
+[PASS] Q.extent.6f2651d0  [0x6f2651d0,0x6f265312) 322B/103条 sha=4d67078aa0e50778…
+  wrap 0x6f2651d0: [0x6f2651d0,0x6f265312) 322B/103条 sha=4d67078aa0e50778…
+[PASS] Q1.null.gate  P==0→0x6f265307 尾段
+[PASS] Q1.null.ret  尾段 xor eax,eax＝null/无效返 0
+[PASS] Q1.tag.chain  {tag=[P+0xc],id=[P+0x10]}→0x6f037350
+[PASS] Q1.agl.gate  'agl+' 门
+[PASS] Q1.valid.gate  [obj+0x20]==0 有效性门
+[PASS] Q1.dedup.bucket  查重桶＝C+0x1c8 掩码／C+0x1c0 数组基
+[PASS] Q1.dedup.idxtab  命中反查 C+0x19c 索引表（disp32 -0xbffffc 形·登记观察）==P
+[PASS] Q1.newhandle  新句柄 H=C[+0x198]+0x100000（C+0x188==0 空闲链臂）
+[PASS] Q1.poolarm  池复用臂＝C+0x18c 池数组·C+0x188 计数尾取
+[PASS] Q1.node.fill  N[0]=id／N+0x18=H／N+0x1c=id
+[PASS] Q1.fire80267  句柄注册事件键 0x80267 fire（0x6f039050·ecx=P·栈 {0x80267,C}）
+[PASS] Q1.ret.H  返 eax=H·ret 8
+[PASS] Q1.node.refcnt  N[0]++（节点引用）·N+8=V（arg2 落节点）
+[PASS] Q1.earlyexit  已注册早退 0x6f265309（eax=idx@0x6f265247·语义候选登记观察）
+[PASS] Q2.seh.scope  SEH 装设 scope 0x6f8beb99／cookie 0x6fb6a774
+[PASS] Q2.null.gate  S==0→返 0
+[PASS] Q2.session.chain  0x6f268380(SS,S)→0x6f1d4be0(&local) 包装节点
+[PASS] Q2.tag.reparse  {tag=[edi+0xc],id=[edi+0x10]}→tag 体→'agl+' 门
+[PASS] Q2.valid.gate  [obj+0x20]==0 有效性门
+[PASS] Q2.ref.inc  obj+4 引用计数 ++
+[PASS] Q2.ret.node  返回 [ebp-0x1c]=事件对象节点（killer 对座 +0x2c/+0x30 落此节点）
+[PASS] Q2.ref.teardown  三支引用卸装（计数零→vtable[0] 析构·站 0x6f1d0af8/0x6f1d0b16）
+  SEH 体按静态转录惯例（ShowUnit 未决① 同例）零 uc 执行向量
+
+== V 执行向量（uc_emu32·wrap 无 SEH） ==
+[PASS] V-A.null  →0 fire=0
+[PASS] V-B.hit.H  H=0x100000（期望 C[+0x198]+0x100000）
+[PASS] V-B.fire  0x80267 fire 站 [('0x80267', '0x10000000')]
+[PASS] V-B.rec.fields  N2+0x18=0x100000(=H) N2+0x1c=0x22(=id)
+[PASS] V-B.s1.fields  S1[0]=1(aca0 初值 0+inc) S1+8=0x77(=arg2)
+[PASS] V-B.handles  aca0=1 80b0=1(arg=P)
+[PASS] V-C.gate  →0 fire=0
+[PASS] V-D.pool  H=0x100007 表槽终值=1（清位后 S1[0]++）fire=1
+
+TOTAL 33 checks: 33 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-DEADTAILS-EV（battle 台账 R447）＝R444 沿留④⑤ GetKillingUnit 链尾两深体体级（wrap 0x6f2651d0 322B 全形＋SEH 解析 0x6f1d0a10 310B 静态转录）＝句柄注册事件键 0x80267 首钉。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
