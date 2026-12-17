@@ -254,6 +254,7 @@ fn face_of(units: &[(u32, [u8; 4], f32, f32, f32)]) -> ScriptUnitsFace {
                 handle: 0x100000 + entity as i32,
                 obj_id,
                 owner: 0,
+                team_color: None,
                 x,
                 y,
                 face,

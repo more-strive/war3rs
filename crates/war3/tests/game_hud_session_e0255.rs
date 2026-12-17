@@ -370,6 +370,7 @@ fn world_frame_projects_selection_without_interrupting_resources() {
         handle: 1010,
         obj_id: *b"u001",
         owner: 0,
+        team_color: None,
         x: 24.0,
         y: -8.0,
         face: 90.0,

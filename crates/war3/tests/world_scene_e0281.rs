@@ -239,6 +239,7 @@ fn script_unit_full_flow_with_terrain_z() {
             handle: 0x100007,
             obj_id: *b"hfoo",
             owner: 0,
+            team_color: None,
             x: -9088.0,
             y: -4160.0,
             face: 270.0,

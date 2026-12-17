@@ -2187,6 +2187,7 @@ fn c9_pose_layer_follows_scene_units() {
             handle,
             obj_id: *b"hfoo",
             owner: 0,
+            team_color: None,
             x: -9088.0,
             y: -4160.0,
             face: 270.0,

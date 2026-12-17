@@ -85,9 +85,10 @@ pub struct SceneInstance {
     pub visible: bool,
     /// 脚本单位现行位（度域原值承载——E-0253 U-D3 读面；非脚本=None）。
     pub script_pose: Option<ScriptPose>,
-    /// 逐实例队色下标（per-instance owner 施加——R316 OWNERTEAM-W：owner 玩家
-    /// 槽经 `team_color_index` no-game 臂解析；doo=None〔全局默认面〕；owner
-    /// 越建模集=None〔审计 `unit_team_unmodeled`，网格走全局默认面〕）。
+    /// 逐实例队色下标（脚本单位=显式 `SetUnitColor` 颜色优先（E-0318 U6），
+    /// 缺席沿 owner 玩家槽 `team_color_index` no-game 臂推导（R316
+    /// OWNERTEAM-W）；doo=None〔全局默认面〕；越建模集=None〔审计
+    /// `unit_team_unmodeled`，网格走全局默认面〕）。
     pub team: Option<u32>,
 }
 
@@ -214,7 +215,7 @@ pub struct WorldScene {
     instances: Vec<SceneInstance>,
     instance_index: HashMap<EntityId, usize>,
     /// 单位模型解析快照（装配期物化——update 时点无带存续；E-0281）。
-    unit_models: HashMap<[u8; 4], UnitModelPath>,
+    unit_models: HashMap<[u8; 4], (UnitModelPath, f32)>,
     /// 单位放置 z 地形采样模型（None=单位变换未建；E-0249 面②）。
     terrain_z: Option<TerrainZModel>,
     audit: SceneAudit,
@@ -476,7 +477,7 @@ impl WorldScene {
     /// 模型装载走 `read`（同一读档闭包面——覆盖序由调用方承载）。放置变换
     /// =E-0264 vt+0xe0 机械：z=地形采样（[`TerrainZModel`]——缺席=变换未建
     /// [`SceneAudit::unit_no_terrain_z`] 不绘制）、朝向=度域×π/180
-    /// （E-0229 事实E-2 整值支）、缩放=1。面中缺席=移除（removed 旗口径）。
+    /// （E-0229 事实E-2 整值支）、缩放取 UnitUI。面中缺席=移除（removed 旗口径）。
     pub fn update_script_units(
         &mut self,
         face: &ScriptUnitsFace,
@@ -486,6 +487,7 @@ impl WorldScene {
         let mut seen = std::collections::HashSet::new();
         for unit in &face.units {
             seen.insert(unit.entity);
+            let team_index = Self::script_unit_team_index(unit.owner, unit.team_color);
             match self.instance_index.get(&unit.entity) {
                 Some(&i) => {
                     let pose = ScriptPose {
@@ -499,16 +501,22 @@ impl WorldScene {
                         }
                         // 位姿变化才重算变换（地形 z 静态——幂等帧零审计噪声）。
                         self.instances[i].transform =
-                            self.unit_transform(unit.x, unit.y, unit.face);
+                            self.unit_transform(&unit.obj_id, unit.x, unit.y, unit.face);
                         self.instances[i].script_pose = Some(pose);
+                    }
+                    if self.instances[i].team != team_index {
+                        let team = self.script_unit_team(team_index);
+                        self.instances[i].model =
+                            self.script_unit_model(&unit.obj_id, team, &mut read);
+                        self.instances[i].team = team_index;
                     }
                 }
                 None => {
                     diff.added += 1;
                     self.audit.script_unit_domain += 1;
-                    let team = self.script_unit_team(unit.owner);
-                    let model = self.script_unit_model(&unit.obj_id, team.clone(), &mut read);
-                    let transform = self.unit_transform(unit.x, unit.y, unit.face);
+                    let team = self.script_unit_team(team_index);
+                    let model = self.script_unit_model(&unit.obj_id, team, &mut read);
+                    let transform = self.unit_transform(&unit.obj_id, unit.x, unit.y, unit.face);
                     self.push_instance(SceneInstance {
                         entity: unit.entity,
                         obj_id: unit.obj_id,
@@ -521,7 +529,7 @@ impl WorldScene {
                             y: unit.y,
                             face: unit.face,
                         }),
-                        team: team.as_ref().map(|t| t.index),
+                        team: team_index,
                     });
                 }
             }
@@ -539,7 +547,7 @@ impl WorldScene {
         diff
     }
 
-    /// owner 玩家槽→逐实例队色输入（R316 OWNERTEAM-W；e0264 增补④消费）。
+    /// 显式单位色优先，否则沿 owner 玩家槽推导（E-0318 U6、E-0264 增补④）。
     ///
     /// 解析＝[`crate::render::team_colors::player_index::team_color_index`]
     /// （`FUN_6f324c90` 转录）**no-game 臂**：槽记录缺→槽本身→mod 族计数
@@ -550,16 +558,17 @@ impl WorldScene {
     /// 沿留行）。负槽=不在建模集→[`SceneAudit::unit_team_unmodeled`]＋全局
     /// 默认面（12=中性被动声明形，R286）；越谱下标（`owner_team_input`
     /// None）同审计面。
-    fn script_unit_team(
-        &mut self,
-        owner: i32,
-    ) -> Option<crate::render::model3d::TeamColorMeshInput> {
-        if owner < 0 {
-            self.audit.unit_team_unmodeled += 1;
-            return None;
+    fn script_unit_team_index(owner: i32, color: Option<i32>) -> Option<u32> {
+        let family_count = crate::render::team_colors::TEAM_COLOR_COUNT as u32;
+        if let Some(index) = color
+            .and_then(|value| u32::try_from(value).ok())
+            .filter(|&index| index < family_count)
+        {
+            return Some(index);
         }
+        let owner = u32::try_from(owner).ok()?;
         let env = crate::render::team_colors::player_index::ColorIndexEnv {
-            family_count: crate::render::team_colors::TEAM_COLOR_COUNT as u32,
+            family_count,
             teamcolor_panel_current: 0,
             domain_self: 0,
             domain_ally_of_local: 0,
@@ -567,8 +576,16 @@ impl WorldScene {
             domain_other: 0,
             game: None,
         };
-        let idx = crate::render::team_colors::player_index::team_color_index(owner as u32, &env);
-        match crate::render::entity_render::owner_team_input(idx) {
+        Some(crate::render::team_colors::player_index::team_color_index(
+            owner, &env,
+        ))
+    }
+
+    fn script_unit_team(
+        &mut self,
+        index: Option<u32>,
+    ) -> Option<crate::render::model3d::TeamColorMeshInput> {
+        match index.and_then(crate::render::entity_render::owner_team_input) {
             Some(t) => {
                 self.audit.unit_team_baked += 1;
                 Some(t)
@@ -590,21 +607,14 @@ impl WorldScene {
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> Option<usize> {
         match self.unit_models.get(obj_id) {
-            Some(UnitModelPath::Resolved { mpq_path, .. }) => {
+            Some((UnitModelPath::Resolved { mpq_path, .. }, _)) => {
                 let team = match team {
                     Some(t) => Some(t),
                     None => self.team_input.clone(),
                 };
                 Some(self.ensure_model(mpq_path.clone(), None, team, read))
             }
-            Some(UnitModelPath::FileVerFlagsVariant { .. })
-            | Some(UnitModelPath::EmptyFile)
-            | Some(UnitModelPath::NoRow)
-            | Some(UnitModelPath::NoFileColumn) => {
-                self.audit.no_row_or_file += 1;
-                None
-            }
-            None => {
+            _ => {
                 self.audit.no_row_or_file += 1;
                 None
             }
@@ -612,7 +622,13 @@ impl WorldScene {
     }
 
     /// 脚本单位放置变换（E-0264 vt+0xe0：z=地形采样+度域朝向归一）。
-    fn unit_transform(&mut self, x: f32, y: f32, face_deg: f32) -> Option<ModelTransform> {
+    fn unit_transform(
+        &mut self,
+        obj_id: &[u8; 4],
+        x: f32,
+        y: f32,
+        face_deg: f32,
+    ) -> Option<ModelTransform> {
         let z = match &self.terrain_z {
             Some(t) => t.sample(x, y),
             None => {
@@ -623,10 +639,14 @@ impl WorldScene {
         // E-0229 事实E-2（FUN_6f757030 整值支）：度×DAT_6fb6a714
         // （0x3c8efa35=π/180 f32）归一弧度。
         const DEG_TO_RAD: f32 = 0.017_453_292;
+        let scale = self
+            .unit_models
+            .get(obj_id)
+            .map_or(1.0, |(_, scale)| *scale);
         Some(ModelTransform {
             translation: [x, y, z],
             rotation_z: face_deg * DEG_TO_RAD,
-            scale: [1.0, 1.0, 1.0],
+            scale: [scale; 3],
         })
     }
 
@@ -712,7 +732,7 @@ impl WorldScene {
 }
 /// 单位模型解析快照（UnitUI 全带物化——`update_script_units` 时点无带
 /// 存续；836 行级小量，行序=row_keys 哈希迭代非确定→快照值序无关）。
-fn unit_model_snapshot(table: &UnitModelTable<'_>) -> HashMap<[u8; 4], UnitModelPath> {
+fn unit_model_snapshot(table: &UnitModelTable<'_>) -> HashMap<[u8; 4], (UnitModelPath, f32)> {
     let band = table.band();
     band.row_keys()
         .filter_map(|k| {
@@ -721,7 +741,10 @@ fn unit_model_snapshot(table: &UnitModelTable<'_>) -> HashMap<[u8; 4], UnitModel
                 return None;
             }
             id.copy_from_slice(k);
-            Some((id, table.resolve(&id)))
+            Some((
+                id,
+                (table.resolve(&id), table.model_scale(&id).unwrap_or(1.0)),
+            ))
         })
         .collect()
 }

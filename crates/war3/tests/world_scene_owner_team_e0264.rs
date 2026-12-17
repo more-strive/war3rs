@@ -175,6 +175,7 @@ fn script_units_per_owner_team_mesh_split_share_and_fallback() {
         handle: 0x100000 + entity as i32,
         obj_id: *b"hfoo",
         owner,
+        team_color: None,
         x: -9088.0,
         y: -4160.0,
         face: 270.0,

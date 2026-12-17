@@ -459,6 +459,14 @@ impl<'a> UnitModelTable<'a> {
     pub fn file_base(&self, obj_id: &[u8; 4]) -> Option<String> {
         cell_str(self.band, obj_id, FILE_COLUMN)
     }
+
+    /// UnitUI model-space scale (E-0323 B).
+    pub(crate) fn model_scale(&self, obj_id: &[u8; 4]) -> Option<f32> {
+        let value = cell_str(self.band, obj_id, b"modelScale")?
+            .parse::<f32>()
+            .ok()?;
+        (value.is_finite() && value > 0.0).then_some(value)
+    }
 }
 
 #[cfg(test)]

@@ -317,3 +317,62 @@ main 后零帧与开走时门后 8 帧（帧时间戳 25…200ms，游戏毫秒�
 - 本记录（第四刀）追加；用户裁决走方案一（最合规）：写消费注记＋提请取证窗裁定，严格分窗，裁定前不落码、不去 ignore。
 - 第四刀文档登记（方案一交付）：`docs/evidence/e0328.md` 追加缺口 C 取证闭合注记（写方/极性/初值/置位向量＋提请裁定）；`docs/evidence/e0278.md` 追加 FUN_6f6608c0 item 实体身份复核提请裁定注记；`docs/tracks/tr-battle.md` 待取证行挂号⑥；`docs/DOTA_STATUS.md` §3 两行＋§8 更新。均为追加/原位注记，未改证据原文、未改索引行、未改 crates。
 - 零 crates 改动、零 REA job、零新 E-ID、零测试（无触及面）；全量未跑（多窗口令）。`.local/dis_sel.py` 等静态分析脚本为工作件，不入仓。
+
+
+---
+
+# 第五刀（2026-12-17 续棒）：酒馆模型外观＝UnitUI modelScale＋SetUnitColor 显式队色场景承载
+
+## 目标
+
+承接用户令「酒馆显示的还是不对，这个还没有改完」：DotA 真图菜单 Play 后十二座酒馆的绘制变换缩放与队色按证据承载（E-0323 增补 OPENING-A 事实 B：`Units\UnitUI.slk` 行级 `modelScale=0.7`＋十二处 `SetUnitColor` 队色表）。契约 brief＝`.zcode/plans/dota-tavern-appearance-20261217.md`（场景变换读 modelScale 缺列/非法沿用单位缩放；队色用脚本已记录有效色、下标缺席沿 owner 推导；改色复用模型缓存不改变单位归属）。
+
+## 对账
+
+- 开工 `git fetch`：HEAD＝e55f6a04（origin/main＝3d6bc1cd；本地领先四笔＝空选三笔＋第四刀）。落库前重 fetch 另行核。
+- 外观刀在途稿消化（前棒盘面稿逐件核接）：产品四件（`world_build.rs`／`entity_model_source.rs`／`world_scene.rs`／`world_state.rs`）与触及五测试件（各补 `team_color: None` 字段初始化）主体已在稿；本窗接手补＝rustfmt 四件归一（含 `world_build.rs` cover_index 闭包——空选刀已落库行顺带归一）＋`SceneInstance.team` 字段注记补正（显式色优先新承载）＋验证与文书。
+- **陈旧基伪影处置**：`.zcode/plans/dota-tavern-w-20261217.md` 盘面＝第四刀提交前旧稿（BLOBFILE 提交不回写工作树·HEAD＝e55f6a04 定稿「方案一」文案），已 `git checkout --` 恢复自 HEAD 后追记本刀；audio-tail75 三件 `??` 残影（4864c0ed 已落库同文件）零触碰。
+- ListSessions：酒馆域唯一 idle 窗（昨夜），无活跃同域窗。
+- 本刀零 REA 零启动；DotA 样本哈希门由真图测试自证（f7bbaad8…140c 实跑过）。
+
+## 证据 ID
+
+- E-0323 增补 OPENING-A 事实 B：12 类型＋占位 `file`＝`buildings\other\Tavern\Tavern`、`modelScale=0.7`、十二处 `SetUnitColor` 队色表（1/6/0/9/10/11×两列）。
+- E-0318 U6：`SetUnitColor 0x6f1f7410`（vt+0x64→0x6f6a1200→尾跳 0x6f3599b0）；产品臂 `unit_attrs::appearance::set_unit_color`→`UnitAttrRecord.team_color` 既档。
+- E-0264 增补④：owner→队色 `team_color_index` no-game 臂推导（本刀降为兜底路径，语义维持）。
+
+## 资源/REA 依赖
+
+零 REA job、零运行期、零 War3.exe 启动或 attach、零视觉判读。测试输入＝安装根 Game.dll＋四 MPQ＋DotA 样本（哈希门；语料缺席 skip）。
+
+## 实现范围
+
+- `render/entity_model_source.rs`：`UnitModelTable::model_scale`（UnitUI 行级 `modelScale`；缺列/解析失败/非有限/非正＝None→沿用单位缩放 1.0）。
+- `world_state.rs`：`ScriptUnitFace.team_color`（单位属性记录投影，E-0318 U6）。
+- `render/world_scene.rs`：`unit_models` 快照携带 `(UnitModelPath, modelScale)`；`unit_transform` 缩放＝`[scale;3]`（缺席 1.0）；`script_unit_team_index(owner, color)` 显式色优先（u32 化＋族计数 16 越谱滤）→owner 推导兜底（E-0264 增补④语义维持）；既有实例改色＝`script_unit_model` 换队色变体（ModelKey〔路径×队色〕缓存复用）且位姿不动；`team` 字段注记补正。
+- 测试：`game_client` bin `dota_menu_play_submits_twelve_taverns_to_the_scene` 扩断言（缩放 [0.7;3]＋队色逐位＝脚本表＋改色 Some(9) 换变体 moved=0）；触及五测试件补 `team_color: None` 初始化。
+- 零地图硬编码、零全局放开：队色全部来自脚本 `SetUnitColor` 运行期记录。
+
+## 读数
+
+真图启动件（菜单 Play 交接、帧推进同前刀）：十二座酒馆全部入绘制清单且视锥内、`transform.scale=[0.7;3]`、队色 {x∈{-7360,-7168}}×y∈{6464,6784,7104}→{1,6,0}、{x∈{-6848,-6656}}→{9,10,11} 与 E-0323 B 表逐位一致；改色 Some(9)→换模型变体、`diff.moved=0`、位姿不变。
+
+## 未决项
+
+1. 窗口像素整幅对拍（契约验收明列）＝真机/他机面。
+2. 模型 TeamGlow/动画序列承载面未取（本刀只承载缩放＋队色）。
+3. 第四刀沿留（可选旗承载域裁定）原样；E-0318 关系色域链运行期沿留原样。
+
+## 验证结果
+
+主目录、`TMP`/`TEMP` 指项目子目录；主树含他窗在途件零交集。
+
+- `cargo check -p war3`：EXIT=0（注记补正前后两轮）。
+- 定向六目标全 EXIT=0：world_scene_e0249 5/0、world_scene_e0281 4/0、world_scene_owner_team_e0264 2/0、game_hud_session_e0255 7/0、battle_unit_anim_integrate_e0332 12/0、game_client bin 12/0（含酒馆真图件）＝合计 42/0。全量未跑（多窗口令）。
+- rustfmt 触及九件 `--edition 2021 --check`：CLEAN。
+
+## 账目
+
+- 产品四件＋触及五测试件＋本记录（HEAD 恢复后追加）＋外观契 brief 新件＋`docs/DOTA_STATUS.md`（§3 酒馆呈现行＋§8 核对记录）＋`docs/evidence/e0323.md`（消费注记八）＋`docs/evidence/e0318.md`（消费注记）＋`docs/evidence/e0264.md`（消费注记十二）。
+- EVIDENCE.md/TRACKS.md 索引 token、tr-* 前沿行、对局台账、e0323 事实 B 原文零触碰；audio-tail75 残影零触碰。
+- 工作件（文书脚本）留 `.local/dota-tavern-w/` 不入仓。

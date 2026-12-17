@@ -224,6 +224,8 @@ pub struct ScriptUnitFace {
     pub obj_id: [u8; 4],
     /// owner 玩家槽。
     pub owner: i32,
+    /// 显式 SetUnitColor 覆盖（E-0318 U6）。
+    pub team_color: Option<i32>,
     /// 世界坐标 x。
     pub x: f32,
     /// 世界坐标 y。
@@ -272,6 +274,10 @@ pub fn script_units_face(core: &TickExecCore) -> ScriptUnitsFace {
             handle: h,
             obj_id: rec.unit_id.to_be_bytes(),
             owner: rec.owner,
+            team_color: core
+                .unit_attrs()
+                .record(h)
+                .and_then(|attrs| attrs.team_color),
             x: p[0],
             y: p[1],
             face: rec.face,

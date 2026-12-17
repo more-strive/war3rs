@@ -1043,9 +1043,9 @@ mod tests {
         scene.update_script_units(&snapshot.script_units, |path| {
             launch.hud.read_texture_bytes(path)
         });
-        let mut positions: Vec<_> = scene
-            .draws()
-            .filter_map(|(model, transform)| {
+        let mut placements: Vec<_> = scene
+            .draw_instances()
+            .filter_map(|(instance, model, transform)| {
                 let path = &scene.models()[model].path;
                 path.eq_ignore_ascii_case(r"buildings\other\Tavern\Tavern.mdx")
                     .then(|| {
@@ -1057,24 +1057,33 @@ mod tests {
                             w > 0.0 && cx.abs() <= w && cy.abs() <= w && 0.0 <= cz && cz <= w,
                             "tavern origin {x},{y},{z} outside opening frustum: {clip:?}"
                         );
-                        [x as i32, y as i32]
+                        assert_eq!(transform.scale, [0.7; 3], "UnitUI modelScale");
+                        let team = scene.instances()[instance].team.expect("tavern color");
+                        (x as i32, y as i32, team)
                     })
             })
             .collect();
-        positions.sort_unstable();
+        placements.sort_unstable();
         let expected: Vec<_> = [-7360, -7168, -6848, -6656]
             .into_iter()
-            .flat_map(|x| [6464, 6784, 7104].map(|y| [x, y]))
+            .flat_map(|x| {
+                let colors = if x < -7000 { [1, 6, 0] } else { [9, 10, 11] };
+                [6464, 6784, 7104]
+                    .into_iter()
+                    .zip(colors)
+                    .map(move |(y, team)| (x, y, team))
+            })
             .collect();
         assert_eq!(
-            positions, expected,
-            "E-0323 OPENING-A B, actual drawable tavern placements"
+            placements, expected,
+            "E-0323 OPENING-A B, actual drawable tavern placements and team colors"
         );
 
         let cover_index = |list: &war3::render::frameui::DrawList| {
-            list.textures
-                .iter()
-                .position(|path| path.to_ascii_lowercase().ends_with("uitile-inventorycover.blp"))
+            list.textures.iter().position(|path| {
+                path.to_ascii_lowercase()
+                    .ends_with("uitile-inventorycover.blp")
+            })
         };
         assert!(snapshot.selection.is_empty(), "DotA opening selection");
         launch.hud.apply_world(&snapshot, None);
@@ -1106,5 +1115,21 @@ mod tests {
         launch.hud.apply_world(&snapshot, None);
         let (cleared, _) = launch.hud.first_frame();
         assert_eq!(cover_index(&cleared), Some(texture));
+
+        let mut recolored = snapshot.script_units.clone();
+        recolored
+            .units
+            .iter_mut()
+            .find(|unit| unit.entity == tavern.entity)
+            .unwrap()
+            .team_color = Some(9);
+        let instance = scene.instance_of(tavern.entity).unwrap();
+        let model_before = scene.instances()[instance].model.unwrap();
+        let diff =
+            scene.update_script_units(&recolored, |path| launch.hud.read_texture_bytes(path));
+        let recolored = &scene.instances()[instance];
+        assert_eq!(diff.moved, 0);
+        assert_eq!(recolored.team, Some(9));
+        assert_ne!(recolored.model, Some(model_before));
     }
 }
