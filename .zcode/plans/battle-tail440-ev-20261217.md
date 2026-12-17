@@ -61,3 +61,33 @@ R441 刀落库（09463f8e 已推）后，同域沿留①G1 余量八类可独立
 - 探针 `evidence/parsers/probe_battle_tail442_ev.py`：**180 PASS / 0 FAIL**；`--write` 双跑同哈希＋`--check` 复跑 `CHECK SAME`；摘要 `evidence/summaries/battle-tail442-ev.txt` 12,007B 纯 LF，sha256 `46305c487719061557a01697f9cdb2ace3bc5704c3eaf402aab267084cc68350`。
 - 自检红两轮 15→6 笔全自身 nbytes 配比缺陷（81/0＋disp8 全形=7／ucomiss＋disp32=7／push imm32=5／a1=5）逐笔真字节修正＝「自检红先核自己钉值」先例续证。
 - 全量未跑〔多窗口令〕；纯取证零 crates（cargo 门不适用）。
+
+## 接续刀节二：BATTLE-TAIL443-EV（battle 台账 R443，调度续棒令接续）
+
+### 目标
+
+调度续棒令接续：R442 落库后接续沿留第一未闭件。对账＝fetch 后 HEAD `94b9e2a8`（CASTSHOP 落库·零触碰三共享档）；台账真身（HEAD blob）末节现读 R442＝取号 **R443** 零撞号；ListSessions battle 面无同面在跑（TRIG idle／LANE unknown 在 DotA 写码域零交集）。面＝R442 沿留①（e0310.md 增补七沿留移交原文核实非悬空）＝vt+0x430 三挂 Buff 体＋vt+0x42c 逐类取值器本体。
+
+**增量归属裁定**：效果槽族仍属 E-0310 域（U-S20 表 2 语境·R440 起四刀同域）＝续写 e0310.md 增补八；续棒令模板句「增量一律写 e0213.md」按域归属勘正，在此注明。
+
+### 证据 ID 与资源/REA 依赖
+
+- 底座：E-0310 增补五/六/七（沿留链与勘正候选二/三/四/新②③④）；E-0310 增补三 Q3 表（17 代表类 vtable 地址）；E-0309（DataC/DataD 取值体）；E-0310（Unit_FindAbility·CanCommitEffect vt+0x394 定谳）。
+- 查库：11 体全库零在库体级转录＝空洞补证非重证。
+- 取证通道：零桥 capstone（零 REA job）；基点＝落位前一刻 HEAD 94b9e2a8。
+
+### 实现范围
+
+- **三挂 Buff 体体级**：AHtc 0x6f562000（307B/118 条 ret 4·DataC/DataD xor 取负减速＝Q3 表承载·ID 工厂 0x6f57b8f0·既有 vt+0x358／新造 vt+0x324+0x354）；AOws 0x6f561d10（258B/101 条·0x6f511f10·vt+0x360/0x358）；AUfn 0x6f561b30（229B/93 条·0x6f4b8db0·vt+0x360/0x35c）＝**四体四形槽位矩阵＝vt+0x354/358/35c/360 能力施加四连槽族**（与 R442 ablo_apply 同构双形对拍）。
+- **vt+0x42c 逐类取值器本体群**：微体六枚（ANfb=0x100／AUfn=0x200／AHtb=AHtc+AOws=0x8000 字节级同构／AUdc=AHhb=1 同构）＋AOcl xor 零＋Ablo 唯一非微体（bit20 门＋事件订阅 **0xd01c2 新事件码首钉**·0x6f043700 原语＋0x6fb593a0 表）。
+- **槽值表 16 类**＋vtable 短界观察（ANfb/AUdc/AEbl 部分槽位读 RTTI 类名串＝越界形态）＋AHbz vt+0x42c=CanCommitEffect 继承基类槽。
+- **新勘正候选⑤**：AUfn 0x40 参数被微体忽略＝实落 0x685690 第 4 参，dt 位掩码第 2 参＝vt+0x42c 返值 0x200（消费注记三勘正候选二续证）。
+- **caller 普查**：11 体全零直调站。
+- **账目**：e0310.md 增补八＋认领行；台账 R443 节；tr-battle 前沿行 R443 置顶；探针/摘要两新件；本任务记录接续刀节二。
+- 零 `crates/` 改动、零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+
+### 验证结果
+
+- 探针 `evidence/parsers/probe_battle_tail443_ev.py`：**121 PASS / 0 FAIL**；`--write` 双跑同哈希＋`--check` 复跑 `CHECK SAME`；摘要 `evidence/summaries/battle-tail443-ev.txt` 6,897B 纯 LF，sha256 `6b6c509000611d0142cb1a9f3f3a8a5b5e8191d53f2fc4661c59cead822a4381`。
+- 自检红一轮 2 笔全自身 nbytes 配比缺陷（push imm32=5 非 6·同坑三现）逐笔真字节修正。
+- 全量未跑〔多窗口令〕；纯取证零 crates（cargo 门不适用）。

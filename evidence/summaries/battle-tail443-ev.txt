@@ -1,0 +1,137 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] Q0.extent.6f4050e0  [0x6f4050e0,0x6f405104) 36B/10条
+[PASS] Q0.sha.6f4050e0  8b8a1740b2d0a5bf…
+[PASS] Q0.prev.6f4050e0  0xcc
+[PASS] Q0.retform.6f4050e0  ret
+  vt42c_Ablo 0x6f4050e0: [0x6f4050e0,0x6f405104) 36B/10条 ret sha=8b8a1740b2d0a5bf…
+[PASS] Q0.extent.6f4bf1d0  [0x6f4bf1d0,0x6f4bf1d3) 3B/2条
+[PASS] Q0.sha.6f4bf1d0  4bc724f3b1d0caf4…
+[PASS] Q0.prev.6f4bf1d0  0xcc
+[PASS] Q0.retform.6f4bf1d0  ret
+  vt42c_AOcl 0x6f4bf1d0: [0x6f4bf1d0,0x6f4bf1d3) 3B/2条 ret sha=4bc724f3b1d0caf4…
+[PASS] Q0.extent.6f561b30  [0x6f561b30,0x6f561c15) 229B/93条
+[PASS] Q0.sha.6f561b30  77e96fe2baba3220…
+[PASS] Q0.prev.6f561b30  0xcc
+[PASS] Q0.retform.6f561b30  ret 4
+  AUfn vt+0x430 0x6f561b30: [0x6f561b30,0x6f561c15) 229B/93条 ret 4 sha=77e96fe2baba3220…
+[PASS] Q0.extent.6f561d10  [0x6f561d10,0x6f561e12) 258B/101条
+[PASS] Q0.sha.6f561d10  6ddbeb414b9cbdb0…
+[PASS] Q0.prev.6f561d10  0xcc
+[PASS] Q0.retform.6f561d10  ret 4
+  AOws vt+0x430 0x6f561d10: [0x6f561d10,0x6f561e12) 258B/101条 ret 4 sha=6ddbeb414b9cbdb0…
+[PASS] Q0.extent.6f562000  [0x6f562000,0x6f562133) 307B/118条
+[PASS] Q0.sha.6f562000  8cc1d77c4add58b3…
+[PASS] Q0.prev.6f562000  0xcc
+[PASS] Q0.retform.6f562000  ret 4
+  AHtc vt+0x430 0x6f562000: [0x6f562000,0x6f562133) 307B/118条 ret 4 sha=8cc1d77c4add58b3…
+[PASS] Q0.extent.6f56d490  [0x6f56d490,0x6f56d496) 6B/2条
+[PASS] Q0.sha.6f56d490  25ff45d2bdbdad46…
+[PASS] Q0.prev.6f56d490  0xcc
+[PASS] Q0.retform.6f56d490  ret
+  vt42c_ANfb 0x6f56d490: [0x6f56d490,0x6f56d496) 6B/2条 ret sha=25ff45d2bdbdad46…
+[PASS] Q0.extent.6f56d4a0  [0x6f56d4a0,0x6f56d4a6) 6B/2条
+[PASS] Q0.sha.6f56d4a0  d0f2091217f5955a…
+[PASS] Q0.prev.6f56d4a0  0xcc
+[PASS] Q0.retform.6f56d4a0  ret
+  vt42c_AUfn 0x6f56d4a0: [0x6f56d4a0,0x6f56d4a6) 6B/2条 ret sha=d0f2091217f5955a…
+[PASS] Q0.extent.6f56d4b0  [0x6f56d4b0,0x6f56d4b6) 6B/2条
+[PASS] Q0.sha.6f56d4b0  5b5cbb49213cf955…
+[PASS] Q0.prev.6f56d4b0  0xcc
+[PASS] Q0.retform.6f56d4b0  ret
+  vt42c_AHtb 0x6f56d4b0: [0x6f56d4b0,0x6f56d4b6) 6B/2条 ret sha=5b5cbb49213cf955…
+[PASS] Q0.extent.6f56d4c0  [0x6f56d4c0,0x6f56d4c6) 6B/2条
+[PASS] Q0.sha.6f56d4c0  5b5cbb49213cf955…
+[PASS] Q0.prev.6f56d4c0  0xcc
+[PASS] Q0.retform.6f56d4c0  ret
+  vt42c_AHtcAOws 0x6f56d4c0: [0x6f56d4c0,0x6f56d4c6) 6B/2条 ret sha=5b5cbb49213cf955…
+[PASS] Q0.extent.6f5dc650  [0x6f5dc650,0x6f5dc656) 6B/2条
+[PASS] Q0.sha.6f5dc650  2db31f4e09597946…
+[PASS] Q0.prev.6f5dc650  0xcc
+[PASS] Q0.retform.6f5dc650  ret
+  vt42c_AUdc 0x6f5dc650: [0x6f5dc650,0x6f5dc656) 6B/2条 ret sha=2db31f4e09597946…
+[PASS] Q0.extent.6f5dc660  [0x6f5dc660,0x6f5dc666) 6B/2条
+[PASS] Q0.sha.6f5dc660  2db31f4e09597946…
+[PASS] Q0.prev.6f5dc660  0xcc
+[PASS] Q0.retform.6f5dc660  ret
+  vt42c_AHhb 0x6f5dc660: [0x6f5dc660,0x6f5dc666) 6B/2条 ret sha=2db31f4e09597946…
+[PASS] S.6f562000.6f562013  call 0x6f5e38f0 [e8d8180800]
+[PASS] S.6f562000.6f56205d  ucomiss xmm0, dword ptr [0x6fbb81d4] [0f2e05d481bb6f]
+[PASS] S.6f562000.6f562074  call 0x6f3cdc00 [e887bbe6ff]
+[PASS] S.6f562000.6f562082  call 0x6f3f74d0 [e84954e9ff]
+[PASS] S.6f562000.6f56208f  xor eax, 0x80000000 [3500000080]
+[PASS] S.6f562000.6f56209b  call 0x6f3f7530 [e89054e9ff]
+[PASS] S.6f562000.6f5620a9  xor eax, 0x80000000 [3500000080]
+[PASS] S.6f562000.6f5620b3  call 0x6f57b8f0 [e838980100]
+[PASS] S.6f562000.6f5620bb  call 0x6f46f440 [e880d3f0ff]
+[PASS] S.6f562000.6f5620d8  call dword ptr [edx + 0x358] [ff9258030000]
+[PASS] S.6f562000.6f5620e7  call 0x6f54fb00 [e814dafeff]
+[PASS] S.6f562000.6f56211c  call dword ptr [edx + 0x354] [ff9254030000]
+[PASS] S.6f562000.6f562125  call 0x6f46e090 [e866bff0ff]
+[PASS] S.6f561d10.6f561d91  call 0x6f511f10 [e87a01fbff]
+[PASS] S.6f561d10.6f561d99  call 0x6f46f440 [e8a2d6f0ff]
+[PASS] S.6f561d10.6f561dbf  call dword ptr [edx + 0x360] [ff9260030000]
+[PASS] S.6f561d10.6f561dce  call 0x6f483a10 [e83d1cf2ff]
+[PASS] S.6f561d10.6f561dfb  call dword ptr [edx + 0x358] [ff9258030000]
+[PASS] S.6f561d10.6f561e04  call 0x6f46e090 [e887c2f0ff]
+[PASS] S.6f561b30.6f561bae  call 0x6f4b8db0 [e8fd71f5ff]
+[PASS] S.6f561b30.6f561bb6  call 0x6f46f440 [e885d8f0ff]
+[PASS] S.6f561b30.6f561bce  call dword ptr [edx + 0x360] [ff9260030000]
+[PASS] S.6f561b30.6f561bdd  call 0x6f483890 [e8ae1cf2ff]
+[PASS] S.6f561b30.6f561bfe  call dword ptr [edx + 0x35c] [ff925c030000]
+[PASS] S.6f561b30.6f561c07  call 0x6f46e090 [e884c4f0ff]
+[PASS] S.6f4050e0.6f4050e0  test dword ptr [ecx + 0x20], 0x100000 [f7412000001000]
+[PASS] S.6f4050e0.6f4050ee  push 0xd01c2 [68c2010d00]
+[PASS] S.6f4050e0.6f4050f3  push 0x6fb593a0 [68a093b56f]
+[PASS] S.6f4050e0.6f4050f8  add ecx, 0x124 [81c124010000]
+[PASS] S.6f4050e0.6f4050fe  call 0x6f043700 [e8fde5c3ff]
+[PASS] Q4.micro.ANfb  mov eax,0x100; ret
+[PASS] Q4.micro.AUfn  mov eax,0x200; ret
+[PASS] Q4.micro.AHtb  mov eax,0x8000; ret
+[PASS] Q4.micro.AHtcAOws  mov eax,0x8000; ret
+[PASS] Q4.micro.AUdc  mov eax,0x1; ret
+[PASS] Q4.micro.AHhb  mov eax,0x1; ret
+[PASS] Q4.micro.AOcl  xor eax,eax; ret
+[PASS] Q4.twins.bytes  AHtb≡AHtc/AOws 微体·AUdc≡AHhb 微体（字节级同构）
+[PASS] Q5.vt42c.AHtb  0x6f56d4b0
+[PASS] Q5.vt42c.ANfb  0x6f56d490
+[PASS] Q5.vt42c.AUdc  0x6f5dc650
+[PASS] Q5.vt42c.AHtc  0x6f56d4c0
+[PASS] Q5.vt42c.AOws  0x6f56d4c0
+[PASS] Q5.vt42c.AUfn  0x6f56d4a0
+[PASS] Q5.vt42c.AOcl  0x6f4bf1d0
+[PASS] Q5.vt42c.Ablo  0x6f4050e0
+[PASS] Q5.vt42c.Aply  0x6f5c5770
+[PASS] Q5.vt42c.AHwe  0x6f038bb0
+[PASS] Q5.vt42c.AOsf  0x6f038ba0
+[PASS] Q5.vt42c.AOsh  0x6f4fc810
+[PASS] Q5.vt42c.AUcs  0x6f4fc6f0
+[PASS] Q5.vt42c.AHhb  0x6f5dc660
+[PASS] Q5.vt42c.AHbz  0x6f3dccc0
+[PASS] Q5.vt430.AHtc  0x6f562000
+[PASS] Q5.vt430.AOws  0x6f561d10
+[PASS] Q5.vt430.AUfn  0x6f561b30
+[PASS] Q5.vt430.AOcl  0x6f4d2b70
+[PASS] Q5.vt430.Ablo  0x6f4050c0
+[PASS] Q5.vt430.Aply  0x6f5c5750
+[PASS] Q5.vt430.AHwe  0x6f038ba0
+[PASS] Q5.vt430.AOsh  0x6f4ebaf0
+[PASS] Q5.vt430.AUcs  0x6f4a9210
+[PASS] Q5.short.ANfb430  0x73694d43='CMis'
+[PASS] Q5.short.AUdc430  0x69624143='CAbi'
+[PASS] Q5.short.AEbl42c  0x69624143='CAbi'
+  Q6 caller 普查（E8/E9 全 .text）：0x6f4050e0:0, 0x6f4bf1d0:0, 0x6f561b30:0, 0x6f561d10:0, 0x6f562000:0, 0x6f56d490:0, 0x6f56d4a0:0, 0x6f56d4b0:0, 0x6f56d4c0:0, 0x6f5dc650:0, 0x6f5dc660:0
+[PASS] Q6.zero.6f4050e0  0 站
+[PASS] Q6.zero.6f4bf1d0  0 站
+[PASS] Q6.zero.6f561b30  0 站
+[PASS] Q6.zero.6f561d10  0 站
+[PASS] Q6.zero.6f562000  0 站
+[PASS] Q6.zero.6f56d490  0 站
+[PASS] Q6.zero.6f56d4a0  0 站
+[PASS] Q6.zero.6f56d4b0  0 站
+[PASS] Q6.zero.6f56d4c0  0 站
+[PASS] Q6.zero.6f5dc650  0 站
+[PASS] Q6.zero.6f5dc660  0 站
+
+TOTAL 121 checks: 121 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-TAIL443-EV（battle 台账 R443）＝vt+0x430 三挂 Buff 体三体＋vt+0x42c 逐类取值器本体群＋槽值表 16 类＋四体四形槽位矩阵＋新勘正候选⑤。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach。
