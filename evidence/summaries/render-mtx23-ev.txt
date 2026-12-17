@@ -1,0 +1,6 @@
+RENDER-MTX23-EV zero-bridge probe (worldrender ledger w44 round 149, MTX17 relay-6)
+S0 sha gates: DLL/EXE ok
+S1 census: inc-rehash-trigger E8x1@6f1291be / E9 zero / imm32 zero
+S2 body: 53 ins [0x6f12abd0,0x6f12ac59) 137B ret4 = incremental rehash trigger (cap 0x1fff, budget 3/13, double formula mask*2+2)
+S3 caller container: slota2 [0x6f1291a0,0x6f12923c) 64 re-pin (insert-path check)
+checks passed: 30 / failed: 0

@@ -86,3 +86,14 @@
 - 验证结果（实际输出）：probe_render_mtx22_ev.py `PASS 64 / FAIL 0 / total 64`·--write 双跑同哈希 `f8ba46f65e226c3b26706ef45b9061f6628b99846c177de8b78f50d0a949a4e8`（摘要 523B 纯 LF）·--check `summary_hash_check: PASS`；自检红一轮 5 笔＝recon12 limit=256 截断假 extents（真实 507/478/510/478/415B 机器读数修正）钉值零改动；MTX21 复核 `PASS 55 / FAIL 0`＋MTX20 `44/44`＋MTX19 `87/87`＋MTX18 `126/126`＋MTX17 `220/220` 零漂移；全量未跑（多窗口令·零 crates）。
 - 沿留移交（R149 起）：①R143 沿留①原样（模型装载域窗/运行期他机窗）②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④0x6f12abd0 137B 体（rehash caller·按名缓存带）体级＝e0326 域候选按需⑤R141 沿留②原样⑥帧带体＝E-0282 域原样。
 - 登记面：e0302.md（增补·事实 95）＋台账 R148 节＋tr-render.md 前沿行（R148 置顶·R147 降前序）＋probe_render_mtx22_ev.py/summaries/render-mtx22-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon12/build_blobs6）不入仓。
+
+---
+
+# 续棒六节（R149·2026-12-17 调度续棒令六）
+
+- 基点：fetch 后 HEAD=origin/main=c2aad82d（menu 域一笔先落·三共享档 blob 全等零交集 diff 核）＝台账末节现读 R148＝取号 **R149** 零撞号；render 域无他窗；桥冷零 REA job 沿用。
+- 面：R148 沿留④（0x6f12abd0 体级·归属勘正候选）——查库零他源命中＝空洞成立。
+- 定谳（e0302.md 事实 96）：①**0x6f12abd0＝渐进式 rehash 触发器**＝53 条 137B ret 4＝(ecx=edx=容器·arg=桶下标)：掩码上限门 0x1fff（8192 桶上界·eax=0 拒扩）→预算扣减（[+0x10] >3 减 3 否则清 0）→空桶门→迁移环预算 inc >0xd（13）触发倍容 rehash（新桶数=掩码×2+2＝2^(k+1)-1 掩码形→[+0x10]=0→call 0x6f127c20 R148 rehash 体→eax=1）／否则渐进走链迁移（eax=0）；caller 恰 1＝0x6f1291be∈旗 0x20 槽分配体（插入路径渐进检查·R144 既档）＝**渐进式 rehash 哈希表业务链收官（Storm 风格 incremental rehash）**＝CModelNameHash×CAnimNameHash 同模板（插入 0x6f1291a0/0x6f778f90→渐进检查 0x6f12abd0→倍容/逐步迁移→查询桶查三实例）。②**域归属勘正候选成立＝0x6f12abd0 属 e0302 域**（NameHash 族模板共用 helper·调 CAnimNameHash rehash＋被 CModelNameHash 槽分配体调＝横跨两实例共用）＝R148「e0326 域候选」措辞勘正（e0326 域＝0x6f12b630 系按名缓存条目机制本体）。常量钉＝掩码上限 0x1fff·预算扣减 3·渐进触发阈 0xd·倍容公式新桶数=掩码×2+2。
+- 验证结果（实际输出）：probe_render_mtx23_ev.py `PASS 30 / FAIL 0 / total 30`·--write 双跑同哈希 `990c0aee8927942783893da6720ee35c265d35ce6ff8690b9f35455264238a3a`（摘要 418B 纯 LF）·--check `summary_hash_check: PASS`·首跑零红；MTX22 复核 `PASS 64 / FAIL 0`＋MTX21 `55/55`＋MTX20 `44/44`＋MTX19 `87/87`＋MTX18 `126/126`＋MTX17 `220/220` 零漂移；全量未跑（多窗口令·零 crates）。
+- 沿留移交（R150 起）：①R143 沿留①原样②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④CAnimNameHash 侧渐进触发器同构实例（0x6f77xxxx 区·0x6f778f90 槽分配体内调用站）＝按需⑤0x6f127c20 体第三 caller 面＝运行期他机窗⑥帧带体＝E-0282 域原样。
+- 登记面：e0302.md（增补·事实 96）＋台账 R149 节＋tr-render.md 前沿行（R149 置顶·R148 降前序）＋probe_render_mtx23_ev.py/summaries/render-mtx23-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon13/build_blobs7）不入仓。
