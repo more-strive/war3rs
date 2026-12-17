@@ -31,3 +31,14 @@
 
 ## 实现范围
 纯取证零码：docs/evidence/e0302.md 增补（事实 90）＋台账 R143 节＋tr-render.md 前沿行（R143 置顶·R142 降前序）＋探针/摘要两新件＋本任务记录。EVIDENCE.md/TRACKS.md 索引 token 零触碰；crates/ 零触碰；他窗在途件（battle 台账/tr-battle 盘面 M 伪影、audio-tail76/battle-settledeep/menu-measure 未跟踪件、camstate/key_scroll.rs 未跟踪件）零触碰零代修零卷入。工作件留 .local/render-mtx17-ev/（recon1–5/build_blobs）不入仓。
+
+---
+
+# 续棒节（R144·2026-12-17 调度续棒令）
+
+- 基点：fetch 后 HEAD=origin/main=5b3a340b（班中 ca263ae1 MENU-MEASURE-EV menu R446／5b3a340b CAM-KEYSCROLL-W battle 接线先落·与我三共享档零交集 diff 逐档核）＝台账末节现读 R143＝取号 **R144** 零撞号；ListSessions render 域无他窗；桥冷零 REA job 沿用。
+- 面路由修正（查库对勘）：R143 沿留②六件拆分＝0x6f129750/0x6f12b630＝e0326 按名缓存域按需（e0281-reg-ev 沿留既档）、0x6f81a5f0＝模型装载域薄形既档（e0281 L58/e0326 L212）＝三件核转引用零重证（域窗件不取体级）；空洞三件＝0x6f1284e0/0x6f12b740/0x6f12d910＝本刀取证面。
+- 定谳（e0302.md 事实 91）：①旗 0x20 通道体 0x6f1284e0＝121 条 370B ret 8 SEH＝宿主 [+0x108] 数组族重建臂（shadow ctor 0x6f120e30→填充 0x6f1291a0→容量三域→提交 0x6f12d040〔全局对 0x6fbc6b34/[0x6fbc6b38]〕→枚举 0x6f12db20→vt 换写 0x6f9617e8→析构 0x6f128960/清理 0x6f122970；caller 恰 1＝分发体旗 0x20 站复钉）。②shadow 族尺寸同构四对＝{0x6f1291a0↔0x6f778f90 diff4·0x6f120e30↔0x6f777290 diff5·0x6f128960↔0x6f778e10 diff2·0x6f122970↔0x6f777420 diff8}＝条数全等＋差 2–8 字节＝同模板两编译实例实锤。③实例池键查 0x6f12b740＝61 条 156B ret 8 SEH（桶框/掩码/0x6f120682 0x7fffffff 长帽·条目 {+0 键,+4 next,+0x14 名串}＝e0326 L331 布局对合）＝与 0x6f12b630 同族两模板（实例池 vs 按名缓存）＋布尔化谓词 0x6f1284c0 8 条（neg/sbb/neg）。④双槽 TRef 回补释放体 0x6f12d910＝46 条 121B 裸 ret 4·caller 恰 4（含 FUN_6f12aa60 [0x6f12a930,0x6f12aa49) 91 条既档 extent 复钉·两组合包装 0x6f127680/0x6f1276e0）。
+- 验证结果（实际输出）：probe_render_mtx18_ev.py `PASS 126 / FAIL 0 / total 126`·--write 双跑同哈希 `cfd5165789ab7e47305fb5a8f6d29cf4092be2e65f256866a6904a1f7891da75`（摘要 816B 纯 LF）·--check `summary_hash_check: PASS`；自检红一轮 6 笔（lea 站址一·ret 前置 3 字节站址五）全自身钉值转抄，机器读数修正，钉值零改动；MTX17 探针复核 `PASS 220 / FAIL 0` 零漂移（同哈希 b3023f3c 维持）；全量未跑（多窗口令·零 crates）。
+- 沿留移交（R145 起）：①R143 沿留①③④⑤原样②旗 0x20 提交体 0x6f12d040/枚举体 0x6f12db20 与全局对 {0x6fbc6b34,0x6fbc6b38} 语义＝按需③vt 0x6f9617e8 四槽体＝按需④0x6f127680/0x6f1276e0 caller 归属＝按需⑤帧带体＝E-0282 域原样。
+- 登记面：e0302.md（增补·事实 91）＋台账 R144 节＋tr-render.md 前沿行（R144 置顶·R143 降前序）＋probe_render_mtx18_ev.py/summaries/render-mtx18-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon6–8/build_blobs2）不入仓。

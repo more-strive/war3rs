@@ -1,0 +1,11 @@
+RENDER-MTX18-EV zero-bridge probe (worldrender ledger w44 round 144, MTX17 relay)
+S0 sha gates: DLL/EXE ok
+S1 census: chana E8x1@6f1281c0 / poollookup E8x2 / release2 E8x4 / globcall E8x2 / imm32 zero
+S2 chan-A body: 121 ins [0x6f1284e0,0x6f128652) 370B ret8 SEH thunk 6f8b9218
+S3 pool lookup: 61 ins [0x6f12b740,0x6f12b7dc) 156B ret8 SEH thunk 6f8b92f0
+S4 release2: 46 ins [0x6f12d910,0x6f12d989) 121B bare ret4
+S5 named lookup 6f12b630 re-pin 49/112B (e0326/e0281 既档·same-family pairing)
+S6 wrappers: pred8 8/19B boolify, wrap1 13/28B, wrap2 29/57B, aa60 91/281B re-pin
+S7 shadow-family pairs: 1291a0<->778f90 diff4 / 120e30<->777290 diff5 / 128960<->778e10 diff2 / 122970<->777420 diff8 (ins-equal)
+S8 stations + vt 6f9617e8 {6f128bd0,6f128df0,6f1256d0,6f1278b0} + globals BSS
+checks passed: 126 / failed: 0
