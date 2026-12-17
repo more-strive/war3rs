@@ -1,0 +1,6 @@
+E-0328 R476 DOTA-CINEGATE-EV5（R475 沿留①②闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f185aa0 [0x6f185aa0,0x6f185b4c) 172B/51 条 ret＝cookie/[+0x30] 门/局部缓冲 0x110/[ebp+0xc]&4 位门/零支 ret 8（caller E8 含 6f3a78fa 既档站）
+E2 FUN_6f3afbb0 全 call 站恰 7＝{6f0a3300 FRAME_FETCH,6f3a78d0 getter,6f322e40,6f322e10,6f186590,6f184f00,6f771125 cookie}＝内业 callee 族枚举闭合
+E3 四 callee＝6f322e40 22B（配置槽读取微体·键 0x6f98aaa4→[+0x100]）/6f322e10 26 条 70B（同族双值·键 0x6f98aaf4→[+0x100]/[+0x104]）/6f186590 652B/226 条（大体·own-body 沿留）/6f184f00 29B/12 条（vt+0xc 五参透传薄包装）
+PASS 31 FAIL 0
