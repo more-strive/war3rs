@@ -141,3 +141,14 @@
 - 验证结果（实际输出）：probe_render_mtx27_ev.py `PASS 11 / FAIL 0 / total 11`·--write 双跑同哈希 `e2bd150e46400b52b2fe6ff2ef116d3f989a97a886a37193e8ddb77b67c5f25a`（摘要 354B 纯 LF）·--check `summary_hash_check: PASS`·首跑零红；MTX26 复核 `PASS 26 / FAIL 0`＋MTX25 `43/43`＋MTX24 `61/61`＋MTX23 `30/30`＋MTX22 `64/64`＋MTX21 `55/55`＋MTX20 `44/44`＋MTX19 `87/87`＋MTX18 `126/126`＋MTX17 `220/220` 零漂移；全量未跑（多窗口令·零 crates）。
 - 沿留移交（R154 起）：①R143 沿留①原样②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④全局 A/B 双闭＝名单余下 0x6f776b10/0x6f120694 体级＝装载域窗原样⑤0x6f0282d5 caller 容器体级＝启动域按需（0x6f02xxxx 带非体边界扫描形）⑥init 序列桩第二 caller＝运行期他机窗⑦两死码候选间接 vt 判别＝运行期他机窗⑧帧带体＝E-0282 域原样。
 - 登记面：e0302.md（增补·事实 100）＋台账 R153 节＋tr-render.md 前沿行（R153 置顶·R152 降前序）＋probe_render_mtx27_ev.py/summaries/render-mtx27-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon16/build_blobs11）不入仓。
+
+---
+
+# 续棒十一节（R154·2026-12-17 调度续棒令十一）
+
+- 基点：fetch 后 HEAD=origin/main=4a6baa62（零前移）＝台账末节现读 R153＝取号 **R154** 零撞号；render 域无他窗；桥冷零 REA job 沿用。
+- 面：R153 沿留⑤（0x6f0282d5 caller 容器体级·启动域按需·带非体边界扫描形）——查库 0x6f0282d5 count=2（仅本窗 R153 登记）＝空洞成立。
+- 定谳（e0302.md 事实 101）：①**0x6f0281f4＝启动聚合初始化大函数＝151 条 672B ret**（尾 cookie 0x6f771125 站 0x6f02848b＋ret 0x6f028493）＝**全库子系统 init 调度**（37 call 站跨全库带·含本窗站 0x6f0282d5→0x6f12a7c0＝R153 既档）＝**启动入口型**（E8/E9/imm32 三通道全零＝CRT/外部跳入·无库内直呼）＝**业务链收官＝启动域 0x6f0281f4→init 序列桩 0x6f12a7c0（站 0x6f0282d5）→A 创建（0x6f774e30）→注册族管理器就绪＝R152 全局 A 创建时序＝启动聚合函数的子系统 init 环之一**。②**0x6f02xxxx 带体级定位配方**＝短 backward cc-scan 假起点（0x6f028273 `cld` 体内指令假象 1B 假体）——真起点 0x6f0281f4 需 64KB extended backward scan＋cover check＝启动域体级定位配方入档（后续该带体级取证照此）。
+- 验证结果（实际输出）：probe_render_mtx28_ev.py `PASS 47 / FAIL 0 / total 47`·--write 双跑同哈希 `04b450e2d22a25985dd61ca5837c04bdb5df2b7eb5cd3faa1bd395c726d176a0`（摘要 386B 纯 LF）·--check `summary_hash_check: PASS`·首跑零红；MTX27 复核 `PASS 11 / FAIL 0`＋MTX26 `26/26`＋MTX25 `43/43`＋MTX24 `61/61`＋MTX23 `30/30`＋MTX22 `64/64`＋MTX21 `55/55`＋MTX20 `44/44`＋MTX19 `87/87`＋MTX18 `126/126`＋MTX17 `220/220` 零漂移；全量未跑（多窗口令·零 crates）。
+- 沿留移交（R155 起）：①R143 沿留①原样（模型装载域窗/运行期他机窗）②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④0x6f0281f4 内 37 call 站的子系统归属与业务名＝按需（启动域使用方谱·归属随各被调域）⑤init 序列桩第二 caller＝运行期他机窗⑥两死码候选间接 vt 判别＝运行期他机窗⑦帧带体＝E-0282 域原样。
+- 登记面：e0302.md（增补·事实 101）＋台账 R154 节＋tr-render.md 前沿行（R154 置顶·R153 降前序）＋probe_render_mtx28_ev.py/summaries/render-mtx28-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon17/build_blobs12）不入仓。

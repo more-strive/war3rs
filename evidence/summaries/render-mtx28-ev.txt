@@ -1,0 +1,7 @@
+RENDER-MTX28-EV zero-bridge probe (worldrender ledger w44 round 154, MTX17 relay-11)
+S0 sha gates: DLL/EXE ok
+S1 startup container: 151 ins [0x6f0281f4,0x6f028494) 672B ret, cookie@6f771125
+S2 call map: 37 call sites pinned (full-subsystem init dispatch)
+S3 our-site 6f0282d5 -> 6f12a7c0 (R153 archived) re-pin
+S4 startup-entry style: E8/E9/imm32 all zero
+checks passed: 47 / failed: 0
