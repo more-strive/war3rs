@@ -106,6 +106,6 @@ R493 沿留②③就此闭合。落库即收班不自任接续（深夜拆小批
 **证据 ID**＝E-0328 增补二十二＋battle 台账 R500＋tr-battle 前沿行 R500；引用基＝R498 定谳① extent＋R499 沿留行；join＝E-0210（read byte）/E-0213（S4＋get 族落字段带）/E-0279（FUN_6f1330d0 callers 谱第三成员实站）/E-0281（事实⑩/⑪ 池分支键＋事实⑳）/E-0169（cookie）＋EV19（FUN_6f181700 ABI）＋R499（FUN_6f6a1020 caller 体·其④站复验）。
 **资源/REA 依赖**＝零 REA job（桥冷·零桥 capstone＋PE 直读）；Game.dll sha256 e04d1716…0c3a（探针 S0 门）。
 **实现范围**＝纯取证零码零 crates：230 行一次探针全转录（SEQ 钉值表）＋相形分段 A..K＋callee census 34 站/27 callee 种全钉＋数据引用 4 项＋caller 三通道复验。
-**验证结果**＝探针 evidence/parsers/probe_e0328_cinegate_ev21.py **279 PASS / 0 FAIL**（首跑 276/3＝手抄 call 站 28→机器读数 34 勘正＋两既档串措辞差＝机器读数为准钉值修正后全绿）＝--write 双跑＋--check 复跑同哈希 sha256 4d98ed696cf32d3e7f285d84d26c98ca517d7a8cda9b2575d86504116ad1179f（摘要 3564B 纯 LF）＝全量未跑〔多窗口令·纯取证零 crates cargo 门不适用〕。
+**验证结果**＝探针 evidence/parsers/probe_e0328_cinegate_ev20b.py **279 PASS / 0 FAIL**（首跑 276/3＝手抄 call 站 28→机器读数 34 勘正＋两既档串措辞差＝机器读数为准钉值修正后全绿）＝--write 双跑＋--check 复跑同哈希 sha256 4d98ed696cf32d3e7f285d84d26c98ca517d7a8cda9b2575d86504116ad1179f（摘要 3564B 纯 LF）＝全量未跑〔多窗口令·纯取证零 crates cargo 门不适用〕。
 **未决项**＝①FUN_6f186820 五站宿主域＋own-body 逐句（R495 沿留③承继）＝按需/另批②FUN_6f038da0＝EV21 续棒窗在办③FUN_6f6a1170/13 caller 宿主谱＝按需/另批④R498 沿留⑤⑥⑦原样。
 **勘正（同日）**＝续棒节二验证 bullet 件名误用 ev21＝撞 EV21 R499 既档件名＝已复原 EV21 原件并改挂 ev20b（内容与摘要哈希不变）＝上 bullet 件名与摘要件名同步勘正。
