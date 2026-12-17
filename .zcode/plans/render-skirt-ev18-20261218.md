@@ -11,7 +11,9 @@ R173 沿留②「大件族拆段另批」消费：主刀＝FUN_6f730a70（>0x800
 ## 对账与号位
 - 前身窗 sess_8fda730c（RENDER-SKIRT 世系 R155–R173）开工现读＝idle 且 R173 已落库（04cf9ddd＝dispatch 基点）＝收班态、非死窗未落库形态，零撞车。
 - fetch 后 HEAD=origin/main=04cf9ddd（零前移）＝台账真身末节现读 R173＝取号 R174 零撞号。
-- 班中基点前移 a508aca8＝DOTA-CINEGATE-EV14（battle 线 e0328·避雷清单①并行窗）＝与本窗面零交集；三共享档 blob 自新 HEAD 重构造，提交显式 --base a508aca8。
+- 班中基点前移 a508aca8＝DOTA-CINEGATE-EV14（battle 线 e0328·避雷清单①并行窗）＝与本窗面零交集；三共享档 blob 自新 HEAD 重构造。
+- CAS-FAIL 一次实录：首次提交（--base a508aca8）被拒＝HEAD 再前移 4ad6332e＝DOTA-CINEGATE-EV15（仍 battle 线 e0328·台账末节现读仍 R173＝零撞号）＝按配方重 fetch＋新 HEAD 重构造 blob（三件增量逐字节同值＋6099/+4253/+2258＝battle 窗不触本窗三档实证）＋--base 4ad6332e 重试＝c580bb69 落库成功；提交消息内「显式 --base a508aca8」系首次尝试口径，实际终基＝4ad6332e（本条为准）。
+- SKIP-WORKTREE-SYNC 两件实录：ledger/tr-render 工作树判「偏离基点」＝逐件核验（CR 剥除==旧基 4ad6332e blob 逐字节等）＝纯陈旧基伪影（无第三方改动）＝手工按检出形（CRLF 沾湿）回写归位；e0300 工作树自动归位（wt==HEAD blob 逐字节）。班中另窗新在途件（e0333.md M＋probe_frame_scroll2_ev.py/frame-scroll2-ev.txt 两新件＝FRAME-SCROLL2-EV 战线窗）零触碰。
 - 盘面他窗在途件（audio/battle/menu/glue 台账与 e02xx/e0331 M 件、cmdbar-applier 三新件、未跟踪件 main）零触碰零代修零卷入。
 
 ## 实现范围
