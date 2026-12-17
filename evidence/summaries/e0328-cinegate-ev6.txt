@@ -1,0 +1,7 @@
+E-0328 R477 DOTA-CINEGATE-EV6（R476 沿留①闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f186590 [0x6f186590,0x6f18681c) 652B/226 条 ret 8＝分层 alpha/透明度状态机处理体（[ebx+0x30] 对象门零→fldz/[ebp+0xc]&0xffffff/层表 stride 7×[+0x40]/可见性反转 not+and 1/0x1000000 位支）
+E2 callee 五钉＝6f1837e0（计数体）/6f182ce0（五参传参体·[edx]/[edx+4] 两槽写）/6f1a2300（0x10 位面板域）/6f183f40（容量扩张臂）/6f1816a0＋6f184260（0x1000 位支对）
+E3 层回退环三处（dec [ebx+0x34]＋div [ebx+0x3c]×2＋inc 形）＋test al,3 中出口 ret 8
+E4 尾段 vt 两虚调（[eax+0x20] push-1／[eax+0x40]）＋[ebx+0x2c]=0xfffe word 清＋f32 表载 [eax+ecx*4+0x14]→写回 [ebp+8]→fld 返回
+PASS 47 FAIL 0
