@@ -1,0 +1,95 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 FUN_6f4a12b0 own-body 首录 ==
+[PASS] 入口（push ebp; mov ebp,esp; sub esp,0x1c; push ebx） @0x6f4a12b0
+[PASS] 终端 ret 4 @0x6f4a13e2
+[PASS] 线性条数 115（实 115）
+[PASS] 入闸 call @0x6f4a12bc
+[PASS] 入闸目标 FUN_6f3e0b60（返非零→0x6f4a13de 直退返 0）
+[PASS] [this+0x30] 惰取 call @0x6f4a12d5
+[PASS] 惰取 fallback FUN_6f038ae0
+[PASS] vt+0xb8 槽调（&out=[ebp-0x1c]·disp32 形） @0x6f4a12e7
+[PASS] vt 产物处理 call @0x6f4a12ef
+[PASS] FUN_6f03b720（registry 惰建域·在档）
+[PASS] getter① FUN_6f4b9c90（零在档·沿留）
+[PASS] getter② FUN_6f4b9d00（零在档·沿留）
+[PASS] 类型谓词 FUN_6f65b3c0 三站（esi/edi/[edi+0x30]·==2 门·cmovne pairing 两站）
+[PASS] cmovne eax,esi @0x6f4a1323
+[PASS] cmovne esi,edi @0x6f4a1334
+[PASS] 高度采样 call @0x6f4a135c
+[PASS] FUN_6f634b40（E-0310 合法落点计算器·e0264 join）
+[PASS] push 0（FUN_6f668700 is_occupy=0） @0x6f4a1366
+[PASS] lea ecx,[edx+1]（enum=1） @0x6f4a1368
+[PASS] FUN_6f668700(1,0)（占格掩码查表·e0264 join）
+[PASS] FUN_6f030e80（E-0327 读原语 join·返零拒）
+[PASS] is_dirty 轮询站 @0x6f4a1380
+[PASS] 站 0x6f4a1380→FUN_6f359ff0（EV7 S2 既钉复钉）
+[PASS] push 4（FUN_6f3f6920 第四参） @0x6f4a1385
+[PASS] 面积链 FUN_6f3f6920→FUN_6f052f30 朝零截断（e0264 join）
+[PASS] test esi,esi（!dirty 源） @0x6f4a13a6
+[PASS] sete al（信封 !dirty 参） @0x6f4a13aa
+[PASS] 施加 call @0x6f4a13c3
+[PASS] FUN_6f41bd50 施加站（零在档·沿留；ecx=edi host·edx=[ebp+8] 候选·13 push 信封）
+[PASS] 返零支 mov eax,0x4c（0x4c 失败码·e0264 ⑧(b) join） @0x6f4a13ce
+[PASS] test eax,eax（施加返非零→jne 0 返 0 路径） @0x6f4a13c8
+== S2 FUN_6f528cb0 own-body 首录 ==
+[PASS] 入口（sub esp,0x18; push esi; push edi） @0x6f528cb0
+[PASS] 终端 ret 4 @0x6f528dc1
+[PASS] 线性条数 104（实 104）
+[PASS] push 1 @0x6f528cbd
+[PASS] 入闸 FUN_6f3e0e30(arg1,1)（返非零→直退返 0）
+[PASS] vt+0x438 槽调（slot 0x110） @0x6f528cd1
+[PASS] arg1≠槽值→jne rel32 直退（id 门·→0x6f528dba） @0x6f528cd9
+[PASS] [esi+0x30] 惰取 call @0x6f528ce8
+[PASS] 惰取 fallback FUN_6f038ae0（与 6f4a12b0 同族）
+[PASS] cmp dword [edi+0x200],0 门（imm8 形 7B） @0x6f528cef
+[PASS] jg rel32→拒（→0x6f528dba） @0x6f528cf6
+[PASS] vt+0xb8 槽调（&out=[ebp-0x18]·disp32 形） @0x6f528d04
+[PASS] vt 产物处理 call @0x6f528d0c
+[PASS] FUN_6f03b720（同族复用）
+[PASS] FUN_6f634b40 高度采样（同族复用）
+[PASS] 占格查表+读原语门（同族复用·返零拒）
+[PASS] mov edx,0x6f9eed78 @0x6f528d49
+[PASS] mov ecx,0x6f951b14 @0x6f528d4e
+[PASS] FUN_6f02a380 门（启动带既档宿主·返零→0x4c 支 0x6f528d5c）
+[PASS] 返零支 mov eax,0x4c @0x6f528d5d
+[PASS] is_dirty 轮询站 @0x6f528d6a
+[PASS] 站 0x6f528d6a→FUN_6f359ff0（EV7 S2 既钉复钉）
+[PASS] push -1（FUN_6f3f6920 第四参·对 6f4a12b0 push 4） @0x6f528d6f
+[PASS] sete bl（信封 !dirty 参·双槽复用） @0x6f528d7e
+[PASS] 面积链同族复用
+[PASS] FUN_6f545390 预备站（零在档·沿留；ecx=this·13 push 信封·ebx=!dirty×2）
+[PASS] FUN_6f41bd50 施加站（edx=545390 结果·ecx=edi host·信封栈复用）
+[PASS] 施加返零→je 0x4c 支（双出口对合） @0x6f528db8
+== S3 包装体 FUN_6f4a15f0 首录 ==
+[PASS] 入口（sub esp,0xc; push esi） @0x6f4a15f0
+[PASS] 终端 ret 4 @0x6f4a164f
+[PASS] 线性条数 37（实 37）
+[PASS] 首站→FUN_6f528cb0（其唯一 E8 caller·返非零即透传）
+[PASS] [esi+0x30] 惰取 fallback（同族第三例）
+[PASS] vt+0xb8 槽调（&out=[ebp-0xc]·disp32 形） @0x6f4a161b
+[PASS] vt 产物处理 call @0x6f4a1623
+[PASS] FUN_6f03b720（同族复用）
+[PASS] sub esp,8 栈上 8B 点值拷贝域 @0x6f4a162b
+[PASS] FUN_6f631570 点校验（零在档·沿留）
+[PASS] mov edx,0xcf（返 0→0xcf 失败码·本窗新见） @0x6f4a163f
+[PASS] cmove ecx,edx @0x6f4a1646
+== S4 caller/表位三通道（E8+E9 双码＋imm32 .text＋全镜像 dword）==
+[PASS] FUN_6f4a12b0 E8+E9 零站
+[PASS] FUN_6f4a12b0 imm32(.text) 零站
+[PASS] .rdata dword 恰 1（实 ['0x6f9cf868']）
+[PASS] FUN_6f528cb0 E8 恰 1＝0x6f4a15fc（实 ['0x6f4a15fc']）
+[PASS] .rdata 13 表位（实 ['0x6f9ae494', '0x6f9b3640', '0x6f9c1048', '0x6f9c8330', '0x6f9d1224', '0x6f9d1674', '0x6f9d1ac4', '0x6f9fb1f8', '0x6fa07004', '0x6fa26544', '0x6fa26994', '0x6fa42568', '0x6fa48aa8']）
+[PASS] FUN_6f4a15f0 E8+E9+imm32(.text) 零站
+[PASS] .rdata dword 恰 1（实 ['0x6f9c8780']）
+[PASS] 表位 0x6f9cf868←FUN_6f4a12b0 @0x6f9cf868
+[PASS] 表位 0x6f9c8780←FUN_6f4a15f0 @0x6f9c8780
+== S5 既档 join（e0264 增补十四/十六 extent 对合·EV7 沿留①核转）==
+[PASS] FUN_6f570190 入口（e0264 增补十四 extent 起点字节验） @0x6f570190
+[PASS] FUN_6f570190 终端 ret 0x14（extent 端字节验） @0x6f570334
+[PASS] EV7 站 0x6f57025d ∈ e0264 增补十四 extent [0x6f570190,0x6f570337)
+[PASS] FUN_6f4af640 入口（e0264 增补十六②(b) extent 起点字节验） @0x6f4af640
+[PASS] EV7 站 0x6f4af77b ∈ e0264 增补十六②(b) extent [0x6f4af640,0x6f4af922)
+[PASS] FUN_6f359ff0 E8 callers 仍恰 4（EV7 S2 复钉·实 4）
+
+SUMMARY PASS=87 FAIL=0 TOTAL=87
+BATTLE-CMDBAR-CONSUMER-R470 零桥 capstone 探针（R470·消费侧转录批）
