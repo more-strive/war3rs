@@ -53,3 +53,14 @@
 - 验证结果（实际输出）：probe_render_mtx19_ev.py `PASS 87 / FAIL 0 / total 87`·--write 双跑同哈希 `049bc5d13ee772709f5c773ff58fab6aa0c43a39f18f18edd31e7600469fc096`（摘要 822B 纯 LF）·--check `summary_hash_check: PASS`；自检红一轮 6 笔（imm32 十进制形·ret 前置 3 字节×3·capstone −1 渲染形）全自身钉值转抄，机器读数修正，钉值零改动；MTX18 复核 `PASS 126 / FAIL 0`＋MTX17 复核 `PASS 220 / FAIL 0` 零漂移；全量未跑（多窗口令·零 crates）。
 - 沿留移交（R146 起）：①R143 沿留①③④⑤原样②CModelNameHash 键哈希函数与桶框布局全图＝按需③stride 0x50 条目布局全图＝按需④0x6f13f1bf/0x6f12d53f 容器归属＝按需⑤R141 沿留②原样⑥帧带体＝E-0282 域原样。
 - 登记面：e0302.md（增补·事实 92）＋台账 R145 节＋tr-render.md 前沿行（R145 置顶·R144 降前序）＋probe_render_mtx19_ev.py/summaries/render-mtx19-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon8–9/build_blobs3）不入仓。
+
+---
+
+# 续棒三节（R146·2026-12-17 调度续棒令三）
+
+- 基点：fetch 后 HEAD=origin/main=c0f0e588（班中 24d5d96e AUDIO-TAIL78 audio 轮 78／c0f0e588 BATTLE-THETA battle 先落·三共享档 blob 全等零交集 diff 核）＝台账末节现读 R145＝取号 **R146** 零撞号；render 域无他窗；桥冷零 REA job 沿用。
+- 面：R145 沿留②③④（四址查库零他源命中＝空洞成立）。
+- 定谳（e0302.md 事实 93）：①键哈希函数解名＝0x6f120694＝FF25 直槽 jmp [IAT 0x6f94e6c0]＝**Storm.dll!Ordinal_590**（导入表机器解析·单参条目指针→dword 键·音频线既档 Storm!590 名字 normalize join〔AUDIO-TAIL73/75〕＝MPQ 名规整）；0x6f120682＝jmp [0x6f94e6b4]＝**Storm.dll!Ordinal_509**（＝MSVCR120!_strnicmp 折叠既档＝大小写无关串比较）；邻桩 Ordinal_543；既档三桩 #403/#401/#405 复钉对拍零漂移。②shadow 键查 0x6f12b6a0 全形＝Ordinal_590 取键→桶址=(键&[+0x24])*12→[+0x1c] 桶表走链双门（[节点]==键等∧[节点+0x14]==条目指针直等快道→否则 Ordinal_509 串等 0x7fffffff 长帽）＝**桶框布局全图**（[+0x1c] 桶表/[+0x24] 掩码==-1 未初始化/桶框三 dword {+0 链头,+4 邻域,+8 计数}/节点 {+0 键,+4 next,+0x14 名串,+0x18 句柄}＝e0326 L331 join）＝**大小写无关模型名哈希业务链**（条目名 Storm!590 规整→键等+串等＝MPQ 模型名规整语义对合）。③沿留④闭＝0x6f13f1bf 容器＝[0x6f13f1b0,0x6f13f231) 129B 47 ins＝全局条目数组装载体（**模型装载域窗体级归属登记**·全量编排体 0x6f1260c0 既档 extent 零重证复钉 98/272B ret 8·链尾站 0x6f1261ab mov edx,0x6fbc6b34→call 0x6f13f1b0＝写方链）；0x6f12d53f 容器＝[0x6f12d4a0,0x6f12d595) 245B 97 ins（extent 站级）；stride 0x50 条目布局＝读面仅 Ordinal_590 首参（名字载体）·写方在装载带＝沿留维持。
+- 验证结果（实际输出）：probe_render_mtx20_ev.py `PASS 44 / FAIL 0 / total 44`·--write 双跑同哈希 `0df0a0806ff233b8d7a53d60b8a4cc26a2b278cd5144654e0f89051be464585b`（摘要 650B 纯 LF）·--check `summary_hash_check: PASS`；首跑 NameError 一笔（模块级 IMAGE_BASE）机器修正零钉值红；MTX19 复核 `PASS 87 / FAIL 0`＋MTX18 `PASS 126 / FAIL 0`＋MTX17 `PASS 220 / FAIL 0` 零漂移；全量未跑（多窗口令·零 crates）。
+- 沿留移交（R147 起）：①R143 沿留①③④⑤原样②stride 0x50 条目布局全图＝按需（写方 0x6f13f1b0 体级·模型装载域窗裁定后回填）③Ordinal_590 返回值语义全谱＝按需（音频线既档 join 深化）④0x6f12d4a0 尾体体级＝按需⑤R141 沿留②原样⑥帧带体＝E-0282 域原样。
+- 登记面：e0302.md（增补·事实 93）＋台账 R146 节＋tr-render.md 前沿行（R146 置顶·R145 降前序）＋probe_render_mtx20_ev.py/summaries/render-mtx20-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon9–10/build_blobs4）不入仓。

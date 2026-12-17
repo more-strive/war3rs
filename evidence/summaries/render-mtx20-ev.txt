@@ -1,0 +1,8 @@
+RENDER-MTX20-EV zero-bridge probe (worldrender ledger w44 round 146, MTX17 relay-3)
+S0 sha gates: DLL/EXE ok
+S1 FF25 stubs + import resolution: 6f120694->IAT 6f94e6c0 = Storm.dll!Ordinal_590 / 6f120682->IAT 6f94e6b4 = Storm.dll!Ordinal_509 / 543 + 403/401/405 re-pin
+S2 shadow lookup full form: 62 ins 138B ret4 = Ordinal_590 key + ptr-fast-path + Ordinal_509 cmp
+S3 containers: loader13 [0x6f13f1b0,0x6f13f231) 47/129B (model-load domain) / tailbody [0x6f12d4a0,0x6f12d595) 97/245B
+S4 orchestrator 0x6f1260c0 98/272B ret8 re-pin (R141/e0326 archived, mgr->loader tail)
+S5 bucket-lookup family sizes 112/138/156B re-pin
+checks passed: 44 / failed: 0
