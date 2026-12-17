@@ -77,3 +77,11 @@
 - **验证**：探针 `probe_render_skirt4_ev.py` **16/16 PASS**；--write 双跑＋--check 同哈希 `e285d68e…6d09`（摘要 3234B 纯 LF）；自检红一轮一笔自身面（D3 ins_map 窗起点落零数据区指令错位＝改字节级断言·记忆坑族变体）。全量未跑（多窗口令）。
 - **账目**：e0300.md 增补二十六（CRLF +22 行）＋台账 R160 节＋tr-render.md 前沿行 R160 置顶·R159 降前序＋探针/摘要两新件＋本记录追节；索引 token 零触碰；crates/ 零触碰；工作件留 `.local/render-skirt-ev/`（build_blobs4）不入仓。
 - **沿留移交（第 161 轮起）**：①③闭合②6f740500/6f7400f0/6f73fc30 own-body＝按需②′FUN_6f720e20/FUN_6f730a70/FUN_6f73dca0 新站级按需③FUN_6f0e3830 own-body＝I1 待桥维持④73fe30 own-body 全形＝按需⑤增补九 I 其余项原样。本续刀落库即收班不自任接续（④大件未启动）。
+
+## 续刀四（RENDER-SKIRT5-EV＝台账 R161，2026-12-17 深夜·调度续棒注记②′三件小批拼刀）
+
+- **令面**：续棒注记授权②′三件小批（FUN_6f720e20/FUN_6f730a70/FUN_6f73dca0）或④大件前段，自判挑一件。现读对账：fetch 后 HEAD=baab1de6（本刀 R160 在顶零前移）＝台账末节 R160＝取号 **R161** 零撞号；三件 own-body 查库零在档＝空洞维持。
+- **定谳（e0300.md 增补二十七·含勘正两笔）**：①**假宿主勘正**＝FUN_6f7217b0 E8 站 0x6f721032 真宿主＝**FUN_6f721020**（537B 裸 ret＝地形多容器统一拆卸链体·call 链 6f7209c0→6f7218f0→6f7217b0→6f721860→6f721540＋两段 [esi+0x78c]/[esi+0x790]→FUN_6f1205ce(-1,0x6f950b70,0) 释放；序言 push esi/edi 非标准 55 8B EC＝R160 host_of 最近序言近似假宿主 FUN_6f720e20·坑族变体）；FUN_6f720e20 正名＝优先队列 pop 体（187B ret 4·与拆卸无关）；caller E8 恰 2＝{FUN_6f70fc70 dtor（e0134 既档）/FUN_6f72ee69（262B＝e0134「FUN_6f72ee70 装载级联」同一体·正名勘正候选）}②**称谓勘正**＝FUN_6f730a70 add 双站＝需求域**读和统计站**（非写累加·R159 增补二十五 B3 勘正）＝帧元素量统计体（extent>0x800 大体沿留）③**FUN_6f73dca0 own-body 全形**＝83B ret 8＝脏窗数组单点 getter（addr=base+col·h+row＝**B2/羽化布局第三独立印证**·caller 三通道全零＝死码候选）④FUN_6f720e20 caller E8 恰 1＝0x6f737736∈FUN_6f7376d4（178B·站级）。
+- **验证**：探针 `probe_render_skirt5_ev.py` **17/17 PASS**；--write 双跑＋--check 同哈希 `7f4f431e…6286`（摘要 3302B 纯 LF）；自检红两轮全自身面（dict 键 name/t 错位/D4 窗 0xC1 截断 ret 扩 0xC3/POP 表 0x6f720e8a 指令张冠李戴）＝机器读数为准修正。全量未跑（多窗口令）。
+- **账目**：e0300.md 增补二十七（CRLF +27 行）＋台账 R161 节＋tr-render.md 前沿行 R161 置顶·R160 降前序＋探针/摘要两新件＋本记录追节；索引 token 零触碰；crates/ 零触碰；工作件留 `.local/render-skirt-ev/`（build_blobs5）不入仓。
+- **沿留移交（第 162 轮起）**：①②′三件核转闭合（勘正两笔落档）②6f740500/6f7400f0/6f73fc30 own-body＝按需②″FUN_6f730a70 全形（>0x800 大体）/FUN_6f7376d4（pop 唯一 caller 178B）＝新站级按需③FUN_6f0e3830 own-body＝I1 待桥维持④73fe30 own-body 全形＝按需⑤增补九 I 其余项原样。本续刀落库即收班不自任接续（④大件未启动）。

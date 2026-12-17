@@ -1,0 +1,30 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] X1.truehost  0x6f721032 真宿主＝FUN_6f721020（序言 push esi/edi＝56 57 非 55 8B EC＝R160 host_of 最近序言近似跳过它＝假宿主 FUN_6f720e20 勘正机械根源）
+[PASS] X1.e20nocall  FUN_6f720e20 [0x6f720e20,0x6f720ed9) 体界内零 call 6f7217b0＝与第三容器拆卸无关
+[PASS] D2.extent  537B·裸 ret @0x6f721238（c3）·140 条·尾随 cc×8·sha=ef27210f4cbd15cb…
+[PASS] D2.chain  拆卸 call 链五站＝6f7209c0→6f7218f0→6f7217b0（第三容器拆卸·R160 既钉）→6f721860→6f721540
+[PASS] D2.free  两段缓冲释放＝[esi+0x78c]/[esi+0x790]→FUN_6f1205ce(-1, 0x6f950b70, 0)（同原语异 tag·与第三容器 FUN_6f1205ce(-2,0x6fbb3b34,0) 对合）＝地形多容器统一拆卸链正名
+[PASS] D3.extent  83B·ret 8 @0x6f73dcf0（c2 08 00）·尾 cc 5f 32 c0 5e·sha=e022239756c91d1e…
+[PASS] D3.form  getter 全形＝ecx=ctx·[ebp+8]=y（−y0=行·界 [0x264]−[0x25c]=h）·[ebp+0xc]=x（−x0=列·界 [0x260]−[0x258]=w）·addr=base+col·h+row＝**列主序列宽 h＝增补二十三 B2/羽化体布局第三独立印证**；越界任一支返 0x6f73dcf3
+[PASS] D4.extent  187B·ret 4 @0x6f720ed8（c2 04 00）·尾随 cc×8·sha=ccdc3b8e6bd7fe34…
+[PASS] D4.pop  优先队列 pop 全形＝[ebx+0xc] 数组/[ebx+0x1c] 计数·堆顶 {+8,+0xc} 两 dword 写出参 [ebp+8]·计数−1 后 FUN_6f7362f0(1)＋尾元素下沉（堆序＝byte [obj+4] 比较·二叉走查 shr 1/双支）＝与第三容器拆卸无关（勘一正名）
+[PASS] D5.readsum  FUN_6f730a70 读和段＝eax=[+0x9c0]+[+0x9b0]+[+0x27c](容器 B 需求)+[+0x26c](容器 A 需求)→存栈局部＝**需求域读和统计站（非写累加·R159 增补二十五 B3 称谓勘正）**；体 extent>0x800（尾段 0x6fa58dxx 日志串族）＝全形沿留
+[PASS] D6.FUN_6f721020.e8  FUN_6f721020 E8 站＝['0x6f70fca2', '0x6f72ee8a']＝FUN_6f70fc70（dtor·e0134 既档释放臂）/FUN_6f72ee69（262B 装载级联＝e0134「FUN_6f72ee70」正名勘正候选·同一体）
+[PASS] D6.FUN_6f721020.e9  E9 零站
+[PASS] D6.FUN_6f73dca0.e8  FUN_6f73dca0 E8 站＝[]＝三通道全零＝死码候选（vt/间接归运行期界·增补九 I9 同口径）
+[PASS] D6.FUN_6f73dca0.e9  E9 零站
+[PASS] D6.FUN_6f720e20.e8  FUN_6f720e20 E8 站＝['0x6f737736']∈FUN_6f7376d4（178B 裸 ret·站级）
+[PASS] D6.FUN_6f720e20.e9  E9 零站
+
+[J] 勘正与 join
+  勘正一（落档）＝R160 D4「FUN_6f720e20 新宿主站级」系 host_of 最近 55 8B EC 近似
+    未验线性可达＝假宿主；真宿主＝FUN_6f721020（非标准序言 56 57）；FUN_6f720e20 正名
+    ＝优先队列 pop 体（与第三容器拆卸无关）
+  勘正二（落档）＝R159 增补二十五 B3「FUN_6f730a70＝需求域累加站」称谓勘正＝需求域
+    读和统计站（add 系读和形非写累加·体＝帧元素量统计体·extent>0x800 大体沿留）
+  e0134 既档 join＝FUN_6f70fc70（地形大析构体）／FUN_6f72ee69（「FUN_6f72ee70 装载
+    级联」正名勘正候选·同一体 262B）＝引用不重证
+  R160 沿留②′核转＝FUN_6f721020/FUN_6f73dca0/FUN_6f720e20 三件 own-body 本刀闭合；
+    FUN_6f730a70 全形（>0x800 大体）＝沿留按需（④同族大件不启动）
+
+TOTAL 17  PASS 17  FAIL 0
