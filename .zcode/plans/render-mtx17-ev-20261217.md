@@ -64,3 +64,14 @@
 - 验证结果（实际输出）：probe_render_mtx20_ev.py `PASS 44 / FAIL 0 / total 44`·--write 双跑同哈希 `0df0a0806ff233b8d7a53d60b8a4cc26a2b278cd5144654e0f89051be464585b`（摘要 650B 纯 LF）·--check `summary_hash_check: PASS`；首跑 NameError 一笔（模块级 IMAGE_BASE）机器修正零钉值红；MTX19 复核 `PASS 87 / FAIL 0`＋MTX18 `PASS 126 / FAIL 0`＋MTX17 `PASS 220 / FAIL 0` 零漂移；全量未跑（多窗口令·零 crates）。
 - 沿留移交（R147 起）：①R143 沿留①③④⑤原样②stride 0x50 条目布局全图＝按需（写方 0x6f13f1b0 体级·模型装载域窗裁定后回填）③Ordinal_590 返回值语义全谱＝按需（音频线既档 join 深化）④0x6f12d4a0 尾体体级＝按需⑤R141 沿留②原样⑥帧带体＝E-0282 域原样。
 - 登记面：e0302.md（增补·事实 93）＋台账 R146 节＋tr-render.md 前沿行（R146 置顶·R145 降前序）＋probe_render_mtx20_ev.py/summaries/render-mtx20-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon9–10/build_blobs4）不入仓。
+
+---
+
+# 续棒四节（R147·2026-12-17 调度续棒令四）
+
+- 基点：fetch 后 HEAD=origin/main=8215683f（班中 b5782779/4f9270e1 menu R450＋8215683f battle THETA2 先落·三共享档 blob 全等零交集 diff 核）＝台账末节现读 R146＝取号 **R147** 零撞号；render 域无他窗；桥冷零 REA job 沿用。
+- 面：R146 沿留④（0x6f12d4a0 尾体体级）＋R143 沿留③余件（shadow 族外围）——五址查库零他源命中＝空洞成立。
+- 定谳（e0302.md 事实 94）：①通用容器 resize 体 0x6f12d4a0＝97 条 245B ret 4＝thiscall 版＝0x6f12d330 全局版同形模板（扩容臂 grow 步 0x6f126700/对齐 div/0x6f12c070 扩容/新桶框 **0xdddddddd 调试哨兵＋自指空链＝debug-fill 照录**＋收缩臂 0x6f12db20 逐桶摘除＝双出口；caller 恰 2＝{0x6f127ce1∈[0x6f127c20,0x6f127e4a) 208/554B 池域支持带体·0x6f1286d8∈[0x6f1286c0,0x6f128715) 36/85B 紧凑体}）。②shadow 族外围收官＝0x6f778f90 caller 恰 3（填充臂 R143 既档复钉＋两包装＝**CAnimNameHash 记录构建包装 [0x6f779300,0x6f77932d) 22 条 45B ret 0xc 无垫连体＝Storm!590 取键→槽分配→记录 {+0 键,+0x14 名} 双写**）＋vt slot0/slot1 全转录（tag 0x6fbb4c84·rel32 全零＝纯 vt 分发面）。③**NameHash 模板两实例收官＝CAnimNameHash（0x6fbb4c84·R143 局部 shadow 族）×CModelNameHash（0x6fb7ffc8·R145 旗 0x20 族）**＝三轮同构证据链收官（尺寸同构四对＋vt 槽同构四对＋Storm!590/509 解名＋本刀 tag/记录构建包装）＝业务语义对＝动画名/模型名各自按名哈希表。
+- 验证结果（实际输出）：probe_render_mtx21_ev.py `PASS 55 / FAIL 0 / total 55`·--write 双跑同哈希 `612e18480a545c4366e742b698e8ef0b538fa07a92bb186cb437bf01c67a8783`（摘要 590B 纯 LF）·--check `summary_hash_check: PASS`·首跑零红；MTX20 复核 `PASS 44 / FAIL 0`＋MTX19 `PASS 87 / FAIL 0`＋MTX18 `PASS 126 / FAIL 0`＋MTX17 `PASS 220 / FAIL 0` 零漂移；全量未跑（多窗口令·零 crates）。
+- 沿留移交（R148 起）：①R143 沿留①③余件原样（模型装载域窗/运行期他机窗；③ shadow 族外围已闭·元素 dtor 带配对全谱＝按需）②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④0x6f127c20 554B 体与 0x6f1286c0 85B 体的业务身份＝按需⑤帧带体＝E-0282 域原样。
+- 登记面：e0302.md（增补·事实 94）＋台账 R147 节＋tr-render.md 前沿行（R147 置顶·R146 降前序）＋probe_render_mtx21_ev.py/summaries/render-mtx21-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon11/build_blobs5）不入仓。

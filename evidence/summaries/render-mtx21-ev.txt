@@ -1,0 +1,8 @@
+RENDER-MTX21-EV zero-bridge probe (worldrender ledger w44 round 147, MTX17 relay-4)
+S0 sha gates: DLL/EXE ok
+S1 census: resize E8x2 / slotalloc E8x3 / vt slots rel32 zero + imm32 vt-ref only
+S2 resize body: 97 ins [0x6f12d4a0,0x6f12d595) 245B ret4 (grow/shrink arms, 0xdd debug fill)
+S3 shadow family: slot0 dtor 11/32B tag CAnimNameHash / slot1 insert 76/197B ret0xc
+S4 wrappers: wrape1 14/32B + wrape2 22/45B ret0xc (Storm590->slot->rec{+0 key,+0x14 name}); containers 208/554B + 36/85B
+S5 tag 0x6fbb4c84 = .?AUCAnimNameHash@@ (NameHash template instance 2)
+checks passed: 55 / failed: 0
