@@ -1,0 +1,12 @@
+RENDER-MTX17-EV zero-bridge probe (worldrender ledger w44 round 143)
+S0 sha gates: DLL/EXE ok
+S1 caller census: host E8x1@6f1281f4 / twin E8x1@6f12820a / dispatch E8x1@6f12a399 / wrap E8x2@{6f128331,6f128388} / chanA E8x1@6f1281c0 / fill E8x2 / commit E8x1 / fin E8x5 / dtor E8x3+E9x2(artifact) / imm32 all zero
+S2 host body: 52 ins [0x6f778420,0x6f7784ba) ret4 SEH thunk 6f934c68
+S3 twin body: 58 ins [0x6f7782e0,0x6f77838e) ret4 SEH thunk 6f934c38
+S4 dispatch body: 45 ins [0x6f128190,0x6f12821d) tail jmp 6f04f1c0 (HMODEL)
+S5 wrap 33 ins [0x6f12a370,0x6f12a3b3) + loadhost 124 ins [0x6f128270,0x6f128417)
+S6 callees: fill 36/78B ret4, commit 234/669B ret8 SEH 6f934ccb, fin 59/143B ret4, dtor 68/196B bare-ret SEH 6f934c06 + unlink 21/52B
+S7 local vt 6fa5cf38 slots {6f778ea0,6f778ec0,6f7779e0,6f778a70}
+S8 GS eh thunks 6f934c06/6f934c68 -> jmp 6f771234; e9 census sites mid-instruction artifacts
+S9 pre-farm band [0x6f784680,0x6f784e70) 22 bodies = vector/scalar deleting-dtor family
+checks passed: 220 / failed: 0
