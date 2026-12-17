@@ -1,0 +1,41 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] S0.Storm.sha256  f8f519cfaa6275a5…（E-0058 STORM_SHA 同值）
+[PASS] D2.thunk.bytes  0x6f120694 原字节 ff25c0e6946f（E-0221 事实④ 同值复验）
+[PASS] D2.ff25.sites  jmp [0x6f94e6c0] 全 .text 恰一站＝thunk 本体（无其他尾跳引用）
+[PASS] D3.ff15.zero  call [0x6f94e6c0] 全 .text 恰零站＝Game.dll 全走 thunk 通道定谳
+[PASS] D4.e8.count  E8→0x6f120694 恰 301 站（原始字节命中同 301＝无假站混入）
+[PASS] D4.e8.sites.sha256  站谱清单 sha256 19ec8cbfc1d0f250…（升序逗号串口径）
+[PASS] D5.hosts.resolved  301 站宿主归容器全成立
+[PASS] D5.hosts.count  唯一宿主恰 283
+[PASS] D5.hosts.sha256  宿主表（含 D6 修正）sha256 5af0381064949c91…（宿主:站逗号串分号连接口径）
+[PASS] D5.known.0x6f76a410  查询体 FUN_6f76a410（E-0279 增补㉒① QUERY 站）＝站 ['0x6f76a428']
+[PASS] D5.known.0x6f769790  GetOrCreate FUN_6f769790（增补㉑① GET_OR_CREATE 站）＝站 ['0x6f76979c']
+[PASS] D5.known.0x6f7632e7  缺省支带 0x6f7632e7（增补㉔① hash 站·无缝正名见 D6/D7）＝站 ['0x6f76335a']
+[PASS] D5.known.0x6f177160  intern（E-0279 FUN_6f179410 callers 既档）＝站 ['0x6f177183']
+[PASS] D5.known.0x6f179410  第二表按标签串查找体（E-0279 既档宿主）＝站 ['0x6f17942f']
+[PASS] D5.known.0x6f332c00  环境表按串查找体（E-0279 既档宿主）＝站 ['0x6f332c18']
+[PASS] D5.known.0x6f775f90  句柄登记体（R151 既档）＝站 ['0x6f775f9d']
+[PASS] D5.known.0x6f7769c0  CONT-c 死码候选（R151 既档·死者亦呼 normalize＝机械事实）＝站 ['0x6f7769cc']
+[PASS] D5.known.0x6f776b10  R141 名单余下体（既档）＝站 ['0x6f776b28']
+[PASS] D6.a.ret8.prolog  ret 8 @0x6f12b69d（c2 08 00）→0x6f12b6a0＝55 8b ec 序言体（e0302 事实 93 既档名＝无缝第二段真起点·既档名无误）
+[PASS] D6.a.third.body  0x6f12b6b9＝53 57 8b 7d 08 57（push ebx/push edi/mov edi,[ebp+8]/push edi）＝无缝第三段真起点（ret 4 @0x6f12b6b6 后零填充·cc 边界表漏）
+[PASS] D6.a.host.reach  站 0x6f12b6bf 真宿主＝0x6f12b6b9（线性可达）＝本刀正名；e0302「0x6f12b6a0 全形」extent 横跨三无缝段＝勘正候选（extent 拆分）归 e0302 域窗裁定·不改原文
+[PASS] D6.b.seam  0x6f7632e2＝e9 jmp 越段后零填充→0x6f7632e7＝0f 57 c0（xorps 非标准序言）＝缺省支带真起点（E-0279 增补㉔① 既档名✓·cc 回溯假宿主 0x6f762ef0 勘正）
+[PASS] D6.b.host.reach  站 0x6f76335a 真宿主＝0x6f7632e7（线性可达）＝无缝正名二笔
+[PASS] D7.push.call  push ebx @0x6f763352＋mov [ebp-4],2 @0x6f763353..359＋call thunk @0x6f76335a（E-0279 增补㉔① 站段 352/35a＝push/call 分离·中插 mov·本刀复钉）
+
+[J] 全谱归并（283 宿主·模板同构族）
+  站族形态＝等距同构族遍布（0x6f76a310..a610 步 0x80 七站／0x6f769610..9a90 步 0xC0
+  七站／0x6f1fbf30..fc62 步 0x100 七站／0x6f7e4c80..4e10 步 0x80 四站／0x6f332a80..
+  2f60 八站＝模板实例化哈希容器族·每实例查询/插入体同 call thunk）
+  返回值语义（既档 join＝引用不重证）＝normalize（a-z→大写＋'/'→'\'＋首 NUL 截停＋
+  0x3ff 封顶）后 Jenkins lookup2 族变体哈希 u32（返回 c 车·E-0221 增补 AUDIO-EV11①）
+  消费谱＝哈希门等值（node+8/+0x00/+0x04 三容器实例·E-0279/e0302 事实93）＋桶索引
+  （&mask）＋插入侧 [节点+8]:=哈希；落码双单源 storm.rs::string_hash_storm_590（
+  8e74fe6f）＋soundinfo/splatkeys.rs storm590_hash（AUDIO-W13）
+  Storm.dll 内部四站 {0x15024e0c,0x15025878,0x1503a15c,0x1503e6af}＝E-0221 未决9 原样沿留
+  （宿主体语义归域窗按需·本刀不取）；Storm!509 名门站＝thunk 0x6f120682 通道（既档）
+  R154 沿留③ 就此核转闭合＝主体 audio 线既档引用＋本刀 Game.dll 调用面全谱（301 站/283
+  宿主/三通道谱）补齐＝零行为对账收班
+
+TOTAL 25  PASS 25  FAIL 0
