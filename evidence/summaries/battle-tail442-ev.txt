@@ -1,0 +1,209 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] Q0.extent.6f49c530  [0x6f49c530,0x6f49c5a8) 120B/51条
+[PASS] Q0.sha.6f49c530  456b10a0aba4d8f2…
+[PASS] Q0.prev.6f49c530  0xcc
+[PASS] Q0.retform.6f49c530  ret 0x14
+  通用能力施加原语 0x6f49c530: [0x6f49c530,0x6f49c5a8) 120B/51条 ret 0x14 sha=456b10a0aba4d8f2…
+[PASS] Q0.extent.6f4abe80  [0x6f4abe80,0x6f4abf0b) 139B/52条
+[PASS] Q0.sha.6f4abe80  64d60bc29aa2a908…
+[PASS] Q0.prev.6f4abe80  0xcc
+[PASS] Q0.retform.6f4abe80  ret 8
+  AEbl vt+0x418 0x6f4abe80: [0x6f4abe80,0x6f4abf0b) 139B/52条 ret 8 sha=64d60bc29aa2a908…
+[PASS] Q0.extent.6f4ac020  [0x6f4ac020,0x6f4ac0d8) 184B/72条
+[PASS] Q0.sha.6f4ac020  7b8d6e7a90efb722…
+[PASS] Q0.prev.6f4ac020  0xcc
+[PASS] Q0.retform.6f4ac020  ret 4
+  Ablo vt+0x424 0x6f4ac020: [0x6f4ac020,0x6f4ac0d8) 184B/72条 ret 4 sha=7b8d6e7a90efb722…
+[PASS] Q0.extent.6f4ac2e0  [0x6f4ac2e0,0x6f4ac37e) 158B/57条
+[PASS] Q0.sha.6f4ac2e0  db44856569caaeba…
+[PASS] Q0.prev.6f4ac2e0  0xcc
+[PASS] Q0.retform.6f4ac2e0  ret 4
+  AOcl vt+0x424 0x6f4ac2e0: [0x6f4ac2e0,0x6f4ac37e) 158B/57条 ret 4 sha=db44856569caaeba…
+[PASS] Q0.extent.6f4c4d00  [0x6f4c4d00,0x6f4c4f93) 659B/215条
+[PASS] Q0.sha.6f4c4d00  4233363541c15c08…
+[PASS] Q0.prev.6f4c4d00  0xcc
+[PASS] Q0.retform.6f4c4d00  ret 0xc
+  跳链核 0x6f4c4d00: [0x6f4c4d00,0x6f4c4f93) 659B/215条 ret 0xc sha=4233363541c15c08…
+[PASS] Q0.extent.6f4eda00  [0x6f4eda00,0x6f4eda14) 20B/8条
+[PASS] Q0.sha.6f4eda00  235abc01fc8e05c2…
+[PASS] Q0.prev.6f4eda00  0xcc
+[PASS] Q0.retform.6f4eda00  ret 8
+  AOsh/AUcs vt+0x418 薄壳 0x6f4eda00: [0x6f4eda00,0x6f4eda14) 20B/8条 ret 8 sha=235abc01fc8e05c2…
+[PASS] Q0.extent.6f4edac0  [0x6f4edac0,0x6f4edb10) 80B/34条
+[PASS] Q0.sha.6f4edac0  58d04941b2dfcea3…
+[PASS] Q0.prev.6f4edac0  0xcc
+[PASS] Q0.retform.6f4edac0  ret 4
+  AOsh/AUcs vt+0x424 目标点版 0x6f4edac0: [0x6f4edac0,0x6f4edb10) 80B/34条 ret 4 sha=58d04941b2dfcea3…
+[PASS] Q0.extent.6f4efa60  [0x6f4efa60,0x6f4efb9f) 319B/115条
+[PASS] Q0.sha.6f4efa60  125059bfee2b1bad…
+[PASS] Q0.prev.6f4efa60  0xcc
+[PASS] Q0.retform.6f4efa60  ret
+  AOsf vt+0x3c0 0x6f4efa60: [0x6f4efa60,0x6f4efb9f) 319B/115条 ret sha=125059bfee2b1bad…
+[PASS] Q0.extent.6f4efba0  [0x6f4efba0,0x6f4effc4) 1060B/326条
+[PASS] Q0.sha.6f4efba0  0d9ceac8384dfe28…
+[PASS] Q0.prev.6f4efba0  0xcc
+[PASS] Q0.retform.6f4efba0  ret 0xc
+  直线波核 0x6f4efba0: [0x6f4efba0,0x6f4effc4) 1060B/326条 ret 0xc sha=0d9ceac8384dfe28…
+[PASS] Q0.extent.6f4f7de0  [0x6f4f7de0,0x6f4f7de6) 6B/2条
+[PASS] Q0.sha.6f4f7de0  c4ef72ed4ddb0452…
+[PASS] Q0.prev.6f4f7de0  0xcc
+[PASS] Q0.retform.6f4f7de0  ret
+  BOsf fourCC 取值器 0x6f4f7de0: [0x6f4f7de0,0x6f4f7de6) 6B/2条 ret sha=c4ef72ed4ddb0452…
+[PASS] Q0.extent.6f56f460  [0x6f56f460,0x6f56f56f) 271B/99条
+[PASS] Q0.sha.6f56f460  bf96eca303ee22fe…
+[PASS] Q0.prev.6f56f460  0xc3
+[PASS] Q0.retform.6f56f460  ret
+  AHwe vt+0x3c0 0x6f56f460: [0x6f56f460,0x6f56f56f) 271B/99条 ret sha=bf96eca303ee22fe…
+[PASS] Q0.extent.6f612f50  [0x6f612f50,0x6f613025) 213B/84条
+[PASS] Q0.sha.6f612f50  c9a2c338c787ba11…
+[PASS] Q0.prev.6f612f50  0xcc
+[PASS] Q0.retform.6f612f50  ret 4
+  Aply vt+0x424 0x6f612f50: [0x6f612f50,0x6f613025) 213B/84条 ret 4 sha=c9a2c338c787ba11…
+[PASS] S.6f4eda00.6f4eda0b  call 0x6f4efba0 [e890210000]
+[PASS] S.6f4edac0.6f4edad9  call dword ptr [eax + 0xb8] [ff90b8000000]
+[PASS] S.6f4edac0.6f4edae1  call 0x6f03b720 [e83adcb4ff]
+[PASS] S.6f4edac0.6f4edb03  call 0x6f4efba0 [e898200000]
+[PASS] S.6f4efba0.6f4efbe3  call dword ptr [edx + 0xb8] [ff92b8000000]
+[PASS] S.6f4efba0.6f4efbeb  call 0x6f03b720 [e830bbb4ff]
+[PASS] S.6f4efba0.6f4efc0b  call 0x6f3f74d0 [e8c078f0ff]
+[PASS] S.6f4efba0.6f4efc19  call 0x6f3f6920 [e8026df0ff]
+[PASS] S.6f4efba0.6f4efc74  mov edx, 0x6fbe8c14 [ba148cbe6f]
+[PASS] S.6f4efba0.6f4efe00  movd xmm0, dword ptr [0x6fa4a5d4] [660f6e05d4a5a46f]
+[PASS] S.6f4efba0.6f4efe67  mov dword ptr [ebp - 0xb8], 0x6f952f7c [c78548ffffff7c2f956f]
+[PASS] S.6f4efba0.6f4efe83  call 0x6f051310 [e88814b6ff]
+[PASS] S.6f4efba0.6f4eff04  call 0x6f3f7470 [e86775f0ff]
+[PASS] S.6f4efba0.6f4eff12  call 0x6f3f7410 [e8f974f0ff]
+[PASS] S.6f4efba0.6f4eff20  call 0x6f3f7530 [e80b76f0ff]
+[PASS] S.6f4efba0.6f4eff3e  call 0x6f3f6c10 [e8cd6cf0ff]
+[PASS] S.6f4efba0.6f4eff48  call dword ptr [eax + 0x2d0] [ff90d0020000]
+[PASS] S.6f4efba0.6f4eff77  call dword ptr [esi + 0x42c] [ff962c040000]
+[PASS] S.6f4efba0.6f4eff98  call dword ptr [eax + 0x430] [ff9030040000]
+[PASS] S.6f4efba0.6f4effab  call 0x6f050a40 [e8900ab6ff]
+[PASS] S.6f4ac2e0.6f4ac2f3  mov dword ptr [esi + 0x124], 0 [c7862401000000000000]
+[PASS] S.6f4ac2e0.6f4ac301  push 0x6fbb81d8 [68d881bb6f]
+[PASS] S.6f4ac2e0.6f4ac306  call dword ptr [eax] [ff10]
+[PASS] S.6f4ac2e0.6f4ac31e  call 0x6f66e870 [e84d251c00]
+[PASS] S.6f4ac2e0.6f4ac32a  call 0x6f67c450 [e821011d00]
+[PASS] S.6f4ac2e0.6f4ac333  or dword ptr [esi + 0x20], 0x80000 [814e2000000800]
+[PASS] S.6f4ac2e0.6f4ac343  cmp dword ptr [edi + 0xec], 0 [83bfec00000000]
+[PASS] S.6f4ac2e0.6f4ac34c  or dword ptr [esi + 0x20], 0x100000 [814e2000001000]
+[PASS] S.6f4ac2e0.6f4ac359  call 0x6f4c4d00 [e8a2890100]
+[PASS] S.6f4ac2e0.6f4ac372  call 0x6f4c4d00 [e889890100]
+[PASS] S.6f4c4d00.6f4c4d31  call 0x6f3f7410 [e8da26f3ff]
+[PASS] S.6f4c4d00.6f4c4d5d  call 0x6f3f74d0 [e86e27f3ff]
+[PASS] S.6f4c4d00.6f4c4d65  mov edx, 0x6fbb81d8 [bad881bb6f]
+[PASS] S.6f4c4d00.6f4c4d6e  call 0x6f0528b0 [e83ddbb8ff]
+[PASS] S.6f4c4d00.6f4c4e28  call dword ptr [eax + 0x430] [ff9030040000]
+[PASS] S.6f4c4d00.6f4c4e49  mov edx, 0x6f951b14 [ba141b956f]
+[PASS] S.6f4c4d00.6f4c4e51  call 0x6f02a4b0 [e85a56b6ff]
+[PASS] S.6f4c4d00.6f4c4e9a  call dword ptr [eax + 0x42c] [ff902c040000]
+[PASS] S.6f4c4d00.6f4c4ea7  xor eax, 0x80000000 [3500000080]
+[PASS] S.6f4c4d00.6f4c4ef9  call 0x6f4a79b0 [e8b22afeff]
+[PASS] S.6f4c4d00.6f4c4f02  call dword ptr [eax + 0x42c] [ff902c040000]
+[PASS] S.6f4c4d00.6f4c4f0d  mov eax, 0x6fbb81d8 [b8d881bb6f]
+[PASS] S.6f4c4d00.6f4c4f12  mov ecx, 0x6fbb81dc [b9dc81bb6f]
+[PASS] S.6f4c4d00.6f4c4f21  mov eax, dword ptr [0x6fb593d4] [a1d493b56f]
+[PASS] S.6f4c4d00.6f4c4f2d  call dword ptr [eax + 0x348] [ff9048030000]
+[PASS] S.6f4c4d00.6f4c4f53  call dword ptr [edi + 0xa4] [ff97a4000000]
+[PASS] S.6f4abe80.6f4abe91  mov eax, dword ptr [edi + 0xf8] [8b87f8000000]
+[PASS] S.6f4abe80.6f4abe9a  mov eax, dword ptr [edi + 0x100] [8b8700010000]
+[PASS] S.6f4abe80.6f4abea3  call 0x6f634b40 [e8988c1800]
+[PASS] S.6f4abe80.6f4abebc  call 0x6f6715a0 [e8df561c00]
+[PASS] S.6f4abe80.6f4abedc  call dword ptr [edx + 0x180] [ff9280010000]
+[PASS] S.6f4abe80.6f4abee2  or dword ptr [esi + 0x20], 0x800000 [814e2000008000]
+[PASS] S.6f4abe80.6f4abeef  call 0x6f6338e0 [e8ec791800]
+[PASS] S.6f4abe80.6f4abef4  and dword ptr [esi + 0x20], 0xff7fffff [816620ffff7fff]
+[PASS] S.6f4abe80.6f4abefd  call 0x6f633980 [e87e7a1800]
+[PASS] S.6f56f460.6f56f47d  call dword ptr [edx + 0x3e8] [ff92e8030000]
+[PASS] S.6f56f460.6f56f491  call 0x6f3f78b0 [e81a84e8ff]
+[PASS] S.6f56f460.6f56f4bc  call 0x6f3f6920 [e85f74e8ff]
+[PASS] S.6f56f460.6f56f4ca  call 0x6f3f7410 [e8417fe8ff]
+[PASS] S.6f56f460.6f56f4d1  call 0x6f052f30 [e85a3aaeff]
+[PASS] S.6f56f460.6f56f4e9  ucomiss xmm0, dword ptr [0x6fbb81d4] [0f2e05d481bb6f]
+[PASS] S.6f56f460.6f56f4f4  test ah, 0x44 [f6c444]
+[PASS] S.6f56f460.6f56f50b  cmovne eax, edx [0f45c2]
+[PASS] S.6f56f460.6f56f517  call dword ptr [eax + 0xec] [ff90ec000000]
+[PASS] S.6f56f460.6f56f522  call 0x6f5e3740 [e819420700]
+[PASS] S.6f56f460.6f56f530  call 0x6f419c90 [e85ba7eaff]
+[PASS] S.6f56f460.6f56f547  call dword ptr [eax + 0x3e4] [ff90e4030000]
+[PASS] S.6f56f460.6f56f550  call 0x6f65d980 [e82be40e00]
+[PASS] S.6f4efa60.6f4efa6e  call 0x6f4f7de0 [e86d830000]
+[PASS] S.6f4efa60.6f4efa73  mov edx, 0x6f509560 [ba6095506f]
+[PASS] S.6f4efa60.6f4efa7a  call 0x6f02f230 [e8b1f7b3ff]
+[PASS] S.6f4efa60.6f4efa94  call 0x6f3fad70 [e8d7b2f0ff]
+[PASS] S.6f4efa60.6f4efade  call 0x6f3f7470 [e88d79f0ff]
+[PASS] S.6f4efa60.6f4efae5  call 0x6f052f30 [e84634b6ff]
+[PASS] S.6f4efa60.6f4efb16  ucomiss xmm0, dword ptr [0x6fbb81d4] [0f2e05d481bb6f]
+[PASS] S.6f4efa60.6f4efb5e  call 0x6f417f20 [e8bd83f2ff]
+[PASS] S.6f4efa60.6f4efb7a  call dword ptr [eax + 0x3e4] [ff90e4030000]
+[PASS] S.6f4efa60.6f4efb83  call 0x6f65d980 [e8f8dd1600]
+[PASS] S.6f4f7de0.6f4f7de0  mov eax, 0x424f7366 [b866734f42]
+[PASS] S.6f4f7de0.6f4f7de5  ret  [c3]
+[PASS] S.6f4ac020.6f4ac032  call 0x6f3f7470 [e839b4f4ff]
+[PASS] S.6f4ac020.6f4ac040  call 0x6f3f7410 [e8cbb3f4ff]
+[PASS] S.6f4ac020.6f4ac04d  call dword ptr [eax + 0x2b8] [ff90b8020000]
+[PASS] S.6f4ac020.6f4ac056  call 0x6f5e38f0 [e895781300]
+[PASS] S.6f4ac020.6f4ac08e  call 0x6f0529d0 [e83d69baff]
+[PASS] S.6f4ac020.6f4ac0a1  call 0x6f3cdc00 [e85a1bf2ff]
+[PASS] S.6f4ac020.6f4ac0cb  call 0x6f49c530 [e86004ffff]
+[PASS] S.6f49c530.6f49c541  call 0x6f4b8cc0 [e87ac70100]
+[PASS] S.6f49c530.6f49c549  call 0x6f46f440 [e8f22efdff]
+[PASS] S.6f49c530.6f49c560  call dword ptr [edx + 0x358] [ff9258030000]
+[PASS] S.6f49c530.6f49c56d  call 0x6f482d50 [e8de67feff]
+[PASS] S.6f49c530.6f49c579  call dword ptr [edx + 0x324] [ff9224030000]
+[PASS] S.6f49c530.6f49c593  call dword ptr [edx + 0x35c] [ff925c030000]
+[PASS] S.6f49c530.6f49c59c  call 0x6f46e090 [e8ef1afdff]
+[PASS] S.6f612f50.6f612f5f  test dword ptr [edi + 0x5c], 0x40000000 [f7475c00000040]
+[PASS] S.6f612f50.6f612f6a  push 0x6fbb81d4 [68d481bb6f]
+[PASS] S.6f612f50.6f612f6f  call dword ptr [eax + 0x124] [ff9024010000]
+[PASS] S.6f612f50.6f612f88  call 0x6f669be0 [e8536c0500]
+[PASS] S.6f612f50.6f612f9b  call 0x6f417e80 [e8e04ee0ff]
+[PASS] S.6f612f50.6f612fb5  call 0x6f3f7e30 [e8764edeff]
+[PASS] S.6f612f50.6f612ff3  call 0x6f626670 [e878360100]
+[PASS] S.6f612f50.6f613003  call 0x6f3f6dd0 [e8c83ddeff]
+[PASS] S.6f612f50.6f613016  call dword ptr [edx + 0x43c] [ff923c040000]
+  Q13 caller 普查（E8/E9 全 .text）：
+    0x6f49c530: 2 站 ['0x6f4ac0cb', '0x6f4d1af0']
+    0x6f4abe80: 0 站 []
+    0x6f4ac020: 0 站 []
+    0x6f4ac2e0: 0 站 []
+    0x6f4c4d00: 3 站 ['0x6f4ac359', '0x6f4ac372', '0x6f4c5474']
+    0x6f4eda00: 0 站 []
+    0x6f4edac0: 0 站 []
+    0x6f4efa60: 0 站 []
+    0x6f4efba0: 4 站 ['0x6f4eda0b', '0x6f4eda61', '0x6f4edab1', '0x6f4edb03']
+    0x6f4f7de0: 8 站 ['0x6f4d4087', '0x6f4d51ef', '0x6f4deb3f', '0x6f4e2ac6', '0x6f4ea425', '0x6f4efa6e', '0x6f503a15', '0x6f5e7f00']
+    0x6f56f460: 1 站 ['0x6f61393a']
+    0x6f612f50: 0 站 []
+[PASS] Q13.wave4  ['0x6f4eda0b', '0x6f4eda61', '0x6f4edab1', '0x6f4edb03']
+[PASS] Q13.chain3  ['0x6f4ac359', '0x6f4ac372', '0x6f4c5474']
+[PASS] Q13.apply2  ['0x6f4ac0cb', '0x6f4d1af0']
+[PASS] Q13.bosf8  8 站
+[PASS] Q13.ahwe1  ['0x6f61393a']
+[PASS] Q13.zero.6f4eda00  0 站
+[PASS] Q13.zero.6f4edac0  0 站
+[PASS] Q13.zero.6f4ac2e0  0 站
+[PASS] Q13.zero.6f4abe80  0 站
+[PASS] Q13.zero.6f4ac020  0 站
+[PASS] Q13.zero.6f612f50  0 站
+[PASS] Q14.vt.AOsh vt+0x418  [0x6f9dca28]=0x6f4eda00
+[PASS] Q14.vt.AUcs vt+0x418  [0x6f9c5ab0]=0x6f4eda00
+[PASS] Q14.vt.AOsh vt+0x424  [0x6f9dca34]=0x6f4edac0
+[PASS] Q14.vt.AUcs vt+0x424  [0x6f9c5abc]=0x6f4edac0
+[PASS] Q14.vt.AOcl vt+0x424  [0x6f9c9198]=0x6f4ac2e0
+[PASS] Q14.vt.AEbl vt+0x418  [0x6f9c3ce8]=0x6f4abe80
+[PASS] Q14.vt.AHwe vt+0x3c0  [0x6f9d8cc0]=0x6f56f460
+[PASS] Q14.vt.AOsf vt+0x3c0  [0x6f9e6248]=0x6f4efa60
+[PASS] Q14.vt.Ablo vt+0x424  [0x6f9bdad8]=0x6f4ac020
+[PASS] Q14.vt.Aply vt+0x424  [0x6fa25a40]=0x6f612f50
+[PASS] Q15.bosf.bytes  b866734f42c3
+[PASS] Q15.dot25  0x6fb593d4=0x3e800000(0.25f)
+[PASS] Q15.int2f  0x6fa4a5d4=0xfffe7961
+[PASS] Q15.bss.6fbb81d8  BSS 无文件初值
+[PASS] Q15.bss.6fbb81d4  BSS 无文件初值
+[PASS] Q15.bss.6fbe8c14  BSS 无文件初值
+[PASS] Q15.6f509560.is.text  0x6f509560 落 .text＝函数指针非数据
+
+TOTAL 180 checks: 180 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-TAIL442-EV（battle 台账 R442）＝R441 沿留①G1 余量八类 12 体体级转录＋caller 普查＋两新勘正候选（'BOsf' 取值器语义／通用施加原语泛化）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach。
