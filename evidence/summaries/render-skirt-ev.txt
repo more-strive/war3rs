@@ -1,0 +1,43 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  239B·裸 ret @0x6f715bce（c3）·尾随 cc 53 56（下件序言）·sha=1570607b228a263f…
+[PASS] E1.fields  w=[+0x260]−[+0x258]、h=[+0x264]−[+0x25c]（texel 跨度差值）
+[PASS] E1.gate1  循环一门 w>0x10；数组基 [ctx+0x280]；esi=h·16＝外环步长
+[PASS] E1.avg  内环舍入＝cdq/sub/sar 形 floor((a+b)/2)（字节非负＝(a+b)>>1）
+[PASS] E1.gate2  循环二门 h>0x10；内环步长 16 字节（行边界对相邻行）
+[PASS] E1.nocall  零 call＝纯内存体（uc 执行零替身需求）
+[PASS] E2.S1  S1 w=32 h=32 x0=y0=0 真字节==独立模型逐字节（changed=124）
+[PASS] E2.S2  S2 w=48 h=16 x0=y0=0 真字节==独立模型逐字节（changed=64）
+[PASS] E2.S3  S3 w=16 h=48 x0=y0=0 真字节==独立模型逐字节（changed=64）
+[PASS] E2.S4  S4 w=17 h=17 x0=y0=0 真字节==独立模型逐字节（changed=64）
+[PASS] E2.S5  S5 w=33 h=33 x0=y0=0 真字节==独立模型逐字节（changed=248）
+[PASS] E2.S6  S6 w=32 h=32 x0=16 y0=32 真字节==独立模型逐字节（changed=124）
+[PASS] E2.S7  S7 w=32 h=32 x0=-32 真字节==独立模型逐字节（changed=124）
+[PASS] E3.extent  148B·ret 4 @0x6f73fc21（c2 04 00）·尾随 cc×8·sha=dcde89d9137da2ca…
+[PASS] E3.throttle  [esi+0x99c]==0 门＋[0x6fbedf30] 时间戳节流（now−last≥1000ms 才秒级任务）
+[PASS] E3.dt  [esi+0x9a0]+=dt 累加（[ebp+8]=dt float）
+[PASS] E3.table  对象表 [esi+0x9d0]×[esi+0x9d4][i]；旗 [obj+0x4e]&1 置位才 FUN_6f7425e0
+[PASS] E3.callface  call 面七站钉：154d30（时间源）／7400b0（e0259 在档）／7400f0／73fc30／7425e0／740a80（零在档）／73fe30（宿主）
+[PASS] E4.clear  帧首 movdqu 清零 [esi+0x248..0x267] 两矩形（每帧重建累积矩形）
+[PASS] E4.accum  遍历对象表 FUN_6f725030（B9 在档）累积块矩形＋旗清 and 0xfb
+[PASS] E4.tailgate  尾门读累积矩形差（w,h 与 D1 域同源）
+[PASS] E4.reserve  双容器 [esi+0x268]/[esi+0x278] reserve 到 w·h（分配原语 6f031430/6f0355e0 既档）
+[PASS] E4.quad  尾四连：740500→71e670（e0340 平均混合核）→715ae0（D1 羽化）→742500（B5 块集分派）
+[PASS] E5.FUN_6f715ae0.e8  call 站恰预期：['0x6f740091']（6f740091=fe30 内羽化站／6f714d8d=714d10 帧内序·增补十六 A 在档对合）
+[PASS] E5.FUN_6f73fb90.e8  call 站恰预期：['0x6f714d8d']（6f740091=fe30 内羽化站／6f714d8d=714d10 帧内序·增补十六 A 在档对合）
+[PASS] E5.FUN_6f715ae0.e9  jmp 零站
+[PASS] E5.FUN_6f73fb90.e9  jmp 零站
+[PASS] E5.FUN_6f715ae0.imm32  imm32 绝对引用零站（数据表引用零·负结论第二通道）
+[PASS] E5.FUN_6f73fb90.imm32  imm32 绝对引用零站（数据表引用零·负结论第二通道）
+
+[J] 在档引用 vs 零在档沿留
+  FUN_6f71e670＝e0340.md 在档（terrain ctx 平均混合核 343B/11blk·16 位饱和平均混合·
+    站 {0x6f71e6a7 [+0x258]、0x6f71e6ed [+0x248]}）＝引用不重证
+  FUN_6f7400b0＝e0259.md 在档（脏标/上传前置·ctx+0x99c 域）＝引用不重证
+  FUN_6f742500＝e0300 增补九 B5 在档（像素矩形→块集分派）＝引用不重证
+  FUN_6f725030＝e0300 增补九 B9 在档（块矩形 block_rect）＝引用不重证
+  FUN_6f154d30＝39 档在档（引擎时间源）／FUN_6f0355e0・FUN_6f031430＝分配原语既档＝引用不重证
+  FUN_6f740a80＝全库零在档（own-body 未转录）＝沿留按需
+  FUN_6f740500／FUN_6f7400f0／FUN_6f73fc30＝站级在档（w44g 摘要宿主表）own-body 零在档＝沿留按需
+  [esi+0x268]/[esi+0x278] 双容器布局全图＝沿留按需（本刀只钉 reserve 形）
+
+TOTAL 30  PASS 30  FAIL 0
