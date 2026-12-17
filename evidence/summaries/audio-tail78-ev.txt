@@ -1,0 +1,10 @@
+== AUDIO-TAIL78-EV 释放体 caller 宿主面＝CSpriteUber_ 析构/槽写族（轮 78）==
+  S0 Game.dll sha256=e04d1716603c075e…
+  -- S1 extents（机器扫·撞 cc 垫/序言停）＋raw 核钉 --
+  -- S2 RTTI 定名（vt[-1]=COL 绝对 VA·TD 在 .data）--
+  vt 0x6f9647bc→.?AVCSpriteUber_@@（TD 0x6fb81790）·0x6f964634→.?AVCBaseManaged@@（TD 0x6fb81818）＝dtor 体「成员先切基类 vt 再摘链」序；槽表 +0=0x6f181e50 deleting dtor·+1/+2=0x6f0e 模板带·+6..+11=0x6f1848d0..0x6f184ab0 方法带（setter 邻带）
+  -- S3 vt+0 deleting dtor FUN_6f181e50 体钉 --
+  -- S4 caller census（dword 通道 VA 化·含 .rdata vt 站）--
+  1811e0 E8 恰 2 {0x6f181ae6∈FUN_6f181ae0·0x6f181e56∈vt+0 dtor}＋E9 1 {0x6f180cb0 尾跳别名}＋dword 0；四 setter/包装微体 E8/E9 零＋dword＝.rdata 虚表槽在役 {610∈{46dc,4754,4934}·630∈{481c,48bc}·830∈{46d8,4750,4930}·850∈{4818,48b8}}＝成对双槽对 {+0=830(CL),+4=610(BL)} / {+0=850,+4=630} 五类虚表（含 CSpriteUber_ vt+7/+8）＝**在役虚方法**（纯虚分派＝轮 68 census 同构判读·非孤儿＝轮 77 判读不外推）
+  -- S5 4950/4980 复钉＋+0x64/+0x68 写站面 --
+  4950/4980 extent 复钉（13 条·[4950,4972)/[4980,49a2)）＋caller 恰 3×2＝轮 74 ㊼在档复钉零漂移；CSpriteUber_ +0x64/+0x68 槽写站恰＝1811e0 清零两站＋setter 四体（全库同偏移写站 0x6f107xxx 等不伴随 4950/4980＝异类同偏移·口径注记）＝静态面完备
