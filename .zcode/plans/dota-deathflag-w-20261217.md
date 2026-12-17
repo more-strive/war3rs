@@ -46,3 +46,9 @@ E-0318 R449 沿留②「死亡旗标写方接线」消费落码（DOTA-DEATHFLAG
 - 初 fetch 后 HEAD=origin/main=18414ab4（battle 台账 HEAD blob 末节现读 R461）＝初取 R462；班中重 fetch 两笔姊妹窗续棒先落库＝R462（cc7a1ee7 BATTLE-TWNCH-EV＝R461 沿留① tween 通道两体）＋R463（073c347e BATTLE-POOLINS-EV＝R462 沿留① 池分配器两体）＝**撞号让号改取 R464**（全量改号回放·两笔均 tween/池深链取证面与本刀零交集）。台账末节现读 R463，本窗取 R464。
 - 姊妹窗 BATTLE-SETTLEVAL-EV（sess_5717b3ad）续棒各轮 idle 无在途冲突；本窗死亡旗标面与 R462/R463 两笔零交集。
 - 盘面 M 件（audio/menu 台账、e0213/e0224/e0294/e0331、tr-audio/tr-battle/tr-glue）＝他窗在途/BLOBFILE 伪影＝零触碰；本窗共享档增量全走 HEAD blob 真身构造（BLOBFILE·显式 --base 073c347e·提交前重 fetch）。
+
+## 班中对账三阶（撞号让号＋二阶卷入事故与订正笔）
+
+- **一阶（本窗落库）**＝初提交 25c93309（R464 节＋前沿行＋产品两件＋套件＋任务记录＋e0318 消费注记七件落库）。
+- **二阶（他窗卷入事故）**＝MENU-R461-EV ae2f6f11 卷入删除本窗七件（temp-index 提交时他窗工作树在途删除态被卷入）；他窗恢复笔 e65428c6 以工作树现态回填本窗五件（events.rs +27/death.rs +9/套件 +272/任务记录 +48/e0318.md +6＝本窗产出零丢失）——**但共享档 battle 台账/tr-battle 以陈旧盘面（BLOBFILE 检出形不回写）入库＝回滚姊妹窗 R459（BATTLE-TWEEN-EV 8749ca9e）/R460（BATTLE-FLAGBIT-EV e1691d14）/R461（BATTLE-NOTIF-EV 8535cbb4）/R462（BATTLE-TWNCH-EV cc7a1ee7）/R463（BATTLE-POOLINS-EV 073c347e）五节五条前沿行**（e65428c6 stat：台账 -40/tr-battle -5；且已推远端）＝二阶事故。
+- **订正笔终态（如实）**＝本窗为当事窗曾准备执行恢复（五节五行原文自 073c347e 历史 blob 权威面取回·diff 纯净核＝台账 vs HEAD 仅 +40 行五节/tr-battle 仅 +5 行五前沿行·零删除零修改）；**但 CAS 两次被拒（基点连续前移 79fb6e1c BATTLE-WRITABLE-KNIFE/949ff4f2）后核 949ff4f2 树发现姊妹窗续棒链（BATTLE-SETTLEVAL-EV）订正笔已代恢复**＝台账 +54 行（R459..R463 五节＋本窗 R464 节自 25c93309 blob 原文重放）＋tr-battle +6 行（六条前沿行）＝**本窗取消订正笔提交＝零重复登记**（79fb6e1c 基构造的两 blob 弃用留 .local）。核 HEAD（949ff4f2）树终态：台账末节=R464✓、六条前沿行全在✓、可写刀行（79fb6e1c）保留✓、本窗五件产出全在✓、本地=远端=949ff4f2✓。**登记瑕疵（如实登记）**＝tr-battle 前沿行现文件序曾=R459→R464（与「最新置顶」惯例相反）＝**已由姊妹窗 bc165e94 前沿行序订正笔自行修复（R464→R459 最新在前）**＝本窗零代修。
