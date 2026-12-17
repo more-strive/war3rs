@@ -1,0 +1,45 @@
+[PASS] S0.DotA.sha256  8230219B
+[PASS] S0.war3map.j.extract  3169637B
+[PASS] S0.war3map.j.sha256  2419cc4a7ebff0ef…
+[PASS] S0.war3map.j.lines  98426
+[PASS] S1.TOI  全 6 行钉
+[PASS] S1.TOI.co.six  TOI=CO[0..5] 六比（Scourge 阵营判定·TII=BO[0..5] 对偶）
+[PASS] S1.ES1  全 8 行钉
+[PASS] S1.I1O  全 5 行钉
+[PASS] S2.OIO  全 4 行钉
+[PASS] S2.I9O  全 5 行钉
+[PASS] S2.OPO.oio.single  OPO 内 call OIO 恰 1 站（L13519）
+[PASS] S3.respawn.chain  全 15 行钉
+[PASS] S4.killstreak  全 14 行钉
+[PASS] S4.IUO.tiers  IUO 四档播报 1/2/3/4
+[PASS] S5.G00.decl  DECL L1178
+[PASS] S5.G00.increment  431 递增站（globals 后全脚本）
+[PASS] S5.decl.FT0  DECL L1170（integer array）
+[PASS] S5.decl.FR0  DECL L1171（integer array）
+[PASS] S5.decl.FP0  DECL L1172（integer array）
+[PASS] S5.decl.FQ0  DECL L1173（integer array）
+[PASS] S5.decl.G00  DECL L1175（string array）
+[PASS] S5.decl.GI0  DECL L1176（integer array）
+[PASS] S5.decl.FU0  DECL L1174（integer array）
+[PASS] S5.WM0.block  全 7 行钉
+[PASS] S5.VL0.block  全 4 行钉
+  S5.fourcc: FR0[WM0]=1227899467 'I0BK'  FR0[VL0]=1227899223 'I0AW'  FQ0[WM0]=1227899699 'I0C3'
+[PASS] S5.fourcc.WM0  FR0[WM0] fourCC='I0BK'
+[PASS] S5.fourcc.VL0  FR0[VL0] fourCC='I0AW'
+[PASS] S6.IVO  全 8 行钉
+[PASS] S6.INO.IMO  全 4 行钉
+[PASS] S6.IUO.IRO  全 6 行钉
+[PASS] S7.write.census  SetPlayerState 前缀=178/子串=186·AdjustPlayerState 子串=11·前缀=0
+[PASS] S7.aa1.oio.owners  L5021∈AA1（赏金+）·L13037∈OIO（复活扣金-）·L3447∈R1I
+[PASS] S7.opo.chain.faces  OPO 主链两落账调用站（OIO/I9O）
+[PASS] S8.UnitItemInSlot  e0211-natives.txt fn=0x6f1faf50 行对拍（在档引用·零重证）
+[PASS] S8.GetItemTypeId  e0211-natives.txt fn=0x6f1e2cc0 行对拍（在档引用·零重证）
+[PASS] S8.GetItemCharges  e0211-natives.txt fn=0x6f1e2be0 行对拍（在档引用·零重证）
+[PASS] S8.LoadUnitHandle  e0211-natives.txt fn=0x6f1f0bb0 行对拍（在档引用·零重证）
+[PASS] S8.SaveStr  e0211-natives.txt fn=0x6f1f3af0 行对拍（在档引用·零重证）
+[PASS] S8.GroupEnumUnitsInRange  e0211-natives.txt fn=0x6f1e6960 行对拍（在档引用·零重证）
+[PASS] S8.ForGroup  e0211-natives.txt fn=0x6f1e0c50 行对拍（在档引用·零重证）
+
+TOTAL 40 checks: 40 PASS / 0 FAIL
+war3map.j sha256: 2419cc4a7ebff0ef833acea42179bc78cce71c97e1087d7b5d9b6aeb364d9933 (98426 行)
+BATTLE-SETTLEDEEP-EV（battle 台账 R454）＝R452 沿留② OPO 深支：TOI 阵营对偶（CO[0..5]）＋ES1 槽位找物＋I1O 替身充能门（LY 699/FR0[VL0]='I0BF'）＋OIO=第二资源写站（复活扣金读-改-写·R452「AA1 唯一落账站」收窄为赏金方向唯一）＋复活时链（IAO=等级*30 基值/血晶石 FR0[WM0]='I0C2' 充能折扣 4c 罚分 25c 削/AEO 钳防穿底/OIO+I9O(LY 787·IMaxBJ 钳零)落账）＋连杀面（Q/Z/V+IUO 四档延迟播报·死者 P 清零）＋物品表机制（GO0 游标 431 站×七并行数组）＋资源写站谱 178/186/11。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
