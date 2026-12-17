@@ -1,0 +1,43 @@
+E-0294 R447 沿留③④ 定谳摘要（MENU-R450-EV 窗，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[件B：FUN_6f2e67f0 extent 勘正（R447 沿留④闭合·e0340 勘正位登记）]
+- 真体 [0x6f2e67f0,0x6f2e7069)＝2169B/646 条·末条 ret 4@0x6f2e7066·区间零 int3·尾站序
+  {mov [esi+0x310],edi/pop edi/pop esi/pop ebp/ret 4}＋cc 垫 7B＋次函数 0x6f2e7070。
+- **e0340 档 2016B（[0x6f2e67f0,+0x7e0)）截断勘正候选成立**＝真 extent 差 163B（截断点 0x6f2e6ed0 附近）；
+- **0x6f2e6f3c ∈ 真体＝R447 沿留④『6f2e67f0/6f2e7ed0 间未档函数』前提撤销**＝0x6f2e6cea/0x6f2e6f3c
+  双 3260d0 调用站同宿主 FUN_6f2e67f0（站形同构判空形：mov eax,[ebp+0x20]/test/je xor支/mov ecx,eax/call）。
+- caller＝E8 恰 1 站 0x6f2c2ad2（0x6f2c 带六参大调用站·SS 建站域）。
+
+[件A：0x6f325510 带结构定谳（R447 沿留③闭合）＝无 cc 垫密集打包区]
+- **FUN_6f325510 真身** [0x6f325510,0x6f32558e) 126B·单出口 ret 4@0x6f32558b·序言 push ebp/mov ebp,esp/
+  sub esp,0x10·浮点域读取换算体（[esi+0xac]/comiss [0x6fb59398] 门/虚调用 [eax+0x18]/6f31d680）·
+  caller＝E8 恰 1 {0x6f323b5a}；递归 CFG 可达 max=0x6f32558b＝与种族链无连通。
+- **GetProperName 查表器** [0x6f325590,0x6f3255c4) 52B＝(ecx=?, edx=数值)·键 'GetProperName'@0x6f98b0c4→
+  6f327020 查配置→[配置+0xf4]=除数/[配置+0xf8]=表基→div→eax=[表+商*4]·除数零默认支 0x6f9882dc·
+  caller＝E8 恰 1 {0x6f50b580}。
+- **种族选择分发器** [0x6f3255d0,0x6f3255e0) 16B＝(ecx=名→esi, edx=种族索引)·dec edx（1..5→0..4 归一）
+  ＋push esi（尾调 ABI）＋cmp edx,4/ja 0x6f325617（越界直落 Default 微体）＋jmp [edx*4+0x6f32563c]·
+  caller＝E8 恰 12 站＋E9 恰 2 站 {0x6f3e4eee/0x6f5682fe}·abs32 零＝13 站全 0x6f33..0x6f56 音频/资产带。
+- **跳表** [0x6f32563c,0x6f325650)＝5 dword {0x6f3255e0/eb/f6/601/60c}；**5 尾跳 thunk**＝11B×5 同构
+  [mov edx,<种族串>][pop esi][jmp 0x6f324ad0]（Human/Orc/NightElf/Undead/Demon @0x6f965e98/ea0/ea4/eb0/eb8）
+  ＝esi 恢复＋尾调＝分发器→324ad0 尾调用链 ABI 闭合。
+- **Default 查名微体** [0x6f325617,0x6f32563b) 36B＝mov ecx,'Default'/call 6f326230/查名序（332a80）/
+  柄=[节点+0x1c]/pop esi/ret＋查空支＝与 324ad0 fallback 段同构独立微体；ja 越界直落目标＝CFG 连通
+  （R447『零引用』观察销案·非死码）。
+- **勘正候选成立（对 R447『宿主带 FUN_6f325510 起』读法）**＝FUN_6f325510 与种族链无 CFG 连通＝真结构＝
+  {325510 独立体＋GetProperName＋分发器＋跳表＋5 thunk＋Default 微体} 无 cc 垫密集打包区（naive 最近
+  序言归属伪影·R447 S7/S8 同族坑再现）。业务链＝音频/资产域 13 站→分发器(ecx=名·edx=种族索引 1..5)
+  →种族支尾调 324ad0（组回退已档）／越界→Default 组查名。
+
+[查库复引（命中即引不重证）]
+- R447（e0294 增补 MENU-R447-EV 节＝324ad0 五栈参链/E9 5 站/0x6f2e6f3c 未档函数沿留·R448 勘正位）＝本刀
+  字节级对合与沿留闭合；e0340（6f2e67f0/6f2efb20/6f2e7ed0 extent·3260d0 建站体语境）＝extent 勘正候选成立；
+- R448 勘正位①②（332a80 双参/fallback 漏参）＝本刀 Default 微体/查名序读法按定谳读。
+
+[新沿留（按需）]
+- FUN_6f325510 业务名（浮点域读取换算体·caller 0x6f323b5a 宿主）＝按需；
+- GetProperName 查表器消费域（0x6f50b580 宿主/名字表内容物）＝按需；
+- 分发器 13 站逐宿主域归属＝音频/资产域窗按需；e0340 档 6f2e67f0 行 extent 值回填＝e0340 域窗按需。
+
+探针 15 断言：15 PASS / 0 FAIL
