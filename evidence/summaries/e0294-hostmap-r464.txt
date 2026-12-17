@@ -1,0 +1,23 @@
+E-0294 R447②＋R442③ 合并办摘要（MENU-MEASURE-EV 续棒七 R464，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[FUN_6f324ad0 版本化名解析器 caller 全谱逐宿主（R447② 闭合）]
+- 普查＝E8 224 站＋E9 5 站（种族组名尾跳块既档·R450 闭）＝229 站。
+- 宿主回溯＝107 宿主（最近 55 8B EC 序言＋线性解码可达规则）＋NONE 15 站（打包区裸尾调·零桥上限如实登记）。
+- 域带分布＝glue/菜单屏带（0x6f20..0x6f2f）宿主 ≥55（FUN_6f2b52a0 站文本帧重建体 8 站/FUN_6f2e9e70 5 站/FUN_6f2e67f0 站英雄像三槽建造体 3 站/FUN_6f2efb20 玩家行渲染体 2 站/FUN_6f2e6520 SetScreen 2 站/FUN_6f2c2d10 三层 3 站 等）＋音频/资产带（0x6f31..0x6f3c）宿主 ≥40（FUN_6f397660 8 站/FUN_6f355a20 7 站/FUN_6f384770·6f384ed0 各 5 站 等）＋尾带（0x6f64cfa0/6f6c5420/6f703c30/6f703d00/6f766bc0）5 宿主。
+- 既档 join＝e0124『callers 118 处』五名全命中（音频 FUN_6f33b540/CGlueMgr 构造尾 FUN_6f2e50d0〔站 0x6f2e50f9·尾调 NONE 形〕/三层 FUN_6f2c2d10/SetScreen FUN_6f2e6520 等）＋e0340 站体面既档宿主（FUN_6f2b52a0/FUN_6f2e67f0/FUN_6f2efb20）全 join。
+- E9 五站＝种族组名尾跳块（mov edx,<种族串>/pop esi/jmp 324ad0·Human/Orc/NightElf/Undead/Demon）＝R450 既档·宿主＝分发器 0x6f3255d0 尾调链（裸尾调无序言＝NONE 形）。
+
+[FUN_6f0a62a0 caller 全谱逐宿主（R442③ 闭合）]
+- 普查＝E8 85 站·零 E9＝85 站。宿主回溯＝38 宿主＋NONE 3 站（0x6f29c2b3/0x6f3c0ffd/0x6f3c1119 打包区裸尾调）。
+- 域带分布＝文本帧/CTextFrame 带（0x6f0932b0）＋glue 屏带（0x6f28..0x6f2f：FUN_6f294610 7 站/FUN_6f2e7180 6 站/FUN_6f2e9b90 6 站/FUN_6f2efb20 5 站/FUN_6f2e9e70 5 站 等）＋对局带（0x6f37f380/0x6f39ca70/0x6f39ed80/0x6f3bf490/0x6f3c1f10）＝三段。
+- 既档 join＝e0340 站体面（FUN_6f2efb20 5 站/FUN_6f2e9e70 5 站）＋e0294 产串体链（FUN_6f2a2540 无——6f2a2540 未在本普查＝022250/022160 走 324ad0 内 CustomSkin 段·非直调）零虚报。
+
+[NONE 站（打包区裸尾调·两函数合计 18 站）]
+- 324ad0 15 站＝{种族尾跳块 5 站（R450 既档·宿主＝分发器尾调链）/0x6f2e50f9（CGlueMgr 构造尾·e0147 既档 join）/0x6f323300/0x6f336d31/0x6f367196/0x6f3ac059/0x6f3c0fe1/0x6f3c0ff5/0x6f3c10fd/0x6f3c1111/0x6f3fb048}；
+- 6f0a62a0 3 站＝{0x6f29c2b3/0x6f3c0ffd/0x6f3c1119}＝零桥回溯上限如实登记（宿主不猜·机器反汇编线性解码无 55 8B EC 可达序言）。
+
+[新沿留（按需）]
+- 18 NONE 站逐站反汇编向上文段归属（打包区裸尾调·宿主不猜）＝按需；宿主逐个业务名＝音频/资产域窗按需。
+
+探针 11 断言：11 PASS / 0 FAIL

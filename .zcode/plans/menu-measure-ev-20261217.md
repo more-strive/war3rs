@@ -265,6 +265,35 @@ R462 后自取未闭件＝R462 沿留④首选（五 callee own-body＋全局三
 - 新件：evidence/parsers/probe_e0294_reglookup_callees_r463.py、evidence/summaries/e0294-reglookup-callees-r463.txt。
 - 共享档增量（BLOBFILE）：docs/evidence/e0294.md（增补节）、docs/evidence/e0168.md（增补注记）、.zcode/plans/menu-parity-ledger.md（R463 节）、docs/tracks/tr-glue.md（前沿行续跑二 R463 置顶·续棒七 R462 行降其前·+1 行）＋任务记录本节。工作件留 .local/menu-measure-ev/（build_blobs9）不入仓。
 
+# 续棒七节（R464·2026-12-17 续棒七：R447②＋R442③ 合并办＝两查名函数 caller 全谱逐宿主域归属）
+
+## 目标（续棒令面）
+
+互避解除后自取＝R447②（324ad0 224 站逐宿主域归属）＋R442③（6f0a62a0 85 站全谱域窗）合并办。勿取＝R461 窗面、互避区、三台账与 DotA 酒馆域。
+
+## 对账（续棒七）
+
+- fetch 后 HEAD=origin/main=d93f5625（RENDER-SKIRT 追收官裁定节·零交集）＝台账真身末节现读双 R463（姊妹窗 MENU-R463-EV 对账核转窗 b8cf8c48 先落保号＋本窗续跑二 26d838d3 后落＝**撞号事实在档**·本刀取号 **R464** 零撞号）。
+- 面路由＝调度令明示互避解除可自取（R450②③⑤＋R447②）；姊妹窗 R463-EV 沿留④列「R462①②③④原样」＝未取确认。
+- 基准哈希核符（Game.dll e04d1716…0c3a 探针 S0 门）。
+
+## 定谳（探针 11/11）
+
+1. **324ad0 229 站逐宿主（R447② 闭合）**＝E8 224＋E9 5（种族尾跳块既档）＝宿主回溯 **107 宿主**＋NONE 15 站＝229 站全覆盖；域带＝glue/菜单屏带（0x6f20..0x6f2f）46 宿主＋音频/资产带（0x6f31..0x6f3c）56 宿主＋尾带 5 宿主；既档 join＝e0124 五名全命中（FUN_6f33b540/CGlueMgr 尾 FUN_6f2e50d0〔站 0x6f2e50f9 尾调 NONE 形〕/FUN_6f2c2d10/FUN_6f2e6520）＋e0340 站体面（FUN_6f2b52a0 8 站/FUN_6f2e67f0 3 站/FUN_6f2efb20 2 站）全 join。
+2. **6f0a62a0 85 站逐宿主（R442③ 闭合）**＝E8 85＋E9 0＝38 宿主＋NONE 3 站；域带＝CTextFrame 带（0x6f0932b0）＋glue 屏带（FUN_6f294610 7 站/FUN_6f2e7180 6 站/FUN_6f2e9b90 6 站/FUN_6f2efb20 5 站/FUN_6f2e9e70 5 站 等）＋对局带（0x6f37f380/0x6f39ca70/0x6f39ed80/0x6f3bf490/0x6f3c1f10）。
+3. **NONE 站 18 站**＝打包区裸尾调（机器反汇编线性解码无 55 8B EC 可达序言＝宿主不猜）＝零桥回溯上限如实登记·逐站反汇编向上文段归属＝按需沿留。
+
+## 验证结果（续棒七·实际输出）
+
+- 探针 evidence/parsers/probe_e0294_hostmap_r464.py：**11 PASS / 0 FAIL**；--write 双跑＋--check 复跑同哈希 sha256 7fc157f615fcd7b108aa4bc8d716ae8f3222b4edb8920464c064c2d588b09288；摘要 evidence/summaries/e0294-hostmap-r464.txt 2,883B 纯 LF。自检红一轮 2 笔＝NONE 清单排序期望错写＋域带计数阈值手猜（真值 glue=46/audio=56/tail=5）＝机器读数为准，钉值零改动。
+- 全量未跑（多窗口令）；纯取证零 crates（cargo 门不适用）。
+- 行尾守恒：e0294/台账/tr-glue 三档 BLOBFILE 自落位前一刻 HEAD blob（提交时现顶）纯 LF 增量构造，显式 --base，提交前重 fetch。
+
+## 文件面（续棒七）
+
+- 新件：evidence/parsers/probe_e0294_hostmap_r464.py、evidence/summaries/e0294-hostmap-r464.txt。
+- 共享档增量（BLOBFILE）：docs/evidence/e0294.md（增补节）、.zcode/plans/menu-parity-ledger.md（R464 节）、docs/tracks/tr-glue.md（前沿行续棒七 R464 置顶·+1 行）＋任务记录本节。工作件留 .local/menu-measure-ev/（build_blobs10）不入仓。
+
 # 续棒六节改号更正（R459→R460·撞车调和）
 
 - **撞车**：本刀初拟号 R459·动手前姊妹窗 MENU-R459-EV 同号先落（23bfb593·对账核转窗＝零可取件裁定＋六代沿留全盘＋死锁区清单交调度·动 e0294/台账/tr-glue）＝按「先落库保号」改取 **R460**。
