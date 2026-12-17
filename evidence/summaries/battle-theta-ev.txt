@@ -1,0 +1,30 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.sign.extent  0x1dB·ret @0x6f3469dc
+[PASS] E1.sign.const  ecx=0→−1.0f／非零→+1.0f→fld 返回（R346⑥ 字节钉对合）
+[PASS] E2.sin.stub  6f771fb6＝jmp [0x6f94e3fc]（sin·CAM-EV4 勘正在档）
+[PASS] E2.cos.stub  6f77212e＝jmp [0x6f94e3d8]（cos·CAM-EV4 勘正在档）
+[PASS] E3.Y.extent  368B·ret 0xc @0x6f347add·sha=3b1a81a9cc861777…
+[PASS] E3.Y.tween  tween 槽定位 FUN_6f045740([cam+0x15c],&axis)
+[PASS] E3.Y.sign  符号核 ecx=axis→±1.0f（ST0）
+[PASS] E3.Y.speed  v=[3000.0f@0x6f951ea8]×speed
+[PASS] E3.Y.fmulfstp  fmul [ebp+8]（ST0=±v）＋fstp [ebp+8] 落槽＝方向符号化速度站（x87/SSE 混编）
+[PASS] E3.Y.sin.call  **sin 参数＝axis 原值经 cvtps2pd 转 double 于 xmm0 直接作弧度**（SSE2 约定·返回 cvtsd2ss）——R346⑥「θ=axis」字节级成立
+[PASS] E3.Y.sin.mul  sin 分量＝sin(axis)×±v→[ebp+0x10]
+[PASS] E3.Y.cos.call  cos 参数＝axis 同源（cvtps2pd）→cos 分量＝cos(axis)×±v→[ebp+8]
+[PASS] E3.Y.mmod  MovementModifier 创建 FUN_6f03e6e0(ecx=[cam+0x1a4], out, [ebp+0x10]=sin 分量, [ebp+8]=cos 分量, DAT)＝**双分量同创建·方向由 θ 角度全权决定**
+[PASS] E3.Y.slot  句柄写回 Y 槽 [cam+0x45c+axis*4]
+[PASS] E3.Y.clear.arm  active==0 清槽臂＝旧句柄 FUN_6f0467f0＋vt[+8]（R346⑥ 对合）
+[PASS] E4.X.extent  381B·ret 0xc @0x6f34340a·sha=7d20aaffad00b4c1…
+[PASS] E4.X.bias  **θ=axis−[0x6fb696f8] 朝向偏置（BSS 运行期相机朝向角）→[ebp+8]**
+[PASS] E4.X.vconst  v=[3000.0f@0x6f951eac]（X 独立常量槽）
+[PASS] E4.X.sin.param  **sin 参数＝θ=axis−偏置（xmm1→cvtps2pd xmm0,xmm1）**
+[PASS] E4.X.cos.param  cos 参数＝θ 同源（[ebp+8]→cvtps2pd）
+[PASS] E4.X.slot  句柄写回 X 槽 [cam+0x454+axis*4]
+[PASS] E4.X.mmod  MovementModifier 创建同构（ecx=[cam+0x1a4]）
+[PASS] J.R346.y6  R346⑥ 双轴驱动站序在档（e0213.md §⑥·引用）
+[PASS] J.camev4.stub  sin/cos 桩址在档（CAM-EV4 勘正/§⑥ 调用面·引用）
+[PASS] J.r346.9b  R346⑨b「axis 作弧度的 sin/cos 运行期真值采样＝他机」行在档（本刀收窄：构造公式静态闭·真值采样维持他机）
+
+TOTAL 26 checks: 26 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-THETA-EV（battle 台账 R456）＝R455 沿留④ R346⑨b θ 精校静态构造公式面闭合＝sin/cos 参数＝axis 原值（Y）/axis−[0x6fb696f8] 朝向偏置（X）经 cvtps2pd 直接作弧度（SSE2 double 约定）＝R346⑥「θ=axis/axis−偏置」字节级成立；±v＝符号核 ±1.0f×3000.0f×speed（fmul+fstp x87/SSE 混编站）；双槽体都创建 (cosθ,sinθ) 双分量 MovementModifier＝方向由 θ 角度全权决定＝**axis 是弧度角不是 0..3 槽语义**＝产品「axis=0 槽 delta 恒零」根源定谳（产品 KEY_AXIS_DELTA 槽语义域与引擎弧度角域不同域·引擎 axis=0 产生 (±v,0) 非恒零）＝写码窗「轴语义分量显式承载」决策正当性字节级定谳；θ 运行期真值采样维持 R346⑨b 他机。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
