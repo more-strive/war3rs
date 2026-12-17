@@ -1,0 +1,9 @@
+E-0328 R481 DOTA-CINEGATE-EV10（R480 沿留③＋R477 沿留①余四 callee）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f184330 [0x6f184330,0x6f184370) 64B/30 ret 8＝reserve/expand 包装体（pow2≤9 版·esi=usage+delta→[edi] 容量门→对齐旗/≤1 钳→call 6f1828a0（0x6f18434d 站 R480 复钉）→div 向上取整到 pow2 倍数→call 6f1840e0）·E8/E9/imm32 三通道静态零引用＝死码候选（运行期间接面 unknown）
+E2 FUN_6f1842f0 [0x6f1842f0,0x6f184330) 64B/30 ret 8＝同胞包装体（0x40 域版·call 6f182860+6f184010）·三通道静态零引用＝死码候选
+E3 FUN_6f182860 [0x6f182860,0x6f182892) 50B/20 ret 4＝pow2 族 CMP 0x40 版（下钳 1/上钳 0x40·EV3 增补④对合＝pow2 工具族三实例闭合）·caller E8 恰 6 含 0x6f18430d（E2 站）
+E4 扩容原语对＝FUN_6f184010 196B/76 ret 4（caller 恰 11）/FUN_6f1840e0 371B/130 ret 4（caller 恰 2 {0x6f184365,0x6f18478c 第三包装域}）
+E5 四 callee extent 补钉＝FUN_6f183f40 196B/76（realloc 体·edi*4 字节/call 0x6f120628/[esi+8] 数组 [esi] 容量域·caller 恰 10 含 6590 域站+1a2300 域站）＋FUN_6f1816a0 47B/20（记录拷贝构造·[edx]→[esi] 平拷/call 6f1844b0/返 this·caller 恰 2）＋FUN_6f1a2300 246B/93 ret 8（极值 weight 扫描体·1.0f 初值 0x6f950d8c/×7 stride +0x18 weight 域·caller 恰 1∈6590·e0306 事实⑳既档引用不重证）＋FUN_6f184260 33B/15 裸 ret（序列栈计数递减·dec [esi]→0 清 [1]/[2] 非零存 DL 余数＝e0270「步进商」称谓勘正候选归 e0270 域窗·caller 恰 4 含 6590 域两站）
+E6 FUN_6f186590 [0x6f186590,0x6f18681c) 652B/226（R477 既档复验）＝四 callee 站全落域 join 闭合
+PASS 81 FAIL 0
