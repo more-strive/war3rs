@@ -1,0 +1,5 @@
+E-0328 R485 DOTA-CINEGATE-EV12（R483 沿留③闭合＋④余站宿主域八站普查）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f184650 [0x6f184650,0x6f1846a1) 81B/32 ret 4＝resize/clear 包装体（CSpriteUber_ 槽表域）：no-op 门（==现用量早退）/零→free 0x6f1205ce（tag 0x6fb817d0·新 thunk 钉）＋三清 [esi]/[esi+4]/[esi+8]／非零→call FUN_6f183eb0 槽表建造（e0313 既档 join）＋尾写 [esi+4]＝E8/E9/imm32 三通道零引用＝死码候选
+E2 八站宿主普查＝既档 join ×2（FUN_6f182ce0 526B/195 ret 0x10 站 0x6f182d58·R478 复验／FUN_6f1a2300 246B/93 站 0x6f1a23bc·R481 复验）＋FUN_6f1a2400 246B/93 ret 8＝FUN_6f1a2300 精确孪生（1.0f 初值同/站 0x6f1a24bc grain FUN_6f182860 版）＋新宿主 ×5（FUN_6f17ffa0 185B/81 裸 ret·caller 恰 1 {0x6f1816ec}／0x6f181fc0 104B/49 ret 8／0x6f182030 104B/49 ret 8 孪生对／0x6f182ef0 465B/173 ret 0x10／0x6f1830d0 440B/166 ret 0x10 大体对）＝own-body 逐句沿留按需
+PASS 43 FAIL 0
