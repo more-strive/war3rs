@@ -1,0 +1,21 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 对账 join＋在档标记（基点 94b9e2a8 blob·基点台账末节＝轮 71）==
+  轮 71 摘要 sha256＝OK；e0281 六标记＝OK；台账末节=轮 71（轮 72 空）＝OK；沿留①原文在档＝OK；tr-audio 11 行纯 LF＝OK
+  在档 join＝轮 70/71 已档事实㉘–㉟（锚面）＋轮 64 FUN_6f1a0e00 HSTRINGREF 条目体（T 取用体·0x6f04f1c0 尾跳）＝**本刀引用零重证，只做家族普查铺面**
+== S2 事实㊱ 六 vt RTTI 定谳＋槽表＋安装站 ==
+  六 vt＝OK（STRINGREF 条目 3 槽／四表 TSHashTable 4 槽／CMemBlock 单槽）；安装站三站形六组＝OK
+== S3 事实㊲ 静态表四件元素类归属（stub／字面量谱／工厂·释放推 tag） ==
+  407c＝TSHashTable<CBoneList,HASHKEY_STRI>（工厂 5770/释放 5530 推 CBoneList tag）＝vt dd0 RTTI＋vt+0x10 串 SprLinkTable.cpp；4054＝TSHashTable<CLinkList,…>（工厂 5860/释放 5560 推 CLinkList tag）＝vt dbc RTTI·无名＝OK／OK
+== S3 事实㊳ 家族拓扑体界（四胞胎＋变体族＋naked 区） ==
+  四胞胎＝容器清理×4＝53／数组重分配×4＝117／扩容 CB·CL＝208×2（T 0200↔T2 2510 208 在档㉜）／clear×4＝13／atexit dtor×4＝43／释放×4＝16／摘链箱×4＝21（fe90·1c60 4260·42a0）＋T-take funclet 箱 0e70＝21；变体族＝T 工厂 78（余三 81）／T 插体 64 条 ret 0xc 形（余三 89 条 Insert(node,hash) 形）／查 T·T2＝50 条 vs CB·CL＝42 条／ensure T·T2＝53 vs CB·CL＝59／惰建 T·T2＝36 vs CB·CL＝53＝OK／OK／OK
+== S4 事实㊴ 全 .text 标签站普查（10 家族 tag×4 站＋伴生 tag 零推站） ==
+  40 站全表钉＝OK（总 40）；TSHashObject/TSHashTable 伴生 tag 五件零推站＝OK；轮 70 三带 27 站订正＝带界 [0x6f1a0400,0x6f1a5a00) 外 13 站（0x6f19fce0 清理／0x6f1a0150·0950 T 侧／0x6f1a2160·2d60 T2 侧／0x6f1a61c0·6340·6480 共享数组带）
+== S5 事实㊵ 全库口径＝$TSExplicitList@ 156 数组 tag·串/表域四实例化 ==
+  全库 $TSExplicitList@ 数组 tag＝156 个（156 实例化·UI/渲染/DB 各子系统广布）＝OK；串/表域家族＝锚定四元素 {STRINGREF, CAnimList, CBoneList, CLinkList}；伴生 TSHashObject/TSHashTable<…,HASHKEY_STRI> tag＝RTTI/分配元数据承载零 .text 推站＝OK；vt 簇邻接精化＝0x6f964e10/e18＝NTempest 内存基建（CMemBlockT/CDynTable<StringElement>）·0x6f964d40＝CPlaneParticleEmitter（粒子域邻接）＝OK
+== S6 事实㊶ EH funclet 八件 twins＋thunk→容器清理＋naked 初始化双桩 ==
+  dtor funclet 对四组＝T {6f8bcb70→框析构 fca0／6f8bcb7a→thunk fd60→fce0}／T2 {6f8bcc10→1a10／6f8bcc1a→thunk 1b30→1aa0}／CB {6f8bcd50→框 3e20／6f8bcd5a→thunk 4000→3ef0}／CL {6f8bcd80→框 3e60／6f8bcd8a→thunk 4010→3f70}＝OK；CB/CL thunk 原始字节（E9 rel32＋int3）＝OK；entry-vt naked 初始化双桩 [fc40,fc60)＋[fc60,fc93) 各 9 条·fc8c 装 vt 0x6f964d5c＝OK
+== S7 caller 谱＝6b00/6b50 各 14 站＋容器清理 5＋ensure 3＋裸助体 ==
+  6b00/6b50（CB/CL 侧 29 条 helper）各恰 14 直调站＝OK；fce0 E8 恰 5＋E9 1 （0x6f19fd60 thunk·轮 70 ㉘ 复钉）＝OK；CB/CL 容器清理 3ef0/3f70 各 E8 恰 5 （cleanup/contdel/rel 槽/clear/dtor）＋E9 1＝OK；clear 4bd0/4c10 调 ensure＋容器清理（5410/54a0 三站谱）＝OK；PROPARRAY 裸助体 3ea0 E8 恰 8＋E9 2、4020/40b0 各 E8 恰 3＋E9 2＝OK
+== S8 事实㊷ 孤体子图（三通道零八体）＋CMemBlock 终局 ==
+  孤体子图＝{0150(T 29)·2160(T2 29)·2d60(T2 42)·5cb0(CB 42)·5d40(CL 42)·08f0(T 38)·0950(T 39)·45e0(CB 23)} E8/E9/dword 三通道全零＝OK；子图下游单站体（0730←0950／2b60←2d60／59d0←5cb0／5a80←5d40／6060←5eb0／60e0←5f90）各恰 1 直调＝OK；T 取用体 FUN_6f1a0e00＝轮 64 已档 HSTRINGREF 条目体·caller 恰 2 {0x6f13c6f5∈模型域容器真界待取证体／0x6f186afa∈FUN_6f186a90}＝OK；CMemBlock 体带六件界钉＋6f50 零直调／6fa0 E8 恰 65（全局内存基建）／6ff0 恰 2 {0x6f88c53b,0x6f88c569}／7040 vt 槽专有＝OK
