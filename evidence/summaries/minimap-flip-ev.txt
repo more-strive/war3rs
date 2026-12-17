@@ -1,0 +1,8 @@
+E-0333 R480 MINIMAP-FLIP-EV（R469 沿留②余面闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f0a3c20（CScrollFrame ctor）[0x6f0a3c20,0x6f0a3c99) 25 条＝基链 6f0a0b80/vt 0x6f95a9d4/布局 vt 0x6f95aabc/[+0x168,+0x16c]=0/尾双 or 站 0x6f0a3c8c(or [+0x10],8)+0x6f0a3c90(or [+0xc],8)→0x6f0a3c90∈体界＝EV64/EV65「独立微体/静态孤儿」＝体中点伪函数勘正候选（EV56「体内」原判维持）
+E2 走查体 FUN_6f0996e0 [0x6f0996e0,0x6f09987a) bit3 门全支复钉（e0313 §D join）＝旗门 0x6f099710/bit3 读 0x6f099723-29/翻转门 je 0x6f099802/slot48@0x6f099780→slot10①@0x6f09978b→slot46@0x6f0997b0→钳 0 平移 0x6f0997c7..7fd（x'=[esi+0x24]−out[1]−scroll[0]、y'=[esi+0x28]−out[0]−scroll[1]）/子链 cmove 0x6f099813/自递归 0x6f099824/尾 bit1 自测 0x6f09983e＋bit3 帧不自测 0x6f099844
+E3 vt 0x6f95a9d4 slot10=0x6f0a3d20/slot46=0x6f0a20f0/slot47=0x6f0a1f80/slot48=0x6f0a3d00；slot48 getter [0x6f0a3d00,0x6f0a3d20) 32B＝[+0x168]→out[0]/[+0x16c]→out[1]/返 1；slot48/slot10 E8/E9 零·dword 唯一引用=vt 槽＝纯 vt 承载
+E4 写方全编码形普查（.text 388 万指令单遍）＝or8_dword 恰 {0x6f0a3c90}/or8_byte 全零/or8_word 唯一 0x6f73f3f2（SIB terrain 带非帧域）/xor8·and_clr·mov8_byte·mov8_word·or_other_imm 全零/mov8_dword 410 站帧带零/or_reg 89 站帧带恰 16（站表钉）＝EV56 83/81 双形结论盲区补全后维持；caller 矩阵＝FUN_6f0a3ce0（11B 使能原语）与 FUN_6f094dd0（习语助手·e0313:602 既档）E8/E9/dword 三通道全零＝真静态孤儿；ctor E8 恰 3＝{0x6f08e9a6∈FUN_6f08e950 SCROLL wrapper（EV57① 既档）/0x6f0acfe9∈FUN_6f0acdf0/0x6f0ae3e6∈FUN_6f0ae290 编辑框族 ctor}
+E5 习语族 16 站帧带语境＝or [+0xc],([+0x10]|param) 传播形（param 0x40/2/1/变体 [ecx+0x58]）＝bit3 只经 [+0x10] 传播到达（仅 CScrollFrame 系 +0x10 带 bit3）＝运行期 bit3 入口收窄＝CScrollFrame ctor 直写＋习语幂等重申
+PASS 83 FAIL 0
