@@ -1,0 +1,7 @@
+E-0328 R472 DOTA-CINEGATE-EV2（R471 沿留①②③闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f39fca0 [0x6f39fca0,0x6f39fccc) 44B/17 条 ret 4＝CinematicPanel slot3 分派器（evt0→6f3a5b10 复位臂/evt1→6f39f8b0/else 1）·三通道全零＝vt-only
+E2 evt1 臂 FUN_6f39f8b0 [0x6f39f8b0,0x6f39f8cb) 27B＝[+0x1b4]→FUN_6f3afbb0（新 callee 沿留）
+E3 FUN_6f0aa130 [0x6f0aa130,0x6f0aa20e) 222B/62 条 ret 4＝CTextFrame::SetText（e0126 勘误既档身份 extent 补钉·6f392740 两站 push 0=SetText(null) 置空互证）·E8 恰 268/E9 恰 4/imm32 零
+E4 FUN_6f7c0420 caller 全谱＝E8 恰 62/E9 恰 10/imm32 零＝跨域共享清理原语（菜单带 38 站·既档站全在列）
+PASS 43 FAIL 0
