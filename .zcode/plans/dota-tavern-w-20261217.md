@@ -257,3 +257,63 @@ main 后零帧与开走时门后 8 帧（帧时间戳 25…200ms，游戏毫秒�
 - `docs/evidence/e0328.md`：尾部追加缺口 D 注记。
 - 本记录追记。
 - EVIDENCE.md 与 TRACKS.md 索引 token、tr-battle、对局台账、e0323.md、e0333 域零触碰。
+
+---
+
+# 第四刀（2026-12-17 续棒）：可选旗写方与极性静态取证闭合
+
+## 目标
+
+承接用户令「核对可选旗的写方和极性、本地槽、对象有效性、鼠标命中与选择事件」，先闭合缺口 C 卡住的「写方与极性」取证。纯静态反汇编（本机 Game.dll，capstone，零 REA job／零 War3.exe 启动／零 attach／零视觉判读），不写行为码、不全局放开可选旗、不地图硬编码。
+
+## 基准与查库
+
+- Game.dll sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a` 实跑一致（旧 hash 沿用）。
+- 查库先行：`docs/evidence/e0328.md` §2.1 读方在档；`e0278.md`（JGAP-Q5 `FUN_6f6608c0`）、`e0340.md`（单击门链 `FUN_6f377400`）、`e0250.md` 增补二十八（`FUN_6f24d8a0` 语义）全引不重证。
+
+## 取证结论（静态反汇编，逐站核对）
+
+1. **可选位定义**：`byte[unit+0x20] & 2`（E-0328 §2.1 加选门；E-0340 单击入门链 `FUN_6f377400` 同读位）。
+2. **写口＝CUnit::SetSelectable(bool)**：
+   - CUnit vftable `0x6fa4a704` slot `+0xA0` → `FUN_6f67a8c0`（21 条 asm 全核）：`cmp [ebp+8],0`；非零支 `or [esi+0x20],2`（`0x6f67a8cc`）、`pop esi; ret 4`；零支 `and [esi+0x20],0xfffffffd`（`0x6f67a8d5`）＋`call [vt+0x190](0,0)`＋`call 0x6f35a200` 后 `ret 4`。
+   - CSelectable vftable `0x6fa4a118` slot `+0xA0` → `FUN_6f635dc0`（基类同形：`or [ecx+0x20],2`／`and ~2`，`ret 4`）；另有同形 `FUN_6f24cdd0`。
+   - **极性闭合**：参数 bool 非 0 ⇒ 置位（可选）；0 ⇒ 清位（不可选）。
+3. **初值＝不可选**：CSelectable 基类构造 `FUN_6f6324f0`（CUnit ctor `FUN_6f643580` 首调）在 `0x6f632547` 明确 `mov dword [edi+0x20],0`；`FUN_6f643580` 全 220 行、`FUN_6f66c930` 初始化器 622 行、`FUN_6f65a140` 创建体均无对 bit1 的写（初始化器 `in_ECX[0xa0]` 实为 `+0x280` 分类位族，非可选位）；`FUN_6f630f20` 创建工厂只调 `vt+0x8c(4,0,0)` 设类型。**新单位 `[+0x20]&2` 创建期清零，须运行期由 setter 置位。**
+4. **排除误判**：全 `.text` 字节扫得 30 处 `+0x20` bit1 写/清站；`FUN_6f24d8a0`（12 玩家槽共享视野聚合，`this=CPlayerWar3`）写的是 `[player+0x20]&2`（E-0250 增补二十八已闭合），与单位可选位非同域；`FUN_6f66b0d1`/`0x6f6b5939` 等多为能力/单位带域，宿主未闭合。`ShowUnit 0x6f1f7e70` 走 `vt+0x80/0xd0` 显隐支，不含可选位置位。
+5. **产品侧域纠偏前提**：`unit_selectable_flag` 现以 `class_bits_248 & 2`（`[unit+0x248]` 分类位）承载，与真实 `[unit+0x20]` 非同域，靠 `set_unit_class_bits` 显式注入；`UnitAttrRecord`／`UnitRecord` 均未建模 `[+0x20]` 独立可选域。
+
+## 未决项（仍未闭合，按项目规则归取证窗，不臆造）
+
+1. **运行期置位向量**：真实地图上「谁调用 `CUnit::SetSelectable(true)` 使单位可选」仍未取证——是 objdb/单位类型记录 `selectable` 字段在创建后传入、还是某放置/显隐路径置位、抑或 `UnitAddAbility`／蝗虫类能力清位，均无体级登记（`CDestructableDatabase.+0x118 selectable` 是可破坏物域，非单位）。缺口 C 原文要求取证窗闭合此项后方可落运行期供给。
+2. 鼠标命中→选择的生产接线（`FUN_6f37a620` 点选谓词／`FUN_6f377400` 选入臂→`SelectionState`）产品侧未接通（沿第三刀未决 5）。
+3. 对象有效性：`SelectUnit` 产品 `alive` 仅查 `!removed`，未核 `[agl+0x20]==0`／死亡位。
+
+## 决策边界（须用户裁决）
+
+写方与极性已闭合，但「运行期供给向量」未闭合。用户令明禁「全局放开可选旗／地图硬编码绕过」。故本刀**不擅自**把 `unit_selectable_flag` 改成恒真或按类型硬编码置位。三条候选路径需用户择一：
+- A：继续静态取证闭合置位向量（推荐，合项目铁律），闭合后再落码；
+- B：授权另开取证窗投 REA job 闭合（写码窗不投新 job）；
+- C：用户以明示指令放宽口径（当前任务书未见此授权，不默认）。
+
+## 第四刀补记（运行期置位向量已定位到创建链，跨 E-0278 承载语义）
+
+沿创建链继续静态取证，定位到缺口 C 的置位向量：
+
+- 创建体 `FUN_6f65a140`（`CreateUnit` 工厂 `FUN_6f630f20` 调用）尾段 `0x6f65a426: call FUN_6f88e130`。
+- `FUN_6f88e130` 逐句核（创建上下文）：`[esi+0x5c]&0x100` 死亡/移除位门、`vt+0x114&0x10` 门、`vt+0xec owner==0xc ∧ [unit+0x248]&4 非 SUMMONED` 中立招募支……⑧ `0x6f88e1d4: test [esi+0x5c],4; jne 收尾` → `or [esi+0x5c],4` → `push 1; call FUN_6f6608c0(unit,1)`（`0x6f88e1e0/e2`）→ 早退 `0x6f88e1ea`。
+- `FUN_6f6608c0` 完整体逐句核：`this` 掩码对 `[+0x1e0]&[+0x1dc]` → `FUN_6f044150` 迭代解出对象 `esi`（句柄门 `FUN_6f037350` + `[eax+0x20]!=0` + `[eax+0x54]` 解析，即 CSelectable/CUnit 对象）→ `[esi+0x3c]≤0` → flag=1 支 `or [esi+0x20],2` + `vt+0xc8` → `[esi+0x28]&[esi+0x24]` 子掩码续迭代。**旗写目标是被解析出的对象本体的 `+0x20` bit1。**
+- 结论：创建链里存在 `FUN_6f88e130 → FUN_6f6608c0(unit,1) → or [unit+0x20],2` 的置位路径（门控＝`[unit+0x5c]&4==0` 且 `&0x100==0` 等），这是缺口 C「谁置可选位」的直接证据，非全局放开、非地图硬编码。
+
+**跨窗语义问题（须谨慎）**：产品已建模这条链（`native/units/guard.rs`：`recycle_guard_position_6f892d20` / `guard_flags_walk_6f6608c0` / `guard_refresh_6f88e130`），但 `guard_flags_walk_6f6608c0` 的置位落在 `rec.ability_flags_20[*ab]`（E-0278 定谳的「能力成员旗域」），而引擎 `or [esi+0x20],2` 的目标是句柄解析出的对象本体。二者是否同一实体（能力 vs 单位选区链成员）牵涉 E-0278 既有承载语义，**不在本写码窗推翻**。按项目规则登记为跨窗消费项：由 E-0278/E-0328 取证窗裁定 item 实体身份后，再决定把 `FUN_6f6608c0(unit,1)` 的置位同时/改写到单位可选域 `unit_selectable_flag`，并与 `SelectUnit` 门读数接通。
+
+据此缺口 C 的「写方＋极性＋置位向量」三段证据均已取得静态对拍；唯一未决收敛为「产品侧 item 实体身份与承载域归属」这一跨窗语义裁定，不再是取证空缺。
+
+## 验证结果
+
+本刀纯静态取证＋文档登记，零产品码改动；未跑测试/`cargo check`（无触及面）。`.local/dis_sel.py` 等分析脚本为工作件，不入仓。
+
+## 账目
+
+- 本记录（第四刀）追加；用户裁决走方案一（最合规）：写消费注记＋提请取证窗裁定，严格分窗，裁定前不落码、不去 ignore。
+- 第四刀文档登记（方案一交付）：`docs/evidence/e0328.md` 追加缺口 C 取证闭合注记（写方/极性/初值/置位向量＋提请裁定）；`docs/evidence/e0278.md` 追加 FUN_6f6608c0 item 实体身份复核提请裁定注记；`docs/tracks/tr-battle.md` 待取证行挂号⑥；`docs/DOTA_STATUS.md` §3 两行＋§8 更新。均为追加/原位注记，未改证据原文、未改索引行、未改 crates。
+- 零 crates 改动、零 REA job、零新 E-ID、零测试（无触及面）；全量未跑（多窗口令）。`.local/dis_sel.py` 等静态分析脚本为工作件，不入仓。
