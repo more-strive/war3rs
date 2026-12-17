@@ -1132,4 +1132,128 @@ mod tests {
         assert_eq!(recolored.team, Some(9));
         assert_ne!(recolored.model, Some(model_before));
     }
+
+    // 世界展示序列选序＋GEOA 实例路可见度门验收（E-0274 ③④ 门接线 +
+    // E-0306 匹配核选序 + E-0336 出生→站立终态静态承载；hud-consolefix
+    // R329 沿留②兑现）：真图场景逐焦点模型断言选序与门效果——酒馆
+    // Portrait 板隐、MoonWell/HuntersHall/Ziggurat 主体在 Stand 域可见
+    // （Birth-first 模型免「出生帧冻结全隐」）、全场景零整件消失。
+    #[test]
+    fn dota_world_display_sequence_gates_geoa_hidden_parts() {
+        let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+        let root = corpus.join("WarcraftIIIFrozenThrone");
+        let map = corpus.join("DotA v6.83d.w3x");
+        if let Some(missing) = install_root_missing(&root)
+            .or_else(|| (!map.is_file()).then(|| map.display().to_string()))
+        {
+            assert!(
+                std::env::var_os("WAR3_REQUIRE_DOTA_CORPUS").as_deref()
+                    != Some(std::ffi::OsStr::new("1")),
+                "missing DotA corpus: {}",
+                missing
+            );
+            eprintln!("skip-with-reason: missing {missing}");
+            return;
+        }
+        let handoff = PlayHandoff {
+            request: PlayRequest {
+                map_path: map.clone(),
+                flags: PLAY_REQUEST_GATE_BIT,
+                game_type_flags: 0,
+            },
+            adv_flags: 0,
+            multiplayer: false,
+        };
+        let mut launch = launch_world(
+            &Args::default(),
+            &root,
+            map.to_str().unwrap(),
+            Some(handoff),
+            true,
+        )
+        .unwrap_or_else(|code| panic!("DotA menu Play failed with exit code {code}"));
+        let snapshot = launch.driver.chain().world_state();
+        let mut scene = launch.world_scene.expect("world scene");
+        scene.update_script_units(&snapshot.script_units, |path| {
+            launch.hud.read_texture_bytes(path)
+        });
+
+        // 逐唯一模型：选序＋(选序, 帧0) 门下的隐件集。
+        let audit: Vec<(String, usize, usize, Vec<usize>)> = scene
+            .models()
+            .iter()
+            .filter_map(|m| {
+                let face = m.face.as_ref()?;
+                let seq = war3::render::world_scene::world_display_sequence(&face.model.sequences)?;
+                let table = &face.mesh.geoset_alpha;
+                let hidden: Vec<usize> = (0..face.mesh.parts.len())
+                    .filter(|&p| !table.visible(p, seq, 0, &[]))
+                    .collect();
+                Some((face.path.clone(), face.mesh.parts.len(), seq, hidden))
+            })
+            .collect();
+        assert!(!audit.is_empty(), "world scene has models");
+
+        // 焦点模型选序锚（E-0306 匹配核：主词 stand；登记序首个 Stand 变体）。
+        let seq_of = |suffix: &str| {
+            audit
+                .iter()
+                .find(|(p, ..)| p.ends_with(suffix))
+                .map(|(_, _, seq, _)| *seq)
+                .unwrap_or_else(|| panic!("model {suffix} absent from scene"))
+        };
+        assert_eq!(seq_of(r"Tavern\Tavern.mdx"), 0, "Tavern Stand 1=seq0");
+        assert_eq!(seq_of(r"MoonWell\MoonWell.mdx"), 2, "MoonWell Stand=seq2");
+        assert_eq!(
+            seq_of(r"HuntersHall\HuntersHall.mdx"),
+            1,
+            "HuntersHall Stand=seq1"
+        );
+        assert_eq!(seq_of(r"Ziggurat\Ziggurat.mdx"), 1, "Ziggurat Stand=seq1");
+
+        // 门效果锚：酒馆 Portrait 板（part0，TeamColor 槽巨板）在 Stand 1 隐藏
+        // （KGAO 键 0:[0.0]——E-0274 ③④ 帧字节 0 不进绘制集），其余件可见。
+        for (path, parts, seq, hidden) in &audit {
+            if path.ends_with(r"Tavern\Tavern.mdx") {
+                assert_eq!(*parts, 5);
+                assert_eq!(hidden, &[0], "tavern portrait board hidden at Stand 1");
+            }
+        }
+        // Birth-first 模型在 Stand 域的主体可见性（域内无键＝缺省 255）：
+        // MoonWell 全件可见；Ziggurat 仅 P0（全序列隐藏件）隐；
+        // HuntersHall 主体 P0..P2 可见。
+        for (path, parts, seq, hidden) in &audit {
+            match path {
+                p if p.ends_with(r"MoonWell\MoonWell.mdx") => {
+                    assert_eq!(*parts, 3);
+                    // P2 = Portrait-only part (Stand-domain start key 136667:[0.0],
+                    // same class as tavern P0); body P0/P1 keyless in Stand = default 255.
+                    assert_eq!(hidden, &[2], "moonwell body visible at Stand");
+                }
+                p if p.ends_with(r"Ziggurat\Ziggurat.mdx") => {
+                    assert_eq!(*parts, 10);
+                    // P1/P2 = body (Stand-domain keyless = default 255);
+                    // P0 + P3..P9 = upgrade/portrait/attack variant parts, all
+                    // keyed 0 at the Stand domain start (66667:[0.0]).
+                    assert_eq!(
+                        hidden,
+                        &[0, 3, 4, 5, 6, 7, 8, 9],
+                        "ziggurat body visible at Stand"
+                    );
+                }
+                p if p.ends_with(r"HuntersHall\HuntersHall.mdx") => {
+                    assert_eq!(*parts, 7);
+                    assert_eq!(hidden, &[3, 4, 5, 6], "huntershall body visible at Stand");
+                }
+                _ => {}
+            }
+        }
+        // 全场景零整件消失：任一模型在展示序列帧 0 下不得全件隐藏。
+        for (path, parts, _seq, hidden) in &audit {
+            assert!(
+                *parts == 0 || hidden.len() < *parts,
+                "whole-model vanish at display sequence: {path} {hidden:?}/{parts}"
+            );
+        }
+    }
 }

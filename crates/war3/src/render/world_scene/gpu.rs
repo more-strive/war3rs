@@ -51,7 +51,7 @@ impl WorldModelsGpu {
                 scene_model_map.push(None);
                 continue;
             };
-            renderers.push(crate::render::model3d::Model3dRenderer::with_skeleton(
+            let mut renderer = crate::render::model3d::Model3dRenderer::with_skeleton(
                 device,
                 queue,
                 format,
@@ -60,7 +60,17 @@ impl WorldModelsGpu {
                 &face.textures,
                 face.skeleton.clone(),
                 face.vertex_nodes.clone(),
-            ));
+            );
+            // 世界展示序列＝「stand」标签匹配（E-0306 匹配核消费；E-0336 出生
+            // →站立终态的静态承载——世界实例无逐实例序列状态机，模型级取
+            // Stand 展示域；多 Stand 变体取登记序首个＝确定性承载，运行期
+            // RNG 权重抽取面沿留）。无 Stand 匹配＝保持 SEQS[0]（装载不选，
+            // E-0302 事实①②③）。选序驱动 [`crate::render::geoset_anim`]
+            // GEOA 门（E-0274 ③④）的采样域。
+            if let Some(seq) = world_display_sequence(&face.model.sequences) {
+                renderer.set_active_sequence(seq);
+            }
+            renderers.push(renderer);
             scene_model_map.push(Some(renderers.len() - 1));
         }
         let view_proj = camera
@@ -180,6 +190,25 @@ impl WorldModelsGpu {
         self.view_proj = view_proj;
         self.particles_camera = Some((view, proj));
     }
+}
+
+/// 世界展示序列选择（「stand」标签匹配，[`crate::seqreq`] 匹配核单一源）：
+/// 主词必中门（E-0306 事实⑲ `FUN_6f182ce0`）下的候选集取登记序首个
+/// （确定性承载；引擎运行期同分候选按权重 RNG 抽取＝沿留）。模型无序列／
+/// 无 Stand 匹配＝`None`（调用方保持 SEQS[0]——E-0302 事实①②③ 装载不选）。
+///
+/// 语义＝世界静态实例的展示域选序（E-0336 出生→站立终态的模型级承载）：
+/// GEOA 门（E-0274 ③④）与逐序列采样在该域内求值。 Birth-first 模型
+/// （SEQS[0]=Birth，域内起点键 alpha=0）由此免于「出生帧冻结全隐」。
+pub fn world_display_sequence(sequences: &[crate::model::Sequence]) -> Option<usize> {
+    let request = crate::seqreq::sequence_id_set("stand")?;
+    let id_sets: Vec<Option<Vec<u32>>> = sequences
+        .iter()
+        .map(|s| crate::seqreq::sequence_id_set(&s.name))
+        .collect();
+    crate::seqreq::match_candidates(&id_sets, &request, false)
+        .into_iter()
+        .min()
 }
 
 /// 构建便捷面（None=无可绘制面〔零装载模型/零实例〕）。

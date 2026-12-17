@@ -376,3 +376,61 @@ main 后零帧与开走时门后 8 帧（帧时间戳 25…200ms，游戏毫秒�
 - 产品四件＋触及五测试件＋本记录（HEAD 恢复后追加）＋外观契 brief 新件＋`docs/DOTA_STATUS.md`（§3 酒馆呈现行＋§8 核对记录）＋`docs/evidence/e0323.md`（消费注记八）＋`docs/evidence/e0318.md`（消费注记）＋`docs/evidence/e0264.md`（消费注记十二）。
 - EVIDENCE.md/TRACKS.md 索引 token、tr-* 前沿行、对局台账、e0323 事实 B 原文零触碰；audio-tail75 残影零触碰。
 - 工作件（文书脚本）留 `.local/dota-tavern-w/` 不入仓。
+
+
+---
+
+# 第六刀（2026-12-17 续棒）：世界展示序列选序＋实例路 GEOA 可见度门＝酒馆彩色板清除
+
+## 目标
+
+承接用户令「酒馆显示的还是不对」＋真机截图：开局视场六块巨大队色板（TeamColor 纯色）盖住酒馆区。根因（机械取证钉死）：酒馆模型 `Tavern.mdx` part0＝4 顶点 Portrait 专用巨板（KGAO 轨 Stand 1/Stand Work/Death=0、仅 Portrait -1=255），世界实例发射核 `emit_instances` 未接 `geoset_alpha.visible` 门（hud-consolefix R329 沿留②）→ Portrait 板在世界照画。同报「画面不可以移动」＝镜头平移输入链缺口（见未决②）。
+
+## 对账
+
+- 开工 fetch：HEAD＝8d80e518（origin/main＝c5da420a；HUD 选中态 8d80e518 本地未推——本刀提交后连带推送）。班中他窗在途：购买域（tick_exec/purchase 组）与 battle-settleval 取证组零触碰零卷入。
+- 调查探针（真图场景转储，定稿前删除）：①全场景逐模型 KGAO 键表＋逐序列域字节；②门可见性矩阵（seq0×墙钟采样点）。定谳三件：酒馆 part0＝Portrait 板；MoonWell/HuntersHall/Ziggurat seq0=Birth 且出生域起点键 alpha=0——**naive 门（seq0@帧0）会让三种建筑整件消失**（22+11+2 实例）；Ziggurat P1/P2=MoonWell P0/P1=HuntersHall P0..P2 在 Stand 域无键＝缺省 255 可见。
+
+## 证据 ID
+
+- E-0274 事实③④：帧字节≠0 绘制门（本刀接入实例路；菜单路既有）。
+- E-0303 契约 3/5＋第 52 轮契约 7：KGAO 采样缺省 1.0（域内无键）/量化式；消费端＝色基条目 +3。
+- E-0306 事实⑲：匹配核＋词表（`crate::seqreq` 已落码）——选序单一源消费。
+- E-0336 ⑥：出生→站立两路——世界静态实例展示态＝Stand 终态的模型级承载依据。
+
+## 资源/REA 依赖
+
+零 REA job、零 War3.exe 启动/attach、零视觉判读。测试输入＝安装根＋DotA 样本（哈希门）。
+
+## 实现范围
+
+- `render/model3d/draw.rs`：`emit_instances` 接入 GEOA 门（与 `render()` 同式同源——`skip` 掩码帧字节 0 跳过；渲染器上下文 `active_sequence`/`anim_frame_ms`/`anim_globals` 由帧动画步写入）。
+- `render/world_scene/gpu.rs`：新纯函数 `world_display_sequence(&[Sequence])`（E-0306 匹配核请求词 "stand"；候选登记序首个＝确定性，运行期 RNG 抽取沿留；无匹配=保持 SEQS[0]）——`WorldModelsGpu::build` 构造渲染器时 `set_active_sequence`。`render/world_scene.rs` 导出。
+- 测试：world_build bin 新件 `dota_world_display_sequence_gates_geoa_hidden_parts`（真图启动：四焦点模型选序锚＋酒馆 Portrait 板隐藏锚＋三建筑主体 Stand 域可见锚＋全场景零整件消失哨兵）。
+
+## 读数
+
+- 选序：Tavern=0（Stand 1）/MoonWell=2/HuntersHall=1/Ziggurat=1；无 Stand 模型保持 seq0。
+- 门效果：酒馆 6 变体 hidden={part0}（Portrait 板除）；MoonWell hidden={P2 portrait 件}；Ziggurat hidden={P0＋升级/攻击专用件 3..9}、主体 P1/P2 可见；HuntersHall hidden={P3..P6}、主体可见；全场景零整件消失。
+- 回归：定向十套件 57/0（world_scene_e0249/e0281/owner_team/threemaps、render_frame3d/game_frame、battle_unit_anim_integrate_e0332、menu_band_order_e0274、world_material_r329、game_hud_world_e0209）＋game_client bin 13/0（含既有酒馆真图件）＋evidence_index_format 6/0。
+
+## 未决项
+
+1. 镜头移动（用户同报）：输入→平移链三层缺口在档——①`WinitInputHost::vk_of` 不映射方向键（winit KeyCode→VK 表无箭头键）；②`CameraPanTick` 输入源＝E-0213 未决①（方向码最终写站＝运行期沿留，R346⑨a「产品不造方向码输入源」）；③`InputCommandBus::apply_pans_to_camera`／`camera_pan_to` 零生产 caller。归输入/相机域取证窗闭合输入起源后接线，本写码窗不造输入源。
+2. 逐实例 GEOA 门（姿态实例按自身序列求值）＝渲染器上下文门的精化，沿留（battle-unit-anim-integrate 沿留原文同域）。
+3. 世界实例序列承载＝模型级 Stand 静态近似；逐实例 Birth→Stand 状态机归 E-0332 域。
+4. GEOA 分数 alpha（0<byte<255 的半透明施加）实例路不调制（part_colors alpha=1.0 既有承载，E-0303 层 alpha 通道沿留同域）。
+
+## 验证结果
+
+主目录、`TMP`/`TEMP` 指项目子目录；主树含他窗在途件（购买域＋battle-settleval 取证组）零触碰。
+
+- `cargo check -p war3` EXIT=0；rustfmt 触及四件 `--edition 2021 --check` CLEAN。
+- 新验收件＋定向回归读数见「读数」节；全量未跑（多窗口令）。
+
+## 账目
+
+- 产品三件（`model3d/draw.rs`、`world_scene/gpu.rs`、`world_scene.rs` 导出行）＋bin 测试一件（world_build.rs 新验收件）。
+- `docs/DOTA_STATUS.md`（§8 核对记录；§3 酒馆呈现行前刀已载板除语义不重改）＋`docs/evidence/e0274.md`（消费注记）＋`docs/evidence/e0306.md`（消费注记）＋本记录追记。
+- EVIDENCE.md/TRACKS.md 索引 token、tr-* 前沿行、battle 台账（他窗在途）零触碰。
+- 工作件（探针迭代、键表转储、文书脚本）留 `.local/dota-tavern-w/` 不入仓。

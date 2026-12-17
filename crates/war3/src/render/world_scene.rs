@@ -50,7 +50,7 @@ pub use pose::{PoseStep, UnitPoseLayer};
 mod gpu;
 mod terrain_z;
 
-pub use gpu::{build_world_models_gpu, WorldModelsGpu};
+pub use gpu::{build_world_models_gpu, world_display_sequence, WorldModelsGpu};
 pub use terrain_z::TerrainZModel;
 
 /// 场景实例来源域（审计分类；与 [`crate::world_entities::EntitySource`]
