@@ -1,0 +1,17 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  156B·ret 8 @0x6f1a74cb（c2 08 00·窗=体长+3）·sha=afafd3a67b41d23d…
+[PASS] E1.desc  缓冲描述＝[esi+4] 提交基址/[esi+8] 保留尾/[esi+0xc] 提交尾址/[esi+0x10] 保留量
+[PASS] E1.noop  保留量==新总量→尾段免操作
+[PASS] E1.free.arm  释放支＝新总量==0→FUN_6f1205ce(旧基址) 释放（R459 §E5 在档）＋[esi+4]=−1
+[PASS] E1.grow.first  [esi+4]==−1→FUN_6f120628 首分（分配原语·在档）
+[PASS] E1.grow.realloc  [esi+4]!=−1→FUN_6f12062e 重分配（**新 callee 沿留**）
+[PASS] E1.tail  尾段＝[esi+0x10]=新保留量/[esi+0xc]=提交尾/[esi+8]=新总量
+[PASS] E1.zerofill  **p2==0→FUN_6f1a75c0(提交基址,0,保留量)＝新区域 memset 清零**（0x6f1a75c0＝memset 内部包装候选·新 callee 沿留）→eax=1
+[PASS] E1.p2skip  p2!=0→跳清零（不清新区域）
+[PASS] J.r465.chain  R465 增补九链（FUN_6f032d80→FUN_6f1a7430 候选）在档（本刀闭环对象·引用）
+[PASS] J.allocprim  FUN_6f120628 分配/FUN_6f1205ce 释放原语在档（引用不重证）
+[PASS] J.newcallee  FUN_6f12062e 重分配/FUN_6f1a75c0 memset 包装＝**零在档新 callee 沿留**
+
+TOTAL 13 checks: 13 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-RESERVE-EV（battle 台账 R466）＝R465 沿留① FUN_6f1a7430 156B＝缓冲区 reserve/commit 双制管理核（精化 R465「realloc 候选」记法）＝缓冲描述四域＋免操作/释放支 FUN_6f1205ce＋扩容支 FUN_6f120628 首分/FUN_6f12062e 重分配（新 callee 沿留）＋p2==0 FUN_6f1a75c0 新区域清零（新 callee 沿留）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
