@@ -1,0 +1,5 @@
+E-0328 R479 DOTA-CINEGATE-EV8（R478 沿留①②闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f184750 [0x6f184750,0x6f184825) 213B/82 条 ret 4＝倍率扩容体（[esi+4] 用量门/[esi] 总容量门/FUN_6f1828a0 倍率体/div 倍率·caller E8 恰 2 {0x6f1800ae/0x6f1837fa}）＝R478 沿留①闭合
+E2 FUN_6f1828e0 销案＝e0306 L184 体级逐指令既档（单序列打分·mask 位权/extra 计数）＋L279 产品 seqreq.rs score_sequence 落码＝own-body 面双覆盖
+PASS 17 FAIL 0
