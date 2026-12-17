@@ -1,0 +1,16 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.extent  504B·172 条·体止 0x6f73fe28·sha=939b9d193e6041dd…
+[PASS] D1.seq  前段全形＝块列数 [vc+0xb4]>>2/块行数 [vc+0xb8]>>2→对象表 [vc+0x9d0]×[vc+0x9d4] 逐条目 `or byte [obj+0x4e],8`（旗位 3 置位）→渐变 alpha＝xmm([vc+0x9a0] dt 累加−[obj+0x8c] 上次值)×[vc+0x9a8] 速率→cvttss2si→钳 ≤0xff／零→i+1→FUN_6f725030 （B9 既档）取块矩形→**A/B 双缓冲基 [vc+0x9b4]/[vc+0x9c4]**＋[vc+0xb4]×块列 x0 寻址→逐字节差值（A 侧 bl vs B 侧 [eax+edx]）与 ±alpha 钳比较混合＝**对象淡入/淡出渐变混合体**（前段判读·全形转录沿留）＝R159 双容器消费链实证＋[0x9b4]/[0x9c4] 新域补钉
+[PASS] D2.FUN_6f740500  FUN_6f740500 extent [0x6f740500,0x6f740a77) 1399B·444 条·裸 ret＝大件沿留（深夜拆小批纪律·全形不启动）
+[PASS] D2.FUN_6f7400f0  FUN_6f7400f0 extent [0x6f7400f0,0x6f7404fc) 1036B·331 条·裸 ret＝大件沿留（深夜拆小批纪律·全形不启动）
+[PASS] D3.e8  FUN_6f73fc30 E8 站＝['0x6f73fbe1']＝FUN_6f73fb90 帧驱动体内（R155 D2 call 面既钉复验＝唯一调用者）
+
+[J] join 与沿留
+  FUN_6f725030＝增补九 B9 既档（块矩形）＝引用不重证
+  [vc+0x9a0] dt 累加＝FUN_6f73fb90 R155 D2 既钉（[esi+0x9a0]+=dt）＝同域对合
+  [vc+0x9b4]/[vc+0x9c4]＝terrain ctx 域图新址（R159 域图未列＝本刀补钉）＝渐变混合
+    工作缓冲基址对（A/B 容器消费链上游待 FUN_6f740500 大件沿留定谳）
+  FUN_6f740500/FUN_6f7400f0＝extent 定谳大件沿留（1399B/1036B·全形不启动）
+  R164 沿留余项核转＝②‴″核转两件维持（R164 已核转）＝本刀余面就 FUN_6f73fc30 一件
+
+TOTAL 6  PASS 6  FAIL 0
