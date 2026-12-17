@@ -1,0 +1,5 @@
+E-0328 R480 DOTA-CINEGATE-EV9（R479 沿留①②闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f1828a0 [0x6f1828a0,0x6f1828d2) 50B/20 条 ret 4＝round-up-to-power-of-2 倍率体（≤9 域钳位·pow2 收敛环两轮＋cmovb 下钳 1/≥9 支 mov eax,9＝EV3 增补④ FUN_6f361a00 同款钳位差）·caller E8 恰 2 {0x6f18434d 另一宿主·0x6f184770 FUN_6f184750 倍率站}
+E2 FUN_6f180060＝desc 族另一宿主 own-body（[esi+0x14] 用量写站/0xffff0 缺省容量 cmove 门/FUN_6f04d4f0 池分配既档族/call 6f184750 站复钉）＝R479 沿留②闭合
+PASS 22 FAIL 0
