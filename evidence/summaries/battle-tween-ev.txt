@@ -1,0 +1,18 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  179B·三出口 ret 0xc（0x6f10c93b/0x6f10c961/0x6f10c970）＋尾垫 int3·sha=7f97bab0484885c5…
+[PASS] E1.domain.gate  臂1 域句柄 [esi+0x1c]==0→直写 [esi+0x58]
+[PASS] E1.direct.p2  臂2 p2!=0→直写（0x6f10c92e..93b）
+[PASS] E1.direct.p3  臂3 p3!=0→直写
+[PASS] E1.threshold  臂4 门＝时长/当前值 ≥[0x6fb59478] 常量→直写＋注册
+[PASS] E1.register  **FUN_6f10c440(ecx=esi,&第二参)＝tween 注册站**（臂4 汇合后·随后直写）
+[PASS] E1.softdec  臂5 小值域＝软减推进链：FUN_6f0528b0([域+0xc]+0x40 项, 时长)→FUN_6f0528b0([esi+0x58], 结果)→FUN_6f0529d0→[ebp-4]→汇合
+[PASS] E2.extent  34B·ret 4 @0x6f1012e8·sha=7bac83a8333ca9cb…
+[PASS] E2.singleton  单例 [0x6fbc5fb0]→vt+0x10(ecx=请求块, edx=0)＝创建
+[PASS] E2.init.c  esi!=0→vt+0xc(ecx=实例, push 请求块)＝初始化一
+[PASS] E2.init.d  [ebp+8]!=0→vt+0x44(ecx=实例, push 请求块)＝初始化二（callee 面沿留）
+[PASS] J.softdec  软减核 FUN_6f0528b0/FUN_6f0529d0 在档（§⑥·引用不重证）
+[PASS] J.r458.chain  R458 FUN_6f0467d0→FUN_6f10c8c0 链在档（本刀勘正对象·引用）
+
+TOTAL 14 checks: 14 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-TWEEN-EV（battle 台账 R459）＝R458 沿留①③两体全形＝FUN_6f10c8c0 179B tween 剩余值推进/设置核（[esi+0x58] 槽·五臂：域门直写/p2 直写/p3 直写/阈值门直写＋FUN_6f10c440 注册站/小值域软减推进链 FUN_6f0528b0×2＋FUN_6f0529d0）＝**勘正 R457「时长装载」/R458「时长写核」记法→非时长写而是 tween 剩余值推进**＋FUN_6f1012b0 34B 借出体全形（单例 [0x6fbc5fb0]→vt+0x10 创建→vt+0xc/vt+0x44 双初始化＝请求块 callee 面沿留）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
