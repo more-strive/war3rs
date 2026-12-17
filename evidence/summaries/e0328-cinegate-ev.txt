@@ -1,0 +1,8 @@
+E-0328 R470 DOTA-CINEGATE-EV（CinematicPanel 触发源定谳＋补间四体）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f392740 [0x6f392740,0x6f39278d) 77B/18 条 ret＝过场 UI 面复位体（值域零·非使能）
+E2 tramp FUN_6f3a5b10 3 条＝call 6f392740→mov eax,1→ret（slot0 事件臂·e0209 既档复钉）
+E3 caller 普查：E8 恰 3 ['0x6f3564e6', '0x6f3a5b10', '0x6f3b3383']／E9 恰 2 ['0x6f34edef', '0x6f3a2adb']／imm32 零
+E4 containment：0x6f3b3383∈FUN_6f3b3370(441B ret 0x1c)/0x6f34edef∈0x6f34edd0 选择器/0x6f3a2adb∈0x6f3a2ad0 尾跳包装 16B/蹦床 caller=FUN_6f39fca0
+E5 补间四体：6f32e050 41B/6f32e080 56B（清理形·忙位 2）/6f322670·6f322330 两臂 160B 同构对 ret 0x10（diff 恰 4 站=mode 位）＋等值门 0x6f950d84=1.0f＋注册原语 FUN_6f7c0480
+PASS 70 FAIL 0
