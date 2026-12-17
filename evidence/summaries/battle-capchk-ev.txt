@@ -1,0 +1,17 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  136B·ret 8 @0x6f032e07（c2 08 00·窗=体长+3）·sha=de303e2505c5661b…
+[PASS] E1.zero.gate  p2==0（test edi/edi＝增量零）→返 eax=增量+1（零增量免扩容）
+[PASS] E1.cap.gate  容量门＝[esi+0x1c] 计数+增量 vs [esi+0x18] 上域（未超→直加支 0x6f032dd6）
+[PASS] E1.fail.gate  [esi+0x14] 最大容量==0→返 0（扩容失败·R463 §E2 池描述五域第对合）
+[PASS] E1.realloc  **FUN_6f1a7430＝零在档新发现 callee（realloc 候选·E-0231 域沿留）**——新容量字节＝([esi+0x18]+max([esi+0x14], 余量+增量))×4
+[PASS] E1.direct.add  直加支＝[esi+0x1c]+=增量＋p1 非零→节点指针写节点表游程 [edx+eax*4]=[ebx]→eax=1
+[PASS] E2.stub  6f7716ba＝jmp dword ptr [0x6f94e470] 导入桩
+[PASS] E2.iat.ext  IAT 0x6f94e470＝0xb55884＝外部 DLL（msvcrt memset）地址＝**「memset 体级」不存在于 Game.dll＝按需件销案**（R463 §E1 memset 清零站＝C memset 标准语义）
+[PASS] E2.neighbor.notmemset  邻接 0x6f7716c0＝CRT init 段（非 memset 体·不混同）
+[PASS] J.r463.chain  R463 增补八链（FUN_6f04d150/FUN_6f0327b0/FUN_6f032d80 前置）在档（本刀闭环对象·引用）
+[PASS] J.realloc.new  FUN_6f1a7430 零在档＝本刀新发现 callee（realloc 候选·沿留登记）
+[PASS] J.allocprim  FUN_6f120628 分配原语在档（R463 增补八·引用不重证）
+
+TOTAL 13 checks: 13 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-CAPCHK-EV（battle 台账 R465）＝R463 沿留①②＝FUN_6f032d80 136B 容量检查/扩容触发核全形（p2==0 免扩容/容量门/最大容量零失败/FUN_6f1a7430 realloc 在档/直加支节点表游程）＋FUN_6f7716ba＝memset 导入桩销案（jmp [0x6f94e470]→IAT 0xb55884＝msvcrt memset 外部地址·「体级」不在 Game.dll＝按需件销案）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
