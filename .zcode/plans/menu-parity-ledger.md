@@ -4459,3 +4459,13 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - **验证**＝纯档 blob 直读对账（六代沿留逐项现态核·HEAD blob 直读）＝零新探针零新摘要零 crates（cargo 门不适用）＝R453/R458 探针既档零改动。
 - **账目**＝docs/evidence/e0294.md（增补 MENU-R459-EV 盘定节 +6 行）＋本台账 R459 节（+7 行）＋docs/tracks/tr-glue.md（前沿行 MENU-R459-EV 置顶·MENU-R458-EV 行降其前·+1 行）＝三共享档 BLOBFILE 自落位前一刻 HEAD blob 18414ab4 纯 LF 增量构造·显式 --base·提交前重 fetch（CAS 熟练）＝任务记录 .zcode/plans/menu-r459-ev-20261217.md 新件＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝crates/ 零触碰＝他窗在途件零触碰零代修零卷入＝工作件留 .local/menu-r445-ev/ 不入仓。
 - **沿留移交（R460 起）**＝互避死锁区五件（R447①②/R450②③⑤）＝**调度侧指派归属或并窗裁定后开工**（两窗沿留重合·单方自取违反互避）＝跨域按需区（tag 语义/业务名裁定＝e0250e cells 域窗·第三 f32＝6f0d6e10 域窗·6f0999d0 消费语义＝姊妹窗自留）＝运行期他机件（H 值谱/畸形 hex 真值谱）＝menu 台账本线静态面就此盘清＝下一棒按调度裁定或台账末节现态＝本刀落库即收班不自任接续。
+
+## R460（2026-12-17 MENU-MEASURE-EV 续棒六销案刀＝R457 沿留④消费＝FUN_6f0999d0 own-body 全形闭合＝体级零栈参读站＝站体 (buf,0x104) 两槽销案＋e0340 渲染伪影注记（零桥直读 零 REA job 零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台；全量未跑〔多窗口令〕））
+
+- **对账**＝续棒令第六棒＝fetch 后 HEAD=origin/main=18414ab4 现读台账末节 R458＝动手前姊妹窗两笔先落（MENU-R459-EV 23bfb593 对账核转窗＝零可取件裁定＋死锁区清单·动 e0294/台账/tr-glue＝与本刀零内容交集但其「6f0999d0 消费语义＝姊妹窗自留」归属主张与本草调度令「R457 余项首选路由本窗」冲突＝按后发调度令路由本窗兑现·销案笔纯增零覆盖·撞车调和如实注记）＝按「先落库保号」R459→改取 R460（撞车调和＝本刀销案笔纯增零覆盖·姊妹窗 R459「自留」主张以本刀兑现核转·调度令 R458 后基点路由本窗优先）＝台账真身（HEAD blob 4462 LF）末节现读 R459＝定件＝R457 沿留④（6f0999d0 站体形式 (buf,0x104) 槽消费语义·本刀余项首选·R458 沿留④列「原样」未取＝非占用）＝基准哈希核符（Game.dll e04d1716…0c3a 直读门）＝查库先行＝6f0999d0 own-body extent 已由 R457 补钉（29B/12 条）＝空洞＝全指令级栈参消费面（本刀直读闭）。
+- **定谳（own-body 全形·29B/12 条·bare ret 0）**＝`push ebp/mov ebp,esp/push ecx（[ebp-4] 局部）/movss xmm1,[ecx+0x34]（帧字号 float·e0224 既档）/xorps xmm0,xmm0/comiss/movss [ebp-4],xmm1/jbe 0x6f0999ed/fld dword [ebp-4]（>0→st0 直取 x87）/mov esp,ebp/pop ebp/ret`；父链支＝`mov eax,[ecx+0x30]/test/je 默认表/mov ecx,eax/call 0x6f17fb40（+0x1b0/DAT_6fbbd358）`＝e0224 事实②/槽66 序既档读法逐站零漂移。**体级零栈参读站**（唯一栈访问＝自身局部）。
+- **销案（R457 沿留④）**＝站体 (buf,0x104) 两槽对 6f0999d0 **不可见**（零栈参消费）＝纯为 FUN_6f2a2540 预摆的 arg3(dst)/arg4(cap)·R457 预摆链读法成立＝销案；连带 **e0340 站体转录「FUN_6f0999d0(0x104)」＝Ghidra 站体渲染伪影注记**（预摆槽误归 callee 参·R448 候选① 同族第三例·消费窗以真字节为准·e0340 原文不改）。
+- **验证**＝零桥直读一笔（own-body 29B 线性解码全 12 条＋父链支 0x6f0999ed 段复钉·尾邻字节核）＝纯档直读 零新探针零新摘要零 crates（cargo 门不适用）。
+- **账目**＝docs/evidence/e0224.md（增补注记·BLOBFILE 自落位前一刻 HEAD blob 23bfb593 纯 LF 尾追加·**显式 --base 23bfb593**·提交前重 fetch）＋本台账 R460 节（同口径）＋docs/tracks/tr-glue.md（前沿行 MENU-MEASURE-EV 续棒六 R460 置顶·MENU-R459-EV 行降其前·第一条前沿行动态锚 1:1 插入·LF 行数+1）＋任务记录 .zcode/plans/menu-measure-ev-20261217.md 追续棒六节＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝crates/ 零触碰＝他窗在途件零触碰零代修零卷入＝工作件留 .local/menu-measure-ev/（build_blobs7）不入仓。
+- **沿留移交（R461 起）**＝①R458 沿留①②③④原样（tag/6f325510 业务名＝e0250e 域窗·H 值谱＝他机·R450②③⑤/R447①②互避区·R445①/R446③/6f0999d0 getter 全形已闭〔R457/R459〕）＝下一棒按台账末节沿留自任接续＝本刀落库即收班不自任接续。
+
