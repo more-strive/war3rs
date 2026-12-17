@@ -1,0 +1,13 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  81B·双支 ret 4（0x6f10c472/0x6f10c490·c2 04 00）·sha=9eeec23bb3ab0a29…
+[PASS] E1.load  第二参解引 float vs [0x6fb59478] 阈值常量
+[PASS] E1.set.arm  ≥支＝[this+0x4c]|=0x10000＋域对象 [ecx+0x1c]→[+0x10]|=1
+[PASS] E1.set.notify  ≥支通知＝FUN_6f109e40(0, 0x6fbc5fcc 常量槽址)
+[PASS] E1.clear.arm  <支＝[this+0x4c]&=0xfffeffff 清位＋域对象 [+0x10]&=~1
+[PASS] E1.clear.notify  <支通知＝FUN_6f109e40(0, 值指针 edx)
+[PASS] E1.jb.gate  jb 门＝阈值判别（comiss/jb）
+[PASS] J.r459.chain  R459 增补四链（0x6f10c440 注册站/0x6f10c8c0 推进核/0x6fb59478 阈值）在档（本刀精化对象·引用）
+
+TOTAL 9 checks: 9 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-FLAGBIT-EV（battle 台账 R460）＝R459 沿留① FUN_6f10c440 81B 全形＝阈值比较双支旗站（≥→[this+0x4c]|=0x10000＋域 [+0x10]|=1＋FUN_6f109e40(0,0x6fbc5fcc)；<→清位＋FUN_6f109e40(0,值指针)）＝精化 R459「tween 注册站」记法（阈值判别旗面·非 tween 注册）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
