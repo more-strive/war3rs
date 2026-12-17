@@ -1,0 +1,21 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  156B·ret 0xc @0x6f04d1e9（c2 0c 00·窗=体长+3）·sha=88aed99ec78e7917…
+[PASS] E1.pool.desc  池描述＝[esi+4] 容量／[esi+0x10] 空链头桶
+[PASS] E1.grow.cmov  扩容支＝容量==1→ecx=edi=0（缺省 0x98）／否则 [ebp+0xc]/[ebp+0x10] cmov
+[PASS] E1.alloc  FUN_6f120628([esi]*edx+4, 块地址, 容量, 0)＝分配原语
+[PASS] E1.freelist.init  [esi+0x10]=新块/[esi+0xc]=新块＝空链头初始化
+[PASS] E1.take  摘取支＝[esi+0x10]=[edi] 链头推进
+[PASS] E1.memset  p1!=0→FUN_6f7716ba(edi,0,[esi]) memset 清零（p1=清零旗）
+[PASS] E1.count  [esi+8] 已分配计数++
+[PASS] E2.mainret  主路 ret 4 @0x6f032830（后邻段非本刀 extent——如实登记）
+[PASS] E2.pre.alloc  前置 FUN_6f032d80(1,0)＝容量检查/扩容触发（callee 面沿留）
+[PASS] E2.count.gate  [edi+0x1c]−1≤1（计数≤2）→0x6f032841 简单链入支
+[PASS] E2.sorted.gate  二分式游程＝movss [ebx+4] vs [esi+ecx*4]+4（按 [节点+4] 值升序比较·lafh 惯式）
+[PASS] E2.shift  游程搬移 [esi+edx*4]=[esi+ecx*4]
+[PASS] E2.insert  插入 [eax+edx*4]=ebx（eax=[edi+0xc] 节点表基址）
+[PASS] J.r462.chain  R462 增补七两体调用面在档（本刀闭环对象·引用）
+[PASS] J.alloc.prim  FUN_6f120628 分配原语在档（引用不重证）
+
+TOTAL 17 checks: 17 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-POOLINS-EV（battle 台账 R463）＝R462 沿留①两体全形＝FUN_6f04d150 156B 自由节点池分配器（池描述五域＋扩容支 FUN_6f120628 分配＋链表初始化＋摘取支 memset 清零旗）＋FUN_6f0327b0 按值有序链入（二分式游程搬移·排序键=[节点+4]）＝精化 R462 「摘取/链入」记法（池分配器/按值有序链入）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
