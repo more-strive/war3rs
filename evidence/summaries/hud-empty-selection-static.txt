@@ -1,0 +1,172 @@
+Game.dll SHA-256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+Normal selection refresh and clear branch
+6f3a9d6c mov      ecx, dword ptr [0x6fbe4238]
+6f3a9d72 movzx    eax, word ptr [ecx + 0x28]
+6f3a9d76 push     eax
+6f3a9d77 call     0x6f1c3330
+6f3a9d7c mov      ebx, dword ptr [eax + 0x34]
+6f3a9d7f mov      ecx, ebx
+6f3a9d81 mov      dword ptr [ebp - 0x24], ebx
+6f3a9d84 call     0x6f272610
+6f3a9d89 mov      ecx, ebx
+6f3a9d8b mov      dword ptr [ebp - 0x18], eax
+6f3a9d8e call     0x6f2724c0
+6f3a9d93 mov      edi, eax
+6f3a9d95 lea      ecx, [ebp - 0x14]
+6f3a9d98 push     edi
+6f3a9d99 call     0x6f1d40a0
+6f3a9d9e push     edi
+6f3a9d9f lea      ecx, [ebp - 0x10]
+6f3a9da2 mov      dword ptr [ebp - 4], 0
+6f3a9da9 call     0x6f1d3600
+6f3a9dae mov      eax, dword ptr [ebp - 0x18]
+6f3a9db1 mov      byte ptr [ebp - 4], 1
+6f3a9db5 test     eax, eax
+6f3a9db7 jne      0x6f3a9dd4
+6f3a9db9 test     edi, edi
+6f3a9dbb je       0x6f3a9dc8
+6f3a9dbd mov      ecx, edi
+6f3a9dbf call     0x6f037810
+6f3a9dc4 test     eax, eax
+6f3a9dc6 jne      0x6f3a9dd1
+6f3a9dc8 mov      ecx, esi
+6f3a9dca call     0x6f38f4c0
+6f3a9dcf jmp      0x6f3a9e2c
+6f3a9dd1 mov      eax, dword ptr [ebp - 0x18]
+
+Clear UnitDetail and show CInfoBar cover
+6f38f4c0 push     esi
+6f38f4c1 mov      esi, ecx
+6f38f4c3 cmp      dword ptr [esi + 0x12c], 0
+6f38f4ca je       0x6f38f4ff
+6f38f4cc push     7
+6f38f4ce call     0x6f3b1220
+6f38f4d3 mov      ecx, dword ptr [esi + 0x148]
+6f38f4d9 mov      eax, dword ptr [ecx]
+6f38f4db call     dword ptr [eax + 0x74]
+6f38f4de mov      ecx, dword ptr [esi + 0x14c]
+6f38f4e4 mov      eax, dword ptr [ecx]
+6f38f4e6 mov      dword ptr [ecx + 0x90], 1
+6f38f4f0 call     dword ptr [eax + 0x68]
+6f38f4f3 mov      ecx, dword ptr [esi + 0x150]
+6f38f4f9 pop      esi
+6f38f4fa jmp      0x6f0bf8d0
+6f38f4ff pop      esi
+6f38f500 ret      
+
+CInfoBar cover ctor and skin binding
+6f381172 push     ecx
+6f381173 mov      ecx, eax
+6f381175 mov      byte ptr [ebp - 4], 0
+6f381179 mov      dword ptr [edi + 0x14c], eax
+6f38117f mov      dword ptr [esp], 0x3e03126f
+6f381186 call     0x6f0bd960
+6f38118b push     ecx
+6f38118c mov      ecx, dword ptr [edi + 0x14c]
+6f381192 mov      dword ptr [esp], 0x3e333333
+6f381199 call     0x6f0bd7c0
+6f38119e mov      ecx, dword ptr [edi + 0x14c]
+6f3811a4 push     1
+6f3811a6 sub      esp, 8
+6f3811a9 mov      dword ptr [esp + 4], 0
+6f3811b1 mov      dword ptr [esp], 0x3f19999a
+6f3811b8 push     8
+6f3811ba call     0x6f0bd830
+6f3811bf push     0
+6f3811c1 push     0x5c
+6f3811c3 push     0x6f9919e8
+6f3811c8 push     0xe8
+6f3811cd call     0x6f120628
+6f3811d2 mov      dword ptr [ebp - 0x98], eax
+6f3811d8 mov      dword ptr [ebp - 0x94], eax
+6f3811de mov      byte ptr [ebp - 4], 4
+6f3811e2 test     eax, eax
+6f3811e4 je       0x6f3811fb
+6f3811e6 push     1
+6f3811e8 push     2
+6f3811ea push     dword ptr [edi + 0x14c]
+6f3811f0 mov      ecx, eax
+6f3811f2 call     0x6f0bfbd0
+6f3811f7 mov      esi, eax
+6f3811f9 jmp      0x6f3811fd
+6f3811fb xor      esi, esi
+6f3811fd push     1
+6f3811ff push     dword ptr [edi + 0x14c]
+6f381205 mov      ecx, esi
+6f381207 mov      byte ptr [ebp - 4], 0
+6f38120b call     0x6f0bd750
+6f381210 push     0
+6f381212 xor      edx, edx
+6f381214 mov      ecx, 0x6f991a34
+6f381219 call     0x6f324ad0
+6f38121e push     eax
+6f38121f mov      ecx, esi
+6f381221 call     0x6f0c11e0
+6f381226 movaps   xmm0, xmmword ptr [0x6f994ee0]
+6f38122d lea      eax, [ebp - 0xb0]
+6f381233 push     eax
+6f381234 mov      ecx, esi
+6f381236 movups   xmmword ptr [ebp - 0xb0], xmm0
+6f38123d call     0x6f0c0ef0
+
+CGameUI clear helper
+6f34e0c0 push     esi
+6f34e0c1 mov      esi, ecx
+6f34e0c3 mov      ecx, dword ptr [esi + 0x3c8]
+6f34e0c9 call     0x6f38f300
+6f34e0ce mov      ecx, dword ptr [esi + 0x3c4]
+6f34e0d4 call     0x6f38f4c0
+6f34e0d9 mov      ecx, dword ptr [esi + 0x3f4]
+6f34e0df pop      esi
+6f34e0e0 jmp      0x6f38f650
+
+CCommandBar 4 x 3 clear loop
+6f38f300 push     ebp
+6f38f301 mov      ebp, esp
+6f38f303 push     ecx
+6f38f304 push     ebx
+6f38f305 push     esi
+6f38f306 mov      eax, ecx
+6f38f308 xor      ebx, ebx
+6f38f30a push     edi
+6f38f30b mov      dword ptr [ebp - 4], eax
+6f38f30e mov      edi, edi
+6f38f310 xor      esi, esi
+6f38f312 mov      eax, dword ptr [eax + 0x154]
+6f38f318 push     1
+6f38f31a mov      eax, dword ptr [eax + esi + 8]
+6f38f31e mov      edi, dword ptr [ebx + eax]
+6f38f321 mov      ecx, edi
+6f38f323 call     0x6f0bb4e0
+6f38f328 mov      eax, dword ptr [edi]
+6f38f32a mov      ecx, edi
+6f38f32c mov      dword ptr [edi + 0x90], 0
+6f38f336 call     dword ptr [eax + 0x64]
+6f38f339 mov      eax, dword ptr [ebp - 4]
+6f38f33c add      esi, 0x10
+6f38f33f mov      dword ptr [edi + 0x190], 0
+6f38f349 cmp      esi, 0x30
+6f38f34c jb       0x6f38f312
+6f38f34e add      ebx, 4
+6f38f351 cmp      ebx, 0x10
+6f38f354 jb       0x6f38f310
+6f38f356 pop      edi
+6f38f357 pop      esi
+6f38f358 pop      ebx
+6f38f359 mov      esp, ebp
+6f38f35b pop      ebp
+6f38f35c ret      
+
+Cover key ConsoleInventoryCoverTexture
+Cover texcoord (0.31640625, 0.0, 1.0, 1.0)
+
+ War3Patch.mpq UI\War3Skins.txt 43953 53cedda87d59c6d27ad2d30680d37faa410d37e9917c00b21d473cce9eed70c7
+ConsoleInventoryCoverTexture=UI\Console\Orc\OrcUITile-InventoryCover.blp War3.mpq 350706 622181f58ec5fe3e67d70253f202a9477d05c3fdf689cb24c2d6ef53a95a6989
+ConsoleInventoryNoCapacity=UI\Widgets\Console\Orc\orc-inventory-slotfiller.blp War3x.mpq 6641 33338113e510eab190ebce2378d7cb0adab44206a41dca0dfc4eba2c6c04001d
+ConsoleInventoryCoverTexture=UI\Console\NightElf\NightElfUITile-InventoryCover.blp War3.mpq 350706 f831ebf6de87c5658a97dd7f217d9a97b6d6183285b028edc9a1a02ee3c5dc11
+ConsoleInventoryNoCapacity=UI\Widgets\Console\NightElf\nightelf-inventory-slotfiller.blp War3x.mpq 6641 8e17b08c4ba89a0cef68a7cf6e7de39f1244228955b6c1d9ac013be5313143e9
+ConsoleInventoryCoverTexture=UI\Console\Undead\UndeadUITile-InventoryCover.blp War3.mpq 350706 6439ad2497343a0825ced693d2091859085a6622363807fd2647906e084af1c5
+ConsoleInventoryNoCapacity=UI\Widgets\Console\Undead\undead-inventory-slotfiller.blp War3x.mpq 6641 0d0c7b67490c94763df850f7ac3437923bdc4c635769d28cb61c90cb495c6d9a
+ConsoleInventoryCoverTexture=UI\Console\Human\HumanUITile-InventoryCover.blp War3.mpq 350706 f0b4cfa107ddb10eafdfa975dda9d1c187693ada0ea383210714b57f54aeb705
+ConsoleInventoryNoCapacity=UI\Widgets\Console\Human\human-inventory-slotfiller.blp War3x.mpq 6641 286659d10cd107bb6c6f6dfe0676c94288bb5c557a94520735f6b704cde78843
