@@ -1,0 +1,5 @@
+E-0328 R487 DOTA-CINEGATE-EV13（R485 沿留④闭合＋⑤销案对账）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f1a2400＝FUN_6f1a2300 精确孪生分野定谳＝同极值 weight 扫描算法双实例各绑容器族：A（caller 0x6f1866d1∈FUN_6f186590）＝clamp 2＋grain FUN_6f182820＋primitive FUN_6f183f40；B（caller 0x6f185783∈FUN_6f1856f0 285B/83 ret 8）＝clamp 0x40＋grain FUN_6f182860＋primitive FUN_6f184010＝与 R483 primitive↔grain 族绑定对合＝inline grow 块（非包装体调用）＋尾写 [edi+4]；共同 callee FUN_6f150af0（新钉·candidate 记录取值族）
+E2 ⑤销案＝e0053 事实⑧既档 join（0x6f1205ce=Storm!#403 free·IAT 0x6f94e5c8／0x6f120628=#401 alloc·IAT 0x6f94e678·FF25 disp32=IAT 槽绝对 VA 机读复验）＝引用不重证
+PASS 25 FAIL 0
