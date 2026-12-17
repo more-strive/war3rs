@@ -1,0 +1,156 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] Q0.extent.end.6f56da80  0x6f56db50
+[PASS] Q0.extent.size.6f56da80  208B
+[PASS] Q0.insns.6f56da80  85 条
+[PASS] Q0.sha.6f56da80  85b0c3945c721530…
+[PASS] Q0.prevCC.6f56da80  0xcc
+[PASS] Q0.retform.6f56da80  ret 4
+  AUfn 体(vt+0x424) 0x6f56da80: extent [0x6f56da80,0x6f56db50) 208B/85条 ret 4 sha=85b0c3945c721530…
+[PASS] Q0.extent.end.6f56e3b0  0x6f56e3c1
+[PASS] Q0.extent.size.6f56e3b0  17B
+[PASS] Q0.insns.6f56e3b0  7 条
+[PASS] Q0.sha.6f56e3b0  341e6100ade3a113…
+[PASS] Q0.prevCC.6f56e3b0  0xcc
+[PASS] Q0.retform.6f56e3b0  ret 4
+  薄壳A 0x6f56e3b0: extent [0x6f56e3b0,0x6f56e3c1) 17B/7条 ret 4 sha=341e6100ade3a113…
+[PASS] Q0.extent.end.6f56e3d0  0x6f56e3e1
+[PASS] Q0.extent.size.6f56e3d0  17B
+[PASS] Q0.insns.6f56e3d0  7 条
+[PASS] Q0.sha.6f56e3d0  334aa72c69e949d6…
+[PASS] Q0.prevCC.6f56e3d0  0xcc
+[PASS] Q0.retform.6f56e3d0  ret 4
+  薄壳B 0x6f56e3d0: extent [0x6f56e3d0,0x6f56e3e1) 17B/7条 ret 4 sha=334aa72c69e949d6…
+[PASS] Q0.extent.end.6f56e3f0  0x6f56e40e
+[PASS] Q0.extent.size.6f56e3f0  30B
+[PASS] Q0.insns.6f56e3f0  13 条
+[PASS] Q0.sha.6f56e3f0  5a6fa895f4143f7c…
+[PASS] Q0.prevCC.6f56e3f0  0xcc
+[PASS] Q0.retform.6f56e3f0  ret 4
+  发射体(AHtb/ANfb vt+0x424) 0x6f56e3f0: extent [0x6f56e3f0,0x6f56e40e) 30B/13条 ret 4 sha=5a6fa895f4143f7c…
+[PASS] Q0.extent.end.6f56e410  0x6f56e4fb
+[PASS] Q0.extent.size.6f56e410  235B
+[PASS] Q0.insns.6f56e410  71 条
+[PASS] Q0.sha.6f56e410  dc848651be3f025e…
+[PASS] Q0.prevCC.6f56e410  0xcc
+[PASS] Q0.retform.6f56e410  ret 
+  AHtc/AOws 体(vt+0x428) 0x6f56e410: extent [0x6f56e410,0x6f56e4fb) 235B/71条 ret sha=dc848651be3f025e…
+[PASS] Q0.extent.end.6f56ea20  0x6f56ec2b
+[PASS] Q0.extent.size.6f56ea20  523B
+[PASS] Q0.insns.6f56ea20  152 条
+[PASS] Q0.sha.6f56ea20  e739891cf0df5810…
+[PASS] Q0.prevCC.6f56ea20  0xcc
+[PASS] Q0.retform.6f56ea20  ret 8
+  弹道核 0x6f56ea20: extent [0x6f56ea20,0x6f56ec2b) 523B/152条 ret 8 sha=e739891cf0df5810…
+[PASS] Q0.extent.end.6f5b74b0  0x6f5b76ed
+[PASS] Q0.extent.size.6f5b74b0  573B
+[PASS] Q0.insns.6f5b74b0  165 条
+[PASS] Q0.sha.6f5b74b0  e65d4511b8e54004…
+[PASS] Q0.prevCC.6f5b74b0  0xcc
+[PASS] Q0.retform.6f5b74b0  ret 4
+  AUdc 体(vt+0x424) 0x6f5b74b0: extent [0x6f5b74b0,0x6f5b76ed) 573B/165条 ret 4 sha=e65d4511b8e54004…
+[PASS] Q1.call.levelcore  call 0x6f5e38f0 [e8f2540700]
+[PASS] Q1.call.missile  call 0x6f56ea20 [e817060000]
+  Q1 站序: 0x6f56e3f9 call 0x6f5e38f0（栈参1→eax）; 0x6f56e404 call 0x6f56ea20（push eax＋push [ebp+8]）
+[PASS] Q2.seh.scope  push 0x6f91090e [680e09916f]
+[PASS] Q2.cookie.load  mov eax, dword ptr [0x6fb6a774] [a174a7b66f]
+[PASS] Q2.movd.int2f  movd xmm0, dword ptr [0x6fa4a5d4] [660f6e05d4a5a46f]
+[PASS] Q2.cvtdq2ps  cvtdq2ps xmm0, xmm0 [0f5bc0]
+[PASS] Q2.vtable.stackobj  mov dword ptr [ebp - 0xa4], 0x6f952f7c [c7855cffffff7c2f956f]
+[PASS] Q2.call.ctor  call 0x6f051310 [e83628aeff]
+[PASS] Q2.call.getter8930  call 0x6f3f8930 [e83c9ee8ff]
+[PASS] Q2.call.dataA  call 0x6f3f7410 [e80e89e8ff]
+[PASS] Q2.call.vt42c  call dword ptr [eax + 0x42c] [ff902c040000]
+[PASS] Q2.src.hero9c  mov ecx, dword ptr [edi + 0x9c] [8b8f9c000000]
+[PASS] Q2.call.57bad0  call 0x6f57bad0 [e865cf0000]
+[PASS] Q2.call.isderived  call 0x6f02fbf0 [e84010acff]
+[PASS] Q2.owner.lazy  call 0x6f038ae0 [e8169facff]
+[PASS] Q2.call.launch  call 0x6f580c90 [e8a8200100]
+[PASS] Q2.call.dtor  call 0x6f050a40 [e8331eaeff]
+[PASS] Q2.call.cookie  call 0x6f771125 [e800252000]
+[PASS] Q2.launch.params  尾六参 push 序 owner,[edi+0x34],edi,&[ebp-0x4c],&[ebp-0xf0],&[ebp-0xd0]（0x6f56ebca..0x6f56ebe2）
+[PASS] Q3.shellA.call  call 0x6f56ea20 [e863060000]
+[PASS] Q3.shellB.call  call 0x6f56ea20 [e843060000]
+[PASS] Q3.twins.isomorphic  mnemonic/op_str 逐条全同（两壳同调 0x6f56ea20，字节差仅 rel32·sha 已钉）
+[PASS] Q4.seh.scope  push 0x6f91880e [680e88916f]
+[PASS] Q4.call.dataA  call 0x6f3f7410 [e821ffe3ff]
+[PASS] Q4.table.load  mov ecx, 0x6fa17dc4 [b9c47da16f]
+[PASS] Q4.call.judge  call 0x6f5c5210 [e806dd0000]
+[PASS] Q4.cmp.neg1  cmp eax, -1 [83f8ff]
+[PASS] Q4.cmp.one  cmp eax, 1 [83f801]
+[PASS] Q4.call.vt42c  call dword ptr [eax + 0x42c] [ff902c040000]
+[PASS] Q4.ethereal.gate  cmp dword ptr [esi + 0x158], 0 [83be5801000000]
+[PASS] Q4.key.misc  mov edx, 0x6f951b14 [ba141b956f]
+[PASS] Q4.key.ethereal  push 0x6f9c934c [684c939c6f]
+[PASS] Q4.call.keyval  call 0x6f02a4b0 [e8712fa7ff]
+[PASS] Q4.call.sub  call 0x6f0527e0 [e892b2a9ff]
+[PASS] Q4.neg.xor  xor eax, 0x80000000 [3500000080]
+[PASS] Q4.call.div  call 0x6f052af0 [e87fb5a9ff]
+[PASS] Q4.div.bssoperand  push 0x6fbb81dc [68dc81bb6f]
+[PASS] Q4.stackobj.vtable  mov dword ptr [ebp - 0x98], 0x6f952f7c [c78568ffffff7c2f956f]
+[PASS] Q4.call.getter8930  call 0x6f3f8930 [e82a13e4ff]
+[PASS] Q4.dtmask.40000  mov dword ptr [ebp - 0x88], 0x40000 [c78578ffffff00000400]
+[PASS] Q4.call.5c6520  call 0x6f5c6520 [e8fcee0000]
+[PASS] Q4.call.vt348  call dword ptr [edx + 0x348] [ff9248030000]
+[PASS] Q4.call.ownerEC  call dword ptr [edx + 0xec] [ff92ec000000]
+[PASS] Q4.call.apply  call 0x6f5cbbc0 [e816450100]
+[PASS] Q4.call.cookie  call 0x6f771125 [e83e9a1b00]
+  Q4 判定表 0x6fa17dc4 8 项与 1/-1 支语义见 Q10 前的表钉（T1）；'Misc'/'EtherealHealBonus' 键定谳
+[PASS] Q5.owner.lazy  call 0x6f038ae0 [e8baa6acff]
+[PASS] Q5.call.area  call 0x6f3f6920 [e8ea84e8ff]
+[PASS] Q5.call.ownerb8  call dword ptr [eax + 0xb8] [ff90b8000000]
+[PASS] Q5.call.poscore  call 0x6f03b720 [e8d5d2acff]
+[PASS] Q5.bss1  mov eax, dword ptr [0x6fbb81dc] [a1dc81bb6f]
+[PASS] Q5.bss2  mov eax, dword ptr [0x6fbb81d8] [a1d881bb6f]
+[PASS] Q5.bss3  mov eax, dword ptr [0x6fbb823c] [a13c82bb6f]
+[PASS] Q5.neg.xor  xor eax, 0x80000000 [3500000080]
+[PASS] Q5.call.770120  call 0x6f770120 [e83f1c2000]
+[PASS] Q5.call.vt434  call dword ptr [eax + 0x434] [ff9034040000]
+[PASS] Q6.call.ownerb8  call dword ptr [eax + 0xb8] [ff90b8000000]
+[PASS] Q6.call.poscore  call 0x6f03b720 [e87ddcacff]
+[PASS] Q6.owner.lazy  call 0x6f038ae0 [e81db0acff]
+[PASS] Q6.call.pred1  call 0x6f66e870 [e8a30d1000]
+[PASS] Q6.call.pred2  call 0x6f67c450 [e877e91000]
+[PASS] Q6.call.vt434  call dword ptr [eax + 0x434] [ff9034040000]
+[PASS] Q6.call.dataB  call 0x6f3f7470 [e85b99e8ff]
+[PASS] Q6.flag0x40.push  push 0x40 [6a40]
+[PASS] Q6.call.vt42c  call dword ptr [eax + 0x42c] [ff902c040000]
+[PASS] Q6.call.ctor685690  call 0x6f685690 [e85f7b1100]
+[PASS] Q6.call.target120  call dword ptr [eax + 0x120] [ff9020010000]
+[PASS] Q8.vt.AHtb 0x6fa02bd0 vt+0x424  [0x6fa02ff4]=0x6f56e3f0
+[PASS] Q8.vt.ANfb 0x6fa03458 vt+0x424  [0x6fa0387c]=0x6f56e3f0
+[PASS] Q8.vt.AUdc 0x6fa3438c vt+0x424  [0x6fa347b0]=0x6f5b74b0
+[PASS] Q8.vt.AHtc 0x6fa040c8 vt+0x428  [0x6fa044f0]=0x6f56e410
+[PASS] Q8.vt.AOws 0x6fa04514 vt+0x428  [0x6fa0493c]=0x6f56e410
+[PASS] Q8.vt.AUfn 0x6fa0390c vt+0x424  [0x6fa03d30]=0x6f56da80
+[PASS] Q8.vt.AHtc 0x6fa040c8 vt+0x434  [0x6fa044fc]=0x6f56a7f0
+[PASS] Q8.vt.AUfn 0x6fa0390c vt+0x434  [0x6fa03d40]=0x6f56a7f0
+[PASS] Q8.vt.AUfn 0x6fa0390c vt+0x430  [0x6fa03d3c]=0x6f561b30
+[PASS] Q8.vt.AHtc 0x6fa040c8 vt+0x430  [0x6fa044f8]=0x6f562000
+[PASS] T1.judge.table  0x6fa17dc4 = [−1,1,0,1,−1,0,−1,0]
+[PASS] T2.literal.misc  4d69736300000000
+[PASS] T2.literal.ethereal  b'EtherealHealBonus'
+[PASS] T3.bss.6fbb81dc  BSS 无文件初值
+[PASS] T3.bss.6fbb81d8  BSS 无文件初值
+[PASS] T3.bss.6fbb823c  BSS 无文件初值
+[PASS] T3.bss.6fbb81d4  BSS 无文件初值
+[PASS] T4.int2f.constant  0x6fa4a5d4=0xfffe7961（movd→cvtdq2ps 源）
+  Q7 caller 普查（E8/E9 全 .text）：
+    0x6f56da80: 0 站 []
+    0x6f56e3b0: 0 站 []
+    0x6f56e3d0: 0 站 []
+    0x6f56e3f0: 0 站 []
+    0x6f56e410: 0 站 []
+    0x6f56ea20: 3 站 ['0x6f56e3b8', '0x6f56e3d8', '0x6f56e404']
+    0x6f5b74b0: 0 站 []
+[PASS] Q7.caller.ea20  ['0x6f56e3b8', '0x6f56e3d8', '0x6f56e404']
+[PASS] Q7.caller.zero.6f56e3f0  0 站
+[PASS] Q7.caller.zero.6f56e3b0  0 站
+[PASS] Q7.caller.zero.6f56e3d0  0 站
+[PASS] Q7.caller.zero.6f5b74b0  0 站
+[PASS] Q7.caller.zero.6f56e410  0 站
+[PASS] Q7.caller.zero.6f56da80  0 站
+[PASS] Q9.direction.oneway  弹道核 16 个 E8/E9 目标中无回指三壳/发射体
+
+TOTAL 135 checks: 135 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-TAIL440-EV（battle 台账 R441）＝R440 沿留①G1 优先五体＋两薄壳体级转录＋caller 普查＋勘正候选四裁定。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach。
