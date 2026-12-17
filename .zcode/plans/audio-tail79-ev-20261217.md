@@ -5,6 +5,7 @@
 
 ## 对账
 - 调度基点 c0f0e588 现读＝开工 fetch HEAD=8215683f（班中五笔 menu/battle/render 先落）→落位前 e7df781f（MENU-MEASURE R452）→blob 构造时再前移 94393a2b（RENDER-MTX17 R147＋BATTLE-MMMOD R458·均零交集）＝audio 台账 blob 全程未变·末节仍轮 78＝取号轮 79 维持零撞号。
+- **落位基点勘正（收班补）**＝实际落位基＝**354b212c**（MENU-R453-EV 先落·menu 域零交集）＝首提交 CAS 拒（--base 94393a2b）后按纪律换基 354b212c 重建重试成功＝台账 blob 登记行已如实（354b212c＋换基注记）；本记录对账行与提交消息内「落位基点 94393a2b／e7df781f」系串失真以本段为准＝三共享档 blob 与构造 blob 字节级全等零回滚（amend 一度改写提交消息后因远端已收 dd58e036 而 reset 弃用·tree 不变零丢失）。
 - 任务面零被消费；CSpriteUber_ 方法族＝render 域在办面（e0302/e0295/e0332/e0304/e0231 既档在案）＝核转勿取（调度令 render E-0302）。
 
 ## 证据 ID 与资源/REA 依赖
