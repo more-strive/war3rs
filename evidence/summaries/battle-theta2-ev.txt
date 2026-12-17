@@ -1,0 +1,26 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.kb.0x204  键值 0x204→FUN_6f342730(dir=4, pressed=ebx, speed=[esi+0x500]@栈, 0)
+[PASS] E1.kb.0x205  键值 0x205→FUN_6f342730(dir=1, …)
+[PASS] E1.kb.0x206  键值 0x206→FUN_6f342730(dir=8, …)
+[PASS] E1.kb.0x207  键值 0x207→FUN_6f342730(dir=2, …)·第五参 push eax（dec 链尾=0）
+[PASS] E1.kb.pressed  ebx=按下旗（0x40060064→1）＝FUN_6f342730 arg2=is_down
+[PASS] E1.kb.speed.src  第三参链=push ecx 后 movss [esp],[esi+0x500]＝speed=[cam+0x500] 覆写栈参（R339 增补② 调用形对合）
+[PASS] E2.extent  118B·ret 0x10 @0x6f03e753
+[PASS] E2.ctx  域 vt+0x14→分配上下文（ebx）
+[PASS] E2.alloc  Ordinal_401(0x10,0x6f9529d8,0xc7) 分配（R346⑥ 在档对合）
+[PASS] E2.init  初值 [0]=vt 0x6f9529b8/[+4]=0/[+8]=-1/[+0xc]=-1（R346⑥ 对合）
+[PASS] E2.pass  p2/p3/p4 原样透传 FUN_6f0466d0(ecx=新对象, ctx, p2, p3, p4)
+[PASS] E2.out  out=新对象·[+4] 引用 ++
+[PASS] E3.extent  114B·ret 0x14 @0x6f046741
+[PASS] E3.tag.parse  **p3 经 FUN_6f037350 tag/id 解析＝AGILE 槽址引用面**（p2/p3 非裸 float）
+[PASS] E3.signbit  解析对象 [+0x14] 符号位×2（0/2）
+[PASS] E3.apply  FUN_6f0464f0(新对象, p2, 方向位)＝施加核（callee 面沿留）
+[PASS] E3.vt18  vt+0x18(解析对象)
+[PASS] E3.duration  p4 解引 float==DAT(0.0)→时长缺省 [0x6fb59730]（cmovne·lafh 相等判别惯式）→FUN_6f0467d0(时长)
+[PASS] E3.reg  FUN_6f0467f0(新对象, p2, p3)＝句柄对登记（与 R456 清槽臂同函数双用）
+[PASS] J.r339.b2  R339 增补② FUN_6f342730 297B 体级＋双轴原语调用形在档（axis∈{0,1} 对合源）
+[PASS] J.r456.formula  R456 θ 参数公式节在档（本刀勘正对象）
+
+TOTAL 22 checks: 22 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-THETA2-EV（battle 台账 R457）＝R456 沿留① axis 装配源闭合＋R456 定谳③勘正＝键盘臂四站 call 形字节对合（0x204→dir4/0x205→dir1/0x206→dir8/0x207→dir2·pressed/speed[cam+0x500]/0）＝FUN_6f342730 内 bit→双轴原语字面 0/1（R339 增补② 在档）＝**axis∈{0,1}二值（非弧度角自由域）＝R456 定谳③勘正收窄（θ=axis 原值作弧度字节级维持·θ∈{0,1 弧度}二值域）**＋FUN_6f03e6e0 118B 全形（分配/初值/透传）＋FUN_6f0466d0 114B 全形（p3 tag 解析/FUN_6f0464f0 施加核/时长缺省/FUN_6f0467f0 登记）＝p2/p3 为槽址引用面（与 6f347970 传栈 float 暂存址的张力＝登记观察未决）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
