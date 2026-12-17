@@ -1,0 +1,9 @@
+probe_render_mtx14b_ev.py - RENDER-MTX14b-EV zero-bridge probe (w44 R140)
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S1 shared mount 6f775b60 re-pin (61 rows): id-reg call args byte order = {mapfetch [[arg3+8]+[rec+50]*4], record, mount-arg4} (erratum vs R134 fact69 arg order); flagmap rec+58 -> result+0xb1; +1c gate
+S2 id-reg 6f786040 110B/48insns ret 0xc x3: id=[ebp+8]=mapfetch (NOT mount-arg4), objcount=[ecx+0x2c]; reporter-this=[ebp+0x10]=mount-arg4, vt[+0xc] level-3 both arms (fmt 6fa5d048 6-arg, 6fa5d08c 5-arg); ok: result+0xa8=id, table[[ecx+0x28]+id*4]=result; single caller 6f775b84; fmt bytes pinned
+S3 traversal prologue bit2->mode {set:1, clear:4} (6f776016/01f/025/02d) + bit0/bit1 segment gates; binder forwards arg4 [ebp+0x14] to mount (bone 6f77544d, lite 6f7760f0); bone fwd window 6f775447..58 (5 args)
+S4 dispatcher->orchestrator stack form: sink=disp arg1 ([ebp-0x2c] push 6f774ce1/d01), flag=ebx push 6f774ce8/d08 -> orch {arg1=flag, arg2=sink}; orch bit2 tests 6f774982/6f774ad3; apply-body failure arm re-pin 6f774eb0..ec (sink vt+0xc level 3, fmt 6fa5ceec)
+S5 sink top entries: render thunk 6f776880 15B (edx=sink, flag=[edx+4], stash sink into arg1 slot, jmp 6f776310); render wrap 6f776310 23insns ret 8 (ecx=doc, edx=flag, stack {&out, sink}), flag4 check 6f777d40 -> release 6f04f1a0 + [out]=0; menu wrap 6f129700 twin (stack {sink, &out}); menu flag-mapper 6f1297a0: opt {0x10->bit0, 0x100->bit1, 0x200->bit2, 0x8->bit3}, &out=&[esi+0x98] (anim cache slot)
+S6 mapping-object join re-pin (6f774ed0 +4 used / +8 base rows) zero drift
+PASS 112/112
