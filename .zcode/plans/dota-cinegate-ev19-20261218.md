@@ -1,0 +1,46 @@
+# DOTA-CINEGATE-EV19 任务记录（2026-12-18 深夜续棒·battle 台账 R495）
+
+## 目标
+
+调度续棒令：R493 沿留自判挑②③＝三站宿主域（0x6f181727/0x6f18555b/0x6f1868aa·④84 站全景不取·①两大体缓启未取）。纯取证零码零 REA job（零桥 capstone＋PE 直读）。
+
+## 开工对账
+
+- fetch 后 HEAD=origin/main=5285c0bc＝台账真身末节现读 R493＝初取 R494；**构造期班中 FRAME-SCROLL2B-EV 他窗先落库 R494**（c9dee2bf·零交集·仅台账/tr-battle/e0333 域件）＝**改号 R495（先落库保号、后到让号）**＝现读台账末节 R494＝取 R495 零撞号；blob 全部自现 HEAD 真身重构造。
+- 面路由遵守：e0333/minimap 与 render 各面零触碰；盘面陈旧基 M/未跟踪件全部零触碰。
+
+## 证据 ID 与资源/REA 依赖
+
+- 主体：docs/evidence/e0328.md（本刀增补十九节；R493 定谳面（FUN_6f180060/FUN_6f1837e0/FUN_6f184750）、R476 FUN_6f182ce0/FUN_6f186590、R481 FUN_6f1844b0 既档引用）。
+- join（引用不重证）：FUN_6f04d3b0＝e0210 read byte 既档；FUN_6f180060/FUN_6f1837e0/FUN_6f184750＝R493 既档；FUN_6f182ce0＝R476 既钉。
+- 目标二进制：testdata/WarcraftIIIFrozenThrone/Game.dll sha256 e04d1716…0c3a（探针 S0 门核符）。
+- REA 桥：零 job（桥冷走零桥 capstone 通道）。
+
+## 实现范围（定谳面）
+
+1. **FUN_6f181700 extent 补钉＝序列头部读+记录数组装载包装体**（[0x6f181700,0x6f181731) 49B/21 裸 ret·push esi/edi 非标序言）＝FUN_6f04d3b0（e0210 read byte join）×3 容器头三 byte 域逐读＋FUN_6f180060 批量装载（站 0x6f181727 复验）；caller E8 恰 1 {0x6f185f98 宿主未档沿留}·E9 0·imm32 0。
+2. **FUN_6f185540 own-body＝层记录取值体**（112B/48 ret 4·55 8b ec 标准序言）＝[esi+0x30] 柄零门 fldz→FUN_6f1837e0 层表推进（站 0x6f18555b 复验）→记录头写→FUN_6f182ce0（R476 既钉 join·站 0x6f18557d）候选采集→[+0x24] 权重变基表→fld [+0x14]＝weight x87 f32 返；**三通道静态零引用＝死码候选（CONT 族形态）**。
+3. **FUN_6f186820 extent 补钉＝alpha 状态机邻域体**（622B/207 ret 4·大体＝**own-body 逐句沿留另批**）＝ebx 层表域 {+0x34/+0x35/+0x40}＝R476 desc 族对合：站 0x6f1868aa∈域＝FUN_6f1837e0 推进→[esi]=flags&0xfc0/−1 哨兵→FUN_6f183f40 clamp 2 inline grow 站 0x6f1868d8 复验；caller E8 恰 5 {0x6f1f7271/0x6f2bd80a/0x6f2c6b41/0x6f2edfc4/0x6f3b5d65 五带散布·宿主域沿留}·E9 0·imm32 0。
+
+## 未决项（沿留移交·R496 起）
+
+①八站新宿主余量 ×2（FUN_6f182ef0/FUN_6f1830d0 大体对）＋FUN_6f186820 own-body 逐句＝大体族另批 ②FUN_6f181700 唯一站宿主体（0x6f185f98 域）③FUN_6f186820 五站宿主域 own-body ④FUN_6f029dd0/FUN_6f02a6e0 余站宿主域（28/56 站全景）⑤死码候选（包装体族＋append-many 双实例＋FUN_6f185540）运行期间接调用面＝unknown 维持 ⑥e0270 勘正＝归域窗 ⑦R478 原样。
+
+## 验证结果（实际输出）
+
+- `python -I evidence/parsers/probe_e0328_cinegate_ev19.py --write`：首跑 **63 PASS / 2 FAIL**（capstone fldz 裸助记符尾空格 ×2＝同族坑五度）→修正后 `--write` 双跑＋`--check` 复跑均 **65 PASS / 0 FAIL**。
+- 摘要 evidence/summaries/e0328-cinegate-ev19.txt＝1938B 纯 LF，sha256 `e389d28e3a30272638971f43f2c6f4e0a211bfe34a445bc4d5389a235359bc48`。
+- 全量未跑（多窗口令）；纯取证零 crates（cargo 门不适用）。
+
+## 账目
+
+- docs/evidence/e0328.md 增补十九节（盘面 w/lf 直追加·改号重建核符·193207→198648B）
+- .zcode/plans/battle-parity-ledger.md R495 节（BLOBFILE 自 HEAD blob c9dee2bf 真身纯 LF 构造·显式 --base·提交前重 fetch）
+- docs/tracks/tr-battle.md 前沿行 R495 置顶·R494（FRAME-SCROLL2B）降前序（BLOBFILE·动态锚 1:1 前插）
+- evidence/parsers/probe_e0328_cinegate_ev19.py＋evidence/summaries/e0328-cinegate-ev19.txt 两新件
+- EVIDENCE.md/TRACKS.md 索引 token 零触碰；crates/ 零触碰；e0333/minimap/render/storm 面零触碰；他窗在途件零触碰零代修零卷入
+- 工作件留 .local/dota-cinegate-ev14/ 不入仓
+
+## 收班
+
+R493 沿留②③就此闭合。落库即收班不自任接续（深夜拆小批照旧；额度紧）。

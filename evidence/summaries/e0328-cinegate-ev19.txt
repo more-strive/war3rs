@@ -1,0 +1,6 @@
+E-0328 R494 DOTA-CINEGATE-EV19（R493 沿留②③闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f181700 extent 补钉＝[0x6f181700,0x6f181731) 49B/21 裸 ret＝push esi/edi 非标序言形＝流读 byte ×3（FUN_6f04d3b0 read byte·e0210 既档 join）→容器 {[esi]=capacity byte·[esi+1]·[esi+2]} 逐域读＋lea edx,[esi+4]; call FUN_6f180060（站 0x6f181727＝R493 既钉批量 28B 记录装载复验）→返流对象＝序列头部三 byte 域+记录数组装载包装体＝caller E8 恰 1 {0x6f185f98 宿主未档沿留}·E9 0·imm32 0
+E2 FUN_6f185540 own-body＝[0x6f185540,0x6f1855b0) 112B/48 ret 4＝层记录取值体（55 8b ec 标准序言）：[esi+0x30] 容器柄零门（fldz 返 0.0f·B 族对合）→lea ecx,[esi+0x34]; call FUN_6f1837e0（站 0x6f18555b＝层表推进/扩展→当前帧记录）→[edi]=0/[edi+4]=[ebx] 首参写→FUN_6f182ce0（R476 既钉五参传参体·站 0x6f18557d join）候选采集进 rec+8→rec+0xc 零门→取 rec+0x10 末记录首 dword→stride 28B→[容器+0x24] 权重变基表→fld [eax+ecx*4+0x14]＝weight 域 +0x14 x87 f32 返回＝三通道静态零引用（E8/E9/imm32 恰 0）＝死码候选（CONT 族形态·运行期间接面 unknown 不排除）
+E3 FUN_6f186820 extent 补钉＝[0x6f186820,0x6f186a8e) 622B/207 ret 4＝大体（55 8b ec 标准序言·own-body 逐句沿留另批）＝alpha 状态机邻域体（ebx 层表域 {+0x34 层计数/+0x35 子索引/+0x40 层表基}＝R476 desc 族对合）：站 0x6f1868aa∈域＝call FUN_6f1837e0（层表推进→当前帧记录→[esi]=flags&0xfc0/[esi+4]=-1 哨兵写→子指针域 inline grow 块 FUN_6f183f40 clamp 2 版站 0x6f1868d8）＝caller E8 恰 5 {0x6f1f7271/0x6f2bd80a/0x6f2c6b41/0x6f2edfc4/0x6f3b5d65 五带散布·宿主域沿留}·E9 0·imm32 0＝R493 沿留②③就此闭合（FUN_6f186820 own-body 逐句沿留）
+PASS 65 FAIL 0
