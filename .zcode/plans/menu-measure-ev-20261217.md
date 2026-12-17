@@ -33,7 +33,7 @@ R445 沿留②消费＋R444 沿留②收口：FUN_6f0cf130/6f0cf810 宿主 wrapp
 - 探针 evidence/parsers/probe_e0111_measure_r446.py：**41 PASS / 0 FAIL**（首跑 S1h 一红＝检查式缺陷：0x6f0cf23a/23f 站查越体界，改独立转储 [0x6f0cf220,0x6f0cf244) 后全绿；另有 L.append 续行闭括号笔误三处同轮修复＝机器读数为准，钉值零改动）。
 - --write 双跑＋--check 复跑同哈希：sha256 cc543354eefc426e00ab9b05976bb1a1e8581e443e2e42327b613a79f5e19dda；摘要 evidence/summaries/e0111-measure-r446.txt 8,776B 纯 LF（CR=0 实测）。
 - 纯取证零 crates：cargo 门不适用；全量未跑（多窗口令）。
-- 行尾守恒：e0111/e0168/台账/tr-glue 四档 BLOBFILE 自落位前一刻 HEAD blob fc267184 纯 LF 增量构造（节头前恰一空行接缝对齐既有约定），显式 --base，提交前重 fetch。
+- 行尾守恒：e0111/e0168/台账/tr-glue 四档 BLOBFILE 自落位前一刻 HEAD blob fc267184 纯 LF 增量构造（节头前恰一空行接缝对齐既有约定），提交前重 fetch。**订正（落库后如实注记）：968d3595 提交命令漏传显式 --base 旗标**——无害性由事后核验证明＝fc267184..36e12d0e（班中 RENDER-MTX17/BATTLE-SETTLEDEEP 两笔）对本窗四共享档零交集（git diff --name-only 实读），提交 blob 与构造 blob 字节级全等；本订正笔与台账 R446 账目行同步订正。
 
 ## 文件面
 
