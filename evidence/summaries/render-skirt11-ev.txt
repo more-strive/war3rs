@@ -1,0 +1,16 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.seq  前段全形＝cookie 0x6fb6a774（SEH·e0134 ④ 同款既档形）＋movdqa [0x6fa59570] 常量 16B（累积矩形初值）→**[vc+0x9cc] 新域清零站**（[ebx+4]=0）→条目块矩形并集：遍历 [vc+0x110]×[vc+0x114] 指针数组·条目 [eax+0x30]/[eax+0x34]（块矩形·R162 对合）四向 cmovg/cmovl min/max 累积 [ebp-0x58] 16B→块网格矩形（[vc+0xb4]>>2 列/[vc+0xb8]>>2−1 行 ±1 钳）→[vc+0x104] 块记录数组（步 0x94＝R162 FUN_6f7217b0 同族既钉）双环扫描头＝**帧块矩形并集累积＋块网格扫描体**＝[vc+0x9cc] 新域补钉（R159/R165 域图未列）
+[PASS] D1.const  [0x6fa59570] 16B 常量＝['0xffff', '0xffff', '0x0', '0x0']（dword 形·机器读数）＝累积矩形初值 {65535,65535,0,0}（min 初值 0xffff／max 初值 0 对偶＝cmovg/cmovl signed 累积族）
+[PASS] D2.extent  1036B·裸 ret @0x6f7404fb（c3）·331 条（R166 既钉复跑一致）＝大件拆段·后段（双环体全形）沿留另批
+[PASS] D3.e8  FUN_6f7400f0 E8 站＝['0x6f73fbda']＝FUN_6f73fb90 帧驱动体内（R155 D2 call 面既钉复验＝唯一调用者）
+
+[J] join 与沿留
+  cookie 0x6fb6a774＝e0134 ④ 既档（SEH cookie 形）＝引用不重证
+  条目块矩形 [eax+0x30]/[eax+0x34]＝R162 FUN_6f7217b0 对象块矩形对合＝既钉 join
+  [vc+0x104] 步 0x94 块记录族＝R162/R166 既钉对合（同数组族第三消费方）
+  [vc+0x9cc]＝terrain ctx 域图新址（R159/R165 域图未列＝本刀补钉）
+  FUN_6f737860（w41 R4 既档「cliff 模型 pass 逐视域体」）＝同带生态站级 join
+  沿留＝FUN_6f7400f0 后段双环体全形（另批）／FUN_6f740500（1399B）/FUN_6f730a70／
+    FUN_6f73fe30＝大件族维持
+
+TOTAL 5  PASS 5  FAIL 0
