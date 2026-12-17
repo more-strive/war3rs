@@ -1,0 +1,14 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  129B·ret 8 @0x6f109ebe（c2 08 00）＋尾垫 cc（窗=体长+3）·sha=e892810e859575b0…
+[PASS] E1.flag  域对象 [this+0x1c]→[+0x10]|=0x10000（旗置位）
+[PASS] E1.singleton  单例 [0x6fbc5fb0]→FUN_6f108da0(this)＝tween 通道查找/创建→esi
+[PASS] E1.clamp  时长钳形＝[0x6fb59394] 常量 vs *p1（comiss/cmova＝超常量取常量）
+[PASS] E1.seq  [esi+0x50] 序号++
+[PASS] E1.softdec  软减 FUN_6f0529d0(&p1 结果)（§⑥ 在档核·引用）
+[PASS] E1.register  FUN_6f10aa60(ecx=esi, this, &[ebp+0xc], 序号)＝注册调用→eax→[this+0x1c]=eax 回写＋byte [this+0x4e]&1→[eax+0x10]|=1
+[PASS] J.r460.chain  R460 增补五链（FUN_6f109e40 通知站/FUN_6f10c440 旗站）在档（本刀闭环对象·引用）
+[PASS] J.softdec  软减核 FUN_6f0529d0 在档（§⑥·引用不重证）
+
+TOTAL 10 checks: 10 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-NOTIF-EV（battle 台账 R461）＝R460 沿留① FUN_6f109e40 129B 通知/注册终站全形＝域旗置位 0x10000＋单例 FUN_6f108da0 通道查找/创建＋时长钳形 [0x6fb59394]＋序号++＋软减 FUN_6f0529d0＋FUN_6f10aa60 注册调用→[this+0x1c] 回写＝MovementModifier tween 域通知/注册终站全形闭合。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
