@@ -1,0 +1,4 @@
+== SEG D 静态段（capstone 直读·零 unicorn）：工厂 vt+4 虚调可达面第五通道＋census 复钉 ==
+  call [reg+4] 全 .text 30 站·零 T2/vt 48B 邻接＝工厂 FUN_6f1a2a30 虚调静态第五通道零（E8/E9/dword 三通道轮 71 在档零·vt 槽专有＋静态零调用者·运行期间接面归他机）
+  T2 0x6fbe401c 恰 8 站／vt 0x6f964d98 恰 3 站＝轮 70 ㉚ census 复钉零漂移
+  对拍结论（静态）：工厂 vt+4 槽专有终局加强＝六通道全零静面
