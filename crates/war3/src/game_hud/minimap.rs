@@ -81,6 +81,10 @@ pub mod update_chain;
 /// R351 消费——norm→click_world；NormBox/m72c=显式输入沿留）。
 pub mod click_route;
 
+/// NormBox/m72c 真供给层（E-0333 增补 MINIMAP-NORMBOX-EV2 §A1/A2/A4；DOTA-NORMBOX-W
+/// R469 消费——锚点解算箱＋A4 单位域矩阵组合＋OS 域臂；推演值标注沿守）。
+pub mod normbox_supply;
+
 // ─────────────────────────
 // 引擎锚（E-0333 ②／③；minimap-static §3 逐地址引证）
 // ─────────────────────────
