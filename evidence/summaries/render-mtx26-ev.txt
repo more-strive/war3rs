@@ -1,0 +1,8 @@
+RENDER-MTX26-EV zero-bridge probe (worldrender ledger w44 round 152, MTX17 relay-9)
+S0 sha gates: DLL/EXE ok
+S1 glob A imm32 five sites (orch-family only) / glob B six sites (wide)
+S2 contexts: reg-arm load / load-arm load / teardown unreg+clear / A-init 3/11B
+S3 census: A-init E8x1@6f12a7c0 (named-cache band) / B-clean E8x5 / getter E8x1@6f775c63
+S4 getter 0x6f774e20 = 2/4B micro (R141 list member 2nd correction candidate); prechk caller re-pin
+S5 B-clean 59/143B ret4 extent
+checks passed: 26 / failed: 0

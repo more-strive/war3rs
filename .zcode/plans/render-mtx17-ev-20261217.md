@@ -119,3 +119,14 @@
 - 验证结果（实际输出）：probe_render_mtx25_ev.py `PASS 43 / FAIL 0 / total 43`·--write 双跑同哈希 `8b80ac8ba0bc3ae1ea65879384d54914c4db9925ee4a9616d372e783c5da8c6b`（摘要 654B 纯 LF）·--check `summary_hash_check: PASS`；自检红一轮 1 笔＝占位清理误钉（0x6f774d89＝R141 既档早退 ret 4 站·机器读数修正）钉值零改动；MTX24 复核 `PASS 61 / FAIL 0`＋MTX23 `30/30`＋MTX22 `64/64`＋MTX21 `55/55`＋MTX20 `44/44`＋MTX19 `87/87`＋MTX18 `126/126`＋MTX17 `220/220` 零漂移；全量未跑（多窗口令·零 crates）。
 - 沿留移交（R152 起）：①R143 沿留①原样②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④**全局 A 0x6fbee5d4 半边身份＝按需**（B 半边本刀闭）⑤两死码候选间接 vt 引用判别＝运行期他机窗⑥R141 沿留②勘正候选裁定＝归属窗⑦帧带体＝E-0282 域原样。
 - 登记面：e0302.md（增补·事实 98）＋台账 R151 节＋tr-render.md 前沿行（R151 置顶·R150 降前序）＋probe_render_mtx25_ev.py/summaries/render-mtx25-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon14/build_blobs9）不入仓。
+
+---
+
+# 续棒九节（R152·2026-12-17 调度续棒令九）
+
+- 基点：fetch 后 HEAD=origin/main=e65428c6（零前移）＝台账末节现读 R151＝取号 **R152** 零撞号；render 域无他窗；桥冷零 REA job 沿用。
+- 面：R151 沿留④（全局 A 0x6fbee5d4 半边身份·R141 沿留②）——0x6fbee5d4＝R141 既档站级引用在档·身份半边未解＝空洞面。
+- 定谳（e0302.md 事实 99）：①**全局 A 0x6fbee5d4＝render 顶层注册/装载族的管理器指针槽**＝imm32 text 站谱恰 5（全在 R141 既档顶层族内·与全局 B 六站广域消费谱对比＝A 族内专用/B 广域）＝注册臂 0x6f774d55/装载臂 0x6f774d73 解引用消费＋teardown 0x6f774dbc 检验→0x6f81a810 注销＋0x6f774ddc 清槽＋**A 初始化体 0x6f774e30＝3 条 11B 微体**（call 0x6f81a750 创建→mov [A],eax·caller 恰 1＝0x6f12a7c0∈按名缓存带＝A 生命周期由按名缓存带启动路径管理·与 R148 rehash caller 同带）。②**结构对＝A 指针槽（三态管理·族内专用）／B 容器本体（直接 this·0x6f7763d0 清理体 59/143B·caller 恰 5·广域消费）**。③**R141 沿留②名单第二成员勘正候选＝0x6f774e20＝4B getter 微体**（mov eax,[ecx+4]·caller 恰 1＝0x6f775c63∈前置哨兵体既档 extent 内＝getter 业务身份解出＝前置哨兵体容器字段读取器·与 0x6f7765a0 R150 勘正同款模式＝名单成员实为小体/微体）。④注册族 teardown 序（teardown 体 [0x6f774da1,0x6f774e18) 119B 39 条＝B 清理 0x6f7763d0→A 注销 0x6f81a810→A 清槽＋0x6fbee600/tag 0x6fa5cf28/行 0x3dd/0x6f04d0f0＝B 先 A 后）。
+- 验证结果（实际输出）：probe_render_mtx26_ev.py `PASS 26 / FAIL 0 / total 26`·--write 双跑同哈希 `7d7ceb53be2bb7575d9ee62f0986df27b84dc951cb7dca4b9aac814c055c1400`（摘要 511B 纯 LF）·--check `summary_hash_check: PASS`·首跑零红；MTX25 复核 `PASS 43 / FAIL 0`＋MTX24 `61/61`＋MTX23 `30/30`＋MTX22 `64/64`＋MTX21 `55/55`＋MTX20 `44/44`＋MTX19 `87/87`＋MTX18 `126/126`＋MTX17 `220/220` 零漂移；全量未跑（多窗口令·零 crates）。
+- 沿留移交（R153 起）：①R143 沿留①原样②stride 0x50 条目布局全图＝按需（写方在装载带）③Ordinal_590 返回值语义全谱＝按需（Storm 域）④全局 A/B 双管理器身份已双闭（A 指针槽/B 容器·R151+R152）＝R141 名单余下 0x6f776b10/0x6f120694 体级＝装载域窗原样⑤0x6f774e30 A-init caller 0x6f12a7c0 容器体级＝按名缓存带候选按需⑥两死码候选间接 vt 判别＝运行期他机窗⑦帧带体＝E-0282 域原样。
+- 登记面：e0302.md（增补·事实 99）＋台账 R152 节＋tr-render.md 前沿行（R152 置顶·R151 降前序）＋probe_render_mtx26_ev.py/summaries/render-mtx26-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon15/build_blobs10）不入仓。
