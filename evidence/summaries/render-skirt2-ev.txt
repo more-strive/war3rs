@@ -1,0 +1,21 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.extent  55B·裸 ret @0x6f740ab6（c3）·尾随 cc×8·sha=d898fd13b57a1603…
+[PASS] D1.fields  edi=[+0x2c8] 条目计数／esi=[+0x2cc] 数组基址；计数 0 早退
+[PASS] D1.flags  逐条目查 [条目+4] 字节旗位 0（0x01）与位 2（0x04）——两 test 同过才调用
+[PASS] D1.call  thiscall FUN_6f741330(ctx, 条目)＝E 节逐顶点色（e0300 增补（SPLAT-EV）E 在档·V9/V10 对拍＝引用不重证）
+[PASS] D1.stride  条目步长 0xa0（0xa0 槽池记录·增补（SPLAT-EV）/增补十六 C 生态对合）；dec edi 前置计数递减
+[PASS] D2.call  call 站：['0x6f73fc12']（∈FUN_6f73fb90＝R155 D2 call 面末站钉值对合）
+[PASS] D2.jmp  jmp 站：[]
+[PASS] D2.imm32  imm32 绝对引用零站（负结论第二通道）
+
+[J] 在档引用 vs 沿留闭合
+  FUN_6f741330＝e0300.md 增补（SPLAT-EV）E 节在档（逐顶点色·V9/V10 对拍）＋已由
+    SPLAT-W2 消费落码 vertex_color::fill_vertex_colors＝引用不重证
+  0x6f73fc12 站＝R155 e0300.md 增补二十三 D2 call 面末站钉值对合（本域既钉）
+  0xa0 步条目数组／[条目+4] 位旗＝e0300 增补（SPLAT-EV）旗体系＋增补十六 C 槽池生态对合
+  ctx+0x2c8/0x2cc＝terrain ctx 域图新址（增补九 ctx 域图未列＝本刀补钉）
+  FUN_6f740a80 own-body＝R155 沿留①就此闭合（全库零在档→本刀登记）
+  R155 沿留②（6f740500/6f7400f0/6f73fc30 own-body）③（双容器布局）④（73fe30 全形）
+    ＝维持沿留（本续刀只取①）
+
+TOTAL 9  PASS 9  FAIL 0
