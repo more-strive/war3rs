@@ -34,3 +34,30 @@ battle 台账 R439 后现读顺延取证窗。开工对账后任务面裁定＝R
 - 自检红一轮 13 笔全自身 nbytes 配比缺陷（push imm32=5 非 6×4／a1 寻址=5 非 6×3／cvtdq2ps=3／c785 全形=10 非 11／push imm8=2）逐笔真字节修正＝「自检红先核自己钉值」先例续证。
 - REA 桥：`--status`＝驱动未运行、队列 42＝零桥 capstone 通道（零 REA job）。
 - 全量未跑〔多窗口令〕；纯取证零 crates（cargo 门不适用）。
+
+## 接续刀节：BATTLE-TAIL442-EV（battle 台账 R442，同窗自任接续）
+
+### 目标
+
+R441 刀落库（09463f8e 已推）后，同域沿留①G1 余量八类可独立闭合且避让核过（ListSessions battle 面全 idle·DOTA-TRIG-W 在 JASS 写码域零交集），按任务书自任接续条款续做一刀：**G1 余量八类 12 地址体级转录＋caller 普查**。取号 R442（台账真身 HEAD blob 末节现读 R441）。
+
+### 证据 ID 与资源/REA 依赖
+
+- 底座：E-0310 增补六（R441 刀沿留清单与勘正候选四）、Q3 表八类行、E-0264⑦（0x6f634b40 采样器）、E-0309（DataA/B/C 取值体三列）、E-0310（Unit_FindAbility）。
+- 查库：12 体全库零在库体级转录＝空洞补证非重证。
+- 取证通道：零桥 capstone（零 REA job）；基点＝落位前一刻 HEAD 09463f8e。
+
+### 实现范围
+
+- **12 体体级转录**：AOsh/AUcs 薄壳 0x6f4eda00（20B/8 条 ret 8）＋目标点版 0x6f4edac0（80B/34 条 ret 4）＋直线波核 0x6f4efba0（1060B/326 条 ret 0xc·五列取值＋栈对象 0x6f952f7c＋vt+0x42c 站＋call [eax+0x430] 挂 Buff 站）／AOcl 0x6f4ac2e0（158B/57 条·[+0x124]=0＋跳链核双站）＋跳链核 0x6f4c4d00（659B/215 条 ret 0xc·系数 BSS＋vt+0x42c 双站＋0.25f）／AEbl 0x6f4abe80（139B/52 条·0x6f634b40 采样＋vt+0x180 瞬移＋bit23＋视野）／AHwe 0x6f56f460（271B/99 条·召唤循环＋vt+0x3e4 限时）／AOsf 0x6f4efa60（319B/115 条·'BOsf' 清理＋DataB·同构双形对拍）＋'BOsf' 取值器 0x6f4f7de0（6B）／Ablo 0x6f4ac020（184B/72 条·施加站）＋施加原语 0x6f49c530（120B/51 条 ret 0x14·GetOrAdd 通用形）／Aply 0x6f612f50（213B/84 条·幻象位瞬杀／vt+0x43c 变形）。
+- **caller 普查**（E8/E9 双码）：波核 4 站（2 IN＋2 落未转录邻体 0x6f4eda20..0x6f4edac0）；跳链核 3 站（AOcl 双站＋外站 0x6f4c5474＝0x6f4c53e0 邻域候选）；施加原语 2 站；'BOsf' 8 站宽复用；AHwe 1 外站（raw callee 0x6f613920 邻域互证）；六体零直调。
+- **两新勘正候选**：②'BOsf' 体系常量取值器非清除体（清除语义在调用侧 0x6f02f230(ID, 0x6f509560 函数指针)）；③0x6f49c530 系通用 GetOrAdd 能力施加原语非嗜血专用（语义泛化）；④勘正候选四 Ablo 行裁定＝Ablo 体→原语单向·raw 相抵同 R441 候选四形态。
+- **vtable 槽 10 项验证**全 OK＝Q3 表八类槽值对上。
+- **账目**：e0310.md 增补七＋认领行；台账 R442 节；tr-battle 前沿行 R442 置顶；探针/摘要两新件；本任务记录接续刀节。
+- 零 `crates/` 改动、零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读。
+
+### 验证结果
+
+- 探针 `evidence/parsers/probe_battle_tail442_ev.py`：**180 PASS / 0 FAIL**；`--write` 双跑同哈希＋`--check` 复跑 `CHECK SAME`；摘要 `evidence/summaries/battle-tail442-ev.txt` 12,007B 纯 LF，sha256 `46305c487719061557a01697f9cdb2ace3bc5704c3eaf402aab267084cc68350`。
+- 自检红两轮 15→6 笔全自身 nbytes 配比缺陷（81/0＋disp8 全形=7／ucomiss＋disp32=7／push imm32=5／a1=5）逐笔真字节修正＝「自检红先核自己钉值」先例续证。
+- 全量未跑〔多窗口令〕；纯取证零 crates（cargo 门不适用）。
