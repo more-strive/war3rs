@@ -1,0 +1,30 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.ctor  第三容器四域 ctor 零初始化站＝+0x288@0x6f70c2d7/+0x28c@0x6f70c2e1/+0x290@0x6f70c2eb/+0x294@0x6f70c2f5（R159 十二站串续两站）＝四域全在串内
+[PASS] D1.domain  域窗边界＝+0x29c 起下一成员＝子对象构造 call 形（FUN_6f70b850）＝第三容器止于 +0x297
+[PASS] D2.extent  167B·裸 ret @0x6f721856（c3）·尾随 cc×8·sha=906e43ffa52a5faf…
+[PASS] D2.gate  [esi+0x28c]（记录数）>0 才遍历；eax=[esi+0x290] 数组基址；条目步 0x10·读 [条目+8]
+[PASS] D2.release  rec+8 纹理对象非零→FUN_6f0e3830 释放→清 rec+8；块反清旗 [esi+0x104]+edx+0x78=0（edx 步 0x94＝块+0x78=rec 反写清·增补九 B1「块 +0x78=rec」对合）
+[PASS] D2.freebuf  缓冲释放＝FUN_6f1205ce(基址, -2, 0x6fbb3b34, 0)＝tag '.?AUShadowTexture@@'（增补九 B1 既档 join·释放原语既档）
+[PASS] D2.wipe  三域清零站 0x6f721833/0x6f72183d/0x6f721847＝R159 普查 +0x288/+0x28c/+0x290 W 站宿主定谳（+0x294 粒度不清＝同 FUN_6f735030 Reserve 粒度保留形）
+[PASS] D3.rebuild  FUN_6f72abd0（创建体·增补九 B1 既档）内 0x6f72abe5 call FUN_6f7217b0（拆卸·字节 e8+rel32 复验）＋0x6f72abf0 lea esi,[edi+0x288]（字节 8d b7 88 02 00 00·容器基址取用）＝「拆卸后全量重建」站级复验
+[PASS] D3.fill  遍历段＝[edi+0x290] 基址上逐 rec（ebx 步 0x10）四域写（+0/+4 自 [edi+0x104] 网格、+0xc=ctx·0x6f72acbd）＋FUN_6f0e37e0(ECX=16,EDX=16,…) 创建（增补九 B1 既档 rec 四域 join）
+[PASS] D4.FUN_6f7217b0.e8  FUN_6f7217b0 E8 站＝['0x6f721032', '0x6f72abe5', '0x6f739169']＝拆卸体恰 3 宿主{FUN_6f720e20 新站级/FUN_6f72abd0 创建体/FUN_6f738ed0＝增补九 I8 创建站宿主·本刀补其库内直呼证据}
+[PASS] D4.FUN_6f7217b0.e9  E9 零站
+[PASS] D4.FUN_6f7217b0.imm32  imm32 绝对引用零站（负结论第二通道）
+[PASS] D4.FUN_6f0e3830.e8  FUN_6f0e3830 E8 站＝['0x6f7217e0']＝唯一调用者＝拆卸体（新 callee 面闭合）
+[PASS] D4.FUN_6f0e3830.e9  E9 零站
+[PASS] D4.FUN_6f0e3830.imm32  imm32 绝对引用零站（负结论第二通道）
+
+[J] 在档 join 与沿留更新
+  增补九 B1/B5 既档＝第三容器语义面全在档（ShadowTexture 记录数组·rec{+0 col,+4 row,
+    +8 纹理对象,+0xc ctx}·拆卸后全量重建·'.?AUShadowTexture@@'）＝引用不重证；
+    本刀补＝own-body 静态面（extent/指令钉/三域清零站）＋caller 三宿主＋6f0e3830 唯一调用者
+  FUN_6f1205ce＝既档释放原语（e0053/e0054/e0061 等）＝引用不重证
+  FUN_6f0e3830＝增补九 I1 待桥 43 体在列（语义＝B1「逐记录 FUN_6f0e3830(rec+8)→
+    FUN_6f0e6b40 入设备延迟释放队列」既档）＝own-body 仍待桥；本刀钉其唯一调用站
+  FUN_6f720e20（拆卸体第三宿主）＝站级新登记·own-body 零转录＝沿留按需
+  FUN_6f738ed0＝增补九 I8 创建站宿主＝本刀补其 call FUN_6f7217b0 库内直呼证据
+    （I8 之「6f738ed0 被谁引用」面不由此闭合＝维持原样）
+  R159 沿留②′核转＝FUN_6f7217b0 own-body 本刀闭合（由②′自判顺带升级为主交付）
+
+TOTAL 16  PASS 16  FAIL 0
