@@ -45,3 +45,15 @@ DotA 样本两条写码链（`dota_firstattack`／`dota_lane_spawn_e0328`）死�
 - uc 内存护栏：跑前 FreeVirtualMemory=10,925,772KB（≈10.4GB＞10GB 线）；分段单实例小向量（体≤86B 全转录有界·单 Machine 复用·max_insns≤2048）。
 - 纯取证零 crates——cargo 门不适用；全量未跑〔多窗口令〕。
 - 零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 REA job。
+
+## 续棒刀 R445（BATTLE-DEADVT-EV，同窗调度续棒令接续）
+
+**目标**＝R444 沿留② vt+0x13c 派生类覆写面清账（①写码窗解除面不取·③他机·④⑤按需均不自取）。
+
+**查库对账**＝fetch 后 HEAD `c042df51`（RENDER-MTX14b-EV 先落·render 面零交集）；台账末节现读 R444→取号 R445；查库先行＝e0257「CWidget vt 0x6fa49f4c +0x13c=0x6f635550」姊妹类分叉在档＋e0213 CUnit slot79/表界 slot118 在档＝余量仅 CUnit 派生类覆写面。
+
+**定谳**＝**CUnit 叶子类**：TD_CUnit（0x6fbadc1c，经 vt-4→COL 0x6fac2c58 解析）全镜像 dword 命中恰 2＝自身 COL.TD＋自身层级 BCD＝无任何类以 CUnit 为基（幻象/英雄/建筑＝数据驱动单类·口径 RTTI 面）；行为面佐证＝imm32==CUNIT_VT .text 恰 1 站 0x6f6435d3（ctor 单装配源）＋imm32==DEAD_LEAF 恰 1 站 0x6fa4a840（vt 槽本体·零代码直引）；全镜像长表 RTTI 普查（游程≥0x140B 防短表噪讯）＝749 长表 slot79==DEAD_LEAF 恰 CUnit 一类（run=118 槽·e0213 对合）、异值 748 类分族（CWidget 族 0x6f635550·e0257 对合／Ability·Buff 族 0x6f3f0cf0／UI 列表族 0x6f29c820）。**消费契约收口＝R444 落码面（flags_5c>>8&1）对全部单位对象有效·无覆写分叉·沿留②闭**。
+
+**验证（实际输出）**＝`python -I evidence/parsers/probe_battle_deadvt_ev.py --write` → EXIT=0，`TOTAL 15 checks: 15 PASS / 0 FAIL`（首跑即绿·标定由 recon7–9 三轮迭代＝初扫 BCD PMD 负值门缺陷与短表噪讯两轮收紧）；`--write` 双跑字节一致；`--check` → `CHECK SAME sha256=dc22c5268e3d1d8fc81c779bc0fb8ba17977ceeb0e5f2e8eb77d1ac7c5107c4a`（1,863B 纯 LF）。纯取证零 crates；全量未跑〔多窗口令〕；零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 REA job。
+
+**沿留移交（R446 起）**＝R444 沿留③（他机）④⑤（按需）原样＝无自任接续件＝本刀落库即收班。

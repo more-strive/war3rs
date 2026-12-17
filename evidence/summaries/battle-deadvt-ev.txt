@@ -1,0 +1,22 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] Q1.col.ptr  vt-4→COL 0x6fac2c58
+[PASS] Q1.col.sig  sig=0
+[PASS] Q1.td.name  TD 0x6fbadc1c name=.?AVCUnit@@
+[PASS] Q2.td.hits  全镜像 dword 命中 2 ['0x6fac2c64', '0x6fac2ca0']
+[PASS] Q2.col.shape  COL 形 1 ['0x6fac2c58']
+[PASS] Q2.bcd.shape  BCD 形 1 ['0x6fac2ca0']＝无第二类引用 CUnit TD
+  定谳：全镜像无 CUnit 的 RTTI BaseClassDescriptor（除自身层级数组唯一成员）＝无 C++ 派生类
+[PASS] Q3.mostderived  most-derived 1 类＝['.?AVCUnit@@']（仅 CUnit 自身）
+[PASS] Q4.vtstore  imm32==CUNIT_VT .text 恰 1 站 ['0x6f6435d3']＝ctor 单装配源
+[PASS] Q4.leafref  imm32==DEAD_LEAF .text 恰 1 站 ['0x6fa4a840']＝vt 槽本体·零代码直引
+[PASS] Q5.longtables  长表（游程≥0x140B）749
+[PASS] Q5.slot79.leaf  slot79==0x6f671fc0 恰 1 类＝['.?AVCUnit@@']（run=118槽）
+[PASS] Q5.cunit.row  CUnit run=118槽（e0213 表界 slot118 对合）
+[PASS] Q5.cwidget.row  CWidget vt=0x6fa49f4c slot79=0x6f635550（e0257 在档对合）
+[PASS] Q5.cwidget.family  CWidget 族 slot79 同值类 5：CCaptainAI, CDestructable, CItem, CSelectable, CWidget…
+  异值 748 类分族：CWidget 族 0x6f635550／Ability·Buff 族 0x6f3f0cf0／UI 列表族 0x6f29c820 等
+  结论：R444 harness 落码面（flags_5c>>8&1）对全部单位对象有效·无覆写分叉；判据口径＝RTTI 面＋imm32 写站恰 1 佐证
+
+TOTAL 15 checks: 15 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-DEADVT-EV（battle 台账 R445）＝R444 沿留② vt+0x13c 派生类覆写面清账＝CUnit 叶子类定谳（RTTI 无派生类＋ctor 单 vt 写站＋全镜像 749 长表 slot79 恰 CUnit 一类用 DEAD 叶体）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针；全静态字节普查。
