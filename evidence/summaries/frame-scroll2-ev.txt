@@ -1,0 +1,44 @@
+probe_frame_scroll2_ev.py -- E-0333 R490 取证窗（FRAME-SCROLL2-EV）
+R486 沿留①②闭合＝111 PASS / 0 FAIL
+
+E1 FUN_6f0ae290 后段全形（0x6f0ae533..0x6f0ae858＝R484 沿留①承继）：
+  子帧读站 [esi+0x250]（CScrollFrame）/前段域 [esi+0x264]→FUN_6f0bd8a0 复用站三
+  （0x6f0ae56b 7/eax/7·0x6f0ae7a3 1/eax/1·0x6f0ae7e0 7/eax/7·bd8a0 e0015 既档）
+  ＋slot52 虚调六站（call [eax+0xd0]）＝TEXT 三/四/五构造 FUN_6f0a9560→[esi+0x25c/0x260/0x268]
+  ＋习语站变体形（mov ecx,[eax+0x10]; or ecx,2; or [eax+0xc],ecx）×4
+  ＋颜色常量四钉（0xffffff00 白@0x6f0ae5b3→FUN_6f0aa210/0xffff8000 黄@0x6f0ae60b
+  /0xd0003000 事件码@0x6f0ae683 新钉/0x80ffffff@0x6f0ae75a）
+  ＋FUN_6f0aa130 站（参 0x6f950d90@0x6f0ae62a·e0015 join）
+  ＋Storm 分配三 (0x2a4,0x6f95bdf8,0xaf,0)@0x6f0ae653＋scope state 3@0x6f0ae65e
+  ＋FUN_6f0a66a0 父挂接 esi@0x6f0ae66d→[esi+0x26c]
+  ＋Storm 分配四 (0x2a4,0x6f95a2f8,0x47,0)@0x6f0ae712＋scope state 4@0x6f0ae71d
+  ＋FUN_6f0a66a0 父挂接子帧 edi=[esi+0x250]@0x6f0ae72c→[esi+0x270]
+  ＋FUN_6f0a6e40 双站（0xd0003000/0x80ffffff）＋FUN_6f0a6e70(2) 双站
+  ＋FUN_6f0bd750 新 callee 站@0x6f0ae6eb（bd8a0/bd7c0 族）
+  ＋尾段新 callee 群七名＝FUN_6f0b0210@0x6f0ae7fe（参 0xffffffff）/FUN_6f0ae8e0@0x6f0ae807
+  （体后邻接后继函数·extent 外）/FUN_6f0b0450@0x6f0ae81f（arg4 [ebp+0x14] 零门→缺省
+  0x6f950d90）/FUN_6f0a1290@0x6f0ae828(2)/FUN_6f0b0a70@0x6f0ae82f/FUN_6f0bf060@0x6f0ae83e
+  （参 0x400b0068·e0169 既档 join）＝fs:[0] 摘链@0x6f0ae848＋mov eax,esi 返 this＋ret 0x10。
+E2 extent 全形复验＝[0x6f0ae290,0x6f0ae858) 1480B/367 条 ret 0x10@0x6f0ae855（R484 既钉复验）
+  ＋体尾 cc @0x6f0ae858。
+E3 0x6f0bd240 own-body 全形＝[0x6f0bd240,0x6f0bd272) 50B/25 条·双裸 ret 出口＝
+  布局求值编排转发体：序言 55 8b ec 83 ec 10 56＋栈 16B rect 出参（xorps xmm0＋movups
+  [ebp-0x10],xmm0 清零）→FUN_6f0bc910(this,&rect) 瀑布求值@0x6f0bd254（E-0223 既档 callee）
+  →test eax,eax 门：失败（零）early 裸 ret@0x6f0bd261＝不转发；成功（非零 jne）→主 vt
+  [esi]→call dword ptr [eax+0xc]（vt slot3＝矩形提交 FUN_6f0bd920 族·E-0143 既档）参
+  &rect@0x6f0bd26a→尾裸 ret@0x6f0bd271＋体尾 cc ＝与 E-0264「25 条 bare ret·门体
+  FUN_6f0bc910 非零→vt+0xc 查后转」既档概述逐句吻合（本刀补站级钉值）。
+E4 caller 谱与宿主链＝E8 恰 4 {0x6f0a43c3∈FUN_6f0a43c0/0x6f0a6c79∈FUN_6f0a6c70/
+  0x6f0adaf1∈FUN_6f0adad0/0x6f0b4dbf∈FUN_6f0b4d70}（E-0209d17 五直调触发点既档·四 E8 站复验）
+  ＋E9 恰 2 {0x6f0a3cf0/0x6f0b6064}＝机器读数 6 站＝E-0143「callers=5」粗估口径勘正记法
+  （新站 0x6f0a3cf0＝CScrollFrame ctor FUN_6f0a3c20 体后无缝直落尾跳块：ret 4 @0x6f0a3ced
+  后零 cc 分隔直落 jmp 0x6f0bd240＝slot1 转发 thunk 形；0x6f0b6064∈FUN_6f0b6050 脏标
+  [+0x170]/[+0x16c] 置位尾跳＝E-0209d17「脏标置位触发」复验·R486 第五 caller 形态既档）
+  ＋虚槽面＝CScrollFrame 布局次表 0x6f95b010 slot1=0x6f0bd240 直指本体（新钉·九槽全读
+  {0x6f0a8370/0x6f0bd240/0x6f0a796e/0x6f0a2730/0x6f0bce10/0x6f0a26b0/0x6f0bce40/
+  0x6f0bcdf0/0x6f0a1b70}·slot4..8 与 CScoreScreen 次表同族＝CLayoutFrame 基槽族复验）
+  ＋CScoreScreen 次表 0x6f984b94 slot1=0x6f0bd240（E-0294 既档复验）＝宿主链封闭：
+  四 E8 直调＋双 E9 尾跳＋布局次表 slot1 虚槽。
+
+S0 Game.dll sha256 门 e04d1716…核符。
+零桥 capstone＋PE 直读（零 REA job·桥冷）；零 War3.exe 启动/attach 零运行期探针。
