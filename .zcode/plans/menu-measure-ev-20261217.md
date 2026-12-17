@@ -236,6 +236,35 @@ R447①（六查表原语 6f022250/022160/332f60/332a80/327020/322c30 体级＝�
 - 新件：evidence/parsers/probe_e0294_reglookup_r462.py、evidence/summaries/e0294-reglookup-r462.txt。
 - 共享档增量（BLOBFILE）：docs/evidence/e0294.md（增补节）、docs/evidence/e0168.md（增补注记）、.zcode/plans/menu-parity-ledger.md（R462 节）、docs/tracks/tr-glue.md（前沿行续棒七 R462 置顶·MENU-R461-EV 行降其前·+1 行）＋任务记录本节。工作件留 .local/menu-measure-ev/（build_blobs8）不入仓。
 
+# 续跑二节（R463·2026-12-17 停轮后续跑：R462 沿留④兑现＝五 callee own-body＋全局三元组普查）
+
+## 目标（续跑令面）
+
+R462 后自取未闭件＝R462 沿留④首选（五 callee own-body＋全局三元组普查·本刀新登记按需·非互避非占用）。勿取＝R461 窗面、互避区、三台账与 DotA 酒馆域。
+
+## 对账（续跑二）
+
+- fetch 后 HEAD=origin/main=2a2af67c（本窗前刀 R462 顶）＝班中 render R153/续棒十等笔先落（render 域零交集）＝台账末节现读 R462＝取号 **R463** 零撞号。
+- 查库对账＝五 callee 既档读数（6f17a710＝e0258「HASHKEY_4CC::Hash」uc 5 组实证点名＋e0257 L598/602「哈希核体级＝沿留」；6f32d970/6f32d330＝e0257 调用面既档；6f6d5df0/6f6d0c80＝e0134「6f18b190 薄壳」既档）＝空洞＝五体 own-body extent/全形＋六址普查。基准哈希核符。
+
+## 补钉定谳（探针 14/14）
+
+1. **6f17a710 哈希核 own-body**＝[0x6f17a710,0x6f17a75d) 77B/31 条·bare ret 0·ecx=键指针（解引首 dword）＝查表差分哈希（初值 0x7fed7fed/0xeeeeeeee·表 0x6f964420 256 项 [高4位]−[低4位]·每字节环 xor/移位/lea [esi+3]）→eax=esi＝**Game.dll 本地哈希核·与 332a80 线 Storm!#590 双哈希并存（族谱发现）**；E-0257 沿留①后半/未决⑧「哈希核体级」本刀核转闭合（e0257 原文不改）。
+2. **薄壳对**：6f6d5df0 29B/12 条 ret 8＝edx=[ebp+8]/ecx=[ecx+4] 换参/call 6f18b190/**布尔化三站 neg/sbb/neg**；6f6d0c80 24B/9 条 ret 0xc＝同换参/call 6f18b190·eax 直返。
+3. **GetOrAdd 核孪生**：6f32d970 [0x6f32d970,0x6f32da0c) 156B/64 条 ret 0xc＝空表门（→扩容器 6f32a250）→溢出保障器（6f330850）→桶走查（edi*12）→GetOrAdd 虚调 call [edx+4]→失败回退宿主头框→头插法链重挂五站族→eax=节点；6f32d330＝逐指令同构孪生（扩容器 6f329d10/保障器 6f330070·byte diff 三字节全为两处 rel32）＝**E-0157「GetOrAdd 核族」对合候选**（五件既档族外两实例）。
+4. **全局三元组六址普查＝静态写站零**：平键域 [0x6fbe6114]=6 refs（CRT 初始化带 2/0x6f322 带 1/327020 imm32/.rdata 邻区 2）·[0x6fbe6130]/[0x6fbe6138] 各恰 1 ref（327020 读）；scriptName 域 [0x6fbe613c]=6 refs·[0x6fbe6158]/[0x6fbe6160] 各恰 1 ref（322c30 读）＝桶基/掩码/宿主＝运行期初始化域（静态无写方负证·E-0220 同形）＝「运行期填充谱」静态面销案。
+
+## 验证结果（续跑二·实际输出）
+
+- 探针 evidence/parsers/probe_e0294_reglookup_callees_r463.py：**14 PASS / 0 FAIL**；--write 双跑＋--check 复跑同哈希 sha256 5091dfbbbb79be9c64fdca8df80a594b5d724fd90a7a4e8b410a740d14dfa3f6；摘要 evidence/summaries/e0294-reglookup-callees-r463.txt 3,206B 纯 LF。自检红一轮 1 笔＝孪生 diff 期望表错写（26,27,84,85→真值 16,31,32）＝机器读数为准，钉值零改动。
+- 全量未跑（多窗口令）；纯取证零 crates（cargo 门不适用）。
+- 行尾守恒：e0294/e0168/台账/tr-glue 四档 BLOBFILE 自落位前一刻 HEAD blob（提交时现顶）纯 LF 增量构造，显式 --base，提交前重 fetch。
+
+## 文件面（续跑二）
+
+- 新件：evidence/parsers/probe_e0294_reglookup_callees_r463.py、evidence/summaries/e0294-reglookup-callees-r463.txt。
+- 共享档增量（BLOBFILE）：docs/evidence/e0294.md（增补节）、docs/evidence/e0168.md（增补注记）、.zcode/plans/menu-parity-ledger.md（R463 节）、docs/tracks/tr-glue.md（前沿行续跑二 R463 置顶·续棒七 R462 行降其前·+1 行）＋任务记录本节。工作件留 .local/menu-measure-ev/（build_blobs9）不入仓。
+
 # 续棒六节改号更正（R459→R460·撞车调和）
 
 - **撞车**：本刀初拟号 R459·动手前姊妹窗 MENU-R459-EV 同号先落（23bfb593·对账核转窗＝零可取件裁定＋六代沿留全盘＋死锁区清单交调度·动 e0294/台账/tr-glue）＝按「先落库保号」改取 **R460**。

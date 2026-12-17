@@ -1,0 +1,31 @@
+E-0294 R462 沿留④ 五 callee 体级＋全局三元组普查摘要（MENU-MEASURE-EV 续跑二 R463，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[FUN_6f17a710 哈希核 own-body（E-0257 沿留①后半/未决⑧ 域件·本刀闭合核转）]
+- extent＝[0x6f17a710,0x6f17a75d) 77B/31 条·bare ret 0·thiscall 变形（ecx=键指针·mov ebx,[ecx] 解引首 dword）。
+- 算法＝查表差分哈希：初值 esi=0x7fed7fed/edi=0xeeeeeeee·逐字节环（movzx bl→查表 [高4位]−[低4位] @0x6f964420 256 项 dword 差分→xor esi→edi×32+字节+edi→lea edi,[esi+3]）→eax=esi。
+- 族谱＝Game.dll 本地哈希核（327020/322c30 两惰建体用）·与 332a80 线 Storm!#590（6f120694 thunk）＝**双哈希并存**（族谱发现）。
+- caller 普查＝239 站（含 0x6f322c3f/0x6f32702f 双惰建体·E-0258 HASHKEY_4CC 族·e0134 文件系统带）。
+
+[FUN_6f6d5df0 命中谓词薄壳 29B/12 条·ret 8]
+- 全形＝edx=[ebp+8]/ecx=[ecx+4] thiscall 换参（子域→6f18b190 this）/call 6f18b190(ecx=子域, edx=arg1, 栈{0, arg2})/布尔化三站 neg/sbb/neg＝非零→1·零→0。e0134『薄壳』既档＋布尔化三指令新钉。
+
+[FUN_6f6d0c80 取值薄壳 24B/9 条·ret 0xc]
+- 全形＝push [ebp+0x10]/edx=[ebp+8]/push [ebp+0xc]/ecx=[ecx+4]/call 6f18b190＝eax=返回直通（无布尔化）。
+
+[FUN_6f32d970/FUN_6f32d330 GetOrAdd 核孪生 各 156B/64 条·ret 0xc]
+- 全形＝空表门（[esi+0x24]==-1→扩容器 6f32a250/6f329d10）→溢出保障器（6f330850/6f330070·edi=键&掩码 修正）→桶走查（[esi+0x1c]·edi*12 stride）→GetOrAdd 虚调 call [edx+4]（宿主 vt·栈{桶基,arg2,arg3}）→失败回退宿主头框→头插法链重挂五站族→eax=节点。
+- 孪生 byte diff＝扩容器/保障器 rel32 重定位（逻辑零差异）。**E-0157『GetOrAdd 核族』对合候选**（五件既档族外两实例·join 候选登记）。
+
+[全局三元组六址 abs32 普查（静态写站面销案）]
+- 平键域 [0x6fbe6114]=6 refs {0x6f008c31/0x6f008c41 CRT 初始化带·0x6f322043·0x6f327072 imm32·0x6f9470f4/ff}·[0x6fbe6130]/[0x6fbe6138] 各恰 1 ref（327020 读）。
+- scriptName 域 [0x6fbe613c]=6 refs {0x6f008af1/0x6f008b01·0x6f32204f·0x6f322c82 imm32·0x6f946f14/1f}·[0x6fbe6158]/[0x6fbe6160] 各恰 1 ref（322c30 读）。
+- **六址静态写站零**＝桶基/掩码/宿主指针＝运行期初始化域（静态无写方负证·E-0220 同形）＝「运行期填充谱」静态面销案·运行期值谱归他机窗。
+
+[查库复引]
+- e0257（327020/322c30 调用形·RET 0 平衡推导·L598/602 callee 体级沿留＝本刀核转闭合）/e0258（6f17a710=HASHKEY_4CC::Hash uc 5 组实证既档）/e0245（fourCC 哈希互证）/e0134（6f6d5df0/6f6d0c80 薄壳·6f18b190 文件系统句柄查询）/e0157（GetOrAdd 核族）。
+
+[新沿留（按需）]
+- 6f18b190 own-body（文件系统句柄查询核）＝文件系统域按需；0x6f964420 哈希表 256 项内容物 dump＝按需；6f32a250/6f329d10 扩容器/6f330850/6f330070 保障器 own-body＝按需。
+
+探针 14 断言：14 PASS / 0 FAIL
