@@ -278,6 +278,13 @@ impl TickExecCore {
         self.ctx_event_source = Some(source);
     }
 
+    /// 死亡 fire 窗口击杀源槽注入（`GetKillingUnit` 匹配臂读侧——E-0318
+    /// R444/R447 契约：发射侧 killer 句柄直读；宿主/测试显式供给形，
+    /// 发射窗=emit_unit_death 置、收口清）。
+    pub fn set_event_ctx_killer(&mut self, killer: Option<i32>) {
+        self.ctx_event_killer = killer;
+    }
+
     /// ctx 事件数据 `[+0x20]` 载荷注入（E-0278 面③：锦标赛双读键门后的
     /// 返值域——`mov eax,[eax+0x20]`；与 set_event_ctx 同窗）。
     pub fn set_event_ctx_field20(&mut self, value: i32) {
@@ -442,11 +449,12 @@ impl TickExecCore {
         self.ctx_event_agent_38 = None;
     }
 
-    /// 事件窗口收口（清键＋源槽＋两对 CAgentPtr；fire 核回收位
+    /// 事件窗口收口（清键＋源槽＋击杀源槽＋两对 CAgentPtr；fire 核回收位
     /// `FUN_6f2662e0` 对应面）。宿主/测试模拟窗口关闭用。
     pub fn clear_event_ctx(&mut self) {
         self.ctx_event_key = None;
         self.ctx_event_source = None;
+        self.ctx_event_killer = None;
         self.ctx_event_field20 = None;
         self.ctx_event_field2c = None;
         self.ctx_event_field44 = None;

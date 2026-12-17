@@ -51,10 +51,12 @@
 //!   （`#[ignore]`）。本套件里的「攻击」由测试显式驱动执行链，非玩家输入路径。
 //! - **DotA 单位数据未装载**（DOTA_STATUS §2）：武器槽与目标生命域由测试显式供给；
 //!   原版数据下的真实武器数值未取证。
-//! - **死亡处理器拒点（现状钉，2026-12-17）**：0x80214 的 DotA 死亡处理器动作真
-//!   执行，但在两处**在档**结构化拒点折——`GetKillingUnit 0x6f1e2dc0` 匹配臂 killer
-//!   解析体未逐（E-0240 填充锚在档、读侧尾调体未逐）与 `IsUnitType` case1 DEAD
-//!   （vt+0x13c 虚调臂未集成）。验收面归 E-0240/E-0318 域窗。
+//! - **死亡处理器拒点已解除（2026-12-17 DOTA-KILLSETTLE-W 翻面）**：0x80214 的
+//!   DotA 死亡处理器动作真执行；原两处**在档**结构化拒点——`GetKillingUnit
+//!   0x6f1e2dc0` 匹配臂（E-0318 增补 R444/R447 落码＝发射侧 killer 句柄直读）与
+//!   `IsUnitType` case1 DEAD（E-0318 增补 R444 落码＝`flags_5c>>8&1`）——已落码，
+//!   死亡发射窗零结构化拒（`dota_first_attack_callbacks_fire_script_triggers`
+//!   拒因现状钉同刀翻面为零）。
 //! - **生命值供给**：产品世界态 `UnitRecord` 不承载承伤管线生命域（attack_chain 的
 //!   `UnitDamageState` 是执行链显式输入域）；本套件断言的是执行链产出的生命值变化，
 //!   不宣称世界态单位记录同步。
@@ -318,19 +320,17 @@ fn dota_first_attack_callbacks_fire_script_triggers() {
         death_emit.keys[0].action_runs.len() >= 1,
         "0x80214 的 DotA 死亡处理器动作真执行"
     );
-    // 现状钉：死亡处理器动作在两个**在档**结构化拒点折（killer 归因读侧
-    // GetKillingUnit 解析体未逐＝event_context.rs；死亡判据 IsUnitType case1
-    // DEAD＝vt+0x13c 虚调臂未集成）——除这两点外零其他结构化失败。
+    // 拒因翻面（E-0318 R444/R447 落码，DOTA-KILLSETTLE-W 消费 2026-12-17）：
+    // 两个在档结构化拒点（killer 归因读侧 GetKillingUnit 解析体未逐＝
+    // event_context.rs；死亡判据 IsUnitType case1 DEAD＝vt+0x13c 虚调臂）已
+    // 落码解除——死亡发射窗零结构化失败（原现状钉 expect=两拒因就此清空）。
     let rejects = failure_reasons(&death_journal);
     eprintln!("CALLBACK rejects {rejects:?}");
-    let expect: Vec<(&str, String)> = vec![
-        (
-            "GetKillingUnit",
-            "killer 解析体未逐（匹配臂尾调——evt+".to_string(),
-        ),
-        ("IsUnitType", "IsUnitType 该 unittype 臂=".to_string()),
-    ];
-    assert_eq!(rejects, expect, "死亡发射窗拒因＝两个在档缺口，无其他");
+    let expect: Vec<(&str, String)> = vec![];
+    assert_eq!(
+        rejects, expect,
+        "死亡发射窗零结构化拒（E-0318 R444 落码后翻面）"
+    );
     assert_eq!(death_emit.keys[1].key, 0x80235, "单位自桶");
     assert_eq!(death_emit.keys[1].dispatched.len(), 45, "0x80235 全量分发");
     assert_eq!(death_emit.keys[2].key, 0x80259, "widget 面");

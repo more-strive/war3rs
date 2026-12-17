@@ -24,11 +24,12 @@
 //!   不含它（负向现状面）。
 //! - **执行通道**：`script_run_named`（宿主推进面，arming 函数同形）显式运行
 //!   `SPO` 一次＝显式输入非引擎语义断言；`GetTriggerExecCount` 在无触发器语境
-//!   返 0（E-0327 空句柄返 0 同语义）→ 攻城兵按 0%7==0 计入。**现状钉**：`SPO`
-//!   首个前奏调用 `SXO(false)`（L23231）→`IC1`（L4484：`GetUnitTypeId(u)<1 or
-//!   IsUnitType(u,UNIT_TYPE_DEAD)`）撞在档缺口 `IsUnitType` DEAD 臂（vt+0x13c
-//!   虚调臂未集成，E-0318/e0269f 域沿留；沿首攻窗死亡处理器同款拒点）→结构化
-//!   失败→事务回滚零兵；30 兵世界态为 `#[ignore]` 验收位。
+//!   返 0（E-0327 空句柄返 0 同语义）→ 攻城兵按 0%7==0 计入。前奏调用
+//!   `SXO(false)`（L23231）→`IC1`（L4484：`GetUnitTypeId(u)<1 or
+//!   IsUnitType(u,UNIT_TYPE_DEAD)`）——`IsUnitType` DEAD 臂已由 E-0318 增补
+//!   R444（BATTLE-DEADARM-EV）落码（`flags_5c>>8&1`，DOTA-KILLSETTLE-W 消费
+//!   2026-12-17），`SPO` 全程零结构化拒；此前「结构化拒→回滚零兵」现状钉与
+//!   30 兵 `#[ignore]` 验收位就此翻面解除。
 //! - **世界态读数**：`ScriptUnitsFace`（E-0253 U-D3 接线）——obj_id/owner/x/y/
 //!   face 单一数据源活记录，句柄升序=创建序。
 //!
@@ -38,8 +39,8 @@
 //! - 首波世界态（显式运行 `SPO` 一次，地形在场策略＝负坐标不被钳 0）：恰 30 个
 //!   新单位（六路×(3 近战+1 远程)＋六路攻城 1）；owner=`CO[0]`=槽 6（天灾）与
 //!   `BO[0]`=槽 0（近卫，main 内 `Player(0)`/`Player(6)`）；位置=矩形中心精确
-//!   相等；创建序=脚本 create 语句序——**现为验收位**（现状钉：`IsUnitType`
-//!   DEAD 臂缺口使 `SPO` 在创建前结构化拒，见下）。
+//!   相等；创建序=脚本 create 语句序——验收位（`IsUnitType` DEAD 臂落码后
+//!   已去 ignore）。
 //! - 建筑世界态（main 后，无走时）：近卫/天灾防御塔、兵营、锚点单位在册；出兵
 //!   兵型零在册（生成时刻未到＝GameStart 前无兵的现状面）。
 //!
@@ -50,11 +51,6 @@
 //!   周期重臂未承载注册值，0.39 秒窗 6,501 次到期）——推帧到 GameStart 会触发
 //!   eps 重臂风暴，归定时器域窗；`BL` 普通开局分支值（90/120/150/180 哪支在
 //!   普通开局生效）未决。
-//! - **`IsUnitType` DEAD 臂缺口（现状钉，2026-12-17）**：`SPO` 显式运行在
-//!   `SXO`→`IC1`（`GetUnitTypeId<1 or IsUnitType DEAD`，脚本 L4484/L23231）处
-//!   `NativeUnsupported` 拒→回滚零兵（测试 `dota_lane_spawner_explicit_run_
-//!   rejects_at_isunittype` 钉拒因）；30 兵世界态断言=验收位 `#[ignore]`，
-//!   E-0318/e0269f 域窗集成虚调臂后去 ignore。
 //! - **小兵推进/仇恨不取**：区域进入与近距触发的源侧通路在产品=Unsupported
 //!   切片（E-0211 world_events trigger_sources）；订单面不下发（Y-③ 沿
 //!   E-0210）；AI 驱动的推进/仇恨归 E-0330 G 系沿留（AI 线窗）。
@@ -154,53 +150,11 @@ fn dota_lane_spawn_script_blocks_match_script() {
     check_script(&script);
 }
 
-/// 现状钉：显式运行 `SPO` 在 `SXO`→`IC1`（`GetUnitTypeId<1 or
-/// IsUnitType(u,UNIT_TYPE_DEAD)`，脚本 L4484；调用站=SPO L23231）撞在档缺口
-/// `IsUnitType` DEAD 臂虚调未集成（E-0318/e0269f 域，沿首攻窗死亡处理器同款
-/// 拒点）→结构化失败→事务回滚零兵。修复后改跑验收位。
-#[test]
-fn dota_lane_spawner_explicit_run_rejects_at_isunittype() {
-    let mut lane = match boot_dota_lane_with(LoadPolicy {
-        base_files: TERRAIN_BASE_FILES,
-    }) {
-        Ok(l) => l,
-        Err(missing) => {
-            skip_or_fail(missing);
-            return;
-        }
-    };
-    let pre = lane.chain.world_state().script_units;
-    let outcome = lane.chain.script_run_named("SPO", false);
-    match &outcome {
-        Some(RunOutcome::Ran { result, .. }) => match result {
-            Err(war3::script_runtime::stream_vm::VmError::NativeUnsupported {
-                name, what, ..
-            }) => {
-                assert_eq!(name, "IsUnitType", "拒因 native 名");
-                assert!(
-                    what.starts_with("IsUnitType 该 unittype 臂"),
-                    "拒因面（e0269f 在档缺口）：{what}"
-                );
-                eprintln!("SPAWN reject {name}: {what}");
-            }
-            other => panic!("SPO 应在 SXO→IC1 处结构化拒（现状钉），得 {other:?}"),
-        },
-        other => panic!("SPO 应按名运行，得 {other:?}"),
-    }
-    // 回滚面：零新单位、出兵兵型零在册。
-    let post = lane.chain.world_state().script_units;
-    assert_eq!(
-        post.units.len(),
-        pre.units.len(),
-        "结构化拒→事务回滚零新单位"
-    );
-}
-
 /// 首波世界态验收位（显式运行 `SPO` 一次）：恰 30 个新单位，创建序/owner/兵型/
-/// 位置逐行对拍；face=`bj_UNIT_FACING` 统一值。当前红源=`IsUnitType` DEAD 臂
-/// 缺口（现状钉测试）；域窗集成后去掉 `ignore`。
+/// 位置逐行对拍；face=`bj_UNIT_FACING` 统一值。`IsUnitType` DEAD 臂落码
+/// （E-0318 R444，DOTA-KILLSETTLE-W 消费 2026-12-17）后从 `#[ignore]` 翻面解除
+/// ——原现状钉测试（SPO 在 SXO→IC1 结构化拒回滚零兵）同刀删除。
 #[test]
-#[ignore = "IsUnitType DEAD 臂未集成（E-0318/e0269f 域沿留）——SPO 在 SXO→IC1 结构化拒回滚，见现状钉测试"]
 fn dota_lane_spawner_wave_explicit_run_world_state() {
     let mut lane = match boot_dota_lane_with(LoadPolicy {
         base_files: TERRAIN_BASE_FILES,

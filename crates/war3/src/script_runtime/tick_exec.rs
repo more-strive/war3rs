@@ -342,6 +342,13 @@ pub struct TickExecCore {
     /// 直读=`CALL 0x6f1e5d90 取当前键→+0x80200→减段键→JZ 匹配臂→返源`
     /// ——与源槽同窗同置同清）。
     pub(crate) ctx_event_key: Option<u32>,
+    /// 死亡 fire 窗口击杀源槽（E-0318 增补 BATTLE-DEADARM-EV R444＋
+    /// BATTLE-DEADTAILS-EV R447 消费：`GetKillingUnit 0x6f1e2dc0` 匹配臂
+    /// 读侧＝死亡发射侧 killer 对供给——killer 句柄在发射时已知，不复刻
+    /// 引擎槽 5/解析链（R447 消费语义收口）；None=无 killer，读侧返 0
+    /// 非拒（引擎 pair{-1,-1}→解析 0→wrap(0) 同型）。与
+    /// ctx_event_key/ctx_event_source 同窗同置同清。
+    pub(crate) ctx_event_killer: Option<i32>,
     /// ctx 槽 3 三态（E-0211 增补Z-2 C12 消费，2026-12-06）：无事件窗＝空槽
     /// [`CtxSlot3::Empty`]（读顶返 0，F6.gettp2）；激发核/PEVT 通知窗压栈＝
     /// [`CtxSlot3::Pushed`]（读顶＝该值，F6.gettp）；fire 核/区域通知压槽 3 形状
@@ -741,6 +748,7 @@ impl TickExecCore {
             ctx_slot5: None,
             ctx_event_source: None,
             ctx_event_key: None,
+            ctx_event_killer: None,
             ctx_slot3: CtxSlot3::Empty,
             ctx_event_field20: None,
             ctx_event_field2c: None,

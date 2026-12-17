@@ -97,12 +97,16 @@ impl TickExecCore {
             // 567..591 对齐）：case2=STRUCTURE（6f66ea60：+0x5c bit16）、
             // case3=FLYING（+0x1fc&2）、case4=GROUND（&0xd）——刀3 注记
             // 「case4=STRUCTURE」笔误。落码臂=直读域七组：0 HERO（+0x33
-            // ∈A..Z〔=obj_id 首字母〕∧+0x5c bit30==0）、2 STRUCTURE
-            //（+0x5c bit16）、3/4 位测、9/10/14..20 分类组（表
+            // ∈A..Z〔=obj_id 首字母〕∧+0x5c bit30==0）、1 DEAD（E-0318
+            // 增补 BATTLE-DEADARM-EV R444：case1→vt+0x13c 尾跳，CUnit vt
+            // 0x6fa4a704+0x13c=叶体 0x6f671fc0 10B/4 条＝[ecx+0x5c]>>8&1
+            // ——E-0247 死亡处理器写侧 +0x5c|=0x100|0x20 同 dword 单源读
+            // 侧对合 bit8；R445 DEADVT＝无派生类覆写分叉，对全部单位有效）、
+            // 2 STRUCTURE（+0x5c bit16）、3/4 位测、9/10/14..20 分类组（表
             // 0x6f966448 九项映射+0x248 位测——dump 在档）、0x19/0x1a。
-            // 结构化拒维持：1 DEAD（vt+0x13c 虚调）、5..8（攻击旗标槽
-            // [+0x218] 走查）、0xb..0xd/0x15..0x18（库存/增益走查族
-            // 6f470xxx——体在档，内部结构未集成）。
+            // 结构化拒维持：5..8（攻击旗标槽 [+0x218] 走查）、
+            // 0xb..0xd/0x15..0x18（库存/增益走查族 6f470xxx——体在档，
+            // 内部结构未集成）。
             "IsUnitType" => {
                 let ut = args.get(1).map(|s| s.value).unwrap_or(0);
                 let Some(rec) = self.units.get(&handle_arg(args, 0)) else {
@@ -131,6 +135,10 @@ impl TickExecCore {
                             first_char.is_ascii_uppercase()
                                 && rec.flags_5c & 0x4000_0000 == 0,
                         ),
+                    }),
+                    1 => Ok(Slot {
+                        kind: slot_kind::BOOLEAN,
+                        value: i32::from(rec.flags_5c >> 8 & 1 != 0),
                     }),
                     2 => Ok(Slot {
                         kind: slot_kind::BOOLEAN,
@@ -165,7 +173,7 @@ impl TickExecCore {
                     }),
                     _ => Err(unsupported(
                         name,
-                        "IsUnitType 该 unittype 臂=虚调/走查族（case 1/5..8/0xb..0xd/0x15..0x18——体在档 e0269f，内部结构未集成）",
+                        "IsUnitType 该 unittype 臂=虚调/走查族（case 5..8/0xb..0xd/0x15..0x18——体在档 e0269f，内部结构未集成）",
                         0x6f1e_8cc0,
                     )),
                 }

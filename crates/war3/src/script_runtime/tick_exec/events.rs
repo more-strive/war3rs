@@ -284,6 +284,9 @@ impl TickExecDomain {
             self.core.ctx_slot3 = CtxSlot3::Undetermined;
             self.core.ctx_event_source = Some(unit);
             self.core.ctx_event_key = Some(*key);
+            // 击杀源槽（GetKillingUnit 读侧——E-0318 R444 匹配臂契约：发射
+            // 侧 killer 对供给，None=无 killer 读侧返 0 非拒）。
+            self.core.ctx_event_killer = killer;
             let mut dispatched = Vec::new();
             let mut action_runs = Vec::new();
             for trigger in targets {
@@ -297,6 +300,7 @@ impl TickExecDomain {
             self.core.ctx_slot3 = saved_slot3;
             self.core.ctx_event_source = None;
             self.core.ctx_event_key = None;
+            self.core.ctx_event_killer = None;
             keys.push(DeathKeyReport {
                 key: *key,
                 bucket: death_bucket(*key),

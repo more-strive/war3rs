@@ -14,8 +14,8 @@ impl TickExecCore {
             // 产品=读 fire 窗口事件源槽 [`TickExecCore::ctx_event_source`]；
             // 无 fire 上下文=引擎读事件 ctx 缺席面未取证=结构化拒（不猜
             // 缺席返回值）。GetDyingUnit/GetKillingUnit（0x6f1e2110/0x6f1e2dc0）
-            // 实现体未取证=沿 catch-all 结构化拒（击杀源对 FUN_6f67b560
-            // [evt+0x2c/0x30] 填充锚在档、读侧体未逐——沿留）。
+            // =E-0318 增补 R444/R447 已落码（死亡键匹配臂）；GetKillingUnit
+            // 读死亡 fire 窗口击杀源槽 ctx_event_killer。
             "GetTriggerUnit" => match self.ctx_event_source {
                 Some(h) => Ok(handle_slot(h)),
                 None => Err(unsupported(
@@ -67,18 +67,22 @@ impl TickExecCore {
                     _ => 0,
                 },
             )),
-            // GetKillingUnit 0x6f1e2dc0（E-0269 补记七 字节全臂）：键门
-            // 同 {0x80214,0x80235}（不匹配→0 同上）——**匹配臂=killer
-            // 解析体**（evt+0x2c/0x30 击杀源对——E-0240 填充锚在档、读
-            // 侧尾调体未逐）=结构化拒（禁猜）。
-            "GetKillingUnit" => match self.ctx_event_key {
-                Some(0x80214) | Some(0x80235) => Err(unsupported(
-                    name,
-                    "killer 解析体未逐（匹配臂尾调——evt+0x2c/0x30 击杀源对读侧，E-0240 填充锚在档）",
-                    0x6f1e_2dc0,
-                )),
-                _ => Ok(handle_slot(0)),
-            },
+            // GetKillingUnit 0x6f1e2dc0（E-0318 增补 BATTLE-DEADARM-EV R444
+            // 字节全臂 86B/30 条＋BATTLE-DEADTAILS-EV R447 链尾全闭）：键门
+            // 双桶 {0x80214,0x80235}（不匹配→0，asm XOR/RET 直证）→匹配臂
+            // =killer 解析体（unit 线 evt+0x2c/0x30＝0x6f668640、player 线
+            // evt+0x38/0x3c＝0x6f248390→共享解析 0x6f044150→tag 体
+            // 0x6f037350→wrap 0x6f2651d0 句柄注册——R447 消费语义收口）。
+            // 产品=读死亡 fire 窗口击杀源槽 [`TickExecCore::ctx_event_killer`]
+            // （发射侧 killer 句柄在发射时已知，不复刻引擎槽 5/解析链——
+            // R447 收口）；无 killer/无效 killer=返 0 非拒（引擎
+            // pair{-1,-1}→解析 0→wrap(0) 同型）；键不匹配→0。
+            "GetKillingUnit" => Ok(handle_slot(
+                match (self.ctx_event_key, self.ctx_event_killer) {
+                    (Some(0x80214) | Some(0x80235), Some(h)) => h,
+                    _ => 0,
+                },
+            )),
             // GetConstructingStructure 0x6f1e1db0（E-0269 补记八 字节
             // 48B）：键 {0x8021a} 单臂（CMP 直比）→共享源解析器；不匹
             // 配→0（XOR/RET 直证）。
