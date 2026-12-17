@@ -587,94 +587,96 @@ fn append_cliff_faces(
         .map(|p| p.slot + 1)
         .max()
         .unwrap_or(0);
+    let placed_nodes = band.blocks.iter().enumerate().flat_map(|(block, value)| {
+        value
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| item.placement.is_some())
+            .flat_map(move |(entry, item)| item.nodes.iter().map(move |node| (block, entry, node)))
+    });
+    let textured_nodes = placed_nodes.flat_map(|(block, entry, node)| {
+        node.textures
+            .iter()
+            .map(move |texture| (block, entry, node, texture))
+    });
+
     let mut textures = HashMap::new();
-    for (block, value) in band.blocks.iter().enumerate() {
-        for (entry, item) in value.entries.iter().enumerate() {
-            if item.placement.is_none() {
+    for (block, entry, node, texture) in textured_nodes {
+        let (path, color) = match &texture.key {
+            TextureKey::Path(path) | TextureKey::Resolved(path) => (path.as_str(), None),
+            TextureKey::DefaultBucket => (
+                "",
+                Some(war3::render::terrain_cliff_band::DEFAULT_BUCKET_COLOR),
+            ),
+        };
+        let tile = *textures.entry(path.to_owned()).or_insert_with(|| {
+            let tile = u16::try_from(next_texture).ok()?;
+            let (width, height, rgba) = if let Some(bgra) = color {
+                let [b, g, r, a] = bgra.to_le_bytes();
+                (1, 1, vec![r, g, b, a])
+            } else {
+                let loaded = read(path)
+                    .ok()
+                    .and_then(|bytes| war3::assetflow::decode_blp_bytes(&bytes, 0).ok());
+                let Some(surface) = loaded else {
+                    eprintln!("CLIFF-TEXTURE-UNRESOLVED path={path}");
+                    return None;
+                };
+                let rgba = war3::render::texture::rgba8_payload(&surface.pixels, 0).ok()?;
+                (surface.width, surface.height, rgba)
+            };
+            ground.payloads.push(TerrainTexturePayload {
+                slot: next_texture,
+                tile_id: String::new(),
+                blp_path: path.to_owned(),
+                width,
+                height,
+                rgba,
+            });
+            next_texture += 1;
+            Some(CellTexture::Tile(tile))
+        });
+        let Some(tile) = tile else { continue };
+        for group in &node.groups {
+            let indices = match group.mode {
+                3 => group.indices.clone(),
+                4 => group
+                    .indices
+                    .windows(3)
+                    .enumerate()
+                    .flat_map(|(i, t)| {
+                        if i % 2 == 0 {
+                            [t[0], t[1], t[2]]
+                        } else {
+                            [t[1], t[0], t[2]]
+                        }
+                    })
+                    .collect(),
+                _ => continue,
+            };
+            if indices.is_empty() {
                 continue;
             }
-            for node in &item.nodes {
-                for texture in &node.textures {
-                    let (path, color) = match &texture.key {
-                        TextureKey::Path(path) | TextureKey::Resolved(path) => {
-                            (path.as_str(), None)
-                        }
-                        TextureKey::DefaultBucket => (
-                            "",
-                            Some(war3::render::terrain_cliff_band::DEFAULT_BUCKET_COLOR),
-                        ),
-                    };
-                    let tile = *textures.entry(path.to_owned()).or_insert_with(|| {
-                        let tile = u16::try_from(next_texture).ok()?;
-                        let (width, height, rgba) = if let Some(bgra) = color {
-                            let [b, g, r, a] = bgra.to_le_bytes();
-                            (1, 1, vec![r, g, b, a])
-                        } else {
-                            let loaded = read(path).ok().and_then(|bytes| {
-                                war3::assetflow::decode_blp_bytes(&bytes, 0).ok()
-                            });
-                            let Some(surface) = loaded else {
-                                eprintln!("CLIFF-TEXTURE-UNRESOLVED path={path}");
-                                return None;
-                            };
-                            let rgba =
-                                war3::render::texture::rgba8_payload(&surface.pixels, 0).ok()?;
-                            (surface.width, surface.height, rgba)
-                        };
-                        ground.payloads.push(TerrainTexturePayload {
-                            slot: next_texture,
-                            tile_id: String::new(),
-                            blp_path: path.to_owned(),
-                            width,
-                            height,
-                            rgba,
-                        });
-                        next_texture += 1;
-                        Some(CellTexture::Tile(tile))
-                    });
-                    let Some(tile) = tile else { continue };
-                    for group in &node.groups {
-                        let indices = match group.mode {
-                            3 => group.indices.clone(),
-                            4 => group
-                                .indices
-                                .windows(3)
-                                .enumerate()
-                                .flat_map(|(i, t)| {
-                                    if i % 2 == 0 {
-                                        [t[0], t[1], t[2]]
-                                    } else {
-                                        [t[1], t[0], t[2]]
-                                    }
-                                })
-                                .collect(),
-                            _ => continue,
-                        };
-                        if indices.is_empty() {
-                            continue;
-                        }
-                        let slot = ground.geoset.slots.len() as u32;
-                        let geometry = SlotGeoset {
-                            positions: node.working.clone(),
-                            normals: node.normals.clone(),
-                            uvs: texture.uvs.clone(),
-                            indices,
-                        };
-                        ground.geoset.emissions.push(GeosetEmission {
-                            block: block as u32,
-                            entry: entry as u32,
-                            slot,
-                            fmt: 2,
-                            mode: 3,
-                            stat: 0,
-                            texture: tile,
-                            vertex_count: geometry.vertex_count(),
-                            index_count: geometry.index_count(),
-                        });
-                        ground.geoset.slots.push(geometry);
-                    }
-                }
-            }
+            let slot = ground.geoset.slots.len() as u32;
+            let geometry = SlotGeoset {
+                positions: node.working.clone(),
+                normals: node.normals.clone(),
+                uvs: texture.uvs.clone(),
+                indices,
+            };
+            ground.geoset.emissions.push(GeosetEmission {
+                block: block as u32,
+                entry: entry as u32,
+                slot,
+                fmt: 2,
+                mode: 3,
+                stat: 0,
+                texture: tile,
+                vertex_count: geometry.vertex_count(),
+                index_count: geometry.index_count(),
+            });
+            ground.geoset.slots.push(geometry);
         }
     }
     ground.geoset.emissions.len() - start
