@@ -1,0 +1,24 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] X1.iat  IAT [0x6f94e46c]＝'memmove'（hint 1768·绑定前 RVA 0xb5588e）＝FUN_6f7362f0 主支 call dword ptr [0x6f94e46c]＝memmove 前移机械定谳＝R161「堆 sift 原语」称谓勘正落档
+[PASS] D1.extent  98B·ret 8 @0x6f72229f（c2 08 00）·39 条·尾随 cc×8·sha=81daca3136f2b655…
+[PASS] D1.push  push 全形＝FUN_6f7281d0(队列,0,1) 扩 1（e0300 既档调用面）→上浮循环（父=idx>>1·堆序 byte [arg2+4] 比较·新键≤父键跳出·父下沉两 dword）→尾写 [数组+idx*8]={arg1,arg2}＝**优先队列 push（入队+上浮）体**（与 FUN_6f720e20 pop 体堆序 byte [obj+4] 同域）
+[PASS] D2.extent  92B·ret 8 @0x6f736349（c2 08 00）·尾随 cc×4＝0x6f73634c·sha=2cc13b7236bb3acb…
+[PASS] D2.remove  区间移除全形＝(队列, idx, count)·idx≥计数→xor eax/ret 8 返 0（越界早退·首 25B）·idx+count 超尾钳 esi=n−idx→剩余段 memmove 前移（call dword ptr [0x6f94e46c]·三参 目的=数组+idx*8/源=数组+(idx+esi)*8/字节=剩余*8）→[ebx+0x1c]−=esi·返 1＝**优先队列区间移除原语**（勘正二：非堆 sift）
+[PASS] D3.FUN_6f722240.e8  FUN_6f722240 E8 站＝['0x6f73ded5', '0x6f73df06']＝恰 2∈FUN_6f73de70（R163 既钉两站复验＝唯一调用者）
+[PASS] D3.FUN_6f722240.e9  E9 零站
+[PASS] D3.FUN_6f7362f0.e8  FUN_6f7362f0 E8 站＝['0x6f720e56', '0x6f721a1d', '0x6f736380', '0x6f7367ac', '0x6f73de95']＝恰 5（R161 既钉复跑：pop 体移除尾元素/6f73de70 清空旧计数/0x6f721a1d/0x6f736380/0x6f7367ac 同族队列共用）
+[PASS] D3.FUN_6f7362f0.e9  E9 零站
+
+[D4] 核转维持（R163 沿留②‴′）
+  FUN_6f704950（纹理绑定·e0223 站级在档·own-body 零转录）＝核转维持不铺
+  FUN_6f736976（cliff 模型 pass 上层宿主·118B 裸 ret·双分支调 FUN_6f7376e0）＝核转维持不铺
+  两件＝R163②‴′核转登记（本刀零触碰·沿留按需）
+
+[J] 在档 join 与勘正
+  FUN_6f7281d0＝e0300 既档调用面（(0,1) 形）＝引用不重证（本刀 push 体扩 1 同形复验）
+  FUN_6f720e20 pop 体＝R161 own-body 既钉（堆序 byte [obj+4] 与 push 体 [arg2+4] 同域对合）
+  FUN_6f73de70＝R163 own-body 既钉（(队列,0,旧计数) 清空调用＝勘正二语境）
+  IAT [0x6f94e46c]＝memmove＝机械定谳（勘正二证据链）
+  R163 沿留②‴′核转＝FUN_6f704950/FUN_6f736976 两件维持（本刀不铺）
+
+TOTAL 10  PASS 10  FAIL 0

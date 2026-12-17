@@ -101,3 +101,11 @@
 - **验证**：探针 `probe_render_skirt7_ev.py` **8/8 PASS**；--write 双跑＋--check 同哈希 `2916667c…5c56`（摘要 2603B 纯 LF）；自检红一轮三笔全自身面（D1 SEQ 表 0x6f737842 张冠李戴＋D1 尾桩 7cc＝0x6f737860 下体紧贴＋D2 尾桩 2cc＝0x6f73df20 下体紧贴）＝机器读数为准修正。全量未跑（多窗口令）。
 - **账目**：e0300.md 增补二十九（CRLF +18 行）＋台账 R163 节＋tr-render.md 前沿行 R163 置顶·R162 降前序＋探针/摘要两新件＋本记录追节；索引 token 零触碰；crates/ 零触碰；工作件留 `.local/render-skirt-ev/`（build_blobs7）不入仓。
 - **沿留移交（第 164 轮起）**：①②‴三件闭合②6f740500/6f7400f0/6f73fc30 own-body＝按需②″FUN_6f730a70 全形（>0x800 大体）＝沿留按需②‴′FUN_6f722240/FUN_6f704950/FUN_6f736976/FUN_6f7362f0＝按需③FUN_6f0e3830 own-body＝I1 待桥维持④73fe30 own-body 全形＝按需⑤增补九 I 其余项原样。本续刀落库即收班不自任接续（④大件未启动）。
+
+## 续刀七（RENDER-SKIRT8-EV＝台账 R164，2026-12-17 深夜·调度续棒注记②‴′拼批）
+
+- **令面**：续棒注记②‴′四件自判拼 1–3 件。自判拼两件＝FUN_6f722240＋FUN_6f7362f0（优先队列 push/移除核心对）；FUN_6f704950/FUN_6f736976 核转维持。现读对账：fetch 后 HEAD=53eccbcc〔班中 battle 窗 CINEGATE-EV8 R479 落库未推笔随带·battle 域与三共享档零交集〕＝台账末节 R163＝取号 **R164** 零撞号；两体 own-body 查库零在档＝空洞维持。
+- **定谳（e0300.md 增补三十·勘正一笔落档）**：①**R161「FUN_6f7362f0＝堆 sift 原语」称谓勘正＝优先队列区间移除原语**（主支 call dword ptr [0x6f94e46c]＝**IAT memmove**〔hint 1768 机械定谳〕·6f73de70 (队列,0,旧计数)＝清空旧计数＝清队非 sift·pop 体＝移除尾元素·堆序维护＝push 上浮＋pop 尾元素下沉两臂承担＝队列无 sift 独立体）②**FUN_6f722240 own-body 全形**＝98B ret 8·39 条＝**优先队列 push（入队+上浮）体**（FUN_6f7281d0(0,1) 扩 1→上浮循环堆序 byte [arg2+4]→尾写 {arg1,arg2}·caller E8 恰 2∈FUN_6f73de70＝唯一调用者）③**FUN_6f7362f0 own-body 全形**＝92B ret 8＝区间移除原语（越界返 0→超尾钳→memmove 前移→计数递减·返 1·caller 恰 5＝R161 既钉复跑）④核转维持＝FUN_6f704950/FUN_6f736976（零触碰）。
+- **验证**：探针 `probe_render_skirt8_ev.py` **10/10 PASS 首跑零红**；--write 双跑＋--check 同哈希 `cba901b5…916a`（摘要 2486B 纯 LF）。全量未跑（多窗口令）。
+- **账目**：e0300.md 增补三十（CRLF +19 行）＋台账 R164 节＋tr-render.md 前沿行 R164 置顶·R163 降前序＋探针/摘要两新件＋本记录追节；索引 token 零触碰；crates/ 零触碰；工作件留 `.local/render-skirt-ev/`（build_blobs8）不入仓。
+- **沿留移交（第 165 轮起）**：①②‴′两体闭合（勘正落档）②6f740500/6f7400f0/6f73fc30 own-body＝按需②″FUN_6f730a70 全形（>0x800 大体）＝沿留按需②‴″FUN_6f704950/FUN_6f736976 核转维持＝按需③FUN_6f0e3830 own-body＝I1 待桥维持④73fe30 own-body 全形＝按需⑤增补九 I 其余项原样。本续刀落库即收班不自任接续（④大件未启动）。
