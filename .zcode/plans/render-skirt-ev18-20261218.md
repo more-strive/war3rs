@@ -1,0 +1,31 @@
+# RENDER-SKIRT18-EV 任务记录（render worldrender 台账 R174·2026-12-18）
+
+## 目标
+R173 沿留②「大件族拆段另批」消费：主刀＝FUN_6f730a70（>0x800 大体）拆前段（只取前段/结构面·深夜拆小批）；次面＝FUN_6f740500 后段微环（R171 沿留·0x6f74074a 之后写回/行推进）。纯取证零码，零 REA job（桥冷走零桥 capstone PE 直读）。
+
+## 证据 ID / 资源依赖
+- 既有引用（不重证）：e0300.md 增补二十三 D（FUN_6f730a70 只钉尾段互补面）、增补二十五 B3/增补二十七 A2+E（读和段 0x6f730c4b..5d 既钉＋正名帧元素量统计体）、增补三十六（R170 FUN_6f740500 前段）、增补三十七（R171 后段核心）、增补三十九（R173 FUN_6f73fe30 写回段）；e0300-geoset-cliff 既档（FUN_6f7432c0 45B/FUN_6f7312e0 70B/0x6fa58f38）；e0268/e0298（FUN_6f725f80）；w44e-matrix-probe（FUN_6f743c30）；e0279/e0281（FUN_6f179f20 日志体）；e0020/e0099/e0217（FUN_6f771125 cookie check）；增补九 string 表（'termem'/'termemd'/'termemf'→FUN_6f70a640/660/690）与 w44g probe 写方普查（[0x6fbede64] 地形单例线索）。
+- 新钉（本刀零桥 capstone＋PE 直读，探针 evidence/parsers/probe_render_skirt18_ev.py）：FUN_6f730a70 extent 2145B·549 条·唯一 ret 4 @0x6f7312ce·尾 15 cc→FUN_6f7312e0 序言；caller E8 恰 3＝三包装体 FUN_6f70a640/660/690（23B/35B/35B·门 [0x6fbede64]→push {0,1,2}→call→mov eax,1/ret·非标准无序言形·B/C 尾日志 0x6fa58f38/0x6fa58f68→FUN_6f179f20）；前段条目计量环（[esi+0xe0]×28B／stride 0x94 外环五路求和／0x7c 累计／stride 0x24 内环 FUN_6f748350／stride 0x50 子表 FUN_6f743f10／新钉 callee FUN_6f748350·FUN_6f7433f0·FUN_6f743f10）；FUN_6f740500 微环（五列采样环回边 cmp ebx,5→五列槽写回→输出行基址组 [vc+0x258/0x25c/0x270]→4×8 texel 插值写回环→四行外环→旗位 3 清 @0x6f740a4f and 0xf7→对象表推进 jb 0x6f740541→尾 cookie check）。
+- 资源：testdata\WarcraftIIIFrozenThrone\Game.dll（sha256 e04d1716…0c3a·探针 S0 门核符）。
+
+## 对账与号位
+- 前身窗 sess_8fda730c（RENDER-SKIRT 世系 R155–R173）开工现读＝idle 且 R173 已落库（04cf9ddd＝dispatch 基点）＝收班态、非死窗未落库形态，零撞车。
+- fetch 后 HEAD=origin/main=04cf9ddd（零前移）＝台账真身末节现读 R173＝取号 R174 零撞号。
+- 班中基点前移 a508aca8＝DOTA-CINEGATE-EV14（battle 线 e0328·避雷清单①并行窗）＝与本窗面零交集；三共享档 blob 自新 HEAD 重构造，提交显式 --base a508aca8。
+- 盘面他窗在途件（audio/battle/menu/glue 台账与 e02xx/e0331 M 件、cmdbar-applier 三新件、未跟踪件 main）零触碰零代修零卷入。
+
+## 实现范围
+- FUN_6f730a70 前段静态面〔0x6f730a70,0x6f730c4b）＋extent 定谳＋caller 三包装体；FUN_6f740500 后段微环〔0x6f74074a,0x6f740a77）＝own-body 全形静态面齐（前段 R170＋后段核心 R171＋微环本刀）。
+- 登记：e0300.md 增补四十节（CRLF 尾追加）＋台账 R174 节＋tr-render.md 前沿行 R174 置顶（R173 降前序）＋探针/摘要两新件＋本任务记录。
+- crates/ 零触碰；EVIDENCE.md/TRACKS.md 索引 token 零触碰。
+
+## 未决项（沿留移交·第 175 轮起）
+- ①FUN_6f730a70 中体段〔0x6f730c5d,0x6f7312d1）＝[esi+0x20]/[esi+0x30] 系数混合＋尾段 0x6fa58dxx 日志串族（mov edx 站族 8+ 站）＝沿留另批。
+- ②FUN_6f730a70 caller 三包装体 own-body 深挖＝按需（体级已钉）。
+- ③FUN_6f0e3830 own-body＝增补九 I1 待桥 43 体在列维持（桥热另窗）。
+- ④增补九 I 清单其余项原样。
+
+## 验证结果（只认实际输出）
+- 探针 `python -I evidence/parsers/probe_render_skirt18_ev.py`：**TOTAL 6 PASS 6 FAIL 0**（S0＋D1 extent＋D2 前段＋D3 caller＋D4 微环＋D5 既钉复验）；首跑零红，钉值零修正。
+- --write 双跑＋--check 复跑同哈希：sha256 `95593d418ddd3af390fc981779563ef2bb13614a1d0c7c6a9a499cc124fd3cc8`（摘要 3658B 纯 LF）。
+- 纯取证零码＝cargo 门不适用；**全量未跑（多窗口令）**。

@@ -1,0 +1,21 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.extent  FUN_6f730a70 extent＝[0x6f730a70,0x6f7312d1) 2145B·549 条·唯一 ret 4 @0x6f7312ce（c2 04 00）＝中体零 ret/零内嵌 E8 目标＝尾 15 cc→FUN_6f7312e0 序言 56 8b 71 08（前段 0x6f730bb9 call 既档 callee）＝增补二十七「extent>0x800」精化 2145B
+[PASS] D2.front  前段〔0x6f730a70,0x6f730c4b）全形＝[esi+0xe0]×28B 计量→[ebp-0x30]＋外环 [esi+0x100]×[esi+0x104] 条目（stride 0x94）五路求和（call FUN_6f7432c0 既档/FUN_6f748350 新钉 0x24 内环/FUN_6f725f80 既档→FUN_6f7433f0 新钉/FUN_6f743f10 新钉 0x50 子表/FUN_6f743c30 既档 0x78）＋0x7c×条目数累计→汇和 [ebp-0x34]→call FUN_6f7312e0 既档→域族加权和（[esi+0x178/0x188/0x198/0x1a8/0x21c/0x28c/0x22c/0x23c]）→第三环 [esi+0x2a8]×[esi+0x2a0]（[ecx+0x2c]+0x20）＝帧元素量统计体前段结构面（读和段 0x6f730c4b 起＝增补二十七 E 既钉衔接）
+[PASS] D3.callers  caller E8 恰 3＝['0x6f70a64c', '0x6f70a66c', '0x6f70a69c']（E9/imm32 零）＝三包装体全形＝门 [0x6fbede64]（地形单例线索既档·w44g probe）→push {0,1,2}→call FUN_6f730a70（ret 4 对合）→mov eax,1/ret·非标准无序言形＝FUN_6f70a640〔0x6f70a640,0x6f70a657) 23B·无日志尾／FUN_6f70a660〔0x6f70a660,0x6f70a683) 35B·尾日志 mov ecx,0x6fa58f38→call FUN_6f179f20 既档／FUN_6f70a690〔0x6f70a690,0x6f70a6b3) 35B·尾日志 0x6fa58f68＝增补九 string 表 'termem'/'termemd'/'termemf' 既档 join（0x6fa58330/38/40）
+[PASS] D4.micro  FUN_6f740500 后段微环〔0x6f74074a,0x6f740a77）＝五列采样环回边（cmp ebx,5; jl 0x6f740720＝R171 环界五列）→五列槽写回（[ebp-0x44/-0x3c/-0x34/-0x2c/-0x24]·sar 2 均值）→输出行基址组（[ecx+0x258]/[ecx+0x25c]/[ecx+0x270] 域）→4×8 texel 插值写回环（[ebp-0x70]=4×8 步进·读 [ecx-1]/[ecx]/[ecx+7] 渐变字节 shl 8 差分 sar 2 →sar 8 分解字节写输出行）→行推进（cmp ecx,4; jl 0x6f740896＝四行外环）→**旗位 3 清 @0x6f740a4f（and byte [eax+0x4e], 0xf7＝新钉·闭旗生命周期＝R166 fc30 置位→R170 test 8 门→本站消费清）**→对象表推进（cmp [ebx+0x9d0]; jb 0x6f740541＝R170 对象环头对合）→尾 cookie check call FUN_6f771125 既档→ret @0x6f740a76＝**own-body 全形静态面齐**（前段 R170＋后段核心 R171＋微环本刀）
+[PASS] D5.reverify  FUN_6f740500 extent 1399B·444 条·裸 ret @0x6f740a76（R166/R170/R171 既钉复跑一致）＋caller E8 恰 1＝0x6f740083∈FUN_6f73fe30（R159/R170/R171 既钉复跑＝唯一调用者）
+
+[J] join 与沿留
+  FUN_6f7432c0/FUN_6f7312e0＝e0300-geoset-cliff 既档（45B/70B resolve）＝引用不重证
+  FUN_6f725f80＝e0268/e0298 既档＝引用不重证（复验）
+  FUN_6f743c30＝w44e-matrix-probe 既档；FUN_6f179f20＝e0279/e0281 既档日志体
+  FUN_6f771125＝e0020/e0099/e0217 既档 cookie check（FUN_6f740500 尾/SEH 形）
+  三包装体 'termem'/'termemd'/'termemf'＝增补九 string 表既档 join；[0x6fbede64]
+  ＝地形单例线索既档（w44g probe 写方普查）＝引用不重证
+  旗生命周期闭＝R166 FUN_6f73fc30 置位 8→R170 门 test 8→本刀清站 0x6f740a4f and 0xf7
+  FUN_6f740500 own-body 全形静态面齐＝前段 R170＋后段核心 R171＋微环本刀
+  FUN_6f730a70 中体〔0x6f730c5d,0x6f7312d1）＝尾段 0x6fa58dxx 日志串族（mov edx 站族）
+  ＋[esi+0x20]/[esi+0x30] 系数混合＝沿留另批（增补二十七 E 全貌沿留维持）
+  沿留＝FUN_6f730a70 中体段／FUN_6f0e3830＝增补九 I1 待桥 43 体在列维持
+
+TOTAL 6  PASS 6  FAIL 0
