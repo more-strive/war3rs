@@ -1,0 +1,41 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.f1420.extent  FUN_6f121420 [0x6f121420,0x6f12144c) 44B·ret 4＝带拷薄壳
+[PASS] D1.f1420.zero3  三槽头 {+0 cap,+4 count,+8 ptr} 清零（ecx=this）
+[PASS] D1.f1420.call  整带 cf20([eax+4]=count,[eax+8]=data)·eax=this 返＝无门薄壳
+[PASS] D1.f530.extent  FUN_6f13b530 [0x6f13b530,0x6f13b54c) 28B·ret 4
+[PASS] D1.f530.gate  同址门 esi(this)==eax(src)→跳过；else cf20([src+4],[src+8])＝e0288 四站同址门形
+[PASS] D1.c730.extent  FUN_6f12c730 resize 体·esi=[ebp+8] 新计数/edi=this 三槽头
+[PASS] D1.c730.rel403  走查支：条目步 0x2c·cap>4→FUN_6f1205ce（Storm!#403）释放（0x6fb7e010=C2Vector 池标签既档）
+[PASS] D1.c730.rel401  cap==1 内联态→FUN_6f120628（#401）分配 esi*0x2c→[+8] ptr/[+0] cap（0x6fb7fbc8=条目池标签）
+[PASS] D1.c730.rel405  cap!=1 堆态→FUN_6f12062e（#405）realloc（0x2c*n+0x10 对齐）
+[PASS] D1.c730.copy  逐条目 cf20 拷+0x2c 游标＝resize 体的条目搬运环
+[PASS] D1.enscap  FUN_6f12cbb0 [0x6f12cbb0,0x6f12cbef) ensure_capacity 助手（req+=count→超 cap→pow2 对齐 6f126840→resize）ret 8
+[PASS] D1.b2b0.copy  FUN_6f13b2b0 结构拷贝体（0xc4+ 域逐域）·+0x90 直拷+movdqu +0x94..0xa4 域拷＝跨类同偏移形
+[PASS] D1.farm  薄壳农场带：FUN_6f13b4f0=C3 门薄壳（→6f13d350）/FUN_6f13b510=u16 门薄壳（→6f12cea0）
+[PASS] D2.cf20.five  cf20 callers 恰 5 站＝raw procedure_callers 表全复核命中（1420/126250/c730/b530/b940）
+[PASS] D2.ctor.three  FUN_6f1216a0（CGeosetData ctor·e0285② RTTI 既档）callers 恰 3 站＝0x6f1262bf∈6f126250（既档）＋0x6f1313b9∈6f131320（新）＋0x6f13b9dd∈6f13b940（新）
+[PASS] D2.builder.one  FUN_6f131320 callers 恰 1＝0x6f13442b∈FUN_6f134280（e0303 L220 既档真字节复核一致）
+[PASS] D2.segw.two  FUN_6f13b940 callers 恰 2＝0x6f13c0e8/0x6f13c101 均∈FUN_6f13beb0（e0234 既档·两站全体内）
+[PASS] D2.hg.one  FUN_6f126250 caller 恰 1＝0x6f12a77c∈FUN_6f12a6a0（e0235⑧/e0252⑦ 既档复核）
+[PASS] D2.dead.pair  FUN_6f121420/FUN_6f13b530 零 E8 直呼站
+[PASS] D2.lit.vt.zero  六目标 imm32 绝对引用全 .text 零站（+D8 .rdata/.data 零 vt 槽）＝1420/b530 死码候选·四通道闭环
+[PASS] D2.beb0.norm  6f13beb0 正常支＝6f13b2b0 局部拷贝 [ebp-0xd8]→6f13b940(局部,[ebp+8])→6f1249d0 析构（e0234 提交/析构既档对合）
+[PASS] D2.beb0.early  早退支＝门（test cl,1/edi）任一零→6f13b940(this=eax 直调)
+[PASS] D3.ctor.zero  CGeosetData ctor 零清两站 0x6f1216f8 [ecx+0x90]=0/0x6f121702 [ecx+0x94]=0＝宿主写站唯二
+[PASS] D3.band.writes  模型带 +0x90/+0x94 disp32 写站恰 11＝ctor 零清 2＋CModel ctor 2＋bit2 位旗 4＋0x130cd0 拷贝体 1＋6f13b2b0 拷贝体 2
+[PASS] D3.noise.name  噪声正名①：FUN_6f121880=CModel ctor（[ecx]=0x6f96173c vtable→.?AVCModel@@）其 +0x90/+0x94 站属 CModel
+[PASS] D3.lea90.one  lea reg,[X+0x90] 全 .text 恰 1 站＝0x6f85fe57（call 0x6f840450·非容器助手·非模型带）＝+0x90 引用送达零
+[PASS] D3.lea8c.ref  对照组：+0x8c u16 索引流有送达站 0x6f13ba0f lea ecx,[esi+0x8c]→FUN_6f12d710＝送达机制存在而 +0x90 无站
+[PASS] D3.segw.ro  6f13b940 LAYS 环全只读＝0x6f13ba20 cmp [esi+0x90],0 jbe 短路门＋0x6f13ba37 mov ecx,[esi+0x94] ＋同址共享门（带游标==doc 条目→je 跳）＋cf20 环
+[PASS] D3.builder.ro  6f131320 构建体 +0x90/+0x94 全只读＝0x6f1313fb [esi+0x90] doc 计数门＋0x6f1316ed/f5 双带指针 ＋0x6f1316fb test ecx,ecx je UV memcpy 环 count 门
+[PASS] D4.b1320.path  6f131320 生产路＝0x6fbc6a8c 池/0x6f961814 标签→CGeoset（vtable 0x6f96170c）→0x6fbc6a78 池/0x6f96181c 标签→ctor（0x6f1313b9 站）→doc 直拷三元组→a6a0 颜色站（e0303 L206 既档 0x6f1313f6 对合）
+[PASS] D4.b940.path  6f13b940 生产路＝同构双句柄序（0x6f96170c CGeoset vtable 直证）＝段写方自身即从零构造转换体
+[PASS] D5.rtti  RTTI 五锚：0x6f96170c=CGeoset/0x6f9616ec=CGeosetData/0x6f9616dc=TAllocatedHandleObject<CGeosetData>（e0231 既档对合）/0x6fa59ac8=CWorldObjects（6f74a970 噪声正名）/0x6f96173c=CModel
+[PASS] D5.worldobj.noise  噪声正名②：FUN_6f74a970=CWorldObjects ctor（装载域 +0x90/+0x94 站属 CWorldObjects）
+[PASS] D6.e0303.uv  e0303 第 52 轮现行未决②实锚在档＝FUN_6f13c1b0/FUN_6f13c270（趟记录 UV 两域）+0x6f1241ab/0x6f1258db 拷贝算子族＝e0288 沿留②指针刷新依据
+[PASS] D6.e0303.fmt  e0303 第 47 轮运行期 fmt 观测面闭（菜单带 fmt∈{0,1}）+注册 EDX 静态源仍未锚＝e0288 沿留③核转依据
+[PASS] D6.e0288.claim  e0288 边界沿留④⑤⑥任务面在 HEAD blob 权威面在档
+[PASS] D8.vt.zero  六目标 .rdata/.data 四字对齐指针引用零＝1420/b530 无 vt 槽（四通道负结论成立）
+
+RENDER-GEOS-EV E-0288 增补（R156）＝CGeosetData 生产身份 callers 空翻面＋+0x90/+0x94 写站谱＋cf20 四邻站 own-body
+SUMMARY 38/38 PASS  0 FAIL
