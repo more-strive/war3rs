@@ -1,0 +1,76 @@
+E-0334 R444 沿留① 定谳摘要（MENU-R445-EV 窗，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[FUN_6f0d8780 逐码点解析器体级（561B/198 条·[0x6f0d8780,0x6f0d89b1)）]
+- 签名定谳＝(ecx=串, edx=&consumed, 栈{arg1=[ebp+8]=色出参, arg2=[ebp+0xc]=禁色, arg3=[ebp+0x10]=禁行断,
+  arg4=[ebp+0x14]=&码点, arg5=[ebp+0x18]=余长})·8 出口全 ret 0x14（stdcall 清 5 栈参 20B）：
+  {0x6f0d87bc 裸\n·0x6f0d87f2 \r 臂·0x6f0d8867 |n 臂·0x6f0d8899 |r 臂·0x6f0d88c6 转义臂·
+  0x6f0d8966 |c 成功·0x6f0d899b 字面'|'·0x6f0d89ae 串尾/非'|'字形}·末条 ret 0x14@0x6f0d89ae。
+- 序言＝push ebp/mov ebp,esp/sub esp,0x14/push ebx/push esi/mov [ebp-8],edx/mov esi,ecx/push edi
+  （寄存器参装载嵌在压栈序中·edx=&consumed→[ebp-8]·ecx=串→esi）。
+- 入口＝FUN_6f0501a0(串,&[ebp-4]) 读首码点@0x6f0d8791→★无条件写站 *码点=码点@0x6f0d879c（mov [ebx],eax·
+  ebx=[ebp+0x14]@0x6f0d8796）＝&码点 必须非空的契约证明；edi=[ebp-4]=（字符级）消费宽。
+- 尾随数据区＝3B nop 对齐垫@0x6f0d89b1（8d 49 00）＋5 项跳表 [0x6f0d89b4,0x6f0d89c8)
+  {0x6f0d88c9,0x6f0d8839,0x6f0d886a,0x6f0d889c,0x6f0d8981}（桶0 |c/桶1 |n/桶2 |r/桶3 转义/桶4 字面）
+  ＋58 项字符分类表 [0x6f0d89c8,0x6f0d8a02)（索引=ch-'C'·C/c→桶0·N/n→桶1·R/r→桶2·'|'→桶3·其余→桶4·56 项全钉）
+  ＋cc 垫 14B [0x6f0d8a02,0x6f0d8a10)＋次函数 0x6f0d8a10（55 8b ec 51·bare ret@0x6f0d8a76·后邻族 0x6f0d8a80）。
+
+[分派链]
+- 裸换行先于 '|' 分派不受旗标门控：\n→kind 2@0x6f0d87b1·\r→0x6f0d87bf 臂（第二码点读@0x6f0d87cf·
+  ==\n→*consumed+=1→2＋★*码点改写 0xa@0x6f0d87e1（\r\n→\n 归一）·孤立 \r *码点 保持 13）。
+- '|' 门 cmp 0x7c@0x6f0d87f5→jne 字面（kind 4·*consumed=edi＝多字节码点宽）；★|| 总门＝禁色@0x6f0d87fe＋
+  禁行断@0x6f0d8804 双置→字面@0x6f0d8808（单置不门·e0111 记载字节级对合）。
+- 修饰字符分类＝第二码点读@0x6f0d8815（*码点=修饰码点@0x6f0d881a）＋movsx ch-'C' 范围 [0,0x39]@0x6f0d881f/22
+  （越界含 movsx 负数→ja 字面·'|' 串尾第二读=-1 同形）→查表@0x6f0d882b→跳表@0x6f0d8832。
+- 返回码 3（转义·'||' 形）＝桶3 臂 0x6f0d889c：kind=3@0x6f0d889f·余长门 cmp [ebp+0x18],[ebp-4]@0x6f0d88a4
+  （[ebp-4]=修饰码点消费宽）→不足 kind=4＋*码点='|'@0x6f0d88a9/ae·consumed 恒 2 两支同@0x6f0d88b7；
+  臂体零旗标消费站（单置禁色/禁行断不门转义）。＝**e0334 F6 返回码清单缺席面（0/1/2/4）本刀补 3**（e0111 五返码既档）。
+- |r 臂 0x6f0d886a＝禁色门→字面·kind=1·consumed=2；|n 臂 0x6f0d8839＝禁行断门→字面·kind=2·consumed=2；
+  ★截断形（余长<2）＝consumed=1＋*码点='|'＋kind 恒 1/2 不翻字面（e0334 模型未载边角·本刀新钉）。
+
+[|c 臂 0x6f0d88c9 全形＝栈参槽三重复用]
+- 门序＝禁色 test→字面·余长≥10 cmp [ebp+0x18],0xa@0x6f0d88d4→jb 字面·[ebp-4]=0xa 消费占位@0x6f0d88d8·
+  ★[ebp+0x10]=eax(禁色=0)＝kind 占位@0x6f0d88df（禁行断槽复用·回读@0x6f0d8952）。
+- hex 环（4 对）＝inc esi@0x6f0d88e8→首 hex 字符·★[ebp+0x1a]=al@0x6f0d88e9（al=禁色=0＝strtol 串 NUL 终止符·
+  param5 槽上邻字节·到环必禁色=0⇒终止符恒 0）·环头热补 nop mov edi,edi@0x6f0d88ee·★[ebp+0x18]/[ebp+0x19]=
+  对字节@0x6f0d88f6/fd（param5 槽低 2 字节复用为 2 字符 scratch 串）·strtol(串=&[ebp+0x18], endptr=&[ebp+0xc], 16)
+  @0x6f0d8911＝**[ebp+0xc] 复用为 endptr 槽**（清零@0x6f0d8909·回读@0x6f0d8917）·合法性门 endptr 非空＋*endptr==0；
+  对值存 [ebp+ebx-0x14]@0x6f0d8926（[ebp-0x14..-0x11] 四对）。
+- 打包＝push [ebp-0x11]/[ebp-0x12]/[ebp-0x13]/0xff＋call FUN_6f029c80@0x6f0d894d（首参立即 0xff·AA 槽
+  [ebp-0x14] 不入参＝e0168② 字节级对合）·*色出参=eax@0x6f0d8957（色出参 NULL 门@0x6f0d8938 跳过打包）·
+  *consumed=esi=10@0x6f0d895d·ret kind=0。
+- ★畸形 hex 路（0x6f0d8969）＝*码点='|'·consumed=1·kind=4→jmp 0x6f0d8935 通用出口＝**色出参非空时仍写**
+  （半途/stale 对值打包·kind4 字面语义下无消费·字节面照录）。
+- strtol IAT 槽 0x6f94e474＝MSVCR120.dll!strtol（导入目录直读解名·e0334『strtol 逐对』字节级定谳）。
+
+[五栈参消费站全谱（体级逐参）]
+- [ebp+8] 色出参＝恰 1 整读站 0x6f0d8935（NULL 门 0x6f0d8938 经 edi 寄存器·写站 0x6f0d8957 经 edi 间接）。
+- [ebp+0xc] 禁色＝6 站 {门 0x6f0d87fe/0x6f0d886a/0x6f0d88c9＋|c 臂 endptr 槽复用 0x6f0d8900/0x6f0d8909/0x6f0d8917}。
+- [ebp+0x10] 禁行断＝5 站 {门 0x6f0d8804/0x6f0d8839＋|c 臂 kind 占位复用 0x6f0d88df/0x6f0d8976/回读 0x6f0d8952}。
+- [ebp+0x14] &码点＝2 站 {装 ebx 0x6f0d8796·畸形路重装 0x6f0d8969}·间接写站七站
+  {0x6f0d879c 入口·0x6f0d87e1 \r\n 归一·0x6f0d884f |n 截断·0x6f0d8881 |r 截断·0x6f0d88ae 转义截断·
+  0x6f0d8979 畸形·0x6f0d8981 字面}。
+- [ebp+0x18] 余长＝6 站 {dword 门读 0x6f0d8848/0x6f0d887a/0x6f0d889c/0x6f0d88d4＋|c 臂 byte 写 0x6f0d88f6
+  ＋lea 0x6f0d8906（strtol 串指针）}·param5 槽 scratch 三站族＝{0x6f0d88f6=[ebp+0x18] hex[0]·0x6f0d88fd=
+  [ebp+0x19] hex[1]·0x6f0d88e9=[ebp+0x1a] NUL(禁色=0)}。
+- ★caller 侧 &[ebp-8] 纯收器定谳＝解析器入口无条件写站 0x6f0d879c ⇒ 契约要求非空；cf4f0 体级 [ebp-8] 读站恰 0
+  （唯 lea eax,[ebp-8]@0x6f0cf549＋push@0x6f0cf54e）＝R444『槽用途』问句闭合：纯必填 scratch 收器·caller 弃读。
+
+[全图 E8 caller 普查复钉＝恰 11 站/9 函数（e0111 记载维持）]
+- 11 站＝{0x6f0cef45∈6f0cef10·0x6f0cf19a∈6f0cf130·0x6f0cf558∈6f0cf4f0·0x6f0cf8cf∈6f0cf810·0x6f0d7f57∈6f0d7e30·
+  0x6f0d8ea6+0x6f0d8ff0∈6f0d8e40（e0217② 档 extent [0x6f0d8e40,0x6f0d901c)）·0x6f0daa65+0x6f0dabe0∈6f0da870
+  （[0x6f0da870,+0x400) 零 cc 垫+序言分割站·同函数机械证）·0x6f0db6f6∈6f0db5c0·0x6f0db9d6∈6f0db920}；
+  零 E9 thunk·零 abs32（静态面完备）。
+
+[查库复引（命中即引不重证）]
+- e0334 F6/C8 语义模型（五返码语义/\r\n 归一/禁色禁行断回退/strtol 逐对/FUN_6f029c80 打包）＝本刀字节级对合维持；
+- e0111 事实①（解析器定位＋11 caller/9 函数＋五返码含转义 3＋双旗标门）＝复钉维持；
+- e0168②（hex 对落栈 [EBP-0x14..-0x11]＋首参立即 0xff·AA 槽不入参）＝S7f/S7d 字节级对合；
+- e0217②（FUN_6f0d8e40 extent 内含双站）·e0224（strtol/测宽/断点消费形）·e0234（发射环调用形）＝既档引用。
+
+[新沿留（按需）]
+- 畸形 hex 路色出参仍写的消费方真值谱＝运行期他机窗按需；
+- 非(cf4f0) 的 8 caller（cef10/cf130/cf810/d7e30/d8e40×2/da870×2/db5c0/db920）逐站栈参实参表＝测宽域/执行器域按需
+  （cf130/cf810 站归姊妹窗 MENU-MEASURE-EV 面·本刀不取）。
+
+探针 39 断言：39 PASS / 0 FAIL
