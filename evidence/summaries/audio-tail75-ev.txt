@@ -1,0 +1,22 @@
+== S0 Game.dll sha256 门 ==
+  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝OK
+== S1 对账 join＋在档标记（基点 53528a03 blob·基点台账末节＝轮 74）==
+  轮 74 摘要 sha join＝OK；e0281 AUDIO-TAIL74-EV 节／台账轮 74／tr-audio 前沿行 blob 标记＝OK/OK/OK
+== S2 事实㊺ 带 extents 全钉（1ca0..1e95 十体＋2140/2160/2110/2130）==
+  带 10 体＋2140/2160/2110/2130 extents＝OK（1d00 E9 尾体＝jmp 终界 0x6f1a1d13 ＋pad [1d13,1d20) int3 双钉）；vt+0 槽 2910 [2910,293a) 16 条复钉＝OK
+== S3 事实㊺ 转录钉＝1d00 前缀形／1e60 全形 vs 2910 槽形／2140/2160／微体群 ==
+  1d00 前缀体（memdtor→E9 尾跳 ndtor＝㉞ 1d06/1d0e 站宿主）／1e60 全形 vs 2910 槽形（"delete"/-1 vs tag/-2）／2140 RAR／2160 辅体／2110/2130/1ca0/1ce0/1d20/1d40/1d60/1dc0·1df0 双形／1e20＝OK
+== S4 事实㊺ census＝带 13 体三通道零＋1b40/1a50 在档值复核 ==
+  带 13 体三通道零＝OK；节点 dtor 1b40 E8 ['0x6f1a1e70', '0x6f1a2189', '0x6f1a2921'] E9 ['0x6f1a1d0e', '0x6f8bcba3']／成员 dtor 1a50 E8 ['0x6f1a1d06', '0x6f1a1e69', '0x6f1a2182', '0x6f1a291a'] E9 ['0x6f1a1a03', '0x6f1a1b20']＝事实㉞ 复核＝OK
+== S5 事实㊻ 3ea0 双段释放助体＝extent＋转录＋caller 全谱 10 站 ==
+  3ea0 [3ea0,3eed) 34 条＝逐记录 ".H" 环＋数组本体 #403(PROPARRAY,-2) 裸 ret＝OK；caller 全谱＝E8 恰 8＋E9 恰 2＋dword 零＝OK
+== S6 事实㊻ 61c0 记录数组重分配迁移体＝extent＋转录＋caller 全谱恰 2 ==
+  61c0 [61c0,633b) 135 条＝旧尾 .H 释放环→#405 realloc@6229→败 #401@6242→min 钳迁移环（新槽三零→[+0]/[+4]/[+0xc] 复制＋.H #405(0,n*4)@62c0 新配＋逐 dword 拷贝 62d1 环→旧 .H #403@6308）→尾 #403(旧数组,PROPARRAY)@632d＝OK；caller 全谱＝E8 恰 2 {5115∈50d0, 65f9∈65c0} 零 E9 零 dword＝OK
+== S7 事实㊻ 45e0 条目 deleting dtor 简形孤体＝extent＋转录＋三通道零 ==
+  45e0 [45e0,4618) 23 条＝[esi+8] ".H"→#403→flag&1→"delete"·三通道零＝OK；4560/45a0 全形复钉（3ea0@4569/45a9→条目体 4020/40b0→"delete"＝事实㊹）＝OK
+== S8 事实㊼ 伴生三件＝47f0/50d0/65c0＋IAT 三桩＋cstr 五件 ==
+  47f0 [47f0,4829) 21 条双出口取幂体＋E8 恰 2 {50f6,65e1}＝OK；50d0 [50d0,5182) 69 条 Reserve＋E8 恰 2 {4636∈4620, 4716∈4700}＝OK；65c0 [65c0,6604) 32 条 Grow＝OK；IAT 三桩 5ce→0x6f94e5c8(#403)／62e→0x6f94e67c(#405)／628→0x6f94e678(#401)＝OK；cstr 五件钉＝OK
+
+== WRITE 汇总 ==
+checks=279  passed=279  failed=0
+summary_sha256=cee61c236e55779645df84ea9427bf025c9fc09a42e687920fc6fa4b5c0b52d1
