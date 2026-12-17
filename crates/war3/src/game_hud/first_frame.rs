@@ -111,6 +111,35 @@ impl HudRuntime {
                     z: None,
                 });
             }
+            // 选中态对象详情（E-0264 CInfoBar Detail 当前帧；E-0333 2026-12-17
+            // 消费窗）：仅局内且当前 Detail 帧可见时发射（空选/清空/待解析/
+            // 未知类＝隐藏不发射）。走查宿主＝整屏 host（SimpleInfoPanel 成员
+            // 无锚契约）。置于结果屏之前：模态对话框仍最上层。
+            if self.snapshot.phase.is_in_game() {
+                if let Some((name, fid)) = self.selection_detail_emission() {
+                    if let Some(b) = self
+                        .bindings
+                        .iter()
+                        .find(|b| b.name == name && b.frame == fid)
+                    {
+                        if let Some(tree) = b.tree.as_ref() {
+                            walked.push(name);
+                            let sub = walk_screen_with_widgets_xy(
+                                &self.arena,
+                                tree,
+                                b.frame,
+                                host,
+                                scale,
+                                bg_resolver,
+                                &[],
+                                None,
+                                None,
+                            );
+                            merge_draw_list(&mut list, sub);
+                        }
+                    }
+                }
+            }
             // 动态发射（会话驱动·结果状态面，层 4）：GameResultDialog 显示位
             // 在身（Ending 相位 apply_snapshot 已 vt+0xd4 语义清位0）→ 子树
             // 发射（E-0177：原版=GOM 惰建+模态显 one-shot；模型=结构恒在场，

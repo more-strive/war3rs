@@ -252,10 +252,26 @@ fn entity_selection_wires_real_store_data() {
     let health: Vec<_> = wd.health_bar_faces().map(|(_, life)| life).collect();
     assert_eq!(health, vec![target_life]);
 
-    // 选择面变化零扰动 DrawList（数据面承载；帧写方未证不写）。
+    // 选择面变化：空选背包遮盖退出（E-0333 空选产品规则）；详情帧只在
+    // 已证当前帧存在时发射（E-0333 2026-12-17 选中态呈现窗；造物族按
+    // Doodad/Destructable 分类，Doodad 当前无详情帧数据保持不发射）。
     let (sel_list, sel_stats) = rt.first_frame();
-    assert_eq!(sel_list, base_list, "选择不触发射（单一数据源不变式）");
-    assert_eq!(sel_stats, base_stats);
+    let view = rt.selection_view().expect("选中态呈现快照");
+    assert!(!view.cover, "已解析选择不显示背包遮盖");
+    assert!(
+        sel_list.textures.iter().all(|p| !p
+            .to_ascii_lowercase()
+            .ends_with("uitile-inventorycover.blp")),
+        "已解析选择 DrawList 不含遮盖纹理"
+    );
+    assert_ne!(sel_list, base_list, "选择切换改变遮盖发射");
+    assert!(sel_stats.missing_textures.is_empty(), "{sel_stats:?}");
+    let expected_detail = view.detail_frame.is_some();
+    assert_eq!(
+        sel_stats.emission.len(),
+        if expected_detail { 5 } else { 4 },
+        "已解析选择发射集（详情帧按分类）"
+    );
     // 幂等：同快照重施加=空差分。
     let d = rt.apply_world(&chain.world_state(), chain.prelude().map(|p| &p.entities));
     assert!(d.is_empty(), "同数据重施加应空差分：{d:?}");
@@ -265,6 +281,14 @@ fn entity_selection_wires_real_store_data() {
     let d = rt.apply_world(&chain.world_state(), chain.prelude().map(|p| &p.entities));
     assert!(d.selection_cleared);
     assert_eq!(d.selection_removed, vec![target_id].into_boxed_slice());
+    let (clear_list, _) = rt.first_frame();
+    assert!(
+        clear_list.textures.iter().any(|p| p
+            .to_ascii_lowercase()
+            .ends_with("uitile-inventorycover.blp")),
+        "清空后空选遮盖恢复"
+    );
+    assert_eq!(clear_list, base_list, "清空后 DrawList 回空选基线");
 
     // 防御面：实体仓缺席（None）时选择集入 unresolved（结构化不 panic）。
     // 快照来源=SelectionModel 时选择集恒空——人工构造选择含未知 id 的快照。
@@ -366,8 +390,8 @@ fn exit_settlement_routes_through_world_data() {
     // ctor 四帧基线（2026-12-12 WORLD-BLANK 定因窗：CinematicPanel ctor 期
     // vt+0xd0 隐藏⇒零 quad）。
     assert_eq!(
-        base_stats.quads, 12,
-        "ctor 四帧基线（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18；ctor 隐藏后首帧零 quad）"
+        base_stats.quads, 13,
+        "ctor 四帧基线 12（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18；ctor 隐藏后首帧零 quad）＋空选背包遮盖 1（E-0333 空选产品规则）"
     );
 
     // 真实离场链：原子三段（E-0177 GOM→SetScreen(0xc)→E-0126 收尾）。
@@ -411,13 +435,29 @@ fn exit_settlement_routes_through_world_data() {
     );
     assert_ne!(var_list, end_list, "变体高度 0.512≠0.192 ⇒ dst 变");
 
-    // 回落真实快照：隐藏恢复+发射回基线（DrawList 逐位同基线；stats 的
-    // result_variant 留存=层 4b 无复位证据口径）。
+    // 回落真实快照（离场后相位 BackToGlue 非局内）：隐藏恢复+详情/遮盖均不
+    // 发射，DrawList 回 ctor 四帧基线（12 quad，比 WaitWorld 空选基线少遮盖）；
+    // stats 的 result_variant 留存=层 4b 无复位证据口径。
     let d = rt.apply_world(&chain.world_state(), None);
     assert_eq!(d.phase, Some((Phase::Ending, Phase::BackToGlue)));
     assert!(!rt.result_dialog_visible());
     let (back_list, back_stats) = rt.first_frame();
-    assert_eq!(back_list, base_list, "回落=DrawList 回基线（单一数据源）");
-    assert_eq!(back_stats.quads, base_stats.quads);
+    let mut expected = base_list.clone();
+    let cover_pos = expected
+        .textures
+        .iter()
+        .position(|p| p.to_ascii_lowercase().ends_with("uitile-inventorycover.blp"))
+        .expect("空选基线含遮盖纹理");
+    expected.quads.retain(|q| q.texture as usize != cover_pos);
+    expected.textures.remove(cover_pos);
+    expected.texture_flags.remove(cover_pos);
+    expected.texture_modes.remove(cover_pos);
+    for q in &mut expected.quads {
+        if q.texture as usize > cover_pos {
+            q.texture -= 1;
+        }
+    }
+    assert_eq!(back_list, expected, "回落=DrawList 回 non-ingame 基线");
+    assert_eq!(back_stats.quads, base_stats.quads - 1);
     assert_eq!(back_stats.emission, base_stats.emission);
 }

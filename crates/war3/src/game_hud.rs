@@ -187,6 +187,7 @@ pub mod emission;
 pub mod minimap;
 pub mod portrait;
 pub mod resources;
+pub mod selection;
 pub mod simple_render;
 pub mod stats;
 
@@ -337,6 +338,9 @@ pub struct HudRuntime {
     /// 世界数据态（层 5；`None`=尚未施加世界快照——bind 期不产世界面，
     /// 由调用方 [`Self::apply_world`] 首账）。
     world: Option<HudWorldData>,
+    /// 选中态呈现运行期（CInfoBar Detail 七槽＋命令栏十二格；由
+    /// [`Self::apply_world`] 同步，E-0333 2026-12-17 消费窗）。
+    selection: selection::SelectionRuntime,
     /// 覆盖序在场档案（供纹理在场核验；序=查找序）。
     archives: Vec<(String, Archive)>,
     crypt: CryptTable,
@@ -586,6 +590,7 @@ impl HudRuntime {
         // 会话域单通道施加（层 4 求值内联）。
         self.apply_snapshot(&snapshot.hud);
         self.world = Some(new);
+        self.sync_selection_state();
         delta
     }
 

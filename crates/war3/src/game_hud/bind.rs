@@ -266,6 +266,7 @@ impl HudRuntime {
             });
         let snapshot = session.hud_snapshot();
         let ui_built = session.lifecycle().ui_built();
+        let selection = selection::SelectionRuntime::from_bindings(&bindings);
         let mut rt = HudRuntime {
             ctx,
             snapshot,
@@ -281,6 +282,7 @@ impl HudRuntime {
             result_variant: None,
             result_code_cache: None,
             world: None,
+            selection,
             archives,
             crypt,
             skins,
