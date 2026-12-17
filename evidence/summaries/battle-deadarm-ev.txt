@@ -1,0 +1,76 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] Q.extent.6f037350  [0x6f037350,0x6f0373be) 110B/47条 sha=5c1839d5a77260ce…
+  tag body 0x6f037350: [0x6f037350,0x6f0373be) 110B/47条 sha=5c1839d5a77260ce…
+[PASS] Q.extent.6f044150  [0x6f044150,0x6f04416b) 27B/11条 sha=8d8ddceb27044ae9…
+  shared resolver 0x6f044150: [0x6f044150,0x6f04416b) 27B/11条 sha=8d8ddceb27044ae9…
+[PASS] Q.extent.6f1e2dc0  [0x6f1e2dc0,0x6f1e2e16) 86B/30条 sha=164bd0f11e7e5375…
+  GetKillingUnit 0x6f1e2dc0: [0x6f1e2dc0,0x6f1e2e16) 86B/30条 sha=164bd0f11e7e5375…
+[PASS] Q.extent.6f1e5d70  [0x6f1e5d70,0x6f1e5d8b) 27B/7条 sha=b939b3d8ee42244d…
+  slot5 reader（jmp 终止） 0x6f1e5d70: [0x6f1e5d70,0x6f1e5d8b) 27B/7条 sha=b939b3d8ee42244d…
+[PASS] Q.extent.6f1e5d90  [0x6f1e5d90,0x6f1e5da5) 21B/6条 sha=5bcd7f0f53d50942…
+  GetTriggerEventId（槽 6） 0x6f1e5d90: [0x6f1e5d90,0x6f1e5da5) 21B/6条 sha=5bcd7f0f53d50942…
+[PASS] Q.extent.6f1e8cc0  [0x6f1e8cc0,0x6f1e8e14) 340B/126条 sha=516430bda0232b62…
+  IsUnitType body（跳表前） 0x6f1e8cc0: [0x6f1e8cc0,0x6f1e8e14) 340B/126条 sha=516430bda0232b62…
+[PASS] Q.extent.6f248390  [0x6f248390,0x6f2483a5) 21B/8条 sha=ad1082c95fb38b4d…
+  killer parser B（player 线） 0x6f248390: [0x6f248390,0x6f2483a5) 21B/8条 sha=ad1082c95fb38b4d…
+[PASS] Q.extent.6f668640  [0x6f668640,0x6f668655) 21B/8条 sha=8096b7ada482a2e5…
+  killer parser A（unit 线） 0x6f668640: [0x6f668640,0x6f668655) 21B/8条 sha=8096b7ada482a2e5…
+[PASS] Q.extent.6f671fc0  [0x6f671fc0,0x6f671fca) 10B/4条 sha=032667d772840a38…
+  DEAD leaf 0x6f671fc0: [0x6f671fc0,0x6f671fca) 10B/4条 sha=032667d772840a38…
+[PASS] Q1.jt.blob  27项
+[PASS] Q1.jt.case1  0x6f1e8cf2
+[PASS] Q1.jt.common  9/10/14..20→0x6f1e8e01 共臂（在档分类组）
+[PASS] Q1.case1.block  mov eax, dword ptr [esi] | mov ecx, esi | pop esi | pop ebp | jmp dword ptr [eax + 0x13c]
+[PASS] Q1.default.arm  xor eax, eax | pop esi | pop ebp | ret 
+  跳表 27 项 case1→0x6f1e8cf2（vt+0x13c 虚调块）；默认臂→xor/ret=0
+[PASS] Q2.vt13c.slot  vt+0x13c=0x6f671fc0
+  CUnit vt 0x6fa4a704+0x13c=0x6f671fc0；邻槽 +0x138=0x6f64d510 +0x140=0x6f67b3b0
+[PASS] Q3.leaf.block  mov eax, dword ptr [ecx + 0x5c] | shr eax, 8 | and eax, 1 | ret 
+  DEAD 谓词＝[unit+0x5c]>>8&1（bit0x100 旗标读——E-0247 已死门对合；写方=死亡处理器旗标步 +0x5c|=0x100 在档）
+[PASS] Q4.keys  sub 0x80214 / sub 0x21→双桶 {0x80214,0x80235}
+[PASS] Q4.pump.slot5  pump [1864248768] slot5 [1864248791, 1864248809]
+[PASS] Q4.tail.calls  A [1864248802] B [1864248824]
+[PASS] Q4.epilogue.wrap  wrap [1864248847] session [1864248837]
+[PASS] Q4.session.global  mov ecx,[0x6fbe4238] 尾段在体
+[PASS] Q5.parserA.block  mov eax, dword ptr [ecx + 0x30] | add ecx, 0x2c | and eax, dword ptr [ecx] | cmp eax, -1 | jne 0x6f668650 | xor eax, eax | ret  | jmp 0x6f044150
+[PASS] Q5.parserA.pair  [evt+0x30]&[evt+0x2c]==-1 门
+[PASS] Q5.parserA.tail  尾跳 0x6f044150
+[PASS] Q5.parserA.pad  尾 int3 填充→邻体 0x6f668660 分界
+[PASS] Q6.parserB.pair  [evt+0x3c]&[evt+0x38]==-1 门
+[PASS] Q6.parserB.tail  尾跳 0x6f044150
+[PASS] Q6.parserB.pad  尾 int3 填充→邻体 0x6f2483b0 分界
+[PASS] Q7.resolver.block  mov edx, dword ptr [ecx + 4] | mov ecx, dword ptr [ecx] | call 0x6f037350 | test eax, eax | je 0x6f044168 | cmp dword ptr [eax + 0x20], 0 | jne 0x6f044168 | mov eax, dword ptr [eax + 0x54] | ret  | xor eax, eax | ret 
+  共享解析＝{tag=[ecx],id=[ecx+4]}→tag 体→[obj+0x20]==0 门→返回 [obj+0x54]（killer 对象指针）
+[PASS] Q8.store.global  store=0x6fbe40a8
+[PASS] Q8.highbitsplit  tag bit31 双路径分流
+[PASS] Q8.lowpath  低路径：bound[+0x1c]/array[+0xc]/步长8/-2 门/obj[+4]/id 校验 [obj+0x18]==ebx
+[PASS] Q8.highpath  高路径：tag&0x7fffffff/bound[+0x3c]/array[+0x2c]
+[PASS] Q8.cmove  双路径尾 cmove（id 匹配→obj 否则 0）
+[PASS] Q9.pump.slot6  mov ecx, dword ptr [0x6fbe4238] | call 0x6f1c3200 | push 6 | mov ecx, eax | call 0x6f26b670 | ret 
+[PASS] Q9.slot5.push5  槽 5＝事件对象；尾跳 0x6f1d0a10 SEH 解析
+  槽 6＝事件 id（pump）；槽 5＝事件对象；GetTriggerPlayer 槽 3/GetExpiredTimer 槽 5 同族在档互证
+  勘正候选（登记不翻原文·归属窗裁定）：e0269 补记七「GetKillingUnit 0x6f1e2dc0（64B 全臂）」——体全长 86B/30 条；旧 64B 界不含尾段 [0x6f1e2dfd,0x6f1e2e16) wrap 座（本次体级转录补证）
+
+== V 执行向量（uc_emu32 分段单实例小向量） ==
+[PASS] V-A.leaf.0x0  [REC+0x5c]=0x0→0
+[PASS] V-A.leaf.0x100  [REC+0x5c]=0x100→1
+[PASS] V-A.leaf.0xff  [REC+0x5c]=0xff→0
+[PASS] V-A.leaf.0x1ff  [REC+0x5c]=0x1ff→1
+[PASS] V-A.leaf.0x40000100  [REC+0x5c]=0x40000100→1
+[PASS] V-B.isdead.0x0  ut=1 flags=0x0→0
+[PASS] V-B.isdead.0x100  ut=1 flags=0x100→1
+[PASS] V-B.isdead.0xff  ut=1 flags=0xff→0
+[PASS] V-B.isdead.0x1ff  ut=1 flags=0x1ff→1
+[PASS] V-B.oob.ut1b  ut=0x1b（>0x1a 越界）→0
+[PASS] V-B.null.unit  null unit→0
+[PASS] V-C.1.empty.pair  pair{-1,-1}→0 wrap_arg1=['0x0'] slot5=1
+[PASS] V-C.2.hit  →0x7777 wrap_arg1=['0x1111000']
+[PASS] V-C.3.gate.block  →0 wrap_arg1=['0x0']
+[PASS] V-C.4.id.mismatch  →0 wrap_arg1=['0x0']
+[PASS] V-C.5.playerline  →0x7777 wrap_arg1=['0x2222000'] slot5=1
+[PASS] V-C.6.key.miss  →0 slot5=0 wrap=0
+[PASS] V-C.7.slot5.null  →0 slot5=1 wrap=0
+
+TOTAL 55 checks: 55 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-DEADARM-EV（battle 台账 R444）＝E-0318 单位死亡臂缺口补证——IsUnitType case1 DEAD 臂（vt+0x13c 槽→0x6f671fc0 叶体＝[unit+0x5c]>>8&1）＋GetKillingUnit 全链体级（双桶键门→槽 5事件对象→双 killer 解析体→共享 tag 解析→wrap 包句柄）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
