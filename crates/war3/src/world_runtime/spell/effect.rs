@@ -73,6 +73,22 @@
 //! 幻象门→`vt+0x124(0.0f)` 瞬杀/`vt+0x43c` 变形四参））。转录级、零执行向量；直线波核
 //! `0x6f4efba0`（1060B）与跳链核 `0x6f4c4d00`（659B）全转录留取证侧。
 //!
+//! **U-S20 第八批消费（2026-12-17，DOTA-SPECEFF8-W）**：[`class_effects`] 续段＝增补七
+//! 沿留四体全转录承载——AOsh/AUcs 直线波核 `0x6f4efba0`（五列取值序 DataC→Area→
+//! DataB→DataA→DataD〔DataD=`0x6f3f7530` 三列取值体族第四列首站〕＋`[+0x4c]` 旗字
+//! 变换 `&0xffff0fff|0x10000` 复用写回 a1 槽＋双 `comiss/cmovbe` 选择链〔转录级选择
+//! 语义〕＋栈对象 vtable `0x6f952f7c` join＋`vt+0x42c` getter 12 栈参（a1=&origin·
+//! a2=&mins·a3=&datac…）＋`vt+0x430` 挂 Buff 5 栈参尾〔AOsh/AUcs 槽值 `0x6f4ebaf0`/
+//! `0x6f4a9210`＝[`flag_getters::VT430_SLOT_TABLE`] join〕）、两壳 `0x6f4eda00/0x6f4edac0`
+//! （固定参 `(a1,a2,0)` 转发／null 守卫→目标 `[vt+0xb8]`＋`0x6f03b720`→12B 拷贝→波核
+//! 三参）、跳链核 `0x6f4c4d00`（跳槽记录补丁＝`abil+12*跳数` 域 `+0x134/0x138`〔'lga+'
+//! `0x2b61676c` 缺省键解析·未命中 -1/-1〕→计数自增 `[+0x124]`→'Misc' 挂 Buff 门
+//! （工厂返≠0∧对象≠0∧`[obj+0x158]>0`）→`vt+0x42c` 双站〔返≠0→累加值 `xor 0x80000000`
+//! 取负；返 0/非 0→BSS `0x6fbb81d8/0x6fbb81dc` cmove 选择〕＋0.25f `0x6fb593d4`＋尾
+//! `call [目标 vt+0xa4]` 8 栈参＋引用计数释放惯式三站）。转录级、零执行向量；波核外
+//! 两站 `0x6f4eda61/0x6f4edab1`（邻体 `0x6f4eda20..0x6f4edac0`）、跳链核外站
+//! `0x6f4c5474`、新登记面 callee 体级留沿留（见 `class_effects` 头注未决）。
+//!
 //! **显式边界**：46 个 `vt+0x3c0` 直接覆盖类的各自效果体、以及 `vt+0x418/41c/420/424/428`
 //! 的逐类落地仍未展开（本模块承载派发骨架、代表表与上述闭合面）；逐类闭合状态与证据
 //! 缺口见 `.zcode/plans/dota-speceff-w-20261217.md`（首批）、
