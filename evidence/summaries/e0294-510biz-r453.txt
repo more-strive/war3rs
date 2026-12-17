@@ -1,0 +1,34 @@
+E-0294 R450 沿留① 定谳摘要（MENU-R453-EV 窗，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[FUN_6f325510 业务语境结构定谳（R450 沿留①闭合·业务名 UNPROVEN 登记）]
+- 体级复钉 R450＝[0x6f325510,0x6f32558e) 126B·单出口 ret 4；签名 (ecx=this, 栈{arg1=出参})·x87 调用方
+  fld [eax] 解引返回。
+- 语义＝**浮点域有效性判定读取器**：①BSS 全局 [0x6fbb81d4]→[ebp-4]（.data 虚拟尾·文件无 raw·运行期值）
+  ②6f0528b0(&[ebp-0x10],&[ebp-8],&[ebp-4]) 预调用 ③返回值解引＋and 0x7fffffff（f32 绝对值位技巧）
+  ＋comiss [0x6fb59398]=0.001f 门：常量>|值|（近零/无效）→[this+0x84] 接口虚调用槽 6 替代值；否则直取
+  [this+0xac] ④6f31d680(ecx=栈参·edx=值·栈=&[this+0xcc]) 落账（e0250e cells-scan 既档 v16）⑤返回 eax=栈参。
+
+[caller 宿主 FUN_6f323b20 全形（[0x6f323b20,0x6f323b6d) 77B）]
+- (ecx=this) x87 f32 返回·双出口 bare ret：[this+0x138] 子对象（空→fldz）→[子+0x10]/[子+0xc]→
+  6f037350 值读（battle 台账 R452 既档脚本子格值读原语·引用即闭）→**tag 门 cmp [eax+0xc],0x2b61676c**
+  （cmove 取中）→[节点+0x20]==0 门→FUN_6f325510(节点·&[ebp-4])→fld [eax]＝**tag 门浮点读取器（失败返 0.0f）**。
+
+[tag 0x2b61676c 普查]
+- imm32 全库恰 881 站·0x6f02..0x6f8a 全带分布＝**引擎级通用常量**（本链站 0x6f323b43 在册）；
+  内存序字节 'lga+'＝语义（何种记录标记）归 e0250e cells 域窗按需（本刀不猜测）。
+
+[域归属 join（既档引用即闭）]
+- 6f037350＝battle 台账 R452 既档脚本子格值读原语（[obj+0x78] 链）；6f31d680＝e0250e cells-scan 既档
+  （v16·[0x6fbb81d8] 全局读形·FUN_6f325510 开头全局 0x6fbb81d4 同族 BSS 邻址）＝**FUN_6f325510/0x6f323b20
+  域归属＝cells/脚本存储域浮点读取面＝业务名 UNPROVEN 登记（跨域按需·e0250e 域窗裁定）**。
+
+[查库复引]
+- R450（e0294 增补 MENU-R450-EV 节＝325510 体级/宿主勘正·沿留①）＝本刀消费闭合；
+- battle 台账 R452（6f037350 子格值读原语）·e0250e cells-scan（6f31d680 v16）＝join 既档。
+
+[新沿留（按需）]
+- tag 0x2b61676c 业务语义与 881 站域分布＝e0250e cells 域窗按需；
+- 6f0528b0 体级＝cells 域按需；FUN_6f325510 业务名裁定＝e0250e 域窗按需。
+
+探针 10 断言：10 PASS / 0 FAIL
