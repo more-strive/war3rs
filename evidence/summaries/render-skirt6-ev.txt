@@ -1,0 +1,28 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] X1.pile  0x6f7376d4..df＝int3 桩 12B（R161 站级地址＝桩非真起点·勘一）
+[PASS] X1.truestart  真起点 0x6f7376e0（55 8b ec）＝e0300 事实⑥「两编排体 FUN_6f7370a0/6e0」既档名·业务名 cliff 模型 pass（w41 R3 既档·引用不重证）
+[PASS] D1.extent  207B·裸 ret @0x6f7377ae（c3）·尾随 cc＝0x6f7377af（下体 0x6f7377b0 序言 55 8b ec）·sha=84595ea69dbcaa57…
+[PASS] D1.seq  全形序列钉＝可见门 6f73de20（w41 R3 既档）→发射序 6f0e38e0/6f0e38d0(2)（增补八既档·统计桶 2）→静态开关 [0x6fb6a624]（增补九 A1 邻域开关族·盘面 1 放行）→6f73de70→优先队列 pop 循环（[esi+0x170]/[esi+0x154]·6f720e20＝R161 既钉·堆序键 byte [条目+4]·同层聚合 edi 换层旗）→6f73a830（w41 R4 既档三调之一）→6f7377b0→第二循环 [esi+0x110]×[esi+0x114] 逐条 6f737860（w41 R4 既档「cliff 模型 pass 逐视域体」）→共享尾 0x6f7377a9
+[PASS] D3.FUN_6f7376e0.e8  FUN_6f7376e0 E8 站＝['0x6f736995', '0x6f7369cf']＝恰 2（0x6f736995/0x6f7369cf 同带邻体·宿主站级待归沿留）
+[PASS] D3.FUN_6f7376e0.e9  E9 零站
+[PASS] D3.FUN_6f73de70.e8  FUN_6f73de70 E8 站＝['0x6f737713']＝唯一调用者∈本体（own-body 零在档＝沿留按需）
+[PASS] D3.FUN_6f73de70.e9  E9 零站
+[PASS] D3.FUN_6f7377b0.e8  FUN_6f7377b0 E8 站＝['0x6f73776b', '0x6f737895', '0x6f7378bc']＝本体站（本刀既钉）＋FUN_6f737860 内两站（w41 R4 既档逐视域体对合·own-body 零在档＝沿留按需）
+[PASS] D3.FUN_6f7377b0.e9  E9 零站
+[PASS] D3.FUN_6f7362f0.e8  FUN_6f7362f0 E8 站＝['0x6f720e56', '0x6f721a1d', '0x6f736380', '0x6f7367ac', '0x6f73de95']＝堆 sift 原语恰 5 站共用（pop 体站 0x6f720e56＝R161 既钉；0x6f73de95∈FUN_6f73de70＝de70 亦走 sift）
+[PASS] D3.FUN_6f7362f0.e9  E9 零站
+
+[J] 勘正与 join
+  勘正（落档）＝R161「FUN_6f7376d4（178B·站级）」两误：①0x6f7376d4＝int3 桩非真
+    起点（真起点 0x6f7376e0＝e0300 事实⑥既档名·cliff 模型 pass）②extent 截断
+    （首 ret break 漏 jbe 0x6f7377a9 出口段＋第二循环＝真 extent 207B 裸 ret @0x6f7377ae）
+  既档 join＝e0300 事实⑥「两编排体 FUN_6f7370a0/6e0」（w41 R3）／w41 R4「C：
+    FUN_6f737860=cliff 模型 pass 逐视域体」／增补九 A1 邻域开关族（0x6fb6a624 盘面 1）／
+    增补八发射序（6f0e38e0/6f0e38d0·统计桶 2）／FUN_6f73a830 三调之一（w41 R4）＝
+    引用不重证
+  沿留按需＝FUN_6f7377b0（绘制提交候选·own-body 零在档）/FUN_6f73de70（own-body 零
+    在档）/FUN_6f737860（w41 R4 既档逐视域体·own-body 零转录）/FUN_6f7362f0（堆 sift
+    原语·own-body 零在档）/0x6f736995/0x6f7369cf 宿主归容器
+  R161 沿留②″优先件就此闭合；FUN_6f730a70 全形（>0x800 大体）＝维持沿留；④大件未启动
+
+TOTAL 13  PASS 13  FAIL 0
