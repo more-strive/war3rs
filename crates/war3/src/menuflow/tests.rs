@@ -301,6 +301,24 @@ fn mouse_click_sp_button_switches_screen() {
     assert!(m.tally.fired >= 1, "fire 记账");
 }
 
+#[test]
+fn score_screen_ok_returns_to_main_menu() {
+    if !corpus_ready() {
+        println!("SKIP score screen: corpus missing ({CORPUS})");
+        return;
+    }
+    let mut m = assemble_menu();
+    m.rt.mgr.write_global_request(2);
+    m.switch_with_audio(12, "match-score");
+    let (x, y) = control_center(&m, 12, "ScoreScreenOkButton");
+    println!("ScoreScreenOkButton center=({x},{y})");
+    mouse::feed_button(&mut m, InputOrigin::Host, 1, true, x as i32, y as i32);
+    mouse::feed_button(&mut m, InputOrigin::Host, 1, false, x as i32, y as i32);
+    assert!(dispatched(&m, 12, 0xd));
+    assert_eq!(m.rt.mgr.current, Some(2));
+    assert!(!m.exit_requested);
+}
+
 /// 错钮：左按下/右抬起=同钮链断裂（E-0174 拒绝面）——零分发。
 #[test]
 fn mouse_wrong_button_rejected() {

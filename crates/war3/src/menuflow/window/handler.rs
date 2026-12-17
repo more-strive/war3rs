@@ -2,24 +2,10 @@
 //! 2026-12-11 自 `window.rs` 外移）。
 
 use super::*;
+use winit::window::Window;
 
-impl ApplicationHandler for MenuApp {
-    fn resumed(&mut self, el: &ActiveEventLoop) {
-        if self.gfx.is_some() {
-            return;
-        }
-        let Some(attrs) = self.attrs.take() else {
-            return;
-        };
-        let window = match el.create_window(attrs) {
-            Ok(w) => Arc::new(w),
-            Err(e) => {
-                println!("GPU-FAILED stage=window kind=create_window detail={e:?}");
-                self.error = true;
-                el.exit();
-                return;
-            }
-        };
+impl MenuApp {
+    pub(super) fn attach_window(&mut self, window: Arc<Window>, el: &ActiveEventLoop) {
         match WindowGfx::new(window, "menuflow-device") {
             Ok(mut gfx) => {
                 let init = gfx.window.inner_size();
@@ -51,6 +37,27 @@ impl ApplicationHandler for MenuApp {
                 el.exit();
             }
         }
+    }
+}
+
+impl ApplicationHandler for MenuApp {
+    fn resumed(&mut self, el: &ActiveEventLoop) {
+        if self.gfx.is_some() {
+            return;
+        }
+        let Some(attrs) = self.attrs.take() else {
+            return;
+        };
+        let window = match el.create_window(attrs) {
+            Ok(w) => Arc::new(w),
+            Err(e) => {
+                println!("GPU-FAILED stage=window kind=create_window detail={e:?}");
+                self.error = true;
+                el.exit();
+                return;
+            }
+        };
+        self.attach_window(window, el);
     }
 
     fn suspended(&mut self, _el: &ActiveEventLoop) {}

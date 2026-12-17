@@ -24,18 +24,18 @@ use war3::render::world_scene::{
 use war3::render::AtlasGlyphProvider;
 use war3::render::{
     upload_rgba8_mips, wgpu, Frame3d, ModelSlot, RenderFrame, TerrainLayer, CLEAR_COLOR,
-    WINDOW_TITLE,
 };
 use war3::world_entry::ChainPhase;
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::event_loop::ActiveEventLoop;
 use winit::window::{Fullscreen, Window, WindowAttributes};
 
 use super::cli::Args;
 use super::client_host::ClientHost;
 use super::frame_run::{finish_run, push_frame_audited, HudTextureCache, Tally};
 use super::game_camera;
+use super::match_menu::{Exit as MenuExit, MatchMenu};
 use super::session_hud::{self, HudSessionLink, ResourceProjection};
 use super::terrain::{
     build_geoset_gpu, build_water_gpu, GeosetFaceCpu, SplatStripFace, WaterFaceCpu,
@@ -168,6 +168,7 @@ pub(super) struct ClientApp {
     fail: Option<String>,
     /// 输入采集环（P1 客户端窗口输入面：winit 事件→帧间 FIFO→逐帧 drain）。
     input: WinitInputHost,
+    match_menu: MatchMenu,
     /// 帧时激活门读数（E-0094④；blocked=无 glue 焦点面的诚实读数）。
     gate: ActivateGate,
     /// 全屏模式匹配五值（Some=E-0139 选择器命中全屏；None=窗口化支）。
@@ -338,6 +339,7 @@ impl ClientApp {
             adapter_label: "none".to_string(),
             fail: None,
             input: WinitInputHost::new(),
+            match_menu: MatchMenu::default(),
             gate,
             mode_prefs,
             timer_clock: args.timer_clock,
@@ -358,6 +360,14 @@ impl ClientApp {
             hud_row_selector,
             l10n_domains,
         }
+    }
+
+    pub(super) fn should_return_to_menu(&self) -> bool {
+        self.match_menu.exit == Some(MenuExit::Match)
+    }
+
+    pub(super) fn window_handle(&self) -> Option<Arc<Window>> {
+        self.gfx.as_ref().map(|gfx| Arc::clone(&gfx.window))
     }
 
     fn fail(&mut self, event_loop: &ActiveEventLoop, why: String) {
@@ -423,6 +433,7 @@ impl ClientApp {
         // station_texts／FPS 站显式源）在 cache.refresh 之后走 `link.emit`
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
+        let menu = self.match_menu.view(&self.hud);
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
         let (mut list, stats, domain, stations_out) = {
             let domain: ResourceProjection = session_hud::domain_snapshot(
@@ -449,7 +460,7 @@ impl ClientApp {
                 println!("{line}");
                 self.last_wiring = Some(line);
             }
-            let (list, stats) = self.hud.first_frame();
+            let (list, stats) = self.hud.first_frame_with_menu(menu);
             // 站面全链（HUD-EMIT-W2 R344 建立；HUD-EMIT-W3 R350 源侧接线）：
             // Env＝L10n 双表文案闭包＋阈值表两源＝地图 Misc 覆盖档
             // `UpkeepUsage`（CMiscCustom war3map 域承载——源 A，源 B=
@@ -662,6 +673,10 @@ impl ClientApp {
             // 链承载已滤）——文本/纹理下标同表（挂载域含 tip 语料路径）。
             if let Some(t) = emission.tip.as_ref() {
                 list.quads.extend(t.quads.iter().cloned());
+            }
+            if let (Some(menu), Some(strings)) = (menu, &self.l10n) {
+                list.quads
+                    .extend(self.hud.esc_menu_text(menu, &provider, strings));
             }
             self.atlas_gpu
                 .sync(&gfx.device, &gfx.queue, &atlas.borrow());
@@ -1044,6 +1059,21 @@ impl ApplicationHandler for ClientApp {
         if !own {
             return;
         }
+        let size = self.gfx.as_ref().unwrap().window.inner_size();
+        if self
+            .match_menu
+            .on_event(&self.hud, &event, [size.width, size.height])
+        {
+            match self.match_menu.exit {
+                Some(MenuExit::Program) => {
+                    self.tally.exit_reason = "exit-program";
+                    event_loop.exit();
+                }
+                Some(MenuExit::Match) => self.tally.exit_reason = "quit-match",
+                None => {}
+            }
+            return;
+        }
         // 输入采集（P1 客户端窗口输入面，E-0174 归属窗收口）：键盘/鼠标/
         // 滚轮/焦点/关闭先入帧间采集环，帧时一次排空喂 FrameDriver 步①；
         // 未证族（鼠标命令面/ESC 键码域等）=结构化注记零伪造命令。
@@ -1143,31 +1173,6 @@ pub(super) fn finish_windowed(app: &mut ClientApp, started: Instant) -> i32 {
         started,
         app.local_slot,
     )
-}
-
-/// 窗口化对局（**独占事件循环支**＝`--map` 直进窗口模式：本进程不经在窗菜单
-/// 相位，事件循环在此唯一一次创建）。经菜单托管交接的在窗链路不走本函数
-/// ——见 `phase.rs`（DOTA-START-W 2026-12-12，菜单台账 R202）。
-pub(super) fn run_windowed(launch: WorldLaunch, args: &Args, started: Instant) -> i32 {
-    print_windowed_mode(args, launch.mode_prefs.as_ref());
-    let event_loop = match EventLoop::builder().build() {
-        Ok(el) => el,
-        Err(e) => {
-            println!("GPU-FAILED stage=event-loop kind={e:?}");
-            return EXIT_GPU;
-        }
-    };
-    event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = client_app(
-        launch,
-        args,
-        WindowSource::Create(Window::default_attributes().with_title(WINDOW_TITLE)),
-    );
-    if let Err(e) = event_loop.run_app(&mut app) {
-        println!("GPU-FAILED stage=run_app kind={e:?}");
-        return EXIT_GPU;
-    }
-    finish_windowed(&mut app, started)
 }
 
 #[cfg(test)]

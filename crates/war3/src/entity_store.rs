@@ -136,6 +136,7 @@ const PLACEMENT_DOMAIN_NAMES: [&str; 4] = [
 /// 实体仓（模板池+实例表+对象索引）。
 #[derive(Debug, Default, Clone)]
 pub struct EntityStore {
+    id_base: u32,
     templates: Vec<EntityTemplate>,
     /// 模板去重键（对象 id×字段签名）。
     template_index: HashMap<([u8; 4], Box<[u32]>), TemplateId>,
@@ -147,6 +148,19 @@ impl EntityStore {
     /// 空仓。
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 脚本单位与地图预放置实例共用场景和选集，须使用不相交的产品 ID。
+    pub(crate) fn for_script_units() -> Self {
+        Self {
+            id_base: 1 << 31,
+            ..Self::default()
+        }
+    }
+
+    fn index_of(&self, id: EntityId) -> Option<usize> {
+        let index = id.get().checked_sub(self.id_base)? as usize;
+        (index < self.instances.len()).then_some(index)
     }
 
     /// 物化一个实体（两段门→模板解析/复用→实例登记；w3u 路径）。
@@ -341,7 +355,11 @@ impl EntityStore {
             .into_boxed_slice();
 
         // 实例登记（ID 单调分配；对象索引同步）。
-        let entity_id = EntityId::new(self.instances.len() as u32);
+        assert!(
+            self.instances.len() < (1 << 31),
+            "entity ID range exhausted"
+        );
+        let entity_id = EntityId::new(self.id_base + self.instances.len() as u32);
         self.instances.push(EntityInstance {
             entity_id,
             obj_id: obj,
@@ -355,7 +373,7 @@ impl EntityStore {
 
     /// ID 直查（稳定锚；未分配/越界 None）。
     pub fn entity(&self, id: EntityId) -> Option<&EntityInstance> {
-        self.instances.get(id.get() as usize)
+        self.instances.get(self.index_of(id)?)
     }
 
     /// 全量迭代（登记序）。
@@ -590,7 +608,7 @@ impl EntityStateLayer {
         ts_ms: i32,
     ) -> Option<FlatIdObservation> {
         let seq_next = self.seq.wrapping_add(1);
-        let st = self.states.get_mut(id.get() as usize)?;
+        let st = self.states.get_mut(self.store.index_of(id)?)?;
         self.seq = seq_next;
         st.engine_flat_id = Some(flat_id);
         st.audit.origin = StateOrigin::HostObservation;
@@ -624,7 +642,7 @@ impl EntityStateLayer {
 
     /// ID 直查快照（未分配/越界 None）。
     pub fn state(&self, id: EntityId) -> Option<&EntityStateSnapshot> {
-        self.states.get(id.get() as usize)
+        self.states.get(self.store.index_of(id)?)
     }
 
     /// 层 tick 计数（装配期=0；每 [`Self::on_game_tick`] +1）。

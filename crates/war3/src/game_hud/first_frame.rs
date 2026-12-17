@@ -25,6 +25,13 @@ impl HudRuntime {
     /// 布局轨提交值=发射根矩形四分量（`ResourceBarFrame` 消费 E-0333 C-EV10-5
     /// `0x6f34_ac85` 右上角锚 2↔2 矩形，其余首帧成员沿整屏 `host`）。
     pub fn first_frame(&mut self) -> (DrawList, FirstFrameStats) {
+        self.first_frame_with_menu(None)
+    }
+
+    pub fn first_frame_with_menu(
+        &mut self,
+        menu: Option<esc_menu::MenuView>,
+    ) -> (DrawList, FirstFrameStats) {
         let host = LayoutRect {
             c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
         };
@@ -122,6 +129,9 @@ impl HudRuntime {
                     }
                 }
             }
+        }
+        if let Some(menu) = menu.filter(|_| self.ui_built) {
+            self.append_esc_menu(&mut list, host, scale, menu);
         }
         // 纹理在场核验：链四档直查 → 未中者经裸名解析域回落（E-0183①：
         // FDF 裸名→war3skins.txt 键→皮肤值路径→变体逐个在档检查；域门=

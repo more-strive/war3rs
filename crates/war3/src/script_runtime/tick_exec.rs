@@ -783,7 +783,7 @@ impl TickExecCore {
             units: BTreeMap::new(),
             tournament_unit_stats: BTreeMap::new(),
             next_unit_handle: UNIT_HANDLE_BASE,
-            world_store: crate::entity_store::EntityStore::new(),
+            world_store: crate::entity_store::EntityStore::for_script_units(),
             unit_entity: BTreeMap::new(),
             unit_position_source: None,
             float_game_states: BTreeMap::new(),

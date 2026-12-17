@@ -279,15 +279,7 @@ impl WorldAssemblyStepper {
         let from_menu_play = play_handoff.is_some();
         let session = match match play_handoff {
             Some(handoff) => {
-                // DotA and other protected maps may omit map-local war3map.j and
-                // war3map.w3e. The menu handoff loader only needs the map metadata
-                // gate here. Script bootstrap and world data handle their own
-                // optional resource paths after the session is established.
-                const MENU_PLAY_BASE_FILES: &[&str] = &["war3map.w3i"];
-                let policy = LoadPolicy {
-                    base_files: MENU_PLAY_BASE_FILES,
-                };
-                LoadSession::from_play_request(handoff.request, policy).run()
+                LoadSession::from_play_request(handoff.request, LoadPolicy::MENU_PLAY).run()
             }
             None => LoadSession::new(&map, LoadPolicy::default()).run(),
         } {
@@ -656,12 +648,22 @@ impl WorldAssemblyStepper {
         //     同一生效链）。模型装载失败=审计软记录（不白垫不冒充）；脚本单位
         //     面=帧循环内差分更新（run_* 路径）。
         let world_scene = scene_domains.and_then(|(db, families)| {
-        let prelude = driver.chain_mut().assemble_prelude(&db, &families);
         let table = DestructableModelTable::from_band(families.destructable_band());
         let doodad_table = DoodadModelTable::from_band(families.doodad_band());
         // 单位模型源=UnitObjDb UnitUI 带（E-0281 e0"file"）；地形 z=装配期
         // terrain_face 结构层物化（v≥11 原点双 float——E-0249 面②）。
-        let unit_table = db.unitui_band().map(UnitModelTable::from_band);
+        let map_path = driver.chain().session().saved_game().map_or(self.map.as_str(), |save| {
+            save.install.map_path_installed.as_str()
+        });
+        let unitui = match db.unitui_for_map(Path::new(map_path)) {
+            Ok(band) => band,
+            Err(e) => {
+                println!("SCENE-ENTITIES-FAILED stage=map-unitui reason={e} fallback=HUD-only");
+                return None;
+            }
+        };
+        let unit_table = unitui.as_deref().map(UnitModelTable::from_band);
+        let prelude = driver.chain_mut().assemble_prelude(&db, &families);
         let terrain_z = terrain_face
             .as_ref()
             .and_then(|t| war3::render::world_scene::TerrainZModel::from_terrain_data(&t.data));
@@ -951,5 +953,89 @@ pub(super) fn launch_world(
             WorldAssemblyStep::InProgress { .. } => {}
             WorldAssemblyStep::Ready(launch) => return Ok(launch),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use war3::game_session::{PlayRequest, PLAY_REQUEST_GATE_BIT};
+    use war3::loader::installroot::sha256_file;
+    use war3::menuflow::PlayHandoff;
+
+    use super::*;
+
+    #[test]
+    fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
+        let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+        let root = corpus.join("WarcraftIIIFrozenThrone");
+        let map = corpus.join("DotA v6.83d.w3x");
+        if let Some(missing) = install_root_missing(&root)
+            .or_else(|| (!map.is_file()).then(|| map.display().to_string()))
+        {
+            assert!(
+                std::env::var_os("WAR3_REQUIRE_DOTA_CORPUS").as_deref()
+                    != Some(std::ffi::OsStr::new("1")),
+                "missing DotA corpus: {}",
+                missing
+            );
+            eprintln!("skip-with-reason: missing {missing}");
+            return;
+        }
+        let map_hash = sha256_file(&map).unwrap();
+        assert_eq!(
+            map_hash,
+            "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
+        );
+        let handoff = PlayHandoff {
+            request: PlayRequest {
+                map_path: map.clone(),
+                flags: PLAY_REQUEST_GATE_BIT,
+                game_type_flags: 0,
+            },
+            adv_flags: 0,
+        };
+        let mut launch = launch_world(
+            &Args::default(),
+            &root,
+            map.to_str().unwrap(),
+            Some(handoff),
+            true,
+        )
+        .unwrap_or_else(|code| panic!("DotA menu Play failed with exit code {code}"));
+        let snapshot = launch.driver.chain().world_state();
+        let camera = launch.driver.chain().camera_state().unwrap();
+        assert_eq!(camera.target_position()[..2], [-6990.0, 6840.0]);
+        let m = super::super::game_camera::from_state(camera, 800.0, 600.0).view_proj;
+        let mut scene = launch.world_scene.expect("world scene");
+        scene.update_script_units(&snapshot.script_units, |path| {
+            launch.hud.read_texture_bytes(path)
+        });
+        let mut positions: Vec<_> = scene
+            .draws()
+            .filter_map(|(model, transform)| {
+                let path = &scene.models()[model].path;
+                path.eq_ignore_ascii_case(r"buildings\other\Tavern\Tavern.mdx")
+                    .then(|| {
+                        let [x, y, z] = transform.translation;
+                        let clip = [0, 1, 2, 3]
+                            .map(|i| m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12]);
+                        let [cx, cy, cz, w] = clip;
+                        assert!(
+                            w > 0.0 && cx.abs() <= w && cy.abs() <= w && 0.0 <= cz && cz <= w,
+                            "tavern origin {x},{y},{z} outside opening frustum: {clip:?}"
+                        );
+                        [x as i32, y as i32]
+                    })
+            })
+            .collect();
+        positions.sort_unstable();
+        let expected: Vec<_> = [-7360, -7168, -6848, -6656]
+            .into_iter()
+            .flat_map(|x| [6464, 6784, 7104].map(|y| [x, y]))
+            .collect();
+        assert_eq!(
+            positions, expected,
+            "E-0323 OPENING-A B, actual drawable tavern placements"
+        );
     }
 }

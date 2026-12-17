@@ -197,6 +197,8 @@ pub mod aunp_factory;
 /// 2026-12-14——vt 30 dword 全表钉＋绑定/解绑/清帧逐句门序）。
 pub mod cmdbar_bind;
 pub mod cmdbar_icon;
+/// 载货占用界面 COccupUI/COccupGrid 纯核（E-0264 增补八/九/十；COCCUP-W 消费，2026-12-16——slot28 六门与钳制锚定＋COccupGrid 点亮/增容几何＋载货实例两算法＋'Adro' 落点规则）。
+pub mod coccup;
 /// fdf 帧名工厂注册/查找/实例化链＋资源栏矩形缺省面（增补（HUD-EV7）
 /// 契约 G3；HUD-W8 消费，2026-12-08——双表精化＋屏上锚负结论承载）。
 pub mod frame_chain;
@@ -206,17 +208,15 @@ pub mod frame_slot14;
 /// 深体 FUN_6f3655d0 结构面（增补（HUD-EV7）契约 G4；HUD-W8 消费，
 /// 2026-12-08——七表惰初始化＋网格查询族＋四路派发＋结果 {1,2,3}）。
 pub mod panel_ctrl;
+pub mod simple_button;
 /// CSimpleStatusBar ctor 常量与 COccupUI 池归属（E-0264 增补六面 D；R340
 /// 消费，2026-12-14——100.0f/50.0f 位型钉＋池归属定谳登记面）。
 pub mod statusbar;
-/// 载货占用界面 COccupUI/COccupGrid 纯核（E-0264 增补八/九/十；COCCUP-W 消费，2026-12-16——slot28 六门与钳制锚定＋COccupGrid 点亮/增容几何＋载货实例两算法＋'Adro' 落点规则）。
-pub mod coccup;
-pub mod simple_button;
+/// tip 提示域链（E-0333 增补（HUD-TIP-EV63）契约 ①；HUD-TIP-W 消费，2026-12-14——getter 子生/普通惰取/离开面/getter 分支/war3skins 语料表）。
+pub mod tip_chain;
 /// UpperButtonBar 构造带＋显帧原语＋按钮路由（E-0209 增补面 C；R340 消费，
 /// 2026-12-14——双表钉＋域帧槽切换器逐句＋case 表）。
 pub mod upper_buttonbar;
-/// tip 提示域链（E-0333 增补（HUD-TIP-EV63）契约 ①；HUD-TIP-W 消费，2026-12-14——getter 子生/普通惰取/离开面/getter 分支/war3skins 语料表）。
-pub mod tip_chain;
 
 pub use context::*;
 pub use data::*;
@@ -318,6 +318,7 @@ pub struct HudRuntime {
     arena: FrameArena,
     hud_root: FrameId,
     bindings: Vec<HudFrameBinding>,
+    esc_backdrop: Option<(crate::fdf::tree::FrameTree, FrameId)>,
     report: HudBindReport,
     /// simple 族布局轨运行时（刀E 模型承载：19 名布局域登记+发射成员
     /// 提交；仲裁件②裁定「消费」）。
@@ -345,6 +346,7 @@ pub struct HudRuntime {
 
 // ── 子模块注记：HudRuntime 的绑定族、对局结果对话框族与首帧装配以分文件 impl 承载；资源链常量、结构体、访问器、槽3 桥与自由辅助函数留根 ──
 mod bind;
+pub mod esc_menu;
 pub mod first_frame;
 mod result_dialog;
 

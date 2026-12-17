@@ -249,6 +249,21 @@ impl HudRuntime {
             }
         }
 
+        // CEscMenu builds the backdrop separately from the 39-frame HUD table (E-0167④).
+        let esc_backdrop = compiler
+            .build("EscMenuBackdrop", &dfa, &faces)
+            .ok()
+            .map(|tree| {
+                let wrapper = DefNode {
+                    fdf_kind: None,
+                    name: None,
+                    children: vec![def_node_from_tree(&tree, tree.root())],
+                    tree_id: None,
+                };
+                let frames = arena.attach_defs(hud_root, &wrapper);
+                let frame = *frames.last().expect("EscMenuBackdrop root");
+                (tree, frame)
+            });
         let snapshot = session.hud_snapshot();
         let ui_built = session.lifecycle().ui_built();
         let mut rt = HudRuntime {
@@ -258,6 +273,7 @@ impl HudRuntime {
             arena,
             hud_root,
             bindings,
+            esc_backdrop,
             report,
             slot3_layout,
             slot3_events,

@@ -292,7 +292,7 @@ impl EntityStateLayer {
         let seq = self.seq.wrapping_add(1);
         self.seq = seq;
         if let Some(id) = entity {
-            if let Some(st) = self.battle.get_mut(id.get() as usize) {
+            if let Some(st) = self.battle_slot_mut(id) {
                 st.last_battle_seq = seq;
             }
         }
@@ -302,7 +302,11 @@ impl EntityStateLayer {
 
     /// 战斗槽位借用（id 越界=None）。
     fn battle_slot(&self, id: EntityId) -> Option<&BattleUnitState> {
-        self.battle.get(id.get() as usize)
+        self.battle.get(self.store.index_of(id)?)
+    }
+
+    fn battle_slot_mut(&mut self, id: EntityId) -> Option<&mut BattleUnitState> {
+        self.battle.get_mut(self.store.index_of(id)?)
     }
 
     /// 逐实体战斗状态（登记序；与仓实例同序）。
@@ -353,7 +357,7 @@ impl EntityStateLayer {
         life: f32,
         life_max: Option<f32>,
     ) -> Result<(), BattleReject> {
-        let Some(st) = self.battle.get_mut(id.get() as usize) else {
+        let Some(st) = self.battle_slot_mut(id) else {
             let r = BattleReject::UnknownEntity { id };
             self.battle_journal_push(
                 None,
@@ -408,7 +412,7 @@ impl EntityStateLayer {
         id: EntityId,
         value: f32,
     ) -> Result<LifeSetFace, BattleReject> {
-        let Some(st) = self.battle.get_mut(id.get() as usize) else {
+        let Some(st) = self.battle_slot_mut(id) else {
             let r = BattleReject::UnknownEntity { id };
             self.battle_journal_push(
                 None,
@@ -568,7 +572,7 @@ impl EntityStateLayer {
         id: EntityId,
         source: Option<EntityId>,
     ) -> Result<EntityId, BattleReject> {
-        let Some(st) = self.battle.get_mut(id.get() as usize) else {
+        let Some(st) = self.battle_slot_mut(id) else {
             let r = BattleReject::UnknownEntity { id };
             self.battle_journal_push(
                 None,
@@ -600,7 +604,7 @@ impl EntityStateLayer {
 
     /// RemoveUnit 面（显式移除；Alive/Dead 均可入 Removed；Removed 再移除=拒绝）。
     pub fn battle_remove(&mut self, id: EntityId) -> Result<EntityId, BattleReject> {
-        let Some(st) = self.battle.get_mut(id.get() as usize) else {
+        let Some(st) = self.battle_slot_mut(id) else {
             let r = BattleReject::UnknownEntity { id };
             self.battle_journal_push(
                 None,

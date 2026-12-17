@@ -101,8 +101,7 @@ use war3::script_runtime::ScriptSource;
 use self::cli::{parse_args, parse_input_script, Args};
 use self::client_host::ClientHost;
 use self::headless::run_headless;
-use self::phase::run_windowed_menu;
-use self::windowed::run_windowed;
+use self::phase::{run_windowed_menu, run_windowed_world};
 use self::world_build::{launch_world, WorldLaunch};
 
 mod cli;
@@ -110,6 +109,7 @@ mod client_host;
 mod frame_run;
 mod game_camera;
 mod headless;
+mod match_menu;
 mod phase;
 mod script_bootstrap;
 mod session_hud;
@@ -498,7 +498,7 @@ fn run_headless_menu(args: &Args) -> Result<war3::menuflow::PlayHandoff, i32> {
 
 /// 世界帧循环入口（世界装配成功后）：无头＝固定节拍 driver；窗口化＝独占
 /// 事件循环支（`--map` 直进——经在窗菜单相位交接的链路不走此处，见 `phase.rs`）。
-fn enter_frame_loop(launch: WorldLaunch, args: &Args, started: Instant) -> i32 {
+fn enter_frame_loop(launch: WorldLaunch, args: Args, root: PathBuf, started: Instant) -> i32 {
     if args.headless {
         let WorldLaunch {
             driver,
@@ -526,13 +526,13 @@ fn enter_frame_loop(launch: WorldLaunch, args: &Args, started: Instant) -> i32 {
             splat_face,
             water_face,
             world_scene,
-            args,
+            &args,
             input_schedule,
             gate,
             started,
         )
     } else {
-        run_windowed(launch, args, started)
+        run_windowed_world(launch, args, root, started)
     }
 }
 
@@ -562,7 +562,7 @@ fn real_main() -> i32 {
     match args.map.clone() {
         // `--map` 在场 → 对局相位（下文世界入口链，行为不变）。
         Some(map) => match launch_world(&args, &root, &map, None, false) {
-            Ok(launch) => enter_frame_loop(launch, &args, started),
+            Ok(launch) => enter_frame_loop(launch, args, root, started),
             Err(code) => code,
         },
         None if !args.headless => run_windowed_menu(args, root, started),
@@ -574,7 +574,7 @@ fn real_main() -> i32 {
             let map = resolve_handoff(&root, &mut handoff);
             print_menu_play_handoff(&map, &handoff);
             match launch_world(&args, &root, &map, Some(handoff), false) {
-                Ok(launch) => enter_frame_loop(launch, &args, started),
+                Ok(launch) => enter_frame_loop(launch, args, root, started),
                 Err(code) => code,
             }
         }

@@ -53,6 +53,7 @@ enum Phase {
 /// 相位壳应用（`run_app` 的唯一 `ApplicationHandler`）。
 struct PhaseApp {
     phase: Phase,
+    suspended_menu: Option<MenuWindowPhase>,
     args: Args,
     root: PathBuf,
     started: Instant,
@@ -73,9 +74,10 @@ struct PhaseApp {
 }
 
 impl PhaseApp {
-    fn new(menu: MenuWindowPhase, args: Args, root: PathBuf, started: Instant) -> Self {
+    fn new(phase: Phase, args: Args, root: PathBuf, started: Instant) -> Self {
         Self {
-            phase: Phase::Menu(menu),
+            phase,
+            suspended_menu: None,
             args,
             root,
             started,
@@ -187,7 +189,48 @@ impl PhaseApp {
             println!("PHASE-HANDOFF menu->world (同一事件循环同一窗口；E-0012/E-0139 同窗同模式)");
             // 世界窗口 GFX 就绪（surface/device/configure；全屏支同原入口）。
             ApplicationHandler::resumed(&mut app, el);
-            self.phase = Phase::World(app);
+            if let Phase::Menu(menu) = std::mem::replace(&mut self.phase, Phase::World(app)) {
+                self.suspended_menu = Some(menu);
+            }
+        }
+    }
+
+    fn advance_world(&mut self, el: &ActiveEventLoop) {
+        let Phase::World(world) = &mut self.phase else {
+            return;
+        };
+        if !world.should_return_to_menu() {
+            return;
+        }
+        let Some(window) = world.window_handle() else {
+            return;
+        };
+        let code = finish_windowed(world, self.started);
+        if code != 0 {
+            self.launch_failed = Some(code);
+            el.exit();
+            return;
+        }
+        let menu = match self.suspended_menu.take() {
+            Some(menu) => menu,
+            None => match war3::menuflow::assemble_window_phase(&menu_config(&self.args)) {
+                Ok(menu) => menu,
+                Err(code) => {
+                    self.launch_failed = Some(code);
+                    el.exit();
+                    return;
+                }
+            },
+        };
+        self.handoff_taken = false;
+        self.assembly_started = None;
+        self.last_step_frame = 0;
+        self.full_ready_frame = None;
+        self.started = Instant::now();
+        drop(std::mem::replace(&mut self.phase, Phase::Menu(menu)));
+        if let Phase::Menu(menu) = &mut self.phase {
+            println!("PHASE-HANDOFF world->score (same window and event loop)");
+            menu.show_match_score(window, el);
         }
     }
 
@@ -249,7 +292,10 @@ impl ApplicationHandler for PhaseApp {
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
         // 关窗、预算耗尽或 GPU 失败已请求退出时，不再装配下一阶段或创建新设备。
         if !el.exiting() {
-            self.advance_menu(el);
+            match self.phase {
+                Phase::Menu(_) => self.advance_menu(el),
+                Phase::World(_) => self.advance_world(el),
+            }
         }
     }
 
@@ -269,6 +315,21 @@ pub(super) fn run_windowed_menu(args: Args, root: PathBuf, started: Instant) -> 
         Ok(m) => m,
         Err(code) => return code,
     };
+    run_phase(PhaseApp::new(Phase::Menu(menu), args, root, started))
+}
+
+pub(super) fn run_windowed_world(
+    launch: WorldLaunch,
+    args: Args,
+    root: PathBuf,
+    started: Instant,
+) -> i32 {
+    print_windowed_mode(&args, launch.mode_prefs.as_ref());
+    let world = client_app(launch, &args, phase_window_source(None));
+    run_phase(PhaseApp::new(Phase::World(world), args, root, started))
+}
+
+fn run_phase(mut app: PhaseApp) -> i32 {
     let event_loop = match EventLoop::builder().build() {
         Ok(el) => el,
         Err(e) => {
@@ -277,7 +338,6 @@ pub(super) fn run_windowed_menu(args: Args, root: PathBuf, started: Instant) -> 
         }
     };
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = PhaseApp::new(menu, args, root, started);
     if let Err(e) = event_loop.run_app(&mut app) {
         println!("GPU-FAILED stage=run_app kind={e:?}");
         return EXIT_GPU;

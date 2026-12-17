@@ -296,7 +296,7 @@ impl OwnedCell {
 pub struct StdBand {
     /// 档基名（选择器语义=基名+".slk"；E-0229 §①）。
     pub base: String,
-    /// 胜出档（EFFECTIVE_CHAIN 下标）。
+    /// 胜出档（EFFECTIVE_CHAIN 下标，或 [`MAP_BAND_WINNER`]）。
     pub winner: usize,
     /// 列哈希表：列名→列号（行 0 'S' 格；HDBFIELD 寻址语义）。稀疏表头
     /// （UnitBalance X6 空洞等）只收在档名。
@@ -306,6 +306,9 @@ pub struct StdBand {
     /// 单元格矩阵 [row][col]（None=未写格）。
     cells: Vec<Vec<Option<OwnedCell>>>,
 }
+
+/// 胜出档为当前地图的嵌套 MPQ（E-0098/E-0130），不属于安装档索引。
+const MAP_BAND_WINNER: usize = EFFECTIVE_CHAIN.len();
 
 impl StdBand {
     /// 从档字节装载（解析=slk::parse_slk 状态机；索引=行 0 列名+列 0 行键）。
@@ -803,6 +806,22 @@ impl UnitObjDb {
     /// 单位模型源消费入口；2026-11-18 世界场景渲染纵深窗刀2）。
     pub fn unitui_band(&self) -> Option<&StdBand> {
         self.bands.get("UnitUI")
+    }
+
+    /// 解析当前地图覆盖的 UnitUI，缺成员时使用安装档（E-0323 OPENING-A B）。
+    pub fn unitui_for_map(
+        &self,
+        map: &Path,
+    ) -> std::io::Result<Option<std::borrow::Cow<'_, StdBand>>> {
+        let mut archive = crate::mapload::MapArchive::open(map)?;
+        const MEMBER: &[u8] = b"Units\\UnitUI.slk";
+        if !archive.contains(MEMBER) {
+            return Ok(self.unitui_band().map(std::borrow::Cow::Borrowed));
+        }
+        let bytes = archive.read(MEMBER)?;
+        StdBand::load(r"Units\UnitUI", MAP_BAND_WINNER, &bytes)
+            .map(|band| Some(std::borrow::Cow::Owned(band)))
+            .map_err(|e| std::io::Error::other(format!("map Units\\UnitUI.slk: {e}")))
     }
 
     /// 五带全缺判定（FUN_6f64e810 查行族 miss 口径的带级镜像）。

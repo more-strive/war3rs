@@ -57,6 +57,22 @@ impl MenuRuntime {
             .iter()
             .any(|e| matches!(e, ActionEvent::ScreenSwitched { .. }));
 
+        // E-0126 ScoreScreenOkButton case 0xd reaches FUN_6f2e2790 (E-0177 return to glue).
+        if batch_cur == Some(crate::glue::ingame::screen::SCORE_SCREEN as u8)
+            && self.rt.mgr.log[mgr_since..].iter().any(|event| {
+                matches!(
+                    event,
+                    ScreenEvent::Ext(ExtEvent::ExitSentinelWritten { screen: 12, .. })
+                )
+            })
+        {
+            self.switch_with_audio(
+                crate::glue::ingame::screen::MAIN_MENU as u8,
+                "match-score-exit",
+            );
+            switched = true;
+        }
+
         // E-0323 C1：MainMenu case 0x03 本地 `'TCPN'` 挂接成功（FUN_6f840080('TCPN')==1）→
         // 自动投递 0x40090064 kind=1 → MainMenu case 0x1c → DelayedWrite(2, 8) → 切屏 8 LMJoin。
         if self.rt.log[since..]

@@ -114,6 +114,30 @@ impl MenuWindowPhase {
         self.app.release_gfx()
     }
 
+    /// E-0177 `FUN_6f391f50`: return from the world to ScoreScreen on the same window.
+    pub fn show_match_score(&mut self, window: Arc<Window>, el: &ActiveEventLoop) {
+        self.app.handoff_hold = false;
+        self.app.world_ready = false;
+        self.app.loading_frames_presented = 0;
+        self.app.loading_hold = Default::default();
+        self.app.last_hold_step = None;
+        self.app.mods = Default::default();
+        self.app.started = None;
+        self.app.presented = 0;
+        self.app.fps_report = None;
+        self.summary_printed = false;
+        self.app.menu.lan_net.stop();
+        let mgr = &mut self.app.menu.rt.mgr;
+        if mgr.global_request == Some(crate::glue::cases::GAME_MODE_SENTINEL_IDLE) {
+            mgr.write_global_request(crate::glue::ingame::screen::MAIN_MENU);
+        }
+        self.app.menu.switch_with_audio(
+            crate::glue::ingame::screen::SCORE_SCREEN as u8,
+            "match-score",
+        );
+        self.app.attach_window(window, el);
+    }
+
     /// 菜单相位退出码（事件循环因关窗/退出链/预算/GPU 失败结束、且未发生交接
     /// 时）。汇总行与 `MENU-EXIT outcome=code` 在此补打——与
     /// [`super::run_windowed`] 循环退出后的输出面逐行等价（GPU 失败只出汇总行

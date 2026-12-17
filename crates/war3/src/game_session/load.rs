@@ -19,6 +19,14 @@ pub struct LoadPolicy {
     pub base_files: &'static [&'static str],
 }
 
+impl LoadPolicy {
+    /// Menu Play loads the terrain in the session before world startup (E-0250 C11/C22).
+    /// The client bootstraps the map script separately through the effective archive chain.
+    pub const MENU_PLAY: Self = Self {
+        base_files: &["war3map.w3i", "war3map.w3e"],
+    };
+}
+
 impl Default for LoadPolicy {
     fn default() -> Self {
         LoadPolicy {
