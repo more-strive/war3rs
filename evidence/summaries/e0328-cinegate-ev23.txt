@@ -1,0 +1,8 @@
+E-0328 R503 DOTA-CINEGATE-EV23（R502 沿留②闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f6a1170 extent 补钉＝[0x6f6a1170,0x6f6a11b8) 72B/30 ret 4＝55 8b ec 标准序言（无 SEH 无 cookie）＋尾后 8B 0xCC 填充＝extent 干净闭＝thiscall（ecx 参对象＋栈参 [ebp+8]）。
+E2 own-body 语义链＝CWar3Image vt slot14 专有覆写体（e0213「slot14（模型装配/参数同步体·set 族 0x6f04e0xx·与 slot15 对偶）」家族形实例）：0x6f6a117c call FUN_6f0390d0（CAgent slot14 基体·重销毁带·e0213/e0178 既档·ecx 原值传递＝基类调用形）→vt+0x50 环体恰 1 次＝mov eax,[edi]＋push 0x400/esi/ebx＋call [eax+0x50]（esi=0xd0000 单次 0x400·静态靶 vt+0x50 slot20=0x6f039300＝CAgent slot20 注册/注销带基体·e0178 row20 既档·与 slot15 vt+0x54 对偶偏移 −4）→FUN_6f186330（CSpriteUber 存档序列化/设侧·e0213/e0279 既档·ecx=&[edi+0x28]/edx=ebx·与 slot15 FUN_6f185d80 反序列化/装侧对偶·同容器）→FUN_6f04e110(ecx=ebx,push [edi+0x24])＝set 族 dword 写出 [edi+0x24] 值（e0213 既档·尾 ret 4 自弹＝pop edi 实为寄存器恢复 ABI 机械闭合·与 slot15 FUN_6f04d490 读入 [edi+0x24] 成读/写对偶域）→pop×4 ret 4。
+E3 caller 谱＝FUN_6f6a1170 E8 恰 11 八带散布 {0x6f22908b/0x6f410ef9/0x6f410f20/0x6f4cd74b/0x6f4cd77b/0x6f50533b/0x6f50538b/0x6f62b50b/0x6f635c7b/0x6f6b85bc/0x6f6b878c}·E9 恰 0·imm32 恰 0＝宿主归容恰 11 {0x6f229080/0x6f410ef0/0x6f410f10/0x6f4cd740/0x6f4cd770/0x6f505330/0x6f505380/0x6f62b500/0x6f635c70/0x6f6b85b0/0x6f6b8780}（全零在档新钉·own-body 沿留按需）。
+E4 vt 落位谱＝全文件 dword 0x6f6a1170 恰 1 处＝.rdata＝唯一 vt 表基 0x6f970694（CWar3Image）+0x38＝slot14＝**CWar3Image 专有覆写体**；对偶对照＝slot21 基体 0x6f038da0 落位恰 1077 表（R501 复验）＝slot14 专有 1 表 vs slot21 广域共享 1077 表强对照。
+J 既档 join＝e0213 slot14 家族形＋FUN_6f186330 序列化/设侧＋FUN_6f0390d0 基体＋FUN_6f04e110 set 族＋e0178 row14＋e0279 序列化/反序列化对＋e0328 R499「slot14=0x6f6a1170 对偶」既钉＋台账 R502 移交②＝语义面＝CWar3Image 模型保存方向：基体重销毁带→slot20 注册/注销带单次 0x400 块调用→CSpriteUber 序列化→[edi+0x24] dword 写出＝与 R499 slot15 模型装载方向（反序列化＋读入）成对偶体对＝R502 沿留②就此闭合。
+PASS 53 FAIL 0
