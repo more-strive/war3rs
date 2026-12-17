@@ -1,0 +1,10 @@
+probe_render_mtx16_ev.py — RENDER-MTX16-EV (worldrender ledger w44 round 142)
+checks: 137 passed, 0 failed
+S0 sha gates: dll+exe verified
+S1 flag4 0x6f777d40 callers exactly 2 (dual wrap); rebuild 0x6f779990 callers exactly 3 {6f778474, 6f779bcb, 6f785373}; CAnimData ctor 0x6f781300 callers exactly 2 {6f7855ed, 6f78594d}; four tag stubs 6f776890/8a0/8b0/8c0 rel32+imm32 ALL ZERO (dead-code candidate)
+S2 flag4 = 3-insn 11B getter (ecx=CAnim)->byte [[ecx+0x44]+0xb8]
+S3 CAnimData ctor 0x6f781300 49-insn [0x6f781300,0x6f781475) no-prologue vt 0x6fa5d008 RTTI .?AVCAnimData@@ (COL 0x6facc860 TD 0x6fbb4bc0); ds+0xb8 flag byte: exactly 1 write (ctor clear 0x6f78146d) + 1 read (flag4 getter 0x6f777d43)
+S4 0x6f779990 = CVariations band rebuild 87-insn 229B ret 4 SEH: destroy loop 0x6f771b16 (dtor 0x6f777690, stride 0xc, count at base-4, tag delete[]) -> n==0 [ecx]=0 -> Storm #401 wrap 0x6f120628 alloc 0xc*n+4 tag .?AUCVariations@@ -> head count [eax]=n -> element ctor loop 0x6f771ab4 (ctor 0x6f7773a0 {0,0,0xff}) -> [ecx]=eax+4; dual-exit ret 4
+S6 SEQ step 0x6f7852b0 163-insn 464B ret 8 own-body: two band allocations paired (0x6f788060 [esi+8] 16B + 0x6f779990 [ds+8] 12B) + seq-index byte ring stride 0xc + clock store + clone gate [ebx+0x54]&0x80 + ds+0x20 4B band copy; rebuild host 6f778420 52-insn SEH same-shape ds+8 rebuild; reserve wrap 6f779bc0 13-insn [cont+4]=n
+S7 tag stubs: {6f776890->.?AUCAnimObjBlendStatus@@, 6f7768a0->TSExplicitList<ANIMHASH> tag, 6f7768b0/6f7768c0->-2} 2-insn 6B each, 10B cc gap
+S9 prechk FUN_6f775c50 true body = 11-insn 38B [0x6f775c50,0x6f775c76) tail-jmp (errata candidate: R141 "23 insns 54B" count/bytes both off, extent/dual-tail stations correct); jle 0x6f04f200 (<=1 TRef acquire) / jmp 0x6f785b30 (>1 clone factory); standalone 0x6f775c80 mov eax,4;ret; clone extent 64-insn zero-drift re-pin
