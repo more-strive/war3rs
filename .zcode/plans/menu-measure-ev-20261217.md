@@ -98,3 +98,29 @@ menu 台账末节沿留现读顺延自取第一件未闭可取件。候选盘点
 
 - 新件：evidence/parsers/probe_e0168_r450_residues.py、evidence/summaries/e0168-r450-residues.txt。
 - 共享档增量（BLOBFILE）：docs/evidence/e0168.md（核转消费注记节）、.zcode/plans/menu-parity-ledger.md（R451 节）、docs/tracks/tr-glue.md（前沿行续棒三 R451 置顶·MENU-R450-EV 行降其前·+1 行）＋任务记录本节。工作件留 .local/menu-measure-ev/（recon4/build_blobs3）不入仓。
+
+# 续棒四节（R452·2026-12-17 同窗续棒四：R451 沿留①消费＝勘误候选归档裁定窗）
+
+## 目标（续棒令四面）
+
+menu 台账末节沿留现读顺延，自取第一件未闭可取件＝R451 沿留①（两笔勘正候选裁定窗·本刀沿留首选·循 PREFS-CAND13-ADJ-EV R438/MENU-R448-EV R448 先例）。
+
+## 对账（续棒四）
+
+- fetch 后 HEAD=origin/main=8215683f（本窗前刀顶·零新落库）＝台账末节现读 R451＝取号 **R452** 零撞号。
+- 查库对账（R448 先例法）：e0294.md FONT-EV8b 节原文未被勘正（候选 (a) 未消费·门配对句/数值句零勘正位命中）＋e0331.md Q11 段原文未被勘正（候选 (b) 未消费·零勘正位节）＝裁定条件成立。
+- 裁定复核证据＝R451 探针 probe_e0168_r450_residues.py **--check 在档复跑 15/15 PASS 同哈希 9b81fc0c…075b**（只读零改动）＝字节级证据基座在档零漂移。
+
+## 裁定（续棒四·纯文档裁定零新取证）
+
+- **裁定①成立落档（候选 (a)·e0294 勘正位三处）**：①门配对句写反＝真值 arg1÷[0x6f97b498]=0.6f（第一站 y 门 edx=&[ebp+8]）/arg2÷[0x6f97b49c]=0.8f（第二站 x 门 ecx=&[ebp+0xc]）＝6f78a220 本体门与 fa90 两站槽向联合唯一决定；②产串体调用面槽序句写反＝真值 [esp]=arg1=max_w·[esp+4]=arg2=高＝fa90 arg1=max_w·arg2=高；③数值「0.1453125」更正 0.19375（÷0.6·域语义终证按需）。维持面＝E-0334「h÷0.6·max_w÷0.8」记法作为 fcd0/fda0 布局域约定维持＝fa90 测宽核线门配对相反＝跨 wrapper 族门配对非统一升格裁定。
+- **裁定②成立落档（候选 (b)·e0331 勘正位一笔）**：Q11 调用式第 3/4 位命名 `font_h, max_w` 错位＝正确序 `(font, src, max_w, font_h, …)`；「h÷0.6、max_w÷0.8 实参变换同档」句随更正；fit_chars==0 早退等消费语义句维持。
+
+## 验证结果（续棒四·实际输出）
+
+- R451 探针 --check 在档复跑：**15 PASS / 0 FAIL**·同哈希 9b81fc0ce119d0b5fc4ea4238749174611b2d2641e44e47fcaa1786a3dd2075b（只读）。纯文档裁定零新探针零新摘要零 crates（cargo 门不适用）；全量未跑（多窗口令）。
+- 行尾守恒：e0294/e0331/台账/tr-glue 四档 BLOBFILE 自落位前一刻 HEAD blob 8215683f 纯 LF 增量构造，**显式 --base 8215683f**，提交前重 fetch。
+
+## 文件面（续棒四）
+
+- 共享档增量（BLOBFILE）：docs/evidence/e0294.md（勘正位节）、docs/evidence/e0331.md（勘正位节）、.zcode/plans/menu-parity-ledger.md（R452 节）、docs/tracks/tr-glue.md（前沿行续棒四 R452 置顶·+1 行）＋任务记录本节。零新探针/摘要/crates；工作件留 .local/menu-measure-ev/（build_blobs4）不入仓。
