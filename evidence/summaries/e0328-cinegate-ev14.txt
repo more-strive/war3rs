@@ -1,0 +1,5 @@
+E-0328 R488 DOTA-CINEGATE-EV14（R487 沿留②＋④闭合）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f150af0 own-body＝[0x6f150af0,0x6f150b04) 20B/9 条双出口裸 ret＝末记录指针取值原语（ecx={count=[+4],array=[+8]}；count==0→NULL；&array[count-1]＝top/back）＝caller E8 恰 6 {0x6f182e73∈FUN_6f182ce0（R476 既钉）/0x6f18307b∈FUN_6f182ef0（八站新宿主④）/0x6f18323f∈FUN_6f1830d0（八站新宿主⑤）/0x6f1a229d∈FUN_6f1a21f0（新宿主 265B/97 ret 8·own-body 未档沿留）/0x6f1a239a∈FUN_6f1a2300/0x6f1a249a∈FUN_6f1a2400}·E9 恰 0·imm32 恰 0；twin 站消费形同构＝call→mov eax,[eax] 取末记录首 dword 入局部表＝「candidate 记录取值族」精化为末记录 top 取值
+E2 FUN_6f183f40 own-body 逐句裁定＝「realloc 体」称谓成立（R487 注记窄读精化·原文不回改）＝196B/76 条三路 realloc 语义容器 set-capacity（{capacity=[esi],usage=[esi+4],array=[esi+8],inline=[esi+0xc]}·4B 记录·保留 min(旧用量,新计数) 元素）：堆→堆主路＝Storm 重分配 FUN_6f12062e（R466 既档 join·push 0x10/-2/tag 0x6fb7a270/新字节/旧基）；inline→堆＝FUN_6f120628 #401 alloc＋拷贝环＋旧堆块 FUN_6f1205ce #403 free；重分配失败回退 jmp 0x6f183f6c 转同一路；新计数≤2 小路＝收缩 inline 同样拷贝 min(usage,new)／同 inline 仅写容量域；usage 域本體不写（调用方尾写＝twin 尾写 [edi+4] 对合）
+PASS 77 FAIL 0
