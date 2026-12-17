@@ -1,0 +1,11 @@
+probe_render_mtx14_ev.py - RENDER-MTX14-EV zero-bridge probe (w44 R139)
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S1 step4 6f785480 318B/108insns ret 8 (x2 exits, no SEH, no pre-pad, 2B tail pad): (ecx=anim, edx=dseg [anim+44], arg1=&doc band 1b58, arg2=flag 4|1); alloc 6f787f70 (CAnimTransform 0x54) -> [ds+38]{count ds+3c}; src [head+8]=1b60 stride 0x48; three apply calls (src,dst,flag) 780970/+0->+0, 780770/+18->+1c, 780870/+30->+38, dst stride 0x54; tail anim+88 CAnimObjStatus reserve 6f786bc0, 0x28 records
+S2 caller x1 {6f774b33 in orch2}, E9/imm32 none; orch1 [6f774930,6f774a5f) step4-free (light path = seq+geoa only); flag cmov 4|1 @6f774ae7
+S3 doc band heads: 3ac {b0 byte seqn, b4 base 0x8c} -> ds+18 {count ds+1c = the +1c gate}; c78 {c7c byte, c80 per-seq dword base} -> ds+20 {count ds+24}; 4544 {4548 cameras} -> factory arg1 -> ds+78 CAnimCameraObj band; 21f8 {21fc geosets, 2200 base = R133 10th domain}; predicate items 4/5/6 + sibling items 3/4 all named; e0306 pow rows re-pinned
+S4 allocator chain [6f786d40,6f788210) 25 bodies, one tag each, 43-tag CAnim band [6fbb4b90,6fbb519a) all-imm32-in-.text; stride join HELP c4=CAnimObj BONE c8=CAnimBoneObj LITE 188=CAnimLightObj ATCH e4=CAnimModelObj PREM 188=CAnimEmitterObj PRE2 1a8=CAnimEmitter2Obj RIBB 16c=CAnimRibbonObj EVTS dc=CAnimEventObj; 5 zero-ref tags
+S5 factory 6f7855c0 267insns [..6f785911), 22 allocator slots (12 dseg + 10 anim bands, FAC pin); ds+28=.PAUCAnimObj@@ ptr array / ds+2c count; labels HANIMDATA/HANIM bytes; erratum candidates: R126 site 6f78549c in 6f785480 (not 6f7855c0), R126 vt 6fa5d0b8/6fa5cf20 = ASCII labels, R135 +78/+7c camera reading vs tag (owner windows to adjudicate)
+S6 reserve 6f786bc0 210B/79insns ret 4 (cap n*0x28, tag CAnimObjStatus x3 sites); callers {6f78554b step4, 6f788b67 copy body 6f788b20}
+S7 tf allocator 6f787f70 229B/87insns ret 4 (n*0x54+4, count head [eax], tag x2); callers {6f78549c step4, 6f788a6b thin shell}
+S8 archived re-pins: R129 five+two step sites, R133 five +1c gates, R138 two dispatcher calls + cam arg, binder extents - zero drift
+PASS 302/302
