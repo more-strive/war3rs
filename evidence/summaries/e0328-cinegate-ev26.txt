@@ -1,0 +1,7 @@
+E-0328 R508 DOTA-CINEGATE-EV26（R506 沿留①②拼刀两小体）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f7e3710 extent 补钉＝[0x6f7e3710,0x6f7e3882) 370B（首 ret 假界勘正＝侦察 151B 止于跳表 jmp→真界含 7 类型臂＋非法签名臂＋共享 cookie 尾·尾后 mov edi,edi 热补丁垫接跳表）＝JASS native 签名解析注册器（e0211 既档「签名返回型解析壳」字节级坐实）：FUN_6f7e2d20 节点原语（e0211 既档·ecx=name/edx=&out/栈=[fn,sig]）→签名参数带扫（'V' 除外计数→[node+0x20]·'H..;' 跳过环·'\0' 早尽→非法臂 0x6f7e37a7＝FUN_6f1205d4 格式化串实读 "function '%s' has bad signature"）→')' 后返回类型字符 -0x42 界 0x14→21 字节映射表 0x6f7e38a4 实读→8 项跳表 0x6f7e3884 实读→7 类型臂（各臂写 [node+0x38] 类型码）＋default（不写）＝**字符→类型码机器组合复验 B→8/C→3/H→7/I→4/R→5/S→6/V→0＝e0211 伪码映射逐字符机械坐实**。
+E2 FUN_6f66a710 extent 补钉＝[0x6f66a710,0x6f66a74d) 61B（首 ret 假界勘正＝侦察 51B→真 61B·续体 mov eax,1）＝标签表线性扫查体（e0336 既档语义字节级坐实）：[ecx+0x2d8]=标签计数/[ecx+0x2e0]=标签 dword 数组线性比对 [ebp+8]→命中返 1/空或未命中返 0。
+E4 caller 谱＝FUN_6f7e3710 E8 恰 2582 站三带 {0x6f1e JASS 主注册带（0x14 步进注册序·首 8 站 0x6f1e9a64..）/FUN_6f6f5d00 VM 名注册带 0x6f6f/0x6f89}·E9 恰 0·imm32 恰 0（R504 站 0x6f1ebbf8＝imm32 形 mov ecx 站非 E8 站址·既档注记）；FUN_6f66a710 E8 恰 5 {0x6f3aefbe∈FUN_6f3aeeb0（R506 新钉域）/0x6f3b5d3a∈FUN_6f3b5ca0（R504 既档）/0x6f4d0f03∈FUN_6f4d0c60（宿主回扫新钉）/0x6f4d1072（回扫未达·沿留）/0x6f64c662∈FUN_6f64c650 起始邻域 0x12（e0336 swim 既档域）}·E9/imm32 恰 0。
+J 既档 join＝e0211 注册器标签/类型映射/坏签名串/FUN_6f7e2d20 四既档（本刀字节级坐实其伪码结论）＋e0213 JASS native 注册原语＋e0328 R504 站/R506 FUN_6f3aeeb0/E-0169 cookie＋e0336 swim 查体＋e0333 CPortraitButton＝R506 沿留①②就此闭合＝语义面＝JASS native 全量注册管线解析核（2582 站全 native 注册共用）＋单位标签表查体。
+PASS 105 FAIL 0
