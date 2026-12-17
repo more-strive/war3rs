@@ -219,6 +219,7 @@ pub mod tip_chain;
 /// UpperButtonBar 构造带＋显帧原语＋按钮路由（E-0209 增补面 C；R340 消费，
 /// 2026-12-14——双表钉＋域帧槽切换器逐句＋case 表）。
 pub mod upper_buttonbar;
+pub mod cine_gate;
 
 pub use context::*;
 pub use data::*;
@@ -557,6 +558,27 @@ impl HudRuntime {
                 *flags |= 1;
             }
         }
+    }
+
+    /// HUD 显隐四态发射门消费（E-0328 增补四③；可写刀②——
+    /// `CinematicUiState.interface_state` `[CGameUI+0x180]` 四态到发射面
+    /// 的门控：4=shown→CinematicPanel 显、3=hidden→隐、0=引擎默认未证
+    /// 与 1/2=补间中态→不动〔完成站待核沿留〕）。唯一已证映射显隐面=
+    /// CinematicPanel（帧槽偏移到帧名映射未证＝其余帧面不推断——
+    /// journal 面见 [`cine_gate::show_interface_ops`]）。幂等。
+    pub fn apply_interface_state_gate(
+        &mut self,
+        ui: &crate::world_runtime::misc_ui_flow::CinematicUiState,
+    ) -> (crate::game_hud::cine_gate::FirstFrameGate, &'static str) {
+        let (gate, why) = crate::game_hud::cine_gate::gate_first_frame(ui.interface_state);
+        match gate {
+            crate::game_hud::cine_gate::FirstFrameGate::Emit => self.apply_cinematic_visibility(true),
+            crate::game_hud::cine_gate::FirstFrameGate::Suppress => {
+                self.apply_cinematic_visibility(false);
+            }
+            _ => {}
+        }
+        (gate, why)
     }
 
     // ─────────────────────────
