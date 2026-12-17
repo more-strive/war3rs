@@ -1,0 +1,16 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] E1.extent  23B·ret 4 @0x6f108db6·sha=8a5ff2ea5f3e95f1…
+[PASS] E1.sig.gate  [this+0x14] 符号位判定（正/负两通道）
+[PASS] E1.slot.select  符号 0→单例+0x14（正通道）／符号 1→单例+0x68（负通道）＝**通道槽址返回**（精化 R461「查找/创建」记法）
+[PASS] E2.extent  125B·ret 0x14 @0x6f10aadc·sha=46726baf1286d53e…
+[PASS] E2.freelist  自由节点链头 [edi+0x38]：空→FUN_6f04d150(edi+0x24,−2,−2) 摘取（E-0231/E-0017 系在档）／非空链头推进 [edi+0x38]=[edx]
+[PASS] E2.count  [edi+0x3c] 节点计数++
+[PASS] E2.node.init  节点九域初始化：[+0]=0/[+4]=p3 值（[ebp+0x14] 解引）/[+8]=DAT_6fbb81d4/[+0xc]=edi 通道回链/[+0x10]=0→0x20000/[+0x14]=p4/[+0x18]=p1/[+0x1c]=[p2] 解引
+[PASS] E2.linkin  FUN_6f0327b0(edi+4, 节点)＝链入（E-0017 系在档）→eax=节点
+[PASS] E2.callform  五参序＝p1=[ebp+8]→[+0x18]/p2=[ebp+0xc]（解引→[+0x1c]）/p3=[ebp+0x10]→[+8]=DAT/[p3 值→[+4]]/p4=[ebp+0x18]→[+0x14]
+[PASS] J.r461.chain  R461 增补六链（FUN_6f109e40→FUN_6f108da0/FUN_6f10aa60）在档（本刀闭环对象·引用）
+[PASS] J.e0017  FUN_6f04d150/FUN_6f0327b0 E-0017/E-0231 系在档（引用不重证）
+
+TOTAL 12 checks: 12 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+BATTLE-TWNCH-EV（battle 台账 R462）＝R461 沿留①两体全形＝FUN_6f108da0 23B 通道槽址选择器（[this+0x14] 符号位→单例 +0x14/+0x68＝精化 R461「查找/创建」记法）＋FUN_6f10aa60 125B tween 节点分配/链入（自由链头 FUN_6f04d150 摘取＋节点九域初始化＋FUN_6f0327b0 链入＝E-0017/E-0231 系在档）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
