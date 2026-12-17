@@ -91,3 +91,50 @@ python -I evidence/parsers/probe_render_skirt23b_ev.py --check   → rc=0
 
 ### 调度检索锚
 本节核销检索：按提交哈希（本提交）或台账 R179 节「R177 沿留①闭合」句核落库；本窗世系刀名谱＝R177 a13bd899（首刀）→本续棒二 R179。
+
+## 续棒三（R180·RENDER-SKIRT23-EV 续棒三·提交哈希见本节末检索锚）
+
+### 目标
+调度续棒令（R179 8dc2342d 落库确认后）：R179 沿留②＝FUN_6f6feb50 余二站宿主可达性（0x6f6eeb8b／0x6f6eed1a）。面路由：本窗做沿留②；不取 R179 沿留①（SKIRT22 续棒在办）、SKIRT22 窗面、Storm!264、待桥件。
+
+### 开工对账
+- fetch 后 HEAD=origin/main=`2e3ff9b4`；班中前移 8dc2342d→2e3ff9b4＝3 笔〔66e0d8d5 DOTA-CINEGATE-EV27／4a11dd29 DOTA-CINEGATE-EV20 续棒六／2e3ff9b4 DOTA-CINEGATE-EV28〕均非 render 台账面＝台账末节仍为本窗 R179／增补四十五＝本刀接取 R180／增补四十六。台账真身末节现读 R179→取 R180；e0300.md 末节增补四十五→取增补四十六（构建脚本按 HEAD 现读自动取号）。
+- 查库：两站址只见于 R179 增补四十五 C1 与本窗任务记录（站址级「余二站宿主可达性不在本刀裁定」）；两宿主与四小体 own-body、'WESTRING_MENU_REDO/UNDO' 串、CUndoable/CUndoableGroup 虚表全库零在档。
+- 件名核查：`probe_render_skirt23c_ev.py`／`render-skirt23c-ev.txt` 全库零命中后落件。
+
+### 证据 ID
+- 登记：`docs/evidence/e0300.md` 增补四十六节（A 菜单项文本体一对／B 谓词与执行体／C RTTI 定名／D 可达性与死码带扩展／E 沿留与验证）。
+- 引用（不重证）：E-0300 增补四十三（死码带与二进制级通道）、增补四十五（FUN_6f6feb50 54 臂码表、undo 列表对象域、Storm 序号）；E-0281 定谳F（FUN_6f700320、Ordinal_503）；E-0300 增补视域矩形体（FUN_6f6eed60 起点＝边界锚）。
+- 基准哈希（探针 S0 门）：Game.dll sha256 e04d1716…0c3a。
+
+### 资源/REA 依赖
+零 REA job、零桥 capstone PE 直读、零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 unicorn/执行台；只读盘面 Game.dll。
+
+### 定谳摘要
+- FUN_6f6eeb30＝Redo 菜单项文本体、FUN_6f6eecc0＝Undo 菜单项文本体（同形一对，各 51 条）：标签来自 WorldEditStrings，可撤销/重做时追加下一动作的类型名。
+- 谓词 CanRedo/CanUndo 与执行体 Redo/Undo 四小体全形，印证对象域 {+4 条目数,+8 游标,+0x14 条目数组}。
+- RTTI：条目基类 CUndoable（GetType 缺省返 −1，对应 WESTRING_UNKNOWN 回退）、派生类 CUndoableGroup。
+- 可达性：两文本体、两执行体逐通道全零；两谓词与 FUN_6f6feb50 的调用站全落死码体＝死码带扩为十七体 2862B。
+- 界：CUndoable 虚表在带外有 11 处写入站，该族对象在带外被构造；本定谳只限带内各体，不据此判整个 Undo 框架死码。
+
+### 未决项
+- CUndoable 族带外构造站 11 处的宿主可达性；CUndoable 虚表 slot3/slot5 与 CUndoableGroup slot3/slot5 own-body。
+- CUndoableGroup GetType 覆写（0x6f6ee490）的子条目选取规则未读。
+- undo 列表对象自身的类名沿留（非虚调用、无 RTTI 锚）。
+
+### 实现范围
+零行为代码。新件：`evidence/parsers/probe_render_skirt23c_ev.py`、`evidence/summaries/render-skirt23c-ev.txt`。共享档增量（BLOBFILE 自落位前一刻 HEAD blob·显式 --base）：`docs/evidence/e0300.md` 增补四十六节、台账 R180 节、tr-render 前沿行；本任务记录追本节。EVIDENCE.md／TRACKS.md 索引与 crates 零触碰；他窗在途件零触碰。
+
+### 验证结果（实际输出）
+```
+python -I evidence/parsers/probe_render_skirt23c_ev.py --write   → rc=0
+  TOTAL 8  PASS 8  FAIL 0
+双跑 sha256：91767457714c0531cb0d6f3fb09b92fb6a8969d376bd1db1d96d9f87a3076b5f（两次相同）
+python -I evidence/parsers/probe_render_skirt23c_ev.py --check   → rc=0
+  CHECK: SAME 91767457714c0531cb0d6f3fb09b92fb6a8969d376bd1db1d96d9f87a3076b5f
+摘要 5826B 纯 LF（CR=0）
+```
+纯取证零码：cargo 门不适用；全量未跑（多窗口令）。自检红一笔为本窗自身面（邻体首字节锚手写 56，实为 c6，被断言拦下）；另按机器读数收紧两处措辞（CanRedo 条件是 0≤；谓词条数我目测 11，实为 13/12）。
+
+### 调度检索锚
+本节核销检索：按提交哈希（本提交）或台账 R180 节「R179 沿留②闭合」句核落库；本窗世系刀名谱＝R177 a13bd899→R179 8dc2342d→本续棒三 R180。
