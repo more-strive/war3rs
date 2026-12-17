@@ -319,6 +319,7 @@ pub struct HudRuntime {
     hud_root: FrameId,
     bindings: Vec<HudFrameBinding>,
     esc_backdrop: Option<(crate::fdf::tree::FrameTree, FrameId)>,
+    upper_multiplayer: bool,
     report: HudBindReport,
     /// simple 族布局轨运行时（刀E 模型承载：19 名布局域登记+发射成员
     /// 提交；仲裁件②裁定「消费」）。
@@ -349,6 +350,8 @@ mod bind;
 pub mod esc_menu;
 pub mod first_frame;
 mod result_dialog;
+mod upper_button_draw;
+pub use upper_button_draw::UpperButtonInput;
 
 impl HudRuntime {
     /// 绑定期资产上下文。

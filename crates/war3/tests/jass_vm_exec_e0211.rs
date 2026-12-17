@@ -28,6 +28,7 @@ use vm_exec::{
     WHAT_UNIT_REDLINE, WHAT_WORLD_FRAME, slot_kind,
 };
 use war3::jass::stream::load_stream;
+use war3::math;
 use war3::script_runtime::boot::{self, CompiledProgram};
 use war3::script_runtime::stream_vm::{NativeBridge, Slot, StringHeap, VmSession};
 
@@ -483,6 +484,12 @@ endfunction
 function divp takes nothing returns real
     return 7.0 / 3.0
 endfunction
+function identity_real takes real value returns real
+    return value
+endfunction
+function castp takes nothing returns real
+    return identity_real(read_acc())
+endfunction
 ";
     let out = compile(src);
     let asm = assemble(&out);
@@ -493,6 +500,7 @@ endfunction
     run_fn(&mut domain, &program, "spin");
     let r_acc = run_fn(&mut domain, &program, "read_acc");
     let r_div = run_fn(&mut domain, &program, "divp");
+    let r_cast = run_fn(&mut domain, &program, "castp");
     // lib stream_vm 侧（同程序+最小堆桥会话——程序零 native 面；
     // 12dc7972 后串堆=桥域，拼接臂无桥即结构化拒）。
     let lp = asm.lib_program();
@@ -507,6 +515,7 @@ endfunction
     ran("spin");
     let l_acc = ran("read_acc");
     let l_div = ran("divp");
+    let l_cast = ran("castp");
     // 退出码/返回值/派发条数逐字段对拍（含 real 表除位型——RECIP 表锁）。
     let d_acc = r_acc.exit.as_ref().unwrap();
     assert_eq!(
@@ -520,6 +529,12 @@ endfunction
         (l_div.code, l_div.return_value, l_div.dispatched)
     );
     assert_eq!(d_div.return_value, l_div.return_value);
+    let d_cast = r_cast.exit.as_ref().unwrap();
+    assert_eq!(
+        (d_cast.code, d_cast.return_value, d_cast.dispatched),
+        (l_cast.code, l_cast.return_value, l_cast.dispatched)
+    );
+    assert_eq!(d_cast.return_value, Some(13.0f32.to_bits() as i32));
     // 全局单元对拍（acc/label——值/初始化位/数组）。
     for name in ["acc", "label"] {
         let d = domain.global(name).expect("domain 全局");

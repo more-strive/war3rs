@@ -18,8 +18,8 @@
 //! **引擎 switch 无 default**：未列臂的 opcode 直落=空操作（0x04 声明域
 //! 终止字、0x28 跳转槽标记在函数入口起跑时即如此穿过）。本模块区分两类：
 //! 引擎无臂→空操作（[`engine_has_arm`] 为假）；引擎有臂而本模块未转录→
-//! [`VmError::UnsupportedOp`]（0x17
-//! ；real +−×＝IEEE 软浮点同标准语义、real 除＝近似倒数表位保留、real
+//! [`VmError::UnsupportedOp`]。`0x17` 转换实参槽中的 integer（E-0211 K⑥）。
+//! real +−×＝IEEE 软浮点同标准语义、real 除＝近似倒数表位保留、real
 //! 相等＝容差 0.001f、串相等＝intern id 同构——增补N；**串拼接 0x20＝
 //! 字面量域优先+core 串堆 intern（RCString 族——堆宿主=TickExecCore，
 //! 2026-12-11 迁）——增补R**；数组读写 0x10/0x12
@@ -1605,6 +1605,14 @@ impl<'a, 's, 'h> StreamVm<'a, 's, 'h> {
                         Some(ThreadYield::Suspend) => return Ok(self.exit(EXIT_SUSPEND, None)),
                         Some(ThreadYield::SyncWait) => return Ok(self.exit(EXIT_SYNC_WAIT, None)),
                         None => {}
+                    }
+                }
+                0x17 => {
+                    let slot = &mut self.slots[a];
+                    if slot.kind == 4 {
+                        slot.value =
+                            crate::math::softfloat::int_to_f32(slot.value).to_bits() as i32;
+                        slot.kind = 5;
                     }
                 }
                 op if engine_has_arm(op) => {

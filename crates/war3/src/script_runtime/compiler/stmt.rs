@@ -265,7 +265,7 @@ impl Parser<'_> {
                     self.pos += 1;
                     let name = self.ident()?;
                     self.expect_op1('(')?;
-                    let (argc, ok) = self.parse_args("call 实参表达式", FN_CALL, line)?;
+                    let (argc, ok) = self.parse_args(&name, "call 实参表达式", FN_CALL, line)?;
                     let sym = self.symref(&name);
                     if (self.opts.is_native)(&name) {
                         self.emit(OP_NATIVE_CALL, 0, 0, 0, sym);

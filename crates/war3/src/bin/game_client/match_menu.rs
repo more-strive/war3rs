@@ -2,8 +2,8 @@
 //! opens CEscMenu on F10, E-0167 routes Escape within it, and E-0192 supplies
 //! MainPanel event cases. The quit action is E-0340 `FUN_6f3a56d0`.
 
-use war3::game_hud::esc_menu::MenuView;
 use war3::game_hud::HudRuntime;
+use war3::game_hud::esc_menu::MenuView;
 use war3::game_input::esc_state_route;
 use war3::glue::cases::ESC_MAIN_CASES;
 use winit::event::{ElementState, MouseButton, WindowEvent};
@@ -25,11 +25,23 @@ pub(super) enum Exit {
 pub(super) struct MatchMenu {
     panel: u32,
     pressed: Option<Button>,
+    upper_pressed: Option<usize>,
     mouse: Option<[f32; 2]>,
     pub(super) exit: Option<Exit>,
 }
 
 impl MatchMenu {
+    pub(super) fn upper_view(&self, hud: &HudRuntime) -> war3::game_hud::UpperButtonInput {
+        if self.panel != 0 {
+            return Default::default();
+        }
+        war3::game_hud::UpperButtonInput {
+            cursor: self.mouse,
+            pressed: self
+                .upper_pressed
+                .filter(|&button| self.mouse.and_then(|p| hud.upper_button_at(p)) == Some(button)),
+        }
+    }
     pub(super) fn view(&self, hud: &HudRuntime) -> Option<MenuView> {
         if self.panel == 0 {
             return None;
@@ -107,6 +119,7 @@ impl MatchMenu {
         match event {
             WindowEvent::Focused(false) => {
                 self.pressed = None;
+                self.upper_pressed = None;
                 self.mouse = None;
                 false
             }
@@ -131,13 +144,17 @@ impl MatchMenu {
                 let hit = self.hit(hud);
                 if *state == ElementState::Pressed {
                     self.pressed = hit;
-                    modal || hit.is_some()
+                    if !modal {
+                        self.upper_pressed = self.mouse.and_then(|p| hud.upper_button_at(p));
+                    }
+                    modal || self.upper_pressed.is_some()
                 } else {
+                    let upper_pressed = self.upper_pressed.take().is_some();
                     let pressed = self.pressed.take();
                     if let Some(button) = pressed.filter(|&button| Some(button) == hit) {
                         self.activate(button);
                     }
-                    modal || pressed.is_some()
+                    modal || upper_pressed || pressed.is_some()
                 }
             }
             WindowEvent::KeyboardInput { event, .. } => {
@@ -208,6 +225,77 @@ mod tests {
             panic!("DotA load failed");
         };
         let mut hud = HudRuntime::bind(&session, HudAssetContext::new(root)).unwrap();
+        let [Some(quests), Some(menu_rect), Some(_), Some(_)] = hud.upper_button_bounds() else {
+            panic!("all four FDF upper buttons must resolve");
+        };
+        let p = [
+            (menu_rect[0] + menu_rect[2]) / 2.0,
+            (menu_rect[1] + menu_rect[3]) / 2.0,
+        ];
+        let input = war3::game_hud::UpperButtonInput {
+            cursor: Some(p),
+            pressed: Some(1),
+        };
+        let (upper, _) = hud.first_frame_with_controls(None, Some(input));
+        let button_quads: Vec<_> = upper
+            .quads
+            .iter()
+            .filter(|q| {
+                upper.textures[q.texture as usize]
+                    .to_ascii_lowercase()
+                    .ends_with("console-buttonstates2.blp")
+            })
+            .collect();
+        assert_eq!(
+            button_quads.len(),
+            5,
+            "four buttons and the hovered ADD quad"
+        );
+        assert!(
+            button_quads
+                .iter()
+                .any(|q| q.dst == quests && q.uv[1] == 0.5)
+        );
+        assert!(
+            button_quads
+                .iter()
+                .any(|q| q.dst == menu_rect && q.uv[1] == 0.25)
+        );
+        assert!(
+            button_quads
+                .iter()
+                .any(|q| q.dst == menu_rect && upper.texture_modes[q.texture as usize] == 3)
+        );
+        #[cfg(feature = "fontraster")]
+        {
+            use war3::fdf::tree::StringDomain;
+            use war3::glue::getstr::GetStringTables;
+            use war3::render::atlas::AtlasGlyphProvider;
+
+            let bytes = hud.read_bytes("UI\\FrameDef\\GlobalStrings.fdf").unwrap();
+            let doc = war3::fdf::parse(std::str::from_utf8(&bytes).unwrap()).unwrap();
+            let domain = StringDomain::from_documents([&doc].into_iter()).unwrap();
+            let strings = GetStringTables::from_domains(&domain, &StringDomain::default());
+            let font =
+                war3::menuflow::assemble::font::assemble_font_reads(&mut |p| hud.read_bytes(p))
+                    .unwrap();
+            let mut provider =
+                AtlasGlyphProvider::new(font.cache, font.atlas, 0).with_font_file(font.file);
+            if let Some(cache) = font.cjk_cache {
+                provider = provider.with_cjk_cache(cache);
+            }
+            let glyphs = hud.upper_button_text(input, &provider, &strings);
+            for (button, [x0, _, x1, _]) in
+                hud.upper_button_bounds().into_iter().flatten().enumerate()
+            {
+                assert!(
+                    glyphs.iter().any(|q| x0 < q.dst[2] && q.dst[0] < x1),
+                    "button {button}: bounds [{x0}, {x1}], glyphs {:?}, quests {:?}",
+                    glyphs.iter().map(|q| q.dst).collect::<Vec<_>>(),
+                    strings.get("QUESTS", 256)
+                );
+            }
+        }
         let [x0, y0, x1, y1] = hud.upper_menu_button_bounds().expect("upper menu button");
         let mut menu = MatchMenu {
             mouse: Some([(x0 + x1) / 2.0, (y0 + y1) / 2.0]),

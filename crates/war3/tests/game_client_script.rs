@@ -598,9 +598,9 @@ fn bin_booty_effective_chain_main_completes() {
     );
     assert!(
         stdout.contains(
-            "SCRIPT-COMPILE words=69588 symbols=3392 notes=1002 native_decls=1160 type_decls=91"
+            "SCRIPT-COMPILE words=71758 symbols=3392 notes=1002 native_decls=1160 type_decls=91"
         ),
-        "编译行钉值（2026-12-04 K⑥ real←int 字面量转换刀：words 69592→69588＝blizzard.j\n两处负整→real 赋值的 0x0c(b=4)+0x25+0x17 折叠为单条 0x0c(b=5)，槽态逐位等价）：\n{stdout}"
+        "Booty Bay 编译钉值（E-0211 K⑥ 含 real 形参的转换指令）：\n{stdout}"
     );
     // config@装载核：完成（引擎 EAX==1 判定面）。
     assert!(
@@ -701,8 +701,8 @@ fn bin_second_melee_map_main_completes_gate_opens() {
         "Plunder Isle 生效链哈希钉值：\n{stdout}"
     );
     assert!(
-        stdout.contains("SCRIPT-COMPILE words=70658 symbols=3395 notes=1002"),
-        "Plunder Isle 编译钉值（70662→70658=2026-12-04 real←int 字面量折叠）：\n{stdout}"
+        stdout.contains("SCRIPT-COMPILE words=72986 symbols=3395 notes=1002"),
+        "Plunder Isle 编译钉值（E-0211 K⑥ 含 real 形参的转换指令）：\n{stdout}"
     );
     assert!(
         stdout.contains("SCRIPT-MAIN ok code=1"),

@@ -328,6 +328,7 @@ impl Default for CompileOptions<'_> {
 
 struct Parser<'a> {
     toks: Vec<(Tok, usize)>,
+    real_params: std::collections::HashMap<String, Vec<bool>>,
     pos: usize,
     file: &'a str,
     /// 发射字流（函数体直接落；`<init>` 体走旁路缓冲）。
@@ -365,6 +366,26 @@ struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     fn new(toks: Vec<(Tok, usize)>, file: &'a str, opts: &'a CompileOptions<'a>) -> Self {
+        let mut real_params = std::collections::HashMap::new();
+        for (i, head) in toks.windows(3).enumerate() {
+            let [(Tok::Kw("function" | "native", _), _), (Tok::Ident(name), _), (Tok::Kw("takes", _), _)] =
+                head
+            else {
+                continue;
+            };
+            let mut params = Vec::new();
+            let mut pos = i + 3;
+            while let Some([(ty, _), (Tok::Ident(_), _), (tail, _)]) = toks.get(pos..pos + 3) {
+                params.push(matches!(ty, Tok::Kw("real", _)));
+                if !matches!(tail, Tok::Op1(',')) {
+                    if matches!(tail, Tok::Kw("returns", _)) && params.contains(&true) {
+                        real_params.insert(name.clone(), params);
+                    }
+                    break;
+                }
+                pos += 3;
+            }
+        }
         let mut types = std::collections::HashMap::new();
         types.insert("integer".to_string(), KIND_INTEGER);
         types.insert("real".to_string(), KIND_REAL);
@@ -374,6 +395,7 @@ impl<'a> Parser<'a> {
         types.insert("handle".to_string(), KIND_HANDLE);
         Parser {
             toks,
+            real_params,
             pos: 0,
             file,
             words: Vec::new(),

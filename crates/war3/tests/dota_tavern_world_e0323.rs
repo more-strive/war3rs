@@ -46,16 +46,15 @@
 //!   逐位等于表值（`CreateUnit` 实参链数值正确）；走时窗内保持不变。
 //! - 位置：**会话地形在场**（地图域矩形已供给）时，12 个实例坐标逐位等于表值。
 //!
-//! # 两处已登记产品缺口（`#[ignore]` 测试＝其验收位，产品修复后去掉 ignore）
+//! # 位置与朝向的回归
 //!
 //! - **缺口 A（位置）**：产品菜单 Play 交接路径（`MENU_PLAY_BASE_FILES` 仅 w3i）
 //!   会话不带地形 → 地图域矩形未供给 → cell 下界缺省 0 → 对账站把负坐标钳到 0
 //!   并写回记录（12 个酒馆 x 落 0）。台架同策略可复现；换
 //!   [`dota_lane::TERRAIN_BASE_FILES`] 即逐位等于表值——偏差全部归因于「该路径
 //!   main 前未供给地形」（原版＝地形恒在场）。修复归装载／世界入口域。
-//! - **缺口 B（朝向）**：`CreateUnit(…,270)` 整数字面量传 real 形参，引擎按
-//!   增补K⑥ 插 NodeCast；产品 call 语境 int→real 未落（E-0211 消费注记沿留项）
-//!   → 记录朝向＝整数 270 的裸位型（3.78e-43）而非 270.0f。修复归编译器域。
+//! - **朝向**：`CreateUnit(…,270)` 的整数字面量按 E-0211 增补 K⑥ 转换为
+//!   real，`dota_tavern_facing_270_degrees` 检查十二座酒馆的 270.0f 记录。
 //!
 //! # 边界
 //!
@@ -590,10 +589,8 @@ fn dota_tavern_positions_in_menu_play_lane() {
 }
 
 /// 缺口 B 验收位（DOTA-TAVERN-W 登记，2026-12-17）：12 个酒馆朝向＝270.0f。
-/// 当前红——call 语境 int→real 隐式转换未落，记录朝向＝整数 270 裸位型。
-/// 编译器域落地（E-0211 增补K⑥ NodeCast）后去掉 `ignore`。
+/// E-0211 增补 K⑥ NodeCast 接入调用实参后，记录应为实际实数位型。
 #[test]
-#[ignore = "缺口 B：call 语境 int→real 未落，朝向=整数 270 裸位型（见模块头）"]
 fn dota_tavern_facing_270_degrees() {
     let dota_lane::Booted {
         mut chain,

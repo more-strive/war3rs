@@ -274,6 +274,7 @@ impl HudRuntime {
             hud_root,
             bindings,
             esc_backdrop,
+            upper_multiplayer: false,
             report,
             slot3_layout,
             slot3_events,

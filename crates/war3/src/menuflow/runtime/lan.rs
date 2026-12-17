@@ -586,24 +586,20 @@ impl MenuRuntime {
                 // **存档局位**（`game_type_flags=0x200` 字面）——世界相位装载入口按
                 // 装载执行体存档局支路由（`FUN_6f282fc0` 门 `[ecx+0xa0]&0x200`；
                 // LMLOAD-SAVEDGAME-W：CSaveGame 读面→S5 安装记录→嵌入地图链→世界相位）。
-                if let Some(map_path) = self
+                if let Some((chat, map_path)) = self
                     .lan_chatroom
                     .as_ref()
                     .filter(|c| super::super::lmload_e0338::start_handoff_allowed(c.return_screen))
-                    .and_then(|c| c.map_path.clone())
+                    .and_then(|c| c.map_path.as_deref().map(|p| (c, p)))
                 {
-                    let adv_flags = self
-                        .lan_chatroom
-                        .as_ref()
-                        .map(|c| c.adv_flags)
-                        .unwrap_or(crate::glue::teamsetup::ADV_OPT_DEFAULT_FLAGS);
                     self.play_handoff = Some(super::super::PlayHandoff {
                         request: crate::game_session::PlayRequest {
-                            map_path: map_path.clone().into(),
+                            map_path: map_path.into(),
                             flags: crate::game_session::PLAY_REQUEST_GATE_BIT,
                             game_type_flags,
                         },
-                        adv_flags,
+                        adv_flags: chat.adv_flags,
+                        multiplayer: chat.multiplayer,
                     });
                     println!(
                         "PLAY-REQUEST-REGISTERED source=lan-chatroom map={map_path} flags={:#x} gate_bit=true (E-0323 C5 世界交接＋E-0229 面2⑧＋E-0338 LMLOAD-EV S6 两源同交接；COUNTDOWN-W 完成支挂载)",

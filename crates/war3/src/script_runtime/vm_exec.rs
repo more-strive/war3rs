@@ -22,7 +22,7 @@
 //! 帧栈（0x16 压/0x27 弹/0x08 形参栈距）；变量域=局部（帧内）优先全局
 //! （Instance +0x285c 同位）；real 除=近似倒数表位保留（FUN_6f053ff0）；
 //! real 相等=容差 0.001f；串拼接=字面量域优先+会话串堆 intern（增补R）。
-//! 唯一有意不转录臂=0x17（引擎有臂语义未取证——stream_vm 同拒）。
+//! `0x17` 处理实参槽中的 integer 到 real 转换（E-0211 K⑥ 与 stream_vm 同形）。
 //!
 //! **native 注册面（体级已闭包子集，锚=NATIVE_TABLE fn_va 机械提取）**：
 //! - `GetHandleId`＝恒等（E-0211 面2：FUN_6f1e27a0→FUN_6f1e6ec0
@@ -69,7 +69,7 @@ pub use natives::*;
 use real_math::*;
 // ===== VA 锚（Game.dll 1.27；单一源=E-0211/E-0231 在档体） =====
 
-/// 解释器主环 `FUN_6f7f1a20`（未转录臂 0x17 的拒锚；返回码域同源）。
+/// 解释器主环 `FUN_6f7f1a20`（返回码域同源）。
 pub const FN_INTERPRETER: u32 = 0x6f7f_1a20;
 
 /// 引擎硬编码 op 预算（0x493e0；FUN_6f1e99f0/FUN_6f1ef710 调用值同源）。
@@ -216,7 +216,7 @@ impl StringHeap {
 /// 执行错误（非引擎返回码的产品面失败；事务回滚触发面之一）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VmError {
-    /// 引擎有臂而本域未转录（0x17——语义未取证不伪造）。
+    /// 引擎有臂而本域未转录。
     UnsupportedOp {
         op: u8,
         anchor: u32,

@@ -58,9 +58,8 @@
 //! - **点值**：地图单位数据来源未接通（DOTA_STATUS §2），`GetUnitPointValue` 缺省读
 //!   0；≥200 支的型表由测试显式注入。售出英雄在原版数据里的真实点值未取证，两支
 //!   只各自验证门后的链，不裁定普通开局走哪一支。
-//! - **缺口 B（沿第一刀，call 位置 int→real 未落）**：`UnitApplyTimedLife(u,…,2)` 的
-//!   整数字面量 `2` 按裸位型入参，时长不是 2 秒——验收位
-//!   `dota_sold_unit_timed_life_lasts_two_seconds`（`#[ignore]`）。
+//! - **限时生命实参**：`UnitApplyTimedLife(u,…,2)` 的整数字面量 `2` 按 E-0211
+//!   增补 K⑥ 转实数，`dota_sold_unit_timed_life_lasts_two_seconds` 核验记录为 2 秒。
 //! - **英雄登记断点**：验收位 `dota_new_hero_is_registered_on_entering_playable_area`
 //!   （`#[ignore]`，`K1` 登记未执行）。选中请求还受缺口 C（可选旗无运行期供给）阻挡，
 //!   须在登记链通后另验。
@@ -438,11 +437,8 @@ fn dota_hero_registration_stops_at_region_hit_core() {
     );
 }
 
-/// 缺口 B 验收位（沿第一刀，2026-12-17）：`UnitApplyTimedLife(u,'BTLF',2)` 的整数字面量
-/// `2` 在调用位置转成实数 2.0，限时生命时长为 2 秒。当前红——call 位置的 int→real
-/// 转换未落，时长按裸位型 `0x00000002`（3e-45）入参。修复后去掉 `ignore`。
+/// `UnitApplyTimedLife(u,'BTLF',2)` 在调用位置把 `2` 转成实数 2.0。
 #[test]
-#[ignore = "缺口 B：call 位置 int→real 未落，时长＝2 的裸位型（见模块头）"]
 fn dota_sold_unit_timed_life_lasts_two_seconds() {
     let first = first_sold_type();
     let mut lane = lane_or_skip(first, LOCAL_SLOT, Some(POINT_VALUE_THRESHOLD));

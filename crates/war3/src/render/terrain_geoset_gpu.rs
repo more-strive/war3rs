@@ -404,6 +404,14 @@ impl TerrainGeosetGpu {
             }
             slot_index_ranges.push((offset, (slot.indices.len() * 2) as u64));
         }
+        // Queue writes require four-byte alignment. Pad the upload tail while
+        // preserving the actual Uint16 range of every draw.
+        ibytes.resize(
+            ibytes
+                .len()
+                .next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT as usize),
+            0,
+        );
         let vertex_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("war3-geoset-vb"),
             size: vbytes.len().max(4) as u64,

@@ -434,6 +434,7 @@ impl ClientApp {
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
         let menu = self.match_menu.view(&self.hud);
+        let upper = self.match_menu.upper_view(&self.hud);
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
         let (mut list, stats, domain, stations_out) = {
             let domain: ResourceProjection = session_hud::domain_snapshot(
@@ -460,7 +461,7 @@ impl ClientApp {
                 println!("{line}");
                 self.last_wiring = Some(line);
             }
-            let (list, stats) = self.hud.first_frame_with_menu(menu);
+            let (list, stats) = self.hud.first_frame_with_controls(menu, Some(upper));
             // 站面全链（HUD-EMIT-W2 R344 建立；HUD-EMIT-W3 R350 源侧接线）：
             // Env＝L10n 双表文案闭包＋阈值表两源＝地图 Misc 覆盖档
             // `UpkeepUsage`（CMiscCustom war3map 域承载——源 A，源 B=
@@ -674,9 +675,13 @@ impl ClientApp {
             if let Some(t) = emission.tip.as_ref() {
                 list.quads.extend(t.quads.iter().cloned());
             }
-            if let (Some(menu), Some(strings)) = (menu, &self.l10n) {
+            if let Some(strings) = &self.l10n {
                 list.quads
-                    .extend(self.hud.esc_menu_text(menu, &provider, strings));
+                    .extend(self.hud.upper_button_text(upper, &provider, strings));
+                if let Some(menu) = menu {
+                    list.quads
+                        .extend(self.hud.esc_menu_text(menu, &provider, strings));
+                }
             }
             self.atlas_gpu
                 .sync(&gfx.device, &gfx.queue, &atlas.borrow());

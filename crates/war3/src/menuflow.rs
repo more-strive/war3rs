@@ -206,6 +206,8 @@ pub struct PlayHandoff {
     pub request: crate::game_session::PlayRequest,
     /// 旗标打包器产物（param_4 域；世界相位消费沿留）。
     pub adv_flags: u32,
+    /// 进入世界时用来选择上栏 Chat/Log 标签的会话模式。
+    pub multiplayer: bool,
 }
 
 /// 菜单流程运行结果：进程退出码（既有语义）或 Play 交接（移交世界相位）。

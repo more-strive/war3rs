@@ -32,6 +32,14 @@ impl HudRuntime {
         &mut self,
         menu: Option<esc_menu::MenuView>,
     ) -> (DrawList, FirstFrameStats) {
+        self.first_frame_with_controls(menu, None)
+    }
+
+    pub fn first_frame_with_controls(
+        &mut self,
+        menu: Option<esc_menu::MenuView>,
+        upper: Option<UpperButtonInput>,
+    ) -> (DrawList, FirstFrameStats) {
         let host = LayoutRect {
             c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
         };
@@ -130,6 +138,9 @@ impl HudRuntime {
                 }
             }
         }
+        if let Some(upper) = upper.filter(|_| self.ui_built) {
+            self.append_upper_buttons(&mut list, upper);
+        }
         if let Some(menu) = menu.filter(|_| self.ui_built) {
             self.append_esc_menu(&mut list, host, scale, menu);
         }
@@ -211,13 +222,17 @@ impl HudRuntime {
                     .find(|(k, _)| k == path)
                     .map(|(_, v)| v.clone())
                     .unwrap_or_else(|| path.clone());
-                if let Some(pos) = new_textures.iter().position(|p| p == &resolved) {
+                let flag = list.texture_flags.get(i).copied().unwrap_or(0x11);
+                let mode = list.texture_modes.get(i).copied().unwrap_or(0);
+                if let Some(pos) = new_textures.iter().enumerate().position(|(j, p)| {
+                    p == &resolved && new_flags[j] == flag && new_modes[j] == mode
+                }) {
                     index_map.push(pos as u32);
                 } else {
                     index_map.push(new_textures.len() as u32);
                     new_textures.push(resolved);
-                    new_flags.push(list.texture_flags.get(i).copied().unwrap_or(0x11));
-                    new_modes.push(list.texture_modes.get(i).copied().unwrap_or(0));
+                    new_flags.push(flag);
+                    new_modes.push(mode);
                 }
             }
             for q in list.quads.iter_mut() {

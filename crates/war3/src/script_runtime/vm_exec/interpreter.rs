@@ -694,11 +694,19 @@ impl<'a> Vm<'a> {
                         value,
                     };
                 }
+                0x17 => {
+                    let slot = &mut self.slots[i.a as usize];
+                    if slot.kind == 4 {
+                        slot.value =
+                            crate::math::softfloat::int_to_f32(slot.value).to_bits() as i32;
+                        slot.kind = 5;
+                    }
+                }
                 op if engine_has_arm(op) => {
                     return Err(VmError::UnsupportedOp {
                         op,
                         anchor: FN_INTERPRETER,
-                        what: "引擎有臂语义未取证（0x17——stream_vm 同拒）",
+                        what: "引擎有臂而解释器未转录",
                     });
                 }
                 // 引擎 switch 无该臂=直落空操作（0x03 头/0x04 声明域终止字/

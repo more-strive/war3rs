@@ -208,6 +208,7 @@ impl MenuRuntime {
                             game_type_flags: 0,
                         },
                         adv_flags,
+                        multiplayer: false,
                     });
                     println!(
                         "PLAY-REQUEST-REGISTERED map={map_path} flags={:#x} gate_bit=true (+0xc=param_3/+0x14=路径0x104；通道段折并=game_session::from_play_request；E-0229 面2⑤)",

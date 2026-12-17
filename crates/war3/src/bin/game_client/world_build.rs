@@ -94,6 +94,7 @@ pub(super) struct WorldAssemblyStepper {
     map: String,
     play_handoff: Option<war3::menuflow::PlayHandoff>,
     hosted_window: bool,
+    multiplayer: bool,
     stage: u8,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
     mode_prefs: Option<ModePrefs>,
@@ -121,12 +122,16 @@ impl WorldAssemblyStepper {
         play_handoff: Option<war3::menuflow::PlayHandoff>,
         hosted_window: bool,
     ) -> Self {
+        let multiplayer = play_handoff
+            .as_ref()
+            .is_some_and(|handoff| handoff.multiplayer);
         Self {
             args,
             root,
             map,
             play_handoff,
             hosted_window,
+            multiplayer,
             stage: 0,
             input_schedule: None,
             mode_prefs: None,
@@ -321,7 +326,7 @@ impl WorldAssemblyStepper {
     fn step_1_hud_bind(&mut self) -> Result<(), i32> {
         let root = &self.root;
         let session = self.session.as_ref().expect("stage 0 已建 session");
-        let hud = match HudRuntime::bind(
+        let mut hud = match HudRuntime::bind(
             session,
             HudAssetContext::new(root).with_resolution(HOST_W, HOST_H),
         ) {
@@ -338,6 +343,7 @@ impl WorldAssemblyStepper {
             hud.report().arena_frames,
             hud.report().fdf_missing.len()
         );
+        hud.set_upper_multiplayer(self.multiplayer);
         self.hud = Some(hud);
         Ok(())
     }
@@ -536,8 +542,7 @@ impl WorldAssemblyStepper {
         }
         // 2.5e cliff 带（H/L 码路）／字母码路带的放置·变换·吸附·发射序审计（w44⑥；E-0300
         //     增补八 E 节 1–8；w44⑧ 增补九 F 节扩列）：条目→放置→变换→吸附→类型纹理→设备调用
-        //     边界上的发射序＋裙边／重放置上传段／线框路三审计值与掩码贴图块数。不入呈现——
-        //     注册表沿留项＝ShadowProjection 的呈现（投影 pass／回退绘制的设备状态未取证）。
+        //     边界上的发射序。主体接入地形绘制，ShadowProjection 仍只输出审计。
         {
             let mut flow = match AssetFlow::open(
                 &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
@@ -552,7 +557,11 @@ impl WorldAssemblyStepper {
                 }
             };
             let outcome = match (terrain_face.as_ref(), flow.as_mut()) {
-                (Some(t), Some(flow)) => build_cliff_band_audit(t, &mut |p| flow.read_asset(p)),
+                (Some(t), Some(flow)) => build_cliff_band_audit(
+                    t,
+                    &mut |p| flow.read_asset(p),
+                    self.geoset_face.as_mut(),
+                ),
                 (None, _) => Err("no-terrain-face".to_string()),
                 (_, None) => Err("no-asset-flow".to_string()),
             };
@@ -993,6 +1002,7 @@ mod tests {
                 game_type_flags: 0,
             },
             adv_flags: 0,
+            multiplayer: false,
         };
         let mut launch = launch_world(
             &Args::default(),
@@ -1003,6 +1013,22 @@ mod tests {
         )
         .unwrap_or_else(|code| panic!("DotA menu Play failed with exit code {code}"));
         let snapshot = launch.driver.chain().world_state();
+        let ground = launch.geoset_face.as_ref().expect("terrain draw list");
+        let last_ground_slot = ground
+            .geoset
+            .blocks
+            .iter()
+            .flat_map(|b| std::iter::once(b.slot).chain(b.entries.iter().map(|e| e.slot)))
+            .max()
+            .unwrap();
+        let cliffs: Vec<_> = ground
+            .geoset
+            .emissions
+            .iter()
+            .filter(|e| e.slot > last_ground_slot)
+            .collect();
+        assert_eq!(cliffs.len(), 2233, "E-0300 DotA cliff face audit count");
+        assert!(cliffs.iter().all(|e| e.fmt == 2 && e.index_count > 0));
         if let Some(geoset) = &launch.geoset_face {
             launch
                 .driver

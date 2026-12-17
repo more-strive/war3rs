@@ -402,6 +402,14 @@ pub const GLOBAL_STRINGS_KEYS: [&str; 5] = [
     "KEY_LOG",
 ];
 
+/// FDF left-to-right order, also the order of STATIC_TEXT_KEYS.
+pub const BUTTONS: [&str; 4] = [
+    QUESTS_BUTTON_FRAME,
+    MENU_BUTTON_FRAME,
+    ALLIES_BUTTON_FRAME,
+    CHAT_BUTTON_FRAME,
+];
+
 /// 四子按钮装配＋文案面聚合读取（供测试/接线单点取用）。
 pub fn assemble_buttons() -> ([&'static str; 4], [u32; 4]) {
     (

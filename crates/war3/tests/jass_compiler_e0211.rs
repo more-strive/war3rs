@@ -191,6 +191,7 @@ fn assemble<'a>(out: &'a compiler::CompileOutput) -> Assembled<'a> {
 struct Recorder {
     calls: std::rc::Rc<RefCell<Vec<(String, Vec<Slot>)>>>,
     ret: f32,
+    strings: war3::script_runtime::stream_vm::StringHeap,
 }
 
 impl Recorder {
@@ -198,6 +199,7 @@ impl Recorder {
         Recorder {
             calls: std::rc::Rc::new(RefCell::new(Vec::new())),
             ret,
+            strings: Default::default(),
         }
     }
 }
@@ -255,6 +257,14 @@ impl NativeBridge for Recorder {
             kind: slot_kind::REAL,
             value: self.ret.to_bits() as i32,
         }
+    }
+
+    fn intern_string(&mut self, text: &str) -> i32 {
+        self.strings.intern(text)
+    }
+
+    fn runtime_string_text(&self, id: i32) -> Option<String> {
+        self.strings.get(id).map(str::to_owned)
     }
 }
 
@@ -1645,11 +1655,10 @@ fn corpus_real_function_source_to_return_value() {
         .find(|(n, _)| n == "GetRandomReal")
         .expect("GetRandomReal 调用在案");
     assert_eq!(args.len(), 2);
-    assert_eq!(args[0].value, 0);
-    assert_eq!(args[1].value, 360); // 引擎 sig (RR)R：两实参均 real 位型承接——
-                                    // 编译器按字面量型发射（integer 360 位值 360=f32 5.04e-43——整实混传
-                                    // 的编组适配=FUN_6f7ef590 逐参按 sig 字符转换面，产品桥侧未建模，
-                                    // 此处按位对合）。
+    assert_eq!(args[0].kind, slot_kind::REAL);
+    assert_eq!(args[0].value, 0.0f32.to_bits() as i32);
+    assert_eq!(args[1].kind, slot_kind::REAL);
+    assert_eq!(args[1].value, 360.0f32.to_bits() as i32);
 
     // ③ 全局读返回：`QueuedTriggerCountBJ`：return bj_queuedExecTotal
     //    （blizzard.j 全局，<init> 初始化为 0）。
@@ -2030,6 +2039,39 @@ fn uninitialized_slot_push_gate_still_rejects() {
 // 证据：E-0211 增补K⑥（FUN_6f7ebc30 case 5|10 real←integer 插转换）＋
 //       FUN_6f7e9510（NodeCast 发射 0x17）＋解释器 case 0x17→FUN_6f053b90（E-0250
 //       softfloat::int_to_f32 / E-0328 M-I2R 截断式 i32→f32）。
+
+#[test]
+fn integer_expression_argument_to_real_uses_truncating_cast() {
+    let src = "\
+function probe takes nothing returns real
+    local integer value = 16777219
+    return identity(value) + identity(0.5)
+endfunction
+function identity takes real value returns real
+    return value
+endfunction
+";
+    let out = compile_unit(
+        &[SourceFile {
+            name: "call_cast.j",
+            text: src,
+        }],
+        &CompileOptions::default(),
+    )
+    .unwrap();
+    let asm = assemble(&out);
+    let program = asm.program();
+    let mut session = VmSession::new();
+    let exit = run_named_in(&program, "probe", false, BOOT_OP_LIMIT, &mut session);
+    let boot::RunOutcome::Ran {
+        result: Ok(exit), ..
+    } = exit
+    else {
+        panic!("{exit:?}")
+    };
+    assert_eq!(exit.code, EXIT_COMPLETED);
+    assert_eq!(exit.return_value, Some(16_777_218.0f32.to_bits() as i32));
+}
 
 /// 在指令流中定位写向指定符号的 `(0x0c, a, b, c, imm)` + `(0x11, a, 0, 0, sym)` 对，
 /// 返回全部命中的 `(literal_kind, imm)`（按出现序）。
@@ -2724,8 +2766,8 @@ fn corpus_dota_scripts_fallback_unit_compiles() {
             "函数表缺 {must}（constant function 首见第 29645 行）"
         );
     }
-    // 编译面钉值（2026-12-11 实测；语料身份 f7bbaad8…）。
-    assert_eq!(out.words.len(), 1_266_408, "指令字数");
+    // 编译面钉值含 E-0211 K⑥ 实参转换（语料身份 f7bbaad8…）。
+    assert_eq!(out.words.len(), 1_292_662, "指令字数");
     assert_eq!(out.functions.len(), 5_666, "函数数（含 <init>）");
     assert_eq!(out.unsupported.len(), 1_002, "界外记录数");
     assert_eq!(out.native_decls, 1_160, "native 声明数");

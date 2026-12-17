@@ -112,22 +112,7 @@ impl HudRuntime {
     }
 
     pub fn upper_menu_button_bounds(&self) -> Option<[f32; 4]> {
-        let binding = self.binding("UpperButtonBarFrame")?;
-        let frame = find_descendant(
-            &self.arena,
-            binding.frame,
-            upper_buttonbar::MENU_BUTTON_FRAME,
-        )?;
-        let host = self.esc_host();
-        layout_px_rects_xy(
-            &self.arena,
-            binding.tree.as_ref()?,
-            binding.frame,
-            host,
-            UiScale::from_host(&host),
-        )
-        .into_iter()
-        .find_map(|(f, bounds)| (f == frame).then_some(bounds))
+        self.upper_button_bounds()[1]
     }
 
     pub fn esc_menu_buttons(&self, panel: u32) -> Vec<MenuButton> {

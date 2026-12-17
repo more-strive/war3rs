@@ -83,8 +83,8 @@ impl Parser<'_> {
 
     /// 赋值／初值右值求值（E-0211 增补K⑥ `FUN_6f7ebc30` `case 5|10`：`real` 与
     /// `real array` 接受 `integer` 并插入转换；原版经 `NodeCast` `FUN_6f7e9510`
-    /// 发射 `0x17`→`FUN_6f053b90`，因共享 `stream_vm.rs` 尚未实现 `0x17`，本侧对
-    /// 整数字面量在编译期按 `FUN_6f053b90` 逐位折叠为 `OP_LITERAL KIND_REAL`，
+    /// 发射 `0x17`→`FUN_6f053b90`，本侧对整数字面量在编译期按
+    /// `FUN_6f053b90` 逐位折叠为 `OP_LITERAL KIND_REAL`，
     /// 与原版运行期槽态 `{kind: 5, value: int_to_f32_bits(v)}` 等价且零改 VM）。
     pub(super) fn parse_rhs_expr(
         &mut self,
@@ -377,7 +377,7 @@ impl Parser<'_> {
                 self.pos += 1;
                 if matches!(self.peek(), Some(Tok::Op1('('))) {
                     self.pos += 1;
-                    let (argc, _ok) = self.parse_args("调用实参表达式", FN_CALL, line)?;
+                    let (argc, _ok) = self.parse_args(&name, "调用实参表达式", FN_CALL, line)?;
                     let sym = self.symref(&name);
                     if (self.opts.is_native)(&name) {
                         self.emit(OP_NATIVE_CALL, 0, 0, 0, sym);
@@ -549,6 +549,7 @@ impl Parser<'_> {
     /// 实参表（含界外元素→false）。返回（argc, ok）。
     pub(super) fn parse_args(
         &mut self,
+        callee: &str,
         what: &'static str,
         anchor: u32,
         line: usize,
@@ -558,8 +559,25 @@ impl Parser<'_> {
         let mut argc: u8 = 0;
         if !self.eat_op1(')') {
             loop {
-                match self.parse_expr()? {
+                let wants_real = self
+                    .real_params
+                    .get(callee)
+                    .and_then(|params| params.get(argc as usize))
+                    .copied()
+                    .unwrap_or(false);
+                let fold = wants_real && self.try_match_int_literal_expr().is_some();
+                // E-0211 K⑥. Fold integer literals and coerce other argument
+                // values at the push site, while their evaluated slot is live.
+                let value = if fold {
+                    self.parse_rhs_expr(Some(KIND_REAL))?
+                } else {
+                    self.parse_expr()?
+                };
+                match value {
                     Ok(Place::Reg(r)) => {
+                        if wants_real && !fold {
+                            self.emit(0x17, r, 0, 0, 0);
+                        }
                         self.emit(OP_PUSH_ARG, r, 0, 0, 0);
                         self.free(r);
                         if self.consume_binary_tail(false) {
@@ -567,6 +585,9 @@ impl Parser<'_> {
                         }
                     }
                     Ok(Place::Slot0) => {
+                        if wants_real {
+                            self.emit(0x17, 0, 0, 0, 0);
+                        }
                         self.emit(OP_PUSH_ARG, 0, 0, 0, 0);
                         if self.consume_binary_tail(false) {
                             ok = false;
