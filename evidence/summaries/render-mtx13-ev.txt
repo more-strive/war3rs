@@ -1,0 +1,9 @@
+probe_render_mtx13_ev.py - RENDER-MTX13-EV zero-bridge probe (w44 R138)
+target sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S1 count pre-pass 6f775c90 116B/43insns ret 8: (ecx=doc, edx=&flag, arg1=&kmta, arg2=&layers); mats doc+dc4/+dc8 stride a4 {+4 nlayer, +8 layers}; layer stride 48; per layer layers++ | [L+30]!=0 -> kmta++ | [L+10]!=0 -> flag=1; no call; eax=0 on both exits
+S2 has-anim predicate 6f776660 77B/24insns ret 8: 1 iff doc+3264+doc+2614 != doc+2508 | flag | kmta | doc+1b5c | doc+c7c | doc+4548 | arg2&8; no call; edx never written
+S3 dispatcher 6f774c20 288B/97insns ret 4: E8 x1 each {6f774c48, 6f774cba}, E9/imm32 none; slots [-0x34]=layers [-0x38]=kmta [-0x30]=flag; factory 6f7855c0 args (doc+4548, kmta, flag?layers:0); only two calls before the branch
+S4 sibling join: FUN_6f1292e0 67B/24insns ret + FUN_6f128080 110B/48insns ret (any [L+10]!=0); doc-read diff c7c
+S5 archived site re-pins x36 -> zero drift (keyrange B3 9, flipbook 8, R129 factory/orchestrator 4, R131 block 9, e0326 sibling 5)
+S6 neighbours/pads/no-twin: 6f776640 23B/6insns, 6f7766b0 4B/2insns; pads count 10/12, hasanim 9/3, sibling 4/13, kmtf 6/2
+PASS 285/285
