@@ -1,0 +1,91 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 ctor FUN_6f058560＝os_pkt 字段映射定谳（×0.8 量域钉死）==
+[PASS] 入口（SEH 帧 handler 0x6f8b0e88） @0x6f058560
+[PASS] 终端 ret 4 @0x6f05860d
+[PASS] 线性条数 53（实 53）
+[PASS] mov edi,ecx（this） @0x6f058585
+[PASS] vt 写 [edi]=0x6f956574 @0x6f0585a5
+[PASS] 透传 os_pkt+0x00→this+0x10 读侧 @0x6f0585b8
+[PASS] 透传 +0x04→+0x14（btn_mask）读侧 @0x6f0585bd
+[PASS] 透传 +0x08→+0x18（btn_state）读侧 @0x6f0585c3
+[PASS] movss xmm0,[esi+0x18]（os_y·f32 载入） @0x6f0585e1
+[PASS] movss xmm0,[esi+0x14]（os_x·f32 载入） @0x6f0585ec
+[PASS] lea ecx,[edi+0x24]（out_x 槽） @0x6f0585ab
+[PASS] lea edx,[edi+0x28]（out_y 槽） @0x6f0585a2
+[PASS] FUN_6f78a2d0（×0.8/×0.6·EV7/E-0313 join 复钉）
+== S2 六臂族（os_pkt→ctor→event_id 覆写→vt slot4 投递）==
+[PASS] 臂0 入口 SEH 序言 @0x6f058d30
+[PASS] 臂0 event_id @0x6f058d76 = 0x400500c8（期望 0x400500c8）
+[PASS] 臂1 入口 SEH 序言 @0x6f058da0
+[PASS] 臂1 event_id @0x6f058de6 = 0x400500cc（期望 0x400500cc）
+[PASS] 臂2 入口 SEH 序言 @0x6f058e10
+[PASS] 臂2 event_id @0x6f058e56 = 0x400500ca（期望 0x400500ca）
+[PASS] 臂3 入口 SEH 序言 @0x6f058e80
+[PASS] 臂3 event_id @0x6f058ec6 = 0x400500cb（期望 0x400500cb）
+[PASS] 臂4 入口 SEH 序言 @0x6f058ef0
+[PASS] 臂4 event_id @0x6f058f36 = 0x400500c9（期望 0x400500c9）
+[PASS] 臂5 入口 SEH 序言 @0x6f058f60
+[PASS] 臂5 event_id @0x6f058fa6 = 0x400500cd（期望 0x400500cd）
+[PASS] 臂0 mov esi,edx（handler） @0x6f058d59
+[PASS] push ecx（os_pkt＝ctor 栈参） @0x6f058d5b
+[PASS] lea ecx,[ebp-0x44]（局所事件） @0x6f058d5c
+[PASS] mov eax,[esi]（handler vt） @0x6f058d64
+[PASS] call [eax+0x10]（vt slot4 投递） @0x6f058d7a
+[PASS] 臂0 ctor call
+== S3 泵链（压栈/真弹出/环空谓词/os 事件读取体）==
+[PASS] 压栈体入口 @0x6f153650
+[PASS] 压栈体终端 ret 0xc @0x6f1536c3
+[PASS] entry[0]=ecx（type）写站 @0x6f153690
+[PASS] entry[1]=edx 写站 @0x6f1536b3
+[PASS] 真弹出体入口（勘正：非 0x6f1535c0） @0x6f1535a0
+[PASS] 弹出体终端 ret 0xc @0x6f15361d
+[PASS] 弹出体条数 42（实 42）
+[PASS] 环空谓词入口（读 [0x6fbdab7c]） @0x6f153620
+[PASS] 环空谓词 ret @0x6f153631
+[PASS] 环空谓词 5 条
+[PASS] os 事件读取体入口 @0x6f1532b0
+[PASS] 读取体终端 ret 0xc @0x6f15343e
+[PASS] 读取体条数 122（实 122）
+[PASS] read [0x6fbdaa1c]（字对槽·立即路径门） @0x6f1532b6
+[PASS] movsx edx,word [0x6fbdaa1e]（y·高字） @0x6f1532cc
+[PASS] movsx esi,ax（x·低字） @0x6f1532d3
+[PASS] [edi]=4（out0 type=4） @0x6f15331a
+[PASS] 读取体 E8 恰 2＝0x6f059b48/0x6f059b77
+[PASS] 孤儿入口负证 0x6f1535c0（E8+E9/imm32/全镜像 dword 全零）
+[PASS] 孤儿入口负证 0x6f0587a0（E8+E9/imm32/全镜像 dword 全零）
+== S4 分派链（drain 环/15 码跳表/type4 薄包装）==
+[PASS] drain 环入口 @0x6f059b00
+[PASS] drain 环终端 ret @0x6f059b92
+[PASS] drain 环条数 64（实 64）
+[PASS] drain 双 call 读取体
+[PASS] drain→15 码分派 FUN_6f05a310
+[PASS] cmp edx,0xe（码域 0..14） @0x6f05a322
+[PASS] jmp [edx*4+0x6f05a460] @0x6f05a32b
+[PASS] 跳表 15 项（type0=0x6f05a332·type4=0x6f05a37a·type14=0x6f05a448）
+[PASS] type4 薄包装入口 @0x6f05a270
+[PASS] mov edx,0x1c（内队事件码） @0x6f05a282
+[PASS] 薄包装→内队入链 FUN_6f05ae90
+== S5 f32 产生域与负证（cvtdq2ps 站群/cvtsi2si 全域零）==
+[PASS] 光标钳制管线入口 @0x6f0598f0
+[PASS] movss xmm5,[0x6fbb8910]（窗矩形右·.data 运行期槽） @0x6f059900
+[PASS] movss xmm3,[0x6fbb8908]（窗矩形左） @0x6f05990b
+[PASS] movss xmm6,[0x6f950d8c]（margin 1.0f .rdata 字面量） @0x6f05991d
+[PASS] movd xmm1,edi（int x 载入） @0x6f059963
+[PASS] cvtdq2ps xmm1（x→f32） @0x6f059967
+[PASS] movd xmm0,esi（int y 载入） @0x6f05996a
+[PASS] cvtdq2ps xmm0（y→f32） @0x6f059971
+[PASS] 钳制后前送 FUN_6f153550
+[PASS] 全 .text cvtsi2si 零站（实 0·int→float 就地转换不存在）
+[PASS] cvtdq2ps 全域站数 557（f32 产生域存在）
+== S6 关联面（SetCursorPos/GetCursorPos 包装与字对槽普查）==
+[PASS] SetCursorPos 包装入口 @0x6f153550
+[PASS] import call① 间接形
+[PASS] import 槽 [0x6f94e7dc]
+[PASS] import 槽 [0x6f94e7f4]
+[PASS] GetCursorPos 包装入口（push esi; mov esi,ecx） @0x6f153210
+[PASS] GetCursorPos POINT 槽 [0x6fbdaa20]（push imm）
+[PASS] [0x6fbdaa1c] .text 引用 4 站
+[PASS] [0x6fbdaa1e] .text 引用恰 1（movsx 读站）
+
+SUMMARY PASS=82 FAIL=0 TOTAL=82
+OS-PKT-UPSTREAM-R472 零桥 capstone 探针（R472·os_pkt 上游定义收窄）
