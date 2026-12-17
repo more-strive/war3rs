@@ -30,7 +30,9 @@
 //!   采样器 `0x6f634b40`＝Q3 表 `AEbl` 行所引核，E-0264 增补十三⑦）＝U-S20 续批；
 //!   子模块 [`effect::effect_body`]（AUdc 死亡缠绕体/AUfn 霜冻新星体/AHtc-AOws 共用体/
 //!   AHtb-ANfb 发射面＝E-0310 增补六）与 [`effect::flag_getters`]（`vt+0x42c` 逐类取值器
-//!   微体群＋槽值表＋`vt+0x430` 挂 Buff 三体＝E-0310 增补八）＝U-S20 第六批；
+//!   微体群＋槽值表＋`vt+0x430` 挂 Buff 三体＝E-0310 增补八）＝U-S20 第六批；子模块
+//!   [`effect::class_effects`]（AOcl/AEbl/AHwe/AOsf/Ablo/Aply 六类效果体＋'BOsf'＋通用
+//!   施加原语＝E-0310 增补七）＝U-S20 第七批；
 //! - [`order_getters`]（S14）：六名订单事件取值器（双键门）；
 //! - [`skill`]（S15）：`AbilityId`/`AbilityId2String`/`GetLearnedSkill(Level)`/
 //!   `UnitModifySkillPoints` 六门；
@@ -46,9 +48,10 @@
 //!   逐类落地——**首批已落**（[`effect`] 目标类判定＋神圣之光体＋三个共享核，2026-12-17
 //!   DOTA-SPECEFF-W），续批落 [`effect::terrain_sample`]（`AEbl` 行所引核，2026-12-17
 //!   DOTA-SPECEFF3-W），第六批落 [`effect::effect_body`]＋[`effect::flag_getters`]
-//!   （增补六/八九类效果面＋槽族面，2026-12-17 DOTA-SPECEFF6-W）；余量未展开：增补五
-//!   Renew 族/CL-HW 枚举形/ItemGiveGold/Exhume/FL-MB 生命周期槽、增补七 12 体（AOsh/
-//!   AUcs 波核/AOcl/跳链核/AEbl/AHwe/AOsf/Ablo/Aply）、弹道核全转录、执行向量；逐类
+//!   （增补六/八九类效果面＋槽族面，2026-12-17 DOTA-SPECEFF6-W），第七批落
+//!   [`effect::class_effects`]（增补七六类效果体，同日续棒）；余量未展开：增补五
+//!   Renew 族/CL-HW 枚举形/ItemGiveGold/Exhume/FL-MB 生命周期槽、AOsh/AUcs 直线波核
+//!   0x6f4efba0 与跳链核 0x6f4c4d00 全转录、弹道核全转录、执行向量；逐类
 //!   闭合状态与证据缺口见 `.zcode/plans/dota-speceff-w-20261217.md`（首批）、
 //!   `.zcode/plans/dota-speceff3-w-20261217.md`（续批复核）与
 //!   `docs/evidence/e0310.md` 增补末节沿留；

@@ -61,12 +61,25 @@
 //! 第 2 参（dt 位掩码）＝`vt+0x42c` 返值 `0x200`。`AUdc` 行「-1 DataA/2」的真承载＝
 //! `DataA / BSS 0x6fbb81dc` 除法（除数运行期常量非固定 2.0f）。
 //!
+//! **U-S20 第七批消费（2026-12-17，DOTA-SPECEFF6-W 续棒）**：子模块 [`class_effects`]
+//! （E-0310 增补七消费＝AOcl 连锁闪电体 `0x6f4ac2e0` 跳数清零＋系数初始化＋双谓词
+//! bit19/`[+0xec]` bit20 门＋跳链核双站单走、AEbl 闪烁体 `0x6f4abe80` 目标点地形高采样
+//! （[`terrain_sample`] join）→owner `vt+0x180` 十参瞬移→bit23 置/清→双刷新体、AHwe/
+//! AOsf 召唤双体（`vt+0x3e8` 单位类型→`Dur+[+0x9c]` 软加→召唤数截断→ucomiss 等值
+//! 惯式动画 0x502/2→`vt+0x3e4` 限时挂接·能力侧挂接核 0x6f419c90/0x6f417f20 差一位
+//! 对拍）＋'BOsf' 取值器（勘正候选②消费：清除语义在调用侧 `0x6f02f230`）、Ablo 嗜血体
+//! `0x6f4ac020`＋通用 GetOrAdd 施加原语 `0x6f49c530`（勘正候选③消费＝语义泛化·既有
+//! `vt+0x358` 缺第 2 栈参/新造 `vt+0x35c` 全传参差）、Aply 政变体 `0x6f612f50`（bit30
+//! 幻象门→`vt+0x124(0.0f)` 瞬杀/`vt+0x43c` 变形四参））。转录级、零执行向量；直线波核
+//! `0x6f4efba0`（1060B）与跳链核 `0x6f4c4d00`（659B）全转录留取证侧。
+//!
 //! **显式边界**：46 个 `vt+0x3c0` 直接覆盖类的各自效果体、以及 `vt+0x418/41c/420/424/428`
 //! 的逐类落地仍未展开（本模块承载派发骨架、代表表与上述闭合面）；逐类闭合状态与证据
 //! 缺口见 `.zcode/plans/dota-speceff-w-20261217.md`（首批）、
-//! `.zcode/plans/dota-speceff3-w-20261217.md`（续批复核）与本窗任务记录（第六批）。
+//! `.zcode/plans/dota-speceff3-w-20261217.md`（续批复核）与本窗任务记录（第六/七批）。
 
 pub mod aoe_scan;
+pub mod class_effects;
 pub mod effect_body;
 pub mod flag_getters;
 pub mod missile_hit;

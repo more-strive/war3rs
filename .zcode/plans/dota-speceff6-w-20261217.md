@@ -100,3 +100,41 @@ REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读、�
   双恢复后实跑套件。
 - 盘面 `docs/evidence/e0310.md`＝旧基点（104,629B，不含增补六/八 sha 登记；HEAD blob
   137,961B 含）——BLOBFILE 增量从 HEAD blob 真身构造，显式 `--base`，提交前重 fetch。
+
+## 第七批续棒（同窗自任接续，battle 台账 R448）
+
+**接续令**＝第六批落库（038c2cad）后调度续棒：U-S20 未消费类续批 3–6 类。开工现读台账
+末节 R447（BATTLE-DEADTAILS-EV 同窗续棒 2 已落）＝**取号三让改 R448**。
+
+**消费清单**（增补七 BATTLE-TAIL442-EV R442 12 体中的八体；直线波核 1060B＋跳链核
+659B＋AOsh/AUcs 两壳 20B/80B 显式沿留＝下一批候选）：
+
+| 类 | 体 | extent | 模型 |
+| --- | --- | --- | --- |
+| AOcl | 连锁闪电 `0x6f4ac2e0` | 158B/57 条 | `chain_lightning_plan`（bit19/bit20 双门＋跳链核双站单走） |
+| AEbl | 闪烁 `0x6f4abe80` | 139B/52 条 | 采样 join＋十参瞬移＋bit23 置/清＋双刷新 |
+| AHwe | 水元素召唤 `0x6f56f460` | 271B/99 条 | 等值惯式动画＋挂接核差一位对拍 |
+| AOsf | 火元素召唤 `0x6f4efa60` | 319B/115 条 | 同上＋'BOsf' 勘正②消费＋vt+0x3e4 参差一位 |
+| Ablo | 嗜血 `0x6f4ac020` | 184B/72 条 | IsHero 两路＋七参施加站 |
+| （核） | 施加原语 `0x6f49c530` | 120B/51 条 | `ablo_apply_path`（既有缺第 2 栈参/新造全传·勘正③消费） |
+| Aply | 政变 `0x6f612f50` | 213B/84 条 | bit30 幻象门两臂 |
+| （核） | 'BOsf' `0x6f4f7de0` | 6B/2 条 | fourCC 位型（勘正②消费） |
+
+**实现**＝新子模块 `effect/class_effects.rs`（八体常量钉＋四模型函数＋tests 7 节）＋
+`effect.rs`/`spell/mod.rs` 第七批批次行；新套件 `battle_spell_effectbody_e0310_tail2.rs`
+（S1–S8：tail442 摘要 sha256 钉核＋BODIES 12 体全位对拍〔产品八体＋四体沿留〕＋摘要行
+→常量 join＋场景手推）。
+
+**验证结果（实际输出）**：
+
+- `cargo test -p war3 --test battle_spell_effectbody_e0310_tail2`＝**8 passed / 0 failed**
+  （自检红多轮全自身缺陷自纠＝import 三缺一/占位名两枚/BODIES 跨行分段沿用第六批配方）。
+- `cargo test -p war3 --lib spell::effect`＝**33 passed / 0 failed**（第七批内嵌 7 测新增；
+  首轮 cfg(test) 段跨模块 import 缺失红一轮自纠）。
+- 同域回归：tail（第六批）**8/0**、e0310_e0169 **10/0**、e0264 **7/0**、closure_e0310
+  **10/0**（全 EXIT=0）。
+- `cargo check -p war3` EXIT=0（六警告全在他窗在途件 drawpass/opttabs/focus4_tests＝
+  DOTA-TAVERN-MENU-RETURN-W 收口注记在案·非本窗引入）；rustfmt 四件 CLEAN。
+
+**沿留（R449 起）**＝①直线波核 `0x6f4efba0`＋AOsh/AUcs 两壳＝第八批候选②跳链核
+`0x6f4c4d00` 全转录③增补五余量④新登记面体级⑤执行向量他机。
