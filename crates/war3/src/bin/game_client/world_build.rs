@@ -1003,6 +1003,13 @@ mod tests {
         )
         .unwrap_or_else(|code| panic!("DotA menu Play failed with exit code {code}"));
         let snapshot = launch.driver.chain().world_state();
+        if let Some(geoset) = &launch.geoset_face {
+            launch
+                .driver
+                .chain_mut()
+                .set_camera_ground_z(geoset.ground_z.clone());
+        }
+        launch.driver.chain_mut().camera_step_dt(0.0);
         let camera = launch.driver.chain().camera_state().unwrap();
         assert_eq!(camera.target_position()[..2], [-6990.0, 6840.0]);
         let m = super::super::game_camera::from_state(camera, 800.0, 600.0).view_proj;

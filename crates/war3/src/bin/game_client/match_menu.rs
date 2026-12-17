@@ -186,4 +186,52 @@ mod tests {
         assert_eq!(menu.exit, Some(Exit::Match));
         assert_eq!(menu.panel, 0);
     }
+
+    #[test]
+    fn esc_match_menu_uses_live_fdf_button_rectangles() {
+        use std::path::Path;
+        use war3::game_hud::HudAssetContext;
+        use war3::game_session::{LoadPolicy, LoadSession, StartOutcome};
+
+        let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+        let root = corpus.join("WarcraftIIIFrozenThrone");
+        let map = corpus.join("DotA v6.83d.w3x");
+        if !root.join("Game.dll").is_file() || !map.is_file() {
+            assert_ne!(
+                std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(),
+                Ok("1")
+            );
+            return;
+        }
+        let StartOutcome::Started(session) = LoadSession::new(map, LoadPolicy::MENU_PLAY).run()
+        else {
+            panic!("DotA load failed");
+        };
+        let mut hud = HudRuntime::bind(&session, HudAssetContext::new(root)).unwrap();
+        let [x0, y0, x1, y1] = hud.upper_menu_button_bounds().expect("upper menu button");
+        let mut menu = MatchMenu {
+            mouse: Some([(x0 + x1) / 2.0, (y0 + y1) / 2.0]),
+            ..MatchMenu::default()
+        };
+        assert!(menu.hit(&hud) == Some(Button::Menu));
+        println!("menu center {:?}", menu.mouse);
+        menu.activate(Button::Menu);
+        for code in [7, 0xb] {
+            let (list, _) = hud.first_frame_with_menu(menu.view(&hud));
+            assert!(!list.quads.is_empty());
+            let [x0, y0, x1, y1] = hud
+                .esc_menu_buttons(menu.panel)
+                .into_iter()
+                .find(|b| b.code == code)
+                .unwrap()
+                .bounds;
+            assert!(x0 < x1 && y0 < y1, "case={code:#x}");
+            menu.mouse = Some([(x0 + x1) / 2.0, (y0 + y1) / 2.0]);
+            println!("case {code:#x} center {:?}", menu.mouse);
+            let button = menu.hit(&hud).unwrap();
+            assert!(button == Button::Case(code));
+            menu.activate(button);
+        }
+        assert_eq!(menu.exit, Some(Exit::Match));
+    }
 }

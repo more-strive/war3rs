@@ -47,3 +47,11 @@
 - 触及 18 件产品/测试件＋`docs/DOTA_STATUS.md`（酒馆呈现行缺口①改写、退出行部分接通、§8 追加本刀记录）＋本记录。
 - EVIDENCE.md/TRACKS.md 索引、各 parity 台账、docs/evidence/*.md 零触碰（纯消费窗；DotA 样本线沿 DOTA_STATUS＋任务记录记账，前三刀同口径）。
 - 他窗在途件零触碰零卷入：SPECEFF6-W（`spell/effect.rs`、`spell/mod.rs`、`effect_body.rs`、`flag_getters.rs`、`battle_spell_effectbody_e0310_tail.rs`、speceff6 记录）、DOTA-LANE 探针遗留（`dota_lane_probe_tmp.rs`）、BATTLE-DEADVT-EV 新件（`probe_battle_deadvt_ev.py`＋摘要）、BLOBFILE 陈旧工作树伪影 M 面（三台账/e0211/e0302/e0310/tr-audio/tr-battle/tr-render/render-mtx14-ev 摘要——纯删除差核实为零新增）。
+
+## 报障续核
+
+- 用户附图记录进局画面与原版仍有较大差距。本次读取范围为代码、已登记原始证据和测试读数。整屏差异继续受地形与悬崖绘制、开局 HUD 显隐、初始选择和命令卡接线制约。`SCENE-CLIFFBAND` 对真实地图记录了 2233 条装配和发射审计，窗口端旗为 `presented=no`。这条日志只证明该渲染路径的实现缺口。
+- `cargo test -p war3 --features 'render fontraster win32' --bin game_client dota_menu_play_submits_twelve_taverns_to_the_scene -- --nocapture`（`WAR3_REQUIRE_DOTA_CORPUS=1`）：1 通过。试验先因漏掉窗口端的地面高度采样而错误判定视锥，补齐 `set_camera_ground_z` 和首帧 `camera_step_dt(0.0)` 后，确认 12 座酒馆的全部平面坐标及视锥断言通过。测试止于 CPU 绘制清单。
+- 同二进制套件定向 `esc_match_menu_uses_live_fdf_button_rectangles`（严格语料）1 通过。可解析上方菜单、结束游戏、退出任务按钮的实际 FDF 命中区域，按顺序命中得到 `Exit::Match`。
+- `cargo test -p war3 --features 'render fontraster win32' --lib score_screen_ok_returns_to_main_menu -- --nocapture`：1 通过。结算屏 OK 按钮派发 case `0xd`，实际输出 `SCREEN-SWITCHED from=12 to=2 path=match-score-exit`。
+- 上述验证未打开客户端窗口。窗口回程和二次开局、GPU 像素、局内菜单实际出字仍待验。全量未跑（多窗口令）。
