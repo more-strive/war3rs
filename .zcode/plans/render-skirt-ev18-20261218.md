@@ -59,3 +59,30 @@ R173 沿留②「大件族拆段另批」消费：主刀＝FUN_6f730a70（>0x800
 - --write 双跑＋--check 复跑同哈希：sha256 `ab9c508d1147e6ee4ca96729f8e04963a1e1c0d36e22c1817dfffc91e8ebb7df`（摘要 4013B 纯 LF）。
 - 自检红一轮两笔全自身面（D2 站 0x6f730d01 钉值张冠李戴＝真身 movd xmm3,[edi+eax-0xec]；D6 push esi 站址推算错＝改逐站显式含终站双 esi）＝机器读数为准钉值修正。
 - 纯取证零码＝cargo 门不适用；**全量未跑（多窗口令）**。
+
+---
+
+# 续棒节二：RENDER-SKIRT20-EV（台账 R176·2026-12-18 深夜续棒令二）
+
+## 目标
+R175 沿留按需件自判成刀：自判挑①FUN_6f748310/FUN_6f702560 own-body（双体拼刀）；②FUN_6f730a70 caller 三包装体深挖＝判不值销案（R174 D3 SEQ 全形已钉零新面）。
+
+## 证据 ID / 资源依赖
+- 既有引用：R174 增补四十（FUN_6f748350 新钉 callee·三包装体全形）、R175 增补四十一（站级引用·报表行名）、e0283/e0257（FUN_6f18ce10 日志）、e0338/e0004（FUN_6f0520f0 控制台）、e0281（'%s\n' 0x6fa574e8）、e0122b raw（fclose IAT）、e0134 域（cookie 0x6fb6a774 SEH 形·FUN_6f7436d0 165B）。
+- 新钉：FUN_6f748310 57B 全形（全局三元组 [0x6fbedf60/64/68]·节点+0x18→FUN_6f748350 累加＝Cliff cache 总计量供给体·caller E8 恰 1）；FUN_6f702560 101B 全形（mode 三通道路由·'a' 0x6f98db20·FUN_6f703240 fopen 包装站级·IAT [0x6f94e450]='fprintf'/[0x6f94e440]='fclose' Hint/Name 直读定谳）；caller 谱 14 站六宿主（FUN_6f6ee1f0 456B/FUN_6f702450 260B/FUN_6f705df0 225B/0x6f720890 18B 无序言包装体 'CTerrain::DebugFunction currently does nothing' 业务名直读·新钉宿主四件）；宿主归属＝cc 边界＋序言锚线性可达双通道＋extent 区间包含。
+- 资源：同上 Game.dll（S0 门核符）。
+
+## 号位与对账
+- 班中前移 c24035ac→5285c0bc（DOTA-CINEGATE-EV18 battle 线零交集）＝台账真身末节现读 R175＝取号 R176 零撞号；两体 own-body 分析面全库零在档＝空洞成立。
+
+## 实现范围
+- 双体 own-body 全形＋caller 谱＋②销案登记。登记：e0300.md 增补四十二节＋台账 R176 节＋tr-render.md 前沿行 R176 置顶（R175 降前序）＋探针/摘要两新件＋本记录追节。crates/ 零触碰。
+
+## 未决项（沿留移交·第 177 轮起）
+- ①FUN_6f703240（fopen 包装）/FUN_6f748350（0x24 子计量）own-body＝按需（站级已钉）②新宿主 FUN_6f6ee1f0/FUN_6f702450/FUN_6f705df0 own-body＝按需 ③FUN_6f0e3830＝增补九 I1 待桥维持 ④增补九 I 其余项原样。
+
+## 验证结果（只认实际输出）
+- 探针 `python -I evidence/parsers/probe_render_skirt20_ev.py`：**TOTAL 5 PASS 5 FAIL 0**（S0＋D1 FUN_6f748310＋D2 FUN_6f702560＋D3 caller 谱＋D4 既钉复验）。
+- --write 双跑＋--check 复跑同哈希：sha256 `19ed260277648a9429b63b0e57ea1a724703708a4d3e0713dcd38127b91b19cf`（摘要 3581B 纯 LF）。
+- 自检红一轮一笔全自身面（D4 复验站映射窗错挂 s2＝改独立 ins_map）＝机器读数为准钉值修正。
+- 纯取证零码＝cargo 门不适用；**全量未跑（多窗口令）**。
