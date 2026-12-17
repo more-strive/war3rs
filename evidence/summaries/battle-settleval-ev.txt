@@ -1,0 +1,59 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] S0.DotA.sha256  8230219B
+[PASS] S0.war3map.j.extract  3169637B
+[PASS] S0.war3map.j.sha256  2419cc4a7ebff0ef…
+[PASS] S0.war3map.j.lines  98426
+[PASS] S1.globals.decl  全 10 行钉
+[PASS] S2.UP1.head  全 6 行钉
+[PASS] S2.UP1.id.table  12 分支
+  S2.UP1.id.fourcc=ugho/unec/esen/edry/u001/u002/e00V/e00W/ebal/e026/umtw/u00R
+[PASS] S2.UP1.fourcc  ugho/unec/esen/edry/u001/u002/e00V/e00W/ebal/e026/umtw/u00R
+[PASS] S2.write.C  UP1 内=1 全脚本=1（UP1=唯一写方）
+[PASS] S2.write.B  UP1 内=12 全脚本=12（UP1=唯一写方）
+[PASS] S2.write.A  UP1 内=12 全脚本=12（UP1=唯一写方）
+[PASS] S2.UP1.tail  全 2 行钉
+[PASS] S3.OPO.head  全 7 行钉
+[PASS] S3.OPO.span  尾行 L13611 endfunction（body 383 行）
+[PASS] S3.OPO.streak  全 11 行钉
+[PASS] S3.OPO.formula  全 14 行钉
+[PASS] S4.O0O  全 18 行钉
+[PASS] S5.UT1  全 14 行钉
+[PASS] S6.AA1  全 16 行钉
+[PASS] S7.US1  全 9 行钉
+[PASS] S7.UN1.O4O  全 5 行钉
+[PASS] S7.helpers  全 21 行钉
+[PASS] S8.hookup  全 10 行钉
+[PASS] E1.null.gate  体头 null 门→ret（解析失败返 0）
+[PASS] E1.range.gate  值域门 >0x19→0（e0253 §4 对合）
+[PASS] E1.subcell  子格寻址=玩家记录+(state+4)*0x10（读侧与 e0279 写侧同构）→0x6f039860
+[PASS] E1.divisor  ÷10 折算形（{1,2}/{0xf,0x10} 双段÷10·E-0255 §2 对合）
+[PASS] E2.extent  83B（体尾 ret@0x6f1f6372）＋int3 垫 5B（0x6f1f6373..78）
+[PASS] E2.parse.gate  解析门（失败静默退 0x6f1f6370）
+[PASS] E2.range.gate  值域门 <0x1a（e0245 §6 对合）
+[PASS] E2.x10.seq  {0xf,0x10}→值×10 汇编写死（LEA/CMP/SBB/AND/ADD/IMUL）
+[PASS] E2.else.passthru  else 支原值直通（0x6f1f6364）
+[PASS] E2.call.bea0  双支同 call 0x6f1cbea0（push edx=state·push eax=值）
+[PASS] E3.extent  77B（[0x6f1cbea0,0x6f1cbeed)）·ret 8 @0x6f1cbeea
+[PASS] E3.x10  {1,2}→×10 序（GOLD/LUMBER 资源族）
+[PASS] E3.clamp  >10^7 钳 0x989680（e0245 §6 对合）
+[PASS] E3.subcell  0x6f1cbeda add ecx,4/shl ecx,4＝CPlayerWar3+(state+4)*0x10 子格→0x6f039900（e0279 增补㉘ 字节钉复钉·state1=GOLD→+0x50/state2=LUMBER→+0x60）
+[PASS] E4.read860  FUN_6f039860 15B/5 条＝子格 {+8,+0xc}→0x6f037350→[obj+0x78] 值读（e0255 增补 asm 复钉）
+[PASS] E4.write900  FUN_6f039900 35B＝写新值 [obj+0x78]＋旧值 FUN_6f10d5d0 释放·ret 4
+[PASS] E5.get.d050  FUN_6f7ed050 27B＝容量门 [ecx+8]（越界→0）/界内 [ecx+0xc][idx*4]（脚本数组读出面=容量界内取·e0211 增补O）
+[PASS] E5.write.6e0  FUN_6f7ec6e0 66B＝元素型==0xc 串门（cmp 9/jl·add -5/sete）＋inst+0x48 边界旗标门（cmp 1/jge）＋FUN_6f7f1470(idx+1,1) 惰性生长＋FUN_6f7ec6c0 写入（存储=[edi+0x20]）
+[PASS] E5.grow.470  FUN_6f7f1470 体头＝型门 [esi+0x18] cmp 9（idx5）＋存储对象 [esi+0x20] 门（idx7）＋旧存储 0x6f1205ce(-2 哨兵) 释放（idx19）
+[PASS] E5.grow.tail3  旧存储 [edi+4]/[edi+8]/[edi+0xc] 三零（重建前清）
+[PASS] E6.changed.gate  0x12 changed 门（未变化→直落元素写站＝只写零通知）
+[PASS] E6.write.station  元素写原语站（inst+0x48 旗标入栈·ecx=esi 存储）
+[PASS] E6.loop.back  0x12 臂尾回派发环头 0x6f7f1c3a
+[PASS] E6.scalar.write  0x11 槽两相写站（FUN_6f7ec660）
+[PASS] E7.site.SetPlayerState  site 0x6f1ecc2d push 名串/mov edx sig/mov ecx fn=0x6f1f6320/e8＋fn 体头 55 8b ec 8b 4d 08
+[PASS] E7.site.GetPlayerState  site 0x6f1ecc41 push 名串/mov edx sig/mov ecx fn=0x6f1e4080/e8＋fn 体头 55 8b ec 8b 4d 08
+[PASS] E7.site.GetPlayerId  site 0x6f1ecad9 push 名串/mov edx sig/mov ecx fn=0x6f1e3d20/e8＋fn 体头 55 8b ec 8b 4d 08
+[PASS] E7.summary.SetPlayerState  e0211-natives.txt 行对拍 fn=0x6f1f6320
+[PASS] E7.summary.GetPlayerState  e0211-natives.txt 行对拍 fn=0x6f1e4080
+
+TOTAL 53 checks: 53 PASS / 0 FAIL
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+war3map.j sha256: 2419cc4a7ebff0ef833acea42179bc78cce71c97e1087d7b5d9b6aeb364d9933 (98426 行)
+BATTLE-SETTLEVAL-EV（battle 台账 R451）＝R449 沿留① 击杀结算脚本值面：UP1 计分三数组 A/B/C 唯一写方（12 id 分支 fourCC 表）＋OPO 赏金链（读金 GetPlayerState/连杀表/公式 100+等级*9+100/O0O 阵营分摊 AC1/VW1/UT1 助攻分摊 R2I(ROI/NPI)/AA1 终端 SetPlayerState 读-改-写）＋脚本变量读出面字节复钉（6f7ed050 容量界内取/6f7ec6e0 型门+旗标门+生长/6f1cbea0 子格寻址 (state+4)*0x10）。零 REA job、零 crates/ 改动、零 War3.exe 启动/attach、零运行期探针。
