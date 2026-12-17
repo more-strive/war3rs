@@ -42,3 +42,14 @@
 - 验证结果（实际输出）：probe_render_mtx18_ev.py `PASS 126 / FAIL 0 / total 126`·--write 双跑同哈希 `cfd5165789ab7e47305fb5a8f6d29cf4092be2e65f256866a6904a1f7891da75`（摘要 816B 纯 LF）·--check `summary_hash_check: PASS`；自检红一轮 6 笔（lea 站址一·ret 前置 3 字节站址五）全自身钉值转抄，机器读数修正，钉值零改动；MTX17 探针复核 `PASS 220 / FAIL 0` 零漂移（同哈希 b3023f3c 维持）；全量未跑（多窗口令·零 crates）。
 - 沿留移交（R145 起）：①R143 沿留①③④⑤原样②旗 0x20 提交体 0x6f12d040/枚举体 0x6f12db20 与全局对 {0x6fbc6b34,0x6fbc6b38} 语义＝按需③vt 0x6f9617e8 四槽体＝按需④0x6f127680/0x6f1276e0 caller 归属＝按需⑤帧带体＝E-0282 域原样。
 - 登记面：e0302.md（增补·事实 91）＋台账 R144 节＋tr-render.md 前沿行（R144 置顶·R143 降前序）＋probe_render_mtx18_ev.py/summaries/render-mtx18-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon6–8/build_blobs2）不入仓。
+
+---
+
+# 续棒二节（R145·2026-12-17 调度续棒令二）
+
+- 基点：fetch 后 HEAD=origin/main=2d921653（AUDIO-TAIL77-EV audio 轮 77 先落·三共享档 blob 全等零交集 diff 核）＝台账末节现读 R144＝取号 **R145** 零撞号；render 域无他窗；桥冷零 REA job 沿用。
+- 面：R144 沿留②③（四址查库零他源命中＝空洞成立）。
+- 定谳（e0302.md 事实 92）：①旗 0x20 提交体 0x6f12d040＝33 条 71B ret 8＝stride 0x50 全局条目数组逐名解析（shadow 自带键查 0x6f12b6a0·条目 [+0x18] 句柄）→宿主 [+0x110] 0xff 域按句柄清槽＝选择/可见掩码构建。②全局对语义＝0x6fbc6b34＝stride 0x50 条目数组管理器（[+0 cap/+4 used/+8 基/+0xc grow 步]·imm32 恰 3 站 {池域/分发体/通道体}）·0x6fbc6b38＝计数镜像（imm32 恰 1 站）；管理器 resize 体 0x6f12d330＝50 条（grow 0x6f126680/重配 0x6f12be50/0x50 新域清 0·dispatch push 0＝重建前置清空）。③共享摘除助体 0x6f12db20＝29 条＝E8 恰 15 站带共享。④shadow 键查 0x6f12b6a0＝62 条 138B＝桶查族第三实例（112/138/156B 三模板）。⑤**shadow 族业务正名＝CModelNameHash**（tag 0x6fb7ffc8=.?AUCModelNameHash@@）＝vt 0x6f9617e8 四槽体级闭（slot0 元素 dtor 11/32B·slot1 插入扩容 76/197B ret 0xc·slot2 析构包装 18/43B·slot3 终结/重置 13/55B）＋vt 槽尺寸同构四对（diff {8,6,5,4}）＝同模板两实例 vt 槽级扩谱（四槽 rel32 全零＝纯 vt 分发面）。
+- 验证结果（实际输出）：probe_render_mtx19_ev.py `PASS 87 / FAIL 0 / total 87`·--write 双跑同哈希 `049bc5d13ee772709f5c773ff58fab6aa0c43a39f18f18edd31e7600469fc096`（摘要 822B 纯 LF）·--check `summary_hash_check: PASS`；自检红一轮 6 笔（imm32 十进制形·ret 前置 3 字节×3·capstone −1 渲染形）全自身钉值转抄，机器读数修正，钉值零改动；MTX18 复核 `PASS 126 / FAIL 0`＋MTX17 复核 `PASS 220 / FAIL 0` 零漂移；全量未跑（多窗口令·零 crates）。
+- 沿留移交（R146 起）：①R143 沿留①③④⑤原样②CModelNameHash 键哈希函数与桶框布局全图＝按需③stride 0x50 条目布局全图＝按需④0x6f13f1bf/0x6f12d53f 容器归属＝按需⑤R141 沿留②原样⑥帧带体＝E-0282 域原样。
+- 登记面：e0302.md（增补·事实 92）＋台账 R145 节＋tr-render.md 前沿行（R145 置顶·R144 降前序）＋probe_render_mtx19_ev.py/summaries/render-mtx19-ev.txt 两新件＋本节＝工作件 .local/render-mtx17-ev/（recon8–9/build_blobs3）不入仓。

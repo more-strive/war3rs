@@ -1,0 +1,11 @@
+RENDER-MTX19-EV zero-bridge probe (worldrender ledger w44 round 145, MTX17 relay-2)
+S0 sha gates: DLL/EXE ok
+S1 census: commit2 E8x1 / enum2 E8x15 (shared unlink helper) / globcall E8x2 / glob 6fbc6b34 refs {1261ac,1281c8,1285a8} · 6fbc6b38 {1285a3} / imm32 zero
+S2 commit body: 33 ins [0x6f12d040,0x6f12d087) 71B ret8 = stride-0x50 name->handle clear
+S3 enum body: 29 ins [0x6f12db20,0x6f12db63) 67B bare ret
+S4 globcall body: 50 ins [0x6f12d330,0x6f12d399) 105B ret4 (ensure/resize)
+S5 shadow lookup: 62 ins [0x6f12b6a0,0x6f12b72a) 138B ret4 (bucket family #3)
+S6 vt 6f9617e8 slots: 11/32B dtor + 76/197B insert + 18/43B wrap + 13/55B reset
+S7 slot pairs vs R143 shadow vt: diffs {8,6,5,4} = same-template instances
+S8 tag 6fb7ffc8 = .?AUCModelNameHash@@ (CModelNameHash); stations pinned
+checks passed: 87 / failed: 0
