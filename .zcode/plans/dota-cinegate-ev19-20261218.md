@@ -109,3 +109,13 @@ R493 沿留②③就此闭合。落库即收班不自任接续（深夜拆小批
 **验证结果**＝探针 evidence/parsers/probe_e0328_cinegate_ev20b.py **279 PASS / 0 FAIL**（首跑 276/3＝手抄 call 站 28→机器读数 34 勘正＋两既档串措辞差＝机器读数为准钉值修正后全绿）＝--write 双跑＋--check 复跑同哈希 sha256 4d98ed696cf32d3e7f285d84d26c98ca517d7a8cda9b2575d86504116ad1179f（摘要 3564B 纯 LF）＝全量未跑〔多窗口令·纯取证零 crates cargo 门不适用〕。
 **未决项**＝①FUN_6f186820 五站宿主域＋own-body 逐句（R495 沿留③承继）＝按需/另批②FUN_6f038da0＝EV21 续棒窗在办③FUN_6f6a1170/13 caller 宿主谱＝按需/另批④R498 沿留⑤⑥⑦原样。
 **勘正（同日）**＝续棒节二验证 bullet 件名误用 ev21＝撞 EV21 R499 既档件名＝已复原 EV21 原件并改挂 ev20b（内容与摘要哈希不变）＝上 bullet 件名与摘要件名同步勘正。
+## 续棒节三（2026-12-18·DOTA-CINEGATE-EV20 续棒二＝battle 台账 R502＝R500 沿留②闭合）
+
+**续棒令判读**＝接续 R500 沿留②（FUN_6f186820 own-body 逐句·622B 大体）·勿取沿留①（五站宿主域＝下轮另派）/④（FUN_6f6a1170＝留后续）·③FUN_6f038da0 已由 EV22/R501 闭合＝**件名空间核查执行（R500 撞名教训）**＝cinegate 族 ev20/ev20b/ev21/ev22 全被占＝本刀改挂 ev20c。
+
+**目标**＝FUN_6f186820 own-body 逐句全形（alpha 状态机邻域推进体）。
+**证据 ID**＝E-0328 增补二十四＋battle 台账 R502＋tr-battle 前沿行 R502；引用基＝EV19 定谳③ extent＋R500 沿留行；join＝EV19（FUN_6f1837e0/6f183f40 站复验＋域族对合）/R481（FUN_6f184260）/e0281（FUN_6f12f630 animctx）/e0328·e0238（FUN_6f1816a0）/e0221·e0018（0x6f9517c0）/e0221·e0175（0x6f95668c 1000.0f）/R476（FUN_6f186590 alpha 状态机孪生对拍面）/R500（FUN_6f12f610 census 既档名）。
+**资源/REA 依赖**＝零 REA job（桥冷·零桥 capstone＋PE 直读）；Game.dll sha256 e04d1716…0c3a（探针 S0 门）。
+**实现范围**＝纯取证零码零 crates：207 行一次探针全转录（SEQ 钉值表）＋相形分段 A..H＋callee census 10 站/8 callee 种全钉＋数据引用双既档 join＋caller 三通道复验。
+**验证结果**＝探针 evidence/parsers/probe_e0328_cinegate_ev20c.py **237 PASS / 0 FAIL**（首跑零红）＝--write 双跑＋--check 复跑同哈希 sha256 3cf62b04955b0764921933b36a219a3c2624f5c4e099def4db3d74749d04c5f2（摘要 4146B 纯 LF）＝全量未跑〔多窗口令·纯取证零 crates cargo 门不适用〕。
+**未决项**＝①FUN_6f186820 五站宿主域 own-body＝下轮另派②FUN_6f6a1170＝留后续③FUN_6f1816a0/FUN_6f12f630 own-body＝按需④13 caller 宿主谱＝另批⑤R500 沿留①④⑥＋R498 沿留⑤⑥⑦原样。
