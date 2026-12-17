@@ -1,0 +1,47 @@
+E-0294 R443 沿留② 定谳摘要（MENU-R447-EV 窗，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[FUN_6f324ad0 版本化名→柄统一解析体级（146B/62 条·[0x6f324ad0,0x6f324b62)）]
+- 签名＝(ecx=名串→edi, edx=组名串参→ebx)·零栈参·三出口 bare ret（CustomSkin 路 0x6f324b07/fallback 查空路 0x6f324b58/主路 0x6f324b61）；
+  无标准序言（push ebx/esi/edi 起手）；尾 cc 垫 14B＋次函数 0x6f324b70。
+- 链序＝①CustomSkin 优先组门（[0x6fbe5c6c] 非零→6f022250('CustomSkin',名) 命中→6f022160('CustomSkin',名,0)
+  直返·bare ret）②EDX 二分支（≠0→6f326230(ecx=组名串)；=0→6f323b70()＝全局缺省组名 [0x6fbe5d88] 装载薄体
+  →jmp 同链）③组查名（push edi 名栈参＋lea ecx,[组对象+0x1c]＋call 6f332a80 ret 4）→三重门（组空/查空/柄空）→
+  柄=[节点+0x1c]④fallback＝6f326230(ecx='Default'@0x6f951c84)→同查名序→柄或 0。
+- callee 约定族＝6f022250 ret 8·6f022160 ret 0xc（stdcall·caller 零 add esp 对合）·6f332a80 ret 4·
+  6f326230 12B 薄体（push ecx/this=0x6fbe5da4/call 6f332f60·组名→组对象）·6f323b70 18B 薄体。
+- **勘正候选一（对 e0124 L33）**：『FUN_6f332a80(名)→*(res+0x1c) 柄』读法勘正＝实参 ECX=&[组对象+0x1c]·
+  名走栈参（push edi）·柄=[返回节点+0x1c]（Ghidra in_ECX 渲染吞双参）；**勘正候选二**：fallback『FUN_6f326230()』
+  漏 ECX 组参补全＝6f326230(ecx='Default')；『callers 118 处』勘正候选三＝E8 站数口径 224。
+
+[FUN_6f3260d0 scoreScreenIcon 配置读取微体（22B/7 条·[0x6f3260d0,0x6f3260e6)）]
+- 静态键 'scoreScreenIcon'@0x6f98ab38→call 6f327020(edx=键)（平键查表原语）→null→0／非 null→返回
+  [eax+0x12c] 配置域；全参忽略死参（体级零 ECX 读站）；前 cc8 垫；属 0x6f3260d0 起同构 getter 族
+  （0x6f3260f0 'scriptName'→6f322c30→+0x78·0x6f326110 'sellsItemIdsCount'→6f327020→+0x1f0·族注记不逐体转录）。
+
+[对语义（R442/R443『站体格式化对』定谳）]
+- 两体独立无互调（324ad0 callee 集 5 函数零 3260d0/327020·3260d0 callee 集 {6f327020} 零 324ad0）＝
+  324ad0＝版本化名→资产柄统一解析面（CustomSkin/显式组/Default 三级组回退·EDX=组名串指针）·
+  3260d0＝'scoreScreenIcon' 静态键配置域读取微体——同名注册域两原语族（组键 6f332a80 vs 平键 6f327020）。
+
+[caller 普查]
+- 324ad0＝E8 恰 224 站（全清单钉·0x6f20..0x6f76 带）＋E9 恰 5 站＝种族组名尾跳块
+  {0x6f3255e6/f1/fc/607/612·同构 mov edx,<种族串>/pop esi/jmp·串族 Human/Orc/NightElf/Undead/Demon
+  @0x6f965e98/ea0/ea4/eb0/eb8·宿主带 FUN_6f325510 起}＋abs32 零。
+- 3260d0＝E8 恰 6 站全 0x6f2e ScoreScreen 带 {0x6f2e6a85·0x6f2e6cea∈FUN_6f2e67f0 e0340 档 extent·
+  0x6f2e6f3c＝6f2e67f0/6f2e7ed0 间未档函数·0x6f2efd86/0x6f2efe91/0x6f2eff80∈FUN_6f2efb20}＋E9/abs32 零。
+- **勘正候选四（对 e0340）**：站 0x6f2e6a85＝mov ecx,[ebp+0x10] 预送＋call 6f3260d0＝『FUN_6f3260d0（BLP 名）』
+  读法勘正候选＝callee 全参忽略·ECX 死参·静态键 scoreScreenIcon；BLP 缺省串（…archmage.blp）归调用方后续支。
+
+[查库复引（命中即引不重证）]
+- e0124/e0125（e124a raw·324ad0 伪码链 CustomSkin 门/in_EDX 分支/callers 118）＝本刀字节级对合＋三勘正候选；
+- e0008（音频槽表 '%s_V%d'→324ad0 查找）·e0160（CampaignFile_V%d→324ad0）·e0059（ScoreScreen 音频锚）＝引用；
+- e0340（3260d0 在 6f2e67f0 建站体语境·6f2efb20/6f2e7ed0 extent）＝本刀字节级对合＋勘正候选四；
+- e0294 R442/R443 沿留登记（站体格式化对·Storm 序号部分已闭）＝本刀闭其体级余项。
+
+[新沿留（按需）]
+- 6f022250/6f022160/6f332f60/6f332a80/6f327020/6f322c30 六查表原语体级＝注册表域按需；
+- 324ad0 224 站逐宿主域归属（0x6f28..0x6f2a SS 带/0x6f39-3c 带）＝e0294 R442 沿留③原样接转；
+- 种族组名尾跳块宿主 FUN_6f325510 带体级＝skin 域按需；0x6f2e6f3c 宿主（6f2e67f0/6f2e7ed0 间未档函数）＝按需。
+
+探针 23 断言：23 PASS / 0 FAIL
