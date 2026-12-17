@@ -85,6 +85,32 @@ impl HudRuntime {
                     self.slot3_layout.apply_layout_rect(b.frame, walk_rect.c);
                 }
             }
+            if self.snapshot.phase.is_in_game()
+                && self.world_data().is_some_and(|world| {
+                    world.selection.is_empty() && world.unresolved_selection.is_empty()
+                })
+            {
+                // E-0333 empty selection cover. Its frame is anchored at
+                // the bottom right at (0.6, 0), with size 0.128 by 0.175.
+                let texture = list.textures.len() as u32;
+                list.textures.push("ConsoleInventoryCoverTexture.blp".into());
+                list.texture_flags.push(0x11);
+                list.texture_modes.push(2);
+                list.quads.push(crate::render::frameui::DrawQuad {
+                    dst: [
+                        (0.6 - 0.128) * scale.x,
+                        self.ctx.height as f32 - 0.175 * scale.y,
+                        0.6 * scale.x,
+                        self.ctx.height as f32,
+                    ],
+                    uv: [0.31640625, 0.0, 1.0, 1.0],
+                    uv_corners: None,
+                    texture,
+                    color: [1.0; 4],
+                    frame_alpha: 1.0,
+                    z: None,
+                });
+            }
             // 动态发射（会话驱动·结果状态面，层 4）：GameResultDialog 显示位
             // 在身（Ending 相位 apply_snapshot 已 vt+0xd4 语义清位0）→ 子树
             // 发射（E-0177：原版=GOM 惰建+模态显 one-shot；模型=结构恒在场，

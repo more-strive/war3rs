@@ -101,9 +101,12 @@ fn bind_full_domain_39_frames() {
     assert_eq!(source_of("ConsoleUI.fdf"), "War3Patch.mpq");
     assert_eq!(source_of("QuestDialog.fdf"), "War3Patch.mpq");
 
-    // arena 拓扑：合成根 36 顶层子（39−3 嵌套）；顶层父=根、嵌套父=所属顶层；
-    // 逐名可查。
-    assert_eq!(rt.arena().children(rt.hud_root()).len(), 36);
+    // 36 个 HUD 顶层绑定，另有独立挂载的对局菜单背景。
+    let roots = rt.arena().children(rt.hud_root());
+    assert_eq!(roots.len(), 37);
+    assert!(roots.iter().any(|&frame| {
+        rt.arena().body(frame).fdf_name.as_deref() == Some("EscMenuBackdrop")
+    }));
     for b in rt.bindings() {
         if !b.nested {
             assert_eq!(

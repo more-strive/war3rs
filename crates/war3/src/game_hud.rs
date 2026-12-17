@@ -566,8 +566,7 @@ impl HudRuntime {
     /// [`Self::apply_snapshot`] 同一通道施加（层 4 动态层求值随之发生，
     /// 不并轨）；世界域字段（选择集/时钟）只落 [`Self::world_data`]
     /// （本运行时=HUD 与 RenderFrame HUD pass 的共同上游）。幂等：同数据
-    /// 重施加=空差分，帧态与 DrawList 零扰动（选择集变化不触发射——
-    /// 数据面无已证帧写方）。
+    /// 重施加=空差分。绘制阶段从最新选集读取空选遮盖的显示状态。
     ///
     /// `entities=None`（未装配前置快照）时选择集全部入
     /// [`HudWorldData::unresolved_selection`]（结构化缺席不猜）。

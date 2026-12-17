@@ -1070,5 +1070,41 @@ mod tests {
             positions, expected,
             "E-0323 OPENING-A B, actual drawable tavern placements"
         );
+
+        let cover_index = |list: &war3::render::frameui::DrawList| {
+            list.textures
+                .iter()
+                .position(|path| path.to_ascii_lowercase().ends_with("uitile-inventorycover.blp"))
+        };
+        assert!(snapshot.selection.is_empty(), "DotA opening selection");
+        launch.hud.apply_world(&snapshot, None);
+        let (empty, stats) = launch.hud.first_frame();
+        assert!(stats.missing_textures.is_empty(), "{stats:?}");
+        let texture = cover_index(&empty).expect("resolved empty selection cover");
+        let cover = empty
+            .quads
+            .iter()
+            .find(|quad| quad.texture as usize == texture)
+            .expect("empty selection cover quad");
+        for (actual, expected) in cover.dst.into_iter().zip([472.0, 425.0, 600.0, 600.0]) {
+            assert!((actual - expected).abs() < 0.001, "{:?}", cover.dst);
+        }
+        assert_eq!(cover.uv, [0.31640625, 0.0, 1.0, 1.0]);
+
+        let mut selected = snapshot.clone();
+        let tavern = snapshot
+            .script_units
+            .units
+            .iter()
+            .find(|unit| unit.obj_id == *b"n008")
+            .expect("map tavern");
+        selected.selection.push(tavern.entity);
+        selected.selection_from_script = true;
+        launch.hud.apply_world(&selected, None);
+        assert!(cover_index(&launch.hud.first_frame().0).is_none());
+
+        launch.hud.apply_world(&snapshot, None);
+        let (cleared, _) = launch.hud.first_frame();
+        assert_eq!(cover_index(&cleared), Some(texture));
     }
 }
