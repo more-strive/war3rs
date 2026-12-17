@@ -69,3 +69,32 @@ R444 沿留⑤核查：R442 沿留①「FUN_6f1205d4（sprintf）/0x6f324ad0/0x6
 
 - 共享档增量（BLOBFILE）：docs/evidence/e0236.md（接转核查注记节）、.zcode/plans/menu-parity-ledger.md（R449 节）、docs/tracks/tr-glue.md（前沿行续棒 R449 置顶·MENU-R448-EV 行降其前·+1 行）。
 - 任务记录本文件追续棒节。零新探针/摘要/crates；工作件留 .local/menu-measure-ev/（build_blobs2）不入仓。
+
+# 续棒三节（R451·2026-12-17 同窗续棒三：R446 沿留①②核转消费）
+
+## 目标（续棒令三面）
+
+menu 台账末节沿留现读顺延自取第一件未闭可取件。候选盘点：R447①②＝姊妹窗拟取面互避；**R446①（FUN_6f17fa90 系体级·本窗自留）**＝查库对账即现已闭合 → R446②（多行环序数解名＋拼接语义）＝解名亦在档、余逐行语义细面＝取「核转消费＋空洞小补证」刀形。
+
+## 对账（续棒三）
+
+- fetch 后 HEAD=c0f0e588（AUDIO-TAIL78 轮 78）现读台账末节 R449 → 动手期班中姊妹窗 MENU-R450-EV 先落（b5782779·R447③④ 面＝0x6f325510 带结构＋6f2e67f0 extent 勘正·与本刀零交集）＝按「先落库保号、后到让号」R450→改取 **R451**。R450 沿留⑤列「R446①②原样」＝未消费确认。
+- R446① 查库对账＝**查库漏检产物**：fa90 体级全形已由 e0294 FONT-EV8b（R442·我 R446 落沿留时只 grep 到 e0333 邻域站点漏了全词）＋e0331 Q11 闭合＝销案。R446② 序数解名＝e0302 L961（#501/#503 桩表机械定谳）＋e0331 L252（#501 执行级）＋e0279 L982（#503 拼接用法）既档＝解名半件销案；余逐行语义细面＝小补证。
+- ListSessions 避让核（前刀已做·menu 域全 idle）＋基准哈希核符。
+
+## 定谳（续棒三·探针 15/15）
+
+1. **fa90 销案＋extent 补钉**：[0x6f17fa90,0x6f17fb37) 167B/50 条·单出口 ret 0x18@0x6f17fb34；族谱＝与 FUN_6f17fda0 序言/两站 6f78a220 逐指令同构（0x6f17f wrapper 族三件统一骨架）；差异＝内层 FUN_6f0cefa0 测宽包装线＋used_w ×0.8f 回读＋eax=fit_chars 直返。
+2. **勘正候选两笔（登记待裁定·不改原文）**：(a) e0294 FONT-EV8b 门配对句写反——字节级真值 arg1÷[0x6f97b498]=0.6f（第一站 y 门 edx=&[ebp+8]）/arg2÷[0x6f97b49c]=0.8f（第二站 x 门）；产串体槽序钉（[esp]=0x3dee147b=max_w→fa90 arg1·[esp+4]=高→arg2）⇒ max_w_ui÷0.6·行高÷0.8·与 fcd0/fda0 线槽序相反；数值「0.1453125」按错误配对算出＝存疑。(b) e0331 L173 参数命名序错位。E-0334「h÷0.6·max_w÷0.8」作为布局域约定维持＝fa90 测宽核线门配对相反＝跨 wrapper 族门配对非统一（新发现）；入向 ÷0.6/回程 ×0.8 不互逆＝used_w 域语义未决（不猜测）。
+3. **多行环逐行语义闭合**：line0 特支 #501 直拷 arg4 缓冲（len=offsets[1]+1 含断行符）→edi 推进→环 esi=1..min(行数,预算)（≤1 不进环）→行长差分（末行 strlen 分支）→≤0x200 钳+1→#501 行临时提取→#503(arg4, 行临时, arg5 尺寸帽) 拼接→edi+=行长·esi++ 回边；#501/#503 序数解名引用即闭＋直读复证零漂移。
+
+## 验证结果（续棒三·实际输出）
+
+- 探针 evidence/parsers/probe_e0168_r450_residues.py：**15 PASS / 0 FAIL**；--write 双跑＋--check 复跑同哈希 sha256 9b81fc0ce119d0b5fc4ea4238749174611b2d2641e44e47fcaa1786a3dd2075b；摘要 evidence/summaries/e0168-r450-residues.txt 4,367B 纯 LF。自检红两轮 5 笔全自身检查式缺陷（期望桩字节 hex 笔误×2＋转储窗外站查×3〔含 0x6f2a2590 中指令起解错位一笔〕）＝机器读数为准，钉值零改动。
+- 全量未跑（多窗口令）；纯取证零 crates（cargo 门不适用）。
+- 行尾守恒：e0168/台账/tr-glue 三档 BLOBFILE 自落位前一刻 HEAD blob b5782779 纯 LF 增量构造，**显式 --base b5782779**，提交前重 fetch。
+
+## 文件面（续棒三）
+
+- 新件：evidence/parsers/probe_e0168_r450_residues.py、evidence/summaries/e0168-r450-residues.txt。
+- 共享档增量（BLOBFILE）：docs/evidence/e0168.md（核转消费注记节）、.zcode/plans/menu-parity-ledger.md（R451 节）、docs/tracks/tr-glue.md（前沿行续棒三 R451 置顶·MENU-R450-EV 行降其前·+1 行）＋任务记录本节。工作件留 .local/menu-measure-ev/（recon4/build_blobs3）不入仓。
