@@ -1,0 +1,5 @@
+RENDER-MTX27-EV zero-bridge probe (worldrender ledger w44 round 153, MTX17 relay-10)
+S0 sha gates: DLL/EXE ok
+S1 init-stub: 5 ins [0x6f12a7c0,0x6f12a7d9) 25B tail-jmp body = call 0x6f774e30 + 0x6f81a4b0 + 0x6f197860 + 0x6f12f490 + jmp 0x6f1397c0
+S2 caller E8x1@6f0282d5 (early-band startup domain, container level deferred)
+checks passed: 11 / failed: 0
