@@ -1,0 +1,6 @@
+E-0328 R475 DOTA-CINEGATE-EV4（勘正位⑥裁定＋沿留①②顺带）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 勘正裁定＝FUN_6f7c0420 入站 E8 62＋E9 10＝72（e0340 记 71＝勘正位⑥落档·imm32 零口径对齐·e0340 原文不改）
+E2 FUN_6f3a78d0 [0x6f3a78d0,0x6f3a7912) 66B/25 条 ret＝[+0x1a8] 槽 getter/校验面（FRAME_FETCH 0x6f0a3300＋FUN_6f185aa0＋cmove 4）
+E3 0x6f3b34b9 支级语境＝SetCineScene 分派体「[edi+0x1b8] 写＋duration 上钳两段＋seta 门→call 6f3afbb0（复位）→[edi+0x16c] 链」＝复位在场景参数装配后
+PASS 25 FAIL 0
