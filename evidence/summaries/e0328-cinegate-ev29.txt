@@ -1,0 +1,5 @@
+E-0328 R512 DOTA-CINEGATE-EV29（R511 沿留①拆段专刀·段一 186 行）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f4d0c60 extent 复验＝[0x6f4d0c60,0x6f4d10a3) 1091B/371 裸 ret＝SEH（handler 0x6f8ff3e8＋cookie 0x6fb6a774）＝[ebx+0x30] 惰性取 FUN_6f038ae0（e0250 族既档）＝R511 既档同读数。
+E2 段一 186 行 SEQ 钉值表全转录（0x6f4d0c60..0x6f4d0e92·机器生成零手抄）＝序言/SEH＋惰性取＋前段编排带（call 族/虚调带/分支网·R505/R507 纪律）＝段二余 185 行（0x6f4d0e94..0x6f4d10a2·含尾段 tag 0xb 语境 R511 既钉）沿留拆段二。
+PASS 204 FAIL 0
