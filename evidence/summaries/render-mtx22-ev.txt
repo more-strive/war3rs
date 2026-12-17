@@ -1,0 +1,8 @@
+RENDER-MTX22-EV zero-bridge probe (worldrender ledger w44 round 148, MTX17 relay-5)
+S0 sha gates: DLL/EXE ok
+S1 census: rehash E8x1@6f12ac49 / reset E8x1@6f1291ae / imm32 zero
+S2 rehash body: 208 ins [0x6f127c20,0x6f127e4a) 554B ret4 (four-phase rehash)
+S3 reset body: 36 ins [0x6f1286c0,0x6f128715) 85B bare ret (lazy init mask 3)
+S4 containers: rehash-caller [0x6f12abd0,0x6f12ac59) 53/137B; slota2 64 re-pin
+S5 dtor band pairing: 13 pairs 1:1 (37/72/70/70/30/21/78/70/21/30/13/70/55 sizes)
+checks passed: 64 / failed: 0
