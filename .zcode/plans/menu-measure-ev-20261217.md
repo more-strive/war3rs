@@ -155,3 +155,29 @@ R452 本刀沿留①（used_w 域语义与不互逆解释·调度令点名首选
 ## 文件面（续棒五）
 
 - 共享档增量（BLOBFILE）：docs/evidence/e0294.md（勘正更正位节）、docs/evidence/e0331.md（勘正位撤销节）、.zcode/plans/menu-parity-ledger.md（R455 节）、docs/tracks/tr-glue.md（前沿行续棒五 R455 置顶·+1 行）＋任务记录本节。e0334.md 零改动（原记法正确＝引证维持）。工作件留 .local/menu-measure-ev/（build_blobs5）不入仓。
+
+# 续跑节（R457·2026-12-17 停轮后续跑：R455 沿留②兑现＋R446④ 销案小补证刀）
+
+## 目标（续跑令面）
+
+R455 后自取未闭件＝R455 沿留②（FUN_6f0999d0 getter 全形·本刀新登记按需·非互避非占用）＋R446④（舍入表值·小件顺带）。勿取＝R456 窗面（姊妹窗勘误候选裁定窗已落）与 R452 后互避区。
+
+## 对账（续跑）
+
+- fetch 后 HEAD=origin/main=3ea36b3d（render R149 先落·零交集）＝台账末节现读 R456（姊妹窗 MENU-R456-EV 勘误候选裁定窗·(α)(β) 裁定落档）＝取号 **R457** 零撞号。
+- 查库对账：6f0999d0 读法多面在档（e0224 事实②/槽66 序/未决 b 闭/E-0275/E-0334）＝extent 未记＝小空洞；0x6f9517c0 表值未读（R451 沿留·R446④ 同源）＝小补证刀形。基准哈希核符。
+
+## 补钉定谳（直读两笔）
+
+1. **FUN_6f0999d0 extent 补钉**＝[0x6f0999d0,0x6f0999ed) 29B/12 条·**bare ret 0**（thiscall 无栈清混形）·尾邻 0x6f0999ed 同族 getter；**bare ret 0＝站体预摆链体级互证**＝FUN_6f2efb20 真字节全序（本窗直读）＝`push 0x104/push &[ebp-0x108]/call 6f0999d0（ecx=帧·x87 返回）/push ecx/fstp [esp]（帧高→arg2 槽）/call 6f0999b0（柄→edx）/mov dword [esp],0x3dee147b（arg1 槽）/call 0x6f2a2540`＝站体按产串体四参槽序预摆·getter 不清栈＝四槽完整到达。
+2. **站体链语义自洽注记（R455 join）**＝FUN_6f2a2540(ecx=intern 名·edx=柄·栈{arg1=0x3dee147b·arg2=帧高·arg3=&buf=dst·arg4=0x104})＝arg1=max_w UI 预算（R442 维持）·arg2=帧高（6f0999d0·e0224 既档）＝fa90→6f0cefa0（薄壳原样透传无换序·R451 直读）→6f0db5c0＝**max_w 预算随帧高自适应的站体设计面**（max_w 引擎域=帧高÷0.8·行高引擎域=0.11625÷0.6·两线系数归位）＝R452/R455 两代裁定更正链数据流闭合。
+3. **R446④ 销案**：cf130 尾段表值直读＝[0x6f9517c0]=0.0·[0x6f9517c8]=2^32＝编译器 cvtdq2pd 无符号 int→double 转换偏置标准形＝行数（非负）恒走 +0.0 路径＝「±舍入修正」措辞降格·语义零影响。
+
+## 验证结果（续跑·实际输出）
+
+- 零桥直读补钉两笔（线性解码至 bare ret＋尾邻字节·双 qword float64 读数）；零新探针零新摘要零 crates（cargo 门不适用）；全量未跑（多窗口令）。
+- 行尾守恒：e0224/e0168/台账/tr-glue 四档 BLOBFILE 自落位前一刻 HEAD blob 3ea36b3d 纯 LF 增量构造，**显式 --base 3ea36b3d**，提交前重 fetch。
+
+## 文件面（续跑）
+
+- 共享档增量（BLOBFILE）：docs/evidence/e0224.md（增补节）、docs/evidence/e0168.md（增补注记）、.zcode/plans/menu-parity-ledger.md（R457 节）、docs/tracks/tr-glue.md（前沿行续跑 R457 置顶·MENU-R456-EV 行降其前·+1 行）＋任务记录本节。工作件留 .local/menu-measure-ev/（build_blobs6）不入仓。
