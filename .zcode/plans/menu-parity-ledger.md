@@ -4523,3 +4523,14 @@ AUDIO-W9·W10／E-0340EV2／对局线 world_runtime 在途件／docs 索引窗�
 - **账目**＝docs/evidence/e0294.md（增补节·BLOBFILE 自落位前一刻 HEAD blob 纯 LF 尾追加·**显式 --base（提交时现顶）**·提交前重 fetch）＋本台账 R464 节（同口径）＋docs/tracks/tr-glue.md（前沿行 MENU-MEASURE-EV 续棒七 R464 置顶·续棒七 R462 行降其前·第一条前沿行动态锚 1:1 插入·LF 行数+1）＋探针/摘要两新件＋任务记录 .zcode/plans/menu-measure-ev-20261217.md 追续棒七节＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝crates/ 零触碰＝他窗在途件零触碰零代修零卷入＝工作件留 .local/menu-measure-ev/（build_blobs10）不入仓。
 - **沿留移交（R465 起）**＝①18 NONE 站逐站反汇编向上文段归属（打包区裸尾调·宿主不猜）＝按需②宿主逐个业务名＝音频/资产域窗按需③R461①②③④＋R450②③⑤（域窗/姊妹窗面）＋R445①（运行期他机）/R446③（第三 f32＝6f0d6e10 域窗）原样＝下一棒按台账末节沿留自任接续＝本刀落库即收班不自任接续。
 
+
+## R465（2026-12-17 MENU-MEASURE-EV 末次续棒零行为对账核转收班＝R464 沿留①自判不成刀＋menu 台账沿留盘清声明（纯档对账 零取证 零 REA job 零新探针 零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台；全量未跑〔多窗口令〕））
+
+- **对账**＝末次续棒令＝fetch 后 HEAD=origin/main=5d34d6c2（render 域笔·与本刀零交集）＝台账真身（HEAD blob 4526 LF）末节现读双 R463＋R464（本窗续棒七）＝取号 R465 零撞号＝面路由＝R464 沿留①（18 NONE 站逐站裸体归属界定·本刀沿留①自判）。
+- **自判＝不成刀·按需维持**＝18 NONE 站裸体归属界定器需「跳表目标回查＋int3 run 端点修正」两级界定（打包区无 cc 垫密集流·单轮额度内不可稳交付·R450 打包区五件套既档＝无序言裸体形态在档佐证）＝本窗自判不成刀·按需维持原样（宿主不猜红线不变·R464 探针 NONE 清单/域带分布维持权威面）。
+- **menu 台账沿留盘清声明（R465 起）**＝①18 NONE 站逐站裸体归属＝按需维持（本刀自判）②宿主逐个业务名＝音频/资产域窗按需③R461①②③④（tag/6f325510 业务名＝e0250e cells 域窗·6f50b550 虚表槽间接面＝运行期域窗·11 宿主业务名＝音频/资产域窗）＋R450②③⑤＋R447②（224 站逐宿主·姊妹窗互避区）＋R445①（运行期他机）/R446③（第三 f32＝6f0d6e10 域窗）原样＝**menu 台账本线静态自取面竭**（余项全属域窗/互避区/运行期他机/按需）＝本线就此盘清。
+- **本线十刀总账（R446-R464·MENU-MEASURE-EV 窗）**＝R446 测宽域两体级＋R449 E-0236 接转销案＋R451 fa90/多行环核转＋R452 勘误候选裁定＋R455 裁定笔更正＋R457 小补证＋R460 撞车让号销案＋R462 六查表原语体级（调度指派）＋R463 五 callee own-body＋R464 两查名函数逐宿主域归属（合并办）＝全程零 War3.exe/attach/视觉判读/unicorn 新跑·零 REA job·零 crates。
+- **验证**＝纯档 blob 直读对账＝零新探针零新摘要零 crates（cargo 门不适用）。
+- **账目**＝.zcode/plans/menu-parity-ledger.md（本 R465 节·BLOBFILE 自落位前一刻 HEAD blob 纯 LF 尾追加·**显式 --base（提交时现顶）**·提交前重 fetch）＋docs/tracks/tr-glue.md（前沿行 MENU-MEASURE-EV 末次续棒 R465 置顶·续棒七 R464 行降其前·第一条前沿行动态锚 1:1 插入·LF 行数+1）＋任务记录 .zcode/plans/menu-measure-ev-20261217.md 追末次续棒节＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝crates/ 零触碰＝他窗在途件零触碰零代修零卷入＝工作件留 .local/menu-measure-ev/（build_blobs11）不入仓。
+- **沿留移交（R466 起）**＝沿留盘清声明维持＝menu 台账余项待调度指派归属（死锁区五件/域窗件）或跨域域窗窗开工＝本线十刀落库即收班不自任接续。
+
