@@ -1,0 +1,23 @@
+probe_frame_scroll2c_ev.py -- E-0333 R496 取证窗（FRAME-SCROLL2C-EV）
+R490 沿留③收尾刀（FUN_6f0b0450）＝56 PASS / 0 FAIL
+
+E1 FUN_6f0b0450 own-body 全形＝[0x6f0b0450,0x6f0b04c7) 119B/43 条 ret 8＝CTextFrame
+  文本设置体（E-0111/E-0152「SetText 族」称谓坐实·E-0118「音频族」邻体混入称谓勘正
+  候选＝归 E-0118 域窗）：ebx=[ebp+8] 新串·esi=this→edi=[esi+0x1f0]+1（旧长+1）→
+  0x6f1206e2 串长测量站一@0x6f0b0463（R474 销案语境既档 callee）→inc eax/cmp eax,edi/
+  jae 门＝新长+1≥旧长+1 复用 edi／jb 支重测量 edi=新长+1@0x6f0b0473＝容量门（新串
+  更短才收缩）→FUN_6f0aee00(esi,edi) 缓冲重分配@0x6f0b0479（e0215 摘要既档名）→
+  0x6f120634([esi+0x1e4],新串,edi) 串拷贝@0x6f0b0486（Storm 堆族 e0168/e0134 既档）→
+  eax=[esi+0x1e4]+ecx（ecx=edi-1=新长）→[esi+0x1e8]=新长@0x6f0b0496/[esi+0x21c]=
+  基+新长 尾指针@0x6f0b049e 双写＝文本缓冲三域族（0x1e4 基/0x1e8 长/0x21c 尾）→
+  FUN_6f0af1c0(esi)@0x6f0b04a4（e0215 既档名）→slot66 call dword ptr [eax+0x108]
+  @0x6f0b04ad＝显示串虚槽（R490 查库 CTextFrame +0x108=FUN_6f0aa2d0 join）→
+  [ebp+0xc]（arg2 刷新旗）零门→非零 FUN_6f0aece0(esi)@0x6f0b04bb（e0215 既档名）→
+  ret 8＝arg 形（串,刷新旗）thiscall。
+E2 caller 谱＝E8 恰 72 站带界登记（首 0x6f093947∈FUN_6f0937d0＝R494 新站同宿主
+  APPLY 族·既调 FUN_6f0b0210 又调本体/含 R490 站 0x6f0ae81f（arg4 零门缺省
+  0x6f950d90）/0x6f2c86da..0x6f2d9d82 六连站族（E-0152 待办对象消费域）/末
+  0x6f3b3b8e·72 站宿主谱不逐站归容＝沿留另窗带界）·E9 恰 0。
+
+S0 Game.dll sha256 门 e04d1716…核符。
+零桥 capstone＋PE 直读（零 REA job·桥冷）；零 War3.exe 启动/attach 零运行期探针。

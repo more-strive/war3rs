@@ -1,0 +1,10 @@
+# 任务记录：FRAME-SCROLL2C-EV（battle 台账 R496＝R490 沿留③收尾刀·纯取证零码）
+
+- **目标**：R490 沿留③收尾＝FUN_6f0b0450 own-body 全形（119B/43 条·R494 沿留③承继·SetText 族）；零桥 capstone＋PE 直读，零 REA job，零 War3.exe 启动/attach，零运行期探针，零视觉判读，零 crates。
+- **续跑令对账**：调度续跑令为陈旧快照重发（引末节 R493）——本窗 R490（4d1cfbd3＝R486 沿留①②闭合）/R494（c9dee2bf＝R490 沿留③子集三件批）两刀已落库推远；fetch 机械核验（origin/main log 含两刀·台账 R490/R494 节在）后按令继续原任务书 ③ 面余件＝0b0450 小刀（ae8e0 584B 大体留沿留）。班中姊妹窗 EV19 落 R495（81fcaeb8）＝本窗取 R496 零撞号。
+- **证据 ID（引用）**：E-0111（FUN_6f0937d0 APPLY 族宿主＋0b0450「SetText 族」语境）、E-0152（0b0450(串,0) SetText 族＋待办对象消费域六连站）、E-0118:88（「邻体=FUN_6f0b0450 音频族」称谓＝本刀勘正候选）、E-0333 世系（R474 0x6f1206e2 销案语境/R490 站 0x6f0ae81f/R494 caller 新站 0x6f093929 同宿主/R490 查库 +0x108=FUN_6f0aa2d0）、e0215-callees 摘要（FUN_6f0aee00/6f0af1c0/6f0aece0 既档名）、e0168/e0134（0x6f120634 Storm 堆族既档）。本刀新钉＝文本缓冲三域族（0x1e4 基/0x1e8 长/0x21c 尾）＋caller 带界登记 72 站。
+- **资源/REA 依赖**：testdata/WarcraftIIIFrozenThrone/Game.dll（sha256 e04d1716…0c3a 探针 S0 门核符）；零桥 capstone 直读，无 REA job。
+- **实现范围**（纯取证零码）：e0333.md 增补 FRAME-SCROLL2C-EV（R496）节＋battle 台账 R496 节＋tr-battle.md 前沿行 R496 置顶＋探针/摘要两新件＋本记录。定谳＝FUN_6f0b0450 own-body 全形＝CTextFrame 文本设置体（串长测量→jb 容量门（新串更短才收缩）→FUN_6f0aee00 重分配→0x6f120634 串拷贝→文本缓冲三域族双写→FUN_6f0af1c0→slot66 显示串虚槽→刷新旗门→FUN_6f0aece0＝arg 形（串,刷新旗）thiscall）＝E-0111/E-0152「SetText 族」坐实·E-0118「音频族」邻体混入称谓勘正候选（归 E-0118 域窗）；caller E8 恰 72 站带界登记（首 0x6f093947∈FUN_6f0937d0 同宿主/含 R490 站 0x6f0ae81f 复验）·E9 恰 0。
+- **未决项（沿留移交 R497 起）**：①FUN_6f09d2b0 17 站宿主面（巨函数域窗/桥热窗）②六宿主 own-body 内业（本窗三刀未动）③FUN_6f0ae8e0 own-body 逐句（584B/149 条·R490 沿留③末件）④72/139 站宿主谱归容（另窗带界）⑤E-0118「音频族」称谓勘正裁定（归 E-0118 域窗）⑥R482 沿留③④原样。**R490 沿留③面就此闭合**（六件＝销案一＋三件批＋本刀＋ae8e0 侦察沿留）。
+- **验证结果**（实际输出）：探针 `evidence/parsers/probe_frame_scroll2c_ev.py`＝56 PASS / 0 FAIL（S0 sha 门＋E1 全形四十三站逐句＋E2 caller 谱五断）；`--write` 双跑＋`--check` 复跑同哈希 sha256 `b1b25923456ae93314cbf83508d30644b4747ac1f4c1bd5c8c43e95e5d2a0f3c`（摘要 2561B 纯 LF）；**首跑零红**·机器读数为准钉值零改动。全量未跑（多窗口令）·纯取证零 crates（cargo 门不适用）。
+- **行尾守恒**：e0333.md 盘面纯 LF＝直尾追加（节 +4309B·CR 0 复验）；台账/tr-battle BLOBFILE 自 origin/main HEAD blob（81fcaeb8·EV19 落 R495 后基）真身纯 LF 构造（R496 节 +8 行/前沿行 +1 行·CR 0 断言）；显式 --base 81fcaeb8；提交前重 fetch。
