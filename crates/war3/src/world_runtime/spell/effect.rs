@@ -45,13 +45,30 @@
 //!    dt 位掩码**（E-0240 班B 九域：`+0x14` dt 位掩码＝param_2；探针钩子读位 `a+4`），
 //!    即位 13／位 18，不属 flags 域；[`EffectOp::Damage`] 字段随之更名 `dt_bitmask`。
 //!
+//! **U-S20 第六批消费（2026-12-17，DOTA-SPECEFF6-W）**：子模块 [`effect_body`]（E-0310
+//! 增补六消费＝AUdc 死亡缠绕体 `0x6f5b74b0` 三支有符号量＋固定 dt `0x40000`、AUfn 霜冻
+//! 新星体 `0x6f56da80` 谓词计数门→AOE 扫圆核间接调→构造器第 2 参＝`vt+0x42c` 返值
+//! `0x200`、AHtc/AOws 共用体 `0x6f56e410` 大栈参 `0x6f770120` 形、AHtb/ANfb 发射体
+//! `0x6f56e3f0`＋薄壳对＋弹道核关键站点形·勘正候选四裁定发射方向单向）与 [`flag_getters`]
+//! （E-0310 增补八消费＝`vt+0x42c` 逐类取值器微体群七体＋Ablo 36B 特例（bit20 门＋事件
+//! 订阅 `0xd01c2`）、槽值表 16 类、`vt+0x430` 挂 Buff 三体四形槽位矩阵）。转录级、零执行
+//! 向量；余量（弹道核全转录、增补五 Renew 族/CL-HW 枚举形/ItemGiveGold/Exhume/FL-MB
+//! 生命周期槽、增补七 12 体、执行向量）见 `e0310.md` 增补末节沿留。
+//!
+//! **消费勘正（增补六/八真字节，登记于 `docs/evidence/e0310.md` 勘正候选⑤）**：
+//! 旧代表表 `AUfn` 行「单体 DataB 伤害(0x40)」的 `0x40`＝`vt+0x42c` 调用的旗参
+//! （`push 0x40`），微体 `mov eax,0x200; ret` 不读栈参＝**被忽略**；构造器 `0x6f685690`
+//! 第 2 参（dt 位掩码）＝`vt+0x42c` 返值 `0x200`。`AUdc` 行「-1 DataA/2」的真承载＝
+//! `DataA / BSS 0x6fbb81dc` 除法（除数运行期常量非固定 2.0f）。
+//!
 //! **显式边界**：46 个 `vt+0x3c0` 直接覆盖类的各自效果体、以及 `vt+0x418/41c/420/424/428`
-//! 的逐类落地仍未展开（本模块承载派发骨架、代表表与上述首批闭合面，`U-S20`；续批落
-//! [`terrain_sample`] 一核）；逐类闭合状态与证据缺口见
-//! `.zcode/plans/dota-speceff-w-20261217.md`（首批）与
-//! `.zcode/plans/dota-speceff3-w-20261217.md`（续批复核）。
+//! 的逐类落地仍未展开（本模块承载派发骨架、代表表与上述闭合面）；逐类闭合状态与证据
+//! 缺口见 `.zcode/plans/dota-speceff-w-20261217.md`（首批）、
+//! `.zcode/plans/dota-speceff3-w-20261217.md`（续批复核）与本窗任务记录（第六批）。
 
 pub mod aoe_scan;
+pub mod effect_body;
+pub mod flag_getters;
 pub mod missile_hit;
 pub mod terrain_sample;
 
@@ -248,7 +265,7 @@ pub const REPRESENTATIVE_SPELLS: &[SpellClassRep] = &[
         vt_3c0: VT_3C0_BASE,
         dispatch_slot: dispatch_slot::UNIT,
         dispatch_impl: 0x6F56_E3F0,
-        note: "Missile(DataA=dmg, Dur/HeroDur=stun) → 0x6f56ea20",
+        note: "发射面 0x6f56e3f0(等级核 0x6f5e38f0)→弹道核 0x6f56ea20 单向；DataA=dmg, Dur+[+0x9c]=stun",
     },
     SpellClassRep {
         four_cc: "ANfb",
@@ -272,7 +289,7 @@ pub const REPRESENTATIVE_SPELLS: &[SpellClassRep] = &[
         vt_3c0: VT_3C0_BASE,
         dispatch_slot: dispatch_slot::UNIT,
         dispatch_impl: 0x6F5B_74B0,
-        note: "表 0x6fa17dc4：+1 负治疗弹道 / -1 DataA/2 伤害弹道(0x40000)",
+        note: "表 0x6fa17dc4：-1=DataA/BSS 0x6fbb81dc 除法·+1=取负(虚无乘 bonus)·dt=0x40000 三支共用",
     },
     SpellClassRep {
         four_cc: "AOsh",
@@ -320,7 +337,7 @@ pub const REPRESENTATIVE_SPELLS: &[SpellClassRep] = &[
         vt_3c0: VT_3C0_BASE,
         dispatch_slot: dispatch_slot::UNIT,
         dispatch_impl: 0x6F56_DA80,
-        note: "单体 DataB 伤害(0x40) + AOE 0x6f56a7f0 + 冰霜 buff",
+        note: "谓词计数门→AOE 0x6f56a7f0 经 vt+0x434；0x40 旗参被 vt+0x42c 微体忽略·dt=返值 0x200（勘正⑤）",
     },
     SpellClassRep {
         four_cc: "AEbl",
