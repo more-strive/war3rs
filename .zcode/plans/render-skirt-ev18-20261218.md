@@ -31,3 +31,31 @@ R173 沿留②「大件族拆段另批」消费：主刀＝FUN_6f730a70（>0x800
 - 探针 `python -I evidence/parsers/probe_render_skirt18_ev.py`：**TOTAL 6 PASS 6 FAIL 0**（S0＋D1 extent＋D2 前段＋D3 caller＋D4 微环＋D5 既钉复验）；首跑零红，钉值零修正。
 - --write 双跑＋--check 复跑同哈希：sha256 `95593d418ddd3af390fc981779563ef2bb13614a1d0c7c6a9a499cc124fd3cc8`（摘要 3658B 纯 LF）。
 - 纯取证零码＝cargo 门不适用；**全量未跑（多窗口令）**。
+
+---
+
+# 续棒节：RENDER-SKIRT19-EV（台账 R175·2026-12-18 深夜续棒令）
+
+## 目标
+调度续棒令接续：R174 沿留①＝FUN_6f730a70 中体段〔0x6f730c5d,0x6f7312d1）＝[esi+0x20]/[esi+0x30] 系数混合＋尾段日志串族。前段已闭·中体自然续接·一批可完则完。
+
+## 证据 ID / 资源依赖
+- 既有引用：增补二十七 E（读和段衔接）、R174 增补四十（前段/extent/caller 既钉）、w44e-matrix-probe raw（中体段指令转写＝既档 raw join 互证·0x6f730e4f CPU 门/0x6f730f2a+0x6f73104c pmulld 站/0x6fa595b0 u32=3）、geoset-cliff（FUN_6f7436d0 165B resolve·0x6fbee5b8）、e0134 域（FUN_6f7436d0 邻接）。
+- 新钉：系数混合（[esi+0x20]×80＋([esi+0x30]×3+[esi+0x10])×8→[ebp-0x54]）；SIMD 环 A（stride 0x20·pslld ×4 加权）；[esi+0x7b8]×4；SIMD 环 B（stride 0xa0·CPU 门 [0x6fbee5b8]≥2·pmulld [0x6fa595b0]）；块尾 FUN_6f748310（新钉 callee·站级）；返回值定谳 eax=esi＝总计量；报表段＝mode 门＋FUN_6f702560（新钉 callee·站级）头尾四站＋FUN_6f7436d0 18 指标站格式串↔栈局部全表（0x6fa58c70..dfc·'TerrainMemory.txt' 0x6fa588a8）＝**正名精化＝TerrainMemory.txt 地形内存用量报表体**＋前段五路求和↔报表行名对合（R174 面语义闭合）。
+- 资源：同上 Game.dll（S0 门核符）。
+
+## 号位与对账
+- fetch 后 HEAD=origin/main=46dd9c95（零前移）＝台账真身末节现读 R174＝取号 R175 零撞号；查库中体段分析面零在档＝空洞成立。
+
+## 实现范围
+- FUN_6f730a70 中体段全形（A 节三大块＋B 节报表段）＝own-body 全形静态面齐（前段 R174＋读和段增补二十七 E＋中体本刀）。
+- 登记：e0300.md 增补四十一节＋台账 R175 节＋tr-render.md 前沿行 R175 置顶（R174 降前序）＋探针/摘要两新件＋本记录追节。crates/ 零触碰。
+
+## 未决项（沿留移交·第 176 轮起）
+- ①FUN_6f748310/FUN_6f702560 own-body＝新钉 callee 按需（站级已钉·报表 I/O 通道）②三包装体 own-body 深挖＝按需 ③FUN_6f0e3830＝增补九 I1 待桥维持 ④增补九 I 其余项原样。
+
+## 验证结果（只认实际输出）
+- 探针 `python -I evidence/parsers/probe_render_skirt19_ev.py`：**TOTAL 8 PASS 8 FAIL 0**（S0＋D1..D6＋D7 既钉复验）。
+- --write 双跑＋--check 复跑同哈希：sha256 `ab9c508d1147e6ee4ca96729f8e04963a1e1c0d36e22c1817dfffc91e8ebb7df`（摘要 4013B 纯 LF）。
+- 自检红一轮两笔全自身面（D2 站 0x6f730d01 钉值张冠李戴＝真身 movd xmm3,[edi+eax-0xec]；D6 push esi 站址推算错＝改逐站显式含终站双 esi）＝机器读数为准钉值修正。
+- 纯取证零码＝cargo 门不适用；**全量未跑（多窗口令）**。
