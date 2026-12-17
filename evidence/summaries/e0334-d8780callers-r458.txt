@@ -1,0 +1,33 @@
+E-0334 R445 沿留②剩余面 补证摘要（MENU-R458-EV 窗，零桥 capstone＋PE 直读，零 REA job 零 War3.exe 零 crates）
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+[FUN_6f0d8780 八 caller 站逐站五栈参实参表（栈参 1 引用 e0168 既档全清点·栈参 2-5 本刀直读钉）]
+签名通式＝(ecx=串, edx=&consumed, 栈{arg1=色出参, arg2=禁色, arg3=禁行断, arg4=&码点收器, arg5=余长}) ret 0x14
+
+1. 0x6f0cef45 ∈ FUN_6f0cef10（|c 末色探针）：(edi 串, &[ebp-0xc], {&[ebp-8] 色出参活, 0, 0, &[ebp-0x10], ebx 余长})
+   ＝探针全文法开（双禁 0）＋色出参活＝记最后未闭合色（e0168 既档对合）。
+2. 0x6f0d7f57 ∈ FUN_6f0d7e30（逐行执行器·首探）：([ebp-8] 串, &[ebp-0x20], {0, flags&0x800, flags&0x1000,
+   &[ebp-0x2c], Ordinal_506 strlen})＝e0220 旗标读法字节级对合＋余长=506 strlen 直调。
+3. 0x6f0d8ea6 ∈ FUN_6f0d8e40（词界扫描器·站一）：(esi, &[ebp-4], {0, flags&0x800, flags&0x1000, &[ebp-8], edi 余长参})。
+4. 0x6f0d8ff0 ∈ FUN_6f0d8e40（词界扫描器·站二）：(esi, &[ebp-4], {0, flags&0x800, flags&0x1000, &[ebp-8], 506 strlen})。
+5. 0x6f0daa65 ∈ FUN_6f0da870（发射环·计数环站）：(esi, &[ebp-0x54], {0, flags&0x800, flags&0x1000, &[ebp-0x30], edi})
+   ＝对齐起 movdqu [ebp-0x20],xmm0@0x6f0daa34；色出参=0＝e0168 既档对合。
+6. 0x6f0dabe0 ∈ FUN_6f0da870（发射环·发射站）：([ebp-0x40] 串, &[ebp-0x78], {&[ebp-0x30] 色出参活, flags&0x800,
+   flags&0x1000, &[ebp-0x4c], ebx 余长})＝**色出参活**（e0168『活出参恰 2＝发射环』对合）。
+7. 0x6f0db6f6 ∈ FUN_6f0db5c0（适配环）：(esi, &[ebp-0x20], {0, flags&0x800, flags&0x1000, &[ebp+0x18]＝arg5
+   前字初值槽复用作码点收器（特形）, [ebp+0x10] 长度参})＝e0334 F7 对合（[ebp+0x1c] arg6 旗标）。
+8. 0x6f0db9d6 ∈ FUN_6f0db920（测宽环）：(esi, &[ebp-0x1c], {0, flags&0x800, flags&0x1000, &[ebp-0x20],
+   [ebp+8] 长度参})＝同形（[ebp+0x18] arg5 旗标）。
+
+[同形泛化]
+- 禁色/禁行断：7 站全为 flags 掩码直传（and 0x800/0x1000）；cef45 例外双 0（探针全开）。
+- 色出参：6 站 0（aa65/7f57/8ea6/8ff0/b6f6/9d6＝e0168 既档全清点对合）＋2 站活（cef45/abe0）。
+- 码点收器：7 站 caller 局部槽＋b6f6 特形（arg5 前字初值槽复用＝解析器无条件写站 0x6f0d879c 的收器供给）。
+- 余长来源三型：Ordinal_506 strlen 直调（7f57/8ff0）＋参数直读（8ea6/b6f6/9d6）＋循环计数（cef45/aa65/abe0）。
+
+[查库复引]
+- e0168（『11 调用点颜色出参全清点』栈参 1 全清点＋cef10 末色探针既档）＝本刀引用即闭；
+- e0220（d7e30 旗标读法）·e0334 F7（db5c0/db920 解析器实参）·e0224（d8e40 词界扫描器）·e0234（da870 发射环）
+  ＝语境既档引用·本刀补齐逐站五栈参形；R445② 剩余面就此闭合。
+
+探针 10 断言：10 PASS / 0 FAIL
