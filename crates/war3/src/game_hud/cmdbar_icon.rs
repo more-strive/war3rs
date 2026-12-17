@@ -42,7 +42,7 @@ pub const SEP_BACKSLASH: u8 = 0x5c;
 pub const SEP_SLASH: u8 = 0x2f;
 
 /// 图标装载输入（纹理域原语＝显式输入；`None`＝加载败）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct IconLoadInputs {
     /// 正常路径加载结果（`FUN_6f6fe6d0(path,0,1)` 出参）。
     pub normal_handle: Option<u32>,
