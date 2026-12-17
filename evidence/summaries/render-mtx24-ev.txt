@@ -1,0 +1,8 @@
+RENDER-MTX24-EV zero-bridge probe (worldrender ledger w44 round 150, MTX17 relay-7)
+S0 sha gates: DLL/EXE ok
+S1 census: trig2 E8x1 / rehash2 E8x1 / resize2 E8x2 / lazy2 E8x1 / trig3 E8x1 / lazy3 E8x1 / slota4 E8x3; E9+imm32 zero
+S2 trigger twins byte-diff 2/137 pairwise (three instances); rehash2 208/554B; rehash4 0x6f775d60 208/554B diff4; resize2 97/245B
+S3 lazy twins: lazy2 36/85B (resize2+unlink2); lazy3 36/85B diff4 (resize3+unlink3)
+S4 slota4 0x6f7765a0 = 64/156B ret0xc fourth-instance slot allocator (R141 list member)
+S5 slota2 0x6f778f90 re-pin 64/156B (R143 archived extent, full stations)
+checks passed: 61 / failed: 0
