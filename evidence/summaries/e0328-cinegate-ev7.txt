@@ -1,0 +1,5 @@
+E-0328 R478 DOTA-CINEGATE-EV7（R476 沿留①闭合·desc 体/选择体两 callee）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 FUN_6f1837e0 [0x6f1837e0,0x6f183882) 162B/63 条 ret＝层描述符追加/扩容体（0xff 早退/容量门→FUN_6f184750 扩容/[esi+1]/[esi+2] 门/stride 28B 记录搬移环 [ecx-0x1c]→[ecx]）＝e0238「desc 体未逐体」登记闭合（caller E8 含 0x6f186628 R477 站复钉）
+E2 FUN_6f182ce0 [0x6f182ce0,0x6f182eee) 526B/195 条 ret 0x10＝id 聚合选择体 extent 补钉（out 计数清/[ecx+8] 门/FUN_6f1828e0 ID 集匹配扫描/五栈参 ret 0x10＝e0306 调用形对合·e0270 定性既档）
+PASS 28 FAIL 0
