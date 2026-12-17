@@ -1,0 +1,22 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.ch1.e8  通道1 E8 直呼：两目标零站（R156 既钉复核）
+[PASS] D1.ch5.rdata  通道5 _RDATA 0x920B 全解析＝RVA 落 .text 的 8B 条目零（浮点常量表·非 CFG 表）
+[PASS] D1.ch6.loadcfg  通道6 LoadConfig 0x40＝Size 0x48·[3c]=cookie 0x6fb6a774（既档站对合）·GuardCFFunctionTable 域零＝CFG 关闭
+[PASS] D1.ch7.export  通道7 导出表＝唯一导出 GameMain→0x6f0297d0（两目标非导出）
+[PASS] D1.ch8.literal  通道8 全文件六节 literal dword＝两目标零引用（含 _RDATA/.rsrc/.reloc）
+[PASS] D1.ch9.tls  通道9 TLS 目录（dir09）RVA=0＝缺位（无 TLS 回调通道）
+[PASS] D1.verdict  九通道穷尽 ⇒ FUN_6f121420/FUN_6f13b530＝全静态引用零＝死码定谳（静态面）＝R156 沿留③闭合（e0303 未决7 同类面收束：非间接调用机制）
+[PASS] D2.b2b0.callers  FUN_6f13b2b0 callers 恰 2＝0x6f13bf10∈6f13beb0＋0x6f823888∈FUN_6f823800
+[PASS] D2.resize.stride  FUN_6f823800 resize＝条目步 0xc8 精确（imul ebx,edi,0xc8）·收缩逐条目调 6f1249d0 析构
+[PASS] D2.resize.grow  cap==8 内联门→#401（0x6fb7f9e0 池标签）分配 edi*0xc8→[esi+8]=ptr/[esi]=cap
+[PASS] D2.resize.copyswap  增长臂＝逐条目 6f13b2b0(dst,src) 拷贝→6f1249d0(src) 原位析构＝copy-swap 搬移环
+[PASS] D2.dtor.fields  FUN_6f1249d0 配对析构＝+0xb8(0x6fb7f7f4)/+0x88·+0x78·+0x58(0x6fb7b868)/+0x68(0x6fb7e030=u16 G_ 既档)/+0x48(+0x40==1 门·PTYP 容器·0x6fb7f7a0) 域谱
+[PASS] D2.pairing  配对铁证＝6f13b2b0 拷贝域谱（+0/+0x10/+0x20/+0x30/+0x40/+0x70/+0x80/+0xb0 容器＋+0xc/+0x1c/+0x2c/+0x3c/+0x7c/+0x8c/+0x90/+0x94 movdqu/+0xa4 movq/+0xac/+0xbc/+0xc0/+0xc4 直拷）与 6f1249d0 析构域谱 1:1 对合（+0x38/+0x48/+0x58/+0x68/+0x78/+0x88/+0xb8 容器 ptr 全在）⇒ 源结构类＝0xc8 大小 Tempest POD 聚合（拷贝构造/析构/resize 三件套）
+[PASS] D2.novtable  RTTI 通道结构性无锚＝6f13b2b0 头三 dword=容器头清零+assign（无 [obj]=vtable 写）·6f1249d0 无 vt 读·全文件 literal/数据指针零（D1 ch8 同源）＝无 vtable POD·类名不可判（沿留）＝身份：6f13beb0 this＝6f13b940 转换源（R156 事实⑤既钉方向）＝6f823800 容器条目＝三位一体＝MDL geoset 解析源结构（doc 源 geoset POD 类·0xc8）＝R156 沿留②闭合（判读级）
+[PASS] D2.subassign  6f13b2b0 子群 assign＝6f13aee0(dst+0x30)＋6f13b460(dst+0x40·0x30 大小子群含 +0x40 PTYP/+0x50/+0x60)＋6f13d3c0(dst+0xb0)——析构 +0x58/+0x68（+0x50/+0x60 容器 ptr）由 6f13b460 子群覆盖·1:1 对合成立
+[PASS] D3.bigdtor  新沿留锚＝0x6f124ad0 大析构体候选（域 +0x168/+0x14c/+0x128/+0x10c… 与 CGeosetData 布局对合）＝域窗按需
+[PASS] D3.resize.callers  FUN_6f823800 callers 恰 6 全 0x6f82 带（doc 源结构容器宿主域）＝装载域窗沿留
+[PASS] D3.beb0.caller  FUN_6f13beb0 caller=0x6f13b68d 单站（e0234 既档真字节复核一致）
+
+RENDER-GEOS2-EV（R157）＝R156 沿留③死码定谳升级（九通道穷尽）＋沿留②0xc8 doc 源 POD 类判读闭合
+SUMMARY 19/19 PASS  0 FAIL
