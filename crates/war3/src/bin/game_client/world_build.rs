@@ -479,7 +479,7 @@ impl WorldAssemblyStepper {
                 (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
                     Ok(f) => {
                         println!(
-                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} rebuild=refs{},nonE{} declared=special0,flagsW>H,p64,letter-path,cap15",
+                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} rebuild=refs{},nonE{} declared=special{},flagsW>H,p64,letter-path,cap15",
                         f.geoset.blocks.len(),
                         f.geoset.slots.len(),
                         f.geoset.emissions.len(),
@@ -488,6 +488,7 @@ impl WorldAssemblyStepper {
                         f.geoset.p,
                         f.rebuild_refs,
                         f.rebuild_corners,
+                        f.geoset.special_cell_count,
                     );
                         Some(f)
                     }
@@ -1038,6 +1039,12 @@ mod tests {
             .collect();
         assert_eq!(cliffs.len(), 2233, "E-0300 DotA cliff face audit count");
         assert!(cliffs.iter().all(|e| e.fmt == 2 && e.index_count > 0));
+        // 特殊格谓词（FUN_6f72d060 四路真算，E-0300 增补十 E／十一 B）：
+        // DotA 2312 格不入地面游程带（崖/斜坡格），cliff 带模型单独呈现。
+        assert_eq!(
+            ground.geoset.special_cell_count, 2312,
+            "DotA special cells excluded from ground geoset"
+        );
         if let Some(geoset) = &launch.geoset_face {
             launch
                 .driver

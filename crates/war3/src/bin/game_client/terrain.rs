@@ -16,7 +16,7 @@ use war3::render::terrain_cliff_glstate::{
 };
 use war3::render::terrain_cliff_model::assemble;
 use war3::render::terrain_cliff_shadow::{
-    block_origin_from_records, dispatch_bit0, Bit0Inputs, Bit0Outcome, ReplaceUpload,
+    block_origin_from_records, dispatch_bit0, special_cell, Bit0Inputs, Bit0Outcome, ReplaceUpload,
     AUDIT_REPLACE_UPLOAD,
 };
 use war3::render::terrain_cliff_types::CliffTypesTable;
@@ -66,8 +66,9 @@ pub(super) struct GeosetFaceCpu {
 
 /// Geoset CPU 面装配（w3e→角网格→构建体→纹理）。
 ///
-/// 声明输入（注册表口径，E-0300 增补六后）：特殊格=∅〔谓词链
-/// `SpecialCellPredicate` 沿留〕、变体旗=载荷宽>高〔w43① 契约 5：比较式
+/// 声明输入（注册表口径，E-0300 增补六后）：特殊格=`FUN_6f72d060` 四路谓词
+/// 真算（[`special_cell`]；E-0300 增补十 E／增补十一 B——悬崖层差/斜坡匹配格
+/// 不入地面 geoset，由 cliff 带模型呈现）、变体旗=载荷宽>高〔w43① 契约 5：比较式
 /// `(out_EDX>out_stack)` 布尔面；出参数值命名沿留——宽/高假说，推断标注〕、
 /// P=64（uv_shift=0）〔`UvParamRuntime` 运行期值未证〕、tile 表=双路径装载
 /// 〔w43① 契约 3：flag==0 字母路径收集序+自动判选+对合断言；≠0 逐 id 序〕、
@@ -131,11 +132,34 @@ pub(super) fn build_geoset_cpu(
                 .is_some_and(|p| p.width > p.height),
         })
         .collect();
-    let cells = (data.width - 1) as usize * (data.height - 1) as usize;
+    // 特殊格谓词（E-0300 增补十 E／增补十一 B：FUN_6f72d060 四路真算）：
+    // `[rec+0xc]&8`（CELL_SPECIAL_BIT）／斜坡 4 角字符匹配／4 角层差。谓词为真
+    // 之格不入块级槽与格级 tile quad——悬崖/斜坡由 cliff 带模型呈现；若全
+    // false，则悬崖格被拉伸的地面 tile quad 覆盖（沟壑绘制错）。
+    let records = data
+        .tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| CornerRecordLoad::from_w3e(i as u32, data.width, t, origin))
+        .collect::<Vec<_>>();
+    let cells_x = (data.width - 1) as usize;
+    let cells_y = (data.height - 1) as usize;
+    let mut special_cells = Vec::with_capacity(cells_x * cells_y);
+    for row in 0..cells_y {
+        for col in 0..cells_x {
+            special_cells.push(special_cell(
+                &records,
+                data.width as usize,
+                col as u32,
+                row as u32,
+                LAYER_CAP_DECLARED,
+            ));
+        }
+    }
     let geoset = build_terrain_geoset(&GeosetBuildInput {
         grid: &grid,
         tiles: &tiles,
-        special_cells: &vec![false; cells],
+        special_cells: &special_cells,
         uv_shift: 0,
     })
     .map_err(|e| format!("geoset build: {e}"))?;

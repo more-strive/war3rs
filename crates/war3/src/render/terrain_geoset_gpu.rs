@@ -30,7 +30,10 @@
 //!   [`GeosetRasterView::view_proj`]）。
 //! - fmt=0/2 应用侧语义未证（[`GeosetUnsupported::FmtApplication`]）→E-0234 设备
 //!   混合档由 [`GeosetBlendPlan`] 显式声明（每档一管线；同 `TerrainLayerPlan`
-//!   口径，无缺省）。
+//!   口径，无缺省）。非 0 档同步带 alpha test（`FUN_6f0eb230`：`GL_ALPHA_TEST`＋
+//!   `glAlphaFunc(GL_GEQUAL, ALPHAREF[mode]/255)`；geoset/cliff fmt 实参域={0,2}，
+//!   非 0 恒 mode 2 → 阈值 4/255＝f32 位型 `0x3c80_8081`；E-0300 SPLAT-EV 契约 C5
+//!   wgpu 对位=片元 `discard`；不透明档（mode 0）按引擎关 alpha test）。
 //! - 采样器：生产=地形默认 flags 契约（E-0252 ③；Storm!406=R-G4 显式入参）；
 //!   验证面=NEAREST（纹素选择确定，CPU oracle 可对拍——**非原版采样契约**）。
 //! - 越界 tile 的纯色纹理（`FUN_6f703b80`：桶/类实参未证）=构造期结构化拒
@@ -196,7 +199,29 @@ fn vs(@location(0) pos: vec3f, @location(2) uv: vec2f) -> VsOut {
 fn fs(in: VsOut) -> @location(0) vec4f {
     return textureSampleLevel(tex, samp, in.uv, 0.0);
 }
+
+// 非不透明档（geoset/cliff fmt=2）：FUN_6f0eb230 开 GL_ALPHA_TEST +
+// glAlphaFunc(GL_GEQUAL 0x206, ALPHAREF[2]/255 = 4/255)——E-0300 SPLAT-EV
+// 契约 C5 wgpu 对位（阈值 f32 位型 0x3c80_8081）。
+@fragment
+fn fs_alpha_test(in: VsOut) -> @location(0) vec4f {
+    let c = textureSampleLevel(tex, samp, in.uv, 0.0);
+    if (c.a < bitcast<f32>(0x3c808081u)) {
+        discard;
+    }
+    return c;
+}
 "#;
+
+/// 档→片元入口：mode 0（Opaque）关 alpha test 走 `fs`；非 0 档走
+/// `fs_alpha_test`（阈值见 shader 注；geoset/cliff 非 0 fmt 恒=2）。
+fn geoset_fs_entry(mode: BlendModeE0234) -> &'static str {
+    if mode == BlendModeE0234::Opaque {
+        "fs"
+    } else {
+        "fs_alpha_test"
+    }
+}
 
 impl TerrainGeosetGpu {
     /// 构建 GPU 绘制带（混合档/纹理引用/纯色未决=构造期结构化拒）。
@@ -359,7 +384,7 @@ impl TerrainGeosetGpu {
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
-                    entry_point: Some("fs"),
+                    entry_point: Some(geoset_fs_entry(mode)),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format,

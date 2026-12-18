@@ -977,6 +977,12 @@ impl ClientApp {
         if let (Some(cf), Some((_, ground))) = (cam_frame.as_ref(), self.geoset_gpu.as_ref()) {
             ground.write_view_proj(&gfx.queue, &cf.view_proj);
         }
+        // 水体层同源矩阵（WATER-VP 修复）：构造期=顶视正交验证面，对局相机在
+        // 场时须逐帧重写为同源 view_proj（与 headless 线同形；缺此调用=水体
+        // 留在正交验证面且 z 域/位置与对局相机错位 ⇒ 不可见）。
+        if let (Some(cf), Some((_, water))) = (cam_frame.as_ref(), self.water_gpu.as_ref()) {
+            water.write_view_proj(&gfx.queue, &cf.view_proj);
+        }
         // 逐实例姿态引用（与绘制清单平行同序；E-0332 消费注记二）——无姿态件＝空表 ⇒ 既有入口。
         let poses: Vec<Option<PoseRef>> = match (
             self.unit_pose.as_ref(),

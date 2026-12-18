@@ -24,7 +24,8 @@
 //! - UV 参数 P=64（`uv_shift=0`；资源尺寸 4P=256 自洽，运行期源
 //!   `FUN_6f0e4f00` 体不在档——`UvParamRuntime`）。
 //! - 混合档=全 Opaque（fmt 应用侧语义未证——`FmtApplication`；α 档无 CPU
-//!   oracle，只做确定性）；采样器=NEAREST 验证面（非 E-0252 ③ LINEAR 契约）。
+//!   oracle，只做确定性；非 0 档 alpha test `GEQUAL 4/255` discard 单独钉值）；
+//!   采样器=NEAREST 验证面（非 E-0252 ③ LINEAR 契约）。
 //! - z=flat+level 支（cliff 角型/附加层残差——`CliffTypeHeight`）；法线=+z
 //!   常量（E-0298 刷新环输出未接入，本面不消费）；位置=原点+格×128（E-0268
 //!   面④ col/row↔世界闭合；三图原点皆 128 整数倍）。
@@ -66,8 +67,8 @@ use war3::render::terrain::TerrainRenderData;
 use war3::render::terrain_art::{TerrainTextureAssembly, TerrainTexturePayload};
 use war3::render::terrain_geoset::{
     block_grid, build_terrain_geoset, cell_is_water, corner_tile_number, geoset_opaque_oracle,
-    CornerGrid, GeosetBlendPlan, GeosetBuildInput, GeosetRasterView, GroundTileRow, TerrainGeoset,
-    CELL_WORLD_UNITS,
+    CellTexture, CornerGrid, GeosetBlendPlan, GeosetBuildInput, GeosetRasterView, GroundTileRow,
+    TerrainGeoset, CELL_WORLD_UNITS,
 };
 use war3::render::terrain_geoset_gpu::{GeosetSampler, TerrainGeosetGpu, TerrainGeosetGpuError};
 use war3::render::terrain_gpu::TerrainCameraFrame;
@@ -498,6 +499,73 @@ fn synthetic_alpha_plan_deterministic_without_oracle() {
         "GEOSET-REPRO synthetic alpha_plan 56x56 frame_sha256={}",
         hex(&sha256(&a1))
     );
+}
+
+/// 非不透明档 alpha test（`FUN_6f0eb230`：`GL_ALPHA_TEST`＋`GL_GEQUAL`
+/// `ALPHAREF[fmt]`，fmt=2→4/255）：fmt=2 发射纹理 α=3/255 被片元 discard
+/// （帧逐字节==α=0 帧）；α=4/255 过阈进入混合（帧≠α=3 帧）。
+#[test]
+fn synthetic_alpha_plan_discards_below_four_255() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let geoset = synthetic_geoset(6);
+    let target = geoset
+        .emissions
+        .iter()
+        .find(|e| e.fmt == 2)
+        .and_then(|e| match e.texture {
+            CellTexture::Tile(t) => Some(usize::from(t)),
+            CellTexture::PureColor => None,
+        })
+        .expect("合成 geoset 含 fmt=2 tile 发射");
+    let view = GeosetRasterView {
+        origin: [0.0, 0.0],
+        pixels_per_cell: 8,
+    };
+    let alpha_plan = GeosetBlendPlan {
+        fmt0: BlendModeE0234::Opaque,
+        fmt2: BlendModeE0234::Alpha,
+    };
+    let render = |alpha: u8| {
+        let textures: Vec<TerrainTexturePayload> = [4usize, 5]
+            .into_iter()
+            .map(|slot| {
+                let mut p = synthetic_payload(slot, false);
+                if slot == target {
+                    for px in p.rgba.chunks_exact_mut(4) {
+                        px[3] = alpha;
+                    }
+                }
+                p
+            })
+            .collect();
+        let gpu = TerrainGeosetGpu::new(
+            &device,
+            &queue,
+            &geoset,
+            wgpu::TextureFormat::Rgba8Unorm,
+            &textures,
+            &alpha_plan,
+            GeosetSampler::VerificationNearest,
+            &view.view_proj(&geoset),
+        )
+        .unwrap();
+        gpu.render_offscreen_rgba8(&device, &queue, &view, clear_color(), 0..7)
+            .unwrap()
+    };
+    // 不透明档（fmt0）忽略 α 混合但原样写出纹理 α 通道 ⇒ 只比 RGB：
+    // discard 时 fmt=2 发射对 RGB 零贡献（α=3 与 α=0 同帧），过阈才混合。
+    let rgb =
+        |f: &[u8]| -> Vec<[u8; 3]> { f.chunks_exact(4).map(|p| [p[0], p[1], p[2]]).collect() };
+    let a0 = rgb(&render(0));
+    let a3 = rgb(&render(3));
+    let a4 = rgb(&render(4));
+    assert_eq!(
+        a3, a0,
+        "α=3/255 低于 4/255 阈值：discard ⇒ RGB 与 α=0 帧一致"
+    );
+    assert_ne!(a4, a3, "α=4/255 达阈值：进入 α 混合（RGB 变化）");
 }
 
 /// GPU 构造错误面：缺纹理载荷/槽号重复/载荷不自洽/纯色未决。
