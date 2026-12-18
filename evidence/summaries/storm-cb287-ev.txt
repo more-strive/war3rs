@@ -1,0 +1,128 @@
+# STORM-CB287-EV：Storm!287 七参转发体业务身份与调用方全谱（零桥）
+subject: Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb / Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+storm image_base=0x15000000 / game image_base=0x6f000000
+
+## S1 Storm 导出表逐项对合
+directory: rva=0x45dc0 size=0x154a Base=101 NumberOfFunctions=814 NumberOfNames=54 nonempty=460
+full-table sha256 (ordinal va, ascending, LF): 49c01d8b4fe7bc8a213d0f6f54051890d97ecabc27388831b98d93482d205ebd
+  ordinal 267 -> 0x15022a90
+  ordinal 284 -> 0x150236b0
+  ordinal 285 -> 0x15023780
+  ordinal 286 -> 0x15022240
+  ordinal 287 -> 0x15023670
+  ordinal 288 -> 0x15022250
+  ordinal 289 -> 0x150222e0
+  ordinal 290 -> 0x15021510
+  ordinal 291 -> 0x15023260
+  ordinal 292 -> 0x150226b0
+  ordinal 293 -> 0x15022ae0
+  ordinal 294 -> 0x15022640
+  ordinal 295 -> 0x15023690
+  ordinal 296 -> 0x15022530
+  ordinal 300 -> 0x15023070
+  勘正候选（归属 E-0181 事实⑤/归属域窗复核）：导出表 267→0x15022a90（机械两源：本表＋e0033 摘要）＝「0x22a90 内部函数非导出」读法反证；288→0x15022250（存在性查询体，E-0172 #288@0x22253 站一致）。
+
+## S2 Storm!287 own-body 全转录
+extent [0x15023670, 0x15023690) instrs=12
+  SEQ|0x15023670|55|push|ebp
+  SEQ|0x15023671|8b ec|mov|ebp, esp
+  SEQ|0x15023673|ff 75 1c|push|dword ptr [ebp + 0x1c]
+  SEQ|0x15023676|6a 00|push|0
+  SEQ|0x15023678|ff 75 18|push|dword ptr [ebp + 0x18]
+  SEQ|0x1502367b|ff 75 14|push|dword ptr [ebp + 0x14]
+  SEQ|0x1502367e|ff 75 10|push|dword ptr [ebp + 0x10]
+  SEQ|0x15023681|ff 75 0c|push|dword ptr [ebp + 0xc]
+  SEQ|0x15023684|ff 75 08|push|dword ptr [ebp + 8]
+  SEQ|0x15023687|e8 d4 fb ff ff|call|0x15023260
+  SEQ|0x1502368c|5d|pop|ebp
+  SEQ|0x1502368d|c2 18 00|ret|0x18
+  参形：stdcall 6 栈参 [ebp+8..0x1c]＋插 0；push 执行序 [ebp+0x1c],0,[ebp+0x18],[ebp+0x14],[ebp+0x10],[ebp+0xc],[ebp+0x8] → callee(291) 视角 p1=[ebp+8], p2=0, p3..p7=[ebp+0xc..0x1c]
+  勘正候选（归属 E-0181 事实④）：「0x23670 带 ret 0x1c 大壳」→ 机器读数 ret 0x18（c2 18 00）＝stdcall 6 参；「七参体」＝7 push（6 实参＋1 字面 0）非 7 栈参。
+
+## S3 Storm!291 own-body extent/census
+extent [0x15023260, 0x15023664) size=0x404 instrs=337
+  ret census（5 站全 ret 0x1c＝stdcall 7 参核）: 0x15023287 0x1c 0x150232c5 0x1c 0x15023301 0x1c 0x15023644 0x1c 0x15023661 0x1c
+  call census（12 站）: 0x1502327c->0x1501d770 | 0x150232e7->0x150208f0 | 0x15023330->0x1503f200 | 0x15023408->0x15020110 | 0x15023442->0x15007de0 | 0x15023470->0x1501f3b0 | 0x1502352b->0x150203c0 | 0x15023598->0x1501e6e0 | 0x150235a9->0x1502be40 | 0x150235c4->0x1503f200 | 0x15023629->0x1501c790 | 0x15023649->0x1501d770
+  join：0x15007de0=E-0181 事实① Storm 哈希原语（第二密码表 0x15049000）＝读路径哈希面；0x1501c790=logger（E-0181 事实②同址）；0x1502be40=堆释放（E-0061 同址）；0x1501d770×2=错误码上报体候选（push 0x57 两路，0x57=87 数值面）
+  IAT refs: [0x15041120]=KERNEL32.dll!EnterCriticalSection @0x1502328f 0x1502357e | [0x15041124]=KERNEL32.dll!LeaveCriticalSection @0x150232b6 0x150232f3 0x15023560 0x15023633 0x15023653 | [0x1504112c]=KERNEL32.dll!WaitForSingleObject @0x15023573 | [0x15041130]=KERNEL32.dll!CloseHandle @0x15023587 | [0x150411d0]=KERNEL32.dll!SetEvent @0x150232ab 0x150233c0 0x15023465 | [0x150411dc]=KERNEL32.dll!CreateEventA @0x1502348b
+  data consts(0x15041000..0x15050000): 0x15041ba4 0x150494a8 0x1504c2fc
+
+## S4 Storm.dll caller 三通道
+  0x15023670: E8=0  / E9=0 / imm32=0 
+  0x15023260: E8=10 0x1501f6ff 0x1501f7af 0x15020718 0x1502187b 0x150218e3 0x15022775 0x15023256 0x15023687 0x1502434d 0x15025a9f / E9=0 / imm32=0 
+  0x15023240: E8=15 0x1500f5f6 0x1500f622 0x1500f67e 0x1500f72f 0x1500f8e2 0x1500f9c9 0x1500fa45 0x1500fbf3 0x1500fd39 0x1500fd97 0x15010e30 0x15011198 0x1503018e 0x15033a2e 0x15033bb2 / E9=0 / imm32=0 
+    269-station 0x1500f5f6 dec=OK cand=0x1500f5a3 cc=12 reach=True
+    269-station 0x1500f622 dec=OK cand=0x1500f5a3 cc=12 reach=True
+    269-station 0x1500f67e dec=OK cand=0x1500f642 cc=1 reach=False
+    269-station 0x1500f72f dec=OK cand=0x1500f642 cc=1 reach=False
+    269-station 0x1500f8e2 dec=OK cand=0x1500f885 cc=10 reach=True
+    269-station 0x1500f9c9 dec=OK cand=0x1500f885 cc=10 reach=True
+    269-station 0x1500fa45 dec=OK cand=0x1500f885 cc=10 reach=True
+    269-station 0x1500fbf3 dec=OK cand=0x1500fbca cc=1 reach=False
+    269-station 0x1500fd39 dec=OK cand=0x1500fceb cc=1 reach=False
+    269-station 0x1500fd97 dec=OK cand=0x1500fceb cc=1 reach=False
+    269-station 0x15010e30 dec=OK cand=0x15010d8c cc=3 reach=True
+    269-station 0x15011198 dec=OK cand=0x1501111e cc=1 reach=True
+    269-station 0x1503018e dec=OK cand=0x15030104 cc=11 reach=True
+    269-station 0x15033a2e dec=OK cand=0x150339c0 cc=1 reach=False
+    269-station 0x15033bb2 dec=OK cand=0x150339c0 cc=1 reach=False
+  站点逐站（字节钉＋指令解码＋宿主：导出锚线性可达 / cc 回扫候选辅证）:
+    station 0x1501f6ff bytes=e8 5c 3b 00 00 dec=OK | cc_cand=0x1501f6da cc_run=5 reach=True | prev=mov dword ptr [ebp - 4], edi
+    station 0x1501f7af bytes=e8 ac 3a 00 00 dec=OK | cc_cand=0x1501f6da cc_run=5 reach=True | prev=push esi
+    station 0x15020718 bytes=e8 43 2b 00 00 dec=OK | cc_cand=0x15020685 cc_run=10 reach=True | prev=mov dword ptr [ebp - 0x14], eax
+    station 0x1502187b bytes=e8 e0 19 00 00 dec=OK | cc_cand=0x150216c2 cc_run=13 reach=True | prev=push esi
+    station 0x150218e3 bytes=e8 78 19 00 00 dec=OK | cc_cand=0x15021896 cc_run=1 reach=True | prev=push esi
+    station 0x15022775 bytes=e8 e6 0a 00 00 dec=OK | anchor=0x150226b0(#export) anchor_reach=True | cc_cand=0x1502275f(cc=1)
+    station 0x15023256 bytes=e8 05 00 00 00 dec=OK | anchor=0x15023240(#export) anchor_reach=True | cc_cand=0x15023237(cc=8)
+    station 0x15023687 bytes=e8 d4 fb ff ff dec=OK | anchor=0x15023670(#export) anchor_reach=True | cc_cand=0x15023663(cc=12)
+    station 0x1502434d bytes=e8 0e ef ff ff dec=OK | cc_cand=0x15024251 cc_run=14 reach=True | prev=push dword ptr [eax + 0x3c]
+    station 0x15025a9f bytes=e8 bc d7 ff ff dec=OK | cc_cand=0x150259c1 cc_run=14 reach=True | prev=push dword ptr [ebx + 0x3c]
+  Storm!269 own-body 全转录（0x15023240..0x15023260）:
+    SEQ|0x15023240|55|push|ebp
+    SEQ|0x15023241|8b ec|mov|ebp, esp
+    SEQ|0x15023243|6a 00|push|0
+    SEQ|0x15023245|6a 00|push|0
+    SEQ|0x15023247|ff 75 18|push|dword ptr [ebp + 0x18]
+    SEQ|0x1502324a|ff 75 14|push|dword ptr [ebp + 0x14]
+    SEQ|0x1502324d|ff 75 10|push|dword ptr [ebp + 0x10]
+    SEQ|0x15023250|ff 75 0c|push|dword ptr [ebp + 0xc]
+    SEQ|0x15023253|ff 75 08|push|dword ptr [ebp + 8]
+    SEQ|0x15023256|e8 05 00 00 00|call|0x15023260
+    SEQ|0x1502325b|5d|pop|ebp
+    SEQ|0x1502325c|c2 14 00|ret|0x14
+    SEQ|0x1502325f|cc|int3|
+    参形：stdcall 5 栈参，插双 0（callee p2=p3=0）；e0098「0x23240 五参转发」同值；尾垫 int3×1 @0x2325f（291@0x23260 紧接）
+  站点 push 窗口（执行序≤8）：
+    0x1501f6ff: push edi | push 0 | push 0 | push 0 | push 0 | push 8 | push eax | push esi
+    0x1501f7af: push 0 | push 0 | push 0 | push 0 | push 8 | push eax | push esi
+    0x15020718: push edi | push 0 | push 0 | push 0 | push 0 | push edi | push eax | push esi
+    0x1502187b: push 0 | push 0 | push 0 | push 0 | push 0xc | push eax | push esi
+    0x150218e3: push 0 | push 0 | push 0 | push 0 | push 0x10 | push eax | push esi
+    0x15022775: push eax | push 0 | push dword ptr [ebp + 0x24] | push dword ptr [ebp + 0x20] | push 0 | push dword ptr [ebp + 0xc] | push ebx | push esi
+    0x15023256: push ebp | push 0 | push 0 | push dword ptr [ebp + 0x18] | push dword ptr [ebp + 0x14] | push dword ptr [ebp + 0x10] | push dword ptr [ebp + 0xc] | push dword ptr [ebp + 8]
+    0x15023687: push ebp | push dword ptr [ebp + 0x1c] | push 0 | push dword ptr [ebp + 0x18] | push dword ptr [ebp + 0x14] | push dword ptr [ebp + 0x10] | push dword ptr [ebp + 0xc] | push dword ptr [ebp + 8]
+    0x1502434d: push dword ptr [ecx + 0x3c] | push 0 | push 0 | push 0 | push 0 | push dword ptr [ebx + 0x10] | push dword ptr [ebx + 0xc] | push dword ptr [eax + 0x3c]
+    0x15025a9f: push 0 | push 0 | push 0 | push eax | push esi | push dword ptr [ebp + 0xc] | push dword ptr [ebx + 0x3c]
+
+## S5 Game.dll 三通道
+storm import: 112 ordinals / 287 in set=False / 291 in set=True
+  ordinal 291 -> IAT slot 0x6f94e71c
+  jmp thunk @0x6f819196 bytes=ff 25 1c e7 94 6f (jmp [0x6f94e71c])
+  game station 0x6f6f0ed9(call thunk) host-cand=0x6f6f0e8e cc=1 reach=True
+  game station push 窗口: push 0x7c | push 0 | push 0 | push 0 | push 0 | push 0x7c | push edi | push dword ptr [ebp - 4]
+  game whole-file dword 0x6f819196(thunk291): 0
+  game whole-file dword 0x6f94e71c(slot291): 1
+  game whole-file dword 0x6f94e614(slot295): 1
+  slot291 唯一 .text 引用＝thunk 0x6f819196 的 ff25 操作数；FF15 直呼零；E8→thunk 恰一站 0x6f6f0ed9＝Game.dll 对 291 读核的全部消费面
+
+## S6 结论
+  287＝Storm!291 读核的 6 参插零转发导出：stdcall(a,b,c,d,e,f)→291(a,0,b,c,d,e,f)；
+  269＝同族 5 参插双零转发：stdcall(a,b,c,d,e)→291(a,0,0,b,c,d,e)＝Storm 内部热用（恰 15 站）；
+  291＝7 参 stdcall 读核 [0x15023260,0x15023664)，5×ret 0x1c；
+  292（0x150226b0）＝E-0061 整档读出便捷函数（268 开档→CS 取尺寸→401 分配→291 读→关→出参）；
+  caller 谱＝287 全通道零（Storm .text E8/E9=0、全映像 imm32=0、Game.dll 未导入＋全文件 imm32=0）＝
+  「全库零引用」带界复钉成立；291＝Storm 内部恰 10 站＋Game.dll 恰一站 0x6f6f0ed9（E8→thunk）。
+  业务身份：导出表纯序号（具名 54 不覆盖）、体内零名串＝外部 API 名 UNPROVEN；
+  在库业务身份按 E-0061 链＝读整档主体（读核）；287＝其插零转发别名导出（冷导出）。
+
+PASS=118 FAIL=0
