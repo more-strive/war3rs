@@ -1,0 +1,291 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+
+[S1] thunk 序号＋类名串定谳（Storm.dll 按序号导入·DD 存无基址 RVA＋base 还原·机器读）
+  thunk 0x6f120628 → Storm.dll!401
+[PASS] S1.thunk_0x6f120628  Storm!401（e0279:371 既档同读·405=realloc/401=realloc 败回落 fresh alloc）
+  thunk 0x6f12062e → Storm.dll!405
+[PASS] S1.thunk_0x6f12062e  Storm!405（e0279:371 既档同读·405=realloc/401=realloc 败回落 fresh alloc）
+[PASS] S1.type_names  0x6fbb2ba8='.?AUSoundDBEntry@@'（0x104 条目记录数组类名＝本刀新钉）·0x6fbb2b8c='.?AUSoundDBFile@@'（50B 文件名记录既档）
+
+[D1] FUN_6f6e3480 own-body 全形＝SoundDBFile 数组精确重建体（R194 沿留②·零既档空洞补钉）
+  D1 SEQ〔48 条·capstone 机器解码零手抄〕
+  0x6f6e3480  55             push ebp
+  0x6f6e3481  8bec           mov ebp, esp
+  0x6f6e3483  53             push ebx
+  0x6f6e3484  8b5d08         mov ebx, dword ptr [ebp + 8]
+  0x6f6e3487  56             push esi
+  0x6f6e3488  8bf1           mov esi, ecx
+  0x6f6e348a  8b4e08         mov ecx, dword ptr [esi + 8]
+  0x6f6e348d  891e           mov dword ptr [esi], ebx
+  0x6f6e348f  85c9           test ecx, ecx
+  0x6f6e3491  7504           jne 0x6f6e3497
+  0x6f6e3493  85db           test ebx, ebx
+  0x6f6e3495  7462           je 0x6f6e34f9
+  0x6f6e3497  6a00           push 0
+  0x6f6e3499  6afe           push -2
+  0x6f6e349b  6bc332         imul eax, ebx, 0x32
+  0x6f6e349e  688c2bbb6f     push 0x6fbb2b8c
+  0x6f6e34a3  50             push eax
+  0x6f6e34a4  51             push ecx
+  0x6f6e34a5  e884d1a3ff     call 0x6f12062e
+  0x6f6e34aa  894608         mov dword ptr [esi + 8], eax
+  0x6f6e34ad  85db           test ebx, ebx
+  0x6f6e34af  7448           je 0x6f6e34f9
+  0x6f6e34b1  57             push edi
+  0x6f6e34b2  8bfb           mov edi, ebx
+  0x6f6e34b4  33d2           xor edx, edx
+  0x6f6e34b6  8b5d0c         mov ebx, dword ptr [ebp + 0xc]
+  0x6f6e34b9  8da42400000000 lea esp, [esp]
+  0x6f6e34c0  8b4608         mov eax, dword ptr [esi + 8]
+  0x6f6e34c3  03c2           add eax, edx
+  0x6f6e34c5  7428           je 0x6f6e34ef
+  0x6f6e34c7  f30f6f041a     movdqu xmm0, xmmword ptr [edx + ebx]
+  0x6f6e34cc  f30f7f00       movdqu xmmword ptr [eax], xmm0
+  0x6f6e34d0  f30f6f441a10   movdqu xmm0, xmmword ptr [edx + ebx + 0x10]
+  0x6f6e34d6  f30f7f4010     movdqu xmmword ptr [eax + 0x10], xmm0
+  0x6f6e34db  f30f6f441a20   movdqu xmm0, xmmword ptr [edx + ebx + 0x20]
+  0x6f6e34e1  f30f7f4020     movdqu xmmword ptr [eax + 0x20], xmm0
+  0x6f6e34e6  668b4c1a30     mov cx, word ptr [edx + ebx + 0x30]
+  0x6f6e34eb  66894830       mov word ptr [eax + 0x30], cx
+  0x6f6e34ef  83c232         add edx, 0x32
+  0x6f6e34f2  4f             dec edi
+  0x6f6e34f3  75cb           jne 0x6f6e34c0
+  0x6f6e34f5  8b5d08         mov ebx, dword ptr [ebp + 8]
+  0x6f6e34f8  5f             pop edi
+  0x6f6e34f9  895e04         mov dword ptr [esi + 4], ebx
+  0x6f6e34fc  5e             pop esi
+  0x6f6e34fd  5b             pop ebx
+  0x6f6e34fe  5d             pop ebp
+  0x6f6e34ff  c20800         ret 8
+[PASS] D1a.extent  [0x6f6e3480,0x6f6e3502) 130B/48 条·push ebp/ebx/esi＋环内 edi 帧·单出口 ret 8 @0x6f6e34ff·尾垫 14 int3 后邻体 0x6f6e3510 族
+[PASS] D1b.pins  关键站钉值全符
+  协议定谳＝thiscall (ecx=esi=SoundDBFile 容器 {+0/+4/+8}, 栈 [ebp+8]=新计数 ebx/[ebp+0xc]=源数组)·ret 8＝[容器+0]=新计数→旧空∧新零快路→Storm!405 realloc(旧基, 新计数*0x32, '.?AUSoundDBFile@@', -2, 0)→[容器+8]=新基→逐记录 movdqu×3+word 0x30..0x32（50B/记录）自源数组搬运→[容器+4]=新计数＝**数组精确重建体（容量=计数 exact-fit·{+0,+4} 双写）**＝R194 工厂摘要搬运（FUN_6f6c3710 子数组重建站）callee own-body 闭
+
+[D2] FUN_6f6dfc10 own-body 全形＝SoundDBEntry 数组扩容体（R194 沿留③·零既档空洞补钉·收缩清理环＋条目搬移 FUN_6f6c0970）
+  D2 SEQ〔88 条·capstone 机器解码零手抄〕
+  0x6f6dfc10  55             push ebp
+  0x6f6dfc11  8bec           mov ebp, esp
+  0x6f6dfc13  51             push ecx
+  0x6f6dfc14  8b4508         mov eax, dword ptr [ebp + 8]
+  0x6f6dfc17  53             push ebx
+  0x6f6dfc18  8bd9           mov ebx, ecx
+  0x6f6dfc1a  56             push esi
+  0x6f6dfc1b  57             push edi
+  0x6f6dfc1c  8bf0           mov esi, eax
+  0x6f6dfc1e  8b7b08         mov edi, dword ptr [ebx + 8]
+  0x6f6dfc21  897dfc         mov dword ptr [ebp - 4], edi
+  0x6f6dfc24  3b4304         cmp eax, dword ptr [ebx + 4]
+  0x6f6dfc27  7334           jae 0x6f6dfc5d
+  0x6f6dfc29  69c004010000   imul eax, eax, 0x104
+  0x6f6dfc2f  05c4000000     add eax, 0xc4
+  0x6f6dfc34  03f8           add edi, eax
+  0x6f6dfc36  8b07           mov eax, dword ptr [edi]
+  0x6f6dfc38  85c0           test eax, eax
+  0x6f6dfc3a  740f           je 0x6f6dfc4b
+  0x6f6dfc3c  6a00           push 0
+  0x6f6dfc3e  6afe           push -2
+  0x6f6dfc40  688c2bbb6f     push 0x6fbb2b8c
+  0x6f6dfc45  50             push eax
+  0x6f6dfc46  e88309a4ff     call 0x6f1205ce
+  0x6f6dfc4b  46             inc esi
+  0x6f6dfc4c  81c704010000   add edi, 0x104
+  0x6f6dfc52  3b7304         cmp esi, dword ptr [ebx + 4]
+  0x6f6dfc55  72df           jb 0x6f6dfc36
+  0x6f6dfc57  8b4508         mov eax, dword ptr [ebp + 8]
+  0x6f6dfc5a  8b7dfc         mov edi, dword ptr [ebp - 4]
+  0x6f6dfc5d  6a10           push 0x10
+  0x6f6dfc5f  69f004010000   imul esi, eax, 0x104
+  0x6f6dfc65  6afe           push -2
+  0x6f6dfc67  68a82bbb6f     push 0x6fbb2ba8
+  0x6f6dfc6c  8903           mov dword ptr [ebx], eax
+  0x6f6dfc6e  56             push esi
+  0x6f6dfc6f  57             push edi
+  0x6f6dfc70  e8b909a4ff     call 0x6f12062e
+  0x6f6dfc75  894308         mov dword ptr [ebx + 8], eax
+  0x6f6dfc78  85c0           test eax, eax
+  0x6f6dfc7a  757c           jne 0x6f6dfcf8
+  0x6f6dfc7c  50             push eax
+  0x6f6dfc7d  6afe           push -2
+  0x6f6dfc7f  68a82bbb6f     push 0x6fbb2ba8
+  0x6f6dfc84  56             push esi
+  0x6f6dfc85  e89e09a4ff     call 0x6f120628
+  0x6f6dfc8a  894308         mov dword ptr [ebx + 8], eax
+  0x6f6dfc8d  85ff           test edi, edi
+  0x6f6dfc8f  7467           je 0x6f6dfcf8
+  0x6f6dfc91  8b7b04         mov edi, dword ptr [ebx + 4]
+  0x6f6dfc94  397d08         cmp dword ptr [ebp + 8], edi
+  0x6f6dfc97  0f427d08       cmovb edi, dword ptr [ebp + 8]
+  0x6f6dfc9b  85ff           test edi, edi
+  0x6f6dfc9d  7448           je 0x6f6dfce7
+  0x6f6dfc9f  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6dfca2  b83cffffff     mov eax, 0xffffff3c
+  0x6f6dfca7  2bc1           sub eax, ecx
+  0x6f6dfca9  894508         mov dword ptr [ebp + 8], eax
+  0x6f6dfcac  8db1c4000000   lea esi, [ecx + 0xc4]
+  0x6f6dfcb2  8d0c30         lea ecx, [eax + esi]
+  0x6f6dfcb5  034b08         add ecx, dword ptr [ebx + 8]
+  0x6f6dfcb8  740c           je 0x6f6dfcc6
+  0x6f6dfcba  8d863cffffff   lea eax, [esi - 0xc4]
+  0x6f6dfcc0  50             push eax
+  0x6f6dfcc1  e8aa0cfeff     call 0x6f6c0970
+  0x6f6dfcc6  8b06           mov eax, dword ptr [esi]
+  0x6f6dfcc8  85c0           test eax, eax
+  0x6f6dfcca  740f           je 0x6f6dfcdb
+  0x6f6dfccc  6a00           push 0
+  0x6f6dfcce  6afe           push -2
+  0x6f6dfcd0  688c2bbb6f     push 0x6fbb2b8c
+  0x6f6dfcd5  50             push eax
+  0x6f6dfcd6  e8f308a4ff     call 0x6f1205ce
+  0x6f6dfcdb  8b4508         mov eax, dword ptr [ebp + 8]
+  0x6f6dfcde  81c604010000   add esi, 0x104
+  0x6f6dfce4  4f             dec edi
+  0x6f6dfce5  75cb           jne 0x6f6dfcb2
+  0x6f6dfce7  6a00           push 0
+  0x6f6dfce9  6afe           push -2
+  0x6f6dfceb  68a82bbb6f     push 0x6fbb2ba8
+  0x6f6dfcf0  ff75fc         push dword ptr [ebp - 4]
+  0x6f6dfcf3  e8d608a4ff     call 0x6f1205ce
+  0x6f6dfcf8  5f             pop edi
+  0x6f6dfcf9  5e             pop esi
+  0x6f6dfcfa  5b             pop ebx
+  0x6f6dfcfb  8be5           mov esp, ebp
+  0x6f6dfcfd  5d             pop ebp
+  0x6f6dfcfe  c20400         ret 4
+[PASS] D2a.extent  [0x6f6dfc10,0x6f6dfd01) 241B/88 条·push ebp/ecx/ebx/esi/edi 帧·单出口 ret 4 @0x6f6dfcfe·尾垫 15 int3 后邻体 0x6f6dfd10（grow32 姊妹）
+[PASS] D2b.pins  关键站钉值全符
+  协议定谳＝thiscall (ecx=ebx=SoundDBEntry 容器, 栈 [ebp+8]=新容量)·ret 4＝新容量<计数→**收缩清理环**：[旧基+i*0x104+0xc4] 子数组指针非零→Storm!403 释放（'.?AUSoundDBFile@@'）→Storm!405 realloc(旧基, 新容量*0x104, **'.?AUSoundDBEntry@@' 0x6fbb2ba8**, -2, 0x10)→[容器]=新容量·[容器+8]=新基｜realloc 败→**Storm!401 fresh alloc 回落**（e0279:371 既档同读）→fresh 支：min(计数,新容量) 环 FUN_6f6c0970(ecx=新条目, 栈=旧条目) 逐条目搬移→旧条目子数组Storm!403 释放→旧块 Storm!403 释放（'.?AUSoundDBEntry@@'）＝**SoundDBEntry 0x104 条目数组扩容体（收缩带子数组级清理·扩容带搬移回落）**
+
+[D3] FUN_6f6dfd10 own-body 全形＝SoundDBFile 数组扩容体（R194 沿留③·零既档空洞补钉·纯块拷贝形）
+  D3 SEQ〔58 条·capstone 机器解码零手抄〕
+  0x6f6dfd10  55             push ebp
+  0x6f6dfd11  8bec           mov ebp, esp
+  0x6f6dfd13  8b4508         mov eax, dword ptr [ebp + 8]
+  0x6f6dfd16  53             push ebx
+  0x6f6dfd17  56             push esi
+  0x6f6dfd18  57             push edi
+  0x6f6dfd19  6a10           push 0x10
+  0x6f6dfd1b  6bf032         imul esi, eax, 0x32
+  0x6f6dfd1e  8bf9           mov edi, ecx
+  0x6f6dfd20  6afe           push -2
+  0x6f6dfd22  688c2bbb6f     push 0x6fbb2b8c
+  0x6f6dfd27  8b5f08         mov ebx, dword ptr [edi + 8]
+  0x6f6dfd2a  56             push esi
+  0x6f6dfd2b  53             push ebx
+  0x6f6dfd2c  8907           mov dword ptr [edi], eax
+  0x6f6dfd2e  e8fb08a4ff     call 0x6f12062e
+  0x6f6dfd33  894708         mov dword ptr [edi + 8], eax
+  0x6f6dfd36  85c0           test eax, eax
+  0x6f6dfd38  756a           jne 0x6f6dfda4
+  0x6f6dfd3a  50             push eax
+  0x6f6dfd3b  6afe           push -2
+  0x6f6dfd3d  688c2bbb6f     push 0x6fbb2b8c
+  0x6f6dfd42  56             push esi
+  0x6f6dfd43  e8e008a4ff     call 0x6f120628
+  0x6f6dfd48  894708         mov dword ptr [edi + 8], eax
+  0x6f6dfd4b  85db           test ebx, ebx
+  0x6f6dfd4d  7455           je 0x6f6dfda4
+  0x6f6dfd4f  8b7704         mov esi, dword ptr [edi + 4]
+  0x6f6dfd52  397508         cmp dword ptr [ebp + 8], esi
+  0x6f6dfd55  0f427508       cmovb esi, dword ptr [ebp + 8]
+  0x6f6dfd59  85f6           test esi, esi
+  0x6f6dfd5b  7438           je 0x6f6dfd95
+  0x6f6dfd5d  33d2           xor edx, edx
+  0x6f6dfd5f  90             nop 
+  0x6f6dfd60  8b4708         mov eax, dword ptr [edi + 8]
+  0x6f6dfd63  03c2           add eax, edx
+  0x6f6dfd65  7428           je 0x6f6dfd8f
+  0x6f6dfd67  f30f6f041a     movdqu xmm0, xmmword ptr [edx + ebx]
+  0x6f6dfd6c  f30f7f00       movdqu xmmword ptr [eax], xmm0
+  0x6f6dfd70  f30f6f441a10   movdqu xmm0, xmmword ptr [edx + ebx + 0x10]
+  0x6f6dfd76  f30f7f4010     movdqu xmmword ptr [eax + 0x10], xmm0
+  0x6f6dfd7b  f30f6f441a20   movdqu xmm0, xmmword ptr [edx + ebx + 0x20]
+  0x6f6dfd81  f30f7f4020     movdqu xmmword ptr [eax + 0x20], xmm0
+  0x6f6dfd86  668b4c1a30     mov cx, word ptr [edx + ebx + 0x30]
+  0x6f6dfd8b  66894830       mov word ptr [eax + 0x30], cx
+  0x6f6dfd8f  83c232         add edx, 0x32
+  0x6f6dfd92  4e             dec esi
+  0x6f6dfd93  75cb           jne 0x6f6dfd60
+  0x6f6dfd95  6a00           push 0
+  0x6f6dfd97  6afe           push -2
+  0x6f6dfd99  688c2bbb6f     push 0x6fbb2b8c
+  0x6f6dfd9e  53             push ebx
+  0x6f6dfd9f  e82a08a4ff     call 0x6f1205ce
+  0x6f6dfda4  5f             pop edi
+  0x6f6dfda5  5e             pop esi
+  0x6f6dfda6  5b             pop ebx
+  0x6f6dfda7  5d             pop ebp
+  0x6f6dfda8  c20400         ret 4
+[PASS] D3a.extent  [0x6f6dfd10,0x6f6dfdab) 155B/58 条·push ebx/esi/edi 帧·单出口 ret 4 @0x6f6dfda8·尾垫 6 int3 后邻体 0x6f6dfdb0 族
+[PASS] D3b.pins  关键站钉值全符
+  协议定谳＝thiscall (ecx=edi=SoundDBFile 容器, 栈 [ebp+8]=新容量)·ret 4＝Storm!405 realloc(旧基, 新容量*0x32, '.?AUSoundDBFile@@', -2, 0)→[容器]=新容量·[容器+8]=新基｜败→Storm!401 fresh→min(计数,新容量) 环 movdqu×3+word 逐 50B 拷贝→旧块 Storm!403 释放＝**SoundDBFile 数组扩容体（纯块拷贝·无 per-entry 内部指针清理——50B 记录零内部指针＝与 D2 结构差对合）**
+
+[D4] FUN_6f6c6b50 own-body 全形＝粒度解析体（R194 沿留③·零既档空洞补钉）
+  D4 SEQ〔21 条·capstone 机器解码零手抄〕
+  0x6f6c6b50  55             push ebp
+  0x6f6c6b51  8bec           mov ebp, esp
+  0x6f6c6b53  8b4508         mov eax, dword ptr [ebp + 8]
+  0x6f6c6b56  83f808         cmp eax, 8
+  0x6f6c6b59  731e           jae 0x6f6c6b79
+  0x6f6c6b5b  8d48ff         lea ecx, [eax - 1]
+  0x6f6c6b5e  23c8           and ecx, eax
+  0x6f6c6b60  7409           je 0x6f6c6b6b
+  0x6f6c6b62  8bc1           mov eax, ecx
+  0x6f6c6b64  8d48ff         lea ecx, [eax - 1]
+  0x6f6c6b67  23c8           and ecx, eax
+  0x6f6c6b69  75f7           jne 0x6f6c6b62
+  0x6f6c6b6b  b901000000     mov ecx, 1
+  0x6f6c6b70  3bc1           cmp eax, ecx
+  0x6f6c6b72  0f42c1         cmovb eax, ecx
+  0x6f6c6b75  5d             pop ebp
+  0x6f6c6b76  c20400         ret 4
+  0x6f6c6b79  c7410c08000000 mov dword ptr [ecx + 0xc], 8
+  0x6f6c6b80  b808000000     mov eax, 8
+  0x6f6c6b85  5d             pop ebp
+  0x6f6c6b86  c20400         ret 4
+[PASS] D4a.extent  [0x6f6c6b50,0x6f6c6b89) 57B/21 条·双出口 ret 4（0x6f6c6b76 <8 支/0x6f6c6b86 ≥8 支）·尾垫 7 int3 后邻体 FUN_6f6c6b90（字节全等孪生）
+[PASS] D4b.pins  关键站钉值全符
+  协议定谳＝thiscall (ecx=容器, 栈 [ebp+8]=请求值)·ret 4＝请求 ≥8→[ecx+0xc]=8 落位返 8｜<8→最低位隔离环（ repeatedly eax&=eax-1 至单比特）→clamp ≥1 返回（**floor-pow2 取整·不落 [+0xc]**＝调用方按返回值作除数每次重询）＝**容量粒度解析体（cap 8·floor-pow2）**
+
+[D5] FUN_6f6c6b90 own-body 全形＝粒度解析体·孪生第二实例（R194 沿留③·零既档空洞补钉）
+  D5 SEQ〔21 条·capstone 机器解码零手抄〕
+  0x6f6c6b90  55             push ebp
+  0x6f6c6b91  8bec           mov ebp, esp
+  0x6f6c6b93  8b4508         mov eax, dword ptr [ebp + 8]
+  0x6f6c6b96  83f808         cmp eax, 8
+  0x6f6c6b99  731e           jae 0x6f6c6bb9
+  0x6f6c6b9b  8d48ff         lea ecx, [eax - 1]
+  0x6f6c6b9e  23c8           and ecx, eax
+  0x6f6c6ba0  7409           je 0x6f6c6bab
+  0x6f6c6ba2  8bc1           mov eax, ecx
+  0x6f6c6ba4  8d48ff         lea ecx, [eax - 1]
+  0x6f6c6ba7  23c8           and ecx, eax
+  0x6f6c6ba9  75f7           jne 0x6f6c6ba2
+  0x6f6c6bab  b901000000     mov ecx, 1
+  0x6f6c6bb0  3bc1           cmp eax, ecx
+  0x6f6c6bb2  0f42c1         cmovb eax, ecx
+  0x6f6c6bb5  5d             pop ebp
+  0x6f6c6bb6  c20400         ret 4
+  0x6f6c6bb9  c7410c08000000 mov dword ptr [ecx + 0xc], 8
+  0x6f6c6bc0  b808000000     mov eax, 8
+  0x6f6c6bc5  5d             pop ebp
+  0x6f6c6bc6  c20400         ret 4
+[PASS] D5a.extent  [0x6f6c6b90,0x6f6c6bc9) 57B/21 条·双出口 ret 4·与 FUN_6f6c6b50 同构
+[PASS] D5b.pins  关键站钉值全符
+[PASS] D5c.twin_bytes  孪生字节全等机器断言＝57B/57B 逐字节恒等（FUN_6f6c6b50≡FUN_6f6c6b90·COMDAT/模板双实例形＝e0231「59B 字节全等孪生对」同族记法·dc280/dc320 各挂其一无共享）
+
+[D6] 粒度语义模型对拍＝floor-pow2 clamp（指令级转写·数值 pin 防漂移）
+[PASS] D6.model_pins  floor-pow2 clamp 模型读数全符 {1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 4, 8: 8, 9: 8, 16: 8, 100: 8, 0: 1}（req≥8→8 cap／req<8→floor-pow2／req=0→clamp 1·指令级转写模型静态推导·非执行对拍）
+
+[D7] 容器原语族服务面复验（R192/R194 既钉站级）
+[PASS] D7.service_pins  七站全符＝dc280→{gran50, grow104}·dc320→{gran90, grow32}·c3710→{rebuild3480}＝两带容器（Entry 0x104/File 0x32）各成闭环·互不共享粒度/扩容实例
+  类属定谳＝0x104 条目记录数组='.?AUSoundDBEntry@@'（0x6fbb2ba8 本刀新钉·R192/R194 布局图类名补钉＝SoundInfo 条目对象类属 SoundDBEntry）＋0x32 文件名记录数组='.?AUSoundDBFile@@'（0x6fbb2b8c 既档）＝SoundDB 两级记录类名闭
+
+[X] 裁定
+  R194 沿留②③五体处置＝①FUN_6f6e3480 本刀新钉（130B/48·零既档空洞补钉）②FUN_6f6dfc10 本刀新钉（241B/88）③FUN_6f6dfd10 本刀新钉（155B/58）④FUN_6f6c6b50 本刀新钉（57B/21）⑤FUN_6f6c6b90 本刀新钉（57B/21·孪生字节全等）＝**R194 沿留②③就此闭合**（沿留① e0302 桶表域窗·④写方域窗·⑤姊妹体按需＝域避让/按需不自取）
+  新钉＝'.?AUSoundDBEntry@@' 0x6fbb2ba8＝0x104 条目记录数组类名（SoundDBEntry 类属定谳·R192/R194 布局图类名补钉）＋FUN_6f6c0970 站级＝条目搬移构造体（head 同域集拷贝形 [+0]/[+4]+movdqu [+8]+0x19 环＝条目布局域复验·体级沿留）＋Storm!401 fresh alloc 回落 thunk 0x6f120628（e0279:371 既档同读复验）
+
+[J] join 与沿留
+  e0279:371＝TSExplicitList 包装布局＋Storm!405 realloc/Storm!401 回落既档同读零重证；e0302＝桶表管理五件套域既档 join（FUN_6f6d4f00/6f6de9d0 引擎族·本刀零触碰）；e0231＝59B 字节全等孪生对同族记法 join（57B 粒度孪生对）；R192 增补五十八/R194 增补六十＝工厂语境＋容器站级既钉复验
+  沿留移交（第 196 轮起）＝①FUN_6f6c0970 own-body（条目搬移构造体·本刀 head 站级·体级按需）②R194 沿留①FUN_6f6d4f00＋惰建/rehash/vt+4 节点形（e0302 桶表域窗承原样）③R194 沿留④条目记录 {+0xb8 来源}/{+0xcc..+0xf8 尾块}写方（写方域窗承原样）④R194 沿留⑤三处同族姊妹体（按需承原样）⑤R192 沿留①③–⑦承原样（6f17 族四件/Storm!504·288·503 三原语/两 thunk 序号/14 字段环余十键）⑥R193 节沿留①–④承原样⑦R191 沿留②–⑤＋R190 沿留③–⑪＋E-0229「FUN_6f6d5740 目标库解析体」承原样＝**R194 沿留②③就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R195 节「R194 沿留②③就此闭合」句核落库＝提交后收班
+
+TOTAL 17  PASS 17  FAIL 0
