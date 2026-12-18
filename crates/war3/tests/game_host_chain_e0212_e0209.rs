@@ -614,8 +614,8 @@ fn failure_and_unsupported_branches_stay_structured() {
     }
 }
 
-/// ④ HUD 呈现双路径逐位恒等（DotA 语料钉值 14 quads；宿主离屏==
-/// GpuUiRenderer 直绘，game_hud_render_e0209 同口径）。
+/// ④ HUD 呈现双路径逐位恒等（DotA 语料钉值 12 quads＝CAM-CONSOLE 控制台
+/// 基线；宿主离屏==GpuUiRenderer 直绘，game_hud_render_e0209 同口径）。
 #[test]
 fn hud_present_dual_path_bit_identity_dota() {
     if !Path::new(DOTA).exists() || !install_ready() {
@@ -631,17 +631,31 @@ fn hud_present_dual_path_bit_identity_dota() {
         other => panic!("DotA 装载应 Started：{other:?}"),
     }
     let (_, stats) = host.hud_frame().expect("HUD 帧");
+    // 基线链：54b4ca05b（WORLD-BLANK-W）CinematicPanel ctor 期 vt+0xd0 隐藏
+    // ⇒面板 18 quads 出基线；e9df2f937（CAM-CONSOLE R268）控制台 Texture 面
+    // 发射＝WaitWorld 首帧权威基线 12（ConsoleUI 9 面＋ResourceBarFrame 3
+    // 图标；CinematicPanel ctor 隐藏照旧）——game_hud_render_e0209 首帧同链
+    // 同语料现役钉 12（其 L197·绿）。宿主链面无 world-apply＝game_hud_world
+    // 「空选遮盖 +1」项不命中（其面 13=12+1 分解）。
     assert_eq!(
-        stats.quads, 18,
-        "DotA HUD 首帧语料钉值（E-0223 2026-12-01 CornerSize 勘误：CinematicPanel 18）"
+        stats.quads, 12,
+        "DotA HUD 首帧语料钉值（CAM-CONSOLE 控制台基线 12；CinematicPanel ctor 隐藏）"
     );
     assert!(stats.missing_textures.is_empty());
-    assert_eq!(stats.skins_resolved.len(), 4);
-    assert_eq!(stats.textures.len(), 4, "解析重映射后 4 真实路径");
+    assert_eq!(
+        stats.skins_resolved.len(),
+        7,
+        "控制台 7 裸名全经 E-0183① 链解析（CAM-CONSOLE）"
+    );
+    assert_eq!(
+        stats.textures.len(),
+        7,
+        "首帧纹理表=控制台 7 键（CAM-CONSOLE）"
+    );
 
     // 宿主离屏呈现（present 内部取新帧=last_draw_list 同帧）。
     let (proof, px_host) = host.present_hud().expect("呈现");
-    assert_eq!(proof.quads, 18);
+    assert_eq!(proof.quads, 12);
     assert!(proof.coverage > 0, "覆盖应非零（WARP 在场）");
 
     // 直绘对拍：宿主同帧 DrawList+同缓存载荷 → GpuUiRenderer。
@@ -697,7 +711,7 @@ fn hud_present_dual_path_bit_identity_dota() {
     assert_eq!(px_host.len(), px_direct.len(), "双路径尺寸一致");
     assert_eq!(
         px_host, px_direct,
-        "宿主离屏与直绘逐位全等（HUD 首帧 14 quads）"
+        "宿主离屏与直绘逐位全等（HUD 首帧 12 quads·CAM-CONSOLE 基线）"
     );
     println!(
         "HOST-CHAIN-DUAL quads={} coverage={} sha256={}",

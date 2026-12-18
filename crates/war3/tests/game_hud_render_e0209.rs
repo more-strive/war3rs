@@ -200,11 +200,23 @@ fn hud_first_frame_offscreen_render() {
     assert_eq!(base_list.textures.len(), 7, "首帧纹理表=控制台 7 键");
     rt.apply_cinematic_visibility(true);
     let (list, stats) = rt.first_frame();
+    // 显式显示后 CinematicPanel 4 键新入纹理表（7→11，CAM-CONSOLE 键列）＝
+    // 缓存外新键的首次在场核验（按键记缓存·first_frame 逐键 miss 则 probe）；
+    // 旧 7 键全命中缓存零重复读档。d06f1a104 原全等断言误设「两次首帧键集
+    // 相同」＝自落库起即红（核验路径与键集产出链 d06f1a104..HEAD 零改动＝
+    // 行为恒等，2/2 为断言加入前读数；2026-12-19 TESTVEC-SYNC-W 基线同步）。
+    let reads_after_shown = rt.texture_verify_reads();
+    assert!(
+        reads_after_shown > reads_after_first,
+        "显式显示应引入面板 4 新键的首次在场核验"
+    );
+    let (_, stats_repeat) = rt.first_frame();
     assert_eq!(
         rt.texture_verify_reads(),
-        reads_after_first,
-        "重复首帧应复用纹理在场核验缓存（不再读档）"
+        reads_after_shown,
+        "同键集重复首帧应复用纹理在场核验缓存（不再读档）"
     );
+    assert_eq!(stats_repeat.quads, stats.quads, "重复首帧 quads 恒等");
     assert_eq!(
         stats.emission,
         vec![
@@ -272,10 +284,13 @@ fn hud_first_frame_offscreen_render() {
     let a = render_direct();
     let b = render_direct();
     assert_eq!(a, b, "直绘双 run 逐位全等（WARP 确定性）");
-    assert_eq!(a, offscreen, "HUD 首帧双路径逐位全等（14 quads）");
-    // 非空覆盖（结构面）：14 quads 真纹理至少点亮像素；精确钉值待回填。
+    assert_eq!(
+        a, offscreen,
+        "显式显示态双路径逐位全等（30 quads＝控制台 12+面板 18）"
+    );
+    // 非空覆盖（结构面）：30 quads 真纹理至少点亮像素；精确钉值待回填。
     let coverage = a.chunks(4).filter(|px| px[3] > 0).count();
-    assert!(coverage > 0, "首帧应有点亮像素（14 quads×4 纹理）");
+    assert!(coverage > 0, "首帧应有点亮像素（30 quads×11 纹理）");
     println!(
         "HUD-FIRST-FRAME-RENDER coverage={} sha256={}",
         coverage,

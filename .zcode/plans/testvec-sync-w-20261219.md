@@ -69,3 +69,51 @@
 ## 红线自查
 
 零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 OCR/图像、零新 REA job/零新 raw/零新 E-ID、零 unicorn/执行台；只动两测试文件与其直接向量＋两共享档＋任务记录。
+
+---
+
+# 续棒（轮 91·TESTVEC-SYNC-W 续棒＝轮 90 沿留移交「归 HUD 域窗」两面重钉消费）
+
+日期：2026-12-19｜同会话续棒（写码窗·向量同步同型）｜调度基点：HEAD=cf6ef881e（fetch 后同值·盘面净）
+
+## 任务面
+
+轮 90 沿留移交新登记两面＝①host_chain `hud_present_dual_path_bit_identity_dota` quads 12≠18 全构成重钉＋②game_hud_render_e0209 L203 缓存计数 103≠71。范围＝只动测试断言向量·零产品码。
+
+## 查库定谳（先查库后动手）
+
+**面①重钉证据链**：
+- 54b4ca05b（WORLD-BLANK-W 12-12）：CinematicPanel ctor 期 vt+0xd0 隐藏＝面板 18 quads 出首帧基线；
+- e9df2f937（CAM-CONSOLE 12-12 R268）：控制台 Texture 面发射＝WaitWorld 首帧权威基线 **12**（ConsoleUI 9 面 ALPHAKEY＋ResourceBarFrame 3 图标；CinematicPanel ctor 隐藏照旧）＋纹理 **7** 裸名全经 E-0183① 链解析（HumanUITile01..04.blp＋Resource 三键）＋skins-resolved **7**；同步七套件全绿；
+- game_hud_render_e0209 L197/L200 现役绿钉（同语料 DotA·同 bind 面）：quads=12/textures=7——宿主链面同链同值；
+- game_hud_world_e0209 分解「ctor 四帧 12＋E-0333 空选遮盖 1＝13」——宿主链面无 world-apply＝遮盖项不命中＝12；
+- 上轮实跑 stats.quads 实得 12＝互证。
+- 四值重钉：quads 18→**12**／skins_resolved 4→**7**／textures 4→**7**／proof.quads 18→**12**；档头 doc「14 quads」与双路径断言消息同步正名；断言旁注基线链（E-ID＋提交号）。
+
+**面②定谳＝断言自落库起即红（从未绿过）**：
+- d06f1a104（12-18 入局低帧率修复）加 `texture_verify_reads` 缓存复用全等断言，提交消息声称「game_hud_render_e0209 2/2」；
+- 机械判据：核验路径（first_frame.rs／bind.rs／game_hud.rs presence 缓存）＋键集产出链（frameui walk/layout／fdf tree/cframe）d06f1a104..HEAD **逐文件零改动**（7 文件全 0）＝给定同语料两树行为字节恒等＝该断言在 d06f1a104 树同样 71→103 红＝「2/2」为断言加入前读数·复跑缺位（与 R88「原向量从未运行过」同形）；
+- 构成：缓存按键记·命中不增（d06f1a104 实现＋first_frame.rs L215-222 在档）；ctor 隐藏时面板 4 键不进首帧纹理表（7 键·L200 钉），显式显示后 4 键新入表（11 键·L226/L227「控制台 7 键+面板 4 键」既档）＝4 新键首次核验＝71+32=103。**缓存复用主语义本身正常**（7 旧键全命中零重复读档）——原断言错在「两次首帧键集相同」假设。
+
+## 修复（只触两测试文件·零产品码）
+
+1. **game_host_chain_e0212_e0209.rs（+22/−8）**：hud_present 四值断言按上链重钉＋注记基线链；档头 doc 与两处断言消息「14 quads」残留正名。
+2. **game_hud_render_e0209.rs（+20/−5）**：L203 全等断言重构为两段形——①`reads_after_shown > reads_after_first`（显式显示引入面板 4 新键首次核验·机械必然）＋②第三次 `first_frame()` 同键集 reads 恒等（缓存复用主语义＝d06f1a104 钉意保留）＋重复帧 quads 恒等；不钉 71/103 绝对值（绝对值随 probe 逐档尝试数合法漂移）；「14 quads」两处消息残留正名为显式显示态 30（12+18）。
+
+## 验证结果（实际输出）
+
+- `cargo check -p war3 --test game_host_chain_e0212_e0209 --test game_hud_render_e0209`＝**EXIT=0**；
+- `cargo test` 实跑＝game_host_chain **4/4 绿**（hud_present 重钉后过＝7/7/12 实跑互证 CAM-CONSOLE 权威钉）＋game_hud_render **2/2 绿**（两段形过）；
+- 同域回归＝game_hud_e0209 **8/8**＋game_hud_session_e0255 **7/7**（上棒 fail-fast 未到的补读数）＋game_hud_world_e0209 **3/3**＋hud_cinepanel_ctorhide_e0193_e0177 **3/3**——HUD 家族四套件现役全绿；
+- rustfmt --edition 2021 --check 双触及件＝幂等（首跑两处断行格式差按提示修正后 EXIT=0）＋格式化后复跑仍双绿；
+- 全量未跑〔多窗口令〕；TEMP 指项目子目录通道。
+
+## 未决项
+
+- 无新登记——两面就此闭合；轮 90 沿留①–⑥承原样。
+- 盘面新见 BATTLE-CARRY10-EV 留盘件两枚（在跑窗）零触碰零卷入。
+
+## 账目（续棒段）
+
+- crates/war3/tests/game_host_chain_e0212_e0209.rs（+22/−8）＋crates/war3/tests/game_hud_render_e0209.rs（+20/−5）＋docs/tracks/tr-audio.md（前沿行轮 91 1:1 锚替换）＋audio 台账轮 91 节（尾追加·显式 --base）＋本任务记录续笔＝他窗在途件零触碰＝工作件留 .local/testvec-sync-w/ 不入仓。
+
