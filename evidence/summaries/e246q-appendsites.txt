@@ -1,0 +1,77 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 FUN_6f351080 容器 append 空槽分配器全形 SEQ（0x50/37 条·非标序言 56 形·6cc 垫前导＝cc 块起点≠函数起点实测） ==
+[PASS] S1 extent=0x50/37 条/垫 0（真尾 0x6f3510cf ret→0x6f3510d0 无缝邻接下体序言＝无缝形垫 0）
+[PASS] S1 体字节 sha256 45fe6001…acf9（整流机械锚）
+[PASS] S1 SEQ 37 条 mnemonic/op 全元组逐条对拍（裸 ret 渲染尾空格＝期望写空串口径·capstone ret 无操作数）
+[PASS] S1 非标序言 push esi（无 ebp 帧·薄体形＝cc 回扫失效形态注记实证）
+[PASS] S1 inc edi＝新计数=旧+1
+[PASS] S1 步长规整站 0x6f351096→0x6f34d9a0（[esi+0xc]==0 兜底支）
+[PASS] S1 重分配站 0x6f3510ae→0x6f354ba0（批 n 普查站 2 复钉·宿主=本体）
+[PASS] S1 新槽址=[数组+旧计数*4]
+[PASS] S1 新槽清零站
+[PASS] S1 出口 A ret（返槽址·裸 ret）
+[PASS] S1 出口 B xor eax,eax（返 0）
+
+== S2 FUN_6f3510d0 串句柄带 setter 全形 SEQ（0x54/32 条·ret 0x10·Storm!403/507 对＝R199 cb7e0 既有 join 形） ==
+[PASS] S2 extent=0x54/32 条/垫 8cc（真尾 0x6f351121 ret 0x10→0x6f351124·12cc 垫至 0x6f351130 下体）
+[PASS] S2 体字节 sha256 401f39fb…016a（整流机械锚）
+[PASS] S2 SEQ 32 条 mnemonic/op 全元组逐条对拍
+[PASS] S2 记录分配站 0x6f3510df→0x6f350850（E8 恰 2 站宿主之一）
+[PASS] S2 [记录+8]=名（esi=[ebp+8] 直传形）
+[PASS] S2 push 0xad7＝Storm!403 释放句柄参（R199 cb7e0 Storm 对 join·stpl.h 0x6f9518fc 同对）
+[PASS] S2 call 0x6f1205ce 站字节（释放）
+[PASS] S2 call 0x6f120688 站字节（Storm!507 复制·push 0xad8）
+[PASS] S2 ret 0x10（4 栈参）
+
+== S3 FUN_6f351130 串句柄查名 setter 变体全形 SEQ（0x5F/38 条·Storm!694 查名前站＋同构 Storm 对） ==
+[PASS] S3 extent=0x5F/38 条/垫 3cc（真尾 0x6f35118c ret 0xc→0x6f35118f·1cc 垫后 0x6f351190 下体·本刀新钉＝cc 伪块 0x6f351126 真宿主判定）
+[PASS] S3 体字节 sha256 c92d9cc6…65def（整流机械锚）
+[PASS] S3 SEQ 38 条 mnemonic/op 全元组逐条对拍
+[PASS] S3 Storm!694 查名前站 0x6f35113c→0x6f120694（push ebx=名·与 S2 直传形异构定谳）
+[PASS] S3 记录分配站 0x6f35114c→0x6f350850（350850 E8 恰 2 站宿主之二）
+S3 体字节 sha256: c92d9cc6f78bfa671ab99a079aac154493d2b711e6dc7e0026245c97a0965def
+
+== S4 FUN_6f355690 容器 reserve 全形 SEQ（0x44/32 条·ret 8·arg2 旗门） ==
+[PASS] S4 extent=0x44/32 条/垫 10cc（真尾 0x6f3556d1 ret 8→0x6f3556d4·块 0x6f355686 真体起＝10cc 垫前导）
+[PASS] S4 体字节 sha256 fa3856bd…d7a（整流机械锚）
+[PASS] S4 SEQ 32 条 mnemonic/op 全元组逐条对拍
+[PASS] S4 步长规整站 0x6f3556b1→0x6f34d9a0
+[PASS] S4 重分配站 0x6f3556c9→0x6f354ba0（批 n 普查站 4 复钉·宿主=本体）
+[PASS] S4 cmp [ebp+0xc],0＝arg2 旗门（0→跳过重分配＝reserve 语义形）
+
+== S5 FUN_6f34d9a0 步长规整器全形 SEQ（0x39/21 条·双出口 ret 4·[ecx+0xc]=0x40 上限钳写站＝3560d0 读侧对合·R479 沿留②部分收敛） ==
+[PASS] S5 extent=0x39/21 条/垫 7cc（真尾 0x6f34d9d6 ret 4→0x6f34d9d9·本刀新钉）
+[PASS] S5 体字节 sha256 c952debb…9431e（整流机械锚）
+[PASS] S5 SEQ 21 条 mnemonic/op 全元组逐条对拍
+[PASS] S5 cmp arg,0x40＝上限门
+[PASS] S5 cmovb eax,1＝<1 钳 1（pow2 下限）
+[PASS] S5 [ecx+0xc]=0x40＝步长槽上限钳写站（ecx=this·arg≥0x40 支＝3560d0 读侧 [esi+0xc] 写侧机器对合）
+S5 体字节 sha256: c952debb0f6edf118d7168ade2e6b5b606aa499ce2506cfa8b654d0ae8d9431e
+
+== S6 FUN_6f350850 哈希桶查找＋MRU 链摘插全形 SEQ（0x9C/64 条·vt+4 虚调站·摘插段与批 n FUN_6f0bd630 同形） ==
+[PASS] S6 extent=0x9C/64 条/垫 4cc（真尾 0x6f3508e9 ret 0xc→0x6f3508ec·本刀新钉）
+[PASS] S6 SEQ 64 条 mnemonic/op 全元组逐条对拍
+[PASS] S6 惰建掩码站 0x6f35085e→0x6f3505c0（[+0x24]==-1 门）
+[PASS] S6 桶头取站 0x6f35086e→0x6f350fe0（arg1&掩码 桶 idx）
+[PASS] S6 call [edx+4]＝vt+4 虚调站（(桶,arg2,arg3)·哈希查找分发）
+[PASS] S6 MRU 摘插段自环清站（与批 n FUN_6f0bd630 摘除段同形机器坐实）
+[PASS] S6 [esi+8]=edx＝链头=节点尾站（MRU 备忘录重排）
+
+== S7 caller E8/E9＋数据 dword 三通道普查＝三体死码候选闭＋两 callee 站全录 ==
+[PASS] S7 351080 E8 直调零＋E9 尾跳零
+[PASS] S7 3510d0 E8 直调零＋E9 尾跳零
+[PASS] S7 355690 E8 直调零＋E9 尾跳零
+[PASS] S7 三体数据 dword 全节扫描零＝零 vtable/表挂载
+S7 死码候选登记＝FUN_6f351080/FUN_6f3510d0/FUN_6f355690 三体 E8+E9+dword 三通道全零（带界·运行期判别归他机沿留·先例 R199 cb7e0 形）＝354ba0 站 0x6f3510ae/0x6f3556c9 两宿主本身零引用＝容器原语死码带形态登记
+[PASS] S7 34d9a0 E8 恰 3 站全录 ['0x6f351096', '0x6f3556b1', '0x6f3560ee']
+[PASS] S7 三站宿主区间包含 {0x6f351096∈S1 extent/0x6f3556b1∈S4 extent/0x6f3560ee∈批 n② FUN_6f3560d0 [0x6f3560d0,0x6f356163)}
+[PASS] S7 350850 E8 恰 2 站 {0x6f3510df∈S2 extent/0x6f35114c∈S3 extent}
+[PASS] S7 350850 两站区间包含复钉
+
+断言 53/53 PASS
+
+关键锚：R479 沿留①就此闭合＝FUN_6f351080〔真体起 0x6f351080＝cc 块 0x6f35107a 起点≠函数起点实测·非标序言 56 形·容器 append 空槽分配器（计数+1→容量门→34d9a0 步长规整→div 对齐→call 0x6f354ba0→新槽=[数组+旧计数*4] 清零→返槽址/0 双出口）·354ba0 站 0x6f3510ae 宿主〕＋FUN_6f355690〔真体起 0x6f355690＝块 0x6f355686 起点≠函数起点·容器 reserve（ret 8·arg2 旗门≠0 才重分配）·354ba0 站 0x6f3556c9 宿主〕＝两宿主 own-body 全形＋同块邻体一次铺满＝FUN_6f3510d0 串句柄带 setter（ret 0x10·Storm!403(0x6f9518fc/0xad7)释放+Storm!507(/0xad8)复制＝R199 cb7e0 既有 join 形）＋FUN_6f351130 串句柄查名 setter 变体（Storm!694 0x6f120694 查名前站＋同构 Storm 对＝S2 异构对·350850 双站宿主之二）；R479 沿留②部分收敛＝FUN_6f34d9a0 步长规整器 extent 新钉＋全形（arg≤0x40 xor 环降 pow2·cmovb 钳 1／arg≥0x40→**[ecx+0xc]=0x40 步长槽上限钳写站**＝批 n② 3560d0 读侧 [esi+0xc] 写侧机器对合·E8 恰 3 站全录 {S1/S4/批 n②}）＋FUN_6f350850 哈希桶查找＋MRU 链摘插 extent 复钉＋全形（[+0x24]==-1→3505c0 惰建掩码·350fe0 桶头·vt+4 虚调站·摘插段与批 n FUN_6f0bd630 同形机器坐实·E8 恰 2 站 {S2/S3}）＝死码候选登记＝FUN_6f351080/3510d0/355690 三体 E8+E9+dword 三通道全零（354ba0 站两宿主本身零引用·容器原语死码带形态·带界·运行期判别归他机沿留·先例 R199 cb7e0 形）＝业务名余面（0x6f120694 Storm!694/0x6f3505c0 惰建掩码/0x6f350fe0 桶头取/0x6f120688 Storm!507/0x6f1205ce Storm!403）＝UNPROVEN 保持（机器读数全钉·归按需域窗）。
+本刀＝MENU-SCRIPT2-EV 续棒一（menu 台账 R480·批 q）·批号顺延 p→q·基点 ad15bd01（TEAMHDR-SHADOW-W 文档笔＋RENDER-SDBHOST3-EV R203 两笔与本窗三共享档零交集）。
+
+summary sha256: 7c6facf7358191f8dd72d65766cac97bd7f4ddd266eba7df689ad0c0fc221d05
