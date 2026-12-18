@@ -1,0 +1,10 @@
+E-0328 R513 DOTA-CINEGATE-EV30（R512 沿留①拆段专刀·段二 185 行）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 真界勘正＝FUN_6f4d0c60 真尾 ret @0x6f4d0f9f＝[0x6f4d0c60,0x6f4d0fa0) 832B/278 条＝ret 后零 CC 填充直落无缝打包邻体 FUN_6f4d0fa0＝[0x6f4d0fa0,0x6f4d10a3) 259B/93 条（thiscall·push ebx/edi·尾 pop edi/pop ebx/ret）＝R511/R512 所钉 1091B/371＝越尾读数吞邻体（历史节原文不回改）。
+E2 边界机器证明＝分支站 34·内部目标 26 全在走查边界·L↔M 控制流边 0·外向目标仅尾跳 0x6f4d0fbf→0x6f5157e0·各内部目标起独立解码失配 0·FUN_6f66a710 双 ret 4（被调方清栈）。
+E3 R511 站窗起点 0x6f4d1055＝伪站勘正（call [eax+0x64] 的 disp8 0x64 当 FS 前缀解出 mov edx, esi）＝真界 0x6f4d1053 call dword ptr [eax+0x64]／0x6f4d1056 mov edx, esi＝线性走查无失配。
+E4 段二 185 行 SEQ 钉值表（机器生成零手抄）＝L 余体 92 行（0x6f4d0e94..0x6f4d0f9f）＋M 邻体 93 行（0x6f4d0fa0..0x6f4d10a2）。
+E5 census＝段二 34 站（27 静态＋7 虚·静态种 23）＝L 16（14＋2）＋M 18（13＋5）＝并段一 29 站即 R511 既档 63 站/37 静态种/13 虚·FUN_6f66a710 站恰 2（0x6f4d0f03∈L·0x6f4d1072∈M）。
+E6 邻体谱＝E8 恰 1（0x6f62d2bd∈FUN_6f62d290 65B/26 条双出口＝CBuffImpale vft 0x6fa37f5c slot208）·E9 0·imm32 0·.rdata 恰 2（CBuffCycloneTwo vft 0x6f9d06e4 slot208＋CBuffTornadoSpin vft 0x6fa08d40 slot208）＝站 0x6f4d1072 真宿主＝FUN_6f4d0fa0（非 FUN_6f4d0c60）·尾跳目标 FUN_6f5157e0（头 push esi; mov esi, ecx·.rdata 197 槽）。
+E7 数据＝0x6f9d0eb4 .rdata 名字串 CBuffCycloneTwo::ShowBonusArt（imm32 站 3＝邻体内自引用 0x6f4d0fd1＋slot196 取用体 0x6f4b8100/0x6f511d80）·0x6fb7b868 .data 结构 16B·0x6fbb81d4 .data 未初始化尾·段二浮点行 fstp×5。
+PASS 309 FAIL 0
