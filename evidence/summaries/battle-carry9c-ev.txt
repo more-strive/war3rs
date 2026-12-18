@@ -1,0 +1,30 @@
+# BATTLE-CARRY9-EV 续棒三摘要（battle 台账 R544·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R543 沿留移交①②（funclet 体级＋三宿主 own-body 逐句）＋ace50 对账修正笔
+
+== S1 ① funclet 0x6f941e00 own-body（FUN_6f8a4580 EH unwind[1] 析构 funclet） ==
+  [0x6f941e00,0x6f941e08) 8B/2 条：lea ecx,[ebp-0x48]; jmp 0x6f59fb20（栈对象 [ebp-0x48] 析构尾跳）
+  census：E8/E9 恰 0＋全节 dword 恰 1＝0x6fb5405c＝FUN_6f8a4580 FuncInfo unwind[1] 槽（R543 定谳② 机器 join）
+  邻接 funclet 0x6f941e08 [..,0x6f941e10) 8B/2 条：lea ecx,[ebp-0x48]; jmp 0x6f59e620（池带无垫直落形）
+  0x6f941e10 起＝上刀 S6 cookie-thunk（8b 54 24 08 既档 join）
+
+== S2 ② FUN_6f893960 own-body＝RemoveSiege()V（e0330 A078 名级 join） ==
+  [0x6f893960,0x6f8939be) 94B/35 条·ret c3 @0x6f8939bd·尾 cc×2＋次体 55 8b ec
+  census：E8/E9 恰 0＋全节 dword 恰 1＝0x6f8933cf＝reg 场（站 0x6f8933d3−4＝e0330 A078『reg=0x6f8933d3 fn=0x6f893960 RemoveSiege ()V』逐字 join）＝纯注册绑定形（FUN_6f890a90 同形）
+  calls {0x6f044150×2·0x6f89b4e0 defense-captain·0x6f89b3c0 attack-captain·0x6f8aa980}＝thread 门→双 captain 解析→RemoveSiege 语义
+
+== S3 ② FUN_6f8a4310 own-body（FUN_6f8a4580 前邻体） ==
+  [0x6f8a4310,0x6f8a4572) 610B/194 条·rets {0x6f8a4479/0x6f8a4529/0x6f8a4536/0x6f8a456f} 各 ret 4·尾 cc×14＋次体=FUN_6f8a4580 序言
+  call 站谱 26 站（含 0x6f8a44a9→FUN_6f8a4c70＝R543 站语义坐实·0x6f89b4c0×4·0x6f89bf80×2·0x6f8a9960×2·0x6f1c3330/e0261 既档域·0x6f8a9920/8a9510/8abe30/8abff0 AI 带）
+
+== S4 ② FUN_6f8a8e90 own-body ==
+  [0x6f8a8e90,0x6f8a8fe2) 338B/124 条·ret 8 @0x6f8a8fdf·尾 cc×14
+  calls {0x6f044150×2·0x6f6675d0×2 'uref' 借出链·0x6f02fbf0×2 类型门·0x6f038ae0×2 枚举器·0x6f03b720 位置·0x6f8aaae0}＝双槽空判→'uref' 借出→位置→aaae0（e0340 6f8ace50 同族形对照）
+
+== S5 FUN_6f8ace50 对账修正笔 ==
+  e0340:552（WSIM-EV22 窗）own-body 语义全形在档（1292B/2 块非连续读数）＝**引用即闭非空洞**
+  ＝R543 沿留②『四宿主』勘正＝三宿主（960/4310/8e90）＋ace50 既档；extent 两读数并存：本刀连续走查 [0x6f8ace50,0x6f8ad366) 1302B
+  sha256=0b1b6c83bcf99101971356f8b9d0b2567a4c1b8d7bf1d3d87fe2c4d9a5536166（R543 钉值零漂移复钉·机器读数为准·e0340 原文不回改）
+
+== 验证 ==
+  checks=84 pass=84 fail=0

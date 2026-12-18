@@ -61,3 +61,36 @@ probe_battle_carry9b_ev.py：**10630/10630 SELF-CHECK ALL PASS**（首跑零自�
 
 ## 账目
 docs/evidence/e0278.md（注记增补·BLOBFILE）＋台账 R543 节＋docs/tracks/tr-battle.md（前沿 R543 置顶）＋probe/summary 两新件＋本记录续笔＝crates/ 零触碰＝他窗在途件零触碰＝工作件（gen_probe_b.py）留 .local/battle-carry9-ev/ 不入仓＝零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 REA job 零 unicorn/执行台。
+
+---
+
+# 续棒三（2026-12-19·battle 台账 R544·R543 沿留移交①②闭合·本会话末棒 2/2）
+
+## 目标
+R543 沿留移交①②：①funclet 0x6f941e00 own-body（extent 沿留→体级）；②三宿主 own-body 逐句（FUN_6f893960/FUN_6f8a4310/FUN_6f8a8e90/FUN_6f8ace50）。沿留③承原样不自取。
+
+## 对账与取号
+- fetch 后 origin/main == HEAD == d65e3bd4（AUDIO-TESTINV-W 轮 89）；battle 域三档 worktree==HEAD 净；台账末节现读 R543 零占＝取 R544。
+
+## 查库先行（单名假阴性防坑兑现）
+- 0x6f941e00：全库零命中（除本窗 R543 登记）＝真空洞。
+- FUN_6f893960：**e0330 A078 名级 join＝RemoveSiege()V**（reg=0x6f8933d3）＋e0330-drive-emu:69「空上下文安全 no-op」＝own-body 零在档。
+- FUN_6f8a4310：e0256:96 caller 行级（0x6f1c3330 callers 谱）＝own-body 零。
+- **FUN_6f8ace50：e0340:552 own-body 语义全形在档（WSIM-EV22 窗·1292B/2 块非连续读数）＝已消费＝引用即闭非空洞**（R543 查库时 e0340 命中未开档核级＝教训笔·本刀对账修正笔勘正 R543 沿留②「四宿主」→「三宿主＋ace50 既档」）。
+- Game.dll sha256 动前 MATCH。
+
+## 定谳摘记（全机器读数·详见探针/摘要）
+1. **①funclet 0x6f941e00 [0x6f941e00,0x6f941e08) 8B/2 条**＝`lea ecx,[ebp-0x48]; jmp 0x6f59fb20`＝FUN_6f8a4580 EH unwind[1] 析构 funclet（census：E8/E9 恰 0＋全节 dword 恰 1＝**0x6fb5405c＝unwind[1] 槽机器 join**〔R543 定谳② FuncInfo 读数〕）；邻接 funclet 0x6f941e08 [..,0x6f941e10) 8B/2 条（jmp 0x6f59e620·兄弟析构形·池带无垫直落）；0x6f941e10 起＝R542 S6 cookie-thunk 既档 join。走查勘正：naive 走查过冲 2667B（EH 池带 jmp 尾体链式吞并＝真界勘正既档族新例）。
+2. **②FUN_6f893960 own-body [0x6f893960,0x6f8939be) 94B/35 条**＝**RemoveSiege()V**（ret c3 @39bd·尾 cc×2·int3 ZERO）＝census E8/E9 恰 0＋dword 恰 1＝0x6f8933cf＝reg 场（站 0x6f8933d3−4＝e0330 A078 逐字 join）＝纯注册绑定形（FUN_6f890a90 同形）；calls {0x6f044150×2·0x6f89b4e0 defense·0x6f89b3c0 attack·0x6f8aa980}＝thread 门→双 captain→RemoveSiege 语义。
+3. **②FUN_6f8a4310 own-body [0x6f8a4310,0x6f8a4572) 610B/194 条**＝rets {0x6f8a4479/4529/4536/456f} 各 ret 4·尾 cc×14＋次体＝FUN_6f8a4580 序言（既档 join）；call 站谱 26 站（0x6f8a44a9→FUN_6f8a4c70＝R543 站坐实·0x6f89b4c0×4·0x6f89bf80×2·0x6f8a9960×2〔e0261 既档域〕·0x6f1c3330〔e0256/e0261 既档〕·8a7200/8a93e0/8a9920/8a51c0/8a5c40/8a48b0/8abe30/8abff0/8a9510 AI 带·0x6f8a9fa0/1c5010/66ea60/206680/8a8390/3648a0/03b720）。
+4. **②FUN_6f8a8e90 own-body [0x6f8a8e90,0x6f8a8fe2) 338B/124 条**＝ret 8 @0x6f8a8fdf·尾 cc×14；calls {044150×2·**6675d0×2 'uref' 借出链**·02fbf0×2 类型门·038ae0×2 枚举器·03b720 位置·8aaae0}＝双槽空判→'uref' 借出→位置→aaae0（e0340 6f8ace50 同族形对照）。
+5. **FUN_6f8ace50 对账修正笔**＝extent [0x6f8ace50,0x6f8ad366) 1302B sha256 0b1b6c83…536166 零漂移复钉＋e0340:552 在档 join＝两读数并存（连续 1302B 机器读数为准／e0340 1292B/2 块·原文不回改）。
+
+## 沿留移交（R545 起·按需域窗）
+①EH 池带余体（兄弟 funclet 已录·0x6f59fb20/0x6f59e620 析构 callee own-body 零在档）②FUN_6f8a4310 的 26 callee own-body 族（e0330/e0256/e0261 名级域）③承原样（R542② 0xd0006 订单域窗/R534③–⑤）＝**R543 沿留①②就此闭合**。
+
+## 验证结果
+probe_battle_carry9c_ev.py：**84/84 SELF-CHECK ALL PASS**；--write 双跑＋复跑同哈希 **f119650335a63f7dae22b0b76b24f3cd2625edcc7aeb4df0e9e3f529a191fa6f**（摘要 2572B 纯 LF·battle-carry9c-ev.txt）；探针文件 sha256 916d734b…16563；SEQ 五段 357 条全元组对拍。同域回归三支：probe_battle_carry9_ev.py 152/152＋probe_battle_carry9b_ev.py 10630/10630＋probe_battle_carry8_ev.py --check SAME。cargo 门不适用；全量未跑（多窗口令）。
+
+## 账目
+docs/evidence/e0278.md（注记增补·BLOBFILE）＋台账 R544 节＋docs/tracks/tr-battle.md（前沿 R544 置顶）＋probe/summary 两新件＋本记录续笔＝crates/ 零触碰＝他窗在途件零触碰＝工作件（gen_probe_c.py）留 .local/battle-carry9-ev/ 不入仓＝零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 REA job 零 unicorn/执行台＝本会话续棒 2/2 满＝落库即收班〔调度换新窗〕。
