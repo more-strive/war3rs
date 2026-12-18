@@ -536,7 +536,18 @@ pub(in crate::menuflow) fn load_cache_misses(
             }
         };
         match crate::render::rgba8_payload(&surface.pixels, 0) {
-            Ok(p) => {
+            Ok(mut p) => {
+                // 有意偏离豁免（2026-12-19 用户令「完全去掉按钮暗槽」·e0223 消费注记七）：
+                // 边框 EdgeFile 族厚度向原画近黑槽行装载期渐变回填——机制与豁免登记见
+                // `frameui::strip_dark_seams_rgba` 档注。仅 "BackdropBorder" 族生效
+                // （Bordered/非 Bordered 两变体；背景平铺贴图与字体/箭头/队色不在域）。
+                if path.contains("BackdropBorder") {
+                    crate::render::frameui::strip_dark_seams_rgba(
+                        &mut p,
+                        surface.width as usize,
+                        surface.height as usize,
+                    );
+                }
                 cache.insert(path.clone(), (surface.width, surface.height, p));
             }
             Err(e) => fail(format!("payload: {e:?}")),

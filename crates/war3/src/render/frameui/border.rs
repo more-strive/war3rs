@@ -235,6 +235,84 @@ pub fn backdrop_border_pieces_xy(
         .collect()
 }
 
+// ─── 有意偏离豁免：按钮边框暗槽去除（2026-12-19 用户令「完全去掉按钮暗槽」；e0223 消费注记七） ───
+// 原版边框贴图（`GlueScreen-Button1-*BackdropBorder*.blp`）四边带（u<0.5 半区）厚度向
+// 原画自带近黑槽行——T 带亮唇缘（u2-3 灰）与亮蓝线（u10）之间的暗/淡蓝行程（u4-9，
+// lum 4.5-30）＝按钮缘「细细的黑边」。2026-12-18 原版大厅对拍定谳：原版同样渲染
+// （忠实非缺陷）；用户令完全去除＝**有意偏离原版渲染的登记豁免项**（沿本档消费注记六
+// 先例：偏离入档、不冒充还原）。
+// 机制＝装载期**仅 u<0.5 半区行扫**的短暗行程渐变回填：亮度 < [`DARK_SEAM_LUM`] 的连
+// 续行程（长度 ≤ [`MAX_SEAM_RUN`]、texel alpha>0）且**双端邻接亮 texel**
+// （> [`SEAM_BOUNDARY_LUM`]）时，以两端边界 texel RGB 线性渐变回填——槽行消融为唇缘→
+// 亮线的平滑过渡。约束的取舍（2026-12-19 模拟三迭代实测）：单端亮回填会把角片半区
+// （u≥0.5）灰框内部阴影与暗体洗成灰团（`seam_sim_v2/v3.png`）＝否决；列扫同效否决；
+// 终形＝行扫×半区×双端亮，角片与长暗行程（按钮深蓝体内文 20+ texel）原样保留。
+// 滤镜只在装载层（[`load_cache_misses`]），`assetflow` 解码面保持证据保真。作用于含
+// "BackdropBorder" 的 EdgeFile 族（Bordered/非 Bordered 两变体；TinyBorder/SmallBorder/
+// bnet 系不在域）。
+
+/// 暗槽判亮度下限（低于此值视为槽行候选；按钮深蓝体 lum 2.5-9、槽行 4.5-30、
+/// 唇缘/亮线 97-126——取 35 分离槽行与亮边界）。
+pub const DARK_SEAM_LUM: i32 = 35;
+/// 行程端「亮边界」判亮度下限。
+pub const SEAM_BOUNDARY_LUM: i32 = 60;
+/// 可回填行程长度上限（按钮深蓝体行程 20+ texel 不入域）。
+pub const MAX_SEAM_RUN: usize = 8;
+
+/// 边框贴图暗槽去除（就地改写 RGB；alpha 恒不动）。仅 u<0.5 半区行扫，判定用快照
+/// 亮度（单趟结果与遍历序无关）。
+pub fn strip_dark_seams_rgba(rgba: &mut [u8], w: usize, h: usize) {
+    if w == 0 || h == 0 || rgba.len() < w * h * 4 {
+        return;
+    }
+    let half = w / 2;
+    if half == 0 {
+        return;
+    }
+    let n = w * h;
+    let lums: Vec<i32> = (0..n)
+        .map(|i| {
+            let b = &rgba[i * 4..i * 4 + 3];
+            (b[0] as i32 * 299 + b[1] as i32 * 587 + b[2] as i32 * 114) / 1000
+        })
+        .collect();
+    let alphas: Vec<u8> = (0..n).map(|i| rgba[i * 4 + 3]).collect();
+    let out = rgba.to_vec();
+    let bright = |i: usize| lums[i] > SEAM_BOUNDARY_LUM;
+    for y in 0..h {
+        let row = y * w;
+        let mut i = 0;
+        while i < half {
+            let idx = row + i;
+            if lums[idx] >= DARK_SEAM_LUM || alphas[idx] == 0 {
+                i += 1;
+                continue;
+            }
+            let mut j = i;
+            while j + 1 < half && lums[row + j + 1] < DARK_SEAM_LUM && alphas[row + j + 1] != 0 {
+                j += 1;
+            }
+            let run_len = j - i + 1;
+            let lo = i.checked_sub(1).map(|k| row + k);
+            let hi = (j + 1 < half).then(|| row + j + 1);
+            if run_len <= MAX_SEAM_RUN && lo.map_or(false, bright) && hi.map_or(false, bright) {
+                let (a, b) = (lo.unwrap(), hi.unwrap());
+                let span = (j - i + 2) as f32;
+                for (k, ci) in (idx..=row + j).enumerate() {
+                    let t = (k + 1) as f32 / span;
+                    let ca = &out[a * 4..a * 4 + 3];
+                    let cb = &out[b * 4..b * 4 + 3];
+                    let o = &mut rgba[ci * 4..ci * 4 + 3];
+                    for ch in 0..3 {
+                        o[ch] = (ca[ch] as f32 * (1.0 - t) + cb[ch] as f32 * t).round() as u8;
+                    }
+                }
+            }
+            i = j + 1;
+        }
+    }
+}
+
 /// FDF Backdrop 属性面（E-0069 0x120..0x12f 块域语句→E-0085 值文法；
 /// 属性字面全保留在 `Node::properties`，本面只读）。
 #[derive(Debug, Clone, Default, PartialEq)]
