@@ -109,12 +109,9 @@ pub fn compute_teamsetup_layout_xy(
 ) -> TeamSetupLayout {
     let mut out = TeamSetupLayout::default();
     let is_custom = meta.is_some_and(|m| m.is_custom_forces);
-    let row_h = (TEAMSETUP_ROW_HEIGHT_UI * ui_scale.y).max(16.0);
-    // 标题高＝`ChatroomHeaders(0.011) + 0.003`（E-0287 增补 P 定谳⑤ 生效 0.014 UI 域）；
-    // `max(12.0)` 像素下限＝既有产品护栏。该值既是标题矩形高也是 y 推进量（＝标题帧
-    // `CTextFrame GetHeight` 显式高 0.014×scale，增补 L 事实㊿ 站 0x6f299cef）。
-    let hdr_h =
-        ((TEAMSETUP_HEADER_FONT_HEIGHT_UI + TEAMSETUP_HEADER_HEIGHT_PAD_UI) * ui_scale.y).max(12.0);
+    let row_h = TEAMSETUP_ROW_HEIGHT_UI * ui_scale.y;
+    // 标题帧显式高和 y 推进量均为 (ChatroomHeaders + 0.003)×scale.y（E-0287 L/P）。
+    let hdr_h = (TEAMSETUP_HEADER_FONT_HEIGHT_UI + TEAMSETUP_HEADER_HEIGHT_PAD_UI) * ui_scale.y;
 
     if !is_custom {
         // 标准自由分组：y = -0.0025f 起逐槽向下堆叠（屏幕像素系 y 向下为正）。

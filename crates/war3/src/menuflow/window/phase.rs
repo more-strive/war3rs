@@ -124,7 +124,8 @@ impl MenuWindowPhase {
         self.app.mods = Default::default();
         self.app.started = None;
         self.app.presented = 0;
-        self.app.fps_report = None;
+        self.app.fps = Default::default();
+        self.app.menu.fps_text = None;
         self.summary_printed = false;
         self.app.menu.lan_net.stop();
         let mgr = &mut self.app.menu.rt.mgr;

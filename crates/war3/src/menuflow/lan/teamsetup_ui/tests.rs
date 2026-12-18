@@ -630,3 +630,38 @@ fn teamsetup_header_hover_colors_and_shadow_e0287p() {
         "影色不随悬停变化（E-0287 事实㊿ 影色 0xff000000 恒黑）"
     );
 }
+
+#[test]
+fn small_lobby_keeps_player_slots_and_team_headers_scaled() {
+    let Some(scene) = open_scene() else {
+        return;
+    };
+    let meta = crate::glue::mapinfo::MapLobbyMeta {
+        is_custom_forces: true,
+        fixed_player_settings: false,
+        force_names: vec!["Team 1".into(), "Team 2".into()],
+        initial_slots: scene.chat.slots.clone(),
+        slot_fixed_player: vec![false; scene.chat.slots.len()],
+        team_count: 2,
+    };
+    let layout = |ratio: f32| {
+        compute_teamsetup_layout_xy(
+            scene.ts_px.map(|v| v * ratio),
+            UiScale::from_size(800.0 * ratio, 600.0 * ratio),
+            &scene.chat.slots,
+            Some(&meta),
+            &scene.chat.teamsetup_ui.strings,
+        )
+    };
+    let base = layout(1.0);
+    let small = layout(0.6);
+    assert!(!base.rows.is_empty() && !base.headers.is_empty());
+    assert_eq!(small.rows.len(), base.rows.len());
+    assert_eq!(small.headers.len(), base.headers.len());
+    for (large, small) in base.rows.iter().zip(&small.rows) {
+        assert!(rect_near(large.rect_px.map(|v| v * 0.6), small.rect_px));
+    }
+    for (large, small) in base.headers.iter().zip(&small.headers) {
+        assert!(rect_near(large.rect_px.map(|v| v * 0.6), small.rect_px));
+    }
+}

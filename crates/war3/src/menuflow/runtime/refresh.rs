@@ -269,29 +269,14 @@ impl MenuRuntime {
                                 None,
                                 viewport_y,
                             );
-                            let px_h = crate::font::metrics::pixel_height_e0236(
-                                fps_route.height_ui() * ui_scale.y,
-                                super::super::MENU_Y_SCALE,
-                            ) as f32;
-                            let x_left = host.c[1] + 0.0082 * ui_scale.x;
-                            let fps_w = (0.25 * ui_scale.x).max(200.0);
-                            let rect = [x_left, host.c[2] - px_h, x_left + fps_w, host.c[2]];
-                            let quads = crate::render::frameui::text_markup_quads_e0224_anchored(
+                            let quads = crate::render::frameui::fps_overlay_quads(
                                 text,
-                                px_h as u16,
-                                0,
-                                crate::font::MarkupAlign::Left,
-                                crate::render::frameui::MarkupVAlign::Top,
-                                fps_w,
-                                [1.0; 4],
-                                rect,
-                                px_h,
-                                super::super::MENU_Y_SCALE,
-                                0.0,
+                                [host.c[3] - host.c[1], viewport_y],
+                                fps_route.height_ui(),
                                 &provider.unnamed_code_frame_face_view(),
                             );
                             println!(
-                                "FPS-EMIT screen={cur} text={text} quads={} left={x_left:.1} px_h={px_h} (用户裁定 2026-11-20：原版 1.27.0.52240 默认左下角)",
+                                "FPS-EMIT screen={cur} text={text} quads={} anchor=bottom-left (用户裁定 2026-11-20：原版 1.27.0.52240 默认左下角)",
                                 quads.len()
                             );
                             slot.list.quads.extend(quads);

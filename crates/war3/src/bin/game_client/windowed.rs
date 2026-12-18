@@ -15,6 +15,7 @@ use war3::glue::evtrt::ActivateGate;
 use war3::menuflow::runtime::FontRuntime;
 use war3::netcmd::SendGateReadings;
 use war3::render::frame3d::{PoseRef, WorldModels};
+use war3::render::present::PresentedFps;
 use war3::render::terrain_geoset_gpu::TerrainGeosetGpu;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
 use war3::render::window_gfx::WindowGfx;
@@ -174,6 +175,7 @@ pub(super) struct ClientApp {
     /// 会话命令/页面事件域〕）。
     scroll_keys: KeyScrollState,
     match_menu: MatchMenu,
+    fps: PresentedFps,
     /// 帧时激活门读数（E-0094④；blocked=无 glue 焦点面的诚实读数）。
     gate: ActivateGate,
     /// 全屏模式匹配五值（Some=E-0139 选择器命中全屏；None=窗口化支）。
@@ -346,6 +348,7 @@ impl ClientApp {
             input: WinitInputHost::new(),
             scroll_keys: KeyScrollState::default(),
             match_menu: MatchMenu::default(),
+            fps: PresentedFps::default(),
             gate,
             mode_prefs,
             timer_clock: args.timer_clock,
@@ -410,6 +413,9 @@ impl ClientApp {
                 return;
             }
         };
+        let size = surface_frame.texture.size();
+        self.hud.resize_viewport(size.width, size.height);
+        let (size_w, size_h) = (size.width as f32, size.height as f32);
         let ts_ms = self.cadence.next_ts();
         // 车道定时器域 +0x48 刷新读数（--timer-clock ts 供给策略=帧 ts 算术
         // 秒；写方未证=E-0231 未决⑧，显式输入非引擎语义断言）。
@@ -436,7 +442,7 @@ impl ClientApp {
         // ——R140 登记〕未收口=零发射记录如实）→ 首帧面。变化才打印（逐帧
         // 面抑制；行=接线/发射报告结构化单行）。HUD-EMIT-W R342：发射级
         // 从缺席态接线——真供给域（几何=resource_bar_emission_frame／文本=
-        // station_texts／FPS 站显式源）在 cache.refresh 之后走 `link.emit`
+        // station_texts）在 cache.refresh 之后走 `link.emit`
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
         let menu = self.match_menu.view(&self.hud);
@@ -533,12 +539,7 @@ impl ClientApp {
         }
         // ─────────────────────────
         // 发射级接线（HUD-EMIT-W R342）：真供给域＝几何
-        // （`resource_bar_emission_frame`）＋资源栏四项文本＋FPS 站显式源
-        // （读原语在档转录＝e0333 消费注记七 G 节：now_tick=`FUN_6f154d30`
-        // ＝GetTickCount 毫秒 thunk〔节流窗 0x2710/0xfa 量纲＝毫秒定谳〕、
-        // frame_count=`FUN_6f0e3510(7)`＝[device+0x34+0x50] 通道 7 计数读；
-        // **计数写方未转录**＝ts_ms/帧计数显式供给非引擎语义断言——R140
-        // 同纪律沿守）；色＝`[0xffffffff;4]` 显式输入（证据只钉
+        // （`resource_bar_emission_frame`）＋资源栏四项文本。色＝`[0xffffffff;4]` 显式输入（证据只钉
         // 食物色 0xffffffff/0xffff0000——金/木色未钉）。图集页＝`hud_textures` 尾部
         // 直挂（`quad.texture` 下标直索引，encode.rs:144 前置检；绕开 BLP
         // 缓存链——`HudTextureCache` 零改动零 per-frame epoch 抖动；
@@ -641,16 +642,7 @@ impl ClientApp {
                 provider: Some(&provider),
                 texts,
                 colours: Some(colours),
-                // FPS 站源（HUD-EMIT-W3 R350 精化）：now_tick＝会话起点
-                // 毫秒＝GetTickCount 同量纲（e0333 消费注记七 G 节定谳，
-                // 节流窗 Δ 语义量纲保真；会话起点起算＝显式输入非引擎
-                // 全域 tick 断言）；frame_count＝本会话帧计数＝通道 7
-                // 计数读原语的显式替身（**计数写方未转录**＝值语义非
-                // 引擎断言——EmissionInputs 域注记同步）。
-                fps_source: Some(session_hud::FpsSource {
-                    now_tick: ts_ms as u32,
-                    frame_count: self.tally.frames as i32,
-                }),
+                fps_source: None,
                 mem_source: None,
                 mouse,
                 // tip 域显式输入（HUD-TIP-W R352；先例 R342/R344 absent() 结构化
@@ -675,7 +667,6 @@ impl ClientApp {
                 self.last_emission = Some(eline);
             }
             list.quads.extend(emission.text_quads);
-            list.quads.extend(emission.fps_quads);
             // tip quad 上屏（HUD-TIP-W R352）：发射门＝show_flag≠0（session_hud
             // 链承载已滤）——文本/纹理下标同表（挂载域含 tip 语料路径）。
             if let Some(t) = emission.tip.as_ref() {
@@ -688,6 +679,14 @@ impl ClientApp {
                     list.quads
                         .extend(self.hud.esc_menu_text(menu, &provider, strings));
                 }
+            }
+            if let Some(rate) = self.fps.rate() {
+                list.quads.extend(war3::render::frameui::fps_overlay_quads(
+                    &format!("FPS: {rate:.0}"),
+                    [size_w, size_h],
+                    war3::game_hud::resources::build_contract::FPS_MEM_HEIGHT,
+                    &provider.unnamed_code_frame_face_view(),
+                ));
             }
             self.atlas_gpu
                 .sync(&gfx.device, &gfx.queue, &atlas.borrow());
@@ -706,10 +705,6 @@ impl ClientApp {
         // FUN_6f0d2ad0 转录单一源=game_camera::from_state；aspect=实际
         // 视口宽/高，E-0295 事实⑮）。up=ẑ 承载与补间/边界沿留=模块文档
         // 声明；车道缺席（None）＝保持装载面相机，不猜缺省。
-        let (size_w, size_h) = {
-            let s = surface_frame.texture.size();
-            (s.width as f32, s.height as f32)
-        };
         // 对局相机补间推进（CAM-TWEEN）：显式帧 dt 供给（本帧入口 ts−上帧
         // ts；原版推进体 delta 精确帧位=沿留㊀——显式输入非引擎语义断言，
         // 与 --timer-clock 同纪律）。车道缺席=零推进（camera_step_dt false）。
@@ -1006,6 +1001,7 @@ impl ClientApp {
         drop(view);
         gfx.queue.present(frame);
         self.tally.presented += 1;
+        let _ = self.fps.observe(Instant::now(), self.tally.presented);
         // 预算判定字段化（gfx 借用在身，不整借 &self）。
         let hit = Self::budget_hit_fields(
             self.budget_frames,
@@ -1061,6 +1057,7 @@ impl ApplicationHandler for ClientApp {
             Ok(mut gfx) => {
                 let size = gfx.window.inner_size();
                 gfx.configure(size.width, size.height);
+                self.hud.resize_viewport(size.width, size.height);
                 self.adapter_label = format!("{:?}", gfx.info);
                 self.started.get_or_insert_with(Instant::now);
                 self.cadence = WallCadence::new();
@@ -1086,11 +1083,7 @@ impl ApplicationHandler for ClientApp {
         if !own {
             return;
         }
-        let size = self.gfx.as_ref().unwrap().window.inner_size();
-        if self
-            .match_menu
-            .on_event(&self.hud, &event, [size.width, size.height])
-        {
+        if self.match_menu.on_event(&self.hud, &event) {
             match self.match_menu.exit {
                 Some(MenuExit::Program) => {
                     self.tally.exit_reason = "exit-program";
@@ -1133,6 +1126,7 @@ impl ApplicationHandler for ClientApp {
             WindowEvent::Resized(size) => {
                 if let Some(gfx) = self.gfx.as_mut() {
                     gfx.configure(size.width, size.height);
+                    self.hud.resize_viewport(size.width, size.height);
                     if size.width != 0 && size.height != 0 {
                         gfx.window.request_redraw();
                     }

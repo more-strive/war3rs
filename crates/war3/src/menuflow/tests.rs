@@ -2440,3 +2440,28 @@ fn skirmish_deep_panels_worldedit_table_and_adv_options() {
         "AdvancedOptionsPanel hidden after case 9"
     );
 }
+
+#[cfg(feature = "fontraster")]
+#[test]
+fn loading_fps_stays_in_the_lower_left_across_resize() {
+    if !corpus_ready() {
+        return;
+    }
+    let mut menu = assemble_menu();
+    menu.switch_with_audio(1, "loading-fps-resize");
+    assert_eq!(menu.rt.mgr.current, Some(1));
+    for (width, height) in [(800, 600), (1280, 720), (640, 480)] {
+        menu.fps_text = None;
+        menu.resize_host(width, height);
+        let slot = menu.slots[1].as_ref().unwrap();
+        let other_quads = slot.list.quads.len();
+        menu.fps_text = Some("FPS: 60".into());
+        menu.refresh();
+        let slot = menu.slots[1].as_ref().unwrap();
+        assert!(slot.list.quads.len() > other_quads);
+        for q in &slot.list.quads[other_quads..] {
+            assert!(q.dst[0] > 0.0 && q.dst[2] < 0.12 * width as f32);
+            assert!(q.dst[1] > 0.95 * height as f32 && q.dst[3] <= height as f32);
+        }
+    }
+}

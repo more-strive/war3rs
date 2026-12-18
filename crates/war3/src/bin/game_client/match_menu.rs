@@ -109,12 +109,7 @@ impl MatchMenu {
         }
     }
 
-    pub(super) fn on_event(
-        &mut self,
-        hud: &HudRuntime,
-        event: &WindowEvent,
-        window: [u32; 2],
-    ) -> bool {
+    pub(super) fn on_event(&mut self, hud: &HudRuntime, event: &WindowEvent) -> bool {
         let modal = self.panel != 0;
         match event {
             WindowEvent::Focused(false) => {
@@ -124,12 +119,7 @@ impl MatchMenu {
                 false
             }
             WindowEvent::CursorMoved { position, .. } => {
-                let ctx = hud.asset_context();
-                self.mouse = Some(war3::game_hud::first_frame::cursor_to_ctx_px(
-                    [position.x as i32, position.y as i32],
-                    window,
-                    [ctx.width as f32, ctx.height as f32],
-                ));
+                self.mouse = Some([position.x as f32, position.y as f32]);
                 modal
             }
             WindowEvent::CursorLeft { .. } => {
@@ -284,6 +274,21 @@ mod tests {
             if let Some(cache) = font.cjk_cache {
                 provider = provider.with_cjk_cache(cache);
             }
+            for [width, height] in [[800.0, 600.0], [1280.0, 720.0], [640.0, 480.0]] {
+                let fps = war3::render::frameui::fps_overlay_quads(
+                    "FPS: 60",
+                    [width, height],
+                    0.015625,
+                    &provider.unnamed_code_frame_face_view(),
+                );
+                assert!(!fps.is_empty());
+                assert!(fps.iter().all(|q| {
+                    q.dst[0] > 0.0
+                        && q.dst[2] < 0.12 * width
+                        && q.dst[1] > 0.95 * height
+                        && q.dst[3] <= height
+                }));
+            }
             let glyphs = hud.upper_button_text(input, &provider, &strings);
             for (button, [x0, _, x1, _]) in
                 hud.upper_button_bounds().into_iter().flatten().enumerate()
@@ -321,5 +326,38 @@ mod tests {
             menu.activate(button);
         }
         assert_eq!(menu.exit, Some(Exit::Match));
+
+        let base_upper = hud.upper_menu_button_bounds().unwrap();
+        menu.panel = 1;
+        hud.first_frame_with_menu(menu.view(&hud));
+        let base_panel = hud.esc_menu_buttons(1);
+        assert!(!base_panel.is_empty());
+        for (width, height) in [(1280, 720), (640, 480), (800, 600)] {
+            hud.resize_viewport(width, height);
+            hud.resize_viewport(0, 0);
+            let check_scale = |old: [f32; 4], new: [f32; 4]| {
+                let factors = [width as f32 / 800.0, height as f32 / 600.0];
+                for i in 0..4 {
+                    assert!((old[i] * factors[i % 2] - new[i]).abs() < 0.002);
+                }
+            };
+            let upper = hud.upper_menu_button_bounds().unwrap();
+            check_scale(base_upper, upper);
+            let center = |r: [f32; 4]| [(r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0];
+            menu.panel = 0;
+            menu.mouse = Some(center(upper));
+            assert!(menu.hit(&hud) == Some(Button::Menu));
+            menu.panel = 1;
+            let panel = hud.esc_menu_buttons(1);
+            assert_eq!(panel.len(), base_panel.len());
+            for (old, new) in base_panel.iter().zip(panel) {
+                assert_eq!(old.frame, new.frame);
+                check_scale(old.bounds, new.bounds);
+                if new.code == 7 {
+                    menu.mouse = Some(center(new.bounds));
+                    assert!(menu.hit(&hud) == Some(Button::Case(7)));
+                }
+            }
+        }
     }
 }

@@ -9,6 +9,36 @@
 //! wglSwapLayerBuffers : glFinish 双分支）；S0 演示壳每帧
 //! clear + present 一拍，语义映射逐字段对拍留待 S3 状态层。
 
+use std::time::{Duration, Instant};
+
+/// 按实际呈现帧采样，两个采样点至少相隔一秒。
+#[derive(Default)]
+pub struct PresentedFps {
+    sample: Option<(Instant, u64)>,
+    rate: Option<f64>,
+}
+
+impl PresentedFps {
+    pub fn observe(&mut self, now: Instant, presented: u64) -> Option<f64> {
+        let Some((started, initial_count)) = self.sample else {
+            self.sample = Some((now, presented));
+            return None;
+        };
+        let elapsed = now.duration_since(started);
+        if elapsed < Duration::from_secs(1) {
+            return None;
+        }
+        let rate = (presented - initial_count) as f64 / elapsed.as_secs_f64();
+        self.sample = Some((now, presented));
+        self.rate = Some(rate);
+        self.rate
+    }
+
+    pub fn rate(&self) -> Option<f64> {
+        self.rate
+    }
+}
+
 /// 状态机输入事件（活壳从 winit/wgpu 观测映射，见 `shell`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoopEvent {
@@ -153,5 +183,22 @@ impl PresentLoop {
                 vec![LoopCommand::Exit]
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod fps_tests {
+    use super::*;
+
+    #[test]
+    fn presented_fps_averages_only_new_frames_over_elapsed_time() {
+        let mut fps = PresentedFps::default();
+        let start = Instant::now();
+        assert_eq!(fps.observe(start, 8), None);
+        assert_eq!(fps.observe(start + Duration::from_millis(500), 38), None);
+        assert_eq!(fps.observe(start + Duration::from_secs(1), 68), Some(60.0));
+        assert_eq!(fps.observe(start + Duration::from_millis(1500), 90), None);
+        assert_eq!(fps.rate(), Some(60.0));
+        assert_eq!(fps.observe(start + Duration::from_secs(3), 158), Some(45.0));
     }
 }

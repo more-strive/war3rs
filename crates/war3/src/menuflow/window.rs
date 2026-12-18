@@ -96,9 +96,8 @@ struct MenuApp {
     /// 起=序列钟初相〔SEQS[0] 帧内时间，经回绕核折进区间〕；0=默认路径=契约
     /// 缺省态）。整数域=序列钟输入原形。
     time_offset_ms: i64,
-    /// 上次 FPS 报告（时刻, presented 计数）——1s 节流（左下角 FPS 帧
-    /// 文本更新驱动）。
-    fps_report: Option<(Instant, u64)>,
+    /// 左下角 FPS 的实呈帧采样。
+    fps: crate::render::present::PresentedFps,
     /// 离屏合成附着（w45 起：清屏+3D；**w48 定谳起 UI 不再画入**——本机
     /// 实测「UI pass 画进已被 3D 画过的目标必丢、同代码画独立目标即成」
     /// 〔--dump-frame 分层：compose gold=0 vs 全新管线独立目标 74518 全量〕，
@@ -230,7 +229,7 @@ impl MenuApp {
             dump_frame: cfg.dump_frame.clone(),
             dumped_screens: std::collections::HashSet::new(),
             time_offset_ms: cfg.time_offset_ms.min(i64::MAX as u64) as i64,
-            fps_report: None,
+            fps: Default::default(),
             compose: None,
             ui_target: None,
             final_tex: None,

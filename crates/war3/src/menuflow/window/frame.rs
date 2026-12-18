@@ -794,23 +794,10 @@ impl MenuApp {
         // FPS 帧（用户裁定 2026-11-20：原版 1.27.0.52240 菜单默认左下角显示
         // FPS——窗口层每秒更新文本并驱动 refresh，帧发射在 refresh() 单源；
         // 控制台行=同刻结构化记录）。
-        {
-            let now = Instant::now();
-            let fire = match self.fps_report {
-                None => true,
-                Some((t, _)) => now.duration_since(t).as_millis() >= 1000,
-            };
-            if fire {
-                if let Some((t, n0)) = self.fps_report.replace((now, self.presented)) {
-                    let dt = now.duration_since(t).as_secs_f64();
-                    if dt > 0.0 {
-                        let rate = (self.presented - n0) as f64 / dt;
-                        self.menu.fps_text = Some(format!("FPS: {rate:.0}"));
-                        self.menu.refresh();
-                        println!("FPS rate={rate:.1} presented={}", self.presented);
-                    }
-                }
-            }
+        if let Some(rate) = self.fps.observe(Instant::now(), self.presented) {
+            self.menu.fps_text = Some(format!("FPS: {rate:.0}"));
+            self.menu.refresh();
+            println!("FPS rate={rate:.1} presented={}", self.presented);
         }
         // Play 交接（E-0229 面2⑧ 启动体尾=世界启动面）：退出链/预算恒为终止
         // 条件；交接在案＝非托管形的终止条件／托管形的装载屏停留（DOTA-START-W

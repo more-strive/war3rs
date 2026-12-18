@@ -361,9 +361,17 @@ mod upper_button_draw;
 pub use upper_button_draw::UpperButtonInput;
 
 impl HudRuntime {
-    /// 绑定期资产上下文。
+    /// 资产上下文及当前 HUD 视口。
     pub fn asset_context(&self) -> &HudAssetContext {
         &self.ctx
+    }
+
+    /// 同步有效客户区。最小化时保留最近的可绘制尺寸。
+    pub fn resize_viewport(&mut self, width: u32, height: u32) {
+        if width != 0 && height != 0 {
+            self.ctx.width = width;
+            self.ctx.height = height;
+        }
     }
 
     /// 绑定期 HUD 快照（GameSession::hud_snapshot 存档）。

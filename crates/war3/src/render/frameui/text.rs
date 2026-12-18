@@ -572,6 +572,33 @@ pub fn text_markup_quads_e0224_anchored(
     emit_markup_rows_e0224(&rows, align, origin, line_advance, font_size, provider)
 }
 
+/// 左下角 FPS 文本。位置按客户区定标，字形保持纵轴像素高。
+pub fn fps_overlay_quads(
+    text: &str,
+    size: [f32; 2],
+    font_height_ui: f32,
+    provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
+    let [width, height] = size;
+    let scale = crate::fdf::layout::UiScale::from_size(width, height);
+    let left = 0.0082 * scale.x;
+    let px_h = font_pixel_height_e0224(font_height_ui * scale.y, 1.0);
+    text_markup_quads_e0224_anchored(
+        text,
+        px_h,
+        0,
+        crate::font::MarkupAlign::Left,
+        MarkupVAlign::Bottom,
+        width - left,
+        [1.0; 4],
+        [left, 0.0, width, height],
+        f32::from(px_h),
+        1.0,
+        0.0,
+        provider,
+    )
+}
+
 // ─────────────────────────
 // 阴影发射面（追加段，2026-11-15 E-0234 消费刀：事实① FUN_6f0dc380 提交端
 // + E-0224② 字段域/槽66 折入面——见各条证据注记）
