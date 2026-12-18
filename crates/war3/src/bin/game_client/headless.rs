@@ -202,7 +202,7 @@ pub(super) fn run_headless(
             // 纯色路径显示叠层（E-0298 消费刀②——E-0268 四段序 ①→③）；
             // 世界模型层=实体驱动多实例（E-0249 面①消费——每唯一模型一
             // 渲染器+逐实例世界矩阵）。
-            let geoset_gpu = geoset_face
+            let mut geoset_gpu = geoset_face
                 .as_ref()
                 .map(|f| {
                     build_geoset_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, f)
@@ -282,8 +282,8 @@ pub(super) fn run_headless(
                 .camera_state()
                 .map(|c| game_camera::from_state(c, HOST_W as f32, HOST_H as f32));
             if let Some(cf) = cam_frame.as_ref() {
-                if let Some(ground) = geoset_gpu.as_ref() {
-                    ground.write_view_proj(&gfx.queue, &cf.view_proj);
+                if let Some(ground) = geoset_gpu.as_mut() {
+                    ground.write_world_view_proj(&gfx.queue, &cf.view_proj);
                 }
                 if let Some(water) = water_gpu.as_ref() {
                     water.write_view_proj(&gfx.queue, &cf.view_proj);

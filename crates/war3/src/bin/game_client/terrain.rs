@@ -694,6 +694,7 @@ fn append_cliff_faces(
                 entry: entry as u32,
                 slot,
                 fmt: 2,
+                cull_back_faces_in_world: true,
                 mode: 3,
                 stat: 0,
                 texture: tile,

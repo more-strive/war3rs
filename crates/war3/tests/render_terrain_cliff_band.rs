@@ -203,7 +203,7 @@ const BOOTY_AUDIT: &str =
 snap=near11690,write18886,gate0,oob0,pending190 type-tex=R1,D0 face=ops19748,binds2413,emits2413,\
 draws2413 shadow=nodes2413,draws2413 geom-post=df2a217e geom=f8ac27d5 face-sha=9a4d9dfa \
 shadow-sha=25262641 skirt=gate0,calls2413 replace-upload=off wire=unreachable mask-tex=1152 \
-gl=proj(rec0,unit1,blend2,alpha4,eff3f)+fb(class4,rec8,fmt2,eff37) presented=no";
+gl=proj(rec0,unit1,blend2,alpha4,eff3f)+fb(class4,rec8,fmt2,eff37) body-draws=2413 shadow-presented=no";
 
 /// 地址锚与常量位型（探针「常量与静态表」节）。
 #[test]

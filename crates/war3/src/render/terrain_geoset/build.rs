@@ -82,6 +82,8 @@ pub struct GeosetEmission {
     pub slot: u32,
     /// fmt（首条目 0/后续 2——`FUN_6f737860`）。
     pub fmt: u8,
+    /// 世界透视相机下剔除背面，用于悬崖主体。
+    pub cull_back_faces_in_world: bool,
     /// 绘制 mode（ECX=3→GL_TRIANGLES）。
     pub mode: u32,
     /// 统计槽（实参 0）。
@@ -240,6 +242,7 @@ pub fn build_terrain_geoset(
                     entry: entry_no as u32,
                     slot: e.slot,
                     fmt: if entry_no != 0 { 2 } else { 0 },
+                    cull_back_faces_in_world: false,
                     mode: 3,
                     stat: 0,
                     texture: e.texture,

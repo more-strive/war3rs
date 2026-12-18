@@ -1028,6 +1028,10 @@ impl ClientApp {
         if let Some(w) = water_step {
             w.step_anim(&gfx.queue, dt);
         }
+        // 顶视验证矩阵在创建时写入。对局相机在场时同时启用悬崖背面剔除。
+        if let (Some(cf), Some((_, ground))) = (cam_frame.as_ref(), self.geoset_gpu.as_mut()) {
+            ground.write_world_view_proj(&gfx.queue, &cf.view_proj);
+        }
         let terrain_layer = match (self.geoset_gpu.as_ref(), self.overlay_gpu.as_ref()) {
             // 地面游程带主路径+覆盖层叠层（w42 第②轮 W3 入口；诊断编码
             // 退役——无 geoset 不回落诊断管线）。
@@ -1039,12 +1043,6 @@ impl ClientApp {
             (None, Some((_, o))) => TerrainLayer::Overlay(o),
             (None, None) => TerrainLayer::None,
         };
-        // 地形层同矩阵（CAM-W）：Geoset 顶点=世界坐标，层矩阵=构造期顶视
-        // 正交验证面（GeosetRasterView）——对局相机在场时逐帧重写为同源
-        // view_proj（queue 序：write_buffer 先于同帧提交的 draw 读）。
-        if let (Some(cf), Some((_, ground))) = (cam_frame.as_ref(), self.geoset_gpu.as_ref()) {
-            ground.write_view_proj(&gfx.queue, &cf.view_proj);
-        }
         // 水体层同源矩阵（WATER-VP 修复）：构造期=顶视正交验证面，对局相机在
         // 场时须逐帧重写为同源 view_proj（与 headless 线同形；缺此调用=水体
         // 留在正交验证面且 z 域/位置与对局相机错位 ⇒ 不可见）。

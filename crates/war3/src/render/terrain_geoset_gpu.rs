@@ -137,8 +137,9 @@ pub struct TerrainGeosetGpu {
     /// 格列/行数（离屏验证目标维）。
     cell_cols: u32,
     cell_rows: u32,
-    /// 每混合档一管线（去重）。
-    pipelines: Vec<(BlendModeE0234, wgpu::RenderPipeline)>,
+    /// 按混合档与背面剔除状态缓存管线。
+    pipelines: Vec<(BlendModeE0234, bool, wgpu::RenderPipeline)>,
+    world_camera: bool,
     view_buffer: wgpu::Buffer,
     view_bind: wgpu::BindGroup,
     /// 按 tile 表下标索引的纹理绑定组（组 1：texture_2d+sampler）。
@@ -365,8 +366,25 @@ impl TerrainGeosetGpu {
             },
         ];
         let mut pipelines = Vec::new();
-        for mode in [plan.fmt0, plan.fmt2] {
-            if pipelines.iter().any(|&(m, _)| m == mode) {
+        let mut pipeline_keys = vec![(plan.fmt0, false), (plan.fmt2, false)];
+        for emission in &geoset.emissions {
+            if emission.cull_back_faces_in_world {
+                let mode = if emission.fmt == 0 {
+                    plan.fmt0
+                } else {
+                    plan.fmt2
+                };
+                let key = (mode, true);
+                if !pipeline_keys.contains(&key) {
+                    pipeline_keys.push(key);
+                }
+            }
+        }
+        for (mode, cull_back) in pipeline_keys {
+            if pipelines
+                .iter()
+                .any(|&(m, c, _)| m == mode && c == cull_back)
+            {
                 continue;
             }
             let blend = blend_state_e0234(mode).map_err(TerrainGeosetGpuError::Blend)?;
@@ -393,9 +411,10 @@ impl TerrainGeosetGpu {
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
                 }),
-                // 无剔除：绕序未证（相机/轴向未闭合，不引入背面剔除假设）。
+                // E-0300 事实①及增补十：悬崖主体记录 0 使用基态背面剔除。
                 primitive: wgpu::PrimitiveState {
-                    cull_mode: None,
+                    front_face: wgpu::FrontFace::Ccw,
+                    cull_mode: cull_back.then_some(wgpu::Face::Back),
                     ..Default::default()
                 },
                 depth_stencil: Some(wgpu::DepthStencilState {
@@ -409,7 +428,7 @@ impl TerrainGeosetGpu {
                 multiview_mask: None,
                 cache: None,
             });
-            pipelines.push((mode, pipeline));
+            pipelines.push((mode, cull_back, pipeline));
         }
 
         // 顶点/索引缓冲：全槽汇入（FUN_6f741610 交织逐槽字节承载）。
@@ -576,6 +595,7 @@ impl TerrainGeosetGpu {
             cell_cols: geoset.cell_cols,
             cell_rows: geoset.cell_rows,
             pipelines,
+            world_camera: false,
             view_buffer,
             view_bind,
             texture_binds,
@@ -605,7 +625,13 @@ impl TerrainGeosetGpu {
         queue.write_buffer(&self.view_buffer, 0, &view_proj_bytes(view_proj));
     }
 
-    fn pipeline_for_fmt(&self, fmt: u8) -> &wgpu::RenderPipeline {
+    /// 使用对局透视矩阵。此路径启用悬崖主体的正反面状态。
+    pub fn write_world_view_proj(&mut self, queue: &wgpu::Queue, view_proj: &[f32; 16]) {
+        self.write_view_proj(queue, view_proj);
+        self.world_camera = true;
+    }
+
+    fn pipeline_for_fmt(&self, fmt: u8, cull_back: bool) -> &wgpu::RenderPipeline {
         // FUN_6f737860：首条目 fmt=0/后续 2 → 计划档。
         let mode = if fmt == 0 {
             self.plan.fmt0
@@ -615,9 +641,9 @@ impl TerrainGeosetGpu {
         &self
             .pipelines
             .iter()
-            .find(|&&(m, _)| m == mode)
+            .find(|&&(m, c, _)| m == mode && c == cull_back)
             .expect("计划档管线在位（构造期逐档建）")
-            .1
+            .2
     }
 
     /// 逐发射绘制（`FUN_6f737860` 序的一段）：纹理绑定→批发射顶点/索引区间→
@@ -658,13 +684,15 @@ impl TerrainGeosetGpu {
         // 视图绑定组对本段恒定：一次性绑定；管线/纹理绑定仅在变化时重设
         // （等价于逐发射重复设置同一状态，不改变绘制顺序与语义）。
         pass.set_bind_group(0, &self.view_bind, &[]);
-        let mut last_fmt: Option<u8> = None;
+        let mut last_pipeline = None;
         let mut last_tile: Option<usize> = None;
         for emission in emissions {
             let e = &self.emissions[emission];
-            if last_fmt != Some(e.fmt) {
-                pass.set_pipeline(self.pipeline_for_fmt(e.fmt));
-                last_fmt = Some(e.fmt);
+            let cull_back = self.world_camera && e.cull_back_faces_in_world;
+            let pipeline = (e.fmt, cull_back);
+            if last_pipeline != Some(pipeline) {
+                pass.set_pipeline(self.pipeline_for_fmt(e.fmt, cull_back));
+                last_pipeline = Some(pipeline);
             }
             // FUN_6f704950(fmt, ECX=纹理对象, EDX=0)：flush=1 逐条目重绑。
             let tile = match e.texture {

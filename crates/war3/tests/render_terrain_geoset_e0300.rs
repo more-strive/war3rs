@@ -568,6 +568,67 @@ fn synthetic_alpha_plan_discards_below_four_255() {
     assert_ne!(a4, a3, "α=4/255 达阈值：进入 α 混合（RGB 变化）");
 }
 
+#[test]
+fn world_camera_culls_only_cliff_back_faces() {
+    use war3::render::model3d::{look_at_d3d_z_up, mat_mul, ndc_z_unit_range, perspective_e0295};
+    use war3::render::terrain_geoset::SlotGeoset;
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let mut geoset = synthetic_geoset(6);
+    let mut emission = geoset.emissions[0];
+    emission.fmt = 2;
+    emission.texture = CellTexture::Tile(4);
+    emission.vertex_count = 3;
+    emission.index_count = 3;
+    emission.cull_back_faces_in_world = true;
+    geoset.emissions.clear();
+    for indices in [vec![0, 1, 2], vec![0, 2, 1]] {
+        emission.slot = geoset.slots.len() as u32;
+        geoset.slots.push(SlotGeoset {
+            positions: vec![[-64.0, -48.0, 0.0], [64.0, -48.0, 0.0], [0.0, 64.0, 48.0]],
+            normals: vec![[0.0, 0.0, 1.0]; 3],
+            uvs: vec![[0.5, 0.5]; 3],
+            indices,
+        });
+        geoset.emissions.push(emission);
+    }
+    // 相同 fmt 和反向索引，普通地面保留双面绘制。
+    emission.cull_back_faces_in_world = false;
+    geoset.emissions.push(emission);
+
+    let view = GeosetRasterView {
+        origin: [0.0, 0.0],
+        pixels_per_cell: 8,
+    };
+    let matrix = ndc_z_unit_range(&mat_mul(
+        &perspective_e0295(1.22, 1.0, 10.0, 1000.0),
+        &look_at_d3d_z_up([0.0, -300.0, 220.0], [0.0, 0.0, 16.0]),
+    ));
+    let mut gpu = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &[synthetic_payload(4, false)],
+        &GeosetBlendPlan::e0300_o(),
+        GeosetSampler::VerificationNearest,
+        &matrix,
+    )
+    .unwrap();
+    let render = |gpu: &TerrainGeosetGpu, range| {
+        gpu.render_offscreen_rgba8(&device, &queue, &view, clear_color(), range)
+            .unwrap()
+    };
+    let clear = render(&gpu, 0..0);
+    assert_ne!(render(&gpu, 1..2), clear, "验证路径双面绘制");
+    gpu.write_world_view_proj(&queue, &matrix);
+    assert_ne!(render(&gpu, 0..1), clear, "正面可见");
+    assert_eq!(render(&gpu, 1..2), clear, "背面不写色");
+    assert_ne!(render(&gpu, 1..3), clear, "同 fmt 切回普通地面管线");
+}
+
 /// GPU 构造错误面：缺纹理载荷/槽号重复/载荷不自洽/纯色未决。
 #[test]
 fn gpu_construction_error_faces() {
