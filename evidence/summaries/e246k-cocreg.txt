@@ -1,0 +1,151 @@
+probe_e246k_cocreg_ev v1 — E-0246 增补批 k（ac090/ac0d0 callers 簇宿主归属＝R472④/R470②）
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0 Game.dll sha256 基线
+
+== S1 注册包装两体 extent（批 h 事实① own-body join） ==
+[PASS] S1 FUN_6f0ac090 体界 [0x6f0ac090,0x6f0ac0c1) 0x31B（批 h 事实① join·ret 0xc）
+[PASS] S1 FUN_6f0ac0d0 体界 0x31B（同构孪生·批 h/E-0177 五体定案 join）
+
+== S2 ac090(0x17 确认回发注册) caller census ==
+[PASS] S2 ac090 E8 恰 16 站集合恒等（0x6f29e8a8, 0x6f2b257b, 0x6f2b26fb, 0x6f2ebc30）…
+[PASS] S2 ac090 E9 尾跳＝0
+[PASS] S2 ac090 .text imm32 场＝0（非 vtable 槽）
+[PASS] S2 ac090 .rdata/.data dword 引用＝0
+
+== S3 ac0d0(0x18 取消回发注册) caller census ==
+[PASS] S3 ac0d0 E8 恰 12 站集合恒等（0x6f29e8b8, 0x6f2b258b, 0x6f2b270b, 0x6f2ebd39）…
+[PASS] S3 ac0d0 E9 尾跳＝0
+[PASS] S3 ac0d0 .text imm32 场＝0
+[PASS] S3 ac0d0 .rdata/.data dword 引用＝0
+
+== S4 宿主归属（28 站→16 宿主·extent 包含断言·三压参窗口 [p3=1,p2,p1=载荷码]） ==
+[PASS] S4 st 0x6f29e8a8 宿主=0x6f29e790（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f29e8a8 ac090 压参顶=p1 载荷 0x17（机械解码=0x17）
+[PASS] S4 st 0x6f29e8a8 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f29e8b8 宿主=0x6f29e790（与 ac090 站同宿主）
+[PASS] S4 st 0x6f29e8b8 ac0d0 压参顶=p1 载荷 0x18（机械解码=0x18）
+[PASS] S4 st 0x6f29e8b8 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2b257b 宿主=0x6f2b2480（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2b257b ac090 压参顶=p1 载荷 0xa（机械解码=0xa）
+[PASS] S4 st 0x6f2b257b ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2b258b 宿主=0x6f2b2480（与 ac090 站同宿主）
+[PASS] S4 st 0x6f2b258b ac0d0 压参顶=p1 载荷 0xb（机械解码=0xb）
+[PASS] S4 st 0x6f2b258b ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2b26fb 宿主=0x6f2b2600（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2b26fb ac090 压参顶=p1 载荷 0x8（机械解码=8）
+[PASS] S4 st 0x6f2b26fb ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2b270b 宿主=0x6f2b2600（与 ac090 站同宿主）
+[PASS] S4 st 0x6f2b270b ac0d0 压参顶=p1 载荷 0x9（机械解码=9）
+[PASS] S4 st 0x6f2b270b ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2ebc30 宿主=0x6f2ebbd0（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2ebc30 ac090 压参顶=p1 载荷 0x20（机械解码=0x20）
+[PASS] S4 st 0x6f2ebc30 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2ebd29 宿主=0x6f2ebcd0（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2ebd29 ac090 压参顶=p1 载荷 0xa（机械解码=0xa）
+[PASS] S4 st 0x6f2ebd29 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2ebd39 宿主=0x6f2ebcd0（与 ac090 站同宿主）
+[PASS] S4 st 0x6f2ebd39 ac0d0 压参顶=p1 载荷 0xb（机械解码=0xb）
+[PASS] S4 st 0x6f2ebd39 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2ebeb8 宿主=0x6f2ebda0（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2ebeb8 ac090 压参顶=p1 载荷 0x1c（机械解码=0x1c）
+[PASS] S4 st 0x6f2ebeb8 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2ebec8 宿主=0x6f2ebda0（与 ac090 站同宿主）
+[PASS] S4 st 0x6f2ebec8 ac0d0 压参顶=p1 载荷 0x1c（机械解码=0x1c）
+[PASS] S4 st 0x6f2ebec8 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2ec099 宿主=0x6f2ec040（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2ec099 ac090 压参顶=p1 载荷 0x5（机械解码=5）
+[PASS] S4 st 0x6f2ec099 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2ec0a9 宿主=0x6f2ec040（与 ac090 站同宿主）
+[PASS] S4 st 0x6f2ec0a9 ac0d0 压参顶=p1 载荷 0x6（机械解码=6）
+[PASS] S4 st 0x6f2ec0a9 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2ec239 宿主=0x6f2ec100（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2ec239 ac090 压参顶=p1 载荷 0x6（机械解码=6）
+[PASS] S4 st 0x6f2ec239 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2ec249 宿主=0x6f2ec100（与 ac090 站同宿主）
+[PASS] S4 st 0x6f2ec249 ac0d0 压参顶=p1 载荷 0x7（机械解码=7）
+[PASS] S4 st 0x6f2ec249 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2ec3f0 宿主=0x6f2ec2b0（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2ec3f0 ac090 压参顶=p1 载荷 0x5（机械解码=5）
+[PASS] S4 st 0x6f2ec3f0 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2ec400 宿主=0x6f2ec2b0（与 ac090 站同宿主）
+[PASS] S4 st 0x6f2ec400 ac0d0 压参顶=p1 载荷 0x6（机械解码=6）
+[PASS] S4 st 0x6f2ec400 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2ecab5 宿主=0x6f2ec950（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2ecab5 ac090 压参顶=p1 载荷 0x2（机械解码=2）
+[PASS] S4 st 0x6f2ecab5 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f2ecac5 宿主=0x6f2ec950（与 ac090 站同宿主）
+[PASS] S4 st 0x6f2ecac5 ac0d0 压参顶=p1 载荷 0x3（机械解码=3）
+[PASS] S4 st 0x6f2ecac5 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f2f1329 宿主=0x6f2f1190（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f2f1329 ac090 压参顶=p1 载荷 0x21（机械解码=0x21）
+[PASS] S4 st 0x6f2f1329 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f357324 宿主=0x6f357250（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f357324 ac090 压参顶=p1 载荷 0xf0102（机械解码=0xf0102）
+[PASS] S4 st 0x6f357324 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f357310 宿主=0x6f357250（与 ac090 站同宿主）
+[PASS] S4 st 0x6f357310 ac0d0 压参顶=p1 载荷 0xf0101（机械解码=0xf0101）
+[PASS] S4 st 0x6f357310 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f37e768 宿主=0x6f37e710（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f37e768 ac090 压参顶=p1 载荷 0x0（机械解码=0）
+[PASS] S4 st 0x6f37e768 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f37e775 宿主=0x6f37e710（与 ac090 站同宿主）
+[PASS] S4 st 0x6f37e775 ac0d0 压参顶=p1 载荷 0x1（机械解码=1）
+[PASS] S4 st 0x6f37e775 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f3808f3 宿主=0x6f380880（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f3808f3 ac090 压参顶=p1 载荷 0x1（机械解码=1）
+[PASS] S4 st 0x6f3808f3 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f3808e6 宿主=0x6f380880（与 ac090 站同宿主）
+[PASS] S4 st 0x6f3808e6 ac0d0 压参顶=p1 载荷 0x0（机械解码=0）
+[PASS] S4 st 0x6f3808e6 ac0d0 p3 旗=1
+[PASS] S4 st 0x6f391a00 宿主=0x6f3919c0（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f391a00 ac090 压参顶=p1 载荷 0x0（机械解码=0）
+[PASS] S4 st 0x6f391a00 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 st 0x6f391af0 宿主=0x6f391ab0（锚点回溯·extent 包含）
+[PASS] S4 st 0x6f391af0 ac090 压参顶=p1 载荷 0x0（机械解码=0）
+[PASS] S4 st 0x6f391af0 ac090 p3 旗=1（注册路径·批 h 事实①旗∧handler→注册）
+[PASS] S4 宿主集恰 16（去重）
+[PASS] S4 宿主集=钉值表全集
+[PASS] S4 ac090 表站集=E8 census 站集
+[PASS] S4 ac0d0 表站集=E8 census 站集
+
+== S5 身份锚（按名建帧名串＋PDB 编译单元串＋RTTI vftable） ==
+[PASS] S5 0x6f29e790 按名建帧名串='OptionsConfirmDialog'（机械提取=[('0x6f29e868', 'OptionsConfirmDialog')]）
+[PASS] S5 0x6f2b2480 按名建帧名串='QuickReplayConfirmDialog'（机械提取=[('0x6f2b2541', 'QuickReplayConfirmDialog')]）
+[PASS] S5 0x6f2b2600 按名建帧名串='QuickReplayDialog'（机械提取=[('0x6f2b26c1', 'QuickReplayDialog')]）
+[PASS] S5 0x6f2ebbd0 按名建帧名串='BattleNetConnectDialog'（机械提取=[('0x6f2ebbea', 'BattleNetConnectDialog')]）
+[PASS] S5 0x6f2ebcd0 按名建帧名串='BattleNetCustomFilterDialog'（机械提取=[('0x6f2ebce9', 'BattleNetCustomFilterDialog')]）
+[PASS] S5 0x6f2ebda0 按名建帧名串='BattleNetHelpDialog'（机械提取=[('0x6f2ebe78', 'BattleNetHelpDialog')]）
+[PASS] S5 0x6f2ec040 按名建帧名串='BattleNetIconSelectDialog'（机械提取=[('0x6f2ec059', 'BattleNetIconSelectDialog')]）
+[PASS] S5 0x6f2ec100 按名建帧名串='BattleNetClanInviteDialog'（机械提取=[('0x6f2ec1eb', 'BattleNetClanInviteDialog')]）
+[PASS] S5 0x6f2ec2b0 按名建帧名串='BattleNetTeamInviteDialog'（机械提取=[('0x6f2ec388', 'BattleNetTeamInviteDialog')]）
+[PASS] S5 0x6f2ec950 按名建帧名串='BattleNetScheduledGame'（机械提取=[('0x6f2eca75', 'BattleNetScheduledGame')]）
+[PASS] S5 0x6f2f1190 按名建帧名串='BattleNetPatchDialog'（机械提取=[('0x6f2f12ef', 'BattleNetPatchDialog')]）
+[PASS] S5 0x6f37e710 按名建帧名串='AllianceDialog'（机械提取=[('0x6f37e759', 'AllianceDialog')]）
+[PASS] S5 0x6f380880 按名建帧名串='GameResultDialog'（机械提取=[('0x6f3808d7', 'GameResultDialog')]）
+[PASS] S5 0x6f3919c0 按名建帧名串='SuspendDialog'（机械提取=[('0x6f3919f1', 'SuspendDialog')]）
+[PASS] S5 0x6f391ab0 按名建帧名串='UnresponsiveDialog'（机械提取=[('0x6f391ae1', 'UnresponsiveDialog')]）
+[PASS] S5 0x6f2ebda0 PDB 编译单元=CBattleNetChatPanel.cpp
+[PASS] S5 0x6f2ec100 PDB 编译单元=CBattleNetClanPane.cpp
+[PASS] S5 0x6f2ec2b0 PDB 编译单元=CBattleNetTeamPanel.cpp
+[PASS] S5 0x6f2ec950 PDB 编译单元=CBattleNetChatroom.cpp
+[PASS] S5 0x6f2f1190 PDB 编译单元=CMainMenu.cpp
+[PASS] S5 0x6f2b2480 PDB 编译单元=CMainMenu.cpp
+[PASS] S5 0x6f2b2600 PDB 编译单元=CMainMenu.cpp
+[PASS] S5 vft 0x6f98f038（0x6f37e710 ctor 内 [esi] 写站）RTTI=.?AVCAllianceMode@@
+[PASS] S5 vft 0x6f990d20（0x6f380880 ctor 内 [esi] 写站）RTTI=.?AVCGameOverMenu@@（e0089 勘误 join＝CGameOverMenu vt 终址）
+[PASS] S5 0x6f357250 零按名建帧键（ScriptDialog 显示 UI 链 deep-body·e0278⑤ 域避让不深钻）
+
+== S6 R470 候选对拍＋配对拓扑 ==
+[PASS] S6 R470 点名五宿主全部命中=['0x6f2b2480', '0x6f2b2600', '0x6f357250', '0x6f37e710', '0x6f3919c0']
+[PASS] S6 R470「0x6f2ebb90 带」＝0x6f2eb-0x6f2ec 带 7 宿主=['0x6f2ebbd0', '0x6f2ebcd0', '0x6f2ebda0', '0x6f2ec040', '0x6f2ec100', '0x6f2ec2b0', '0x6f2ec950']
+[PASS] S6 配对拓扑＝12 宿主确认/取消双注册＋4 宿主仅确认注册['0x6f2ebbd0', '0x6f2f1190', '0x6f3919c0', '0x6f391ab0']
+[PASS] S6 序镜像对＝CAllianceMode(0/1) vs CGameOverMenu(1/0)（载荷码互换·机器读数）
+[PASS] S6 CBattleNetChatPanel 双注册同载荷 0x1c（观察者以 0x40120064/65 类别键区分非载荷）
+[PASS] S6 ScriptDialog 显示 UI 链载荷=0xf0102/0xf0101（e0209 ScriptDialog evt 域 0xf0102..0xf010f join·e0278⑤ Dialog 显示 UI 链点名）
+
+== 收束 ==
+S1–S6 断言 130 项全 PASS。ac090(0x17)/ac0d0(0x18) 注册包装 callers 簇＝28 站→16 宿主全归属，
+15 宿主按名建帧名串全定谳：OptionsConfirmDialog/QuickReplayConfirmDialog/QuickReplayDialog/
+BattleNetConnectDialog/CustomFilterDialog/HelpDialog/IconSelectDialog/ClanInviteDialog/
+TeamInviteDialog/ScheduledGame/PatchDialog/AllianceDialog/GameResultDialog/SuspendDialog/
+UnresponsiveDialog＋ScriptDialog 显示 UI 链（无名键·e0278⑤ 域窗）。
