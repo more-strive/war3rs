@@ -24,3 +24,13 @@
 - 默认 `D:\Temp` 写临时地图失败。重跑时将临时目录切至仓库 `.local` 下的一次性目录并清理。`render_terrain_cliff_band` 7/8，三图几何与绘制计划哈希通过。Booty Bay 入口几何哈希一致，断言仍期待 `presented=no`，实际为 `body-draws=2413 shadow-presented=no`。
 - `render_terrain_geoset_e0300` 7/8，三图声明输入均实跑，alpha test 用例通过。覆盖层合帧断言仍失败，符合上一轮既有记录（像素 `[147,188,48,255]` 对预期 `[0,0,0,64]`）。
 - 全量未跑（多窗口令）。本轮未启动或附加 `War3.exe`，未做原版运行期输出对照，用户报告位置的像素差异仍待复验。
+## 用户报障追记（2026-12-18 晚·TERRAIN-CLIFF-DECOR 诊断；零码零 job 零 War3.exe 零视觉判读实现推导）
+
+用户两帧产品截图（帧1＝地面散格枝干纹＋红箭头两处；帧2＝原版对照帧）落实本档已登记缺口的**在图表现**。新取证定谳（零桥 capstone＋语料统计，工作件 .local/cmdbar3-icon-w/ 不入仓）：
+
+1. **DotA 特殊格主体＝平地装饰格，非崖跨格。** 全图 16384 格跑产品 `special_cell`（与产品 `special2312` 吻合＝ramp 臂 79＋层差臂 2233）后按臂归因：层差真值格 2418 中 **2352 格四角 h14 全等（纯平地）**、仅 66 格有真实落差。`byte10` 低 nibble（证据档语义「层号」）在 DotA 取值 {8..14}——非 WC3 合法崖层域 {0..7}——按 16×16 区域块呈 9/10/11 区域片状分布，随区域边界变化＝**地图作者用平地「假崖层」画藤蔓/枝干地面装饰**（WC3 制图惯技法）。
+2. **装载直存 byte 级复验。** `FUN_6f743820`（w3e 角→0x1c 记录）全尸 capstone：short_a&0x3fff→rec0、short_b<<18→rec+4、bit14→+0xc|0x80、flag_byte 低 nibble 位域并入 rec+8、bit4/5/6/7→+0xc|{2,4,0x10,0x40}、**byte9→+9、byte10→+0xa 逐字节直存**——「直存」声明 byte 级成立，引擎谓词所见＝产品所见，特殊格集合两版同源。
+3. **装饰纹理源**＝九 tile 表（Terrain.slk 生效行）：Cdrt/Cdrd/Cvin/Cgrs/Clvg＝Felwood 四＋1、Zbks/Zvin＝Ruins、Ndrd＝Northrend、Arck＝Ashenvale；`Cvin`(Felwood_Vines) 80 角、`Zvin`(Ruins_GrassDark) 2439 角。枝干纹＝崖带模型侧面/眉贴图（Felwood 崖＝垂根泥崖）。
+4. **机制链**：装饰格被 `FUN_6f72d060` 判特殊→块级索引与逐格 run（`FUN_6f729b80` @0x6f729c04 调谓词、jne 跳格——本窗 capstone 复验）双双跳过→由 cliff 带模型接手呈现。原版该处＝大面积连续受光枝干形；产品该处经本 band 呈现，受本档已登记缺口影响＝**碎裂/死暗**（帧1 箭头格＝碎裂；大面积暗块＝无光照主体面）。
+
+**移交排队（cliff 带域窗按序取，静态可闭项在前）**＝①主体光照接线（消费 FUN_6f7370a0→FUN_6f73a830→`FUN_6f0cc650(8, 块球心)`→FUN_6f736c20 带法线链；产品 `terrain_geoset_gpu` 着色器现仅位置+UV）②放置/朝向连续性逐点对拍（`FUN_6f715ff0`→`FUN_6f713700` 拼名→`FUN_6f742080`/`FUN_6f73e130` 链在真图装饰簇上 emu 对拍——须守内存护栏：分段单实例＋独立输出＋跑前查 commit 余量）③块掩码投影接线（`FUN_6f737500`，现仅审计）④pending957 边界归因。本追记＝纯诊断登记，零行为码。
