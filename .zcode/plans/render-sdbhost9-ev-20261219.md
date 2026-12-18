@@ -56,3 +56,10 @@
 
 ## 未决项（沿留移交·第 213 轮起按需域窗）
 ① 新登记＝0f6ee6b0（S3 回调 callee）＋0f6ea310/0f6ea390（编排体中段 callee）＋编排体 A/B 全 SEQ 43×2（extent/sha/站表已钉）；② B2（menu 域窗·承原样）；③ 死码候选七件（归他机）＋承原样长列。
+
+
+---
+
+# 对账注记（第二道 B-1 续跑令消化·零行为）
+
+本令所指 R212 面已于本会话落库推远＝提交 490f2db86（RENDER-SDBHOST9-EV 续棒＝render 台账 R212＝R211 沿留①③闭合·含①三件 own-body 0f6ff190/0f6ff140 字节恒等双副本＋0x6f70a380 条件回调薄壳＋③ 0x6f9316f8 __ehhandler handler 形判读＝勘正候选③④＋余力② B1a [-4] 残值读形带界闭合·探针 29/29 PASS 双跑同哈希 ae3cc870…8aa72）。机械核符三件：①`git log --all -- probe_render_sdbhost12_ev.py` 命中 490f2db86；②盘面 probe/summary 与 origin/main blob 逐字节一致＋探针 --check SAME；③origin/main 台账真身末节现读＝R212（本窗节·含沿留移交行与检索锚句）。调度快照「停滞未见落库」＝刷新撞落库/push 前的陈旧快照（本窗 .local/render-sdbhost12-ev/ ?? 件＝按纪律不入仓的工作转储·非未落库稿）。**停发判据＝origin/main 台账末节轮号 ≥ R212 即本世系（RENDER-SDBHOST9-EV·谱 a6d8bb207→490f2db86）已终·勿再派本面**；下一棒（第 213 轮起）按 R212 节沿留移交行查库后派新窗。本注记笔仅任务记录一件·零共享档触碰。
