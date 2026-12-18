@@ -1,0 +1,367 @@
+STORM-590-EV＝Ordinal_590 返回值语义全谱（storm 线纯取证窗 2026-12-17/18·render 台账 R154 沿留③ 现取·E-0221 域窗增补）
+S0＝三哈希门全过：War3.exe 487622df…e0f2／Game.dll e04d1716…0c3a／Storm.dll f8f519cf…63eb（与 E-0058/E-0221/EV11 既钉同值）
+S1＝导入/导出链复验（EV11 §③ 同值零漂移）＋三模块全通道普查：
+  Storm.dll 导出 #590→RVA 0x3aad0（=0x1503aad0）；Game.dll Storm 导入 #590→IAT 0x6f94e6c0；thunk 0x6f120694 字节 ff25c0e6946f；War3.exe Storm 导入 #590→IAT 0x45c430（image base 0x400000）；jmp 桩 0x456d5a 字节 ff2530c44500（War3.exe 走桩呼）。
+  Game.dll：E8→thunk 恰 301（=E-0149「全库 301 哈希用户」通道对合）·E9=0·imm32 绝对引用=0·FF15 直呼=0·FF25=1（thunk 自身字节）。War3.exe：E8→stub 恰 24·E9=0·FF15=0·FF25=1（桩自身）·IAT VA 全文件绝对引用恰 1（文件偏移 0x5615c＝导入表项自身）。Storm.dll：E8→导出恰四站·E9=0·F590/CORE imm32=0（EV11 复钉）；核 rel32 唯一站 0x1503ab37（EV11 复钉）。
+S2＝返回值载体闭形（本窗新钉）：核尾 0x1503bc6b `mov eax,edi`＝返回值＝c 车（EV11 CORE_TABLE 复钉）；Storm!590 core-call 后尾段（0x1503ab3c..0x1503ab4b）机械零 eax 写（仅 cookie 装载/pop/xor/安全检查/栈复位）；__security_check_cookie 0x1503eee8 全形 `cmp ecx,[0x15049700]/jne/repz ret/jmp 0x1503ed11` 零 eax 写，正常返回路径 eax 原样穿检；jne 支 0x1503ed11＝gs 报告路径首窗 `push ebp/…/push 0x17/call 0x1503fdc4/push 2`（不构成正常返回）。⇒ 返回值＝eax 单值、无状态编码。
+  体级单出口机械证明：0x1503aad0..0x1503ab4d 线性解码 ret 恰 1（0x1503ab4b ret 4）；全部 jcc/jmp 目标集 = {0x1503ab00,0x1503ab18,0x1503ab1e,0x1503ab29,0x1503ab2a}（拷贝循环内/截停/空串路径）全汇于 push 0(c_init)→call 0x1503ba80 无条件单一路径＝无失败出口。NULL 参无门：0x1503aaea `movzx eax,[edx]` 读在 0x1503aaf3 测前＝空指针无检查（运行期崩溃行为归 TR-HARNESS 照录）。
+S3＝Storm.dll 内部四站（EV11 §④ 站址复钉；消费窗类标为本窗新档）：
+  0x15024e0c E8→0x1503aad0（导出面） tag=PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+  0x15025878 E8→0x1503aad0（导出面） tag=BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+  0x1503a15c E8→0x1503aad0（导出面） tag=CARRIER_ONLY ev=[CARRIER,CALL] stop=call
+  0x1503e6af E8→0x1503aad0（导出面） tag=BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+  勘正（E-0221 增补④ prose 机器翻面·旧文不动）：四站 E8 目标全＝导出 0x1503aad0（byte 钉 s3:target-*），核 rel32 唯一站 0x1503ab37∈Storm!590 体（s1:core-caller-one）——Storm.dll 内部调用全走导出路径＝c_init 恒 0，「核 c_init 槽取 caller 侧值＝Storm 内部用法地址/值相关（导出面无涉）」读法不成立（[核 ebp+8] 槽 = push 0 隐藏第三参，与导出路径同）。
+S4＝Game.dll 调用面返回值消费谱（301 站逐站类标；站表随后）：
+  主类标分布（首消费事件序）＝RET_CARRIER=1·BUCKET=96·CMP_HASH=2·FACTORY=1·STORE=1·PUSH_ARG=194·CARRIER_ONLY=4·NO_TOUCH=2
+  零哈希→0 门站：301 站窗口内无 `test <哈希>,<哈希>`／`cmp <哈希>,0` 形（0 处）＝零站按状态码消费返回值。
+  Game.dll：站后 48B 窗含 push 0xad7（stpl.h 行 0xad7 释放舞步）=119 站·含 push 0x6f9518fc（tag）=106 站。
+  War3.exe：站后 48B 窗含 push 0xad7（stpl.h 行 0xad7 释放舞步）=13 站·含 push 0x0045ceb8（tag）=13 站。
+  Storm.dll：站后 48B 窗含 push 0xad7（stpl.h 行 0xad7 释放舞步）=1 站·含 push 0x150438f8（tag）=1 站。
+  既档 join 钉（首 3 条指令 byte+文本对拍）：
+    0x6f332a98 E-0134 §⑤ FUN_6f332a80 查询 → tag=BUCKET（既档对拍过）
+    0x6f775f9d e0302 R141 事实88 句柄登记体 0x6f775f90 → tag=PUSH_ARG（既档对拍过）
+    0x6f7769cc e0302 R150 CONT-c 死码候选 0x6f7769c0 → tag=PUSH_ARG（既档对拍过）
+    0x6f07c31d e0325 R379③ FUN_6f07c2b0 工厂键参 → tag=FACTORY（既档对拍过）
+    0x6f07a93a E-0221 事实⑤ FUN_6f07a930 站1 → tag=BUCKET（既档对拍过）
+    0x6f07a9b7 E-0221 事实⑤ FUN_6f07a930 站2（哈希级走查） → tag=CMP_HASH（既档对拍过）
+    0x6f07aa2b E-0221 事实⑤ FUN_6f07a930 站3（派生表哈希级） → tag=CMP_HASH（既档对拍过）
+    0x6f17f2e8 E-0096 FUN_6f17f2d0 字体缓存键查 → tag=BUCKET（既档对拍过）
+    0x6f078f65 E-0168 FUN_6f078ea0 scope 表1 → tag=BUCKET（既档对拍过）
+    0x6f0790b5 E-0168 FUN_6f078ea0 scope 表2 → tag=BUCKET（既档对拍过）
+  Game.dll 301 站逐站表（site tag ev=[ kinds ] stop）：
+    0x6f026fea PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f0289cc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f028c68 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f04973f PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f04a83b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f04ac3b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f04bb6c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f04bbfc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f04bcbc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f04bd23 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f04c0e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f04c168 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f04c1e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f051f7c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f052118 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f060d26 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f060ff1 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f066706 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f0667c9 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f067e0b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f067ebb PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f06a36c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f06a44c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f06af08 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f06af88 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f06b048 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f070db6 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f071d9c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f0736dc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f073968 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f0739e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f078cc2 BUCKET ev=[CARRIER,BUCKET,CMP_HASH] stop=ret
+    0x6f078e15 BUCKET ev=[CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f078f65 BUCKET ev=[CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f0790b5 BUCKET ev=[CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f07a93a BUCKET ev=[CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f07a9b7 CMP_HASH ev=[CMP_HASH] stop=jmp
+    0x6f07aa2b CMP_HASH ev=[CMP_HASH] stop=jmp
+    0x6f07c31d FACTORY ev=[CARRIER,FACTORY] stop=call
+    0x6f07c4be PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f07d72c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f07d7ec PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f07d88c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f07d93c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f07d9a3 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f07dcb8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f07dd38 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f07de38 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f07f6ac BUCKET ev=[CARRIER,BUCKET,CMP_HASH,PUSH_ARG,CALL] stop=call
+    0x6f083458 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f08779c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f087958 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f0895bc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f089778 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f090c18 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f090cd8 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f090d80 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f091cfc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f091dbc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f092068 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f0920e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f09ff6c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f0a01e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f0c7b3c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f0c7bfc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f0c7cbc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f0c80f8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f0c8178 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f0c81f8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f0e203b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f0e25f8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f128533 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f129778 STORE ev=[STORE] stop=ret
+    0x6f12af9c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f12b6bf BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f1434fc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1435bc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f143948 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f1439c8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f1698e8 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f169c4b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f16a7e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f16ebd5 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f170dbc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f170e7c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f171d68 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f171de8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f177183 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f178edc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f17942f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f17cc9b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f17d6cf BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f17dd87 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f17de67 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f17f18c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f17f2e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f17f928 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f189b4f PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f189b91 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f18a92c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f18a97c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f18b51f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f18b5af BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f18decc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f18e018 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f18e49b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f19429a CARRIER_ONLY ev=[CARRIER,CALL] stop=call
+    0x6f19479a CARRIER_ONLY ev=[CARRIER,CALL] stop=call
+    0x6f19485e CARRIER_ONLY ev=[CARRIER,CALL] stop=call
+    0x6f196c8a CARRIER_ONLY ev=[CARRIER,CALL] stop=call
+    0x6f1a08fc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1a0a58 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f1a0e17 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1a282b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1a2ed2 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1a3098 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f1a530b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1a53bb PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1a5f25 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1a6002 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f1a6078 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f1a60f8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f1b88e2 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1c6a69 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1c848f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f1c93dd PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1c96fd PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1c97ad PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1c988d PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1f8485 RET_CARRIER ev=[] stop=ret
+    0x6f1fbf32 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1fc032 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1fc122 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1fc212 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1fc312 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1fc442 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f1fc622 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f20df27 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f20e3b5 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f2146aa PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f215011 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f220a0c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f220acc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f220bd9 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f220ce9 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f220dc9 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f220ea9 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f220f89 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f221069 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f221239 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f222e48 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f222ec8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f222f6f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f2230cf BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f2231df BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f2232ef BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f2233ff BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f22350f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f2237bf BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f22c27a PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22c401 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22c78a PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22c8fe PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22ca7a PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22cbee PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22cd5b PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22cec4 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22cfd1 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f22d1b4 PUSH_ARG ev=[PUSH_ARG,CALL] stop=call
+    0x6f26ae1c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f26b828 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f26c505 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f2c65fc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f2df058 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f32222d PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f32a35d PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f32a3e1 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f32ae6b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f32af1b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f32afab PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f32b02b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f32b097 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f32f8ff PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f330b9c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f330c5c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f330d1c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f330dfc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f330eec PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f332a98 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f332b18 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f332b98 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f332c18 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f332c98 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f332d18 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f332d98 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f332e58 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f332f78 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f335537 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f339786 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f35113c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f354a78 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6c66d0 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6cb89a PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6cbdf1 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6cbeed PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6cc1df PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6cc2b2 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6ce32e PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6d07a4 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6dc7ec PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6dc8ac PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6dc96c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6dca2c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6dcaec PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6dcbdc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6dcc9c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6de7e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6de868 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6de8e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6de968 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6de9e8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6deab8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6deb38 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6f2c2c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6f2cec PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f6f30d8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f6f3158 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f702a49 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f70a1c1 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f713b8b PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f731f4c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f73204c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f732d98 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f732e68 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f73cabf PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7486da PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f748fbc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f749148 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f75815c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f759bf8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f762b84 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f762d54 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f76335a PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f763476 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f76961c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7696dc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f76979c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f76985c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f76991c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7699dc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f769a9c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f76a328 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f76a3a8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f76a428 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f76a4a8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f76a528 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f76a5a8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f76a628 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f775f9d PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7769cc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f776b28 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f778d4a PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f77930c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f77953f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f7daf16 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7deb0d PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7dec02 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7dfca6 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7e2de8 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7e454d PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7e4c8c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7e4d0c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7e4d9c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7e4e3c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7e56f8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f7e5778 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f7e583f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f7e888f PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7e892d PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7eaf9c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7ec388 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7ec426 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7ee5bf PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7ee688 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7eeeae PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7eef7a PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7ef8ec PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7ef93c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7efbcf BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f7efc5f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f7efcef BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f7f160c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7f17ec PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7f1ae8 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7f1b3e PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7f1b7c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7f85e1 NO_TOUCH ev=[] stop=jmp
+    0x6f7f85eb PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x6f7fae2f BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x6f7fba4a NO_TOUCH ev=[] stop=jmp
+    0x6f7fba54 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+S5＝War3.exe 调用面返回值消费谱（stub 0x456d5a→jmp [0x45c430]；24 站逐站表随后）：
+  主类标分布＝BUCKET=9·PUSH_ARG=15
+  War3.exe 24 站逐站表：
+    0x0040b1cc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x0040b358 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x0040e61f PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x0040f6db PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x0040fadb PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x00410a0c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x00410a9c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x00410b5c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x00410bc3 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x00410f88 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x00411008 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x00411088 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x00446fbc PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x0044707c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x004474a8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x00447528 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x0044dc55 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x0044fe8c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x0044ff4c PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x00450e38 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x00450eb8 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+    0x00455548 PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x004558ab PUSH_ARG ev=[CARRIER,PUSH_ARG,CALL] stop=call
+    0x00456468 BUCKET ev=[CARRIER,CARRIER,BUCKET,CMP_HASH,CALL] stop=call
+S6＝结论（返回值语义谱）：
+  ① 返回值定谳：Storm!590（Ordinal_590）返回值＝eax＝normalize 后名串（a-z→大写＋'/'→'\'＋0x3ff 截停＋首 NUL 截停；EV11 §①既档）的 Jenkins-lookup2 变体 c 车值；载体链＝核尾 mov eax,edi→Storm!590 尾段零 eax 触碰→security check 零 eax 写→ret 4；体级单出口无失败分支（s2 双机械证明）＝纯函数返回哈希值，无状态/错误编码面。
+  ② 调用面全谱＝三模块 329 站（Game.dll 301 经 thunk 0x6f120694／War3.exe 24 经 stub 0x456d5a／Storm.dll 内部 4 直呼导出）＝E8 唯一引用通道（E9/FF15/imm32 全零；FF25/绝对引用仅桩与导入表自身）＝普查面闭。逐站消费类标＝全部按哈希值消费（桶索引/键存储/纯哈希比较/转发参数/工厂键参/宿主返回六类），零站按状态码消费（s4 零门机械证明）。
+  ③ 消费类谱系（含既档 join；Game.dll 301 站分布＝BUCKET 96／PUSH_ARG 194／CMP_HASH 2／STORE 1／FACTORY 1／RET_CARRIER 1／CARRIER_ONLY 4／NO_TOUCH 2；War3.exe 24 站＝BUCKET 9／PUSH_ARG 15）：桶索引类＝and 哈希&[宿主+0x24]（对象掩码域）或全局掩码含 -1 惰性门（FUN_6f07a930 站1/E-0221 事实⑤）；键存储类＝record {+0/+8}=hash（0x6f775f9d 句柄登记体 e0302 R141、Storm 0x15024e0c、War3.exe 记录建族——同模板跨三模块）；纯哈希比较类＝FUN_6f07a930 站2/3 走查无串复核＝哈希级折叠（E-0221 事实⑤机械对拍）；转发参数类＝hash 作 insert/槽分配 callee 首参（194 站＝Game.dll 最大消费族）；工厂键参类＝0x6f07c31d `mov ecx,eax→call 0x6f07a990`（e0325 R379③ 对拍）；宿主返回类＝0x6f1f8470 JASS StringHash 原生包装（e0328 L410 对拍）：0x6f0516f0 串转换→NULL/空串门→xor eax,eax 返 0→非空调 Storm!590→哈希直接作宿主返回值＝**JASS StringHash 空参返 0 与裸导出空串 bd49d10d 两层语义分野**（storm.rs::string_hash_storm_590 承裸导出面；JASS 门面归 E-0328 域窗消费注记）。
+  ③a 残类四态（站窗定性·深形归域窗按需）：直存直返微体 0x6f129750（站 0x6f129778：hash→[edi] 存储即返）；尾跳透传 2 站＝0x6f7f85d0 站 0x6f7f85e1／0x6f7fb970 站 0x6f7fba4a（站窗即 jmp，eax=哈希透传至跳目标）；CARRIER_ONLY 4 站＝0x6f194270/0x6f194770/0x6f194830/0x6f196c60（SEH 帧·0x6f19 装载域·窗内仅载存即转调）；Storm 0x1503a15c 同形态（ebx 载存后桶用·探索窗在档）。
+  ④ 跨模块 intern 模板三形：0xad7 释放舞步＋stpl.h tag＝Game.dll 0x6f9518fc／Storm.dll 0x150438f8／War3.exe 0x45ceb8 同构编译三份（站窗 push 形在档）。
+  ⑤ 勘正：E-0221 增补④「核 c_init 槽取 caller 侧值＝Storm 内部用法」machine 翻面（S3 勘正句）；EV11 ①②③转录/向量族面零触碰原样。
+  ⑥ 沿留移交＝①Game.dll 301 站宿主逐个业务名（E-ID 引用即闭于各消费者档；本窗只按站标类）＝按需②War3.exe 24 站宿主业务面（启动壳偏好/config 键空间）＝其域窗按需③0x6f0516f0 串转换体级＝按需④gs fail 路径 0x1503ed11 完整体＝按需⑤EV11 未决9/10（宿主体全形/运行期对拍）原样。
