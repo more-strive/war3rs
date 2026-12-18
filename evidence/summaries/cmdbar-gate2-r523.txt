@@ -1,0 +1,98 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 FUN_6f3f6780 own-body＝上下文惰取单例 getter ==
+[PASS] FUN_6f3f6780 条数 18（实 18）
+[PASS] 入口（push esi; mov esi,ecx） @0x6f3f6780
+[PASS] cmp [esi+0x54],0（惰取槽门） @0x6f3f6783
+[PASS] jne 已档支 @0x6f3f6787
+[PASS] mov ecx,[esi+0x34]（构造源槽） @0x6f3f6789
+[PASS] xor edx,edx @0x6f3f678c
+[PASS] 建档/查取体 FUN_6f68edf0（新 callee·own-body 沿留）
+[PASS] [esi+0x54]=eax（惰取槽写站） @0x6f3f6793
+[PASS] mov eax,[esi+0x54] @0x6f3f6796
+[PASS] test eax,eax @0x6f3f679a
+[PASS] je 零支 @0x6f3f679c
+[PASS] cmp [eax+0x2c],0（上下文有效门） @0x6f3f679e
+[PASS] je 零支 @0x6f3f67a2
+[PASS] add eax,0x18（+0x18 子域指针） @0x6f3f67a4
+[PASS] 有效支 ret @0x6f3f67a7
+[PASS] xor eax,eax（零支） @0x6f3f67a8
+[PASS] 零支 ret @0x6f3f67aa
+[PASS] FUN_6f3f6780 caller 谱恰 18 站（实 18）
+[PASS] 两站 ∈ getter 对 extent（R520 join）
+== S2 FUN_6f3df660 own-body＝乙形白名单门（双门互环另一半）==
+[PASS] FUN_6f3df660 条数 47（实 47）
+[PASS] 入口序言（esi=ecx·edi 保护） @0x6f3df660
+[PASS] mov eax,[esi]（vt） @0x6f3df667
+[PASS] call [vt+0x308]（对① id） @0x6f3df669
+[PASS] mov edi,[ebp+8]（arg1 类型 id） @0x6f3df66f
+[PASS] cmp edi,eax（对① 比对） @0x6f3df674
+[PASS] jne 次支（对① 不配） @0x6f3df678
+[PASS] call [vt+0x318]（对① 伴随比对槽） @0x6f3df67a
+[PASS] cmp eax,[0x6fa4a5d8]（.rdata 常量比对） @0x6f3df680
+[PASS] [0x6fa4a5d8]=0xd0142（0xd0xxx 订单/能力 id 域常量·.rdata 编译期值）
+[PASS] je 放行（常量等→返 0） @0x6f3df686
+[PASS] test byte [esi+0x20],0x80（位门） @0x6f3df688
+[PASS] jne 拒段（位置位→0xdd） @0x6f3df68c
+[PASS] 放行段头 pop edi @0x6f3df68e
+[PASS] xor eax,eax（放行返 0） @0x6f3df68f
+[PASS] 放行段 ret 4 @0x6f3df693
+[PASS] 次支 call [vt+0x318]（对③ id） @0x6f3df696
+[PASS] cmp edi,eax（对③ 比对） @0x6f3df69c
+[PASS] jne 对② 段 @0x6f3df69e
+[PASS] test byte [esi+0x20],0x80（次支位门） @0x6f3df6a0
+[PASS] je 拒段（位清零→0xdd·极性反转） @0x6f3df6a4
+[PASS] 次支放行 pop edi @0x6f3df6a6
+[PASS] xor eax,eax @0x6f3df6a7
+[PASS] 次支放行 ret 4 @0x6f3df6ab
+[PASS] call [vt+0x320]（对② id） @0x6f3df6b2
+[PASS] cmp edi,eax @0x6f3df6b8
+[PASS] je 放行（对② 直配） @0x6f3df6ba
+[PASS] call [vt+0x328]（对④ id） @0x6f3df6c0
+[PASS] cmp edi,eax @0x6f3df6c6
+[PASS] je 放行（对④ 直配） @0x6f3df6c8
+[PASS] 拒段头 pop edi @0x6f3df6ca
+[PASS] mov eax,0xdd（校验拒·e0264 十七 0xdd 域 join） @0x6f3df6cb
+[PASS] 拒段 ret 4 @0x6f3df6d2
+[PASS] FUN_6f3df660 caller 谱恰 3 站（实 ['0x6f3e079e', '0x6f3e07d9', '0x6f3e0eef']）
+[PASS] 站 0x6f3e0eef ∈ FUN_6f3e0e30 extent（e0264 十七②(d) 乙形链既档 join）
+[PASS] 另两站 ∈ 0x6f3e07xx 邻域（FUN_6f3e0b60 前置体·域窗沿留）
+== S3 FUN_6f3f6920 byte join（E-0310 Q2 既档＝对账核转零重证）==
+[PASS] FUN_6f3f6920 条数 37（本刀补机器读数·实 37）
+[PASS] 入口 10B（push ebp/mov ebp,esp/push esi/push edi/mov edi,[ebp+0xc]/mov esi,ecx） @0x6f3f6920
+[PASS] 尾站 ret 8 @0x6f3f6976（既档）
+[PASS] 尾垫 cc×7 后邻新序言（既档 CC×7 全符） @0x6f3f6979
+[PASS] FUN_6f4b9d70 包装站 0x6f4b9d79 → FUN_6f3f6920（R520 join 复钉）
+[PASS] e0264 增补十三站 0x6f5702fb → FUN_6f3f6920（既档站 byte join）
+[PASS] 包装参形 push [ecx+0x50]（R520＋e0264 增补十四 [ebx+0x50] 三读同族 join） @0x6f4b9d73
+== S4 勘正：0x6f3df6ed 真宿主＝FUN_6f3df6e0（R520 EV11 宿主归属勘误）==
+[PASS] 负证：0x6f3df6ed 不在 FUN_6f3df660 extent（R520 记法勘正·FUN_6f3df660 本体零回呼 FUN_6f3e0b60）
+[PASS] FUN_6f3df6e0 入口序言（sub esp,0x18·esi/edi 保护） @0x6f3df6e0
+[PASS] 0x6f3df6ed ∈ FUN_6f3df6e0 extent（真宿主·extent 区间包含最强判据）
+[PASS] FUN_6f3df6e0 条数 64（实 64）
+[PASS] push [ebp+8]（入闸参） @0x6f3df6e8
+[PASS] mov esi,ecx @0x6f3df6eb
+[PASS] 0x6f3df6ed E8 → FUN_6f3e0b60（入闸站·R520 所记站号正确·宿主名勘正）
+[PASS] mov edi,eax（入闸返值） @0x6f3df6f2
+[PASS] test edi,edi @0x6f3df6f4
+[PASS] jne 拒支（入闸非零=拒·R518 语义底座第二消费点） @0x6f3df6f6
+[PASS] call [vt+0x308]（对① id） @0x6f3df700
+[PASS] cmp [ebp+8],eax @0x6f3df706
+[PASS] push edi（0,0 双 push 前半·入闸零时 edi=0） @0x6f3df70f
+[PASS] call [vt+0x3dc]（应用对） @0x6f3df711
+[PASS] jne 拒支 @0x6f3df719
+[PASS] mov eax,[esi+0x30]（host 惰取·R470 族形） @0x6f3df71b
+[PASS] call FUN_6f038ae0（兜底·E-0264 增补八既档 join） @0x6f3df724
+[PASS] FUN_6f038ae0 兜底站目标复验
+[PASS] call [edx+0xb8]（host vt+0xb8 取点·R470 族形） @0x6f3df731
+[PASS] FUN_6f03b720 解析站（R470 族既档 join）
+[PASS] 拒支尾（pop edi/esi·mov esp,ebp/pop ebp/ret 4） @0x6f3df781
+[PASS] 尾站 ret 4 @0x6f3df786
+[PASS] 尾垫 cc×3（extent 真界）
+== S5 三体链环（真形重述）==
+[PASS] 环边① FUN_6f3e0e30 内站 0x6f3e0eef → FUN_6f3df660（e0264 十七②(d) 乙形链既档 join）
+[PASS] 环边② FUN_6f3e0b60 尾段站 0x6f3e0c1f → FUN_6f3e0e30（R520 既钉复验）
+[PASS] 环边③ FUN_6f3df6e0 内站 0x6f3df6ed → FUN_6f3e0b60（真宿主 FUN_6f3df6e0·非 FUN_6f3df660）
+[PASS] FUN_6f3e0b60 caller 表含 0x6f3df6ed 且其宿主非 FUN_6f3df660（互环叙事勘正＝三体链环由 FUN_6f3df6e0 闭边）
+
+SUMMARY PASS=90 FAIL=0 TOTAL=90
+CMDBAR-GATE2-R523 零桥 capstone 探针（R520 沿留①⑦首录＋③ E-0310 既档核转＋0x6f3df6ed 宿主勘正）
