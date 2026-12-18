@@ -1,0 +1,38 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 FUN_6f41bd50 第三转发壳 own-body 首录 ==
+[PASS] 入口（push ebp; mov ebp,esp; sub esp,8） @0x6f41bd50
+[PASS] 终端 ret 0x38 @0x6f41bd99
+[PASS] 线性条数 29（实 29）
+[PASS] mov esi,[ebp+8]（栈首参对象） @0x6f41bd5a
+[PASS] mov [ebp-8],eax（[esi]→栈对低） @0x6f41bd68
+[PASS] mov [ebp-4],eax（[esi+4]→栈对高） @0x6f41bd74
+[PASS] lea eax,[ebp-8]（栈对地址） @0x6f41bd77
+[PASS] push [ebp+0xc]（原参重推首站） @0x6f41bd8c
+[PASS] push eax（栈对地址末推） @0x6f41bd8f
+[PASS] 转发 call @0x6f41bd90
+[PASS] 转发目标 FUN_6f3dc4d0（发射核·e0264 增补十五②既档）
+[PASS] E8 恰 9 站全落能力域（实 ['0x6f3e7e92', '0x6f3ed710', '0x6f3ed7e1', '0x6f3ed8cd', '0x6f40c79e', '0x6f4a13c3', '0x6f528db0', '0x6f54c50a', '0x6f61313d']）
+== S2 FUN_6f545390 槽选择器 own-body 首录 ==
+[PASS] 入口（push esi; mov esi,ecx） @0x6f545390
+[PASS] 终端 bare ret（栈中立＝13 push 信封穿体透传） @0x6f5453b5
+[PASS] 线性条数 15（实 15）
+[PASS] mov eax,[esi+0x30]（host 槽） @0x6f545393
+[PASS] 惰取 call @0x6f54539a
+[PASS] 惰取 fallback FUN_6f038ae0（泵族同款）
+[PASS] mov ecx,[esi+0x18c] @0x6f54539f
+[PASS] cmp [eax+0x30],ecx（短 disp8 形） @0x6f5453a5
+[PASS] 等支 mov eax,[esi+0x190] @0x6f5453aa
+[PASS] E8 恰 2 站（实 ['0x6f528da7', '0x6f54b58e']）
+== S3 族谱 join（e0264 增补十五①②既档字节验）==
+[PASS] 发射核 FUN_6f3dc4d0 入口（e0264② extent 起点验） @0x6f3dc4d0
+[PASS] 发射核终端 ret 0x38（extent 端验） @0x6f3dc68e
+[PASS] 转发壳① FUN_6f3dc6a0 入口（e0264① 既档验） @0x6f3dc6a0
+[PASS] 壳①终端 ret 0x30 @0x6f3dc6f6
+[PASS] R470 两施加站复钉（0x6f4a13c3/0x6f528db0→第三壳）
+== S4 R469 沿留② 对账核转 byte 复核（EV56② 既档引用）==
+[PASS] bit3 唯一 imm 形写站 or dword [esi+0xc],8（EV56② 普查恰 1 站） @0x6f0a3c90
+[PASS] CScrollFrame 专用 ctor 入口（bit3 唯一宿主） @0x6f0a3c20
+[PASS] 选择器不等支 mov eax,ecx（返 [esi+0x18c]） @0x6f5453b2
+
+SUMMARY PASS=31 FAIL=0 TOTAL=31
+CMDBAR-APPLIER-R474 零桥 capstone 探针（R474·施加/预备核＋R469②核转）
