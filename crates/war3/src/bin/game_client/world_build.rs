@@ -1174,13 +1174,15 @@ mod tests {
                     .ends_with("uitile-inventorycover.blp")
             })
         };
-        // 开局选集＝本地槽能量圈（E-0328 初始选择；可选旗供给 2026-12-18 落
-        // 创建漏斗后 `SelectUnit` 过门，main 一清一加入表并投影）。空选遮盖
-        // 断言改用显式清空快照（引擎空点清选的等价输入，非引擎运行态断言）。
+        // 开局选集＝本地槽能量圈（E-0328 初始选择；可选旗创建期供给＝产品
+        // 缺省承载〔R525 落码·E-0278 R529 定谳④勘正后重述＝引擎创建链尾站
+        // no-op·真供给沿留⑤〕，`SelectUnit` 过门，main 一清一加入表并投影）。
+        // 空选遮盖断言改用显式清空快照（引擎空点清选的等价输入，非引擎运行
+        // 态断言）。
         assert_eq!(
             snapshot.selection.len(),
             1,
-            "DotA opening selection＝本地槽能量圈（创建链可选旗供给）"
+            "DotA opening selection＝本地槽能量圈（可选旗创建期供给）"
         );
         assert!(snapshot.selection_from_script, "开局选集来自脚本选表");
         let mut empty_snapshot = snapshot.clone();

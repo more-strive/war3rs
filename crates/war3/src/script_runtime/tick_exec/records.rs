@@ -159,15 +159,19 @@ pub struct UnitRecord {
     /// case0 HERO 排除位=bit30——job e0269f 体级；缺省 0，写方=objdb
     /// 集成沿留 U-D1+运行期族）。
     pub flags_5c: u32,
-    /// `byte[unit+0x20]` 首字段旗标域（E-0328 §2.1 读方＋E-0278 12-17
-    /// 第四刀写方）：bit1=可选旗——`SelectUnit` 加选门读位〔e0328 §2.1〕＝
-    /// `FUN_6f6608c0` flag≠0 支 `or [esi+0x20],2` @0x6f6608ee 写位〔第四刀
-    /// 逐句复核＝与加选门同一基类字段〕；bit0=IsUnitHidden〔E-0264/E-0259
-    /// 既档读方，写方沿留〕。**创建链置位**＝`FUN_6f65a140→FUN_6f88e130`
-    /// 尾段 `push 1; call FUN_6f6608c0(unit,1)`（站 0x6f88e1e0/e2；门
-    /// `[unit+0x5c]&4==0`、`&0x100==0`）＝产品创建漏斗供给（2026-12-18
-    /// 用户裁定方向 1 落码）。旧承载 `class_bits_248 & 2`＝非同域站位
-    /// （+0x248 分类位域）——本字段承接后 `class_bits_248` 回归纯分类域。
+    /// `byte[unit+0x20]` 首字段旗标域（E-0328 §2.1 读方＋E-0278 R529 定谳③
+    /// 写方）：bit1=可选旗——`SelectUnit` 加选门读位〔e0328 §2.1；R529 定谳③
+    /// 机器复钉 `test byte ptr [esi+0x20],2` @0x6f1f3d6e〕；写方＝
+    /// `SetSelectable` `FUN_6f67a8c0`（CUnit vt slot40 直写 [esi+0x20] bit1·
+    /// E8/E9=0 纯虚槽·R529 定谳③既档）；bit0=IsUnitHidden〔E-0264/E-0259
+    /// 既档读方，写方沿留〕。**创建期供给**＝产品显式缺省（`create_unit_world`；
+    /// R525 落码·R529 定谳④勘正后重述＝引擎创建链尾站 `FUN_6f6608c0(unit,1)`
+    /// 走订单记录链为 no-op 零写站、引擎创建链不置可选旗；真供给＝R529 沿留⑤
+    /// 未取证，供给源换装归其取证窗）。注意 `FUN_6f6608c0` 写站
+    /// `or [esi+0x20],2` @0x6f6608ee 基址＝订单记录（CAbility 族实例·R529
+    /// 定谳①②c），与本字段无机器 join（见 [`UnitRecord::ability_flags_20`]）。
+    /// 旧承载 `class_bits_248 & 2`＝非同域站位（+0x248 分类位域）——本字段
+    /// 承接后 `class_bits_248` 回归纯分类域。
     pub flags_20: u32,
     /// [unit+0x248] 分类位掩码（E-0269f：IsUnitType 分类组 case
     /// 9/10/14..20=表 0x6f966448 映射位测——9 项 dump 在档；缺省 0）。
@@ -185,11 +189,18 @@ pub struct UnitRecord {
     /// 物品栏能力（E-0309 I2：`[CUnit+0x1f8]`＝'AInv' 快表槽的产品面；`None`＝
     /// 无库存——写方=objdb 集成沿留 U-D1，宿主/测试显式挂接）。
     pub inventory: Option<crate::world_runtime::item::inventory::AbilityInventory>,
-    /// 能力成员旗域 `[能力+0x20]`（E-0278 增补（JGAP-EV）Q6＋JGAP-Q5-W 消费窗
-    /// 补录：FUN_6f6608c0 选区掩码走查写站——flag≠0 支 `or 2`＋vt+0xc8、
-    /// flag=0 支 `and ~2`＋vt+0xc4；键=abilityId fourCC（能力链成员的产品
-    /// 键），缺省无行=0。`[能力+0x3c]` 门与 `[+0x24/+0x28]` 子掩码对=深体域
-    /// 沿留：缺省 0=门通过、子链零成员）。
+    /// 能力订单记录旗域 `[订单记录+0x20]`（E-0278 R529 定谳①承载域定谳＝
+    /// 勘正笔）：写站 `or dword ptr [esi+0x20],2` @0x6f6608ee（字节
+    /// `83 4e 20 02`）／flag=0 支 `and ~2` @0x6f660936，基址 esi＝
+    /// `FUN_6f044150` 返回＝[脚本体+0x54]＝订单记录＝CAbility 族实例
+    /// （RTTI `.?AVCAbilityMove@@`＝e0250 事实J join）；链关＝条目掩码对
+    /// `[脚本体+0x1dc]&[+0x1e0]`、条目自身 {+0x24,+0x28} 兼下一句柄对；
+    /// vt+0xc8/c4 通知＝沿留；bit1 语义名＝沿留未定名（bit3 已档 e0250
+    /// 事实A）。产品键控表（键=abilityId fourCC）＝条目域方向正确的产品
+    /// 简化承载（引擎真值=逐订单记录实例字段）；旧「选区掩码走查」命名源
+    /// ＝selection 误读链（R529 定谳②勘正·非单位可选旗域，与
+    /// [`UnitRecord::flags_20`] 无机器 join）。缺省无行=0；`[订单记录+0x3c]`
+    /// 门＝深体域沿留（缺省 0=门通过）。
     pub ability_flags_20: BTreeMap<i32, u32>,
     /// `CreateBlightedGoldmine`（FUN_6f1dd900，e0253 §3 消费注记四 C-GM-7/8）同次
     /// 创建的两体配对——仅闹鬼金矿 `'ugol'` 行有值：值＝隐藏的中立被动基座

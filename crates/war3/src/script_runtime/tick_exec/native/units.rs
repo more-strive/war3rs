@@ -37,7 +37,9 @@ pub mod guard_bits {
     pub const FLAGS_5C_RECYCLE_MARK: u32 = 0x4;
     /// `[unit+0x248]` bit4＝SUMMONED（e0327 D4 位域互证；置位→招募门不过）。
     pub const CLASS_248_SUMMONED: u32 = 0x4;
-    /// `[能力+0x20]` bit1＝选旗（FUN_6f6608c0 走查写站；emu E8 置旗支写后=2）。
+    /// `[订单记录+0x20]` bit1（FUN_6f6608c0 走查写站 @0x6f6608ee·E-0278 R529
+    /// 定谳①＝订单记录＝CAbility 族实例域·bit1 语义名沿留未定名，非单位
+    /// 可选旗域）；emu E8 置旗支写后=2。
     pub const ABILITY_FLAG20_SELECT: u32 = 0x2;
     /// 中立玩家槽 0xc（FUN_6f88e130 owner 门 `cmp eax,0xc`）。
     pub const NEUTRAL_SLOT: i32 = 0xc;
@@ -139,15 +141,17 @@ pub struct GuardRegistrationRecord {
     pub second_head: Option<i32>,
 }
 
-/// FUN_6f6608c0 选区掩码走查站登记面（vt+0xc4/0xc8 通知槽深体＝沿留）。
+/// FUN_6f6608c0 能力订单记录旗走查站登记面（E-0278 R529 定谳①域勘正＝
+/// 订单记录＝CAbility 族实例域；vt+0xc4/0xc8 通知槽深体＝沿留）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuardFlagsWalkRecord {
     pub unit: i32,
-    /// true＝flag≠0 支（`or 2`＋vt+0xc8；emu E8 写后旗=2）；false＝flag=0
-    /// 支（`and ~2`＋vt+0xc4——JGAP-Q5-W 补录）。
+    /// true＝flag≠0 支（`or [订单记录+0x20],2` @0x6f6608ee＋vt+0xc8；emu E8
+    /// 写后旗=2）；false＝flag=0 支（`and ~2` @0x6f660936＋vt+0xc4——
+    /// JGAP-Q5-W 补录）。
     pub set: bool,
     /// 走查成员序（产品＝abilities 键序；引擎链序未证＝逐成员独立写站
-    /// 集合语义序无关）。`[能力+0x3c]` 门深体域沿留（缺省 0=全通过）。
+    /// 集合语义序无关）。`[订单记录+0x3c]` 门深体域沿留（缺省 0=全通过）。
     pub members: Vec<i32>,
 }
 

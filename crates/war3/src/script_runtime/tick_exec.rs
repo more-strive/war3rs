@@ -722,7 +722,8 @@ pub struct TickExecCore {
     /// FUN_6f893810 guard 注册站登记面（FUN_6f89ea30/6f8aa520 深体沿留＝
     /// 门命中面承载；emu E9a/E9b 对拍）。
     pub(crate) guard_registrations: Vec<native::units::GuardRegistrationRecord>,
-    /// FUN_6f6608c0 选区掩码走查站登记面（vt+0xc4/0xc8 通知槽深体沿留）。
+    /// FUN_6f6608c0 能力订单记录旗走查站登记面（E-0278 R529 定谳①域勘正＝
+    /// 订单记录域；vt+0xc4/0xc8 通知槽深体沿留）。
     pub(crate) guard_flags_walks: Vec<native::units::GuardFlagsWalkRecord>,
     /// FUN_6f88e130 guard 刷新/中立招募站登记面（FUN_6f88ca30/6f88cb10/
     /// 6f898560/6f635580 深体沿留＝门序与站命中面承载）。

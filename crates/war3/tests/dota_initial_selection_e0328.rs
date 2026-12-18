@@ -38,15 +38,16 @@
 //! - 选择请求：只有本地槽（1）的同步选表被触碰，`Realize` 与刷新各 2 次＝一次
 //!   `ClearSelection` 加一次 `SelectUnit`；其余 9 个槽零触碰；走时窗内不变。
 //!
-//! # 已闭合产品缺口（2026-12-18 创建链可选旗供给）
+//! # 已闭合产品缺口（2026-12-18 创建期可选旗供给·R529 勘正重述）
 //!
 //! - **缺口 C（选集为空，已闭合）**：`SelectUnit(能量圈,true)` 曾被可选旗门
-//!   拒绝（产品无可选旗运行期供给）。E-0278 12-17 第四刀闭合写方与极性
-//!   （`SetSelectable`/`FUN_6f6608c0`＝`byte[unit+0x20]` bit1，同字节
-//!   bit0＝`IsUnitHidden`〔E-0264/E-0259〕），2026-12-18 用户裁定方向 1
-//!   落产品创建漏斗（`create_unit_world`：`FUN_6f88e130` 尾段
-//!   `push 1; call FUN_6f6608c0(unit,1)`，门 `[+0x5c]&4/0x100`；承载域＝
-//!   `UnitRecord::flags_20` bit1，旧 `class_bits_248` 站位退役）。验收位
+//!   拒绝（产品无可选旗运行期供给）。E-0278 R529 定谳③闭合单位域读方与
+//!   写方（`SetSelectable`/`FUN_6f67a8c0`＝`byte[unit+0x20]` bit1 单位域；
+//!   加选门 `test byte ptr [esi+0x20],2` @0x6f1f3d6e；同字节 bit0＝
+//!   `IsUnitHidden`〔E-0264/E-0259〕），2026-12-18 用户裁定方向 1 落产品
+//!   创建期供给（`create_unit_world` 产品缺省置位；承载域＝
+//!   `UnitRecord::flags_20` bit1，旧 `class_bits_248` 站位退役；R529 定谳④
+//!   ＝引擎创建链不置可选旗，本供给为产品显式缺省非引擎等价）。验收位
 //!   `dota_local_slot_selection_is_own_ncop_circle` 去除 `#[ignore]` 翻面。
 //!
 //! # 边界

@@ -7,8 +7,9 @@ use super::*;
 
 impl TickExecCore {
     /// `FUN_6f892d20` 三体串接（thiscall ecx=unit；§Q6 直录）：guard 注册
-    /// （FUN_6f893810）→选区掩码走查 flag=0（FUN_6f6608c0 清旗支）→尾跳
-    /// guard 刷新（FUN_6f88e130）。
+    /// （FUN_6f893810）→能力订单记录旗走查 flag=0（FUN_6f6608c0 清旗支·
+    /// E-0278 R529 定谳①域勘正＝订单记录域非单位可选旗域）→尾跳 guard
+    /// 刷新（FUN_6f88e130）。
     pub(crate) fn recycle_guard_position_6f892d20(&mut self, unit: i32) {
         self.guard_register_6f893810(unit);
         self.guard_flags_walk_6f6608c0(unit, false);
@@ -55,10 +56,16 @@ impl TickExecCore {
         });
     }
 
-    /// `FUN_6f6608c0` 选区掩码走查面（ecx=unit；栈参 flag；ret 4；§Q6＋本窗
-    /// 补录直录）。能力链掩码对 `[unit+0x1e0]&[unit+0x1dc]`＝产品 abilities
-    /// 键集承载（链关＝空表≡零成员零写站）；FUN_6f044150 迭代序内部读数
-    /// 不可见＝键序（逐成员独立写站＝集合语义序无关）。
+    /// `FUN_6f6608c0` 能力订单记录旗走查面（ecx=unit；栈参 flag；ret 4；§Q6＋
+    /// E-0278 R529 定谳①承载域定谳＝勘正笔）。条目掩码对
+    /// `[脚本体+0x1e0]&[+0x1dc]`＝产品 abilities 键集承载（链关＝空表≡零成员
+    /// 零写站）；写站域＝`FUN_6f044150` 返回＝[脚本体+0x54]＝订单记录＝
+    /// CAbility 族实例 +0x20 旗 bit1（`or dword ptr [esi+0x20],2` @0x6f6608ee／
+    /// flag=0 支 `and ~2` @0x6f660936）——非单位可选旗域（与
+    /// `UnitRecord::flags_20` 无机器 join·R529 定谳②c）；产品键控表
+    /// （键=abilityId）＝条目域方向正确的产品简化承载。FUN_6f044150 迭代序
+    /// 内部读数不可见＝键序（逐成员独立写站＝集合语义序无关）；「选区掩码
+    /// 走查」旧命名源＝selection 误读链（R529 定谳②勘正）。
     pub(crate) fn guard_flags_walk_6f6608c0(&mut self, unit: i32, flag: bool) {
         let members: Vec<i32> = self
             .units
@@ -66,8 +73,9 @@ impl TickExecCore {
             .map(|r| r.abilities.keys().copied().collect())
             .unwrap_or_default();
         for ab in &members {
-            // `[能力+0x3c]≤0` 门（深体域沿留：缺省 0＝通过）；写站：
-            // flag≠0→`or 2`＋vt+0xc8；flag=0→`and ~2`＋vt+0xc4（本窗补录）。
+            // `[订单记录+0x3c]≤0` 门（深体域沿留：缺省 0＝通过）；写站
+            // （域=订单记录·R529 定谳①）：flag≠0→`or [订单记录+0x20],2`
+            // @0x6f6608ee＋vt+0xc8；flag=0→`and ~2` @0x6f660936＋vt+0xc4。
             if let Some(rec) = self.units.get_mut(&unit) {
                 let flag_cell = rec.ability_flags_20.entry(*ab).or_insert(0);
                 if flag {
