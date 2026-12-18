@@ -26,7 +26,7 @@ R541 沿留移交①③④⑤闭合（前窗 CARRY8 ee3dd977 落库后的沿留�
 ①0x6f771234 共享真 SEH handler own-body（三 thunk 同尾目标·零在档）；②0x6fb54068/0x6fb54354/0x6fb545a0 三 handler 数据域语义；③FUN_6f8aa980/FUN_6f8aaae0/FUN_6f8a4c70 caller 上游语义（入口站已钉）；④「CAiPlayer+0x2d0」旗域 C++ 类归属（AI 七类虚槽零·非虚槽面或他类）；⑤R541 沿留②（0xd0006 业务名·订单域窗）与沿留⑥（R534④⑤⑥⑦⑧）承原样。
 
 ## 验证结果
-- probe_battle_carry9_ev.py：152/152 SELF-CHECK ALL PASS；--write 双跑＋复跑同哈希 **ae57a748282d9083636b76545095530f5dace0080f0541ad51042e26737cbff2**（摘要 5675B 纯 LF·battle-carry9-ev.txt）；SEQ 全元组逐条对拍（S2 125+S2b 76+S3 80+S4 87+S5 42+S6 10+S7 7+S7b 7+S8a 203+S8b 126+S8c 40＝803 条）＋体 sha256 锚＋rets/尾垫/next 序言/入口引用/站宿主包含断言。
+- probe_battle_carry9_ev.py：152/152 SELF-CHECK ALL PASS；--write 双跑＋复跑同哈希 **ae57a748282d9083636b76545095530f5dace0080f0541ad51042e26737cbff2**（摘要 5683B 纯 LF〔初版 5675B 标题修正前读数·订正笔改〕·battle-carry9-ev.txt）；SEQ 全元组逐条对拍（S2 125+S2b 76+S3 80+S4 87+S5 42+S6 10+S7 7+S7b 7+S8a 203+S8b 126+S8c 40＝803 条）＋体 sha256 锚＋rets/尾垫/next 序言/入口引用/站宿主包含断言。
 - 探针文件 sha256 feac23e9…dfcb；期望表由生成器 .local/battle-carry9-ev/gen_probe.py 机器产出（零手抄·生成器不入仓）。
 - 同域回归：probe_battle_carry8_ev.py --check SAME（摘要 5b253dd3…2582 恒等＝CARRY8 注册值零漂移）。
 - cargo 门不适用（EVIDENCE.md/TRACKS.md 索引 token 零触碰＝evidence_index_format 不适用）；全量未跑（多窗口令）。
