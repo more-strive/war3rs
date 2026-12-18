@@ -1,0 +1,468 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[R1] FUN_6f7326e0 own-body 全走查 [0x6f7326e0,0x6f7328b9) 473B＝渲染脏位开关分派宿主体（R208 沿留①·勘正⑥既钉真界·序言段＋域扫段＋32820 无缝分派尾段 [0x6f732820,0x6f7328b9)＋尾跳 0x6f745ac0〔R207 C15 join〕）
+  R1 SEQ〔165 条·capstone 机器解码零手抄〕
+  0x6f7326e0  55             push ebp
+  0x6f7326e1  8bec           mov ebp, esp
+  0x6f7326e3  53             push ebx
+  0x6f7326e4  8bd9           mov ebx, ecx
+  0x6f7326e6  837b0400       cmp dword ptr [ebx + 4], 0
+  0x6f7326ea  0f84eb000000   je 0x6f7327db
+  0x6f7326f0  837b0800       cmp dword ptr [ebx + 8], 0
+  0x6f7326f4  0f84e1000000   je 0x6f7327db
+  0x6f7326fa  8b4508         mov eax, dword ptr [ebp + 8]
+  0x6f7326fd  85c0           test eax, eax
+  0x6f7326ff  0f88d6000000   js 0x6f7327db
+  0x6f732705  3b4330         cmp eax, dword ptr [ebx + 0x30]
+  0x6f732708  0f8dcd000000   jge 0x6f7327db
+  0x6f73270e  8d0c40         lea ecx, [eax + eax*2]
+  0x6f732711  8b4334         mov eax, dword ptr [ebx + 0x34]
+  0x6f732714  8a44c814       mov al, byte ptr [eax + ecx*8 + 0x14]
+  0x6f732718  84c0           test al, al
+  0x6f73271a  0f84bb000000   je 0x6f7327db
+  0x6f732720  56             push esi
+  0x6f732721  0fb6f0         movzx esi, al
+  0x6f732724  0fb6433f       movzx eax, byte ptr [ebx + 0x3f]
+  0x6f732728  57             push edi
+  0x6f732729  bfff000000     mov edi, 0xff
+  0x6f73272e  c7450800000000 mov dword ptr [ebp + 8], 0
+  0x6f732735  8bcf           mov ecx, edi
+  0x6f732737  2bc8           sub ecx, eax
+  0x6f732739  b881808080     mov eax, 0x80808081
+  0x6f73273e  0fafce         imul ecx, esi
+  0x6f732741  f7e9           imul ecx
+  0x6f732743  0cff           or al, 0xff
+  0x6f732745  03d1           add edx, ecx
+  0x6f732747  c1fa07         sar edx, 7
+  0x6f73274a  8bca           mov ecx, edx
+  0x6f73274c  c1e91f         shr ecx, 0x1f
+  0x6f73274f  03ca           add ecx, edx
+  0x6f732751  2ac1           sub al, cl
+  0x6f732753  8bcf           mov ecx, edi
+  0x6f732755  88450b         mov byte ptr [ebp + 0xb], al
+  0x6f732758  0fb6433e       movzx eax, byte ptr [ebx + 0x3e]
+  0x6f73275c  2bc8           sub ecx, eax
+  0x6f73275e  b881808080     mov eax, 0x80808081
+  0x6f732763  0fafce         imul ecx, esi
+  0x6f732766  f7e9           imul ecx
+  0x6f732768  0cff           or al, 0xff
+  0x6f73276a  03d1           add edx, ecx
+  0x6f73276c  c1fa07         sar edx, 7
+  0x6f73276f  8bca           mov ecx, edx
+  0x6f732771  c1e91f         shr ecx, 0x1f
+  0x6f732774  03ca           add ecx, edx
+  0x6f732776  2ac1           sub al, cl
+  0x6f732778  8bcf           mov ecx, edi
+  0x6f73277a  88450a         mov byte ptr [ebp + 0xa], al
+  0x6f73277d  0fb6433d       movzx eax, byte ptr [ebx + 0x3d]
+  0x6f732781  2bc8           sub ecx, eax
+  0x6f732783  b881808080     mov eax, 0x80808081
+  0x6f732788  0fafce         imul ecx, esi
+  0x6f73278b  f7e9           imul ecx
+  0x6f73278d  03d1           add edx, ecx
+  0x6f73278f  80c9ff         or cl, 0xff
+  0x6f732792  c1fa07         sar edx, 7
+  0x6f732795  8bc2           mov eax, edx
+  0x6f732797  c1e81f         shr eax, 0x1f
+  0x6f73279a  03c2           add eax, edx
+  0x6f73279c  2ac8           sub cl, al
+  0x6f73279e  b881808080     mov eax, 0x80808081
+  0x6f7327a3  884d09         mov byte ptr [ebp + 9], cl
+  0x6f7327a6  0fb64b3c       movzx ecx, byte ptr [ebx + 0x3c]
+  0x6f7327aa  2bf9           sub edi, ecx
+  0x6f7327ac  0faffe         imul edi, esi
+  0x6f7327af  8b750c         mov esi, dword ptr [ebp + 0xc]
+  0x6f7327b2  f7ef           imul edi
+  0x6f7327b4  0cff           or al, 0xff
+  0x6f7327b6  03d7           add edx, edi
+  0x6f7327b8  c1fa07         sar edx, 7
+  0x6f7327bb  8bca           mov ecx, edx
+  0x6f7327bd  c1e91f         shr ecx, 0x1f
+  0x6f7327c0  03ca           add ecx, edx
+  0x6f7327c2  8bd6           mov edx, esi
+  0x6f7327c4  2ac1           sub al, cl
+  0x6f7327c6  8d4d0c         lea ecx, [ebp + 0xc]
+  0x6f7327c9  884508         mov byte ptr [ebp + 8], al
+  0x6f7327cc  8d4508         lea eax, [ebp + 8]
+  0x6f7327cf  50             push eax
+  0x6f7327d0  e83bb9f0ff     call 0x6f63e110
+  0x6f7327d5  5f             pop edi
+  0x6f7327d6  8b00           mov eax, dword ptr [eax]
+  0x6f7327d8  8906           mov dword ptr [esi], eax
+  0x6f7327da  5e             pop esi
+  0x6f7327db  5b             pop ebx
+  0x6f7327dc  5d             pop ebp
+  0x6f7327dd  c20800         ret 8
+  0x6f7327e0  56             push esi
+  0x6f7327e1  8bf1           mov esi, ecx
+  0x6f7327e3  e84821a2ff     call 0x6f154930
+  0x6f7327e8  8bd0           mov edx, eax
+  0x6f7327ea  2b564c         sub edx, dword ptr [esi + 0x4c]
+  0x6f7327ed  83fa64         cmp edx, 0x64
+  0x6f7327f0  7309           jae 0x6f7327fb
+  0x6f7327f2  c7464800000000 mov dword ptr [esi + 0x48], 0
+  0x6f7327f9  5e             pop esi
+  0x6f7327fa  c3             ret 
+  0x6f7327fb  8b5630         mov edx, dword ptr [esi + 0x30]
+  0x6f7327fe  c7464801000000 mov dword ptr [esi + 0x48], 1
+  0x6f732805  89464c         mov dword ptr [esi + 0x4c], eax
+  0x6f732808  85d2           test edx, edx
+  0x6f73280a  7e12           jle 0x6f73281e
+  0x6f73280c  33c9           xor ecx, ecx
+  0x6f73280e  8bff           mov edi, edi
+  0x6f732810  8b4634         mov eax, dword ptr [esi + 0x34]
+  0x6f732813  8d4918         lea ecx, [ecx + 0x18]
+  0x6f732816  806408fdfd     and byte ptr [eax + ecx - 3], 0xfd
+  0x6f73281b  4a             dec edx
+  0x6f73281c  75f2           jne 0x6f732810
+  0x6f73281e  5e             pop esi
+  0x6f73281f  c3             ret 
+  0x6f732820  55             push ebp
+  0x6f732821  8bec           mov ebp, esp
+  0x6f732823  8b4508         mov eax, dword ptr [ebp + 8]
+  0x6f732826  56             push esi
+  0x6f732827  8bf1           mov esi, ecx
+  0x6f732829  3d80000000     cmp eax, 0x80
+  0x6f73282e  7762           ja 0x6f732892
+  0x6f732830  7440           je 0x6f732872
+  0x6f732832  83e802         sub eax, 2
+  0x6f732835  7428           je 0x6f73285f
+  0x6f732837  83e802         sub eax, 2
+  0x6f73283a  751e           jne 0x6f73285a
+  0x6f73283c  f6867009000004 test byte ptr [esi + 0x970], 4
+  0x6f732843  7515           jne 0x6f73285a
+  0x6f732845  e836eafeff     call 0x6f721280
+  0x6f73284a  833d48d4be6f00 cmp dword ptr [0x6fbed448], 0
+  0x6f732851  7507           jne 0x6f73285a
+  0x6f732853  8bce           mov ecx, esi
+  0x6f732855  e8a6eefeff     call 0x6f721700
+  0x6f73285a  5e             pop esi
+  0x6f73285b  5d             pop ebp
+  0x6f73285c  c20400         ret 4
+  0x6f73285f  f6867009000002 test byte ptr [esi + 0x970], 2
+  0x6f732866  75f2           jne 0x6f73285a
+  0x6f732868  e8d3e9feff     call 0x6f721240
+  0x6f73286d  5e             pop esi
+  0x6f73286e  5d             pop ebp
+  0x6f73286f  c20400         ret 4
+  0x6f732872  833d48d4be6f00 cmp dword ptr [0x6fbed448], 0
+  0x6f732879  74df           je 0x6f73285a
+  0x6f73287b  8b8670090000   mov eax, dword ptr [esi + 0x970]
+  0x6f732881  c1e807         shr eax, 7
+  0x6f732884  83e001         and eax, 1
+  0x6f732887  50             push eax
+  0x6f732888  e823b00000     call 0x6f73d8b0
+  0x6f73288d  5e             pop esi
+  0x6f73288e  5d             pop ebp
+  0x6f73288f  c20400         ret 4
+  0x6f732892  3d00100000     cmp eax, 0x1000
+  0x6f732897  75c1           jne 0x6f73285a
+  0x6f732899  8b8e8c070000   mov ecx, dword ptr [esi + 0x78c]
+  0x6f73289f  85c9           test ecx, ecx
+  0x6f7328a1  74b7           je 0x6f73285a
+  0x6f7328a3  8b8670090000   mov eax, dword ptr [esi + 0x970]
+  0x6f7328a9  c1e80c         shr eax, 0xc
+  0x6f7328ac  83e001         and eax, 1
+  0x6f7328af  5e             pop esi
+  0x6f7328b0  894508         mov dword ptr [ebp + 8], eax
+  0x6f7328b3  5d             pop ebp
+  0x6f7328b4  e907320100     jmp 0x6f745ac0
+[PASS] R1.count  165 条（期望 165）
+[PASS] R1.body_sha  d5d8307081b574dd…＝整流锚（recon 机器读）
+[PASS] R1.pins  关键站钉值全符（10 站）＝五 callee 站 join {0x6f732845→721280/0x6f732855→721700/0x6f732868→721240/0x6f732888→73d8b0/0x6f7328b4 尾跳→745ac0}＋首尾整流
+[PASS] R1.census  E8=2['0x6f75dd64', '0x6f76ecc9'] E9=0[] dw=0[]＝R208 host_census E8 恰 2 复钉
+[PASS] R1.pre_bytes  75f25ec3＝无缝分派块边界复钉（R208 R26）
+
+[R2] FUN_6f7073e0 own-body [0x6f7073e0,0x6f7076a7) 711B＝双 MetaDB 单例拆卸器（R208 D2 join＝双清零站 0x6f70766a/0x6f707684）
+[PASS] R2.extent  193 条（期望 193）·711B
+[PASS] R2.body_sha  87e3b654cf77dc60…＝整流锚
+[PASS] R2.census  E8=1['0x6f7026c9'] E9=0[] dw=0[]
+[PASS] R2.pins  关键站钉值全符（12 站）
+
+[R3] FUN_6f709f30 own-body [0x6f709f30,0x6f709f6c) 60B＝profile 带写方（e0321 既档＝[0x6fbed44c] 运行时配置单例初始化表 56 项 join）
+[PASS] R3.extent  18 条（期望 18）·60B
+[PASS] R3.body_sha  bb4c08771a7cf295…＝整流锚
+[PASS] R3.census  E8=1['0x6f704400'] E9=1['0x6f704fd5'] dw=0[]
+[PASS] R3.pins  关键站钉值全符（7 站）
+
+[R4] FUN_6f709ec0 own-body [0x6f709ec0,0x6f709eda) 26B＝profile 带清零方（R208 D2 join 站 0x6f709ecf）
+[PASS] R4.extent  6 条（期望 6）·26B
+[PASS] R4.body_sha  b9330d4825e044fd…＝整流锚
+[PASS] R4.census  E8=2['0x6f7026c4', '0x6f704fd0'] E9=0[] dw=0[]
+[PASS] R4.pins  关键站钉值全符（4 站）
+
+[R5] FUN_6f701b70 own-body [0x6f701b70,0x6f701ba1) 49B＝profile 带读者域（e0281/SDBHOST5 SEQ call 站 join·E8=12 广域读者）
+[PASS] R5.extent  20 条（期望 20）·49B
+[PASS] R5.body_sha  1ff940ed4f63c9fd…＝整流锚
+[PASS] R5.census  E8=12['0x6f6bf8ab', '0x6f6bfa57', '0x6f6c0041', '0x6f6d7580', '0x6f6d7639', '0x6f6d7d51', '0x6f6d831d', '0x6f6d8949', '0x6f6da6a2', '0x6f6da6bc', '0x6f6da759', '0x6f6da91a'] E9=0[] dw=0[]
+[PASS] R5.pins  关键站钉值全符（6 站）
+
+[R6] FUN_6f7020b0 own-body [0x6f7020b0,0x6f7020bf) 15B＝profile 带读者微壳（SDBHOST5 SEQ call 站 join）
+[PASS] R6.extent  5 条（期望 5）·15B
+[PASS] R6.body_sha  b30860b125b9cb66…＝整流锚
+[PASS] R6.census  E8=6['0x6f6ce132', '0x6f6d071b', '0x6f6d839a', '0x6f6d87de', '0x6f6de53c', '0x6f6e64f4'] E9=0[] dw=0[]
+[PASS] R6.pins  关键站钉值全符（4 站）
+
+[R7] FUN_6f703b90 own-body [0x6f703b90,0x6f703c5f) 207B＝色表带域写读方（R208 D2 join＝[esi*4+0x6fbedac8] 变址）
+[PASS] R7.extent  68 条（期望 68）·207B
+[PASS] R7.body_sha  687f343bccec9a67…＝整流锚
+[PASS] R7.census  E8=1['0x6f703cdf'] E9=0[] dw=0[]
+[PASS] R7.pins  关键站钉值全符（12 站）
+
+[R8] FUN_6f7078b0 own-body [0x6f7078b0,0x6f707b3e) 654B＝CImVector 域宿主（R208 C15/C16 join＝c9f0/0d20d0/0deae0 caller）
+[PASS] R8.extent  216 条（期望 216）·654B
+[PASS] R8.body_sha  32dedcc9a5bbc9d2…＝整流锚
+[PASS] R8.census  E8=2['0x6f6fe8fa', '0x6f707bc8'] E9=0[] dw=0[]
+[PASS] R8.pins  关键站钉值全符（12 站）
+
+[R9] FUN_6f7190a0 own-body [0x6f7190a0,0x6f719179) 217B＝三基带读者域（R208 沿留②清单）
+[PASS] R9.extent  82 条（期望 82）·217B
+[PASS] R9.body_sha  2c2c9cf3b05aa484…＝整流锚
+[PASS] R9.census  E8=0[] E9=0[] dw=0[]
+[PASS] R9.pins  关键站钉值全符（12 站）
+
+[R10] FUN_6f770450 own-body [0x6f770450,0x6f77046e) 30B＝世界边界雾旗宿主带（R208 C10 caller 站 0x6f770468 归属体）
+[PASS] R10.extent  9 条（期望 9）·30B
+[PASS] R10.body_sha  c52bc634dc905dee…＝整流锚
+[PASS] R10.census  E8=0[] E9=0[] dw=0[]
+[PASS] R10.pins  关键站钉值全符（4 站）
+
+[R11] FUN_6f335e90 own-body [0x6f335e90,0x6f3361be) 814B＝装载域宿主（menu 域·e0124/e0264c 站级 join·E9=1）
+[PASS] R11.extent  225 条（期望 225）·814B
+[PASS] R11.body_sha  f0b11e8197c2aeb4…＝整流锚
+[PASS] R11.census  E8=0[] E9=1['0x6f35a170'] dw=0[]
+[PASS] R11.pins  关键站钉值全符（12 站）
+
+[R12] FUN_6f707b40 own-body [0x6f707b40,0x6f707bf5) 181B＝装载域宿主（R208 C12 join＝f0640 caller 0x6f707ba4）
+[PASS] R12.extent  56 条（期望 56）·181B
+[PASS] R12.body_sha  7e1daf80847725cb…＝整流锚
+[PASS] R12.census  E8=2['0x6f6edbd6', '0x6f6edc06'] E9=0[] dw=0[]
+[PASS] R12.pins  关键站钉值全符（7 站）
+
+[R13] FUN_6f7082b0 own-body [0x6f7082b0,0x6f708455) 421B＝装载域宿主（R208 C16/C21 join＝d20d0/f0640 caller·尾后全 cc 真界佐证）
+[PASS] R13.extent  110 条（期望 110）·421B
+[PASS] R13.body_sha  2c8951e0c54d28b5…＝整流锚
+[PASS] R13.census  E8=1['0x6f6f1732'] E9=0[] dw=0[]
+[PASS] R13.pins  关键站钉值全符（12 站）
+
+[R14] FUN_6f72ef80 own-body [0x6f72ef80,0x6f72eff8) 120B＝装载域宿主（R208 C24 join＝f0640 caller 0x6f72efe2）
+[PASS] R14.extent  41 条（期望 41）·120B
+[PASS] R14.body_sha  10ef53aafb2f0154…＝整流锚
+[PASS] R14.census  E8=2['0x6f7127e5', '0x6f7128fa'] E9=0[] dw=0[]
+[PASS] R14.pins  关键站钉值全符（7 站）
+
+[R15] FUN_6f7554f0 own-body [0x6f7554f0,0x6f755605) 277B＝装载域宿主（R208 C24 join＝f0640 caller 0x6f755556·尾 jmp 体内合并板）
+[PASS] R15.extent  81 条（期望 81）·277B
+[PASS] R15.body_sha  a6a6a24ade24811d…＝整流锚
+[PASS] R15.census  E8=3['0x6f7571a1', '0x6f75c68c', '0x6f75c6af'] E9=0[] dw=0[]
+[PASS] R15.pins  关键站钉值全符（8 站）
+
+[R16] FUN_6f6e90d0 own-body [0x6f6e90d0,0x6f6e92a2) 466B＝装载域宿主（e0212 伪码头段摘录 join·R208 C24 caller 0x6f6e9266）
+[PASS] R16.extent  134 条（期望 134）·466B
+[PASS] R16.body_sha  733ae874156c5c15…＝整流锚
+[PASS] R16.census  E8=2['0x6f76dcc3', '0x6f76e4e5'] E9=0[] dw=0[]
+[PASS] R16.pins  关键站钉值全符（12 站）
+
+[R17] FUN_6f6edc20 own-body [0x6f6edc20,0x6f6edd27) 263B＝像装域宿主（R208 C16 join＝d20d0 caller 0x6f6edcdd）
+[PASS] R17.extent  71 条（期望 71）·263B
+[PASS] R17.body_sha  2129a8266d5c9582…＝整流锚
+[PASS] R17.census  E8=0[] E9=0[] dw=0[]
+[PASS] R17.pins  关键站钉值全符（7 站）
+
+[R18] FUN_6f6edd30 own-body [0x6f6edd30,0x6f6ede7b) 331B＝像装域宿主（R208 C16/C25 join＝d20d0 caller＋704e90 三连发）
+[PASS] R18.extent  87 条（期望 87）·331B
+[PASS] R18.body_sha  23c2ab539563df45…＝整流锚
+[PASS] R18.census  E8=0[] E9=0[] dw=0[]
+[PASS] R18.pins  关键站钉值全符（12 站）
+
+[R19] FUN_6f6ede80 own-body [0x6f6ede80,0x6f6edfe9) 361B＝像装域宿主（R208 C16 join＝d20d0 caller 0x6f6edf5d）
+[PASS] R19.extent  103 条（期望 103）·361B
+[PASS] R19.body_sha  ec0b1962a0a5b5b1…＝整流锚
+[PASS] R19.census  E8=0[] E9=0[] dw=0[]
+[PASS] R19.pins  关键站钉值全符（7 站）
+
+[R20] FUN_6f6e9510 own-body [0x6f6e9510,0x6f6e956d) 93B＝装载域宿主（R208 C17/C18 join＝70a180/197890 caller）
+[PASS] R20.extent  35 条（期望 35）·93B
+[PASS] R20.body_sha  68193adec0f87b87…＝整流锚
+[PASS] R20.census  E8=0[] E9=0[] dw=0[]
+[PASS] R20.pins  关键站钉值全符（4 站）
+
+[R21] FUN_6f6ecf00 own-body [0x6f6ecf00,0x6f6ed0d2) 466B＝装载域宿主（R208 C14/C17/C18/C19 join＝f0640/70a180/197890/197ab0 caller）
+[PASS] R21.extent  150 条（期望 150）·466B
+[PASS] R21.body_sha  36d99e264048bc41…＝整流锚
+[PASS] R21.census  E8=5['0x6f703be9', '0x6f709b64', '0x6f713f86', '0x6f725871', '0x6f73b056'] E9=0[] dw=0[]
+[PASS] R21.pins  关键站钉值全符（12 站）
+
+[R22] FUN_6f6fe930 own-body [0x6f6fe930,0x6f6fe9c7) 151B＝装载域宿主（e0134 Q3 tile_dim join·R208 C17/C18/C19 caller）
+[PASS] R22.extent  60 条（期望 60）·151B
+[PASS] R22.body_sha  27c52d1065d97ffe…＝整流锚
+[PASS] R22.census  E8=6['0x6f6d17d6', '0x6f6ebc7a', '0x6f6ecce3', '0x6f6fdaeb', '0x6f713f2f', '0x6f73b033'] E9=0[] dw=0[]
+[PASS] R22.pins  关键站钉值全符（7 站）
+
+[R23] FUN_6f6d5300 own-body [0x6f6d5300,0x6f6d5366) 102B＝自定义表查址带（e0340 ④ join 域·dw=4 场）
+[PASS] R23.extent  47 条（期望 47）·102B
+[PASS] R23.body_sha  6d433053aa4e798b…＝整流锚
+[PASS] R23.census  E8=1['0x6f6d57c3'] E9=0[] dw=4['0x6fa58bd7', '0x6fa58bf3', '0x6fa58dbf', '0x6fa5918b']
+[PASS] R23.pins  关键站钉值全符（4 站）
+
+[R24] FUN_6f6ddd80 own-body [0x6f6ddd80,0x6f6dddbe) 62B＝键查带宿主（R208 C2 caller 0x6f6ddd94）
+[PASS] R24.extent  29 条（期望 29）·62B
+[PASS] R24.body_sha  44a33c485acc0347…＝整流锚
+[PASS] R24.census  E8=6['0x6f699624', '0x6f6cdda7', '0x6f6cdf67', '0x6f6ce1e7', '0x6f6ce277', '0x6f6ce5f7'] E9=0[] dw=0[]
+[PASS] R24.pins  关键站钉值全符（4 站）
+
+[R25] FUN_6f6cd2f0 own-body [0x6f6cd2f0,0x6f6cd471) 385B＝id 查族带宿主（R208 C2 caller 双站 0x6f6cd404/0x6f6cd416·e0281 join）
+[PASS] R25.extent  143 条（期望 143）·385B
+[PASS] R25.body_sha  b19496321612aa13…＝整流锚
+[PASS] R25.census  E8=1['0x6f6c579c'] E9=0[] dw=0[]
+[PASS] R25.pins  关键站钉值全符（12 站）
+
+[R26] FUN_6f6961c0 own-body [0x6f6961c0,0x6f696215) 85B＝键查带宿主（R208 C2 caller 0x6f6961e4）
+[PASS] R26.extent  39 条（期望 39）·85B
+[PASS] R26.body_sha  fd0062151a12e242…＝整流锚
+[PASS] R26.census  E8=13['0x6f321056', '0x6f32106b', '0x6f321080', '0x6f321095', '0x6f3210aa', '0x6f68fdc0', '0x6f69058f', '0x6f691016', '0x6f691200', '0x6f691759', '0x6f691809', '0x6f6918dd', '0x6f6919b9'] E9=0[] dw=0[]
+[PASS] R26.pins  关键站钉值全符（5 站）
+
+[R27] FUN_6f8d2a80 own-body [0x6f8d2a80,0x6f8d2aac) 44B＝EH funclet 宿主（R208 R7d dw 场 0x6f8d2a87＝push 0x6f73e850 桶链原语为 EH 回调·尾跳 0x6f771234 __CxxFrameHandler3 thunk〔e0278 R542 join〕）
+[PASS] R27.extent  14 条（期望 14）·44B
+[PASS] R27.body_sha  cb54535b0b60fe8d…＝整流锚
+[PASS] R27.census  E8=0[] E9=0[] dw=1['0x6faefc0c']
+[PASS] R27.pins  关键站钉值全符（4 站）
+
+[R28] FUN_6f912a80 own-body [0x6f912a80,0x6f912aac) 44B＝EH funclet 宿主孪生（R208 R7d dw 场 0x6f912a87·同 A26 形）
+[PASS] R28.extent  14 条（期望 14）·44B
+[PASS] R28.body_sha  2565674542ea6142…＝整流锚
+[PASS] R28.census  E8=0[] E9=0[] dw=1['0x6fb25e38']
+[PASS] R28.pins  关键站钉值全符（4 站）
+
+[R29] FUN_6f6bfd30 own-body [0x6f6bfd30,0x6f6bfdd1) 161B＝MetaDB 装载器（R208 C1 join＝bfde0/bfb60 ctor 转发 callee）
+[PASS] R29.extent  46 条（期望 46）·161B
+[PASS] R29.body_sha  e2e6d89cedef2f3d…＝整流锚
+[PASS] R29.census  E8=9['0x6f6bf4b4', '0x6f6bf58d', '0x6f6bf8dd', '0x6f6bfaa3', '0x6f6bfb6d', '0x6f6bfded', '0x6f6c0494', '0x6f6c0594', '0x6f6c0624'] E9=0[] dw=0[]
+[PASS] R29.pins  关键站钉值全符（7 站）
+
+[R30] FUN_6f6cb5e0 own-body [0x6f6cb5e0,0x6f6cb677) 151B＝键真查器（R208 C2 join＝c9dd0 转发 callee·e0340 ④ 表二 [+0x1c] 基调用形 join）
+[PASS] R30.extent  60 条（期望 60）·151B
+[PASS] R30.body_sha  54233f95cb2b34df…＝整流锚
+[PASS] R30.census  E8=16['0x6f6c59a5', '0x6f6c9878', '0x6f6c9dd9', '0x6f6cb6ce', '0x6f6cc62e', '0x6f6cd48d', '0x6f6cfd4b', '0x6f6d001b', '0x6f6d00b8', '0x6f6db1df', '0x6f6ddbda', '0x6f6e1681', '0x6f6e1774', '0x6f6e24e0', '0x6f6e4613', '0x6f6e5f7a'] E9=0[] dw=0[]
+[PASS] R30.pins  关键站钉值全符（7 站）
+
+[R31] FUN_6f197830 own-body [0x6f197830,0x6f197835) 5B＝前置薄壳（R208 C17 join＝70a180 前置·jmp [eax+8] 槽2 虚调尾跳·5B/2 条）
+[PASS] R31.extent  2 条（期望 2）·5B
+[PASS] R31.body_sha  81794790c0ad7739…＝整流锚
+[PASS] R31.census  E8=3['0x6f197a0a', '0x6f709b4b', '0x6f70a18e'] E9=0[] dw=0[]
+[PASS] R31.pins  关键站钉值全符（2 站）
+
+[R32] FUN_6f6f30c0 own-body [0x6f6f30c0,0x6f6f3132) 114B＝图像名域查器（R208 C17 join＝[0x6fbeda80] 名域查 callee·storm590 宿主扫 AGREE join 站 0x6f6f30d8∈本域）
+[PASS] R32.extent  50 条（期望 50）·114B
+[PASS] R32.body_sha  ab42e2bb35f16fb2…＝整流锚
+[PASS] R32.census  E8=1['0x6f70a19e'] E9=0[] dw=0[]
+[PASS] R32.pins  关键站钉值全符（4 站）
+
+[R33] FUN_6f6efab0 own-body [0x6f6efab0,0x6f6efb4c) 156B＝条目登记器（R208 C17 join＝70a180 条目登记 callee）
+[PASS] R33.extent  64 条（期望 64）·156B
+[PASS] R33.body_sha  20709d128591d2d1…＝整流锚
+[PASS] R33.census  E8=3['0x6f6f2bcf', '0x6f6f2c3c', '0x6f70a1d2'] E9=0[] dw=0[]
+[PASS] R33.pins  关键站钉值全符（6 站）
+
+[R34] FUN_6f6f3510 own-body [0x6f6f3510,0x6f6f3591) 129B＝CImVector 扩容器（R208 C20 join＝c9f0 粒度对齐 SetCount callee）
+[PASS] R34.extent  52 条（期望 52）·129B
+[PASS] R34.body_sha  ce96771a7a8fb767…＝整流锚
+[PASS] R34.census  E8=2['0x6f6f4e39', '0x6f6fca28'] E9=0[] dw=0[]
+[PASS] R34.pins  关键站钉值全符（5 站）
+
+[R35] FUN_6f6ebd30 own-body [0x6f6ebd30,0x6f6ebd69) 57B＝粒度零取器（R208 C20 join＝c9f0 [edi+0xc] 粒度零取 callee）
+[PASS] R35.extent  21 条（期望 21）·57B
+[PASS] R35.body_sha  c952debb0f6edf11…＝整流锚
+[PASS] R35.census  E8=2['0x6f6f4e21', '0x6f6fca0c'] E9=0[] dw=0[]
+[PASS] R35.pins  关键站钉值全符（2 站）
+
+[R36] FUN_6f75c320 own-body [0x6f75c320,0x6f75c415) 245B＝桶表分配器（R208 C9 join＝55610 分配器 callee）
+[PASS] R36.extent  97 条（期望 97）·245B
+[PASS] R36.body_sha  33efd976a4ae2690…＝整流锚
+[PASS] R36.census  E8=2['0x6f754ea1', '0x6f755628'] E9=0[] dw=0[]
+[PASS] R36.pins  关键站钉值全符（6 站）
+
+[R37] FUN_6f75d630 own-body [0x6f75d630,0x6f75d673) 67B＝桶头构造器（R208 C9 join＝55610 桶头构造 callee）
+[PASS] R37.extent  29 条（期望 29）·67B
+[PASS] R37.body_sha  e298824f41988179…＝整流锚
+[PASS] R37.census  E8=14['0x6f74a614', '0x6f74b3e3', '0x6f74b72c', '0x6f74bc38', '0x6f74be13', '0x6f74c837', '0x6f74f93e', '0x6f754e0c', '0x6f75563d', '0x6f7557c7', '0x6f75a5a5', '0x6f75a667', '0x6f75c3bf', '0x6f94cc3e'] E9=0[] dw=0[]
+[PASS] R37.pins  关键站钉值全符（4 站）
+
+[R38] FUN_6f754de0 own-body [0x6f754de0,0x6f75500a) 554B＝rehash 扩容器（R208 C10 join＝757bc0 2n+2 扩容 callee）
+[PASS] R38.extent  208 条（期望 208）·554B
+[PASS] R38.body_sha  ff13f1f222d0c1e5…＝整流锚
+[PASS] R38.census  E8=1['0x6f757c39'] E9=0[] dw=0[]
+[PASS] R38.pins  关键站钉值全符（12 站）
+
+[R39] FUN_6f1a7240 own-body [0x6f1a7240,0x6f1a728a) 74B＝CMemBlock 尾传参器（R208 C11 join＝1a6fa0 基 ctor 尾传 4 参 callee·e0250g 域 join）
+[PASS] R39.extent  32 条（期望 32）·74B
+[PASS] R39.body_sha  11398131cf1b4fed…＝整流锚
+[PASS] R39.census  E8=9['0x6f0f1f12', '0x6f10b0a2', '0x6f10eb62', '0x6f10f579', '0x6f111d22', '0x6f115762', '0x6f1a6f7c', '0x6f1a6fbf', '0x6f1a701b'] E9=0[] dw=0[]
+[PASS] R39.pins  关键站钉值全符（7 站）
+
+[R40] FUN_6f0d0960 own-body [0x6f0d0960,0x6f0d09ea) 138B＝重缩放直拷臂（R208 C21 join＝0d20d0 直拷分支 callee）
+[PASS] R40.extent  59 条（期望 59）·138B
+[PASS] R40.body_sha  09a72c8495c8f7f7…＝整流锚
+[PASS] R40.census  E8=1['0x6f0d20f3'] E9=0[] dw=0[]
+[PASS] R40.pins  关键站钉值全符（2 站）
+
+[R41] FUN_6f0d08d0 own-body [0x6f0d08d0,0x6f0d095c) 140B＝重缩放真臂（R208 C21 join＝0d20d0 真重缩放分支 callee）
+[PASS] R41.extent  59 条（期望 59）·140B
+[PASS] R41.body_sha  a88ae5988d59715b…＝整流锚
+[PASS] R41.census  E8=1['0x6f0d2115'] E9=0[] dw=0[]
+[PASS] R41.pins  关键站钉值全符（2 站）
+
+[R42] FUN_6f7216e0 own-body [0x6f7216e0,0x6f7216ff) 31B＝分块遍历 callee A（R208 C12 join＝721280 stride 0x94 逐块 callee·e0298 既档）
+[PASS] R42.extent  12 条（期望 12）·31B
+[PASS] R42.body_sha  5f91234ee9ca49f7…＝整流锚
+[PASS] R42.census  E8=3['0x6f717910', '0x6f72129c', '0x6f7216cd'] E9=0[] dw=0[]
+[PASS] R42.pins  关键站钉值全符（3 站）
+
+[R43] FUN_6f7213c0 own-body [0x6f7213c0,0x6f721679) 697B＝分块遍历 callee B（R208 C13 join＝721240 stride 0x94 逐块 callee·w44e/w44g 摘要站级 join）
+[PASS] R43.extent  199 条（期望 199）·697B
+[PASS] R43.body_sha  0d03b3ce51e5691e…＝整流锚
+[PASS] R43.census  E8=2['0x6f72125c', '0x6f7216c5'] E9=0[] dw=0[]
+[PASS] R43.pins  关键站钉值全符（12 站）
+
+[R44] FUN_6f746fd0 own-body [0x6f746fd0,0x6f7470d6) 262B＝显示模式逐条应用 callee（R208 C16 join＝745ac0 stride 0x2c 逐条 callee·e0298 既档）
+[PASS] R44.extent  63 条（期望 63）·262B
+[PASS] R44.body_sha  c9f44fec63bafa5b…＝整流锚
+[PASS] R44.census  E8=3['0x6f745af1', '0x6f746fa5', '0x6f746fba'] E9=0[] dw=0[]
+[PASS] R44.pins  关键站钉值全符（6 站）
+
+[R45] 复钉 FUN_6f721020＝e0300 R160 既档＝地形多容器统一拆卸链体（拆卸 call 链五站·序言 56 57）
+[PASS] R45.extent  140 条（期望 140）·537B＝在档读数零漂移
+[PASS] R45.body_sha  ef27210f4cbd15cb…＝整流锚（recon 机器读·在档条数双对拍）
+
+[R46] 复钉 FUN_6f727fd0＝e0300 R184 既档＝E-0313 C1 天气管理器惰建取值体（逐句在档）
+[PASS] R46.extent  49 条（期望 49）·158B＝在档读数零漂移
+[PASS] R46.body_sha  42220416ea0e4948…＝整流锚（recon 机器读·在档条数双对拍）
+
+[R47] 复钉 FUN_6f72f200＝e0213 既档＝阴影图装载＋1 位 alpha 掩码生成体（逐句在档）
+[PASS] R47.extent  108 条（期望 108）·318B＝在档读数零漂移
+[PASS] R47.body_sha  dbeb4494b878a364…＝整流锚（recon 机器读·在档条数双对拍）
+
+[R48] 复钉 FUN_6f6d0090＝e0340 ④ 既档＝自定义表查址核全闭（e0340 端点写 0x6f6d01fb＝真尾 0x6f6d01fc −1 笔误勘正候选·机器读数为准）
+[PASS] R48.extent  122 条（期望 122）·364B＝在档读数零漂移
+[PASS] R48.body_sha  94287bec2e792f05…＝整流锚（recon 机器读·在档条数双对拍）
+
+[R49] 复钉 FUN_6f719230＝e0134 增补既档＋R206 C4 真界复钉＝行装载体（e0300 写形「0x6f6f719230」＝0x6f719230 多前缀笔误勘正候选·本刀机器读数坐实真起点）
+[PASS] R49.extent  213 条（期望 213）·633B＝在档读数零漂移
+[PASS] R49.body_sha  afda7eb0e9b3cf00…＝整流锚（recon 机器读·在档条数双对拍）
+
+[R50] 复钉 FUN_6f73ede0＝w44g 摘要既档＝全块标脏体（e0300 C10 join）
+[PASS] R50.extent  21 条（期望 21）·49B＝在档读数零漂移
+[PASS] R50.body_sha  9f1578a5c09e3a86＝w44g 摘要体 sha 前缀对拍
+
+[I] 查库定谳与勘正汇总（机器读数为准·历史节原文不回改·本节正引）
+  ① R208 沿留②清单 31 件查库反转 5 件引用即闭＝0x6f721020（e0300 R160 既档 own-body 全形537B/140·地形多容器统一拆卸链体）/0x6f727fd0（e0300 R184 既档 158B/49 逐句·E-0313 C1 天气管理惰建取值体）/0x6f72f200（e0213 既档 318B/108 逐句·阴影图装载＋1 位 alpha 掩码生成体）/0x6f6d0090（e0340 ④ 既档 364B 全闭·自定义表查址核）/0x6f719230（e0134 增补既档＋R206 C4 真界 633B/213 复钉·行装载体）＝跨域消费逃逸族〔SKIRT/battle REALIZE/e0340/e0134 四域〕＝本刀实做 26 件
+  ② R208 沿留③清单 17 件查库反转 1 件引用即闭＝0x6f73ede0（w44g 摘要既档 own-body 49B/21＋体 sha 9f1578a5 前缀·全块标脏体）＝本刀实做 16 件
+  ③ e0340「[0x6f6d0090,0x6f6d01fb) 364B」端点 −1 笔误勘正候选＝真尾 0x6f6d01fc（本刀 R47 机器读·364B 与端点算术自洽）
+  ④ e0300 R206 C4 写形「0x6f6f719230/[0x6f6f719230,0x6f7194a9)」＝0x6f719230 多前缀笔误勘正候选（本刀 R49 机器读坐实真起点 0x6f719230·633B/213 与 R206 读数恒等）
+  ⑤ R208 R7d push imm32 引用域宿主定谳＝0x6f8d2a80/0x6f912a80 44B/14×2 EH funclet 宿主对（尾跳 0x6f771234 __CxxFrameHandler3 thunk〔e0278 R542 join〕·场址 0x6f8d2a87/0x6f912a87＝push 0x6f73e850 桶链摘除原语为 EH 回调〔R208 C3 四实例 join〕＝dw 站语义闭合）
+
+[J] join 与沿留
+  既档 join＝e0300 增补七十一/七十二/七十三/七十四（SDBHOST 世系四棒全部面）＋R160 SKIRT（721020 拆卸链体）/R184 DLGHOST（727fd0）/e0213 REALIZE（72f200）/e0340（6d0090/6cb5e0 表查调用形）/e0134（719230 行装载体＋6fe930 Q3 tile_dim）＋e0321（709f30 初始化表 56 项）＋e0298（7216e0/7213c0/746fd0）＋e0281（6cd2f0/701b70）＋e0212（6e90d0 伪码摘录）＋e0250g（1a7240）＋e0278 R542（771234 thunk）＝零重证
+  沿留移交（第 210 轮起·按需域窗）＝①A15 6e90d0 伪码全形与机器转录差对面（e0212 摘录 1868 字符头段 vs 本刀 466B/134 全形）②A10 6f335e90 menu 域宿主 814B/225 深走查（e0124/e0264c 站级join 体级化余面）③A7 6f7078b0 654B/216 CImVector 域宿主深走查④6f7013e0/6f7026f0/6f6fe9d0 0x6f7073e0 尾五连站余三 callee（e0300 既档站级）⑤0x6fbeda80 静态种子节点 0x6fa56f98 语义（承原样）⑥死码候选七件运行期判别归他机（承原样）⑦E-0134 域窗复核两记法（承原样）＝承原样＝R208 沿留④⑤⑥＋R202 沿留②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝**R208 沿留①②③就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R209 节「R208 沿留①②③就此闭合」句核落库＝提交后收班
+
+TOTAL 190  PASS 190  FAIL 0

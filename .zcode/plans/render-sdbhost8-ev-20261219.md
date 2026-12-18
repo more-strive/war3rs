@@ -49,3 +49,41 @@
 - `evidence/parsers/probe_render_sdbhost7_ev.py`＋`evidence/summaries/render-sdbhost7-ev.txt`（前身窗留盘件收编·件名沿用）
 - 本任务记录新件（前身窗记录原件删除＝收编注记）
 - crates/ 零触碰＝他窗在途件零触碰零卷入＝工作件留 `.local/render-sdbhost8-ev/`（blob 构造件＋build_blobs.py）不入仓。
+
+## 第 209 轮续棒（2026-12-19·R208 沿留①②③闭合）
+### 目标与号位
+调度续棒令（R208 沿留①②③主面·④死码候选归他机·⑤⑥承原样）＝开工基点 HEAD=5cd23a09c（BATTLE-CARRY11-EV R546·battle 域零交集）＝fetch 后 origin 同值＝台账末节现读 R208 零占＝取 R209＝班中基点前移两笔 4e2ce5baa（MENU-RUNAWAY2-EV R487·menu 域）＋471112cac（BATTLE-CARRY11-EV 续棒 R547·battle 域）＝与本窗三共享档（e0300/worldrender 台账/tr-render）零交集逐笔核证（两提交 file list 直读＋三档两基 blob 恒等断言 SAME）＝blob 免重建·--base 换 471112cac 提交＝盘面他窗在途件（MENU-RUNAWAY2 两件 ??·后被其窗 R487 收走）零触碰零卷入。
+
+### 证据 ID 与资源/REA 依赖
+- 消费既档：e0300 增补七十一～七十四（SDBHOST 世系四棒）＋R160 SKIRT（721020 拆卸链体）＋R184 DLGHOST（727fd0）＋e0213 REALIZE（72f200）＋e0340（6d0090/6cb5e0 表查调用形）＋e0134（719230 行装载体＋6fe930 Q3 tile_dim）＋e0321（709f30 初始化表 56 项）＋e0298（7216e0/7213c0/746fd0）＋e0281（6cd2f0/701b70）＋e0212（6e90d0 伪码摘录）＋e0250g（1a7240）＋e0278 R542（771234 thunk）＝零重证。
+- 零 REA job（全程零桥 capstone＋PE 直读·探针/侦察复用 probe_e0324 的 load_pe/va2off）；零 War3.exe 启动/attach；零运行期探针；零视觉判读；零 unicorn/执行台；零 crates 触碰。
+- Game.dll sha256 动前实跑核对＝e04d1716…0c3a 一致（探针 S0 站同跑）。
+
+### 查库先行与实现范围
+- 查库先行＝R208 沿留②清单 31 址＋③清单 17 址两形（FUN_/0x）全库 grep＋own-body extent 形精查（libsearch.py·1514 档语料）＝**②反转 5 件引用即闭**（0x6f721020/0x6f727fd0/0x6f72f200/0x6f6d0090/0x6f719230＝跨域消费逃逸族·五域）＋**③反转 1 件**（0x6f73ede0＝w44g 摘要既档）＝实做 43 件（①1 SEQ＋②26 体＋③16 体）＋复钉 6 件。
+- ①FUN_6f7326e0 own-body 全走查＝SEQ 165 条全转录＋四复钉（extent/整流锚 d5d83070…/census E8 恰 2/无缝分派块边界 0x6f73281c 前字节 75f25ec3）＋五 callee 站 join。
+- ②26 体转录＝profile 带域五件（7073e0 711B/193 双 MetaDB 单例拆卸器全形＋709f30/709ec0/701b70/7020b0）＋703b90 色表带＋7078b0 654B/216＋7190a0＋770450＋装载域宿主带 14 件＋像装域三件（census 三通道零）＝extents/census/pins/body_sha 全机器读。
+- ③16 体 callee＝bfd30/cb5e0（E8=16）/197830 5B/2 薄壳/f30c0/efab0/f3510/ebd30/75c320/75d630（E8=14）/754de0 554B/208/0d0960/0d08d0（各 E8=1 单 caller 闭环）/7216e0/7213c0 697B/199/746fd0/1a7240。
+- 复钉六件＝在档读数零漂移（extent 端点/条数/体 sha 三对拍·73ede0 与 w44g 摘要 9f1578a5c09e3a86 前缀逐字节对拍）。
+- 勘正候选四笔（机器读数为准·历史节原文不回改）：③e0340 6d0090 端点 −1 笔误＝真尾 0x6f6d01fc；④R206「0x6f6f719230」多前缀笔误＝真起点 0x6f719230（633B/213 恒等复钉）；⑤R208 R7d dw 双站语义闭合＝EH funclet 宿主对 6f8d2a80/6f912a80（尾跳 771234 thunk＋push 73e850 桶链原语为 EH 回调）；查库反转登记＝假阴性族五＋1 件。
+
+### 验证结果（实际输出）
+- 探针 `python -I evidence/parsers/probe_render_sdbhost8_ev.py`：**TOTAL 190 PASS 190 FAIL 0**（EXIT=0）＝首跑自检红零（builder 生成器侧四笔语法/参数修正＝R1 emit 拼接/TARGET_SET 双括号/漏 H1/rb 长度参数——均非期望值缺陷·期望值全为 recon_out.json 侦察读数直拷＝零手抄）。
+- `--write` 双跑：均 190/190 EXIT=0，摘要 `evidence/summaries/render-sdbhost8-ev.txt` 29035B 纯 LF（CR=0·468 行）同件。
+- `--check` 复跑：**CHECK: SAME**，摘要 sha256＝1913a570ce71b20c8fe15b837b35329665ac478143dd0ceee6cfda8f6f4a8ed0。
+- 纯取证零码＝cargo 门不适用（EVIDENCE.md/TRACKS.md 索引 token 零触碰＝evidence_index_format 不适用）。
+- **全量未跑（多窗口令）**。
+
+### 账目（第 209 轮节）
+- `docs/evidence/e0300.md`（增补七十五节·BLOBFILE 自 471112cac HEAD blob〔构造基 5cd23a09c 三档 blob 恒等零交集免重建〕纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）
+- `.zcode/plans/worldrender-parity-ledger.md`（R209 节·blob 纯 LF·显式 --base）
+- `docs/tracks/tr-render.md`（前沿 R209 置顶·R208 降次位·动态锚 1:1 前插）
+- `evidence/parsers/probe_render_sdbhost8_ev.py`＋`evidence/summaries/render-sdbhost8-ev.txt` 两新件
+- 本任务记录续笔
+- crates/ 零触碰＝他窗在途件零触碰零卷入＝工作件留 `.local/render-sdbhost9-ev/`（recon/build/查库脚本＋跑批输出）不入仓。
+
+### 未决项（沿留移交·第 210 轮起·按需域窗）
+1. 6f6e90d0 伪码全形与机器转录差对面（e0212 摘录 vs 本刀 466B/134 全形）。
+2. 6f335e90 menu 域宿主 814B/225 深走查；6f7078b0 654B/216 CImVector 域宿主深走查。
+3. 7013e0/7026f0/6fe9d0 尾五连站余三 callee（e0300 既档站级·own-body 按需）；6d5300 dw 四场语义（e0340 域窗）。
+4. 承原样：R208 沿留④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝**R208 沿留①②③就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：台账 R209 节「R208 沿留①②③就此闭合」句。
