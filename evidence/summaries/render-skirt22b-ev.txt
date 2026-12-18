@@ -1,0 +1,31 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.fun6f6e92b0  FUN_6f6e92b0 extent＝[0x6f6e92b0,0x6f6e9423) 371B·62 条·裸 ret @0x6f6e9422·前 14 int3·尾 13 int3→FUN_6f6e9430＝55 8b ec＋SEH 帧（push -1／push SEH 处理器短桩 0x6f9312ee〔帧定位形 8b542408…〕／fs:[0] 摘挂）＋cookie 0x6fb6a774·[ebp-4] EH 态＝thiscall (ecx=this)·零栈参·eax=this＝**CRegion 构造体**：[this]=0x6fa57f18 虚表（COL 0x6facb6b4·sig 0·类型描述符 0x6fbb36e0 名 '.?AVCRegion@@'＝**类名坐实**·增补四十五 D「类名候选」就此定谳·vt 槽 2＝slot0 0x6f6ee6d0／slot1 0x6f6ebc10 空 ret）→22 域清零＋[+0xb4]=−1／[+0xe4]=−1／[+0xa8]=1→Storm!501(&this+4, 空串 0x6f950d90, 0x7fffffff)（名字成员 char[0x80]＝+4..+0x83·ret 0xc）→byte [+0xe8]=0→FUN_6f703460(ecx=&[ebp-0x10], edx=0xc, 栈=3)（取色体·E-0252/E-0268 既档·ret 4）→[+0x14c]=*出参（静态表＝DAT_6fb6a558[12]=0x8080ff·α=DAT_6fa54518[3]=0xff）＝caller E8 恰 1＝0x6f6ee342∈邻体 0x6f6ee2f0
+[PASS] D1b.raw_pseudo_join  在库 raw 伪码对拍＝E-0252 批 c raw（out-20261117044003-e0252-c-followups-t5u3.json·items[3]·status ok·2026-11-17 batch_decompile 既有结果＝引用不重证）：伪码 25 条 in_ECX[idx] 字面写站（offset×4·值）与 asm 25 条字段立即数写站**全等**＋虚表写 '*in_ECX = CRegion::vftable'（asm 第 26 条）＋byte 站 [+0xe8]=0＋Storm!501(&this+4,空串,0x7fffffff)＋FUN_6f703460(3)→[+0x14c]＝Ghidra 类符号CRegion 与本刀 RTTI 直读同源互证
+[PASS] D2.fun6f6fd8d0  FUN_6f6fd8d0 extent＝[0x6f6fd8d0,0x6f6fd8e8) 24B·9 条·55 8b ec·ret 4 @0x6f6fd8e5·前 10 int3·尾 8 int3→FUN_6f6fd8f0（55 8b ec 8b 91 a8 00 00 00 邻体·不取）＝thiscall (ecx=this, 栈=源串指针)→push 0x80／push 源串／lea eax,[ecx+4]→call Storm!501(桩 0x6f120634·ret 0xc)＝**CRegion 名字拷贝体（上限 0x80 字节·与 D1 名字成员 char[0x80] 同域）**＝caller E8 恰 1＝0x6f6ee376∈邻体 0x6f6ee2f0
+[PASS] D3.fun6f6fd950  FUN_6f6fd950 extent＝[0x6f6fd950,0x6f6fd976) 38B·11 条·55 8b ec·ret 8 @0x6f6fd973·前 5 int3·尾 10 int3＝thiscall (ecx=this, 栈=键, 值)→edx=键→cmp edx,[this+0xdc]→相等直返（零调用）／不等→[this+0xe0]=值→[this+0xdc]=键→call FUN_6f6ffbf0(ecx=this)＝**CRegion +0xdc/+0xe0 双字段 setter（键比较门·变更后调应用体）**＝caller E8 恰 1＝0x6f6ee392∈邻体 0x6f6ee2f0；应用体 FUN_6f6ffbf0 caller＝E8 恰 1（本站）＋E9 恰 1＝0x6f6f2f72∈FUN_6f6f2f60 尾跳（非独占）
+[PASS] D4.parent_abi  邻体 0x6f6ee2f0（增补四十五 D·CRegion 堆复制体）[0x6f6ee2f0,0x6f6ee3b8) 200B·56 条·ret 4 复验＝三站 ABI 对合：①mov ecx,eax→call ctor（零栈参·eax=this 回存 esi）②mov ecx,esi／lea eax,[edi+4]／push eax→call 名字拷贝体（1 栈参＝ret 4 对合）③push [ebp+8]／push [edi+0xdc]／mov ecx,esi→call setter（2 栈参＝ret 8 对合·callee [ebp+8]=源键·[ebp+0xc]=外参）＋分配点复验＝Storm!401(0x150,'…/WorldEdit/CRegion.cpp',0x478,0)＝**三体即 CRegion 构造／名字拷贝／键值 setter·对象 0x150 字节**
+[PASS] D5.dead_second_level  二级死码定谳（静态面·通道 0 前置填充／1 E8／2 E9／3 push-imm32／4 .rdata+.data+_RDATA dword／8 全文件 literal／10 RVA 形 literal 逐体·二进制级 5/6/7/9＝增补四十三 D② 同哈希全局既钉复用）＝三体各自唯一静态引用＝邻体 0x6f6ee2f0 内一站（E8 恰 1·余六通道全零·入口前填充 14/10/5 int3＝无顺落）＋邻体本身体七通道全零复验（单 int3 对齐填充＝增补四十五 A 粘连勘正同形）⇒ **caller 死码且无其他静态引用＝三体二级死码定谳**＝调试报表残留死码带并入三体 433B（371+24+38）⇒ 十七体 2862B→二十体 3295B（站级算术·基＝增补四十六 D2 十七体）
+[PASS] D6.downstream_stations  下游站级：取色体 FUN_6f703460 [0x6f703460,0x6f70347e) 30B·10 条·ret 4（出参 {dword=DAT_6fb6a558[edx], byte+3=DAT_6fa54518[栈参]}·caller E8 恰 6 六宿主＝与 E-0252 a raw procedure_callers 六宿主同表〔含存续宿主·非死码·站归容＝自六宿主真体起线性解码包含六站〕；cc 边界回扫在构造体内撞 [esi+0xcc] 位移字节＝假起点 0x6f6e935d（机器实证·站归容改线性包含）；应用体 FUN_6f6ffbf0 [0x6f6ffbf0,0x6f6ffc75) 133B·46 条·裸 ret＝call FUN_6f6ecc30→门 [+0xdc]≠0∧[+0xe0]=0→ecx=[this+0x94]→call FUN_6f727fd0(…,1)…（own-body 沿留）；尾跳桩 FUN_6f6f2f60 [0x6f6f2f60,0x6f6f2f77) 23B·9 条（E9→应用体·caller E8 恰 3＝0x6f6ee05a/0x6f6f3026/0x6f6fd942）＝应用体非独占·不入死码带；vt slot0 0x6f6ee6d0 体头＝读 [+0x90]−[+0x88]／[+0x8c]−[+0x84] 矩形宽高域（own-body 沿留）·slot1 0x6f6ebc10＝裸 ret；在库 join＝E-0234 h raw procedure_callers（0x6f6fd950←0x6f6ee2f0／0x6f6ffbf0←0x6f6f2f60+0x6f6fd950 同值）＋写站 census 行四件（E-0223 R85 链池 0x6f6e92f3／E-0250 i 路径 0x6f6e9311／E-0313 g 零值写站 0x6f6e93aa／E-0274 g·E-0283 a raw 站行 0x6f6fd961·0x6f6e9350）站址全等
+[PASS] X1.ctor_exec  CRegion 构造体指令级执行对拍＝0x150 字节对象毒化（0xCD）后执行：虚表/21 域终态清零〔第 22 个清零域 +0x14c 终态＝色值〕/−1×2/1/byte 0/色值 0xff8080ff 全等·**构造体写站覆盖面**＝vt 4B＋名字首字节（空串）＋25 字段×4B＋byte 0xe8；未触字节＝0x5..0x83/0xac..0xaf/0xe9..0x14b（名字缓冲 +5..+0x83／+0xac..+0xaf／+0xe9..+0x14b＝构造体不初始化）；SEH 帧摘挂后 fs:[0] 复原·eax=this·esp 回哨兵位；取色调用 ecx=&[ebp-0x10]（=栈顶−0x18）·edx=0xc·栈参 3·出参 dword 即 [+0x14c]
+[PASS] X2.namecopy_exec  名字拷贝体指令级执行对拍＝Storm!501(栈参 [this+4, 源串, 0x80])·拷入至 NUL 止（其后毒化字节未动）·ret 4 清 1 栈参·esp 回哨兵位
+[PASS] X3.setter_exec  setter 指令级执行对拍 2 向量＝键相等：零调用·双字段原值保持／键不等：[+0xe0]=值→[+0xdc]=键→call 应用体 (ecx=this)·ret 8 清 2 栈参·esp 回哨兵位
+
+[J] join 与沿留
+  FUN_6f6e92b0 Ghidra 伪码＝E-0252 批 c raw（out-20261117044003-e0252-c-followups-t5u3.json）既档
+    ＝引用不重证（D1b 逐字段对拍·类符号 CRegion 与 RTTI 直读同源互证）
+  caller 关系＝E-0234 h raw procedure_callers（0x6f6fd950←0x6f6ee2f0／0x6f6ffbf0←0x6f6f2f60+0x6f6fd950）
+  FUN_6f703460＝E-0252/E-0268/E-0134 既档取色体（caller E8 恰 6 与 E-0252 a raw 同值·存续非死码）
+  邻体 0x6f6ee2f0＝增补四十五 D（CRegion 堆复制体）＝本刀 D4 三站 ABI 复验；类名候选→定谳
+  死码带＝增补四十三 D 九体＋增补四十五 A/E 二体粘连勘正（十体 1173B）＋增补四十六 D2 七体（十七体 2862B）
+    →并入本刀三体 433B＝二十体 3295B
+  Storm!501/401 桩序数＝增补四十三 B③/C2 既钉复验（槽 dword 直读）
+  盲区声明＝取色表 DAT_6fb6a558 属 .data 可写区·静态初值≠运行期值；vt slot0 0x6f6ee6d0（跳表 8 臂）
+    与应用体 FUN_6f6ffbf0 own-body＝站级·沿留按需；死码为静态面裁定·运行期算术合成地址不在通道内
+  来源＝SKIRT22 续棒窗死窗完成稿留盘件·SKIRT24 接替窗 --check 复跑同哈希后消化·仅陈旧基点簿记行改写
+  沿留（第 182 轮起）＝①CUndoable 族带外构造站 11 处宿主可达性（按需·非本带）②vtA slot3/slot5
+    （0x6f6efdb0／0x6f6f16b0）与 CUndoableGroup slot3/slot5 own-body（按需）③R178 沿留①②（对话框族宿主／
+    文本规范体 own-body·存活候选链三层起）④CRegion vt slot0 0x6f6ee6d0 own-body⑤应用体 FUN_6f6ffbf0 own-body
+    ＋尾跳桩 FUN_6f6f2f60 三宿主可达性⑥Storm!264 Storm 侧语义（Storm 域窗）⑦FUN_6f0e3830＝增补九 I1
+    待桥维持⑧增补九 I 清单其余项原样＝R179 沿留①（本刀三体）就此闭合
+
+TOTAL 11  PASS 11  FAIL 0
