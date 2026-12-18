@@ -67,3 +67,11 @@ R539 沿留移交①顺延第一未闭件＝R538①「可选旗 bit1 静态供�
 - 摘要 evidence/summaries/battle-flag1-ev.txt 9461B 纯 LF＝--write 双跑＋--check 复跑同哈希
   sha256 0b08049037fb63a9a074db95a5e7e5f8ab32c2ee0cb67637baa96776678c36db（--check SAME）。
 - 纯取证零码＝cargo 门不适用＝evidence_index_format 不适用。**全量未跑（多窗口令）**。
+
+## 追记：续跑令假阳性消化（2026-12-18 收班后）
+
+调度续跑令重发「任务面未见落库提交」＝快照冻结于落库前（记忆在档假阳性形态）。三确认自查全过＝
+①38f61251 ∈ origin/main（fetch 后 origin/main 已前移 2b07972d）②battle 台账真身（origin/main blob）
+末节＝R540 本节且「R538①②就此闭合」句在档 ③tr-battle 前沿行首行＝R540 本刀行。班后新头两笔
+（9293d9a5 RENDER-SDBHOST R199/2b07972d RENDER-SDB2B R200）＝render 线·本面零消费＝**零行为收班**
+（不重做已完成步骤·本追记为本窗唯一新增笔）。
