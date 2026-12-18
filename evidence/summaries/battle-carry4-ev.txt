@@ -1,0 +1,89 @@
+# BATTLE-CARRY4-EV 摘要（battle 台账 R534·零桥 capstone PE 直读·机械生成）
+# 定谳面：R533 沿留移交①「ai+0x2d0 旗 dword bit8=0x100 语义名」闭合（语义名定谳＋写方体级＋站谱普查）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== S1 R533 既钉读站复钉（FUN_6f8a1cb0 extent 197B/72 条零重证） ==
+  0x6f8a1d23: test dword ptr [ebx + 0x2d0], 0x100
+  0x6f8a1d31: call 0x6f89b3c0
+  0x6f8a1d43: call 0x6f8aa520
+  0x6f8a1d72: ret 4
+
+== S2 FUN_6f890a90 own-body 全转录 [0x6f890a90,0x6f890acd) 61B/19 条（AI VM GroupTimedLife 真实现·体级补全） ==
+  形＝当前线程取 ai（[0x6fbf1854]+0x2c CAgentPtr·无 null 守卫＝e0330 N33 陷阱既档对合）→arg 开关：
+  0x6f890a90: push ebp
+  0x6f890a91: mov ebp, esp
+  0x6f890a93: mov ecx, dword ptr [0x6fbf1854]
+  0x6f890a99: add ecx, 0x2c
+  0x6f890a9c: mov eax, dword ptr [ecx + 4]
+  0x6f890a9f: and eax, dword ptr [ecx]
+  0x6f890aa1: cmp eax, -1
+  0x6f890aa4: jne 0x6f890aaa
+  0x6f890aa6: xor eax, eax
+  0x6f890aa8: jmp 0x6f890aaf
+  0x6f890aaa: call 0x6f044150
+  0x6f890aaf: cmp dword ptr [ebp + 8], 0
+  0x6f890ab3: je 0x6f890ac1
+  0x6f890ab5: or dword ptr [eax + 0x2d0], 0x100
+  0x6f890abf: pop ebp
+  0x6f890ac0: ret 
+  0x6f890ac1: and dword ptr [eax + 0x2d0], 0xfffffeff
+  0x6f890acb: pop ebp
+  0x6f890acc: ret 
+  尾后 cc×3＋邻体头 0x6f890ad0（55 8b ec 序言边界钉）；写站对 A＝{0x6f890ab5 or 0x100, 0x6f890ac1 and 0xfffffeff}
+
+== S3 FUN_6f8944e0 thiscall 直传型 bit8 开关 setter [0x6f8944e0,0x6f894505) 37B/10 条（双出口无缝续体） ==
+  0x6f8944e0: push ebp
+  0x6f8944e1: mov ebp, esp
+  0x6f8944e3: cmp dword ptr [ebp + 8], 0
+  0x6f8944e7: je 0x6f8944f7
+  0x6f8944e9: or dword ptr [ecx + 0x2d0], 0x100
+  0x6f8944f3: pop ebp
+  0x6f8944f4: ret 4
+  0x6f8944f7: and dword ptr [ecx + 0x2d0], 0xfffffeff
+  0x6f894501: pop ebp
+  0x6f894502: ret 4
+  FUN_6f8944d0 掩码参数化 or 原语 [0x6f8944d0,0x6f8944e0) 16B/6 条：
+  0x6f8944d0: push ebp
+  0x6f8944d1: mov ebp, esp
+  0x6f8944d3: mov eax, dword ptr [ebp + 8]
+  0x6f8944d6: or dword ptr [ecx + 0x2d0], eax
+  0x6f8944dc: pop ebp
+  0x6f8944dd: ret 4
+  族面活形对照＝FUN_6f894510（0x20·SetGroupsFlee·null 线程守卫形·test/je 有）：
+  0x6f894513: mov eax, dword ptr [0x6fbf1854]
+  0x6f894518: test eax, eax
+  0x6f894538: or dword ptr [eax + 0x2d0], 0x20
+  0x6f894541: and dword ptr [eax + 0x2d0], 0xffffffdf
+
+== S4 CAiPlayer::Init [0x6f89ca20,0x6f89cba6) 390B/85 条（e0330:42 点名 extent 补钉·e0330:58 机器 join） ==
+  0x6f89caa2: mov dword ptr [esi + 0x2d0], 0
+  0x6f89cade: cmp eax, 0xc
+  0x6f89cae1: je 0x6f89caed
+  0x6f89cae3: or dword ptr [esi + 0x2d0], 0x80181
+  0x6f89cba3: ret 4
+  初值序＝mov [esi+0x2d0],0 →cmp eax,0xc(slot==12) →je 跳过 →or [esi+0x2d0],0x80181（0x80000|0x100|0x80|0x1 含 bit8 默认置位）
+
+== S5 caller/dword 引用普查 ==
+FUN_6f890a90：E8 恰 0/E9 恰 0＋全节 dword 恰 1（0x6f8932a3 .text＝注册 imm 场·站 0x6f8932a7−4＝e0330 A063 reg 站 join）＝纯注册绑定面
+FUN_6f8944e0：E8 恰 0/E9 恰 0＋全节 dword 恰 0＝静态零引用死码候选（带界 [0x6f8944e0,0x6f894505)）
+FUN_6f8944d0：E8 恰 0/E9 恰 0＋全节 dword 恰 0＝静态零引用死码候选（带界 [0x6f8944d0,0x6f8944e0)）
+
+== S6 全库 [reg+0x2d0] imm32 站谱（81/F7/C7 形·79 站·起点核验全过） ==
+AI 带（0x6f890000-0x6f8b0000）恰 69 站／带外恰 10 站（CUnit+0x2d0 UberSplat 域等·e0300/e0264 既档域归属·本刀不展开）
+bit8 面＝or 0x100 恰 2 {0x6f890ab5,0x6f8944e9}／and 0xfffffeff 恰 2 {0x6f890ac1,0x6f8944f7}／test 0x100 恰 1 {0x6f8a1d23}／or 0x80181 恰 1 {0x6f89cae3}
+0x894 开关器带站对全景（e0330:102 16 枚表站级印证）：0x80 对 {0x6f8942c5/d1,0x6f8942e9/f7}｜0x200000 对 {0x6f894388/94,0x6f8943a9/b7}｜0x400000 对 {0x6f8946a9/b7,0x6f8946f5/701}｜0x400 对 {0x6f894779/87,0x6f8947c8/d4}｜0x1000 对 {0x6f894808/14,0x6f894829/37}｜0x800 对 {0x6f894908/14,0x6f894929/37}｜0x80000 对 {0x6f8949d8/e4,0x6f8949f9/a07}｜0x2000 对 {0x6f894d38/44,0x6f894d59/67}
+难度/其他位读站：0x8000 {0x6f891e92,0x6f89cda5}｜0x18000 {0x6f891280,0x6f891eba}｜0x10000 {0x6f89cccc,0x6f89cd1c,0x6f89cd68}｜0x4000 {0x6f8a0fd1,0x6f8a722a}｜0x200 {0x6f898696,0x6f8a0cdd/d9 对}｜0x20 {0x6f894510 体}｜0x200000 {0x6f89aa36,0x6f8a2e7a,0x6f8a2f2a}｜bit20 0x100000 {0x6f89e78e or(既档 e0330:169),0x6f89fde9/fdf7 对(本刀新读数·bit20 域沿留)}｜0x800000 读 {0x6f8abb69}
+
+== S7 0x6f70a0c0 空桩身份（e0330 Q1 既档复钉） ==
+bytes 0x6f70a0c0 = 33 c0 c3（xor eax,eax; ret）＋int3 垫×4＝语法检查器 0x6f6f5d00 统一空桩（1291/1291 binds 既档）＝非 AI VM 真实现
+
+== 定谳 ==
+① R533 沿留①闭合＝[ai+0x2d0] bit8=0x100 语义名＝**GroupTimedLife**（e0330:102 16 枚表既档＋e0330-ai-natives-emu C07 真字节「toggles +0x2d0 bit 0x100: set=0x100, clr=0x0」既档 PASS＋产品码 FLAG_BITS[7] 同值对合＝三重对合）＝R533 读站 0x6f8a1d23 门语义＝「GroupTimedLife 旗置位→AI guard 指派/回收核（FUN_6f8a1cb0）走 attack-captain 让位支」
+② 写方 own-body＝FUN_6f890a90 61B/19 条全转录（AI VM GroupTimedLife 真实现·注册站 0x6f8932a7／真运行注册器 0x6f892dc0 124 名域·e0330 A063/C07/N33 三重既档 join＋本刀体级补全）＝线程取 ai（[0x6fbf1854]+0x2c CAgentPtr·无 null 守卫＝N33 陷阱 @0x6f890a9c 精确对合）→arg 开关 or/and 0x100；caller＝E8/E9 恰 0＋dword 恰 1（注册 imm 场）＝纯注册绑定面
+③ FUN_6f8944e0 新登记 37B/10 条＝thiscall 直传型 bit8 开关 setter（arg≠0 or 0x100／arg==0 and 0xfffffeff·双出口无缝续体·第一 ret 假界形态）＋FUN_6f8944d0 16B 掩码参数化 or 原语＝两体三通道零引用（E8/E9/dword）＝静态零引用死码候选（带界·0x894 开关器带族面：活形对照 FUN_6f894510＝0x20 SetGroupsFlee null 线程守卫型）
+④ 初值站宿主＝CAiPlayer::Init extent 补钉 390B/85 条（e0330:42 点名 join）＝mov [esi+0x2d0],0 →cmp eax,0xc(slot==12 中立) je 跳过 →or 0x80181（含 bit8 默认置位）＝e0330:58 初值既档机器逐字 join
+⑤ 全库站谱＝[reg+0x2d0] imm32 形 79 站（AI 带 69＋带外 10）＝bit8 面 {or 恰 2/and 恰 2/test 恰 1/or 0x80181 恰 1} 站谱全闭＋0x894 带 16 枚开关站对全景（e0330:102 表站级印证）＋bit20 域第二写对 {0x6f89fde9/fdf7} 新读数（bit20 语义域沿留）
+⑥ 0x6f70a0c0 空桩身份精化＝语法检查器 0x6f6f5d00 统一空桩（33 c0 c3 字节复钉·e0330 Q1「1291/1291 binds to stub」既档）＝e0211:2400 表登记（0x6f6fbd11 站）为语法检查器域形＝非 AI VM 真实现（真实现 0x6f890a90）＝产品码 native_table.rs 登记地址归语法检查器域形注记（消费归写码窗·本刀零 crates）
+
+== 自检 ==
+SELF-CHECK 150/150 PASS
