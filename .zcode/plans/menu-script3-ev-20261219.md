@@ -75,3 +75,5 @@ docs/evidence/e0246.md（增补·批 s 节·BLOBFILE 自 7eed0a7f6 HEAD blob 纯
 **验证**：probe_e246u_callees_ev.py **84/84 PASS 三跑同哈希**（摘要 e246u-callees.txt 9997B 纯 LF·file sha256 3e4423ef314e161d3a6de1864b195d10ac5cd0f7ac2234ac6be3acc3da2bc46f 恒等）；自检红四笔全自身面（尾段块生成器漏嵌/S2 负口径修正/6f351690 通道/S5 陈旧措辞）。全量未跑（多窗口令）＝cargo 门不适用。
 
 **账目**：e0246 批 u 节＋台账 R485＋tr-glue 前沿 R485 置顶＋probe/摘要两新件＋本续笔＝crates 零触碰＝他窗在途件零触碰。本会话续棒 2/2 满＝末棒落库即收班不自任接续〔调度换新窗〕。
+
+**基点勘正注记二（R485 落库后追记·同 59964763b 先例）**：R485 提交消息「--base=9086c9278」句系首建快照措辞——班中基点前移一笔 603bed03e（BATTLE-CARRY9-EV 续棒二 R543·零交集·CAS-FAIL 一遇），blob 自 603bed03e HEAD 真身重建后换 --base=603bed03e 重提成功；消息不回改·本注记为准。
