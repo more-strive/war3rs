@@ -889,7 +889,8 @@ impl WorldAssemblyStepper {
         }
 
         // 5. 开跑站链（--open-gate 显式注入：F3 三站 NONE→JOINED→STATE_3→PLAYING；
-        //    触发源未证=E-0231 新沿留——war3_game 同纪律）+ 缓冲种子。
+        //    触发源已闭合=记录流 0x1c GameReady（类键 0x4009007f）〔E-0231 沿留闭环·
+        //    e0231 勘正笔 2026-12-19〕——war3_game 同纪律）+ 缓冲种子。
         if args.open_gate {
             let desc = [0u32; DESCRIPTOR_DWORDS];
             let ok = driver.act(|chain, host| {

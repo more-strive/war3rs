@@ -20,8 +20,8 @@
 //! - 接缝②（初始化→走时门开）=[`WorldEntryChain::net_join`]/
 //!   [`net_event_state3`](WorldEntryChain::net_event_state3)/
 //!   [`WorldEntryChain::net_event_playing`]：F3 三站显式事件输入（站体单一源=
-//!   [`crate::session_runtime`] 槽位选址）。**触发源未证**（E-0231 新沿留：回调
-//!   所属 CNetEvent 类名未定）——显式注入不自治，与 live_state 观测门同纪律；
+//!   [`crate::session_runtime`] 槽位选址）。**触发源已闭合**（E-0231 沿留闭环：
+//!   记录流 0x1c GameReady 类键 0x4009007f·回调类名=CNetEventGameReady）——显式注入不自治，与 live_state 观测门同纪律；
 //!   与 world_start 的先后序静态未闭（world_runtime 档头口径），本链**不强制
 //!   world_start 先行**。
 //! - 接缝③（GameTick 推进）=[`WorldEntryChain::frame`]：显式时间戳输入（原版

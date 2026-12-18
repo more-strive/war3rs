@@ -35,7 +35,7 @@
 //! 1. **不把 WaitWorld 变 Live**：驱动不调 `advance_to_live`、不构造
 //!    `LiveObservation`、不触碰会话相位机；[`FrameReport::session_phase`]
 //!    逐帧落档=机械审计锚（Live 观测注入前恒 WaitWorld）。开跑站（F3 三站）
-//!    触发源未证——驱动不自动注入，`chain_mut()` 显式调用（world_entry
+//!    触发源已闭合=记录流 0x1c GameReady（类键 0x4009007f）〔E-0231 沿留闭环〕——驱动不自动注入，`chain_mut()` 显式调用（world_entry
 //!    接缝②同纪律）。
 //! 2. **Pending 保留**：世界模拟本体/JASS tick 执行=Pending、单位移动/寻路/
 //!    战斗/AI=Unsupported（`world_events` 登记单一源）——驱动只搬运既有链，
@@ -194,7 +194,8 @@ impl<H: WorldTickHost> FrameDriver<H> {
     }
 
     /// 入口链可变访问面（显式站体动作：begin_world/F3 三站/暂停恢复站/
-    /// 退出提交——触发源未证不自动注入，接缝②同纪律）。
+    /// 退出提交——F3 三站触发源已闭合=记录流 0x1c GameReady（类键 0x4009007f·
+    /// E-0231 沿留闭环），站体显式注入纪律沿守，接缝②同纪律）。
     pub fn chain_mut(&mut self) -> &mut WorldEntryChain {
         &mut self.chain
     }
@@ -210,8 +211,9 @@ impl<H: WorldTickHost> FrameDriver<H> {
     }
 
     /// 显式站体动作面（chain+host 两柄同时在手）：F3 三站/暂停恢复站等站体
-    /// 调用形=`(chain, host)` 双参——驱动内解构供给，站体触发源未证的显式
-    /// 注入纪律不变（world_entry 接缝②同源）。
+    /// 调用形=`(chain, host)` 双参——驱动内解构供给，站体显式注入纪律不变
+    /// （F3 三站触发源已闭合=记录流 0x1c GameReady 类键 0x4009007f〔E-0231 沿留
+    /// 闭环〕；world_entry 接缝②同源）。
     pub fn act<R>(&mut self, f: impl FnOnce(&mut WorldEntryChain, &mut H) -> R) -> R {
         let Self { chain, host, .. } = self;
         f(chain, host)

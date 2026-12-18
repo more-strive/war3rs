@@ -492,8 +492,8 @@ fn real_main() -> i32 {
         );
     }
 
-    // 开跑站链（显式注入：F3 三站 NONE→JOINED→STATE_3→PLAYING；触发源未证
-    // =E-0231 新沿留——不自动注入，--open-gate 显式请求才走）。
+    // 开跑站链（显式注入：F3 三站 NONE→JOINED→STATE_3→PLAYING；触发源已闭合
+    // =记录流 0x1c GameReady（类键 0x4009007f）〔E-0231 沿留闭环〕——不自动注入，--open-gate 显式请求才走）。
     if args.open_gate {
         let desc = [0u32; DESCRIPTOR_DWORDS];
         let ok = driver.act(|chain, host| {

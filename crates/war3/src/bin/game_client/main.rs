@@ -83,8 +83,9 @@
 //! - **Live 纪律**：本入口不调用 `advance_to_live`、不构造 LiveObservation
 //!   （E-0206 断点纪律+E-0104 判据证伪）；`FrameReport::session_phase` 逐帧
 //!   投影=机械审计锚（Live 观测注入前恒 WaitWorld，违例行+计数入 SUMMARY）。
-//! - 开跑站（F3 三站）触发源未证（E-0231 新沿留）——不自动注入，`--open-gate`
-//!   显式请求才走（war3_game 同纪律）；信用/缓冲/速度档=显式输入（事实H/I，
+//! - 开跑站（F3 三站）触发源已闭合=记录流 0x1c GameReady（类键 0x4009007f）
+//!   〔E-0231 沿留闭环〕——不自动注入，`--open-gate` 显式请求才走（war3_game
+//!   同纪律）；信用/缓冲/速度档=显式输入（事实H/I，
 //!   单机供给路未证——`--credit`/`--buffer`=war3_game 同形诊断供给）。
 //! - 真机开窗验证归 TR-HARNESS/他机（E-0131 口径）；无头自动化面=本文件
 //!   结构化行+`tests/game_client_entry.rs` 子进程断言。
