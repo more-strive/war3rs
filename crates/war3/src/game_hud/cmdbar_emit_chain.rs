@@ -46,7 +46,9 @@
 //!
 //! 显式输入边界（沿留不猜）：发射核 [`EMIT_CORE_VA`]（闭包）；getter 对
 //! `FUN_6f4b9c90/6f4b9d00` 零在档（EV8 沿留·闭包）；类型谓词 `FUN_6f65b3c0`
-//! （`==2` 门·闭包）；入闸 `FUN_6f3e0b60`/`FUN_6f3e0e30` 零在档（闭包）；
+//! （`==2` 门·闭包）；入闸 `FUN_6f3e0b60`＝EV11（R520）own-body 首录既档
+//! （本件仍闭包承载·体级消费归其域窗）／`FUN_6f3e0e30`＝e0264 增补十七
+//! ②(d) 既档（闭包）；
 //! `FUN_6f02a380` 门（双静态参 [`GATE_B_PTR_A`]/[`GATE_B_PTR_B`]·启动带既档
 //! 宿主·语义沿留·闭包）；读原语 `FUN_6f030e80`（E-0327 join·闭包）；
 //! 占格掩码 `FUN_6f668700`（R42 C32 静态映射·闭包）；点校验 `FUN_6f631570`
@@ -56,6 +58,23 @@
 //! 朝零截断 `FUN_6f052f30`＝`math::softfloat::soft_f32_to_i32` 单源复用；
 //! is_dirty 轮询 `FUN_6f359ff0`＝[`cmdbar_assembly::PanelDirty`] 单源复用
 //! （EV7 三原语·只读不清）。
+//!
+//! 第三簇扩展（EV13·R524 消费落码＝CMD-EMIT3-W 2026-12-18；tr-battle 可写
+//! 刀⑤）：**能力发射编排体** [`ability_emit_orchestrate_3`]（`FUN_6f3df6e0`
+//! ＝[0x6f3df6e0,0x6f3df789) 169B/64 条·thiscall ret 4·esi/edi 被保护＝
+//! FUN_6f4a12b0/FUN_6f570190 同族形第三簇）：入闸→对① id getter→应用对→
+//! host 惰取→取点/解析→尾构三分量→vt+0x458 尾段发射（id 写出通道）→
+//! 0xdd 门→vt+0x42c 换 id；返回语义闭环＝共享拒尾 [`ORCH3_REJECT_TAIL`]
+//! （0x6f3df781）一点三态（正常支 edi／拒支①入闸返值／拒支②应用对返值）。
+//! ＋**CAbilityDefData\* 惰建/查取** [`ability_def_lookup`]（`FUN_6f68edf0`
+//! ＝[0x6f68edf0,0x6f68ee20) 48B/21 条·bare ret eax＝键源哈希→查/建→
+//! 未中建档＝上下文惰取数据供给·e0257 R32 三步链 own-body 坐实＋e0310
+//! 业务义互证）。证据节＝`docs/evidence/e0333.md` 增补 CMD-BAR-EV13
+//! （R524）＋摘要 `evidence/summaries/cmdbar-gate3-r524.txt`（107/107
+//! 双跑同哈希）；读法精化注记（EV13 原文不回改）：0x6f3df709 对① 不配
+//! jne＝**短跳 75 74→0x6f3df77f 返 edi 路径·非拒支**（返 0 非返拒码）；
+//! 拒支①②共享尾＝epilogue 入口（eax 各自承载拒值直返）；0x6f3df768
+//! 读回 arg1＝写出通道兑现（vt+0x458 未写时读回保持原 id）。
 
 use crate::math::softfloat::soft_f32_to_i32;
 
@@ -156,6 +175,64 @@ pub const FAIL_POINT: u32 = 0xcf;
 pub const ENVELOPE_SLOTS: usize = 14;
 /// 类型谓词 `==2` 门值（EV8 三站 pairing）。
 pub const PRED_TYPE_GATE: i32 = 2;
+
+// ─────────────────────────
+// 第三簇锚与站址（字节钉——EV13·R524）
+// ─────────────────────────
+
+/// 第三簇能力发射编排体（EV13③ 169B/64 条·thiscall ret 4）。
+pub const ORCH3_VA: u32 = 0x6f3d_f6e0;
+/// CAbilityDefData\* 惰建/查取体（EV13① 48B/21 条·bare ret eax）。
+pub const ABILITY_DEF_LOOKUP_VA: u32 = 0x6f68_edf0;
+/// 编排体入闸站（EV12/EV13 `FUN_6f3e0b60(this,arg1)`＝A 臂入闸同目标体）。
+pub const ORCH3_GATE_STATION: u32 = 0x6f3d_f6ed;
+/// 入闸体（EV11 own-body 首录·A 臂 [`ARM_A_GATE_STATION`] 同目标）。
+pub const GATE_IN_VA: u32 = 0x6f3e_0b60;
+/// 对① id getter 站（`call [vt+0x308]`·thiscall esi 零参）。
+pub const ORCH3_PAIR1_STATION: u32 = 0x6f3d_f700;
+/// 应用对站（`call [vt+0x3dc]`·双 edi=0 参）。
+pub const ORCH3_APPLY_STATION: u32 = 0x6f3d_f711;
+/// host 取点站（`call [host vt+0xb8]`＝[`VT_HOST_POS_SLOT`] 同槽·A 臂同形）。
+pub const ORCH3_POINT_STATION: u32 = 0x6f3d_f731;
+/// 点解析体（`FUN_6f03b720`·R470 族单源·取点返值作 this）。
+pub const PARSE_POINT_VA: u32 = 0x6f03_b720;
+/// host 兜底体（`FUN_6f038ae0`·A 臂同形惰取·E-0264 增补八 join）。
+pub const HOST_FALLBACK_VA: u32 = 0x6f03_8ae0;
+/// 尾段发射站（`call [vt+0x458]`·EV13 新钉槽·id 写出通道）。
+pub const ORCH3_EMIT_STATION: u32 = 0x6f3d_f762;
+/// 0xdd 换 id 站（`call [vt+0x42c]`·EV13 新钉槽）。
+pub const ORCH3_SWAP_STATION: u32 = 0x6f3d_f777;
+/// 共享拒尾入口（pop edi/esi·mov esp,ebp/pop ebp→ret 4＝拒支①②与正常支
+/// 共用 epilogue）。
+pub const ORCH3_REJECT_TAIL: u32 = 0x6f3d_f781;
+/// 对① id 槽号（vt+0x308·EV11 四对槽族）。
+pub const ORCH3_VT_PAIR1_SLOT: u32 = 0x308;
+/// 应用对槽号（vt+0x3dc）。
+pub const ORCH3_VT_APPLY_SLOT: u32 = 0x3dc;
+/// 尾段发射槽号（vt+0x458·EV13 新钉）。
+pub const ORCH3_VT_EMIT_SLOT: u32 = 0x458;
+/// 换 id 槽号（vt+0x42c·EV13 新钉）。
+pub const ORCH3_VT_SWAP_SLOT: u32 = 0x42c;
+/// host 槽偏移（`[esi+0x30]`·A 臂同形惰取）。
+pub const ORCH3_HOST_OFF: u32 = 0x30;
+/// 0xdd 校验拒码（站 0x6f3df76b cmp·e0264 十七 join）。
+pub const ORCH3_SWAP_GATE: u32 = 0xdd;
+/// 编排体 caller 谱恰 2 站（EV13③ 机器钉·宿主＝前置邻体域窗沿留）。
+pub const ORCH3_CALLERS: [u32; 2] = [0x6f4a_0f4f, 0x6f4a_117f];
+/// 哈希体站（`FUN_6f17a710`·22 处既档 join）。
+pub const DEF_LOOKUP_HASH_STATION: u32 = 0x6f68_ee00;
+/// 查/建站（`FUN_6f696560`·e0257 R32 join）。
+pub const DEF_LOOKUP_FIND_STATION: u32 = 0x6f68_ee0b;
+/// 建档站（`FUN_6f689d70`·e0257 join）。
+pub const DEF_LOOKUP_BUILD_STATION: u32 = 0x6f68_ee16;
+/// 惰建容器指针槽（`0x6fbecd28`·.data 虚拟尾＝装载期零＝运行期惰建）。
+pub const DEF_CONTAINER_SLOT: u32 = 0x6fbe_cd28;
+/// 三步链 callee（e0257 R32 摘要义·own-body EV13 坐实）。
+pub const DEF_HASH_FN: u32 = 0x6f17_a710;
+/// 查/建体（`FUN_6f696560`·零 own-body〔EV13 沿留①〕）。
+pub const DEF_FIND_BUILD_FN: u32 = 0x6f69_6560;
+/// 建档体（`FUN_6f689d70`·零 own-body〔EV13 沿留①〕）。
+pub const DEF_CREATE_FN: u32 = 0x6f68_9d70;
 
 // ─────────────────────────
 // 臂出口与信封
@@ -550,6 +627,187 @@ pub fn dispatch_wrapper(b_exit: u32, host_pos: (f32, f32), point_check_ok: bool)
     }
 }
 
+// ─────────────────────────
+// 第三簇能力发射编排（FUN_6f3df6e0·EV13③）
+// ─────────────────────────
+
+/// 第三簇编排出口（EV13③ 返回语义闭环＝共享拒尾 [`ORCH3_REJECT_TAIL`]
+/// 一点三态：eax 各自承载返值直返）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Emit3Exit {
+    /// 入闸非零拒＝返入闸原值（拒支①·站 0x6f3df6f6 jne→共享尾·EV11
+    /// 「入闸非零＝拒」第二消费点）。
+    GateReject(u32),
+    /// 对① id 不配→返 edi＝0（非拒支·站 0x6f3df709 短跳 0x6f3df77f→
+    /// 共享尾·读法精化）。
+    Pair1Mismatch,
+    /// vt+0x3dc 应用对返非零拒＝返其值（拒支②·站 0x6f3df719 jne→共享尾）。
+    PairApplyReject(u32),
+    /// 发射写回 id≠0xdd→返写回值（站 0x6f3df768 读回→返 edi）。
+    Emitted(u32),
+    /// 写回==0xdd→vt+0x42c 换 id 返值（站 0x6f3df777→返 edi）。
+    ReplacedId(u32),
+}
+
+/// vt+0x458 尾段发射信封（4 参 push 序反演·站 0x6f3df744..0x6f3df762）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Emit3Envelope {
+    /// p1＝构基址 repr（lea [ebp-0xc]·构[0..2]＝取点 vec3 三分量复制）。
+    pub struct_base: u32,
+    /// 构三分量（站 0x6f3df73e..0x6f3df757 dword 位型直拷）。
+    pub struct_words: [u32; 3],
+    /// p2＝&构[1] repr（lea [ebp-8]·站 0x6f3df748 消费点）。
+    pub struct1_ptr: u32,
+    /// p3＝字面 1（push 1·站 0x6f3df754）。
+    pub literal_one: u32,
+    /// p4＝&arg1 repr（lea [ebp+8]·id 写出通道）。
+    pub arg1_ptr: u32,
+}
+
+/// 第三簇编排显式输入（getter/门/兜底/解析全闭包——沿留面不建模内业；
+/// vt+0x458 被叫体零 own-body＝写出通道值承载）。
+pub struct Emit3Inputs {
+    /// 栈参 id（`[ebp+8]`·入闸第二参）。
+    pub id: u32,
+    /// 入闸 `FUN_6f3e0b60(this,id)` 返回值（闭包·零＝过）。
+    pub gate_in: u32,
+    /// `[esi+0x30]` host 槽（零→`FUN_6f038ae0` 兜底）。
+    pub slot_host: u32,
+    /// host 兜底取值（`FUN_6f038ae0(this)`·闭包结果）。
+    pub host_fallback: u32,
+    /// vt+0x308 对① id getter 返回值（thiscall esi 零参·闭包）。
+    pub pair1_id: u32,
+    /// vt+0x3dc 应用对返回值（thiscall(esi,edi,edi) 双零参·闭包）。
+    pub pair_apply_ret: u32,
+    /// 取点 vec3 三分量位型（vt+0xb8 取点→`FUN_6f03b720` 解析填
+    /// [ebp-0x18..-0x10]·闭包）。
+    pub point_vec3: [u32; 3],
+    /// vt+0x458 发射站写出通道（Some＝被叫方写回 arg1 的 id；None＝未写→
+    /// 读回保持原 id——站 0x6f3df768 读法精化）。
+    pub emit_write: Option<u32>,
+    /// vt+0x42c 换 id 槽返回值（thiscall esi 零参·0xdd 支·闭包）。
+    pub replace_id: u32,
+}
+
+/// 第三簇编排产物（出口＋发射信封；拒/不配支无信封）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Emit3Outcome {
+    pub exit: Emit3Exit,
+    /// vt+0x458 信封（发射支两态共用）。
+    pub envelope: Option<Emit3Envelope>,
+}
+
+/// 第三簇能力发射编排体逐站转录（EV13③·[`ORCH3_VA`]＝thiscall ret 4）。
+///
+/// `frame_repr`＝ebp 符号 repr（指针参全由该 repr 机械派生：取点栈构
+/// [ebp-0x18..-0x10]／尾构 [ebp-0xc..-4]／arg1 槽 [ebp+8]）。
+pub fn ability_emit_orchestrate_3(i: &Emit3Inputs, frame_repr: u32) -> Emit3Outcome {
+    // ①入闸（站 0x6f3df6ed call FUN_6f3e0b60·0x6f3df6f2 edi=eax·0x6f3df6f4
+    //   test edi,edi）：非零→拒支①（0x6f3df6f6 jne→共享尾返 eax＝入闸值）。
+    if i.gate_in != 0 {
+        return Emit3Outcome {
+            exit: Emit3Exit::GateReject(i.gate_in),
+            envelope: None,
+        };
+    }
+    // 入闸零→edi=0 自此承载（应用对双零参与对① 不配返 0 的语义源）。
+    // ②对① id getter（站 0x6f3df700 call [vt+0x308]）→cmp [ebp+8],eax
+    //   （0x6f3df706）→不配 jne 0x6f3df77f（0x6f3df709·返 edi 路径＝返 0）。
+    if i.id != i.pair1_id {
+        return Emit3Outcome {
+            exit: Emit3Exit::Pair1Mismatch,
+            envelope: None,
+        };
+    }
+    // ③应用对（站 0x6f3df70f/710 push edi×2＝(0,0)·0x6f3df711 call
+    //   [vt+0x3dc]）→test eax（0x6f3df717）→非零→拒支②（0x6f3df719 jne→
+    //   共享尾返 eax＝应用对返值）。
+    if i.pair_apply_ret != 0 {
+        return Emit3Outcome {
+            exit: Emit3Exit::PairApplyReject(i.pair_apply_ret),
+            envelope: None,
+        };
+    }
+    // ④host 惰取（站 0x6f3df71b mov eax,[esi+0x30]·0x6f3df71e test→非零
+    //   0x6f3df720 jne 0x6f3df729 直用／零→0x6f3df722 mov ecx,esi→0x6f3df724
+    //   call FUN_6f038ae0 兜底——A 臂同形惰取）。
+    let _host = if i.slot_host != 0 {
+        i.slot_host
+    } else {
+        i.host_fallback
+    };
+    // ⑤取点＋解析（站 0x6f3df729 mov edx,[eax]=host vt·0x6f3df72b lea ecx,
+    //   [ebp-0x18]·0x6f3df72e push·0x6f3df731 call [host vt+0xb8] 取点→
+    //   0x6f3df737 mov ecx,eax·0x6f3df739 call FUN_6f03b720 解析填栈构）＝
+    //   point_vec3 输入承载（R470 族同形）。
+    // ⑥尾构复制（站 0x6f3df73e..0x6f3df757：构[0]←[ebp-0x18]/构[1]←
+    //   [ebp-0x14]/构[2]←[ebp-0x10]·dword 位型直拷）。
+    let struct_words = i.point_vec3;
+    // ⑦尾段发射（站 0x6f3df741 lea ecx,[ebp+8]→0x6f3df744 push（p4=&arg1·
+    //   id 写出通道）→0x6f3df754 push 1（p3）→0x6f3df756 push ecx（p2=
+    //   &构[1]·0x6f3df748 消费点）→0x6f3df75f push ecx（p1=&构基址）→
+    //   0x6f3df760 mov ecx,esi→0x6f3df762 call [vt+0x458]）→读回 arg1
+    //   （0x6f3df768 mov edi,[ebp+8]＝发射写回通道兑现）。
+    let envelope = Emit3Envelope {
+        struct_base: frame_repr.wrapping_sub(0xc),
+        struct_words,
+        struct1_ptr: frame_repr.wrapping_sub(0x8),
+        literal_one: 1,
+        arg1_ptr: frame_repr.wrapping_add(0x8),
+    };
+    let write_back = i.emit_write.unwrap_or(i.id);
+    // ⑧0xdd 门（站 0x6f3df76b cmp edi,0xdd）：非等→返 edi（0x6f3df771 短跳
+    //   0x6f3df77f）；等→站 0x6f3df773/775 装载→0x6f3df777 call [vt+0x42c]
+    //   换 id→edi=eax（0x6f3df77d）→返 edi。
+    let exit = if write_back != ORCH3_SWAP_GATE {
+        Emit3Exit::Emitted(write_back)
+    } else {
+        Emit3Exit::ReplacedId(i.replace_id)
+    };
+    Emit3Outcome {
+        exit,
+        envelope: Some(envelope),
+    }
+}
+
+// ─────────────────────────
+// CAbilityDefData* 惰建/查取（FUN_6f68edf0·EV13①）
+// ─────────────────────────
+
+/// CAbilityDefData\* 惰建/查取显式输入（哈希/查建/建档三步全闭包——查/建
+/// 与建档两体零 own-body〔EV13 沿留①〕·e0257 R32 三步链摘要义）。
+pub struct AbilityDefLookup {
+    /// 键源（thiscall this＝能力对象指针·站 0x6f68edf8 mov esi,ecx）。
+    pub key: u32,
+    /// `FUN_6f17a710(&键槽)` 哈希返回（双通道同址·闭包·站 0x6f68ee00）。
+    pub hash: u32,
+    /// `FUN_6f696560(ecx=[`DEF_CONTAINER_SLOT`], 栈参=哈希)` 查/建返回
+    /// （闭包·零＝未中·站 0x6f68ee0b）。
+    pub find_ret: u32,
+    /// `FUN_6f689d70(this=键源)` 建档返回（thiscall esi·闭包·站 0x6f68ee16）。
+    pub create_ret: u32,
+}
+
+/// CAbilityDefData\* 惰建/查取体逐站转录（EV13①·[`ABILITY_DEF_LOOKUP_VA`]
+/// ＝[0x6f68edf0,0x6f68ee20) 48B/21 条·bare ret eax＝查/建表指针）。
+///
+/// 上下文惰取数据供给（e0310「+0x54 空时调 0x6f68edf0 查表」消费面·
+/// FUN_6f3f6780/FUN_6f3fac30 同构惰建双例既档 join）。
+pub fn ability_def_lookup(i: &AbilityDefLookup) -> u32 {
+    // ①键槽分配＝键源（站 0x6f68edf5 lea eax,[ebp-4]·0x6f68edfa/fb 双通道
+    //   同址推参·0x6f68edfd mov [ebp-4],esi）。
+    // ②哈希（站 0x6f68ee00 call FUN_6f17a710·22 处既档 join）。
+    // ③查/建（站 0x6f68ee05 push eax=哈希·0x6f68ee06 mov ecx,0x6fbecd28·
+    //   0x6f68ee0b call FUN_6f696560）→test eax,eax（0x6f68ee10）→零→建档
+    //   （0x6f68ee14 mov ecx,esi·0x6f68ee16 call FUN_6f689d70）→非零/建档返
+    //   eax→bare ret eax（0x6f68ee1f·站 0x6f68ee12 jne 命中直尾）。
+    if i.find_ret == 0 {
+        i.create_ret
+    } else {
+        i.find_ret
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -771,5 +1029,209 @@ mod tests {
         assert_eq!(env[13], 0xbeef_cafe, "arg14=栈残迹（精化）");
         assert_eq!(env[9], 1, "arg10=!dirty");
         assert_eq!(env[10], 1, "arg11=!dirty 双槽");
+    }
+
+    /// 第三簇向量①：入闸非零→拒支①返入闸原值·无信封（EV13③ 站 0x6f3df6f6）。
+    #[test]
+    fn orch3_gate_reject_returns_gate_value() {
+        let i = Emit3Inputs {
+            id: 0x31,
+            gate_in: 0x2a,
+            slot_host: 0x55,
+            host_fallback: 0x99,
+            pair1_id: 0x31,
+            pair_apply_ret: 0,
+            point_vec3: [1, 2, 3],
+            emit_write: None,
+            replace_id: 0,
+        };
+        let out = ability_emit_orchestrate_3(&i, 0x1000_0000);
+        assert_eq!(
+            out.exit,
+            Emit3Exit::GateReject(0x2a),
+            "拒支①＝返入闸原值（共享尾 eax 直返）"
+        );
+        assert!(out.envelope.is_none(), "拒支无信封");
+    }
+
+    /// 第三簇向量②：对① id 不配→返 0（非拒支·站 0x6f3df709 短跳返 edi 路）。
+    #[test]
+    fn orch3_pair1_mismatch_returns_zero() {
+        let i = Emit3Inputs {
+            id: 0x31,
+            gate_in: 0,
+            slot_host: 0x55,
+            host_fallback: 0x99,
+            pair1_id: 0x32,
+            pair_apply_ret: 0,
+            point_vec3: [1, 2, 3],
+            emit_write: Some(0x77),
+            replace_id: 0x88,
+        };
+        let out = ability_emit_orchestrate_3(&i, 0x1000_0000);
+        assert_eq!(out.exit, Emit3Exit::Pair1Mismatch, "对① 不配→返 edi＝0");
+        assert!(out.envelope.is_none(), "不配支无信封（应用对/发射未触）");
+    }
+
+    /// 第三簇向量③：应用对返非零→拒支②返其值（EV13③ 站 0x6f3df719）。
+    #[test]
+    fn orch3_pair_apply_reject() {
+        let i = Emit3Inputs {
+            id: 0x31,
+            gate_in: 0,
+            slot_host: 0x55,
+            host_fallback: 0x99,
+            pair1_id: 0x31,
+            pair_apply_ret: 0x5a,
+            point_vec3: [1, 2, 3],
+            emit_write: None,
+            replace_id: 0,
+        };
+        let out = ability_emit_orchestrate_3(&i, 0x1000_0000);
+        assert_eq!(
+            out.exit,
+            Emit3Exit::PairApplyReject(0x5a),
+            "拒支②＝返应用对返值"
+        );
+        assert!(out.envelope.is_none());
+    }
+
+    /// 第三簇向量④：发射端到端——信封 4 参派生钉值（frame±offset）＋构三
+    /// 分量复制＋写回通道读回（EV13③ 站 0x6f3df73e..0x6f3df780）。
+    #[test]
+    fn orch3_emitted_envelope_pins() {
+        let frame = 0x1000_0000u32;
+        let words: [u32; 3] = [0x3f80_0000, 0xc040_0000, 0x41c8_0000];
+        let i = Emit3Inputs {
+            id: 0x31,
+            gate_in: 0,
+            slot_host: 0x55,
+            host_fallback: 0x99,
+            pair1_id: 0x31,
+            pair_apply_ret: 0,
+            point_vec3: words,
+            emit_write: Some(0x46),
+            replace_id: 0x52,
+        };
+        let out = ability_emit_orchestrate_3(&i, frame);
+        assert_eq!(out.exit, Emit3Exit::Emitted(0x46), "写回 id≠0xdd→返写回值");
+        let env = out.envelope.expect("发射支有信封");
+        assert_eq!(env.struct_base, frame - 0xc, "p1=&构基址 [ebp-0xc]");
+        assert_eq!(env.struct_words, words, "构三分量＝取点 vec3 复制");
+        assert_eq!(env.struct1_ptr, frame - 0x8, "p2=&构[1] [ebp-8]");
+        assert_eq!(env.literal_one, 1, "p3=字面 1");
+        assert_eq!(env.arg1_ptr, frame + 0x8, "p4=&arg1 [ebp+8] 写出通道");
+    }
+
+    /// 第三簇向量⑤：写回==0xdd→换 id 支（站 0x6f3df777）＋未写→读回保持
+    /// 原 id（None 形·读法精化）。
+    #[test]
+    fn orch3_dd_swap_and_no_write_readback() {
+        let frame = 0x2000_0000u32;
+        let words = [7u32, 8, 9];
+        let dd = Emit3Inputs {
+            id: 0x31,
+            gate_in: 0,
+            slot_host: 0,
+            host_fallback: 0x99,
+            pair1_id: 0x31,
+            pair_apply_ret: 0,
+            point_vec3: words,
+            emit_write: Some(ORCH3_SWAP_GATE),
+            replace_id: 0x52,
+        };
+        let out = ability_emit_orchestrate_3(&dd, frame);
+        assert_eq!(out.exit, Emit3Exit::ReplacedId(0x52), "0xdd→vt+0x42c 换 id");
+        assert_eq!(
+            out.envelope.as_ref().unwrap().struct_base,
+            frame - 0xc,
+            "换 id 支同信封"
+        );
+        let none = Emit3Inputs {
+            emit_write: None,
+            ..dd
+        };
+        let out2 = ability_emit_orchestrate_3(&none, frame);
+        assert_eq!(
+            out2.exit,
+            Emit3Exit::Emitted(0x31),
+            "vt+0x458 未写→读回保持原 id（读法精化）"
+        );
+    }
+
+    /// 第三簇向量⑥：host 惰取零→兜底形与 A 臂同构（值域由 host_fallback
+    /// 承载·分支极性＝test eax,jne 直用）。
+    #[test]
+    fn orch3_host_fallback_polarity() {
+        let base = |slot: u32| Emit3Inputs {
+            id: 0x31,
+            gate_in: 0,
+            slot_host: slot,
+            host_fallback: 0x99,
+            pair1_id: 0x31,
+            pair_apply_ret: 0,
+            point_vec3: [1, 2, 3],
+            emit_write: Some(9),
+            replace_id: 0,
+        };
+        let frame = 0x3000_0000u32;
+        let a = ability_emit_orchestrate_3(&base(0x55), frame);
+        let b = ability_emit_orchestrate_3(&base(0), frame);
+        assert_eq!(a.exit, Emit3Exit::Emitted(9));
+        assert_eq!(b.exit, Emit3Exit::Emitted(9), "兜底形不拒（A 臂同构）");
+    }
+
+    /// 惰建查取分支：查/建非零直尾／零→建档（EV13① 站 0x6f68ee12 jne）。
+    #[test]
+    fn def_lookup_branches() {
+        let hit = AbilityDefLookup {
+            key: 0x11,
+            hash: 0xabcd,
+            find_ret: 0x6f90_0000,
+            create_ret: 0x6f91_0000,
+        };
+        assert_eq!(ability_def_lookup(&hit), 0x6f90_0000, "命中直尾＝find_ret");
+        let miss = AbilityDefLookup {
+            key: 0x11,
+            hash: 0xabcd,
+            find_ret: 0,
+            create_ret: 0x6f91_0000,
+        };
+        assert_eq!(
+            ability_def_lookup(&miss),
+            0x6f91_0000,
+            "未中→建档返 create_ret"
+        );
+    }
+
+    /// 常量钉：EV13 站址/槽号/caller 谱/容器槽（机器读数）。
+    #[test]
+    fn orch3_constant_pins() {
+        assert_eq!(ORCH3_VA, 0x6f3d_f6e0);
+        assert_eq!(ABILITY_DEF_LOOKUP_VA, 0x6f68_edf0);
+        assert_eq!(ORCH3_GATE_STATION, 0x6f3d_f6ed);
+        assert_eq!(ORCH3_PAIR1_STATION, 0x6f3d_f700);
+        assert_eq!(ORCH3_APPLY_STATION, 0x6f3d_f711);
+        assert_eq!(ORCH3_POINT_STATION, 0x6f3d_f731);
+        assert_eq!(ORCH3_EMIT_STATION, 0x6f3d_f762);
+        assert_eq!(ORCH3_SWAP_STATION, 0x6f3d_f777);
+        assert_eq!(ORCH3_REJECT_TAIL, 0x6f3d_f781);
+        assert_eq!(ORCH3_VT_PAIR1_SLOT, 0x308);
+        assert_eq!(ORCH3_VT_APPLY_SLOT, 0x3dc);
+        assert_eq!(ORCH3_VT_EMIT_SLOT, 0x458);
+        assert_eq!(ORCH3_VT_SWAP_SLOT, 0x42c);
+        assert_eq!(ORCH3_HOST_OFF, 0x30);
+        assert_eq!(ORCH3_SWAP_GATE, 0xdd);
+        assert_eq!(ORCH3_CALLERS, [0x6f4a_0f4f, 0x6f4a_117f]);
+        assert_eq!(DEF_LOOKUP_HASH_STATION, 0x6f68_ee00);
+        assert_eq!(DEF_LOOKUP_FIND_STATION, 0x6f68_ee0b);
+        assert_eq!(DEF_LOOKUP_BUILD_STATION, 0x6f68_ee16);
+        assert_eq!(DEF_CONTAINER_SLOT, 0x6fbe_cd28);
+        assert_eq!(DEF_HASH_FN, 0x6f17_a710);
+        assert_eq!(DEF_FIND_BUILD_FN, 0x6f69_6560);
+        assert_eq!(DEF_CREATE_FN, 0x6f68_9d70);
+        assert_eq!(GATE_IN_VA, 0x6f3e_0b60);
+        assert_eq!(HOST_FALLBACK_VA, 0x6f03_8ae0);
+        assert_eq!(PARSE_POINT_VA, 0x6f03_b720);
     }
 }
