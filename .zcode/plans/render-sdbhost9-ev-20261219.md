@@ -30,3 +30,29 @@
 - builder 自 recon_out.json 机械产出零手抄；12 体 extent 走查带 R545 真界三判据＝全 ret+cc 干净界零勘正。
 - 三共享档 blob＝自 3ca2cbb8 HEAD blob 构造（e0300 纯 CRLF CR 守恒断言内置／台账·tr-render 纯 LF）＋显式 --base；sentinel clean。
 - 零 REA job 零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台 零 crates 触碰。
+
+
+---
+
+# 续笔：RENDER-SDBHOST9-EV 同会话续棒（第 212 轮＝末棒 2/2 满）
+
+## 目标
+消费本窗 R211 沿留①③＝三件新登记 own-body（0f6ff190/0f6ff140 兄弟内核＋0x6f70a380 描述子回调）＋B1b SEH 槽体 0x6f9316f8 handler 形判读；余力② B1a [-4] 登记收口。④B2/死码候选/承原样不自取。取号 R212（台账末节现读 R211 零占）。
+
+## 对账
+开工基点 HEAD=a6d8bb207（本会话 R211 落库点）＝fetch 后 origin 前移一笔 802aad909（MENU-RUNAWAY2-EV 末棒·menu R489·e0246/tr-glue 域）＝与本窗三共享档＋两新件零交集（file list 直读）＝blob 自 802aad909 HEAD blob 重建·--base 换基。查库四址两形＋own-body extent 形全零在档（唯一命中＝本会话 R211 自身沿留行·阳性对照 6f0e37c0 三命中＝检索有效）＝空洞成立。Game.dll sha256 动前 MATCH。盘面 battle 域三件 M＋probe_battle_carry12b 两件 ??＝他窗在途零触碰。
+
+## 定谳面（e0300.md 增补七十八）
+- ① FUN_6f6ff190/FUN_6f6ff140 [各自 67B/29]＝节点摘挂核·单槽游标形＝**字节恒等双副本**（body_sha e298824f…d29fa 恒等＝D1/D2 之差＝副本地址差非码差）＝census 各 E8 14 全真站＝D1/D2 体内站 join。
+- ① FUN_6f70a380 28B/11＝条件回调分派薄壳（ecx==1 门→call 0f6ee6b0→*出参=eax·ret 0x14）＝imm 注册形零直调（dw 恰 1＝场 0x6f6ef6ca）＝非死码。
+- ③ FUN_6f9316f8 27B/7＝**__ehhandler handler funclet 形定谳**（cookie xor 校验→mov eax,0x6fb461ec〔FuncInfo magic 0x19930522〕→尾跳 0x6f771234 __CxxFrameHandler3〔R208⑤ join〕）＝B1b 第二 push 槽＝handler 函数指针非 scope 表。
+- **勘正候选③（对本会话 R211 自身 §C 的反转·历史节不回改）**＝census「数据形假站」四站（0x6f94c66a/67e/73a/74e）反转真指令站＝hexdump c745fc01000000+e8＝mov [ebp-4],1 后真 call·三序言锚线性解码收敛＝D1/D2 census 各 5 全真站；宿主＝编排体孪生 A/B（A [0x6f94c630,0x6f94c6d8) 168B/43 0x6fbeda80 带 {D2→ea310→S2}／B [0x6f94c700,0x6f94c7a8) 168B/43 0x6fbedb30 带 {D1→ea390→S1}·arg=1 摘挂支顺序调用形）＝extent/sha/站表机器钉·全 SEQ 沿留。
+- **勘正候选④**＝R211 §G③「SEH scope 槽」判读闭合＝handler 形坐实＋FuncInfo 实址补钉。
+- 余力②＝B1a [-4] 残值读形带界闭合＝caller 站语境窗 [0x6f6e9241,0x6f6e9282) 23 条活字节复钉＝caller 零栈备料坐实（回退臂三站 {f0640→ef6b0→ee3d0} 零漂移〔R210① join〕）。
+
+## 验证结果（纯取证零码·cargo 门不适用·全量未跑〔多窗口令〕）
+- 探针 evidence/parsers/probe_render_sdbhost12_ev.py **29/29 PASS**＝首跑自检红零（builder 自身面修正两笔〔hashlib 导入/unused 警告位置前移〕均非期望值缺陷）＝--write 双跑均 29/29 EXIT=0＝--check 复跑 **CHECK: SAME** 同哈希 sha256 ae3cc8702549251ae0e14a4b1938a067ff704fa366385fe5a88e25bb13d8aa72（摘要 evidence/summaries/render-sdbhost12-ev.txt 12869B 纯 LF·CR=0）。
+- 零 REA job 零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台 零 crates 触碰。
+
+## 未决项（沿留移交·第 213 轮起按需域窗）
+① 新登记＝0f6ee6b0（S3 回调 callee）＋0f6ea310/0f6ea390（编排体中段 callee）＋编排体 A/B 全 SEQ 43×2（extent/sha/站表已钉）；② B2（menu 域窗·承原样）；③ 死码候选七件（归他机）＋承原样长列。
