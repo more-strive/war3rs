@@ -134,52 +134,46 @@ pub(in crate::menuflow) fn composite_teamsetup(
             )
             .max(10) as f32;
             // 标题帧样式段（E-0287 增补 L 事实㊿＋增补 P 定谳①–⑤）：影色 0xff000000＋
-            // 影偏 (+0.001,−0.001)（UI y-up 负 y＝屏幕 px-down 正 y，max(1.0) 像素下限
-            // ＝既有产品护栏）；旗标块 0x200|0x8 透传出字面（markup_walk 不消费该两位
-            // ＝发射零变化，模型承载）；主色按悬停态挑（slot66：悬停→高亮白、离开→
-            // 主色金；禁用支标题帧无驱动＝false，任务记录 U-2）。
+            // 影偏 (+0.001,−0.001)（UI y-up 负 y＝屏幕 px-down 正 y）；旗标块 0x200|0x8
+            // 透传出字面（markup_walk 不消费该两位＝发射零变化，模型承载）；主色按悬停
+            // 态挑（slot66：悬停→高亮白、离开→主色金；禁用支标题帧无驱动＝false，任务
+            // 记录 U-2）。影发射＝E-0234① 单源 shadow_quads_e0234：影拷贝＝主 quad 平移
+            // 副本＋影色单色全条目共享（`|c` 逐顶点色**不进影拷贝**，FUN_6f0dc380 提交
+            // 端定谳）——2026-12-18 用户报障「势力标题重影」根因＝手搓双 pass 让 DotA
+            // w3i 势力名色码（`|c00ff0303The Sentinel|r` 等）把影染成主色＝色影重影；
+            // 影偏换算 shadow_offset_e0234_xy＝(int)(值×分轴定标±0.5 半元舍入)（E-0224①
+            // 双模原语），y-up 位移翻 y 进屏幕系。
             let shadow_rgba = argb_to_rgba_f32(TEAMSETUP_HEADER_SHADOW_ARGB);
-            let sh_dx = (TEAMSETUP_HEADER_SHADOW_OFFSET_UI[0] * ui_scale.x).max(1.0);
-            let sh_dy = (-TEAMSETUP_HEADER_SHADOW_OFFSET_UI[1] * ui_scale.y).max(1.0);
+            let sh_delta_up = crate::render::frameui::shadow_offset_e0234_xy(
+                TEAMSETUP_HEADER_SHADOW_OFFSET_UI,
+                crate::fdf::layout::UiScale {
+                    x: ui_scale.x,
+                    y: ui_scale.y,
+                },
+            );
             for hdr in &layout.headers {
                 let w = (hdr.rect_px[2] - hdr.rect_px[0]).max(1.0);
-                let sh_rect = [
-                    hdr.rect_px[0] + sh_dx,
-                    hdr.rect_px[1] + sh_dy,
-                    hdr.rect_px[2] + sh_dx,
-                    hdr.rect_px[3] + sh_dy,
-                ];
-                list.quads
-                    .extend(crate::render::frameui::text_markup_quads_e0224_anchored(
-                        &hdr.text,
-                        hdr_px_h as u16,
-                        TEAMSETUP_HEADER_FONT_FLAGS,
-                        crate::font::MarkupAlign::Left,
-                        MarkupVAlign::Middle,
-                        w,
-                        shadow_rgba,
-                        sh_rect,
-                        hdr_px_h,
-                        MENU_Y_SCALE,
-                        0.0,
-                        &face_view,
-                    ));
                 let hovered = ui.hovered_header == Some(hdr.team);
                 let main_rgba = argb_to_rgba_f32(TEAMSETUP_HEADER_STYLE.text_color(hovered, false));
+                let main = crate::render::frameui::text_markup_quads_e0224_anchored(
+                    &hdr.text,
+                    hdr_px_h as u16,
+                    TEAMSETUP_HEADER_FONT_FLAGS,
+                    crate::font::MarkupAlign::Left,
+                    MarkupVAlign::Middle,
+                    w,
+                    main_rgba,
+                    hdr.rect_px,
+                    hdr_px_h,
+                    MENU_Y_SCALE,
+                    0.0,
+                    &face_view,
+                );
                 list.quads
-                    .extend(crate::render::frameui::text_markup_quads_e0224_anchored(
-                        &hdr.text,
-                        hdr_px_h as u16,
-                        TEAMSETUP_HEADER_FONT_FLAGS,
-                        crate::font::MarkupAlign::Left,
-                        MarkupVAlign::Middle,
-                        w,
-                        main_rgba,
-                        hdr.rect_px,
-                        hdr_px_h,
-                        MENU_Y_SCALE,
-                        0.0,
-                        &face_view,
+                    .extend(crate::render::frameui::shadow_quads_e0234(
+                        &main,
+                        [sh_delta_up[0], -sh_delta_up[1]],
+                        shadow_rgba,
                     ));
             }
             for (k, payload) in provider.page_payloads().into_iter().enumerate() {

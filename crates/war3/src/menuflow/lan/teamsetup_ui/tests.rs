@@ -508,7 +508,7 @@ use crate::glue::teamsetup::TEAMSETUP_HEADER_HIGHLIGHT_ARGB;
 
 /// 势力标题悬停色/影偏 composite 对拍（E-0287 增补 L 事实㊿＋增补 P 定谳②；TEAMHDR-W
 /// R430）：非悬停＝主色金 `0xfffed312`＋影色黑 `0xff000000`（影 quad=主 quad 平移
-/// `(+1,+1)`px＝影偏 (+0.001,−0.001)×定标 1000、max(1.0) 下限）；悬停标题＝高亮白
+/// `(+1,+1)`px＝影偏 (+0.001,−0.001)×定标 1000 半元舍入〔E-0234① 单源换算〕）；悬停标题＝高亮白
 /// `0xffffffff`、其余标题仍金（slot66 态门 0x200 HIGHLIGHTONMOUSEOVER ∧ 域A 0x10）。
 #[test]
 fn teamsetup_header_hover_colors_and_shadow_e0287p() {
@@ -664,4 +664,103 @@ fn small_lobby_keeps_player_slots_and_team_headers_scaled() {
     for (large, small) in base.headers.iter().zip(&small.headers) {
         assert!(rect_near(large.rect_px.map(|v| v * 0.6), small.rect_px));
     }
+}
+
+/// 势力标题影色不受 `|c` 色码污染（2026-12-18 用户报障「重影文字」回归钉；DotA 真语料
+/// w3i 势力名 `"|c00ff0303The Sentinel|r"`／`"|c0020c000The Scourge|r"`，解析档
+/// .local/creategame-parity-20261206/dota-w3i.txt）：主 pass 逐字形取色码色（红/绿），
+/// 影拷贝＝E-0234① 单源 shadow_quads_e0234 强制影色黑——影 quad 恒黑、与主 quad
+/// 一一平移对、页内色域恰 {色码色, 黑}。
+#[test]
+fn teamsetup_header_shadow_color_ignores_markup_codes() {
+    let Some(mut scene) = open_scene() else {
+        return;
+    };
+    scene.chat.map_lobby_meta = Some(crate::glue::mapinfo::MapLobbyMeta {
+        is_custom_forces: true,
+        fixed_player_settings: false,
+        force_names: vec![
+            "|c00ff0303The Sentinel|r".to_string(),
+            "|c0020c000The Scourge|r".to_string(),
+        ],
+        initial_slots: scene.chat.slots.clone(),
+        slot_fixed_player: vec![false; scene.chat.slots.len()],
+        team_count: 2,
+    });
+    let ui_scale = UiScale::from_host(&HOST);
+    let layout = compute_teamsetup_layout_xy(
+        scene.ts_px,
+        ui_scale,
+        &scene.chat.slots,
+        scene.chat.map_lobby_meta.as_ref(),
+        &scene.chat.teamsetup_ui.strings,
+    );
+    assert!(layout.headers.len() >= 1, "双势力标题");
+    let black = argb_to_rgba_f32(crate::glue::teamsetup::TEAMSETUP_HEADER_SHADOW_ARGB);
+    let sentinel_red = argb_to_rgba_f32(0xffff_0303);
+    let scourge_green = argb_to_rgba_f32(0xff20_c000);
+    let mut cache: HashMap<String, TexturePayload> = HashMap::new();
+    let mut frame = crate::menuflow::runtime::FrameVisual::default();
+    let names: BTreeMap<u8, String> = BTreeMap::new();
+    composite_teamsetup(
+        &scene.chat.teamsetup_ui,
+        &scene.chat.slots,
+        scene.ts_px,
+        HOST,
+        true,
+        1,
+        "玩家测试",
+        &names,
+        scene.chat.adv_flags,
+        scene.chat.map_lobby_meta.as_ref(),
+        &mut cache,
+        &mut scene.chain,
+        &scene.gamedir,
+        Some(&scene.font),
+        None,
+        &mut frame,
+    );
+    let tex = frame
+        .list
+        .textures
+        .iter()
+        .position(|t| t.starts_with("atlas://teamsetup/hdr/"))
+        .expect("标题字形页应在位") as u32;
+    let quads: Vec<DrawQuad> = frame
+        .list
+        .quads
+        .iter()
+        .filter(|q| q.texture == tex)
+        .copied()
+        .collect();
+    assert!(!quads.is_empty(), "标题字形 quad 应非空");
+    let mains: Vec<&DrawQuad> = quads
+        .iter()
+        .filter(|q| q.color == sentinel_red || q.color == scourge_green)
+        .collect();
+    let shadows: Vec<&DrawQuad> = quads.iter().filter(|q| q.color == black).collect();
+    assert!(
+        !mains.is_empty(),
+        "色码主色（红/绿）字形应在位——色码被 markup 消费"
+    );
+    assert!(!shadows.is_empty(), "影色黑 quad 应在位");
+    assert_eq!(
+        shadows.len(),
+        mains.len(),
+        "影拷贝与主字形一一对应（每字形一影）"
+    );
+    // 色＝位置双闸：影 quad＝某主 quad 平移 (+dx,+dy)（scale 1000 半元舍入＝(+1,+1)），
+    // 且页内不得出现其它色（重影缺陷形＝影位出现色码色）。
+    for s in &shadows {
+        let hit = mains.iter().any(|m| {
+            (s.dst[0] - m.dst[0] - 1.0).abs() < 1e-3 && (s.dst[1] - m.dst[1] - 1.0).abs() < 1e-3
+        });
+        assert!(hit, "影 quad {:?} 应为某主 quad 的 (+1,+1) 平移", s.dst);
+    }
+    assert!(
+        quads
+            .iter()
+            .all(|q| q.color == sentinel_red || q.color == scourge_green || q.color == black),
+        "标题页色域＝{{色码红, 色码绿, 影黑}}——影位不得出现色码色（重影缺陷形）"
+    );
 }
