@@ -41,7 +41,7 @@
 ## 验证结果
 
 - probe_e246h_cocfire_ev.py 150/150 PASS，双跑（--write 形两连跑）同哈希 `bce81d2c…e1a6`（自检红两笔全自身读长钉值缺陷〔4 字节指令读 3 字节〕机器读数为准修正）。
-- evidence_index_format 隔离树跑（索引行改动面）：读数见本节尾注（全量未跑·多窗口令）。
+- evidence_index_format 隔离树跑（索引行改动面）：5 passed / 1 failed（唯一红＝E-0264 开发列 119 字 HEAD 既有红归其域窗·连续移交不代修）；全量未跑（多窗口令）。
 - cargo 门其余不适用（零 crates 触碰）。
 
 ## 对账与世系
