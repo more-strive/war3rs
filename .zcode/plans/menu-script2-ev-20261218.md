@@ -28,3 +28,10 @@
 ## 验证口径
 
 多窗口令：纯取证零码＝cargo 门不适用（索引 token 零触碰）；探针双跑同哈希＋--check 复跑；全量未跑如实注明。
+
+## 验证结果（收班回填）
+
+- **探针**＝`python -I evidence/parsers/probe_e246n_scriptprims_ev.py` → **78/78 PASS**，三跑同哈希（摘要 `evidence/summaries/e246n-scriptprims.txt` 10150B 纯 LF·file sha256 `ac0e5d2ab099c0e069cfc603cec82535b26f0260a0a45ba1fac5ecd2bd9c53d6` 三跑恒等）。SEQ 四段 82+67+37+44 条 mnemonic/op 全元组逐条对拍＋四件体字节 sha256 整流锚。自检红四笔全自身面钉值缺陷修正（jbe 站址串位 0x6f3560de→0x6f3560e0／imm32 场址 0x6f051333→0x6f051334＝`c7 46 08` 三字节前缀／push edi 站 0x6f0bd659→0x6f0bd658／S5 界断言条件自误）——机器读数为准。
+- **cargo 门不适用**（纯取证零码·EVIDENCE.md/TRACKS.md 索引 token 零触碰＝evidence_index_format 不适用）。**全量未跑（多窗口令）**。
+- **班中事件**＝DLGBTN 窗连环两棒落库（a0991a8d R477 批 m／0c7b11df R478 批 p）＝撞号连环两让（原取 R477→改 R478→再改 **R479**）·其两棒面均 0x6f09 装载域与本窗面零交集·其沿留③④两度「R476①②③承原样」确认本面未被消费；档内批号谱 j,k,l,m,p＝批 n 空缺＝本窗批 n 合法（乱序共存＝批 j/k 先例）。
+- **落库**＝04ec6bb5（6 件 513 insertions 零删除）＝三共享档 BLOBFILE 自 0c7b11df HEAD blob 纯 LF 追加（台账 R479 节＋e0246 批 n 节＋tr-glue 前沿 R479 置顶 R478 降次位）＋探针/摘要/任务记录三新件；落库读回核验全过（台账末节 R479＋锚句在档／e0246 批 n 追加＋m/p 保留 CR=0／glue 前沿次序 R479→R478／工作树三档同步 CR=0）；push 0c7b11df..04ec6bb5（TLS 瞬态一次重试后成功·退出码核）；git status --porcelain 复核零本窗残留。
