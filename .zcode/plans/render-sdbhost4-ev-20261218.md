@@ -44,3 +44,32 @@ worldrender 台账 R203 节沿留移交①全量闭合：FUN_6f6c7600/FUN_6f6cb5
 docs/evidence/e0300.md（增补七十一）＋台账 R205 节＋docs/tracks/tr-render.md（前沿 R205 置顶·R204 降次位）＋evidence/parsers/probe_render_sdbhost4_ev.py＋evidence/summaries/render-sdbhost4-ev.txt 两新件＋本任务记录＝crates/ 零触碰＝他窗在途件（battle M 三件）零触碰零卷入＝工作件留 .local/render-sdbhost4-ev/ 不入仓。
 
 本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：按提交哈希（本提交）或台账 R205 节「R203 沿留①就此闭合」句核落库。
+
+## 续棒一（RENDER-SDBHOST5-EV·2026-12-19·worldrender 台账 R206）
+
+世系：本窗（R205 主刀 837f1bd85）落库后调度续棒令续做 R205 沿留移交①②③⑤（④死码候选运行期判别归他机不自取）。台账取号 R206。
+
+### 目标（续棒面）
+
+①两大体余段 SEQ（cfc90 [0x6f6cfd50,0x6f6cff7b)／73d020 [0x6f73d0ec,0x6f73d6e8)）兑现；②新宿主九件 own-body；③零在档 callee own-body 十二件＋0f6f719230 处置；⑤'.H'/'.I' 标签＋SEH handler 域（有余力按需＝已做 extent 级）。
+
+### 对账与查库
+
+开工基点 1887e7bac（audio 轮 86·零交集）→班中前移 9d1f55f3e（battle 订正笔·零交集）。台账末节现读 R205 零占＝取 R206。查库先行二十一址两形检索：均沿留/既档点名级零 own-body 体级，**唯 0f6f719230 查库命中＝e0134:160/161 增补二十/二十一既档体级在档（行装载体 192 条＋raw Ghidra 伪码＋站级补钉）＝非空洞不转录＝落对账修正笔（引用即闭）**。Game.dll sha256 e04d1716…0c3a 动前实跑一致。
+
+### 交付（详见 e0300.md 增补七十二 A–H 节）
+
+①余段 SEQ 兑现（cfc90 141 条＋73d020 415 条＝拆段全 SEQ 闭）。②九宿主 own-body：f6bffa0 CTerrainDB ctor 600B/188（e0252 既档名面机器坐实·唯一 caller＝0f705cc0 单例惰建本体 e0252 join）/f22f80 482B 变体旗预裁体/f640 158B 入口壳/d0690 163B 两带 finder 上壳/f90840 23B 尾跳桩（单宿主 0f325090 五站连发）/fda80 742B/256 占位块生成器＝死码候选第六件＋勘正 R205「574B」→742B/f2d0 30B 六站连发桩精化（三 −0x10 邻体预热站新登记）/f736190+f73e3f0 20B×2 vt 槽薄转发对/be00 2982B/438 拆段 mega-ctor（五基域 12 配置键机器读）。③十二 callee own-body（vt slot6 kind 透传族四实例 17B／TRIGSTR_%03d 拼名器／逗号分词构造器 '_' 哨兵门／随机拣选器／行柄全局登记器／双环惰释放器／非标序言三分派壳）。⑤SEH funclet 两件 extent（0x6f930f7b/0x6f93300c 各 40B/10 条）。
+
+### 验证结果（实际输出）
+
+- 探针 evidence/parsers/probe_render_sdbhost5_ev.py：**TOTAL 74 PASS 74 FAIL 0**（自检红两轮 14 红点全自身面钉值/期望值修正＝R1.count 143→141/H2b 站址/H6b 两站址/H10a 97→79/H10b 50→33/rep stosd 助记符/C9b 站址 0x6f7058a3/C12b lea+call 错挂/C13 真界 633B/213 条＋活面双 caller/S handler 序言 8d——机器读数为准）。
+- --write 双跑＋--check 三跑同哈希：摘要 evidence/summaries/render-sdbhost5-ev.txt 107792B 纯 LF·sha256 08dd2e001faa38f1cde96decfb9a6fe8bcb570da933004706f8982b76a95dc86（CHECK: SAME）。
+- SEQ 二十五段 1573 条 capstone 机器解码零手抄；宿主归属全 machine-read（cc 回扫＋线性可达双通道）。
+- 纯取证零码 cargo 门不适用；**全量未跑（多窗口令）**。
+
+### 沿留移交（第 207 轮起·按需域窗）
+
+①be00 中段域清零扫 SEQ 余段（钉值已铺另批成段）②零在档 callee own-body 三十余件＋0x6fbedf94/0x6fbede20 全局域＋SEH funclet 两件体级③死码候选六件运行期判别（c7600/cd880/cfc00/7521b0/cb7e0/fda80·归他机）④E-0134 域窗复核 0f6f719230「192 条」记法（本刀 213 条勘正候选）。承原样＝R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200①④。
+
+本棒落库即收班不自任接续〔落库即补位制〕＝调度检索锚：按提交哈希（本提交）或台账 R206 节「R205 沿留①②③⑤就此闭合」句核落库。
