@@ -45,16 +45,23 @@
 //! 标注同批 h 翻转，键→动作映射不变）。
 //!
 //! 证据契约：
-//! - 输入：倒计时初值（ctor 清零后由开启方写——**写入方未证**，模型以显式
-//!   `arm(counts)` 输入承载）；slot21 键码（0x200=ESC 已证、**0x201 语义名
-//!   未证**〔E-0167 未决⑤ RETURN 候选〕——按码值承载不命名）；evt0 定时器
-//!   节拍（驱动=CEventTimer 布防回投，E-0162 机制带）；
-//! - 预期：`tick`/`slot21` 只产出结构结论（文本更新/复位/拆计时/回发键），
-//!   不渲染、不发声（点击音按调用形状登记）。
+//! - 输入：倒计时初值＝**定值 0xf=15**（写入方已证：`FUN_6f29f580` 站
+//!   `0x6f29f58c` `mov dword [edi+0x194],0xf`＝域内唯一非零写站〔E-0315
+//!   §Q5 Unicorn 真字节＋R473 复钉·域写方集闭 {ctor 0/dec/归零复位 0/定值
+//!   0xf}〕；双路径布防＝装配 E8 `0x6f2902a0`∈COC slot55 装配体尾段＋Show
+//!   重布防 E9 `0x6f297d73`∈slot25 尾跳同归本序——R473 单路径模型精化；
+//!   模型 `arm()` 定值承载）；slot21 键码（0x200=ESC/0x201=VK 0x0d 回车
+//!   RETURN——E-0272④/E-0174 D7 键码门 R473 复钉销案）；evt0 定时器节拍
+//!   （驱动=CEventTimer 布防回投，E-0162 机制带；周期 1.0f 秒=0x3f800000/
+//!   repeat=1/tag=0/owner=this——R473 SEQ 钉）；
+//! - 预期：`arm`/`tick`/`slot21` 只产出结构结论（定值写+文本刷新+拆旧钟+
+//!   重布防/文本更新/复位/拆计时/回发键），不渲染、不发声（点击音按调用
+//!   形状登记）。
 //!
-//! **沿留**：0x201/0x203/0x309 键码语义名（E-0167 未决⑤）；倒计时初值
-//! 写入方；`FUN_6f0566d0` 查询域全貌（E-0167 未决④ 已由 E-0192 六带收口，
-//! 逐站语义不复制）。
+//! **沿留**：`FUN_6f0566d0` 查询域全貌（E-0167 未决④ 已由 E-0192 六带收口，
+//! 逐站语义不复制）。（旧沿留「0x201/0x203/0x309 键码语义名」＝E-0272④
+//! 销案＋R473 复钉；「倒计时初值写入方」＝E-0315 §Q5＋R473 闭——均已消费，
+//! 详见 e0167.md 消费注记二。）
 
 /// 活档锚常量（E-0167 事实③④⑤）。
 pub mod targets {
@@ -86,6 +93,21 @@ pub mod targets {
     pub const TIMER_EMBED_VA: u32 = 0x6f7c_0290;
     /// 内嵌 CEventTimer 拆除体。
     pub const TIMER_TEARDOWN_VA: u32 = 0x6f7c_0420;
+    /// 内嵌 CEventTimer 布防体（{repeat=1, owner=this, tag=0, 周期=1.0f 秒}
+    /// ——R473 own-body SEQ 钉）。
+    pub const TIMER_ARM_VA: u32 = 0x6f7c_0480;
+    /// 倒计时定值武装体（装配布防 E8 与 Show 重布防 E9 尾跳同目标；
+    /// own-body [0x6f29f580,0x6f29f5c1) 0x41B/19 条——R473 新钉）。
+    pub const ARM_BODY_VA: u32 = 0x6f29_f580;
+    /// 定值写站：`mov dword [edi+0x194],0xf`（域内唯一非零写站——E-0315
+    /// §Q5＋R473 复钉）。
+    pub const ARM_WRITE_STATION_VA: u32 = 0x6f29_f58c;
+    /// 装配布防站（E8∈COC slot55 装配体尾段 [0x6f290210,0x6f2902b4)——批 h
+    /// 三帧非空门 je 0x6f2902ae 跳过的倒计时尾段；R473 caller 谱新钉）。
+    pub const ASSEMBLE_ARM_STATION_VA: u32 = 0x6f290_2a0;
+    /// Show 重布防站（E9∈slot25 [0x6f297d50,0x6f297d78) 尾跳——E-0315 §Q5
+    /// 「Show→slot25」链；R473 单路径模型精化为双路径）。
+    pub const SHOW_REARM_STATION_VA: u32 = 0x6f297_d73;
     /// CDialog 通用确认动作（回发 `0x40120065` 确认键；E-0246 批 h 机器
     /// 字节勘正——E-0167 原标「关闭动作」系伪码层误标）。
     pub const DIALOG_CONFIRM_VA: u32 = 0x6f0a_bf80;
@@ -190,17 +212,35 @@ pub mod patch_dialog {
     pub const MODE_FIELD: u32 = 0x16c;
 }
 
-/// slot21 键码（事件 `+0x10` 域；E-0167 事实⑤/未决⑤）。
+/// slot21 键码（事件 `+0x10` 域；E-0167 事实⑤/未决⑤销案面）。
 pub mod slot21_key {
     /// ESC（已证；`ESC_KEY_CODE` 同值——[`crate::glue::evtrt`] 单一源注记）。
     pub const ESC: u32 = 0x200;
-    /// 未命名键码（**语义未证**：RETURN 候选，E-0167 未决⑤——按码承载）。
-    pub const UNNAMED_0X201: u32 = 0x201;
+    /// 回车/RETURN（VK 0x0d——E-0272④/E-0174 D7 键码门 50 行推导，R473
+    /// 复钉销案；0x203=TAB/0x309=F9 同带销案）。
+    pub const RETURN: u32 = 0x201;
+}
+
+/// 倒计时定值武装面（E-0315 §Q5＋R473 闭值精化——写入方已证）。
+pub mod arm_spec {
+    /// 定值 0xf=15 秒（域内唯一非零写站 [`targets::ARM_WRITE_STATION_VA`]；
+    /// 域写方集闭 {ctor 0/dec/归零复位 0/定值 0xf}——probe S5 机器读数）。
+    pub const INITIAL_COUNTS: u32 = 15;
+    /// 布防周期 1.0 秒（float bits 0x3f800000——R473 SEQ `[esp]` 钉）。
+    pub const TIMER_PERIOD_BITS: u32 = 0x3f80_0000;
+    /// 布防 repeat 形参（1=重复——R473 SEQ）。
+    pub const TIMER_REPEAT: u32 = 1;
+    /// 布防 tag 形参（0——R473 SEQ）。
+    pub const TIMER_TAG: u32 = 0;
 }
 
 /// 倒计时确认对话框运行期事件（断言面）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfirmEvent {
+    /// 武装布防（`FUN_6f29f580` 序：定值 0xf 写 `+0x194`→`+0x174` 文本刷新
+    /// →拆旧钟→布防 1.0s 重复器；R473 own-body SEQ·双路径 {装配 E8
+    /// `0x6f2902a0`/Show E9 `0x6f297d73`} 同归本序）。
+    Armed { initial: u32 },
     /// 倒计时递减+文本更新（`this+0x194--`→`FUN_6f0aa0e0`）。
     TickTextUpdated { remaining: u32 },
     /// 归零：复位+拆内嵌 CEventTimer+自动取消/回滚（`FUN_6f0abfc0` 回发
@@ -221,8 +261,8 @@ pub enum ConfirmEvent {
 /// COptionsConfirmDialog 倒计时运行期最小模型。
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct ConfirmDialog {
-    /// 倒计时域 `this+0x194`（None=未武装——ctor 清零态；写入方未证，
-    /// `arm` 显式输入）。
+    /// 倒计时域 `this+0x194`（None=未武装——ctor 清零态；已武装值恒为定值
+    /// 0xf=15＝[`arm_spec::INITIAL_COUNTS`]，写站已证唯一非零）。
     pub countdown: Option<u32>,
     /// 审计日志。
     pub log: Vec<ConfirmEvent>,
@@ -233,9 +273,19 @@ impl ConfirmDialog {
         Self::default()
     }
 
-    /// 武装倒计时（开启方写 `+0x194`；写入方未证，显式输入承载）。
-    pub fn arm(&mut self, counts: u32) {
-        self.countdown = Some(counts);
+    /// 武装倒计时（定值承载——写入方已证：`FUN_6f29f580` 站
+    /// [`targets::ARM_WRITE_STATION_VA`] `mov dword [edi+0x194],0xf`＝域内
+    /// 唯一非零写站〔E-0315 §Q5＋R473〕；双路径布防＝装配 E8
+    /// [`targets::ASSEMBLE_ARM_STATION_VA`]＋Show 重布防 E9
+    /// [`targets::SHOW_REARM_STATION_VA`] 同归本序）。原版序＝写 `+0x194`
+    /// →`FUN_6f0aa0e0`(+0x174 OptionsTimeoutValue) 文本刷新→`FUN_6f7c0420`
+    /// 拆旧钟→`FUN_6f7c0480` 布防 {repeat=1, owner=this, tag=0,
+    /// 周期=1.0f 秒}（帧树/计时器实体不在模型域，按结构结论承载）。
+    pub fn arm(&mut self) {
+        self.countdown = Some(arm_spec::INITIAL_COUNTS);
+        self.log.push(ConfirmEvent::Armed {
+            initial: arm_spec::INITIAL_COUNTS,
+        });
     }
 
     /// evt0 节拍（`FUN_6f299130` 序：递减→文本更新→归零复位+拆计时+
@@ -277,7 +327,7 @@ impl ConfirmDialog {
                     key: echo_key::CANCEL,
                 });
             }
-            slot21_key::UNNAMED_0X201 => {
+            slot21_key::RETURN => {
                 self.log.push(ConfirmEvent::Slot21Routed {
                     key,
                     action_va: targets::DIALOG_CONFIRM_VA,
@@ -351,15 +401,23 @@ mod tests {
 
     #[test]
     fn countdown_tick_to_auto_cancel() {
-        // E-0167 事实⑤钉值序（E-0246 批 h 勘正）：递减+文本更新 → 归零
-        // 复位+拆计时+自动取消/回滚（FUN_6f0abfc0→回发 0x40120064 取消键
-        // ——E-0167 原文「自动确认」为伪码层误标）。
+        // E-0315 §Q5＋R473 定值 0xf=15（域唯一非零写站 0x6f29f58c）：arm()
+        // 定值承载；递减+文本更新 → 归零复位+拆计时+自动取消/回滚
+        //（FUN_6f0abfc0→回发 0x40120064 取消键——E-0167 原文「自动确认」
+        // 为伪码层误标）。
         let mut d = ConfirmDialog::new();
-        d.arm(2);
-        d.tick();
-        assert_eq!(d.countdown, Some(1));
-        d.tick();
+        d.arm();
+        assert_eq!(d.countdown, Some(arm_spec::INITIAL_COUNTS));
+        assert!(matches!(d.log[0], ConfirmEvent::Armed { initial: 15 }));
+        for _ in 0..arm_spec::INITIAL_COUNTS {
+            d.tick();
+        }
         assert_eq!(d.countdown, None);
+        // 定值起点首拍 15→14（机器钉）。
+        assert!(matches!(
+            d.log[1],
+            ConfirmEvent::TickTextUpdated { remaining: 14 }
+        ));
         assert!(matches!(
             d.log[d.log.len() - 2],
             ConfirmEvent::AutoCancelled
@@ -376,7 +434,7 @@ mod tests {
                 .iter()
                 .filter(|e| matches!(e, ConfirmEvent::TickTextUpdated { .. }))
                 .count(),
-            2
+            arm_spec::INITIAL_COUNTS as usize
         );
     }
 
@@ -385,8 +443,10 @@ mod tests {
         let mut d = ConfirmDialog::new();
         d.tick(); // 未武装：零效果
         assert!(matches!(d.log[0], ConfirmEvent::NoEffect { .. }));
-        d.arm(1);
-        d.tick(); // →0：复位+拆计时+自动取消（批 h 勘正）
+        d.arm();
+        for _ in 0..arm_spec::INITIAL_COUNTS {
+            d.tick(); // →0：复位+拆计时+自动取消（批 h 勘正）
+        }
         d.tick(); // 复位后再到节拍：原版不可达（计时器已拆），承载零效果
         assert_eq!(
             d.log
@@ -399,9 +459,34 @@ mod tests {
     }
 
     #[test]
+    fn arm_fixed_value_and_dual_path_anchors() {
+        // E-0315 §Q5＋R473 闭值精化：定值 0xf=15 写站唯一非零＋双路径布防
+        // {装配 E8 0x6f2902a0∈COC slot55 尾段 / Show 重布防 E9 0x6f297d73∈
+        // slot25} 同归 FUN_6f29f580 序 {写+0x194→0x6f0aa0e0 文本刷新→
+        // 0x6f7c0420 拆旧钟→0x6f7c0480 布防 1.0s 重复器}。
+        assert_eq!(arm_spec::INITIAL_COUNTS, 15);
+        assert_eq!(arm_spec::TIMER_PERIOD_BITS, 0x3f80_0000);
+        assert_eq!(arm_spec::TIMER_REPEAT, 1);
+        assert_eq!(arm_spec::TIMER_TAG, 0);
+        assert_eq!(targets::ARM_BODY_VA, 0x6f29_f580);
+        assert_eq!(targets::ARM_WRITE_STATION_VA, 0x6f29_f58c);
+        assert_eq!(targets::ASSEMBLE_ARM_STATION_VA, 0x6f290_2a0);
+        assert_eq!(targets::SHOW_REARM_STATION_VA, 0x6f297_d73);
+        assert_eq!(targets::TIMER_ARM_VA, 0x6f7c_0480);
+        // 写站落体界内（own-body [0x6f29f580,0x6f29f5c1) 0x41B）。
+        assert_eq!(targets::ARM_WRITE_STATION_VA - targets::ARM_BODY_VA, 0xc);
+        assert_eq!(targets::COUNTDOWN_FIELD_OFF, 0x194);
+        let mut d = ConfirmDialog::new();
+        d.arm();
+        assert_eq!(d.countdown, Some(15));
+        assert!(matches!(d.log[0], ConfirmEvent::Armed { initial: 15 }));
+    }
+
+    #[test]
     fn slot21_double_gate() {
-        // 0x200(ESC)→点击音+FUN_6f0abfc0（取消）；0x201→点击音+FUN_6f0abf80
-        //（确认）〔E-0246 批 h 勘正〕；0x201 键语义名沿留不命名。
+        // 0x200(ESC)→点击音+FUN_6f0abfc0（取消）；0x201(RETURN)→点击音+
+        // FUN_6f0abf80（确认）〔E-0246 批 h 勘正；0x201=VK 0x0d 键名＝
+        // E-0272④/R473 复钉销案〕。
         let mut d = ConfirmDialog::new();
         d.slot21(0x200);
         assert!(matches!(
@@ -433,22 +518,26 @@ mod tests {
         ));
         d.slot21(0x203);
         assert!(matches!(d.log[4], ConfirmEvent::NoEffect { .. }));
+        assert_eq!(slot21_key::RETURN, 0x201);
     }
 
     #[test]
     fn slot3_zero_routes_countdown_body() {
-        // E-0167⑤ 两支之首：evt0 → FUN_6f299130 倒计时确认体（=tick 序）。
+        // E-0167⑤ 两支之首：evt0 → FUN_6f299130 倒计时确认体（=tick 序）；
+        // 定值 0xf=15 起点（R473），15 拍到归零复位。
         let mut d = ConfirmDialog::new();
-        d.arm(2);
-        d.slot3(0);
-        d.slot3(0);
-        assert_eq!(d.countdown, None, "evt0 两拍到归零复位");
+        d.arm();
+        for _ in 0..arm_spec::INITIAL_COUNTS {
+            d.slot3(0);
+        }
+        assert_eq!(d.countdown, None, "evt0 15 拍到归零复位");
+        assert!(matches!(d.log[0], ConfirmEvent::Armed { initial: 15 }));
         assert_eq!(
             d.log
                 .iter()
                 .filter(|e| matches!(e, ConfirmEvent::TickTextUpdated { .. }))
                 .count(),
-            2
+            arm_spec::INITIAL_COUNTS as usize
         );
         assert!(matches!(
             d.log[d.log.len() - 1],
