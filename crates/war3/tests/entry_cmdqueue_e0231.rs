@@ -137,7 +137,8 @@ impl WorldTickHost for FullHost {
 }
 
 /// 开门链（接缝①+②：begin_world 过终门 → F3 合法序；站体=显式注入——
-/// 触发源未证。投影按「初始化优先」——Playing 需两接缝都过）。
+/// 触发源已闭合=记录流 0x1c GameReady（类键 0x4009007f·E-0231 沿留闭环）。
+/// 投影按「初始化优先」——Playing 需两接缝都过）。
 fn open_gate(chain: &mut WorldEntryChain, host: &mut (impl WorldStartHost + WorldTickHost)) {
     chain
         .begin_world(host, true, 0xaa, 0xbb)

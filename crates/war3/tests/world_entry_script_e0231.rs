@@ -173,7 +173,7 @@ impl WorldTickHost for ExecHost {
     }
 }
 
-/// F3 三站显式注入（bin --open-gate 同形；触发源未证=E-0231 沿留）。
+/// F3 三站显式注入（bin --open-gate 同形；触发源已闭合=记录流 0x1c GameReady 类键 0x4009007f〔E-0231 沿留闭环〕）。
 fn open_gate(chain: &mut WorldEntryChain, host: &mut ExecHost) {
     let desc = [0u32; DESCRIPTOR_DWORDS];
     assert!(chain.net_join(host, 0, 1, true, &desc, 1, 7).is_ok());

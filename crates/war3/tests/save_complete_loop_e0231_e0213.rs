@@ -166,7 +166,7 @@ fn mk_driver(tag: &str, credit: u32) -> FrameDriver<LoopHost> {
 }
 
 /// 开门链（entry_cmdqueue 同形）：begin_world 全门放行 → F3 合法序（站体
-/// 显式注入——触发源未证）。
+/// 显式注入——触发源已闭合=记录流 0x1c GameReady（类键 0x4009007f·E-0231 沿留闭环））。
 fn open_gate(driver: &mut FrameDriver<LoopHost>) {
     driver
         .act(|chain, host| chain.begin_world(host, true, 0xaa, 0xbb))

@@ -147,7 +147,7 @@ fn mk_driver(tag: &str, credit: u32) -> FrameDriver<FiniteHost> {
     FrameDriver::new(chain, FiniteHost::new(credit))
 }
 
-/// 世界启动+F3 开跑站链（显式注入；触发源未证=E-0231 新沿留）+命令缓冲
+/// 世界启动+F3 开跑站链（显式注入；触发源已闭合=记录流 0x1c GameReady 类键 0x4009007f〔E-0231 沿留闭环〕）+命令缓冲
 /// 初值 25（首 turn 免补给）。
 fn setup_playing(tag: &str, credit: u32) -> FrameDriver<FiniteHost> {
     let mut driver = mk_driver(tag, credit);

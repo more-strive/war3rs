@@ -2,7 +2,7 @@
 //!
 //! 三图（BootyBay/LostTemple/DotA v6.83d）headless 开局链：
 //! 三文件编译→〈init〉/config→begin_world→main→开跑站链（net_join→
-//! state3→playing 显式注入——E-0231 触发源未证纪律）→N tick 帧驱动
+//! state3→playing 显式注入——E-0231 触发源已证=记录流 0x1c GameReady（类键 0x4009007f）·显式注入纪律沿守）→N tick 帧驱动
 //! （`WorldEntryChain::frame` 固定 25ms 步）。
 //!
 //! 验收三面：
@@ -228,7 +228,7 @@ struct B8Run {
 type B8Stop = (Option<u32>, Option<String>);
 
 /// 三文件编译+车道+〈init〉/config→begin_world→main→开跑站链（F3 三站显式
-/// 注入——E-0231 触发源未证纪律）；返回可继续帧驱动的链。`Err`=main 未至
+/// 注入——E-0231 触发源已证=记录流 0x1c GameReady（类键 0x4009007f）·显式注入纪律沿守）；返回可继续帧驱动的链。`Err`=main 未至
 /// 完成（不开跑站）。2026-11-26 自 `b8_run` 抽出（行为不变），供运动位置链
 /// e2e 换宿主复用。
 fn b8_open(
@@ -638,7 +638,7 @@ fn unit_move_speed(db: &war3::objdb::UnitObjDb, type_id: i32) -> Option<i32> {
 ///
 /// **零 `set_motion_cells`**（七 cell＝引擎静态初值，E-0250 增补四事实U）、
 /// 不调 `apply_step`、不写位置/速度、不注域面。仍为显式的输入面：开跑站三站
-/// （E-0231 触发源未证纪律）与单位挂入的两项真实数据（产品侧装配期挂接=
+/// （E-0231 触发源已证=记录流 0x1c GameReady 类键 0x4009007f·显式注入纪律沿守）与单位挂入的两项真实数据（产品侧装配期挂接=
 /// world_entry 接线面，归整合窗）。
 ///
 /// **地图域**（E-0250 增补五 C11／C13，2026-11-30）：入口对账站按会话地形

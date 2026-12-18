@@ -56,3 +56,14 @@
 - 提交面（10 件）：7 src 件（注释级翻面）＋docs/tracks/tr-audio.md（前沿行轮 86 1:1 锚替换·BLOBFILE 自 59964763b HEAD blob 纯 LF 构造·行数守恒 12 行）＋.zcode/plans/audio-asset-ledger.md（轮 86 节尾追加·BLOBFILE 同基·372903→377975B）＋本任务记录新件。显式 --base=59964763b；他窗在途件（MENU-CONFIRMARM-W 三件：dialog/confirm.rs/menu-keyname-ev.txt/menu-confirmarm-w-20261219.md）零触碰零卷入。
 - 收班后核：git status --porcelain 无本窗残留（他窗在途件原样）＋push 后 origin==HEAD。
 - 落库实况：主刀提交 **78c9a6db9**（10 件·89 ins/17 del·origin/main 已推同点）＝读回核验 git show --stat 清单十件相符·零他窗件卷入·台账轮 86 节与 tr-audio 前沿行轮 86 落库 blob 已核。
+
+## 续棒二（轮 87·tests 面同措辞注记翻面＋menuflow.rs:50 裁定）
+
+- 开窗：续棒令（写码窗·注记级零行为）；上刀范围外移交面（轮 86 沿留移交①）消费；开工基点 HEAD=1887e7bac＝fetch 同值→班中基点前移一笔 19d4ba55b（MENU-CONFIRMARM-W menu 台账 R482·menu 域六件与本窗面零交集·其提交消息对账节互认本窗轮 86 避让）＝落位前 fetch 重核；台账末节（HEAD blob 纯 LF）现读轮 86 零撞号取轮 87；他窗在途 ?? probe_e246s_naming_ev.py 零触碰。
+- 翻面面（15 处 tests 注记·11 文件·逐处 grep＋现读·同族且对应 E-0231 沿留闭臂才翻）：entry_cmdqueue_e0231.rs:139-141／dota_tick_e0231.rs:27／frame_driver_e0231.rs:150／game_client_script.rs:395-396·553-554·621／melee_parity_e2e_b8.rs:4-6·230-231·640-641／save_complete_loop_e0231_e0213.rs:168-170／world_entry_script_e0231.rs:176／world_entry_fxhost_e0231_e0313.rs:208／world_entry_e0231.rs:157／world_state_e0212_e0229_e0231.rs:142／dota_lane/mod.rs:22＝统一事实句同上刀形「触发源已闭合=记录流 0x1c GameReady（类键 0x4009007f·E-0231 沿留闭环）」·显式注入纪律语义零变化·diff 11 文件纯注释行（16 ins/15 del）零断言改动。
+- menuflow.rs:50 裁定不动（续棒令要求的闭合核查完成）：其臂＝E-0122⑤（SP case0x1a 定时器域·CSinglePlayerMenu 槽3 case 0x1a＝e0122.md 事实⑤）非勘正笔闭的 E-0231 沿留臂＝不同站不同臂；EVIDENCE.md L301 记「E-0270｜E-0122⑤闭①」＋行内已带「~~…~~——E-0270③ 消费解锁」划线闭合标注＝已消费形态非陈旧候选。
+- 断言冲突核查：read_to_string 在 tests/ 命中全为别域文件；触及件 env! 全为 CARGO_MANIFEST_DIR＝零冲突，「只动注释不动断言」达成。
+- 验证：grep 零残留（tests 面「触发源未证」清零·src 面仅 menuflow.rs:50 划线形）；rustfmt --edition 2021 --check 触及 11 文件零 diff；cargo test --workspace --no-run 触及 10 套件目标 EXIT=0（注释改动零破坏正证）；cargo check -p war3 --all-targets 首跑红＝既存 lib test 破面（cmdbar_emit_core.rs cfg(test) E0596/E0373/E0515 族 25 处＋tests 落点 16 处全在 menu_confirm_dialog_text_e0315/game_host_chain_e0212_e0209/trigger_journal_e0211_e0231/melee_world_units_e0253 四件非本窗文件＝本窗 11 文件零命中·19d4ba55b 提交消息同判例·归破编译修复窗沿守不代修）。全量未跑〔多窗口令〕。
+- 落库：tests 11 文件＋tr-audio 前沿行轮 87（1:1 锚替换·LF blob 自 19d4ba55b HEAD 构造·行数守恒）＋台账轮 87 节（blob 纯 LF 尾追加 377975→383118B）＋本任务记录续笔＝显式 --base=19d4ba55b。零 src 行为码零 EVIDENCE.md/e0 档触碰。
+
+（续棒二提交哈希收班回填）

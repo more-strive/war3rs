@@ -393,7 +393,7 @@ fn minimal_script_entry_boot_fires_on_gametick() {
     assert!(chain.script_lane_installed());
 
     // 世界启动编排（begin_world）→ main@世界启动期 → 开跑站（F3 三站显式
-    // 注入；触发源未证=E-0231 沿留——车道 fire 需 PLAYING 门，仅帧驱动面）。
+    // 注入；触发源已闭合=记录流 0x1c GameReady 类键 0x4009007f〔E-0231 沿留闭环〕——车道 fire 需 PLAYING 门，仅帧驱动面）。
     chain.register_tick_handlers();
     chain
         .begin_world(&mut host, true, 0, 0)
@@ -551,7 +551,7 @@ endfunction
 /// 三文件单元生效源=War3Patch（chain_hash=0x8dca80b4）；config 完成（码 1）；
 /// **main 执行至完成码 1**（0x13 门 kind 2 过→编组透传→ForceEnumPlayers null
 /// 免疫→无结构化停）；无 --open-gate=不开跑站（GATE-CLOSED reason=no-open-gate
-/// ——触发源未证 E-0231 沿留）→帧循环预算 4 帧照走→exit 0。**不假开局红线
+/// ——触发源已闭合=记录流 0x1c GameReady〔E-0231 沿留闭环〕·仍按显式请求门）→帧循环预算 4 帧照走→exit 0。**不假开局红线
 /// 新形沿守**：不宣称可玩（PLAYABILITY playable=false——closed/pending/unsupported
 /// 如实），无 GATE-OPENED。
 #[test]
@@ -618,7 +618,7 @@ fn bin_booty_effective_chain_main_completes() {
         stdout.contains("SCRIPT-MAIN ok code=1"),
         "main 完成（E-0269 增补段刀3 完成态）：\n{stdout}"
     );
-    // 无 --open-gate：不开跑站（触发源未证沿留），帧循环照走预算帧。
+    // 无 --open-gate：不开跑站（触发源已闭合=E-0231 沿留闭环·仍按显式请求门），帧循环照走预算帧。
     assert!(
         !stdout.contains("GATE-OPENED"),
         "无 open-gate 不开跑站：\n{stdout}"

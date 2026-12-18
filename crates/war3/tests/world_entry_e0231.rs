@@ -154,7 +154,7 @@ impl WorldTickHost for FullHost {
     }
 }
 
-/// F3 开跑合法链：join→state3→playing（站体单一源；触发源未证=显式注入）。
+/// F3 开跑合法链：join→state3→playing（站体单一源；触发源已证=记录流 0x1c GameReady 类键 0x4009007f·显式注入纪律沿守）。
 fn open_gate(chain: &mut WorldEntryChain, host: &mut FullHost) {
     let desc = [0u32; DESCRIPTOR_DWORDS];
     assert!(chain.net_join(host, 0, 1, true, &desc, 1, 7).unwrap());
