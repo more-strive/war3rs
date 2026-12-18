@@ -22,6 +22,12 @@
 //!    世界推进只剩 `world_tick_frame` 单泵，Live 纪律（逐帧 `session_phase
 //!    ==WaitWorld`）、拒绝面与收尾释放由 `runtime_assembly_e0231` 覆盖。
 //!
+//! 基线同步（2026-12-19 TESTVEC-SYNC-W）：218ceacb（R191）`PlayRequest` 增
+//! `game_type_flags`（`[setup+0xa0]` 域；E-0338 S3 双形表：LAN 读档源直调形
+//! =0x200 字面／LAN 创房源=1／Skirmish 9 参形全值 UNPROVEN 产品传 0）后，
+//! 本套件全部构造点按 Skirmish 臂产品形补 `game_type_flags: 0`（bit9 清＝
+//! 带门证据）——门位判定/分流/失败面与存档局路由无涉，各场景原意零漂移。
+//!
 //! 语料/WARP 不可得=显式 skip-with-reason（不静默绿）。
 
 mod common;
@@ -230,6 +236,8 @@ fn chain_load_pause_present_exit_resume_booty_bay() {
         PlayRequest {
             map_path: booty.clone(),
             flags: 0,
+            // Skirmish 臂形（E-0338 S3 值域：bit9 清＝带门证据；全值 UNPROVEN 不冒充）。
+            game_type_flags: 0,
         },
         LoadPolicy::default(),
     ) {
@@ -505,6 +513,8 @@ fn failure_and_unsupported_branches_stay_structured() {
         PlayRequest {
             map_path: missing.clone(),
             flags: PLAY_REQUEST_GATE_BIT,
+            // Skirmish 臂形（E-0338 S3 值域：bit9 清＝带门证据；全值 UNPROVEN 不冒充）。
+            game_type_flags: 0,
         },
         LoadPolicy::default(),
     ) {
@@ -534,6 +544,8 @@ fn failure_and_unsupported_branches_stay_structured() {
         PlayRequest {
             map_path: PathBuf::new(),
             flags: PLAY_REQUEST_GATE_BIT,
+            // Skirmish 臂形（E-0338 S3 值域：bit9 清＝带门证据；全值 UNPROVEN 不冒充）。
+            game_type_flags: 0,
         },
         LoadPolicy::default(),
     ) {
@@ -559,6 +571,8 @@ fn failure_and_unsupported_branches_stay_structured() {
             PlayRequest {
                 map_path: booty.clone(),
                 flags: PLAY_REQUEST_GATE_BIT,
+                // Skirmish 臂形（E-0338 S3 值域：bit9 清＝带门证据；全值 UNPROVEN 不冒充）。
+                game_type_flags: 0,
             },
             LoadPolicy::default(),
         ) {
@@ -589,6 +603,8 @@ fn failure_and_unsupported_branches_stay_structured() {
             PlayRequest {
                 map_path: booty.clone(),
                 flags: PLAY_REQUEST_GATE_BIT,
+                // Skirmish 臂形（E-0338 S3 值域：bit9 清＝带门证据；全值 UNPROVEN 不冒充）。
+                game_type_flags: 0,
             },
             LoadPolicy::default(),
         ) {

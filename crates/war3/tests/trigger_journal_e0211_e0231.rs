@@ -108,6 +108,11 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
         TriggerJournalOp::FamilyDispatch { .. } => "FamilyDispatch",
         TriggerJournalOp::Family4Patrol { .. } => "Family4Patrol",
         TriggerJournalOp::Family4PatrolRejected { .. } => "Family4PatrolRejected",
+        // DOTA-PURCHASE-W 消费（d37481428·E-0256 增补十一）：售卖单位购买路径三边
+        // （入边/发射边/单键激发核 0x8030d；基线同步 2026-12-19 TESTVEC-SYNC-W）。
+        TriggerJournalOp::PurchaseRequested { .. } => "PurchaseRequested",
+        TriggerJournalOp::SellUnitEmitted { .. } => "SellUnitEmitted",
+        TriggerJournalOp::SellUnitFireCore { .. } => "SellUnitFireCore",
     }
 }
 
