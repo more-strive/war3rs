@@ -1,0 +1,51 @@
+# MENU-COCFIRE-EV 任务记录（glue/menu 线取证窗·2026-12-18）
+
+## 目标
+
+消费 menu 台账 R469 节（MENU-BTNCLICK2-EV·a9993ce5＝E-0246 批 g「COC 按钮/回调链」体级闭合·「COC 按钮→close(kind) 链」否证＝类别键观察者形定谳）沿留移交①②③，纯取证零码：
+
+- ①OK/Cancel 钮帧观察者 fire 后处理体（E-0102 fire 链既档机制下钮帧专有段）
+- ②0x6f0ac090/0x6f0ac0d0 注册包装体级（OptionsMenu 侧 0x17/0x18 回发注册·e0315 高层既档）
+- ③[0x6fb6639c] 事件结构 vtable 0x6f95b834 类身份（COL→RTTI 走查）
+
+## 证据 ID 与查库先行
+
+- 消费/引用：E-0102 事实③④⑤（类别键家族/0x40090064 普查/fire 链定案）、E-0094 事实①（三层 fire 链）、E-0115 事实①②③（观察者双对象族/节点布局/槽2 注册插入体·指令级在档）、E-0083（CDialogEvent/CDialogButton RTTI 行）、E-0177 §4（注册/查询原语伪码模型）、E-0315（spawner 注册语境·+0x2a4）、E-0165/E-0167/E-0170（事件对象域）、E-0178 H4（0x40120064/65 二分支族分发器）、E-0225（FUN_6f090750 工厂桥）、E-0130（FDF 生效档）、E-0163（FUN_6f09ef40 查名原语）、E-0244（鼠标链）、E-0108（GLUE 控件族）。
+- 空洞确认（本刀取证面）：四注册包装 own-body 机器级（E-0177 只有伪码层）、fire 到达链节点代数（批 g 的 `call [eax+0x10]` 的 eax 来源未钉）、事件对象 COL→TD 类身份走查（e0083 行未走查）。
+- REA 依赖：零新 job（零桥 capstone＋PE 直读＋MPQ/FDF 语料解析）；War3.exe 零启动零 attach；零运行期探针；零视觉判读。
+
+## 实现（取证）范围
+
+- 探针 `evidence/parsers/probe_e246h_cocfire_ev.py`（v1）→ 摘要 `evidence/summaries/e246h-cocfire.txt`（150/150 PASS·双跑同哈希 `bce81d2cf7ac3fdfafd69e7d0321dd9e4cb4b2e51735a101c6f4c7e66169e1a6`）。
+- 定谳四件（详 e0246.md 批 h 节）：
+  1. 注册包装四体 own-body：ac090/ac0d0＝帧->slot2(0x40120065/64,载荷,handler)＋FUN_6f056e00 注销门；ac110/ac160＝**ECX 换装形**（push 1→push ecx→mov ecx,[ebp+8]→push 类别键→FUN_6f0bf020→钮帧->slot2(0x40090064,载荷=类别键,handler=当前屏)）。**勘正＝「钮帧作为观察者」方向反转：钮帧=注册表宿主（fire 源）·当前屏=观察者·类别键走 0x40090064 载荷通道。**
+  2. fire 到达链三层中继闭合：slot55 三帧非空门（新钉 0x6f29024f/253/25c→je 0x6f2902ae）→spawner ac090/ac0d0（ECX=[esi+0x2a4]·载荷 0x17/0x18·handler=OptionsMenu）→鼠标链钮帧 fire 0x40090064→FUN_6f056340 派发站（node{+4 键,+8 handler,+0xC 载荷}→event+8:=载荷）→COC slot3 0x6f296830→FUN_6f0ac020 键支→abf80/abfc0→查询门→事件结构写→**mov eax,[esi]（0x6f0abfad 新钉＝fire 宿主=COC vft 非事件对象）**→slot4=FUN_6f0991f0（event+0xC=宿主写）→FUN_6f0562e0→FUN_6f056300→FUN_6f056340→OptionsMenu（vt 0x6f9792ac·ctor 0x6f288e32 站·slot3=0x6f296850）case 0x17/0x18（e0315 既档）；键盘链 slot21 汇流；通用形=FUN_6f094510（[edi+0x12c/0x130] 旗门→FUN_6f090750→ac110/ac160）。
+  3. 钮帧身份＝GLUETEXTBUTTON（FDF OptionsMenu.fdf L733/749·INHERITS StandardButtonTemplate·快捷键 O/A）→CGlueTextButtonWar3（COL 0x6fa7e974 机器走查）；CDialogButton 对照＝脚本域（slot3 空体 33c0 c20400·slot4=0x6f0562e0 直挂覆写形·ctor callers 恰 2 站）。
+  4. [0x6fb6639c]=**CDialogEvent**（COL 0x6fa6f0f4→pTD 0x6fb7d214→`.?AVCDialogEvent@@` 机器走查·e0083 行复验）；vtable 2 槽定谳 {0x6f031fb0 自删哨·0x6f0abf30 析构}＋'CDialog.cpp' 串表界＋「vt+0x10 fire」措辞勘正（fire 虚调在宿主 vft·事件对象只作栈参）；CKeyEvent ctor 0x6f0abeb0（e0083 text_ref 0x6f0abec9=imm32 场归属）；静态带四对象逐键 {CSliderValueChangeEvent@0x40100064/CDialogEvent@-1/CCheckBoxChangeEvent@0x400c0064/CEvent@-1}。
+
+## 落档
+
+- docs/evidence/e0246.md 批 h 节（LF blob 尾追加）
+- docs/EVIDENCE.md E-0246 行增补列追加「批h①②③fire到达链/包装体/CDialogEvent类身份闭」（混合行尾逐行保留·行保持 CRLF）
+- docs/tracks/tr-glue.md 前沿 R470 置顶＋可写刀同笔挂载「dialog::confirm 确认/取消键名勘正＋观察者回发链模型精化〔未消费〕」
+- .zcode/plans/menu-parity-ledger.md R470 节
+- evidence/parsers/probe_e246h_cocfire_ev.py＋evidence/summaries/e246h-cocfire.txt（新件）
+
+## 未决项（沿留移交·R471 起，均按需域窗）
+
+- ①FUN_6f094510 通用装载接线站 callers 全谱＋描述符旗位 [edi+0x128/0x12c/0x130] 业务名（装载管线域）
+- ②ac090/ac0d0 callers 簇宿主归属（0x6f2ebb90 带/0x6f2b2480/0x6f2b2600/0x6f357250/0x6f37e710/0x6f3919c0 等·对话框族构造域普查）
+- ③静态事件对象带其余键域消费面（0x40100064/0x400c0064 的注册与 fire 通道）
+- ④R469 沿留④ CD3 次表 0x6f977250 写站形态（承 R467·原样·非本刀面）
+
+## 验证结果
+
+- probe_e246h_cocfire_ev.py 150/150 PASS，双跑（--write 形两连跑）同哈希 `bce81d2c…e1a6`（自检红两笔全自身读长钉值缺陷〔4 字节指令读 3 字节〕机器读数为准修正）。
+- evidence_index_format 隔离树跑（索引行改动面）：读数见本节尾注（全量未跑·多窗口令）。
+- cargo 门其余不适用（零 crates 触碰）。
+
+## 对账与世系
+
+- 调度基点 HEAD=a9993ce5（fetch 后 origin/main 同值·零前移）；台账末节现读 R469＝取 R470 零撞号。
+- 本窗＝新窗接续 R469 沿留（前窗世系 MENU-BTNKEY-EV→MENU-BTNCOL-EV→MENU-BTNCLICK2-EV 两棒满已收班退休·非死窗接替·无在途稿）。
+- 共享档增量全部自落位前一刻 HEAD blob 构造（BLOBFILE·显式 --base·提交前重 fetch）；他窗在途件（用户手开窗 render/battle 行为码面 M 件＋各未跟踪探针件）零触碰零卷入。

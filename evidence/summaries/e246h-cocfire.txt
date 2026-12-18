@@ -1,0 +1,169 @@
+probe_e246h_cocfire_ev v1 — E-0246 增补批 h（COC fire 到达链/注册包装体级/事件对象类身份＝R469 沿留①②③）
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0 Game.dll sha256 基线
+
+== S1 面② 注册包装四体 own-body（ac090/ac0d0 对称 0x31B·ac110/ac160 ECX 换装形 0x17B）==
+[PASS] S1 ac090 入口序言 @0x6f0ac090
+[PASS] S1 ac090 cmp [ebp+0x10],0（arg3 旗门）
+[PASS] S1 ac090 mov edx,[ebp+0xc]（arg2 handler）
+[PASS] S1 ac090 je 0x6f0ac0b2（旗=0→注销支）
+[PASS] S1 ac090 test edx,edx
+[PASS] S1 ac090 je（handler=0→注销支）
+[PASS] S1 ac090 mov eax,[ecx]（ECX=帧 vft）
+[PASS] S1 ac090 push edx（slot2 第3参=handler）
+[PASS] S1 ac090 push [ebp+8]（slot2 第2参=载荷码）
+[PASS] S1 ac090 push 0x40120065（slot2 键）
+[PASS] S1 ac090 call [eax+8]（帧->slot2=FUN_6f056af0 AddObserver）
+[PASS] S1 ac090 ret 0xc
+[PASS] S1 ac090 注销支 call FUN_6f056e00(0x40120065,handler)
+[PASS] S1 ac090 体界 cc @0x6f0ac0c1（体长 0x31）
+[PASS] S1 ac0d0 入口序言 @0x6f0ac0d0
+[PASS] S1 ac0d0 push 0x40120064（slot2 键）
+[PASS] S1 ac0d0 call [eax+8]（帧->slot2）
+[PASS] S1 ac0d0 注销支 call FUN_6f056e00(0x40120064,handler)
+[PASS] S1 ac0d0 体界 cc @0x6f0ac101（体长 0x31）
+[PASS] S1 ac110 入口序言 @0x6f0ac110
+[PASS] S1 ac110 push 1（bf020 旗=arg3）
+[PASS] S1 ac110 push ecx（bf020 arg2=入口 ECX=当前屏=handler）
+[PASS] S1 ac110 mov ecx,[ebp+8]（ECX 换装=钮帧=slot2 宿主——本刀勘正主钉）
+[PASS] S1 ac110 push 0x40120065（bf020 arg1=载荷）
+[PASS] S1 ac110 call FUN_6f0bf020
+[PASS] S1 ac110 ret 4
+[PASS] S1 ac110 体界 cc @0x6f0ac127（体长 0x17）
+[PASS] S1 ac160 push 1
+[PASS] S1 ac160 push ecx（handler=入口 ECX）
+[PASS] S1 ac160 mov ecx,[ebp+8]（ECX 换装=钮帧）
+[PASS] S1 ac160 push 0x40120064
+[PASS] S1 ac160 call FUN_6f0bf020
+[PASS] S1 ac160 ret 4
+[PASS] S1 ac160 体界 cc @0x6f0ac177（体长 0x17）
+[PASS] S1 bf020 mov eax,[ecx]（ECX=slot2 宿主帧）
+[PASS] S1 bf020 push 0x40090064（ControlStandard 键）
+[PASS] S1 bf020 call [eax+8]（帧->slot2(键,载荷,handler)）
+[PASS] S1 bf020 负路径 call FUN_6f056e00
+
+== S2 面① COC 侧站（slot55 三帧非空门+ac110/ac160；spawner ac090/ac0d0·ECX=[esi+0x2a4]）==
+[PASS] S2 slot55 mov ecx,[esi+0x16c]（OK 帧）
+[PASS] S2 slot55 mov [esi+0x174],eax（Timeout 帧存储·批 g 复钉）
+[PASS] S2 slot55 test ecx,ecx（OK 帧非空门——本刀新钉）
+[PASS] S2 slot55 je 0x6f2902ae（缺帧跳过装配尾段）
+[PASS] S2 slot55 cmp [esi+0x170],0（Cancel 帧非空门）
+[PASS] S2 slot55 je 0x6f2902ae
+[PASS] S2 slot55 test eax,eax（Timeout 帧非空门）
+[PASS] S2 slot55 je 0x6f2902ae
+[PASS] S2 slot55 push ecx（p1=OK 帧）
+[PASS] S2 slot55 mov ecx,esi（ECX=COC=handler）
+[PASS] S2 slot55 call FUN_6f0ac110（批 g 站复钉）
+[PASS] S2 slot55 push [esi+0x170]（p1=Cancel 帧）
+[PASS] S2 slot55 mov ecx,esi
+[PASS] S2 slot55 call FUN_6f0ac160
+[PASS] S2 slot55 装配尾 call FUN_6f29f580（倒计时初值·批 g 复钉）
+[PASS] S2 spawner mov ecx,[esi+0x2a4]（COC 对话框·e0315 +0x2a4 既档 join）
+[PASS] S2 spawner push 1（ac090 旗）
+[PASS] S2 spawner push esi（handler=COptionsMenu）
+[PASS] S2 spawner push 0x17（载荷=确认 case）
+[PASS] S2 spawner call FUN_6f0ac090（COC->slot2(0x40120065,0x17,OptionsMenu)）
+[PASS] S2 spawner mov ecx,[esi+0x2a4]（第二次）
+[PASS] S2 spawner push 0x18（载荷=取消 case）
+[PASS] S2 spawner call FUN_6f0ac0d0（COC->slot2(0x40120064,0x18,OptionsMenu)）
+[PASS] S2 COptionsMenu ctor mov [esi],0x6f9792ac（主表）
+[PASS] S2 COptionsMenu ctor mov [esi+0xb4],0x6f979394（次表）
+[PASS] S2 COptionsMenu vt 0x6f9792ac slot2/3/4/5=0x6f056af0/0x6f296850/0x6f0991f0/0x6f056300（slot3=e0315 既档 join）
+
+== S3 面① fire 到达链（COC vtable·abf80 全区·FUN_6f0991f0/6f0562e0·FUN_6f056340 派发站·查询/注销门）==
+[PASS] S3 COC vt 0x6f979194 slot2/3/4/5=0x6f056af0/0x6f296830/0x6f0991f0/0x6f056300（slot4=fire 基桥）
+[PASS] S3 abf80 push 0x40120065
+[PASS] S3 abf80 mov ecx,esi（查询宿主=COC）
+[PASS] S3 abf80 call FUN_6f0566d0（观察者查询门·批 g 复钉）
+[PASS] S3 abf80 test eax,eax
+[PASS] S3 abf80 je 0x6f0abfb7（未注册→零 fire）
+[PASS] S3 abf80 mov [0x6fb663a4],0x40120065（event+8=键）
+[PASS] S3 abf80 mov [0x6fb663ac],esi（event+0x10=源对象）
+[PASS] S3 abf80 mov eax,[esi]（fire 宿主 vft 装载——本刀新钉：fire 虚调宿主=COC 非事件对象）
+[PASS] S3 abf80 push 0x6fb6639c（事件对象=栈参）
+[PASS] S3 abf80 call [eax+0x10]（COC->slot4=FUN_6f0991f0）
+[PASS] S3 abf80 pop esi/ret（体尾）
+[PASS] S3 FUN_6f0991f0 mov eax,[ebp+8]（event）
+[PASS] S3 FUN_6f0991f0 mov [eax+0xc],ecx（event+0xC=宿主写）
+[PASS] S3 FUN_6f0991f0 尾跳 FUN_6f0562e0
+[PASS] S3 FUN_6f0562e0 mov edx,[ecx]（宿主 vft）
+[PASS] S3 FUN_6f0562e0 push [eax+8]（键值=event+8）
+[PASS] S3 FUN_6f0562e0 call [edx+0x14]（宿主 slot5=FUN_6f056300）
+[PASS] S3 56340 movzx edx,byte[ebx+1]（真表+1 掩码·e0115 复钉）
+[PASS] S3 56340 and edx,[ebp+8]（桶索引=键&(掩码-1)）
+[PASS] S3 56340 mov eax,[ebx+4]（真表+4 桶表）
+[PASS] S3 56340 cmp [ebx+4],eax（node+4==键——本刀新钉派发站）
+[PASS] S3 56340 mov eax,[ebx+0xc]（node+0xC=载荷）
+[PASS] S3 56340 mov [ecx+8],eax（event+8:=载荷覆写）
+[PASS] S3 56340 mov eax,[edx]（handler vft·edx=node+8）
+[PASS] S3 56340 call [eax+0xc]（handler->vt[3]=槽3 派发）
+[PASS] S3 FUN_6f0566d0 mov ecx,[ecx+8]（真表指针门）
+[PASS] S3 FUN_6f0566d0 push 0（arg2=0）
+[PASS] S3 FUN_6f0566d0 call FUN_6f056710（真表查询体）
+[PASS] S3 FUN_6f056e00 mov ecx,[ecx+8]（真表指针门）
+[PASS] S3 FUN_6f056e00 尾跳 FUN_6f056e20（真表注销体）
+
+== S4 面① 钮帧身份（GLUETEXTBUTTON→CGlueTextButtonWar3；CDialogButton 对照=脚本域）==
+[PASS] S4 CGlueTextButtonWar3 vt 0x6f975e7c COL 走查 name='.?AVCGlueTextButtonWar3@@' COL=0x6fa7e974
+[PASS] S4 CGlueTextButtonWar3 slot2/4/5=0x6f056af0/0x6f0991f0/0x6f056300（slot2=注册宿主成立·slot4=完整基桥含宿主写）
+[PASS] S4 CGlueTextButtonWar3 slot3=0x6f0aac60（事件分发体·E-0108 事实④ 既档域）
+[PASS] S4 CDialogButton vt 0x6f970e2c COL 走查（e0083 行机器复验）
+[PASS] S4 CDialogButton slot2/3/4/5=0x6f056af0/0x6f021bb0/0x6f0562e0/0x6f056300（slot4=0x6f0562e0 直挂覆写形=无宿主写）
+[PASS] S4 CDialogButton slot3 体=33c0 c20400（xor eax,eax;ret 4 空体 6B 站·脚本域对话钮零事件处理）
+[PASS] S4 CDialogButton slot3 体界 cc @0x6f021bb5
+
+== S5 面② callers 普查（E8+E9 双通道）＋FUN_6f094510 通用装载接线站 ==
+[PASS] S5 ac090 callers=16 站（16）
+[PASS] S5 ac0d0 callers=12 站（12）
+[PASS] S5 ac110 callers=14 站（14）
+[PASS] S5 ac160 callers=10 站（10）
+[PASS] S5 callers 0x6f29e8a8 ∈ ac90（spawner）
+[PASS] S5 callers 0x6f3808f3 ∈ ac90（GameOverMenu ctor）
+[PASS] S5 callers 0x6f29e8b8 ∈ acd0（spawner）
+[PASS] S5 callers 0x6f3808e6 ∈ acd0（GameOverMenu ctor）
+[PASS] S5 callers 0x6f290263 ∈ ac10（COC slot55）
+[PASS] S5 callers 0x6f09456d ∈ ac10（装载接线站）
+[PASS] S5 callers 0x6f3959f9 ∈ ac10（GameResult slot55）
+[PASS] S5 callers 0x6f290270 ∈ ac60（COC slot55）
+[PASS] S5 callers 0x6f094592 ∈ ac60（装载接线站）
+[PASS] S5 FUN_6f094510 mov ecx,[edi+0x12c]（确认接线旗门）
+[PASS] S5 FUN_6f094510 call FUN_6f090750（工厂桥按名查帧·E-0225 join）
+[PASS] S5 FUN_6f094510 push eax/mov ecx,esi（p1=查得钮帧·handler=esi 当前屏）
+[PASS] S5 FUN_6f094510 call FUN_6f0ac110（通用形=slot55 手工形同语义）
+[PASS] S5 FUN_6f094510 mov ecx,[edi+0x130]（取消接线旗门）
+[PASS] S5 FUN_6f094510 call FUN_6f0ac160
+
+== S6 面③ [0x6fb6639c] 事件对象带（四静态逐键+COL→TD 类名+vtable 2 槽+CKeyEvent ctor）==
+[PASS] S6 静态带[0x6fb66388]={vt 0x6f95b5ac, 键 0x40100064}
+[PASS] S6 [0x6fb6639c]={vt 0x6f95b834, +4=0, +8 键=-1, +0xC 宿主=0, +0x10 源=0}（批 g S8 复钉+布局定谳）
+[PASS] S6 静态带[0x6fb663b0]={vt 0x6f95b9c0, 键 0x400c0064}
+[PASS] S6 静态带[0x6fb663c4]={vt 0x6f952160, 键 -1}
+[PASS] S6 vt 0x6f95b834 COL 走查 name='.?AVCDialogEvent@@'（COL 0x6fa6f0f4 pTD 0x6fb7d214）
+[PASS] S6 vt 0x6f95b9c0 COL 走查 name='.?AVCCheckBoxChangeEvent@@'（COL 0x6fa6f1b4 pTD 0x6fb7d248）
+[PASS] S6 vt 0x6f95b5ac COL 走查 name='.?AVCSliderValueChangeEvent@@'（COL 0x6fa6efb0 pTD 0x6fb7d1b8）
+[PASS] S6 vt 0x6f952160 COL 走查 name='.?AVCEvent@@'（COL 0x6fa6b630 pTD 0x6fb7a53c）
+[PASS] S6 CDialogEvent vtable=2 槽 {slot0=0x6f031fb0 自删哨, slot1=0x6f0abf30 析构}（e0083「2 槽」维持）
+[PASS] S6 vtable +8 即 'CDialog.cpp\0' 串（0x6f95b83c）——表界=2 槽机器定谳
+[PASS] S6 slot1 test [ebp+8],1（flag&1）
+[PASS] S6 slot1 vtable 换 0x6f95214c
+[PASS] S6 slot1 push 0x6f950b70（'delete' 名·E-0087 族）
+[PASS] S6 slot1 call FUN_6f1205ce（条件释放）
+[PASS] S6 ctor mov [ecx+4],0
+[PASS] S6 ctor mov [ecx+8],0xffffffff（键域空闲）
+[PASS] S6 ctor mov [ecx+0xc],0（宿主域）
+[PASS] S6 ctor mov [ecx],0x6f95b834（CDialogEvent::vftable）
+[PASS] S6 e0083 text_ref 0x6f0abec9=imm32 场（本站归属定谳·历史节 not_in_procedure 解明）
+
+== S7 FDF 语料（War3Patch.mpq=生效档·GLUETEXTBUTTON 两钮声明）==
+[PASS] S7 War3Patch.mpq OptionsMenu.fdf 27371B sha256=9fbd1b70…
+[PASS] S7 OptionsConfirmDialog DIALOG 帧在档
+[PASS] S7 ConfirmOKButton=GLUETEXTBUTTON INHERITS StandardButtonTemplate（运行时类=CGlueTextButtonWar3 族）
+[PASS] S7 ConfirmOKButton 快捷键 O+Tab 链
+[PASS] S7 ConfirmCancelButton=GLUETEXTBUTTON
+[PASS] S7 ConfirmCancelButton 快捷键 A+Tab 链
+[PASS] S7 OptionsTimeoutValue TEXT 帧（slot55 第三绑定·批 g join）
+[PASS] S7 war3.mpq 基档 24700B sha256=d579a72c…
+[PASS] S7 基档同含 GLUETEXTBUTTON 双钮+Timeout 帧（补丁档=E-0130 生效源）
+
+断言 150/150 PASS
+关键锚：注册包装四体 own-body（ac090/ac0d0=帧->slot2(0x40120065/64,载荷,handler)+FUN_6f056e00 注销门；ac110/ac160=ECX 换装形 push 1/push ecx/mov ecx,[ebp+8]→FUN_6f0bf020→钮帧->slot2(0x40090064,载荷=类别键,handler=当前屏)）；COC slot55 三帧非空门+两注册站；spawner 0x6f29e8a8/b8（ECX=[esi+0x2a4]·载荷 0x17/0x18·handler=OptionsMenu）；fire 到达链=钮帧注册表(node 键 0x40090064·载荷 0x40120065/64·handler=COC)→COC slot3 0x6f296830→evt≠0→FUN_6f0ac020 键支→abf80/abfc0 拆钟+查询门（FUN_6f0566d0）+[0x6fb6639c] 事件结构（键/源写序）→mov eax,[esi]=COC vft→call [eax+0x10]（fire 宿主=COC 非事件对象·勘正）→FUN_6f0991f0 event+0xC=COC→FUN_6f0562e0→FUN_6f056300→FUN_6f056340 派发站（node{+4 键,+8 handler,+0xC 载荷}→event+8:=载荷→handler->vt[3]）→OptionsMenu case 0x17/0x18（e0315 既档）；钮帧=GLUETEXTBUTTON→CGlueTextButtonWar3（slot2=0x6f056af0/slot4=0x6f0991f0 完整基桥）·CDialogButton 对照=脚本域（slot3 空体 33c0 c20400·slot4=0x6f0562e0 直挂覆写形·ctor callers 恰 2 站）；FUN_6f094510=通用装载接线站（[edi+0x12c]/[0x130] 旗门→FUN_6f090750→ac110/ac160）；[0x6fb6639c]=CDialogEvent（COL 走查 0x6fa6f0f4→0x6fb7d214→类名机器定谳）·vtable 2 槽 {0x6f031fb0,0x6f0abf30}·+8 即 'CDialog.cpp' 串·静态带四对象逐键 {CSliderValueChangeEvent@0x40100064/CDialogEvent@-1/CCheckBoxChangeEvent@0x400c0064/CEvent@-1}·ctor 0x6f0abeb0（e0083 text_ref 0x6f0abec9=imm32 场归属）；FDF=War3Patch.mpq OptionsMenu.fdf GLUETEXTBUTTON 双钮 INHERITS StandardButtonTemplate（快捷键 O/A）。
