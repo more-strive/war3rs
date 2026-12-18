@@ -1,0 +1,16 @@
+# MENU-DLGBTN-EV 任务记录（glue·menu 台账 R475·纯取证零码）
+
+- **日期/窗**：2026-12-18 MENU-DLGBTN-EV（ZCode 派工体系窗·GLM-5.3-Flash·轮询调度派出）
+- **目标**：消费 menu 台账 R472 节（MENU-COCFIRE-EV 续棒二 ce3b7a7e·批 i）沿留移交②「全 glue 语料全集 Dialog*Button 扫（E-0130 39 名域全集·决定通用通道对全 stock 的触发面）」——把批 i 的 stock 候选 9 名 patch+base 扫描扩展为 FrameDef 语料全集（四档 .fdf 86 档×在档全版本 168 份）的 Dialog*Button 全普查，钉死通用按钮接线通道（绑定趟按钮支→def+0x12c/+0x130 点名槽·DialogOkButton/DialogCancelButton 属性驱动→ac110/ac160）对全 stock 的触发面。
+- **证据 ID（消费）**：E-0246（批 i 事实⑤ stock 9 名既档＋批 i 事实①② 施加体/绑定趟通道面；本刀登记批 j）、E-0209（事实⑤ 86 档全集＋REGISTRY_39 39 名↔FDF 映射 39/39 复钉）、E-0130（四档覆盖序 CHAIN 生效源规则）、E-0178（CDialogWar3 slot55 手工接线域——DialogButton* 九名帧族的语料侧对应面）、E-0167/E-0315（OptionsConfirmDialog/COC 域 join 旁证）。零新 E-ID（批 j 入 e0246.md）。
+- **资源/工具依赖**：语料四档 `testdata/WarcraftIIIFrozenThrone/{War3Patch,War3xLocal,War3x,war3}.mpq`（在位·四档 sha256 探针 S2 全记录）；语料读取通道复用 `evidence/parsers/probe_e0042_uidref.Mpq`（E-0006/7 双表解密+文件密钥链）＋`probe_e0209_fdf` explode helper 原文转录（E-0025 Python 转录+E-0040 buf=byte2 勘误；其本体无 `__main__` 守卫不可 import＝pkg-drive-script-import-pitfall 先例）；PE 直读 Game.dll（e04d1716…0c3a 动前实跑一致）复钉批 i 属性表锚 {DialogBackdrop,0x154}/{DialogOkButton,0x155}/{DialogCancelButton,0x156}。
+- **撞号/让号/班中前移**：开工基点 2b869125＝班中前移五笔（e5329cc3 BATTLE-CARRY6 R537／33b8de76 BATTLE-GUARDREF R538／801657a7 MENU-COCREG R474／166f8e5a TERRAIN-CLIFF-DECOR 追记／7726bc88 RENDER-SDB2 R198）＝**撞号让号＝原取 R474 被 MENU-COCREG-EV 先落库保号（801657a7·其面 R472④/R470② ac090/ac0d0 callers 簇与本面 R472② 语料全集扫零交集·其节书面认领本窗批 j〔「本窗批号让号取批 k」〕）改取 R475**。menu 台账/tr-glue/e0246 三共享档被 801657a7 触碰＝blob 自现 HEAD 真身构造·显式 --base。
+- **实现范围（纯取证零码·crates/ 零触碰）**：
+  - 批 j 事实① 语料全集＝FrameDef 域 .fdf 86 档×在档全版本 168 份（四档 listfile 并集 60+26 复钉 E-0209⑤·War3x+war3 新增 0；explode 37 份全 War3xLocal；Loading.fdf 双版本哈希锚 bd3d037d…/ae5ed0b0…／AllianceDialog.fdf 生效=Local 复钉）。
+  - 批 j 事实② DialogOkButton/DialogCancelButton/DialogOKButton（大写镜像）全档全版本字节命中=0＝**通用按钮接线通道对全 stock FDF 语料零触发面（channel dormant·批 i 9 名结论扩展至全集）**。
+  - 批 j 事实③ DialogBackdrop 全命中 37 对钉表（Glue 域 12 档＋UI 域 7 档·patch+base 为主·Local 带全 Glue 集；批 i 五对 attr 形复现 {1,1,1,1,4}）＝通用 DIALOG 装配通道仅背板支在用。
+  - 批 j 事实④ Dialog*Button 指识符全集=12 token 全为帧名/资产名串（DialogWar3.fdf DialogButton{OK,No,Yes}{,"Backdrop","Text"} 九名帧族＝E-0178 slot55 手工接线域语料侧名字族＋QuestDialog.fdf QuestDialogButtonMouseOverHighlight＋ScriptDialog.fdf ScriptDialogButton/ButtonText；剥引号零命中＝零属性 keyword 位）＝stock 命名通道与通用属性通道完全无交集。
+  - 批 j 事实⑤ 39 名域映射 39/39 复钉（分组归档断言全过）＋DIALOG 型帧 20 声明全录（slot[20] 施加体输入域·20 帧无一使用 Ok/Cancel 通道）。
+- **验证结果**：`probe_e246j_dlgbtn_corpus_ev.py` **45/45 PASS 双跑同哈希 2bafddd8595df892c7e8a59a6e4386705c9def3bddde998207e76e540d972b85**（摘要 `evidence/summaries/e246j-dlgbtn-corpus.txt` 172 行/16052B 纯 LF）。自检红两笔全自身钉值缺陷（初版 29 对钉表转录自截断探索输出〔head -60〕漏 8 对；初版窄 regex `Dialog[A-Za-z]*Button` 漏 Quest/Script 族 token——机器读数为准重扫全钉）。cargo 门不适用（EVIDENCE.md/TRACKS.md 索引 token 零触碰＝evidence_index_format 不适用·增补列 token 回填归索引窗）。**全量未跑〔多窗口令〕**。
+- **未决项/沿留（R476 起）**：①R472① 属性值→def 名域解析器写站（FDF 解析域·E-0019/E-0030）②R472③ 094510 栈参 p1/p2/p3 语义（装载上下文域）③R470③/R472⑤⑥/R473②③④/R474①–④ 承原样④批 j 新沿留＝DIALOG 20 帧装配带逐对话框 handler 域（各屏域窗·与 R474 沿留③ 同面归并）。
+- **账目**：e0246.md 增补·批 j 节（BLOBFILE 自 7726bc88 HEAD blob 纯 LF 尾追加·批 k 先落库序在前）＋台账 R475 节＋tr-glue.md 前沿 R475 置顶＋probe/summary 两新件＋本记录新件。crates/ 零触碰＝他窗在途件（BATTLE-CARRY7 ?? 探针件族）零触碰零卷入＝工作件留 .local/menu-dlgbtnev/ 不入仓。

@@ -1,0 +1,172 @@
+probe_e246j_dlgbtn_corpus_ev v1 — E-0246 增补批 j（全 glue 语料全集 Dialog*Button 普查＝批 i 沿留②）
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a（e0246 开工段）
+[PASS] S0 四档在位 War3Patch.mpq
+[PASS] S0 四档在位 War3xLocal.mpq
+[PASS] S0 四档在位 War3x.mpq
+[PASS] S0 四档在位 war3.mpq
+[PASS] S1 串池相邻 DialogBackdrop→DialogOkButton（16B 步进·批 i）
+[PASS] S1 串池相邻 DialogOkButton→DialogCancelButton（16B 步进·批 i）
+[PASS] S1 'DialogOKButton' 大写 OK 镜像二进制零（拼写=Ok·批 i）
+[PASS] S1 属性表[0x6f9588cc]={'DialogBackdrop',id 0x154}
+[PASS] S1 属性表[0x6f9588d4]={'DialogOkButton',id 0x155}
+[PASS] S1 属性表[0x6f9588dc]={'DialogCancelButton',id 0x156}
+[PASS] S1 枚举 getter 桩 mov eax,0x154 @0x6f06dd7e
+[PASS] S1 mov eax,0x155 @0x6f06dd8a
+[PASS] S1 mov eax,0x156 @0x6f06dd96
+
+== S2 FrameDef 语料全集（四档 listfile 并集∩*.fdf·winner=CHAIN 首中）==
+   四档 SHA-256: War3Patch.mpq=873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f; War3x.mpq=511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da; War3xLocal.mpq=973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e; war3.mpq=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+[PASS] S2 War3Patch.mpq (listfile) 可读
+[PASS] S2 War3xLocal.mpq (listfile) 可读
+[PASS] S2 War3x.mpq (listfile) 可读
+[PASS] S2 war3.mpq (listfile) 可读
+[PASS] S2 FrameDef 域 .fdf 并集=86 档（E-0209 事实⑤ 复钉·实测 86）
+[PASS] S2 War3Patch 新增 60 档（E-0209 事实⑤ 复钉）
+[PASS] S2 War3xLocal 新增 26 档（E-0209 事实⑤ 复钉）
+[PASS] S2 War3x+war3 新增 0 档（E-0209 事实⑤ 复钉）
+[PASS] S2 86/86 档至少一版本可抽取（zlib/explode/stored）
+[PASS] S2 explode 配方解出恰 37 份全在 War3xLocal（e0209 配方；86 档四档在档性并集下非 winner 版本亦抽全）
+   语料版本份合计=168（86 名×在档版本·普查域）
+   explode 37 份（全 War3xLocal）: AdvancedOptionsPane.fdf, AllianceDialog.fdf, BattleNetChannelList.fdf, BattleNetChatPanel.fdf, BattleNetClanInvitation.fdf, BattleNetClanMateListBox.fdf, BattleNetClanPane.fdf, BattleNetCustomJoinPanel.fdf, BattleNetCustomPanel.fdf, BattleNetIconSelectBox.fdf, BattleNetMain.fdf, BattleNetProfilePanel.fdf, BattleNetScheduledGame.fdf, BattleNetStandardPanel.fdf, BattleNetStatusBox.fdf, BattleNetTeamPanel.fdf, BattleNetUserListBoxItem.fdf, CampaignListBox.fdf, CampaignMenu.fdf, CustomCampaignMenu.fdf, EscMenuOptionsPanel.fdf, GameChatroom.fdf, GlobalStrings.fdf, InfoPanelStrings.fdf, Loading.fdf, MainMenu.fdf, MultiBoard.fdf, NetworkStrings.fdf, OptionsMenu.fdf, PlayerSlot.fdf, ReplayPanel.fdf, ScoreScreen.fdf, SimpleInfoPanel.fdf, SinglePlayerMenu.fdf, StandardTemplates.fdf, infopanelstrings.fdf, infopanelstrings.fdf
+[PASS] S2 Loading.fdf war3 副本 sha 前缀 bd3d037d8982（E-0007 锚）
+[PASS] S2 Loading.fdf Local 变体 sha 前缀 ae5ed0b09aa6（e0209）
+[PASS] S2 AllianceDialog.fdf 生效档=War3xLocal（e0209 既档）
+
+== S3 Dialog*Button 全集普查（86 档×在档全版本·字节级 case-sensitive）==
+[PASS] S3a DialogOkButton 全档全版本字节命中=0（通用按钮 Ok 点名通道对全 stock 零触发面）
+[PASS] S3a DialogCancelButton 全档全版本字节命中=0（通用按钮 Cancel 点名通道零触发面）
+[PASS] S3a DialogOKButton（大写 OK）全档全版本命中=0（拼写普查=Ok 单形·批 i 二进制串池互证）
+[PASS] S3b DialogBackdrop 全命中表=37 对钉表逐对全等（raw 字节级）
+[PASS] S3b 批 i 五对 attr 形（尾随空格）复现钉 {patch|DialogWar3:1,base|DialogWar3:1,patch|OptionsMenu:1,base|OptionsMenu:1,base|MainMenu:4}
+[PASS] S3c Dialog*Button 指识符全集=12 token 钉表逐 token 逐宿主全等（实测 12 token）
+[PASS] S3c 剥引号串后 Dialog*Button 全集命中=0（12 token 全在引号内=帧名/资产名串·非属性 keyword 位）
+[PASS] S3c DialogWar3.fdf 帧声明 DialogButton* 恰九名（E-0178 slot55 手工接线域语料侧名字族）
+   DialogBackdrop 全命中表（37 对·raw/attr 形）:
+     War3Patch.mpq    UI\FrameDef\Glue\BattleNetChatPanel.fdf        raw=3 attr=1
+     War3Patch.mpq    UI\FrameDef\Glue\BattleNetProfilePanel.fdf     raw=3 attr=1
+     War3Patch.mpq    UI\FrameDef\Glue\BattleNetTeamPanel.fdf        raw=3 attr=1
+     War3Patch.mpq    UI\FrameDef\Glue\BattleNetTemplates.fdf        raw=3 attr=1
+     War3Patch.mpq    UI\FrameDef\Glue\DialogWar3.fdf                raw=3 attr=1
+     War3Patch.mpq    UI\FrameDef\Glue\OptionsMenu.fdf               raw=3 attr=1
+     War3Patch.mpq    UI\FrameDef\UI\GameResultDialog.fdf            raw=1 attr=1
+     War3Patch.mpq    UI\FrameDef\UI\GameSaveSplashDialog.fdf        raw=1 attr=1
+     War3Patch.mpq    UI\FrameDef\UI\ScriptDialog.fdf                raw=3 attr=1
+     War3Patch.mpq    UI\FrameDef\UI\SuspendDialog.fdf               raw=1 attr=1
+     War3Patch.mpq    UI\FrameDef\UI\TimerDialog.fdf                 raw=3 attr=0
+     War3Patch.mpq    UI\FrameDef\UI\UnresponsiveDialog.fdf          raw=1 attr=1
+     War3xLocal.mpq   UI\FrameDef\Glue\BattleNetChatPanel.fdf        raw=3 attr=1
+     War3xLocal.mpq   UI\FrameDef\Glue\BattleNetClanPane.fdf         raw=3 attr=1
+     War3xLocal.mpq   UI\FrameDef\Glue\BattleNetCustomJoinPanel.fdf  raw=3 attr=1
+     War3xLocal.mpq   UI\FrameDef\Glue\BattleNetProfilePanel.fdf     raw=3 attr=1
+     War3xLocal.mpq   UI\FrameDef\Glue\BattleNetScheduledGame.fdf    raw=3 attr=1
+     War3xLocal.mpq   UI\FrameDef\Glue\BattleNetTeamPanel.fdf        raw=3 attr=1
+     War3xLocal.mpq   UI\FrameDef\Glue\MainMenu.fdf                  raw=4 attr=4
+     War3xLocal.mpq   UI\FrameDef\Glue\OptionsMenu.fdf               raw=3 attr=1
+     War3xLocal.mpq   UI\FrameDef\Glue\StandardTemplates.fdf         raw=3 attr=1
+     War3xLocal.mpq   UI\FrameDef\UI\AllianceDialog.fdf              raw=1 attr=1
+     war3.mpq         UI\FrameDef\Glue\BattleNetChatPanel.fdf        raw=3 attr=1
+     war3.mpq         UI\FrameDef\Glue\BattleNetStandardPanel.fdf    raw=1 attr=1
+     war3.mpq         UI\FrameDef\Glue\BattleNetTeamPanel.fdf        raw=3 attr=1
+     war3.mpq         UI\FrameDef\Glue\BattleNetTemplates.fdf        raw=3 attr=1
+     war3.mpq         UI\FrameDef\Glue\DialogWar3.fdf                raw=3 attr=1
+     war3.mpq         UI\FrameDef\Glue\MainMenu.fdf                  raw=4 attr=4
+     war3.mpq         UI\FrameDef\Glue\OptionsMenu.fdf               raw=3 attr=1
+     war3.mpq         UI\FrameDef\Glue\StandardTemplates.fdf         raw=3 attr=1
+     war3.mpq         UI\FrameDef\UI\AllianceDialog.fdf              raw=1 attr=1
+     war3.mpq         UI\FrameDef\UI\GameResultDialog.fdf            raw=1 attr=1
+     war3.mpq         UI\FrameDef\UI\GameSaveSplashDialog.fdf        raw=1 attr=1
+     war3.mpq         UI\FrameDef\UI\ScriptDialog.fdf                raw=3 attr=1
+     war3.mpq         UI\FrameDef\UI\SuspendDialog.fdf               raw=1 attr=1
+     war3.mpq         UI\FrameDef\UI\TimerDialog.fdf                 raw=3 attr=0
+     war3.mpq         UI\FrameDef\UI\UnresponsiveDialog.fdf          raw=1 attr=1
+   Dialog*Button 指识符全集（12 token·patch/base 双档）:
+     DialogButtonNo                           War3Patch|DialogWar3.fdf x1; war3|DialogWar3.fdf x1
+     DialogButtonNoBackdrop                   War3Patch|DialogWar3.fdf x2; war3|DialogWar3.fdf x2
+     DialogButtonNoText                       War3Patch|DialogWar3.fdf x2; war3|DialogWar3.fdf x2
+     DialogButtonOK                           War3Patch|DialogWar3.fdf x1; war3|DialogWar3.fdf x1
+     DialogButtonOKBackdrop                   War3Patch|DialogWar3.fdf x2; war3|DialogWar3.fdf x2
+     DialogButtonOKText                       War3Patch|DialogWar3.fdf x2; war3|DialogWar3.fdf x2
+     DialogButtonYes                          War3Patch|DialogWar3.fdf x1; war3|DialogWar3.fdf x1
+     DialogButtonYesBackdrop                  War3Patch|DialogWar3.fdf x2; war3|DialogWar3.fdf x2
+     DialogButtonYesText                      War3Patch|DialogWar3.fdf x2; war3|DialogWar3.fdf x2
+     QuestDialogButtonMouseOverHighlight      War3Patch|QuestDialog.fdf x1; war3|QuestDialog.fdf x1
+     ScriptDialogButton                       War3Patch|ScriptDialog.fdf x1; war3|ScriptDialog.fdf x1
+     ScriptDialogButtonText                   War3Patch|ScriptDialog.fdf x2; war3|ScriptDialog.fdf x2
+
+== S4 39 名域映射（E-0209 REGISTRY_39·生效档 Frame 声明走查）==
+[PASS] S4 39/39 注册名在 FrameDef 生效档有 Frame 声明（缺=[]）
+[PASS] S4 SuspendDialog+SuspendPlayerSlot 共档 suspenddialog.fdf（e0209 既档）
+[PASS] S4 Quest 三名共档 questdialog.fdf（e0209 既档）
+[PASS] S4 SimpleInfoPanel.fdf 一名载 15 帧（e0209 既档）
+[PASS] S4 SimpleReplayPanel=replaypanel.fdf（e0209 既档）
+[PASS] S4 Multiboard=MultiBoard.fdf / Leaderboard=LeaderBoard.fdf（档名大写 B·e0209 既档）
+[PASS] S4 UpperButtonBarFrame=upperbuttonbar.fdf / ResourceBarFrame=resourcebar.fdf（e0209 既档）
+[PASS] S4 DialogWar3=dialogwar3.fdf（e0246 事实② 真弹窗帧域 join）
+   逐名生效档映射（39 名）:
+     AllianceSlot                           -> AllianceSlot.fdf
+     AllianceDialog                         -> AllianceDialog.fdf
+     ChatDialog                             -> ChatDialog.fdf
+     LogDialog                              -> LogDialog.fdf
+     EscMenuMainPanel                       -> EscMenuMainPanel.fdf
+     EscMenuOptionsPanel                    -> EscMenuOptionsPanel.fdf
+     EscMenuSaveGamePanel                   -> EscMenuSaveGamePanel.fdf
+     GameSaveSplashDialog                   -> GameSaveSplashDialog.fdf
+     GameResultDialog                       -> GameResultDialog.fdf
+     SuspendPlayerSlot                      -> SuspendDialog.fdf
+     SuspendDialog                          -> SuspendDialog.fdf
+     UnresponsiveDialog                     -> UnresponsiveDialog.fdf
+     QuestDialog                            -> QuestDialog.fdf
+     QuestListItem                          -> QuestDialog.fdf
+     QuestItemListItem                      -> QuestDialog.fdf
+     TimerDialog                            -> TimerDialog.fdf
+     Leaderboard                            -> LeaderBoard.fdf
+     Multiboard                             -> MultiBoard.fdf
+     CinematicPanel                         -> CinematicPanel.fdf
+     ScriptDialog                           -> ScriptDialog.fdf
+     ConsoleUI                              -> ConsoleUI.fdf
+     UpperButtonBarFrame                    -> UpperButtonBar.fdf
+     ResourceBarFrame                       -> ResourceBar.fdf
+     SimpleInfoPanelUnitDetail              -> SimpleInfoPanel.fdf
+     SimpleInfoPanelBuildingDetail          -> SimpleInfoPanel.fdf
+     SimpleInfoPanelCargoDetail             -> SimpleInfoPanel.fdf
+     SimpleInfoPanelIconDamage              -> SimpleInfoPanel.fdf
+     SimpleInfoPanelIconArmor               -> SimpleInfoPanel.fdf
+     SimpleInfoPanelIconRank                -> SimpleInfoPanel.fdf
+     SimpleInfoPanelIconFood                -> SimpleInfoPanel.fdf
+     SimpleInfoPanelIconGold                -> SimpleInfoPanel.fdf
+     SimpleInfoPanelIconHero                -> SimpleInfoPanel.fdf
+     SimpleInfoPanelIconAlly                -> SimpleInfoPanel.fdf
+     SimpleInfoPanelItemDetail              -> SimpleInfoPanel.fdf
+     SimpleInfoPanelDestructableDetail      -> SimpleInfoPanel.fdf
+     SimpleHeroLevelBar                     -> SimpleInfoPanel.fdf
+     SimpleProgressIndicator                -> SimpleInfoPanel.fdf
+     SimpleBuildTimeIndicator               -> SimpleInfoPanel.fdf
+     SimpleReplayPanel                      -> ReplayPanel.fdf
+
+== S5 DIALOG 型帧普查（slot[20] 施加体 FUN_6f094510 输入域·批 i 事实①② join）==
+[PASS] S5 DIALOG 型帧声明清单=20 条钉表逐条全等（实测 20）
+[PASS] S5 DialogWar3/OptionsConfirmDialog/SuspendDialog/GameResultDialog/ScriptDialog/AllianceDialog ∈ DIALOG 帧集（e0246②/e0167 COC/e0209 join）
+   DIALOG 帧清单（生效档 20 条）:
+     AllianceDialog                 AllianceDialog.fdf                 winner=War3xLocal.mpq
+     BattleNetHelpDialog            BattleNetChatPanel.fdf             winner=War3Patch.mpq
+     BattleNetClanInviteDialog      BattleNetClanPane.fdf              winner=War3xLocal.mpq
+     BattleNetCustomFilterDialog    BattleNetCustomJoinPanel.fdf       winner=War3xLocal.mpq
+     BattleNetIconSelectDialog      BattleNetProfilePanel.fdf          winner=War3Patch.mpq
+     BattleNetScheduledGame         BattleNetScheduledGame.fdf         winner=War3xLocal.mpq
+     BattleNetTeamInviteDialog      BattleNetTeamPanel.fdf             winner=War3Patch.mpq
+     BattleNetDialogTemplate        BattleNetTemplates.fdf             winner=War3Patch.mpq
+     DialogWar3                     DialogWar3.fdf                     winner=War3Patch.mpq
+     GameResultDialog               GameResultDialog.fdf               winner=War3Patch.mpq
+     GameSaveSplashDialog           GameSaveSplashDialog.fdf           winner=War3Patch.mpq
+     BattleNetConnectDialog         MainMenu.fdf                       winner=War3xLocal.mpq
+     BattleNetPatchDialog           MainMenu.fdf                       winner=War3xLocal.mpq
+     QuickReplayConfirmDialog       MainMenu.fdf                       winner=War3xLocal.mpq
+     QuickReplayDialog              MainMenu.fdf                       winner=War3xLocal.mpq
+     OptionsConfirmDialog           OptionsMenu.fdf                    winner=War3Patch.mpq
+     ScriptDialog                   ScriptDialog.fdf                   winner=War3Patch.mpq
+     StandardDialogTemplate         StandardTemplates.fdf              winner=War3xLocal.mpq
+     SuspendDialog                  SuspendDialog.fdf                  winner=War3Patch.mpq
+     UnresponsiveDialog             UnresponsiveDialog.fdf             winner=War3Patch.mpq
+
+断言 45/45 PASS
+关键锚：批 i 沿留② 全集扫收口＝FrameDef 语料全集（四档 listfile 并集 ∩ *.fdf）86 档×在档全版本（168 版本份）字节普查——**DialogOkButton/DialogCancelButton 全档全版本命中=0（＋大写 OK 镜像 DialogOKButton 亦零＝属性 token 拼写 Ok 单形·批 i 二进制串池互证）＝通用按钮接线通道（绑定趟按钮支 test byte[子型+0x48],8→def+0x12c/+0x130 点名槽→ac110 0x40120065 确认/ac160 0x40120064 取消）对全 stock FDF 语料零触发面（channel dormant·批 i 9 名候选结论扩展至 86 档全集）**；DialogBackdrop 全命中=37 对（raw 字节级钉表·背板通道在用面全录；attr 形=批 i 口径尾随空格计数五对复现 {1,1,1,1,4}）＝通用 DIALOG 装配通道仅背板支被 stock 语料触发；Dialog*Button 指识符级全集=12 token 全录钉表（DialogWar3.fdf DialogButton{OK,No,Yes}{,"Backdrop","Text"} 九名帧族＋QuestDialog.fdf QuestDialogButtonMouseOverHighlight 高亮资产名＋ScriptDialog.fdf ScriptDialogButton/ButtonText 子件名族·patch+base 双档·剥引号后零命中＝全部在引号串内＝帧名/资产名串非属性 keyword 位）——即 stock 语料对弹窗按钮的命名通道是「DialogButton*/ScriptDialogButton* 帧名＋slot55 手工接线」，与通用 DialogOkButton= 属性通道完全无交集；39 名域映射=E-0209 REGISTRY_39 39/39 生效档 Frame 声明复钉（分组归档断言全过·86 档全集=四档并集 60+26 新增·explode 37 份全 War3xLocal）；DIALOG 型帧（slot[20] 施加体 FUN_6f094510 输入域）全录 20 声明=钉表（DialogWar3/OptionsConfirmDialog/SuspendDialog/GameResultDialog/ScriptDialog/AllianceDialog＋BattleNet 七帧＋MainMenu 四帧＋StandardDialogTemplate/GameSaveSplashDialog/UnresponsiveDialog）——20 帧无一使用 Ok/Cancel 属性通道＝通用通道对全 stock DIALOG 输入域零触发。语料读取通道复用 probe_e0042_uidref.Mpq（E-0006/7）＋probe_e0209_fdf explode helper 转录（E-0025/E-0040 byte2）。
