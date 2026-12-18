@@ -1,6 +1,6 @@
 # war3rs 持续推进循环提示词（自动驾驶班）
 
-> 用法：把本文件全文粘贴为一个新开发窗口的首条指令。该窗口将循环执行
+> 用法：在仓库根目录打开 ZCode 工作区，指令可直接发「读取并执行 `docs/PROMPT_AUTONOMOUS_LOOP.md`」。本文件也可单独粘贴到新开发窗口。该窗口将循环执行
 > 「同步 → 选面 → 认领 → 执行（写码刀/取证批）→ 验证 → 提交 → 推送 → 记账」，
 > 每轮收口一刀即推，不攒批，直到无面可领、连续失败或被用户中断。
 
@@ -12,7 +12,7 @@
 
 ## 第 0 步：进入（仅首轮执行）
 
-1. 通读强制入口：`AGENTS.md`（含运行禁令时间线，以最新令为准）、`docs/PROJECT.md`、`docs/EVIDENCE.md`（两级制与登记格式）、`docs/TRACKS.md`（轨道索引）、`docs/matrix.md`、`docs/COLLABORATION.md`（提交纪律唯一规范）。
+1. 通读强制入口：`AGENTS.md`（含运行禁令时间线，以最新令为准）、`docs/PROJECT.md`、`docs/EVIDENCE.md`（两级制与登记格式）、`docs/TRACKS.md`（轨道索引）、`docs/CONVENTIONS.md`（公共项目录）、`docs/matrix.md`、`docs/COLLABORATION.md`（提交纪律唯一规范）。
    同时遵守 `docs/PROJECT.md` 的 Rust 文件组织约定：职责优先于行数，证据常量/表格允许长文件；文件级文档/属性后放 `use`，模块声明后集中放 `pub const`，收刀前对触及文件运行 `rustfmt`。
 2. 确认本机运行口径：**逐轮自检——永不启动 war3.exe、永不 attach 任何进程**；一切运行期/真机/harness 动作跳过并在任务记录归口「他机/用户」，除非用户本轮明示批准。
 3. 确认共享环境：多窗共享同一工作树与 index；REA 复用共享 spool（`D:/tools/rea-snapshots/rea-job.mjs`）。
@@ -22,7 +22,8 @@
 
 ### ① 同步
 
-- `git pull`。期望 fast-forward；出现分叉/冲突 → **停止并报告**（共享树+提交哈希自引用惯例，不自行解历史）。
+- 先运行 `python -I scripts/window_stage.py sentinel --fix`。同步使用 `git pull --ff-only`。遇分叉或冲突，停止并报告。
+- 每轮同步后，从当前工作树重新读取根 `AGENTS.md` 的「ZCode 轮训与公共代码复用」和 `docs/CONVENTIONS.md`，再选题和认领。此步骤适用于同一会话内的后续轮次。
 - 重读 `docs/EVIDENCE.md` 索引头部计数与末尾行、`docs/tracks/` 目标轨道档、`docs/matrix.md` 相关行——他窗随时在改，以最新为准。
 - `git status` 列出他窗在途改动，本窗永不触碰。
 
@@ -45,6 +46,7 @@
 ### ③ 执行 A：写码刀（只消费已登记证据）
 
 - 开刀前先写证据契约与验收输入/预期（进任务记录）；只消费已登记 E-ID。
+- 先查目录和源码调用点。优先复用现有控件、帧容器、布局与绘制原语及测试辅助。核对边界输入、缺省、错误和副作用后，只在本轮文件范围内提取等价部分。任务记录写明复用路径、差异依据或检索结果。跨窗口候选写明位置，留给归属窗口；抽取后做受影响调用方的定向回归。
 - 证据不闭合/相互冲突 → 任务记录登记未决项，缩小范围或换刀；**不写猜测回退**。
 - **禁止现场投新 REA job**；空洞登记未决，留给取证轮。
 - 随时 `cargo check` 触及 crate，错误当场修，不留到收尾。
@@ -65,20 +67,18 @@
 
 验证：
 
-- 只认实际输出：`powershell -File ./war3rs.ps1 test`（**war3rs.ps1 带 BOM，bash 直跑必炸**；若调用面不可用，记账说明后以等价 `cargo test --workspace` 替代，先例 341ed563）。
-- 共享 target 峰期锁：终验设 `CARGO_TARGET_DIR` 隔离目录或冻结 worktree。
-- 已知挂族（testdata 语料漂移：baseline_corpus_audit / e0218 / e0135 / mpq_e0093 等，名单会漂移）：先归因（冻结树纯 HEAD 对照同挂 = 白名单族）→ 与本刀零交集则记账不代修；**skip 必须带 reason，不充绿**。
+- 多窗并行时只跑本刀定向套件、同域回归和触及面的 `cargo check`，记录实际输出并注明「全量未跑（多窗口令）」。独占开发时按根 `AGENTS.md` 和项目验证入口执行。
+- 复用主目录 `target/`，构建与测试按本仓多窗约定执行。语料或环境问题按实际失败记录，跳过项写明原因。
 
 提交：
 
-- 逐文件核归属；**禁 `git add -A` / `git add .`**（raw 全量误删事故在案）。
-- 共享文件（EVIDENCE/TRACKS/matrix/lib.rs/Cargo.toml）用外科式暂存：hunk 过滤 / `apply --cached` / 直造 index blob（索引行 \r\n 尾）；他窗在途行绝不卷入。
-- `commit` 前 `git diff --cached --stat` **硬校验**：暂存清单恰为本刀文件，多一件少一件都停。
-- 中文提交信息用 `git commit -F <文件>`（防管道吞退出码与编码坑）；信息含：目标 / E-ID / 范围 / 验证结果 / 未决项。
+- 按 `docs/COLLABORATION.md` 核对文件归属和本轮 diff，提交前运行 `python -I scripts/window_stage.py sentinel --fix`。
+- 使用 `python -I scripts/window_stage.py commit -F <消息文件> <文件...>`。共享档有他窗在途增量时，只提交本轮的 blob，保留原行尾。信息含目标、E-ID、范围、验证结果和未决项。
+- 提交后用 `git show --stat` 核对提交清单，并检查 `git status`。
 
 ### ⑥ 推送与记账（每刀提交后立即）
 
-- `git push`。被拒 → `git fetch` 后核远端新提交与他窗在途改动触及文件**零交集**才可 `git pull --rebase`（rebase 改写本树提交哈希，任务记录引用旧哈希处补注新哈希），重试一次；冲突或再败 → **停止报告**（列出本窗未推提交）。
+- 按本窗已有推送安排执行 `git push`。被拒后先 `git fetch` 核对分支。可快进时用 `git pull --ff-only` 同步后重试一次，遇分叉、冲突或再败则停止并列出本窗未推提交。
 - `git ls-remote` 核对远端 HEAD == 本地 HEAD。
 - 任务记录追加本轮：目标 / 证据 ID / 资源与 REA 依赖 / 未决项 / 实现范围 / 验证结果。
 - **盘行存**：`git log -1 --stat` 确认 EVIDENCE/TRACKS/matrix 本班行已在（CAS 丢行事故三起在案；丢行立即按 HEAD 重取补登记）。
@@ -99,7 +99,7 @@
 3. 不用视觉模型/OCR/截图观感推断实现；只以 REA 证据与原版文件解析数据为据。
 4. 不碰他窗在途改动；不跨窗口提交；被卷入先核归属再干净退场。
 5. 不新增业务/调试子命令；取证工具只在外部工作区用。
-6. 不伪造测试结果；验证只认 `./war3rs.ps1 test`/`build` 实际输出。
+6. 按本轮验证口径记录实际输出。多窗口期间使用定向验证，见步骤⑤。
 7. 取证轮不写行为码；写码轮不投新 job。
 8. 不预设客户端必须依赖自建服务端。
 
@@ -111,4 +111,4 @@
 - clippy 陈旧指纹骗绿：touch 后复跑。
 - LNK1104/文件占用：稍候重试（他窗构建峰）。
 - EVIDENCE.md 行尾三态混合：逐行保 CR 后缀，勿整文件归一化。
-- 每轮开工先 `git pull` 再读文档（防按陈旧索引选面/查号）。
+- 每轮先按步骤①安全同步，再读取盘面的项目规则和轨道状态。

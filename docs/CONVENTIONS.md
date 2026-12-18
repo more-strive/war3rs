@@ -18,6 +18,9 @@
 | CryptTable | `mpq/crypt.rs`（hash_string/decrypt/table_key） | 任何 MPQ 哈希/解密需求 | mapload、objdb、assetflow、uidref、game_hud、menuflow |
 | zlib 段解压 / crc32 | `mpq/inflate.rs`、`save::crc32`（表 0x6fa69168 同源） | 跨域复算复用（replay 先例） | `replay.rs` |
 | harness::json | `harness/json.rs`（parse/JsonValue） | workspace 唯一 JSON 实现，刻意零 serde；跨 crate（war3-recorder） | war3-recorder `envinfo/assemble/plan/input` |
+| UI 控件状态 | `glue/widgets.rs` 的 `CheckBoxState`、`SliderState`、`PopupMenuState`、`EditBoxState` | 同契约的控件状态与事件原语；调用方提供帧名、字号和页面交互规则 | `menuflow/options_widgets.rs`、`menuflow/lan/teamsetup_ui.rs` |
+| UI 布局与绘制 | `fdf/layout.rs::SlotQuadEval`、`render::walk_screen_with_widgets_xy` | FDF 锚点求解和通用帧走查；页面负责输入和动态内容 | `menuflow/runtime/refresh.rs`、`game_hud/first_frame.rs` |
+| 测试辅助 | `crates/war3/tests/common/` 的 `sha256`、`jass_corpus`、`native_ledger` | 内容身份钉与语料读取、台账取样 | 证据集成测试 |
 | FrameArena 帧容器 | `fdf/cframe.rs` | UI 栈帧生命周期 | fdf/instantiate、fdf/cframe/build、dialog/face、game_hud |
 | DooPlacement | `mapload.rs` | mapload→world→render 放置数据链 | world_entities、render/entity_binding |
 | 证据引用格式 | `E-\d{4}`／`FUN_[0-9a-f]{8}`／`0x6f…`／`DAT_6f…`；证据路径三类（`docs/evidence/eXXXX.md`、`docs/EVIDENCE.md`、`evidence/summaries|raw`），字节表附 sha256 锚 | 全部代码注释与测试钉值统一形态 | 建档时全 src 1.1 万处零漂移 |
@@ -54,7 +57,10 @@
 | intern 同名异体 ×4 | `fdf/slot55/bind.rs`、`script_runtime/stream_vm.rs`、`script_runtime/vm_exec.rs`、`world_runtime/spell/orders.rs` | 评估统一或转登记 §4 有意不合并 |
 | `u32_at` ×2（同 crate 内） | `model/reader.rs`、`model/layer_tracks.rs` | model 域内单源 |
 | `BitReader` ×2 | `mpq/inflate.rs`、`mpq/huffman.rs` | 核对位序语义后单源或转 §4 |
-| 生效链选档未通用化 | 仅 `render/selection_circle/config.rs` 有 `from_effective_chain` | 下一把消费生效链的刀评估提公共层 |
+| 生效链选档 | `render/selection_circle/config.rs`、`font/misc_ui.rs` 各有 `from_effective_chain` | 已共用 `objdb::EffectChain::read_effective` 首命中规则。评估是否可复用读档后的封装，保留各配置缺省和转换规则 |
+| statString 字节编解码 | `glue/sp_meta.rs`（W3G）、`glue/w3gs/stat_string.rs`（LAN） | 解码函数体相同，编码共用同一掩码规则。归属窗可复用字节编解码，保留各自的明文字段、校验与对外接口 |
+| 测试 SHA-256 副本 | `tests/mpq_e0006.rs`、`tests/menu_lmcreate_widgets_e0325.rs`、`tests/menu_lan_subscreen_e0331.rs`、`tests/menu_chatroom_gamename_e0331.rs` | 归属窗改用 `tests/common::sha256`，保留各测试原始输入、固定期望值和断言 |
+| UI 锚点槽装配 | `render/atlas.rs`、`render/frameui/layout.rs` | 评估共用 `SetAllPoints` 与 `SetPoint` 的装配段，保留附加 `Anchor`、隐式控件锚点及文字度量的路径差异 |
 | evtctx 零消费者 | `glue/evtctx.rs`（零桥写码窗自包含转录产品） | 等接线刀消费（登记面，非删除对象） |
 
 ## 6. 与既有规范的关系
