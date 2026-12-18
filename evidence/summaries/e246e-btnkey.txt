@@ -1,0 +1,127 @@
+probe_e246e_btnkey v1 — E-0246 增补批 e（弹窗按钮逐钮↔kind + 模板消费帧）
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0 Game.dll sha256 基线
+
+== S1 CDialogWar3::slot55 装配体 0x6f28fcf0 ==
+[PASS] S1-A1 装配体序言 esi=宿主 @0x6f28fd17 (8b f1)
+[PASS] S1-A2.0 绑定站 1/8 @0x6f28fd59 call FUN_6f09ef40
+[PASS] S1-A2.0 键字面 0x6f9780e0
+[PASS] S1-A2.0 键串内容 'DialogText'
+[PASS] S1-A2.1 绑定站 2/8 @0x6f28fd6b call FUN_6f09ef40
+[PASS] S1-A2.1 键字面 0x6f9780ec
+[PASS] S1-A2.1 键串内容 'DialogIcon'
+[PASS] S1-A2.2 绑定站 3/8 @0x6f28fd7d call FUN_6f09ef40
+[PASS] S1-A2.2 键字面 0x6f9780f8
+[PASS] S1-A2.2 键串内容 'DialogButtonOK'
+[PASS] S1-A2.3 绑定站 4/8 @0x6f28fd8f call FUN_6f09ef40
+[PASS] S1-A2.3 键字面 0x6f978108
+[PASS] S1-A2.3 键串内容 'DialogButtonYes'
+[PASS] S1-A2.4 绑定站 5/8 @0x6f28fda1 call FUN_6f09ef40
+[PASS] S1-A2.4 键字面 0x6f978118
+[PASS] S1-A2.4 键串内容 'DialogButtonNo'
+[PASS] S1-A2.5 绑定站 6/8 @0x6f28fdb3 call FUN_6f09ef40
+[PASS] S1-A2.5 键字面 0x6f978128
+[PASS] S1-A2.5 键串内容 'DialogButtonOKBackdrop'
+[PASS] S1-A2.6 绑定站 7/8 @0x6f28fdc5 call FUN_6f09ef40
+[PASS] S1-A2.6 键字面 0x6f978140
+[PASS] S1-A2.6 键串内容 'DialogButtonYesBackdrop'
+[PASS] S1-A2.7 绑定站 8/8 @0x6f28fdd7 call FUN_6f09ef40
+[PASS] S1-A2.7 键字面 0x6f978158
+[PASS] S1-A2.7 键串内容 'DialogButtonNoBackdrop'
+[PASS] S1-A3.0 注册站 @0x6f28fe4b call FUN_6f0bf020
+[PASS] S1-A3.0 ECX 装载站 0x6f28fdfc → [esi + 0x194]（DialogButtonOK(+0x194)）
+[PASS] S1-A3.0 站前 push 三连解码 3 条
+[PASS] S1-A3.0 第三实参 push 1
+[PASS] S1-A3.0 第二实参 push esi（宿主）
+[PASS] S1-A3.0 第一实参（栈顶）push 0＝事件号 0
+[PASS] S1-A3.1 注册站 @0x6f28fe5b call FUN_6f0bf020
+[PASS] S1-A3.1 ECX 装载站 0x6f28fe50 → [esi + 0x198]（DialogButtonYes(+0x198)）
+[PASS] S1-A3.1 站前 push 三连解码 3 条
+[PASS] S1-A3.1 第三实参 push 1
+[PASS] S1-A3.1 第二实参 push esi（宿主）
+[PASS] S1-A3.1 第一实参（栈顶）push 0＝事件号 0
+[PASS] S1-A3.2 注册站 @0x6f28fe6b call FUN_6f0bf020
+[PASS] S1-A3.2 ECX 装载站 0x6f28fe60 → [esi + 0x19c]（DialogButtonNo(+0x19c)）
+[PASS] S1-A3.2 站前 push 三连解码 3 条
+[PASS] S1-A3.2 第三实参 push 1
+[PASS] S1-A3.2 第二实参 push esi（宿主）
+[PASS] S1-A3.2 第一实参（栈顶）push 0＝事件号 0
+[PASS] S1-A4 装配尾 push 0（初始模式 0）
+[PASS] S1-A4 尾站 call FUN_6f29c500（恒调模式 0）
+
+== S2 CDialogWar3 vtable（COL→RTTI 类名走查）==
+[PASS] S2-B1 COL 0x6fa7f1ec → TD 0x6fb895a8 → '.?AVCDialogWar3@@'
+[PASS] S2-B3 COL 0x6fa7f19c → '.?AVCDialogDismissedEvent@@'（邻位事件类小表 0x6f977154）
+[PASS] S2-B2 表基 0x6f977160（COL 后首槽=0x6f031fb0 TRefCnt 哨）
+[PASS] S2-B2 slot3=0x6f296580（帧比较体=事件分发槽覆写）
+[PASS] S2-B2 slot20=0x6f297050
+[PASS] S2-B2 slot21=0x6f297630（键路体）
+[PASS] S2-B2 slot55=0x6f28fcf0（装配体——E-0178 未决①引用位 0x6f97723c=基+55*4）
+[PASS] S2-B2 引用位算术闭合 0x6f977160+220=0x6f97723c
+
+== S3 CDialogWar3::slot3 帧比较体 0x6f296580 —— 逐钮↔kind 绑定 ==
+[PASS] S3-C1 入口序言 55 8b ec @0x6f296580
+[PASS] S3-C1 三支 close 站 rel32 目标=FUN_6f28db50
+[PASS] S3-C1 门1 event+8==0（=装配期三钮注册事件号 0）
+[PASS] S3-C1 门2 [this+0xb0]&3（可见态门）
+[PASS] S3-C2支A(DialogButtonOK+0x194) 载荷比较 eax=event+0xc vs [ecx + 0x194]
+[PASS] S3-C2支A(DialogButtonOK+0x194) kind 装载 xor ecx, ecx
+[PASS] S3-C2支A(DialogButtonOK+0x194) flag 装载 lea edx, [ecx + 1]（flag=1）
+[PASS] S3-C3支B(DialogButtonNo+0x19c) 载荷比较 eax=event+0xc vs [ecx + 0x19c]
+[PASS] S3-C3支B(DialogButtonNo+0x19c) kind 装载 mov ecx, 2
+[PASS] S3-C3支B(DialogButtonNo+0x19c) flag 装载 lea edx, [ecx - 1]（flag=1）
+[PASS] S3-C4支C(DialogButtonYes+0x198) 载荷比较 eax=event+0xc vs [ecx + 0x198]
+[PASS] S3-C4支C(DialogButtonYes+0x198) kind 装载 mov ecx, 1
+[PASS] S3-C4支C(DialogButtonYes+0x198) flag 装载 mov edx, ecx（flag=1）
+[PASS] S3-C5 终值：DialogButtonOK(+0x194)→close(kind=0,flag=1)
+[PASS] S3-C5 终值：DialogButtonNo(+0x19c)→close(kind=2,flag=1)
+[PASS] S3-C5 终值：DialogButtonYes(+0x198)→close(kind=1,flag=1)
+[PASS] S3-C6 失败支尾 xor eax,eax/pop ebp/ret 4 @0x6f2965ee
+[PASS] S3-C6 体界 cc 填充 @0x6f2965f4（体长 0x74）
+[PASS] S3-C7 全 .text E8/E9 零直调 caller（经 vtable 槽3 分发）
+[PASS] S3-C7 .rdata/.data dword 引用唯一=0x6f97716c（=vtable slot3 槽位）
+
+== S4 CDialogWar3::slot21 键路体 0x6f297630 ==
+[PASS] S4-D1 入口序言 @0x6f297630
+[PASS] S4-D1 门=event+0x10（键码槽）
+[PASS] S4-D1 0x200(ESC) 比对
+[PASS] S4-D2 双支点击音站 call FUN_6f33b500
+[PASS] S4-D2 回车支(0x201) kind=[宿主+0x180]
+[PASS] S4-D2 回车支 flag=1（mov edx,1）
+[PASS] S4-D2 回车支 close 站 @0x6f297656
+[PASS] S4-D3 ESC 支(0x200) kind=[宿主+0x184]
+[PASS] S4-D3 ESC 支 close 站 @0x6f297675
+[PASS] S4-D4 体界 cc 填充 @0x6f297684（体长 0x54）
+
+== S5 FUN_6f29c500 模式体 —— 模板施加站与消费帧 ==
+[PASS] S5-E1 入口序言 @0x6f29c500
+[PASS] S5-E1 守卫1 [this+0x170]!=mode
+[PASS] S5-E1 守卫2 mode<4
+[PASS] S5-E2 模板施加 ECX=[this+0x190]（消费帧=DialogIcon，装配序第 2 名）
+[PASS] S5-E2 模板表取串 [esi*4+0x6f97587c]（push 串指针=首实参）
+[PASS] S5-E2 施加站 call FUN_6f0a62a0 @0x6f29c534
+[PASS] S5-E2 施加实参序 (P2..P5)=(0,0,0,1)（背景安装体五参形，e0294④ 同形）
+[PASS] S5-E4 模式 0/1/3 支：+0x1a0/+0x1a4/+0x1a8 三 Backdrop
+[PASS] S5-E4 模式 0/1/3：+0x1a0 vt+0xd4（显）
+[PASS] S5-E4 模式 0/1/3：+0x1a4 vt+0xd0（隐）
+[PASS] S5-E4 模式 0/1/3：+0x1a8 vt+0xd0（隐）
+[PASS] S5-E4 模式 2：+0x1a0 vt+0xd0（隐）
+[PASS] S5-E4 模式 2：+0x1a4 vt+0xd4（显）
+[PASS] S5-E4 模式 2：+0x1a8 vt+0xd4（显）
+[PASS] S5-E4 模式写回 [this+0x170]=mode
+[PASS] S5-E3 模板[0]=dialogbox-message.blp
+[PASS] S5-E3 模板[1]=dialogbox-error.blp
+[PASS] S5-E3 模板[2]=dialogbox-question.blp
+[PASS] S5-E3 模板[3] 复用[1] 指针（0x6f975cc4 同值）=dialogbox-error.blp
+[PASS] S5-E5 体尾 ret 4 @0x6f29c5ae（体长 0xb1）
+
+== S6 邻域发现（如实登记，类归属沿留）==
+[PASS] S6-F1 取串键 0x6f979cfc=FILEPROGRESS_UNKNOWN
+[PASS] S6-F1 取串键 0x6f979d14=FILEPROGRESS_ERROR
+[PASS] S6-F1 格式串 0x6f964e34=%u
+[PASS] S6-F2 0x6f29c5d0 体写 [this+0x198]=id（数字槽 setter，邻域体）
+[PASS] S6-F2 0x6f29c670 体写 [this+0x194]=id（数字槽 setter，邻域体）
+[PASS] S6-F2 两 setter 体不在 CDialogWar3 vtable 槽内（类归属未钉=沿留）
+
+断言 110/110 PASS
+关键锚：slot3=0x6f296580 三支 {OK+0x194→kind0, No+0x19c→kind2, Yes+0x198→kind1}；装配站 0x6f28fe4b/5b/6b 三钮事件号 0 注册；键路 slot21 ESC→[+0x184]/回车→[+0x180]；模板消费帧=[+0x190] DialogIcon；COL=.?AVCDialogWar3@@；slot55=0x6f28fcf0。
