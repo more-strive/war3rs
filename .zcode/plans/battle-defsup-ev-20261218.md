@@ -40,3 +40,11 @@
 - evidence/parsers/probe_e0333_defsup_r527.py＋evidence/summaries/defsup-r527.txt（两新件）
 - 本记录（新件）
 - crates/ 零触碰；EVIDENCE.md/TRACKS.md 零触碰；工作件（生成器 gen_probe.py＋模板 probe_template.py）留 .local/battle-defsup-ev/ 不入仓。
+## 收班追记（班中连环事故与两笔订正·2026-12-18 深夜）
+- **首笔落库**＝9712122b（台账 R527 节＋tr-battle R527 前沿行＋e0333 EV14＋探针/摘要/任务记录六件·基 a9993ce5）。
+- **双线分叉**＝DOTA-CMDBAR2-W（R528 窗）同内容两笔：21a2e25a（基 9712122b·共享档 blob 陈旧构造＝静默回滚我台账节＋前沿行）与 2f4128e4（基 a9993ce5·先时点·整体回滚 e0333 至旧 blob 且不含我三新件）＝现 HEAD 走线B（a9993ce5→2f4128e4→…）＝线A（9712122b/21a2e25a）脱链（其内容全被线B 超集吸收＝零丢失）。
+- **订正笔一**＝b5c8685b＝台账 R527 节＋tr-battle R527 前沿行恢复（自 21a2e25a HEAD blob 构造·节序 526→527→528·前沿序 R528→R527→R526 复原）＝CAS-FAIL 一次（HEAD 前移 2f4128e4·零交集换基重试即绿）。
+- **订正笔二**＝ce2fa029＝e0333 CMD-BAR-EV14 节恢复（复用首笔 blob 构造）＋探针/摘要/任务记录三新件自 9712122b blob 字节恒等重落（工作树件被并行窗清扫＝自 blob 回查重写）＝远端对齐（origin/main＝ce2fa029 实证）。
+- **教训在档**＝BLOBFILE 陈旧基盲区新增三形＝同窗内容双线重复落笔形／共享档回滚波及他窗已落库新件形（基树不含＝整件缺席非增量回退）／工作树新件被并行窗清扫形（重落前自查 ls-files＋blob 回查）；高滚动期收班 push 后仍须核远端对齐＋HEAD blob 终读。
+- **本窗验证读数不变**＝探针 49/49 双跑同哈希 b340a98e…872b＋同域回归四支 SAME＝订正笔全部零内容改动（字节恒等恢复）。
+
