@@ -1,0 +1,108 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 面① 五件 own-body 全转录 ==
+[PASS] S1 FUN_6f34e2c0 extent=0xD0/67 条/垫 0（无缝尾 0x6f34c38d ret 8→下体＝上刀 extent 复钉·真尾无缝形）
+[PASS] S1 体字节 sha256 40fe4a50…1e3f（整流机械锚）
+[PASS] S1 FUN_6f34e2c0 SEQ 67 条全元组对拍
+[PASS] S1 直写站 0x6f34e36e→0x6f3577b0（批 s S3-丁 join 复钉）
+[PASS] S1 E8 恰 1 站 0x6f3589d7∈FUN_6f3589c0（上刀复钉）
+[PASS] S1 FUN_6f354eb0 extent=0x108/92 条/垫 8cc（真尾 0x6f354fb5 ret 0xc→0x6f354fb8＝上刀 extent 复钉）
+[PASS] S1 体字节 sha256 1bb99b4b…7523（整流机械锚）
+[PASS] S1 FUN_6f354eb0 SEQ 92 条全元组对拍
+[PASS] S1 直写站 0x6f354fa0→0x6f3577b0（批 s S3-丁 join 复钉）
+[PASS] S1 E8 恰 1 站 0x6f252092∈FUN_6f251f20（上刀复钉）
+[PASS] S1 FUN_6f1f4860 extent=0x52/30 条/垫 14cc（真尾 0x6f1f48b1 ret→0x6f1f48b4＝体级升格）
+[PASS] S1 体字节 sha256 14ae0cb5…c2eb（整流机械锚）
+[PASS] S1 FUN_6f1f4860 SEQ 30 条全元组对拍
+[PASS] S1 双串柄转换站 0x6f1f4868/0x6f1f4872→0x6f1fba20（批 s join 复钉）
+[PASS] S1 getter/后端站对合（0x6f1f487e→0x6f34f3a0/0x6f1f48a9→0x6f355ef0）
+[PASS] S1 FUN_6f251f20 extent=0x183/155 条/垫 13cc（真尾 0x6f2520a3 ret→0x6f2520a6＝体级升格·盟友资源转移上游）
+[PASS] S1 体字节 sha256 082e3d3a…ae6c6（整流机械锚）
+[PASS] S1 FUN_6f251f20 SEQ 155 条全元组对拍
+[PASS] S1 分发站 0x6f252092→0x6f354eb0（体尾·CGameState 槽查询族 0x6f1c3330×2/0x6f23db10×2/0x6f249140×3 前置）
+[PASS] S1 getter 站 0x6f251f87→0x6f34f3a0（尾段 CGameUI 取用）
+[PASS] S1 FUN_6f3589c0 extent=0x1F/16 条/垫 1cc（真尾 0x6f3589df ret→0x6f3589e0＝体级升格）
+[PASS] S1 FUN_6f3589c0 SEQ 16 条全元组对拍
+[PASS] S1 wrapper 双站（getter→34e2c0·批 s join 复钉）
+
+== S2 0x6f34bexx 复位体＝真入口 FUN_6f34bd40 定谳＋头段 SEQ（0x155/95 条）＋余段沿留 ==
+[PASS] S2 复位体真入口 FUN_6f34bd40＝E8 恰 1 站 0x6f34cbc6（上游体·真入口引用机器闭＝0x6f34bcc0 同尾候选 E8=0 淘汰）
+[PASS] S2 复位体重挂主 vt 站（mov [esi],0x6f98c3ec＝CGameUI 主表·S4 join）
+[PASS] S2 复位体重挂布局 vt 站（mov [esi+0xb4],0x6f98c4d4＝布局表）
+[PASS] S2 复位体分发站 0x6f34bd8f→0x6f058060（ecx=0xb/edx=0x6f3530f0/栈 (esi,-1)）
+[PASS] S2 +0x244 复位清零站复钉（批 s S4 join·∈复位体 extent [0x6f34bd40,0x6f34c264)）
+[PASS] S2 复位体头段 SEQ 95 条全元组对拍（[0x6f34bd40,0x6f34be95) 段 sha256 0513abcfebc50ecac674e5efd611e561dd29f05e3923879da4fb4c5d7fd81ec8·大体拆段刀形＝余段 [0x6f34be95,0x6f34c264) 沿留另批成段）
+
+== S3 0x6f3a4a10/0x6f39d796 无缝带＝真入口静态不可达（负结论三通道闭） ==
+[PASS] S3 无缝带候选 0x6f3a49c0 E8=0/E9=0/全节 dword 恰 2＝.rdata 表项 {0x6f98f560/0x6f991044}（ctx 409b0b6f c0493a6f 509b0b6f＝fn 指针表·cc-preceded=False prev8=24cf00005ec20400＝ret 4 后无缝续体形）＝真入口＝fn 表间接分发体（静态 E8/E9 不可达·表分发定谳＝批 s 沿留②负定谳闭合·表语义沿留）
+[PASS] S3 无缝带候选 0x6f39d750 E8=0/E9=0/全节 dword 恰 1＝.rdata 表项 0x6f98fb1c（ctx 50d7396f 相邻 40200a6f/20e13a6f/5884a86f/001f0a6f fn 表带·无缝续体形同上）＝真入口＝fn 表间接分发体（静态不可达定谳·表语义沿留）
+[PASS] S3 .rdata fn 表项甲（0x6f98f560←0x6f3a49c0·无缝带宿主真入口的表分发锚）
+[PASS] S3 .rdata fn 表项乙（0x6f991044←同值·双表登记形）
+[PASS] S3 .rdata fn 表项丙（0x6f98fb1c←0x6f39d750）
+[PASS] S3 无缝形复钉甲（0x6f3a49bc ret 4→0x6f3a49c0 直落非序言）
+[PASS] S3 无缝形复钉甲（pop esi; ret 4→0x6f3a49c0 无缝直落）
+[PASS] S3 无缝形复钉乙（mov esp,ebp; pop ebp; ret 4→0x6f39d752 无缝直落）
+
+== S4 CGameUI 派生双 vt COL→TD 定谳＋落位站域机器闭 ==
+[PASS] S4 CGameUI 主 vt 0x6f98c3ec→COL 0x6fa8672c sig=0→TD 0x6fb8d614 '.?AVCGameUI@@'（机器定谳·e0008/e0206 运行期 RTTI 既档 join）
+[PASS] S4 CGameUI 布局 vt 0x6f98c4d4→COL 0x6fa8678c sig=0→同 TD（批 s『布局 [EDI+0xb4]』域·基构 0x6f95d3cc 被派生构覆盖）
+[PASS] S4 -4 邻位 0x6f98c3e8 非 vt 表首（[vt-4]=0x6f34e600 非 .rdata COL 指针＝侦察 ±4 错位负判定·内部修正不入档面）
+[PASS] S4 -4 邻位 0x6f98c4d0 非 vt 表首（[vt-4]=0x6f0a2040 非 .rdata COL 指针＝侦察 ±4 错位负判定·内部修正不入档面）
+[PASS] S4 ctor 主 vt 落位站 mov [edi],0x6f98c3ec（ctor 主 vt 落位站 mov [edi],0x6f98c3ec）
+[PASS] S4 ctor 布局 vt 落位站 mov [edi+0xb4],0x6f98c4d4（ctor 布局 vt 落位站 mov [edi+0xb4],0x6f98c4d4）
+[PASS] S4 复位体主 vt 重挂站 mov [esi],0x6f98c3ec（复位体主 vt 重挂站 mov [esi],0x6f98c3ec）
+[PASS] S4 复位体布局 vt 重挂站 mov [esi+0xb4],0x6f98c4d4（复位体布局 vt 重挂站 mov [esi+0xb4],0x6f98c4d4）
+[PASS] S4 双 vt 全节 dword 引用≥2（.text imm32 恰 {0x6f349fe9,0x6f34bd6d}/{0x6f349ff3,0x6f34bd77}＝落位站域机器闭）
+
+== S5 SetCinematicScene 域四字节定谳＋'nomidi' 偏好 join＋0x6f3afd10/0x6f3b3370 own-body ==
+[PASS] S5 [CGameUI+0x180] ctor 清零站（mov [edi+0x180],0·模式门域）
+[PASS] S5 [CGameUI+0x3f4] ctor 事件管理器槽写站（mov [edi+0x3f4],eax·eax=0 初值）
+[PASS] S5 事件管理器创建站 0x6f34a80a→0x6f0bea20（ecx=0）
+[PASS] S5 事件注册站 0x6f34a81a→0x6f0bf020（push {1,edi,0x1f}＝事件 id 0x1f 注册·E-0243/E-0196 pagebind 注册原语既档族 join）
+[PASS] S5 [CGameUI+0x400] ctor 旁路字幕帧写站（mov [edi+0x400],eax·eax=0x6f0909c0() 帧创建返回）
+[PASS] S5 字幕帧创建站 0x6f34b3aa→0x6f0909c0（e0213 帧建族既档 join）
+[PASS] S5 [CGameUI+0x28c] ctor 清零站（清零带 [+0x288]/[+0x28c]=0/[+0x290]=1）
+[PASS] S5 偏好 id 0x21＝注册表值名 'nomidi'（表基 0x6f950dd0+0x21*0x10 项 p2 名串机器读·e0005 偏好读取器/e0009 表既档 join）＝[CGameUI+0x28c] 零回退域＝MIDI/音乐开关偏好（批 s『惰建句柄』措辞精化＝GetPreference(0x21,&local) 零回退读·非写回缓存）
+[PASS] S5 偏好 0x21 默认值串 '0'（p1）＋类型 f2=1
+[PASS] S5 TIMER_ARM 0x6f7c0480＝全局计时器布防原语 E8 恰 86 站（CONFIRMARM-W R482 TIMER_ARM_VA 既档 join·0x6f3afd10 双站 {0x6f3afd92,0x6f3afdc6}＝拆旧钟+布防对）
+[PASS] S5 0x6f3afd10 电影场景写通道甲 own-body extent=0xC2/68 条/垫 14cc（体级新钉·[+0x3f4] 事件管理器通道）
+[PASS] S5 0x6f3afd10 SEQ 68 条全元组对拍
+[PASS] S5 0x6f3b3370 电影场景写通道乙 own-body extent=0x1B9/133 条/垫 7cc（体级新钉·[+0x400] 旁路字幕帧通道·FUN_6f0aa130 SetText 双站＝E-0166 族 join）
+[PASS] S5 0x6f3b3370 SEQ 133 条全元组对拍
+
+== S6 ⑥分流：既档闭（引用即闭·零重证）＋空洞体级 ==
+[PASS] S6 既档闭① 0x6f7e3710＝JASS native 注册 worker（e0172/e0211 既档·注册块 push sig/mov edx,name/mov ecx,fn/call 形·2446 站全表 e0211-natives.txt）＝引用即闭
+[PASS] S6 既档闭② 0x6f33bc20＝音频点击/复选音（e0129 事实③ 体级语义·门 DAT_6fb694a4 bit3＋e0108 复选音）＝引用即闭
+[PASS] S6 既档闭③ 0x6f1c3330＝CGameState 固定槽数组取值器（e0165 体级·*(this+0x58+i*4)+switch 全空块）＝引用即闭
+[PASS] S6 既档闭④ 0x6f023e00＝CPreferencesWar3 单例懒初始化（e0005·DAT_6fbb8080/构造 0x6f022950）＝引用即闭
+[PASS] S6 既档闭⑤ 0x6f023ed0(id,&out)＝偏好读取器（e0005/e0032·域 0..0x4e·hash 缓存）＝引用即闭
+[PASS] S6 既档闭⑥ 0x6f357810＝事件 attach/detach 注册体（e0313 attach 臂既档·键 0x40060064/65/66+0x400500cd）＝引用即闭
+[PASS] S6 既档闭⑦ 0x6f1fba20＝CGameState 串柄→字符* 转换器（批 s S3-乙 own-body 已锁 30 条＋e0054 0x6f0516f0 空串回退 join）＝引用即闭
+[PASS] S6 0x6f0b5a40＝文本写缓冲体 extent=0x9A/47 条/垫 6cc（callees 全 IAT 串原语 {0x6f1206e2 strlen×2/0x6f12062e realloc/0x6f12063a strncat×2/0x6f120688 strdup}＝e0325 既档 thunk join·0x6f38d3c0 [this+0x180] 显示目标写体）
+[PASS] S6 0x6f0b5a40 SEQ 47 条全元组对拍
+[PASS] S6 0x6f2208d0＝串链构造体 extent=0xC2/72 条/垫 14cc（callees {0x6f1bfa80/0x6f1c9280/0x6f051310 RCString::assign}＝批 s S2 链体）
+[PASS] S6 0x6f2208d0 SEQ 72 条全元组对拍
+[PASS] S6 0x6f33bc60＝音效请求体 extent=0x45/26 条/垫 11cc（callees {0x6f3255d0/0x6f32da10/虚调 [ecx+0xc]}＝e0129 音频链环 join·批 s S3-甲 音效键消费站）
+[PASS] S6 0x6f33bc60 SEQ 26 条全元组对拍
+[PASS] S6 0x6f323d50＝具名消息模板取值体 extent=0x38/21 条/垫 8cc（callees {0x6f333660/0x6f326450}·批 s S3-甲 'Herodeath'/S3-丁 'Controlgranted' 消费站）
+[PASS] S6 0x6f323d50 SEQ 21 条全元组对拍
+[PASS] S6 0x6f668dd0＝串比较体 extent=0x62/37 条/垫 14cc（callee 0x6f12070c Storm 串比较＝e0249 既档 join）
+[PASS] S6 0x6f668dd0 SEQ 37 条全元组对拍
+[PASS] S6 0x6f667a20 extent=0x41/28 条/垫 15cc（callees {0x6f039860/0x6f03adf0}·批 s S3-甲 玩家名取值站）
+[PASS] S6 0x6f667a20 SEQ 28 条全元组对拍
+[PASS] S6 0x6f326ba0＝色彩域取值薄体 extent=0x2D/19 条/垫 3cc（callee 0x6f327020）
+[PASS] S6 0x6f326ba0 SEQ 19 条全元组对拍
+[PASS] S6 0x6f3266b0 薄体 extent=0x1C/10 条/垫 4cc（callees {0x6f324c90/0x6f31f0d0}）
+[PASS] S6 0x6f3266b0 SEQ 10 条全元组对拍
+[PASS] S6 0x6f1ca710＝CGameState 槽状态查询体 extent=0x123/96 条/垫 13cc（callees {0x6f1c3330×2/0x6f214c60/d00/cd0/c80+0x6f02f230 虚调对×4/0x6f23de10/0x6f039860/0x6f34f3a0/0x6f274ee0}·批 s S3-甲 玩家槽双判站）
+[PASS] S6 0x6f1ca710 SEQ 96 条全元组对拍
+[PASS] S6 0x6f66e6e0＝vt+0xec 槽59 薄壳 extent=0x1D/11 条/垫 3cc（纯虚调转发·批 s S3-甲 自身/盟友双判站）
+[PASS] S6 0x66e6e0 SEQ 11 条全元组对拍
+[PASS] S6 0x6f329af0 微体 extent=0x11/4 条/垫 15cc（callee 0x6f327020·批 s S3-甲 [ebx+0x30] 门站）
+[PASS] S6 0x6f329af0 SEQ 4 条全元组对拍
+
+== S7 勘正候选与沿留汇总 ==
+勘正候选两笔（历史节原文不回改·机器读数为准）：①批 s『[CGameUI+0x28c] 惰建句柄(0x21)』＝措辞精化→CPreferencesWar3 偏好 'nomidi'（id 0x21）零回退读·非写回缓存（S5·e0005 join）②批 s 侦察注记『0x6f98c3e8/0x6f98c4d0 双 vt』＝±4 错位内部修正→真表首 0x6f98c3ec/0x6f98c4d4（S4·未入档面）。
+沿留移交（R485 起·按需域窗）：①复位体 FUN_6f34bd40 余段 [0x6f34be95,0x6f34c264) own-body（本刀头段 0x155/95 条＋真入口/caller/双 vt 重挂已闭）②上游体 FUN_6f34cbc6 宿主（复位体唯一 caller 站 0x6f34cbc6 所属体 own-body 沿留）③FUN_6f351690/FUN_6f356480/FUN_6f368e90 own-body（[+0x180] 写站宿主·类归属沿留＝CGameUI 本体写站仅 ctor 清零＋FUN_6f351690 待判）④0x6f0bea20/0x6f0bf020/0x6f0909c0/0x6f058060/0x6f3530f0/0x6f392740/0x6f38f650/0x6f3afc70/0x6f32ff90/0x6f186fc0/0x6f6a7730/0x6f6a7760/0x6f6a7700/0x6f33def0/0x6f339390/0x6f3255d0/0x6f32da10/0x6f333660/0x6f326450/0x6f03adf0/0x6f327020/0x6f324c90/0x6f31f0d0/0x6f214c60 族/0x6f23db10 族/0x6f249140 族 新见 callee own-body（按需域窗）⑤偏好 0x21 'nomidi' 消费面全谱（0x6f023ed0 站普查归偏好域窗）⑥R480 沿留①②/R477①②/R478①③④ 承原样。
+
+summary sha256: 0518a1a983d08ca4e71935bd4f111658926fbbe42084532d2c53dd8de9323cf1

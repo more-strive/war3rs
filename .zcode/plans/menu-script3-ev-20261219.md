@@ -47,3 +47,17 @@ docs/evidence/e0246.md（增补·批 s 节·BLOBFILE 自 7eed0a7f6 HEAD blob 纯
 ## 面挂接（可写刀）
 
 本窗纯取证未新增可挂接的独立写码面（四宿主为 CGameUI 消息族内部面·SetCinematicScene 后端为 JASS 原语域·消费入口沿 e0246 批 s 节沿留行）。
+
+## 续棒笔（2026-12-19·R484＝R483 沿留①–⑥闭合·批 t）
+
+**目标**：R483 沿留移交①–⑥（五件＋复位体 own-body 体级／两无缝带真入口／CGameState 单例名／CGameUI 派生 vt 落位站／SetCinematicScene 域四字节／18 件 callee 分流）。
+
+**对账**：fetch 后 origin/main==HEAD==67a5878ee（本棒开工即顶·零撞号取 R484·批 t）；fetch 一次 TLS 瞬态（refs 已最新）。查库先行＝③0x6fbe4238 命中 e0165 事实③ 既档名 **CGameState**（假阴性反转面·引用即闭）；⑥七件既档闭（6f7e3710=e0172/e0211·6f33bc20=e0129·6f1c3330=e0165·6f023e00/ed0=e0005·6f357810=e0313·6f1fba20=批 s）。
+
+**证据 ID 与依赖**：既档引用同上七件＋e0009（偏好表布局·'nomidi' 名串读）/R482 TIMER_ARM_VA（CONFIRMARM-W 19d4ba55b·0x6f7c0480）/e0325（IAT 串原语族）/e0249（Storm 串比较 0x6f12070c）/E-0243+E-0196（0x6f0bf020 注册原语族）/e0213（0x6f0909c0 帧建族）。零 REA job；Game.dll sha256 动前实跑一致。
+
+**定谳**（详 e0246 批 t 节）：①五件 own-body SEQ 全转录＋②复位体真入口 FUN_6f34bd40（E8 恰 1 站 0x6f34cbc6·头段 SEQ 95 条·双 vt 重挂＋0x6f058060＋引用释放链·余段沿留）＋③无缝带负定谳（0x6f3a49c0/0x6f39d750 E8/E9 零＋.rdata fn 表项三锚＝fn 表间接分发体）＋④CGameUI 派生双 vt＝0x6f98c3ec/0x6f98c4d4（COL→TD '.?AVCGameUI@@'·落位站恰 4＝基构 CScreenFrame 被派生构即时覆盖完整链）＋⑤域四字节（+0x180 模式状态机/[+0x3f4] 事件管理器槽/[+0x400] 旁路字幕帧/[+0x28c] 'nomidi' 偏好域·勘正候选①）＋0x6f3afd10/0x6f3b3370 own-body＋⑥空洞十一件体级。
+
+**验证**：probe_e246t_domains_ev.py **90/90 PASS 三跑同哈希**（摘要 e246t-domains.txt 11632B 纯 LF·file sha256 f61599dfa2f2f702d2f14404360414e5983a176174f2180044a09393a883da7c 恒等）；自检红五笔全自身面（6f251f20 getter 站/6f3589c0 getter 站/seg_sha 内联/无缝带 dword 全节口径/TIMER_ARM 断言通道 E8 86 站）＝机器读数为准。全量未跑（多窗口令）＝cargo 门不适用。
+
+**账目**：e0246 批 t 节＋台账 R484＋tr-glue 前沿 R484 置顶（动态锚「已取证（battle 台账外·menu R483」1:1 前插）＋probe/摘要两新件＋本续笔＝crates 零触碰＝他窗在途件零触碰。
