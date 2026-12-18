@@ -1,0 +1,84 @@
+# BATTLE-CARRY9-EV 摘要（battle 台账 R542·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R541 沿留移交①③④⑤（[ai+0x6c] 宿主类 RTTI 定名＋四体 own-body＋SEH 双 thunk own-body＋FUN_6f8aa730 own-body/真界三函数勘正）
+
+== S1 ① [ai+0x6c] 宿主类＝CCaptainAI（RTTI COL→TD→名串机器走查） ==
+  负探针：全图 .?AVCAi* 前缀=0 处；.?AVCAiCaptain=0；.?AVCAiPlayer=0 ＝ e0330 Group C 语义标签非 RTTI 类名
+  CThreadAI   vt=0x6fa6a42c COL=0x6facff2c(sig0) TD=0x6fbb7af0 名串=.?AVCThreadAI@@
+  CGuardPost  vt=0x6fa6a4b8 COL=0x6facfed4(sig0) TD=0x6fbb7b58 名串=.?AVCGuardPost@@
+  CCompAI     vt=0x6fa6a57c COL=0x6fad012c(sig0) TD=0x6fbb7c38 名串=.?AVCCompAI@@
+  CTownSpot   vt=0x6fa6a608 COL=0x6fad00d4(sig0) TD=0x6fbb7c68 名串=.?AVCTownSpot@@
+  CCreepSpot  vt=0x6fa6a694 COL=0x6fad02d4(sig0) TD=0x6fbb7c80 名串=.?AVCCreepSpot@@
+  CUnitAI     vt=0x6fa6a768 COL=0x6fad03d4(sig0) TD=0x6fbb7dc0 名串=.?AVCUnitAI@@
+  CCaptainAI  vt=0x6fa6a834 COL=0x6fad04d4(sig0) TD=0x6fbb7e50 名串=.?AVCCaptainAI@@
+  CCaptainAI slot86=0x6f8a7510 首指令 mov eax,[ecx+0x6c]（旗查询 getter·test 0x4000/test al,8）＝CCaptainAI 实例持有 +0x6c 旗域
+  FUN_6f8a4b00 内 [esi+0x6c] 读改写对站 0x6f8a4b4d/0x6f8a4b64（bit8=0x100 GroupTimedLife 开关·CARRY8 (丁) 既档语义）＝ai 归 CCaptainAI
+  对照：CThreadAI/CGuardPost/CCompAI 槽函数（共享基实现三站群 {'CThreadAI': ['0x6f89abe0', '0x6f89cf20', '0x6f89cf30', '0x6f89f070'], 'CGuardPost': ['0x6f89abe0', '0x6f89cf20', '0x6f89cf30', '0x6f89f070'], 'CCompAI': ['0x6f89abe0', '0x6f89cf20', '0x6f89cf30', '0x6f89f070']}）亦读 +0x6c＝多类共享实现注记；+0x2d0 槽访问七类全零
+
+== FUN_6f8a4b00 own-body（R541 沿留③·真界勘正 [0x6f8a4b00,0x6f8a4c6b) 363B/125 条） ==
+  [0x6f8a4b00,0x6f8a4c6b) 363B/125条 体sha256=63b2bd0cfec3373e8933b254fa30558d1f5b00b8ccffb172ae3a8eafa39e7de7
+  rets: [('0x6f8a4b42', 'ret'), ('0x6f8a4c63', 'ret')]
+  尾后: cc×5
+
+== FUN_6f8a4c70 own-body 新登记（R541 570B 折叠带拆出·SEH handler 0x6f941ef0） ==
+  [0x6f8a4c70,0x6f8a4d3a) 202B/76条 体sha256=bf54ad5e4f567e61a9b8abf770a39fadcb1f052d6f718eb9b4265fb60658ad31
+  rets: [('0x6f8a4d37', 'ret 4')]
+  尾后: cc×6
+
+== FUN_6f8a2c10 own-body（262B/80 条·CARRY8 extent 复钉全转录） ==
+  [0x6f8a2c10,0x6f8a2d16) 262B/80条 体sha256=6ac05853dbd58499abbddfb13d0ee38abb15870aa17691bcb2fd443f98913eeb
+  rets: [('0x6f8a2c59', 'ret 4'), ('0x6f8a2d13', 'ret 4')]
+  尾后: cc×10
+
+== FUN_6f675d60 own-body（293B/87 条·CARRY8 extent 复钉全转录） ==
+  [0x6f675d60,0x6f675e85) 293B/87条 体sha256=d224ff97f7b021bcdc74fc52714a33c4322ea8e96f76fde94f02cd049d06deba
+  rets: [('0x6f675e64', 'ret 4'), ('0x6f675e82', 'ret 4')]
+  尾后: cc×11
+
+== FUN_6f40ebd0 own-body（extent 新钉·微体 0x6f675d50 callee） ==
+  [0x6f40ebd0,0x6f40ec28) 88B/42条 体sha256=64486c988373616304110e74df65fee6340c904b67ecef0d42a203bab0b0d99e
+  rets: [('0x6f40ec0f', 'ret 4'), ('0x6f40ec25', 'ret 4')]
+  尾后: cc×8
+
+== SEH cookie-thunk 0x6f941e10 own-body（6f8a4580 帧 handler·CARRY8 站级→体级） ==
+  [0x6f941e10,0x6f941e35) 37B/10条 体sha256=1652625cd2c3c9b92a9d26f152f6e6d2b9d8f5a15207455395e84650d501fe57
+  rets: none(尾 jmp)
+  尾后: cc×11
+
+== SEH cookie-thunk 0x6f941ec8 own-body（FUN_6f8a4b00 帧 handler·CARRY8 站级→体级） ==
+  [0x6f941ec8,0x6f941ee3) 27B/7条 体sha256=652077ccff6c27b762395dac499a847c511611474506a09ff97b524269f2fd48
+  rets: none(尾 jmp)
+  尾后: cc×13
+
+== SEH cookie-thunk 0x6f941ef0 own-body 新登记（FUN_6f8a4c70 帧 handler·第三枚） ==
+  [0x6f941ef0,0x6f941f0b) 27B/7条 体sha256=f7fcf505c2ca23fd95e1a058cd21ebf538fea9e59638d0b1ac5e1405c97aa733
+  rets: none(尾 jmp)
+  尾后: cc×5
+
+== FUN_6f8aa730 own-body（真界勘正 [0x6f8aa730,0x6f8aa980) 592B/203 条） ==
+  [0x6f8aa730,0x6f8aa980) 592B/203条 体sha256=4f21046da30a1d90c1fd5245f15c684e19020d6cb4929a13d4d721819a56f6d9
+  rets: [('0x6f8aa97d', 'ret 4')]
+  尾后: 无垫（无缝邻体）
+
+== FUN_6f8aa980 own-body 新登记（337B/126 条） ==
+  [0x6f8aa980,0x6f8aaad1) 337B/126条 体sha256=f30727e80b353fa8c365e0ce372d3bad43e411b90dcb3870be286f4f6b505ebf
+  rets: [('0x6f8aaa9d', 'ret 4')]
+  尾后: cc×15
+
+== FUN_6f8aaae0 own-body 新登记（145B/40 条·ret 0x10） ==
+  [0x6f8aaae0,0x6f8aab71) 145B/40条 体sha256=ac9ebe6377e4625c06741e9b6256d6236252e4a6628f8fcfcf5ebfae569737bc
+  rets: [('0x6f8aab6e', 'ret 0x10')]
+  尾后: cc×15
+
+== S8 勘正三通道（R541 定谳⑤ 1089B 折叠读数→三独立函数） ==
+  0x6f8aa980 独立入口 E8 站 0x6f8939b6（宿主 FUN_6f8938e0 线性包含）；0x6f8aaae0 双入口 {0x6f8a8fb3∈FUN_6f8a8e90, 0x6f8ad337∈FUN_6f8ace50}
+  cc 分隔：aad1 起 cc×15；b71 起 cc×15＋后随 558bec（次体序言）
+  站宿主重归属：6f8a4580 caller 站 {0x6f8aa863,0x6f8aa950}∈FUN_6f8aa730；0x6f8aaa30∈FUN_6f8aa980（R541『0x6f8aa730×3』勘正候选·机器读数为准）
+
+== S2 折叠勘正（R541 定谳①『FUN_6f8a4b00 570B/206 条』→两独立函数） ==
+  FUN_6f8a4b00 真体 [0x6f8a4b00,0x6f8a4c6b)：rets {0x6f8a4b42,0x6f8a4c63}＋c64 环尾（je/jg 0x6f8a4ba9/0x6f8a4bb6→0x6f8a4c64 跳目标在体内）
+  cc×5 分隔 0x6f8a4c6b..0x6f8a4c6f＋FUN_6f8a4c70 [0x6f8a4c70,0x6f8a4d3a) 新体（SEH push 0x6f941ef0·独立 E8 入口普查见探针）
+  4580 的 E8 站目标＝0x6f8a4b00（4b00 本体）＝CARRY8 (丁) 调用形不变·[esi+0x6c] rmw 站 0x6f8a4b4d/0x6f8a4b64 仍在 4b00 真体内
+
+== 验证 ==
+  checks=152 pass=152 fail=0
