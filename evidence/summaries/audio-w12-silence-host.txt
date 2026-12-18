@@ -1,0 +1,19 @@
+== AUDIO-W12-SILENCE-W 静音带宿主接线对账（轮 81）==
+  S0 raw out-20261114052555-job-qn8o.json sha256=a5a5108755372f56…（E-0211 J3 FUN_6f1c7fe0 全伪码·Ghidra procedure_pseudo_code·Game.dll e04d1716…）
+  -- S1 引擎侧宿主站序（raw 伪码 token 序·机械钉）--
+  FUN_6f1c7fe0 [0x6f1c7fe0,0x6f1c83f6)（e0238 extent）＝SEH 帧（puStack_c=&LAB_6f8bde48）→[ecx+0x3e0]=1→FUN_6f339520()→FUN_6f1bb270()〔保存站 0x6f1c802e＝带入口〕→local_8=0〔进 try〕→…→FUN_6f76e960(1,1)〔世界初始化·保存之后〕→…→FUN_6f68b6d0()〔挂载链〕→…→LAB_6f1c8312→FUN_6f1ef710()〔main〕→FUN_6f26de20(1)/FUN_6f26de60(1)→credits 四图名 Ordinal_509×4→〔credits/特殊支 FUN_6f30d720()〕→LAB_6f1c83d6→local_8=0xffffffff→FUN_6f1bd9e0()〔恢复站 0x6f1c83e0＝带出口〕
+  goto LAB_6f1c83d6 恰 2（世界初始化失败支 iVar3==0＋非 credits 支）＋异常展开函子 0x6f8bde40 尾跳恢复体（e0279d 1a:unwind-funclet·1a:save-callers＝恢复体 E8 恰 [0x6f1c83e0]·E9 恰 [0x6f8bde43]）＝FUN_6f1c7fe0 全出口（正常/异常）还原 bit3
+  -- S2 调用方链（e0063-callsites）--
+  启动体一段 FUN_6f2848d0：SetScreen(1)@0x6f284a1b→FUN_6f1c5bb0@0x6f284a31〔十三段＝begin_world〕；二段 FUN_6f284f90：SetScreen(1)@0x6f285050→mov ecx,[0x6fbe4238]@0x6f285055→call FUN_6f1c7fe0@0x6f28505b→续体 0x6f285060（push [edi+0x10]/mov edx,0x6f284b10）
+  ⇒ 带界＝FUN_6f1c7fe0 全体：产品站对位＝begin_world 成功后入带／4.2 挂载站＋相机＋4.5 main 带内／全出口恢复；开跑站链（--open-gate 显式注入·触发源未证 E-0231）相对带界未证＝不入带
+  -- S3 e0279d 既有钉复引（零重证）--
+  e0279d-audio-ev4 L4「保存站 0x6f1c802e（世界初始化 FUN_6f76e960 之前）、恢复站 0x6f1c83e0（credits 四图检查/跑 main 之后）」＝与 raw 站序逐项相合（零漂移）
+  -- P1 产品侧可达性（源码钉版 b7b4939f git 直读）＝结构阻塞 --
+  类别位字唯一存储＝AudioDirector.master_flags（pub u32 字段·逐实例）；audio::global::MASTER_FLAGS＝pub const 地址常量 0x6fb6_94a4 非存储；audio/ 零 static/thread_local/OnceLock/AtomicU32
+  唯一在役实例＝MenuRuntime.director（menuflow/runtime.rs）：struct MenuApp 无 pub＋字段私有（window.rs）／MenuWindowPhase.app: MenuApp 私有（window/phase.rs）／MenuWindowPhase pub fn 12 个零 director/category/word/flags 访问器
+  bin/game_client：AudioDirector/master_flags/silence_band 引用 0；"audio" 命中恰 2（cli.rs 文档行＋main.rs audio_recording:false）＝世界相位零音频消费站
+  launch_world 三入口＝--map 直进 launch_world(…,None,false)〔无 AudioDirector〕／托管菜单相位 stepper（director 封装于 Phase::Menu(MenuWindowPhase)）／无头菜单 run_with_play_handoff→launch_world(…,Some(handoff),false)〔MenuRuntime 已在库调用内消费〕＝装配时刻均无可触达位字
+  silence_band 产品调用站＝0（save_and_mute 命中文件恰 {category/silence_band.rs 自身定义＋单测·tests/audio_category_e0279b.rs 套件}）
+  -- P2 产品世界启动序列站序（world_build.rs step_9 现读·接线配方输入）--
+  begin_world→install_hero_misc_constants→initialize_camera_from_player_start→run_main_at_world_start→〔if open_gate〕net_join/net_event_state3/net_event_playing→HUD-MISC-SOURCES/HUD-ROW-SELECTOR→Ok(WorldLaunch)
+  ⇒ 裁决项（本窗码面仅 bin/game_client＝零落码）：位字承载形二选一——甲 MenuWindowPhase 增位字访问器（仅托管链路可接线）／乙 类别位字升进程级单源（引擎 DAT_6fb694a4 为进程全局·文件后备初值 0xffffffff；三入口均可接线）＝归 lib 侧域窗
