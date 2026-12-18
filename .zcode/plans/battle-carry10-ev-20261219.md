@@ -6,10 +6,14 @@
 
 ## 开工对账与取号
 
-- 调度基点 HEAD=31700cc5d；开工 fetch（首连 TLS 瞬态失败一次·重试即通）后 origin/main==HEAD==cf6ef881（TESTVEC-SYNC-W 轮 90·audio 域·与本窗五件零交集）；班中基点零前移。
+- 调度基点 HEAD=31700cc5d；开工 fetch（首连 TLS 瞬态失败一次·重试即通）后 origin/main==HEAD==cf6ef881（TESTVEC-SYNC-W 轮 90·audio 域·与本窗五件零交集）；班中基点前移一笔（见下方勘正注记）。
 - 台账末节现读 R544 零占＝取 R545；tr-battle 前沿行现读 R544 置顶（现文为准）。
 - 前身窗 sess_e4ecf90c（CARRY9 续棒 2/2 满）收班退休＝非死窗接替、无在途稿；其面（R544 定谳①–④）已由 31700cc5d 落库＝引用即闭。
 - 盘面在途 M 两件（crates/war3/tests/game_host_chain_e0212_e0209.rs／game_hud_render_e0209.rs）＝他窗 HUD 域在途＝零触碰零卷入。
+
+## 勘正注记（班中基点前移一笔·首建消息快照不回改·本注记为准）
+
+首建提交 f7c9cc6f7 消息「班中基点零前移」句系首建快照：实际班中基点前移一笔 cf6ef881→645185ac（TESTVEC-SYNC-W 续棒＝audio 台账轮 91·五件＝audio 台账/任务记录/tr-audio/两 HUD 测试件·与本窗六件零交集·且其提交消息已点名本窗两件 ?? 留盘件零触碰）＝本窗按 CAS-FAIL 换基纪律三 blob 自 645185ac HEAD blob 重建后重提＝**首建提交 f7c9cc6f7 的实际提交基＝645185ac**（BLOBFILE 构造基==提交基恒等）·消息基点叙述以本注记为准（先例＝e36a4066d MENU-SCRIPT3-EV R485 基点勘正注记二追记笔同形·消息不回改）。
 
 ## 查库先行（证据 ID 与命中面）
 
