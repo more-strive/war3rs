@@ -1,0 +1,335 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 既档 join（e0313 R473 ctor 映射/EV9 臂基元）==
+[PASS] ctor os_pkt+0x04(btn_mask) 读 @0x6f0585bd
+[PASS] ctor movss xmm0,[esi+0x18] @0x6f0585e1
+[PASS] ctor movss xmm0,[esi+0x14] @0x6f0585ec
+[PASS] ctor ×0.8 原语 FUN_6f78a2d0（既档复钉）
+[PASS] 臂0 入口 SEH 序言 @0x6f058d30
+[PASS] 臂0 extent=[0x6f058d30,0x6f058d9c) 108B/36条（期望 108B/36）
+[PASS] 臂0 event_id c745c4 站 @0x6f058d76 = 0x400500c8
+[PASS] 臂0 handler vt slot4 投递 @0x6f058d7a
+[PASS] 臂1 入口 SEH 序言 @0x6f058da0
+[PASS] 臂1 extent=[0x6f058da0,0x6f058e0c) 108B/36条（期望 108B/36）
+[PASS] 臂1 event_id c745c4 站 @0x6f058de6 = 0x400500cc
+[PASS] 臂1 handler vt slot4 投递 @0x6f058dea
+[PASS] 臂2 入口 SEH 序言 @0x6f058e10
+[PASS] 臂2 extent=[0x6f058e10,0x6f058e7c) 108B/36条（期望 108B/36）
+[PASS] 臂2 event_id c745c4 站 @0x6f058e56 = 0x400500ca
+[PASS] 臂2 handler vt slot4 投递 @0x6f058e5a
+[PASS] 臂3 入口 SEH 序言 @0x6f058e80
+[PASS] 臂3 extent=[0x6f058e80,0x6f058eec) 108B/36条（期望 108B/36）
+[PASS] 臂3 event_id c745c4 站 @0x6f058ec6 = 0x400500cb
+[PASS] 臂3 handler vt slot4 投递 @0x6f058eca
+[PASS] 臂4 入口 SEH 序言 @0x6f058ef0
+[PASS] 臂4 extent=[0x6f058ef0,0x6f058f5c) 108B/36条（期望 108B/36）
+[PASS] 臂4 event_id c745c4 站 @0x6f058f36 = 0x400500c9
+[PASS] 臂4 handler vt slot4 投递 @0x6f058f3a
+[PASS] 臂5 入口 SEH 序言 @0x6f058f60
+[PASS] 臂5 extent=[0x6f058f60,0x6f058fcc) 108B/36条（期望 108B/36）
+[PASS] 臂5 event_id c745c4 站 @0x6f058fa6 = 0x400500cd
+[PASS] 臂5 handler vt slot4 投递 @0x6f058faa
+== S2 面③ 填装站：FUN_6f0598f0（客户区归一化比值两站）==
+[PASS] FUN_6f0598f0 extent 尾=0x6f059a46
+[PASS] 钳制/归一化管线入口 @0x6f0598f0
+[PASS] movss xmm5,[0x6fbb8910]（右） @0x6f059900
+[PASS] movss xmm3,[0x6fbb8908]（左） @0x6f05990b
+[PASS] movss xmm6,[0x6f950d8c]（margin 1.0f） @0x6f05991d
+[PASS] 门 jnp@0x6f059939 → 0x6f0599e4（比值段汇合）
+[PASS] 门 jnp@0x6f05995d → 0x6f0599e4（比值段汇合＝存储无条件）
+[PASS] movd xmm1,edi（钳制 x 载入） @0x6f059963
+[PASS] cvtdq2ps xmm1 @0x6f059967
+[PASS] movd xmm0,esi @0x6f05996a
+[PASS] cvtdq2ps xmm0 @0x6f059971
+[PASS] cvttss2si edi,xmm1（钳制 x 出） @0x6f0599b0
+[PASS] cvttss2si esi,xmm0（钳制 y 出） @0x6f0599d7
+[PASS] warp 前送 FUN_6f153550（ClientToScreen+SetCursorPos）
+[PASS] 分母源调用 FUN_6f153210（GetClientRect 包装）
+[PASS] mov eax,[ebp-0x0c]（rect.right） @0x6f0599ec
+[PASS] sub eax,[ebp-0x14]（-left＝宽 A） @0x6f0599ef
+[PASS] movd xmm1,edi（钳制 x） @0x6f0599f2
+[PASS] cvtdq2ps xmm1 @0x6f0599f6
+[PASS] movd xmm0,eax（宽） @0x6f0599ff
+[PASS] cvtdq2ps xmm0（宽→f32） @0x6f059a03
+[PASS] mov eax,[ebp-0x08]（rect.bottom） @0x6f059a06
+[PASS] sub eax,[ebp-0x10]（-top＝高 B） @0x6f059a09
+[PASS] divss xmm1,xmm0（x/宽·机器操作数序） @0x6f059a0c
+[PASS] movd xmm0,eax（高） @0x6f059a10
+[PASS] 填装站① movss [ebx],xmm1（*arg1=包+0x14=x/宽） @0x6f059a14
+[PASS] movd xmm1,esi（钳制 y） @0x6f059a18
+[PASS] cvtdq2ps xmm1 @0x6f059a24
+[PASS] divss xmm1,xmm0（y/高） @0x6f059a27
+[PASS] movss xmm0,[0x6f950d8c]（1.0f） @0x6f059a2b
+[PASS] subss xmm0,xmm1（1-y/高·y 翻转） @0x6f059a33
+[PASS] 填装站② movss [eax],xmm0（*arg2=包+0x18） @0x6f059a37
+[PASS] FUN_6f0598f0 条数 107（实 107）
+== S2b 面③ 分母源 FUN_6f153210＝GetClientRect 包装（勘正候选）==
+[PASS] 矩形 getter 入口（push esi; mov esi,ecx） @0x6f153210
+[PASS] busy 槽1 门 [0x6fbdaa28] @0x6f153222
+[PASS] busy 槽2 门 [0x6fbdaa2c] @0x6f15322b
+[PASS] 窗口句柄查取 FUN_6f14d670
+[PASS] push 0x6fbdaa20（RECT 缓存槽） @0x6f15323b
+[PASS] call [0x6f94e86c] @0x6f153241
+[PASS] movdqu xmm0,[0x6fbdaa20]（16 字节载入） @0x6f15324b
+[PASS] movdqu [esi],xmm0（16 字节拷出＝4 dword） @0x6f153258
+[PASS] IAT [0x6f94e86c] = GetClientRect（实 GetClientRect）
+[PASS] IAT [0x6f94e7dc] = ClientToScreen（实 ClientToScreen）
+[PASS] IAT [0x6f94e7f4] = SetCursorPos（实 SetCursorPos）
+[PASS] IAT [0x6f94e7f8] = GetCursorPos（实 GetCursorPos）
+[PASS] IAT [0x6f94e7e0] = ScreenToClient（实 ScreenToClient）
+== S2c 面③ 模式槽 getter FUN_6f059a50 ==
+[PASS] xor eax,eax @0x6f059a50
+[PASS] mov ecx,2 @0x6f059a52
+[PASS] cmp [0x6fbb8900],1 @0x6f059a57
+[PASS] cmove eax,ecx @0x6f059a5e
+[PASS] ret @0x6f059a61
+[PASS] FUN_6f059a50 18B/5 条
+== S2d 面③ 六生产者逐站（包构造+填装接线）==
+[PASS] FUN_6f059f70 extent=[0x6f059f70,0x6f059fe9) 121B/40条
+[PASS] or ecx,edx（累积掩码 |=） @0x6f059f96
+[PASS] [0x6fbb88f4]=ecx（累积槽写） @0x6f059f98
+[PASS] [ebp-0x24]=edx（包+0x04=btn_mask） @0x6f059f9e
+[PASS] mode getter 调用（包+0x10 源）
+[PASS] lea eax,[ebp-0x10]（出参2=包+0x18） @0x6f059fb5
+[PASS] lea eax,[ebp-0x14]（出参1=包+0x14） @0x6f059fb9
+[PASS] FUN_6f0598f0 填装调用（0x6f059fbd）
+[PASS] 事件码 edx=0xb @0x6f059fc5
+[PASS] 入泵 FUN_6f05ae90（0x6f059fd3）
+[PASS] FUN_6f05a060 extent 113B/39条
+[PASS] [ebp-0x24]=0（包+0x04=0） @0x6f05a08b
+[PASS] mode getter（0x6f05a095）
+[PASS] lea eax,[ebp-0x10]（出参2） @0x6f05a0a2
+[PASS] lea eax,[ebp-0x14]（出参1） @0x6f05a0a6
+[PASS] FUN_6f0598f0 填装调用（0x6f05a0aa）
+[PASS] 事件码 edx=0xc @0x6f05a0b2
+[PASS] 入泵（0x6f05a0ba）
+[PASS] FUN_6f05a160 extent 133B/44条
+[PASS] mov ecx,[0x6fbb88f4] @0x6f05a176
+[PASS] not eax（~mask） @0x6f05a17e
+[PASS] and ecx,eax（累积清位） @0x6f05a180
+[PASS] [0x6fbb88f4]=ecx @0x6f05a18f
+[PASS] mode getter（0x6f05a19b）
+[PASS] lea eax,[ebp-0x10]（出参2） @0x6f05a1ac
+[PASS] lea eax,[ebp-0x14]（出参1） @0x6f05a1b0
+[PASS] FUN_6f0598f0 填装调用（0x6f05a1b4）
+[PASS] 事件码 edx=0xe @0x6f05a1bc
+[PASS] 入泵（0x6f05a1ca）
+[PASS] FUN_6f05a1f0 extent 113B/37条
+[PASS] [ebp-0x24]=0（包+0x04=0） @0x6f05a218
+[PASS] mode getter（0x6f05a225）
+[PASS] lea eax,[ebp-0x10]（出参2） @0x6f05a233
+[PASS] lea eax,[ebp-0x14]（出参1） @0x6f05a237
+[PASS] FUN_6f0598f0 填装调用（0x6f05a23b）
+[PASS] 事件码 edx=0x10 @0x6f05a243
+[PASS] 入泵（0x6f05a24b）
+[PASS] FUN_6f059ff0 extent 103B/32条
+[PASS] movdqu [ebp-0x28],xmm0（包+0x00..+0x0f 清零） @0x6f05a008
+[PASS] [0x6fbb8900]=edx（模式槽写） @0x6f05a018
+[PASS] movdqu [ebp-0x18],xmm0（包+0x14..+0x23 常量零＝臂1 包无坐标） @0x6f05a01e
+[PASS] [ebp-0x08]=0（包+0x20=0） @0x6f05a023
+[PASS] mode getter（0x6f05a030）
+[PASS] 事件码 edx=0xf @0x6f05a038
+[PASS] 入泵（0x6f05a043）
+[PASS] FUN_6f05a0e0 extent 116B/35条
+[PASS] mov dword [ebp-0x24],0（头 4 字节） @0x6f05a108
+[PASS] mode getter（0x6f05a112）
+[PASS] movd xmm0,edx @0x6f05a117
+[PASS] cvtdq2ps xmm0 @0x6f05a11d
+[PASS] 事件码 edx=0xd @0x6f05a123
+[PASS] 填装站 movss [ebp-0x14]（包+0x14=(float)mode getter edx） @0x6f05a12c
+[PASS] movd xmm0,[ebp+8]（arg1） @0x6f05a131
+[PASS] cvtdq2ps xmm0 @0x6f05a136
+[PASS] 填装站 movss [ebp-0x10]（包+0x18=(float)arg1） @0x6f05a139
+[PASS] 入泵（0x6f05a13e）
+== S2e 面③ drain 15 码跳表与 case 块（OS type→码→生产者）==
+[PASS] cmp edx,0xe（OS type 域 0..14） @0x6f05a322
+[PASS] jmp [edx*4+0x6f05a460] @0x6f05a32b
+[PASS] 15 项跳表真序（机器读数；type11/12/13=0x6f05a434/409/41b）
+[PASS] drain case t0 call @0x6f05a33b → 0x6f059d70
+[PASS] drain case t1 call @0x6f05a34c → 0x6f059dc0
+[PASS] drain case t2 call @0x6f05a35d → 0x6f05a2a0
+[PASS] drain case t3 call @0x6f05a371 → 0x6f059e40
+[PASS] drain case t4 call @0x6f05a382 → 0x6f05a270
+[PASS] drain case t6 call @0x6f05a3af → 0x6f059e10
+[PASS] drain case t7 call @0x6f05a3c3 → 0x6f059e90
+[PASS] drain case t8 call @0x6f05a3d7 → 0x6f059f00
+[PASS] drain case t9→臂0 call @0x6f05a3ee → 0x6f059f70
+[PASS] drain case t10→臂2 call @0x6f05a400 → 0x6f05a060
+[PASS] drain case t11→臂3 call @0x6f05a412 → 0x6f05a0e0
+[PASS] drain case t12→臂4 call @0x6f05a42b → 0x6f05a160
+[PASS] drain case t13→臂5 call @0x6f05a43f → 0x6f05a1f0
+== S2f 面③ 观察者泵 FUN_6f05ae90 与出链 case 表 ==
+[PASS] FUN_6f05ae90 extent=[0x6f05ae90,0x6f05b07d) 493B/182条
+[PASS] push 0x57（空门兜底 tag） @0x6f05aec5
+[PASS] 0x57 兜底 alloc
+[PASS] 同步分派 FUN_6f05c230（0x6f05aee6）
+[PASS] 位读取器 FUN_6f05e700（0x6f05aefa）
+[PASS] lea ebx,[eax*2+0x17] @0x6f05af10
+[PASS] lea ebx,[esi+ebx*4]（槽基=ecx+0x5c+code*12） @0x6f05af19
+[PASS] cmp [esi+0x14],0（节点环旗） @0x6f05affb
+[PASS] mov edx,[esi+0xc]（节点 ctx→臂 edx） @0x6f05b001
+[PASS] mov ecx,[ebp+8]（包→臂 ecx） @0x6f05b004
+[PASS] mov eax,[esi+8]（节点 fnptr=臂址） @0x6f05b007
+[PASS] call eax（臂调用站） @0x6f05b00a
+[PASS] push [ebp+8]（包载荷穿透分派） @0x6f05aee0
+[PASS] 出链 case 表 3 项（实 ['0x6f05c25d', '0x6f05c267', '0x6f05c277']）
+[PASS] 13 字节表（码2..14→case；码0xb→2/码0xe→2/码0xd→3）
+[PASS] lea eax,[esi-2]（码域） @0x6f05c247
+[PASS] sete al（码==0xb 置位旗） @0x6f05c27f
+[PASS] mov edx,[edx+4]（包+4=btn_mask 作位掩码） @0x6f05c282
+[PASS] FUN_6f05c210 门 cmp [ebp+8],0 @0x6f05c213
+[PASS] or [ecx+0x1c4],edx（置位支） @0x6f05c219
+[PASS] and [ecx+0x1c4],edx（清位支·edx 已取反） @0x6f05c225
+[PASS] FUN_6f05e700 全形 9B/4 条＝[ecx+0x44] bit1 读取器（R473 候选域勘正候选：非出链分派体） @0x6f05e700
+[PASS] FUN_6f05e700 4 条
+== S2g 面③ 模式置位包装 FUN_6f059ca0（臂1 生产者 caller）==
+[PASS] FUN_6f059ca0 extent 98B/38条
+[PASS] and eax,ecx（掩码子集门） @0x6f059cc8
+[PASS] cmp ecx,eax @0x6f059cca
+[PASS] [0x6fbb88fc]=ecx（新设备态槽写） @0x6f059cde
+[PASS] cmp esi,[0x6fbb8900]（模式同值门） @0x6f059ce4
+[PASS] 前置 FUN_6f153510
+[PASS] →码 0xf 生产者（臂1）
+== S2h 面③ 发射链五体负证（任务书点名链上零 os_pkt 填装站）==
+[PASS] FUN_6f4a12b0 extent join＝[0x6f4a12b0,0x6f4a13e5) 309B/115条（R470/R513 既档）
+[PASS] FUN_6f4a12b0 非栈基 +0x14/+0x18 写站=0（实 0 []）
+[PASS] FUN_6f528cb0 extent join＝[0x6f528cb0,0x6f528dc4) 276B/104条（R470/R513 既档）
+[PASS] FUN_6f528cb0 非栈基 +0x14/+0x18 写站=0（实 0 []）
+[PASS] FUN_6f4a15f0 extent join＝[0x6f4a15f0,0x6f4a1652) 98B/37条（R470/R513 既档）
+[PASS] FUN_6f4a15f0 非栈基 +0x14/+0x18 写站=0（实 0 []）
+[PASS] FUN_6f41bd50 extent join＝[0x6f41bd50,0x6f41bd9c) 76B/29条（R470/R513 既档）
+[PASS] FUN_6f41bd50 非栈基 +0x14/+0x18 写站=0（实 0 []）
+[PASS] FUN_6f545390 extent join＝[0x6f545390,0x6f5453b6) 38B/15条（R470/R513 既档）
+[PASS] FUN_6f545390 非栈基 +0x14/+0x18 写站=0（实 0 []）
+[PASS] 壳③ [ebp+0x18] 信封参读 @0x6f41bd83
+[PASS] 壳③ [ebp+0x14] 信封参读（唯一 +0x14/+0x18 触点＝栈参非包域） @0x6f41bd86
+== S3 面④ 六臂语义表：带 A 注册 thunk（FUN_6f057a90/±1.0f）==
+[PASS] 带A thunk0 extent 78B/24条 @0x6f059250
+[PASS] 带A thunk0 id push @0x6f059251 = 0x400500c8
+[PASS] 带A thunk0 臂址 mov edx @0x6f059276
+[PASS] 带A thunk0 队列码 mov ecx = 0xb
+[PASS] 带A thunk0 缩放 imm32 = 3f800000
+[PASS] 带A thunk0 注册体 FUN_6f057a90
+[PASS] 带A thunk0 观察者门 FUN_6f0566d0
+[PASS] 带A thunk0 管理器 FUN_6f058990
+[PASS] 带A thunk1 extent 78B/24条 @0x6f0592a0
+[PASS] 带A thunk1 id push @0x6f0592a1 = 0x400500cc
+[PASS] 带A thunk1 臂址 mov edx @0x6f0592c6
+[PASS] 带A thunk1 队列码 mov ecx = 0xf
+[PASS] 带A thunk1 缩放 imm32 = bf800000
+[PASS] 带A thunk1 注册体 FUN_6f057a90
+[PASS] 带A thunk1 观察者门 FUN_6f0566d0
+[PASS] 带A thunk1 管理器 FUN_6f058990
+[PASS] 带A thunk2 extent 78B/24条 @0x6f0592f0
+[PASS] 带A thunk2 id push @0x6f0592f1 = 0x400500ca
+[PASS] 带A thunk2 臂址 mov edx @0x6f059316
+[PASS] 带A thunk2 队列码 mov ecx = 0xc
+[PASS] 带A thunk2 缩放 imm32 = 3f800000
+[PASS] 带A thunk2 注册体 FUN_6f057a90
+[PASS] 带A thunk2 观察者门 FUN_6f0566d0
+[PASS] 带A thunk2 管理器 FUN_6f058990
+[PASS] 带A thunk3 extent 78B/24条 @0x6f059340
+[PASS] 带A thunk3 id push @0x6f059341 = 0x400500cb
+[PASS] 带A thunk3 臂址 mov edx @0x6f059366
+[PASS] 带A thunk3 队列码 mov ecx = 0xd
+[PASS] 带A thunk3 缩放 imm32 = 3f800000
+[PASS] 带A thunk3 注册体 FUN_6f057a90
+[PASS] 带A thunk3 观察者门 FUN_6f0566d0
+[PASS] 带A thunk3 管理器 FUN_6f058990
+[PASS] 带A thunk4 extent 78B/24条 @0x6f059390
+[PASS] 带A thunk4 id push @0x6f059391 = 0x400500c9
+[PASS] 带A thunk4 臂址 mov edx @0x6f0593b6
+[PASS] 带A thunk4 队列码 mov ecx = 0xe
+[PASS] 带A thunk4 缩放 imm32 = bf800000
+[PASS] 带A thunk4 注册体 FUN_6f057a90
+[PASS] 带A thunk4 观察者门 FUN_6f0566d0
+[PASS] 带A thunk4 管理器 FUN_6f058990
+[PASS] 带A thunk5 extent 78B/24条 @0x6f0593e0
+[PASS] 带A thunk5 id push @0x6f0593e1 = 0x400500cd
+[PASS] 带A thunk5 臂址 mov edx @0x6f059406
+[PASS] 带A thunk5 队列码 mov ecx = 0x10
+[PASS] 带A thunk5 缩放 imm32 = bf800000
+[PASS] 带A thunk5 注册体 FUN_6f057a90
+[PASS] 带A thunk5 观察者门 FUN_6f0566d0
+[PASS] 带A thunk5 管理器 FUN_6f058990
+== S3b 面④ 带 B 第二注册家族（FUN_6f058060/门 FUN_6f056e00/参 -1）==
+[PASS] 带B block0 id push @0x6f059621
+[PASS] 带B block0 二级门 FUN_6f056e00
+[PASS] 带B block0 push -1
+[PASS] 带B block0 第二注册体 FUN_6f058060（码 0xb 臂 0x6f058d30 同配对）
+[PASS] 带B block1 id push @0x6f059661
+[PASS] 带B block1 二级门 FUN_6f056e00
+[PASS] 带B block1 push -1
+[PASS] 带B block1 第二注册体 FUN_6f058060（码 0xf 臂 0x6f058da0 同配对）
+[PASS] 带B block2 id push @0x6f0596a1
+[PASS] 带B block2 二级门 FUN_6f056e00
+[PASS] 带B block2 push -1
+[PASS] 带B block2 第二注册体 FUN_6f058060（码 0xc 臂 0x6f058e10 同配对）
+[PASS] 带B block3 id push @0x6f0596e1
+[PASS] 带B block3 二级门 FUN_6f056e00
+[PASS] 带B block3 push -1
+[PASS] 带B block3 第二注册体 FUN_6f058060（码 0xd 臂 0x6f058e80 同配对）
+[PASS] 带B block4 id push @0x6f059721
+[PASS] 带B block4 二级门 FUN_6f056e00
+[PASS] 带B block4 push -1
+[PASS] 带B block4 第二注册体 FUN_6f058060（码 0xe 臂 0x6f058ef0 同配对）
+[PASS] 带B block5 id push @0x6f059761
+[PASS] 带B block5 二级门 FUN_6f056e00
+[PASS] 带B block5 push -1
+[PASS] 带B block5 第二注册体 FUN_6f058060（码 0x10 臂 0x6f058f60 同配对）
+== S3c 面④ 注册体 FUN_6f057a90（桶去重+缩放入节点）==
+[PASS] FUN_6f057a90 extent 211B/82条
+[PASS] 码域门 cmp edx,0x1d（0..0x1c） @0x6f057aa0
+[PASS] 桶基 lea ecx,[esi*4+0x6fbb8820]（8 桶×12B） @0x6f057ae5
+[PASS] 桶计数 [esi*4+0x6fbb8888] @0x6f057af1
+[PASS] 去重 cmp [ecx+0xc],ebx（callback） @0x6f057b00
+[PASS] movss xmm0,[ebp+0xc]（缩放 ±1.0f 读入） @0x6f057b23
+[PASS] 命中节点更新 FUN_6f05b360
+== S3d 面④ 臂 caller 三通道与 ctor caller 谱 ==
+[PASS] 臂0 E8+E9 直呼=0（纯指针回调）
+[PASS] 臂0 imm32 引用恰 2 站＝带A+带B（实 ['0x6f059277', '0x6f059650']）
+[PASS] 臂1 E8+E9 直呼=0（纯指针回调）
+[PASS] 臂1 imm32 引用恰 2 站＝带A+带B（实 ['0x6f0592c7', '0x6f059690']）
+[PASS] 臂2 E8+E9 直呼=0（纯指针回调）
+[PASS] 臂2 imm32 引用恰 2 站＝带A+带B（实 ['0x6f059317', '0x6f0596d0']）
+[PASS] 臂3 E8+E9 直呼=0（纯指针回调）
+[PASS] 臂3 imm32 引用恰 2 站＝带A+带B（实 ['0x6f059367', '0x6f059710']）
+[PASS] 臂4 E8+E9 直呼=0（纯指针回调）
+[PASS] 臂4 imm32 引用恰 2 站＝带A+带B（实 ['0x6f0593b7', '0x6f059750']）
+[PASS] 臂5 E8+E9 直呼=0（纯指针回调）
+[PASS] 臂5 imm32 引用恰 2 站＝带A+带B（实 ['0x6f059407', '0x6f059790']）
+[PASS] ctor caller 谱 11 站（6 臂+第二生产族 4+0x6f353136）
+== S3e 面④ 消费侧 imm32 站全 enumeration（臂外）==
+[PASS] 0x400500c8 臂外站全表 14 站（实 14）
+[PASS] 0x400500cc 臂外站全表 5 站（实 5）
+[PASS] 0x400500ca 臂外站全表 6 站（实 6）
+[PASS] 0x400500cb 臂外站全表 5 站（实 5）
+[PASS] 0x400500c9 臂外站全表 12 站（实 12）
+[PASS] 0x400500cd 臂外站全表 10 站（实 10）
+[PASS] switch cmp eax,0x400500c8（宿主 0x6f09b490） @0x6f09b4a0
+[PASS] switch sub eax,0x400500c9（同宿主·跳表基） @0x6f09b530
+[PASS] 第二生产族 event_id 覆写（宿主 0x6f0b7f40） @0x6f0b7f98
+[PASS] 第二生产族覆写 ca（宿主 0x6f0b7f40 域） @0x6f0b8026
+[PASS] 第二生产族覆写 c9（宿主 0x6f0b80d0） @0x6f0b811d
+[PASS] 第二生产族覆写 cd（宿主 0x6f0b8160） @0x6f0b81a3
+[PASS] 消费 switch cmp edi,0x400500cd（宿主 0x6f343dd0） @0x6f343ef9
+[PASS] 消费 cmp eax,0x400500c9（宿主 0x6f3519c0） @0x6f351b8b
+[PASS] 消费 cmp eax,0x400500c9（宿主 0x6f39fcd0） @0x6f39fd07
+[PASS] 消费 cmp eax,0x400500c9（宿主 0x6f39fd20） @0x6f39fd30
+[PASS] CGameUI ctor（0x6f349fa0）双 push c8 站① @0x6f34a547
+[PASS] CGameUI ctor 双 push c8 站② @0x6f34a54c
+== S4 面③④ 生产者 caller 谱（全走 drain 分派体/模式包装/批量释放环）==
+[PASS] 生产者 0x6f059f70 caller 谱 1 站（实 ['0x6f05a3ee']）
+[PASS] 生产者 0x6f05a060 caller 谱 1 站（实 ['0x6f05a400']）
+[PASS] 生产者 0x6f05a0e0 caller 谱 1 站（实 ['0x6f05a412']）
+[PASS] 生产者 0x6f05a160 caller 谱 2 站（实 ['0x6f059d9e', '0x6f05a42b']）
+[PASS] 生产者 0x6f059ff0 caller 谱 1 站（实 ['0x6f059cf7']）
+[PASS] 生产者 0x6f05a1f0 caller 谱 1 站（实 ['0x6f05a43f']）
+[PASS] 生产者 0x6f05a270 caller 谱 1 站（实 ['0x6f05a382']）
+[PASS] 生产者 0x6f059e90 caller 谱 1 站（实 ['0x6f05a3c3']）
+[PASS] 生产者 0x6f059f00 caller 谱 1 站（实 ['0x6f05a3d7']）
+[PASS] FUN_6f059d70 批量释放环 extent 69B/32条
+[PASS] lea esi,[eax-1]（最低位提取） @0x6f059d88
+[PASS] 批量环→release 生产者 FUN_6f05a160
+
+SUMMARY PASS=317 FAIL=0 TOTAL=317
+CMDBAR-PKT-EV 零桥 capstone 探针（E-0333 EV9 沿留③④闭合：os_pkt+0x14/+0x18 填装站＋六臂 event_id 语义表）
