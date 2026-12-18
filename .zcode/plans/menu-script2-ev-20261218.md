@@ -1,0 +1,30 @@
+# 任务记录：MENU-SCRIPT2-EV（glue·menu 台账 R476 后·纯取证零码）
+
+- **窗口身份**：war3rs 主目录（D:\code\GameCode\war3rs，分支 main）glue/menu 线取证窗，调度派出，GLM-5.3-Flash。世系＝SCRIPTDLG 前窗（MENU-COCREG-EV 世系·KEYNAME→COCREG→SCRIPTDLG 三棒·满 2 续棒退休）新窗接续其沿留＝非死窗接替。
+- **开工基点**：任务书快照 HEAD=2b07972d；fetch 后现读 HEAD=dd4d8493（BATTLE-FLAG1-EV 消化笔·battle 线·与本窗三共享档零交集）。menu 台账真身末节现读 **R476**（3a5f700a MENU-SCRIPTDLG-EV·批 l）＝本窗取号 **R477**。
+- **目标**：消费 R476 沿留移交①「FUN_6f051310 串赋值原语/FUN_6f354ba0 容器重分配/FUN_6f3560d0 收缩/FUN_6f356ac0/FUN_6f0bd630 布局原语五件体级（本刀 extent 已钉 0x58B/0xcbB/0x93B/0x12aB/未钉·按需域窗）」＝ScriptDialog/TimerDialog 显示链底层原语 own-body 残面闭合。
+
+## 对账与避雷
+
+- **在飞稿避让（关键）**：盘面 ?? 件 `evidence/parsers/probe_e246m_stackargs_ev.py`＋`evidence/summaries/e246m-stackargs.txt`（py mtime 23:00:45/txt 23:00:59·pickaxe 全库零落库）＝**MENU-DLGBTN-EV 窗（sess_944e46da）在飞稿＝e0246 批 m「FUN_6f094510 栈参 p1/p2/p3 语义」＝R472③ 装载上下文域**。窗态 idle 但 updatedAt 晚于稿件 mtime＝停轮候棒活窗。**本窗零触碰零收编批 m 面与其两件**；R472③＝其在飞消费中。批号避 m 取 **n**；两窗同落 e0246.md＋menu 台账＋tr-glue.md 三共享档＝互列避雷（各自只改本窗行/追加本窗节·落库前重 fetch）。
+- **面路由**：R476 沿留①顺延第一未闭件。查库先行分裂核：
+  - FUN_6f356ac0＝**查库命中即闭**（e0209 C3「显帧原语 FUN_6f356ac0 体级 298B/27 块」＋e0213 增补⑥「头段补全 explore8 余体缺口 0x6f356ac0..0x6f356b3e 闭合」）＝不重取，台账核转。
+  - FUN_6f051310＝身份/语义/字节锚在档（e0061 RCString::assign 身份·e0085 活档字节锚〔序言/释旧链/ret 4〕·e0255 STRSET 槽写原语定谳〔[this+8] 槽指针·param=0→空串哨兵 &PTR_vftable_6fb5984c·param≠0→FUN_6f0510b0 intern+引用计数++〕）＝残面仅 SEQ 全形机械转录＋关键站字节钉。
+  - FUN_6f0bd630＝e0140 插环体语义定案在档（param≠0∧槽1 虚调非 0→惰性跳过·否则摘出头插 PTR_LOOP_6fb6641c 失效环·变基 DAT_6fb66418）＋callers 全景 50+＝残面 extent 新钉＋SEQ 全形＋关键站复钉。
+  - FUN_6f354ba0/FUN_6f3560d0＝仅批 l 沿留自引（e0246 批 l）＝**own-body 真空洞**，全形新取。
+- **R476 沿留③**「限时文本 HUD 写对 FUN_6f34f3a0/6f357640 体级」（glue 域）＝本刀余量视情况；⑥④其余沿留原样承交。
+
+## 证据 ID 与依赖
+
+- 既有档：E-0209（C3/C4 显帧原语）、E-0213（⑥头段补全）、E-0085（RCString 字节锚）、E-0255（STRSET 定谳）、E-0061（RCString::assign 身份）、E-0140（0bd630 插环体+callers 全景）、E-0017/e0169（0bd630 调用形）、e0246 批 l（extent 四钉来源）、e0278⑤（链路点名）。
+- 源数据：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致 ✓ 2026-12-18）。零 REA job 零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台 零 crates。
+- 探针（拟）：evidence/parsers/probe_e246n_scriptprims_ev.py；摘要 evidence/summaries/e246n-scriptprims.txt。
+
+## 未决项（开工时）
+
+- FUN_6f34f3a0 单例访问器身份已在档（e0213 对账销案表·WSIM-EV19·424 callers）；R476 沿留③「写对」体级若本刀余量不足则原样沿留。
+- FUN_6f356ac0 若本刀需引用其对拍，以 e0209 C3 原文为准。
+
+## 验证口径
+
+多窗口令：纯取证零码＝cargo 门不适用（索引 token 零触碰）；探针双跑同哈希＋--check 复跑；全量未跑如实注明。

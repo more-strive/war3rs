@@ -1,0 +1,95 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 FUN_6f354ba0 容器重分配全形 SEQ（0xCB/82 条·批 l『0xcbB』复钉）＝TRefCnt 容器 realloc 三原语 {62e/628/5ce}＋tag 0x6fb8d5ac×4 ＋收缩环＋min 拷贝环 ==
+[PASS] S1 extent=0xCB/82 条/尾垫 5cc（真尾 0x6f354c68 ret 4→0x6f354c6b·批 l『0xcbB』真界复钉）
+[PASS] S1 体字节 sha256 e0ec524d…573c3（整流机械锚）
+[PASS] S1 SEQ 82 条 mnemonic/op 全元组逐条对拍（机器解码照实抄）
+[PASS] S1 序言（this=ecx=ebx 容器 {+0 容量,+4 计数,+8 数组}·arg=[ebp+8]=新容量）
+[PASS] S1 mov edi,[ebx+8]＝旧数组基载
+[PASS] S1 cmp 新容量,[ebx+4]（jae 0x6f354bcb＝仅新<旧走收缩环）
+[PASS] S1 收缩环 dec [ecx+4]→零→call [eax]＝vt+0 析构（TRefCnt 释放臂）
+[PASS] S1 push 0x10（对齐/flags 参）
+[PASS] S1 push -2
+[PASS] S1 push 0x6fb8d5ac＝内存标签④站之一
+[PASS] S1 mov [ebx],esi＝容量写回新值（重分配前）
+[PASS] S1 realloc 站 0x6f354be2→0x6f12062e（push {edi=旧数组, esi*4=新字节数, tag, -2, 0x10}）
+[PASS] S1 fallback 分配站 0x6f354bfe→0x6f120628（realloc 失败 eax==0 支·push {esi*4, tag, -2, 0}）
+[PASS] S1 旧块释放站 0x6f354c5f→0x6f1205ce（push {edi=旧数组, tag, -2, 0}）
+[PASS] S1 cmovb eax,esi＝min(新容量, 旧计数)（拷贝环上界）
+[PASS] S1 拷贝环 acquire inc [eax+4]（新数组项引用计数++）
+[PASS] S1 拷贝环旧项释放 dec [ecx+4]→零→call [eax] 析构
+
+== S2 FUN_6f3560d0 计数调整双出口全形 SEQ（0x93/67 条·批 l『0x93B』真界对合·首截 0x65/47 条＝出口 A 早退假界注记） ==
+[PASS] S2 extent=0x93/67 条（真尾 0x6f356160 ret 4→0x6f356163·批 l『0x93B』复钉·首截 0x65/47＝出口 A 假界勘正注记）
+[PASS] S2 体字节 sha256 81244080…0225（整流机械锚）
+[PASS] S2 SEQ 67 条 mnemonic/op 全元组逐条对拍
+[PASS] S2 序言（ecx=this=esi 容器 {+0 容量,+4 计数,+8 数组,+0xc 步长}·arg=[ebp+8]=edi 新计数）
+[PASS] S2 jbe 0x6f356135＝新≤计数→收缩支（增长域直落）
+[PASS] S2 jbe 0x6f35610f＝新≤容量→跳清零环（免重分配）
+[PASS] S2 mov ebx,[esi+0xc]＝步长槽载
+[PASS] S2 步长兜底查询站 0x6f3560ee→0x6f34d9a0（[esi+0xc]==0 时 push 新容量查询）
+[PASS] S2 div ebx＝步长对齐取模
+[PASS] S2 round-up-to-multiple（rem≠0→ecx=步长−rem+新·rem==0→直用新）
+[PASS] S2 重分配站 0x6f35610a→0x6f354ba0（本刀 S1＝上下游闭链·push 对齐后容量）
+[PASS] S2 清零环 mov [数组+i*4],0 for i∈[计数,新)（增长域置空槽）
+[PASS] S2 出口 A ret 4（增长支尾 0x6f356132）
+[PASS] S2 收缩环 dec [ecx+4]→零→call [eax]＝vt+0 析构（TRefCnt 释放臂·与 S1 收缩环同形）
+[PASS] S2 出口 B ret 4（收缩支尾 0x6f356160＝真尾·其后无缝邻接 0x6f356170 下体〔7×cc 垫〕）
+
+== S3 FUN_6f051310 RCString::assign 全形 SEQ（0x58/37 条/双出口 ret 4·批 l『0x58B』复钉）＝e0085 字节锚逐字复钉＋e0255 STRSET 语义站 ==
+[PASS] S3 extent=0x58/37 条（真尾 0x6f051365 ret 4→0x6f051368·8cc 垫后邻 0x6f051370 下体·批 l『0x58B』复钉）
+[PASS] S3 体字节 sha256 3e853631…7569（整流机械锚）
+[PASS] S3 SEQ 37 条 mnemonic/op 全元组逐条对拍
+[PASS] S3 序言（E-0085 活档字节锚『prologue 55 8b ec 56 57 8b 7d 08 8b f1』前半复钉）
+[PASS] S3 序言后半 mov edi,[ebp+8]/mov esi,ecx（E-0085 锚逐字对合）
+[PASS] S3 释旧链＝E-0085 活档字节锚逐字复钉（出口 A 支·vt+8 释旧 call）
+[PASS] S3 inc [0x6fb59850]＝哨兵路径全局计数器（param==0 空串支）
+[PASS] S3 [esi+8] 槽写站前缀（E-0255 STRSET 定谳『[this+8]=当前槽指针』复钉）
+[PASS] S3 [esi+8]=0x6fb5984c＝空串哨兵 vftable 直写（E-0255『param=0→空串哨兵 &PTR_vftable_6fb5984c』机器复钉）
+[PASS] S3 出口 A ret 4（E-0085 锚『ret 4』复钉）
+[PASS] S3 call 0x6f051620＝查表/容器站（param≠0 支首站·E-0255 intern 链前站）
+[PASS] S3 call 0x6f0510b0＝intern 站（E-0255『param≠0→FUN_6f0510b0 intern』机器复钉）
+[PASS] S3 inc [edi+4]＝串节点引用计数++（E-0255『intern+引用计数++』复钉）
+[PASS] S3 释旧链 B 支前缀（与 A 支同形·8b 4e 08 起同 E-0085 锚形）
+[PASS] S3 [esi+8]=edi＝intern 结果写槽
+[PASS] S3 出口 B ret 4（真尾 0x6f051365→0x6f051368）
+
+== S4 FUN_6f0bd630 CFrame 失效环插环体 extent 新钉＋全形 SEQ（0x75/44 条/尾垫 11cc·e0140 语义锚机器复钉） ==
+[PASS] S4 extent=0x75/44 条/尾垫 11cc（真尾 0x6f0bd6a2 ret 4→0x6f0bd6a5·本刀新钉〔批 l 记『未钉』就此闭合〕）
+[PASS] S4 体字节 sha256 561a41d6…d308（整流机械锚）
+[PASS] S4 SEQ 44 条 mnemonic/op 全元组逐条对拍
+[PASS] S4 序言（ecx=this=esi CLayoutFrame·arg=[ebp+8] param）
+[PASS] S4 [esi] vt 载＋call [eax+4]＝vt+4 求值编排槽（E-0140『虚调本表槽1』机器复钉）
+[PASS] S4 jne 0x6f0bd6a0＝已有效惰性跳过直 ret（E-0140『惰性求值』复钉）
+[PASS] S4 mov edx,[0x6fb66418]＝变基（E-0140『变基 DAT_6fb66418+ecx』机器复钉）
+[PASS] S4 esi==0→edx=0x6fb6641c 环头直形（E-0140『PTR_LOOP_6fb6641c 失效环』复钉）
+[PASS] S4 push edi（摘除段头）
+[PASS] S4 摘除段 not ecx（[edx+4]≤0 支＝负步长修正）
+[PASS] S4 [ecx]=edi＝前驱.next=旧头（摘除双写之一）
+[PASS] S4 [edx]=0＝节点自环清（摘除双写之二）
+[PASS] S4 头插段 mov ecx,[0x6fb6641c]＝环头载
+[PASS] S4 [旧头+4]=esi＝旧头.prev=新节点
+[PASS] S4 [0x6fb6641c]=edx＝环头=新节点（头插尾站·失效登记完成）
+[PASS] S4 ret 4（真尾 0x6f0bd6a2→0x6f0bd6a5·11cc 垫后邻 0x6f0bd6b0 下一块）
+
+== S5 caller E8＋数据 dword 双通道普查（cc 块起点=宿主候选口径·无缝邻接盲区声明；既有 extent 在档站做区间包含断言） ==
+[PASS] S5 3560d0 E8 恰 1 站 0x6f35553c
+[PASS] S5 0x6f35553c∈FUN_6f3553e0 [0x6f3553e0,0x6f355617)＝TimerDialogDisplay 隐后端区间包含（批 l④『FUN_6f3560d0 收缩』join 机器坐实）
+[PASS] S5 354ba0 E8 恰 4 站 ['0x6f34d1e5', '0x6f3510ae', '0x6f3556c9', '0x6f35610a']
+[PASS] S5 0x6f34d1e5∈FUN_6f34d020 [0x6f34d020,0x6f34d222)＝TimerDialogDisplay 显后端（批 l③『容器追加重分配』join 机器坐实）
+[PASS] S5 0x6f35610a∈FUN_6f3560d0 本刀 extent＝S1↔S2 上下游闭链（3560d0 增长支重分配站）
+[PASS] S5 354ba0 余两站宿主候选＝cc 块 {0x6f35107a/0xAA, 0x6f355686/0x4e}（cc 块口径·own-body 沿留按需·无缝邻接盲区声明）
+[PASS] S5 0bd630 E8 恰 95 站（e0140『callers 全景 50+』粗估→精确 95＝勘正候选登记·机器读数为准）
+[PASS] S5 0bd630 join：0x6f3555fe∈FUN_6f3553e0 extent＝批 l④『FUN_6f0bd630 布局原语』调用站机器坐实
+[PASS] S5 0bd630 join：0x6f0a93c2∈[0x6f0a9390,0x6f0a93d6)＝e0169 沿留④ 70B『push 1; lea ecx,[this+0xb4]; call 0x6f0bd630』区间包含复钉
+[PASS] S5 0bd630 布局族四站 cc 块归属 {0x6f0bd44a→0x6f0bd30b(FUN_6f0bd310 e0140 join)/0x6f0bd7b2→0x6f0bd749/0x6f0bd888→0x6f0bd82e/0x6f0bd909→0x6f0bd896}＝e0140『布局族 0bd310/7e0/8a0/960』带对合（cc 块口径）
+[PASS] S5 051310 E8 恰 478 站（RCString::assign 高频面·全表在摘要·e0255 七串名 token 二级体同形 join 不逐站钉）
+[PASS] S5 051310 站域界内（全 .text 界·min/max 合法性）
+[PASS] S5 四件数据 dword 全节扫描零命中＝零 vtable/数据表挂载＝纯 E8 直调面（负结论双通道闭：E8 正向全谱＋dword 全节零）
+
+断言 78/78 PASS
+
+关键锚：R476 沿留①五件原语残面就此闭合＝FUN_6f354ba0〔批 l 0xcbB 复钉·TRefCnt 容器 realloc 三原语 {0x6f12062e realloc→0x6f120628 alloc fallback→0x6f1205ce free 旧块·tag 0x6fb8d5ac×4·新<旧收缩环 decref/vt+0 析构·min(cmovb) 拷贝环 acquire/decref 双臂·容量 [ebx]=esi 写回〕＋FUN_6f3560d0〔批 l 0x93B 真界对合·首截 0x65/47 条＝出口 A 早退假界勘正注记·计数调整双出口 ret 4：增长支容量门→步长 [esi+0xc]（0→0x6f34d9a0 兜底）→div round-up→call 0x6f354ba0→清零环／收缩支 decref/vt+0 析构环〕＋FUN_6f051310〔批 l 0x58B 复钉·RCString::assign（E-0061 身份）双出口：param=0→inc [0x6fb59850]＋[esi+8]=哨兵 0x6fb5984c 直写／param≠0→0x6f051620→0x6f0510b0 intern→inc [edi+4] 计数++→释旧→写槽·E-0085 序言/释旧链/ret 4 活档字节锚逐字对合·E-0255 STRSET 语义全站机器坐实〕＋FUN_6f0bd630〔批 l 记『未钉』→本刀新钉 0x75/44 条/尾垫 11cc·CFrame 失效环插环体：vt+4 惰性门（E-0140 槽1 复钉）→esi≠0 变基 [0x6fb66418]+esi／esi==0 环头 0x6fb6641c 直形→摘除段（前驱修复 not/jg 双支+自环清）→头插段（环头=新节点尾站 [0x6fb6641c]=edx）·E-0140 语义定案全锚机器坐实〕＋FUN_6f356ac0＝查库命中即闭（E-0209 C3 体级 298B/27 块＋E-0213 ⑥头段补全在档·本刀零重取）；caller/数据双通道普查＝3560d0 E8 恰 1 站 0x6f35553c∈FUN_6f3553e0（批 l④ join）／354ba0 E8 恰 4 站 {0x6f34d1e5∈FUN_6f34d020（批 l③ join）/0x6f35610a∈3560d0 S1↔S2 上下游闭链/0x6f3510ae·0x6f3556c9 宿主候选 cc 块 {0x6f35107a/0xAA·0x6f355686/0x4e} own-body 沿留按需}／0bd630 E8 恰 95 站（e0140『50+』→精确 95 勘正候选）join {0x6f3555fe∈3553e0/0x6f0a93c2∈e0169 extent/布局族四站 cc 块对合}／051310 E8 恰 478 站；四件数据 dword 全节零＝零 vtable 挂载纯直调面＝业务名余面（0x6f12062e/628/5ce 内存原语族·0x6f34d9a0 步长查询·0x6f051620 查表·0x6fb59850 计数器·0x6fb8d5ac 标签·0x6fb66418/41c 环基）＝UNPROVEN 登记（机器读数全钉·归按需域窗）。
+本刀＝MENU-SCRIPT2-EV（menu 台账 R477）·在飞稿避雷＝MENU-DLGBTN-EV 批 m（R472③ 094510 栈参·sess_944e46da idle 候棒）零触碰零收编＝批号避 m 取 n·三共享档互列避雷。
+
+summary sha256: 5927ef6126103c84c6a4b3540fc4faa1aa2650bedbc59ea0acf69e1b06f343bc
