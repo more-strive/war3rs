@@ -1,0 +1,115 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 FUN_6f68edf0 own-body 全转录＝CAbilityDefData* 惰建/查取体 ==
+[PASS] FUN_6f68edf0 条数 21（实 21）
+[PASS] 入口序言 @0x6f68edf0
+[PASS] push ecx（键槽分配） @0x6f68edf3
+[PASS] push esi @0x6f68edf4
+[PASS] lea eax,[ebp-4]（键槽址） @0x6f68edf5
+[PASS] mov esi,ecx（键源=thiscall this） @0x6f68edf8
+[PASS] push eax（栈参=&键槽） @0x6f68edfa
+[PASS] mov ecx,eax（this=&键槽·双通道同址） @0x6f68edfb
+[PASS] mov [ebp-4],esi（键槽=键源） @0x6f68edfd
+[PASS] 站① FUN_6f17a710（哈希体·22 处既档 join）
+[PASS] push eax（哈希值入栈） @0x6f68ee05
+[PASS] mov ecx,0x6fbecd28（全局容器） @0x6f68ee06
+[PASS] [0x6fbecd28]=0x0（.data 静态零值＝运行期惰建容器指针槽）
+[PASS] 站② FUN_6f696560（查/建·e0257 R32 摘要 join）
+[PASS] test eax,eax @0x6f68ee10
+[PASS] jne 命中支（==0 落建档） @0x6f68ee12
+[PASS] mov ecx,esi（建档 this=键源） @0x6f68ee14
+[PASS] 站③ FUN_6f689d70（建档·e0257 join）
+[PASS] pop esi @0x6f68ee1b
+[PASS] mov esp,ebp @0x6f68ee1c
+[PASS] pop ebp @0x6f68ee1e
+[PASS] bare ret（eax=查/建表指针·无栈参清理） @0x6f68ee1f
+[PASS] extent 真界：尾后零 cc 紧贴 0x6f68ee20 新序言（pad 真界规则） @0x6f68ee20
+[PASS] FUN_6f68edf0 caller 谱恰 62 站全表（实 63）
+[PASS] 站 0x6f3f678e ∈ FUN_6f3f6780 extent（R523 ①既档 join）
+[PASS] 站 0x6f3f6939 ∈ E-0310 Q2 Area 取值体 extent（R523 S3 既钉）
+[PASS] 站 0x6f3f7429 ∈ DataA 取值体 extent（e0169 既档）
+[PASS] 站 0x6f3f7489 ∈ DataB 取值体 extent（e0309 既档）
+[PASS] 站 0x6f3f74e9 ∈ DataC 取值体 extent（e0309 既档）
+[PASS] 站 0x6f3fac3e ∈ FUN_6f3fac30 extent（e0257 88b0 两表·本刀 extent 勘定）
+[PASS] 站 0x6f68ee30 ∈ 0x6f68ee20 紧邻体 extent（本刀首录壳）
+== S2 0x6f68ee20 紧邻体首录壳（副产品）＝查表布尔查询体 ==
+[PASS] 0x6f68ee20 条数 31（实 31）
+[PASS] 入口序言（push ecx 槽） @0x6f68ee20
+[PASS] mov esi,edx（键源=edx 参·与 FUN_6f68edf0 调用方 edx=0 死参相对照＝本体真消费 edx） @0x6f68ee25
+[PASS] 站 FUN_6f04f160（DB 解析·R520 沿留②记名 join）
+[PASS] xor edx,edx @0x6f68ee2c
+[PASS] mov ecx,eax（解析返值→FUN_6f68edf0 键源） @0x6f68ee2e
+[PASS] 站 call FUN_6f68edf0（惰建/查取·本刀①体）
+[PASS] test eax,eax @0x6f68ee35
+[PASS] jne 门段 @0x6f68ee37
+[PASS] 零支 xor eax,eax（返 0） @0x6f68ee39
+[PASS] cmp [eax+0x2c],0（容器有效门·FUN_6f3f6780 同形门） @0x6f68ee42
+[PASS] je 零支 @0x6f68ee46
+[PASS] push esi @0x6f68ee48
+[PASS] lea ecx,[ebp-4] @0x6f68ee49
+[PASS] push ecx（转整出参） @0x6f68ee4c
+[PASS] lea ecx,[eax+0x18]（子域=thiscall） @0x6f68ee4d
+[PASS] 站 FUN_6f68fe20（软浮点转整·e0309 join）
+[PASS] pop esi @0x6f68ee55
+[PASS] mov ecx,[eax] @0x6f68ee56
+[PASS] mov eax,[ebp+8]（out 参） @0x6f68ee58
+[PASS] mov [eax],ecx（写 out） @0x6f68ee5b
+[PASS] mov eax,1（命中支返 1） @0x6f68ee5d
+[PASS] 尾站 ret 4 @0x6f68ee65
+[PASS] 尾垫 cc×8 后邻 0x6f68ee70 新体（extent 真界） @0x6f68ee68
+== S3 FUN_6f3df6e0 own-body 尾段全转录（R523 未逐段补齐）==
+[PASS] FUN_6f3df6e0 条数 64 复验（实 64）
+[PASS] jne 0x6f3df77f（对① 不配→返 edi 路径·非拒支） @0x6f3df709
+[PASS] mov eax,[esi] @0x6f3df70b
+[PASS] mov ecx,esi @0x6f3df70d
+[PASS] push edi（双 0 push 后半·新钉·R523 只钉前半 0x6f3df70f） @0x6f3df710
+[PASS] test eax,eax（vt+0x3dc 返值门·新钉） @0x6f3df717
+[PASS] test eax,eax（host 槽门·新钉） @0x6f3df71e
+[PASS] jne 0x6f3df729（host 非零直用·新钉） @0x6f3df720
+[PASS] mov ecx,esi（兜底 this·新钉） @0x6f3df722
+[PASS] mov edx,[eax]（host vt·新钉） @0x6f3df729
+[PASS] lea ecx,[ebp-0x18]（vec3 出参槽·新钉） @0x6f3df72b
+[PASS] push ecx（新钉） @0x6f3df72e
+[PASS] mov ecx,eax（取点 this=host·新钉） @0x6f3df72f
+[PASS] mov ecx,eax（解析 this=取点返值·新钉） @0x6f3df737
+-- 尾段 0x6f3df73e..0x6f3df780（R523 未逐·本刀十九站新钉）--
+[PASS] mov eax,[ebp-0x18]（取点 vec3[0]） @0x6f3df73e
+[PASS] lea ecx,[ebp+8] @0x6f3df741
+[PASS] push ecx（参4=&arg1·id 写出通道） @0x6f3df744
+[PASS] mov [ebp-0xc],eax（构[0]） @0x6f3df745
+[PASS] lea ecx,[ebp-8] @0x6f3df748
+[PASS] mov eax,[ebp-0x14] @0x6f3df74b
+[PASS] mov [ebp-8],eax（构[1]） @0x6f3df74e
+[PASS] mov eax,[ebp-0x10] @0x6f3df751
+[PASS] push 1（参3） @0x6f3df754
+[PASS] push ecx（参2=&构[1]·0x6f3df748 消费点） @0x6f3df756
+[PASS] mov [ebp-4],eax（构[2]） @0x6f3df757
+[PASS] lea ecx,[ebp-0xc] @0x6f3df75a
+[PASS] mov eax,[esi]（vt） @0x6f3df75d
+[PASS] push ecx（参1=构基址） @0x6f3df75f
+[PASS] mov ecx,esi（thiscall） @0x6f3df760
+[PASS] call [vt+0x458]（尾段发射站·新钉槽） @0x6f3df762
+[PASS] mov edi,[ebp+8]（读回 arg1＝发射写回通道兑现） @0x6f3df768
+[PASS] cmp edi,0xdd（校验拒码·e0264 十七 join） @0x6f3df76b
+[PASS] jne 返段 @0x6f3df771
+[PASS] mov eax,[esi] @0x6f3df773
+[PASS] mov ecx,esi @0x6f3df775
+[PASS] call [vt+0x42c]（0xdd 换 id 槽·新钉） @0x6f3df777
+[PASS] mov edi,eax @0x6f3df77d
+[PASS] mov eax,edi（返 edi＝写回 arg1 或换 id） @0x6f3df77f
+[PASS] 尾垫 cc×7 全垫（R523 S4 只钉前 3·本刀补全垫） @0x6f3df789
+[PASS] 邻体 0x6f3df790 序言（thunk 形·extent 真界） @0x6f3df790
+[PASS] FUN_6f3df6e0 caller 谱恰 2 站（实 ['0x6f4a0f4f', '0x6f4a117f']）
+[PASS] 负证：两站 < FUN_6f4a12b0 extent 下界（R470 站 0x6f4a12bc join）＝宿主非 FUN_6f4a12b0（R520「∈…域」域窗措辞精确化）
+[PASS] 交叉对：0x6f4a0f4f−R520 入闸站 0x6f4a0efc=0x53·0x6f4a117f−0x6f4a114b=0x34（前置邻体双调形域窗）
+== S4 对拍与互证（e0257 三步链 own-body 坐实＋e0310 业务义）==
+[PASS] e0257 三步链逐站恒等（哈希→查/建==0→建档 thiscall esi·R32 摘要 own-body 全符）
+[PASS] FUN_6f3fac30 惰取槽门（与 FUN_6f3f6780 0x6f3f6783 同字节） @0x6f3fac33
+[PASS] FUN_6f3fac30 xor edx,edx（edx=0 死参第二例） @0x6f3fac3c
+[PASS] FUN_6f3fac30 [esi+0x54]=eax 写站（与 FUN_6f3f6780 0x6f3f6793 同字节） @0x6f3fac43
+[PASS] 惰建形字节恒等：FUN_6f3fac30 vs FUN_6f3f6780（cmp [esi+0x54],0＋[esi+0x54]=eax 写站）＝同构惰建双例
+[PASS] FUN_6f3fac30 条数 18·extent [0x6f3fac30,0x6f3fac5b) 43B 勘定（实 18）
+[PASS] FUN_6f3fac30 尾垫 cc×5（尾桩 cc 数不定·紧贴下体序言） @0x6f3fac5b
+[PASS] 邻体 0x6f3fac60 序言（extent 真界） @0x6f3fac60
+
+SUMMARY PASS=107 FAIL=0 TOTAL=107
+CMDBAR-GATE3-R524 零桥 capstone 探针（R523 沿留①② own-body 全转录＋0x6f68ee20 首录壳）
