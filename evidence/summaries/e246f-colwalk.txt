@@ -1,0 +1,94 @@
+probe_e246f_colwalk v1 — E-0246 增补批 f（R466 沿留①②③ COL 走查族）
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0 Game.dll sha256 基线
+
+== S1 邻位 COL 走查（TD/类名实读）==
+[PASS] S1 COL 0x6fa7f24c off=0xb4 → '.?AVCDialogWar3@@'（CDialogWar3 次接口表 0x6f977250）
+[PASS] S1 COL 0x6fa7f2dc off=0 → '.?AVCSlashChatBox@@'（R466 表带 0x6f977278=CSlashChatBox 主表，非 COptionsConfirmDialog）
+[PASS] S1 COL 0x6fa7f0bc → '.?AVCBattleNetClanMateListBox@@'（e0118 既档复验：表 0x6f97712c=其 +0xb4 次表）
+
+== S2 COL 指针反查 vtable 表基（vtf-4 存 COL）==
+[PASS] S2 CDialogWar3 主：COL 0x6fa7f1ec 唯一 vtf-4 引用 0x6f97715c → 表基 0x6f977160
+[PASS] S2 CDialogWar3 次(off0xb4)：COL 0x6fa7f24c 唯一 vtf-4 引用 0x6f97724c → 表基 0x6f977250
+[PASS] S2 COptionsConfirmDialog 主：COL 0x6fa7f960 唯一 vtf-4 引用 0x6f979190 → 表基 0x6f979194
+[PASS] S2 COptionsConfirmDialog 次(off0xb4)：COL 0x6fa7f9c0 唯一 vtf-4 引用 0x6f979280 → 表基 0x6f979284
+[PASS] S2 CTeamSetup 主：COL 0x6fa7fbfc 唯一 vtf-4 引用 0x6f979e70 → 表基 0x6f979e74
+[PASS] S2 CTeamSetup 次(off0xb4)：COL 0x6fa7fc58 唯一 vtf-4 引用 0x6f979f58 → 表基 0x6f979f5c
+[PASS] S2 CPlayerSlot 主：COL 0x6fa7fb8c 唯一 vtf-4 引用 0x6f979b90 → 表基 0x6f979b94
+[PASS] S2 CPlayerSlot 次(off0xb4)：COL 0x6fa7fbe8 唯一 vtf-4 引用 0x6f979c78 → 表基 0x6f979c7c
+[PASS] S2 CSlashChatBox 主：COL 0x6fa7f2dc 唯一 vtf-4 引用 0x6f977274 → 表基 0x6f977278
+
+== S3 CDialogWar3 主表 vs COptionsConfirmDialog 主表（各 59 槽）==
+[PASS] S3 同值 46/59；DIFF 槽集=[1, 3, 11, 20, 21, 25, 26, 27, 49, 50, 55, 57, 58]（同族独立表，非派生共用）
+[PASS] S3 slot3：CD3=0x6f296580 COC=0x6f296830（各自分发体覆写）
+[PASS] S3 slot21：CD3=0x6f297630 COC=0x6f2978b0（各自键路体）
+[PASS] S3 slot55：CD3=0x6f28fcf0 COC=0x6f290210（COC 装配体=E-0178 装配族兄弟体归属定谳）
+[PASS] S3 CD3 主表恰 59 槽（slot58=0x6f0ac010 尾，紧邻次表 COL 带）
+
+== S4 COC slot3=0x6f296830（族共享形：零码本类/非零码落基类）==
+[PASS] S4 入口序言 55 8b ec @0x6f296830
+[PASS] S4 门 cmp dword ptr [eax+8],0
+[PASS] S4 非零码支 jmp 0x6f0ac020（CDialog 基类槽3 族共享分发器，E-0178 H4 同形）
+[PASS] S4 零码支 call 0x6f299130
+[PASS] S4 体尾 ret 4 @0x6f29684b
+[PASS] S4 体界 cc @0x6f29684e（体长 0x1E）
+
+== S5 COC 零码体 0x6f299130（倒计时递减：+0x194=倒计时值域）==
+[PASS] S5 入口 push esi
+[PASS] S5 dec dword ptr [esi+0x194]（站 0x6f299133）
+[PASS] S5 push dword ptr [esi+0x194]
+[PASS] S5 mov ecx,[esi+0x174]（倒计时显示帧域）
+[PASS] S5 call FUN_6f0aa0e0（CTextFrame 族 SetText，E-0166 同族）
+[PASS] S5 cmp dword ptr [esi+0x194],0（ja 门）
+[PASS] S5 零支 mov dword ptr [esi+0x194],0
+[PASS] S5 零支 call FUN_6f7c0420（timer 清）+ call FUN_6f0abf70（归零回调）
+[PASS] S5 体尾 pop esi/裸 ret @0x6f299174（slot3 caller 自清栈）
+[PASS] S5 体界 cc @0x6f299176（体长 0x46）
+
+== S6 COC slot21=0x6f2978b0（回车 0x201→0x6f0abf60／ESC 0x200→0x6f0abf70 双门固定回调）==
+[PASS] S6 入口序言 @0x6f2978b0
+[PASS] S6 门1 mov eax,[eax+0x10] + cmp eax,0x201（回车）
+[PASS] S6 门1 jne 0x6f2978d9（落 ESC 门）
+[PASS] S6 回车支 call FUN_6f33b500（点击音）
+[PASS] S6 回车支 call FUN_6f0abf60（回车回调）
+[PASS] S6 回车支早退 ret 4 @0x6f2978d6
+[PASS] S6 门2 cmp eax,0x200（ESC）@0x6f2978d9
+[PASS] S6 门2 jne 0x6f2978ec（公共尾）
+[PASS] S6 ESC 支 call FUN_6f33b500（点击音）
+[PASS] S6 ESC 支 call FUN_6f0abf70（ESC 回调）
+[PASS] S6 真尾 ret 4 @0x6f2978f3
+[PASS] S6 体界 cc 垫 10B @0x6f2978f6（体长 0x44·首 ret 假界第三形态复钉）
+
+== S7 三体非虚槽：.rdata/.data dword 引用全零 ==
+[PASS] S7 0x6f29c5d0 dword 引用全零（非 vtable 槽——普通函数）
+[PASS] S7 0x6f29c670 dword 引用全零（非 vtable 槽——普通函数）
+[PASS] S7 0x6f292320 dword 引用全零（非 vtable 槽——普通函数）
+
+== S8 E8/E9 caller 普查（全 .text）==
+[PASS] S8 0x6f292320 E8/E9 恰 1 caller=0x6f2db05e（BNet Chatroom case7 体）
+[PASS] S8 0x6f29c5d0 callers={0x6f29618a, 0x6f29a6c3}（TeamSetup 域）
+[PASS] S8 0x6f29c670 callers={0x6f296d90, 0x6f2987f5, 0x6f29a710}
+[PASS] S8 0x6f296580 复验零直调（R466 交叉基线）
+
+== S9 0x6f2db05e 宿主 extent 核验（FUN_6f2dafd0 线性域）==
+[PASS] S9 线性解码 967 条覆盖，站 0x6f2db05e ∈ FUN_6f2dafd0 线性域
+[PASS] S9 站指令=call 0x6f292320
+[PASS] S9 前站 call FUN_6f292350（姊妹聊天列表族，e0277 对合）
+[PASS] S9 后站 jne 0x6f2db27a（非零模态分支）
+
+== S10 CTeamSetup/CPlayerSlot 主表关键槽（沿留①类归属对合）==
+[PASS] S10 CTeamSetup slot3=0x6f296bb0
+[PASS] S10 CPlayerSlot slot3=0x6f296ae0（=e0277 既档『PlayerSlot 槽3』体——表属交叉闭合）
+[PASS] S10 CTeamSetup slot55=0x6f2910c0（TeamSetup 装配体）
+[PASS] S10 CPlayerSlot slot55=0x6f290c90（PlayerSlot 装配体）
+[PASS] S10 CTS/CPS slot21 同值 0x6f09b9b0（族共享键路体）
+
+== S11 .text imm32 ctor 写站 ==
+[PASS] S11 CDialogWar3 主表 imm32 mov 站=['0x6f2886b7']
+[PASS] S11 CSlashChatBox 主表 imm32 mov 站=['0x6f288fec', '0x6f289e5b']
+
+== S12 COL TD/CD 字段=直接 VA 形（relocated；配方注记）==
+[PASS] S12 COL-TD=0x6fb895a8 含 preferred base（VA 形非 RVA）——走查按 VA 直读 TD+8
+
+断言 65/65 PASS
+关键锚：COC 主表 0x6f979194/次 0x6f979284（COL 0x6fa7f960/0x6fa7f9c0）＝独立类独立表（46/59 同族）；slot3=0x6f296830 族共享形→零码体 0x6f299130=倒计时递减（+0x194 值域/归零 0x6f0abf70）；slot21=0x6f2978b0 仅回车单门→0x6f0abf60；slot55=0x6f290210＝E-0178 装配族兄弟体归属；CTeamSetup 主 0x6f979e74/CPlayerSlot 主 0x6f979b94（slot3=0x6f296bb0/0x6f296ae0·slot55=0x6f2910c0/0x6f290c90）；FUN_6f292320 非虚槽·唯一 caller 0x6f2db05e∈FUN_6f2dafd0；0x6f977278=CSlashChatBox 主表。
