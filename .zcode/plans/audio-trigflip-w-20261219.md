@@ -55,5 +55,4 @@
 
 - 提交面（10 件）：7 src 件（注释级翻面）＋docs/tracks/tr-audio.md（前沿行轮 86 1:1 锚替换·BLOBFILE 自 59964763b HEAD blob 纯 LF 构造·行数守恒 12 行）＋.zcode/plans/audio-asset-ledger.md（轮 86 节尾追加·BLOBFILE 同基·372903→377975B）＋本任务记录新件。显式 --base=59964763b；他窗在途件（MENU-CONFIRMARM-W 三件：dialog/confirm.rs/menu-keyname-ev.txt/menu-confirmarm-w-20261219.md）零触碰零卷入。
 - 收班后核：git status --porcelain 无本窗残留（他窗在途件原样）＋push 后 origin==HEAD。
-
-（提交哈希收班回填）
+- 落库实况：主刀提交 **78c9a6db9**（10 件·89 ins/17 del·origin/main 已推同点）＝读回核验 git show --stat 清单十件相符·零他窗件卷入·台账轮 86 节与 tr-audio 前沿行轮 86 落库 blob 已核。
