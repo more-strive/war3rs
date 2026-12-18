@@ -49,3 +49,12 @@
 ## 收班
 
 落库后收班不自任接续〔落库即补位制〕。提交后核对远端、git status 复核无本窗残留。
+
+## 续棒 1/2（2026-12-18 晚·调度续棒令·台账 R199）
+
+- **面路由**＝R198 节沿留「新增按需」①＝A 族界外三件 own-body（0x6f6deba0/0x6f6dec00 95B 分发对＋0x6f6dec60 粗分类体＋0x6f6ded70 细分类体）。开工基点 HEAD=fd342e37（MENU-DLGBTN-EV R475）·台账末节现读 R198＝取 R199＝班中撞号让号（原取 R199 被 RENDER-SDBHOST-EV 先落库 9293d9a5 保号＝其接 R198 沿留②宿主 own-body·与本窗面①互列避雷零交集·本窗改取 R200）＋基点前移 fd342e37→9293d9a5 三笔（SDBHOST R199／MENU-SCRIPTDLG R476／BATTLE-FLAG1 R540）＝查库空洞成立（四地址仅 R198 沿留自引在档）。
+- **定谳面（e0300.md 增补六十六）**＝95B 分发对（vt slot5 [eax+0x14] 间接虚调取名 kind {1,3}→旗分流 E3/E4＋cookie 尾 0x6f771125 e0099 既档·无缝邻接单 cc 界·真差恰 1＝kind 实参·双死码候选）＋粗分类体 266B/87（11 比对块·playable 四族原 id·余 7·未中 −1）＋细分类体 309B/104（null→7·id 表与 E-0250 增补二十七既档 race 表十名全等机械断言·unknown 编码分叉注记·未中 0）＝11 串表机器读（human/orc/undead/nightelf/demon/creeps/critters/other/commoner/naga/unknown＝种族名族）＝95B 分发模板族 4 实例谱 {kind 1/3/0xd/0x22}（E1/E2 死·F1=0x6f6c5710 kind0xd 死码链·F2=0x6f6e6930 kind0x22 活经 IsOther←0x6f6c7 带两站）＋27B 谓词层 {IsCreeps/IsCritters 死·IsOther 活}＝模板实例死活并存第五批＋措辞精化 FUN_6f12070c=SStrCmpI（R320 D7 既档正名·R198「strcmp thunk」精化候选·历史节不回改）。
+- **证据 ID 与依赖**＝E-0300 增补六十五（本刀新钉）＋既档 join＝E-0250 增补二十七（WSIM-EV31' R320·race 表 0x6fb69fb8＋FUN_6f668de0 null→7 表驱动分类器＋SStrCmpI 正名）＋e0340 UpgradeData 带＋e0099 cookie 尾＋R198 增补六十四（A 族三变体/桶节点布局）＋R194 增补六十（Storm!509/590 thunk 表）。零 REA job·Game.dll sha256 动前实跑一致。
+- **验证结果（实际输出）**＝probe_render_sdb2b_ev.py **28/28 PASS**（自检红四笔全自身面修正：je 推导元组错位／idmap bytes-str 键型／tail 块 id 未归并／E1↔E2 差集手算漏第二支 cookie 尾 rel32——机器读数为准）＝--write 双跑＋--check 同哈希 `cad3089cb229ff5d4b6b9e72b767963cf04969cc5fd3cef14eb8c8dff2427012`（摘要 24403B 纯 LF·SEQ 九段 341 条机器解码）＝同域回归 sdb2/sifld2 两支 --check 全 SAME＝纯取证零码·cargo 门不适用·**全量未跑（多窗口令）**。
+- **未决项（第 201 轮起）**＝①vt slot5 取名体（虚调目标·kind {1,3,0xd,0x22} 语义与 vt 对象类属＝归类域窗）②IsOther 上游两站宿主（0x6f6c7aeb 宿主无 cc 界走查沿留＋0x6f6c7cf0 267B own-body）③0x6f6c9f20 312B own-body（体级按需）④E3/E4 与 FUN_6f668de0 表驱动分类器消费面拓扑（race id 消费域·归其域窗）；R198/R194/R192/R193/R191/R190/E-0229/+0xb7 沿留承原样。
+- **收班**＝落库后不自任接续〔落库即补位制·本会话续棒 1/2〕。

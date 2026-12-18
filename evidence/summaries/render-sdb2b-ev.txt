@@ -1,0 +1,405 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+
+[S1] 四体 extent＋真界＋接缝垫形（零桥 PE 直读·机器读）
+[PASS] S1.E1.extent  [0x6f6deba0,0x6f6debff) 95B/30·push ebp/sub esp,0x108/cookie 帧·双出口 ret 8 @0x6f6debe7/0x6f6debfc·前邻 R198 既档 FUN_6f6deb20 ret 4 尾垫 14 cc（对合）·**界垫恰 1 cc 后接 FUN_6f6dec00＝95B 对无缝邻接形（单 cc 界·cc≥2 回扫在此带失效的形态注记）**
+[PASS] S1.E2.extent  [0x6f6dec00,0x6f6dec5f) 95B/30·双出口 ret 8 @0x6f6dec47/0x6f6dec5c·界垫恰 1 cc 后接 FUN_6f6dec60（同形无缝邻接）
+[PASS] S1.E3.extent  [0x6f6dec60,0x6f6ded6a) 266B/87·push esi 帧·11 比对块单出口裸 ret @0x6f6ded69·尾垫 6 cc 后邻 FUN_6f6ded70
+[PASS] S1.E4.extent  [0x6f6ded70,0x6f6deea5) 309B/104·push esi 帧·null 门＋11 比对块单出口裸 ret @0x6f6deea4·尾垫 11 cc 后邻 0x6f6deeb0（族外·不展开）
+
+[D1] FUN_6f6deba0 own-body＝95B 分发体 kind 1（vt slot5 取名→旗分流·死码候选）
+  D1 SEQ〔30 条·capstone 机器解码零手抄〕
+  0x6f6deba0  55             push ebp
+  0x6f6deba1  8bec           mov ebp, esp
+  0x6f6deba3  81ec08010000   sub esp, 0x108
+  0x6f6deba9  a174a7b66f     mov eax, dword ptr [0x6fb6a774]
+  0x6f6debae  33c5           xor eax, ebp
+  0x6f6debb0  8945fc         mov dword ptr [ebp - 4], eax
+  0x6f6debb3  8b01           mov eax, dword ptr [ecx]
+  0x6f6debb5  8d95f8feffff   lea edx, [ebp - 0x108]
+  0x6f6debbb  6804010000     push 0x104
+  0x6f6debc0  52             push edx
+  0x6f6debc1  6a01           push 1
+  0x6f6debc3  ff7508         push dword ptr [ebp + 8]
+  0x6f6debc6  ff5014         call dword ptr [eax + 0x14]
+  0x6f6debc9  837d0c00       cmp dword ptr [ebp + 0xc], 0
+  0x6f6debcd  8d8df8feffff   lea ecx, [ebp - 0x108]
+  0x6f6debd3  7415           je 0x6f6debea
+  0x6f6debd5  e896010000     call 0x6f6ded70
+  0x6f6debda  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6debdd  33cd           xor ecx, ebp
+  0x6f6debdf  e841250900     call 0x6f771125
+  0x6f6debe4  8be5           mov esp, ebp
+  0x6f6debe6  5d             pop ebp
+  0x6f6debe7  c20800         ret 8
+  0x6f6debea  e871000000     call 0x6f6dec60
+  0x6f6debef  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6debf2  33cd           xor ecx, ebp
+  0x6f6debf4  e82c250900     call 0x6f771125
+  0x6f6debf9  8be5           mov esp, ebp
+  0x6f6debfb  5d             pop ebp
+  0x6f6debfc  c20800         ret 8
+[PASS] D1a.insn_count  30 条指令（双出口 ret 8 @0x6f6debe7/0x6f6debfc）·cookie 帧 sub esp,0x108
+[PASS] D1b.pins  关键站钉值全符（14 站）
+[PASS] D1c.dead  E8 0/E9 0/全节 dword 0＝**本实例死码候选（三通道零·带界登记·模板族活面见 D5）**
+  协议＝thiscall (ecx=vt 对象, [ebp+8]=名源实参, [ebp+0xc]=分类旗)·ret 8＝vt slot5 [eax+0x14] 间接虚调 (实参, kind=1, buf 0x104) 取族名→旗==0→FUN_6f6dec60 粗分类／旗≠0→FUN_6f6ded70 细分类→cookie 尾 0x6f771125（e0099 既档）＝**vt 虚调取名＋旗分流分类的 95B 分发体模板**
+
+[D2] FUN_6f6dec00 own-body＝95B 分发体 kind 3（E1 同构孪生·死码候选）
+  D2 SEQ〔30 条·capstone 机器解码零手抄〕
+  0x6f6dec00  55             push ebp
+  0x6f6dec01  8bec           mov ebp, esp
+  0x6f6dec03  81ec08010000   sub esp, 0x108
+  0x6f6dec09  a174a7b66f     mov eax, dword ptr [0x6fb6a774]
+  0x6f6dec0e  33c5           xor eax, ebp
+  0x6f6dec10  8945fc         mov dword ptr [ebp - 4], eax
+  0x6f6dec13  8b01           mov eax, dword ptr [ecx]
+  0x6f6dec15  8d95f8feffff   lea edx, [ebp - 0x108]
+  0x6f6dec1b  6804010000     push 0x104
+  0x6f6dec20  52             push edx
+  0x6f6dec21  6a03           push 3
+  0x6f6dec23  ff7508         push dword ptr [ebp + 8]
+  0x6f6dec26  ff5014         call dword ptr [eax + 0x14]
+  0x6f6dec29  837d0c00       cmp dword ptr [ebp + 0xc], 0
+  0x6f6dec2d  8d8df8feffff   lea ecx, [ebp - 0x108]
+  0x6f6dec33  7415           je 0x6f6dec4a
+  0x6f6dec35  e836010000     call 0x6f6ded70
+  0x6f6dec3a  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6dec3d  33cd           xor ecx, ebp
+  0x6f6dec3f  e8e1240900     call 0x6f771125
+  0x6f6dec44  8be5           mov esp, ebp
+  0x6f6dec46  5d             pop ebp
+  0x6f6dec47  c20800         ret 8
+  0x6f6dec4a  e811000000     call 0x6f6dec60
+  0x6f6dec4f  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6dec52  33cd           xor ecx, ebp
+  0x6f6dec54  e8cc240900     call 0x6f771125
+  0x6f6dec59  8be5           mov esp, ebp
+  0x6f6dec5b  5d             pop ebp
+  0x6f6dec5c  c20800         ret 8
+[PASS] D2a.insn_count  30 条指令（双出口 ret 8）＝与 E1 mnemonic/size 序列同构
+[PASS] D2b.pins  关键站钉值全符（7 站）
+[PASS] D2c.twin_E1  mnemonic/size 序列恒等（95B/30）＋字节差恰 7 全落 {kind imm8 @0x22 真差 1→3}＋四个 call rel32 场站址伪差（E4 转出＋两支 cookie 尾＋E3 转出）＝**同模板孪生·真差恰 1＝kind 实参**（R195 对拍分级既档形·双出口各带 cookie 尾故 rel32 场有四）
+[PASS] D2d.dead  E8 0/E9 0/全节 dword 0＝**本实例死码候选（三通道零·带界登记）**
+
+[D3] FUN_6f6dec60 own-body＝种族名粗分类体（11 比对块·Storm!509）
+  D3 SEQ〔87 条·capstone 机器解码零手抄〕
+  0x6f6dec60  56             push esi
+  0x6f6dec61  68ffffff7f     push 0x7fffffff
+  0x6f6dec66  8bf1           mov esi, ecx
+  0x6f6dec68  689c60966f     push 0x6f96609c
+  0x6f6dec6d  56             push esi
+  0x6f6dec6e  e80f1aa4ff     call 0x6f120682
+  0x6f6dec73  85c0           test eax, eax
+  0x6f6dec75  7507           jne 0x6f6dec7e
+  0x6f6dec77  b801000000     mov eax, 1
+  0x6f6dec7c  5e             pop esi
+  0x6f6dec7d  c3             ret 
+  0x6f6dec7e  68ffffff7f     push 0x7fffffff
+  0x6f6dec83  68a460966f     push 0x6f9660a4
+  0x6f6dec88  56             push esi
+  0x6f6dec89  e8f419a4ff     call 0x6f120682
+  0x6f6dec8e  85c0           test eax, eax
+  0x6f6dec90  7507           jne 0x6f6dec99
+  0x6f6dec92  b802000000     mov eax, 2
+  0x6f6dec97  5e             pop esi
+  0x6f6dec98  c3             ret 
+  0x6f6dec99  68ffffff7f     push 0x7fffffff
+  0x6f6dec9e  68a860966f     push 0x6f9660a8
+  0x6f6deca3  56             push esi
+  0x6f6deca4  e8d919a4ff     call 0x6f120682
+  0x6f6deca9  85c0           test eax, eax
+  0x6f6decab  7507           jne 0x6f6decb4
+  0x6f6decad  b803000000     mov eax, 3
+  0x6f6decb2  5e             pop esi
+  0x6f6decb3  c3             ret 
+  0x6f6decb4  68ffffff7f     push 0x7fffffff
+  0x6f6decb9  68b060966f     push 0x6f9660b0
+  0x6f6decbe  56             push esi
+  0x6f6decbf  e8be19a4ff     call 0x6f120682
+  0x6f6decc4  85c0           test eax, eax
+  0x6f6decc6  7507           jne 0x6f6deccf
+  0x6f6decc8  b804000000     mov eax, 4
+  0x6f6deccd  5e             pop esi
+  0x6f6decce  c3             ret 
+  0x6f6deccf  68ffffff7f     push 0x7fffffff
+  0x6f6decd4  68bc60966f     push 0x6f9660bc
+  0x6f6decd9  56             push esi
+  0x6f6decda  e8a319a4ff     call 0x6f120682
+  0x6f6decdf  85c0           test eax, eax
+  0x6f6dece1  7507           jne 0x6f6decea
+  0x6f6dece3  b807000000     mov eax, 7
+  0x6f6dece8  5e             pop esi
+  0x6f6dece9  c3             ret 
+  0x6f6decea  68ffffff7f     push 0x7fffffff
+  0x6f6decef  68e0afa46f     push 0x6fa4afe0
+  0x6f6decf4  56             push esi
+  0x6f6decf5  e88819a4ff     call 0x6f120682
+  0x6f6decfa  85c0           test eax, eax
+  0x6f6decfc  74e5           je 0x6f6dece3
+  0x6f6decfe  68ffffff7f     push 0x7fffffff
+  0x6f6ded03  68f0afa46f     push 0x6fa4aff0
+  0x6f6ded08  56             push esi
+  0x6f6ded09  e87419a4ff     call 0x6f120682
+  0x6f6ded0e  85c0           test eax, eax
+  0x6f6ded10  74d1           je 0x6f6dece3
+  0x6f6ded12  68ffffff7f     push 0x7fffffff
+  0x6f6ded17  68e8afa46f     push 0x6fa4afe8
+  0x6f6ded1c  56             push esi
+  0x6f6ded1d  e86019a4ff     call 0x6f120682
+  0x6f6ded22  85c0           test eax, eax
+  0x6f6ded24  74bd           je 0x6f6dece3
+  0x6f6ded26  68ffffff7f     push 0x7fffffff
+  0x6f6ded2b  68fcafa46f     push 0x6fa4affc
+  0x6f6ded30  56             push esi
+  0x6f6ded31  e84c19a4ff     call 0x6f120682
+  0x6f6ded36  85c0           test eax, eax
+  0x6f6ded38  74a9           je 0x6f6dece3
+  0x6f6ded3a  68ffffff7f     push 0x7fffffff
+  0x6f6ded3f  6808b0a46f     push 0x6fa4b008
+  0x6f6ded44  56             push esi
+  0x6f6ded45  e83819a4ff     call 0x6f120682
+  0x6f6ded4a  85c0           test eax, eax
+  0x6f6ded4c  7495           je 0x6f6dece3
+  0x6f6ded4e  68ffffff7f     push 0x7fffffff
+  0x6f6ded53  683c7f986f     push 0x6f987f3c
+  0x6f6ded58  56             push esi
+  0x6f6ded59  e82419a4ff     call 0x6f120682
+  0x6f6ded5e  f7d8           neg eax
+  0x6f6ded60  5e             pop esi
+  0x6f6ded61  1bc0           sbb eax, eax
+  0x6f6ded63  83e0f8         and eax, 0xfffffff8
+  0x6f6ded66  83c007         add eax, 7
+  0x6f6ded69  c3             ret 
+[PASS] D3a.insn_count  87 条指令（11 比对块＋共享返 7 尾 0x6f6dece3＋末块 neg/sbb 尾形·单出口裸 ret）
+[PASS] D3b.walk  机械走查恰 11 比对块（Storm!509 cap 0x7fffffff）＝5 块 je→共享返 7 尾 0x6f6dece3＋5 块 ret 形＋1 块 tail neg/sbb 形
+[PASS] D3c.tail  末块尾字节机器读＝neg eax/pop esi/sbb eax,eax/and eax,0xfffffff8/add eax,7/ret ＝unknown 命中→7·**全未中→−1（0xfffffff8+7）**
+[PASS] D3d.idmap  粗分类 id 映射机器走查＝{'human': 1, 'orc': 2, 'undead': 3, 'nightelf': 4, 'demon': 7, 'creeps': 7, 'critters': 7, 'other': 7, 'commoner': 7, 'naga': 7, 'unknown': 7}＝**playable 四族原 id (1, 2, 3, 4)·其余七名全归 7·未中 −1**（与 R320 既档表 playable 位全等·demon 粗/细分叉 7/5＝粗分类把 demon 归非 playable 族）
+[PASS] D3e.strings  11 串机器读全符＝0x6f96609c=human 0x6f9660a4=orc 0x6f9660a8=undead 0x6f9660b0=nightelf 0x6f9660bc=demon 0x6fa4afe0=creeps …（human/orc/undead/nightelf/demon/creeps/critters/other/commoner/naga/unknown 种族名族）
+[PASS] D3f.caller  E8 直调恰 4 站＋E9 0＋dword 0＝{0x6f6c575a∈F1(0x6f6c5710)／0x6f6debea∈E1(死)／0x6f6dec4a∈E2(死)／0x6f6e697a∈F2(0x6f6e6930)}（区间包含机械断言）＝**活面 callers＝F1/F2 两只 95B 分发体·E1/E2 内部站属死码链互调**
+
+[D4] FUN_6f6ded70 own-body＝种族名细分类体（null 门＋11 比对块·Storm!509）
+  D4 SEQ〔104 条·capstone 机器解码零手抄〕
+  0x6f6ded70  56             push esi
+  0x6f6ded71  8bf1           mov esi, ecx
+  0x6f6ded73  85f6           test esi, esi
+  0x6f6ded75  7507           jne 0x6f6ded7e
+  0x6f6ded77  b807000000     mov eax, 7
+  0x6f6ded7c  5e             pop esi
+  0x6f6ded7d  c3             ret 
+  0x6f6ded7e  68ffffff7f     push 0x7fffffff
+  0x6f6ded83  689c60966f     push 0x6f96609c
+  0x6f6ded88  56             push esi
+  0x6f6ded89  e8f418a4ff     call 0x6f120682
+  0x6f6ded8e  85c0           test eax, eax
+  0x6f6ded90  7507           jne 0x6f6ded99
+  0x6f6ded92  b801000000     mov eax, 1
+  0x6f6ded97  5e             pop esi
+  0x6f6ded98  c3             ret 
+  0x6f6ded99  68ffffff7f     push 0x7fffffff
+  0x6f6ded9e  68a460966f     push 0x6f9660a4
+  0x6f6deda3  56             push esi
+  0x6f6deda4  e8d918a4ff     call 0x6f120682
+  0x6f6deda9  85c0           test eax, eax
+  0x6f6dedab  7507           jne 0x6f6dedb4
+  0x6f6dedad  b802000000     mov eax, 2
+  0x6f6dedb2  5e             pop esi
+  0x6f6dedb3  c3             ret 
+  0x6f6dedb4  68ffffff7f     push 0x7fffffff
+  0x6f6dedb9  68a860966f     push 0x6f9660a8
+  0x6f6dedbe  56             push esi
+  0x6f6dedbf  e8be18a4ff     call 0x6f120682
+  0x6f6dedc4  85c0           test eax, eax
+  0x6f6dedc6  7507           jne 0x6f6dedcf
+  0x6f6dedc8  b803000000     mov eax, 3
+  0x6f6dedcd  5e             pop esi
+  0x6f6dedce  c3             ret 
+  0x6f6dedcf  68ffffff7f     push 0x7fffffff
+  0x6f6dedd4  68b060966f     push 0x6f9660b0
+  0x6f6dedd9  56             push esi
+  0x6f6dedda  e8a318a4ff     call 0x6f120682
+  0x6f6deddf  85c0           test eax, eax
+  0x6f6dede1  7507           jne 0x6f6dedea
+  0x6f6dede3  b804000000     mov eax, 4
+  0x6f6dede8  5e             pop esi
+  0x6f6dede9  c3             ret 
+  0x6f6dedea  68ffffff7f     push 0x7fffffff
+  0x6f6dedef  68bc60966f     push 0x6f9660bc
+  0x6f6dedf4  56             push esi
+  0x6f6dedf5  e88818a4ff     call 0x6f120682
+  0x6f6dedfa  85c0           test eax, eax
+  0x6f6dedfc  7507           jne 0x6f6dee05
+  0x6f6dedfe  b805000000     mov eax, 5
+  0x6f6dee03  5e             pop esi
+  0x6f6dee04  c3             ret 
+  0x6f6dee05  68ffffff7f     push 0x7fffffff
+  0x6f6dee0a  68e0afa46f     push 0x6fa4afe0
+  0x6f6dee0f  56             push esi
+  0x6f6dee10  e86d18a4ff     call 0x6f120682
+  0x6f6dee15  85c0           test eax, eax
+  0x6f6dee17  7507           jne 0x6f6dee20
+  0x6f6dee19  b808000000     mov eax, 8
+  0x6f6dee1e  5e             pop esi
+  0x6f6dee1f  c3             ret 
+  0x6f6dee20  68ffffff7f     push 0x7fffffff
+  0x6f6dee25  68f0afa46f     push 0x6fa4aff0
+  0x6f6dee2a  56             push esi
+  0x6f6dee2b  e85218a4ff     call 0x6f120682
+  0x6f6dee30  85c0           test eax, eax
+  0x6f6dee32  7507           jne 0x6f6dee3b
+  0x6f6dee34  b80a000000     mov eax, 0xa
+  0x6f6dee39  5e             pop esi
+  0x6f6dee3a  c3             ret 
+  0x6f6dee3b  68ffffff7f     push 0x7fffffff
+  0x6f6dee40  68e8afa46f     push 0x6fa4afe8
+  0x6f6dee45  56             push esi
+  0x6f6dee46  e83718a4ff     call 0x6f120682
+  0x6f6dee4b  85c0           test eax, eax
+  0x6f6dee4d  0f8424ffffff   je 0x6f6ded77
+  0x6f6dee53  68ffffff7f     push 0x7fffffff
+  0x6f6dee58  68fcafa46f     push 0x6fa4affc
+  0x6f6dee5d  56             push esi
+  0x6f6dee5e  e81f18a4ff     call 0x6f120682
+  0x6f6dee63  85c0           test eax, eax
+  0x6f6dee65  7507           jne 0x6f6dee6e
+  0x6f6dee67  b809000000     mov eax, 9
+  0x6f6dee6c  5e             pop esi
+  0x6f6dee6d  c3             ret 
+  0x6f6dee6e  68ffffff7f     push 0x7fffffff
+  0x6f6dee73  6808b0a46f     push 0x6fa4b008
+  0x6f6dee78  56             push esi
+  0x6f6dee79  e80418a4ff     call 0x6f120682
+  0x6f6dee7e  85c0           test eax, eax
+  0x6f6dee80  7507           jne 0x6f6dee89
+  0x6f6dee82  b80b000000     mov eax, 0xb
+  0x6f6dee87  5e             pop esi
+  0x6f6dee88  c3             ret 
+  0x6f6dee89  68ffffff7f     push 0x7fffffff
+  0x6f6dee8e  683c7f986f     push 0x6f987f3c
+  0x6f6dee93  56             push esi
+  0x6f6dee94  e8e917a4ff     call 0x6f120682
+  0x6f6dee99  f7d8           neg eax
+  0x6f6dee9b  5e             pop esi
+  0x6f6dee9c  1bc0           sbb eax, eax
+  0x6f6dee9e  83e0f9         and eax, 0xfffffff9
+  0x6f6deea1  83c007         add eax, 7
+  0x6f6deea4  c3             ret 
+[PASS] D4a.insn_count  104 条指令（null 门＋11 比对块·单出口裸 ret）
+[PASS] D4b.pins  关键站钉值全符（13 站）
+[PASS] D4c.walk  机械走查恰 11 比对块＝10 块 ret 形＋1 块（other）je→共享返 7 尾 0x6f6ded77＝null 门同尾
+[PASS] D4d.idmap  细分类 id 映射机器走查＝{'human': 1, 'orc': 2, 'undead': 3, 'nightelf': 4, 'demon': 5, 'creeps': 8, 'critters': 10, 'commoner': 9, 'naga': 11, 'other': 7, 'unknown': 7}＝**{human:1,orc:2,undead:3,nightelf:4,demon:5,creeps:8,commoner:9,critters:10,naga:11,other:7,unknown:7}}·未中→0（尾 and 0xfffffff9+7）**＝与 R320 既档 race 表（E-0250 增补二十七·0x6fb69fb8）**十名 id 全等机械断言**（唯一分叉＝unknown：既档表→0／本体检出→7·miss 同为 0·两编码并存注记）
+[PASS] D4e.caller  E8 直调恰 4 站＋E9 0＋dword 0＝{0x6f6c5745∈F1／0x6f6debd5∈E1(死)／0x6f6dec35∈E2(死)／0x6f6e6965∈F2}＝活面 callers＝F1/F2（与 E3 站位镜像对称·旗分流两支各挂一对）
+
+[D5] 族谱补钉＝95B 分发模板族 4 实例（kind {1,3,0xd,0x22}）＋27B 谓词层三体
+  D5.F1 SEQ〔30 条·capstone 机器解码零手抄〕
+  0x6f6c5710  55             push ebp
+  0x6f6c5711  8bec           mov ebp, esp
+  0x6f6c5713  81ec08010000   sub esp, 0x108
+  0x6f6c5719  a174a7b66f     mov eax, dword ptr [0x6fb6a774]
+  0x6f6c571e  33c5           xor eax, ebp
+  0x6f6c5720  8945fc         mov dword ptr [ebp - 4], eax
+  0x6f6c5723  8b01           mov eax, dword ptr [ecx]
+  0x6f6c5725  8d95f8feffff   lea edx, [ebp - 0x108]
+  0x6f6c572b  6804010000     push 0x104
+  0x6f6c5730  52             push edx
+  0x6f6c5731  6a0d           push 0xd
+  0x6f6c5733  ff7508         push dword ptr [ebp + 8]
+  0x6f6c5736  ff5014         call dword ptr [eax + 0x14]
+  0x6f6c5739  837d0c00       cmp dword ptr [ebp + 0xc], 0
+  0x6f6c573d  8d8df8feffff   lea ecx, [ebp - 0x108]
+  0x6f6c5743  7415           je 0x6f6c575a
+  0x6f6c5745  e826960100     call 0x6f6ded70
+  0x6f6c574a  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6c574d  33cd           xor ecx, ebp
+  0x6f6c574f  e8d1b90a00     call 0x6f771125
+  0x6f6c5754  8be5           mov esp, ebp
+  0x6f6c5756  5d             pop ebp
+  0x6f6c5757  c20800         ret 8
+  0x6f6c575a  e801950100     call 0x6f6dec60
+  0x6f6c575f  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6c5762  33cd           xor ecx, ebp
+  0x6f6c5764  e8bcb90a00     call 0x6f771125
+  0x6f6c5769  8be5           mov esp, ebp
+  0x6f6c576b  5d             pop ebp
+  0x6f6c576c  c20800         ret 8
+  D5.F2 SEQ〔30 条·capstone 机器解码零手抄〕
+  0x6f6e6930  55             push ebp
+  0x6f6e6931  8bec           mov ebp, esp
+  0x6f6e6933  81ec08010000   sub esp, 0x108
+  0x6f6e6939  a174a7b66f     mov eax, dword ptr [0x6fb6a774]
+  0x6f6e693e  33c5           xor eax, ebp
+  0x6f6e6940  8945fc         mov dword ptr [ebp - 4], eax
+  0x6f6e6943  8b01           mov eax, dword ptr [ecx]
+  0x6f6e6945  8d95f8feffff   lea edx, [ebp - 0x108]
+  0x6f6e694b  6804010000     push 0x104
+  0x6f6e6950  52             push edx
+  0x6f6e6951  6a22           push 0x22
+  0x6f6e6953  ff7508         push dword ptr [ebp + 8]
+  0x6f6e6956  ff5014         call dword ptr [eax + 0x14]
+  0x6f6e6959  837d0c00       cmp dword ptr [ebp + 0xc], 0
+  0x6f6e695d  8d8df8feffff   lea ecx, [ebp - 0x108]
+  0x6f6e6963  7415           je 0x6f6e697a
+  0x6f6e6965  e80684ffff     call 0x6f6ded70
+  0x6f6e696a  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6e696d  33cd           xor ecx, ebp
+  0x6f6e696f  e8b1a70800     call 0x6f771125
+  0x6f6e6974  8be5           mov esp, ebp
+  0x6f6e6976  5d             pop ebp
+  0x6f6e6977  c20800         ret 8
+  0x6f6e697a  e8e182ffff     call 0x6f6dec60
+  0x6f6e697f  8b4dfc         mov ecx, dword ptr [ebp - 4]
+  0x6f6e6982  33cd           xor ecx, ebp
+  0x6f6e6984  e89ca70800     call 0x6f771125
+  0x6f6e6989  8be5           mov esp, ebp
+  0x6f6e698b  5d             pop ebp
+  0x6f6e698c  c20800         ret 8
+[PASS] D5a.twin_F1  F1 [0x6f6c5710,0x6f6c576f) 95B/30＝E1 同模板第三实例·字节差全落 {kind imm8 @0x22 真差 1→0x0d}＋rel32 站址伪差＝**kind 0x0d 分发体（mnemonic/size 序列恒等）**
+[PASS] D5b.twin_F2  F2 [0x6f6e6930,0x6f6e698f) 95B/30＝同模板第四实例·kind 0x22·尾垫 1 cc（0x6f6e698f）＝四实例 kind 谱 {1,3,0xd,0x22}·E1/E2 死·F1/F2 活面见下
+[PASS] D5c.f_census  F1 caller 恰 1 站 0x6f6d52c8∈IsCreeps(死)＝**F1 死码链**（唯一上游零引用·带界登记）｜F2 caller 恰 3 站 {0x6f6c9f57∈0x6f6c9f20 312B(死)／0x6f6d52e8∈IsCritters(死)／0x6f6d5648∈IsOther(活)}＝F2 活面经 IsOther 延伸（宿主区间包含机械断言）
+  D5.IsCreeps SEQ〔11 条·capstone 机器解码零手抄〕
+  0x6f6d52c0  55             push ebp
+  0x6f6d52c1  8bec           mov ebp, esp
+  0x6f6d52c3  6a01           push 1
+  0x6f6d52c5  ff7508         push dword ptr [ebp + 8]
+  0x6f6d52c8  e84304ffff     call 0x6f6c5710
+  0x6f6d52cd  33c9           xor ecx, ecx
+  0x6f6d52cf  83f808         cmp eax, 8
+  0x6f6d52d2  0f94c1         sete cl
+  0x6f6d52d5  8bc1           mov eax, ecx
+  0x6f6d52d7  5d             pop ebp
+  0x6f6d52d8  c20400         ret 4
+  D5.IsCritters SEQ〔11 条·capstone 机器解码零手抄〕
+  0x6f6d52e0  55             push ebp
+  0x6f6d52e1  8bec           mov ebp, esp
+  0x6f6d52e3  6a01           push 1
+  0x6f6d52e5  ff7508         push dword ptr [ebp + 8]
+  0x6f6d52e8  e843160100     call 0x6f6e6930
+  0x6f6d52ed  33c9           xor ecx, ecx
+  0x6f6d52ef  83f80a         cmp eax, 0xa
+  0x6f6d52f2  0f94c1         sete cl
+  0x6f6d52f5  8bc1           mov eax, ecx
+  0x6f6d52f7  5d             pop ebp
+  0x6f6d52f8  c20400         ret 4
+  D5.IsOther SEQ〔11 条·capstone 机器解码零手抄〕
+  0x6f6d5640  55             push ebp
+  0x6f6d5641  8bec           mov ebp, esp
+  0x6f6d5643  6a00           push 0
+  0x6f6d5645  ff7508         push dword ptr [ebp + 8]
+  0x6f6d5648  e8e3120100     call 0x6f6e6930
+  0x6f6d564d  33c9           xor ecx, ecx
+  0x6f6d564f  83f807         cmp eax, 7
+  0x6f6d5652  0f94c1         sete cl
+  0x6f6d5655  8bc1           mov eax, ecx
+  0x6f6d5657  5d             pop ebp
+  0x6f6d5658  c20400         ret 4
+[PASS] D5d.wrappers  27B 谓词层三体 pins 全符（27B/10×3·统一形 push ebp/旗→F 分发体/cmp id/sete→0/1/ret 4）＝IsCreeps(F1,E4,==8·死)／IsCritters(F2,E4,==0xa·死)／**IsOther(F2,E3,==7·活←E8 恰 2 站 {0x6f6c7aeb,0x6f6c7d6b}·0x6f6c7cf0 267B 宿主包含后者·前站宿主无 cc 界沿留）**
+[PASS] D5e.wrapper_census  谓词层 census 机器断言＝IsCreeps/IsCritters 三通道零（死码候选）·IsOther 恰 2 站（活）＝27B 谓词模板逐实例死活并存（与 R198 分配/登记族同形）
+
+[X] 裁定
+  R198 新增按需①「A 族界外三件 own-body」＝本刀全闭合：95B 间接比对对（FUN_6f6deba0 kind1＋FUN_6f6dec00 kind3·vt slot5 虚调取名→旗分流→cookie 尾·双死码候选）＋粗分类体 FUN_6f6dec60（266B/87·playable 四族原 id·余 7·未中 −1）＋细分类体 FUN_6f6ded70（309B/104·null→7·十一名 id 表与 E-0250 增补二十七既档 race 表十名全等·未中 0）＝**族外三件（实为 A 族同名分类域的第二实现层）就此闭合**
+  族谱补钉两笔＝①**95B 分发模板族 4 实例** {kind 1/3/0xd/0x22}·E1/E2 死＋F1 死码链（唯一 caller IsCreeps 死）＋F2 活面（经 IsOther←0x6f6c7 带两站延伸）＝模板实例死活并存第五批（R198 分配 8/12·登记 13/15 同形家族）②**27B 谓词层** {IsCreeps/IsCritters/IsOther}＝分类 id→布尔谓词包装·统一形 27B/10
+  措辞精化一笔＝FUN_6f12070c＝**SStrCmpI**（R320 D7 既档正名·R198「strcmp thunk」与 R196 既档措辞精化候选·历史节原文不回改）＋race 域既档 join＝E-0250 增补二十七（WSIM-EV31' R320·表 0x6fb69fb8＋FUN_6f668de0 表驱动分类器 null→7）＋e0340 UpgradeData 带＝同域双实现并存（表驱动 vs 内联比对链）·本刀四体 own-body 零重证
+
+[J] join 与沿留
+  既档 join＝E-0250 增补二十七（WSIM-EV31' R320·D6 FUN_6f668de0 null→7／D7 FUN_6f12070c=SStrCmpI thunk／D8 表哨兵 [11]=0／D9 race 表 11 项／D2 upgdb race 槽 +0x18/+0x1c）＋e0340 增补二十一/二十二（FUN_6f681700/6f689700 UpgradeData 惰取链）＋e0099（cookie 尾 0x6f771125）＋R198 增补六十四（A 族三变体·桶节点布局·步进偏移寻址形）＋R194 增补六十（Storm!509/590 thunk 序号表）＝零重证
+  沿留移交（第 200 轮起·按需域窗）＝②R194 沿留①FUN_6f6d4f00＋惰建/rehash/vt+4 节点形（e0302 桶表域窗承原样）③R194 沿留④条目记录 {+0xb8/+0xcc..+0xf8} 写方（写方域窗承原样）⑤R192 沿留①③–⑦承原样⑥R193 节沿留②–④承原样⑦R191 沿留②–⑤＋R190 沿留③–⑦〔6f6deb20 半已由 R198 闭合〕＋E-0229 承原样＋R197 新增按需 +0xb7 承原样＝新增按需＝①vt slot5 取名体（[eax+0x14] 虚调目标·kind {1,3,0xd,0x22} 语义＝名字变体域·vt 所在对象类属归类域窗）②IsOther 上游两站宿主（0x6f6c7aeb 宿主无 cc 界走查沿留＋0x6f6c7cf0 267B own-body·0x6f6c7 带）③0x6f6c9f20 312B own-body（F2 上游·死码候选既登记·体级按需）④E3/E4 与 FUN_6f668de0 表驱动分类器的消费面拓扑（race id 消费域·归其域窗）＝**R198 新增按需①就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R199 节「族外三件就此闭合」句核落库＝提交后收班
+
+TOTAL 28  PASS 28  FAIL 0
