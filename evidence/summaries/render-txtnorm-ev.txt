@@ -1,0 +1,141 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+
+[D1] FUN_6f7023a0 own-body 全形＝'<' 属性解析体（①·文本规范器 FUN_6f704c00 消费末梢）
+[PASS] D1a.extent  [0x6f7023a0,0x6f70244b) 171B/73 条·真尾 ret @0x6f70244a（三出口体：0x6f7023d2 短名/0x6f70242a 环尽/0x6f70244a 命中直穿）·前垫 14 int3·尾垫 5 int3·后邻体 FUN_6f702450 @0x6f702450（55 8b ec 独立体·零关系不转录）
+  D1 SEQ（capstone 机器解码·零手抄）
+  0x6f7023a0  55           push ebp
+  0x6f7023a1  8bec         mov ebp, esp
+  0x6f7023a3  83ec14       sub esp, 0x14
+  0x6f7023a6  a174a7b66f   mov eax, dword ptr [0x6fb6a774]
+  0x6f7023ab  33c5         xor eax, ebp
+  0x6f7023ad  8945fc       mov dword ptr [ebp - 4], eax
+  0x6f7023b0  53           push ebx
+  0x6f7023b1  56           push esi
+  0x6f7023b2  8bf1         mov esi, ecx
+  0x6f7023b4  8bda         mov ebx, edx
+  0x6f7023b6  56           push esi
+  0x6f7023b7  e826e3a1ff   call 0x6f1206e2
+  0x6f7023bc  83f804       cmp eax, 4
+  0x6f7023bf  7412         je 0x6f7023d3
+  0x6f7023c1  d9ee         fldz 
+  0x6f7023c3  5e           pop esi
+  0x6f7023c4  5b           pop ebx
+  0x6f7023c5  8b4dfc       mov ecx, dword ptr [ebp - 4]
+  0x6f7023c8  33cd         xor ecx, ebp
+  0x6f7023ca  e856ed0600   call 0x6f771125
+  0x6f7023cf  8be5         mov esp, ebp
+  0x6f7023d1  5d           pop ebp
+  0x6f7023d2  c3           ret 
+  0x6f7023d3  57           push edi
+  0x6f7023d4  8bce         mov ecx, esi
+  0x6f7023d6  e84569fcff   call 0x6f6c8d20
+  0x6f7023db  8bf8         mov edi, eax
+  0x6f7023dd  e83e3c0000   call 0x6f706020
+  0x6f7023e2  8945ec       mov dword ptr [ebp - 0x14], eax
+  0x6f7023e5  e826210000   call 0x6f704510
+  0x6f7023ea  8945f0       mov dword ptr [ebp - 0x10], eax
+  0x6f7023ed  e8be3d0000   call 0x6f7061b0
+  0x6f7023f2  8945f4       mov dword ptr [ebp - 0xc], eax
+  0x6f7023f5  e8d6e0ffff   call 0x6f7004d0
+  0x6f7023fa  8945f8       mov dword ptr [ebp - 8], eax
+  0x6f7023fd  33f6         xor esi, esi
+  0x6f7023ff  90           nop 
+  0x6f702400  8b4cb5ec     mov ecx, dword ptr [ebp + esi*4 - 0x14]
+  0x6f702404  6a00         push 0
+  0x6f702406  6a01         push 1
+  0x6f702408  57           push edi
+  0x6f702409  e88233fdff   call 0x6f6d5790
+  0x6f70240e  85c0         test eax, eax
+  0x6f702410  7519         jne 0x6f70242b
+  0x6f702412  46           inc esi
+  0x6f702413  83fe04       cmp esi, 4
+  0x6f702416  7ce8         jl 0x6f702400
+  0x6f702418  d9ee         fldz 
+  0x6f70241a  5f           pop edi
+  0x6f70241b  5e           pop esi
+  0x6f70241c  5b           pop ebx
+  0x6f70241d  8b4dfc       mov ecx, dword ptr [ebp - 4]
+  0x6f702420  33cd         xor ecx, ebp
+  0x6f702422  e8feec0600   call 0x6f771125
+  0x6f702427  8be5         mov esp, ebp
+  0x6f702429  5d           pop ebp
+  0x6f70242a  c3           ret 
+  0x6f70242b  8b4cb5ec     mov ecx, dword ptr [ebp + esi*4 - 0x14]
+  0x6f70242f  6aff         push -1
+  0x6f702431  53           push ebx
+  0x6f702432  57           push edi
+  0x6f702433  8b01         mov eax, dword ptr [ecx]
+  0x6f702435  8b400c       mov eax, dword ptr [eax + 0xc]
+  0x6f702438  ffd0         call eax
+  0x6f70243a  8b4dfc       mov ecx, dword ptr [ebp - 4]
+  0x6f70243d  5f           pop edi
+  0x6f70243e  5e           pop esi
+  0x6f70243f  33cd         xor ecx, ebp
+  0x6f702441  5b           pop ebx
+  0x6f702442  e8deec0600   call 0x6f771125
+  0x6f702447  8be5         mov esp, ebp
+  0x6f702449  5d           pop ebp
+  0x6f70244a  c3           ret 
+[PASS] D1b.pins  关键站钉值全符
+  协议定谳＝fastcall (ecx=esi=名文本〔恰 4 字符〕, edx=ebx=槽基址透传)·cookie 0x6fb6a774 帧·返回 float 走 FPU 栈：Storm!506 测长(esi)≠4→fldz 返 0.0f→==4：FUN_6f6c8d20(ecx=名)→edi=键值·四单例 getter 无参 call {0x6f706020/0x6f704510/0x6f7061b0/0x6f7004d0}→[ebp-0x14..-0x8] 局部表·环 esi∈[0,4)：FUN_6f6d5790(edi,1,0) test eax→命中支 slot3 虚调 [obj+0xc](edi, ebx, -1)返回直穿 FPU 栈·环尽 fldz 返 0.0f·cookie check 全出口
+
+[D2] FUN_6f7023a0 caller 谱＝E8 恰 1∈FUN_6f704c00 体内（站宿主归属核验＝区间包含）＋站上下文与增补五十二 D2 互证
+[PASS] D2a.sites  e8=['0x6f704d5a'] e9/push/lit/rva 全零＝单站点独占 callee
+[PASS] D2b.sitectx  站级互证全符：'+' 检测 cmp 0x2b/sete→lea edx=[ebp-0x310]→call→fstp→'*' 旗 mulss ×100.0f(0x6f9517b8)→'+' 旗 cvtps2pd＝增补五十二 D2 '<name[,flag][%][+]>' 流程机械对合
+
+[D3] FUN_6f6eb3a0 own-body 全形＝旗门 'delete' 带名重释放小包装（③·增补五十二 F3 既钉 extent 复验＋逐句首录）
+[PASS] D3a.extent  [0x6f6eb3a0,0x6f6eb3cb) 43B/18 条＝R186 既钉全等复验·尾垫 cc 直贴邻体 56 8b ec
+  D3 SEQ（capstone 机器解码·零手抄）
+  0x6f6eb3a0  55           push ebp
+  0x6f6eb3a1  8bec         mov ebp, esp
+  0x6f6eb3a3  56           push esi
+  0x6f6eb3a4  8bf1         mov esi, ecx
+  0x6f6eb3a6  e8c5ecffff   call 0x6f6ea070
+  0x6f6eb3ab  f6450801     test byte ptr [ebp + 8], 1
+  0x6f6eb3af  7413         je 0x6f6eb3c4
+  0x6f6eb3b1  85f6         test esi, esi
+  0x6f6eb3b3  740f         je 0x6f6eb3c4
+  0x6f6eb3b5  6a00         push 0
+  0x6f6eb3b7  6aff         push -1
+  0x6f6eb3b9  68700b956f   push 0x6f950b70
+  0x6f6eb3be  56           push esi
+  0x6f6eb3bf  e80a52a3ff   call 0x6f1205ce
+  0x6f6eb3c4  8bc6         mov eax, esi
+  0x6f6eb3c6  5e           pop esi
+  0x6f6eb3c7  5d           pop ebp
+  0x6f6eb3c8  c20400       ret 4
+[PASS] D3b.pins  关键站钉值全符
+[PASS] D3c.desc  Storm!403 实参2 desc 0x6f950b70＝b'delete'＝'delete' 字面标签（邻串 ' %s_%V%d' 0x6f950b78·'Allow Local Files' 0x6f950b80·非 '.?AU' RTTI 名形）
+  协议定谳＝thiscall (ecx=esi=容器, 栈=[ebp+8]=旗 dword)·ret 4·恒返 ecx（mov eax,esi）＝拆卸 FUN_6f6ea070(容器)→双门 {旗 bit0〔test [ebp+8],1〕∧容器非零〔test esi,esi〕}→Storm!403(容器,'delete',-1,0) 带名重释放→门不满足跳 Storm!403 直落返回支
+
+[D4] FUN_6f6ecaf0 own-body 全形＝拆卸+容器头三 dword 复位小包装（③·增补五十二 F3 既钉 extent 复验＋逐句首录）
+[PASS] D4a.extent  [0x6f6ecaf0,0x6f6ecb0e) 30B/8 条＝R186 既钉全等复验·尾垫 cc 直贴邻体 56 8b ec
+  D4 SEQ（capstone 机器解码·零手抄）
+  0x6f6ecaf0  56           push esi
+  0x6f6ecaf1  8bf1         mov esi, ecx
+  0x6f6ecaf3  e878d5ffff   call 0x6f6ea070
+  0x6f6ecaf8  c70600000000 mov dword ptr [esi], 0
+  0x6f6ecafe  c7460400000000 mov dword ptr [esi + 4], 0
+  0x6f6ecb05  c7460800000000 mov dword ptr [esi + 8], 0
+  0x6f6ecb0c  5e           pop esi
+  0x6f6ecb0d  c3           ret 
+[PASS] D4b.pins  关键站钉值全符
+  协议定谳＝thiscall (ecx=esi=容器)·裸 ret·无返回值约定＝拆卸 FUN_6f6ea070(容器)→{[esi]/[esi+4]/[esi+8]} 容器头三 dword 全零复位＝「dtor+复位」复合形（无旗门·无条件）＝与增补四十九 D3 清零体 FUN_6f6ecc00 同族（清零域 [+0xc/+0x10/+0x14] vs 本体 [+0/+4/+8] 头三 dword）
+
+[D5] 孤儿对零引用五通道复验（e8/e9/push-imm32/lit/rva·排除 .reloc）
+[PASS] D5a.6f6eb3a0.chans  []/[]/[]/[]/[]
+[PASS] D5b.6f6ecaf0.chans  []/[]/[]/[]/[]
+
+[D6] FUN_6f6ea070 E8 站谱恰 4＝增补五十二 F3 既钉站表机械复验
+[PASS] D6a.sites4  ['0x6f6eaa38', '0x6f6eb3a6', '0x6f6ecaf3', '0x6f6ecc09']＝拆卸体 FUN_6f6ea9f0/本孤儿对/清零体 FUN_6f6ecc00 四站全符
+
+[X] 裁定带账
+  ①FUN_6f7023a0＝活 callee（E8 恰 1←FUN_6f704c00 存活候选链·增补五十二 D4 七宿主可达）＝'<' 属性解析消费末梢·不裁死·callee 谱 7 体 own-body＝沿留
+  ③孤儿对两面 73B {FUN_6f6eb3a0 43B＋FUN_6f6ecaf0 30B}＝零引用五通道全零复验成立＝死码带并账：自 R187 四十面 6376B 基＋两面 73B＝四十二面 6449B（R186 定性「COMDAT 残段族」零引用·own-body 转录后同 R187 FUN_6f6eab40 孤儿形并账）
+
+[J] join 与沿留
+  增补五十二 D＝FUN_6f704c00 文本规范体 own-body（三臂跳表/44 项 byte 重映射/'<' 门流程）既档引用零重证·本刀补其 '<' 消费末梢 own-body＋站 0x6f704d5a 上下文机械对合；增补五十二 F3＝孤儿对 extent/条数/零引用三通道既钉复验全符；
+  Storm!506 测长 thunk 0x6f1206e2/Storm!403 释放 thunk 0x6f1205ce＝增补四十三既钉复钉；cookie 0x6fb6a774/security_check FUN_6f771125＝R187 同批帧形复钉；0x6f9517b8 ×100.0f 浮点常量＝增补五十二 D2 既钉复钉
+  沿留移交（第 189 轮起）＝①FUN_6f6e7db0/FUN_6f6e7d60/FUN_6f6c5b90 own-body（R186 沿留②·SoundInfo 条目字段域·按需）②七写壳宿主活性引用通道（R186 沿留④）③FUN_6f6ff420 own-body（R184 沿留①·大体转录按需）④FUN_6f6fe6d0 27 宿主/FUN_6f7020d0 37 宿主体级语义（各域窗按需）⑤FUN_6f7023a0 callee 谱 7 体 own-body＝{FUN_6f6c8d20 4CC 名→键值组合/FUN_6f6d5790 注册表环查/0x6f706020/0x6f704510/0x6f7061b0/0x6f7004d0 四单例 getter/slot3 虚槽宿主类}＝属性解析域语义面（本刀新增·按需）⑥旗 dword 写方＝Storm.dll!501 落值内业（Storm 域窗·盘外）⑦FUN_6f6ecba0 slot0 虚析构环业务语义⑧[0x6fbed9ec]/[0x6fbed44c] BSS 槽运行期语义＝运行期窗⑨Storm!264＝Storm 域窗⑩FUN_6f0e3830＝增补九 I1 待桥维持⑪增补九 I 其余项原样＝**R187 沿留①③就此闭合**·本刀落库即收班不自任接续〔落库即补位制＋深夜拆小批〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R188 节「R187 沿留①③就此闭合」句核落库＝提交后收班
+
+TOTAL 13  PASS 13  FAIL 0
