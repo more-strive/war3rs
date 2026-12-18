@@ -1,0 +1,46 @@
+# RENDER-SDBHOST4-EV 任务记录（render worldrender 线·纯取证零码窗·2026-12-18/19）
+
+世系：RENDER-SDBHOST 世系（SDBHOST→SDBHOST2→SDBHOST3 三棒满退休·末棒 ad15bd01＝worldrender 台账 R203）之后的首个接续新窗（调度派工·非死窗接替·无在途稿）。本窗消费 R203 沿留①「cabe0 谱内十二件宿主 own-body（R201 既档 extent·域窗按需）＋FUN_6f6e7fa0 消费拓扑」。台账取号 R205（末节现读 R204 零占·撞号零）。
+
+## 目标
+
+worldrender 台账 R203 节沿留移交①全量闭合：FUN_6f6c7600/FUN_6f6cb570/FUN_6f6cd880/FUN_6f6cfc00/FUN_6f6cfc90/FUN_6f6d18d0/FUN_6f6d69d0/FUN_6f71d460/FUN_6f73d020/FUN_6f73dfa0/FUN_6f742f20/FUN_6f7521b0 十二体 own-body 全转录＋FUN_6f6e7fa0 四名分类器消费拓扑全图。零 REA job 零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台 零 crates（纯取证零码·cargo 门不适用）。
+
+## 证据 ID 与依赖
+
+- 主档：docs/evidence/e0300.md 增补七十一节（本刀新落·BLOBFILE 自 ff7c6420 HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置）。
+- 既档 join：R201 增补六十七（23 站谱 17 宿主 extent/own-body 五件）＋R203 增补六十九（沿留①移交）＋R204 增补七十（0x6f6d5f60 宿主既档）＋e0281 事实①②④/定谳F/H＋e0340 增补二十三②/二十四①④＋e0252:34/35＋e0134:109/163/165＋e0300:275/4057/577＋band2-nines/w44g/hudbd/e0337/e0020 族＋R187/R199/R202 点名＋e0053⑧（Storm!403/578/#401）。
+- 源数据：testdata/WarcraftIIIFrozenThrone/Game.dll（sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a·动前实跑一致＝探针 S0 断言）。
+
+## 对账（开工第一步）
+
+任务书快照 HEAD=6a322831→班中前移 f1c10ced（SDB3 R204·与本窗面零址重叠·其沿留显式「承原样＝R203 沿留①②」＝面未被消费）→ee3dd977（CARRY8 R541）→669974ff/c9bb9f58（MENU-SCRIPT2 R481＋回填）→ff7c6420（SEAM-DEV 用户豁免刀·origin 已推·本地 merge --ff-only 快进）＝五笔前移零共享档交集逐笔自核。台账末节现读 R204 零占＝取 R205。查库先行＝十二址两形全库检索＝均沿留点名级零 own-body 体级在档＝空洞成立。
+
+## 实现范围
+
+十二体 own-body＋拓扑全图＋d69d0 真界勘正笔（详见 e0300.md 增补七十一 A–H 节）：
+- 小体四件：c7600 414B/115（kind-3 行全扫列表登记器·**死码候选**）／cb570 76B/39（id→行柄反查·宿主 FUN_6f6fda80 574B）／cd880 248B/94（id 集合→行柄收集器·**死码候选**）／cfc00 92B/39（两列极值 max+1·**死码候选**）。
+- 拆段两件：cfc90 782B/215（WEUStringList 行名→列号 finder·WE 旗门双路·E8 0x6f6d0690 163B＋E9 尾跳桩 0x6f690840 23B）／73d020 1739B/469（CTerrainTexture 变体表低/高半字节重映射写方·Storm!#401 调试分配＋WorldEdit 源路径串机器读·活面三入口）。
+- 分派带：d69d0 真体 [0x6f6d69d0,0x6f6d6a7c) 172B/49＋跳表数据区 40B＝**真界勘正笔（R201「212B」惯例 extent 吞表·历史节不回改）**＝族号→[+0x4d0..0x4ec] 容器行柄 getter 分派带（e0281 定谳F/H 既档机器对合）。
+- 三姊妹 89B×3：71d460 CCliffDB／73dfa0 CTerrainDB／742f20 CWaterDB 行预载走查器（0f7013f0/0f705cc0/0f7064d0 单例＋0f7190b0/0f719180/0f719230 行构造；宿主 FUN_6f70be00 2982B 三站连发＋FUN_6f73f2d0 30B 三连锁桩 call/call/E9）。
+- 微体：7521b0 58B/27 CDoodadDB 行遍历泵＝**非标序言 57 e8（R480 push esi 族第三例）＝死码候选**。
+- 拓扑：FUN_6f6e7fa0 E8 恰 2 站复钉＋ca8d0←cb7e0←∅＋ca920←∅＝**分类器静态可达面全链死带**（cb7e0/ca920 三通道零既档复钉）＝活面收缩为运行期判别（归他机沿留）。
+- 新宿主/extent 登记九件＋FUN_6f719230 第三行构造 extent 新钉＝own-body 沿留。
+
+## 未决项（沿留移交·第 206 轮起按需域窗）
+
+①两大体余段 SEQ（cfc90 [0x6f6cfd50,0x6f6cff7b)／73d020 [0x6f73d0ec,0x6f73d6e8)·钉值已铺另批成段）②新宿主九件 own-body（extent 已钉）③零在档 callee own-body 按需（0f6db420/0f6cadf0/0f6de470/0f6d0a10/0f6cd150/0f6cd230/0f6cd2d0/0f6cd800/0f7057e0/0f6c9520/0f74eb70/0f6c6870/0f719230）④死码候选五件运行期判别（c7600/cd880/cfc00/7521b0＋cb7e0 复钉·归他机）⑤'.H'/'.I' Storm!403 标签与 SEH handler 域业务名＝域窗按需。承原样＝R203 沿留②＋R202 沿留②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④。
+
+## 验证结果（实际输出）
+
+- 探针 evidence/parsers/probe_render_sdbhost4_ev.py：**TOTAL 55 PASS 55 FAIL 0**（首跑自检红四笔全自身面钉值缺陷修正＝S1.c7600 尾条 jmp 0x6f6c7739 环回非 ret（尾判特放站域内目标核）/D5b 站 0x6f6cfcb2 实为 push esi/D11a 前段 41→34 条/D11b 释放站 0x6f73d6ac→实址 0x6f73d6ad——机器读数为准）。
+- --write 双跑＋--check 复跑同哈希：摘要 evidence/summaries/render-sdbhost4-ev.txt 48769B 纯 LF·sha256 1f3216ea3f791b26b73efed8aee273b3d9ffb298449af8e3f4cba9458d5d0e92 三跑恒等（CHECK: SAME）。
+- SEQ 十二段 667 条 capstone 机器解码零手抄＋关键站钉值 153 笔断言；FUN_6f6cabe0 23 站谱＋拓扑四路 census 既档复钉零漂移。
+- 同域回归＝既档复钉零漂移即回归面（纯取证零码·无 crates 触碰）；cargo 门不适用；**全量未跑（多窗口令）**。
+- blob 构造断言全过（基点 ff7c6420 钉死＋CR 守恒 4576+N＋尾终止符完整＋前沿行锚唯一）。
+
+## 账目
+
+docs/evidence/e0300.md（增补七十一）＋台账 R205 节＋docs/tracks/tr-render.md（前沿 R205 置顶·R204 降次位）＋evidence/parsers/probe_render_sdbhost4_ev.py＋evidence/summaries/render-sdbhost4-ev.txt 两新件＋本任务记录＝crates/ 零触碰＝他窗在途件（battle M 三件）零触碰零卷入＝工作件留 .local/render-sdbhost4-ev/ 不入仓。
+
+本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：按提交哈希（本提交）或台账 R205 节「R203 沿留①就此闭合」句核落库。
