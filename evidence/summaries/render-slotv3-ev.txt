@@ -1,0 +1,161 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+
+[S1] COL→RTTI 类族全表（vt−4→COL sig0→+12 TD→TD+8 内联名·4 槽表节奏 0x14B）
+  vt=0x6fa4dcfc slot3=0x6f688250 name=.?AVCUnitDatabase@@✓
+  vt=0x6fa4dd10 slot3=0x6f6993d0 name=.?AVCCustomData@@✓
+  vt=0x6fa4dd24 slot3=0x6f699440 name=.?AVCUnitCustomData@@✓
+  vt=0x6fa4dd38 slot3=0x6f699420 name=.?AVCItemCustomData@@✓
+  vt=0x6fa4dd4c slot3=0x6f699390 name=.?AVCAbilityCustomData@@✓
+  vt=0x6fa4dd60 slot3=0x6f6993b0 name=.?AVCBuffCustomData@@✓
+  vt=0x6fa4dd74 slot3=0x6f699460 name=.?AVCUpgradeCustomData@@✓
+  vt=0x6fa4dd88 slot3=0x6f6993e0 name=.?AVCDestructableCustomData@@✓
+  vt=0x6fa4dd9c slot3=0x6f699400 name=.?AVCDoodadCustomData@@✓
+[PASS] S1.class-family  CCustomData 基类（slot3=裸 ret 0x6f6993d0）＋七派生（slot3=装配 stub 七站）＋CUnitDatabase 对照行＝9 类全符
+
+[D1] FUN_6f6d5800 own-body 全形＝FUN_6f6d5740(this,id,0) 薄转发（R191 沿留①·零既档新钉）
+  D1 SEQ〔7 条·capstone 机器解码零手抄〕
+  6f6d5800  55             push ebp
+  6f6d5801  8bec           mov ebp, esp
+  6f6d5803  6a00           push 0
+  6f6d5805  ff7508         push dword ptr [ebp + 8]
+  6f6d5808  e833ffffff     call 0x6f6d5740 -> 0x6f6d5740
+  6f6d580d  5d             pop ebp
+  6f6d580e  c20400         ret 4
+[PASS] D1a.extent  [0x6f6d5800,0x6f6d5811) 14B·单出口 ret 4 @0x6f6d580e·尾垫 15 int3·后邻体 @0x6f6d5820＝push 0+push [ebp+8]+call FUN_6f6d5740＝R191 D5 直穿支同构（省 vt slot3 派发·this 直用）＝R191「同构包装形」复钉全符
+
+[D2] CCustomData 基类 slot3＝裸 ret stub（0x6f6993d0）
+  bytes@0x6f6993d0: c3 cc cc cc cc cc cc cc
+[PASS] D2.base-slot3  0x6f6993d0＝单字节 c3（裸 ret·无序言形）＝CCustomData 基类 slot3（vt 0x6fa4dd10+0xc→表 dword 0x6fa4dd1c 机械钉）＝基类缺省 no-op
+
+[D3] 七派生装配 stub own-body（同构体形·slot3 派发面＝R191 d57e0 [eax+0xc] 兑现）
+  [CUnitCustomData] stub 0x6f699440 SEQ〔8 条〕
+  6f699440  ff7108         push dword ptr [ecx + 8]
+  6f699443  6a00           push 0
+  6f699445  e8d6cb0600     call 0x6f706020 -> 0x6f706020
+  6f69944a  8bc8           mov ecx, eax
+  6f69944c  e8cfaf0400     call 0x6f6e4420 -> 0x6f6e4420
+  6f699451  e85acc0600     call 0x6f7060b0 -> 0x6f7060b0
+  6f699456  8bc8           mov ecx, eax
+  6f699458  e943900400     jmp 0x6f6e24a0 -> 0x6f6e24a0
+    [PASS] CUnitCustomData.stub 0x6f699440 [0x6f699440,0x6f69945d) 29B/8 条·getter_A=0x6f706020 setter=0x6f6e4420 getter_B=0x6f7060b0 tail=0x6f6e24a0
+  [CItemCustomData] stub 0x6f699420 SEQ〔8 条〕
+  6f699420  ff7108         push dword ptr [ecx + 8]
+  6f699423  6a00           push 0
+  6f699425  e8e6b00600     call 0x6f704510 -> 0x6f704510
+  6f69942a  8bc8           mov ecx, eax
+  6f69942c  e8efaf0400     call 0x6f6e4420 -> 0x6f6e4420
+  6f699431  e87acc0600     call 0x6f7060b0 -> 0x6f7060b0
+  6f699436  8bc8           mov ecx, eax
+  6f699438  e963900400     jmp 0x6f6e24a0 -> 0x6f6e24a0
+    [PASS] CItemCustomData.stub 0x6f699420 [0x6f699420,0x6f69943d) 29B/8 条·getter_A=0x6f704510 setter=0x6f6e4420 getter_B=0x6f7060b0 tail=0x6f6e24a0
+  [CAbilityCustomData] stub 0x6f699390 SEQ〔8 条〕
+  6f699390  ff7108         push dword ptr [ecx + 8]
+  6f699393  6a00           push 0
+  6f699395  e836710600     call 0x6f7004d0 -> 0x6f7004d0
+  6f69939a  8bc8           mov ecx, eax
+  6f69939c  e87fb00400     call 0x6f6e4420 -> 0x6f6e4420
+  6f6993a1  e8ba710600     call 0x6f700560 -> 0x6f700560
+  6f6993a6  8bc8           mov ecx, eax
+  6f6993a8  e9f3900400     jmp 0x6f6e24a0 -> 0x6f6e24a0
+    [PASS] CAbilityCustomData.stub 0x6f699390 [0x6f699390,0x6f6993ad) 29B/8 条·getter_A=0x6f7004d0 setter=0x6f6e4420 getter_B=0x6f700560 tail=0x6f6e24a0
+  [CBuffCustomData] stub 0x6f6993b0 SEQ〔8 条〕
+  6f6993b0  ff7108         push dword ptr [ecx + 8]
+  6f6993b3  6a00           push 0
+  6f6993b5  e8d6770600     call 0x6f700b90 -> 0x6f700b90
+  6f6993ba  8bc8           mov ecx, eax
+  6f6993bc  e85fb00400     call 0x6f6e4420 -> 0x6f6e4420
+  6f6993c1  e85a780600     call 0x6f700c20 -> 0x6f700c20
+  6f6993c6  8bc8           mov ecx, eax
+  6f6993c8  e9d3900400     jmp 0x6f6e24a0 -> 0x6f6e24a0
+    [PASS] CBuffCustomData.stub 0x6f6993b0 [0x6f6993b0,0x6f6993cd) 29B/8 条·getter_A=0x6f700b90 setter=0x6f6e4420 getter_B=0x6f700c20 tail=0x6f6e24a0
+  [CUpgradeCustomData] stub 0x6f699460 SEQ〔8 条〕
+  6f699460  ff7108         push dword ptr [ecx + 8]
+  6f699463  6a00           push 0
+  6f699465  e846cd0600     call 0x6f7061b0 -> 0x6f7061b0
+  6f69946a  8bc8           mov ecx, eax
+  6f69946c  e8afaf0400     call 0x6f6e4420 -> 0x6f6e4420
+  6f699471  e85ace0600     call 0x6f7062d0 -> 0x6f7062d0
+  6f699476  8bc8           mov ecx, eax
+  6f699478  e923900400     jmp 0x6f6e24a0 -> 0x6f6e24a0
+    [PASS] CUpgradeCustomData.stub 0x6f699460 [0x6f699460,0x6f69947d) 29B/8 条·getter_A=0x6f7061b0 setter=0x6f6e4420 getter_B=0x6f7062d0 tail=0x6f6e24a0
+  [CDestructableCustomData] stub 0x6f6993e0 SEQ〔8 条〕
+  6f6993e0  ff7108         push dword ptr [ecx + 8]
+  6f6993e3  6a00           push 0
+  6f6993e5  e846930600     call 0x6f702730 -> 0x6f702730
+  6f6993ea  8bc8           mov ecx, eax
+  6f6993ec  e82fb00400     call 0x6f6e4420 -> 0x6f6e4420
+  6f6993f1  e8ca930600     call 0x6f7027c0 -> 0x6f7027c0
+  6f6993f6  8bc8           mov ecx, eax
+  6f6993f8  e9a3900400     jmp 0x6f6e24a0 -> 0x6f6e24a0
+    [PASS] CDestructableCustomData.stub 0x6f6993e0 [0x6f6993e0,0x6f6993fd) 29B/8 条·getter_A=0x6f702730 setter=0x6f6e4420 getter_B=0x6f7027c0 tail=0x6f6e24a0
+  [CDoodadCustomData] stub 0x6f699400 SEQ〔8 条〕
+  6f699400  ff7108         push dword ptr [ecx + 8]
+  6f699403  6a00           push 0
+  6f699405  e8b6960600     call 0x6f702ac0 -> 0x6f702ac0
+  6f69940a  8bc8           mov ecx, eax
+  6f69940c  e80fb00400     call 0x6f6e4420 -> 0x6f6e4420
+  6f699411  e83a970600     call 0x6f702b50 -> 0x6f702b50
+  6f699416  8bc8           mov ecx, eax
+  6f699418  e983900400     jmp 0x6f6e24a0 -> 0x6f6e24a0
+    [PASS] CDoodadCustomData.stub 0x6f699400 [0x6f699400,0x6f69941d) 29B/8 条·getter_A=0x6f702ac0 setter=0x6f6e4420 getter_B=0x6f702b50 tail=0x6f6e24a0
+[PASS] D3.stub-family  七 stub 同构体形全符＝push [ecx+8]（[this+8] 待装对象）+push 0（i=0 band0）+call getter_A（裸 ret 不弹栈·2 参留给 setter）+mov ecx,eax+call FUN_6f6e4420（setter(this=DB_A,0,[this+8])＝[DB_A+0x1d4]=[this+8]）+call getter_B+mov ecx,eax+jmp FUN_6f6e24a0＝R191 沿留①「槽对象 vt slot3 getter 体」兑现＝七类各自把 [this+8] 装入本族 DB_A band0＋对 getter_B 的 DB_B 初始化
+
+[D4] FUN_6f6e24a0 共享尾 own-body＝getter_B DB 双子对象重建（零既档新钉）
+  D4 SEQ〔10 条·capstone 机器解码零手抄〕
+  6f6e24a0  56             push esi
+  6f6e24a1  8bf1           mov esi, ecx
+  6f6e24a3  6a00           push 0
+  6f6e24a5  8d8ecc010000   lea ecx, [esi + 0x1cc]
+  6f6e24ab  e8f01bffff     call 0x6f6d40a0 -> 0x6f6d40a0
+  6f6e24b0  6a00           push 0
+  6f6e24b2  8d8ef4010000   lea ecx, [esi + 0x1f4]
+  6f6e24b8  e8531bffff     call 0x6f6d4010 -> 0x6f6d4010
+  6f6e24bd  5e             pop esi
+  6f6e24be  c3             ret 
+[PASS] D4a.extent  [0x6f6e24a0,0x6f6e24bf) 31B·裸 ret @0x6f6e24be·尾垫 1 int3＝FUN_6f6d40a0(ecx=[DB_B+0x1cc], 0)+FUN_6f6d4010(ecx=[DB_B+0x1f4], 0)＝getter_B 返回 DB_B 的 +0x1cc/+0x1f4 两子对象重建原语（143B 孪生体·站级 join）·返值＝d4010 尾 eax（环残值·语义沿留）＝R191 d57e0 test eax 门值源
+
+[D5] FUN_6f6e4420 双槽环 setter own-body（零既档新钉·E8 caller 恰 7 站全在 stub 族）
+  D5 SEQ〔7 条·capstone 机器解码零手抄〕
+  6f6e4420  55             push ebp
+  6f6e4421  8bec           mov ebp, esp
+  6f6e4423  8b4508         mov eax, dword ptr [ebp + 8]
+  6f6e4426  8b550c         mov edx, dword ptr [ebp + 0xc]
+  6f6e4429  8994c1d4010000 mov dword ptr [ecx + eax*8 + 0x1d4], edx
+  6f6e4430  5d             pop ebp
+  6f6e4431  c20800         ret 8
+  E8 caller census: 7 站 ['0x6f69939c', '0x6f6993bc', '0x6f6993ec', '0x6f69940c', '0x6f69942c', '0x6f69944c', '0x6f69946c']
+[PASS] D5a.extent  [0x6f6e4420,0x6f6e4434) 18B/5 条·单出口 ret 8 @0x6f6e4431·尾垫 12 int3＝mov eax,[ebp+8](i)+mov edx,[ebp+0xc](obj)+mov [ecx+eax*8+0x1d4],edx+ret 8＝[DB+0x1d4+i*8]=obj 双槽环唯一写站（E8 全库恰 7 站＝七 stub 内 0x6f69939c/3bc/3ec/40c/42c/44c/46c）＝R189 双槽环「槽基 [this+0x1d4+edi*8]」写方闭
+
+[D6] 单例 getter↔DAT↔ctor 全表（13 单例·mov eax,[DAT] 尾值+mov ecx,eax 后首 call 机械提取）
+  getter 0x6f7004d0: DAT=0x6fbed494 ctor=0x6f6bf400 CAbilityDB（e0229 ctor join·e0340⑦ byte 复验）✓
+  getter 0x6f700560: DAT=0x6fbed4b4 ctor=0x6f6bf480 元数据库-1（e0340①⑨ ctor join）✓
+  getter 0x6f700b90: DAT=0x6fbed498 ctor=0x6f6bf500 CBuffDB（e0229 ctor join）✓
+  getter 0x6f700c20: DAT=0x6fbed4b8 ctor=0x6f6bf580 CBuffMetaDB（e0229 元表 ctor join）✓
+  getter 0x6f702730: DAT=0x6fbed478 ctor=0x6f6bf810 CDestructableDB（e0229 ctor join）✓
+  getter 0x6f7027c0: DAT=0x6fbed4ac ctor=0x6f6bf8d0 辅库 ctor（新观察·e0229 未列）✓
+  getter 0x6f702ac0: DAT=0x6fbed474 ctor=0x6f6bf8f0 CDoodadDB（e0229 ctor join）✓
+  getter 0x6f702b50: DAT=0x6fbed4b0 ctor=0x6f6bfa70 辅库 ctor（新观察·e0229 未列）✓
+  getter 0x6f704510: DAT=0x6fbed47c ctor=0x6f6bfae0 CItemDB（e0229 ctor join·R189 C2 DAT 复验）✓
+  getter 0x6f706020: DAT=0x6fbed470 ctor=0x6f6c0380 CUnitDB（e0229 ctor join·R189 C2 DAT 复验）✓
+  getter 0x6f7060b0: DAT=0x6fbed4a8 ctor=0x6f6c0460 辅库 ctor（新观察·e0229 未列·CUnit/CItem stub 共享 getter_B）✓
+  getter 0x6f7061b0: DAT=0x6fbed49c ctor=0x6f6c04e0 CUpgradeDB（e0229 ctor join·R189 C2 DAT 复验）✓
+  getter 0x6f7062d0: DAT=0x6fbed4bc ctor=0x6f6c05f0 元数据库-2（e0340①⑨ ctor join）✓
+[PASS] D6.getter-table  13 单例 getter DAT/ctor 全表机械提取全符＝e0340⑦⑨ 懒单例访问器族 join＋e0229 七 DB ctor join＋R189 C2 四 DAT join＋三辅库 ctor 新观察（0x6f6bf8d0/0x6f6bfa70/0x6f6c0460·ctor 体级归 e0229 域窗）
+
+[N] 邻体站级观察（体级不转录·各归其域窗）
+  FUN_6f6d40a0 [0x6f6d40a0,0x6f6d412f) 143B·ret 4／FUN_6f6d4010 [0x6f6d4010,0x6f6d409f) 143B·ret 4＝孪生对（[esi+4] 子对象+[esi+0x10] 清零+[esi+0x18] 计数×0xc 步长环·站级观察）
+[PASS] N1.d40-twins  d40a0/d4010＝DB_B +0x1cc/+0x1f4 子对象重建孪生体 143B×2（体级归 DB 域窗沿留·本刀仅 extent/体形站级）
+
+[D7] R191 d57e0 派发面语境闭环＝slot3 getter 面兑现
+  FUN_6f6d57e0(槽对象, id)（R191 D5·[ecx]→call [eax+0xc]）派发面＝CCustomData 类族 vt slot3（S1 全表）：基类 CCustomData＝裸 ret no-op｜七派生 C*CustomData＝装配 stub（D3）＝[DB_A+0x1d4]=[this+8]（D5 setter 唯一写站·band0）+FUN_6f6e24a0（D4·getter_B DB_B 双子对象重建）＝stub 返值＝d4010 尾 eax＝d57e0 test eax 门值源；非零→FUN_6f6d5740(eax,id,0)（R191 D5·e0229 在库查薄链）＝R191 沿留①「槽对象 vt slot3 getter 体」兑现＋「FUN_6f6d5800 同构包装形」兑现（D1·d5740(this,id,0) 直转发）＝R191 沿留①就此闭合
+[PASS] D7.closure  d5800/共享尾/setter 三 own-body 全立＋stub 族七站全符＝派发面闭
+
+[X] 裁定
+  R191 沿留①两件处置＝①槽对象 vt slot3 getter 体＝本刀新钉（CCustomData 类族 COL→RTTI 全表 9 类＋基类裸 ret＋七派生装配 stub own-body 七站＋共享尾 FUN_6f6e24a0＋双槽环 setter FUN_6f6e4420·E8 恰 7 站闭）②FUN_6f6d5800 同构包装形 own-body＝本刀新钉（14B 薄转发 d5740(this,id,0)·R191 D5 直穿支同构复钉）＝R191 沿留①就此闭合
+  精化笔＝R191「槽对象（[DB+0x1d4+i*8] 槽基对象）」按本刀机械读数精化＝双槽环值域由七 stub 装配链写入〔setter(this=DB_A,0,[this+8])〕＝槽位存储对象＝装配链 [CCustomData 族 this+8]（类属与嵌套关系＝e0229 CCustom*Data 域窗沿留·本刀仅机械面）·历史节原文不回改
+  join＝e0340⑤「CCustom*Data 七族 vtable 常量全表」（10 槽包装族·CCustomUnitData 0x6fa4ddec/CCustomItemData 0x6fa4de14 与本刀 4 槽族并存互证）＋e0340①「CCustomObjectData 布局 [+0x24] 脏旗/[+0x28] 父库·基构造体 FUN_6f6bf790」＋e0340④「d0090 查址核 this 布局」＋e0340⑦⑨「懒单例访问器 133B 族＋ctor {6f6c05f0,6f6bf480} 对」＋e0229 七 DB ctor 全表＋R189 C2 单例 getter 四 DAT＋R191 d57e0 派发形＝全部既档引用零重证
+
+[J] join 与沿留
+  沿留移交（R194 起）＝①FUN_6f6d40a0/FUN_6f6d4010 143B 孪生体 own-body（DB_B 子对象重建环·本刀站级观察·DB 域窗按需）②FUN_6f6d4010 返值语义（d57e0 test eax 门值源＝环残值/约定·运行期窗或域窗）③三辅库 ctor {0x6f6bf8d0/0x6f6bfa70/0x6f6c0460} 体级（e0229 域窗按需）④CCustomData 族 [+8] 对象类属与装配链嵌套关系（e0229 CCustom*Data 域窗）⑤R192 SIFLD 沿留①–⑤承原样＋R191 沿留②–⑤承原样＝R191 沿留①就此闭合·本刀落库即收班不自任接续〔落库即补位制〕
+
+TOTAL 10  PASS 10  FAIL 0
