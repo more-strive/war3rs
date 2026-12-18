@@ -1,0 +1,89 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+
+[S1] FUN_6f6c0970 extent＋真界＋体序列唯一性（零桥 PE 直读·机器读）
+[PASS] S1.extent  [0x6f6c0970,0x6f6c0a76) 262B（0x106）·push ebp/mov ebp,esp 序言·尾 ret 4 @0x6f6c0a73·尾后 cc 垫 10B 后邻体头 0x6f6c0a80（c7 81 bc …＝mov dword ptr [ecx+0xbc],0 三连清零形＝姊妹条目清零/析构族候选·R194 沿留⑤同域·体级按需不展开）
+[PASS] S1.uniqueness  262B 体序列 .text 全节唯一出现（count=1）＝非 COMDAT 孪生（与 R196 粒度 57B 孪生对形态区分·单实例）
+
+[D1] FUN_6f6c0970 own-body 全形＝SoundDBEntry 条目搬移构造体（R196 沿留①·零既档空洞补钉）
+  D1 SEQ〔58 条·capstone 机器解码零手抄〕
+  0x6f6c0970  55             push ebp
+  0x6f6c0971  8bec           mov ebp, esp
+  0x6f6c0973  51             push ecx
+  0x6f6c0974  8bd1           mov edx, ecx
+  0x6f6c0976  b919000000     mov ecx, 0x19
+  0x6f6c097b  53             push ebx
+  0x6f6c097c  8b5d08         mov ebx, dword ptr [ebp + 8]
+  0x6f6c097f  56             push esi
+  0x6f6c0980  57             push edi
+  0x6f6c0981  8d7a3a         lea edi, [edx + 0x3a]
+  0x6f6c0984  8955fc         mov dword ptr [ebp - 4], edx
+  0x6f6c0987  8b03           mov eax, dword ptr [ebx]
+  0x6f6c0989  8d733a         lea esi, [ebx + 0x3a]
+  0x6f6c098c  8902           mov dword ptr [edx], eax
+  0x6f6c098e  8b4304         mov eax, dword ptr [ebx + 4]
+  0x6f6c0991  894204         mov dword ptr [edx + 4], eax
+  0x6f6c0994  f30f6f4308     movdqu xmm0, xmmword ptr [ebx + 8]
+  0x6f6c0999  f30f7f4208     movdqu xmmword ptr [edx + 8], xmm0
+  0x6f6c099e  f30f6f4318     movdqu xmm0, xmmword ptr [ebx + 0x18]
+  0x6f6c09a3  f30f7f4218     movdqu xmmword ptr [edx + 0x18], xmm0
+  0x6f6c09a8  f30f6f4328     movdqu xmm0, xmmword ptr [ebx + 0x28]
+  0x6f6c09ad  f30f7f4228     movdqu xmmword ptr [edx + 0x28], xmm0
+  0x6f6c09b2  668b4338       mov ax, word ptr [ebx + 0x38]
+  0x6f6c09b6  66894238       mov word ptr [edx + 0x38], ax
+  0x6f6c09ba  f3a5           rep movsd dword ptr es:[edi], dword ptr [esi]
+  0x6f6c09bc  f30f6f839e000000 movdqu xmm0, xmmword ptr [ebx + 0x9e]
+  0x6f6c09c4  8db2bc000000   lea esi, [edx + 0xbc]
+  0x6f6c09ca  8bce           mov ecx, esi
+  0x6f6c09cc  f30f7f829e000000 movdqu xmmword ptr [edx + 0x9e], xmm0
+  0x6f6c09d4  f30f7e83ae000000 movq xmm0, qword ptr [ebx + 0xae]
+  0x6f6c09dc  660fd682ae000000 movq qword ptr [edx + 0xae], xmm0
+  0x6f6c09e4  8a83b6000000   mov al, byte ptr [ebx + 0xb6]
+  0x6f6c09ea  8882b6000000   mov byte ptr [edx + 0xb6], al
+  0x6f6c09f0  8b83b8000000   mov eax, dword ptr [ebx + 0xb8]
+  0x6f6c09f6  8982b8000000   mov dword ptr [edx + 0xb8], eax
+  0x6f6c09fc  c70600000000   mov dword ptr [esi], 0
+  0x6f6c0a02  c7460400000000 mov dword ptr [esi + 4], 0
+  0x6f6c0a09  c7460800000000 mov dword ptr [esi + 8], 0
+  0x6f6c0a10  ffb3c4000000   push dword ptr [ebx + 0xc4]
+  0x6f6c0a16  ffb3c0000000   push dword ptr [ebx + 0xc0]
+  0x6f6c0a1c  e85f2a0200     call 0x6f6e3480
+  0x6f6c0a21  8b83c8000000   mov eax, dword ptr [ebx + 0xc8]
+  0x6f6c0a27  89460c         mov dword ptr [esi + 0xc], eax
+  0x6f6c0a2a  f30f6f83cc000000 movdqu xmm0, xmmword ptr [ebx + 0xcc]
+  0x6f6c0a32  8b45fc         mov eax, dword ptr [ebp - 4]
+  0x6f6c0a35  5f             pop edi
+  0x6f6c0a36  5e             pop esi
+  0x6f6c0a37  f30f7f80cc000000 movdqu xmmword ptr [eax + 0xcc], xmm0
+  0x6f6c0a3f  f30f6f83dc000000 movdqu xmm0, xmmword ptr [ebx + 0xdc]
+  0x6f6c0a47  f30f7f80dc000000 movdqu xmmword ptr [eax + 0xdc], xmm0
+  0x6f6c0a4f  f30f6f83ec000000 movdqu xmm0, xmmword ptr [ebx + 0xec]
+  0x6f6c0a57  f30f7f80ec000000 movdqu xmmword ptr [eax + 0xec], xmm0
+  0x6f6c0a5f  f30f7e83fc000000 movq xmm0, qword ptr [ebx + 0xfc]
+  0x6f6c0a67  660fd680fc000000 movq qword ptr [eax + 0xfc], xmm0
+  0x6f6c0a6f  5b             pop ebx
+  0x6f6c0a70  8be5           mov esp, ebp
+  0x6f6c0a72  5d             pop ebp
+  0x6f6c0a73  c20400         ret 4
+[PASS] D1a.insn_count  58 条指令（含尾 ret 4）·push ebp/ecx/ebx/esi/edi 帧·单出口 ret 4 @0x6f6c0a73
+[PASS] D1b.pins  关键站钉值全符（24 站）
+  协议定谳＝thiscall (ecx=新条目 dst, 栈 [ebp+8]=旧条目 src)·ret 4＝head 段 [0x00,0x3a) 逐域（+0/+4 dword＋movdqu×3 {+8,+0x18,+0x28}＋word +0x38）→rep movsd ecx=0x19（25 dword=100B）覆盖 [0x3a,0x9e)→尾段散拷 [0x9e,0xbc)（movdqu +0x9e／movq +0xae／byte +0xb6／dword +0xb8；**+0xb7 一字节跳过**＝布局图未搬移域）→新条目容器域 {+0xbc,+0xc0,+0xc4} 三 dword 清零→**call FUN_6f6e3480(ecx=dst+0xbc, 新计数=src+0xc0, 源数组=src+0xc4)**＝SoundDBFile 子数组（0x32×50B 记录）**精确重建＝深拷贝非指针转移**（R196 新钉体 callee join·exact-fit {+0,+4,+8} 双写）→[dst+0xc8]=[src+0xc8] dword 直拷→尾块 [0xcc,0x104) 逐域（movdqu×3 {+0xcc,+0xdc,+0xec}＋movq +0xfc）＝**SoundDBEntry 0x104 条目记录搬移构造体（逐域搬移＋子数组深拷贝重建＋+0xb7 跳过）**
+
+[D2] 0x104 条目布局域覆盖图机械核算（disp 全集机器提取＋byte 合计静态推导）
+[PASS] D2.disp_no_b7  mem disp 全集机器提取 19 值＝+0xb7 零命中（未搬移域）·+0xb6/+0xb8 在集（逐域邻位在搬）
+[PASS] D2.coverage_total  域覆盖 byte 合计＝head 58＋rep 环 100＋尾段 29＋容器清零 12＋(+0xc8) 4＋尾块 56＝259＝0x104−1＝**0x104 记录除 +0xb7 一字节外全搬移**
+  域覆盖图＝[0x00,0x3a) 逐域 58B→[0x3a,0x9e) rep movsd 100B→[0x9e,0xbc) 散拷 29B（+0xb7 跳）→[0xbc,0xcc) 容器域 {+0xbc,+0xc0,+0xc4} 清零 12B 后 e3480 重建（外部体）＋+0xc8 直拷 4B→[0xcc,0x104) 尾块逐域 56B＝合计 259B＝0x104−1（机械核算·静态推导非执行对拍）
+
+[D3] caller 三通道普查（E8 直调/E9 尾跳/全节 dword 场）＋dfc10 既档站复验
+[PASS] D3.census  E8 直调恰 1 站 0x6f6dfcc1（FUN_6f6dfc10 fresh 支搬移环·R196 既档站复验）＋E9 尾跳 0＋全节（.text/.rdata/.data/_RDATA/.rsrc）dword 场 0＝**caller 谱闭合＝唯一 caller＝扩容体 fresh 支**（双通道零加 dword 零＝负结论三通道成立）
+[PASS] D3.dfc10_ctx  dfc10 fresh 支环语境复验（cmovb min 界＋call 站）＝R196 D2b pins 同读数一致·零漂移
+
+[X] 裁定
+  R196 沿留①FUN_6f6c0970 own-body＝本刀新钉（262B/58 条·唯一 caller 恰 1 站·布局域覆盖259B/260B 机械核算＋0xb7 未搬移域机器断言）＝**R196 沿留①就此闭合**
+  新钉＝SoundDBEntry 搬移构造体协议（thiscall ecx=新/[ebp+8]=旧·ret 4）＋0x104 布局域图（head [0x00,0x3a) 逐域/rep 环 [0x3a,0x9e)/散拷 [0x9e,0xbc) 容器域 [0xbc,0xcc)/直拷 +0xc8/尾块 [0xcc,0x104)·+0xb7 唯一未搬移字节）＝R194 沿留④「+0xb8 来源」域名实读对合（+0xb8 dword 在搬移集·写方普查仍归写方域窗不自取）＋**子数组深拷贝定谳**（e3480 精确重建＝0x32×50B 记录重新分配搬运·非指针转移＝搬移构造体名下实为逐域复制＋子数组 deep copy）
+  邻体线索（不展开·按需域避让）＝0x6f6c0a80 三连清零形 mov dword ptr [ecx+0xbc/c0/c4],0＝姊妹条目清零/析构族候选（R194 沿留⑤同域）
+
+[J] join 与沿留
+  R196 增补六十二＝FUN_6f6e3480 own-body 既档 join（本刀 callee 站 0x6f6c0a1c·零重证）＋FUN_6f6dfc10 fresh 支环既档（D3 复验同读）＋R194 增补六十布局图 join（0x104/+0xc4 子数组域既档·本刀深拷贝定谳对其域名补形）＋e0279:371 Storm!405 既档同读（e3480 内 Storm!405 realloc 闭）
+  沿留移交（第 198 轮起）＝②R194 沿留①FUN_6f6d4f00＋惰建/rehash/vt+4 节点形（e0302 桶表域窗承原样）③R194 沿留④条目记录 {+0xb8 来源}/{+0xcc..+0xf8 尾块}写方（写方域窗承原样·本刀只登记搬移集含 +0xb8·写方面未展开）④R194 沿留⑤三处同族姊妹体（按需承原样·邻体 0x6f6c0a80 三连清零形候选在案）⑤R192 沿留①③–⑦承原样（6f17 族四件/Storm!504·288·503 三原语/两 thunk 序号/14 字段环余十键）⑥R193 节沿留②–④承原样⑦R191 沿留②–⑤＋R190 沿留③–⑪＋E-0229「FUN_6f6d5740 目标库解析体」承原样＝新增按需＝+0xb7 未搬移字节语义（布局语义域窗）＝**R196 沿留①就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R197 节「R196 沿留①就此闭合」句核落库＝提交后收班
+
+TOTAL 9  PASS 9  FAIL 0
