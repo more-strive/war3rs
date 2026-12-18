@@ -1,0 +1,45 @@
+== AUDIO-OPENCHAIN-EV 静音带沿留两件（audio 台账轮 83·零桥 capstone 真字节）==
+  S0 subject Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（基线哈希门过）
+  -- S1a 带宿主 FUN_6f1c7fe0 体谱（E-0238 extent [0x6f1c7fe0,0x6f1c83f6) 机械复核）--
+  E8 全谱 58 目标（摘要逐条落，∩ 开跑站链/记录流/暂停恢复/时钟泵 9 体＝∅）：
+    6f029ec0 6f039860 6f039900 6f051310 6f0516f0 6f120682 6f1bb270 6f1bd9e0 6f1c1380 6f1c2ec0 6f1c3170 6f1c31a0 6f1c3330 6f1c96b0 6f1c9820 6f1c9bb0 6f1cc000 6f1cc1b0 6f1cc390 6f1cc520 6f1cc590 6f1cd100 6f1ef710 6f231d00 6f231d90 6f2322b0 6f2323c0 6f232eb0 6f268720 6f26de20 6f26de60 6f26df90 6f2b3590 6f30d720 6f30e3a0 6f30e9a0 6f30f7f0 6f339520 6f35c420 6f46a570 6f630a50 6f630a60 6f632260 6f632370 6f632390 6f6323a0 6f633a30 6f63d1d0 6f676f00 6f68b6d0 6f706140 6f76e800 6f76e960 6f76eee0 6f76f7c0 6f76f860 6f770770 6f7e38c0
+  进度回调站（FUN_6f2b3590）∈带宿主 extent 恰 8＝E-0238 xrefs 在档列表恒等；setter 站∈带恰 1（0x6f1c8026）。
+  -- S1b 开跑站触发源链（E-0231 增补跳表行＋E-0338 字节裁决·机械复核）--
+  开跑站 FUN_6f310900 E8/E9 双零（E-0338 G3 负结论复钉＋E9 新钉）＝间接承载；
+  跳表槽 [0x6f30acd0+0x6c]（frame 0x1c GameReady·frame-1 索引）块 0x6f30a428＝
+    push cb 0x6f310900＋push 类键串 0x6f987550 'CNetEventGameReady'＋call 宿主包装 0x6f2f7850
+    ＋包装体类键站 mov [ebp-0x1c],0x4009007f＝E-0231 增补跳表行逐项机械复核；
+  GameStart 发送站 0x6f2bd99c（宿主＝slot55 装载屏逐帧体 FUN_6f2bd430）三钉＝E-0338 G3 同形：
+    call 0x6f30f560（[env+0x610] 读）→mov [ebx+0x1f4],eax→mov ecx,0x4009007e→call 0x6f30eda0。
+  -- S2 FUN_6f339520 own-body/站级（e0279d 1a:progress-setter 同组重钉＋本刀新钉）--
+  own-body＝mov [0x6fb69498],ecx @0x6f339520＋ret（e0279d 1a 同组）；E8 恰三站＋E9/imm 双零＝全谱闭：
+    站一 0x6f1c5be8 ∈FUN_6f1c5bb0（begin_world 对位·ECX=0 xor 新钉——E-0231 raw 伪码
+      'FUN_6f339520(local_14)' 系 cookie 伪影）→紧邻进度 0.01 站（0x3c23d70a＝E-0238 SLICE 0.01×1）；
+    站二 0x6f1c8026 ∈FUN_6f1c7fe0 带宿主（xor ecx,ecx＝保存站前一站·注记十八④「(0)」形态坐实）；
+    站三 0x6f352a24 ∈FUN_6f352800＝CGameUI 惰性单例带（E-0167 事实④ join）：
+      call FUN_6f354fc0（CGameUI 通知）→mov ecx,1→call setter（置忙位 1）→call FUN_6f33d840
+      （音频广播门：cmp byte [0x6fb69510],0→call FUN_6f33b540·E-0129 callers 表 join）。
+  -- S2b [0x6fb69498] 域语义（本刀定谳＝UI 装载忙位）--
+  全 .text 绝对引用恰 4 站＝写 1（own-body 0x6f339522）＋读 3（cmp [..],0 门：
+    0x6f315d12/0x6f3298c2（非 0 才遍历表族 [0x6fbe5dd0/dd8]）＋0x6f3297e2 ∈FUN_6f329770
+    ＝位字差集联动回调（e0279 增补/注记既档 join））；数据节零引用；文件后备初值 1（CAT=0xffffffff 对照）。
+  ⇒ 语义＝UI 装载忙位（CGameUI 惰性带置 1＝装载期 UI 建立中；begin_world 头＋带宿主头清 0＝世界启动起点）。
+    勘正素材：e0279d_static 1a:progress-setter 注记「进度域置 0 的姊妹全局」与消费注记十八①
+    「[0x6fb69498] 进度域置 0」的「进度域」措辞——本域≠E-0238 进度值域（DAT_6fbe5378/537c），
+    独立忙位（E8 三站两清一置）；历史节原文不回改，本节为本刀勘正注记。
+  -- S3 产品对位走查（源码文本断言·钉版 HEAD 现读）--
+  产品对位（begin_world 内站一 0.01 片）：loadsrc/progress.rs SLICE_START=0.01（bits 0x3c23d70a
+  与引擎 imm32 恒等）＋phase.rs handoff 块 pump_loading_progress(SLICE_START)＝世界装配起点片；
+  带块（world_build.rs step_9：4.2–4.5＝静音带内·SilenceBandGuard::enter）＝轮 82 落码沿守；
+  触发源闭合行（world_entry.rs MISSING_INPUTS）＋FN_EVENT_PLAYING=0x6f310900（netsession.rs）在档。
+  缺席面登记（不造合成位字·注记十八③ 同纪律）：产品零 [0x6fb69498] 独立忙位承载（引擎三站
+  两清一置的世界启动忙位语义无产品对应站＝E-0238 产品链只承载进度值域）——世界装配起点片
+  pump SLICE_START 已承载进度面，忙位面缺席＝登记沿留，不补合成站。
+
+== 自检 38/38（红 0）==
+结论：①开跑站链相对带界＝带宿主 FUN_6f1c7fe0 全体（E8 58 目标∩开跑站链 9 体＝∅·E9=0·
+  保存/恢复/展开函子三钉同组复证）＋开跑站 FUN_6f310900 由记录流跳表槽 frame 0x1c 间接驱动
+  （触发源链 GameStart→GameReady→state4 PLAYING 逐字节复核·E-0231 增补/E-0338 join 零新证）
+  ⇒产品「开跑站链（5）与 4.3/4.4 不入带」的带外裁决由引擎侧结构性闭合（带宿主全谱无该链任何站）。
+  ②FUN_6f339520＝[0x6fb69498]（UI 装载忙位）单站写体：E8 恰三站 {begin_world 头(0),
+  带宿主头(0),CGameUI 惰性带尾(1)}·E9/imm 双零；产品对位＝起点片 pump SLICE_START 承载＋忙位面缺席登记。
