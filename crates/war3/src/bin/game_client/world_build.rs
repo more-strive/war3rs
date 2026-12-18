@@ -801,7 +801,10 @@ impl WorldAssemblyStepper {
         //     FUN_6f1bb270/0x6f1c802e 对位），挂载站＋相机站＋main 站带内；全出口
         //     恢复（正常块尾／Err 早退／panic 展开三路各一次＝Drop 守卫＝恢复站
         //     FUN_6f1bd9e0/0x6f1c83e0＋展开函子 0x6f8bde40 产品对位）。开跑站链
-        //     （5）与 4.3/4.4 产品诊断站相对带界未证＝不入带（块界在此闭合）。
+        //     （5）与 4.3/4.4 产品诊断站相对带界已证＝带外（E-0279 消费注记
+        //     二十①·audio 台账轮 83：带宿主 FUN_6f1c7fe0 E8 全谱 58 目标∩开跑
+        //     站链/记录流/暂停恢复/时钟泵 9 体＝∅＋E9 零＝结构性闭；块界在此
+        //     闭合）。
         {
             let _silence_band = war3::audio::category::silence_band::SilenceBandGuard::enter();
             // 4.2 英雄常量供给安装（世界启动挂载站，HEROMISC-W 2026-12-09）：挂载链
