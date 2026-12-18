@@ -1,0 +1,26 @@
+# BATTLE-CARRY12-EV 摘要（battle 台账 R549·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R548 沿留移交①③＝D1 0x6f478460 直调站宿主 own-body＋域语义名＋C6 esi 类归属直证＋广播实参机器钉
+
+== S-H1 FUN_6f47ff50 订单域能力订单发起核 own-body 全转录（2731B/768 条·e0340 增补十五①既档 callee 闭环＝FUN_6f4765f0 能力订单装载体 target 形调用·D1 站语境 [esi+0x1e8]→0x6f478460 前置门→+0x6c 句柄对→0x6f044150→0x6f1b9690 借出） ==
+  [0x6F47FF50,0x6F4809FB) 2731B/768 条·sha256 d2e9b87088737978ead952e5157e734d4f2ef8a2fe6a3955c8eff9b36381009d·rets {0x6f48006c ret 0xc/0x6f4809f8 ret 0xc}·尾 cc×5＋next 558bec·E8 4/E9 0·dword 0
+
+== S-H2 FUN_6f88dc20 AI 带 37B 孪生前置门（C1 FUN_6f651510 同槽同形 [ecx+0x1e8]→call 0x6f478460·双支 mov eax,1 恒 1 返回＋非零臂 inc [0x6fbf185c] 计数副作用·dword 恰 1 @0x6f89138a imm 场＝指针注册形非死码） ==
+  [0x6F88DC20,0x6F88DC45) 37B/11 条·sha256 771161842e0a964d880d6d42e63e0014518bca5a59e3bcecb795f9b446a95935·rets {0x6f88dc3e ret/0x6f88dc44 ret}·尾 cc×11＋next 558bec·E8 0/E9 0·dword 1
+
+== S-C6 FUN_6f677900 邻接反击广播体零漂移复钉（91B/36 条·esi=0x6f044150 返回值＝CAbility 族订单记录·[esi]vt+0x100 广播 (arg1,arg2)=(ebx,edi) 原样透传·{+0x24,+0x28} 对偶链推进） ==
+  [0x6F677900,0x6F67795B) 91B/36 条·sha256 e441daadd1461d6b7749dc52cdb6221381c13e7d52baf71d8bd4bae51e17a6bd·rets {0x6f677958 ret 8}·尾 cc×5＋next 568bf1·E8 9/E9 0·dword 0
+
+== X-D1 域语义名定谳 ==
+  0x6f478460＝CAbility 订单记录前置布尔门（this=[unit+0x1e8] 槽解出物·C1 尾跳/H1 显门/H2 孪生计数门三通道同槽域·dword 0＝非虚槽）
+  门形＝[rec+0x3c]>0（同计数门·e0278:1518 定谳① join）∧ [rec+0x20]&0x180000（+0x20 旗字＝6f6608c0 写站 or [esi+0x20],2 同域＋e0340 0x6f47 带 +0x20 位测族 join·bit19|bit20 语义名沿留）
+  H1＝FUN_6f47ff50 订单域能力订单发起核 2731B/768 条（caller 4 站 3 宿主·e0340 增补十五① 6f47ff50(target,0,0) 形机器对合）·H2＝FUN_6f88dc20 37B 孪生门（恒 1 返回＋inc [0x6fbf185c]·dword 1 @0x6f89138a imm 场）
+
+== X-C6 esi 类归属直证＋slot64 勘正 ==
+  esi＝0x6f044150 返回值＝[agent+0x54] 订单记录＝CAbility 族实例（6f6608c0 定谳①同形 join＋RTTI vt 0x6fa34fd8 .?AVCAbilityMove@@ 既档）
+  CAbility 族 vt slot64（+0x100）实读 0x6f40ee20（CAbilityMove 0x6fa34fd8＋CAbility 基类 0x6f9957ec e0258 既档双读数 join）≠CUnit slot64 0x6f6515f0（全节 dword 恰 1＝唯一 vt 归属 .?AVCUnit@@·COL 0x6fac2c58/TD 0x6fbadc1c 实读）
+  ＝R546/R547『C6 slot64 语义按 CUnit 表既档 join』读法勘正候选成立（槽偏移 +0x100 同值跨类·非同函数·历史节原文不回改·本节正引）
+  广播实参机器钉＝push edi/push ebx→call [eax+0x100]：(arg1,arg2)=(ebx,edi)=C6.(arg1,arg2) 原样透传（9 caller 实参各异·0xd000f 订单键通知形两站 0x6f8ad6e0 C5 族既档 callee caller 语境新钉）
+
+== 验证 ==
+  checks=92 pass=92 fail=0
