@@ -190,6 +190,8 @@ fn hud_first_frame_offscreen_render() {
     // vt+0xd0 隐藏 ⇒ 首帧零 quad；显式显示输入后驱动面板发射结构（像素面验收
     // 的被测发射=显式显示态；产品路径零调用点）。
     let (base_list, base_stats) = rt.first_frame();
+    let reads_after_first = rt.texture_verify_reads();
+    assert!(reads_after_first > 0, "首次首帧应执行纹理在场核验");
     assert_eq!(base_stats.ctor_hidden, vec!["CinematicPanel"]);
     assert_eq!(
         base_stats.quads, 12,
@@ -198,6 +200,11 @@ fn hud_first_frame_offscreen_render() {
     assert_eq!(base_list.textures.len(), 7, "首帧纹理表=控制台 7 键");
     rt.apply_cinematic_visibility(true);
     let (list, stats) = rt.first_frame();
+    assert_eq!(
+        rt.texture_verify_reads(),
+        reads_after_first,
+        "重复首帧应复用纹理在场核验缓存（不再读档）"
+    );
     assert_eq!(
         stats.emission,
         vec![

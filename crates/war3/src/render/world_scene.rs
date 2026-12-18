@@ -681,6 +681,19 @@ impl WorldScene {
         })
     }
 
+    /// 单实例的可绘制模型下标（与 [`Self::draw_instances`] 同过滤；按实体定位实例的
+    /// 姿态步进用，避免每帧扫描全部实例做哈希查找）。
+    pub fn drawable_model_at(&self, instance: usize) -> Option<usize> {
+        let inst = self.instances.get(instance)?;
+        if !inst.visible {
+            return None;
+        }
+        let &m = inst.model.as_ref()?;
+        self.models[m].face.as_ref()?;
+        inst.transform.as_ref()?;
+        Some(m)
+    }
+
     /// 实体→场景实例下标（不在集＝`None`）。
     pub fn instance_of(&self, entity: EntityId) -> Option<usize> {
         self.instance_index.get(&entity).copied()

@@ -1,0 +1,132 @@
+# 进入对局后帧率过低的分析
+
+## 结论摘要
+
+本机 `dist/game-client/game_client.exe`（release，800×600，DotA v6.83d）实测进入对局窗口后约 **20～29 FPS**（帧间隔中位 35～50 ms，60 Hz 的 16.7 ms 预算被超出 2～3 倍）。逐帧分段计时与两项省略实验表明，瓶颈在**渲染线程的 CPU 逐帧固定工作**，不是左下角 FPS 计数换算、不是 `present`/取交换链本身，也不是世界 tick 未推进：
+
+| 优先级 | 逐帧开销 | 实测单帧 CPU 中位 | 占单帧比例 | 直接原因 |
+|---|---|---:|---:|---|
+| 1 | HUD 首帧面 `first_frame_with_controls` | **15～22 ms** | ~45% | 每帧重新用 `Archive::read_file` 核验 9 张 HUD 纹理，读取并解压 2,727,638 字节后丢弃；`HudTextureCache` 的复用发生在核验之后 |
+| 2 | `render_frame` 编码与提交 | **11～17 ms** | ~34% | 世界模型逐实例发射（清单 5,053 条、按部件×实例单次 `draw_indexed`）、每帧全部渲染器重跑 `render_animated`、5,053 段实例 uniform 重写；地形 2,919 个发射项全量 `draw_all`、水体全槽扫描；入口无视域裁剪 |
+| 3 | 逐实例姿态层 `UnitPoseLayer::step` | **3.8～5.7 ms** | ~11% | 每帧仍遍历全部 4,932 个可绘实例并逐实体哈希查找；实测活跃脚本单位 122（121 个产生姿态），`pose_refs` 又为 5,053 条绘制项建全表（无姿态时也非空，使渲染走 `render_frame_posed` 分支） |
+| 4 | 粒子步进与上传 | **1.4～2.0 ms** | ~4% | 191 个 PRE2 宿主每帧 `step_all_from_clock` + `upload_particles` |
+| 5 | 场景快照 | **1.1～1.6 ms** | ~3% | 每帧 `world_state()` 快照与 `update_script_units` |
+
+仅第 1 项（HUD 纹理核验）就接近 45% 帧预算之外的全部时间；第 1+2+3 项合计约 31～44 ms，已单独超过 60 FPS 预算。以下为复现、分段计时、代码根因、原版对照、已实施修复与验证边界。
+
+本次已按优先级实施三项修复（未做修复后 release 帧率复测，见文末验证边界）：① HUD 纹理在场核验按路径缓存（`HudRuntime::texture_presence`）；② 世界模型无姿态实例改走每部件一次 `draw_indexed(instanced)` 的实例化管线，地形发射段去重冗余状态绑定；③ 姿态步进只遍历活跃脚本单位、空集短路、无姿态时 `pose_refs` 返回空表。后续项（世界/地形视域裁剪、蒙皮缓存、粒子与快照）仍在待办。
+
+## 复现基线
+
+在本机使用 `dist/game-client/game_client.exe` 的 release 包直进 DotA v6.83d。800×600 客户区的一轮在 18 秒世界窗口预算内累计呈现 395 帧，约 **21.9 FPS**，平均约 **45.6 ms/帧**。这轮 `game_ticks=0`、`game_ticks_pumped=0`，低帧率在世界 tick 未推进时已经出现。对于 60 Hz 显示器，60 FPS 的帧间隔预算是 16.7 ms。
+
+| 发布包运行 | 客户区实测 | 呈现计数 | 按 18 秒预算折算 | 稳态 10 秒内进程 CPU 用量 |
+|---|---:|---:|---:|---:|
+| 小窗口 A | 826×626 | 233 | 12.9 FPS | 0.63 核 |
+| 大窗口 | 2586×1466 | 200 | 11.1 FPS | 0.38 核 |
+| 小窗口 B | 800×600 | 395 | 21.9 FPS | 0.92 核 |
+
+三轮均走 Intel Arc 130T 硬件适配器和 Vulkan，驱动 101.8991，显示器 60 Hz，均按预算退出且世界 tick 为 0。两轮小窗之间已有明显波动（12.9 vs 21.9 FPS），且前两轮在初始客户区尚为 0×0 时请求调整尺寸，表中的尺寸为 4 秒后的实测值。这个对照表明小窗口也会掉帧。分辨率本身的影响量仍需以固定尺寸、重复采样确认。`--ms` 从世界窗口 GPU 配置完成后起算，包含首帧准备，实际退场发生在越过预算的呈现之后。表中是近似整段吞吐。`SUMMARY elapsed_ms` 从程序入口起算，包含地图装载，直接用作稳态分母会低估 FPS。进程 CPU 用量是多线程 CPU 时间差除以墙钟时间，1.0 核代表一颗逻辑核的容量。
+
+包清单标注 `source-commit=388b8488723c4bc4e5db32ca2a2c6b58b8446e0d`，`build-profile=release`，特性 `render, fontraster, win32`。可执行文件 SHA-256 `0be129f726bf47b4e0bc37474c8fb173458c575ae654eb6f47d9ea190a04e4af` 与清单一致。测试机器 CPU 为 Intel Core Ultra 5 225H，地图 SHA-256 `f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c`。用户报障时的包、地图、窗口尺寸和菜单进入路径尚未逐项确认，本次复现对应上述本机直进场景。
+
+```powershell
+& .\dist\game-client\game_client.exe --datadir .\testdata\WarcraftIIIFrozenThrone `
+  --map '.\testdata\DotA v6.83d.w3x' --window --ms 18000 --prefs-store memory
+```
+
+## 逐帧分段实测（profiling 构建）
+
+为定位单帧耗时分布，另用同一提交 `388b8488` 的 `git archive` 源码构建了只加时间戳的 profiling 可执行文件（仍为 `-C opt-level=3`，不改变产品代码，`windowed.rs::frame` 入口至各阶段末尾插入 14 个 `Instant::now()` 差值）。运行参数同上，`--ms 12000` 或 `18000`，客户区 800×600；统计取 `ts_ms >= 7000` 的稳态帧，中位数如下（单位 ms）。两次同构建基线（`detail` / `detail2`）间隔中位分别为 50.0 / 35.0 ms，显示本机存在明显运行间波动，下面给范围内结论：
+
+| 阶段（对应 `windowed.rs::frame` 内一段） | 基线 1 中位 | 基线 2 中位 | 占总阶段耗时 |
+|---|---:|---:|---:|
+| 取交换链图像 `acquire` | 0.03 | 0.02 | ~0% |
+| 输入与帧驱动 `driver` | 0.07 | 0.06 | ~0% |
+| 场景快照 `snapshot_scene` | 1.51 | 1.15 | ~3% |
+| HUD 域投影（前/后合计） | 0.03 | 0.02 | ~0% |
+| **HUD 首帧面与控件 `hud_first_frame`** | **21.64** | **15.32** | **~45%** |
+| HUD 字形与缓存 `hud_glyphs_and_cache` | 0.07 | 0.05 | ~0% |
+| 相机 / HUD GPU 维护 `camera_hud_gpu` | 0.04 | 0.03 | ~0% |
+| 场景与 GPU 准备 `scene_and_gpu_prep` | 0.45 | 0.30 | ~1% |
+| 粒子步进与上传 `particle_step_upload` | 1.74 | 1.36 | ~4% |
+| **逐实例姿态 `pose`** | **4.99** | **3.75** | **~11%** |
+| 水体动画 / 姿态引用 / 相机矩阵 `water_bind_prep` | 0.13 | 0.10 | ~0% |
+| **渲染编码与提交 `encode_submit`**（`render_frame*` 整段） | **16.70** | **11.39** | **~34%** |
+| `present` 提交交换链 | 0.09 | 0.05 | ~0% |
+| 阶段合计 | 48.3 | 33.6 | |
+| 实际帧间隔中位 | 50.0 | 35.0 | 20.0 / 28.6 FPS |
+
+说明：`encode_submit` 覆盖 `frame3d.render_frame(_posed)` 的编码与 `queue.submit`，可能包含 GPU 队列/驱动背压等待；`present` 本身仅 0.05～0.09 ms，不能据此排除 GPU 压力。profiling 原始日志与脚本已入仓于 [`evidence/profiling/ingame-fps-analysis/`](../evidence/profiling/ingame-fps-analysis/)（本机工作件仍在 `.local/ingame-fps-analysis/`）。
+
+补充：`profile-posecheck` 轮在姿态步进处追加了一次 `POSE-PROFILE` 打印，实测 `units=122 posed=121 unposed=4932 attached=0 applied=0 deferred=0 dropped=0 anim_len=121 live_events=161`。即进入对局画面后并非“没有脚本单位”，而是 122 个单位里 121 个实际产姿态，但 `step` 仍按 4,932 条可绘实例扫描。早期输出中的 `SCENE-ENTITIES script_units=0` 只反映更早的初始化时点，不能代表稳态对局帧。
+
+### 省略实验与对局态对照
+
+在同一 profiling 构建上用环境变量跳过单项路径（仅用于归因，非产品分支），`--ms 12000`，同样取稳态中位：
+
+| 运行 | 帧间隔中位 / FPS | `hud_first_frame` | `encode_submit` | `pose` |
+|---|---:|---:|---:|---:|
+| 基线 1 (`detail`) | 50.0 ms / 20.0 | 21.64 | 16.70 | 4.99 |
+| 基线 2 (`detail2`) | 35.0 ms / 28.6 | 15.32 | 11.39 | 3.75 |
+| 跳过地形层（`TerrainLayer::None`） | 39.0 ms / 25.6 | 17.96 | **10.01** | 4.12 |
+| 跳过世界模型层（`world_models=None`） | 29.0 ms / 34.5 | 15.23 | **3.38** | 3.95 |
+| 跳过姿态层 `layer.step` | 31.0 ms / 32.3 | 15.23 | 10.98 | **0.00** |
+| 同时跳过世界模型与姿态 | 30.0 ms / 33.3 | 19.05 | **4.24** | **0.00** |
+| 对局门打开（18 s，`game_ticks=2157`） | 50.0 ms（p90 91 ms）/ 15.9 | 21.76 | 17.33 | 5.72 |
+| 对局门关闭（18 s） | 47.0 ms / 21.3 | 19.75 | 16.01 | 5.25 |
+
+可读出的结论：
+
+- 即使把世界模型和姿态层整体去掉（末行），帧间隔仍约 30 ms，其中 `hud_first_frame` 19 ms 左右独占大半；HUD 纹理核验是单项最大且独立的固定成本。
+- 跳过世界模型使 `encode_submit` 从 11.4～16.7 ms 降到 3.4～4.2 ms，即世界模型编码本身约 **8～13 ms**；跳过地形使 `encode_submit` 在该轮降 6.7 ms（16.70→10.01），地形/水体编码合计数毫秒。两项存在 GPU 背压叠加，不能简单相加，但世界模型路径明显更大。
+- 跳过 `layer.step` 使 `pose` 从 3.8～5.7 ms 归零；同时该轮 `encode_submit` 也降到 10.98 ms，说明姿态步与后续编码共享缓存/内存压力，或彼时 GPU 背压较低；姿态步本身的直接成本按阶段计时为 ~4～6 ms。
+- `GATE-OPENED state=GAME_STATE_PLAYING` 的对照轮（注入开局门，仅作对局态估算，不是产品行为）中位帧间隔 50 ms，**p90 达到 91 ms**，整段 19.8 s 仅 315 帧（15.9 FPS）；比门关轮多出的开销主要在 `pose`（+0.5 ms）、`encode_submit`（+1.3 ms）、`hud_first_frame`（+2.0 ms）与 `particle_step_upload`（+0.2 ms），且帧时间抖动放大。这解释了用户体感「进入对局后只有 20 几 FPS」并伴随卡顿。
+
+## FPS 的读数与单帧链路
+
+左下角读数来自 `PresentedFps`，在 `queue.present` 返回后累计一帧，每隔至少一秒用新增呈现数除以实际经过时间。它反映应用向表面提交呈现的频率，显示器完成扫描输出的帧数需另行观测。E-0333 的资源栏 FPS/mem 站与左下角使用各自的数据源，本路径对资源栏传 `fps_source: None`。因此无需用原版计数槽的 `/100` 换算来解释本次 20 多 FPS。 [对局呈现计数](../crates/war3/src/bin/game_client/windowed.rs#L1045) · [采样实现](../crates/war3/src/render/present.rs#L22) · [E-0333](evidence/e0333.md) · [E-0313](evidence/e0313.md)
+
+世界窗口在 `RedrawRequested` 内串行完成取交换链图像、输入及帧驱动、场景快照、HUD、场景模型与粒子准备、渲染命令编码及提交、呈现，再请求下一次重绘（[对局帧入口](../crates/war3/src/bin/game_client/windowed.rs#L407) · [Redraw 事件](../crates/war3/src/bin/game_client/windowed.rs#L1195)）。这里用墙钟给帧驱动供时，窗口没有显式等待固定 25 ms 的渲染节拍；事件循环为 `ControlFlow::Poll`（[事件循环](../crates/war3/src/bin/game_client/phase.rs#L332)）。`WindowGfx` 优先选择 FIFO，配置的最大帧延迟为 2（[交换链取帧](../crates/war3/src/render/window_gfx.rs#L131) · [呈现参数](../crates/war3/src/render/params.rs#L126)）。分段实测中阶段合计与实际帧间隔只差 ~1～2 ms，说明帧率主要由 CPU 阶段串行耗时决定；但在大窗口等高分辨率下进程 CPU 用量降到 0.38 核、FPS 降到 11.1，表明分辨率升高后 GPU/呈现侧也可能成为主导，需要用 GPU 时间戳或固定尺寸重复实验进一步拆分。
+
+## 已确认的逐帧开销来源
+
+| 路径 | 当前实现与实测 | 代码入口 / 证据 | 后续对照方向 |
+|---|---|---|---|
+| **HUD 纹理每帧核验** | 每帧在 `first_frame_with_controls` 内对 `list.textures` 9 个路径逐个走覆盖链 `Archive::read_file`，命中即读出整个文件（压缩条目解压），读出字节丢弃；实测每帧 9 命中、2,727,638 字节，单独循环计时 15～23 ms，与 `hud_first_frame` 中位 15～22 ms 吻合。后续 `HudTextureCache` 只按表恒等复用已解码纹理，不能跳过前面的核验。 | [核验循环](../crates/war3/src/game_hud/first_frame.rs#L211) · [MPQ 读档](../crates/war3/src/mpq/mod.rs#L264) · [纹理缓存](../crates/war3/src/bin/game_client/frame_run.rs#L23) | **已修复**：`HudRuntime` 绑定期只读的 `archives`/`skins` 之上新增 `texture_presence: HashMap<String, TexturePresence>`（`Direct`/`Resolved(path)`/`Missing`），首次碰到路径时走一次原核验/皮肤回落链并记录结论，后续同路径只查缓存；`skins_resolved`/`missing_textures` 语义不变。预计回收 15～22 ms/帧。 |
+| **世界模型逐帧发射** | 开局装配 5,198 实例、4,932 可绘、110 个模型；profiling 帧记录绘制清单 5,053 条（`world_model_instances`）。每帧 `refresh_draws` 重建清单；编码内对全部渲染器调用 `render_animated(t)`（110 个模型每帧 CPU 蒙皮重写），写入 5,053 段×112B 实例 uniform，随后按部件×逐实例 `set_bind_group` + `draw_indexed(seg..seg+1)` 单次发射。`WorldScene::draw_instances` 只过滤显隐/模型/放置，无相机视域筛选。省略世界模型后 `encode_submit` 由 11.4～16.7 降到 3.4～4.2 ms。 | [世界实例枚举](../crates/war3/src/render/world_scene.rs#L672) · [清单刷新](../crates/war3/src/render/world_scene/gpu.rs#L159) · [动画调用](../crates/war3/src/render/frame3d/encode.rs#L347) · [uniform 写入](../crates/war3/src/render/model3d/draw.rs#L157) · [逐实例发射](../crates/war3/src/render/model3d/draw.rs#L318) | **已修复发射部分**：新增 `vs_instanced` 入口与 `instanced_pipelines`，实例缓冲同时作 `VERTEX` 顶点流（槽 1，步进 256B；槽位 3–6 取每实例 MVP 的 4 个 `vec4f`）；无姿态实例按渲染器/部件一次 `draw_indexed(range, 0, 0..count)`，有姿态实例仍走原动态偏移单实例路径与 `render_frame_posed`，绘制顺序与两相深度语义不变。仍待办：相机视域裁剪、未动画模型蒙皮缓存、只写可见实例 uniform。 |
+| **地形与水体全量发射** | 地图载入 1,024 地形块、2,919 地形发射项、120 水块。`TerrainLayer::Geoset` 每帧 `draw_all` 遍历全部 2,919 项，每项 `set_pipeline` + 两次 `set_bind_group` + 顶点/索引切片 + `draw_indexed`；水体逐槽扫描有索引即提交。写相机矩阵不缩小发射范围。跳过地形轮 `encode_submit` 降 6.7 ms（16.70→10.01）。 | [地形发射](../crates/war3/src/render/terrain_geoset_gpu.rs#L565) · [水体发射](../crates/war3/src/render/terrain_water_gpu.rs#L538) · [合帧调用](../crates/war3/src/render/frame3d/encode.rs#L320) | **已做状态去重**：`draw_range` 的视图绑定组每段只绑一次，管线/纹理绑定仅在变化时重设，发射序、切片与 `draw_indexed` 次数原样。仍待办：按相机/可见块列表裁剪（原版 `ctx+0x110/0x114` 可见块链 E-0268/E-0300），先测实际可见发射数与 GPU 时间。 |
+| **逐实例姿态层** | `UnitPoseLayer::step` 每帧遍历全部 `scene.draw_instances()`（4,932 条）并做 `handle_of` 哈希查找，随后 `poses.retain`；`pose_refs` 再为 5,053 条绘制项生成表，无姿态时也非空，使调用走 `render_frame_posed`。实测 `pose` 3.75～5.72 ms；追加打印确认稳态有 122 脚本单位、121 个姿态实例。 | [姿态步进](../crates/war3/src/render/world_scene/pose.rs#L112) · [姿态引用](../crates/war3/src/render/world_scene/pose.rs#L198) | **已修复**：`step` 直接遍历本帧 `face.units` 并经 `WorldScene::instance_of` + 新增 `drawable_model_at(inst)` 定位可绘实例（去重实体），不再扫描 4,932 条可绘清单；`face.units` 为空时零扫描短路；`pose_refs` 在 `poses` 为空时直接返回空表，调用方走普通 `render_frame`。 |
+| **粒子步进与上传** | 开局 191 个 PRE2 宿主，每帧 `step_all_from_clock` + `upload_particles`；实测 1.4～2.0 ms（p90 最高 3.5 ms）。 | [粒子步进与上传](../crates/war3/src/bin/game_client/windowed.rs#L921) | **未改**：记录活跃宿主/批数，按需步进与上传；低负载时可考虑隔帧上传，需与原版粒子时序证据对拍。 |
+| **场景快照** | 每帧 `world_state()` 拷出快照并 `update_script_units`；实测 1.1～1.6 ms。 | `windowed.rs` 场景快照段 | **未改**：记录脚本单位数与快照拷贝字节，变化时增量更新。 |
+
+## 原版为何不明显，以及是否“取证没取到”
+
+结论分两类：一类是**原版机制早已取证，但重建端没有把周边缓存/可见性筛选接上**；另一类是**性能预算本身不是静态 RE 的取证对象**，重建端新增的宿主层循环（姿态、粒子、快照）在证据里没有逐帧成本信息，需要运行期 profiling 才能发现。
+
+1. **HUD 纹理每帧重读不是原版行为，且原版机制有取证。** E-0223 记录原版 `FUN_6f197450(flags,0,1)` 为 HTEXTURE 注册入口：先 `FUN_6f194270` 查缓存，未中才按类型装载（`FUN_6f193d20`/`FUN_6f193b30`）并经 `FUN_6f194830` 插缓存，全败才用 `FUN_6f1974f0(0xFF00FF00)` 洋红兜底。也就是说原版对已注册纹理是**一次装载、按名取用**，没有每帧把整张 BLP 再解压一遍的行为。重建端 `first_frame_with_controls` 每次调用都先用 `Archive::read_file` 重新“核验在场”再让 `HudTextureCache` 复用，属于实现层把“核验”和“取用”绑在首帧调用上；静态证据已经给了缓存语义，只是消费实现没按这个语义缓存核验结果。
+2. **地形/水体全量发射忽略了原版可见块列表，该列表也有取证。** E-0268/E-0300 记录原版每帧由 `FUN_6f721b70` 重建 `ctx+0x114` 可见块指针表（计数在 `ctx+0x110`），`FUN_6f7370a0`、`FUN_6f737110`、`FUN_6f737500`、`FUN_6f737960` 等地面/悬崖/水体 pass 都按可见块表迭代；E-0300 还记录了可见性剔除读取块 AABB、水体提交读取包围球（`FUN_6f726430`/`FUN_6f726500`）。重建端 `TerrainLayer::Geoset` 目前对全部 2,919 个发射项 `draw_all`，尚未实现这一层筛选；已做的只是状态绑定去重，视域裁剪仍未落地。
+3. **世界模型逐实例发射与逐实例姿态是重建端消费形，取证覆盖的是语义/顺序，不是逐帧成本。** E-0326/E-0332 钉的是 PRE2 宿主、姿态缓冲与两相深度/实例段顺序等行为语义，说明重建端“按实体驱动、逐实例绑定发射”必须保持同样的绘制顺序；但静态 RE 证据没有、也不适合给出 5,053 条实例在每帧 CPU 侧要多少次 `set_bind_group`/`draw_indexed`、多少字节 uniform 重写。重建端选择了最直白的逐实例路径，于是产生了 11～17 ms 的编码/提交成本（省略世界模型后降到 3.4～4.2 ms），这部分是**实现形态成本**，不能归为“原版也这样但没取证到”。本次用实例化管线替代无姿态实例的逐实例发射，同时保留有姿态实例的原路径与顺序。
+4. **姿态/粒子/快照的宿主循环是重建端新增代码。** `UnitPoseLayer::step`、PRE2 粒子步进上传、每帧 `world_state()` 快照在既有原版证据中对应的是动画链与宿主生命周期语义（E-0332/E-0326 等），并不存在“原版每帧遍历 4,932 条可绘实例”的事实。因此这类开销属于重建端宿主实现，只能靠 profiling 发现，不能用“原版没这么慢”直接推出实现细节；本次修复也是重建端内部等价优化（单位集合定位实例、空集短路、空姿态表走普通入口），不改变任何已钉原版行为。
+5. **原版本机没有实测对照。** 本机禁止启动/附加原版 `War3.exe`，所以“原版不会出现这些问题”依据的是上述静态证据与原版注册表/可见块机制，不是原版帧率实测；也没有做原版与重建端同机帧率对拍。若后续需要原版量化基线，应在允许的取证环境中另行采集，不能伪造。
+
+## 已实施的修复（2026-12-18）
+
+1. **P0 HUD 纹理在场核验缓存**（`game_hud.rs` / `game_hud/bind.rs` / `game_hud/first_frame.rs`）。`HudRuntime` 增加 `texture_presence: HashMap<String, TexturePresence>` 与诊断计数 `texture_verify_reads`。`first_frame_with_controls` 对每条纹理路径先查缓存，未命中才执行一次原逻辑：覆盖序四档直查 → `skins` 解析（含 `.blp` 裸名重试与值侧变体补全）→ 在档变体验证；结果记为 `Direct`/`Resolved(candidate)`/`Missing`，后续帧直接复用，`skins_resolved`/`missing_textures` 与重映射表内容不变。归档与 `war3skins` 域在 `bind` 后只读，故缓存结论在运行期稳定；新增路径（如显示 `CinematicPanel` 带来的 4 条）仍各自核验一次。预计回收 15～22 ms/帧。
+2. **P0/P1 世界模型实例化发射 + 地形状态去重**（`render/model3d.rs` / `pipeline.rs` / `draw.rs` / `render/terrain_geoset_gpu.rs`）。世界模型新增 `vs_instanced` 顶点入口与 `instanced_pipelines`：实例 uniform 缓冲增加 `VERTEX` 用法，槽 1 以 `step_mode: Instance`、步长 256B 提供每实例 MVP（`@location(3..6)` 四个 `vec4f`）；无姿态实例在 `emit_instances` 中按部件一次 `draw_indexed(range, 0, 0..count)`，有姿态实例保持原 `render_frame_posed` 逐实例动态偏移路径，菜单模型路径不变。地形 `draw_range` 将视图绑定组提到段首一次性绑定，管线/纹理绑定仅在变化时重设，绘制顺序与每发射参数不变。仍保留原绘制序与两相深度交互约束。
+3. **P1 姿态层活跃集遍历与空集短路**（`render/world_scene/pose.rs` / `world_scene.rs`）。`UnitPoseLayer::step` 以本帧 `face.units` 为入口，通过 `instance_of` 与新增 `WorldScene::drawable_model_at`（与 `draw_instances` 同过滤）定位可绘实例并去重，不再扫描 4,932 条可绘实例；无脚本单位时跳过扫描并用新帧号清空陈旧姿态缓冲。`pose_refs` 在 `poses` 为空时返回空 `Vec`，调用方（windowed/headless 均按 `poses.is_empty()` 选择）走普通 `render_frame`；有姿态时仍生成与绘制清单平行同序的表。
+
+### 尚未实施 / 沿留
+
+- **世界与地形视域裁剪**：原版可见块列表证据在 E-0268/E-0300，但需要把重建端发射项与块 AABB/相机视锥正确对应，并补足绘制序/像素回归；本次未贸然加入，仍按 P1 待办。
+- **世界模型动画与 uniform 写入**：`render_animated(t)` 对全部渲染器每帧重跑、5,053 段实例 uniform 重写仍在；可缓存未动画模型蒙皮或只写在视实例，但需先确认 E-0332/E-0326 的动画时序与两相语义。
+- **水体逐槽发射**：仅 120 槽，本次未改（且保留槽序）。
+- **粒子步进/上传与场景快照**：未改，按 P2 待办。
+- **修复后 release 帧率复测**：本次仅完成定向回归与编译检查，未重建/运行 release 包做修复后 profiling，因此不给“修复后 FPS 数值”的声称；下个采集窗口可按 `evidence/profiling/ingame-fps-analysis/` 同法复测。
+
+## 证据与验证范围
+
+- 原版 `War3.exe` 与 `Game.dll` 在本机静态验 SHA-256，分别为 `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`、`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`，和项目基准一致。`War3Patch.mpq` 哈希 `873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f`，资源覆盖按 `War3Patch → War3XLocal → War3X → War3` 查找。 [基准与覆盖顺序](EVIDENCE.md) · [E-0130](evidence/e0130.md)
+- 原版相关证据复用 E-0012 的 `FUN_6f0f0cc0` 呈现、E-0313 的 `FUN_6f0e65a0`/`FUN_6f0e5b40` 统计链和 E-0333 HUD-EV5 §D。E-0268 / E-0300 记录 `FUN_6f721b70` 逐帧收集的 `ctx+0x114` 可见块列表，以及 `FUN_6f7376e0` / `FUN_6f737960` 的视域消费与块 AABB/包围球读点。E-0183 / E-0223 记录源侧皮肤路径解析与 `FUN_6f197450` 纹理注册缓存（`FUN_6f194270` 查→`FUN_6f194830` 插→`FUN_6f1974f0` 洋红兜底）。 [呈现伪码](../evidence/summaries/e0012-devicechain-pseudo.txt) · [帧统计摘要](../evidence/summaries/e0313s-splatstrip-ev6-static.txt) · [HUD FPS 真字节向量](../evidence/summaries/e0333f-hud-ev5-emu.txt) · [E-0268](evidence/e0268.md) · [E-0300](evidence/e0300.md) · [E-0183 资源摘要](../evidence/summaries/e0183-fdfclosure-mech.txt) · [E-0223](evidence/e0223.md)
+- 逐帧分段数据来自本机 profiling 构建（同一提交 `388b8488` 的源码副本 + 时间戳），原始日志与脚本入仓于 [`evidence/profiling/ingame-fps-analysis/`](../evidence/profiling/ingame-fps-analysis/)（本机工作件仍在 `.local/ingame-fps-analysis/`，不入仓）。运行对象为重建端 `game_client`；未投新 REA job，未运行原版 `War3.exe`，未做原版帧率对拍、GPU 时间戳或帧捕获。省略实验只用于归因，不代表产品行为。
+- 本次修复验证（多窗口令下只跑定向面）：`cargo check -p war3` 在隔离 worktree 通过（零错误）；定向套件 `game_hud_render_e0209`（2/2，新增 `texture_verify_reads` 缓存断言）、`world_scene_e0249`（5/5，含 `gpu_world_models_frame_oracle`）、`battle_unit_anim_integrate_e0332`（12/12，含 `c8` 两段实例序与 `c9_pose_layer_follows_scene_units`）、`render_frame3d`（13/13）、`menu_shading_e0304`（10/10）、`world_pre2_host_e0326`（8/8）、`render_terrain_water_e0300`（11/11）、`render_terrain_geoset_e0300`（5/6：`frame3d_geoset_layer_composite_and_overlay_order` 覆盖层像素断言失败，已用还原基线 `terrain_geoset_gpu.rs` 复现同一失败，属既有失败非本次改动引入）。全量未跑（多窗口令）。

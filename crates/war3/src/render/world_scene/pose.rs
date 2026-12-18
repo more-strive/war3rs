@@ -136,12 +136,40 @@ impl UnitPoseLayer {
         }
         self.frame += 1;
         let frame = self.frame;
+        let drawable = scene.draws().count();
         let mut posed = 0usize;
-        let mut unposed = 0usize;
-        for (i, model, _) in scene.draw_instances() {
-            let entity = scene.instances()[i].entity;
+        if handle_of.is_empty() {
+            // 无脚本单位：无任何实例可带姿态（原实现仍遍历全部可绘制实例做哈希
+            // 查找，白耗每帧固定成本）。新帧号使 retain 清空陈旧姿态缓冲。
+            self.poses.retain(|_, pb| pb.frame == frame);
+            return PoseStep {
+                attached: after.attached - before.attached,
+                detached: after.detached - before.detached,
+                applied: after.applied - before.applied,
+                deferred: after.deferred - before.deferred,
+                dropped: after.dropped - before.dropped,
+                posed: 0,
+                unposed: drawable,
+            };
+        }
+        // 只按活跃脚本单位定位其场景实例（实体→实例下标 O(1)），不再扫描全部
+        // 可绘制实例；同实体/同实例只计一次（与按绘制清单逐实例计数等价）。
+        let mut seen: std::collections::HashSet<usize> =
+            std::collections::HashSet::with_capacity(handle_of.len());
+        for u in &face.units {
+            let Some(inst) = scene.instance_of(u.entity) else {
+                continue;
+            };
+            let Some(model) = scene.drawable_model_at(inst) else {
+                continue;
+            };
+            if !seen.insert(inst) {
+                continue;
+            }
+            let Some(&handle) = handle_of.get(&u.entity) else {
+                continue;
+            };
             let posed_here = (|| -> Option<usize> {
-                let handle = *handle_of.get(&entity)?;
                 let input = self.anim.get(handle)?.anim.render_sample_input()?;
                 let renderer = gpu.renderer_of_model(model)?;
                 let ctx = SeqTime {
@@ -151,7 +179,7 @@ impl UnitPoseLayer {
                     global_times: input.global_times,
                 };
                 let bytes = gpu.renderers.get(renderer)?.pose_vertex_bytes(&ctx)?;
-                match self.poses.get_mut(&entity) {
+                match self.poses.get_mut(&u.entity) {
                     Some(pb) if pb.reference.renderer == renderer && pb.capacity >= bytes.len() => {
                         self.queue.write_buffer(&pb.reference.buffer, 0, &bytes);
                         pb.frame = frame;
@@ -165,7 +193,7 @@ impl UnitPoseLayer {
                         });
                         self.queue.write_buffer(&buffer, 0, &bytes);
                         self.poses.insert(
-                            entity,
+                            u.entity,
                             PoseBuffer {
                                 reference: PoseRef { renderer, buffer },
                                 capacity: bytes.len().max(256),
@@ -176,11 +204,11 @@ impl UnitPoseLayer {
                 }
                 Some(renderer)
             })();
-            match posed_here {
-                Some(_) => posed += 1,
-                None => unposed += 1,
+            if posed_here.is_some() {
+                posed += 1;
             }
         }
+        let unposed = drawable.saturating_sub(posed);
         self.poses.retain(|_, pb| pb.frame == frame);
         PoseStep {
             attached: after.attached - before.attached,
@@ -196,6 +224,9 @@ impl UnitPoseLayer {
     /// 与绘制清单平行同序的姿态引用表（`WorldScene::draw_instances` 序——即
     /// `WorldModelsGpu::refresh_draws` 产物序；须在清单刷新之后、场景再变动之前调用）。
     pub fn pose_refs(&self, gpu: &WorldModelsGpu, scene: &WorldScene) -> Vec<Option<PoseRef>> {
+        if self.poses.is_empty() {
+            return Vec::new();
+        }
         scene
             .draw_instances()
             .map(|(i, model, _)| {

@@ -351,6 +351,26 @@ pub struct HudRuntime {
     /// 裸名纹理解析域（war3skins.txt 装载产物；`None`=生效档缺
     /// UI\war3skins.txt——裸名保持缺失上报）。E-0183① 消费。
     skins: Option<crate::assetflow::AssetFlow>,
+    /// 纹理在场核验缓存（路径→核验结果）。`archives`/`skins` 自 bind 后
+    /// 不再变更（归档与皮肤域是绑定期只读面），故同一路径的「四档直查
+    /// 命中／皮肤域解析落点／缺失」结论在运行期稳定；缓存使 `first_frame*`
+    /// 每帧走查不再重复读取并解压整张纹理（原版纹理注册表 E-0223
+    /// `FUN_6f197450` 同属「一次注册、按名取用」的缓存语义）。
+    texture_presence: std::collections::HashMap<String, TexturePresence>,
+    /// 纹理在场核验的归档读取尝试次数（命中/未中逐档计数；缓存命中不增）。
+    /// 用于诊断与回归钉定「重复首帧不再读档」。
+    texture_verify_reads: u64,
+}
+
+/// 纹理在场核验结论（`first_frame_with_controls` 逐帧走查只查缓存）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum TexturePresence {
+    /// 覆盖序四档直查命中（原路径即真实资产路径）。
+    Direct,
+    /// 裸名经皮肤域解析命中，值为完成后的变体路径（重映射目标）。
+    Resolved(String),
+    /// 四档与皮肤域（含变体）均未命中（保持缺失上报）。
+    Missing,
 }
 
 // ── 子模块注记：HudRuntime 的绑定族、对局结果对话框族与首帧装配以分文件 impl 承载；资源链常量、结构体、访问器、槽3 桥与自由辅助函数留根 ──
@@ -403,6 +423,11 @@ impl HudRuntime {
 
     /// 读纹理字节（链首中=覆盖序；渲染消费面——解析重映射后的真实路径
     /// 即可直接读取）。
+    /// 纹理在场核验累计读档次数（缓存命中不增加；回归钉定用）。
+    pub fn texture_verify_reads(&self) -> u64 {
+        self.texture_verify_reads
+    }
+
     pub fn read_texture_bytes(&mut self, path: &str) -> std::io::Result<Vec<u8>> {
         for (_source, arc) in self.archives.iter_mut() {
             if let Ok(data) = arc.read_file(&self.crypt, path.as_bytes()) {

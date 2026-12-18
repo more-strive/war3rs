@@ -240,6 +240,29 @@ fn vs(@location(0) position: vec3f, @location(1) uv: vec2f, @location(2) light: 
     return out;
 }
 
+// 实例化入口：MVP 由逐实例顶点流（instance_uniforms 段首 64B）供给；uniform
+// 其余字段（tone/fog/alpha_ref）在同一渲染器的所有实例段内恒等，故绑定偏移
+// 0 的共享 uniform 即可。与 `vs` 的矩阵乘法逐位同式（同为 `mvp * vec4`）。
+@vertex
+fn vs_instanced(
+    @location(0) position: vec3f,
+    @location(1) uv: vec2f,
+    @location(2) light: vec4f,
+    @location(3) m0: vec4f,
+    @location(4) m1: vec4f,
+    @location(5) m2: vec4f,
+    @location(6) m3: vec4f,
+) -> VsOut {
+    var out: VsOut;
+    let mvp = mat4x4f(m0, m1, m2, m3);
+    let clip = mvp * vec4f(position, 1.0);
+    out.pos = clip;
+    out.depth = clip.w;
+    out.uv = uv;
+    out.light = light;
+    return out;
+}
+
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
     // E-0304 契约 3/4＋2026-12-02 勘误（GL 1.2.1 §2.13.1/§2.13.7）：灯项 RGB×材质 A&D RGB，
@@ -437,7 +460,46 @@ impl Model3dRenderer {
             0x300 => wgpu::BlendFactor::Src,
             _ => wgpu::BlendFactor::Zero,
         };
-        let make_pipeline = |state: PartPipeline| {
+        const WORLD_VERTEX_ATTRS: &[wgpu::VertexAttribute] = &[
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x3,
+                offset: 0,
+                shader_location: 0,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x2,
+                offset: 12,
+                shader_location: 1,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: 20,
+                shader_location: 2,
+            },
+        ];
+        const WORLD_INSTANCE_ATTRS: &[wgpu::VertexAttribute] = &[
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: 0,
+                shader_location: 3,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: 16,
+                shader_location: 4,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: 32,
+                shader_location: 5,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: 48,
+                shader_location: 6,
+            },
+        ];
+        let make_pipeline = |state: PartPipeline, instanced: bool| {
             let blend_state = (state.mode != 0).then(|| {
                 let (src, dst) =
                     crate::render::device::blend_pair_e0234(state.mode).expect("valid blend mode");
@@ -478,29 +540,30 @@ impl Model3dRenderer {
                 layout: Some(&pll),
                 vertex: wgpu::VertexState {
                     module: &module,
-                    entry_point: Some("vs"),
-                    buffers: &[Some(wgpu::VertexBufferLayout {
-                        // E-0304：{pos3,uv2,light4}＝36B（原 20B＋逐顶点灯项）。
-                        array_stride: VERTEX_STRIDE,
-                        step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &[
-                            wgpu::VertexAttribute {
-                                format: wgpu::VertexFormat::Float32x3,
-                                offset: 0,
-                                shader_location: 0,
-                            },
-                            wgpu::VertexAttribute {
-                                format: wgpu::VertexFormat::Float32x2,
-                                offset: 12,
-                                shader_location: 1,
-                            },
-                            wgpu::VertexAttribute {
-                                format: wgpu::VertexFormat::Float32x4,
-                                offset: 20,
-                                shader_location: 2,
-                            },
-                        ],
-                    })],
+                    entry_point: Some(if instanced { "vs_instanced" } else { "vs" }),
+                    buffers: if instanced {
+                        &[
+                            Some(wgpu::VertexBufferLayout {
+                                // E-0304：{pos3,uv2,light4}＝36B（原 20B＋逐顶点灯项）。
+                                array_stride: VERTEX_STRIDE,
+                                step_mode: wgpu::VertexStepMode::Vertex,
+                                attributes: WORLD_VERTEX_ATTRS,
+                            }),
+                            Some(wgpu::VertexBufferLayout {
+                                // 实例段首 64B＝MVP；步长=实例 uniform 段步长。
+                                array_stride: INSTANCE_UNIFORM_STRIDE,
+                                step_mode: wgpu::VertexStepMode::Instance,
+                                attributes: WORLD_INSTANCE_ATTRS,
+                            }),
+                        ]
+                    } else {
+                        &[Some(wgpu::VertexBufferLayout {
+                            // E-0304：{pos3,uv2,light4}＝36B（原 20B＋逐顶点灯项）。
+                            array_stride: VERTEX_STRIDE,
+                            step_mode: wgpu::VertexStepMode::Vertex,
+                            attributes: WORLD_VERTEX_ATTRS,
+                        })]
+                    },
                     compilation_options: Default::default(),
                 },
                 primitive: wgpu::PrimitiveState {
@@ -550,8 +613,14 @@ impl Model3dRenderer {
             })
             .collect();
         let part_modes = part_pipelines.iter().map(|&i| states[i].mode).collect();
-        let pipelines: Vec<(PartPipeline, wgpu::RenderPipeline)> =
-            states.iter().map(|&s| (s, make_pipeline(s))).collect();
+        let pipelines: Vec<(PartPipeline, wgpu::RenderPipeline)> = states
+            .iter()
+            .map(|&s| (s, make_pipeline(s, false)))
+            .collect();
+        let instanced_pipelines: Vec<(PartPipeline, wgpu::RenderPipeline)> = states
+            .iter()
+            .map(|&s| (s, make_pipeline(s, true)))
+            .collect();
         let mut vbytes = Vec::with_capacity(mesh.vertices.len() * VERTEX_STRIDE as usize);
         for v in &mesh.vertices {
             for f in v {
@@ -783,7 +852,10 @@ impl Model3dRenderer {
         let instance_uniforms = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("war3-model3d-inst-ub"),
             size: INSTANCE_UNIFORM_STRIDE * instance_capacity as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            // VERTEX：同一缓冲作实例化顶点流（段首 64B＝MVP）供 `vs_instanced` 读。
+            usage: wgpu::BufferUsages::UNIFORM
+                | wgpu::BufferUsages::VERTEX
+                | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         let mk_instance_bg = |view: &wgpu::TextureView, wrap: u8, color: &wgpu::Buffer| {
@@ -828,6 +900,7 @@ impl Model3dRenderer {
             vertex_buffer,
             index_buffer,
             pipelines,
+            instanced_pipelines,
             mode_uniforms,
             part_pipelines,
             part_modes,

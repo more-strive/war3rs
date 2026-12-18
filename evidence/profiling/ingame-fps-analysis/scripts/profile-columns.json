@@ -1,0 +1,1 @@
+["acquire", "driver", "snapshot_scene", "hud_projection_before", "hud_first_frame", "hud_projection_after", "hud_glyphs_and_cache", "camera_hud_gpu", "scene_and_gpu_prep", "particle_step_upload", "pose", "water_bind_prep", "encode_submit", "present"]

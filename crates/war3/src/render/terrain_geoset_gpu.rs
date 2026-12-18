@@ -574,10 +574,16 @@ impl TerrainGeosetGpu {
             });
         }
         let start = range.start;
+        // 视图绑定组对本段恒定：一次性绑定；管线/纹理绑定仅在变化时重设
+        // （等价于逐发射重复设置同一状态，不改变绘制顺序与语义）。
+        pass.set_bind_group(0, &self.view_bind, &[]);
+        let mut last_fmt: Option<u8> = None;
+        let mut last_tile: Option<usize> = None;
         for (emission, e) in self.emissions[range].iter().enumerate() {
-            let pipeline = self.pipeline_for_fmt(e.fmt);
-            pass.set_pipeline(pipeline);
-            pass.set_bind_group(0, &self.view_bind, &[]);
+            if last_fmt != Some(e.fmt) {
+                pass.set_pipeline(self.pipeline_for_fmt(e.fmt));
+                last_fmt = Some(e.fmt);
+            }
             // FUN_6f704950(fmt, ECX=纹理对象, EDX=0)：flush=1 逐条目重绑。
             let tile = match e.texture {
                 CellTexture::Tile(t) => usize::from(t),
@@ -587,17 +593,19 @@ impl TerrainGeosetGpu {
                     })
                 }
             };
-            let bind =
-                self.texture_binds[tile]
-                    .as_ref()
-                    .ok_or(TerrainGeosetGpuError::TextureMissing {
+            if last_tile != Some(tile) {
+                let bind = self.texture_binds[tile].as_ref().ok_or(
+                    TerrainGeosetGpuError::TextureMissing {
                         emission: start + emission,
                         tile: match e.texture {
                             CellTexture::Tile(t) => t,
                             CellTexture::PureColor => u16::MAX,
                         },
-                    })?;
-            pass.set_bind_group(1, bind, &[]);
+                    },
+                )?;
+                pass.set_bind_group(1, bind, &[]);
+                last_tile = Some(tile);
+            }
             let (voff, vlen) = self.slot_vertex_ranges[e.slot as usize];
             let (ioff, ilen) = self.slot_index_ranges[e.slot as usize];
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(voff..voff + vlen));

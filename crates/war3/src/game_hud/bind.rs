@@ -286,6 +286,8 @@ impl HudRuntime {
             archives,
             crypt,
             skins,
+            texture_presence: std::collections::HashMap::new(),
+            texture_verify_reads: 0,
         };
         // 绑定期显隐初值=按绑定快照相位求值（动态层·层 4 的同一规则；
         // 非 Ending 会话——如装载链尾 WaitWorld——结果屏隐藏位在身）。

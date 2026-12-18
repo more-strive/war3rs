@@ -1,0 +1,254 @@
+--- a/crates/war3/src/bin/game_client/windowed.rs
++++ b/crates/war3/src/bin/game_client/windowed.rs
+@@ -401,6 +401,9 @@
+     /// 一帧：入口显式时间戳+输入环排空 → FrameDriver（固定序五步）→
+     /// RenderFrame（HUD DrawList → clear→直绘→present）。
+     fn frame(&mut self, event_loop: &ActiveEventLoop) {
++        let frame_start = Instant::now();
++        let mut stamp = frame_start;
++        let mut costs = [0u128; 14];
+         // 交接首帧也可能遭遇表面过期。取帧成功后才排空输入和推进一拍。
+         let Some(gfx) = self.gfx.as_mut() else {
+             return;
+@@ -413,6 +416,9 @@
+                 return;
+             }
+         };
++        let now = Instant::now();
++        costs[0] = (now - stamp).as_micros();
++        stamp = now;
+         let size = surface_frame.texture.size();
+         self.hud.resize_viewport(size.width, size.height);
+         let (size_w, size_h) = (size.width as f32, size.height as f32);
+@@ -426,6 +432,9 @@
+             .input
+             .frame(ts_ms, self.gate, SendGateReadings::OPEN, None);
+         push_frame_audited(&mut self.driver, input, &mut self.tally);
++        let now = Instant::now();
++        costs[1] = (now - stamp).as_micros();
++        stamp = now;
+         if self.driver.chain().chain_phase() == ChainPhase::Exited {
+             self.tally.exit_reason = "session-exited";
+             event_loop.exit();
+@@ -445,6 +454,9 @@
+         // station_texts）在 cache.refresh 之后走 `link.emit`
+         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
+         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
++        let now = Instant::now();
++        costs[2] = (now - stamp).as_micros();
++        stamp = now;
+         let menu = self.match_menu.view(&self.hud);
+         let upper = self.match_menu.upper_view(&self.hud);
+         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
+@@ -473,8 +485,14 @@
+                 println!("{line}");
+                 self.last_wiring = Some(line);
+             }
+-            let (list, stats) = self.hud.first_frame_with_controls(menu, Some(upper));
+-            // 站面全链（HUD-EMIT-W2 R344 建立；HUD-EMIT-W3 R350 源侧接线）：
++        let now = Instant::now();
++        costs[3] = (now - stamp).as_micros();
++        stamp = now;
++        let (list, stats) = self.hud.first_frame_with_controls(menu, Some(upper));
++        let now = Instant::now();
++        costs[4] = (now - stamp).as_micros();
++        stamp = now;
++        // 站面全链（HUD-EMIT-W2 R344 建立；HUD-EMIT-W3 R350 源侧接线）：
+             // Env＝L10n 双表文案闭包＋阈值表两源＝地图 Misc 覆盖档
+             // `UpkeepUsage`（CMiscCustom war3map 域承载——源 A，源 B=
+             // war3campaign 域恒空，E-0333 Q1③＋E-0337 增补②；键不在 ⇒
+@@ -504,6 +522,13 @@
+             };
+             (list, stats, domain, stations_out)
+         };
++        let now = Instant::now();
++        costs[5] = (now - stamp).as_micros();
++        stamp = now;
++        if self.tally.frames == 1 {
++            HUD_TEXTURES.with(|stored| stored.borrow_mut().clone_from(&stats.textures));
++            println!("HUD-PROFILE-TEXTURES paths={:?} misses={:?}", stats.textures, stats.missing_textures);
++        }
+         self.tally.last_quads = stats.quads;
+         // tip 语料纹理挂载（HUD-TIP-W R352；契约 (b)）：war3skins [Default]
+         // 名集（bg 对＋四图标名＝tip 发射可引用名面）→语料路径 append 纹理表
+@@ -700,6 +725,9 @@
+                 self.last_emission = Some(eline);
+             }
+         }
++        let now = Instant::now();
++        costs[6] = (now - stamp).as_micros();
++        stamp = now;
+         // 对局相机域读面（CAM-W 2026-12-12）：域值当前值投影→呈现相机
+         // （E-0323 C1/C5 球坐标 eye/target×E-0254 WRES-EV FUN_6f0d31d0/
+         // FUN_6f0d2ad0 转录单一源=game_camera::from_state；aspect=实际
+@@ -797,6 +825,9 @@
+         // 场景 GPU 维护（格式绑定——surface 重配换格式后重建，frame3d 前置
+         // 检拒失配故重建先行；None=装配失败降级支。世界模型面=实体驱动
+         // 多实例〔E-0249 面① 消费〕，绘制清单逐帧刷新）。
++        let now = Instant::now();
++        costs[7] = (now - stamp).as_micros();
++        stamp = now;
+         let view_format = view.texture().format();
+         // 覆盖层呈现门控（R269 根因消费；CAM-CONSOLE-GATE R270 门控勘正＝
+         // CAM-RIDE 2026-12-12）：原判「全桶 PureColor 才不构建」对混合计划
+@@ -871,7 +902,10 @@
+                         ),
+                     }
+                 }
+-                // dt 生产轨录接线（E-0326 增补三 事实⑭·R-EV3-1）：每宿主自持
++        let now = Instant::now();
++        costs[8] = (now - stamp).as_micros();
++        stamp = now;
++        // dt 生产轨录接线（E-0326 增补三 事实⑭·R-EV3-1）：每宿主自持
+                 // `AnimDtProducer` 按 `(now−last)×scale` 生产、写带门旗 0x80 内
+                 // ×0.001（ms→s）入带；now＝本帧入口时间戳（显式输入，同单位动画
+                 // 链 now 域）。序列钟载体（R-EV3-2）＝渲染器求值态 SeqTime
+@@ -889,17 +923,32 @@
+                     g.override_camera(cf.view_proj, cf.view, cf.proj);
+                 }
+                 g.upload_particles();
+-                // 单位动画链呈现步（E-0332 消费注记二）：tick 后取用边界事件载荷、逐实例推进
++        let now = Instant::now();
++        costs[9] = (now - stamp).as_micros();
++        stamp = now;
++        // 单位动画链呈现步（E-0332 消费注记二）：tick 后取用边界事件载荷、逐实例推进
+                 // （now＝本帧入口时间戳，显式输入）、姿态顶点缓冲重写——与场景差分同一脚本单位面快照。
+                 let layer = self
+                     .unit_pose
+                     .get_or_insert_with(|| UnitPoseLayer::new(&gfx.device, &gfx.queue));
+                 let attrs = self.driver.chain_mut().unit_attrs_mut();
+                 if let Some(attrs) = attrs {
+-                    layer.step(g, scene, &snapshot.script_units, attrs, ts_ms);
+-                }
+-            }
+-        }
++                    if !OMIT_POSE.with(|skip| *skip) {
++                        let pose_step = layer.step(g, scene, &snapshot.script_units, attrs, ts_ms);
++                        if ts_ms >= 4000 && !POSE_LOGGED.with(|f| f.get()) {
++                            POSE_LOGGED.with(|f| f.set(true));
++                            println!("POSE-PROFILE units={} posed={} unposed={} attached={} applied={} deferred={} dropped={} anim_len={} live_events={}",
++                                snapshot.script_units.units.len(), pose_step.posed, pose_step.unposed,
++                                pose_step.attached, pose_step.applied, pose_step.deferred, pose_step.dropped,
++                                layer.anim().len(), attrs.events.len());
++                        }
++                    }
++                }
++            }
++        }
++        let now = Instant::now();
++        costs[10] = (now - stamp).as_micros();
++        stamp = now;
+         // RenderFrame（两面齐备=地形+模型挂接；否则 HUD-only 帧契约合法缺席
+         // ——诊断地形不冒充对局内容）→Frame3d 固定三 pass（首 pass 恒
+         // Clear 0xff000000，E-0233③）。surface 重配后格式变化→原地换管线。
+@@ -944,7 +993,7 @@
+             (Some(layer), Some((_, g)), Some(scene)) => layer.pose_refs(g, scene),
+             _ => Vec::new(),
+         };
+-        let world_models = self
++        let world_models = if OMIT_WORLD.with(|skip| *skip) { None } else { self
+             .world_gpu
+             .as_mut()
+             .filter(|(_, g)| !g.draws.is_empty())
+@@ -966,9 +1015,9 @@
+                     // 每实体 PRE2 宿主（同 pass 几何之后发射；生产推进未接线）。
+                     particles: Some(particles),
+                 }
+-            });
++            }) };
+         let rf = RenderFrame {
+-            terrain: terrain_layer,
++            terrain: if OMIT_TERRAIN.with(|skip| *skip) { TerrainLayer::None } else { terrain_layer },
+             model: ModelSlot::Absent,
+             world_models,
+             model_anim_ms: None,
+@@ -984,13 +1033,20 @@
+                     .splat_frame(false, SplatColorInputs::LOCAL_MISCDATA, None)
+             }),
+         };
++        let now = Instant::now();
++        costs[11] = (now - stamp).as_micros();
++        stamp = now;
+         let rendered = if poses.is_empty() {
+             frame3d.render_frame(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR)
+         } else {
+             frame3d.render_frame_posed(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR, &poses)
+         };
++        let now = Instant::now();
++        costs[12] = (now - stamp).as_micros();
++        stamp = now;
++        let profile_stats;
+         match rendered {
+-            Ok(_outcome) => {}
++            Ok(outcome) => { profile_stats = (outcome.world_model_instances, outcome.world_particle_batches as u32); }
+             Err(e) => {
+                 drop(view);
+                 drop(frame);
+@@ -1000,8 +1056,13 @@
+         }
+         drop(view);
+         gfx.queue.present(frame);
++        let now = Instant::now();
++        costs[13] = (now - stamp).as_micros();
+         self.tally.presented += 1;
+         let _ = self.fps.observe(Instant::now(), self.tally.presented);
++        if ts_ms >= 3000 {
++            FRAME_PROFILE.with(|records| records.borrow_mut().push((ts_ms, size.width, size.height, costs, profile_stats.0, profile_stats.1)));
++        }
+         // 预算判定字段化（gfx 借用在身，不整借 &self）。
+         let hit = Self::budget_hit_fields(
+             self.budget_frames,
+@@ -1202,17 +1263,38 @@
+     if let Some(why) = app.fail.take() {
+         return window_gpu_failed(why);
+     }
++    FRAME_PROFILE.with(|records| {
++        for (ts, width, height, costs, draws, particle_batches) in records.borrow().iter() {
++            let values = costs.map(|t| t.to_string()).join(",");
++            println!("FRAME-PROFILE ts_ms={ts},size={width}x{height},{values},{draws},{particle_batches}");
++        }
++    });
+     let adapter = std::mem::take(&mut app.adapter_label);
+     let tally = std::mem::take(&mut app.tally);
+     // 退出链在事件循环退场后统一执行（CloseRequested/预算/session-exited 同路）。
+-    finish_run(
++    let status = finish_run(
+         &mut app.driver,
+         &mut app.hud,
+         &tally,
+         &adapter,
+         started,
+         app.local_slot,
+-    )
++    );
++    HUD_TEXTURES.with(|paths| {
++        for _ in 0..30 {
++            let started = Instant::now();
++            let mut bytes = 0;
++            let mut hits = 0;
++            for path in paths.borrow().iter() {
++                if let Ok(data) = app.hud.read_texture_bytes(path) {
++                    bytes += std::hint::black_box(data.len());
++                    hits += 1;
++                }
++            }
++            println!("HUD-PROFILE-READ micros={} hits={hits} bytes={bytes}", started.elapsed().as_micros());
++        }
++    });
++    status
+ }
+ 
+ #[cfg(test)]
+@@ -1228,3 +1310,12 @@
+         assert!(a >= 0 && b >= 0, "时间戳非负：{a} → {b}");
+     }
+ }
++
++thread_local! {
++    static FRAME_PROFILE: std::cell::RefCell<Vec<(i32, u32, u32, [u128; 14], u32, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
++    static HUD_TEXTURES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
++    static OMIT_TERRAIN: bool = std::env::var_os("WAR3RS_PROFILE_OMIT_TERRAIN").is_some();
++    static OMIT_WORLD: bool = std::env::var_os("WAR3RS_PROFILE_OMIT_WORLD").is_some();
++    static OMIT_POSE: bool = std::env::var_os("WAR3RS_PROFILE_OMIT_POSE").is_some();
++    static POSE_LOGGED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}

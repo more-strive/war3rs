@@ -1,0 +1,42 @@
+WINDOW-MODE fullscreen=false base=gfx-fullscreen-default-1 sw-fullscreen=false sw-window=true res=800x600 (E-0139 selector; live registry read gated)
+INSTALL-ROOT root=D:\code\GameCode\war3rs\testdata\WarcraftIIIFrozenThrone
+SESSION-STARTED map=DotA v6.83d players=10 origin=loadfile
+HUD-BOUND frames=39 arena=884 fdf_missing=0
+SCENE-TERRAIN version=11 tileset=C w=129 h=129 tiles=16641 verts=66564 indices=99846
+SCENE-TERRAIN-ORIGIN bits=(0xc6000000,0xc6000000) f32=(-8192,-8192) world-rect=x[-8192..8192] y[-8192..8192] (corner+w/h)
+SCENE-OVERLAY subgrid=512x512 buckets=0 indices=0
+SCENE-WATER blocks=120 quads=1133 cells=2 tex=45of45 row=C.S rate=(8.000000,8.000000,1.000000) tex_rate=12.000 rev=(1,1)
+SCENE-GEOSET blocks=1024 slots=3943 emissions=2919 cells=128x128 p=64 rebuild=refs2,nonE3858 declared=special0,flagsW>H,p64,letter-path,cap15
+SCENE-CLIFFMODEL requests=cliff79,ramp2154 skips=complex375,orient83 issues=0 pool=110 loaded=110 failed=0 asm-ok=110 asm-fail=0 band=see-SCENE-CLIFFBAND
+SCENE-CLIFFBAND blocks=387 entries=hl79,letter2154 nodes=2233 vertices=47772 snap=near11065,write907,gate0,oob0,pending957 type-tex=R2,D0 face=ops18251,binds2233,emits2233,draws2233 shadow=nodes2233,draws2233 geom-post=f0b7c222 geom=0df8a0ef face-sha=a884d6fd shadow-sha=7b4d7318 skirt=gate0,calls2233 replace-upload=off wire=unreachable mask-tex=1024 gl=proj(rec0,unit1,blend2,alpha4,eff3f)+fb(class4,rec8,fmt2,eff37) body-draws=2233 shadow-presented=no
+SCENE-SPLATGRID x_min=-8192.0 y_min=-8192.0 z=[-58.00,81.25] corners=16641 cols=128 rows=128
+JASS-GATE state=scanned ok=true slots=10 local_slot=1
+SCENE-ENTITIES placed=5198 instances=5198 models=110/110 drawable=4932 doodad=1061 mapobj=266 script_units=0 dead=0 rand=0 oob=0 loadfail=0 camera=fallback
+SCRIPT-UNIT third=war3map.j resolve=war3map-fallback common=War3Patch.mpq:166690 blizzard=War3Patch.mpq:451847 third=map:3169637 chain_hash=0x766e1efd (effective coverage chain: map-nested + Patch(8)>Local(3)>X(1)>war3(0), E-0044/E-0098/E-0130)
+SCRIPT-COMPILE words=1292662 symbols=14713 notes=1002 native_decls=1160 type_decls=91
+HERO-MISC-BASE source=War3Patch.mpq bytes=6145 lossy=false (E-0308 §4 Units\MiscGame.txt)
+HERO-MISC-OVERRIDE present=true bytes=1758 lossy=false (map-archive domain, E-0337-EV2 ② war3mapMisc.txt)
+SCRIPT-AI-SOURCE installed=true chain=map-nested+Patch(8)>Local(3)>X(1)>war3(0) (E-0130/E-0330 G12)
+SCRIPT-CONFIG ok code=1 ret=0 init=1/1 (load-core station passed; begin_world next)
+WORLD-STARTED rate_tier=0
+HERO-MISC installed base=War3Patch.mpq override=present max_hero_level=25 max_unit_level=25 need[0]=200 grant_hero[0]=100 grant_normal[0]=25 (world-start mount station, [begin_world, main] proven window)
+SCRIPT-MAIN ok code=1 (world-start station)
+GATE-CLOSED reason=no-open-gate (trigger source unproven; explicit injection discipline)
+HUD-MISC-SOURCES food_ceiling=off upkeep_usage=on (map Misc override domain, E-0333 Q1②③ source side)
+HUD-ROW-SELECTOR selector=1 war3=true war3x=true (War3x.mpq present => TFT source index 1 (row 1)) (E-0333 增补 Q-C source-index side)
+MODE windowed=1 fullscreen=false activate-gate=blocked (winit event loop; wall timestamps generated at entry)
+FONT ok face=FRIZQT__.TTF len=62316 sha256=8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa1566ab36ac4dc41c upem=1000 probe="Warcraft III"@16 width=84.000 glyph-quads=12 atlas-pages=1 placements=8
+CJK-FACE ok file=Fonts\dfst-m3u.ttf len=6221576 probe="单人模式"@16 width=64.000 (dfst 接管=运行期钩机械重建——用户令 2026-11-19)
+CHAT-FACE ok file=Fonts\dffn_b31.ttf len=4418256
+CHAT-FACE ok file=Fonts\tt5500m_.ttf len=5034348
+CHAT-FACE ok file=Fonts\DFHeiMd.ttf len=1603592
+L10N ok main=929 fallback=111
+HUD-WIRING phase=WaitWorld domain=script-lane-snapshot readout[absent] result=absent result-code-projection=none slot=1 missing_states=[0, 1, 4, 6, 11]
+HUD-EMISSION rects=on text_quads=1 fps_quads=0 covers=on hover=0 tip=absent gaps=0
+CAMERA-GAME attached=1 fov=1.221731 near=100.000 far=5000.000 eye=(-6990.000,5917.332,2391.912) target=(-6990.000,6840.000,1024.000) aspect=1.3333
+PARTICLES-PREF input=never-applied scale=1.000 hosts=191 (E-0326 增补二 事实⑪：上电初值)
+EXITED phases=3 chain_phase=Exited
+PLAYABILITY playable=false closed=4 pending=3 unsupported=2 gaps=9
+HUD-WIRING phase=BackToGlue domain=script-lane-snapshot readout[absent] result=absent result-code-projection=none
+HUD-EMISSION rects=absent text_quads=0 fps_quads=0 covers=absent hover=0 tip=absent gaps=0
+SUMMARY frames=233 game_ticks=0 game_ticks_pumped=0 hud_refresh_notices=233 hud_quads=17 hud_textures=7 presented=233 live_violations=0 inputs_pushed=0 input_notes=0 pause_outbound=0 elapsed_ms=20138 adapter=AdapterInfo { name: "Intel(R) Arc(TM) 130T GPU (16GB)", vendor: 32902, device: 32081, device_type: IntegratedGpu, device_pci_bus_id: "", driver: "Intel Corporation", driver_info: "101.8991", backend: Vulkan, subgroup_min_size: 8, subgroup_max_size: 32, transient_saves_memory: Some(false), limit_bucket: None } exit=budget

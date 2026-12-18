@@ -209,57 +209,23 @@ impl HudRuntime {
         let mut missing_textures = Vec::new();
         let mut skins_resolved: Vec<(String, String)> = Vec::new();
         for path in &list.textures {
-            let mut hit = false;
-            for (_source, arc) in self.archives.iter_mut() {
-                if arc.read_file(&self.crypt, path.as_bytes()).is_ok() {
-                    hit = true;
-                    break;
+            // 绑定期归档/皮肤域不变：每条路径只做一次在场核验，后续帧直接
+            // 复用结论（Direct／Resolved／Missing）。原实现每帧把全部 HUD
+            // 纹理重新解压读档后丢弃，是单帧最大固定开销。
+            let presence = match self.texture_presence.get(path) {
+                Some(cached) => cached.clone(),
+                None => {
+                    let probed = self.probe_texture_presence(path);
+                    self.texture_presence.insert(path.clone(), probed.clone());
+                    probed
                 }
-            }
-            if !hit {
-                if let Some(flow) = self.skins.as_mut() {
-                    let mut outcome = flow.resolve(path);
-                    if matches!(outcome, crate::assetreg::ResolveOutcome::Miss) {
-                        if let Some(bare) = path
-                            .strip_suffix(".blp")
-                            .filter(|s| !s.is_empty() && !s.contains('.'))
-                        {
-                            outcome = flow.resolve(bare);
-                        }
-                    }
-                    if let crate::assetreg::ResolveOutcome::Hit(value) = outcome {
-                        for variant in crate::assetflow::AssetFlow::split_variants(&value) {
-                            // 值侧名字完成（CAM-CONSOLE 2026-12-12；E-0223⑤
-                            // `FUN_6f0c11e0` 名缺 '.' 补 '.blp' 端锚——皮肤值
-                            // 也是注册名：war3skins Console 族值无扩展名〔语料
-                            // `UI\Console\Human\HumanUITile01` 形〕，EscMenu 族
-                            // 值自带 .blp——完成名检索前置）。
-                            let mut vhit = false;
-                            for cand in [variant, &format!("{variant}.blp")] {
-                                if variant.contains('.') && cand != variant {
-                                    continue;
-                                }
-                                for (_source, arc) in self.archives.iter_mut() {
-                                    if arc.read_file(&self.crypt, cand.as_bytes()).is_ok() {
-                                        vhit = true;
-                                        break;
-                                    }
-                                }
-                                if vhit {
-                                    skins_resolved.push((path.clone(), cand.to_string()));
-                                    break;
-                                }
-                            }
-                            if vhit {
-                                hit = true;
-                                break;
-                            }
-                        }
-                    }
+            };
+            match presence {
+                TexturePresence::Direct => {}
+                TexturePresence::Resolved(resolved) => {
+                    skins_resolved.push((path.clone(), resolved));
                 }
-            }
-            if !hit {
-                missing_textures.push(path.clone());
+                TexturePresence::Missing => missing_textures.push(path.clone()),
             }
         }
         // 解析命中重映射：DrawList 纹理表的裸名条目替换为解析路径（消费者
@@ -404,4 +370,55 @@ pub fn cursor_to_ctx_px(
         ctx_size[1] / window_size[1] as f32
     };
     [cursor_px[0] as f32 * sx, cursor_px[1] as f32 * sy]
+}
+
+impl HudRuntime {
+    /// 单路径纹理在场探测：覆盖序四档直查 → 未中经皮肤域回落（E-0183①：
+    /// FDF 裸名→war3skins.txt 键→皮肤值路径→变体逐个在档检查；域门=
+    /// ctx.skin）。仅由 `first_frame_with_controls` 在缓存未命中时调用。
+    fn probe_texture_presence(&mut self, path: &str) -> TexturePresence {
+        for (_source, arc) in self.archives.iter_mut() {
+            self.texture_verify_reads += 1;
+            if arc.read_file(&self.crypt, path.as_bytes()).is_ok() {
+                return TexturePresence::Direct;
+            }
+        }
+        // 皮肤解析先产出候选完成名（释放 flow 借用后再查归档）。
+        let mut candidates: Vec<String> = Vec::new();
+        if let Some(flow) = self.skins.as_mut() {
+            let mut outcome = flow.resolve(path);
+            if matches!(outcome, crate::assetreg::ResolveOutcome::Miss) {
+                if let Some(bare) = path
+                    .strip_suffix(".blp")
+                    .filter(|s| !s.is_empty() && !s.contains('.'))
+                {
+                    outcome = flow.resolve(bare);
+                }
+            }
+            if let crate::assetreg::ResolveOutcome::Hit(value) = outcome {
+                for variant in crate::assetflow::AssetFlow::split_variants(&value) {
+                    // 值侧名字完成（CAM-CONSOLE 2026-12-12；E-0223⑤
+                    // `FUN_6f0c11e0` 名缺 '.' 补 '.blp' 端锚——皮肤值也是
+                    // 注册名：war3skins Console 族值无扩展名〔语料
+                    // `UI\Console\Human\HumanUITile01` 形〕，EscMenu 族
+                    // 值自带 .blp——完成名检索前置）。
+                    for cand in [variant, &format!("{variant}.blp")] {
+                        if variant.contains('.') && cand != variant {
+                            continue;
+                        }
+                        candidates.push(cand.to_string());
+                    }
+                }
+            }
+        }
+        for cand in &candidates {
+            for (_source, arc) in self.archives.iter_mut() {
+                self.texture_verify_reads += 1;
+                if arc.read_file(&self.crypt, cand.as_bytes()).is_ok() {
+                    return TexturePresence::Resolved(cand.clone());
+                }
+            }
+        }
+        TexturePresence::Missing
+    }
 }

@@ -163,7 +163,9 @@ impl Model3dRenderer {
             let buf = self.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("war3-model3d-inst-ub"),
                 size: INSTANCE_UNIFORM_STRIDE * cap as u64,
-                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                usage: wgpu::BufferUsages::UNIFORM
+                    | wgpu::BufferUsages::VERTEX
+                    | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             });
             let samplers = &self.samplers;
@@ -306,19 +308,21 @@ impl Model3dRenderer {
             if phase.is_some_and(|p| self.part_phase(i) != p) || skip[i] {
                 continue;
             }
-            pass.set_pipeline(&self.pipelines[pipeline].1);
             match instance {
-                // 姿态实例：单实例单段。
+                // 姿态实例：单实例单段（逐实例姿态顶点流；沿用非实例化管线）。
                 Some(seg) => {
+                    pass.set_pipeline(&self.pipelines[pipeline].1);
                     pass.set_bind_group(0, bind, &[(seg * INSTANCE_UNIFORM_STRIDE as u32)]);
                     pass.draw_indexed(range.0..range.1, 0, seg..seg + 1);
                 }
-                // 无姿态：全段。
+                // 无姿态：实例化一次发射全段（次顶点流＝实例 uniform 缓冲，步长
+                // 256B，段首 MVP；绘制序与逐实例循环逐项一致，uniform 偏移 0
+                // 提供同渲染器等值的 tone/fog/alpha_ref）。
                 None => {
-                    for i in 0..count as u32 {
-                        pass.set_bind_group(0, bind, &[(i * INSTANCE_UNIFORM_STRIDE as u32)]);
-                        pass.draw_indexed(range.0..range.1, 0, i..i + 1);
-                    }
+                    pass.set_pipeline(&self.instanced_pipelines[pipeline].1);
+                    pass.set_vertex_buffer(1, self.instance_uniforms.slice(..));
+                    pass.set_bind_group(0, bind, &[0]);
+                    pass.draw_indexed(range.0..range.1, 0, 0..count as u32);
                 }
             }
         }

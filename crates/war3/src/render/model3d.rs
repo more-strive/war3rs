@@ -100,6 +100,10 @@ pub struct Model3dRenderer {
     index_buffer: wgpu::Buffer,
     /// 按混合档和设备渲染态去重；同档不同深度/剔除态必须分管线。
     pipelines: Vec<(PartPipeline, wgpu::RenderPipeline)>,
+    /// 实例化管线（与世界实例路 `instance_uniforms` 作第二顶点流配套；
+    /// 逐部件一次 `draw_indexed(0..count)` 取代逐实例动态偏移发射，绘制序与
+    /// 逐实例路径逐项一致——同部件内实例 0..count 序）。
+    instanced_pipelines: Vec<(PartPipeline, wgpu::RenderPipeline)>,
     mode_uniforms: Vec<wgpu::Buffer>,
     part_pipelines: Vec<usize>,
     part_modes: Vec<u32>,
