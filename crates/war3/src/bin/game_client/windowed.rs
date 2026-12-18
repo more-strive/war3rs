@@ -123,6 +123,28 @@ pub(super) enum WindowSource {
     Reuse(Arc<Window>),
 }
 
+/// 帧重入闸（WINDOW-MOVE-FPS-W）：`RedrawRequested` 与窗口移动补帧两路
+/// 共用，保证同一时刻只有一帧在渲染（拖动期的 `Moved` 在 `WM_WINDOWPOSCHANGED`
+/// 回调内同步派发，可能落在一次正在执行的帧中）。
+#[derive(Default)]
+struct FrameGate {
+    busy: bool,
+}
+
+impl FrameGate {
+    fn enter(&mut self) -> bool {
+        if self.busy {
+            return false;
+        }
+        self.busy = true;
+        true
+    }
+
+    fn leave(&mut self) {
+        self.busy = false;
+    }
+}
+
 /// 世界窗口应用（`--map` 直进窗口模式与经菜单托管的相位壳共用；`pub(super)`
 /// 供 `phase.rs` 作为世界相位承载）。
 pub(super) struct ClientApp {
@@ -179,6 +201,8 @@ pub(super) struct ClientApp {
     mouse_pan: MousePanState,
     match_menu: MatchMenu,
     fps: PresentedFps,
+    /// 帧重入闸（`RedrawRequested`／`Moved` 补帧共用）。
+    frame_gate: FrameGate,
     /// 帧时激活门读数（E-0094④；blocked=无 glue 焦点面的诚实读数）。
     gate: ActivateGate,
     /// 全屏模式匹配五值（Some=E-0139 选择器命中全屏；None=窗口化支）。
@@ -353,6 +377,7 @@ impl ClientApp {
             mouse_pan: MousePanState::default(),
             match_menu: MatchMenu::default(),
             fps: PresentedFps::default(),
+            frame_gate: FrameGate::default(),
             gate,
             mode_prefs,
             timer_clock: args.timer_clock,
@@ -402,9 +427,19 @@ impl ClientApp {
         frame_hit || ms_hit
     }
 
+    /// 一帧（重入闸入口）：`RedrawRequested` 与 `Moved` 补帧共用，闸内只
+    /// 允许一帧在途；早退路径经 [`FrameGate::leave`] 统一放行。
+    fn frame(&mut self, event_loop: &ActiveEventLoop) {
+        if !self.frame_gate.enter() {
+            return;
+        }
+        self.frame_once(event_loop);
+        self.frame_gate.leave();
+    }
+
     /// 一帧：入口显式时间戳+输入环排空 → FrameDriver（固定序五步）→
     /// RenderFrame（HUD DrawList → clear→直绘→present）。
-    fn frame(&mut self, event_loop: &ActiveEventLoop) {
+    fn frame_once(&mut self, event_loop: &ActiveEventLoop) {
         // 交接首帧也可能遭遇表面过期。取帧成功后才排空输入和推进一拍。
         let Some(gfx) = self.gfx.as_mut() else {
             return;
@@ -1199,6 +1234,13 @@ impl ApplicationHandler for ClientApp {
                 }
             }
             WindowEvent::RedrawRequested => self.frame(event_loop),
+            // 窗口移动补帧（WINDOW-MOVE-FPS-W）：标题栏拖动进入系统原生模态
+            // 移动环（`WM_ENTERSIZEMOVE`）期间，`WM_PAINT` 派发被合并/节流
+            // （本机实测从 ~54fps 掉到 ~23fps，帧间隔稳定 ~46ms），而每次移动
+            // 的 `WM_WINDOWPOSCHANGED` 仍同步到达并映射为 `Moved`。在 `Moved`
+            // 回调内直接渲染一帧，绕开被节流的 `WM_PAINT` 排队；帧内仍以
+            // `request_redraw` 续链，稳态节拍不受影响。`frame` 内含重入闸。
+            WindowEvent::Moved(_) => self.frame(event_loop),
             _ => {}
         }
     }
@@ -1292,5 +1334,19 @@ mod tests {
         let b = c.next_ts();
         assert!(b >= a, "墙钟时间戳非单调：{a} → {b}");
         assert!(a >= 0 && b >= 0, "时间戳非负：{a} → {b}");
+    }
+
+    // WINDOW-MOVE-FPS-W：`Moved` 可同步落在一帧执行期间——闸必须拒绝重入，
+    // 出帧后恢复可入。
+    #[test]
+    fn frame_gate_rejects_reentrant_frame_and_reopens() {
+        let mut gate = FrameGate::default();
+        assert!(gate.enter());
+        assert!(!gate.enter(), "在途帧期间第二次 enter 必须被拒");
+        assert!(!gate.enter());
+        gate.leave();
+        assert!(gate.enter());
+        gate.leave();
+        assert!(gate.enter());
     }
 }

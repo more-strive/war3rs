@@ -116,6 +116,19 @@
 2. **P0/P1 世界模型实例化发射 + 地形状态去重**（`render/model3d.rs` / `pipeline.rs` / `draw.rs` / `render/terrain_geoset_gpu.rs`）。世界模型新增 `vs_instanced` 顶点入口与 `instanced_pipelines`：实例 uniform 缓冲增加 `VERTEX` 用法，槽 1 以 `step_mode: Instance`、步长 256B 提供每实例 MVP（`@location(3..6)` 四个 `vec4f`）；无姿态实例在 `emit_instances` 中按部件一次 `draw_indexed(range, 0, 0..count)`，有姿态实例保持原 `render_frame_posed` 逐实例动态偏移路径，菜单模型路径不变。地形 `draw_range` 将视图绑定组提到段首一次性绑定，管线/纹理绑定仅在变化时重设，绘制顺序与每发射参数不变。仍保留原绘制序与两相深度交互约束。
 3. **P1 姿态层活跃集遍历与空集短路**（`render/world_scene/pose.rs` / `world_scene.rs`）。`UnitPoseLayer::step` 以本帧 `face.units` 为入口，通过 `instance_of` 与新增 `WorldScene::drawable_model_at`（与 `draw_instances` 同过滤）定位可绘实例并去重，不再扫描 4,932 条可绘实例；无脚本单位时跳过扫描并用新帧号清空陈旧姿态缓冲。`pose_refs` 在 `poses` 为空时返回空 `Vec`，调用方（windowed/headless 均按 `poses.is_empty()` 选择）走普通 `render_frame`；有姿态时仍生成与绘制清单平行同序的表。
 
+### 窗口移动时的帧率下降（2026-12-18 续查）
+
+用户后续反馈“当窗口在移动的时候 fps 还是会降低”。用同一提交 `e0dd3fbc` 的 profiling 构建（`.local/window-move-fps/profile_alt.py`，未入仓）做受控 A/B，先区分两类“移动窗口”：
+
+- **游戏内镜头平移（边缘滚动／中键拖拽）没有可测劣化。** 真实游戏窗口（类名 `Window Class`，客户区 800×600）加上真实中键 `mouse_event`，每 2.5s 活动相位 `CAMERA-GAME` 行 95–138 次，证明相机确实在动；交替静态／活动相位（边缘：59.7 / 56.0 / 53.7 / 52.3 / 50.7 / 49.5 / 48.2 / 48.3 fps；中键：59.4 / 52.9 / 53.7 / 48.4 / 48.0 / 46.0 / 46.4 / 44.4 fps）中，活动相位相对相邻静态没有一致的额外损失；纯静态八相位对照也出现 35.6→28.4→47.4 fps 的漂移，说明共享机器上的外部负载足以解释同量波动。隐藏 `CAMERA-GAME` 打印的对照构建结果相同。
+- **系统标题栏拖动会掉帧。** 实测真实游戏窗口一次完整标题栏拖动：活动相位 23.3 fps（n=63，帧间隔中位 46 ms、p90 50 ms、max 61 ms），前后静态相位 53.7 / 51.8 fps（中位 18 ms）。拖动开始约 5 帧仍是 20–21 ms，随后整段稳定在约 46 ms，没有间歇性尖峰（即节拍被均匀压低，而不是偶发卡顿）。该组只有第一个拖动相位有效（脚本后续拖动坐标失效，改动后未再运行），且机器存在外部负载，故仅作归因证据，不作数值承诺。
+
+机制（winit 0.30.13 源码）：标题栏按下 `WM_NCLBUTTONDOWN` 后由 `DefWindowProc` 进入系统原生模态移动环（`WM_ENTERSIZEMOVE`）；期间低优先级的 `WM_PAINT` 投递被系统合并／节流，而每次移动产生的 `WM_WINDOWPOSCHANGED` 仍同步到达，winit 将其映射为 `WindowEvent::Moved` 并直接回调应用。
+
+**修复**（`crates/war3/src/bin/game_client/windowed.rs`）：新增 `FrameGate` 重入闸，`frame` 入口统一经闸、闸内只允许一帧在途；`WindowEvent::Moved(_)` 直接调用 `frame`，在 `WM_WINDOWPOSCHANGED` 同步回调里渲染一帧，绕开被节流的 `WM_PAINT` 排队。帧内仍以 `request_redraw` 续链，常规 `RedrawRequested` 节拍、相机输入、绘制序、present 模式与窗口样式均未改动。未新增任何 Win32 子类化或窗口过程钩子。
+
+**验证与沿留**：`cargo check -p war3 --bin game_client --features "render,fontraster,win32"` 通过；定向单测 `cargo test -p war3 --bin game_client --features "render,fontraster,win32" frame_gate` 1/1 通过（新增 `frame_gate_rejects_reentrant_frame_and_reopens`；全量未跑〔多窗口令〕）。按用户令（“不要启动窗口了”）本次未再启动窗口做修复后在窗实测，因此“修复后拖动期帧率恢复”尚未在窗复核；此外，实测无法单独拆分节拍下降究竟来自 `WM_PAINT` 投递节流还是模态环内的呈现阻塞，`Moved` 补帧只直接针对前者，若后续允许在窗复测需重新采集拖动相位确认。
+
 ### 尚未实施 / 沿留
 
 - **世界与地形视域裁剪**：原版可见块列表证据在 E-0268/E-0300，但需要把重建端发射项与块 AABB/相机视锥正确对应，并补足绘制序/像素回归；本次未贸然加入，仍按 P1 待办。
