@@ -22,4 +22,6 @@
 
 - `cargo check -p war3 --features "render fontraster win32" --bin game_client --bin menu_preview` 通过。
 - 定向测试共 31 项通过。对局菜单 2 项，FPS 采样与加载屏字形落点 2 项，大厅队伍与玩家槽 5 项，对局 HUD 8 项，资源条 FPS/mem 契约 12 项，主菜单宿主缩放与加载屏推进各 1 项。测试使用本地 DotA 地图和安装档。
-- 全量未跑（多窗口令）。本轮验证使用 headless 自动测试，原版运行期像素对拍待验。
+- 全量未跑（多窗口令）。
+- 修复提交 `823b5dd9`。定向验证构建的客户端留在 `.local/start-game-window-layout-fps/game_client.exe`，SHA-256 `2c40d283ed8ad6311c5887b271ec8d3dc2c18eafd204dab1d7c39f8b1b5ed0dc`。菜单无头启动和 DotA 对局两帧冒烟均退出 0，对局冒烟走 WARP 离屏呈现。
+- 本地预览打包首次遇到编译器临时目录权限问题，切换到本任务临时目录后 FreeType 重编通过。随后检测到共享工作区有其他窗口修改的 HUD 源，暂停发布，原预览包哈希仍为 `9861105a4430734d9caf7cedf9194e10cf744607a090ae8d7d75f061b59ef79c`。
