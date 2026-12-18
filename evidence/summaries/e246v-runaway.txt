@@ -1,0 +1,99 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 面① FUN_6f32da10 真体界勘正＋拆段 SEQ（大体拆段刀形·段边界取 call 站相界） ==
+[PASS] S1 主块 extent=0x466/317 条 [0x6f32da10,0x6f32de76)（R415 ⑤b 1178B 合并形勘正候选·真体界 0x6f32de76 截断）
+[PASS] S1 ret 站 6 全 ret 0x18（5 早退＋尾 0x18@0x6f32de73·R415『6 站 ret 0x18 早退＋尾 ret』读数合分）
+[PASS] S1 真尾垫 10cc [0x6f32de76,0x6f32de80)
+[PASS] S1 主块分支零进入 [0x6f32de76,0x6f32deaa) 尾区（独立体判据①）
+[PASS] S1 段界＝call 站相界（SEG1 界 call 0x6f1c0130 站 0x6f32db65/SEG2 界 call 0x6f323340 站 0x6f32dd31/SEG3 尾 ret）
+[PASS] S1 SEG1 SEQ 105 条全元组对拍（[0x6f32da10,0x6f32db6a) 346B·sha 58471f018d3627d2aca653e752fdf96882f865f38b13ba99725d5d5ae2db2ea7)
+[PASS] S1 SEG2 SEQ 110 条全元组对拍（[0x6f32db6a,0x6f32dd36) 460B·sha 24f2030de64651c95df460a3179214d7661860afaa47f6de4cb27efaa0e8db05)
+[PASS] S1 SEG3 SEQ 102 条全元组对拍（[0x6f32dd36,0x6f32de76) 320B·sha 338a5c710ca7ead404cc30d7e61f8d9db7fea84b4870eaf488e5665e78304bc7)
+[PASS] S1 三段字节 sha256 整流锚恒等
+[PASS] S1 主块 E8 census 25 站全表恒等
+[PASS] S1 主块 vt+0xc 虚调恰 4 站 {0x6f32da89/0x6f32dbf5/0x6f32dc1e/0x6f32de59}
+[PASS] S1 callee join 0x6f13faa0 声音对象 ctor（E-0129 事实③ callers-7 既档 join）
+[PASS] S1 callee join 0x6f3262e0（E-0283 callers 恰含播放核 join）
+[PASS] S1 callee join 0x6f335520 负缓存插入（E-0151『live insert path in-place in play core』join）
+[PASS] S1 callee join 0x6f324bd0 垫帧穿透＋0x6f144e30 深栈帧终端（battle R415 静态回调表 0x6f989bf0 消费对 join）
+[PASS] S1 callee join 0x6f33dea0 返码折叠器恰 2 站（R415 ⑤d join）
+[PASS] S1 stack cookie 0x6f771125 __security_check_cookie 恰 6 站（R200 SDB2B 定谳① join）
+[PASS] S1 push 0x6f989bf0 指令站恰 1＝0x6f32ddc6（imm 场 0x6f32ddc7＝battle R415 ② 读站口径对合·lesson 152 imm 场≠指令起点）
+[PASS] S1 push 0x6f989be0 int 表对站 0x6f32ddcb（battle R415『push 表; push int 表』对 join）
+
+== S1b FUN_6f32de80 环境音源销旧序列独立体新钉（R415 ⑤b 合并读数勘正候选主体） ==
+[PASS] S1b 独立体 extent=0x2A/9 条 [0x6f32de80,0x6f32deaa)（主块分支零进入＋独立 E8 进入通道）
+[PASS] S1b 独立体 SEQ 9 条全元组对拍（sha 29e4ff600c20a8d5a139398fe3ac046e8169ab3dce39d93429fe1657dbb8504d)
+[PASS] S1b 尾裸 ret@0x6f32dea9＋垫 6cc（下一体 0x6f32deb0 起）
+[PASS] S1b 独立体进入通道 E8 恰 1 站 0x6f33b07f→0x6f32de80（恰 1＝独立体判据②）
+[PASS] S1b 站宿主＝FUN_6f33b050 [0x6f33b050,0x6f33b11a) 71 条·站 0x6f33b07f∈体（线性包含核验）
+[PASS] S1b 宿主体字节守恒 0xCA
+S1 定谳＝①FUN_6f32da10 真体界 [0x6f32da10,0x6f32de76) 1126B/317 条·6 站 ret 0x18（5 早退＋尾）·垫 10cc；②0x6f32de80 起 0x2A/9 条独立体＝环境音源销旧序列（[0x6fbe5b60] 门→0x6f33d940(EDX=1)→0x6f33a300→清零→ret·E-0279 ptm callee FUN_6f33bb90『销旧』同型 join＋E-0129 环4 FUN_6f33d870 音乐全停同型 join）·caller E8 恰 1 站0x6f33b07f∈FUN_6f33b050〔0xCA/71 条·新 extent〕＝**R415 ⑤b『真体界 [0x6f32da10,0x6f32dea9) 1178B/336 条』合并读数勘正候选（336=317+10 int3 垫+9·两体合并·历史节原文不回改·机器读数为准）**；③拆段 SEQ 三段＋独立体 SEQ 全元组对拍闭合＝E-0246 批 u 沿留①就此闭合。
+
+== S2 面② CGameUI 主 vt[3]＝事件分发体 FUN_6f3519c0（跳表 33 项·id0 臂→0x6f351690） ==
+[PASS] S2 CGameUI 主 vt 0x6f98c3ec 槽值表 {vt0=0x6f031fb0/vt1=0x6f34cbc0〔批 u 复位体 caller join〕/vt2=0x6f056af0〔e0168 派发环 join〕/**vt3=0x6f3519c0**〔本窗分发体〕/vt4=0x6f0991f0}（批 u S2 槽值 join 复钉）
+[PASS] S2 FUN_6f351690 垫 6cc [0x6f3519ba,0x6f3519c0)（批 u extent join 尾）
+[PASS] S2 分发体序言 push ebp;mov ebp,esp @0x6f3519c0＝vt[3] 槽值直落
+[PASS] S2 分发体 P1 [0x6f3519c0,0x6f351bec) 0x22C/176 条（序言+界检+33 事件臂+域臂）
+[PASS] S2 分发体 P1 SEQ 176 条全元组对拍（sha 7c69732840862aaa9a2c8ec37fdf4bb83645e9664a35fcae68143dfb6471e3e0)
+[PASS] S2 P1 字节 sha256 整流锚恒等
+[PASS] S2 跳表 @0x6f351bec 33 项全值恒等（id 0..0x20）
+[PASS] S2 跳表＝33 臂起点集双射（臂 stride 9B: mov [ebp+8],edx; pop ebp; jmp rel32）
+[PASS] S2 tbl[0]（id 0）＝0x6f351a49
+[PASS] S2 tbl[28]（id 0x1c）＝0x6f3519ef→P3 处理块
+[PASS] S2 跳表界完整性：tbl[33] 位（0x6f351c70）非代码指针＝表恰 33 项 [0x6f351bec,0x6f351c70)
+[PASS] S2 id0 臂字节钉 @0x6f351a49＝mov [ebp+8],edx; pop ebp; jmp rel32
+[PASS] S2 id0 臂 E9 rel32 目标＝0x6f351690（跳表 id0→臂→尾跳 FUN_6f351690）
+[PASS] S2 入臂前 44 条零 ECX 写站（vt[3] 派发 ECX=this 全程保持）
+[PASS] S2 全 .text E9→0x6f351690 恰 1 站 0x6f351a4d（批 u caller 三通道 join 复钉·唯一入口=id0 臂）
+[PASS] S2 分发体 P3 [0x6f351c70,0x6f351d42) 0xD2/49 条＝id0x1c 处理块（跳表后唯一直落代码区·E9@0x6f3519f3 臂靶 0x6f351c70）
+[PASS] S2 分发体 P3 SEQ 49 条全元组对拍（sha 30bcb9573153b2ca7a45191e70106a394914e71514a0f8153e20656100e4760b)
+[PASS] S2 P3 字节 sha256 整流锚恒等
+[PASS] S2 P3 尾垫 14cc [0x6f351d42,0x6f351d50)（0x6f351d50＝臂靶下一体序言 55 8b ec）
+[PASS] S2 分发体直接 E8 callers 全零（纯 vt[3] 虚调间接面·E-0244『fire→屏槽3』既档 join）
+[PASS] S2 COL→TD 走查 vt 0x6f98c3ec→COL 0x6fa8672c sig=0→TD 0x6fb8d614→'.?AVCGameUI@@'（批 t 事实④ join 复钉）
+
+== S2b FUN_6f351690 复钉＋this 归属定谳 ==
+[PASS] S2b FUN_6f351690 extent=0x32A/243 条/体 sha 51890878…1940 复钉（批 u S3 join·垫 6cc 前钉）
+[PASS] S2b 写站 0x6f35199c＝mov dword [ecx+0x180],eax（ECX=this 形·[CGameUI+0x180] 批 t⑤ join）
+[PASS] S2b 读站 0x6f351982＝cmp dword [ecx+0x180],2（==2 门）
+[PASS] S2b 读站 0x6f35198a＝mov esi,[ecx+0x400]（[CGameUI+0x400] 旁路字幕帧槽·批 t⑤ join）
+[PASS] S2b FUN_6f351690 E8 目标多重集恒等（26 目标族）
+[PASS] S2b call 0x6f392060 恰 1 站 0x6f3518d1（e0333 ⑦ callers 表 join·CGameUI ctor 同为 co-caller）
+[PASS] S2b call 0x6f1c3330 恰 4 站 {0x6f351806/0x6f3518ac/0x6f35190b/0x6f351928}（e0256 procedure_callers 表 join·CGameState 槽取值器）
+S2 定谳＝**FUN_6f351690 this 归属＝CGameUI** 机器闭：①CGameUI 主 vt[3] 槽＝FUN_6f3519c0 事件分发体〔0x22C/176 条 P1＋跳表 33 项＋0xD2/49 条 P3·extent [0x6f3519c0,0x6f351d42)·E8 callers 全零＝纯虚调面〕；②分发体读 [arg1+8] 事件 id·cmp 界检 {0..0x20 跳表/0x10064·0x10065 特支/>0x10065 域臂}·**id 0→跳表项 tbl[0]=0x6f351a49→臂 `mov [ebp+8],edx; pop ebp; jmp 0x6f351690`**〔全 .text E9→0x6f351690 唯一站〕；③入臂前 44 条零 ECX 写＝vt 派发 ECX=this 全程保持·尾跳链直达；④COL→TD '.?AVCGameUI@@'（批 t④ join）；⑤体内 [ecx+0x180] 写站 0x6f35199c＋[ecx+0x400] 字幕帧槽读（批 t⑤ join）＝CGameUI 域自洽＝**E-0246 批 u 沿留②就此闭合（尾跳 thunk 靶形解明＝id0 事件臂宿主）**。
+
+== S3 面⑤ fn 表三锚＝CStatBar/CHeroLevelBar vt[13]＋CLogDialog vt[58]（COL→TD 定名） ==
+[PASS] S3 COL→TD alpha 表基 0x6f98f52c→COL 0x6fa8814c sig=0→TD 0x6fb8e4d8→'.?AVCStatBar@@'
+[PASS] S3 COL→TD beta 表基 0x6f991010→COL 0x6fa888f4 sig=0→TD 0x6fb8e780→'.?AVCHeroLevelBar@@'
+[PASS] S3 COL→TD gamma 表基 0x6f98fa34→COL 0x6fa883fc sig=0→TD 0x6fb8e5c8→'.?AVCLogDialog@@'
+[PASS] S3 锚甲/锚乙＝CStatBar vt[13](+0x34)@0x6f98f560＝CHeroLevelBar vt[13]@0x6f991044＝0x6f3a49c0（e0264 D1c『每帧更新体』既档 join 复钉＋β 侧同体共享新钉＝批 t『双表登记形』解明）
+[PASS] S3 锚丙＝CLogDialog vt[58](+0xE8)@0x6f98fb1c＝0x6f39d750（E-0209 槽值既档 join 复钉·n=59 主表尾槽）
+[PASS] S3 CStatBar/CHeroLevelBar 32 槽差分恰 3 槽 {2,9,23}·余 29 槽同值（槽23 差值 0x6f3a2290＝e0333 表既档 join·兄弟类继承形）
+
+== S3b CLogDialog vt[58] own-body（0x6f39d750·无缝带） ==
+[PASS] S3b own-body extent=0x58/35 条 [0x6f39d750,0x6f39d7a8)（批 t③『静态不可达』真入口体级新钉）
+[PASS] S3b SEQ 35 条全元组对拍（sha f5bdc72250b444cabcaa1459ed46e21fe04a2a867994e3b95b9a4127e4f27221)
+[PASS] S3b 字节 sha256 整流锚恒等
+[PASS] S3b callees 恰 3 {0x6f3ae960/0x6f050d00/**0x6f38d3c0**}（0x6f38d3c0＝批 s S2『写文本提交体』join＝slot58 文本提交路）
+[PASS] S3b 尾 ret 4@0x6f39d7a5
+[PASS] S3b 垫 8cc→下一体 0x6f39d7b0 序言 55 8b ec（0x804 栈帧）
+
+== S3c CStatBar/CHeroLevelBar vt[13] own-body（0x6f3a49c0·无缝带） ==
+[PASS] S3c own-body extent=0x5B/24 条 [0x6f3a49c0,0x6f3a4a1b)（e0264 D1c 每帧更新体·extent 级新钉）
+[PASS] S3c SEQ 24 条全元组对拍（sha c946df1bcc35bcfc1fb423dd0f95df7e34e3e3f5849ecf272085b5df2effcd37)
+[PASS] S3c 字节 sha256 整流锚恒等
+[PASS] S3c 双 ret（早退 ret 4@0x6f3a4a0d＋尾裸 ret@0x6f3a4a1a·无缝带内连续·裸助记符尾空格照实）
+[PASS] S3c 尾垫 5cc
+
+== S3d ctor 虚表落位站（imm32 census） ==
+[PASS] S3d CLogDialog 主 vt 落位站 0x6f3820e4（E-0083 text_refs join·ctor FUN_6f3820d0）
+[PASS] S3d CHeroLevelBar vt 落位站 0x6f380da3（E-0209 ctor 0x6f380d60 join）
+[PASS] S3d CStatBar vt 落位站 0x6f383f96（∈FUN_6f383f60＝E-0209『CHeroLevelBar 基构造 0x6f383f60』join＝CStatBar ctor）
+S3 定谳＝**fn 表三锚语义＝C++ 虚调分发域**（批 t③『静态不可达』根因定谳＝普通虚调用 call [vt+slot*4]，非独立分发表）：①锚 0x6f98f560＝**CStatBar 主 vt[13]**（COL 0x6fa8814c·32 槽·slot13=0x6f3a49c0＝每帧更新体〔E-0264 D1c 既档 join〕）；②锚 0x6f991044＝**CHeroLevelBar 主 vt[13]**（COL 0x6fa888f4·32 槽·同体 0x6f3a49c0＝基类 slot13 继承共享·两表差分恰 3 槽 {2,9,23}）；③锚 0x6f98fb1c＝**CLogDialog 主 vt[58]**（COL 0x6fa883fc·59 槽主表尾槽·0x6f39d750 own-body 0x58/35 条新钉＝文本提交路〔callees {0x6f3ae960/0x6f050d00/0x6f38d3c0 批 s join}〕）；④三 ctor 落位站 {0x6f3820e4/0x6f380da3/0x6f383f96} 恰 1 各＝E-0083/E-0209 既档 join＋CStatBar ctor=FUN_6f383f60 新钉＝**E-0246 批 u 沿留⑥（R485 ⑤）就此闭合**。
+
+== S4 批 v 汇总＝勘正候选与沿留移交 ==
+勘正候选一笔（历史节原文不回改·机器读数为准）：R415 ⑤b『FUN_6f32da10 真体界 [0x6f32da10,0x6f32dea9) 1178B/336 条』＝合并读数勘正候选→真体界 [0x6f32da10,0x6f32de76) 1126B/317 条（6 站 ret 0x18·垫 10cc）＋0x6f32de80 起环境音源销旧序列独立体 0x2A/9 条（E8 恰 1 站 0x6f33b07f∈FUN_6f33b050·E-0279 销旧同型 join）。
+沿留移交（R487 起·按需域窗）：①分发体 id 表语义余面＝id 0..0x20 逐 id 臂宿主 own-body 族 33 件（本窗只闭 id0 臂0x6f351690 与 id0x1c 臂 P3 处理块 extent·余臂靶清单在摘要 arm_targets）②0x10064/0x10065 特支与 >0x10065 域臂宿主{0x6f351d50/0x6f3520f0/0x6f3512d0/0x6f352790} own-body（按需）③FUN_6f33b050 own-body 逐句（extent 已钉 0xCA/71 条）④CLogDialog slot58 文本提交路的 arg1 载荷语义（0x6f3ae960/0x6f050d00 own-body 按需）⑤批 u 沿留③ 71 件 callee 族承原样（只在被消费时再取证）⑥偏好 0x21 'nomidi' 消费面＝归偏好域窗承令 ⑦R480①②/R477①②/R478①③④⑦ 承原样。
+
+summary sha256: 5202bc90fc3f1cdae497d2a1ec42c9a80c6c0b0f9f0bdd0bf3320c5c19e33bb2
