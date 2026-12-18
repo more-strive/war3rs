@@ -14,11 +14,13 @@
 //! （`crate::world_runtime::unit_anim::UnitAnim::render_sample_input`——序列字 0xfffe 的回绕／弹头帧按
 //! 旧序列的时间记录呈现，不丢帧）；动画对象序列越时间记录表（异常域）的单位回退共享顶点缓冲。
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::render::anima::SeqTime;
-use crate::render::frame3d::PoseRef;
+use crate::render::clip_volume::{Bounds, ClipVolume};
+use crate::render::frame3d::{PoseRef, WindowedPose};
+use crate::render::model3d::mat_mul;
 use crate::render::wgpu;
 use crate::world_entities::EntityId;
 use crate::world_runtime::unit_anim::present::{AnimUnit, UnitAnimHost};
@@ -36,7 +38,7 @@ pub struct PoseStep {
     pub applied: u32,
     pub deferred: u32,
     pub dropped: u32,
-    /// 本帧带姿态的可绘制实例数。
+    /// 本帧已上传姿态的可绘制实例数。
     pub posed: usize,
     /// 本帧无姿态（走共享顶点缓冲）的可绘制实例数。
     pub unposed: usize,
@@ -57,6 +59,8 @@ pub struct UnitPoseLayer {
     queue: wgpu::Queue,
     /// 带姿态实例的顶点缓冲（按实体）。
     poses: BTreeMap<EntityId, PoseBuffer>,
+    /// 本帧确认在视锥外的姿态。缓存中的旧顶点只用于复用缓冲对象。
+    clipped: HashSet<EntityId>,
     /// 媒体缓存（场景模型下标→媒体；装载失败位＝`None`）。
     media: Vec<Option<Rc<UnitMedia>>>,
     frame: u64,
@@ -69,6 +73,7 @@ impl UnitPoseLayer {
             device: device.clone(),
             queue: queue.clone(),
             poses: BTreeMap::new(),
+            clipped: HashSet::new(),
             media: Vec::new(),
             frame: 0,
         }
@@ -86,6 +91,9 @@ impl UnitPoseLayer {
 
     /// 实体的当前姿态引用（本帧无姿态＝`None`）。
     pub fn pose_of(&self, entity: EntityId) -> Option<&PoseRef> {
+        if self.clipped.contains(&entity) {
+            return None;
+        }
         self.poses.get(&entity).map(|pb| &pb.reference)
     }
 
@@ -117,6 +125,21 @@ impl UnitPoseLayer {
         attrs: &mut UnitAttrState,
         now_ms: i32,
     ) -> PoseStep {
+        self.step_windowed(gpu, scene, face, attrs, now_ms, false)
+    }
+
+    /// The world camera has already been applied to `gpu.view_proj`. With a
+    /// live camera, reject an entirely offscreen pose before packing/upload.
+    pub fn step_windowed(
+        &mut self,
+        gpu: &WorldModelsGpu,
+        scene: &WorldScene,
+        face: &ScriptUnitsFace,
+        attrs: &mut UnitAttrState,
+        now_ms: i32,
+        cull_offscreen: bool,
+    ) -> PoseStep {
+        self.clipped.clear();
         self.media.resize(scene.models().len(), None);
         let units: Vec<AnimUnit> = face
             .units
@@ -154,8 +177,7 @@ impl UnitPoseLayer {
         }
         // 只按活跃脚本单位定位其场景实例（实体→实例下标 O(1)），不再扫描全部
         // 可绘制实例；同实体/同实例只计一次（与按绘制清单逐实例计数等价）。
-        let mut seen: std::collections::HashSet<usize> =
-            std::collections::HashSet::with_capacity(handle_of.len());
+        let mut seen = HashSet::with_capacity(handle_of.len());
         for u in &face.units {
             let Some(inst) = scene.instance_of(u.entity) else {
                 continue;
@@ -178,7 +200,26 @@ impl UnitPoseLayer {
                     global_durs: input.global_durs,
                     global_times: input.global_times,
                 };
-                let bytes = gpu.renderers.get(renderer)?.pose_vertex_bytes(&ctx)?;
+                let mesh = gpu.renderers.get(renderer)?;
+                let skinned = mesh.sample_pose_vertices(&ctx)?;
+                if let Some(placement) =
+                    scene.instances()[inst].transform.filter(|_| cull_offscreen)
+                {
+                    let bounds = Bounds::from_points(skinned.iter().copied());
+                    let mvp = mat_mul(&gpu.view_proj, &placement.matrix());
+                    if !ClipVolume::new(&mvp).intersects(bounds) {
+                        self.clipped.insert(u.entity);
+                        if let Some(pb) = self
+                            .poses
+                            .get_mut(&u.entity)
+                            .filter(|pb| pb.reference.renderer == renderer)
+                        {
+                            pb.frame = frame;
+                        }
+                        return None;
+                    }
+                }
+                let bytes = mesh.pack_pose_vertices(&skinned);
                 match self.poses.get_mut(&u.entity) {
                     Some(pb) if pb.reference.renderer == renderer && pb.capacity >= bytes.len() => {
                         self.queue.write_buffer(&pb.reference.buffer, 0, &bytes);
@@ -208,7 +249,7 @@ impl UnitPoseLayer {
                 posed += 1;
             }
         }
-        let unposed = drawable.saturating_sub(posed);
+        let unposed = drawable.saturating_sub(posed + self.clipped.len());
         self.poses.retain(|_, pb| pb.frame == frame);
         PoseStep {
             attached: after.attached - before.attached,
@@ -221,20 +262,37 @@ impl UnitPoseLayer {
         }
     }
 
-    /// 与绘制清单平行同序的姿态引用表（`WorldScene::draw_instances` 序——即
-    /// `WorldModelsGpu::refresh_draws` 产物序；须在清单刷新之后、场景再变动之前调用）。
+    /// 与 `WorldModelsGpu::refresh_draws` 平行同序的无头姿态引用表。
     pub fn pose_refs(&self, gpu: &WorldModelsGpu, scene: &WorldScene) -> Vec<Option<PoseRef>> {
         if self.poses.is_empty() {
             return Vec::new();
         }
-        scene
-            .draw_instances()
-            .map(|(i, model, _)| {
-                let pb = self.poses.get(&scene.instances()[i].entity)?;
-                (Some(pb.reference.renderer) == gpu.renderer_of_model(model)).then(|| PoseRef {
-                    renderer: pb.reference.renderer,
-                    buffer: pb.reference.buffer.clone(),
-                })
+        gpu.draw_entities(scene)
+            .map(|(entity, renderer)| {
+                self.pose_of(entity)
+                    .filter(|pose| pose.renderer == renderer)
+                    .cloned()
+            })
+            .collect()
+    }
+
+    /// Windowed frames distinguish a rejected pose from a shared mesh.
+    pub fn windowed_poses(&self, gpu: &WorldModelsGpu, scene: &WorldScene) -> Vec<WindowedPose> {
+        if self.poses.is_empty() && self.clipped.is_empty() {
+            return Vec::new();
+        }
+        gpu.draw_entities(scene)
+            .map(|(entity, renderer)| {
+                if self.clipped.contains(&entity) {
+                    WindowedPose::Clipped
+                } else {
+                    self.poses
+                        .get(&entity)
+                        .filter(|pb| pb.reference.renderer == renderer)
+                        .map_or(WindowedPose::Shared, |pb| {
+                            WindowedPose::Uploaded(pb.reference.clone())
+                        })
+                }
             })
             .collect()
     }

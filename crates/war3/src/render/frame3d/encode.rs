@@ -177,7 +177,7 @@ impl Frame3d {
         frame: RenderFrame<'_>,
         clear: wgpu::Color,
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
-        self.encode_impl(device, queue, view, frame, clear, None, None)
+        self.encode_impl(device, queue, view, frame, clear, |_| WindowedPose::Shared, None)
     }
 
     /// 组合一帧·逐实例姿态入口（E-0332 消费注记二；2026-12-05 UANIM-2）：`poses` 与
@@ -195,10 +195,22 @@ impl Frame3d {
         clear: wgpu::Color,
         poses: &[Option<PoseRef>],
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
-        self.encode_impl(device, queue, view, frame, clear, Some(poses), None)
+        self.encode_impl(
+            device,
+            queue,
+            view,
+            frame,
+            clear,
+            |index| {
+                poses.get(index).and_then(Option::as_ref).map_or(WindowedPose::Shared, |pose| {
+                    WindowedPose::Uploaded(pose.clone())
+                })
+            },
+            None,
+        )
     }
 
-    /// 两组合入口共体（`poses=None`＝无姿态列表的既有入口）。
+    /// 组合入口共体，姿态判定与绘制清单同序。
     fn encode_impl(
         &mut self,
         device: &wgpu::Device,
@@ -206,7 +218,7 @@ impl Frame3d {
         view: &wgpu::TextureView,
         mut frame: RenderFrame<'_>,
         clear: wgpu::Color,
-        poses: Option<&[Option<PoseRef>]>,
+        pose_for: impl Fn(usize) -> WindowedPose,
         terrain_clip: Option<&ClipVolume>,
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
         self.validate(view, &frame)?;
@@ -371,14 +383,15 @@ impl Frame3d {
                 if d.renderer >= unposed.len() {
                     continue;
                 }
-                let pose = poses
-                    .and_then(|poses| poses.get(k))
-                    .and_then(Option::as_ref)
-                    .filter(|p| p.renderer == d.renderer)
-                    .cloned();
-                match pose {
-                    Some(p) => posed[d.renderer].push((k, p)),
-                    None => {
+                match pose_for(k) {
+                    WindowedPose::Clipped => {
+                        outcome.world_model_instances -= 1;
+                        continue;
+                    }
+                    WindowedPose::Uploaded(p) if p.renderer == d.renderer => {
+                        posed[d.renderer].push((k, p));
+                    }
+                    _ => {
                         if let Some(bounds) = shared_bounds.get(d.renderer) {
                             let mvp = crate::render::model3d::mat_mul(&wm.view_proj, &d.world);
                             if !ClipVolume::new(&mvp).intersects(*bounds) {
@@ -588,7 +601,7 @@ impl Frame3d {
         view: &wgpu::TextureView,
         frame: RenderFrame<'_>,
         clear: wgpu::Color,
-        poses: &[Option<PoseRef>],
+        poses: &[WindowedPose],
         terrain_view_proj: Option<&crate::render::model3d::Mat4>,
     ) -> Result<FrameOutcome, Frame3dError> {
         let clip = terrain_view_proj.map(ClipVolume::new);
@@ -598,7 +611,7 @@ impl Frame3d {
             view,
             frame,
             clear,
-            (!poses.is_empty()).then_some(poses),
+            |index| poses.get(index).cloned().unwrap_or(WindowedPose::Shared),
             clip.as_ref(),
         )?;
         queue.submit(Some(encoder.finish()));

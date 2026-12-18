@@ -31,6 +31,7 @@ use war3::objdb::{EffectChain, UnitObjDb};
 use war3::render::anima::{self, SeqTime};
 use war3::render::entity_model_source::{DestructableModelTable, DoodadModelTable, UnitModelTable};
 use war3::render::entity_render::{EntityRenderRegistry, ModelResource};
+use war3::render::frame3d::WindowedPose;
 use war3::render::frame3d::{
     Frame3d, FrameOutcome, ModelSlot, PoseRef, RenderFrame, TerrainLayer, WorldModelDraw,
     WorldModels,
@@ -2059,6 +2060,7 @@ fn scene_shot(
     view_proj: Mat4,
     anim_ms: Option<f32>,
     poses: Option<&[Option<PoseRef>]>,
+    windowed_poses: Option<&[WindowedPose]>,
 ) -> Shot {
     let hud = DrawList::default();
     let hud_tex: Vec<wgpu::Texture> = Vec::new();
@@ -2079,11 +2081,18 @@ fn scene_shot(
         camera: None,
         splats: None,
     };
-    let (mut encoder, outcome) = match poses {
-        None => f3d.encode_frame(device, queue, view, frame, CLEAR),
-        Some(poses) => f3d.encode_frame_posed(device, queue, view, frame, CLEAR, poses),
-    }
-    .unwrap_or_else(|e| panic!("场景帧编码：{e}"));
+    let (mut encoder, outcome) = if let Some(poses) = windowed_poses {
+        let outcome = f3d
+            .render_windowed_world(device, queue, view, frame, CLEAR, poses, Some(&view_proj))
+            .expect("窗口化场景提交");
+        (device.create_command_encoder(&Default::default()), outcome)
+    } else {
+        match poses {
+            None => f3d.encode_frame(device, queue, view, frame, CLEAR),
+            Some(poses) => f3d.encode_frame_posed(device, queue, view, frame, CLEAR, poses),
+        }
+        .unwrap_or_else(|e| panic!("场景帧编码：{e}"))
+    };
     let padded = (64u32 * 4).next_multiple_of(256);
     let readback = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("uanim2-scene-readback"),
@@ -2292,6 +2301,7 @@ fn c9_pose_layer_follows_scene_units() {
         probe_vp,
         t,
         None,
+        None,
     );
     assert_eq!(blank.outcome.world_model_instances, 0);
     let blank_px = blank.pixels.as_chunks::<4>().0;
@@ -2315,37 +2325,98 @@ fn c9_pose_layer_follows_scene_units() {
         probe_vp,
         t,
         Some(&refs),
+        None,
     );
     assert_eq!(posed.outcome.world_model_instances, 1);
     assert_ne!(lit(&posed), 0, "带姿态实例像素到达");
     // 既有入口（共享顶点缓冲整轨）同场景帧仍可编码（对照量）。
     let shared = scene_shot(
-        &mut f3d, &device, &queue, &view, &mut gpu, &draws, probe_vp, t, None,
+        &mut f3d, &device, &queue, &view, &mut gpu, &draws, probe_vp, t, None, None,
     );
     assert_eq!(shared.outcome.world_model_instances, 1);
     assert_ne!(lit(&shared), 0);
-    drop(tex);
-
-    // 第二帧：缓冲按实例复用、内容逐帧重写；读数＝G1 第二帧。
-    let step2 = layer.step(&gpu, &scene, &face, &mut st, frames[1].now);
-    assert_eq!((step2.attached, step2.posed), (0, 1));
-    let refs2 = layer.pose_refs(&gpu, &scene);
-    let pr2 = refs2[0].as_ref().expect("仍带姿态");
-    assert_eq!(pr2.buffer, pr.buffer, "姿态缓冲复用");
+    // 把同一单位留在画面外一帧。真实动画采样应继续，但无上传和绘制。
+    let mut away = probe_cam;
+    away.eye[0] += 100_000.0;
+    away.at[0] += 100_000.0;
+    gpu.view_proj = Model3dRenderer::view_proj_of(&away);
+    let step2 = layer.step_windowed(&gpu, &scene, &face, &mut st, frames[1].now, true);
+    assert_eq!((step2.attached, step2.posed, step2.unposed), (0, 0, 0));
+    assert_eq!(layer.pose_len(), 1, "保留缓冲对象供重新入镜复用");
+    assert!(layer.pose_of(EntityId::new(5001)).is_none());
+    let refs2 = layer.windowed_poses(&gpu, &scene);
+    assert!(matches!(&refs2[..], [WindowedPose::Clipped]));
     check_at(
         layer.anim().get(handle).expect("宿主实例"),
         &frames[1],
-        "G1/layer",
+        "G1/offscreen",
     );
+    let away_vp = gpu.view_proj;
+    let clipped = scene_shot(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        &mut gpu,
+        &draws,
+        away_vp,
+        Some(frames[1].now as f32),
+        None,
+        Some(&refs2),
+    );
+    assert_eq!(clipped.outcome.world_model_instances, 0);
+    assert_eq!(clipped.pixels, blank.pixels, "剔除姿态时不得发射共享网格");
+
+    gpu.view_proj = probe_vp;
+    let step3 = layer.step_windowed(&gpu, &scene, &face, &mut st, frames[2].now, true);
+    assert_eq!((step3.attached, step3.posed, step3.unposed), (0, 1, 0));
+    let refs3 = layer.windowed_poses(&gpu, &scene);
+    let [WindowedPose::Uploaded(reentered)] = &refs3[..] else {
+        panic!("重新入镜的单位应提交当帧姿态");
+    };
+    assert_eq!(reentered.buffer, pr.buffer, "姿态缓冲跨越屏外帧复用");
+    check_at(
+        layer.anim().get(handle).expect("宿主实例"),
+        &frames[2],
+        "G1/reentered",
+    );
+
+    let mut control = UnitPoseLayer::new(&device, &queue);
+    control.anim_mut().set_load_clock(LoadClock::Fixed(load_clock_ms()));
+    let mut control_attrs = UnitAttrState::new();
+    appearance::set_unit_animation_common(
+        &mut control_attrs,
+        handle,
+        "death".into(),
+        NATIVE_FLAG_SET,
+    );
+    for now in [FIRST_DRAW_MS, frames[1].now, frames[2].now] {
+        assert_eq!(
+            control.step(&gpu, &scene, &face, &mut control_attrs, now).posed,
+            1
+        );
+    }
+    let control_refs = control.pose_refs(&gpu, &scene);
+    let t = Some(frames[2].now as f32);
+    let control_frame = scene_shot(
+        &mut f3d, &device, &queue, &view, &mut gpu, &draws, probe_vp, t, Some(&control_refs), None,
+    );
+    let reentered_frame = scene_shot(
+        &mut f3d, &device, &queue, &view, &mut gpu, &draws, probe_vp, t, None, Some(&refs3),
+    );
+    assert_eq!(reentered_frame.outcome.world_model_instances, 1);
+    assert_ne!(lit(&control_frame), 0);
+    assert_eq!(reentered_frame.pixels, control_frame.pixels);
+    drop(tex);
 
     // 离场：面移除 ⇒ 场景隐藏 ⇒ 姿态撤、实例销毁。
     let empty = ScriptUnitsFace::empty();
     let d = scene.update_script_units(&empty, chain_reader(&mut chain));
     assert_eq!(d.removed, 1);
     assert_eq!(scene.draw_instances().count(), 0);
-    let step3 = layer.step(&gpu, &scene, &empty, &mut st, frames[2].now);
+    let step4 = layer.step(&gpu, &scene, &empty, &mut st, frames[3].now);
     assert_eq!(
-        (step3.detached, step3.posed, step3.unposed),
+        (step4.detached, step4.posed, step4.unposed),
         (1, 0, 0),
         "离场销毁、姿态撤"
     );

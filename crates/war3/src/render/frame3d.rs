@@ -269,6 +269,14 @@ pub struct PoseRef {
     pub buffer: wgpu::Buffer,
 }
 
+/// Geometry source for one entry in the windowed world's draw list.
+#[derive(Clone)]
+pub enum WindowedPose {
+    Shared,
+    Uploaded(PoseRef),
+    Clipped,
+}
+
 /// 世界模型层（多渲染器×多实例单 pass 组合面——实例间深度交互由
 /// 单 pass 保障；渲染器=唯一模型，实例=实体放置）。
 pub struct WorldModels<'a> {

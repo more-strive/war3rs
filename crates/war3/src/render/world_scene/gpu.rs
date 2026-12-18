@@ -163,14 +163,22 @@ impl WorldModelsGpu {
     /// 绘制清单刷新（可见性/脚本单位差分后调用——CPU 场景单一源）。
     pub fn refresh_draws(&mut self, scene: &WorldScene) {
         self.draws.clear();
-        for (m, tr) in scene.draws() {
-            if let Some(Some(r)) = self.scene_model_map.get(m) {
-                self.draws.push(crate::render::frame3d::WorldModelDraw {
-                    renderer: *r,
+        self.draws.extend(
+            mapped_draws(scene, &self.scene_model_map).map(|(_, renderer, tr)| {
+                crate::render::frame3d::WorldModelDraw {
+                    renderer,
                     world: tr.matrix(),
-                });
-            }
-        }
+                }
+            }),
+        );
+    }
+
+    /// Pose entries must use the same renderer filter and order as the draws.
+    pub(super) fn draw_entities<'a>(
+        &'a self,
+        scene: &'a WorldScene,
+    ) -> impl Iterator<Item = (EntityId, usize)> + 'a {
+        mapped_draws(scene, &self.scene_model_map).map(|(entity, renderer, _)| (entity, renderer))
     }
 
     /// 场景模型下标→渲染器下标（装载失败位＝`None`；逐实例姿态面定位渲染器用）。
@@ -213,6 +221,16 @@ pub fn world_display_sequence(sequences: &[crate::model::Sequence]) -> Option<us
     crate::seqreq::match_candidates(&id_sets, &request, false)
         .into_iter()
         .min()
+}
+
+fn mapped_draws<'a>(
+    scene: &'a WorldScene,
+    renderer_map: &'a [Option<usize>],
+) -> impl Iterator<Item = (EntityId, usize, &'a ModelTransform)> + 'a {
+    scene.draw_instances().filter_map(move |(index, model, transform)| {
+        let renderer = renderer_map.get(model).copied().flatten()?;
+        Some((scene.instances()[index].entity, renderer, transform))
+    })
 }
 
 /// 构建便捷面（None=无可绘制面〔零装载模型/零实例〕）。

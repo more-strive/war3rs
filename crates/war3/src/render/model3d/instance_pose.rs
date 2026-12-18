@@ -32,6 +32,11 @@ impl Model3dRenderer {
     /// 按采样上下文求一帧姿态的顶点字节流（模型局部域；放置由实例 uniform 段承载）。
     /// 返 `None` 的边界见模块头。
     pub fn pose_vertex_bytes(&self, ctx: &SeqTime) -> Option<Vec<u8>> {
+        let skinned = self.sample_pose_vertices(ctx)?;
+        Some(self.pack_pose_vertices(&skinned))
+    }
+
+    pub(in crate::render) fn sample_pose_vertices(&self, ctx: &SeqTime) -> Option<Vec<[f32; 3]>> {
         let skeleton = self.skeleton.as_ref()?;
         if self.shading_on || self.layer_anim.has_texanim() || ctx.seq >= skeleton.sequences().len()
         {
@@ -43,13 +48,17 @@ impl Model3dRenderer {
             &self.bind_pose,
             ctx,
         );
+        Some(skinned)
+    }
+
+    pub(in crate::render) fn pack_pose_vertices(&self, skinned: &[[f32; 3]]) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(skinned.len() * POSE_VERTEX_STRIDE);
         for (p, v) in skinned.iter().zip(&self.bind_pose) {
             for f in [p[0], p[1], p[2], v[3], v[4], 1.0, 1.0, 1.0, 1.0] {
                 bytes.extend_from_slice(&f.to_le_bytes());
             }
         }
-        Some(bytes)
+        bytes
     }
 
     /// 逐实例姿态绘制（调用方持 pass）：顶点流取 `vertex`，实例 uniform 段下标 `instance`

@@ -14,7 +14,7 @@ use war3::glue::evtrt::ActivateGate;
 #[cfg(feature = "fontraster")]
 use war3::menuflow::runtime::FontRuntime;
 use war3::netcmd::SendGateReadings;
-use war3::render::frame3d::{PoseRef, WorldModels};
+use war3::render::frame3d::{WindowedPose, WorldModels};
 use war3::render::present::PresentedFps;
 use war3::render::terrain_geoset_gpu::TerrainGeosetGpu;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
@@ -1006,7 +1006,14 @@ impl ClientApp {
                     .get_or_insert_with(|| UnitPoseLayer::new(&gfx.device, &gfx.queue));
                 let attrs = self.driver.chain_mut().unit_attrs_mut();
                 if let Some(attrs) = attrs {
-                    layer.step(g, scene, &snapshot.script_units, attrs, ts_ms);
+                    layer.step_windowed(
+                        g,
+                        scene,
+                        &snapshot.script_units,
+                        attrs,
+                        ts_ms,
+                        cam_frame.is_some(),
+                    );
                 }
             }
         }
@@ -1050,12 +1057,12 @@ impl ClientApp {
             water.write_view_proj(&gfx.queue, &cf.view_proj);
         }
         // 逐实例姿态引用（与绘制清单平行同序；E-0332 消费注记二）——无姿态件＝空表 ⇒ 既有入口。
-        let poses: Vec<Option<PoseRef>> = match (
+        let poses: Vec<WindowedPose> = match (
             self.unit_pose.as_ref(),
             self.world_gpu.as_ref(),
             self.world_scene.as_ref(),
         ) {
-            (Some(layer), Some((_, g)), Some(scene)) => layer.pose_refs(g, scene),
+            (Some(layer), Some((_, g)), Some(scene)) => layer.windowed_poses(g, scene),
             _ => Vec::new(),
         };
         let world_models = self
