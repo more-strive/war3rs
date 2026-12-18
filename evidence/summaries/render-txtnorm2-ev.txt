@@ -1,0 +1,163 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+
+[D1] FUN_6f6c8d20 own-body 全形＝4CC 名→键值 LE 打包（R188 沿留⑤·增补六 O/W12-5 勘正既档引用）
+[PASS] D1a.extent  [0x6f6c8d20,0x6f6c8d3f) 31B/11 条·无序言形（fastcall 单参 ecx）·尾垫 1 int3 直贴邻体 FUN_6f6c8d40
+  D1 SEQ〔11 条·capstone 机器解码零手抄〕
+  0x6f6c8d20  0fbe4103     movsx eax, byte ptr [ecx + 3]
+  0x6f6c8d24  0fbe5102     movsx edx, byte ptr [ecx + 2]
+  0x6f6c8d28  c1e008       shl eax, 8
+  0x6f6c8d2b  0bc2         or eax, edx
+  0x6f6c8d2d  0fbe5101     movsx edx, byte ptr [ecx + 1]
+  0x6f6c8d31  0fbe09       movsx ecx, byte ptr [ecx]
+  0x6f6c8d34  c1e008       shl eax, 8
+  0x6f6c8d37  0bc2         or eax, edx
+  0x6f6c8d39  c1e008       shl eax, 8
+  0x6f6c8d3c  0bc1         or eax, ecx
+  0x6f6c8d3e  c3           ret 
+[PASS] D1b.leadigest  位移链数值对拍＝474c4449→0x49444c47（'GLDI'→0x49444C47·首字符 LSB）＝增补六 O/W12-5 勘正公式〔[+3]<<24|[+2]<<16|[+1]<<8|[+0]〕逐项全符·与常规大端 4CC 键相反序
+[PASS] D1c.pins  关键站钉值全符
+
+[D2] FUN_6f6d5790 own-body 全形＝双库在库门（R188 沿留⑤·E-0229「主查＋this+0x1cc 门→fallback」站级复钉）
+[PASS] D2a.extent  [0x6f6d5790,0x6f6d57d4) 68B/27 条·cookie 无（push ebp/esi 帧形）·三出口 ret 0xc·尾垫 12 int3·后邻体 FUN_6f6d57e0（slot3 虚调包装体形 [ecx]→[eax+0xc] call·独立体不转录）
+  D2 SEQ〔27 条·capstone 机器解码零手抄〕
+  0x6f6d5790  55           push ebp
+  0x6f6d5791  8bec         mov ebp, esp
+  0x6f6d5793  56           push esi
+  0x6f6d5794  ff7510       push dword ptr [ebp + 0x10]
+  0x6f6d5797  8bf1         mov esi, ecx
+  0x6f6d5799  ff7508       push dword ptr [ebp + 8]
+  0x6f6d579c  e89fffffff   call 0x6f6d5740
+  0x6f6d57a1  85c0         test eax, eax
+  0x6f6d57a3  740a         je 0x6f6d57af
+  0x6f6d57a5  b801000000   mov eax, 1
+  0x6f6d57aa  5e           pop esi
+  0x6f6d57ab  5d           pop ebp
+  0x6f6d57ac  c20c00       ret 0xc
+  0x6f6d57af  837d0c00     cmp dword ptr [ebp + 0xc], 0
+  0x6f6d57b3  7418         je 0x6f6d57cd
+  0x6f6d57b5  83becc01000000 cmp dword ptr [esi + 0x1cc], 0
+  0x6f6d57bc  740f         je 0x6f6d57cd
+  0x6f6d57be  ff7508       push dword ptr [ebp + 8]
+  0x6f6d57c1  8bce         mov ecx, esi
+  0x6f6d57c3  e838fbffff   call 0x6f6d5300
+  0x6f6d57c8  5e           pop esi
+  0x6f6d57c9  5d           pop ebp
+  0x6f6d57ca  c20c00       ret 0xc
+  0x6f6d57cd  33c0         xor eax, eax
+  0x6f6d57cf  5e           pop esi
+  0x6f6d57d0  5d           pop ebp
+  0x6f6d57d1  c20c00       ret 0xc
+[PASS] D2b.pins  站级复钉全符＝主查 FUN_6f6d5740（thiscall ecx=this·栈 id,0）→命中返 1｜未中∧参2∧[this+0x1cc]→FUN_6f6d5300(ecx=this·栈 id) 返回直穿｜全未中返 0＝E-0229 L514 语义既档引用零重证
+
+[D3] 四 getter join＝e0340 ⑦ 引用即闭（复验级）＋八 vt slot3 共享族裁定
+[PASS] D3.CUnitDB  getter 0x6f706020 head 558bec/45±条＝e0340 ⑦「133B/5 块 SEH 访问器族」同构形·ctor 0x6f6c0380 vt 写站→0x6fa5272c＝⑦例证对合·DAT 0x6fbed470 BSS 盘面无字节＝惰建零初值（⑦ if(!DAT) 自洽）＝引用即闭零重证
+[PASS] D3.CItemDB  getter 0x6f704510 head 558bec/45±条＝e0340 ⑦「133B/5 块 SEH 访问器族」同构形·ctor 0x6f6bfae0 vt 写站→0x6fa52754＝⑦例证对合·DAT 0x6fbed47c BSS 盘面无字节＝惰建零初值（⑦ if(!DAT) 自洽）＝引用即闭零重证
+[PASS] D3.CAbilityDB  getter 0x6f7004d0 head 558bec/45±条＝e0340 ⑦「133B/5 块 SEH 访问器族」同构形·ctor 0x6f6bf400 vt 写站→0x6fa52370＝⑦例证对合·DAT 0x6fbed494 BSS 盘面无字节＝惰建零初值（⑦ if(!DAT) 自洽）＝引用即闭零重证
+[PASS] D3.CUpgradeDB  getter 0x6f7061b0 head 558bec/45±条＝e0340 ⑦「133B/5 块 SEH 访问器族」同构形·ctor 0x6f6c04e0 vt 写站→0x6fa527a4＝⑦例证对合·DAT 0x6fbed49c BSS 盘面无字节＝惰建零初值（⑦ if(!DAT) 自洽）＝引用即闭零重证
+[PASS] D3.vt.CWEDatabaseCustom  vt 0x6fa52348 COL 0x6facb3a4 sig 0x0 TD 0x6fbb2ef4 名串 b'.?AVCWEDatabaseCustom@@' slot3 0x6f6ceba0
+[PASS] D3.vt.CAbilityDB  vt 0x6fa52370 COL 0x6facaea0 sig 0x0 TD 0x6fbb2fe8 名串 b'.?AVCAbilityDB@@' slot3 0x6f6ceba0
+[PASS] D3.vt.CUnitDB  vt 0x6fa5272c COL 0x6facabc8 sig 0x0 TD 0x6fbb2edc 名串 b'.?AVCUnitDB@@' slot3 0x6f6ceba0
+[PASS] D3.vt.CItemDB  vt 0x6fa52754 COL 0x6facad24 sig 0x0 TD 0x6fbb2f68 名串 b'.?AVCItemDB@@' slot3 0x6f6ceba0
+[PASS] D3.vt.CBuffDB  vt 0x6fa5277c COL 0x6facaef0 sig 0x0 TD 0x6fbb3004 名串 b'.?AVCBuffDB@@' slot3 0x6f6ceba0
+[PASS] D3.vt.CDoodadDB  vt 0x6fa527cc COL 0x6facac84 sig 0x0 TD 0x6fbb2f30 名串 b'.?AVCDoodadDB@@' slot3 0x6f6ceba0
+[PASS] D3.vt.CDestructableDB  vt 0x6fa527f4 COL 0x6facacd4 sig 0x0 TD 0x6fbb2f48 名串 b'.?AVCDestructableDB@@' slot3 0x6f6ceba0
+[PASS] D3.vt.CUpgradeDB  vt 0x6fa527a4 COL 0x6facaf40 sig 0x0 TD 0x6fbb301c 名串 b'.?AVCUpgradeDB@@' slot3 0x6f6ceba0
+[PASS] D3.slot3.shared  八 vt slot3 全同 0x6f6ceba0＝单一共享实现（非覆写）＋slots1/2/4/5 亦全共享 {0x6f6d0ec0/0x6f6cf3a0/0x6f6d1df0/0x6f6d0d60}·仅 slot0 析构各异＝八类基类虚表骨架形（CWEDatabaseCustom＝e0229 域 join·CBuffDB/CDoodadDB/CDestructableDB＝e0340 ⑦ 七 getter 族 join）＝lit 恰 8 槽位全符
+
+[D4] FUN_6f6ceba0 own-body 全形＝slot3 共享实现＝双库带 id 映射属性取值复合原语（零在档新面）
+[PASS] D4a.extent  [0x6f6ceba0,0x6f6cec66) 198B/75 条·cookie 0x6fb6a774 帧·双出口 ret 0xc（0x6f6cec3a 门关直落尾/0x6f6cec63 命中支尾）·前垫 cc·尾垫 3 int3 后邻体 0x6f6cec70
+  D4 SEQ〔75 条·capstone 机器解码零手抄〕
+  0x6f6ceba0  55           push ebp
+  0x6f6ceba1  8bec         mov ebp, esp
+  0x6f6ceba3  83ec14       sub esp, 0x14
+  0x6f6ceba6  a174a7b66f   mov eax, dword ptr [0x6fb6a774]
+  0x6f6cebab  33c5         xor eax, ebp
+  0x6f6cebad  8945fc       mov dword ptr [ebp - 4], eax
+  0x6f6cebb0  8b450c       mov eax, dword ptr [ebp + 0xc]
+  0x6f6cebb3  53           push ebx
+  0x6f6cebb4  56           push esi
+  0x6f6cebb5  8bf1         mov esi, ecx
+  0x6f6cebb7  8945f0       mov dword ptr [ebp - 0x10], eax
+  0x6f6cebba  8b4508       mov eax, dword ptr [ebp + 8]
+  0x6f6cebbd  8bd8         mov ebx, eax
+  0x6f6cebbf  57           push edi
+  0x6f6cebc0  8975ec       mov dword ptr [ebp - 0x14], esi
+  0x6f6cebc3  83becc01000000 cmp dword ptr [esi + 0x1cc], 0
+  0x6f6cebca  7450         je 0x6f6cec1c
+  0x6f6cebcc  8d55f4       lea edx, [ebp - 0xc]
+  0x6f6cebcf  8bc8         mov ecx, eax
+  0x6f6cebd1  e82aa1ffff   call 0x6f6c8d00
+  0x6f6cebd6  33ff         xor edi, edi
+  0x6f6cebd8  81c6d4010000 add esi, 0x1d4
+  0x6f6cebde  8bff         mov edi, edi
+  0x6f6cebe0  837efc00     cmp dword ptr [esi - 4], 0
+  0x6f6cebe4  742a         je 0x6f6cec10
+  0x6f6cebe6  8b0e         mov ecx, dword ptr [esi]
+  0x6f6cebe8  85c9         test ecx, ecx
+  0x6f6cebea  7424         je 0x6f6cec10
+  0x6f6cebec  ff75f0       push dword ptr [ebp - 0x10]
+  0x6f6cebef  8d45f4       lea eax, [ebp - 0xc]
+  0x6f6cebf2  50           push eax
+  0x6f6cebf3  e8c8b2ffff   call 0x6f6c9ec0
+  0x6f6cebf8  85c0         test eax, eax
+  0x6f6cebfa  7541         jne 0x6f6cec3d
+  0x6f6cebfc  ff7508       push dword ptr [ebp + 8]
+  0x6f6cebff  8b0e         mov ecx, dword ptr [esi]
+  0x6f6cec01  e87ae8ffff   call 0x6f6cd480
+  0x6f6cec06  85c0         test eax, eax
+  0x6f6cec08  7406         je 0x6f6cec10
+  0x6f6cec0a  3b4508       cmp eax, dword ptr [ebp + 8]
+  0x6f6cec0d  0f45d8       cmovne ebx, eax
+  0x6f6cec10  47           inc edi
+  0x6f6cec11  83c608       add esi, 8
+  0x6f6cec14  83ff02       cmp edi, 2
+  0x6f6cec17  7cc7         jl 0x6f6cebe0
+  0x6f6cec19  8b75ec       mov esi, dword ptr [ebp - 0x14]
+  0x6f6cec1c  ff7510       push dword ptr [ebp + 0x10]
+  0x6f6cec1f  8bce         mov ecx, esi
+  0x6f6cec21  ff75f0       push dword ptr [ebp - 0x10]
+  0x6f6cec24  53           push ebx
+  0x6f6cec25  e816ffffff   call 0x6f6ceb40
+  0x6f6cec2a  5f           pop edi
+  0x6f6cec2b  5e           pop esi
+  0x6f6cec2c  5b           pop ebx
+  0x6f6cec2d  8b4dfc       mov ecx, dword ptr [ebp - 4]
+  0x6f6cec30  33cd         xor ecx, ebp
+  0x6f6cec32  e8ee240a00   call 0x6f771125
+  0x6f6cec37  8be5         mov esp, ebp
+  0x6f6cec39  5d           pop ebp
+  0x6f6cec3a  c20c00       ret 0xc
+  0x6f6cec3d  8b4dec       mov ecx, dword ptr [ebp - 0x14]
+  0x6f6cec40  8d45f4       lea eax, [ebp - 0xc]
+  0x6f6cec43  ff75f0       push dword ptr [ebp - 0x10]
+  0x6f6cec46  50           push eax
+  0x6f6cec47  8b8cf9d4010000 mov ecx, dword ptr [ecx + edi*8 + 0x1d4]
+  0x6f6cec4e  e8adefffff   call 0x6f6cdc00
+  0x6f6cec53  8b4dfc       mov ecx, dword ptr [ebp - 4]
+  0x6f6cec56  5f           pop edi
+  0x6f6cec57  5e           pop esi
+  0x6f6cec58  33cd         xor ecx, ebp
+  0x6f6cec5a  5b           pop ebx
+  0x6f6cec5b  e8c5240a00   call 0x6f771125
+  0x6f6cec60  8be5         mov esp, ebp
+  0x6f6cec62  5d           pop ebp
+  0x6f6cec63  c20c00       ret 0xc
+[PASS] D4b.pins  关键站钉值全符
+  协议定谳＝thiscall (ecx=esi=DB 对象, 栈 id=[ebp+8]/槽基址=[ebp+0xc]/参3=[ebp+0x10])·ret 0xc＝门 [this+0x1cc]（与 FUN_6f6d5790 同门）→FUN_6f6c8d00(ecx=id, edx=&[ebp-0xc]) id→键记录串→双槽环 edi∈[0,2)：槽基 [this+0x1d4+edi*8]·计数 [this+0x1d0+edi*8]（主库+fallback 库双槽）→FUN_6f6c9ec0(槽对象,&键串,槽基址) 非零→命中支 FUN_6f6cdc00(槽对象,&键串,槽基址) 返回直穿｜FUN_6f6cd480(槽对象,id) 非零≠id→ebx=eax（id 映射替换）→环尽 FUN_6f6ceb40(this, ebx, 槽基址, 参3) 返回直穿
+[PASS] D4c.callees  真界窗 callee 站谱恰 7 站 6 目标＝[('0x6f6cebd1', '0x6f6c8d00'), ('0x6f6cebf3', '0x6f6c9ec0'), ('0x6f6cec01', '0x6f6cd480'), ('0x6f6cec25', '0x6f6ceb40'), ('0x6f6cec32', '0x6f771125'), ('0x6f6cec4e', '0x6f6cdc00'), ('0x6f6cec5b', '0x6f771125')]
+[PASS] D4d.chans  E8/E9/push-imm32/rva 全零＋lit 恰 8＝八 vt slot3 槽位（虚槽派发·纯虚函数裁定＝零直调）
+
+[D5] R188 语境两级调用图闭＝'<' 属性取值域完整链
+  FUN_6f704c00 文本规范体（增补五十二 D·'<' 门）→FUN_6f7023a0 属性解析体（R188·单站点独占·Storm!506 测长==4 门→FUN_6f6c8d20 LE 键→四 getter 环查）→四 getter 返回 DB 单例→slot3 虚调 [obj+0xc]＝本刀 FUN_6f6ceba0 共享实现（八 DB 类基类方法·双库带 id 映射取值）返回 float FPU 栈直穿＝'<name[,flag][%][+]>' 4 字符属性名→LE 键→八 DB 双槽取值→'*' ×100.0f/'+' abs→cvttss2si→'%d' 拷入＝调用图完整闭合（两级闭·零新证缺口）
+  语义域正名＝属性解析域＝WorldEdit 对象数据属性浮点取值链（CUnitDB/CItemDB/CAbilityDB/CUpgradeDB/CWEDatabaseCustom/CBuffDB/CDoodadDB/CDestructableDB 八库共享取值原语·四 getter 域＝e0340 ⑦ 既档·双库门形＝E-0229 事实T 既档）
+
+[X] 裁定
+  沿留⑤七体处置＝①FUN_6f6c8d20 own-body 本刀闭合（语义既档引用）②FUN_6f6d5790 own-body 本刀闭合（语义既档引用）③④⑤⑥四 getter＝e0340 ⑦ 既档全闭引用即闭零重证（本刀复验级 join）⑦slot3 虚槽宿主类＝本刀新钉 FUN_6f6ceba0 own-body＋八 vt 共享族裁定＝宿主类＝八 DB 类共享基类方法（COL 各标派生类名·基类名不在 COL 面＝虚表骨架复用形）＝**R188 沿留⑤就此闭合**
+  新 callee 谱沿留＝slot3 体五 callee own-body {FUN_6f6ceb40 尾查/FUN_6f6c9ec0 带键查/FUN_6f6cd480 id 查/FUN_6f6cdc00 命中取值/FUN_6f6c8d00 id→键串}＝各域窗按需；E-0229 沿留「FUN_6f6d5740 目标库解析体（装饰/造物先后）」承原样
+
+[J] join 与沿留
+  e0340 ⑦＝四 getter（＋CBuffDB）钉值表既档引用零重证·本刀 ctor vt 写站/DAT BSS 复验对合；E-0229＝FUN_6f6d5790/FUN_6f6d5740/FUN_6f6d5300/FUN_6f6c8d00 薄链语义既档引用零重证·本刀 own-body＋站级复钉；e0300 增补六 O/W12-5＝FUN_6f6c8d20 LE 打包既档引用零重证·本刀数值对拍复验；R188 增补五十四 A＝FUN_6f7023a0 命中支 slot3 站级既钉复验；增补五十二 D＝FUN_6f704c00 既档
+  坑笔＝①TD 名串在 TD+8 处内联非指针（走查配方「+8 名串实读」＝cstr(td+8) 直读·指针读法得串前四字节小端＝b'' 假空）②slot3 体窗跨界伪影＝0x1d0 窗 capstone 跨 int3 垫吞邻体 0x6f6cec70 callee 站（真界窗解码过滤＝0x6f6cece1 起站归邻体）③「little-endian 打包」标签＝内存字节序组装语义（首字符 LSB·与常规大端 4CC 键反序）＝勘正节 W12-5 原文措辞照录
+  沿留移交（第 190 轮起）＝①slot3 五 callee own-body（本刀新增·按需）②R188 沿留①SoundInfo 字段域三 callee②七写壳活性通道③FUN_6f6ff420 大体④FUN_6f6fe6d0 27 宿主/FUN_6f7020d0 37 宿主体级⑤旗 dword Storm.dll!501 盘外⑥FUN_6f6ecba0 环语义⑦BSS 槽运行期⑧Storm!264＝Storm 域窗⑨FUN_6f0e3830＝增补九 I1 待桥维持⑩增补九 I 其余项原样＝**R188 沿留⑤就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R189 节「R188 沿留⑤就此闭合」句核落库＝提交后收班
+
+TOTAL 23  PASS 23  FAIL 0
