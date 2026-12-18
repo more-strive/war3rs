@@ -199,6 +199,7 @@ pub mod aunp_factory;
 pub mod cmdbar_bind;
 pub mod cmdbar_icon;
 pub mod cmdbar_assembly;
+pub mod cmdbar_emit_chain;
 /// 载货占用界面 COccupUI/COccupGrid 纯核（E-0264 增补八/九/十；COCCUP-W 消费，2026-12-16——slot28 六门与钳制锚定＋COccupGrid 点亮/增容几何＋载货实例两算法＋'Adro' 落点规则）。
 pub mod coccup;
 /// fdf 帧名工厂注册/查找/实例化链＋资源栏矩形缺省面（增补（HUD-EV7）

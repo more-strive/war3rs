@@ -60,12 +60,49 @@
 
 ## 实现范围
 
-（接续刀落码后补记于下节。）
+（首笔 44004189 对账核转后）接续刀＝可写刀④「命令卡帧侧消费发射链」消费落码（E-0333 增补
+CMD-BAR-EV8〔R470〕/EV9〔R513〕五体；crates 零落码空洞成立）：
+
+- 新件 `crates/war3/src/game_hud/cmdbar_emit_chain.rs`：①`ability_update_arm_a`（FUN_6f4a12b0
+  逐站：入闸闭包→host 惰取→`select_candidate_pairing` cmovne 真值→`==2` 门→占格/读原语门→
+  is_dirty 轮询→面积链→14 槽信封（arg14=4 字面）→壳③转发→双出口 0/0x4c）；②`ability_update_arm_b`
+  （FUN_6f528cb0 逐站：vt+0x438 id 门→`[host+0x200]≤0` 门→FUN_6f02a380 双静态参门→选择器→
+  13 push＋尾槽残迹）；③`dispatch_wrapper`（FUN_6f4a15f0：透传/0xcf）；④`applier_shell3_forward`
+  （FUN_6f41bd50：首 8B 拷栈对＋13 dword 原参重推）；⑤`slot_selector`（FUN_6f545390 栈中立）。
+  发射核 FUN_6f3dc4d0＝e0264 增补十五②既档＝`EmitCore` 显式输入闭包（不转录）；单源复用
+  `soft_f32_to_i32`＋`cmdbar_assembly::PanelDirty`。
+- 本窗读法精化注记（机器读数为准·EV8 原文不回改）：①入闸直退返原值（jne 跳过 xor·字节钉
+  0f8515010000/0f85ef000000）；②B 臂信封 arg5=高度（0x6f528d2a mov [ebp+8],eax 覆写栈参）；
+  ③B 臂尾槽=栈残迹（13 push 恰合·ret 0x38 第 14 槽=callee-clean 区 &out 旧值·esp 卫生
+  mov esp,ebp 兜底；A 臂 14 推恰合）。
+- `crates/war3/tests/battle_hud_cmdbar_emit_chain_r517.rs` 新套件（S0 摘要 HEAD blob sha 锚／
+  S1/S2 常量钉／S3 Game.dll 字节门／S4 单源 join）＋ game_hud.rs +1 mod 行（python 字节级
+  CRLF 保形 814→815）。
+- 账目（收班第二笔）＝台账 R518 节（初取 R517 被班中 BATTLE-REALCAST-W 先落库＝让号改 R518）
+  ＋ tr-battle（前沿行 R518 置顶·R516 降前序；可写刀标签行④翻已落码）＋ e0333.md 消费注记
+  二十四（号位现读：二十二＝R358 已占·二十三＝R359 已占）＋任务记录本件追节。三共享档均
+  BLOBFILE 自落位前一刻 HEAD blob（749244f6）纯 LF 构造·显式 --base·提交前重 fetch。
+  EVIDENCE.md/TRACKS.md 索引 token 零触碰；他窗在途件（盘面 M 面与 ?? 件）零触碰零卷入。
 
 ## 未决项
 
-（接续刀收尾时补记。）
+- 发射核 FUN_6f3dc4d0 产品接线（e0264 增补十五②既档 449B·本件闭包显式输入）＝沿留①按需。
+- getter 对 FUN_6f4b9c90/6f4b9d00 own-body（EV8 沿留·零在档）；入闸 FUN_6f3e0b60/6f3e0e30
+  体级；FUN_6f02a380 门语义；0xcf/0x4c 失败码业务义（运行期/对局域沿留）＝原沿留顺延。
+- B 臂尾槽残迹读法＝本窗读法注记（探针侧复钉可选·沿留⑥）。
+- 全量门未跑（多窗口令）；`cargo check --all-targets` 现读 battle_boolexpr_e0211/
+  jass_trigger_e0211 两目标红＝他窗在途面（VmSession trait/字段）零触碰不代修。
 
-## 验证结果
+## 验证结果（实际输出）
 
-（只写实际输出；接续刀收尾时补记。全量未跑〔多窗口令〕。）
+- `cargo check -p war3` EXIT=0。
+- 新套件 `cargo test -p war3 --test battle_hud_cmdbar_emit_chain_r517`＝**5 passed; 0 failed**
+  （S0 两摘要 sha 锚 ok／S1 EV8 constants ok／S2 EV9 constants ok／S3 byte gates ok／S4 ok）。
+- lib 内建 `cargo test -p war3 --lib cmdbar_emit_chain`＝**7 passed; 0 failed**。
+- 同域回归：battle_hud_cmdbar_assembly_r467 **5/0**、battle_hud_e0333 **30/0**、
+  battle_hud_e0333m **16/0**、battle_hud_e0333n **9/0** 全 EXIT=0。
+- rustfmt 两新件 --edition 2021 --check **CLEAN**（game_hud.rs＝CRLF 异类不进 rustfmt）。
+- 全量未跑（多窗口令）；测试形式 -p war3（与先前编译共用指纹）。
+- 自检红七笔全自身面（cmovne 编码 0f46→0f45 两笔／sete 操作码 0f92→0f94 两笔／入闸 jne
+  站错位 12d1→12c3＋rel8/rel32 形／壳③重推站读长 4B→3B／测试 pairing 输入零候选两笔／
+  E8 谱回绕加法 panic／摘要针 contains 词错位）＝机器读数为准钉值零改动。
