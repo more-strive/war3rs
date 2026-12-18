@@ -1,0 +1,86 @@
+# BATTLE-CARRYCHK3-EV 摘要（battle 台账 R532·零桥 capstone PE 直读·机械生成）
+# 定谳面：R531 沿留移交①「FUN_6f8a1cb0 深体语义」闭合（全转录＋既档复钉＋arg1=AI 对象定谳）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== S1 FUN_6f8a1cb0 全转录 [0x6f8a1cb0,0x6f8a1d75) 197B/72 条（尾段补全） ==
+头段（R531 既钉复钉）：
+  0x6f8a1cb6: call 0x6f89e780
+  0x6f8a1cca: call 0x6f6698f0
+  0x6f8a1ce6: call 0x6f044150
+  0x6f8a1cf2: call 0x6f89ea30
+  0x6f8a1cfb: call 0x6f6608c0
+  0x6f8a1d00: and dword ptr [esi + 0x5c], 0xfffffffb
+  0x6f8a1d06: call 0x6f88e130
+pair2 {edi+0x30,+0x34}→record2：
+  0x6f8a1d11: and eax, dword ptr [ecx]
+  0x6f8a1d16: jne 0x6f8a1d1c
+  0x6f8a1d18: xor edi, edi
+  0x6f8a1d1c: call 0x6f044150
+尾段（本刀新转录）＝[ai+0x2d0]&0x100（bit8）门→attack-captain 让位分支：
+  0x6f8a1d23: test dword ptr [ebx + 0x2d0], 0x100
+  0x6f8a1d2d: je 0x6f8a1d52
+  0x6f8a1d31: call 0x6f89b3c0
+  0x6f8a1d36: mov ebx, eax
+  0x6f8a1d38: cmp edi, ebx
+  0x6f8a1d3a: je 0x6f8a1d6e
+  0x6f8a1d3c: test edi, edi
+  0x6f8a1d3e: je 0x6f8a1d48
+  0x6f8a1d43: call 0x6f8aa520
+  0x6f8a1d4b: call 0x6f8a4580
+  0x6f8a1d59: call 0x6f8aa520
+共尾＝打断指令清场＋收尾：
+  0x6f8a1d5e: push 1
+  0x6f8a1d62: call 0x6f662cc0
+  0x6f8a1d69: call 0x6f675d20
+  0x6f8a1d72: ret 4
+
+== S2 FUN_6f89e780 AI 运行门（e0330:169 既档零重证复钉·逐字对合） [0x6f89e780,0x6f89e7ad) 45B/11 条 ==
+  0x6f89e780: mov eax, dword ptr [0x6fbe4238]
+  0x6f89e785: cmp dword ptr [eax + 0x3e0], 0
+  0x6f89e78c: je 0x6f89e79e
+  0x6f89e78e: or dword ptr [ecx + 0x2d0], 0x100000
+  0x6f89e798: mov eax, 1
+  0x6f89e79d: ret 
+  0x6f89e79e: mov eax, dword ptr [ecx + 0x2d0]
+  0x6f89e7a4: shr eax, 0x14
+  0x6f89e7a7: not eax
+  0x6f89e7a9: and eax, 1
+
+== S3 FUN_6f89b3c0 attack-captain getter（e0330 AI-deep 摘要既档复钉·真界 [0x6f89b3c0,0x6f89b3db) 27B/8 条＋cc×5 垫） ==
+  0x6f89b3c0: mov eax, dword ptr [ecx + 0x2b0]
+  0x6f89b3c6: add ecx, 0x2ac
+  0x6f89b3cc: and eax, dword ptr [ecx]
+  0x6f89b3ce: cmp eax, -1
+  0x6f89b3d1: jne 0x6f89b3d6
+  0x6f89b3d3: xor eax, eax
+  0x6f89b3d6: jmp 0x6f044150（E9 尾跳 FUN_6f044150＝句柄对解析体复用）
+  尾后 cc×5＋邻体头 0x6f89b3e0 mov eax,[ecx+0x1f4]（边界钉）
+
+== S4 FUN_6f5f2f40 wrapper（arg1=AI 对象定谳机械链·84B/32 条） ==
+  0x6f5f2f41: mov edi, dword ptr [ecx + 0x30]
+  0x6f5f2f48: call 0x6f038ae0
+  0x6f5f2f5a: call dword ptr [edx + 0xec]
+  0x6f5f2f63: call 0x6f1c3330
+  0x6f5f2f69: lea ecx, [eax + 0x2d4]
+  0x6f5f2f74: cmp eax, -1
+  0x6f5f2f79: xor eax, eax
+  0x6f5f2f85: call 0x6f044150
+  双 call 站 0x6f5f2f7e/0x6f5f2f8d → 0x6f8a1cb0 / 0x6f8a1cb0（同 callee FUN_6f8a1cb0）
+
+== S5 caller 普查（E8+E9 双通道全 .text） ==
+FUN_6f89e780：E8 恰 11（0x6f89-8a 带 10）/E9 恰 1
+FUN_6f89b3c0：E8 恰 55（带内 32）/E9 恰 0
+FUN_6f8aa520：E8 恰 15（带内 15＝纯 AI 域）/E9 恰 0（e0278 §Q6 既档第二注册 join）
+FUN_6f8a4580：E8 恰 8（带内 8＝纯 AI 域）/E9 恰 0（e0211:1298 boolexpr receiver 既档站 join·体级沿留）
+FUN_6f662cc0：E8 恰 32（带内 4）/E9 恰 0（e0318:27 SetUnitPosition 打断原语＋e0264:656 发射核接受支既档 join）
+FUN_6f675d20：E8 恰 71（带内 24）/E9 恰 4（e0330:304/e0250:1689 收尾原语既档 join·体级沿留）
+
+== 定谳 ==
+① R531① 闭合＝FUN_6f8a1cb0 全转录 72 条（尾段补全）＝**AI guard 单位指派/回收核（指令清场＋attack-captain 让位分支）**
+② arg1=AI 对象定谳＝FUN_6f5f2f40 机械链（[unit+0x30] 惰取 FUN_6f038ae0→unit vt+0xec owner→FUN_6f1c3330→[玩家+0x2d4] 句柄对→FUN_6f044150→FUN_6f8a1cb0(ai,unit)）＋FUN_6f89e780 门 [ecx+0x2d0]＋FUN_6f89b3c0 CAgentPtr {ai+0x2b0/+0x2ac}＝e0330 AI 域既档 join＝**称谓精化＝R531 定谳④/§Q6「guard 实体」实为 AI 对象**（e0330 域称谓·历史节原文不回改·本节正引）
+③ FUN_6f89e780/FUN_6f89b3c0＝e0330 既档零重证复钉（[0x6fbe4238+0x3e0]→[ai+0x2d0]|0x100000/ret1｜!(bit20)；CAgentPtr {+0x2b0/+0x2ac}→FUN_6f044150 尾跳）
+④ 尾段语义＝[ai+0x2d0]&0x100（bit8·新位登记——同 dword bit20/bit0x100000 既档 e0330:169·语义名沿留）门→captain=FUN_6f89b3c0(ai)→record2==captain 让位退出／record2≠0→FUN_6f8aa520(record2,unit) 第二注册（§Q6 既档）→FUN_6f8a4580(ai,unit)（新 callee·纯 AI 带·e0211:1298 boolexpr receiver join·体级沿留）→共尾 FUN_6f662cc0(unit,1)（打断指令清场·e0318/e0264 既档 join）→FUN_6f675d20(unit)（收尾·e0330/e0250 既档 join·体级沿留）
+⑤ 链关支观察＝FUN_6f5f2f40 玩家 [player+0x2d4] 对关（−1/−1）传 ai=0＝FUN_6f89e780 无空门潜在空引径（静态读数·运行期可达性未证＝沿留）
+
+== 自检 ==
+SELF-CHECK 88/88 PASS
