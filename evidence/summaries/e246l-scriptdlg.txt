@@ -1,0 +1,43 @@
+probe_e246l_scriptdlg_ev v1 — E-0246 增补批 l（ScriptDialog/TimerDialog 显示链深体四件＝R474②/e0278⑤）
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0 Game.dll sha256 基线
+
+== S1 FUN_6f3b1c30 own-body SEQ 30 条（串容器 +0x174/文本帧 +0x170/slot53·52 显隐对） ==
+[PASS] S1 own-body SEQ 31 条逐条对合（ecx=this/arg1=串/arg2=flag·ret 8）
+[PASS] S1 体界 [0x6f3b1c30,0x6f3b1c8c) 0x5cB
+
+== S2 FUN_6f357250 own-body SEQ 63 条（+0x3b4 单显示槽/CENTER SetPoint/注册站 R474 join） ==
+[PASS] S2 own-body SEQ 86 条逐条对合（ret 0xc）
+[PASS] S2 体界 [0x6f357250,0x6f35735d) 0x10dB（R474 批 k 既档 extent join）
+[PASS] S2 ac0d0@0x6f357310/ac090@0x6f357324 注册站＝R474 批 k caller 普查既档 join
+
+== S3 FUN_6f34d020 关键站（容器三联/命中 no-op/建锚 float 族/vt 显/容量增长） ==
+[PASS] S3 体界 [0x6f34d020,0x6f34d222)（机器读数 0x202 B＝e0313 记 0x210B 粗估勘正候选·历史节原文不回改）
+[PASS] S3 关键站 22 处全对合（容器三联读 0x39c/0x3a0·命中 je no-op·Multiboard/Leaderboard 框 0x3ac/0x3a8·float 常量族·末元素锚 push 5·vt+0xd4 显·{+0x398 容量 0x40 下限·FUN_6f354ba0 重分配}·TRefCnt 追加·ret 4）
+[PASS] S3 SetPoint 站×2（FUN_6f0bd8a0·E-0222 族）
+
+== S4 FUN_6f3553e0 关键站（SEH/命中→邻项重排/TRefCnt 移除/收缩/隐/刷新对） ==
+[PASS] S4 体界 [0x6f3553e0,0x6f355617)（机器读数 0x237B＝e0313 记 0x260B 粗估勘正候选·历史节原文不回改）
+[PASS] S4 关键站 27 处全对合（容器线性查·命中→邻项重排锚 {FUN_6f0bcb50 重锚+SetPoint 0xbb03126f/默认帧 0x3bc+0xbc75c28f 双支}·TRefCnt 数组移除 {inc 下项/dec-dealloc 当前/memmove 形}·FUN_6f3560d0 收缩·vt+0xd0 隐·SetMultiboard 0x6f356bf0/SetLeaderboard 0x6f356900 刷新对 e0311 join·FUN_6f0bd630 布局原语·ret 4）
+[PASS] S4 SEH 帧站（push 0x6f8da319·cookie 0x6fb6a774 族形）
+
+== S5 上游单 caller 双向闭链＋既档身份 join ==
+[PASS] S5 0x6f357250 E8 caller 恰 1＝0x6f22be79（单 caller）
+[PASS] S5 0x6f3b1c30 E8 caller 恰 1＝0x6f22b923（单 caller）
+[PASS] S5 0x6f34d020 E8 caller 恰 1＝0x6f22bedc（单 caller）
+[PASS] S5 0x6f3553e0 E8 caller 恰 1＝0x6f22bee8（单 caller）
+[PASS] S5 站 0x6f22be79∈核 0x6f22be40 extent（区间包含）
+[PASS] S5 站 0x6f22b923∈核 0x6f22b910 extent（区间包含）
+[PASS] S5 站 0x6f22bedc∈核 0x6f22bea0 extent（区间包含）
+[PASS] S5 三核 extent＝FUN_6f22be40 0x55B（DialogDisplay 显示核）/FUN_6f22b910 0x1cB（DialogSetMessage 核）/FUN_6f22bea0 0x54B（TimerDialogDisplay 核·显 0x6f22bedc/隐 0x6f22bee8 双支）＝e0278 面①⑤ 既档 join
+[PASS] S5 FUN_6f2147e0＝对话框 UI 上下文惰取门（[+0x3c] 零→FUN_6f390310+FUN_6f3b3590 惰建+vt+0xd0 隐·体界 0x29B·e0278「≠0 门」体级新钉）
+[PASS] S5 FUN_6f3abe40＝对话框 UI 尺寸重排体（[esi+0x16c] 门+串 [esi+0x174] FUN_6f0516f0 c_str+vt+0x1c 高度读+float 常量三锚·体界 0x1f7B·ARCHIVE-ZERO 本刀新钉）
+[PASS] S5 新 callee extent＝FUN_6f354ba0 0xcbB（TimerDialog 容器重分配）/FUN_6f3560d0 0x93B（容器收缩）＝ARCHIVE-ZERO 本刀新钉
+
+== 收束 ==
+S1–S5 断言 23 项全 PASS。显示链四件 own-body 闭：
+FUN_6f3b1c30（DialogSetMessage 文本写·slot53/52 对）←FUN_6f22b910←DialogSetMessage 0x6f1dfbe0；
+FUN_6f357250（DialogDisplay 帧创建·+0x3b4 单显示槽·CENTER 父帧 +0x3bc·载荷 0xf0101/0xf0102 注册）
+←FUN_6f22be40←DialogDisplay 0x6f1dfb70；FUN_6f34d020/FUN_6f3553e0（TimerDialog 显/隐·容器三联
+{+0x398,+0x39c,+0x3a0}·TRefCnt·邻项重排·SetMultiboard/SetLeaderboard 刷新）←FUN_6f22bea0←
+TimerDialogDisplay 0x6f1f8de0。
