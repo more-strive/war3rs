@@ -1,0 +1,20 @@
+# BATTLE-CARRY11-EV 末棒摘要（battle 台账 R548·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R547 沿留④主面＝C3 getter 对三体 own-body 全转录（位置域）
+
+== S-E1 0x6f10d790 运动/位置管理器现位读薄门（真界 32B/12 条＝walk 无缝吞尾段勘正·0x6f10d7b0 起 5B 微体）＝push [prov+0x74] 帧＋lea [prov+0x70] 锚对＋out 三 push→ecx=[0x6fbc5fb0] 单例→call 0x6f108e10（e0250 事实R asm 逐站对合·ret 4 返 out·census E8 恰 75 位置读全域） ==
+  [0x6F10D790,0x6F10D7B0) 32B/12 条·sha256 24f97251d16bcead1a84d9b4d0866ad4f385cc0a6e0ca7d5179c649725d2029d·rets {0x6f10d7ad ret 4}·尾 cc×0＋next 8b410c·E8 75/E9 0·dword 0
+
+== S-E2 0x6f03ebf0 provider 参数化位置读体（123B/48 条·两路 0x6f0527e0 软乘 dir{+0x80/+0x84}·v＋两路 0x6f0529d0 soft_add base{+0x78/+0x7c}＝{x,y}={base+dir·v}·out 双写 ret 8·e0250 对解既档逐项对合·census E8 恰 60＝e0250e 站 0x6f1205b0 既档 join） ==
+  [0x6F03EBF0,0x6F03EC6B) 123B/48 条·sha256 84bf8cd63b0d5a301ec92c1253ed5617fa81c0fb448b2c7ebebfce0bae2e33d6·rets {0x6f03ec68 ret 8}·尾 cc×5＋next 8d4178·E8 60/E9 0·dword 0
+
+== S-E3 0x6f0529d0 soft_add 软浮点加原语定谳实锤（274B/108 条·thiscall (out=ecx,a=edx,b=栈) ret 4·指数门/尾数装配/指数差移位/相加/0x6f052b50 归一（e0264 既档 join）/8-exp 规格化·rets 四站＝零/无穷/零和/正常四出口·census E8 恰 1406＝软浮点全域·e0253 soft_add 标注机器坐实＝e0231『时间源读』读法勘正） ==
+  [0x6F0529D0,0x6F052AE2) 274B/108 条·sha256 f970aaef169f28d3d737ba0eb8b94ed25db2e6732a4aff55f6812cbb7f629158·rets {0x6f052a71 ret 4/0x6f052abd ret 4/0x6f052acd ret 4/0x6f052adf ret 4}·尾 cc×14＋next 558bec·E8 1406/E9 0·dword 0
+
+== 跨档 join ==
+  E1＝e0250 事实R asm 逐站对合（PUSH [p+0x74]/LEA [p+0x70]/单例 6fbc5fb0/6f108e10 链）·真界勘正＝walk 无缝吞尾段（0x6f10d7b0 起 5B 微体）
+  E2＝e0250 对解既档逐项对合（{x,y}={base{+0x78/+0x7c}+dir{+0x80/+0x84}·v}）·e0250e 站 0x6f1205b0 join
+  E3＝soft_add 定谳实锤（e0253 标注机器坐实＝e0231『时间源读』读法勘正·0x6f052b50 归一 e0264/C3 join·R546 C3 双站调用形 join）
+
+== 验证 ==
+  checks=61 pass=61 fail=0

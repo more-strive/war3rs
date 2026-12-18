@@ -71,3 +71,26 @@ R545 沿留移交①余项闭合＝CARRY10 刀 15 件新发现 callee own-body �
 
 ### 续棒账目
 - docs/evidence/e0278.md（注记增补·BLOBFILE 自 4e2ce5baa HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R547 节（同款）＋docs/tracks/tr-battle.md（前沿 R547 置顶·R546 降次位·动态锚 1:1 前插）＋evidence/parsers/probe_battle_carry11b_ev.py＋evidence/summaries/battle-carry11b-ev.txt 两新件＋本任务记录续笔＝工作件留 .local/battle-carry11-ev/ 不入仓。
+
+## 末棒（2026-12-19·battle 台账 R548·R547 沿留④主面闭合·本会话续棒 2/2 满）
+
+### 目标与对账
+- 末棒令主面＝R547 沿留④＝C3 getter 对三体 own-body 全转录（IsUnitInRange/位置域）。fetch 后 origin/main==471112cac 零新提交＝台账末节 R547 现顶零占＝取 R548。
+- 查库先行：三址语义均在档（e0250 移动契约域深档·6f03ebf0 对解／6f10d790 事实R 调用链／6f0529d0 soft_add e0253 标注）＝own-body extent/SEQ 全零在档＝体级空洞成立。
+- 班中基点前移一笔 7362903a8（RENDER-SDBHOST8-EV 续棒 render R209）＝与本窗三共享档零交集。
+
+### 定谳摘要
+- **E1 FUN_6f10d790 own-body [0x6f10d790,0x6f10d7b0) 32B/12 条（真界勘正）**＝管理器现位读薄门（push [prov+0x74] 帧＋lea [prov+0x70] 锚对＋out 三 push→[0x6fbc5fb0] 单例→call 0x6f108e10＝e0250 事实R asm「PUSH [p+0x74]、LEA [p+0x70]」逐站对合）。真界勘正＝walk 无缝吞尾段（ret 4@0x6f10d7ad 后零垫直落 0x6f10d7b0＝5B 微体 8b410cc3＋cc 垫）。census E8 恰 75＝位置读全域。
+- **E2 FUN_6f03ebf0 own-body 123B/48 条**＝provider 参数化位置读体（两路 0x6f0527e0 软乘 dir{+0x80/+0x84}·v＋两路 0x6f0529d0 soft_add base{+0x78/+0x7c}＝{x,y}={base+dir·v}·out 双写 ret 8）＝e0250 对解既档逐项对合；census E8 恰 60＝e0250e 站 0x6f1205b0 既档 dump 站 join。
+- **E3 FUN_6f0529d0 own-body 274B/108 条＝soft_add 软浮点加定谳实锤**＝thiscall (out=ecx, a=edx, b=栈) ret 4（指数门／尾数装配／指数差界门 0xb800000/0xf4800000／移位对齐／相加／0x6f052b50 归一化〔e0264/C3 既档 join〕／8-exp 规格化）；rets 四站＝零/无穷/零和/正常四出口；census E8 恰 1406＝软浮点全域。**e0253「soft_add」标注机器坐实＝e0231「FUN_6f0529d0(mgr)=时间源读」读法勘正**（时间线步进 now 推进实为 soft_add(now, interval)·历史节不回改·本节正引）；R546 C3「量转换」粗读同笔正名；R546 C3 SEQ 双站三参调用形 join。
+
+### 验证结果（实际输出）
+- probe_battle_carry11c_ev.py：首跑 builder 生成侧自检红两笔全自身面修正（E1 真界 SEQ 截断索引 off-by-one〔ret4 在 seq[11]〕＋S-E3.out_ret op_str 串形「eax, edi」）→**61/61 SELF-CHECK ALL PASS**。
+- --write 双跑＋--check 复跑同哈希 sha256＝050e09f56133386dc0054909488a2892165fd5dbb1eee2433f711d9ed9be91d3（摘要 battle-carry11c-ev.txt 2385B 纯 LF·SEQ 3 体 168 条全元组对拍＋census 全表＋E1 尾段微体字节断言＋E2→E3 谱内双站 join）。
+- 纯取证零码：crates/ 零触碰·零 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·cargo 门不适用·**全量未跑（多窗口令）**。
+
+### 沿留移交（R549 起·按需域窗）
+- 主面④就此闭合。①D1 0x6f478460 [this+0x3c]/[this+0x20] 域语义名＋直调站宿主 own-body（0x6f47 域窗·站 0x6f4800c5/0x6f88dc2a 宿主回扫定位按需）②0x6f056e20＝E-0141 既档核读已闭（本棒开工查库确认在档·零动作）③C6 esi 类归属直证＋slot64 广播实参 (ebx,edi) 对 (0,flags) 形对拍沿留（[ecx+0x1e0/0x1dc] 句柄对宿主域窗）④E3 下游 0x6f052b50 归一化体级（软浮点域窗按需）⑤R546③ C5 callee 族 9 件承原样⑥R545③承原样。
+
+### 末棒账目
+- docs/evidence/e0278.md（注记增补·BLOBFILE 自 7362903a8 HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R548 节（同款）＋docs/tracks/tr-battle.md（前沿 R548 置顶·R547 降次位·动态锚 1:1 前插）＋evidence/parsers/probe_battle_carry11c_ev.py＋evidence/summaries/battle-carry11c-ev.txt 两新件＋本任务记录续笔＝工作件留 .local/battle-carry11-ev/ 不入仓。
