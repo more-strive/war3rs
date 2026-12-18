@@ -1199,6 +1199,10 @@ pub static NATIVE_TABLE: [NativeEntry; NATIVE_NAMES] = [
         0x6f1e_6e80,
         false,
     ),
+    // E-0278 增补注记四定谳⑥：本行 fn_va 0x6f70_a0c0＝语法检查器 0x6f6f5d00 块统一空桩
+    // （33 c0 c3＋int3 垫×4·e0330 Q1「1291/1291 binds to stub」；e0211:2400 站 0x6f6fbd11
+    // 绑空桩＝本表 AI 注册带登记域形），非 AI VM 真实现；GroupTimedLife 真实现＝0x6f890a90
+    // （AI VM 注册站 0x6f8932a7·or/and +0x2d0 bit8 0x100·e0330 A063/C07 join）。
     n("GroupTimedLife", "(B)V", 0x6f70_a0c0, true),
     n("HarvestGold", "(II)V", 0x6f70_a0c0, true),
     n("HarvestWood", "(II)V", 0x6f70_a0c0, true),
