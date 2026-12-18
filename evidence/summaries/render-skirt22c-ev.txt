@@ -1,0 +1,22 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[PASS] D1.vft_writers  虚表 0x6fa57f18 全六节引用普查＝指针恰 2 且全落 .text＝构造体〔mov 站 0x6f6e92d9·imm 场 0x6f6e92db＝R181 已落·死码〕＋拆卸体〔mov 站 0x6f6eaa19·本刀 D2·死码〕＝**数据节零指针（vt 不入任何表）＋vt−4＝COL 0x6facb6b4 唯一指回（RTTI 形）⇒ CRegion 对象静态面无活构造路（站级观察·带外构造对照形＝R180 节 CUndoable 族 .text 构造站 11 处）**＝站归容＝自两真体起线性解码指令边界包含（imm 场≠指令起点·场址＝站+2）
+[PASS] D2.fun6f6ea9f0  FUN_6f6ea9f0 extent＝[0x6f6ea9f0,0x6f6eaa4d) 93B·29 条·55 8b ec＋SEH 帧（处理器短桩 0x6f9313fe〔帧定位形 8b5424088d420c8b4aec33c8〕·[ebp-4] EH 态 0→构造完成）＋cookie 0x6fb6a774·裸 ret @0x6f6eaa4c·前 9 int3·尾 3 int3＝thiscall (ecx=this)·零栈参＝**CRegion 拆卸体（析构体形）**：[this]=类虚表 0x6fa57f18（站 0x6f6eaa19·MSVC 析构首虚表防重入形）→call FUN_6f6ecc30（释放对体·[+0xe4] 跟踪索引门）→mov ecx,esi→call FUN_6f6ecc00（[+0x98] 容器清零体）→lea ecx,[esi+0x98]→call FUN_6f6ea070（容器拆卸·存活 callee 站级）→fs:[0] 还原→ret＝**七通道全零（前置填充 9 int3＝无顺落·E8/E9/push-imm32/三节 dword/全文件 literal/RVA literal）＝死码定谳（静态面）**＝与构造体（R181 D1·不初始化 +0xac..+0xaf／+0xe9..+0x14b）互证＝[+0x98..+0xa0] 容器三 dword 与[+0xe4] 跟踪索引即构造体清零域
+[PASS] D3.fun6f6ecc00  FUN_6f6ecc00 extent＝[0x6f6ecc00,0x6f6ecc24) 36B·9 条·56 8b f1·裸 ret @0x6f6ecc23·前 5 int3·尾 12 int3→FUN_6f6ecc30 邻接＝thiscall (ecx=this)＝esi=[this+0x98]→mov ecx,esi→call FUN_6f6ea070（容器拆卸·存活 callee 站级）→[esi]/[esi+4]/[esi+8] 三 dword 清零＝**[+0x98] 容器清零体**＝caller E8 恰 1＝0x6f6eaa2d∈FUN_6f6ea9f0（D2 死码）＝**二级死码定谳（静态面·七通道全零·唯一引用落死码体）**
+[PASS] D4.release_pair  FUN_6f6ecc30 extent＝[0x6f6ecc30,0x6f6ecc62) 50B·13 条·56 8b f1·裸 ret @0x6f6ecc61·前 12 int3·尾 14 int3＝thiscall (ecx=this)＝[+0xe4]≠−1 门（je 直返）→mov ecx,[this+0x94]→FUN_6f727fd0(容器,1)（E-0300 既档带·站级）→push [this+0xe4]→mov ecx,eax→FUN_6f746910(表,索引)（站级）→[+0xe4]=−1＝**释放对体（容器查行＋跟踪索引复位）**＝caller E8 恰 2＝0x6f6eaa26∈拆卸体（D2 死码）＋0x6f6ffbf9∈应用体 FUN_6f6ffbf0（R181 D3 站级·存活）＝**非独占不入死码带**；FUN_6f6ea070＝caller E8 恰 4＋E9 恰 2＝存活站级（own-body 沿留）
+[PASS] X1.teardown_exec  拆卸体指令级执行对拍＝[this] 写类虚表→三 call 序（释放对体→容器清零体→容器拆卸·ecx=this/this/this+0x98 逐站）→fs:[0] 复原·esp 回哨兵位·**拆卸体自身不设 eax＝无返回值契约（析构体形·出口 eax＝被调方残余·首跑期望 eax=this 被执行对拍推翻＝不设返回值断言）**〔处理器短桩 0x6f9313fe 字节形 8b5424088d420c8b4af433c8＝与构造体短桩 0x6f9312ee 同形〕
+[PASS] X2.contclear_exec  容器清零体指令级执行对拍＝FUN_6f6ea070(this+0x98) 先拆→[+0x98]/[+0x9c]/[+0xa0] 三 dword 清零·esp 回哨兵位
+
+[J] join 与沿留
+  本刀＝R181（SKIRT24-EV 消化本窗完成稿·提交 ff069351）落库后本窗收口期新增侦察面＝不在任何沿留清单
+  FUN_6f6ea9f0/FUN_6f6ecc00 own-body 全库零登记（grep docs/evidence＋summaries＋parsers）＝空洞补钉
+  FUN_6f703460 取色体／FUN_6f727fd0＝E-0300/E-0252/E-0268 既档（站级引用不重证）
+  CRegion 构造体／名字拷贝体／setter／应用体／尾跳桩＝R181 增补四十七既钉（引用不重证）
+  盲区声明＝DAT_6fb6a558/6fa54518 属 .data 可写区·静态初值≠运行期值；死码为静态面裁定·运行期算术
+    合成地址不在通道内；FUN_6f6ea070/FUN_6f746910/FUN_6f727fd0 own-body＝站级·沿留按需
+  沿留（第 183 轮起）＝①FUN_6f6ea070 own-body（容器拆卸原语·caller 恰 6）②FUN_6f746910/FUN_6f727fd0
+    own-body（站级）③R181 沿留（CUndoable 族带外构造站 11 处宿主可达性／vtA slot3/slot5 own-body）承原样
+    ④CRegion vt slot0 0x6f6ee6d0 own-body（跳表 8 臂）⑤应用体 FUN_6f6ffbf0 own-body＋尾跳桩三宿主可达性
+    ⑥R178 沿留①②＝SKIRT22 后续批⑦Storm!264 Storm 域窗⑧FUN_6f0e3830＝增补九 I1 待桥维持
+    ⑨增补九 I 清单其余项原样＝R181 沿留清单外新面（本刀）就此闭合
+
+TOTAL 7  PASS 7  FAIL 0
