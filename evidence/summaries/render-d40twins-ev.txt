@@ -1,0 +1,163 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+
+[S1] 孪生字节对拍＝指令级归一（143B 全同仅 1 字节差·零桥教训「同算法多实例对拍分级」）
+  byte diffs: 1 处 (+0x18: 04 vs 44)
+  d4010 首 call（+0x17）-> 0x6f6e6c70＝FUN_6f6e6c70｜d40a0 首 call（+0x17）-> 0x6f6e6cc0＝FUN_6f6e6cc0
+[PASS] S1.twin-diff  143B 孪生体恰 1 字节差 +0x18＝首 call rel32 低位〔e6c70 rel32 尾字节 04 vs e6cc0 尾字节 44〕＝两子对象（[DB+0x1cc]/[DB+0x1f4]）各异 init callee＝真差非站址伪差；其余 142B 全同＝指令级归一定谳
+
+[D1] FUN_6f6d4010 own-body 全形＝[DB+0x1f4] 子对象拆卸环（R193 沿留①·零在档新钉）
+  D1 SEQ〔59 条·capstone 机器解码零手抄〕
+  6f6d4010  55             push ebp
+  6f6d4011  8bec           mov ebp, esp
+  6f6d4013  83ec08         sub esp, 8
+  6f6d4016  56             push esi
+  6f6d4017  8bf1           mov esi, ecx
+  6f6d4019  57             push edi
+  6f6d401a  8975f8         mov dword ptr [ebp - 8], esi
+  6f6d401d  8d4e04         lea ecx, [esi + 4]
+  6f6d4020  c7461000000000 mov dword ptr [esi + 0x10], 0
+  6f6d4027  e8442c0100     call 0x6f6e6c70 -> 0x6f6e6c70
+  6f6d402c  33ff           xor edi, edi
+  6f6d402e  397e18         cmp dword ptr [esi + 0x18], edi
+  6f6d4031  7664           jbe 0x6f6d4097 -> 0x6f6d4097
+  6f6d4033  53             push ebx
+  6f6d4034  33db           xor ebx, ebx
+  6f6d4036  8b461c         mov eax, dword ptr [esi + 0x1c]
+  6f6d4039  8b4c0308       mov ecx, dword ptr [ebx + eax + 8]
+  6f6d403d  85c9           test ecx, ecx
+  6f6d403f  7e4c           jle 0x6f6d408d -> 0x6f6d408d
+  6f6d4041  837d0800       cmp dword ptr [ebp + 8], 0
+  6f6d4045  743d           je 0x6f6d4084 -> 0x6f6d4084
+  6f6d4047  8b0403         mov eax, dword ptr [ebx + eax]
+  6f6d404a  03c1           add eax, ecx
+  6f6d404c  8b08           mov ecx, dword ptr [eax]
+  6f6d404e  85c9           test ecx, ecx
+  6f6d4050  74e4           je 0x6f6d4036 -> 0x6f6d4036
+  6f6d4052  8b5004         mov edx, dword ptr [eax + 4]
+  6f6d4055  85d2           test edx, edx
+  6f6d4057  7f04           jg 0x6f6d405d -> 0x6f6d405d
+  6f6d4059  f7d2           not edx
+  6f6d405b  eb0e           jmp 0x6f6d406b -> 0x6f6d406b
+  6f6d405d  8b30           mov esi, dword ptr [eax]
+  6f6d405f  8bc8           mov ecx, eax
+  6f6d4061  2b4e04         sub ecx, dword ptr [esi + 4]
+  6f6d4064  8b75f8         mov esi, dword ptr [ebp - 8]
+  6f6d4067  03d1           add edx, ecx
+  6f6d4069  8b08           mov ecx, dword ptr [eax]
+  6f6d406b  890a           mov dword ptr [edx], ecx
+  6f6d406d  8b10           mov edx, dword ptr [eax]
+  6f6d406f  8b4804         mov ecx, dword ptr [eax + 4]
+  6f6d4072  894a04         mov dword ptr [edx + 4], ecx
+  6f6d4075  c70000000000   mov dword ptr [eax], 0
+  6f6d407b  c7400400000000 mov dword ptr [eax + 4], 0
+  6f6d4082  ebb2           jmp 0x6f6d4036 -> 0x6f6d4036
+  6f6d4084  8b06           mov eax, dword ptr [esi]
+  6f6d4086  51             push ecx
+  6f6d4087  8bce           mov ecx, esi
+  6f6d4089  ff10           call dword ptr [eax]
+  6f6d408b  eba9           jmp 0x6f6d4036 -> 0x6f6d4036
+  6f6d408d  47             inc edi
+  6f6d408e  83c30c         add ebx, 0xc
+  6f6d4091  3b7e18         cmp edi, dword ptr [esi + 0x18]
+  6f6d4094  72a0           jb 0x6f6d4036 -> 0x6f6d4036
+  6f6d4096  5b             pop ebx
+  6f6d4097  5f             pop edi
+  6f6d4098  5e             pop esi
+  6f6d4099  8be5           mov esp, ebp
+  6f6d409b  5d             pop ebp
+  6f6d409c  c20400         ret 4
+[PASS] D1a.extent  [0x6f6d4010,0x6f6d409f) 143B/59 条·单出口 ret 4 @0x6f6d409c·尾垫 1 int3·后邻体恰 FUN_6f6d40a0＝FUN_6f6e6c70([esi+4]) init＋[esi+0x10]=0＋桶环 [esi+0x18] 计数×0xc 步长（[esi+0x1c] 桶表·[+8] 计数门）·arg==0 支（站 0x6f6d4084）＝mov eax,[esi]+push ecx+mov ecx,esi+call [eax]＝**this vt slot0 虚清每桶一次**·arg≠0 支＝{node,size} 对 detach＋[eax]=[eax+4]=0 清头＋桶头重扫排空（jmp 0x6f6d4036）
+
+[D2] FUN_6f6d40a0 own-body 全形＝[DB+0x1cc] 子对象拆卸环（孪生·仅首 call callee 异）
+  D2 SEQ〔59 条·capstone 机器解码零手抄〕
+  6f6d40a0  55             push ebp
+  6f6d40a1  8bec           mov ebp, esp
+  6f6d40a3  83ec08         sub esp, 8
+  6f6d40a6  56             push esi
+  6f6d40a7  8bf1           mov esi, ecx
+  6f6d40a9  57             push edi
+  6f6d40aa  8975f8         mov dword ptr [ebp - 8], esi
+  6f6d40ad  8d4e04         lea ecx, [esi + 4]
+  6f6d40b0  c7461000000000 mov dword ptr [esi + 0x10], 0
+  6f6d40b7  e8042c0100     call 0x6f6e6cc0 -> 0x6f6e6cc0
+  6f6d40bc  33ff           xor edi, edi
+  6f6d40be  397e18         cmp dword ptr [esi + 0x18], edi
+  6f6d40c1  7664           jbe 0x6f6d4127 -> 0x6f6d4127
+  6f6d40c3  53             push ebx
+  6f6d40c4  33db           xor ebx, ebx
+  6f6d40c6  8b461c         mov eax, dword ptr [esi + 0x1c]
+  6f6d40c9  8b4c0308       mov ecx, dword ptr [ebx + eax + 8]
+  6f6d40cd  85c9           test ecx, ecx
+  6f6d40cf  7e4c           jle 0x6f6d411d -> 0x6f6d411d
+  6f6d40d1  837d0800       cmp dword ptr [ebp + 8], 0
+  6f6d40d5  743d           je 0x6f6d4114 -> 0x6f6d4114
+  6f6d40d7  8b0403         mov eax, dword ptr [ebx + eax]
+  6f6d40da  03c1           add eax, ecx
+  6f6d40dc  8b08           mov ecx, dword ptr [eax]
+  6f6d40de  85c9           test ecx, ecx
+  6f6d40e0  74e4           je 0x6f6d40c6 -> 0x6f6d40c6
+  6f6d40e2  8b5004         mov edx, dword ptr [eax + 4]
+  6f6d40e5  85d2           test edx, edx
+  6f6d40e7  7f04           jg 0x6f6d40ed -> 0x6f6d40ed
+  6f6d40e9  f7d2           not edx
+  6f6d40eb  eb0e           jmp 0x6f6d40fb -> 0x6f6d40fb
+  6f6d40ed  8b30           mov esi, dword ptr [eax]
+  6f6d40ef  8bc8           mov ecx, eax
+  6f6d40f1  2b4e04         sub ecx, dword ptr [esi + 4]
+  6f6d40f4  8b75f8         mov esi, dword ptr [ebp - 8]
+  6f6d40f7  03d1           add edx, ecx
+  6f6d40f9  8b08           mov ecx, dword ptr [eax]
+  6f6d40fb  890a           mov dword ptr [edx], ecx
+  6f6d40fd  8b10           mov edx, dword ptr [eax]
+  6f6d40ff  8b4804         mov ecx, dword ptr [eax + 4]
+  6f6d4102  894a04         mov dword ptr [edx + 4], ecx
+  6f6d4105  c70000000000   mov dword ptr [eax], 0
+  6f6d410b  c7400400000000 mov dword ptr [eax + 4], 0
+  6f6d4112  ebb2           jmp 0x6f6d40c6 -> 0x6f6d40c6
+  6f6d4114  8b06           mov eax, dword ptr [esi]
+  6f6d4116  51             push ecx
+  6f6d4117  8bce           mov ecx, esi
+  6f6d4119  ff10           call dword ptr [eax]
+  6f6d411b  eba9           jmp 0x6f6d40c6 -> 0x6f6d40c6
+  6f6d411d  47             inc edi
+  6f6d411e  83c30c         add ebx, 0xc
+  6f6d4121  3b7e18         cmp edi, dword ptr [esi + 0x18]
+  6f6d4124  72a0           jb 0x6f6d40c6 -> 0x6f6d40c6
+  6f6d4126  5b             pop ebx
+  6f6d4127  5f             pop edi
+  6f6d4128  5e             pop esi
+  6f6d4129  8be5           mov esp, ebp
+  6f6d412b  5d             pop ebp
+  6f6d412c  c20400         ret 4
+[PASS] D2a.extent  [0x6f6d40a0,0x6f6d412f) 143B/59 条·单出口 ret 4 @0x6f6d412c·尾垫 1 int3·后邻体 @0x6f6d4130＝与 D1 指令级归一孪生（S1 恰 1 字节差）＝FUN_6f6e6cc0([esi+4]) init＋同款桶环拆卸／arg==0 支 call [esi] vt slot0（站 0x6f6d4114）
+
+[D3] E8 caller 普查＝4+4 对称＋零盘外 dword 引用
+  FUN_6f6d40a0 <- E8 0x6f6c22b8
+  FUN_6f6d40a0 <- E8 0x6f6c8142
+  FUN_6f6d40a0 <- E8 0x6f6ca495
+  FUN_6f6d40a0 <- E8 0x6f6e24ab
+  FUN_6f6d4010 <- E8 0x6f6c2228
+  FUN_6f6d4010 <- E8 0x6f6c8132
+  FUN_6f6d4010 <- E8 0x6f6ca455
+  FUN_6f6d4010 <- E8 0x6f6e24b8
+[PASS] D3.callers  恰 4+4 对称全 E8·零盘外 dword＝三对 caller {0x6f6c2228/0x6f6c22b8, 0x6f6c8132/0x6f6c8142, 0x6f6ca455/0x6f6ca495}（DB 族拆卸路径·站级观察体级归其域窗）＋R193 共享尾站 {0x6f6e24ab/0x6f6e24b8}（arg=0 虚清支）
+
+[N] init callee 对站级观察（体级不转录·域窗按需）
+  FUN_6f6e6cc0 [0x6f6e6cc0,0x6f6e6d03) 67B/29 条·pad=13
+  FUN_6f6e6c70 [0x6f6e6c70,0x6f6e6cb3) 67B
+  6f6e6c70/6f6e6cc0 头 0x40B 全同=True＝同款 detach 形（无桶环·[edi+8] 计数+[edi] 基直排）
+[PASS] N1.init-pair  init callee 对＝6f6e6c70/6f6e6cc0 头 0x40B 逐字节全同（孪生对之二·头形 56 57 push esi/edi 无帧）＝同款 {node,size} detach 排空（[edi+8] 计数·[edi] 基·无桶环）·extent 67B/20 条站级·体级沿留
+
+[D5] 语境闭环＝R193 共享尾 callee 升 own-body＋R191 test eax 门值源链闭
+  R193 FUN_6f6e24a0（七 stub 共享尾）＝FUN_6f6d40a0([DB_B+0x1cc],0)＋FUN_6f6d4010([DB_B+0x1f4],0)（arg=0）＝本刀两体 own-body 兑现＝arg==0 支：每桶计数>0 → call [this] vt slot0 虚清（子对象类身份沿留）＝stub 返值＝d4010 尾 eax（虚清返值/环残值·语义沿留维持）＝R191 d57e0 test eax 门值源链闭＋R193 沿留①「143B 孪生体 own-body」兑现＝R193 沿留①就此闭合
+[PASS] D5.closure  双体 own-body 全立＋孪生归一定谳＋caller 普查闭＝R193 沿留①闭合
+
+[X] 裁定
+  R193 沿留①处置＝FUN_6f6d40a0/FUN_6f6d4010 143B 孪生体 own-body 本刀新钉（指令级归一孪生·恰 1 字节差＝init callee 真差 e6c70/e6cc0·桶环拆卸走查全形·arg==0 虚清支/arg≠0 detach 支双分支·E8 恰 4+4 对称 caller 闭）＝R193 沿留①就此闭合
+  精化笔＝R193「143B 孪生体（[esi+4] 子对象+[esi+0x10] 清零+[esi+0x18] 计数×0xc 步长环·站级观察）」按本刀机器读数精化＝双体为 DB_B 两子对象（[DB+0x1cc]/[DB+0x1f4]）拆卸环原语：init callee 各异（FUN_6f6e6c70/FUN_6f6e6cc0＝真差）＋桶环 [esi+0x18]×0xc 步长（[esi+0x1c] 桶表·桶 [+8] 计数门）＋双分支（arg==0＝vt slot0 虚清每桶／arg≠0＝{node,size} detach 排空）·历史节原文不回改
+
+[J] join 与沿留
+  join＝R193 FUN_6f6e24a0 共享尾（本刀 callee 升 own-body·站 0x6f6e24ab/0x6f6e24b8 复验）＋R191 d57e0 test eax 门值源链＋R189 双槽环域＝全部既档引用零重证
+  沿留移交（R196 起）＝①三对 caller {0x6f6c2228/0x6f6c22b8, 0x6f6c8132/0x6f6c8142, 0x6f6ca455/0x6f6ca495} 宿主体级（DB 族拆卸路径·各归其域窗）②arg==0 支 call [esi] vt slot0 的子对象类身份（虚清目标·域窗）③FUN_6f6e6c70/6f6e6cc0 67B 对 own-body（本刀站级·域窗按需）④d4010 返值语义（R193 沿留②承原样·虚清返值/环残值）⑤detach 数据结构语义（{node,size} 对与桶表布局·域窗）⑥R194 SIFLD2 沿留①–④承原样＋R193 沿留②–⑤承原样＝R193 沿留①就此闭合·本刀落库即收班不自任接续〔落库即补位制〕
+
+TOTAL 7  PASS 7  FAIL 0
