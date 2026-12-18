@@ -1312,109 +1312,93 @@ impl MenuRuntime {
                     }
                 }
             }
-            if dialog_visible {
-                if let (Some(tree), Some(root)) = (dialog_tree.as_ref(), *dialog_root) {
-                    #[cfg(feature = "fontraster")]
-                    let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(
-                        _text_measurer.as_ref().map(|m| m.handle().0),
-                    );
-                    #[cfg(not(feature = "fontraster"))]
-                    let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(None);
-                    let lookup = |key: &str| skin_resolver.resolve(key);
-                    let skin_cb: Option<&dyn Fn(&str) -> Option<String>> = Some(&lookup);
-                    #[allow(unused_mut)]
-                    let mut dlg = crate::render::walk_screen_with_widgets_xy(
-                        &rt.mgr.arena,
-                        tree,
-                        root,
-                        *host,
-                        ui_scale,
-                        |n| backdrop_background(n).map(str::to_owned),
-                        &[],
-                        skin_cb,
-                        Some(&dlg_ov),
-                    );
-                    load_cache_misses(dialog_cache, &dlg.textures, chain, gamedir);
-                    #[cfg(feature = "fontraster")]
-                    if let Some(f) = font.as_ref() {
-                        let page_base = dlg.textures.len() as u32;
+            if let (true, Some(tree), Some(root), Some(dialog)) = (
+                dialog_visible,
+                dialog_tree.as_mut(),
+                *dialog_root,
+                rt.mgr.war3_dialog.as_ref(),
+            ) {
+                let text_node = tree.named("DialogText").next().map(|node| node.id);
+                #[cfg(feature = "fontraster")]
+                let make_provider = |base| {
+                    font.as_ref().map(|f| {
                         let mut provider =
-                            crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, page_base)
+                            crate::render::AtlasGlyphProvider::new(f.cache, f.atlas, base)
                                 .with_font_file(f.file);
                         if let Some(cjk) = f.cjk_cache {
                             provider = provider.with_cjk_cache(cjk);
                         }
+                        provider
+                    })
+                };
+                if let Some(node) = text_node.and_then(|id| tree.node_mut(id)) {
+                    #[cfg(feature = "fontraster")]
+                    let measured = make_provider(0).and_then(|provider| {
+                        crate::render::atlas::wrapped_text_height_ui(
+                            &provider,
+                            node,
+                            dialog.text(),
+                            ui_scale,
+                            super::super::MENU_Y_SCALE,
+                        )
+                    });
+                    #[cfg(not(feature = "fontraster"))]
+                    let measured = None;
+                    node.layout.height = measured
+                        .or_else(|| {
+                            crate::render::frameui::widgets::default_text_extent_ui(
+                                node,
+                                Some(dialog.text()),
+                            )[1]
+                        })
+                        .map(f64::from);
+                }
+                if let Some((dialog_rect, origin_px)) = super::dialog::bounds(tree, *host, ui_scale)
+                {
+                    let overlay = crate::render::WidgetRenderOverlay::adaptive(None);
+                    let mut dlg = crate::render::walk_screen_with_widgets_xy(
+                        &rt.mgr.arena,
+                        tree,
+                        root,
+                        dialog_rect,
+                        ui_scale,
+                        |node| {
+                            // E-0246: FUN_6f29c500 应用模式纹理到 +0x190 (DialogIcon)。
+                            if node.name.as_deref() == Some("DialogIcon") {
+                                dialog.mode_template().map(str::to_owned)
+                            } else {
+                                backdrop_background(node).map(str::to_owned)
+                            }
+                        },
+                        &[],
+                        Some(&|key| skin_resolver.resolve(key)),
+                        Some(&overlay),
+                    );
+                    #[cfg(feature = "fontraster")]
+                    if let Some(provider) = make_provider(dlg.textures.len() as u32) {
+                        let runtime_text = dialog.field(0).map(|text_frame| {
+                            HashMap::from([(
+                                text_frame,
+                                crate::render::frameui::widgets::RuntimeText {
+                                    text: dialog.text().to_owned(),
+                                    valign: None,
+                                },
+                            )])
+                        });
                         let emit = crate::render::emit_screen_text_quads_with_state_xy(
                             &rt.mgr.arena,
                             tree,
                             root,
-                            *host,
+                            dialog_rect,
                             ui_scale,
                             super::super::MENU_Y_SCALE,
                             &provider,
                             None,
                             None,
                             &[],
-                            None,
+                            runtime_text.as_ref(),
                         );
                         dlg.quads.extend(emit.quads);
-                        if let Some(msg) = rt
-                            .mgr
-                            .war3_dialog
-                            .as_ref()
-                            .map(|d| d.text())
-                            .filter(|t| !t.is_empty())
-                        {
-                            let drects = crate::render::frameui::layout_px_rects_with_widgets_xy(
-                                &rt.mgr.arena,
-                                tree,
-                                root,
-                                *host,
-                                ui_scale,
-                                &dlg_ov,
-                            );
-                            let text_rect = super::super::lan::find_rect_by_name(
-                                &rt.mgr.arena,
-                                &drects,
-                                "DialogText",
-                            )
-                            .or_else(|| {
-                                super::super::lan::find_rect_by_name(
-                                    &rt.mgr.arena,
-                                    &drects,
-                                    "DialogWar3",
-                                )
-                                .map(|r| {
-                                    let pad_x = (r[2] - r[0]) * 0.12;
-                                    let top = r[1] + (r[3] - r[1]) * 0.20;
-                                    let bot = r[1] + (r[3] - r[1]) * 0.65;
-                                    [r[0] + pad_x, top, r[2] - pad_x, bot]
-                                })
-                            });
-                            if let Some(tr) = text_rect {
-                                let px_h = crate::font::metrics::pixel_height_e0236(
-                                    0.013 * ui_scale.y,
-                                    super::super::MENU_Y_SCALE,
-                                )
-                                .max(11) as f32;
-                                let avail_w = (tr[2] - tr[0]).max(1.0);
-                                let q = crate::render::frameui::text_markup_quads_e0224_anchored(
-                                    msg,
-                                    px_h as u16,
-                                    0,
-                                    crate::font::MarkupAlign::Center,
-                                    crate::render::frameui::MarkupVAlign::Middle,
-                                    avail_w,
-                                    [1.0; 4],
-                                    tr,
-                                    px_h,
-                                    super::super::MENU_Y_SCALE,
-                                    0.0,
-                                    &provider,
-                                );
-                                dlg.quads.extend(q);
-                            }
-                        }
                         for (k, payload) in provider.page_payloads().into_iter().enumerate() {
                             let key = format!("atlas://frizqt/dialog-page{k}");
                             dialog_cache.insert(key.clone(), payload);
@@ -1422,6 +1406,9 @@ impl MenuRuntime {
                             dlg.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
                         }
                     }
+                    super::super::lan::subscreen::shift_draw_list(&mut dlg, origin_px);
+                    super::dialog::add_scrim(&mut dlg, *host);
+                    load_cache_misses(dialog_cache, &dlg.textures, chain, gamedir);
                     frame.append(&dlg, dialog_cache);
                 }
             }

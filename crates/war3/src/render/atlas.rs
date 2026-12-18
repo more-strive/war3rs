@@ -205,7 +205,9 @@ pub fn text_extent_of_xy(
         .map(|t| t.value.as_str())
         .filter(|t| !t.is_empty())
     {
-        Some(text) => text_extent_of_text_xy(provider, node, None, text, ui_scale, y_scale),
+        Some(text) => {
+            text_extent_of_text_xy(provider, node, None, text, ui_scale, y_scale, f32::INFINITY)
+        }
         // 无文本/空文本＝估测回退（旧读数逐值不变）。
         None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
     }
@@ -220,6 +222,7 @@ fn text_extent_of_text_xy(
     text: &str,
     ui_scale: UiScale,
     y_scale: f32,
+    max_width: f32,
 ) -> [Option<f32>; 2] {
     match emit::text_params_for(node, inherited_font, text, None, ui_scale.y, y_scale) {
         Some(p) => {
@@ -228,7 +231,7 @@ fn text_extent_of_text_xy(
                 &p.text,
                 p.font_size,
                 p.font_flags,
-                f32::INFINITY,
+                max_width,
                 [1.0; 4],
                 p.char_spacing,
                 &face,
@@ -240,6 +243,20 @@ fn text_extent_of_text_xy(
         }
         None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
     }
+}
+
+/// 使用文字发射器的字形与折行预算测量 FDF 文本帧高度。
+pub(crate) fn wrapped_text_height_ui(
+    provider: &AtlasGlyphProvider<'_>,
+    node: &Node,
+    text: &str,
+    ui_scale: UiScale,
+    y_scale: f32,
+) -> Option<f32> {
+    let max_width = node.layout.width.map_or(f32::INFINITY, |w| {
+        w as f32 * ui_scale.x + TEXT_WRAP_SLACK_PX
+    });
+    text_extent_of_text_xy(provider, node, None, text, ui_scale, y_scale, max_width)[1]
 }
 
 /// 拥有型真测回调（供 `WidgetRenderOverlay::text_measurer` 消费——控件布局
@@ -340,9 +357,15 @@ pub fn emit_screen_text_quads_with_state_xy(
             .or_else(|| node.text.as_ref().map(|t| t.value.as_str()))
             .filter(|t| !t.is_empty());
         match text {
-            Some(text) => {
-                text_extent_of_text_xy(provider, node, inherited_font, text, ui_scale, y_scale)
-            }
+            Some(text) => text_extent_of_text_xy(
+                provider,
+                node,
+                inherited_font,
+                text,
+                ui_scale,
+                y_scale,
+                f32::INFINITY,
+            ),
             None => crate::render::frameui::widgets::default_text_extent_ui(node, None),
         }
     };

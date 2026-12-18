@@ -1055,7 +1055,8 @@ pub(super) fn assemble_with_display_modes(
     // 8. DialogWar3 弹窗层装配（E-0246 单例；首批屏 case 无 DialogChain
     //    站点=菜单相位零自然触发——机制接入+测试驱动）。
     match compiler.build("DialogWar3", &dfa, &faces) {
-        Ok(tree) => {
+        Ok(mut tree) => {
+            super::runtime::dialog::bind_backdrop(&mut tree);
             let node = def_node_from_tree(&tree, tree.root());
             match menu.rt.mgr.build_war3_dialog(&node) {
                 Ok(()) => {

@@ -426,6 +426,7 @@ pub(crate) struct MenuRuntime {
 // refresh（整屏重走，单个 1341 行函数整段随迁）、walk（单屏重走与纹理装载自由函数）；
 // 结构体/类型/锚常量/`impl FrameVisual`/导航辅助留根；下沉一层后 `super::X` 统一改 `super::super::X`，
 // `pub(super)` 方法统一改等价可见域 `pub(in crate::menuflow)`、私有方法改 `pub(super)`（原 runtime 内私有等价） ──
+pub(super) mod dialog;
 mod files;
 mod focus;
 mod host;

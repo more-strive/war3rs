@@ -836,8 +836,37 @@ fn e2e_t11_chatroom_countdown_arm_tick_complete_and_cancel_disarm() {
     assert_eq!(m.rt.mgr.current, Some(9));
     click_test_control(&mut m, 9, "PlayButton");
     assert_eq!(m.rt.mgr.current, Some(11));
-    // E-0338 S6 非法阵容门前置：solo 开局＝单占用支被拦（NEED_MORE_THAN_ONE 弹窗），
-    // 测试链先补一名占用玩家（槽 1 置电脑）再点开始。
+    // E-0338 S6：只占用房主槽时展示错误框，留在大厅且不启动倒计时。
+    click_test_control(&mut m, 11, "StartGameButton");
+    let dialog = m.rt.mgr.war3_dialog.as_ref().unwrap();
+    assert_eq!(dialog.mode(), Some(1));
+    assert_eq!(dialog.text(), "为了开始游戏，你必须有一个对手。");
+    assert_eq!(m.rt.mgr.current, Some(11));
+    assert!(!m.lan_chatroom.as_ref().unwrap().countdown.armed);
+    assert!(m.play_handoff.is_none());
+    let shown = m.frame.as_ref().unwrap();
+    let icon = shown
+        .list
+        .textures
+        .iter()
+        .position(|path| path == "ui\\widgets\\glues\\dialogbox-error.blp")
+        .expect("错误图标采用模式 1 纹理");
+    assert!(shown.payloads[icon].0 > 1, "原版图标载荷已解码");
+    assert!(shown.list.quads.iter().any(|q| q.texture as usize == icon));
+    let root = dialog_test_rect(&m, "DialogWar3");
+    let ui_scale = m.ui_scale_xy();
+    assert!((root[2] - root[0] - 0.35 * ui_scale.x).abs() < 0.01);
+    assert!((root[0] + root[2] - (m.host.c[3] - m.host.c[1])).abs() < 0.01);
+    assert!((root[1] + root[3] - (m.host.c[2] - m.host.c[0])).abs() < 0.01);
+    let text = dialog_test_rect(&m, "DialogText");
+    let expected_height = (0.133375 * ui_scale.y + text[3] - text[1]).max(0.1613 * ui_scale.y);
+    assert!((root[3] - root[1] - expected_height).abs() < 0.01);
+    assert_eq!(dialog_test_rect(&m, "DialogBackdrop"), root);
+    click_dialog_ok(&mut m);
+    assert!(!m.dialog_visible());
+    assert_eq!(m.rt.mgr.current, Some(11));
+
+    // 确认关闭后补异队电脑，原开始按钮仍能武装倒计时。
     admit_second_occupied(&mut m);
     click_test_control(&mut m, 11, "StartGameButton");
     assert_eq!(
@@ -1129,6 +1158,49 @@ fn e2e_t5_chatroom_chat_echo_start_and_escape() {
     );
 }
 
+fn dialog_test_rect(m: &crate::menuflow::runtime::MenuRuntime, name: &str) -> [f32; 4] {
+    let (dtree, droot) = (
+        m.dialog_tree.as_ref().expect("dialog_tree"),
+        m.dialog_root.expect("dialog_root"),
+    );
+    let scale = m.ui_scale_xy();
+    let (rect, [x, y]) = crate::menuflow::runtime::dialog::bounds(dtree, m.host, scale).unwrap();
+    let drects = crate::render::frameui::layout_px_rects_with_widgets_xy(
+        &m.rt.mgr.arena,
+        dtree,
+        droot,
+        rect,
+        scale,
+        &WidgetRenderOverlay::adaptive(None),
+    );
+    let r = find_rect_by_name(&m.rt.mgr.arena, &drects, name)
+        .unwrap_or_else(|| panic!("DialogWar3 应解算 {name} 矩形"));
+    [r[0] + x, r[1] + y, r[2] + x, r[3] + y]
+}
+
+fn click_dialog_ok(m: &mut crate::menuflow::runtime::MenuRuntime) {
+    let ok_r = dialog_test_rect(m, "DialogButtonOK");
+    assert!(ok_r[2] > ok_r[0] && ok_r[3] > ok_r[1]);
+    let cx = ((ok_r[0] + ok_r[2]) * 0.5) as i32;
+    let cy = ((ok_r[1] + ok_r[3]) * 0.5) as i32;
+    crate::menuflow::mouse::feed_button(
+        m,
+        crate::game_input::source::InputOrigin::Host,
+        1,
+        true,
+        cx,
+        cy,
+    );
+    crate::menuflow::mouse::feed_button(
+        m,
+        crate::game_input::source::InputOrigin::Host,
+        1,
+        false,
+        cx,
+        cy,
+    );
+}
+
 #[test]
 fn e2e_t6_dialog_ok_click_closes_and_lmcreate_wheel_scrolls() {
     if !test_corpus_ready() {
@@ -1138,45 +1210,11 @@ fn e2e_t6_dialog_ok_click_closes_and_lmcreate_wheel_scrolls() {
     click_test_control(&mut m, 2, "LocalAreaNetworkButton");
     assert_eq!(m.rt.mgr.current, Some(8));
 
-    // 1. 空玩家名点 CreateButton 弹出 DialogWar3，验证 DialogText 与 DialogButtonOK 矩形存在且左键点击 OK 可关闭。
     click_test_control(&mut m, 8, "CreateButton");
     assert!(m.dialog_visible(), "空玩家名应弹出 DialogWar3");
-    let (dtree, droot) = (
-        m.dialog_tree.as_ref().expect("dialog_tree"),
-        m.dialog_root.expect("dialog_root"),
-    );
-    let dlg_ov = WidgetRenderOverlay {
-        enable_adaptive_text: true,
-        ..Default::default()
-    };
-    let drects =
-        layout_px_rects_with_widgets(&m.rt.mgr.arena, dtree, droot, m.host, m.ui_scale(), &dlg_ov);
-    let text_r = find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogText")
-        .or_else(|| find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogWar3"))
-        .expect("DialogWar3 应解算 DialogText 或根矩形");
+    let text_r = dialog_test_rect(&m, "DialogText");
     assert!(text_r[2] > text_r[0] && text_r[3] > text_r[1]);
-    let ok_r = find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogButtonOK")
-        .or_else(|| find_rect_by_name(&m.rt.mgr.arena, &drects, "DialogButtonOKBackdrop"))
-        .expect("DialogWar3 应解算 DialogButtonOK 矩形");
-    assert!(ok_r[2] > ok_r[0] && ok_r[3] > ok_r[1]);
-    let cx = ((ok_r[0] + ok_r[2]) * 0.5) as i32;
-    let cy = ((ok_r[1] + ok_r[3]) * 0.5) as i32;
-    crate::menuflow::mouse::feed_button(
-        &mut m,
-        crate::game_input::source::InputOrigin::Host,
-        1,
-        true,
-        cx,
-        cy,
-    );
-    crate::menuflow::mouse::feed_button(
-        &mut m,
-        crate::game_input::source::InputOrigin::Host,
-        1,
-        false,
-        cx,
-        cy,
-    );
+    click_dialog_ok(&mut m);
     assert!(!m.dialog_visible(), "鼠标点击 DialogButtonOK 应关闭弹窗");
 
     // 2. 输入玩家名并切入屏 9 LMCreate，注入多地图验证滚轮向下滚动（feed_wheel 覆盖屏 9）。

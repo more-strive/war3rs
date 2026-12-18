@@ -27,9 +27,9 @@
 //!
 //! **模型承载边界**：帧可见性以 `FrameBody::flags_c` 低 2 位（E-0216 槽9
 //! 守卫位=渲染/布局行走跳过域）为显示/隐藏承载面——E-0177 vt+0xd4/0xd0
-//! 对 +0xb0 的逐位写方未证，位映射=模型级注记；模式模板的**消费帧**未证
-//! （模板路径经 [`crate::glue::popupface::DIALOG_MODE_TEMPLATES`] 记录面
-//! 承载，不猜落点）；屏恢复（[0x5f]→当前屏显隐）归调用方（screenmgr 域）；
+//! 对 +0xb0 的逐位写方未证，位映射=模型级注记；菜单渲染把模式纹理施加到
+//! `DialogIcon`（`FUN_6f29c500` 站 0x6f29c51f 取 [+0x190]）；屏恢复
+//! （[0x5f]→当前屏显隐）归调用方（screenmgr 域）；
 //! 帧树销毁（vt+0xd8）不模拟（arena 层无销毁原语——模型置 `visible=false`）。
 
 use crate::fdf::cframe::{FrameArena, FrameId};
@@ -113,7 +113,7 @@ impl DialogWar3Face {
 
     /// 显示（`FUN_6f29e8f0` 编序模型）。
     ///
-    /// - 模式选择：记录模式+模板路径（消费帧未证=记录面）；按钮组显隐
+    /// - 模式选择：记录供 `DialogIcon` 读取的模式；按钮组显隐
     ///   （三 Backdrop 帧 flags_c 低 2 位清/置——0/1/3：OK 显 Yes/No 隐；
     ///   2：反向）；
     /// - `SetText`：文案帧（+0x18c）内容=记录面；
@@ -185,7 +185,7 @@ impl DialogWar3Face {
         self.mode
     }
 
-    /// 当前模式模板路径（模板表 0x6f97587c；消费帧未证=记录面）。
+    /// 当前 `DialogIcon` 的模式纹理路径（模板表 0x6f97587c）。
     pub fn mode_template(&self) -> Option<&'static str> {
         self.mode.map(|m| DIALOG_MODE_TEMPLATES[m as usize])
     }

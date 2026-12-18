@@ -57,19 +57,21 @@ pub(super) fn try_click_war3_dialog(m: &mut MenuRuntime, x: f32, y: f32) -> bool
     let (Some(tree), Some(root)) = (m.dialog_tree.as_ref(), m.dialog_root) else {
         return false;
     };
+    let ui_scale = m.ui_scale_xy();
+    let Some((dialog_rect, origin_px)) =
+        super::super::runtime::dialog::bounds(tree, m.host, ui_scale)
+    else {
+        return false;
+    };
+    let (x, y) = (x - origin_px[0], y - origin_px[1]);
     let [ok_vis, yes_vis, no_vis] = crate::glue::popupface::dialog_button_visibility(mode);
-    #[cfg(feature = "fontraster")]
-    let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(
-        m.text_measurer.as_ref().map(|mm| mm.handle().0),
-    );
-    #[cfg(not(feature = "fontraster"))]
     let dlg_ov = crate::render::WidgetRenderOverlay::adaptive(None);
     let rects = crate::render::frameui::layout_px_rects_with_widgets_xy(
         &m.rt.mgr.arena,
         tree,
         root,
-        m.host,
-        m.ui_scale_xy(),
+        dialog_rect,
+        ui_scale,
         &dlg_ov,
     );
     let mut hit_key: Option<u32> = None;
