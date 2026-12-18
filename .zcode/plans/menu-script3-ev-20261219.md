@@ -61,3 +61,5 @@ docs/evidence/e0246.md（增补·批 s 节·BLOBFILE 自 7eed0a7f6 HEAD blob 纯
 **验证**：probe_e246t_domains_ev.py **90/90 PASS 三跑同哈希**（摘要 e246t-domains.txt 11632B 纯 LF·file sha256 f61599dfa2f2f702d2f14404360414e5983a176174f2180044a09393a883da7c 恒等）；自检红五笔全自身面（6f251f20 getter 站/6f3589c0 getter 站/seg_sha 内联/无缝带 dword 全节口径/TIMER_ARM 断言通道 E8 86 站）＝机器读数为准。全量未跑（多窗口令）＝cargo 门不适用。
 
 **账目**：e0246 批 t 节＋台账 R484＋tr-glue 前沿 R484 置顶（动态锚「已取证（battle 台账外·menu R483」1:1 前插）＋probe/摘要两新件＋本续笔＝crates 零触碰＝他窗在途件零触碰。
+
+**基点勘正注记（R484 落库后追记·循 AUDIO-TRIGSRC-EV 59964763b 先例）**：R484 提交消息对账/账目节「origin/main==HEAD==67a5878ee」「--base=67a5878ee」句系 blob 首建快照措辞——实际班中基点前移两笔（6f0bbb241 CMDBAR-TESTFIX-W 轮 88/016fb5080 RENDER-SDBHOST5-EV R206·与本窗三共享档零交集·CAS-FAIL 一遇），blob 自 016fb5080 HEAD 真身重建（三件构造基读数可证）后换 --base=016fb5080 重提成功；提交消息未回改（历史节不回改）·本注记为准。
