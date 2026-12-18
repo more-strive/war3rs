@@ -1,0 +1,143 @@
+# BATTLE-CARRYCHK-EV 摘要（battle 台账 R529·零桥 capstone PE 直读·机械生成）
+# 定谳面：FUN_6f6608c0 承载域归属（R525 沿留移交①／E-0278 2026-12-17 注记勘正候选）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== P0 基准 ==
+Game.dll sha256 全等 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== S1 FUN_6f6608c0 全档 [0x6f6608c0,0x6f660961) 161B/57 条 ==
+入口掩码对门：ecx=unit→eax=[ecx+0x1e0]；ecx+=0x1dc；eax&=[ecx]（双 dword AND==−1＝链关）
+  0x6f6608c3: mov eax, dword ptr [ecx + 0x1e0]
+  0x6f6608c9: add ecx, 0x1dc
+  0x6f6608d0: and eax, dword ptr [ecx]
+  0x6f6608d2: cmp dword ptr [ebp + 8], 0
+  0x6f6608d6: je 0x6f660919
+  0x6f6608d8: cmp eax, -1
+  0x6f6608db: je 0x6f66095c
+flag≠0 支（置位）：
+  0x6f6608dd: call 0x6f044150
+  0x6f6608e2: mov esi, eax
+  0x6f6608e8: cmp dword ptr [esi + 0x3c], 0
+  0x6f6608ec: jg 0x6f6608fc
+  0x6f6608ee: or dword ptr [esi + 0x20], 2
+  0x6f6608f6: call dword ptr [eax + 0xc8]
+对偶迭代（下一句柄对=条目自身 {+0x24,+0x28}）：
+  0x6f6608fc: mov eax, dword ptr [esi + 0x28]
+  0x6f6608ff: lea ecx, [esi + 0x24]
+  0x6f660902: and eax, dword ptr [ecx]
+  0x6f660904: cmp eax, -1
+  0x6f660907: je 0x6f66095c
+  0x6f660909: call 0x6f044150
+  0x6f660912: jne 0x6f6608e8
+flag=0 支（清位·0x6f660919 入口）：
+  0x6f66091e: call 0x6f044150
+  0x6f660930: cmp dword ptr [esi + 0x3c], 0
+  0x6f660934: jg 0x6f660944
+  0x6f660936: and dword ptr [esi + 0x20], 0xfffffffd
+  0x6f66093e: call dword ptr [eax + 0xc4]
+  0x6f660944: mov eax, dword ptr [esi + 0x28]
+  0x6f66094a: and eax, dword ptr [ecx]
+  0x6f66094c: cmp eax, -1
+  0x6f660951: call 0x6f044150
+  0x6f66095a: jne 0x6f660930
+  0x6f66095e: ret 4
+解析体 E8 站恰 4：0x6f6608dd/0x6f660909/0x6f66091e/0x6f660951（rel32 目标全=0x6f044150）
+写站字节钉：0x6f6608ee=83 4e 20 02（or [esi+0x20],2）／0x6f660936=83 66 20 fd（and ~2）
+双出口 ret 4：0x6f660916/0x6f66095e（c2 04 00）
+
+== S2 FUN_6f044150 解析体全档 [0x6f044150,0x6f04416b) 27B/11 条 ==
+  0x6f044150: mov edx, dword ptr [ecx + 4]
+  0x6f044153: mov ecx, dword ptr [ecx]
+  0x6f044155: call 0x6f037350
+  0x6f04415e: cmp dword ptr [eax + 0x20], 0
+  0x6f044162: jne 0x6f044168
+  0x6f044164: mov eax, dword ptr [eax + 0x54]
+  0x6f044167: ret 
+  0x6f044168: xor eax, eax
+机器语义：句柄对 {ecx:[0]=lo,[4]=hi}→FUN_6f037350 双表解析→'lga+' 对象→门 [obj+0x20]==0（jne→返 0；12-17 注记『[eax+0x20]≠0』极性勘正＝机器 jne 即出）→**返回=[obj+0x54]**（订单记录指针，非解析对象本体）
+
+== S3 FUN_6f037350 双表句柄体头段 ==
+  0x6f037352: mov esi, dword ptr [0x6fbe40a8]
+  0x6f03735d: shr edi, 0x1f
+  0x6f037364: cmp ecx, dword ptr [esi + 0x1c]
+  0x6f037369: mov eax, dword ptr [esi + 0xc]
+  0x6f03736c: cmp dword ptr [eax + ecx*8], -2
+  0x6f037380: cmp edx, dword ptr [esi + 0x3c]
+  0x6f037385: mov eax, dword ptr [esi + 0x2c]
+  0x6f037388: cmp dword ptr [eax + edx*8], -2
+单例 [0x6fbe40a8]；bit31 分表；表1 {界[+0x1c],数组[+0xc]}／表2 {界[+0x3c],数组[+0x2c]}；空槽哨兵 −2
+
+== S4 FUN_6f680620（e0250 事实A 之链）走查形态对拍 ==
+  0x6f680623: mov eax, dword ptr [ecx + 0x1e0]
+  0x6f680629: add ecx, 0x1dc
+  0x6f680632: and eax, dword ptr [ecx]
+  0x6f680639: cmp eax, -1
+  0x6f68063e: call 0x6f044150
+  0x6f680654: call dword ptr [eax + 0xa0]
+  0x6f680677: call dword ptr [eax + 0x25c]
+  0x6f68068d: cmp dword ptr [esi + 0x3c], 0
+  0x6f6806a0: lea ecx, [esi + 0x24]
+  0x6f6806a6: mov eax, dword ptr [ecx + 4]
+  0x6f6806a9: and eax, dword ptr [ecx]
+  0x6f6806ab: cmp eax, -1
+  0x6f6806b0: call 0x6f044150
+形态恒等（vs S1）：同入口掩码对 {unit+0x1e0,&unit+0x1dc}／同解析体 0x6f044150／同对偶链域 {rec+0x24,+0x28}／同退出 AND==−1／同计数门 [rec+0x3c]→两走查同链同条目类型
+
+== S5 CAbilityMove RTTI 直证链复钉（e0250 事实J） ==
+vt 0x6fa34fd8：COL=0x6fabb644 sig=0 TD=0x6fba9940 name=.?AVCAbilityMove@@
+槽谱：+0xa0=0x6f3f68c0(取 id)／+0xc4=0x6f3e9f70／+0xc8=0x6f3ee390／+0x138=0x6f3f0d50／+0x25c=0x6f5e2f00（全 .text）
+
+== S6 CUnit 主表 0x6fa4a704 ==
+COL=0x6fac2c58 sig=0 TD=.?AVCUnit@@（e0240:42 双互证）
+槽谱：+0xa0(slot40)=0x6f67a8c0／+0xc4=0x6f67bbd0／+0xc8=0x6f67b550／+0xec=0x6f668670(owner)／+0x120=0x6f67dc40(ReceiveDamage)／+0x124=0x6f67b310(生命写)／+0x1ac=0x6f66c930(初始化器)
+判别：slot40 两域函数分立（0x6f67a8c0 ≠ 0x6f3f68c0）＋slot+0xc4/+0xc8 同判别
+
+== S7 SelectUnit 0x6f1f3d10＋解析器 FUN_6f1d1550 ==
+  0x6f1f3d17: call 0x6f1d1550
+  0x6f1f3d2c: call 0x6f037350
+  0x6f1f3d3b: cmp dword ptr [eax + 0xc], 0x2b61676c
+  0x6f1f3d49: cmp dword ptr [ecx + 0x20], 0
+  0x6f1f3d6e: test byte ptr [esi + 0x20], 2
+  0x6f1f3d7e: call 0x6f26ff80
+  0x6f1d15a7: call 0x6f268380
+  0x6f1d15b0: call 0x6f1b9690
+  0x6f1d15c9: call 0x6f037350
+  0x6f1d15d4: cmp dword ptr [eax + 0xc], 0x2b61676c
+  0x6f1d15e9: cmp dword ptr [edx + 0x20], 0
+  0x6f1d15ef: inc dword ptr [edi + 4]
+0x2b61676c==LE 'lga+'（S13）＝e0328『+agl』与 e0250『脚本体 lga+ tag』同一 fourCC 两读法
+机器语义链：句柄→FUN_6f268380 句柄表→FUN_6f1b9690 分型获取→返回记录 esi（+4 引用计数 inc）→esi 自身 {+0xc,+0x10} 句柄对再解析→'lga+' 脚本体→门 [脚本体+0x20]==0→可选旗门 test byte [esi+0x20],2（esi=解析返回记录，非脚本体本体）→push esi 入选集 0x6f26ff80
+
+== S8 FUN_6f67a8c0（CUnit vt slot40）全档 [0x6f67a8c0,0x6f67a8f1) 49B/20 条 ==
+  0x6f67a8cc: or dword ptr [esi + 0x20], 2
+  0x6f67a8d5: and dword ptr [esi + 0x20], 0xfffffffd
+  0x6f67a8df: call dword ptr [eax + 0x190]
+  0x6f67a8e7: call 0x6f35a200
+直接写 [esi+0x20] bit1（this=thiscall 单对象·零迭代零解析）＋flag=0 支 vt+0x190(0,0)＋FUN_6f35a200(this)
+
+== S9 CUnit 构造器句柄对 −1/−1 ==
+0x6f643998: c786e0010000ffffffff（mov dword [esi+0x1e0],-1）
+0x6f6439a2: c786dc010000ffffffff（mov dword [esi+0x1dc],-1）
+
+== S10 FUN_6f88e130 尾段创建链接线站 ==
+0x6f88e1e0: 6a01（push 1）
+0x6f88e1e2: E8→0x6f6608c0（FUN_6f6608c0·既钉 0x6f88e1e0/e2 复钉）
+0x6f892d2c: E8→0x6f6608c0（FUN_6f892d20 push 0 支·既钉复钉）
+
+== S11 caller 普查（E8+E9 双通道全 .text） ==
+FUN_6f6608c0：E8 恰 6 站 {0x6f65c562,0x6f6780d9,0x6f67ba7b,0x6f88e1e2,0x6f892d2c,0x6f8a1cfb}（既档两站复钉＋新四站·宿主归属沿留）；E9 恰 0
+FUN_6f67a8c0：E8/E9 恰 0（纯 CUnit vt slot40 虚槽调用面）
+FUN_6f044150：E8 恰 1558 站＋E9 恰 86 站（泛用解析体·跨域共用；早期侦察 1644＝E8+E9 合计）
+
+== S12 CUnit 初始化器 FUN_6f66c930 [x+0x20] 写站（走查窗 600 条） ==
+恰 1 站：0x6f66c9f9 or dword ptr [ebx+0x20],0x2000（bit13·非 bit1——初始化器不供可选旗 bit1）
+
+== 定谳 ==
+① 勘正候选成立：FUN_6f6608c0 写站落 FUN_6f044150 返回值（=[脚本体+0x54] 订单记录＝CAbility 族实例·S5 RTTI＋S4 走查形态双证），非 arg1 单位本体、非单位可选旗域——12-17 注记『解出的是 CSelectable/CUnit 对象本体』『与 SelectUnit 加选门同一基类字段』两笔机器勘正（历史节原文不回改·本节正引）
+② 单位可选旗域独立维持：读方=SelectUnit test byte [esi+0x20],2（esi=FUN_6f1d1550 返回记录＝CUnit 域对象：vt+0xec owner/vt+0x124 生命写槽 join＋[+0x1dc/1e0] 订单句柄对同域）；写方=CUnit vt slot40 FUN_6f67a8c0（S6 直读钉死）——R525 承接的 FUN_6f67a8c0 写方登记维持
+③ 创建链净效果置位＝引擎 no-op 勘正：FUN_6f88e130 尾段 call 站走订单记录链；构造器 −1/−1（S9）→掩码 −1→链关 je 出口（0x6f6608d8/0x6f6608db）→解析体零调用零写站——引擎创建链不置可选旗
+④ guard.rs 旧承载（ability_flags_20[ab] 键控表）评价：条目域读法方向正确（成员=CAbility 族），旗承载位为产品简化（引擎真值=CAbility 实例 +0x20 旗 bit1·vt+0xc8/c4 通知）；『选区掩码走查』命名源=同一误读链；承载零触碰（本窗零 crates）
+⑤ 可选旗运行期供给=沿留：初始化器仅写 bit13（S12）；slot40 调用面=纯虚槽（S11 零直调）→静态不可溯；真实供给链（类型表装载期/引擎运行期写站）归后续取证窗
+
+== 自检 ==
+SELF-CHECK 138/138 PASS
