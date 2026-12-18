@@ -1,0 +1,44 @@
+# BATTLE-CARRY11-EV 摘要（battle 台账 R546·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R545 沿留移交①余项（10 件空洞 callee own-body 全转录）＋引用即闭四件复钉
+
+== S-C1 ① 0x6f651510 [this+0x1e8] 句柄域 getter 转发体（空门返 0·非空 thiscall 尾跳 0x6f478460） ==
+  [0x6F651510,0x6F651522) 18B/6 条·sha256 cb0a96464be1a14bb9844533fbd8e69dc7c72fec3c43a0f525213655b7cd1d51·rets {0x6f65151c ret}·尾 cc×14＋next a13842·E8 4/E9 0·dword 0
+
+== S-C2 ① 0x6f771b16 eh vector destructor iterator（MSVC __ehvec_dtor 族 CRT 原语·__EH_prolog 帧·thiscall dtor 倒序遍历·4 参 cdecl ret 0x10·R545『带参 free』读法正名） ==
+  [0x6F771B16,0x6F771B85) 111B/39 条·sha256 d2e1bf63a8c61203801eb670d80774b7c7d85f4877344014a75dd728f343d67c·rets {0x6f771b66 ret 0x10/0x6f771b84 ret}·尾 cc×0＋next 558bec·E8 389/E9 0·dword 0
+
+== S-C3 ① 0x6f03e3a0 双记录范围判定原语（agl+ 解析→+0x90 量 min 钳积阈值→arg3 门动态 getter/内嵌 +0x78 对→0x6f053660 距离量→阈值/ε 双门·返 1 ⟺ dist≤range+ε·IsUnitInRange 域 e0318 join·e0340『点等判』精化） ==
+  [0x6F03E3A0,0x6F03E4DE) 318B/107 条·sha256 3d84fcf3eef373ab2340558d3e1e38c43302aedf3b62c341eb9432f3046a6626·rets {0x6f03e4d0 ret 0xc/0x6f03e4db ret 0xc}·尾 cc×2＋next 558bec·E8 66/E9 0·dword 0
+
+== S-C4 ① 0x6f8a9b30 编队速度 min 归并执行体（e0250 事实C/e0261 既档语义 join·[ai+0x6c] bit1 直通分支·CCaptainAI 域·SEH） ==
+  [0x6F8A9B30,0x6F8A9E57) 807B/254 条·sha256 863f249d5d42f95933d884ab1e9a9449ad6d61a1dfd5a6942449305eda13b7b7·rets {0x6f8a9b8d ret 4/0x6f8a9e54 ret 4}·尾 cc×9＋next 558bec·E8 7/E9 0·dword 0
+
+== S-C5 ① 0x6f8a65c0 组操作大型执行体（SEH·组记录构造/成员遍历/借出/归并/下单尾调·census E8 恰 4 站宿主区间包含核验） ==
+  [0x6F8A65C0,0x6F8A70F3) 2867B/805 条·sha256 eff2e2f67b5767d3f7db65f8ef55f33a8248d9c2cceb4c075b4ea365dd77a2c7·rets {0x6f8a70f2 ret}·尾 cc×13＋next 8b810c·E8 4/E9 0·dword 0
+
+== S-C6 ① 0x6f677900 邻接反击广播体（[ecx+0x1e0]/[ecx+0x1dc] 句柄对→vt+0x100 逐节点广播 ret 8·parallel-ev-damage『邻接触发』既档语义 join） ==
+  [0x6F677900,0x6F67795B) 91B/36 条·sha256 e441daadd1461d6b7749dc52cdb6221381c13e7d52baf71d8bd4bae51e17a6bd·rets {0x6f677958 ret 8}·尾 cc×5＋next 568bf1·E8 9/E9 0·dword 0
+
+== S-C7 ① 0x6f597800 'uref' AGILE 智能指针借出 setter（6675d0 tag getter→vt+0x1c→02fbf0 类型门→引用计数交换·R541 借出核既档 join·census 18 站全 AI 带） ==
+  [0x6F597800,0x6F597896) 150B/60 条·sha256 17fb164b52d4d43f02f8e5b2cdd58a1f9a0e20c7ab005de99982c1633b96fbe1·rets {0x6f597893 ret 4}·尾 cc×10＋next 558bec·E8 18/E9 0·dword 0
+
+== S-C8 ① 0x6f6356a0 事件监听解挂原语（键 0xd01a4·arg2 门选 vt+8 虚通道或全局 0x6f056e00·同构族第三例） ==
+  [0x6F6356A0,0x6F6356C8) 40B/14 条·sha256 1fb4461119079a0d7df7991bf96cfd1ac47f62da20abf4ca7a37ce92ac872e49·rets {0x6f6356bc ret 8/0x6f6356c5 ret 8}·尾 cc×8＋next b80100·E8 62/E9 0·dword 0
+
+== S-C9 ① 0x6f635580 事件监听解挂原语（键 0xd01a0·e0247 挂接原语既档键 join·同构族第一例） ==
+  [0x6F635580,0x6F6355A8) 40B/14 条·sha256 1500ceac8eb3bed7bd302a4e3bb63672ab2e313a51e9eb3569d46d71f452667d·rets {0x6f63559c ret 8/0x6f6355a5 ret 8}·尾 cc×8＋next 558bec·E8 118/E9 0·dword 0
+
+== S-C10 ① 0x6f672a90 事件监听解挂原语（键 0xd01a2·同构族第二例·e0308 hero::revive/e0309 出售域调用既档 join） ==
+  [0x6F672A90,0x6F672AB8) 40B/14 条·sha256 d060189d643d76ec423a46b6e657cf09d514be96e5a33ad59b5b7600f3dbbfcb·rets {0x6f672aac ret 8/0x6f672ab5 ret 8}·尾 cc×8＋next 558bec·E8 98/E9 0·dword 0
+
+== 跨档 join ==
+  引用即闭四件：6f89e780（R533 own-body 45B/11 条）/6f053660（e0264④ 930B/328 条）/
+  6f4791b0（e0340 533B/37blk 错误码分类）/6f8a4580 own-body 逐句（R541① 534B/176 条四相位）＝R545 沿留②判定已闭
+  R545 注记 536B 算术勘正＝0x216=534B 机器钉（extent 端点两档一致）
+  C2 正名＝eh vector destructor iterator（e0302 数组析构原语/e0341 _eh_vector_destructor_iterator_/e0250 4 参形三处既档 join）
+  谱内互 join：C4→C7@0x6f8a9bb5·C5→C4×2/C7×5/C2 尾 4 参站·C1 census 站∈A8 extent·C5 census 站∈A13/8aa730 真界
+  C3＝IsUnitInRange 域（e0318）＋e0340『点等判』精化·C8/C9/C10＝0xd01a0 族解挂三原语（e0247/e0309/A15 既档 join）
+
+== 验证 ==
+  checks=189 pass=189 fail=0
