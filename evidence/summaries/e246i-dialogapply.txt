@@ -1,0 +1,76 @@
+probe_e246i_dialogapply_ev v1 — E-0246 增补批 i（DIALOG 施加体 094510 被调面/绑定趟/属性 token 面＝R470 沿留①）
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0 Game.dll sha256 基线
+
+== S1 094510 被调面（E8/E9 零＋imm32 零＋数据引用恰 1＝分发表槽[20]）＋主表型名行 ==
+[PASS] S1 094510 E8/E9 直调/尾跳＝0 站
+[PASS] S1 094510 .text imm32 场＝0
+[PASS] S1 数据 dword 引用恰 1＝.rdata 0x6f95a4f0（唯一入口）
+[PASS] S1 0x6f95a4f0＝分发表 0x6f95a4a0+0x50＝槽[20]
+[PASS] S1 分发表 [20]=0x6f094510（走查器 FUN_6f095a50 按 def+0x2c 派发·e0168 事实⑥ join）
+[PASS] S1 分发表 [21]=0x6f0945a0（MENU 施加体——次行）
+[PASS] S1 主表行[20] name='DIALOG' factory=0x6f076f20（=e0015 registry DIALOG 行 0x6f956f88 同址）
+[PASS] S1 主表行[21] name='MENU' factory=0x6f076fa0（'MENU' 在行[21]——e0168『[20] MENU』/e0225『表[21] MENU 装配』型名错位勘正候选·归其归属窗）
+[PASS] S1 主表行[20] 字节址=0x6f956f88（e0015 DIALOG 条目同址互证）
+
+== S2 094510 全体 SEQ（0x8b 体·ECX=def EDX=运行帧＋三栈参透传）==
+[PASS] S2 序言 push ebp/mov ebp,esp/push ebx/esi/edi/mov esi,edx
+[PASS] S2 mov edi,ecx（edi=def·ECX）
+[PASS] S2 call FUN_6f08b4e0（子帧绑定趟·唯一 caller 站）
+[PASS] S2 call FUN_6f092a90（FRAME 装配打底·e0225 既档 join·p1/p2/p3 透传）
+[PASS] S2 mov ecx,[edi+0x128]（背板点名子定义槽）
+[PASS] S2 je 0x6f09454d（缺背板跳过施加）
+[PASS] S2 push [esi+0x168]（运行帧内建内容子=CDialog ctor +0x168 join）
+[PASS] S2 call FUN_6f095a50（背板子定义施加·ECX=edi=背板子定义）
+[PASS] S2 mov ecx,[edi+0x12c]（第二点名钮子定义槽）
+[PASS] S2 je 0x6f094572
+[PASS] S2 call FUN_6f090750（+0x12c 子件按名实例化·E-0225 通道装配消费 join）
+[PASS] S2 push eax/mov ecx,esi（p1=实例帧·ECX=运行帧=handler）
+[PASS] S2 call FUN_6f0ac110（+0x12c 件绑 0x40120065 确认键通道·R470 ECX 换装形）
+[PASS] S2 mov ecx,[edi+0x130]（第三点名钮子定义槽）
+[PASS] S2 call FUN_6f090750（+0x130 子件实例化）
+[PASS] S2 call FUN_6f0ac160（+0x130 件绑 0x40120064 取消键通道）
+[PASS] S2 pop edi/esi/ebx/ebp
+[PASS] S2 ret 0xc（体尾·体长 0x8b）
+
+== S3 08b4e0 绑定趟 SEQ（ECX=def·三槽清零＋三名域空门＋子链遍历＋型门双写序）==
+[PASS] S3 序言 push ecx/ebx/mov ebx,ecx（ebx=def）
+[PASS] S3 mov [ebx+0x128],0（背板槽清零）
+[PASS] S3 mov [ebx+0x12c],0（第二点名槽清零）
+[PASS] S3 mov [ebx+0x130],0（第三点名槽清零）
+[PASS] S3 缺省名 0x6f950d90（cmovne 源）
+[PASS] S3 cmp byte[ecx],0（+0x104 名空门）
+[PASS] S3 jne 0x6f08b557（名非空→走查）
+[PASS] S3 je 0x6f08b67c（三名全空→整体跳过）
+[PASS] S3 mov eax,[ebx+0x44]（子链计数域）
+[PASS] S3 mov esi,[eax+0xc]（节点+0xc=子定义）
+[PASS] S3 cmp [esi+0x2c],7（背板型门·子型装配序==7）
+[PASS] S3 call FUN_6f12070c（strcmp 族·0x7fffffff cap 双 push）
+[PASS] S3 mov [ebx+0x128],esi（背板写站）
+[PASS] S3 mov [eax+8],1（consumed 标记）
+[PASS] S3 test byte[esi+0x48],8（按钮型门·+0x12c 支）
+[PASS] S3 mov [ebx+0x12c],esi（第二点名槽写站）
+[PASS] S3 test byte[esi+0x48],8（+0x130 支）
+[PASS] S3 mov [ebx+0x130],esi（第三点名槽写站）
+[PASS] S3 jg 0x6f08b570（子链 [eax+4] 链遍历）
+[PASS] S3 尾 mov esp,ebp/pop ebp/ret（体尾 0x1a1）
+[PASS] S3 08b4e0 callers 恰 1＝0x6f09451a∈094510（绑定趟唯一调用方）
+
+== S4 属性 token 面（相邻串池＋属性表 stride8＋枚举 getter 桩簇）==
+[PASS] S4 串池相邻：DialogBackdrop→DialogOkButton（16B 步进）
+[PASS] S4 属性表[0x6f9588cc]={0x6f959234 'DialogBackdrop', id 0x154}
+[PASS] S4 属性表[0x6f9588d4]={0x6f959244 'DialogOkButton', id 0x155}
+[PASS] S4 属性表[0x6f9588dc]={0x6f959254 'DialogCancelButton', id 0x156}
+[PASS] S4 枚举 getter 桩 mov eax,0x154 @0x6f06dd7e
+[PASS] S4 mov eax,0x155 @0x6f06dd8a
+[PASS] S4 mov eax,0x156 @0x6f06dd96
+
+== S5 FDF 语料（patch+base 双档·DialogOkButton/DialogCancelButton 零命中＝通用按钮接线通道 stock 不触发）==
+[PASS] S5 候选双档可读档数=5（≥5）
+[PASS] S5 DialogBackdrop 命中档=['base/DialogWar3.fdf', 'base/MainMenu.fdf', 'base/OptionsMenu.fdf', 'patch/DialogWar3.fdf', 'patch/OptionsMenu.fdf']（背板通道在用）
+[PASS] S5 DialogOkButton/DialogCancelButton 双档合计命中=0（stock 候选零使用·通用按钮接线通道不触发）
+[INFO] S5 DialogBackdrop 命中明细={'patch/DialogWar3.fdf': 1, 'base/DialogWar3.fdf': 1, 'patch/OptionsMenu.fdf': 1, 'base/OptionsMenu.fdf': 1, 'base/MainMenu.fdf': 4}
+[INFO] S5 DialogBackdrop 命中明细={'patch/DialogWar3.fdf': 1, 'base/DialogWar3.fdf': 1, 'patch/OptionsMenu.fdf': 1, 'base/OptionsMenu.fdf': 1, 'base/MainMenu.fdf': 4}
+
+断言 59/59 PASS
+关键锚：DIALOG 施加体 FUN_6f094510＝分发表 0x6f95a4a0[20] 唯一入口（E8/E9 零直调零尾跳＋.text imm32 零场＋数据 dword 引用恰 1＝0x6f95a4f0）＋主表行[20]='DIALOG'（e0168『[20] MENU』/e0225『表[21] MENU 装配』型名错位勘正候选·行[21] 才是 MENU）；体序＝08b4e0 绑定趟（唯一 caller 0x6f09451a·三槽清零＋三名域 +0x104/+0x110/+0x11c 空门＋子链 [ebx+0x44] 计数/[eax+0xc] 子定义/consumed=[eax+8]＋背板门 cmp [子型+0x2c],7→[ebx+0x128]／按钮门 test byte[子型+0x48],8→[ebx+0x12c]（0x6f08b609）→[ebx+0x130]（0x6f08b65a）·strcmp=FUN_6f12070c）→092a90 FRAME 打底（p1/p2/p3 透传）→背板支 095a50(背板子定义, [运行帧+0x168]=CDialog ctor 内建内容子 join)→+0x12c 支 090750 实例→ac110（0x40120065 确认键）→+0x130 支 090750→ac160（0x40120064 取消键）＝**def+0x12c=Ok 点名槽/+0x130=Cancel 点名槽（e0209 括号命名翻转勘正候选·接线方向三面互锁）**；属性 token 面＝DialogBackdrop/DialogOkButton/DialogCancelButton 相邻串池 {0x6f959234/0x6f959244/0x6f959254}＋属性表 0x6f9588cc stride8 {ptr,id 0x154/0x155/0x156}＋枚举 getter 桩簇 @0x6f06dd7e/dd8a/dd96；FDF 语料候选 9 名双档＝DialogBackdrop 命中（DialogWar3/OptionsMenu/MainMenu…）而 DialogOkButton/DialogCancelButton 零命中＝通用按钮接线通道对 stock 候选对话框不触发（各 DIALOG 类=slot55/ctor 手工接线形·COC slot55 ac110/ac160·CD3 slot55 bf020·在档）；属性值→def 名域（+0x110/+0x11c）的解析器写站未逐句＝沿留（FDF 解析域）。
