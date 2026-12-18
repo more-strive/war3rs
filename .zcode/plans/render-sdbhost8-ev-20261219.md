@@ -87,3 +87,38 @@
 2. 6f335e90 menu 域宿主 814B/225 深走查；6f7078b0 654B/216 CImVector 域宿主深走查。
 3. 7013e0/7026f0/6fe9d0 尾五连站余三 callee（e0300 既档站级·own-body 按需）；6d5300 dw 四场语义（e0340 域窗）。
 4. 承原样：R208 沿留④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝**R208 沿留①②③就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：台账 R209 节「R208 沿留①②③就此闭合」句。
+
+## 第 210 轮续棒（2026-12-19·R209 沿留①②③④闭合·本会话续棒 2/2 满＝末棒）
+### 目标与号位
+调度续棒令（R209 沿留①②③④主面·⑤6d5300 归 e0340 域窗不自取·承原样件不自取）＝开工基点 HEAD=7362903a（本会话 R209 落库点·fetch 后 origin 同值零前移）＝台账末节现读 R209 零占＝取 R210＝班中基点前移一笔 f4c790f82（BATTLE-CARRY11-EV 续棒·battle 域七件）＝与本窗三共享档零交集（三档两基 blob 恒等断言 SAME）＝blob 免重建·--base 换 f4c790f82＝盘面他窗在途件零触碰零卷入＝sentinel clean。
+
+### 证据 ID 与资源/REA 依赖
+- 消费既档：e0300 增补七十一～七十五（SDBHOST 世系五棒）＋e0212（6e90d0 伪码摘录＝差对面本刀闭合）＋E-0046（501/506 族/f0640）＋R207 C3 014d0（常量同址）＋R208 C16/C20/R21（c9f0/0d20d0 站 join）＋SKIRT23 D7（7026f0 caller）＋e0300 计时带（7026f0 三域）＋R208 第六域（6fbeda80）＝零重证。
+- 零 REA job（全程零桥 capstone＋PE 直读）；零 War3.exe 启动/attach；零运行期探针；零视觉判读；零 unicorn/执行台；零 crates 触碰。
+- Game.dll sha256 动前实跑核对＝e04d1716…0c3a 一致（探针 S0 站同跑）。
+
+### 查库先行与实现范围
+- 查库先行＝六址两形全库检索＋own-body extent 形精查＝**④反转 1 件**（0x6f7026f0＝e0300/SKIRT23 既档 55B/12 WEUTimer 带释放清零体·单名漏检族）＝②③两体 extent 本世系 R209 既钉（SEQ 零在档＝深走查空洞成立）＝①e0212 伪码摘录既档（差对面成立）＝实做三体 SEQ 全转录 575 条＋两新 callee＋复钉一件。
+- ①FUN_6f6e90d0 伪码差对面＝SEQ 134 全转录＋五点对合（'Map.tga'@0x6fa56d74/'Preview.tga'@0x6fa56d7c／Ordinal_288＝jmp [0x6f94e720] IAT thunk＋绑定 0x80000120＝#288 机器闭环／501/506 族 join／缓冲界记法差 260 vs 0x218·0x114／少参伪影）＝**业务名定谳＝地图小预览纹理装载体**。
+- ②FUN_6f335e90 深走查＝SEQ 225 全转录＋**队色/选圈纹理带装载器**（TeamColors/TeamGlow fmt '%s%02u'@0x6f98b200 双带重建倒环＋ColorIndex{Player,Ally,Creep,Enemy} 四键 0f02a380→0x6fbe62f0/f4/f8/fc＋SelectionCircle Color{Friend,Neutral,Enemy} 三键 0f02a260→0x6fbe61a4/a8/ac＋CImVector 临时释放臂 0x6fb7dfec tag·14 串址机器读）。
+- ③FUN_6f7078b0 深走查＝SEQ 216 全转录＋**CImVector 图像重缩放合成执行体**六段全形（调色板展开 14a300→c9f0 站 0x6f707987→0d20d0 站 0x6f7079b2→6ef4e0 alpha 臂/6ef3a0 区域写臂→逐像素三通道插值 255.0f@0x6f956ab0/1.0f@0x6f950d8c＝R207 014d0 同址 join→14fbd0/14fb80 双提交臂）。
+- ④尾五连站余 callee＝0x6f7013e0/0x6f6fe9d0 13B/4×2 惰建壳对（{0x6fbedb30/0x6fbeda80}·callee 6f6ef7e0/6f6ef750 零在档新登记沿留）＋复钉 0x6f7026f0 55B/12 零漂移＝**尾五连站五 callee 全部单 caller＝FUN_6f702650 既档聚合体机器对合＝五 callee 面全闭**。
+
+### 验证结果（实际输出）
+- 探针 `python -I evidence/parsers/probe_render_sdbhost10_ev.py`：**TOTAL 44 PASS 44 FAIL 0**（EXIT=0）＝首跑自检红零（builder 生成器侧修正五笔＝SMALLS/BODIES 解包/HEAD 模板 % 转义/rn int 化/叙述端点三笔对齐机器读数——均非期望值缺陷·期望值全为 recon2_out.json 直拷＝零手抄）。
+- `--write` 双跑：均 44/44 EXIT=0，摘要 `evidence/summaries/render-sdbhost10-ev.txt` 35036B 纯 LF（CR=0）同件。
+- `--check` 复跑：**CHECK: SAME**，摘要 sha256＝45f9d8e12840b4be34c26ae29bd56ed237e603e9450db6058173680600147239。
+- 纯取证零码＝cargo 门不适用；**全量未跑（多窗口令）**。
+
+### 账目（第 210 轮节）
+- `docs/evidence/e0300.md`（增补七十六节·BLOBFILE 自 f4c790f82 HEAD blob〔构造基 7362903a 三档 blob 恒等零交集免重建〕纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）
+- `.zcode/plans/worldrender-parity-ledger.md`（R210 节·blob 纯 LF·显式 --base）
+- `docs/tracks/tr-render.md`（前沿 R210 置顶·R209 降次位·动态锚 1:1 前插）
+- `evidence/parsers/probe_render_sdbhost10_ev.py`＋`evidence/summaries/render-sdbhost10-ev.txt` 两新件
+- 本任务记录续笔
+- crates/ 零触碰＝他窗在途件零触碰零卷入＝工作件留 `.local/render-sdbhost10-ev/` 不入仓。
+
+### 未决项（沿留移交·第 211 轮起·按需域窗）
+1. B2 三组带出参域语义（0x6fbe6180/98/618c 三带消费方＝menu 域窗）。
+2. B3 八 callee own-body（3ae8f0/14a300/14b180/6ef4e0/6ef3a0/14d570/14fbd0/14fb80·查库后按需）；D1/D2 callee 6f6ef7e0/6f6ef750 own-body；B1 callee 6f6ef6b0/6f6ee3d0 own-body。
+3. 承原样：R209 沿留⑤＋R208 沿留④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝**R209 沿留①②③④就此闭合**·本刀落库即收班不自任接续〔落库即补位制·末棒＝调度换新窗〕＝调度检索锚：台账 R210 节「R209 沿留①②③④就此闭合」句。
