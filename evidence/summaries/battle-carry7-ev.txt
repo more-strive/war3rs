@@ -1,0 +1,128 @@
+# BATTLE-CARRY7-EV 摘要（battle 台账 R538·零桥 capstone PE 直读·机械生成）
+# 定谳面：R537 沿留移交①「ctor callee 四名 own-body」闭合（一名复钉对账＋三空洞体全转录）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== S1 CObserver ctor 0x6f055c90 复钉对账 [0x6f055c90,0x6f055ca7) 23B/5 条 ==
+真字节裁定＝e0017 事实A「23B 全字节 ret 0」正确；E-0021 增补/E-0106「体 12B {vftable,+4=0,+8=0}」记法勘误候选（12B＝对象尺寸 0xC 的混淆·e0164「0xC B 对象」同档语境）＝历史节原文不回改本节正引
+  0x6f055c90: mov dword ptr [ecx + 4], 0
+  0x6f055c97: mov eax, ecx
+  0x6f055c99: mov dword ptr [ecx], 0x6f95651c
+  0x6f055c9f: mov dword ptr [ecx + 8], 0
+  0x6f055ca6: ret 
+RTTI 机器走查＝vt 0x6f95651c→COL 0x6fa6ce08(sig 0)→TD 0x6fb79eb4→'.?AVCObserver@@'（e0017「CObserver 0x6f95651c 6 槽」既档对合）
+caller 普查＝E8 恰 319／E9 恰 0／全节 dword 恰 0＝观察者基座活面（319 直调 callers）
+CCompAI ctor 双站在册＝0x6f8969fc（基类 this 直传·mov edi,ecx 后 ecx 未改）＋0x6f896a1f（[edi+0x14] 子对象）
+
+== S2 SUB1 0x6f3ca890 own-body 全转录 [0x6f3ca890,0x6f3ca948) 184B/28 条 ==
+形＝[ecx]=8 计数＋8 组 12B 槽组 {+4+12i=-1, +8+12i=-1, +0xc+12i=0}（无 vt 写＝纯数据数组对象）；组 0 的 +0xc 冗余双写站 0x6f3ca898/0x6f3ca8ad（体序＝组 0 c 位先行再 {a,b,c} 常序·VC6 初始化器展开形）
+  0x6f3ca890: mov dword ptr [ecx], 8
+  0x6f3ca896: mov eax, ecx
+  0x6f3ca898: mov dword ptr [ecx + 0xc], 0
+  0x6f3ca89f: mov dword ptr [ecx + 4], 0xffffffff
+  0x6f3ca8a6: mov dword ptr [ecx + 8], 0xffffffff
+  0x6f3ca8ad: mov dword ptr [ecx + 0xc], 0
+  0x6f3ca8b4: mov dword ptr [ecx + 0x14], 0xffffffff
+  0x6f3ca8bb: mov dword ptr [ecx + 0x10], 0xffffffff
+  0x6f3ca8c2: mov dword ptr [ecx + 0x18], 0
+  0x6f3ca8c9: mov dword ptr [ecx + 0x20], 0xffffffff
+  0x6f3ca8d0: mov dword ptr [ecx + 0x1c], 0xffffffff
+  0x6f3ca8d7: mov dword ptr [ecx + 0x24], 0
+  0x6f3ca8de: mov dword ptr [ecx + 0x2c], 0xffffffff
+  0x6f3ca8e5: mov dword ptr [ecx + 0x28], 0xffffffff
+  0x6f3ca8ec: mov dword ptr [ecx + 0x30], 0
+  0x6f3ca8f3: mov dword ptr [ecx + 0x38], 0xffffffff
+  0x6f3ca8fa: mov dword ptr [ecx + 0x34], 0xffffffff
+  0x6f3ca901: mov dword ptr [ecx + 0x3c], 0
+  0x6f3ca908: mov dword ptr [ecx + 0x44], 0xffffffff
+  0x6f3ca90f: mov dword ptr [ecx + 0x40], 0xffffffff
+  0x6f3ca916: mov dword ptr [ecx + 0x48], 0
+  0x6f3ca91d: mov dword ptr [ecx + 0x50], 0xffffffff
+  0x6f3ca924: mov dword ptr [ecx + 0x4c], 0xffffffff
+  0x6f3ca92b: mov dword ptr [ecx + 0x54], 0
+  0x6f3ca932: mov dword ptr [ecx + 0x5c], 0xffffffff
+  0x6f3ca939: mov dword ptr [ecx + 0x58], 0xffffffff
+  0x6f3ca940: mov dword ptr [ecx + 0x60], 0
+  0x6f3ca947: ret 
+caller 普查＝E8 恰 3／E9 恰 0／dword 恰 0＝{0x6f3cb7fe∈FUN_0x6f3cb7c0(0x6f3c HUD 带·e0223ev86 轨迹在册零业务名), 0x6f474ee3∈FUN_6f4747f0(e0340:62 ability 域四宿主既档), 0x6f896b4d∈CCompAI ctor}＝宿主 extent 区间包含核验三站全过
+
+== S3 SUB2 0x6f896860 own-body 全转录 [0x6f896860,0x6f8968e1) 129B/27 条＝FloatMini[8] 数组 ctor ==
+形＝[ecx]=8 计数＋8 组 8B 槽组 {+4+8i=0x6f96fd80(FloatMini::vftable), +8+8i=[0x6fbb81d4](0.0f)}；mov eax,ecx 在体尾 0x6f8968de（与前两体头部置 eax 异位·VC6 展开形）
+  0x6f896860: mov dword ptr [ecx], 8
+  0x6f896866: mov dword ptr [ecx + 4], 0x6f96fd80
+  0x6f89686d: mov eax, dword ptr [0x6fbb81d4]
+  0x6f896872: mov dword ptr [ecx + 8], eax
+  0x6f896875: mov dword ptr [ecx + 0xc], 0x6f96fd80
+  0x6f89687c: mov eax, dword ptr [0x6fbb81d4]
+  0x6f896881: mov dword ptr [ecx + 0x10], eax
+  0x6f896884: mov dword ptr [ecx + 0x14], 0x6f96fd80
+  0x6f89688b: mov eax, dword ptr [0x6fbb81d4]
+  0x6f896890: mov dword ptr [ecx + 0x18], eax
+  0x6f896893: mov dword ptr [ecx + 0x1c], 0x6f96fd80
+  0x6f89689a: mov eax, dword ptr [0x6fbb81d4]
+  0x6f89689f: mov dword ptr [ecx + 0x20], eax
+  0x6f8968a2: mov dword ptr [ecx + 0x24], 0x6f96fd80
+  0x6f8968a9: mov eax, dword ptr [0x6fbb81d4]
+  0x6f8968ae: mov dword ptr [ecx + 0x28], eax
+  0x6f8968b1: mov dword ptr [ecx + 0x2c], 0x6f96fd80
+  0x6f8968b8: mov eax, dword ptr [0x6fbb81d4]
+  0x6f8968bd: mov dword ptr [ecx + 0x30], eax
+  0x6f8968c0: mov dword ptr [ecx + 0x34], 0x6f96fd80
+  0x6f8968c7: mov eax, dword ptr [0x6fbb81d4]
+  0x6f8968cc: mov dword ptr [ecx + 0x38], eax
+  0x6f8968cf: mov dword ptr [ecx + 0x3c], 0x6f96fd80
+  0x6f8968d6: mov eax, dword ptr [0x6fbb81d4]
+  0x6f8968db: mov dword ptr [ecx + 0x40], eax
+  0x6f8968de: mov eax, ecx
+  0x6f8968e0: ret 
+RTTI 机器走查＝vt 0x6f96fd80→COL 0x6fa75e04(sig 0)→TD 0x6fb833a8→'.?AVFloatMini@@'；[0x6fbb81d4] 文件字节读数＝.data 零填充尾区（VA 节内偏移 0x5f1d4≥raw 0x5f000＝文件无字节·e0134 增补 AUDIO-EV22 既档机器对合）＝加载值 0.0f（动态初始化 thunk 0x6f001a30 xor edx,edx·e0245 裁定既档 join）＝全引擎热读 float 槽；e0257:90「FloatMini::vftable 各带 DAT_6fbb81d4=0.0f」同形既档对合
+caller 普查＝E8 恰 1＝{0x6f896b58∈CCompAI ctor}／E9 恰 0／dword 恰 0＝唯一 caller＝CCompAI ctor（单挂载点）
+
+== S4 SUB3 0x6f51a500 own-body 全转录 [0x6f51a500,0x6f51a58e) 142B/22 条 ==
+形＝[ecx]=6 计数＋6 组 12B 槽组（与 SUB1 同 schema 异计数＝同族模板两实例）；组 0 的 +0xc 冗余双写站 0x6f51a508/0x6f51a51d
+  0x6f51a500: mov dword ptr [ecx], 6
+  0x6f51a506: mov eax, ecx
+  0x6f51a508: mov dword ptr [ecx + 0xc], 0
+  0x6f51a50f: mov dword ptr [ecx + 4], 0xffffffff
+  0x6f51a516: mov dword ptr [ecx + 8], 0xffffffff
+  0x6f51a51d: mov dword ptr [ecx + 0xc], 0
+  0x6f51a524: mov dword ptr [ecx + 0x14], 0xffffffff
+  0x6f51a52b: mov dword ptr [ecx + 0x10], 0xffffffff
+  0x6f51a532: mov dword ptr [ecx + 0x18], 0
+  0x6f51a539: mov dword ptr [ecx + 0x20], 0xffffffff
+  0x6f51a540: mov dword ptr [ecx + 0x1c], 0xffffffff
+  0x6f51a547: mov dword ptr [ecx + 0x24], 0
+  0x6f51a54e: mov dword ptr [ecx + 0x2c], 0xffffffff
+  0x6f51a555: mov dword ptr [ecx + 0x28], 0xffffffff
+  0x6f51a55c: mov dword ptr [ecx + 0x30], 0
+  0x6f51a563: mov dword ptr [ecx + 0x38], 0xffffffff
+  0x6f51a56a: mov dword ptr [ecx + 0x34], 0xffffffff
+  0x6f51a571: mov dword ptr [ecx + 0x3c], 0
+  0x6f51a578: mov dword ptr [ecx + 0x44], 0xffffffff
+  0x6f51a57f: mov dword ptr [ecx + 0x40], 0xffffffff
+  0x6f51a586: mov dword ptr [ecx + 0x48], 0
+  0x6f51a58d: ret 
+caller 普查＝E8 恰 2／E9 恰 0／dword 恰 0＝{0x6f51b3fe∈FUN_0x6f51b3c0(全库零在档新登记宿主), 0x6f896d3c∈CCompAI ctor}＝宿主 extent 区间包含核验两站全过
+
+== S5 CCompAI ctor 站位语境复钉＋布局紧邻互证 ==
+  0x6f8969f7: mov edi, ecx
+  0x6f8969fc: call 0x6f055c90
+  0x6f896a01: lea ecx, [edi + 0x14]
+  0x6f896a1f: call 0x6f055c90
+  0x6f896b47: lea ecx, [edi + 0xa8]
+  0x6f896b4d: call 0x6f3ca890
+  0x6f896b52: lea ecx, [edi + 0x10c]
+  0x6f896b58: call 0x6f896860
+  0x6f896c81: lea ecx, [edi + 0x250]
+  0x6f896d3c: call 0x6f51a500
+  0x6f896df1: mov dword ptr [edi + 0x2d0], 0
+布局紧邻互证＝SUB1 @+0xa8 尺寸 0x64 恰止于 +0x10c＝SUB2 起点；SUB2 尺寸 0x44 止于 +0x150；SUB3 @+0x250 尺寸 0x4c 止于 +0x29c＝CAgentPtr 组清零域 +0x2a0 前沿
+基类链＝mov edi,ecx@0x6f8969f7→call 0x6f055c90@0x6f8969fc（头站 this=整对象）→lea ecx,[edi+0x14]@0x6f896a01→call 0x6f055c90@0x6f896a1f（子对象 CObserver）
+
+== 定谳 ==
+① R537 沿留①闭合＝ctor callee 四名 own-body：0x6f055c90＝CObserver ctor 23B/5 条（复钉对账·E-0106/E-0021 增补「12B」记法勘误候选登记＝对象尺寸混淆；RTTI '.?AVCObserver@@'；E8=319 活面）
+② 0x6f3ca890＝184B/28 条 8 组 {-1,-1,0} 槽组数组 ctor（无 vt·组 0 c 位冗余双写）；0x6f51a500＝142B/22 条 6 组同 schema（同族模板两实例）；两体 caller 谱全闭（3+2 站·宿主核验全过）
+③ 0x6f896860＝129B/27 条 FloatMini[8] 数组 ctor＝CCompAI 子对象组 +0x10c..+0x150（RTTI '.?AVFloatMini@@'＋[0x6fbb81d4]=0.0f 既档 join）；E8 恰 1＝CCompAI ctor 站＝单挂载点
+④ 布局互证＝+0x14 CObserver(0xC)/+0xa8 SUB1(0x64)/+0x10c FloatMini[8](0x44)/+0x250 SUB3(0x4c) 四子对象紧邻无缝（0xa8+0x64==0x10c·0x10c+0x44==0x150·0x250+0x4c==0x29c）＝CCompAI 子对象装配图封闭；外域宿主 FUN_6f4747f0=e0340:62 ability 域四宿主既档（同 FloatMini vt 互证）
+
+== 自检 ==
+SELF-CHECK 70/70 PASS
