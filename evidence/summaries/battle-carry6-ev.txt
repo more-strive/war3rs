@@ -1,0 +1,84 @@
+# BATTLE-CARRY6-EV 摘要（battle 台账 R537·零桥 capstone PE 直读·机械生成）
+# 定谳面：R535 沿留移交①「0x89f 微体带＋CCompAI ctor own-body 逐句」闭合
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== S1 CCompAI ctor own-body [0x6f8969d0,0x6f896ef6) 1318B/175 条（全转录·结构断言＋关键站） ==
+结构断言＝call 恰 5／ret 恰 1／movdqu 恰 6／哨兵串 0x6f95254c 写站恰 8／vt 双连 {0x6f950bd0 CAgent→0x6fa6a57c CCompAI}
+  0x6f8969d3: push -1
+  0x6f8969d5: push 0x6f9411b5
+  0x6f8969fc: call 0x6f055c90
+  0x6f896a01: lea ecx, [edi + 0x14]
+  0x6f896a1f: call 0x6f055c90
+  0x6f896a0b: mov dword ptr [edi], 0x6f950bd0
+  0x6f896a2e: mov dword ptr [edi], 0x6fa6a57c
+  0x6f896b4d: call 0x6f3ca890
+  0x6f896b58: call 0x6f896860
+  0x6f896d3c: call 0x6f51a500
+  0x6f896df1: mov dword ptr [edi + 0x2d0], 0
+  0x6f896e08: mov dword ptr [eax], eax
+  0x6f896ef5: ret 
+callee 面＝{0x6f055c90 ×2（0x6f8969fc 头/0x6f896a1f [edi+0x14] 子对象）, 0x6f3ca890（0x6f896b4d [edi+0xa8]）, 0x6f896860（0x6f896b58 [edi+0x10c]）, 0x6f51a500（0x6f896d3c [edi+0x250]）}＝own-body 全库零在档＝体级沿留（域窗按需）
+
+== S2 0x89f 微体带 7 体全转录（101B/34 条） ==
+-- 0x6f89fe10 [0x6f89fe10,0x6f89fe2d) 31B/10 条＝bit0（采集使能）开关 setter（cmp/je/or 1/and 0xfffffffe·直传型同构第三例）＝e0330:81/102 join
+  0x6f89fe10: push ebp
+  0x6f89fe11: mov ebp, esp
+  0x6f89fe13: cmp dword ptr [ebp + 8], 0
+  0x6f89fe17: je 0x6f89fe24
+  0x6f89fe19: or dword ptr [ecx + 0x2d0], 1
+  0x6f89fe20: pop ebp
+  0x6f89fe21: ret 4
+  0x6f89fe24: and dword ptr [ecx + 0x2d0], 0xfffffffe
+  0x6f89fe2b: pop ebp
+  0x6f89fe2c: ret 4
+-- 0x6f89fe30 [0x6f89fe30,0x6f89fe47) 25B/10 条＝CAiCaptain+0x6c bit0（CAPTAIN_FULL）开关 setter＝e0330:104 join
+  0x6f89fe30: push ebp
+  0x6f89fe31: mov ebp, esp
+  0x6f89fe33: cmp dword ptr [ebp + 8], 0
+  0x6f89fe37: je 0x6f89fe41
+  0x6f89fe39: or dword ptr [ecx + 0x6c], 1
+  0x6f89fe3d: pop ebp
+  0x6f89fe3e: ret 4
+  0x6f89fe41: and dword ptr [ecx + 0x6c], 0xfffffffe
+  0x6f89fe45: pop ebp
+  0x6f89fe46: ret 4
+-- 0x6f89fe50 [0x6f89fe50,0x6f89fe5b) 11B/2 条＝MELEE_INSANE（0x10000）裸置位原语＝e0330:71 难度位 join
+  0x6f89fe50: or dword ptr [ecx + 0x2d0], 0x10000
+  0x6f89fe5a: ret 
+-- 0x6f89fe60 [0x6f89fe60,0x6f89fe65) 5B/2 条＝[ecx+0x28] bit6 置位（CAgent 域偏移·域归属沿留）
+  0x6f89fe60: or dword ptr [ecx + 0x28], 0x40
+  0x6f89fe64: ret 
+-- 0x6f89fe70 [0x6f89fe70,0x6f89fe7d) 13B/6 条＝[ecx+0x24] arg 直写原语（CAgent 域偏移·域归属沿留）
+  0x6f89fe70: push ebp
+  0x6f89fe71: mov ebp, esp
+  0x6f89fe73: mov eax, dword ptr [ebp + 8]
+  0x6f89fe76: mov dword ptr [ecx + 0x24], eax
+  0x6f89fe79: pop ebp
+  0x6f89fe7a: ret 4
+-- 0x6f89fe80 [0x6f89fe80,0x6f89fe8b) 11B/2 条＝MELEE_NEWBIE（0x8000）裸置位原语＝e0330:71 难度位 join
+  0x6f89fe80: or dword ptr [ecx + 0x2d0], 0x8000
+  0x6f89fe8a: ret 
+-- 0x6f89fe90 [0x6f89fe90,0x6f89fe95) 5B/2 条＝[ecx+0x28] bit6 清位（与 0x6f89fe60 成对）
+  0x6f89fe90: and dword ptr [ecx + 0x28], 0xffffffdf
+  0x6f89fe94: ret 
+
+== S3 微体带 caller 三通道普查（整带零引用＝死码候选族·带界逐体登记） ==
+7 体 E8/E9/全节 dword 全恰 0＝与 0x894 直传型族/FUN_6f89fde0 同形态（VC6 未引用成员函数带·R531②/R534③/R535② 先例同形）
+难度位写方活形唯一＝CAiPlayer::Create 内站（0x6f89a486/0x6f89a492·e0330:71 既档）＝0x6f89fe50/0x6f89fe80 零引用不承载运行期写
+
+== S4 e0330 既档 join 复钉（Create 难度位站·imm 值对合） ==
+  0x6f89a486: or dword ptr [esi + 0x2d0], 0x10000
+  0x6f89a492: or dword ptr [esi + 0x2d0], 0x8000
+
+== S5 R535 既钉复钉 ==
+  0x6f89fde9: or dword ptr [ecx + 0x2d0], 0x100000
+  0x6f89fea0: 55 8b ec（AddProduce 序言钉·e0330:83）
+
+== 定谳 ==
+① R535 沿留①闭合＝CCompAI ctor own-body 175 条全转录（R535 extent/关键站复钉＋本刀结构断言 call 恰 5/ret 恰 1/movdqu 恰 6/哨兵 0x6f95254c 恰 8/vt 双连）＝头 SEH（0x6f9411b5）→基类链 vt {CAgent→CCompAI}→字段初始化域（+0x20..+0xa4 零/哨兵）→子对象 ctor 三站 {[edi+0xa8]→0x6f3ca890/[edi+0x10c]→0x6f896860/[edi+0x250]→0x6f51a500}→CAgentPtr 组清零域 {+0x2a0/+0x2ac/+0x2b8}→+0x2d0 flags 清零（0x6f896df1·R535 既钉）→+0x2d4..+0x320 尾域清零→SEH 尾 ret
+② 0x89f 微体带 7 体全转录 101B/34 条＝{bit0 采集使能开关（同构第三例）, CAiCaptain+0x6c CAPTAIN_FULL 开关, MELEE_INSANE 裸置位, [+0x28] bit6 置位, [+0x24] 直写, MELEE_NEWBIE 裸置位, [+0x28] bit6 清位}＝e0330:81/104/71 既档 join 三面
+③ 整带死码候选族＝7 体三通道（E8/E9/dword 全节）全恰 0＝VC6 未引用成员函数带（R531②/R534③/R535② 先例同形第四批）；难度位写方活形唯一＝Create 内站＝0x6f89fe50/0x6f89fe80 不承载运行期写
+④ ctor callee 四名 own-body 全库零在档＝体级沿留（0x6f055c90 头+0x14 双站/0x6f3ca890/0x6f896860/0x6f51a500·域窗按需）；[ecx+0x24]/[ecx+0x28] 偏移对象域（CAgent 层）归属沿留
+
+== 自检 ==
+SELF-CHECK 63/63 PASS
