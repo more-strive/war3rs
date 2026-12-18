@@ -787,6 +787,9 @@ pub struct WorldEntryChain {
     script_local_player_slot: i32,
     /// 脚本执行车道（None=未安装——GameTick 走 tick_runtime 形状面）。
     script: Option<ScriptLane>,
+    /// txt 定义档合并表（DOTA-CMDBAR2-W 续刀：图标 Art 查取数据源；None=
+    /// 未装载如实）。
+    txt_tables: Option<crate::objtxt::TxtObjectTable>,
     /// AI 三文件编译单元供给面（E-0330 G12；宿主按 E-0130 生效覆盖序装入，
     /// 脚本车道重装时自动绑定到新执行域 `ai_drive`，不随旧域重置而丢失）。
     ai_script_source: Option<std::sync::Arc<dyn AiScriptUnitSource + Send + Sync>>,
@@ -1091,6 +1094,35 @@ impl WorldEntryChain {
             .iter()
             .find(|(&h, rec)| !rec.removed && core.world_entity_of(h) == Some(id))
             .and_then(|(h, _)| core.sell_ability(*h).cloned())
+    }
+
+    /// txt 定义档合并表装载（DOTA-CMDBAR3-W：图标 Art 查取数据源；调用方
+    /// 组装＝六种族 txt 覆盖序逐档＋地图包覆盖档后覆写——装载序真值序＝
+    /// 沿留④）。幂等覆盖。
+    pub fn set_txt_tables(&mut self, table: crate::objtxt::TxtObjectTable) {
+        self.txt_tables = Some(table);
+    }
+
+    /// txt 合并表只读（HUD 命令格图标 Art 查取面；未装载＝None 如实）。
+    pub fn txt_tables(&self) -> Option<&crate::objtxt::TxtObjectTable> {
+        self.txt_tables.as_ref()
+    }
+
+    /// 选集实体的按钮图标 Art 路径查取（DOTA-CMDBAR3-W per-cell 图标面）：
+    /// 实体→脚本句柄 `unit_id`→txt 合并表 `Art` 键。缺席＝None（调用方＝
+    /// DefaultButton 兜底承载——B4k 兜底链在档 join）。
+    pub fn sell_icon_art_for_entity(&self, id: crate::world_entities::EntityId) -> Option<String> {
+        let lane = self.script.as_ref()?;
+        let core = &lane.domain.core;
+        let (&h, _) = core
+            .units()
+            .iter()
+            .find(|(&h, rec)| !rec.removed && core.world_entity_of(h) == Some(id))?;
+        let b = core.units.get(&h)?.unit_id.to_be_bytes();
+        let id_str = String::from_utf8_lossy(&b).to_string();
+        self.txt_tables
+            .as_ref()
+            .and_then(|t| t.art(&id_str).map(String::from))
     }
 
     // ── 前置快照接缝（世界初始化前的静态审计面） ─────────────────────

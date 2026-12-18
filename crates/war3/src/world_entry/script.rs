@@ -101,6 +101,7 @@ impl WorldEntryChain {
             selection: crate::world_state::SelectionModel::default(),
             script_local_player_slot: local_slot_0610,
             script: None,
+            txt_tables: None,
             ai_script_source: None,
             unit_init_table_supply: None,
             script_ticks: Vec::new(),

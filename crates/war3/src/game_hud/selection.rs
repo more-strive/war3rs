@@ -615,21 +615,30 @@ impl HudRuntime {
     /// **产品等价声明**（upper_button_draw/tip quads 同型先例）：按钮内容写
     /// 边四消费体（FUN_6f4a12b0/6f4af640/6f528cb0/6f570190）体级沿留
     /// （R467 登记）＝本面不冒充引擎调用序，按绑定记录×ctor 几何直发
-    /// quad。`texture`＝调用方挂载后的兜底纹理下标（DefaultButton 兜底链
-    /// ＝cmdbar_icon B4k 在档：真图标缺席→`DefaultButton` 皮肤键——
-    /// `war3skins.txt [Default] DefaultButton=ReplaceableTextures\
-    /// CommandButtons\BTNTemp.blp` 真值键，BTNTemp.blp＝war3.mpq 7,229B
-    /// 覆盖序命中）；可售英雄真图标源（地图无 w3u＝自定义 id Art 无源）
-    /// ＝w3u 域沿留登记。在局门＝[`Self::selection_view`] cover 同源相位。
-    /// 未绑定格零 quad；清选/换目标随既有清理沿自然消隐。
-    pub fn command_cell_quads(&self, texture: u32) -> Vec<crate::render::frameui::DrawQuad> {
+    /// quad。`cell_textures`＝调用方挂载后的 per-cell 纹理下标矢量（序＝
+    /// [`Self::command_button_bounds`] Some 格序；长度失配＝空矢量如实）：
+    /// per-cell 纹理＝Art 真图标优先（DOTA-CMDBAR3-W：种族分档 txt Art 键
+    /// 读侧真值——Hblm=BTNHeroBloodElfPrince/Oshd=BTNShadowHunter/Ulic=
+    /// BTNLichVersion2/War3Patch 覆盖序/Ntin=BTNHeroTinker 本窗读数），
+    /// 缺席→DefaultButton 兜底（B4k 兜底链在档 join：`war3skins.txt
+    /// [Default] DefaultButton=…BTNTemp.blp` 真值键，BTNTemp.blp＝
+    /// war3.mpq 7,229B 覆盖序命中）。在局门＝cover 同源相位。未绑定格零
+    /// quad；清选/换目标随既有清理沿自然消隐。
+    pub fn command_cell_quads(
+        &self,
+        cell_textures: &[u32],
+    ) -> Vec<crate::render::frameui::DrawQuad> {
         if !self.snapshot.phase.is_in_game() {
             return Vec::new();
         }
-        self.command_button_bounds()
+        let rects: Vec<[f32; 4]> = self.command_button_bounds().into_iter().flatten().collect();
+        if rects.len() != cell_textures.len() {
+            return Vec::new(); // 下标矢量失配＝调用方面结构化空矢量如实。
+        }
+        rects
             .into_iter()
-            .flatten()
-            .map(|rect| crate::render::frameui::DrawQuad {
+            .zip(cell_textures.iter())
+            .map(|(rect, &texture)| crate::render::frameui::DrawQuad {
                 dst: rect,
                 uv: [0.0, 0.0, 1.0, 1.0],
                 uv_corners: None,

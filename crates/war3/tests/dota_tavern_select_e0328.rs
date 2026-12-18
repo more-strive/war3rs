@@ -451,9 +451,7 @@ fn dota_tavern_selection_via_select_unit() {
 #[test]
 fn dota_window_pick_selects_tavern_at_cursor() {
     let dota_lane::Booted {
-        mut chain,
-        mut host,
-        ..
+        mut chain, host: _, ..
     } = match boot_dota_lane_with(LoadPolicy {
         base_files: TERRAIN_BASE_FILES,
     }) {

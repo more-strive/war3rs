@@ -971,27 +971,52 @@ pub(super) fn launch_world(
         match stepper.step()? {
             WorldAssemblyStep::InProgress { .. } => {}
             WorldAssemblyStep::Ready(mut launch) => {
-                // 酒馆售表装载（DOTA-CMDBAR2-W 2026-12-18）：地图包内
-                // `Units\NeutralUnitFunc.txt`（e0323-opening-camera-a.txt
-                // MEMBERS L15 钉值 40,471B/sha 4cee965a…；本窗真档读数＝
-                // `[n008]` 节 Sellunits 12 项＝摘要 L130 逐字）→ objtxt 解析
-                // → `register_sell_tables`（登记方＝purchase.rs 头注指名的
-                // 「HUD 命令卡窗/宿主」）。缺席＝非地图表地图结构化缺席
-                // 如实（零登记不猜）。
-                match war3::mapload::MapArchive::open(Path::new(map)) {
-                    Ok(mut map_arc) => match map_arc.read(b"Units\\NeutralUnitFunc.txt") {
-                        Ok(bytes) => match war3::objtxt::parse_txt_object_table(&bytes) {
-                            Ok(table) => {
-                                let n = launch.driver.chain_mut().register_sell_tables(&table);
-                                println!("SELL-TABLE source=map sections_registered={n}");
-                            }
-                            Err(e) => {
-                                println!("SELL-TABLE parse-error line={} what={}", e.line, e.what)
-                            }
-                        },
-                        Err(_) => println!("SELL-TABLE source=map absent"),
-                    },
-                    Err(_) => println!("SELL-TABLE source=map reopen-failed"),
+                // 酒馆售表装载（DOTA-CMDBAR2-W 2026-12-18 续 DOTA-CMDBAR3-W：
+                // 六种族 txt 定义档覆盖序＋地图包覆盖档 merge——装载序显式
+                // 声明承载＝Custom→Human→Orc→NightElf→Undead→Neutral→地图包
+                // 后表覆写；真值序＝沿留④）。Sellunits 值形＝e0323 摘要
+                // L130–L141 逐字＋本窗真档读数；登记方＝purchase.rs 头注
+                // 指名的「HUD 命令卡窗/宿主」。表同时作命令卡图标 Art 查取
+                // 数据源（DOTA-CMDBAR3-W：种族分档标准英雄 Art 真值——
+                // Hblm=BTNHeroBloodElfPrince/Oshd=BTNShadowHunter/Ulic=
+                // BTNLichVersion2〔War3Patch 覆盖序〕/Ntin=BTNHeroTinker
+                // 本窗读数）。全缺＝结构化缺席如实（零登记不猜）。
+                let mut table = war3::objtxt::TxtObjectTable::new();
+                let mut bands_loaded = 0usize;
+                let mut chain_eff = war3::objdb::EffectChain::open(root).ok();
+                for name in [
+                    "Units\\CustomUnitFunc.txt",
+                    "Units\\HumanUnitFunc.txt",
+                    "Units\\OrcUnitFunc.txt",
+                    "Units\\NightElfUnitFunc.txt",
+                    "Units\\UndeadUnitFunc.txt",
+                    "Units\\NeutralUnitFunc.txt",
+                ] {
+                    let Some(hit) = chain_eff
+                        .as_mut()
+                        .and_then(|c| c.read_effective(name.as_bytes()))
+                    else {
+                        continue;
+                    };
+                    if let Ok(t) = war3::objtxt::parse_txt_object_table(&hit.bytes) {
+                        table.merge(t);
+                        bands_loaded += 1;
+                    }
+                }
+                if let Ok(mut map_arc) = war3::mapload::MapArchive::open(Path::new(map)) {
+                    if let Ok(bytes) = map_arc.read(b"Units\\NeutralUnitFunc.txt") {
+                        if let Ok(t) = war3::objtxt::parse_txt_object_table(&bytes) {
+                            table.merge(t);
+                            bands_loaded += 1;
+                        }
+                    }
+                }
+                if bands_loaded > 0 {
+                    let n = launch.driver.chain_mut().register_sell_tables(&table);
+                    launch.driver.chain_mut().set_txt_tables(table);
+                    println!("SELL-TABLE bands={bands_loaded} sections_registered={n}");
+                } else {
+                    println!("SELL-TABLE absent");
                 }
                 return Ok(launch);
             }

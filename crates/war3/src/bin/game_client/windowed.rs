@@ -683,37 +683,86 @@ impl ClientApp {
                 }
             }
         }
-        // 命令卡十二格发射（DOTA-CMDBAR2-W 产品等价面；upper_button_draw/
-        // tip quads 同型先例）：兜底纹理＝`war3skins.txt [Default]`
+        // 命令卡十二格发射（DOTA-CMDBAR2-W 产品等价面续 DOTA-CMDBAR3-W
+        // per-cell 图标；upper_button_draw/tip quads 同型先例）：兜底纹理＝
+        // `war3skins.txt [Default]`
         // `DefaultButton=ReplaceableTextures\CommandButtons\BTNTemp.blp`
         // （War3Patch.mpq 43,953B 覆盖序生效档真值键；BTNTemp.blp＝
-        // war3.mpq 7,229B 覆盖序命中——本窗真档读数）。几何×绑定＝
-        // `command_cell_quads`（game_hud::selection 单源）；可售英雄真图标
-        // 源（地图无 w3u＝自定义 id Art 无源）＝w3u 域沿留，兜底承载如实。
-        // 挂载/发射在 cache.refresh 前（TIP 同位先例——append-only 表恒等）。
+        // war3.mpq 7,229B 覆盖序命中——本窗真档读数）。per-cell 图标＝
+        // `sell_icon_art_for_entity`（Art 键读侧真值：种族分档 txt 标准英雄
+        // ——Hblm=BTNHeroBloodElfPrince/Oshd=BTNShadowHunter/Ulic=
+        // BTNLichVersion2〔War3Patch 覆盖序〕/Ntin=BTNHeroTinker 本窗读数；
+        // 自定义 id 缺席＝兜底承载，w3u 域沿留）。几何×绑定＝
+        // `command_cell_quads`（game_hud::selection 单源·per-cell 下标矢量
+        // 形）。挂载/发射在 cache.refresh 前（TIP 同位先例——append-only
+        // 表恒等）。
         {
             const COMMAND_FALLBACK: &str = "ReplaceableTextures\\CommandButtons\\BTNTemp.blp";
-            let bound = self
-                .hud
-                .selection_view()
-                .is_some_and(|v| v.command_bindings.iter().any(|b| b.is_some()));
-            if bound {
-                if !list.textures.iter().any(|t| t == COMMAND_FALLBACK) {
-                    list.textures.push(COMMAND_FALLBACK.to_string());
-                    list.texture_flags.push(0x11);
-                    list.texture_modes.push(0);
+            let bounds = self.hud.command_button_bounds();
+            let bound_any = bounds.iter().any(|b| b.is_some());
+            if bound_any {
+                // per-cell 图标路径（Art 真值优先；缺席＝兜底 None）。查取＝
+                // 绑定记录 id→txt 合并表 `Art`（`sell_icon_art_for_entity`
+                // 面同源单源；record=可售英雄 id＝Art 查取键）。
+                let view = self.hud.selection_view();
+                let mut paths: Vec<String> = vec![COMMAND_FALLBACK.to_string()];
+                let mut cell_icons: Vec<Option<String>> = Vec::new();
+                for (i, rect) in bounds.iter().enumerate() {
+                    if rect.is_none() {
+                        continue;
+                    }
+                    let art = view
+                        .as_ref()
+                        .and_then(|v| v.command_bindings[i])
+                        .map(|rec| (rec as i32).to_be_bytes())
+                        .and_then(|b| {
+                            let s = String::from_utf8_lossy(&b).to_string();
+                            self.driver
+                                .chain()
+                                .txt_tables()
+                                .and_then(|t| t.art(&s).map(String::from))
+                        });
+                    cell_icons.push(art);
                 }
-                let tex = list
-                    .textures
+                for a in &cell_icons {
+                    if let Some(p) = a {
+                        if !paths.contains(p) {
+                            paths.push(p.clone());
+                        }
+                    }
+                }
+                // 挂载（append-only 表恒等——TIP 同位先例）。
+                for p in &paths {
+                    if !list.textures.iter().any(|t| t == p) {
+                        list.textures.push(p.clone());
+                        list.texture_flags.push(0x11);
+                        list.texture_modes.push(0);
+                    }
+                }
+                // per-cell 下标矢量（缺席格＝兜底下标）。
+                let idx_of = |p: &str| -> u32 {
+                    list.textures
+                        .iter()
+                        .position(|t| t == p)
+                        .expect("挂载已断言") as u32
+                };
+                let cell_textures: Vec<u32> = cell_icons
                     .iter()
-                    .position(|t| t == COMMAND_FALLBACK)
-                    .expect("挂载已断言") as u32;
-                let quads = self.hud.command_cell_quads(tex);
+                    .map(|a| {
+                        a.as_ref()
+                            .map_or_else(|| idx_of(COMMAND_FALLBACK), |p| idx_of(p))
+                    })
+                    .collect();
+                let quads = self.hud.command_cell_quads(&cell_textures);
                 if !quads.is_empty() {
                     let n = quads.len();
+                    let true_icons = cell_icons.iter().flatten().count();
                     list.quads.extend(quads);
                     if !self.command_cells_quads_logged {
-                        println!("CMDBAR-CELLS quads={n} fallback=BTNTemp (DOTA-CMDBAR2-W)");
+                        println!(
+                            "CMDBAR-CELLS quads={n} true_icons={true_icons} fallback={}",
+                            n - true_icons
+                        );
                         self.command_cells_quads_logged = true;
                     }
                 }

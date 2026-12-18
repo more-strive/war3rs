@@ -189,3 +189,66 @@ fn synthetic_vectors_parse_and_merge() {
     );
     let _table_empty = TxtObjectTable::new();
 }
+
+/// 种族分档 txt 标准英雄 Art 键真值（DOTA-CMDBAR3-W 本窗读数：Hblm/Oshd/
+/// Ulic〔War3Patch 覆盖序生效〕/Ntin 四键）＋merge 覆盖序（后表覆写＝
+/// per-cell 图标查取数据源）。
+#[test]
+fn race_band_hero_art_matches_probe_reading() {
+    let root = repo_root().join("testdata/WarcraftIIIFrozenThrone");
+    if !root.join("War3Patch.mpq").is_file() {
+        println!("skip-with-reason: missing War3Patch.mpq");
+        return;
+    }
+    let mut chain = war3::objdb::EffectChain::open(&root).expect("生效链");
+    // (档名, 对象 id, Art 钉值)——本窗真档读数。
+    let pins: [(&str, &str, &str); 4] = [
+        (
+            "Units\\HumanUnitFunc.txt",
+            "Hblm",
+            "ReplaceableTextures\\CommandButtons\\BTNHeroBloodElfPrince.blp",
+        ),
+        (
+            "Units\\OrcUnitFunc.txt",
+            "Oshd",
+            "ReplaceableTextures\\CommandButtons\\BTNShadowHunter.blp",
+        ),
+        (
+            "Units\\UndeadUnitFunc.txt",
+            "Ulic",
+            "ReplaceableTextures\\CommandButtons\\BTNLichVersion2.blp",
+        ),
+        (
+            "Units\\NeutralUnitFunc.txt",
+            "Ntin",
+            "ReplaceableTextures\\CommandButtons\\BTNHeroTinker.blp",
+        ),
+    ];
+    let mut merged = TxtObjectTable::new();
+    for (name, id, want_art) in pins {
+        let hit = chain
+            .read_effective(name.as_bytes())
+            .unwrap_or_else(|| panic!("{name} 缺档"));
+        assert!(
+            hit.bytes.len() > 4_000,
+            "{name} size 钉值下界（War3Patch 覆盖序生效档）"
+        );
+        let band = parse_txt_object_table(&hit.bytes)
+            .unwrap_or_else(|e| panic!("{name} 解析失败: line={} what={}", e.line, e.what));
+        assert_eq!(
+            band.art(id),
+            Some(want_art),
+            "{name} [{id}] Art（本窗真档读数）"
+        );
+        merged.merge(band);
+    }
+    // merge 后表查取（per-cell 图标通道＝`world_entry::sell_icon_art_for_
+    // entity` 的数据源单源）。
+    for (_name, id, want_art) in pins {
+        assert_eq!(
+            merged.art(id),
+            Some(want_art),
+            "merge 后表 {id} Art 保持（后表覆写序）"
+        );
+    }
+}
