@@ -28,9 +28,18 @@
 //! **模型承载边界**：帧可见性以 `FrameBody::flags_c` 低 2 位（E-0216 槽9
 //! 守卫位=渲染/布局行走跳过域）为显示/隐藏承载面——E-0177 vt+0xd4/0xd0
 //! 对 +0xb0 的逐位写方未证，位映射=模型级注记；菜单渲染把模式纹理施加到
-//! `DialogIcon`（`FUN_6f29c500` 站 0x6f29c51f 取 [+0x190]）；屏恢复
+//! `DialogIcon`（`FUN_6f29c500` 站 0x6f29c51f 取 [+0x190]——E-0246 批 e
+//! 事实④字节级钉值：施加 call 0x6f29c534→FUN_6f0a62a0 五参形）；屏恢复
 //! （[0x5f]→当前屏显隐）归调用方（screenmgr 域）；
 //! 帧树销毁（vt+0xd8）不模拟（arena 层无销毁原语——模型置 `visible=false`）。
+//!
+//! **点击分发**（E-0246 批 e 事实③，2026-12-18 MENU-BTNCLICK-W 消费）：
+//! 装配期三钮以事件号 0 直挂宿主（事实①——注册面
+//! `assembly::CDIALOG_WAR3_BUTTON_REGS`）；slot3 帧比较体 0x6f296580 门链
+//! （事件码 0＋[+0xb0]&3==0 可见）→载荷 event+0xc 三支→close(kind
+//! {OK=0/No=2/Yes=1}, flag=1)——模型 [`DialogWar3Face::button_click_kind`]，
+//! 体内 E8 恰 3 站全→close＝点击路无点击音（键路 slot21 才有
+//! FUN_6f33b500）。
 
 use crate::fdf::cframe::{FrameArena, FrameId};
 use crate::glue::popupface::{
@@ -43,6 +52,42 @@ use crate::glue::popupface::{
 pub struct DialogFaceError {
     pub missing: &'static str,
 }
+
+// ---- 装配期三钮注册（E-0246 批 e 事实①） ----
+
+/// 弹窗按钮注册事件号（三注册站 push 栈顶同值；与
+/// [`crate::dialog::assembly::BUTTON_EVENT_NO`] 同值单源）。
+pub const BUTTON_EVENT_NO: u32 = crate::dialog::assembly::BUTTON_EVENT_NO;
+
+/// 一条按钮注册记录（装配期 [`DialogWar3Face::assemble` 填充——批 e 事实①
+/// 三钮事件号 0 直挂宿主的模型承载）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ButtonEventReg {
+    /// 钮帧（[`crate::dialog::assembly::CDIALOG_WAR3_BINDS`] 槽 2/3/4）。
+    pub frame: FrameId,
+    /// 注册事件号（恒 0——slot3 门1 事件码闭环）。
+    pub event_no: u32,
+}
+
+// ---- slot3 点击分发（E-0246 批 e 事实③——帧比较体 0x6f296580） ----
+
+/// slot3 帧比较体 VA（逐钮↔kind 绑定；全 .text E8/E9 零直调 caller——纯
+/// vtable 槽3 分发，.rdata/.data dword 引用唯一=0x6f97716c 槽位）。
+pub const DIALOG_SLOT3_BUTTON_DISPATCH_VA: u32 = 0x6f29_6580;
+/// slot3 失败支 VA（`33 c0 5d c2 04 00` xor eax,eax; pop ebp; ret 4——门拒
+/// 与三支全不中共用；体界 cc @0x6f2965f4，体长 0x74）。
+pub const DIALOG_SLOT3_FAIL_TAIL_VA: u32 = 0x6f29_65ee;
+
+// ---- 模板消费帧（E-0246 批 e 事实④——施加站与 [+0x190] 消费帧钉值） ----
+
+/// 模板消费帧槽（`CDIALOG_WAR3_BINDS[1]`=+0x190=DialogIcon——施加站
+/// 0x6f29c51f `mov ecx,[edi+0x190]` 直证）。
+pub const DIALOG_ICON_BIND_SLOT: usize = 1;
+/// 模式选择体模板施加站 VA（`mov ecx,[edi+0x190]`）。
+pub const DIALOG_ICON_APPLY_STATION_VA: u32 = 0x6f29_c51f;
+/// 模式选择体施加 call 站 VA（`FUN_6f0a62a0(模板表[mode], 0,0,0,1)` 五参形
+/// ——原语==`game_hud::backdrop::BACKDROP_TILE_VARIANT_INSTALL_VA` 同值单源）。
+pub const DIALOG_ICON_APPLY_CALL_VA: u32 = 0x6f29_c534;
 
 /// 关闭回投事件（staging →callback vt+0xc→屏槽3 case 族键 0x40090064）。
 ///
@@ -75,6 +120,12 @@ pub struct DialogWar3Face {
     scale: f32,
     /// callback 在场位（[0x5e] 换装面——关闭回投门）。
     has_callback: bool,
+    /// 装配期三钮注册记录（批 e 事实①：`CDIALOG_WAR3_BUTTON_REGS` 序——
+    /// 事件号 0 直挂宿主）。
+    button_regs: [Option<ButtonEventReg>; 3],
+    /// 显示期模板施加记录（批 e 事实④：`FUN_6f29c500` 站 0x6f29c51f 取
+    /// [+0x190] 施加 `FUN_6f0a62a0(模板表[mode], 0,0,0,1)`——施加值面）。
+    icon_template: Option<&'static str>,
 }
 
 /// 显示序缩放（`FUN_6f0bd7c0(max(0.1613, v+0.133375))`——字面钉值）。
@@ -100,6 +151,18 @@ impl DialogWar3Face {
                 .ok_or(DialogFaceError { missing: bind.name })?;
             fields[slot] = Some(frame);
         }
+        // 装配期三钮注册记录（批 e 事实①：事件号 0 直挂宿主——注册↔slot3
+        // 门1 分发闭环；站静态面=`CDIALOG_WAR3_BUTTON_REGS`）。
+        let mut button_regs = [None; 3];
+        for (i, reg) in crate::dialog::assembly::CDIALOG_WAR3_BUTTON_REGS
+            .iter()
+            .enumerate()
+        {
+            button_regs[i] = Some(ButtonEventReg {
+                frame: fields[reg.bind_slot].expect("8 绑定守卫已过"),
+                event_no: reg.event_no,
+            });
+        }
         Ok(Self {
             fields,
             mode: None,
@@ -108,6 +171,8 @@ impl DialogWar3Face {
             visible: false,
             scale: dialog_scale(0.0),
             has_callback: false,
+            button_regs,
+            icon_template: None,
         })
     }
 
@@ -140,6 +205,12 @@ impl DialogWar3Face {
             }
         }
         self.mode = Some(mode);
+        // 模板施加记录（批 e 事实④：消费帧=[+0x190]（`DIALOG_ICON_BIND_SLOT`
+        // =装配序第 2 名 DialogIcon）——`FUN_6f29c500` 守卫 `[+0x170]!=mode` 由
+        // 上游可见门（重复显示拒）承载，同态重显不到达；施加原语
+        // `FUN_6f0a62a0(模板表[mode],0,0,0,1)`（站 0x6f29c51f/0x6f29c534），
+        // 模板表 0x6f97587c[3] 复用[1] 指针）。
+        self.icon_template = Some(DIALOG_MODE_TEMPLATES[mode as usize]);
         self.text = text.to_string();
         self.scale = dialog_scale(scale_value);
         self.has_callback = has_callback;
@@ -159,6 +230,7 @@ impl DialogWar3Face {
         self.visible = false;
         let mode = self.mode.take();
         let _ = mode;
+        self.icon_template = None;
         self.text.clear();
         if self.has_callback && flag != 0 {
             let ev = DialogClosedEvent {
@@ -185,9 +257,57 @@ impl DialogWar3Face {
         self.mode
     }
 
-    /// 当前 `DialogIcon` 的模式纹理路径（模板表 0x6f97587c）。
+    /// 当前 `DialogIcon` 的模式纹理路径（模板表 0x6f97587c——显示期施加记录
+    /// 读数，批 e 事实④）。
     pub fn mode_template(&self) -> Option<&'static str> {
-        self.mode.map(|m| DIALOG_MODE_TEMPLATES[m as usize])
+        self.icon_template
+    }
+
+    /// 模板消费帧（`DIALOG_ICON_BIND_SLOT`=[+0x190]=DialogIcon——批 e 事实④）。
+    pub fn icon_frame(&self) -> Option<FrameId> {
+        self.fields[DIALOG_ICON_BIND_SLOT]
+    }
+
+    /// 装配期按钮注册记录（`CDIALOG_WAR3_BUTTON_REGS` 序；批 e 事实①）。
+    pub fn button_reg(&self, i: usize) -> Option<ButtonEventReg> {
+        self.button_regs.get(i).copied().flatten()
+    }
+
+    /// slot3 逐钮 kind 分发（批 e 事实③帧比较体 0x6f296580 字节级复译——
+    /// 门链+三支比较纯模型；close 编序归调用方宿主序）。
+    ///
+    /// 输入：`event_no`=event+8（装配期注册事件号）、`clicked`=event+0xc
+    /// （被点钮帧指针）、`b0_and_3`=宿主 +0xb0&3 可见态读数。
+    ///
+    /// - 门1：`event_no != 0` → `None`（`cmp dword [eax+8],0`@0x6f296586 +
+    ///   `75 62` jnz 失败支——注册↔分发闭环）；
+    /// - 门2：`b0_and_3 & 3 != 0` → `None`（`test byte [ecx+0xb0],3`
+    ///   @0x6f29658c + `75 59` jnz 失败支——极性=e270n raw 窗 112B 机械解出，
+    ///   可见位清=可点，与 FUN_6f292320 模态查询 `&3==0` 同约定）；
+    /// - 载荷 `clicked` 三支（体序 OK→No→Yes）：
+    ///   `==[+0x194]`（槽2）→ `Some(0)`／`==[+0x19c]`（槽4）→ `Some(2)`／
+    ///   `==[+0x198]`（槽3）→ `Some(1)`——`Some`=close 载荷 kind（flag 恒 1，
+    ///   `lea edx,[ecx±1]`/`mov edx,ecx`）；全不中→`None`（`xor eax,eax`
+    ///   失败支 0x6f2965ee）。
+    ///
+    /// 体内 E8 恰 3 站全→`popupface::DIALOG_CLOSE_VA`＝无点击音站（对照
+    /// slot21 键路 2×FUN_6f33b500）——点击路零 AudioCall。
+    pub fn button_click_kind(&self, event_no: u32, clicked: FrameId, b0_and_3: u32) -> Option<u32> {
+        if event_no != BUTTON_EVENT_NO {
+            return None; // 门1：非注册事件码（75 62 jnz 失败支）
+        }
+        if b0_and_3 & 3 != 0 {
+            return None; // 门2：可见位置位（75 59 jnz 失败支）
+        }
+        if Some(clicked) == self.fields[2] {
+            Some(0) // +0x194 DialogButtonOK → close(kind=0, flag=1)
+        } else if Some(clicked) == self.fields[4] {
+            Some(2) // +0x19c DialogButtonNo → close(kind=2, flag=1)
+        } else if Some(clicked) == self.fields[3] {
+            Some(1) // +0x198 DialogButtonYes → close(kind=1, flag=1)
+        } else {
+            None // 三支全不中：xor eax,eax 失败支
+        }
     }
 
     /// kind 令牌（显示期 [0x5d] 承载值）。
@@ -320,5 +440,74 @@ mod tests {
         arena.build_from_defs(&defs);
         let err = DialogWar3Face::assemble(&arena).unwrap_err();
         assert_eq!(err.missing, "DialogIcon", "按序首个缺失子帧");
+    }
+
+    /// slot3 逐钮 kind 分发（E-0246 批 e 事实③门链三支模型对拍）＋装配期
+    /// 三钮注册记录（批 e 事实①）＋模板施加记录（批 e 事实④）。
+    #[test]
+    fn synth_button_click_dispatch_and_regs() {
+        let (mut arena, _root) = synth_arena();
+        let mut face = DialogWar3Face::assemble(&arena).expect("装配");
+        // 批 e 事实①：三注册记录＝事件号 0 直挂槽 2/3/4 钮帧。
+        let ok = face.field(2).expect("OK 钮帧");
+        let yes = face.field(3).expect("Yes 钮帧");
+        let no = face.field(4).expect("No 钮帧");
+        let regs: [(FrameId, u32); 3] = [
+            (
+                face.button_reg(0).expect("注册 0").frame,
+                face.button_reg(0).unwrap().event_no,
+            ),
+            (
+                face.button_reg(1).expect("注册 1").frame,
+                face.button_reg(1).unwrap().event_no,
+            ),
+            (
+                face.button_reg(2).expect("注册 2").frame,
+                face.button_reg(2).unwrap().event_no,
+            ),
+        ];
+        assert_eq!(
+            regs,
+            [
+                (ok, BUTTON_EVENT_NO),
+                (yes, BUTTON_EVENT_NO),
+                (no, BUTTON_EVENT_NO)
+            ],
+            "事件号 0（BUTTON_EVENT_NO 单源）直挂宿主"
+        );
+        // 模板施加：显前无记录/显后落模板/关后清零（批 e 事实④施加值面）。
+        assert_eq!(face.mode_template(), None, "显前无施加记录");
+        face.show(&mut arena, 2, "继续吗？", 5, true, 0.0);
+        assert_eq!(
+            face.mode_template(),
+            Some("ui\\widgets\\glues\\dialogbox-question.blp"),
+            "模式 2 施加模板表[2]"
+        );
+        assert_eq!(
+            face.icon_frame(),
+            Some(arena.find_child("DialogIcon").unwrap()),
+            "消费帧=[+0x190] 槽位"
+        );
+        // 门1：非注册事件码 → None（75 62 jnz 失败支）。
+        assert_eq!(face.button_click_kind(1, ok, 0), None, "门1 事件码非 0 拒");
+        // 门2：可见位置位 → None（75 59 jnz 失败支）。
+        assert_eq!(face.button_click_kind(0, ok, 3), None, "门2 不可见拒");
+        // 三支（体序 OK→No→Yes；kind=close 载荷，flag 恒 1）。
+        assert_eq!(face.button_click_kind(0, ok, 0), Some(0), "OK+0x194→kind 0");
+        assert_eq!(face.button_click_kind(0, no, 0), Some(2), "No+0x19c→kind 2");
+        assert_eq!(
+            face.button_click_kind(0, yes, 0),
+            Some(1),
+            "Yes+0x198→kind 1"
+        );
+        // 全不中 → None（xor eax,eax 失败支）。
+        assert_eq!(
+            face.button_click_kind(0, face.field(0).expect("Text 帧"), 0),
+            None,
+            "三支全不中拒"
+        );
+        // 关闭后模板记录清零（单例清零族）。
+        assert!(face.close(9, 1).is_some());
+        assert_eq!(face.mode_template(), None, "关后施加记录清");
     }
 }

@@ -120,6 +120,58 @@ pub const ASSEMBLY_SIBLING_NAME_SITES: [(u32, u32, &str); 18] = [
 pub const ASSEMBLY_NAME_BAND_TOTAL: usize =
     CDIALOG_WAR3_BINDS.len() + ASSEMBLY_SIBLING_NAME_SITES.len();
 
+// ---- 装配期三钮注册（E-0246 批 e 事实①，2026-12-18 MENU-BTNKEY-EV） ----
+//
+// slot55 装配体 0x6f28fcf0 内三注册站＝`FUN_6f0bf020(ECX=[esi+槽], push 0(事件号)/
+// push esi(宿主)/push 1)`——逐钮以事件号 0 直挂宿主（控件标准通道原语硬编键
+// 0x40090064==`glue::events::EventChannel::ControlStandard`）。ECX 装载点：首站=
+// 守卫链中段 0x6f28fdfc（兼 [esi+0x194] 非零守卫），站 2/3=站间 0x6f28fe50/60
+// 重装——Ghidra 伪码把 ECX（钮帧）丢失渲染 `FUN_6f0bf020(0,in_ECX,1)`＝「键
+// usercall 伪影」本源（E-0178 §A1 同形解明）。
+
+/// 一条装配期按钮注册站（批 e 事实①）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ButtonRegSite {
+    /// `call FUN_6f0bf020` 注册站 VA。
+    pub call_va: u32,
+    /// ECX（钮帧）装载站 VA（`mov ecx,[esi+member_offset]`）。
+    pub ecx_load_va: u32,
+    /// 钮帧宿主槽偏移（与 [`CDIALOG_WAR3_BINDS`] 同值单源）。
+    pub member_offset: u32,
+    /// 注册事件号（push 栈顶第一实参；三站同值 0）。
+    pub event_no: u32,
+    /// 对应 [`CDIALOG_WAR3_BINDS`] 槽位（2/3/4）。
+    pub bind_slot: usize,
+}
+
+/// 装配期三钮注册站（站序 OK→Yes→No＝槽位序 2/3/4；批 e 事实①）。
+pub const CDIALOG_WAR3_BUTTON_REGS: [ButtonRegSite; 3] = [
+    ButtonRegSite {
+        call_va: 0x6f28_fe4b,
+        ecx_load_va: 0x6f28_fdfc,
+        member_offset: 0x194,
+        event_no: 0,
+        bind_slot: 2,
+    },
+    ButtonRegSite {
+        call_va: 0x6f28_fe5b,
+        ecx_load_va: 0x6f28_fe50,
+        member_offset: 0x198,
+        event_no: 0,
+        bind_slot: 3,
+    },
+    ButtonRegSite {
+        call_va: 0x6f28_fe6b,
+        ecx_load_va: 0x6f28_fe60,
+        member_offset: 0x19c,
+        event_no: 0,
+        bind_slot: 4,
+    },
+];
+
+/// 弹窗按钮注册事件号（三站 push 栈顶同值；=slot3 门1 事件码闭环）。
+pub const BUTTON_EVENT_NO: u32 = 0;
+
 /// 主帧槽（§A1 伪码 `in_ECX[0x62]`，98×4=0x188）。
 pub const CDIALOG_WAR3_MAINFRAME_OFFSET: u32 = 0x188;
 /// 帧类型码（§A1 `FUN_6f0a66a0(iVar1,0,0x2ed)`；0x2ed=749，0x2ee=CDialog

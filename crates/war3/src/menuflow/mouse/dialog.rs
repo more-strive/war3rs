@@ -46,9 +46,19 @@ pub(crate) fn show_war3_dialog(
     m.refresh();
 }
 
-/// DialogWar3 弹窗按钮左键命中（E-0178 §A1 绑定按钮名 × E-0246 模式显隐 × E-0272 关闭回投）：
-/// 命中当前模式可见的 `DialogButtonOK`/`DialogButtonYes` 走确定关闭（同 Enter 0x201），
-/// 命中 `DialogButtonNo` 走取消关闭（同 ESC 0x200）；未命中按钮保持模态阻断。
+/// DialogWar3 弹窗按钮左键命中（E-0246 批 e 事实③点击分发热路径——
+/// MENU-BTNCLICK-W 消费刀改写：原「键路近似」〔OK/Yes→0x201、No→0x200 经
+/// `popup_key_close`〕按批 e slot3 定谳改直挂分发）。
+///
+/// 原版链：装配期三钮事件号 0 直挂宿主（批 e 事实①）→ 点击产生
+/// {event+8=0, event+0xc=被点钮帧指针} 事件 → slot3 帧比较体 0x6f296580
+/// 门链（事件码 0＋[+0xb0]&3==0 可见）→ 逐钮 close(kind {OK=0/No=2/Yes=1},
+/// flag=1)——**体内 E8 恰 3 站全→close＝无点击音站**（键路 slot21 才有
+/// FUN_6f33b500），payload=kind 常量而非键路 `[+0x180]/[+0x184]` 延迟切屏域。
+///
+/// 命中测试按渲染矩形（`DialogButton*`/`*Backdrop` 视觉同域——注册面只挂
+/// 三钮帧，backdrop 命中投影到所属注册钮帧指针＝event+0xc 模型承载，注记
+/// 如实）；未命中按钮保持模态阻断（三支全不中=xor eax,eax 失败支）。
 pub(super) fn try_click_war3_dialog(m: &mut MenuRuntime, x: f32, y: f32) -> bool {
     let mode = match m.rt.mgr.war3_dialog.as_ref().and_then(|d| d.mode()) {
         Some(mode) => mode,
@@ -74,34 +84,46 @@ pub(super) fn try_click_war3_dialog(m: &mut MenuRuntime, x: f32, y: f32) -> bool
         ui_scale,
         &dlg_ov,
     );
-    let mut hit_key: Option<u32> = None;
+    // 命中域→注册钮帧指针（event+0xc 承载；批 e 事实①绑定槽 2/3/4）。
+    let mut hit_frame: Option<crate::fdf::cframe::FrameId> = None;
     for (fid, r) in rects.into_iter().rev() {
         if x < r[0] || x > r[2] || y < r[1] || y > r[3] {
             continue;
         }
         match m.rt.mgr.arena.body(fid).fdf_name.as_deref() {
             Some("DialogButtonOK" | "DialogButtonOKBackdrop") if ok_vis => {
-                hit_key = Some(0x201);
+                hit_frame = m.rt.mgr.war3_dialog.as_ref().and_then(|d| d.field(2));
                 break;
             }
             Some("DialogButtonYes" | "DialogButtonYesBackdrop") if yes_vis => {
-                hit_key = Some(0x201);
+                hit_frame = m.rt.mgr.war3_dialog.as_ref().and_then(|d| d.field(3));
                 break;
             }
             Some("DialogButtonNo" | "DialogButtonNoBackdrop") if no_vis => {
-                hit_key = Some(0x200);
+                hit_frame = m.rt.mgr.war3_dialog.as_ref().and_then(|d| d.field(4));
                 break;
             }
             _ => {}
         }
     }
-    if let Some(ek) = hit_key {
-        println!(
-            "POPUP-CLICK mode={mode} at=({x:.1},{y:.1}) key={ek:#x} (E-0178 DialogButtonOK/Yes/No)"
-        );
-        return popup_key_close(m, ek);
-    }
-    false
+    let Some(btn) = hit_frame else {
+        return false;
+    };
+    let face = m.rt.mgr.war3_dialog.as_ref().expect("可见门已过");
+    // slot3 门链+三支（批 e 事实③字节级复译）：事件号 0（装配注册闭环）＋
+    // 可见态读数（+0xb0&3 模型承载=face.is_visible——dispatch 入口仅可见态
+    // 到达〔dialog_blocks 已门〕，读数=0）。
+    let b0_and_3 = if face.is_visible() { 0 } else { 3 };
+    let Some(kind) =
+        face.button_click_kind(crate::dialog::assembly::BUTTON_EVENT_NO, btn, b0_and_3)
+    else {
+        return false;
+    };
+    println!(
+        "POPUP-CLICK mode={mode} at=({x:.1},{y:.1}) frame={btn:?} → close(kind={kind},1) (E-0246 批 e 事实③ slot3 分发——无点击音站)"
+    );
+    super::super::mouse::close_war3_dialog(m, kind, 1);
+    true
 }
 
 /// 弹窗键路（FUN_6f297630 字节级复译——E-0272 事实③+刀三；「无参关闭」

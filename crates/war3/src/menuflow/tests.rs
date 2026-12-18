@@ -494,6 +494,115 @@ fn mouse_dialog_modal_blocks_and_rewalk() {
     assert_eq!(m.rt.mgr.current, Some(4));
 }
 
+/// 弹窗内按钮矩形心（宿主坐标——dialog::bounds 原点平移后，与
+/// lan::tests::dialog_test_rect 同口径）。
+fn dialog_button_center(m: &MenuRuntime, name: &str) -> (i32, i32) {
+    let (dtree, droot) = (
+        m.dialog_tree.as_ref().expect("dialog_tree"),
+        m.dialog_root.expect("dialog_root"),
+    );
+    let scale = m.ui_scale_xy();
+    let (rect, [ox, oy]) = crate::menuflow::runtime::dialog::bounds(dtree, m.host, scale).unwrap();
+    let rects = crate::render::frameui::layout_px_rects_with_widgets_xy(
+        &m.rt.mgr.arena,
+        dtree,
+        droot,
+        rect,
+        scale,
+        &crate::render::WidgetRenderOverlay::adaptive(None),
+    );
+    let r = rects
+        .iter()
+        .find(|(f, _)| m.rt.mgr.arena.body(*f).fdf_name.as_deref() == Some(name))
+        .map(|&(_, r)| r)
+        .unwrap_or_else(|| panic!("{name} 弹窗矩形已解"));
+    (
+        ((r[0] + r[2]) * 0.5 + ox) as i32,
+        ((r[1] + r[3]) * 0.5 + oy) as i32,
+    )
+}
+
+/// 弹窗按钮点击＝slot3 分发热路径（E-0246 批 e 事实③消费刀·MENU-BTNCLICK-W）：
+/// OK 点击→close(kind=0, flag=1)——**无点击音站**（slot3 体 0x6f296580 内 E8
+/// 恰 3 站全→FUN_6f28db50；键路 slot21 才有 FUN_6f33b500）＋payload=kind
+/// 常量（非键路 `[+0x180]/[+0x184]` 延迟切屏域）；No 点击→kind=2。无
+/// callback ⇒ 零回投零业务派发。
+#[test]
+fn dialog_button_click_slot3_dispatch() {
+    if !corpus_ready() {
+        println!("SKIP dialog_btn_click: corpus missing ({CORPUS})");
+        return;
+    }
+    let mut m = assemble_menu();
+    to_main_menu(&mut m);
+    // OK 支（模式 0=OK 组独显；kind 0）。
+    mouse::show_war3_dialog(&mut m, 0, "继续吗？", 5, None);
+    assert!(mouse::dialog_blocks(&m));
+    let log_before = m.rt.log.len();
+    let (cx, cy) = dialog_button_center(&m, "DialogButtonOK");
+    mouse::feed_button(&mut m, InputOrigin::Host, 1, true, cx, cy);
+    mouse::feed_button(&mut m, InputOrigin::Host, 1, false, cx, cy);
+    assert!(
+        !mouse::dialog_blocks(&m),
+        "OK 点击=slot3 分发关闭（kind=0）"
+    );
+    assert!(
+        !m.rt.log[log_before..]
+            .iter()
+            .any(|e| matches!(e, ActionEvent::AudioCall { va, .. }
+            if *va == crate::glue::cases::FN_CLICK_SOUND)),
+        "点击路无点击音（slot3 体内零 FUN_6f33b500 站——批 e 事实③ E8 普查）"
+    );
+    let closed =
+        m.rt.mgr
+            .log
+            .iter()
+            .rev()
+            .find_map(|e| match e {
+                crate::glue::screenmgr::ScreenEvent::Ext(
+                    crate::glue::screenmgr::ExtEvent::DialogClosed {
+                        kind,
+                        payload,
+                        replayed,
+                    },
+                ) => Some((*kind, *payload, *replayed)),
+                _ => None,
+            })
+            .expect("DialogClosed 落档");
+    assert_eq!(
+        closed,
+        (0, 0, false),
+        "kind=0（无 callback 令牌 0）/payload=0（kind 常量 OK）/replayed=false"
+    );
+    // No 支（模式 2=Yes/No 组显；kind 2）。
+    mouse::show_war3_dialog(&mut m, 2, "继续吗？", 5, None);
+    assert!(mouse::dialog_blocks(&m));
+    let (nx, ny) = dialog_button_center(&m, "DialogButtonNo");
+    mouse::feed_button(&mut m, InputOrigin::Host, 1, true, nx, ny);
+    mouse::feed_button(&mut m, InputOrigin::Host, 1, false, nx, ny);
+    assert!(
+        !mouse::dialog_blocks(&m),
+        "No 点击=slot3 分发关闭（kind=2）"
+    );
+    let closed =
+        m.rt.mgr
+            .log
+            .iter()
+            .rev()
+            .find_map(|e| match e {
+                crate::glue::screenmgr::ScreenEvent::Ext(
+                    crate::glue::screenmgr::ExtEvent::DialogClosed {
+                        kind,
+                        payload,
+                        replayed,
+                    },
+                ) => Some((*kind, *payload, *replayed)),
+                _ => None,
+            })
+            .expect("DialogClosed 落档");
+    assert_eq!(closed, (0, 2, false), "payload=kind 常量 2（No 支）");
+}
+
 /// 移动钳制：case9 视口 ±1.0 滞回带（E-0244 事实①）。
 #[test]
 fn mouse_move_clamps_to_viewport() {
