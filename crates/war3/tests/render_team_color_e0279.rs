@@ -642,24 +642,32 @@ fn build_with_team_slots_and_fallback() {
             glow_path: glow_path.into(),
         },
     );
-    assert_eq!(with_team.parts.len(), 1);
+    // 三层材质逐层出部件（LAYS 层序）：[常规, TeamColor, TeamGlow]。
+    assert_eq!(with_team.parts.len(), 3);
     // 三路径：两张队色先登记（槽 0/1），常规路径随后（槽 2）。
     assert_eq!(with_team.texture_paths.len(), 3);
     assert_eq!(with_team.texture_paths[0], color_path);
     assert_eq!(with_team.texture_paths[1], glow_path);
     assert_eq!(with_team.texture_paths[2], "Textures\\Base.blp");
-    // 部件配对层 0=常规路径 → 部件槽 2；层动画表＝空表（对局构造 build() 同口径，
-    // 队色槽经部件槽/快照承载——team-facing 部件形见下一测与 (d) 绑定面）。
+    // 逐层槽配对：层0=常规路径槽 2、层1=TeamColor 槽 0、层2=TeamGlow 槽 1；层动画表＝
+    // 空表（对局构造 build() 同口径，队色槽经部件槽/快照承载——team-facing 部件形见
+    // 下一测与 (d) 绑定面）。
     assert_eq!(with_team.parts[0].texture_slot, Some(2));
+    assert_eq!(with_team.parts[1].texture_slot, Some(0));
+    assert_eq!(with_team.parts[2].texture_slot, Some(1));
     assert_eq!(
         with_team.layer_anim.texture_slot_of_id(1),
         None,
         "对局构造层表空"
     );
-    // 无输入：replaceable 1/2 维持灰阶（None）——旧行为保持、零队色路径登记。
+    // 无输入：replaceable 1/2 层维持灰阶（None）——零队色路径登记，层0 常规路径保留。
     let plain = ModelMesh::build(&model);
+    assert_eq!(plain.parts.len(), 3);
     assert_eq!(plain.texture_paths.len(), 1);
     assert_eq!(plain.texture_paths[0], "Textures\\Base.blp");
+    assert_eq!(plain.parts[0].texture_slot, Some(0));
+    assert_eq!(plain.parts[1].texture_slot, None);
+    assert_eq!(plain.parts[2].texture_slot, None);
     assert_eq!(plain.layer_anim.texture_slot_of_id(1), None);
     assert!(plain.texture_paths.iter().all(|p| !p.contains("TeamColor")));
 }
@@ -676,14 +684,22 @@ fn build_with_team_part_slot_binding() {
             glow_path: TEAM_GLOW_PATH.into(),
         },
     );
+    assert_eq!(with_team.parts.len(), 2, "两层逐层出部件");
     assert_eq!(
         with_team.parts[0].texture_slot,
         Some(0),
         "replaceable 1 层 0→队色槽（槽 0）"
     );
-    // 无输入同模型：灰阶回退（E-0235 刀3 旧行为）。
+    assert_eq!(
+        with_team.parts[1].texture_slot,
+        Some(1),
+        "replaceable 2 层 1→队辉槽（槽 1）"
+    );
+    // 无输入同模型：两层均灰阶回退（E-0235 刀3 旧行为保持）。
     let plain = ModelMesh::build(&model);
+    assert_eq!(plain.parts.len(), 2);
     assert_eq!(plain.parts[0].texture_slot, None, "无输入=灰阶回退");
+    assert_eq!(plain.parts[1].texture_slot, None, "无输入=灰阶回退");
 }
 
 /// LayerAnimTable 直建（KMTF 通道同口径）：registered_slot 同按队色输入换算。
@@ -749,17 +765,23 @@ fn bind_with_team_snapshot_paths() {
             },
         )
         .expect("绑定");
-    assert_eq!(report.parts, 1);
-    // 快照：部件 texture=Bound（队色路径；部件配对层 0=replaceable 1）。
+    assert_eq!(report.parts, 2, "两层逐层出部件");
+    // 快照：逐层 texture=Bound（层0=TeamColor、层1=TeamGlow）。
     let snap = reg.snapshot(EntityId::new(1), 0).expect("快照");
-    assert_eq!(snap.parts.len(), 1);
+    assert_eq!(snap.parts.len(), 2);
     match &snap.parts[0].texture {
         PartTexture::Bound { path, .. } => {
             assert_eq!(path, TEAM_COLOR_PATH, "部件层 0=replaceable 1→队色路径")
         }
         other => panic!("预期 Bound（队色槽），实得 {other:?}"),
     }
-    // 无输入同模型：灰阶回退（E-0235 刀3 旧行为保持）。
+    match &snap.parts[1].texture {
+        PartTexture::Bound { path, .. } => {
+            assert_eq!(path, TEAM_GLOW_PATH, "部件层 1=replaceable 2→队辉路径")
+        }
+        other => panic!("预期 Bound（队辉槽），实得 {other:?}"),
+    }
+    // 无输入同模型：逐层灰阶回退（E-0235 刀3 旧行为保持）。
     reg.destroy(EntityId::new(1)).expect("销毁");
     reg.bind(
         EntityId::new(2),
@@ -769,9 +791,13 @@ fn bind_with_team_snapshot_paths() {
     )
     .expect("无队色绑定");
     let snap2 = reg.snapshot(EntityId::new(2), 0).expect("快照");
+    assert_eq!(snap2.parts.len(), 2);
     assert!(
-        matches!(snap2.parts[0].texture, PartTexture::GrayFallback),
-        "无队色输入=灰阶回退"
+        snap2
+            .parts
+            .iter()
+            .all(|p| matches!(p.texture, PartTexture::GrayFallback)),
+        "无队色输入=逐层灰阶回退"
     );
 }
 
@@ -793,8 +819,13 @@ fn bind_with_team_missing_supply_reports_missing() {
     )
     .expect("绑定（纹理缺失不拒绑定——软记录面）");
     let snap = reg.snapshot(EntityId::new(3), 0).expect("快照");
+    assert_eq!(snap.parts.len(), 2);
     match &snap.parts[0].texture {
         PartTexture::Missing { path } => assert_eq!(path, TEAM_COLOR_PATH, "队色路径缺失面"),
+        other => panic!("预期 Missing，实得 {other:?}"),
+    }
+    match &snap.parts[1].texture {
+        PartTexture::Missing { path } => assert_eq!(path, TEAM_GLOW_PATH, "队辉路径缺失面"),
         other => panic!("预期 Missing，实得 {other:?}"),
     }
 }

@@ -1,10 +1,10 @@
-//! 菜单模型逐部件纹理绑定审计（E-0301 消费侧对拍——「贴图不对」刀：
-//! ModelMesh::build 只取层0，本测打印真档层表全貌并计数多层材质/
-//! replaceable 绑定，供绑定升级定域）。
+//! 模型逐部件纹理绑定审计（E-0301 消费侧对拍——「贴图不对」刀历史诊断；
+//! 现今 ModelMesh 逐材质层出部件（E-0274 事实⑦ 装载层环 / E-0303 事实⑤
+//! 逐层趟记录形状）：每 geoset 的 LAYS 每层各一部件，层序＝文件序）。
 //!
 //! 证据契约：层表结构=FUN_6f828d40/FUN_6f828c60 体转录（crate::model
-//! Material/MaterialLayer）；三源配对=E-0274 摘要（层0 为当前消费面）。
-//! 本测为**诊断/锚定件**：打印为主+结构计数断言（不宣称层选择已证）。
+//! Material/MaterialLayer）；三源配对=E-0274 摘要（逐层配对 textureId/UV 集）。
+//! 本测为**诊断/锚定件** + 多层建筑语料锚（Farm 两层材质）。
 
 mod common;
 
@@ -12,6 +12,7 @@ use std::path::Path;
 
 use war3::model::MdlxModel;
 use war3::mpq::{crypt::CryptTable, Archive};
+use war3::render::model3d::TeamColorMeshInput;
 use war3::render::ModelMesh;
 
 const INSTALL: &str = concat!(
@@ -132,7 +133,11 @@ fn bg_layer_table_audit() {
     // 结构锚（不随语料漂移的机械断言）：层表可解引用+绑定表与部件数一致
     // +勘误后每个部件消费真实 UV（非 [0,0] 全零流——2026-11-20 定谳的
     // 「贴图不对」平色根因回归锁）。
-    assert_eq!(mesh.parts.len(), gi, "部件数=非空 geoset 数");
+    assert_eq!(
+        mesh.parts.len(),
+        gi,
+        "菜单 BG 全单层：部件数=非空 geoset 数（多层逐层出部件见 farm 锚）"
+    );
     let mut parts_all_zero_uv = 0usize;
     let mut vertex_cursor = 0usize;
     for (pi, p) in mesh.parts.iter().enumerate() {
@@ -155,6 +160,112 @@ fn bg_layer_table_audit() {
         parts_all_zero_uv, 0,
         "勘误后零部件应全零 UV（-1→缺省首集消费）"
     );
+}
+
+/// 多层建筑语料锚：Farm（War3.mpq）mat2 两层 [TeamColor(0 opaque, shading 0x1),
+/// House.blp(2 blend)]——旧「只取层0」令建筑盖面只见队色平色，修复后逐层出部件：
+/// gs0/gs2 各两部件共享索引区间/顶点窗，层1 真实贴图登记并按 filter 2 建 blend 管线态。
+#[test]
+fn farm_building_multi_layer_parts() {
+    let Some(model) = extract("War3.mpq", r"buildings\Human\Farm\Farm.mdx") else {
+        return;
+    };
+    // 语料锚：mat2 = [TeamColor(filter0/shading1), House.blp(filter2/shading0)]，UV 集一致。
+    let mat = &model.materials[2];
+    assert_eq!(mat.layers.len(), 2);
+    assert_eq!(mat.layers[0].filter_mode, 0);
+    assert_eq!(mat.layers[0].shading_flags, 0x1);
+    assert_eq!(mat.layers[1].filter_mode, 2);
+    assert_eq!(mat.layers[1].shading_flags, 0);
+    assert_eq!(
+        model.textures[mat.layers[0].texture_id as usize].replaceable,
+        1
+    );
+    assert_eq!(
+        model.textures[mat.layers[1].texture_id as usize].path,
+        r"buildings\Human\Farm\House.blp"
+    );
+    let color_path = r"ReplaceableTextures\TeamColor\TeamColor00.blp";
+    let glow_path = r"ReplaceableTextures\TeamGlow\TeamGlow00.blp";
+    let mesh = ModelMesh::build_with_team(
+        &model,
+        &TeamColorMeshInput {
+            index: 0,
+            color_path: color_path.into(),
+            glow_path: glow_path.into(),
+        },
+    );
+    // 逐层出部件数 = Σ非空 geoset 的 max(层数,1)：Farm 14 非空 geoset、gs0/gs2 双层→16。
+    let expected: usize = model
+        .geosets
+        .iter()
+        .filter(|gs| !gs.positions.is_empty() && !gs.indices.is_empty())
+        .map(|gs| {
+            model
+                .materials
+                .get(gs.material_index() as usize)
+                .map(|m| m.layers.len().max(1))
+                .unwrap_or(1)
+        })
+        .sum();
+    assert_eq!(expected, 16);
+    assert_eq!(mesh.parts.len(), 16, "双层 geoset 各出两部件");
+    assert_eq!(mesh.part_geoset.len(), 16);
+    assert_eq!(mesh.part_vertex_range.len(), 16);
+    assert_eq!(mesh.geoset_alpha.len(), 16, "GEOA 表逐部件对齐");
+    // gs0（mat2）两部件：part0=层0 TeamColor 平色、part1=层1 House 贴图 blend。
+    assert_eq!(
+        mesh.parts[0].texture_slot,
+        Some(0),
+        "层0 replaceable 1→队色槽 0"
+    );
+    assert_eq!(mesh.texture_paths[0], color_path);
+    assert_eq!(mesh.texture_paths[1], glow_path);
+    assert_eq!(mesh.parts[0].filter_mode, 0);
+    assert_eq!(mesh.parts[0].menu_material.blend_mode, 0);
+    assert!(mesh.parts[0].menu_material.unshaded, "层0 shading bit0");
+    let house_slot = mesh
+        .texture_paths
+        .iter()
+        .position(|p| p == r"buildings\Human\Farm\House.blp")
+        .expect("层1 贴图已登记");
+    assert_eq!(mesh.parts[1].texture_slot, Some(house_slot));
+    assert_eq!(mesh.parts[1].filter_mode, 2);
+    assert_eq!(
+        mesh.parts[1].menu_material.blend_mode, 2,
+        "filter 2→blend 2"
+    );
+    assert_eq!(
+        mesh.parts[1].menu_material.render_flags & 0x8,
+        0x8,
+        "filter 2 关深度写（E-0303 事实 F）"
+    );
+    assert!(!mesh.parts[1].menu_material.unshaded);
+    assert_eq!(
+        mesh.parts[0].index_range, mesh.parts[1].index_range,
+        "同 geoset 两层共享索引区间"
+    );
+    assert_eq!(mesh.part_geoset[0], mesh.part_geoset[1]);
+    assert_eq!(mesh.part_vertex_range[0], mesh.part_vertex_range[1]);
+    assert!(mesh.parts[0].index_range.1 > mesh.parts[0].index_range.0);
+    // gs2（mat2）两部件位于 part3/part4：层0 队色、层1 同 House 贴图槽。
+    assert_eq!(mesh.part_geoset[3], 2);
+    assert_eq!(mesh.part_geoset[4], 2);
+    assert_eq!(mesh.parts[3].filter_mode, 0);
+    assert_eq!(mesh.parts[3].texture_slot, Some(0), "gs2 层0 队色槽");
+    assert_eq!(mesh.parts[4].filter_mode, 2);
+    assert_eq!(mesh.parts[4].texture_slot, Some(house_slot));
+    // 无队色输入：层0 灰阶，层1 真实贴图仍绑定（建筑贴图不依赖队色输入）。
+    let plain = ModelMesh::build(&model);
+    assert_eq!(plain.parts.len(), 16);
+    assert_eq!(plain.parts[0].texture_slot, None);
+    let plain_house = plain
+        .texture_paths
+        .iter()
+        .position(|p| p == r"buildings\Human\Farm\House.blp")
+        .expect("无队色亦登记层1贴图");
+    assert_eq!(plain.parts[1].texture_slot, Some(plain_house));
+    assert_eq!(plain.parts[1].filter_mode, 2);
 }
 
 #[test]

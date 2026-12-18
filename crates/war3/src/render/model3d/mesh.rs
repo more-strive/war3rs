@@ -21,7 +21,8 @@ pub struct TeamColorMeshInput {
     pub glow_path: String,
 }
 
-/// 网格部件（一 geoset 一部件；索引区间进共享索引缓冲；纹理槽 None=灰阶）。
+/// 网格部件（一 geoset 每材质层一部件〔层序=LAYS 文件序；无层材质一 geoset 一部件〕；
+/// 同 geoset 各层共享索引区间与顶点窗；纹理槽 None=灰阶）。
 pub struct MeshPart {
     pub index_range: (u32, u32),
     /// 纹理表下标（`ModelMesh::texture_paths`）；None=灰阶（1×1 白贴图）。
@@ -72,8 +73,8 @@ pub struct ModelMesh {
 
 impl ModelMesh {
     /// 通用构造（对局实体 `entity_render`／`game_frame`、审计与对拍）：层动画表为**空表**、
-    /// 纹理表＝层 0 静态贴图——E-0303 契约 10／11（KMTF 翻页／TXAN 纹理平移）只接菜单路径
-    /// （[`Self::build_menu`]），对局实体路径的旧整轨入口不接（对局线要用须另立契约）。
+    /// 纹理表＝逐层静态贴图（每层一部件）——E-0303 契约 10／11（KMTF 翻页／TXAN 纹理平移）
+    /// 只接菜单路径（[`Self::build_menu`]），对局实体路径的旧整轨入口不接（对局线要用须另立契约）。
     pub fn build(model: &MdlxModel) -> Self {
         Self::build_impl(model, false, None)
     }
@@ -132,20 +133,26 @@ impl ModelMesh {
             if gs.positions.is_empty() || gs.indices.is_empty() {
                 continue;
             }
-            part_geoset.push(gs_index as u32);
-            // 层0 配对前置（三源定谳：材质索引→层0）。**UV 集号＝层 +0x28**
+            // 逐层 → 逐部件（E-0274 事实⑦ 装载层环 / E-0303 事实⑤ 逐层趟记录形状）：
+            // 一个 geoset 的材质层表每层各出一件绘制部件（层序=LAYS 文件序；层0 先行、
+            // 后层叠加）。原版建筑模型层0=TeamColor 平色、层1=真实贴图（blend/alpha
+            // test），旧实现只取层0 故盖面只见队色不见纹理。无层材质保持单部件灰阶回退。
+            // UV 集仍按层0 取（本实现全部层共享同一顶点流；多层且各层 UV 集不同的剩余
+            // 语料=CliffDoodad 族，登记沿留——建筑语料各层 UV 集一致）。
+            let layers: &[crate::model::MaterialLayer] = model
+                .materials
+                .get(gs.material_index() as usize)
+                .map(|m| m.layers.as_slice())
+                .unwrap_or(&[]);
+            let layer0 = layers.first();
+            // **UV 集号＝层 +0x28**
             // （`MaterialLayer::uv_set_id`；E-0303 事实㊲：装载期 `@0x6f13cb3d` 写趟记录
             // +0x14；旧读法取层 +0x24＝纹理动画号——MainMenu3d 层 27 因此被当越界拒绝，
             // 2026-11-28 M2 刀②勘正）。**0xffffffff=无指定→缺省首 UVAS 集**（E-0274⑤⑦
             // 消费勘误 2026-11-20：菜单语料 18/18 geoset 恰 1 UVAS 集、17/18 层=-1，
             // 原版满屏纹理与旧「无流→UV[0,0]」读法机械矛盾——-1 语义=缺省集合，语料域内
             // 与「唯一集」重合；零 UVAS 集=真无流 None；越界值仍拒绝+计数）。
-            let layer = model
-                .materials
-                .get(gs.material_index() as usize)
-                .and_then(|m| m.layers.first());
-            part_layers.push(layer);
-            let uv = match layer.map(|l| l.uv_set_id()).unwrap_or(0xffff_ffff) {
+            let uv = match layer0.map(|l| l.uv_set_id()).unwrap_or(0xffff_ffff) {
                 0xffff_ffff => gs.uv_sets.first(),
                 set if (set as usize) < gs.uv_sets.len() => Some(&gs.uv_sets[set as usize]),
                 _ => {
@@ -160,7 +167,7 @@ impl ModelMesh {
                 vertices.push([p[0], p[1], p[2], t[0], t[1]]);
                 normals.push(gs.normals.get(i).copied().unwrap_or([0.0; 3]));
             }
-            part_vertex_range.push((vstart, vertices.len()));
+            let v_end = vertices.len();
             // 段表（E-0285 定谳链单一源：PTYP→mode 映射+模合并+G1/G2 不变式
             // 构建断言）；三角形族设备图元按 GL 语义展开（GL_TRIANGLES=
             // floor(n/3) 三角〔GL 语义：不完整尾三角不画〕；STRIP 奇数三角
@@ -210,30 +217,44 @@ impl ModelMesh {
                     _ => line_prim_segments += 1,
                 }
             }
-            // 纹理槽配对（三源定谳）：层0 textureId→TEXS；replaceable==1/2 且有
-            // 队色输入＝队色槽（TEAMCOLOR-W 消费，e0279 增补（SPLAT-EV）B 节）；
-            // 无输入/其余 replaceable 值＝灰阶回退维持；层缺席=回退。
-            let texture_slot = layer.and_then(|l| {
-                crate::render::layer_anim::texture_slot_for(
-                    model,
-                    l.texture_id,
-                    &mut texture_paths,
-                    team,
-                )
-            });
-            let texture_wrap = layer
-                .and_then(|l| model.textures.get(l.texture_id as usize))
-                .map(|t| (t.flags & 3) as u8)
-                .unwrap_or(3);
-            parts.push(MeshPart {
-                index_range: (start, indices.len() as u32),
-                texture_slot,
-                texture_wrap,
-                filter_mode: layer.map(|l| l.filter_mode).unwrap_or(0),
-                menu_material: layer
-                    .map(|l| MenuMaterial::from_layer(l.filter_mode, l.shading_flags, l.alpha_f32))
-                    .unwrap_or_default(),
-            });
+            // 逐层出部件（LAYS 层序）：纹理槽配对（三源定谳）：层 textureId→TEXS；
+            // replaceable==1/2 且有队色输入＝队色槽（TEAMCOLOR-W 消费，e0279 增补
+            // （SPLAT-EV）B 节）；无输入/其余 replaceable 值＝灰阶回退维持；
+            // 无层材质＝单部件回退（旧形）。
+            let n_parts = layers.len().max(1);
+            for li in 0..n_parts {
+                let layer = if layers.is_empty() {
+                    None
+                } else {
+                    Some(&layers[li])
+                };
+                part_geoset.push(gs_index as u32);
+                part_vertex_range.push((vstart, v_end));
+                part_layers.push(layer);
+                let texture_slot = layer.and_then(|l| {
+                    crate::render::layer_anim::texture_slot_for(
+                        model,
+                        l.texture_id,
+                        &mut texture_paths,
+                        team,
+                    )
+                });
+                let texture_wrap = layer
+                    .and_then(|l| model.textures.get(l.texture_id as usize))
+                    .map(|t| (t.flags & 3) as u8)
+                    .unwrap_or(3);
+                parts.push(MeshPart {
+                    index_range: (start, indices.len() as u32),
+                    texture_slot,
+                    texture_wrap,
+                    filter_mode: layer.map(|l| l.filter_mode).unwrap_or(0),
+                    menu_material: layer
+                        .map(|l| {
+                            MenuMaterial::from_layer(l.filter_mode, l.shading_flags, l.alpha_f32)
+                        })
+                        .unwrap_or_default(),
+                });
+            }
         }
         // 逐部件层动画表（E-0303 契约 10／11，仅菜单构造）：翻页候选贴图随后登记进同一纹理表。
         let layer_anim = if with_layer_anim {
