@@ -66,4 +66,4 @@
 - 验证：grep 零残留（tests 面「触发源未证」清零·src 面仅 menuflow.rs:50 划线形）；rustfmt --edition 2021 --check 触及 11 文件零 diff；cargo test --workspace --no-run 触及 10 套件目标 EXIT=0（注释改动零破坏正证）；cargo check -p war3 --all-targets 首跑红＝既存 lib test 破面（cmdbar_emit_core.rs cfg(test) E0596/E0373/E0515 族 25 处＋tests 落点 16 处全在 menu_confirm_dialog_text_e0315/game_host_chain_e0212_e0209/trigger_journal_e0211_e0231/melee_world_units_e0253 四件非本窗文件＝本窗 11 文件零命中·19d4ba55b 提交消息同判例·归破编译修复窗沿守不代修）。全量未跑〔多窗口令〕。
 - 落库：tests 11 文件＋tr-audio 前沿行轮 87（1:1 锚替换·LF blob 自 19d4ba55b HEAD 构造·行数守恒）＋台账轮 87 节（blob 纯 LF 尾追加 377975→383118B）＋本任务记录续笔＝显式 --base=19d4ba55b。零 src 行为码零 EVIDENCE.md/e0 档触碰。
 
-（续棒二提交哈希收班回填）
+- 落库实况：续棒二主刀提交 **75ae8917c**（14 件·35 ins/16 del）＝读回核验 git show --stat 清单十四件相符·零他窗件卷入·台账轮 87 节与 tr-audio 前沿行轮 87 落库 blob 已核·push 后 origin/main==HEAD==75ae8917c。
