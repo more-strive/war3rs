@@ -1,0 +1,27 @@
+# BATTLE-CARRY11-EV 续棒摘要（battle 台账 R547·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R546 沿留①②⑤⑥（①引用即闭复钉·②⑤⑥ own-body/机器钉）
+
+== S-D1 0x6f478460 [this+0x3c]>0 门＋[this+0x20]&0x180000 位测布尔体（neg/sbb/neg 归一·C1 转发目标 own-body·census E8 恰 2＋E9 恰 1＝0x6f65151d C1 尾跳站 join） ==
+  [0x6F478460,0x6F478478) 24B/10 条·sha256 cb0f9ba87c5f06daeafbc5eb8025cdace7716a8db0bc9ca31ed2b84f1517d6d8·rets {0x6f478468 ret/0x6f478477 ret}·尾 cc×8＋next 33c0c3·E8 2/E9 1
+
+== S-D2 0x6f7723b0 __EH_prolog 定名＝MSVC CRT EH 帧建立原语（handler 0x6f771fbc·fs:[0] 装链·/GS cookie 0x6fb6a774·调用方 (state_size,scope_table) 两 push·真界 [0x6f7723b0,0x6f7723f5) 69B/21 条＝walk 无缝吞尾段勘正·census E8 恰 5＝CRT 带内·e0250e 0x6f771934 既档站 join） ==
+  [0x6F7723B0,0x6F7723F5) 69B/21 条·sha256 0b71a70bffda3bbff3d3b566d01c9eee996cb85e1efbec3c0858e44c569d8eec·rets {0x6f7723f4 ret}·尾 cc×0＋next 8b4df0·E8 5/E9 0
+
+== S-D3 0x6f7723f5 __EH_epilog 定名＝EH 帧拆除对偶（fs:[0] 恢复＋寄存器回弹＋push ecx 中转返回地址·独立体 20B/11 条·census E8 恰 5＝0x6f771b61 C2 尾站既档 join·与 D2 物理相邻共尾区） ==
+  [0x6F7723F5,0x6F772409) 20B/11 条·sha256 39142b8d79823b8b3c0dd534ee99caf6c8cce4347b7608cfc004a14c873f7411·rets {0x6f772408 ret}·尾 cc×1＋next ff256c·E8 5/E9 0
+
+== S-D4 0x6f6515f0 CUnit slot64 本地玩家可见性体（e0264 六重门 g4 227B 零漂移复钉·dword 恰 1＝0x6fa4a804＝CUnit vt 0x6fa4a704+0x100 表槽算术机器钉·census E8/E9 恰 0＝纯虚表槽·e0264 雾支三 callee {1c0170/1bfd10/67c3f0} 全 join·rets 三站 ret 8） ==
+  [0x6F6515F0,0x6F6516D3) 227B/85 条·sha256 bb1ae1ab8f92455488ead0c745209dd0915946c5ada2fa67e23a08e37525f4e8·rets {0x6f6516ab ret 8/0x6f6516c6 ret 8/0x6f6516d0 ret 8}·尾 cc×13＋next 558bec·E8 0/E9 0
+
+== S-D5 0x6f056e00 观察者注销原语前段（E-0141 未决③收口既档零漂移复钉·e0213 探针 T8 薄门体定谳逐字节对合·真表空门 ret 8 no-op／非零尾跳 0x6f056e20 续段·census E8 307/E9 5＝全域注销通道·R546 C8/C9/C10 arg2=0 支调用的正是本原语＝『全局通道』读法正名） ==
+  [0x6F056E00,0x6F056E14) 20B/9 条·sha256 e9b92e3d00eb8bf85cbe4fd6f4567648c78ba7775e1f2a3a990694ab4d089189·rets {0x6f056e11 ret 8}·尾 cc×12＋next 558bec·E8 307/E9 5
+
+== 跨档 join ==
+  ①0x6f056e00＝E-0141 未决③收口五体定案在档＋e0213 探针 T8 薄门体＋e0338 复读 join＝引用即闭·R546『全局通道』读法正名
+  ⑤__EH_prolog/__EH_epilog 对＝MSVC CRT 定名·C2 尾站 0x6f771b61 join·e0250e/e0250g 调用形既档 join
+  ⑥CUnit slot64＝vt 0x6fa4a704+0x100=0x6fa4a804 表槽算术机器钉＋e0264 g4 227B 零漂移＋雾支三 callee join；slot7＝e0239 tag getter 七类全景既档 join
+  D2 真界勘正＝walk 无缝吞尾段（0x6f7723f5 起为 __EH_epilog 独立体）
+
+== 验证 ==
+  checks=96 pass=96 fail=0
