@@ -1,0 +1,54 @@
+# BATTLE-CARRY5-EV 摘要（battle 台账 R535·零桥 capstone PE 直读·机械生成）
+# 定谳面：R534 沿留移交①「bit20 域第二写对 {0x6f89fde9/0x6f89fdf7} 宿主语义」闭合
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== S1 R534 站谱复钉（bit20 面） ==
+or 0x100000 恰 2 {0x6f89e78e(FUN_6f89e780 运行门内·既档), 0x6f89fde9(FUN_6f89fde0 内·本刀)}／and 0xffefffff 恰 1 {0x6f89fdf7}
+
+== S2 FUN_6f89fde0 own-body 全转录 [0x6f89fde0,0x6f89fe05) 37B/10 条（bit20 thiscall 直传型开关 setter） ==
+  0x6f89fde0: push ebp
+  0x6f89fde1: mov ebp, esp
+  0x6f89fde3: cmp dword ptr [ebp + 8], 0
+  0x6f89fde7: je 0x6f89fdf7
+  0x6f89fde9: or dword ptr [ecx + 0x2d0], 0x100000
+  0x6f89fdf3: pop ebp
+  0x6f89fdf4: ret 4
+  0x6f89fdf7: and dword ptr [ecx + 0x2d0], 0xffefffff
+  0x6f89fe01: pop ebp
+  0x6f89fe02: ret 4
+  尾后 cc×11＋0x89f 微体带（0x6f89fe10 起 bit0/CAiCaptain+0x6c 微原语群·域外沿留）＋带尾 0x6f89fea0=AddProduce（e0330:83 既档点名·55 8b ec 序言钉）
+
+== S3 caller/dword 三通道零引用 ==
+FUN_6f89fde0：E8 恰 0/E9 恰 0＋全节 dword 恰 0＝静态零引用死码候选（带界 [0x6f89fde0,0x6f89fe05)）
+
+== S4 FUN_6f89e780 AI 运行门（e0330:169 既档零重证复钉·[0x6f89e780,0x6f89e7ad) 45B/11 条） ==
+  0x6f89e780: mov eax, dword ptr [0x6fbe4238]
+  0x6f89e785: cmp dword ptr [eax + 0x3e0], 0
+  0x6f89e78e: or dword ptr [ecx + 0x2d0], 0x100000
+  0x6f89e79e: mov eax, dword ptr [ecx + 0x2d0]
+  0x6f89e7a4: shr eax, 0x14
+
+== S5 CCompAI ctor（0x6f8969d0）＝[ai+0x2d0] 构造期清零真源 [0x6f8969d0,0x6f896ef6) 1318B/175 条（SEH 体） ==
+  0x6f8969d3: push -1
+  0x6f896a0b: mov dword ptr [edi], 0x6f950bd0
+  0x6f896a2e: mov dword ptr [edi], 0x6fa6a57c
+  0x6f896df1: mov dword ptr [edi + 0x2d0], 0
+  0x6f896ef5: ret 
+RTTI 全名走查（vt−4→COL sig0→+12 TD→TD+8 名串）：vt 0x6fa6a57c='.?AVCCompAI@@'／基类 vt 0x6f950bd0='.?AVCAgent@@'
+AI 带整 dword 写站谱（C7 形）恰 2 {0x6f896df1＝ctor 清零真源（本刀新登记）, 0x6f89caa2＝Init 二次清零（R534 既钉 join）}
+
+== S6 FUN_6f8944e0 同构对拍复钉（R534 既钉·[0x6f8944e0,0x6f894505) 37B/10 条） ==
+两体逐条 mnemonic/size 序列恒等（结构性同构·imm 位值异 0x100 vs 0x100000·je 目标址必然异不参与对拍）
+  0x6f8944e7: je 0x6f8944f7
+  0x6f8944e9: or dword ptr [ecx + 0x2d0], 0x100
+  0x6f8944f7: and dword ptr [ecx + 0x2d0], 0xfffffeff
+
+== 定谳 ==
+① R534 沿留①闭合＝FUN_6f89fde0 own-body 37B/10 条全转录＝**bit20（0x100000）thiscall 直传型开关 setter**（arg≠0 or 0x100000／arg==0 and 0xffefffff 清位·双出口无缝续体·第一 ret 假界形态）＝与 FUN_6f8944e0（bit8·R534 定谳③）37B/10 条逐条形状同构（仅 imm 位值异）
+② caller 面＝E8 恰 0/E9 恰 0＋全节 dword 恰 0＝**静态零引用死码候选**（带界登记·0x894 直传型同构族第二例——bit8 对 0x6f8944e0 全零先例同形）
+③ bit20 写方谱全闭＝or 0x100000 恰 2 {0x6f89e78e 活形＝FUN_6f89e780 AI 运行门内·e0330:169 既档 join／0x6f89fde9 死码候选}＋and 0xffefffff 恰 1 {0x6f89fdf7 死码候选内}＝**活形逐位清位通道全库零**
+④ bit20 静态生命周期闭＝**CCompAI ctor 0x6f8969d0（RTTI 全名 '.?AVCCompAI@@' 走查钉·基类 CAgent 链·域称谓 CAiPlayer/'AI-1' 构造体）mov [edi+0x2d0],0 @0x6f896df1（构造期清零真源·本刀新登记·R534 定谳④「Init＝初值站宿主」叙事精化＝历史节原文不回改本节正引）**→Init 0x6f89ca20 二次清零＋slot 条件 or 0x80181（R534 既钉）→运行门一次性置位（[world 0x6fbe4238+0x3e0]!=0 触发·e0330:169 A11 阻断语境既档）→此后逐位谱上无清除站＝一次性旗语义面闭；运行期整 dword 覆写可能性未证＝沿留如实登记
+⑤ 0x89f 微体带观察（域外沿留·不展开）＝0x6f89fe10 起 bit0/CAiCaptain+0x6c 微原语群 {or [ecx+0x2d0],1 开关对/or 1 微原语/or 0x80 微原语/CAiCaptain+0x6c bit0 开关对/[ecx+0x24]/[ecx+0x28] 域原语}＋带尾 0x6f89fea0=AddProduce（e0330:83 既档点名）
+
+== 自检 ==
+SELF-CHECK 38/38 PASS
