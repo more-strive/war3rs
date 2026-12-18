@@ -151,14 +151,29 @@ fn confirm_dialog_vtable_slots_in_game_dll() {
             .unwrap(),
         confirm::targets::SLOT21_VA
     );
-    // 回发键族与 GOM 对话框域同源（0x40120064/65——E-0192 六带共消费面）。
-    assert_eq!(
+    // 回发键族与 GOM 对话框域同源（{0x40120064,0x40120065}——E-0192 六带
+    // 共消费面）。E-0246 批 h 勘正后：键↔确认/取消语义按消费对话框各自
+    // 成立（本类=0x65 确认/0x64 取消；GOM=Continue 绑 0x64/Quit 绑 0x65·
+    // E-0177 slot55 装配），跨域断言只锁键族成员同源，不锁语义同名
+    // （gameover 侧标签归其域窗按 E-0177 证据自核）。
+    assert_ne!(
         confirm::echo_key::CONFIRM,
-        war3::glue::gameover::event::CONFIRM_KEY
-    );
-    assert_eq!(
         confirm::echo_key::CANCEL,
-        war3::glue::gameover::event::CANCEL_KEY
+        "确认/取消键两值互异"
+    );
+    let family = [confirm::echo_key::CONFIRM, confirm::echo_key::CANCEL];
+    assert!(
+        family.contains(&war3::glue::gameover::event::CONFIRM_KEY),
+        "GOM CONFIRM_KEY∈回发键族"
+    );
+    assert!(
+        family.contains(&war3::glue::gameover::event::CANCEL_KEY),
+        "GOM CANCEL_KEY∈回发键族"
+    );
+    assert_ne!(
+        war3::glue::gameover::event::CONFIRM_KEY,
+        war3::glue::gameover::event::CANCEL_KEY,
+        "GOM 两侧键互异"
     );
     // CDialog 基类槽3=0x40120064/65 二分支族分发器（CFRAME_TO_CDELTA_DELTAS
     // 既有静态面同键域）。
