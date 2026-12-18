@@ -1,0 +1,152 @@
+probe_menu_keyname_ev v1 — E-0167 增补（2026-12-18 R472 复钉对账·MENU-KEYNAME-EV）
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0 Game.dll sha256 基线
+
+== S1 键码门 FUN_6f152dc0 真字节机械推导（体界＋三段路径门＋字节表×跳表全推导） ==
+[PASS] S1 体界 [0x6f152dc0,0x6f153062) 0x2a2 B（ret 后接 8bff 垫+跳表数据）
+[PASS] S1 头段字节 83f930/jl/83f939/jle＝数字带 [0x30,0x39] 门
+[PASS] S1 字母门 lea eax,[ecx-0x41]+cmp 0x19（[0x41,0x5a] 恒等）
+[PASS] S1 恒等写站 0x6f152dd2 mov dword [edx],ecx
+[PASS] S1 F 带门 lea eax,[ecx-0x70]+cmp 0xb（[0x70,0x7b]）
+[PASS] S1 F 带映射 lea eax,[ecx+0x290]→mov [edx],eax
+[PASS] S1 表域门 add ecx,-8+cmp 0xd6+ja default（VK-8∈[0,0xd6]）
+[PASS] S1 索引读站 0x6f152dff movzx eax,byte [ecx+0x6f15312c]
+[PASS] S1 派发站 0x6f152e06 jmp dword [eax*4+0x6f153064]
+[PASS] S1 机械推导×E-0174 D7 既档行行对合 25 行全等（偏差={}）
+[PASS] S1 跳表 50 行全推导（49 实行＋default ci=49）＝E-0174「48 行映射」量级对合
+[PASS] S1 定谳 0x201=VK 0x0d 回车/RETURN（R471①）
+[PASS] S1 定谳 0x203=VK 0x09 TAB（R471①）
+[PASS] S1 定谳 0x309=VK 0x79 F9（0x290+VK·R471①）
+[PASS] S1 定谳 0x200=VK 0x1b ESC（E-0064/E-0167 既档对合）
+[PASS] S1 gate E8 恰 1=0x6f15387d/E9 零＋站∈宿主 FUN_6f153710 [0x6f153710,0x6f153c31)（E-0174「callers 唯一=0x6f153710」宿主级 join）
+
+== S2 FUN_6f29f580 own-body（初值写站 0x6f29f58c＝0xf）＋caller 谱（双入口路径） ==
+[PASS] S2 体界 [0x6f29f580,0x6f29f5c1) 0x41 B
+[PASS] S2 own-body SEQ 19 条逐条对合（push 0xf→写 0xf→文本刷新 0x6f0aa0e0→拆钟 0x6f7c0420→布防 0x6f7c0480〔repeat=1/owner/tag=0/1.0f=0x3f800000〕→ret）
+[PASS] S2 初值写站字节 0x6f29f58c=c787940100000f000000
+[PASS] S2 体长 0x41B
+[PASS] S2 布防周期 imm=0x3f800000（1.0f·E-0315 §Q5 join）
+[PASS] S2 caller 谱 E8 恰 1=0x6f2902a0（装配布防）＋E9 恰 1=0x6f297d73（Show 重布防）＝双入口路径
+[PASS] S2 .text imm32 场＝0
+[PASS] S2 .rdata/.data dword 引用＝0（非 vtable 槽/非分发表·全库零在档 0x6f2902a0 互证）
+[PASS] S2 extent 包含：E9 站 0x6f297d73∈slot25 [0x6f297d50,0x6f297d78)
+[PASS] S2 extent 包含：E8 站 0x6f2902a0∈COC slot55 [0x6f290210,0x6f2902b4)（批 h 体界 0x6f2902c0=次体起点·含 cc 垫对合）
+
+== S3 容器体（slot25 键注册编排／COC slot55 装配尾段）＋COC vtable 槽 dword ==
+[PASS] S3 slot25 体界 [0x6f297d50,0x6f297d78) 0x28B（e0246 批 h join）
+[PASS] S3 slot25 SEQ 12 条（0x201/0x200→FUN_6f09c700 键注册原语→尾跳 0x6f29f580·e0246 批 h join）
+[PASS] S3 slot25 尾跳字节 0x6f297d73=e908780000
+[PASS] S3 COC slot55 尾段 ac160（Cancel 帧 0x40120064 注册包装）站
+[PASS] S3 COC slot55 尾段键注册 0x201@0x6f290286/0x200@0x6f290292（FUN_6f09c700）
+[PASS] S3 COC slot55 尾段布防站 0x6f2902a0 call 0x6f29f580
+[PASS] S3 布防站字节 0x6f2902a0=e8dbf20000
+[PASS] S3 批 h 三帧非空门 je 0x6f2902ae 恰 3 站={0x6f290251,0x6f29025a,0x6f29025e}（任一缺帧跳过接线与倒计时尾段）
+[PASS] S3 COC vtable 0x6f979194 槽 dword {slot3/slot21/slot25/slot53/slot55/slot57/slot58} 全对合
+
+== S4 FUN_6f299130 own-body（dec/文本刷新/归零复位/拆钟/归零回调）＋caller 恰 1 ==
+[PASS] S4 体界 [0x6f299130,0x6f299176) 0x46B（e0246 批 h join）
+[PASS] S4 own-body SEQ 16 条（dec 0x6f299133→push 值→[esi+0x174] 接收→0x6f0aa0e0→ja 门→归零复位 0x6f299159→拆钟 0x6f7c0420→归零回调 0x6f0abf70·e0246 批 h join）
+[PASS] S4 dec 站字节 0x6f299133=ff8e94010000
+[PASS] S4 caller 恰 1＝E8 0x6f296845∈COC slot3 [0x6f296830,0x6f29684e)（E-0167 事实⑤ evt0 支 join）
+
+== S5 menu 带 [0x6f288000,0x6f2a0000) 写态 disp32=0x194 普查（7 站·域归属·extent 包含） ==
+[PASS] S5 menu 带写站恰 7 站逐站对合（fn/站址/形态）
+[PASS] S5 七站 extent 区间包含核验全过（落档前站宿主归属·零桥纪律）
+[PASS] S5 ctor FUN_6f288d70 体界 [0x6f288d70,0x6f288df0) 0x80B（ret 4 尾·E-0167④ 清零站 0x6f288dcd join）
+[PASS] S5 CPlayerSlot ctor 直读 vftable 写站 0x6f288f14=c706949b976f（0x6f979b94·R467 join）
+[PASS] S5 CDialogWar3 slot55 装配体归属：.rdata 槽 0x6f97723c=主表 0x6f977160+0xdc=slot55（R466 join）
+[PASS] S5 残障 setter FUN_6f29c670 E8 恰 3={0x6f296d90,0x6f2987f5,0x6f29a710}（E-0277 档 {100|[90,100)|[80,90)|[70,80)|else} join·TeamSetup/PlayerSlot 域）
+[PASS] S5 COptionsConfirmDialog 倒计时域写方集闭＝{ctor=0, dec, 归零复位=0, 初值=0xf}
+[PASS] S5 域内唯一非零写站＝FUN_6f29f580 0x6f29f58c=0xf（初值写入方唯一·E-0315 §Q5 闭值 15 复钉）
+
+== S6 全 .text 写态 disp32=0x194 普查（143 站）＋menu-glue 带清点＋盲区声明 ==
+[PASS] S6 全 .text 写站 143 处（写态·基址寄存器·无变址·排除 ebp/esp 基）
+[PASS] S6 menu 带 7 站⊂全节 143 站（带扫描与全节扫描同法互证）
+-- menu-glue 带（fn<0x6f300000）写站 78 处（他域对象 +0x194 字段·各归其域窗）--
+   fn=0x6f0710f0  0x6f071112
+   fn=0x6f081530  0x6f081550
+   fn=0x6f0816a0  0x6f0816ca
+   fn=0x6f082000  0x6f08200f
+   fn=0x6f082160  0x6f08218d
+   fn=0x6f0848f0  0x6f084938
+   fn=0x6f084a40  0x6f084a98
+   fn=0x6f084ad0  0x6f084b22
+   fn=0x6f084bf0  0x6f084c51
+   fn=0x6f085430  0x6f085470
+   fn=0x6f08b7d0  0x6f08b7f0
+   fn=0x6f08b920  0x6f08b93b
+   fn=0x6f08d420  0x6f08d440
+   fn=0x6f08d4a0  0x6f08d4b9
+   fn=0x6f08d580  0x6f08d588
+   fn=0x6f0a6200  0x6f0a6259
+   fn=0x6f0a6320  0x6f0a636b
+   fn=0x6f0a6380  0x6f0a63d9
+   fn=0x6f0e3ee0  0x6f0e40bc
+   fn=0x6f122160  0x6f122209
+   fn=0x6f13e0f0  0x6f13e28c
+   fn=0x6f13e0f0  0x6f13e29f
+   fn=0x6f13e7c0  0x6f13e7d4
+   fn=0x6f13e7e0  0x6f13e7f4
+   fn=0x6f13fb50  0x6f13fc94
+   fn=0x6f16d370  0x6f16d3d7
+   fn=0x6f1811e0  0x6f1812a6
+   fn=0x6f199af0  0x6f199b4e
+   fn=0x6f199af0  0x6f199c09
+   fn=0x6f19a2b0  0x6f19a2b0
+   fn=0x6f19cc60  0x6f19ce80
+   fn=0x6f19d0b0  0x6f19d0fa
+   fn=0x6f19d0b0  0x6f19d10d
+   fn=0x6f19d0b0  0x6f19d122
+   fn=0x6f19d0b0  0x6f19d137
+   fn=0x6f19d0b0  0x6f19d162
+   fn=0x6f19d0b0  0x6f19d175
+   fn=0x6f19d0b0  0x6f19d24b
+   fn=0x6f19d0b0  0x6f19d25a
+   fn=0x6f19d0b0  0x6f19d26f
+   fn=0x6f19d0b0  0x6f19d28c
+   fn=0x6f19d9c0  0x6f19da96
+   fn=0x6f19d9c0  0x6f19dd1a
+   fn=0x6f19ef20  0x6f19ef31
+   fn=0x6f19f010  0x6f19f03e
+   fn=0x6f19f060  0x6f19f072
+   fn=0x6f19f190  0x6f19f19f
+   fn=0x6f19f1c0  0x6f19f1c0
+   fn=0x6f19f360  0x6f19f37f
+   fn=0x6f19f390  0x6f19f3f6
+   fn=0x6f19f390  0x6f19f405
+   fn=0x6f19f390  0x6f19f42a
+   fn=0x6f262a60  0x6f262bc2
+   fn=0x6f288d70  0x6f288dcd
+   fn=0x6f288f00  0x6f288f6c
+   fn=0x6f28fcf0  0x6f28fd84
+   fn=0x6f299130  0x6f299133
+   fn=0x6f299130  0x6f299159
+   fn=0x6f29c670  0x6f29c676
+   fn=0x6f29f580  0x6f29f58c
+   fn=0x6f2a7320  0x6f2a73b8
+   fn=0x6f2a7660  0x6f2a76cb
+   fn=0x6f2a78c0  0x6f2a7969
+   fn=0x6f2a8090  0x6f2a8122
+   fn=0x6f2b7180  0x6f2b72b5
+   fn=0x6f2b85b0  0x6f2b85ff
+   fn=0x6f2b92c0  0x6f2b95b0
+   fn=0x6f2b9ab0  0x6f2b9b61
+   fn=0x6f2bbaf0  0x6f2bbb42
+   fn=0x6f2bc027  0x6f2bc3ae
+   fn=0x6f2bc027  0x6f2bc3c8
+   fn=0x6f2bcd60  0x6f2bcfac
+   fn=0x6f2bd430  0x6f2bd4e5
+   fn=0x6f2bdd90  0x6f2bdf87
+   fn=0x6f2beba0  0x6f2bec63
+   fn=0x6f2bffd0  0x6f2c00d0
+   fn=0x6f2c2d10  0x6f2c2fc3
+   fn=0x6f2e1cc0  0x6f2e1cd2
+-- 盲区声明：disp32 直扫不覆盖「lea/add 取容器址后 [reg+小位移] 写」形态（零桥 lesson 61 族）；
+   倒计时域写方集的完备性由域函数体级 SEQ 全解码背书（S2/S4 体级解码覆盖一切寻址形态），
+   全节 143 站仅作跨域普查维度，不据此对其他对象域下完备结论。--
+
+== 收束 ==
+S1–S6 断言 50 项全 PASS。R471 沿留①（0x201=VK 0x0d 回车/0x203=VK 0x09 TAB/0x309=VK 0x79 F9）
+＝E-0272 事实④ 销案面真字节复钉；R471 沿留②（倒计时初值写入方＝FUN_6f29f580 写 0xf，
+双入口 {COC slot55 装配布防 E8 0x6f2902a0 / slot25 Show 重布防 E9 0x6f297d73}）＝E-0315 §Q5
+闭面复钉＋写方集闭＋双路径新钉。汇总 sha256 见下。
