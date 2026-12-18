@@ -1,6 +1,7 @@
 //! Frame3d 前置校验与固定序编码提交实现。
 
 use super::*;
+use crate::render::clip_volume::ClipVolume;
 
 impl Frame3d {
     /// 前置校验（纯 CPU，零 GPU 副作用——失败帧不建 encoder 不提交）。
@@ -176,7 +177,7 @@ impl Frame3d {
         frame: RenderFrame<'_>,
         clear: wgpu::Color,
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
-        self.encode_impl(device, queue, view, frame, clear, None)
+        self.encode_impl(device, queue, view, frame, clear, None, None)
     }
 
     /// 组合一帧·逐实例姿态入口（E-0332 消费注记二；2026-12-05 UANIM-2）：`poses` 与
@@ -194,7 +195,7 @@ impl Frame3d {
         clear: wgpu::Color,
         poses: &[Option<PoseRef>],
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
-        self.encode_impl(device, queue, view, frame, clear, Some(poses))
+        self.encode_impl(device, queue, view, frame, clear, Some(poses), None)
     }
 
     /// 两组合入口共体（`poses=None`＝无姿态列表的既有入口）。
@@ -206,6 +207,7 @@ impl Frame3d {
         mut frame: RenderFrame<'_>,
         clear: wgpu::Color,
         poses: Option<&[Option<PoseRef>]>,
+        terrain_clip: Option<&ClipVolume>,
     ) -> Result<(wgpu::CommandEncoder, FrameOutcome), Frame3dError> {
         self.validate(view, &frame)?;
         // 0xa0 叠层提交面（SPLAT-W3/W4/W5）：层在场即按全七站（19/3/8/17/4/7/21）同源出
@@ -322,15 +324,17 @@ impl Frame3d {
                     overlay,
                     water,
                 } => {
-                    ground
-                        .draw_all(&mut pass)
-                        .map_err(Frame3dError::TerrainGeoset)?;
+                    match terrain_clip {
+                        Some(clip) => ground.draw_visible(&mut pass, clip),
+                        None => ground.draw_all(&mut pass),
+                    }
+                    .map_err(Frame3dError::TerrainGeoset)?;
                     if let Some(o) = overlay {
                         o.draw_all(&mut pass);
                     }
                     // 水体段（E-0300 增补十二 D：地面/覆盖层之后逐块发射）。
                     if let Some(w) = water {
-                        w.draw_all(&mut pass);
+                        w.draw_slots(&mut pass, terrain_clip);
                     }
                 }
             }
@@ -342,9 +346,18 @@ impl Frame3d {
         // 同深度缓冲发射（C4），借用不绑 pass 生命周期。
         let world_particles = frame.world_models.as_mut().and_then(|w| w.particles.take());
         if let Some(wm) = frame.world_models.as_mut() {
+            let mut shared_bounds = Vec::new();
             if let Some(t) = wm.anim_ms {
-                for r in wm.renderers.iter_mut() {
-                    r.render_animated(t);
+                if terrain_clip.is_some() {
+                    shared_bounds.extend(
+                        wm.renderers
+                            .iter_mut()
+                            .map(|r| r.render_animated_bounded(t)),
+                    );
+                } else {
+                    for r in wm.renderers.iter_mut() {
+                        r.render_animated(t);
+                    }
                 }
                 if outcome.anim_applied.is_none() {
                     outcome.anim_applied = Some(t);
@@ -365,7 +378,15 @@ impl Frame3d {
                     .cloned();
                 match pose {
                     Some(p) => posed[d.renderer].push((k, p)),
-                    None => unposed[d.renderer].push(k),
+                    None => {
+                        if let Some(bounds) = shared_bounds.get(d.renderer) {
+                            let mvp = crate::render::model3d::mat_mul(&wm.view_proj, &d.world);
+                            if !ClipVolume::new(&mvp).intersects(*bounds) {
+                                continue;
+                            }
+                        }
+                        unposed[d.renderer].push(k);
+                    }
                 }
             }
             let mut per_renderer: Vec<usize> = vec![0; wm.renderers.len()];
@@ -383,7 +404,12 @@ impl Frame3d {
             for (r, w) in wm.renderers.iter_mut().zip(&worlds) {
                 r.write_instance_uniforms(&wm.view_proj, w);
             }
-            if per_renderer.iter().any(|&c| c > 0) {
+            if terrain_clip.is_some() {
+                outcome.world_model_instances = per_renderer.iter().sum::<usize>() as u32;
+            }
+            // Keep the particle pass even when every model's own geometry
+            // was culled. Moving particles are not bounded by that geometry.
+            if wm.draws.iter().any(|d| d.renderer < wm.renderers.len()) {
                 let size = view.texture().size();
                 let depth = self.ensure_depth(device, size.width, size.height);
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -547,6 +573,34 @@ impl Frame3d {
     ) -> Result<FrameOutcome, Frame3dError> {
         let (encoder, outcome) =
             self.encode_frame_posed(device, queue, view, frame, clear, poses)?;
+        queue.submit(Some(encoder.finish()));
+        Ok(outcome)
+    }
+
+    /// Windowed world frame. The caller supplies the exact clip matrix written
+    /// to the ground and water uniforms. A missing live camera keeps the normal
+    /// draw path used by load-time and diagnostic cameras.
+    #[allow(clippy::too_many_arguments)]
+    pub fn render_windowed_world(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        view: &wgpu::TextureView,
+        frame: RenderFrame<'_>,
+        clear: wgpu::Color,
+        poses: &[Option<PoseRef>],
+        terrain_view_proj: Option<&crate::render::model3d::Mat4>,
+    ) -> Result<FrameOutcome, Frame3dError> {
+        let clip = terrain_view_proj.map(ClipVolume::new);
+        let (encoder, outcome) = self.encode_impl(
+            device,
+            queue,
+            view,
+            frame,
+            clear,
+            (!poses.is_empty()).then_some(poses),
+            clip.as_ref(),
+        )?;
         queue.submit(Some(encoder.finish()));
         Ok(outcome)
     }

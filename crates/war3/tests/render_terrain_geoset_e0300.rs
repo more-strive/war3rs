@@ -641,6 +641,20 @@ fn compose_and_read(
     terrain: TerrainLayer<'_>,
     camera: Option<&TerrainCameraFrame>,
 ) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
+    compose_and_read_with_clip(f3d, device, queue, width, height, terrain, camera, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn compose_and_read_with_clip(
+    f3d: &mut Frame3d,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    width: u32,
+    height: u32,
+    terrain: TerrainLayer<'_>,
+    camera: Option<&TerrainCameraFrame>,
+    clip: Option<&[f32; 16]>,
+) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
     let empty = DrawList {
         quads: vec![],
         textures: vec![],
@@ -673,7 +687,13 @@ fn compose_and_read(
         view_formats: &[],
     });
     let view = target.create_view(&wgpu::TextureViewDescriptor::default());
-    let (mut encoder, outcome) = f3d.encode_frame(device, queue, &view, frame, clear_color())?;
+    let (mut encoder, outcome) = if clip.is_some() {
+        let outcome =
+            f3d.render_windowed_world(device, queue, &view, frame, clear_color(), &[], clip)?;
+        (device.create_command_encoder(&Default::default()), outcome)
+    } else {
+        f3d.encode_frame(device, queue, &view, frame, clear_color())?
+    };
     let padded = (width * 4).next_multiple_of(256);
     let readback = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("geoset-frame3d-readback"),
@@ -720,6 +740,89 @@ fn compose_and_read(
     drop(data);
     readback.unmap();
     Ok((out, outcome))
+}
+
+/// E-0268 / E-0300: move the camera between two sides of the terrain and
+/// verify that clipping the non-overlapping ground and water is lossless.
+#[test]
+fn windowed_visibility_keeps_ground_and_water_pixels() {
+    use war3::render::terrain_water_geom::WaterBlockSlot;
+    use war3::render::terrain_water_gpu::TerrainWaterGpu;
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let geoset = synthetic_geoset(6);
+    let view = GeosetRasterView {
+        origin: [0.0, 0.0],
+        pixels_per_cell: 8,
+    };
+    let mut vp = view.view_proj(&geoset);
+    vp[0] *= 4.0;
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let ground = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        format,
+        &[synthetic_payload(4, false), synthetic_payload(5, false)],
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &vp,
+    )
+    .unwrap();
+    let water_slot = |x: f32| WaterBlockSlot {
+        layer_idx: 0,
+        positions: vec![
+            [x, 0.0, 0.0],
+            [x + 128.0, 0.0, 0.0],
+            [x, 128.0, 0.0],
+            [x + 128.0, 128.0, 0.0],
+        ],
+        uvs: vec![[0.0, 0.0]; 4],
+        colors: vec![0xff00ffff; 4],
+        indices: vec![0, 1, 2, 2, 1, 3],
+    };
+    let water = TerrainWaterGpu::new(
+        &device,
+        &queue,
+        &vp,
+        format,
+        &[water_slot(0.0), water_slot(768.0)],
+        BlendModeE0234::Alpha,
+        &[(&[255; 4], 1, 1)],
+        None,
+    )
+    .unwrap();
+    let mut f3d = Frame3d::new(&device, &queue, format);
+    let mut run = |clip, with_water: bool| {
+        compose_and_read_with_clip(
+            &mut f3d,
+            &device,
+            &queue,
+            56,
+            56,
+            TerrainLayer::Geoset {
+                ground: &ground,
+                overlay: None,
+                water: with_water.then_some(&water),
+            },
+            None,
+            clip,
+        )
+        .unwrap()
+        .0
+    };
+    let left = vp;
+    let mut right = left;
+    right[12] -= 6.0;
+    for matrix in [&left, &right] {
+        ground.write_view_proj(&queue, matrix);
+        water.write_view_proj(&queue, matrix);
+        let full = run(None, true);
+        assert_eq!(full, run(Some(matrix), true));
+        assert_ne!(full, run(None, false), "测试窗口内确有水面像素");
+    }
 }
 
 /// frame3d `TerrainLayer::Geoset`：合帧==独立离屏==oracle；覆盖层叠于其上

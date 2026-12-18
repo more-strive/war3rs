@@ -139,6 +139,7 @@ pub struct TerrainWaterGpu {
     slot_vertex_ranges: Vec<(u64, u64)>,
     /// 逐槽索引 (offset,len) 字节域。
     slot_index_ranges: Vec<(u64, u64)>,
+    slot_bounds: Vec<super::clip_volume::Bounds>,
 }
 
 impl TerrainWaterGpu {
@@ -494,6 +495,10 @@ impl TerrainWaterGpu {
             format,
             slot_vertex_ranges,
             slot_index_ranges,
+            slot_bounds: slots
+                .iter()
+                .map(|slot| super::clip_volume::Bounds::from_points(slot.positions.iter().copied()))
+                .collect(),
         })
     }
 
@@ -536,6 +541,16 @@ impl TerrainWaterGpu {
     /// 逐槽发射（引擎 `FUN_6f737960` 逐块 `draw_indexed` 序直译——geoset
     /// 同法逐槽字节域切片）。
     pub fn draw_all(&self, pass: &mut wgpu::RenderPass<'_>) {
+        self.draw_slots(pass, None);
+    }
+
+    /// Keep the water slot order. Its actual geometry can extend beyond the
+    /// terrain surface, so test the water slot's own bounds.
+    pub(super) fn draw_slots(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        clip: Option<&super::clip_volume::ClipVolume>,
+    ) {
         let frame = self
             .anim_state
             .as_ref()
@@ -548,7 +563,7 @@ impl TerrainWaterGpu {
         for slot in 0..self.slot_index_ranges.len() {
             let (voff, vlen) = self.slot_vertex_ranges[slot];
             let (ioff, ilen) = self.slot_index_ranges[slot];
-            if ilen == 0 {
+            if ilen == 0 || clip.is_some_and(|clip| !clip.intersects(self.slot_bounds[slot])) {
                 continue;
             }
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(voff..voff + vlen));

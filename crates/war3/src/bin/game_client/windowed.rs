@@ -1100,11 +1100,15 @@ impl ClientApp {
                     .splat_frame(false, SplatColorInputs::LOCAL_MISCDATA, None)
             }),
         };
-        let rendered = if poses.is_empty() {
-            frame3d.render_frame(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR)
-        } else {
-            frame3d.render_frame_posed(&gfx.device, &gfx.queue, &view, rf, CLEAR_COLOR, &poses)
-        };
+        let rendered = frame3d.render_windowed_world(
+            &gfx.device,
+            &gfx.queue,
+            &view,
+            rf,
+            CLEAR_COLOR,
+            &poses,
+            cam_frame.as_ref().map(|camera| &camera.view_proj),
+        );
         match rendered {
             Ok(_outcome) => {}
             Err(e) => {

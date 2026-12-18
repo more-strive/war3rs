@@ -87,7 +87,7 @@ impl WorldModelsGpu {
         });
         let mut gpu = WorldModelsGpu {
             renderers,
-            draws: Vec::new(),
+            draws: Vec::with_capacity(scene.instances().len()),
             view_proj,
             particles: WorldParticleHosts::new(),
             format,
@@ -124,6 +124,11 @@ impl WorldModelsGpu {
                     .models()
                     .get(model)
                     .and_then(|m| m.particles2.as_ref());
+                // A missing template is only relevant when clearing an
+                // existing host. Avoid building transforms for the rest.
+                if template.is_none() && self.particles.model_of(inst.entity).is_none() {
+                    return None;
+                }
                 Some(HostEntry {
                     entity: inst.entity,
                     model,
@@ -158,7 +163,6 @@ impl WorldModelsGpu {
     /// 绘制清单刷新（可见性/脚本单位差分后调用——CPU 场景单一源）。
     pub fn refresh_draws(&mut self, scene: &WorldScene) {
         self.draws.clear();
-        self.draws.reserve(scene.stats().drawable);
         for (m, tr) in scene.draws() {
             if let Some(Some(r)) = self.scene_model_map.get(m) {
                 self.draws.push(crate::render::frame3d::WorldModelDraw {

@@ -1,6 +1,7 @@
 //! 模型序列推进、部件材质动画与骨骼蒙皮。
 
 use super::Model3dRenderer;
+use crate::render::clip_volume::Bounds;
 
 impl Model3dRenderer {
     /// 逐部件当前生效纹理的 TEXS 下标（审计面；带内序排序键，翻页每帧改写）。
@@ -82,6 +83,15 @@ impl Model3dRenderer {
     /// ×0.3333333f32/≥4 员累加÷N〕→逐顶点 GNDX u8 直索引选条目→
     /// 行·(x,y,z)+平移；零加权）。UV/深度不参与。
     pub fn render_animated(&mut self, t_ms: f32) {
+        self.advance_animation(t_ms, false);
+    }
+
+    /// Capture the bounds of the same shared vertices that are uploaded.
+    pub(in crate::render) fn render_animated_bounded(&mut self, t_ms: f32) -> Bounds {
+        self.advance_animation(t_ms, true)
+    }
+
+    fn advance_animation(&mut self, t_ms: f32, capture_bounds: bool) -> Bounds {
         // 旧承载的 GEOA 全局轨：按「帧内时间 mod GLBS 时长」取 time_g（与旧整轨骨架
         // 采样同一口径；菜单路径走累加钟，见 render_animated_in_sequence）。
         let frame_t = t_ms as i64;
@@ -97,7 +107,7 @@ impl Model3dRenderer {
                 }
             })
             .collect();
-        self.animate(frame_t, None, &globals);
+        self.animate(frame_t, None, &globals, capture_bounds)
     }
 
     /// 菜单背景／角层路径的动画推进（E-0302 时钟契约＋第 57 轮落码契约 1／2／5／8）：
@@ -111,7 +121,7 @@ impl Model3dRenderer {
         let eval_t = self
             .sequence_span()
             .map(|span| i64::from(span.start_ms) + frame_ms);
-        self.animate(frame_ms, eval_t, global_times);
+        self.animate(frame_ms, eval_t, global_times, false);
     }
 
     /// 活动序列（SEQS[0]，E-0302 事实①②③）的区间与循环位——调用方序列钟的
@@ -188,7 +198,13 @@ impl Model3dRenderer {
     /// `eval_t`=骨架求值时刻（Some=菜单路径「区间起点＋帧内时间」绝对轴，走
     /// E-0302 采样核；None=旧承载 `frame_t mod period_ms` 整轨采样）；`globals`＝
     /// 本帧逐全局序列累加钟。
-    fn animate(&mut self, frame_t: i64, eval_t: Option<i64>, globals: &[u32]) {
+    fn animate(
+        &mut self,
+        frame_t: i64,
+        eval_t: Option<i64>,
+        globals: &[u32],
+        capture_bounds: bool,
+    ) -> Bounds {
         // E-0303 契约 10／11（菜单路径）：翻页轨每帧有效纹理号与逐部件 UV 纹理矩阵——不依赖
         // 骨架与绑定表，先于下方的无骨架提前返回。
         self.update_flipbook(frame_t, eval_t, globals);
@@ -211,11 +227,12 @@ impl Model3dRenderer {
                     },
                     |i| self.bind_normals[i],
                     &lights,
+                    None,
                 );
                 self.last_light = lv;
                 self.last_frame_lights = lights;
             }
-            return;
+            return self.bind_bounds;
         }
         let sk = self.skeleton.as_ref().expect("has_skeleton ⇒ skeleton 在");
         let world = match eval_t {
@@ -270,6 +287,7 @@ impl Model3dRenderer {
                 })
                 .copied()
         };
+        let mut bounds = Bounds::empty();
         let lv = self.write_vertex_buffer(
             &uv_mats,
             |i| {
@@ -287,10 +305,12 @@ impl Model3dRenderer {
                 None => self.bind_normals[i],
             },
             &lights,
+            capture_bounds.then_some(&mut bounds),
         );
         self.last_light = lv;
         self.last_world = world;
         self.last_frame_lights = lights;
+        bounds
     }
 
     /// E-0303 契约 11（菜单路径）：逐部件本帧 UV 纹理矩阵（`None`＝恒等）；模型无纹理动画层＝空表。

@@ -150,6 +150,7 @@ pub struct TerrainGeosetGpu {
     /// 逐槽索引字节区间 `(offset, len)`。
     slot_index_ranges: Vec<(u64, u64)>,
     emissions: Vec<GeosetEmission>,
+    blocks: Vec<(std::ops::Range<usize>, super::clip_volume::Bounds)>,
     _textures: Vec<wgpu::Texture>,
     _sampler: wgpu::Sampler,
 }
@@ -536,6 +537,39 @@ impl TerrainGeosetGpu {
             }],
         });
 
+        let mut next = 0;
+        let blocks = geoset
+            .emissions
+            .chunk_by(|a, b| a.block == b.block)
+            .map(|emissions| {
+                let start = next;
+                next += emissions.len();
+                let mut bounds = super::clip_volume::Bounds::from_points(
+                    emissions
+                        .iter()
+                        .flat_map(|e| geoset.slots[e.slot as usize].positions.iter().copied()),
+                );
+                // E-0300 Q1: preserve the original padded XY block envelope.
+                // Also enclose the actual GPU vertices, including atypical
+                // input grids and the clipped blocks at the map perimeter.
+                if let Some(origin) = geoset
+                    .blocks
+                    .get(emissions[0].block as usize)
+                    .and_then(|block| geoset.slots.get(block.slot as usize))
+                    .and_then(|slot| slot.positions.first())
+                {
+                    let padded = super::terrain_block_bounds::block_aabb(
+                        [origin[0], origin[1]],
+                        bounds.min[2],
+                        bounds.max[2],
+                    );
+                    bounds.include(padded.min);
+                    bounds.include(padded.max);
+                }
+                (start..next, bounds)
+            })
+            .collect();
+
         Ok(Self {
             format,
             plan: *plan,
@@ -550,6 +584,7 @@ impl TerrainGeosetGpu {
             slot_vertex_ranges,
             slot_index_ranges,
             emissions: geoset.emissions.clone(),
+            blocks,
             _textures: keep_textures,
             _sampler: gpu_sampler,
         })
@@ -598,13 +633,35 @@ impl TerrainGeosetGpu {
                 count: self.emissions.len(),
             });
         }
-        let start = range.start;
+        self.draw_emissions(pass, range)
+    }
+
+    /// E-0268/E-0300: emit only candidate blocks, in the full list's order.
+    pub(super) fn draw_visible(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        clip: &super::clip_volume::ClipVolume,
+    ) -> Result<(), TerrainGeosetGpuError> {
+        let emissions = self
+            .blocks
+            .iter()
+            .filter(|(_, bounds)| clip.intersects(*bounds))
+            .flat_map(|(range, _)| range.clone());
+        self.draw_emissions(pass, emissions)
+    }
+
+    fn draw_emissions(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        emissions: impl Iterator<Item = usize>,
+    ) -> Result<(), TerrainGeosetGpuError> {
         // 视图绑定组对本段恒定：一次性绑定；管线/纹理绑定仅在变化时重设
         // （等价于逐发射重复设置同一状态，不改变绘制顺序与语义）。
         pass.set_bind_group(0, &self.view_bind, &[]);
         let mut last_fmt: Option<u8> = None;
         let mut last_tile: Option<usize> = None;
-        for (emission, e) in self.emissions[range].iter().enumerate() {
+        for emission in emissions {
+            let e = &self.emissions[emission];
             if last_fmt != Some(e.fmt) {
                 pass.set_pipeline(self.pipeline_for_fmt(e.fmt));
                 last_fmt = Some(e.fmt);
@@ -614,14 +671,14 @@ impl TerrainGeosetGpu {
                 CellTexture::Tile(t) => usize::from(t),
                 CellTexture::PureColor => {
                     return Err(TerrainGeosetGpuError::PureColorTextureUnresolved {
-                        emission: start + emission,
+                        emission,
                     })
                 }
             };
             if last_tile != Some(tile) {
                 let bind = self.texture_binds[tile].as_ref().ok_or(
                     TerrainGeosetGpuError::TextureMissing {
-                        emission: start + emission,
+                        emission,
                         tile: match e.texture {
                             CellTexture::Tile(t) => t,
                             CellTexture::PureColor => u16::MAX,

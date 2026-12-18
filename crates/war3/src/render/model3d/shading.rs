@@ -74,6 +74,7 @@ impl Model3dRenderer {
             },
             |i| self.bind_normals[i],
             &lights,
+            None,
         );
         self.last_light = lv;
         self.last_frame_lights = lights;
@@ -136,6 +137,7 @@ impl Model3dRenderer {
         pos: impl Fn(usize) -> [f32; 3],
         nrm: impl Fn(usize) -> [f32; 3],
         lights: &[EngineLight],
+        mut bounds: Option<&mut crate::render::clip_volume::Bounds>,
     ) -> Vec<[f32; 4]> {
         let selected = if self.shading_on {
             select_lights_e0304(lights, MODEL_ORIGIN, LIGHT_CAP_E0304)
@@ -146,6 +148,9 @@ impl Model3dRenderer {
         let mut light_vals = Vec::with_capacity(self.bind_pose.len());
         for (i, v) in self.bind_pose.iter().enumerate() {
             let p = pos(i);
+            if let Some(bounds) = bounds.as_deref_mut() {
+                bounds.include(p);
+            }
             let uv = self
                 .part_of_vertex
                 .get(i)

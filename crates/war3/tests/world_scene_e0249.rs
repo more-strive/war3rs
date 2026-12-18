@@ -431,21 +431,18 @@ fn gpu_read_frame(
     queue: &war3::render::wgpu::Queue,
     view: &war3::render::wgpu::TextureView,
     frame: war3::render::frame3d::RenderFrame<'_>,
+    clip: Option<&war3::render::model3d::Mat4>,
 ) -> (Vec<u8>, war3::render::frame3d::FrameOutcome) {
-    let (mut encoder, outcome) = f3d
-        .encode_frame(
-            device,
-            queue,
-            view,
-            frame,
-            war3::render::wgpu::Color {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 1.0,
-            },
-        )
-        .unwrap_or_else(|e| panic!("组合帧编码：{e}"));
+    let clear = war3::render::wgpu::Color::BLACK;
+    let (mut encoder, outcome) = if clip.is_some() {
+        let outcome = f3d
+            .render_windowed_world(device, queue, view, frame, clear, &[], clip)
+            .unwrap();
+        (device.create_command_encoder(&Default::default()), outcome)
+    } else {
+        f3d.encode_frame(device, queue, view, frame, clear)
+            .unwrap_or_else(|e| panic!("组合帧编码：{e}"))
+    };
     let padded = (GPU_W * 4).next_multiple_of(256);
     let readback = device.create_buffer(&war3::render::wgpu::BufferDescriptor {
         label: Some("world-scene-gpu-readback"),
@@ -593,6 +590,7 @@ fn gpu_world_models_frame_oracle() {
                 camera: None,
                 splats: None,
             },
+            None,
         )
     };
     let (a1, out_a) = run_a(&mut gpu);
@@ -624,6 +622,7 @@ fn gpu_world_models_frame_oracle() {
             camera: None,
             splats: None,
         },
+        None,
     );
     assert_eq!(out_b.world_model_instances, 0);
     assert_ne!(
@@ -657,11 +656,45 @@ fn gpu_world_models_frame_oracle() {
             camera: None,
             splats: None,
         },
+        None,
     );
     assert_ne!(
         hex(&common::sha256(&a1)),
         hex(&common::sha256(&c)),
         "实例平移差分非零（placement→MVP→像素）"
     );
+
+    // Same camera and animation sample, plus an instance well behind the
+    // camera. Culling must keep identical output with fewer submitted draws.
+    let mut candidates = gpu.draws[..subset_n].to_vec();
+    let mut behind = candidates[0];
+    behind.world[13] -= 100_000.0;
+    candidates.push(behind);
+    let (culled, cull_out) = gpu_read_frame(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: TerrainLayer::None,
+            model: ModelSlot::Absent,
+            world_models: Some(WorldModels {
+                renderers: &mut gpu.renderers,
+                draws: &candidates,
+                view_proj: probe_vp,
+                anim_ms: Some(0.0),
+                particles: None,
+            }),
+            model_anim_ms: None,
+            hud: &empty,
+            hud_textures: &empty_tex,
+            camera: None,
+            splats: None,
+        },
+        Some(&probe_vp),
+    );
+    assert_eq!(a1, culled);
+    assert!(cull_out.world_model_instances > 0);
+    assert!(cull_out.world_model_instances < candidates.len() as u32);
     drop(target);
 }

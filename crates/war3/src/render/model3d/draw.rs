@@ -286,18 +286,6 @@ impl Model3dRenderer {
             }
         }
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-        // GEOA 门掩码（E-0274 ③④：帧字节≠0 才画；与 [`Self::render`]
-        // 同一 [`crate::render::geoset_anim`] 单一源）。
-        let skip: Vec<bool> = (0..self.part_ranges.len())
-            .map(|i| {
-                !self.geoset_alpha.visible(
-                    i,
-                    self.active_sequence,
-                    self.anim_frame_ms,
-                    &self.anim_globals,
-                )
-            })
-            .collect();
         for (i, ((range, bind), &pipeline)) in self
             .part_ranges
             .iter()
@@ -305,7 +293,15 @@ impl Model3dRenderer {
             .zip(&self.part_pipelines)
             .enumerate()
         {
-            if phase.is_some_and(|p| self.part_phase(i) != p) || skip[i] {
+            // Sample the same GEOA gate only for parts emitted in this phase.
+            if phase.is_some_and(|p| self.part_phase(i) != p)
+                || !self.geoset_alpha.visible(
+                    i,
+                    self.active_sequence,
+                    self.anim_frame_ms,
+                    &self.anim_globals,
+                )
+            {
                 continue;
             }
             match instance {

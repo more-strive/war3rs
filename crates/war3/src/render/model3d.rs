@@ -127,6 +127,7 @@ pub struct Model3dRenderer {
     /// 刀10 动画面：骨架+绑定姿态网格快照（CPU 蒙皮逐帧重写顶点缓冲）。
     skeleton: Option<crate::render::anima::Skeleton>,
     bind_pose: Vec<[f32; 5]>,
+    bind_bounds: super::clip_volume::Bounds,
     /// 组链解析产物（E-0260 ②消费+E-0276 事实④组合升级：GNDX 直索引+
     /// 几何集带选通+调色板构建侧**组员全员表**；`node_of_vertex`=带下标
     /// 审计兼容面）。

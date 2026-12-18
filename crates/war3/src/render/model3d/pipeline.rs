@@ -909,6 +909,9 @@ impl Model3dRenderer {
             queue: queue.clone(),
             skeleton,
             bind_pose: mesh.vertices.clone(),
+            bind_bounds: super::super::clip_volume::Bounds::from_points(
+                mesh.vertices.iter().map(|v| [v[0], v[1], v[2]]),
+            ),
             vertex_nodes,
             format,
             part_colors,
