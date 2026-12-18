@@ -1,0 +1,71 @@
+# BATTLE-CARRYCHK2-EV 摘要（battle 台账 R530·零桥 capstone PE 直读·机械生成）
+# 定谳面：R529 沿留移交①「FUN_6f6608c0 新四 caller 宿主归属」（extent 区间包含核验）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== S1 FUN_6f6608c0 三直接站宿主归属（extent 区间包含核验·教训 152/155） ==
+站 0x6f6780d9 → 宿主 FUN_6f677ef0＝Unit_ReviveFinalize（e0308:226 既档业务名 join·flags=0x502 复活落定）
+  [0x6f677ef0,0x6f678146) 598B/191 条·站序：
+  0x6f6780c9: call 0x6f46f180
+  0x6f6780d0: call 0x6f633860
+  0x6f6780d5: push 0
+  0x6f6780d9: call 0x6f6608c0
+  0x6f6780de: and dword ptr [ebx + 0x5c], 0xfffffffb
+  0x6f6780e4: call 0x6f67ef60
+站 0x6f67ba7b → 宿主 FUN_6f67b5b0＝SetUnitOwner 核/owner 写原语（e0269:587 体级在档·站级补钉）
+  [0x6f67b5b0,0x6f67bac2) 1298B/417 条·站序：
+  0x6f67ba6d: call dword ptr [eax + 0x10]
+  0x6f67ba72: call 0x6f633980
+  0x6f67ba77: push 0
+  0x6f67ba7b: call 0x6f6608c0
+  0x6f67ba80: and dword ptr [ebx + 0x5c], 0xfffffffb
+  0x6f67ba86: call 0x6f88e130
+站 0x6f8a1cfb → 宿主 FUN_6f8a1cb0＝AI guard 域清旗/回收核（本刀新登记·FUN_6f893810 姊妹体）
+  [0x6f8a1cb0,0x6f8a1d75) 197B/72 条·全形站序：
+  0x6f8a1cb6: call 0x6f89e780
+  0x6f8a1cca: call 0x6f6698f0
+  0x6f8a1ce6: call 0x6f044150
+  0x6f8a1cf2: call 0x6f89ea30
+  0x6f8a1cfb: call 0x6f6608c0
+  0x6f8a1d00: and dword ptr [esi + 0x5c], 0xfffffffb
+  0x6f8a1d06: call 0x6f88e130
+  0x6f8a1d23: test dword ptr [ebx + 0x2d0], 0x100
+  0x6f8a1d31: call 0x6f89b3c0
+三站实参全＝push 0（清旗支）·站后皆随 and dword ptr [reg+0x5c],0xfffffffb（清 flags_5c bit2）
+＝回收/重挂前置清旗序列家族 {FUN_6f6608c0(unit,0)→[unit+0x5c]&=~4→(FUN_6f88e130/FUN_6f67ef60)}
+第四站 0x6f65c562 宿主＝转发桩 0x6f65c560（见 S2）
+
+== S2 转发桩 0x6f65c560（站 0x6f65c562 宿主·死码候选三通道） ==
+桩 [0x6f65c560,0x6f65c568) 8B/3 条：6a 00（push 0）·e8 59 43 00 00（→0x6f6608c0）·c3（ret）·cc 环绕
+ecx 透传＝thiscall 清旗包装桩（(unit)→FUN_6f6608c0(unit,0)）
+E8/E9 恰 0＋全节 dword 扫描（.text/.rdata/.data/_RDATA/.rsrc）恰 0＝静态零引用死码候选（负结论带界登记）
+
+== S3 宿主 caller 普查与上下游 ==
+FUN_6f677ef0：E8 恰 7 {0x6f3dadde,0x6f3e4bca,0x6f3f083a,0x6f4ab8c3,0x6f4c919f,0x6f4f1210,0x6f6784aa}/E9 恰 0
+  0x6f6784aa ∈ FUN_6f678380＝ReviveHero 内部（e0308:50 既档链 join）；余六站＝0x6f3d-f/0x6f4a-f 能力效果带（复活类）
+FUN_6f67b5b0：E8 恰 7 {0x6f1f789a,0x6f49ae3a,0x6f49fb58,0x6f4ad601,0x6f526878,0x6f57e099,0x6f677f10}/E9 恰 0
+  0x6f1f789a ∈ SetUnitOwner 0x6f1f7870（e0269:379 既档 join）；0x6f677f10 ∈ FUN_6f677ef0＝ReviveFinalize 内调 owner 核
+FUN_6f8a1cb0：E8 恰 3 {0x6f5f2f7e,0x6f5f2f8d,0x6f89edc8}/E9 恰 0
+  0x6f5f2f7e/8d ∈ FUN_6f5f2f40 [0x6f5f2f40,0x6f5f2f94) 84B/32 条（同函数双站·0x6f5f 单位带 wrapper·push edi 序言）
+  0x6f89edc8 ∈ FUN_6f89ec60 [0x6f89ec60,0x6f89edd6) 374B/130 条（0x6f89 AI guard 带·extent 区间包含核验通过）
+  FUN_6f89ec60＝三 ret 形（0x6f89eda6/0x6f89edc2 早退·0x6f89edd3 真尾·c2 04 00·早退块越块无缝续体＝教训 136 形态）:
+  0x6f89edc1: pop ebp
+  0x6f89edc2: ret 4
+  0x6f89edc5: push edi
+  0x6f89edc6: mov ecx, ebx
+  0x6f89edc8: call 0x6f8a1cb0
+
+== S4 姊妹原语身份 join ==
+FUN_6f633860：[0x6f633860,0x6f6338da) 122B/38 条 SEH 体（头钉 push -1/push 0x6f924298）＝0x6f63 CUnit 域原语
+  既档 join＝e0336:124 复生体 FUN_6f6a6050 callee·e0310 姊妹族 {6f6338e0/6f633980}；体级沿留
+FUN_6f633980：SEH 头（push ebp…）＝e0310:615/694 Q3 表「刷新视野与脱选」既档 join·SetUnitOwner 站前原语
+FUN_6f6698f0＝E-0278 §Q6 既档单位侧实体 getter·FUN_6f89ea30＝既档 guard 注册·FUN_6f88e130＝既档 guard 刷新
+
+== 定谳 ==
+① R529 沿留①闭合：四站宿主归属定谳＝0x6f6780d9→FUN_6f677ef0（Unit_ReviveFinalize·复活落定·e0308 既档 join）／0x6f67ba7b→FUN_6f67b5b0（SetUnitOwner 核·e0269 既档 join）／0x6f8a1cfb→FUN_6f8a1cb0（AI guard 清旗/回收核·新登记）／0x6f65c562→桩 0x6f65c560（8B thiscall 清旗包装桩·死码候选）——extent 区间包含核验全通过
+② 三直接站实参全＝push 0 清旗支·站后统一 and [unit+0x5c],~0x4（清 flags_5c bit2）＝回收/重挂前置清旗序列家族
+③ 桩 0x6f65c560＝8B thiscall 清旗包装桩·三通道零引用＝死码候选（R529 caller 普查 6 站的第六站宿主闭合）
+④ FUN_6f8a1cb0 新登记＝FUN_6f893810 姊妹体（FUN_6f89e780 门→FUN_6f6698f0 单位侧实体→双句柄对 {+0x3c,+0x40}/{+0x30,+0x34} FUN_6f044150 解析→FUN_6f89ea30 注册→FUN_6f6608c0(unit,0)→[unit+0x5c]&=~4→FUN_6f88e130）·caller 三站宿主=FUN_6f5f2f40/FUN_6f89ec60
+⑤ 业务语义 join：复活落定（ReviveHero 链·e0308）/所有权变更（SetUnitOwner·e0269）/AI guard 回收三域都走同一清旗序列——订单记录链旗 bit1 的清写方域谱＝单位生命周期转移面（复活/换主/守卫回收）
+
+== 自检 ==
+SELF-CHECK 63/63 PASS
