@@ -49,3 +49,13 @@
 - 调度基点 HEAD=a9993ce5（fetch 后 origin/main 同值·零前移）；台账末节现读 R469＝取 R470 零撞号。
 - 本窗＝新窗接续 R469 沿留（前窗世系 MENU-BTNKEY-EV→MENU-BTNCOL-EV→MENU-BTNCLICK2-EV 两棒满已收班退休·非死窗接替·无在途稿）。
 - 共享档增量全部自落位前一刻 HEAD blob 构造（BLOBFILE·显式 --base·提交前重 fetch）；他窗在途件（用户手开窗 render/battle 行为码面 M 件＋各未跟踪探针件）零触碰零卷入。
+
+## 对账注记（2026-12-18 第二道同文案续跑令消化·零行为收班）
+
+收调度同文案续跑令（称「任务面未见落库提交」）＝假阳性重发形态（追加⑫配方·令引基点快照陈旧）。机械核符三件全过：
+
+1. `git merge-base --is-ancestor`＝fdd7bf53（主刀·台账 R470）与 a44dfb2d（本记录验证行订正）均为 origin/main 祖先。
+2. 台账真身（origin/main blob）末节现读＝**R470（2026-12-18 MENU-COCFIRE-EV＝R469 沿留①②③…）**＝「末节轮号≥基点即停发」判据成立。
+3. 令引面（R469 沿留①②③）消费笔＝fdd7bf53（origin/main blob e0246.md 批 h 节在档·tr-glue 前沿 R470＋可写刀「dialog::confirm 确认/取消键名勘正〔未消费〕」挂载在档）。
+
+盘面本窗七件（任务记录/探针/摘要/e0246/EVIDENCE/tr-glue/菜单台账）与 origin/main blob 逐件 `same`＝零行为收班勿重做勿再提交主刀。本窗世系＝调度基点 a9993ce5→fdd7bf53→a44dfb2d；班中他窗推进照常（HEAD 现读 94ef6ff4·非本窗面零触碰）。沿留面 R471 起按台账 R470 节移交行出窗。
