@@ -1,0 +1,298 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 面①锚＝跳表 33 项全解＋33 臂 E9 靶主表（e0260 dump switch case 全集 identity join） ==
+[PASS] S1 跳表 @0x6f351bec 33 项全值恒等（id 0..0x20·R486 join 复钉）
+[PASS] S1 跳表＝33 臂起点集双射（臂块 [0x6f3519ef,0x6f351b18) stride 9B）
+[PASS] S1 33 臂逐臂字节形+E9 靶全解＝id→臂宿主主表（33 靶全唯一·e0260 dump switch case 全集对拍）
+[PASS] S1 id0→0x6f351690（R486 S2 join 复钉）
+[PASS] S1 id28(0x1c)→0x6f351c70 P3 处理块（R486 S2 extent join）
+[PASS] S1 id30(0x1e)→0x6f351980（本刀新判读面）
+[PASS] S1 全 .text E9→0x6f351690 恰 1 站 0x6f351a4d＝id0 臂（R486 join 复钉）
+[PASS] S1 全 .text E9→0x6f351980 恰 1 站 0x6f351a05＝id30 臂（独立进入通道）
+[PASS] S1 全 .text E8→0x6f351980 恰 0＝零直调进入（纯臂 E9 面）
+
+== S1b FUN_6f351690 真体界勘正候选＋id0x1e 处理桩 own-body（R485/R486 0x32A/243 合并读数勘正） ==
+[PASS] S1b FUN_6f351690 真体 [0x6f351690,0x6f351974) SEQ 215 条全元组对拍
+[PASS] S1b FUN_6f351690 真体字节 sha256 整流锚恒等（0x2E4/215 条·勘正 R485/R486 0x32A/243 合并形）
+[PASS] S1b 真尾垫 12cc [0x6f351974,0x6f351980)（0x32A=0x2E4+12+0x3A 合并分解恒等）
+[PASS] S1b 主块零 jcc 目标进 [0x6f351974,0x6f3519ba)（桩非主块续体判据①）
+[PASS] S1b 桩进入通道＝id30 臂 E9 恰 1＋E8 恰 0（独立体判据②·主块分支零进入）
+[PASS] S1b id0x1e 处理桩 [0x6f351980,0x6f3519ba) SEQ 16 条全元组对拍
+[PASS] S1b 桩字节 sha256 整流锚恒等（0x3A/16 条·序言-less xor eax,eax 直落）
+[PASS] S1b 桩尾 ret 4@0x6f3519b7＋垫 6cc→0x6f3519c0 分发体
+[PASS] S1b 批 t⑤ [ecx+0x180]/[ecx+0x400] 三站 0x6f351982/98a/99c∈桩（归属精化＝CGameUI 域不变·宿主＝id30 桩）
+[PASS] S1b FUN_6f351690 真体 E8 census 恒等（批 v S2b 26 站族 join 复钉）
+[PASS] S1b call 0x6f392060 站 0x6f3518d1（e0333 ⑦ join 复钉）
+[PASS] S1b call 0x6f1c3330 恰 4 站 {0x6f351806/8ac/90b/928}（e0256 join 复钉）
+
+== S2 面①＝跳表 id 1..0x20 余臂宿主 30 体 own-body 全转录 ==
+[PASS] S2 id1 0x6f3515c0 own-body extent [0x6f3515c0,0x6f351689) 0xC9/67 条 SEQ 全元组对拍
+[PASS] S2 id1 0x6f3515c0 体字节 sha256 整流锚恒等
+[PASS] S2 id1 ret 站表恒等（1 站）
+[PASS] S2 id1 E8 census 恒等（10 站）
+[PASS] S2 id1 尾垫 7cc
+[PASS] S2 id1 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id1 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id1 join：e0335 聊天 handler join：E8 含 0x6f1c3330（CGameState 槽取值器·e0256 同族）
+[PASS] S2 id1 join op + 0x15]：e0335 聊天 join：事件载荷 [+0x15]=槽/[+0x18]=串载荷读站在体
+[PASS] S2 id1 join op + 0x18]：e0335 聊天 join：事件载荷 [+0x15]=槽/[+0x18]=串载荷读站在体
+[PASS] S2 id2 0x6f3514d0 own-body extent [0x6f3514d0,0x6f35159a) 0xCA/61 条 SEQ 全元组对拍
+[PASS] S2 id2 0x6f3514d0 体字节 sha256 整流锚恒等
+[PASS] S2 id2 ret 站表恒等（1 站）
+[PASS] S2 id2 E8 census 恒等（4 站）
+[PASS] S2 id2 尾垫 0cc
+[PASS] S2 id2 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id2 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id3 0x6f353180 own-body extent [0x6f353180,0x6f3531a1) 0x21/13 条 SEQ 全元组对拍
+[PASS] S2 id3 0x6f353180 体字节 sha256 整流锚恒等
+[PASS] S2 id3 ret 站表恒等（1 站）
+[PASS] S2 id3 E8 census 恒等（1 站）
+[PASS] S2 id3 尾垫 15cc
+[PASS] S2 id3 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id3 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id3 join：e0333g callers=6 join：站 0x6f353193→0x6f354240（玩家设置带共调体·机读靶）
+[PASS] S2 id4 0x6f353530 own-body extent [0x6f353530,0x6f353551) 0x21/13 条 SEQ 全元组对拍
+[PASS] S2 id4 0x6f353530 体字节 sha256 整流锚恒等
+[PASS] S2 id4 ret 站表恒等（1 站）
+[PASS] S2 id4 E8 census 恒等（1 站）
+[PASS] S2 id4 尾垫 15cc
+[PASS] S2 id4 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id4 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id4 join：e0333g callers=6 join：站 0x6f353543→0x6f354240（e0333g 记宿主 0x6f353510＝归属勘正候选·机读宿主=本体 id4）
+[PASS] S2 id5 0x6f353330 own-body extent [0x6f353330,0x6f35336c) 0x3C/23 条 SEQ 全元组对拍
+[PASS] S2 id5 0x6f353330 体字节 sha256 整流锚恒等
+[PASS] S2 id5 ret 站表恒等（1 站）
+[PASS] S2 id5 E8 census 恒等（2 站）
+[PASS] S2 id5 尾垫 4cc
+[PASS] S2 id5 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id5 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id5 join：e0333g callers=6 join：站 0x6f35335c→0x6f354240（e0333g 记宿主 0x6f353310＝归属勘正候选·机读宿主=本体 id5）
+[PASS] S2 id6 0x6f353370 own-body extent [0x6f353370,0x6f353450) 0xE0/66 条 SEQ 全元组对拍
+[PASS] S2 id6 0x6f353370 体字节 sha256 整流锚恒等
+[PASS] S2 id6 ret 站表恒等（1 站）
+[PASS] S2 id6 E8 census 恒等（6 站）
+[PASS] S2 id6 尾垫 0cc
+[PASS] S2 id6 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id6 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id7 0x6f351f50 own-body extent [0x6f351f50,0x6f351fad) 0x5D/33 条 SEQ 全元组对拍
+[PASS] S2 id7 0x6f351f50 体字节 sha256 整流锚恒等
+[PASS] S2 id7 ret 站表恒等（1 站）
+[PASS] S2 id7 E8 census 恒等（3 站）
+[PASS] S2 id7 尾垫 3cc
+[PASS] S2 id7 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id7 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id8 0x6f352000 own-body extent [0x6f352000,0x6f352043) 0x43/22 条 SEQ 全元组对拍
+[PASS] S2 id8 0x6f352000 体字节 sha256 整流锚恒等
+[PASS] S2 id8 ret 站表恒等（1 站）
+[PASS] S2 id8 E8 census 恒等（3 站）
+[PASS] S2 id8 尾垫 13cc
+[PASS] S2 id8 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id8 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id9 0x6f351fb0 own-body extent [0x6f351fb0,0x6f351ff3) 0x43/22 条 SEQ 全元组对拍
+[PASS] S2 id9 0x6f351fb0 体字节 sha256 整流锚恒等
+[PASS] S2 id9 ret 站表恒等（1 站）
+[PASS] S2 id9 E8 census 恒等（3 站）
+[PASS] S2 id9 尾垫 13cc
+[PASS] S2 id9 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id9 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id10 0x6f3535c0 own-body extent [0x6f3535c0,0x6f353611) 0x51/31 条 SEQ 全元组对拍
+[PASS] S2 id10 0x6f3535c0 体字节 sha256 整流锚恒等
+[PASS] S2 id10 ret 站表恒等（1 站）
+[PASS] S2 id10 E8 census 恒等（4 站）
+[PASS] S2 id10 尾垫 15cc
+[PASS] S2 id10 进入通道 E8 census 恒等（1 直调）
+[PASS] S2 id10 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id10 join：e0231 速度增减观察者 join（加速支）：读 e420→写 f910→55620 门→3bae40 通知
+[PASS] S2 id11 0x6f353560 own-body extent [0x6f353560,0x6f3535b1) 0x51/31 条 SEQ 全元组对拍
+[PASS] S2 id11 0x6f353560 体字节 sha256 整流锚恒等
+[PASS] S2 id11 ret 站表恒等（1 站）
+[PASS] S2 id11 E8 census 恒等（4 站）
+[PASS] S2 id11 尾垫 15cc
+[PASS] S2 id11 进入通道 E8 census 恒等（1 直调）
+[PASS] S2 id11 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id11 join：e0231 速度增减观察者 join（减速支）：同族四站
+[PASS] S2 id12 0x6f3531b0 own-body extent [0x6f3531b0,0x6f35321d) 0x6D/41 条 SEQ 全元组对拍
+[PASS] S2 id12 0x6f3531b0 体字节 sha256 整流锚恒等
+[PASS] S2 id12 ret 站表恒等（1 站）
+[PASS] S2 id12 E8 census 恒等（7 站）
+[PASS] S2 id12 尾垫 3cc
+[PASS] S2 id12 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id12 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id12 join：e0333g callers=6 join：站 0x6f3531e1→0x6f354240
+[PASS] S2 id13 0x6f352050 own-body extent [0x6f352050,0x6f3520e6) 0x96/55 条 SEQ 全元组对拍
+[PASS] S2 id13 0x6f352050 体字节 sha256 整流锚恒等
+[PASS] S2 id13 ret 站表恒等（1 站）
+[PASS] S2 id13 E8 census 恒等（6 站）
+[PASS] S2 id13 尾垫 10cc
+[PASS] S2 id13 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id13 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id14 0x6f351f40 own-body extent [0x6f351f40,0x6f351f4f) 0xF/4 条 SEQ 全元组对拍
+[PASS] S2 id14 0x6f351f40 体字节 sha256 整流锚恒等
+[PASS] S2 id14 ret 站表恒等（1 站）
+[PASS] S2 id14 E8 census 恒等（1 站）
+[PASS] S2 id14 尾垫 1cc
+[PASS] S2 id14 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id14 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id15 0x6f353220 own-body extent [0x6f353220,0x6f353275) 0x55/33 条 SEQ 全元组对拍
+[PASS] S2 id15 0x6f353220 体字节 sha256 整流锚恒等
+[PASS] S2 id15 ret 站表恒等（1 站）
+[PASS] S2 id15 E8 census 恒等（4 站）
+[PASS] S2 id15 尾垫 11cc
+[PASS] S2 id15 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id15 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id16 0x6f3532c0 own-body extent [0x6f3532c0,0x6f3532ff) 0x3F/16 条 SEQ 全元组对拍
+[PASS] S2 id16 0x6f3532c0 体字节 sha256 整流锚恒等
+[PASS] S2 id16 ret 站表恒等（1 站）
+[PASS] S2 id16 E8 census 恒等（2 站）
+[PASS] S2 id16 尾垫 1cc
+[PASS] S2 id16 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id16 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id16 join：e0340 island3 join：释放 FUN_6f057790＋分配 FUN_6f057d50（全配对体·机读精化）
+[PASS] S2 id16 join op 0x40800000：e0340 ⑥ join：4.0f 立即（mov [esp] 形）＋island3 回调指针 mov ecx,0x6f358090 恰 1＋[+0x248] 槽站
+[PASS] S2 id16 join op 0x6f358090：e0340 ⑥ join：4.0f 立即（mov [esp] 形）＋island3 回调指针 mov ecx,0x6f358090 恰 1＋[+0x248] 槽站
+[PASS] S2 id16 join op + 0x248]：e0340 ⑥ join：4.0f 立即（mov [esp] 形）＋island3 回调指针 mov ecx,0x6f358090 恰 1＋[+0x248] 槽站
+[PASS] S2 id17 0x6f353300 own-body extent [0x6f353300,0x6f353308) 0x8/2 条 SEQ 全元组对拍
+[PASS] S2 id17 0x6f353300 体字节 sha256 整流锚恒等
+[PASS] S2 id17 ret 站表恒等（1 站）
+[PASS] S2 id17 E8 census 恒等（0 站）
+[PASS] S2 id17 尾垫 8cc
+[PASS] S2 id17 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id17 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id18 0x6f353280 own-body extent [0x6f353280,0x6f3532b7) 0x37/16 条 SEQ 全元组对拍
+[PASS] S2 id18 0x6f353280 体字节 sha256 整流锚恒等
+[PASS] S2 id18 ret 站表恒等（2 站）
+[PASS] S2 id18 E8 census 恒等（2 站）
+[PASS] S2 id18 尾垫 9cc
+[PASS] S2 id18 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id18 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id18 join：e0340 join 精化＝释放半边体：0x6f057790 释放支＋0x6f34e720 退场支（无 0x6f057d50 分配·与 id16 全配对分形）
+[PASS] S2 id18 join op + 0x248]：e0340 join：[+0x248] 槽站在体
+[PASS] S2 id19 0x6f353320 own-body extent [0x6f353320,0x6f35332f) 0xF/4 条 SEQ 全元组对拍
+[PASS] S2 id19 0x6f353320 体字节 sha256 整流锚恒等
+[PASS] S2 id19 ret 站表恒等（1 站）
+[PASS] S2 id19 E8 census 恒等（1 站）
+[PASS] S2 id19 尾垫 1cc
+[PASS] S2 id19 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id19 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id20 0x6f353310 own-body extent [0x6f353310,0x6f35331f) 0xF/4 条 SEQ 全元组对拍
+[PASS] S2 id20 0x6f353310 体字节 sha256 整流锚恒等
+[PASS] S2 id20 ret 站表恒等（1 站）
+[PASS] S2 id20 E8 census 恒等（1 站）
+[PASS] S2 id20 尾垫 1cc
+[PASS] S2 id20 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id20 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id20 join：e0340 退场路 join：FUN_6f34e720（id18 退场支同 callee 族）
+[PASS] S2 id21 0x6f353040 own-body extent [0x6f353040,0x6f353088) 0x48/25 条 SEQ 全元组对拍
+[PASS] S2 id21 0x6f353040 体字节 sha256 整流锚恒等
+[PASS] S2 id21 ret 站表恒等（2 站）
+[PASS] S2 id21 E8 census 恒等（3 站）
+[PASS] S2 id21 尾垫 8cc
+[PASS] S2 id21 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id21 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id22 0x6f353090 own-body extent [0x6f353090,0x6f3530e7) 0x57/29 条 SEQ 全元组对拍
+[PASS] S2 id22 0x6f353090 体字节 sha256 整流锚恒等
+[PASS] S2 id22 ret 站表恒等（2 站）
+[PASS] S2 id22 E8 census 恒等（4 站）
+[PASS] S2 id22 尾垫 9cc
+[PASS] S2 id22 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id22 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id23 0x6f352d30 own-body extent [0x6f352d30,0x6f352d6d) 0x3D/23 条 SEQ 全元组对拍
+[PASS] S2 id23 0x6f352d30 体字节 sha256 整流锚恒等
+[PASS] S2 id23 ret 站表恒等（2 站）
+[PASS] S2 id23 E8 census 恒等（3 站）
+[PASS] S2 id23 尾垫 3cc
+[PASS] S2 id23 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id23 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id24 0x6f352fe0 own-body extent [0x6f352fe0,0x6f353037) 0x57/29 条 SEQ 全元组对拍
+[PASS] S2 id24 0x6f352fe0 体字节 sha256 整流锚恒等
+[PASS] S2 id24 ret 站表恒等（2 站）
+[PASS] S2 id24 E8 census 恒等（4 站）
+[PASS] S2 id24 尾垫 9cc
+[PASS] S2 id24 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id24 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id25 0x6f352dc0 own-body extent [0x6f352dc0,0x6f352f9a) 0x1DA/133 条 SEQ 全元组对拍
+[PASS] S2 id25 0x6f352dc0 体字节 sha256 整流锚恒等
+[PASS] S2 id25 ret 站表恒等（1 站）
+[PASS] S2 id25 E8 census 恒等（13 站）
+[PASS] S2 id25 尾垫 6cc
+[PASS] S2 id25 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id25 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id26 0x6f352fa0 own-body extent [0x6f352fa0,0x6f352fe0) 0x40/20 条 SEQ 全元组对拍
+[PASS] S2 id26 0x6f352fa0 体字节 sha256 整流锚恒等
+[PASS] S2 id26 ret 站表恒等（1 站）
+[PASS] S2 id26 E8 census 恒等（2 站）
+[PASS] S2 id26 尾垫 0cc
+[PASS] S2 id26 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id26 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id27 0x6f351ec0 own-body extent [0x6f351ec0,0x6f351efb) 0x3B/22 条 SEQ 全元组对拍
+[PASS] S2 id27 0x6f351ec0 体字节 sha256 整流锚恒等
+[PASS] S2 id27 ret 站表恒等（2 站）
+[PASS] S2 id27 E8 census 恒等（3 站）
+[PASS] S2 id27 尾垫 5cc
+[PASS] S2 id27 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id27 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id29 0x6f353490 own-body extent [0x6f353490,0x6f353501) 0x71/27 条 SEQ 全元组对拍
+[PASS] S2 id29 0x6f353490 体字节 sha256 整流锚恒等
+[PASS] S2 id29 ret 站表恒等（2 站）
+[PASS] S2 id29 E8 census 恒等（1 站）
+[PASS] S2 id29 尾垫 15cc
+[PASS] S2 id29 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id29 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id31 0x6f351290 own-body extent [0x6f351290,0x6f3512cf) 0x3F/23 条 SEQ 全元组对拍
+[PASS] S2 id31 0x6f351290 体字节 sha256 整流锚恒等
+[PASS] S2 id31 ret 站表恒等（2 站）
+[PASS] S2 id31 E8 census 恒等（2 站）
+[PASS] S2 id31 尾垫 1cc
+[PASS] S2 id31 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id31 进入通道 E9 census 恒等（1 臂/尾跳）
+[PASS] S2 id31 join：机读站：0x6f350bb0@0x6f3512ac＋0x6f34da80@0x6f3512c0（e0210d18 体起归属勘正候选注记＝站在本体机读）
+[PASS] S2 id32 0x6f353450 own-body extent [0x6f353450,0x6f35348f) 0x3F/23 条 SEQ 全元组对拍
+[PASS] S2 id32 0x6f353450 体字节 sha256 整流锚恒等
+[PASS] S2 id32 ret 站表恒等（2 站）
+[PASS] S2 id32 E8 census 恒等（2 站）
+[PASS] S2 id32 尾垫 1cc
+[PASS] S2 id32 进入通道 E8 census 恒等（0 直调）
+[PASS] S2 id32 进入通道 E9 census 恒等（1 臂/尾跳）
+
+== S3 面②＝0x10064/0x10065 特支与 >0x10065 域臂宿主四体 own-body 余力 ==
+[PASS] S3 特支0x40040065 0x6f351d50 own-body extent [0x6f351d50,0x6f351ebf) 0x16F/113 条 SEQ 全元组对拍
+[PASS] S3 特支0x40040065 体字节 sha256 整流锚恒等
+[PASS] S3 特支0x40040065 ret 站表恒等（2 站）
+[PASS] S3 特支0x40040065 E8 census 恒等（17 站）
+[PASS] S3 特支0x40040065 尾垫 1cc
+[PASS] S3 id=0x40040065 join：e0213 编排中枢 join：双发送核 0x6f3496b0＋暂停支 0x6f27ed20/0x6f27df60＋恢复链 0x6f3011a0＋旗标读取体 0x6f30e3c0＋异或翻转体 0x6f30eb20（+0x22bc 域机）
+[PASS] S3 id=0x40040065 join op + 0x25c]：e0213 join：命令 [+0x10]／CGameUI 门 [+0x25c]/[+0x260] 读站在体
+[PASS] S3 id=0x40040065 join op + 0x260]：e0213 join：命令 [+0x10]／CGameUI 门 [+0x25c]/[+0x260] 读站在体
+[PASS] S3 id=0x40040065 join op + 0x10]：e0213 join：命令 [+0x10]／CGameUI 门 [+0x25c]/[+0x260] 读站在体
+[PASS] S3 特支0x40060064 0x6f3520f0 own-body extent [0x6f3520f0,0x6f35274d) 0x65D/462 条 SEQ 全元组对拍
+[PASS] S3 特支0x40060064 体字节 sha256 整流锚恒等
+[PASS] S3 特支0x40060064 ret 站表恒等（18 站）
+[PASS] S3 特支0x40060064 E8 census 恒等（53 站）
+[PASS] S3 特支0x40060064 尾垫 0cc
+[PASS] S3 域臂0x40060066 0x6f352790 own-body extent [0x6f352790,0x6f3527fd) 0x6D/43 条 SEQ 全元组对拍
+[PASS] S3 域臂0x40060066 体字节 sha256 整流锚恒等
+[PASS] S3 域臂0x40060066 ret 站表恒等（2 站）
+[PASS] S3 域臂0x40060066 E8 census 恒等（2 站）
+[PASS] S3 域臂0x40060066 尾垫 3cc
+[PASS] S3 域臂0x40060067 0x6f3512d0 own-body extent [0x6f3512d0,0x6f35147d) 0x1AD/123 条 SEQ 全元组对拍
+[PASS] S3 域臂0x40060067 体字节 sha256 整流锚恒等
+[PASS] S3 域臂0x40060067 ret 站表恒等（4 站）
+[PASS] S3 域臂0x40060067 E8 census 恒等（14 站）
+[PASS] S3 域臂0x40060067 尾垫 0cc
+[PASS] S3 id=0x40060067 join：e0231 join：FUN_6f3512d0 调读取体 FUN_6f30e420
+[PASS] S3 id=0x40060067 join：e0210d18 sendband join：四站→{0x6f3490f0/9260/93d0/9540}（站∈本体机读·体起归属勘正候选）
+
+== S4 面③＝FUN_6f33b050 own-body 逐句（R486 S1b extent join 复钉） ==
+[PASS] S4 FUN_6f33b050 [0x6f33b050,0x6f33b11a) SEQ 71 条全元组对拍
+[PASS] S4 FUN_6f33b050 体字节 sha256 整流锚恒等（0xCA/71·R486 S1b extent join 复钉）
+[PASS] S4 尾垫 6cc [0x6f33b11a,0x6f33b120)
+[PASS] S4 E8 census 恒等（4 站）
+[PASS] S4 join：E8 站 0x6f33b07f→0x6f32de80 环境音源销旧序列（R486 S1b join 复钉）
+[PASS] S4 E9 站表恒等（2 站）
+[PASS] S4 ret 站表恒等
+
+== S5 批 w 汇总＝定谳与沿留 ==
+定谳＝①CGameUI vt[3] 分发体跳表 33 臂全解＝33 靶全唯一；id0→0x6f351690/id28→0x6f351c70（R486 已闭）；id30→0x6f351980＝**FUN_6f351690 真体界勘正候选**（R485/R486『0x32A/243』＝0x2E4 真体+12cc 垫+0x3A 桩合并读数；主块零 jcc 进桩区＋桩 E9 恰 1/E8 恰 0 进入＝独立体判据双闭合；批 t⑤ [ecx+0x180]/[ecx+0x400] 三站归属精化至桩·CGameUI 域归属不变）；余 30 臂宿主 own-body 全转录闭合（join：e0335 聊天 handler/e0333g 玩家设置带 3 站/e0231 速度支双体/e0340 定时器句柄配对双体）。③FUN_6f33b050 0xCA/71 条 SEQ 逐句闭合（R486 S1b 站 0x6f33b07f→0x6f32de80 join 复钉）。②特支/域臂四体 own-body 闭合（e0213 编排中枢五 callees join＋e0231 读取体 join＋e0210d18 sendband 四站 join＝体起归属勘正候选）。
+沿留移交（R488 起·按需域窗）＝①30+4 体 census 新见 callee own-body 族（查库后按需）②e0335 沿留：热键字符→触发码换算体未闭（0x6f3520f0 语义已逐句既档）③id30 桩业务语义名（[ecx+0x180] 电影场景门＝批 t⑤ 消费面域窗）④R480①②/R477①②/R478①③④⑦/R485⑥⑦ 承原样。
+
+summary sha256: ea758430f2187905f57b1801601ed14075da32564743609ae7d2760d984602a2
