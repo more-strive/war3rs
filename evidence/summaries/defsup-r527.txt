@@ -1,0 +1,258 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 FUN_6f696560 own-body 全转录＝查/建容器桶查找体 ==
+[PASS] FUN_6f696560〔0x6f696560,0x6f6965b5) 85B/41 条＝SEQ 四元组全谱恒等 41/41 条
+  SEQ 6f696560  55               push ebp
+  SEQ 6f696561  8bec             mov ebp, esp
+  SEQ 6f696563  56               push esi
+  SEQ 6f696564  8bf1             mov esi, ecx
+  SEQ 6f696566  8b4624           mov eax, dword ptr [esi + 0x24]
+  SEQ 6f696569  83f8ff           cmp eax, -1
+  SEQ 6f69656c  7507             jne 0x6f696575
+  SEQ 6f69656e  33c0             xor eax, eax
+  SEQ 6f696570  5e               pop esi
+  SEQ 6f696571  5d               pop ebp
+  SEQ 6f696572  c20800           ret 8
+  SEQ 6f696575  8b5508           mov edx, dword ptr [ebp + 8]
+  SEQ 6f696578  23c2             and eax, edx
+  SEQ 6f69657a  57               push edi
+  SEQ 6f69657b  8d0c40           lea ecx, [eax + eax*2]
+  SEQ 6f69657e  8b461c           mov eax, dword ptr [esi + 0x1c]
+  SEQ 6f696581  8d3c88           lea edi, [eax + ecx*4]
+  SEQ 6f696584  8b4f08           mov ecx, dword ptr [edi + 8]
+  SEQ 6f696587  85c9             test ecx, ecx
+  SEQ 6f696589  7e1a             jle 0x6f6965a5
+  SEQ 6f69658b  8b750c           mov esi, dword ptr [ebp + 0xc]
+  SEQ 6f69658e  8bff             mov edi, edi
+  SEQ 6f696590  3911             cmp dword ptr [ecx], edx
+  SEQ 6f696592  7507             jne 0x6f69659b
+  SEQ 6f696594  8b4114           mov eax, dword ptr [ecx + 0x14]
+  SEQ 6f696597  3b06             cmp eax, dword ptr [esi]
+  SEQ 6f696599  7412             je 0x6f6965ad
+  SEQ 6f69659b  8b07             mov eax, dword ptr [edi]
+  SEQ 6f69659d  8b4c0804         mov ecx, dword ptr [eax + ecx + 4]
+  SEQ 6f6965a1  85c9             test ecx, ecx
+  SEQ 6f6965a3  7feb             jg 0x6f696590
+  SEQ 6f6965a5  5f               pop edi
+  SEQ 6f6965a6  33c0             xor eax, eax
+  SEQ 6f6965a8  5e               pop esi
+  SEQ 6f6965a9  5d               pop ebp
+  SEQ 6f6965aa  c20800           ret 8
+  SEQ 6f6965ad  5f               pop edi
+  SEQ 6f6965ae  8bc1             mov eax, ecx
+  SEQ 6f6965b0  5e               pop esi
+  SEQ 6f6965b1  5d               pop ebp
+  SEQ 6f6965b2  c20800           ret 8
+[PASS] 尾垫 cc×11（0x6f6965b5..bf·首 ret 假界第三形态→真界 0x6f6965b5） @0x6f6965b5
+[PASS] 邻体 0x6f6965c0 SEH 序言（extent 真界互证） @0x6f6965c0
+[PASS] FUN_6f696560 caller 谱恰 1 站 0x6f68ee0b（FUN_6f68edf0 私有查·实 ['0x6f68ee0b']）
+[PASS] [0x6fbecd28]=0x0 复验（.data 惰建容器槽·EV13 既钉）
+== S2 0x6f68ee20 own-body 全转录＝查表布尔查询体（EV13 壳→31 条全谱·读法精化两笔） ==
+[PASS] 0x6f68ee20〔0x6f68ee20,0x6f68ee68) 72B/31 条＝SEQ 四元组全谱恒等 31/31 条
+  SEQ 6f68ee20  55               push ebp
+  SEQ 6f68ee21  8bec             mov ebp, esp
+  SEQ 6f68ee23  51               push ecx
+  SEQ 6f68ee24  56               push esi
+  SEQ 6f68ee25  8bf2             mov esi, edx
+  SEQ 6f68ee27  e834039cff       call 0x6f04f160
+  SEQ 6f68ee2c  33d2             xor edx, edx
+  SEQ 6f68ee2e  8bc8             mov ecx, eax
+  SEQ 6f68ee30  e8bbffffff       call 0x6f68edf0
+  SEQ 6f68ee35  85c0             test eax, eax
+  SEQ 6f68ee37  7509             jne 0x6f68ee42
+  SEQ 6f68ee39  33c0             xor eax, eax
+  SEQ 6f68ee3b  5e               pop esi
+  SEQ 6f68ee3c  8be5             mov esp, ebp
+  SEQ 6f68ee3e  5d               pop ebp
+  SEQ 6f68ee3f  c20400           ret 4
+  SEQ 6f68ee42  83782c00         cmp dword ptr [eax + 0x2c], 0
+  SEQ 6f68ee46  74f1             je 0x6f68ee39
+  SEQ 6f68ee48  56               push esi
+  SEQ 6f68ee49  8d4dfc           lea ecx, [ebp - 4]
+  SEQ 6f68ee4c  51               push ecx
+  SEQ 6f68ee4d  8d4818           lea ecx, [eax + 0x18]
+  SEQ 6f68ee50  e8cb0f0000       call 0x6f68fe20
+  SEQ 6f68ee55  5e               pop esi
+  SEQ 6f68ee56  8b08             mov ecx, dword ptr [eax]
+  SEQ 6f68ee58  8b4508           mov eax, dword ptr [ebp + 8]
+  SEQ 6f68ee5b  8908             mov dword ptr [eax], ecx
+  SEQ 6f68ee5d  b801000000       mov eax, 1
+  SEQ 6f68ee62  8be5             mov esp, ebp
+  SEQ 6f68ee64  5d               pop ebp
+  SEQ 6f68ee65  c20400           ret 4
+[PASS] 尾垫 cc×8 复验（0x6f68ee68..6f·EV13 既钉） @0x6f68ee68
+[PASS] 邻体 0x6f68ee70 序言（FUN_6f689d70 段二站 0x6f689e27 调用之·零既档 own-body） @0x6f68ee70
+[PASS] 0x6f68ee20 caller 谱恰 1 站 0x6f632312（实 ['0x6f632312']）
+[PASS] 宿主 0x6f632280 前垫 cc（宿主候选体界左沿） @0x6f63227c
+[PASS] 宿主候选体序言 55 8b ec @0x6f632280（站 0x6f632312 回溯最近序言·教训 155） @0x6f632280
+[PASS] 宿主候选右沿前垫 cc（次体序言 0x6f6323b0） @0x6f6323ac
+[PASS] 次体序言 55 8b ec @0x6f6323b0＝宿主候选 extent 线性域右界（站∈[0x6f632280,0x6f6323b0)） @0x6f6323b0
+[PASS] 三探针回退链环一＝mov edx,[ebp-4]/lea eax,[ebp-8]/push/mov ecx,ebx/call 0x6f669910（零既档） @0x6f6322f7
+[PASS] 链环二＝同形四站→call 0x6f68ee20（本刀②体·中环） @0x6f632309
+[PASS] 链环三＝同形四站→call 0x6f63a9b0（零既档·首中即停 test/jne 0x6f632341） @0x6f63231b
+[PASS] 站 0x6f632312 rel32 目标恒等 0x6f68ee20（实 0x6f68ee20）
+== S3 FUN_6f689d70 own-body 段拆＝建档体 1725B/578 条（>1KB 拆段刀·零桥教训 140） ==
+[PASS] FUN_6f689d70 extent〔0x6f689d70,0x6f68a42d) 0x6BD=1725B/578 条（实 578·1725B）
+[PASS] 段一〔0x6f689d70,0x6f689e08) 152B/55 条（哈希/插入/建档门/早退出口）＝SEQ 四元组全谱恒等 55/55 条
+  SEQ 6f689d70  55               push ebp
+  SEQ 6f689d71  8bec             mov ebp, esp
+  SEQ 6f689d73  81ec94000000     sub esp, 0x94
+  SEQ 6f689d79  a174a7b66f       mov eax, dword ptr [0x6fb6a774]
+  SEQ 6f689d7e  33c5             xor eax, ebp
+  SEQ 6f689d80  8945fc           mov dword ptr [ebp - 4], eax
+  SEQ 6f689d83  53               push ebx
+  SEQ 6f689d84  56               push esi
+  SEQ 6f689d85  57               push edi
+  SEQ 6f689d86  8bf9             mov edi, ecx
+  SEQ 6f689d88  8d4db0           lea ecx, [ebp - 0x50]
+  SEQ 6f689d8b  897db0           mov dword ptr [ebp - 0x50], edi
+  SEQ 6f689d8e  e87d09afff       call 0x6f17a710
+  SEQ 6f689d93  6a00             push 0
+  SEQ 6f689d95  8bf0             mov esi, eax
+  SEQ 6f689d97  b928cdbe6f       mov ecx, 0x6fbecd28
+  SEQ 6f689d9c  6a00             push 0
+  SEQ 6f689d9e  56               push esi
+  SEQ 6f689d9f  e8dcb30000       call 0x6f695180
+  SEQ 6f689da4  8bd8             mov ebx, eax
+  SEQ 6f689da6  57               push edi
+  SEQ 6f689da7  895d84           mov dword ptr [ebp - 0x7c], ebx
+  SEQ 6f689daa  8933             mov dword ptr [ebx], esi
+  SEQ 6f689dac  8d7318           lea esi, [ebx + 0x18]
+  SEQ 6f689daf  8b4db0           mov ecx, dword ptr [ebp - 0x50]
+  SEQ 6f689db2  894b14           mov dword ptr [ebx + 0x14], ecx
+  SEQ 6f689db5  8bce             mov ecx, esi
+  SEQ 6f689db7  89b578ffffff     mov dword ptr [ebp - 0x88], esi
+  SEQ 6f689dbd  e86ec50000       call 0x6f696330
+  SEQ 6f689dc2  837e0400         cmp dword ptr [esi + 4], 0
+  SEQ 6f689dc6  7406             je 0x6f689dce
+  SEQ 6f689dc8  837e0800         cmp dword ptr [esi + 8], 0
+  SEQ 6f689dcc  750a             jne 0x6f689dd8
+  SEQ 6f689dce  837e0c00         cmp dword ptr [esi + 0xc], 0
+  SEQ 6f689dd2  7504             jne 0x6f689dd8
+  SEQ 6f689dd4  33c0             xor eax, eax
+  SEQ 6f689dd6  eb05             jmp 0x6f689ddd
+  SEQ 6f689dd8  b801000000       mov eax, 1
+  SEQ 6f689ddd  bad4dda46f       mov edx, 0x6fa4ddd4
+  SEQ 6f689de2  89432c           mov dword ptr [ebx + 0x2c], eax
+  SEQ 6f689de5  8bcf             mov ecx, edi
+  SEQ 6f689de7  e8448ec9ff       call 0x6f322c30
+  SEQ 6f689dec  837b2c00         cmp dword ptr [ebx + 0x2c], 0
+  SEQ 6f689df0  894328           mov dword ptr [ebx + 0x28], eax
+  SEQ 6f689df3  7513             jne 0x6f689e08
+  SEQ 6f689df5  5f               pop edi
+  SEQ 6f689df6  5e               pop esi
+  SEQ 6f689df7  33c0             xor eax, eax
+  SEQ 6f689df9  5b               pop ebx
+  SEQ 6f689dfa  8b4dfc           mov ecx, dword ptr [ebp - 4]
+  SEQ 6f689dfd  33cd             xor ecx, ebp
+  SEQ 6f689dff  e821730e00       call 0x6f771125
+  SEQ 6f689e04  8be5             mov esp, ebp
+  SEQ 6f689e06  5d               pop ebp
+  SEQ 6f689e07  c3               ret 
+[PASS] 段二〔0x6f689e08,0x6f689e9a) 146B/38 条（字段装载/循环门前）＝SEQ 四元组全谱恒等 38/38 条
+  SEQ 6f689e08  ff3544a0b66f     push dword ptr [0x6fb6a044]
+  SEQ 6f689e0e  8bce             mov ecx, esi
+  SEQ 6f689e10  e87b640000       call 0x6f690290
+  SEQ 6f689e15  8bce             mov ecx, esi
+  SEQ 6f689e17  8983f8010000     mov dword ptr [ebx + 0x1f8], eax
+  SEQ 6f689e1d  e8ae530000       call 0x6f68f1d0
+  SEQ 6f689e22  8bce             mov ecx, esi
+  SEQ 6f689e24  894330           mov dword ptr [ebx + 0x30], eax
+  SEQ 6f689e27  e844500000       call 0x6f68ee70
+  SEQ 6f689e2c  894334           mov dword ptr [ebx + 0x34], eax
+  SEQ 6f689e2f  8bce             mov ecx, esi
+  SEQ 6f689e31  ff355ca0b66f     push dword ptr [0x6fb6a05c]
+  SEQ 6f689e37  e854640000       call 0x6f690290
+  SEQ 6f689e3c  f7d8             neg eax
+  SEQ 6f689e3e  8bce             mov ecx, esi
+  SEQ 6f689e40  1bc0             sbb eax, eax
+  SEQ 6f689e42  f7d8             neg eax
+  SEQ 6f689e44  894338           mov dword ptr [ebx + 0x38], eax
+  SEQ 6f689e47  ff3560a0b66f     push dword ptr [0x6fb6a060]
+  SEQ 6f689e4d  e83e640000       call 0x6f690290
+  SEQ 6f689e52  89433c           mov dword ptr [ebx + 0x3c], eax
+  SEQ 6f689e55  8bce             mov ecx, esi
+  SEQ 6f689e57  ff3564a0b66f     push dword ptr [0x6fb6a064]
+  SEQ 6f689e5d  e82e640000       call 0x6f690290
+  SEQ 6f689e62  894340           mov dword ptr [ebx + 0x40], eax
+  SEQ 6f689e65  8bce             mov ecx, esi
+  SEQ 6f689e67  ff3568a0b66f     push dword ptr [0x6fb6a068]
+  SEQ 6f689e6d  e81e640000       call 0x6f690290
+  SEQ 6f689e72  894344           mov dword ptr [ebx + 0x44], eax
+  SEQ 6f689e75  8bce             mov ecx, esi
+  SEQ 6f689e77  ff356ca0b66f     push dword ptr [0x6fb6a06c]
+  SEQ 6f689e7d  e80e640000       call 0x6f690290
+  SEQ 6f689e82  ff733c           push dword ptr [ebx + 0x3c]
+  SEQ 6f689e85  8d4b4c           lea ecx, [ebx + 0x4c]
+  SEQ 6f689e88  894348           mov dword ptr [ebx + 0x48], eax
+  SEQ 6f689e8b  e8d0de0000       call 0x6f697d60
+  SEQ 6f689e90  837b3c00         cmp dword ptr [ebx + 0x3c], 0
+  SEQ 6f689e94  0f8680050000     jbe 0x6f68a41a
+[PASS] 真尾出口〔0x6f68a41a,0x6f68a42d) 19B/10 条（cookie 核/bare ret eax=ebx）＝SEQ 四元组全谱恒等 10/10 条
+  SEQ 6f68a41a  8b4dfc           mov ecx, dword ptr [ebp - 4]
+  SEQ 6f68a41d  8bc3             mov eax, ebx
+  SEQ 6f68a41f  5f               pop edi
+  SEQ 6f68a420  5e               pop esi
+  SEQ 6f68a421  33cd             xor ecx, ebp
+  SEQ 6f68a423  5b               pop ebx
+  SEQ 6f68a424  e8fc6c0e00       call 0x6f771125
+  SEQ 6f68a429  8be5             mov esp, ebp
+  SEQ 6f68a42b  5d               pop ebp
+  SEQ 6f68a42c  c3               ret 
+[PASS] 尾垫 cc×3（0x6f68a42d..2f·尾桩 cc 数不定形） @0x6f68a42d
+[PASS] 邻体 0x6f68a430 序言（extent 真界） @0x6f68a430
+[PASS] FUN_6f17a710 尾 bare ret（cdecl 不清栈→&键槽 leftover 留至 FUN_6f696560 ret 8 清＝EV13 调用序栈账闭环） @0x6f17a75c
+[PASS] FUN_6f695180 尾 ret 0xc（清 3 栈参＝插入/分配体·零既档 own-body） @0x6f695219
+[PASS] FUN_6f689d70 caller 谱恰 1 站 0x6f68ee16（FUN_6f68edf0 私有建档·实 ['0x6f68ee16']）
+[PASS] FUN_6f695180 caller 谱恰 2 站 0x6f689d9f/0x6f695f4e（实 ['0x6f689d9f', '0x6f695f4e']）
+[PASS] FUN_6f696330 caller 谱恰 10 站（0x6f689dbd∈建档体·实 10）
+-- S3b loop 域〔0x6f689e9a,0x6f68a41a) 结构 census（机械枚举·逐站转录留沿留另批成段） --
+[PASS] loop 域条数 475（实 475）
+[PASS] 回边站 0x6f68a414＝jbe 0x6f689eb0（levels 计数循环） @0x6f68a414
+[PASS] stride 站 0x6f68a404＝add [ebp-0x44],0x68（元素 stride 0x68） @0x6f68a404
+[PASS] 元素基址装载 0x6f689f4e＝mov esi,[ebx+0x54]（[ebx+0x54]=元素数组域） @0x6f689f4e
+[PASS] 循环界站 0x6f68a411＝cmp eax,[ebx+0x3c]（levels 计数·段二站 0x6f689e52 写） @0x6f68a411
+[PASS] SStrPrintf 站序×键槽 20 站全表（实 20）
+[PASS] FUN_6f68fe20 loop 站谱×前置 push 数×存储偏移 15 站全表（实 15）
+[PASS] FUN_6f690b90 loop 站谱恰 4 站（实 ['0x6f689ef9', '0x6f689f21', '0x6f689f49', '0x6f689f7d']）
+[PASS] FUN_6f690290 loop 站谱恰 1 站（实 ['0x6f68a04a']）
+[PASS] comiss 钳形站恰 1 站＝[e+0x14]=max(Cool,0.0f) 钳形（0x6fbb81d4=0.0f）
+[PASS] 钳形比较子 movss xmm0,[0x6fbb81d4] @0x6f68a055
+[PASS] 钳形选择 cmovbe eax,ecx（CF|ZF→取 [ebp-0x4c]·否则 [0x6fbb81d4]=0.0f） @0x6f68a067
+[PASS] 钳形存储站 0x6f68a06c＝mov [esi+0x14],eax（Cool<i>→元素域 +0x14·钳形支终点） @0x6f68a06c
+[PASS] 首元素存储站 0x6f689f8a＝mov [esi],eax（targs<i>→FUN_6f68bc10 解析→元素域 +0x00） @0x6f689f8a
+[PASS] loop 尾段〔0x6f68a279,0x6f68a41a) callee 多重集 6 目标（实 [('0x6f04f160', 3), ('0x6f12068e', 2), ('0x6f1206e2', 2), ('0x6f68a470', 2), ('0x6f696f10', 2), ('0x6f7716ba', 2)]）
+[PASS] FUN_6f689d70 callee 谱 69 站→19 目标去重（实 69 站/19 目标）
+== S4 键名槽表数据面＋约定互证 ==
+  slot [0x6fb6a01c] -> DataC
+  slot [0x6fb6a020] -> DataD
+  slot [0x6fb6a024] -> DataE
+  slot [0x6fb6a028] -> DataF
+  slot [0x6fb6a02c] -> DataG
+  slot [0x6fb6a030] -> DataH
+  slot [0x6fb6a034] -> DataI
+  slot [0x6fb6a038] -> UnitID
+  slot [0x6fb6a03c] -> BuffID
+  slot [0x6fb6a040] -> EfctID
+  slot [0x6fb6a044] -> version
+  slot [0x6fb6a05c] -> checkDep
+  slot [0x6fb6a060] -> levels
+  slot [0x6fb6a064] -> reqLevel
+  slot [0x6fb6a068] -> levelSkip
+  slot [0x6fb6a06c] -> priority
+  slot [0x6fb6a070] -> targs
+  slot [0x6fb6a074] -> Area
+  slot [0x6fb6a078] -> Cast
+  slot [0x6fb6a07c] -> Cost
+  slot [0x6fb6a080] -> Dur
+  slot [0x6fb6a084] -> HeroDur
+  slot [0x6fb6a088] -> Cool
+  slot [0x6fb6a08c] -> Rng
+  slot [0x6fb6a090] -> DataA
+  slot [0x6fb6a094] -> DataB
+[PASS] 键名槽表 26 槽值→串全表恒等（DataA..DataI 九族＋UnitID/BuffID/EfctID/version/checkDep/levels/reqLevel/levelSkip/priority/targs/Area/Cast/Cost/Dur/HeroDur/Cool/Rng）
+[PASS] fmt 0x6f986290＝%s%d（e0309 SStrPrintf 形机器坐实·FUN_6f1205d4 cdecl 清 0x14=5 参）
+[PASS] 0x6fa4ddd4＝CacheAbilityData 串（e0229 代码引用站 0x6f689ddd 恒等 join＝段一 0x6f689ddd mov edx 立即数） @0x6fa4ddd4
+[PASS] 0x6fbb81d4＝0.0f（钳形下界·机器读数） @0x6fbb81d4
+
+SUMMARY PASS=49 FAIL=0 TOTAL=49
+BATTLE-DEFSUP-R527 零桥 capstone 探针（R526 沿留①②＋FUN_6f689d70 段拆/loop census/键名槽表）
