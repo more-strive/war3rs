@@ -1042,6 +1042,57 @@ impl WorldEntryChain {
         &self.selection
     }
 
+    /// 酒馆售表登记（txt 定义档解析面×售卖能力登记面接线；DOTA-CMDBAR2-W
+    /// 2026-12-18——E-0323 OPENING-A 摘要 L130–L141 值形钉值×
+    /// `TickExecCore::register_sell_ability` 既有产品面单一源接线；装载方
+    /// ＝purchase.rs 头注指名的「HUD 命令卡窗/宿主」＝本面）。扫描活性脚本
+    /// 单位：`unit_id` 四字 ASCII→表查 `Sellunits`→按句柄登记/覆盖
+    /// （幂等）。**返回登记数**（表查命中＝有 `Sellunits` 行的活性单位）。
+    /// 车道缺席＝0 如实。
+    pub fn register_sell_tables(&mut self, table: &crate::objtxt::TxtObjectTable) -> usize {
+        let Some(lane) = self.script.as_mut() else {
+            return 0;
+        };
+        let core = &mut lane.domain.core;
+        let mut registered = 0usize;
+        let handles: Vec<i32> = core
+            .units()
+            .iter()
+            .filter(|(_, rec)| !rec.removed)
+            .map(|(h, _)| *h)
+            .collect();
+        for handle in handles {
+            let Some(rec) = core.units.get(&handle) else {
+                continue;
+            };
+            let b = rec.unit_id.to_be_bytes();
+            let id = String::from_utf8_lossy(&b).to_string();
+            let Some(sell) = table.sell_table(&id) else {
+                continue;
+            };
+            core.register_sell_ability(crate::script_runtime::tick_exec::SellUnitsAbility {
+                owner: handle,
+                sell_table: sell,
+            });
+            registered += 1;
+        }
+        registered
+    }
+
+    /// 选集实体的售卖能力查取（HUD 命令卡数据面；实体→脚本单位句柄→
+    /// 登记表）。非脚本实体/未登记＝None 如实。
+    pub fn sell_ability_for_entity(
+        &self,
+        id: crate::world_entities::EntityId,
+    ) -> Option<crate::script_runtime::tick_exec::SellUnitsAbility> {
+        let lane = self.script.as_ref()?;
+        let core = &lane.domain.core;
+        core.units()
+            .iter()
+            .find(|(&h, rec)| !rec.removed && core.world_entity_of(h) == Some(id))
+            .and_then(|(h, _)| core.sell_ability(*h).cloned())
+    }
+
     // ── 前置快照接缝（世界初始化前的静态审计面） ─────────────────────
 
     /// 装配对局前置快照（[`crate::world_prelude::assemble`] 单一源；幂等重装）：

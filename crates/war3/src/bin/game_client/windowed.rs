@@ -255,6 +255,10 @@ pub(super) struct ClientApp {
     last_wiring: Option<String>,
     /// 上帧 HUD-EMISSION 行（变化才打印——同 wiring 抑制口径）。
     last_emission: Option<String>,
+    /// 命令格首绑结构化行一次性门（DOTA-CMDBAR2-W）。
+    command_cells_logged: bool,
+    /// 命令格 quads 首发射结构化行一次性门（DOTA-CMDBAR2-W）。
+    command_cells_quads_logged: bool,
     /// CAMERA-GAME 行节流闸（变化才打印＋≤1 行/s；EDGE-FPS-W）。
     camera_log: CameraLogGate,
     /// 上帧入口时间戳（补间推进 dt 供给；None=首帧零推进，CAM-TWEEN）。
@@ -420,6 +424,8 @@ impl ClientApp {
             link,
             last_wiring: None,
             last_emission: None,
+            command_cells_logged: false,
+            command_cells_quads_logged: false,
             camera_log: CameraLogGate::default(),
             last_step_ts: None,
             #[cfg(feature = "fontraster")]
@@ -563,6 +569,34 @@ impl ClientApp {
         // station_texts）在 cache.refresh 之后走 `link.emit`
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
+        //
+        // 酒馆售表命令格数据面（DOTA-CMDBAR2-W 2026-12-18）：选集首实体有
+        // 登记售表（`register_sell_tables` 装载）→按槽序 `bind_command_cells`
+        // （record=可售单位 id＝购买订单 id 承载；apply_world 的目标变化沿
+        // 先清格，每帧重绑＝幂等）。非酒馆选集/无售表＝零绑如实。
+        if snapshot.hud.phase.is_in_game() {
+            if let Some(&face) = snapshot.selection.first() {
+                if let Some(ability) = self.driver.chain().sell_ability_for_entity(face) {
+                    let cells: Vec<(usize, u32)> = ability
+                        .sell_table
+                        .iter()
+                        .take(war3::game_hud::selection::COMMAND_CELLS)
+                        .enumerate()
+                        .filter(|&(_, &id)| id != 0)
+                        .map(|(i, &id)| (i, id as u32))
+                        .collect();
+                    if !cells.is_empty() {
+                        let bound = self.hud.bind_command_cells(&cells);
+                        if bound > 0 && !self.command_cells_logged {
+                            println!(
+                                "CMDBAR-CELLS bound={bound} seller_entity={} (DOTA-CMDBAR2-W)",
+                                face.get()
+                            );
+                        }
+                    }
+                }
+            }
+        }
         let menu = self.match_menu.view(&self.hud);
         let upper = self.match_menu.upper_view(&self.hud);
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
@@ -645,6 +679,42 @@ impl ClientApp {
                         list.textures.push(path.to_string());
                         list.texture_flags.push(0x11);
                         list.texture_modes.push(0);
+                    }
+                }
+            }
+        }
+        // 命令卡十二格发射（DOTA-CMDBAR2-W 产品等价面；upper_button_draw/
+        // tip quads 同型先例）：兜底纹理＝`war3skins.txt [Default]`
+        // `DefaultButton=ReplaceableTextures\CommandButtons\BTNTemp.blp`
+        // （War3Patch.mpq 43,953B 覆盖序生效档真值键；BTNTemp.blp＝
+        // war3.mpq 7,229B 覆盖序命中——本窗真档读数）。几何×绑定＝
+        // `command_cell_quads`（game_hud::selection 单源）；可售英雄真图标
+        // 源（地图无 w3u＝自定义 id Art 无源）＝w3u 域沿留，兜底承载如实。
+        // 挂载/发射在 cache.refresh 前（TIP 同位先例——append-only 表恒等）。
+        {
+            const COMMAND_FALLBACK: &str = "ReplaceableTextures\\CommandButtons\\BTNTemp.blp";
+            let bound = self
+                .hud
+                .selection_view()
+                .is_some_and(|v| v.command_bindings.iter().any(|b| b.is_some()));
+            if bound {
+                if !list.textures.iter().any(|t| t == COMMAND_FALLBACK) {
+                    list.textures.push(COMMAND_FALLBACK.to_string());
+                    list.texture_flags.push(0x11);
+                    list.texture_modes.push(0);
+                }
+                let tex = list
+                    .textures
+                    .iter()
+                    .position(|t| t == COMMAND_FALLBACK)
+                    .expect("挂载已断言") as u32;
+                let quads = self.hud.command_cell_quads(tex);
+                if !quads.is_empty() {
+                    let n = quads.len();
+                    list.quads.extend(quads);
+                    if !self.command_cells_quads_logged {
+                        println!("CMDBAR-CELLS quads={n} fallback=BTNTemp (DOTA-CMDBAR2-W)");
+                        self.command_cells_quads_logged = true;
                     }
                 }
             }
@@ -886,7 +956,8 @@ impl ClientApp {
                     ..base_supply
                 };
                 let [edge_dx, edge_dy] =
-                    self.mouse_pan.edge_delta(viewport, &edge_supply, 1.0, step_dt);
+                    self.mouse_pan
+                        .edge_delta(viewport, &edge_supply, 1.0, step_dt);
                 let (dx, dy) = (drag_dx + edge_dx, drag_dy + edge_dy);
                 if dx != 0.0 || dy != 0.0 {
                     self.driver.chain_mut().camera_scroll_step(dx, dy);

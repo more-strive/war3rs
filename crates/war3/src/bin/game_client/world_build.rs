@@ -970,7 +970,31 @@ pub(super) fn launch_world(
     loop {
         match stepper.step()? {
             WorldAssemblyStep::InProgress { .. } => {}
-            WorldAssemblyStep::Ready(launch) => return Ok(launch),
+            WorldAssemblyStep::Ready(mut launch) => {
+                // 酒馆售表装载（DOTA-CMDBAR2-W 2026-12-18）：地图包内
+                // `Units\NeutralUnitFunc.txt`（e0323-opening-camera-a.txt
+                // MEMBERS L15 钉值 40,471B/sha 4cee965a…；本窗真档读数＝
+                // `[n008]` 节 Sellunits 12 项＝摘要 L130 逐字）→ objtxt 解析
+                // → `register_sell_tables`（登记方＝purchase.rs 头注指名的
+                // 「HUD 命令卡窗/宿主」）。缺席＝非地图表地图结构化缺席
+                // 如实（零登记不猜）。
+                match war3::mapload::MapArchive::open(Path::new(map)) {
+                    Ok(mut map_arc) => match map_arc.read(b"Units\\NeutralUnitFunc.txt") {
+                        Ok(bytes) => match war3::objtxt::parse_txt_object_table(&bytes) {
+                            Ok(table) => {
+                                let n = launch.driver.chain_mut().register_sell_tables(&table);
+                                println!("SELL-TABLE source=map sections_registered={n}");
+                            }
+                            Err(e) => {
+                                println!("SELL-TABLE parse-error line={} what={}", e.line, e.what)
+                            }
+                        },
+                        Err(_) => println!("SELL-TABLE source=map absent"),
+                    },
+                    Err(_) => println!("SELL-TABLE source=map reopen-failed"),
+                }
+                return Ok(launch);
+            }
         }
     }
 }

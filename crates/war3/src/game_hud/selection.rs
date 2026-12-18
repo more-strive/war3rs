@@ -608,4 +608,36 @@ impl HudRuntime {
             *cell = CommandCell::default();
         }
     }
+
+    /// 命令格 quad 矢量（DOTA-CMDBAR2-W 产品等价发射面；E-0333 CMD-BAR-EV3
+    /// ctor 几何＝[`command_cell_rects`] 单源×已绑定显示格过滤）。
+    ///
+    /// **产品等价声明**（upper_button_draw/tip quads 同型先例）：按钮内容写
+    /// 边四消费体（FUN_6f4a12b0/6f4af640/6f528cb0/6f570190）体级沿留
+    /// （R467 登记）＝本面不冒充引擎调用序，按绑定记录×ctor 几何直发
+    /// quad。`texture`＝调用方挂载后的兜底纹理下标（DefaultButton 兜底链
+    /// ＝cmdbar_icon B4k 在档：真图标缺席→`DefaultButton` 皮肤键——
+    /// `war3skins.txt [Default] DefaultButton=ReplaceableTextures\
+    /// CommandButtons\BTNTemp.blp` 真值键，BTNTemp.blp＝war3.mpq 7,229B
+    /// 覆盖序命中）；可售英雄真图标源（地图无 w3u＝自定义 id Art 无源）
+    /// ＝w3u 域沿留登记。在局门＝[`Self::selection_view`] cover 同源相位。
+    /// 未绑定格零 quad；清选/换目标随既有清理沿自然消隐。
+    pub fn command_cell_quads(&self, texture: u32) -> Vec<crate::render::frameui::DrawQuad> {
+        if !self.snapshot.phase.is_in_game() {
+            return Vec::new();
+        }
+        self.command_button_bounds()
+            .into_iter()
+            .flatten()
+            .map(|rect| crate::render::frameui::DrawQuad {
+                dst: rect,
+                uv: [0.0, 0.0, 1.0, 1.0],
+                uv_corners: None,
+                texture,
+                color: [1.0; 4],
+                frame_alpha: 1.0,
+                z: None,
+            })
+            .collect()
+    }
 }
