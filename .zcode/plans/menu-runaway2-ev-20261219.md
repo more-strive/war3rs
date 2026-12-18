@@ -41,3 +41,15 @@ R486 沿留移交①③主面＋②余力闭合（来源 docs/evidence/e0246.md 
 ## 账目
 
 docs/evidence/e0246.md（批 w 节·BLOBFILE 自 5cd23a09 HEAD blob 纯 LF 尾追加·显式 --base）＋.zcode/plans/menu-parity-ledger.md（R487 节·同款）＋docs/tracks/tr-glue.md（前沿 R487 置顶·R486 降次位·动态锚 1:1 前插＋可写刀挂面「CGameUI vt[3] 键事件分发 33 臂宿主全谱模型层」）＋evidence/parsers/probe_e246w_armhosts_ev.py＋evidence/summaries/e246w-armhosts.txt 两新件＋本记录新件＝crates/ 零触碰＝他窗在途件零触碰零卷入＝工作件（preview_extents.py/gen_probe_w.py/gen_part2.py/patch_*.py/build_blobs.py/blob_*.bin）留 .local/menu-runaway2-ev/ 不入仓。
+
+---
+
+## 续棒：R488（2026-12-19·R487 沿留②主面＋③④余力闭合窗）
+
+- **目标**：R487 沿留②＝e0335 沿留「热键字符→触发码换算体链」全链走查（0x6f3520f0 语义已逐句既档→换算链上游/下游全链 own-body）；③id10/11 直调方宿主；④id30 桩域机语义。①⑤不自取承令。
+- **对账**：同会话续棒；班中基点前移三笔（7362903a8 render R209／f4c790f82 battle R548／75604c3f render R210·均零交集逐笔核证）；台账末节现读 R487 零撞号取 R488；批字母顺延 w→x。
+- **证据 ID 与依赖**：e0246 批 x 节（本笔落库）；join＝e0335（主臂逐句具名站）/e0167（0x6f3b1ea0 MainPanel 状态 setter＋子面板五槽）/e0192（0x6f3b1b10 子 tab setter＋表臂 callers）/e0209 C4（0x6f3a0af0 路由器）/e0223/e0255/e0340/e0210d18（ch 族）/e0333e（0x6f355ef0 整函数钉 61 条）/e0333g/e0213。Game.dll sha256 e04d1716…0c3a 动前实跑一致。
+- **实现范围（定谳摘要）**：①绑定梯 10 槽 cmp 站机读图＋模式槽 5 读＋[+0x138] 门 9 站；绑定槽写站三通道恰 0（块拷/初始化域沿留）；0x1a00xx push 立即数 44 站＝触发码常量域无算术换算体（strict C7 恰 0）——『热键字符→触发码换算』定谳＝绑定槽值→梯位映射→面板/状态触发；②换算链 own-body 22 体全转录 779 条（命中步 0x6f34f280→尾跳 0x6f391f00→预处理族 0x6f3b0600/3b1b10/3b1620(E9 转发 thunk 机读形)/3b1ea0；孪生三对归一化断言；caller 全表机读钉含 CGameUI ctor 站 0x6f34b766）；③直调方对 0x6f350070/0x6f34e550＝速度事件构造＋直调包装定谳（事件码 0xa0084/0xa0085 机读新钉）；④0x6f355ef0 61 条 e0333e 既档 join 引用即闭＋[0x180]∈{1,3} 门＋桩 {3,4}＝值域全谱 {1,2,3,4}。
+- **未决项（R489 沿留）**：①22 体 census 新见 callee 族②绑定槽填充体（偏好/设置域窗）③聊天互斥门写方（聊天域窗）④0x62c/0x630 语义名（worldframe 域窗）⑤梯后邻域第二分派体⑥承原样件。
+- **验证结果（实际输出）**：probe_e246x_hotkeychain_ev.py 192/192 PASS＝--write 双跑同字节＋--check SAME（摘要 17485B 纯 LF·file sha256 60d64702…b3cb·digest ca98a64c…2525 恒等）；SEQ 23 段 840 条对拍；builder 生成器零手抄；生成器侧 join 自检红多笔全自身面修正（站→靶读反/caller 表机读反转 8 址/类型三处/窗算术两处/掩码助记符前缀/钉长）。cargo 门不适用；全量未跑（多窗口令）；零 REA job 零 War3.exe 零视觉判读。
+- **账目**：e0246.md 批 x 节＋台账 R488 节＋tr-glue 前沿 R488 置顶（BLOBFILE 自 75604c3f HEAD blob·显式 --base）＋探针＋摘要＋本记录续笔；工作件留 .local/menu-runaway2-ev/ 不入仓。
