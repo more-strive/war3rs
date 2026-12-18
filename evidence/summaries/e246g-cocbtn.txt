@@ -1,0 +1,88 @@
+probe_e246g_cocbtn v1 — E-0246 增补批 g（COC 按钮链/回调体定谳＝R467 沿留③）
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S0 Game.dll sha256 基线
+
+== S1 COC::slot55 装配体 0x6f290210（0xB0 体）==
+[PASS] S1 入口 push esi @0x6f290210
+[PASS] S1 查名站 0x6f290215 键 0x6f9793e4='ConfirmOKButton' → [esi+0x16c]
+[PASS] S1 查名站 0x6f290227 键 0x6f9793f4='ConfirmCancelButton' → [esi+0x170]
+[PASS] S1 查名站 0x6f290239 键 0x6f979408='OptionsTimeoutValue' → [esi+0x174]
+[PASS] S1 写 [esi+0x16c]=OK 帧
+[PASS] S1 写 [esi+0x170]=Cancel 帧
+[PASS] S1 写 [esi+0x174]=Timeout 帧
+[PASS] S1 push ecx（OK 帧＝栈参）@0x6f290260
+[PASS] S1 call FUN_6f0ac110（0x40120065 注册包装，this=COC）
+[PASS] S1 call FUN_6f0ac160（0x40120064 注册包装，p1=[esi+0x170] Cancel 帧）
+[PASS] S1 call FUN_6f09cca0(0,0,1)
+[PASS] S1 装配尾 call FUN_6f29f580（倒计时初值写，e0315 既档对合）
+[PASS] S1 体界：0x6f2902c0=次体序言（OptionsMenu::slot55 体起点，E-0272 事实①对合）——COC 装配体长 0xB0
+[PASS] S9 否证前置：COC 装配体 0xB0 内零 FUN_6f0bf020 站（按钮注册=类别键观察者形非事件号形）
+
+== S2 COC::slot25=0x6f297d50（0x28 体：0x201/0x200 键注册+尾跳倒计时初值）==
+[PASS] S2 入口 push esi
+[PASS] S2 call FUN_6f09baf0（基类族前置）
+[PASS] S2 mov edx,0x201（回车键码）
+[PASS] S2 call FUN_6f09c700（键盘键注册原语，键 0x201）
+[PASS] S2 mov edx,0x200（ESC 键码）
+[PASS] S2 call FUN_6f09c700（键 0x200）
+[PASS] S2 尾 jmp
+[PASS] S2 尾跳 FUN_6f29f580（倒计时初值，e0315 既档对合）
+[PASS] S2 体界 cc @0x6f297d78（体长 0x28）
+
+== S3 COC slot57=0x6f296150 / slot58=0x6f296160＝拆钟 thunk（各 0xB 体）==
+[PASS] S3 0x6f296150 add ecx,0x178（内嵌 CEventTimer 子对象）
+[PASS] S3 0x6f296150 尾 jmp
+[PASS] S3 0x6f296150 jmp FUN_6f7c0420（timer 清）
+[PASS] S3 0x6f296160 add ecx,0x178（内嵌 CEventTimer 子对象）
+[PASS] S3 0x6f296160 尾 jmp
+[PASS] S3 0x6f296160 jmp FUN_6f7c0420（timer 清）
+[PASS] S3 slot57 体界 cc @0x6f29615b
+[PASS] S3 slot58 体界 cc @0x6f29616b
+
+== S4 回调壳 0x6f0abf60/70→0x6f0abf80/0x6f0abfc0＝拆钟虚调+类别键 fire ==
+[PASS] S4 0x6f0abf60 thunk jmp
+[PASS] S4 0x6f0abf60→0x6f0abf80
+[PASS] S4 0x6f0abf70 thunk jmp
+[PASS] S4 0x6f0abf70→0x6f0abfc0
+[PASS] S4 0x6f0abf80 虚调 vt+0xe4（槽57=拆钟 thunk）
+[PASS] S4 push 0x40120065
+[PASS] S4 call FUN_6f0566d0（观察者哈希查询，E-0102 事实④族）
+[PASS] S4 mov dword ptr [0x6fb663a4],0x40120065
+[PASS] S4 mov dword ptr [0x6fb663ac],esi（事件对象域）
+[PASS] S4 call dword ptr [eax+0x10]（vt+0x10=槽4 fire，E-0102 事实⑤）
+[PASS] S4 0x6f0abf80 体尾裸 ret @0x6f0abfb8
+[PASS] S4 0x6f0abfc0 虚调 vt+0xe8（槽58=拆钟 thunk）
+[PASS] S4 push 0x40120064
+[PASS] S4 mov dword ptr [0x6fb663a4],0x40120064
+[PASS] S4 0x6f0abfc0 体尾 pop esi/ret @0x6f0abff7-8（体长 0x39）
+[PASS] S4 体间 cc 垫 7B @0x6f0abff9
+[PASS] S4 CDialog 基表 slot57/58=0x6f0ac000/0x6f0ac010 裸 ret 空体（基类默认空，COC 覆写=拆钟 thunk）
+
+== S5 0x40120064/0x40120065 .text imm32 场站谱 ==
+[PASS] S5 0x40120064 imm32 场站=['0x6f0abfcc', '0x6f0abfe1', '0x6f0ac02a', '0x6f0ac0e7', '0x6f0ac0f4', '0x6f0ac16a']
+[PASS] S5 0x40120065 imm32 场站=['0x6f0abf8c', '0x6f0abfa1', '0x6f0ac0a7', '0x6f0ac0b4', '0x6f0ac11a']
+
+== S6 CDialog 基类槽3 分发器 0x6f0ac020 内 0x40120064/65 双门（E-0178 H4 既档对合复钉）==
+[PASS] S6 入口序言 @0x6f0ac020
+[PASS] S6 mov eax,[eax+8]（事件码槽）
+[PASS] S6 sub eax,0x40120064
+[PASS] S6 dec eax（=0x40120065 比对）
+
+== S7 FUN_6f0ac110（0x40120065 注册包装）/ FUN_6f0ac160（0x40120064 注册包装）==
+[PASS] S7 0x6f0ac110 入口序言
+[PASS] S7 push 1
+[PASS] S7 push 0x40120065
+[PASS] S7 0x6f0ac160 入口序言
+[PASS] S7 push 0x40120064
+
+== S8 全局事件结构 0x6fb6639c 带（静态初值）==
+[PASS] S8 [0x6fb663a4]=0xffffffff（键域空闲初值）
+[PASS] S8 [0x6fb663ac]=0（对象域空初值）
+[PASS] S8 [0x6fb6639c]=0x6f95b834（事件对象 vtable 静态带）
+
+== S9 否证声明断言 ==
+[PASS] S9 COC 主表 59 槽零 FUN_6f28db50（无 close 链——批 f 交叉复验）
+[PASS] S9 slot56/57/58=0x6f0a2040/0x6f296150/0x6f296160（57/58=拆钟 thunk，非按钮分发体——候选否证定谳）
+
+断言 65/65 PASS
+关键锚：COC 装配体 0x6f290210 三绑定 {ConfirmOKButton→+0x16c/ConfirmCancelButton→+0x170/OptionsTimeoutValue→+0x174}＋FUN_6f0ac110/0x6f0ac160 类别键注册（0x40120065/0x40120064）；slot25=0x6f297d50 键注册编排（0x201/0x200→FUN_6f09c700→尾跳 0x6f29f580）；slot57/58=拆钟 thunk；回调壳 0x6f0abf60/70＝vt+0xe4/0xe8 拆钟虚调→0x40120065/64 fire（0x6f0566d0 查询→0x6fb6639c 事件结构→vt+0x10）；否证＝COC 无 close(kind) 链（类别键观察者形）。
