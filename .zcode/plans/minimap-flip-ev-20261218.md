@@ -38,3 +38,12 @@ R469 沿留②「CMinimap 祖先链翻转位（+0xc bit3）状态与走查翻译
 ## 账目
 
 docs/evidence/e0333.md（增补 MINIMAP-FLIP-EV 节·盘面 w/lf 直追加）＋battle 台账 R480 节（BLOBFILE）＋docs/tracks/tr-battle.md 前沿行 R480 置顶（BLOBFILE·动态锚 1:1 前插）＋探针/摘要两新件＋本任务记录新件＝EVIDENCE.md/TRACKS.md 索引 token 零触碰＝crates/ 零触碰＝他窗在途件零触碰零代修零卷入＝工作件留 .local/minimap-flip-ev/ 不入仓。
+
+
+## 收班追续（2026-12-18·R514 对账核转勘正笔）
+
+- 本窗在跑期间被调度侧判 needs_attention（runtime_command_138·实为在跑非死窗）＝接棒窗 sess_7d6652a0（MINIMAP-FLIP-EV2·a6bf3de3）消化本窗在途完成稿改号 **R482** 落库（探针/摘要/本任务记录/e0333 节全数入库·其 --check 复核 83 PASS）＝R469 沿留②闭合归属＝R482＝本窗零新落库零重证；R513（CMDBAR-APPLIER-EV）查库同面「引用即闭」双确认。
+- 接棒窗沿留①②③④⑤（FUN_6f0acdf0/FUN_6f0ae290/FUN_6f0a71b0/FUN_6f09d2b0/0x6f0a3cf0）已由 R484/R486/R490 链窗连环消费；台账班中滚动 R476→R513。
+- 遗留勘正＝台账 R482 节＋e0333 R482 节验证行引旧哈希 59a607fa（接棒窗 --check 时点观测·早于本窗 R480 模板改号重写）＝入库工件实为 ea317777（本窗 --check 83 PASS 终验复现·sha256 机械复核）＝勘正随 R514 落库（R482 原文不改·e0333 尾节勘正注记）。
+- 自纠＝班中「e0333 缩水 132KB」判读为 decode 字符数 vs blob 字节数口径误读（bytes 链 441344→479422B 单调递增零丢失）＝既档坑族复证。
+- 调度侧待办＝sess_666a859b（runtime_command_125）待批卡需用户处置（本窗会话卡态由调度侧自核）。
