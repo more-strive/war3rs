@@ -1,0 +1,102 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 复位体 FUN_6f34bd40 余段 SEQ（[0x6f34be95,0x6f34c264) 0x3CF/287 条·真尾 0x6f34c263） ==
+[PASS] S1 余段 extent=0x3CF/287 条（段 sha256 dee127709fb555e055a5ce1ffcbf36a68062c5d7521bd13c8b9f6c09b89b3235·大体拆段刀形余段闭合＝复位体全形 382 条就此完整）
+[PASS] S1 余段 SEQ 287 条全元组逐条对拍
+[PASS] S1 头段尾 +0x244 清零站复钉（批 s/t join·余段起点 0x6f34be95 前站）
+[PASS] S1 复位体真尾裸 ret（[esi+0x1a4] 尾链后·extent [0x6f34bd40,0x6f34c264) 全形定谳）
+
+== S2 FUN_6f34cbc0 own-body 全形 SEQ（0x2B/18 条/垫 5cc·站 0x6f34cbc6） ==
+[PASS] S2 extent=0x2B/18 条/垫 5cc（真尾 0x6f34c1da ret→0x6f34c1dc＋5cc＝复位体 caller 体级·批 t 沿留②『FUN_6f34cbc6 宿主』＝站址记法勘正→真体 FUN_6f34cbc0）
+[PASS] S2 SEQ 18 条全元组对拍
+[PASS] S2 复位体调用站 0x6f34cbc6→0x6f34bd40（批 t join 复钉）
+[PASS] S2 上游体 FUN_6f34cbc0 caller 三通道 E8=0/E9=1 {0x6f34c949 尾跳}/dword 恰 1＝**CGameUI 主 vt[1] 槽挂载**（.rdata 0x6f98c3f0＝vt 表首 0x6f98c3ec+4·批 t S4 join·邻槽 vt[0]=0x6f031fb0/vt[2]=0x6f056af0＝e0168 派发环既档 join/vt[3]=0x6f3519c0）＝复位体 caller＝CGameUI 析构族槽函数定谳
+[PASS] S2 CGameUI vt[1] 槽项（=FUN_6f34cbc0·vt 挂载机器锚）
+
+== S3 FUN_6f351690 own-body SEQ（0x32A/243 条/垫 6cc） ==
+[PASS] S3 FUN_6f351690 extent=0x32A/243 条/垫 6cc（体级新钉·[+0x180] 写站 0x6f35199c∈其体·this 归属沿留＝E8=0 间接面）
+[PASS] S3 FUN_6f351690 SEQ 243 条全元组对拍
+[PASS] S3 FUN_6f351690 caller 三通道 E8=0/E9=1 {0x6f351a4d 邻体尾跳}/dword=0（尾跳 thunk 靶形·this 归属沿留＝批 t③裁定保留）
+== S3 FUN_6f356480 own-body SEQ（0x46D/262 条/垫 3cc·TimerDialog 域音频应用链） ==
+[PASS] S3 FUN_6f356480 extent=0x46D/262 条/垫 3cc（体级新钉·[+0x180] 写站四站 {0x6f356503/5cd/7a3/86a}∈其体·callees {0x6f322330/0x6f3222b0×2/0x6f3225f0}＝音频应用链＝e0114 case0xe join·E-0121 偏好应用域邻）
+[PASS] S3 FUN_6f356480 SEQ 262 条全元组对拍
+[PASS] S3 E8 恰 2 站 {0x6f1c5f5a∈CGameState 域/0x6f1f7e43}（caller 域机器读数）
+== S3 FUN_6f368e90 own-body SEQ（0x4D8/298 条/垫 8cc·CWorldFrameWar3 域归属裁定） ==
+[PASS] S3 FUN_6f368e90 extent=0x4D8/298 条/垫 8cc（体级新钉·[+0x180] 写站 {0x6f368f7b/fbc}∈其体）
+[PASS] S3 FUN_6f368e90 SEQ 298 条全元组对拍
+[PASS] S3 E8 恰 1 站 0x6f36884c∈FUN_6f368480＝CWorldFrameWar3::Update（e0300 A 节既档 join）＝**[esi+0x180] 写站域归属裁定＝wf 域（非 CGameUI）·批 t③类归属沿留就此裁定**（this=wf·[wf+0x180] 独立域）
+
+== S4 ④件体级转录（小体优先·大体 extent 级） ==
+[PASS] S4 0x6f0bea20＝事件管理器获取薄体 extent=0x10/6 条/垫 0（批 t S5 [CGameUI+0x3f4] 创建站 callee）
+[PASS] S4 0x6f0bea20 SEQ 6 条全元组对拍
+[PASS] S4 0x6f0bf020＝事件注册原语体 extent=0x31/19 条/垫 15cc（E-0243/E-0196 pagebind 族既档 join＝体级升格·callees {vt+8/0x6f056e00 注销族}）
+[PASS] S4 0x6f0bf020 SEQ 19 条全元组对拍
+[PASS] S4 0x6f0909c0＝按名建帧体 extent=0x9E/54 条/垫 2cc（callees {0x6f06aef0 名查/0x6f090750 装配/0x08ff70 清锚}＝E-0325 增补十/E-0019 装载管线既档族 join＝体级升格）
+[PASS] S4 0x6f0909c0 SEQ 54 条全元组对拍
+[PASS] S4 0x6f058060＝观察者注销体 extent=0x9B/58 条/垫 5cc（callees {0x6f04efb0/0x6f157840/0x6f158460×2/0x6f05b6d0}·批 t S2 复位体分发站 callee）
+[PASS] S4 0x6f058060 SEQ 58 条全元组对拍
+[PASS] S4 0x6f3530f0 extent=0x89/50 条/垫 7cc（callees {0x6f34f3a0/0x6f058560/0x6f357d90/cookie 0x6f771125}＝批 t S2 复位体 edx 参既档）
+[PASS] S4 0x6f3530f0 SEQ 50 条全元组对拍
+[PASS] S4 0x6f392740＝拆钟+双 SetText 体 extent=0x4D/18 条/垫 3cc（callees {0x6f7c0420×2 拆钟/0x6f0aa130 SetText×2/vt+0xd0}＝批 t S5 写通道乙首站）
+[PASS] S4 0x6f392740 SEQ 18 条全元组对拍
+[PASS] S4 0x6f38f650＝清模+字幕清理体 extent=0x6B/30 条/垫 5cc（callees {0x6f7c0420/0x6f0a3a10 清模型/0x6f0bf8d0×2}＝批 t S5 写通道甲首站）
+[PASS] S4 0x6f38f650 SEQ 30 条全元组对拍
+[PASS] S4 0x6f3afc70＝电影场景退场体 extent=0xA0/58 条/垫 0（callees {0x6f0a3300/0x6f3a7920/0x6f322e40/0x6f322e10/0x6f186590/0x6f184f00/cookie}＝批 t S5 写通道甲次站）
+[PASS] S4 0x6f3afc70 SEQ 58 条全元组对拍
+[PASS] S4 0x6f32ff90 薄体 extent=0x2B/17 条/垫 5cc（callee 0x6f327020）
+[PASS] S4 0x6f32ff90 SEQ 17 条全元组对拍
+[PASS] S4 0x6f186fc0 薄体 extent=0x25/20 条/垫 11cc（虚调 {vt+0x30/vt+0x14}）
+[PASS] S4 0x6f186fc0 SEQ 20 条全元组对拍
+[PASS] S4 0x6f6a7730 微体 extent=0x23/9 条/垫 13cc（{0x6f18e390/0x6f6a73e0}）
+[PASS] S4 0x6a7730 SEQ 9 条全元组对拍
+[PASS] S4 0x6f6a7760 微体 extent=0x23/9 条/垫 13cc（{0x6f18e390/0x6f6a74c0}·对偶形）
+[PASS] S4 0x6a7760 SEQ 9 条全元组对拍
+[PASS] S4 0x6f6a7700 微体 extent=0x23/9 条/垫 13cc（{0x6f18e390/0x6f6a6f50}·三联对偶第三）
+[PASS] S4 0x6a7700 SEQ 9 条全元组对拍
+[PASS] S4 0x6f33def0 extent=0x30/18 条/垫 0（{0x6f186a90/0x6f186d30/0x6f3393e0}）
+[PASS] S4 0x6f33def0 SEQ 18 条全元组对拍
+[PASS] S4 0x6f339390 extent=0x44/24 条/垫 12cc（{0x6f31f0d0/0x6f186f40×2}）
+[PASS] S4 0x6f339390 SEQ 24 条全元组对拍
+[PASS] S4 0x6f3255d0 extent=0x96/52 条/垫 10cc（{0x6f326230/0x6f332a80}＝e0157 §⑧勘误候选既档域邻·批 s S3-甲 色域取值站 callee）
+[PASS] S4 0x6f3255d0 SEQ 52 条全元组对拍
+== S4 0x6f32da10 RUNAWAY＝大体沿留 ==
+[PASS] S4 0x6f32da10＝RUNAWAY（线性解码 >300 条不闭＝大体·extent 级沿留另批成段＝批 t 沿留④就此登记形态）
+[PASS] S4 0x6f333660 extent=0xE1/63 条/垫 15cc（callees {0x6f120628/0x6f329ca0/0x6f049720/0x6f31f0b0/0x6f023e00/0x6f023ed0/0x6f335d90}＝偏好读取链 join＝批 s S3-甲 消息模板链）
+[PASS] S4 0x6f333660 SEQ 63 条全元组对拍
+[PASS] S4 0x6f326450 extent=0x89/49 条/垫 7cc（callees {Storm!#578/0x6f325090/0x6f3251f0/cookie}）
+[PASS] S4 0x6f326450 SEQ 49 条全元组对拍
+[PASS] S4 0x6f03adf0 extent=0x6A/37 条/垫 6cc（callees {0x6f037350 会话查/0x6f10d790/0x6f0527e0/0x6f0529d0 CVector 族}＝e0330 既档域邻）
+[PASS] S4 0x6f03adf0 SEQ 37 条全元组对拍
+[PASS] S4 0x6f327020 extent=0x7F/57 条/垫 1cc（callees {0x6f17a710/0x6f32d970/vt[edx]}＝色彩域取值链·批 s S3-甲/批 t S4 双消费站 callee）
+[PASS] S4 0x6f327020 SEQ 57 条全元组对拍
+[PASS] S4 0x6f324c90 extent=0x3D/24 条/垫 3cc（callee 0x6f1c3330＝CGameState 槽数组取值器既档 join）
+[PASS] S4 0x6f324c90 SEQ 24 条全元组对拍
+[PASS] S4 0x6f31f0d0 extent=0xD9/92 条/垫 7cc（callees {0x6f1c3330/0x6f32df50/0x6f1c4fe0×3/0x6f324c90}）
+[PASS] S4 0x6f31f0d0 SEQ 92 条全元组对拍
+== S4 三族九件体级 ==
+[PASS] S4 0x6f214c60＝jmp thunk 微体 6B/2 条/垫 10cc（四联族①）
+[PASS] S4 0x6f214c60 SEQ 2 条全元组对拍
+[PASS] S4 0x6f214cd0＝jmp thunk 微体 6B/2 条（四联族②）
+[PASS] S4 0x6f214cd0 SEQ 2 条全元组对拍
+[PASS] S4 0x6f214d00＝jmp thunk 微体 6B/2 条（四联族③）
+[PASS] S4 0x6f214d00 SEQ 2 条全元组对拍
+[PASS] S4 0x6f214c80＝jmp thunk 微体 6B/2 条（四联族④）
+[PASS] S4 0x6f214c80 SEQ 2 条全元组对拍
+[PASS] S4 0x6f23db10 extent=0x33/20 条/垫 13cc（callee 0x6f23db90·对偶族甲）
+[PASS] S4 0x6f23db10 SEQ 20 条全元组对拍
+[PASS] S4 0x6f23db50 extent=0x33/20 条/垫 13cc（对偶族乙·同 callee 0x6f23db90）
+[PASS] S4 0x6f23db50 SEQ 20 条全元组对拍
+[PASS] S4 0x6f23de10 extent=0x1B/12 条/垫 5cc（callee 0x6f23f770）
+[PASS] S4 0x6f23de10 SEQ 12 条全元组对拍
+[PASS] S4 0x6f249140 extent=0x58/33 条/垫 8cc（callees {0x6f039860/0x6f039900}＝e0134 既档 join 域）
+[PASS] S4 0x6f249140 SEQ 33 条全元组对拍
+[PASS] S4 0x6f247d30 extent=0x1C/10 条/垫 4cc（对偶甲）
+[PASS] S4 0x6f247d30 SEQ 10 条全元组对拍
+[PASS] S4 0x6f248080 extent=0x1C/10 条/垫 4cc（对偶乙）
+[PASS] S4 0x6f248080 SEQ 10 条全元组对拍
+
+== S5 勘正候选与沿留汇总 ==
+勘正候选一笔（历史节原文不回改·机器读数为准）：①批 t 沿留②『上游体 FUN_6f34cbc6 宿主』＝站址记法→真体 FUN_6f34cbc0（0x2B/18 条·本刀体级）。类归属裁定一笔：批 t③『FUN_6f368e90 类归属沿留』→**CWorldFrameWar3 域**（caller=wf::Update 0x6f36884c 机器闭·[wf+0x180] 独立域非 CGameUI+0x180）。
+沿留移交（R486 起·按需域窗）：①FUN_6f32da10 大体 own-body（RUNAWAY >300 条·拆段沿留）②FUN_6f351690 this 归属（E8=0/E9=1 0x6f351a4d 尾跳/dword=0＝尾跳 thunk 靶形·归属沿留）③新见 callee own-body 族 {0x6f399630/0x6f30e910/0x6f179c60/0x6f354700/0x6f30e2d0/0x6f350af0/0x6f34dfa0/0x6f302060/0x6f399430/0x6f349820/0x6f18cb00/0x6f30db40/0x6f355cf0/0x6f32e050/0x6f32e080/0x6f34e0c0/0x6f34ebd0/0x6f322330/0x6f3222b0/0x6f3225f0/0x6f0b9db0/0x6f09ca50/0x6f0cab80/0x6f1cb860/0x6f36ce90/0x6f36cf50/0x6f36ffb0/0x6f667470/0x6f36cd10/0x6f6bd090/0x6f214d20/0x6f0576f0/0x6f372b90/0x6f04efb0/0x6f157840/0x6f158460/0x6f05b6d0/0x6f058560/0x6f357d90/0x6f7c0420/0x6f0a3a10/0x6f0bf8d0/0x6f3a7920/0x6f322e40/0x6f322e10/0x6f184f00/0x6f18e390/0x6f6a73e0/0x6f6a74c0/0x6f6a6f50/0x6f186a90/0x6f186d30/0x6f3393e0/0x6f186f40/0x6f326230/0x6f332a80/0x6f329ca0/0x6f049720/0x6f31f0b0/0x6f335d90/0x6f325090/0x6f3251f0/0x6f037350/0x6f10d790/0x6f0527e0/0x6f0529d0/0x6f17a710/0x6f32d970/0x6f32df50/0x6f1c4fe0/0x6f23db90/0x6f23f770/0x6f039900}（按需域窗·只在被消费时再取证）⑤偏好 0x21 'nomidi' 消费面全谱＝归偏好域窗（批 t⑤ 不自取承令）⑥fn 表三锚语义＝无缝带分发域（余力未及·承令按需）⑦R480①②/R477①②/R478①③④⑦ 承原样。
+
+summary sha256: 674ae29112bb0082aa11e5942ea80bb777e7f2a17370bca3bf3ed5f4a00b039c

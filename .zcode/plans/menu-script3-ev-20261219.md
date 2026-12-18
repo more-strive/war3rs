@@ -63,3 +63,15 @@ docs/evidence/e0246.md（增补·批 s 节·BLOBFILE 自 7eed0a7f6 HEAD blob 纯
 **账目**：e0246 批 t 节＋台账 R484＋tr-glue 前沿 R484 置顶（动态锚「已取证（battle 台账外·menu R483」1:1 前插）＋probe/摘要两新件＋本续笔＝crates 零触碰＝他窗在途件零触碰。
 
 **基点勘正注记（R484 落库后追记·循 AUDIO-TRIGSRC-EV 59964763b 先例）**：R484 提交消息对账/账目节「origin/main==HEAD==67a5878ee」「--base=67a5878ee」句系 blob 首建快照措辞——实际班中基点前移两笔（6f0bbb241 CMDBAR-TESTFIX-W 轮 88/016fb5080 RENDER-SDBHOST5-EV R206·与本窗三共享档零交集·CAS-FAIL 一遇），blob 自 016fb5080 HEAD 真身重建（三件构造基读数可证）后换 --base=016fb5080 重提成功；提交消息未回改（历史节不回改）·本注记为准。
+
+## 续棒二笔（2026-12-19·R485＝R484 沿留①②③④闭合·批 u·末棒 2/2）
+
+**目标**：R484 沿留①②③④（复位体余段 own-body／上游体 own-body／三件 [+0x180] 宿主 own-body／25 件 callee own-body）。⑤偏好域不自取承令；⑥fn 表余力未及承令按需；⑦承原样。
+
+**对账**：fetch 后 origin/main==HEAD==9086c9278（STORM-CB287-EV 新顶·零址重叠）＝零撞号取 R485·批 t→u。查库先行＝31 件 own-body 全库零在档（parsers+summaries 双形检素）＝空洞成立。
+
+**定谳**（详 e0246 批 u 节）：①复位体余段 [0x6f34be95,0x6f34c264) 0x3CF/287 条＝与批 t 头段合组全形 382 条闭合；②上游体＝FUN_6f34cbc0（0x2B/18 条）＝**CGameUI 主 vt[1] 槽挂载定谳**（.rdata 0x6f98c3f0＝vt+4 槽项·E9=1 尾跳 0x6f34c949·勘正候选＝批 t②站址记法）；③三件 own-body（6f351690 0x32A/243·6f356480 0x46D/262 音频应用链 e0114 join·6f368e90 0x4D8/298＝**E8 恰 1 站∈wf::Update＝[esi+0x180] 域归属裁定＝CWorldFrameWar3 域**〔批 t③沿留裁定〕）；④25 件 callee own-body 体级（0x6f0bf020/0x6f0909c0 既档族体级升格·jmp 微体四联·0x6f32da10 RUNAWAY 沿留）。
+
+**验证**：probe_e246u_callees_ev.py **84/84 PASS 三跑同哈希**（摘要 e246u-callees.txt 9997B 纯 LF·file sha256 3e4423ef314e161d3a6de1864b195d10ac5cd0f7ac2234ac6be3acc3da2bc46f 恒等）；自检红四笔全自身面（尾段块生成器漏嵌/S2 负口径修正/6f351690 通道/S5 陈旧措辞）。全量未跑（多窗口令）＝cargo 门不适用。
+
+**账目**：e0246 批 u 节＋台账 R485＋tr-glue 前沿 R485 置顶＋probe/摘要两新件＋本续笔＝crates 零触碰＝他窗在途件零触碰。本会话续棒 2/2 满＝末棒落库即收班不自任接续〔调度换新窗〕。
