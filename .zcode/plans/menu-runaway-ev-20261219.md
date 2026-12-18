@@ -42,3 +42,35 @@ menu 台账 R485 节沿留移交①②⑤闭合（来源 docs/evidence/e0246.md 
 - SEQ 八段 105+110+102+9+176+49+35+24=610 条全元组逐条对拍＋八段体/段 sha256 整流锚＋跳表 33 项全值＋COL→TD 四组＋ctor imm32 census 恰 1 各。
 - cargo 门不适用（EVIDENCE.md/TRACKS.md 索引 token 零触碰＝evidence_index_format 不适用）；**全量未跑（多窗口令）**。
 - 红线自查：零 War3.exe 启动/attach、零运行期探针、零视觉判读、零 OCR/图像、零 unicorn/执行台、零 REA job、零 crates 触碰、他窗在途件零触碰。
+
+
+
+---
+
+## 续棒（2026-12-19 第二棒·台账 R490＝R486④ 脱链承接闭合）
+
+### 对账与面路由
+
+- 续棒令面＝R486 沿留移交①③主面＋②④按需。开工 fetch 后现读台账末节 **R489（MENU-RUNAWAY2-EV 三棒已落）＝本棒任务面①③②已被其消费**：R487＝①跳表 33 臂全解＋30 臂宿主 own-body 族全转录（SEQ 五段 1954 条·probe_e246w_armhosts_ev.py 282/282）＋③FUN_6f33b050 逐句（71 条段）＋②特支/域臂四体＋FUN_6f351690 真体界勘正候选（0x2E4/215 条·勘正本窗批 v 的 0x32A/243 合并读数）＋id0x1e 处理桩独立体；R488＝e0335 热键链 22 体＋id10/11 直调方＋id30 桩域机（批 x）；R489＝梯后第二分派体查库反转勘正笔（批 y）。
+- **真余面＝R486④（slot58 arg1 载荷语义）**＝R487 移交行『⑤…R486⑤⑥⑦ 承原样』**漏承 R486④**（沿留登记漏查族同形·R489 勘正笔先例）＝本棒正引承接＋续棒令④按需点名。取 R490 零撞号；批字母顺延 y→z。
+- 查库先行：0x6f050d00＝**引用即闭**（jmp 0x6f0516f0＝RCString char* 提取 thunk·E-0338 L580/E-0319/e0281 摘要 S2 既档 join·零重证）；0x6f3ae960 own-body 零在档＝空洞成立；0x6f3a84e0 两形零在档＝空洞成立；0x6f0512e0＝**E-0053 事实⑤b 既档**（『源 +4 引用计数++、目标旧对象』·e0054『串成员拷贝原语←15 槽』）＝引用即闭。
+- 本地 HEAD cb3df4ea9（BATTLE-CARRY13 R551 未推提交·与本窗文件面零交集·随带无害形态⑰）；盘面他窗在途件（battle/render M 稿五件＋?? render-sdbhost12 两件）零触碰。Game.dll sha256 e04d1716…0c3a 动前实跑一致。
+
+### 取证定谳（e0246.md 批 z 节）
+
+1. **0x6f3ae960 own-body**＝RCString 数组重建赋值体〔0x6f3ae960,0x6f3ae9fe) 0x9E/54 条·SEH scope 0x6f8e0c0b·ret 8＝2 栈参（arg1=N·arg2=源数组基址）·垫 2cc：call 0x6f3a84e0(N) resize→逐元素 lea eax,[esi+esi*2]/shl eax,2＝12×i（RCString 12B 元素）·RCString vt 0x6f952f7c 槰化站 0x6f3ae9be（e0333⑨ join）·call 0x6f0512e0（E-0053⑤b join）·尾 [this+4]=N。
+2. **0x6f3a84e0 own-body**＝数组释放+realloc helper〔0x6f3a84e0,0x6f3a8536) 0x56/40 条·ret 4·垫 10cc：vt+4 逐元素虚调（站 0x6f3a84fa）＋call 0x6f12062e realloc thunk（E-0325 join·站 0x6f3a8528）＝两形零在档新钉。
+3. **slot58 arg1 载荷语义机器定谳＝源 RCString 行数组容器 {+4=元素数 N, +8=行数组基址, +0xc=尾域}**：批 v GAMMA SEQ 恒等复钉＋语义站七枚机器钉（guard_cmp 0x6f39d761/guard_je 0x6f39d763/push_hi 0x6f39d765/mov_dst 0x6f39d768/push_lo 0x6f39d76a/tail_copy 0x6f39d775/stride 0x6f39d79b）＋lea 站 0x6f39d75b 机读字节钉 8d 9f 70 01 00 00（disp32 形·op_str 同渲染勘正）——self-guard（ebx=&this->m170 vs esi=arg1）→je 尾＝容器同型自赋值守卫坐实；slot58＝**CLogDialog『行数组装入-刷新』虚方法**（拷源→[this+0x170]＋尾域→遍历自身行数组 [this+0x178]（[+0x174] 计数·stride 0xc）逐行 0x6f050d00 取 char*→0x6f38d3c0(this,行) 提交显示管线·批 s join）。
+4. caller 三站宿主 containment extent 补钉：FUN_6f389210 [.,0x6f38922f) 0x1F/14·FUN_6f389230 [.,0x6f389257) 0x27/18·FUN_6f3ae120 [.,0x6f3ae14b) 0x2B/18（站 idx 9/10/11·线性包含＋真尾核验）＋slot58 站∈FUN_6f39d750 批 v 既档＝全节 dword 0＝非虚槽纯直调面。
+
+### 勘正注记
+
+R487 移交行漏承 R486④（⑤承原样清单缺 R486④＝沿留登记漏查族同形·R489 勘正笔先例）＝批 z 正引承接闭合；R488/R489 移交行⑥承原样清单同步缺 R486④＝批 z 落档后自然闭合。自检红两笔全自身面（S4 站址手推 off-by-one 三处＝机器读数勘正·S2 垫长 8→10）。
+
+### 验证结果
+
+probe_e246z_slotarg_ev.py **27/27 PASS 三跑同哈希**（summary digest 7b2f82a71674cb885f1c1d5372d8671e13121ca3141ba0108e1d93feeb1b62d3）；摘要 evidence/summaries/e246z-slotarg.txt 5289B 纯 LF（file sha256 cfd56f7b1c1e7a5e1cf25e7e49216d21d915ec70253d7923c8990aa3da8f73d7）；探针文件 sha256 34a797cf3e14878bb71fe3ccad0ecfdf626c26346773f6a2f0019066d4f25c98（16777B）。SEQ 三段 54+40+21=115 条全元组对拍＋体 sha 整流锚＋语义站七枚＋containment 断言。cargo 门不适用；**全量未跑（多窗口令）**。红线全守。
+
+### 沿留移交（R491 起·按需域窗）
+
+①0x6f3a84e0 census 新见 callee（vt+4 元素析构虚调类域＝按需）②caller 三站宿主 own-body（extent 本刀已钉）③R487①（30+4 体 census 新见 callee 族·查库后按需）④R489①–⑤ 承原样⑤R486⑤⑥⑦ 承原样（④已由本刀闭合＝链清）＝**R486④ 脱链承接就此闭合**。
