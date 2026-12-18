@@ -38,3 +38,10 @@
 - ①同措辞族注记翻面（world_build.rs 站 5＋war3_game.rs:495＋main.rs:86＋session_runtime.rs:16＋netsession.rs:8＋world_entry.rs:23 模块档头＋frame_driver.rs:38·197·213）＝写码注记窗按 e0231 勘正笔消费（本刀已裁定不代修）；②读方两体体级（FUN_6f315d10/FUN_6f3298c0）＝UI 域按需登记不展开（承轮 84 ①）；③产品忙位缺席面（不造·与 E-0151 接线窗合并考量）；④bit3 清掐样本/bit9 置重播＝既有未决维持；⑤E-0151 只登记不领维持；⑥menuflow 两 lib 测试补验＝归破编译修复窗。
 - **轮 84 沿留⑥就此闭合·本刀落库即收班不自任接续〔落库即补位制〕**。
 - 工作件（增量文本/构建脚本/blob）留 .local/audio-trigsrc-ev/ 不入仓。
+
+## 收班回填（提交后追记）
+
+- 主刀提交＝**e5aa5b6e58c8**（4 files·+55/-1·读回核验过：tr-audio 前沿行轮 85 在档·e0231 勘正笔节在档·台账轮 85 节在档）。
+- **班中基点前移实况**：blob 首建自 ff7c6420，提交前重 fetch 发现 HEAD 前移至 **837f1bd8**（RENDER-SDBHOST4-EV render R205 落库·其 ?? 两件收编入库）＝与本窗三共享档 diff --stat 零交集逐笔自核＝blob 自 837f1bd8 HEAD 重建（三 blob sha256 与首建恒等 e14a7939…/172c1319…/ff654e08…＝内容零差）·commit 实际 --base=837f1bd8。主刀提交消息与上文「BLOBFILE 自 ff7c6420 HEAD blob」句系首建基点快照措辞＝实际落位基点为 837f1bd8（blob 字节恒等·勘正候选在此登记·历史节不回改）。
+- fetch 通道班中遇 TLS 瞬态（unexpected eof）＝refs 已更新（origin/main==HEAD==837f1bd8）·按代理/直连瞬态先例未阻塞流程；push 时再遇即重试循环。
+- 同窗让号/撞号：零（audio 台账轮 85 与 render R205 异台账异号）。
