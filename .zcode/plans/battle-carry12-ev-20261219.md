@@ -47,3 +47,7 @@
 ## 账目
 
 - docs/evidence/e0278.md（注记增补·BLOBFILE 自 75604c3f8 HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R549 节（同款）＋docs/tracks/tr-battle.md（前沿 R549 置顶·R548 降次位·动态锚第一条前沿行 1:1 前插·LF blob 行级编辑）＋evidence/parsers/probe_battle_carry12_ev.py＋evidence/summaries/battle-carry12-ev.txt 两新件＋本任务记录新件＝crates/ 零触碰＝他窗在途件（probe_e246x_hotkeychain_ev.py/e246x-hotkeychain.txt·menu 域）零触碰零卷入＝工作件留 .local/battle-carry12-ev/ 不入仓。
+
+## 消化续笔（2026-12-19·接棒窗 BATTLE-CARRY13-EV）
+
+- 本窗续棒一（R550）留盘完成稿（三共享档 b-blob＋probe_battle_carry12b_ev.py＋battle-carry12b-ev.txt·05:56-05:57 落盘未提交）由接棒窗 BATTLE-CARRY13-EV 按死窗留盘件消化规程收编落库＝核验三件全过（probe --check 54/54 复跑＋摘要 --write 双跑同哈希 6379eb10…15bc＋三 b-blob 对 HEAD=802aad909 纯前缀/行级插入结构核验）＝台账 R550 节含消化注记＝本窗若复活拾取此续笔＝零触碰收班（勿重复提交勿重做勿再动三共享档）＝核转通知已由接棒窗 SendToSession 发出＝本窗世系＝开工基点 75604c3f8→R549 落库 39f921a8e（05:33）→续棒一稿（05:56-05:57）→判挂起待批·稿由接棒窗消化。

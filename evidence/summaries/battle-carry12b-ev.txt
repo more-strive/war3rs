@@ -1,0 +1,29 @@
+# BATTLE-CARRY12-EV 续棒摘要（battle 台账 R550·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R549 沿留移交②③＝宿主 own-body＋COL 路径关闭＋IsTowered 塔计数槽＋H2 回调语境
+
+== S-K1 FUN_6f4763f0 订单带邻件 own-body 全转录（344B/126 条·census E8 2 {0x6f47655c∈FUN_6f476550 40B/0x6f4765c4∈FUN_6f476580 98B 新登记宿主·H1 caller 族·dword 0＝非虚槽}） ==
+  [0x6F4763F0,0x6F476548) 344B/126 条·sha256 675526fc0c22068015c6410937072e35326c31baa875dc3acaedfc9eddc60cd4·rets {0x6f476545 ret 8}·尾 cc×8＋next 568bf2·E8 2/E9 0·dword 0
+
+== S-K2 FUN_6f480c70 攻击订单尾链 callee own-body 全转录（364B/143 条·e0340 L635 攻击订单可达/重定臂尾链 {6f47e510,6f480c70,6f65daa0,6f476cc0} 成员·calls {6f47ff50×2 H1/6f667470 目标类型核既档/6f206680×2 选择锚绑定既档/6f03dfe0×2}·census E8 2 {0x6f47639f∈FUN_6f475eb0 1340B e0223ev86 fp=0x194 域既档函数/0x6f480c26∈K3}·dword 0＝非虚槽） ==
+  [0x6F480C70,0x6F480DDC) 364B/143 条·sha256 d1813ad56e15808ef32ff654ad4d719093c217c3e7a388d83e8c2b443c6738d3·rets {0x6f480ca0 ret 4/0x6f480d13 ret 4/0x6f480dcb ret 4/0x6f480dd9 ret 4}·尾 cc×4＋next 558bec·E8 2/E9 0·dword 0
+
+== S-K3 FUN_6f480a00＝e0340 L635 逐句既档引用即闭复钉（624B/194 条·extent 尾端 0x6f480c70＝次序言起点无缝·ev26 [0x6f480a00,0x6f480c6f) 尾端读数同域 join·census E8 1 {0x6f47d062}/dword 0·体内尾链 {6f47e510,6f480c70,6f65daa0,6f476cc0} 既档逐项 join＝K2∈尾链机器坐实） ==
+  [0x6F480A00,0x6F480C70) 624B/194 条·sha256 fb1d2f9ce6ee160a6cc71bc39099754ae0b81cc340d03cb7aaa6a15f2a84448c·rets {0x6f480c6d ret 4}·尾 cc×0＋next 558bec·E8 1/E9 0·dword 0
+
+== X-D1 COL 路径关闭 ==
+  K1/K2/K3/H1 四址全节 dword 全零＝非虚槽函数（COL→TD→名串走查路径关闭·域语境命名＝0x6f47/0x6f48 attack 订单域·e0340 增补十五①既档）
+
+== X-③ 0x6fbf185c 槽域语义定谳＝IsTowered 塔计数槽 ==
+  全节 dword 恰 3＝inc@0x6f88dc3a(H2 回调命中臂·R549 既钉)/mov 0@0x6f891365(IsTowered 求值前复位·站 0x6f891363)/cmp 2@0x6f89139a(IsTowered ≥2 阈·站 0x6f891398＋setge bl@0x6f89139f 返值)
+  ＝写-判-清生命周期机器闭环＝e0330:110 IsTowered『扫描 1200.0 内可攻击建筑计数>=2』语义机制钉（计数槽＋订单回调广播机制补全）
+  IsTowered 求值形＝push 0x1f＋lea eax,[esi+0x164]（单位句柄对扫描装配·A13/A14 既档形）＋push [0x6fbb828c]（半径槽·1200.0 既档语义）＋mov ecx,esi/push 8/call [eax+0xec]（vt+0xec 虚调）
+
+== X-③ H2 imm 场语境＝订单回调实参形＋IsTowered 自身 A079 注册组 ==
+  0x6f89138a＝IsTowered 体内 push 0x6f88dc20 的 imm 场（指令 0x6f891389·场+1）＝H2 全节唯一引用＝订单发送核回调实参形
+  IsTowered 自身注册语境＝A079 组（push 0x6f96a5d4 '(Hunit;)B'@0x6f8933d8/mov edx,0x6fa57bd8 'IsTowered'@0x6f8933dd/mov ecx,0x6f8912e0@0x6f8933e2/call 0x6f7e3710@0x6f8933e7＝worker 三参形 e0211/e0221 既档）∈FUN_6f892dc0 [0x6f892dc0,0x6f893771) 2481B/497 真运行注册器·名串/签名机器读＝e0330-ai-natives A079 行零漂移 join·A080 对照 DisablePathing ()V
+  IsTowered 体内订单发送核调用形＝push owner(vt+0xec@0x6f89137a 虚调返)/push 0x17/push 2/lea eax,[ebp+8]/push eax/push 0x6f88dc20@0x6f891389/call 0x6f661060@0x6f89138e＝H2＝IsTowered 专属订单回调（0x17 号·arg 2·e0340 订单发送核既档 callee join）
+  ＝R549『dword 1 @0x6f89138a＝指针注册形』读法精化＝订单发送核回调实参形（H2 全节唯一引用＝IsTowered 体内·非死码结论维持·历史节原文不回改·本节正引）
+
+== 验证 ==
+  checks=54 pass=54 fail=0
