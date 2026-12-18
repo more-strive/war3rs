@@ -159,3 +159,13 @@ R493 沿留②③就此闭合。落库即收班不自任接续（深夜拆小批
 **实现范围**＝纯取证零码零 crates：段二 176 行一次探针全转录（SEQ 钉值表）＋extent 勘正（真尾 0x6f2bd9d5/1448B/344 条·跳表数据面读数）＋FUN_6f2bda00 machine 复验（141B/43 双出口）＋段二 census 25 站/20 callee 种全钉＋caller 谱双 vt-only。
 **验证结果**＝探针 evidence/parsers/probe_e0328_cinegate_ev20g.py **226 PASS / 0 FAIL**（首跑 219/7＝两处判界循环先追加后 break 多收边界后指令＋真体条数 335 手抄换算错改机器读数 344＋段二站总数 24 算术漏改 25＋FUN_6f1c3330 档引 e0270 判错改 e0147＝机器读数为准钉值修正后全绿）＝--write 双跑＋--check 复跑同哈希 sha256 7ec089f63f1d4dc0ce6381b5ca58a418922edbca4fb76a31dc7937e7cce5d15b（摘要 3515B 纯 LF）＝全量未跑〔多窗口令·纯取证零 crates cargo 门不适用〕。
 **未决项**＝①e0287 95 槽族既档域零重复②本刀新见 callee own-body＝按需③控件名表 17＋4 键数据面＝按需④R507 沿留②③与 R501/R502 沿留余项原样。
+## 续棒节八（2026-12-18·DOTA-CINEGATE-EV20 续棒七＝battle 台账 R516＝R510 沿留③闭合·连环让号 R513→R516）
+
+**续棒令判读**＝接续 R510 沿留③（控件名表 17＋4 键串数据面）·勿取沿留①④（裁定留后续）/②（下一批再派）·R509 沿留④⑤ EV27 在办勿碰＝**件名空间核查**＝本刀改挂 ev20h。
+
+**目标**＝控件名表数据面（FUN_6f09ef40 名字键族串文全转录＋键↔域映射业务名落位）。
+**证据 ID**＝E-0328 增补三十六＋battle 台账 R516＋tr-battle 前沿行 R515；join＝e0017（FUN_6f09ef40 名字纯查原语）/e0287（CLoadingPlayerSlot 槽55）/e0328（R507/R508 段基域族）。
+**资源/REA 依赖**＝零 REA job（桥冷·零桥 capstone＋PE 直读）；Game.dll sha256 e04d1716…0c3a（探针 S0 门）。
+**实现范围**＝纯取证零码零 crates：19 键内联 C 串字节级全转录（键址＝串起点非指针·内联形态机器钉）＋键↔域映射表（[ebx+0x188..0x1b8] 十三域＋[edi+0x168..0x174] 四子帧域＋FUN_6f324ad0 双名参）＋映射站十七对复验。
+**验证结果**＝探针 evidence/parsers/probe_e0328_cinegate_ev20h.py **46 PASS / 0 FAIL**（首跑 45/1＝E2 第三钉首四字节手误＝机器读数为准钉值修正后全绿）＝--write 双跑＋--check 复跑同哈希 sha256 3e49224de623803ffa8eac2e0cf364779b823fd974b164de2aeff605782cf75d（摘要 1656B 纯 LF）＝全量未跑〔多窗口令·纯取证零 crates cargo 门不适用〕。
+**未决项**＝①FUN_6f09ef40 own-body＝按需②FrameDef 装载屏资源＝跨域不取③R510 沿留①④裁定与 R507 沿留②③原样。

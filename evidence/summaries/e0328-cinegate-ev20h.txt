@@ -1,0 +1,6 @@
+E-0328 R513 DOTA-CINEGATE-EV20 续棒七（R510 沿留③闭合＝控件名表数据面）探针摘要
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+E1 控件名表 19 键内联 C 串字节级全转录＝键址＝串起点（非指针·*(u32)key 首四字节＝串文前四字符机器钉 Load/Mini/Loadi）＝FUN_6f09ef40（e0017 名字纯查既档 join）名字键族＝CLoading 屏 FrameDef 控件名族：LoadingBackground→[ebx+0x188]/LoadingBar→[ebx+0x18c]/LoadingBarText→[ebx+0x190]/LoadingCustomPanel→[ebx+0x194]/LoadingTitleText→[ebx+0x198]/LoadingSubtitleText→[ebx+0x19c]/LoadingText→[ebx+0x1a0]/LoadingMeleePanel→[ebx+0x1a4]/LoadingMeleeGameTypeLabel→[ebx+0x1a8]/LoadingMeleeGameTypeValue→[ebx+0x1ac]/LoadingMeleeMapName→[ebx+0x1b0]/MinimapImage→[ebx+0x1b4]/LoadingMeleePlayerContainer→[ebx+0x1b8]＝FUN_6f2bda00 四子帧：LoadingPlayerSlotReadyHighlight→[edi+0x174]/LoadingPlayerSlotLevel→[edi+0x168]/LoadingPlayerSlotName→[edi+0x16c]/LoadingPlayerSlotRace→[edi+0x170]＝FUN_6f324ad0 双名参：LoadingProgressBar（段一 C）/LoadingMeleeBackground（段二 L）＝串文去重 19 种
+E3 键↔域映射站复验＝R507 段一 SEQ 既钉站十三对（set/wr 行配对机器钉）＋FUN_6f2bda00 四对＝域族映射表业务名定谳＝R507/R508 两刀的 [ebx+0x188..0x1b8]/[edi+0x168..0x174] 域族全部业务名落位
+J join＝e0017 名字纯查原语（FUN_6f09ef40 语义闭合）＋e0287 CLoadingPlayerSlot 槽55＋e0328 R507/R508 段基＝R510 沿留③就此闭合＝R510 沿留①④承原样（e0287/e0278 既档域零重复裁定留后续）
+PASS 46 FAIL 0
