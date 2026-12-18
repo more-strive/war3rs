@@ -1,0 +1,257 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 094510 全体 SEQ（0x8B·DIALOG 施加体）＝三栈参透传 092a90 序不变＋背板支/两钮子调用站 ==
+[PASS] S1 extent=0x8E/56 条/尾垫 2cc（批 i『体长 0x8b』＝ret 站偏移 0x6f09459b−0x6f094510 口径·真体长 0x8E——真尾勘正登记·历史节原文不回改）
+[PASS] S1 序言 push ebp/mov ebp,esp/push ebx/esi/edi（批 i 既档）
+[PASS] S1 mov esi,edx（esi=EDX=新帧·批 i『EDX=运行帧』复钉）
+[PASS] S1 mov edi,ecx（edi=def）
+[PASS] S1 call 08b4e0 绑定趟（批 i 既档·唯一 caller 站复钉）
+[PASS] S1 mov ebx,[ebp+0x10]（sC 收器）
+[PASS] S1 mov edx,esi（EDX=新帧 透传保持）
+[PASS] S1 push ebx（sC 第三压入·最深）
+[PASS] S1 push [ebp+0xc]（sB 第二压入）
+[PASS] S1 mov ecx,edi（ECX=def）
+[PASS] S1 push [ebp+8]（sA 首压入·栈顶）
+[PASS] S1 call 092a90（FRAME 打底·栈序 (sA,sB,sC)＝自身三栈参同序透传）
+[PASS] S1 mov ecx,[edi+0x128]（背板点名槽·批 i 既档）
+[PASS] S1 test ecx,ecx
+[PASS] S1 je 0x6f09454d
+[PASS] S1 push ebx（sC）
+[PASS] S1 push [esi+0x168]（内建内容子→walker 栈参 2→背板槽体 EDX·e0209『施加到 CBackdropFrame』机器 join）
+[PASS] S1 mov edx,esi（walker EDX=新帧）
+[PASS] S1 push [ebp+0xc]（sB）
+[PASS] S1 call 095a50（背板支 walker 直调·栈序 (sB,内建内容子,sC)）
+[PASS] S1 mov ecx,[edi+0x12c]（Ok 点名槽·批 i 既档）
+[PASS] S1 test ecx,ecx
+[PASS] S1 je 0x6f094572
+[PASS] S1 push ebx（sC）
+[PASS] S1 push [ebp+0xc]（sB）
+[PASS] S1 mov edx,esi（子 090750 EDX=新帧）
+[PASS] S1 push 0（子 s1 置零）
+[PASS] S1 push 0（子 s2 置零）
+[PASS] S1 call 090750（+0x12c 钮实例化·栈 (0,0,sB,sC)＝sB/sC 沿树携带·前两参子级置零）
+[PASS] S1 test eax,eax（090750 返回=实例帧）
+[PASS] S1 push eax（p1=实例帧）
+[PASS] S1 mov ecx,esi（ECX=新帧=handler·R470 既档复钉）
+[PASS] S1 call ac110（0x40120065 确认键·批 i 既档）
+[PASS] S1 mov ecx,[edi+0x130]（Cancel 点名槽）
+[PASS] S1 push ebx（sC）
+[PASS] S1 push [ebp+0xc]（sB）
+[PASS] S1 mov edx,esi
+[PASS] S1 push 0
+[PASS] S1 push 0
+[PASS] S1 call 090750（+0x130 钮实例化·同形 (0,0,sB,sC)）
+[PASS] S1 call ac160（0x40120064 取消键·批 i 既档）
+[PASS] S1 ret 0xc（体尾）
+
+== S2 095a50 装配走查全形（0x5A/31 条·分发表派发器）==
+[PASS] S2 extent=0x5A/31 条/尾垫 6cc
+[PASS] S2 序言+sub esp,8
+[PASS] S2 mov esi,ecx（esi=def）
+[PASS] S2 mov [ebp-4],edx（W_D=walker EDX 入参收器）
+[PASS] S2 cmp [esi+0x38],0（def+0x38 空名门）
+[PASS] S2 mov eax,[esi+0x2c]（def+0x2c=装配序号·批 i 既档复钉）
+[PASS] S2 mov eax,[eax*4+0x6f95a4a0]（分发表槽体·批 i 事实① 表基复钉）
+[PASS] S2 mov [ebp-8],eax（槽体收器）
+[PASS] S2 jne 0x6f095a8d（名非空跳过注册）
+[PASS] S2 lea ecx,[esi+0x1c]（def+0x1c 名域）
+[PASS] S2 call 0516f0（RCString 取值·批 i 同族）
+[PASS] S2 push [ebp+8]（W_D 第二压入）
+[PASS] S2 test eax,eax
+[PASS] S2 缺省名 0x6f950d90（批 i 绑定趟同缺省）
+[PASS] S2 cmovne ecx,eax
+[PASS] S2 push ecx（名 首压入）
+[PASS] S2 mov ecx,[ebp+0xc]（ECX=W_2=新帧）
+[PASS] S2 call 0a1380（空名支名注册站·0a1380(ecx=新帧,栈(名,W_D))·业务名 UNPROVEN）
+[PASS] S2 mov ecx,esi（ECX=def）
+[PASS] S2 call 094de0（def 预处理 0x1F 薄体·槽体调用前置）
+[PASS] S2 push [ebp+0x10]（W_3 最深压入）
+[PASS] S2 mov edx,[ebp+0xc]（EDX=W_2=新帧→槽体 EDX·批 i『EDX=运行帧』生产站）
+[PASS] S2 push [ebp+8]（W_1）
+[PASS] S2 push [ebp-4]（W_D·栈顶）
+[PASS] S2 call [ebp-8]（槽体派发＝ECX=def/EDX=W_2/栈 (W_D,W_1,W_3)）
+[PASS] S2 ret 0xc（walker 三栈参 (W_1,W_2,W_3)）
+
+== S3 090750 按名实例化全形（0x94/57 条·工厂建帧→walker）==
+[PASS] S3 extent=0x94/57 条/零垫（尾接 091430 解析站宿主域）
+[PASS] S3 mov ebx,ecx（ebx=def）
+[PASS] S3 [ebp-4]=0（名 id out 初值）
+[PASS] S3 mov edi,edx（edi=X=090750 EDX 入参）
+[PASS] S3 [ebp-0xc]=def
+[PASS] S3 mov eax,[ebx+0x100]（def+0x100 工厂缓存·e0225 line31 join）
+[PASS] S3 test eax,eax
+[PASS] S3 jne 0x6f090794（缓存命中跳过查找）
+[PASS] S3 mov esi,[ebx+0x2c]（def+0x2c 装配序号）
+[PASS] S3 lea ecx,[ebx+0x1c]（名域）
+[PASS] S3 call 0516f0
+[PASS] S3 lea ecx,[ebp-4]（&out）
+[PASS] S3 push ecx
+[PASS] S3 mov edx,esi（edx=装配序号）
+[PASS] S3 call 090e30（按装配序号+名→工厂·e0225 既档域）
+[PASS] S3 push [ebp+0xc]（s2 工厂栈参）
+[PASS] S3 mov edx,[ebx+0x28]（def+0x28→工厂 EDX）
+[PASS] S3 mov ecx,edi（工厂 ECX=X）
+[PASS] S3 call eax（工厂＝(ecx=X, edx=def+0x28, s2)→eax=新帧）
+[PASS] S3 mov esi,[ebp+0x14]（esi=s4）
+[PASS] S3 mov ebx,eax（ebx=新帧）
+[PASS] S3 mov edi,[ebp+0x10]（edi=s3）
+[PASS] S3 mov edx,[ebp-8]（EDX=X）
+[PASS] S3 mov ecx,[ebp-0xc]（ECX=def）
+[PASS] S3 push esi（s4 最深）
+[PASS] S3 push ebx（新帧·walker 栈参 2）
+[PASS] S3 push edi（s3·栈顶）
+[PASS] S3 call 095a50（walker＝ECX=def/EDX=X/栈 (s3,新帧,s4)）
+[PASS] S3 mov ecx,esi（ECX=s4）
+[PASS] S3 call 091430（解析站＝E-0325 增补十既档 join『apply arg3 端槽尾插』＝s4=双端容器机器坐实）
+[PASS] S3 push [ebp-4]（名 id）
+[PASS] S3 mov eax,[ebx]（新帧 vtable）
+[PASS] S3 call [eax+0xdc]（vt slot55 初始化·e0225 既档）
+[PASS] S3 mov eax,[ebx]（重读 vtable）
+[PASS] S3 push 1
+[PASS] S3 call [eax+0xd8]（vt slot54·e0225『槽54 卸载』既档）
+[PASS] S3 xor eax,eax（尾支返回 0 形）
+[PASS] S3 ret 0x10（四栈参 (s1,s2,s3,s4)）
+[PASS] S3 签名定谳＝090750(ECX=def, EDX=X, s1, s2, s3, s4) ret 0x10
+
+== S4 092a90 FRAME 装配打底全形（0x1B5/143 条·关键站钉）==
+[PASS] S4 extent=0x1B5/143 条/尾垫 11cc
+[PASS] S4 mov esi,ecx（esi=def）
+[PASS] S4 mov edi,edx（edi=X=EDX 入参·槽体视角=新帧）
+[PASS] S4 cmp [esi+0xb4],0
+[PASS] S4 mov ecx,edi
+[PASS] S4 call 0998e0(ecx=X)（def+0xb4 门支·0x11 薄体）
+[PASS] S4 mov ecx,esi（def）
+[PASS] S4 call 095840(def,X)（子施加体 1·0xEC）
+[PASS] S4 mov ebx,[ebp+0xc]（ebx=sB）
+[PASS] S4 mov edx,edi（X）
+[PASS] S4 push ebx（sB）
+[PASS] S4 push [ebp+8]（sA）
+[PASS] S4 mov ecx,esi
+[PASS] S4 call 095b20(def,X,sA,sB)（sA/sB 唯一双消费站·S5）
+[PASS] S4 mov edx,edi/mov ecx,esi（0x6f096a70 前）
+[PASS] S4 call 0x6f096a70（子施加体·ECX=def/EDX=X 形）
+[PASS] S4 mov edx,edi/mov ecx,esi（0x6f0956b0 前）
+[PASS] S4 call 0x6f0956b0（子施加体·ECX=def/EDX=X 形）
+[PASS] S4 mov edx,edi/mov ecx,esi（0x6f095930 前）
+[PASS] S4 call 0x6f095930（子施加体·ECX=def/EDX=X 形）
+[PASS] S4 mov edx,edi/mov ecx,esi（0x6f095690 前）
+[PASS] S4 call 0x6f095690（子施加体·ECX=def/EDX=X 形）
+[PASS] S4 mov edx,edi/mov ecx,esi（0x6f095ac0 前）
+[PASS] S4 call 0x6f095ac0（子施加体·ECX=def/EDX=X 形）
+[PASS] S4 mov edx,edi/mov ecx,esi（0x6f0959a0 前）
+[PASS] S4 call 0x6f0959a0（子施加体·ECX=def/EDX=X 形）
+[PASS] S4 push [ebp+0x10]（sC）
+[PASS] S4 mov edx,esi（EDX=def·参数换位站）
+[PASS] S4 mov ecx,edi（ECX=X）
+[PASS] S4 push ebx（sB）
+[PASS] S4 call 0957b0(X,def,sB,sC)（批量走查·ECX/EDX 对其余子施加体换位·S6）
+[PASS] S4 call 095ab0(def,X)（子施加体 8·0x10 薄体）
+[PASS] S4 cmp [esi+0xa0],0
+[PASS] S4 call 09cd80(ecx=X)（def+0xa0 门支·0xA8）
+[PASS] S4 cmp [esi+0xa4],0
+[PASS] S4 push 0/push 0/push 1（cca0 (X,1,0,0)）
+[PASS] S4 call 09cca0(ecx=X)（def+0xa4 门支·0x52）
+[PASS] S4 lea ecx,[esi+0xa8]（def+0xa8 名域 B）
+[PASS] S4 je 0x6f092c2c（双名全空跳过注册段）
+[PASS] S4 push 8
+[PASS] S4 push -2
+[PASS] S4 push 0x6fb7c984（分配 tag）
+[PASS] S4 push 0x14（节点 20B）
+[PASS] S4 call 0x6f120628（装配链节点分配·0x14B）
+[PASS] S4 mov edx,[ebp+0x10]（分配失败支 edx=sC+…回退形）
+[PASS] S4 mov eax,[ebp+0x10]（sC 容器）
+[PASS] S4 mov ecx,[eax+4]（[sC+4]=链头·挂链容器）
+[PASS] S4 call 0516f0（名 A RCString 取值）
+[PASS] S4 lea ecx,[esi+0x1c]（def+0x1c 名 A 源）
+[PASS] S4 push 0x23b（名字表 id A·571）
+[PASS] S4 push 0x6f95a540（名表基/format）
+[PASS] S4 push edx（名 A）
+[PASS] S4 call 0x6f120688（名 A 注册→node[8]）
+[PASS] S4 push 0x23c（名字表 id B·572）
+[PASS] S4 call 0x6f120688（名 B 注册→node[0xc]·def+0xa8 源）
+[PASS] S4 xor eax,eax
+[PASS] S4 cmp [esi+0x4c],eax（def+0x4c 门）
+[PASS] S4 cmovne eax,[ebp+0xc]（node[0x10]=def+0x4c?sB:0）
+[PASS] S4 mov [ebx+0x10],eax
+[PASS] S4 cmp [esi+0xb4],0（尾支重复门）
+[PASS] S4 call 099900(ecx=X)（def+0xb4 尾支·0x18 薄体）
+[PASS] S4 ret 0xc
+
+== S5 095b20 全形（0x6F/33 条·+0xb4 带拷贝站＝sA 唯一语义消费）==
+[PASS] S5 extent=0x6F/33 条/零垫
+[PASS] S5 mov eax,[0x6fb6a774]（security cookie）
+[PASS] S5 mov eax,ecx（eax=def）
+[PASS] S5 mov ecx,[ebp+8]（ecx=sA）
+[PASS] S5 mov ebx,edx（ebx=X）
+[PASS] S5 mov edx,[eax+0xcc]（def+0xcc 门）
+[PASS] S5 cmp [eax+0x80],edx（def+0x80 vs sB 门键）
+[PASS] S5 test ecx,ecx（sA 非空门）
+[PASS] S5 lea eax,[ecx+0xb4]（sA+0xb4 源带）
+[PASS] S5 lea ecx,[ebx+0xb4]（X+0xb4 目标带）
+[PASS] S5 call 0bd750(ecx=X+0xb4, edx=sA+0xb4, 1)＝+0xb4 带单条拷贝（源=090750 EDX 上下文·scope 带候选 e0019⑤/E-0168① join·业务名 UNPROVEN）
+[PASS] S5 ret 8
+
+== S6 0957b0 批量走查全形（0x88/55 条·子链实例化＋名查支）==
+[PASS] S6 extent=0x88/55 条/尾垫 8cc
+[PASS] S6 mov eax,edx（eax=def·092a90 换位调用）
+[PASS] S6 mov esi,[eax+0x44]（def+0x44 子链计数·批 i 既档域复钉）
+[PASS] S6 mov edi,ecx（edi=X）
+[PASS] S6 jle 0x6f0957f0（零子链跳过）
+[PASS] S6 mov ebx,[ebp+0xc]（ebx=sC）
+[PASS] S6 cmp [esi+8],0（consumed 门·批 i 绑定趟同域）
+[PASS] S6 mov ecx,[esi+0xc]（ecx=子def）
+[PASS] S6 test byte[ecx+0x48],2（子型门·e0225 既档复钉）
+[PASS] S6 push ebx（sC）
+[PASS] S6 push [ebp+8]（sB）
+[PASS] S6 mov edx,edi（子 090750 EDX=X=父帧）
+[PASS] S6 push 0（子 s1 置零）
+[PASS] S6 push 0（子 s2 置零）
+[PASS] S6 call 090750（子实例化＝ECX=子def/EDX=X/栈 (0,0,sB,sC)＝sB/sC 沿树携带）
+[PASS] S6 mov esi,[esi+4]（链 [节点+4]·批 i 绑定趟同构）
+[PASS] S6 lea ecx,[eax+0x68]（def+0x68 名域）
+[PASS] S6 mov edx,[ebp+8]（edx=sB）
+[PASS] S6 mov ecx,ebx（ecx=名）
+[PASS] S6 call 09ef40（名字哈希原语·E-0163 既档）
+[PASS] S6 mov ecx,edi（ecx=X）
+[PASS] S6 call 09d3d0(ecx=X, 名查节点)（def+0x68 名挂接支·业务名 UNPROVEN）
+[PASS] S6 ret 8（栈参 (sB,sC)）
+
+== S7 0909c0 SetScreen 门顶级站（E-0059 引用域·ret 0xc）==
+[PASS] S7 extent=0x8A/46 条/零垫
+[PASS] S7 mov esi,edx（esi=EDX 入参→090750 X）
+[PASS] S7 push ecx（ECX 入参保存）
+[PASS] S7 mov ecx,0x6fbb9cfc（全局名表）
+[PASS] S7 call 06aef0（名查原语·e0225 既档 join）
+[PASS] S7 test byte[ecx+0x48],2（名节点 +0x48&2 门·0957b0 子型门同位）
+[PASS] S7 [ebp-0x18]=0（哨兵头域）
+[PASS] S7 [ebp-0x14]=&[ebp-0x14]（哨兵自指）
+[PASS] S7 [ebp-0x10]=~&self（哨兵尾标）
+[PASS] S7 push eax（s4=新哨兵容器 &[ebp-0x18]·栈上生命周期）
+[PASS] S7 push [ebp+0x10]（s3）
+[PASS] S7 mov edx,esi（X=EDX 入参）
+[PASS] S7 push [ebp+0xc]（s2）
+[PASS] S7 push [ebp+8]（s1）
+[PASS] S7 call 090750（顶级＝ECX=名查节点/EDX=0909c0 EDX/栈 (s1,s2,s3,&新哨兵)）
+[PASS] S7 call 08ff70(ecx=&哨兵)（临时容器清锚）
+[PASS] S7 ret 0xc
+
+== S8 caller/数据引用普查 ==
+[PASS] S8 092a90 E8 直调恰 7＝七个复合施加体共享 FRAME 打底（宿主槽 {4,5,12,18,19,20,26}·本刀新普查——批 i『094510 后段 092a90 打底』的共享面扩展）
+[PASS] S8 分发表 slot[4]=0x6f092e70（FRAME 打底共享方·宿主机器归属）
+[PASS] S8 分发表 slot[5]=0x6f092f70（FRAME 打底共享方·宿主机器归属）
+[PASS] S8 分发表 slot[12]=0x6f093c10（FRAME 打底共享方·宿主机器归属）
+[PASS] S8 分发表 slot[18]=0x6f094210（FRAME 打底共享方·宿主机器归属）
+[PASS] S8 分发表 slot[19]=0x6f0943d0（FRAME 打底共享方·宿主机器归属）
+[PASS] S8 分发表 slot[20]=0x6f094510（FRAME 打底共享方·宿主机器归属）
+[PASS] S8 分发表 slot[26]=0x6f094960（FRAME 打底共享方·宿主机器归属）
+[PASS] S8 分发表 39 槽非零=33（槽 0..26＋33..38·槽 27..32 零·e0015 33 注册域同值族）
+[PASS] S8 分发表 [1]=0x6f092a90（FRAME 打底·e0225 既档复钉）
+[PASS] S8 分发表 [20]=0x6f094510（批 i 既档复钉）
+[PASS] S8 分发表 [21]=0x6f0945a0（MENU·批 i 既档复钉）
+[PASS] S8 092a90 数据 dword 引用含分发表槽[1]（0x6f95a4a0+4·e0225『表[1] FRAME 装配打底』复钉）
+[PASS] S8 095a50 E8 直调恰 22＝{0x6f0907af∈090750 builder, 0x6f094548∈094510 背板支}＋20 站∈施加体域带 [0x6f092a90,0x6f0949b0)（复合体子件 walker 直调同形·094510 背板支非孤例）
+[PASS] S8 095a50 余站域带成员核（施加体带）
+[PASS] S8 090750 E8 直调恰 5 站＝4 宿主 {0909c0 顶级, 094510 两钮×2 站, 0957b0 子链, 095cb0@0x6f095d4d}（e0225『callers 恰四』＝宿主级口径机器复钉·站点级恰 5）
+
+断言 238/238 PASS
+关键锚：批 i 沿留③（R472③）094510 栈参 p1/p2/p3 语义闭合＝**三栈参无 DIALOG 专属语义＝装配上下文三元组纯透传（push 序 sC,sB,sA→092a90 [ebp+8/0xc/0x10] 同序·字节级钉）**；生产链全通道定谳＝0909c0 SetScreen 门顶级站（06aef0(0x6fbb9cfc) 名查＋+0x48&2 门→ECX=名查节点·EDX=门 EDX=装配外层上下文·栈上构造空哨兵容器 {0,&self,~&self} 作 s4）→090750 按名实例化 (ECX=def, EDX=X, s1..s4) ret 0x10（工厂 call (ecx=X, edx=def+0x28, s2)→新帧；walker call (ECX=def, EDX=X, 栈 (s3,新帧,s4))；尾 091430(ecx=s4)＝E-0325 增补十解析站 join＝s4=双端容器机器坐实）→095a50 装配走查 (ECX=def, EDX=X, W_1,W_2,W_3) ret 0xc（分发表 0x6f95a4a0[def+0x2c*4] 槽体；空名支 0a1380(ecx=W_2,栈(名,W_D))＝名注册站候选·业务名 UNPROVEN；094de0(def) 预处理；槽体调用＝ECX=def/EDX=W_2/栈 (W_D,W_1,W_3)）＝**槽体四元参定谳 (ECX=def, EDX=新帧, 栈 (X, s3, s4))**——094510 的 EDX=新帧（批 i『运行帧』维持·handler 源）、[ebp+8]=X＝090750 EDX 装配外层上下文（顶级=SetScreen 门 EDX·子级=父帧实例）、[ebp+0xc]=s3、[ebp+0x10]=s4；092a90 FRAME 打底三参消费站全录＝sA→095b20 arg1（def+0xcc==0 且 def+0x80!=sB 门→0bd750(ecx=X+0xb4, edx=sA+0xb4, 1)＝**+0xb4 带单条拷贝（源=装配外层上下文·scope 带候选 e0019⑤/E-0168① join·业务名 UNPROVEN）**）＋sB→095b20 arg2（def+0x80 恒等门键）＋node[0x10] 条件存储（def+0x4c 门·cmovne 机器钉）＋0957b0 栈参 A 下传＋sC→0957b0 栈参 B 下传＋尾段 0x14B 装配链节点挂链容器 [sC+4]（链头）＋名字表注册 {def+0x1c 名 A→node[8] id 0x23b / def+0xa8 名 B→node[0xc] id 0x23c}×0x6f120688(0x6f95a540)；**子级置零形**＝094510 两钮/0957b0 子链 090750 子调用全为 (0,0,sB,sC)＝sA/sB 槽位子级置零·sB/sC 沿树携带（子级视角 [ebp+8]=父帧实例）；**背板支 walker 直调 join**＝095a50(ECX=背板子def, EDX=新帧, 栈 (sB,[esi+0x168] 内建内容子,sC))→背板槽体 EDX=walker 栈参 2=内建内容子＝e0209『施加到 CBackdropFrame』批 i join 机器坐实；caller/数据普查＝**092a90 E8 恰 7＝七个复合施加体共享 FRAME 打底（宿主槽 {4,5,12,18,19,20,26}＝092e70/092f70/093c10/094210/0943d0/094510/094960·本刀新普查——批 i『094510 后段 092a90 打底』的共享面扩展·非 094510 专属）**＋数据 dword 引用含分发表槽[1] 0x6f95a4a4；分发表 39 槽非零=33（槽 27..32 零）；095a50 E8 恰 22（{090750 builder·094510 背板支}＋施加体带 20 站＝复合体子件直调同形·094510 背板支非孤例）；090750 E8 恰 5 站 4 宿主（e0225『callers 恰四』＝宿主级口径复钉·新增 095d4d∈095cb0）；装配链语义总表＝ECX=def／EDX=本帧新实例／栈参 1=装配外层上下文 X（顶级=SetScreen 门 EDX）／栈参 2=s3（def+0x80 门键＋node[0x10] 载荷）／栈参 3=s4（双端装配链容器·顶级=栈上哨兵）；业务名余面（0a1380/094de0/0bd750/09d3d0/名字表 0x23b/0x23c）＝UNPROVEN 登记（机器读数全钉·归按需域窗）。
