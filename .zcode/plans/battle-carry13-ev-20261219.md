@@ -56,3 +56,44 @@
 ## 账目
 
 - docs/evidence/e0278.md（注记增补·死窗 e0278b.blob 原样收编·BLOBFILE·显式 --base 802aad909）＋台账 R550 节（死窗 ledgerb.blob＋本窗消化注记行·同款）＋docs/tracks/tr-battle.md（前沿 R550 置顶·R549 降次位·死窗 trbattleb.blob 原样收编）＋evidence/parsers/probe_battle_carry12b_ev.py＋evidence/summaries/battle-carry12b-ev.txt 两新件（死窗稿原样）＋本任务记录新件＋battle-carry12-ev-20261219.md 消化续笔（BLOBFILE）＝crates/ 零触碰＝他窗在途件（render sdbhost12 两件）零触碰零卷入＝工作件留 .local/battle-carry12-ev/＋.local/battle-carry13-ev/ 不入仓＝盘面三共享档陈旧基 M 伪影落库后 restore 归位。
+
+## 续棒一：R550 沿留①主面闭合（2026-12-19·battle 台账 R551）
+
+### 目标与对账
+
+- 续棒令＝R550 节沿留移交（R551 起）①主面＝K1/K2 census 新见 callee own-body（K1 群 0x6f4782c0/0x6f67ef60/0x6f3d3e40/0x6f03e260/0x6f03dfe0×2＋K2 群 0x6f667470/0x6f206680/0x6f03dfe0/0x6f03b720·先全量查库防单名假阴性）＋余力＝K1 caller 宿主 own-body/IsTowered 承接链 callee＋[0x6fbb828c] 半径槽域语义；域窗件不自取（0x17 召唤号/邻域带槽族/K3 +0x24c）。
+- fetch 后 origin/main==HEAD==ded852d26 零前移＝台账末节现读 R550 零占取 R551＝R551 撞号 pickaxe 全库零命中＝Game.dll sha256 e04d1716…0c3a 动前实跑一致（探针 P0 断言）。
+- 查库先行＝八址两形＋body 标题形检索（FUN_/0x 两形＋evidence/summaries 同权·e0250g-agile-asm/e0250e-bodies-asm 等）＝**引用即闭四件**（0x6f03e260＝e0250g L2163 body [0x6f03e260,0x6f03e39b) 104 条既档/0x6f667470＝e0250g L7310 body 2 条微体＋e0278:1613 tag getter 族 0x2b773375 join/0x6f206680＋0x6f03b720＝R545 引用即闭既录）＝**空洞成立四件**（0x6f4782c0 全零命中/0x6f67ef60 e0257 两处明示无体·R27 沿留④/0x6f3d3e40 全零/0x6f03dfe0 无 body 转录）。
+
+### 证据 ID 与资源/REA 依赖
+
+- 消费既档：e0278（R545 引用即闭既录/R549 slot64 读数/R550 K1/K2/K3 既钉 extent·sha）＋e0257:591（C2 语义语境·R27 沿留④）＋e0340（L635 尾链 callee join/解析-空门-取值缺省访问器 0x6f044150/增补十五①域）＋e0250g-agile-asm（L2163/L7310 body 既档）＋e0250h-walk-asm L7396（owner getter 微体既档）＋battle-carrychk-ev:92（owner 语境）＋e0333:922（勘正③ 下游 0xd0006 隐藏广播）＋e0308:226（Unit_ReviveFinalize）＋e0330:110（1200.0 半径既档语义）＋E-0250G（0x6fbb82bc +0x6c/+0x70 地图矩形域既档 join）＋R459（0x6f0528b0 tween 域既档 callee 名）。
+- 零 REA job；零桥 capstone＋PE 直读（probe_battle_carry13_ev.py 生成器 build_probe13.py 自 recon551_out.txt 机械产出 SEQ 零手抄）。
+
+### 实现范围（定谳摘要·零行为代码）
+
+- **新转录四件**＝C1 FUN_6f4782c0 [0x6f4782c0,0x6f478458) 408B/152 条（订单目标比较谓词域·census E8 恰 2 {0x6f476423∈K1/0x6f480bed∈K3·R550 既钉零漂移}＝**K1/K3 双宿主闭环**·calls 15 名单）＋C2 FUN_6f67ef60 [0x6f67ef60,0x6f67ef7b) 27B/8 条（尾跳转发体 jmp 0x6f044150＝**e0257:591 语义机器坐实＝R27 沿留④闭合**·census E8 恰 19）＋C3 FUN_6f3d3e40 [0x6f3d3e40,0x6f3d3e6a) 42B/19 条（双 dword 解引装配→0x6f0529d0 透传薄壳·census E8 恰 1）＋C4 FUN_6f03dfe0 [0x6f03dfe0,0x6f03e09f) 191B/65 条（0x6fbb82bc +0x6c/+0x70 钳位界读＝E-0250G join＋符号位钳惯式＋0x6f053660 装配＝**0x6f03e260 姊妹比较对**·census E8 恰 16）。
+- **COL 路径关闭**＝四址全节 dword 全零＝非虚槽函数（0x6f47/0x6f48 attack 订单域语境命名维持）。
+- **caller 宿主 containment 36 站**＝C1 双宿主零漂移＋C2 15 站过（Unit_ReviveFinalize e0308:226 双站 join·0x6f5dcf60 217B 真宿主补钉＝回扫候选不含·区间扫描+contains 验证）＋C2 4 站宿主未定谳（0x6f479a74/aa9/ac7/ae3·非 55 序言形候选·未知保留）＋C3 恰 1 站＋C4 16 站全过（K2 双站无缝序言回扫盲区＝R550 既钉 extent 含·lesson 173 族修正）。
+- **IsTowered 复钉＋承接链 callee**＝FUN_6f8912e0 236B sha dc07186f…eeb0 零漂移＋vt+0xec 虚调形机器坐实（mov eax,[esi]→call [eax+0xec]）＝**CUnit vt+0xec＝FUN_6f668670 owner getter 微体**（0x6fa4a704 基址＝R549 slot64 读数 join·e0250h L7396 既档 own-body·battle-carrychk-ev:92 join·e0333:922 下游 0xd0006 join）＝4 参 cdecl 形（getter 忽略栈参·参数位差精化沿留维持）。
+- **[0x6fbb828c] 半径槽面**＝BSS 运行期填充槽（节映外）＋全节 8 场址 {imm 形 3 站 0x6f001a95/0x6f34d71f/0x6f5e94e7＝修值方候选＋push[mem] 形 5 站 0x6f8903f3/0x6f89136e/0x6f8a0f81/0x6f8a5947/0x6f8ad14f＝**ff35 场内错位勘正**（场址-2 真起点·va-1 假起点 35 xor 解码证伪·lesson 152）}＝e0330:110 1200.0 既档语义 join。
+
+### 未决项（沿留移交·R552 起·按需域窗）
+
+1. C1 census 新见 callee own-body 族（0x6f47bf10/0x6f47b330/0x6f47ae90/0x6f0529d0/0x6f038ae0/0x6f479450/0x6f651900/0x6f47ad70/0x6f47ad30/0x6f03e3a0/0x6f6526a0/0x6f21cb10/0x6f21cdd0·0x6f651900/0x6f47ad70/0x6f47ad30/0x6f03e3a0＝e0340 L635 既档 callee join·0x6f66ea60＝R545 既录·查库后按需）。
+2. C4 census 新见 callee own-body 族（0x6f037350/0x6f0528b0/0x6f10d790/0x6f03ebf0/0x6f053660·0x6f0528b0＝R459 tween 域既档名·查库后按需）。
+3. C2 caller 4 站宿主未定谳（0x6f479a74/9aa9/9ac7/9ae3·非 55 序言形候选·未知保留）。
+4. 0x6fbb828c imm 形 3 站修值方宿主＋push[mem] 形 4 新站宿主（0x6fbb82xx 带域窗/AI VM 域·按需）。
+5. 0x6fbb82bc 全局槽域语义精化（写方普查按需）。
+6. IsTowered 4 参 cdecl 栈参去向（0x1f/&装配/半径/8 与 0x6f661060 调用链栈共享·承 R550④ 召唤号域窗）。
+7. 承原样＝R550②（K1 caller 宿主 own-body FUN_6f476550 40B/18＋FUN_6f476580 98B/41）＋R550④⑤⑥＋R549①⑤＋R545③。
+
+### 验证结果（实际输出）
+
+- probe_battle_carry13_ev.py：首跑自检红六笔＋次跑红一笔全生成器侧修正（clamp_head 字节窗 4→6/ff35 真起点场址-1→场址-2＝disp32 场/0x6f667470 微体字节未实读先猜 b83b 证伪改机械读数 b87533772bc3/owner getter ret 位 0x6f668672→0x6f668673＝off-by-one/SEQ 行双逗号/SUMMARY 常量未注入＝lesson 137 钉值自查配方·期望值逐字节对 recon dump 复核）→**106/106 SELF-CHECK ALL PASS**。
+- --write 双跑＋--check 复跑同哈希 sha256 ac81dad941f368c02ef74b338b10a37f84c207e285e166f99ca0d919c137ccff（摘要 battle-carry13-ev.txt 纯 LF·SEQ 4 体 244 条全元组对拍＋census 全表断言＋COL 四址＋containment 36 站＋既档 extent 两端对合＋ff35 勘正断言）。
+- 纯取证零码：crates/ 零触碰·零 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 unicorn/执行台·cargo 门不适用·**全量未跑（多窗口令）**。
+
+### 账目
+
+- docs/evidence/e0278.md（注记增补·BLOBFILE 自 ded852d26 HEAD blob 纯 LF 尾追加·CR 守恒断言内置·显式 --base）＋台账 R551 节（同款）＋docs/tracks/tr-battle.md（前沿 R551 置顶·R550 降次位·动态锚第一条前沿行 1:1 前插·LF blob 行级编辑·未触区字节恒等断言内置）＋evidence/parsers/probe_battle_carry13_ev.py＋evidence/summaries/battle-carry13-ev.txt 两新件＋本任务记录续笔＝crates/ 零触碰＝他窗在途件（probe_render_sdbhost12_ev.py/render-sdbhost12-ev.txt·render 域）零触碰零卷入＝工作件留 .local/battle-carry13-ev/ 不入仓。

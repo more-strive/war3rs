@@ -1,0 +1,29 @@
+# BATTLE-CARRY13-EV 续棒摘要（battle 台账 R551·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R550 沿留①＝K1/K2 census 新见 callee own-body（新转录四件＋引用即闭四件）＋COL 关闭＋caller containment＋IsTowered 复钉＋0x6fbb828c 半径槽面
+
+== S-C1 FUN_6f4782c0 own-body 全转录（408B/152 条·订单目标比较谓词域·census E8 2 {0x6f476423∈FUN_6f4763f0 R550 既钉/0x6f480bed∈FUN_6f480a00 R550 既钉·K1/K3 双宿主零漂移}·dword 0） ==
+  [0x6F4782C0,0x6F478458) 408B/152 条·sha256 7aa96ef9d8c3c04f2723607e5c0356cc59a920a45b7d1f29ca72027e951a0860·尾 cc×8＋next 83793c·census E8 2/E9 0·dword 0
+
+== S-C2 FUN_6f67ef60 own-body 全转录（27B/8 条·尾跳转发体 jmp 0x6f044150·e0257:591 语义机器坐实＝[this+0x178]&[this+0x174]==0xffffffff→0 否则 walker 首能力解析＝R27 沿留④「无体」闭合·census E8 19/E9 0·dword 0） ==
+  [0x6F67EF60,0x6F67EF7B) 27B/8 条·sha256 b5f8c89e95be7600f61e6bd17bda374c6af539c20d0d610414e6f75a353e4a05·尾 cc×5＋next 558bec·census E8 19/E9 0·dword 0
+
+== S-C3 FUN_6f3d3e40 own-body 全转录（42B/19 条·双 dword 解引装配→0x6f0529d0 this 透传薄壳·census E8 恰 1 {0x6f476467∈K1 零漂移}·dword 0） ==
+  [0x6F3D3E40,0x6F3D3E6A) 42B/19 条·sha256 b902ac3458f5f7b98b6d9984e5e14d0d2e791ccba663645c7031f56708a56e1a·尾 cc×6＋next 558bec·census E8 1/E9 0·dword 0
+
+== S-C4 FUN_6f03dfe0 own-body 全转录（191B/65 条·0x6fbb82bc +0x6c/+0x70 钳位界读〔E-0250G 地图矩形域既档 join〕+符号位钳惯式 lea/xor/add0xfd800000/sar31/not/and·0x6f03e260 姊妹比较对〔e0250g L2163 body 104 条既档 extent 两端机器对合〕·census E8 16/E9 0·dword 0） ==
+  [0x6F03DFE0,0x6F03E09F) 191B/65 条·sha256 5621212bebc3d8dcb034675baec0fadb6e34a34bf528c494b00ab16f607493b2·尾 cc×1＋next 558bec·census E8 16/E9 0·dword 0
+
+== X-D1 COL 路径关闭 ==
+  四址全节 dword 全零＝非虚槽函数（COL→TD→名串走查路径关闭·0x6f47/0x6f48 attack 订单域语境命名维持·e0340 增补十五①既档）
+
+== X-B caller 宿主 containment ==
+  C1 双宿主 {0x6f476423∈K1/0x6f480bed∈K3·R550 既钉 extent/sha 零漂移}＝K1/K3 双宿主闭环；C2 19 站＝15 站 containment 过（Unit_ReviveFinalize e0308:226 既档双站 join·0x6f5dcf60 217B 真宿主补钉）＋4 站宿主未定谳（非 55 序言形候选·未知保留）；C3 恰 1 站 K1；C4 16 站全 containment（K1 双站＋K2 双站无缝序言回扫盲区修正＝R550 既钉 extent 含·lesson 173 族）
+
+== X-③ IsTowered 复钉＋0x6fbb828c 半径槽面 ==
+  FUN_6f8912e0 [0x6f8912e0,0x6f8913cc) 236B/82 条 sha dc07186f…eeb0＝R549 既钉零漂移；vt+0xec 虚调形机器坐实（mov eax,[esi]@0x6f891374→call [eax+0xec]@0x6f89137a＝真 vt 虚调·lea eax,[esi+0x164]＝扫描装配出参 push）＝R550『vt+0xec 虚调』读法维持
+  IsTowered 承接链 callee 定谳＝CUnit vt+0xec 槽＝FUN_6f668670（owner getter 微体 [0x6f668670,0x6f668674) 2 条 mov eax,[ecx+0x58]; ret＝e0250h L7396 既档 own-body＋battle-carrychk-ev:92 owner 语境 join＋e0333:922 勘正③ 下游 0xd0006 隐藏广播 join）＝CUnit vt 基址 0x6fa4a704（R549 slot64 读数既档 join）＝4 参 cdecl 形（getter 忽略栈参·栈由后续 0x6f661060 调用链共享＝参数位差精化沿留维持）
+  0x6fbb828c＝BSS 运行期填充槽（节映外）·全节 8 场址 {imm 形 3 站 0x6f001a95 mov ecx/0x6f34d71f push/0x6f5e94e7 push＝修值方候选沿留＋push[mem] 形 5 站 0x6f8903f3/0x6f89136e/0x6f8a0f81/0x6f8a5947/0x6f8ad14f（ff35 场内错位勘正·va-1 真起点·lesson 152）}＝e0330:110 1200.0 半径既档语义 join
+
+== 验证 ==
+  checks=106 pass=106 fail=0
