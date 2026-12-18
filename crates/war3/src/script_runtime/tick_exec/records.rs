@@ -159,6 +159,16 @@ pub struct UnitRecord {
     /// case0 HERO 排除位=bit30——job e0269f 体级；缺省 0，写方=objdb
     /// 集成沿留 U-D1+运行期族）。
     pub flags_5c: u32,
+    /// `byte[unit+0x20]` 首字段旗标域（E-0328 §2.1 读方＋E-0278 12-17
+    /// 第四刀写方）：bit1=可选旗——`SelectUnit` 加选门读位〔e0328 §2.1〕＝
+    /// `FUN_6f6608c0` flag≠0 支 `or [esi+0x20],2` @0x6f6608ee 写位〔第四刀
+    /// 逐句复核＝与加选门同一基类字段〕；bit0=IsUnitHidden〔E-0264/E-0259
+    /// 既档读方，写方沿留〕。**创建链置位**＝`FUN_6f65a140→FUN_6f88e130`
+    /// 尾段 `push 1; call FUN_6f6608c0(unit,1)`（站 0x6f88e1e0/e2；门
+    /// `[unit+0x5c]&4==0`、`&0x100==0`）＝产品创建漏斗供给（2026-12-18
+    /// 用户裁定方向 1 落码）。旧承载 `class_bits_248 & 2`＝非同域站位
+    /// （+0x248 分类位域）——本字段承接后 `class_bits_248` 回归纯分类域。
+    pub flags_20: u32,
     /// [unit+0x248] 分类位掩码（E-0269f：IsUnitType 分类组 case
     /// 9/10/14..20=表 0x6f966448 映射位测——9 项 dump 在档；缺省 0）。
     pub class_bits_248: u32,

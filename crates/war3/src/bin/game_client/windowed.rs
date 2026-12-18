@@ -460,6 +460,52 @@ impl ClientApp {
         frame_hit || ms_hit
     }
 
+    /// 对局窗口左键点选（E-0335 Q4 产品接线面；拾取纯核＝
+    /// `world_entry::pick` 单一源）：光标→当前相机帧投影→脚本单位近选→
+    /// 写选集。命中＝`select_entity`（模型层簿记，引擎选择状态数组域
+    /// E-0210 未决④沿守）；空点＝`clear_selection`（引擎空快照应用宿主
+    /// `0x6f372a90` 的产品等价）。相机矩阵单源＝`game_camera::from_state`
+    /// （与呈现同帧读面——事件时相机为上一帧值，引擎同用光标缓存域）。
+    /// 光标＝最近 `CursorMoved` 客户域物理像素（首帧未动＝(0,0) 如实，
+    /// winit MouseInput 无坐标域）。逐次一行结构化记录（点击频度低，无
+    /// 逐帧抑制需求）。
+    fn world_left_click(&mut self) {
+        let Some(size) = self.gfx.as_ref().map(|g| g.window.inner_size()) else {
+            return;
+        };
+        let viewport = [size.width as f32, size.height as f32];
+        if !(viewport[0] > 0.0 && viewport[1] > 0.0) {
+            return;
+        }
+        let (cx, cy) = self.input.last_cursor();
+        let cursor = [cx as f32, cy as f32];
+        let Some(cam) = self.driver.chain().camera_state() else {
+            return;
+        };
+        let view_proj = game_camera::from_state(cam, viewport[0], viewport[1]).view_proj;
+        let pick = self.driver.chain().pick_script_unit_at(
+            cursor,
+            &view_proj,
+            viewport,
+            war3::world_entry::PICK_RADIUS_PX,
+        );
+        let chain = self.driver.chain_mut();
+        match pick {
+            Some(entity) => {
+                let ok = chain.select_entity(entity);
+                println!(
+                    "WORLD-SELECT result={} entity={} cursor=({cx},{cy}) (E-0335 Q4 产品接线)",
+                    if ok { "selected" } else { "rejected" },
+                    entity.get()
+                );
+            }
+            None => {
+                chain.clear_selection();
+                println!("WORLD-SELECT result=cleared cursor=({cx},{cy}) (E-0335 Q4 产品接线)");
+            }
+        }
+    }
+
     /// 一帧（重入闸入口）：`RedrawRequested` 与 `Moved` 补帧共用，闸内只
     /// 允许一帧在途；早退路径经 [`FrameGate::leave`] 统一放行。
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
@@ -1223,6 +1269,24 @@ impl ApplicationHandler for ClientApp {
         // 滚轮/焦点/关闭先入帧间采集环，帧时一次排空喂 FrameDriver 步①；
         // 未证族（鼠标命令面/ESC 键码域等）=结构化注记零伪造命令。
         self.input.on_window_event(&event);
+        // 对局窗口左键点选（E-0335 Q4 产品接线面，2026-12-18 消费落码）：
+        // 按下→光标近选拾取→写选集（命中 select_only／空点 clear）→HUD
+        // 选中态经既有 apply_world 链随帧重渲染。模态 F10 菜单/非在局相位
+        // ＝不拾取（引擎 CGameUI 门链沿留）；拾取面=world_entry::pick。
+        if matches!(
+            &event,
+            WindowEvent::MouseInput {
+                button: winit::event::MouseButton::Left,
+                state: winit::event::ElementState::Pressed,
+                ..
+            }
+        ) {
+            let in_game = self.driver.chain().session().phase().is_in_game();
+            let modal = self.match_menu.view(&self.hud).is_some();
+            if in_game && !modal {
+                self.world_left_click();
+            }
+        }
         // 鼠标镜头平移输入镜像（MOUSE-PAN-W）：光标/离窗/失焦/中键。
         match &event {
             WindowEvent::CursorMoved { position, .. } => {

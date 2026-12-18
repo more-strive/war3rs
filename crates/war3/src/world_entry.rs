@@ -1144,6 +1144,7 @@ mod frame_walk;
 mod hover;
 mod mouse_dispatch;
 mod phase;
+mod pick;
 mod scene_sync;
 mod script;
 
@@ -1159,6 +1160,7 @@ pub use crate::world_entry::hover::{HoverJournalEvent, WorldFrameHoverState};
 pub use crate::world_entry::mouse_dispatch::{
     mouse_hit_walk, FrameTailEvent, FrameTailMouseState, MouseHitEvent,
 };
+pub use crate::world_entry::pick::{project_world_to_screen, PICK_RADIUS_PX};
 pub use crate::world_entry::scene_sync::{
     SceneBatchSyncState, SceneSyncEvent, SceneSyncKind, PENDING_CONSUMERS_RESIDUAL,
 };

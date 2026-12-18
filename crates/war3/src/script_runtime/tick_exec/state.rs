@@ -118,6 +118,18 @@ impl TickExecCore {
                 ..UnitRecord::default()
             },
         );
+        // 创建链可选旗置位（E-0278 12-17 第四刀注记＋e0328 缺口 C 供给，
+        // 2026-12-18 用户裁定方向 1 落码）：引擎创建漏斗
+        // `FUN_6f65a140→FUN_6f88e130` 尾段 `push 1; call FUN_6f6608c0(unit,1)`
+        // （站 0x6f88e1e0/e2），门 `[unit+0x5c]&4==0`、`&0x100==0`；flag≠0 支
+        // `or [unit+0x20],2`（站 0x6f6608ee）＝与 `SelectUnit` 加选门同字节位
+        // （第四刀逐句复核＝FUN_6f044150 解出 CSelectable/CUnit 本体）。
+        // 掩码对 `[+0x1dc/1e0]` 迭代细节＝沿留（产品落净效果）。
+        if let Some(rec) = self.units.get_mut(&h) {
+            if rec.flags_5c & 0x4 == 0 && rec.flags_5c & 0x100 == 0 {
+                rec.flags_20 |= 2;
+            }
+        }
         let entity = self.world_store.instantiate_script_unit(
             unit_id,
             crate::world_entities::ScriptUnitFacts {
@@ -256,6 +268,22 @@ impl TickExecCore {
     pub fn set_unit_class_bits(&mut self, unit: i32, bits: u32) {
         if let Some(rec) = self.units.get_mut(&unit) {
             rec.class_bits_248 = bits;
+        }
+    }
+
+    /// 单位可选旗直注（E-0278 12-17 第四刀写方＝CUnit::SetSelectable
+    /// `FUN_6f67a8c0` 的产品面：参数非 0 `or [esi+0x20],2` @0x6f67a8cc／
+    /// 0 `and [esi+0x20],0xfffffffd` @0x6f67a8d5；`vt+0x190`/`0x6f35a200`
+    /// 副作用＝沿留注记）。宿主/测试显式供给形（先例
+    /// [`Self::set_unit_class_bits`]）；运行期供给＝创建漏斗
+    /// [`Self::create_unit_world`]（FUN_6f88e130 尾段同净效果）。
+    pub fn set_unit_selectable(&mut self, unit: i32, on: bool) {
+        if let Some(rec) = self.units.get_mut(&unit) {
+            if on {
+                rec.flags_20 |= 2;
+            } else {
+                rec.flags_20 &= !2;
+            }
         }
     }
 
@@ -565,12 +593,14 @@ impl TickExecCore {
 
     /// 单位可选旗（`byte[unit+0x20] & 2`——`SelectUnit` 加选门）。
     pub(crate) fn unit_selectable_flag(&self, unit: i32) -> bool {
-        // `byte[unit+0x20]` 的 bit1 与 `UnitRecord.class_bits_248` 非同域；
-        // 证据未给该字节的字段名（`+0x20` 是 CUnit 首字段域，`+0x248` 才是分类位）。
-        // 产品面以 `class_bits_248 & 2` 承载可选旗（宿主显式注入），缺省不可选。
+        // `byte[unit+0x20]` bit1＝[`UnitRecord::flags_20`]（E-0328 §2.1 读方＋
+        // E-0278 第四刀写方；2026-12-18 本刀勘正承载域——旧 `class_bits_248
+        // & 2`＝非同域站位，`+0x248` 是分类位域，+0x20 首字段域专字段承接）。
+        // 运行期供给＝创建漏斗（FUN_6f88e130 尾段，`create_unit_world`）＋
+        // SetSelectable 直注（`set_unit_selectable`）。
         self.units
             .get(&unit)
-            .map(|r| r.class_bits_248 & 2 != 0)
+            .map(|r| r.flags_20 & 2 != 0)
             .unwrap_or(false)
     }
 

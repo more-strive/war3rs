@@ -39,13 +39,16 @@
 //!   本地槽选表，下一帧世界态选集与选中单位数值投影同步；`ClearSelection` 后
 //!   清空。
 //!
-//! # 两处已登记缺口
+//! # 已登记缺口
 //!
-//! - **缺口 C（沿第二刀）**：单位可选旗没有运行期供给，不注入时 `SelectUnit`
-//!   一律被门拒绝——验收位 `dota_tavern_selection_via_select_unit`
-//!   （`#[ignore]`，修复后去掉）。上面的记录链测试用
-//!   `set_unit_class_bits(tavern,2)` 显式供给该旗，只验门后的链，**显式输入非引擎
-//!   语义断言**。
+//! - **缺口 C（已闭合，2026-12-18 创建链可选旗供给）**：`FUN_6f65a140→
+//!   FUN_6f88e130` 尾段 `push 1; call FUN_6f6608c0(unit,1)`（门
+//!   `[unit+0x5c]&4==0`、`&0x100==0`；写位 `or [unit+0x20],2` @0x6f6608ee）
+//!   已落产品创建漏斗（`create_unit_world`；承载域＝`UnitRecord::flags_20`
+//!   bit1——旧 `class_bits_248 & 2` 站位退役）。验收位
+//!   `dota_tavern_selection_via_select_unit` 去除 `#[ignore]` 翻面。
+//!   开局能量圈同链经 main 一清一加入表——选集断言相应以成员资格/先清选
+//!   表达（见各测试注记）。
 //! - **缺口 D（出售事件无发射面）**：产品没有引擎的单位商店购买路径（命令卡
 //!   按钮→售卖→fire），`EVENT_PLAYER_UNIT_SELL` 只有登记面；在 VM 不在场的宿主层
 //!   显式分发得 `EvalBlocked`（条件函数须同步调码）。没有可写的验收测试，只在
@@ -70,8 +73,10 @@ mod dota_lane;
 use std::collections::BTreeSet;
 
 use dota_lane::{
-    boot_dota_lane, open_tick_gate, push_frame, read_dota_script, skip_or_fail, FRAME_MS,
+    boot_dota_lane, boot_dota_lane_with, open_tick_gate, push_frame, read_dota_script,
+    skip_or_fail, FRAME_MS, TERRAIN_BASE_FILES,
 };
+use war3::game_session::LoadPolicy;
 use war3::jass::slot_kind;
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
 use war3::script_runtime::tick_exec::TickExecCore;
@@ -306,8 +311,10 @@ fn dota_tavern_sell_event_registered_for_sixteen_players() {
     }
 }
 
-/// 记录链（显式供给可选旗）：`SelectUnit(酒馆,true)` 把酒馆加进本地槽选表，下一帧
-/// 世界态选集与选中单位数值投影同步；`ClearSelection` 后下一帧清空。
+/// 记录链（创建链可选旗供给）：开局能量圈已由 main 一清一加入本地槽选表
+/// （E-0328）；本链先 `ClearSelection`（引擎点选＝换选语义）再
+/// `SelectUnit(酒馆,true)`——过可选门（创建漏斗供给旗）入表，下一帧世界态
+/// 选集与选中单位数值投影同步；`ClearSelection` 后下一帧清空。
 #[test]
 fn dota_tavern_selection_records_given_selectable_flag() {
     let dota_lane::Booted {
@@ -325,12 +332,14 @@ fn dota_tavern_selection_records_given_selectable_flag() {
         let exec = chain.script_exec_mut().expect("车道在场");
         let tavern = tavern_handle(&exec.core);
         let entity = exec.core.world_entity_of(tavern).expect("酒馆实体");
-        exec.core.set_unit_class_bits(tavern, 2);
         (tavern, entity)
     };
     open_tick_gate(&mut chain, &mut host);
     let local = {
         let exec = chain.script_exec_mut().expect("车道在场");
+        exec.core
+            .try_call("ClearSelection", &[])
+            .expect("ClearSelection 应过桥");
         exec.core
             .try_call(
                 "SelectUnit",
@@ -374,11 +383,10 @@ fn dota_tavern_selection_records_given_selectable_flag() {
     assert!(ws.selected_unit_vitals.is_empty(), "清选后数值投影为空");
 }
 
-/// 缺口 C 验收位（沿第二刀，2026-12-17）：不注入可选旗，`SelectUnit(酒馆,true)`
-/// 即把本地玩家自己的酒馆加进本地槽选集并投影到世界态。当前红——可选旗无运行期
-/// 供给，`SelectUnit` 被门拒绝。修复并取证闭合后去掉 `ignore`。
+/// 缺口 C 验收位翻面（2026-12-18 创建链可选旗供给）：不注入旗，
+/// `SelectUnit(酒馆,true)` 过可选门把酒馆加进本地槽选集并投影到世界态。
+/// 开局能量圈同链经 main 一清一加在册——选集断言以酒馆成员资格表达。
 #[test]
-#[ignore = "缺口 C：单位可选旗无运行期供给，SelectUnit 被拒，酒馆进不了选集（见模块头）"]
 fn dota_tavern_selection_via_select_unit() {
     let dota_lane::Booted {
         mut chain,
@@ -391,16 +399,17 @@ fn dota_tavern_selection_via_select_unit() {
             return;
         }
     };
-    let tavern = {
+    let (tavern, entity) = {
         let exec = chain.script_exec_mut().expect("车道在场");
         let tavern = tavern_handle(&exec.core);
+        let entity = exec.core.world_entity_of(tavern).expect("酒馆实体");
         exec.core
             .try_call(
                 "SelectUnit",
                 &[slot(slot_kind::HANDLE, tavern), slot(slot_kind::BOOLEAN, 1)],
             )
             .expect("SelectUnit 应过桥");
-        tavern
+        (tavern, entity)
     };
     open_tick_gate(&mut chain, &mut host);
     push_frame(&mut chain, &mut host, FRAME_MS);
@@ -412,7 +421,100 @@ fn dota_tavern_selection_via_select_unit() {
             .script_exec_mut()
             .map(|e| e.core.misc_ui_flow().selection.selected_units(LOCAL_SLOT))
     );
-    assert_eq!(ws.selection.len(), 1, "世界态选集应有酒馆");
+    assert!(
+        ws.selection.contains(&entity),
+        "世界态选集应含酒馆（创建链可选旗供给）：{:?}",
+        ws.selection
+    );
+    assert!(ws.selection_from_script, "选集投影来自脚本选表");
     let exec = chain.script_exec_mut().expect("车道在场");
-    assert_eq!(exec.core.world_entity_of(tavern), Some(ws.selection[0]));
+    assert!(
+        exec.core
+            .misc_ui_flow()
+            .selection
+            .selected_units(LOCAL_SLOT)
+            .contains(&tavern),
+        "本地槽选表应含酒馆"
+    );
+    assert_eq!(exec.core.world_entity_of(tavern), Some(entity));
+}
+
+/// 窗口点选拾取接线（E-0335 Q4 产品接线面＝`WorldEntryChain::
+/// pick_script_unit_at`，2026-12-18）：酒馆投影到屏幕中心→光标近选命中
+/// 酒馆实体→`select_entity` 写选集（host 语义，`from_script` 翻 false）；
+/// 可选门清位→拾取拒；半径外光标→None（空点清选面由 windowed 承载）。
+/// 车道＝会话带地形（`TERRAIN_BASE_FILES`——缺口 A 修复面：无地形时负坐标
+/// 被钳 0、四座酒馆同叠 `unit_position` 读数，近选场景退化；带地形＝表值
+/// 互异，先例 `dota_ncop_circle_positions_...`）。投影阵＝平移缩放阵（酒馆
+/// →屏幕中心；z 行恒 0＝与地面采样无关的测试承载；相机真值面＝bin
+/// `game_camera::from_state`，本测以单源投影函数直接供阵）。
+#[test]
+fn dota_window_pick_selects_tavern_at_cursor() {
+    let dota_lane::Booted {
+        mut chain,
+        mut host,
+        ..
+    } = match boot_dota_lane_with(LoadPolicy {
+        base_files: TERRAIN_BASE_FILES,
+    }) {
+        Ok(b) => b,
+        Err(missing) => {
+            skip_or_fail(missing);
+            return;
+        }
+    };
+    let (tavern, entity, pos) = {
+        let exec = chain.script_exec_mut().expect("车道在场");
+        let tavern = tavern_handle(&exec.core);
+        let entity = exec.core.world_entity_of(tavern).expect("酒馆实体");
+        let pos = exec.core.unit_position(tavern).expect("酒馆现行位");
+        (tavern, entity, pos)
+    };
+    // 平移缩放投影阵（列主序）：ndc=(world−t)/s，酒馆→屏幕中心；z 行清零
+    // ＝clip z 恒 0（近平面），与地面采样值无关。
+    let s = 1000.0f32;
+    let mut view_proj = [0.0f32; 16];
+    view_proj[0] = 1.0 / s;
+    view_proj[5] = 1.0 / s;
+    view_proj[12] = -pos[0] / s;
+    view_proj[13] = -pos[1] / s;
+    view_proj[15] = 1.0;
+    let viewport = [800.0f32, 600.0f32];
+    let center = [400.0f32, 300.0f32];
+    let picked = chain.pick_script_unit_at(
+        center,
+        &view_proj,
+        viewport,
+        war3::world_entry::PICK_RADIUS_PX,
+    );
+    assert_eq!(
+        picked,
+        Some(entity),
+        "光标中心近选＝酒馆（可选门经创建链供给）"
+    );
+    assert!(chain.select_entity(entity), "写选集（host 模型语义）");
+    let ws = chain.world_state();
+    assert_eq!(ws.selection, vec![entity], "host 选集＝酒馆");
+    assert!(!ws.selection_from_script, "host 选集非脚本来源");
+    // 可选门拒：SetSelectable(false)（FUN_6f67a8c0 产品面）→拾取 None
+    // （同位邻座酒馆在带地形车道坐标互异、均在半径外）。
+    {
+        let exec = chain.script_exec_mut().expect("车道在场");
+        exec.core.set_unit_selectable(tavern, false);
+    }
+    let picked = chain.pick_script_unit_at(
+        center,
+        &view_proj,
+        viewport,
+        war3::world_entry::PICK_RADIUS_PX,
+    );
+    assert_eq!(picked, None, "可选门清位→拾取拒");
+    // 半径外光标（屏幕角）＝None。
+    let picked = chain.pick_script_unit_at(
+        [5.0, 5.0],
+        &view_proj,
+        viewport,
+        war3::world_entry::PICK_RADIUS_PX,
+    );
+    assert_eq!(picked, None, "半径外光标＝None");
 }

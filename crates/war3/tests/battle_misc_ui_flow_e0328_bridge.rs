@@ -105,7 +105,9 @@ fn selection_bridge() {
         "不可选旗→不入表"
     );
     for (n, &u) in ids.iter().enumerate() {
-        core.set_unit_class_bits(u, 2);
+        // 可选旗注入＝SetSelectable（FUN_6f67a8c0）产品面（2026-12-18 承载域
+        // 勘正：byte[unit+0x20] bit1 专字段，旧 class_bits_248 站位退役）。
+        core.set_unit_selectable(u, true);
         call(&mut core, "SelectUnit", &[h(u), i(1)]);
         assert_eq!(
             u32::from(n < 12),

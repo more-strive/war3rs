@@ -152,7 +152,9 @@ fn u5_selected_filter_in_arm() {
         .map(|n| unit(&mut core, 0, HFOO, 10.0 * n as f32, 0.0))
         .collect();
     for &x in &u {
-        core.set_unit_class_bits(x, 2);
+        // 可选旗注入＝SetSelectable 产品面（2026-12-18 承载域勘正，见
+        // tick_exec::records::UnitRecord::flags_20）。
+        core.set_unit_selectable(x, true);
         ok(&mut core, "SelectUnit", &[h(x), iv(1)]);
     }
     let p0 = PLAYER_HANDLE_BASE;

@@ -1101,8 +1101,19 @@ mod tests {
                     .ends_with("uitile-inventorycover.blp")
             })
         };
-        assert!(snapshot.selection.is_empty(), "DotA opening selection");
-        launch.hud.apply_world(&snapshot, None);
+        // 开局选集＝本地槽能量圈（E-0328 初始选择；可选旗供给 2026-12-18 落
+        // 创建漏斗后 `SelectUnit` 过门，main 一清一加入表并投影）。空选遮盖
+        // 断言改用显式清空快照（引擎空点清选的等价输入，非引擎运行态断言）。
+        assert_eq!(
+            snapshot.selection.len(),
+            1,
+            "DotA opening selection＝本地槽能量圈（创建链可选旗供给）"
+        );
+        assert!(snapshot.selection_from_script, "开局选集来自脚本选表");
+        let mut empty_snapshot = snapshot.clone();
+        empty_snapshot.selection.clear();
+        empty_snapshot.selection_from_script = false;
+        launch.hud.apply_world(&empty_snapshot, None);
         let (empty, stats) = launch.hud.first_frame();
         assert!(stats.missing_textures.is_empty(), "{stats:?}");
         let texture = cover_index(&empty).expect("resolved empty selection cover");
@@ -1116,7 +1127,7 @@ mod tests {
         }
         assert_eq!(cover.uv, [0.31640625, 0.0, 1.0, 1.0]);
 
-        let mut selected = snapshot.clone();
+        let mut selected = empty_snapshot.clone();
         let tavern = snapshot
             .script_units
             .units
@@ -1128,7 +1139,7 @@ mod tests {
         launch.hud.apply_world(&selected, None);
         assert!(cover_index(&launch.hud.first_frame().0).is_none());
 
-        launch.hud.apply_world(&snapshot, None);
+        launch.hud.apply_world(&empty_snapshot, None);
         let (cleared, _) = launch.hud.first_frame();
         assert_eq!(cover_index(&cleared), Some(texture));
 

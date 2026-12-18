@@ -483,8 +483,10 @@ endfunction
         "拒绝加选保留宿主选集"
     );
     let core = &mut chain.script_exec_mut().unwrap().core;
-    core.set_unit_class_bits(first.handle, 2);
-    core.set_unit_class_bits(second.handle, 2);
+    // 可选旗注入＝SetSelectable 产品面（2026-12-18 承载域勘正，见
+    // tick_exec::records::UnitRecord::flags_20）。
+    core.set_unit_selectable(first.handle, true);
+    core.set_unit_selectable(second.handle, true);
     core.misc_ui_flow_mut()
         .selection
         .select_unit(0, second.handle, true, true, true);

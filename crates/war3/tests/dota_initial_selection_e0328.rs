@@ -38,13 +38,16 @@
 //! - 选择请求：只有本地槽（1）的同步选表被触碰，`Realize` 与刷新各 2 次＝一次
 //!   `ClearSelection` 加一次 `SelectUnit`；其余 9 个槽零触碰；走时窗内不变。
 //!
-//! # 一处已登记产品缺口（`#[ignore]` 测试＝验收位，修复后去掉 ignore）
+//! # 已闭合产品缺口（2026-12-18 创建链可选旗供给）
 //!
-//! - **缺口 C（选集为空）**：`SelectUnit(能量圈,true)` 被可选旗门拒绝——产品的
-//!   可选旗没有运行期供给（`class_bits_248` 恒 0），main 后本地槽选集为空、
-//!   世界态选集投影也是空，没有选中对象可供信息栏与命令卡显示。
-//!   `byte[unit+0x20]` bit1 的写方与极性在证据库未闭合（同字节 bit0＝
-//!   `IsUnitHidden`，E-0264／E-0259），修复前须取证。
+//! - **缺口 C（选集为空，已闭合）**：`SelectUnit(能量圈,true)` 曾被可选旗门
+//!   拒绝（产品无可选旗运行期供给）。E-0278 12-17 第四刀闭合写方与极性
+//!   （`SetSelectable`/`FUN_6f6608c0`＝`byte[unit+0x20]` bit1，同字节
+//!   bit0＝`IsUnitHidden`〔E-0264/E-0259〕），2026-12-18 用户裁定方向 1
+//!   落产品创建漏斗（`create_unit_world`：`FUN_6f88e130` 尾段
+//!   `push 1; call FUN_6f6608c0(unit,1)`，门 `[+0x5c]&4/0x100`；承载域＝
+//!   `UnitRecord::flags_20` bit1，旧 `class_bits_248` 站位退役）。验收位
+//!   `dota_local_slot_selection_is_own_ncop_circle` 去除 `#[ignore]` 翻面。
 //!
 //! # 边界
 //!
@@ -371,7 +374,7 @@ fn dota_ncop_selection_block_matches_script() {
 
 /// 菜单 Play 交接同策略（产品路径）：10 个能量圈各归属一个用户槽、落世界事实坐标
 /// ＝表值；本地槽的选择请求只落到本地槽选表（一清一加），走时窗内不变。本地槽
-/// 选集的实际内容见下方 `#[ignore]` 验收位。
+/// 选集的实际内容见下方验收位（缺口 C 已闭合翻面）。
 #[test]
 fn dota_ncop_circles_and_local_selection_request() {
     let dota_lane::Booted {
@@ -421,11 +424,10 @@ fn dota_ncop_circle_positions_equal_script_table_when_map_domain_supplied() {
     });
 }
 
-/// 缺口 C 验收位（DOTA-TAVERN-W 登记，2026-12-17）：main 后本地槽选集恰为本地玩家的
-/// 能量圈（脚本 `SelectUnitAddForPlayer` 的对象）。当前红——可选旗无运行期供给，
-/// `SelectUnit` 被门拒绝，选集为空。修复并取证闭合后去掉 `ignore`。
+/// 缺口 C 验收位翻面（DOTA-TAVERN-W 登记 2026-12-17；2026-12-18 创建链可选
+/// 旗供给落码后去除 ignore）：main 后本地槽选集恰为本地玩家的能量圈（脚本
+/// `SelectUnitAddForPlayer` 的对象）并投影到世界态。
 #[test]
-#[ignore = "缺口 C：单位可选旗无运行期供给，SelectUnit 被拒，本地槽选集为空（见模块头）"]
 fn dota_local_slot_selection_is_own_ncop_circle() {
     let dota_lane::Booted {
         mut chain,
