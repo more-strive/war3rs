@@ -35,3 +35,10 @@
 - **cargo 门不适用**（纯取证零码·EVIDENCE.md/TRACKS.md 索引 token 零触碰＝evidence_index_format 不适用）。**全量未跑（多窗口令）**。
 - **班中事件**＝DLGBTN 窗连环两棒落库（a0991a8d R477 批 m／0c7b11df R478 批 p）＝撞号连环两让（原取 R477→改 R478→再改 **R479**）·其两棒面均 0x6f09 装载域与本窗面零交集·其沿留③④两度「R476①②③承原样」确认本面未被消费；档内批号谱 j,k,l,m,p＝批 n 空缺＝本窗批 n 合法（乱序共存＝批 j/k 先例）。
 - **落库**＝04ec6bb5（6 件 513 insertions 零删除）＝三共享档 BLOBFILE 自 0c7b11df HEAD blob 纯 LF 追加（台账 R479 节＋e0246 批 n 节＋tr-glue 前沿 R479 置顶 R478 降次位）＋探针/摘要/任务记录三新件；落库读回核验全过（台账末节 R479＋锚句在档／e0246 批 n 追加＋m/p 保留 CR=0／glue 前沿次序 R479→R478／工作树三档同步 CR=0）；push 0c7b11df..04ec6bb5（TLS 瞬态一次重试后成功·退出码核）；git status --porcelain 复核零本窗残留。
+
+## 续棒一（2026-12-18·R480＝386e14de）
+
+- **面路由**＝R479 沿留①顺延第一未闭件「354ba0 余两站宿主 own-body（cc 块 0x6f35107a/0xAA·0x6f355686/0x4e）」＝台账末节现读 R479 零占取 R480·批号顺延 p→q。开工基点 ad15bd01（班中前移两笔 TEAMHDR 文档笔/RENDER-SDBHOST3 R203·零交集）；盘面 battle 窗 ?? 件族（BATTLE-CARRY8-EV 在飞·避雷清单点名）零触碰零卷入。
+- **定谳**＝cc 块起点≠函数起点实测（真体起 0x6f351080＝非标序言 56 形 6cc 垫前导／0x6f355690＝10cc 垫前导＝R479 无缝邻接盲区声明定谳）；FUN_6f351080 容器 append 空槽分配器（0x50/37·push_back 双出口·354ba0 站 0x6f3510ae 宿主）＋FUN_6f355690 容器 reserve（0x44/32·ret 8·arg2 旗门·站 0x6f3556c9 宿主）＋同块邻体 FUN_6f3510d0 串句柄带 setter（Storm!403/507 对＝R199 join 形）/FUN_6f351130 查名 setter 变体（Storm!694 前站）＋FUN_6f34d9a0 步长规整器 extent 新钉（0x39/21·[ecx+0xc]=0x40 上限钳写站＝3560d0 读侧写侧对合·E8 恰 3 站全录）＋FUN_6f350850 哈希桶查找＋MRU 链 extent 复钉（0x9C/64·vt+4 虚调·摘插段与 0bd630 同形·E8 恰 2 站）＝三体死码候选 E8+E9+dword 三通道全零（两宿主本身零引用·归他机）。
+- **验证结果**＝probe_e246q_appendsites_ev.py **53/53 PASS 三跑同哈希**（摘要 e246q-appendsites.txt 7273B 纯 LF·file sha256 7f9ab366e063846e522d92ec57bc2cef3fdfc31490bc590221ce60482e5bcb20 恒等·SEQ 六段 224 条全元组＋五体字节 sha256 整流锚）；自检红三笔全自身面钉值缺陷（S2 垫 8→12/S3 垫 3→1/S4 垫 10→12＋S3/S5 占位恒真断言换真值体哈希）——机器读数为准。cargo 门不适用（索引 token 零触碰）；**全量未跑（多窗口令）**。
+- **落库**＝386e14de（5 件）＝三共享档 BLOBFILE 自 ad15bd01 HEAD blob 纯 LF 追加（台账 R480 节＋e0246 批 q 节＋tr-glue 前沿 R480 置顶 R479 降次位）＋探针/摘要两新件；落库读回核验全过（台账末节 R480＋锚句在档／e0246 批 q 追加 n/p 保留 CR=0／glue 前沿 R480→R479／工作树同步）；push ad15bd01..386e14de；本棒收班 git status 复核＝仅 battle 窗在途 ?? 件（零本窗残留）。本会话续棒 1/2。
