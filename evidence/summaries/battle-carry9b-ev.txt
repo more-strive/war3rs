@@ -1,0 +1,41 @@
+# BATTLE-CARRY9-EV 续棒二摘要（battle 台账 R543·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R542 沿留移交①②③④
+
+== S1 ① FUN_6f771234＝MSVCR120.dll!__CxxFrameHandler3 IAT thunk（own-body 6B ff25 形） ==
+  [0x6f771234,0x6f77123a) 6B：ff 25 80 e4 94 6f＝jmp dword ptr [0x6f94e480]
+  IAT 槽 0x6f94e480∈.rdata·Hint/Name RVA 0xb5584e·hint=372·name=__CxxFrameHandler3·归属 MSVCR120.dll
+  ＝e0302:1162「__except_handler4 common」名级勘正候选（历史原文不回改·机器读数为准）
+  census：E8/E9 站 10532 处（filter 尾族）＋数据节 dword 0 处
+  邻接：0x6f771125 __security_check_cookie 本体 [0x6f771125,0x6f77112f) 10B（cmp ecx,[0x6fb6a774]·jne→0x6f77112f·repz ret）
+  ＋失败尾 [0x6f77112f,0x6f771133) jmp 0x6f771c63（__report_gsfailure 路）＋e0099 cookie 钉 0x6fb6a774 对合
+
+== S2 ② 三 FuncInfo（__CxxFrameHandler3 eax 实参） ==
+  FuncInfo 0x6fb54068（owner FUN_6f8a4580·thunk imm 站 join）：magic 0x19930522·maxState=2·pUnwindMap=0x6fb54058
+    unwind[0] = 0xffffffff（−1 无动作）
+    unwind[1] = 0x6f941e00（.text）
+  FuncInfo 0x6fb54354（owner FUN_6f8a4b00·thunk imm 站 join）：magic 0x19930522·maxState=1·pUnwindMap=0x6fb5434c
+    unwind[0] = 0xffffffff（−1 无动作）
+  FuncInfo 0x6fb545a0（owner FUN_6f8a4c70·thunk imm 站 join）：magic 0x19930522·maxState=1·pUnwindMap=0x6fb54598
+    unwind[0] = 0xffffffff（−1 无动作）
+
+== S3 ③ 三体 caller 上游（census＋真宿主 extent＋站包含核＋语境窗） ==
+  1871334512 ← [(1871332521, 'E8')]
+  1871358336 ← [(1871264182, 'E8')]
+  1871358688 ← [(1871351731, 'E8'), (1871369015, 'E8')]
+  勘正（R542 沿留宿主误判·机器证据）：FUN_6f8938e0 extent [0x6f8938e0,0x6f89395c) 不含站 0x6f8939b6
+  真宿主：FUN_6f893960 [0x6f893960,0x6f8939be) 94B（非 55 序言起点 mov ecx,[0x6fbf1854] thread 门→0x6f044150×2→
+    defense-captain 0x6f89b4e0/attack-captain 0x6f89b3c0〔e0330:57/58 既档 join〕→call aa980(ecx=attack 结果)）
+  FUN_6f8aaae0 双站宿主：FUN_6f8a8e90 [0x6f8a8e90,0x6f8a8fe2)（vt+0xb8 位置 getter→0x6f03b720→call）＋
+    FUN_6f8ace50 [0x6f8ace50,0x6f8ad366)（e0250 布点回调臂/e0261 18 站谱既档 join·同 0x6f03b720 形）
+  FUN_6f8a4c70 ← FUN_6f8a4310 [0x6f8a4310,0x6f8a4572) 610B（FUN_6f8a4580 前邻体·call 0x6f8a51c0 门→call 4c70）
+  邻体：jmp-thunk wrapper [0x6f8939c0,0x6f8939c9)→0x6f8938e0＋SEH 体 [0x6f8939d0,0x6f893cbe)
+
+== S4 ④「CAiPlayer+0x2d0」↔CCompAI 复钉闭合 ==
+  0x80181 全图 .text imm32 恰 1＝场 0x6f89cae9（station 0x6f89cae3 `or dword ptr [esi+0x2d0],0x80181`·+6 字段位）
+  Init FUN_6f89ca20 extent 复钉 [0x6f89ca20,0x6f89cba6) 390B/85 条＝R534④ 恒等；站 0x6f89caa2 mov [esi+0x2d0],0
+  CCompAI ctor 站 0x6f896df1 mov [edi+0x2d0],0＝R535④ 既钉复钉；RTTI 三重 vt 0x6fa6a57c/COL 0x6fad012c/TD 0x6fbb7c38/.?AVCCompAI@@
+  ＝「CAiPlayer」语义标签↔RTTI 真名 CCompAI 机器闭合（R535④ 域称谓既档 join＋e0330 Q4 0x80181 缺省 join＋AI 七类虚槽零对照）
+
+== 验证 ==
+  checks=10630 pass=10630 fail=0

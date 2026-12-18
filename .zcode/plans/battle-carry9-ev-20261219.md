@@ -33,3 +33,31 @@ R541 沿留移交①③④⑤闭合（前窗 CARRY8 ee3dd977 落库后的沿留�
 
 ## 账目
 docs/evidence/e0278.md（注记增补·BLOBFILE 自 HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R542 节（同款 BLOBFILE）＋docs/tracks/tr-battle.md（前沿 R542 置顶·R541 降次位·动态锚「- 已取证（battle R541」1:1 前插）＋evidence/parsers/probe_battle_carry9_ev.py＋evidence/summaries/battle-carry9-ev.txt 两新件＋本任务记录＝crates/ 零触碰＝他窗在途件零触碰零卷入＝工作件（recon.py/recon_run.log/recon_out.txt/gen_probe.py）留 .local/battle-carry9-ev/ 不入仓＝零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台 零 REA job。
+
+---
+
+# 续棒二（2026-12-19·battle 台账 R543·R542 沿留移交①–④闭合）
+
+## 目标
+R542 节沿留移交①②③④：①FUN_6f771234 共享真 SEH handler own-body；②0x6fb54068/0x6fb54354/0x6fb545a0 三 handler 数据域语义；③FUN_6f8aa980/FUN_6f8aaae0/FUN_6f8a4c70 caller 上游语义；④「CAiPlayer+0x2d0」旗域 C++ 类归属。沿留⑤（0xd0006 订单域/R534④–⑧）承原样不自取。
+
+## 对账与取号
+- 本地 HEAD 016fb508（RENDER-SDBHOST5-EV R206 在途未推·render 域·与本窗零交集）·origin/main 6f0bbb24；battle 域三档 worktree==HEAD 净；台账末节现读 R542 零占＝取 R543。避雷窗三 ?? （probe_e246t/probe_storm_cb287）零触碰。
+
+## 查库先行
+0x6f771234 既有命中＝e0134（jmp 站两处）/e0300（cookie filter 尾族）/e0302:1162（名级「__except_handler4 common」）＝own-body 零在档；6fb54068/43 54/45a0 仅本窗 R542 登记＝零在档；6f8938e0/6f8a8e90 仅 R542＝零在档；6f8ace50＝e0250:1653 布点回调臂/e0261:61 18 站谱（名级 join·own-body 零）；④R534④/R535④/R537 既档已闭环形→复钉型。Game.dll sha256 动前 MATCH。
+
+## 定谳摘记（全机器读数·详见探针/摘要）
+1. **①FUN_6f771234＝6B ff25 IAT thunk＝MSVCR120.dll!__CxxFrameHandler3**（[0x6f771234,0x6f77123a)：ff 25 80 e4 94 6f＝jmp [0x6f94e480]；IAT 槽∈.rdata·Hint/Name RVA 0xb5584e·hint 372）＝**e0302:1162「__except_handler4 common」名级勘正候选**（原文不回改）＝census 全图 E8/E9→234 恰 **10532 站**（filter 尾族全谱·数据节 dword 零）；邻接 **0x6f771125＝__security_check_cookie 本体** [0x6f771125,0x6f77112f) 10B（cmp ecx,[0x6fb6a774]·jne→[0x6f77112f,0x6f771133) jmp 0x6f771c63 失败路·repz ret 成功路·e0099 cookie 钉逐字对合）＝e0302 thunk 全形「call 0x6f771125 cookie」机制坐实。
+2. **②三 FuncInfo**（三 thunk mov eax,<imm> 实参＝__CxxFrameHandler3 调用约定自洽）：0x6fb54068↔FUN_6f8a4580（magic 0x19930522·maxState 2·pUnwindMap 0x6fb54058＝FuncInfo−0x10·unwind {−1, 0x6f941e00 funclet∈.text}）；0x6fb54354↔FUN_6f8a4b00（maxState 1·unwind {−1}）；0x6fb545a0↔FUN_6f8a4c70（maxState 1·unwind {−1}）；thunk imm 站 {0x6f941e2b/0x6f941ed9/0x6f941f01} 一一 join＝funclet 0x6f941e00 新钉（extent 沿留）。
+3. **③caller 上游**（census：6f8aa980 E8 恰 1 {0x6f8939b6}·6f8a4c70 E8 恰 1 {0x6f8a44a9}·6f8aaae0 E8 恰 2 {0x6f8a8fb3,0x6f8ad337}）＝**勘正（R542 沿留宿主误判·机器证据）**：FUN_6f8938e0 [0x6f8938e0,0x6f89395c) 124B 不含站 0x6f8939b6＝真宿主 **FUN_6f893960 [0x6f893960,0x6f8939be) 94B**（非 55 序言起点 mov ecx,[0x6fbf1854] thread 门→0x6f044150×2→defense/attack-captain getter 0x6f89b4e0/0x6f89b3c0〔e0330:57/58 既档 join〕→call aa980(ecx=attack 结果)）＝lesson 173 站址邻域≠归属再例（回扫漏非标起点）；adjacent jmp-thunk wrapper [0x6f8939c0,0x6f8939c9)→0x6f8938e0＋SEH 体 [0x6f8939d0,0x6f893cbe) 750B；FUN_6f8aaae0 双站宿主＝FUN_6f8a8e90 [0x6f8a8e90,0x6f8a8fe2)（vt+0xb8 位置 getter→0x6f03b720→call）＋FUN_6f8ace50 [0x6f8ace50,0x6f8ad366)（e0250:1653/e0261:61 既档 join·同 0x6f03b720 形）＝共同语义＝位置对读取后 ecx 传参调用；FUN_6f8a4c70 ← FUN_6f8a4310 [0x6f8a4310,0x6f8a4572) 610B（4580 前邻体·call 0x6f8a51c0 门→call 4c70）＝三宿主 extent 级新钉（逐句沿留）。
+4. **④「CAiPlayer+0x2d0」↔CCompAI 复钉闭合**：0x80181 全图 .text imm32 恰 1＝场 0x6f89cae9（station 0x6f89cae3 or [esi+0x2d0],0x80181·字段位=站+6 对合 R534④ 既钉）＋Init extent 复钉 [0x6f89ca20,0x6f89cba6) 390B/85 条（R534④ 恒等）＋站 0x6f89caa2 mov [esi+0x2d0],0＋ctor 站 0x6f896df1 mov [edi+0x2d0],0（R535④ 复钉）＋CCompAI RTTI 三重 {vt 0x6fa6a57c/COL 0x6fad012c/TD 0x6fbb7c38/.?AVCCompAI@@}＝**「CAiPlayer」↔CCompAI 机器闭合**＝AI 语义标签全景收口（CAiCaptain↔CCaptainAI R542①＋CAiPlayer↔CCompAI 本刀＝e0330 Group C 双旗域类属双闭）。
+
+## 沿留移交（R544 起·按需域窗）
+①funclet 0x6f941e00 own-body（extent 沿留·0x6f941e10 前邻）②三宿主 own-body 逐句（FUN_6f893960/FUN_6f8a4310/FUN_6f8a8e90/FUN_6f8ace50·extent 已钉）③0xd0006 订单域/R534④–⑧承原样＝R542 沿留①②③④就此闭合。
+
+## 验证结果
+probe_battle_carry9b_ev.py：**10630/10630 SELF-CHECK ALL PASS**（首跑零自检红）；--write 双跑＋复跑同哈希 **e47f854258d9d126ba2c28c5420e47882bd2b59bf0b735d9a1da58780bb39e3e**（摘要 3261B 纯 LF·battle-carry9b-ev.txt）；探针文件 sha256 ac0e62fe…308d9；S1 census 10532 站逐站 rel32 重算断言。同域回归：probe_battle_carry9_ev.py 152/152 PASS＋probe_battle_carry8_ev.py --check SAME。cargo 门不适用；全量未跑（多窗口令）。
+
+## 账目
+docs/evidence/e0278.md（注记增补·BLOBFILE）＋台账 R543 节＋docs/tracks/tr-battle.md（前沿 R543 置顶）＋probe/summary 两新件＋本记录续笔＝crates/ 零触碰＝他窗在途件零触碰＝工作件（gen_probe_b.py）留 .local/battle-carry9-ev/ 不入仓＝零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 REA job 零 unicorn/执行台。
