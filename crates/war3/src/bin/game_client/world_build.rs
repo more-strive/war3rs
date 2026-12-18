@@ -1006,11 +1006,32 @@ pub(super) fn launch_world(
                         bands_loaded += 1;
                     }
                 }
+                // 地图包覆盖档并入（DOTA-CMDBAR3-W 沿留⑤勘正·R532）：DotA
+                // 包自嵌全量数据档（本窗真档读数：Campaign 53,399B/Human
+                // 107,012B/Orc 18,665B/Undead 26,733B/NightElf 38,361B/
+                // Neutral 40,471B〔E-0323 MEMBERS L15 核符〕）——十二售出 id
+                // 的 `Art=` 分落包内 Campaign/Human/NightElf/Neutral 覆盖档
+                // 且**覆写安装根链值**（Hmbr=BTNAvatar≠安装 BTNHeroMountainKing/
+                // Emoo=BTNDryad≠BTNPriestessOfTheMoon/Hblm=BTNHeroArchMage≠
+                // BTNHeroBloodElfPrince；自定义 id H004/H00A/H00S/N01A 仅包
+                // 内 Campaign 档有节）——只并入 Neutral 一档＝八 id 图标错/
+                // 落兜底。逐档并入在后表（覆写安装带）；包内顺序＝显式声明
+                // （Campaign→Human→Orc→Undead→NightElf→Neutral 尾）＝id 跨
+                // 档无交集语料下序不敏感（真值序＝沿留④）。
                 if let Ok(mut map_arc) = war3::mapload::MapArchive::open(Path::new(map)) {
-                    if let Ok(bytes) = map_arc.read(b"Units\\NeutralUnitFunc.txt") {
-                        if let Ok(t) = war3::objtxt::parse_txt_object_table(&bytes) {
-                            table.merge(t);
-                            bands_loaded += 1;
+                    for name in [
+                        "Units\\CampaignUnitFunc.txt",
+                        "Units\\HumanUnitFunc.txt",
+                        "Units\\OrcUnitFunc.txt",
+                        "Units\\UndeadUnitFunc.txt",
+                        "Units\\NightElfUnitFunc.txt",
+                        "Units\\NeutralUnitFunc.txt",
+                    ] {
+                        if let Ok(bytes) = map_arc.read(name.as_bytes()) {
+                            if let Ok(t) = war3::objtxt::parse_txt_object_table(&bytes) {
+                                table.merge(t);
+                                bands_loaded += 1;
+                            }
                         }
                     }
                 }

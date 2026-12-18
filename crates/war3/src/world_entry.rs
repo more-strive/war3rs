@@ -1125,6 +1125,42 @@ impl WorldEntryChain {
             .and_then(|t| t.art(&id_str).map(String::from))
     }
 
+    /// 命令格点击→购买订单（DOTA-CMDBAR3-W 沿留②接线·R532）：所选实体
+    /// （酒馆）→脚本句柄（已登记售表门）→[`TickExecDomain::execute_purchase`]
+    /// 产品包装（purchase.rs 头注指名「按钮动作入口」上游面兑现）。门/旗＝
+    /// `PurchaseRequest::new` 缺省放行形；单价＝[`unit_cost_from_table`] 语料
+    /// 承载（`Goldcost`/`Lumbercost` 读侧；引擎取价体 `FUN_6f3e54f0` 数据源
+    /// 未证＝沿留）；买家槽＝`map_host().local_slot`（None＝引擎
+    /// `local_14==0` 早退面如实）。非脚本实体/未登记售表＝None＝零订单。
+    pub fn purchase_for_entity(
+        &mut self,
+        id: crate::world_entities::EntityId,
+        unit_id: i32,
+    ) -> Option<crate::script_runtime::tick_exec::PurchaseReport> {
+        use crate::script_runtime::tick_exec::{PurchasePrices, PurchaseRequest};
+        let lane = self.script.as_mut()?;
+        let core = &lane.domain.core;
+        let handle = core
+            .units()
+            .iter()
+            .find(|(&h, rec)| !rec.removed && core.world_entity_of(h) == Some(id))
+            .map(|(h, _)| *h)?;
+        if core.sell_ability(handle).is_none() {
+            return None;
+        }
+        let id_str = String::from_utf8_lossy(&unit_id.to_be_bytes()).to_string();
+        let (gold, lumber) = unit_cost_from_table(self.txt_tables.as_ref(), &id_str);
+        let mut request = PurchaseRequest::new(handle, unit_id, 0);
+        request.buyer_slot = core.map_host().local_slot;
+        request.prices = PurchasePrices { gold, lumber };
+        let program = crate::script_runtime::boot::CompiledProgram {
+            words: &lane.words,
+            loaded: &lane.loaded,
+            symbol_names: &lane.symbol_names,
+        };
+        Some(lane.domain.execute_purchase(&program, &request))
+    }
+
     // ── 前置快照接缝（世界初始化前的静态审计面） ─────────────────────
 
     /// 装配对局前置快照（[`crate::world_prelude::assemble`] 单一源；幂等重装）：
@@ -1184,6 +1220,19 @@ impl WorldEntryChain {
             missing_inputs: MISSING_INPUTS,
         }
     }
+}
+/// 合并表取价纯核（DOTA-CMDBAR3-W 沿留②取价面·R532）：`Goldcost`/
+/// `Lumbercost` 键值 → i32（trim；缺席/非数值＝0）。引擎取价体
+/// `FUN_6f3e54f0` 数据源未证＝本面显式语料承载（DotA 十二售出 id 图档无
+/// 两键＝(0,0)），非引擎链转录。
+pub fn unit_cost_from_table(table: Option<&crate::objtxt::TxtObjectTable>, id: &str) -> (i32, i32) {
+    let cost = |key: &str| -> i32 {
+        table
+            .and_then(|t| t.get(id, key))
+            .and_then(|v| v.trim().parse::<i32>().ok())
+            .unwrap_or(0)
+    };
+    (cost("Goldcost"), cost("Lumbercost"))
 }
 /// 会话地形摘要→地图域矩形输入（E-0250 增补五 C11：宽高＋w3e 头部原点位型
 /// →地形点表首／末记录角坐标 `T(n)=128·(n−256)`）。对账站三处共用；无地形

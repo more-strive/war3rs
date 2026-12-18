@@ -512,6 +512,51 @@ impl ClientApp {
         }
     }
 
+    /// 命令格点击→购买订单（DOTA-CMDBAR3-W 沿留②接线·R532；purchase.rs
+    /// 头注指名的「按钮动作入口」上游面）：光标→`command_button_at` 命中
+    /// （winit 物理像素→ctx 空间＝`cursor_to_ctx_px` 同源先例 R344）→绑定
+    /// 记录（可售单位 id＝购买订单 id 承载）→
+    /// `WorldEntryChain::purchase_for_entity`（`execute_purchase` 产品包装；
+    /// 单价＝图档 `Goldcost`/`Lumbercost` 读侧语料承载）。命中格＝消费
+    /// （不落世界拾取）；零命中/零绑定/零实体＝false 落世界拾取。逐次一行
+    /// 结构化记录（点击频度低，无逐帧抑制需求）。
+    fn command_cell_left_click(&mut self) -> bool {
+        let (cx, cy) = self.input.last_cursor();
+        let Some(size) = self.gfx.as_ref().map(|g| g.window.inner_size()) else {
+            return false;
+        };
+        let ctx = self.hud.asset_context();
+        let point = war3::game_hud::first_frame::cursor_to_ctx_px(
+            [cx, cy],
+            [size.width, size.height],
+            [ctx.width as f32, ctx.height as f32],
+        );
+        let Some(cell) = self.hud.command_button_at(point) else {
+            return false;
+        };
+        let Some(view) = self.hud.selection_view() else {
+            return false;
+        };
+        let Some(record) = view.command_bindings[cell] else {
+            return false;
+        };
+        let Some(entity) = view.entity else {
+            return false;
+        };
+        match self
+            .driver
+            .chain_mut()
+            .purchase_for_entity(entity, record as i32)
+        {
+            Some(r) => println!(
+                "CMDBAR-BUY cell={cell} record={record} outcome={:?} sold={} slot={:?} charged={:?} (DOTA-CMDBAR3-W)",
+                r.outcome, r.sold, r.slot, r.charged
+            ),
+            None => println!("CMDBAR-BUY cell={cell} record={record} outcome=no-lane (DOTA-CMDBAR3-W)"),
+        }
+        true
+    }
+
     /// 一帧（重入闸入口）：`RedrawRequested` 与 `Moved` 补帧共用，闸内只
     /// 允许一帧在途；早退路径经 [`FrameGate::leave`] 统一放行。
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
@@ -1404,7 +1449,11 @@ impl ApplicationHandler for ClientApp {
             let in_game = self.driver.chain().session().phase().is_in_game();
             let modal = self.match_menu.view(&self.hud).is_some();
             if in_game && !modal {
-                self.world_left_click();
+                // 命令格命中优先（DOTA-CMDBAR3-W 沿留②接线·R532）：酒馆售
+                // 钮点击＝购买订单面消费；零命中落世界拾取（既有链原样）。
+                if !self.command_cell_left_click() {
+                    self.world_left_click();
+                }
             }
         }
         // 鼠标镜头平移输入镜像（MOUSE-PAN-W）：光标/离窗/失焦/中键。
