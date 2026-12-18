@@ -53,3 +53,15 @@ docs/evidence/e0246.md（批 w 节·BLOBFILE 自 5cd23a09 HEAD blob 纯 LF 尾�
 - **未决项（R489 沿留）**：①22 体 census 新见 callee 族②绑定槽填充体（偏好/设置域窗）③聊天互斥门写方（聊天域窗）④0x62c/0x630 语义名（worldframe 域窗）⑤梯后邻域第二分派体⑥承原样件。
 - **验证结果（实际输出）**：probe_e246x_hotkeychain_ev.py 192/192 PASS＝--write 双跑同字节＋--check SAME（摘要 17485B 纯 LF·file sha256 60d64702…b3cb·digest ca98a64c…2525 恒等）；SEQ 23 段 840 条对拍；builder 生成器零手抄；生成器侧 join 自检红多笔全自身面修正（站→靶读反/caller 表机读反转 8 址/类型三处/窗算术两处/掩码助记符前缀/钉长）。cargo 门不适用；全量未跑（多窗口令）；零 REA job 零 War3.exe 零视觉判读。
 - **账目**：e0246.md 批 x 节＋台账 R488 节＋tr-glue 前沿 R488 置顶（BLOBFILE 自 75604c3f HEAD blob·显式 --base）＋探针＋摘要＋本记录续笔；工作件留 .local/menu-runaway2-ev/ 不入仓。
+
+---
+
+## 续棒末棒：R489（2026-12-19·R488 沿留⑤主面闭合窗）
+
+- **目标**：R488 沿留⑤＝梯后邻域第二分派体 own-body（站 0x6f3527d3/0x6f3527da 宿主）。本会话续棒 2/2 满＝末棒。
+- **对账与查库反转**：班中基点前移一笔 a6d8bb207（render R211·零交集）；**查库反转＝宿主 FUN_6f352790＝批 w S3 C_40060066 域臂宿主既档（0x40060066）＝R488 沿留⑤登记漏查批 w 既档＝勘正笔（R546 漏查族同形）**；真增量面改道：复钉零漂移＋进入通道面＋换算语义释出＋拆体精化＋数据面。台账现读 R488→取 R489，批字母 x→y。
+- **证据 ID 与依赖**：e0246 批 y 节；join＝批 w S3（C_40060066 SEQ 既档）/R488（B_arm204 SEQ＋caller 全表）/R487（域臂站）/e0313（模式族五容器）/e0260 dump（case 0x40060066 identity）/e0335（主臂逐句 prose）。Game.dll sha256 动前一致。
+- **定谳摘要**：①0x6f352790 复钉零漂移＋进入通道（E8 0/E9 1@0x6f351be7/dword 0＝非虚槽纯域臂面）；②0x6f357f10 换算语义释出＝键值 0x204..0x207＋EDX 布尔→0x80306/0x8030c/0x80308/0x8030a 四 case 触发码（0x6f357f54 表体界外紧邻）＝e0335 沿留②真内核闭合＋EDX 两变体站对（主臂 mov edx,1/本體 xor edx,edx）；③e0335 拆体精化（主臂条件转发四门后处理 vs 本體尾跳转发·『无 handler 路 0x204 段』归属 FUN_6f352790）；④主臂邻域数据面（二级跳表×5＋字节映射 18B＋三级跳表×4）。
+- **未决项（R490 沿留）**：①跳表靶体 own-body 族九件②0x8030x 域下游③0x62c/0x630 语义名④聊天互斥门写方⑤绑定槽填充体⑥承原样件。
+- **验证结果**：probe_e246y_frontline2_ev.py 26/26 PASS 三跑同哈希（摘要 5336B 纯 LF·file sha256 a827f002…7a8d·digest 745eacd7…032a）；既档零漂移双 join＝gen 机器解析批 w/R488 探针文件 SEQ 列表文本对拍；生成器侧自检红多笔全自身面修正。cargo 门不适用；全量未跑（多窗口令）；零 REA job 零 War3.exe 零视觉判读。
+- **账目**：e0246.md 批 y 节＋台账 R489 节＋tr-glue 前沿 R489 置顶（BLOBFILE 自 a6d8bb207 HEAD blob·显式 --base）＋探针＋摘要＋本记录续笔；工作件留 .local/menu-runaway2-ev/ 不入仓。
