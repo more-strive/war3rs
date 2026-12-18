@@ -1,0 +1,63 @@
+# BATTLE-CARRY10-EV 摘要（battle 台账 R545·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R544 沿留移交①②（析构对 own-body＋26 站谱 15 件空洞 own-body 全转录）
+
+== S-D1 ② 0x6f59fb20 析构 funclet 尾跳体（FUN_6f8a4580 unwind[1] 目标） ==
+  [0x6F59FB20,0x6F59FB53) 51B/23 条·sha256 85b11b8654add857ebfc8911dcbf8e95ad1fb4a1070d1c9737c7b8d6025453ea·rets {0x6f59fb2f ret/0x6f59fb3f ret/0x6f59fb52 ret}·尾 cc×13＋next cccccc·E8 0/E9 17·dword 0
+
+== S-D2 ② 0x6f59e620 兄弟析构体（FUN_6f8a4580 邻接 funclet 0x6f941e08 目标） ==
+  [0x6F59E620,0x6F59E648) 40B/18 条·sha256 29a872cfb33332b5ddecf0ec9d8baa45fb2a19a9a844bc9a87885bf550778ed3·rets {0x6f59e62f ret/0x6f59e63f ret}·尾 cc×8＋next cccccc·E8 0/E9 34·dword 0
+
+== S-A1 ② 0x6f8a9fa0 玩家记录 +0x2d4 解析→尾调 0x6f89e780 门体 ==
+  [0x6F8A9FA0,0x6F8A9FD1) 49B/15 条·sha256 5ad960c84a41added54ea0b686aeafcd9f372f7927a159583440a4b4aca7b32b·rets {0x6f8a9fd0 ret}·尾 cc×15＋next cccccc·E8 4/E9 0·dword 0
+
+== S-A2 ② 0x6f8a8390 阶段半径谓词包装（e0330 T03/Q6 域） ==
+  [0x6F8A8390,0x6F8A83BE) 46B/16 条·sha256 b81aba7362e7458110925be9005bb494ecf63ff16054815b9944c1cb2d65a40f·rets {0x6f8a83bd ret}·尾 cc×2＋next cccc55·E8 7/E9 1·dword 0
+
+== S-A3 ② 0x6f3648a0 +0x2d4 CAgentPtr 解析薄包装（27B 族第一例） ==
+  [0x6F3648A0,0x6F3648BB) 27B/8 条·sha256 647431647cbddafe5ca0e6cb776801d7c3b6316bb6afdc8c2fa0665003fdd2e0·rets {0x6f3648b5 ret}·尾 cc×5＋next cccccc·E8 9/E9 0·dword 0
+
+== S-A4 ② 0x6f89b4c0 captain+0x114 选择锚解析薄包装（27B 族第二例·e0261 名级 join） ==
+  [0x6F89B4C0,0x6F89B4DB) 27B/8 条·sha256 0ffdacadd442a76d617d3521c8e75a6146c5ecdae08a015a035f5c13229e8448·rets {0x6f89b4d5 ret}·尾 cc×5＋next cccccc·E8 8/E9 0·dword 0
+
+== S-A5 ② 0x6f8a7200 焦点双源 getter（e0261 名级 join） ==
+  [0x6F8A7200,0x6F8A726C) 108B/33 条·sha256 d3366b206d166a029c8027e639d7cb6cd5296cf7e2d62916c6ea58a0f49fe724·rets {0x6f8a7265 ret}·尾 cc×4＋next cccccc·E8 18/E9 0·dword 0
+
+== S-A6 ② 0x6f8a9920 owner≥0xc∧≠焦点谓词（单 caller 体） ==
+  [0x6F8A9920,0x6F8A995D) 61B/27 条·sha256 708d8bfaeb0aa520677391ef6651a2e61d643192e2ea5796a94469a38c108cd1·rets {0x6f8a993e ret 4/0x6f8a995a ret 4}·尾 cc×3＋next cccccc·E8 1/E9 0·dword 0
+
+== S-A7 ② 0x6f8a51c0 组成员资格门体（SEH·e0330 门/e0261 支路既档） ==
+  [0x6F8A51C0,0x6F8A5397) 471B/159 条·sha256 0c742ab4bd95aecd2fb947abf4d851ef8c7e9da3c0ef59c350890bf51da77864·rets {0x6f8a5394 ret 4}·尾 cc×9＋next cccccc·E8 4/E9 0·dword 0
+
+== S-A8 ② 0x6f8a5c40 距离判定收编执行体（单 caller 体） ==
+  [0x6F8A5C40,0x6F8A5D49) 265B/100 条·sha256 6917b50ad07d86b3b4a9a47ea745ad307040571fdb8cdf159410734253fc31b4·rets {0x6f8a5c58 ret 8/0x6f8a5d11 ret 8/0x6f8a5d46 ret 8}·尾 cc×7＋next cccccc·E8 1/E9 0·dword 0
+
+== S-A9 ② 0x6f89bf80 captain+0x120 解析薄包装（27B 族第三例） ==
+  [0x6F89BF80,0x6F89BF9B) 27B/8 条·sha256 48f78cc0d7446e33de97f906eeb249e7ec2560ad13d2dceecbbf8b222b16da9a·rets {0x6f89bf95 ret}·尾 cc×5＋next cccccc·E8 2/E9 0·dword 0
+
+== S-A10 ② 0x6f8abff0 选择锚设定体（'lga+' 记录回填+206680 绑定） ==
+  [0x6F8ABFF0,0x6F8AC09C) 172B/58 条·sha256 3f846ef8237a97bbbed890d1a11bbd69972151ddd98da9a9ab36c82f74f4b1f6·rets {0x6f8ac04f ret 4/0x6f8ac086 ret 4/0x6f8ac099 ret 4}·尾 cc×4＋next cccccc·E8 3/E9 0·dword 0
+
+== S-A11 ② 0x6f8a48b0 组成员重排执行体（SEH·单 caller 体·独立体核实） ==
+  [0x6F8A48B0,0x6F8A4AF8) 584B/196 条·sha256 df60c6e6f3283d365031b6db349fa1db3a9680e0f16800afa0579ef37918e6a9·rets {0x6f8a4af5 ret 4}·尾 cc×8＋next cccccc·E8 1/E9 0·dword 0
+
+== S-A12 ② 0x6f8abe30 选择锚交换/簿记体（e0261 名级 join） ==
+  [0x6F8ABE30,0x6F8ABF0D) 221B/63 条·sha256 e6e8ca0999955497dc99eb0cf8ff9c576a9fe969e9b77c9053601f85f84c3d3b·rets {0x6f8abec2 ret 4/0x6f8abf0a ret 4}·尾 cc×3＋next cccccc·E8 5/E9 0·dword 0
+
+== S-A13 ② 0x6f8a93e0 广播/驻实体（e0261 语义 walk 既档·ret 0x14 join） ==
+  [0x6F8A93E0,0x6F8A950F) 303B/101 条·sha256 e632c9b074f8d9e153ea3c0be0d9f9d03a789fe3387eddaccc40134b1d104213·rets {}·尾 cc×1＋next cc558b·E8 11/E9 0·dword 0
+
+== S-A14 ② 0x6f8a9510 运输单直发体（e0330 签名 join·fallback/飞行旗/0xd0198） ==
+  [0x6F8A9510,0x6F8A9601) 241B/95 条·sha256 1b707d219c01ca659537f70ecc61eeef09ef29c2c80939505be1376e1d243668·rets {}·尾 cc×15＋next cccccc·E8 16/E9 0·dword 0
+
+== S-A15 ② 0x6f8a9960 编队变化支三条件体（R541 extent 零漂移复钉） ==
+  [0x6F8A9960,0x6F8A99A2) 66B/31 条·sha256 e5c94b2d3ded435f58994378ce3baacbcfecb012f2b69392cc4fbf2c8e20c58b·rets {}·尾 cc×14＋next cccccc·E8 11/E9 0·dword 0
+
+== 跨档 join ==
+  R541 A15 extent 零漂移·e0330 A13 ret 0x14/A14 ret 0xc 签名·A14 fallback+飞行旗+0xd0198 语义行逐项 join
+  e0261 A13 walk 逐项 join（abd70/03e790 双单/0528b0 ε/0xd0014）·A12/A4/A5 名级既档体级坐实
+  D1/D2 纯 EH funclet 引用形（E8 恰 0·E9 17/34·FN_E00/FN_E08 站在列）＋D1 次入口 fb30 E9 恰 2
+  顺带：FUN_6f8a4580 extent [0x6f8a4580,0x6f8a4796) 536B/176 条·ret 4 @4793（A11 独立体区间包含核验）
+
+== 验证 ==
+  checks=274 pass=274 fail=0
