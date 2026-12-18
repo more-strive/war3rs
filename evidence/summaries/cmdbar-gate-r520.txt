@@ -1,0 +1,107 @@
+[PASS] S0 sha 门 e04d1716603c075e
+== S1 getter A FUN_6f4b9c90 own-body（DataA 键查取）==
+[PASS] extent 边界观测
+[PASS] FUN_6f4b9c90 条数 44（实 44）
+[PASS] 入口序言（sub esp,0x18） @0x6f4b9c90
+[PASS] cookie 载入 [0x6fb6a774] @0x6f4b9c96
+[PASS] 上下文单例 getter FUN_6f3f6780
+[PASS] mov ecx,[esi+0x50]（计数槽） @0x6f4b9ca9
+[PASS] inc ecx（+1） @0x6f4b9cae
+[PASS] push ecx（键计数参） @0x6f4b9cb2
+[PASS] push [0x6fb6a090]（键名 'DataA' 指针槽） @0x6f4b9cb3
+[PASS] push 0x6f986290（fmt '%s%d'） @0x6f4b9cb9
+[PASS] push 0x14（缓冲 20B） @0x6f4b9cbe
+[PASS] push eax（键缓冲） @0x6f4b9cc0
+[PASS] 格式键建造 FUN_6f1205d4（e0333e/e0297 既档族）
+[PASS] add esp,0x14（cdecl 清栈） @0x6f4b9cc6
+[PASS] lea eax,[ebp-0x18]（键缓冲） @0x6f4b9cc9
+[PASS] mov ecx,edi（上下文） @0x6f4b9ccc
+[PASS] push eax @0x6f4b9cce
+[PASS] 键查取 FUN_6f690b90
+[PASS] test eax,eax @0x6f4b9cd6
+[PASS] je 未中支（rel 0x15） @0x6f4b9cd8
+[PASS] je 目标 0x6f4b9cef（未中支）
+[PASS] 命中解析 FUN_6f04f160
+[PASS] xor eax,eax（未中返 0） @0x6f4b9cf2
+[PASS] cookie 校验双站（E-0169 join）
+[PASS] 命中支 ret @0x6f4b9cee
+[PASS] 未中支 ret @0x6f4b9cfe
+== S2 getter B FUN_6f4b9d00 own-body（DataB 键查取·结构孪生）==
+[PASS] FUN_6f4b9d00 条数 44（实 44）
+[PASS] push [0x6fb6a094]（键名 'DataB' 指针槽） @0x6f4b9d23
+[PASS] push 0x6f986290（fmt 同源） @0x6f4b9d29
+[PASS] getter B 四 call 同构（6f3f6780/6f1205d4/6f690b90/6f04f160）
+[PASS] 孪生原始 diff ⊆ 槽 imm32∪六 call rel32（实 [21, 37, 50, 51, 64, 77, 87, 88, 103, 104]）
+[PASS] 孪生指令流 44=44（实 44/44）
+[PASS] 解码语义恒等除键槽 push 一站（slot_diff=1 other=[]）
+== S3 第三小体 FUN_6f4b9d70（FUN_6f3f6920 包装）==
+[PASS] 入口＋push [ecx+0x50] @0x6f4b9d70
+[PASS] push [ebp+8] @0x6f4b9d76
+[PASS] FUN_6f3f6920 调用（R518 callee-clean 域 join）
+[PASS] mov eax,[ebp+8]（返 arg1） @0x6f4b9d7e
+[PASS] ret 4 @0x6f4b9d82
+[PASS] FUN_6f4b9d70 21B/8 条
+[PASS] FUN_6f4b9d70 E8+E9 直呼 0（vt/指针通道候选）
+== S4 键名面（fmt 与全局槽解引）==
+[PASS] fmt 串 '%s%d' @0x6f986290 @0x6f986290
+[PASS] [0x6fb6a090]=0x6fa4db78（'DataA' 串指针）
+[PASS] [0x6fb6a094]=0x6fa4db80（'DataB' 串指针）
+[PASS] 解引 [0x6fb6a090] = 'DataA'（5 字节整）
+[PASS] 解引 [0x6fb6a094] = 'DataB'（5 字节整）
+== S5 getter 对 caller 谱 ==
+[PASS] getter A E8+E9 恰 2（实 ['0x6f4a1302', '0x6f4acf4c']）
+[PASS] getter B E8+E9 恰 2（实 ['0x6f4a130b', '0x6f4acf56']）
+[PASS] 两站 ∈ FUN_6f4a12b0 extent（R470 getter 对站 join）
+== S6 入闸 FUN_6f3e0b60 own-body（能力形态门）==
+[PASS] FUN_6f3e0b60 条数 77（实 77）
+[PASS] 入口序言（esi=ecx·edi 保护） @0x6f3e0b60
+[PASS] mov eax,[esi]（vt） @0x6f3e0b67
+[PASS] call [vt+0x314]（主形态查询·e0264 十七既档同槽） @0x6f3e0b69
+[PASS] mov edi,[ebp+8]（arg1＝类型 id） @0x6f3e0b6f
+[PASS] test eax,eax @0x6f3e0b72
+[PASS] je 乙路（主查询零） @0x6f3e0b74
+[PASS] call [vt+0x368]（甲形 id getter） @0x6f3e0b7a
+[PASS] cmp edi,eax @0x6f3e0b80
+[PASS] jne 乙路 @0x6f3e0b82
+[PASS] jne 目标 0x6f3e0b98（乙形入口）
+[PASS] push 0 @0x6f3e0b88
+[PASS] push 0 @0x6f3e0b8a
+[PASS] call [vt+0x3dc]（甲形命中应用 (0,0)） @0x6f3e0b8c
+[PASS] 命中段 ret 4 @0x6f3e0b95
+[PASS] call [vt+0x348]（乙形 id getter） @0x6f3e0b9c
+[PASS] jne 尾段 @0x6f3e0ba4
+[PASS] jne 目标 0x6f3e0c1a（尾段）
+[PASS] call [vt+0x308]（乙对① id） @0x6f3e0baa
+[PASS] call [vt+0x30c]（乙对① mask） @0x6f3e0bb8
+[PASS] test al,0xe（掩码门·bit1..3） @0x6f3e0bbe
+[PASS] jne 命中段 @0x6f3e0bc0
+[PASS] jne 负位移目标 0x6f3e0b84（命中段头）
+[PASS] call [vt+0x320]（乙对② id） @0x6f3e0bc6
+[PASS] call [vt+0x324]（乙对② mask） @0x6f3e0bd4
+[PASS] test al,0xe（乙对②） @0x6f3e0bda
+[PASS] call [vt+0x318]（乙对③ id） @0x6f3e0be2
+[PASS] call [vt+0x31c]（乙对③ mask） @0x6f3e0bf0
+[PASS] test al,0xe（乙对③） @0x6f3e0bf6
+[PASS] call [vt+0x328]（乙对④ id） @0x6f3e0bfe
+[PASS] call [vt+0x32c]（乙对④ mask） @0x6f3e0c0c
+[PASS] test al,0xe（乙对④） @0x6f3e0c12
+[PASS] jne 命中段（rel32 负位移） @0x6f3e0c14
+[PASS] push 1（arg2=1） @0x6f3e0c1a
+[PASS] push edi（arg1） @0x6f3e0c1c
+[PASS] 尾段 FUN_6f3e0e30(arg1,1) 全量校验交棒
+[PASS] 尾段 ret 4 @0x6f3e0c27
+[PASS] 入闸 caller 谱 15 站（实 15）
+[PASS] 站 0x6f4a12bc ∈ FUN_6f4a12b0（R470 入闸站 join）
+[PASS] 站 0x6f3df6ed ∈ FUN_6f3df660（e0264 十七既档 callee·互环回呼）
+== S7 FUN_6f3e0e30 byte join（e0264 增补十七②(d) 既档）==
+[PASS] FUN_6f3e0e30 条数 126（实 126＝既档全符）
+[PASS] 入口 10B（push ebp/mov ebp,esp/push edi/mov edi,ecx/mov eax,[esi]/call…） @0x6f3e0e30
+[PASS] 尾站 ret 8
+[PASS] 尾垫 int3×2 后邻新序言（extent 真界）
+[PASS] 尾段 call 站完整性（0x6f3e0c1f）
+== S8 家族块枚举（键槽 push 站全扫）==
+[PASS] 'DataA' push 站×3（实 ['0x6f4b9ba6', '0x6f4b9c36', '0x6f4b9cb3']·前两 twin＝域窗沿留）
+[PASS] 'DataB' push 站×1（实 ['0x6f4b9d23']）
+
+SUMMARY PASS=96 FAIL=0 TOTAL=96
+CMDBAR-GATE-R520 零桥 capstone 探针（R518 沿留②③：getter 对 DataA/DataB＋入闸形态门＋6f3e0e30 既档 byte join）
