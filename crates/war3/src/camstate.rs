@@ -262,6 +262,10 @@ mod drag_scroll;
 mod edge_pan;
 mod edge_pan_drive;
 mod key_scroll;
+// 鼠标镜头平移（边缘滚动＋中键拖拽）：render 门内（view_proj 逆矩阵反投影
+// 依赖 `render::model3d` 矩阵原语）。
+#[cfg(feature = "render")]
+mod mouse_pan;
 mod pause_hosts;
 mod tween_registry;
 
@@ -271,5 +275,7 @@ pub use drag_scroll::*;
 pub use edge_pan::*;
 pub use edge_pan_drive::*;
 pub use key_scroll::*;
+#[cfg(feature = "render")]
+pub use mouse_pan::*;
 pub use pause_hosts::*;
 pub use tween_registry::*;

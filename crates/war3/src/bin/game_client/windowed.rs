@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use war3::camstate::{KeyScrollState, ScrollGateSupply};
+use war3::camstate::{KeyScrollState, MousePanState, ScrollGateSupply};
 use war3::devchain::backend::{nearest_mode, ModePrefs, ModeRecord};
 #[cfg(feature = "fontraster")]
 use war3::font::misc_ui::ChatFontFace;
@@ -174,6 +174,9 @@ pub(super) struct ClientApp {
     /// R454：winit 方向键按下集——相机滚动画吸收，不入输入环〔方向键非
     /// 会话命令/页面事件域〕）。
     scroll_keys: KeyScrollState,
+    /// 鼠标镜头平移（边缘滚动＋中键拖拽；MOUSE-PAN-W 2026-12-18）：光标
+    /// 镜像/中键状态与拖拽会话（视图投影逆矩阵捕获＝按下首帧相机帧）。
+    mouse_pan: MousePanState,
     match_menu: MatchMenu,
     fps: PresentedFps,
     /// 帧时激活门读数（E-0094④；blocked=无 glue 焦点面的诚实读数）。
@@ -347,6 +350,7 @@ impl ClientApp {
             fail: None,
             input: WinitInputHost::new(),
             scroll_keys: KeyScrollState::default(),
+            mouse_pan: MousePanState::default(),
             match_menu: MatchMenu::default(),
             fps: PresentedFps::default(),
             gate,
@@ -737,6 +741,44 @@ impl ClientApp {
             }
         }
         self.driver.chain_mut().camera_step_dt(step_dt);
+        // 鼠标镜头平移（MOUSE-PAN-W 2026-12-18）：中键拖拽（按下首帧捕获
+        // 当前相机帧视图投影＋地面 z 平面；每帧反投影光标增量→目标点反向
+        // 平移）＋屏幕边缘滚动（光标在客户区边缘带内→轴分量×3000×dt）。
+        // 方向语义/带宽/拖拽反投影＝产品显式输入承载（见 camstate::mouse_pan）。
+        // 模态 F10 菜单/非在局相位＝取消拖拽并零位移。
+        {
+            let in_game = self.driver.chain().session().phase().is_in_game();
+            let modal = self.match_menu.view(&self.hud).is_some();
+            if !in_game || modal {
+                self.mouse_pan.cancel_drag();
+            } else {
+                let viewport = [size_w, size_h];
+                let vp = self.driver.chain().camera_state().map(|cam| {
+                    (
+                        game_camera::from_state(cam, size_w, size_h).view_proj,
+                        cam.tick_target_position()[2],
+                    )
+                });
+                if let Some((view_proj, z_plane)) = vp {
+                    self.mouse_pan.begin_drag(&view_proj, z_plane, viewport);
+                }
+                let base_supply = ScrollGateSupply {
+                    in_game,
+                    ..ScrollGateSupply::default()
+                };
+                let [drag_dx, drag_dy] = self.mouse_pan.drag_delta(viewport, &base_supply);
+                let edge_supply = ScrollGateSupply {
+                    not_dragging: !self.mouse_pan.is_dragging(),
+                    ..base_supply
+                };
+                let [edge_dx, edge_dy] =
+                    self.mouse_pan.edge_delta(viewport, &edge_supply, 1.0, step_dt);
+                let (dx, dy) = (drag_dx + edge_dx, drag_dy + edge_dy);
+                if dx != 0.0 || dy != 0.0 {
+                    self.driver.chain_mut().camera_scroll_step(dx, dy);
+                }
+            }
+        }
         let cam_frame = self
             .driver
             .chain()
@@ -1098,6 +1140,24 @@ impl ApplicationHandler for ClientApp {
         // 滚轮/焦点/关闭先入帧间采集环，帧时一次排空喂 FrameDriver 步①；
         // 未证族（鼠标命令面/ESC 键码域等）=结构化注记零伪造命令。
         self.input.on_window_event(&event);
+        // 鼠标镜头平移输入镜像（MOUSE-PAN-W）：光标/离窗/失焦/中键。
+        match &event {
+            WindowEvent::CursorMoved { position, .. } => {
+                self.mouse_pan
+                    .on_cursor_moved(position.x as f32, position.y as f32);
+            }
+            WindowEvent::CursorLeft { .. } => self.mouse_pan.on_cursor_left(),
+            WindowEvent::Focused(false) => self.mouse_pan.on_focus(false),
+            WindowEvent::MouseInput {
+                button: winit::event::MouseButton::Middle,
+                state,
+                ..
+            } => {
+                self.mouse_pan
+                    .on_middle_button(*state == winit::event::ElementState::Pressed);
+            }
+            _ => {}
+        }
         // 键盘方向键滚动吸收（CAM-KEYSCROLL-EV R453 契约 1·写码窗 R454）：
         // 方向键四 VK→键状态镜像（按下/释放＝0x40060064/66 语义对应）；键码
         // 门→键盘臂→轴域三段单源在 camstate::key_scroll。方向键不入输入环
