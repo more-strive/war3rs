@@ -429,48 +429,82 @@ impl ArmEmitWire<'_, '_> {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+
     use super::*;
 
-    /// 录谱合成环境：虚通道与直调体逐站录音（站序/信封钉值断言载体）。
+    /// 录谱合成环境：虚通道与直调体逐站录音（站序/信封钉值断言载体）；
+    /// 录音通道走 `RefCell` 内录（共享 `&Rec` 下 push 可编译＝破面修复形，
+    /// CMDBAR-TESTFIX-W 2026-12-19；通道集合/钉值/断言零改动）。
     #[derive(Default)]
     struct Rec {
-        ec_calls: Vec<u32>,
-        dc_calls: Vec<(u32, DcEnvelope)>,
-        c180_calls: Vec<(u32, Emit180)>,
-        seh: Vec<(u32, u32, u32)>,
-        pre: Vec<u32>,
-        wrap: Vec<(u32, i32, i32)>,
-        b7: Vec<(u32, u32)>,
-        tail: Vec<u32>,
-        bit_set: Vec<u32>,
-        bit_clear: Vec<u32>,
+        ec_calls: RefCell<Vec<u32>>,
+        dc_calls: RefCell<Vec<(u32, DcEnvelope)>>,
+        c180_calls: RefCell<Vec<(u32, Emit180)>>,
+        seh: RefCell<Vec<(u32, u32, u32)>>,
+        pre: RefCell<Vec<u32>>,
+        wrap: RefCell<Vec<(u32, i32, i32)>>,
+        b7: RefCell<Vec<(u32, u32)>>,
+        tail: RefCell<Vec<u32>>,
+        bit_set: RefCell<Vec<u32>>,
+        bit_clear: RefCell<Vec<u32>>,
     }
 
-    fn env(rec: &Rec, dc_ret: u32) -> (EmitVt<'_>, EmitCallees<'_>) {
-        let vt = EmitVt {
-            slot_ec: &|u| {
-                rec.ec_calls.push(u);
+    /// 环境展开（调用侧语句宏·闭包局部驻留测试函数帧）：原 `env()` 返回形
+    /// 不可编译——返回 `&dyn Fn` 必引函数内闭包临时〔E0515×10〕且闭包借
+    /// `dc_ret` 局部〔E0373〕＋共享 `&Rec` 直 push〔E0596×11〕＝lib test
+    /// 目标 24 错全落本件（CMDBAR-TESTFIX-W 2026-12-19 修复；录音通道/
+    /// 钉值/断言零改动，执行形＝闭包在调用侧逐帧重建）。
+    macro_rules! make_env {
+        ($vt_name:ident, $callees_name:ident, $rec:expr, $dc_ret:expr) => {
+            let slot_ec = |u: u32| -> u32 {
+                $rec.ec_calls.borrow_mut().push(u);
                 0xa1b2
-            },
-            slot_dc: &|u, e| {
-                rec.dc_calls.push((u, *e));
-                dc_ret
-            },
-            slot_180: &|u, e| {
-                rec.c180_calls.push((u, *e));
+            };
+            let slot_dc = |u: u32, e: &DcEnvelope| -> u32 {
+                $rec.dc_calls.borrow_mut().push((u, *e));
+                $dc_ret
+            };
+            let slot_180 = |u: u32, e: &Emit180| -> u32 {
+                $rec.c180_calls.borrow_mut().push((u, *e));
                 0
-            },
+            };
+            let seh_rec = |u: u32, w: u32, f: u32| {
+                $rec.seh.borrow_mut().push((u, w, f));
+            };
+            let pre_rec = |u: u32| {
+                $rec.pre.borrow_mut().push(u);
+            };
+            let wrap_rec = |u: u32, a: i32, b: i32| {
+                $rec.wrap.borrow_mut().push((u, a, b));
+            };
+            let b7_rec = |u: u32, v: u32| {
+                $rec.b7.borrow_mut().push((u, v));
+            };
+            let tail_rec = |u: u32| {
+                $rec.tail.borrow_mut().push(u);
+            };
+            let bset_rec = |u: u32| {
+                $rec.bit_set.borrow_mut().push(u);
+            };
+            let bclr_rec = |u: u32| {
+                $rec.bit_clear.borrow_mut().push(u);
+            };
+            let $vt_name = EmitVt {
+                slot_ec: &slot_ec,
+                slot_dc: &slot_dc,
+                slot_180: &slot_180,
+            };
+            let $callees_name = EmitCallees {
+                seh_attach: &seh_rec,
+                pre_propagate: &pre_rec,
+                flag_wrap: &wrap_rec,
+                arg7_branch: &b7_rec,
+                tail_call: &tail_rec,
+                bit23_set: &bset_rec,
+                bit23_clear: &bclr_rec,
+            };
         };
-        let callees = EmitCallees {
-            seh_attach: &|u, w, f| rec.seh.push((u, w, f)),
-            pre_propagate: &|u| rec.pre.push(u),
-            flag_wrap: &|u, a, b| rec.wrap.push((u, a, b)),
-            arg7_branch: &|u, v| rec.b7.push((u, v)),
-            tail_call: &|u| rec.tail.push(u),
-            bit23_set: &|u| rec.bit_set.push(u),
-            bit23_clear: &|u| rec.bit_clear.push(u),
-        };
-        (vt, callees)
     }
 
     /// 向量 H（全等安静返 0）：src==dst 位级＋arg5==arg6→vt+0xdc 恰 1 次·
@@ -478,7 +512,7 @@ mod tests {
     #[test]
     fn h_equal_z_equal_quiet_zero() {
         let rec = Rec::default();
-        let (vt, callees) = env(&rec, 0);
+        make_env!(vt, callees, &rec, 0);
         let args: [u32; 11] = [0, 64, 64, 0, 0, 1, 1, 1, 0, 2, 4];
         let r = emit_core(
             0x55,
@@ -491,9 +525,13 @@ mod tests {
             &callees,
         );
         assert_eq!(r, 0, "全等→安静返 0");
-        assert_eq!(rec.dc_calls.len(), 1, "vt+0xdc 恰 1 次（无第二阶段）");
-        assert!(rec.c180_calls.is_empty(), "安静返 0 无 vt+0x180");
-        let e = &rec.dc_calls[0].1;
+        assert_eq!(
+            rec.dc_calls.borrow().len(),
+            1,
+            "vt+0xdc 恰 1 次（无第二阶段）"
+        );
+        assert!(rec.c180_calls.borrow().is_empty(), "安静返 0 无 vt+0x180");
+        let e = rec.dc_calls.borrow()[0].1;
         assert_eq!(e.pt_obj, 0x10, "p1=arg1 透传");
         assert_eq!(e.arg9_rewritten, 0x14, "p2=arg1+4（改写值精化）");
         assert_eq!(e.z, 64, "p4=arg5（第一信封）");
@@ -518,7 +556,7 @@ mod tests {
     #[test]
     fn b_z_unequal_rewrite_two_dc() {
         let rec = Rec::default();
-        let (vt, callees) = env(&rec, 0);
+        make_env!(vt, callees, &rec, 0);
         let args: [u32; 11] = [0, 96, 0, 0, 0, 1, 1, 1, 0, (-1i32) as u32, 0xbeef];
         let r = emit_core(
             0x55,
@@ -531,8 +569,8 @@ mod tests {
             &callees,
         );
         assert_eq!(r, 0, "两试零收→返 0");
-        assert_eq!(rec.dc_calls.len(), 2, "vt+0xdc 两阶段");
-        let e2 = &rec.dc_calls[1].1;
+        assert_eq!(rec.dc_calls.borrow().len(), 2, "vt+0xdc 两阶段");
+        let e2 = rec.dc_calls.borrow()[1].1;
         assert_eq!(e2.z, 0, "第二信封 p4=arg6（edx 覆写精化）");
         assert_eq!(e2.locals.pz, 0, "改写后 locals.pz=arg6");
         assert_eq!(e2.arg9_rewritten, 0x14, "p2 两信封同（改写后栈槽）");
@@ -544,7 +582,7 @@ mod tests {
     #[test]
     fn d_nan_unordered_routes_rewrite() {
         let rec = Rec::default();
-        let (vt, callees) = env(&rec, 0);
+        make_env!(vt, callees, &rec, 0);
         let args: [u32; 11] = [0, 64, 64, 0, 0, 1, 1, 1, 0, 2, 4];
         let r = emit_core(
             0x55,
@@ -557,7 +595,7 @@ mod tests {
             &callees,
         );
         assert_eq!(r, 0, "NaN→改写→两试零收返 0（无序不经 z 相等门）");
-        assert_eq!(rec.dc_calls.len(), 2, "vt+0xdc 恰 2 次（jp 路由）");
+        assert_eq!(rec.dc_calls.borrow().len(), 2, "vt+0xdc 恰 2 次（jp 路由）");
     }
 
     /// 向量 C（接受支全形·B 臂语境 arg8=1）：第一次过→SEH→pre→vt+0x180
@@ -565,7 +603,7 @@ mod tests {
     #[test]
     fn c_accept_full_body_arg8_one() {
         let rec = Rec::default();
-        let (vt, callees) = env(&rec, 1);
+        make_env!(vt, callees, &rec, 1);
         let args: [u32; 11] = [0, 96, 0, 0, 1, 1, 1, 1, 0, (-1i32) as u32, 0];
         let r = emit_core(
             0x55,
@@ -578,15 +616,15 @@ mod tests {
             &callees,
         );
         assert_eq!(r, 1, "返 1（接受）");
-        assert_eq!(rec.dc_calls.len(), 1, "第一次过无第二阶段");
+        assert_eq!(rec.dc_calls.borrow().len(), 1, "第一次过无第二阶段");
         assert_eq!(
-            rec.seh,
+            *rec.seh.borrow(),
             vec![(0x55, SEH_WRAPPER, 0)],
             "SEH(单位,0x6f40e800,0)"
         );
-        assert_eq!(rec.pre, vec![0x55], "FUN_6f6715a0(单位)");
-        assert_eq!(rec.c180_calls.len(), 1, "vt+0x180 恰 1");
-        let e = &rec.c180_calls[0].1;
+        assert_eq!(*rec.pre.borrow(), vec![0x55], "FUN_6f6715a0(单位)");
+        assert_eq!(rec.c180_calls.borrow().len(), 1, "vt+0x180 恰 1");
+        let e = rec.c180_calls.borrow()[0].1;
         assert_eq!(e.pt_obj, 0x10, "p1=arg1");
         assert_eq!(e.pt_obj_plus4, 0x14, "p2=arg1+4（lea [edi+4]）");
         assert_eq!(e.one, 1, "p3=1");
@@ -596,18 +634,22 @@ mod tests {
         assert_eq!(e.zero, 0, "p8=0");
         assert_eq!(e.zero2, 0, "p9=0（双 0 push）");
         assert_eq!(e.arg13, (-1i32) as u32, "p10=arg13");
-        assert_eq!(rec.bit_set, vec![0x55], "bit23 置");
-        assert_eq!(rec.wrap, vec![(0x55, -1, -1)], "FUN_6f6338e0(单位,-1,-1)");
-        assert_eq!(rec.bit_clear, vec![0x55], "bit23 清（环旗对）");
-        assert!(rec.b7.is_empty(), "arg7=0→跳 FUN_6f662cc0");
-        assert_eq!(rec.tail, vec![0x55], "FUN_6f633980(单位)");
+        assert_eq!(*rec.bit_set.borrow(), vec![0x55], "bit23 置");
+        assert_eq!(
+            *rec.wrap.borrow(),
+            vec![(0x55, -1, -1)],
+            "FUN_6f6338e0(单位,-1,-1)"
+        );
+        assert_eq!(*rec.bit_clear.borrow(), vec![0x55], "bit23 清（环旗对）");
+        assert!(rec.b7.borrow().is_empty(), "arg7=0→跳 FUN_6f662cc0");
+        assert_eq!(*rec.tail.borrow(), vec![0x55], "FUN_6f633980(单位)");
     }
 
     /// 向量 G（arg8 门精化）：arg8=0→主体全跳仍返 1（A 臂语境 arg8=0）。
     #[test]
     fn g_arg8_zero_skips_body_still_one() {
         let rec = Rec::default();
-        let (vt, callees) = env(&rec, 1);
+        make_env!(vt, callees, &rec, 1);
         let args: [u32; 11] = [0, 64, 64, 0, 0, 1, 1, 1, 0, 2, 4];
         let r = emit_core(
             0x55,
@@ -620,13 +662,13 @@ mod tests {
             &callees,
         );
         assert_eq!(r, 1, "arg8=0→跳主体仍返 1");
-        assert!(rec.seh.is_empty(), "无 SEH");
-        assert!(rec.c180_calls.is_empty(), "无 vt+0x180");
+        assert!(rec.seh.borrow().is_empty(), "无 SEH");
+        assert!(rec.c180_calls.borrow().is_empty(), "无 vt+0x180");
         assert!(
-            rec.bit_set.is_empty() && rec.bit_clear.is_empty(),
+            rec.bit_set.borrow().is_empty() && rec.bit_clear.borrow().is_empty(),
             "无 bit23 对"
         );
-        assert!(rec.tail.is_empty(), "无尾调");
+        assert!(rec.tail.borrow().is_empty(), "无尾调");
     }
 
     /// 向量 arg7 支：arg8=1＋arg7=1→FUN_6f662cc0(单位,1) 站在 bit23 对后·
@@ -634,7 +676,7 @@ mod tests {
     #[test]
     fn arg7_branch_calls_662cc0() {
         let rec = Rec::default();
-        let (vt, callees) = env(&rec, 1);
+        make_env!(vt, callees, &rec, 1);
         let args: [u32; 11] = [0, 64, 64, 1, 1, 1, 1, 1, 0, 2, 4];
         let r = emit_core(
             0x55,
@@ -647,7 +689,11 @@ mod tests {
             &callees,
         );
         assert_eq!(r, 1);
-        assert_eq!(rec.b7, vec![(0x55, 1)], "arg7≠0→FUN_6f662cc0(单位,1)");
+        assert_eq!(
+            *rec.b7.borrow(),
+            vec![(0x55, 1)],
+            "arg7≠0→FUN_6f662cc0(单位,1)"
+        );
     }
 
     /// 兜底矩阵三行：arg13=−1→0／arg13≠−1∧arg14=−1→0x20／全非−1→arg14。
@@ -665,22 +711,30 @@ mod tests {
     #[test]
     fn flag_matrix() {
         let rec = Rec::default();
-        let (vt, callees) = env(&rec, 0);
+        make_env!(vt, callees, &rec, 0);
         let base: [u32; 11] = [0, 64, 64, 0, 0, 1, 1, 1, 0, 2, 4];
         let mut a7 = base;
         a7[3] = 1;
         a7[5] = 0;
         emit_core(0x55, 0, 0x10, (1.0, 1.0), (1.0, 1.0), &a7, &vt, &callees);
-        assert_eq!(rec.dc_calls[0].1.locals.flag, 1, "arg7≠0 短路旗 1");
-        rec.dc_calls.clear();
+        assert_eq!(rec.dc_calls.borrow()[0].1.locals.flag, 1, "arg7≠0 短路旗 1");
+        rec.dc_calls.borrow_mut().clear();
         emit_core(0x55, 0, 0x10, (1.0, 1.0), (1.0, 1.0), &base, &vt, &callees);
-        assert_eq!(rec.dc_calls[0].1.locals.flag, 1, "arg7=0·arg9=1→旗 1");
+        assert_eq!(
+            rec.dc_calls.borrow()[0].1.locals.flag,
+            1,
+            "arg7=0·arg9=1→旗 1"
+        );
         let mut none = base;
         none[3] = 0;
         none[5] = 0;
-        rec.dc_calls.clear();
+        rec.dc_calls.borrow_mut().clear();
         emit_core(0x55, 0, 0x10, (1.0, 1.0), (1.0, 1.0), &none, &vt, &callees);
-        assert_eq!(rec.dc_calls[0].1.locals.flag, 0, "arg7=arg9=0→旗 0");
+        assert_eq!(
+            rec.dc_calls.borrow()[0].1.locals.flag,
+            0,
+            "arg7=arg9=0→旗 0"
+        );
     }
 
     /// 接线层端到端：ArmEmitWire→EmitCore→A 臂（R518 承载）——壳③栈对/
@@ -689,7 +743,7 @@ mod tests {
     fn wire_end_to_end_arm_a() {
         use crate::game_hud::cmdbar_emit_chain::{ability_update_arm_a, ArmAInputs, ArmExit};
         let rec = Rec::default();
-        let (vt, callees) = env(&rec, 1);
+        make_env!(vt, callees, &rec, 1);
         let pt_bits = [12.0f32.to_bits(), (-8.0f32).to_bits()];
         let wire = ArmEmitWire {
             pt_ptr: 0x10,
@@ -715,8 +769,8 @@ mod tests {
         };
         let out = ability_update_arm_a(&i, 0x10, &pt_bits, &EmitCore { call: &call });
         assert_eq!(out.exit, ArmExit::AppliedAccepted, "A 臂端到端接受");
-        assert_eq!(rec.dc_calls.len(), 1);
-        let e = &rec.dc_calls[0].1;
+        assert_eq!(rec.dc_calls.borrow().len(), 1);
+        let e = rec.dc_calls.borrow()[0].1;
         assert_eq!(e.pt_obj, 0x10, "接线 arg1=pt_ptr");
         assert_eq!(e.arg9_rewritten, 0x14, "接线 arg9 改写=pt_ptr+4");
         assert_eq!(e.z, 64.0f32.to_bits(), "A 臂 p4=高度位型");
@@ -731,7 +785,7 @@ mod tests {
             soft_area(),
             "arg13=面积截断（soft_f32_to_i32 臂侧）"
         );
-        assert_eq!(rec.seh.len(), 0, "A 臂 arg8=0→主体跳（精化）");
+        assert_eq!(rec.seh.borrow().len(), 0, "A 臂 arg8=0→主体跳（精化）");
     }
 
     fn soft_area() -> u32 {
