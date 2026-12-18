@@ -21,3 +21,23 @@
 
 ## 沿留
 - 修复后拖动相位在窗复测（需允许启动窗口）；若 `Moved` 补帧仍不足，再评估模态环内的呈现阻塞或定时器方案。
+
+## 续：鼠标边缘滚动掉帧（2026-12-18）
+
+### 归因复核（不启动窗口）
+- 重算既有 `alt-edge2` / `alt-panA` / `alt-panB` 日志：帧间隔中位随 20 s 运行从约 17 ms 单调上漂到 20–23 ms，静态与活动相位共有；`alt-panB`（不打印 `CAMERA-GAME`）在 stdout 重定向下与打印版走势一致，文件输出成本可忽略。
+- 逐帧代码：边缘滚动只增加常数级 `edge_delta`＋`camera_scroll_step`；唯一随相机值变化逐帧发生的外部动作是 `CAMERA-GAME` 诊断行的 `format!`＋`println!`（活动相位 95–138 行/2.5 s；交互窗口 stdout 接控制台时进入帧关键路径）。
+- 现场差异未证实：既有 profiling 均为 stdout 重定向；按「不要启动窗口了」未在窗复测控制台附着成本。
+
+### 修改
+- `crates/war3/src/bin/game_client/windowed.rs`：新增 `CameraLogGate`（检查/输出最小间隔 1000 ms，间隔内不格式化不比较，到期行变才输出；首帧即时、移动中约 1 行/s、停稳补末态、静止零输出），替代 `last_camera_line`；`CAMERA-GAME` 行格式/字段不变。
+- 新增单测 `windowed::tests::camera_log_gate_throttles_changes_to_one_per_interval`。
+- `docs/INGAME_FPS_ANALYSIS.md`：追加「鼠标边缘滚动时的帧率下降（2026-12-18 续查）」节。
+
+### 验证
+- `cargo check -p war3 --bin game_client --features "render,fontraster,win32"` 通过。
+- `cargo test -p war3 --bin game_client --features "render,fontraster,win32" camera_log_gate` 通过。
+- 按用户令（「不要启动窗口了」）未启动窗口做修复后在窗实测；全量未跑（多窗口令）。
+
+### 沿留
+- 修复后边缘滚动/窗口拖动在窗复测与真实控制台成本测量（需允许启动窗口）；若仍掉帧，评估 GPU 呈现节拍、固定尺寸/GPU 时间戳实验。

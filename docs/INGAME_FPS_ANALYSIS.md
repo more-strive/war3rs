@@ -129,6 +129,15 @@
 
 **验证与沿留**：`cargo check -p war3 --bin game_client --features "render,fontraster,win32"` 通过；定向单测 `cargo test -p war3 --bin game_client --features "render,fontraster,win32" frame_gate` 1/1 通过（新增 `frame_gate_rejects_reentrant_frame_and_reopens`；全量未跑〔多窗口令〕）。按用户令（“不要启动窗口了”）本次未再启动窗口做修复后在窗实测，因此“修复后拖动期帧率恢复”尚未在窗复核；此外，实测无法单独拆分节拍下降究竟来自 `WM_PAINT` 投递节流还是模态环内的呈现阻塞，`Moved` 补帧只直接针对前者，若后续允许在窗复测需重新采集拖动相位确认。
 
+### 鼠标边缘滚动时的帧率下降（2026-12-18 续查）
+
+用户继续反馈“鼠标移动到窗口边缘的时候画面移动的时候，帧数还是会降低”。按“不要启动窗口了”的约束，本次只复核既有 profiling 日志与逐帧代码，未再启动窗口：
+
+- **既有日志的逐相位重算**：`alt-edge2` / `alt-panA` / `alt-panB` 三次 20 s 运行的帧间隔中位数都随时间单调上漂（约 17 ms → 20–23 ms，500 ms 分箱中位同向），静态与活动相位共享同一漂移，因此上节“活动相位相对相邻静态无可测劣化”不能排除共享机器的时变负载；`alt-panB` 是不打印 `CAMERA-GAME` 的对照构建，在 stdout 重定向到文件时走势与打印版相同，说明重定向文件 I/O 成本可忽略。
+- **代码路径逐项核查**：边缘滚动热路径只多出 `MousePanState::edge_delta`（钳制光标进 16 px 边带→轴分量×速度×dt）与 `camera_scroll_step`（累加目标点），均为常数级运算；`from_state`、`override_camera`、`ground`/`water.write_view_proj`、地形/世界发射、粒子/姿态/快照/水体动画都是每帧无条件执行。唯一随“相机值变化”逐帧发生的外部动作是 `CAMERA-GAME` 诊断行的 `format!` + `println!`（活动相位实测 95–138 行/2.5 s）。交互窗口的 stdout 若接控制台/终端，每帧一次同步写不在此前 stdout 重定向 profiling 的覆盖内，且静止时不写、边缘滚动时持续写，与“画面一动就掉”的体感吻合；但本次无法在窗确认这就是唯一原因。
+- **修复**：`crates/war3/src/bin/game_client/windowed.rs` 新增 `CameraLogGate` 节流闸替代 `last_camera_line`：检查/输出最小间隔 1000 ms，间隔内直接返回（不格式化、不比较）；到期时行内容变化才输出。首帧立即输出，移动中约 1 行/s，停稳后到期补出末态行，静止零输出。`CAMERA-GAME` 行格式、字段与含义不变，证据与脚本仍可取到相机值。
+- **验证边界**：`cargo check -p war3 --bin game_client --features "render,fontraster,win32"` 通过；定向单测 `camera_log_gate_throttles_changes_to_one_per_interval` 通过；新增 `windowed::tests` 断言首行/间隔抑制/到期变化/回同不重复/停稳末态行（全量未跑〔多窗口令〕）。按“不要启动窗口了”未做修复后在窗 FPS 复测，也未测真实控制台附着时的逐帧写成本；若修复后边缘滚动仍掉帧，剩余候选为高分辨率下的 GPU/呈现节拍、机器负载或系统合成，需在允许启动窗口后用 GPU 时间戳/固定尺寸实验拆分。
+
 ### 尚未实施 / 沿留
 
 - **世界与地形视域裁剪**：原版可见块列表证据在 E-0268/E-0300，但需要把重建端发射项与块 AABB/相机视锥正确对应，并补足绘制序/像素回归；本次未贸然加入，仍按 P1 待办。

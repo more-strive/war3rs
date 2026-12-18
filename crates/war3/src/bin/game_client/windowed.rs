@@ -145,6 +145,39 @@ impl FrameGate {
     }
 }
 
+/// CAMERA-GAME 结构化行节流闸（EDGE-FPS-W）：相机逐帧移动时域值投影每帧
+/// 都变，原「变化才打印」会每帧 `println!` 一行（profiling 活动相位实测
+/// 95–138 行/2.5s）。交互窗口 stdout 接控制台时逐帧同步写会进入帧关键
+/// 路径；改为至多每 [`Self::MIN_INTERVAL_MS`] 检查一次（间隔内连格式化
+/// 都不做），仅行内容变化时输出——首帧即时一行，移动中约 1 行/s，停稳
+/// 后到期补出末态行，静止零输出。行格式与字段不变。
+#[derive(Default)]
+struct CameraLogGate {
+    /// 最近一次实际输出的行。
+    last_line: Option<String>,
+    /// 最近一次检查时间戳（抑制窗口内不取样）。
+    last_check_ms: Option<i32>,
+}
+
+impl CameraLogGate {
+    const MIN_INTERVAL_MS: i32 = 1000;
+
+    fn next_line(&mut self, ts_ms: i32, format_line: impl FnOnce() -> String) -> Option<String> {
+        if let Some(prev) = self.last_check_ms {
+            if ts_ms >= prev && ts_ms - prev < Self::MIN_INTERVAL_MS {
+                return None;
+            }
+        }
+        self.last_check_ms = Some(ts_ms);
+        let line = format_line();
+        if self.last_line.as_deref() == Some(line.as_str()) {
+            return None;
+        }
+        self.last_line = Some(line.clone());
+        Some(line)
+    }
+}
+
 /// 世界窗口应用（`--map` 直进窗口模式与经菜单托管的相位壳共用；`pub(super)`
 /// 供 `phase.rs` 作为世界相位承载）。
 pub(super) struct ClientApp {
@@ -222,8 +255,8 @@ pub(super) struct ClientApp {
     last_wiring: Option<String>,
     /// 上帧 HUD-EMISSION 行（变化才打印——同 wiring 抑制口径）。
     last_emission: Option<String>,
-    /// 上帧 CAMERA-GAME 行（变化才打印——域值投影面抑制口径，CAM-W）。
-    last_camera_line: Option<String>,
+    /// CAMERA-GAME 行节流闸（变化才打印＋≤1 行/s；EDGE-FPS-W）。
+    camera_log: CameraLogGate,
     /// 上帧入口时间戳（补间推进 dt 供给；None=首帧零推进，CAM-TWEEN）。
     last_step_ts: Option<i32>,
     /// 对局字体栈（fontraster 门内；HUD-EMIT-W R342——装配核
@@ -387,7 +420,7 @@ impl ClientApp {
             link,
             last_wiring: None,
             last_emission: None,
-            last_camera_line: None,
+            camera_log: CameraLogGate::default(),
             last_step_ts: None,
             #[cfg(feature = "fontraster")]
             font,
@@ -820,22 +853,22 @@ impl ClientApp {
             .camera_state()
             .map(|c| game_camera::from_state(c, size_w, size_h));
         if let Some(cf) = cam_frame.as_ref() {
-            let line = format!(
-                "CAMERA-GAME attached=1 fov={:.6} near={:.3} far={:.3} eye=({:.3},{:.3},{:.3}) target=({:.3},{:.3},{:.3}) aspect={:.4}",
-                cf.scene.fov,
-                cf.scene.near,
-                cf.scene.far,
-                cf.scene.eye[0],
-                cf.scene.eye[1],
-                cf.scene.eye[2],
-                cf.scene.at[0],
-                cf.scene.at[1],
-                cf.scene.at[2],
-                size_w / size_h,
-            );
-            if self.last_camera_line.as_deref() != Some(line.as_str()) {
+            if let Some(line) = self.camera_log.next_line(ts_ms, || {
+                format!(
+                    "CAMERA-GAME attached=1 fov={:.6} near={:.3} far={:.3} eye=({:.3},{:.3},{:.3}) target=({:.3},{:.3},{:.3}) aspect={:.4}",
+                    cf.scene.fov,
+                    cf.scene.near,
+                    cf.scene.far,
+                    cf.scene.eye[0],
+                    cf.scene.eye[1],
+                    cf.scene.eye[2],
+                    cf.scene.at[0],
+                    cf.scene.at[1],
+                    cf.scene.at[2],
+                    size_w / size_h,
+                )
+            }) {
                 println!("{line}");
-                self.last_camera_line = Some(line);
             }
         }
         // GPU 纹理维护（CPU 缓存 epoch 对齐→全量重传；跨帧 bind 缓存经
@@ -1348,5 +1381,22 @@ mod tests {
         assert!(gate.enter());
         gate.leave();
         assert!(gate.enter());
+    }
+
+    // EDGE-FPS-W：相机逐帧移动时 CAMERA-GAME 行按最小间隔节流——首行
+    // 即时输出，间隔内即使变化也抑制，到期变化才输出新行/末态行。
+    #[test]
+    fn camera_log_gate_throttles_changes_to_one_per_interval() {
+        let mut gate = CameraLogGate::default();
+        let a = || "CAMERA-GAME target=(0.000,0.000,0.000)".to_string();
+        let b = || "CAMERA-GAME target=(1.000,0.000,0.000)".to_string();
+        assert_eq!(gate.next_line(0, a), Some(a()));
+        assert_eq!(gate.next_line(16, b), None, "间隔内变化必须抑制");
+        assert_eq!(gate.next_line(999, b), None);
+        assert_eq!(gate.next_line(1000, b), Some(b()), "到期变化输出新行");
+        assert_eq!(gate.next_line(1500, a), None);
+        assert_eq!(gate.next_line(2000, b), None, "到期但回到已输出行不重复");
+        assert_eq!(gate.next_line(2500, a), None, "未到下一检查窗不输出");
+        assert_eq!(gate.next_line(3000, a), Some(a()), "停稳后到期输出末态行");
     }
 }
