@@ -11,17 +11,27 @@
 //! 声明：钉值机械引用（地址/掩码/初值）；语义逐句转录（清/置/差集/联动面）。
 //! 期望值不取自本实现输出——掩码与初值直接对上表钉值。
 
-use war3::audio::category::{DriverUpdate, MusicEntry, PREF_MASKS, WORD_INITIAL};
+use war3::audio::category::{self, DriverUpdate, MusicEntry, PREF_MASKS, WORD_INITIAL};
 use war3::audio::{
     AudioDirector, AudioPool, BackendCall, LoopFrameState, PlayChannel, PlayRequest,
     RecordingBackend, ScreenMusicOutcome, SoundSource, StopScope, VariantMode,
 };
 use war3::prefs::{apply_dispatch, CallArg, EngineProbe, VA_AUDIO_TOGGLE};
 
+/// 类别位字进程单源串行闸（承载形乙·audio 台账轮 82）：本套件 director 行程共享
+/// 进程位字（`category::WORD`），cargo test 并行线程必须串行——引擎侧单线程进程，
+/// 产品无对应面（测试承载）。
+static AUDIO_WORD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+fn audio_word_guard() -> std::sync::MutexGuard<'static, ()> {
+    AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn director(
     flags: u32,
     latch: bool,
 ) -> AudioDirector<RecordingBackend, fn(&str) -> Option<String>> {
+    // 位字＝进程单源（承载形乙）：构造即按实参置字（引擎单帧局部镜像的套件形）。
+    category::set_word(flags);
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver: |name| match name {
@@ -29,7 +39,7 @@ fn director(
             "Loop_V1" => Some("loop.wav".into()),
             _ => None,
         },
-        master_flags: flags,
+        master_flags: category::WordView,
         master_alt_gate: latch,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -91,6 +101,7 @@ impl SoundSource for CountSource {
 
 #[test]
 fn seven_audio_dispatch_arms_preserve_unrelated_bits_and_ignore_same_values() {
+    let _audio_word = audio_word_guard();
     let probe = EngineProbe {
         texcolordepth_32bit: true,
         gameplay_object_present: false,
@@ -184,6 +195,7 @@ fn seven_audio_dispatch_arms_preserve_unrelated_bits_and_ignore_same_values() {
 
 #[test]
 fn sfx_off_blocks_direct_and_pooled_samples() {
+    let _audio_word = audio_word_guard();
     for enabled in [false, true] {
         let word = if enabled {
             WORD_INITIAL
@@ -226,6 +238,7 @@ fn sfx_off_blocks_direct_and_pooled_samples() {
 
 #[test]
 fn bit8_direct_request_is_shared_by_click_and_pooled_event() {
+    let _audio_word = audio_word_guard();
     for (check, bit8, volume) in [(false, true, 1.0), (true, false, 1.0), (true, true, 0.0)] {
         let mut dir = director(
             if bit8 {
@@ -256,6 +269,7 @@ fn bit8_direct_request_is_shared_by_click_and_pooled_event() {
 
 #[test]
 fn music_gate_uses_bit9_and_latch_in_both_paths() {
+    let _audio_word = audio_word_guard();
     for bit9 in [false, true] {
         for latch in [false, true] {
             let word = if bit9 {
@@ -286,6 +300,7 @@ fn music_gate_uses_bit9_and_latch_in_both_paths() {
 
 #[test]
 fn loop_frame_uses_sfx_and_ambient_independently_of_music() {
+    let _audio_word = audio_word_guard();
     for (mask, enabled) in [(0x200, true), (0x200 | 0x8, false), (0x200 | 0x400, false)] {
         let mut dir = director(WORD_INITIAL & !mask, false);
         assert_eq!(

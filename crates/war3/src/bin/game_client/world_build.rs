@@ -795,83 +795,92 @@ impl WorldAssemblyStepper {
             }
         }
 
-        // 4.2 英雄常量供给安装（世界启动挂载站，HEROMISC-W 2026-12-09）：挂载链
-        //     FUN_6f68b6d0→FUN_6f02a5a0（开生效安装档→FUN_6f022420 域填充=
-        //     war3mapMisc.txt→FUN_6f02adb0 XP 表构建，E-0337-EV2 ②＋E-0308 Q2）
-        //     ∈[begin_world, main] 已证窗口（E-0229 doo 覆盖序节）；常量与 XP 表
-        //     由同一份输入生成并一起安装（TickExecCore::install_hero_misc——既有
-        //     DomainTables 原位保留）。
-        let constants = war3::world_runtime::hero::xp::MiscGameHeroConstants::parse_misc_text(
-            hero_misc.base.as_deref().unwrap_or(""),
-            hero_misc.map_override.as_deref(),
-        );
-        match driver.act(|chain, _| chain.install_hero_misc_constants(constants)) {
-        Some(tables) => println!(
-            "HERO-MISC installed base={} override={} max_hero_level={} max_unit_level={} need[0]={} grant_hero[0]={} grant_normal[0]={} (world-start mount station, [begin_world, main] proven window)",
-            hero_misc.base_source.unwrap_or("default"),
-            if hero_misc.map_override.is_some() {
-                "present"
-            } else {
-                "absent"
-            },
-            tables.max_hero_level,
-            tables.max_unit_level,
-            tables.need_hero_xp.first().copied().unwrap_or(0),
-            tables.grant_hero_xp.first().copied().unwrap_or(0),
-            tables.grant_normal_xp.first().copied().unwrap_or(0),
-        ),
-        None => {
-            println!("HERO-MISC-LANE-MISSING (world-start mount requires script lane)");
-            return Err(EXIT_SCRIPT);
+        // 4.2–4.5＝静音带内（E-0279 消费注记十八② 配方·承载形乙 audio 台账轮 82）：
+        //     begin_world 成功后入带（保存站＝存 word&SFX 原值＋清 bit3＝
+        //     FUN_6f1bb270/0x6f1c802e 对位），挂载站＋相机站＋main 站带内；全出口
+        //     恢复（正常块尾／Err 早退／panic 展开三路各一次＝Drop 守卫＝恢复站
+        //     FUN_6f1bd9e0/0x6f1c83e0＋展开函子 0x6f8bde40 产品对位）。开跑站链
+        //     （5）与 4.3/4.4 产品诊断站相对带界未证＝不入带（块界在此闭合）。
+        {
+            let _silence_band = war3::audio::category::silence_band::SilenceBandGuard::enter();
+            // 4.2 英雄常量供给安装（世界启动挂载站，HEROMISC-W 2026-12-09）：挂载链
+            //     FUN_6f68b6d0→FUN_6f02a5a0（开生效安装档→FUN_6f022420 域填充=
+            //     war3mapMisc.txt→FUN_6f02adb0 XP 表构建，E-0337-EV2 ②＋E-0308 Q2）
+            //     ∈[begin_world, main] 已证窗口（E-0229 doo 覆盖序节）；常量与 XP 表
+            //     由同一份输入生成并一起安装（TickExecCore::install_hero_misc——既有
+            //     DomainTables 原位保留）。
+            let constants = war3::world_runtime::hero::xp::MiscGameHeroConstants::parse_misc_text(
+                hero_misc.base.as_deref().unwrap_or(""),
+                hero_misc.map_override.as_deref(),
+            );
+            match driver.act(|chain, _| chain.install_hero_misc_constants(constants)) {
+            Some(tables) => println!(
+                "HERO-MISC installed base={} override={} max_hero_level={} max_unit_level={} need[0]={} grant_hero[0]={} grant_normal[0]={} (world-start mount station, [begin_world, main] proven window)",
+                hero_misc.base_source.unwrap_or("default"),
+                if hero_misc.map_override.is_some() {
+                    "present"
+                } else {
+                    "absent"
+                },
+                tables.max_hero_level,
+                tables.max_unit_level,
+                tables.need_hero_xp.first().copied().unwrap_or(0),
+                tables.grant_hero_xp.first().copied().unwrap_or(0),
+                tables.grant_normal_xp.first().copied().unwrap_or(0),
+            ),
+            None => {
+                println!("HERO-MISC-LANE-MISSING (world-start mount requires script lane)");
+                return Err(EXIT_SCRIPT);
+            }
         }
-    }
 
-        driver.chain_mut().initialize_camera_from_player_start();
+            driver.chain_mut().initialize_camera_from_player_start();
 
-        // 4.5 main@世界启动期（E-0211 J3：FUN_6f1ef710 唯一 caller=FUN_6f1c7fe0
-        //     世界启动编排本体，e0063 调用点 0x28505b——begin_world 成功后、开跑
-        //     站/帧循环前）。非完成=结构化受阻（不假开局：不开跑站、不进帧循环、
-        //     退出码 8）。完成码==1（引擎 EAX==1 判定同源）。
-        let main_outcome = driver
-            .act(|chain, _| script_bootstrap::run_main_at_world_start(chain))
-            .expect("装载核期引导成功后车道必在场");
-        match main_outcome {
-            script_bootstrap::MainOutcome::Completed { .. } => {
-                println!("SCRIPT-MAIN ok code=1 (world-start station)");
-                for a in ai_audits.snapshot() {
-                    println!(
-                    "SCRIPT-AI-UNIT script={} common={}:{} common_ai={}:{} third={}:{} words={} symbols={} notes={}",
-                    a.requested_script,
-                    a.common_j.source,
-                    a.common_j.bytes,
-                    a.common_ai.source,
-                    a.common_ai.bytes,
-                    a.script.source,
-                    a.script.bytes,
-                    a.words,
-                    a.symbols,
-                    a.unsupported,
-                );
-                }
-                if let Some(exec) = driver.chain_mut().script_exec_mut() {
-                    let ai_notes = exec.ai_drive.notes().len();
-                    let ai_started = exec
-                        .core
-                        .ai()
-                        .players
-                        .values()
-                        .filter(|p| p.script_compiled)
-                        .count();
-                    if ai_started > 0 || ai_notes > 0 {
-                        println!("SCRIPT-AI-DRIVE players={ai_started} notes={ai_notes}");
+            // 4.5 main@世界启动期（E-0211 J3：FUN_6f1ef710 唯一 caller=FUN_6f1c7fe0
+            //     世界启动编排本体，e0063 调用点 0x28505b——begin_world 成功后、开跑
+            //     站/帧循环前）。非完成=结构化受阻（不假开局：不开跑站、不进帧循环、
+            //     退出码 8）。完成码==1（引擎 EAX==1 判定同源）。
+            let main_outcome = driver
+                .act(|chain, _| script_bootstrap::run_main_at_world_start(chain))
+                .expect("装载核期引导成功后车道必在场");
+            match main_outcome {
+                script_bootstrap::MainOutcome::Completed { .. } => {
+                    println!("SCRIPT-MAIN ok code=1 (world-start station)");
+                    for a in ai_audits.snapshot() {
+                        println!(
+                        "SCRIPT-AI-UNIT script={} common={}:{} common_ai={}:{} third={}:{} words={} symbols={} notes={}",
+                        a.requested_script,
+                        a.common_j.source,
+                        a.common_j.bytes,
+                        a.common_ai.source,
+                        a.common_ai.bytes,
+                        a.script.source,
+                        a.script.bytes,
+                        a.words,
+                        a.symbols,
+                        a.unsupported,
+                    );
+                    }
+                    if let Some(exec) = driver.chain_mut().script_exec_mut() {
+                        let ai_notes = exec.ai_drive.notes().len();
+                        let ai_started = exec
+                            .core
+                            .ai()
+                            .players
+                            .values()
+                            .filter(|p| p.script_compiled)
+                            .count();
+                        if ai_started > 0 || ai_notes > 0 {
+                            println!("SCRIPT-AI-DRIVE players={ai_started} notes={ai_notes}");
+                        }
                     }
                 }
-            }
-            script_bootstrap::MainOutcome::Blocked { detail } => {
-                println!(
-                    "SCRIPT-MAIN-BLOCKED detail={detail} (no fake start; gate/frames skipped)"
-                );
-                return Err(EXIT_SCRIPT);
+                script_bootstrap::MainOutcome::Blocked { detail } => {
+                    println!(
+                        "SCRIPT-MAIN-BLOCKED detail={detail} (no fake start; gate/frames skipped)"
+                    );
+                    return Err(EXIT_SCRIPT);
+                }
             }
         }
 
@@ -1211,39 +1220,44 @@ mod tests {
         );
         assert_eq!(seq_of(r"Ziggurat\Ziggurat.mdx"), 1, "Ziggurat Stand=seq1");
 
-        // 门效果锚：酒馆 Portrait 板（part0，TeamColor 槽巨板）在 Stand 1 隐藏
-        // （KGAO 键 0:[0.0]——E-0274 ③④ 帧字节 0 不进绘制集），其余件可见。
+        // 门效果锚：酒馆 Portrait 板（gs0 双层材质→parts 0/1，层0 TeamColor 槽巨板＋层1
+        // 贴图层）在 Stand 1 隐藏（KGAO 键 0:[0.0] 按 geoset 门控两层部件——E-0274 ③④
+        // 帧字节 0 不进绘制集），其余件可见。部件数＝逐层出部件（每 geoset 层数，见 mesh）。
         for (path, parts, seq, hidden) in &audit {
             if path.ends_with(r"Tavern\Tavern.mdx") {
-                assert_eq!(*parts, 5);
-                assert_eq!(hidden, &[0], "tavern portrait board hidden at Stand 1");
+                assert_eq!(*parts, 7, "5 geoset：gs0/gs1 各两层→7 部件");
+                assert_eq!(
+                    hidden,
+                    &[0, 1],
+                    "tavern portrait board（gs0 两层）hidden at Stand 1"
+                );
             }
         }
         // Birth-first 模型在 Stand 域的主体可见性（域内无键＝缺省 255）：
         // MoonWell 全件可见；Ziggurat 仅 P0（全序列隐藏件）隐；
-        // HuntersHall 主体 P0..P2 可见。
+        // HuntersHall 主体 P0..P2 可见；双层 geoset 的两层部件同隐同现。
         for (path, parts, seq, hidden) in &audit {
             match path {
                 p if p.ends_with(r"MoonWell\MoonWell.mdx") => {
-                    assert_eq!(*parts, 3);
+                    assert_eq!(*parts, 4, "3 geoset：gs1 两层→4 部件");
                     // P2 = Portrait-only part (Stand-domain start key 136667:[0.0],
                     // same class as tavern P0); body P0/P1 keyless in Stand = default 255.
-                    assert_eq!(hidden, &[2], "moonwell body visible at Stand");
+                    assert_eq!(hidden, &[3], "moonwell body visible at Stand");
                 }
                 p if p.ends_with(r"Ziggurat\Ziggurat.mdx") => {
-                    assert_eq!(*parts, 10);
+                    assert_eq!(*parts, 12, "10 geoset：gs2/gs3 各两层→12 部件");
                     // P1/P2 = body (Stand-domain keyless = default 255);
                     // P0 + P3..P9 = upgrade/portrait/attack variant parts, all
-                    // keyed 0 at the Stand domain start (66667:[0.0]).
+                    // keyed 0 at the Stand domain start (66667:[0.0]); gs3 两层→parts 4/5。
                     assert_eq!(
                         hidden,
-                        &[0, 3, 4, 5, 6, 7, 8, 9],
+                        &[0, 4, 5, 6, 7, 8, 9, 10, 11],
                         "ziggurat body visible at Stand"
                     );
                 }
                 p if p.ends_with(r"HuntersHall\HuntersHall.mdx") => {
-                    assert_eq!(*parts, 7);
-                    assert_eq!(hidden, &[3, 4, 5, 6], "huntershall body visible at Stand");
+                    assert_eq!(*parts, 8, "7 geoset：gs0 两层→8 部件");
+                    assert_eq!(hidden, &[4, 5, 6, 7], "huntershall body visible at Stand");
                 }
                 _ => {}
             }

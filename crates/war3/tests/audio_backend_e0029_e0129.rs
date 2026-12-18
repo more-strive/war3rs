@@ -15,9 +15,9 @@ use common::sha256;
 use std::path::Path;
 use war3::assetflow::AssetFlow;
 use war3::audio::{
-    distance_cutoff, master, select_variant, ui_volume_route, AudioBackend, AudioDirector,
-    BackendCall, LoopFrameState, NameResolver, NullBackend, PlayChannel, PlayRequest,
-    RecordingBackend, ScreenMusicOutcome, StopScope, UiVolumeEntry,
+    category, distance_cutoff, master, select_variant, ui_volume_route, AudioBackend,
+    AudioDirector, BackendCall, LoopFrameState, NameResolver, NullBackend, PlayChannel,
+    PlayRequest, RecordingBackend, ScreenMusicOutcome, StopScope, UiVolumeEntry,
 };
 use war3::glue::Screens;
 use war3::mpq::{Archive, CryptTable};
@@ -28,6 +28,14 @@ const CORPUS: &str = concat!(
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
 const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+
+/// 类别位字进程单源串行闸（承载形乙·audio 台账轮 82）：本套件 director 行程共享
+/// 进程位字（`category::WORD`），cargo test 并行线程必须串行——引擎侧单线程进程，
+/// 产品无对应面（测试承载）。
+static AUDIO_WORD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+fn audio_word_guard() -> std::sync::MutexGuard<'static, ()> {
+    AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 fn hex(bytes: &[u8]) -> String {
     let mut s = String::with_capacity(bytes.len() * 2);
@@ -69,10 +77,12 @@ fn recording_director<R: NameResolver>(
     master_flags: u32,
     loop_flag: bool,
 ) -> AudioDirector<RecordingBackend, R> {
+    // 位字＝进程单源（承载形乙）：构造即按实参置字（引擎单帧局部镜像的套件形）。
+    category::set_word(master_flags);
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver,
-        master_flags,
+        master_flags: category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -149,6 +159,7 @@ fn descriptor_audio_slots_e0029() {
 
 #[test]
 fn enter_screen_full_chain_replay() {
+    let _audio_word = audio_word_guard();
     let screens = screens();
     let mut dir = recording_director(patch_resolver(), master::WORD_INITIAL, true);
     // 屏 2 槽名（E-0029 描述符）→ 版本 1 → patch 注册表（GlueMusic_V1/
@@ -191,6 +202,7 @@ fn enter_screen_full_chain_replay() {
 
 #[test]
 fn screen_music_fallback_and_outcomes() {
+    let _audio_word = audio_word_guard();
     // 解析失败回退原柄（E-0129 事实④：FUN_6f324ad0 失败回退原柄）——
     // 版本化名 miss → 原名命中。
     let mut dir = recording_director(
@@ -234,13 +246,14 @@ fn screen_music_fallback_and_outcomes() {
         ScreenMusicOutcome::Gated
     );
     // 引擎拒（null 后端）→ Rejected + 装载失败旗标（0.08f 定时形）。
+    category::set_word(master::WORD_INITIAL);
     let mut dir3 = AudioDirector {
         backend: NullBackend,
         resolver: |name: &str| match name {
             "GlueMusic_V1" => Some("a.mp3".to_string()),
             _ => None,
         },
-        master_flags: master::WORD_INITIAL,
+        master_flags: category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -265,13 +278,14 @@ fn screen_music_fallback_and_outcomes() {
 
 #[test]
 fn click_sound_gates_e0129() {
+    let _audio_word = audio_word_guard();
     let mut dir = recording_director(patch_resolver(), master::WORD_INITIAL, false);
     // master bit3 总门：**清位＝禁音**（FUN_6f33bc20 清位早退；E-0279 增补⑯③）。
-    dir.master_flags &= !master::SFX_ENABLED;
+    dir.master_flags.clear(master::SFX_ENABLED);
     assert!(dir.play_click_sound("IdlePeon", false).is_none());
     assert!(dir.backend.calls.is_empty());
     // 门开（bit3 置） + 资产域解析（E-0151/E-0156 域只读消费）：IdlePeon → 真档键值路径。
-    dir.master_flags = master::WORD_INITIAL;
+    dir.master_flags.set(master::WORD_INITIAL);
     let h = dir.play_click_sound("IdlePeon", false).expect("播");
     assert_eq!(
         dir.backend.last_play_name(),
@@ -282,7 +296,7 @@ fn click_sound_gates_e0129() {
     dir.play_click_sound("NoSuchClickKey", false).expect("播");
     assert_eq!(dir.backend.last_play_name(), Some("NoSuchClickKey"));
     // bit8 直配线（check=true 且 bit8 置）：全零参播（PlayRequest::zeroed 形）。
-    dir.master_flags |= master::CLICK_DIRECT;
+    dir.master_flags.raise(master::CLICK_DIRECT);
     dir.play_click_sound("IdlePeon", true).expect("播");
     match dir.backend.calls.last() {
         Some(BackendCall::Play(req, _)) => {
@@ -294,7 +308,7 @@ fn click_sound_gates_e0129() {
         _ => unreachable!(),
     }
     // check=true 但 bit8 未置：正常参播（音量满幅）。
-    dir.master_flags &= !master::CLICK_DIRECT;
+    dir.master_flags.clear(master::CLICK_DIRECT);
     dir.play_click_sound("IdlePeon", true).expect("播");
     match dir.backend.calls.last() {
         Some(BackendCall::Play(req, _)) => assert_eq!(req.volume, 1.0),
@@ -304,6 +318,7 @@ fn click_sound_gates_e0129() {
 
 #[test]
 fn play_sound_3d_cutoff() {
+    let _audio_word = audio_word_guard();
     let mut dir = recording_director(|_n: &str| None, master::WORD_INITIAL, false);
     dir.cutoff_cap = 50.0;
     // 3D 源距 100 > cap 50 → 距离裁剪断言路（strings::CUTOFF）不播。
@@ -358,6 +373,7 @@ fn distance_cutoff_and_variant_models() {
 
 #[test]
 fn ui_volume_state_machine_e0129() {
+    let _audio_word = audio_word_guard();
     // 三态映射（+0x34：2 忙拒/0 收尾/1 直配；域外 None）。
     assert_eq!(
         ui_volume_route(2),
@@ -425,6 +441,7 @@ fn ui_volume_state_machine_e0129() {
 
 #[test]
 fn leave_screen_stop_chain() {
+    let _audio_word = audio_word_guard();
     let mut dir2 = recording_director(
         |name: &str| match name {
             "GlueScreenLoop_V1" => Some("ExpansionGlueScreenWind".to_string()),

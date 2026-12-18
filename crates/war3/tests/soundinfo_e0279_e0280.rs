@@ -17,7 +17,7 @@ use std::path::Path;
 
 use war3::assetflow::AssetFlow;
 use war3::audio::{
-    master, AudioDirector, AudioPool, LoopFrameState, NameResolver, PlayChannel, PlayRequest,
+    AudioDirector, AudioPool, LoopFrameState, NameResolver, PlayChannel, PlayRequest,
     RecordingBackend, SoundKind, SoundSource, VariantMode,
 };
 use war3::mpq::{Archive, CryptTable};
@@ -65,7 +65,9 @@ fn director() -> AudioDirector<RecordingBackend, fn(&str) -> Option<String>> {
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver: (|_n: &str| None) as fn(&str) -> Option<String>,
-        master_flags: master::WORD_INITIAL,
+        // 位字＝进程单源（承载形乙·audio 台账轮 82）；本套件只读初值门（无字值
+        // 变化，免串行闸）。进程初值即全开——构造零置字。
+        master_flags: war3::audio::category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,

@@ -12,7 +12,7 @@
 
 use war3::assetflow::SoundReadError;
 use war3::audio::{
-    master, select_variant_core, AudioDirector, AudioPool, LoopFrameState, NameResolver,
+    category, master, select_variant_core, AudioDirector, AudioPool, LoopFrameState, NameResolver,
     PlayChannel, PlayRequest, RecordingBackend, SoundFamily, SoundSource, VariantMode,
 };
 
@@ -52,10 +52,12 @@ impl SoundSource for MemSource {
 }
 
 fn director() -> AudioDirector<RecordingBackend, fn(&str) -> Option<String>> {
+    // 位字＝进程单源（承载形乙）：构造即置初值（引擎单帧局部镜像的套件形）。
+    category::set_word(master::WORD_INITIAL);
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver: (|_n: &str| None) as fn(&str) -> Option<String>,
-        master_flags: master::WORD_INITIAL,
+        master_flags: category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -185,6 +187,10 @@ fn pool_variant_memory_walk() {
 
 #[test]
 fn director_variant_chain_gates_and_play() {
+    // 类别位字进程单源串行闸（承载形乙·audio 台账轮 82）：director 行程共享进程
+    // 位字，cargo test 并行线程必须串行（测试承载）。
+    static AUDIO_WORD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _audio_word = AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut src = MemSource::default();
     let variants: Vec<String> = ["a.wav", "b.wav", "c.wav"]
         .iter()
@@ -251,7 +257,7 @@ fn director_variant_chain_gates_and_play() {
     );
     assert_eq!(pool.loads, before + 1, "回绕 a.wav 已驻留零新载");
     // master 门（bit3 清＝禁）：零后端调用零装载。
-    dir.master_flags &= !master::SFX_ENABLED;
+    dir.master_flags.clear(master::SFX_ENABLED);
     let gated = dir.play_unit_sound_variant_pooled(
         &mut pool,
         &mut src,
@@ -263,7 +269,7 @@ fn director_variant_chain_gates_and_play() {
     );
     assert!(!gated.played() && gated.pooled.is_none() && gated.error.is_none());
     // 3D 裁剪先行：越限不选择（记忆不动）不装载不播。
-    dir.master_flags = master::WORD_INITIAL;
+    dir.master_flags.set(master::WORD_INITIAL);
     dir.cutoff_cap = 1.0;
     let mut far = req.clone();
     far.position3d = Some([100.0, 0.0, 0.0]);

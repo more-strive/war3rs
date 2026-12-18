@@ -14,6 +14,14 @@ fn corpus_ready() -> bool {
     std::path::Path::new(CORPUS).join("Game.dll").is_file()
 }
 
+/// 类别位字进程单源串行闸（承载形乙·audio 台账轮 82）：音频行程测试共享进程
+/// 位字（`category::WORD`），cargo test 并行线程必须串行——引擎侧单线程进程，
+/// 产品无对应面（测试承载）。
+static AUDIO_WORD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+fn audio_word_guard() -> std::sync::MutexGuard<'static, ()> {
+    AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// 装配菜单运行期（真档；memory 偏好后端——测试零真注册表副作用）。
 fn assemble_menu() -> MenuRuntime {
     let cfg = MenuConfig {
@@ -26,6 +34,8 @@ fn assemble_menu() -> MenuRuntime {
 
 #[test]
 fn audio_category_load_applies_stored_values_before_first_music_request() {
+    let _audio_word = audio_word_guard();
+    crate::audio::category::reset_to_initial();
     use crate::audio::{BackendCall, ScreenMusicOutcome, StopScope};
     use crate::prefs::{Selector, ENTRY_DATA};
 
@@ -41,7 +51,7 @@ fn audio_category_load_applies_stored_values_before_first_music_request() {
     let mut director = crate::audio::AudioDirector {
         backend: crate::audio::RecordingBackend::new(),
         resolver: |name: &str| (name == "Music_V1").then(|| "music.mp3".to_owned()),
-        master_flags: crate::audio::category::WORD_INITIAL,
+        master_flags: crate::audio::category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -55,7 +65,10 @@ fn audio_category_load_applies_stored_values_before_first_music_request() {
     };
 
     assemble::apply_loaded_audio_preferences(&mut rt, &mut director);
-    assert_eq!(director.master_flags, 0xffffffff & !(0x200 | 0x8 | 0x20));
+    assert_eq!(
+        director.master_flags.get(),
+        0xffffffff & !(0x200 | 0x8 | 0x20)
+    );
     assert!(!director.master_alt_gate);
     assert_eq!(
         director.enter_screen(Some("Music"), None, 1, 0, 0),
@@ -70,6 +83,8 @@ fn audio_category_load_applies_stored_values_before_first_music_request() {
 
 #[test]
 fn audio_category_options_apply_stops_music_and_rebuilds_on_screen_entry() {
+    let _audio_word = audio_word_guard();
+    crate::audio::category::reset_to_initial();
     use crate::audio::{BackendCall, PlayChannel, StopScope};
     if !corpus_ready() {
         println!("SKIP audio_category_options: corpus missing ({CORPUS})");
@@ -89,7 +104,7 @@ fn audio_category_options_apply_stops_music_and_rebuilds_on_screen_entry() {
         backend.calls.clone()
     };
     let played_stream = |call: &BackendCall| matches!(call, BackendCall::Play(req, _) if req.channel == PlayChannel::Stream);
-    assert_eq!(m.director.master_flags, 0xffffffff);
+    assert_eq!(m.director.master_flags.get(), 0xffffffff);
     assert!(calls(&m).iter().any(played_stream));
 
     m.switch_with_audio(3, "audio-category-test-options");
@@ -97,7 +112,7 @@ fn audio_category_options_apply_stops_music_and_rebuilds_on_screen_entry() {
     assert!(m.edit_option_control(6, OptionsControlValue::One(0)));
     assert!(m.edit_option_control(6, OptionsControlValue::One(0)));
     assert_eq!(calls(&m)[since..], [BackendCall::Stop(StopScope::AllMusic)]);
-    assert_eq!(m.director.master_flags & 0x200, 0);
+    assert_eq!(m.director.master_flags.get() & 0x200, 0);
     assert!(!m.director.master_alt_gate);
     assert_eq!(m.rt.prefs.read_int(0x1a), 1);
     let MenuPrefsStore::Memory(store) = &m.prefs_store else {

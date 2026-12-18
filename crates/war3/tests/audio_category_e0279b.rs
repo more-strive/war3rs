@@ -17,10 +17,11 @@ mod common;
 use std::path::Path;
 
 use war3::audio::category::silence_band::{
-    restore, save_and_mute, SavedSfxBit, FN_APPLY_WRAPPER, FN_BIT_GETTER, FN_RESTORE, FN_SAVE,
-    RESTORE_CALL_SITE, SAVE_CALL_SITE, UNWIND_FUNCLET, WORLD_START,
+    restore, restore_global, save_and_mute, save_and_mute_global, SavedSfxBit, FN_APPLY_WRAPPER,
+    FN_BIT_GETTER, FN_RESTORE, FN_SAVE, RESTORE_CALL_SITE, SAVE_CALL_SITE, UNWIND_FUNCLET,
+    WORLD_START,
 };
-use war3::audio::category::{apply, DriverUpdate, AMBIENT, MUSIC, SFX, WORD_INITIAL};
+use war3::audio::category::{self, apply, DriverUpdate, AMBIENT, MUSIC, SFX, WORD_INITIAL};
 use war3::audio::{AudioDirector, LoopFrameState, PlayChannel, PlayRequest, RecordingBackend};
 
 /// 详情档（权威面）。
@@ -64,10 +65,12 @@ fn read_lf(path: &str) -> Option<String> {
 }
 
 fn director(flags: u32) -> AudioDirector<RecordingBackend, fn(&str) -> Option<String>> {
+    // 位字＝进程单源（承载形乙）：构造即按实参置字（引擎单帧局部镜像的套件形）。
+    category::set_word(flags);
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver: |name| Some(name.to_string()),
-        master_flags: flags,
+        master_flags: category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -266,15 +269,23 @@ fn b5_restore_touches_bit3_only() {
 
 /// B6 经运行期承载 `AudioDirector.master_flags`：带内 bit3 清＝播放核总门关
 /// （E-0129 事实⑤；点击/3D 零后端调用），恢复后门开。
+/// 类别位字进程单源串行闸（承载形乙·audio 台账轮 82）：B6 行程共享进程位字，
+/// cargo test 并行线程必须串行——引擎侧单线程进程，产品无对应面（测试承载）。
+static AUDIO_WORD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+fn audio_word_guard() -> std::sync::MutexGuard<'static, ()> {
+    AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 #[test]
 fn b6_band_on_director_gates_playback_and_restores() {
+    let _audio_word = audio_word_guard();
     let mut dir = director(WORD_INITIAL);
     assert!(
         dir.play_click_sound("click.wav", false).is_some(),
         "带外 sfx 门开"
     );
     let calls = dir.backend.calls.len();
-    let (saved, muted) = save_and_mute(&mut dir.master_flags);
+    let (saved, muted) = save_and_mute_global();
     assert!(saved.was_enabled());
     assert_eq!(muted.cleared, SFX);
     assert!(
@@ -287,9 +298,9 @@ fn b6_band_on_director_gates_playback_and_restores() {
         "带内 bit3 清＝3D 音效禁"
     );
     assert_eq!(dir.backend.calls.len(), calls, "带内零后端调用");
-    let restored = restore(&mut dir.master_flags, saved);
+    let restored = restore_global(saved);
     assert_eq!(restored.raised, SFX);
-    assert_eq!(dir.master_flags, WORD_INITIAL, "位字回全开");
+    assert_eq!(dir.master_flags.get(), WORD_INITIAL, "位字回全开");
     assert!(
         dir.play_click_sound("click.wav", false).is_some(),
         "恢复后 sfx 门开"

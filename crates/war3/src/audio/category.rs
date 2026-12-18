@@ -30,6 +30,12 @@
 //!    执行台位集区间断言；bit3 清时是否掐断正在播的样本、bit9 置是否就地重播当前曲
 //!    均无证据（产品只做门与锁存，见 `AudioDirector::apply_category_pref` 文档）；
 //!    真实设备输出归 TR-HARNESS。
+//! ⑤ 承载（E-0279 消费注记十八④ 裁决·audio 台账轮 82 落码）：位字存储升**进程级
+//!    单源** [`WORD`]（引擎 `DAT_6fb694a4`＝`audio::global::MASTER_FLAGS` 进程全局
+//!    同形·文件后备初值 [`WORD_INITIAL`]）；[`AudioDirector.master_flags`](super::AudioDirector)
+//!    改为零尺寸视图 [`WordView`]，不再逐实例持有副本。
+
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// 世界启动静音带（增补⑯①甲：入口保存体／出口恢复体的位字级行为面）。
 pub mod silence_band;
@@ -238,6 +244,74 @@ pub fn apply(word: &mut u32, mask: u32, enable: bool) -> CategoryApply {
         after: *word,
         cleared,
         raised,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 类别位字进程单源（E-0279 消费注记十八④ 承载形乙·audio 台账轮 82）
+// ---------------------------------------------------------------------------
+
+/// 类别位字进程级单源：引擎侧清/置原语（`FUN_6f3399d0`/`FUN_6f339a60`）、位读取
+/// 原语（`FUN_6f33a240`）与静音带两体全部读写同一进程全局 `DAT_6fb694a4`
+/// （`audio::global::MASTER_FLAGS`；文件后备初值 [`WORD_INITIAL`]＝全类别开）；
+/// 产品侧单源对位（消费注记十八③ 结构事实的反面：`AudioDirector` 逐实例字段
+/// 不可从世界装配触达）。序序取 `Relaxed`＝单字布尔门语义（引擎单线程进程，
+/// 无跨字不变量）。
+static WORD: AtomicU32 = AtomicU32::new(WORD_INITIAL);
+
+/// 位字读（`FUN_6f33a240` 存储面：`mov eax,[0x6fb694a4]`）。
+pub fn word() -> u32 {
+    WORD.load(Ordering::Relaxed)
+}
+
+/// 位字直写（引擎无对应站＝进程映像加载初值之外的直写；语义改写走
+/// [`apply_global`]）。测试装配与套件串行闸配套使用。
+pub fn set_word(v: u32) {
+    WORD.store(v, Ordering::Relaxed);
+}
+
+/// 复位到文件后备初值（进程启动映像形；测试装配对齐用）。
+pub fn reset_to_initial() {
+    WORD.store(WORD_INITIAL, Ordering::Relaxed);
+}
+
+/// 位字改写（`FUN_6f33d2c0` 形对进程单源）：读→[`apply`]→差集非零写回。
+pub fn apply_global(mask: u32, enable: bool) -> CategoryApply {
+    let mut w = word();
+    let out = apply(&mut w, mask, enable);
+    set_word(w);
+    out
+}
+
+/// 类别位字视图（承载形乙）：[`AudioDirector.master_flags`](super::AudioDirector)
+/// 的字段类型——零尺寸柄，读写全部落到进程单源 [`WORD`]。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WordView;
+
+impl WordView {
+    /// 位字读（[`word`]）。
+    pub fn get(self) -> u32 {
+        word()
+    }
+
+    /// 位字直写（[`set_word`]）。
+    pub fn set(self, v: u32) {
+        set_word(v)
+    }
+
+    /// 位字改写（[`apply_global`]，`FUN_6f33d2c0` 形）。
+    pub fn apply(self, mask: u32, enable: bool) -> CategoryApply {
+        apply_global(mask, enable)
+    }
+
+    /// 清位原语（`FUN_6f3399d0` 形：`word &= !mask`，零差集早退）。
+    pub fn clear(self, mask: u32) -> CategoryApply {
+        apply_global(mask, false)
+    }
+
+    /// 置位原语（`FUN_6f339a60` 形：`word |= mask`，零差集早退）。
+    pub fn raise(self, mask: u32) -> CategoryApply {
+        apply_global(mask, true)
     }
 }
 

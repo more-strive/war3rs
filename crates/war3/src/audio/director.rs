@@ -163,10 +163,12 @@ pub struct AudioDirector<B: AudioBackend, R: NameResolver> {
     pub backend: B,
     /// 资产域解析（只读消费）。
     pub resolver: R,
-    /// master 旗标字（[`crate::audio::global::MASTER_FLAGS`] 镜像＝**类别位字**；
-    /// 初值 [`crate::audio::category::WORD_INITIAL`]＝全类别开，七键掩码单源见
+    /// master 旗标字——**类别位字进程单源 [`category::WordView`] 视图**（承载形乙·
+    /// E-0279 消费注记十八④ 裁决：引擎侧 `DAT_6fb694a4`＝
+    /// [`crate::audio::global::MASTER_FLAGS`] 进程全局，产品不持逐实例副本；初值
+    /// [`crate::audio::category::WORD_INITIAL`]＝全类别开，七键掩码单源见
     /// [`crate::audio::category`]）。
-    pub master_flags: u32,
+    pub master_flags: category::WordView,
     /// 屏乐独立锁存（[`crate::audio::category::MUSIC_LATCH`] 镜像＝`0x6fb6949c`；
     /// 与位字 bit9 两位齐才放行屏乐——`FUN_6f33b670` 门，E-0129 事实④）。
     pub master_alt_gate: bool,
@@ -189,7 +191,7 @@ pub struct AudioDirector<B: AudioBackend, R: NameResolver> {
 impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     /// 传入的类别位均置位才放行。
     pub(super) fn category_enabled(&self, mask: u32) -> bool {
-        self.master_flags & mask == mask
+        self.master_flags.get() & mask == mask
     }
 
     pub(super) fn screen_music_enabled(&self) -> bool {
@@ -213,7 +215,7 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     ///
     /// 同值重写的差集为空，后台没有新调用。
     pub fn apply_audio_toggle(&mut self, toggle: crate::prefs::AudioToggle) -> CategoryApply {
-        let applied = category::apply(&mut self.master_flags, toggle.mask, toggle.enable);
+        let applied = self.master_flags.apply(toggle.mask, toggle.enable);
         if let Some(MusicEntry { rebuild }) = applied.music_entry() {
             self.master_alt_gate = rebuild;
             if !rebuild {

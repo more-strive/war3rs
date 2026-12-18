@@ -24,11 +24,12 @@
 //!    - 两体均经 [`apply`]（`FUN_6f33d2c0` 形）改写位字；差集联动面原样返回
 //!      （清臂三连／置臂单站、bit3 差集从动位更新请求——沿用 [`CategoryApply`]）。
 //! ④ 未决边界（不补猜）：
-//!    - **宿主接线未做**：保存站 [`SAVE_CALL_SITE`]（世界初始化 `FUN_6f76e960` 之前、
-//!      `FUN_6f339520(0)` 之后）与恢复站 [`RESTORE_CALL_SITE`]（credits 四图检查／跑
-//!      main 之后）的站位，及异常展开函子 [`UNWIND_FUNCLET`]（尾跳恢复体）对应的
-//!      早退/错误路恢复义务，须由世界启动序列宿主对位接线；本模块不建模 SEH、
-//!      不提供 Drop 守卫（位字为显式入参，带内其他位照常改写）。
+//!    - **宿主接线**：位字承载形乙（消费注记十八④ 裁决·audio 台账轮 82）落码后，
+//!      世界启动接线走进程单源形 [`save_and_mute_global`]／[`restore_global`]＋
+//!      [`SilenceBandGuard`]（`bin/game_client/world_build.rs::step_9_world_start_and_finish`
+//!      带块：begin_world 成功后入带／4.2 挂载＋相机＋4.5 main 带内／全出口恢复；
+//!      开跑站链与 4.3/4.4 相对带界未证＝不入带）。`&mut u32` 局部形保留＝位级
+//!      契约承载（引擎单帧局部镜像；既有套件沿守）。
 //!    - 带内再次进入（同帧两次保存）与恢复值重复使用无在档向量（引擎保存值为单帧
 //!      局部）；bit3 清是否掐断正在播的样本＝[`apply`] 既有未决；bit3 差集从动位级
 //!      沿 [`CategoryApply::driver_update`] 既有口径；运行期行为归 TR-HARNESS。
@@ -89,6 +90,52 @@ pub fn save_and_mute(word: &mut u32) -> (SavedSfxBit, CategoryApply) {
 /// 进入时 sfx 开则置位、已关则清位（同值零差集不写回）；带内其他位不受影响。
 pub fn restore(word: &mut u32, saved: SavedSfxBit) -> CategoryApply {
     apply(word, SFX, saved.was_enabled())
+}
+
+// ---------------------------------------------------------------------------
+// 进程单源形（承载形乙·E-0279 消费注记十八④ 裁决·audio 台账轮 82 接线面）
+// ---------------------------------------------------------------------------
+
+/// 入口保存体对进程单源（[`save_and_mute`] 同形，位字为 [`super::word`]）。
+pub fn save_and_mute_global() -> (SavedSfxBit, CategoryApply) {
+    let mut w = super::word();
+    let out = save_and_mute(&mut w);
+    super::set_word(w);
+    out
+}
+
+/// 出口恢复体对进程单源（[`restore`] 同形）。
+pub fn restore_global(saved: SavedSfxBit) -> CategoryApply {
+    let mut w = super::word();
+    let out = restore(&mut w, saved);
+    super::set_word(w);
+    out
+}
+
+/// 世界启动静音带守卫（全出口恢复承载＝异常展开函子 [`UNWIND_FUNCLET`] 的产品
+/// 对位）：[`SilenceBandGuard::enter`]＝保存站（存 `word & SFX` 原值＋清 bit3），
+/// `Drop`＝恢复站（按保存值回写 bit3，同值零差集早退）——正常块尾／`return`
+/// 早退／panic 展开三路各恰好一次恢复＝引擎「全出口还原 bit3」形态（消费注记
+/// 十八①：恢复站 0x6f1c83e0＋展开函子 0x6f8bde40 尾跳恢复体）。
+#[derive(Debug)]
+pub struct SilenceBandGuard {
+    saved: Option<SavedSfxBit>,
+}
+
+impl SilenceBandGuard {
+    /// 入带（保存站 [`FN_SAVE`] 产品对位）。
+    pub fn enter() -> Self {
+        let (saved, _applied) = save_and_mute_global();
+        Self { saved: Some(saved) }
+    }
+}
+
+impl Drop for SilenceBandGuard {
+    fn drop(&mut self) {
+        if let Some(saved) = self.saved.take() {
+            let _applied = restore_global(saved);
+        }
+    }
 }
 
 #[cfg(test)]

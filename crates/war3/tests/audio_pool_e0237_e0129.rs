@@ -19,11 +19,19 @@ use std::path::Path;
 use common::sha256;
 use war3::assetflow::{AssetFlow, SoundReadError};
 use war3::audio::{
-    master, AudioDirector, AudioPool, AudioPoolError, BackendCall, LoopFrameState, NameResolver,
-    PlayChannel, PlayRequest, RecordingBackend, ScreenMusicOutcome, SoundFamily, SoundKind,
-    SoundSource, StopScope,
+    category, master, AudioDirector, AudioPool, AudioPoolError, BackendCall, LoopFrameState,
+    NameResolver, PlayChannel, PlayRequest, RecordingBackend, ScreenMusicOutcome, SoundFamily,
+    SoundKind, SoundSource, StopScope,
 };
 use war3::glue::Screens;
+
+/// 类别位字进程单源串行闸（承载形乙·audio 台账轮 82）：本套件 director 行程共享
+/// 进程位字（`category::WORD`），cargo test 并行线程必须串行——引擎侧单线程进程，
+/// 产品无对应面（测试承载）。
+static AUDIO_WORD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+fn audio_word_guard() -> std::sync::MutexGuard<'static, ()> {
+    AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
 use war3::mpq::{Archive, CryptTable};
 use war3::pe::PeImage;
 
@@ -88,10 +96,12 @@ fn pooled_director<R: NameResolver>(
     master_flags: u32,
     loop_flag: bool,
 ) -> AudioDirector<RecordingBackend, R> {
+    // 位字＝进程单源（承载形乙）：构造即按实参置字（引擎单帧局部镜像的套件形）。
+    category::set_word(master_flags);
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver,
-        master_flags,
+        master_flags: category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -284,6 +294,7 @@ fn pool_real_corpus_content_anchors() {
 
 #[test]
 fn page_music_contract_corpus() {
+    let _audio_word = audio_word_guard();
     let screens = screens();
     let s2 = screens.audio_for(2).expect("屏 2 音频槽");
     let mut flow = full_flow();
@@ -309,7 +320,8 @@ fn page_music_contract_corpus() {
     assert_eq!(again.outcome, ScreenMusicOutcome::Played);
     assert_eq!(pool.loads, 1, "同名变体命中查重（E-0129 事实⑨ 面）");
     // 门关（bit9 清）：Gated——零装载零播放。
-    dir.master_flags = master::WORD_INITIAL & !master::SCREEN_MUSIC;
+    dir.master_flags
+        .set(master::WORD_INITIAL & !master::SCREEN_MUSIC);
     let gated = dir.play_page_music_pooled(&mut pool, &mut flow, s2.music, 1, 0, 0);
     assert_eq!(gated.outcome, ScreenMusicOutcome::Gated);
     assert!(gated.play.pooled.is_none());
@@ -348,6 +360,7 @@ fn page_music_contract_corpus() {
 
 #[test]
 fn transition_lifecycle_order() {
+    let _audio_word = audio_word_guard();
     let mut mem = MemSource::default();
     mem.insert("music.wav", pcm_wav(1, 22050, 16, &[0x11; 16]));
     mem.insert("loop.wav", pcm_wav(2, 22050, 16, &[0x22; 8]));
@@ -437,6 +450,7 @@ fn transition_lifecycle_order() {
 
 #[test]
 fn unit_and_event_sound_contracts() {
+    let _audio_word = audio_word_guard();
     let mut flow = full_flow();
     let mut pool = AudioPool::new();
     // 单位音效：真档路径直查（名→文件链 = 档内全路径；变体枚举体未取证不猜）。
@@ -468,12 +482,12 @@ fn unit_and_event_sound_contracts() {
     let cut = dir.play_unit_sound_pooled(&mut pool, &mut flow, &far);
     assert!(!cut.played() && cut.pooled.is_none() && cut.error.is_none());
     // master 门（bit3 清＝禁）：零装载零播放。
-    dir.master_flags &= !master::SFX_ENABLED;
+    dir.master_flags.clear(master::SFX_ENABLED);
     let muted = dir.play_unit_sound_pooled(&mut pool, &mut flow, &req);
     assert!(!muted.played() && muted.pooled.is_none());
     assert_eq!(pool.loads, 1, "裁剪/master 均不触装载");
     // 音频缺失面：单位音效名不在档 → 显式 Missing 零播放。
-    dir.master_flags = master::WORD_INITIAL;
+    dir.master_flags.set(master::WORD_INITIAL);
     let missing = PlayRequest {
         name: "Units\\Orc\\NoUnit\\NoSound1.wav".to_string(),
         ..req.clone()
@@ -515,7 +529,7 @@ fn unit_and_event_sound_contracts() {
     assert!(!miss_event.played());
     assert_eq!(edir.backend.calls.len(), 1, "缺失零后端调用");
     // bit3 总门（事件族同门；清位＝禁）。
-    edir.master_flags &= !master::SFX_ENABLED;
+    edir.master_flags.clear(master::SFX_ENABLED);
     let gated = edir.play_event_sound_pooled(&mut pool, &mut flow, "InterfaceClick", false);
     assert!(!gated.played() && gated.error.is_none() && gated.pooled.is_none());
 }

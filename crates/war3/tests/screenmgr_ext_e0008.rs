@@ -23,7 +23,7 @@ mod common;
 use common::sha256;
 use std::path::Path;
 use war3::audio::{
-    master, AudioDirector, BackendCall, LoopFrameState, NameResolver, RecordingBackend,
+    AudioDirector, BackendCall, LoopFrameState, NameResolver, RecordingBackend,
     ScreenMusicOutcome,
 };
 use war3::fdf::cframe::{def_node_from_tree, DefNode, FrameId};
@@ -97,7 +97,9 @@ fn recording_director<R: NameResolver>(resolver: R) -> AudioDirector<RecordingBa
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver,
-        master_flags: master::WORD_INITIAL,
+        // 位字＝进程单源（承载形乙·audio 台账轮 82）；本套件只读初值门（无字值
+        // 变化，免串行闸）。进程初值即全开——构造零置字。
+        master_flags: war3::audio::category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,

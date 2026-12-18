@@ -82,11 +82,18 @@ fn anim_sounds() -> Option<SoundInfoTable> {
     Some(SoundInfoTable::load(&bytes).expect("AnimSounds 装载"))
 }
 
+/// 类别位字进程单源串行闸（承载形乙·audio 台账轮 82）：本套件 director 行程共享
+/// 进程位字（three_gates 传非初值 0x90），cargo test 并行线程必须串行——引擎侧
+/// 单线程进程，产品无对应面（测试承载）。锁须罩住整个行程（非仅构造）。
+static AUDIO_WORD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn director(flags: u32) -> AudioDirector<RecordingBackend, fn(&str) -> Option<String>> {
+    // 位字＝进程单源（承载形乙）：构造即按实参置字（引擎单帧局部镜像的套件形）。
+    war3::audio::category::set_word(flags);
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver: (|_n: &str| None) as fn(&str) -> Option<String>,
-        master_flags: flags,
+        master_flags: war3::audio::category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -318,6 +325,7 @@ fn event_name_dispatch_non_snd_unknown_and_magic() {
 /// 装载与解析零后端调用（禁止装载时遍播 KEVT）。
 #[test]
 fn peasant_mdx_events_resolve_to_sound_labels() {
+    let _audio_word = AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let Some(table) = anim_lookups() else {
         return;
     };
@@ -364,6 +372,7 @@ fn peasant_mdx_events_resolve_to_sound_labels() {
 /// 标签命中：解析出的标签在 AnimSounds 在档且变体可解；声音条目缺席：6 码标签不在任何表。
 #[test]
 fn label_hit_and_sound_entry_absence() {
+    let _audio_word = AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let Some(table) = anim_lookups() else {
         return;
     };
@@ -500,6 +509,7 @@ fn label_hit_and_sound_entry_absence() {
 /// 三门分立：解析器门过、b890 门关（bit3 清）时标签仍返回而播放被下层总门拦。
 #[test]
 fn three_gates_are_separate() {
+    let _audio_word = AUDIO_WORD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let Some(table) = anim_lookups() else {
         return;
     };

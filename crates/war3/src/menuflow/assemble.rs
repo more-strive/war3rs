@@ -447,7 +447,7 @@ pub(super) fn assemble_with_display_modes(
     let mut director = AudioDirector {
         backend,
         resolver,
-        master_flags: crate::audio::category::WORD_INITIAL,
+        master_flags: crate::audio::category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
