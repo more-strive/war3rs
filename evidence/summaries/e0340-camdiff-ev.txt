@@ -1,0 +1,50 @@
+evidence/summaries/e0340-camdiff-ev.txt -- BATTLE-CASTDIFF-EV R586 两瞬移面体级转录对拍（零桥 capstone＋PE 直读·零 REA job·builder 机读注入零手抄）
+
+== 两体真界 ==
+FUN_6f344420（产品承载 PanCameraTo 瞬移核·thiscall (x,y,z,withZ) ret 0x10）own-body [0x6f344420,0x6f34474e) 814B/213 条 sha 0ab064951b02c4f8cd50628e06db60d45bec434aa7075ea06aed8cfe2fd3c92c＝尾 ret+cc(2)（cc 垫→0x6f344750 孪生 timed 核序言）·早退 ret@0x6f34459c（je 0x6f34454f→0x6f34459f 域内跳自证＝非体尾）·cond_out=0（条件跳全体内）
+FUN_6f346440（引擎跟随尾提交原语/SetCameraPosition 主写方·thiscall (x,y) ret 8）own-body [0x6f346440,0x6f3465c0) 384B/121 条 sha f4240d747c0fa355d279603fa8e0b079712043a7718302993fc50df5f1bea224＝尾 ret+prologue·bytes=384 与 e0313 既档 384B 恰合
+
+== 逐位对拍分类（差异位按指令下标） ==
+文本全同对（字节全同·共享骨架）＝24 位：0≡0 1≡1 8≡3 9≡4 16≡9 17≡10 18≡11 19≡13 20≡14 21≡15 22≡16 32≡17 34≡19 37≡22 39≡24 42≡27 47≡30 48≡31 49≡32 79≡106 95≡108 96≡109 97≡118 98≡119
+同靶异站 call 对＝6 对：pan[1865696357]≡pos[1865704560]→0x6f345e70；pan[1865696446]≡pos[1865704602]→0x6f341a70；pan[1865696453]≡pos[1865704529]→0x6f346ff0；pan[1865696471]≡pos[1865704619]→0x6f03b720；pan[1865696471]≡pos[1865704701]→0x6f03b720；pan[1865696646]≡pos[1865704690]→0x6f03b630
+归一 call 互撞噪声对＝3（不计数为对齐）·rel32 位移伪差＝0 位（同靶绝对值全等·站间位移差非靶差）
+callee 谱交集（共享骨架 5 靶）＝{0x6f03b630,0x6f03b720,0x6f341a70,0x6f345e70,0x6f346ff0}
+pan-only callee＝{0x6f03af40,0x6f03afb0,0x6f03e6e0,0x6f342890,0x6f347330,0x6f771f7a}（模式清除/sqrt/tween 族 6·vt[0] 析构站×4 间接）
+pos-only callee＝{0x6f0527e0,0x6f0528b0,0x6f0529d0,0x6f054290,0x6f347210,0x6f34f3a0}（软浮差链 6 原语/头调/CGameUI 门）
+
+== 共享 callee census 双侧站 join ==
+0x6f03b630 E8 census=14 站·含 pan 站 ✓·含 pos 站 ✓
+0x6f03b720 E8 census=597 站·含 pan 站 ✓·含 pos 站 ✓
+0x6f341a70 E8 census=7 站·含 pan 站 ✓·含 pos 站 ✓
+0x6f345e70 E8 census=5 站·含 pan 站 ✓·含 pos 站 ✓
+0x6f346ff0 E8 census=4 站·含 pan 站 ✓·含 pos 站 ✓
+（6f341a70=7 站＝e0323:458 join·6f345e70=5 站＝e0323:426 join·6f346ff0=4 站＝e0323:417 join·三方既档全中）
+
+== 常量表（.rdata 机读） ==
+pan 速度域＝[0x6f98b410]=4000.0 / [0x6f951ea8]=3000.0（comiss+ja@0x6f34448c＝min 选择＝e0323:56「定速 min(4000,3000)=3000.0 u/s」指令级坐实）·距离阈 [0x6f956678]=0.0010000000474974513·倒数 [0x6f950d8c]=1.0·abs 掩码 0x6f95a890·GS cookie 0x6fb6a774（e0341 join）·SEH scope 0x6f8d8d80
+pos 位移阈全局 [0x6fbb8288]＝.data 段非静态位（raw 未承载＝BSS 形·e0313:1162 沿留「运行期值」承原样·静态不可读机证）
+
+== caller 谱（E8+E9+dword 三通道） ==
+FUN_6f344420：E8 恰 3 ['0x6f1f198c', '0x6f1f1aa3', '0x6f209fc8']
+  站 0x6f1f198c ∈宿主 1864309072 [0x6f1f1950,0x6f1f1993) 67B（ret+cc(12)）
+  站 0x6f1f1aa3 ∈宿主 1864309344 [0x6f1f1a60,0x6f1f1aaa) 74B（ret+cc(6)）
+  站 0x6f209fc8 ∈宿主 1864408896 [0x6f209f40,0x6f20a30e) 974B（ret+cc(2)）
+  宿主身份 join＝0x6f1f1950/0x6f1f1a60（JASS PanCameraTo 族 native 薄壳·e0213:189）＋0x6f209f40（CameraSetup 应用核·e0213:189·本窗真界精化 974B）＝E9=0·dword=0（.text/.rdata/.data 三节）
+FUN_6f346440：E8 恰 6 ['0x6f1f423a', '0x6f343dc0', '0x6f344250', '0x6f34dad6', '0x6f34db65', '0x6f37c611']
+  站 0x6f1f423a ∈宿主 1864319488 [0x6f1f4200,0x6f1f4241) 65B（ret+cc(12)）
+  站 0x6f343dc0 ∈宿主 1865694272 [0x6f343c40,0x6f343dcc) 396B（ret+cc(4)）
+  站 0x6f344250 ∈宿主 1865694672 [0x6f343dd0,0x6f344413) 1603B（ret+cc(12)）
+  站 0x6f34dad6 ∈宿主 1865734816 [0x6f34daa0,0x6f34dae0) 64B（ret+prologue）
+  站 0x6f34db65 ∈宿主 1865734880 [0x6f34dae0,0x6f34db72) 146B（ret+cc(12)）
+  站 0x6f37c611 ∈宿主 1865925920 [0x6f37c520,0x6f37c656) 310B（ret+cc(10)）
+  宿主身份 join＝0x6f1f4200（SetCameraPosition native·e0253）＋0x6f343dd0（模式域体·e0313）＋0x6f34daa0 64B/0x6f34dae0 146B（e0340:564 PanCameraTo 核心 wrapper/跟随体·双向既档）＋0x6f37c520 310B（拖拽提交体·e0340:928）＋0x6f343c40 396B（本窗新钉宿主）＝E9=0·dword=0
+宿主归容配方＝终结者判据（前字节∈{cc 墙尾,c3,c2xx,e9,eb}）＋prologue 形双门——初版配方（序言形独门）三站偏移实证 {0x6f34daa3/0x6f209f47/0x6f343dd6}＝体内 56 8b f1 惯式伪入口；修后全数对合既档（勘正入档 lesson）
+
+== 语义归判（调用契约差异·业务名不发明） ==
+共同前段骨架＝FUN_6f345e70(0,0,0,0,0) 清 target controller→FUN_6f341a70 边界投影→FUN_6f346ff0 取消旧 pan tween（句柄释放·e0323:417 join）→FUN_6f03b720 现位 getter
+pan（FUN_6f344420·产品承载）＝dist=|target−current|→sqrt（0x6f771f7a）→|dist|<0.001 近支立即设位 FUN_6f03b630（站 0x6f344586）；否则 tween 支@0x6f34459f（dur=dist/speed·speed=min(4000,3000)=3000·方向归一·withZ 门 je 0x6f3446c6→z 支 FUN_6f342890/FUN_6f03afb0/FUN_6f03af40→[mgr+0x1e0] 槽换装＋[mgr+0x1cc]=1／主支 FUN_6f03e6e0→[mgr+0x464] 槽换装）＝速度型 tween 平移契约（R583 产品承载契约同形）
+pos（FUN_6f346440·引擎跟随尾提交原语）＝头调 FUN_6f347210＋FUN_6f346ff0＋FUN_6f345e70(0,0,0,0,0)→投影 {x,y,0}→FUN_6f03b630 单一路径立即设位（站 0x6f3464f2·无速度域无 tween 生成）→二次现位读（站 0x6f3464fd）→软浮差链 FUN_6f0528b0×3→FUN_6f0527e0×3→FUN_6f0529d0×2→FUN_6f054290→comiss [0x6fbb8288]（站 0x6f346592·e0313 join）→jbe 0x6f3465ba→FUN_6f34f3a0() CGameUI 门≠0→[[ui+0x3bc]+0x38c]=1 监听器脏旗（站 0x6f3465b0·e0313 join）＝立即落位＋位移超阈通知契约
+差异归判＝引擎跟随链两通道（FUN_6f34daa0 wrapper 站 0x6f34dad6/FUN_6f34dae0 跟随体站 0x6f34db65）皆投 FUN_6f346440＝无 tween 立即落位＋脏旗通知；产品 cam_follow.rs 承载投 FUN_6f344420＝定速 3000 tween 平移。两瞬移面差异就此体级闭合；R583「按契约承载不猜替换」裁定由本节证据支撑（替换决策归写码窗·本窗不裁·业务名不发明）
+
+== provenance ==
+探针 evidence/parsers/probe_e0340_camdiff_ev.py（builder build_probe.py→facts.json 机械注入·工作件 .local/battle-castdiff-ev-r586/ 不入仓）＝74/74 SELF-CHECK
