@@ -34,7 +34,7 @@
 - 探针 evidence/parsers/probe_render_q2lease_ev.py **73/73 SELF-CHECK ALL PASS**（无参实跑）＝--write 双跑＋--check 复跑 **SAME sha256 9000cd23cee956aec01b6f5e565e2eb3e5b29169f5525ea0016683e6a01949ea**（摘要 render-q2lease-ev.txt 7614B 纯 LF；探针 sha256 43bf57df1600fc7167836dc59c21e9316449abe7dfb1a068f3b60aad880149f4 62475B）。
 - 在库探针 probe_render_q2teardown_ev.py --check 复跑 **CHECK SAME sha256 672c4c9aca8b2190**（验收对拍）。
 - PIN=builder（.local gen_probe.py＋probe_template.py·自 Game.dll 机械读数注入零手抄·站查询键模板字面量·值断言全 PIN 引用）＝生成期自检红约十笔全检查侧（u_ 站数未过滤五笔·[edi+0x28] 恰 4 站·push edi 恰 2 站·jtable 空支 max 靶逻辑笔·exit_L2 尾跳恰 2 站·capstone 小位移 [esi+8] 无 0x 前缀·import io 缺失——机器读数为准改检查侧零钉值改动）。
-- 全量未跑〔多窗口令〕（纯取证零码刀·无 cargo 面；EVIDENCE.md 触及→evidence_index_format 见提交后实跑）。
+- 全量未跑〔多窗口令〕（纯取证零码刀·无 cargo 面）；EVIDENCE.md 触及→evidence_index_format 提交后实跑＝受保护 swap 跑法（他窗在途稿备份→swap 本窗 blob→cargo test --workspace --test evidence_index_format→finally 恢复→sha256 对拍 IDENTICAL 5d7f1019…＝在途稿零触碰）＝**cargo rc=0·6 passed 0 failed 0 ignored**（日志 .local/q2lease-ev-r244/eif_test.log）。
 
 ## 账目
 
@@ -43,6 +43,10 @@ docs/evidence/e0291.md（取证注记十五·BLOBFILE 自 126606e87 HEAD blob �
 ## 可写刀（同笔挂刀）
 
 **租约任务域模型**（tr-render 可写刀行）：lease_exec_big 七臂纯函数＋task_lookup 链走查模型＋owner_pre 分态清理计划——证据节 e0291.md 取证注记十五·验收入口 evidence/parsers/probe_render_q2lease_ev.py --check 对拍同哈希；交独立写码窗消费。
+
+## 勘误注记（提交消息历史不回改）
+
+提交 9c40e296a 消息对账段『班中基点前移两笔 {ad9db78ac/126606e87 …}·四共享档 blob 自 126606e87 HEAD 现读重建』系陈旧叙述——消息文件定稿早于落位前最后一次基点检查；实际落位时基点又前移一笔（3c7bdb91＝BATTLE-CTRLGROUP-W2 续棒 battle R582·E-0328 行与本窗 E-0291 行行级不相交），四共享档 blob 实际自 **3c7bdb91 HEAD 现读重建·显式 --base 3c7bdb91e**（dry-run tree b23f1bc0 佐证）；本任务记录、e0291.md 取证注记十五对账段、台账 R244 节对账段三处在档文本均为准确的『前移三笔／3c7bdb91』版本·提交消息按历史不回改仅此注记。
 
 ## 收班
 
