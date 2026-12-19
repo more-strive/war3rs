@@ -32,8 +32,12 @@
 //!
 //! 子面 [`cine_state`]（E-0246 批 v 可写刀·menu 台账 R492）：`[+0x180]` 界面态
 //! 域机纯状态机——vt[3] id0x1e 臂处理桩转移／SetCinematicScene 通道门／进入链锚。
+//!
+//! 子面 [`vt3_dispatch`]（E-0246 批 w 可写刀·menu 台账 R493）：vt[3] 事件分发模型层
+//! ——事件码→去向路由／id→臂→宿主主表 33 项／宿主整流锚与进入通道 census。
 
 pub mod cine_state;
+pub mod vt3_dispatch;
 
 /// 锚族（VA / 单例 / 域偏移；全部循档）。
 pub mod targets {
