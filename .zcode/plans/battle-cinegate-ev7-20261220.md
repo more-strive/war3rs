@@ -42,6 +42,9 @@
 
 纯取证刀，未新增控件/布局/输入/资源装载/数学原语/测试辅助产品代码；探针 helper 与 `probe_e0328_cinegate_ev40.py` 同形（va2off/decode_range/lin_walk/body_sha/dwords_refs/iat_map/blob），新增单遍 E8/E9 索引（替代逐靶全节扫描）与 `str_anchors`/`ins_at` 两个取证辅助，均在该探针内自洽。
 
-## 提交后复核
+## 提交后复核（补录）
 
-见本文件末次补录（提交哈希／push 结果／origin 对齐／status 残留）。
+- 主刀提交 **256e37fc47c73302c1ff791980b26632ab5c12be**（`window_stage commit`·显式 `--base 4f420c39e`·7 件 +635/−2）。push 第 1 次代理 TLS eof 瞬态（rc=128）、第 2 次成功（`4f420c39e..256e37fc4 main -> main`）；推后 `origin/main==256e37fc4`，`merge-base --is-ancestor` 成立。
+- 读回核验：7 件 HEAD blob＝本窗 blob＝工作树字节恒等；`docs/evidence/e0328.md` 与 battle 台账＝父 blob 纯尾追加；`docs/EVIDENCE.md` 仅 L358（E-0328 行）一行差、CR 总数 397 守恒；`docs/tracks/tr-battle.md` 仅 +1 前沿行（L6）与 L371 可写刀行尾追加 917B。
+- `evidence_index_format` 6 passed; 0 failed（EXIT=0，落 blob 后跑）。
+- `git status --porcelain`：仅他窗在途 `evidence/parsers/probe_render_sdbhost20_ev.py`、`evidence/summaries/render-sdbhost20-ev.txt` 两件 M（零触碰零卷入），本窗零残留。
