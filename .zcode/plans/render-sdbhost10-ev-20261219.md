@@ -80,3 +80,25 @@
 ### 续棒账目
 
 - docs/evidence/e0300.md（增补八十节·BLOBFILE 自 acd67df32 HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）＋台账 R214 节（blob 纯 LF 同款）＋docs/tracks/tr-render.md（前沿 R214 置顶·R213 降次位·动态锚 1:1 前插）＋evidence/parsers/probe_render_sdbhost14_ev.py＋evidence/summaries/render-sdbhost14-ev.txt 两新件＋本任务记录续笔＝crates/ 零触碰＝他窗在途件（probe_battle_carry13b 两件）零触碰零卷入＝工作件留 .local/render-sdbhost10-ev/（recon14*/build_probe14/build_blobs14/seq_H760 等）不入仓。
+
+## 续棒二：R214 沿留①首段＋②闭合（2026-12-19·render 台账 R215）
+
+### 目标与对账
+
+- 续棒令＝R214 节沿留移交（第 215 轮起）①大函数族拆段走查首段＋②stub 前邻 callee 族 own-body＋0x6f931 stub 表数组全谱边界；③死码候选判别归他机／④orch push 站宿主／⑤带域生命周期余项不自取。
+- fetch 后 origin/main==HEAD==30edceb20（本会话 R214 落库点）零前移＝台账末节现读 R214 零占取 R215＝撞号 pickaxe 全库零命中＝Game.dll sha256 e04d1716…0c3a 动前实跑一致＝盘面 battle 在途两件零触碰＝查库先行＝六址两形空洞成立（命中＝R214 自身沿留行/sdbhost13-14 摘要·sdbhost11＝R211 D 站语境非本体）。
+
+### 定谳摘要
+
+- **②stub 前邻 callee 双件 own-body（沿留②闭合）＝FUN_6f6e9e90/6f6e9ed0 [.,+0x3d) 61B/22**＝mov edx,ecx 形 [+8/0xc] 双 dword 带摘挂核＋call S2/S1＝拆卸核变体·census {E8 0/E9 恰 2＝stub 表 jmp 双站/dw 0}＝逐字节孪生 diff 恰 [4]（call S2/S1 rel32 站址位移差）。
+- **0x6f931 stub 表全谱＝15 项×10 块机器钉（表谱边界闭合）**＝四项形并存（frame 11B×6／frame 14B `81c1` add=0x98→0x6f6ead70／frame 8B noadd×3→0x6f6eaa80/0x6f6ea460/0x6f6ea640／band 10B×4）＝全部 scope dw join（15/15 落 0x6fb46xxx EH 结构区）＝活口闭环＝块结构定理＝每 cc 块＝stub 组＋27B __ehhandler funclet leftover（0x6f9314f4/0x6f931524 即其一段）＝R214 四项零漂移复钉＋新钉 11 项。
+- **①大函数族形修订＝站簇贴尾非深腹**＝正向尾界走查（975/9b5 起）10 条即达 ret_cc9＝宽窗 0x20000 回扫（48 候选）零命中＋碎片头 [955..976) 0x20 窗逐偏移线性对齐零命中（内嵌数据带形〔ff ff ff ff 邻接〕）＝head 未定谳维持＝「0x8000+ 域窗回扫零命中」读法精化＝非大函数中段而是碎片头缺失（历史节原文不回改）＝**尾段 twin 对 [975,9a8)/[9b5,9e8) 51B/11 SEQ 转录**（call D2/D1→域清→call T2/T3→三 dword 清零→pop esi/ret·站 join 975/98b/9b5/9cb 零漂移·段登记形·余段沿留另批）。
+
+### 验证结果（实际输出）
+
+- probe_render_sdbhost15_ev.py：builder 生成器侧连红多轮全自身面修正（thunk extent 7B→8B 手数错·cens_str int/str 同型坑再犯·模板 %s 冲突·rb2(*W) end 当长度·cens_dw 漏发·**heredoc 反斜杠减半层＝chr(92) 构造配方收口**〔记忆档在案坑·三型连环实证〕）＝终态 **19/19 PASS**＝--write 双跑均 19/19 EXIT=0（摘要 render-sdbhost15-ev.txt 8738B 纯 LF·CR=0）＋--check 复跑 **CHECK: SAME** 同哈希 sha256 197f5a2442e5ab3ded60dddd9b99dce11ba7d3050c79d6353ba2c731759fe1d2。
+- 纯取证零码：crates/ 零触碰·零 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 unicorn/执行台·cargo 门不适用·**全量未跑（多窗口令）**。
+
+### 续棒账目
+
+- docs/evidence/e0300.md（增补八十一节·BLOBFILE 自 30edceb20 HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）＋台账 R215 节（blob 纯 LF 同款）＋docs/tracks/tr-render.md（前沿 R215 置顶·R214 降次位·动态锚 1:1 前插）＋evidence/parsers/probe_render_sdbhost15_ev.py＋evidence/summaries/render-sdbhost15-ev.txt 两新件＋本任务记录续笔＝crates/ 零触碰＝他窗在途件（probe_battle_carry13b 两件）零触碰零卷入＝工作件留 .local/render-sdbhost10-ev/（recon15*/bp15b 零反斜杠 builder/seq_N9e90/seq_N9ed0·R214 时代 blob 件名被 R215 blob 覆写＝regenerable）不入仓。
