@@ -90,4 +90,5 @@
 
 - docs/evidence/e0300.md（增补八十三节·BLOBFILE 自 db9dc0874 HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）＋台账 R217 节（blob 纯 LF·显式 --base）＋docs/tracks/tr-render.md（前沿 R217 置顶·R216 降次位·动态锚 1:1 前插）＋evidence/parsers/probe_render_sdbhost17_ev.py＋evidence/summaries/render-sdbhost17-ev.txt 两新件＋本任务记录续笔＝crates/ 零触碰＝他窗在途件零触碰零卷入＝工作件留 .local/render-sdbhost11-ev/（recon17f.py/bp17.py/recon_out17.json/三节文本/build_blobs17.py/blob 件）不入仓。
 - blob 构建器断言拦截一笔（tr-render 锚行＝历史遗留两行同以「⓪当前前沿——」起头〔第 41 行 R186〕＝断言误设单行→改为首锚行判据·非数据异常）。
+- 落库后勘正笔一笔＝台账 R217 节行与 tr-render 前沿行各多一份「R216 沿留①②④⑥⑦闭合＝」短语（gen_texts17 前缀与共享片段 TECH 头重叠·5551469b8 纯文本重复·零读数影响）＝自 HEAD blob 定点剥除（重复串恰 1→0·各 −35B·e0300 增补八十三与探针/摘要无重复零触碰）。
 - 本刀落库即收班不自任接续〔落库即补位制〕。
