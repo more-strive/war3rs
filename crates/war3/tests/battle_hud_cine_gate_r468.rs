@@ -14,6 +14,12 @@
 //! （U-H3）＝站名沿留；fadein 恢复完成站待核＝过渡态门 Unchanged；引擎
 //! 启动默认四态未证＝state 0 门不生效。
 //!
+//! **极性勘正（2026-12-19 R556 BATTLE-CINEGATEPOL-W 消费落码）**：S3/S4
+//! 门决策与端到端断言按 E-0246 批 u SEQ_6f356480 逐站机器读数翻转（e0246
+//! 消费注记·批 v 勘正候选③裁定成立）——态 3 隐藏支 `[+0x400] vt+0xd4`＝
+//! CinematicPanel 显、态 4 显示支 `vt+0xd0`＝隐；裁定注记落 e0328。
+//! 初版 R468 断言（态 3→隐／4→显）已随裁定作废，本件只保留裁定后方。
+//!
 //! `--nocapture` 输出 `CINEGATE` 行。
 
 mod common;
@@ -201,39 +207,39 @@ fn cine_gate_first_frame_decisions() {
         gate_first_frame(INTERFACE_FADEIN).0,
         FirstFrameGate::Unchanged
     );
+    assert_eq!(gate_first_frame(INTERFACE_HIDDEN).0, FirstFrameGate::Emit);
     assert_eq!(
-        gate_first_frame(INTERFACE_HIDDEN).0,
+        gate_first_frame(INTERFACE_SHOWN).0,
         FirstFrameGate::Suppress
     );
-    assert_eq!(gate_first_frame(INTERFACE_SHOWN).0, FirstFrameGate::Emit);
-    eprintln!("CINEGATE S3 gate decisions ok");
+    eprintln!("CINEGATE S3 gate decisions ok (R556 polarity flip)");
 }
 
-/// S4 产品消费端到端：HudRuntime 门控 CinematicPanel 显隐（E-0177 极性）。
+/// S4 产品消费端到端：HudRuntime 门控 CinematicPanel 显隐（E-0177 极性；
+/// R556 极性勘正后——hidden→显〔引擎 `vt+0xd4`〕/shown→隐〔`vt+0xd0`〕）。
 #[test]
 fn cine_gate_hud_runtime_consumes() {
     let mut hud = bound_runtime();
     assert!(!hud.cinematic_panel_visible(), "ctor 隐藏初值（E-0193）");
-    // state 4=shown → Emit → 面板显。
+    // state 0/补间中态 → 不动（先于极性检查，维持 ctor 隐藏形）。
     let mut ui = CinematicUiState::default();
-    ui.interface_state = INTERFACE_SHOWN;
-    let (gate, why) = hud.apply_interface_state_gate(&ui);
-    assert_eq!(gate, FirstFrameGate::Emit, "shown 门");
-    assert_eq!(why, "shown gate (fade<=0, flag!=0)");
-    assert!(hud.cinematic_panel_visible(), "面板显翻面");
-    // state 3=hidden → Suppress → 面板隐。
-    ui.interface_state = INTERFACE_HIDDEN;
-    let (gate2, _) = hud.apply_interface_state_gate(&ui);
-    assert_eq!(gate2, FirstFrameGate::Suppress);
-    assert!(!hud.cinematic_panel_visible(), "面板隐翻面");
-    // state 1/2/0 → 不动（维持当前态）。
+    let (gate4, _) = hud.apply_interface_state_gate(&ui);
+    assert_eq!(gate4, FirstFrameGate::Unset);
+    assert!(!hud.cinematic_panel_visible(), "未设态维持 ctor 隐藏形");
     ui.interface_state = INTERFACE_FADEIN;
     let (gate3, _) = hud.apply_interface_state_gate(&ui);
     assert_eq!(gate3, FirstFrameGate::Unchanged);
     assert!(!hud.cinematic_panel_visible(), "补间中态维持");
-    ui.interface_state = 0;
-    let (gate4, _) = hud.apply_interface_state_gate(&ui);
-    assert_eq!(gate4, FirstFrameGate::Unset);
-    assert!(!hud.cinematic_panel_visible(), "未设态维持 ctor 隐藏形");
-    eprintln!("CINEGATE S4 hud runtime consumes ok");
+    // state 3=hidden → Emit → 面板显（引擎隐藏支 `[+0x400] vt+0xd4`）。
+    ui.interface_state = INTERFACE_HIDDEN;
+    let (gate, why) = hud.apply_interface_state_gate(&ui);
+    assert_eq!(gate, FirstFrameGate::Emit, "hidden 门");
+    assert_eq!(why, "hidden gate (fade<=0, flag=0): panel shown (vt+0xd4)");
+    assert!(hud.cinematic_panel_visible(), "面板显翻面");
+    // state 4=shown → Suppress → 面板隐（引擎显示支 `vt+0xd0`）。
+    ui.interface_state = INTERFACE_SHOWN;
+    let (gate2, _) = hud.apply_interface_state_gate(&ui);
+    assert_eq!(gate2, FirstFrameGate::Suppress);
+    assert!(!hud.cinematic_panel_visible(), "面板隐翻面");
+    eprintln!("CINEGATE S4 hud runtime consumes ok (R556 polarity flip)");
 }

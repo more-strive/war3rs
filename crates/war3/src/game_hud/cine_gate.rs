@@ -7,10 +7,19 @@
 //! ①**四支帧面 journal**（[`show_interface_ops`]＝ShowInterface 体级逐站
 //! 承载：入口补间取消前置门＋隐藏/显示两支的聊天条/控制权面/小地图/帧槽/
 //! alpha/状态终值）；②**首帧发射门**（[`gate_first_frame`]＝四态决策——
-//! state 0=引擎启动默认未证〔EV3 未决〕→门不生效、3=hidden→抑制、
-//! 4=shown→发射、1/2=补间中态→维持〔完成站待核沿留〕）；③**产品消费**
+//! state 0=引擎启动默认未证〔EV3 未决〕→门不生效、3=hidden→发射
+//! （CinematicPanel 显＝引擎 `vt+0xd4`）、4=shown→抑制（隐＝`vt+0xd0`）、
+//! 1/2=补间中态→维持〔完成站待核沿留〕）；③**产品消费**
 //! ＝CinematicPanel 显隐面（E-0177 极性·[`HudRuntime::apply_cinematic_visibility`]
 //! 既有面）由 [`gate_first_frame`] 驱动。
+//!
+//! **极性裁定（2026-12-19 R556 BATTLE-CINEGATEPOL-W 落码）**：初版把态
+//! 3→抑制（隐）／4→发射（显），与引擎体级方向相反——E-0246 批 u
+//! SEQ_6f356480（262 条·probe_e246u_callees_ev.py 三跑同哈希）机器读数＝
+//! 隐藏支〔态 3〕对 `[+0x400]` 调 `vt+0xd4`（显·alpha 0xff）／显示支〔态 4〕
+//! 调 `vt+0xd0`（隐·alpha 0），e0246 消费注记·批 v 勘正候选③裁定成立，
+//! 本件按裁定翻转（裁定注记落 `docs/evidence/e0328.md`；id0x1e 桩 STUB_SEQ
+//! 16 条施隐原语同向互证）。
 //!
 //! **证据边界（沿留不猜）**：`[+0x3f4]/[+0x3ec]/[+0x3f0]/[+0x3e4]/[+0x400]/
 //! [+0x428]` 等帧槽到帧名/业务名的映射**未证**（EV3 明令「不得由偏移位置
@@ -189,14 +198,19 @@ pub enum FirstFrameGate {
     Unset,
     /// 补间中态（1=fadeout／2=fadein）——完成站待核＝维持当前显隐。
     Unchanged,
-    /// 隐藏门（3）——抑制（CinematicPanel 隐）。
+    /// 抑制门——HUD 显示态（4·`INTERFACE_SHOWN`）＝CinematicPanel 隐
+    /// （引擎显示支 `[+0x400] vt+0xd0`＋alpha 0·E-0177 极性）。
     Suppress,
-    /// 显示门（4）——发射（CinematicPanel 显·alpha 0xff）。
+    /// 发射门——HUD 隐藏态（3·`INTERFACE_HIDDEN`）＝CinematicPanel 显
+    /// （引擎隐藏支 `[+0x400] vt+0xd4`＋alpha 0xff）。
     Emit,
 }
 
-/// 四态→首帧发射门（EV3 体级语义；`interface_state`＝[`INTERFACE_STATE_OFF`]
-/// 槽值域 {0,1,2,3,4}）。返（决策，判据注记）。
+/// 四态→首帧发射门（EV3 体级语义＋极性裁定 2026-12-19 R556＝E-0246 批 u
+/// SEQ_6f356480 逐站机器读数：态 3 隐藏支 `[+0x400] vt+0xd4` 显／态 4 显示
+/// 支 `vt+0xd0` 隐——初版映射与引擎方向相反，按 e0246 消费注记·批 v 勘正
+/// 候选③裁定翻转。`interface_state`＝[`INTERFACE_STATE_OFF`] 槽值域
+/// {0,1,2,3,4}）。返（决策，判据注记）。
 pub fn gate_first_frame(interface_state: i32) -> (FirstFrameGate, &'static str) {
     match interface_state {
         0 => (
@@ -207,8 +221,14 @@ pub fn gate_first_frame(interface_state: i32) -> (FirstFrameGate, &'static str) 
             FirstFrameGate::Unchanged,
             "tween in flight: completion station unproven",
         ),
-        INTERFACE_HIDDEN => (FirstFrameGate::Suppress, "hidden gate (fade<=0, flag=0)"),
-        INTERFACE_SHOWN => (FirstFrameGate::Emit, "shown gate (fade<=0, flag!=0)"),
+        INTERFACE_HIDDEN => (
+            FirstFrameGate::Emit,
+            "hidden gate (fade<=0, flag=0): panel shown (vt+0xd4)",
+        ),
+        INTERFACE_SHOWN => (
+            FirstFrameGate::Suppress,
+            "shown gate (fade<=0, flag!=0): panel hidden (vt+0xd0)",
+        ),
         _ => (FirstFrameGate::Unset, "state out of domain"),
     }
 }
@@ -310,7 +330,7 @@ mod tests {
         );
         assert_eq!(gate_first_frame(1).0, FirstFrameGate::Unchanged);
         assert_eq!(gate_first_frame(2).0, FirstFrameGate::Unchanged);
-        assert_eq!(gate_first_frame(3).0, FirstFrameGate::Suppress);
-        assert_eq!(gate_first_frame(4).0, FirstFrameGate::Emit);
+        assert_eq!(gate_first_frame(3).0, FirstFrameGate::Emit);
+        assert_eq!(gate_first_frame(4).0, FirstFrameGate::Suppress);
     }
 }

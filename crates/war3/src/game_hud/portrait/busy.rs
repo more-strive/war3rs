@@ -24,6 +24,7 @@
 //! 验收＝`tests/battle_hud_e0333d.rs`（emu §5–§6；static §2/§3/§5 行钉）。
 
 use super::{Portrait, Wrapper};
+use crate::glue::gameui::cine_state::{scene_channel, SceneChannel};
 
 // ─────────────────────────
 // VA 锚与常量（E-0333 增补（HUD-EV4）static §2／§3／§5）
@@ -381,6 +382,12 @@ pub fn dispatch_event(
 /// （无编排无壳尾段，O9）；否则偏好 0x21 惰读（空缓存 ⇒ PrefGet/PrefSet）→
 /// wrapper≠0 ⇒ 编排（ecx=`[CGameUI+0x3f4]`）＋壳尾段（恰一次）；wrapper=0 ⇒
 /// 编排不调、壳尾段照跑（O11）。
+///
+/// 模式门单源＝[`scene_channel`]（E-0246 批 v 后端模式门——`cmp eax,1; je`
+/// ／`cmp eax,3; je`→旁路臂；const join 自 `glue::gameui::cine_state` 定义
+/// 源，e0246 消费注记·批 v 范围外候选①，2026-12-19 R556 单源化落码；
+/// 等价性先由套件 gameui_cine_state_e0246v V6 对拍钉死，依赖方向
+/// game_hud→glue 既有先例·glue 侧零反向引用）。
 pub fn load_trigger(
     p: &mut Portrait,
     old_wrapper: Option<&mut Wrapper>,
@@ -392,7 +399,7 @@ pub fn load_trigger(
     env: &LoadEnv,
     out: &mut Vec<BusyOp>,
 ) {
-    if ui.mode == 1 || ui.mode == 3 {
+    if scene_channel(ui.mode as i32) == SceneChannel::Bypass {
         out.push(BusyOp::BranchLoad);
         return;
     }

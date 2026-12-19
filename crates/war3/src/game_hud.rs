@@ -595,10 +595,12 @@ impl HudRuntime {
         }
     }
 
-    /// HUD 显隐四态发射门消费（E-0328 增补四③；可写刀②——
-    /// `CinematicUiState.interface_state` `[CGameUI+0x180]` 四态到发射面
-    /// 的门控：4=shown→CinematicPanel 显、3=hidden→隐、0=引擎默认未证
-    /// 与 1/2=补间中态→不动〔完成站待核沿留〕）。唯一已证映射显隐面=
+    /// HUD 显隐四态发射门消费（E-0328 增补四③＋极性裁定 2026-12-19 R556＝
+    /// E-0246 批 u SEQ_6f356480 逐站机器读数——`CinematicUiState.
+    /// interface_state` `[CGameUI+0x180]` 四态到发射面的门控：
+    /// 3=hidden→CinematicPanel 显〔引擎隐藏支 `vt+0xd4`〕、4=shown→隐
+    /// 〔显示支 `vt+0xd0`〕、0=引擎默认未证与 1/2=补间中态→不动〔完成站
+    /// 待核沿留〕）。唯一已证映射显隐面=
     /// CinematicPanel（帧槽偏移到帧名映射未证＝其余帧面不推断——
     /// journal 面见 [`cine_gate::show_interface_ops`]）。幂等。
     pub fn apply_interface_state_gate(
