@@ -1,7 +1,9 @@
 //! E-0291 消费刀验收：flush/q2 walker/批式装配链消费端形状
-//! （RENDER-TRENDHEAD-W 消费窗，2026-12-19，台账 R223）。
+//! （RENDER-TRENDHEAD-W 消费窗，2026-12-19，台账 R223；R227 RENDER-Q2WIRE-W
+//! 扩展＝取证注记二消费：分派体真界/六臂跳表/case5 直字段直呼定谳/四体
+//! own-body 静态面＋case1/case3 门语义）。
 //!
-//! 权威面＝`docs/evidence/e0291.md` 事实①②③＋raw
+//! 权威面＝`docs/evidence/e0291.md` 事实①②③＋取证注记二（R225）＋raw
 //! `evidence/raw/out-20261119002526-e0291b-walkers-hl1x.json`
 //! normalized_result（`FUN_6f138210`/`FUN_6f13a390` 伪码逐句＝本套件向量
 //! 母本）；色算/比较器/批可合判=E-0274 既有消费面复用（`drawpass_e0274`
@@ -17,13 +19,23 @@ use war3::model::MdlxModel;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::render::drawpass::batch::{
     batch_alpha_gate, batch_draw_plan, draw_path, first_visible_trip, q2_budget, q2_dispatch,
-    q2_walk_plan, trip_color_of, BatchDrawPlan, BatchEmissionStep, DrawPath, Q2DrawCase,
-    FLUSH_CALLERS, FLUSH_RESET_COUNTERS, FN_BATCH_DISPATCH, FN_BATCH_DRAW, FN_BATCH_STATE_RESET,
-    FN_IDX_SUBMIT, FN_IMMEDIATE_DRAW, FN_Q2_CMP, FN_Q2_WALKER, FN_SEGMENT_TRIP_DRAW,
+    q2_record_layout, q2_walk_plan, trip_color_of, BatchDrawPlan, BatchEmissionStep, DrawPath,
+    Q2CaseTail, Q2DrawCase, Q2RecordLayout, FLUSH_CALLERS, FLUSH_RESET_COUNTERS, FN_BATCH_DISPATCH,
+    FN_BATCH_DRAW, FN_BATCH_STATE_RESET, FN_IDX_SUBMIT, FN_IMMEDIATE_DRAW, FN_Q2_CASE4_TAIL_PRIM,
+    FN_Q2_CMP, FN_Q2_REGISTER_BAND, FN_Q2_WALKER, FN_QSORT_IAT, FN_SEGMENT_TRIP_DRAW,
     FN_SLOT29_SUBMIT, FN_STREAM_SETUP, FN_TAIL_FLUSH, FN_TEX_CHANNEL_LOAD, FN_TRIP_COLOR,
-    MATERIAL_SLOT_OFF, MAT_TRIP_BASE_OFF, MAT_TRIP_COUNT_OFF, Q2_BUDGET_MAX, Q2_CASE5_SLOT_OFF,
-    Q2_COUNT, Q2_RECORD_BASE, Q2_RECORD_STRIDE, Q2_SAVED_BUDGET, Q2_TABLE_BASE, RO_IDX_STREAM_OFF,
-    RO_SEG_COUNT_OFF, RO_SEG_TABLE_OFF, TRIP_FRAME_OFF_FIELD, TRIP_SKIP_INT_STEP, TRIP_STRIDE,
+    MATERIAL_SLOT_OFF, MAT_TRIP_BASE_OFF, MAT_TRIP_COUNT_OFF, Q2_BUDGET_MAX, Q2_CASE0_ARM_CALL_STA,
+    Q2_CASE0_THIS_FROM_OFF, Q2_CASE1_CALL_STA, Q2_CASE1_EMIT_BASE_OFF, Q2_CASE1_EMIT_COUNT_OFF,
+    Q2_CASE1_EMIT_INDEX_OFF, Q2_CASE1_EMIT_STRIDE, Q2_CASE1_REC_FIELD_OFF,
+    Q2_CASE2_ANCHOR_STATIONS, Q2_CASE2_CALL_FAMILY, Q2_CASE2_CALL_SINGLES, Q2_CASE2_ONCE_GATE_FLAG,
+    Q2_CASE2_ONES_FLOAT_POOL, Q2_CASE2_XMMWORD_BAND, Q2_CASE3_CALL_FAMILY, Q2_CASE3_NOSEG_OFFS,
+    Q2_CASE3_RET_STAS, Q2_CASE4_CALL_STA, Q2_CASE4_OBJ_CALLTHIS_OFF, Q2_CASE4_OBJ_FNPTR_OFF,
+    Q2_CASE4_OBJ_PUSHARG_OFF, Q2_CASE5_ARG_ECX_OFF, Q2_CASE5_ARG_EDX_OFF, Q2_CASE5_ARM_CALL_STA,
+    Q2_CASE5_ARM_STA, Q2_CASE5_FN_OFF, Q2_CASE_BODIES, Q2_COUNT, Q2_DISPATCH_CMP_STA,
+    Q2_DISPATCH_OOR_TAIL_STA, Q2_JUMP_TABLE_ARMS, Q2_JUMP_TABLE_BASE, Q2_RECORD_BASE,
+    Q2_RECORD_STRIDE, Q2_REC_THIS_OFF, Q2_SAVED_BUDGET, Q2_TABLE_BASE, Q2_WALKER_CALLER_STA,
+    Q2_WALKER_EXTENT, Q2_WALKER_RET_STA, RO_IDX_STREAM_OFF, RO_SEG_COUNT_OFF, RO_SEG_TABLE_OFF,
+    TRIP_FRAME_OFF_FIELD, TRIP_SKIP_INT_STEP, TRIP_STRIDE,
 };
 use war3::render::drawpass::{
     geoset_segments, ColorEntry, Q2Record, SegEntry, COLOR_ENTRY_DEFAULT,
@@ -95,7 +107,13 @@ fn anchor_pins() {
     assert_eq!(Q2_RECORD_BASE, 0x6fbc_6bc0);
     assert_eq!(Q2_SAVED_BUDGET, 0x6fbc_6ba4);
     assert_eq!(Q2_COUNT, 0x6fbc_6bbc);
-    assert_eq!(Q2_CASE5_SLOT_OFF, 0xc);
+    assert_eq!(
+        Q2_REC_THIS_OFF, 0xc,
+        "类型 1..4 记录 +0xC=this（R225 分域）"
+    );
+    assert_eq!(Q2_CASE5_FN_OFF, 0xc, "类型 5 记录 +0xC=函数指针");
+    assert_eq!(Q2_CASE5_ARG_ECX_OFF, 0x10, "类型 5 +0x10=ecx 参");
+    assert_eq!(Q2_CASE5_ARG_EDX_OFF, 0x14, "类型 5 +0x14=edx 参");
     // 六 case 分发体锚（case5=虚调无体锚）。
     assert_eq!(
         q2_dispatch(0).and_then(Q2DrawCase::fn_anchor),
@@ -169,7 +187,7 @@ fn q2_walk_plan_order_budget_and_undispatched() {
         plan[0].case, None,
         "越界类型码=不分发（复位尾仍由调用方施加）"
     );
-    assert_eq!(plan[1].case, Some(Q2DrawCase::Case5VtableCall));
+    assert_eq!(plan[1].case, Some(Q2DrawCase::Case5FieldFnCall));
     assert_eq!(plan[2].case, Some(Q2DrawCase::Case2));
     assert_eq!(plan[3].case, Some(Q2DrawCase::Case0));
     assert_eq!(plan[4].case, Some(Q2DrawCase::Case0));
@@ -189,6 +207,176 @@ fn q2_walk_plan_order_budget_and_undispatched() {
     assert_eq!(plan.len(), 10_000, "预算截断");
     assert_eq!(plan[0].record_index, 9999, "截断集内键最小者");
     assert_eq!(q2_budget(10_001), 10_000);
+}
+
+// ─────────────────────────
+// R225 消费（取证注记二）：分派形状/四体静态面/记录分域/门语义
+// ─────────────────────────
+
+/// R225 分派体真界＋六臂跳表＋qsort IAT＋caller 站（recon 伪界勘正后机读）。
+#[test]
+fn r225_dispatch_shape_pins() {
+    assert_eq!(Q2_WALKER_EXTENT, (0x6f13_8210, 0x6f13_82cd), "真界勘正");
+    assert_eq!(
+        (Q2_WALKER_EXTENT.1 - Q2_WALKER_EXTENT.0) as usize,
+        189,
+        "真界 189B/56 条"
+    );
+    assert_eq!(Q2_WALKER_RET_STA, 0x6f13_82cc, "唯一 ret=真尾判据");
+    assert!(Q2_WALKER_RET_STA < Q2_WALKER_EXTENT.1);
+    assert_eq!(Q2_DISPATCH_CMP_STA, 0x6f13_826d, "cmp ecx,5 越界门站");
+    assert_eq!(
+        Q2_DISPATCH_OOR_TAIL_STA, 0x6f13_82bb,
+        "ja 靶=越界共享尾（xor ecx,ecx＋call 复位）"
+    );
+    assert_eq!(Q2_JUMP_TABLE_BASE, 0x6f13_82d0, "jmp [ecx*4+基]");
+    assert_eq!(Q2_JUMP_TABLE_ARMS.len(), 6, "六臂");
+    for &arm in &Q2_JUMP_TABLE_ARMS {
+        assert!(
+            arm >= Q2_WALKER_EXTENT.0 && arm < Q2_WALKER_EXTENT.1,
+            "六臂全落体内区间（数据带=真界外·R225 勘正）"
+        );
+    }
+    assert_eq!(FN_QSORT_IAT, 0x6f94_e42c, "qsort IAT 槽（hint 0x0704）");
+    assert_eq!(
+        Q2_WALKER_CALLER_STA, 0x6f13_980f,
+        "分派体唯一 caller∈FUN_6f139800 flush 链"
+    );
+}
+
+/// R225 case0..4 五体静态面（extent/条数/尾形态/caller 站表＋臂 call 站
+/// 包含性交叉核）。
+#[test]
+fn r225_case_bodies_static_face() {
+    assert_eq!(Q2_CASE_BODIES.len(), 5, "case0..4；case5 无体=臂四站直呼");
+    let expect_size = [89usize, 63, 469, 316, 40];
+    let expect_insns = [34usize, 26, 109, 100, 18];
+    for (i, body) in Q2_CASE_BODIES.iter().enumerate() {
+        let case = q2_dispatch(i as u32).and_then(Q2DrawCase::fn_anchor);
+        assert_eq!(Some(body.entry), case, "case{i} 静态面入口=分发体锚");
+        assert_eq!(body.extent.0, body.entry);
+        assert_eq!(
+            (body.extent.1 - body.extent.0) as usize,
+            expect_size[i],
+            "case{i} 体内字节数（量纲=体内字节）"
+        );
+        assert_eq!(body.insns, expect_insns[i], "case{i} 指令条数");
+        assert!(
+            body.callers.windows(2).all(|w| w[0] < w[1]),
+            "case{i} caller 站升序（IDX8 机读序）"
+        );
+        // 臂 call 站（首 caller）∈对应臂区间（跳表相邻臂界）。
+        let arm = Q2_JUMP_TABLE_ARMS[i];
+        let arm_end = if i + 1 < 6 {
+            Q2_JUMP_TABLE_ARMS[i + 1]
+        } else {
+            Q2_WALKER_EXTENT.1
+        };
+        assert!(
+            body.callers[0] >= arm && body.callers[0] < arm_end,
+            "case{i} 臂 call 站∈[臂{arm:#x}, 次臂)"
+        );
+    }
+    // 尾形态：case0..3 体内 ret；case4 尾跳出体（0x6f04f1a0 释放原语）。
+    for body in &Q2_CASE_BODIES[..4] {
+        assert_eq!(body.tail, Q2CaseTail::Ret);
+    }
+    assert_eq!(Q2_CASE_BODIES[4].tail, Q2CaseTail::JmpTail);
+    assert_eq!(FN_Q2_CASE4_TAIL_PRIM, 0x6f04_f1a0);
+    // caller 站表逐体对合（IDX8 机读——首站=分派臂内站、次站=登记带体内站）。
+    let expect_callers: [&[u32]; 5] = [
+        &[0x6f13_8281, 0x6f13_9664],
+        &[0x6f13_828b, 0x6f13_9692],
+        &[0x6f13_8295, 0x6f13_96b2, 0x6f74_69f2],
+        &[0x6f13_829f, 0x6f13_96d2],
+        &[0x6f13_82a9, 0x6f13_96f9],
+    ];
+    for (body, expect) in Q2_CASE_BODIES.iter().zip(expect_callers) {
+        assert_eq!(body.callers, expect, "{} caller 站表", body.entry);
+    }
+    assert_eq!(FN_Q2_REGISTER_BAND, 0x6f13_9620, "登记带体（次站宿主）");
+}
+
+/// R225 记录布局分域：类型 1..4=this、类型 5=函数指针三域；类型 0 与越界
+/// 码不在分域面。
+#[test]
+fn r225_record_layout_domain() {
+    for kind in 1..=4 {
+        assert_eq!(
+            q2_record_layout(kind),
+            Some(Q2RecordLayout::ThisAtC),
+            "类型 {kind}：+0xC=this"
+        );
+    }
+    assert_eq!(
+        q2_record_layout(5),
+        Some(Q2RecordLayout::FieldFnCall),
+        "类型 5：+0xC fn/+0x10 ecx/+0x14 edx（寄存器传参无栈参）"
+    );
+    assert_eq!(
+        q2_record_layout(0),
+        None,
+        "case0=E-0274 域不在 R225 分域面（臂前奏读形=对合候选）"
+    );
+    assert_eq!(q2_record_layout(6), None, "越界码不分发");
+    assert_eq!(q2_record_layout(u32::MAX), None);
+}
+
+/// R225 case5 U2 定谳承载：臂四站 FFD0 直呼形——旧「vt 虚调」读形已废
+/// （读法精化：间接深度 2 级内存 deref＝非虚表槽形）。
+#[test]
+fn r225_case5_field_fn_call_shape() {
+    assert_eq!(Q2_CASE5_ARM_STA, 0x6f13_82b0, "跳表臂 5=直呼臂");
+    assert_eq!(Q2_JUMP_TABLE_ARMS[5], Q2_CASE5_ARM_STA);
+    assert_eq!(Q2_CASE5_ARM_CALL_STA, 0x6f13_82b9, "call eax（FFD0）");
+    assert_eq!(
+        q2_dispatch(5),
+        Some(Q2DrawCase::Case5FieldFnCall),
+        "case5=记录+0xC 直字段函数指针直呼"
+    );
+    assert_eq!(
+        Q2DrawCase::Case5FieldFnCall.fn_anchor(),
+        None,
+        "直呼形无体锚（靶=记录字段值）"
+    );
+}
+
+/// R225 各 case 门语义与站集钉值（SEQ 机读）。
+#[test]
+fn r225_case_semantics_pins() {
+    // case0 臂前奏读形（对合候选·归属 E-0274 域）。
+    assert_eq!(Q2_CASE0_ARM_CALL_STA, 0x6f13_8281);
+    assert_eq!(Q2_CASE0_THIS_FROM_OFF, 0x14, "this=[对象+0x14]·edx=对象");
+    // case1 发射器遍历门（计数→索引带→基×0x28→奇偶门 float!=0→+0x24→call）。
+    assert_eq!(Q2_CASE1_EMIT_COUNT_OFF, 0x50);
+    assert_eq!(Q2_CASE1_EMIT_INDEX_OFF, 0x48);
+    assert_eq!(Q2_CASE1_EMIT_BASE_OFF, 0x38);
+    assert_eq!(Q2_CASE1_EMIT_STRIDE, 0x28);
+    assert_eq!(Q2_CASE1_REC_FIELD_OFF, 0x24);
+    assert_eq!(Q2_CASE1_CALL_STA, 0x6f19_8c2e);
+    assert_eq!(FN_Q2_REGISTER_BAND, 0x6f13_9620);
+    // case2 装配/前态面（1.0f 常量池九站/一次门旗/xmmword 带/两站/14 calls）。
+    assert_eq!(Q2_CASE2_ONES_FLOAT_POOL, 0x6f95_ac20, ".rdata 1.0f 机读");
+    assert_eq!(Q2_CASE2_ONCE_GATE_FLAG, 0x6fbe_3fe8);
+    assert_eq!(
+        Q2_CASE2_XMMWORD_BAND,
+        [0x6fbe_3fb8, 0x6fbe_3fc8, 0x6fbe_3fd8]
+    );
+    assert_eq!(
+        Q2_CASE2_ANCHOR_STATIONS,
+        [(0x6f19_e0eb, 0x6f1a_a2b0), (0x6f19_e191, 0x6f19_ebf0)]
+    );
+    assert_eq!(Q2_CASE2_CALL_FAMILY.len(), 9, "设备状态族九站");
+    assert_eq!(Q2_CASE2_CALL_SINGLES.len(), 3);
+    // case3 无段早退门＋双 ret 站＋14 站。
+    assert_eq!(Q2_CASE3_NOSEG_OFFS, (0x10, 0x14), "[+0x14]==[+0x10]→返 0");
+    assert_eq!(Q2_CASE3_RET_STAS, [0x6f19_bd55, 0x6f19_bd5b]);
+    assert_eq!(Q2_CASE3_CALL_FAMILY.len(), 14);
+    // case4 字段直呼族（case5 同族形：+0x1c this/+0x18 栈参/+0xc 函数指针）。
+    assert_eq!(Q2_CASE4_CALL_STA, 0x6f13_a0ba);
+    assert_eq!(Q2_CASE4_OBJ_CALLTHIS_OFF, 0x1c);
+    assert_eq!(Q2_CASE4_OBJ_PUSHARG_OFF, 0x18);
+    assert_eq!(Q2_CASE4_OBJ_FNPTR_OFF, 0xc);
 }
 
 /// 事实③ 跳过环：首可见趟序；全不可见=None；越界偏移=断言。

@@ -327,6 +327,10 @@ pub fn batch_mergeable(visible_passes: &[PassFace]) -> bool {
 
 /// q2 简路记录（事实④ FUN_6f137af0：0x18 步 {+0 型,+4=[obj+0x120] 键,
 /// +8=视距²,+0xc=对象}）。
+///
+/// R225 分域精化：+0xC 域**按类型码分域**——类型 1..4＝this、类型 5＝
+/// 函数指针（+0x10/+0x14=ecx/edx 参，寄存器传参无栈参；0x18 步内后两
+/// dword）；类型 0 不在 R225 分域面。见 `batch::q2_record_layout`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Q2Record {
     pub kind: u32,

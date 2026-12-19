@@ -6,8 +6,9 @@
 //! ① 定位：批式绘制路径 `FUN_6f13a390`（批可合分派 `FUN_6f13a140` 的批支，
 //!    立即式 `FUN_6f13a180`〔E-0274 事实① asm 消费〕为对偶支）、q2 距离带
 //!    walker `FUN_6f138210` 与 flush 薄编排 `FUN_6f139800` 的已证行为转录。
-//! ② 证据锚：`docs/evidence/e0291.md` 事实①②③；raw
-//!    `evidence/raw/out-20261119002526-e0291b-walkers-hl1x.json`
+//! ② 证据锚：`docs/evidence/e0291.md` 事实①②③＋取证注记二（R225＝未决2
+//!    闭合：四体 own-body 全 SEQ＋case5 直字段直呼定谳＋分派体真界勘正）；
+//!    raw `evidence/raw/out-20261119002526-e0291b-walkers-hl1x.json`
 //!    normalized_result（`FUN_6f138210` 1014B/`FUN_6f13a390` 1169B 伪码逐句
 //!    ＝本模块向量母本）；色算复用 [`super::pass_color`]（E-0274 事实③）；
 //!    比较器复用 [`super::q2_compare`]（FUN_6f1378d0）；批可合判复用
@@ -24,11 +25,14 @@
 //!    （首可见趟记录指针）→段环 {索引游标提交 `FUN_6f0e3550`→游标
 //!    `+= count×2` 字节→逐段画全部可见趟 `FUN_6f13a830`→槽 29
 //!    `FUN_6f0e3640`}→尾冲刷 `FUN_6f0e3670`。
-//! ④ 显式未决：U1 q2 类型码 1..4 四体（`FUN_6f198c00/6f19dff0/6f19bc20/
-//!    6f13a0b0`）own-body 不在档——本模块按 e0291 事实② 站址承载分发面，
-//!    体级行为不落码（e0291 未决2）；U2 kind5 虚调精确间接深度（raw 伪码
-//!    `(call)(rec[3])` 渲染与档读形「记录自身 vt+0xc 虚调」的间接层数未钉
-//!    ——asm 不在档，零新 job 不复核，产品面按档读形承载）；U3 引擎
+//! ④ 显式未决：U1 q2 类型码 1..4 四体 own-body——**R225 已闭（e0291 取证
+//!    注记二·全 SEQ 逐句机读）并于 2026-12-19 RENDER-Q2WIRE-W 消费**为静
+//!    态面＋门语义（[`Q2_CASE_BODIES`]／case1 遍历域／case3 无段门；体级
+//!    设备调用仍按 U5 计划步承载）；U2 kind5 间接深度——**R225 定谳＝记录
+//!    +0xC 直字段函数指针直呼（间接深度 2 级内存 deref＝非虚表槽形）**，
+//!    本刀已改承载（[`Q2DrawCase::Case5FieldFnCall`]；raw 伪码
+//!    `(call)(rec[3])` 与档读形「vt+0xc 虚调」为被勘正读形，历史节原文
+//!    不回改）；U3 引擎
 //!    qsort 等键序未钉（不稳定排序）——产品稳定排序为确定性选择，非证据
 //!    钉值；U4 段表条目 mode 域在本环不读（仅 count——mode 消费点=设备域
 //!    槽 27 族既档）；U5 设备三提交以发射计划步承载，不做 GL 调用模拟。
@@ -38,6 +42,15 @@
 //! `[材质+0x10]+首可见趟×0x2c`（首可见趟记录指针）**——伪码 `iVar5` 在
 //! 这两站之后才被重赋值为索引流基 `[渲染对象+0xe0]`（段环用）；同参传给
 //! `FUN_6f138ee0`（与 E-0274 事实⑤「FUN_6f138ee0(趟记录)」一致）。
+//!
+//! **R225 读法精化（历史节原文不回改）**：e0291 事实② 档文「case5＝记录
+//! 自身 vt+0xc 虚调」经臂四站机读勘正为**记录 +0xC 直字段函数指针直呼**
+//! （`mov edx,[eax+0x14]／mov ecx,[eax+0x10]／mov eax,[eax+0xc]／call eax`
+//! ＝间接深度 2 级内存 deref：表槽→记录、记录+0xC→函数指针；无 vt 载入
+//! 二级 deref；e0265 档文「5=函数指针直呼」对合）。**量纲勘正（R225）**：
+//! e0282「6f19dff0 2437B/6f198c00 382B」＝raw batch_decompile 伪码字符数
+//! （R224「1014B/1169B」同约定）；[`Q2_CASE_BODIES`] 的字节数＝体内字节
+//! ——两量纲零冲突。
 
 use super::{batch_mergeable, pass_color, q2_compare, ColorEntry, PassFace, Q2Record, SegEntry};
 
@@ -87,35 +100,47 @@ pub const Q2_SAVED_BUDGET: u32 = 0x6fbc_6ba4;
 /// q2 计数域（伪码 `DAT_6fbc6bbc`＝预算源）。
 pub const Q2_COUNT: u32 = 0x6fbc_6bbc;
 
-/// case0 分发体（E-0274 case0 已证——e0291 事实②；体级=E-0265 骨架）。
+/// case0 分发体（E-0274 case0 已证——e0291 事实②；own-body＝E-0274 域，
+/// R225 对合级复钉 89B/34 ret_cc7·见 [`Q2_CASE_BODIES`]）。
 pub const FN_Q2_CASE0: u32 = 0x6f13_a0e0;
-/// case1 分发体（own-body 不在档＝U1）。
+/// case1 分发体＝发射器遍历门体（R225 own-body 63B/26 ret_cc1）。
 pub const FN_Q2_CASE1: u32 = 0x6f19_8c00;
-/// case2 分发体（own-body 不在档＝U1）。
+/// case2 分发体＝实例装配/前态准备体（R225 own-body 469B/109 ret_cc11；
+/// 设备状态族 14 calls＋1.0f 常量池九站——[`Q2_CASE2_*`] 常量组）。
 pub const FN_Q2_CASE2: u32 = 0x6f19_dff0;
-/// case3 分发体（own-body 不在档＝U1）。
+/// case3 分发体＝可见性缓存/粒子带提交体（R225 own-body 316B/100 ret_cc4；
+/// 双 ret 臂＝无段返 0——[`Q2_CASE3_NOSEG_OFFS`]）。
 pub const FN_Q2_CASE3: u32 = 0x6f19_bc20;
-/// case4 分发体（own-body 不在档＝U1）。
+/// case4 分发体＝包装臂体（R225 own-body 40B/18 jmp_tail_cc8；对象字段
+/// 指针直呼＋尾跳＝case5 同族形）。
 pub const FN_Q2_CASE4: u32 = 0x6f13_a0b0;
-/// case5 虚调槽偏移（档读形「记录自身 vt+0xc 虚调」＝槽 3；间接深度=U2）。
-pub const Q2_CASE5_SLOT_OFF: u32 = 0xc;
+/// 类型 1..4 记录 +0xC＝this（R225 分域机读——同偏移异布局按类型码分域；
+/// 业务名沿留 R225 沿留②）。
+pub const Q2_REC_THIS_OFF: u32 = 0xc;
+/// 类型 5 记录 +0xC＝函数指针（直字段两级 deref 末级——U2 定谳）。
+pub const Q2_CASE5_FN_OFF: u32 = 0xc;
+/// 类型 5 记录 +0x10＝ecx 参（寄存器传参无栈参）。
+pub const Q2_CASE5_ARG_ECX_OFF: u32 = 0x10;
+/// 类型 5 记录 +0x14＝edx 参。
+pub const Q2_CASE5_ARG_EDX_OFF: u32 = 0x14;
 
 /// q2 记录类型码→分发族（事实②六 case；>5 不在 switch＝不分发返回 None）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Q2DrawCase {
-    /// case0 → `FUN_6f13a0e0`（E-0274 case0 已证）。
+    /// case0 → `FUN_6f13a0e0`（E-0274 case0 已证；R225 对合级复钉）。
     Case0,
-    /// case1 → `FUN_6f198c00`（体级=U1）。
+    /// case1 → `FUN_6f198c00`＝发射器遍历门体（R225 own-body）。
     Case1,
-    /// case2 → `FUN_6f19dff0`（体级=U1）。
+    /// case2 → `FUN_6f19dff0`＝实例装配/前态准备体（R225 own-body）。
     Case2,
-    /// case3 → `FUN_6f19bc20`（体级=U1）。
+    /// case3 → `FUN_6f19bc20`＝可见性缓存/粒子带提交体（R225 own-body）。
     Case3,
-    /// case4 → `FUN_6f13a0b0`（体级=U1）。
+    /// case4 → `FUN_6f13a0b0`＝包装臂体（R225 own-body）。
     Case4,
-    /// case5 → 记录对象虚调（档读形 vt 槽 +0xc＝[`Q2_CASE5_SLOT_OFF`]；
-    /// 间接深度=U2）。
-    Case5VtableCall,
+    /// case5 → **记录 +0xC 直字段函数指针直呼**（R225 U2 定谳＝间接深度
+    /// 2 级内存 deref·非虚表槽形——记录布局 [`Q2_CASE5_FN_OFF`] 族；
+    /// 档读形「vt+0xc 虚调」为被勘正读形）。
+    Case5FieldFnCall,
 }
 
 impl Q2DrawCase {
@@ -127,7 +152,7 @@ impl Q2DrawCase {
             Q2DrawCase::Case2 => Some(FN_Q2_CASE2),
             Q2DrawCase::Case3 => Some(FN_Q2_CASE3),
             Q2DrawCase::Case4 => Some(FN_Q2_CASE4),
-            Q2DrawCase::Case5VtableCall => None,
+            Q2DrawCase::Case5FieldFnCall => None,
         }
     }
 }
@@ -140,7 +165,7 @@ pub fn q2_dispatch(kind: u32) -> Option<Q2DrawCase> {
         2 => Some(Q2DrawCase::Case2),
         3 => Some(Q2DrawCase::Case3),
         4 => Some(Q2DrawCase::Case4),
-        5 => Some(Q2DrawCase::Case5VtableCall),
+        5 => Some(Q2DrawCase::Case5FieldFnCall),
         _ => None,
     }
 }
@@ -177,6 +202,220 @@ pub fn q2_walk_plan(records: &[Q2Record]) -> Vec<Q2WalkStep> {
         })
         .collect()
 }
+
+// ─────────────────────────
+// R225 消费：分派体真界/六臂跳表/case5 直呼定谳/四体静态面（取证注记二）
+// ─────────────────────────
+
+/// q2 分派体真界（R225 勘正：`[0x6f138210,0x6f1382cd)`＝189B/56 条·唯一
+/// ret @0x6f1382cc·jcc_max=0x6f1382cb<ret＝真尾机械判据；recon hit_cc@217B
+/// ＝吞跳表伪界〔lesson 144 吞表过尾形〕勘正）。
+pub const Q2_WALKER_EXTENT: (u32, u32) = (0x6f13_8210, 0x6f13_82cd);
+/// 分派体唯一 ret 站（真尾机械判据锚）。
+pub const Q2_WALKER_RET_STA: u32 = 0x6f13_82cc;
+/// 类型码越界门站（`cmp ecx,5`@0x6f13826d→ja 共享尾——越界码不分发）。
+pub const Q2_DISPATCH_CMP_STA: u32 = 0x6f13_826d;
+/// 越界共享尾站（ja 靶：`xor ecx,ecx`＋call 批态复位＝「switch 外恒调」
+/// 对合）。
+pub const Q2_DISPATCH_OOR_TAIL_STA: u32 = 0x6f13_82bb;
+/// 六臂跳表基（`jmp dword ptr [ecx*4+0x6f1382d0]`；表带 24B＝真界外数据带
+/// ——表后 8×cc＋次函序言 @0x6f1382f0）。
+pub const Q2_JUMP_TABLE_BASE: u32 = 0x6f13_82d0;
+/// 六臂站址（表带 24B `[0x6f1382d0,0x6f1382e8)` 机读序·全落体内区间；
+/// case0..4 臂内各一 E8 站、case5 臂＝四站 FFD0 直呼）。
+pub const Q2_JUMP_TABLE_ARMS: [u32; 6] = [
+    0x6f13_8279,
+    0x6f13_8288,
+    0x6f13_8292,
+    0x6f13_829c,
+    0x6f13_82a6,
+    0x6f13_82b0,
+];
+/// qsort IAT 槽（R225 名定谳＝Hint/Name hint 0x0704 name=qsort；四栈参
+/// {表基 [`Q2_TABLE_BASE`], 4B 元素, 比较器 [`FN_Q2_CMP`], n}）。
+pub const FN_QSORT_IAT: u32 = 0x6f94_e42c;
+/// 分派体唯一 caller 站（∈`FUN_6f139800`＝事实① flush 链；census E8 恰 1）。
+pub const Q2_WALKER_CALLER_STA: u32 = 0x6f13_980f;
+
+/// q2 登记带体（FUN_6f139620）：case1 逐合格记录调用体；兼四 case 二级
+/// caller 站宿主（0x6f139664/692/b2/d2/f9∈体——容纳性沿 e0282 全尸既档；
+/// e0282 附加列表 {+0xdc→case1,+0xe8→case2,+0xf4→case3,可见清单→case4}
+/// 对合）。
+pub const FN_Q2_REGISTER_BAND: u32 = 0x6f13_9620;
+
+/// 分发体尾形态（R225 机读）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Q2CaseTail {
+    /// 体内 ret 收尾（case0..3）。
+    Ret,
+    /// 尾跳出体（case4：尾跳 0x6f04f1a0 释放原语＝R223/R221 既档·引用即闭）。
+    JmpTail,
+}
+
+/// q2 分发体 own-body 静态面（R225 全 SEQ 机读；caller 站表＝IDX8——首站
+/// ＝分派臂内站、次站＝登记带体 [`FN_Q2_REGISTER_BAND`] 内站〔case2 多第
+/// 三站 0x6f7469f2 外域站·业务名沿留〕）。体级设备调用承载仍按 U5。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Q2CaseBody {
+    /// 体入口（=分发体锚）。
+    pub entry: u32,
+    /// 真界 `[entry, end)`（R225 真尾机械判据勘正后）。
+    pub extent: (u32, u32),
+    /// 指令条数。
+    pub insns: usize,
+    /// 尾形态。
+    pub tail: Q2CaseTail,
+    /// caller 站表（IDX8 机读序·升序）。
+    pub callers: &'static [u32],
+}
+
+/// case0..4 五体静态面（case5 无体＝臂四站直呼，见 [`Q2_CASE5_ARM_STA`]；
+/// 字节数量纲＝体内字节，非伪码字符数——模块头量纲勘正）。
+pub const Q2_CASE_BODIES: [Q2CaseBody; 5] = [
+    Q2CaseBody {
+        entry: FN_Q2_CASE0,
+        extent: (0x6f13_a0e0, 0x6f13_a139),
+        insns: 34,
+        tail: Q2CaseTail::Ret,
+        callers: &[0x6f13_8281, 0x6f13_9664],
+    },
+    Q2CaseBody {
+        entry: FN_Q2_CASE1,
+        extent: (0x6f19_8c00, 0x6f19_8c3f),
+        insns: 26,
+        tail: Q2CaseTail::Ret,
+        callers: &[0x6f13_828b, 0x6f13_9692],
+    },
+    Q2CaseBody {
+        entry: FN_Q2_CASE2,
+        extent: (0x6f19_dff0, 0x6f19_e1c5),
+        insns: 109,
+        tail: Q2CaseTail::Ret,
+        callers: &[0x6f13_8295, 0x6f13_96b2, 0x6f74_69f2],
+    },
+    Q2CaseBody {
+        entry: FN_Q2_CASE3,
+        extent: (0x6f19_bc20, 0x6f19_bd5c),
+        insns: 100,
+        tail: Q2CaseTail::Ret,
+        callers: &[0x6f13_829f, 0x6f13_96d2],
+    },
+    Q2CaseBody {
+        entry: FN_Q2_CASE4,
+        extent: (0x6f13_a0b0, 0x6f13_a0d8),
+        insns: 18,
+        tail: Q2CaseTail::JmpTail,
+        callers: &[0x6f13_82a9, 0x6f13_96f9],
+    },
+];
+
+/// case0 臂内 call 站（分派臂 0；caller 站总表首站）。
+pub const Q2_CASE0_ARM_CALL_STA: u32 = 0x6f13_8281;
+/// case0 臂前奏读形偏移（R225 机读·**E-0274 消费形对合候选·归属其域**）：
+/// `mov ecx,[eax+0xc]→mov edx,ecx→mov ecx,[ecx+0x14]→call`＝this=[对象+0x14]
+/// ·edx=对象（对象=记录+0xC）。
+pub const Q2_CASE0_THIS_FROM_OFF: u32 = 0x14;
+
+/// case5 臂站（跳表臂 5＝四站 FFD0 直呼形：`mov edx,[eax+0x14]／mov ecx,
+/// [eax+0x10]／mov eax,[eax+0xc]／call eax`——U2 定谳载体）。
+pub const Q2_CASE5_ARM_STA: u32 = 0x6f13_82b0;
+/// case5 臂内 `call eax` 站（0x6f1382b9）。
+pub const Q2_CASE5_ARM_CALL_STA: u32 = 0x6f13_82b9;
+
+/// 记录布局分域（R225 机读形——同偏移异布局按类型码分域）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Q2RecordLayout {
+    /// 类型 1..4：记录 +0xC＝this（[`Q2_REC_THIS_OFF`]）。
+    ThisAtC,
+    /// 类型 5：记录 {+0xC 函数指针, +0x10 ecx 参, +0x14 edx 参}
+    /// （[`Q2_CASE5_FN_OFF`] 族·寄存器传参无栈参）。
+    FieldFnCall,
+}
+
+/// 类型码→记录布局（见 [`Q2RecordLayout`]）：类型 0 与越界码不在 R225 面
+/// （case0=E-0274 域·臂前奏读形对合候选）→None。
+pub fn q2_record_layout(kind: u32) -> Option<Q2RecordLayout> {
+    match kind {
+        1..=4 => Some(Q2RecordLayout::ThisAtC),
+        5 => Some(Q2RecordLayout::FieldFnCall),
+        _ => None,
+    }
+}
+
+/// case1 发射器遍历域（R225 SEQ 机读：this 对象上 [this+0x50] 计数门→
+/// [this+0x48] 索引带→[this+0x38] 基×0x28 步→ucomiss+lahf+test ah,0x44
+/// 奇偶门=float!=0→记录+0x24→逐合格记录 call [`FN_Q2_REGISTER_BAND`]）。
+pub const Q2_CASE1_EMIT_COUNT_OFF: u32 = 0x50;
+/// case1 发射器索引带域。
+pub const Q2_CASE1_EMIT_INDEX_OFF: u32 = 0x48;
+/// case1 发射器基域。
+pub const Q2_CASE1_EMIT_BASE_OFF: u32 = 0x38;
+/// case1 发射器记录步长。
+pub const Q2_CASE1_EMIT_STRIDE: usize = 0x28;
+/// case1 记录内载入域（合格记录 +0x24）。
+pub const Q2_CASE1_REC_FIELD_OFF: u32 = 0x24;
+/// case1 唯一 call 站（0x6f198c2e→[`FN_Q2_REGISTER_BAND`]）。
+pub const Q2_CASE1_CALL_STA: u32 = 0x6f19_8c2e;
+
+/// case2 1.0f 常量池锚（.rdata dword 0x3f800000 机读；体九站消费形）。
+pub const Q2_CASE2_ONES_FLOAT_POOL: u32 = 0x6f95_ac20;
+/// case2 一次门旗域（[0x6fbe3fe8]×2 站）。
+pub const Q2_CASE2_ONCE_GATE_FLAG: u32 = 0x6fbe_3fe8;
+/// case2 xmmword 全局带三域（12 浮点写入面）。
+pub const Q2_CASE2_XMMWORD_BAND: [u32; 3] = [0x6fbe_3fb8, 0x6fbe_3fc8, 0x6fbe_3fd8];
+/// case2 装配/前态两站 {站址→靶}（0x6f1aa2b0@0x6f19e0eb／0x6f19ebf0@
+/// 0x6f19e191；业务名沿留）。
+pub const Q2_CASE2_ANCHOR_STATIONS: [(u32, u32); 2] =
+    [(0x6f19_e0eb, 0x6f1a_a2b0), (0x6f19_e191, 0x6f19_ebf0)];
+/// case2 设备状态族九站（e0235 设备族 join；记载组序·非逐站时序钉）。
+pub const Q2_CASE2_CALL_FAMILY: [u32; 9] = [
+    0x6f0e_3ad0,
+    0x6f0e_3a00,
+    0x6f0e_39e0,
+    0x6f0e_39e0,
+    0x6f0e_3970,
+    0x6f0e_3970,
+    0x6f0e_38e0,
+    0x6f0e_38d0,
+    0x6f0e_34b0,
+];
+/// case2 记载孤站三靶（0x6f0a3d80＝一次门；余两靶业务名沿留）。
+pub const Q2_CASE2_CALL_SINGLES: [u32; 3] = [0x6f0a_3d80, 0x6f0e_3580, 0x6f0e_3660];
+
+/// case3 无段早退门域（[this+0x10]==[this+0x14]→早退臂 xor eax,eax 返 0
+/// ＝零提交；主臂 mov eax,1 返 1。业务名沿留 R225 沿留②）。
+pub const Q2_CASE3_NOSEG_OFFS: (u32, u32) = (0x10, 0x14);
+/// case3 双 ret 站 {主臂, 早退臂}（0x6f19bd55／0x6f19bd5b）。
+pub const Q2_CASE3_RET_STAS: [u32; 2] = [0x6f19_bd55, 0x6f19_bd5b];
+/// case3 十四站靶集（E-0268 槽 27/28/29 族既档引用面；记载组序·×2/×3
+/// 原位展开·非逐站时序钉）。
+pub const Q2_CASE3_CALL_FAMILY: [u32; 14] = [
+    0x6f0e_38e0,
+    0x6f0e_38d0,
+    0x6f0e_35b0,
+    0x6f0e_3550,
+    0x6f0e_3540,
+    0x6f0e_3640,
+    0x6f0e_36d0,
+    0x6f0e_36d0,
+    0x6f0e_3710,
+    0x6f0e_3710,
+    0x6f0e_3710,
+    0x6f0e_34b0,
+    0x6f0e_36c0,
+    0x6f0e_3670,
+];
+
+/// case4 首段直呼站（0x6f13a0ba→0x6f04f200）。
+pub const Q2_CASE4_CALL_STA: u32 = 0x6f13_a0ba;
+/// case4 对象域：首呼 this 载入域（`[ebx+0x1c]→call 0x6f04f200`）。
+pub const Q2_CASE4_OBJ_CALLTHIS_OFF: u32 = 0x1c;
+/// case4 对象域：栈参载入域（`push [ebx+0x18]`）。
+pub const Q2_CASE4_OBJ_PUSHARG_OFF: u32 = 0x18;
+/// case4 对象域：字段函数指针域（esi=[ebx+0xc]＝case5 同族直呼形）。
+pub const Q2_CASE4_OBJ_FNPTR_OFF: u32 = 0xc;
+/// case4 尾跳原语（0x6f04f1a0＝R223/R221 既档·引用即闭）。
+pub const FN_Q2_CASE4_TAIL_PRIM: u32 = 0x6f04_f1a0;
 
 // ─────────────────────────
 // 事实③ 批式装配链（FUN_6f13a390）
@@ -366,14 +605,14 @@ mod tests {
     #[test]
     fn q2_dispatch_six_cases() {
         assert_eq!(q2_dispatch(0), Some(Q2DrawCase::Case0));
-        assert_eq!(q2_dispatch(5), Some(Q2DrawCase::Case5VtableCall));
+        assert_eq!(q2_dispatch(5), Some(Q2DrawCase::Case5FieldFnCall));
         assert_eq!(q2_dispatch(6), None);
         assert_eq!(q2_dispatch(u32::MAX), None);
         assert_eq!(Q2DrawCase::Case0.fn_anchor(), Some(FN_Q2_CASE0));
         assert_eq!(
-            Q2DrawCase::Case5VtableCall.fn_anchor(),
+            Q2DrawCase::Case5FieldFnCall.fn_anchor(),
             None,
-            "case5=虚调无体锚（U2）"
+            "case5=直呼无体锚（R225 U2 定谳·靶=记录字段值）"
         );
     }
 
