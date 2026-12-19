@@ -28,3 +28,9 @@
   11. recon 两笔＝RTTI CHD 指针取 TD+16（实为 COL+16）／前邻体 cc 回扫撞指令内 0xCC 立即数（lesson 131 复发形→`55 8b ec` 候选＋线性包含＋界恒等）。
 - **账目**：docs/evidence/e0273.md（增补·MENU-MAPLIST10-EV 节·BLOBFILE 自 HEAD blob 纯 LF 尾追加·显式 --base）＋.zcode/plans/menu-parity-ledger.md（R512 节·R513 节先落则前插）＋docs/tracks/tr-glue.md（前沿 R512 置顶·动态锚 R511 行 1:1 前插）＋docs/EVIDENCE.md（E-0273 行增补列尾加 token＋早段瘦身迁详情档·≤160·单段≤50·混合行尾行级字节替换·CR 守恒·游离断言）＋evidence/parsers/probe_menu_maplist10_ev.py＋evidence/summaries/menu-maplist10-ev.txt 两新件（PATH=blobfile 等号形）＋本任务记录（工作树形）。crates/ 零触碰；盘面他窗在途件（sdbhost20 两 M·render q2teardown 写码四件·campload 探针）零触碰零卷入；工作件留 .local/menu-maplist8-ev-r512/（zb.py/recon1–6/libsearch/build_probe10/template×3/patch×2/日志）不入仓。
 - **沿留移交（R513 起·按需域窗）**：①slot9 钩调用契约②观察者 slot3=0x6f3a0660 事件分发 own-body③vt[27](0)／[0x6fbe4238]+0x34 语义（运行期）④0x6f0bba40 91 条全 SEQ（按钮域窗）⑤0x6fbb80c4／0x4009xxxx（承原样）。**R511 沿留①②就此闭合**·落库即收班不自任接续〔落库即补位制〕。
+
+## 提交后复核节（2026-12-20 收班补录·纯文档）
+
+- **提交**＝5d7588523ba59c2aec767f7ffcb0d139bb166f1f（window_stage commit·显式 --base f7f97b9cb〔班中 HEAD 两度前移：e54f6090d battle R577 推平→f7f97b9cb render R242 落库·均零共享档交集·blob 自落位前一刻 HEAD 重造〕·7 件 1336 insertions/1 deletion·git show --stat 核清单全符）＝增量核验＝e0273 前缀恒等＋9813B／台账前缀恒等＋9817B（尾节 R509–R512）／tr-glue 仅第 10 行插入 1 行（未触区恒等·顶行序 R512→R511→R510→R509）／EVIDENCE 仅 E-0273 行一字段替换（CR 397 守恒·增补格 132 字·段长 11/31/28/24/34）／探针·摘要 blob sha 与盘面一致＝push attempt 1（代理）rc=128 TLS eof 已知瞬态·attempt 2（直连）成功＝ls-remote 复核 origin/main==5d7588523ba5==本地 HEAD。
+- **evidence_index_format 实跑读数**＝cargo test --workspace --test evidence_index_format EXIT=0·**6 passed 0 failed 0 ignored**（表结构连续无空行/开发增补整格上限/行序 id 升序且唯一/标题56状态枚举日期规范/开发增补单段上限/链接格式与详情档在档 全 ok·暖启动零 Compiling·日志 .local/menu-maplist8-ev-r512/eif_test.log·工具链真身目录前置 PATH 1.100.0）＝**全量未跑（多窗口令）**。
+- **收尾复核**＝git status --porcelain 现读＝本窗件零残留；盘面余件全他窗在途（sdbhost20 两 M·campload 探针/摘要两 ??）零触碰零卷入。工作件留 .local/menu-maplist8-ev-r512/ 不入仓。
