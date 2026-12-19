@@ -54,3 +54,9 @@
 - **验证结果**：探针 evidence/parsers/probe_menu_maplist9_ev.py **35/35 SELF-CHECK ALL PASS**＝--write 双跑＋--check 复跑同哈希 sha256 0a9eae7d8ae1adf82cbf27c0ed152b1b2f26d6b7da24c1c5282143073878ec18（摘要 evidence/summaries/menu-maplist9-ev.txt 2419B 纯 LF·探针 sha256 bcf2b3557e3f4359d0ff11e4826911e971aaf807ad0e888308b39cb6b5f0213e 20108B）＝钉值生成器 .local/menu-maplist7-ev-r509/build_probe9.py 机械产出零手抄（钉值源 pins9.json）＝生成期自检红六笔全自身面（@@ 断言撞列表推导 [[/PDB 串反斜杠裸注入 repr 修/ver_names JSON 双引号撞包裹 dict repr 修/@@PDB_STR@@ 双引号包 repr 模板去引号/ver_names8 ck 站 ops 写错改正/pins9 缺 a97660 SEQ 补存——机器读数为准改锚零钉值改动）＝evidence_index_format 触 EVIDENCE.md 随跑（读数见提交后复核节）＝**全量未跑（多窗口令）**。
 - **账目**：docs/evidence/e0273.md（增补·MENU-MAPLIST9-EV 节·BLOBFILE 自 HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R511 节（同款）＋docs/tracks/tr-glue.md（前沿 R511 置顶·动态锚 R510 行 1:1 前插·未触区恒等断言）＋docs/EVIDENCE.md（E-0273 行＋『MAPLIST9 两件闭』token＋早段瘦身〔『MAPLIST4 四件闭合（12-19 R506 见档）』删＝承载=e0273.md 增补·MENU-MAPLIST4-EV 节头在档机械核〕·≤160·CR 守恒·游离断言）＋probe/summary 两新件（PATH=blobfile 等号形）＋本续笔（工作树形追加）。crates/ 零触碰。
 - **沿留移交（R512 起·按需域窗）**：①FUN_6f397660 329 条 SEQ 全展开（大体拆段沿留）②0x6f3bae40 业务名③0x6fbb80c4 模式表运行期填充源（运行期承原样）④0x4009xxxx ID 带逐 ID 语义（运行期承原样）。**R510 沿留①②就此闭合**·本刀落库即收班不自任接续〔落库即补位制·本会话续棒到限＝后续面归新窗〕。
+
+## 续棒二提交后复核节（2026-12-19 收班补录·纯文档）
+
+- **提交**＝3b6317c173d3（window_stage commit·显式 --base 03582b496e·7 件·git show --stat 核清单全符）＝push 成功＝ls-remote 复核 origin/main==本地 HEAD。
+- **evidence_index_format 实跑读数**＝cargo test --workspace --test evidence_index_format EXIT=0·**6 passed 0 failed 0 ignored**（日志 .local/menu-maplist7-ev-r509/eif_test3.log）＝全量未跑〔多窗口令〕。
+- **收尾复核**＝git status --porcelain 现读＝本窗件零残留；盘面余件全他窗在途零触碰。工作件留 .local/menu-maplist7-ev-r509/ 不入仓。
