@@ -66,3 +66,32 @@ R571 节沿留移交①–⑤＝①C620 域 handler 六函数 own-body（EvtSche
 ### 落库面
 
 e0328.md 增补四十七＋台账 R572＋tr-battle 前沿 R572＋EVIDENCE.md E-0328 行加 token「；五件面沿留清账（12-19 R572）」＋probe/summary 两新件（cinegate_ev38 谱）＋本续笔（工作树形）。工作件留 .local/battle-cinegate-ev5-r570/（recon11-12/pins12/gen_probe38b/模板/run5-9 日志）不入仓。沿留 R573＝①census caller 五站宿主业务名②FUN_6f05cdf0 708B 深面③27 宿主各带专属 callee 名④FUN_6f39c350 惰建原语⑤0x6f05fe70 体语义。**R571 沿留五件就此域窗闭合**·落库即收班不自任接续。
+
+
+---
+
+## 续笔：续棒三刀（battle 台账 R574·R572 沿留移交五件域窗清账）
+
+### 目标
+
+R572 节沿留移交①–⑤＝①census caller 五站宿主业务名②FUN_6f05cdf0 708B 深面③27 宿主各带专属 callee 业务名④FUN_6f39c350 惰建原语 own-body⑤0x6f05fe70 体语义。
+
+### 对账
+
+同窗续棒令三（本会话第 2 次到限刀）；fetch 零前移；台账末节现读 R572＝初取 R573＝**撞号三度**＝CINEWIRE-EV5（a6e57da4b）先落库 R573/增补四十八（R570 沿留 SMF 面·与本窗零交集·其沿留指针预占 R574 面）＝本窗让号改取 **R574/增补四十九**（「第574轮」pickaxe 零命中）；班中基点前移四笔（4f4a3e898/94343c326/203b60438/a6e57da4b·零交集）；件名 cinegate_ev39 零占用；Game.dll sha256 核符；sentinel clean。查库先行＝五件面零在档＝空洞成立；既档名素材（FUN_6f038ae0 容器惰建/FUN_6f0434f0 注销/FUN_6f043700 注册/FUN_6f206680 PEVT/FUN_6f0528b0 族软浮点/FUN_6f652c40 vt 族）＝join 面引用即闭。
+
+### 定谳（五件全闭·详情=e0328.md 增补四十九节）
+
+- **面①**：census caller 五站宿主＝五站四宿主。**0x6f34d500 871B/270＝AttackNotify 域体**（四串锚站 0x6f34d633/0x6f34d852→0x6f98b86c AttackNotifyDelay·0x6f34d6ab→0x6f98b880 AttackNotifyRange·0x6f34d796→0x6f98b8a0 PingAttackColor＝PDB 同级机读锚·caller 0x6f3585e7 0x6f35 带）＝census [+0x5c] bit8 门消费域＝攻击通知延迟＝R571 装配伴生体下游消费语境首环机读。余三宿主孤儿形（0x6f1efcf0 72B/0x6f3aa414 286B 双站/0x6f34e100 15B 微体·零串锚零 vt 零引用＝静态不收敛沿留）。
+- **面②**：FUN_6f05cdf0 子装配体 own-body 708B/226 全 SEQ（vt 四站对合 R571 既钉）；callee 谱九件（FUN_6f1205ce delete tag〔R569 join〕/FUN_6f771b16〔e0278 join〕等）；**caller 恰 1＝0x6f05d426∈FUN_6f05d420（R572 dtor 包装站）＝消费闭环**。
+- **面③**：专属 callee 族代表 12 件侦察＝**八代表容器惰建+注销配对惯式全符**（FUN_6f038ae0〔e0256〕+FUN_6f0434f0〔e0213〕各带同构）；既档名 join 8 件（事件注册/软浮点三原语/PEVT 广播/vt 族/int 属性写族/键 0x1f 装载/motion 域）；0x6f5aa950/0x6f5aab10＝cells-scan 站谱形既档＝0x6f5d 带域归属；余带内 callee 静态不收敛沿留。
+- **面④**：FUN_6f39c350 156B/64＝**掩码容器查/建原语 own-body 全形**（[esi+0x24] 掩码门→FUN_6f39b830 初始化→FUN_6f39e490 查/建）；callers 恰 2 {0x6f39e7de 新钉·0x6f3aca38＝R572 miss 臂既钉}＝与 FUN_6f39c560 谓词同族对合。
+- **面⑤**：FUN_6f05fe70 67B/29＝**链清扫环 own-body 全形**（计数环逐项双向摘链＝0x6f05c950 桶析构回调批量前置＝桶回调语义闭环）。
+
+### 验证
+
+探针 evidence/parsers/probe_e0328_cinegate_ev39.py（S0＋E1–E6·SEQ builder 机械生成 pins13 机械源）；--write 双跑＋--check 复跑三跑同哈希（读数见落库提交消息）；evidence_index_format 落 blob 后 6/0；全量未跑（多窗口令）。生成期自检红族全检查侧（E1 串锚站址/串 VA 两形辨析＝body_strs hex(a) 是 push 指令站非串 VA／E3 _c3 定义序／E6 断言 token 三条形态——机器读数为准改断言零钉值改动）。
+
+### 落库面
+
+e0328.md 增补四十九＋台账 R574＋tr-battle 前沿 R574＋EVIDENCE.md E-0328 行（瘦身迁 R567 token 至增补四十二承载·加「；沿留五件清账（12-19 R574）」·格 150/160）＋probe/summary 两新件（cinegate_ev39 谱）＋本续笔（blobfile 形）。沿留 R575＝①0x6f34d500 871B 深面②三孤儿宿主业务名③FUN_6f39b830/e490 查建对④0x6f3769e4/0x6f3585e7 所在体⑤cdf0 callee 九件业务名。**R572 沿留五件就此域窗闭合**·落库即收班（续棒三到限·后续归新窗）。
