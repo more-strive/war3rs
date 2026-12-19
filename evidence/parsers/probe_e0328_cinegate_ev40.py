@@ -481,7 +481,7 @@ lines = [
     f"{P['d500_true']['count']} 条 sha {P['d500_true']['sha'][:16]}…＝e0340/carry15 既档 sha 逐字对合·末条 ret 4@0x6f34d84d；被吞邻体＝FUN_6f34d850 T1n 23B/9 sha {P['t1n']['sha'][:16]}…＝"
     f"起头 {P['t1n']['bytes8']}＝56 52 非标序言白名单外→默认 walk 无缝续走吞并〔假界根因机证：复现 extent {P['stitch']['extent']} {P['stitch']['count']} 条〕·逐支语义＝e0278 X4 T1 walk＋e0340 T1 半径实参语义既档引用即闭）＝"
     "**caller 0x6f3585e7 所在体＝FUN_6f3585d0 [0x6f3585d0,0x6f3585ee) 30B/14 own-body SEQ 全钉**（sha a0997718…＝CGameUI AttackNotify 转发薄壳：取 CGameUI 单例 "
-    "FUN_6f34f3a0〔e0177/e0213 既档 E-0177 锚〕→双非零门→thiscall FUN_6f34d500(CGameUI, this)）＝caller 恰 1＝0x6f67de25∈**FUN_6f67dc40 [0x6f67dc40,0x6f67e21a) 1490B/486＝伤害管线体**"
+    "FUN_6f34f3a0〔e0177/e0213 既档 E-0177 锚〕→双非零门→thiscall FUN_6f34d500(CGameUI, this)）＝caller 恰 1＝0x6f67de25∈**FUN_6f67dc40 [0x6f67dc40,0x6f67e21a) 1498B/486＝伤害管线体**"
     "（串锚 MagicImmunesResistDamage/EtherealDamageBonusAlly＋'Misc' 源＝MiscData 锚机读·零直调＝管线/vt 驱动·parallel-ev-damage『ctx 旗 &2==0→FUN_6f3585d0 通知』既档语义 join）",
     "E2 面②＝**三孤儿宿主业务名定谳**＝①**0x6f1efcf0＝LeaderboardAddItem（JASS native）〔e0311 join 机证〕**（72B/30 SEQ 全钉 sha 41ae6ea0…·零直调·dword 引用恰 1＝.text:0x6f1ee2cc＝mov ecx,0x6f1efcf0 imm 场＝native 注册序列·callee 五站 "
     "{0x6f1cfed0 解 lb〔e0311〕/0x6f1d03d0 解 player/0x6f214320 懒建 CLeaderboard*〔e0311〕/**0x6f1fba20 TRIGSTR 展开〔e0311 U-QB-4 join·站 0x6f1efd27 机读〕**/0x6f38d2b0 添加项〔ev37 census init 形〕}·"
