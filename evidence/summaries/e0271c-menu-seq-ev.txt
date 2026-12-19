@@ -1,0 +1,352 @@
+==============================================================================
+MENU-E0341SEQ-EV probe: e0271 export-semantic bodies + arm timer screen bind
++ seq locator chain citation closure (menu ledger R520)
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+==============================================================================
+[PASS] S0.target.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+-- S1 factory FUN_6f840080 (branch stations + six exits; e0271b L1 join) --
+[PASS] factory_f840080.extent  [0x6f840080,0x6f840147) 199B/74 insns (PIN 199B/74)
+[PASS] factory_f840080.seq  full SEQ 74 insns vs PIN (head 558bec568bf1)
+[PASS] factory_f840080.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S1.getter.ecx  0x6f840086 mov ecx, 0xe [b90e000000]
+[PASS] S1.getter.call  0x6f84008e call 0x6f04efb0 [e81def80ff]
+[PASS] S1.exists.jne  0x6f840095 jne 0x6f84013c [0f85a1000000]
+[PASS] S1.exists.ret6  0x6f84013d mov eax, 6 [b806000000]
+[PASS] S1.noop.call  0x6f84009b call 0x6f8455b0 [e810550000]
+[PASS] S1.tag.bnet  0x6f8400a0 cmp esi, 0x424e4554 [81fe54454e42]
+[PASS] S1.tag.loop  0x6f8400a8 cmp esi, 0x4c4f4f50 [81fe504f4f4c]
+[PASS] S1.tag.npct  0x6f8400b0 cmp esi, 0x5443504e [81fe4e504354]
+[PASS] S1.thunk.npct  0x6f8400b8 call 0x6f0572e0 [e8237281ff]
+[PASS] S1.ctor.npct  0x6f8400bf call 0x6f84ab40 [e87caa0000]
+[PASS] S1.thunk.loop  0x6f8400c6 call 0x6f0572e0 [e8157281ff]
+[PASS] S1.ctor.loop  0x6f8400cd call 0x6f845d60 [e88e5c0000]
+[PASS] S1.thunk.bnet  0x6f8400d4 call 0x6f0572e0 [e8077281ff]
+[PASS] S1.ctor.bnet  0x6f8400db call 0x6f847440 [e860730000]
+[PASS] S1.gate.vt4  0x6f8400f0 call dword ptr [eax + 4] [ff5004]
+[PASS] S1.gate.arg3  0x6f8400ee push ebx [53]
+[PASS] S1.gate.arg2  0x6f8400ef push edi [57]
+[PASS] S1.gate.ok  0x6f8400f8 je 0x6f840111 [7417]
+[PASS] S1.teardown.vt0  0x6f840100 call dword ptr [edx] [ff12]
+[PASS] S1.teardown.push1  0x6f8400fe push 1 [6a01]
+[PASS] S1.teardown.arg3z  0x6f840102 mov dword ptr [ebx], 0 [c70300000000]
+[PASS] S1.reg.call  0x6f840117 call 0x6f8401f0 [e8d4000000]
+[PASS] S1.reg.ecx  0x6f840112 mov ecx, 0x6fbf018c [b98c01bf6f]
+[PASS] S1.set.call  0x6f840123 call 0x6f04f010 [e8e8ee80ff]
+[PASS] S1.set.ecx  0x6f84011e mov ecx, 0xe [b90e000000]
+[PASS] S1.set.edx  0x6f84011c mov edx, esi [8bd6]
+[PASS] S1.ret.edi.a  0x6f840108 mov eax, edi [8bc7]
+[PASS] S1.ret.edi.b  0x6f840129 mov eax, edi [8bc7]
+[PASS] S1.unknown.ret4  0x6f840132 mov eax, 4 [b804000000]
+  exit table machine: exists->6 | unknown-tag/ctor-null/gate!=1->4(|gate code)| ok->reg+set->1
+[PASS] S1.unknowntag.jmp  tag fallthrough jne 0x6f840131 -> eax=4 path
+[PASS] S1.factory.census  E8=1 0x6f30e7ba | E9=0  | dw=0
+[PASS] S1.factory.caller1  single E8 caller 0x6f30e7ba (session-gen body FUN_6f30e610域)
+[PASS] S1.caller.station  0x6f30e7ba call 0x6f840080 [e8c1185300]
+
+-- S2 registrar FUN_6f8401f0 (own-body first record; idempotent key return) --
+[PASS] registrar_f8401f0.extent  [0x6f8401f0,0x6f8402d2) 226B/81 insns (PIN 226B/81)
+[PASS] registrar_f8401f0.seq  full SEQ 81 insns vs PIN (head 558bec8b4508)
+[PASS] registrar_f8401f0.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S2.gate.load  0x6f8401f9 mov eax, dword ptr [eax + 0xc] [8b400c]
+[PASS] S2.gate.jne  0x6f8401fe jne 0x6f8402cd [0f85c9000000]
+[PASS] S2.lock  0x6f840204 call 0x6f1577e0 [e8d77591ff]
+[PASS] S2.cnt.inc  0x6f840210 inc dword ptr [esi + 0x18] [ff4618]
+[PASS] S2.cnt.mov  0x6f840213 mov edi, dword ptr [esi + 0x18] [8b7e18]
+[PASS] S2.wrap.set  0x6f840218 mov dword ptr [esi + 0x1c], 1 [c7461c01000000]
+[PASS] S2.dupscan.head  0x6f840231 mov eax, dword ptr [esi + 0x34] [8b4634]
+[PASS] S2.dupscan.cmp  0x6f840240 cmp dword ptr [eax + 0xc], edi [39780c]
+[PASS] S2.dupscan.next  0x6f840245 mov eax, dword ptr [eax + 8] [8b4008]
+[PASS] S2.shell.lock  0x6f84022c call 0x6f157840 [e80f7691ff]
+[PASS] S2.shell.rel  0x6f840258 call 0x6f158460 [e8038291ff]
+[PASS] S2.grant.key  0x6f840269 mov dword ptr [ebx + 0xc], edi [897b0c]
+[PASS] S2.grant.lock  0x6f84026c call 0x6f157840 [e8cf7591ff]
+[PASS] S2.node.head  0x6f8402aa mov dword ptr [ebx], edx [8913]
+[PASS] S2.node.n2  0x6f8402b1 mov dword ptr [ebx + 4], eax [894304]
+[PASS] S2.head.new  0x6f8402ba mov dword ptr [esi + 0x30], ebx [895e30]
+[PASS] S2.grant.rel  0x6f8402bd call 0x6f158460 [e89e8191ff]
+[PASS] S2.unlock  0x6f8402c4 call 0x6f158440 [e8778191ff]
+[PASS] S2.ret.key  0x6f8402c9 mov eax, edi [8bc7]
+[PASS] S2.ret4  0x6f8402cf ret 4 [c20400]
+[PASS] S2.early.path  early-exit path 0x6f8402cd..cf = pop esi/pop ebp/ret 4 (eax holds [provider+0xc] from 0x6f8401f9)
+[PASS] S2.registrar.census  E8=1 0x6f840117 | E9=0  | dw=0
+[PASS] S2.registrar.single  single E8 caller = factory success branch 0x6f840117; dword refs 0
+  export semantics: [provider+0xc]!=0 -> early ret, eax=[provider+0xc] (existing key);
+  else lock, ++counter key (wrap-flag dedup scan vs [reg+0x34] bucket chain),
+  write [provider+0xc]=key, intrusive insert at [reg+0x30] head (node=&provider+4),
+  unlock pair 0x6f1577e0/0x6f158440, return key. Idempotent registration.
+
+-- S3 no-op FUN_6f8455b0 / S4 thin shell FUN_6f0572e0 (e0271b L1 join) --
+[PASS] noop_f8455b0.extent  [0x6f8455b0,0x6f8455b1) 1B/1 insns (PIN 1B/1)
+[PASS] noop_f8455b0.claim  archive claim tail=0x6f8455b1 1B/1 insns
+[PASS] noop_f8455b0.seq  full SEQ 1 insns vs PIN (head c3cccccccccc)
+[PASS] noop_f8455b0.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S3.noop.census  E8=1 0x6f84009b | E9=0  | dw=0
+[PASS] shell_f0572e0.extent  [0x6f0572e0,0x6f0572e7) 7B/2 insns (PIN 7B/2)
+[PASS] shell_f0572e0.claim  archive claim tail=0x6f0572e7 7B/2 insns
+[PASS] shell_f0572e0.seq  full SEQ 2 insns vs PIN (head 33c9e9c97cff)
+[PASS] shell_f0572e0.prevcc  prev byte c3 (cc pad or adjacent ret)
+[PASS] S4.shell.bytes  xor ecx,ecx; jmp rel32 (7B) = 33c9e9c97cffff
+[PASS] S4.shell.target  jmp rel32 (field @0x6f0572e3) -> 0x6f04efb0 (getter)
+[PASS] S4.shell.ccwall  cc pad 0x6f0572e7..0x6f0572ef
+[PASS] S4.shell.census  E8=6 0x6f02749b 0x6f028442 0x6f791f4c 0x6f8400b8 0x6f8400c6 0x6f8400d4 | E9=0  | dw=0
+
+-- S5 tag ctors x3 (121B/42 twin template; e0341 E22-1 / e0325 L10 join) --
+  -- ctor_bnet_f847440 --
+[PASS] ctor_bnet_f847440.extent  [0x6f847440,0x6f8474b9) 121B/42 insns (PIN 121B/42)
+[PASS] ctor_bnet_f847440.seq  full SEQ 42 insns vs PIN (head 558bec6aff68)
+[PASS] ctor_bnet_f847440.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] ctor_bnet_f847440.alloc.size  push 0x7dc (2012 B alloc)
+[PASS] ctor_bnet_f847440.alloc.tag  push 0x6fa67628 = 'NetProviderBNET.cpp'
+[PASS] ctor_bnet_f847440.alloc.flavor  push 0x190
+[PASS] ctor_bnet_f847440.alloc.call  Storm!#401 alloc thunk
+[PASS] ctor_bnet_f847440.subctor  sub-ctor call -> 0x6f846f30
+[PASS] ctor_bnet_f847440.seh  SEH handler push 0x6f93c461
+[PASS] ctor_bnet_f847440.cookie  GS cookie mov eax,[0x6fb6a774] + xor eax,ebp
+[PASS] ctor_bnet_f847440.fail  alloc-null -> xor eax,eax; ret (return 0)
+[PASS] S5.ctor_bnet_f847440.census  E8=1 0x6f8400db | E9=0  | dw=0
+[PASS] ctor_bnet_f847440.callsite  single caller = factory branch 0x6f8400db
+  -- ctor_loop_f845d60 --
+[PASS] ctor_loop_f845d60.extent  [0x6f845d60,0x6f845dd9) 121B/42 insns (PIN 121B/42)
+[PASS] ctor_loop_f845d60.seq  full SEQ 42 insns vs PIN (head 558bec6aff68)
+[PASS] ctor_loop_f845d60.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] ctor_loop_f845d60.alloc.size  push 0x6a8 (1704 B alloc)
+[PASS] ctor_loop_f845d60.alloc.tag  push 0x6fa6752c = 'NetProviderLOOP.cpp'
+[PASS] ctor_loop_f845d60.alloc.flavor  push 0x8b
+[PASS] ctor_loop_f845d60.alloc.call  Storm!#401 alloc thunk
+[PASS] ctor_loop_f845d60.subctor  sub-ctor call -> 0x6f845970
+[PASS] ctor_loop_f845d60.seh  SEH handler push 0x6f93c131
+[PASS] ctor_loop_f845d60.cookie  GS cookie mov eax,[0x6fb6a774] + xor eax,ebp
+[PASS] ctor_loop_f845d60.fail  alloc-null -> xor eax,eax; ret (return 0)
+[PASS] S5.ctor_loop_f845d60.census  E8=1 0x6f8400cd | E9=0  | dw=0
+[PASS] ctor_loop_f845d60.callsite  single caller = factory branch 0x6f8400cd
+  -- ctor_npct_f84ab40 --
+[PASS] ctor_npct_f84ab40.extent  [0x6f84ab40,0x6f84abb9) 121B/42 insns (PIN 121B/42)
+[PASS] ctor_npct_f84ab40.seq  full SEQ 42 insns vs PIN (head 558bec6aff68)
+[PASS] ctor_npct_f84ab40.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] ctor_npct_f84ab40.alloc.size  push 0x6bc (1724 B alloc)
+[PASS] ctor_npct_f84ab40.alloc.tag  push 0x6fa676f8 = 'NetProviderLTCP.cpp'
+[PASS] ctor_npct_f84ab40.alloc.flavor  push 0xc3
+[PASS] ctor_npct_f84ab40.alloc.call  Storm!#401 alloc thunk
+[PASS] ctor_npct_f84ab40.subctor  sub-ctor call -> 0x6f84a360
+[PASS] ctor_npct_f84ab40.seh  SEH handler push 0x6f93c9b1
+[PASS] ctor_npct_f84ab40.cookie  GS cookie mov eax,[0x6fb6a774] + xor eax,ebp
+[PASS] ctor_npct_f84ab40.fail  alloc-null -> xor eax,eax; ret (return 0)
+[PASS] S5.ctor_npct_f84ab40.census  E8=1 0x6f8400bf | E9=0  | dw=0
+[PASS] ctor_npct_f84ab40.callsite  single caller = factory branch 0x6f8400bf
+  sub-ctor vft write stations + RTTI (provider class identity):
+[PASS] S5.vft.bnet  0x6f846f70 mov dword ptr [esi], 0x6fa67580 [c7068075a66f]
+[PASS] S5.rtti.bnet  vt 0x6fa67580 COL->TD '.?AVNetProviderBNET@Net@@'
+[PASS] S5.vft.loop  0x6f8459b0 mov dword ptr [esi], 0x6fa67484 [c7068474a66f]
+[PASS] S5.rtti.loop  vt 0x6fa67484 COL->TD '.?AVNetProviderLOOP@Net@@'
+[PASS] S5.vft.npct  0x6f84a3a0 mov dword ptr [esi], 0x6fa67654 [c7065476a66f]
+[PASS] S5.rtti.npct  vt 0x6fa67654 COL->TD '.?AVNetProviderLTCP@Net@@'
+[PASS] S5.bnet.second.field  e0341 E22-1 second station 0x6f8470cc = imm32 FIELD addr (insn start 0x6f8470ca, field=start+2)
+
+-- S6 singleton accessors (e0338 fact4 two-level algebra join) --
+[PASS] getter_f04efb0.extent  [0x6f04efb0,0x6f04efcb) 27B/12 insns (PIN 27B/12)
+[PASS] getter_f04efb0.claim  archive claim tail=0x6f04efcb 27B/12 insns
+[PASS] getter_f04efb0.seq  full SEQ 12 insns vs PIN (head 568bf18b0d28)
+[PASS] getter_f04efb0.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S6.getter.bytes  27B body = 568bf18b0d2886bb6fe8729a100085c074058b04b05ec333c05ec3
+[PASS] S6.getter.tls  0x6f04efb3 mov ecx, dword ptr [0x6fbb8628] [8b0d2886bb6f]
+[PASS] S6.getter.wrap  0x6f04efb9 call 0x6f158a30 [e8729a1000]
+[PASS] S6.getter.read  0x6f04efc2 mov eax, dword ptr [eax + esi*4] [8b04b0]
+[PASS] S6.getter.census  E8=411 0x6f021d39 0x6f021d68 0x6f021d89 0x6f021f66 0x6f021fb5 0x6f021fc8 0x6f022505 0x6f0261be 0x6f02775b 0x6f02816e 0x6f02a0c6 0x6f02a10f 0x6f02a172 0x6f02a302 0x6f02a392 0x6f02a430 0x6f02a4c2 0x6f02a567 0x6f02a5a6 0x6f02a60c 0x6f02a659 0x6f02a69b 0x6f02b2b0 0x6f05725b 0x6f0572fc 0x6f0573df 0x6f05747b 0x6f057516 0x6f0575bc 0x6f057657 0x6f0576fc 0x6f05779a 0x6f05783b 0x6f0578e0 0x6f0579c1 0x6f057ace 0x6f057b90 0x6f057c1a 0x6f057cc1 0x6f057d5f 0x6f057e1f 0x6f057edf 0x6f057f9f 0x6f05806f 0x6f1b92c9 0x6f1b92f8 0x6f1c1cc4 0x6f1c1ce3 0x6f1d2e38 0x6f1db008 0x6f1e7fb5 0x6f1e7fe5 0x6f23448b 0x6f248a6b 0x6f28031b 0x6f280331 0x6f28104b 0x6f2ff10a 0x6f2ff158 0x6f2ff178 0x6f2ff1be 0x6f306fd8 0x6f307837 0x6f30b634 0x6f30b655 0x6f30b677 0x6f30b699 0x6f30b6b4 0x6f30b6ce 0x6f30b6e6 0x6f30b700 0x6f30b718 0x6f30b730 0x6f30b748 0x6f30b760 0x6f30b778 0x6f30b790 0x6f30b7a8 0x6f30b7c0 0x6f30b7d8 0x6f30b7f0 0x6f30b808 0x6f30b820 0x6f30b8c8 0x6f30c515 0x6f30c8cb 0x6f30d5c8 0x6f30d5f8 0x6f30d615 0x6f30d647 0x6f30d6a7 0x6f30d6f6 0x6f30d725 0x6f30d748 0x6f30d785 0x6f30d7b3 0x6f30d848 0x6f30d88f 0x6f30d918 0x6f30d995 0x6f30d9cd 0x6f30da55 0x6f30da7c 0x6f30dacb 0x6f30db25 0x6f30db48 0x6f30de8c 0x6f30decf 0x6f30df25 0x6f30df48 0x6f30df78 0x6f30dfae 0x6f30e02c 0x6f30e09c 0x6f30e10c 0x6f30e14c 0x6f30e191 0x6f30e20c 0x6f30e24b 0x6f30e2d5 0x6f30e305 0x6f30e325 0x6f30e369 0x6f30e3a5 0x6f30e3c5 0x6f30e405 0x6f30e42c 0x6f30e5e8 0x6f30e64b 0x6f30e899 0x6f30e8e8 0x6f30e915 0x6f30e958 0x6f30e985 0x6f30e9a5 0x6f30e9d3 0x6f30ea58 0x6f30ea88 0x6f30eab8 0x6f30eb25 0x6f30ecd8 0x6f30ecf8 0x6f30ed2e 0x6f30edae 0x6f30ee28 0x6f30ee45 0x6f30eea5 0x6f30eec5 0x6f30eee5 0x6f30ef08 0x6f30ef40 0x6f30f051 0x6f30f128 0x6f30f155 0x6f30f17e 0x6f30f1c2 0x6f30f28b 0x6f30f33d 0x6f30f565 0x6f30f58c 0x6f30f5cc 0x6f30f60b 0x6f30f63c 0x6f30f68b 0x6f30f6e8 0x6f30f748 0x6f30f768 0x6f30f788 0x6f30f7b0 0x6f30f800 0x6f30f8ae 0x6f30f8e8 0x6f30f91c 0x6f30f968 0x6f30f9ae 0x6f30fa2e 0x6f30fb4b 0x6f3103b5 0x6f31070e 0x6f310798 0x6f3107dc 0x6f31087c 0x6f310908 0x6f310948 0x6f310999 0x6f3109e0 0x6f310a3f 0x6f310ac8 0x6f310b08 0x6f310b48 0x6f3130d0 0x6f35c249 0x6f35c299 0x6f35c426 0x6f35c6d9 0x6f35c702 0x6f35c829 0x6f35c852 0x6f35c889 0x6f35c8b2 0x6f35c8f9 0x6f35c922 0x6f35c979 0x6f35c9a2 0x6f35cac9 0x6f35caf2 0x6f35cb49 0x6f35cb72 0x6f35cbb9 0x6f35cbe2 0x6f35cc29 0x6f35cc55 0x6f35cd4e 0x6f35cd80 0x6f35ce19 0x6f35ce45 0x6f35ceb1 0x6f35cede 0x6f35d70a 0x6f3bab43 0x6f3baf89 0x6f3bd789 0x6f3bd814 0x6f3c399d 0x6f3c3cbc 0x6f3ea746 0x6f3eafdb 0x6f3fc205 0x6f3fc298 0x6f3fc39f 0x6f3fc440 0x6f418831 0x6f50b6d0 0x6f512a68 0x6f5146a1 0x6f53eaf9 0x6f57e3b7 0x6f5cb96a 0x6f5eb7fb 0x6f61f3cd 0x6f625b17 0x6f6287cb 0x6f62f383 0x6f632186 0x6f632f66 0x6f637929 0x6f63795a 0x6f6379a8 0x6f6379ee 0x6f637a59 0x6f639d97 0x6f63b31d 0x6f63b335 0x6f63b3f6 0x6f63b41d 0x6f63eff9 0x6f63f049 0x6f63f078 0x6f63f0c2 0x6f63f16e 0x6f64e643 0x6f651630 0x6f6516ff 0x6f65263f 0x6f6526c8 0x6f65274f 0x6f656af7 0x6f660a9e 0x6f66b872 0x6f66b977 0x6f66b99e 0x6f675ef6 0x6f675f3b 0x6f675f82 0x6f675ff0 0x6f67854f 0x6f67c952 0x6f67e0c1 0x6f67e96f 0x6f67ea54 0x6f681139 0x6f68116a 0x6f6811b9 0x6f6811e9 0x6f681219 0x6f681249 0x6f681279 0x6f6812a8 0x6f6812c8 0x6f6812e8 0x6f681308 0x6f681328 0x6f681348 0x6f681368 0x6f681388 0x6f6813ce 0x6f681429 0x6f6814ae 0x6f68152e 0x6f6815ae 0x6f68162e 0x6f6816ae 0x6f681709 0x6f68b427 0x6f68c4a6 0x6f68c4d6 0x6f68c506 0x6f68c536 0x6f68c566 0x6f68c596 0x6f68ea7b 0x6f68ea8d 0x6f68eb0b 0x6f68eb1d 0x6f68eb9b 0x6f68ebad 0x6f68ec2b 0x6f68ec3d 0x6f68ecbb 0x6f68eccd 0x6f68ed4b 0x6f68ed5d 0x6f68edb5 0x6f691195 0x6f698515 0x6f698535 0x6f698555 0x6f698575 0x6f698595 0x6f6985b5 0x6f6a127a 0x6f6a12c9 0x6f6a48b0 0x6f6a779a 0x6f6aaac7 0x6f7e00cb 0x6f7e010b 0x6f7e105b 0x6f7e109b 0x6f7e10d8 0x6f7e1108 0x6f7e114b 0x6f7e2d2e 0x6f7e2e45 0x6f7e2fe8 0x6f7e3005 0x6f7e3058 0x6f7e30b5 0x6f7e31a8 0x6f7e3234 0x6f7e36e5 0x6f7e36f8 0x6f7e3908 0x6f7e3928 0x6f7e3950 0x6f7e3b9c 0x6f7e3bcb 0x6f7e3c05 0x6f7e3c28 0x6f7e659b 0x6f7e67db 0x6f7e6dcb 0x6f7e6e78 0x6f7e78eb 0x6f7ee2b4 0x6f7f06c2 0x6f7f0ef1 0x6f83f8ef 0x6f83fa35 0x6f83fa58 0x6f83fb74 0x6f83fc06 0x6f83fcb5 0x6f83fcdb 0x6f83fcf5 0x6f83fed4 0x6f83ff0f 0x6f840018 0x6f84008e 0x6f840165 0x6f84019a 0x6f8401ce 0x6f84056e 0x6f840618 0x6f8408a7 0x6f840b11 0x6f840b45 0x6f840baa 0x6f840c1a 0x6f840d58 0x6f840d99 0x6f840dcb 0x6f840df8 0x6f840e38 0x6f840e66 0x6f840e85 0x6f840ea5 0x6f840ec5 0x6f840f1b 0x6f840f4b 0x6f840f7b 0x6f840fae 0x6f840fe8 0x6f841018 0x6f841035 0x6f841055 0x6f8471c6 0x6f847208 0x6f85a9f4 0x6f86e5f6 0x6f86e6e1 | E9=3 0x6f0572e2 0x6f058124 0x6f30d775 | dw=0
+[PASS] S6.getter.e9set  E9 tail-jumps incl 0x6f0572e2 (shell)
+  getter E8 total = 411 (e0338 imm-form census {0x5x28,0xd x220,0xe x39} is a different
+  counting basis; no contradiction)
+[PASS] setter_f04f010.extent  [0x6f04f010,0x6f04f02b) 27B/12 insns (PIN 27B/12)
+[PASS] setter_f04f010.seq  full SEQ 12 insns vs PIN (head 56578bf98bf2)
+[PASS] setter_f04f010.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S6.setter.bytes  27B body = 56578bf98bf28b0d2886bb6fe80f9a100085c074038934b85f5ec3
+[PASS] S6.setter.idx  0x6f04f012 mov edi, ecx [8bf9]
+[PASS] S6.setter.val  0x6f04f014 mov esi, edx [8bf2]
+[PASS] S6.setter.write  0x6f04f025 mov dword ptr [eax + edi*4], esi [8934b8]
+[PASS] S6.setter.swallow  0x6f04f023 je 0x6f04f028 [7403]
+[PASS] S6.setter.census  E8=10 0x6f027790 0x6f02819f 0x6f05dc92 0x6f05f643 0x6f05f807 0x6f7e2e5b 0x6f83fc7e 0x6f840123 0x6f85b1e7 0x6f86e867 | E9=2 0x6f7e30e5 0x6f7e30f1 | dw=0
+[PASS] S6.setter.count10  setter E8 = 10 (e0338 census join)
+[PASS] S6.setter.slot0xe3  0xe x3 join = {factory 0x6f840123, 0x6f85b1e7, 0x6f86e867}
+[PASS] S6.host.6f85b1e0  e0338 reverse-index host 0x6f85b1e0 (head 8b11b9, non-standard-prologue family) contains station 0x6f85b1e7 at +7
+[PASS] S6.host.6f86e860  e0338 reverse-index host 0x6f86e860 (head 8b11b9, non-standard-prologue family) contains station 0x6f86e867 at +7
+[PASS] S6.installd.mov  mov ecx,0xd @0x6f02819a (e0338 install-station form) + call @0x6f02819f
+[PASS] S6.e0204.site  e0204 raw station 0x6f027790 IN setter E8 census
+
+-- S7 arm_wait timer chain (face3: screen binding + param correction) --
+[PASS] armwait_f2ed9d0.extent  [0x6f2ed9d0,0x6f2eda27) 87B/30 insns (PIN 87B/30)
+[PASS] armwait_f2ed9d0.claim  archive claim tail=0x6f2eda27 87B/30 insns
+[PASS] armwait_f2ed9d0.seq  full SEQ 30 insns vs PIN (head 558bec568bf1)
+[PASS] armwait_f2ed9d0.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.gate.load  0x6f2ed9d6 cmp dword ptr [esi + 0x1e4], 0 [83bee401000000]
+[PASS] S7.gate.state  0x6f2ed9df cmp dword ptr [esi + 0x168], 4 [83be6801000004]
+[PASS] S7.step1.state  0x6f2ed9ea call 0x6f2e72b0 [e8c198ffff]
+[PASS] S7.step2.cap  0x6f2ed9f1 call 0x6f09c6f0 [e8faecdaff]
+[PASS] S7.step3.vt1c  0x6f2ed9fc call dword ptr [eax + 0x1c] [ff501c]
+[PASS] S7.rem.gate  0x6f2eda0a jae 0x6f2eda22 [7316]
+[PASS] S7.arm.push0  0x6f2eda0c push 0 [6a00]
+[PASS] S7.arm.pushobj  0x6f2eda0e push esi [56]
+[PASS] S7.arm.pushtag  0x6f2eda0f push 2 [6a02]
+[PASS] S7.arm.lea  0x6f2eda12 lea ecx, [esi + 0x16c] [8d8e6c010000]
+[PASS] S7.arm.delay  0x6f2eda18 movss dword ptr [esp], xmm1 [f30f110c24]
+[PASS] S7.arm.call  0x6f2eda1d call 0x6f7c0480 [e85e2a4d00]
+  arm stack = {delay=remaining, tag=2, obj=this(CLoading), param=0} ->
+  field map {+0x10 delay, +0x18 tag, +8 obj, +0xc param} (M-MISC-W1 param!=0 claim
+  reversed: machine truth param=0 -> expiry takes DISARM branch) = correction candidate
+[PASS] tstart_f7c0480.extent  [0x6f7c0480,0x6f7c04d5) 85B/27 insns (PIN 85B/27)
+[PASS] tstart_f7c0480.seq  full SEQ 27 insns vs PIN (head 558bec568bf1)
+[PASS] tstart_f7c0480.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.st.pre  0x6f7c0486 cmp dword ptr [esi + 0x14], 0 [837e1400]
+[PASS] S7.st.pre.disarm  0x6f7c048c call 0x6f7c0420 [e88fffffff]
+[PASS] S7.st.delaygate  0x6f7c0496 comiss xmm0, dword ptr [0x6f950d84] [0f2f05840d956f]
+[PASS] S7.st.gate.zero  [0x6f950d84] = 0.0f
+[PASS] S7.st.thunk  0x6f7c04a7 mov ecx, 0x6f7c0560 [b960057c6f]
+[PASS] S7.st.arm  0x6f7c04ac call 0x6f057d50 [e89f7889ff]
+[PASS] S7.st.w.handle  0x6f7c04b6 mov dword ptr [esi + 0x14], eax [894614]
+[PASS] S7.st.w.param  0x6f7c04bc mov dword ptr [esi + 0xc], eax [89460c]
+[PASS] S7.st.w.obj  0x6f7c04c2 mov dword ptr [esi + 8], eax [894608]
+[PASS] S7.st.w.delay  0x6f7c04c8 movss dword ptr [esi + 0x10], xmm0 [f30f114610]
+[PASS] S7.st.w.tag  0x6f7c04cd mov dword ptr [esi + 0x18], eax [894618]
+[PASS] S7.st.ret10  ret 0x10 (4 stack args)
+[PASS] tthunk_f7c0560.extent  [0x6f7c0560,0x6f7c05a3) 67B/21 insns (PIN 67B/21)
+[PASS] tthunk_f7c0560.seq  full SEQ 21 insns vs PIN (head 8b4218a36ca9)
+[PASS] tthunk_f7c0560.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.th.prologue  non-standard head mov eax,[edx+0x18]
+[PASS] S7.th.tag  0x6f7c0563 mov dword ptr [0x6fb6a96c], eax [a36ca9b66f]
+[PASS] S7.th.delay  0x6f7c056e movss dword ptr [0x6fb6a974], xmm0 [f30f110574a9b66f]
+[PASS] S7.th.paramgate  0x6f7c0576 cmp dword ptr [edx + 0xc], 0 [837a0c00]
+[PASS] S7.th.disarm  0x6f7c0580 call 0x6f7c0420 [e89bfeffff]
+[PASS] S7.th.rearm  0x6f7c0587 call 0x6f7c0500 [e874ffffff]
+[PASS] S7.th.obj  0x6f7c057b mov esi, dword ptr [edx + 8] [8b7208]
+[PASS] S7.th.keypush  0x6f7c0594 push 0x6fb6a964 [6864a9b66f]
+[PASS] S7.th.slot3  0x6f7c0599 call dword ptr [eax + 0xc] [ff500c]
+[PASS] S7.th.ret1  0x6f7c059c mov eax, 1 [b801000000]
+[PASS] tdisarm_f7c0420.extent  [0x6f7c0420,0x6f7c0454) 52B/13 insns (PIN 52B/13)
+[PASS] tdisarm_f7c0420.seq  full SEQ 13 insns vs PIN (head 568bf18b4e14)
+[PASS] tdisarm_f7c0420.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.dis.pull  0x6f7c042a call 0x6f057790 [e8617389ff]
+[PASS] S7.dis.reset@6f7c042f  0x6f7c042f mov dword ptr [esi + 0x14], 0 [c7461400000000]
+[PASS] S7.dis.reset@6f7c043d  0x6f7c043d mov dword ptr [esi + 0x18], 0xffffffff [c74618ffffffff]
+[PASS] trearm_f7c0500.extent  [0x6f7c0500,0x6f7c0533) 51B/17 insns (PIN 51B/17)
+[PASS] trearm_f7c0500.seq  full SEQ 17 insns vs PIN (head 568bf18b4e14)
+[PASS] trearm_f7c0500.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.re.pull  0x6f7c050a call 0x6f057790 [e8817289ff]
+[PASS] S7.re.call  0x6f7c052c call 0x6f7c0480 [e84fffffff]
+[PASS] tctor_f7c0290.extent  [0x6f7c0290,0x6f7c02a7) 23B/5 insns (PIN 23B/5)
+[PASS] tctor_f7c0290.seq  full SEQ 5 insns vs PIN (head c74104000000)
+[PASS] tctor_f7c0290.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.ctor.vft  [ecx] = 0x6fa5d8d4 (CEventTimer vft)
+[PASS] S7.ctor.rtti  vft 0x6fa5d8d4 RTTI .?AVCEventTimer@@
+[PASS] S7.tmpl.vt  static event template 0x6fb6a964 [+0] = 0x6fa5d8e0
+[PASS] S7.tmpl.rtti  template class = CEventTimerEvent (e0287 informal 'CKeyEvent' naming bounded)
+[PASS] S7.tmpl.fields  template {+4=0, +8 tag=-1, +0xc=0, +0x10 delay=0} static init
+  CLoading vtable slots + RTTI (screen binding):
+[PASS] S7.vt.slot3  vt+0xc = 0x6f2d1f00 (slot3 body)
+[PASS] S7.vt.slot7  vt+0x1c = 0x6f09d000 (slot7 activation)
+[PASS] S7.vt.rtti  CLoading main vtable 0x6f9836d0 RTTI .?AVCLoading@@ (COL sig=0)
+[PASS] slot3_f2d1f00.extent  [0x6f2d1f00,0x6f2d1f35) 53B/22 insns (PIN 53B/22)
+[PASS] slot3_f2d1f00.claim  archive claim tail=0x6f2d1f35 53B/22 insns
+[PASS] slot3_f2d1f00.seq  full SEQ 22 insns vs PIN (head 558bec8b5508)
+[PASS] slot3_f2d1f00.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.s3.case  0x6f2d1f06 mov eax, dword ptr [edx + 8] [8b4208]
+[PASS] S7.s3.case0  0x6f2d1f30 jmp 0x6f2da460 [e92b850000]
+[PASS] S7.s3.case1  0x6f2d1f27 jmp 0x6f2d58b0 [e984390000]
+[PASS] S7.s3.case2  0x6f2d1f1a call 0x6f2cdba0 [e881bcffff]
+[PASS] S7.s3.default  default xor eax,eax; ret 4
+[PASS] S7.s3.ccwall  cc pad after tail-jmp body
+[PASS] tcomplete_f2cdba0.extent  [0x6f2cdba0,0x6f2cdbdb) 59B/17 insns (PIN 59B/17)
+[PASS] tcomplete_f2cdba0.seq  full SEQ 17 insns vs PIN (head 568bf18d8e6c)
+[PASS] tcomplete_f2cdba0.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.cp.disarm  0x6f2cdba9 call 0x6f7c0420 [e872284f00]
+[PASS] S7.cp.full  0x6f2cdbc4 call 0x6f2e72b0 [e8e7960100]
+[PASS] S7.cp.push2  0x6f2cdbc0 push 2 [6a02]
+[PASS] S7.cp.unreg  0x6f2cdbcf call 0x6f30ecf0 [e81c110400]
+[PASS] S7.cp.eax1  0x6f2cdbd4 mov eax, 1 [b801000000]
+  case1 body FUN_6f2d58b0 arm sites:
+[PASS] case1_f2d58b0.extent  [0x6f2d58b0,0x6f2d59bf) 271B/81 insns (PIN 271B/81)
+[PASS] case1_f2d58b0.seq  full SEQ 81 insns vs PIN (head 558bec8b4508)
+[PASS] case1_f2d58b0.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S7.c1.unreg  0x6f2d58c3 call 0x6f30fa20 [e858a10300]
+[PASS] S7.c1.key  0x6f2d58b9 mov ecx, 0x4009007e [b97e000940]
+[PASS] S7.c1.state4  0x6f2d58c8 cmp dword ptr [esi + 0x168], 4 [83be6801000004]
+[PASS] S7.c1.bar  0x6f2d58ea call 0x6f0a3300 [e811dadcff]
+[PASS] S7.c1.preroll1  0x6f2d5901 call 0x6f18ed50 [e84a94ebff]
+[PASS] S7.c1.one0f  preroll arg 1.0f (e0287 FUN_6f18ed50(1.0) join)
+[PASS] S7.c1.preroll2  0x6f2d5914 call 0x6f184f00 [e8e7f5eaff]
+[PASS] S7.c1.budget  0x6f2d5920 movss xmm0, dword ptr [esi + 0x1f0] [f30f1086f0010000]
+[PASS] S7.c1.elapse  0x6f2d5928 subss xmm0, dword ptr [ebp + 8] [f30f5c4508]
+[PASS] S7.c1.ecx1  0x6f2d594d mov ecx, esi [8bce]
+[PASS] S7.c1.arm1  0x6f2d5954 call 0x6f2ed9d0 [e877800100]
+[PASS] S7.c1.ecx2  0x6f2d5991 mov ecx, esi [8bce]
+[PASS] S7.c1.arm2delay  0x6f2d5993 mov dword ptr [esp], eax [890424]
+[PASS] S7.c1.arm2  0x6f2d5996 call 0x6f2ed9d0 [e835800100]
+[PASS] S7.c1.full  0x6f2d59a9 call 0x6f2e72b0 [e802190100]
+[PASS] S7.c1.complete  0x6f2d59b0 call 0x6f2cdba0 [e8eb81ffff]
+  launcher SetScreen stations (screen-1 binding):
+[PASS] S7.laun.args@6f284a1b  xor edx,edx; lea ecx,[edx+1] @0x6f284a1b-5 (E-0063 idiom, screen enum 1)
+[PASS] S7.laun.call@6f284a1b  call 0x6f2e6520 (SetScreen primitive)
+[PASS] S7.laun.args@6f285050  xor edx,edx; lea ecx,[edx+1] @0x6f285050-5 (E-0063 idiom, screen enum 1)
+[PASS] S7.laun.call@6f285050  call 0x6f2e6520 (SetScreen primitive)
+[PASS] S7.setscreen.singleton  FUN_6f2e6520 calls 0x6f2c0920 singleton (E-0063 conv join)
+[PASS] S7.setscreen.flag  or [0x6fb662e8],1 switch-pending flag (E-0063 token)
+  SCREEN BINDING VERDICT: arm obj = this = CLoading instance (slot3 RTTI .?AVCLoading@@),
+  launcher pair SetScreen(1,0) = screen enum 1; expiry = direct obj vt slot3 dispatch,
+  no global table lookup -> evtrt::CaseTimer.screen = 1 carrier legitimate; param=0 ->
+  thunk DISARM branch (single-shot) then case2 completion; M-MISC-W1 'param=this'
+  reading reversed by bytes = correction candidate (loadingpump.rs BudgetTimer doc).
+
+-- S8 seq locator chain (face4: e0238 formula instruction-level closure) --
+[PASS] desc_f1837e0.extent  [0x6f1837e0,0x6f183882) 162B/63 insns (PIN 162B/63)
+[PASS] desc_f1837e0.claim  archive claim tail=0x6f183882 162B/63 insns
+[PASS] desc_f1837e0.seq  full SEQ 63 insns vs PIN (head 568bf18a063c)
+[PASS] desc_f1837e0.prevcc  prev byte cc (cc pad or adjacent ret)
+[PASS] S8.desc.prologue  push esi; mov esi,ecx (R493 prologue join)
+[PASS] S8.desc.callers  E8 exactly {0x6f18555b, 0x6f186628, 0x6f1868aa} / E9=0 (R478 join)
+[PASS] S8.desc.dw  dword refs = 0 (R478 census DW 0 join)
+[PASS] S8.desc.term  0x6f1837e5 cmp al, 0xff [3cff]
+[PASS] S8.desc.grow  0x6f1837fa call 0x6f184750 [e8510f0000]
+[PASS] S8.desc.stride  lea ebx,[edi*8]; sub ebx,edi; shl ebx,2 = x28 stride
+[PASS] S8.desc.subcopy  0x6f183840 call 0x6f1844b0 [e86b0c0000]
+[PASS] S8.desc.inc  0x6f183852 inc byte ptr [esi + 1] [fe4601]
+[PASS] S8.desc.mod  0x6f183863 div dword ptr [esi + 8] [f77608]
+[PASS] S8.desc.tail  return &layer_table_base + 7*cursor*4 (last 3 insns [['pop', 'esi'], ['lea', 'eax, [eax + ecx*4]'], ['ret', '']])
+  FUN_6f186590 (alpha state machine, R476 652B own-body) chain stations:
+[PASS] S8.alpha.extent  [0x6f186590,0x6f18681c) 652B/226 insns (R476 join len 0x28C)
+[PASS] S8.alpha.stations  31 chain stations verified
+[PASS] S8.submit.extent  [0x6f182ce0,0x6f182eee) 526B/195 insns (R476 526B join)
+[PASS] S8.submit.callers  E8 {0x6f18557d in FUN_6f185540 (R493), 0x6f18665b in FUN_6f186590 (R476)}
+  e0238 formula [[this+0x30]+0x24][7*[[desc+0x10]->[0]]+0x14] instruction map:
+  0x6f1866ff mov eax,[eax+0x10] / 0x6f186702 mov eax,[eax] (deref) /
+  0x6f186704 lea ecx,[eax*8] + 0x6f18670b sub ecx,eax (=7x) /
+  0x6f18670d mov eax,[ebx+0x30] + 0x6f186710 mov eax,[eax+0x24] (base) /
+  0x6f186713 movss xmm0,[eax+ecx*4+0x14] (f32 scalar) -> 0x6f186719 [ebp+8] writeback
+[PASS] S8.gates  gate fldz sites {0x6f1865a4 [this+0x30]-null, 0x6f1866b6 rec+0xc==0 & arg&3==0 & idx<=1}
+[PASS] S8.gate1.branch  gate1 jne over the fldz exit (test esi,esi @0x6f1865a0)
+[PASS] S8.gate2.branch  gate2 rec+0xc!=0 -> main path 0x6f1866c1 (cmp dword [eax+0xc],0 @0x6f186663)
+
+-- verdict --
+R520 面闭合：
+② 出口语义级七体 own-body 机读闭环＝FUN_6f8401f0 注册体（键生成/重键扫描/链头插入/
+   幂等键返回）＋FUN_6f04f010 单例写（TLS 表项 setter·null 吞写·10 站 join e0338）＋
+   三 tag 构造器 121B/42 同构孪生（alloc {0x7dc/0x6a8/0x6bc}·tag 串
+   {NetProviderBNET/LOOP/LTCP.cpp}·子 ctor {FUN_6f846f30/6f845970/6f84a360}·
+   RTTI {Net::NetProviderBNET/LOOP/LTCP}）＋FUN_6f8455b0 1B no-op＋FUN_6f0572e0 7B 薄壳
+   ＋工厂 FUN_6f840080 199B 六出口全站（getter0 输入喂 ctor）＝e0271b/e0325/e0341
+   E22-① 既档逐位 join。
+③ arm_wait 屏绑定钉值＝obj=CLoading（slot3 RTTI 直证）＝屏 1（SCREEN_EVENTS[1] join＋
+   双启动体 SetScreen(1,0) lea ecx,[edx+1] 机读）；到期直投 obj 槽3 无表查＝
+   evtrt::CaseTimer.screen=1 承载合法；arm 实参 {delay,tag=2,obj,param=0} 机读＝
+   M-MISC-W1「param=this 恒非零」读法反转＝勘正候选（到期走拆支＝单发，产品链一致）。
+④ FUN_6f1837e0 desc 体销案引证＝battle 台账 R478/R493 既档 join（extent/序言/caller 三站
+   机读复钉全对合）＋FUN_6f186590 链公式指令级闭合（e0238 增补 MENU-EV3 公式
+   [[this+0x30]+0x24][7*[[desc+0x10]->[0]]+0x14] 五站机读直证）。
+① E-0271 未决②（MM case0x16 fire 站）＝交界注记已销案（E-0338 EV2②/EV3，引证闭合）；
+   未决①（逐消息→事件号/kind 映射）＝P3 网络域沿留维持（E-0271 刀二域界），本窗不自取。
+
+-- runtime-maintained --
+R517 沿留 cs_init 多站惯例逐站钉（取证面）＝本窗零触碰承原样；FUN_6f2e72b0/FUN_6f30e020
+内部细体、十站运行期调用序、挂接存站 SessionGenOutcome 形状级提升＝round-118 沿留余面
+承原样登记；注册体锁域原语 0x6f1577e0/0x6f158440/0x6f157840/0x6f158460 own-body＝
+锁域窗按需（本窗只钉站）。
+
+checks: 277  pass: 277  fail: 0
+ALL PASS
