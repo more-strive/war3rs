@@ -45,3 +45,16 @@ battle 台账 R563 沿留移交四件（R564 起·按需域窗·E-0328 域）：
 - evidence_index_format 提交后复跑 **6 passed 0 failed**（EVIDENCE.md 增补列整格 149≤160·单段 35≤50）。
 - 收尾 git status --porcelain 复核：零本窗残留（余下两 M＝sdbhost20 幻影＋三 ??＝CINEWIRE-EV3 在途件·均他窗件零触碰）；e0273.md/tr-glue.md 两幻影 M 已被 MENU-MAPLIST-EV 提交消化（其 blobfile 落位清账·非本窗动作）。
 - 工作件留 .local/battle-cinegate-ev4-r564/ 不入仓；本刀落库即收班不自任接续〔落库即补位制〕。
+
+## 续棒 R567（原取 R565→两度让号改 R567）
+- 续棒令面＝R564 沿留移交五件（①B080 节点环②0x6f5153b0 上游③CBuffBar 构造宿主④KEY-SETTER/FINDER 上游⑤ctor 两 float）·取证名额·同会话续做。
+- 对账＝调度基点 c63ac3269＝fetch 后零前移＝初取 R565＝**班中 BATTLE-CINEWIRE-EV4（sess_67e71314·SMF 内容写方＝R562 沿留⑤·与本窗五件面零交集）先落库 fb6ef6cb7 取 R565/增补四十一＝本窗让号改 R566**；再现读发现 R565 节沿留指针预占「R566 起」＝按 R293/R308 先例避指针预占＝**二度让号改取 R567/增补四十二**（「第567轮」「增补四十二」pickaxe 全库零命中·新基复核维持）。
+- 五件面全闭合（探针 probe_e0328_cinegate_ev35.py **212 PASS / 0 FAIL**·三跑同哈希 sha256 e5ea095141c9944f848951e3db22836507a4947e1bfd75ff74ae5d46163079f1·摘要 5110B 纯 LF·探针 sha256 23665a146ac58ad1c41db0c879eefe954b321d58800eff1171df72c5c607b4ab 35640B）：
+  1. 面①＝泵带队列族五体 own-body SEQ（BAA0 12B/4 回收薄壳/BCD0 117B/53 节点回收体＝tag 0x6fb7b7cc＋CDataRecycler 回收 e0092 join＋满溢 vt+0x10/BA80 25B/8 分配薄壳/BFD0 67B/29 摘链清零体/C620 462B/90 ctx ctor＝队列 init 站/B2B0 172B/66 入队体）＝**临界区对 join＝FUN_6f1577e0/6f158440＝Enter/LeaveCS（e0055/e0092）＝R564『拼接』读法精化**。
+  2. 面②＝**0x6f5153b0＝CBuff 类族 vt slot114（vt+0x1C8）共享转发槽＝124 张表全装**（全 COL 验证）＝arg 载荷生产方＝buff 本体（[buff+0x30] 记录键+[buff+0x34] 匹配键）＝slot114 派发站恰 4（0x6f514320 编排/FUN_6f660ba0 批派机 492B/173/FUN_6f67c4d0 e0264 既档 show 体）＝链闭环至 C9F0。
+  3. 面③＝**HOST-4770＝CToolTipWar3 装配体**（1312B/341·vt/PDB×6/名串六枚/ctor 站 0x6f384c32）＋**HOST-6490＝CInfoPanelUnitDetail vt slot9**（1552B/350·RTTI/PDB×2/ctor 站 0x6f3965f2）＝R564 两回扫碎片真宿主定谳。
+  4. 面④＝FUN_6f3b1d80 105B/37＝e0264 既档『每帧池对账体』（caller 谱三站全对合）＝**勘正＝R564 d83 体回扫误起点＋FINDER 域归属精化＝池域逐槽着色体（非 CBuffIndicator 键查找）**＋KEY-SETTER 零引用孤体域归属未定谳。
+  5. 面⑤＝FUN_6f0bd960/bd7c0＝单字段装配原语对（[ecx+0x58]/[+0x5c]:=f32→尾跳 FUN_6f0bd630 重排队族＝E-0070/E-0140/e0015 join）＝CBuffBar 0.12f/0.015f 字段机读承载。
+- 生成期自检红笔全自身面：slot114 派发站数 2→4 全 .text 重census/PDB push 5→6/站址 0x6f67c4ce→0x6f67c54e 手抄换算错/host→FUN_6f67c4d0/f32 位型断言形/e0124 token 串形/E6 既档原文 token（R565 起＝历史节原文不回改）——机器读数为准改钉。
+- 班中基点前移四笔 {fb6ef6cb7（CINEWIRE-EV4 R565·让号源）/fc1e9f7f3（Q2PREC R232）/cdde8ddb5（MAPLIST2 R504）/2658f8d9+509d7007（Q2BAND R231+追续·其文明记避让本窗在飞件）}＝全部与本窗面零交集。
+- 账目＝e0328.md 增补四十二节＋台账 R567 节＋tr-battle 前沿 R567 置顶＋EVIDENCE.md E-0328 行 token「；沿留五件域窗清账（12-19 R567）」＋瘦身『显隐发射链落码（12-19 R561）』（承载=台账 R561 节+tr-battle R561 行在档机械核）＋探针/摘要两新件。evidence_index_format 6/0（落盘后跑）。
