@@ -85,6 +85,13 @@ U1/U2 未决面闭合），并回写 tr-render 可写刀行、EVIDENCE.md E-0291
   9/9＋model_mesh_segments_e0285 10/10＋menu_queue_bands_e0303 5/5＋
   menu_band_order_e0274 11/11）。
 - `cargo check -p war3 --lib` EXIT=0；触及三件 rustfmt --check CLEAN。
+- `cargo test --workspace --test evidence_index_format`＝**6 passed 0 failed**
+  （勘正笔后终读数——首跑 5/1 红：主刀 439b04032 的 EVIDENCE.md 行替换把完整
+  `\r\n` term 补进 new_row 而 `base[le:]` 自带 `\n`＝`\r\n\n` 双换行→表区 323
+  空行；CR 守恒断言抓不到纯 LF 空行。勘正笔 04e927ea2 精确剥孤立 `\n` 一个
+  字节（123130→123129·CR 守恒 397·行数−1·其余字节恒等断言）＝E-0291 行内容
+  零改动。builder 已补 term 只补 CR＋表区空行/行数守恒断言——下次 BLOBFILE
+  行级替换照此形。
 
 ## 账目
 
