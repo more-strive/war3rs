@@ -1,0 +1,240 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[R1] ①同形 156 体族表端到端复现＝R218 在库探针 EXP 提取（sha256 aea14a0233b85cf1…）＋逐 member 重算两 call 目标对拍
+[PASS] R1.exp  R218 探针 sha256 全等＋same 156 项全 dw-only＝族表在库引用成立
+[PASS] R1.sets  156 member 两 call 目标对 156 组互异＋重挂／拆除／S 三址集互斥（pos_match 0）＝312 站＋156 S 核＝468 distinct 体
+[PASS] R1.addrsets  三址集端点＝重挂 0x6f0244f0…0x6f7ea9b0／拆除 0x6f022b20…0x6f7e89b0／S 0x6f025b50…0x6f7eb8b0
+
+[R2] ②三核 own-body 468 件＝重挂核 143B/59 ret_cc1×156＋拆除核 124B/53 ret_cc4×156＋S 核 67B/29 ret_cc13×156（归一形各恰 1）
+[PASS] R2.kerns  468 件 extent／size·count／kind／前界 cc／体 sha256／归一形／体内 call·abs／四通道 census 逐件机械对拍全符
+[PASS] R2.shapes  形态聚合＝重挂 (143, 59, 'ret_cc1')×156／拆除 (124, 53, 'ret_cc4')×156／S (67, 29, 'ret_cc13')×156
+[PASS] R2.forms  三核归一形各恰 1＝模板实例族（rel32/地址字面量掩码后逐字节恒等）；拆除核体内 call 对＝{S 核, free 桩}×156（tea_call_sets 全符）
+[PASS] R2.abs  拆除核 abs 恰 1（tag 指针站）／S 核零 call 零 abs／重挂核零 abs
+
+[R3] ③三代表 SEQ 全转录（归一形代表＝各址集最小址）
+[PASS] R3.reh0  重挂核代表 0x6f0244f0 [0x6f0244f0,0x6f02457f) 143B/59 ret_cc1 前界 cc×6 sha 21c03c36809ac92e6ac7ad0e1d56abb1017eafbafc38c68411a2d60d56816ddd
+  REH0 SEQ〔59 条·capstone 机器解码零手抄〕
+  0x6f0244f0  55               push ebp
+  0x6f0244f1  8bec             mov ebp, esp
+  0x6f0244f3  83ec08           sub esp, 8
+  0x6f0244f6  56               push esi
+  0x6f0244f7  8bf1             mov esi, ecx
+  0x6f0244f9  57               push edi
+  0x6f0244fa  8975f8           mov dword ptr [ebp - 8], esi
+  0x6f0244fd  8d4e04           lea ecx, [esi + 4]
+  0x6f024500  c7461000000000   mov dword ptr [esi + 0x10], 0
+  0x6f024507  e844160000       call 0x6f025b50
+  0x6f02450c  33ff             xor edi, edi
+  0x6f02450e  397e18           cmp dword ptr [esi + 0x18], edi
+  0x6f024511  7664             jbe 0x6f024577
+  0x6f024513  53               push ebx
+  0x6f024514  33db             xor ebx, ebx
+  0x6f024516  8b461c           mov eax, dword ptr [esi + 0x1c]
+  0x6f024519  8b4c0308         mov ecx, dword ptr [ebx + eax + 8]
+  0x6f02451d  85c9             test ecx, ecx
+  0x6f02451f  7e4c             jle 0x6f02456d
+  0x6f024521  837d0800         cmp dword ptr [ebp + 8], 0
+  0x6f024525  743d             je 0x6f024564
+  0x6f024527  8b0403           mov eax, dword ptr [ebx + eax]
+  0x6f02452a  03c1             add eax, ecx
+  0x6f02452c  8b08             mov ecx, dword ptr [eax]
+  0x6f02452e  85c9             test ecx, ecx
+  0x6f024530  74e4             je 0x6f024516
+  0x6f024532  8b5004           mov edx, dword ptr [eax + 4]
+  0x6f024535  85d2             test edx, edx
+  0x6f024537  7f04             jg 0x6f02453d
+  0x6f024539  f7d2             not edx
+  0x6f02453b  eb0e             jmp 0x6f02454b
+  0x6f02453d  8b30             mov esi, dword ptr [eax]
+  0x6f02453f  8bc8             mov ecx, eax
+  0x6f024541  2b4e04           sub ecx, dword ptr [esi + 4]
+  0x6f024544  8b75f8           mov esi, dword ptr [ebp - 8]
+  0x6f024547  03d1             add edx, ecx
+  0x6f024549  8b08             mov ecx, dword ptr [eax]
+  0x6f02454b  890a             mov dword ptr [edx], ecx
+  0x6f02454d  8b10             mov edx, dword ptr [eax]
+  0x6f02454f  8b4804           mov ecx, dword ptr [eax + 4]
+  0x6f024552  894a04           mov dword ptr [edx + 4], ecx
+  0x6f024555  c70000000000     mov dword ptr [eax], 0
+  0x6f02455b  c7400400000000   mov dword ptr [eax + 4], 0
+  0x6f024562  ebb2             jmp 0x6f024516
+  0x6f024564  8b06             mov eax, dword ptr [esi]
+  0x6f024566  51               push ecx
+  0x6f024567  8bce             mov ecx, esi
+  0x6f024569  ff10             call dword ptr [eax]
+  0x6f02456b  eba9             jmp 0x6f024516
+  0x6f02456d  47               inc edi
+  0x6f02456e  83c30c           add ebx, 0xc
+  0x6f024571  3b7e18           cmp edi, dword ptr [esi + 0x18]
+  0x6f024574  72a0             jb 0x6f024516
+  0x6f024576  5b               pop ebx
+  0x6f024577  5f               pop edi
+  0x6f024578  5e               pop esi
+  0x6f024579  8be5             mov esp, ebp
+  0x6f02457b  5d               pop ebp
+  0x6f02457c  c20400           ret 4
+[PASS] REH0.count  59 条（期望 59）
+   归一形 558bec83ec08568bf1578975f88d4e04c7461000000000e80000000033ff397e1876645333db8b461c8b4c030885c97e4c837d0800743d8b040303c18b0885c974e48b500485d27f04f7d2eb0e8b308bc82b4e048b75f803d18b08890a8b108b4804894a04c70000000000c7400400000000ebb28b06518bceff10eba94783c30c3b7e1872a05b5f5e8be55dc20400
+[PASS] R3.tea0  拆除核代表 0x6f022b20 [0x6f022b20,0x6f022b9c) 124B/53 ret_cc4·tag 站 0x6fb7a020（偏移 110）·双 call＝S 核 0x6f025b50＋free 桩 0x6f1205ce
+  TEA0 SEQ〔53 条·capstone 机器解码零手抄〕
+  0x6f022b20  55               push ebp
+  0x6f022b21  8bec             mov ebp, esp
+  0x6f022b23  51               push ecx
+  0x6f022b24  8bc1             mov eax, ecx
+  0x6f022b26  57               push edi
+  0x6f022b27  33ff             xor edi, edi
+  0x6f022b29  8945fc           mov dword ptr [ebp - 4], eax
+  0x6f022b2c  397804           cmp dword ptr [eax + 4], edi
+  0x6f022b2f  7650             jbe 0x6f022b81
+  0x6f022b31  53               push ebx
+  0x6f022b32  56               push esi
+  0x6f022b33  33db             xor ebx, ebx
+  0x6f022b35  8b7008           mov esi, dword ptr [eax + 8]
+  0x6f022b38  03f3             add esi, ebx
+  0x6f022b3a  8bce             mov ecx, esi
+  0x6f022b3c  e80f300000       call 0x6f025b50
+  0x6f022b41  8d4604           lea eax, [esi + 4]
+  0x6f022b44  8b30             mov esi, dword ptr [eax]
+  0x6f022b46  85f6             test esi, esi
+  0x6f022b48  7429             je 0x6f022b73
+  0x6f022b4a  8b5004           mov edx, dword ptr [eax + 4]
+  0x6f022b4d  85d2             test edx, edx
+  0x6f022b4f  7f04             jg 0x6f022b55
+  0x6f022b51  f7d2             not edx
+  0x6f022b53  eb07             jmp 0x6f022b5c
+  0x6f022b55  8bc8             mov ecx, eax
+  0x6f022b57  2b4e04           sub ecx, dword ptr [esi + 4]
+  0x6f022b5a  03d1             add edx, ecx
+  0x6f022b5c  8932             mov dword ptr [edx], esi
+  0x6f022b5e  8b10             mov edx, dword ptr [eax]
+  0x6f022b60  8b4804           mov ecx, dword ptr [eax + 4]
+  0x6f022b63  894a04           mov dword ptr [edx + 4], ecx
+  0x6f022b66  c70000000000     mov dword ptr [eax], 0
+  0x6f022b6c  c7400400000000   mov dword ptr [eax + 4], 0
+  0x6f022b73  8b45fc           mov eax, dword ptr [ebp - 4]
+  0x6f022b76  47               inc edi
+  0x6f022b77  83c30c           add ebx, 0xc
+  0x6f022b7a  3b7804           cmp edi, dword ptr [eax + 4]
+  0x6f022b7d  72b6             jb 0x6f022b35
+  0x6f022b7f  5e               pop esi
+  0x6f022b80  5b               pop ebx
+  0x6f022b81  8b4008           mov eax, dword ptr [eax + 8]
+  0x6f022b84  5f               pop edi
+  0x6f022b85  85c0             test eax, eax
+  0x6f022b87  740f             je 0x6f022b98
+  0x6f022b89  6a00             push 0
+  0x6f022b8b  6afe             push -2
+  0x6f022b8d  6820a0b76f       push 0x6fb7a020
+  0x6f022b92  50               push eax
+  0x6f022b93  e836da0f00       call 0x6f1205ce
+  0x6f022b98  8be5             mov esp, ebp
+  0x6f022b9a  5d               pop ebp
+  0x6f022b9b  c3               ret 
+[PASS] TEA0.count  53 条（期望 53）
+   归一形 558bec518bc15733ff8945fc3978047650535633db8b700803f38bcee8000000008d46048b3085f674298b500485d27f04f7d2eb078bc82b4e0403d189328b108b4804894a04c70000000000c74004000000008b45fc4783c30c3b780472b65e5b8b40085f85c0740f6a006afe680000000050e8000000008be55dc3
+[PASS] R3.sk0  S 核代表 0x6f025b50 [0x6f025b50,0x6f025b93) 67B/29 ret_cc13·零 call 零 abs＝桶阵行走核
+  SK0 SEQ〔29 条·capstone 机器解码零手抄〕
+  0x6f025b50  56               push esi
+  0x6f025b51  57               push edi
+  0x6f025b52  8bf9             mov edi, ecx
+  0x6f025b54  8b5708           mov edx, dword ptr [edi + 8]
+  0x6f025b57  85d2             test edx, edx
+  0x6f025b59  7e35             jle 0x6f025b90
+  0x6f025b5b  8b07             mov eax, dword ptr [edi]
+  0x6f025b5d  03c2             add eax, edx
+  0x6f025b5f  8b30             mov esi, dword ptr [eax]
+  0x6f025b61  85f6             test esi, esi
+  0x6f025b63  74ef             je 0x6f025b54
+  0x6f025b65  8b5004           mov edx, dword ptr [eax + 4]
+  0x6f025b68  85d2             test edx, edx
+  0x6f025b6a  7f04             jg 0x6f025b70
+  0x6f025b6c  f7d2             not edx
+  0x6f025b6e  eb07             jmp 0x6f025b77
+  0x6f025b70  8bc8             mov ecx, eax
+  0x6f025b72  2b4e04           sub ecx, dword ptr [esi + 4]
+  0x6f025b75  03d1             add edx, ecx
+  0x6f025b77  8932             mov dword ptr [edx], esi
+  0x6f025b79  8b10             mov edx, dword ptr [eax]
+  0x6f025b7b  8b4804           mov ecx, dword ptr [eax + 4]
+  0x6f025b7e  894a04           mov dword ptr [edx + 4], ecx
+  0x6f025b81  c70000000000     mov dword ptr [eax], 0
+  0x6f025b87  c7400400000000   mov dword ptr [eax + 4], 0
+  0x6f025b8e  ebc4             jmp 0x6f025b54
+  0x6f025b90  5f               pop edi
+  0x6f025b91  5e               pop esi
+  0x6f025b92  c3               ret 
+[PASS] SK0.count  29 条（期望 29）
+   归一形 56578bf98b570885d27e358b0703c28b3085f674ef8b500485d27f04f7d2eb078bc82b4e0403d189328b108b4804894a04c70000000000c7400400000000ebc45f5ec3
+
+[R4] ④tag 156 串＝拆除核 abs 站机器读（.rdata RTTI 名串区·TSExplicitList<元素> 形）
+[PASS] R4.tags  156 串全 distinct＝.?AV?$TSExplicitList@<元素>@…（U=struct／V=class 两形·每 member 拆除核体内的 tag 指针站逐站机器读）
+   0x6f023be0 → T 0x6f022b20 站 0x6f022b8e → 0x6fb7a020 ".?AV?$TSExplicitList@UPrefString@@$0?CCCCCCCD@@@"
+   0x6f023c20 → T 0x6f022ba0 站 0x6f022c0e → 0x6fb7a05c ".?AV?$TSExplicitList@UPrefValue@@$0?CCCCCCCD@@@"
+   0x6f027610 → T 0x6f0266e0 站 0x6f02674e → 0x6fb7a180 ".?AV?$TSExplicitList@UModeCache@@$0?CCCCCCCD@@@"
+   0x6f032400 → T 0x6f02db30 站 0x6f02db9e → 0x6fb7a3a0 ".?AV?$TSExplicitList@UAGILE_TYPE_DATA@@$0?CCCCCCCD@@@"
+   0x6f032440 → T 0x6f02dbb0 站 0x6f02dc1e → 0x6fb7a348 ".?AV?$TSExplicitList@UAGILE_TYPE_DESCENDANTS@AGILE_TYPE_DATA@@$0?CCCCCCCD@@@"
+   0x6f032480 → T 0x6f02dc30 站 0x6f02dc9e → 0x6fb7a2f0 ".?AV?$TSExplicitList@UAGILE_TYPE_RELATIONSHIP@AGILE_TYPE_DATA@@$0?CCCCCCCD@@@"
+   0x6f049e50 → T 0x6f047e40 站 0x6f047eae → 0x6fb7b248 ".?AV?$TSExplicitList@UPrefetchListFile@@$0?CCCCCCCD@@@"
+   0x6f049e90 → T 0x6f047ec0 站 0x6f047f2e → 0x6fb7b1cc ".?AV?$TSExplicitList@UPrefetchNode@@$0?CCCCCCCD@@@"
+   …（余 148 行同形·全 156 行读数在 recon_out20.json／探针 EXP）
+
+[R5] ⑤caller 谱 312 核＝E8 站宿主三级归容（SELF＝其 member slot3 体·OTHER＝他域·BLOCK＝块级容器·UNRES＝复杂体内站沿留）
+[PASS] R5.cont  312 核 caller 站逐站宿主归容全符＝OTHER 1139／SELF 312／UNRES 2（SELF 312＝每核恰 1 站∈其 slot3 体〔站位 m+5／m+27 附近〕；OTHER 1139 中 STRICT 734＋LOOSE 375＋BLOCK 30＋UNRES 2）
+[PASS] R5.levels  归容级别分布＝SELF STRICT 304＋SELF LOOSE 8＋OTHER STRICT 734／LOOSE 375／BLOCK 30／UNRES 2＝零 cc 大体与块级容器宿主如实分级·UNRES 2 站函数级宿主沿留
+[PASS] R5.hist  重挂核 E8 站数 2–14／拆除核 4–8（含 E9 1 站特例 0x6f7ea4e0 族·tea_census (4,1,2,0)＝0x6f7fa440 形）＝caller 面「多在他域」聚合
+   UNRES 2 站＝0x6f7ea4e0 的 0x6f7ea9b0 ← 0x6f7fac7a；0x6f7ea4e0 的 0x6f7ea9b0 ← 0x6f7fac84＝零 cc 大体＋线性解码错位＝函数级宿主沿留（R218 沿留⑤「多在他域在档」域）
+   OTHER 宿主 distinct 785 体（多站宿主频次谱在 recon_out20.json other_hosts）
+
+[R6] ⑥余力＝R219 新增沿留③两件 own-body（E-0300 增补八十五 §I ③·extent 已钉零漂移后全 SEQ 转录）
+[PASS] R6.C650  FUN_6f2ee650 [.,0x6f2ee682) 50B/15 ret_cc14 前界 cc×9＝`mov ecx,[esi+0x1d4]; test; je; mov edx,[ebp+8]; call 0x6f33d940; mov ecx,[esi+0x1d4]; call 0x6f33a300; mov [esi+0x1d4],0; ret 4`＝[this+0x1d4] 音频播放对象释放体
+  FUN_6f2ee650 SEQ〔15 条·capstone 机器解码零手抄〕
+  0x6f2ee650  55               push ebp
+  0x6f2ee651  8bec             mov ebp, esp
+  0x6f2ee653  56               push esi
+  0x6f2ee654  8bf1             mov esi, ecx
+  0x6f2ee656  8b8ed4010000     mov ecx, dword ptr [esi + 0x1d4]
+  0x6f2ee65c  85c9             test ecx, ecx
+  0x6f2ee65e  741d             je 0x6f2ee67d
+  0x6f2ee660  8b5508           mov edx, dword ptr [ebp + 8]
+  0x6f2ee663  e8d8f20400       call 0x6f33d940
+  0x6f2ee668  8b8ed4010000     mov ecx, dword ptr [esi + 0x1d4]
+  0x6f2ee66e  e88dbc0400       call 0x6f33a300
+  0x6f2ee673  c786d401000000000000 mov dword ptr [esi + 0x1d4], 0
+  0x6f2ee67d  5e               pop esi
+  0x6f2ee67e  5d               pop ebp
+  0x6f2ee67f  c20400           ret 4
+[PASS] FUN_6f2ee650.count  15 条（期望 15）
+[PASS] R6.A540  FUN_6f0a3540 [.,0x6f0a3583) 67B/24 jmp_tail_cc13 前界 cc×3＝`call 0x6f0cab80([ebx+0x180] 容器清理)→[ebx+0x174]/[ebx+0x178] 指针数组环释放（call 0x6f04f1a0＋置零）→尾跳 0x6f0a1f40`＝CMinimapImage slot27 语义体
+  FUN_6f0a3540 SEQ〔24 条·capstone 机器解码零手抄〕
+  0x6f0a3540  53               push ebx
+  0x6f0a3541  8bd9             mov ebx, ecx
+  0x6f0a3543  56               push esi
+  0x6f0a3544  57               push edi
+  0x6f0a3545  8d8b80010000     lea ecx, [ebx + 0x180]
+  0x6f0a354b  e830760200       call 0x6f0cab80
+  0x6f0a3550  8bbb74010000     mov edi, dword ptr [ebx + 0x174]
+  0x6f0a3556  8bb378010000     mov esi, dword ptr [ebx + 0x178]
+  0x6f0a355c  85ff             test edi, edi
+  0x6f0a355e  7419             je 0x6f0a3579
+  0x6f0a3560  8b0e             mov ecx, dword ptr [esi]
+  0x6f0a3562  4f               dec edi
+  0x6f0a3563  85c9             test ecx, ecx
+  0x6f0a3565  740b             je 0x6f0a3572
+  0x6f0a3567  e834bcfaff       call 0x6f04f1a0
+  0x6f0a356c  c70600000000     mov dword ptr [esi], 0
+  0x6f0a3572  83c604           add esi, 4
+  0x6f0a3575  85ff             test edi, edi
+  0x6f0a3577  75e7             jne 0x6f0a3560
+  0x6f0a3579  5f               pop edi
+  0x6f0a357a  5e               pop esi
+  0x6f0a357b  8bcb             mov ecx, ebx
+  0x6f0a357d  5b               pop ebx
+  0x6f0a357e  e9bde9ffff       jmp 0x6f0a1f40
+[PASS] FUN_6f0a3540.count  24 条（期望 24）
+   FUN_6f2ee650 双 callee 既档 join＝e0279 增补⑳③（FUN_6f33d940 按旗选类停播体＋FUN_6f33a300 延迟释放/引用计数体·callers 9 名单在档）＝引用即闭；FUN_6f0a3540 尾跳靶 0x6f0a1f40 与容器清理 0x6f0cab80·释放原语 0x6f04f1a0＝按需域窗
+
+  既档 join＝R217 增补八十三／R218 增补八十四（同形 156 体族表·通道分类·R9 非同形 15 件 own-body）＋e0279 增补⑳③（FUN_6f33d940／FUN_6f33a300）＋e0053 事实⑧（Storm!#403 free 桩 0x6f1205ce＝拆除核第二 callee）＋R219 增补八十五（N7270 站级 join·FUN_6f2ee650／0x6f0a3540 extent 复钉）＝零重证
+  方法注记＝caller 站宿主三级回扫＝STRICT（≥3cc＋线性覆盖）→LOOSE（≥1cc＋walk extent 包含＋无缝 thunk 续走）→BLOCK（块级容器·线性覆盖·函数入口未定）→UNRES（复杂体内站·函数级宿主沿留）＝零 cc 大体的 caller 面如实分级不硬归容；同形 156 族内核 own-body 的实质＝三 unique 形（归一恒等）＋156 实例站谱，SEQ 代表体转录＋逐件 sha/归一对拍即闭
+  沿留移交（第 221 轮起·按需域窗）＝①UNRES 2 站函数级宿主（0x6f7fac7a∈0x6f7fa817 块域／伴站·归其域窗）②OTHER 宿主 1139 站逐域归容（多在他域在档·R218 沿留⑤「多在他域在档」域·按需）③三核 callee 下游（S 核零 call 终点闭合；拆除核 free 桩既档；重挂核单 call＝S 核闭合）＝本刀三核 own-body 即桶表模板进入/清理域完整静态面④FUN_6f0a3540 尾跳靶 0x6f0a1f40／容器清理 0x6f0cab80 own-body（按需）⑤tag 串元素类型业务名逐域 join（TSExplicitList<元素>＝各哈希表记录域·按需）＝承原样＝R219 沿留①②④⑤＋R218 沿留②③④⑦＋R217 沿留②④＋R215③④⑤＋R214②③＋R213③⑥＋R212②③④＋R211④＋R209⑤＋R208④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝**R218 沿留⑤与 R219 新增沿留③就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R220 节「R218 沿留⑤与 R219 新增沿留③就此闭合」句核落库＝提交后收班
+
+
+TOTAL 22  PASS 22  FAIL 0

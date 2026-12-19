@@ -45,3 +45,34 @@ R218（d824d299a）沿留移交两件：
 - 侦察确定性：recon19g.py 双跑 recon_out19g.json 同哈希。
 - 首跑自检红全模板／期望值侧（机器读数为准）：`sites` 函数名被循环变量遮蔽（TypeError）；R6.parent 误把「调用 N6880 的站」当「引用属主的站」（属主自身 E8 引用实为 0x6f7ead4b）。侦察期自断言红四笔：首块被指令内 cc 切短／伪块宿主取错／push 站与 dword 引用站差 1／SSE 操作数串解析。
 - 纯取证零码刀无 cargo 面（未触及 crates/）；EVIDENCE.md 零触碰故未跑 evidence_index_format；**全量未跑（多窗口令）**。
+
+---
+
+# R220 续棒笔（2026-12-19·同会话续棒一）
+
+## 目标（调度续棒令·编号勘正见下）
+- 主面＝R218 沿留⑤：同形 156 体两 call 目标逐族 own-body（重挂核＋拆除核·312 站）＋S 核 156 件。
+- 余力＝R219 新增沿留③：FUN_6f2ee650／0x6f0a3540 own-body。
+- **调度令编号勘正**（事实不改）：调度注记「R219 沿留④＝同形 156 体」实为 R218 沿留⑤（R219 §I 之④字面＝FUN_6f7e8bc0／FUN_6f7ea210 own-body·未取）；「R219 沿留⑥＝FUN_6f2ee650／0x6f0a3540」实为 R219 新增沿留③（§I 之⑤字面＝CModelCinematic vt join·未取）。本刀按任务面实义取 R218 沿留⑤＋R219 新增③。
+
+## 对账与资源
+- 开工 fetch 后 HEAD==origin/main==2d6ef4608（零前移）；台账末节 R219·R220 未占号（pickaxe 零命中）；「增补八十六」零占；件名 sdbhost20 空闲。
+- 前身窗（同会话）留盘件消化：recon19d.py 重跑与 recon_out19d.json 字节全等（sha256 2039d16f…9684b）＝族谱读数收编核；侦察主面自 R218 在库探针 EXP 重建（recon20.py 双跑同哈希 a2dd58ae…40e7）＝双源互证。
+- 查库先行：468 内核址两形全树检索全零命中；阳性对照 0x6f6ed970 36／0x6f1205ce 1364／0x6f984c28 10＝通道有效。
+- 避让：BATTLE-CARRY17-EV（battle 域）／MENU-ARMSEQ2・3-EV（menu 域）零触碰；盘面 menu-armseq 三件零卷入。
+
+## 取证读数
+- 三核 own-body 468 件＝重挂核 143B/59 ret_cc1×156（单 call＝S 核·零 abs）＋拆除核 124B/53 ret_cc4×156（双 call＝S 核＋free 桩·abs 恰 1＝tag 站）＋S 核 67B/29 ret_cc13×156（零 call 零 abs）；归一形各恰 1＝模板实例族；468 址查库全零在档＝新登记成立。
+- tag 156 串全 distinct＝TSExplicitList<元素>（U/V 两形）；caller 谱 312 核＝SELF 312（每核恰 1 自站）＋OTHER 1139（STRICT 734／LOOSE 375／BLOCK 30／UNRES 2）＝宿主三级回扫（STRICT→LOOSE→BLOCK→UNRES）·BLOCK 回扫起点须自站重扫（与 recon 判据统一）。
+- 余力两件 own-body 全 SEQ：FUN_6f2ee650 50B/15＝[this+0x1d4] 音频播放对象释放体（双 callee 0x6f33d940/0x6f33a300＝e0279 增补⑳③既档 join）；FUN_6f0a3540 67B/24＝CMinimapImage slot27 语义体（容器清理＋指针数组环释放→尾跳 0x6f0a1f40）。
+
+## 证据件与验证
+- 探针 `evidence/parsers/probe_render_sdbhost20_ev.py`（sha256 97c8a1f7…fdd1·561945B 纯 LF）。
+- 摘要 `evidence/summaries/render-sdbhost20-ev.txt`（sha256 73e81cf0…3a5c·17054B 纯 LF）。
+- 探针自检 22/22 PASS；--write 双跑 stdout 逐字节全等；--check CHECK SAME。recon20.py 双跑同哈希。
+- 首跑自检红七笔全模板／期望值侧（ts.pop 双弹／R3 seq 键／R1 投影／R4 tag_off 类型与 V=class 前缀／R5 BLOCK stt 重置统一／emit int 拼接）＝机器读数为准。
+- 纯取证零码无 cargo 面；EVIDENCE.md 零触碰；全量未跑（多窗口令）。
+
+## 未决项
+- 沿留（第 221 轮起）：UNRES 2 站函数级宿主；OTHER 宿主 1139 站逐域归容；0x6f0a1f40／0x6f0cab80 own-body（按需）；tag 元素业务名逐域 join（按需）；R219 沿留①②④⑤＋R218 沿留②③④⑦承原样。
+- 未挂可写刀：本刀全为模板实例内核与释放/拆卸面，无可独立实现的行为面；消费接口＝E-0300 增补八十六 §B/§D。
