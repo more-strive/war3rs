@@ -1,0 +1,85 @@
+
+[S0] 目标＝Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝动前实跑一致；零桥 capstone＋PE 直读；期望值＝bp22 自 recon_out22.json 机械注入；本窗＝R222 续棒（R221 沿留①＋③闭合）
+[PASS] R1.host_entry  FUN_6f7f9070 entry 16B 机读＝558bec6aff6853b3936f64a100000000＝push ebp; mov ebp,esp; push -1; push seh; …（e0211 增补A「表驱动 LR 归约主环」既档入口）
+[PASS] R1.host_extent  既档 extent [0x6f7f9070,0x6f80153e) 33998B 双站包含＝0x6f7fac7a／0x6f7fac84 皆在区间（e0211i-bridge REA pc 33998B 权威 join）
+[PASS] R1.host_naive_walk  入口线性走查 6596B/1963 止于 bad_decode @0x6f7faa34＝跳表/分支区截断（巨函数线性不可达站·故宿主归容走既档 extent 包含）
+[PASS] R1.misalign_6f7fa817  0x6f7fa816＝e9（E9 指令起）→0x6f7fa817＝其 imm 场内＝R220「块域」起实为伪解码界（自该址解 e8 ff ff… 得靶 0xb60ba81b 出映像＝机器坐实·真宿主＝FUN_6f7f9070 体内）
+[PASS] R1.st1  站 0x6f7fac7a＝e8 rel32→0x6f7ea9b0（slot1 节点重挂核）＋前置 0x6f7fac6e＝6a008d4e04（push 0; lea ecx,[esi+4]/[esi+0x2c]＝arg=0 支·parser ctx 子表拆除）
+[PASS] R1.st2  站 0x6f7fac84＝e8 rel32→0x6f7ea9b0（slot1 节点重挂核）＋前置 0x6f7fac7f＝6a008d4e2c（push 0; lea ecx,[esi+4]/[esi+0x2c]＝arg=0 支·parser ctx 子表拆除）
+[PASS] R1.callee  0x6f7ea9b0＝slot1 重挂核（143B/59 ret_cc1·R220/R221 既钉复钉）·E8 census 10 站含双新站＝宿主面扩展
+
+  [R2] 0x6f0a1f40 own-body＝[esi+0x120] 引用计数门→虚调 slot0＋[esi+0xb4]→0x6f0bcc40＋[esi+0x11c]=1（R220 沿留③·e0178/e0209 槽值既录 join·本刀 byte 级新钉）
+[PASS] R2.left1  extent [0x6f0a1f40,0x6f0a1f77) 55B/15 ret_cc9 前界 cc×2·SEQ 15 条逐元组全符·census E8 11 E9 14 dw 26 jcc 0
+  0x6f0a1f40 SEQ〔15 条·capstone 机器解码零手抄〕
+   0x6f0a1f40  56             push esi
+   0x6f0a1f41  8bf1           mov esi, ecx
+   0x6f0a1f43  8b8e20010000   mov ecx, dword ptr [esi + 0x120]
+   0x6f0a1f49  85c9           test ecx, ecx
+   0x6f0a1f4b  7409           je 0x6f0a1f56
+   0x6f0a1f4d  ff4904         dec dword ptr [ecx + 4]
+   0x6f0a1f50  7504           jne 0x6f0a1f56
+   0x6f0a1f52  8b01           mov eax, dword ptr [ecx]
+   0x6f0a1f54  ff10           call dword ptr [eax]
+   0x6f0a1f56  8d8eb4000000   lea ecx, [esi + 0xb4]
+   0x6f0a1f5c  c7862001000000000000 mov dword ptr [esi + 0x120], 0
+   0x6f0a1f66  e8d5ac0100     call 0x6f0bcc40
+   0x6f0a1f6b  c7861c01000001000000 mov dword ptr [esi + 0x11c], 1
+   0x6f0a1f75  5e             pop esi
+   0x6f0a1f76  c3             ret
+[PASS] R2.dw26  dw 26 站全在虚表 idx27（26 类名集合与侦察读数恒等）＝CFrame 基 UI Frame 族共享 slot27（e0209 值级既录 5 类→本刀 26 站机读扩展）
+  26 类＝AdvancedOptionsDisplay／AdvancedOptionsPane／AllianceSlot／BattleNetSubPanel／EscMenuMainPanel／Frame／GlueToolTipWar3／HighlightFrame／LoadSavedGameScreen／LoadingPlayerSlot／LocalMultiplayerCreate／LocalMultiplayerLoad／MapInfoPane／MessageFrame／Minimap／MultiboardListBoxElement／QuestDialog／SaveReplayPanel／ScoreScreen／ScrollFrame／SimpleTop／SinglePlayerMenu／Skirmish／SuspendPlayerSlot／TimeCover／ViewReplayScreen
+[PASS] R2.thunk  0x6f0cab80＝5B/1 裸 jmp→0x6f0cab90（jmp_tail_cc11）·E8 7 站 {0x6f0a354b〔0x6f0a3540 体·R221 既钉〕,0x6f0a36fa,0x6f368ea9/b4/bf,0x6f3a466a/75}·E9 0
+[PASS] R2.body  0x6f0cab90 extent [0x6f0cab90,0x6f0cabe7) 87B/36 ret_cc9 前界 cc×11·SEQ 逐元组全符·census E8 0／E9 恰 1＝thunk 独占进入／dw 0（e0297 语义既档「走查泵·E-0244 hitwalk 邻族」join·本刀 byte 级新钉）
+  0x6f0cab90 SEQ〔36 条·capstone 机器解码零手抄〕
+   0x6f0cab90  56             push esi
+   0x6f0cab91  8bf1           mov esi, ecx
+   0x6f0cab93  57             push edi
+   0x6f0cab94  33ff           xor edi, edi
+   0x6f0cab96  397e14         cmp dword ptr [esi + 0x14], edi
+   0x6f0cab99  7619           jbe 0x6f0cabb4
+   0x6f0cab9b  53             push ebx
+   0x6f0cab9c  33db           xor ebx, ebx
+   0x6f0cab9e  8bff           mov edi, edi
+   0x6f0caba0  8b4e0c         mov ecx, dword ptr [esi + 0xc]
+   0x6f0caba3  03cb           add ecx, ebx
+   0x6f0caba5  e896020000     call 0x6f0cae40
+   0x6f0cabaa  47             inc edi
+   0x6f0cabab  83c318         add ebx, 0x18
+   0x6f0cabae  3b7e14         cmp edi, dword ptr [esi + 0x14]
+   0x6f0cabb1  72ed           jb 0x6f0caba0
+   0x6f0cabb3  5b             pop ebx
+   0x6f0cabb4  8b5618         mov edx, dword ptr [esi + 0x18]
+   0x6f0cabb7  8b4608         mov eax, dword ptr [esi + 8]
+   0x6f0cabba  c1e206         shl edx, 6
+   0x6f0cabbd  2b5618         sub edx, dword ptr [esi + 0x18]
+   0x6f0cabc0  035614         add edx, dword ptr [esi + 0x14]
+   0x6f0cabc3  c1ea06         shr edx, 6
+   0x6f0cabc6  d1e8           shr eax, 1
+   0x6f0cabc8  895618         mov dword ptr [esi + 0x18], edx
+   0x6f0cabcb  394614         cmp dword ptr [esi + 0x14], eax
+   0x6f0cabce  730d           jae 0x6f0cabdd
+   0x6f0cabd0  3bd0           cmp edx, eax
+   0x6f0cabd2  7309           jae 0x6f0cabdd
+   0x6f0cabd4  50             push eax
+   0x6f0cabd5  8d4e04         lea ecx, [esi + 4]
+   0x6f0cabd8  e883070000     call 0x6f0cb360
+   0x6f0cabdd  5f             pop edi
+   0x6f0cabde  c7461400000000 mov dword ptr [esi + 0x14], 0
+   0x6f0cabe5  5e             pop esi
+   0x6f0cabe6  c3             ret
+[PASS] R2.body_pins  结构钉＝0x6f0caba5 call 0x6f0cae40（元素 dtor）／0x18 步长／×63/64 缩容公式（shl 6−sub−add−shr 6）／0x6f0cabd8 call 0x6f0cb360（半容量重配·[esi+8]>>1 门）／[esi+0x14]=0
+[PASS] R2.layer3  层三 callee 站级＝0x6f0bcc40 91B/37 jmp_tail_cc5（E8 恰 2 {0x6f0a1f66〔本刀体〕,0x6f0bc6b7}·零在档）／0x6f0cae40 54B/14 ret_cc10（元素 dtor·e0297 短引）／0x6f0cb360 198B/77 ret_cc10（重配·零在档）＝census 级登记不转录
+
+  [R3] 查库登记（2909 文件·阳性对照 0x6fbede70 146／0x6f6ed970 28 全符）
+  A 组（own-body/extent 级既档·引用即闭＋本刀复钉）＝FUN_6f7f9070＝e0211 增补A「表驱动 LR 归约主环」（34KB 全文 raw a#0·token 流×值栈双栈·e0211i-bridge REA pc 33998B＋calls(50) 名单既含 0x6f7ea9b0＝宿主权威 join）＋0x6f0cab90＝e0297 语义简形「走查泵（0x14 计数环 FUN_6f0cae40＋0x18 容量步进 ×63/64 收缩——E-0244 hitwalk 带邻族）」（e0070-override-semantics／e0277／e0293／e0333 调用面既档＝thunk_FUN_6f0cab90 渲染管线语境）
+  B 组（槽值级既录·join 扩展）＝0x6f0a1f40＝e0178（CFrame 57 槽类 slot27 值＋CDialog 覆写 0x6f0ac050＝「族共享槽3/27」机制根）＋e0209（值级 5 类既录＋「次级共享槽值族未逐槽定性」）＝本刀 26 站机读 RTTI join 扩展（26 类全 idx27·e0209 之 ChatDialog 值级记录与本刀 dw 站集差异＝继承/覆写面·零冲突·归 e0209 域窗沿留）
+  C 组（零在档新钉）＝0x6f0a1f40 own-body／0x6f0cab80 thunk own-body／0x6f0bcc40（零命中）／0x6f0cb360（零命中）＝census 级登记；0x6f7fac7a／0x6f7fac84／0x6f7fa817＝仅 R220/R221 世系自身行命中（e0300＋sdbhost20/21 摘要＋台账）＝UNRES 宿主闭合为本刀新登记
+  阳性对照＝0x6fbede70 146 命中／0x6f6ed970 28 命中（corpus 2909 文件 56,711,729B）＝grep 通道有效
+
+  R221 沿留①闭合＝UNRES 2 站＝{0x6f7fac7a, 0x6f7fac84}（伴站对·相距 10B·双站 E8→0x6f7ea9b0＝slot1 节点重挂核 143B/59 ret_cc1〔R220/R221 既钉复钉〕·arg 序列 `push 0; lea ecx,[esi+4]`／`push 0; lea ecx,[esi+0x2c]`＝arg=0 支〔逐节点虚调 slot0〕·EH 态写 [ebp-4]=1 语境＝teardown 区）＝**函数级宿主＝FUN_6f7f9070＝e0211 增补A 既档「表驱动 LR 归约主环」（JASS 编译器·34KB＝33998B·extent [0x6f7f9070,0x6f80153e) 双站包含机核＋entry 16B 序言机读 558bec6aff68…＋e0211i-bridge REA calls(50) 名单既含 0x6f7ea9b0 互证＋双站 0x20 窗局部线性解码干净**＝巨函数线性走查 6596B/1963 条止于 bad_decode @0x6f7faa34（跳表/分支区·故宿主归容走既档 extent 包含＝R7 式补钉）＝0x6f7fa817「块域」精化＝0x6f7fa816＝e9（0x6f7fa817 落 E9 imm 场·自该址解码 e8 ff ff… 靶 0xb60ba81b 出映像＝伪解码界机器坐实·真宿主即巨函数体内）
+  R221 沿留③闭合＝**0x6f0a1f40 own-body 新钉**＝[0x6f0a1f40,0x6f0a1f77) 55B/15 ret_cc9 前界 cc×2＝[esi+0x120] 非零→[ecx+4] 引用计数减一·归零→call [[ecx]] slot0 虚调析构→[esi+0x120]=0→0x6f0bcc40(ecx=[esi+0xb4])→[esi+0x11c]=1→ret＝「持引用对象释放＋子对象清理＋置旗」步骤体·census E8 11 站／E9 14 站／dw 26 站全在虚表 idx27＝CFrame 基 UI Frame 族 26 类共享 slot27（e0178 槽值＋CDialog 覆写 0x6f0ac050 机制根·e0209 值级 5 类既录→本刀 26 站机读扩展）＝**0x6f0cab80 thunk own-body 新钉**＝5B/1 裸 jmp→0x6f0cab90（E8 7 站 {0x6f0a354b〔0x6f0a3540 体·R221 既钉〕,0x6f0a36fa,0x6f368ea9/b4/bf,0x6f3a466a/75}）＝**0x6f0cab90 own-body 新钉**＝[0x6f0cab90,0x6f0cabe7) 87B/36 ret_cc9 前界 cc×11＝[esi+0x14] 计数门→0x18 步长逐元素 call 0x6f0cae40→缩容公式 edx＝(63·[esi+0x18]+[esi+0x14])>>6 对 [esi+8]>>1 半容量门→0x6f0cb360(this+4, half) 重配→[esi+0x14]=0＝「逐元素析构＋摊还缩容」清空体·census E8 0／E9 恰 1＝thunk 独占进入／dw 0（e0297 语义简形「走查泵」既档 join·本刀 byte 级＋缩容重配支全形补全）＝层三 callee 站级＝0x6f0bcc40 91B/37 jmp_tail_cc5（E8 恰 2·零在档）／0x6f0cae40 54B/14 ret_cc10（e0297 短引）／0x6f0cb360 198B/77 ret_cc10（零在档）＝census 级登记不转录
+  方法注记＝巨函数（33998B）宿主归容＝naive 线性走查不可达站（跳表截断 6596B）→三证改走〔①entry 序言机读②既档 extent 区间包含③站窗 0x20 局部线性解码＋REA calls 名单互证〕＝R7 式「UNRES 由既档 extent 包含补钉」成法；伪解码界判定＝前字节 e9＋自址解码靶出映像双机证；thunk 链闭合判定＝真体 E9 恰 1＝thunk 独占＋thunk E8 表全解析
+  沿留移交（第 223 轮起·按需域窗）＝①0x6f0a1f40 的 E8 11 站宿主面全表（census 在档·归容未逐件登记）②0x6f0cab80 E8 7 站余 6 站宿主归容（0x6f0a354b 既档 R221·余 6 站 0x6f36 域×3／0x6f3a 域×2／0x6f0a36fa）③层三 own-body 按需（0x6f0bcc40／0x6f0cae40／0x6f0cb360 三件 census 在档）④e0209 ChatDialog 值级记录与本刀 dw 站集差异归其域窗⑤0x6f7f9070 内环站语义（arg=0 拆除对 =4/+0x2c 两子表的业务名·归 e0211 域窗）＝承原样＝R221 沿留②④⑤⑥＋R220 沿留②④⑤＋R219 沿留①②③⑤〔台账序〕＋R219 新增⑥余项＋R218②③④⑦＋R217②④＋R215③④⑤＋R214②③＋R213③⑥＋R212②③④＋R211④＋R209⑤＋R208④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝**R221 沿留①③〔＝R220 沿留①③〕就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R222 节「R221 沿留①③就此闭合」句核落库＝提交后收班
+
+
+TOTAL 13  PASS 13  FAIL 0
