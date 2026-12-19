@@ -58,3 +58,17 @@ battle 台账 R563 沿留移交四件（R564 起·按需域窗·E-0328 域）：
 - 生成期自检红笔全自身面：slot114 派发站数 2→4 全 .text 重census/PDB push 5→6/站址 0x6f67c4ce→0x6f67c54e 手抄换算错/host→FUN_6f67c4d0/f32 位型断言形/e0124 token 串形/E6 既档原文 token（R565 起＝历史节原文不回改）——机器读数为准改钉。
 - 班中基点前移四笔 {fb6ef6cb7（CINEWIRE-EV4 R565·让号源）/fc1e9f7f3（Q2PREC R232）/cdde8ddb5（MAPLIST2 R504）/2658f8d9+509d7007（Q2BAND R231+追续·其文明记避让本窗在飞件）}＝全部与本窗面零交集。
 - 账目＝e0328.md 增补四十二节＋台账 R567 节＋tr-battle 前沿 R567 置顶＋EVIDENCE.md E-0328 行 token「；沿留五件域窗清账（12-19 R567）」＋瘦身『显隐发射链落码（12-19 R561）』（承载=台账 R561 节+tr-battle R561 行在档机械核）＋探针/摘要两新件。evidence_index_format 6/0（落盘后跑）。
+
+## 续棒二 R568（R567 沿留五件·本会话续棒第 2 次）
+- 续棒令面＝R567 沿留移交五件（①分配体/C620 深面②0x6f514320 29 callers 域谱与 slot113/114 语义名③三 caller 体业务名④[+0x58]/[+0x5c] 消费方⑤KEY-SETTER 域归属）。
+- 对账＝调度侧现读 fb83d2486＝fetch 后零前移＝台账末节现读 R567＝取 R568（「第568轮」零命中·终核维持）＝e0328 增补节现读四十二＝取增补四十三（零命中）＝班中基点前移两笔 {3a78ff62（RENDER-Q2BAND 对账核转·零交集）＋6866789a（MENU-MAPLIST3 R505·menu 域零交集）}。
+- 五件面闭合（探针 probe_e0328_cinegate_ev36.py **134 PASS / 0 FAIL**·三跑同哈希 sha256 070b4581dd2b9ffdbb6e09c1453523e939bfe598db36418eb3366dd84e51d752·摘要 3798B 纯 LF·探针 sha256 42f5bb2e714e25d35dd95ad1fcbcca86c7568762d37cca1a0ae24d0141e3de12 33192B）：
+  1. 面①＝FUN_6f05ace0 [0x6f05ace0,0x6f05ad5f) 127B/52＝节点分配体（tag 0x6fb7b7cc＋容量门→FUN_6f78a4a0 CDataRecycler 查询〔e0092〕→vt+0xc 批分配/vt+0x8 扩容支）＝唯一 caller＝BA80 薄壳站（R567 join·分配侧闭环）；C620 callee 域谱 join＝FUN_6f157040 初始化基＋FUN_6f771ab4 桶表原语〔e0341〕＋FUN_6f154d30＋FUN_6f04ef50 TLS 访问（零在档新钉）＋次表 0x6f9565fc。
+  2. 面②＝slot113（vt+0x1b4）＝**键读取转发 thunk 0x6f5149d0 8B/2**（mov ecx,[ecx+0x34]→尾跳 FUN_6f359a60）＝FUN_6f359a60 26B/12 转发靶（CGameUI 取器 e019→e0177 join＋FUN_6f355210·E9 恰 1·dword 零＝vt-only 镜像形态）＝CBuff/CBuffAura 两表 slot113 同函数＝slot113/114 语义对＝键读取转发↔HUD 选择带转发；0x6f514320 29 callers 域谱＝{4c:1,4f:1,50:3,51:9,54:3,5d:6,62:6}。
+  3. 面③＝三 caller 体 PDB 锚直证＝0x6f34f820＝CGameUI.cpp 域 CToolTipWar3 构造体（131B/41·E8 恰 13+E9 恰 1 含 D8B0 尾站＝tooltip 工厂入口）/0x6f380d60＝CHeroLevelBar.cpp 域装配体（257B/78·唯一 caller 0x6f347cdf）/0x6f384d50＝CToolTipWar3.cpp 域装配体二（370B/96·唯一 caller 0x6f34f912∈F820 邻体）＝三体均以 HOST-4770 为大装配靶。
+  4. 面④＝FUN_6f0bd630 [0x6f0bd630,0x6f0bd6a5) 117B/44＝重排队体 own-body（arg==0 门→vt+4→全局带 [0x6fb66418]/[0x6fb6641c] 双向摘链+链头插＝E-0140『装配/重排队族』机读坐实）；[+0x58]/[+0x5c] band census＝恰 10 站四族形＝E-0152 多类共享偏移＝CBuffBar 实例专属消费方未定谳沿留（域窗）。
+  5. 面⑤＝KEY-SETTER 邻体谱＝字符串字段族三连（AF240 42B/15＝[+0x178] 串 setter 0x400/AF270 16B/6＝[+0x134] dword setter/AF280 39B/15＝[+0x138] 串 setter 0x40）＝非池管理器（[+0x138] dword cmp 语义冲突）非 CBuffIndicator＝E-0152 再证（第三类字符串字段族）＝cc 垛独立函数形＋零直呼零 dword＝静态死码候选·域归属不裁（R567『未定谳』收窄）。
+- 生成期自检红族全自身面（slot114 census 截断漏看/PDB push 计数/站址手抄换算/f32 位型形/e0124 token 串形/e019.md 档名不存在→e0177/SUMMARY 常量继承未换覆盖 ev35 摘要两度→checkout 恢复/模板 NUL 字节＝heredoc 吞反斜杠再犯——机器读数为准改钉）＝**ev35 摘要文件两度被覆盖均 git checkout HEAD 恢复＝HEAD 恒等复核**。
+- 班中基点前移两笔（同上对账）＝全部与本窗面零交集。
+- 账目＝e0328.md 增补四十三节＋台账 R568 节＋tr-battle 前沿 R568 置顶＋EVIDENCE.md E-0328 行 token「；沿留五件域窗清账（12-19 R568）」＋瘦身一笔＋探针/摘要两新件。evidence_index_format 6/0（落盘后跑）。
+- 勘正登记＝增补四十二沿留指针『R567 起』＝改号连带未顺延＝自指针笔误（本窗 R568 即其沿留消费窗·语义不受损·历史节原文不回改·增补四十三随带登记）。
