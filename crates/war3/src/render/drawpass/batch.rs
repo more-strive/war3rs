@@ -51,6 +51,11 @@
 //! e0282「6f19dff0 2437B/6f198c00 382B」＝raw batch_decompile 伪码字符数
 //! （R224「1014B/1169B」同约定）；[`Q2_CASE_BODIES`] 的字节数＝体内字节
 //! ——两量纲零冲突。
+//!
+//! **R228 续笔（R227 沿留①②消费）**：case1 发射器遍历域升级为计划级
+//! （[`q2_case1_walk_plan`]＋[`q2_case1_value_gate`] 奇偶门三值标志表）＋
+//! case3 无段门升级为双臂计划（[`q2_case3_plan`]）；沿留③ case5 直呼步
+//! 记录生产方（+0x10/+0x14 写方域）＝记录域窗未证，登记空洞零猜测不落。
 
 use super::{batch_mergeable, pass_color, q2_compare, ColorEntry, PassFace, Q2Record, SegEntry};
 
@@ -416,6 +421,98 @@ pub const Q2_CASE4_OBJ_PUSHARG_OFF: u32 = 0x18;
 pub const Q2_CASE4_OBJ_FNPTR_OFF: u32 = 0xc;
 /// case4 尾跳原语（0x6f04f1a0＝R223/R221 既档·引用即闭）。
 pub const FN_Q2_CASE4_TAIL_PRIM: u32 = 0x6f04_f1a0;
+
+// ─────────────────────────
+// R228 续笔：case1 发射器遍历计划＋case3 双臂计划（R227 沿留①②消费；
+// 母本=取证注记二 SEQ 机读＋R225 摘要 R2/R4 逐条）
+// ─────────────────────────
+
+/// case1 发射器记录消费域（0x28 步记录的两读点；其余域不在 SEQ 读数面，
+/// 业务名沿留 R225 沿留②）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Q2Case1EmitterRecord {
+    /// 记录头 dword 按门值 f32 读（SEQ `movss xmm0,[基+索引×0x28]`＝
+    /// ucomiss 操作数；机读形 `lea ecx,[eax+eax*4]`＋`[edx+ecx*8]`＝
+    /// 基+索引×5×8＝索引×0x28）。
+    pub gate_value: f32,
+    /// 记录 +0x24＝登记柄（SEQ `mov ecx,[基+索引×0x28+0x24]`→call 时
+    /// ecx＝登记带体 thiscall this）。
+    pub register_handle: u32,
+}
+
+/// case1 记录头 float 门（SEQ `ucomiss xmm0,0.0`＋`lahf`＋`test ah,0x44`
+/// ＋`jnp 跳过`——奇偶门=popcount 技巧机读；标志表：非零→ah&0x44=0x00
+/// （popcount 0 偶）→test 后 PF=1→jnp 跳过调用；零→0x40（奇）→PF=0→
+/// call；NaN→0x04（奇）→PF=0→call。即**零值/NaN→登记、非零→跳过**）。
+pub fn q2_case1_value_gate(v: f32) -> bool {
+    v == 0.0 || v.is_nan()
+}
+
+/// case1 逐合格记录发射步（引擎 `mov ecx,[rec+0x24]→call 0x6f139620`
+/// ＝[`FN_Q2_REGISTER_BAND`]）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Q2Case1EmissionStep {
+    /// 索引带序（SEQ `esi`，0..count）。
+    pub band_pos: usize,
+    /// 索引值（SEQ `[edi+0x48]` 带 dword 元素＝记录带下标）。
+    pub emitter_index: u32,
+    /// 记录 +0x24 域值（登记带体 thiscall this）。
+    pub register_handle: u32,
+}
+
+/// case1 发射器遍历计划（FUN_6f198c00 SEQ 直转录）：esi 0..count 逐
+/// 索引带元素→记录＝基+索引×0x28（[`Q2_CASE1_EMIT_STRIDE`]）→门
+/// （[`q2_case1_value_gate`]）过→发射步。
+///
+/// 承载注记：引擎环头（0x6f198c10）**每轮重读** `[this+0x50]` 计数/
+/// `[this+0x48]` 索引带基/`[this+0x38]` 记录带基三域（callee 可改）——
+/// 计划以调用方快照承载，动态改域＝运行期面（沿留）；索引/记录越界＝
+/// 引擎裸读域，产品侧断言承载调用方契约（同 [`first_visible_trip`]
+/// G 风格）。count 门（SEQ 入口 `jbe`＋尾 `jb`＝恰 count 次）。
+pub fn q2_case1_walk_plan(
+    index_band: &[u32],
+    records: &[Q2Case1EmitterRecord],
+    count: usize,
+) -> Vec<Q2Case1EmissionStep> {
+    let mut steps = Vec::new();
+    for band_pos in 0..count {
+        let &emitter_index = index_band
+            .get(band_pos)
+            .expect("索引带越界（[this+0x48]+esi×4·引擎裸读域）");
+        let rec = records
+            .get(emitter_index as usize)
+            .expect("记录带越界（[this+0x38]+索引×0x28·引擎裸读域）");
+        if q2_case1_value_gate(rec.gate_value) {
+            steps.push(Q2Case1EmissionStep {
+                band_pos,
+                emitter_index,
+                register_handle: rec.register_handle,
+            });
+        }
+    }
+    steps
+}
+
+/// case3 双臂计划（FUN_6f19bc20 双 ret 臂承载；域业务名沿留 R225 沿留②
+/// ——[this+0x10]/[this+0x14] 偏移机读 [`Q2_CASE3_NOSEG_OFFS`]）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Q2Case3Plan {
+    /// 无段（[+0x14]==[+0x10]）→早退臂 `xor eax,eax` 返 0＝零提交
+    /// （ret 站 [`Q2_CASE3_RET_STAS`][1]；体级 14 站提交不触＝U5）。
+    NoSegment,
+    /// 有段→主臂 `mov eax,1` 返 1（ret 站 [`Q2_CASE3_RET_STAS`][0]；
+    /// 体级 14 站提交=计划步承载 [`Q2_CASE3_CALL_FAMILY`]）。
+    Submit,
+}
+
+/// case3 门分派（SEQ 双 ret 臂：==→早退 0／≠→主臂 1）。
+pub fn q2_case3_plan(field_10: u32, field_14: u32) -> Q2Case3Plan {
+    if field_10 == field_14 {
+        Q2Case3Plan::NoSegment
+    } else {
+        Q2Case3Plan::Submit
+    }
+}
 
 // ─────────────────────────
 // 事实③ 批式装配链（FUN_6f13a390）

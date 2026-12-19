@@ -110,3 +110,61 @@ U1/U2 未决面闭合），并回写 tr-render 可写刀行、EVIDENCE.md E-0291
 - 产品侧后续消费入口（本刀不取）：case1 发射器遍历域的产品发射器表承载、case3
   无段门接入批量装配链、case5 直呼步的记录生产方（+0x10/+0x14 两 dword 的写方
   域＝记录域窗未决，Q2Record 4 dword 面不扩）。
+
+---
+
+# 续棒 R228（2026-12-19·同会话续棒·调度续棒令：R227 沿留「产品侧新沿留」三件）
+
+## 对账（续棒开工）
+
+- fetch 后 HEAD==origin/main==cf5d3c99d；班中前移两笔（4f23437e＝BATTLE-CINEWIRE-W
+  battle R561＋cf5d3c99d＝BATTLE-CINEGATE-EV 续棒 battle R560）＝battle 域·与
+  本面四共享档行级不相交（其 EVIDENCE.md 动 E-0328 行·本笔若动 E-0291 行）。
+- 台账末节现读第227轮＝第228轮 pickaxe 零命中 ⇒ 取号 R228。
+- batch.rs 现读末笔=本窗 439b04032·盘面 clean ⇒ 三件沿留未被消费。
+- Game.dll sha256 动前一致；sentinel clean。
+
+## 实现范围（①②落码·③登记空洞）
+
+- **①case1 发射器遍历域产品承载**（SEQ 逐站机读母本=摘要 R2 26 条）：门函数
+  `q2_case1_value_gate`（ucomiss 0.0＋lahf＋test ah,0x44＋jnp 奇偶门标志表：
+  非零→ah&0x44=0x00 popcount 偶→PF=1→跳过；零→0x40 奇→PF=0→call；NaN→0x04
+  奇→call＝**零值/NaN→登记、非零→跳过**）＋遍历计划 `q2_case1_walk_plan`
+  （索引带 esi×4→记录基+索引×0x28〔lea [eax+eax*4]×8 机读形〕→门→逐合格
+  发射步 {band_pos,emitter_index,register_handle}＝`mov ecx,[rec+0x24]→call
+  0x6f139620`）；越界＝断言承载（引擎裸读域·first_visible_trip 同风格）；
+  环头每轮重读三域（callee 可改）＝快照承载＋doc 注明运行期面。
+- **②case3 无段门接批量装配链**：双臂计划 `Q2Case3Plan`/`q2_case3_plan`
+  （[+0x14]==[+0x10]→NoSegment 早退返 0／≠→Submit 主臂返 1·ret 站常量组对
+  合）——case3 自带段环+槽 27/28/29 提交（14 站记载组序非逐站钉）＝体级仍
+  U5 计划步承载，门级接入调用方分派面。
+- **③case5 直呼步记录生产方＝登记空洞零猜测**：类型 5 记录 +0x10/+0x14 两
+  dword 的写方域未证（记录域窗）——Q2Record 4 dword 排序面不扩维持；交取证
+  窗另派（q2 记录生产体/登记侧写方普查）。
+- 模块头 doc 补 R228 续笔段；业务名（发射器容器/记录/门值语义）沿留②不发明。
+
+## 验证结果（多窗口令·全量未跑）
+
+- `cargo test --workspace --test drawpass_batch_e0291`＝**19 passed 0 failed**
+  （14 既有＋r228_case1_value_gate_flag_table／r228_case1_walk_plan_seq／
+  r228_case1_walk_plan_record_bounds（should_panic）／
+  r228_case1_walk_plan_band_bounds（should_panic）／r228_case3_plan_arms 五测；
+  首跑 1 笔 import 漏 `q2_case1_value_gate` 即修）。
+- `cargo test --workspace --lib drawpass`＝13 passed；同域回归五套件＝40/0；
+  `cargo check -p war3 --lib` EXIT=0；触及两件 rustfmt --check CLEAN。
+
+## 续棒账目
+
+- crates：`render/drawpass/batch.rs`（R228 续笔节）＋`tests/drawpass_batch_e0291.rs`
+  （14→19 测）。
+- 共享档：台账 R228 节＋tr-render 前沿 R228 置顶＋e0291.md 消费注记二续笔小节
+  ＋docs/EVIDENCE.md E-0291 行增补列 token（旧段日期瘦身腾位）——全 BLOBFILE
+  自现 HEAD blob·显式 --base。
+- 本记录续笔（本节）同笔落库。
+
+## 续棒后沿留（R229 起）
+
+- ③case5 记录生产方（+0x10/+0x14 写方域＝记录域窗·取证面）。
+- R225 沿留①②④⑤⑥承原样（0x6f7469f2/记录分域业务名/1.0f 池语义/qsort CRT/
+  等键序）＋case1 三域业务名（发射器容器/记录/门值）＝取证域窗。
+- case1 引擎环内每轮重读三域的运行期动态面＝他机运行期通道。

@@ -18,24 +18,25 @@ use std::path::Path;
 use war3::model::MdlxModel;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::render::drawpass::batch::{
-    batch_alpha_gate, batch_draw_plan, draw_path, first_visible_trip, q2_budget, q2_dispatch,
-    q2_record_layout, q2_walk_plan, trip_color_of, BatchDrawPlan, BatchEmissionStep, DrawPath,
-    Q2CaseTail, Q2DrawCase, Q2RecordLayout, FLUSH_CALLERS, FLUSH_RESET_COUNTERS, FN_BATCH_DISPATCH,
-    FN_BATCH_DRAW, FN_BATCH_STATE_RESET, FN_IDX_SUBMIT, FN_IMMEDIATE_DRAW, FN_Q2_CASE4_TAIL_PRIM,
-    FN_Q2_CMP, FN_Q2_REGISTER_BAND, FN_Q2_WALKER, FN_QSORT_IAT, FN_SEGMENT_TRIP_DRAW,
-    FN_SLOT29_SUBMIT, FN_STREAM_SETUP, FN_TAIL_FLUSH, FN_TEX_CHANNEL_LOAD, FN_TRIP_COLOR,
-    MATERIAL_SLOT_OFF, MAT_TRIP_BASE_OFF, MAT_TRIP_COUNT_OFF, Q2_BUDGET_MAX, Q2_CASE0_ARM_CALL_STA,
-    Q2_CASE0_THIS_FROM_OFF, Q2_CASE1_CALL_STA, Q2_CASE1_EMIT_BASE_OFF, Q2_CASE1_EMIT_COUNT_OFF,
-    Q2_CASE1_EMIT_INDEX_OFF, Q2_CASE1_EMIT_STRIDE, Q2_CASE1_REC_FIELD_OFF,
-    Q2_CASE2_ANCHOR_STATIONS, Q2_CASE2_CALL_FAMILY, Q2_CASE2_CALL_SINGLES, Q2_CASE2_ONCE_GATE_FLAG,
-    Q2_CASE2_ONES_FLOAT_POOL, Q2_CASE2_XMMWORD_BAND, Q2_CASE3_CALL_FAMILY, Q2_CASE3_NOSEG_OFFS,
-    Q2_CASE3_RET_STAS, Q2_CASE4_CALL_STA, Q2_CASE4_OBJ_CALLTHIS_OFF, Q2_CASE4_OBJ_FNPTR_OFF,
-    Q2_CASE4_OBJ_PUSHARG_OFF, Q2_CASE5_ARG_ECX_OFF, Q2_CASE5_ARG_EDX_OFF, Q2_CASE5_ARM_CALL_STA,
-    Q2_CASE5_ARM_STA, Q2_CASE5_FN_OFF, Q2_CASE_BODIES, Q2_COUNT, Q2_DISPATCH_CMP_STA,
-    Q2_DISPATCH_OOR_TAIL_STA, Q2_JUMP_TABLE_ARMS, Q2_JUMP_TABLE_BASE, Q2_RECORD_BASE,
-    Q2_RECORD_STRIDE, Q2_REC_THIS_OFF, Q2_SAVED_BUDGET, Q2_TABLE_BASE, Q2_WALKER_CALLER_STA,
-    Q2_WALKER_EXTENT, Q2_WALKER_RET_STA, RO_IDX_STREAM_OFF, RO_SEG_COUNT_OFF, RO_SEG_TABLE_OFF,
-    TRIP_FRAME_OFF_FIELD, TRIP_SKIP_INT_STEP, TRIP_STRIDE,
+    batch_alpha_gate, batch_draw_plan, draw_path, first_visible_trip, q2_budget,
+    q2_case1_value_gate, q2_case1_walk_plan, q2_case3_plan, q2_dispatch, q2_record_layout,
+    q2_walk_plan, trip_color_of, BatchDrawPlan, BatchEmissionStep, DrawPath, Q2Case1EmissionStep,
+    Q2Case1EmitterRecord, Q2Case3Plan, Q2CaseTail, Q2DrawCase, Q2RecordLayout, FLUSH_CALLERS,
+    FLUSH_RESET_COUNTERS, FN_BATCH_DISPATCH, FN_BATCH_DRAW, FN_BATCH_STATE_RESET, FN_IDX_SUBMIT,
+    FN_IMMEDIATE_DRAW, FN_Q2_CASE4_TAIL_PRIM, FN_Q2_CMP, FN_Q2_REGISTER_BAND, FN_Q2_WALKER,
+    FN_QSORT_IAT, FN_SEGMENT_TRIP_DRAW, FN_SLOT29_SUBMIT, FN_STREAM_SETUP, FN_TAIL_FLUSH,
+    FN_TEX_CHANNEL_LOAD, FN_TRIP_COLOR, MATERIAL_SLOT_OFF, MAT_TRIP_BASE_OFF, MAT_TRIP_COUNT_OFF,
+    Q2_BUDGET_MAX, Q2_CASE0_ARM_CALL_STA, Q2_CASE0_THIS_FROM_OFF, Q2_CASE1_CALL_STA,
+    Q2_CASE1_EMIT_BASE_OFF, Q2_CASE1_EMIT_COUNT_OFF, Q2_CASE1_EMIT_INDEX_OFF, Q2_CASE1_EMIT_STRIDE,
+    Q2_CASE1_REC_FIELD_OFF, Q2_CASE2_ANCHOR_STATIONS, Q2_CASE2_CALL_FAMILY, Q2_CASE2_CALL_SINGLES,
+    Q2_CASE2_ONCE_GATE_FLAG, Q2_CASE2_ONES_FLOAT_POOL, Q2_CASE2_XMMWORD_BAND, Q2_CASE3_CALL_FAMILY,
+    Q2_CASE3_NOSEG_OFFS, Q2_CASE3_RET_STAS, Q2_CASE4_CALL_STA, Q2_CASE4_OBJ_CALLTHIS_OFF,
+    Q2_CASE4_OBJ_FNPTR_OFF, Q2_CASE4_OBJ_PUSHARG_OFF, Q2_CASE5_ARG_ECX_OFF, Q2_CASE5_ARG_EDX_OFF,
+    Q2_CASE5_ARM_CALL_STA, Q2_CASE5_ARM_STA, Q2_CASE5_FN_OFF, Q2_CASE_BODIES, Q2_COUNT,
+    Q2_DISPATCH_CMP_STA, Q2_DISPATCH_OOR_TAIL_STA, Q2_JUMP_TABLE_ARMS, Q2_JUMP_TABLE_BASE,
+    Q2_RECORD_BASE, Q2_RECORD_STRIDE, Q2_REC_THIS_OFF, Q2_SAVED_BUDGET, Q2_TABLE_BASE,
+    Q2_WALKER_CALLER_STA, Q2_WALKER_EXTENT, Q2_WALKER_RET_STA, RO_IDX_STREAM_OFF, RO_SEG_COUNT_OFF,
+    RO_SEG_TABLE_OFF, TRIP_FRAME_OFF_FIELD, TRIP_SKIP_INT_STEP, TRIP_STRIDE,
 };
 use war3::render::drawpass::{
     geoset_segments, ColorEntry, Q2Record, SegEntry, COLOR_ENTRY_DEFAULT,
@@ -377,6 +378,98 @@ fn r225_case_semantics_pins() {
     assert_eq!(Q2_CASE4_OBJ_CALLTHIS_OFF, 0x1c);
     assert_eq!(Q2_CASE4_OBJ_PUSHARG_OFF, 0x18);
     assert_eq!(Q2_CASE4_OBJ_FNPTR_OFF, 0xc);
+}
+
+// ─────────────────────────
+// R228 续笔（R227 沿留①②）：case1 遍历计划＋case3 双臂计划
+// ─────────────────────────
+
+/// R228 case1 奇偶门三值标志表（SEQ ucomiss 0.0＋lahf＋test ah,0x44＋jnp：
+/// 非零→ah&0x44=0x00 popcount 0 偶→PF=1→跳过；零→0x40 奇→PF=0→call；
+/// NaN→0x04 奇→PF=0→call——零值/NaN→登记、非零→跳过）。
+#[test]
+fn r228_case1_value_gate_flag_table() {
+    assert!(!q2_case1_value_gate(1.0), "非零：ah&0x44=0x00→jnp 跳过");
+    assert!(!q2_case1_value_gate(-2.5), "负非零同跳过支");
+    assert!(q2_case1_value_gate(0.0), "零值：ah&0x44=0x40→call");
+    assert!(
+        q2_case1_value_gate(f32::NAN),
+        "NaN：ah&0x44=0x04（unordered）→call（同 call 路）"
+    );
+}
+
+/// R228 case1 遍历计划（SEQ 直转录：索引带→记录基+索引×0x28→门→
+/// 逐合格记录发射步；索引/记录越界=断言承载）。
+#[test]
+fn r228_case1_walk_plan_seq() {
+    let rec = |g: f32, h: u32| Q2Case1EmitterRecord {
+        gate_value: g,
+        register_handle: h,
+    };
+    let records = vec![rec(1.0, 0xa0), rec(0.0, 0xa1), rec(f32::NAN, 0xa2)];
+    // 索引带=[2,0,1]：band_pos0→rec2(NaN→call)／pos1→rec0(1.0→跳过)／
+    // pos2→rec1(0.0→call)。
+    let plan = q2_case1_walk_plan(&[2, 0, 1], &records, 3);
+    assert_eq!(
+        plan,
+        vec![
+            (0, 2, 0xa2), //
+            (2, 1, 0xa1),
+        ]
+        .into_iter()
+        .map(
+            |(band_pos, emitter_index, register_handle)| Q2Case1EmissionStep {
+                band_pos,
+                emitter_index,
+                register_handle,
+            }
+        )
+        .collect::<Vec<_>>(),
+        "步序=索引带序·门过者留"
+    );
+    // count 门（SEQ 入口 jbe＋尾 jb＝恰 count 次）：count=2 截至前两带位。
+    let plan2 = q2_case1_walk_plan(&[2, 0, 1], &records, 2);
+    assert_eq!(plan2.len(), 1, "count=2 只走 band_pos 0..2");
+    assert_eq!(plan2[0].band_pos, 0);
+    // count=0→空。
+    assert!(q2_case1_walk_plan(&[2, 0, 1], &records, 0).is_empty());
+    // 记录域偏移钉值对合（R227 常量＋SEQ 读点）。
+    assert_eq!(Q2_CASE1_EMIT_STRIDE, 0x28);
+    assert_eq!(Q2_CASE1_REC_FIELD_OFF, 0x24);
+    assert_eq!(Q2_CASE1_CALL_STA, 0x6f19_8c2e);
+    assert_eq!(FN_Q2_REGISTER_BAND, 0x6f13_9620);
+}
+
+#[test]
+#[should_panic(expected = "记录带越界")]
+fn r228_case1_walk_plan_record_bounds() {
+    let records = vec![Q2Case1EmitterRecord {
+        gate_value: 0.0,
+        register_handle: 1,
+    }];
+    let _ = q2_case1_walk_plan(&[5], &records, 1);
+}
+
+#[test]
+#[should_panic(expected = "索引带越界")]
+fn r228_case1_walk_plan_band_bounds() {
+    let records = vec![Q2Case1EmitterRecord {
+        gate_value: 0.0,
+        register_handle: 1,
+    }];
+    let _ = q2_case1_walk_plan(&[0], &records, 3);
+}
+
+/// R228 case3 双臂计划（SEQ：[+0x14]==[+0x10]→早退臂返 0＝零提交；
+/// ≠→主臂返 1）。
+#[test]
+fn r228_case3_plan_arms() {
+    assert_eq!(q2_case3_plan(7, 7), Q2Case3Plan::NoSegment, "==→早退 0");
+    assert_eq!(q2_case3_plan(0, 1), Q2Case3Plan::Submit, "≠→主臂 1");
+    assert_eq!(q2_case3_plan(9, 4), Q2Case3Plan::Submit);
+    // 偏移/ret 站常量对合（R227 常量组）。
+    assert_eq!(Q2_CASE3_NOSEG_OFFS, (0x10, 0x14));
+    assert_eq!(Q2_CASE3_RET_STAS, [0x6f19_bd55, 0x6f19_bd5b]);
 }
 
 /// 事实③ 跳过环：首可见趟序；全不可见=None；越界偏移=断言。
