@@ -342,7 +342,8 @@ fn campaign_scenario_load_dispatch_full_chain() {
     assert_eq!(mission.kind, crate::glue::campaign::ITEM_TYPE_MISSION_MAP);
     assert_eq!(mission.difficulty, 2);
 
-    // V5 到期③：两门均不命中 → 背景回落 + (7,0x14) 媒体缺席停摆臂（U5）。
+    // V5 到期③：两门均不命中 → 背景回落 + (7,0x14) 未登记→停摆臂（机制层钉——本测试
+    // 经裸 `mgr.switch_screen(7)` 不走切屏同步；R514 起产品路径登记 Death 1.000s 建柄）。
     m.rt.dispatch_case(7, 0x13, 0);
     assert!(
         m.rt.log.iter().any(|e| matches!(
@@ -366,7 +367,7 @@ fn campaign_scenario_load_dispatch_full_chain() {
                 ..
             }
         )),
-        "V5：arm tag0x14 媒体未登记→FUN_6f7c0480 停摆臂（U5 沿留）"
+        "V5：arm tag0x14 未登记→FUN_6f7c0480 停摆臂（机制层；U5 时长源已由 R514 接入）"
     );
     assert!(super::apply_scenario_branches(&mut m));
     assert_eq!(

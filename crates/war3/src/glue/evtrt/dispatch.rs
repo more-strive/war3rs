@@ -163,7 +163,10 @@ impl EventRuntime {
     /// - case0（BackButton）：`FUN_6f2ec5e0→FUN_6f2ee7a0(-1)`——mode −1 写
     ///   `glue+0x3d8` 双站（[Self::campaign_back_armed] 承载）+屏乐淡出
     ///   〔`FUN_6f3225f0`〔+0x3e0/+0x3e4〕×2——媒体时长域〕+arm tag 0x13
-    ///   （媒体时长+0.2s；不建模墙钟=pump 步显式承载）。
+    ///   （媒体时长+0.2s；不建模墙钟=pump 步显式承载）。媒体时长源（E-0270 增补·
+    ///   MENU-CAMPLOAD-EV 事实⑥，R514）：`[+0x3d4]`＝`SlidingDoors` 淡入淡出精灵
+    ///   （`Campaign-Fade.mdx`）序列请求 {birth} 的返回时长——`menuflow` 切屏同步登记
+    ///   `(7,0x13)`；未登记＝0.0→实效 0.2s 停摆前臂如实。
     /// - case0x13（tag 到期）：`FUN_6f2ce650` 入口门 `+0x3d8`——**−1⇒拆卸支**
     ///   （FUN_6f2e9790+FUN_6f2e9640+四派生帧 vt+0xd0 隐+首帧 sprite 对+
     ///   arm tag 0x15+FUN_6f186d40(1)——形状级登记）；非 −1（战役场景装载
@@ -229,7 +232,8 @@ impl EventRuntime {
     ///   `_DAT_6fb662e8 |= 0xffff`，先于 bit59 清——进度位清=消费侧写序）
     ///   +装载请求（`load_ok=false`=raw `FUN_6f2afa40` 返 0 落穿背景支）；
     /// - 背景装配支（兜底）：arm tag 0x14（raw `FUN_6f7c0480(媒体,0x14,…)`；
-    ///   `(7,0x14)` 媒体时长未登记→0.0→[`Self::arm_case_timer`] 停摆臂如实
+    ///   `(7,0x14)` 媒体时长源＝`[+0x3d4]` 淡入淡出精灵进任务尾请求 {death} 的返回时长
+    ///   （R514 `menuflow` 切屏同步登记）；未登记→0.0→[`Self::arm_case_timer`] 停摆臂如实
     ///   承载）；`−3∧¬custom_w3f_parsed`=装配跳过门（Recorded 登记）。
     ///
     /// 进度位/难度回写/背景选站/待接装载请求=消费侧写序
@@ -273,7 +277,7 @@ impl EventRuntime {
                     }
                 }
                 CampaignScenarioBranch::Background { .. } => {
-                    // 背景装配支尾 arm tag 0x14（媒体缺席=停摆臂；U5 沿留）。
+                    // 背景装配支尾 arm tag 0x14（媒体时长源 R514 接入；未登记=停摆臂如实）。
                     let media = self.timer_media_duration(7, 0x14);
                     self.arm_case_timer(
                         7,

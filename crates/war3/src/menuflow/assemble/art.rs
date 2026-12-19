@@ -223,3 +223,93 @@ pub(super) fn assemble_logo_sprite(
         bounds: (header.bounds_min, header.bounds_max),
     })
 }
+
+/// 屏 7 `SlidingDoors` 帧的晚写引用计数字段（`CCampaignMenu [+0x3d4]`——E-0270 增补·
+/// MENU-CAMPLOAD-EV 事实⑥；帧名经 [`crate::fdf::slot55::tables_ext::EXT_EXTRAS`] 屏 7 行 join）。
+pub(super) const SLIDING_DOORS_FIELD_OFF: u32 = 0x3d4;
+
+/// Campaign 屏（屏 7）`SlidingDoors` 淡入淡出精灵装配（E-0270 增补·MENU-CAMPLOAD-EV 事实⑥，
+/// menu 台账 R513；2026-12-20 R514 消费）：FDF `SlidingDoors` SPRITE 帧 `BackgroundArt`
+/// 直告 `.mdl` → 链读 miss 则扩展名切换 `.mdx`（E-0183，Logo 同型）→ MDLX 解析 → 逐序列
+/// 运行时元数据（定时器 `(7,0x13)/(7,0x14)/(7,0x15)` 媒体时长源）。帧缺席/属性缺席/开档
+/// miss/解析失败＝结构化行＋`None`（不猜）。精灵旗位与序列播放（渲染侧）不在本装配面
+/// （R513 沿留③）。
+pub(super) fn assemble_campaign_fade_sprite(
+    slot7: Option<&ScreenVisual>,
+    chain: &mut ArchiveChain,
+    gamedir: &Path,
+) -> Option<super::super::campfade::CampaignFadeSprite> {
+    let slot = slot7?;
+    // 帧名单源：E-0243 §② 屏 7 slot55 晚写引用计数字段 ("SlidingDoors",0x3d4)。
+    let extra = crate::fdf::slot55::tables_ext::EXT_EXTRAS
+        .iter()
+        .find(|e| e.index == crate::menuflow::cornerseq::CAMPAIGN_SCREEN)?;
+    let (frame_name, _) = extra
+        .late_refcount_fields
+        .iter()
+        .find(|(_, off)| *off == SLIDING_DOORS_FIELD_OFF)?;
+    let node = slot.tree.named(frame_name).next().or_else(|| {
+        println!("CAMPAIGN-FADE-ASSEMBLE-PENDING reason=sprite-frame-absent name={frame_name}");
+        None
+    })?;
+    let art = node
+        .properties
+        .iter()
+        .find(|p| p.name == "BackgroundArt")
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s.clone()),
+            _ => None,
+        })
+        .or_else(|| {
+            println!(
+                "CAMPAIGN-FADE-ASSEMBLE-PENDING reason=background-art-absent name={frame_name}"
+            );
+            None
+        })?;
+    let opened = chain_read(chain, gamedir, &art)
+        .map(|bytes| (art.clone(), bytes))
+        .or_else(|e1| {
+            let lowered = art.to_ascii_lowercase();
+            let mdx = if lowered.ends_with(".mdl") {
+                format!("{}mdx", &art[..art.len() - 3])
+            } else {
+                art.clone()
+            };
+            chain_read(chain, gamedir, &mdx).map(|bytes| (mdx, bytes)).map_err(|e2| {
+                println!("CAMPAIGN-FADE-ASSEMBLE-PENDING reason=open-miss mdl={e1} mdx={e2} art={art}");
+                e2
+            })
+        });
+    let (open_path, bytes) = match opened {
+        Ok(hit) => hit,
+        Err(_) => return None,
+    };
+    let model = match crate::model::parse(&bytes) {
+        Ok(m) => m,
+        Err(e) => {
+            println!("CAMPAIGN-FADE-ASSEMBLE-PENDING reason=parse detail={e:?} art={art}");
+            return None;
+        }
+    };
+    let sequences: Vec<String> = model.sequences.iter().map(|s| s.name.clone()).collect();
+    let sprite = super::super::campfade::CampaignFadeSprite {
+        art,
+        open_path,
+        sequences,
+        seq_meta: crate::seqreq::MediaSeqMeta::from_model(&model),
+    };
+    let durations = super::super::campfade::timer_durations(Some(&sprite));
+    println!(
+        "CAMPAIGN-FADE-ASSEMBLE ok frame={frame_name} art={} open={} bytes={} geosets={} sequences={} dur(0x13/0x15/0x14)={:.3}/{:.3}/{:.3}",
+        sprite.art,
+        sprite.open_path,
+        bytes.len(),
+        model.geosets.len(),
+        sprite.sequences.len(),
+        durations.delay_path_013,
+        durations.back_teardown_015,
+        durations.mission_tail_014
+    );
+    Some(sprite)
+}

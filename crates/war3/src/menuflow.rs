@@ -64,6 +64,9 @@
 pub mod assemble;
 // E-0322 消费刀（2026-12-02 M21）：Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景运行态。
 pub mod campaign;
+// E-0270 增补·MENU-CAMPLOAD-EV 消费刀（2026-12-20 R514）：屏 7 `SlidingDoors` 淡入淡出
+// 精灵（Campaign-Fade.mdx）装配体与定时器时长源（(7,0x13)/(7,0x14)/(7,0x15)）。
+pub mod campfade;
 // E-0306 增补节消费刀（2026-12-01 M9）：角层按屏序列运行态——装载请求
 // {2} 旗 0＋屏 2 进场 {mainmenu,birth} 旗 0→{mainmenu,stand} 旗 1＋队列
 // 接续（Birth→Stand 播完推进；只接屏 2，其余屏=事实⑱ 铺底未接）。

@@ -310,6 +310,10 @@ pub(crate) struct MenuRuntime {
     /// MainMenu Logo 精灵（装配期解析；None=BackgroundArt 缺席/模型非
     /// 4 顶点 quad 形——结构化行承载）。
     pub logo: Option<LogoSprite>,
+    /// Campaign 屏（屏 7）`SlidingDoors` 淡入淡出精灵（`Campaign-Fade.mdx`；E-0270 增补·
+    /// MENU-CAMPLOAD-EV 事实⑥，R514）——定时器 (7,0x13)/(7,0x14)/(7,0x15) 媒体时长源；
+    /// None=帧缺席/开档 miss/解析失败（各时长 0.0 停摆臂如实承载）。
+    pub campaign_fade: Option<super::campfade::CampaignFadeSprite>,
     /// 悬停目标（E-0275⑤ 域A 0x10 输入：屏号+注册控件帧；feed_move 悬停
     /// 跟踪维护，变更即 refresh——E-0169 set/clear 原语族 MouseEnter/
     /// Leave=0x10 位的工程承载面）。

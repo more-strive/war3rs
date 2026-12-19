@@ -267,6 +267,31 @@ pub const FN_CAMPAIGN_ENTRY_FOLLOWUP: u32 = 0x6f2e_2690;
 /// f32 `0.001s`，即「下一拍」级延迟）。
 pub const CAMPAIGN_ENTRY_ARM_DELAY_SECS: f32 = 0.001;
 
+/// Campaign 屏（7）`[+0x3d4]` 淡入淡出精灵（FDF `SlidingDoors`＝`Campaign-Fade.mdl`；
+/// E-0270 增补·MENU-CAMPLOAD-EV 事实⑥，menu 台账 R513）各站的序列请求 id。
+///
+/// 各站形＝`mov [ebp-X], N` → `lea edx,[ebp-X]` → `FUN_6f186590(精灵=ECX, EDX=&ids,
+/// 栈=(个数=1, 旗=0))`（E-0306 事实⑦）——`{N}` 是**请求 id 数组内容**，按 E-0306 事实③
+/// 胶合词表 birth=0／death=1／stand=2 经匹配核命中同名媒体序列，返回值＝首候选时长
+/// （事实⑭㉑；媒体序列号≠胶合 id）。
+///
+/// 延迟退场路 `FUN_6f2ee7a0`（0x6f2ee968 `mov [ebp-0x76c],0`→0x6f2ee983 call）：
+/// `{birth}` 返回时长 `fadd 0.2f`→arm tag 0x13——`(7,0x13)` 媒体时长源。
+pub const CAMPAIGN_FADE_REQ_DELAY_PATH: [u32; 1] = [0];
+
+/// Back 拆卸支 `FUN_6f2ce650`（0x6f2ce6ea `mov [ebp-0xd48],1`→0x6f2ce705 call）：
+/// `{death}` 返回时长→arm tag 0x15——`(7,0x15)` 媒体时长源。
+pub const CAMPAIGN_FADE_REQ_BACK_TEARDOWN: [u32; 1] = [1];
+
+/// 进任务尾 `FUN_6f2ce650`（0x6f2ced22 `mov [ebp-0xd50],1`→0x6f2ced3d call）：
+/// `{death}` 返回时长→arm tag 0x14——`(7,0x14)` 媒体时长源。
+pub const CAMPAIGN_FADE_REQ_MISSION_TAIL: [u32; 1] = [1];
+
+/// 入场跟进体 `FUN_6f2e2690`（0x6f2e26b6 `mov [ebp-4],2`→0x6f2e26cb call）：
+/// `{stand}` 返回时长弃（0x6f2e26df `fstp st(0)`）——不入时长表；该站 arm 0x13 取字面
+/// [`CAMPAIGN_ENTRY_ARM_DELAY_SECS`]（不随媒体）。登记供序列发射面与审计消费。
+pub const CAMPAIGN_FADE_REQ_ENTRY_FOLLOWUP: [u32; 1] = [2];
+
 /// Campaign 场景装载支（case `0x13` 到期、mode≠−1——E-0191 事实①
 /// `FUN_6f2ce650` 三支；节读值/难度读数=显式输入快照载荷）。
 #[derive(Debug, Clone, PartialEq, Eq)]

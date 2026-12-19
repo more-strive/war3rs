@@ -9,7 +9,6 @@ impl MenuRuntime {
     /// 首候选时长；层模型缺席或零匹配时返回 `0.0`（走 `FUN_6f7c0480` 媒体缺席停摆臂）。
     pub fn query_corner_media_duration(&self, layer: u8, ids: &[u32]) -> f32 {
         use super::super::cornerseq::{LAYER_CORNERS, LAYER_TOP_LEFT, LAYER_TOP_RIGHT};
-        use crate::seqreq::{SequenceQueue, SpriteRng, SubmitOutcome, FLAG_REPLACE};
 
         let slots: &[usize] = match layer {
             LAYER_TOP_LEFT => &[0],
@@ -22,26 +21,37 @@ impl MenuRuntime {
             let Some(cm) = self.corner_models.get(slot) else {
                 continue;
             };
-            let mut q = SequenceQueue::new();
-            let mut rng = SpriteRng::default();
-            if let SubmitOutcome::Submitted { duration_sec, .. } =
-                q.submit(ids, FLAG_REPLACE, &cm.seq_meta, &mut rng)
-            {
-                if duration_sec > best {
-                    best = duration_sec;
-                }
+            let duration = super::super::campfade::request_duration(&cm.seq_meta, ids);
+            if duration > best {
+                best = duration;
             }
         }
         best
     }
 
-    /// 同步目标屏各 CEventTimer tag 的真实角层媒体时长（E-0306 增补二事实㉓×E-0270⑤）。
+    /// 按站级序列请求查询屏 7 `SlidingDoors` 淡入淡出精灵（`[+0x3d4]`＝`Campaign-Fade.mdx`）
+    /// 的真实媒体时长秒数（E-0270 增补·MENU-CAMPLOAD-EV 事实⑥×E-0306 事实⑲㉑；与
+    /// [`Self::query_corner_media_duration`] 同型）：请求 id 单源
+    /// `crate::glue::evtrt::CAMPAIGN_FADE_REQ_*`，经 `SequenceQueue::submit` 取首候选时长；
+    /// 精灵模型缺席或零匹配时返回 `0.0`（走 `FUN_6f7c0480` 媒体缺席停摆臂）。
+    pub fn query_campaign_fade_media_duration(&self, request_ids: &[u32]) -> f32 {
+        super::super::campfade::request_duration(
+            self.campaign_fade
+                .as_ref()
+                .map(|s| s.seq_meta.as_slice())
+                .unwrap_or(&[]),
+            request_ids,
+        )
+    }
+
+    /// 同步目标屏各 CEventTimer tag 的真实媒体时长（E-0306 增补二事实㉓×E-0270⑤）。
     ///
-    /// 注：Campaign(7) 3D 场景精灵 `[+0x3d4]` 尚未在 `menuflow` 装配，故 `(7, 0x13)` 维持
-    /// 缺席 `0.0`（经 `FUN_6f2ee7a0` `+0.2s` 实效 `0.2s`）；`(7, 0x15)` 取同体 `FUN_6f2ce650`
-    /// 升回角层请求 `FUN_6f2e9640(4, {0})`（`Birth` = `0.667s`）。
+    /// 注：屏 7 三 tag 的时长源＝`SlidingDoors` 淡入淡出精灵（`CCampaignMenu [+0x3d4]`＝
+    /// `Campaign-Fade.mdx`，E-0270 增补·MENU-CAMPLOAD-EV 事实⑥，R514 接入）。旧注
+    /// 「Campaign 3D 场景精灵 `[+0x3d4]` 未装配／`(7, 0x13)` 维持缺席 0.2s／`(7, 0x15)` 取
+    /// 角层 Birth」为占位读法已撤——3D 背景精灵＝`CampaignBackdrop(+0x400)`，与定时器时长无涉。
     pub(in crate::menuflow) fn sync_timer_media_for_screen(&mut self, screen: u8) {
-        use super::super::cornerseq::{LAYER_CORNERS, LAYER_TOP_LEFT, LAYER_TOP_RIGHT};
+        use super::super::cornerseq::{CAMPAIGN_SCREEN, LAYER_TOP_LEFT, LAYER_TOP_RIGHT};
         match screen {
             2 => {
                 let d_open = self.query_corner_media_duration(LAYER_TOP_LEFT, &[24, 0]);
@@ -68,9 +78,26 @@ impl MenuRuntime {
                 self.rt.set_timer_media_duration(5, 4, d_open);
                 self.rt.set_timer_media_duration(5, 5, d_close);
             }
-            7 => {
-                let d_birth = self.query_corner_media_duration(LAYER_CORNERS, &[0]);
-                self.rt.set_timer_media_duration(7, 0x15, d_birth);
+            CAMPAIGN_SCREEN => {
+                // E-0270 增补·MENU-CAMPLOAD-EV 事实⑥（R514）：站级序列请求 id 原样喂 submit
+                // 取首候选时长——(7,0x13)←延迟路 `FUN_6f2ee7a0` {birth}；(7,0x15)←Back 拆卸支
+                // `FUN_6f2ce650` {death}；(7,0x14)←进任务尾 {death}。入场跟进站 `FUN_6f2e2690`
+                // arm 0x13 取字面 0.001f（不读本表）。模型缺席＝0.0 停摆臂如实承载。
+                let d013 = self.query_campaign_fade_media_duration(
+                    &crate::glue::evtrt::CAMPAIGN_FADE_REQ_DELAY_PATH,
+                );
+                let d015 = self.query_campaign_fade_media_duration(
+                    &crate::glue::evtrt::CAMPAIGN_FADE_REQ_BACK_TEARDOWN,
+                );
+                let d014 = self.query_campaign_fade_media_duration(
+                    &crate::glue::evtrt::CAMPAIGN_FADE_REQ_MISSION_TAIL,
+                );
+                self.rt
+                    .set_timer_media_duration(CAMPAIGN_SCREEN, 0x13, d013);
+                self.rt
+                    .set_timer_media_duration(CAMPAIGN_SCREEN, 0x15, d015);
+                self.rt
+                    .set_timer_media_duration(CAMPAIGN_SCREEN, 0x14, d014);
             }
             _ => {}
         }

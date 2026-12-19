@@ -502,6 +502,7 @@ pub(super) fn assemble_with_display_modes(
         sprite_layers: crate::glue::spritelayers::SpriteLayerSet::default(),
         corner_models: Vec::new(),
         logo: None,
+        campaign_fade: None,
         hover_frame: None,
         pressed_frame: None,
         focus_frame: None,
@@ -1051,6 +1052,16 @@ pub(super) fn assemble_with_display_modes(
             );
         }
     }
+
+    // 7d. Campaign 屏（屏 7）`SlidingDoors` 淡入淡出精灵装配（E-0270 增补·
+    //     MENU-CAMPLOAD-EV 事实⑥，R514）：FDF BackgroundArt `.mdl`→`.mdx`→MDLX
+    //     解析——定时器 (7,0x13)/(7,0x14)/(7,0x15) 媒体时长源（切屏经
+    //     `sync_timer_media_for_screen` 登记）。序列发射面（渲染侧）不在本步。
+    menu.campaign_fade = assemble_campaign_fade_sprite(
+        menu.slots[crate::menuflow::cornerseq::CAMPAIGN_SCREEN as usize].as_ref(),
+        &mut menu.chain,
+        &menu.gamedir,
+    );
 
     // 8. DialogWar3 弹窗层装配（E-0246 单例；首批屏 case 无 DialogChain
     //    站点=菜单相位零自然触发——机制接入+测试驱动）。

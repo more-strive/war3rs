@@ -1325,7 +1325,8 @@ fn open_single_player(m: &mut MenuRuntime) {
 /// - 已证直切目标：CustomCampaign/LoadSaved/ViewReplay Cancel → 屏 4
 ///   （`FUN_6f2e41c0(4)`/`FUN_6f2e4290(4)`/`FUN_6f2e4650(4)`，E-0123/E-0125）；
 /// - SP Cancel → 模式 id 2 → case0x1a → 屏 2（E-0122②）；
-/// - Campaign Back 走两跳定时器（`0x13` +0.2s → `0x15` 0.667s），单次点击未推进墙钟时不直切。
+/// - Campaign Back 走两跳定时器（`0x13` Birth 1.000s+0.2s → `0x15` Death 1.000s——
+///   E-0270 增补·MENU-CAMPLOAD-EV 事实⑥，R514），单次点击未推进墙钟时不直切。
 #[test]
 fn page_matrix_returns_are_routed_or_registered() {
     if !corpus_ready() {
@@ -1681,7 +1682,25 @@ fn campaign_back_button_two_hop_return() {
     );
     assert_eq!(m.pump_case_timers(1.0), 1);
     assert_eq!(m.rt.mgr.current, Some(7), "0x1a 到期→Campaign 屏");
-    // BackButton（t=1.0）：不即切——mode 写+arm tag0x13（0.0 + 0.2 = 0.2s，deadline=1.2s）。
+    // 切屏同步登记屏 7 三键（E-0270 增补·MENU-CAMPLOAD-EV 事实⑥，R514）：`[+0x3d4]`＝
+    // `SlidingDoors` 淡入淡出精灵（Campaign-Fade.mdx）站级请求时长——(7,0x13)←延迟路
+    // {birth}=1.000s；(7,0x15)←Back 拆卸支 {death}=1.000s；(7,0x14)←进任务尾 {death}=1.000s。
+    assert_eq!(
+        m.rt.timer_media_duration(7, 0x13),
+        1.0,
+        "SEQS Birth [0,1000]ms"
+    );
+    assert_eq!(
+        m.rt.timer_media_duration(7, 0x15),
+        1.0,
+        "SEQS Death [2000,3000]ms"
+    );
+    assert_eq!(
+        m.rt.timer_media_duration(7, 0x14),
+        1.0,
+        "SEQS Death [2000,3000]ms"
+    );
+    // BackButton（t=1.0）：不即切——mode 写+arm tag0x13（1.000 + 0.2 = 1.2s，deadline=2.2s）。
     click_control(&mut m, 7, "BackButton");
     assert!(dispatched(&m, 7, 0x00), "BackButton case0 分发");
     assert_eq!(m.rt.mgr.current, Some(7), "case0 不直切（-1 延迟路）");
@@ -1690,30 +1709,30 @@ fn campaign_back_button_two_hop_return() {
             e,
             ActionEvent::TimerArmed { screen: 7, tag: 0x13, site_va, armed_duration, .. }
                 if *site_va == crate::glue::cases::skirmish::campaign_back::CALLEE
-                    && (*armed_duration - 0.2).abs() < 1e-6
+                    && (*armed_duration - 1.2).abs() < 1e-6
         )),
-        "arm tag0x13（FUN_6f2ee7a0(-1) 布防站，显式 +0.2s）"
+        "arm tag0x13（FUN_6f2ee7a0(-1) 布防站：Birth 1.000s＋显式 0.2s）"
     );
-    // 未到 t=1.2s 不触发。
-    assert_eq!(m.pump_case_timers(1.19), 0);
-    assert!(!dispatched(&m, 7, 0x13), "未到 1.2s 不回投 0x13");
-    // 第一跳到期（t=1.25s）：0x13 拆卸支清 mode 域并布防 tag0x15（角层 Birth=0.667s，deadline=1.917s）。
-    assert_eq!(m.pump_case_timers(1.25), 1);
+    // 未到 t=2.2s 不触发。
+    assert_eq!(m.pump_case_timers(2.19), 0);
+    assert!(!dispatched(&m, 7, 0x13), "未到 2.2s 不回投 0x13");
+    // 第一跳到期（t=2.25s）：0x13 拆卸支清 mode 域并布防 tag0x15（Death=1.000s，deadline=3.25s）。
+    assert_eq!(m.pump_case_timers(2.25), 1);
     assert!(dispatched(&m, 7, 0x13), "tag0x13 墙钟回投（拆卸支）");
     assert!(
         m.rt.log.iter().any(|e| matches!(
             e,
             ActionEvent::TimerArmed { screen: 7, tag: 0x15, site_va, armed_duration, .. }
                 if *site_va == crate::glue::cases::skirmish::campaign_back::MISSION_GATE
-                    && (*armed_duration - 0.667).abs() < 1e-3
+                    && (*armed_duration - 1.0).abs() < 1e-6
         )),
-        "拆卸支 arm tag0x15（E-0191 −1 分支，角层 Birth 0.667s）"
+        "拆卸支 arm tag0x15（E-0191 −1 分支，Campaign-Fade Death 1.000s）"
     );
     assert!(!m.rt.campaign_back_armed, "mode 域已清（拆卸支消费）");
-    assert_eq!(m.pump_case_timers(1.90), 0, "t=1.90s < 1.917s 仍未到期");
+    assert_eq!(m.pump_case_timers(3.20), 0, "t=3.20s < 3.25s 仍未到期");
     assert_eq!(m.rt.mgr.current, Some(7));
-    // 第二跳到期（t=2.0s）：case0x15 直切 SP（缺省教程旗=false 支目标 4）。
-    assert_eq!(m.pump_case_timers(2.0), 1);
+    // 第二跳到期（t=3.3s）：case0x15 直切 SP（缺省教程旗=false 支目标 4）。
+    assert_eq!(m.pump_case_timers(3.3), 1);
     assert!(dispatched(&m, 7, 0x15), "tag0x15 回投");
     assert_eq!(m.rt.mgr.current, Some(4), "FUN_6f2e4170((教程旗!=0)*2+4)→4");
 }
