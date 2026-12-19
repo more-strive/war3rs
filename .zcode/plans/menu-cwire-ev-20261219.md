@@ -97,3 +97,41 @@ census 64 站）；FUN_6f791920 奇偶二桶会话状态查询（miss 返 5·命
 ①FUN_6f7ae650 own-body；②FUN_6f28dd60 0x201 臂语义（E-0277 域 join）；③TAIL 六 callee
 own-body {FUN_6f29bb80/b880/b7a0/bd30/bc00/bc80}；④八宿主业务名与全形；⑤+0x23c/+0x240/+0x244
 业务名与初值装载站；⑥FUN_6f0e3180/FUN_6f027ad0 own-body。
+
+---
+
+# 续棒二（R500）：R499 沿留①③④⑤⑥ 五件闭合
+
+- 续棒令到达（R499 落库 9a39100b0 后·取证名额）。开工 fetch 后 HEAD==origin/main==faaccf5f0；
+  menu 台账末节现读 R499＝取 R500 零撞号（「第500轮」pickaxe 零命中·他窗消息内 R500 字样属
+  battle 台账号段）；件名谱 cwire2 零占用。
+- **查库先行裁定**：①FUN_6f7ae650＝E-0170 事实④既档业务名「升级文件落盘请求体」——R499 沿留①
+  的「GWQ 状态码评估」语境名勘正对齐（引用即闭＋own-body 116 条 SEQ 增补）；③六 callee＝E-0169
+  「置旗族 b7xx」站谱既档但六体 own-body 零在档＝实增量＋读法精化（选中移动族）；④0x6f297790/
+  0x6f297830 全形 E-0169 既档引用即闭；⑥FUN_6f027ad0＝E-0289「档案表」定性既档；②归 E-0277 不取。
+- **五件结论**（详档 e0273.md 增补·MENU-CWIRE-EV 续棒二节）：
+  1. FUN_6f7ae650 [0x6f7ae650,0x6f7ae7ec) 116 条；census E8 恰 1＝0x6f79198a∈GWQ。
+  2. TAIL 六 callee＝**列表选中移动族**：共享核 FUN_6f29b880（钳制选中·census 7 站含四体 E9 汇入）＋
+     bb80 next/bc00 prev/b7a0 End（真尾勘正 ..0x6f29b820）/bd30 上翻页（真尾勘正 ..0x6f29bdd0·
+     [+0x224] 页步长）/bc80 下翻页。
+  3. 八宿主：0x6f29ab00 勾选复位 wrapper（[+0x240]:=0＋setter(1)·零 E8 纯 vtable 安装）＋0x6f295f00
+     复选点击事件包装（event+0x10 直喂计数原语·caller∈0x6f2966c0 体）＋0x6f2c91f0 容器对＋
+     0x6f2d62a0 全形（[row+0x48]==6 异类同偏移）＋0x6f2d9590/0x6f2d95c0 孪生对（&+0x48 getter→
+     FUN_6f2e74c0 绑定）。
+  4. **RTTI 类名定谳**：FUN_6f2975d0 唯一安装 vt 0x6f977d44+0x54＝`.?AVCCheckListBox@@`＋次表
+     `.?AVCCheckListBoxItem@@`＝行 +0x48 勾选位／+0x23c 阈值／+0x240 勾选计数／+0x244 可用旗类域；
+     基类 slot21 十二类继承名表；初值装载站＝子类 ctor 域（基类 ctor 零三域负断言；CCheckListBox
+     ctor 0x6f2885a0 {23c:0,240:0,244:1}；CMapList ctor 0x6f288bc0；CMapPreferenceBox ctor
+     0x6f288ca0）＋复位 wrapper 对＋重建尾 0x6f29ab20＋异类同偏移三带负结论。
+  5. FUN_6f0e3180＝`mov eax,[0x6fb665c4]; ret`；FUN_6f027ad0＝`mov eax,0x6fbb80c4; ret`（E-0289
+     档案表读法字节坐实·census 含 0x6f299588∈FUN_6f299570 join）。
+- **验证**：探针 `probe_menu_cwire2_ev.py` **131/131 SELF-CHECK ALL PASS**；--write 双跑＋--check
+  同哈希 `f919e101a7984240e3d8cec61dfbc41f52a2105d81324c9eebfcf1a6a38d8729`（摘要 41300B 纯 LF；
+  探针 sha256 `aa607f7f…221a` 66764B）。首跑自检红全检查侧（census 元组口径第四犯＋pin 读长＋
+  `+` 连锁比较＋%s 双层括号＋站址 imm 场两犯＋摘要悬空引用——机器读数为准改钉）。
+- **账目**：e0273.md 增补续节（BLOBFILE 自 faaccf5f01db HEAD blob 纯 LF 尾追加·显式 --base）＋
+  EVIDENCE.md E-0273 行增补列 132→160 加 CWIRE2 token（R499 token 同行瘦身「详见档→见档」·
+  恰 160/160）＋tr-glue 已取证 R500 行置顶＋台账 R500 节＋探针/摘要两新件（等号形）＋本记录续笔。
+- **新未决**：①FUN_6f29b710/0x6f28ddb0/FUN_6f28ced0/FUN_6f2b1530/FUN_6f2e74c0 五原语 own-body；
+  ②0x6f2966c0 体全形与 slot 身份；③CCheckListBoxItem 行 ctor 与行 +0x48 初值站；④H4 行类 +0x48
+  类型码域类名；⑤E-0170 事实④与 116 条 SEQ 差集并读。
