@@ -1,0 +1,16 @@
+# MENU-MAPLIST9-EV 摘要（menu 台账 R511·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R510 沿留①②（①0x6f0b40c0 原语业务名 ②0x6f397660 SEH 大体业务名）
+
+== ① FUN_6f0b40c0＝CPopupMenu 域箭头帧换挂+重锚原语（R510 沿留① 闭合） ==
+  [0x6f0b40c0,0x6f0b4152) ret_cc14 42 条 146B 全 SEQ 钉（head 55 8b ec）＝arg=[ebp+8]→写 [+0x1ec] 内层 CMenu 的 +0x1e8（PopupArrowFrame 槽·e0315④ join）→0x6f0bcb50 拇指清锚两支（e0325g join）→0x6f0bd8a0 SetPoint 锚 6(RIGHT)/0(LEFT) arg 定向两支（六参序·e0331/E-0222 join）→尾 0x6f0bd630(0)＝箭头帧换挂+重锚（arg 定向 RIGHT/LEFT）
+  census E8 恰 1 {0x6f397a98∈FUN_6f397660}·dword 零＝非 vt 成员＝FUN_6f397660（CReplayPanel::slot9）专用辅助（R510 caller 站窗 push 1→RIGHT 锚）
+
+== ② FUN_6f397660＝CReplayPanel::slot9 覆写体＝回放面板四按钮图标版本化重建体（R510 沿留② 闭合） ==
+  [0x6f397660,0x6f397b5e) ret_cc2 329 条 1278B（head 55 8b ec·SEH 帧 0x6f8e024c）＝**类名机读双证**＝PDB 锚 4 站 {0x6f397701/0x6f3977cb/0x6f39788f/0x6f397956} 全推 'CReplayPanel.cpp'＋COL 走查 {vtbase 0x6f993b34·slot9·TD .?AVCReplayPanel@@·槽值==本体}
+  体语义＝回放面板四按钮图标版本化重建＝**FUN_6f324ad0 版本化名解析 8 站**（e0124 族 join·站 {0x6f397751/0x6f39776b/0x6f39781b/0x6f397835/0x6f3978df/0x6f3978f9/0x6f3979a6/0x6f3979c0}·名实参 mov ecx,imm 八串全实读）＝**ReplayPauseIcon/ReplayPauseIconDisabled/ReplaySpeedUpIcon/ReplaySpeedUpIconDisabled/ReplaySpeedDownIcon/ReplaySpeedDownIconDisabled/ReplayRestartIcon/ReplayRestartIconDisabled**（暂停/加速/减速/重启四钮 常态+禁用态）
+  PopupMenu 族挂接链＝0x6f3bae40→[esi+0x154]＋按名查帧 0x6f09ef40('ReplayVisionMenu'@0x6f993d68)→[esi+0x158]→0x6f0b4280 一次性挂父→0x6f0b40c0(1) 箭头右锚→0x6f0b4070(0xe0069,edi,1) 事件注册＝R510 站窗全链语境闭合
+  通道＝census E8/E9 双零＋dword 恰 1 {0x6f993b58 .rdata}＝纯 vt slot9 覆写成员（CControl vt 0x6f95cbf4 slot9 基值 0x6f099210＝渲染域槽·e0325l『槽9 渲染域』既档 join）＝业务名＝**CReplayPanel::slot9 渲染覆写体（回放面板图标版本化重建）**
+
+== 验证 ==
+  checks=35 pass=35 fail=0
