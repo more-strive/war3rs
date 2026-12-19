@@ -164,3 +164,31 @@ own-body {FUN_6f29bb80/b880/b7a0/bd30/bc00/bc80}；④八宿主业务名与全�
 - **新未决**：①FUN_6f288a20/FUN_6f291b10/FUN_6f0566d0 三站 own-body；②[esi+0x240]/[esi+0x2a8]
   嵌套列表装载站（0x6f2d 带零存站·0x6f2d9829/98df 旁族第三对读站）；③H4 文件链 entry 行类 RTTI 名；
   ④0x6f296460 体 slot 安装谱。
+
+---
+
+# 续棒四（R502）：R501 沿留①②③④ 四件闭合
+
+- 续棒令到达（R501 落库 d7e93d65f 后·取证名额）。开工 fetch 后 HEAD==origin/main==a1199bb59；
+  menu 台账末节现读 R501＝取 R502 零撞号；班中基点前移一笔（CINEWIRE-W 续棒·battle 面零交集）。
+- **查库先行裁定（①三件全数既档引用即闭）**：FUN_6f291b10＝E-0277 事实④「可见首行计算体」全形；
+  FUN_6f0566d0＝E-0277 事件桶定谳（34 raw 命中多档）；FUN_6f288a20＝E-0169 `CListBoxItemWar3::ctor`
+  （RTTI .?AVCListBoxItemWar3@@·基 ctor FUN_6f0bddc0）＝**类层级定谳 CCheckListBoxItem :
+  CListBoxItemWar3 派生覆写形**（0x6f288600 先调基 ctor 再覆写双表）＋E-0209/E-0198 两档 join。
+- **本刀新钉/定谳**：
+  1. ②装载站负结论强化：两 disp 全域铺开（多类共享偏移）而 **0x6f2d 带内零存站**（0x240 仅两读站∈
+     **旁族第三体 0x6f2d9770** 122 条 SEQ·0x2a8 带内连读站都无）；H5/H6 caller 宿主定界＝0x6f2d1270
+     体（379B）/0x6f2d1430 体（828B）。
+  2. ③语境定谳：H4 行类＝E-0316 既档 **MapListBox（Skirmish 屏 +0x1f8 按名建制·CListBoxWar3 子类）
+     文件链 entry**（引用即闭）；行条目堆 struct 无 COL＝RTTI 名静态不可判定负结论；CMapInfoPane
+     语境同源（R500 的 0x6f2920f0/0x6f292190 配置体＝MapListBox 域·E-0316 Q2 对合）。
+  3. **④0x6f296460 安装谱定谳＝CCheckListBox::slot3**（.rdata 恰 1 站 0x6f977d50＝vt+0xc 事件分发槽）
+     ＝**R499/R500 全链闭：slot3 点击→FUN_6f295f00→计数±1；slot21 0x201 回车→三重门翻转→计数原语
+     ——CCheckListBox 两分发入口对勾选状态完整静态面闭合**。
+- **验证**：探针 `probe_menu_cwire4_ev.py` **11/11 SELF-CHECK ALL PASS**；--write 双跑＋--check 同哈希
+  `53ada7805d753dce3602ddbcaf55153686e940cd0271eb8a0b1ec4df699ca1e3`（摘要 8491B 纯 LF；探针 sha256
+  `b600766b…fbd48` 15232B）。生成期自检红一笔（摘要 walk 串参）。
+- **账目**：e0273.md 增补续棒四节＋EVIDENCE.md E-0273 行（三增补段改四增补段·129→136）＋tr-glue
+  已取证 R502 行置顶＋台账 R502 节＋probe4/摘要两新件（等号形）＋本记录续笔。
+- **新未决**：①0x6f2d1270/0x6f2d1430 两消费语境体全形与屏类名；②0x6f2d9770 旁族体全形语义；
+  ③H5/H6 esi 屏对象 ctor（带外装载域窗）；④MapListBox 行条目分配站（E-0316 Q3 域 join 按需）。
