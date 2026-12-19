@@ -54,3 +54,28 @@ docs/evidence/e0291.md（取证注记十一）＋.zcode/plans/worldrender-parity
 
 ### 账目
 docs/evidence/e0291.md（取证注记十二）＋台账 R240 节＋tr-render 前沿 R240 置顶＋EVIDENCE.md E-0291 行（增补 token＋早段瘦身迁详情档〔农场东界定谳（12-19 R234）删＝承载=e0291 取证注记七 R234 在档机械核·零丢失〕）＋probe/summary 两新件＋本续笔。工作件留 .local/render-q2band-ev4-r238/ 不入仓。
+
+## 续笔二：RENDER-Q2BAND-EV4 续棒二（render 台账 R241·调度续棒令·本会话续棒二到限）
+
+### 目标
+消费 R240 节沿留移交四件中的静态一件（①十冲刷原语深层＝池挂起链写方谱·ctor 侧闭合）；②声域域窗、③0x6f15 域窗承原样不派；④'.G'/'.I' 运行期他机承原样。
+
+### 实现范围
+1. **①十数组 ctor own-body 全表**：0x6f78d660/0x6f7a5450/0x6f7a54b0/0x6f7a54f0/0x6f83dca0/0x6f857e60/0x6f857ec0/0x6f86c600/0x6f86c620/0x6f878710＝32B/9 条逐字节恒等单形（十 sha 全同 628a3e87 系·hex 流恒等·op 流恒等）＝租约元素三字段初始化原语 {+0=0·+4=node 链·+8=~&node 补码哨兵}＝E8 直调全零＝eh ctor 迭代器函数指针通道＝dw 站全表（init 孪生含站＋域内站分类·0x6f857ec0 双孪生站＋五域内站）。
+2. **②哨兵编码语义闭环**：ctor 写站 [ecx+8]=~&elem+4（负值哨兵＝无挂起态）↔冲刷原语 jle 门（>0＝挂起描述符）↔回调 not ecx 哨兵还原↔hitcc-A +0x20/+0x24 同构释放惯式五行＝三处惯式一编码＝租约元素布局全解＝「计数 ≤0 取反」惯式源头发明站定谳；+8 正值挂起写方＝池分配路径＝寄存器间接静态不收敛＝沿留登记。
+3. **③对照面（防混淆机读）**：E-0071 池原语三体 extent/kind 复钉（0x6f04d0f0 81B/31 ret_cc15 ctx 挂起链清扫＋Ordinal_403 逐节点 delete｜0x6f04d150 156B/66 ret_cc4 池分配＋inc ctx+8｜0x6f04d1f0 21B/9 ret_cc11 池释放＋dec ctx+8）＝池 ctx+8 计数器与元素 +8 哨兵两形对照＝深层归池域窗沿留（零越域）。
+
+### 未决项（R242 起）
+①+8 正值挂起写方谱（池分配 armed 站＝池挂起语义域窗续交·静态不收敛项）②hit_cc 两体上游 caller 谱（声域域窗承原样）③0x6f157040/0x6f157100/0x6f1571f0/0x6f1571e0 四原语 own-body（0x6f15 域窗承原样）④E-0071 池原语深层（池域窗续交）⑤'.G'/'.I' 运行期他机（承原样）。
+
+### 验证结果（实际输出）
+- 探针 evidence/parsers/probe_render_q2band9_ev.py：--write 双跑＋--check 三跑同哈希 sha256 2d8b1e10de3254a7723728694b41db552ba766cb8abeca1cc79c660c8604171e；TOTAL 114 PASS 114 FAIL 0；摘要 evidence/summaries/render-q2band9-ev.txt 2537B 纯 LF；探针 sha256 ba25bdea58e110224febbcf0e01f4a8fca1ea6fe82d49eb5113b6143cf4ea4ca·16770B。
+- cargo test --test evidence_index_format：落库后补跑读数（见下）。
+- 全量未跑〔多窗口令〕。
+- 生成期自检红三笔全检查侧：twin_extents（起点，终点）形误作（起点，长度）判别＝E3 22 红；E2 exp 行 lea 渲染带 dword ptr 前缀误置；E2 回调哨兵行字符串判别改结构行判别——机器读数为准改检查侧零钉值改动。
+
+### 对账
+开工 fetch 后 HEAD==origin/main==35ee14963（menu R511 后·零前移）；台账末节现读第240轮；第241轮 pickaxe 全库零命中；「取证注记十三」零命中＝面 virgin；盘面他窗在途件（sdbhost20 两 M）零触碰零卷入；sentinel clean。
+
+### 账目
+docs/evidence/e0291.md（取证注记十三）＋台账 R241 节＋tr-render 前沿 R241 置顶＋EVIDENCE.md E-0291 行（增补 token「；十 ctor 单形＋哨兵编码（12-19 R241）」＋早段瘦身迁详情档〔农场分域谱＋S 核 157＋四件闭（12-19 R236）删＝承载=e0291 取证注记八 R236 在档机械核·零丢失〕）＋probe/summary 两新件＋本续笔。工作件留 .local/render-q2band-ev4-r238/ 不入仓。
