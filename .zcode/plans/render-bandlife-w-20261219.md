@@ -66,3 +66,36 @@ ctor 桩在表性）④三迭代 helper 体语义（extent 已闭·语义承原�
 ①bytes 正则含中文字面量 SyntaxError→pattern .encode() 形；②开发格 replace 后尾
 空格残留致「） ；」单段断言假红→rstrip 后 append；③台账/任务记录「整格 89」笔误
 →按实测 85 勘正（消息文本对齐机器读数）。
+
+## 续笔二（同会话续棒令·q1 walker SEQ 面·零行为收班〔不占轮号·零共享档写入〕）
+
+调度续棒令派本窗以取证窗身份续做「q1 walker 0x6f1380a0 细体 SEQ 级展开」＝本记录
+所载 R235 节沿留⑤「extent 已钉·SEQ 未展开」。开工对账查库即命中既档＝**本面已被
+R233 取证注记六⑤（摘要 render-q2band2-ev.txt D5 条目·探针
+evidence/parsers/probe_render_q2band2_ev.py 743/743 内含）完全消费**，按任务书预设
+「范围已被并行窗消费」零行为收班如实写明：
+
+- 机械核符三件：
+  1. **覆盖同深度直证**＝探针源码 D5 段 `pin_seq(bd, SEQ4["q1walker"])`＝q1 walker
+     本体 **117 条逐指令 SEQ 全元组对拍**（SEQ4 期望表自 entry 0x6f1380a0 起
+     [addr,hex,mnemonic,op_str] 逐条·META4 {size 361·count 117·ret_cc7·iend
+     0x6f138209} 与 R231 extent 复钉一致）；另 pin_seq 四件（比较器 0x6f1378b0/
+     双绘制路径 0x6f13a780·0x6f13a5e0/段间 flush 0x6f13a9b0/0x13a710）＋check_body
+     六体 extent＋共享比较核 0x6f137d50 caller 恰 2（CORE_CALLERS 期望表）＝D5
+     SEQ 级展开完全形态；D5 叙述面（count/预算 min(·,0x2710)/快照 [ba0]/指针带
+     [be8] 0x14 步/qsort 同槽 IAT/组切换检测/旗标 [rec+4]&3 双路径/尾旗
+     0x6fbda4d4/双带共享核定谳）＝e0291.md 取证注记六⑤既档在档。
+  2. **R235 沿留⑤登记勘正**＝「q1 walker 0x6f1380a0 细体（extent 已钉·SEQ 未
+     展开）」与前述 R233 D5 SEQ 全元组已闭相抵＝本窗 R235 收班笔沿留行登记错误
+     （失察取证注记六⑤ D5——当时仅引取证注记五 C7「extent 新钉」行未核 R233
+     ⑤全谱）·历史节原文不回改·**以本笔勘正：q1 walker 细体 SEQ 面已于 R233
+     闭合·下轮调度勿再按 R235 沿留⑤派工**。
+  3. **世系核**＝开工 fetch 后本地 HEAD 92de50c00（battle R572·他窗未推）／
+     origin/main f19502986（menu R508）＝两窗均零触碰 q1 walker 面（CINEGATE-EV5
+     续棒 R572 沿留①-⑤全 EvtSched/HUD 域·MENU-MAPLIST6-EV R508 零 render 面）；
+     同轮姊妹窗 R236（Q2BAND-EV3·取证注记八）消费面＝农场分域全谱＋R235③池活
+     构造源·非 q1 walker SEQ。台账末节现读第236轮＝本笔不占轮号。
+- 本笔零共享档写入零 crates 触碰零 REA job 零 War3.exe 启动/attach 零运行期探针
+  零视觉判读；全量未跑〔多窗口令〕＝**q1 walker SEQ 续棒令就此对账闭（零行为·
+  单件收班）**·落库即收班不自任接续。
+
