@@ -34,6 +34,9 @@
 - 零 War3.exe 启动/attach/运行期探针 零视觉判读 零 unicorn/执行台；sentinel clean。
 - 账目＝docs/evidence/e0291.md（取证注记十九·BLOBFILE 纯 LF 尾追加）＋.zcode/plans/worldrender-parity-ledger.md（R247 节·同款）＋docs/tracks/tr-render.md（前沿 R247 置顶·动态锚第一条前沿行 1:1 前插·未触区字节恒等断言内置）＋docs/EVIDENCE.md（E-0291 行增补列早段瘦身迁详情档〔『农场拆卸链消费（12-20 R242）；』删＝承载=消费注记五（R242）节头在档〕＋尾 token「；租约续深二（12-20 R247）」＝格 147≤160·CR 397 守恒·恰一行差恰一格差断言）＋evidence/parsers/probe_render_q2lease_ev3.py＋evidence/summaries/render-q2lease-ev3.txt 两新件（PATH=blobfile 等号形）＋本记录（工作树形）＝工作件留 .local/render-leasetask-w2-r247/（recon1-3·dump1-2·gen_probe·probe_template·build_blobs·blob 缓存）不入仓。
 
-## 收班验证（提交后回填）
+## 收班验证（实际读数回填）
 
-- 提交＝python -I scripts/window_stage.py commit -F msg.txt --base cb4336931…（PATH=BLOBFILE 等号形×4 共享档＋2 新件·工作树形×1 记录）＝提交后 cp blob 回工作树→cargo test --test evidence_index_format 读数→push。
+- 主刀提交＝**8a5f331a1275**（python -I scripts/window_stage.py commit -F msg.txt --base cb43369311d29＝PATH=BLOBFILE 等号形×4 共享档＋2 新件·工作树形×1 记录·files changed=7）＝提交后六件 sha256 回读逐位对合（e0291 7338bf77…/ledger 3e093601…/tr-render 3b1d94e1…/EVIDENCE 9de1132b…/探针 49bd425c…/摘要 2a5ff0c8…）＝blob 回写工作树（SKIP-WORKTREE-SYNC 两笔＝BLOBFILE 不回写工作树的既档形态·cp 恢复零损）。
+- evidence_index_format＝**6 passed; 0 failed**（EVIDENCE.md 盘面无他窗在途 M＝直跑·非 swap 形；输出「列内容_开发增补整格上限/单段上限/标题/行序/链接/格式」全 ok）。
+- push＝代理路 TLS eof 八连败后**直连换路成功**（cb4336931..8a5f331a1 main -> main·既档 war3rs-git-proxy-tls-direct-push 配方）＝origin/main==HEAD==8a5f331a12757b。
+- 全量未跑（多窗口令）＝如上如实注明。
