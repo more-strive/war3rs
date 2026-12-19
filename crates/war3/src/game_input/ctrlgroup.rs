@@ -1,0 +1,418 @@
+//! 控制组键派发模型：键码→支路纯函数＋控制组写入契约常量面（E-0328
+//! 增补五十三定谳①／①-b／①-d／①-e 消费，2026-12-20 CTRLGROUP-W2；
+//! 纯消费零新取证）。
+//!
+//! # 证据链（E-0328 增补五十三·`docs/evidence/e0328.md`）
+//!
+//! - **本体**＝[`super::selection::FN_GROUP_DEFINE_UI`]（FUN_6f376360·
+//!   主代码 [0x6f376360,0x6f376bef) 2191B/634 条 sha 56915e49…2116）＝
+//!   CSelectMode slot3 路由器 0x40060064 臂**事件总处理体**
+//!   （this=CSelectMode·arg=evt·ret 4·控制组键支只是其数字键支——
+//!   R578 业务名精化定谳）。
+//! - **派发三支**（[evt+0x10] 键码 k）：k>0x113→default 尾 0x6f3769b8／
+//!   k∈{0x112,0x113}→键态段 0x6f37693f／k−2≤0x37（无符号 ja 门）→
+//!   字节表 [0x6f376c20+k−2]→跳表 [0x6f376bf0+4×表值]（三指令站
+//!   0x6f3763f6 sub/0x6f3763f9 cmp/0x6f3763fc ja→movzx 0x6f376402→
+//!   jmp 0x6f376409）。
+//! - **数字键→控制组号**＝0x30('0')→9·0x31('1')→0·0x32('2')→1·…·
+//!   0x39('9')→8（十臂 `mov [ebp-0x10],组号` 机读·跳表项 1..10）；键
+//!   2→表值 0→跳表项 0→键态支；键 3..0x2f（45 键）→表值 11→跳表项
+//!   11→default 臂 0x6f3769b5（字节表直方图 {0:1·1..10:各 1·11:45}）。
+//! - **写入原语**＝FUN_6f2753f0（83B/38 ret 8·E8 callers 恰 2 全在本体
+//!   0x6f3765ac/0x6f37688b）：n=[ebp+8] 组号；n≥0xa 退出＝组号域 0..9；
+//!   edi=this+(n×5+0x37)×4＝this+0xDC+n×20 的 CUnitSet→call [vt+0xc]
+//!   清空→count=snap[+4] 为 0 退出→环 i<min(count,0xc)＝每组上限
+//!   12 单位→call [vt+4](unit,0,1) 逐个加入。
+//! - **快照原语**＝FUN_6f272320（32B/12 ret 8）：n<0xa→ecx=
+//!   this+(n×5+5)×4＝this+0x14+n×20→FUN_6f275d90(&snap)
+//!   （[`super::selection::FN_SELECTION_SNAPSHOT`] 单一源）——与写入区
+//!   偏移恰差十组 0xC8。
+//! - **双击判定**（S3 段·组唤回成功后）：t=FUN_6f154da0()
+//!   （GetTickCount×0.001f）；组号==[this+0xc] ∧ [this+0x10]+0.5f>t
+//!   （[0x6f950d88] 位型 0000003f）→命中：主单位 FUN_6f272380 非空 ∧
+//!   FUN_6f037810 有效才走 FUN_6f34dae0 相机跟随（运行期接线沿留），
+//!   **[this+0xc]=-1 复位不依赖主单位门**（伪码 dump
+//!   `evidence/parsers/_dump/e0260/0x6f376360.c` 机读）；未命中→
+//!   [this+0xc]=组号·[this+0x10]=t。
+//!
+//! # 转录说明
+//!
+//! - 派发纯函数 [`route_ctrl_key`] 按引擎判定序逐支转录（cmp 0x113 ja 门→
+//!   0x112/0x113 直落键态段→sub 2／cmp 0x37 ja 门→字节表→跳表→
+//!   臂组号表）；[`BYTE_TABLE`]／[`JUMP_TABLE`]／[`ARM_GROUPS`] 为
+//!   .text 数据岛（[0x6f376bef,0x6f376c60)）静态表逐项转录，验收入口
+//!   ＝探针 `evidence/parsers/probe_e0328_cinegate_ev41.py` E1i 钉值
+//!   （P 表 `arms`／`keymap`／`dispatch_ins`／`jump_table`／
+//!   `byte_table`／`byte_table_hist` 同源字节）。
+//! - 槽址算术 [`snapshot_slot`]／[`write_slot`] 按原体 `(n×5+K)×4`
+//!   形态逐句转录（K=5 快照／K=0x37 写入），域外返 None＝引擎退出支。
+//! - 双击状态 [`CtrlGroupDblClickState::note`] 按伪码 dump 命中/未命中
+//!   两支字段更新规则转录；f32 加法/比较用宿主 f32（SSE addss/comiss
+//!   同型）；**f32 NaN 语义**：comiss 有序比较，NaN 全落未命中支
+//!   （宿主 Rust `>` 同为有序比较，同型）。
+//!
+//! # 边界（未证不实现·沿留＝E-0328 可写刀⑦边界明列·组唤回静态面已由
+//!   R579 取证增补五十四闭合·落码消费沿留归可写刀⑧域窗）
+//!
+//! 1. **不接线事件管线**：本模块不消费 [evt+0x10] 事件对象、不建
+//!    CSelectMode 对象账（this 指针域）、不调用在局门 FUN_6f30e9a0／
+//!    CGameState 本机槽链——运行期接线沿留（E-0328 沿留①）。
+//! 2. **选集容器不实现**：写入原语体的 CUnitSet 清空/逐个加入循环
+//!    （[vt+0xc]／[vt+4]）不在此承载（存储层=[`super::selection::
+//!    GroupStore`]；原体组链变更段逐句未取）。
+//! 3. **键态段 S4/4×4 表热键回落支 S5/组唤回体 FUN_6f379b40 逐支/
+//!    FUN_6f3752c0 总分派体逐支/FUN_6f0576f0 参数业务名**均沿留
+//!    （E-0328 可写刀⑦边界明列；组唤回/总分派体静态面已由 R579 取证
+//!    增补五十四闭合，落码消费归可写刀⑧）——[`CtrlKeyRoute::KeyState`]/
+//!    [`CtrlKeyRoute::Default`] 只承载支路归属，不展开段内行为。
+//! 4. **相机跟随副作用不建模**：命中支 FUN_6f34dae0（对象位置→相机
+//!    跟随体·e0340 join）沿留；本模块只承载判定与字段更新。
+
+use super::selection::{FN_GROUP_DEFINE_UI, FN_GROUP_RECALL_UI};
+
+// ===== 引擎锚（E-0328 增补五十三定谳①／①-b／①-d；测试字节/表锚单一源） =====
+
+/// 事件总处理体＝[`FN_GROUP_DEFINE_UI`]（selection 域单一源·不再复制锚）。
+pub const FN_CSELECT_EVENT_HANDLER: u32 = FN_GROUP_DEFINE_UI;
+/// 组唤回 UI 写方（S3 段入口·E8 caller 恰 1＝本体站 0x6f3768a5；
+/// selection 域单一源）。
+pub const FN_GROUP_RECALL: u32 = FN_GROUP_RECALL_UI;
+/// 控制组写入原语（FUN_6f2753f0·R578 首钉 83B/38 ret 8）。
+pub const FN_GROUP_WRITE: u32 = 0x6f27_53f0;
+/// 控制组快照原语（FUN_6f272320·32B/12 ret 8）。
+pub const FN_GROUP_SNAPSHOT: u32 = 0x6f27_2320;
+/// switch 跳表基址（.text 数据岛·12×dword @0x6f376bf0）。
+pub const JUMP_TABLE_ADDR: u32 = 0x6f37_6bf0;
+/// 字节映射表基址（.text 数据岛·56×byte @0x6f376c20）。
+pub const BYTE_TABLE_ADDR: u32 = 0x6f37_6c20;
+/// 键态段入口（跳表项 0／顶层 0x112/0x113 落点·S4 段 0x6f37693f）。
+pub const KEY_STATE_ENTRY: u32 = 0x6f37_693f;
+/// default 臂（跳表项 11 落点·0x6f3769b5；续落 default 尾）。
+pub const DEFAULT_ARM: u32 = 0x6f37_69b5;
+/// default 尾（顶层 ja 门落点·S5 段 0x6f3769b8）。
+pub const DEFAULT_TAIL: u32 = 0x6f37_69b8;
+/// 双击阈值常量槽（[0x6f950d88]=0.5f·位型 LE 0000003f）。
+pub const DOUBLE_CLICK_WINDOW_ADDR: u32 = 0x6f95_0d88;
+/// 派发三指令站（sub/cmp/ja；E1i `dispatch_ins` 钉）。
+pub const DISPATCH_SITES: [u32; 3] = [0x6f37_63f6, 0x6f37_63f9, 0x6f37_63fc];
+/// movzx 字节表站／jmp 跳表站（E1i `dispatch_ins` 钉）。
+pub const DISPATCH_MOVCVT_SITES: [u32; 2] = [0x6f37_6402, 0x6f37_6409];
+
+// ===== .text 数据岛静态表（E1i 钉值逐项转录·探针 P 表同源） =====
+
+/// switch 跳表 12 项（@0x6f376bf0：项 0=键态支·项 1..10=数字键臂·
+/// 项 11=default 臂）。
+pub const JUMP_TABLE: [u32; 12] = [
+    0x6f37_693f,
+    0x6f37_6410,
+    0x6f37_6419,
+    0x6f37_6422,
+    0x6f37_642b,
+    0x6f37_6434,
+    0x6f37_643d,
+    0x6f37_6446,
+    0x6f37_644f,
+    0x6f37_6458,
+    0x6f37_6461,
+    0x6f37_69b5,
+];
+
+/// 字节映射表 56 项（@0x6f376c20·索引=k−2）：0→跳表项 0（键 2）·
+/// 1..10→数字键臂（键 0x30..0x39）·11→default（键 3..0x2f 共 45 键）。
+pub const BYTE_TABLE: [u8; 56] = [
+    0, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
+    11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 1, 2,
+    3, 4, 5, 6, 7, 8, 9, 10,
+];
+
+/// 十臂组号表（跳表项 1..10→`mov [ebp-0x10],组号` 立即数·E1i `arms`
+/// 机读序）：0x30('0')→9·0x31('1')→0·…·0x39('9')→8。
+pub const ARM_GROUPS: [u8; 10] = [9, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+// ===== (a) 键码→支路纯函数 =====
+
+/// 键码派发支路（`[evt+0x10]` 键码 k 的产品面归属）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CtrlKeyRoute {
+    /// 键态段（0x6f37693f）：k∈{0x112,0x113} 顶层直落，或 k==2 经字节表
+    /// 表值 0→跳表项 0。
+    KeyState,
+    /// 数字键臂（0x6f376410..0x6f376461）：写组号 [ebp-0x10] 后走组写入/
+    /// 快照键支（S1..S3·本模块不展开段内行为）。
+    Digit {
+        /// 控制组号（0..9）。
+        group: u8,
+    },
+    /// default（臂 0x6f3769b5 或尾 0x6f3769b8）：不消费。
+    Default,
+}
+
+/// 键码→支路（FUN_6f376360 头段判定序逐支转录）：
+///
+/// 判定序＝cmp k,0x113 ja default 尾 → 0x112/0x113 直落键态段 →
+/// sub 2／cmp 0x37 ja default 尾（k−2 无符号；k<2 下溢同落）→
+/// 字节表 [k−2] → 跳表 → 臂（表值 0=键态支·1..10=组号臂·11=default 臂）。
+pub fn route_ctrl_key(key: u32) -> CtrlKeyRoute {
+    // 顶层门：k>0x113 → default 尾（cmp 0x113/ja）。
+    if key > KEY_STATE_DIRECT_MAX {
+        return CtrlKeyRoute::Default;
+    }
+    // 0x112/0x113 不进表，直落键态段（cmp 0x112/jb 进表门外的带内支）。
+    if key >= KEY_STATE_DIRECT_MIN {
+        return CtrlKeyRoute::KeyState;
+    }
+    // 表门：k−2 无符号 >0x37 → default 尾（sub 2/cmp 0x37/ja；k∈{0,1}
+    // 下溢为大无符号数同落此门）。
+    let idx = key.wrapping_sub(2);
+    if idx > BYTE_TABLE_INDEX_MAX {
+        return CtrlKeyRoute::Default;
+    }
+    match BYTE_TABLE[idx as usize] {
+        0 => CtrlKeyRoute::KeyState,
+        // 表值 11 → 跳表项 11 → default 臂（0x6f3769b5，续落尾）。
+        DEFAULT_TABLE_VALUE => CtrlKeyRoute::Default,
+        v => CtrlKeyRoute::Digit {
+            group: ARM_GROUPS[(v - 1) as usize],
+        },
+    }
+}
+
+/// 顶层键态带下界（k≥0x112 直落键态段；cmp 0x112 门）。
+pub const KEY_STATE_DIRECT_MIN: u32 = 0x112;
+/// 顶层键态带上界＝ja 门值（k>0x113 → default 尾）。
+pub const KEY_STATE_DIRECT_MAX: u32 = 0x113;
+/// 字节表索引上界（k−2 无符号 ≤0x37 进表；表长 56=0x38）。
+pub const BYTE_TABLE_INDEX_MAX: u32 = 0x37;
+/// default 表值（键 3..0x2f 共 45 键 → 跳表项 11）。
+pub const DEFAULT_TABLE_VALUE: u8 = 11;
+
+// ===== (b) 控制组写入契约常量面（定谳①-d） =====
+
+/// 组号域（FUN_6f2753f0 `n≥0xa` 退出＝有效 0..9；**写入/快照原语域**
+/// ——组唤回 FUN_6f379b40 域为 0..10 十一组〔[`super::selection::
+/// GROUP_INDEX_MAX`]·组 10=空〕，两域不同原语不同界）。
+pub const GROUP_WRITE_DOMAIN: u8 = 0xa;
+/// 每组上限（FUN_6f2753f0 环 i<min(count,0xc)＝12 单位）。
+pub const GROUP_CAP: u32 = 0xc;
+/// 组槽 stride（快照/写入两区同为 n×20B＝(n×5)×4）。
+pub const GROUP_SLOT_STRIDE: u32 = 0x14;
+/// 快照读区基偏移（FUN_6f272320：this+(n×5+5)×4＝this+0x14+n×20）。
+pub const GROUP_SNAPSHOT_REGION_OFF: u32 = 0x14;
+/// 写入区基偏移（FUN_6f2753f0：this+(n×5+0x37)×4＝this+0xDC+n×20；
+/// 与快照区恰差十组 0xC8）。
+pub const GROUP_WRITE_REGION_OFF: u32 = 0xdc;
+/// 快照区槽址（n<0xa → container+0x14+n×20；域外 None＝引擎退出支）。
+/// `container`=[player+0x34] 选集容器基址（显式输入承载）。
+pub fn snapshot_slot(container: u32, n: u8) -> Option<u32> {
+    if n >= GROUP_WRITE_DOMAIN {
+        return None;
+    }
+    Some(container + GROUP_SNAPSHOT_REGION_OFF + GROUP_SLOT_STRIDE * n as u32)
+}
+
+/// 写入区槽址（n<0xa → container+0xDC+n×20；域外 None）。
+/// `container` 同 [`snapshot_slot`]。
+pub fn write_slot(container: u32, n: u8) -> Option<u32> {
+    if n >= GROUP_WRITE_DOMAIN {
+        return None;
+    }
+    Some(container + GROUP_WRITE_REGION_OFF + GROUP_SLOT_STRIDE * n as u32)
+}
+
+/// 双击窗口（[0x6f950d88]=0.5f；`prev_time+0.5f>t` 判定第二比较项）。
+pub const DOUBLE_CLICK_WINDOW: f32 = 0.5;
+/// CSelectMode 双击账字段偏移：[this+0xc]=上次组号。
+pub const PREV_GROUP_OFF: u32 = 0xc;
+/// [this+0x10]=上次时刻（秒·GetTickCount×0.001f）。
+pub const PREV_TIME_OFF: u32 = 0x10;
+/// 命中复位值（[this+0xc]←−1·伪码 `0xffffffff`）。
+pub const DOUBLE_CLICK_HIT_RESET: i32 = -1;
+
+/// 组唤回双击账（CSelectMode [this+0xc]/[this+0x10] 两域的产品面；
+/// 宿主对象不建模——字段更新规则逐支转录）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CtrlGroupDblClickState {
+    /// 上次组号（命中复位 [`DOUBLE_CLICK_HIT_RESET`]）。
+    pub prev_group: i32,
+    /// 上次时刻（秒）。
+    pub prev_time: f32,
+}
+
+impl Default for CtrlGroupDblClickState {
+    fn default() -> Self {
+        // 初值未在档（引擎 ctor 段未取）——零值承载，业务初态沿留。
+        CtrlGroupDblClickState {
+            prev_group: 0,
+            prev_time: 0.0,
+        }
+    }
+}
+
+impl CtrlGroupDblClickState {
+    /// 组唤回后的双击账更新（FUN_6f376360 S3 段两支转录）：
+    ///
+    /// 命中（`prev_group==组号 ∧ prev_time+0.5f>t`）→ `[this+0xc]=-1`
+    /// （**复位不依赖主单位门**——伪码 dump：FUN_6f272380 非空 ∧
+    /// FUN_6f037810 有效才走 FUN_6f34dae0 相机跟随，复位在其后无条件
+    /// 执行）；返 true=命中（相机跟随副作用沿留·调用方承载）。
+    /// 未命中 → `[this+0xc]=组号·[this+0x10]=t`；返 false。
+    pub fn note(&mut self, group: u8, now: f32) -> bool {
+        if self.prev_group == group as i32 && self.prev_time + DOUBLE_CLICK_WINDOW > now {
+            self.prev_group = DOUBLE_CLICK_HIT_RESET;
+            true
+        } else {
+            self.prev_group = group as i32;
+            self.prev_time = now;
+            false
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 十臂组号（E1i `arms` 机读序逐项：跳表项 1..10→组号 9,0,..,8）。
+    #[test]
+    fn digit_arms_group_numbers() {
+        let expect = [9u8, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+        assert_eq!(
+            ARM_GROUPS, expect,
+            "E1i arms 机读序 0x30('0')→9..0x39('9')→8"
+        );
+        // 键→组号全向量。
+        for (i, &g) in ARM_GROUPS.iter().enumerate() {
+            let key = 0x30 + i as u32;
+            assert_eq!(
+                route_ctrl_key(key),
+                CtrlKeyRoute::Digit { group: g },
+                "k={key:#x} → 组 {g}（E1i keymap）"
+            );
+        }
+    }
+
+    /// 表/直落两形键态支与 default 全支路。
+    #[test]
+    fn key_state_and_default_routes() {
+        // 顶层直落键态段。
+        assert_eq!(
+            route_ctrl_key(0x112),
+            CtrlKeyRoute::KeyState,
+            "0x112 顶层直落"
+        );
+        assert_eq!(
+            route_ctrl_key(0x113),
+            CtrlKeyRoute::KeyState,
+            "0x113 顶层直落"
+        );
+        // 键 2 表值 0 → 跳表项 0 键态支。
+        assert_eq!(
+            route_ctrl_key(2),
+            CtrlKeyRoute::KeyState,
+            "键 2 表值 0→跳表项 0"
+        );
+        // default 全形：顶层 ja（>0x113）、表门 ja（下溢/越界）、表值 11。
+        assert_eq!(
+            route_ctrl_key(0x114),
+            CtrlKeyRoute::Default,
+            ">0x113 顶层 ja"
+        );
+        assert_eq!(route_ctrl_key(0), CtrlKeyRoute::Default, "k−2 下溢 ja");
+        assert_eq!(route_ctrl_key(1), CtrlKeyRoute::Default, "k−2 下溢 ja");
+        assert_eq!(
+            route_ctrl_key(3),
+            CtrlKeyRoute::Default,
+            "表值 11→default 臂"
+        );
+        assert_eq!(
+            route_ctrl_key(0x2f),
+            CtrlKeyRoute::Default,
+            "0x2f 表值 11（表门带内末键）"
+        );
+        assert_eq!(
+            route_ctrl_key(0x3a),
+            CtrlKeyRoute::Default,
+            "0x3a−2=0x38>0x37 ja"
+        );
+        assert_eq!(route_ctrl_key(0x111), CtrlKeyRoute::Default, "0x111 表门外");
+    }
+
+    /// 字节表直方图与跳表 12 项（E1i 钉值逐项）。
+    #[test]
+    fn tables_match_pins() {
+        assert_eq!(JUMP_TABLE[0], KEY_STATE_ENTRY, "跳表项 0=键态支 0x6f37693f");
+        assert_eq!(
+            JUMP_TABLE[11], DEFAULT_ARM,
+            "跳表项 11=default 臂 0x6f3769b5"
+        );
+        // 直方图 {0:1·1..10:各 1·11:45}。
+        let mut hist = std::collections::BTreeMap::new();
+        for &v in &BYTE_TABLE {
+            *hist.entry(v).or_insert(0u32) += 1;
+        }
+        let expect: Vec<(u8, u32)> = (0..=10).map(|v| (v, 1)).chain([(11u8, 45)]).collect();
+        let got: Vec<(u8, u32)> = hist.into_iter().collect();
+        assert_eq!(got, expect, "E1i byte_table_hist {{0:1,1..10:各1,11:45}}");
+        // 键→[表值,跳表目标]（E1i keymap 全 10 键）。
+        for i in 0..10u32 {
+            let key = 0x30 + i;
+            let ti = BYTE_TABLE[(key - 2) as usize] as usize;
+            assert!(
+                (1..=10).contains(&ti),
+                "k={key:#x} 表值 {ti}∈1..10（E1i keymap）"
+            );
+            assert_eq!(
+                JUMP_TABLE[ti],
+                0x6f37_6410 + 9 * (ti as u32 - 1),
+                "k={key:#x} 跳表目标"
+            );
+        }
+    }
+
+    /// 槽址算术（原体 (n×5+K)×4 形态·域外 None）。
+    #[test]
+    fn slot_arithmetic() {
+        // 快照槽：n=0→0x14·n=1→0x28·n=9→0x14+0xB4=0xC8。
+        assert_eq!(snapshot_slot(0x1000_0000, 0), Some(0x1000_0014));
+        assert_eq!(snapshot_slot(0x1000_0000, 1), Some(0x1000_0028));
+        assert_eq!(snapshot_slot(0x1000_0000, 9), Some(0x1000_00dc));
+        // 写入槽：n=0→0xDC·n=1→0xF0·n=9→0xDC+0xB4=0x190。
+        assert_eq!(write_slot(0x1000_0000, 0), Some(0x1000_00dc));
+        assert_eq!(write_slot(0x1000_0000, 1), Some(0x1000_00f0));
+        assert_eq!(write_slot(0x1000_0000, 9), Some(0x1000_0190));
+        // 与快照区恰差十组 0xC8。
+        assert_eq!(
+            GROUP_WRITE_REGION_OFF - GROUP_SNAPSHOT_REGION_OFF,
+            0xc8,
+            "两区偏移差 0xC8（十组）"
+        );
+        // 域外（n=0xa=GROUP_WRITE_DOMAIN）None＝引擎退出支。
+        assert_eq!(snapshot_slot(0, GROUP_WRITE_DOMAIN), None);
+        assert_eq!(write_slot(0, GROUP_WRITE_DOMAIN), None);
+        assert_eq!(snapshot_slot(0, 0xff), None);
+        assert_eq!(write_slot(0, 0xff), None);
+    }
+
+    /// 双击账两支（伪码 dump 机读：命中复位不依赖主单位门·未命中记账）。
+    #[test]
+    fn double_click_two_branches() {
+        let mut st = CtrlGroupDblClickState::default();
+        // 未命中（首按）：记组号+时刻。
+        assert!(!st.note(3, 100.0));
+        assert_eq!(st.prev_group, 3);
+        assert_eq!(st.prev_time, 100.0);
+        // 命中：同组 ∧ t<prev+0.5 → 复位 −1。
+        assert!(st.note(3, 100.4));
+        assert_eq!(st.prev_group, DOUBLE_CLICK_HIT_RESET);
+        // 复位后同组不再命中（−1≠组号）。
+        assert!(!st.note(3, 100.5));
+        assert_eq!(st.prev_group, 3, "复位后再按=记新账");
+        // 恰等窗沿不命中（严格 <：t==prev+0.5 落 else）。
+        assert!(!st.note(3, 100.9));
+        assert_eq!(st.prev_group, 3);
+        assert_eq!(st.prev_time, 100.9);
+        // 异组不命中。
+        assert!(!st.note(4, 101.0));
+        assert_eq!(st.prev_group, 4);
+    }
+}

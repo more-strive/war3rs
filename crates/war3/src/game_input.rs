@@ -50,6 +50,11 @@ pub mod ability_override;
 /// 对局命令分发注册链（E-0335 INPUT-EV2 增补 Q2 消费，2026-12-06 INPUT-W
 /// ——15 项注册表＋64 桶哈希＋包装观察者 thunk＋命令对象布局）。
 pub mod cmd_dispatch;
+/// 控制组键派发模型（E-0328 增补五十三定谳①／①-b／①-d／①-e 消费，
+/// 2026-12-20 CTRLGROUP-W2——CSelectMode 0x40060064 事件总处理体
+/// FUN_6f376360 数字键支：键码→支路纯函数＋跳表/字节表转录＋控制组
+/// 写入契约常量面＋双击账两支；运行期接线沿留）。
+pub mod ctrlgroup;
 /// 光标屏幕 xy 源链契约（E-0213 增补⑥⑧ CAM-EDGE-EV R335 消费，2026-12-14
 /// CAM-EDGE-W——WndProc 消息泵逐消息喂入模型＋IAT 站面＋鼠标缓存读者族
 /// ＝相机域零读者负结论；devchain 锚「FUN_6f153710 逐消息面归泵面窗」本件
