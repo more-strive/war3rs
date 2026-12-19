@@ -67,6 +67,20 @@
 //! 联动 [`super::q2_compare`]）**：raw 伪码键域 `*(int *)`＝有符号升序
 //! ——键 −100 下水层先于一般键提交（R6）；视距²逐站 xmm 舍入序不在本刀
 //! 机读面＝显式入参沿留。
+//!
+//! **R231 续笔（带生命周期注记＝取证注记五消费·纯注记级零行为改动）**：
+//! q1/q2 带身份 typed-free 标签定谳（q1＝COpaqueLayer 标签层记录带
+//! [`Q1_RECORD_STRIDE`]＝0x14 步｜q2＝CTransparentObject 标签距离带
+//! [`Q2_RECORD_STRIDE`]＝0x18 步）＋拆卸桩对（[`FN_Q1_BAND_DTOR_STUB`]
+//! /[`FN_Q2_BAND_DTOR_STUB`]→Storm!#403 typed-free）＋stub 农场带盘点
+//! （[`BAND_LIFE_STUB_FARM`]）＋登记链三源（atexit 三桩/池构造桩死码
+//! 候选/惰性注册对＋宿主 [`FN_BAND_LAZY_HOST`]）＋五登记体 append 站序
+//! （附加键栈参 [`Q2_APPEND_KEY_SOURCES`] 双参裁决/callee 全表
+//! [`Q2_APPEND_CALLEES`]/caller 闭包 [`FN_SPRITE_SUBMIT_HOST`]）＋k0 繁路
+//! q1 带生产方站级走查锚（[`Q1_PROD_SLOWPATH_STAS`]·对偶扩容族
+//! [`FN_Q1_GROW_QUERY`]/[`FN_Q1_GROW_BAND`]）；[0x6fbc6bac] 角色定谳＝
+//! q1 带计数（[`FLUSH_RESET_COUNTERS`] 注记升级）。验收入口＝
+//! `evidence/summaries/render-q2band-ev2.txt`（B1–B6/C1–C8·479/479）。
 
 use super::{batch_mergeable, pass_color, q2_compare, ColorEntry, PassFace, Q2Record, SegEntry};
 
@@ -83,7 +97,9 @@ pub const FN_FLUSH: u32 = 0x6f13_9800;
 pub const FN_BATCH_STATE_RESET: u32 = 0x6f13_a9b0;
 
 /// flush 计数复位对（事实①：`{DAT_6fbc6bac=0, DAT_6fbc6bbc=0}`——逐趟带/
-/// 距离带计数；两地址的角色分工不在档，按登记原样承载）。
+/// 距离带计数；**R231 角色分工定谳＝[0x6fbc6bac]=q1 层记录带计数
+/// [`Q1_BAND_COUNT`]·[0x6fbc6bbc]=q2 距离带计数 [`Q2_COUNT`]〔C6 复位链
+/// 站级复钉 [`FLUSH_RESET_STA`]〕；复位站 byte 级 c705 形机读）。**
 pub const FLUSH_RESET_COUNTERS: [u32; 2] = [0x6fbc_6bac, 0x6fbc_6bbc];
 
 /// flush 帧驱动三站（事实① callers；raw procedure_callers 直录）。
@@ -747,6 +763,267 @@ pub fn water_layer_submission_plan(
     }
     Some(steps)
 }
+
+// ─────────────────────────
+// R231 续笔：带生命周期注记（取证注记五消费＝R230 沿留②③闭合；
+// 纯注记级承载零行为改动——带身份/拆卸链/登记链三源/五登记体 append
+// 站序/k0 繁路 q1 带生产方，母本=取证注记五＋摘要 render-q2band-ev2.txt
+// B1–B6/C1–C8 机读逐条）
+// ─────────────────────────
+
+/// q1 层记录带基（C5/C6/B2：`0x6fbc6bb0`；带身份＝COpaqueLayer 标签层
+/// 记录带〔B2 typed-free tag 机读定谳〕；对偶 q2 面 [`Q2_RECORD_BASE`]）。
+pub const Q1_RECORD_BASE: u32 = 0x6fbc_6bb0;
+/// q1 带容量域（C5 k0 繁路 `cmp [0x6fbc6ba8]` 容量门；对偶
+/// [`Q2_BAND_CAPACITY`]）。
+pub const Q1_BAND_CAPACITY: u32 = 0x6fbc_6ba8;
+/// q1 带计数域（C5 k0 繁路 `[0x6fbc6bac]` 读@0x6f13768f→计数++@0x6f1376df；
+/// C6 flush 复位对首员——**[0x6fbc6bac] 角色分工就此定谳＝q1 层记录带
+/// 计数**〔R224「两地址的角色分工不在档」注记升级；对偶员
+/// [`Q2_COUNT`]＝q2 距离带计数〕）。
+pub const Q1_BAND_COUNT: u32 = 0x6fbc_6bac;
+/// q1 带粒度域（C5 k0 繁路 `[0x6fbc6bb4]` 读@0x6f1376a0；对偶
+/// [`Q2_BAND_GRANULARITY`]）。
+pub const Q1_BAND_GRANULARITY: u32 = 0x6fbc_6bb4;
+/// q1 层记录带步长（C5 `lea ecx,[edx+edx*4]`@0x6f1376db＝count×5×4＝
+/// **0x14 步**；记录五域 {+0 节点·+4 旗标·+8 趟号·+0xc 趟序·+0x10 槽
+/// 条目+4}＝e0303 L302 带构既档；对偶 q2 [`Q2_RECORD_STRIDE`]＝0x18）。
+pub const Q1_RECORD_STRIDE: usize = 0x14;
+/// q1 带标签串锚（B2 `'.?AUCOpaqueLayer@@'` RTTI TD 名机读——typed-free
+/// 第三参 push 源＝带身份定谳载体）。
+pub const Q1_BAND_TAG: u32 = 0x6fb8_03ac;
+/// q2 带标签串锚（B1 `'.?AUCTransparentObject@@'`——q2 距离带身份定谳）。
+pub const Q2_BAND_TAG: u32 = 0x6fb8_03c8;
+/// q1 带拆卸桩（B2＝静态指针槽释放体 25B/9 ret_cc7 同 B1 形；slot=
+/// [`Q1_RECORD_BASE`]·tag=[`Q1_BAND_TAG`]；与 B1 成 q1/q2 双带拆卸对）。
+pub const FN_Q1_BAND_DTOR_STUB: u32 = 0x6f94_4990;
+/// q2 带拆卸桩（B1＝静态指针槽释放体 25B/9 ret_cc7 {mov eax,[bc0]·test·
+/// je 0x6f9449c8·push {0,-2,tag,slot}·call [`FN_TYPED_FREE_THUNK`]
+/// @0x6f9449c3·ret}＝Storm!#403 typed-free (ptr,tag,-2,0) 四参形——
+/// R229「非对齐域读站」标签消解＝census 场址 0x6f9449b1＝`a1` 形 mov 的
+/// +1 场·insn 起点=本址〔R229 标签正确〕；对偶 [`FN_Q1_BAND_DTOR_STUB`]）。
+pub const FN_Q2_BAND_DTOR_STUB: u32 = 0x6f94_49b0;
+/// Storm!#403 typed-free FF25 thunk（B1：`0x6f1205ce`；IAT 槽
+/// [`TYPED_FREE_IAT_SLOT`] file dword `0x80000193`＝按序号导入 Storm.dll!
+/// #403〔0x80000000 旗｜序号 0x193=403·e0053 事实⑧ 站级复钉＝free 正本；
+/// SDBHOST 世系「#401」笔误候选历史节不代改〕——B1/B2 拆卸桩唯一 callee）。
+pub const FN_TYPED_FREE_THUNK: u32 = 0x6f12_05ce;
+/// Storm!#403 IAT 槽（B1 机读 dword 0x80000193＝序号导入）。
+pub const TYPED_FREE_IAT_SLOT: u32 = 0x6f94_e5c8;
+
+/// cc 界带生命周期 stub 农场（B3＝`[0x6f9448d0,0x6f9449e0)` 11 体＝
+/// {6×拆卸桩 25B/9 ret_cc7＋5×池 dtor thunk 10B/2 jmp_tail_cc6}＝渲染域
+/// BSS 带族生命周期 stub 农场；e0223 stub/thunk 农场全景 0x6f944278 后
+/// 0x500 窗既档＝本带其东北邻段；带向 0x6f9447xx/a01/a71 侧延伸沿留）。
+pub const BAND_LIFE_STUB_FARM: (u32, u32) = (0x6f94_48d0, 0x6f94_49e0);
+
+/// 农场拆卸桩 slot/tag 谱（B3 六桩；{桩址, slot, tag 名}——slot=释放靶
+/// 指针域·tag 名机读；930 的 tag `'.G'`＝2B 串非 RTTI TD 名形照实钉；
+/// q1/q2 两员＝双带拆卸对）。
+pub const BAND_LIFE_STUB_SLOTS: [(u32, u32, &'static str); 6] = [
+    (0x6f94_48d0, 0x6fbc_6b60, ".?AVC34Matrix@NTempest@@"),
+    (0x6f94_4930, 0x6fbc_6b98, ".G"),
+    (0x6f94_4950, 0x6fbc_6b88, ".?AUCGxVertexPNT0@@"),
+    (0x6f94_4970, 0x6fbc_6bd0, ".?AVC34Matrix@NTempest@@"),
+    (0x6f94_4990, 0x6fbc_6bb0, ".?AUCOpaqueLayer@@"),
+    (0x6f94_49b0, 0x6fbc_6bc0, ".?AUCTransparentObject@@"),
+];
+
+/// 农场池 dtor thunk 绑定谱（B3 五 thunk；{thunk 站址, 池对象}——8f0/9d0
+/// 重复对同靶）。
+pub const BAND_LIFE_THUNK_BINDINGS: [(u32, u32); 5] = [
+    (0x6f94_48f0, 0x6fbc_6a8c),
+    (0x6f94_49d0, 0x6fbc_6a8c),
+    (0x6f94_4900, 0x6fbc_6a78),
+    (0x6f94_4910, 0x6fbc_6a64),
+    (0x6f94_4920, 0x6fbc_6a50),
+];
+
+/// 农场 push 登记站谱（B4＝站↔桩 1:1 对合；{push imm32 场址, 桩/thunk}；
+/// 全镜像 E8/E9 全零·dw 各恰 1＝纯注册面；thunk 五站站↔靶配对不在机读
+/// 面＝站集承载）。
+pub const BAND_LIFE_REG_PUSH_SITES: [(u32, u32); 11] = [
+    (0x6f00_4801, 0x6f94_48d0),
+    (0x6f13_3f67, 0x6f94_4930),
+    (0x6f13_3f2b, 0x6f94_4950),
+    (0x6f00_4891, 0x6f94_4970),
+    (0x6f00_48a1, 0x6f94_4990),
+    (0x6f00_48b1, 0x6f94_49b0),
+    (0x6f00_4822, 0x6f94_48f0),
+    (0x6f00_4845, 0x6f94_49d0),
+    (0x6f00_4862, 0x6f94_4900),
+    (0x6f00_4882, 0x6f94_4910),
+    (0x6f00_48d2, 0x6f94_4920),
+];
+
+/// atexit 登记原语（B5① `push imm32→call 0x6f77121f→pop ecx;ret`＝R218
+/// 形同构复钉）。
+pub const FN_ATEXIT: u32 = 0x6f77_121f;
+/// 动态 init 表界（B5① `[0x6f94eb58,0x6f950a94)` 1999 项＝e0300 增补
+/// 八十四 表定界既档复钉）。
+pub const DYNAMIC_INIT_TABLE: (u32, u32) = (0x6f94_eb58, 0x6f95_0a94);
+/// 带拆卸链 atexit-only 登记桩（B5① 12B/4；{桩, 桩体}——init 表 idx
+/// {48a0=275·48b0=276·4890=277} 连续三槽·.text 零 E8/E9）。
+pub const BAND_LIFE_ATEXIT_REG_STUBS: [(u32, u32); 3] = [
+    (0x6f00_4890, 0x6f94_4970),
+    (0x6f00_48a0, 0x6f94_4990),
+    (0x6f00_48b0, 0x6f94_49b0),
+];
+/// 池构造器（B5② `0x6f04d0a0`＝E-0071 池构造器既档——引用）。
+pub const FN_POOL_CTOR: u32 = 0x6f04_d0a0;
+/// 池构造登记桩（B5② 29B/8＝**死码候选**〔全镜像零引用＋不在 init 表＝
+/// R218「未入表副本」同形；活构造源带外沿留〕；{桩, push 块字节, push
+/// 块数, 池对象, teardown 桩}）。
+pub const BAND_LIFE_POOL_REG_STUBS: [(u32, u32, u32, u32, u32); 2] = [
+    (0x6f00_4870, 0x200, 0x40, 0x6fbc_6a50, 0x6f94_4920),
+    (0x6f00_48c0, 0x400, 0x18, 0x6fbc_6a8c, 0x6f94_49d0),
+];
+/// 惰性注册对（B5③；{push 站, 桩, call atexit 站}＝b88/b98 惰性带运行期
+/// 注册〔见 [`FN_BAND_LAZY_HOST`]〕）。
+pub const BAND_LIFE_LAZY_REG_SITES: [(u32, u32, u32); 2] = [
+    (0x6f13_3f2a, 0x6f94_4950, 0x6f13_3f48),
+    (0x6f13_3f66, 0x6f94_4930, 0x6f13_3f84),
+];
+/// 惰性宿主（B6＝双带惰性初始化/尺寸更新体 `0x6f133f00` 886B/224
+/// ret_cc10；SEH cookie 0x6fb6a774；旗 `[0x6fbc6b8c]` bit0/bit1 门→各清零
+/// 带三元组 {b80/b84/b88｜b90/b94/b98}＋push 拆卸桩 950/930→atexit＋带
+/// 管理 {0x6f136560〔e0147 既档〕·0x6f0de110〔容量增长原语既档〕·
+/// typed-free [b98] 内联站 0x6f133fe9}；census E8/E9 全零·dw 恰 1
+/// @0x6f7693ad∈FUN_6f769380〔e0134 安装器既档＝纯函数指针安装面〕）。
+pub const FN_BAND_LAZY_HOST: u32 = 0x6f13_3f00;
+
+/// 五登记体附加键栈参源站（C2 双参裁决＝栈参 param_2→记录+4；{体入口,
+/// push 站, 键源}——键源 0＝`push 0` 立即零·0x38/0x120＝`push [reg+off]`
+/// 偏移读形；k2 `[eax+0x38]`＝四体唯一非零附加键〔eax=[edi]=指针数组
+/// 元素〕·k0 `[esi+0x120]`＝渲染对象键〔E-0274 既档〕。**e0301 事实①
+/// 「6f137af0(res, 0)」读法裁决＝其「第二参」＝本栈参附加键非 edx kind
+/// 〔历史节原文不回改·edx=R229 kind 谱 [`Q2_APPEND_KIND_SOURCES`]·栈参
+/// =e0301 读数·两读法各指一参零冲突·站级双钉销案〕；kind 序与
+/// [`Q2_APPEND_KIND_SOURCES`] 对齐；append call 站＝[`Q2_APPEND_CALLERS`]）。
+pub const Q2_APPEND_KEY_SOURCES: [(u32, u32, u32); 5] = [
+    (0x6f13_75c0, 0x6f13_761a, 0x120), // k0 渲染对象键
+    (0x6f13_7540, 0x6f13_7588, 0),
+    (0x6f13_74c0, 0x6f13_7510, 0x38), // k2 唯一非零附加键
+    (0x6f13_7790, 0x6f13_77d8, 0),
+    (0x6f13_7460, 0x6f13_7487, 0),
+];
+
+/// 五登记体 callee 全表（C3 站级 {call 站, 靶}；kind 序；0x6f1aa530＝
+/// E-0265 位置变换既档·0x6f1387e0＝e0303 L303 门体〔「取渲染对象首层
+/// 材质…返其槽条目 +0x18（fmt）<2」·直呼站唯一 0x6f137611 对合〕·
+/// 0x6f777cc0/d00/d80＝三迭代 helper〔C7 孪生形〕·0x6f137830/0x6f139f90
+/// ＝k0 慢路 q1 扩容对〔C5 新钉〕——e0301 事实① callee 表四体逐位对合
+/// ＋k0 慢路两 callee 新钉）。
+pub const Q2_APPEND_CALLEES: [&[(u32, u32)]; 5] = [
+    // k0（0x6f1375c0）：门体→位置变换→append→粒度缺省器→扩带
+    &[
+        (0x6f13_7611, 0x6f13_87e0),
+        (0x6f13_762d, 0x6f1a_a530),
+        (0x6f13_7637, 0x6f13_7af0),
+        (0x6f13_76b0, 0x6f13_7830),
+        (0x6f13_76cb, 0x6f13_9f90),
+    ],
+    // k1（0x6f137540）
+    &[
+        (0x6f13_7583, 0x6f77_7d00),
+        (0x6f13_7594, 0x6f1a_a530),
+        (0x6f13_75a1, 0x6f13_7af0),
+    ],
+    // k2（0x6f1374c0）
+    &[
+        (0x6f13_7503, 0x6f77_7cc0),
+        (0x6f13_7517, 0x6f1a_a530),
+        (0x6f13_7524, 0x6f13_7af0),
+    ],
+    // k3（0x6f137790）
+    &[
+        (0x6f13_77d3, 0x6f77_7d80),
+        (0x6f13_77e4, 0x6f1a_a530),
+        (0x6f13_77f1, 0x6f13_7af0),
+    ],
+    // k4（0x6f137460）
+    &[(0x6f13_7492, 0x6f1a_a530), (0x6f13_749f, 0x6f13_7af0)],
+];
+
+/// 精灵渲染树提交体（C4＝五登记体唯一消费者宿主 `0x6f139190`；E8 各恰 1
+/// ∈体·E9/dw 全零；e0300 增补十三 E 节 this=CSprite 既档；e0301 事实②
+/// 「139190 callees 全表」包含侧机械对合）。
+pub const FN_SPRITE_SUBMIT_HOST: u32 = 0x6f13_9190;
+/// 提交体真界（C4 259B/86 ret_cc13；end=entry+0x103）。
+pub const SPRITE_SUBMIT_HOST_EXTENT: (u32, u32) = (0x6f13_9190, 0x6f13_9293);
+/// 五登记体 caller 站表（C4；{登记体, caller 站}·kind 序）。
+pub const Q2_APPEND_HOST_CALL_SITES: [(u32, u32); 5] = [
+    (0x6f13_75c0, 0x6f13_91be),
+    (0x6f13_7540, 0x6f13_91d4),
+    (0x6f13_74c0, 0x6f13_91dd),
+    (0x6f13_7790, 0x6f13_91e6),
+    (0x6f13_7460, 0x6f13_91ed),
+];
+
+/// q1 扩容 helper 对（C5 新钉＝**对偶扩容族定谳**：{0x6f137830 粒度
+/// 缺省器·0x6f139f90 扩带} vs q2 面 af0/prod 扩容对 [`FN_Q2_GROW_QUERY`]
+/// /[`FN_Q2_GROW_BAND`]——两带各自扩容族零共享）。
+pub const FN_Q1_GROW_QUERY: u32 = 0x6f13_7830;
+/// q1 扩带体（C5 133B/54 ret_cc11——粒度对齐 div 环后调）。
+pub const FN_Q1_GROW_BAND: u32 = 0x6f13_9f90;
+/// 粒度缺省器缺省值（C5：请求≥0xc→写 [quad+0xc]=0xc 并返 0xc；<0xc→
+/// 向上取 2 幂〔57B/21 ret_cc7 双 ret〕）。
+pub const Q1_GROW_DEFAULT_GRANULARITY: u32 = 0xc;
+
+/// k0 繁路 q1 带生产方站序（C5 站级；[bac] 读→count+1→cmp 容量→jbe 直写
+/// →粒度零则缺省器→粒度对齐 div 环→扩带→写域 {基读/0x14 步 lea/计数++
+/// /+8 写}＝**q1 带生产方＝逐趟入带站级走查锚**〔e0265「繁路=逐趟入 q1」
+/// 既档〕）。
+pub const Q1_PROD_SLOWPATH_STAS: [u32; 7] = [
+    0x6f13_768f, // mov esi,[0x6fbc6bac] 读计数
+    0x6f13_7698, // cmp eax,[0x6fbc6ba8] 容量门
+    0x6f13_76a0, // mov eax,[0x6fbc6bb4] 粒度读
+    0x6f13_76b0, // call 粒度缺省器（零则）
+    0x6f13_76cb, // call 扩带体
+    0x6f13_76d6, // mov eax,[0x6fbc6bb0] 基读（写域首站）
+    0x6f13_76ee, // mov [edi+8] 趟号写（写域尾站）
+];
+/// k0 繁路 0x14 步 lea 站（C5 `lea ecx,[edx+edx*4]`＝count×5×4）。
+pub const Q1_PROD_STRIDE_LEA_STA: u32 = 0x6f13_76db;
+/// k0 繁路计数自增站（C5 `inc/mov [0x6fbc6bac]`）。
+pub const Q1_PROD_COUNT_INC_STA: u32 = 0x6f13_76df;
+
+/// q1 带基 abs census（C6＝0x6fbc6bb0 引用恰 3 站 insn 起点 {k0 繁路·
+/// q1 walker·拆卸桩}；对偶 q2 [`Q2_RECORD_BASE`] 恰 4 站）。
+pub const Q1_RECORD_BASE_REFS: [u32; 3] = [0x6f13_76d6, 0x6f13_80b3, 0x6f94_4990];
+/// q2 带基 census 站（C6＝0x6fbc6bc0 恰 4 站 **insn 起点统一形**；场址=
+/// insn+{2,2,2,1}——旧 [`Q2_RECORD_BASE_REFS`] 的 walker 元素 0x6f138212
+/// 为场址形（=本表 0x6f138210+2），余三员两形同值＝量纲注记非改钉）。
+pub const Q2_RECORD_BASE_CENSUS_STA: [u32; 4] =
+    [0x6f13_7b86, 0x6f13_8210, 0x6f13_9112, 0x6f94_49b0];
+/// flush 计数复位对站级（C6 byte 级 c705 形机读 {站址, 复位靶}——q1/q2
+/// 双带同体复位〔[`FN_FLUSH`] 51B/9 ret_cc13·e0291 事实① 复位链站级
+/// 复钉〕；量＝[`FLUSH_RESET_COUNTERS`] 的站级精化）。
+pub const FLUSH_RESET_STA: [(u32, u32); 2] =
+    [(0x6f13_981e, 0x6fbc_6bac), (0x6f13_9828, 0x6fbc_6bbc)];
+
+/// q1 walker（C7＝e0291 事实① 链体 extent 新钉 361B/117 ret_cc7；C6 读站
+/// 0x6f1380b3∈体；end=entry+0x169〔体内字节数量纲〕）。
+pub const FN_Q1_WALKER: u32 = 0x6f13_80a0;
+/// q1 walker 真界（C7；end=entry+361）。
+pub const Q1_WALKER_EXTENT: (u32, u32) = (0x6f13_80a0, 0x6f13_8209);
+/// k0 门体（C7 `0x6f1387e0` 78B/32 ret_cc2 双 ret＝e0303 L303 门体业务名
+/// 既档〔「取渲染对象首层材质…返其槽条目 +0x18（fmt）<2」〕；C3 直呼站
+/// 唯一 0x6f137611 对合）。
+pub const FN_Q1_PROD_GATE: u32 = 0x6f13_87e0;
+/// 位置变换体（C7 `0x6f1aa530` 158B/39＝E-0265 位置变换既档——引用）。
+pub const FN_POSITION_TRANSFORM: u32 = 0x6f1a_a530;
+/// 三迭代 helper（C7 {0x6f777cc0/6f777d00/6f777d80} 各 56B/17 ret_cc8
+/// 孪生形＝e0301 未决① extent 级闭合·体语义未展开承原样；C3 各体首
+/// callee 即三实例）。
+pub const Q2_APPEND_ITER_HELPERS: [u32; 3] = [0x6f77_7cc0, 0x6f77_7d00, 0x6f77_7d80];
+
+/// 子对象带五类 RenderQueueCategory（C8＝e0300 消费注记十二 §3 既档命名
+/// 引用即闭；{类别, 步长}——类 0 主带不在步长面；步1=0x68 步带·步2=0x4
+/// 步指针数组带〔值=[条目+0x38]〕·步3=0x164 步 RIBB 发射器带·步4=0x24
+/// 步事件节点带〔门 [条目+0x20]〕；k0＝五类队列批量推入体兼 q1 层记录
+/// 带生产方〔e0300 增补二十二 item2＋e0303 L302〕）。
+pub const Q1_PROD_CATEGORY_STRIDES: [(u32, u32); 4] = [(1, 0x68), (2, 0x4), (3, 0x164), (4, 0x24)];
 
 // ─────────────────────────
 // 事实③ 批式装配链（FUN_6f13a390）

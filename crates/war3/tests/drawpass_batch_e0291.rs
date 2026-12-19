@@ -3,7 +3,10 @@
 //! 扩展＝取证注记二消费：分派体真界/六臂跳表/case5 直字段直呼定谳/四体
 //! own-body 静态面＋case1/case3 门语义；R230 RENDER-Q2REC-W 扩展＝取证
 //! 注记三消费：类型 5 生产方域＋水层 pass＋转发壳承载＋比较器键符号性
-//! 勘正对拍）。
+//! 勘正对拍；R231 RENDER-BANDLIFE-W 扩展＝取证注记五消费：带生命周期
+//! 注记对拍（q1/q2 带身份/拆卸链/登记链三源/五登记体 append 站序/k0
+//! 繁路 q1 带生产方——母本 `evidence/summaries/render-q2band-ev2.txt`
+//! B1–B6/C1–C8·479/479）。
 //!
 //! 权威面＝`docs/evidence/e0291.md` 事实①②③＋取证注记二（R225）＋取证
 //! 注记三（R229·摘要 `evidence/summaries/render-q2rec-prod-ev.txt` 双跑同
@@ -29,14 +32,23 @@ use war3::render::drawpass::batch::{
     q2_case1_value_gate, q2_case1_walk_plan, q2_case3_plan, q2_dispatch, q2_record_layout,
     q2_type5_produce, q2_walk_plan, trip_color_of, water_layer_submission_plan, BatchDrawPlan,
     BatchEmissionStep, DrawPath, Q2Case1EmissionStep, Q2Case1EmitterRecord, Q2Case3Plan,
-    Q2CaseTail, Q2DrawCase, Q2RecordLayout, FLUSH_CALLERS, FLUSH_RESET_COUNTERS, FN_BATCH_DISPATCH,
-    FN_BATCH_DRAW, FN_BATCH_STATE_RESET, FN_CELL_WORLD_POS, FN_IDX_SUBMIT, FN_IMMEDIATE_DRAW,
-    FN_Q2_APPEND, FN_Q2_CASE4_TAIL_PRIM, FN_Q2_CMP, FN_Q2_GROW_BAND, FN_Q2_GROW_QUERY,
-    FN_Q2_PROD_TYPE5, FN_Q2_REGISTER_BAND, FN_Q2_WALKER, FN_QSORT_IAT, FN_SEGMENT_TRIP_DRAW,
-    FN_SLOT29_SUBMIT, FN_STREAM_SETUP, FN_TAIL_FLUSH, FN_TEX_CHANNEL_LOAD, FN_TRIP_COLOR,
+    Q2CaseTail, Q2DrawCase, Q2RecordLayout, BAND_LIFE_ATEXIT_REG_STUBS, BAND_LIFE_LAZY_REG_SITES,
+    BAND_LIFE_POOL_REG_STUBS, BAND_LIFE_REG_PUSH_SITES, BAND_LIFE_STUB_FARM, BAND_LIFE_STUB_SLOTS,
+    BAND_LIFE_THUNK_BINDINGS, DYNAMIC_INIT_TABLE, FLUSH_CALLERS, FLUSH_RESET_COUNTERS,
+    FLUSH_RESET_STA, FN_ATEXIT, FN_BAND_LAZY_HOST, FN_BATCH_DISPATCH, FN_BATCH_DRAW,
+    FN_BATCH_STATE_RESET, FN_CELL_WORLD_POS, FN_IDX_SUBMIT, FN_IMMEDIATE_DRAW, FN_POOL_CTOR,
+    FN_POSITION_TRANSFORM, FN_Q1_BAND_DTOR_STUB, FN_Q1_GROW_BAND, FN_Q1_GROW_QUERY,
+    FN_Q1_PROD_GATE, FN_Q1_WALKER, FN_Q2_APPEND, FN_Q2_BAND_DTOR_STUB, FN_Q2_CASE4_TAIL_PRIM,
+    FN_Q2_CMP, FN_Q2_GROW_BAND, FN_Q2_GROW_QUERY, FN_Q2_PROD_TYPE5, FN_Q2_REGISTER_BAND,
+    FN_Q2_WALKER, FN_QSORT_IAT, FN_SEGMENT_TRIP_DRAW, FN_SLOT29_SUBMIT, FN_SPRITE_SUBMIT_HOST,
+    FN_STREAM_SETUP, FN_TAIL_FLUSH, FN_TEX_CHANNEL_LOAD, FN_TRIP_COLOR, FN_TYPED_FREE_THUNK,
     FN_WATER_LAYER_DRAW, FN_WATER_LAYER_PASS, FN_WATER_LAYER_SHELL, MATERIAL_SLOT_OFF,
-    MAT_TRIP_BASE_OFF, MAT_TRIP_COUNT_OFF, Q2_APPEND_CALLERS, Q2_APPEND_EXTENT,
-    Q2_APPEND_KIND_SOURCES, Q2_APPEND_RET_STA, Q2_BAND_CAPACITY, Q2_BAND_GRANULARITY,
+    MAT_TRIP_BASE_OFF, MAT_TRIP_COUNT_OFF, Q1_BAND_CAPACITY, Q1_BAND_COUNT, Q1_BAND_GRANULARITY,
+    Q1_BAND_TAG, Q1_GROW_DEFAULT_GRANULARITY, Q1_PROD_CATEGORY_STRIDES, Q1_PROD_COUNT_INC_STA,
+    Q1_PROD_SLOWPATH_STAS, Q1_PROD_STRIDE_LEA_STA, Q1_RECORD_BASE, Q1_RECORD_BASE_REFS,
+    Q1_RECORD_STRIDE, Q1_WALKER_EXTENT, Q2_APPEND_CALLEES, Q2_APPEND_CALLERS, Q2_APPEND_EXTENT,
+    Q2_APPEND_HOST_CALL_SITES, Q2_APPEND_ITER_HELPERS, Q2_APPEND_KEY_SOURCES,
+    Q2_APPEND_KIND_SOURCES, Q2_APPEND_RET_STA, Q2_BAND_CAPACITY, Q2_BAND_GRANULARITY, Q2_BAND_TAG,
     Q2_BUDGET_MAX, Q2_CASE0_ARM_CALL_STA, Q2_CASE0_THIS_FROM_OFF, Q2_CASE1_CALL_STA,
     Q2_CASE1_EMIT_BASE_OFF, Q2_CASE1_EMIT_COUNT_OFF, Q2_CASE1_EMIT_INDEX_OFF, Q2_CASE1_EMIT_STRIDE,
     Q2_CASE1_REC_FIELD_OFF, Q2_CASE2_ANCHOR_STATIONS, Q2_CASE2_CALL_FAMILY, Q2_CASE2_CALL_SINGLES,
@@ -46,13 +58,14 @@ use war3::render::drawpass::batch::{
     Q2_CASE5_ARM_CALL_STA, Q2_CASE5_ARM_STA, Q2_CASE5_FN_OFF, Q2_CASE_BODIES, Q2_COUNT,
     Q2_DISPATCH_CMP_STA, Q2_DISPATCH_OOR_TAIL_STA, Q2_JUMP_TABLE_ARMS, Q2_JUMP_TABLE_BASE,
     Q2_PROD_KEY_STAGING_STA, Q2_PROD_KEY_WRITE_STA, Q2_PROD_TYPE5_CALLER_STA, Q2_PROD_TYPE5_EXTENT,
-    Q2_PROD_TYPE5_RET_STA, Q2_PROD_TYPE5_WRITE_STAS, Q2_RECORD_BASE, Q2_RECORD_BASE_REFS,
-    Q2_RECORD_STRIDE, Q2_REC_THIS_OFF, Q2_SAVED_BUDGET, Q2_TABLE_BASE, Q2_VIEWPOINT,
-    Q2_WALKER_CALLER_STA, Q2_WALKER_EXTENT, Q2_WALKER_RET_STA, RO_IDX_STREAM_OFF, RO_SEG_COUNT_OFF,
-    RO_SEG_TABLE_OFF, TRIP_FRAME_OFF_FIELD, TRIP_SKIP_INT_STEP, TRIP_STRIDE,
-    WATER_CELL_WATER_INSTANCE_OFF, WATER_LAYER_CELL_COUNT_OFF, WATER_LAYER_CELL_TABLE_OFF,
-    WATER_LAYER_COUNT_OFF, WATER_LAYER_FN_PUSH_STA, WATER_LAYER_GATE_STA, WATER_LAYER_GETPOS_STA,
-    WATER_LAYER_KEY, WATER_LAYER_KEY_STA, WATER_LAYER_PASS_EXTENT, WATER_LAYER_SHELL_EXTENT,
+    Q2_PROD_TYPE5_RET_STA, Q2_PROD_TYPE5_WRITE_STAS, Q2_RECORD_BASE, Q2_RECORD_BASE_CENSUS_STA,
+    Q2_RECORD_BASE_REFS, Q2_RECORD_STRIDE, Q2_REC_THIS_OFF, Q2_SAVED_BUDGET, Q2_TABLE_BASE,
+    Q2_VIEWPOINT, Q2_WALKER_CALLER_STA, Q2_WALKER_EXTENT, Q2_WALKER_RET_STA, RO_IDX_STREAM_OFF,
+    RO_SEG_COUNT_OFF, RO_SEG_TABLE_OFF, SPRITE_SUBMIT_HOST_EXTENT, TRIP_FRAME_OFF_FIELD,
+    TRIP_SKIP_INT_STEP, TRIP_STRIDE, TYPED_FREE_IAT_SLOT, WATER_CELL_WATER_INSTANCE_OFF,
+    WATER_LAYER_CELL_COUNT_OFF, WATER_LAYER_CELL_TABLE_OFF, WATER_LAYER_COUNT_OFF,
+    WATER_LAYER_FN_PUSH_STA, WATER_LAYER_GATE_STA, WATER_LAYER_GETPOS_STA, WATER_LAYER_KEY,
+    WATER_LAYER_KEY_STA, WATER_LAYER_PASS_EXTENT, WATER_LAYER_SHELL_EXTENT,
 };
 use war3::render::drawpass::{
     geoset_segments, q2_compare, ColorEntry, Q2Record, SegEntry, COLOR_ENTRY_DEFAULT,
@@ -937,4 +950,254 @@ fn trip_color_default_entry_identity() {
     let c = trip_color_of(&COLOR_ENTRY_DEFAULT, 0x80);
     assert_eq!(c[3], 0x80, "帧 0x80⇒A=128（E-0274 事实③魔数除法域）");
     assert!(batch_alpha_gate(c));
+}
+
+// ─────────────────────────
+// R231 带生命周期注记对拍（取证注记五 B1–B6/C1–C8·摘要
+// render-q2band-ev2.txt 479/479 母本；纯常量钉值对拍零行为）
+// ─────────────────────────
+
+/// B1/B2/C5/C6 带身份定谳：q1＝COpaqueLayer 标签层记录带 0x14 步｜q2＝
+/// CTransparentObject 标签距离带 0x18 步——typed-free tag 机读载体；
+/// 拆卸桩对/tag/slot 同锚；Storm!#403 typed-free＝序号导入 0x80000193；
+/// q1/q2 带锚四元组两两对偶。
+#[test]
+fn r231_band_identity() {
+    assert_eq!(Q1_RECORD_STRIDE, 0x14);
+    assert_eq!(Q2_RECORD_STRIDE, 0x18);
+    assert_eq!(Q1_RECORD_BASE, 0x6fbc_6bb0);
+    assert_eq!(Q1_BAND_TAG, 0x6fb8_03ac);
+    assert_eq!(FN_Q1_BAND_DTOR_STUB, 0x6f94_4990);
+    assert_eq!(Q2_RECORD_BASE, 0x6fbc_6bc0);
+    assert_eq!(Q2_BAND_TAG, 0x6fb8_03c8);
+    assert_eq!(FN_Q2_BAND_DTOR_STUB, 0x6f94_49b0);
+    // B1 typed-free 形：FF25 thunk→IAT 槽（e0053 事实⑧ 站级复钉）。
+    assert_eq!(FN_TYPED_FREE_THUNK, 0x6f12_05ce);
+    assert_eq!(TYPED_FREE_IAT_SLOT, 0x6f94_e5c8);
+    // C5/C6：带锚四元组对偶（容量/计数/基/粒度）。
+    assert_eq!(Q1_BAND_CAPACITY, 0x6fbc_6ba8);
+    assert_eq!(Q1_BAND_COUNT, 0x6fbc_6bac);
+    assert_eq!(Q1_BAND_GRANULARITY, 0x6fbc_6bb4);
+    assert_eq!(Q2_BAND_CAPACITY, 0x6fbc_6bb8);
+    assert_eq!(Q2_COUNT, 0x6fbc_6bbc);
+    assert_eq!(Q2_BAND_GRANULARITY, 0x6fbc_6bc4);
+}
+
+/// B3 农场带盘点：cc 界带 11 体（6 拆卸桩＋5 池 dtor thunk）slot/tag/绑定
+/// 逐位；全部落带界内；q1/q2 双带拆卸对∈桩谱。
+#[test]
+fn r231_stub_farm_inventory() {
+    assert_eq!(BAND_LIFE_STUB_FARM, (0x6f94_48d0, 0x6f94_49e0));
+    let expect_slots = [
+        (0x6f94_48d0_u32, 0x6fbc_6b60_u32, ".?AVC34Matrix@NTempest@@"),
+        (0x6f94_4930, 0x6fbc_6b98, ".G"),
+        (0x6f94_4950, 0x6fbc_6b88, ".?AUCGxVertexPNT0@@"),
+        (0x6f94_4970, 0x6fbc_6bd0, ".?AVC34Matrix@NTempest@@"),
+        (0x6f94_4990, 0x6fbc_6bb0, ".?AUCOpaqueLayer@@"),
+        (0x6f94_49b0, 0x6fbc_6bc0, ".?AUCTransparentObject@@"),
+    ];
+    assert_eq!(BAND_LIFE_STUB_SLOTS, expect_slots);
+    assert_eq!(
+        BAND_LIFE_THUNK_BINDINGS,
+        [
+            (0x6f94_48f0_u32, 0x6fbc_6a8c_u32),
+            (0x6f94_49d0, 0x6fbc_6a8c),
+            (0x6f94_4900, 0x6fbc_6a78),
+            (0x6f94_4910, 0x6fbc_6a64),
+            (0x6f94_4920, 0x6fbc_6a50),
+        ]
+    );
+    let band = BAND_LIFE_STUB_FARM;
+    for (sta, _, _) in BAND_LIFE_STUB_SLOTS {
+        assert!((band.0..band.1).contains(&sta), "桩 {sta:#x} 越带界");
+    }
+    for (sta, _) in BAND_LIFE_THUNK_BINDINGS {
+        assert!((band.0..band.1).contains(&sta), "thunk {sta:#x} 越带界");
+    }
+    assert!(BAND_LIFE_STUB_SLOTS
+        .iter()
+        .any(|s| s.0 == FN_Q1_BAND_DTOR_STUB));
+    assert!(BAND_LIFE_STUB_SLOTS
+        .iter()
+        .any(|s| s.0 == FN_Q2_BAND_DTOR_STUB));
+}
+
+/// B4/B5 登记链三源：push 站谱 1:1 对合（靶∈桩/thunk 谱）；atexit-only
+/// 三桩（init 表 1999 项界＋连续三槽承载）；池构造登记桩两件死码候选；
+/// 惰性注册对。
+#[test]
+fn r231_registration_chain() {
+    assert_eq!(BAND_LIFE_REG_PUSH_SITES.len(), 11);
+    for (sta, target) in BAND_LIFE_REG_PUSH_SITES {
+        let hit = BAND_LIFE_STUB_SLOTS.iter().any(|s| s.0 == target)
+            || BAND_LIFE_THUNK_BINDINGS.iter().any(|t| t.0 == target);
+        assert!(hit, "B4 push 站 {sta:#x} 靶 {target:#x} 未落桩/thunk 谱");
+    }
+    assert_eq!(FN_ATEXIT, 0x6f77_121f);
+    assert_eq!(
+        BAND_LIFE_ATEXIT_REG_STUBS,
+        [
+            (0x6f00_4890_u32, 0x6f94_4970_u32),
+            (0x6f00_48a0, 0x6f94_4990),
+            (0x6f00_48b0, 0x6f94_49b0),
+        ]
+    );
+    assert_eq!(DYNAMIC_INIT_TABLE, (0x6f94_eb58, 0x6f95_0a94));
+    assert_eq!(FN_POOL_CTOR, 0x6f04_d0a0);
+    assert_eq!(
+        BAND_LIFE_POOL_REG_STUBS,
+        [
+            (
+                0x6f00_4870_u32,
+                0x200_u32,
+                0x40_u32,
+                0x6fbc_6a50_u32,
+                0x6f94_4920_u32
+            ),
+            (0x6f00_48c0, 0x400, 0x18, 0x6fbc_6a8c, 0x6f94_49d0),
+        ]
+    );
+    assert_eq!(
+        BAND_LIFE_LAZY_REG_SITES,
+        [
+            (0x6f13_3f2a_u32, 0x6f94_4950_u32, 0x6f13_3f48_u32),
+            (0x6f13_3f66, 0x6f94_4930, 0x6f13_3f84),
+        ]
+    );
+}
+
+/// B6 惰性宿主锚＋其惰性注册两桩落桩谱（双带惰性初始化/尺寸更新体；
+/// e0147 既档 join）。
+#[test]
+fn r231_lazy_host() {
+    assert_eq!(FN_BAND_LAZY_HOST, 0x6f13_3f00);
+    for (_, stub, _) in BAND_LIFE_LAZY_REG_SITES {
+        assert!(BAND_LIFE_STUB_SLOTS.iter().any(|s| s.0 == stub));
+    }
+}
+
+/// C2/C3/C4 append 站序：附加键栈参源站五站（k0=[esi+0x120] 渲染对象键·
+/// k2=[eax+0x38] 唯一非零附加键·k1/k3/k4 push 0）；callee 全表 append 站
+/// 与 [`Q2_APPEND_CALLERS`] 对合；k0 慢路两 callee＋四体迭代 helper 首站；
+/// caller 闭包＝精灵渲染树提交体唯一消费者。
+#[test]
+fn r231_append_stations() {
+    assert_eq!(
+        Q2_APPEND_KEY_SOURCES,
+        [
+            (0x6f13_75c0_u32, 0x6f13_761a_u32, 0x120_u32),
+            (0x6f13_7540, 0x6f13_7588, 0),
+            (0x6f13_74c0, 0x6f13_7510, 0x38),
+            (0x6f13_7790, 0x6f13_77d8, 0),
+            (0x6f13_7460, 0x6f13_7487, 0),
+        ]
+    );
+    // C2/C3 对合：五体 callee 表 append 站（靶=FN_Q2_APPEND）恰 5 站，站址
+    // 升序并集＝Q2_APPEND_CALLERS（R229 census 站址升序＝体址序
+    // {k4,k2,k1,k0,k3}，与本表 kind 序不对应——集合级对合非逐位）。
+    let append_stas: Vec<u32> = Q2_APPEND_CALLEES
+        .iter()
+        .flat_map(|c| {
+            c.iter()
+                .filter(|(_, tgt)| *tgt == FN_Q2_APPEND)
+                .map(|(sta, _)| *sta)
+        })
+        .collect();
+    assert_eq!(append_stas.len(), 5);
+    let mut sorted = append_stas.clone();
+    sorted.sort_unstable();
+    assert_eq!(sorted, Q2_APPEND_CALLERS.to_vec());
+    // C3：k0 慢路新钉两 callee＋门体直呼站唯一；四体迭代 helper 首站对合。
+    let k0 = Q2_APPEND_CALLEES[0];
+    assert!(k0.contains(&(0x6f13_7611, FN_Q1_PROD_GATE)));
+    assert!(k0.contains(&(0x6f13_76b0, FN_Q1_GROW_QUERY)));
+    assert!(k0.contains(&(0x6f13_76cb, FN_Q1_GROW_BAND)));
+    assert_eq!(Q2_APPEND_CALLEES[1][0].1, Q2_APPEND_ITER_HELPERS[1]);
+    assert_eq!(Q2_APPEND_CALLEES[2][0].1, Q2_APPEND_ITER_HELPERS[0]);
+    assert_eq!(Q2_APPEND_CALLEES[3][0].1, Q2_APPEND_ITER_HELPERS[2]);
+    // C4：caller 闭包（五站全∈提交体 extent·体入口与 C2 源站表一致）。
+    assert_eq!(FN_SPRITE_SUBMIT_HOST, 0x6f13_9190);
+    assert_eq!(SPRITE_SUBMIT_HOST_EXTENT, (0x6f13_9190, 0x6f13_9293));
+    for &(body, caller_sta) in Q2_APPEND_HOST_CALL_SITES.iter() {
+        assert!(
+            (SPRITE_SUBMIT_HOST_EXTENT.0..SPRITE_SUBMIT_HOST_EXTENT.1).contains(&caller_sta),
+            "caller 站 {caller_sta:#x} 越宿主体界"
+        );
+        assert!(Q2_APPEND_KEY_SOURCES.iter().any(|&(b, _, _)| b == body));
+    }
+}
+
+/// C5 k0 繁路＝q1 带生产方站级走查锚：站序单调＋0x14 步 lea/计数自增站
+/// 界内；对偶扩容族两带零共享；粒度缺省 0xc；C8 五类步长谱既档命名。
+#[test]
+fn r231_q1_producer_slowpath() {
+    assert_eq!(
+        Q1_PROD_SLOWPATH_STAS,
+        [
+            0x6f13_768f_u32,
+            0x6f13_7698,
+            0x6f13_76a0,
+            0x6f13_76b0,
+            0x6f13_76cb,
+            0x6f13_76d6,
+            0x6f13_76ee,
+        ]
+    );
+    let mut prev = 0;
+    for &sta in Q1_PROD_SLOWPATH_STAS.iter() {
+        assert!(sta > prev, "站序单调（走查锚）");
+        prev = sta;
+    }
+    assert!(Q1_PROD_STRIDE_LEA_STA > Q1_PROD_SLOWPATH_STAS[5]);
+    assert!(Q1_PROD_STRIDE_LEA_STA < Q1_PROD_SLOWPATH_STAS[6]);
+    assert!(Q1_PROD_COUNT_INC_STA > Q1_PROD_STRIDE_LEA_STA);
+    // 对偶扩容族：q1 {7830,9f90} vs q2 {7870,a020}。
+    assert_eq!(FN_Q1_GROW_QUERY, 0x6f13_7830);
+    assert_eq!(FN_Q1_GROW_BAND, 0x6f13_9f90);
+    assert_eq!(FN_Q2_GROW_QUERY, 0x6f13_7870);
+    assert_eq!(FN_Q2_GROW_BAND, 0x6f13_a020);
+    assert_eq!(Q1_GROW_DEFAULT_GRANULARITY, 0xc);
+    // C8：五类子对象带（类 0 主带不在步长面）。
+    assert_eq!(
+        Q1_PROD_CATEGORY_STRIDES,
+        [(1, 0x68), (2, 0x4), (3, 0x164), (4, 0x24)]
+    );
+}
+
+/// C6/C7 带锚 census＋上下文体 extent：q1 带基恰 3 站/q2 带基恰 4 站
+/// （insn 起点统一形·旧表 walker 元素=场址形 +2 量纲注记）；flush 复位对
+/// 站级（q1/q2 双带同体复位）；q1 walker extent（C6 读站∈体）；三迭代
+/// helper 孪生锚；门体/位置变换锚。
+#[test]
+fn r231_band_anchors_and_context() {
+    assert_eq!(Q1_RECORD_BASE_REFS, [0x6f13_76d6, 0x6f13_80b3, 0x6f94_4990]);
+    assert_eq!(
+        Q2_RECORD_BASE_CENSUS_STA,
+        [0x6f13_7b86, 0x6f13_8210, 0x6f13_9112, 0x6f94_49b0]
+    );
+    assert_eq!(Q2_RECORD_BASE_REFS[0], Q2_RECORD_BASE_CENSUS_STA[0]);
+    assert_eq!(Q2_RECORD_BASE_REFS[2], Q2_RECORD_BASE_CENSUS_STA[2]);
+    assert_eq!(Q2_RECORD_BASE_REFS[3], Q2_RECORD_BASE_CENSUS_STA[3]);
+    assert_eq!(
+        Q2_RECORD_BASE_REFS[1],
+        Q2_RECORD_BASE_CENSUS_STA[1] + 2,
+        "场址形=insn+2"
+    );
+    assert_eq!(Q2_WALKER_EXTENT.0, Q2_RECORD_BASE_CENSUS_STA[1]);
+    assert_eq!(
+        FLUSH_RESET_STA,
+        [(0x6f13_981e, 0x6fbc_6bac), (0x6f13_9828, 0x6fbc_6bbc)]
+    );
+    assert_eq!(FLUSH_RESET_STA[0].1, FLUSH_RESET_COUNTERS[0]);
+    assert_eq!(FLUSH_RESET_STA[1].1, FLUSH_RESET_COUNTERS[1]);
+    assert_eq!(FLUSH_RESET_STA[1].1, Q2_COUNT);
+    assert_eq!(FN_Q1_WALKER, 0x6f13_80a0);
+    assert_eq!(Q1_WALKER_EXTENT, (0x6f13_80a0, 0x6f13_8209));
+    assert!((Q1_WALKER_EXTENT.0..Q1_WALKER_EXTENT.1).contains(&Q1_RECORD_BASE_REFS[1]));
+    assert_eq!(
+        Q2_APPEND_ITER_HELPERS,
+        [0x6f77_7cc0, 0x6f77_7d00, 0x6f77_7d80]
+    );
+    assert_eq!(FN_Q1_PROD_GATE, 0x6f13_87e0);
+    assert_eq!(FN_POSITION_TRANSFORM, 0x6f1a_a530);
 }
