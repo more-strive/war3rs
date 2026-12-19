@@ -1,18 +1,25 @@
 //! E-0291 消费刀验收：flush/q2 walker/批式装配链消费端形状
 //! （RENDER-TRENDHEAD-W 消费窗，2026-12-19，台账 R223；R227 RENDER-Q2WIRE-W
 //! 扩展＝取证注记二消费：分派体真界/六臂跳表/case5 直字段直呼定谳/四体
-//! own-body 静态面＋case1/case3 门语义）。
+//! own-body 静态面＋case1/case3 门语义；R230 RENDER-Q2REC-W 扩展＝取证
+//! 注记三消费：类型 5 生产方域＋水层 pass＋转发壳承载＋比较器键符号性
+//! 勘正对拍）。
 //!
-//! 权威面＝`docs/evidence/e0291.md` 事实①②③＋取证注记二（R225）＋raw
+//! 权威面＝`docs/evidence/e0291.md` 事实①②③＋取证注记二（R225）＋取证
+//! 注记三（R229·摘要 `evidence/summaries/render-q2rec-prod-ev.txt` 双跑同
+//! 哈希 1dd9755b…4850）＋raw
 //! `evidence/raw/out-20261119002526-e0291b-walkers-hl1x.json`
 //! normalized_result（`FUN_6f138210`/`FUN_6f13a390` 伪码逐句＝本套件向量
-//! 母本）；色算/比较器/批可合判=E-0274 既有消费面复用（`drawpass_e0274`
-//! 套件已锁）；`FUN_6f13ac00` 定谳=E-0234 事实⑥（纯纹理通道装载器）。
-//! 语料期望值取自既有语料机械解析（菜单 8 模型单段域，E-0274 事实⑧），
-//! 不取自本实现输出。消费窗零 REA job。全量未跑（多窗口令）。
+//! 母本）＋raw `evidence/raw/out-20261118102644-e0274d-submit-sort-zb0y.json`
+//! （`FUN_6f1378d0` 比较器伪码＝键符号性勘正母本）；色算/比较器/批可合判
+//! =E-0274 既有消费面复用（`drawpass_e0274` 套件已锁）；`FUN_6f13ac00`
+//! 定谳=E-0234 事实⑥（纯纹理通道装载器）。语料期望值取自既有语料机械解析
+//! （菜单 8 模型单段域，E-0274 事实⑧），不取自本实现输出。消费窗零 REA
+//! job。全量未跑（多窗口令）。
 
 mod common;
 
+use std::cmp::Ordering;
 use std::path::Path;
 
 use war3::model::MdlxModel;
@@ -20,12 +27,16 @@ use war3::mpq::{crypt::CryptTable, Archive};
 use war3::render::drawpass::batch::{
     batch_alpha_gate, batch_draw_plan, draw_path, first_visible_trip, q2_budget,
     q2_case1_value_gate, q2_case1_walk_plan, q2_case3_plan, q2_dispatch, q2_record_layout,
-    q2_walk_plan, trip_color_of, BatchDrawPlan, BatchEmissionStep, DrawPath, Q2Case1EmissionStep,
-    Q2Case1EmitterRecord, Q2Case3Plan, Q2CaseTail, Q2DrawCase, Q2RecordLayout, FLUSH_CALLERS,
-    FLUSH_RESET_COUNTERS, FN_BATCH_DISPATCH, FN_BATCH_DRAW, FN_BATCH_STATE_RESET, FN_IDX_SUBMIT,
-    FN_IMMEDIATE_DRAW, FN_Q2_CASE4_TAIL_PRIM, FN_Q2_CMP, FN_Q2_REGISTER_BAND, FN_Q2_WALKER,
-    FN_QSORT_IAT, FN_SEGMENT_TRIP_DRAW, FN_SLOT29_SUBMIT, FN_STREAM_SETUP, FN_TAIL_FLUSH,
-    FN_TEX_CHANNEL_LOAD, FN_TRIP_COLOR, MATERIAL_SLOT_OFF, MAT_TRIP_BASE_OFF, MAT_TRIP_COUNT_OFF,
+    q2_type5_produce, q2_walk_plan, trip_color_of, water_layer_submission_plan, BatchDrawPlan,
+    BatchEmissionStep, DrawPath, Q2Case1EmissionStep, Q2Case1EmitterRecord, Q2Case3Plan,
+    Q2CaseTail, Q2DrawCase, Q2RecordLayout, FLUSH_CALLERS, FLUSH_RESET_COUNTERS, FN_BATCH_DISPATCH,
+    FN_BATCH_DRAW, FN_BATCH_STATE_RESET, FN_CELL_WORLD_POS, FN_IDX_SUBMIT, FN_IMMEDIATE_DRAW,
+    FN_Q2_APPEND, FN_Q2_CASE4_TAIL_PRIM, FN_Q2_CMP, FN_Q2_GROW_BAND, FN_Q2_GROW_QUERY,
+    FN_Q2_PROD_TYPE5, FN_Q2_REGISTER_BAND, FN_Q2_WALKER, FN_QSORT_IAT, FN_SEGMENT_TRIP_DRAW,
+    FN_SLOT29_SUBMIT, FN_STREAM_SETUP, FN_TAIL_FLUSH, FN_TEX_CHANNEL_LOAD, FN_TRIP_COLOR,
+    FN_WATER_LAYER_DRAW, FN_WATER_LAYER_PASS, FN_WATER_LAYER_SHELL, MATERIAL_SLOT_OFF,
+    MAT_TRIP_BASE_OFF, MAT_TRIP_COUNT_OFF, Q2_APPEND_CALLERS, Q2_APPEND_EXTENT,
+    Q2_APPEND_KIND_SOURCES, Q2_APPEND_RET_STA, Q2_BAND_CAPACITY, Q2_BAND_GRANULARITY,
     Q2_BUDGET_MAX, Q2_CASE0_ARM_CALL_STA, Q2_CASE0_THIS_FROM_OFF, Q2_CASE1_CALL_STA,
     Q2_CASE1_EMIT_BASE_OFF, Q2_CASE1_EMIT_COUNT_OFF, Q2_CASE1_EMIT_INDEX_OFF, Q2_CASE1_EMIT_STRIDE,
     Q2_CASE1_REC_FIELD_OFF, Q2_CASE2_ANCHOR_STATIONS, Q2_CASE2_CALL_FAMILY, Q2_CASE2_CALL_SINGLES,
@@ -34,12 +45,17 @@ use war3::render::drawpass::batch::{
     Q2_CASE4_OBJ_FNPTR_OFF, Q2_CASE4_OBJ_PUSHARG_OFF, Q2_CASE5_ARG_ECX_OFF, Q2_CASE5_ARG_EDX_OFF,
     Q2_CASE5_ARM_CALL_STA, Q2_CASE5_ARM_STA, Q2_CASE5_FN_OFF, Q2_CASE_BODIES, Q2_COUNT,
     Q2_DISPATCH_CMP_STA, Q2_DISPATCH_OOR_TAIL_STA, Q2_JUMP_TABLE_ARMS, Q2_JUMP_TABLE_BASE,
-    Q2_RECORD_BASE, Q2_RECORD_STRIDE, Q2_REC_THIS_OFF, Q2_SAVED_BUDGET, Q2_TABLE_BASE,
+    Q2_PROD_KEY_STAGING_STA, Q2_PROD_KEY_WRITE_STA, Q2_PROD_TYPE5_CALLER_STA, Q2_PROD_TYPE5_EXTENT,
+    Q2_PROD_TYPE5_RET_STA, Q2_PROD_TYPE5_WRITE_STAS, Q2_RECORD_BASE, Q2_RECORD_BASE_REFS,
+    Q2_RECORD_STRIDE, Q2_REC_THIS_OFF, Q2_SAVED_BUDGET, Q2_TABLE_BASE, Q2_VIEWPOINT,
     Q2_WALKER_CALLER_STA, Q2_WALKER_EXTENT, Q2_WALKER_RET_STA, RO_IDX_STREAM_OFF, RO_SEG_COUNT_OFF,
     RO_SEG_TABLE_OFF, TRIP_FRAME_OFF_FIELD, TRIP_SKIP_INT_STEP, TRIP_STRIDE,
+    WATER_CELL_WATER_INSTANCE_OFF, WATER_LAYER_CELL_COUNT_OFF, WATER_LAYER_CELL_TABLE_OFF,
+    WATER_LAYER_COUNT_OFF, WATER_LAYER_FN_PUSH_STA, WATER_LAYER_GATE_STA, WATER_LAYER_GETPOS_STA,
+    WATER_LAYER_KEY, WATER_LAYER_KEY_STA, WATER_LAYER_PASS_EXTENT, WATER_LAYER_SHELL_EXTENT,
 };
 use war3::render::drawpass::{
-    geoset_segments, ColorEntry, Q2Record, SegEntry, COLOR_ENTRY_DEFAULT,
+    geoset_segments, q2_compare, ColorEntry, Q2Record, SegEntry, COLOR_ENTRY_DEFAULT,
     MENU_PASS_FRAME_BYTE_DEFAULT,
 };
 
@@ -470,6 +486,274 @@ fn r228_case3_plan_arms() {
     // 偏移/ret 站常量对合（R227 常量组）。
     assert_eq!(Q2_CASE3_NOSEG_OFFS, (0x10, 0x14));
     assert_eq!(Q2_CASE3_RET_STAS, [0x6f19_bd55, 0x6f19_bd5b]);
+}
+
+// ─────────────────────────
+// R229 续笔（取证注记三消费＝R228 沿留③）：类型 5 生产方域
+// ─────────────────────────
+
+/// R229 追加体＋五登记体锚钉值（R1–R3 机读直录；caller 源站配对=站级
+/// kind 谱 {0,1,2,3,4}·无 5）。
+#[test]
+fn r229_append_body_pins() {
+    assert_eq!(FN_Q2_APPEND, 0x6f13_7af0);
+    assert_eq!(Q2_APPEND_EXTENT, (0x6f13_7af0, 0x6f13_7bb0), "真界 192B/57");
+    assert_eq!(
+        (Q2_APPEND_EXTENT.1 - Q2_APPEND_EXTENT.0) as usize,
+        192,
+        "体内字节数（量纲=体内字节）"
+    );
+    assert_eq!(Q2_APPEND_RET_STA, 0x6f13_7bad, "ret 8 真尾锚");
+    assert!(Q2_APPEND_RET_STA < Q2_APPEND_EXTENT.1);
+    // 锚四元组 {容量,计数,带基,粒度}（计数/带基两员=既档常量同员复用）。
+    assert_eq!(Q2_BAND_CAPACITY, 0x6fbc_6bb8);
+    assert_eq!(Q2_COUNT, 0x6fbc_6bbc, "计数锚同员");
+    assert_eq!(Q2_RECORD_BASE, 0x6fbc_6bc0, "带基锚同员");
+    assert_eq!(Q2_BAND_GRANULARITY, 0x6fbc_6bc4);
+    assert_eq!(
+        Q2_VIEWPOINT,
+        [0x6fbc_6bd8, 0x6fbc_6bdc, 0x6fbc_6be0],
+        "视点三 abs"
+    );
+    assert_eq!(FN_Q2_GROW_QUERY, 0x6f13_7870, "扩容支·粒度查询");
+    assert_eq!(FN_Q2_GROW_BAND, 0x6f13_a020, "扩容支·扩带");
+    // caller census E8 恰 5 站（升序）＋kind 源站谱 {0,1,2,3,4}·无 5。
+    assert_eq!(Q2_APPEND_CALLERS.len(), 5);
+    assert!(
+        Q2_APPEND_CALLERS.windows(2).all(|w| w[0] < w[1]),
+        "census 站升序（机读序）"
+    );
+    let mut kinds: Vec<u32> = Q2_APPEND_KIND_SOURCES.iter().map(|&(_, k)| k).collect();
+    kinds.sort_unstable();
+    assert_eq!(kinds, vec![0, 1, 2, 3, 4], "kind 谱无 5＝类型 5 独立生产体");
+    // 源站→caller 站同体紧邻配对（mov edx,N 先行≤8B 内 call）。
+    let pairs = [
+        (0x6f13_7633, 0x6f13_7637),
+        (0x6f13_759a, 0x6f13_75a1),
+        (0x6f13_751e, 0x6f13_7524),
+        (0x6f13_77ea, 0x6f13_77f1),
+        (0x6f13_7498, 0x6f13_749f),
+    ];
+    for &(src, caller) in &pairs {
+        assert!(
+            Q2_APPEND_CALLERS.contains(&caller),
+            "caller {caller:#x}∈census"
+        );
+        assert!(
+            Q2_APPEND_KIND_SOURCES.iter().any(|&(s, _)| s == src),
+            "源站 {src:#x} 在钉"
+        );
+        assert!(
+            caller > src && caller - src <= 8,
+            "源站先行紧邻（{src:#x}→{caller:#x}）"
+        );
+    }
+    // 带基 abs 引用 census 恰 4 站（R9；末站=Q2BAND 域窗沿留另窗面）。
+    assert_eq!(
+        Q2_RECORD_BASE_REFS,
+        [0x6f13_7b86, 0x6f13_8212, 0x6f13_9112, 0x6f94_49b0]
+    );
+}
+
+/// R229 生产体＋水层 pass＋转发壳锚钉值（R4–R7 机读直录；体内站序交叉核）。
+#[test]
+fn r229_prod_water_pass_pins() {
+    assert_eq!(FN_Q2_PROD_TYPE5, 0x6f13_90c0);
+    assert_eq!(
+        Q2_PROD_TYPE5_EXTENT,
+        (0x6f13_90c0, 0x6f13_918c),
+        "真界 204B/61"
+    );
+    assert_eq!(
+        (Q2_PROD_TYPE5_EXTENT.1 - Q2_PROD_TYPE5_EXTENT.0) as usize,
+        204,
+        "体内字节数"
+    );
+    assert_eq!(Q2_PROD_TYPE5_RET_STA, 0x6f13_9189, "ret 0xc（3 栈参清栈）");
+    assert!(Q2_PROD_TYPE5_RET_STA < Q2_PROD_TYPE5_EXTENT.1);
+    assert_eq!(Q2_PROD_KEY_STAGING_STA, 0x6f13_90cb, "[ebp−4] 中转站");
+    assert!(Q2_PROD_KEY_STAGING_STA < Q2_PROD_KEY_WRITE_STA, "中转先行");
+    assert_eq!(Q2_PROD_KEY_WRITE_STA, 0x6f13_9124, "+4 写站");
+    assert_eq!(
+        Q2_PROD_TYPE5_WRITE_STAS,
+        [
+            (0x00, 0x6f13_916b),
+            (0x08, 0x6f13_9180),
+            (0x0c, 0x6f13_9155),
+            (0x10, 0x6f13_9160),
+            (0x14, 0x6f13_9176),
+        ],
+        "六域写站（+4 单独钉）"
+    );
+    let mut offs: Vec<u32> = Q2_PROD_TYPE5_WRITE_STAS.iter().map(|&(o, _)| o).collect();
+    offs.push(0x04);
+    offs.sort_unstable();
+    assert_eq!(
+        offs,
+        vec![0, 4, 8, 0xc, 0x10, 0x14],
+        "六域集＝R225 case5 消费面逐域闭环"
+    );
+    assert_eq!(Q2_PROD_TYPE5_CALLER_STA, 0x6f71_40ba, "prod caller E8 恰 1");
+    // 水层 pass（161B/55·ret_cc15——ret 站不在机读面）。
+    assert_eq!(FN_WATER_LAYER_PASS, 0x6f71_4040);
+    assert_eq!(
+        WATER_LAYER_PASS_EXTENT,
+        (0x6f71_4040, 0x6f71_40e1),
+        "161B/55"
+    );
+    assert_eq!(
+        (WATER_LAYER_PASS_EXTENT.1 - WATER_LAYER_PASS_EXTENT.0) as usize,
+        161
+    );
+    assert_eq!(WATER_LAYER_GATE_STA, 0x6f71_4049, "[ecx+0x970]&0x10 门");
+    assert_eq!(WATER_LAYER_COUNT_OFF, 0x30c);
+    assert_eq!(WATER_LAYER_CELL_COUNT_OFF, 0x110);
+    assert_eq!(WATER_LAYER_CELL_TABLE_OFF, 0x114);
+    assert_eq!(FN_CELL_WORLD_POS, 0x6f72_6500, "取世界位置体");
+    assert_eq!(WATER_LAYER_GETPOS_STA, 0x6f71_40a4);
+    assert_eq!(WATER_LAYER_KEY_STA, 0x6f71_40ac);
+    assert_eq!(WATER_LAYER_KEY, 0xffff_ff9c, "键＝−100（有符号读）");
+    assert_eq!(WATER_LAYER_FN_PUSH_STA, 0x6f71_40b5, "fn=0x6f743b20 push");
+    // 体内站序：门→取位置→键→fn push→prod call。
+    assert!(
+        WATER_LAYER_GATE_STA < WATER_LAYER_GETPOS_STA
+            && WATER_LAYER_GETPOS_STA < WATER_LAYER_KEY_STA
+            && WATER_LAYER_KEY_STA < WATER_LAYER_FN_PUSH_STA
+            && WATER_LAYER_FN_PUSH_STA < Q2_PROD_TYPE5_CALLER_STA,
+        "水层 pass 体内站序（R6）"
+    );
+    // 转发壳（14B/5 条）＋内呼靶既档 join。
+    assert_eq!(FN_WATER_LAYER_SHELL, 0x6f74_3b20);
+    assert_eq!(
+        WATER_LAYER_SHELL_EXTENT,
+        (0x6f74_3b20, 0x6f74_3b2e),
+        "14B/5 条"
+    );
+    assert_eq!(
+        (WATER_LAYER_SHELL_EXTENT.1 - WATER_LAYER_SHELL_EXTENT.0) as usize,
+        14
+    );
+    assert_eq!(
+        WATER_CELL_WATER_INSTANCE_OFF, 0x90,
+        "[cell+0x90] 水面实例域"
+    );
+    assert_eq!(FN_WATER_LAYER_DRAW, 0x6f73_7960, "e0300 事实④既档 join");
+}
+
+/// R229 类型 5 生产计划：六域写齐＋walker 4 dword 投影（+0xC=fn 直字段
+/// 分域）。
+#[test]
+fn r229_type5_produce_plan() {
+    let rec = q2_type5_produce(WATER_LAYER_KEY, 100, FN_WATER_LAYER_SHELL, 0xdead_c0de, 2);
+    assert_eq!(rec.kind, 5, "+0=5 imm 硬编码");
+    assert_eq!(rec.key, WATER_LAYER_KEY);
+    assert_eq!(rec.view_dist_sq, 100, "视距²＝显式入参（xmm 机算域沿留）");
+    assert_eq!(rec.fn_ptr, FN_WATER_LAYER_SHELL);
+    assert_eq!(rec.arg_ecx, 0xdead_c0de);
+    assert_eq!(rec.arg_edx, 2);
+    let proj = rec.walker_projection();
+    assert_eq!(
+        proj,
+        Q2Record {
+            kind: 5,
+            key: WATER_LAYER_KEY,
+            view_dist_sq: 100,
+            object: FN_WATER_LAYER_SHELL,
+        },
+        "walker 投影 {{kind,key,视距²,object=fn}}"
+    );
+    assert_eq!(
+        q2_record_layout(proj.kind),
+        Some(Q2RecordLayout::FieldFnCall),
+        "类型 5 分域"
+    );
+    assert_eq!(
+        q2_dispatch(proj.kind),
+        Some(Q2DrawCase::Case5FieldFnCall),
+        "case5 直字段直呼"
+    );
+}
+
+/// R229 水层提交计划：旗门 None／层环倒计×cell 环／键−100／fn=转发壳／
+/// ecx 参=cell·edx 参=层序。
+#[test]
+fn r229_water_layer_plan() {
+    // 旗门不过→None（零提交·pass 体整体跳过）。
+    assert_eq!(
+        water_layer_submission_plan(0x00, 3, &[1, 2, 3], &[10, 20, 30]),
+        None,
+        "旗 0＝门不过"
+    );
+    assert_eq!(
+        water_layer_submission_plan(0x0f, 3, &[1, 2, 3], &[10, 20, 30]),
+        None,
+        "0x10 位清＝门不过"
+    );
+    // 门过（0x10）·层计 3（倒计 2,1,0）×cell 2＝6 步。
+    let plan =
+        water_layer_submission_plan(0x10, 3, &[0xa11ce, 0xb0b], &[10, 20]).expect("门过⇒Some");
+    assert_eq!(plan.len(), 6, "3 层×2 cell");
+    let expect = [
+        (2, 0xa11ce, 10),
+        (2, 0xb0b, 20),
+        (1, 0xa11ce, 10),
+        (1, 0xb0b, 20),
+        (0, 0xa11ce, 10),
+        (0, 0xb0b, 20),
+    ];
+    for (step, &(order, cell, dist)) in plan.iter().zip(expect.iter()) {
+        assert_eq!(step.layer_order, order, "层环倒计（js 退）");
+        assert_eq!(step.cell, cell, "[ebx+0x114] 数组序");
+        assert_eq!(step.record.kind, 5);
+        assert_eq!(step.record.key, WATER_LAYER_KEY, "键恒 −100");
+        assert_eq!(step.record.view_dist_sq, dist);
+        assert_eq!(step.record.fn_ptr, FN_WATER_LAYER_SHELL, "fn=转发壳");
+        assert_eq!(step.record.arg_ecx, cell, "ecx 参=cell");
+        assert_eq!(step.record.arg_edx, order, "edx 参=层序");
+    }
+    // 零层（[ebp−4]=−1 首判 js 即退）→空；零 cell→空。
+    assert_eq!(water_layer_submission_plan(0x10, 0, &[], &[]), Some(vec![]));
+    assert_eq!(water_layer_submission_plan(0x10, 2, &[], &[]), Some(vec![]));
+}
+
+#[test]
+#[should_panic(expected = "视距²切片越界")]
+fn r229_water_layer_plan_dist_bounds() {
+    let _ = water_layer_submission_plan(0x10, 1, &[1, 2], &[10]);
+}
+
+/// R229 键序闭环（R6）：水层键 −100（有符号读）＜一般键 ⇒ 键升序下水层
+/// 先提交——比较器符号性勘正（raw e0274d `*(int *)` 机读）端到端对拍。
+#[test]
+fn r229_water_key_orders_before_general_keys() {
+    let mk = |key: u32, dist: u32| Q2Record {
+        kind: 5,
+        key,
+        view_dist_sq: dist,
+        object: 0,
+    };
+    let water = mk(WATER_LAYER_KEY, 1);
+    // 比较器：−100 < 0/1/0x7fffffff；有符号域内 0x80000000（i32::MIN）最前；
+    // 一般键（5）在水层之后＝旧无符号读形（水层居末）已废。
+    assert_eq!(q2_compare(&water, &mk(0, 9)), Ordering::Less);
+    assert_eq!(q2_compare(&water, &mk(1, 9)), Ordering::Less);
+    assert_eq!(q2_compare(&water, &mk(0x7fff_ffff, 9)), Ordering::Less);
+    assert_eq!(
+        q2_compare(&mk(0x8000_0000, 9), &water),
+        Ordering::Less,
+        "i32::MIN 键最前（有符号域）"
+    );
+    assert_eq!(q2_compare(&mk(5, 9), &water), Ordering::Greater);
+    // walk 计划端到端：水层提交记录（键 −100）在一般键之前。
+    let records = vec![mk(0, 3), mk(4, 1), water, mk(2, 2)];
+    let plan = q2_walk_plan(&records);
+    assert_eq!(
+        plan.iter().map(|s| s.record_index).collect::<Vec<_>>(),
+        vec![2, 0, 3, 1],
+        "−100 → 0 → 2 → 4（键升序）"
+    );
+    assert_eq!(plan[0].record_index, 2, "水层键最先");
+    assert_eq!(plan[0].case, Some(Q2DrawCase::Case5FieldFnCall));
 }
 
 /// 事实③ 跳过环：首可见趟序；全不可见=None；越界偏移=断言。

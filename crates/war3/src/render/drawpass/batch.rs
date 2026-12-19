@@ -56,6 +56,17 @@
 //! （[`q2_case1_walk_plan`]＋[`q2_case1_value_gate`] 奇偶门三值标志表）＋
 //! case3 无段门升级为双臂计划（[`q2_case3_plan`]）；沿留③ case5 直呼步
 //! 记录生产方（+0x10/+0x14 写方域）＝记录域窗未证，登记空洞零猜测不落。
+//!
+//! **R229 续笔（R228 沿留③消费＝类型 5 记录生产方域闭合承载）**：六域
+//! 写齐生产体 [`FN_Q2_PROD_TYPE5`]（[`q2_type5_produce`] 计划）＋唯一宿主
+//! 水层 pass [`FN_WATER_LAYER_PASS`]（[`water_layer_submission_plan`]：
+//! [ctx+0x970]&0x10 门→层环倒计×cell 带→逐 cell 取世界位置→生产·键恒
+//! [`WATER_LAYER_KEY`]）＋转发壳 [`FN_WATER_LAYER_SHELL`]（[cell+0x90]
+//! →e0300 事实④既档）＝**类型 5 业务名＝水层提交记录**；四域登记路径
+//! [`FN_Q2_APPEND`]（kinds 0..4 谱无 5）同段对合。**键符号性勘正（随刀
+//! 联动 [`super::q2_compare`]）**：raw 伪码键域 `*(int *)`＝有符号升序
+//! ——键 −100 下水层先于一般键提交（R6）；视距²逐站 xmm 舍入序不在本刀
+//! 机读面＝显式入参沿留。
 
 use super::{batch_mergeable, pass_color, q2_compare, ColorEntry, PassFace, Q2Record, SegEntry};
 
@@ -512,6 +523,229 @@ pub fn q2_case3_plan(field_10: u32, field_14: u32) -> Q2Case3Plan {
     } else {
         Q2Case3Plan::Submit
     }
+}
+
+// ─────────────────────────
+// R229 续笔：类型 5 记录生产方域（取证注记三消费＝R228 沿留③闭合；
+// 母本=取证注记三＋摘要 render-q2rec-prod-ev.txt R1–R9 机读逐条）
+// ─────────────────────────
+
+/// 距离带追加体（FUN_6f137af0＝类型 0..4 四域登记路径 own-body 全形；
+/// thiscall {ecx=节点·edx=kind} 栈 {世界位置 vec3·键}——四域写齐
+/// {+0=kind(edx 参·edi 载)·+4=键(eax)·+8=视距²(xmm2)·+0xC=节点(ebx)}；
+/// **+0x10/+0x14 零写站负断言**＝kinds 0..4 只占四 dword（e0303「每件
+/// {+0=0}」读法精化＝+0 源 edx 参·kind 由登记体定谳））。
+pub const FN_Q2_APPEND: u32 = 0x6f13_7af0;
+/// 追加体真界 `[entry,end)`（192B/57·ret_true_pad＝ret 8@[`Q2_APPEND_RET_STA`]）。
+pub const Q2_APPEND_EXTENT: (u32, u32) = (0x6f13_7af0, 0x6f13_7bb0);
+/// 追加体唯一 ret 站（ret 8＝2 栈参清栈·真尾机械判据锚）。
+pub const Q2_APPEND_RET_STA: u32 = 0x6f13_7bad;
+/// 追加体锚：带容量域（0x6fbc6bb8；锚四元组另两员＝计数 [`Q2_COUNT`]·
+/// 带基 [`Q2_RECORD_BASE`] 既档同员复用）。
+pub const Q2_BAND_CAPACITY: u32 = 0x6fbc_6bb8;
+/// 追加体锚：带粒度域（0x6fbc6bc4）。
+pub const Q2_BAND_GRANULARITY: u32 = 0x6fbc_6bc4;
+/// 追加体视点三 abs（|pos−视点|² xmm 机算被减域；{bd8,bdc,be0}——prod
+/// 同面 xmm 机算，R4 未复述视点 abs＝计划以显式入参承载）。
+pub const Q2_VIEWPOINT: [u32; 3] = [0x6fbc_6bd8, 0x6fbc_6bdc, 0x6fbc_6be0];
+/// 扩容支：粒度查询体（af0/prod 共用——R4「扩容支复用」）。
+pub const FN_Q2_GROW_QUERY: u32 = 0x6f13_7870;
+/// 扩容支：扩带体（同共用）。
+pub const FN_Q2_GROW_BAND: u32 = 0x6f13_a020;
+/// 追加体 caller census（E8 恰 5 站·E9/dw 全零＝R2；e0303 既档逐位对合）。
+pub const Q2_APPEND_CALLERS: [u32; 5] = [
+    0x6f13_749f,
+    0x6f13_7524,
+    0x6f13_75a1,
+    0x6f13_7637,
+    0x6f13_77f1,
+];
+/// 五登记体 kind 源站 {站址, kind}（站级机读＝谱 {0,1,2,3,4}·**无 5**——
+/// 类型 5 走独立生产体 [`FN_Q2_PROD_TYPE5`]；宿主体 {0x6f1375c0 k0 兼 q1
+/// 域·0x6f137540 k1·0x6f1374c0 k2·0x6f137790 k3·0x6f137460 k4}，子对象带
+/// 业务名＝Q2BAND 域窗沿留〔另窗面不碰〕）。
+pub const Q2_APPEND_KIND_SOURCES: [(u32, u32); 5] = [
+    (0x6f13_7633, 0), // xor edx,edx ∈0x6f1375c0（457B/143 兼 q1 域）
+    (0x6f13_759a, 1), // mov edx,1 ∈0x6f137540（124B/43）
+    (0x6f13_751e, 2), // mov edx,2 ∈0x6f1374c0（127B/44）
+    (0x6f13_77ea, 3), // mov edx,3 ∈0x6f137790（127B/43）
+    (0x6f13_7498, 4), // mov edx,4 ∈0x6f137460（82B/35·0x24 步子对象环）
+];
+
+/// 类型 5 记录生产体（FUN_6f1390c0＝业务名水层提交记录的生产方；thiscall
+/// {ecx=世界位置块·edx=键〔[ebp−4] 中转→[+4]〕} 栈 {fn·ecx 参·edx 参}）。
+pub const FN_Q2_PROD_TYPE5: u32 = 0x6f13_90c0;
+/// 生产体真界 `[entry,end)`（204B/61·ret_cc4＝ret 0xc@[`Q2_PROD_TYPE5_RET_STA`]）。
+pub const Q2_PROD_TYPE5_EXTENT: (u32, u32) = (0x6f13_90c0, 0x6f13_918c);
+/// 生产体唯一 ret 站（ret 0xc＝3 栈参清栈）。
+pub const Q2_PROD_TYPE5_RET_STA: u32 = 0x6f13_9189;
+/// 生产体键中转站（edx=键→[ebp−4]@0x6f1390cb→[+4] 写站出站）。
+pub const Q2_PROD_KEY_STAGING_STA: u32 = 0x6f13_90cb;
+/// 生产体键写站（+4；中转出站@0x6f139124）。
+pub const Q2_PROD_KEY_WRITE_STA: u32 = 0x6f13_9124;
+/// 生产体六域写站 {偏移, 站址}（+0=5 imm 硬编码·+8=xmm2 视距²·+0xC=fn·
+/// +0x10=ecx 参·+0x14=edx 参；+4=[`Q2_PROD_KEY_WRITE_STA`] 单独钉——
+/// 六域集＝R225 case5 消费面 {+0xC fn,+0x10,+0x14} 逐域闭环）。
+pub const Q2_PROD_TYPE5_WRITE_STAS: [(u32, u32); 5] = [
+    (0x00, 0x6f13_916b),
+    (0x08, 0x6f13_9180),
+    (0x0c, 0x6f13_9155),
+    (0x10, 0x6f13_9160),
+    (0x14, 0x6f13_9176),
+];
+/// 生产体唯一 caller 站（∈水层 pass [`FN_WATER_LAYER_PASS`]；E8 恰 1·
+/// E9/dw 全零＝R5）。
+pub const Q2_PROD_TYPE5_CALLER_STA: u32 = 0x6f71_40ba;
+
+/// 水层 pass（FUN_6f714040＝生产体唯一宿主；业务名＝水层提交 pass——
+/// e0268 pass 分派 case7=水体既档 join）。
+pub const FN_WATER_LAYER_PASS: u32 = 0x6f71_4040;
+/// 水层 pass 真界 `[entry,end)`（161B/55·ret_cc15——ret 站不在本刀机读面）。
+pub const WATER_LAYER_PASS_EXTENT: (u32, u32) = (0x6f71_4040, 0x6f71_40e1);
+/// 水层 pass 旗门站（[ecx+0x970]&0x10@0x6f714049；e0268 ctx+0x970 旗既档）。
+pub const WATER_LAYER_GATE_STA: u32 = 0x6f71_4049;
+/// 水层 pass 引擎域：层计域（ebx+0x30c；层环自该计−1 倒计·js 退）。
+pub const WATER_LAYER_COUNT_OFF: u32 = 0x30c;
+/// 水层 pass 引擎域：cell 计数域（ebx+0x110；e0268 tile 地面 pass 同对域）。
+pub const WATER_LAYER_CELL_COUNT_OFF: u32 = 0x110;
+/// 水层 pass 引擎域：cell 指针数组域（ebx+0x114；同对域既档）。
+pub const WATER_LAYER_CELL_TABLE_OFF: u32 = 0x114;
+/// 逐 cell 取世界位置体（FUN_6f726500；e0300 水体提交经此读球心既档 join）。
+pub const FN_CELL_WORLD_POS: u32 = 0x6f72_6500;
+/// 取世界位置站（@0x6f7140a4）。
+pub const WATER_LAYER_GETPOS_STA: u32 = 0x6f71_40a4;
+/// 水层键站（edx=0xffffff9c@0x6f7140ac）。
+pub const WATER_LAYER_KEY_STA: u32 = 0x6f71_40ac;
+/// 水层键（0xffffff9c＝**有符号读 −100**——键域按 [`super::q2_compare`]
+/// 有符号升序 ⇒ 水层先于一般键提交〔R6；raw e0274d 伪码 `*(int *)` 机读〕）。
+pub const WATER_LAYER_KEY: u32 = 0xffff_ff9c;
+/// fn 常量 push 站（0x6f743b20@0x6f7140b5）。
+pub const WATER_LAYER_FN_PUSH_STA: u32 = 0x6f71_40b5;
+
+/// 水层转发壳（FUN_6f743b20＝类型 5 记录 +0xC 直字段直呼靶；14B/5 条
+/// {push edx·push ecx·mov ecx,[ecx+0x90]·call 0x6f737960·ret}——cell→
+/// 水面实例改载 this 后内呼）。
+pub const FN_WATER_LAYER_SHELL: u32 = 0x6f74_3b20;
+/// 转发壳真界 `[entry,end)`（14B/5 条）。
+pub const WATER_LAYER_SHELL_EXTENT: (u32, u32) = (0x6f74_3b20, 0x6f74_3b2e);
+/// 水面实例域（转发壳 this 改载＝[cell+0x90]）。
+pub const WATER_CELL_WATER_INSTANCE_OFF: u32 = 0x90;
+/// 转发壳内呼靶（FUN_6f737960＝e0300 事实④「层环单层绘制」既档·
+/// E-0298 X 层表渲染消费站）。
+pub const FN_WATER_LAYER_DRAW: u32 = 0x6f73_7960;
+
+/// 带基 abs 引用 census（0x6fbc6bc0 恰 4 站＝R9：af0 写侧 0x6f137b86·
+/// walker 读侧 0x6f138212〔R225 既档〕·prod 写侧 0x6f139112·0x6f9449b0
+/// 非对齐域读站〔cc 环绕 stub 形·沿留＝Q2BAND 域窗另窗面〕）。
+pub const Q2_RECORD_BASE_REFS: [u32; 4] = [0x6f13_7b86, 0x6f13_8212, 0x6f13_9112, 0x6f94_49b0];
+
+/// 类型 5 记录布局（六域·R229 六域写齐＝R225 case5 消费面逐域闭环）。
+/// 0x18 步全幅——kinds 0..4 四域面 +0x10/+0x14 零写站，类型 5 恰填满
+/// [`Q2_RECORD_STRIDE`]。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Q2Type5Record {
+    /// +0x00＝5（imm 硬编码@[`Q2_PROD_TYPE5_WRITE_STAS`]）。
+    pub kind: u32,
+    /// +0x04＝键（生产体 edx 参；水层=[`WATER_LAYER_KEY`]）。
+    pub key: u32,
+    /// +0x08＝视距²（xmm 机算 |pos−视点|² 位型；逐站舍入序不在本刀机读面
+    /// ＝显式输入·沿留）。
+    pub view_dist_sq: u32,
+    /// +0x0C＝fn（case5 直字段直呼靶；水层=[`FN_WATER_LAYER_SHELL`]）。
+    pub fn_ptr: u32,
+    /// +0x10＝ecx 参（直呼时→ecx；水层=cell）。
+    pub arg_ecx: u32,
+    /// +0x14＝edx 参（直呼时→edx；水层=层序）。
+    pub arg_edx: u32,
+}
+
+impl Q2Type5Record {
+    /// walker 4 dword 投影（{kind,key,view_dist_sq,object=fn}——+0xC 按
+    /// [`Q2RecordLayout::FieldFnCall`] 分域＝函数指针 [`Q2_CASE5_FN_OFF`]）。
+    pub fn walker_projection(&self) -> Q2Record {
+        Q2Record {
+            kind: self.kind,
+            key: self.key,
+            view_dist_sq: self.view_dist_sq,
+            object: self.fn_ptr,
+        }
+    }
+}
+
+/// 类型 5 生产计划（FUN_6f1390c0 直转录）：thiscall {ecx=世界位置块·
+/// edx=键} 栈 {fn·ecx 参·edx 参} → 六域记录（kind=5 imm 硬编码；扩容支
+/// [`FN_Q2_GROW_QUERY`]/[`FN_Q2_GROW_BAND`] 复用＝计划外引擎域）。世界
+/// 位置块只进视距²（xmm 机算域＝显式入参 [`Q2Type5Record::view_dist_sq`]）。
+pub fn q2_type5_produce(
+    key: u32,
+    view_dist_sq: u32,
+    fn_ptr: u32,
+    arg_ecx: u32,
+    arg_edx: u32,
+) -> Q2Type5Record {
+    Q2Type5Record {
+        kind: 5,
+        key,
+        view_dist_sq,
+        fn_ptr,
+        arg_ecx,
+        arg_edx,
+    }
+}
+
+/// 水层提交步（FUN_6f714040 内环直转录）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WaterLayerSubmissionStep {
+    /// 层序（edx 参＝层环当前值）。
+    pub layer_order: u32,
+    /// cell（[ebx+0x114] 指针数组元素·esi；直呼 ecx 参——引擎域指针原样
+    /// 透传不解引用）。
+    pub cell: u32,
+    /// 产出记录（fn=[`FN_WATER_LAYER_SHELL`]·键=[`WATER_LAYER_KEY`]·
+    /// ecx 参=cell·edx 参=层序）。
+    pub record: Q2Type5Record,
+}
+
+/// 水层提交计划（FUN_6f714040 体内序直转录）：
+/// 1. 旗门 [ctx+0x970]&0x10（[`WATER_LAYER_GATE_STA`]；e0268 ctx+0x970
+///    旗既档）——不过→None（pass 体整体跳过·零提交）；
+/// 2. 层环：自 [ebx+0x30c]−1 倒计至 0（js 退＝负即出环；`rev` 序）；
+/// 3. cell 环：0..[ebx+0x110]×[ebx+0x114] 指针数组——逐 cell {取世界
+///    位置（[`FN_CELL_WORLD_POS`]）→生产体（键=[`WATER_LAYER_KEY`]·
+///    fn=[`FN_WATER_LAYER_SHELL`]·ecx 参=cell·edx 参=层序）}。
+///
+/// 键 −100（有符号读）＜一般非负键 ⇒ [`super::q2_compare`] 键升序 ⇒
+/// 水层提交记录先于一般键消费（R6）。`per_cell_dist_sq`＝逐 cell xmm
+/// 机算域显式输入（与 `cells` 平行；逐站舍入序沿留）。
+pub fn water_layer_submission_plan(
+    ctx_flag_970: u32,
+    layer_count: u32,
+    cells: &[u32],
+    per_cell_dist_sq: &[u32],
+) -> Option<Vec<WaterLayerSubmissionStep>> {
+    if ctx_flag_970 & 0x10 == 0 {
+        return None;
+    }
+    let mut steps = Vec::new();
+    for layer_order in (0..layer_count).rev() {
+        for (cell_idx, &cell) in cells.iter().enumerate() {
+            let &dist_sq = per_cell_dist_sq
+                .get(cell_idx)
+                .expect("视距²切片越界（逐 cell xmm 机算域·平行切片契约）");
+            steps.push(WaterLayerSubmissionStep {
+                layer_order,
+                cell,
+                record: q2_type5_produce(
+                    WATER_LAYER_KEY,
+                    dist_sq,
+                    FN_WATER_LAYER_SHELL,
+                    cell,
+                    layer_order,
+                ),
+            });
+        }
+    }
+    Some(steps)
 }
 
 // ─────────────────────────

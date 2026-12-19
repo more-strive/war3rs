@@ -340,8 +340,18 @@ pub struct Q2Record {
 }
 
 /// q2 比较器（FUN_6f1378d0）：先按键升序，同键按视距²升序。
+///
+/// **键符号性勘正（raw `evidence/raw/out-20261118102644-e0274d-submit-sort-zb0y.json`
+/// 伪码机读——键域 `*(int *)`＝有符号 dword 升序、视距²域 `*(float *)`
+/// 浮点比较）**：E-0291 取证注记三 R6 水层键 0xffffff9c=−100 实证面
+/// （有符号序下水层先于一般键提交）与本实现原 u32 无符号读形相抵，勘正
+/// 为有符号键序（原无符号读形下水层反居末＝与机读相抵）。视距²域非负
+/// 浮点与位序同构，产品保持位序读形；等键序＝U3 承原样（引擎比较器等键
+/// 恒返 −1 不返 0·产品稳定排序为确定性选择）。
 pub fn q2_compare(a: &Q2Record, b: &Q2Record) -> Ordering {
-    a.key.cmp(&b.key).then(a.view_dist_sq.cmp(&b.view_dist_sq))
+    (a.key as i32)
+        .cmp(&(b.key as i32))
+        .then(a.view_dist_sq.cmp(&b.view_dist_sq))
 }
 
 /// q1 繁路记录（事实④：0x14 步 {+0 child,+1 flags（bit0=[obj+0x104]≠0
