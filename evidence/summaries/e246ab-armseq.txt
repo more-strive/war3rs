@@ -1,0 +1,1477 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 体 SEQ 全元组＋sha256＋尾垫＋E8/间接/ret/跳转 census（id0 真体 1＋id28 P3 1＋臂首批 24＋callee 新钉 35＋第二入口/取值器 2） ==
+[PASS] S1 F690 [0x6f351690,0x6f351974) SEQ 215 条全元组对拍＋尾指令 jmp
+[PASS] S1 F690 体字节 sha256 整流锚 a87be4df48dd…
+[PASS] S1 F690 真尾垫 12cc [0x6f351974,0x6f351980)
+[PASS] S1 F690 census 恒等（E8 30 站／间接 call 0／ret 1／直接跳转 29）
+  BODY F690       [0x6f351690,0x6f351974) 0x2e4  n=215 pad=12 sha=a87be4df48ddffc5 E8=30 ind=0 rets=0x6f3518f6
+[PASS] S1 P3 [0x6f351c70,0x6f351d42) SEQ 49 条全元组对拍＋尾指令 ret
+[PASS] S1 P3 体字节 sha256 整流锚 30bcb9573153…
+[PASS] S1 P3 真尾垫 14cc [0x6f351d42,0x6f351d50)
+[PASS] S1 P3 census 恒等（E8 3 站／间接 call 6／ret 2／直接跳转 3）
+  BODY P3         [0x6f351c70,0x6f351d42) 0xd2   n=49  pad=14 sha=30bcb9573153b2ca E8=3 ind=6 rets=0x6f351ca4,0x6f351d3f
+[PASS] S1 A3 [0x6f353180,0x6f3531a1) SEQ 13 条全元组对拍＋尾指令 ret
+[PASS] S1 A3 体字节 sha256 整流锚 d2b108b880d8…
+[PASS] S1 A3 真尾垫 15cc [0x6f3531a1,0x6f3531b0)
+[PASS] S1 A3 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 0）
+  BODY A3         [0x6f353180,0x6f3531a1) 0x21   n=13  pad=15 sha=d2b108b880d87521 E8=1 ind=0 rets=0x6f35319e
+[PASS] S1 A4 [0x6f353530,0x6f353551) SEQ 13 条全元组对拍＋尾指令 ret
+[PASS] S1 A4 体字节 sha256 整流锚 2da498da86d3…
+[PASS] S1 A4 真尾垫 15cc [0x6f353551,0x6f353560)
+[PASS] S1 A4 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 0）
+  BODY A4         [0x6f353530,0x6f353551) 0x21   n=13  pad=15 sha=2da498da86d352d1 E8=1 ind=0 rets=0x6f35354e
+[PASS] S1 A5 [0x6f353330,0x6f35336c) SEQ 23 条全元组对拍＋尾指令 ret
+[PASS] S1 A5 体字节 sha256 整流锚 468a93f15baa…
+[PASS] S1 A5 真尾垫 4cc [0x6f35336c,0x6f353370)
+[PASS] S1 A5 census 恒等（E8 2 站／间接 call 0／ret 1／直接跳转 1）
+  BODY A5         [0x6f353330,0x6f35336c) 0x3c   n=23  pad=4  sha=468a93f15baac1dc E8=2 ind=0 rets=0x6f353369
+[PASS] S1 A7 [0x6f351f50,0x6f351fad) SEQ 33 条全元组对拍＋尾指令 ret
+[PASS] S1 A7 体字节 sha256 整流锚 0badf4d874fb…
+[PASS] S1 A7 真尾垫 3cc [0x6f351fad,0x6f351fb0)
+[PASS] S1 A7 census 恒等（E8 3 站／间接 call 0／ret 1／直接跳转 4）
+  BODY A7         [0x6f351f50,0x6f351fad) 0x5d   n=33  pad=3  sha=0badf4d874fb631e E8=3 ind=0 rets=0x6f351faa
+[PASS] S1 A8 [0x6f352000,0x6f352043) SEQ 22 条全元组对拍＋尾指令 ret
+[PASS] S1 A8 体字节 sha256 整流锚 1059fe6edfbd…
+[PASS] S1 A8 真尾垫 13cc [0x6f352043,0x6f352050)
+[PASS] S1 A8 census 恒等（E8 3 站／间接 call 0／ret 1／直接跳转 4）
+  BODY A8         [0x6f352000,0x6f352043) 0x43   n=22  pad=13 sha=1059fe6edfbd8af4 E8=3 ind=0 rets=0x6f352040
+[PASS] S1 A9 [0x6f351fb0,0x6f351ff3) SEQ 22 条全元组对拍＋尾指令 ret
+[PASS] S1 A9 体字节 sha256 整流锚 93fbf620f10d…
+[PASS] S1 A9 真尾垫 13cc [0x6f351ff3,0x6f352000)
+[PASS] S1 A9 census 恒等（E8 3 站／间接 call 0／ret 1／直接跳转 4）
+  BODY A9         [0x6f351fb0,0x6f351ff3) 0x43   n=22  pad=13 sha=93fbf620f10d30ee E8=3 ind=0 rets=0x6f351ff0
+[PASS] S1 A10 [0x6f3535c0,0x6f353611) SEQ 31 条全元组对拍＋尾指令 ret
+[PASS] S1 A10 体字节 sha256 整流锚 a35f79ddb29a…
+[PASS] S1 A10 真尾垫 15cc [0x6f353611,0x6f353620)
+[PASS] S1 A10 census 恒等（E8 4 站／间接 call 0／ret 1／直接跳转 4）
+  BODY A10        [0x6f3535c0,0x6f353611) 0x51   n=31  pad=15 sha=a35f79ddb29adc45 E8=4 ind=0 rets=0x6f35360e
+[PASS] S1 A11 [0x6f353560,0x6f3535b1) SEQ 31 条全元组对拍＋尾指令 ret
+[PASS] S1 A11 体字节 sha256 整流锚 b76740dae54c…
+[PASS] S1 A11 真尾垫 15cc [0x6f3535b1,0x6f3535c0)
+[PASS] S1 A11 census 恒等（E8 4 站／间接 call 0／ret 1／直接跳转 4）
+  BODY A11        [0x6f353560,0x6f3535b1) 0x51   n=31  pad=15 sha=b76740dae54c1261 E8=4 ind=0 rets=0x6f3535ae
+[PASS] S1 A12 [0x6f3531b0,0x6f35321d) SEQ 41 条全元组对拍＋尾指令 ret
+[PASS] S1 A12 体字节 sha256 整流锚 fa18e7353d67…
+[PASS] S1 A12 真尾垫 3cc [0x6f35321d,0x6f353220)
+[PASS] S1 A12 census 恒等（E8 7 站／间接 call 0／ret 1／直接跳转 3）
+  BODY A12        [0x6f3531b0,0x6f35321d) 0x6d   n=41  pad=3  sha=fa18e7353d678071 E8=7 ind=0 rets=0x6f35321a
+[PASS] S1 A14 [0x6f351f40,0x6f351f4f) SEQ 4 条全元组对拍＋尾指令 ret
+[PASS] S1 A14 体字节 sha256 整流锚 be130b761fc4…
+[PASS] S1 A14 真尾垫 1cc [0x6f351f4f,0x6f351f50)
+[PASS] S1 A14 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 0）
+  BODY A14        [0x6f351f40,0x6f351f4f) 0xf    n=4   pad=1  sha=be130b761fc4e05e E8=1 ind=0 rets=0x6f351f4c
+[PASS] S1 A16 [0x6f3532c0,0x6f3532ff) SEQ 16 条全元组对拍＋尾指令 ret
+[PASS] S1 A16 体字节 sha256 整流锚 4745f90fdd40…
+[PASS] S1 A16 真尾垫 1cc [0x6f3532ff,0x6f353300)
+[PASS] S1 A16 census 恒等（E8 2 站／间接 call 0／ret 1／直接跳转 1）
+  BODY A16        [0x6f3532c0,0x6f3532ff) 0x3f   n=16  pad=1  sha=4745f90fdd401add E8=2 ind=0 rets=0x6f3532fc
+[PASS] S1 A17 [0x6f353300,0x6f353308) SEQ 2 条全元组对拍＋尾指令 ret
+[PASS] S1 A17 体字节 sha256 整流锚 0313bfd0cef5…
+[PASS] S1 A17 真尾垫 8cc [0x6f353308,0x6f353310)
+[PASS] S1 A17 census 恒等（E8 0 站／间接 call 0／ret 1／直接跳转 0）
+  BODY A17        [0x6f353300,0x6f353308) 0x8    n=2   pad=8  sha=0313bfd0cef5226e E8=0 ind=0 rets=0x6f353305
+[PASS] S1 A18 [0x6f353280,0x6f3532b7) SEQ 16 条全元组对拍＋尾指令 ret
+[PASS] S1 A18 体字节 sha256 整流锚 f137bd102a4e…
+[PASS] S1 A18 真尾垫 9cc [0x6f3532b7,0x6f3532c0)
+[PASS] S1 A18 census 恒等（E8 2 站／间接 call 0／ret 2／直接跳转 1）
+  BODY A18        [0x6f353280,0x6f3532b7) 0x37   n=16  pad=9  sha=f137bd102a4ebb40 E8=2 ind=0 rets=0x6f3532a2,0x6f3532b4
+[PASS] S1 A19 [0x6f353320,0x6f35332f) SEQ 4 条全元组对拍＋尾指令 ret
+[PASS] S1 A19 体字节 sha256 整流锚 7bfe98934175…
+[PASS] S1 A19 真尾垫 1cc [0x6f35332f,0x6f353330)
+[PASS] S1 A19 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 0）
+  BODY A19        [0x6f353320,0x6f35332f) 0xf    n=4   pad=1  sha=7bfe989341754a06 E8=1 ind=0 rets=0x6f35332c
+[PASS] S1 A20 [0x6f353310,0x6f35331f) SEQ 4 条全元组对拍＋尾指令 ret
+[PASS] S1 A20 体字节 sha256 整流锚 d6b9bd1a3a36…
+[PASS] S1 A20 真尾垫 1cc [0x6f35331f,0x6f353320)
+[PASS] S1 A20 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 0）
+  BODY A20        [0x6f353310,0x6f35331f) 0xf    n=4   pad=1  sha=d6b9bd1a3a36aa7e E8=1 ind=0 rets=0x6f35331c
+[PASS] S1 A21 [0x6f353040,0x6f353088) SEQ 25 条全元组对拍＋尾指令 ret
+[PASS] S1 A21 体字节 sha256 整流锚 9a187fe197c5…
+[PASS] S1 A21 真尾垫 8cc [0x6f353088,0x6f353090)
+[PASS] S1 A21 census 恒等（E8 3 站／间接 call 0／ret 2／直接跳转 2）
+  BODY A21        [0x6f353040,0x6f353088) 0x48   n=25  pad=8  sha=9a187fe197c54f6f E8=3 ind=0 rets=0x6f35306c,0x6f353085
+[PASS] S1 A22 [0x6f353090,0x6f3530e7) SEQ 29 条全元组对拍＋尾指令 ret
+[PASS] S1 A22 体字节 sha256 整流锚 18fb86f192fa…
+[PASS] S1 A22 真尾垫 9cc [0x6f3530e7,0x6f3530f0)
+[PASS] S1 A22 census 恒等（E8 4 站／间接 call 0／ret 2／直接跳转 2）
+  BODY A22        [0x6f353090,0x6f3530e7) 0x57   n=29  pad=9  sha=18fb86f192fa1b26 E8=4 ind=0 rets=0x6f3530bc,0x6f3530e4
+[PASS] S1 A23 [0x6f352d30,0x6f352d6d) SEQ 23 条全元组对拍＋尾指令 ret
+[PASS] S1 A23 体字节 sha256 整流锚 8b348248e4c3…
+[PASS] S1 A23 真尾垫 3cc [0x6f352d6d,0x6f352d70)
+[PASS] S1 A23 census 恒等（E8 3 站／间接 call 0／ret 2／直接跳转 2）
+  BODY A23        [0x6f352d30,0x6f352d6d) 0x3d   n=23  pad=3  sha=8b348248e4c3dad9 E8=3 ind=0 rets=0x6f352d5c,0x6f352d6a
+[PASS] S1 A24 [0x6f352fe0,0x6f353037) SEQ 29 条全元组对拍＋尾指令 ret
+[PASS] S1 A24 体字节 sha256 整流锚 b6b78766bde1…
+[PASS] S1 A24 真尾垫 9cc [0x6f353037,0x6f353040)
+[PASS] S1 A24 census 恒等（E8 4 站／间接 call 0／ret 2／直接跳转 2）
+  BODY A24        [0x6f352fe0,0x6f353037) 0x57   n=29  pad=9  sha=b6b78766bde11dd5 E8=4 ind=0 rets=0x6f35300c,0x6f353034
+[PASS] S1 A26 [0x6f352fa0,0x6f352fe0) SEQ 20 条全元组对拍＋尾指令 ret
+[PASS] S1 A26 体字节 sha256 整流锚 267cf325fd44…
+[PASS] S1 A26 真尾垫 0cc [0x6f352fe0,0x6f352fe0)
+[PASS] S1 A26 census 恒等（E8 2 站／间接 call 2／ret 1／直接跳转 0）
+  BODY A26        [0x6f352fa0,0x6f352fe0) 0x40   n=20  pad=0  sha=267cf325fd44d617 E8=2 ind=2 rets=0x6f352fdd
+[PASS] S1 A27 [0x6f351ec0,0x6f351efb) SEQ 22 条全元组对拍＋尾指令 ret
+[PASS] S1 A27 体字节 sha256 整流锚 af3fb80949e6…
+[PASS] S1 A27 真尾垫 5cc [0x6f351efb,0x6f351f00)
+[PASS] S1 A27 census 恒等（E8 3 站／间接 call 0／ret 2／直接跳转 2）
+  BODY A27        [0x6f351ec0,0x6f351efb) 0x3b   n=22  pad=5  sha=af3fb80949e68146 E8=3 ind=0 rets=0x6f351eec,0x6f351ef8
+[PASS] S1 A29 [0x6f353490,0x6f353501) SEQ 27 条全元组对拍＋尾指令 ret
+[PASS] S1 A29 体字节 sha256 整流锚 1c8e1f17d200…
+[PASS] S1 A29 真尾垫 15cc [0x6f353501,0x6f353510)
+[PASS] S1 A29 census 恒等（E8 1 站／间接 call 4／ret 2／直接跳转 1）
+  BODY A29        [0x6f353490,0x6f353501) 0x71   n=27  pad=15 sha=1c8e1f17d200b61b E8=1 ind=4 rets=0x6f3534cb,0x6f3534fe
+[PASS] S1 A31 [0x6f351290,0x6f3512cf) SEQ 23 条全元组对拍＋尾指令 ret
+[PASS] S1 A31 体字节 sha256 整流锚 4713f5050fd6…
+[PASS] S1 A31 真尾垫 1cc [0x6f3512cf,0x6f3512d0)
+[PASS] S1 A31 census 恒等（E8 2 站／间接 call 0／ret 2／直接跳转 3）
+  BODY A31        [0x6f351290,0x6f3512cf) 0x3f   n=23  pad=1  sha=4713f5050fd6ea0a E8=2 ind=0 rets=0x6f3512a3,0x6f3512cc
+[PASS] S1 A32 [0x6f353450,0x6f35348f) SEQ 23 条全元组对拍＋尾指令 ret
+[PASS] S1 A32 体字节 sha256 整流锚 e2a64ac8f3ee…
+[PASS] S1 A32 真尾垫 1cc [0x6f35348f,0x6f353490)
+[PASS] S1 A32 census 恒等（E8 2 站／间接 call 0／ret 2／直接跳转 3）
+  BODY A32        [0x6f353450,0x6f35348f) 0x3f   n=23  pad=1  sha=e2a64ac8f3eee694 E8=2 ind=0 rets=0x6f353463,0x6f35348c
+[PASS] S1 K_399630 [0x6f399630,0x6f39963b) SEQ 2 条全元组对拍＋尾指令 jmp
+[PASS] S1 K_399630 体字节 sha256 整流锚 6e1b13e483cc…
+[PASS] S1 K_399630 真尾垫 5cc [0x6f39963b,0x6f399640)
+[PASS] S1 K_399630 census 恒等（E8 0 站／间接 call 0／ret 0／直接跳转 1）
+  BODY K_399630   [0x6f399630,0x6f39963b) 0xb    n=2   pad=5  sha=6e1b13e483cce7b6 E8=0 ind=0 rets=
+[PASS] S1 K_0aedf0 [0x6f0aedf0,0x6f0aedf7) SEQ 2 条全元组对拍＋尾指令 ret
+[PASS] S1 K_0aedf0 体字节 sha256 整流锚 90cab353dad1…
+[PASS] S1 K_0aedf0 真尾垫 9cc [0x6f0aedf7,0x6f0aee00)
+[PASS] S1 K_0aedf0 census 恒等（E8 0 站／间接 call 0／ret 1／直接跳转 0）
+  BODY K_0aedf0   [0x6f0aedf0,0x6f0aedf7) 0x7    n=2   pad=9  sha=90cab353dad15ba5 E8=0 ind=0 rets=0x6f0aedf6
+[PASS] S1 K_399430 [0x6f399430,0x6f399437) SEQ 2 条全元组对拍＋尾指令 ret
+[PASS] S1 K_399430 体字节 sha256 整流锚 7d56de4f8316…
+[PASS] S1 K_399430 真尾垫 9cc [0x6f399437,0x6f399440)
+[PASS] S1 K_399430 census 恒等（E8 0 站／间接 call 0／ret 1／直接跳转 0）
+  BODY K_399430   [0x6f399430,0x6f399437) 0x7    n=2   pad=9  sha=7d56de4f8316f6f0 E8=0 ind=0 rets=0x6f399436
+[PASS] S1 K_349820 [0x6f349820,0x6f34983e) SEQ 12 条全元组对拍＋尾指令 ret
+[PASS] S1 K_349820 体字节 sha256 整流锚 42b029fc94d4…
+[PASS] S1 K_349820 真尾垫 2cc [0x6f34983e,0x6f349840)
+[PASS] S1 K_349820 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 0）
+  BODY K_349820   [0x6f349820,0x6f34983e) 0x1e   n=12  pad=2  sha=42b029fc94d4e46d E8=1 ind=0 rets=0x6f34983b
+[PASS] S1 K_349840 [0x6f349840,0x6f3499ce) SEQ 91 条全元组对拍＋尾指令 ret
+[PASS] S1 K_349840 体字节 sha256 整流锚 ceca1154c181…
+[PASS] S1 K_349840 真尾垫 2cc [0x6f3499ce,0x6f3499d0)
+[PASS] S1 K_349840 census 恒等（E8 5 站／间接 call 3／ret 1／直接跳转 2）
+  BODY K_349840   [0x6f349840,0x6f3499ce) 0x18e  n=91  pad=2  sha=ceca1154c18150bd E8=5 ind=3 rets=0x6f3499cb
+[PASS] S1 K_1c4fb0 [0x6f1c4fb0,0x6f1c4fd1) SEQ 13 条全元组对拍＋尾指令 ret
+[PASS] S1 K_1c4fb0 体字节 sha256 整流锚 01d0c0a91bcc…
+[PASS] S1 K_1c4fb0 真尾垫 15cc [0x6f1c4fd1,0x6f1c4fe0)
+[PASS] S1 K_1c4fb0 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 0）
+  BODY K_1c4fb0   [0x6f1c4fb0,0x6f1c4fd1) 0x21   n=13  pad=15 sha=01d0c0a91bcc77c8 E8=1 ind=0 rets=0x6f1c4fce
+[PASS] S1 K_350af0 [0x6f350af0,0x6f350b30) SEQ 24 条全元组对拍＋尾指令 ret
+[PASS] S1 K_350af0 体字节 sha256 整流锚 81885c5c5689…
+[PASS] S1 K_350af0 真尾垫 0cc [0x6f350b30,0x6f350b30)
+[PASS] S1 K_350af0 census 恒等（E8 3 站／间接 call 0／ret 2／直接跳转 4）
+  BODY K_350af0   [0x6f350af0,0x6f350b30) 0x40   n=24  pad=0  sha=81885c5c56893110 E8=3 ind=0 rets=0x6f350b2b,0x6f350b2f
+[PASS] S1 K_179c60 [0x6f179c60,0x6f179c65) SEQ 1 条全元组对拍＋尾指令 jmp
+[PASS] S1 K_179c60 体字节 sha256 整流锚 6046aa8aa276…
+[PASS] S1 K_179c60 真尾垫 11cc [0x6f179c65,0x6f179c70)
+[PASS] S1 K_179c60 census 恒等（E8 0 站／间接 call 0／ret 0／直接跳转 1）
+  BODY K_179c60   [0x6f179c60,0x6f179c65) 0x5    n=1   pad=11 sha=6046aa8aa2760a8e E8=0 ind=0 rets=
+[PASS] S1 K_34dfa0 [0x6f34dfa0,0x6f34e003) SEQ 32 条全元组对拍＋尾指令 ret
+[PASS] S1 K_34dfa0 体字节 sha256 整流锚 4278260602bc…
+[PASS] S1 K_34dfa0 真尾垫 13cc [0x6f34e003,0x6f34e010)
+[PASS] S1 K_34dfa0 census 恒等（E8 5 站／间接 call 0／ret 1／直接跳转 3）
+  BODY K_34dfa0   [0x6f34dfa0,0x6f34e003) 0x63   n=32  pad=13 sha=4278260602bcf36f E8=5 ind=0 rets=0x6f34e000
+[PASS] S1 K_30d990 [0x6f30d990,0x6f30d9ba) SEQ 12 条全元组对拍＋尾指令 ret
+[PASS] S1 K_30d990 体字节 sha256 整流锚 e631ee016c75…
+[PASS] S1 K_30d990 真尾垫 6cc [0x6f30d9ba,0x6f30d9c0)
+[PASS] S1 K_30d990 census 恒等（E8 1 站／间接 call 0／ret 2／直接跳转 2）
+  BODY K_30d990   [0x6f30d990,0x6f30d9ba) 0x2a   n=12  pad=6  sha=e631ee016c757088 E8=1 ind=0 rets=0x6f30d9b6,0x6f30d9b9
+[PASS] S1 K_350c20 [0x6f350c20,0x6f350c44) SEQ 13 条全元组对拍＋尾指令 ret
+[PASS] S1 K_350c20 体字节 sha256 整流锚 dd429f2cb5b0…
+[PASS] S1 K_350c20 真尾垫 12cc [0x6f350c44,0x6f350c50)
+[PASS] S1 K_350c20 census 恒等（E8 0 站／间接 call 0／ret 2／直接跳转 2）
+  BODY K_350c20   [0x6f350c20,0x6f350c44) 0x24   n=13  pad=12 sha=dd429f2cb5b03af3 E8=0 ind=0 rets=0x6f350c3b,0x6f350c41
+[PASS] S1 K_350ac0 [0x6f350ac0,0x6f350ae6) SEQ 12 条全元组对拍＋尾指令 ret
+[PASS] S1 K_350ac0 体字节 sha256 整流锚 93ab21591733…
+[PASS] S1 K_350ac0 真尾垫 10cc [0x6f350ae6,0x6f350af0)
+[PASS] S1 K_350ac0 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 3）
+  BODY K_350ac0   [0x6f350ac0,0x6f350ae6) 0x26   n=12  pad=10 sha=93ab215917336816 E8=1 ind=0 rets=0x6f350ae5
+[PASS] S1 K_302060 [0x6f302060,0x6f3020ac) SEQ 18 条全元组对拍＋尾指令 ret
+[PASS] S1 K_302060 体字节 sha256 整流锚 26b8bcd7bec5…
+[PASS] S1 K_302060 真尾垫 4cc [0x6f3020ac,0x6f3020b0)
+[PASS] S1 K_302060 census 恒等（E8 0 站／间接 call 0／ret 1／直接跳转 0）
+  BODY K_302060   [0x6f302060,0x6f3020ac) 0x4c   n=18  pad=4  sha=26b8bcd7bec520db E8=0 ind=0 rets=0x6f3020a9
+[PASS] S1 K_30db40 [0x6f30db40,0x6f30db6a) SEQ 15 条全元组对拍＋尾指令 ret
+[PASS] S1 K_30db40 体字节 sha256 整流锚 fa675e1f9720…
+[PASS] S1 K_30db40 真尾垫 6cc [0x6f30db6a,0x6f30db70)
+[PASS] S1 K_30db40 census 恒等（E8 1 站／间接 call 0／ret 2／直接跳转 1）
+  BODY K_30db40   [0x6f30db40,0x6f30db6a) 0x2a   n=15  pad=6  sha=fa675e1f97206b14 E8=1 ind=0 rets=0x6f30db65,0x6f30db69
+[PASS] S1 K_355cf0 [0x6f355cf0,0x6f355e17) SEQ 86 条全元组对拍＋尾指令 ret
+[PASS] S1 K_355cf0 体字节 sha256 整流锚 b5abdb413cba…
+[PASS] S1 K_355cf0 真尾垫 9cc [0x6f355e17,0x6f355e20)
+[PASS] S1 K_355cf0 census 恒等（E8 6 站／间接 call 1／ret 1／直接跳转 10）
+  BODY K_355cf0   [0x6f355cf0,0x6f355e17) 0x127  n=86  pad=9  sha=b5abdb413cbad863 E8=6 ind=1 rets=0x6f355e14
+[PASS] S1 K_241ea0 [0x6f241ea0,0x6f241f39) SEQ 50 条全元组对拍＋尾指令 ret
+[PASS] S1 K_241ea0 体字节 sha256 整流锚 5a306906f18a…
+[PASS] S1 K_241ea0 真尾垫 7cc [0x6f241f39,0x6f241f40)
+[PASS] S1 K_241ea0 census 恒等（E8 5 站／间接 call 2／ret 1／直接跳转 3）
+  BODY K_241ea0   [0x6f241ea0,0x6f241f39) 0x99   n=50  pad=7  sha=5a306906f18a62be E8=5 ind=2 rets=0x6f241f36
+[PASS] S1 K_354700 [0x6f354700,0x6f3549a2) SEQ 202 条全元组对拍＋尾指令 ret
+[PASS] S1 K_354700 体字节 sha256 整流锚 0ed8b999d1d6…
+[PASS] S1 K_354700 真尾垫 0cc [0x6f3549a2,0x6f3549a2)
+[PASS] S1 K_354700 census 恒等（E8 24 站／间接 call 1／ret 7／直接跳转 12）
+  BODY K_354700   [0x6f354700,0x6f3549a2) 0x2a2  n=202 pad=0  sha=0ed8b999d1d656e8 E8=24 ind=1 rets=0x6f354730,0x6f354773,0x6f3547c7,0x6f35491a,0x6f354937,0x6f35496b,0x6f35499f
+[PASS] S1 K_18cb00 [0x6f18cb00,0x6f18cd06) SEQ 162 条全元组对拍＋尾指令 ret
+[PASS] S1 K_18cb00 体字节 sha256 整流锚 d3bb5914c053…
+[PASS] S1 K_18cb00 真尾垫 10cc [0x6f18cd06,0x6f18cd10)
+[PASS] S1 K_18cb00 census 恒等（E8 11 站／间接 call 0／ret 4／直接跳转 19）
+  BODY K_18cb00   [0x6f18cb00,0x6f18cd06) 0x206  n=162 pad=10 sha=d3bb5914c053f547 E8=11 ind=0 rets=0x6f18cb1c,0x6f18cbcb,0x6f18ccdf,0x6f18cd05
+[PASS] S1 K_350b30 [0x6f350b30,0x6f350b52) SEQ 12 条全元组对拍＋尾指令 ret
+[PASS] S1 K_350b30 体字节 sha256 整流锚 4d6fbc3e7eda…
+[PASS] S1 K_350b30 真尾垫 14cc [0x6f350b52,0x6f350b60)
+[PASS] S1 K_350b30 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 3）
+  BODY K_350b30   [0x6f350b30,0x6f350b52) 0x22   n=12  pad=14 sha=4d6fbc3e7edaadee E8=1 ind=0 rets=0x6f350b51
+[PASS] S1 K_0566d0 [0x6f0566d0,0x6f0566ee) SEQ 13 条全元组对拍＋尾指令 ret
+[PASS] S1 K_0566d0 体字节 sha256 整流锚 41fc389c1329…
+[PASS] S1 K_0566d0 真尾垫 2cc [0x6f0566ee,0x6f0566f0)
+[PASS] S1 K_0566d0 census 恒等（E8 1 站／间接 call 0／ret 2／直接跳转 1）
+  BODY K_0566d0   [0x6f0566d0,0x6f0566ee) 0x1e   n=13  pad=2  sha=41fc389c13291f87 E8=1 ind=0 rets=0x6f0566e5,0x6f0566eb
+[PASS] S1 K_314e10 [0x6f314e10,0x6f314e31) SEQ 14 条全元组对拍＋尾指令 ret
+[PASS] S1 K_314e10 体字节 sha256 整流锚 0444dcc7d558…
+[PASS] S1 K_314e10 真尾垫 15cc [0x6f314e31,0x6f314e40)
+[PASS] S1 K_314e10 census 恒等（E8 2 站／间接 call 0／ret 1／直接跳转 0）
+  BODY K_314e10   [0x6f314e10,0x6f314e31) 0x21   n=14  pad=15 sha=0444dcc7d558fd9e E8=2 ind=0 rets=0x6f314e30
+[PASS] S1 K_3582a0 [0x6f3582a0,0x6f35834b) SEQ 56 条全元组对拍＋尾指令 ret
+[PASS] S1 K_3582a0 体字节 sha256 整流锚 717c5fc5243c…
+[PASS] S1 K_3582a0 真尾垫 5cc [0x6f35834b,0x6f358350)
+[PASS] S1 K_3582a0 census 恒等（E8 2 站／间接 call 1／ret 1／直接跳转 3）
+  BODY K_3582a0   [0x6f3582a0,0x6f35834b) 0xab   n=56  pad=5  sha=717c5fc5243c7782 E8=2 ind=1 rets=0x6f358348
+[PASS] S1 K_34f730 [0x6f34f730,0x6f34f75a) SEQ 18 条全元组对拍＋尾指令 ret
+[PASS] S1 K_34f730 体字节 sha256 整流锚 07508a3484dc…
+[PASS] S1 K_34f730 真尾垫 6cc [0x6f34f75a,0x6f34f760)
+[PASS] S1 K_34f730 census 恒等（E8 2 站／间接 call 0／ret 2／直接跳转 2）
+  BODY K_34f730   [0x6f34f730,0x6f34f75a) 0x2a   n=18  pad=6  sha=07508a3484dc122b E8=2 ind=0 rets=0x6f34f752,0x6f34f759
+[PASS] S1 K_34f6d0 [0x6f34f6d0,0x6f34f72e) SEQ 41 条全元组对拍＋尾指令 ret
+[PASS] S1 K_34f6d0 体字节 sha256 整流锚 66e0ef335c78…
+[PASS] S1 K_34f6d0 真尾垫 2cc [0x6f34f72e,0x6f34f730)
+[PASS] S1 K_34f6d0 census 恒等（E8 3 站／间接 call 0／ret 2／直接跳转 3）
+  BODY K_34f6d0   [0x6f34f6d0,0x6f34f72e) 0x5e   n=41  pad=2  sha=66e0ef335c783b17 E8=3 ind=0 rets=0x6f34f712,0x6f34f72d
+[PASS] S1 K_358350 [0x6f358350,0x6f358406) SEQ 59 条全元组对拍＋尾指令 ret
+[PASS] S1 K_358350 体字节 sha256 整流锚 a5f0369a9220…
+[PASS] S1 K_358350 真尾垫 10cc [0x6f358406,0x6f358410)
+[PASS] S1 K_358350 census 恒等（E8 5 站／间接 call 0／ret 2／直接跳转 7）
+  BODY K_358350   [0x6f358350,0x6f358406) 0xb6   n=59  pad=10 sha=a5f0369a9220084c E8=5 ind=0 rets=0x6f3583f4,0x6f358405
+[PASS] S1 K_3926b0 [0x6f3926b0,0x6f392735) SEQ 48 条全元组对拍＋尾指令 ret
+[PASS] S1 K_3926b0 体字节 sha256 整流锚 2bf5943d515a…
+[PASS] S1 K_3926b0 真尾垫 11cc [0x6f392735,0x6f392740)
+[PASS] S1 K_3926b0 census 恒等（E8 4 站／间接 call 0／ret 1／直接跳转 5）
+  BODY K_3926b0   [0x6f3926b0,0x6f392735) 0x85   n=48  pad=11 sha=2bf5943d515a1159 E8=4 ind=0 rets=0x6f392732
+[PASS] S1 K_355620 [0x6f355620,0x6f355634) SEQ 7 条全元组对拍＋尾指令 ret
+[PASS] S1 K_355620 体字节 sha256 整流锚 bcea69c674fd…
+[PASS] S1 K_355620 真尾垫 12cc [0x6f355634,0x6f355640)
+[PASS] S1 K_355620 census 恒等（E8 0 站／间接 call 0／ret 2／直接跳转 1）
+  BODY K_355620   [0x6f355620,0x6f355634) 0x14   n=7   pad=12 sha=bcea69c674fd1aad E8=0 ind=0 rets=0x6f355630,0x6f355633
+[PASS] S1 K_350bb0 [0x6f350bb0,0x6f350bc5) SEQ 8 条全元组对拍＋尾指令 ret
+[PASS] S1 K_350bb0 体字节 sha256 整流锚 566286843ad1…
+[PASS] S1 K_350bb0 真尾垫 11cc [0x6f350bc5,0x6f350bd0)
+[PASS] S1 K_350bb0 census 恒等（E8 0 站／间接 call 0／ret 1／直接跳转 0）
+  BODY K_350bb0   [0x6f350bb0,0x6f350bc5) 0x15   n=8   pad=11 sha=566286843ad1ee1e E8=0 ind=0 rets=0x6f350bc2
+[PASS] S1 K_34da80 [0x6f34da80,0x6f34da9c) SEQ 11 条全元组对拍＋尾指令 ret
+[PASS] S1 K_34da80 体字节 sha256 整流锚 92fb14ff548f…
+[PASS] S1 K_34da80 真尾垫 4cc [0x6f34da9c,0x6f34daa0)
+[PASS] S1 K_34da80 census 恒等（E8 1 站／间接 call 0／ret 1／直接跳转 2）
+  BODY K_34da80   [0x6f34da80,0x6f34da9c) 0x1c   n=11  pad=4  sha=92fb14ff548faafb E8=1 ind=0 rets=0x6f34da9b
+[PASS] S1 K_354fc0 [0x6f354fc0,0x6f354fda) SEQ 7 条全元组对拍＋尾指令 ret
+[PASS] S1 K_354fc0 体字节 sha256 整流锚 887538824b01…
+[PASS] S1 K_354fc0 真尾垫 6cc [0x6f354fda,0x6f354fe0)
+[PASS] S1 K_354fc0 census 恒等（E8 0 站／间接 call 0／ret 1／直接跳转 0）
+  BODY K_354fc0   [0x6f354fc0,0x6f354fda) 0x1a   n=7   pad=6  sha=887538824b017106 E8=0 ind=0 rets=0x6f354fd7
+[PASS] S1 K_34e6c0 [0x6f34e6c0,0x6f34e715) SEQ 30 条全元组对拍＋尾指令 ret
+[PASS] S1 K_34e6c0 体字节 sha256 整流锚 e1fa1b1fd969…
+[PASS] S1 K_34e6c0 真尾垫 11cc [0x6f34e715,0x6f34e720)
+[PASS] S1 K_34e6c0 census 恒等（E8 5 站／间接 call 0／ret 2／直接跳转 4）
+  BODY K_34e6c0   [0x6f34e6c0,0x6f34e715) 0x55   n=30  pad=11 sha=e1fa1b1fd9699764 E8=5 ind=0 rets=0x6f34e6f7,0x6f34e712
+[PASS] S1 K_34e720 [0x6f34e720,0x6f34e775) SEQ 30 条全元组对拍＋尾指令 ret
+[PASS] S1 K_34e720 体字节 sha256 整流锚 641640c68ea1…
+[PASS] S1 K_34e720 真尾垫 11cc [0x6f34e775,0x6f34e780)
+[PASS] S1 K_34e720 census 恒等（E8 5 站／间接 call 0／ret 2／直接跳转 4）
+  BODY K_34e720   [0x6f34e720,0x6f34e775) 0x55   n=30  pad=11 sha=641640c68ea13f64 E8=5 ind=0 rets=0x6f34e757,0x6f34e772
+[PASS] S1 K_358be0 [0x6f358be0,0x6f358c07) SEQ 18 条全元组对拍＋尾指令 ret
+[PASS] S1 K_358be0 体字节 sha256 整流锚 130bff6b1d28…
+[PASS] S1 K_358be0 真尾垫 9cc [0x6f358c07,0x6f358c10)
+[PASS] S1 K_358be0 census 恒等（E8 2 站／间接 call 0／ret 1／直接跳转 2）
+  BODY K_358be0   [0x6f358be0,0x6f358c07) 0x27   n=18  pad=9  sha=130bff6b1d28de3d E8=2 ind=0 rets=0x6f358c06
+[PASS] S1 K_356e50 [0x6f356e50,0x6f356eb2) SEQ 43 条全元组对拍＋尾指令 ret
+[PASS] S1 K_356e50 体字节 sha256 整流锚 c300833a7bb7…
+[PASS] S1 K_356e50 真尾垫 14cc [0x6f356eb2,0x6f356ec0)
+[PASS] S1 K_356e50 census 恒等（E8 4 站／间接 call 0／ret 1／直接跳转 6）
+  BODY K_356e50   [0x6f356e50,0x6f356eb2) 0x62   n=43  pad=14 sha=c300833a7bb77183 E8=4 ind=0 rets=0x6f356eb1
+[PASS] S1 K_350a70 [0x6f350a70,0x6f350a8b) SEQ 14 条全元组对拍＋尾指令 ret
+[PASS] S1 K_350a70 体字节 sha256 整流锚 6875106f1b20…
+[PASS] S1 K_350a70 真尾垫 5cc [0x6f350a8b,0x6f350a90)
+[PASS] S1 K_350a70 census 恒等（E8 1 站／间接 call 0／ret 2／直接跳转 1）
+  BODY K_350a70   [0x6f350a70,0x6f350a8b) 0x1b   n=14  pad=5  sha=6875106f1b202b81 E8=1 ind=0 rets=0x6f350a86,0x6f350a8a
+[PASS] S1 ALT_18cdd0 [0x6f18cdd0,0x6f18cddf) SEQ 4 条全元组对拍＋尾指令 ret
+[PASS] S1 ALT_18cdd0 体字节 sha256 整流锚 40dd241f9399…
+[PASS] S1 ALT_18cdd0 真尾垫 1cc [0x6f18cddf,0x6f18cde0)
+[PASS] S1 ALT_18cdd0 census 恒等（E8 0 站／间接 call 0／ret 1／直接跳转 1）
+  BODY ALT_18cdd0 [0x6f18cdd0,0x6f18cddf) 0xf    n=4   pad=1  sha=40dd241f9399f390 E8=0 ind=0 rets=0x6f18cdde
+[PASS] S1 GET_18cde0 [0x6f18cde0,0x6f18cde6) SEQ 2 条全元组对拍＋尾指令 ret
+[PASS] S1 GET_18cde0 体字节 sha256 整流锚 5b5935ec8323…
+[PASS] S1 GET_18cde0 真尾垫 10cc [0x6f18cde6,0x6f18cdf0)
+[PASS] S1 GET_18cde0 census 恒等（E8 0 站／间接 call 0／ret 1／直接跳转 0）
+  BODY GET_18cde0 [0x6f18cde0,0x6f18cde6) 0x6    n=2   pad=10 sha=5b5935ec83239ec3 E8=0 ind=0 rets=0x6f18cde5
+
+== S2 SEH 面＝__ehhandler$ thunk〔GS 双复核〕→FuncInfo→MSVCR120!__CxxFrameHandler3 ==
+[PASS] S2 thunk [0x6f8da1fb,0x6f8da223) SEQ 10 条全元组＋尾垫 13cc
+[PASS] S2 thunk 尾 jmp 0x6f771234（共享 EH 分发 IAT thunk）
+[PASS] S2 thunk 取 EstablisherFrame→[esp+8]·键=edx+0xc
+[PASS] S2 thunk cookie 复核双 call 站 {0x6f8da20a/0x6f8da214}→0x6f771125
+[PASS] S2 thunk 双副本读站 [edx-0x20c]（推入副本）＋[edx-4]（存入副本）
+[PASS] S2 0x6f771125＝__security_check_cookie（cmp ecx,[0x6fb6a774] 起 14B 钉）
+[PASS] S2 thunk 尾 mov eax,<FuncInfo>＝0x6faf5ec0（push 值＝__ehhandler$ thunk 地址 0x6f8da1fb·非 FuncInfo·非 FuncInfo 表项）
+[PASS] S2 FuncInfo@0x6faf5ec0 头 8 dword 钉 magic=19930522 maxState=1 pUnwindMap=0x6faf5eb8 nTryBlocks=0 pTryBlockMap=0 nIPMapEntries=0 pIPtoStateMap=0x0 +28=0x0
+[PASS] S2 FuncInfo＝空 unwind 帧（nTryBlocks=0·无 try/catch·nIP=0·仅 EH 链展开）
+[PASS] S2 unwind[0] action=-1（无 unwind 函数·次 dword 填充原样钉 fffffffff0a18d6f）
+[PASS] S2 0x6f771234＝6B ff25 IAT thunk→[0x6f94e480]（E-0278 注记〔BATTLE-CARRY9-EV 续棒二·R542 沿留③闭合〕join）
+[PASS] S2 IAT 槽 0x6f94e480＝MSVCR120.dll!__CxxFrameHandler3（导入表机读）
+[PASS] S2 帧算术互证＝登记节点 ebp-0xc·推入副本 [ebp-0x218]＝thunk [edx-0x20c]·存入副本 [ebp-0x10]＝thunk [edx-4]
+[PASS] S2 state 写站双 {0x6f35176d=0 进入〔消息 ctor 后〕/0x6f3518b8=-1 复位〔玩家聊天事件后〕}＝CNetMessageGameChat 生存期护栏（trylevel）
+[PASS] S2 生存期尾基类 vt 重盖站 0x6f3518bf（→0x6f95214c .?AVTRefCnt@@ E-0313 join）
+[PASS] S2 消息 ctor 写 vt 0x6f986fa4 slot0=0x6f031fb0
+
+== S3 语义站钉（571 枚·手写站经生成期校验·运行期逐条对 Game.dll） ==
+  注记三类＝库内身份 join（标 E-ID/eXXXX）／用法推断（标〔语义名待钉〕或未标 E-ID 的语义词＝按调用形推断·非库内事实）／纯机读描述
+[PASS] S3 F690 站钉 192 枚全符（idx↔地址↔助记符↔操作数）
+  PIN F690       #2   0x6f351693 push    -1                                       SEH:trylevel 槽初值 -1 [ebp-4]
+  PIN F690       #3   0x6f351695 push    0x6f8da1fb                               SEH:__ehhandler$ thunk（非 FuncInfo）
+  PIN F690       #4   0x6f35169a mov     eax, dword ptr fs:[0]                    SEH:旧 fs:0 链
+  PIN F690       #5   0x6f3516a0 push    eax                                      SEH:旧链入栈 [ebp-0xc]
+  PIN F690       #6   0x6f3516a1 sub     esp, 0x1fc                               SEH:局部带 0x1fc
+  PIN F690       #7   0x6f3516a7 mov     eax, dword ptr [0x6fb6a774]              GS:cookie
+  PIN F690       #8   0x6f3516ac xor     eax, ebp                                 GS:cookie^ebp
+  PIN F690       #9   0x6f3516ae mov     dword ptr [ebp - 0x10], eax              GS:存入副本 [ebp-0x10]
+  PIN F690       #13  0x6f3516b4 push    eax                                      GS:推入副本 [ebp-0x218]
+  PIN F690       #14  0x6f3516b5 lea     eax, [ebp - 0xc]                         SEH:登记节点=&[ebp-0xc]
+  PIN F690       #15  0x6f3516b8 mov     dword ptr fs:[0], eax                    SEH:安装
+  PIN F690       #16  0x6f3516be mov     ebx, ecx                                 this→ebx
+  PIN F690       #17  0x6f3516c0 mov     dword ptr [ebp - 0x1fc], ebx             this 存局部
+  PIN F690       #18  0x6f3516c6 mov     ecx, dword ptr [ebx + 0x3fc]             [CGameUI+0x3fc] 聊天条 CChatEditBar（e0328 join）
+  PIN F690       #19  0x6f3516cc call    0x6f399630                               文本 getter〔语义名待钉·用法推断〕
+  PIN F690       #20  0x6f3516d1 mov     esi, eax                                 文本指针→esi
+  PIN F690       #21  0x6f3516d3 test    esi, esi                                 空指针门
+  PIN F690       #22  0x6f3516d5 je      0x6f3518c9                               →收尾
+  PIN F690       #23  0x6f3516db cmp     byte ptr [esi], 0                        空串门
+  PIN F690       #24  0x6f3516de je      0x6f3518c9                               →收尾
+  PIN F690       #25  0x6f3516e4 call    0x6f30e910                               对局活（tag∉{NONE,POOL}）
+  PIN F690       #26  0x6f3516e9 test    eax, eax                                 
+  PIN F690       #27  0x6f3516eb jne     0x6f3516ff                               活→跳过控制台命令
+  PIN F690       #28  0x6f3516ed lea     edx, [eax + 1]                           edx=1
+  PIN F690       #29  0x6f3516f0 mov     ecx, esi                                 
+  PIN F690       #30  0x6f3516f2 call    0x6f179c60                               Cheat native 分发（E9 thunk→0x6f179230·E-0328 join）
+  PIN F690       #31  0x6f3516f7 test    eax, eax                                 
+  PIN F690       #32  0x6f3516f9 jne     0x6f3518c9                               已消费→收尾
+  PIN F690       #33  0x6f3516ff push    esi                                      
+  PIN F690       #34  0x6f351700 mov     ecx, ebx                                 
+  PIN F690       #35  0x6f351702 call    0x6f354700                               斜杠命令分派〔用法推断·跳表 8 项 '/' 前缀〕
+  PIN F690       #36  0x6f351707 test    eax, eax                                 
+  PIN F690       #37  0x6f351709 jne     0x6f3518c9                               命中→收尾
+  PIN F690       #38  0x6f35170f cmp     byte ptr [esi], 0x2f                     '/' 门
+  PIN F690       #39  0x6f351712 jne     0x6f35173a                               
+  PIN F690       #40  0x6f351714 call    0x6f30e2d0                               状态 tag 读（+0x2288·E-0213 join）
+  PIN F690       #41  0x6f351719 cmp     eax, 0x424e4554                          tag==0x424e4554（FourCC BNET）门
+  PIN F690       #42  0x6f35171e jne     0x6f35173a                               
+  PIN F690       #43  0x6f351720 call    0x6f350af0                               谓词〔语义名待钉·用法推断〕
+  PIN F690       #44  0x6f351725 test    eax, eax                                 
+  PIN F690       #45  0x6f351727 jne     0x6f3518c9                               观察者→收尾
+  PIN F690       #46  0x6f35172d push    esi                                      
+  PIN F690       #47  0x6f35172e mov     ecx, ebx                                 
+  PIN F690       #48  0x6f351730 call    0x6f34dfa0                               带文本发送〔语义名待钉·用法推断〕
+  PIN F690       #49  0x6f351735 jmp     0x6f3518c9                               →收尾
+  PIN F690       #50  0x6f35173a push    0xff                                     
+  PIN F690       #51  0x6f35173f lea     eax, [ebp - 0x15c]                       缓冲 1
+  PIN F690       #52  0x6f351745 push    eax                                      
+  PIN F690       #53  0x6f351746 push    esi                                      
+  PIN F690       #54  0x6f351747 call    0x6f1206e2                               Storm!#506 strlen(text)
+  PIN F690       #55  0x6f35174c mov     edx, eax                                 
+  PIN F690       #56  0x6f35174e mov     ecx, esi                                 
+  PIN F690       #57  0x6f351750 call    0x6f2a2300                               换行格式化（E-0294 own-body 199B/69·E-0325 称规整）·ecx=源 edx=源长 栈{源,目的,cap 0xff}
+  PIN F690       #58  0x6f351755 push    0x20                                     消息子类字节 0x20
+  PIN F690       #59  0x6f351757 lea     ecx, [ebp - 0x1f8]                       消息对象
+  PIN F690       #60  0x6f35175d call    0x6f302060                               CNetMessageGameChat ctor
+  PIN F690       #61  0x6f351762 push    0x80                                     
+  PIN F690       #62  0x6f351767 lea     eax, [ebp - 0x15c]                       
+  PIN F690       #63  0x6f35176d mov     dword ptr [ebp - 4], 0                   SEH:state 0 进入
+  PIN F690       #64  0x6f351774 push    eax                                      
+  PIN F690       #65  0x6f351775 lea     eax, [ebp - 0x1e0]                       消息文本域=消息+0x18
+  PIN F690       #66  0x6f35177b push    eax                                      
+  PIN F690       #67  0x6f35177c call    0x6f120634                               Storm!#501 拷贝 cap 0x80
+  PIN F690       #68  0x6f351781 mov     ecx, dword ptr [ebx + 0x3fc]             
+  PIN F690       #69  0x6f351787 call    0x6f399430                               收件选择 getter〔语义名待钉·用法推断〕
+  PIN F690       #70  0x6f35178c mov     edx, eax                                 
+  PIN F690       #72  0x6f351790 mov     dword ptr [ebp - 0x204], edx             选择值存局部
+  PIN F690       #73  0x6f351796 mov     dword ptr [ebp - 0x160], edx             →消息+0x98
+  PIN F690       #74  0x6f35179c sub     ecx, 0                                   
+  PIN F690       #75  0x6f35179f je      0x6f351960                               case 0
+  PIN F690       #76  0x6f3517a5 dec     ecx                                      
+  PIN F690       #77  0x6f3517a6 je      0x6f3518f9                               case 1
+  PIN F690       #78  0x6f3517ac dec     ecx                                      
+  PIN F690       #79  0x6f3517ad je      0x6f3517ef                               case 2
+  PIN F690       #80  0x6f3517af lea     eax, [edx - 3]                           
+  PIN F690       #81  0x6f3517b2 cmp     eax, 0xb                                 
+  PIN F690       #82  0x6f3517b5 ja      0x6f3517cc                               default
+  PIN F690       #83  0x6f3517b7 lea     ecx, [edx - 3]                           case 3..13：槽号
+  PIN F690       #84  0x6f3517ba push    0                                        
+  PIN F690       #85  0x6f3517bc lea     edx, [ebp - 0x1f8]                       
+  PIN F690       #86  0x6f3517c2 call    0x6f349820                               追加单字节
+  PIN F690       #88  0x6f3517cc push    edx                                      
+  PIN F690       #89  0x6f3517cd push    0x6f98d948                               'Unknown chat recipient %u'
+  PIN F690       #90  0x6f3517d2 lea     eax, [ebp - 0x5c]                        
+  PIN F690       #91  0x6f3517d5 push    0x40                                     
+  PIN F690       #92  0x6f3517d7 push    eax                                      
+  PIN F690       #93  0x6f3517d8 call    0x6f1205d4                               Storm!#578 格式化
+  PIN F690       #94  0x6f3517dd add     esp, 0x10                                
+  PIN F690       #95  0x6f3517e0 lea     ecx, [ebp - 0x5c]                        
+  PIN F690       #96  0x6f3517e3 mov     edx, 4                                   
+  PIN F690       #97  0x6f3517e8 call    0x6f18cb00                               系统消息显示
+  PIN F690       #99  0x6f3517ef mov     edi, dword ptr [0x6fbe4238]              gs 单例
+  PIN F690       #102 0x6f3517f9 movzx   eax, word ptr [edi + 0x28]               本机槽
+  PIN F690       #103 0x6f3517fd mov     dword ptr [ebp - 0x200], eax             
+  PIN F690       #104 0x6f351803 push    ebx                                      
+  PIN F690       #105 0x6f351804 mov     ecx, edi                                 
+  PIN F690       #106 0x6f351806 call    0x6f1c3330                               槽→CPlayerWar3*
+  PIN F690       #107 0x6f35180b cmp     dword ptr [eax + 0x270], 0               槽状态门
+  PIN F690       #108 0x6f351812 je      0x6f351830                               
+  PIN F690       #109 0x6f351814 cmp     ebx, dword ptr [ebp - 0x200]             本机槽除外
+  PIN F690       #110 0x6f35181a je      0x6f351830                               
+  PIN F690       #111 0x6f35181c lea     ecx, [eax + 0xf0]                        
+  PIN F690       #112 0x6f351822 call    0x6f039860                               格读
+  PIN F690       #113 0x6f351827 test    eax, eax                                 
+  PIN F690       #114 0x6f351829 je      0x6f351830                               
+  PIN F690       #115 0x6f35182b mov     byte ptr [ebp + esi - 0x1c], bl          收件字节入表
+  PIN F690       #116 0x6f35182f inc     esi                                      
+  PIN F690       #117 0x6f351830 inc     ebx                                      
+  PIN F690       #118 0x6f351831 cmp     ebx, 0xc                                 12 槽界
+  PIN F690       #119 0x6f351834 jb      0x6f351803                               
+  PIN F690       #120 0x6f351836 test    esi, esi                                 
+  PIN F690       #121 0x6f351838 je      0x6f35184d                               
+  PIN F690       #122 0x6f35183a push    0                                        
+  PIN F690       #123 0x6f35183c lea     eax, [ebp - 0x1f8]                       
+  PIN F690       #124 0x6f351842 mov     edx, esi                                 
+  PIN F690       #125 0x6f351844 push    eax                                      
+  PIN F690       #126 0x6f351845 lea     ecx, [ebp - 0x1c]                        
+  PIN F690       #127 0x6f351848 call    0x6f349840                               按槽字节表发送
+  PIN F690       #128 0x6f35184d mov     ebx, dword ptr [ebp - 0x1fc]             this 复位
+  PIN F690       #129 0x6f351853 xor     ecx, ecx                                 
+  PIN F690       #130 0x6f351855 call    0x6f30db40                               本机槽字节
+  PIN F690       #131 0x6f35185a mov     edi, dword ptr [ebp - 0x204]             
+  PIN F690       #132 0x6f351860 push    ecx                                      
+  PIN F690       #133 0x6f351861 mov     dword ptr [esp], 0x41200000              10.0f
+  PIN F690       #134 0x6f351868 mov     ecx, ebx                                 
+  PIN F690       #135 0x6f35186a movzx   esi, al                                  
+  PIN F690       #136 0x6f35186d lea     eax, [ebp - 0x1e0]                       
+  PIN F690       #137 0x6f351873 push    edi                                      
+  PIN F690       #138 0x6f351874 push    eax                                      
+  PIN F690       #139 0x6f351875 push    esi                                      
+  PIN F690       #140 0x6f351876 call    0x6f355cf0                               本机回显〔语义名待钉·用法推断〕
+  PIN F690       #141 0x6f35187b mov     ecx, dword ptr [ebx + 0x23c]             [CGameUI+0x23c]＝CChatMode（e0083 join）→[+0xc] 非空门
+  PIN F690       #142 0x6f351881 test    ecx, ecx                                 
+  PIN F690       #143 0x6f351883 je      0x6f35189a                               
+  PIN F690       #144 0x6f351885 mov     ecx, dword ptr [ecx + 0xc]               
+  PIN F690       #145 0x6f351888 test    ecx, ecx                                 
+  PIN F690       #146 0x6f35188a je      0x6f35189a                               
+  PIN F690       #147 0x6f35188c push    edi                                      
+  PIN F690       #148 0x6f35188d lea     eax, [ebp - 0x1e0]                       
+  PIN F690       #149 0x6f351893 push    eax                                      
+  PIN F690       #150 0x6f351894 push    esi                                      
+  PIN F690       #151 0x6f351895 call    0x6f38d030                               CChatMode evt0 载荷转发（e0209 ChatDialog@0 join）
+  PIN F690       #152 0x6f35189a mov     ecx, dword ptr [0x6fbe4238]              
+  PIN F690       #153 0x6f3518a0 lea     edx, [ebp - 0x1e0]                       
+  PIN F690       #154 0x6f3518a6 push    edx                                      
+  PIN F690       #155 0x6f3518a7 movzx   eax, word ptr [ecx + 0x28]               
+  PIN F690       #156 0x6f3518ab push    eax                                      
+  PIN F690       #157 0x6f3518ac call    0x6f1c3330                               
+  PIN F690       #158 0x6f3518b1 mov     ecx, eax                                 
+  PIN F690       #159 0x6f3518b3 call    0x6f241ea0                               事件 id 0x80210＝EVENT_PLAYER_CHAT(16)（E-0263 §6 join）·体 0x6f241ea0 语义名待钉
+  PIN F690       #160 0x6f3518b8 mov     dword ptr [ebp - 4], 0xffffffff          SEH:state 复位
+  PIN F690       #161 0x6f3518bf mov     dword ptr [ebp - 0x1f8], 0x6f95214c      基类 vt 重盖（TRefCnt）
+  PIN F690       #162 0x6f3518c9 mov     ecx, dword ptr [ebx + 0x3fc]             
+  PIN F690       #163 0x6f3518cf push    0                                        
+  PIN F690       #164 0x6f3518d1 call    0x6f392060                               聊天条 CChatEditBar 显隐切换 arg=0（e0328/e0333⑦ join）
+  PIN F690       #165 0x6f3518d6 mov     eax, 1                                   恒返 1
+  PIN F690       #166 0x6f3518db mov     ecx, dword ptr [ebp - 0xc]               
+  PIN F690       #167 0x6f3518de mov     dword ptr fs:[0], ecx                    SEH:卸链
+  PIN F690       #172 0x6f3518e9 mov     ecx, dword ptr [ebp - 0x10]              
+  PIN F690       #173 0x6f3518ec xor     ecx, ebp                                 
+  PIN F690       #174 0x6f3518ee call    0x6f771125                               GS:check
+  PIN F690       #177 0x6f3518f6 ret     4                                        
+  PIN F690       #178 0x6f3518f9 mov     eax, dword ptr [0x6fbe4238]              
+  PIN F690       #181 0x6f351906 movzx   edi, word ptr [eax + 0x28]               
+  PIN F690       #182 0x6f35190a push    edi                                      
+  PIN F690       #183 0x6f35190b call    0x6f1c3330                               
+  PIN F690       #185 0x6f351912 call    0x6f23de10                               GetPlayerAlliance（E-0245 join）
+  PIN F690       #187 0x6f351919 mov     dword ptr [ebp - 0x208], eax             
+  PIN F690       #191 0x6f351928 call    0x6f1c3330                               
+  PIN F690       #192 0x6f35192d mov     eax, dword ptr [eax + 0x270]             
+  PIN F690       #193 0x6f351933 test    eax, eax                                 
+  PIN F690       #194 0x6f351935 je      0x6f351955                               
+  PIN F690       #195 0x6f351937 cmp     eax, 2                                   
+  PIN F690       #196 0x6f35193a je      0x6f351955                               
+  PIN F690       #197 0x6f35193c cmp     ebx, edi                                 
+  PIN F690       #198 0x6f35193e je      0x6f351955                               
+  PIN F690       #199 0x6f351940 mov     ecx, dword ptr [ebp - 0x208]             
+  PIN F690       #200 0x6f351946 push    ebx                                      
+  PIN F690       #201 0x6f351947 call    0x6f1c4fb0                               联盟对象位测 0x6f1c4fb0〔语义名待钉〕
+  PIN F690       #202 0x6f35194c test    eax, eax                                 
+  PIN F690       #203 0x6f35194e je      0x6f351955                               
+  PIN F690       #204 0x6f351950 mov     byte ptr [ebp + esi - 0x1c], bl          
+  PIN F690       #205 0x6f351954 inc     esi                                      
+  PIN F690       #206 0x6f351955 inc     ebx                                      
+  PIN F690       #207 0x6f351956 cmp     ebx, 0xc                                 
+  PIN F690       #208 0x6f351959 jb      0x6f351921                               
+  PIN F690       #209 0x6f35195b jmp     0x6f351836                               
+  PIN F690       #210 0x6f351960 push    0                                        
+  PIN F690       #211 0x6f351962 lea     edx, [ebp - 0x1f8]                       
+  PIN F690       #212 0x6f351968 mov     cl, 0xfd                                 
+  PIN F690       #213 0x6f35196a call    0x6f349820                               追加字节 0xfd
+  PIN F690       #214 0x6f35196f jmp     0x6f351853                               
+[PASS] S3 P3 站钉 16 枚全符（idx↔地址↔助记符↔操作数）
+  PIN P3         #2   0x6f351c73 mov     eax, dword ptr [esi + 0x41c]             [CGameUI+0x41c] 帧槽
+  PIN P3         #3   0x6f351c79 cmp     byte ptr [eax + 0xac], 0xff              面板门（[帧+0xac]≠0xff）
+  PIN P3         #4   0x6f351c80 jae     0x6f351ca7                               <0xff→隐藏支；≥0xff→显示支
+  PIN P3         #7   0x6f351c8a call    dword ptr [eax + 0xd0]                   隐藏支 vt+0xd0（[+0x3f4]）
+  PIN P3         #10  0x6f351c98 call    dword ptr [eax + 0xd0]                   隐藏支 vt+0xd0（[+0x41c]）
+  PIN P3         #13  0x6f351ca4 ret     4                                        隐藏支 ret 4@0x6f351ca4
+  PIN P3         #15  0x6f351ca9 call    0x6f354fc0                               E8 站① 0x6f351ca9→0x6f354fc0（旗体·栈参 0）
+  PIN P3         #17  0x6f351cb4 mov     dword ptr [eax + 0x624], 1               [CGameUI+0x3c0]+0x624=1
+  PIN P3         #18  0x6f351cbe mov     dword ptr [eax + 0x61c], 1               [CGameUI+0x3c0]+0x61c=1
+  PIN P3         #21  0x6f351cd0 call    dword ptr [eax + 0xd4]                   显示支 vt+0xd4（[+0x3f4]）
+  PIN P3         #25  0x6f351ce8 call    dword ptr [eax + 0x68]                   vt+0x68（[+0x3ec]·[+0x90]=1）
+  PIN P3         #29  0x6f351cfd call    dword ptr [eax + 0x68]                   vt+0x68（[+0x3f0]·[+0x90]=1）
+  PIN P3         #33  0x6f351d12 call    dword ptr [eax + 0x68]                   vt+0x68（[+0x3e4]·[+0x90]=1）
+  PIN P3         #39  0x6f351d22 call    0x6f356bf0                               E8 站② 0x6f351d22→0x6f356bf0（[+0x3ac] 非空门后）
+  PIN P3         #45  0x6f351d34 call    0x6f356900                               E8 站③ 0x6f351d34→0x6f356900（[+0x3a8] 非空门后）
+  PIN P3         #48  0x6f351d3f ret     4                                        显示支 ret 4@0x6f351d3f
+[PASS] S3 A3 站钉 9 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A3         #2   0x6f353183 mov     eax, dword ptr [ebp + 8]                 
+  PIN A3         #3   0x6f353186 push    0                                        
+  PIN A3         #4   0x6f353188 push    0                                        
+  PIN A3         #5   0x6f35318a push    1                                        
+  PIN A3         #6   0x6f35318c movzx   eax, byte ptr [eax + 0x15]               
+  PIN A3         #7   0x6f353190 push    eax                                      
+  PIN A3         #8   0x6f353191 push    1                                        
+  PIN A3         #9   0x6f353193 call    0x6f354240                               
+  PIN A3         #10  0x6f353198 mov     eax, 1                                   
+[PASS] S3 A4 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A4         #8   0x6f353541 push    0                                        
+  PIN A4         #9   0x6f353543 call    0x6f354240                               
+[PASS] S3 A5 站钉 8 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A5         #4   0x6f353337 mov     edx, 1                                   
+  PIN A5         #6   0x6f35333d mov     edi, ecx                                 
+  PIN A5         #7   0x6f35333f mov     ecx, dword ptr [esi + 0x14]              
+  PIN A5         #8   0x6f353342 call    0x6f358be0                               
+  PIN A5         #9   0x6f353347 cmp     dword ptr [esi + 0x18], 0                
+  PIN A5         #10  0x6f35334b je      0x6f353361                               
+  PIN A5         #14  0x6f353353 push    0xff                                     
+  PIN A5         #17  0x6f35335c call    0x6f354240                               
+[PASS] S3 A7 站钉 20 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A7         #3   0x6f351f54 mov     esi, dword ptr [0x6fbe4238]              
+  PIN A7         #6   0x6f351f5e mov     eax, dword ptr [esi + 0x30]              
+  PIN A7         #7   0x6f351f61 test    dword ptr [eax + 0x38], 0x4000           
+  PIN A7         #8   0x6f351f68 ja      0x6f351fa3                               
+  PIN A7         #9   0x6f351f6a call    0x6f30e910                               
+  PIN A7         #12  0x6f351f73 call    0x6f30e9a0                               
+  PIN A7         #14  0x6f351f7a je      0x6f351fa3                               
+  PIN A7         #15  0x6f351f7c mov     eax, dword ptr [ebp + 8]                 
+  PIN A7         #16  0x6f351f7f xor     cl, cl                                   
+  PIN A7         #17  0x6f351f81 mov     al, byte ptr [eax + 0x18]                
+  PIN A7         #18  0x6f351f84 cmp     cl, al                                   
+  PIN A7         #19  0x6f351f86 mov     ecx, 2                                   
+  PIN A7         #20  0x6f351f8b sbb     dl, dl                                   
+  PIN A7         #21  0x6f351f8d and     dl, al                                   
+  PIN A7         #22  0x6f351f8f cmp     dl, cl                                   
+  PIN A7         #23  0x6f351f91 movzx   eax, dl                                  
+  PIN A7         #24  0x6f351f94 cmovb   ecx, eax                                 
+  PIN A7         #25  0x6f351f97 movzx   eax, cl                                  
+  PIN A7         #26  0x6f351f9a mov     ecx, dword ptr [esi + 0x30]              
+  PIN A7         #28  0x6f351f9e call    0x6f212450                               
+[PASS] S3 A8 站钉 7 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A8         #2   0x6f352007 mov     eax, dword ptr [esi + 0x30]              
+  PIN A8         #3   0x6f35200a test    dword ptr [eax + 0x38], 0x4000           
+  PIN A8         #12  0x6f352028 mov     al, byte ptr [ecx + 0x47]                
+  PIN A8         #13  0x6f35202b cmp     al, 2                                    
+  PIN A8         #14  0x6f35202d jae     0x6f35203a                               
+  PIN A8         #15  0x6f35202f inc     al                                       
+  PIN A8         #18  0x6f352035 call    0x6f212450                               
+[PASS] S3 A9 站钉 6 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A9         #3   0x6f351fba test    dword ptr [eax + 0x38], 0x4000           
+  PIN A9         #12  0x6f351fd8 mov     al, byte ptr [ecx + 0x47]                
+  PIN A9         #13  0x6f351fdb test    al, al                                   
+  PIN A9         #14  0x6f351fdd je      0x6f351fea                               
+  PIN A9         #15  0x6f351fdf dec     al                                       
+  PIN A9         #18  0x6f351fe5 call    0x6f212450                               
+[PASS] S3 A10 站钉 16 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A10        #5   0x6f3535c9 lea     edx, [ebp - 8]                           
+  PIN A10        #6   0x6f3535cc lea     ecx, [ebp - 4]                           
+  PIN A10        #7   0x6f3535cf call    0x6f30e420                               
+  PIN A10        #8   0x6f3535d4 mov     edx, dword ptr [ebp - 8]                 
+  PIN A10        #9   0x6f3535d7 mov     ecx, dword ptr [ebp - 4]                 
+  PIN A10        #10  0x6f3535da cmp     edx, 1                                   
+  PIN A10        #11  0x6f3535dd jbe     0x6f3535e5                               
+  PIN A10        #12  0x6f3535df dec     edx                                      
+  PIN A10        #13  0x6f3535e0 mov     dword ptr [ebp - 8], edx                 
+  PIN A10        #15  0x6f3535e5 cmp     ecx, 8                                   
+  PIN A10        #16  0x6f3535e8 jae     0x6f3535ee                               
+  PIN A10        #17  0x6f3535ea inc     ecx                                      
+  PIN A10        #18  0x6f3535eb mov     dword ptr [ebp - 4], ecx                 
+  PIN A10        #19  0x6f3535ee call    0x6f30f910                               
+  PIN A10        #21  0x6f3535f5 call    0x6f355620                               
+  PIN A10        #26  0x6f353601 call    0x6f3bae40                               
+[PASS] S3 A11 站钉 16 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A11        #5   0x6f353569 lea     edx, [ebp - 4]                           
+  PIN A11        #6   0x6f35356c lea     ecx, [ebp - 8]                           
+  PIN A11        #7   0x6f35356f call    0x6f30e420                               
+  PIN A11        #8   0x6f353574 mov     ecx, dword ptr [ebp - 8]                 
+  PIN A11        #9   0x6f353577 mov     edx, dword ptr [ebp - 4]                 
+  PIN A11        #10  0x6f35357a cmp     ecx, 1                                   
+  PIN A11        #11  0x6f35357d jbe     0x6f353585                               
+  PIN A11        #12  0x6f35357f dec     ecx                                      
+  PIN A11        #13  0x6f353580 mov     dword ptr [ebp - 8], ecx                 
+  PIN A11        #15  0x6f353585 cmp     edx, 2                                   
+  PIN A11        #16  0x6f353588 jae     0x6f35358e                               
+  PIN A11        #17  0x6f35358a inc     edx                                      
+  PIN A11        #18  0x6f35358b mov     dword ptr [ebp - 4], edx                 
+  PIN A11        #19  0x6f35358e call    0x6f30f910                               
+  PIN A11        #21  0x6f353595 call    0x6f355620                               
+  PIN A11        #26  0x6f3535a1 call    0x6f3bae40                               
+[PASS] S3 A12 站钉 15 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A12        #6   0x6f3531ba mov     edx, dword ptr [eax + 0x10]              
+  PIN A12        #7   0x6f3531bd mov     cl, byte ptr [eax + 0x18]                
+  PIN A12        #8   0x6f3531c0 call    0x6f30e020                               
+  PIN A12        #10  0x6f3531c7 movzx   esi, al                                  
+  PIN A12        #11  0x6f3531ca call    0x6f30df40                               
+  PIN A12        #12  0x6f3531cf movzx   eax, al                                  
+  PIN A12        #13  0x6f3531d2 cmp     esi, eax                                 
+  PIN A12        #14  0x6f3531d4 jne     0x6f3531e6                               
+  PIN A12        #18  0x6f3531dc push    esi                                      
+  PIN A12        #21  0x6f3531e1 call    0x6f354240                               
+  PIN A12        #22  0x6f3531e6 call    0x6f30e9a0                               
+  PIN A12        #26  0x6f3531f1 call    0x6f355620                               
+  PIN A12        #32  0x6f353200 call    0x6f3be5c0                               
+  PIN A12        #33  0x6f353205 push    dword ptr [esi + 0x178]                  
+  PIN A12        #35  0x6f35320d call    0x6f356f30                               
+[PASS] S3 A14 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A14        #0   0x6f351f40 push    0                                        
+  PIN A14        #1   0x6f351f42 call    0x6f34e6c0                               
+[PASS] S3 A16 站钉 9 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A16        #2   0x6f3532c3 mov     ecx, dword ptr [esi + 0x248]             
+  PIN A16        #4   0x6f3532cb je      0x6f3532dc                               
+  PIN A16        #5   0x6f3532cd call    0x6f057790                               
+  PIN A16        #6   0x6f3532d2 mov     dword ptr [esi + 0x248], 0               
+  PIN A16        #8   0x6f3532dd xor     edx, edx                                 
+  PIN A16        #9   0x6f3532df mov     dword ptr [esp], 0x40800000              
+  PIN A16        #10  0x6f3532e6 mov     ecx, 0x6f358090                          
+  PIN A16        #11  0x6f3532eb call    0x6f057d50                               
+  PIN A16        #12  0x6f3532f0 mov     dword ptr [esi + 0x248], eax             
+[PASS] S3 A17 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A17        #0   0x6f353300 mov     eax, 1                                   
+  PIN A17        #1   0x6f353305 ret     4                                        
+[PASS] S3 A18 站钉 6 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A18        #2   0x6f353283 mov     ecx, dword ptr [esi + 0x248]             
+  PIN A18        #4   0x6f35328b je      0x6f3532a5                               
+  PIN A18        #5   0x6f35328d call    0x6f057790                               
+  PIN A18        #6   0x6f353292 mov     dword ptr [esi + 0x248], 0               
+  PIN A18        #9   0x6f3532a2 ret     4                                        
+  PIN A18        #12  0x6f3532a9 call    0x6f34e720                               
+[PASS] S3 A19 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A19        #0   0x6f353320 push    1                                        
+  PIN A19        #1   0x6f353322 call    0x6f34e720                               
+[PASS] S3 A20 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A20        #0   0x6f353310 push    0                                        
+  PIN A20        #1   0x6f353312 call    0x6f34e720                               
+[PASS] S3 A21 站钉 8 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A21        #4   0x6f353046 push    dword ptr [esi + 0x210]                  
+  PIN A21        #5   0x6f35304c call    0x6f350bb0                               
+  PIN A21        #9   0x6f353058 cmp     dword ptr [eax + 0x10], 4                
+  PIN A21        #12  0x6f353060 call    0x6f34da80                               
+  PIN A21        #13  0x6f353065 mov     eax, 1                                   
+  PIN A21        #17  0x6f35306f push    1                                        
+  PIN A21        #18  0x6f353071 push    dword ptr [esi + 0x224]                  
+  PIN A21        #20  0x6f353079 call    0x6f356ac0                               
+[PASS] S3 A22 站钉 6 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A22        #17  0x6f3530bf mov     ecx, dword ptr [esi + 0x3c0]             
+  PIN A22        #19  0x6f3530c7 cmp     dword ptr [ecx + 0x62c], eax             
+  PIN A22        #20  0x6f3530cd sete    al                                       
+  PIN A22        #21  0x6f3530d0 push    eax                                      
+  PIN A22        #22  0x6f3530d1 call    0x6f3b4fe0                               
+  PIN A22        #24  0x6f3530d8 call    0x6f3573b0                               
+[PASS] S3 A23 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A23        #17  0x6f352d5f push    1                                        
+  PIN A23        #19  0x6f352d63 call    0x6f352d70                               
+[PASS] S3 A24 站钉 3 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A24        #19  0x6f353017 cmp     dword ptr [ecx + 0x630], eax             
+  PIN A24        #22  0x6f353021 call    0x6f3b4b70                               
+  PIN A24        #24  0x6f353028 call    0x6f356270                               
+[PASS] S3 A26 站钉 6 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A26        #3   0x6f352fa4 call    0x6f34f8b0                               
+  PIN A26        #6   0x6f352fad call    0x6f34f820                               
+  PIN A26        #10  0x6f352fb8 mov     dword ptr [edi + 0x90], 0                
+  PIN A26        #11  0x6f352fc2 call    dword ptr [edx + 0x64]                   
+  PIN A26        #14  0x6f352fc9 mov     dword ptr [esi + 0x90], 0                
+  PIN A26        #15  0x6f352fd3 call    dword ptr [edx + 0x64]                   
+[PASS] S3 A27 站钉 1 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A27        #18  0x6f351ef1 call    0x6f351f00                               
+[PASS] S3 A29 站钉 14 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A29        #2   0x6f353493 mov     eax, dword ptr [esi + 0x374]             
+  PIN A29        #3   0x6f353499 cmp     dword ptr [eax + 0x15c], 1               
+  PIN A29        #4   0x6f3534a0 jne     0x6f3534ce                               
+  PIN A29        #5   0x6f3534a2 mov     ecx, dword ptr [esi + 0x428]             
+  PIN A29        #7   0x6f3534aa mov     dword ptr [ecx + 0x90], 0                
+  PIN A29        #8   0x6f3534b4 call    dword ptr [eax + 0x64]                   
+  PIN A29        #9   0x6f3534b7 mov     ecx, dword ptr [esi + 0x424]             
+  PIN A29        #11  0x6f3534bf call    dword ptr [eax + 0xd0]                   
+  PIN A29        #16  0x6f3534d0 call    0x6f354fc0                               
+  PIN A29        #17  0x6f3534d5 mov     ecx, dword ptr [esi + 0x428]             
+  PIN A29        #19  0x6f3534dd mov     dword ptr [ecx + 0x90], 1                
+  PIN A29        #20  0x6f3534e7 call    dword ptr [eax + 0x68]                   
+  PIN A29        #21  0x6f3534ea mov     ecx, dword ptr [esi + 0x424]             
+  PIN A29        #23  0x6f3534f2 call    dword ptr [eax + 0xd4]                   
+[PASS] S3 A31 站钉 8 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A31        #4   0x6f351296 cmp     dword ptr [esi + 0x1ac], 0               
+  PIN A31        #5   0x6f35129d jne     0x6f3512a6                               
+  PIN A31        #6   0x6f35129f xor     eax, eax                                 
+  PIN A31        #9   0x6f3512a3 ret     4                                        
+  PIN A31        #11  0x6f3512ac call    0x6f350bb0                               
+  PIN A31        #15  0x6f3512b8 cmp     dword ptr [eax + 0x10], 4                
+  PIN A31        #18  0x6f3512c0 call    0x6f34da80                               
+  PIN A31        #19  0x6f3512c5 mov     eax, 1                                   
+[PASS] S3 A32 站钉 7 枚全符（idx↔地址↔助记符↔操作数）
+  PIN A32        #4   0x6f353456 cmp     dword ptr [esi + 0x1ac], 0               
+  PIN A32        #5   0x6f35345d jne     0x6f353466                               
+  PIN A32        #6   0x6f35345f xor     eax, eax                                 
+  PIN A32        #9   0x6f353463 ret     4                                        
+  PIN A32        #11  0x6f35346c call    0x6f350bb0                               
+  PIN A32        #18  0x6f353480 call    0x6f34da80                               
+  PIN A32        #19  0x6f353485 mov     eax, 1                                   
+[PASS] S3 K_399630 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_399630   #0   0x6f399630 mov     ecx, dword ptr [ecx + 0x1e0]             [+0x3fc]+0x1e0
+  PIN K_399630   #1   0x6f399636 jmp     0x6f0aedf0                               thunk→取文本
+[PASS] S3 K_0aedf0 站钉 1 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_0aedf0   #0   0x6f0aedf0 mov     eax, dword ptr [ecx + 0x1e4]             [帧+0x1e4]=文本指针
+[PASS] S3 K_399430 站钉 1 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_399430   #0   0x6f399430 mov     eax, dword ptr [ecx + 0x1e8]             [+0x3fc]+0x1e8=收件选择
+[PASS] S3 K_349820 站钉 7 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_349820   #2   0x6f349823 push    ecx                                      局部字节槽
+  PIN K_349820   #3   0x6f349824 push    dword ptr [ebp + 8]                      
+  PIN K_349820   #4   0x6f349827 mov     byte ptr [ebp - 4], cl                   
+  PIN K_349820   #5   0x6f34982a lea     ecx, [ebp - 4]                           
+  PIN K_349820   #6   0x6f34982d push    edx                                      
+  PIN K_349820   #7   0x6f34982e mov     edx, 1                                   
+  PIN K_349820   #8   0x6f349833 call    0x6f349840                               转调
+[PASS] S3 K_1c4fb0 站钉 5 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_1c4fb0   #2   0x6f1c4fb3 add     ecx, 0x38                                
+  PIN K_1c4fb0   #3   0x6f1c4fb6 call    0x6f039860                               
+  PIN K_1c4fb0   #5   0x6f1c4fbe mov     edx, 1                                   
+  PIN K_1c4fb0   #6   0x6f1c4fc3 shl     edx, cl                                  
+  PIN K_1c4fb0   #7   0x6f1c4fc5 and     eax, edx                                 
+[PASS] S3 K_350af0 站钉 8 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_350af0   #0   0x6f350af0 mov     ecx, dword ptr [0x6fbe4238]              
+  PIN K_350af0   #4   0x6f350afb movzx   eax, word ptr [ecx + 0x28]               
+  PIN K_350af0   #6   0x6f350b00 call    0x6f1c3330                               
+  PIN K_350af0   #10  0x6f350b0b lea     ecx, [esi + 0xf0]                        
+  PIN K_350af0   #11  0x6f350b11 call    0x6f039860                               
+  PIN K_350af0   #15  0x6f350b1c call    0x6f249330                               
+  PIN K_350af0   #17  0x6f350b23 jne     0x6f350b2c                               
+  PIN K_350af0   #18  0x6f350b25 mov     eax, 1                                   
+[PASS] S3 K_179c60 站钉 1 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_179c60   #0   0x6f179c60 jmp     0x6f179230                               E9 thunk
+[PASS] S3 K_34dfa0 站钉 7 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_34dfa0   #8   0x6f34dfb7 call    0x6f30e2d0                               
+  PIN K_34dfa0   #9   0x6f34dfbc cmp     eax, 0x424e4554                          
+  PIN K_34dfa0   #15  0x6f34dfcc push    0x100                                    
+  PIN K_34dfa0   #19  0x6f34dfd9 call    0x6f120634                               
+  PIN K_34dfa0   #20  0x6f34dfde push    0                                        
+  PIN K_34dfa0   #21  0x6f34dfe0 call    0x6f30d990                               
+  PIN K_34dfa0   #24  0x6f34dfed call    0x6f790560                               
+[PASS] S3 K_30d990 站钉 4 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_30d990   #0   0x6f30d990 mov     ecx, 0xd                                 
+  PIN K_30d990   #3   0x6f30d99d mov     eax, dword ptr [eax + 8]                 
+  PIN K_30d990   #6   0x6f30d9a4 cmp     dword ptr [eax + 0x2288], 0x424e4554     
+  PIN K_30d990   #8   0x6f30d9b0 mov     eax, dword ptr [eax + 0x228c]            
+[PASS] S3 K_350c20 站钉 3 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_350c20   #3   0x6f350c26 cmp     eax, 0xc                                 
+  PIN K_350c20   #5   0x6f350c2b test    byte ptr [ecx + eax*4 + 0x1e0], 1        
+  PIN K_350c20   #7   0x6f350c35 mov     eax, 1                                   
+[PASS] S3 K_350ac0 站钉 4 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_350ac0   #0   0x6f350ac0 mov     ecx, dword ptr [0x6fbe4238]              
+  PIN K_350ac0   #5   0x6f350acf call    0x6f1c3330                               
+  PIN K_350ac0   #8   0x6f350ad8 lea     ecx, [eax + 0xf0]                        
+  PIN K_350ac0   #9   0x6f350ade jmp     0x6f039860                               
+[PASS] S3 K_302060 站钉 9 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_302060   #2   0x6f302063 mov     dl, byte ptr [ebp + 8]                   
+  PIN K_302060   #5   0x6f30206e mov     dword ptr [ecx + 4], 0                   
+  PIN K_302060   #6   0x6f302075 or      eax, 0xb0000                             
+  PIN K_302060   #8   0x6f302081 mov     dword ptr [ecx + 8], eax                 
+  PIN K_302060   #10  0x6f302086 mov     dword ptr [ecx + 0x10], 2                
+  PIN K_302060   #11  0x6f30208d mov     byte ptr [ecx + 0x14], dl                
+  PIN K_302060   #13  0x6f302094 mov     dword ptr [ecx], 0x6f986fa4              
+  PIN K_302060   #15  0x6f30209e mov     dword ptr [ecx + 0x98], 0                
+  PIN K_302060   #17  0x6f3020a9 ret     4                                        
+[PASS] S3 K_30db40 站钉 4 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_30db40   #2   0x6f30db43 mov     ecx, 0xd                                 
+  PIN K_30db40   #3   0x6f30db48 call    0x6f04efb0                               
+  PIN K_30db40   #8   0x6f30db57 imul    eax, esi, 0x304                          
+  PIN K_30db40   #10  0x6f30db5e mov     al, byte ptr [eax + edx + 0x2dc]         
+[PASS] S3 K_355cf0 站钉 20 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_355cf0   #7   0x6f355d04 mov     ebx, dword ptr [ebp + 0xc]               
+  PIN K_355cf0   #11  0x6f355d0b mov     edi, dword ptr [ebp + 8]                 
+  PIN K_355cf0   #12  0x6f355d0e cmp     dword ptr [esi + 0x1ac], 0               
+  PIN K_355cf0   #14  0x6f355d1b cmp     dword ptr [esi + 0x3ec], 0               
+  PIN K_355cf0   #16  0x6f355d28 mov     eax, dword ptr [ebp + 0x10]              
+  PIN K_355cf0   #23  0x6f355d36 mov     ecx, 0x6f98d778                          
+  PIN K_355cf0   #25  0x6f355d3d call    0x6f350b30                               
+  PIN K_355cf0   #30  0x6f355d51 mov     ecx, 0x6f98d744                          
+  PIN K_355cf0   #32  0x6f355d58 mov     ecx, 0x6f98d75c                          
+  PIN K_355cf0   #34  0x6f355d5f mov     ecx, 0x6f98d72c                          
+  PIN K_355cf0   #36  0x6f355d66 mov     ecx, 0x6f98d718                          
+  PIN K_355cf0   #42  0x6f355d83 call    0x6f34f6d0                               
+  PIN K_355cf0   #46  0x6f355d90 call    0x6f34f730                               
+  PIN K_355cf0   #59  0x6f355dbb push    0x6f98d790                               
+  PIN K_355cf0   #63  0x6f355dcc call    0x6f1205d4                               
+  PIN K_355cf0   #64  0x6f355dd1 mov     ecx, dword ptr [esi + 0x3ec]             
+  PIN K_355cf0   #66  0x6f355ddd movss   xmm0, dword ptr [ebp + 0x14]             
+  PIN K_355cf0   #72  0x6f355df4 movss   dword ptr [esp], xmm0                    
+  PIN K_355cf0   #76  0x6f355e01 call    dword ptr [eax + 0x6c]                   
+  PIN K_355cf0   #85  0x6f355e14 ret     0x10                                     
+[PASS] S3 K_241ea0 站钉 7 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_241ea0   #14  0x6f241ec8 push    0x80210                                  
+  PIN K_241ea0   #15  0x6f241ecd call    0x6f0566d0                               
+  PIN K_241ea0   #19  0x6f241ed9 call    0x6f237d20                               
+  PIN K_241ea0   #23  0x6f241ee9 call    0x6f24d050                               
+  PIN K_241ea0   #26  0x6f241ef4 call    0x6f051310                               
+  PIN K_241ea0   #31  0x6f241f01 call    dword ptr [eax + 0x10]                   
+  PIN K_241ea0   #34  0x6f241f0e call    0x6f050a40                               
+[PASS] S3 K_354700 站钉 46 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_354700   #10  0x6f35471a cmp     byte ptr [ebx], 0x2f                     
+  PIN K_354700   #13  0x6f354720 xor     eax, eax                                 
+  PIN K_354700   #23  0x6f354736 lea     eax, [ebx + 1]                           
+  PIN K_354700   #25  0x6f354740 push    dword ptr [esi*8 + 0x6f98b484]           
+  PIN K_354700   #26  0x6f354747 push    dword ptr [esi*8 + 0x6f98b480]           
+  PIN K_354700   #28  0x6f35474f call    0x6f12070c                               
+  PIN K_354700   #29  0x6f354754 test    eax, eax                                 
+  PIN K_354700   #30  0x6f354756 je      0x6f354776                               
+  PIN K_354700   #33  0x6f35475c cmp     esi, 8                                   
+  PIN K_354700   #37  0x6f354763 xor     eax, eax                                 
+  PIN K_354700   #45  0x6f354776 cmp     esi, 7                                   
+  PIN K_354700   #46  0x6f354779 ja      0x6f354761                               
+  PIN K_354700   #47  0x6f35477b jmp     dword ptr [esi*4 + 0x6f3549a4]           
+  PIN K_354700   #48  0x6f354782 mov     eax, dword ptr [0x6fbe4238]              
+  PIN K_354700   #55  0x6f354795 call    0x6f0516f0                               
+  PIN K_354700   #58  0x6f35479e mov     eax, 0x6f98d968                          
+  PIN K_354700   #62  0x6f3547ad call    0x6f3582a0                               
+  PIN K_354700   #65  0x6f3547b4 mov     eax, 1                                   
+  PIN K_354700   #74  0x6f3547cd add     ecx, dword ptr [esi*8 + 0x6f98b484]      
+  PIN K_354700   #75  0x6f3547d4 call    0x6f358350                               
+  PIN K_354700   #77  0x6f3547db cmp     esi, 0xc                                 
+  PIN K_354700   #81  0x6f3547e7 call    0x6f350c20                               
+  PIN K_354700   #84  0x6f3547f4 or      dword ptr [edi + esi*4 + 0x1e0], 1       
+  PIN K_354700   #87  0x6f354807 mov     ecx, 0x6f98d97c                          
+  PIN K_354700   #110 0x6f354868 add     ecx, dword ptr [esi*8 + 0x6f98b484]      
+  PIN K_354700   #111 0x6f35486f call    0x6f358350                               
+  PIN K_354700   #117 0x6f35487e call    0x6f350c20                               
+  PIN K_354700   #120 0x6f354887 and     dword ptr [edi + esi*4 + 0x1e0], 0xfffffffe 
+  PIN K_354700   #123 0x6f35489a mov     ecx, 0x6f98d994                          
+  PIN K_354700   #146 0x6f3548f6 call    dword ptr [eax + 0x6c]                   
+  PIN K_354700   #147 0x6f3548f9 call    0x6f30e2d0                               
+  PIN K_354700   #149 0x6f354900 cmp     eax, 0x424e4554                          
+  PIN K_354700   #151 0x6f354906 setne   cl                                       
+  PIN K_354700   #161 0x6f35491d call    0x6f35e090                               
+  PIN K_354700   #164 0x6f354924 mov     eax, 1                                   
+  PIN K_354700   #172 0x6f35493a mov     edx, dword ptr [edi + 0x3ec]             
+  PIN K_354700   #173 0x6f354940 mov     ecx, 0x6f98d9ac                          
+  PIN K_354700   #174 0x6f354945 push    0                                        
+  PIN K_354700   #175 0x6f354947 mov     dword ptr [edi + 0x1dc], 1               
+  PIN K_354700   #176 0x6f354951 call    0x6f3582a0                               
+  PIN K_354700   #179 0x6f354958 mov     eax, 1                                   
+  PIN K_354700   #188 0x6f354974 mov     ecx, 0x6f98d9d0                          
+  PIN K_354700   #190 0x6f35497b mov     dword ptr [edi + 0x1dc], 0               
+  PIN K_354700   #191 0x6f354985 call    0x6f3582a0                               
+  PIN K_354700   #193 0x6f35498d mov     eax, 1                                   
+  PIN K_354700   #201 0x6f35499f ret     4                                        
+[PASS] S3 K_18cb00 站钉 5 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_18cb00   #21  0x6f18cb30 push    0x6fb81ca0                               '.?AUMSGBUFFER@@'
+  PIN K_18cb00   #23  0x6f18cb37 call    0x6f120628                               
+  PIN K_18cb00   #61  0x6f18cbb5 mov     dword ptr [0x6fb689dc], edi              
+  PIN K_18cb00   #90  0x6f18cc0b movzx   ecx, byte ptr [edx*8 + 0x6fb68994]       
+  PIN K_18cb00   #108 0x6f18cc50 call    0x6f0a7a80                               
+[PASS] S3 K_350b30 站钉 3 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_350b30   #0   0x6f350b30 mov     ecx, dword ptr [0x6fbe4238]              
+  PIN K_350b30   #5   0x6f350b3f call    0x6f1c3330                               
+  PIN K_350b30   #9   0x6f350b4a jmp     0x6f249330                               
+[PASS] S3 K_0566d0 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_0566d0   #2   0x6f0566d3 mov     ecx, dword ptr [ecx + 8]                 
+  PIN K_0566d0   #7   0x6f0566df call    0x6f056710                               
+[PASS] S3 K_314e10 站钉 4 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_314e10   #4   0x6f314e16 push    dword ptr [esi + 0x98]                   
+  PIN K_314e10   #5   0x6f314e1c call    0x6f04e1d0                               
+  PIN K_314e10   #6   0x6f314e21 lea     eax, [esi + 0x18]                        
+  PIN K_314e10   #9   0x6f314e27 call    0x6f04ea50                               
+[PASS] S3 K_3582a0 站钉 4 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_3582a0   #32  0x6f3582f8 push    0x6f98c950                               
+  PIN K_3582a0   #36  0x6f358309 call    0x6f1205d4                               
+  PIN K_3582a0   #42  0x6f358320 mov     dword ptr [esp], 0x41200000              
+  PIN K_3582a0   #48  0x6f358337 call    dword ptr [eax + 0x6c]                   
+[PASS] S3 K_34f730 站钉 3 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_34f730   #7   0x6f34f740 call    0x6f1c3330                               
+  PIN K_34f730   #12  0x6f34f74c call    0x6f24a890                               
+  PIN K_34f730   #15  0x6f34f753 mov     eax, 0x6f950d90                          
+[PASS] S3 K_355620 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_355620   #0   0x6f355620 mov     eax, dword ptr [ecx + 0x3c8]             
+  PIN K_355620   #3   0x6f35562a mov     eax, dword ptr [eax + 0x15c]             
+[PASS] S3 K_350bb0 站钉 3 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_350bb0   #2   0x6f350bb3 mov     ecx, dword ptr [ecx + 0x1b4]             
+  PIN K_350bb0   #4   0x6f350bbb cmp     ecx, dword ptr [ebp + 8]                 
+  PIN K_350bb0   #5   0x6f350bbe sete    al                                       
+[PASS] S3 K_34da80 站钉 3 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_34da80   #2   0x6f34da83 push    dword ptr [esi + 0x210]                  
+  PIN K_34da80   #3   0x6f34da89 call    0x6f350bb0                               
+  PIN K_34da80   #8   0x6f34da95 jmp     0x6f356e50                               
+[PASS] S3 K_354fc0 站钉 2 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_354fc0   #3   0x6f354fc6 or      dword ptr [ecx + 0x284], eax             
+  PIN K_354fc0   #4   0x6f354fcc mov     dword ptr [ecx + 0x26c], 1               
+[PASS] S3 K_34e6c0 站钉 9 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_34e6c0   #6   0x6f34e6cc call    0x6f350a70                               
+  PIN K_34e6c0   #9   0x6f34e6d5 push    dword ptr [esi + 0x230]                  
+  PIN K_34e6c0   #11  0x6f34e6dd call    0x6f350bb0                               
+  PIN K_34e6c0   #14  0x6f34e6e6 push    1                                        
+  PIN K_34e6c0   #15  0x6f34e6e8 push    dword ptr [esi + 0x230]                  
+  PIN K_34e6c0   #17  0x6f34e6f0 call    0x6f356ac0                               
+  PIN K_34e6c0   #21  0x6f34e6fa push    dword ptr [esi + 0x230]                  
+  PIN K_34e6c0   #22  0x6f34e700 call    0x6f350bb0                               
+  PIN K_34e6c0   #26  0x6f34e70b call    0x6f356e50                               
+[PASS] S3 K_34e720 站钉 4 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_34e720   #9   0x6f34e735 push    dword ptr [esi + 0x234]                  
+  PIN K_34e720   #17  0x6f34e750 call    0x6f356ac0                               
+  PIN K_34e720   #21  0x6f34e75a push    dword ptr [esi + 0x234]                  
+  PIN K_34e720   #26  0x6f34e76b call    0x6f356e50                               
+[PASS] S3 K_358be0 站钉 3 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_358be0   #6   0x6f358bea call    0x6f34f3a0                               
+  PIN K_358be0   #9   0x6f358bf3 mov     ecx, dword ptr [eax + 0x228]             
+  PIN K_358be0   #14  0x6f358bff call    0x6f3926b0                               
+[PASS] S3 K_356e50 站钉 4 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_356e50   #4   0x6f356e56 call    0x6f34f760                               
+  PIN K_356e50   #7   0x6f356e5e call    0x6f356ac0                               
+  PIN K_356e50   #8   0x6f356e63 mov     esi, dword ptr [edi + 0x1bc]             
+  PIN K_356e50   #14  0x6f356e72 add     edi, 0x1b8                               
+[PASS] S3 K_350a70 站钉 1 枚全符（idx↔地址↔助记符↔操作数）
+  PIN K_350a70   #4   0x6f350a77 call    0x6f099980                               
+[PASS] S3 ALT_18cdd0 站钉 4 枚全符（idx↔地址↔助记符↔操作数）
+  PIN ALT_18cdd0 #0   0x6f18cdd0 mov     dword ptr [0x6fb689cc], ecx              第二入口薄壳（非标序言）
+  PIN ALT_18cdd0 #1   0x6f18cdd6 test    ecx, ecx                                 
+  PIN ALT_18cdd0 #2   0x6f18cdd8 je      0x6f18cce0                               跨体回跳 K_18cb00 内站 0x6f18cce0
+  PIN ALT_18cdd0 #3   0x6f18cdde ret                                              裸 ret@0x6f18cdde
+[PASS] S3 GET_18cde0 站钉 1 枚全符（idx↔地址↔助记符↔操作数）
+  PIN GET_18cde0 #0   0x6f18cde0 mov     eax, dword ptr [0x6fb689cc]              同全局取值器
+[PASS] S3 站钉地址全集 ⊆ 体指令起点集（零站址串位）
+
+== S4 串锚（.rdata C 串机读） ==
+[PASS] S4 0x6f98d948='Unknown chat recipient %u'
+[PASS] S4 0x6f98d968='Unknown map name!'
+[PASS] S4 0x6f98d97c='SQUELCH_PLAYER_NOTIFY'
+[PASS] S4 0x6f98d994='UNSQUELCH_PLAYER_NOTIFY'
+[PASS] S4 0x6f98d9ac='Showing incoming minimap signals'
+[PASS] S4 0x6f98d9d0='Hiding incoming minimap signals'
+[PASS] S4 0x6f98d718='CHAT_RECIPIENT_ALL'
+[PASS] S4 0x6f98d72c='CHAT_RECIPIENT_ALLIES'
+[PASS] S4 0x6f98d744='CHAT_RECIPIENT_REFEREES'
+[PASS] S4 0x6f98d75c='CHAT_RECIPIENT_OBSERVERS'
+[PASS] S4 0x6f98d778='CHAT_RECIPIENT_PRIVATE'
+[PASS] S4 0x6f98d790='%s |c%2.2x%2.2x%2.2x%2.2x%s: |r%s'
+[PASS] S4 0x6f98c950='|c%2.2x%2.2x%2.2x%2.2x%s|r'
+[PASS] S4 0x6f950d90=''
+[PASS] S4 0x6f9643f4='='
+[PASS] S4 0x6f9643f8=' ,;()"\t'
+[PASS] S4 0x6f98b810='mapname'
+[PASS] S4 0x6f98b818='squelch'
+[PASS] S4 0x6f98b820='unsquelch'
+[PASS] S4 0x6f98b82c='ignore'
+[PASS] S4 0x6f98b834='unignore'
+[PASS] S4 0x6f98b840='fps'
+[PASS] S4 0x6f98b844='showminimapsignals'
+[PASS] S4 0x6f98b858='hideminimapsignals'
+
+== S5 导入 thunk 名（体内 call 靶 FF 25 形·导入表机读） ==
+[PASS] S5 thunk 0x6f1205d4＝Storm.dll!#578
+[PASS] S5 thunk 0x6f120628＝Storm.dll!#401
+[PASS] S5 thunk 0x6f120634＝Storm.dll!#501
+[PASS] S5 thunk 0x6f120682＝Storm.dll!#509
+[PASS] S5 thunk 0x6f12068e＝Storm.dll!#504
+[PASS] S5 thunk 0x6f1206e2＝Storm.dll!#506
+[PASS] S5 thunk 0x6f12070c＝Storm.dll!#508
+
+== S6 FUN_6f354700 斜杠命令名表 0x6f98b480〔8×{名串,长度上限}〕＋跳表 0x6f3549a4 ==
+[PASS] S6 表项 0x6f98b480＝{0x6f98b810 'mapname', 上限 0x7fffffff}
+[PASS] S6 表项 0x6f98b488＝{0x6f98b818 'squelch', 上限 0x7}
+[PASS] S6 表项 0x6f98b490＝{0x6f98b820 'unsquelch', 上限 0x9}
+[PASS] S6 表项 0x6f98b498＝{0x6f98b82c 'ignore', 上限 0x6}
+[PASS] S6 表项 0x6f98b4a0＝{0x6f98b834 'unignore', 上限 0x8}
+[PASS] S6 表项 0x6f98b4a8＝{0x6f98b840 'fps', 上限 0x3}
+[PASS] S6 表项 0x6f98b4b0＝{0x6f98b844 'showminimapsignals', 上限 0x12}
+[PASS] S6 表项 0x6f98b4b8＝{0x6f98b858 'hideminimapsignals', 上限 0x12}
+[PASS] S6 体尾 ret 4@0x6f35499f..0x6f3549a2（extent [0x6f354700,0x6f3549a2)·2A2B/202 条＝首 ret 0x6f354730 非真尾·真尾＝第 7 ret·后随 2B 热补丁垫）
+[PASS] S6 真尾后 2B 热补丁垫 mov edi,edi [0x6f3549a2,0x6f3549a4)（非 CC 垫）＝跳表紧邻
+[PASS] S6 跳表 8 项＝0x6f354782,0x6f3547ca,0x6f354865,0x6f3547ca,0x6f354865,0x6f35491d,0x6f35493a,0x6f35496e
+[PASS] S6 跳表后 12cc 垫→0x6f3549d0 次体序言 55（真尾判据·表非指令）
+
+== S7 暂停/恢复分发体 FUN_6f354240 四臂调用实参（cmd_observer.rs「调用方实参未证·沿留 1」四臂面闭合） ==
+[PASS] S7 A3 站 0x6f353193 前五 push（程序序）＝['0', '0', '1', 'eax', '1'] ⇒ 栈参 param_1..5 (pause=1, sender=[evt+0x15] 槽字节, apply_ui=1, 0, write_0260=0)
+[PASS] S7 A4 站 0x6f353543 前五 push（程序序）＝['0', '0', '1', 'eax', '0'] ⇒ 栈参 param_1..5 (pause=1, sender=[evt+0x15] 槽字节, apply_ui=0, 0, write_0260=0)
+[PASS] S7 A5 站 0x6f35335c 前五 push（程序序）＝['0', '0', '1', '0xff', '0'] ⇒ 栈参 param_1..5 (pause=0, sender=0xff 本机 UI, apply_ui=1, 0, write_0260=0)
+[PASS] S7 A12 站 0x6f3531e1 前五 push（程序序）＝['0', '0', '1', 'esi', '0'] ⇒ 栈参 param_1..5 (pause=0, sender=esi 转换槽, apply_ui=1, 0, write_0260=0)
+
+== S8 速度族三臂（id7 档设定 clamp／id8 档+1／id9 档−1）位级 ==
+[PASS] S8 id7 min 块 10 条机读（a7[15:25]）
+[PASS] S8 id7 位级 oracle：256 值全等于 min(b,2)
+[PASS] S8 MAP_LOCK_SPEED 门 test [session+0x38],0x4000＋ja 三站 {0x6f351f61/0x6f351fba/0x6f35200a}（E-0328 join）
+[PASS] S8 档缓存读站 [session+0x47] 双 {id9@0x6f351fd8/id8@0x6f352028}（E-0231 §10 join）
+[PASS] S8 id8＝t<2 则 t+1／id9＝t≠0 则 t−1（上界 2·下界 0）
+[PASS] S8 三臂共 callee＝0x6f212450 档核＋0x6f30e910 对局活＋0x6f30e9a0 在局门（各恰 1）
+[PASS] S8 A10 加/减速支 callee 集＝{读取体/setter/通知门/通知体}（E-0231 join）
+[PASS] S8 A11 加/减速支 callee 集＝{读取体/setter/通知门/通知体}（E-0231 join）
+
+== S9 模式键模板臂 {21,22,23,24,27,31,32} 公共谓词＋施加段 9 条归一恒等（je/jne 同靶 L 归一·call 靶绝对值保持） ==
+[PASS] S9 七体公共段 9 条归一恒等＝push [esi+0x210]→0x6f350bb0→空门 je L→[evt+0x10]==4 门 jne L→0x6f34da80(esi)（两门同靶 L）
+  COMMON9 push dword ptr [esi + 0x210] ; call 0x6f350bb0 ; test eax, eax ; je @L ; mov eax, dword ptr [ebp + 8] ; cmp dword ptr [eax + 0x10], 4 ; jne @L ; mov ecx, esi ; call 0x6f34da80
+[PASS] S9 A21 条件体后随返 1 定式 10B@0x6f353065（直落返 1）·L=0x6f35306f＝其后臂专属续体
+[PASS] S9 A22 条件体后随返 1 定式 10B@0x6f3530b5（直落返 1）·L=0x6f3530bf＝其后臂专属续体
+[PASS] S9 A23 条件体后随返 1 定式 10B@0x6f352d55（直落返 1）·L=0x6f352d5f＝其后臂专属续体
+[PASS] S9 A24 条件体后随返 1 定式 10B@0x6f353005（直落返 1）·L=0x6f35300f＝其后臂专属续体
+[PASS] S9 A27 条件体后随返 1 定式 10B@0x6f351ee5（直落返 1）·L=0x6f351eef＝其后臂专属续体
+[PASS] S9 A31 L=0x6f3512c5＝返 1 定式 10B 本址＝函数尾（条件不成立亦返 1）
+[PASS] S9 A32 L=0x6f353485＝返 1 定式 10B 本址＝函数尾（条件不成立亦返 1）
+[PASS] S9 七体全部直接跳转目标落本体内（单臂进入·零外跳）
+[PASS] S9 A21 三锚各恰 1＝[evt+0x10]==4 门＋0x6f350bb0＋0x6f34da80
+[PASS] S9 A22 三锚各恰 1＝[evt+0x10]==4 门＋0x6f350bb0＋0x6f34da80
+[PASS] S9 A23 三锚各恰 1＝[evt+0x10]==4 门＋0x6f350bb0＋0x6f34da80
+[PASS] S9 A24 三锚各恰 1＝[evt+0x10]==4 门＋0x6f350bb0＋0x6f34da80
+[PASS] S9 A27 三锚各恰 1＝[evt+0x10]==4 门＋0x6f350bb0＋0x6f34da80
+[PASS] S9 A31 三锚各恰 1＝[evt+0x10]==4 门＋0x6f350bb0＋0x6f34da80
+[PASS] S9 A32 三锚各恰 1＝[evt+0x10]==4 门＋0x6f350bb0＋0x6f34da80
+[PASS] S9 A31 前置门 [CGameUI+0x1ac]==0→返 0（ResumeB 读域·转发门块同域）
+[PASS] S9 A32 前置门 [CGameUI+0x1ac]==0→返 0（ResumeB 读域·转发门块同域）
+
+== S10 定时器句柄族 {id16 全配对重布防/id18 释放半边}＋[CGameUI+0x248] 槽 ==
+[PASS] S10 [+0x248] 读 2/清 2/写柄 1 站全表（地址序＝id18 读/清在前·id16 读/清/写在后）
+[PASS] S10 id16 重布防＝0x6f057d50(ecx=island3 0x6f358090, edx=0, {4.0f})→[+0x248]（E-0340 island3 join）
+[PASS] S10 id18 双出口：柄在→杀柄清槽 ret 4@0x6f3532a2／柄空→0x6f34e720(this,0) ret 4@0x6f3532b4
+[PASS] S10 0x6f34e6c0/0x6f34e720 等长 30 条（孪生对前提）
+[PASS] S10 孪生对 30 条归一恒等·仅槽偏移 0x230↔0x234（跳转按位移归一·call 靶恒等）
+[PASS] S10 原字节差 8 站全为同助记符站（槽偏移 imm 字节差）
+  TWIN rawdiff idx=[6, 9, 11, 15, 17, 21, 22, 26] sites=['0x6f34e6cc', '0x6f34e6d5', '0x6f34e6dd', '0x6f34e6e8', '0x6f34e6f0', '0x6f34e6fa', '0x6f34e700', '0x6f34e70b']
+
+== S11 三方互证＝Game.dll 机读 ↔ 批 w 探针源 B_NN ↔ R493 登记表 hosts.rs ARMS ==
+[PASS] S11 登记表 33 项＋批 w B_NN 30 列表解析
+[PASS] S11 id1 机读≡B_01≡hosts.rs（67 条·sha·尾垫 7）
+[PASS] S11 id2 机读≡B_02≡hosts.rs（61 条·sha·尾垫 0）
+[PASS] S11 id3 机读≡B_03≡hosts.rs（13 条·sha·尾垫 15）
+[PASS] S11 id3 ≡ 本探针 BODIES 首批
+[PASS] S11 id4 机读≡B_04≡hosts.rs（13 条·sha·尾垫 15）
+[PASS] S11 id4 ≡ 本探针 BODIES 首批
+[PASS] S11 id5 机读≡B_05≡hosts.rs（23 条·sha·尾垫 4）
+[PASS] S11 id5 ≡ 本探针 BODIES 首批
+[PASS] S11 id6 机读≡B_06≡hosts.rs（66 条·sha·尾垫 0）
+[PASS] S11 id7 机读≡B_07≡hosts.rs（33 条·sha·尾垫 3）
+[PASS] S11 id7 ≡ 本探针 BODIES 首批
+[PASS] S11 id8 机读≡B_08≡hosts.rs（22 条·sha·尾垫 13）
+[PASS] S11 id8 ≡ 本探针 BODIES 首批
+[PASS] S11 id9 机读≡B_09≡hosts.rs（22 条·sha·尾垫 13）
+[PASS] S11 id9 ≡ 本探针 BODIES 首批
+[PASS] S11 id10 机读≡B_10≡hosts.rs（31 条·sha·尾垫 15）
+[PASS] S11 id10 ≡ 本探针 BODIES 首批
+[PASS] S11 id11 机读≡B_11≡hosts.rs（31 条·sha·尾垫 15）
+[PASS] S11 id11 ≡ 本探针 BODIES 首批
+[PASS] S11 id12 机读≡B_12≡hosts.rs（41 条·sha·尾垫 3）
+[PASS] S11 id12 ≡ 本探针 BODIES 首批
+[PASS] S11 id13 机读≡B_13≡hosts.rs（55 条·sha·尾垫 10）
+[PASS] S11 id14 机读≡B_14≡hosts.rs（4 条·sha·尾垫 1）
+[PASS] S11 id14 ≡ 本探针 BODIES 首批
+[PASS] S11 id15 机读≡B_15≡hosts.rs（33 条·sha·尾垫 11）
+[PASS] S11 id16 机读≡B_16≡hosts.rs（16 条·sha·尾垫 1）
+[PASS] S11 id16 ≡ 本探针 BODIES 首批
+[PASS] S11 id17 机读≡B_17≡hosts.rs（2 条·sha·尾垫 8）
+[PASS] S11 id17 ≡ 本探针 BODIES 首批
+[PASS] S11 id18 机读≡B_18≡hosts.rs（16 条·sha·尾垫 9）
+[PASS] S11 id18 ≡ 本探针 BODIES 首批
+[PASS] S11 id19 机读≡B_19≡hosts.rs（4 条·sha·尾垫 1）
+[PASS] S11 id19 ≡ 本探针 BODIES 首批
+[PASS] S11 id20 机读≡B_20≡hosts.rs（4 条·sha·尾垫 1）
+[PASS] S11 id20 ≡ 本探针 BODIES 首批
+[PASS] S11 id21 机读≡B_21≡hosts.rs（25 条·sha·尾垫 8）
+[PASS] S11 id21 ≡ 本探针 BODIES 首批
+[PASS] S11 id22 机读≡B_22≡hosts.rs（29 条·sha·尾垫 9）
+[PASS] S11 id22 ≡ 本探针 BODIES 首批
+[PASS] S11 id23 机读≡B_23≡hosts.rs（23 条·sha·尾垫 3）
+[PASS] S11 id23 ≡ 本探针 BODIES 首批
+[PASS] S11 id24 机读≡B_24≡hosts.rs（29 条·sha·尾垫 9）
+[PASS] S11 id24 ≡ 本探针 BODIES 首批
+[PASS] S11 id25 机读≡B_25≡hosts.rs（133 条·sha·尾垫 6）
+[PASS] S11 id26 机读≡B_26≡hosts.rs（20 条·sha·尾垫 0）
+[PASS] S11 id26 ≡ 本探针 BODIES 首批
+[PASS] S11 id27 机读≡B_27≡hosts.rs（22 条·sha·尾垫 5）
+[PASS] S11 id27 ≡ 本探针 BODIES 首批
+[PASS] S11 id29 机读≡B_29≡hosts.rs（27 条·sha·尾垫 15）
+[PASS] S11 id29 ≡ 本探针 BODIES 首批
+[PASS] S11 id31 机读≡B_31≡hosts.rs（23 条·sha·尾垫 1）
+[PASS] S11 id31 ≡ 本探针 BODIES 首批
+[PASS] S11 id32 机读≡B_32≡hosts.rs（23 条·sha·尾垫 1）
+[PASS] S11 id32 ≡ 本探针 BODIES 首批
+[PASS] S11 30 臂合计 911 条（批 w join）
+[PASS] S11 id0 真体 ≡ hosts.rs（215 条·sha·尾垫 12）
+[PASS] S11 首批 24 体 496 条＋余批 6 体 415 条＝911（partition 恒等）
+
+== S12 仅 extent＋census 面（own-body SEQ 沿留·在档 join）与汇总 ==
+[PASS] S12 X_354240 [0x6f354240,0x6f354675) 273 条·E8 40 站＝E-0231『暂停/恢复主分发体』伪码在档·cmd_observer::dispatch_plan
+[PASS] S12 X_3be5c0 [0x6f3be5c0,0x6f3be7c2) 147 条·E8 16 站＝E-0279『12 槽表重填』
+[PASS] S12 X_3bae40 [0x6f3bae40,0x6f3baeb3) 41 条·E8 5 站＝E-0231 通知体
+[PASS] S12 X_2a2300 [0x6f2a2300,0x6f2a23c7) 69 条·E8 6 站＝E-0294/E-0331 换行格式化·色码剥离规整体
+[PASS] S12 X_392060 [0x6f392060,0x6f392136) 69 条·E8 7 站＝e0333⑦/e0328 聊天条 CChatEditBar 显隐切换 214B
+[PASS] S12 X_30f2f0 [0x6f30f2f0,0x6f30f54e) 159 条·E8 10 站＝槽字节表发送体〔用法推断·e0319q8b 站级在档·own-body SEQ 零在档〕
+[PASS] S12 X_356ac0 [0x6f356ac0,0x6f356bea) 101 条·E8 9 站＝E-0177 输入处理器切换 298B/101 条
+[PASS] S12 callee 新钉 35 体合计 1178 条
+[PASS] S12 SEQ 六类合计 215+496+1178+49+6=1944
+[PASS] S12 第二入口/取值器 2 体合计 6 条＋id28 P3 49 条
+
+== S13 体界三通道＝全 .text E8/E9/jcc rel32 索引↔非 .text dword 索引（条件跳转靶域内／外部零入引除声明第二入口／尾指令 ret|尾跳 jmp） ==
+[PASS] S13 索引建立（E8 靶 53031／E9 靶 14992／jcc 靶 12279／dword 靶 171691）
+[PASS] S13 F690 体界恒等 [0x6f351690,0x6f351974) 尾=jmp 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 F690 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 F690 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 F690 尾指令 jmp→0x6f351853（ret 形／尾 jmp 靶体内合并点）
+  BOUND F690       E8in=[] E9in=['0x6f351a4d'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 P3 体界恒等 [0x6f351c70,0x6f351d42) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 P3 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 P3 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 P3 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND P3         E8in=[] E9in=['0x6f3519f3'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A3 体界恒等 [0x6f353180,0x6f3531a1) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A3 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A3 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A3 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A3         E8in=[] E9in=['0x6f351a71'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A4 体界恒等 [0x6f353530,0x6f353551) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A4 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A4 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A4 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A4         E8in=[] E9in=['0x6f351a7a'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A5 体界恒等 [0x6f353330,0x6f35336c) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A5 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A5 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A5 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A5         E8in=[] E9in=['0x6f351a83'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A7 体界恒等 [0x6f351f50,0x6f351fad) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A7 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A7 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A7 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A7         E8in=[] E9in=['0x6f351a8c'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A8 体界恒等 [0x6f352000,0x6f352043) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A8 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A8 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A8 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A8         E8in=[] E9in=['0x6f351a95'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A9 体界恒等 [0x6f351fb0,0x6f351ff3) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A9 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A9 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A9 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A9         E8in=[] E9in=['0x6f351a9e'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A10 体界恒等 [0x6f3535c0,0x6f353611) 尾=ret 外入 E8=1 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A10 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A10 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A10 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A10        E8in=['0x6f3500c9'] E9in=['0x6f351aa7'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A11 体界恒等 [0x6f353560,0x6f3535b1) 尾=ret 外入 E8=1 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A11 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A11 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A11 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A11        E8in=['0x6f34e5a9'] E9in=['0x6f351ab0'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A12 体界恒等 [0x6f3531b0,0x6f35321d) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A12 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A12 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A12 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A12        E8in=[] E9in=['0x6f351ab9'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A14 体界恒等 [0x6f351f40,0x6f351f4f) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A14 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A14 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A14 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A14        E8in=[] E9in=['0x6f351acb'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cc558b
+[PASS] S13 A16 体界恒等 [0x6f3532c0,0x6f3532ff) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A16 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A16 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A16 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A16        E8in=[] E9in=['0x6f351ad4'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=ccb801
+[PASS] S13 A17 体界恒等 [0x6f353300,0x6f353308) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A17 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A17 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A17 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A17        E8in=[] E9in=['0x6f351add'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A18 体界恒等 [0x6f353280,0x6f3532b7) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A18 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A18 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A18 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A18        E8in=[] E9in=['0x6f351ae6'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A19 体界恒等 [0x6f353320,0x6f35332f) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A19 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A19 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A19 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A19        E8in=[] E9in=['0x6f351aef'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cc558b
+[PASS] S13 A20 体界恒等 [0x6f353310,0x6f35331f) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A20 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A20 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A20 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A20        E8in=[] E9in=['0x6f351af8'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cc6a01
+[PASS] S13 A21 体界恒等 [0x6f353040,0x6f353088) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A21 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A21 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A21 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A21        E8in=[] E9in=['0x6f351a29'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A22 体界恒等 [0x6f353090,0x6f3530e7) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A22 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A22 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A22 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A22        E8in=[] E9in=['0x6f351a0e'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A23 体界恒等 [0x6f352d30,0x6f352d6d) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A23 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A23 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A23 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A23        E8in=[] E9in=['0x6f351a17'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A24 体界恒等 [0x6f352fe0,0x6f353037) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A24 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A24 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A24 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A24        E8in=[] E9in=['0x6f351a20'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A26 体界恒等 [0x6f352fa0,0x6f352fe0) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A26 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A26 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A26 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A26        E8in=[] E9in=['0x6f351a3b'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=558bec
+[PASS] S13 A27 体界恒等 [0x6f351ec0,0x6f351efb) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A27 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A27 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A27 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A27        E8in=[] E9in=['0x6f351a44'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A29 体界恒等 [0x6f353490,0x6f353501) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A29 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A29 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A29 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A29        E8in=[] E9in=['0x6f3519fc'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 A31 体界恒等 [0x6f351290,0x6f3512cf) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A31 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A31 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A31 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A31        E8in=[] E9in=['0x6f351b13'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cc558b
+[PASS] S13 A32 体界恒等 [0x6f353450,0x6f35348f) 尾=ret 外入 E8=0 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 A32 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 A32 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 A32 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND A32        E8in=[] E9in=['0x6f351b0a'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cc568b
+[PASS] S13 K_399630 体界恒等 [0x6f399630,0x6f39963b) 尾=jmp 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_399630 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_399630 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_399630 尾指令 jmp→0x6f0aedf0（ret 形／尾 jmp 靶体外尾调）
+  BOUND K_399630   E8in=['0x6f3516cc'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_0aedf0 体界恒等 [0x6f0aedf0,0x6f0aedf7) 尾=ret 外入 E8=57 E9=3 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_0aedf0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_0aedf0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_0aedf0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_0aedf0   E8in=['0x6f0b4d48', '0x6f29905d', '0x6f29b33f', '0x6f2a1b12', '0x6f2b2770', '0x6f2c3f7c', '0x6f2c408c', '0x6f2c707d', '0x6f2c855e', '0x6f2c856f', '0x6f2c857c', '0x6f2c8589', '0x6f2c889e', '0x6f2c88ab', '0x6f2c88bc', '0x6f2c88c9', '0x6f2c90aa', '0x6f2c910a', '0x6f2c93c7', '0x6f2cca2b', '0x6f2ccca6', '0x6f2cd25c', '0x6f2cd5dc', '0x6f2cd5f9', '0x6f2cd7b3', '0x6f2cf25e', '0x6f2cf26b', '0x6f2cf45d', '0x6f2cf499', '0x6f2d0f95', '0x6f2d21aa', '0x6f2d32bf', '0x6f2d5d62', '0x6f2d640c', '0x6f2d681d', '0x6f2d6a54', '0x6f2d858c', '0x6f2d91ce', '0x6f2d978e', '0x6f2d979b', '0x6f2d97a8', '0x6f2d9b9e', '0x6f2d9bab', '0x6f2d9d3a', '0x6f2dc1ea', '0x6f2dc292', '0x6f2dc415', '0x6f2dc72e', '0x6f2dc73b', '0x6f2dd245', '0x6f2dd2c9', '0x6f2e3221', '0x6f2e3253', '0x6f2e3f66', '0x6f2e4392', '0x6f2e517e', '0x6f39065d'] E9in=['0x6f2c09c6', '0x6f2c0cc6', '0x6f399636'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_399430 体界恒等 [0x6f399430,0x6f399437) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_399430 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_399430 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_399430 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_399430   E8in=['0x6f351787'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_349820 体界恒等 [0x6f349820,0x6f34983e) 尾=ret 外入 E8=2 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_349820 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_349820 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_349820 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_349820   E8in=['0x6f3517c2', '0x6f35196a'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccc55
+[PASS] S13 K_349840 体界恒等 [0x6f349840,0x6f3499ce) 尾=ret 外入 E8=2 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_349840 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_349840 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_349840 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_349840   E8in=['0x6f349833', '0x6f351848'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccc55
+[PASS] S13 K_1c4fb0 体界恒等 [0x6f1c4fb0,0x6f1c4fd1) 尾=ret 外入 E8=2 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_1c4fb0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_1c4fb0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_1c4fb0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_1c4fb0   E8in=['0x6f251fc1', '0x6f351947'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_350af0 体界恒等 [0x6f350af0,0x6f350b30) 尾=ret 外入 E8=6 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_350af0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_350af0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_350af0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_350af0   E8in=['0x6f351720', '0x6f35227f', '0x6f394bad', '0x6f3a40da', '0x6f3b2819', '0x6f3b2e0f'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=8b0d38
+[PASS] S13 K_179c60 体界恒等 [0x6f179c60,0x6f179c65) 尾=jmp 外入 E8=1 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_179c60 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_179c60 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_179c60 尾指令 jmp→0x6f179230（ret 形／尾 jmp 靶体外尾调）
+  BOUND K_179c60   E8in=['0x6f3516f2'] E9in=['0x6f1daff9'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_34dfa0 体界恒等 [0x6f34dfa0,0x6f34e003) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_34dfa0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_34dfa0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_34dfa0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_34dfa0   E8in=['0x6f351730'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_30d990 体界恒等 [0x6f30d990,0x6f30d9ba) 尾=ret 外入 E8=63 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_30d990 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_30d990 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_30d990 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_30d990   E8in=['0x6f291f69', '0x6f2b01f2', '0x6f2b02c7', '0x6f2b03ee', '0x6f2b054e', '0x6f2b0933', '0x6f2b09f7', '0x6f2b0b60', '0x6f2b0d86', '0x6f2b0f86', '0x6f2b17ea', '0x6f2b235c', '0x6f2b30f2', '0x6f2b43e0', '0x6f2b44d6', '0x6f2b4593', '0x6f2b4604', '0x6f2b494f', '0x6f2c0a87', '0x6f2c0b77', '0x6f2c0d2b', '0x6f2c11d5', '0x6f2c1e67', '0x6f2c2c2e', '0x6f2c41c6', '0x6f2c4527', '0x6f2c4a14', '0x6f2c4ad1', '0x6f2c4b92', '0x6f2c56e0', '0x6f2c719d', '0x6f2c866d', '0x6f2c89c6', '0x6f2ca020', '0x6f2ca44c', '0x6f2ca4a2', '0x6f2ca505', '0x6f2ca539', '0x6f2cab60', '0x6f2cb1af', '0x6f2ce450', '0x6f2ce4b4', '0x6f2cf2c4', '0x6f2cfac7', '0x6f2d9666', '0x6f2d989d', '0x6f2d9c01', '0x6f2dc797', '0x6f2dccec', '0x6f2ddca3', '0x6f2e3267', '0x6f2e519c', '0x6f2e7084', '0x6f2ed924', '0x6f2eda54', '0x6f2edb64', '0x6f2ee36c', '0x6f2ee41e', '0x6f2ee523', '0x6f2ef219', '0x6f2f0dce', '0x6f2f11e2', '0x6f34dfe0'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_350c20 体界恒等 [0x6f350c20,0x6f350c44) 尾=ret 外入 E8=4 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_350c20 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_350c20 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_350c20 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_350c20   E8in=['0x6f2512a9', '0x6f35161f', '0x6f3547e7', '0x6f35487e'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_350ac0 体界恒等 [0x6f350ac0,0x6f350ae6) 尾=ret 外入 E8=8 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_350ac0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_350ac0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_350ac0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_350ac0   E8in=['0x6f34d532', '0x6f3515db', '0x6f358148', '0x6f3916c5', '0x6f3921a2', '0x6f394957', '0x6f3a7407', '0x6f3bec39'] E9in=[] ijcc=[] dw=[] jt_out=['0x6f039860'] jc_out=[] next=cccccc
+[PASS] S13 K_302060 体界恒等 [0x6f302060,0x6f3020ac) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_302060 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_302060 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_302060 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_302060   E8in=['0x6f35175d'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_30db40 体界恒等 [0x6f30db40,0x6f30db6a) 尾=ret 外入 E8=21 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_30db40 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_30db40 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_30db40 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_30db40   E8in=['0x6f2804f0', '0x6f2805f2', '0x6f2818b6', '0x6f282014', '0x6f2823c9', '0x6f2827b7', '0x6f282cd8', '0x6f284224', '0x6f29184b', '0x6f29a739', '0x6f2c1440', '0x6f2dc345', '0x6f2dc4c8', '0x6f2e15be', '0x6f351855', '0x6f352062', '0x6f35226d', '0x6f35322f', '0x6f35c617', '0x6f3a4168', '0x6f3b27ec'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_355cf0 体界恒等 [0x6f355cf0,0x6f355e17) 尾=ret 外入 E8=2 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_355cf0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_355cf0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_355cf0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_355cf0   E8in=['0x6f35166c', '0x6f351876'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_241ea0 体界恒等 [0x6f241ea0,0x6f241f39) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_241ea0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_241ea0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_241ea0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_241ea0   E8in=['0x6f3518b3'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_354700 体界恒等 [0x6f354700,0x6f3549a2) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_354700 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_354700 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_354700 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_354700   E8in=['0x6f351702'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=8bff82
+[PASS] S13 K_18cb00 体界恒等 [0x6f18cb00,0x6f18cd06) 尾=ret 外入 E8=29 E9=1 体内站外引 jcc=1 dw=0 条件外跳=0
+[PASS] S13 K_18cb00 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_18cb00 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_18cb00 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_18cb00   E8in=['0x6f095c37', '0x6f0960bf', '0x6f0965a9', '0x6f09686c', '0x6f09eee5', '0x6f182c46', '0x6f18cada', '0x6f18ceac', '0x6f1bfb69', '0x6f1c7360', '0x6f1c7399', '0x6f1c75f4', '0x6f283774', '0x6f2da85b', '0x6f2da8b9', '0x6f2e660f', '0x6f3107bf', '0x6f310b2f', '0x6f312a2a', '0x6f31ee9c', '0x6f345fd9', '0x6f3517e8', '0x6f356fbf', '0x6f4690af', '0x6f50a88f', '0x6f666c9e', '0x6f6b6758', '0x6f7486cd', '0x6f89d7a3'] E9in=['0x6f673c1f'] ijcc=['0x6f18cdd8'] dw=[] jt_out=['0x6f0a7e50'] jc_out=[] next=cccccc
+[PASS] S13 K_350b30 体界恒等 [0x6f350b30,0x6f350b52) 尾=ret 外入 E8=7 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_350b30 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_350b30 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_350b30 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_350b30   E8in=['0x6f355d3d', '0x6f38d083', '0x6f3a40b9', '0x6f3a9343', '0x6f3b27cc', '0x6f3b2dfa', '0x6f3b2e83'] E9in=[] ijcc=[] dw=[] jt_out=['0x6f249330'] jc_out=[] next=cccccc
+[PASS] S13 K_0566d0 体界恒等 [0x6f0566d0,0x6f0566ee) 尾=ret 外入 E8=194 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_0566d0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_0566d0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_0566d0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_0566d0   E8in=['0x6f0590cf', '0x6f05911f', '0x6f05916f', '0x6f0591bf', '0x6f05920f', '0x6f05925f', '0x6f0592af', '0x6f0592ff', '0x6f05934f', '0x6f05939f', '0x6f0593ef', '0x6f05943f', '0x6f05948f', '0x6f0594fe', '0x6f05953e', '0x6f05957e', '0x6f0595be', '0x6f0595fe', '0x6f05963e', '0x6f05967e', '0x6f0596be', '0x6f0596fe', '0x6f05973e', '0x6f05977e', '0x6f0597be', '0x6f0597fe', '0x6f0abf92', '0x6f0abfd2', '0x6f0ac328', '0x6f0acb8e', '0x6f0acc09', '0x6f0ad68b', '0x6f0ada44', '0x6f0ae071', '0x6f0aec88', '0x6f0aecb8', '0x6f0aece8', '0x6f0b193d', '0x6f0b2a81', '0x6f0b31d8', '0x6f0b3bd8', '0x6f0b4b98', '0x6f0be3ab', '0x6f0be438', '0x6f0be47b', '0x6f0be4b8', '0x6f0be4f8', '0x6f0be53b', '0x6f0bead8', '0x6f0beb28', '0x6f0bed6c', '0x6f0bf0a3', '0x6f0bf143', '0x6f0ca3f6', '0x6f21085d', '0x6f210b66', '0x6f241e24', '0x6f241ecd', '0x6f241f78', '0x6f242082', '0x6f242172', '0x6f242262', '0x6f242362', '0x6f242462', '0x6f242562', '0x6f242662', '0x6f242762', '0x6f242862', '0x6f2429b2', '0x6f242ab2', '0x6f242bb8', '0x6f242cb8', '0x6f242db8', '0x6f242eb8', '0x6f242fc8', '0x6f2430c8', '0x6f2431c8', '0x6f2432c2', '0x6f2433c8', '0x6f2434ce', '0x6f2435d2', '0x6f2436d2', '0x6f2437e2', '0x6f2438ee', '0x6f2439f2', '0x6f243af2', '0x6f243bf2', '0x6f243cf2', '0x6f243df8', '0x6f243ef2', '0x6f244002', '0x6f24411e', '0x6f24422e', '0x6f24433e', '0x6f24444e', '0x6f24455e', '0x6f244662', '0x6f24476e', '0x6f244878', '0x6f244982', '0x6f244a88', '0x6f244b98', '0x6f244ca8', '0x6f244db8', '0x6f244ec2', '0x6f244fc2', '0x6f2523b1', '0x6f25f32a', '0x6f25f350', '0x6f28dd18', '0x6f28dd68', '0x6f28ddda', '0x6f295eaa', '0x6f295f46', '0x6f2979b1', '0x6f2979fb', '0x6f29840a', '0x6f2984d3', '0x6f29852b', '0x6f29b9ca', '0x6f2c6cd2', '0x6f2c6d32', '0x6f2c6dd8', '0x6f2c6f6a', '0x6f2ca848', '0x6f2ca8a8', '0x6f2cddc2', '0x6f2cde22', '0x6f2d3308', '0x6f2d3368', '0x6f2d732c', '0x6f2d7353', '0x6f2d969c', '0x6f367e3b', '0x6f3a2e83', '0x6f632d7b', '0x6f65c791', '0x6f65c815', '0x6f65c829', '0x6f65c8f8', '0x6f65cb41', '0x6f65cc42', '0x6f65cd51', '0x6f65ce61', '0x6f65cf71', '0x6f65d087', '0x6f65d261', '0x6f65d276', '0x6f65d608', '0x6f65d851', '0x6f65d8d5', '0x6f65d8e9', '0x6f65d9c8', '0x6f65dad2', '0x6f65dbf8', '0x6f65dd14', '0x6f65de31', '0x6f65df41', '0x6f65e048', '0x6f65e1b8', '0x6f65e2d1', '0x6f65e3e6', '0x6f65e506', '0x6f65e624', '0x6f65e639', '0x6f65e862', '0x6f65ea21', '0x6f65eb44', '0x6f65eb59', '0x6f65ed68', '0x6f65ee84', '0x6f65efa4', '0x6f65f0c4', '0x6f65f1f1', '0x6f65f321', '0x6f65f43b', '0x6f65f450', '0x6f65f5bb', '0x6f65f5d0', '0x6f65f73b', '0x6f65f750', '0x6f65f8bb', '0x6f65f8d0', '0x6f65fa3b', '0x6f65fa50', '0x6f65fbc6', '0x6f65fbdb', '0x6f65fdf4', '0x6f65ff18', '0x6f660034', '0x6f660154', '0x6f660274', '0x6f660394', '0x6f6604b8'] E9in=['0x6f038c37'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccc55
+[PASS] S13 K_314e10 体界恒等 [0x6f314e10,0x6f314e31) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_314e10 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_314e10 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_314e10 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_314e10   E8in=['0x6f34991e'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_3582a0 体界恒等 [0x6f3582a0,0x6f35834b) 尾=ret 外入 E8=3 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_3582a0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_3582a0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_3582a0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_3582a0   E8in=['0x6f3547ad', '0x6f354951', '0x6f354985'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_34f730 体界恒等 [0x6f34f730,0x6f34f75a) 尾=ret 外入 E8=11 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_34f730 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_34f730 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_34f730 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_34f730   E8in=['0x6f34e2f8', '0x6f3533ea', '0x6f3543d7', '0x6f354818', '0x6f3548ab', '0x6f354ee8', '0x6f355d90', '0x6f355e6d', '0x6f3583b7', '0x6f3b2e5f', '0x6f3b4176'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_34f6d0 体界恒等 [0x6f34f6d0,0x6f34f72e) 尾=ret 外入 E8=4 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_34f6d0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_34f6d0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_34f6d0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_34f6d0   E8in=['0x6f2512f0', '0x6f3543cb', '0x6f355d83', '0x6f355e60'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccc8b
+[PASS] S13 K_358350 体界恒等 [0x6f358350,0x6f358406) 尾=ret 外入 E8=2 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_358350 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_358350 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_358350 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_358350   E8in=['0x6f3547d4', '0x6f35486f'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_3926b0 体界恒等 [0x6f3926b0,0x6f392735) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_3926b0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_3926b0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_3926b0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_3926b0   E8in=['0x6f358bff'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_355620 体界恒等 [0x6f355620,0x6f355634) 尾=ret 外入 E8=8 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_355620 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_355620 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_355620 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_355620   E8in=['0x6f27d79b', '0x6f335117', '0x6f351e22', '0x6f35246b', '0x6f3531f1', '0x6f353595', '0x6f3535f5', '0x6f3571f5'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_350bb0 体界恒等 [0x6f350bb0,0x6f350bc5) 尾=ret 外入 E8=46 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_350bb0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_350bb0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_350bb0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_350bb0   E8in=['0x6f34da89', '0x6f34e1d2', '0x6f34e6dd', '0x6f34e700', '0x6f34e73d', '0x6f34e760', '0x6f34ecd9', '0x6f34ed19', '0x6f34f0ef', '0x6f34f142', '0x6f3512ac', '0x6f351ecc', '0x6f352bc5', '0x6f352d3c', '0x6f352fec', '0x6f35304c', '0x6f35309c', '0x6f35346c', '0x6f357e37', '0x6f3594c3', '0x6f3594d4', '0x6f359797', '0x6f3597b7', '0x6f3679de', '0x6f3679eb', '0x6f367af4', '0x6f367d0d', '0x6f367d2e', '0x6f367d4f', '0x6f367d70', '0x6f36eda6', '0x6f36edc8', '0x6f36edea', '0x6f36ee0f', '0x6f375288', '0x6f375e03', '0x6f3768c6', '0x6f391268', '0x6f3930da', '0x6f39a19e', '0x6f39a1a8', '0x6f39ed67', '0x6f39f2e7', '0x6f3a03e8', '0x6f3a0638', '0x6f3aba03'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_34da80 体界恒等 [0x6f34da80,0x6f34da9c) 尾=ret 外入 E8=8 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_34da80 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_34da80 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_34da80 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_34da80   E8in=['0x6f3512c0', '0x6f351ee0', '0x6f352bd9', '0x6f352d50', '0x6f353000', '0x6f353060', '0x6f3530b0', '0x6f353480'] E9in=[] ijcc=[] dw=[] jt_out=['0x6f356e50'] jc_out=[] next=cccccc
+[PASS] S13 K_354fc0 体界恒等 [0x6f354fc0,0x6f354fda) 尾=ret 外入 E8=30 E9=1 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_354fc0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_354fc0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_354fc0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_354fc0   E8in=['0x6f23dab2', '0x6f23de00', '0x6f23e660', '0x6f245330', '0x6f24ca00', '0x6f24d550', '0x6f251136', '0x6f34e1f4', '0x6f34ebc2', '0x6f351ca9', '0x6f352a1a', '0x6f3534d0', '0x6f3544ab', '0x6f3545e2', '0x6f355037', '0x6f35666c', '0x6f356e04', '0x6f356f1c', '0x6f357e73', '0x6f359a03', '0x6f35c956', '0x6f35cb2b', '0x6f35cca3', '0x6f35ce7f', '0x6f35cfa2', '0x6f38c601', '0x6f390cc2', '0x6f3c340e', '0x6f3c3ee3', '0x6f3c41b3'] E9in=['0x6f249383'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_34e6c0 体界恒等 [0x6f34e6c0,0x6f34e715) 尾=ret 外入 E8=2 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_34e6c0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_34e6c0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_34e6c0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_34e6c0   E8in=['0x6f351f42', '0x6f352087'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_34e720 体界恒等 [0x6f34e720,0x6f34e775) 尾=ret 外入 E8=4 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_34e720 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_34e720 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_34e720 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_34e720   E8in=['0x6f3532a9', '0x6f353312', '0x6f353322', '0x6f3580ab'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_358be0 体界恒等 [0x6f358be0,0x6f358c07) 尾=ret 外入 E8=3 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_358be0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_358be0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_358be0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_358be0   E8in=['0x6f1cb0f1', '0x6f1cb19b', '0x6f353342'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_356e50 体界恒等 [0x6f356e50,0x6f356eb2) 尾=ret 外入 E8=61 E9=4 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_356e50 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_356e50 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_356e50 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_356e50   E8in=['0x6f34e70b', '0x6f34e76b', '0x6f34ecf2', '0x6f34ed32', '0x6f34f170', '0x6f356bd5', '0x6f357e42', '0x6f375e0e', '0x6f391273', '0x6f39297c', '0x6f392b69', '0x6f3930e5', '0x6f39a1fa', '0x6f39f29f', '0x6f39f323', '0x6f39f361', '0x6f39f47a', '0x6f39f86e', '0x6f39f99b', '0x6f39fc8a', '0x6f3a064a', '0x6f3a08bb', '0x6f3a0f91', '0x6f3a0fc1', '0x6f3a103d', '0x6f3a1222', '0x6f3a1a41', '0x6f3a1bcb', '0x6f3a1c4a', '0x6f3a1c8f', '0x6f3a1ce1', '0x6f3a1e94', '0x6f3a1edf', '0x6f3a1f16', '0x6f3a207d', '0x6f3a20cb', '0x6f3a4adf', '0x6f3a4e25', '0x6f3a4fc8', '0x6f3a500a', '0x6f3a5611', '0x6f3a59b4', '0x6f3a59f7', '0x6f3a5de1', '0x6f3a5e11', '0x6f3a630c', '0x6f3a6570', '0x6f3a6a5a', '0x6f3a6ae1', '0x6f3a6b68', '0x6f3a6e00', '0x6f3abad9', '0x6f3c2c06', '0x6f3c2d6d', '0x6f3c2e11', '0x6f3c2fbd', '0x6f3c3020', '0x6f3c30dd', '0x6f3c31a1', '0x6f3c332c', '0x6f3c3fbe'] E9in=['0x6f34da95', '0x6f399fa6', '0x6f39ed74', '0x6f39f2f4'] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 K_350a70 体界恒等 [0x6f350a70,0x6f350a8b) 尾=ret 外入 E8=20 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 K_350a70 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 K_350a70 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 K_350a70 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND K_350a70   E8in=['0x6f214332', '0x6f2143e5', '0x6f214822', '0x6f22beca', '0x6f34e6cc', '0x6f34e72c', '0x6f34f283', '0x6f34f2e9', '0x6f352318', '0x6f3525bc', '0x6f3525ff', '0x6f3526cc', '0x6f35271c', '0x6f357281', '0x6f359412', '0x6f3594b2', '0x6f359e92', '0x6f3669a7', '0x6f39f089', '0x6f3a42c0'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 ALT_18cdd0 体界恒等 [0x6f18cdd0,0x6f18cddf) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=1
+[PASS] S13 ALT_18cdd0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 ALT_18cdd0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 ALT_18cdd0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND ALT_18cdd0 E8in=['0x6f02842e'] E9in=[] ijcc=[] dw=[] jt_out=['0x6f18cce0'] jc_out=['0x6f18cce0'] next=cca1cc
+[PASS] S13 GET_18cde0 体界恒等 [0x6f18cde0,0x6f18cde6) 尾=ret 外入 E8=1 E9=0 体内站外引 jcc=0 dw=0 条件外跳=0
+[PASS] S13 GET_18cde0 外部 E8/E9 入体内站＝0（零直调中段）
+[PASS] S13 GET_18cde0 外部 jcc 入体内站⊆声明第二入口＋条件跳转靶全在体内
+[PASS] S13 GET_18cde0 尾指令 ret（ret 形／尾 jmp 靶）
+  BOUND GET_18cde0 E8in=['0x6f18cb0f'] E9in=[] ijcc=[] dw=[] jt_out=[] jc_out=[] next=cccccc
+[PASS] S13 全体唯一外部入引＝0x6f18cdd8（ALT_18cdd0 je→0x6f18cce0∈K_18cb00 [0x6f18cb00,0x6f18cd06)）
+
+== S14 R493 U4 补钉＝id0 宿主唯一 ret 站＋id28（P3）E8 恰 3 站站址 ==
+[PASS] S14 id0 宿主 FUN_6f351690 唯一 ret 站＝ret 4@0x6f3518f6（idx 177）；体尾＝jmp 0x6f351853@0x6f35196f（case 0 支尾跳合并点）
+[PASS] S14 id28（P3）体内 E8 恰 3 站 {0x6f351ca9→0x6f354fc0／0x6f351d22→0x6f356bf0／0x6f351d34→0x6f356900}＋间接 call 6＋ret 4 站 {0x6f351ca4/0x6f351d3f}（R493 沿留④『id28（P3）E8 站址在档未钉』补钉）
+[PASS] S14 id28 进入通道＝E8 恰 0＋E9 恰 1 站 0x6f3519f3（臂块 id28 尾跳·批 v JUMPTBL[28]=0x6f3519ef 臂起）
+[PASS] S14 批 v 探针源 JUMPTBL[28]＝0x6f3519ef（id28 臂起·9B 臂块 [0x6f3519ef,0x6f3519f8)·尾跳站 0x6f3519f3∈臂块）
+[PASS] S14 id28（P3）≡批 v 探针源 DISP_6f3519c0_P3 49 条全元组＋体 sha256 30bcb957…760b（批 v S2 join）
+[PASS] S14 全局 0x6fb689cc 写壳 0x6f18cdd0〔E8 恰 1 站 0x6f02842e〕＋取值器 0x6f18cde0〔E8 恰 1 站 0x6f18cb0f∈K_18cb00 体内〕
+[PASS] S14 K_18cb00 体内站 0x6f18cb0f call 0x6f18cde0（取值器唯一直调方）
+
+== S15 库内 join 坐实＝批 w 勘正候选①②（批 u/v『FUN_6f351690 0x32A/243』合并窗＋站 0x6f35199c 归属）机读坐实＋Cheat thunk＋两 callee 真界 ==
+[PASS] S15 批 u/v 所钉 [0x6f351690,0x6f3519ba) 0x32A 体 sha256 51890878…1940 机读复现＝真体 [0x6f351690,0x6f351974) 0x2E4/215＋尾垫 12cc＋FUN_6f351980 0x3A/16 的合并区间（非单函数·批 w 勘正候选①机读坐实）
+[PASS] S15 FUN_6f351980 [0x6f351980,0x6f3519ba) 16 条·ret 4@0x6f3519b7·尾垫 6cc（F690 真体尾垫 12cc [0x6f351974,0x6f351980) 之后）
+[PASS] S15 R493 登记表 id30 行（host 0x6f351980／end 0x6f3519ba／16 条／体 sha256 7b447b13ba28…）↔ 本探针 FUN_6f351980 机读恒等
+[PASS] S15 站 0x6f35199c＝mov [ecx+0x180],eax（idx 7）＝[CGameUI+0x180]←3+([+0x180]==2)·读门 0x6f351982 cmp [+0x180],2（批 w 勘正候选②机读坐实＝批 t⑤『写站宿主 FUN_6f351690 @0x6f35199c』真宿主为 FUN_6f351980·站∉F690 真体）
+[PASS] S15 0x6f179c60＝e9 cb f5 ff ff→0x6f179230（E-0328 Cheat native 落点·单指令 thunk·F690 站 0x6f3516f2 的 call 靶）
+[PASS] S15 FUN_6f2a2300 [0x6f2a2300,0x6f2a23c7) 199B/69 条·ret 8×2 {0x6f2a233a 早退／0x6f2a23c4 尾}＝E-0294『换行格式化 199B/69 条·ret 8』机读对合
+[PASS] S15 FUN_6f392060 [0x6f392060,0x6f392136) 214B/69 条·ret 4×2 {0x6f3920c6／0x6f392133}＝e0333⑦『214B』字节数对合（其区间尾记法 0x6f392135 勘正候选＝ret 4 三字节·右界 0x6f392136）
+
+PASS=744
+summary digest sha256=a3bbf849fe1c02e9f29b828e03e9cbe26cc3dcaad7bb781c79d4d7e1a18812ae
