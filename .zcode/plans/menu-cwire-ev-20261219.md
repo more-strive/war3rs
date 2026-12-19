@@ -135,3 +135,32 @@ own-body {FUN_6f29bb80/b880/b7a0/bd30/bc00/bc80}；④八宿主业务名与全�
 - **新未决**：①FUN_6f29b710/0x6f28ddb0/FUN_6f28ced0/FUN_6f2b1530/FUN_6f2e74c0 五原语 own-body；
   ②0x6f2966c0 体全形与 slot 身份；③CCheckListBoxItem 行 ctor 与行 +0x48 初值站；④H4 行类 +0x48
   类型码域类名；⑤E-0170 事实④与 116 条 SEQ 差集并读。
+
+---
+
+# 续棒三（R501）：R500 沿留①②③④⑤ 五件闭合
+
+- 续棒令到达（R500 落库 42fd33dce 后·取证名额）。开工 fetch 后 HEAD==origin/main==cf5d3c99d；
+  menu 台账末节现读 R500＝取 R501 零撞号；班中基点前移三笔（CINEGATE-EV 续棒/CINEWIRE-W R561/
+  Q2WIRE-W 追记·全他轨零交集）。
+- **查库先行裁定（四件既档引用即闭）**：FUN_6f29b710＝E-0316 滚动对位三支全形；0x6f28ddb0＝E-0277
+  选中变更事件 type6 定谳；FUN_6f2b1530＝E-0317 **CMapInfoPane::Clear**、FUN_6f2e74c0＝E-0317
+  **CMapInfoPane::SetMapPath**（类名级）；④H4＝E-0316「文件链 entry {+0x48 type,+0x4c name}·
+  type∈{5,6} 目录/上级」结构既档。
+- **本刀新钉**：FUN_6f28ced0 拆链 67 条（census 含 0x6f29ab47∈重建尾＝E-0122 join）；Clear 32 条
+  （census 16 站含 H5/H6 孪生站）；SetMapPath 24 条（census 14 站含 H5/H6 三站＋0x6f2b3519 E9
+  E-0317 尾跳对合）；**勘正两笔**＝①R500「H1 caller∈0x6f2966c0 体」＝数据区伪宿主（screen21 跳表
+  0x6f2966b0 六项数据区·dword 全钉）→真宿主 **0x6f296460 体** 26 条 SEQ；②E-0169「FUN_6f293c70
+  init」＝**CCheckListBoxItem vt slot68 虚槽装载体**（非构造器）→**行 ctor＝0x6f288600 体**（vt 双装
+  0x6f977bf4/0x6f977d1c 后者＝R500 已证 0xb4 次表对合＋体零 +0x48 负断言＝行勾选位构造不置位·
+  R499 构造零值承载字节坐实）；**H5/H6 读法勘正**＝两 callee 按 E-0317＝Clear＋SetMapPath（非
+  「勾选位绑定」）；**⑤E-0170 并读**＝事实④与 R500 116 条 SEQ 零冲突全对合（SEQ 增补面六项登记）。
+- **验证**：探针 `probe_menu_cwire3_ev.py` **32/32 SELF-CHECK ALL PASS**；--write 双跑＋--check 同哈希
+  `570953bbdb461ac02ab0c4d27e5b5e19876d095cdffbbe88c598371548a8b27e`（摘要 9716B 纯 LF；探针
+  sha256 `41a668f8…32e22` 25135B）。生成期自检红三笔全检查侧。
+- **账目**：e0273.md 增补续棒三节＋EVIDENCE.md E-0273 行（**门处方瘦身**：CWIRE/CWIRE2 两 token 并段
+  「CWIRE/CWIRE2/CWIRE3 三增补（12-19 R499..R501 见档）」＋注记四/五短形·增补列 160→129·被裁段全在
+  档实读）＋tr-glue 已取证 R501 行置顶＋台账 R501 节＋probe3/摘要两新件（等号形）＋本记录续笔。
+- **新未决**：①FUN_6f288a20/FUN_6f291b10/FUN_6f0566d0 三站 own-body；②[esi+0x240]/[esi+0x2a8]
+  嵌套列表装载站（0x6f2d 带零存站·0x6f2d9829/98df 旁族第三对读站）；③H4 文件链 entry 行类 RTTI 名；
+  ④0x6f296460 体 slot 安装谱。
