@@ -1,0 +1,377 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+
+[R1] 0x6f6ed『碎片』A/B＝真入口定谳＝FUN_6f6ed970／FUN_6f6ed9b0 own-body 55B/13（非标序言 56 6a 01 8b f1）＝R215 沿留①闭合
+  入口证据＝前界 int3 填充（A 前 3／B 前 9）后首字节 56（push esi）→6a 01（push 1 实参）→8b f1（mov esi,ecx）；R215 尾段 [975,9a8)/[9b5,9e8)＝本体后缀（seq_pad[3:] 逐元组恒等）＝尾段登记形升格为整函登记＝非大函数·非碎片·非数据带
+  体语义＝push 1→call D2/D1（0x6f6ef750／0x6f6ef7e0·节点重挂支·callee ret 4 自弹）→lea ecx,[esi+0x14]→[esi+0x10]=0→[esi+0x24]=-1→call T2/T3（0x6f6ea310／0x6f6ea390·桶阵拆除）→[esi+0x14/0x18/0x1c] 三 dword 清零→pop esi/裸 ret＝TSHashTable 实例清理形（业务名未定谳·与 R214 实例析构体 760/7f0 之差＝无 SEH·无种子写·无 S 核摘挂）
+  A SEQ〔14 条·capstone 机器解码零手抄〕
+  0x6f6ed970  56             push esi
+  0x6f6ed971  6a01           push 1
+  0x6f6ed973  8bf1           mov esi, ecx
+  0x6f6ed975  e8d61d0000     call 0x6f6ef750
+  0x6f6ed97a  8d4e14         lea ecx, [esi + 0x14]
+  0x6f6ed97d  c7461000000000 mov dword ptr [esi + 0x10], 0
+  0x6f6ed984  c74624ffffffff mov dword ptr [esi + 0x24], 0xffffffff
+  0x6f6ed98b  e880c9ffff     call 0x6f6ea310
+  0x6f6ed990  c7461400000000 mov dword ptr [esi + 0x14], 0
+  0x6f6ed997  c7461800000000 mov dword ptr [esi + 0x18], 0
+  0x6f6ed99e  c7461c00000000 mov dword ptr [esi + 0x1c], 0
+  0x6f6ed9a5  5e             pop esi
+  0x6f6ed9a6  c3             ret 
+  0x6f6ed9a7  cc             int3 
+[PASS] A.count  14 条（期望 14）
+[PASS] A.extent  真界 [0x6f6ed970,0x6f6ed9a7) 55B/13·ret_cc9·前界 int3×3
+[PASS] A.entry5  入口五字节 566a018bf1＝非标序言（push esi; push 1; mov esi,ecx）·码尾 int3·入口前字节 int3
+[PASS] A.body_sha  33d303687902b791…＝码体整流锚（不含尾 int3）
+[PASS] A.pad_sha  87c5910e3cb42f7f…＝含尾 int3 整流锚（R215 尾段口径延伸）
+[PASS] A.stations  站 join 零漂移＝0x6f6ed975 call 0x6f6ef750／0x6f6ed98b call 0x6f6ea310
+[PASS] A.census  E8 0/E9 0/dw 恰 1 ['0x6fa56fa4']＝两带虚表 slot3（+0xc）〔vt 活域〕
+  B SEQ〔14 条·capstone 机器解码零手抄〕
+  0x6f6ed9b0  56             push esi
+  0x6f6ed9b1  6a01           push 1
+  0x6f6ed9b3  8bf1           mov esi, ecx
+  0x6f6ed9b5  e8261e0000     call 0x6f6ef7e0
+  0x6f6ed9ba  8d4e14         lea ecx, [esi + 0x14]
+  0x6f6ed9bd  c7461000000000 mov dword ptr [esi + 0x10], 0
+  0x6f6ed9c4  c74624ffffffff mov dword ptr [esi + 0x24], 0xffffffff
+  0x6f6ed9cb  e8c0c9ffff     call 0x6f6ea390
+  0x6f6ed9d0  c7461400000000 mov dword ptr [esi + 0x14], 0
+  0x6f6ed9d7  c7461800000000 mov dword ptr [esi + 0x18], 0
+  0x6f6ed9de  c7461c00000000 mov dword ptr [esi + 0x1c], 0
+  0x6f6ed9e5  5e             pop esi
+  0x6f6ed9e6  c3             ret 
+  0x6f6ed9e7  cc             int3 
+[PASS] B.count  14 条（期望 14）
+[PASS] B.extent  真界 [0x6f6ed9b0,0x6f6ed9e7) 55B/13·ret_cc9·前界 int3×9
+[PASS] B.entry5  入口五字节 566a018bf1＝非标序言（push esi; push 1; mov esi,ecx）·码尾 int3·入口前字节 int3
+[PASS] B.body_sha  b90d84f5d8ad1c37…＝码体整流锚（不含尾 int3）
+[PASS] B.pad_sha  dd6702ac1ab134b1…＝含尾 int3 整流锚（R215 尾段口径延伸）
+[PASS] B.stations  站 join 零漂移＝0x6f6ed9b5 call 0x6f6ef7e0／0x6f6ed9cb call 0x6f6ea390
+[PASS] B.census  E8 0/E9 0/dw 恰 1 ['0x6fa575b8']＝两带虚表 slot3（+0xc）〔vt 活域〕
+[PASS] R1.twin  970/9b0 孪生＝逐字节 diff 恰 [6, 7, 28]＝call D2↔D1／T2↔T3 rel32 站址位移差
+[PASS] R1.r215tailA  R215 尾段 sha 零漂移 9f16a566f8d04366…＝本体第 4 条指令起的后缀（整函登记与尾段登记相容）
+[PASS] R1.r215tailB  R215 尾段 sha 零漂移 0cd35d6e7378f77b…＝本体第 4 条指令起的后缀（整函登记与尾段登记相容）
+
+[R2] 两带虚表四槽全图＝A/B 为 slot3（+0xc）成员（R214 种子 vtable／deleting-dtor slot2 join）
+  VT_A 0x6fa56f98（COL 0x6facb624 sig 0→TD 0x6fbb3664→名串机读）＝槽 {slot0 0x6f6ef870／slot1 0x6f6ef900／slot2 0x6f6eb4b0／slot3 0x6f6ed970}＝表尾 +0x10 起 443a5c4275696c64（非代码 dword·串字节）
+[PASS] A.vt  槽表/COL/TD 逐项机器对拍（slot3＝0x6f6ed970＝本刀 A/B 入口）
+[PASS] A.vtname  RTTI 名串机读（TD+8）＝.?AV?$TSHashTable@UTexImageHash@@VHASHKEY_STRI@@@@〔存串机读原样·R214 HASHKEY_STRING 读法 join·截短成因未核〕
+[PASS] A.vtslot3  A/B 的唯一 dword 引用＝自家虚表 slot3 槽位（0x6fa56fa4）＝vt 活域成员·非死码
+[PASS] A.vttail  表尾字节零漂移
+  VT_B 0x6fa575ac（COL 0x6facb66c sig 0→TD 0x6fbb36a0→名串机读）＝槽 {slot0 0x6f6ef8e0／slot1 0x6f6ef9e0／slot2 0x6f6eb4e0／slot3 0x6f6ed9b0}＝表尾 +0x10 起 2573207475726e65（非代码 dword·串字节）
+[PASS] B.vt  槽表/COL/TD 逐项机器对拍（slot3＝0x6f6ed9b0＝本刀 A/B 入口）
+[PASS] B.vtname  RTTI 名串机读（TD+8）＝.?AV?$TSHashTable@UWEUWarningHash@@VHASHKEY_STRI@@@@〔存串机读原样·R214 HASHKEY_STRING 读法 join·截短成因未核〕
+[PASS] B.vtslot3  A/B 的唯一 dword 引用＝自家虚表 slot3 槽位（0x6fa575b8）＝vt 活域成员·非死码
+[PASS] B.vttail  表尾字节零漂移
+[PASS] R2.seedjoin  种子 vtable 0x6fa56f98／0x6fa575ac＝R214 带对象类定谳既钉 join
+[PASS] R2.slot2join  slot2＝R214 deleting-dtor 对 4b0/4e0〔dw join 0x6fa56fa0／0x6fa575b4〕零漂移
+
+[R3] head 检验勘正＝R215 R3.head 设计缺陷机器证明（历史节原文不回改·本节正引）
+  原检验逐字复刻＝线性走查至 stop＝含尾 int3 的界（0x9a8／0x9e8）·遇 int3 判负＝窗 [entry-0x1b,entry+6) 候选零命中（A 侧＝R215 原 0x20 窗·B 侧同逻辑）·且自真入口 0x970／0x9b0 起跑亦判负＝**任何候选必在尾 int3 处失败＝空转结论**＝『0x20 窗逐偏移线性对齐零命中＝内嵌数据带形』读法不成立
+[PASS] A.oldvacuous  旧检验：窗候选 0·自入口起跑判真 False＝空转（界含尾 int3）
+[PASS] A.newhits  修正检验（码尾界）：候选 ['0x6f6ed970', '0x6f6ed971', '0x6f6ed972', '0x6f6ed973', '0x6f6ed974', '0x6f6ed975']＝全 ≥ 入口·最小值＝入口·[entry-0x1b,entry) 零候选
+[PASS] B.oldvacuous  旧检验：窗候选 0·自入口起跑判真 False＝空转（界含尾 int3）
+[PASS] B.newhits  修正检验（码尾界）：候选 ['0x6f6ed9b0', '0x6f6ed9b1', '0x6f6ed9b2', '0x6f6ed9b3', '0x6f6ed9b4', '0x6f6ed9b5']＝全 ≥ 入口·最小值＝入口·[entry-0x1b,entry) 零候选
+[PASS] R3.prologue_blindspot  结构成因二＝recon15 PROLOGUES 八形表对真入口零匹配（56 6a 01 8b f1 不在表＝宽窗回扫结构性盲区）
+[PASS] A.fff  站前四字节 ff ff ff ff＝c7 46 24 ff ff ff ff（mov [esi+0x24],-1）的 imm32 @0x6f6ed987＝指令立即数·非数据带
+[PASS] B.fff  站前四字节 ff ff ff ff＝c7 46 24 ff ff ff ff（mov [esi+0x24],-1）的 imm32 @0x6f6ed9c7＝指令立即数·非数据带
+  结论＝『ff ff ff ff 数据带』定性反转＝0x6f6ed987／0x6f6ed9c7 四字节是 mov [esi+0x24],-1 的 imm32；『碎片头缺失／内嵌数据带／大函数族』三读法均不成立＝0x6f6ed 四站宿主＝两件 55B 整函（lesson 138 段登记形本案销案＝无大函数）
+
+[R4] 非标序言族普查（.text）＝56 6a 01 8b f1／56 6a 00 8b f1＝『55 8b ec 回扫零命中＝无前界序言』读法的结构性假阴性源
+[PASS] R4.census.566a018bf1  序列 566a018bf1＝.text 内 209 处·cc 前界 175·A/B 入口在列 True/True
+[PASS] R4.census.566a008bf1  序列 566a008bf1＝.text 内 67 处·cc 前界 22·A/B 入口在列 False/False
+  56 6a 01 8b f1（push esi; push 1; mov esi,ecx）＝恰 209 处·cc 前界 175（A/B 入口在列）；56 6a 00 8b f1＝67 处·cc 前界 22＝thiscall 单栈参无形帧序言族＝prologue 回扫盲区（全谱逐项归容沿留·按需域窗）
+
+[R5] 0x6f6ed 域窗函数地图 [0x6f6ed8b0,0x6f6eda30)＝cc 界分块×6 全线性解码成立＝零数据带（数据区走查结论）
+[PASS] R5.blocks  块表＝0x6f6ed8b0 120B/45 ret 4｜0x6f6ed930 61B/27 ret 4｜0x6f6ed970 55B/13 ret｜0x6f6ed9b0 55B/13 ret｜0x6f6ed9f0 36B/12 ret｜0x6f6eda20 9B/4 jmp 0x6f6cac30
+  块表＝6f6ed8b0 120B/45 ret 4｜6f6ed930 61B/27 ret 4｜6f6ed970 55B/13 ret｜6f6ed9b0 55B/13 ret｜6f6ed9f0 36B/12 ret｜6f6eda20 9B/4 jmp 0x6f6cac30＝全块线性解码恰达块尾（ret／ret 4／jmp）＝窗内零数据带；邻体四件 own-body SEQ 全转录（own-body 零在档新登记）
+  邻体语义（机器读数）＝FUN_6f6ed8b0＝SEH 节点删除助手（scope 0x6f9315a8〔push 站 0x6f6ed8b5〕·cookie 0x6fb6a774·后继游标取自 (arg?[this]+arg:this+4)+4·[node+0x18] 非零→call 0x6f197ab0〔R208 增补七十四 §C 像素缓冲释放器 join〕→call 0x6f6ea640〔TexImageHash 节点析构形·本刀 R6〕→Storm!free(node·tag .?AUTexImageHash@@@0x6fbb33dc·−2·0)→返后继游标（≤0 钳 0）·ret 4）／FUN_6f6ed930＝同构无 SEH 形（call 0x6f6ea6d0〔WEUWarningHash 节点析构形〕·tag .?AUWEUWarningHash@@@0x6fbb33f8）／FUN_6f6ed9f0＝静态带 [0x6fbed40c,0x6fbed444) 步长 4 清理环（非零槽→call 0x6f04f1a0(ecx=槽值)→槽清零）／FUN_6f6eda20＝帧设置尾跳 thunk→0x6f6cac30
+  N8B0 SEQ〔45 条·capstone 机器解码零手抄〕
+  0x6f6ed8b0  55             push ebp
+  0x6f6ed8b1  8bec           mov ebp, esp
+  0x6f6ed8b3  6aff           push -1
+  0x6f6ed8b5  68a815936f     push 0x6f9315a8
+  0x6f6ed8ba  64a100000000   mov eax, dword ptr fs:[0]
+  0x6f6ed8c0  50             push eax
+  0x6f6ed8c1  56             push esi
+  0x6f6ed8c2  57             push edi
+  0x6f6ed8c3  a174a7b66f     mov eax, dword ptr [0x6fb6a774]
+  0x6f6ed8c8  33c5           xor eax, ebp
+  0x6f6ed8ca  50             push eax
+  0x6f6ed8cb  8d45f4         lea eax, [ebp - 0xc]
+  0x6f6ed8ce  64a300000000   mov dword ptr fs:[0], eax
+  0x6f6ed8d4  8b7508         mov esi, dword ptr [ebp + 8]
+  0x6f6ed8d7  85f6           test esi, esi
+  0x6f6ed8d9  7406           je 0x6f6ed8e1
+  0x6f6ed8db  8b01           mov eax, dword ptr [ecx]
+  0x6f6ed8dd  03c6           add eax, esi
+  0x6f6ed8df  eb03           jmp 0x6f6ed8e4
+  0x6f6ed8e1  8d4104         lea eax, [ecx + 4]
+  0x6f6ed8e4  8b7804         mov edi, dword ptr [eax + 4]
+  0x6f6ed8e7  33c0           xor eax, eax
+  0x6f6ed8e9  85ff           test edi, edi
+  0x6f6ed8eb  0f4ef8         cmovle edi, eax
+  0x6f6ed8ee  8b4e18         mov ecx, dword ptr [esi + 0x18]
+  0x6f6ed8f1  8945fc         mov dword ptr [ebp - 4], eax
+  0x6f6ed8f4  85c9           test ecx, ecx
+  0x6f6ed8f6  7405           je 0x6f6ed8fd
+  0x6f6ed8f8  e8b3a1aaff     call 0x6f197ab0
+  0x6f6ed8fd  8bce           mov ecx, esi
+  0x6f6ed8ff  e83ccdffff     call 0x6f6ea640
+  0x6f6ed904  6a00           push 0
+  0x6f6ed906  6afe           push -2
+  0x6f6ed908  68dc33bb6f     push 0x6fbb33dc
+  0x6f6ed90d  56             push esi
+  0x6f6ed90e  e8bb2ca3ff     call 0x6f1205ce
+  0x6f6ed913  8bc7           mov eax, edi
+  0x6f6ed915  8b4df4         mov ecx, dword ptr [ebp - 0xc]
+  0x6f6ed918  64890d00000000 mov dword ptr fs:[0], ecx
+  0x6f6ed91f  59             pop ecx
+  0x6f6ed920  5f             pop edi
+  0x6f6ed921  5e             pop esi
+  0x6f6ed922  8be5           mov esp, ebp
+  0x6f6ed924  5d             pop ebp
+  0x6f6ed925  c20400         ret 4
+[PASS] N8B0.count  45 条（期望 45）
+[PASS] N8B0.extent  [0x6f6ed8b0,0x6f6ed928) 120B/45·ret_cc8·前界 int3×7
+[PASS] N8B0.body_sha  cdbb944fbce542b4…＝整流锚
+[PASS] N8B0.census  census 三通道全零（E8 0/E9 0/dw 0）＝死码候选〔lesson 135/171 族〕
+  N930 SEQ〔27 条·capstone 机器解码零手抄〕
+  0x6f6ed930  55             push ebp
+  0x6f6ed931  8bec           mov ebp, esp
+  0x6f6ed933  56             push esi
+  0x6f6ed934  57             push edi
+  0x6f6ed935  8b7d08         mov edi, dword ptr [ebp + 8]
+  0x6f6ed938  85ff           test edi, edi
+  0x6f6ed93a  7406           je 0x6f6ed942
+  0x6f6ed93c  8b31           mov esi, dword ptr [ecx]
+  0x6f6ed93e  03f7           add esi, edi
+  0x6f6ed940  eb03           jmp 0x6f6ed945
+  0x6f6ed942  8d7104         lea esi, [ecx + 4]
+  0x6f6ed945  8b7604         mov esi, dword ptr [esi + 4]
+  0x6f6ed948  33c0           xor eax, eax
+  0x6f6ed94a  85f6           test esi, esi
+  0x6f6ed94c  8bcf           mov ecx, edi
+  0x6f6ed94e  0f4ef0         cmovle esi, eax
+  0x6f6ed951  e87acdffff     call 0x6f6ea6d0
+  0x6f6ed956  6a00           push 0
+  0x6f6ed958  6afe           push -2
+  0x6f6ed95a  68f833bb6f     push 0x6fbb33f8
+  0x6f6ed95f  57             push edi
+  0x6f6ed960  e8692ca3ff     call 0x6f1205ce
+  0x6f6ed965  5f             pop edi
+  0x6f6ed966  8bc6           mov eax, esi
+  0x6f6ed968  5e             pop esi
+  0x6f6ed969  5d             pop ebp
+  0x6f6ed96a  c20400         ret 4
+[PASS] N930.count  27 条（期望 27）
+[PASS] N930.extent  [0x6f6ed930,0x6f6ed96d) 61B/27·ret_cc3·前界 int3×8
+[PASS] N930.body_sha  522ebffb0cadf256…＝整流锚
+[PASS] N930.census  census 三通道全零（E8 0/E9 0/dw 0）＝死码候选〔lesson 135/171 族〕
+  N9F0 SEQ〔12 条·capstone 机器解码零手抄〕
+  0x6f6ed9f0  56             push esi
+  0x6f6ed9f1  be0cd4be6f     mov esi, 0x6fbed40c
+  0x6f6ed9f6  8b0e           mov ecx, dword ptr [esi]
+  0x6f6ed9f8  85c9           test ecx, ecx
+  0x6f6ed9fa  740b           je 0x6f6eda07
+  0x6f6ed9fc  e89f1796ff     call 0x6f04f1a0
+  0x6f6eda01  c70600000000   mov dword ptr [esi], 0
+  0x6f6eda07  83c604         add esi, 4
+  0x6f6eda0a  81fe44d4be6f   cmp esi, 0x6fbed444
+  0x6f6eda10  7ce4           jl 0x6f6ed9f6
+  0x6f6eda12  5e             pop esi
+  0x6f6eda13  c3             ret 
+[PASS] N9F0.count  12 条（期望 12）
+[PASS] N9F0.extent  [0x6f6ed9f0,0x6f6eda14) 36B/12·ret_cc12·前界 int3×9
+[PASS] N9F0.body_sha  aea4ed7b4abc5f42…＝整流锚
+[PASS] N9F0.census  census 三通道全零（E8 0/E9 0/dw 0）＝死码候选〔lesson 135/171 族〕
+  NA20 SEQ〔4 条·capstone 机器解码零手抄〕
+  0x6f6eda20  55             push ebp
+  0x6f6eda21  8bec           mov ebp, esp
+  0x6f6eda23  5d             pop ebp
+  0x6f6eda24  e907d2fdff     jmp 0x6f6cac30
+[PASS] NA20.count  4 条（期望 4）
+[PASS] NA20.extent  [0x6f6eda20,0x6f6eda29) 9B/4·jmp_tail_cc7·前界 int3×12
+[PASS] NA20.body_sha  05ffbc5206b97a66…＝整流锚
+[PASS] NA20.census  census 三通道全零（E8 0/E9 0/dw 0）＝死码候选〔lesson 135/171 族〕
+[PASS] R5.thunk_target  FUN_6f6eda20 尾跳靶＝0x6f6cac30
+[PASS] R5.hostjoin  邻体＝a6d0／a640 的 E8 站宿主（0x6f6ed951／0x6f6ed8ff）归容零漂移
+
+[R6] stub 远亲 callee 族 own-body＝四址既档引用（R182／R185／R186／E-0134 EV21）＋SEQ 全元组与 body sha 补录·0x6f6ea640 新钉＋孪生 0x6f6ea6d0＝R215 沿留②闭合
+  FUN_6f6eaa80 [0x6f6eaa80,0x6f6eaa87) 7B/2＝mov [ecx],VT_A(0x6fa56cb8); ret＝R182 增补四十八 §B 既钉（同形四编译实例）＋R184 增补五十 §C（E9 恰 2＝0x6f931423／0x6f9325f3＝EH 展开析构语境）＝引用即闭·本刀 SEQ/sha 补录
+  FUN_6f6ea460 [0x6f6ea460,0x6f6ea477) 23B/9＝[+8] 数组释放体（tag .PAVCUndoable@@@0x6fbb348c·Storm!403 0x6f1205ce）＝R185 增补五十一 §B 既钉（E9 恰 2＝0x6f93142e／0x6f931456＝EH 尾跳靶双片）＝引用即闭·本刀 SEQ/sha 补录
+  FUN_6f6ead70 [0x6f6ead70,0x6f6ead75) 5B/1＝jmp 0x6f6ea070 thunk＝R186 增补五十二 §F 既钉（E9 恰 2＝0x6f9312e9／0x6f9313f9＝EH funclet 桩）＝引用即闭·本刀 SEQ/sha 补录＋尾跳靶机器钉
+  FUN_6f0d4ee0 [0x6f0d4ee0,0x6f0d4ef7) 23B/9＝[+8] 数组释放体（tag .?AVCImVector@NTempest@@@0x6fb7dfec）＝E-0134 EV21 摘要 unwind stub 表既列（9 条）·SEQ 全元组本刀补录＝引用即闭
+  **FUN_6f6ea640 [0x6f6ea640,0x6f6ea6c5) 133B/49＝新钉**＝TexImageHash 节点析构形〔caller join：FUN_6f6ed8b0 free tag .?AUTexImageHash@@＋VT_A slot0〕（[+0x14] 指针非零→Storm!free(ptr·tag＝Storm 源文件路径标签 stpl.h@0x6f9518fc·0xac8·0)〔R213 free 形 −2 位在此为 0xac8＝行号形候选·Storm 侧语义沿留〕→[+0xc/+0x10] 节点对摘挂→[+4/+8] 节点对摘挂→pop esi/裸 ret）＝**FUN_6f6ea6d0 孪生 133B/49＝逐字节恒等双副本（diff 恰 [24, 25]＝call rel32 站址位移）**＝WEUWarningHash 节点析构形〔caller join：FUN_6f6ed930 free tag .?AUWEUWarningHash@@＋VT_B slot0〕
+  AA80 SEQ〔2 条·capstone 机器解码零手抄〕
+  0x6f6eaa80  c701b86ca56f   mov dword ptr [ecx], 0x6fa56cb8
+  0x6f6eaa86  c3             ret 
+[PASS] AA80.count  2 条（期望 2）
+[PASS] AA80.extent  [0x6f6eaa80,0x6f6eaa87) 7B/2·ret_cc9·前界 int3×15·sha fa9f7aa3e74a
+[PASS] AA80.census  E8 0 []｜E9 2 ['0x6f931423', '0x6f9325f3']｜dw 0 []
+  A460 SEQ〔9 条·capstone 机器解码零手抄〕
+  0x6f6ea460  8b4108         mov eax, dword ptr [ecx + 8]
+  0x6f6ea463  85c0           test eax, eax
+  0x6f6ea465  740f           je 0x6f6ea476
+  0x6f6ea467  6a00           push 0
+  0x6f6ea469  6afe           push -2
+  0x6f6ea46b  688c34bb6f     push 0x6fbb348c
+  0x6f6ea470  50             push eax
+  0x6f6ea471  e85861a3ff     call 0x6f1205ce
+  0x6f6ea476  c3             ret 
+[PASS] A460.count  9 条（期望 9）
+[PASS] A460.extent  [0x6f6ea460,0x6f6ea477) 23B/9·ret_cc9·前界 int3×3·sha 14587e20e8c5
+[PASS] A460.census  E8 0 []｜E9 2 ['0x6f93142e', '0x6f931456']｜dw 0 []
+  A640 SEQ〔49 条·capstone 机器解码零手抄〕
+  0x6f6ea640  56             push esi
+  0x6f6ea641  8bf1           mov esi, ecx
+  0x6f6ea643  8b4614         mov eax, dword ptr [esi + 0x14]
+  0x6f6ea646  85c0           test eax, eax
+  0x6f6ea648  7412           je 0x6f6ea65c
+  0x6f6ea64a  6a00           push 0
+  0x6f6ea64c  68c80a0000     push 0xac8
+  0x6f6ea651  68fc18956f     push 0x6f9518fc
+  0x6f6ea656  50             push eax
+  0x6f6ea657  e8725fa3ff     call 0x6f1205ce
+  0x6f6ea65c  57             push edi
+  0x6f6ea65d  8b7e0c         mov edi, dword ptr [esi + 0xc]
+  0x6f6ea660  85ff           test edi, edi
+  0x6f6ea662  742c           je 0x6f6ea690
+  0x6f6ea664  8b4e10         mov ecx, dword ptr [esi + 0x10]
+  0x6f6ea667  85c9           test ecx, ecx
+  0x6f6ea669  7f04           jg 0x6f6ea66f
+  0x6f6ea66b  f7d1           not ecx
+  0x6f6ea66d  eb08           jmp 0x6f6ea677
+  0x6f6ea66f  8d460c         lea eax, [esi + 0xc]
+  0x6f6ea672  2b4704         sub eax, dword ptr [edi + 4]
+  0x6f6ea675  03c8           add ecx, eax
+  0x6f6ea677  8939           mov dword ptr [ecx], edi
+  0x6f6ea679  8b4e0c         mov ecx, dword ptr [esi + 0xc]
+  0x6f6ea67c  8b4610         mov eax, dword ptr [esi + 0x10]
+  0x6f6ea67f  894104         mov dword ptr [ecx + 4], eax
+  0x6f6ea682  c7460c00000000 mov dword ptr [esi + 0xc], 0
+  0x6f6ea689  c7461000000000 mov dword ptr [esi + 0x10], 0
+  0x6f6ea690  8d5604         lea edx, [esi + 4]
+  0x6f6ea693  8b32           mov esi, dword ptr [edx]
+  0x6f6ea695  5f             pop edi
+  0x6f6ea696  85f6           test esi, esi
+  0x6f6ea698  7429           je 0x6f6ea6c3
+  0x6f6ea69a  8b4a04         mov ecx, dword ptr [edx + 4]
+  0x6f6ea69d  85c9           test ecx, ecx
+  0x6f6ea69f  7f04           jg 0x6f6ea6a5
+  0x6f6ea6a1  f7d1           not ecx
+  0x6f6ea6a3  eb07           jmp 0x6f6ea6ac
+  0x6f6ea6a5  8bc2           mov eax, edx
+  0x6f6ea6a7  2b4604         sub eax, dword ptr [esi + 4]
+  0x6f6ea6aa  03c8           add ecx, eax
+  0x6f6ea6ac  8931           mov dword ptr [ecx], esi
+  0x6f6ea6ae  8b0a           mov ecx, dword ptr [edx]
+  0x6f6ea6b0  8b4204         mov eax, dword ptr [edx + 4]
+  0x6f6ea6b3  894104         mov dword ptr [ecx + 4], eax
+  0x6f6ea6b6  c70200000000   mov dword ptr [edx], 0
+  0x6f6ea6bc  c7420400000000 mov dword ptr [edx + 4], 0
+  0x6f6ea6c3  5e             pop esi
+  0x6f6ea6c4  c3             ret 
+[PASS] A640.count  49 条（期望 49）
+[PASS] A640.extent  [0x6f6ea640,0x6f6ea6c5) 133B/49·ret_cc11·前界 int3×11·sha 6e4fbee47683
+[PASS] A640.census  E8 4 ['0x6f6eadfe', '0x6f6eb70e', '0x6f6ed8ff', '0x6f6ef8ab']｜E9 4 ['0x6f931483', '0x6f9314b3', '0x6f9315a3', '0x6f931723']｜dw 0 []
+  AD70 SEQ〔1 条·capstone 机器解码零手抄〕
+  0x6f6ead70  e9fbf2ffff     jmp 0x6f6ea070
+[PASS] AD70.count  1 条（期望 1）
+[PASS] AD70.extent  [0x6f6ead70,0x6f6ead75) 5B/1·jmp_tail_cc11·前界 int3×9·sha 2dc59db5b717
+[PASS] AD70.census  E8 0 []｜E9 2 ['0x6f9312e9', '0x6f9313f9']｜dw 0 []
+  D4EE0 SEQ〔9 条·capstone 机器解码零手抄〕
+  0x6f0d4ee0  8b4108         mov eax, dword ptr [ecx + 8]
+  0x6f0d4ee3  85c0           test eax, eax
+  0x6f0d4ee5  740f           je 0x6f0d4ef6
+  0x6f0d4ee7  6a00           push 0
+  0x6f0d4ee9  6afe           push -2
+  0x6f0d4eeb  68ecdfb76f     push 0x6fb7dfec
+  0x6f0d4ef0  50             push eax
+  0x6f0d4ef1  e8d8b60400     call 0x6f1205ce
+  0x6f0d4ef6  c3             ret 
+[PASS] D4EE0.count  9 条（期望 9）
+[PASS] D4EE0.extent  [0x6f0d4ee0,0x6f0d4ef7) 23B/9·ret_cc9·前界 int3×9·sha 4d983fc3d827
+[PASS] D4EE0.census  E8 0 []｜E9 26｜dw 2 ['0x6f017ab1', '0x6f94c611']
+  A6D0 SEQ〔49 条·capstone 机器解码零手抄〕
+  0x6f6ea6d0  56             push esi
+  0x6f6ea6d1  8bf1           mov esi, ecx
+  0x6f6ea6d3  8b4614         mov eax, dword ptr [esi + 0x14]
+  0x6f6ea6d6  85c0           test eax, eax
+  0x6f6ea6d8  7412           je 0x6f6ea6ec
+  0x6f6ea6da  6a00           push 0
+  0x6f6ea6dc  68c80a0000     push 0xac8
+  0x6f6ea6e1  68fc18956f     push 0x6f9518fc
+  0x6f6ea6e6  50             push eax
+  0x6f6ea6e7  e8e25ea3ff     call 0x6f1205ce
+  0x6f6ea6ec  57             push edi
+  0x6f6ea6ed  8b7e0c         mov edi, dword ptr [esi + 0xc]
+  0x6f6ea6f0  85ff           test edi, edi
+  0x6f6ea6f2  742c           je 0x6f6ea720
+  0x6f6ea6f4  8b4e10         mov ecx, dword ptr [esi + 0x10]
+  0x6f6ea6f7  85c9           test ecx, ecx
+  0x6f6ea6f9  7f04           jg 0x6f6ea6ff
+  0x6f6ea6fb  f7d1           not ecx
+  0x6f6ea6fd  eb08           jmp 0x6f6ea707
+  0x6f6ea6ff  8d460c         lea eax, [esi + 0xc]
+  0x6f6ea702  2b4704         sub eax, dword ptr [edi + 4]
+  0x6f6ea705  03c8           add ecx, eax
+  0x6f6ea707  8939           mov dword ptr [ecx], edi
+  0x6f6ea709  8b4e0c         mov ecx, dword ptr [esi + 0xc]
+  0x6f6ea70c  8b4610         mov eax, dword ptr [esi + 0x10]
+  0x6f6ea70f  894104         mov dword ptr [ecx + 4], eax
+  0x6f6ea712  c7460c00000000 mov dword ptr [esi + 0xc], 0
+  0x6f6ea719  c7461000000000 mov dword ptr [esi + 0x10], 0
+  0x6f6ea720  8d5604         lea edx, [esi + 4]
+  0x6f6ea723  8b32           mov esi, dword ptr [edx]
+  0x6f6ea725  5f             pop edi
+  0x6f6ea726  85f6           test esi, esi
+  0x6f6ea728  7429           je 0x6f6ea753
+  0x6f6ea72a  8b4a04         mov ecx, dword ptr [edx + 4]
+  0x6f6ea72d  85c9           test ecx, ecx
+  0x6f6ea72f  7f04           jg 0x6f6ea735
+  0x6f6ea731  f7d1           not ecx
+  0x6f6ea733  eb07           jmp 0x6f6ea73c
+  0x6f6ea735  8bc2           mov eax, edx
+  0x6f6ea737  2b4604         sub eax, dword ptr [esi + 4]
+  0x6f6ea73a  03c8           add ecx, eax
+  0x6f6ea73c  8931           mov dword ptr [ecx], esi
+  0x6f6ea73e  8b0a           mov ecx, dword ptr [edx]
+  0x6f6ea740  8b4204         mov eax, dword ptr [edx + 4]
+  0x6f6ea743  894104         mov dword ptr [ecx + 4], eax
+  0x6f6ea746  c70200000000   mov dword ptr [edx], 0
+  0x6f6ea74c  c7420400000000 mov dword ptr [edx + 4], 0
+  0x6f6ea753  5e             pop esi
+  0x6f6ea754  c3             ret 
+[PASS] A6D0.count  49 条（期望 49）
+[PASS] A6D0.extent  [0x6f6ea6d0,0x6f6ea755) 133B/49·ret_cc11·前界 int3×11·sha 3d33a8b2ebb6
+[PASS] A6D0.census  E8 3 ['0x6f6eb7b6', '0x6f6ed951', '0x6f6ef8e6']｜E9 1 ['0x6f6eae50']｜dw 0 []
+[PASS] R6.twin640  640/6d0 孪生＝逐字节 diff 恰 [24, 25]＝call Storm!free rel32 站址位移差（链接器未合并同体副本形）
+[PASS] R6.hosts  caller 站 containment 表 7 站逐站机器对拍全符（extent 区间包含核验）
+  caller containment 表＝0x6f6eadfe∈[0x6f6eadc0,0x6f6eae13) 83B/29 ret_cc13；0x6f6eb70e∈[0x6f6eb6d0,0x6f6eb73c) 108B/37 ret_cc4；0x6f6ed8ff∈[0x6f6ed8b0,0x6f6ed928) 120B/45 ret_cc8；0x6f6ef8ab∈[0x6f6ef870,0x6f6ef8d1) 97B/32 ret_cc15；0x6f6eb7b6∈[0x6f6eb7b0,0x6f6eb7db) 43B/18 ret_cc5；0x6f6ed951∈[0x6f6ed930,0x6f6ed96d) 61B/27 ret_cc3；0x6f6ef8e6∈[0x6f6ef8e0,0x6f6ef900) 32B/11 ret_seamless_prologue
+  E9 站 0x6f931483＝frame_noadd 0x6f931480 字节 8b4df0e9b891dbff·scope dw ['0x6fb46308']·后随 handler 头 8b5424
+  E9 站 0x6f9314b3＝frame_noadd 0x6f9314b0 字节 8b4df0e98891dbff·scope dw ['0x6fb46334']·后随 handler 头 8b5424
+  E9 站 0x6f9315a3＝frame_arg8 0x6f9315a0 字节 8b4d08e99890dbff·scope dw ['0x6fb46360']·后随 handler 头 8b5424
+  E9 站 0x6f931723＝frame_arg8 0x6f931720 字节 8b4d08e9188fdbff·scope dw ['0x6fb4638c']·后随 handler 头 8b5424
+[PASS] A640.stubs  E9 站 stub 表项形逐站机器对拍（4 站）
+  E9 站 0x6f6eae50＝thunk5 0x6f6eae50 字节 e97bf8ffff·scope dw []·后随 handler 头 cccccc
+[PASS] A6D0.stubs  E9 站 stub 表项形逐站机器对拍（1 站）
+[PASS] R6.thunk_eae50  0x6f6eae50 孤儿 thunk 自身 census＝E8 0/E9 0/dw 0（全通道零引用）
+[PASS] R6.scopes  两个 arg 帧形 stub 的 handler funclet 归属＝SEH scope push 站宿主归容：0x6f9315a8←push 站 0x6f6ed8b6∈[0x6f6ed8b0,0x6f6ed928)；0x6f931728←push 站 0x6f6ef876∈[0x6f6ef870,0x6f6ef8d1)
+[PASS] R6.strings  标签/RTTI 名串逐址机读对拍（7 串·含 NUL 字节 hex 钉）＝0x6f9518fc len 61；0x6fb7dfec len 24；0x6fbb33dc len 18；0x6fbb33f8 len 20；0x6fbb348c len 15；0x6fbb366c len 50；0x6fbb36a8 len 52
+[PASS] R6.e0134  E-0134 EV21 四站 ['0x6f9320a4', '0x6f93214c', '0x6f93245c', '0x6f932504'] ⊂ E9 站表（恰 26）
+[PASS] R6.dwop  dw 恰 2＝push imm32 注册站（前字节 68）＝0x6f017ab1／0x6f94c611
+[PASS] R6.ad70_target  FUN_6f6ead70 尾跳靶＝0x6f6ea070（R186 FUN_6f6ea070 容器拆卸原语 join）
+[PASS] R6.a640_calls  a640/a6d0 的 Storm!free 站＝0x6f6ea657／0x6f6ea6e7（e0053 事实⑧ 0f1205ce join）
+
+[I] 查库定谳与勘正汇总（机器读数为准·历史节原文不回改·本节正引）
+  ① 0x6f6ed 四站宿主＝FUN_6f6ed970／FUN_6f6ed9b0 两件 55B 整函（非标序言 56 6a 01 8b f1·cc 前界）＝R213 §E.6／R214 §F.1／R215 §D.1 的『未定谳两站／大函数族形／碎片头缺失·内嵌数据带』三读法勘正＝R215 沿留①『碎片 head 判别』闭合；A/B＝两带虚表 slot3（+0xc）成员＝vt 活域
+  ② R215 R3.head 检验＝界含尾 int3＝任何候选必判负（自真入口起跑亦 False）＝空转结论＝本刀 R3 机器证明；修正检验入口唯一
+  ③ 域窗 [0x6f6ed8b0,0x6f6eda30) 六块全为 cc 界整函＝零数据带；邻体四件 own-body 新登记＝三通道零引用死码候选
+  ④ stub 远亲 callee 族＝四址既档引用即闭（a80→R182／a460→R185／ad70→R186／d4ee0→E-0134 EV21）＋SEQ/sha 补录；a640 新钉＋孪生 a6d0＝TexImageHash／WEUWarningHash 节点析构形恒等双副本＝R215 沿留②闭合
+
+[J] join 与沿留
+  既档 join＝R215 增补八十一（尾段 twin 对 51B/11×2＝本刀本体后缀·stub 表 15 项含 0x6f931480／0x6f9314b0 零漂移）＋R214 增补八十（种子 vtable 0x6fa56f98／0x6fa575ac·deleting-dtor 对 4b0/4e0·实例析构体 760/7f0）＋R213 增补七十九（T2/T3 桶阵拆除核）＋R211 增补七十七（D1/D2 摘挂核）＋R208（0x6f197ab0 像素缓冲释放器）＋R182／R184／R185／R186＋E-0134 EV21 摘要＝零重证
+  沿留移交（第 217 轮起·按需域窗）＝①两带虚表 slot0/slot1 own-body（0x6f6ef870 [0x6f6ef870,0x6f6ef8d1) 97B/32／0x6f6ef900·0x6f6ef8e0 [0x6f6ef8e0,0x6f6ef900) 32B/11／0x6f6ef9e0·extent 本刀 containment 表已钉·SEQ 零在档）②a640/a6d0 caller 宿主 own-body（FUN_6f6eadc0 83B/29／FUN_6f6eb6d0 108B/37／FUN_6f6eb7b0 43B/18·extent 已钉·SEQ 零在档）③A/B 业务名定谳（实例清理形·Clear/RemoveAll 候选·需 slot3 调用站语义·运行期面归他机）④非标序言族 56 6a nn 8b f1 全谱逐项归容（cc 前界 175+22 项·本刀仅普查计数）⑤死码候选族运行期判别（FUN_6f6ed8b0／6f6ed930／6f6ed9f0／6f6eda20 新增四件＋FUN_6f6ea880/6f6eb410/440/ecb80/90＋ecb40/60·归他机·承原样）⑥orch push 站宿主（0x6f017aea/0x6f017b1a·0x6f01 域·承原样）＋0x6f0d4ee0 的 push imm32 注册站宿主（0x6f017ab0／0x6f94c610·同域）⑦带域生命周期精化余项（TSHashTable 桶阵字段 [+0x14] 全形·按需）＝承原样＝R215 沿留③④⑤＋R214 沿留②③＋R213 沿留③⑥＋R212 沿留②③④＋R211 沿留④＋R209 沿留⑤＋R208 沿留④⑤⑥＋R202 沿留②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝**R215 沿留①②就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R216 节「R215 沿留①②就此闭合」句核落库＝提交后收班
+
+
+TOTAL 85  PASS 85  FAIL 0
