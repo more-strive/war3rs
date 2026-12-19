@@ -35,6 +35,14 @@ render 台账第 230 轮沿留②③两件静态面（E-0291 域）取证闭合�
 - 探针 `evidence/parsers/probe_render_q2band_ev2.py`：**TOTAL 479 PASS 479 FAIL 0**；`--write` 双跑＋`--check` 复跑同哈希 sha256 `a7cfd157019b2fd1a366d23674587fddb43d2800c55c67b9f6440800d4ddce5f`（摘要 9223B 纯 LF）；探针 sha256 `3453ab4a36735aef03d9bf3b681ee31cdcf602fed44aba96c556c6216ad8b8de`（54661B）。PIN 表＝builder gen_probe.py 自 pins.json 机械注入零手抄。
 - 生成期自检红四笔全自身面：builder FIVE 常量缺/JSON true 注入 Python 形/C2 三元组比较错/flush 复位站 insn 起点 ±1——机器读数为准改钉，零钉值改动。
 - `cargo test --workspace --test evidence_index_format`＝**6 passed 0 failed**（EVIDENCE.md 行编辑随跑；提交后复跑待记）。
+
+## 收班追续（同会话·落库后）
+
+- **提交哈希＝`2658f8d9fa2aaa433ece805a9999e79dd927fdea`，已推 origin/main**（`cdde8ddb5..2658f8d9f main -> main`，退出码直判 attempt 1 OK；首推管道 `git push|tail` 假绿一发自食＝记忆 war3rs-git-proxy-tls-direct-push 坑在档复证·改退出码循环即过）。
+- **提交消息文本三处陈旧勘误注记**（消息文件生成于 cdde8ddb5 落库前·账目字节面全对·消息文本不回改＝本注销案）：①消息言「班中基点前移两笔」＝实为**三笔**（＋cdde8ddb5＝MENU-MAPLIST2-EV menu 台账 R504·与本窗四共享档行级不相交·其落库后本窗 build_blobs 第二次运行已全量自新基重建）；②消息言「BLOBFILE 自 fb6ef6cb7」＝实际终版四 blob 全部自 **cdde8ddb5** HEAD blob 构建（build_blobs 每次运行重读现 HEAD）；③消息言「增补格 152/160」＝实测 **151/160**（build_blobs 终版印读 151·最长段 27/50）。
+- 机械核符＝HEAD blob 七件逐件对拍（e0291 a101c3546dfa/ledger ae5b442f4474/tr-render 3beaf05aa77a/EVIDENCE 0f1ca1532e97/probe eff4e09a6a12/summary 575780040978/本记录 001f5ddc86fd 全等）＋EVIDENCE HEAD blob sha256 `26bcb8ffff62bd71…` 与 blob_evidence.md 恒等＋CR 守恒 397/LF 398＋E-0291 行终态 151/160·R228 token 已删·R231 token 在位。**查哈希坑一笔＝裸 `git hash-object` 过 clean filter＝混合行尾档假 mismatch（0f1ca1 vs 9cf6f4）——核哈希用 `git show HEAD:<path>|sha256sum` 或 `--no-filters`**。
+- evidence_index_format 复跑＝提交前（他窗在途态）6/0＋提交后（本行受检态）**6/0**。
+- 收班残留复核＝git status --porcelain 仅存 sdbhost20 两幻影 M（他窗 BLOBFILE 残留·零触碰）＋CINEGATE-EV35 两在飞件（他窗在途·零触碰）＝**本窗零残留**；工作件留 .local/render-q2band-ev2-r231/ 不入仓；前身窗留盘 .local/render-q2band-ev-r231/ 原样保留。
 - 纯取证零码刀无 cargo 面；**全量未跑〔多窗口令〕**。
 - 对账：调度基点 c63ac3269＝开工 fetch 后 HEAD==origin/main==c63ac3269＝班中前移三笔 {fb6ef6cb7 CINEWIRE-EV4 battle R565＋fc1e9f7f3 Q2PREC render R232＋cdde8ddb5 MENU-MAPLIST2-EV menu R504}＝均与本窗四共享档行级不相交（E-0291 行同格先后编辑＝自 fc1e9f7f3 后 blob 重建）＝第231轮台账零命中＝「取证注记五」零命中＝任务面未被消费＝sentinel clean＝盘面他窗在途件零触碰零卷入。
 - 账目：docs/evidence/e0291.md（取证注记五·BLOBFILE）＋.zcode/plans/worldrender-parity-ledger.md（R231 节·BLOBFILE·落库序在 R232 后＝号位回填）＋docs/tracks/tr-render.md（前沿 R231 置顶 1:1 前插＋可写刀行尾 token·BLOBFILE）＋docs/EVIDENCE.md（E-0291 行增补列尾加 token＋「 ；case1/case3 沿留落码（R228）」瘦身迁详情档〔承载=消费注记二续在档〕·151/160·CR 守恒 397·BLOBFILE）＋探针/摘要两新件（PATH=blobfile 等号形）＋本记录（工作树形）。
