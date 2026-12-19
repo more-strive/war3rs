@@ -1,0 +1,45 @@
+# MENU-MAPLIST6-EV 摘要（menu 台账 R508·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R507 沿留四件（②0x6f29bdd0 档案应用臂 ③0x6f0ac090/0x6f0ac0d0 注册包装 ④0x6f2a2540 测宽原语 ⑤24 项跳表逐案对合）
+
+== ② 0x6f29bdd0＝档案选中应用体（menu-cwire-ev APPLY 既档全 dump 复钉＋e0114/e0144 join） ==
+  [0x6f29bdd0,0x6f29be1c) ret_cc4 33 条全钉（head 558bec53）＝[ebx+0x260] 表数门→[ebx+0x264] 档案 id 表线性查 [ebp+8]（ebx=ecx=this）→命中 idx→0x6f0b41a0([ebx+0x258], idx) 列表选中＋**[ebx+0x1ec]=edi 回写**＝e0114 case0x0d『档案应用/错误提示』之应用臂＋e0144『体未投』清单就此闭合
+  census 恰三站 {0x6f296110∈0x6f296100 回滚体·0x6f298682∈case13 臂（R507 SEQ 复钉 caller push [esi+0x1ec]@0x6f29867c）·0x6f29be80∈邻域 0x6f29be20 带}；menu-cwire-ev 全 dump 与本窗 walk 逐位对合（extent/kind/n/head 558bec53/33 条/唯一 call 0x6f0b41a0）
+
+== ③ 0x6f0ac090/0x6f0ac0d0＝确认/取消注册包装（e0246 批 h 既档全形引用＋机读复钉） ==
+  REG65 [0x6f0ac090,0x6f0ac0c1) ret_cc15 19 条全钉（census 16 站·含 spawner 站 0x6f29e8a8＝R507 复钉）＝e0246『0x17 确认回发注册包装·0x31B·ECX=帧·(p1=载荷码,p2=handler,p3=旗)·旗∧handler→帧->slot2(0x40120065,...)=AddObserver｜否则 FUN_6f056e00 注销』既档 join
+  REG64 [0x6f0ac0d0,0x6f0ac101) ret_cc15 19 条全钉（census 12 站·含 spawner 站 0x6f29e8b8）＝对称键 0x40120064 取消；两体 calls 形同 {call dword ptr [eax+8]·call 0x6f056e00}＝注册/注销二支机读对合
+
+== ④ 0x6f2a2540＝文本折行测宽原语（e0331 Q11 逐句既档引用＋'...' 省略号机读复核） ==
+  [0x6f2a2540,0x6f2a26a4) ret_cc12 122 条复钉（e0331 Q11 引 ret 0x10 四栈参签名 (ecx=src, edx=font, max_w f32, font_h f32, dst, dst_cap)·其 0x6f2a26a1＝ret 起点与本窗 end 0x6f2a26a4 三字节 ret 对合）
+  **'...' 截断省略号**＝push 0x6f974f6c@0x6f2a2653（'...' 实读）＝溢出尾部截断标记机读坐实；calls 谱 {0x6f2a2300·0x6f17fa90（e0294⑧ float 截断·e0168 既档）·0x6f050150/0x6f050190 字型原语·Storm 串池 0x6f1206xx×5·0x6f771125×3}；census 含 e0224 站 0x6f2efbbe（站名折行 max_w=0.11625 面既档 join）＋聊天拆分 caller 宿主 0x6f2a23d0（e0168 事实⑤·前邻体 extent 收 [..0x6f2a2540) 带机读对合）
+
+== ⑤ 24 项跳表逐案对合＝e0114 B 节『24 case 全展开』既档引用即闭＋机读对表 ==
+  case00 arm=0x6f29699a calls=0x6f296cf0
+  case01 arm=0x6f2969b6 calls=0x6f299420
+  case02 arm=0x6f2969d2 calls=0x6f298870
+  case03 arm=0x6f2969ee calls=0x6f2982c0
+  case04 arm=0x6f2969f8 calls=0x6f295c20
+  case05 arm=0x6f29687f calls=(default/共享块)
+  case06 arm=0x6f296a02 calls=0x6f298240
+  case07 arm=0x6f296a0c calls=0x6f298280
+  case08 arm=0x6f296a16 calls=0x6f2986a0
+  case09 arm=0x6f296a20 calls=0x6f298700
+  case10 arm=0x6f296a2a calls=0x6f2986e0
+  case11 arm=0x6f296a34 calls=0x6f295bf0
+  case12 arm=0x6f296a3e calls=0x6f296d00
+  case13 arm=0x6f296a48 calls=0x6f298630
+  case14 arm=0x6f296a52 calls=0x6f298fe0
+  case15 arm=0x6f296868 calls=0x6f28c790
+  case16 arm=0x6f296889 calls=(default/共享块)
+  case17 arm=0x6f2968ab calls=0x6f7c0e00,0x6f09ca50
+  case18 arm=0x6f29689a calls=0x6f28c790
+  case19 arm=0x6f29695d calls=0x6f28c700
+  case20 arm=0x6f296889 calls=(default/共享块)
+  case21 arm=0x6f296912 calls=0x6f02a2f0
+  case22 arm=0x6f29697c calls=0x6f2e6520
+  case23 arm=0x6f296a5c calls=0x6f2960d0
+  对合＝15 documented case {0..4,6..15} 臂 call 与 e0114 B 节 handler 逐案 MATCH·case5＝default 块（E-0102 case 集 0..0x18\{5} 对合）·case16/20＝共享 SUSPEND 块 0x6f296889（or [0x6fb662e8],1＝e0144 SUSPEND 旗标既档 join）·case23 臂 call 0x6f2960d0＝e0246『case 0x17 提交』精确对合·case22 臂 call 0x6f2e6520＝E-0008 SetScreen join·tab 三臂 census(0x6f29cb60) 恰三站 {0x6f296cf2/0x6f298872/0x6f299422}＝e0114 ①子面板 tab 0/1/2 join
+
+== 验证 ==
+  checks=60 pass=60 fail=0
