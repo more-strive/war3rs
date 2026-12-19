@@ -1,0 +1,454 @@
+
+[S0] 目标＝Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝动前实跑一致；零桥 capstone＋PE 直读；期望值＝bp20 自 recon_out20*.json 机械注入；本窗＝R221 对账核转＋余项（R220 面 f5776c901 先落库保号·0e1988bcc 勘正笔裁定改号改挂 sdbhost21）＝R0–R5/R9–R11＝R220 面独立复算对拍互证·R6–R8＝本窗新面
+[PASS] R0.parents  156 父体全 55B/13 ret_cc9＋掩码归一恒等原型＋push imm8 nn=1＋两 call 站 rel32→target 全符＋t1/t2 集各 156 组互异零交
+  [R0] 父体表（156 行·R218 增补八十四同形族·slot3 清理形）
+   0x6f023be0 .?AV?$TSHashTable@UPrefString@@VHASHKEY_NONE@@@@｜0x6f023be5→0x6f0244f0｜0x6f023bfb→0x6f022b20
+   0x6f023c20 .?AV?$TSHashTable@UPrefValue@@VHASHKEY_NONE@@@@｜0x6f023c25→0x6f024580｜0x6f023c3b→0x6f022ba0
+   0x6f027610 .?AV?$TSHashTable@UModeCache@@VHASHKEY_STRI@@@@｜0x6f027615→0x6f0284d0｜0x6f02762b→0x6f0266e0
+   0x6f032400 .?AV?$TSHashTable@UAGILE_TYPE_DATA@@VHASHKEY_4CC@@@@｜0x6f032405→0x6f033aa0｜0x6f03241b→0x6f02db30
+   0x6f032440 .?AV?$TSHashTable@UAGILE_TYPE_DESCENDANTS@AGILE_TYPE_DATA@@VHASHKEY_4CC@｜0x6f032445→0x6f033b30｜0x6f03245b→0x6f02dbb0
+   0x6f032480 .?AV?$TSHashTable@UAGILE_TYPE_RELATIONSHIP@AGILE_TYPE_DATA@@VHASHKEY_4CC｜0x6f032485→0x6f033bc0｜0x6f03249b→0x6f02dc30
+   0x6f049e50 .?AV?$TSHashTable@UPrefetchListFile@@VHASHKEY_STRI_P@@@@｜0x6f049e55→0x6f04ac90｜0x6f049e6b→0x6f047e40
+   0x6f049e90 .?AV?$TSHashTable@UPrefetchNode@@VHASHKEY_STRI@@@@｜0x6f049e95→0x6f04ad20｜0x6f049eab→0x6f047ec0
+   0x6f049ed0 .?AV?$TSHashTable@UUncachableNode@@VHASHKEY_STRI@@@@｜0x6f049ed5→0x6f04adb0｜0x6f049eeb→0x6f047f40
+   0x6f051470 .?AV?$TSHashTable@VCStringRep@@VHASHKEY_STR@@@@｜0x6f051475→0x6f0519d0｜0x6f05148b→0x6f0507a0
+   0x6f0661c0 .?AV?$TSHashTable@UBACKDROPHASHNODE@@VHASHKEY_STR@@@@｜0x6f0661c5→0x6f067f10｜0x6f0661db→0x6f062da0
+   0x6f066200 .?AV?$TSHashTable@UBASEFRAMEHASHNODE@@VHASHKEY_STR@@@@｜0x6f066205→0x6f067fa0｜0x6f06621b→0x6f062e20
+   0x6f066240 .?AV?$TSHashTable@UCIncludedFiles@@VHASHKEY_STR@@@@｜0x6f066245→0x6f068030｜0x6f06625b→0x6f062ea0
+   0x6f066280 .?AV?$TSHashTable@UFONTSTRINGHASHNODE@@VHASHKEY_STR@@@@｜0x6f066285→0x6f0680c0｜0x6f06629b→0x6f062f20
+   0x6f0662c0 .?AV?$TSHashTable@UFRAMETOKENHANDLERDESC@@VHASHKEY_NONE@@@@｜0x6f0662c5→0x6f068150｜0x6f0662db→0x6f062fa0
+   0x6f066300 .?AV?$TSHashTable@UFRAMETYPENAME@@VHASHKEY_STR_P@@@@｜0x6f066305→0x6f0681e0｜0x6f06631b→0x6f063020
+   0x6f066340 .?AV?$TSHashTable@UHANDLERHASH@@VHASHKEY_NONE@@@@｜0x6f066345→0x6f068270｜0x6f06635b→0x6f0630a0
+   0x6f066380 .?AV?$TSHashTable@USTRINGHASHNODE@@VHASHKEY_STR@@@@｜0x6f066385→0x6f068300｜0x6f06639b→0x6f063120
+   0x6f0663c0 .?AV?$TSHashTable@UTEXTUREHASHNODE@@VHASHKEY_STR@@@@｜0x6f0663c5→0x6f068390｜0x6f0663db→0x6f0631a0
+   0x6f066400 .?AV?$TSHashTable@UTYPEHANDLERSTRUCT@@VHASHKEY_NONE@@@@｜0x6f066405→0x6f068420｜0x6f06641b→0x6f063220
+   0x6f072780 .?AV?$TSHashTable@UFOGHASH@@VHASHKEY_STR@@@@｜0x6f072785→0x6f072fc0｜0x6f07279b→0x6f06fdc0
+   0x6f078bc0 .?AV?$TSHashTable@UFRAMETYPETAGS@@VHASHKEY_NONE@@@@｜0x6f078bc5→0x6f07ad60｜0x6f078bdb→0x6f077d10
+   0x6f087050 .?AV?$TSHashTable@URADIOGROUPCHILDNODE@@VHASHKEY_STR@@@@｜0x6f087055→0x6f087380｜0x6f08706b→0x6f0869a0
+   0x6f088bb0 .?AV?$TSHashTable@UITEMNODE@@VHASHKEY_STR@@@@｜0x6f088bb5→0x6f088ff0｜0x6f088bcb→0x6f088490
+   0x6f090940 .?AV?$TSHashTable@UFRAMENAMECREATEHANDLER@@VHASHKEY_STR@@@@｜0x6f090945→0x6f0914e0｜0x6f09095b→0x6f08fa30
+   0x6f090980 .?AV?$TSHashTable@USIMPLEFRAMENAMECREATEHANDLER@@VHASHKEY_STR@@@@｜0x6f090985→0x6f091570｜0x6f09099b→0x6f08fab0
+   0x6f098ed0 .?AV?$TSHashTable@UKEYINPUTKEYCODE@@VHASHKEY_NONE@@@@｜0x6f098ed5→0x6f09a510｜0x6f098eeb→0x6f097510
+   0x6f098f10 .?AV?$TSHashTable@USHORTCUTREGNODE@@VHASHKEY_NONE@@@@｜0x6f098f15→0x6f09a5a0｜0x6f098f2b→0x6f097590
+   0x6f09edf0 .?AV?$TSHashTable@UCONTEXTHASHOBJ@@VHASHKEY_NONE@@@@｜0x6f09edf5→0x6f09f640｜0x6f09ee0b→0x6f09e2e0
+   0x6f09ee30 .?AV?$TSHashTable@UFRAMEREGHASH@@VHASHKEY_STR@@@@｜0x6f09ee35→0x6f09f6d0｜0x6f09ee4b→0x6f09e360
+   0x6f0c5d10 .?AV?$TSHashTable@USIMPLECONTEXTHASHOBJ@@VHASHKEY_NONE@@@@｜0x6f0c5d15→0x6f0c6b30｜0x6f0c5d2b→0x6f0c47c0
+   0x6f0c5d50 .?AV?$TSHashTable@USIMPLEFONTSTRINGREGHASH@@VHASHKEY_STR@@@@｜0x6f0c5d55→0x6f0c6bc0｜0x6f0c5d6b→0x6f0c4840
+   0x6f0c5d90 .?AV?$TSHashTable@USIMPLEFRAMEREGHASH@@VHASHKEY_STR@@@@｜0x6f0c5d95→0x6f0c6c50｜0x6f0c5dab→0x6f0c48c0
+   0x6f0c5dd0 .?AV?$TSHashTable@USIMPLETEXTUREREGHASH@@VHASHKEY_STR@@@@｜0x6f0c5dd5→0x6f0c6ce0｜0x6f0c5deb→0x6f0c4940
+   0x6f0cc080 .?AV?$TSHashTable@UCLightList@@VHASHKEY_DWORD@@@@｜0x6f0cc085→0x6f0cca70｜0x6f0cc09b→0x6f0cb900
+   0x6f0ce970 .?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@｜0x6f0ce975→0x6f0cf9f0｜0x6f0ce98b→0x6f0cdbb0
+   0x6f0d85c0 .?AV?$TSHashTable@UCHARCODEDESC@@VHASHKEY_NONE@@@@｜0x6f0d85c5→0x6f0db2a0｜0x6f0d85db→0x6f0d4be0
+   0x6f0d8600 .?AV?$TSHashTable@UGLYPHBITMAPDATA@@VHASHKEY_NONE@@@@｜0x6f0d8605→0x6f0db330｜0x6f0d861b→0x6f0d4c60
+   0x6f0d8640 .?AV?$TSHashTable@UKERNNODE@@VKERNINGHASHKEY@@@@｜0x6f0d8645→0x6f0db3c0｜0x6f0d865b→0x6f0d4ce0
+   0x6f0d8680 .?AV?$TSHashTable@USTRINGVIEWMATRICES@@VHASHKEY_NONE@@@@｜0x6f0d8685→0x6f0db450｜0x6f0d869b→0x6f0d4d60
+   0x6f0e1b50 .?AV?$TSHashTable@UFACEDATA@@VHASHKEY_STRI@@@@｜0x6f0e1b55→0x6f0e20b0｜0x6f0e1b6b→0x6f0e1610
+   0x6f127870 .?AV?$TSHashTable@UCModelHash@@VHASHKEY_STRI@@@@｜0x6f127875→0x6f1288d0｜0x6f12788b→0x6f1228f0
+   0x6f1278b0 .?AV?$TSHashTable@UCModelNameHash@@VHASHKEY_CONSTSTRI@@@@｜0x6f1278b5→0x6f128960｜0x6f1278cb→0x6f122970
+   0x6f1278f0 .?AV?$TSHashTable@UMDLDATAHash@@VHASHKEY_STRI@@@@｜0x6f1278f5→0x6f1289f0｜0x6f12790b→0x6f1229f0
+   0x6f1418f0 .?AV?$TSHashTable@UDLSOBJECT@@VHASHKEY_STRI@@@@｜0x6f1418f5→0x6f1427d0｜0x6f14190b→0x6f1400a0
+   0x6f141930 .?AV?$TSHashTable@USNDDURATION@@VHASHKEY_STRI@@@@｜0x6f141935→0x6f142860｜0x6f14194b→0x6f140120
+   0x6f141970 .?AV?$TSHashTable@USOUNDIDHASH@@VHASHKEY_NONE@@@@｜0x6f141975→0x6f1428f0｜0x6f14198b→0x6f1401a0
+   0x6f160320 .?AV?$TSHashTable@UNETSELSOCKPTR@OsNet@@VHASHKEY_NONE@@@@｜0x6f160325→0x6f161660｜0x6f16033b→0x6f15b8d0
+   0x6f169190 .?AV?$TSHashTable@USNDCACHENODE@@VHASHKEY_STRI@@@@｜0x6f169195→0x6f169ca0｜0x6f1691ab→0x6f168740
+   0x6f16d9d0 .?AV?$TSHashTable@UECHODELAYNODE@@VHASHKEY_STRI@@@@｜0x6f16d9d5→0x6f16f5f0｜0x6f16d9eb→0x6f16bb90
+   0x6f16da10 .?AV?$TSHashTable@UNODENAMECOUNT@@VHASHKEY_STRI@@@@｜0x6f16da15→0x6f16f680｜0x6f16da2b→0x6f16bc10
+   0x6f16da50 .?AV?$TSHashTable@UUSERNAMENODE@@VHASHKEY_NONE@@@@｜0x6f16da55→0x6f16f710｜0x6f16da6b→0x6f16bc90
+   0x6f177870 .?AV?$TSHashTable@UCOMMAND@@VHASHKEY_INT64@@@@｜0x6f177875→0x6f178220｜0x6f17788b→0x6f176610
+   0x6f1778b0 .?AV?$TSHashTable@UCOMMANDCATEGORY@@VHASHKEY_CONSTSTRI@@@@｜0x6f1778b5→0x6f1782b0｜0x6f1778cb→0x6f176690
+   0x6f1778f0 .?AV?$TSHashTable@UCOMMANDCATEGORYENTRY@@VHASHKEY_INT64@@@@｜0x6f1778f5→0x6f178340｜0x6f17790b→0x6f176710
+   0x6f17c2c0 .?AV?$TSHashTable@VCRowOrColumn@@VHASHKEY_CONSTSTR@@@@｜0x6f17c2c5→0x6f17cce0｜0x6f17c2db→0x6f17af80
+   0x6f17e980 .?AV?$TSHashTable@UFONTHASHOBJ@@VHASHKEY_STR@@@@｜0x6f17e985→0x6f17ed20｜0x6f17e99b→0x6f17e270
+   0x6f188fb0 .?AV?$TSHashTable@UKEYVALUE@ProfileInternal@@VHASHKEY_CONSTSTRI@@@@｜0x6f188fb5→0x6f189e20｜0x6f188fcb→0x6f187e40
+   0x6f188ff0 .?AV?$TSHashTable@USECTION@ProfileInternal@@VHASHKEY_CONSTSTRI@@@@｜0x6f188ff5→0x6f189eb0｜0x6f18900b→0x6f187ec0
+   0x6f18d790 .?AV?$TSHashTable@UNATIVETOKEN@@VHASHKEY_STRI@@@@｜0x6f18d795→0x6f18dab0｜0x6f18d7ab→0x6f18d220
+   0x6f193ff0 .?AV?$TSHashTable@UCSolidTextureHash@@VHASHKEY_NONE@@@@｜0x6f193ff5→0x6f194aa0｜0x6f19400b→0x6f192300
+   0x6f194030 .?AV?$TSHashTable@UCTextureHash@@VHASHKEY_TEXTUREFILE@@@@｜0x6f194035→0x6f194b30｜0x6f19404b→0x6f192380
+   0x6f1a0190 .?AV?$TSHashTable@USTRINGREF@@VHASHKEY_STRI@@@@｜0x6f1a0195→0x6f1a04c0｜0x6f1a01ab→0x6f19fce0
+   0x6f1a21b0 .?AV?$TSHashTable@UCAnimList@@VHASHKEY_STRI@@@@｜0x6f1a21b5→0x6f1a2880｜0x6f1a21cb→0x6f1a1aa0
+   0x6f1a4bd0 .?AV?$TSHashTable@UCBoneList@@VHASHKEY_STRI@@@@｜0x6f1a4bd5→0x6f1a5410｜0x6f1a4beb→0x6f1a3ef0
+   0x6f1a4c10 .?AV?$TSHashTable@UCLinkList@@VHASHKEY_STRI@@@@｜0x6f1a4c15→0x6f1a54a0｜0x6f1a4c2b→0x6f1a3f70
+   0x6f1c1a40 .?AV?$TSHashTable@UChildDataReg@@VHASHKEY_DWORD@@@@｜0x6f1c1a45→0x6f1c3d90｜0x6f1c1a5b→0x6f1bbfb0
+   0x6f1c1a80 .?AV?$TSHashTable@UGameHashTableBooleanReg@@VHASHKEY_DWORD@@@@｜0x6f1c1a85→0x6f1c3e20｜0x6f1c1a9b→0x6f1bc030
+   0x6f1c1ac0 .?AV?$TSHashTable@UGameHashTableHandleReg@@VHASHKEY_DWORD@@@@｜0x6f1c1ac5→0x6f1c3eb0｜0x6f1c1adb→0x6f1bc0b0
+   0x6f1c1b00 .?AV?$TSHashTable@UGameHashTableIntegerReg@@VHASHKEY_DWORD@@@@｜0x6f1c1b05→0x6f1c3f40｜0x6f1c1b1b→0x6f1bc130
+   0x6f1c1b40 .?AV?$TSHashTable@UGameHashTableRealReg@@VHASHKEY_DWORD@@@@｜0x6f1c1b45→0x6f1c3fd0｜0x6f1c1b5b→0x6f1bc1b0
+   0x6f1c1b80 .?AV?$TSHashTable@UGameHashTableStringReg@@VHASHKEY_DWORD@@@@｜0x6f1c1b85→0x6f1c4060｜0x6f1c1b9b→0x6f1bc230
+   0x6f1c1bc0 .?AV?$TSHashTable@UIdReg@@VHASHKEY_STRIPACKED@@@@｜0x6f1c1bc5→0x6f1c40f0｜0x6f1c1bdb→0x6f1bc2b0
+   0x6f1c1c00 .?AV?$TSHashTable@UIdStringReg@@VHASHKEY_4CC@@@@｜0x6f1c1c05→0x6f1c4180｜0x6f1c1c1b→0x6f1bc330
+   0x6f1c1c40 .?AV?$TSHashTable@UParentDataReg@@VHASHKEY_DWORD@@@@｜0x6f1c1c45→0x6f1c4210｜0x6f1c1c5b→0x6f1bc3b0
+   0x6f20fc50 .?AV?$TSHashTable@UCCPHash@@VHASHKEY_STR@@@@｜0x6f20fc55→0x6f21ad20｜0x6f20fc6b→0x6f202a10
+   0x6f20fc90 .?AV?$TSHashTable@UCPathingFootprintReg@@VHASHKEY_STRI@@@@｜0x6f20fc95→0x6f21adb0｜0x6f20fcab→0x6f202a90
+   0x6f20fcd0 .?AV?$TSHashTable@UCampaignDataReg@@VHASHKEY_STRIPACKED@@@@｜0x6f20fcd5→0x6f21ae40｜0x6f20fceb→0x6f202b10
+   0x6f20fd10 .?AV?$TSHashTable@UGameCacheBooleanReg@@VHASHKEY_STRIPACKED@@@@｜0x6f20fd15→0x6f21aed0｜0x6f20fd2b→0x6f202b90
+   0x6f20fd50 .?AV?$TSHashTable@UGameCacheIntegerReg@@VHASHKEY_STRIPACKED@@@@｜0x6f20fd55→0x6f21af60｜0x6f20fd6b→0x6f202c10
+   0x6f20fd90 .?AV?$TSHashTable@UGameCacheRealReg@@VHASHKEY_STRIPACKED@@@@｜0x6f20fd95→0x6f21aff0｜0x6f20fdab→0x6f202c90
+   0x6f20fdd0 .?AV?$TSHashTable@UGameCacheStringReg@@VHASHKEY_STRIPACKED@@@@｜0x6f20fdd5→0x6f21b080｜0x6f20fdeb→0x6f202d10
+   0x6f20fe10 .?AV?$TSHashTable@UGameCacheUnitReg@@VHASHKEY_STRIPACKED@@@@｜0x6f20fe15→0x6f21b110｜0x6f20fe2b→0x6f202d90
+   0x6f20fe50 .?AV?$TSHashTable@UMissionDataReg@@VHASHKEY_STRIPACKED@@@@｜0x6f20fe55→0x6f21b1a0｜0x6f20fe6b→0x6f202e10
+   0x6f20fe90 .?AV?$TSHashTable@UTAbilReg@@VHASHKEY_4CC@@@@｜0x6f20fe95→0x6f21b230｜0x6f20feab→0x6f202e90
+   0x6f20fed0 .?AV?$TSHashTable@UTTechTreeReg@@VHASHKEY_4CC@@@@｜0x6f20fed5→0x6f21b2c0｜0x6f20feeb→0x6f202f10
+   0x6f266860 .?AV?$TSHashTable@UAgent2HandleReg@@VHASHKEY_NONE@@@@｜0x6f266865→0x6f268980｜0x6f26687b→0x6f263340
+   0x6f2668a0 .?AV?$TSHashTable@UFilter2AgentReg@@VHASHKEY_NONE@@@@｜0x6f2668a5→0x6f268a10｜0x6f2668bb→0x6f2633c0
+   0x6f2668e0 .?AV?$TSHashTable@UFunc2AgentReg@@VHASHKEY_NONE@@@@｜0x6f2668e5→0x6f268aa0｜0x6f2668fb→0x6f263440
+   0x6f266920 .?AV?$TSHashTable@UGameVarEventReg@@VHASHKEY_STRI@@@@｜0x6f266925→0x6f268b30｜0x6f26693b→0x6f2634c0
+   0x6f266960 .?AV?$TSHashTable@UHERONAMESUSED@@VHASHKEY_NONE@@@@｜0x6f266965→0x6f268bc0｜0x6f26697b→0x6f263540
+   0x6f27cbf0 .?AV?$TSHashTable@UTReplayUnit@@VHASHKEY_DWORD@@@@｜0x6f27cbf5→0x6f27cff0｜0x6f27cc0b→0x6f27c5c0
+   0x6f2b2c40 .?AV?$TSHashTable@UAuthCacheData@@VHASHKEY_STRI@@@@｜0x6f2b2c45→0x6f2c3a90｜0x6f2b2c5b→0x6f2a9b00
+   0x6f3079b0 .?AV?$TSHashTable@UCPlayer@CNetData@@VHASHKEY_NONE@@@@｜0x6f3079b5→0x6f30c9d0｜0x6f3079cb→0x6f302d20
+   0x6f321c10 .?AV?$TSHashTable@UANIMSOUND@@VHASHKEY_NONE@@@@｜0x6f321c15→0x6f32b1d0｜0x6f321c2b→0x6f319900
+   0x6f321c50 .?AV?$TSHashTable@UAbilityUIDef@@VHASHKEY_4CC@@@@｜0x6f321c55→0x6f32b260｜0x6f321c6b→0x6f319980
+   0x6f321c90 .?AV?$TSHashTable@UComponentPath@Skin@@VHASHKEY_STRI@@@@｜0x6f321c95→0x6f32b2f0｜0x6f321cab→0x6f319a00
+   0x6f321cd0 .?AV?$TSHashTable@UEAXSOUNDENTRY@@VHASHKEY_STRI@@@@｜0x6f321cd5→0x6f32b380｜0x6f321ceb→0x6f319a80
+   0x6f321d10 .?AV?$TSHashTable@UECHODELAY@@VHASHKEY_STRI@@@@｜0x6f321d15→0x6f32b410｜0x6f321d2b→0x6f319b00
+   0x6f321d50 .?AV?$TSHashTable@UENVSOUNDENTRY@@VHASHKEY_STRI@@@@｜0x6f321d55→0x6f32b4a0｜0x6f321d6b→0x6f319b80
+   0x6f321d90 .?AV?$TSHashTable@UMASTERSOUNDENTRY@@VHASHKEY_STRI_P@@@@｜0x6f321d95→0x6f32b530｜0x6f321dab→0x6f319c00
+   0x6f321dd0 .?AV?$TSHashTable@UMIDISOUNDENTRY@@VHASHKEY_STRI@@@@｜0x6f321dd5→0x6f32b5c0｜0x6f321deb→0x6f319c80
+   0x6f321e10 .?AV?$TSHashTable@UPORTRAITENTRY@@VHASHKEY_STRI@@@@｜0x6f321e15→0x6f32b650｜0x6f321e2b→0x6f319d00
+   0x6f321e50 .?AV?$TSHashTable@USOUNDDEF@@VHASHKEY_NONE@@@@｜0x6f321e55→0x6f32b6e0｜0x6f321e6b→0x6f319d80
+   0x6f321e90 .?AV?$TSHashTable@USTACKEDSOUND@@VHASHKEY_STRI@@@@｜0x6f321e95→0x6f32b770｜0x6f321eab→0x6f319e00
+   0x6f321ed0 .?AV?$TSHashTable@USTACKEDSOUNDINSTANCE@@VSTACKEDSOUNDHASHKEY@@@@｜0x6f321ed5→0x6f32b800｜0x6f321eeb→0x6f319e80
+   0x6f321f10 .?AV?$TSHashTable@USkin@@VHASHKEY_STRI@@@@｜0x6f321f15→0x6f32b890｜0x6f321f2b→0x6f319f00
+   0x6f321f50 .?AV?$TSHashTable@UTOGGLECALLBACK@@VHASHKEY_NONE@@@@｜0x6f321f55→0x6f32b920｜0x6f321f6b→0x6f319f80
+   0x6f321f90 .?AV?$TSHashTable@UUNITSELECTSOUNDTIMER@@VHASHKEY_NONE@@@@｜0x6f321f95→0x6f32b9b0｜0x6f321fab→0x6f31a000
+   0x6f321fd0 .?AV?$TSHashTable@UUnitUIDef@@VHASHKEY_4CC@@@@｜0x6f321fd5→0x6f32ba40｜0x6f321feb→0x6f31a080
+   0x6f34e600 .?AV?$TSHashTable@UCCachedFont@CGameUI@@VHASHKEY_STR@@@@｜0x6f34e605→0x6f350640｜0x6f34e61b→0x6f34ba20
+   0x6f391190 .?AV?$TSHashTable@UBuffReg@@VHASHKEY_NONE@@@@｜0x6f391195→0x6f39be40｜0x6f3911ab→0x6f385980
+   0x6f3911d0 .?AV?$TSHashTable@UCommandReg@@VHASHKEY_8CC@@@@｜0x6f3911d5→0x6f39bed0｜0x6f3911eb→0x6f385a00
+   0x6f391210 .?AV?$TSHashTable@UOrderTypeReg@@VHASHKEY_4CC@@@@｜0x6f391215→0x6f39bf60｜0x6f39122b→0x6f385a80
+   0x6f63a4f0 .?AV?$TSHashTable@UItemDataNode@@VHASHKEY_4CC@@@@｜0x6f63a4f5→0x6f63b670｜0x6f63a50b→0x6f638170
+   0x6f65c230 .?AV?$TSHashTable@UUnitDataNode@@VHASHKEY_4CC@@@@｜0x6f65c235→0x6f66dc10｜0x6f65c24b→0x6f645d30
+   0x6f68c460 .?AV?$TSHashTable@UAbilDataCacheNode@@VHASHKEY_4CC@@@@｜0x6f68c465→0x6f694f50｜0x6f68c47b→0x6f685c00
+   0x6f6a3f20 .?AV?$TSHashTable@UDestructableDataNode@@VHASHKEY_4CC@@@@｜0x6f6a3f25→0x6f6a4a50｜0x6f6a3f3b→0x6f6a18a0
+   0x6f6ca450 .?AV?$TSHashTable@UCODDefaultStringHash@@VHASHKEY_STRI@@@@｜0x6f6ca455→0x6f6d4010｜0x6f6ca46b→0x6f6c15d0
+   0x6f6ca490 .?AV?$TSHashTable@UCODFieldHash@@VHASHKEY_STRI@@@@｜0x6f6ca495→0x6f6d40a0｜0x6f6ca4ab→0x6f6c1650
+   0x6f6ca4d0 .?AV?$TSHashTable@UCODProfileNumValHash@@VHASHKEY_STRI@@@@｜0x6f6ca4d5→0x6f6d4130｜0x6f6ca4eb→0x6f6c16d0
+   0x6f6ca510 .?AV?$TSHashTable@UCODProfileStringHash@@VHASHKEY_STRI@@@@｜0x6f6ca515→0x6f6d41c0｜0x6f6ca52b→0x6f6c1750
+   0x6f6ca550 .?AV?$TSHashTable@USoundDBFileHash@@VHASHKEY_STRI@@@@｜0x6f6ca555→0x6f6d4250｜0x6f6ca56b→0x6f6c17d0
+   0x6f6ca590 .?AV?$TSHashTable@UTerrainTileHash@@VHASHKEY_DWORD@@@@｜0x6f6ca595→0x6f6d42e0｜0x6f6ca5ab→0x6f6c1850
+   0x6f6ca5d0 .?AV?$TSHashTable@UUpgradeEffectFieldHash@@VHASHKEY_STR@@@@｜0x6f6ca5d5→0x6f6d4370｜0x6f6ca5eb→0x6f6c18d0
+   0x6f6ca610 .?AV?$TSHashTable@UWEDBEntryHash@@VHASHKEY_STRI@@@@｜0x6f6ca615→0x6f6d4400｜0x6f6ca62b→0x6f6c1950
+   0x6f6ed970 .?AV?$TSHashTable@UTexImageHash@@VHASHKEY_STRI@@@@｜0x6f6ed975→0x6f6ef750｜0x6f6ed98b→0x6f6ea310
+   0x6f6ed9b0 .?AV?$TSHashTable@UWEUWarningHash@@VHASHKEY_STRI@@@@｜0x6f6ed9b5→0x6f6ef7e0｜0x6f6ed9cb→0x6f6ea390
+   0x6f720ee0 .?AV?$TSHashTable@UCliffDataCacheNode@@VHASHKEY_4CC@@@@｜0x6f720ee5→0x6f72b7e0｜0x6f720efb→0x6f70eae0
+   0x6f720f20 .?AV?$TSHashTable@UShadowImageHash@@VHASHKEY_STRI@@@@｜0x6f720f25→0x6f72b870｜0x6f720f3b→0x6f70eb60
+   0x6f720f60 .?AV?$TSHashTable@UTerrainDataCacheNode@@VHASHKEY_4CC@@@@｜0x6f720f65→0x6f72b900｜0x6f720f7b→0x6f70ebe0
+   0x6f720fa0 .?AV?$TSHashTable@UTerrainImageTextureHash@@VHASHKEY_STRI@@@@｜0x6f720fa5→0x6f72b990｜0x6f720fbb→0x6f70ec60
+   0x6f720fe0 .?AV?$TSHashTable@UWaterDataCacheNode@@VHASHKEY_4CC@@@@｜0x6f720fe5→0x6f72ba20｜0x6f720ffb→0x6f70ece0
+   0x6f748800 .?AV?$TSHashTable@UCliffModelHash@@VHASHKEY_STRI@@@@｜0x6f748805→0x6f748b30｜0x6f74881b→0x6f747b50
+   0x6f7516b0 .?AV?$TSHashTable@UDestructableDataCacheNode@@VHASHKEY_4CC@@@@｜0x6f7516b5→0x6f755720｜0x6f7516cb→0x6f74b690
+   0x6f7516f0 .?AV?$TSHashTable@UDoodadDataCacheNode@@VHASHKEY_4CC@@@@｜0x6f7516f5→0x6f7557b0｜0x6f75170b→0x6f74b710
+   0x6f751730 .?AV?$TSHashTable@UModelColorHash@CDoodads@@VHASHKEY_STRI@@@@｜0x6f751735→0x6f755840｜0x6f75174b→0x6f74b790
+   0x6f764e50 .?AV?$TSHashTable@UCLightningInfo@@VHASHKEY_STRI@@@@｜0x6f764e55→0x6f767730｜0x6f764e6b→0x6f760100
+   0x6f764e90 .?AV?$TSHashTable@UCSpawnModel@@VHASHKEY_STRI@@@@｜0x6f764e95→0x6f7677c0｜0x6f764eab→0x6f760180
+   0x6f764ed0 .?AV?$TSHashTable@UCSplatKeys@@VHASHKEY_STRI@@@@｜0x6f764ed5→0x6f767850｜0x6f764eeb→0x6f760200
+   0x6f764f10 .?AV?$TSHashTable@UCUberSplatInfo@@VHASHKEY_STRI@@@@｜0x6f764f15→0x6f7678e0｜0x6f764f2b→0x6f760280
+   0x6f764f50 .?AV?$TSHashTable@UCampaignInfoHashData@@VHASHKEY_STRI@@@@｜0x6f764f55→0x6f767970｜0x6f764f6b→0x6f760300
+   0x6f764f90 .?AV?$TSHashTable@UMapInfoHashData@@VHASHKEY_STRI@@@@｜0x6f764f95→0x6f767a00｜0x6f764fab→0x6f760380
+   0x6f764fd0 .?AV?$TSHashTable@UMapInfoHeaderHashData@@VHASHKEY_STRI@@@@｜0x6f764fd5→0x6f767a90｜0x6f764feb→0x6f760400
+   0x6f775b20 .?AV?$TSHashTable@UANIMHASH@@VHASHKEY_STRI@@@@｜0x6f775b25→0x6f7763d0｜0x6f775b3b→0x6f774390
+   0x6f778a70 .?AV?$TSHashTable@UCAnimNameHash@@VHASHKEY_CONSTSTRI@@@@｜0x6f778a75→0x6f778e10｜0x6f778a8b→0x6f777420
+   0x6f7dfe70 .?AV?$TSHashTable@UFuncAddr2HandleReg@@VHASHKEY_NONE@@@@｜0x6f7dfe75→0x6f7e1530｜0x6f7dfe8b→0x6f7db960
+   0x6f7dfeb0 .?AV?$TSHashTable@UFuncAddr2NameReg@@VHASHKEY_NONE@@@@｜0x6f7dfeb5→0x6f7e15c0｜0x6f7dfecb→0x6f7db9e0
+   0x6f7dfef0 .?AV?$TSHashTable@UFuncAddr@@VHASHKEY_CONSTSTR@@@@｜0x6f7dfef5→0x6f7e1650｜0x6f7dff0b→0x6f7dba60
+   0x6f7dff30 .?AV?$TSHashTable@UHashedString@@VHASHKEY_STR@@@@｜0x6f7dff35→0x6f7e16e0｜0x6f7dff4b→0x6f7dbae0
+   0x6f7dff70 .?AV?$TSHashTable@UJassHandle@@VHASHKEY_CONSTSTR@@@@｜0x6f7dff75→0x6f7e1770｜0x6f7dff8b→0x6f7dbb60
+   0x6f7dffb0 .?AV?$TSHashTable@UNativeFunc@@VHASHKEY_STR@@@@｜0x6f7dffb5→0x6f7e1800｜0x6f7dffcb→0x6f7dbbe0
+   0x6f7dfff0 .?AV?$TSHashTable@UScript2HandleReg@@VHASHKEY_NONE@@@@｜0x6f7dfff5→0x6f7e1890｜0x6f7e000b→0x6f7dbc60
+   0x6f7e0030 .?AV?$TSHashTable@UScriptData@@VHASHKEY_CONSTSTR@@@@｜0x6f7e0035→0x6f7e1920｜0x6f7e004b→0x6f7dbce0
+   0x6f7e0070 .?AV?$TSHashTable@UString2HandleReg@@VHASHKEY_CONSTSTR@@@@｜0x6f7e0075→0x6f7e19b0｜0x6f7e008b→0x6f7dbd60
+   0x6f7ea4e0 .?AV?$TSHashTable@USymbol@@VHASHKEY_CONSTSTR@@@@｜0x6f7ea4e5→0x6f7ea9b0｜0x6f7ea4fb→0x6f7e89b0
+
+  [R1] slot1 族（call1 目标×156＝节点重挂核·143B/59·ret_cc1·逐件 extent／sha／norm／census／own-call 全符）
+[PASS] R1.slot1_family  156 件全 143B/59 ret_cc1＋sha／norm-sha／call 站钉／四通道 census 全符＋父体站在 E8＋own-call∈S 核表
+
+  [R2] slot2 族（call2 目标×156＝桶阵拆除核·124B/53·ret_cc4·own-call {S 核, Storm!#403 free}·tag push↔free call 对合）
+[PASS] R2.slot2_family  156 件全 124B/53 ret_cc4＋sha／norm-sha／census 全符＋E9 恰 1 thunk＋abs 恰 1＝push tag 站（68 imm32）＋tag 串 156 互异全 TSExplicitList TD 名
+  tag 全库口径 join＝audio-tail71-ev.txt S5 事实㊵『全库 $TSExplicitList@ 数组 tag＝156 个』＝本刀 slot2 tag 156 互异 1:1 对合
+[PASS] R3.norm_classes  slot1 全 156 归一 norm-sha 恒等一组／slot2 全 156 一组／两组互异＝地址归一后各一字节形
+[PASS] R4.twins  slot1 字节恒等组恰 14（142 sha 组＝14 对＋128 单）·slot2 零孪生（156 sha 组）·对内逐字节恒等
+
+  [R5] S 核（slot1/slot2 共享 own-call×156 址＝pop-until-empty 头链摘挂原语·67B/29·ret_cc13）
+[PASS] R5.s_cores  156 址全 67B/29 ret_cc13＋互为逐字节恒等（sha e298824f41988179…）＋与 e0223 既档 FUN_6f0e0e30 逐字节恒等双副本 join＋census E8≥1／E9/jcc 全零全符〔155 件零 dw＋1 件带 dw 数据站〕
+  S 核 rep SEQ〔29 条·capstone 机器解码零手抄〕（0x6f025b50）
+   0x6f025b50  56             push esi
+   0x6f025b51  57             push edi
+   0x6f025b52  8bf9           mov edi, ecx
+   0x6f025b54  8b5708         mov edx, dword ptr [edi + 8]
+   0x6f025b57  85d2           test edx, edx
+   0x6f025b59  7e35           jle 0x6f025b90
+   0x6f025b5b  8b07           mov eax, dword ptr [edi]
+   0x6f025b5d  03c2           add eax, edx
+   0x6f025b5f  8b30           mov esi, dword ptr [eax]
+   0x6f025b61  85f6           test esi, esi
+   0x6f025b63  74ef           je 0x6f025b54
+   0x6f025b65  8b5004         mov edx, dword ptr [eax + 4]
+   0x6f025b68  85d2           test edx, edx
+   0x6f025b6a  7f04           jg 0x6f025b70
+   0x6f025b6c  f7d2           not edx
+   0x6f025b6e  eb07           jmp 0x6f025b77
+   0x6f025b70  8bc8           mov ecx, eax
+   0x6f025b72  2b4e04         sub ecx, dword ptr [esi + 4]
+   0x6f025b75  03d1           add edx, ecx
+   0x6f025b77  8932           mov dword ptr [edx], esi
+   0x6f025b79  8b10           mov edx, dword ptr [eax]
+   0x6f025b7b  8b4804         mov ecx, dword ptr [eax + 4]
+   0x6f025b7e  894a04         mov dword ptr [edx + 4], ecx
+   0x6f025b81  c70000000000   mov dword ptr [eax], 0
+   0x6f025b87  c7400400000000 mov dword ptr [eax + 4], 0
+   0x6f025b8e  ebc4           jmp 0x6f025b54
+   0x6f025b90  5f             pop edi
+   0x6f025b91  5e             pop esi
+   0x6f025b92  c3             ret
+  S 核 156 址表：6f025b50 6f025ba0 6f0295c0 6f0375e0 6f037630 6f037680 6f04cea0 6f04cef0 6f04cf40 6f052710 6f06cda0 6f06cdf0 6f06ce40 6f06ce90 6f06cee0 6f06cf30 6f06cf80 6f06cfd0 6f06d020 6f06d070 6f076060 6f07f7a0 6f087de0 6f089e30 6f0928b0 6f092900 6f09da50 6f09daf0 6f0a09a0 6f0a09f0 6f0c93b0 6f0c9400 6f0c9450 6f0c94a0 6f0cd650 6f0d0620 6f0e0e30 6f0e0e80 6f0e0f10 6f0e0f60 6f0e29b0 6f12dad0 6f12db20 6f12dbb0 6f146040 6f146090 6f1460e0 6f1678c0 6f16af90 6f174260 6f1742f0 6f174340 6f17a4a0 6f17a4f0 6f17a540 6f17df00 6f17ff00 6f18c060 6f18c0b0 6f18e530 6f197c50 6f197ca0 6f1a0eb0 6f1a37c0 6f1a6b00 6f1a6b50 6f1cda70 6f1cdac0 6f1cdb10 6f1cdb60 6f1cdbb0 6f1cdc00 6f1cdc50 6f1cdca0 6f1cdcf0 6f22e4a0 6f22e4f0 6f22e5c0 6f22e610 6f22e660 6f22e6b0 6f22e700 6f22e750 6f22e7a0 6f22e870 6f22e8c0 6f26e530 6f26e580 6f26e5d0 6f26e620 6f26e670 6f27dec0 6f2ef4f0 6f312e70 6f33edb0 6f33ee00 6f33ee50 6f33eea0 6f33eef0 6f33ef40 6f33ef90 6f33efe0 6f33f030 6f33f0c0 6f33f110 6f33f160 6f33f1b0 6f33f200 6f33f250 6f33f2a0 6f357ff0 6f3b6290 6f3b6320 6f3b6370 6f63dcf0 6f67f680 6f698450 6f6a69e0 6f6e6c70 6f6e6cc0 6f6e6d10 6f6e6d60 6f6e6db0 6f6e6e00 6f6e6e50 6f6e6ea0 6f6ff140 6f6ff190 6f73e720 6f73e7b0 6f73e800 6f73e850 6f73e8a0 6f7498c0 6f75d5e0 6f75d630 6f75d680 6f76cd50 6f76cda0 6f76cdf0 6f76ce40 6f76ce90 6f76cee0 6f76cf30 6f7770e0 6f77a0c0 6f7e7d30 6f7e7d80 6f7e7dd0 6f7e7e20 6f7e7ef0 6f7e7f40 6f7e7f90 6f7e7fe0 6f7e8030 6f7eb8b0
+
+  [R6] slot2 尾跳 thunk（E9 入站×156＝5B/1 jmp_tail_cc11 裸 jmp 函数·slot2 E9 通道恰 1 对合）
+[PASS] R6.thunks  156 件全 5B/1 jmp_tail_cc11＝裸 E9 rel32 函数→各自 slot2＋四通道 census 全符（slot2 E9 恰 1↔thunk 对合）
+[PASS] R7.thunk_inbound  入站 E9 站恰 241（156 thunk 合计）·host_of3 归容 184／余 57 未归容（EH funclet／无缝链·沿留）
+[PASS] R7.special_thunk  特殊 thunk 0x6f74b9d0（→0x6f74b790）dw 数据站 0x6f1f2b6b 存值＝thunk 本址（函数指针数据面·非指令起点）
+[PASS] R8.containment  312 目标 E8 站恰 1453·宿主归容 1038／未归容 415（宿主带形分布 top 与侦察读数逐项恒等）
+  宿主形分布 top：55B/13×304｜168B/43×142｜43B/18×126｜8B/3×98｜144B/47×70｜196B/68×30｜96B/37×28｜30B/8×24｜13B/4×13｜204B/60×10
+
+  [R9] R220 余力件互证① FUN_6f2ee650 own-body＝CModelCinematic vt slot27 成员 FUN_6f2d7270 的 call 臂（R220 f5776c901 已落库·本窗独立复算对拍）
+[PASS] R9.left1  extent [0x6f2ee650,0x6f2ee682) 50B/15 ret_cc14·SEQ 15 条逐元组全符·census E8 4 E9 0 dw 0 jcc 0
+  FUN_6f2ee650 SEQ〔15 条·capstone 机器解码零手抄〕
+   0x6f2ee650  55             push ebp
+   0x6f2ee651  8bec           mov ebp, esp
+   0x6f2ee653  56             push esi
+   0x6f2ee654  8bf1           mov esi, ecx
+   0x6f2ee656  8b8ed4010000   mov ecx, dword ptr [esi + 0x1d4]
+   0x6f2ee65c  85c9           test ecx, ecx
+   0x6f2ee65e  741d           je 0x6f2ee67d
+   0x6f2ee660  8b5508         mov edx, dword ptr [ebp + 8]
+   0x6f2ee663  e8d8f20400     call 0x6f33d940
+   0x6f2ee668  8b8ed4010000   mov ecx, dword ptr [esi + 0x1d4]
+   0x6f2ee66e  e88dbc0400     call 0x6f33a300
+   0x6f2ee673  c786d401000000000000 mov dword ptr [esi + 0x1d4], 0
+   0x6f2ee67d  5e             pop esi
+   0x6f2ee67e  5d             pop ebp
+   0x6f2ee67f  c20400         ret 4
+
+  [R10] R220 余力件互证② 0x6f0a3540 own-body＝CModelCinematic slot27 链尾跳靶＝六类虚表 slot27 共享成员（R220 已落库·本窗独立复算对拍）
+[PASS] R10.left2  extent [0x6f0a3540,0x6f0a3583) 67B/24 jmp_tail_cc13·SEQ 逐元组全符·E8 0 E9 2 dw 恰 6 全在虚表 idx27（六类名全符）
+  0x6f0a3540 SEQ〔24 条·capstone 机器解码零手抄〕
+   0x6f0a3540  53             push ebx
+   0x6f0a3541  8bd9           mov ebx, ecx
+   0x6f0a3543  56             push esi
+   0x6f0a3544  57             push edi
+   0x6f0a3545  8d8b80010000   lea ecx, [ebx + 0x180]
+   0x6f0a354b  e830760200     call 0x6f0cab80
+   0x6f0a3550  8bbb74010000   mov edi, dword ptr [ebx + 0x174]
+   0x6f0a3556  8bb378010000   mov esi, dword ptr [ebx + 0x178]
+   0x6f0a355c  85ff           test edi, edi
+   0x6f0a355e  7419           je 0x6f0a3579
+   0x6f0a3560  8b0e           mov ecx, dword ptr [esi]
+   0x6f0a3562  4f             dec edi
+   0x6f0a3563  85c9           test ecx, ecx
+   0x6f0a3565  740b           je 0x6f0a3572
+   0x6f0a3567  e834bcfaff     call 0x6f04f1a0
+   0x6f0a356c  c70600000000   mov dword ptr [esi], 0
+   0x6f0a3572  83c604         add esi, 4
+   0x6f0a3575  85ff           test edi, edi
+   0x6f0a3577  75e7           jne 0x6f0a3560
+   0x6f0a3579  5f             pop edi
+   0x6f0a357a  5e             pop esi
+   0x6f0a357b  8bcb           mov ecx, ebx
+   0x6f0a357d  5b             pop ebx
+   0x6f0a357e  e9bde9ffff     jmp 0x6f0a1f40
+  dw→vt join（rtti 回扫 idx27×6）＝0x6f95a910 .?AVCSpriteFrame@@；0x6f95b21c .?AVCStatusBar@@；0x6f95d128 .?AVCCursorFrame@@；0x6f983314 .?AVCMinimapImage@@；0x6f992eac .?AVCPortraitMask@@；0x6f99468c .?AVCTimeOfDayIndicator@@
+
+  [R11] 代表体 SEQ（R220 面互证·逐元组）＝slot1 rep 0x6f6ef750〔A 组既档＝e0300 增补七十七 R211 D2 own-body 全形〕＋slot2 rep 0x6f6ea310〔A 组既档＝e0300 增补七十九 R213 T2 own-body 全形〕＝R220 rep0 0x6f0244f0 同归一形另例〔f5776c901 R3〕
+[PASS] R11.rep1  0x6f6ef750 extent 143B/59 ret_cc1·sha 复钉＋SEQ 59 条逐元组全符＝既档全形零漂移
+  0x6f6ef750 SEQ〔59 条·capstone 机器解码零手抄〕
+   0x6f6ef750  55             push ebp
+   0x6f6ef751  8bec           mov ebp, esp
+   0x6f6ef753  83ec08         sub esp, 8
+   0x6f6ef756  56             push esi
+   0x6f6ef757  8bf1           mov esi, ecx
+   0x6f6ef759  57             push edi
+   0x6f6ef75a  8975f8         mov dword ptr [ebp - 8], esi
+   0x6f6ef75d  8d4e04         lea ecx, [esi + 4]
+   0x6f6ef760  c7461000000000 mov dword ptr [esi + 0x10], 0
+   0x6f6ef767  e8d4f90000     call 0x6f6ff140
+   0x6f6ef76c  33ff           xor edi, edi
+   0x6f6ef76e  397e18         cmp dword ptr [esi + 0x18], edi
+   0x6f6ef771  7664           jbe 0x6f6ef7d7
+   0x6f6ef773  53             push ebx
+   0x6f6ef774  33db           xor ebx, ebx
+   0x6f6ef776  8b461c         mov eax, dword ptr [esi + 0x1c]
+   0x6f6ef779  8b4c0308       mov ecx, dword ptr [ebx + eax + 8]
+   0x6f6ef77d  85c9           test ecx, ecx
+   0x6f6ef77f  7e4c           jle 0x6f6ef7cd
+   0x6f6ef781  837d0800       cmp dword ptr [ebp + 8], 0
+   0x6f6ef785  743d           je 0x6f6ef7c4
+   0x6f6ef787  8b0403         mov eax, dword ptr [ebx + eax]
+   0x6f6ef78a  03c1           add eax, ecx
+   0x6f6ef78c  8b08           mov ecx, dword ptr [eax]
+   0x6f6ef78e  85c9           test ecx, ecx
+   0x6f6ef790  74e4           je 0x6f6ef776
+   0x6f6ef792  8b5004         mov edx, dword ptr [eax + 4]
+   0x6f6ef795  85d2           test edx, edx
+   0x6f6ef797  7f04           jg 0x6f6ef79d
+   0x6f6ef799  f7d2           not edx
+   0x6f6ef79b  eb0e           jmp 0x6f6ef7ab
+   0x6f6ef79d  8b30           mov esi, dword ptr [eax]
+   0x6f6ef79f  8bc8           mov ecx, eax
+   0x6f6ef7a1  2b4e04         sub ecx, dword ptr [esi + 4]
+   0x6f6ef7a4  8b75f8         mov esi, dword ptr [ebp - 8]
+   0x6f6ef7a7  03d1           add edx, ecx
+   0x6f6ef7a9  8b08           mov ecx, dword ptr [eax]
+   0x6f6ef7ab  890a           mov dword ptr [edx], ecx
+   0x6f6ef7ad  8b10           mov edx, dword ptr [eax]
+   0x6f6ef7af  8b4804         mov ecx, dword ptr [eax + 4]
+   0x6f6ef7b2  894a04         mov dword ptr [edx + 4], ecx
+   0x6f6ef7b5  c70000000000   mov dword ptr [eax], 0
+   0x6f6ef7bb  c7400400000000 mov dword ptr [eax + 4], 0
+   0x6f6ef7c2  ebb2           jmp 0x6f6ef776
+   0x6f6ef7c4  8b06           mov eax, dword ptr [esi]
+   0x6f6ef7c6  51             push ecx
+   0x6f6ef7c7  8bce           mov ecx, esi
+   0x6f6ef7c9  ff10           call dword ptr [eax]
+   0x6f6ef7cb  eba9           jmp 0x6f6ef776
+   0x6f6ef7cd  47             inc edi
+   0x6f6ef7ce  83c30c         add ebx, 0xc
+   0x6f6ef7d1  3b7e18         cmp edi, dword ptr [esi + 0x18]
+   0x6f6ef7d4  72a0           jb 0x6f6ef776
+   0x6f6ef7d6  5b             pop ebx
+   0x6f6ef7d7  5f             pop edi
+   0x6f6ef7d8  5e             pop esi
+   0x6f6ef7d9  8be5           mov esp, ebp
+   0x6f6ef7db  5d             pop ebp
+   0x6f6ef7dc  c20400         ret 4
+[PASS] R11.rep2  0x6f6ea310 extent 124B/53 ret_cc4·sha 复钉＋SEQ 53 条逐元组全符＝既档全形零漂移
+  0x6f6ea310 SEQ〔53 条·capstone 机器解码零手抄〕
+   0x6f6ea310  55             push ebp
+   0x6f6ea311  8bec           mov ebp, esp
+   0x6f6ea313  51             push ecx
+   0x6f6ea314  8bc1           mov eax, ecx
+   0x6f6ea316  57             push edi
+   0x6f6ea317  33ff           xor edi, edi
+   0x6f6ea319  8945fc         mov dword ptr [ebp - 4], eax
+   0x6f6ea31c  397804         cmp dword ptr [eax + 4], edi
+   0x6f6ea31f  7650           jbe 0x6f6ea371
+   0x6f6ea321  53             push ebx
+   0x6f6ea322  56             push esi
+   0x6f6ea323  33db           xor ebx, ebx
+   0x6f6ea325  8b7008         mov esi, dword ptr [eax + 8]
+   0x6f6ea328  03f3           add esi, ebx
+   0x6f6ea32a  8bce           mov ecx, esi
+   0x6f6ea32c  e80f4e0100     call 0x6f6ff140
+   0x6f6ea331  8d4604         lea eax, [esi + 4]
+   0x6f6ea334  8b30           mov esi, dword ptr [eax]
+   0x6f6ea336  85f6           test esi, esi
+   0x6f6ea338  7429           je 0x6f6ea363
+   0x6f6ea33a  8b5004         mov edx, dword ptr [eax + 4]
+   0x6f6ea33d  85d2           test edx, edx
+   0x6f6ea33f  7f04           jg 0x6f6ea345
+   0x6f6ea341  f7d2           not edx
+   0x6f6ea343  eb07           jmp 0x6f6ea34c
+   0x6f6ea345  8bc8           mov ecx, eax
+   0x6f6ea347  2b4e04         sub ecx, dword ptr [esi + 4]
+   0x6f6ea34a  03d1           add edx, ecx
+   0x6f6ea34c  8932           mov dword ptr [edx], esi
+   0x6f6ea34e  8b10           mov edx, dword ptr [eax]
+   0x6f6ea350  8b4804         mov ecx, dword ptr [eax + 4]
+   0x6f6ea353  894a04         mov dword ptr [edx + 4], ecx
+   0x6f6ea356  c70000000000   mov dword ptr [eax], 0
+   0x6f6ea35c  c7400400000000 mov dword ptr [eax + 4], 0
+   0x6f6ea363  8b45fc         mov eax, dword ptr [ebp - 4]
+   0x6f6ea366  47             inc edi
+   0x6f6ea367  83c30c         add ebx, 0xc
+   0x6f6ea36a  3b7804         cmp edi, dword ptr [eax + 4]
+   0x6f6ea36d  72b6           jb 0x6f6ea325
+   0x6f6ea36f  5e             pop esi
+   0x6f6ea370  5b             pop ebx
+   0x6f6ea371  8b4008         mov eax, dword ptr [eax + 8]
+   0x6f6ea374  5f             pop edi
+   0x6f6ea375  85c0           test eax, eax
+   0x6f6ea377  740f           je 0x6f6ea388
+   0x6f6ea379  6a00           push 0
+   0x6f6ea37b  6afe           push -2
+   0x6f6ea37d  68b435bb6f     push 0x6fbb35b4
+   0x6f6ea382  50             push eax
+   0x6f6ea383  e84662a3ff     call 0x6f1205ce
+   0x6f6ea388  8be5           mov esp, ebp
+   0x6f6ea38a  5d             pop ebp
+   0x6f6ea38b  c3             ret
+
+  [R12] 查库登记（312 址两形全库 grep·docs/evidence＋evidence/summaries＋.zcode/plans·阳性对照 4 串全命中）＝命中 64/312＝**R220『468 址两形查库全零在档』读法勘正候选（历史节原文不回改·本节正引·归 R220 域窗裁定）**
+  A 组＝own-body 全形既档 17 件（引用即闭＋本刀 extent/sha/census 复钉）：
+   0x6f6ef7e0  e0300 增补七十七（R211）own-body 全形 SEQ＝D1 桶表遍历摘挂核
+   0x6f6ef750  e0300 增补七十七（R211）own-body 全形 SEQ＝D2（本刀 rep1）
+   0x6f6ea310  e0300 增补七十九（R213）own-body 全形 SEQ＝T2 桶阵拆除核 tag 0x6fbb35b4（TexImageHash·本刀 rep2）
+   0x6f6ea390  e0300 增补七十九（R213）own-body 全形 SEQ＝T3 桶阵拆除核 tag 0x6fbb35f0（WEUWarningHash）
+   0x6f6d4010  e0300 增补六十一（R195 D40TWINS）own-body 全形＝DB_B +0x1f4 拆卸环
+   0x6f6d40a0  e0300 增补六十一（R195 D40TWINS）own-body 全形＝DB_B +0x1cc 孪生
+   0x6f6d4130  摘要 render-sdbhost6-ev.txt [C9]（R207）own-body 全形 SEQ＝名域惰建器·143B/59 孪生族第三例
+   0x6f0cf9f0  e0223（ev43-a REA 伪码在库＋ev88 walk/reset 双模式全形）
+   0x6f0cdbb0  e0223 事实③（asm 级 unlink-all＋TSExplicitList<BATCHEDRENDERFONTDESC> TD 容器 free 直证）
+   0x6f178220  e0279 增补⑳ §E2（143B 13blk 双表同构 removeAll·byte 钉 ev8i）
+   0x6f1782b0  e0279 增补⑳ §E2（同上孪生）
+   0x6f19fce0  e0281 事实㉘（容器清理 53 条 31 站全形·tag TSExplicitList<STRINGREF>）
+   0x6f1a04c0  e0281（净化全链 59 条·孪生助记符逐位相等 join 04c0↔2880＋站级全形）
+   0x6f1a1aa0  e0281（T2 容器清理 53 条·fce0↔1aa0 孪生助记符逐位相等 join）
+   0x6f1a2880  e0281（T2 净化全链 59 条·04c0↔2880 孪生 join）
+   0x6f32b530  e0279 ev7 §C8（143B 13blk TSHashTable removeAll 同族）
+   0x6f21ae40  e0319 增补（Q8C）B3（143B/59 全 SEQ 转录＝容器清空臂）
+  B 组＝站级／extent 级／语义级既档（own-body 本刀新钉·既档锚引用）：
+   0x6f0244f0  e0184 事实③（拆除带语义形·全清档）＋e0161 未决④语境
+   0x6f024580  e0184 事实③（拆除带语义形·匹配键/全清两态）
+   0x6f0266e0  e0142 backend-tail 伪码（ModeCache teardown call 链）
+   0x6f0284d0  e0142 backend-tail 伪码（同上）
+   0x6f033aa0  e0231 WS13（FUN_6f035f30 重建体全量支站级）
+   0x6f04ad20  e0172/e0138（FUN_6f048b40 内调·语义沿留在档）
+   0x6f067fa0  e0187 事实②（.toc 解析编排核调用族）
+   0x6f068300  e0187 事实②＋ev-p1-popup J2（表清理体·清 count+逐桶释放）
+   0x6f06fdc0  e0223ev88（[+0x2c] 写站普查宿主面）
+   0x6f09a5a0  E-0061＋e0325 勘正①（双态遍历语义定谳：mode≠0 拆链／mode==0 逐桶 vt[0] 虚调）
+   0x6f0c4840  e0077 未决④（SIMPLEFONTSTRINGREGHASH 已得体细读注记）
+   0x6f0d4be0  e0223 ev94 C2（CHARCODEDESC dtor 体 calls join＋TD 0x6fb7e1ac）
+   0x6f0d4c60  e0223 ev94 C2＋e0150（GLYPHBITMAPDATA TSExplicitList 清空注记）
+   0x6f0d4ce0  e0223 ev94 C2（KERNNODE dtor 体 calls join）
+   0x6f0d4d60  e0223 ev94（atexit FUN_6f944510 序列 join）
+   0x6f0db2a0  e0223 ev94 C2（d50c0 序列 join）
+   0x6f0db330  e0223 ev94 C2（d5150 序列）＋R218 增补八十四 slot1 孪生对既录
+   0x6f0db3c0  e0223 ev94 C2（d51e0 序列 join）
+   0x6f0db450  e0223 ev94（STRINGVIEWMATRICES atexit 序列 join）
+   0x6f0e1610  e0223 ev86（atexit seg flow join）
+   0x6f0e20b0  e0223 ev86（atexit seg flow join）
+   0x6f122970  e0302（清理 53 条 124B 裸 ret＋shadow 同构四对 diff8）
+   0x6f1288d0  e0165（预载链伪码）
+   0x6f128960  e0302（析构 59 条 143B ret 4＋shadow 同构对 diff2）
+   0x6f1289f0  e0165（预载链伪码）
+   0x6f202b10  e0319（容器身份 vt 0x6f96ffbc 四槽＋E8 站 0x6f202b2c 宿主 join）
+   0x6f27c5c0  e0213（BSS 初始化体 FUN_6f946b80 调用面）
+   0x6f27cff0  e0213（同上 FUN_6f27cff0(1) 清空调用面）
+   0x6f30c9d0  摘要 render-sdbhost18-ev.txt F6f307340（call 目标站钉）
+   0x6f350640  e0246 批 u（复位体余段 callees 链站级）
+   0x6f6a18a0  e0279 增补（管理对象 0x6fbed104 哈希表清空形调用面）
+   0x6f6a4a50  e0279 增补（同上 ctor 调用面）
+   0x6f6c16d0  摘要 render-sdbhost7-ev.txt R7a（census E8=13＋hosts 表站级）
+   0x6f6c1850  摘要 render-sdbhost7-ev.txt R7b（同上）
+   0x6f70eb60  摘要 render-sdbhost7-ev.txt R7c（同上）
+   0x6f70ec60  摘要 render-sdbhost7-ev.txt R7d（dw push imm32 双站语境）
+   0x6f72b7e0  摘要 render-sdbhost6-ev.txt C31（惰建微桩 call 目标站级）
+   0x6f72b900  摘要 render-sdbhost6-ev.txt C32（惰建微桩 call 目标站级）
+   0x6f72ba20  摘要 render-sdbhost6-ev.txt C33（惰建微桩 call 目标站级）
+   0x6f747b50  e0264 负观察（容器清理/链表 flush 体族·非 GEOA 施加）
+   0x6f748b30  e0235 负观察①（清空体非初始化体）＋REA 伪码在库（e235ak）
+   0x6f755840  e0281（CDoodads::~CDoodads +0x118 容器清除 push 0 站级）
+   0x6f767850  e0279 ev4（CRT 动态初始化器清空调用面）
+   0x6f7763d0  e0302 mtx26（B 容器清理 59 条 143B ret 4·caller 恰 5）
+   0x6f777420  e0302（成员 2 dtor 53 条 124B＋shadow 同构对 diff8·本刀 slot2 dw 特例件 0x6fa65dbc/0x6fa65e3b 两站另钉）
+   0x6f778e10  e0302（③终结臂 59 条 143B ret 4 语义全形＋caller 谱 E8 恰 5）
+   0x6f7ea9b0  摘要 e0211i-bridge.txt（REA pc calls 列表站级）
+  C 组＝零在档新钉 248 件（64−A17−B47）＝本刀 own-body 全新登记
+
+  对账与改号＝本窗对账核转窗（R220 同面撞号＝前身 RENDER-SDBHOST13-EV 同会话续棒 sess_be5105ee 先落库保号 f5776c901＋撞名勘正笔 0e1988bcc 裁定『R220 已先落库保号·其应改号并改挂件名』）＝本窗按裁定改号 R221＋探针/摘要改挂 sdbhost21＝本窗在其落库前已独立完成同面侦察（对账发现窗·留盘在途件被其勘正笔复原·本窗产出零卷入）＝**R220 面独立复算互证＝R0–R5/R9–R11 全 PASS＝三核 468 件 own-body extent／sha／norm-sha／census／tag 与父体 156 行两 call 站及余力两件逐项零漂移（本窗机器读数与 f5776c901 在库读数双源恒等·rep 例不同归一形同）**
+  新面①slot2 尾跳 thunk 层＝156 件 own-body 全转录（5B/1 jmp_tail_cc11 裸 E9 rel32 函数→各自拆除核·kind/jump 靶/sha/四通道 census 逐件全符＝slot2 E9 通道恰 1 对合）＋特殊 thunk 0x6f74b9d0（→0x6f74b790）dw 数据站 0x6f1f2b6b 存值＝thunk 本址（函数指针数据面·非指令起点）＝②thunk 入站 E9 241 站宿主归容（host_of3 三连 cc 回扫＋线性可达＝184 归容／57 未归容＝EH funclet／无缝链形·零语义断言沿留）＝③查库分类修正＝312 址两形批量 grep（2903 文件 56,485,870B·阳性对照 0x6fbede70 143／0x6f6ed970 20／0x6f771234 64／0x6f2d7270 13 命中全符）＝命中 64/312＝A 组 own-body 全形既档 17（0x6f6ef7e0／0x6f6ef750〔e0300 增补七十七 R211 D1/D2〕／0x6f6ea310／0x6f6ea390〔增补七十九 R213 T2/T3〕／0x6f6d4010／0x6f6d40a0〔增补六十一 R195〕／0x6f6d4130〔R207 sdbhost6 C9〕／0x6f0cf9f0／0x6f0cdbb0〔e0223〕／0x6f178220／0x6f1782b0／0x6f32b530〔e0279〕／0x6f19fce0／0x6f1a04c0／0x6f1a1aa0／0x6f1a2880〔e0281〕／0x6f21ae40〔e0319〕＝引用即闭＋本窗 extent/sha/census 复钉全符零漂移）＋B 组站级/extent 级/语义级既档 47（e0142/e0161/e0184/e0187/e0211/e0213/e0223/e0231/e0235/e0246/e0264/e0279/e0281/e0302/e0319/e0077/E-0061＋sdbhost5/6/7/11/13/15/16/18 诸摘要·逐件锚在档）＋C 组零在档 248＝**R220『468 址两形查库全零在档』读法勘正候选（历史节原文不回改·本节正引·归 R220 域窗裁定·A17 例证即反例）**
+  新面④S 核面精化＝156 址互为逐字节恒等（单 sha 组 e298824f41988179…·67B/29 ret_cc13）且与 e0223 既档 FUN_6f0e0e30〔TSExplicitList pop-until-empty 原语〕逐字节恒等＝S 核面由 R220『own-body 新登记成立』精化为『既档形 157 副本面』（156 本刀谱＋1 域外既档·新登记仅指址谱非形）＝⑤重挂核字节孪生 14 对（142 sha 组＝14×2＋128 单·14 对全 TSHashTable<U,V> 模板双实例·R218 增补八十四 slot1 孪生对 0x6f0db330/0x6f0db3c0 两例既录 join）＝R220『归一形各恰 1』之上的字节级细分＝⑥312 E8 站宿主形分布直方图（host_of3 单口径＝1038 归容／415 未归容·形 top {55B/13 父体 304·168B/43 实例析构体〔R214 增补八十同形〕142·43B/18 析构包装 126·8B/3 push0 纯包装〔e0319 20bca0 形〕98·144B/47 SEH 包装〔e0319 2038c0 形〕70·13B/4 惰建壳〔R210④形〕13…}·与 R220 三级回扫口径分列不互代·站总数 1453 对 1451 差 2 站＝口径差沿留）
+  余力对拍＝FUN_6f2ee650 [0x6f2ee650,0x6f2ee682) 50B/15 ret_cc14 前界 cc×9＝[esi+0x1d4] 非零→FUN_6f33d940＋FUN_6f33a300→清槽 ret 4·E8 4 站 {0x6f2abb76∈FUN_6f2abb10(284B)／0x6f2d7275∈FUN_6f2d7270〔CModelCinematic slot27·R219〕／0x6f2e9288∈FUN_6f2e91e0(239B)／0x6f2ee5c7∈FUN_6f2ee590(183B)}＋0x6f0a3540 [0x6f0a3540,0x6f0a3583) 67B/24 jmp_tail_cc13 前界 cc×3＝0x6f0cab80([ebx+0x180])＋[ebx+0x174]×[ebx+0x178] 4 步长环→尾跳 0x6f0a1f40·E9 2 站／dw 6 站全 idx27 {CSpriteFrame 0x6f95a910／CStatusBar 0x6f95b21c／CCursorFrame 0x6f95d128／CMinimapImage 0x6f983314〔e0070-family-overrides 既档〕／CPortraitMask 0x6f992eac／CTimeOfDayIndicator 0x6f99468c}＝与 R220 在库读数逐项恒等＝**R219 沿留④⑥〔台账 §I 序〕就此闭合〔R220 已闭·本窗复算确认〕·R220 沿留清单①–⑤原样承接**
+  沿留移交（第 222 轮起·按需域窗）＝①R220 沿留①UNRES 2 站函数级宿主（0x6f7fac7a∈0x6f7fa817 块域＋伴站）②R220 沿留②OTHER 宿主 1139 站逐域归容③R220 沿留③FUN_6f0a3540 尾跳靶 0x6f0a1f40／容器清理 0x6f0cab80 own-body④R220 沿留④tag 串元素类型业务名逐域 join⑤本窗新增＝thunk 入站未归容 57 站宿主（R7 式既档 extent 包含补钉可收）＋S 核 156 址的 E8 caller 宿主面全表（census 在档·归容未逐件登记）＋slot2 dw 特例件 0x6f777420 两数据站 0x6fa65dbc/0x6fa65e3b 表归属（rtti 回扫未中）＋特殊 thunk 0x6f74b9d0 的 0x6f1f2b6b 表域归属＋312/1451 站总数口径差 2 站归因⑥R220 勘正候选裁定（本窗 R12 勘正候选·归 R220 域窗）＝承原样＝R219 沿留①②③⑤〔台账序〕＋R219 新增⑥余项（FUN_6f7e8bc0／FUN_6f7ea210 own-body／CModelCinematic 虚表全槽 join）＋R218 沿留②③④⑦＋R217 沿留②④＋R215③④⑤＋R214②③＋R213③⑥＋R212②③④＋R211④＋R209⑤＋R208④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R221 节「R219 沿留④⑥就此闭合〔R220 已闭·本窗复算确认〕」句核落库＝提交后收班
+
+
+TOTAL 14  PASS 14  FAIL 0

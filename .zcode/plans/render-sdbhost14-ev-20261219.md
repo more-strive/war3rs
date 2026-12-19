@@ -1,0 +1,41 @@
+# 任务记录：RENDER-SDBHOST14-EV（render 台账 R221·纯取证零码）
+
+- 窗身份：war3rs 仓库（D:\code\GameCode\war3rs，main）render 线取证窗，轮询调度派出，模型 GLM-5.3-Flash。调度令面＝R219 沿留④⑥〔台账 §I 序〕＝R218 沿留⑤（同形 156 体两 call 目标逐族 own-body）＋R219 新增⑥（FUN_6f2ee650／0x6f0a3540 own-body）。任务书基点 HEAD=2d6ef4608。
+- 本窗会话：sess_54cc3dbc（ZCode 派工体系窗）。
+
+## 对账过程（同面撞号始末）
+1. 开工对账：fetch 后 origin/main==HEAD==2d6ef4608（零前移）；台账末节现读 R219 零占取 R220；「第220轮」pickaxe 零命中；件名谱 sdbhost20 空闲；盘面 ?? 件（menu-armseq 世系）他窗在途零触碰。前身 RENDER-SDBHOST13-EV（sess_be5105ee）判死可接续（R220 面零落库）。
+2. 本窗按任务面完成全量侦察＋探针初版（14/14 PASS）——产出写在 evidence/parsers/probe_render_sdbhost20_ev.py 与 evidence/summaries/render-sdbhost20-ev.txt（当时件名空闲）。
+3. 班中发现盘面异动：tr-render 前沿行出现「第220轮＝RENDER-SDBHOST13-EV 同会话续棒一」同面文本，HEAD 前移 3 笔＝5bee52f93（MENU-ARMSEQ3·menu R494）＋f5776c901（前身续棒窗 R220 落库·与本窗同面）＋0e1988bcc（撞名勘正笔）。勘正笔载明：其首笔提交走工作树路径时误卷本窗在途同件名探针（f5776c901 的 probe_render_sdbhost20_ev.py 实为本窗盘面字节），0e1988bcc 已自其工作件字节复原（97c8a1f7…fdd1·与摘要 73e81cf0… 配套），并裁定「R220 已先落库保号·SDBHOST14 应改号并改挂件名」。
+4. 本窗按裁定执行：台账取号改 R221；探针/摘要改挂 sdbhost21（重建三跑全绿）；sdbhost20 两件以 HEAD blob 真身字节回写复原（sha256 97c8a1f7…／73e81cf0… 全等；盘面残留 M 标记＝autocrlf 幻影态，git diff 零内容差，零触碰零代修）。留盘在途件零触碰零卷入（其勘正笔已收口）。
+
+## 证据 ID 与资源/REA 依赖
+- 零 REA job（纯零桥 capstone＋PE 直读）。族表源＝R218 在库探针（probe_render_sdbhost18_ev.py 对应 recon_out18e.json·.local/render-sdbhost12ev-r218/）same 156 行两 call 站。
+- 既档 join＝R211 增补七十七（D1/D2）／R213 增补七十九（T2/T3）／R195 增补六十一（d4010/d40a0）／R207 sdbhost6 C9（d4130）／e0223（9cf0/cdbb0＋FUN_6f0e0e30 pop-until-empty 原语＝S 核字节恒等先例）／e0279（178220/1782b0/32b530）／e0281（19fce0/1a04c0/1a1aa0/1a2880）／e0319（21ae40 全 SEQ·202b10 宿主身份·20bca0/2038c0 形）／e0302（shadow 同构四对）／audio-tail71 S5 事实㊵（全库 $TSExplicitList@ 数组 tag＝156）／e0070-family-overrides（CMinimapImage slot27）／e0279（FUN_6f2ee650 站级）／R214 增补八十（实例析构体 168B 同形）／R210④（惰建壳 13B/4 形）。
+- Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 动前实跑一致（探针 S0 断言）。
+
+## 实现范围（纯取证·零 crates 触碰）
+1. **R220 面独立复算互证**＝三核 468 件 own-body（重挂核 143B/59×156／拆除核 124B/53×156＋tag 156／S 核 67B/29×156）＋156 父体两 call 站＋余力两件＝探针 R0–R5/R9–R11 全 PASS，与 f5776c901 在库读数逐项零漂移（双源机械读数恒等；rep 例不同归一形同）。
+2. **新面①**＝slot2 尾跳 thunk 层 156 件 own-body（5B/1 jmp_tail_cc11 裸 E9→各自拆除核·census 全符）＋特殊 thunk 0x6f74b9d0 的 dw 数据站 0x6f1f2b6b 存值＝本址。
+3. **新面②**＝thunk 入站 E9 241 站宿主归容（host_of3＝184/57 未归容·EH funclet／无缝链形零语义断言沿留）。
+4. **新面③**＝查库分类修正＝312 址两形批量 grep（2903 文件·阳性对照 4 串全符）＝A 组 own-body 全形既档 17（引用即闭＋复钉零漂移）＋B 组站级/语义级 47＋C 组零在档 248＝**R220「468 址两形查库全零在档」读法勘正候选**（历史节原文不回改·归 R220 域窗裁定·R218 增补八十三 B2 同族先例）。
+5. **新面④**＝S 核面精化＝156 址互为逐字节恒等（单 sha 组 e298824f…）且与 e0223 FUN_6f0e0e30 逐字节恒等＝「新登记」精化为「既档形 157 副本面」。
+6. **新面⑤**＝重挂核字节孪生 14 对（142 sha 组＝14×2＋128 单·全 TSHashTable 双实例对）。
+7. **新面⑥**＝312 E8 站宿主形分布直方图（host_of3＝1038/415·top 形带既档先例映射·与 R220 三级回扫口径分列不互代·1453 对 1451 差 2 站口径沿留）。
+
+## 未决项（沿留移交·第 222 轮起·按需域窗）
+①thunk 入站未归容 57 站宿主②S 核 156 址的 E8 caller 宿主面全表③slot2 dw 特例件 0x6f777420 两数据站 0x6fa65dbc/0x6fa65e3b 表归属④特殊 thunk 0x6f74b9d0 的 0x6f1f2b6b 表域归属⑤312/1451 站总数口径差 2 站归因⑥R220 勘正候选裁定＝承原样＝R220 沿留①–⑤＋R219 沿留①②③⑤〔台账序〕＋R219 新增⑥余项（FUN_6f7e8bc0／FUN_6f7ea210 own-body／CModelCinematic 虚表全槽 join）＋R218 沿留②③④⑦＋R217 沿留②④＋R215③④⑤＋R214②③＋R213③⑥＋R212②③④＋R211④＋R209⑤＋R208④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④。
+
+## 验证结果（实际输出）
+- 探针 evidence/parsers/probe_render_sdbhost21_ev.py **14/14 PASS**＝--write 双跑均 14/14 EXIT=0＋--check 复跑 CHECK SAME 同哈希 sha256 11f9439941fb83b406294bb6389c18a03a67b8e6818582456ee93691fd28157d；摘要 evidence/summaries/render-sdbhost21-ev.txt 44597B 纯 LF（CR=0）；探针 sha256 2ca78f126656a0da82936861d3a140a56fff974d7cfb3182382ab2cda964f86b。
+- 首跑自检红族（全期望值/模板侧·机器读数为准）＝nn 字节偏移手抄坑（序言 56 6a nn 8b f1·nn 在 call 站−3 非−1·156 件全数抓出）＋S 核 census 断言过严（155 零 dw＋1 件带 dw·侦察读数已录）＋norm 摘要口径统一（hex 串改 sha256(bytes)）。
+- 纯取证零码：cargo 门不适用；**全量未跑〔多窗口令〕**；零 REA job 零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台。
+
+## 账目（本窗提交清单）
+- docs/evidence/e0300.md（增补八十七节·BLOBFILE 自 ee2f87d52 HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base ee2f87d52）
+- .zcode/plans/worldrender-parity-ledger.md（R221 节·blob 纯 LF·显式 --base ee2f87d52）
+- docs/tracks/tr-render.md（前沿 R221 置顶·R220 降次位·动态锚第一条前沿行 1:1 前插·未触区字节恒等断言内置）
+- evidence/parsers/probe_render_sdbhost21_ev.py＋evidence/summaries/render-sdbhost21-ev.txt 两新件
+- 本任务记录新件
+- crates/ 零触碰＝EVIDENCE.md 零触碰＝他窗件（BATTLE-CARRY18 a672e110f／MENU-ARMSEQ5 375dbe6e2／通报笔 ee2f87d52）已落库·与本窗三共享档及两新件零交集零卷入＝sdbhost20 两件零触碰（HEAD blob 字节全等复原）＝push 随带 ee2f87d52（其未推·零交集先例形态⑰）
+- 工作件留 .local/render-sdbhost14-ev-r220/（recon20*.py／bp20.py／probe20_a・b・c.py／recon_out20*.json／libcheck20*）不入仓
