@@ -30,3 +30,13 @@
 - 验证：探针 evidence/parsers/probe_e0328_smfwrite_ev37.py 138 PASS / 0 FAIL；--write 双跑＋--check 三跑同哈希 sha256 6d45c67f83452cfe12a7f83b274ed426bd834094a13474af96fc4727ae526046（摘要 5212B 纯 LF·探针 sha256 1ef61e3a92b8e70fca9898ce7e2e626ca56537c482c050e54a9c69929f5a9ba6 46629B）。生成期自检红三笔全检查侧（F5 计数站手抄 6B＝机读 3B 勘正/名串 mov ecx,imm 传形/vt 写站判据 st+size==k+4 修正）。
 - 对账：让号 R574→R575（3d0924c6b CINEGATE 续棒三先落库·R572 沿留面·零交集）；「第575轮」pickaxe 零命中；五件面 virgin 复核成立；**全量未跑（多窗口令）**。
 - 未决（R576 起沿留）：①FUN_6f0e80f0 D3D 后端 ctor ②0x6f09c760 查帧原语全形＋计数域 ③slot1/34/35 覆写体 own-body 三件 ④0x6f74f630 数组元素构造点 ⑤0x6f2899f0 dtor 前奏 B caller 链与 [esi+0x1f8] 域语义。
+
+## 续笔二：R576 续棒二（R575 节沿留移交①-⑤·本会话续棒到限刀·2026-12-19 深夜）
+
+- 目标：续做 R575 节沿留移交①FUN_6f0e80f0 D3D 后端 ctor②0x6f09c760 查帧原语全形＋计数域③slot1/34/35 覆写体三件④0x6f74f630 数组元素构造点⑤0x6f2899f0 caller 链与 [esi+0x1f8] 域语义。
+- 证据 ID：面①e0106（『他类设备变体嫌疑，未开』＝本刀开档）＋e0139 未决②（d3d9 连线未证＝本刀闭合）/面②e0325 事实㉖＋勘正2＋e0061＋e0055（快捷键注册链 join＝**勘正 R575『按名查帧原语』注记**）/面③面⑤e0328 增补五十自引/面④e0298（宿主类 join）。
+- 实现范围（机读新钉）：①CGxDeviceD3d ctor own-body 71 条 SEQ＋COL '.?AVCGxDeviceD3d@@' 定谳＋工厂 tag 'CGxDeviceD3d\CGxDeviceD3d.cpp' 实读＋d3d9.dll/Direct3DCreate9 push 站 {0x6f0ec536/0x6f0ec553}＝e0139 未决②闭合＝设备单例双后端类名全闭；②0x6f09c760 own-body 40 条 SEQ＋站链九枚（门/desc4+0x14/查重/插入 0x6f09a670·e0061+e0325 join）＋容器 COL '.?AV?$TSHashTable@USHORTCUTREGNODE@@VHASHKEY_NONE@@@@' 坐实；③slot1 0x6f28abf0 18 条 SEQ＝scalar deleting dtor＋slot34 13 条（基 0x6f0beac0→+0x1f8 门→尾跳 0x6f29f460）＋slot35 6 条（基 0x6f0beb10→尾跳 0x6f292290）＋E9 caller 次表[2] 体域；⑤0x6f2899f0 caller 恰 1＝slot1 体闭环＋[esi+0x1f8]＝glue 屏带共偏域（41 站普查·float 13 枚·本类两站）；④0x6f74f2d0＝CDoodads vt slot87（COL '.?AVCDoodads@@' 定谳·e0298 join）＝元素链接收者类坐实＋vt imm 站恰 0＝构造点静态不收敛机证。
+- 验证：探针 evidence/parsers/probe_e0328_smfwrite_ev38.py 62 PASS / 0 FAIL；--write 双跑＋--check 三跑同哈希 sha256 35332180508a72d2f29e8e7142341a42ce0cc843f214aedd38acda3143d7284f（摘要 3351B 纯 LF·探针 sha256 229383ad02e04e12f210ca83e4821ec327c459080b034efeb95d96a23cc53c6a 27225B）。生成期自检红五笔全检查侧（F1 vt 站址两度手推错位＝SEQ 真值勘正/F2 desc 存站手抄 6B＝disp8 3B 机读勘正/F5 census 截断漏 29 站＝真值 41 重钉等）。
+- 对账：R576 零撞号（「第576轮」pickaxe 零命中）；落位期基点两度前移（menu R509/R510＋render R238/R239·零行交集）＝evidence blob 自新 HEAD 重建防陈旧基回滚；**全量未跑（多窗口令）**。
+- 未决（R577 起沿留）：①CGxDevice 双后端 ctor 清零带字段语义②slot34/35 尾跳靶 own-body③快捷键注册链三 callee own-body④0x6f74f2d0 体 202 条全形⑤次表[2] 覆写体 0x6f28a325 own-body。
+- 本会话续棒到限（第 2 次）：R573→R575→R576 三刀连落，后续面归新窗。
