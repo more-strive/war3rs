@@ -50,3 +50,43 @@
 - 三共享档由构造脚本增量生成（BLOBFILE·显式 --base 2d6ef4608）：e0246.md CR 守恒（blob 纯 LF·插位消费注记·批 v 之前·锚唯一断言）／台账尾追加 R494 节／tr-glue 动态锚第一条前沿行 1:1 前插＋未触区字节恒等断言。
 - cargo 面不适用（纯取证零码·索引 token 零触碰·EVIDENCE.md 零触碰）；evidence_index_format 未跑（未改索引）。
 - 全量未跑（多窗口令）。
+
+## 8 续棒 R495（2026-12-19·R494 沿留①主面＋⑤闭合·纯取证零码）
+
+### 8.1 目标与对账
+
+- 调度续棒令：主面＝R494 沿留①「臂宿主余批 6 体 own-body（id {1,2,6,13,15,25} 415 条）」；余力⑤「X 面七体 SEQ 转录＋P3 两 callee 0x6f356bf0/0x6f356900 own-body」。两件全做，落批 ac。
+- 开工 fetch 后 HEAD==origin/main==5bee52f933（R494 落库点·本窗前刀）零前移；台账末节现读 R494（**行首锚 `^## R\d+（` 读末节**——本窗 R494 节内含「## R494」引用串，通配 `## R\d+` 末位匹配会撞节内引用串＝教训一笔：台账末节读取锚必须行首＋全角括号）；取 R495；撞号 pickaxe（「## R495」／「增补·批 ac」）全库零命中；件名 probe_e246ac_armseq5_ev.py／e246ac-armseq5.txt 全库零占用；批字母顺延 ab→ac（本批自产新件·无收编命名约束）。
+- 避让窗核态：BATTLE-CARRY18-EV（sess_b5bbb454／sess_7edfa96e idle）盘面在途件 ?? probe_battle_carry18_ev.py；RENDER-SDBHOST14-EV（sess_54cc3dbc unknown）盘面在途件 ?? probe_render_sdbhost20_ev.py＋?? evidence/summaries/render-sdbhost20-ev.txt——四件零触碰零卷入。
+- Game.dll sha256 e04d1716…0c3a 动前实跑一致（探针 S0 同值）。
+
+### 8.2 查库先行
+
+- 6 臂：extent＋census 批 w 事实②既档（e0246.md:495 行含六臂全形）；SEQ 元组＝批 w 探针源 B_NN 既档（机械解析 30 列表）；id1 行注 join（e0335＋0x6f1c3330 e0256 同族＋事件载荷 [+0x15]/[+0x18] 读站）在档可机读坐实。
+- P3 两 callee：e0311 身份 join 既档（SetMultiboard@0x6f356bf0／SetLeaderboard@0x6f356900·[gui+0x3ac]/[+0x3a8]）；caller join e0246:386（TimerDialogDisplay 刷新对）＋e0335:45（总分发尾段）＋e0311:136/222（MultiboardDisplay 链）＝own-body SEQ／extent 零在档空洞成立。
+- X 七体：extent＋E8 站表＝批 ab 探针 EXT 既档（机械解析 7 行）；own-body SEQ 零在档（R494 沿留⑤正是本面）。
+- 阳性对照 6f351690（10 档）／6f354240（13 档）全命中。
+
+### 8.3 实现范围（纯取证零 crates）
+
+- 探针 `evidence/parsers/probe_e246ac_armseq5_ev.py`（120380B·生成器机械产出）＋摘要 `evidence/summaries/e246ac-armseq5.txt`（15947B 纯 LF）＝S0 身份／S1 六臂三方互证／S2 P3 两 callee（extent 新钉＋join 机读坐实）／S3 X 七体转录＋EXT 逐条对拍／S4 语义站钉（id1 join＋六臂 call 站表＋25 枚标签）／S5 15 主体界三通道／S6 汇总。
+- 流水线（留 .local/menu-armseq3-ev-r495/ 不入仓）：explore5.py（侦察：P3 真界 ret 后垫＋次序言形判定·X 早退形识别）→ recon5.py（15 体 BODIES/BOUND/SEM 全机械产出→recon_out5.json 109429B 双跑同哈希 0766bdb2…9a7）→ gen5.py（pprint 注入模板→探针）。
+- e0246.md 增补·批 ac 节＋台账 R495 节＋tr-glue 前沿 R495 置顶行＋本记录续笔。
+
+### 8.4 关键读数
+
+- 六臂：id1 0xC9/67（E8 10·间接 0）／id2 0xCA/61（4/1）／id6 0xE0/66（6/1）／id13 0x96/55（6/0）／id15 0x55/33（4/0）／id25 0x1DA/133（13/3）＝415 条；进入通道 E9 站 {0x6f351a56/0x6f351a5f/0x6f351a68/0x6f351ac2/0x6f351b01/0x6f351a32}；A2/A6 零垫直接邻体（A2 next3=8b ff 热补丁垫形／A6 next3=55 8b ec）。
+- P3 两 callee：PLB 0x6f356900 [0x6f356900,0x6f356a3d) 0x13D/99 条·ret 4@0x6f356a3a·垫 3cc·次序言 0x6f356a40；PMB 0x6f356bf0 [0x6f356bf0,0x6f356d63) 0x173/114 条·ret 4@0x6f356d60·垫 13cc·次序言 0x6f356d70；PMB 尾段 E8 0x6f356d56→PLB；PLB 进入 E8 5 站／E9 1 站 0x6f22bdd7；PMB 进入 E8 7 站／E9 0。
+- X 七体 859 条；早退形三体 ret 恰 2（X_2a2300 {0x6f2a233a/0x6f2a23c4}／X_392060 {0x6f3920c6/0x6f392133}／X_356ac0 {0x6f356bde/0x6f356be7}）。
+- 三通道全 15 体：外入 E8/E9/jcc 体内中段 0·条件外跳 0·无条件外跳 0·尾指令全 ret。
+
+### 8.5 验证结果
+
+- probe 95/95 PASS（S0 1＋S1 14＋S2 12＋S3 23＋S4 9＋S5 33＋S6 3）＝--write 双跑（WRITTEN→EXISTS IDENTICAL）＋--check 双跑 CHECK SAME 同哈希 4eb177c5…a135＝SEQ 合计 1487 条全元组机读复钉。
+- 首跑红两笔全模板侧类型错（S3 EXT 行 e[6] int 对未 hex 化／S4 e8_tgts int 集用 hex 串比较）＝修 gen5 模板重出后全绿；产品证据零改动。
+- capstone 版本坑一笔：`Instruction.bytes` 为属性非方法（`i.bytes()` TypeError）；ret imm16 长度算术＝ret4=3B 非 +2（extent 右界）。
+- cargo 面/evidence_index_format 不适用（索引 token 零触碰）；全量未跑（多窗口令）。
+
+### 8.6 未决项／沿留移交
+
+＝e0246 批 ac 沿留移交（R496 起·按需域窗）：①六臂语义名族＋待钉 11 靶＋名沿留 0x6f7716ba②六臂间接 call 槽语义③A25 六面板位形 &0x200（E-0328 域窗）④P3 callee/X 体二级 call 靶 own-body 按需＋PLB e9in 宿主 0x6f22bdd7 所在体⑤X 七体逐句语义转录⑥特支/域臂四体 741 条语义站钉（承原样）⑦运行期（归他机）＝承原样＝R494 沿留②③④⑥。**R494 沿留①⑤就此闭合**。

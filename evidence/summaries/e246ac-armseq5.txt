@@ -1,0 +1,175 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 臂宿主余批 6 体（id {1,2,6,13,15,25}）＝Game.dll 机读↔批 w B_NN↔R493 hosts.rs ARMS 三方互证＋SEQ 复钉 ==
+[PASS] S1 登记表 33 项＋批 w B_NN 30 列表解析
+[PASS] S1 id1 三方恒等（67 条·sha 05f95137c297…·尾垫 7）＝B_01≡hosts.rs≡本探针
+[PASS] S1 id1 census 恒等（E8 10 站／间接 0／ret 1 站）
+  BODY A1         [0x6f3515c0,0x6f351689) 0xc9   n=67  pad=7 sha=05f95137c2976319 E8=10 ind=0 rets=4
+[PASS] S1 id2 三方恒等（61 条·sha 0b81bbcf86cb…·尾垫 0）＝B_02≡hosts.rs≡本探针
+[PASS] S1 id2 census 恒等（E8 4 站／间接 1／ret 1 站）
+  BODY A2         [0x6f3514d0,0x6f35159a) 0xca   n=61  pad=0 sha=0b81bbcf86cb369b E8=4 ind=1 rets=4
+[PASS] S1 id6 三方恒等（66 条·sha 8e6216699e42…·尾垫 0）＝B_06≡hosts.rs≡本探针
+[PASS] S1 id6 census 恒等（E8 6 站／间接 1／ret 1 站）
+  BODY A6         [0x6f353370,0x6f353450) 0xe0   n=66  pad=0 sha=8e6216699e429248 E8=6 ind=1 rets=4
+[PASS] S1 id13 三方恒等（55 条·sha 002ff3009b64…·尾垫 10）＝B_13≡hosts.rs≡本探针
+[PASS] S1 id13 census 恒等（E8 6 站／间接 0／ret 1 站）
+  BODY A13        [0x6f352050,0x6f3520e6) 0x96   n=55  pad=10 sha=002ff3009b6430a6 E8=6 ind=0 rets=4
+[PASS] S1 id15 三方恒等（33 条·sha 55cd76cd525f…·尾垫 11）＝B_15≡hosts.rs≡本探针
+[PASS] S1 id15 census 恒等（E8 4 站／间接 0／ret 1 站）
+  BODY A15        [0x6f353220,0x6f353275) 0x55   n=33  pad=11 sha=55cd76cd525f1add E8=4 ind=0 rets=4
+[PASS] S1 id25 三方恒等（133 条·sha 9d3a643eb635…·尾垫 6）＝B_25≡hosts.rs≡本探针
+[PASS] S1 id25 census 恒等（E8 13 站／间接 3／ret 1 站）
+  BODY A25        [0x6f352dc0,0x6f352f9a) 0x1da  n=133 pad=6 sha=9d3a643eb635a154 E8=13 ind=3 rets=4
+[PASS] S1 余批 6 体合计 415 条（911−首批 496 分割恒等）
+
+== S2 P3 两 callee own-body＝0x6f356900 SetLeaderboard／0x6f356bf0 SetMultiboard（extent 新钉·e0311 身份 join） ==
+[PASS] S2 PLB_356900 [0x6f356900,0x6f356a3d) 0x13D/99 条·sha fcb97280c6a3…·尾垫 3 机读复钉＝SetLeaderboard〔e0311 身份 join·[gui+0x3a8] 挂点〕
+[PASS] S2 PLB_356900 extent 形＝序言 558bec＋ret 4@0x6f356a3a＋尾垫 3cc＋次序言 0x6f356a40（ret 后 cc 垫＋次序言定谳）
+[PASS] S2 PLB_356900 census 恒等（E8 4 站／间接 3／ret 1 站）
+  BODY PLB_356900 [0x6f356900,0x6f356a3d) 0x13d  n=99  pad=3 sha=fcb97280c6a31332 E8=4 ind=3
+       间接: 0x6f35691a→dword ptr [eax + 0xd0]; 0x6f356a10→dword ptr [eax + 0xd4]; 0x6f356a2f→dword ptr [eax]
+       E8: 0x6f356933→0x6f0bcb50; 0x6f3569ce→0x6f0bcb50; 0x6f3569fe→0x6f0bd8a0; 0x6f356a07→0x6f0bd630
+[PASS] S2 PMB_356bf0 [0x6f356bf0,0x6f356d63) 0x173/114 条·sha e5e4e853c8e5…·尾垫 13 机读复钉＝SetMultiboard〔e0311 身份 join·[gui+0x3ac] 挂点〕
+[PASS] S2 PMB_356bf0 extent 形＝序言 558bec＋ret 4@0x6f356d60＋尾垫 13cc＋次序言 0x6f356d70（ret 后 cc 垫＋次序言定谳）
+[PASS] S2 PMB_356bf0 census 恒等（E8 9 站／间接 4／ret 1 站）
+  BODY PMB_356bf0 [0x6f356bf0,0x6f356d63) 0x173  n=114 pad=13 sha=e5e4e853c8e5c12a E8=9 ind=4
+       间接: 0x6f356c0b→dword ptr [eax + 0xd0]; 0x6f356cc5→dword ptr [eax + 0xd4]; 0x6f356d21→dword ptr [eax]; 0x6f356d43→dword ptr [eax + 0xd0]
+       E8: 0x6f356c2f→0x6f0bcb50; 0x6f356c7b→0x6f0bcb50; 0x6f356caf→0x6f0bd8a0; 0x6f356cbc→0x6f0bd630; 0x6f356ccb→0x6f023e00; 0x6f356cdf→0x6f023ed0; 0x6f356cf7→0x6f3c10b0; 0x6f356d04→0x6f3c0fb0; 0x6f356d56→0x6f356900
+[PASS] S2 PLB E8 直调入体恰 5 站 {P3 0x6f351d34／TimerDialogDisplay 0x6f35557c／0x6f3566d3／PMB 0x6f356d56／0x6f3c0368}
+[PASS] S2 PMB E8 直调入体恰 7 站 {MultiboardDisplay 0x6f22be2a〔e0311 join〕／P3 0x6f351d22／TimerDialogDisplay 0x6f355568／0x6f3566bd／0x6f357ed2／0x6f3c11a1／0x6f3c2971}
+[PASS] S2 PLB E9 尾跳入体恰 1 站 0x6f22bdd7（MultiboardDisplay 链·e0311 join）
+[PASS] S2 PMB E9 尾跳入体 0
+[PASS] S2 TimerDialogDisplay 刷新对两站∈FUN_6f3553e0 [0x6f3553e0,0x6f355617)（e0246:386『SetMultiboard/SetLeaderboard 刷新对』join 机读坐实）
+[PASS] S2 PMB→PLB 尾段直调站 0x6f356d56（SetMultiboard 收尾调 SetLeaderboard·PMB e8in 对合）
+
+== S3 X 面七体 SEQ 转录（既档 extent 复钉·E8 站表↔批 ab EXT 逐条·早退 ret census 复钉） ==
+[PASS] S3 X_354240 既档 extent/sha 复钉 [0x6f354240,0x6f354675) 273 条
+[PASS] S3 X_354240 SEQ 转录 273 条＋E8 站表 40 条↔EXT_AB↔本探针逐条恒等
+[PASS] S3 X_354240 ret/间接 census 恒等（ret 1 站）
+  BODY X_354240   [0x6f354240,0x6f354675) 0x435  n=273 pad=11 sha=36be3e9c222e9730 E8=40 rets=1 E-0231『暂停/恢复主分发体』伪码在档·cmd_observer::dispatch_plan
+[PASS] S3 X_3be5c0 既档 extent/sha 复钉 [0x6f3be5c0,0x6f3be7c2) 147 条
+[PASS] S3 X_3be5c0 SEQ 转录 147 条＋E8 站表 16 条↔EXT_AB↔本探针逐条恒等
+[PASS] S3 X_3be5c0 ret/间接 census 恒等（ret 1 站）
+  BODY X_3be5c0   [0x6f3be5c0,0x6f3be7c2) 0x202  n=147 pad=14 sha=c072cf7b096bcfef E8=16 rets=1 E-0279『12 槽表重填』
+[PASS] S3 X_3bae40 既档 extent/sha 复钉 [0x6f3bae40,0x6f3baeb3) 41 条
+[PASS] S3 X_3bae40 SEQ 转录 41 条＋E8 站表 5 条↔EXT_AB↔本探针逐条恒等
+[PASS] S3 X_3bae40 ret/间接 census 恒等（ret 1 站）
+  BODY X_3bae40   [0x6f3bae40,0x6f3baeb3) 0x73   n=41  pad=13 sha=e59d61e51fb232b4 E8=5 rets=1 E-0231 通知体
+[PASS] S3 X_2a2300 既档 extent/sha 复钉 [0x6f2a2300,0x6f2a23c7) 69 条
+[PASS] S3 X_2a2300 SEQ 转录 69 条＋E8 站表 6 条↔EXT_AB↔本探针逐条恒等
+[PASS] S3 X_2a2300 ret/间接 census 恒等（ret 2 站）
+  BODY X_2a2300   [0x6f2a2300,0x6f2a23c7) 0xc7   n=69  pad=9 sha=2c8bc21331dd04cd E8=6 rets=2 E-0294/E-0331 换行格式化·色码剥离规整体
+[PASS] S3 X_392060 既档 extent/sha 复钉 [0x6f392060,0x6f392136) 69 条
+[PASS] S3 X_392060 SEQ 转录 69 条＋E8 站表 7 条↔EXT_AB↔本探针逐条恒等
+[PASS] S3 X_392060 ret/间接 census 恒等（ret 2 站）
+  BODY X_392060   [0x6f392060,0x6f392136) 0xd6   n=69  pad=10 sha=ab6d8452b1e6d605 E8=7 rets=2 e0333⑦/e0328 聊天条 CChatEditBar 显隐切换 214B
+[PASS] S3 X_30f2f0 既档 extent/sha 复钉 [0x6f30f2f0,0x6f30f54e) 159 条
+[PASS] S3 X_30f2f0 SEQ 转录 159 条＋E8 站表 10 条↔EXT_AB↔本探针逐条恒等
+[PASS] S3 X_30f2f0 ret/间接 census 恒等（ret 1 站）
+  BODY X_30f2f0   [0x6f30f2f0,0x6f30f54e) 0x25e  n=159 pad=2 sha=839395fa44609ac6 E8=10 rets=1 槽字节表发送体〔用法推断·e0319q8b 站级在档·own-body SEQ 零在档〕
+[PASS] S3 X_356ac0 既档 extent/sha 复钉 [0x6f356ac0,0x6f356bea) 101 条
+[PASS] S3 X_356ac0 SEQ 转录 101 条＋E8 站表 9 条↔EXT_AB↔本探针逐条恒等
+[PASS] S3 X_356ac0 ret/间接 census 恒等（ret 2 站）
+  BODY X_356ac0   [0x6f356ac0,0x6f356bea) 0x12a  n=101 pad=6 sha=41b8b831d40731d2 E8=9 rets=2 E-0177 输入处理器切换 298B/101 条
+[PASS] S3 X 七体合计 859 条
+[PASS] S3 早退形三体 ret 恰 2 {早退＋尾}（X_2a2300/X_392060/X_356ac0·首 ret 后随码非垫＝假界不成立）
+
+== S4 语义站钉（id1 e0335/e0256 join 机读坐实＋六臂 call 站表＋在档 callee join 标签） ==
+[PASS] S4 id1 join①＝E8 含 0x6f1c3330（CGameState 槽取值器·e0256 同族·hosts.rs 行注机读坐实）
+[PASS] S4 id1 join②＝事件载荷 [+0x15]=槽 读站 ['0x6f3515ee', '0x6f351618', '0x6f351667']／[+0x18]=串载荷 读站 ['0x6f351634'] 在体（hosts.rs 行注机读坐实）
+[PASS] S4 id1 call 站表恒等（10 站）
+  A1  calls: 0x6f3515db→0x6f350ac0; 0x6f3515f3→0x6f1c3330; 0x6f351604→0x6f039860; 0x6f35160f→0x6f249330; 0x6f35161f→0x6f350c20; 0x6f351638→0x6f1206e2; 0x6f351641→0x6f2a2300; 0x6f35164b→0x6f33bc20; 0x6f35166c→0x6f355cf0; 0x6f35167e→0x6f771125
+[PASS] S4 id2 call 站表恒等（5 站）
+  A2  calls: 0x6f351518→0x6f29c860; 0x6f351533→0x6f2a1ba0; 0x6f351562→dword ptr [eax + 0x6c]; 0x6f35157d→0x6f38d130; 0x6f35158f→0x6f771125
+[PASS] S4 id6 call 站表恒等（7 站）
+  A6  calls: 0x6f353390→0x6f30e020; 0x6f3533a8→0x6f090b00; 0x6f3533d7→0x6f090b00; 0x6f3533ea→0x6f34f730; 0x6f353403→0x6f1205d4; 0x6f353435→dword ptr [edx + 0x6c]; 0x6f353445→0x6f771125
+[PASS] S4 id13 call 站表恒等（6 站）
+  A13 calls: 0x6f352062→0x6f30db40; 0x6f35207a→0x6f30e020; 0x6f352087→0x6f34e6c0; 0x6f3520a3→0x6f30e020; 0x6f3520ba→0x6f30e020; 0x6f3520cd→0x6f39bd90
+[PASS] S4 id15 call 站表恒等（4 站）
+  A15 calls: 0x6f35322f→0x6f30db40; 0x6f35323c→0x6f30e020; 0x6f35324f→0x6f30e020; 0x6f353262→0x6f391010
+[PASS] S4 id25 call 站表恒等（16 站）
+  A25 calls: 0x6f352e06→0x6f7716ba; 0x6f352e20→0x6f7716ba; 0x6f352e40→0x6f090b00; 0x6f352e6f→0x6f090b00; 0x6f352e9b→0x6f090b00; 0x6f352ec3→0x6f090b00; 0x6f352eeb→0x6f090b00; 0x6f352f04→0x6f090b00; 0x6f352f18→0x6f34f8b0; 0x6f352f24→dword ptr [edx + 0x74]; 0x6f352f41→0x6f3b3f40; 0x6f352f48→0x6f34f820; 0x6f352f54→dword ptr [edx + 0x74]; 0x6f352f6c→0x6f3b3de0; 0x6f352f7f→dword ptr [eax + 0x68]; 0x6f352f8f→0x6f771125
+  join 0x6f039860 位测原语〔批 ab join〕
+  join 0x6f090b00 按名取帧原语〔R154 括号值=容量族〕
+  join 0x6f1206e2 〔语义名待钉〕
+  join 0x6f1c3330 CGameState 槽取值器〔e0256 同族〕
+  join 0x6f249330 R494 沿留③ 名单件（二级 callee 按需）
+  join 0x6f29c860 〔语义名待钉〕
+  join 0x6f2a1ba0 〔语义名待钉〕
+  join 0x6f2a2300 E-0294 换行格式化〔本批 S3 X_2a2300 own-body〕
+  join 0x6f30db40 批 ab own-body·本机槽取值器〔e0287 增补 Q〕
+  join 0x6f30e020 单例域查询〔批 w id12 join 同族〕
+  join 0x6f33bc20 〔语义名待钉〕
+  join 0x6f34e6c0 批 ab own-body·定时器句柄孪生体（0x230 槽）
+  join 0x6f34f730 批 ab own-body 臂体 callee〔语义名待钉〕
+  join 0x6f34f820 〔语义名待钉〕
+  join 0x6f34f8b0 〔语义名待钉〕
+  join 0x6f350ac0 批 ab own-body·本机玩家 +0xf0 标读门〔e0255/e0333 join〕
+  join 0x6f350c20 批 ab own-body·斜杠命令辅助
+  join 0x6f355cf0 批 ab own-body·本机回显
+  join 0x6f38d130 〔语义名待钉·批 ab 0x6f38d030 姊妹域〕
+  join 0x6f391010 〔语义名待钉〕
+  join 0x6f39bd90 〔语义名待钉〕
+  join 0x6f3b3de0 〔语义名待钉〕
+  join 0x6f3b3f40 〔语义名待钉〕
+  join 0x6f771125 __security_check_cookie〔e0099 族〕
+  join 0x6f7716ba CRT/Storm 辅助〔名沿留〕
+[PASS] S4 在档 join 标签 25 枚（其余〔语义名待钉〕承 R494 沿留②）
+
+== S5 体界三通道＝全 .text E8/E9/jcc rel32 索引↔非 .text dword 索引（15 体） ==
+[PASS] S5 索引建立（E8 靶 53031／E9 靶 14992／jcc 靶 12279／dword 靶 171691）
+[PASS] S5 A1 体界恒等 [0x6f3515c0,0x6f351689) 尾=ret 外入 E8=0 E9=1 dw=0
+[PASS] S5 A1 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND A1         E8in=[] E9in=['0x6f351a56'] dw=[] next=cccccc
+[PASS] S5 A2 体界恒等 [0x6f3514d0,0x6f35159a) 尾=ret 外入 E8=0 E9=1 dw=0
+[PASS] S5 A2 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND A2         E8in=[] E9in=['0x6f351a5f'] dw=[] next=8bff08
+[PASS] S5 A6 体界恒等 [0x6f353370,0x6f353450) 尾=ret 外入 E8=0 E9=1 dw=0
+[PASS] S5 A6 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND A6         E8in=[] E9in=['0x6f351a68'] dw=[] next=558bec
+[PASS] S5 A13 体界恒等 [0x6f352050,0x6f3520e6) 尾=ret 外入 E8=0 E9=1 dw=0
+[PASS] S5 A13 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND A13        E8in=[] E9in=['0x6f351ac2'] dw=[] next=cccccc
+[PASS] S5 A15 体界恒等 [0x6f353220,0x6f353275) 尾=ret 外入 E8=0 E9=1 dw=0
+[PASS] S5 A15 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND A15        E8in=[] E9in=['0x6f351b01'] dw=[] next=cccccc
+[PASS] S5 A25 体界恒等 [0x6f352dc0,0x6f352f9a) 尾=ret 外入 E8=0 E9=1 dw=0
+[PASS] S5 A25 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND A25        E8in=[] E9in=['0x6f351a32'] dw=[] next=cccccc
+[PASS] S5 PLB_356900 体界恒等 [0x6f356900,0x6f356a3d) 尾=ret 外入 E8=5 E9=1 dw=0
+[PASS] S5 PLB_356900 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND PLB_356900 E8in=['0x6f351d34', '0x6f35557c', '0x6f3566d3', '0x6f356d56', '0x6f3c0368'] E9in=['0x6f22bdd7'] dw=[] next=cccccc
+[PASS] S5 PMB_356bf0 体界恒等 [0x6f356bf0,0x6f356d63) 尾=ret 外入 E8=7 E9=0 dw=0
+[PASS] S5 PMB_356bf0 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND PMB_356bf0 E8in=['0x6f22be2a', '0x6f351d22', '0x6f355568', '0x6f3566bd', '0x6f357ed2', '0x6f3c11a1', '0x6f3c2971'] E9in=[] dw=[] next=cccccc
+[PASS] S5 X_354240 体界恒等 [0x6f354240,0x6f354675) 尾=ret 外入 E8=6 E9=0 dw=0
+[PASS] S5 X_354240 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND X_354240   E8in=['0x6f1f1af7', '0x6f25188d', '0x6f353193', '0x6f3531e1', '0x6f35335c', '0x6f353543'] E9in=[] dw=[] next=cccccc
+[PASS] S5 X_3be5c0 体界恒等 [0x6f3be5c0,0x6f3be7c2) 尾=ret 外入 E8=4 E9=0 dw=0
+[PASS] S5 X_3be5c0 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND X_3be5c0   E8in=['0x6f335124', '0x6f353200', '0x6f357202', '0x6f397ab4'] E9in=[] dw=[] next=cccccc
+[PASS] S5 X_3bae40 体界恒等 [0x6f3bae40,0x6f3baeb3) 尾=ret 外入 E8=3 E9=0 dw=0
+[PASS] S5 X_3bae40 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND X_3bae40   E8in=['0x6f3535a1', '0x6f353601', '0x6f397a48'] E9in=[] dw=[] next=cccccc
+[PASS] S5 X_2a2300 体界恒等 [0x6f2a2300,0x6f2a23c7) 尾=ret 外入 E8=27 E9=0 dw=0
+[PASS] S5 X_2a2300 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND X_2a2300   E8in=['0x6f2a1be4', '0x6f2a1c05', '0x6f2a258a', '0x6f2b02b1', '0x6f2c9274', '0x6f2c9314', '0x6f2ca373', '0x6f2caf2d', '0x6f2cd14e', '0x6f2cd167', '0x6f2cd627', '0x6f2cd7ca', '0x6f2d50ff', '0x6f2d5d79', '0x6f2d65a4', '0x6f2d683d', '0x6f2da6ad', '0x6f2dc2c0', '0x6f2dc443', '0x6f2e43a9', '0x6f351641', '0x6f351750', '0x6f3f0511', '0x6f408e37', '0x6f40a83e', '0x6f416be8', '0x6f416fad'] E9in=[] dw=[] next=cccccc
+[PASS] S5 X_392060 体界恒等 [0x6f392060,0x6f392136) 尾=ret 外入 E8=8 E9=0 dw=0
+[PASS] S5 X_392060 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND X_392060   E8in=['0x6f34ae99', '0x6f3518d1', '0x6f352163', '0x6f3524b7', '0x6f3566ee', '0x6f356ba1', '0x6f37f75c', '0x6f39fc4e'] E9in=[] dw=[] next=cccccc
+[PASS] S5 X_30f2f0 体界恒等 [0x6f30f2f0,0x6f30f54e) 尾=ret 外入 E8=6 E9=0 dw=0
+[PASS] S5 X_30f2f0 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND X_30f2f0   E8in=['0x6f27e1e1', '0x6f27e391', '0x6f27e541', '0x6f27e6f1', '0x6f2a4b01', '0x6f349931'] E9in=[] dw=[] next=ccccc1
+[PASS] S5 X_356ac0 体界恒等 [0x6f356ac0,0x6f356bea) 尾=ret 外入 E8=28 E9=0 dw=0
+[PASS] S5 X_356ac0 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND X_356ac0   E8in=['0x6f34b6e2', '0x6f34e6f0', '0x6f34e750', '0x6f34ebf6', '0x6f34f2a5', '0x6f34f379', '0x6f352209', '0x6f352326', '0x6f3525d3', '0x6f352636', '0x6f3526e3', '0x6f352733', '0x6f353079', '0x6f356e5e', '0x6f35734a', '0x6f359434', '0x6f3594ed', '0x6f3751e1', '0x6f3768d5', '0x6f376d48', '0x6f377b74', '0x6f377c1a', '0x6f3a0b4f', '0x6f3a0b72', '0x6f3a0b95', '0x6f3a0bb8', '0x6f3a68bb', '0x6f3a706d'] E9in=[] dw=[] next=cccccc
+[PASS] S5 六臂进入通道＝E8 直调 0＋E9 恰 1（自身臂站·纯跳表派发面·批 w 28/30 形并集 34/36 体）
+[PASS] S5 全 15 体无条件外跳 0（体内跳转靶全在体内）
+
+== S6 汇总 ==
+[PASS] S6 15 体登记（6 臂＋P3 两 callee＋X 七体）
+[PASS] S6 SEQ 合计 1487＝臂余批 415＋P3 callee 213＋X 面 859（机读≡recon 注入）
+[PASS] S6 臂 30 体 911 分割恒等（批 w 首批 496＋本批 415）
+
+PASS=95
+summary digest sha256=4eb177c50e9b5d68187affeb5eb3c889a1463cebff87b267ae1b41ec8519a135
