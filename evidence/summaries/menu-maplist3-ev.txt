@@ -1,0 +1,61 @@
+# MENU-MAPLIST3-EV 摘要（menu 台账 R505·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R504 沿留五件（①slot55 装载谱＋模式域写站谱 ②TeamInviteDialog 装载体负结论 ③'@'/'.' 判定体 ④四 handler ⑤join 文字）
+# 计数：slot55 740 条＋ctor 50 条＋CH4 26 条＋case15 8 条＋case17 57 条＋case18 33 条＋SetScreen 161 条＋factory 42 条
+
+== ① CBattleNetMain::slot55（[0x6f2b9d60,0x6f2ba99c) ret_cc4 740 条·安装 0x6f980ac0＝vt 0x6f9809e4 slot55·census 零） ==
+  登录面板域装载谱＝+0x1f8=AccountName·+0x1fc=Password·+0x218=SelectedRealmValue·+0x21c=LoginPanel·+0x200=PasswordRecoveryButton
+  新账号面板域装载谱＝**+0x23c=NAAccountName·+0x240=NAPassword·+0x244=NARepeatPassword**（SIB 三编辑框业务名定谳·case3 帐户错误键语义闭环）＋+0x248=NATextArea·+0x24c=NewAccountPanel
+  名串机读 {SelectedRealmValue/AccountName/Password/LoginPanel/PasswordRecoveryButton/NAAccountName/NAPassword/NARepeatPassword/NewAccountPanel/NATextArea}（FDF 帧名＝按名建制·E-0118 语料域）
+
+== ① 模式域 [+0x2a0] 静态写站谱 ==
+  89 族 disp32=0x2a0 全域九站归属清单 {0x6f0a6dd6·0x6f290b3e·0x6f2bc192(TeamPanel)·0x6f2bf924(SPMenu)·0x6f2e87f9·0x6f346637·0x6f34eb7c·0x6f7aef32·0x6f7d0d98}＝CBattleNetMain 域内零存站
+  C7 族 0x6f2a 带三站＝0x6f2a6d81∈**ctor 0x6f2a6cc0**（零 init 机读直证·vt 站 0x6f2a6d04·双表 +0xb4=0x6f980acc·基 FUN_6f0a0b80 E-0017）＝零余两站归他类
+  {3,4,5,6,7} 非零值静态写站零＝运行期连接流程状态（E-0118「连接流程族」join·E-0109 bnet 状态机 0x6f2cc4d0 既档邻接）＝逐值语义域窗沿留
+
+== ② TeamInviteDialog 自身装载体＝负结论强化 ==
+  ctor 0x6f2a7290 唯一 caller＝factory 0x6f2a3f80 [0x6f2a3f80,0x6f2a3ffa) ret_cc6 42 条（零 +0x2a8/+0x2b0 域装载·负断言）
+  全域 89 族 disp32 {0x2a8,0x2b0} store 站九枚归属清单＝{TeamPanel×2 [0x6f2bc2b6/0x6f2bc2e0]·SPMenu×2 [0x6f2bf8f6/0x6f2bf950]·他带五站 [0x6f24d1b6/0x6f29e804/0x6f7c712d/0x6f89a346/0x6f89d1b0]}＝dialog 装载体未定位＝沿留维持
+
+== ③ 0x6f2c4110＝字符串含 '@' 且含 '.' 判定体（26 条 ret_cc8 全钉） ==
+  0x6f2c4110  55                     push ebp
+  0x6f2c4111  8bec                   mov ebp, esp
+  0x6f2c4113  56                     push esi
+  0x6f2c4114  8b7508                 mov esi, dword ptr [ebp + 8]
+  0x6f2c4117  85f6                   test esi, esi
+  0x6f2c4119  7426                   je 0x6f2c4141
+  0x6f2c411b  803e00                 cmp byte ptr [esi], 0
+  0x6f2c411e  7421                   je 0x6f2c4141
+  0x6f2c4120  b240                   mov dl, 0x40
+  0x6f2c4122  8bce                   mov ecx, esi
+  0x6f2c4124  e8cb4f5500             call 0x6f8190f4
+  0x6f2c4129  85c0                   test eax, eax
+  0x6f2c412b  7414                   je 0x6f2c4141
+  0x6f2c412d  b22e                   mov dl, 0x2e
+  0x6f2c412f  8bce                   mov ecx, esi
+  0x6f2c4131  e8be4f5500             call 0x6f8190f4
+  0x6f2c4136  f7d8                   neg eax
+  0x6f2c4138  5e                     pop esi
+  0x6f2c4139  1bc0                   sbb eax, eax
+  0x6f2c413b  f7d8                   neg eax
+  0x6f2c413d  5d                     pop ebp
+  0x6f2c413e  c20400                 ret 4
+  0x6f2c4141  33c0                   xor eax, eax
+  0x6f2c4143  5e                     pop esi
+  0x6f2c4144  5d                     pop ebp
+  0x6f2c4145  c20400                 ret 4
+  机读＝空/空首守卫→strchr(s,'@')（0x6f8190f4 CRT·dl=0x40）零则返 0→strchr(s,'.')（dl=0x2e）→neg/sbb/neg＝布尔化→返 {0,1}
+  callers census 四站全∈连接流程族 {0x6f2c85e1/0x6f2c860d∈case6·0x6f2cf297∈case5·0x6f2d9bd7∈case7}＝用法域 join（业务名待钉·机读描述口径）
+
+== ④ 四 handler own-body ==
+  case15 0x6f2cf880 8 条＝wrapper（call 0x6f33b500＝GlueScreenClick 音效 thunk（mov ecx,名串;jmp 0x6f33bc20）→call case17 0x6f2c8b10 链）·census {slot3 case15 臂 0x6f2d0e3b·0x6f2d758f 外 caller}
+  case17 0x6f2c8b10 57 条＝焦点/timer/setter 族 {FUN_6f09dd80（E-0061 焦点域全局）·FUN_6f09cca0（E-0061 焦点移交）·FUN_6f7c0e00（timer·e0126/e0121）·FUN_6f2e4080（e0179 +0x254 setter 既档·类归属沿留既档口径）}·census {case15 wrapper·slot3 case17 臂 0x6f2d0e22}
+  case18 0x6f2c8370 33 条＝取串＋弹窗支 {FUN_6f090b00·FUN_6f29e8f0·FUN_6f771125}·census slot3 case18 臂 0x6f2d0eac 唯一
+  case19 臂尾＝**CGlueMgr::SetScreen 0x6f2e6520** [0x6f2e6520,0x6f2e6756) ret_cc10 161 条＝E-0008 既档 join（extent 零漂移·取单例 FUN_6f2c0920 首调机读对合）·census 八站 {0x6f029715·0x6f1c2baf·0x6f284a1b·0x6f285050·0x6f29698b·0x6f2aeda7·**0x6f2d0ff4∈slot3 case19 臂**·0x6f2d1a85}＝E-0090「20 调用点」既档并列注记（E8 口径机读八站·差异沿留不裁）
+
+== ⑤ loader/rebind callee join（落档文字） ==
+  多档引用＝{FUN_6f2c0920→E-0008 CGlueMgr 单例取器·FUN_6f2e4080→e0179 +0x254 setter·FUN_6f09dd80/FUN_6f09cca0→E-0061 焦点域·FUN_6f7c0920/FUN_6f7c0e00→timer 域 E-0055/e0126·FUN_6f0bd750→E-0317 SetAllPoints·FUN_6f324ad0→E-0020 音频查找·FUN_6f30eda0→E-0109 观察者注册·FUN_6f1205d4/FUN_6f120688→Storm 串池既档}
+  零在档登记＝{FUN_6f09c700·FUN_6f30ecd0·FUN_6f2df6c0·FUN_6f0b50e0·FUN_6f2df870·FUN_6f2e9570·FUN_6f2e9600·FUN_6f2a1f40·FUN_6f0b0350·FUN_6f0b0130·FUN_6f0b0170·FUN_6f0b05f0·FUN_6f09ce60·FUN_6f29aa70·FUN_6f29a9e0·FUN_6f282200·FUN_6f282e00·FUN_6f2c07c0·FUN_6f2c2040·FUN_6f2e1aa0·FUN_6f09ca50·FUN_6f2c3640·FUN_6f2c1ab0·FUN_6f2ddb90·FUN_6f2e9790·FUN_6f2aeeb0·FUN_6f2e6520*}（*＝E-0008 join 已录·余归域窗）
+
+== 验证 ==
+  checks=43 pass=43 fail=0
