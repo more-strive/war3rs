@@ -123,3 +123,54 @@ tr-battle 可写刀⑦「控制组键派发表模型＋控制组写入契约常�
 2. 台账/tr-battle 撞号（EV8 任务书 R581/顺延）＝落库前现读让号。
 3. 沿留：FUN_6f373c00 快照核 2121B 未逐支／FUN_6f0576f0 业务名／q(0) 语义／wire 实参「组号+4」语义未证（站点钉值承载）／FUN_6f274c60 败臂体／FUN_6f46ffc0 子选择体／逐单位环三体（增补五十四沿留⑦⑧⑨）。
 
+
+---
+
+# 三棒笔（R583·R582 节沿留⑤「组唤回运行期接线」消费落码·2026-12-20·本棒到限）
+
+## 目标
+
+调度续棒令：本窗续做 R582 节沿留⑤＝组唤回运行期接线（事件管线/选集容器写入循环/相机跟随副作用 FUN_6f34dae0 消费面·R580 节沿留③点名域）。本棒到限（第 2 次）＝落库后调度改开新窗接替。
+
+## 开工对账
+
+- fetch HEAD==origin/main==ef6cc39eb（R582 后 menu R517 补录＋render R244 主刀/补录三笔叠顶）。
+- 增补五十四节仍未落库（EV8 窗在途·R581 缺位维持）；盘面稿 ev42 可读＝套件读数自足不变。
+- 盘面 M/D 归属核：D router_arms.rs＋?? router_arms/＝MENU-REPLAYPANEL-W2 续棒重构（game_input 域他文件·零触碰）；M battle 台账/tr-battle/e0328/EVIDENCE＋ev42/ev40 件＝EV8 在途稿零触碰；M sdbhost20 两件＝render 窗；?? q2lease 两件＝render 取证窗；?? battle-cinegate-ev8-20261220.md＝EV8 任务记录。
+- 取号 R583（origin 台账末节 R582 顺延）。
+
+## 证据契约与承载点查
+
+- **事件管线**＝e0213:647 CSelectMode slot3 路由器 FUN_6f3756a0 全臂表在档（直臂 9 项＋跳表段 0x1a0064..68 五项＋缺省臂 0x6f3a0250·前置门 FUN_6f30df40(0) 返 al==0xff 才分发＝e0231 观察槽发起者字节语义 join）→ modes.rs SELECT_MODE_ARMS/SELECT_MODE_JT_ARMS/SELECT_MODE_DEFAULT_ARM＋select_mode_route（gate_passed 显式承载·他码走缺省臂＝与四模式 dispatch_mode_arm 「None」形不同的路由形）。
+- **选集容器写入循环**＝增补五十三定谳①-d FUN_6f2753f0（n≥0xa 退出→CUnitSet 清空→min(count,0xc) 逐个加入）＋S1 写组支 FUN_6f69f5f0 wire 0x17→ ctrlgroup.rs define_control_group_with_wire（域钳 GROUP_WRITE_DOMAIN＋cap 钳 GROUP_CAP＋GroupStore.assign＋enqueue_define_control_group·wire_mode/pairs 显式承载＝载荷 pair 构造语义未证不猜）。
+- **相机跟随副作用**＝e0340:564 FUN_6f34dae0 门链（target 门/句柄解析/'lga+'/[h+0x20]==0/vt+0x100(0,4)）＋FUN_6f376360 S3 命中支主单位门→ ctrlgroup.rs camera_follow_gate＋camera_follow_on_hit（门链五门产品化＋位置显式输入＋pan 回调＝camstate 域 camera.pan_to 承载·回调形避免模块依赖倒转）。
+- **组唤回产品流**＝FUN_6f376360 S3 段序（组唤回→返 0 不做双击→成功→t 显式→双击账→命中→相机跟随）→ recall_flow（recall＋note＋RecallFlowOutcome{outcome,dbl_hit}）。
+
+## 实现范围
+
+- crates/war3/src/game_input/modes.rs：CSelectMode slot3 臂表段（SELECT_MODE_ROUTER/GATE/GATE_PASS/ARMS 9 项/JT_BASE/JT_ARMS 5 项/DEFAULT_ARM/select_mode_route）·CRLF 同步插入。
+- crates/war3/src/game_input/ctrlgroup.rs：「(d) 组唤回/写入运行期接线」段（recall_flow/RecallFlowOutcome/CameraFollowGateReadings/camera_follow_gate/camera_follow_on_hit/DefineReject/define_control_group_with_wire）＋模块内 tests 追加 3 条（recall_flow_sequence/camera_follow_gate_and_consume/define_control_group_with_wire_sequence）＋use 扩展。
+- 边界（沿留不猜）：wire「组号+4」/byte 实参语义未证＝显式实参承载（R582 沿留③·登记阻塞面）；0x17 载荷 pair 构造语义未证＝pairs 显式入参；相机跟随 pan 回调形＝调用方经 camstate 域承载（camera.pan_to 已有产品面）；FUN_6f373c00 快照核 2121B/R582 沿留①②④取证面不自取。
+
+## 本窗勘正三笔（自身插入事故与既有向量错·如实登记）
+
+1. **keep_single_gate_polarity 测试尾被吞**＝R582 轮插入 recall_scan/keep_single 两测试后、本轮 ins_tests.py 的 tail_anchor 误锚在 keep_single 测试内部尾段（wire 断言+fn 闭）——替换把该测试的 wire 断言+fn 闭吞掉＝mod tests 括号失衡（unclosed delimiter）。**成因**＝cargo check 不编译 #[cfg(test)]·R582 轮模块内测试从未被编译验证（上轮 12/12 是套件数）·本轮 lib 测试首跑暴露。修＝补回 wire 断言+fn 闭。
+2. **slot_arithmetic 快照 n=9 期望错**＝ 期望误写 Some(0x1000_00dc)（真值 container+0x14+0x14×9=0x1000_00c8·注释已写对 0xC8）＝0xdc 与写入槽基混淆。修期望值 0x1000_00c8。
+3. **double_click_two_branches 窗沿向量错**＝prev=100.5 记账后窗沿=101.0·测试写 note(3, 100.9)（100.5+0.5=101.0>100.9＝命中·断言 ! 恒红）。修向量 100.9→101.0（f32 精确表示·严格比较语义可测）。套件版向量（prev=100.6·窗沿 101.1）独立且正确。
+
+## 验证结果（实际输出）
+
+- cargo check -p war3 --lib EXIT 0 零错误零警告。
+- lib 模块内测试 ctrlgroup **10 passed; 0 failed**（旧 7＋R582 轮 2＋本窗 3＝12 条中 recall_scan/keep_single 已在 10 内计；fmt 后复跑 rc=0）。
+- 定向套件 battle_ctrlgroup_e0328 **12/12**（fmt 后复跑亦绿）。
+- 同域回归七套 **66/0**（2+4+23+3+18+10+6）。
+- rustfmt 两件 --write 后 --check CLEAN。
+- evidence_index_format：落库后另跑。
+- 全量未跑〔多窗口令〕。
+
+## 未决项
+
+1. wire「组号+4」/0x17 pair 构造语义未证＝显式实参承载·证据空洞归取证窗另派（不在写码刀内现场取证）。
+2. CSelectMode 臂表余臂体（0x10064→0x6f376d70 等 8 臂）只有臂地址在档·逐支语义沿留。
+3. 相机跟随 pan 实际接线（camstate 域消费面直连）＝整合窗（回调形已承载·drag_scroll 式直连归后续）。
+4. R582 沿留①②④（FUN_6f373c00 逐支/FUN_6f0576f0 业务名/败臂体等）＝取证面承原样。

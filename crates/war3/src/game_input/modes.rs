@@ -396,6 +396,63 @@ impl HoverModeLifecycle {
     }
 }
 
+// ─────────────────────────
+// CSelectMode slot3 臂表（E-0213 全表机读·CTRLGROUP-W2 R583 消费＝
+// 组唤回运行期接线·事件管线面）
+// ─────────────────────────
+
+/// CSelectMode slot3 事件路由器（FUN_6f3756a0·vt 0x6f98e0ec·
+/// .?AVCSelectMode@@·COL 0x6fa87248·[0x6f3756a0,0x6f375808) 360B/150 条）。
+pub const SELECT_MODE_ROUTER: u32 = 0x6f37_56a0;
+/// 前置门（FUN_6f30df40(0)＝观察槽发起者字节读〔slot×0x304+0x2dd〕·
+/// e0231 在档语义·返 al==0xff 才分发，否则路由器返 1 不分发）。
+pub const SELECT_MODE_GATE: u32 = 0x6f30_df40;
+/// 前置门通过值（al==0xff＝UI 本地槽·e0231ad「0xff=UI 本地」join）。
+pub const SELECT_MODE_GATE_PASS: u8 = 0xff;
+/// 直臂 9 项（事件 id→臂体·e0213 路由全表逐项）。
+pub const SELECT_MODE_ARMS: [(u32, u32); 9] = [
+    (0x0001_0064, 0x6f37_6d70),
+    (0x0003_0064, 0x6f37_5500),
+    (0x0003_0065, 0x6f37_6170),
+    (0x0003_0066, 0x6f37_7c80),
+    (0x0003_0067, 0x6f37_5220),
+    (0x0005_0065, 0x6f37_5ca0),
+    (0x0005_006e, 0x6f37_7cf0),
+    // 事件总处理体（super::ctrlgroup::FN_CSELECT_EVENT_HANDLER 同体）。
+    (0x4006_0064, 0x6f37_6360),
+    (0x4006_0066, 0x6f37_6c60),
+];
+/// 跳表段基址（@0x6f3757ec·键 0x1a0064..0x1a0068 五项线性）。
+pub const SELECT_MODE_JT_BASE: u32 = 0x6f37_57ec;
+/// 跳表段五项（0x1a0064..0x1a0068→臂体·逐项）。
+pub const SELECT_MODE_JT_ARMS: [(u32, u32); 5] = [
+    (0x001a_0064, 0x6f37_7400),
+    (0x001a_0065, 0x6f37_5810),
+    (0x001a_0066, 0x6f37_75c0),
+    (0x001a_0067, 0x6f37_5a60),
+    (0x001a_0068, 0x6f37_7b90),
+];
+/// 缺省臂（其余事件 id 落点·e0333:288 相机移动体同体）。
+pub const SELECT_MODE_DEFAULT_ARM: u32 = 0x6f3a_0250;
+
+/// CSelectMode slot3 路由（FUN_6f3756a0 形·与四模式 `dispatch_mode_arm`
+/// 「他码返 None」形不同——CSelectMode 其余码走缺省臂）：
+/// `gate_passed`=前置门读数（FUN_6f30df40(0)==0xff）显式承载；未过→
+/// `None`＝路由器返 1 不分发形；直臂/跳表段查表命中→`Some(臂体)`；
+/// 其余→`Some(SELECT_MODE_DEFAULT_ARM)`。
+pub fn select_mode_route(gate_passed: bool, code: u32) -> Option<u32> {
+    if !gate_passed {
+        return None;
+    }
+    if let Some((_, body)) = SELECT_MODE_ARMS.iter().find(|(c, _)| *c == code) {
+        return Some(*body);
+    }
+    if let Some((_, body)) = SELECT_MODE_JT_ARMS.iter().find(|(c, _)| *c == code) {
+        return Some(*body);
+    }
+    Some(SELECT_MODE_DEFAULT_ARM)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

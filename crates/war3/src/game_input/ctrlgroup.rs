@@ -82,7 +82,11 @@
 //!   12−count:12）；本段承载站点钉值＋谓词纯函数，选集容器接线沿留
 //!   （FUN_6f373c00 快照核 2121B 未逐支）。
 
-use super::selection::{FN_GROUP_DEFINE_UI, FN_GROUP_RECALL_UI};
+use super::selection::{
+    enqueue_define_control_group, recall, GroupStore, RecallGateReadings, RecallOutcome,
+    RecallReject, SelectionMember, SelectionSet, WirePair, FN_GROUP_DEFINE_UI, FN_GROUP_RECALL_UI,
+};
+use crate::netcmd::chain::{CommandOutbox, OutboundEntry, OutboxReject, SendGateReadings};
 
 // ===== 引擎锚（E-0328 增补五十三定谳①／①-b／①-d；测试字节/表锚单一源） =====
 
@@ -450,6 +454,127 @@ pub fn recall_wire_send_on_no_fail(fail_flag: bool) -> bool {
     !fail_flag
 }
 
+// ===== (d) 组唤回/写入运行期接线（R582 沿留⑤消费·R580 沿留③域·对账式
+// 挂接＝产品承载点对合证据序；wire「组号+4」/pair 映射语义未证＝显式
+// 实参承载·沿留不猜） =====
+
+/// 组唤回产品流（FUN_6f376360 S3 段产品序·证据闭合三段）：
+/// ①三门＋预算＝[`recall`]（FUN_6f379b40 门族/预算/kind3 提交承载）；
+/// ②Err＝组唤回返 0 形（调用方不做双击）；
+/// ③Ok→双击账更新 [`CtrlGroupDblClickState::note`]（t=`now` 显式承载＝
+/// FUN_6f154da0() GetTickCount×0.001f 产品供给）；返
+/// [`RecallFlowOutcome`]（含命中标志）。
+///
+/// **相机跟随副作用不在此承载**——命中后由调用方经
+/// [`camera_follow_on_hit`] 消费（FUN_6f34dae0 门链产品化·相机对象在
+/// camstate 域）；wire 0x18 发送＝调用方经
+/// `selection::enqueue_select_control_group`（byte 实参显式承载＝
+/// 「组号+4」语义未证沿留·R582 沿留③）。
+pub fn recall_flow(
+    groups: &GroupStore,
+    selection: &mut SelectionSet,
+    dbl: &mut CtrlGroupDblClickState,
+    index: u8,
+    gate: &RecallGateReadings,
+    now: f32,
+) -> Result<RecallFlowOutcome, RecallReject> {
+    let outcome = recall(groups, selection, index, gate)?;
+    let dbl_hit = dbl.note(index, now);
+    Ok(RecallFlowOutcome { outcome, dbl_hit })
+}
+
+/// 组唤回产品流结果（FUN_6f376360 S3 段两支审计面）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecallFlowOutcome {
+    /// 组唤回结果（读取/预算/应用报告）。
+    pub outcome: RecallOutcome,
+    /// 双击命中标志（true＝同组窗内重按——相机跟随消费入口）。
+    pub dbl_hit: bool,
+}
+
+/// 相机跟随门链读数（FUN_6f34dae0·e0340:564 机读逐句）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CameraFollowGateReadings {
+    /// 相机对象槽门（FUN_6f343250([CGameUI+0x254]) 非零＝target 门）。
+    pub camera_present: bool,
+    /// 句柄解析（FUN_6f037350 句柄体非零）。
+    pub handle_resolved: bool,
+    /// [h+0xc]=='lga+'（E-0319 join）。
+    pub is_live_agile: bool,
+    /// [h+0x20]==0 活性门。
+    pub obj_active: bool,
+    /// vt+0x100(0,4)!=0。
+    pub vt100_nonzero: bool,
+}
+
+/// 相机跟随门链（FUN_6f34dae0 前置五门逐句转录）。
+pub fn camera_follow_gate(g: &CameraFollowGateReadings) -> bool {
+    g.camera_present && g.handle_resolved && g.is_live_agile && g.obj_active && g.vt100_nonzero
+}
+
+/// 双击命中相机跟随消费面（FUN_6f376360 S3 命中支＝主单位门
+/// FUN_6f272380 非空 ∧ FUN_6f037810 有效→FUN_6f34dae0 相机跟随·
+/// e0340:564；产品承载＝门链过→单位位置显式输入→`pan` 回调
+/// （camstate 域 `camera.pan_to`＝PanCameraTo 产品面））。返 true＝
+/// 跟随已触发；`unit_pos`=None（主单位门败）或门链败＝如实 false。
+pub fn camera_follow_on_hit(
+    hit: bool,
+    gate: &CameraFollowGateReadings,
+    unit_pos: Option<(f32, f32)>,
+    pan: &mut dyn FnMut(f32, f32) -> bool,
+) -> bool {
+    if hit && camera_follow_gate(gate) {
+        if let Some((x, y)) = unit_pos {
+            return pan(x, y);
+        }
+    }
+    false
+}
+
+/// 控制组写入拒绝（产品链两钳＋wire 面）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DefineReject {
+    /// 组号域外（n≥GROUP_WRITE_DOMAIN＝FUN_6f2753f0 退出支·审计面经
+    /// `Ok(None)` 承载·此变体留类型完备）。
+    GroupOutOfRange,
+    /// 组存储 assign 拒（selection 域域外＝同组号域门）。
+    StoreReject,
+    /// wire 0x17 入队拒（outbox 链路态）。
+    WireEnqueue(OutboxReject),
+}
+
+/// 控制组写入产品链（FUN_6f376360 S1 写组支＝FUN_6f2753f0 写入原语
+/// 83B/38 产品面）：①组号域钳制（n<GROUP_WRITE_DOMAIN＝0..9）；
+/// ②每组上限钳制（GROUP_CAP=0xc＝环 i<min(count,0xc) 逐个加入形）；
+/// ③存储覆写＝`GroupStore::assign`；④wire 0x17 入队＝
+/// `enqueue_define_control_group`（`wire_mode`/`pairs` 显式承载——
+/// FUN_6f69f5f0(组号,&B) 的载荷 pair 构造语义未证＝不猜·调用方按
+/// 证据钉值供给）。`Ok(None)`＝域外未写（引擎退出支审计面）。
+pub fn define_control_group_with_wire(
+    groups: &mut GroupStore,
+    selection: &SelectionSet,
+    n: u8,
+    outbox: &mut CommandOutbox,
+    wire_mode: u8,
+    pairs: &[WirePair],
+    readings: &SendGateReadings,
+) -> Result<Option<OutboundEntry>, DefineReject> {
+    if n >= GROUP_WRITE_DOMAIN {
+        return Ok(None);
+    }
+    let capped: Vec<SelectionMember> = selection
+        .members()
+        .iter()
+        .take(GROUP_CAP as usize)
+        .copied()
+        .collect();
+    groups.assign(n, &capped).ok_or(DefineReject::StoreReject)?;
+    match enqueue_define_control_group(outbox, wire_mode, pairs, readings) {
+        Ok(entry) => Ok(Some(entry)),
+        Err(e) => Err(DefineReject::WireEnqueue(e)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -557,7 +682,7 @@ mod tests {
         // 快照槽：n=0→0x14·n=1→0x28·n=9→0x14+0xB4=0xC8。
         assert_eq!(snapshot_slot(0x1000_0000, 0), Some(0x1000_0014));
         assert_eq!(snapshot_slot(0x1000_0000, 1), Some(0x1000_0028));
-        assert_eq!(snapshot_slot(0x1000_0000, 9), Some(0x1000_00dc));
+        assert_eq!(snapshot_slot(0x1000_0000, 9), Some(0x1000_00c8));
         // 写入槽：n=0→0xDC·n=1→0xF0·n=9→0xDC+0xB4=0x190。
         assert_eq!(write_slot(0x1000_0000, 0), Some(0x1000_00dc));
         assert_eq!(write_slot(0x1000_0000, 1), Some(0x1000_00f0));
@@ -590,9 +715,9 @@ mod tests {
         assert!(!st.note(3, 100.5));
         assert_eq!(st.prev_group, 3, "复位后再按=记新账");
         // 恰等窗沿不命中（严格 <：t==prev+0.5 落 else）。
-        assert!(!st.note(3, 100.9));
+        assert!(!st.note(3, 101.0));
         assert_eq!(st.prev_group, 3);
-        assert_eq!(st.prev_time, 100.9);
+        assert_eq!(st.prev_time, 101.0);
         // 异组不命中。
         assert!(!st.note(4, 101.0));
         assert_eq!(st.prev_group, 4);
@@ -726,5 +851,189 @@ mod tests {
         // wire 发送条件（失败旗==0 才发）。
         assert!(recall_wire_send_on_no_fail(false));
         assert!(!recall_wire_send_on_no_fail(true));
+    }
+
+    /// 组唤回产品流（recall_flow 三段序：门拒不碰双击账·Ok 更新+命中标志）。
+    #[test]
+    fn recall_flow_sequence() {
+        use super::super::selection::{
+            GroupStore, RecallGateReadings, RecallReject, SelectionMember, SelectionSet,
+        };
+        let groups = GroupStore::new();
+        let mut members5 = SelectionSet::new();
+        members5.apply_with_budget(
+            &super::super::selection::SelectionSnapshot::from_members(
+                &(1..=5).map(SelectionMember).collect::<Vec<_>>(),
+            ),
+            0,
+            1,
+            12,
+        );
+        // 门拒（UI 不活跃）＝Err 且双击账未动。
+        let mut dbl = CtrlGroupDblClickState::default();
+        let err = recall_flow(
+            &groups,
+            &mut members5,
+            &mut dbl,
+            3,
+            &RecallGateReadings {
+                ui_active: false,
+                replay_active: false,
+                modal_gate_open: true,
+            },
+            100.0,
+        );
+        assert!(matches!(err, Err(RecallReject::UiInactive)), "门拒形");
+        assert_eq!(dbl.prev_group, 0, "门拒不碰双击账");
+        // Ok（模态门开·现选 5）＝预算 7＋双击账记账。
+        let out = recall_flow(
+            &groups,
+            &mut members5,
+            &mut dbl,
+            3,
+            &RecallGateReadings {
+                ui_active: true,
+                replay_active: false,
+                modal_gate_open: true,
+            },
+            100.0,
+        )
+        .expect("三门过");
+        assert_eq!(out.outcome.budget, 7, "预算 12−5=7");
+        assert!(!out.dbl_hit, "首按不命中");
+        assert_eq!(dbl.prev_group, 3);
+        // 窗内同组重按＝命中。
+        let out2 = recall_flow(
+            &groups,
+            &mut members5,
+            &mut dbl,
+            3,
+            &RecallGateReadings {
+                ui_active: true,
+                replay_active: false,
+                modal_gate_open: true,
+            },
+            100.3,
+        )
+        .expect("三门过");
+        assert!(out2.dbl_hit, "窗内同组命中");
+        assert_eq!(dbl.prev_group, DOUBLE_CLICK_HIT_RESET);
+    }
+
+    /// 相机跟随门链＋消费面（FUN_6f34dae0 五门＋主单位门产品化）。
+    #[test]
+    fn camera_follow_gate_and_consume() {
+        let full = CameraFollowGateReadings {
+            camera_present: true,
+            handle_resolved: true,
+            is_live_agile: true,
+            obj_active: true,
+            vt100_nonzero: true,
+        };
+        assert!(camera_follow_gate(&full), "五门全过");
+        for k in 0..5 {
+            let mut g = full;
+            match k {
+                0 => g.camera_present = false,
+                1 => g.handle_resolved = false,
+                2 => g.is_live_agile = false,
+                3 => g.obj_active = false,
+                _ => g.vt100_nonzero = false,
+            }
+            assert!(!camera_follow_gate(&g), "第 {k} 门翻转＝败");
+        }
+        // 消费面：命中∧门过∧位置在档→pan 触发。
+        let mut called = 0u32;
+        let fired = camera_follow_on_hit(true, &full, Some((10.0, 20.0)), &mut |x, y| {
+            called += 1;
+            assert_eq!((x, y), (10.0, 20.0));
+            true
+        });
+        assert!(fired && called == 1, "命中跟随触发一次");
+        // 未命中＝不触发。
+        assert!(!camera_follow_on_hit(
+            false,
+            &full,
+            Some((1.0, 2.0)),
+            &mut |_, _| true
+        ));
+        // 门败＝不触发。
+        let mut broken = full;
+        broken.obj_active = false;
+        assert!(!camera_follow_on_hit(
+            true,
+            &broken,
+            Some((1.0, 2.0)),
+            &mut |_, _| true
+        ));
+        // 主单位门败（位置 None）＝不触发。
+        assert!(!camera_follow_on_hit(true, &full, None, &mut |_, _| true));
+    }
+
+    /// 控制组写入产品链（域钳/cap 钳/assign/wire 显式承载）。
+    #[test]
+    fn define_control_group_with_wire_sequence() {
+        use super::super::selection::{SelectionMember, SelectionSet, WirePair};
+        use crate::netcmd::chain::{CommandOutbox, SendGateReadings};
+        let mut groups = GroupStore::new();
+        // 域外（n=0xa）＝Ok(None) 引擎退出支·不写不发送。
+        let mut ob0 = CommandOutbox::new();
+        let sel0 = SelectionSet::new();
+        let r0 = define_control_group_with_wire(
+            &mut groups,
+            &sel0,
+            GROUP_WRITE_DOMAIN,
+            &mut ob0,
+            0,
+            &[],
+            &SendGateReadings::OPEN,
+        )
+        .expect("域外审计面");
+        assert_eq!(r0, None, "域外＝未写未发送");
+        // 域内：15 成员→cap 钳 12→assign 组 3＋0x17 入队（pairs 显式供给）。
+        let members15: Vec<SelectionMember> = (1..=15).map(SelectionMember).collect();
+        let mut sel15 = SelectionSet::new();
+        sel15.apply_with_budget(
+            &super::super::selection::SelectionSnapshot::from_members(&members15),
+            0,
+            1,
+            15,
+        );
+        let pairs: Vec<WirePair> = (1..=12).map(|i| WirePair { a: i, b: 0 }).collect();
+        let mut ob1 = CommandOutbox::new();
+        let r1 = define_control_group_with_wire(
+            &mut groups,
+            &sel15,
+            3,
+            &mut ob1,
+            3,
+            &pairs,
+            &SendGateReadings::OPEN,
+        )
+        .expect("域内写入+入队");
+        assert!(r1.is_some(), "0x17 已入队");
+        let stored = groups.read(3).expect("组 3 已写");
+        assert_eq!(stored.members().len(), 12, "cap 钳 12（15→12）");
+        assert_eq!(stored.members()[0], SelectionMember(1), "保序取前 12");
+        assert_eq!(stored.members()[11], SelectionMember(12));
+        // 发送门关＝WireEnqueue 拒（存储已写＝引擎序：写入在 wire 前）。
+        let mut ob2 = CommandOutbox::new();
+        let r2 = define_control_group_with_wire(
+            &mut groups,
+            &sel15,
+            4,
+            &mut ob2,
+            4,
+            &pairs,
+            &SendGateReadings {
+                slot_match: true,
+                state_record: 1,
+                queried_nonempty: true,
+            },
+        );
+        assert!(
+            matches!(r2, Err(DefineReject::WireEnqueue(_))),
+            "门关入队拒"
+        );
     }
 }
