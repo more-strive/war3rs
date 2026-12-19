@@ -1,0 +1,36 @@
+# BATTLE-CARRY13-EV 续棒二摘要（battle 台账 R552·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R551 沿留①②③＋余力④⑤⑥＝C1/C2 census callee own-body 新转录八件＋D4 武器槽选择体 SEQ 复钉＋引用即闭九件＋COL 九址全零＋containment 125 站＋FUN_6f479a60 全转录＋IsTowered 栈参去向＋[0x6fbb828c] 八场址＋0x6fbb82bc 读写分类＋初始化 thunk 族
+
+== S-D1 FUN_6f47bf10 own-body 全转录（74B/32 条·[ecx+0x20] bit29 早退门＋[ecx+0x2d4..+0x334] 8 槽×12B 双 dword 匹配谓词·census E8 恰 2 {0x6f475f36∈FUN_6f475eb0 1340B/0x6f4782d4∈C1 R551 既钉零漂移}·dword 0） ==
+
+== S-D2 FUN_6f47b330 own-body 全转录（362B/110 条·SEH 帧＋cookie 0x6fb6a774＋[esi+0x40c] soft_sub [0x6fbb81d4]＋|x|<1e-3f 双门＋[esi+0x3ec/0x3f0] 句柄对→0x6f044150→0x6f1d5720〔＝e0213:668 换算体既档 join·非新见〕→vt+0xb8→0x6f03b720→[esi+0x3f8/0x400] vt slot0 双调用→三出参 {[ebp+8]=+0x3fc/[ebp+0xc]=+0x404/[ebp+0x10]=+0x40c}＝三出参查询体·census E8 恰 1 {0x6f4782f5∈C1 零漂移}·dword 0） ==
+
+== S-D3 FUN_6f47ae90 own-body 全转录（173B/64 条·[ebx]=[0x6fbb81d4] 初值→两路 esi∈{0,1} 循环（0x6f47c060 门〔＝E-0269 武器槽有效体既档 join·非新见〕＋[edi+0x2bc/0x2c0] 句柄对＋同款槽门族 {add -2≤6·0x80/1/0x100＝e0257i 武器类型∈2..8 效果族∧武器卡∈{1,0x40,0x80,0x100} 跳过集 join}）→[edi+esi*8+0x258] vs 入参 cmov 取大→尾支 [edi+0x2cc]＝双槽现值查询 max 形·census E8 恰 16 {0x6f478304∈C1 零漂移/0x6f47675f+0x6f4767be∈FUN_6f4765f0 715B 既档 join}·dword 0） ==
+
+== S-D4 FUN_6f479450 own-body 全转录（449B/155 条·**＝武器槽选择体＝e0257 增补三/五既档名 join**〔e0257i-atk-slotselect 伪码全式＋e0257k-atk-asm asm 全解 R27 契约 G6 寄存器面定谳·e0257.md:310 attack_chain.rs weapon_slot_select 既落码〕＝SEQ 字节级机器复钉·原稿『空洞成立』系查库单名假阴性（消化窗对账勘正 ChkL-1）**：ebx=0xdd 失败码初值→两路 esi∈{0,1} 循环（同款槽门族）→0x6f68c7b0〔e0257j 位掩码归一化体〕→0x6f68aa30〔e0257j/k 攻击允许位掩码瀑布门〕(-1,0,0,-1)→min cmovl→0xdd 判→0x36/0xbc 码分支（0x6f695270/0x6f6952b0〔e0257j 自目标双旗判定体〕门）→出参写＝返回码族 {0 选中/0xdd 无有效槽/0x36/0xbc 自目标双旗门} e0257i:34 既档·census E8 恰 21 {0x6f47836d∈C1 零漂移/0x6f480047+0x6f48022e+0x6f48027f+0x6f4802bf∈H1 R549 既钉 2731B 零漂移}·dword 0） ==
+
+== S-D5 FUN_6f651900 own-body 全转录（25B/10 条·转发体＝[ecx+0x1ec] 空→0; ret 8／非空尾跳 0x6f5dd920〔R549 沿留清单成员·own-body 零在档沿留维持〕·census E8 恰 37/E9 0·dword 0） ==
+
+== S-D6 FUN_6f47ad70 own-body 全转录（126B/44 条·同款槽门族→命中支 [esi+0x2cc]→出参／未命中 [esi+edi*8+0x258]＝双源选择体（D3 cmov max 对偶）·census E8 恰 17 {0x6f47839e∈C1 零漂移/0x6f48029b∈H1 零漂移}·dword 0） ==
+
+== S-D7 FUN_6f47ad30 own-body 全转录（52B/18 条·push esi 序言〔非 55 形〕·同款门族→0x6f038ae0 惰取→add eax,0x164→bare ret＝owner+0x164 槽址取器〔IsTowered 扫描装配出参 [esi+0x164] 同域 join〕·census E8 恰 24 {0x6f4783a6∈C1 零漂移/0x6f480b1a+0x6f480b7b+0x6f480bd5∈K3 R550 既钉零漂移}·dword 0） ==
+
+== S-D8 FUN_6f21cb10 own-body 全转录（27B/8 条·test [ecx+0x5c],0x20000000（flags bit29）＋[ecx+0x200]>0 门→1/0＝CUnit+0x5c 旗字既档族 join 谓词体·census E8 恰 6 {0x6f47841e∈C1 零漂移/0x6f480b94∈K3 零漂移}·dword 0） ==
+
+== S-D9 FUN_6f21cdd0 own-body 全转录（22B/9 条·[ecx+0xc]→[eax+0x12]&1 门→1/0＝微谓词体·census E8 恰 1 {0x6f478436∈C1 零漂移}·dword 0） ==
+
+== X-C C2 caller 4 站宿主 cc-run 回扫闭合（lesson 171）＝0x6f479a74/9aa9/9ac7/9ae3 四站真宿主＝FUN_6f479a60 [0x6f479a60,0x6f479aed) 141B/46 条 ret_cc3 sha abe512b0…b160（XH 段全 sha 钉·全转录见 XH）＝push esi 序言〔非 55 形坐实·head push esi/mov esi,[ecx+0x30]/0x6f038ae0 惰取〕＝own-body extent/sha 新钉 ＝R551 沿留③就此闭合 ==
+
+== S-XH FUN_6f479a60 own-body 全转录（141B/46 条·sha abe512b0…b160 全钉·push esi 序言〔非 55 形〕·[ecx+0x30] owner 惰取 0x6f038ae0→C2 FUN_6f67ef60 当前订单对象解析（句柄对 [+0x174/+0x178]→0x6f044150）→[订单对象+0x30] 订单 id 五值分派 {0xd016a→返 0 早退／0xd0169、0xd0168→0x6f673b30 后落穿／0xd0163→0x6f660a00＋0x6f673b30／0xd016f→edi=1＋0x6f673b30}→返 edi∈{0,1}＝owner 当前订单门控分派体·五订单 id 值域库内零在档（hex/十进制两形全库零命中）＝订单名域沿留·calls {0x6f038ae0×1/0x6f67ef60×4/0x6f673b30×4/0x6f660a00×1}·census E8 恰 2 {0x6f476d13∈FUN_6f476cc0 [.,0x6f476f7b) 699B/234 ret 4×3＝e0340 L635 尾链 join·其 caller 三站 {0x6f480c3e∈K3 FUN_6f480a00 R550 既钉 extent／0x6f4763c2、0x6f4769ce 宿主未核沿留}／0x6f47fd33∈FUN_6f47fb50 [.,0x6f47fd7b) 555B/172 ret 8 SEH 帧＝新钉}·XH callee 新钉 {0x6f673b30 [.,0x6f673c24) 244B/76 jmp_tail_cc12＝同款句柄对 [+0x174/+0x178] 读→解析→尾跳·census E8 恰 54（含 XH 四站）／0x6f660a00 [.,0x6f660a27) 39B/11 push esi 序言＝[esi+0x180] 0x6f0434f0＋byte [esi+0x280]&0x40 门→0x6f677d50＝e0264:53 腐蚀布防旗清除语义 join·census E8/E9 恰 8}·dword 0） ==
+
+== S-IT IsTowered FUN_6f8912e0 own-body 全转录（236B/82 条·sha dc07186f…eeb0＝R550 既钉零漂移）＋栈参去向机器定谳（R551 沿留⑥闭合）＝四枚先行 push {0x1f@0x6f89135b／&unit+0x164@0x6f89136d／[0x6fbb828c]@0x6f89136e／8@0x6f891378}→call [eax+0xec]@0x6f89137a（CUnit vt+0xec＝FUN_6f668670 `mov eax,[ecx+0x58]; ret` bare ret 零清栈＝owner getter·vt 槽 0x6fa4a7f0 唯一 dword）→五枚后续 push {owner@0x6f891380／0x17@0x6f891381／2@0x6f891383／&[ebp+8]@0x6f891388／cb 0x6f88dc20@0x6f891389}→call 0x6f661060@0x6f89138e→add esp,0x24@0x6f891395＝9 参 cdecl caller 清栈＝四枚『悬浮』栈参即枚举查询核第 5..8 参（栈共享坐实）＝实参序 (cb,&h,2,0x17,owner,8,range,&pos,0x1f)·计数槽 [0x6fbf185c] 清零站 0x6f891363／cmp 2@0x6f891398／setge bl@0x6f89139f ＝R550④『0x17 号订单』读法勘正候选（0x17＝枚举查询 tag 码·tag 跳表 0x6f661bf0 32 项·0x1f 终结 tag·e0250:714／e0264:320／e0333:922 既档 join·非订单号） ==
+
+== S-828C [0x6fbb828c] 八场址定谳（R551 沿留④闭合·全节 dword 场恰 8·零 E8/E9）＝T0 初始化 thunk [0x6f001a90,0x6f001a9f) 15B/3＝mov edx,0x4b0; mov ecx,0x6fbb828c; jmp 0x6f053b90＝唯一修值方（运行期初值 1200.0f·e0330:110 既档语义 join·int→f32 构造器 85B/39 条 e0250:439 既钉零漂移）／T1 0x6f34d71f push 槽址∈FUN_6f34d500 [.,0x6f34d867) 871B/270（→soft_mul 0x6f0527e0 实参 byref 读→0x6f052f30 float→int→cmp 0xbb8）／T2 0x6f5e94e7 push 槽址∈FUN_6f5e94a0 [.,0x6f5e956b) 203B/69（→0x6f03ee40 实参 byref·E8 callers 0）／T3 0x6f8903f3 push [槽]∈FUN_6f890110 [.,0x6f8905b1) 1185B/358＝GetNextExpansion 扩张评分体（e0330:151 join·计数槽 [0x6fbf1860] 清零·cb 0x6f88eae0·9 参 add esp,0x24）／T4 0x6f89136e∈IsTowered／T5 0x6f8a0f81∈FUN_6f8a0ec0 [.,0x6f8a10a6) 486B/166（e0264:120／e0333-portrait-static:37 世界血条发射链既档·166 条计数 join·cb 0x6f89ac30·9 参·cmp [ebp-4],8）／T6 0x6f8a5947∈FUN_6f8a58c0 [.,0x6f8a5aab) 491B/140（cb 0x6f8a5ab0·6 参 add esp,0x18）／T7 0x6f8ad14f∈FUN_6f8ace50 [.,0x6f8ad366) 1302B/417（e0340:552 既档·cb 0x6f8a5e90·9 参）＝五站全为 0x6f661060 枚举查询核半径实参（tag 8）·零绝对写站 ==
+
+== S-82BC 0x6fbb82bc AGILE_DATA 单例槽读写分类（R551 沿留⑤＝e0264:586 引用即闭＋机器复钉·全节 dword 场恰 239 全 .text·零 E8/E9）＝写站恰 2 {A3 0x6f02fb67 `mov [槽],eax`∈FUN_6f02fb10 [0x6f02fb10,0x6f02fbdd) 205B/58 创建体（sha 7f77a3eb…cd7b 既钉零漂移·callers 0x6f0282d0/0x6f1c1d1d）／C705 0x6f02f200 `mov [槽],0`∈FUN_6f02f1f0 [0x6f02f1f0,0x6f02f20b) 27B/8 清零体（mov ecx,[槽]→vt slot0(1)→清零·callers 0x6f027742/0x6f1c1d13）}＋读站 237 全 mov reg, dword ptr [槽]·零未解形 ==
+
+== S-THUNK CRT 初始化 thunk 族三件形扫描 [0x6f001600,0x6f002200)（e0134:175 动态初始化通道 join）＝mov edx,imm32; mov ecx,&槽; jmp 0x6f053b90 形 thunk 61 支（ctor 0x6f053b90 占 60／槽落 0x6fbb81c0..0x6fbb8400 带占 61）＝BSS 软浮点常量带 0x6fbb81c4.. 的运行期初值通道·0x6fbb828c←0x4b0(1200) 行在档·既档行 join {0x6fbb81d8←1／0x6fbb8268←300（e0264:587）／0x6fbb8324←120（e0231:807）} ==
+
+== 验证 ==
+  checks=322 pass=322 fail=0

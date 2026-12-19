@@ -97,3 +97,9 @@
 ### 账目
 
 - docs/evidence/e0278.md（注记增补·BLOBFILE 自 ded852d26 HEAD blob 纯 LF 尾追加·CR 守恒断言内置·显式 --base）＋台账 R551 节（同款）＋docs/tracks/tr-battle.md（前沿 R551 置顶·R550 降次位·动态锚第一条前沿行 1:1 前插·LF blob 行级编辑·未触区字节恒等断言内置）＋evidence/parsers/probe_battle_carry13_ev.py＋evidence/summaries/battle-carry13-ev.txt 两新件＋本任务记录续笔＝crates/ 零触碰＝他窗在途件（probe_render_sdbhost12_ev.py/render-sdbhost12-ev.txt·render 域）零触碰零卷入＝工作件留 .local/battle-carry13-ev/ 不入仓。
+
+## 消化注记（BATTLE-CARRY14-EV 死窗接替消化窗·2026-12-19·battle 台账 R552）
+
+- 本窗（sess_7a8c9de5·BATTLE-CARRY13-EV 续棒二稿）开工核态＝needs_attention·runtime_command_178 待批卡挂起（非卸出·未 InterruptSession 不代批）；留盘稿三件（evidence/parsers/probe_battle_carry13b_ev.py／evidence/summaries/battle-carry13b-ev.txt／四 b-blob）由接替窗 BATTLE-CARRY14-EV 预检全过后收编落库＝battle 台账 R552（件名沿 carry13b 谱·探针 322/322 四跑同哈希 500f9158…4612）。
+- 续棒二稿的台账节/e0278 注记/tr-battle 前沿行文本由接替窗按独立查库对账勘正后重写（ChkL-1..5＝D4 FUN_6f479450＝e0257『武器槽选择体』既档 join／新见 callee 族 7 件反转既档／0x6fbb82bc＝AGILE_DATA 单例槽引用即闭／0x17＝枚举查询 tag 码勘正候选）＋增量段 X2..X6（FUN_6f479a60 全转录／IsTowered 栈参去向／[0x6fbb828c] 八场址／读写分类／thunk 族）；详情见 .zcode/plans/battle-carry14-ev-20261219.md 与台账 R552 节。
+- **复活拾取＝零触碰收班**（勿重复提交勿再动三共享档·追加⑧/⑯ 配方）：本窗未落库的续棒二笔内容已由 R552 节覆盖＝零信息损失；待批卡放行续跑前先 `git log --oneline -- evidence/parsers/probe_battle_carry13b_ev.py` 核消化提交已落库再对账。
