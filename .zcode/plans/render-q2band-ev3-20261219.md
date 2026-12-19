@@ -40,3 +40,11 @@
 - 实现范围：①逐体形级全谱＝mask 归一 14 形组＋池柄全谱 1175 柄＋168 两形编码变体定谳（43 条指令序列逐位同构·A1/A3 vs 8B/89·SEH imm32 对）；②CS/池消费宿主全表（5 靶 44 宿主零 fail·查库 join e0129/e0279/e0216/e0231）；③19 站宿主解析＝16 死桩＋3 站共宿 0x6f6f19f0＝e0281「按名找序号助写」体级闭合（caller∈FUN_6f6f20b0 停播助写）；④间隙体 67 全归判；⑤注册域修正三分 {1307/14/266}＝勘正 R236（单 cc 边界＋无缝链式回扫机理）。
 - 验证结果：探针 evidence/parsers/probe_render_q2band5_ev.py＝**308 PASS / 0 FAIL**（首跑 304/308＝builder mask break 残留致形组 69≠14＝删 break 后全绿·机器读数为准零钉值改动）；摘要 render-q2band5-ev.txt --write 双跑＋--check 同哈希 sha256 b16daf19e017029a0785c12fe9fdac4aca1fe12b1f84ebde6dbf0fc3bcf93ed1（5286B 纯 LF）；探针 sha256 210523c4276e76fa126ba8c2b19659f8b8d36c28a65bda32957db6018a1d3999（102564B）。落档后 `cargo test --workspace --test evidence_index_format`＝**6 passed; 0 failed; EXIT=0**（工作树 blob 回写后实跑）。全量未跑〔多窗口令〕。
 - 对账：开工 fetch＝HEAD==origin/main==f19502986（menu R508）；台账末节现读第236轮＝取 R237；班中基点前移 4f4a3e898（BANDLIFE-W 续棒对账笔·不占轮号·E-0291 行 cell6 未动）。
+
+
+## 续笔节（R238·同窗续棒二·调度续棒令·到限）
+
+- 任务面＝R237 节沿留移交①②③④（⑤运行期不取）。
+- 实现范围：①20B 逐组族谱＝勘正 R237「十二形」＝八形 36 体（rep SEQ×8＋36 行 variants 全表）；②SEH 群 13 体逐体全表（掩 0x6f 域后 7 形组＝结构同族操作数宽谱非纯常量对）；③消费宿主 14 件 own-body 全表（池小桩 callee={0x6f04d0f0/0x6f04d150/0x6f04d1f0}＝E-0071 池域既档址族＋声域十件域归判·两件 hit_cc 尾形沿留）；④三体 0x6f94c430/450/470＝25B typed-free 桩 slot/tag 全钉（ObjectChance/'.H'）＋0x6f6f19f0 push 语境＝动画域懒注册拆卸链闭环；⑤SEH 群回调 0x6f78d7e0/0x6f7a74d0 own-body（61B/ret_cc3·callee {0x6f7947a0/0x6f7bc360} 新钉）。
+- 验证结果：探针 evidence/parsers/probe_render_q2band6_ev.py＝**287 PASS / 0 FAIL**（首跑 284/287＝E1 分布断言笔误＋E2 SEH 掩组期望 2→7 机读修正＝改钉后全绿）；摘要 render-q2band6-ev.txt --write 双跑＋--check 同哈希 sha256 4cef5cf53af38c7e55fdb3055c33b672ee1da30863d2ff6873e689a617f768fd（3104B 纯 LF）；探针 sha256 f149969fb4bd6f384cbe3d9462f727dbeb67335c5075605f6b388e942fda256d（64841B）。落档后 cargo test --workspace --test evidence_index_format＝**6 passed; 0 failed; EXIT=0**（工作树 blob 回写后实跑）。全量未跑〔多窗口令〕。
+- 对账：开工 fetch＝HEAD==origin/main==a6e57da4b（battle R573）；台账末节现读第237轮＝取 R238；落档时基点前移 3d0924c6b（他窗·四档 blob 自新 HEAD 构造·断言全过）。
