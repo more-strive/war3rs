@@ -1,5 +1,7 @@
 //! 控制组键派发模型核验（可写刀⑦消费——E-0328 增补五十三定谳①／①-b／
-//! ①-d／①-e；BATTLE-CTRLGROUP-W2 R580，2026-12-20）。
+//! ①-d／①-e；BATTLE-CTRLGROUP-W2 R580，2026-12-20）＋组唤回契约常量与
+//! 谓词面核验（可写刀⑧消费——E-0328 增补五十四定谳①·ev42 gates 钉值
+//! 同源·R582 续棒）。
 //!
 //! 证据契约（在库，零新取证——纯消费）：`docs/evidence/e0328.md` 增补
 //! 五十三＋battle 台账 R578 节＋探针摘要
@@ -34,15 +36,24 @@ use std::path::Path;
 
 use common::sha256;
 use war3::game_input::ctrlgroup::{
-    route_ctrl_key, snapshot_slot, write_slot, CtrlGroupDblClickState, CtrlKeyRoute, ARM_GROUPS,
+    keep_single_gate, recall_flag_f4, recall_flag_f5, recall_scan_arm, recall_wire_send_on_no_fail,
+    route_ctrl_key, snapshot_slot, write_slot, CtrlGroupDblClickState, CtrlKeyRoute,
+    KeepSingleGateReadings, RecallScanArm, RecallScanGateReadings, RecallScanPre, ARM_GROUPS,
     BYTE_TABLE, BYTE_TABLE_ADDR, BYTE_TABLE_INDEX_MAX, DEFAULT_ARM, DEFAULT_TABLE_VALUE,
     DEFAULT_TAIL, DISPATCH_MOVCVT_SITES, DISPATCH_SITES, DOUBLE_CLICK_HIT_RESET,
     DOUBLE_CLICK_WINDOW, DOUBLE_CLICK_WINDOW_ADDR, FN_CSELECT_EVENT_HANDLER, FN_GROUP_RECALL,
     FN_GROUP_SNAPSHOT, FN_GROUP_WRITE, GROUP_CAP, GROUP_SLOT_STRIDE, GROUP_SNAPSHOT_REGION_OFF,
     GROUP_WRITE_DOMAIN, GROUP_WRITE_REGION_OFF, JUMP_TABLE, JUMP_TABLE_ADDR, KEY_STATE_DIRECT_MAX,
-    KEY_STATE_DIRECT_MIN, KEY_STATE_ENTRY, PREV_GROUP_OFF, PREV_TIME_OFF,
+    KEY_STATE_DIRECT_MIN, KEY_STATE_ENTRY, PREV_GROUP_OFF, PREV_TIME_OFF, RECALL_AGENT_PTR_TAG,
+    RECALL_AGENT_PTR_TD, RECALL_APPLY120_CALL_SITE, RECALL_BUDGET_SITE, RECALL_GROUP_JA_SITE,
+    RECALL_GROUP_JA_TARGET, RECALL_KEY_CALLERS, RECALL_Q0_CALL_SITE, RECALL_REALIZE_CALL_SITE,
+    RECALL_REFRESH_CALL_SITE, RECALL_SLOT101_SITE, RECALL_SNAP34_CALL_SITE,
+    RECALL_SNAP3C00_CALL_SITE, RECALL_WIRE_CALL_SITE,
 };
-use war3::game_input::selection::{FN_GROUP_DEFINE_UI, FN_GROUP_RECALL_UI};
+use war3::game_input::selection::{
+    recall, RecallGateReadings, SelectionMember, SelectionSet, SelectionSnapshot,
+    FN_GROUP_DEFINE_UI, FN_GROUP_RECALL_UI, GROUP_INDEX_MAX, SEL_BUDGET,
+};
 
 // ===== 探针 P 表同源钉值（evidence/parsers/probe_e0328_cinegate_ev41.py E1i/E1l） =====
 
@@ -441,4 +452,222 @@ fn double_click_field_offsets_match_evidence() {
     // 复位值位型（i32 −1＝dword 0xffffffff）。
     assert_eq!(DOUBLE_CLICK_HIT_RESET.to_le_bytes(), [0xff; 4]);
     println!("CTRLKEY 双击字段偏移/位型 PASS");
+}
+
+// ===== E2 组唤回契约常量与谓词面（可写刀⑧·增补五十四定谳①·ev42 同源） =====
+
+/// ev42 摘要身份钉（增补五十四登记值·7853B 纯 LF）。
+const SUMMARY_EV42: &str = "summaries/e0328-cinegate-ev42.txt";
+const SUMMARY_EV42_SHA256: &str =
+    "6285b38862e89e32cd1780af54ff30e616c270191fa50e8860af6788bb095403";
+/// ev42 探针身份钉（增补五十四登记值·66032B 纯 LF·gates 钉值承载档）。
+const PROBE_EV42: &str = "parsers/probe_e0328_cinegate_ev42.py";
+const PROBE_EV42_SHA256: &str = "9dbe7988ad9069d93658cbc7061ea4452baf2c7eee252dbccb582cb5a19e9b80";
+/// ev42 `gates` 站点钉值（P 表同源·11 项）。
+const PIN_GATES: [(&str, u32); 11] = [
+    ("group_ja_site", 0x6f379ba3),
+    ("group_ja_target", 0x6f379b7e),
+    ("budget_site", 0x6f379beb),
+    ("q0_call", 0x6f379bdf),
+    ("snap34_call", 0x6f379c14),
+    ("apply120_call", 0x6f379e85),
+    ("snap3c00_call", 0x6f379eca),
+    ("wire_call", 0x6f37a051),
+    ("realize_call", 0x6f37a05e),
+    ("refresh_call", 0x6f37a065),
+    ("slot101_call", 0x6f37a02e),
+];
+/// ev42 三数组释放 tag 槽与 TD 串。
+const PIN_TAG: u32 = 0x6fb82838;
+const PIN_TAG_TD: &str = ".?AV?$CAgentPtr@VCUnit@@@@";
+/// ev42 `key_callers` 六项（探针 JSON 原文 token 对拍形）。
+const PIN_KEY_CALLERS: [(&str, u32); 6] = [
+    ("0x6f1ccf30", 51),
+    ("0x6f24a530", 33),
+    ("0x6f272380", 45),
+    ("0x6f30e9a0", 124),
+    ("0x6f34f3a0", 479),
+    ("0x6f3a7730", 20),
+];
+
+#[test]
+fn e2_identity_and_summary_line() {
+    // ev42 摘要/探针身份钉。
+    let blob = read_evidence(SUMMARY_EV42);
+    assert_eq!(sha256_lf(&blob), SUMMARY_EV42_SHA256, "ev42 摘要身份钉");
+    let probe = read_evidence(PROBE_EV42);
+    assert_eq!(sha256_lf(&probe), PROBE_EV42_SHA256, "ev42 探针身份钉");
+    // 摘要「E1 主面①」行 token 复读（组号域/预算/专用原语/位面）。
+    let text = String::from_utf8(blob).expect("摘要 UTF-8");
+    let line = text
+        .lines()
+        .find(|l| l.starts_with("E1 主面①"))
+        .expect("ev42 摘要含 E1 主面①行");
+    for want in [
+        "组唤回 SelectControlGroup UI 写方 own-body 543 条全 SEQ",
+        "组号 unsigned ja >10 拒＝0..10 十一组",
+        "与写入支 0..9 恰差一",
+        "预算＝q(0) 真→12−FUN_6f272610(sel)：12",
+        "FUN_6f272340(sel, 组号, &snap)＝组内 TRef 数组取",
+        "f4=[u+0x5c]>>4&1",
+        "f5=[u+0x60]>>5&1",
+    ] {
+        assert!(line.contains(want), "ev42 摘要 E1 行 token {want}");
+    }
+    println!("CTRLKEY E2 ev42 身份钉＋E1 行复读 PASS");
+}
+
+#[test]
+fn e2_gates_pins_and_callers() {
+    // gates 站点 11 项逐项（P 表同源）。
+    assert_eq!(RECALL_GROUP_JA_SITE, PIN_GATES[0].1, "group_ja_site");
+    assert_eq!(RECALL_GROUP_JA_TARGET, PIN_GATES[1].1, "group_ja_target");
+    assert_eq!(RECALL_BUDGET_SITE, PIN_GATES[2].1, "budget_site");
+    assert_eq!(RECALL_Q0_CALL_SITE, PIN_GATES[3].1, "q0_call");
+    assert_eq!(RECALL_SNAP34_CALL_SITE, PIN_GATES[4].1, "snap34_call");
+    assert_eq!(RECALL_APPLY120_CALL_SITE, PIN_GATES[5].1, "apply120_call");
+    assert_eq!(RECALL_SNAP3C00_CALL_SITE, PIN_GATES[6].1, "snap3c00_call");
+    assert_eq!(RECALL_WIRE_CALL_SITE, PIN_GATES[7].1, "wire_call");
+    assert_eq!(RECALL_REALIZE_CALL_SITE, PIN_GATES[8].1, "realize_call");
+    assert_eq!(RECALL_REFRESH_CALL_SITE, PIN_GATES[9].1, "refresh_call");
+    assert_eq!(RECALL_SLOT101_SITE, PIN_GATES[10].1, "slot101_call");
+    // 模块常量与 PIN 键名序一致（防错位）。
+    assert_eq!(PIN_GATES[0].0, "group_ja_site");
+    assert_eq!(PIN_GATES[10].0, "slot101_call");
+    // tag 槽＋TD 串。
+    assert_eq!(RECALL_AGENT_PTR_TAG, PIN_TAG);
+    assert_eq!(RECALL_AGENT_PTR_TD, PIN_TAG_TD);
+    // key_callers 六项（模块常量＝探针 JSON 原文 token 逐项）。
+    assert_eq!(
+        RECALL_KEY_CALLERS, PIN_KEY_CALLERS,
+        "key_callers 全镜像计数"
+    );
+    let probe_text = String::from_utf8(read_evidence(PROBE_EV42)).expect("探针 UTF-8");
+    for (addr, n) in PIN_KEY_CALLERS {
+        let token = format!("\"{addr}\":{n}");
+        assert!(
+            probe_text.contains(&token),
+            "探针 key_callers token {token}"
+        );
+    }
+    // 组号门渲染串（gates.group_ja）在探针原文。
+    assert!(probe_text.contains("ja 0x6f379b7e"), "gates.group_ja 渲染");
+    // 伪码 dump 在档（谓词面机读承载）。
+    let dump = read_evidence("parsers/_dump/e0260/0x6f379b40.c");
+    let dump_text = String::from_utf8_lossy(&dump);
+    for want in [
+        "0x2b61676c",                    // 'lga+' tag 门
+        "piVar9[0x17] >> 4 & 1",         // f4 提取
+        "uVar8 >> 5 & 1",                // f5 提取
+        "+ 0x194))(1,1,0,0,0xffffffff)", // slot101 总装虚调形
+    ] {
+        assert!(dump_text.contains(want), "组唤回伪码 dump token {want}");
+    }
+    println!("CTRLKEY E2 gates 钉值＋key_callers＋伪码 dump token PASS");
+}
+
+#[test]
+fn e2_budget_formula_and_domain_off_by_one() {
+    // 预算公式指令渲染（ev42 gates.budget_true/else·探针原文 token）。
+    let probe_text = String::from_utf8(read_evidence(PROBE_EV42)).expect("探针 UTF-8");
+    for want in [
+        "\"mov eax, 0xc\"",
+        "\"sub eax, esi\"",
+        "\"mov dword ptr [ebp - 0x1c], 0xc\"",
+    ] {
+        assert!(probe_text.contains(want), "ev42 预算指令 token {want}");
+    }
+    // 组号域差一：写入支 0..9（GROUP_WRITE_DOMAIN=0xa 拒）vs 唤回域
+    // 0..10（GROUP_INDEX_MAX=10）＝恰差一组。
+    assert_eq!(GROUP_WRITE_DOMAIN, 0xa);
+    assert_eq!(GROUP_INDEX_MAX, 10);
+    assert_eq!(
+        usize::from(GROUP_INDEX_MAX) + 1 - usize::from(GROUP_WRITE_DOMAIN),
+        1,
+        "唤回十一组/写入十组恰差一"
+    );
+    // 预算公式行为对合（selection.recall＝q(0) 真→12−count:12）：
+    // 现选 5 单位∧模态门开→7；模态门关→12。
+    let members5: Vec<SelectionMember> = (1..=5).map(SelectionMember).collect();
+    let snap5 = SelectionSnapshot::from_members(&members5);
+    let mut sel5 = SelectionSet::new();
+    sel5.apply_with_budget(&snap5, 0, 1, SEL_BUDGET);
+    assert_eq!(sel5.count(), 5, "现选 5 单位就位");
+    let groups = war3::game_input::selection::GroupStore::new();
+    let out_open = recall(
+        &groups,
+        &mut sel5,
+        3,
+        &RecallGateReadings {
+            ui_active: true,
+            replay_active: false,
+            modal_gate_open: true,
+        },
+    )
+    .expect("三门过");
+    assert_eq!(out_open.budget, SEL_BUDGET - 5, "q(0) 真→12−5=7");
+    let out_closed = recall(
+        &groups,
+        &mut SelectionSet::new(),
+        3,
+        &RecallGateReadings {
+            ui_active: true,
+            replay_active: false,
+            modal_gate_open: false,
+        },
+    )
+    .expect("三门过");
+    assert_eq!(out_closed.budget, SEL_BUDGET, "模态门关→12");
+    // 组号域外拒（11>10）。
+    let err = recall(
+        &groups,
+        &mut SelectionSet::new(),
+        11,
+        &RecallGateReadings {
+            ui_active: true,
+            replay_active: false,
+            modal_gate_open: false,
+        },
+    )
+    .expect_err("组号 11 拒");
+    assert!(
+        matches!(
+            err,
+            war3::game_input::selection::RecallReject::GroupIndexOutOfRange(11)
+        ),
+        "组号>10 拒形"
+    );
+    // wire 发送条件（失败旗==0）。
+    assert!(recall_wire_send_on_no_fail(false));
+    assert!(!recall_wire_send_on_no_fail(true));
+    // 谓词面引用自检（模块内真值表已覆盖·此处防套件侧 import 失联）。
+    let _ = (
+        recall_flag_f4(0x10),
+        recall_flag_f5(0x20),
+        recall_scan_arm(
+            &RecallScanPre {
+                handle_resolved: true,
+                is_live_agile: true,
+                obj_active: true,
+            },
+            &RecallScanGateReadings {
+                alive: true,
+                sel_bit0_set: false,
+                f4: false,
+                f5: false,
+                owner_match: true,
+            },
+        ),
+        keep_single_gate(&KeepSingleGateReadings {
+            collect_count_eq1: true,
+            equals_prev_first: true,
+            valid: true,
+            vt1b0_nonzero: true,
+            bit20_clear: true,
+            bit5c_bit4_clear: true,
+            bit60_bit5_clear: true,
+            owner_match: true,
+        }),
+    );
+    println!("CTRLKEY E2 预算公式＋域差一＋域外拒 PASS");
 }

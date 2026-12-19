@@ -67,6 +67,20 @@
 //!    [`CtrlKeyRoute::Default`] 只承载支路归属，不展开段内行为。
 //! 4. **相机跟随副作用不建模**：命中支 FUN_6f34dae0（对象位置→相机
 //!    跟随体·e0340 join）沿留；本模块只承载判定与字段更新。
+//!
+//! # 组唤回谓词面（可写刀⑧·E-0328 增补五十四定谳①消费）
+//!
+//! - FUN_6f379b40 own-body 543 条 SEQ（真界 [0x6f379b40,0x6f37a14c)
+//!   1548B sha 4992b47e…）＝组号域 **0..10 十一组**（unsigned ja >0xa
+//!   拒·与写入支 n<0xa＝0..9 恰差一）＋预算 q(0) 真→12−FUN_6f272610：
+//!   12＋门族序＋模式字节 3 保持臂六重门＋三容器 CAgentPtr<CUnit>
+//!   释放（ev42 gates 钉值同源）。
+//! - **谓词组合以伪码 dump 为准**：主环门族＝OR 组合（未死 ∧ (bit0==0
+//!   ∨ f4 ∨ f5)）；保持臂六重门＝全清极性（==0 通过）；单收集数组
+//!   两臂 append（查重仅 f4!=0 臂）——正文「容器 A/B」为双臂标签。
+//! - 预算公式行为承载＝[`super::selection::recall`]（SEL_BUDGET 同源
+//!   12−count:12）；本段承载站点钉值＋谓词纯函数，选集容器接线沿留
+//!   （FUN_6f373c00 快照核 2121B 未逐支）。
 
 use super::selection::{FN_GROUP_DEFINE_UI, FN_GROUP_RECALL_UI};
 
@@ -268,6 +282,174 @@ impl CtrlGroupDblClickState {
     }
 }
 
+// ===== (c) 组唤回契约常量与谓词面（可写刀⑧消费·E-0328 增补五十四定谳①：
+// FUN_6f379b40 own-body 543 条 SEQ〔真界 1548B sha 4992b47e…〕·ev42 探针
+// E1 gates 钉值同源；伪码 dump `evidence/parsers/_dump/e0260/0x6f379b40.c`
+// 机读逐句） =====
+
+/// 组号上界门站（ev42 gates `group_ja_site`）。
+pub const RECALL_GROUP_JA_SITE: u32 = 0x6f37_9ba3;
+/// 组号 unsigned ja 门跳转靶（>0xa 拒＝0..10 十一组；e0262 既档 join）。
+pub const RECALL_GROUP_JA_TARGET: u32 = 0x6f37_9b7e;
+/// 预算公式站（ev42 gates `budget_site`：q(0) 真→`mov eax,0xc; sub eax,esi`
+/// ＝12−FUN_6f272610(sel)；假→else 臂 `mov [ebp-0x1c],0xc`）。
+pub const RECALL_BUDGET_SITE: u32 = 0x6f37_9beb;
+/// q(0) 谓词调用站（ev42 gates `q0_call`；q=FUN_6f0576f0 sink 链谓词）。
+pub const RECALL_Q0_CALL_SITE: u32 = 0x6f37_9bdf;
+/// 组内 TRef 数组取站（ev42 gates `snap34_call`＝FUN_6f272340·全镜像
+/// caller 恰 1＝组唤回专用原语）。
+pub const RECALL_SNAP34_CALL_SITE: u32 = 0x6f37_9c14;
+/// 应用体站（ev42 gates `apply120_call`＝FUN_6f379120）。
+pub const RECALL_APPLY120_CALL_SITE: u32 = 0x6f37_9e85;
+/// 快照构建核站（ev42 gates `snap3c00_call`＝FUN_6f373c00·模式字节 3
+/// 九参形；本体 2121B 未逐支＝选集容器接线沿留）。
+pub const RECALL_SNAP3C00_CALL_SITE: u32 = 0x6f37_9eca;
+/// wire 组唤回发送站（ev42 gates `wire_call`＝FUN_6f69f8d0·全镜像
+/// caller 恰 1＝0x18 包装族 join）。
+pub const RECALL_WIRE_CALL_SITE: u32 = 0x6f37_a051;
+/// Realize 站（ev42 gates `realize_call`＝FUN_6f2735e0）。
+pub const RECALL_REALIZE_CALL_SITE: u32 = 0x6f37_a05e;
+/// 刷新站（ev42 gates `refresh_call`＝FUN_6f3599f0）。
+pub const RECALL_REFRESH_CALL_SITE: u32 = 0x6f37_a065;
+/// slot101 总装虚调站（ev42 gates `slot101_call`＝vt+0x194 间接站·
+/// 首单位 (1,1,0,0,-1) 形）。
+pub const RECALL_SLOT101_SITE: u32 = 0x6f37_a02e;
+/// 三数组释放 tag 槽（ev42 gates `tag`＝Ordinal_403 free 的 TD 描述符）。
+pub const RECALL_AGENT_PTR_TAG: u32 = 0x6fb8_2838;
+/// 释放元素类型描述符串（ev42 gates `tag_td`＝CAgentPtr<CUnit> 引计数
+/// 智能指针·dec→0→vt[0]() 析构机证）。
+pub const RECALL_AGENT_PTR_TD: &str = ".?AV?$CAgentPtr@VCUnit@@@@";
+
+/// 组唤回关键 callee 全镜像 E8 caller 计数（ev42 `key_callers` 六项）。
+pub const RECALL_KEY_CALLERS: [(&str, u32); 6] = [
+    ("0x6f1ccf30", 51),
+    ("0x6f24a530", 33),
+    ("0x6f272380", 45),
+    ("0x6f30e9a0", 124),
+    ("0x6f34f3a0", 479),
+    ("0x6f3a7730", 20),
+];
+
+/// 子选择旗 f4 提取（[u+0x5c]>>4&1）。
+pub fn recall_flag_f4(field_5c: u32) -> bool {
+    (field_5c >> 4) & 1 != 0
+}
+
+/// 子选择旗 f5 提取（[u+0x60]>>5&1）。
+pub fn recall_flag_f5(field_60: u32) -> bool {
+    (field_60 >> 5) & 1 != 0
+}
+
+/// 主环逐元素前置门读数（句柄/tag/活性·伪码 L91-96 三级）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RecallScanPre {
+    /// FUN_6f037350 句柄解析非零。
+    pub handle_resolved: bool,
+    /// [obj+0xc]=='lga+'（0x2b61676c）tag 门。
+    pub is_live_agile: bool,
+    /// [obj+0x20]==0 活性门。
+    pub obj_active: bool,
+}
+
+/// 主环逐元素门族读数（伪码 L98-104 谓词输入·显式承载）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RecallScanGateReadings {
+    /// vt+0x13c()==0 未死。
+    pub alive: bool,
+    /// byte[u+0x20]&1 != 0（选择带 bit0）。
+    pub sel_bit0_set: bool,
+    /// f4=[u+0x5c]>>4&1。
+    pub f4: bool,
+    /// f5=[u+0x60]>>5&1。
+    pub f5: bool,
+    /// FUN_6f1ccf30(vt+0xec(), byte[player+0x30])!=0 归属门。
+    pub owner_match: bool,
+}
+
+/// 主环逐元素支路（FUN_6f379b40 主环·伪码机读）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecallScanArm {
+    /// 前置门败（句柄解析败／tag 败／活性门败）＝**零操作跳下一元素**
+    /// （不落门败臂·不置失败旗）。
+    Skip,
+    /// 门族过∧归属门过∧f4==0＝收 u 自身（无查重·FUN_6f24a530 槽取＋
+    /// FUN_6f1bde60 append）。
+    CollectSelf,
+    /// 门族过∧归属门过∧f4!=0＝收 FUN_6f46ffc0() 子选择目标 u2
+    /// （FUN_6f037810 有效∧查重未命中才 append·查重遍历收集数组）。
+    CollectSubtarget,
+    /// 门族败／死亡／归属门败＝**门败臂** FUN_6f274c60(u, race, 0, 1)
+    /// ＋失败旗 [ebp-0x30]=1。
+    GateFail,
+}
+
+/// 主环逐元素判定（FUN_6f379b40 伪码 L100-134 控制流逐句转录）：
+///
+/// 门族＝**OR 组合**（未死 ∧ (bit0==0 ∨ f4 ∨ f5)）→ 归属门 → 双臂
+/// 收集（f4 分流）。**单收集数组两臂 append**——`f4 真→容器 A／假→
+/// 容器 B` 为取证正文双臂标签，伪码机读两臂 append 同一数组（查重仅
+/// f4!=0 臂有）。
+pub fn recall_scan_arm(pre: &RecallScanPre, gate: &RecallScanGateReadings) -> RecallScanArm {
+    if !pre.handle_resolved || !pre.is_live_agile || !pre.obj_active {
+        return RecallScanArm::Skip;
+    }
+    if gate.alive && (!gate.sel_bit0_set || gate.f4 || gate.f5) {
+        if gate.owner_match {
+            if gate.f4 {
+                RecallScanArm::CollectSubtarget
+            } else {
+                RecallScanArm::CollectSelf
+            }
+        } else {
+            RecallScanArm::GateFail
+        }
+    } else {
+        RecallScanArm::GateFail
+    }
+}
+
+/// 模式字节 3 单目标保持臂六重门读数（伪码 L221-229·FUN_6f373c00
+/// 回写模式==3 支）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeepSingleGateReadings {
+    /// 应用数组恰 1（local_48==1）。
+    pub collect_count_eq1: bool,
+    /// ==FUN_6f272380() 主单位 getter 结果（旧选首项）。
+    pub equals_prev_first: bool,
+    /// FUN_6f037810 有效。
+    pub valid: bool,
+    /// vt+0x1b0() 非零。
+    pub vt1b0_nonzero: bool,
+    /// byte[u+0x20]&1==0（**==0 通过·与主环 OR 组合不同向**）。
+    pub bit20_clear: bool,
+    /// byte[u+0x5c]&0x10==0（f4 位清）。
+    pub bit5c_bit4_clear: bool,
+    /// byte[u+0x60]&0x20==0（f5 位清）。
+    pub bit60_bit5_clear: bool,
+    /// FUN_6f1ccf30(vt+0xec(), byte[player+0x30])!=0 归属门。
+    pub owner_match: bool,
+}
+
+/// 模式字节 3 保持臂判定（六重门全过＝保持：FUN_6f271ab0(race, 该单位)；
+/// 任一败＝清除环（FUN_6f34f3a0+FUN_6f3a7730 到清完）→
+/// FUN_6f271ab0(race, NULL)）。
+pub fn keep_single_gate(g: &KeepSingleGateReadings) -> bool {
+    g.collect_count_eq1
+        && g.equals_prev_first
+        && g.valid
+        && g.vt1b0_nonzero
+        && g.bit20_clear
+        && g.bit5c_bit4_clear
+        && g.bit60_bit5_clear
+        && g.owner_match
+}
+
+/// wire 组唤回发送条件（伪码 L276-280：FUN_6f2758f0 后 失败旗==0 才
+/// FUN_6f69f8d0；FUN_6f2735e0 Realize 实参＝失败旗==0 布尔）。
+pub fn recall_wire_send_on_no_fail(fail_flag: bool) -> bool {
+    !fail_flag
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -414,5 +596,135 @@ mod tests {
         // 异组不命中。
         assert!(!st.note(4, 101.0));
         assert_eq!(st.prev_group, 4);
+    }
+
+    /// 主环门族真值表（伪码 L100-134 机读·OR 组合＋前置门 Skip＋单收集
+    /// 数组两臂）。
+    #[test]
+    fn recall_scan_arm_truth_table() {
+        let pre_ok = RecallScanPre {
+            handle_resolved: true,
+            is_live_agile: true,
+            obj_active: true,
+        };
+        // 前置门逐级败＝Skip（零操作·不落门败臂·不置失败旗）。
+        for pre in [
+            RecallScanPre {
+                handle_resolved: false,
+                is_live_agile: true,
+                obj_active: true,
+            },
+            RecallScanPre {
+                handle_resolved: true,
+                is_live_agile: false,
+                obj_active: true,
+            },
+            RecallScanPre {
+                handle_resolved: true,
+                is_live_agile: true,
+                obj_active: false,
+            },
+        ] {
+            let g = RecallScanGateReadings {
+                alive: true,
+                sel_bit0_set: false,
+                f4: false,
+                f5: false,
+                owner_match: true,
+            };
+            assert_eq!(
+                recall_scan_arm(&pre, &g),
+                RecallScanArm::Skip,
+                "前置门败=Skip"
+            );
+        }
+        let mk = |alive, b0, f4, f5, own| RecallScanGateReadings {
+            alive,
+            sel_bit0_set: b0,
+            f4,
+            f5,
+            owner_match: own,
+        };
+        // OR 组合：bit0 清∨f4∨f5 任一真即过（未死前提）。
+        assert_eq!(
+            recall_scan_arm(&pre_ok, &mk(true, false, false, false, true)),
+            RecallScanArm::CollectSelf,
+            "bit0 清＝门族过·f4 假=收自身"
+        );
+        assert_eq!(
+            recall_scan_arm(&pre_ok, &mk(true, true, false, false, true)),
+            RecallScanArm::GateFail,
+            "bit0 置∧f4=f5=0＝门族败"
+        );
+        assert_eq!(
+            recall_scan_arm(&pre_ok, &mk(true, true, true, false, true)),
+            RecallScanArm::CollectSubtarget,
+            "f4 真=子选择臂"
+        );
+        assert_eq!(
+            recall_scan_arm(&pre_ok, &mk(true, true, false, true, true)),
+            RecallScanArm::CollectSelf,
+            "f5 真=门族过·f4 假=收自身"
+        );
+        assert_eq!(
+            recall_scan_arm(&pre_ok, &mk(false, false, false, false, true)),
+            RecallScanArm::GateFail,
+            "死亡=门败臂"
+        );
+        assert_eq!(
+            recall_scan_arm(&pre_ok, &mk(true, false, false, false, false)),
+            RecallScanArm::GateFail,
+            "归属败=门败臂"
+        );
+        // f4/f5 提取位面（[u+0x5c]>>4&1／[u+0x60]>>5&1）。
+        assert!(recall_flag_f4(0x10));
+        assert!(!recall_flag_f4(0x0f));
+        assert!(recall_flag_f5(0x20));
+        assert!(!recall_flag_f5(0x1f));
+    }
+
+    /// 模式字节 3 保持臂六重门极性（伪码 L221-229·==0 通过）＋wire 条件。
+    #[test]
+    fn keep_single_gate_polarity() {
+        let full = KeepSingleGateReadings {
+            collect_count_eq1: true,
+            equals_prev_first: true,
+            valid: true,
+            vt1b0_nonzero: true,
+            bit20_clear: true,
+            bit5c_bit4_clear: true,
+            bit60_bit5_clear: true,
+            owner_match: true,
+        };
+        assert!(keep_single_gate(&full), "六重全过=保持");
+        // 每一重翻转＝败（全清极性·与主环 OR 组合不同向）。
+        let mut g;
+        g = full;
+        g.collect_count_eq1 = false;
+        assert!(!keep_single_gate(&g), "数组计数≠1");
+        g = full;
+        g.equals_prev_first = false;
+        assert!(!keep_single_gate(&g), "≠旧选首项");
+        g = full;
+        g.valid = false;
+        assert!(!keep_single_gate(&g), "无效");
+        g = full;
+        g.vt1b0_nonzero = false;
+        assert!(!keep_single_gate(&g), "vt+0x1b0()==0");
+        g = full;
+        g.bit20_clear = false;
+        assert!(!keep_single_gate(&g), "byte[+0x20]&1 置");
+        g = full;
+        g.bit5c_bit4_clear = false;
+        assert!(!keep_single_gate(&g), "byte[+0x5c]&0x10 置");
+        g = full;
+        g.bit60_bit5_clear = false;
+        assert!(!keep_single_gate(&g), "byte[+0x60]&0x20 置");
+        g = full;
+        g.owner_match = false;
+        assert!(!keep_single_gate(&g), "归属败");
+        // wire 发送条件（失败旗==0 才发）。
+        assert!(recall_wire_send_on_no_fail(false));
+        assert!(!recall_wire_send_on_no_fail(true));
     }
 }

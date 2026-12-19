@@ -76,3 +76,50 @@ tr-battle 可写刀⑦「控制组键派发表模型＋控制组写入契约常�
 - .zcode/plans/battle-ctrlgroup-w2-20261220.md（本记录·工作树形）
 
 工作件留 .local/battle-ctrlgroup-w2-r580/（日志/tmp）不入仓。
+
+---
+
+# 续棒笔（R582·可写刀⑧「组唤回契约常量与谓词面」消费落码·2026-12-20）
+
+## 目标
+
+调度续棒令：本窗以写码窗身份续做 tr-battle 可写刀⑧（E-0328 增补五十四定谳①·R580 节沿留②点名移交）。
+
+## 开工对账
+
+- fetch HEAD==origin/main==126606e87（R580 后 menu R516/R517 两窗三笔叠顶·E-0273/E-0341 行与本窗 E-0328 行行级不相交）。
+- 增补五十四节**未落库**（origin e0328 零节头·ev42 探针/摘要 ?? 件）＝BATTLE-CINEGATE-EV8 取证窗（sess_75c4b025·任务书 R581/顺延·死窗接替）在跑未落库；盘面稿增补五十四＋ev42 可读＝消费依据，落库消费注记如实登记承载在途态。
+- 取号 **R582＝让号形**（origin 台账末节 R580 顺延应得 R581；盘面稿已占用 R581＝EV8 稿钉死其号——tr-battle ⑧段标注 battle R581＋台账稿 R581 节，本窗让号改取 R582，与取证接替窗零撞号）。
+- ⑧行落库责任归本窗（调度令「tr-battle 可写刀⑧行归你、前沿行归它」）——EV8 未落库态下⑧段由本窗自盘面稿逐字转录带出（旧标注 battle R581→已落码 R582）；EV8 先落库态下只改标注（脚本双分支现读判定）。
+
+## 证据契约与复核
+
+- 增补五十四定谳①＝FUN_6f379b40 own-body 543 条 SEQ（真界 [0x6f379b40,0x6f37a14c) 1548B sha 4992b47e…·六段·E8 caller 恰 1＝0x6f3768a5）。
+- ev42 探针 sha256 9dbe7988…9b80 66032B 纯 LF／摘要 6285b388…5403 7853B 纯 LF（动前实跑核·与增补五十四登记值一致）。
+- 伪码 dump `_dump/e0260/0x6f379b40.c`（352 行）机读逐句——**三处以伪码为准的精化**：
+  1. 主环门族＝**OR 组合**（未死 ∧ (byte[u+0x20]&1==0 ∨ f4 ∨ f5)）——证据正文只列谓词名未写组合极性；
+  2. 模式字节 3 保持臂六重门＝**全清极性**（byte[+0x20]&1==0 ∧ byte[+0x5c]&0x10==0 ∧ byte[+0x60]&0x20==0 通过·与主环不同向）；
+  3. 单收集数组两臂 append（f4==0 臂收 u 自身无查重／f4!=0 臂收 FUN_6f46ffc0() 子选择目标带查重）——正文「容器 A/容器 B」为双臂标签非双数组。
+- selection.rs 既有承载（三门/预算/kind3/组号域）＝旧证据 e0262 形，增补五十四同式对合；新钉面＝站点谱/谓词序/保持臂/释放面。
+
+## 实现范围
+
+- crates/war3/src/game_input/ctrlgroup.rs 追加「(c) 组唤回契约常量与谓词面」段：ev42 gates 站点钉值 11 项＋tag/TD 串＋key_callers 六项＋f4/f5 位提取纯函数＋RecallScanPre/RecallScanGateReadings/RecallScanArm 主环逐元素判定（Skip/CollectSelf/CollectSubtarget/GateFail）＋KeepSingleGateReadings/keep_single_gate 六重门＋recall_wire_send_on_no_fail；模块头补⑧证据链节。
+- 模块内 tests 追加 2 条（主环真值表＋保持臂极性逐字段翻转）。
+- crates/war3/tests/battle_ctrlgroup_e0328.rs 追加 E2 段 3 条（ev42 身份钉＋摘要 E1 行 token 复读／gates 11 项＋key_callers 探针 JSON token＋伪码 dump token／预算指令 token＋域差一＋selection.recall 预算行为对合＋域外拒＋wire 条件）。
+
+## 验证结果（实际输出）
+
+- cargo check -p war3 --lib EXIT 0 零错误零警告（Checking war3 行在档）。
+- 定向套件 battle_ctrlgroup_e0328：**12 passed; 0 failed**（E1 9＋E2 3；rustfmt 后复跑亦绿）。
+- 同域回归七套：**66 passed; 0 failed**（2+4+23+3+18+10+6）。
+- rustfmt 触及两件 --write 后 --check CLEAN。
+- evidence_index_format：落库后另跑。
+- 全量未跑〔多窗口令〕。
+
+## 未决项
+
+1. 增补五十四节与 ev42 探针/摘要落库归 EV8 窗（R581/顺延）——本窗消费注记登记承载在途态；套件读数自足（sha 门读盘面稿文件·与登记值一致）。
+2. 台账/tr-battle 撞号（EV8 任务书 R581/顺延）＝落库前现读让号。
+3. 沿留：FUN_6f373c00 快照核 2121B 未逐支／FUN_6f0576f0 业务名／q(0) 语义／wire 实参「组号+4」语义未证（站点钉值承载）／FUN_6f274c60 败臂体／FUN_6f46ffc0 子选择体／逐单位环三体（增补五十四沿留⑦⑧⑨）。
+
