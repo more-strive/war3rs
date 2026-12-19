@@ -21,6 +21,8 @@
 //! - **+0x4ac 业务名未定**（MM case0xf 弹一早退门，[`crate::glue::cases`]
 //!   MAIN_MENU_CASES 0xf 行同域）——按字段偏移原样承载。
 
+use super::EventRuntime;
+
 // ─────────────────────────
 // 锚 VA（事实②＋刀二；GAME.dll sha256 e04d1716…9d0c3a）
 // ─────────────────────────
@@ -367,8 +369,78 @@ pub fn gateway_dialog_mark(state: &mut RealmModeState) {
     state.gateway_flag_5d8 = 1;
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// 运行时接线（2026-12-19 MENU-CSCREENS-W 续棒 R498·R497 沿留①）：
+// realm 模式进入链接 menuflow 定时器泵——布防步接 CEventTimer 泵
+// （E-0270②⑤ 布防/墙钟泵承载），到期经 dispatch_case(2, 0xe/0xf) 回投
+// 既有显隐消费端（[`EventRuntime::realm_select_visibility`]·dispatch_main_menu
+// case 0xe/0xf 臂既档）；DialogPush 步接 [`crate::glue::screenmgr::GlueMgr::push_main_menu_dialog_stack`]
+// （FUN_6f2b3110 同原语·E-0271①·callers 五站含 Realm 模式既档）。
+// ═══════════════════════════════════════════════════════════════════════
+
+/// 布防 tag：LogoArm 步＝0xe（到期 case 0xe＝RealmSelect 槽53 显示）；
+/// ExitAudio 步＝0xf（到期 case 0xf＝槽52 再隐藏）——值与
+/// [`super::realmselect::CASE_SHOW`]/[`super::realmselect::CASE_HIDE`] 同源复用。
+pub const REALM_ARM_SHOW_TAG: u32 = super::realmselect::CASE_SHOW;
+pub const REALM_ARM_HIDE_TAG: u32 = super::realmselect::CASE_HIDE;
+
+impl EventRuntime {
+    /// realm 模式切换运行时接线（E-0273 事实② 序：模式切换体→对话框栈
+    /// push→布防）。
+    ///
+    /// 纯核 [`realm_mode_switch`] 驱动状态写回；逐步副作用：
+    /// - `DialogPush` → [`crate::glue::screenmgr::GlueMgr::push_main_menu_dialog_stack`]（FUN_6f2b3110
+    ///   同原语；首入清离场旗 bit0 面在彼端承载）；
+    /// - `LogoArm` → 布防 `(2, tag 0xe)` CEventTimer（E-0270②⑤ 布防原语，
+    ///   site＝[`realm_mode_va::LOGO_ARM`]）；
+    /// - `ExitAudio` → 布防 `(2, tag 0xf)`（site＝[`realm_mode_va::LOGO_DISARM`]）。
+    ///
+    /// **布防延迟实参值未取证**（`FUN_6f2af360`/`FUN_6f2af220` 的 delay 实参
+    /// 不在 E-0273 事实②原文）——`delay_secs` 调用方透传（媒体时长源=
+    /// `timer_media_durations` 登记域·E-0270⑤ 同口径；`<=0.0` 走既有媒体
+    /// 缺席停摆臂不布防）。到期消费＝泵 `dispatch_case(2, tag)` 回投既有
+    /// case 0xe/0xf 显隐臂（[`Self::realm_select_visibility`]）。
+    pub fn realm_mode_enter(
+        &mut self,
+        state: &mut RealmModeState,
+        p: u32,
+        delay_secs: f32,
+        now_secs: f64,
+    ) -> Vec<RealmModeStep> {
+        let steps = realm_mode_switch(state, p);
+        for s in &steps {
+            match s {
+                RealmModeStep::DialogPush => {
+                    let _ = self.mgr.push_main_menu_dialog_stack();
+                }
+                RealmModeStep::LogoArm => {
+                    let _ = self.arm_case_timer(
+                        2,
+                        REALM_ARM_SHOW_TAG,
+                        realm_mode_va::LOGO_ARM,
+                        delay_secs,
+                        now_secs,
+                    );
+                }
+                RealmModeStep::ExitAudio => {
+                    let _ = self.arm_case_timer(
+                        2,
+                        REALM_ARM_HIDE_TAG,
+                        realm_mode_va::LOGO_DISARM,
+                        delay_secs,
+                        now_secs,
+                    );
+                }
+                RealmModeStep::LogoMedia => {}
+            }
+        }
+        steps
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::super::ActionEvent;
     use super::*;
 
     /// 域界查询公式逐字（事实②：+0x4 < +0x1c+0xc ? +0x4 : -1）。
@@ -513,5 +585,88 @@ mod tests {
         assert_eq!(SLOT21_GATE_EVENT, 0x200);
         assert_eq!(REALM_EXIT_AUDIO_TAG, 0x10);
         assert_eq!(GATEWAY_DIALOG_BUILD_STEPS.len(), 8);
+    }
+
+    /// 运行时接线闭环（R498·R497 沿留①）：`realm_mode_enter` 布防→
+    /// `pump_case_timers` 到期→`dispatch_case(2, tag)`→既有 case 0xe/0xf 臂
+    /// 消费（TimerExpired＋Dispatched log；arena 无 RealmSelect 帧走结构化
+    /// Recorded 臂）。退出支 tag 0xf 同链；对话框栈 push 走 GlueMgr 深度面。
+    #[test]
+    fn realm_mode_enter_pump_loop() {
+        use crate::glue::screenmgr::ExtEvent;
+        let mut rt = EventRuntime::default();
+        let mut state = RealmModeState::default();
+        // 激活支：p=1（未激活→push＋LogoArm 布防 tag 0xe）。
+        let steps = rt.realm_mode_enter(&mut state, 1, 0.5, 10.0);
+        assert_eq!(steps.first(), Some(&RealmModeStep::DialogPush));
+        assert!(steps.contains(&RealmModeStep::LogoArm));
+        // 对话框栈 push 已发生（默认 EventRuntime 无屏 2 注册＝depth 0/false
+        // 形状级；首入清离场旗面归 [`GlueMgr::push_main_menu_dialog_stack`]
+        // 自身测试）。
+        // 布防条目在案（tag 0xe·site=LOGO_ARM）。
+        assert!(
+            rt.case_timers
+                .iter()
+                .any(|t| t.screen == 2 && t.tag == REALM_ARM_SHOW_TAG),
+            "tag 0xe 应已布防"
+        );
+        // 泵到期（now=10.6 > deadline=10.5）→派发 case 0xe。
+        let n = rt.pump_case_timers(10.6);
+        assert_eq!(n, 1);
+        assert!(
+            rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::TimerExpired {
+                    screen: 2,
+                    tag: REALM_ARM_SHOW_TAG
+                }
+            )),
+            "TimerExpired(2, 0xe) 应记录"
+        );
+        assert!(
+            rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::Dispatched {
+                    screen: 2,
+                    case: 0xe
+                }
+            )),
+            "Dispatched(2, 0xe) 应记录"
+        );
+        // arena 无 RealmSelect 帧＝消费端结构化 Recorded 臂（帧缺席）。
+        assert!(
+            rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::Recorded {
+                    screen: 2,
+                    case: 0xe,
+                    ..
+                }
+            )),
+            "case 0xe 消费端（帧缺席结构化臂）应记录"
+        );
+        // 退出支：p=0→ExitAudio 布防 tag 0xf（p≠当前值 1→先 push）。
+        let steps = rt.realm_mode_enter(&mut state, 0, 0.3, 11.0);
+        assert!(steps.contains(&RealmModeStep::ExitAudio));
+        let n = rt.pump_case_timers(11.5);
+        assert_eq!(n, 1);
+        assert!(
+            rt.log.iter().any(|e| matches!(
+                e,
+                ActionEvent::Dispatched {
+                    screen: 2,
+                    case: 0xf
+                }
+            )),
+            "Dispatched(2, 0xf) 应记录"
+        );
+        // 延迟<=0＝媒体缺席停摆臂（不布防不建柄）。
+        let before = rt.case_timers.len();
+        rt.realm_mode_enter(&mut state, 1, 0.0, 12.0);
+        assert_eq!(
+            rt.case_timers.iter().filter(|t| t.screen == 2).count(),
+            before,
+            "delay<=0 不建新柄"
+        );
     }
 }

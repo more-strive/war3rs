@@ -107,3 +107,75 @@ Ordinal_503 等序号引用无 VA 不设常量（Storm!#503 IAT 槽 0x6f94e684 �
   menu_cscreens_e0273.rs（工作树形·只本窗写）＋docs/evidence/e0273.md＋
   .zcode/plans/menu-parity-ledger.md＋docs/tracks/tr-glue.md＋docs/EVIDENCE.md（BLOBFILE
   等号形）＋本任务记录（工作树形新件）。
+
+---
+
+# 续棒二（2026-12-19 R498·R497 沿留①三件运行时接线）
+
+## 目标
+
+R497 沿留①的非 Credits 三件接线：①realm 模式进入链接 menuflow 定时器泵；
+②BN init 接 lansession 会话生成；③档案行复选接 ProfileBoardState 行级域。
+Credits 接线按 E-0338「登记不接线」裁定不做（R497 测试断言维持）。
+
+## 对账
+
+- 开工 fetch：HEAD==origin/main==34a411f89（R497 落库点）零前移；台账末节现读 R497；
+  R498 零占用（「第498轮」「## R498」零命中）；接线面 grep 零引用＝无人消费；同轨
+  避让无（下午单窗令）。
+- Game.dll sha256 `e04d1716603c075e…9d0c3a` 动前实跑一致；sentinel clean。
+
+## 实现范围（三件·方法增补＋一域）
+
+1. **①realm** `glue/evtrt/realm_mode.rs` 增补 `impl EventRuntime::realm_mode_enter`：
+   纯核 `realm_mode_switch` 逐步驱动＋DialogPush→`push_main_menu_dialog_stack`＋
+   LogoArm→布防 `(2,tag 0xe)`/ExitAudio→布防 `(2,tag 0xf)`（tag 复用
+   realmselect::CASE_SHOW/CASE_HIDE；site=LOGO_ARM/LOGO_DISARM）。到期经
+   `pump_case_timers`→`dispatch_case(2,tag)` 回投既有 case 0xe/0xf 显隐臂
+   （`realm_select_visibility` 消费端既档·dispatch_main_menu 臂在库）。**布防延迟
+   实参值未取证**（FUN_6f2af360/af220 delay 实参不在事实②）——delay_secs 调用方
+   透传（媒体时长源=timer_media_durations·E-0270⑤ 同口径）。
+2. **②BN init** `glue/evtrt/dispatch.rs` case1 臂改造＋`evtrt.rs` EventRuntime 增域
+   `bn_gateway_index: i32`（显式输入·缺省 -1＝菜单相位无网关档案承载声明·
+   register.rs 初始化）：`bn_init_case` 两支——==-1 支＝缺省网关串构造形状级
+   （续链未转录维持·SUSPEND 置位）；ConnectInit 支＝事实④序
+   `LanSession::generate(lan_gate)`（FUN_6f30e610 同原语域·PROVIDER_BNET join）→
+   `push_main_menu_dialog_stack`→SUSPEND|=1→尾站形状级＋失败投递 `{5}`→
+   `dispatch_case(2, 0x15, 5)`（FAILURE_DELIVERY 锚·泵异步性注记同 case3 先例）。
+   测试三支入 `evtrt/tests.rs`。
+3. **③档案复选** `menuflow/sp_profile.rs`：ProfileBoardState 增域
+   `row_checked: Vec<bool>`（+0x48 平行域·初值未证零值承载·未决⑤）＋
+   `last_row_toggle_mark: Option<u32>`（+0x210=1 审计）；`rebuild_rows` 尾对齐
+   （slot94 全清→旧复选态不存续）；新方法 `handle_row_enter()`（有选中→纯核翻转
+   写回＋mark；无选中/越界→None 全落空）。测试 `row_enter_toggle_wiring` 五面。
+
+## 验证结果（只认实际命令输出）
+
+- `cargo check -p war3 --lib`：EXIT 0 零警告。
+- lib 内建测本刀过滤集：**31 passed 0 failed**（R497 25＋接线新增 6）；evtrt 全模块
+  **41 passed 0 failed**（嵌套错位修复后复归）。
+- `cargo test --test menu_cscreens_e0273`：**5 passed 0 failed**。
+- 同域回归十套：**65 passed 0 failed** {menu_realmselect_e0166 4/glue_bnet_cases_e0118 3/
+  glue_bnet_e0118 4/menu_sp_pages_e0320 4/profile_e0095 10/profile_e0227 8/
+  menu_nav_e0270_e0271 9/screenmgr_closure_e0008 8/screenmgr_ext_e0008 8/
+  lan_startgate_e0338 11}。
+- rustfmt 六触及件 CLEAN。
+- lib test 目标在 batch.rs 已落库（TRENDHEAD-W R224）后编译通——**R497 脚手架配方
+  不再需要**。
+- 全量未跑〔多窗口令〕。
+
+## 班中事故注记
+
+tests.rs 追加脚本把文件尾 `}`（既非 mod 包裹——tests.rs 为 mod 体文件）当锚吞位，
+三个新测试嵌进 case8 测试函数体（「cannot test inner items」×3＋0 matched）——
+函数闭合复位＋尾部多余 `}` 删补（花括号配平定位）后 evtrt 全模块 41/0 复归绿。
+
+## 提交清单
+
+- 工作树形（只本窗写）：crates/war3/src/glue/evtrt/{realm_mode.rs,dispatch.rs,
+  evtrt.rs,register.rs,tests.rs}＋crates/war3/src/menuflow/sp_profile.rs＋本任务记录
+  续笔。
+- BLOBFILE 等号形：docs/evidence/e0273.md（消费注记五·自 34a411f89 HEAD blob 纯 LF
+  尾追加）＋.zcode/plans/menu-parity-ledger.md（R498 节）＋docs/tracks/tr-glue.md
+  （前沿 R498 置顶·第一条前沿行 1:1 前插）。
+- EVIDENCE.md 零触碰（E-0273 行 R497 已翻面·增补列 159/160 无余量·注记五入详情档）。

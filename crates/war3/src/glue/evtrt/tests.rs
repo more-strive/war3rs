@@ -585,3 +585,103 @@ fn main_menu_case8_watch_last_replay_gates() {
         "模态创建族不经 SetScreen（E-0277①）"
     );
 }
+
+// ── BN init 两支接线（E-0273 事实④·R498·MENU-CSCREENS-W 续棒）──
+
+/// ==-1 支（缺省 bn_gateway_index）＝缺省网关串构造形状级；SUSPEND 置位
+/// 维持；会话生成不发生（LanSessionGen 零行）。
+#[test]
+fn bn_init_default_gateway_branch() {
+    let mut rt = boot_menu_chain();
+    assert_eq!(rt.bn_gateway_index, -1, "缺省 -1＝菜单相位无网关档案承载");
+    rt.dispatch_case(2, 0x01, 0);
+    assert!(rt.log.iter().any(|e| matches!(e, ActionEvent::SuspendSet)));
+    assert!(
+        rt.log.iter().any(|e| matches!(
+            e,
+            ActionEvent::Recorded {
+                screen: 2,
+                case: 0x01,
+                ..
+            }
+        )),
+        "==-1 支 Recorded 应记录"
+    );
+    assert!(
+        !rt.log
+            .iter()
+            .any(|e| matches!(e, ActionEvent::LanSessionGen { .. })),
+        "==-1 支不触发会话生成"
+    );
+}
+
+/// ConnectInit 支（bn_gateway_index=0）：失败门（缺省 Failed）→会话生成
+/// FailedDelivered→投递 {5}→case 0x15 派发＋对话框栈 push＋SUSPEND 置位。
+#[test]
+fn bn_init_connect_init_failed_delivery() {
+    let mut rt = boot_menu_chain();
+    rt.bn_gateway_index = 0;
+    rt.dispatch_case(2, 0x01, 0);
+    assert!(
+        rt.log
+            .iter()
+            .any(|e| matches!(e, ActionEvent::LanSessionGen { attached: false })),
+        "会话生成行应记录（attached=false）"
+    );
+    assert!(
+        rt.log.iter().any(|e| matches!(
+            e,
+            ActionEvent::NetEventDelivered {
+                screen: 2,
+                case: 0x15,
+                kind: 5
+            }
+        )),
+        "失败投递 {{5}}→case 0x15 应记录"
+    );
+    assert!(
+        rt.log.iter().any(|e| matches!(
+            e,
+            ActionEvent::Dispatched {
+                screen: 2,
+                case: 0x15
+            }
+        )),
+        "case 0x15 派发应记录"
+    );
+    assert!(rt.log.iter().any(|e| matches!(e, ActionEvent::SuspendSet)));
+    assert!(
+        rt.log
+            .iter()
+            .any(|e| matches!(e, ActionEvent::DialogStackPushed { screen: 2, .. })),
+        "对话框栈 push 应记录"
+    );
+}
+
+/// ConnectInit 支挂接门（lan_gate=Attached）→会话生成驻留（attached=true）；
+/// 零失败投递（Attached 支无投递）；SUSPEND/栈 push 同发生。
+#[test]
+fn bn_init_connect_init_attached() {
+    use crate::glue::lansession::LanGate;
+    let mut rt = boot_menu_chain();
+    rt.bn_gateway_index = 3;
+    rt.lan_gate = LanGate::Attached;
+    rt.dispatch_case(2, 0x01, 0);
+    assert!(
+        rt.log
+            .iter()
+            .any(|e| matches!(e, ActionEvent::LanSessionGen { attached: true })),
+        "挂接支会话生成应记录"
+    );
+    assert!(
+        !rt.log
+            .iter()
+            .any(|e| matches!(e, ActionEvent::NetEventDelivered { .. })),
+        "Attached 支零失败投递"
+    );
+    assert!(
+        rt.lan_session.generated && rt.lan_session.attached.is_some(),
+        "会话生成驻留态应写入"
+    );
+    assert!(rt.log.iter().any(|e| matches!(e, ActionEvent::SuspendSet)));
+}

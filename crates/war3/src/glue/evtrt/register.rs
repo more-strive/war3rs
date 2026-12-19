@@ -24,6 +24,7 @@ impl EventRuntime {
             timer_clock_secs: 0.0,
             timer_media_durations: BTreeMap::new(),
             lan_gate: crate::glue::lansession::LanGate::default(),
+            bn_gateway_index: -1,
             lan_session: crate::glue::lansession::LanSession::default(),
             watch_replay_gates: crate::glue::qrmodal::WatchReplayGates::default(),
             teamsetup: crate::glue::teamsetup::TeamSetupRt::default(),

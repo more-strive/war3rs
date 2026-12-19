@@ -168,6 +168,14 @@ pub struct ProfileBoardState {
     pub last_add_disk: Option<AddDiskJournal>,
     /// 最近一次回车键读数（`CEditBox` 槽 21 `0x201` 分支在档；其登记事件语义未证，未决①）。
     pub last_enter_engine_key: Option<u32>,
+    /// 行复选位（`档+0x48` 平行域·E-0273 事实⑤ `FUN_6f2975d0` 翻转承载；
+    /// 与 `rows` 下标对齐——`rebuild_rows` 重建时同步重置。**行复选位初值
+    /// 未取证**（E-0273 未决⑤）——重建按零值承载声明，翻转行为按事实⑤
+    /// 逐站（翻转→写站→+0x210=1））。
+    pub row_checked: Vec<bool>,
+    /// 最近一次回车复选翻转尾写站实参（`this+0x210`＝恒 1·事实⑤尾站；
+    /// `None`＝未发生）。
+    pub last_row_toggle_mark: Option<u32>,
 }
 
 impl Default for ProfileBoardState {
@@ -193,6 +201,8 @@ impl Default for ProfileBoardState {
             last_mode_notify: None,
             last_add_disk: None,
             last_enter_engine_key: None,
+            row_checked: Vec::new(),
+            last_row_toggle_mark: None,
         }
     }
 }
@@ -226,6 +236,9 @@ impl ProfileBoardState {
         self.rows = rows;
         self.profile_name_text = title;
         self.selected = selected;
+        // 行复选位重建对齐（行生成 `FUN_6f2de470` slot94 全清→逐行新对象——
+        // 旧复选态不存续；初值零值承载·未决⑤）。
+        self.row_checked = vec![false; self.rows.len()];
     }
 
     /// 选中档名 getter（`FUN_6f291d50` 真身＝事实⑫：`[+0x1f4]` 节点→`+8` item＝
@@ -234,6 +247,24 @@ impl ProfileBoardState {
     pub fn selected_row_name(&self) -> Option<&str> {
         self.selected
             .and_then(|i| self.rows.get(i).map(|s| s.as_str()))
+    }
+
+    /// 档案行回车复选翻转（`FUN_6f2975d0` 运行时接线·E-0273 事实⑤·R498
+    /// R497 沿留①；事件门＝`event+0x10==0x201`）。
+    ///
+    /// 有选中→[`profile_row_enter_toggle`] 纯核翻转＋`row_checked[sel]` 写回＋
+    /// 尾写站 `this+0x210=1`（[`Self::last_row_toggle_mark`] 审计）；无选中/
+    /// 越界（端口越界按无选中承载·同 [`Self::selected_row_name`] 口径）→
+    /// `None` 全落空。
+    pub fn handle_row_enter(&mut self) -> Option<ProfileRowToggleOutcome> {
+        let sel = self.selected?;
+        let checked = *self.row_checked.get(sel)?;
+        let outcome = profile_row_enter_toggle(PROFILE_ROW_TOGGLE_GATE, true, checked);
+        if let Some(ProfileRowToggleOutcome::Toggled { new_value }) = outcome {
+            self.row_checked[sel] = new_value;
+            self.last_row_toggle_mark = Some(1);
+        }
+        outcome
     }
 
     /// 档案行矩形命中 → 获焦并把光标置于串尾（`CEditBox` 槽 24/15 焦点面；
@@ -969,6 +1000,54 @@ mod tests {
         assert_eq!(PROFILE_ROW_ENTER_TOGGLE, 0x6f29_75d0);
         assert_eq!(PROFILE_ROW_CHECK_NOTIFY, 0x6f28_cd40);
         assert_eq!(PROFILE_ROW_TOGGLE_MARK_FIELD, 0x210);
+    }
+
+    /// 回车复选运行时接线（R498·R497 沿留①）：`handle_row_enter` 有选中→
+    /// `row_checked` 翻转写回＋尾写站 mark=1；无选中→None 零写；`rebuild_rows`
+    /// 重建对齐（复选态重置·零值承载）。
+    #[test]
+    fn row_enter_toggle_wiring() {
+        let mut b = ProfileBoardState::default();
+        assert_eq!(b.row_checked, Vec::<bool>::new(), "缺省空域");
+        // 造行（store 直填两档→rebuild 对齐；full_path/dir_path＝盘面域非本测面）。
+        let row = |n: &str| crate::glue::profile_store::ProfileRow {
+            name: n.into(),
+            full_path: String::new(),
+            dir_path: String::new(),
+        };
+        b.store.rows.push(row("A"));
+        b.store.rows.push(row("B"));
+        b.rebuild_rows();
+        assert_eq!(b.rows, vec!["A".to_string(), "B".to_string()]);
+        assert_eq!(b.row_checked, vec![false, false], "重建零值承载（未决⑤）");
+        // 无选中→None 零写。
+        b.selected = None;
+        assert_eq!(b.handle_row_enter(), None);
+        assert_eq!(b.last_row_toggle_mark, None);
+        // 有选中（行 0）→翻转 false→true＋mark=1；再翻回。
+        b.selected = Some(0);
+        assert_eq!(
+            b.handle_row_enter(),
+            Some(ProfileRowToggleOutcome::Toggled { new_value: true })
+        );
+        assert_eq!(b.row_checked[0], true);
+        assert_eq!(b.row_checked[1], false, "邻行零扰动");
+        assert_eq!(b.last_row_toggle_mark, Some(1));
+        assert_eq!(
+            b.handle_row_enter(),
+            Some(ProfileRowToggleOutcome::Toggled { new_value: false })
+        );
+        assert_eq!(b.row_checked[0], false);
+        // 选中越界（端口越界按无选中承载）→None。
+        b.selected = Some(9);
+        assert_eq!(b.handle_row_enter(), None);
+        assert_eq!(b.last_row_toggle_mark, Some(1), "落空不改写站");
+        // rebuild 重置复选态（行生成 slot94 全清→新对象零值）。
+        b.selected = Some(0);
+        b.handle_row_enter();
+        assert_eq!(b.row_checked[0], true);
+        b.rebuild_rows();
+        assert_eq!(b.row_checked, vec![false, false], "重建重置复选态");
     }
 
     /// Options 档案选择应用族步骤序＋字段（事实⑤）＋同体 join 常量对合。

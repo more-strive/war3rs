@@ -369,14 +369,64 @@ impl EventRuntime {
             // 分派＝唯一静态 UI 站（E21-⑤ Pending 撤销＝静态面闭；运行期触发序
             // 归他机）——详 [`crate::glue::lansession`] PROVIDER_BNET doc。
             0x01 => {
-                self.mgr.set_suspend();
-                self.log.push(ActionEvent::SuspendSet);
-                self.log.push(ActionEvent::Recorded {
-                    screen: 2,
-                    case,
-                    handler_va: 0x6f2c_8120,
-                    note: "BN 连接初始化：SUSPEND|=1 已执行；串/格式化/注册链形状级沿留（E-0121 A 节 case1）",
-                });
+                // BN init 两支接线（E-0273 事实④·2026-12-19 R498 续棒）：
+                // init 体 FUN_6f2c8120＝vt+0x148 查询→FUN_6f2c07c0+FUN_6f2ebbd0
+                // 读数（[`EventRuntime::bn_gateway_index` 显式输入·缺省 -1＝
+                // menuflow 菜单相位无网关档案承载声明）——==-1 支＝缺省网关串
+                // `"%s.WAR3.battle.net;%s"` 构造（**续链未转录**·形状级）；
+                // else 支＝ConnectInit：选中 realm 解析→FUN_6f2f0470
+                // ("BNET_CONNECT_INIT")（E-0341 tag 装载站 0x6f2c81e1∈本臂）→
+                // 会话生成尾 FUN_6f30eda0+FUN_6f30e610＝[`LanSession::generate`]
+                // 同原语域（PROVIDER_BNET tag 装载·E-0271 十站表 BNET×1）→
+                // 对话框栈 push（FUN_6f2b3110·callers 五站含 BN init）→
+                // SUSPEND|=1→FUN_6f09c700（形状级）。失败投递 {5}→case 0x15
+                // （FUN_6f2fda50 送达原语·泵异步性同步内联合成注记同 case3）。
+                use crate::glue::bnet_state::{bn_init_case, BnInitOutcome};
+                match bn_init_case(self.bn_gateway_index) {
+                    BnInitOutcome::DefaultGateway => {
+                        self.mgr.set_suspend();
+                        self.log.push(ActionEvent::SuspendSet);
+                        self.log.push(ActionEvent::Recorded {
+                            screen: 2,
+                            case,
+                            handler_va: 0x6f2c_8120,
+                            note: "BN init ==-1 支：缺省网关串 \"%s.WAR3.battle.net;%s\" 构造；续链未转录（E-0273 事实④）",
+                        });
+                    }
+                    BnInitOutcome::ConnectInit { realm_index } => {
+                        // 事实④序：会话生成尾→对话框 push→SUSPEND|=1→尾站。
+                        let gen = self.lan_session.generate(self.lan_gate);
+                        let attached = matches!(
+                            gen,
+                            crate::glue::lansession::SessionGenOutcome::Attached { .. }
+                        );
+                        self.log.push(ActionEvent::LanSessionGen { attached });
+                        let (depth, first_entry) = self.mgr.push_main_menu_dialog_stack();
+                        self.log.push(ActionEvent::DialogStackPushed {
+                            screen: 2,
+                            depth,
+                            first_entry,
+                        });
+                        self.mgr.set_suspend();
+                        self.log.push(ActionEvent::SuspendSet);
+                        let _ = realm_index; // 读数＝EventRuntime::bn_gateway_index 域透传（审计读域）
+                        self.log.push(ActionEvent::Recorded {
+                            screen: 2,
+                            case,
+                            handler_va: 0x6f2c_8120,
+                            note: "BN init ConnectInit：BNET_CONNECT_INIT→会话生成（ LanSessionGen 行载 attached）→对话框栈 push→SUSPEND|=1；FUN_6f09c700 形状级（E-0273 事实④·E-0341 join）",
+                        });
+                        if let crate::glue::lansession::SessionGenOutcome::FailedDelivered(d) = gen
+                        {
+                            self.log.push(ActionEvent::NetEventDelivered {
+                                screen: 2,
+                                case: d.target_case,
+                                kind: d.payload[0],
+                            });
+                            self.dispatch_case(2, d.target_case, d.payload[0]);
+                        }
+                    }
+                }
             }
             0x04 => {
                 self.log.push(ActionEvent::DelayedWrite {

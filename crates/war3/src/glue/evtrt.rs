@@ -419,6 +419,10 @@ pub struct EventRuntime {
     /// `lan_gate_from_attach` 折算〕；读数仍**显式输入**——menuflow 菜单
     /// 相位无网络栈→Failed 承载声明）。
     pub lan_gate: crate::glue::lansession::LanGate,
+    /// BN init 网关序号读数（E-0273 事实④：`FUN_6f2c07c0()+FUN_6f2ebbd0()`
+    /// 结果——**显式输入**；缺省 `-1`＝menuflow 菜单相位无网关档案承载声明
+    /// →[`crate::glue::bnet_state::bn_init_case`] 走缺省网关串支）。
+    pub bn_gateway_index: i32,
     /// 观看最近回放门读数（E-0277①：回放档在场/双门/版本对=环境事实
     /// **显式输入**；menuflow 菜单相位无回放档挂接→Default 全关承载）。
     pub watch_replay_gates: crate::glue::qrmodal::WatchReplayGates,
