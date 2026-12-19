@@ -102,3 +102,7 @@
 ### 续棒账目
 
 - docs/evidence/e0300.md（增补八十一节·BLOBFILE 自 30edceb20 HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）＋台账 R215 节（blob 纯 LF 同款）＋docs/tracks/tr-render.md（前沿 R215 置顶·R214 降次位·动态锚 1:1 前插）＋evidence/parsers/probe_render_sdbhost15_ev.py＋evidence/summaries/render-sdbhost15-ev.txt 两新件＋本任务记录续笔＝crates/ 零触碰＝他窗在途件（probe_battle_carry13b 两件）零触碰零卷入＝工作件留 .local/render-sdbhost10-ev/（recon15*/bp15b 零反斜杠 builder/seq_N9e90/seq_N9ed0·R214 时代 blob 件名被 R215 blob 覆写＝regenerable）不入仓。
+
+### R215 勘正注记（同日追加）
+
+- 初版 R215 提交（17a9713）三共享档**误将 R214 三节重复落档**＝build_blobs15 生成脚本由 build_blobs14 机械适配时文件名替换链空转（14 已含 sec80/214 名→sec79/213 替换全部 no-op）＝builder 实读 R214 时代三节文本（三对 delta 全同 +9079/+4239/+3594 即铁证·builder 断言只查新号未占未查旧节重复＝假绿）＝勘正提交＝三 blob 自 pristine 30edceb20 blob＋正确 R215 节重建（断言含节头（前缀撞位修正＝「## 增补八十」系「## 增补八十一」前缀＝count 加全角（尾界）＋SEC80/81 单份断言＋R214/R215 单份断言）＝净效果即原定 R215 变更·本注记随勘正提交落库。
