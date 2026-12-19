@@ -41,3 +41,28 @@ R568 沿留移交五件域窗清账（e0328 E-0328 域·详情=e0328.md 增补�
 ## 落库面
 
 docs/evidence/e0328.md（增补四十六节·BLOBFILE 自 d7e6772ab HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R571 节（同款）＋docs/tracks/tr-battle.md（前沿 R571 置顶·动态锚第一条前沿行 1:1 前插·未触区字节恒等断言内置）＋docs/EVIDENCE.md（E-0328 行增补列尾加 token「；五件面域窗清账（12-19 R571）」＋早段瘦身迁详情档〔『极性裁定③翻转+busy 门单源化（12-19 R557）』删＝承载=battle 台账 R557 节在档机械核·零丢失〕·增补格 133≤160 单段 24≤50·该行 CRLF 终止保留·CR 总数守恒 397）＋evidence/parsers/probe_e0328_cinegate_ev37.py＋evidence/summaries/e0328-cinegate-ev37.txt 两新件（PATH=blobfile 等号形）＋本任务记录（工作树形）＝crates/ 零触碰＝他窗在途件零触碰零卷入＝工作件留 .local/battle-cinegate-ev5-r570/（recon1-10/pins.json/gen_probe2/模板/blob/run 日志）不入仓。
+## 续笔：续棒刀（battle 台账 R572·R571 沿留移交五件域窗清账）
+
+### 目标
+
+R571 节沿留移交①–⑤＝①C620 域 handler 六函数 own-body（EvtSched 域窗）②29 callers 逐体 callee 谱与 DAT_6fbb81d4 域归属③装配伴生体六宿主 caller 链④0x6f1c1f23 this 类名⑤FUN_6f39c560/6f322c30/6f3ac9f0 三 callee 业务名。
+
+### 对账
+
+调度续棒令（R571 落库 c0ed38869 后·名额取证）；fetch 零前移；台账末节现读 R571＝取 R572（「第572轮」pickaxe 零命中·零撞号）；班中基点前移一笔 {0cdfad77e render R235·零交集}；件名 cinegate_ev38 零占用；Game.dll sha256 e04d1716…0c3a 动前核符；sentinel clean。查库先行＝FUN_6f322c30＝e0294 own-body 既档（scriptName 查表惰建孪生·118B/50）＋e0257/e0264 名串 helper join＝引用即闭；DAT_6fbb81d4＝e0134 静态缺省单元＋e0169/e0213 既档；FUN_6f39c560/FUN_6f3ac9f0/census 六宿主 caller 链/0x6f1c1f23 类名链零在档＝空洞成立。
+
+### 定谳（五件全闭·详情=e0328.md 增补四十七节）
+
+- **面①**：六 handler own-body 全形＝0x6f05d8a0 23B 比较器（setle 升序布尔化）／0x6f05d2f0+0x6f05d390 孪生 deleting dtor（0x6f956604 表项挂头＋双向摘链＋'delete' tag 0x6f950b70 FUN_6f1205ce 释放〔R569 join〕）／0x6f05d420 43B dtor 包装／0x6f05c310 87B 锁构造三变体无缝体（lesson 140 三入口）／0x6f05c950 61B 链拆除析构＝桶回调对语义对合（侵入链容器构造/析构回调族）。
+- **面②**：27 宿主 callee 谱全钉（FUN_6f037350×6/FUN_6f0528b0×5/FUN_6f038ae0×7 跨带共享＋各带专属）；**DAT_6fbb81d4＝引擎全域 BSS 缺省单元**（无文件镜像＝va2off 拒读机读证实·e0134 镜像 0x3fa3faf7 运行期外部读既档·3611 站九十带全域散布＝27 宿主中 4 宿主 5 站读引用站级新钉）。
+- **面③**：census 六宿主 caller 谱＝**5 站三域**（0x6f34 CGameUI 域带两站直调 0x6f34e10a/0x6f34d62c＋0x6f3a 带×2＋0x6f1e×1＋两宿主零）＝装配带内零＝**R568「caller 全零」表述精化**（历史节原文不回改）＝this 传递链首环机读。
+- **面④**：0x6f1c1f23 两通道零（E8/E9 零＋rdata/data dword 零）＝类名静态面不收敛负结论带界·沿留维持。
+- **面⑤**：FUN_6f39c560 75B＝掩码桶查成员谓词 own-body（全局注册表 [0x6fbe6dbc]/[0x6fbe6db4]·12B 槽线性扫·caller 恰 1∈FUN_6f355210）；FUN_6f3ac9f0 154B＝注册节点查取/惰建＋三串装载 own-body（FUN_6f39c350 惰建·cap {0x104/0x40/0x400}·callers 恰 2 全∈FUN_6f355210）＝**RegisterBuffOnce 链闭包＝FUN_6f355210 是两件全部 caller 所在体（下游零逃逸）**＝buff 注册节点登记链机读闭环；FUN_6f322c30 既档复钉 extent [0x6f322c30,0x6f322caf) 127B/57＝e0294 118B/50 真界精化勘正候选＋**随带勘正＝增补四十六沿留指针「R571 起」自指针笔误**（R567 同型第二例·台账侧 R572 正确两档对读机读核·历史节原文不回改）。
+
+### 验证
+
+探针 evidence/parsers/probe_e0328_cinegate_ev38.py（S0＋E1–E6·SEQ 全元组对拍 builder 机械生成 pins12 机械源）；--write 双跑＋--check 复跑三跑同哈希（读数见落库提交消息）；evidence_index_format 落 blob 后 6/0；全量未跑（多窗口令）。
+
+### 落库面
+
+e0328.md 增补四十七＋台账 R572＋tr-battle 前沿 R572＋EVIDENCE.md E-0328 行加 token「；五件面沿留清账（12-19 R572）」＋probe/summary 两新件（cinegate_ev38 谱）＋本续笔（工作树形）。工作件留 .local/battle-cinegate-ev5-r570/（recon11-12/pins12/gen_probe38b/模板/run5-9 日志）不入仓。沿留 R573＝①census caller 五站宿主业务名②FUN_6f05cdf0 708B 深面③27 宿主各带专属 callee 名④FUN_6f39c350 惰建原语⑤0x6f05fe70 体语义。**R571 沿留五件就此域窗闭合**·落库即收班不自任接续。
