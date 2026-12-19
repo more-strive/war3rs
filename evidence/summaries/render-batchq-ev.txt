@@ -1,0 +1,84 @@
+[S0] 目标＝Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a＝动前实跑一致；零桥 capstone＋PE 直读；期望值＝bp.py 自 recon_out2.json 机械注入；本窗＝R225 取证窗（e0291 未决2 闭合）
+
+[R1] 分派体 FUN_6f138210 q2 walker＝真界 189B/56 ret_true_pad（recon hit_cc@217B 伪界勘正＝ret 后 3B 垫＋跳表 24B＋cc16＋次函序言）
+[PASS] R1.disp_extent  extent [0x6f138210,0x6f1382cd) 189B/56 ret_true_pad·pre_cc=7·sha 复钉·jcc_max=0x6f1382cb<ret 0x6f1382cc＝真尾机械判据（无越体 jcc）·SEQ 逐元组全符
+[PASS] R1.disp_census  census e8 恰 1 {0x6f13980f∈FUN_6f139800 事实① 链}／e9·dw·jcc 全零＝非虚体非数据引用；calls 6 站 {case0..4 五 E8＋0x6f13a9b0 共享尾}；abs 7 站 {0x6fbc6bc0 记录基,0x6fbc6bbc 计数×2,0x6fbc6ba4 快照×3,0x6f94e42c qsort IAT}
+[PASS] R1.disp_struct  结构钉 22 站全符＝域锚 {0x2710 预算,cmovb min,表带 0x18 步,快照三 abs}＋qsort 四栈参＋cmp ecx,5/ja 越界落共享尾/跳表派发＋五 case 臂 call＋case5 臂四站＋共享尾 xor ecx,ecx+call 0x6f13a9b0＋环尾 jb/ret
+  case5 U2 定谳＝臂 {0x6f1382b0 mov edx,[eax+0x14]／0x6f1382b3 mov ecx,[eax+0x10]／0x6f1382b6 mov eax,[eax+0xc]／0x6f1382b9 call eax(FFD0)}＝间接深度 2 级 deref（表槽→记录；记录+0xC→函数指针）＝非虚表槽形（无 vt 载入二级 deref）＝记录+0xC 直字段函数指针直呼·类型 5 布局 {+0xC fn,+0x10 ecx 参,+0x14 edx 参}
+
+[PASS] R1.disp_table  跳表数据面机读＝ret 后垫 8d4900（3B）＋表 6 dword@[0x6f1382d0,0x6f1382e8) 全落体内区间 {0x6f138279,0x6f138288,0x6f138292,0x6f13829c,0x6f1382a6,0x6f1382b0}＋表后 8×cc＋次函序言 558bec@0x6f1382f0＝数据带勘正（lesson 144 形）
+[PASS] R1.iat  qsort IAT 槽名定谳＝0x6f94e42c 未绑定 file_dword=0xb5592c→Hint/Name（hint=0x704 name=qsort）＝qsort 导入机读（CRT 绑定面零取证）
+
+[R2] case1 FUN_6f198c00 case1 发射器遍历门＝[0x6f198c00,0x6f198c3f) 63B/26 ret_cc1（计数门→索引带→0x28 步→奇偶门→+0x24→call 0x6f139620）
+[PASS] R2.case1  extent [0x6f198c00,0x6f198c3f) 63B/26 ret_cc1·pre_cc=4·sha 复钉·jcc_max=0x6f198c3c<iend＝真尾机械判据·SEQ 逐元组全符·census e8 ["0x6f13828b", "0x6f139692"]／e9·dw·jcc 全零
+  SEQ〔26 条·capstone 机器解码零手抄〕
+   0x6f198c00  56                 push esi
+   0x6f198c01  57                 push edi
+   0x6f198c02  8bf9               mov edi, ecx
+   0x6f198c04  33f6               xor esi, esi
+   0x6f198c06  397750             cmp dword ptr [edi + 0x50], esi
+   0x6f198c09  7631               jbe 0x6f198c3c
+   0x6f198c0b  0f57c9             xorps xmm1, xmm1
+   0x6f198c0e  8bff               mov edi, edi
+   0x6f198c10  8b4748             mov eax, dword ptr [edi + 0x48]
+   0x6f198c13  8b5738             mov edx, dword ptr [edi + 0x38]
+   0x6f198c16  8b04b0             mov eax, dword ptr [eax + esi*4]
+   0x6f198c19  8d0c80             lea ecx, [eax + eax*4]
+   0x6f198c1c  f30f1004ca         movss xmm0, dword ptr [edx + ecx*8]
+   0x6f198c21  0f2ec1             ucomiss xmm0, xmm1
+   0x6f198c24  9f                 lahf
+   0x6f198c25  f6c444             test ah, 0x44
+   0x6f198c28  7b0c               jnp 0x6f198c36
+   0x6f198c2a  8b4cca24           mov ecx, dword ptr [edx + ecx*8 + 0x24]
+   0x6f198c2e  e8ed09faff         call 0x6f139620
+   0x6f198c33  0f57c9             xorps xmm1, xmm1
+   0x6f198c36  46                 inc esi
+   0x6f198c37  3b7750             cmp esi, dword ptr [edi + 0x50]
+   0x6f198c3a  72d4               jb 0x6f198c10
+   0x6f198c3c  5f                 pop edi
+   0x6f198c3d  5e                 pop esi
+   0x6f198c3e  c3                 ret
+
+[R3] case2 FUN_6f19dff0 case2 实例装配/前态准备＝[0x6f19dff0,0x6f19e1c5) 469B/109 ret_cc11（calls 14 站＋abs 16 站）
+[PASS] R3.case2  extent [0x6f19dff0,0x6f19e1c5) 469B/109 ret_cc11·pre_cc=46·sha 复钉·jcc_max=0x6f19e1c0<iend＝真尾机械判据·SEQ 逐元组全符·census e8 ["0x6f138295", "0x6f1396b2", "0x6f7469f2"]／e9·dw·jcc 全零·abs 16 站全符 {[0x6f95ac20]×9 常量池＝1.0f(0x3f800000 机读),[0x6fbe3fe8]×2 一次门旗,{0x6fbe3fb8/fc8/fd8} 全局带}
+
+[R4] case3 FUN_6f19bc20 case3 可见性缓存/粒子带＝[0x6f19bc20,0x6f19bd5c) 316B/100 ret_cc4 双 ret 臂（无段早退 0／主臂 1）
+[PASS] R4.case3  extent [0x6f19bc20,0x6f19bd5c) 316B/100 ret_cc4·pre_cc=11·sha 复钉·jcc_max=0x6f19bd56<iend＝真尾机械判据·SEQ 逐元组全符·census e8 ["0x6f13829f", "0x6f1396d2"]／e9·dw·jcc 全零
+
+[R5] case4 FUN_6f13a0b0 case4 包装臂＝[0x6f13a0b0,0x6f13a0d8) 40B/18 jmp_tail_cc8（取→字段指针直呼→尾跳释放原语）
+[PASS] R5.case4  extent [0x6f13a0b0,0x6f13a0d8) 40B/18 jmp_tail_cc8·pre_cc=4·sha 复钉·jcc_max=0x6f04f1a0<iend＝真尾机械判据·SEQ 逐元组全符·census e8 ["0x6f1382a9", "0x6f1396f9"]／e9·dw·jcc 全零
+
+  case1 calls 恰 1 {0x6f198c2e→0x6f139620}·case2 calls 14 站全符（e0235 设备族+e0254 事实B+e0326 join）·case3 calls 14 站全符（E-0268 槽 27/28/29 既档引用面核引用即闭）·case4 calls 恰 1 {0x6f13a0ba→0x6f04f200}＋call esi（esi=[ebx+0xc] 字段直呼）＋尾跳 0x6f04f1a0（R223/R221 既档原语）
+[PASS] R3.pool  常量池机读＝[0x6f95ac20] dword=0x3f800000＝1.0f（.rdata 段·case2 九站消费形）
+
+[R6] case0 FUN_6f13a0e0 case0(E-0274 域)＝对合级复钉（E-0274 域·own-body 细节不重落）
+[PASS] R6.case0  extent [0x6f13a0e0,0x6f13a139) 89B/34 ret_cc7·pre_cc=8·sha 复钉·census e8 ["0x6f138281", "0x6f139664"]＝caller 双站 {0x6f138281 分派臂,0x6f139664∈走查器}
+  分派臂 0 前奏机读＝0x6f138279 mov ecx,[eax+0xc]→mov edx,ecx→mov ecx,[ecx+0x14]→call＝this=[对象+0x14] edx=对象（E-0274 消费形对合候选·归属其域）
+
+[R7] 查库登记（docs/evidence/＋evidence/summaries/ 全文 grep·四地址族＋分派体）
+  查库先行＝四地址族＋分派体批量 grep（docs/evidence/＋evidence/summaries/）：6f198c00 9 命中／6f19dff0 29／6f19bc20 14／6f13a0b0 8／6f138210 16＝own-body 全 SEQ 零在档（命中均为他域引用/伪码定性/ census 行）＝本刀四体 own-body 全新登记
+  e0282 A 节＝场景图走查器拓扑（FUN_6f139620 全尸）：+0xdc→6f198c00／+0xe8→6f19dff0／+0xf4→6f19bc20／可见清单→6f13a0b0＝本刀 caller 站机读 {0x6f139692/0x6f1396b2/0x6f1396d2/0x6f1396f9} 与其档文附加列表对合（容纳性沿其「全尸」既档·own-body 不重落）
+  e0282「FUN_6f19dff0（实例装配，2437B）与 FUN_6f198c00（382B）全尸入档」量纲勘正（读法精化·历史节原文不回改）＝e0282a raw batch_decompile 伪码字符数机读 0x6f19dff0=2437／0x6f198c00=382 逐位同值＝「B」＝伪码字符数口径（R224「1014B/1169B」同约定）；本刀 63B/469B＝体内字节数机读＝两量纲零冲突
+  e0235 勘正（bo）＝6f198c00 非「PREM 可见度门」＝发射器遍历门（[ECX+0x50] 计数×[+0x48] 索引带→[+0x38]+id·0x28 记录 float!=0 门→FUN_6f139620）＝本刀 SEQ 逐站机械对合全符（ucomiss+lahf+test ah,0x44 奇偶门形＝float!=0 的机读实现）
+  e0235 定性（bo）＝6f19dff0 模型绘制前态准备（12 float 恒等 3×4+6f0a3d80 一次门 DAT_6fbe3fe8 bit0+设备状态族+全局矩阵带 DAT_6fbe3fb8..fe4）＝本刀 calls 14 站+abs 16 全对合；e0254 事实B（6f1aa2b0 B=&edi+0x198→拷 DAT_6fbe3fb8→6f19ebf0(&DAT_6fbe3fb8,…)）＝本刀 calls {0x6f19e0eb→0x6f1aa2b0, 0x6f19e191→0x6f19ebf0} 对合；e0326（0x6f19dff0→0x6f19ebf0 渲染与排序）对合
+  e0235 绘制体＝6f19bc20（[+0x14]==[+0x10] 无段直接返回 0；6f0e38e0(0) 顶点格式/6f0e38d0(3) 拓扑 strip/6f0e35b0 开批）＝本刀双 ret 臂+calls 14 站机械对合；E-0268 槽族既档引用（FUN_6f0e3550=槽27/FUN_6f0e3540=槽28/FUN_6f0e3640=槽29·e0268.md L57 在档）＝本刀 case3 calls 含三站＝核引用即闭（既档引用面④）
+  e0265 档文「q2 型分派 0=FUN_6f13a0e0 模型/4=FUN_6f13a0b0/1,2,3=0x6f19 带体/5=函数指针直呼」＝case5 直呼读法与档文对合；e0291 事实②「记录自身 vt+0xc 虚调」＝本刀机读精化（详见 narrative）
+  E-0274 事实④ 比较器 FUN_6f1378d0 既证＝本刀 qsort 栈参站 0x6f138244 push 0x6f1378d0 对合（引用即闭·不重落）；事实① flush 链 caller 站 0x6f13980f∈FUN_6f139800 对合
+  既档引用面⑤（设备三提交 GL 调用形=计划步承载·E-0268 既档）＝核引用即闭：e0268.md 槽 18..32 提交族在档（槽27/28/29 token 机读 grep 命中）＝本刀零重开取证
+
+  未决2 闭合＝q2 类型码 1..4 四体 own-body 全 SEQ 逐句机读复钉＋case5 虚调间接深度定谳（零桥 capstone＋PE 直读·零 REA job·零 War3.exe 启动/attach/运行期探针·零视觉判读）
+  R1 分派体 FUN_6f138210 真界 [0x6f138210,0x6f1382cd) 189B/56 ret_true_pad（唯一 ret@0x6f1382cc·jcc_max=0x6f1382cb<ret＝真尾机械判据·无越体 jcc）＝recon 首跑 hit_cc@217B 伪界勘正＝ret 后 3B 垫 8d4900＋跳表数据 24B［0x6f1382d0,0x6f1382e8)＋8×cc＋次函序言 558bec@0x6f1382f0（lesson 144「ret 后随跳转表吞表过尾」形·真尾勘正刀形）
+  R1 分派体域锚全机读＝[0x6fbc6bc0] 记录基（mov ecx 载入）／0x2710 预算常量（mov edx,0x2710@0x6f138216）／cmp+cmovb [0x6fbc6bbc]（min 截断形）／mov [0x6fbc6ba4] 快照提交（三 abs 站 0x6f13822a/0x6f13825c/0x6f1382c3）／表带写 [eax*4+0x6fbd0828] 0x18 步（add ecx,0x18@0x6f13823c）＝R224 消费注记域锚逐项对合
+  R1 qsort 站＝0x6f13824c push 0x6fbd0828／0x6f13824b push 4（元素 4B）／0x6f138244 push 0x6f1378d0（比较器 E-0274 既证）＋0x6f138251 call dword ptr [0x6f94e42c]＝IAT 槽名定谳＝**qsort**（未绑定 file_dword=0xb5592c→Hint/Name hint=0x0704 name=qsort·机读零推断）
+  R1 分派形状＝表槽读 [esi*4+0x6fbd0828]→记录指针 eax→mov ecx,[eax] 类型码→cmp ecx,5@0x6f13826d→ja 0x6f1382bb（>5 直落共享尾＝越界不分发）→jmp dword ptr [ecx*4+0x6f1382d0]@0x6f138272 跳表派发＝六臂 {0x6f138279,0x6f138288,0x6f138292,0x6f13829c,0x6f1382a6,0x6f1382b0} 全落体内区间机读验证；臂序＝call＋jmp 0x6f1382bb（回共享尾）＝与 batch.rs q2_dispatch 六 case {0..5}＋q2_walk_plan 越界 case=None 留步语义逐项对合
+  R1 case5 U2 定谳＝臂 0x6f1382b0 四站机读 {mov edx,[eax+0x14]／mov ecx,[eax+0x10]／mov eax,[eax+0xc]／call eax(FFD0)}：eax=记录指针（表槽一 deref@0x6f138264）→call 靶=[记录+0xC] 字段直载＝**间接深度＝2 级内存 deref（表槽→记录；记录+0xC→函数指针）＋call 经寄存器 FFD0＝非虚表槽形**（虚表形应有 mov ,[eax] vt 载入＋call [vt+0xc] 二级 deref——机读无此形）；e0291 事实②「记录自身 vt+0xc 虚调」读法精化＝**记录 +0xC 直字段函数指针直呼**（历史节原文不回改；e0265「5=函数指针直呼」档文对合✓）＝类型 5 记录布局机读形 {+0xC=函数指针,+0x10=ecx 参,+0x14=edx 参·寄存器传参无栈参}；类型 1..4 记录布局 {+0xC=this 对象}＝同偏移异布局按类型码分域（纯机读·业务名沿留）
+  R2 case1 0x6f198c00 真界 [0x6f198c00,0x6f198c3f) 63B/26 ret_cc1＝发射器遍历门机读全形：[edi+0x50] 计数门（cmp@0x6f198c06 jbe）→[edi+0x48] 索引带 [eax+esi*4]→[edi+0x38] 基×0x28 步（lea ecx,[eax+eax*4]→[edx+ecx*8]=×40）→ucomiss xmm0,xmm1+lahf+test ah,0x44（jnp 跳过＝float!=0 奇偶门）→记录+0x24→call 0x6f139620@0x6f198c2e（走查器递归·e0282 callers 对合）＝与 e0235 勘正文逐项对合
+  R3 case2 0x6f19dff0 真界 [0x6f19dff0,0x6f19e1c5) 469B/109 ret_cc11＝calls 14 站 {0x6f0a3d80 一次门,0x6f0e3ad0,0x6f0e3a00,0x6f0e39e0×2,0x6f0e3970×2,0x6f0e38e0,0x6f0e38d0,0x6f0e34b0,0x6f1aa2b0@0x6f19e0eb,0x6f0e3580,0x6f19ebf0@0x6f19e191,0x6f0e3660}＝e0235 设备状态族+e0254 事实B+e0326 全对合；abs 16 站＝[0x6f95ac20]×9（.rdata 常量池机读 dword=0x3f800000=1.0f）+[0x6fbe3fe8]×2（一次门旗 bit0）+全局带 {0x6fbe3fb8,0x6fbe3fc8,0x6fbe3fd8}（DAT_6fbe3fb8..fe4 12 浮点带写面）＝e0254「恒等 4×4 局部→拷全局 12 浮点」机读形
+  R4 case3 0x6f19bc20 真界 [0x6f19bc20,0x6f19bd5c) 316B/100 ret_cc4＝双 ret 臂（主臂 mov eax,1@0x6f19bd4d→ret@0x6f19bd55；早退臂 je 0x6f19bd56→xor eax,eax→ret@0x6f19bd5b＝[+0x14]==[+0x10] 无段返回 0·e0235 档文对合）＝calls 14 站 {0x6f0e38e0(ecx=0) 顶点格式,0x6f0e38d0(ecx=3) 拓扑 strip,0x6f0e35b0 开批,0x6f0e3550(ecx=4)=**槽27**,0x6f0e3540=**槽28**,0x6f0e3640=**槽29**,0x6f0e36d0×2,0x6f0e3710×3,0x6f0e34b0,0x6f0e36c0,0x6f0e3670 尾}＝E-0268 槽族既档引用面核引用即闭（e0268.md L57 槽27/28/29 token 在档）
+  R5 case4 0x6f13a0b0 真界 [0x6f13a0b0,0x6f13a0d8) 40B/18 jmp_tail_cc8＝包装臂形：[ebx+0x1c]→call 0x6f04f200@0x6f13a0ba（取）→push [ebx+0x18]→call esi（esi=[ebx+0xc]＝对象字段函数指针直呼·与 case5 同族字段直呼形）→尾跳 0x6f04f1a0@0x6f13a0d3（元素释放原语·R223/R221 既档引用即闭）＝caller 双站 {0x6f1382a9 分派臂,0x6f1396f9∈走查器可见清单} 对合 e0282
+  R6 case0 0x6f13a0e0 对合级复钉（E-0274 域·own-body 细节不重落）＝真界 [0x6f13a0e0,0x6f13a139) 89B/34 ret_cc7·caller 双站 {0x6f138281 分派臂,0x6f139664∈走查器}；分派臂 0 前奏机读 {mov ecx,[eax+0xc]→mov edx,ecx→mov ecx,[ecx+0x14]→call}＝this=[对象+0x14] edx=对象（E-0274 消费形对合候选·归属其域）
+  caller 站总表（IDX8 机读）＝6f13a0e0←{0x6f138281,0x6f139664}／6f198c00←{0x6f13828b,0x6f139692}／6f19dff0←{0x6f138295,0x6f1396b2,0x6f7469f2}／6f19bc20←{0x6f13829f,0x6f1396d2}／6f13a0b0←{0x6f1382a9,0x6f1396f9}／6f138210←{0x6f13980f∈FUN_6f139800 事实① 链}＝四站 0x6f1396xx∈走查器体（容纳性沿 e0282 全尸既档）＝分派臂站址逐位对合 batch.rs Q2_DISPATCH 表（case0..4 五 E8 站＋case5 FFD0）
+  沿留移交（第 226 轮起·按需域窗）＝①case2 第三 caller 0x6f7469f2 业务名（0x6f746xxx 域）②q2 记录类型分域布局业务名（类型 5 {+0xC fn,+0x10,+0x14}／类型 1..4 {+0xC=this}·记录域窗）③case0 own-body 细节＝E-0274 域（本刀 extent/census 对合）④1.0f 常量池 0x6f95ac20 槽位族与 case2 九站消费语义（按需）⑤qsort CRT 绑定面（0x6f94e42c=msvcrt qsort·hint 0x0704·绑定运行期零取证）⑥R224 沿留③ qsort 等键序承原样（产品稳定排序=确定性选择非钉值）＝承原样＝R224 沿留④⑤既档引用面本刀核引用闭合、⑥承原样；**e0291 未决2 就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R225 节「e0291 未决2 就此闭合」句核落库＝提交后收班
+
+
+TOTAL 11  PASS 11  FAIL 0
