@@ -1,0 +1,32 @@
+# MENU-MAPLIST4-EV 摘要（menu 台账 R506·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R505 沿留四件（②TeamInviteDialog 装载域窗 ③0x6f2c4110 邮箱格式门 ④slot21 事件门体 ⑤slot55 callee 谱＋TOS 七站字段谱）
+
+== ② TeamInviteDialog 装载域窗 ==
+  CBattleNetTeamInviteDialog vt 0x6f981f84 slot57=0x6f2ce150/slot58=0x6f2ce1e0＝双 5B E9 thunk 同靶 0x6f2c6340 [0x6f2c6340,0x6f2c634f) ret_cc1 5 条（mov edx,ecx; mov ecx,0x400900e1; push 0; call 0x6f30fa20）＝census 三站 {0x6f2d70c3 E8∈slot27 体·两 E9 thunk}
+  TIDIALOG vt slot27＝0x6f2d70c0 [0x6f2d70c0,0x6f2d70d4) jmp_tail_cc12 6 条＝call 0x6f2c6340+尾跳 0x6f7c0420（COL .?AVCBattleNetTeamInviteDialog@@·census 零）
+  CBattleNetMain vt 0x6f9809e4 slot57=0x6fa80fe8（.rdata 非 .text·数据值槽）slot58=0x6f0a1f00 [..0x6f0a1f3e) ret_cc2 20 条（push 0x6fb66358·call [eax+0x10]·call 0x6f0bd310）
+  屏工厂注册表＝.data head 0x6fb6910c 49 行 {名串,工厂fn,-1}×12B（row0 QuickReplayDialog→0x6f2a33e0·row34 BattleNetTeamInviteDialog→0x6f2a3f80·row48 BattleNetProfileListItem→0x6f2a2cd0）＝factory 0x6f2a3f80 E8/E9 census 零·dword refs 唯一 0x6fb692a8·表头/TID 行 .text imm32 refs 零＝名查间接消费面
+  TIDIALOG ctor 0x6f2a7290 [..0x6f2a731a) ret_cc6 37 条（vt [esi]=0x6f981f84@0x6f2a72d2·双表 [esi+0xb4]=0x6f982074@0x6f2a72d8·零带 [+0x16c/+0x170]·call {0x6f0abdc0,0x6f7c0290,0x6f0998e0}）＝零 0x2a8/0x2b0
+  TIDIALOG 自身 slot55 0x6f2bbcc0 119 条复钉＝零 0x2a8/0x2b0（负结论）
+  四族普查扩展＝89 族九站（R505 复钉）＋8B 读 BN 带 {2a8:10 站·2b0:20 站}＋C7 零 init BN 带六站 {0x6f2a6ef3/f07∈0x6f2a6e00←factory 0x6f2a4080(BattleNetProfilePanel)·0x6f2a8b6a/f07∈0x6f2a8a50←0x6f2a3260(表外同形 factory)·0x6f288ecf∈0x6f288df0←0x6f2a2d50·0x6f28db15∈0x6f28daf0←0x6f297540}全 imm=0＋lea 四站 {0x6f2cdea1∈0x6f2cde60·0x6f2daf38∈0x6f2daee0＝DELETE/OVERWRITE_REPLAY_MESSAGE 串拷入 [esi+0x2a8]（内联串缓冲面）·0x6f2b2787∈0x6f2b2750·0x6f2c8034∈0x6f2c7f70（[ebx+0x2a8]..[ebx+0x2ac] 区间读）}
+  **CBattleNetMain 方法域（slot55/slot3/ctor/case5/6/7 臂）对 0x2a8/0x2b0 四族零读写站＝E-0152 多类共享偏移四族形态**＝dialog 装载体静态通道闭（factory 经注册表名查间接消费）＝运行期通道沿留
+
+== ③ 0x6f2c4110＝邮箱格式门（'@'+'.' 双含判定·业务域机读定谳） ==
+  26 条 ret_cc8 复钉（strchr 0x40/0x2e·0x6f8190f4 CRT）＋callers 四站复钉
+  **失败键＝0x6f980d70 'NETERROR_INVALIDEMAIL'（键串在档机读）**：case5 站 0x6f2cf297 失败直 jmp 0x6f2cf36c（mov ecx,键@0x6f2cf2a0）·case6 站 a/b 失败取串+错误槽 [esi+0x26c]@0x6f2c85ff/[esi+0x268]@0x6f2c862b·case7 站失败 [esi+0x27c]@0x6f2d9bf5
+  getter 字段谱＝case5 {[esi+0x284],[esi+0x288]}·case6 {[esi+0x264],[esi+0x268],[esi+0x26c],[esi+0x270]}（四框）·case7 {[esi+0x278],[esi+0x27c]}（FUN_6f0aedf0 编辑框文本 getter）
+  通过路＝case5 strncmp(edi,ebx) 0x6f120682+sink 0x6f790350·case6 sink 0x6f7933d0·case7 sink 0x6f793480（e0341 BN sink 族既档域）
+  错误尾谱＝[esi+0x1d0]:=错误框指针@{0x6f2cf382/0x6f2c87d3/0x6f2d9d02}+FUN_6f29e8f0 弹窗（1,4,0,esi,0xc,1,buf）
+
+== ④ case15 外 caller＝CBattleNetMain vt slot21 事件门体 ==
+  slot21＝0x6f2d7580 [0x6f2d7580,0x6f2d75a3) ret_cc13 12 条（vt 0x6f9809e4+0x54·COL .?AVCBattleNetMain@@·census 零）＝cmp [eax+0x10],0x200（事件码门）→call 0x6f2cf880（case15 wrapper）→mov eax,1；不等返 0
+  case15 wrapper census 复钉＝恰两站 {slot3 case15 臂 0x6f2d0e3b·slot21 门体 0x6f2d758f}
+
+== ⑤ slot55 callee 谱＋TOS 七站字段谱 ==
+  slot55 0x6f2b9d60 740 条复钉＝143 call/27 枚唯一 {0x6f09ef40×34（按名子帧查）·0x6f7c0920×25（timer 域）·0x6f2c3590×9（带 id 命名注册原语）·0x6f0b0130/0x6f0b0170/0x6f0b05f0×17·0x6f771125×3（Storm 串池）·0x6f090b00（取串）·0x6f2c07c0/0x6f2c3590/0x6f2e6200/0x6f2e8470/0x6f7c0f10 等}＝全枚清单机读
+  TOS 面＝AgreeButton push8+0x6f981060@0x6f2ba1bf/c1→0x6f2c3590 id8→[esi+0x220]@0x6f2ba1fe；DisagreeButton id9→[esi+0x224]@0x6f2ba20b；AgreeBackdrop 0x6f98107c→0x6f09ef40→[esi+0x228]@0x6f2ba21b；DisagreeBackdrop→[esi+0x22c]@0x6f2ba22f；TOSTextArea→[esi+0x230]@0x6f2ba253；TOSAgreeText→[esi+0x234]@0x6f2ba26a；TOSPanel→[esi+0x238]@0x6f2ba241
+  零门＝cmp [esi+0x238]/[esi+0x228]/[esi+0x22c]/test [esi+0x230]/test eax 五路 je 0x6f2ba987（slot55 extent 内错误尾）＋三 [x+0x204]:=0 旗清 {0x6f2ba1c6/0x6f2ba1d6/0x6f2ba1e6}
+
+== 验证 ==
+  checks=133 pass=133 fail=0
