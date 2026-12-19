@@ -1,0 +1,25 @@
+# MENU-CAMPLOAD-EV 摘要（glue 台账 menu R513·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：①战役装载体 FUN_6f76dbb0 own-body＋调用面＋产物域 ②Campaign 屏 [+0x3d4] 槽身份/写方/装配时机/读方谱＋与 3D 背景链关系
+
+== ① FUN_6f76dbb0＝CustomCampaign（屏 6）.w3f 小地图预览贴图装载体（e0316 余沿留「战役装载体」闭合） ==
+  [0x6f76dbb0,0x6f76dd56) ret_cc10 126 条 422B 全 SEQ 钉（head 55 8b ec·SEH 0x6f934779）＝Ghidra 在库 extent [0x6f76dbb0,0x6f76dd55) 422B（E-0212 raw c ev_7bc5b074）互证
+  签名 (path@ecx, out_tex@edx)→bool：门序＝path 空指针/空串→0｜FUN_6f76ecd0(path) (重)开档返 0→0｜局部记录 ctx=[ebp-0x768] ctor 尾 FUN_6f1bb290｜FUN_6f76dd60(path,&ctx) 解析返 0→0｜minimap_path(ctx+0x514) 空→0｜flags(ctx+0x408)&4 分支
+  flags&4 置（嵌套地图档）：Storm!Ordinal_293([档ctx+4],&minimap_path,0x11,4,&h) 失败→0｜旧全局预览对象 [0x6fbee004] 析构 FUN_6f6ea980＋Ordinal_403 delete 清零｜new 0x20(Ordinal_401)→ctor FUN_6f6e90d0(obj,war3map,1)（E-0252 Map.tga/Preview.tga 派生）→存全局→贴图=FUN_6f6eeca0(obj,1)（内层对象 FUN_6f04f200 引用增）｜h 非空→Ordinal_252 关闭
+  flags&4 清（直装贴图）：贴图=FUN_6f6fe6d0(&minimap_path,0,0,1)
+  出口：out 非空→*out=贴图；返=(贴图!=0)；尾＝局部记录析构（FUN_6f1bbd70 地图表·[ctx+0x740] 按钮数组·标签 .?AUCampaignScreenButton@@）
+  产物域：全局槽 0x6fbee004＝战役小地图预览对象（{+0 内层贴图,+0x18 CImVector}）·记录缓存 0x6fbee008（FUN_6f76a510 查/FUN_6f769910 入）·档上下文 getter FUN_6f770f50=[0x6fbee150]
+  调用面：census E8 恰 1 {0x6f2dbacf}·E9/dword 零＝CustomCampaign case 2 填充体 FUN_6f2db540 专用（path=[ebp-0xa94]→out=[ebp-0xa90]→[edi+0x348] MinimapImage setter FUN_6f29c760·空贴图回退 UI Minimap-Unknown.blp）
+  Storm 导入桩（IAT 实读）：0x6f12060a=Ordinal_293·0x6f1205f8=Ordinal_266·0x6f1205da=Ordinal_252·0x6f1205ce=Ordinal_403·0x6f120628=Ordinal_401·0x6f120682=Ordinal_509·0x6f819190=Ordinal_275
+
+== ② CCampaignMenu [+0x3d4]＝SlidingDoors 帧＝Campaign-Fade.mdl 淡入淡出过场精灵（e0270 余沿留闭合·命名勘正候选） ==
+  槽身份：生效 CampaignMenu.fdf（War3xLocal.mpq 3040B·基档 war3.mpq 16778B 两帧声明逐行恒等）＝Frame SPRITE SlidingDoors·BackgroundArt UI Glues SinglePlayer Campaign-Fade Campaign-Fade.mdl·SetAllPoints；资产＝Campaign-Fade.mdx 生效 War3Patch.mpq 1752B（.mdl 四档全缺）
+  写方（唯一）：slot55 FUN_6f2bc760 0x6f2bc7e0 mov [edi+0x3d4],esi＝查名 0x6f09ef40(SlidingDoors)→AddRef→旧值 Release 的引用计数绑定形（与 CampaignBackdrop→+0x400 0x6f2bc9dc 模板恒等）；全 .text disp32 0x3d4 字节出现 85＝MEM 70＋立即数 5＋无对齐解码 10
+  读方（域内九枚·析构 0x6f2ab350 Release 外全经帧精灵 getter FUN_6f0a3300＝*[[帧+0x178]]）：跟进体 FUN_6f2e2690 0x6f2e26b0｜case0x13 体 FUN_6f2ce650 {0x6f2ce6e4/0x6f2ce72e/0x6f2ced1c/0x6f2ced42/0x6f2ced5f}｜延迟路 FUN_6f2ee7a0 0x6f2ee962
+  装配时机/序列：入场 slot30 thunk 0x6f2d7c00→FUN_6f2e37c0→尾调 FUN_6f2e2690＝序列 {2}·时长弃(fstp st0)·arm 0x13@字面 0.001f（0x3a83126f）｜Back(-1)＝序列 {1}→arm 0x15 delay=时长({1})→旗 0x4000000｜进任务尾＝序列 {1}→FUN_6f186e70(1)→旗 0x4000000→arm 0x14 delay=时长({1})｜延迟路＝序列 {0}→时长+0.2f→arm 0x13
+  与 3D 背景链关系（分立定谳）：3D 背景＝CampaignBackdrop(+0x400) 帧——Background 键经 %s_V%d→FUN_6f324ad0 得模型→0x6f2cebb1 经 vt+0xe8 设模型→0x6f2cec7f 取其精灵→序列 {0}/{2}＋FUN_6f186e70/FUN_6f186d40 旗（0x6f2cece5/0x6f2cecf3 接收者＝+0x400 精灵·该段零 +0x3d4 引用）
+  ⇒ E-0270 消费注记二「Campaign 3D 场景精灵 [+0x3d4]」命名勘正候选：[+0x3d4]＝淡入淡出过场精灵（Campaign-Fade.mdl）；(7,0x15)/(7,0x14) delay＝Campaign-Fade 序列 {1} 时长（非角层 Birth）；(7,0x13) 入场跟进站＝字面 0.001f、延迟路站＝时长({0})+0.2f
+  Campaign-Fade.mdx SEQS：{0}=Birth [0,1000]ms｜{1}=Stand [1333,1667]ms｜{2}=Death [2000,3000]ms
+
+== 验证 ==
+  checks=117 pass=117 fail=0
