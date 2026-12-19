@@ -65,3 +65,30 @@
 - 本任务记录续笔（blob 自 7b37d083 HEAD 尾追加）
 - crates/ 零触碰＝EVIDENCE.md 零触碰＝他窗件零触碰零卷入＝sdbhost20 两件幻影 M 态沿守零触碰
 - 工作件留 .local/render-sdbhost14-ev-r220/（probe22_a・b・c.py／bp22.py／recon_out22.json）不入仓
+
+## 续笔三：R223（同会话续棒三·2026-12-19）
+
+- 窗身份：RENDER-SDBHOST14-EV 同会话续棒三（取证窗·SDBHOST 世系·R222 4fe1ff8b 落库后续棒）。任务面＝R222 沿留①②③（④归 e0209 域窗⑤归 e0211 域窗不取）。
+- 对账：开工 fetch 后 origin/main==HEAD==4fe1ff8b（零前移）＝班中基点前移 3 笔＝b18d01548（MENU-ARMSEQ 收班笔）＋bd050eb40（menu R496）＋4aff0b16（battle R556）＝均 battle/menu 域与本窗四件零交集核证＝blob 自班中现 HEAD（eff0dd7aa·BATTLE-CINEGATEPOL-W battle R557）重建·显式 --base＝台账末节现读 R222 零占取 R223＝「第223轮」pickaxe 零命中＝「增补八十九」零占＝件名谱 sdbhost23 空闲＝盘面在途件（BATTLE-CINEGATEPOL-W crates/game_hud 系 M 件·避雷清单在列）零触碰＝sentinel clean。
+
+## 实现范围（纯取证·零 crates 触碰）
+1. **沿留①闭合**＝0x6f0a1f40 的 E8 11 站宿主面全表＝11/11 host_of3 归容（零 UNRES·探针内重推）→10 函数；宿主 12/13 在档（e0064×4/menuslot218/e0333/e0313/e0328/e0209-hud/e0070 系/e0246/e0213/e0333/e0223 既档身份 join）·0x6f3c42b0 52B/16 零在档新登记；三个 16B/6 同形小宿主（0x6f2975a0/0x6f2d7160/0x6f3a2ad0）跨域同形新观察。
+2. **沿留②闭合**＝0x6f0cab80 的 E8 7 站宿主面全表＝7/7 归容→5 函数（0x6f0a3540 R221 sha 复钉／0x6f0a3680／0x6f368e90 三站同宿主／0x6f3a45a0 双站同宿主）。
+3. **沿留③闭合**＝层三 own-body 三件全转录＝0x6f0cae40 54B/14（元素复位 dtor·+Inf 哨兵 0x6fb66534＝0x7f800000 机读）＋0x6f0cb360 198B/77（容量 resize 三支·层四 0x6f0cab40/0x6f0cb180 零在档 census 级）＋0x6f0bcc40 91B/37（拆除编排·尾跳 0x6f0bd5e0 e0111 既档·E8 恰 2 零漂移）。
+
+## 未决项（沿留移交·第 224 轮起）
+①0x6f3c42b0 52B/16 own-body（零在档宿主）②三个 16B/6 同形小宿主业务名归各域窗③层四 own-body 按需（0x6f0cab40/0x6f0cb180 零在档·0x6f0bc8d0 e0209 未决⑧维持）④0x6f0bd5e0 尾跳靶 own-body（e0111 域·按需）⑤0x6f0a1f40 E9 14 站宿主面全表（census 在档）＝承原样＝R222④⑤＋R221②④⑤⑥＋R220②④⑤＋R219①②③⑤〔台账序〕＋R219 新增⑥余项＋R218②③④⑦＋R217②④＋R215③④⑤＋R214②③＋R213③⑥＋R212②③④＋R211④＋R209⑤＋R208④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④。
+
+## 验证结果（实际输出）
+- 探针 evidence/parsers/probe_render_sdbhost23_ev.py **8/8 PASS**＝--write 双跑均 8/8 EXIT=0＋--check 复跑 **CHECK: SAME** 同哈希 sha256 a33ee612859386cf39b0df0d94fbeab9c4e0da3a4125dffe9030c810235d0996；摘要 evidence/summaries/render-sdbhost23-ev.txt 11071B 纯 LF（CR=0）；探针 sha256 8574a651d9b95572cf6366d79dee04cc6dc584df2ab8a0bad3c69c26f9e4a695。
+- 首跑自检红族（模板侧·机器读数为准）＝宿主普查交叉查方向（IDX8[站]≠站属于宿主·IDX8[X]＝谁调用 X·改探针内嵌 host_of3 逐站重推包含）＋cb360 结构钉手抄 0x6f0cb391 应 0x6f0cb39f。
+- 纯取证零码：cargo 门不适用；**全量未跑〔多窗口令〕**；零 REA job 零 War3.exe 启动/attach 零运行期探针 零视觉判读 零 unicorn/执行台。
+
+## 账目（本笔提交清单）
+- docs/evidence/e0300.md（增补八十九节·BLOBFILE 自 eff0dd7aa HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）
+- .zcode/plans/worldrender-parity-ledger.md（R223 节·blob 纯 LF·显式 --base）
+- docs/tracks/tr-render.md（前沿 R223 置顶·R222 降次位·动态锚第一条前沿行 1:1 前插）
+- evidence/parsers/probe_render_sdbhost23_ev.py＋evidence/summaries/render-sdbhost23-ev.txt 两新件
+- 本任务记录续笔三（blob 自 eff0dd7aa HEAD 尾追加）
+- crates/ 零触碰＝EVIDENCE.md 零触碰＝他窗在途件（BATTLE-CINEGATEPOL-W crates/game_hud 系）零触碰零卷入＝sdbhost20 两件幻影 M 态沿守零触碰
+- 工作件留 .local/render-sdbhost14-ev-r220/（probe23_a・b・c.py／bp23.py／recon_out23_hosts.json）不入仓
