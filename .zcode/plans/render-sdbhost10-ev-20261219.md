@@ -54,3 +54,29 @@
 ## 账目
 
 - docs/evidence/e0300.md（增补七十九节·BLOBFILE 自 d47f927bb HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）＋台账 R213 节（blob 纯 LF·同款）＋docs/tracks/tr-render.md（前沿 R213 置顶·R212 降次位·动态锚 1:1 前插）＋evidence/parsers/probe_render_sdbhost13_ev.py＋evidence/summaries/render-sdbhost13-ev.txt 两新件＋本任务记录新件＝crates/ 零触碰＝他窗在途件（probe_battle_carry13b_ev.py/battle-carry13b-ev.txt·battle 域）零触碰零卷入＝工作件留 .local/render-sdbhost10-ev/（残件＝R210 刀历史工作件留置·本刀新件 13/213 谱）不入仓。
+
+## 续棒一：R213 沿留①②④⑤闭合（2026-12-19·render 台账 R214）
+
+### 目标与对账
+
+- 续棒令＝R213 节沿留移交（第 214 轮起）①宿主 own-body 族主面＋②ed98b/9cb 未定谳两站＋④funclet 四站宿主＋按需余力⑤带域生命周期⑥orch push 站宿主；③死码候选判别归他机不自取。
+- fetch 后 origin/main==HEAD==acd67df32（本会话 R213 落库点）零前移＝台账末节现读 R213 零占取 R214＝撞号 pickaxe 全库零命中＝Game.dll sha256 e04d1716…0c3a 动前实跑一致＝盘面 battle 在途两件零触碰＝查库先行＝八址两形空洞成立（唯一命中＝R213 自身沿留行）。
+- 沿留①第二分句勘正精化＝0x6f6eb4b6/0x6f6eb4e6 实为 FUN_6f6ea760/6f6ea7f0 的 caller 站（非 410/440 自身 caller 谱·其三通道零已钉）·历史节原文不回改。
+
+### 定谳摘要
+
+- **FUN_6f6ea760/6f6ea7f0 真界 own-body 144B/47×2 全 SEQ＝TSHashTable 实例析构体**（SEH＋种子写＋{D(arg1)→T([esi+0x14] 桶阵)→S([esi+4])＋[esi+8/0xc] 内联摘挂}·裸 ret）＋**caller 站宿主 FUN_6f6eb4b0/4e0 43B/18＝'delete' deleting-dtor 形＝vt slot+8 成员（dw join 0x6fa56fa0/0x6fa575b4）＝实例拆卸链活口非死码**。
+- **勘正一笔＝R213 §E2 FUN_6f6ea7f0 extent 196B/68＝缝合假界**（尾 ret@87f 无垫·@880＝8b d1 非 55 系序言第二体）＝真界两体＋**FUN_6f6ea880 [880,8b4) 52B/21 新登记**（mov edx,ecx 形 [+8/0xc] 摘挂核·三通道零死码候选·内联姊妹形）＝影响面声明（站 830∈7f0 真域恒等·R213 真差 5 zip 47 行判定恒等·R213 probe 断言＝缝合窗 sha 机器真值·属体语义勘正非读数错误）。
+- **funclet 四站＝unwind stub 表项 own-body**（E351/E391 11B 父帧恢复形·E4ef/E51f 10B 静态带形·setup+jmp→thunk 610/620→T2/T3）＝scope 表 dw join 0x6fb463c0/3f4/480/4b4（EH 结构区·FuncInfo 0x6fb461ec 同域）＝异常清理路活口闭环＋handler 四头 8b 54 24 08 复钉。
+- **带对象类定谳（沿留⑤闭合）＝TSHashTable<TexImageHash,HASHKEY_STRING>／TSHashTable<WEUWarningHash,HASHKEY_STRING>**（种子 vtable→COL 0x6facb624/0x6facb66c sig 0→TD 0x6fbb3664/0x6fbb36a0→名串机器走查·lesson 142）＝R213 TSExplicitList 读法精化（＝Storm free tag 桶阵元素类型名）。
+- ed98b/9cb 未定谳深化维持（兄弟站 975/9b5〔R211 D2/D1〕同尺回扫零命中·四站 0x16 等距 twin 布局·域写语境机器钉）；**ecb80/90 push0 8B thunk 对新登记**（call D2/D1 arg=0·三通道零死码候选·R210④ 惰建壳近亲）＋410/440 三通道零复钉＝死码候选族精化（勘正 R213 §E3 未标）。
+
+### 验证结果（实际输出）
+
+- probe_render_sdbhost14_ev.py：首跑自检红六笔（thunk extent 7B→8B＝c3 offset 6→7 手数错·cens_str int/str 同型坑＝刚入教训档即再犯·模板 %s 与 builder % 替换冲突）＋次跑红两笔（heredoc 多行替换 CRLF 盲区→单行锚替换）＝全生成器侧修正非期望值缺陷。
+- 终态＝**36/36 PASS**＝--write 双跑均 36/36 EXIT=0（摘要 render-sdbhost14-ev.txt 17855B 纯 LF·CR=0）＋--check 复跑 **CHECK: SAME** 同哈希 sha256 79db58d8b7269fb97d522aeca002510e1cf78c56ef3e8dc9d9737e2ce2da14d2。
+- 纯取证零码：crates/ 零触碰·零 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 unicorn/执行台·cargo 门不适用·**全量未跑（多窗口令）**。
+
+### 续棒账目
+
+- docs/evidence/e0300.md（增补八十节·BLOBFILE 自 acd67df32 HEAD blob 纯 CRLF 形尾追加·CR 守恒断言内置·显式 --base）＋台账 R214 节（blob 纯 LF 同款）＋docs/tracks/tr-render.md（前沿 R214 置顶·R213 降次位·动态锚 1:1 前插）＋evidence/parsers/probe_render_sdbhost14_ev.py＋evidence/summaries/render-sdbhost14-ev.txt 两新件＋本任务记录续笔＝crates/ 零触碰＝他窗在途件（probe_battle_carry13b 两件）零触碰零卷入＝工作件留 .local/render-sdbhost10-ev/（recon14*/build_probe14/build_blobs14/seq_H760 等）不入仓。
