@@ -21,3 +21,12 @@
 - SEQ 块 builder 机械生成零手抄（recon1-4 侦察→gen_ev36.py 全量现读二进制产 ev36.json→build_probe36.py 占位注入；生成期自检红五笔全检查侧：recon1 f-string 格式错/caller 宿主回扫盲区假宿主 0x6f1c2090〔0x6f1c2a10 线性包含改判〕/E9 站盲区假宿主 0x6f0b41a6〔真宿主 0x6f0b4230〕/SETIDX stop1 停早退臂改 46+22 切分/json import 缺失——机器读数为准改模板零钉值改动）。
 - 索引回归：未触及 EVIDENCE.md 行结构断言外的 cargo 面——纯取证零 crates，cargo 门不适用；**全量未跑（多窗口令）**。
 - 对账：调度基点 0cdfad77e＝班中基点前移四笔 {f19502986 menu R508＋824ce6c7f render docs＋92de50c00 battle R572（CINEGATE-EV5 续棒·R571 沿留五件·与本面零交集·先落库保号＝本窗让号改取 R573/增补四十八）＋4f4a3e898 render}；「第573轮」pickaxe 全库零命中；四件面 virgin 复核成立；盘面他窗在途件（render sdbhost20 两 M＋q2band4 两 ??）零触碰零卷入；sentinel clean。
+
+## 续笔：R575 续棒（本窗续做 R573 节沿留移交①-⑤·2026-12-19 晚）
+
+- 目标：续做本窗 R573 节沿留移交①0x6f2ee020 装载体②0x6f3b23a0 五帧业务名③0x6fbc5420 单例类名④CGluePopupMenuWar3 深面⑤0x6f74f630 元素类名。
+- 证据 ID：面①e0124 e124a（语义 join）/面②e0192＋e0246（R573 own-body provenance）/面③e0139＋e0056＋e0022＋e0106（设备单例域与链 join）/面④**e0108 事实①家族总表＋e0325 事实㉝（跨线 join＝勘正 R573『新类名首钉』注记·menu 线既档在先）**/面⑤e0298（声音发射器族域 join）。
+- 实现范围（机读新钉）：①REG98 98 条 SEQ＋PrefetchList/Sounds 双串锚＋GetTickCount 站＋callers 恰 1；②12 建帧站全串实读＋五模式按钮帧槽 {+0x5a4=SaveOnly/+0x5a8=LoadOnly/+0x5ac=SaveAndLoad/+0x5b0=OverwriteOnly/+0x5b4=DeleteOnly}＋辅助帧 {SaveGameFileEditBox/OverwriteMessageText/DeleteMessageText/FileListFrame}＋五臂 edi 源＝0x6f0bd7c0（SetPoint wrapper）/0x6f09c760（按名查帧）＝语义精化『模式→帧绑定切换器』；③CGxDeviceOpenGl COL 定谳（真 ctor 0x6f0e8630 SEQ 42·[esi]=0x6f95d960）＋双工厂参带＋总装 74 条含单例安装写站 0x6f0e2fbd＋caps 宿主 0x6f0e2da0＋getter/gamma thunk SEQ 复钉＋refs 90；④68 槽对拍覆写集 {slot1/34/35}＋次表 9 槽覆写 {次[2]}＋vt 写站恰 2＋ctor A 0x6f2887c0 SEQ 15（基构造 0x6f0b37d0＝e0315④ join）＋dtor 前奏 B 0x6f2899f0 SEQ 16（'delete' 释放＋尾跳 0x6f0b3aa0）；⑤own-body 115 条复钉＋数组元素链七站＋caller 恰 1＝0x6f74f2d0（e0298 join）＋元素类名静态不收敛登记。
+- 验证：探针 evidence/parsers/probe_e0328_smfwrite_ev37.py 138 PASS / 0 FAIL；--write 双跑＋--check 三跑同哈希 sha256 6d45c67f83452cfe12a7f83b274ed426bd834094a13474af96fc4727ae526046（摘要 5212B 纯 LF·探针 sha256 1ef61e3a92b8e70fca9898ce7e2e626ca56537c482c050e54a9c69929f5a9ba6 46629B）。生成期自检红三笔全检查侧（F5 计数站手抄 6B＝机读 3B 勘正/名串 mov ecx,imm 传形/vt 写站判据 st+size==k+4 修正）。
+- 对账：让号 R574→R575（3d0924c6b CINEGATE 续棒三先落库·R572 沿留面·零交集）；「第575轮」pickaxe 零命中；五件面 virgin 复核成立；**全量未跑（多窗口令）**。
+- 未决（R576 起沿留）：①FUN_6f0e80f0 D3D 后端 ctor ②0x6f09c760 查帧原语全形＋计数域 ③slot1/34/35 覆写体 own-body 三件 ④0x6f74f630 数组元素构造点 ⑤0x6f2899f0 dtor 前奏 B caller 链与 [esi+0x1f8] 域语义。
