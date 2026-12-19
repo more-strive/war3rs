@@ -32,3 +32,11 @@
 - 生成期自检红四笔全自身面（bash heredoc GBK 解码坑弃用改 Write 落盘脚本／COL 结构 20B 读取／init 活跃性判定方向改 pusher extent 包含／死桩集 19 件未解析分账）——机器读数为准改钉零钉值改动。
 - 落档后 `cargo test --workspace --test evidence_index_format`＝**6 passed; 0 failed; EXIT=0**（工作树 blob 回写后实跑）。
 - 全量未跑（多窗口令）。
+
+
+## 续笔节（R237·同窗续棒·调度续棒令）
+
+- 任务面＝R236 节沿留移交①②③④（⑤'.G'/'.I' 运行期不取·q1 walker SEQ 展开面归 BANDLIFE-W 续棒零触碰）；R235 节沿留③（4870/48c0）已被 R236 消费＝跳过（注记八①死桩 247 含 4810/4830/4870）。
+- 实现范围：①逐体形级全谱＝mask 归一 14 形组＋池柄全谱 1175 柄＋168 两形编码变体定谳（43 条指令序列逐位同构·A1/A3 vs 8B/89·SEH imm32 对）；②CS/池消费宿主全表（5 靶 44 宿主零 fail·查库 join e0129/e0279/e0216/e0231）；③19 站宿主解析＝16 死桩＋3 站共宿 0x6f6f19f0＝e0281「按名找序号助写」体级闭合（caller∈FUN_6f6f20b0 停播助写）；④间隙体 67 全归判；⑤注册域修正三分 {1307/14/266}＝勘正 R236（单 cc 边界＋无缝链式回扫机理）。
+- 验证结果：探针 evidence/parsers/probe_render_q2band5_ev.py＝**308 PASS / 0 FAIL**（首跑 304/308＝builder mask break 残留致形组 69≠14＝删 break 后全绿·机器读数为准零钉值改动）；摘要 render-q2band5-ev.txt --write 双跑＋--check 同哈希 sha256 b16daf19e017029a0785c12fe9fdac4aca1fe12b1f84ebde6dbf0fc3bcf93ed1（5286B 纯 LF）；探针 sha256 210523c4276e76fa126ba8c2b19659f8b8d36c28a65bda32957db6018a1d3999（102564B）。落档后 evidence_index_format＝（实跑见下）。全量未跑〔多窗口令〕。
+- 对账：开工 fetch＝HEAD==origin/main==f19502986（menu R508）；台账末节现读第236轮＝取 R237；班中基点前移 4f4a3e898（BANDLIFE-W 续棒对账笔·不占轮号·E-0291 行 cell6 未动）。
