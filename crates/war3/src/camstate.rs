@@ -254,8 +254,11 @@ pub const CHAT_LEN_MAX: u32 = 0x81;
 //    R229）自成文件；边缘滚动施加级契约（四原语/0.03s 施加级链/速度 setter，
 //    CAM-EDGE-W R341 消费 CAM-EDGE-EV R335 ⑪落码契约）自成文件；中键拖拽滚屏
 //    管理器全生命周期（CDragScrollManager 五态机/反投影核/slot3 join/vt 11 槽，
-//    DRAGSCROLL-W 消费 E-0340 增补二十六–二十八落码契约）自成文件；native 注册
+//    DRAGSCROLL-W 消费 E-0340 增补二十六–二十八落码契约）自成文件；相机跟随
+//    pan 直连整合（FUN_6f34dae0 门链消费→PanCameraTo 产品面直连，CAMFOLLOW-W
+//    消费 e0340:564＋e0328 R583 消费注记落码契约）自成文件；native 注册
 //    表、镜头域序、平移事件键与暂停命令对留根 ──
+mod cam_follow;
 mod camera;
 mod cinematic;
 mod drag_scroll;
@@ -269,6 +272,7 @@ mod mouse_pan;
 mod pause_hosts;
 mod tween_registry;
 
+pub use cam_follow::*;
 pub use camera::*;
 pub use cinematic::*;
 pub use drag_scroll::*;
