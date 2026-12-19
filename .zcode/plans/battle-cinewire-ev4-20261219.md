@@ -54,3 +54,12 @@ builder 写盘 GBK 编码（漏 encoding='utf-8'）／seq_check 元组对齐（e
 - **验证**：探针 evidence/parsers/probe_e0328_smfwrite_ev34.py **129 PASS / 0 FAIL** 三跑同哈希（摘要 d1db9210…6354·5928B 纯 LF·探针 1b5af8d0…2248·55643B）＝SEQ 全元组对拍 {C1 195/C2 101/S13 110/CF13 23/CASCADE 37/GATE 11/AC0 12/CHK 24/TXT 139/THUNK 3/BODY_B 24}＝生成期自检红四笔全检查侧（dtor 站 FF 10=2B/vt+0xd0 disp32 形 6B/裸 ret 尾空格〔lesson 131 家族〕/TXT 尾体起点 12cc 计数——机器读数为准改钉）＝探针/摘要身份标签 R568→R569 定稿修正（让号史两处保留）＝纯取证零 crates＝全量未跑〔多窗口令〕。
 - **账目**：e0328 增补四十四节＋台账 R569 节＋tr-battle 前沿 R569 置顶＋EVIDENCE E-0328 行（token「；SMF 写方纵深六件清账（12-19 R569）」＋瘦身『沿留四件域面闭合（12-19 R563）』＝承载增补三十九 header 机械核）＋probe/摘要两新件（PATH=blobfile）＝首笔 dab197484af0 六件＋本续笔二笔＝落库即收班不自任接续。
 - **沿留移交（R570 起）**：①slot13 运行期触发通道②0x6f2a81b0 接收类名③thunk 双宿主业务名④CCampaignMenu::slot55 深面⑤28 站派发谱逐站归判。
+
+
+## 续笔三：R570 续棒二（R569 沿留移交②③④⑤域窗清账·2026-12-19 深夜）
+
+- **续棒令二对账**：R569 沿留②③④⑤（①slot13 运行期触发承原样不自取）＝调度基点 cdde8ddb5＝班中基点前移六笔（RENDER-Q2BAND-EV2 线 R231/追续/R233/R234 等＝零交集）＝初取 R570 时空闲（CINEGATE-EV5 sess_18a017e2 在跑未落库＝撞号预案在）＝本刀落库 R570/增补四十五。
+- **四件面读数**（recon8/8b·gen_seq9·全机读）：②0x6f2a81b0＝**CModelCinematic::ctor**（e0004/e0124/e0125 join·vt 双写新钉 0x6f984bbc/0x6f984cac·COL 双表 .?AVCModelCinematic@@·站 0x6f2a8281=[esi+0x3e8]=~&this[0x3e4] 自指取反哨兵＝+0x3e4/+0x3e8 侵入链哨兵对·异类同偏定谳）；③thunk 双宿主＝e0192 事实④ SaveGamePanel case 表 join（E8＝case3 臂站 0x6f3a007d·E9＝0x6f39f920 微分派体 [ecx+0x730]==2 尾跳·case6 臂 7 条 DeleteFileA 机读坐实）；④slot55 深面＝e0320④/e0315④/e0322/e0191 既档全闭＋0x6f0b41a0 68 条 CPopupMenu 设选中包装新钉（C1 难度链四站复钉·diff==2→HARD 对合）；⑤28 站宿主类普查＝3/28 vt 绑定 {COsStaticText slot6/CNetGlueGameSetup slot3/Net::NetProviderLOOP slot25}＋25 无绑定＝SMF 零接收者结论不变。
+- **验证**：探针 evidence/parsers/probe_e0328_smfwrite_ev35.py **41 PASS / 0 FAIL** 三跑同哈希（摘要 7fa63d54…c884·3204B·探针 f2c9492d…777a·21671B）＝SEQ {MCC 58/MINISEL 9/SETIDX 68/case6 7}＝生成期自检红零笔＝纯取证零 crates＝全量未跑〔多窗口令〕。
+- **账目**：e0328 增补四十五节＋台账 R570 节＋tr-battle 前沿 R570 置顶＋EVIDENCE E-0328 行（token「；SMF 纵深②③④⑤清账（12-19 R570）」＋瘦身『沿留四件域窗清账＋CBuffBar 定谳（12-19 R564）』＝承载增补四十 header 机械核·cells[5] 147≤160）＋probe/摘要两新件＝主笔 d7e6772abd67 六件＋本续笔三笔＝落库即收班不自任接续。
+- **沿留移交（R571 起）**：①28 站接收者类名深归属②FUN_6f2e7a00 入场包装深面③0x6f39f920 [ecx+0x730] 域语义④0x6f0bf4f0 尾跳靶/0x6f0b4230 禁用态。
