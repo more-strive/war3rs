@@ -1,0 +1,73 @@
+==============================================================================
+MENU-E0341-EV53 probe: cs_init 0x6f157040 'cookie' naming verdict (e0341.md:912)
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+==============================================================================
+[PASS] S0.target.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+-- S1  cs_init 0x6f157040 own-body (R243 ⑥ verdict 14B/7 re-pin) --
+[PASS] S1.bytes  body 14B = 568bf156ff1568e2946f8bc65ec3
+[PASS] S1.size14  14B / 7 insns
+[PASS] S1.seq.mnem  ['push', 'mov', 'push', 'call', 'mov', 'pop', 'ret']
+[PASS] S1.seq.ops  esi | esi, ecx | esi | dword ptr [0x6f94e268] | eax, esi | esi | 
+[PASS] S1.tail.ccwall  bytes @+14 = cccc
+
+-- S2  IAT slot import names (PE import table direct) --
+[PASS] S2.iat.initcs  IAT[0x6f94e268] = KERNEL32.dll!InitializeCriticalSection
+[PASS] S2.iat.delcs  IAT[0x6f94e288] = KERNEL32.dll!DeleteCriticalSection
+
+-- S3  cs_delete 0x6f1571e0 own-body (8B/3) --
+[PASS] S3.bytes  body 8B = 51ff1588e2946fc3
+[PASS] S3.seq  push ecx | call dword ptr [0x6f94e288] | ret 
+
+-- S4  station 0x6f86c772 in FUN_6f86c6e0 (linear domain + rel32 + this-load) --
+[PASS] S4.body.extent  first ret @0x6f86c825 ret1 -> tail 0x6f86c826; body 326B / 73 insns
+[PASS] S4.station.inbody  0x6f86c772 exact-instruction-start within [0x6f86c6e0, 0x6f86c826)
+[PASS] S4.station.bytes  call bytes e8c9a88eff
+[PASS] S4.station.rel32  rel32 -7427895 -> 0x6f86c772 + 5 + rel = 0x6f157040
+[PASS] S4.thisload  lea ecx,[edi+0x188] @0x6f86c765 = CRITICAL_SECTION object at Game+0x188
+[PASS] S4.u16clear  mov word [edi+0x100],ax @0x6f86c76b (ax=0 via xor eax,eax @0x6f86c75f) = separate +0x100 field clear
+[PASS] S4.order  byte order xor-eax(0x6f86c75f) < lea-ecx(0x6f86c765) < u16-clear(0x6f86c76b) < call(0x6f86c772)
+
+-- S5  cs_init caller census (E8 rel32 + dword data) across image --
+[PASS] S5.e8.count  E8 direct callers = 67 (R243 census E8 67 join)
+[PASS] S5.e8.join5  join {0x6f86c772(e0341:912), 0x6f018f47(e0341:515), 0x6f004a85/0x6f004b15/0x6f004b35(e0291 CS stubs call-sites)} all IN
+[PASS] S5.dw.count  dword refs = 1 (R243 census DW 1 join) @ ['0x6f05e4a1']
+E8 sites: 0x6f0021a5 0x6f0024b7 0x6f0025c7 0x6f0026a5 0x6f004a85 0x6f004b15 0x6f004b35 0x6f004bd5 0x6f005025 0x6f0050a5 0x6f018407 0x6f018497 0x6f018527 0x6f0185bf 0x6f01865f 0x6f0186d5 0x6f018745 0x6f018765 0x6f018bff 0x6f018c75 0x6f018cd5 0x6f018d3f 0x6f018db5 0x6f018df7 0x6f018e8f 0x6f018f47 0x6f018fd7 0x6f019045 0x6f0190af 0x6f019197 0x6f056fe9 0x6f05c66e 0x6f156fd3 0x6f156fdb 0x6f157003 0x6f15735f 0x6f157367 0x6f15781f 0x6f78d5b9 0x6f7a4e39 0x6f7a4eb9 0x6f7a4f39 0x6f7a501f 0x6f7a50af 0x6f7a58b4 0x6f7a5d67 0x6f83dba9 0x6f83dc2f 0x6f8459ca 0x6f846f76 0x6f846fad 0x6f84a3b0 0x6f84e314 0x6f84e337 0x6f84e3a9 0x6f857a69 0x6f857ae9 0x6f857bdf 0x6f858028 0x6f86c259 0x6f86c2d9 0x6f86c359 0x6f86c3ff 0x6f86c772 0x6f86c92f 0x6f878669 0x6f8787e9
+
+-- S6  real cookie primitives contrast (negative verdict, two channels) --
+[PASS] S6.sci.shape  __security_init_cookie 0x6f772578 head16 = 558bec83ec148365f4008365f800a174 (55 8b ec prologue, not 14B forwarder)
+[PASS] S6.iat.encdec  EncodePointer IAT 0x6f94e108 / DecodePointer IAT 0x6f94e104
+[PASS] S6.slot.disjoint  cs_init IAT slot 0x6f94e268 disjoint from Encode/DecodePointer slots
+[PASS] S6.body.nocookie  cs_init 14B body carries zero direct call into 0x6f772578 (single [IAT] call only)
+
+-- S7  FUN_6f86c6e0 E8/E9 callers (e0341.md:912 claim re-pin) --
+[PASS] S7.e8two  E8 callers = ['0x6f871cb0', '0x6f874e70'] / E9 = 0 (912 claim {0x6f871cb0, 0x6f874e70} join)
+
+-- S8  ev25-a Ghidra pseudocode artifact (naming source) --
+[PASS] S8.pc.arg  ev25-a raw FUN_6f86c6e0 pseudocode renders 'FUN_6f157040(uVar2)' (GS cookie value mis-attached as arg)
+[PASS] S8.pc.cookie  'uVar2 = DAT_6fb6a774 ^ &stack' cookie compute present in same pseudocode
+[PASS] S8.pc.nothiscall  Ghidra signature drops thiscall ECX (void (void) decl) = ECX arg invisible in pseudocode
+
+-- S9  e0341.md:912 verbatim tokens (correction candidate in-archive) --
+[PASS] S9.cookie.token  line 912 carries 'cookie `call FUN_6f157040` @0x6f86c772' (original text, not rewritten)
+[PASS] S9.u16.token  u16 clear token in line 912
+[PASS] S9.vft.token  vft restore token in line 912
+[PASS] S9.callers.token  E8 callers token in line 912
+
+-- verdict --
+勘正候选裁定＝成立：e0341.md:912「cookie `call FUN_6f157040` @0x6f86c772」称谓错误。
+机器事实：0x6f157040＝14B/7 cs_init＝push esi/mov esi,ecx/push esi/call [IAT 0x6f94e268]
+＝KERNEL32.dll!InitializeCriticalSection/mov eax,esi/pop esi/ret（thiscall 转发体，
+e0291/R243 定谳复证·两通道独立：体级 SEQ＋IAT 名直证）。0x6f86c772＝E8 rel32 直调
+cs_init，站前 0x6f86c765 lea ecx,[edi+0x188]＝Game 对象 [+0x188] CRITICAL_SECTION
+初始化站。「cookie」称谓来源＝ev25-a Ghidra 伪码 FUN_6f157040(uVar2)：Ghidra void(void)
+声明丢 thiscall ECX，把体首 GS cookie 计算 uVar2=DAT_6fb6a774^&stack 误渲染为实参＝
+伪码参数伪影。912 行其余事实抽查零漂移（u16 清/vft 恢复/E8 callers 恰 2 站对合）；
+既档 census 对合（E8 67/DW 1@0x6f05e4a1）。R243 沿留⑦ e0341.md:912 勘正候选就此闭合。
+
+-- runtime-maintained --
+912 行其余叙述（list1 自哨兵/list2 第三清零站/recycler vft 0x6fa67838 等）＝本刀零触碰承原样；
+0x6f86cxxx 族邻站（0x6f86c259/2d9/359/3ff/92f 等 cs_init 多站惯例）旁证登记不逐站钉＝沿留。
+
+checks: 32  pass: 32  fail: 0
+ALL PASS

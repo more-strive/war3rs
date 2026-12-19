@@ -368,7 +368,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0338 | 装载会话执行链：通道派发环/GameStart 键站/装载核语境/0x16 域 | 部分证据 | 落码待验（LOADCHAIN-W＋LMLOAD-SAVEDGAME-W；详见档注记）；DOTA-START-W 消费注记 | 2026-12-10 | SAVEDGAME-W 消费（存档局路由世界相位；详见档）；LOADCHAIN-EV2/EV3·LMLOAD-EV 增补（12-10/11）；DOTA-START-W勘误候选；LOADCHAIN-EV5（12-12）；S6勘正注记（12-12） | [e0338.md](evidence/e0338.md) |
 | E-0339 | 下拉标题文字原点位移链：FontJustificationOffset 名效勘正 | 契约闭合 | 落码待验（出字器原点位移消费·档注记一；R183） | 2026-12-11 | E-0275⑥勘误；E-0224②勘误二作废·④轴标 | [e0339.md](evidence/e0339.md) |
 | E-0340 | 攻击基 [unit+0x248]/[+0x24c] 写站 152 站全表噪声裁决 | 契约闭合 | 部分（WSIM-W10 消费注记一；0xa9/0xaa 命名面待消费）；WSIM-W11–W30 消费（注记二–二十一） | 2026-12-12 | E-0340EV2 增补二＝位串域/morph/峰值/0xa9/0xaa；增补三 E-0340EV3；勘误注记一 WSIM-W11；增补四–十一 WSIM-EV13–20；增补十二–十三 WSIM-EV21–22；增补十四–二十五 WSIM-EV24–30/31'/32–35；增补二十六 CAM-EDGE-EV | [e0340.md](evidence/e0340.md) |
-| E-0341 | 对局开始倒计时 UI 面 | 部分证据 | 部分（详见档）；COUNTDOWN-W 消费注记；MENU-W12–W29 消费注记二–十九 | 2026-12-12 | EV2–EV7＝事实⑥-㊸；EV8–EV11＝事实E8①-⑧/E9①-⑦/E10①-⑦/E11①-⑥（12-13）；EV12–EV16＝事实E12–E16；EV17–EV18＝事实E17①-⑩/E18①-⑧（12-13）；EV19–EV21＝事实E19①-⑦/E20①-⑤/E21①-⑥ | [e0341.md](evidence/e0341.md) |
+| E-0341 | 对局开始倒计时 UI 面 | 部分证据 | 部分（详见档）；COUNTDOWN-W 消费注记；MENU-W12–W29 消费注记二–十九 | 2026-12-12 | EV8–EV11＝事实E8①-⑧/E9①-⑦/E10①-⑦/E11①-⑥（12-13）；EV12–EV16＝事实E12–E16；EV17–EV18＝事实E17①-⑩/E18①-⑧（12-13）；EV19–EV21＝事实E19①-⑦/E20①-⑤/E21①-⑥；EV53 cs_init 裁定（R517） | [e0341.md](evidence/e0341.md) |
 
 
 ## 工作尾·认领注记
