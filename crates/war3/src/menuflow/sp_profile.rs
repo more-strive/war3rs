@@ -468,6 +468,149 @@ pub(super) fn editbox_rect_px_xy(
     super::lan::find_rect_by_name(arena, &rects, PROFILE_EDITBOX_FRAME)
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// E-0273 事实⑤ 余面（2026-12-19 MENU-CSCREENS-W 增补）：档案行回车复选翻转
+// ＋Options 档案选择应用族＋三装备链——纯核级承载（`ProfileBoardState` 结构
+// 不动：行级复选位与装备链的屏对象域在产品结构外，运行时接线沿留）。
+// ═══════════════════════════════════════════════════════════════════════
+
+/// 回车键档案行复选翻转体（`FUN_6f2975d0`；E-0273 事实⑤）。
+pub const PROFILE_ROW_ENTER_TOGGLE: u32 = 0x6f29_75d0;
+/// 复选翻转事件门值（`event+0x10==0x201`；事实⑤）。
+pub const PROFILE_ROW_TOGGLE_GATE: u32 = 0x201;
+/// 行对象复选位字段（`档+0x48`；事实⑤）。
+pub const PROFILE_ROW_CHECK_FIELD: u32 = 0x48;
+/// 复选位写站体（`FUN_6f28cd40(新值)`；事实⑤）。
+pub const PROFILE_ROW_CHECK_NOTIFY: u32 = 0x6f28_cd40;
+/// 翻转尾写站字段（`this+0x210=1`；事实⑤——与 [`crate::glue::credits_launch`]
+/// 装载目标 `+0x210` 同偏移异域：彼＝装载请求第 8 参，此＝档案屏对象写站，
+/// 两域独立承载）。
+pub const PROFILE_ROW_TOGGLE_MARK_FIELD: u32 = 0x210;
+/// `ProfileNameText` 清/写体（`FUN_6f2e8d20`；事实⑤ ViewReplay 链——行生成域
+/// [`ProfileBoardState::rebuild_rows`] 同体引用）。
+pub const PROFILE_TEXT_APPLY: u32 = 0x6f2e_8d20;
+/// 战役进度族两件（`FUN_6f20fc20`/`FUN_6f20d830`；事实⑤映射表——LoadSaved
+/// 链与刷新批站实参同源域，[`crate::glue::assetreg`] 同址表在档）。
+pub const CAMPAIGN_PROGRESS_A: u32 = 0x6f20_fc20;
+pub const CAMPAIGN_PROGRESS_B: u32 = 0x6f20_d830;
+/// Skirmish 装备链体（`FUN_6f2dd2c0`；事实⑤＝屏 4 case 0x0b handler，
+/// [`crate::glue::cases::single_player`] 案表在档）。
+pub const SKIRMISH_ARM_BODY: u32 = 0x6f2d_d2c0;
+/// ViewReplay 装备链体（`FUN_6f2dc060`；事实⑤＝case 0x0c handler）。
+pub const VIEWREPLAY_ARM_BODY: u32 = 0x6f2d_c060;
+/// LoadSaved 装载链体（`FUN_6f2cdf10`；事实⑤＝case 0x0e handler；
+/// [`crate::glue::assetreg::QUEUE_CONSUMERS`] 同址）。
+pub const LOADSAVED_ARM_BODY: u32 = 0x6f2c_df10;
+/// LoadSaved 装载链事件门（`event+0x10==1`；事实⑤）。
+pub const LOADSAVED_GATE_EVENT: u32 = 1;
+/// LoadSaved 战役进度零通知实参（`FUN_6f2ec6b0(0,1)`；事实⑤）。
+pub const LOADSAVED_ZERO_PROGRESS_NOTIFY: (u32, u32) = (0, 1);
+
+/// 档案行回车复选翻转结果（事实⑤逐站）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProfileRowToggleOutcome {
+    /// 复选位翻转＋写站（`FUN_6f28cd40(新值)`＋`this+0x210=1`）。
+    Toggled { new_value: bool },
+}
+
+/// 档案行回车复选翻转纯核（`FUN_6f2975d0`；事实⑤逐站）。
+///
+/// 入参＝事件码、有无选中（[`crate::glue::cases::FN_PROFILE_SELECTED_ROW`]
+/// 读数代理）、当前复选位（`档+0x48`）；返 `None`＝门未过或无选中
+/// （无选中支落空——与 Delete 体空选中全落空同族读法）。
+pub fn profile_row_enter_toggle(
+    event: u32,
+    has_selection: bool,
+    checked_48: bool,
+) -> Option<ProfileRowToggleOutcome> {
+    if event != PROFILE_ROW_TOGGLE_GATE || !has_selection {
+        return None;
+    }
+    Some(ProfileRowToggleOutcome::Toggled {
+        new_value: !checked_48,
+    })
+}
+
+/// Options case0x17/0x18 档案选择应用族步骤序（事实⑤：`+0x1ec` 选中存档＋
+/// `FUN_6f29bdd0`＋边界内 `FUN_6f0e3290`；体语义未转录——步骤形状承载，
+/// 不派生判定序；`FUN_6f29bdd0`＝[`crate::glue::evtrt::opttabs`]
+/// `PROFILE_APPLY_VA` 同体、`FUN_6f0e3290`＝[`crate::glue::evtrt::targets`]
+/// `CANCEL_REFRESH` 同体 Options 域读面）。
+pub const OPTIONS_PROFILE_APPLY_STEPS: [&str; 3] = [
+    "selected(+0x1ec)",
+    "apply(FUN_6f29bdd0)",
+    "bounds(FUN_6f0e3290)",
+];
+/// Options 选中存档字段（`+0x1ec`；事实⑤）。
+pub const OPTIONS_PROFILE_SELECTED_FIELD: u32 = 0x1ec;
+
+/// Skirmish 装备链分派结果（事实⑤：当前档 `FUN_6f222d80` 存在性→
+/// `+0x284` 对象 `vt+0x10c(0/1)` 显隐——读法＝存在→0／不存在→1，
+/// [`crate::glue::cases::PROFILE_ADD_BUTTON_ENABLE_WRITE`] 注释类比参照
+/// 同源；`0` 的显隐语义未取证按实参原样承载）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SkirmishArmOutcome {
+    /// 当前档存在→`vt+0x10c(0)`。
+    ExistsWrite0,
+    /// 当前档不存在→`vt+0x10c(1)`。
+    MissingWrite1,
+}
+
+/// Skirmish 装备链纯核（事实⑤；`FUN_6f222d80`＝
+/// [`crate::glue::profile_store::FN_ROW_INDEX`] 同体）。
+pub fn skirmish_arm(current_profile_exists: bool) -> SkirmishArmOutcome {
+    if current_profile_exists {
+        SkirmishArmOutcome::ExistsWrite0
+    } else {
+        SkirmishArmOutcome::MissingWrite1
+    }
+}
+
+/// ViewReplay 装备链步骤序（事实⑤：选中档 `+8` 取名→`FUN_6f214220(名,0)`＋
+/// `FUN_6f229930(名,0)`〔勘误②＝按名选当前档〕＋`FUN_6f2e8d20`＋`FUN_6f2f0f60`）。
+pub const VIEWREPLAY_ARM_STEPS: [&str; 4] = [
+    "fetch(FUN_6f214220(name,0))",
+    "select(FUN_6f229930(name,0))",
+    "text_apply(FUN_6f2e8d20)",
+    "refresh_batch(FUN_6f2f0f60)",
+];
+
+/// ViewReplay 装备链纯核（事实⑤；无选中→空序＝链不入）。
+pub fn viewreplay_arm_steps(has_selection: bool) -> &'static [&'static str] {
+    if has_selection {
+        &VIEWREPLAY_ARM_STEPS
+    } else {
+        &[]
+    }
+}
+
+/// LoadSaved 装载链分派结果（事实⑤逐站）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoadSavedArmOutcome {
+    /// `event+0x10 != 1`＝门未过（事实⑤门逐字；门零支落空）。
+    GateBlocked,
+    /// 门过：档案链＋装备链复用＋战役进度判定后按进度值分派。
+    Armed {
+        /// 战役进度值（`FUN_6f20d830()` 读数透传）。
+        campaign_progress: u32,
+        /// 进度 `==0`→`FUN_6f2ec6b0(0,1)` 通知发生。
+        zero_progress_notify: bool,
+    },
+}
+
+/// LoadSaved 装载链纯核（事实⑤：门→`FUN_6f214220`＋`FUN_6f20fc20`＋
+/// `FUN_6f2de470`＋`FUN_6f2f0f60`＋[`SKIRMISH_ARM_BODY`] 复用＋
+/// `FUN_6f20d830()` 进度判定→`==0`→通知）。
+pub fn loadsaved_arm(event: u32, campaign_progress: u32) -> LoadSavedArmOutcome {
+    if event != LOADSAVED_GATE_EVENT {
+        return LoadSavedArmOutcome::GateBlocked;
+    }
+    LoadSavedArmOutcome::Armed {
+        campaign_progress,
+        zero_progress_notify: campaign_progress == 0,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -799,5 +942,107 @@ mod tests {
         assert!(!b.handle_press_at(rect, 5.0, 5.0));
         assert!(b.edit.focused, "点框外零焦点写＝焦点保持");
         assert!(b.edit.caret_visible);
+    }
+
+    // ── E-0273 事实⑤ 余面（MENU-CSCREENS-W 2026-12-19）：档案行回车复选＋
+    //    Options 应用族＋三装备链 ──
+
+    /// 档案行回车复选翻转（事实⑤）：门 0x201＋有选中→翻转；门未过/无选中
+    /// →None；翻转尾写站字段 0x210 常量对。
+    #[test]
+    fn row_enter_toggle_branches() {
+        assert_eq!(
+            profile_row_enter_toggle(PROFILE_ROW_TOGGLE_GATE, true, false),
+            Some(ProfileRowToggleOutcome::Toggled { new_value: true })
+        );
+        assert_eq!(
+            profile_row_enter_toggle(PROFILE_ROW_TOGGLE_GATE, true, true),
+            Some(ProfileRowToggleOutcome::Toggled { new_value: false })
+        );
+        assert_eq!(
+            profile_row_enter_toggle(PROFILE_ROW_TOGGLE_GATE, false, false),
+            None
+        );
+        assert_eq!(profile_row_enter_toggle(0x200, true, false), None);
+        assert_eq!(PROFILE_ROW_TOGGLE_GATE, 0x201);
+        assert_eq!(PROFILE_ROW_CHECK_FIELD, 0x48);
+        assert_eq!(PROFILE_ROW_ENTER_TOGGLE, 0x6f29_75d0);
+        assert_eq!(PROFILE_ROW_CHECK_NOTIFY, 0x6f28_cd40);
+        assert_eq!(PROFILE_ROW_TOGGLE_MARK_FIELD, 0x210);
+    }
+
+    /// Options 档案选择应用族步骤序＋字段（事实⑤）＋同体 join 常量对合。
+    #[test]
+    fn options_profile_apply_steps() {
+        assert_eq!(OPTIONS_PROFILE_SELECTED_FIELD, 0x1ec);
+        assert_eq!(
+            OPTIONS_PROFILE_APPLY_STEPS,
+            [
+                "selected(+0x1ec)",
+                "apply(FUN_6f29bdd0)",
+                "bounds(FUN_6f0e3290)"
+            ]
+        );
+        // 同体 join：opttabs::targets::PROFILE_APPLY_VA 与 evtrt::targets::CANCEL_REFRESH。
+        assert_eq!(
+            crate::glue::evtrt::opttabs::targets::PROFILE_APPLY_VA,
+            0x6f29_bdd0
+        );
+        assert_eq!(crate::glue::evtrt::targets::CANCEL_REFRESH, 0x6f0e_3290);
+    }
+
+    /// Skirmish 装备链（事实⑤＝存在→0/不存在→1 类比参照读法）。
+    #[test]
+    fn skirmish_arm_polarity() {
+        assert_eq!(skirmish_arm(true), SkirmishArmOutcome::ExistsWrite0);
+        assert_eq!(skirmish_arm(false), SkirmishArmOutcome::MissingWrite1);
+        assert_eq!(SKIRMISH_ARM_BODY, 0x6f2d_d2c0);
+        // 同体 join：profile_store::FN_ROW_INDEX＝FUN_6f222d80。
+        assert_eq!(crate::glue::profile_store::FN_ROW_INDEX, 0x6f22_2d80);
+    }
+
+    /// ViewReplay 装备链步骤序（事实⑤＋勘误②读法）＋无选中空序。
+    #[test]
+    fn viewreplay_arm_steps_table() {
+        assert_eq!(
+            viewreplay_arm_steps(true),
+            &[
+                "fetch(FUN_6f214220(name,0))",
+                "select(FUN_6f229930(name,0))",
+                "text_apply(FUN_6f2e8d20)",
+                "refresh_batch(FUN_6f2f0f60)",
+            ]
+        );
+        assert!(viewreplay_arm_steps(false).is_empty());
+        assert_eq!(VIEWREPLAY_ARM_BODY, 0x6f2d_c060);
+        assert_eq!(PROFILE_TEXT_APPLY, 0x6f2e_8d20);
+    }
+
+    /// LoadSaved 装载链（事实⑤）：门 1＋进度零通知 (0,1)。
+    #[test]
+    fn loadsaved_arm_gate_and_notify() {
+        assert_eq!(loadsaved_arm(0, 5), LoadSavedArmOutcome::GateBlocked);
+        assert_eq!(loadsaved_arm(2, 5), LoadSavedArmOutcome::GateBlocked);
+        assert_eq!(
+            loadsaved_arm(LOADSAVED_GATE_EVENT, 0),
+            LoadSavedArmOutcome::Armed {
+                campaign_progress: 0,
+                zero_progress_notify: true
+            }
+        );
+        assert_eq!(
+            loadsaved_arm(LOADSAVED_GATE_EVENT, 3),
+            LoadSavedArmOutcome::Armed {
+                campaign_progress: 3,
+                zero_progress_notify: false
+            }
+        );
+        assert_eq!(LOADSAVED_ARM_BODY, 0x6f2c_df10);
+        assert_eq!(LOADSAVED_GATE_EVENT, 1);
+        assert_eq!(LOADSAVED_ZERO_PROGRESS_NOTIFY, (0, 1));
+        assert_eq!(CAMPAIGN_PROGRESS_A, 0x6f20_fc20);
+        assert_eq!(CAMPAIGN_PROGRESS_B, 0x6f20_d830);
+        // 同体 join：assetreg::QUEUE_CONSUMERS 含 0x6f2c_df10。
+        assert!(crate::assetreg::QUEUE_CONSUMERS.contains(&0x6f2c_df10));
     }
 }

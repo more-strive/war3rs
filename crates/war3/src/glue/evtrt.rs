@@ -67,6 +67,8 @@ pub mod targets;
 
 pub mod realmselect;
 
+pub mod realm_mode;
+
 // ─────────────────────────
 // 屏运行时（控件集 + 观察者表）
 // ─────────────────────────

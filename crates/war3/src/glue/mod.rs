@@ -62,8 +62,12 @@
 //! [`pageflow::DialogUiRecord`]）。
 
 pub mod bnet;
+// E-0273 事实④消费刀（2026-12-19 MENU-CSCREENS-W）：BN init/case0x1b 状态机行为序（与 bnet.rs 静态表分域）。
+pub mod bnet_state;
 pub mod bngate;
+// E-0273 事实①消费刀（2026-12-19 MENU-CSCREENS-W）：Credits 装载行为序形状（装载执行面归 E-0338 裁定不接线）。
 pub mod builders;
+pub mod credits_launch;
 // E-0316 增补 S9ROWS-EV 消费刀（2026-12-07 S9ROWS-W）：地图显示名提取半边（FUN_6f76dfc0 体）＋路径缓存。
 pub mod displayname;
 // E-0322 消费刀（2026-12-02 M21）：Campaign 屏 7 战役表/64 位解锁位/难度回写与 3D 背景路径解析。
