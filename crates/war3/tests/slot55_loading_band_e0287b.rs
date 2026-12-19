@@ -38,13 +38,15 @@ use war3::fdf::slot55::loading_row_content::{
 };
 use war3::fdf::slot55::ready_route::{convert_ready_identifier, PumpRecordHashRow};
 use war3::glue::loadingpump::{
-    arm_wait, LoadingEvent, LoadingScreenRt, BAND_CTOR_CALL, BAND_GATE_READ, CASE1_BUDGET_ARM,
-    CASE2_COMPLETION, CKEV_DELAY_OFF, CKEV_EVENT_BASE, CKEV_TAG_OFF, DISPATCH_JT_ARM23,
-    EVENT_KEY_GAME_START, EVENT_KEY_PLAYER_READY, GAME_START_EVENT_CTOR,
-    GAME_TYPE_FLAGS_SAVED_GAME, GATE_WRITER_CTOR, GATE_WRITER_SLOT55_CLEAR,
-    GATE_WRITER_SLOT55_COND, MEDIA_PREHOOK, OBSERVER_REG_CALL, PLAYER_READY_EVENT_CTOR,
-    PLAYER_READY_EVENT_VT, READY_OBSERVER_REG, READY_OBSERVER_UNREG, SLOT11_GATE, SLOT3_DISPATCH,
-    TIMER_ARM, TIMER_CTOR, TIMER_DISARM, TIMER_DTOR, TIMER_EXPIRY_THUNK, TIMER_REARM,
+    arm_wait, LoadingEvent, LoadingScreenRt, ARM_STATION_WINDOW, ARM_WAIT_SCREEN, BAND_CTOR_CALL,
+    BAND_GATE_READ, CASE1_ARM_SITE_POSITIVE_DELAY, CASE1_ARM_SITE_ZERO_DELAY, CASE1_BUDGET_ARM,
+    CASE1_REMAINING_GATE_ADDR, CASE2_COMPLETION, CKEV_DELAY_OFF, CKEV_EVENT_BASE, CKEV_TAG_OFF,
+    CLOADING_MAIN_VT, CLOADING_SLOT3_VT_CELL, DISPATCH_JT_ARM23, EVENT_KEY_GAME_START,
+    EVENT_KEY_PLAYER_READY, GAME_START_EVENT_CTOR, GAME_TYPE_FLAGS_SAVED_GAME, GATE_WRITER_CTOR,
+    GATE_WRITER_SLOT55_CLEAR, GATE_WRITER_SLOT55_COND, MEDIA_PREHOOK, OBSERVER_REG_CALL,
+    PLAYER_READY_EVENT_CTOR, PLAYER_READY_EVENT_VT, READY_OBSERVER_REG, READY_OBSERVER_UNREG,
+    SLOT11_GATE, SLOT3_DISPATCH, TIMER_ARM, TIMER_CTOR, TIMER_DISARM, TIMER_DTOR,
+    TIMER_EXPIRY_THUNK, TIMER_REARM,
 };
 
 const SUMMARY_SHA256: &str = "6fd8fb0643557ccb0d64b54d3588e7eb580e6cc0d8a49ae7e39f8f639168e341";
@@ -270,9 +272,33 @@ fn s1_timer_family_constants() {
     assert_eq!(CKEV_EVENT_BASE, 0x6fb6_a964, "CKeyEvent 事件对象基");
     assert_eq!(CKEV_TAG_OFF, 0x8, "CKeyEvent+8=tag");
     assert_eq!(CKEV_DELAY_OFF, 0x10, "CKeyEvent+0x10=delay");
+    // case1 双 arm 站＋arm 站窗＋屏绑定钉值（R520 增补·SEQ-EV）。
+    assert_eq!(
+        CASE1_ARM_SITE_POSITIVE_DELAY, 0x6f2d_5954,
+        "正延迟支（remaining>0.0f 门后·延迟=remaining）"
+    );
+    assert_eq!(
+        CASE1_ARM_SITE_ZERO_DELAY, 0x6f2d_5996,
+        "零延迟支（FUN_6f30e910()==0·三步链执行不建柄）"
+    );
+    assert_eq!(CASE1_REMAINING_GATE_ADDR, 0x6f95_0d84, "门常量址=0.0f");
+    assert_eq!(
+        ARM_STATION_WINDOW,
+        (0x6f2e_da0c, 0x6f2e_da1d),
+        "arm 站窗（实参 delay/tag=2/obj/param=0 栈构）"
+    );
+    assert_eq!(CLOADING_MAIN_VT, 0x6f98_36d0, "CLoading 主 vt");
+    assert_eq!(CLOADING_SLOT3_VT_CELL, 0x6f98_36dc, "vt+0xc 槽3 存放位");
+    assert_eq!(
+        war3::glue::events::SCREEN_EVENTS[1].slot3_va,
+        0x6f2d_1f00,
+        "槽3 值＝SCREEN_EVENTS[1].slot3_va（obj 槽即屏跨源对合）"
+    );
+    assert_eq!(ARM_WAIT_SCREEN, 1, "屏绑定＝屏 1");
     // case1 起 tag2 定时（arm_wait 纯核 tag 钉）。
     let out = arm_wait(true, 0, 6.0, 4.0).expect("双门过");
     let t = out.timer.expect("remaining>0 起表");
+    assert_eq!(t.screen, ARM_WAIT_SCREEN, "屏绑定随表（R520·SEQ-EV）");
     assert_eq!(t.tag, 2, "case1 起 tag2 定时（EV2 事实⑮）");
     assert_eq!(t.armed_duration, 6.0);
     assert_eq!(t.deadline, 10.0, "deadline=now+remaining（f64 合成）");
@@ -998,7 +1024,9 @@ fn c3_c4_gates() {
 }
 
 /// 触发源三臂（C-5）：case2 到期=重布防→CKeyEvent{tag,delay}→完成体；
-/// case1 等 waiting 支见 lib 测试（budget_tick_branches）。
+/// case1 等 waiting 支见 lib 测试（budget_tick_branches）。到期形按 R520·SEQ-EV
+/// 勘正承载：机读 param=+0xc=0（this 是 obj 槽 +0x8）⇒ thunk `cmp [edx+0xc],0`
+/// ==0→FUN_6f7c0420 拆支＝单发（零重布防）→事件投递→完成体。
 #[test]
 fn c5_case2_expiry_chain() {
     let mut rt = LoadingScreenRt::new(10.0);
@@ -1007,17 +1035,26 @@ fn c5_case2_expiry_chain() {
     rt.pump_case1(4.0, true, 0);
     let t = rt.budget_timer.expect("case1 等待支起 tag2 定时");
     assert_eq!(t.tag, 2);
-    assert!(t.param_nonzero, "case1 以 this 为 param ⇒ 恒非零形");
+    assert!(
+        !t.param_nonzero,
+        "机读 param=+0xc=0（R520·SEQ-EV 勘正：单发形）"
+    );
     rt.budget_timer_expired();
     let idx = rt
         .log
         .iter()
-        .position(|e| matches!(e, LoadingEvent::TimerRearmed { .. }))
-        .expect("重布防记录（param≠0）");
+        .position(|e| matches!(e, LoadingEvent::TimerDisarmed))
+        .expect("thunk 拆支记录（param=0 单发）");
     assert!(matches!(
         rt.log[idx + 1],
         LoadingEvent::KeyEventDelivered { tag: 2, .. }
     ));
+    assert!(
+        !rt.log
+            .iter()
+            .any(|e| matches!(e, LoadingEvent::TimerRearmed { .. })),
+        "param=0⇒零重布防（勘正：M-MISC-W1 旧读法反转）"
+    );
     assert!(rt.completed);
     assert_eq!(rt.budget_timer, None, "完成体拆布防");
 }

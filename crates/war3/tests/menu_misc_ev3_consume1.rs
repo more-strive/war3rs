@@ -385,6 +385,7 @@ fn l3_arm_wait_pure_core() {
     assert_eq!(
         out.timer,
         Some(ArmTimer {
+            screen: 1,
             tag: 2,
             armed_duration: 5.0,
             deadline: 105.0

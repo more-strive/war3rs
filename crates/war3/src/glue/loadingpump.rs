@@ -22,10 +22,13 @@
 //!     state←1＋捕获 setter＋槽7＋`FUN_6f7c0480(this+0x16c, remaining, 2,
 //!     this, 0)` 起 tag2 定时）；≤0 或会话结束→**`FUN_6f2e72b0(2)` 满标度
 //!     投递+`FUN_6f2cdba0`**；
-//!   - case2→预算定时器到期（tag 2）：到期 thunk `FUN_6f7c0560` 写
-//!     CKeyEvent{+8=tag,+0x10=delay}→param≠0 重布防（`FUN_6f7c0500`）→obj
-//!     槽3（vt+0xc）收事件→`FUN_6f2cdba0` 完成体（`FUN_6f7c0420` 拆布防+
-//!     条件满标度+`FUN_6f30ecf0([+0x1f4])` 注销）。
+//!   - case2→预算定时器到期（tag 2）：到期 thunk `FUN_6f7c0560` 写事件载荷
+//!     {+8=tag,+0x10=delay}（模板类＝RTTI CEventTimerEvent——「CKeyEvent」系
+//!     非正式称谓，R520·SEQ-EV 静态面补钉）→`cmp [edx+0xc],0`：param==0→
+//!     `FUN_6f7c0420` 拆支＝**单发**；param≠0→`FUN_6f7c0500` 重布防（R520·
+//!     SEQ-EV 勘正：case1 机读 param=0⇒单发形）→obj 槽3（vt+0xc）收事件→
+//!     `FUN_6f2cdba0` 完成体（`FUN_6f7c0420` 拆布防+条件满标度+
+//!     `FUN_6f30ecf0([+0x1f4])` 注销）。
 //! - **预算初值**（+0x1f0，槽55 初始化算式 E-0238⑦）：`clamp(Σ(文本长×
 //!   0.1)+3.0, ≤300)` 秒。
 //! - **带门**（EV2 事实⑫）：game_type_flags（stat+0xa0，E-0331 Q10b）
@@ -120,13 +123,45 @@ pub const TIMER_ARM: u32 = 0x6f7c_0480;
 pub const TIMER_REARM: u32 = 0x6f7c_0500;
 pub const TIMER_EXPIRY_THUNK: u32 = 0x6f7c_0560;
 /// CKeyEvent 载荷（thunk 写站 tag=0x6fb6a96c／delay=0x6fb6a974；事件对象基
-/// 0x6fb6a964）偏移：+8=tag、+0x10=delay。
+/// 0x6fb6a964）偏移：+8=tag、+0x10=delay。R520·SEQ-EV 静态面补钉＝模板类
+/// RTTI `.?AVCEventTimerEvent@@`（0x6fa5d8e0·静态模板 tag=−1——「CKeyEvent」
+/// 系非正式称谓机读钉；本臂布防时 tag 2 经 arm 站写入）。
 pub const CKEV_EVENT_BASE: u32 = 0x6fb6_a964;
 pub const CKEV_TAG_OFF: u32 = 0x8;
 pub const CKEV_DELAY_OFF: u32 = 0x10;
 /// case1 媒体预滚站（`FUN_6f0a3300([+0x18c])`→`FUN_6f18ed50(1.0)`+
 /// `FUN_6f184f00(0,0)`；EV2 事实⑮）。
 pub const MEDIA_PREHOOK: u32 = 0x6f0a_3300;
+
+/// case1 双 arm 站（R520 增补·SEQ-EV 补钉；[`CASE1_BUDGET_ARM`]＝FUN_6f2d58b0
+/// 〔0x6f2d58b0,0x6f2d59bf) 271B/81 内 FUN_6f2ed9d0 恰 2 站）：
+/// 0x6f2d5954＝**正延迟支**（remaining>[`CASE1_REMAINING_GATE_ADDR`]=0.0f 门
+/// 〔0x6f2d5943 comiss/jbe〕后·延迟=xmm0=remaining）；0x6f2d5996＝**零延迟支**
+/// （FUN_6f30e910()==0 支·[esp]=eax=0——零延迟 arm 入 FUN_6f2ed9d0 后 comiss
+/// 门 0x6f2eda0a jae＝三步激活链执行、定时器不建）。两站后各自
+/// `mov eax,1; ret 4`。零延迟承载形＝[`arm_wait`] 以 remaining≤0 调用（steps
+/// 照跑、timer=None）。
+pub const CASE1_ARM_SITE_POSITIVE_DELAY: u32 = 0x6f2d_5954;
+pub const CASE1_ARM_SITE_ZERO_DELAY: u32 = 0x6f2d_5996;
+/// 正延迟支门常量地址（[0x6f950d84]=0.0f；remaining>0 才走延迟 arm——
+/// comiss/jbe 0x6f2d5943；R520·SEQ-EV）。
+pub const CASE1_REMAINING_GATE_ADDR: u32 = 0x6f95_0d84;
+/// arm 站窗（FUN_6f2ed9d0 体内 0x6f2eda0c..0x6f2eda1d；R520·SEQ-EV）：栈构
+/// {push 0/push esi/push 2/push ecx→lea ecx,[esi+0x16c]→movss [esp],xmm1→
+/// call FUN_6f7c0480}＝实参 {delay=remaining, tag=2, obj=this=CLoading,
+/// param=0}（e0287 事实⑮ 写域五字段 {+8 obj,+0xc param,+0x10 delay,+0x14 柄,
+/// +0x18 tag} 逐位 join）。
+pub const ARM_STATION_WINDOW: (u32, u32) = (0x6f2e_da0c, 0x6f2e_da1d);
+/// arm_wait 屏绑定钉值（R520·SEQ-EV）：CLoading 主 vt 0x6f9836d0（RTTI
+/// '.?AVCLoading@@' 机读直证）；到期 thunk 0x6f7c0560 直投 obj vt+0xc 槽3＝
+/// [`CLOADING_SLOT3_VT_CELL`]＝0x6f2d1f00——与 [`crate::glue::events::
+/// SCREEN_EVENTS`][1].slot3_va 同值（跨源对合）＝**obj 槽即屏、屏 1 承载
+/// 合法化**（evtrt::CaseTimer.screen=1 同名位）。
+pub const CLOADING_MAIN_VT: u32 = 0x6f98_36d0;
+pub const CLOADING_SLOT3_VT_CELL: u32 = 0x6f98_36dc;
+/// `arm_wait` 定时器屏绑定＝屏 1（CLoading＝SCREEN_EVENTS[1]；[`ArmTimer::
+/// screen`] 与 evtrt CaseTimer.screen 同名位）。
+pub const ARM_WAIT_SCREEN: u8 = 1;
 
 /// 装载屏运行时（CLoading 槽3/槽55 域——帧泵驱动的状态面）。
 #[derive(Debug, Clone, PartialEq)]
@@ -177,8 +212,11 @@ pub struct BudgetTimer {
     /// 到期墙钟时刻（秒：`now + remaining`，f64 域合成——与 evtrt CaseTimer
     /// deadline 同式）。
     pub deadline: f64,
-    /// `+0xc` param 非零（到期 thunk param≠0→重布防 `FUN_6f7c0500`；case1 以
-    /// `this` 为 param ⇒ 恒非零形）。
+    /// `+0xc` param 非零（到期 thunk `cmp [edx+0xc],0`：==0→`FUN_6f7c0420`
+    /// 拆支＝**单发定时器**；param≠0 才走 `FUN_6f7c0500` 重布防）。case1 机读
+    /// param=+0xc=**0**（arm 站栈构第 4 参 push 0；`this` 是 obj 槽 +0x8 第 3
+    /// 参——R520·SEQ-EV 勘正：M-MISC-W1「case1 以 `this` 为 param⇒恒非零形」
+    /// 读法反转·历史节原文不回改）⇒ 本臂承载恒 `false`（到期＝单发，不重布防）。
     pub param_nonzero: bool,
 }
 
@@ -203,8 +241,10 @@ pub enum LoadingEvent {
     /// case1：remaining>0→`FUN_6f2ed9d0(remaining)` 等待。
     BudgetWait { remaining_ms: i64 },
     /// case1：arm_wait 接线取数（`FUN_6f7c0480(this+0x16c, remaining, 2, this,
-    /// 0)` 起 tag2 定时；EV2 事实⑮）。
+    /// 0)` 起 tag2 定时；EV2 事实⑮；`screen`＝屏绑定钉值〔R520·SEQ-EV：
+    /// obj=CLoading＝SCREEN_EVENTS[1]＝屏 1〕）。
     WaitTimerArmed {
+        screen: u8,
         tag: u32,
         armed_duration: f32,
         deadline_secs: f64,
@@ -255,10 +295,14 @@ pub enum ArmWaitStep {
 }
 
 /// `arm_wait` 定时器记录（FUN_6f7c0480(this+0x16c, remaining, 2, this, 0)
-/// ＝CEventTimer 起定时；E-0270 通用 CaseTimer 模型〔evtrt〕另带屏绑定域，
-/// 本臂输入面未钉屏号——局部三字段形不伪造）。
+/// ＝CEventTimer 起定时；R520·SEQ-EV 屏绑定钉值升格四字段：`screen`＝obj 槽
+/// 即屏——obj=CLoading（主 vt 0x6f9836d0·RTTI '.?AVCLoading@@'）＝SCREEN_EVENTS
+/// [1]＝屏 1，到期 thunk 0x6f7c0560 直投 obj vt+0xc 槽3 无表查；与 evtrt
+/// CaseTimer{screen,tag,armed_duration,deadline} 字段序同名位单源对齐）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ArmTimer {
+    /// 屏绑定（+8 obj 的模型位＝屏 1；[`ARM_WAIT_SCREEN`]）。
+    pub screen: u8,
     /// tag＝2（到期回投 case 号位）。
     pub tag: u32,
     /// 写入 +0x10 的真实延迟秒数（＝remaining）。
@@ -280,8 +324,16 @@ pub struct ArmWaitOutcome {
 /// remaining 消费臂纯核（FUN_6f2ed9d0(remaining)，E-0271 增补·MENU-EV3
 /// §L3；静态钉级）：双门 `[this+0x1e4]`（装载中）≠0 ∧ `[this+0x168]`≠4
 /// 不过→无动作（None）；过→依序产出「state←1」「捕获 setter」「槽7(1)」
-/// 三步，remaining>0 再起 CEventTimer{tag 2, armed_duration=remaining,
-/// deadline=now+remaining}。
+/// 三步，remaining>0 再起 CEventTimer{screen=1, tag 2, armed_duration=
+/// remaining, deadline=now+remaining}。
+///
+/// **case1 双 arm 站注记**（R520·SEQ-EV；[`CASE1_ARM_SITE_POSITIVE_DELAY`]/
+/// [`CASE1_ARM_SITE_ZERO_DELAY`]）：FUN_6f2d58b0 内 FUN_6f2ed9d0 恰 2 站——
+/// 正延迟支（remaining>0.0f 门后·延迟=remaining）与零延迟支（FUN_6f30e910()
+/// ==0 时 [esp]=eax=0＝零延迟 arm：三步激活链照跑、定时器不建〔comiss 门
+/// 0x6f2eda0a jae〕）。本纯核以 remaining≤0 调用即承载零延迟形（steps 照跑、
+/// timer=None）。arm 站窗 [`ARM_STATION_WINDOW`] 栈构＝实参 {delay=remaining,
+/// tag=2, obj=this=CLoading, param=0}——屏绑定 [`ARM_WAIT_SCREEN`]=1。
 ///
 /// **接线注记**（EV2 消费窗更新）：本纯核现接进 [`LoadingScreenRt::pump_case1`]
 /// 事件日志——BudgetWait 之后追加 [`LoadingEvent::WaitTimerArmed`] 取数记录并
@@ -299,6 +351,7 @@ pub fn arm_wait(
     }
     let timer = if remaining > 0.0 {
         Some(ArmTimer {
+            screen: ARM_WAIT_SCREEN,
             tag: 2,
             armed_duration: remaining,
             deadline: f64::from(now_secs) + f64::from(remaining),
@@ -533,9 +586,12 @@ impl LoadingScreenRt {
                         tag: t.tag,
                         armed_duration: t.armed_duration,
                         deadline: t.deadline,
-                        param_nonzero: true,
+                        // R520·SEQ-EV 勘正：机读 param=+0xc=0（this 是 obj 槽
+                        // +0x8）——到期＝单发（FUN_6f7c0420 拆支），不重布防。
+                        param_nonzero: false,
                     });
                     self.log.push(LoadingEvent::WaitTimerArmed {
+                        screen: t.screen,
                         tag: t.tag,
                         armed_duration: t.armed_duration,
                         deadline_secs: t.deadline,
@@ -551,8 +607,10 @@ impl LoadingScreenRt {
     }
 
     /// 预算定时器到期（EV2 事实⑮ case2 触发源）：到期 thunk `FUN_6f7c0560`
-    /// param≠0→重布防 `FUN_6f7c0500`→obj 槽3（vt+0xc）收 CKeyEvent{+8=tag,
-    /// +0x10=delay}→case2（完成体）。
+    /// `cmp [edx+0xc],0`：param==0→`FUN_6f7c0420` 拆支＝单发（R520·SEQ-EV
+    /// 勘正——case1 机读 param=0，本臂恒此支）；param≠0→重布防
+    /// `FUN_6f7c0500`。随后 obj 槽3（vt+0xc）收事件{+8=tag,+0x10=delay}→
+    /// case2（完成体；其内亦先 `FUN_6f7c0420`＝双拆幂等）。
     pub fn budget_timer_expired(&mut self) {
         let (tag, delay) = match self.budget_timer {
             Some(t) => (t.tag, t.armed_duration),
@@ -560,6 +618,9 @@ impl LoadingScreenRt {
         };
         if self.budget_timer.as_ref().is_some_and(|t| t.param_nonzero) {
             self.log.push(LoadingEvent::TimerRearmed { tag, delay });
+        } else {
+            // param==0：thunk 拆支（FUN_6f7c0420）＝单发定时器。
+            self.log.push(LoadingEvent::TimerDisarmed);
         }
         self.log
             .push(LoadingEvent::KeyEventDelivered { tag, delay });
@@ -715,12 +776,13 @@ mod tests {
             matches!(
                 tail[0],
                 LoadingEvent::WaitTimerArmed {
+                    screen: 1,
                     tag: 2,
                     armed_duration: 6.0,
                     ..
                 }
             ),
-            "EV2 事实⑮：tag2 定时取数记录"
+            "EV2 事实⑮：tag2 定时取数记录（R520·SEQ-EV 屏绑定 screen=1）"
         );
         assert_eq!(
             rt.budget_timer,
@@ -728,7 +790,8 @@ mod tests {
                 tag: 2,
                 armed_duration: 6.0,
                 deadline: 10.0,
-                param_nonzero: true
+                // R520·SEQ-EV 勘正：机读 param=+0xc=0（单发）。
+                param_nonzero: false
             })
         );
         assert!(!rt.completed);
@@ -775,7 +838,9 @@ mod tests {
             .any(|e| matches!(e, LoadingEvent::MediaPreRoll)));
     }
 
-    /// case2 到期触发源（EV2 事实⑮：重布防→CKeyEvent{tag,delay}→完成体）。
+    /// case2 到期触发源（EV2 事实⑮＋R520·SEQ-EV 勘正：case1 机读 param=0→
+    /// thunk `cmp [edx+0xc],0`==0→FUN_6f7c0420 拆支＝单发——零重布防；随后
+    /// 事件投递→完成体（其内亦先拆＝双拆幂等）→条件满标度→完成）。
     #[test]
     fn budget_timer_expiry_case2() {
         let mut rt = LoadingScreenRt::new(10.0);
@@ -783,20 +848,39 @@ mod tests {
         rt.loading_active = true;
         rt.pump_case1(4.0, true, 0);
         assert!(rt.budget_timer.is_some());
-        // 到期：param≠0→重布防→CKeyEvent→完成体（拆布防+条件满标度+通知）。
+        // 到期：param=0→拆支（单发·无 TimerRearmed）→事件投递→完成体
+        // （拆布防+条件满标度+通知）。
         rt.budget_timer_expired();
-        let idx_rearm = rt
+        let idx_disarm = rt
             .log
             .iter()
-            .position(|e| matches!(e, LoadingEvent::TimerRearmed { tag: 2, delay: 6.0 }))
-            .expect("重布防记录");
-        assert!(matches!(
-            rt.log[idx_rearm + 1],
-            LoadingEvent::KeyEventDelivered { tag: 2, delay: 6.0 }
-        ));
+            .position(|e| matches!(e, LoadingEvent::TimerDisarmed))
+            .expect("thunk 拆支记录（param=0 单发）");
+        assert!(
+            matches!(
+                rt.log[idx_disarm + 1],
+                LoadingEvent::KeyEventDelivered { tag: 2, delay: 6.0 }
+            ),
+            "拆支后紧接事件投递"
+        );
+        assert!(
+            !rt.log
+                .iter()
+                .any(|e| matches!(e, LoadingEvent::TimerRearmed { .. })),
+            "param=0⇒零重布防（R520·SEQ-EV 勘正）"
+        );
         assert!(matches!(rt.log.last(), Some(LoadingEvent::Completed)));
         assert!(rt.completed);
         assert_eq!(rt.budget_timer, None, "完成体拆布防");
+        // 双拆幂等形状：thunk 拆支＋完成体拆布防＝恰两条 TimerDisarmed。
+        assert_eq!(
+            rt.log
+                .iter()
+                .filter(|e| matches!(e, LoadingEvent::TimerDisarmed))
+                .count(),
+            2,
+            "thunk 拆支＋完成体拆布防（产品链一致）"
+        );
         // 装载中会话在：完成体内条件满标度复投。
         assert_eq!(
             rt.log
@@ -806,6 +890,57 @@ mod tests {
             1,
             "case2 直达路单投"
         );
+    }
+
+    /// R520·SEQ-EV 屏绑定钉值＋case1 双 arm 站常量钉（V5）＋零延迟承载形
+    /// （V2）＋跨源对合（CLOADING_SLOT3_VT_CELL 槽3 值＝SCREEN_EVENTS[1].
+    /// slot3_va 单源同值）。
+    #[test]
+    fn arm_wait_screen_binding_and_dual_arm_sites() {
+        // 常量钉值（e0271 增补·SEQ-EV 机械转录）。
+        assert_eq!(CASE1_ARM_SITE_POSITIVE_DELAY, 0x6f2d_5954, "正延迟支站");
+        assert_eq!(CASE1_ARM_SITE_ZERO_DELAY, 0x6f2d_5996, "零延迟支站");
+        assert_eq!(
+            CASE1_REMAINING_GATE_ADDR, 0x6f95_0d84,
+            "remaining>0 门常量址"
+        );
+        assert_eq!(
+            ARM_STATION_WINDOW,
+            (0x6f2e_da0c, 0x6f2e_da1d),
+            "arm 站窗（栈构 12B）"
+        );
+        assert_eq!(CLOADING_MAIN_VT, 0x6f98_36d0, "CLoading 主 vt");
+        assert_eq!(CLOADING_SLOT3_VT_CELL, 0x6f98_36dc, "vt+0xc 槽3 存放位");
+        assert_eq!(ARM_WAIT_SCREEN, 1, "屏绑定＝屏 1");
+        // 跨源对合：obj vt+0xc 槽3 值（机读 0x6f2d1f00）＝SCREEN_EVENTS[1].
+        // slot3_va 单源同值（obj 槽即屏＝屏绑定合法化锚）。
+        assert_eq!(
+            crate::glue::events::SCREEN_EVENTS[1].slot3_va,
+            0x6f2d_1f00,
+            "SCREEN_EVENTS[1] 槽3 既档"
+        );
+        assert_eq!(
+            crate::glue::events::SCREEN_EVENTS[1].class,
+            "CLoading",
+            "obj=CLoading＝SCREEN_EVENTS[1]"
+        );
+        // V1 正延迟形：screen=1 随表（evtrt CaseTimer 字段序同名位）。
+        let out = arm_wait(true, 1, 5.0, 100.0).expect("双门过");
+        assert_eq!(
+            out.timer,
+            Some(ArmTimer {
+                screen: ARM_WAIT_SCREEN,
+                tag: 2,
+                armed_duration: 5.0,
+                deadline: 105.0
+            })
+        );
+        // V2 零延迟承载形（0x6f2d5996 支）：三步激活链照跑、定时器不建。
+        let zero = arm_wait(true, 1, 0.0, 100.0).expect("零延迟 arm＝激活链照跑");
+        assert_eq!(zero.steps.len(), 3);
+        assert_eq!(zero.timer, None, "comiss 门 jae＝不建柄");
+        let neg = arm_wait(true, 1, -1.5, 100.0).expect("负延迟同形");
+        assert_eq!(neg.timer, None);
     }
 
     /// 装载请求登记/GameStart 布防与完成尾通知不入就绪流（EV2 事实⑬ 口径在
