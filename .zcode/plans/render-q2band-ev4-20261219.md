@@ -28,3 +28,29 @@
 
 ## 账目
 docs/evidence/e0291.md（取证注记十一）＋.zcode/plans/worldrender-parity-ledger.md（R239 节）＋docs/tracks/tr-render.md（前沿 R239 置顶＋可写刀新行「q2 带农场静态拆卸链还原」）＋docs/EVIDENCE.md（E-0291 行增补列尾加 token＋早段瘦身迁详情档）＋probe/summary 两新件＋本记录。工作件留 .local/render-q2band-ev4-r238/（recon1-4/gen_probe7/template7/land1/blobs239）不入仓。
+
+## 续笔：RENDER-Q2BAND-EV4 续棒（render 台账 R240·调度续棒令）
+
+### 目标
+消费 R239 节沿留移交五件中的静态两件（①八回调 own-body＋④880/930 双 init 孪生重复注册语义）；②声域停播/注销链域窗、③0x6f15 同步/生命周期域窗＝归域窗不派；⑤'.G'/'.I' 运行期他机＝承原样。
+
+### 实现范围
+1. **①八回调 own-body 全表**：0x6f7a7590/0x6f7a7610/0x6f83de80/0x6f858bf0/0x6f858cb0/0x6f86cfe0/0x6f86d020/0x6f8789b0＝61B/22 条 ret_cc3 全族单形（逐体 sha 全异·模板归一逐行恒等 22/22·唯 call 靶异）＝与 R238 既钉两形合流＝十回调全族闭合＋caller census 复钉。
+2. **②十冲刷原语谱（①callee 面闭合）**：八新 callee {0x6f7bc440/0x6f7bc4d0/0x6f841140/0x6f865110/0x6f8651f0/0x6f875c20/0x6f875c70/0x6f879c50}＝67B/27 ret_cc13 模板恒等（hex 流逐字节恒等·唯地址差·与 R239 既钉同流）＋E8 恰 1＝各自回调体首站＝一一映射全表钉。
+3. **③④死孪生定谳（勘正候选）**：880/930（及 3c0/440 同构对照）＝死孪生非双活——init 孪生 B（0x6f018d10/0x6f018470）三通道（E8/E9/全镜像 dword）全零＝不在 .rdata CRT init 表＝死体；其 atexit 的 SEH 体（0x6f94d930/0x6f94d440）传递性死＝运行期拆卸只走 880/3c0 各一次＝无双构造无双拆卸；活体 A init 表在档 {0x6f950984/0x6f95091c}；init 孪生 op 级模板恒等（差异恰 6 行＝seh 入口/rel32×3/atexit push/rel32）。
+
+### 未决项（R241 起）
+①十冲刷原语深层（[edi+8] 挂起链写方谱＝池挂起语义域窗）②hit_cc 两体上游 caller 谱（声域域窗承原样）③0x6f157040/0x6f157100/0x6f1571f0/0x6f1571e0 四原语 own-body（0x6f15 域窗承原样）④'.G'/'.I' 运行期他机（承原样）。
+
+### 验证结果（实际输出）
+- 探针 evidence/parsers/probe_render_q2band8_ev.py：--write 双跑＋--check 三跑同哈希 sha256 8b79d414baea325f070da6287c92e7ce900f3acc318b02ae953db2d44c9f109c；TOTAL 113 PASS 113 FAIL 0；摘要 evidence/summaries/render-q2band8-ev.txt 2688B 纯 LF；探针 sha256 98d2de45d66fb11be97da0e828e65146a3d7c3f088a11801f5488e856cd62ffe·20007B。
+- cargo test --test evidence_index_format：落库后补跑读数（见下）。
+- 全量未跑〔多窗口令〕。
+- 生成期自检红一笔全检查侧：归一化漏 push imm32 形（seh 入口/atexit push 是 5 字节 push 非 call/jmp）＝E3 op 级恒等断言两红——机器读数为准改检查侧零钉值改动。
+- 侦察期误读一笔自查：recon5 的 21/22 恒等读数＝len(h)==5 字节/字符混淆（hex 串 len=10）＝修正后 22/22；recon6 归一化同坑。
+
+### 对账
+开工 fetch 后 HEAD==origin/main==a3fd977cb（battle R576/menu R510 后·零前移）；台账末节现读第239轮；第240轮 pickaxe 全库零命中；「取证注记十二」零命中＝面 virgin；盘面他窗在途件（cinewire-ev5 任务记录 M·sdbhost20 两 M·smfwrite_ev38 两 ??·maplist8 两 ??）零触碰零卷入；sentinel clean。
+
+### 账目
+docs/evidence/e0291.md（取证注记十二）＋台账 R240 节＋tr-render 前沿 R240 置顶＋EVIDENCE.md E-0291 行（增补 token＋早段瘦身迁详情档〔农场东界定谳（12-19 R234）删＝承载=e0291 取证注记七 R234 在档机械核·零丢失〕）＋probe/summary 两新件＋本续笔。工作件留 .local/render-q2band-ev4-r238/ 不入仓。
