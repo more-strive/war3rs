@@ -1,0 +1,1071 @@
+[PASS] S0.Game.sha256  e04d1716603c075e…
+[R1] ①登记桩带真界勘正＝R217 增补八十三「登记桩带 [0x6f017a80,0x6f017ba0) cc 界分块×11·余八件 own-body」之首块 0x6f017a80 4B/3＝带下界切体伪块（非函数入口）→真界 [0x6f017a60,0x6f017ba0) cc 界分块×11·首件＝FUN_6f017a60 36B/10
+[PASS] R1.band  真界块表×11＝0x6f017a60 36B/10｜0x6f017a90 12B/4｜0x6f017aa0 12B/4｜0x6f017ab0 36B/10｜0x6f017ae0 22B/6｜0x6f017b00 12B/4｜0x6f017b10 22B/6｜0x6f017b30 29B/8｜0x6f017b50 29B/8｜0x6f017b70 29B/8｜0x6f017b90 15B/3
+[PASS] R1.prewall  11 块起点前一字节全为 cc 墙＝块起点即函数入口（带下界 0x6f017a60 落在 cc 墙后·前界 int3×6）
+  伪块＝自 0x6f017a80 起误解码 SEQ〔3 条·R217 块表首行读数原样〕
+  0x6f017a80  7500           jne 0x6f017a82
+  0x6f017a82  59             pop ecx
+  0x6f017a83  c3             ret 
+[PASS] R1.pseudo  0x6f017a80 前一字节 97（非 cc·前界无墙）＝落在 FUN_6f017a60 的 call rel32〔站 0x6f017a7d 字节 e89d977500〕第 4–5 字节之内＝jne/pop/ret 三条为 misaligned 解码伪影
+[PASS] R1.r217rest  R217 带下界块表＝首块 4B/3 伪块＋后 10 块与真界块表后 10 块逐项恒等（size/count 零漂移）＝R217 块表读数本身无误·仅首块归属勘正
+[PASS] R1.a60entry  真首件 FUN_6f017a60＝cc 墙前界 int3×6·动态 init 表项 0x6f950818·0x6f017a80 全镜像零指针（非入口）
+
+[R2] ②登记桩带余件 own-body SEQ 七件＝R217 沿留①闭合（a60／a90／aa0／b00／b30／b50／b70·零在档新登记）＋引用即闭复钉五件（ab0／ae0／b10＝R217 既转录·b90／ba0＝e0250g-agile-asm／blight-ev2-static／e0328-supp1-static-asm 既档三条体·不重转录）
+  FUN_6f017a60 36B/10 ret_cc12＝eh 向量构造登记桩（MinimapIconArtCache 五槽数组 0x6fbeda10〔E-0329〕·元素尺寸 0x10·数 5·元素 ctor 0x6f6e9a30·元素 dtor 0x6f6ead30→push atexit 析构体 0x6f94c5b0）＝ab0 的孪生
+  FUN_6f017a90／aa0／b00 12B/4×3＝纯 atexit 登记桩（push 析构体→call 0x6f77121f→pop ecx; ret）
+  FUN_6f017b30／b50／b70 29B/8×3＝静态池对象构造登记桩（ctor 0x6f04d0a0〔E-0071〕→push atexit 析构 thunk→atexit）＝不在动态 init 表（R5／R6）
+  A60 SEQ〔10 条·capstone 机器解码零手抄〕
+  0x6f017a60  6830ad6e6f     push 0x6f6ead30
+  0x6f017a65  68309a6e6f     push 0x6f6e9a30
+  0x6f017a6a  6a05           push 5
+  0x6f017a6c  6a10           push 0x10
+  0x6f017a6e  6810dabe6f     push 0x6fbeda10
+  0x6f017a73  e83ca07500     call 0x6f771ab4
+  0x6f017a78  68b0c5946f     push 0x6f94c5b0
+  0x6f017a7d  e89d977500     call 0x6f77121f
+  0x6f017a82  59             pop ecx
+  0x6f017a83  c3             ret 
+[PASS] A60.count  10 条（期望 10）
+[PASS] A60.extent  真界 [0x6f017a60,0x6f017a84) 36B/10·ret_cc12·前界 int3×6·sha 892ebe5953772dc2
+[PASS] A60.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f950818']｜jcc 0 []
+[PASS] A60.calls  call 站钉值全符（2 站）＝0x6f017a73→0x6f771ab4／0x6f017a7d→0x6f77121f
+[PASS] A60.push  push imm 站钉值全符（6 站）＝0x6f017a60 push 0x6f6ead30／0x6f017a65 push 0x6f6e9a30／0x6f017a6a push 5／0x6f017a6c push 0x10／0x6f017a6e push 0x6fbeda10／0x6f017a78 push 0x6f94c5b0
+[PASS] A60.movimm  mov r,imm32 站钉值全符（0 站）
+  A90 SEQ〔4 条·capstone 机器解码零手抄〕
+  0x6f017a90  68d0c5946f     push 0x6f94c5d0
+  0x6f017a95  e885977500     call 0x6f77121f
+  0x6f017a9a  59             pop ecx
+  0x6f017a9b  c3             ret 
+[PASS] A90.count  4 条（期望 4）
+[PASS] A90.extent  真界 [0x6f017a90,0x6f017a9c) 12B/4·ret_cc4·前界 int3×12·sha d0c947cc0d7c952a
+[PASS] A90.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f950838']｜jcc 0 []
+[PASS] A90.calls  call 站钉值全符（1 站）＝0x6f017a95→0x6f77121f
+[PASS] A90.push  push imm 站钉值全符（1 站）＝0x6f017a90 push 0x6f94c5d0
+[PASS] A90.movimm  mov r,imm32 站钉值全符（0 站）
+  AA0 SEQ〔4 条·capstone 机器解码零手抄〕
+  0x6f017aa0  68f0c5946f     push 0x6f94c5f0
+  0x6f017aa5  e875977500     call 0x6f77121f
+  0x6f017aaa  59             pop ecx
+  0x6f017aab  c3             ret 
+[PASS] AA0.count  4 条（期望 4）
+[PASS] AA0.extent  真界 [0x6f017aa0,0x6f017aac) 12B/4·ret_cc4·前界 int3×4·sha 8042b7b7a6e0dcdb
+[PASS] AA0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f95081c']｜jcc 0 []
+[PASS] AA0.calls  call 站钉值全符（1 站）＝0x6f017aa5→0x6f77121f
+[PASS] AA0.push  push imm 站钉值全符（1 站）＝0x6f017aa0 push 0x6f94c5f0
+[PASS] AA0.movimm  mov r,imm32 站钉值全符（0 站）
+  B00 SEQ〔4 条·capstone 机器解码零手抄〕
+  0x6f017b00  68e0c6946f     push 0x6f94c6e0
+  0x6f017b05  e815977500     call 0x6f77121f
+  0x6f017b0a  59             pop ecx
+  0x6f017b0b  c3             ret 
+[PASS] B00.count  4 条（期望 4）
+[PASS] B00.extent  真界 [0x6f017b00,0x6f017b0c) 12B/4·ret_cc4·前界 int3×10·sha a66176c0d60492a5
+[PASS] B00.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f950830']｜jcc 0 []
+[PASS] B00.calls  call 站钉值全符（1 站）＝0x6f017b05→0x6f77121f
+[PASS] B00.push  push imm 站钉值全符（1 站）＝0x6f017b00 push 0x6f94c6e0
+[PASS] B00.movimm  mov r,imm32 站钉值全符（0 站）
+  B30 SEQ〔8 条·capstone 机器解码零手抄〕
+  0x6f017b30  6a40           push 0x40
+  0x6f017b32  6880000000     push 0x80
+  0x6f017b37  b94880bb6f     mov ecx, 0x6fbb8048
+  0x6f017b3c  e85f550300     call 0x6f04d0a0
+  0x6f017b41  68b0c7946f     push 0x6f94c7b0
+  0x6f017b46  e8d4967500     call 0x6f77121f
+  0x6f017b4b  59             pop ecx
+  0x6f017b4c  c3             ret 
+[PASS] B30.count  8 条（期望 8）
+[PASS] B30.extent  真界 [0x6f017b30,0x6f017b4d) 29B/8·ret_cc3·前界 int3×10·sha 1acd3ae9b222c205
+[PASS] B30.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] B30.calls  call 站钉值全符（2 站）＝0x6f017b3c→0x6f04d0a0／0x6f017b46→0x6f77121f
+[PASS] B30.push  push imm 站钉值全符（3 站）＝0x6f017b30 push 0x40／0x6f017b32 push 0x80／0x6f017b41 push 0x6f94c7b0
+[PASS] B30.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f017b37 ecx,0x6fbb8048
+  B50 SEQ〔8 条·capstone 机器解码零手抄〕
+  0x6f017b50  6800020000     push 0x200
+  0x6f017b55  6a20           push 0x20
+  0x6f017b57  b93480bb6f     mov ecx, 0x6fbb8034
+  0x6f017b5c  e83f550300     call 0x6f04d0a0
+  0x6f017b61  68c0c7946f     push 0x6f94c7c0
+  0x6f017b66  e8b4967500     call 0x6f77121f
+  0x6f017b6b  59             pop ecx
+  0x6f017b6c  c3             ret 
+[PASS] B50.count  8 条（期望 8）
+[PASS] B50.extent  真界 [0x6f017b50,0x6f017b6d) 29B/8·ret_cc3·前界 int3×3·sha 826b342c19f360c2
+[PASS] B50.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] B50.calls  call 站钉值全符（2 站）＝0x6f017b5c→0x6f04d0a0／0x6f017b66→0x6f77121f
+[PASS] B50.push  push imm 站钉值全符（3 站）＝0x6f017b50 push 0x200／0x6f017b55 push 0x20／0x6f017b61 push 0x6f94c7c0
+[PASS] B50.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f017b57 ecx,0x6fbb8034
+  B70 SEQ〔8 条·capstone 机器解码零手抄〕
+  0x6f017b70  6880000000     push 0x80
+  0x6f017b75  6a1c           push 0x1c
+  0x6f017b77  b92080bb6f     mov ecx, 0x6fbb8020
+  0x6f017b7c  e81f550300     call 0x6f04d0a0
+  0x6f017b81  68d0c7946f     push 0x6f94c7d0
+  0x6f017b86  e894967500     call 0x6f77121f
+  0x6f017b8b  59             pop ecx
+  0x6f017b8c  c3             ret 
+[PASS] B70.count  8 条（期望 8）
+[PASS] B70.extent  真界 [0x6f017b70,0x6f017b8d) 29B/8·ret_cc3·前界 int3×3·sha fbe846789175a5b1
+[PASS] B70.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] B70.calls  call 站钉值全符（2 站）＝0x6f017b7c→0x6f04d0a0／0x6f017b86→0x6f77121f
+[PASS] B70.push  push imm 站钉值全符（3 站）＝0x6f017b70 push 0x80／0x6f017b75 push 0x1c／0x6f017b81 push 0x6f94c7d0
+[PASS] B70.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f017b77 ecx,0x6fbb8020
+[PASS] AB0.extent  真界 [0x6f017ab0,0x6f017ad4) 36B/10·ret_cc12·前界 int3×4·sha 9daebd2acf6998a1
+[PASS] AB0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f950828']｜jcc 0 []
+[PASS] AB0.calls  call 站钉值全符（2 站）＝0x6f017ac3→0x6f771ab4／0x6f017acd→0x6f77121f
+[PASS] AB0.push  push imm 站钉值全符（6 站）＝0x6f017ab0 push 0x6f0d4ee0／0x6f017ab5 push 0x6f0d3de0／0x6f017aba push 2／0x6f017abc push 0x10／0x6f017abe push 0x6fbedaa8／0x6f017ac8 push 0x6f94c610
+[PASS] AB0.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] AE0.extent  真界 [0x6f017ae0,0x6f017af6) 22B/6·ret_cc10·前界 int3×12·sha 9807b858628af04d
+[PASS] AE0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f950824']｜jcc 0 []
+[PASS] AE0.calls  call 站钉值全符（2 站）＝0x6f017ae5→0x6f6e8f00／0x6f017aef→0x6f77121f
+[PASS] AE0.push  push imm 站钉值全符（1 站）＝0x6f017aea push 0x6f94c630
+[PASS] AE0.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f017ae0 ecx,0x6fbeda80
+[PASS] B10.extent  真界 [0x6f017b10,0x6f017b26) 22B/6·ret_cc10·前界 int3×4·sha 7e0b3a916f11470c
+[PASS] B10.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f950834']｜jcc 0 []
+[PASS] B10.calls  call 站钉值全符（2 站）＝0x6f017b15→0x6f6e8f80／0x6f017b1f→0x6f77121f
+[PASS] B10.push  push imm 站钉值全符（1 站）＝0x6f017b1a push 0x6f94c700
+[PASS] B10.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f017b10 ecx,0x6fbedb30
+[PASS] B90.extent  真界 [0x6f017b90,0x6f017b9f) 15B/3·jmp_tail_cc1·前界 int3×3·sha be6357c979154f80
+[PASS] B90.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f950850']｜jcc 0 []
+[PASS] B90.calls  call 站钉值全符（0 站）
+[PASS] B90.push  push imm 站钉值全符（0 站）
+[PASS] B90.movimm  mov r,imm32 站钉值全符（2 站）＝0x6f017b90 edx,0x80／0x6f017b95 ecx,0x6fbede70
+[PASS] B90.jmp  jmp 尾站钉值全符（1 站）＝0x6f017b9a→0x6f053b90
+[PASS] BA0.extent  真界 [0x6f017ba0,0x6f017baf) 15B/3·jmp_tail_cc1·前界 int3×1·sha 7683addfcfb2b4b4
+[PASS] BA0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f950854']｜jcc 0 []
+[PASS] BA0.calls  call 站钉值全符（0 站）
+[PASS] BA0.push  push imm 站钉值全符（0 站）
+[PASS] BA0.movimm  mov r,imm32 站钉值全符（2 站）＝0x6f017ba0 edx,0x40／0x6f017ba5 ecx,0x6fbede74
+[PASS] BA0.jmp  jmp 尾站钉值全符（1 站）＝0x6f017baa→0x6f053b90
+[PASS] R2.twinEH  eh 向量构造登记桩孪生＝A60↔AB0 call rel32＋push imm32 掩码后逐字节 diff 恰 [11]＝count imm8（push 5〔MinimapIconArtCache 五槽〕vs push 2〔R216 带 0x6fbedaa8〕）
+[PASS] R2.twinATE  纯 atexit 登记桩三件同形（a90／aa0／b00）＝call rel32＋push imm32 掩码归一逐字节恒等
+[PASS] R2.twinFL  float 写站 thunk 孪生（b90／ba0）＝mov edx,imm／mov ecx,&槽／jmp rel32 掩码归一逐字节恒等
+
+[R3] ③atexit 析构体 own-body 六件＝登记桩 push 站宿主闭合（c5b0／c5d0／c5f0／c7b0／c7c0／c7d0·零在档新登记）＋引用即闭复钉四件（c610＝R217／c630·c700＝R213 ORCHA/B／c6e0＝skirt23·不重转录）
+  FUN_6f94c5b0 20B/6＝MinimapIconArtCache 五槽数组 eh 向量析构体（0x6f771b16(带 0x6fbeda10·0x10·5·元素 dtor 0x6f6ead30)）＝c610 的孪生
+  FUN_6f94c5d0／c5f0 25B/9×2＝静态指针槽释放体（[0x6fbedb60] tag CImVector／[0x6fbeda68] tag C4Pixel〔sdbhost7 CImVector1.data〕·Storm!#403 debug-free 四参形 push 0; push -2; push tag; push ptr→call 0x6f1205ce）
+  FUN_6f94c7b0／c7c0／c7d0 10B/2×3＝池对象析构 thunk（mov ecx,对象; jmp 0x6f04d0e0〔空析构 ret〕）
+  D5B0 SEQ〔6 条·capstone 机器解码零手抄〕
+  0x6f94c5b0  6830ad6e6f     push 0x6f6ead30
+  0x6f94c5b5  6a05           push 5
+  0x6f94c5b7  6a10           push 0x10
+  0x6f94c5b9  6810dabe6f     push 0x6fbeda10
+  0x6f94c5be  e85355e2ff     call 0x6f771b16
+  0x6f94c5c3  c3             ret 
+[PASS] D5B0.count  6 条（期望 6）
+[PASS] D5B0.extent  真界 [0x6f94c5b0,0x6f94c5c4) 20B/6·ret_cc12·前界 int3×7·sha a2868ab2b2b7fa8a
+[PASS] D5B0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017a79']｜jcc 0 []
+[PASS] D5B0.calls  call 站钉值全符（1 站）＝0x6f94c5be→0x6f771b16
+[PASS] D5B0.push  push imm 站钉值全符（4 站）＝0x6f94c5b0 push 0x6f6ead30／0x6f94c5b5 push 5／0x6f94c5b7 push 0x10／0x6f94c5b9 push 0x6fbeda10
+[PASS] D5B0.movimm  mov r,imm32 站钉值全符（0 站）
+  D5D0 SEQ〔9 条·capstone 机器解码零手抄〕
+  0x6f94c5d0  a160dbbe6f     mov eax, dword ptr [0x6fbedb60]
+  0x6f94c5d5  85c0           test eax, eax
+  0x6f94c5d7  740f           je 0x6f94c5e8
+  0x6f94c5d9  6a00           push 0
+  0x6f94c5db  6afe           push -2
+  0x6f94c5dd  68ecdfb76f     push 0x6fb7dfec
+  0x6f94c5e2  50             push eax
+  0x6f94c5e3  e8e63f7dff     call 0x6f1205ce
+  0x6f94c5e8  c3             ret 
+[PASS] D5D0.count  9 条（期望 9）
+[PASS] D5D0.extent  真界 [0x6f94c5d0,0x6f94c5e9) 25B/9·ret_cc7·前界 int3×12·sha ca2ce38b7d62e7fe
+[PASS] D5D0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017a91']｜jcc 0 []
+[PASS] D5D0.calls  call 站钉值全符（1 站）＝0x6f94c5e3→0x6f1205ce
+[PASS] D5D0.push  push imm 站钉值全符（3 站）＝0x6f94c5d9 push 0／0x6f94c5db push -2／0x6f94c5dd push 0x6fb7dfec
+[PASS] D5D0.movimm  mov r,imm32 站钉值全符（0 站）
+  D5F0 SEQ〔9 条·capstone 机器解码零手抄〕
+  0x6f94c5f0  a168dabe6f     mov eax, dword ptr [0x6fbeda68]
+  0x6f94c5f5  85c0           test eax, eax
+  0x6f94c5f7  740f           je 0x6f94c608
+  0x6f94c5f9  6a00           push 0
+  0x6f94c5fb  6afe           push -2
+  0x6f94c5fd  680035bb6f     push 0x6fbb3500
+  0x6f94c602  50             push eax
+  0x6f94c603  e8c63f7dff     call 0x6f1205ce
+  0x6f94c608  c3             ret 
+[PASS] D5F0.count  9 条（期望 9）
+[PASS] D5F0.extent  真界 [0x6f94c5f0,0x6f94c609) 25B/9·ret_cc7·前界 int3×7·sha da93ba18ee8b9fe6
+[PASS] D5F0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017aa1']｜jcc 0 []
+[PASS] D5F0.calls  call 站钉值全符（1 站）＝0x6f94c603→0x6f1205ce
+[PASS] D5F0.push  push imm 站钉值全符（3 站）＝0x6f94c5f9 push 0／0x6f94c5fb push -2／0x6f94c5fd push 0x6fbb3500
+[PASS] D5F0.movimm  mov r,imm32 站钉值全符（0 站）
+  D7B0 SEQ〔2 条·capstone 机器解码零手抄〕
+  0x6f94c7b0  b94880bb6f     mov ecx, 0x6fbb8048
+  0x6f94c7b5  e9260970ff     jmp 0x6f04d0e0
+[PASS] D7B0.count  2 条（期望 2）
+[PASS] D7B0.extent  真界 [0x6f94c7b0,0x6f94c7ba) 10B/2·jmp_tail_cc6·前界 int3×8·sha e6c1622164a269ee
+[PASS] D7B0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017b42']｜jcc 0 []
+[PASS] D7B0.calls  call 站钉值全符（0 站）
+[PASS] D7B0.push  push imm 站钉值全符（0 站）
+[PASS] D7B0.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f94c7b0 ecx,0x6fbb8048
+[PASS] D7B0.jmp  jmp 尾站钉值全符（1 站）＝0x6f94c7b5→0x6f04d0e0
+  D7C0 SEQ〔2 条·capstone 机器解码零手抄〕
+  0x6f94c7c0  b93480bb6f     mov ecx, 0x6fbb8034
+  0x6f94c7c5  e9160970ff     jmp 0x6f04d0e0
+[PASS] D7C0.count  2 条（期望 2）
+[PASS] D7C0.extent  真界 [0x6f94c7c0,0x6f94c7ca) 10B/2·jmp_tail_cc6·前界 int3×6·sha 900322730810cb93
+[PASS] D7C0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017b62']｜jcc 0 []
+[PASS] D7C0.calls  call 站钉值全符（0 站）
+[PASS] D7C0.push  push imm 站钉值全符（0 站）
+[PASS] D7C0.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f94c7c0 ecx,0x6fbb8034
+[PASS] D7C0.jmp  jmp 尾站钉值全符（1 站）＝0x6f94c7c5→0x6f04d0e0
+  D7D0 SEQ〔2 条·capstone 机器解码零手抄〕
+  0x6f94c7d0  b92080bb6f     mov ecx, 0x6fbb8020
+  0x6f94c7d5  e9060970ff     jmp 0x6f04d0e0
+[PASS] D7D0.count  2 条（期望 2）
+[PASS] D7D0.extent  真界 [0x6f94c7d0,0x6f94c7da) 10B/2·jmp_tail_cc6·前界 int3×6·sha 778fc8d49c6a2067
+[PASS] D7D0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017b82']｜jcc 0 []
+[PASS] D7D0.calls  call 站钉值全符（0 站）
+[PASS] D7D0.push  push imm 站钉值全符（0 站）
+[PASS] D7D0.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f94c7d0 ecx,0x6fbb8020
+[PASS] D7D0.jmp  jmp 尾站钉值全符（1 站）＝0x6f94c7d5→0x6f04d0e0
+[PASS] D610.extent  真界 [0x6f94c610,0x6f94c624) 20B/6·ret_cc12·前界 int3×7·sha 5e922fd93684c8c9
+[PASS] D610.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017ac9']｜jcc 0 []
+[PASS] D610.calls  call 站钉值全符（1 站）＝0x6f94c61e→0x6f771b16
+[PASS] D610.push  push imm 站钉值全符（4 站）＝0x6f94c610 push 0x6f0d4ee0／0x6f94c615 push 2／0x6f94c617 push 0x10／0x6f94c619 push 0x6fbedaa8
+[PASS] D610.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] D630.extent  真界 [0x6f94c630,0x6f94c6d8) 168B/43·ret_cc8·前界 int3×12·sha 08ab7c0628f5a389
+[PASS] D630.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017aeb']｜jcc 0 []
+[PASS] D630.calls  call 站钉值全符（3 站）＝0x6f94c66a→0x6f6ef750／0x6f94c674→0x6f6ea310／0x6f94c67e→0x6f6ff140
+[PASS] D630.push  push imm 站钉值全符（3 站）＝0x6f94c633 push -1／0x6f94c635 push 0x6f9314f4／0x6f94c65c push 1
+[PASS] D630.movimm  mov r,imm32 站钉值全符（4 站）＝0x6f94c65e ecx,0x6fbeda80／0x6f94c66f ecx,0x6fbeda94／0x6f94c679 ecx,0x6fbeda84／0x6f94c69b eax,0x6fbeda88
+[PASS] D630.jmp  jmp 尾站钉值全符（1 站）＝0x6f94c699→0x6f94c6a5
+[PASS] D6E0.extent  真界 [0x6f94c6e0,0x6f94c6f9) 25B/9·ret_cc7·前界 int3×8·sha 90121a7f875dcd40
+[PASS] D6E0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017b01']｜jcc 0 []
+[PASS] D6E0.calls  call 站钉值全符（1 站）＝0x6f94c6f3→0x6f1205ce
+[PASS] D6E0.push  push imm 站钉值全符（3 站）＝0x6f94c6e9 push 0／0x6f94c6eb push -2／0x6f94c6ed push 0x6fbb3518
+[PASS] D6E0.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] D700.extent  真界 [0x6f94c700,0x6f94c7a8) 168B/43·ret_cc8·前界 int3×7·sha 0f0e248d6e3f91de
+[PASS] D700.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017b1b']｜jcc 0 []
+[PASS] D700.calls  call 站钉值全符（3 站）＝0x6f94c73a→0x6f6ef7e0／0x6f94c744→0x6f6ea390／0x6f94c74e→0x6f6ff190
+[PASS] D700.push  push imm 站钉值全符（3 站）＝0x6f94c703 push -1／0x6f94c705 push 0x6f931524／0x6f94c72c push 1
+[PASS] D700.movimm  mov r,imm32 站钉值全符（4 站）＝0x6f94c72e ecx,0x6fbedb30／0x6f94c73f ecx,0x6fbedb44／0x6f94c749 ecx,0x6fbedb34／0x6f94c76b eax,0x6fbedb38
+[PASS] D700.jmp  jmp 尾站钉值全符（1 站）＝0x6f94c769→0x6f94c775
+[PASS] R3.label.0x6fb7dfec  debug-free szFileName 实参＝类型描述符名串机读＝.?AVCImVector@NTempest@@
+[PASS] R3.label.0x6fbb3500  debug-free szFileName 实参＝类型描述符名串机读＝.?AUC4Pixel@@
+[PASS] R3.label.0x6fbb3518  debug-free szFileName 实参＝类型描述符名串机读＝.?AUWEUTimer@@
+[PASS] R3.regjoin  十登记桩 push 站↔十析构体 dw 恰 1 对合（析构体 E8/E9/jcc 全零＝仅经 atexit 登记到达）＝A60→D5B0／AB0→D610／A90→D5D0／AA0→D5F0／AE0→D630／B00→D6E0／B10→D700／B30→D7B0／B50→D7C0／B70→D7D0
+[PASS] R2.twinEHDT  eh 向量析构体孪生（c5b0↔c610）＝掩码后逐字节 diff 恰 [6]＝count imm8（5 vs 2）
+[PASS] R3.freeform  Storm!#403 debug-free 四参形五体同形（c5d0／c5f0／c6e0／ead30／0f4ee0）＝push 0〔行〕→push -2→push tag〔类型描述符名串〕→push ptr→call 0x6f1205ce
+[PASS] R3.pooldt  0x6f04d0e0＝空析构（裸 ret 1B）＝E8 直调 81 站＋E9 尾跳 3741 站（全镜像 atexit 析构 thunk 尾跳形·含本刀池析构 thunk 86 件）·dw/jcc 零＝既档广域 callee 引用即闭
+
+[R4] ④MinimapIconArtCache 元素 ctor/dtor own-body（e9a30 30B/6／ead30 23B/9·零在档新登记）＋池 ctor 0x6f04d0a0／空析构 0x6f04d0e0／float 写站助手 0x6f053b90 引用即闭复钉
+  FUN_6f6e9a30 30B/6＝元素 ctor（四 dword 清零·返 this）＝与 0x6f0d3de0〔R216 带 0x6fbedaa8 元素 ctor〕逐字节恒等双副本
+  FUN_6f6ead30 23B/9＝元素 dtor（[this+8] 非零→Storm!#403 debug-free·tag .?AVCImVector@NTempest@@）＝与 0x6f0d4ee0〔R216〕仅 call rel32 四字节异
+  EC SEQ〔6 条·capstone 机器解码零手抄〕
+  0x6f6e9a30  c70100000000   mov dword ptr [ecx], 0
+  0x6f6e9a36  8bc1           mov eax, ecx
+  0x6f6e9a38  c7410400000000 mov dword ptr [ecx + 4], 0
+  0x6f6e9a3f  c7410800000000 mov dword ptr [ecx + 8], 0
+  0x6f6e9a46  c7410c00000000 mov dword ptr [ecx + 0xc], 0
+  0x6f6e9a4d  c3             ret 
+[PASS] EC.count  6 条（期望 6）
+[PASS] EC.extent  真界 [0x6f6e9a30,0x6f6e9a4e) 30B/6·ret_cc2·前界 int3×10·sha 70844698163fc21a
+[PASS] EC.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017a66']｜jcc 0 []
+[PASS] EC.calls  call 站钉值全符（0 站）
+[PASS] EC.push  push imm 站钉值全符（0 站）
+[PASS] EC.movimm  mov r,imm32 站钉值全符（0 站）
+  ED SEQ〔9 条·capstone 机器解码零手抄〕
+  0x6f6ead30  8b4108         mov eax, dword ptr [ecx + 8]
+  0x6f6ead33  85c0           test eax, eax
+  0x6f6ead35  740f           je 0x6f6ead46
+  0x6f6ead37  6a00           push 0
+  0x6f6ead39  6afe           push -2
+  0x6f6ead3b  68ecdfb76f     push 0x6fb7dfec
+  0x6f6ead40  50             push eax
+  0x6f6ead41  e88858a3ff     call 0x6f1205ce
+  0x6f6ead46  c3             ret 
+[PASS] ED.count  9 条（期望 9）
+[PASS] ED.extent  真界 [0x6f6ead30,0x6f6ead47) 23B/9·ret_cc9·前界 int3×1·sha c5775360dbfdde78
+[PASS] ED.census  E8 0 []｜E9 0 []｜dw 2 ['0x6f017a61', '0x6f94c5b1']｜jcc 0 []
+[PASS] ED.calls  call 站钉值全符（1 站）＝0x6f6ead41→0x6f1205ce
+[PASS] ED.push  push imm 站钉值全符（3 站）＝0x6f6ead37 push 0／0x6f6ead39 push -2／0x6f6ead3b push 0x6fb7dfec
+[PASS] ED.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] EDR.extent  真界 [0x6f0d3de0,0x6f0d3dfe) 30B/6·ret_cc2·前界 int3×2·sha 70844698163fc21a
+[PASS] EDR.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f017ab6']｜jcc 0 []
+[PASS] EDR.calls  call 站钉值全符（0 站）
+[PASS] EDR.push  push imm 站钉值全符（0 站）
+[PASS] EDR.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] EDRR.extent  真界 [0x6f0d4ee0,0x6f0d4ef7) 23B/9·ret_cc9·前界 int3×9·sha 4d983fc3d8278aba
+[PASS] EDRR.census  E8 0 []｜E9 26 ['0x6f8c18d6', '0x6f8d8326', '0x6f8dbd4e', '0x6f8dbf1e', '0x6f9312a9', '0x6f9313c6', '0x6f931543', '0x6f9315d3', '0x6f931606', '0x6f931646', '0x6f931686', '0x6f931853', '0x6f9318f3', '0x6f931e93', '0x6f931ec3', '0x6f931ef6', '0x6f9320a4', '0x6f93214c', '0x6f93245c', '0x6f932504', '0x6f932da3', '0x6f933753', '0x6f933993', '0x6f93399b', '0x6f933a03', '0x6f933a41']｜dw 2 ['0x6f017ab1', '0x6f94c611']｜jcc 0 []
+[PASS] EDRR.calls  call 站钉值全符（1 站）＝0x6f0d4ef1→0x6f1205ce
+[PASS] EDRR.push  push imm 站钉值全符（3 站）＝0x6f0d4ee7 push 0／0x6f0d4ee9 push -2／0x6f0d4eeb push 0x6fb7dfec
+[PASS] EDRR.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] R4.twinEC  元素 ctor 双副本逐字节恒等（sha 70844698163fc21a）
+[PASS] R4.diffED  元素 dtor 与 0x6f0d4ee0＝逐字节 diff 恰 [18, 19, 20, 21]（call rel32）·掩码归一恒等
+[PASS] POOLCT.extent  真界 [0x6f04d0a0,0x6f04d0dd) 61B/18·ret_cc3·前界 int3×1·sha b0a1c997f0e5fcc8
+[PASS] POOLCT.censusn  E8 3819｜E9 0｜dw 0｜jcc 0（既档广域 callee·引用即闭复钉只记计数）
+[PASS] POOLDT.extent  真界 [0x6f04d0e0,0x6f04d0e1) 1B/1·ret_cc15·前界 int3×3·sha ae3f4619b0413d70
+[PASS] POOLDT.censusn  E8 81｜E9 3741｜dw 0｜jcc 0（既档广域 callee·引用即闭复钉只记计数）
+[PASS] FLH.extent  真界 [0x6f053b90,0x6f053be5) 85B/39·ret_cc11·前界 int3×7·sha 6d5717d61554660e
+[PASS] FLH.censusn  E8 970｜E9 205｜dw 0｜jcc 0（既档广域 callee·引用即闭复钉只记计数）
+
+[R5] ⑤动态初始化函数指针表全界（.rdata 代码指针连续跑·E-0340⑦／wsim-ev33 C13 既档两槽 0x6f950808/80c 之上的全表定界）＋登记桩带成员表
+[PASS] R5.bounds  表界 [0x6f94eb58,0x6f950a94)·项数 1999·前界邻 dword ['0xb58102', '0x0', '0x0']·后界邻 dword ['0x0', '0x0', '0x6f7716c0']
+[PASS] R5.tab  表项 1999 项全等·零重复项·项前一字节为 cc 墙者 1931／1999
+[PASS] R5.edge  界邻读数与 cc 墙占比钉值全符
+[PASS] R5.bandtab  宽带 [0x6f017800,0x6f017d00) 内成员 32 项＝idx 1836–1868＝1836:0x6f017800／1837:0x6f017a00／1838:0x6f017830／1839:0x6f017860／1840:0x6f017a60／1841:0x6f017aa0／1842:0x6f017a30／1843:0x6f017ae0／1844:0x6f017ab0／1845:0x6f017a50／1846:0x6f017b00／1847:0x6f017b10／1848:0x6f017a90／1849:0x6f017a40／1850:0x6f017c80／1851:0x6f017bf0／1852:0x6f017c10／1853:0x6f017bb0／1854:0x6f017b90／1855:0x6f017ba0／1856:0x6f017c50／1857:0x6f017c60／1858:0x6f017c70／1859:0x6f017be0／1860:0x6f017bd0／1862:0x6f017cc0／1863:0x6f017ca0／1864:0x6f017cb0／1865:0x6f017c30／1866:0x6f017cd0／1867:0x6f017ce0／1868:0x6f017cf0
+[PASS] R5.members  带内九件（a60／a90／aa0／ab0／ae0／b00／b10／b90／ba0）各在表恰 1 项且 dw 恰为该槽＝b30／b50／b70 三件不在表·全镜像 E8/E9/dw/jcc 四通道零引用
+
+[R6] ⑥三静态池对象重复初始化簇（0x6fbb8048(0x80,0x40)／0x6fbb8034(0x200,0x20)／0x6fbb8020(0x80,0x1c)·ctor 0x6f04d0a0 邻接构造站普查）＝b30／b50／b70 死簇定性
+  对象 0x6fbb8048＝dword 引用 62·ctor 邻接构造站 29（独立桩 29B/8×28〔在表 1／不在表 27〕＋内嵌站 1）
+    在表站＝0x6f001340〔idx 3·槽 0x6f94eb64〕／0x6f008af0〔idx 600·61B/15 内嵌站 0x6f008b18〕
+    不在表站 27＝0x6f001400 0x6f0014e0 0x6f001540 0x6f001da0 0x6f001f30 0x6f006ec0 0x6f007960 0x6f008550 0x6f008650 0x6f0087d0 0x6f008990 0x6f009020 0x6f0090c0 0x6f009180 0x6f009220 0x6f009300 0x6f009490 0x6f0095a0 0x6f009770 0x6f0098f0 0x6f009990 0x6f013530 0x6f017760 0x6f017b30 0x6f017f20 0x6f018150 0x6f019850
+    实参恒等＝0x40/0x80·0x6fbb8048＝归一形（call rel32＋atexit thunk 立即数掩码）1 种
+[PASS] R6.rows.P8048  29 构造站逐站读数全符（站址／宿主桩界／在表 idx／push·call·mov ecx 钉值／census／归一形）
+[PASS] R6.norm.P8048  同对象独立桩（活簇＋死簇）归一后逐字节恒等＝唯一形 6a406880000000b94880bb6f…
+[PASS] R6.deadstub.P8048  不在表独立桩 27 件全镜像 E8/E9/dw/jcc 四通道零引用（静态死码候选）
+[PASS] R6.livestub.P8048  在表独立桩 dw 恰 1＝动态 init 表槽
+  对象 0x6fbb8034＝dword 引用 62·ctor 邻接构造站 29（独立桩 29B/8×29〔在表 1／不在表 28〕＋内嵌站 0）
+    在表站＝0x6f001360〔idx 2·槽 0x6f94eb60〕
+    不在表站 28＝0x6f001420 0x6f001500 0x6f001560 0x6f001dc0 0x6f001f50 0x6f006ee0 0x6f007980 0x6f008570 0x6f008670 0x6f0087f0 0x6f0089b0 0x6f008b30 0x6f009040 0x6f0090e0 0x6f0091a0 0x6f009240 0x6f009320 0x6f0094b0 0x6f0095c0 0x6f009790 0x6f009910 0x6f0099b0 0x6f013550 0x6f017780 0x6f017b50 0x6f017f40 0x6f018170 0x6f019870
+    实参恒等＝0x200/0x20·0x6fbb8034＝归一形（call rel32＋atexit thunk 立即数掩码）1 种
+[PASS] R6.rows.P8034  29 构造站逐站读数全符（站址／宿主桩界／在表 idx／push·call·mov ecx 钉值／census／归一形）
+[PASS] R6.norm.P8034  同对象独立桩（活簇＋死簇）归一后逐字节恒等＝唯一形 68000200006a20b93480bb6f…
+[PASS] R6.deadstub.P8034  不在表独立桩 28 件全镜像 E8/E9/dw/jcc 四通道零引用（静态死码候选）
+[PASS] R6.livestub.P8034  在表独立桩 dw 恰 1＝动态 init 表槽
+  对象 0x6fbb8020＝dword 引用 62·ctor 邻接构造站 29（独立桩 29B/8×29〔在表 1／不在表 28〕＋内嵌站 0）
+    在表站＝0x6f001380〔idx 1·槽 0x6f94eb5c〕
+    不在表站 28＝0x6f001440 0x6f001520 0x6f001580 0x6f001de0 0x6f001f70 0x6f006f00 0x6f0079a0 0x6f008590 0x6f008690 0x6f008810 0x6f0089d0 0x6f008b50 0x6f009060 0x6f009100 0x6f0091c0 0x6f009260 0x6f009340 0x6f0094d0 0x6f0095e0 0x6f0097b0 0x6f009930 0x6f0099d0 0x6f013570 0x6f0177a0 0x6f017b70 0x6f017f60 0x6f018190 0x6f019890
+    实参恒等＝0x80/0x1c·0x6fbb8020＝归一形（call rel32＋atexit thunk 立即数掩码）1 种
+[PASS] R6.rows.P8020  29 构造站逐站读数全符（站址／宿主桩界／在表 idx／push·call·mov ecx 钉值／census／归一形）
+[PASS] R6.norm.P8020  同对象独立桩（活簇＋死簇）归一后逐字节恒等＝唯一形 68800000006a1cb92080bb6f…
+[PASS] R6.deadstub.P8020  不在表独立桩 28 件全镜像 E8/E9/dw/jcc 四通道零引用（静态死码候选）
+[PASS] R6.livestub.P8020  在表独立桩 dw 恰 1＝动态 init 表槽
+[PASS] R6.cluster  三对象各 29 站＝独立桩 28/29/29·在表 1/1/1·不在表 27/28/28（合计死 83·活 3）＋内嵌站 1（0x6f008af0·仅 0x6fbb8048）
+[PASS] R6.thunks  atexit 析构 thunk 86 件＝死簇 83／活簇 3·每件 10B/2（mov ecx,对象; jmp 0x6f04d0e0）·dw 恰 1＝登记桩 push 站＋1·死簇件 E8/E9/jcc 全零
+[PASS] R6.deadthunk  死簇析构 thunk 83 件＝全镜像仅登记桩 push 站一处引用（登记桩死⇒thunk 随死）
+  L1340 SEQ〔8 条·capstone 机器解码零手抄〕
+  0x6f001340  6a40           push 0x40
+  0x6f001342  6880000000     push 0x80
+  0x6f001347  b94880bb6f     mov ecx, 0x6fbb8048
+  0x6f00134c  e84fbd0400     call 0x6f04d0a0
+  0x6f001351  68a028946f     push 0x6f9428a0
+  0x6f001356  e8c4fe7600     call 0x6f77121f
+  0x6f00135b  59             pop ecx
+  0x6f00135c  c3             ret 
+[PASS] L1340.count  8 条（期望 8）
+[PASS] L1340.extent  真界 [0x6f001340,0x6f00135d) 29B/8·ret_cc3·前界 int3×12·sha b6954820a99e0bc4
+[PASS] L1340.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f94eb64']｜jcc 0 []
+[PASS] L1340.calls  call 站钉值全符（2 站）＝0x6f00134c→0x6f04d0a0／0x6f001356→0x6f77121f
+[PASS] L1340.push  push imm 站钉值全符（3 站）＝0x6f001340 push 0x40／0x6f001342 push 0x80／0x6f001351 push 0x6f9428a0
+[PASS] L1340.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f001347 ecx,0x6fbb8048
+  L1360 SEQ〔8 条·capstone 机器解码零手抄〕
+  0x6f001360  6800020000     push 0x200
+  0x6f001365  6a20           push 0x20
+  0x6f001367  b93480bb6f     mov ecx, 0x6fbb8034
+  0x6f00136c  e82fbd0400     call 0x6f04d0a0
+  0x6f001371  68b028946f     push 0x6f9428b0
+  0x6f001376  e8a4fe7600     call 0x6f77121f
+  0x6f00137b  59             pop ecx
+  0x6f00137c  c3             ret 
+[PASS] L1360.count  8 条（期望 8）
+[PASS] L1360.extent  真界 [0x6f001360,0x6f00137d) 29B/8·ret_cc3·前界 int3×3·sha b59545b0139a8ba3
+[PASS] L1360.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f94eb60']｜jcc 0 []
+[PASS] L1360.calls  call 站钉值全符（2 站）＝0x6f00136c→0x6f04d0a0／0x6f001376→0x6f77121f
+[PASS] L1360.push  push imm 站钉值全符（3 站）＝0x6f001360 push 0x200／0x6f001365 push 0x20／0x6f001371 push 0x6f9428b0
+[PASS] L1360.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f001367 ecx,0x6fbb8034
+  L1380 SEQ〔8 条·capstone 机器解码零手抄〕
+  0x6f001380  6880000000     push 0x80
+  0x6f001385  6a1c           push 0x1c
+  0x6f001387  b92080bb6f     mov ecx, 0x6fbb8020
+  0x6f00138c  e80fbd0400     call 0x6f04d0a0
+  0x6f001391  68c028946f     push 0x6f9428c0
+  0x6f001396  e884fe7600     call 0x6f77121f
+  0x6f00139b  59             pop ecx
+  0x6f00139c  c3             ret 
+[PASS] L1380.count  8 条（期望 8）
+[PASS] L1380.extent  真界 [0x6f001380,0x6f00139d) 29B/8·ret_cc3·前界 int3×3·sha e432d013b2db3c15
+[PASS] L1380.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f94eb5c']｜jcc 0 []
+[PASS] L1380.calls  call 站钉值全符（2 站）＝0x6f00138c→0x6f04d0a0／0x6f001396→0x6f77121f
+[PASS] L1380.push  push imm 站钉值全符（3 站）＝0x6f001380 push 0x80／0x6f001385 push 0x1c／0x6f001391 push 0x6f9428c0
+[PASS] L1380.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f001387 ecx,0x6fbb8020
+  LD8A0 SEQ〔2 条·capstone 机器解码零手抄〕
+  0x6f9428a0  b94880bb6f     mov ecx, 0x6fbb8048
+  0x6f9428a5  e936a870ff     jmp 0x6f04d0e0
+[PASS] LD8A0.count  2 条（期望 2）
+[PASS] LD8A0.extent  真界 [0x6f9428a0,0x6f9428aa) 10B/2·jmp_tail_cc6·前界 int3×6·sha 6e9c5fd9baf09d8e
+[PASS] LD8A0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f001352']｜jcc 0 []
+[PASS] LD8A0.calls  call 站钉值全符（0 站）
+[PASS] LD8A0.push  push imm 站钉值全符（0 站）
+[PASS] LD8A0.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f9428a0 ecx,0x6fbb8048
+[PASS] LD8A0.jmp  jmp 尾站钉值全符（1 站）＝0x6f9428a5→0x6f04d0e0
+  LD8B0 SEQ〔2 条·capstone 机器解码零手抄〕
+  0x6f9428b0  b93480bb6f     mov ecx, 0x6fbb8034
+  0x6f9428b5  e926a870ff     jmp 0x6f04d0e0
+[PASS] LD8B0.count  2 条（期望 2）
+[PASS] LD8B0.extent  真界 [0x6f9428b0,0x6f9428ba) 10B/2·jmp_tail_cc6·前界 int3×6·sha a904550d386b5c6c
+[PASS] LD8B0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f001372']｜jcc 0 []
+[PASS] LD8B0.calls  call 站钉值全符（0 站）
+[PASS] LD8B0.push  push imm 站钉值全符（0 站）
+[PASS] LD8B0.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f9428b0 ecx,0x6fbb8034
+[PASS] LD8B0.jmp  jmp 尾站钉值全符（1 站）＝0x6f9428b5→0x6f04d0e0
+  LD8C0 SEQ〔2 条·capstone 机器解码零手抄〕
+  0x6f9428c0  b92080bb6f     mov ecx, 0x6fbb8020
+  0x6f9428c5  e916a870ff     jmp 0x6f04d0e0
+[PASS] LD8C0.count  2 条（期望 2）
+[PASS] LD8C0.extent  真界 [0x6f9428c0,0x6f9428ca) 10B/2·jmp_tail_cc6·前界 int3×6·sha ca9b61dbf5d15f3c
+[PASS] LD8C0.census  E8 0 []｜E9 0 []｜dw 1 ['0x6f001392']｜jcc 0 []
+[PASS] LD8C0.calls  call 站钉值全符（0 站）
+[PASS] LD8C0.push  push imm 站钉值全符（0 站）
+[PASS] LD8C0.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f9428c0 ecx,0x6fbb8020
+[PASS] LD8C0.jmp  jmp 尾站钉值全符（1 站）＝0x6f9428c5→0x6f04d0e0
+[PASS] R6.livedead  活簇独立桩 0x6f001340/360/380 与带内死簇 b30/b50/b70 归一形逐字节恒等（call rel32＋atexit thunk 立即数掩码）＝死簇为同对象同实参初始化的未入表副本·行 sha 与 R2 own-body 钉对合
+[PASS] R6.embedded  内嵌站宿主 0x6f008af0〔e0257 CRT init·idx 600〕61B/15 站级钉值（own-body 不取·他域）＝0x6f008afa push 0x6f946ef0／0x6f008b10 push 0x40／0x6f008b12 push 0x80／0x6f008b21 push 0x6f946fa0｜0x6f008af5→0x6f316da0／0x6f008b09→0x6f77121f／0x6f008b1c→0x6f04d0a0／0x6f008b26→0x6f77121f｜0x6f008af0 ecx,0x6fbe613c／0x6f008b17 ecx,0x6fbb8048
+
+[R7] ⑦E-0075 事实④同族交叉印证＝0x6fbb8be8 四桩同形重复构造的 init 表维读数
+[PASS] R7.e0075  构造站 5＝在表 1（0x6f0026e0〔idx 147〕）＋不在表 4（0x6f0028e0 0x6f002990 0x6f002a10 0x6f002af0＝E-0075 事实④所列四桩·全镜像 E8/E9/dw 零引用）＝与本刀三对象簇同族
+
+[R8] ⑧非标序言族 56 6a nn 8b f1 域归容全表（cc 前界 223 项·nn∈{00,01} 197 项＝R217 普查数复钉）＝同形 156 项 dw 站→虚表槽→RTTI 类名 join＋非同形 41 项通道分类
+[PASS] R8.dist  cc 前界全谱 223 项·imm8 分布＝00:22／01:175／02:4／03:2／04:3／05:2／06:3／07:1／08:1／10:6／20:2／40:1／ff:1
+[PASS] R8.rows  197 项逐项读数全符（extent·kind·nn·同形·通道分类·E8/E9/dw/jcc·call/push 钉值·vt join）·合计 11328B
+[PASS] R8.cls  通道分类＝dw-only 167／multi 7／E8-only 12／E9-only 2／零引用 9（＝R217「dw-only 167／E8-only 12／其余 9」之其余 9＝multi 7＋E9-only 2）
+[PASS] R8.same  同形 156 体＝全为虚表 slot3 成员（idx 全 3·每体 1–3 个虚表槽·合计 199 个不同类名·两 call 目标对 156 组互异·E8/E9/jcc 零）
+  同形 156 体类名按模板＝.?AV?$TSHashTable×156／.?AV?$TAllocatorHashTable×35／.?AV?$TSHashTable_P×3／.?AVCDatabaseHashTable×1／.?AVCStringManager×1／.?AVKeyValueTable×1／.?AVMASTERSOUNDTABLE×1／.?AVScriptDataTable×1
+  原型体 0x6f6ed970〔A 带 slot3·.?AV?$TSHashTable@UTexImageHash@@VHASHKEY_STRI@@@@〕＝566a018bf1e8000000008d4e14c7461000000000c74624ffffffffe800000000c7461400000000c7461800000000c7461c000000005ec3
+   0x6f023be0 vt 0x6f951710+3→.?AV?$TSHashTable@UPrefString@@VHASHKEY_NONE@@@@
+   0x6f023c20 vt 0x6f951724+3→.?AV?$TSHashTable@UPrefValue@@VHASHKEY_NONE@@@@
+   0x6f027610 vt 0x6f951d00+3→.?AV?$TSHashTable@UModeCache@@VHASHKEY_STRI@@@@
+   0x6f032400 vt 0x6f9521f4+3→.?AV?$TSHashTable@UAGILE_TYPE_DATA@@VHASHKEY_4CC@@@@／0x6f952208+3→.?AV?$TAllocatorHashTable@UAGILE_TYPE_DATA@@VHASHKEY_4CC@@$0EA@@@
+   0x6f032440 vt 0x6f9521b4+3→.?AV?$TSHashTable@UAGILE_TYPE_DESCENDANTS@AGILE_TYPE_DATA@@VHASHKEY_4CC@@@@／0x6f9521c8+3→.?AV?$TAllocatorHashTable@UAGILE_TYPE_DESCENDANTS@AGILE_TYPE_DATA@@VHASHKEY_4CC@@$0CAA@@@
+   0x6f032480 vt 0x6f95218c+3→.?AV?$TSHashTable@UAGILE_TYPE_RELATIONSHIP@AGILE_TYPE_DATA@@VHASHKEY_4CC@@@@／0x6f9521a0+3→.?AV?$TAllocatorHashTable@UAGILE_TYPE_RELATIONSHIP@AGILE_TYPE_DATA@@VHASHKEY_4CC@@$0IA@@@
+   0x6f049e50 vt 0x6f952cdc+3→.?AV?$TSHashTable@UPrefetchListFile@@VHASHKEY_STRI_P@@@@／0x6f952cf0+3→.?AV?$TSHashTable_P@UPrefetchListFile@@VHASHKEY_STRI_P@@@@
+   0x6f049e90 vt 0x6f952c8c+3→.?AV?$TSHashTable@UPrefetchNode@@VHASHKEY_STRI@@@@／0x6f952ca0+3→.?AV?$TAllocatorHashTable@UPrefetchNode@@VHASHKEY_STRI@@$0IA@@@
+   0x6f049ed0 vt 0x6f952cb4+3→.?AV?$TSHashTable@UUncachableNode@@VHASHKEY_STRI@@@@／0x6f952cc8+3→.?AV?$TAllocatorHashTable@UUncachableNode@@VHASHKEY_STRI@@$0CA@@@
+   0x6f051470 vt 0x6f952f40+3→.?AV?$TSHashTable@VCStringRep@@VHASHKEY_STR@@@@／0x6f952f54+3→.?AV?$TAllocatorHashTable@VCStringRep@@VHASHKEY_STR@@$0EAA@@@／0x6f952f68+3→.?AVCStringManager@@
+   0x6f0661c0 vt 0x6f956844+3→.?AV?$TSHashTable@UBACKDROPHASHNODE@@VHASHKEY_STR@@@@
+   0x6f066200 vt 0x6f956920+3→.?AV?$TSHashTable@UBASEFRAMEHASHNODE@@VHASHKEY_STR@@@@
+   0x6f066240 vt 0x6f95686c+3→.?AV?$TSHashTable@UCIncludedFiles@@VHASHKEY_STR@@@@
+   0x6f066280 vt 0x6f956830+3→.?AV?$TSHashTable@UFONTSTRINGHASHNODE@@VHASHKEY_STR@@@@
+   0x6f0662c0 vt 0x6f956724+3→.?AV?$TSHashTable@UFRAMETOKENHANDLERDESC@@VHASHKEY_NONE@@@@／0x6f956738+3→.?AV?$TAllocatorHashTable@UFRAMETOKENHANDLERDESC@@VHASHKEY_NONE@@$0BAA@@@
+   0x6f066300 vt 0x6f95674c+3→.?AV?$TSHashTable@UFRAMETYPENAME@@VHASHKEY_STR_P@@@@／0x6f956760+3→.?AV?$TSHashTable_P@UFRAMETYPENAME@@VHASHKEY_STR_P@@@@
+   0x6f066340 vt 0x6f956858+3→.?AV?$TSHashTable@UHANDLERHASH@@VHASHKEY_NONE@@@@
+   0x6f066380 vt 0x6f9568ac+3→.?AV?$TSHashTable@USTRINGHASHNODE@@VHASHKEY_STR@@@@／0x6f9568c0+3→.?AV?$TAllocatorHashTable@USTRINGHASHNODE@@VHASHKEY_STR@@$0BAA@@@
+   0x6f0663c0 vt 0x6f95681c+3→.?AV?$TSHashTable@UTEXTUREHASHNODE@@VHASHKEY_STR@@@@
+   0x6f066400 vt 0x6f956808+3→.?AV?$TSHashTable@UTYPEHANDLERSTRUCT@@VHASHKEY_NONE@@@@
+   0x6f072780 vt 0x6f956ca4+3→.?AV?$TSHashTable@UFOGHASH@@VHASHKEY_STR@@@@
+   0x6f078bc0 vt 0x6f957e9c+3→.?AV?$TSHashTable@UFRAMETYPETAGS@@VHASHKEY_NONE@@@@
+   0x6f087050 vt 0x6f959ee0+3→.?AV?$TSHashTable@URADIOGROUPCHILDNODE@@VHASHKEY_STR@@@@
+   0x6f088bb0 vt 0x6f959fd8+3→.?AV?$TSHashTable@UITEMNODE@@VHASHKEY_STR@@@@
+   0x6f090940 vt 0x6f95a464+3→.?AV?$TSHashTable@UFRAMENAMECREATEHANDLER@@VHASHKEY_STR@@@@
+   0x6f090980 vt 0x6f95a478+3→.?AV?$TSHashTable@USIMPLEFRAMENAMECREATEHANDLER@@VHASHKEY_STR@@@@
+   0x6f098ed0 vt 0x6f95a6c8+3→.?AV?$TSHashTable@UKEYINPUTKEYCODE@@VHASHKEY_NONE@@@@
+   0x6f098f10 vt 0x6f95a5a4+3→.?AV?$TSHashTable@USHORTCUTREGNODE@@VHASHKEY_NONE@@@@
+   0x6f09edf0 vt 0x6f95a710+3→.?AV?$TSHashTable@UCONTEXTHASHOBJ@@VHASHKEY_NONE@@@@
+   0x6f09ee30 vt 0x6f95a6e8+3→.?AV?$TSHashTable@UFRAMEREGHASH@@VHASHKEY_STR@@@@／0x6f95a6fc+3→.?AV?$TAllocatorHashTable@UFRAMEREGHASH@@VHASHKEY_STR@@$0EA@@@
+   0x6f0c5d10 vt 0x6f95d024+3→.?AV?$TSHashTable@USIMPLECONTEXTHASHOBJ@@VHASHKEY_NONE@@@@
+   0x6f0c5d50 vt 0x6f95d010+3→.?AV?$TSHashTable@USIMPLEFONTSTRINGREGHASH@@VHASHKEY_STR@@@@
+   0x6f0c5d90 vt 0x6f95cfe8+3→.?AV?$TSHashTable@USIMPLEFRAMEREGHASH@@VHASHKEY_STR@@@@
+   0x6f0c5dd0 vt 0x6f95cffc+3→.?AV?$TSHashTable@USIMPLETEXTUREREGHASH@@VHASHKEY_STR@@@@
+   0x6f0cc080 vt 0x6f95d4b4+3→.?AV?$TSHashTable@UCLightList@@VHASHKEY_DWORD@@@@
+   0x6f0ce970 vt 0x6f95d4e0+3→.?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@／0x6f95d4f4+3→.?AV?$TAllocatorHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@$0GA@@@
+   0x6f0d85c0 vt 0x6f95d654+3→.?AV?$TSHashTable@UCHARCODEDESC@@VHASHKEY_NONE@@@@
+   0x6f0d8600 vt 0x6f95d640+3→.?AV?$TSHashTable@UGLYPHBITMAPDATA@@VHASHKEY_NONE@@@@
+   0x6f0d8640 vt 0x6f95d668+3→.?AV?$TSHashTable@UKERNNODE@@VKERNINGHASHKEY@@@@／0x6f95d67c+3→.?AV?$TAllocatorHashTable@UKERNNODE@@VKERNINGHASHKEY@@$0IA@@@
+   0x6f0d8680 vt 0x6f95d690+3→.?AV?$TSHashTable@USTRINGVIEWMATRICES@@VHASHKEY_NONE@@@@
+   0x6f0e1b50 vt 0x6f95d6fc+3→.?AV?$TSHashTable@UFACEDATA@@VHASHKEY_STRI@@@@
+   0x6f127870 vt 0x6f96179c+3→.?AV?$TSHashTable@UCModelHash@@VHASHKEY_STRI@@@@
+   0x6f1278b0 vt 0x6f9617e8+3→.?AV?$TSHashTable@UCModelNameHash@@VHASHKEY_CONSTSTRI@@@@
+   0x6f1278f0 vt 0x6f961788+3→.?AV?$TSHashTable@UMDLDATAHash@@VHASHKEY_STRI@@@@
+   0x6f1418f0 vt 0x6f961e54+3→.?AV?$TSHashTable@UDLSOBJECT@@VHASHKEY_STRI@@@@
+   0x6f141930 vt 0x6f961e68+3→.?AV?$TSHashTable@USNDDURATION@@VHASHKEY_STRI@@@@
+   0x6f141970 vt 0x6f961e2c+3→.?AV?$TSHashTable@USOUNDIDHASH@@VHASHKEY_NONE@@@@／0x6f961e40+3→.?AV?$TAllocatorHashTable@USOUNDIDHASH@@VHASHKEY_NONE@@$0IA@@@
+   0x6f160320 vt 0x6f963700+3→.?AV?$TSHashTable@UNETSELSOCKPTR@OsNet@@VHASHKEY_NONE@@@@
+   0x6f169190 vt 0x6f963b24+3→.?AV?$TSHashTable@USNDCACHENODE@@VHASHKEY_STRI@@@@
+   0x6f16d9d0 vt 0x6f963e0c+3→.?AV?$TSHashTable@UECHODELAYNODE@@VHASHKEY_STRI@@@@
+   0x6f16da10 vt 0x6f963de4+3→.?AV?$TSHashTable@UNODENAMECOUNT@@VHASHKEY_STRI@@@@／0x6f963df8+3→.?AV?$TAllocatorHashTable@UNODENAMECOUNT@@VHASHKEY_STRI@@$0CA@@@
+   0x6f16da50 vt 0x6f963e20+3→.?AV?$TSHashTable@UUSERNAMENODE@@VHASHKEY_NONE@@@@
+   0x6f177870 vt 0x6f9643d0+3→.?AV?$TSHashTable@UCOMMAND@@VHASHKEY_INT64@@@@
+   0x6f1778b0 vt 0x6f9643e4+3→.?AV?$TSHashTable@UCOMMANDCATEGORY@@VHASHKEY_CONSTSTRI@@@@
+   0x6f1778f0 vt 0x6f9643b0+3→.?AV?$TSHashTable@UCOMMANDCATEGORYENTRY@@VHASHKEY_INT64@@@@
+   0x6f17c2c0 vt 0x6f9644dc+3→.?AV?$TSHashTable@VCRowOrColumn@@VHASHKEY_CONSTSTR@@@@／0x6f9644f0+3→.?AVCDatabaseHashTable@@
+   0x6f17e980 vt 0x6f9645ec+3→.?AV?$TSHashTable@UFONTHASHOBJ@@VHASHKEY_STR@@@@
+   0x6f188fb0 vt 0x6f964980+3→.?AV?$TSHashTable@UKEYVALUE@ProfileInternal@@VHASHKEY_CONSTSTRI@@@@／0x6f964994+3→.?AV?$TAllocatorHashTable@UKEYVALUE@ProfileInternal@@VHASHKEY_CONSTSTRI@@$0CAA@@@／0x6f9649a8+3→.?AVKeyValueTable@ProfileInternal@@
+   0x6f188ff0 vt 0x6f9649bc+3→.?AV?$TSHashTable@USECTION@ProfileInternal@@VHASHKEY_CONSTSTRI@@@@／0x6f9649d0+3→.?AV?$TAllocatorHashTable@USECTION@ProfileInternal@@VHASHKEY_CONSTSTRI@@$0IA@@@
+   0x6f18d790 vt 0x6f964a40+3→.?AV?$TSHashTable@UNATIVETOKEN@@VHASHKEY_STRI@@@@
+   0x6f193ff0 vt 0x6f964bf8+3→.?AV?$TSHashTable@UCSolidTextureHash@@VHASHKEY_NONE@@@@
+   0x6f194030 vt 0x6f964bd0+3→.?AV?$TSHashTable@UCTextureHash@@VHASHKEY_TEXTUREFILE@@@@
+   0x6f1a0190 vt 0x6f964d6c+3→.?AV?$TSHashTable@USTRINGREF@@VHASHKEY_STRI@@@@
+   0x6f1a21b0 vt 0x6f964d98+3→.?AV?$TSHashTable@UCAnimList@@VHASHKEY_STRI@@@@
+   0x6f1a4bd0 vt 0x6f964dd0+3→.?AV?$TSHashTable@UCBoneList@@VHASHKEY_STRI@@@@
+   0x6f1a4c10 vt 0x6f964dbc+3→.?AV?$TSHashTable@UCLinkList@@VHASHKEY_STRI@@@@
+   0x6f1c1a40 vt 0x6f965d20+3→.?AV?$TSHashTable@UChildDataReg@@VHASHKEY_DWORD@@@@
+   0x6f1c1a80 vt 0x6f965cdc+3→.?AV?$TSHashTable@UGameHashTableBooleanReg@@VHASHKEY_DWORD@@@@
+   0x6f1c1ac0 vt 0x6f965d04+3→.?AV?$TSHashTable@UGameHashTableHandleReg@@VHASHKEY_DWORD@@@@
+   0x6f1c1b00 vt 0x6f965cb4+3→.?AV?$TSHashTable@UGameHashTableIntegerReg@@VHASHKEY_DWORD@@@@
+   0x6f1c1b40 vt 0x6f965cc8+3→.?AV?$TSHashTable@UGameHashTableRealReg@@VHASHKEY_DWORD@@@@
+   0x6f1c1b80 vt 0x6f965cf0+3→.?AV?$TSHashTable@UGameHashTableStringReg@@VHASHKEY_DWORD@@@@
+   0x6f1c1bc0 vt 0x6f965d74+3→.?AV?$TSHashTable@UIdReg@@VHASHKEY_STRIPACKED@@@@／0x6f965d88+3→.?AV?$TAllocatorHashTable@UIdReg@@VHASHKEY_STRIPACKED@@$0IA@@@
+   0x6f1c1c00 vt 0x6f965d9c+3→.?AV?$TSHashTable@UIdStringReg@@VHASHKEY_4CC@@@@／0x6f965db0+3→.?AV?$TAllocatorHashTable@UIdStringReg@@VHASHKEY_4CC@@$0BAA@@@
+   0x6f1c1c40 vt 0x6f965d3c+3→.?AV?$TSHashTable@UParentDataReg@@VHASHKEY_DWORD@@@@
+   0x6f20fc50 vt 0x6f9700e4+3→.?AV?$TSHashTable@UCCPHash@@VHASHKEY_STR@@@@
+   0x6f20fc90 vt 0x6f970bd4+3→.?AV?$TSHashTable@UCPathingFootprintReg@@VHASHKEY_STRI@@@@
+   0x6f20fcd0 vt 0x6f96ffbc+3→.?AV?$TSHashTable@UCampaignDataReg@@VHASHKEY_STRIPACKED@@@@
+   0x6f20fd10 vt 0x6f96fe34+3→.?AV?$TSHashTable@UGameCacheBooleanReg@@VHASHKEY_STRIPACKED@@@@
+   0x6f20fd50 vt 0x6f96fe0c+3→.?AV?$TSHashTable@UGameCacheIntegerReg@@VHASHKEY_STRIPACKED@@@@
+   0x6f20fd90 vt 0x6f96fe20+3→.?AV?$TSHashTable@UGameCacheRealReg@@VHASHKEY_STRIPACKED@@@@
+   0x6f20fdd0 vt 0x6f96fe5c+3→.?AV?$TSHashTable@UGameCacheStringReg@@VHASHKEY_STRIPACKED@@@@
+   0x6f20fe10 vt 0x6f96fe48+3→.?AV?$TSHashTable@UGameCacheUnitReg@@VHASHKEY_STRIPACKED@@@@
+   0x6f20fe50 vt 0x6f96fe78+3→.?AV?$TSHashTable@UMissionDataReg@@VHASHKEY_STRIPACKED@@@@
+   0x6f20fe90 vt 0x6f97102c+3→.?AV?$TSHashTable@UTAbilReg@@VHASHKEY_4CC@@@@
+   0x6f20fed0 vt 0x6f971004+3→.?AV?$TSHashTable@UTTechTreeReg@@VHASHKEY_4CC@@@@／0x6f971018+3→.?AV?$TAllocatorHashTable@UTTechTreeReg@@VHASHKEY_4CC@@$0IA@@@
+   0x6f266860 vt 0x6f974890+3→.?AV?$TSHashTable@UAgent2HandleReg@@VHASHKEY_NONE@@@@／0x6f9748a4+3→.?AV?$TAllocatorHashTable@UAgent2HandleReg@@VHASHKEY_NONE@@$0BAA@@@
+   0x6f2668a0 vt 0x6f9748cc+3→.?AV?$TSHashTable@UFilter2AgentReg@@VHASHKEY_NONE@@@@
+   0x6f2668e0 vt 0x6f9748b8+3→.?AV?$TSHashTable@UFunc2AgentReg@@VHASHKEY_NONE@@@@
+   0x6f266920 vt 0x6f9748e0+3→.?AV?$TSHashTable@UGameVarEventReg@@VHASHKEY_STRI@@@@
+   0x6f266960 vt 0x6f9748f4+3→.?AV?$TSHashTable@UHERONAMESUSED@@VHASHKEY_NONE@@@@
+   0x6f27cbf0 vt 0x6f975420+3→.?AV?$TSHashTable@UTReplayUnit@@VHASHKEY_DWORD@@@@
+   0x6f2b2c40 vt 0x6f9840c0+3→.?AV?$TSHashTable@UAuthCacheData@@VHASHKEY_STRI@@@@
+   0x6f3079b0 vt 0x6f987018+3→.?AV?$TSHashTable@UCPlayer@CNetData@@VHASHKEY_NONE@@@@
+   0x6f321c10 vt 0x6f9898ec+3→.?AV?$TSHashTable@UANIMSOUND@@VHASHKEY_NONE@@@@／0x6f989900+3→.?AV?$TAllocatorHashTable@UANIMSOUND@@VHASHKEY_NONE@@$0IA@@@
+   0x6f321c50 vt 0x6f989500+3→.?AV?$TSHashTable@UAbilityUIDef@@VHASHKEY_4CC@@@@／0x6f989514+3→.?AV?$TAllocatorHashTable@UAbilityUIDef@@VHASHKEY_4CC@@$0CA@@@
+   0x6f321c90 vt 0x6f989628+3→.?AV?$TSHashTable@UComponentPath@Skin@@VHASHKEY_STRI@@@@
+   0x6f321cd0 vt 0x6f9898b0+3→.?AV?$TSHashTable@UEAXSOUNDENTRY@@VHASHKEY_STRI@@@@
+   0x6f321d10 vt 0x6f989a30+3→.?AV?$TSHashTable@UECHODELAY@@VHASHKEY_STRI@@@@
+   0x6f321d50 vt 0x6f98989c+3→.?AV?$TSHashTable@UENVSOUNDENTRY@@VHASHKEY_STRI@@@@
+   0x6f321d90 vt 0x6f98978c+3→.?AV?$TSHashTable@UMASTERSOUNDENTRY@@VHASHKEY_STRI_P@@@@／0x6f9897a0+3→.?AV?$TSHashTable_P@UMASTERSOUNDENTRY@@VHASHKEY_STRI_P@@@@／0x6f9897b4+3→.?AVMASTERSOUNDTABLE@@
+   0x6f321dd0 vt 0x6f989928+3→.?AV?$TSHashTable@UMIDISOUNDENTRY@@VHASHKEY_STRI@@@@
+   0x6f321e10 vt 0x6f989914+3→.?AV?$TSHashTable@UPORTRAITENTRY@@VHASHKEY_STRI@@@@
+   0x6f321e50 vt 0x6f9898c4+3→.?AV?$TSHashTable@USOUNDDEF@@VHASHKEY_NONE@@@@／0x6f9898d8+3→.?AV?$TAllocatorHashTable@USOUNDDEF@@VHASHKEY_NONE@@$0IA@@@
+   0x6f321e90 vt 0x6f989a1c+3→.?AV?$TSHashTable@USTACKEDSOUND@@VHASHKEY_STRI@@@@
+   0x6f321ed0 vt 0x6f989888+3→.?AV?$TSHashTable@USTACKEDSOUNDINSTANCE@@VSTACKEDSOUNDHASHKEY@@@@
+   0x6f321f10 vt 0x6f989694+3→.?AV?$TSHashTable@USkin@@VHASHKEY_STRI@@@@
+   0x6f321f50 vt 0x6f989a44+3→.?AV?$TSHashTable@UTOGGLECALLBACK@@VHASHKEY_NONE@@@@
+   0x6f321f90 vt 0x6f989a08+3→.?AV?$TSHashTable@UUNITSELECTSOUNDTIMER@@VHASHKEY_NONE@@@@
+   0x6f321fd0 vt 0x6f9894d8+3→.?AV?$TSHashTable@UUnitUIDef@@VHASHKEY_4CC@@@@／0x6f9894ec+3→.?AV?$TAllocatorHashTable@UUnitUIDef@@VHASHKEY_4CC@@$0IA@@@
+   0x6f34e600 vt 0x6f98c3d8+3→.?AV?$TSHashTable@UCCachedFont@CGameUI@@VHASHKEY_STR@@@@
+   0x6f391190 vt 0x6f98f1d4+3→.?AV?$TSHashTable@UBuffReg@@VHASHKEY_NONE@@@@
+   0x6f3911d0 vt 0x6f990008+3→.?AV?$TSHashTable@UCommandReg@@VHASHKEY_8CC@@@@
+   0x6f391210 vt 0x6f99001c+3→.?AV?$TSHashTable@UOrderTypeReg@@VHASHKEY_4CC@@@@
+   0x6f63a4f0 vt 0x6fa4a538+3→.?AV?$TSHashTable@UItemDataNode@@VHASHKEY_4CC@@@@／0x6fa4a54c+3→.?AV?$TAllocatorHashTable@UItemDataNode@@VHASHKEY_4CC@@$0CA@@@
+   0x6f65c230 vt 0x6fa4ae24+3→.?AV?$TSHashTable@UUnitDataNode@@VHASHKEY_4CC@@@@／0x6fa4ae38+3→.?AV?$TAllocatorHashTable@UUnitDataNode@@VHASHKEY_4CC@@$0EA@@@
+   0x6f68c460 vt 0x6fa4ddb0+3→.?AV?$TSHashTable@UAbilDataCacheNode@@VHASHKEY_4CC@@@@／0x6fa4ddc4+3→.?AV?$TAllocatorHashTable@UAbilDataCacheNode@@VHASHKEY_4CC@@$0EA@@@
+   0x6f6a3f20 vt 0x6fa50184+3→.?AV?$TSHashTable@UDestructableDataNode@@VHASHKEY_4CC@@@@／0x6fa50198+3→.?AV?$TAllocatorHashTable@UDestructableDataNode@@VHASHKEY_4CC@@$0CA@@@
+   0x6f6ca450 vt 0x6fa5240c+3→.?AV?$TSHashTable@UCODDefaultStringHash@@VHASHKEY_STRI@@@@
+   0x6f6ca490 vt 0x6fa523f8+3→.?AV?$TSHashTable@UCODFieldHash@@VHASHKEY_STRI@@@@
+   0x6f6ca4d0 vt 0x6fa5288c+3→.?AV?$TSHashTable@UCODProfileNumValHash@@VHASHKEY_STRI@@@@
+   0x6f6ca510 vt 0x6fa52878+3→.?AV?$TSHashTable@UCODProfileStringHash@@VHASHKEY_STRI@@@@
+   0x6f6ca550 vt 0x6fa52c98+3→.?AV?$TSHashTable@USoundDBFileHash@@VHASHKEY_STRI@@@@
+   0x6f6ca590 vt 0x6fa520a4+3→.?AV?$TSHashTable@UTerrainTileHash@@VHASHKEY_DWORD@@@@
+   0x6f6ca5d0 vt 0x6fa52634+3→.?AV?$TSHashTable@UUpgradeEffectFieldHash@@VHASHKEY_STR@@@@
+   0x6f6ca610 vt 0x6fa52068+3→.?AV?$TSHashTable@UWEDBEntryHash@@VHASHKEY_STRI@@@@
+   0x6f6ed970 vt 0x6fa56f98+3→.?AV?$TSHashTable@UTexImageHash@@VHASHKEY_STRI@@@@
+   0x6f6ed9b0 vt 0x6fa575ac+3→.?AV?$TSHashTable@UWEUWarningHash@@VHASHKEY_STRI@@@@
+   0x6f720ee0 vt 0x6fa594ec+3→.?AV?$TSHashTable@UCliffDataCacheNode@@VHASHKEY_4CC@@@@
+   0x6f720f20 vt 0x6fa588d8+3→.?AV?$TSHashTable@UShadowImageHash@@VHASHKEY_STRI@@@@
+   0x6f720f60 vt 0x6fa59500+3→.?AV?$TSHashTable@UTerrainDataCacheNode@@VHASHKEY_4CC@@@@
+   0x6f720fa0 vt 0x6fa588ec+3→.?AV?$TSHashTable@UTerrainImageTextureHash@@VHASHKEY_STRI@@@@
+   0x6f720fe0 vt 0x6fa59514+3→.?AV?$TSHashTable@UWaterDataCacheNode@@VHASHKEY_4CC@@@@
+   0x6f748800 vt 0x6fa59a74+3→.?AV?$TSHashTable@UCliffModelHash@@VHASHKEY_STRI@@@@
+   0x6f7516b0 vt 0x6fa5a390+3→.?AV?$TSHashTable@UDestructableDataCacheNode@@VHASHKEY_4CC@@@@
+   0x6f7516f0 vt 0x6fa5a37c+3→.?AV?$TSHashTable@UDoodadDataCacheNode@@VHASHKEY_4CC@@@@
+   0x6f751730 vt 0x6fa59c68+3→.?AV?$TSHashTable@UModelColorHash@CDoodads@@VHASHKEY_STRI@@@@
+   0x6f764e50 vt 0x6fa5a6fc+3→.?AV?$TSHashTable@UCLightningInfo@@VHASHKEY_STRI@@@@
+   0x6f764e90 vt 0x6fa5a7b8+3→.?AV?$TSHashTable@UCSpawnModel@@VHASHKEY_STRI@@@@
+   0x6f764ed0 vt 0x6fa5a8e0+3→.?AV?$TSHashTable@UCSplatKeys@@VHASHKEY_STRI@@@@
+   0x6f764f10 vt 0x6fa5a934+3→.?AV?$TSHashTable@UCUberSplatInfo@@VHASHKEY_STRI@@@@
+   0x6f764f50 vt 0x6fa5a5d4+3→.?AV?$TSHashTable@UCampaignInfoHashData@@VHASHKEY_STRI@@@@
+   0x6f764f90 vt 0x6fa5a710+3→.?AV?$TSHashTable@UMapInfoHashData@@VHASHKEY_STRI@@@@
+   0x6f764fd0 vt 0x6fa5a724+3→.?AV?$TSHashTable@UMapInfoHeaderHashData@@VHASHKEY_STRI@@@@
+   0x6f775b20 vt 0x6fa5ced4+3→.?AV?$TSHashTable@UANIMHASH@@VHASHKEY_STRI@@@@
+   0x6f778a70 vt 0x6fa5cf38+3→.?AV?$TSHashTable@UCAnimNameHash@@VHASHKEY_CONSTSTRI@@@@
+   0x6f7dfe70 vt 0x6fa638cc+3→.?AV?$TSHashTable@UFuncAddr2HandleReg@@VHASHKEY_NONE@@@@／0x6fa638e0+3→.?AV?$TAllocatorHashTable@UFuncAddr2HandleReg@@VHASHKEY_NONE@@$0IA@@@
+   0x6f7dfeb0 vt 0x6fa638f4+3→.?AV?$TSHashTable@UFuncAddr2NameReg@@VHASHKEY_NONE@@@@／0x6fa63908+3→.?AV?$TAllocatorHashTable@UFuncAddr2NameReg@@VHASHKEY_NONE@@$0CAA@@@
+   0x6f7dfef0 vt 0x6fa63854+3→.?AV?$TSHashTable@UFuncAddr@@VHASHKEY_CONSTSTR@@@@／0x6fa63868+3→.?AV?$TAllocatorHashTable@UFuncAddr@@VHASHKEY_CONSTSTR@@$0BAA@@@
+   0x6f7dff30 vt 0x6fa637a8+3→.?AV?$TSHashTable@UHashedString@@VHASHKEY_STR@@@@／0x6fa637bc+3→.?AV?$TAllocatorHashTable@UHashedString@@VHASHKEY_STR@@$0EAA@@@
+   0x6f7dff70 vt 0x6fa6387c+3→.?AV?$TSHashTable@UJassHandle@@VHASHKEY_CONSTSTR@@@@／0x6fa63890+3→.?AV?$TAllocatorHashTable@UJassHandle@@VHASHKEY_CONSTSTR@@$0IA@@@
+   0x6f7dffb0 vt 0x6fa63970+3→.?AV?$TSHashTable@UNativeFunc@@VHASHKEY_STR@@@@／0x6fa63984+3→.?AV?$TAllocatorHashTable@UNativeFunc@@VHASHKEY_STR@@$0BAA@@@
+   0x6f7dfff0 vt 0x6fa63998+3→.?AV?$TSHashTable@UScript2HandleReg@@VHASHKEY_NONE@@@@
+   0x6f7e0030 vt 0x6fa637d8+3→.?AV?$TSHashTable@UScriptData@@VHASHKEY_CONSTSTR@@@@／0x6fa637ec+3→.?AVScriptDataTable@@
+   0x6f7e0070 vt 0x6fa638a4+3→.?AV?$TSHashTable@UString2HandleReg@@VHASHKEY_CONSTSTR@@@@／0x6fa638b8+3→.?AV?$TAllocatorHashTable@UString2HandleReg@@VHASHKEY_CONSTSTR@@$0IA@@@
+   0x6f7ea4e0 vt 0x6fa639e0+3→.?AV?$TSHashTable@USymbol@@VHASHKEY_CONSTSTR@@@@／0x6fa639f4+3→.?AV?$TAllocatorHashTable@USymbol@@VHASHKEY_CONSTSTR@@$0EAA@@@
+[PASS] R8.nonsame  非同形 41 项＝dw-only 11／multi 7／E8-only 12／E9-only 2／零引用 9·vt join 名 101 种（含帧族 90 类共享槽 35 体 0x6f09b860）·全族 jcc 通道零
+   0x6f09b860 39B/16 ret_cc9 nn=00 multi E8 4/E9 1/dw 90 → 虚表槽 90 处＋35→.?AVCLayer@@….?AVCBuildFrame@@
+   0x6f127930 35B/11 ret_cc13 nn=00 dw-only E8 0/E9 0/dw 1 → 0x6f9617b0+3→.?AV?$TSHashTableReuse@UCModelHash@@VHASHKEY_STRI@@$00@@
+   0x6f141210 115B/34 ret_cc13 nn=01 E8-only E8 1/E9 0/dw 0 → —
+   0x6f160360 35B/11 ret_cc13 nn=00 dw-only E8 0/E9 0/dw 1 → 0x6f963714+3→.?AV?$TSHashTableReuse@UNETSELSOCKPTR@OsNet@@VHASHKEY_NONE@@$00@@
+   0x6f180710 93B/19 ret_cc3 nn=00 E8-only E8 1/E9 0/dw 0 → —
+   0x6f194070 35B/11 ret_cc13 nn=00 dw-only E8 0/E9 0/dw 1 → 0x6f964c0c+3→.?AV?$TSHashTableReuse@UCSolidTextureHash@@VHASHKEY_NONE@@$00@@
+   0x6f1940a0 35B/11 ret_cc13 nn=00 dw-only E8 0/E9 0/dw 1 → 0x6f964be4+3→.?AV?$TSHashTableReuse@UCTextureHash@@VHASHKEY_TEXTUREFILE@@$00@@
+   0x6f2b9870 277B/73 ret_cc11 nn=00 dw-only E8 0/E9 0/dw 1 → 0x6f97da70+55→.?AVCBattleNetFriendsPane@@
+   0x6f2c2cd0 53B/16 ret_cc11 nn=00 E8-only E8 1/E9 0/dw 0 → —
+   0x6f2d6c70 69B/21 ret_cc11 nn=00 dw-only E8 0/E9 0/dw 1 → 0x6f97c574+27→.?AVCAdBanner@@
+   0x6f2d7270 18B/7 jmp_tail_cc14 nn=00 dw-only E8 0/E9 0/dw 1 → 0x6f984bbc+27→.?AVCModelCinematic@@
+   0x6f2dacb0 26B/10 ret_cc6 nn=00 E8-only E8 1/E9 0/dw 0 → —
+   0x6f307340 62B/18 ret_cc2 nn=00 zero E8 0/E9 0/dw 0 → —
+   0x6f310f20 47B/21 ret_cc1 nn=01 E8-only E8 1/E9 0/dw 0 → —
+   0x6f342db0 315B/91 ret_cc5 nn=01 dw-only E8 0/E9 0/dw 1 → 0x6f98b37c+13→.?AVCCameraWar3@@
+   0x6f37a150 48B/18 ret_seamless_prologue nn=01 E8-only E8 2/E9 0/dw 0 → —
+   0x6f38c6b0 40B/13 ret_cc8 nn=01 dw-only E8 0/E9 0/dw 1 → 0x6f994be0+9→.?AVCUnresponsiveIndicator@@
+   0x6f391e60 31B/14 ret_cc1 nn=01 zero E8 0/E9 0/dw 0 → —
+   0x6f391eb0 35B/11 ret_cc13 nn=00 E8-only E8 1/E9 0/dw 0 → —
+   0x6f391f00 35B/11 ret_cc13 nn=00 E9-only E8 0/E9 1/dw 0 → —
+   0x6f409ea0 40B/16 ret_cc8 nn=01 multi E8 0/E9 1/dw 2 → 虚表槽 2 处＋58→.?AVCAbilityInProgress@@….?AVCAbilityUpgradeInProgress@@
+   0x6f40a6d0 34B/14 ret_cc14 nn=00 multi E8 2/E9 0/dw 1 → dw 非 RTTI 虚表（槽 0x6f99d19c）
+   0x6f40a950 34B/14 ret_cc14 nn=00 multi E8 2/E9 0/dw 1 → dw 非 RTTI 虚表（槽 0x6f99d1a0）
+   0x6f41d970 40B/16 ret_cc8 nn=01 multi E8 1/E9 0/dw 2 → 虚表槽 2 处＋59→.?AVCAbilityInProgress@@….?AVCAbilityUpgradeInProgress@@
+   0x6f63d390 21B/9 ret_cc11 nn=00 zero E8 0/E9 0/dw 0 → —
+   0x6f6529e0 85B/35 jmp_tail_cc11 nn=01 zero E8 0/E9 0/dw 0 → —
+   0x6f66e310 34B/14 ret_cc14 nn=01 E8-only E8 4/E9 0/dw 0 → —
+   0x6f66eb80 90B/38 ret_cc6 nn=01 zero E8 0/E9 0/dw 0 → —
+   0x6f66ecd0 34B/14 ret_cc14 nn=01 E8-only E8 5/E9 0/dw 0 → —
+   0x6f672c20 42B/16 ret_cc6 nn=01 dw-only E8 0/E9 0/dw 1 → 0x6fa4a704+43→.?AVCUnit@@
+   0x6f67a070 27B/12 ret_cc5 nn=01 multi E8 1/E9 1/dw 0 → —
+   0x6f6825f0 20B/8 ret_cc12 nn=01 E8-only E8 2/E9 0/dw 0 → —
+   0x6f682ae0 20B/8 ret_cc12 nn=00 E8-only E8 2/E9 0/dw 0 → —
+   0x6f6c2d60 31B/10 jmp_tail_cc1 nn=00 zero E8 0/E9 0/dw 0 → —
+   0x6f6c2da0 28B/10 jmp_tail_cc4 nn=00 zero E8 0/E9 0/dw 0 → —
+   0x6f7328c0 28B/11 ret_cc4 nn=01 zero E8 0/E9 0/dw 0 → —
+   0x6f76f040 27B/11 ret_cc5 nn=01 E9-only E8 0/E9 1/dw 0 → —
+   0x6f76f1d0 104B/40 ret_cc8 nn=01 E8-only E8 1/E9 0/dw 0 → —
+   0x6f781c00 440B/50 ret_cc8 nn=01 dw-only E8 0/E9 0/dw 1 → dw 非 RTTI 虚表（槽 0x6f78797c）
+   0x6f7f6880 52B/15 ret_cc12 nn=00 multi E8 1/E9 1/dw 0 → —
+   0x6f83cc40 74B/13 ret_cc6 nn=00 zero E8 0/E9 0/dw 0 → —
+
+[R9] ⑨非同形零引用 9／E8-only 12／E9-only 2 共 23 件＝own-body SEQ 15 件（零在档新登记）＋引用即闭复钉 8 件（2c2cd0／391eb0／682ae0＝raw 内嵌·310f20＝E-0219·66e310／66ecd0＝battle-ordreal／clickconfirm·391f00＝E-0246·76f040＝e0300 dlghost／e0313）
+  F6f141210 SEQ〔34 条·capstone 机器解码零手抄〕
+  0x6f141210  56             push esi
+  0x6f141211  6a01           push 1
+  0x6f141213  8bf1           mov esi, ecx
+  0x6f141215  e8c6c80200     call 0x6f16dae0
+  0x6f14121a  8bce           mov ecx, esi
+  0x6f14121c  e8ef180300     call 0x6f172b10
+  0x6f141221  8bce           mov ecx, esi
+  0x6f141223  e8682d0300     call 0x6f173f90
+  0x6f141228  8b863c010000   mov eax, dword ptr [esi + 0x13c]
+  0x6f14122e  a900000001     test eax, 0x1000000
+  0x6f141233  7447           je 0x6f14127c
+  0x6f141235  8b8e6c020000   mov ecx, dword ptr [esi + 0x26c]
+  0x6f14123b  0d00000002     or eax, 0x2000000
+  0x6f141240  89863c010000   mov dword ptr [esi + 0x13c], eax
+  0x6f141246  85c9           test ecx, ecx
+  0x6f141248  7413           je 0x6f14125d
+  0x6f14124a  c7866c02000000000000 mov dword ptr [esi + 0x26c], 0
+  0x6f141254  e847dff0ff     call 0x6f04f1a0
+  0x6f141259  33c0           xor eax, eax
+  0x6f14125b  5e             pop esi
+  0x6f14125c  c3             ret 
+  0x6f14125d  b970a7bd6f     mov ecx, 0x6fbda770
+  0x6f141262  e879650100     call 0x6f1577e0
+  0x6f141267  8b06           mov eax, dword ptr [esi]
+  0x6f141269  8bce           mov ecx, esi
+  0x6f14126b  ff5004         call dword ptr [eax + 4]
+  0x6f14126e  b970a7bd6f     mov ecx, 0x6fbda770
+  0x6f141273  e8c8710100     call 0x6f158440
+  0x6f141278  33c0           xor eax, eax
+  0x6f14127a  5e             pop esi
+  0x6f14127b  c3             ret 
+  0x6f14127c  b801000000     mov eax, 1
+  0x6f141281  5e             pop esi
+  0x6f141282  c3             ret 
+[PASS] F6f141210.count  34 条（期望 34）
+[PASS] F6f141210.extent  真界 [0x6f141210,0x6f141283) 115B/34·ret_cc13·前界 int3×11·sha 3664722d2a6d7084
+[PASS] F6f141210.census  E8 1 ['0x6f14132a']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f141210.calls  call 站钉值全符（7 站）＝0x6f141215→0x6f16dae0／0x6f14121c→0x6f172b10／0x6f141223→0x6f173f90／0x6f141254→0x6f04f1a0／0x6f141262→0x6f1577e0／0x6f14126b→dword ptr [eax + 4]／0x6f141273→0x6f158440
+[PASS] F6f141210.push  push imm 站钉值全符（1 站）＝0x6f141211 push 1
+[PASS] F6f141210.movimm  mov r,imm32 站钉值全符（2 站）＝0x6f14125d ecx,0x6fbda770／0x6f14126e ecx,0x6fbda770
+  F6f180710 SEQ〔19 条·capstone 机器解码零手抄〕
+  0x6f180710  56             push esi
+  0x6f180711  6a00           push 0
+  0x6f180713  8bf1           mov esi, ecx
+  0x6f180715  e8b6feffff     call 0x6f1805d0
+  0x6f18071a  c7067c46966f   mov dword ptr [esi], 0x6f96467c
+  0x6f180720  8bc6           mov eax, esi
+  0x6f180722  c7462000000000 mov dword ptr [esi + 0x20], 0
+  0x6f180729  c7462400000000 mov dword ptr [esi + 0x24], 0
+  0x6f180730  c7462800000000 mov dword ptr [esi + 0x28], 0
+  0x6f180737  c7462cfeffffff mov dword ptr [esi + 0x2c], 0xfffffffe
+  0x6f18073e  c7463000000000 mov dword ptr [esi + 0x30], 0
+  0x6f180745  66c746340000   mov word ptr [esi + 0x34], 0
+  0x6f18074b  c6463600       mov byte ptr [esi + 0x36], 0
+  0x6f18074f  c7463800000000 mov dword ptr [esi + 0x38], 0
+  0x6f180756  c7463c00000000 mov dword ptr [esi + 0x3c], 0
+  0x6f18075d  c7464000000000 mov dword ptr [esi + 0x40], 0
+  0x6f180764  c7466000000000 mov dword ptr [esi + 0x60], 0
+  0x6f18076b  5e             pop esi
+  0x6f18076c  c3             ret 
+[PASS] F6f180710.count  19 条（期望 19）
+[PASS] F6f180710.extent  真界 [0x6f180710,0x6f18076d) 93B/19·ret_cc3·前界 int3×12·sha 5d3ad5ebb8961e7a
+[PASS] F6f180710.census  E8 1 ['0x6f180773']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f180710.calls  call 站钉值全符（1 站）＝0x6f180715→0x6f1805d0
+[PASS] F6f180710.push  push imm 站钉值全符（1 站）＝0x6f180711 push 0
+[PASS] F6f180710.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f2c2cd0.extent  真界 [0x6f2c2cd0,0x6f2c2d05) 53B/16·ret_cc11·前界 int3×6·sha a87d529df040cba9
+[PASS] F6f2c2cd0.census  E8 1 ['0x6f2bf5e1']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f2c2cd0.calls  call 站钉值全符（2 站）＝0x6f2c2ce3→0x6f0909c0／0x6f2c2cf2→0x6f2e9800
+[PASS] F6f2c2cd0.push  push imm 站钉值全符（4 站）＝0x6f2c2cd1 push 0／0x6f2c2cda push 0xc8／0x6f2c2cdf push 0／0x6f2c2ce8 push 0
+[PASS] F6f2c2cd0.movimm  mov r,imm32 站钉值全符（1 站）＝0x6f2c2cd5 ecx,0x6f97c39c
+  F6f2dacb0 SEQ〔10 条·capstone 机器解码零手抄〕
+  0x6f2dacb0  56             push esi
+  0x6f2dacb1  6a00           push 0
+  0x6f2dacb3  8bf1           mov esi, ecx
+  0x6f2dacb5  e86655feff     call 0x6f2c0220
+  0x6f2dacba  6a01           push 1
+  0x6f2dacbc  8bce           mov ecx, esi
+  0x6f2dacbe  e85d55feff     call 0x6f2c0220
+  0x6f2dacc3  b801000000     mov eax, 1
+  0x6f2dacc8  5e             pop esi
+  0x6f2dacc9  c3             ret 
+[PASS] F6f2dacb0.count  10 条（期望 10）
+[PASS] F6f2dacb0.extent  真界 [0x6f2dacb0,0x6f2dacca) 26B/10·ret_cc6·前界 int3×2·sha 8b8111d60f78d2eb
+[PASS] F6f2dacb0.census  E8 1 ['0x6f2d08dc']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f2dacb0.calls  call 站钉值全符（2 站）＝0x6f2dacb5→0x6f2c0220／0x6f2dacbe→0x6f2c0220
+[PASS] F6f2dacb0.push  push imm 站钉值全符（2 站）＝0x6f2dacb1 push 0／0x6f2dacba push 1
+[PASS] F6f2dacb0.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f307340 SEQ〔18 条·capstone 机器解码零手抄〕
+  0x6f307340  56             push esi
+  0x6f307341  6a00           push 0
+  0x6f307343  8bf1           mov esi, ecx
+  0x6f307345  e886560000     call 0x6f30c9d0
+  0x6f30734a  8b4630         mov eax, dword ptr [esi + 0x30]
+  0x6f30734d  85c0           test eax, eax
+  0x6f30734f  740f           je 0x6f307360
+  0x6f307351  6a00           push 0
+  0x6f307353  6afe           push -2
+  0x6f307355  686cc3b86f     push 0x6fb8c36c
+  0x6f30735a  50             push eax
+  0x6f30735b  e86e92e1ff     call 0x6f1205ce
+  0x6f307360  c7462800000000 mov dword ptr [esi + 0x28], 0
+  0x6f307367  c7462c00000000 mov dword ptr [esi + 0x2c], 0
+  0x6f30736e  c7463000000000 mov dword ptr [esi + 0x30], 0
+  0x6f307375  c7464800000000 mov dword ptr [esi + 0x48], 0
+  0x6f30737c  5e             pop esi
+  0x6f30737d  c3             ret 
+[PASS] F6f307340.count  18 条（期望 18）
+[PASS] F6f307340.extent  真界 [0x6f307340,0x6f30737e) 62B/18·ret_cc2·前界 int3×8·sha 3e198c3e7054ba23
+[PASS] F6f307340.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f307340.calls  call 站钉值全符（2 站）＝0x6f307345→0x6f30c9d0／0x6f30735b→0x6f1205ce
+[PASS] F6f307340.push  push imm 站钉值全符（4 站）＝0x6f307341 push 0／0x6f307351 push 0／0x6f307353 push -2／0x6f307355 push 0x6fb8c36c
+[PASS] F6f307340.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f310f20.extent  真界 [0x6f310f20,0x6f310f4f) 47B/21·ret_cc1·前界 int3×1·sha 369e057585ad81ec
+[PASS] F6f310f20.census  E8 1 ['0x6f310102']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f310f20.calls  call 站钉值全符（3 站）＝0x6f310f25→0x6f30ade0／0x6f310f37→0x6f30bac0／0x6f310f44→0x6f30ade0
+[PASS] F6f310f20.push  push imm 站钉值全符（2 站）＝0x6f310f21 push 1／0x6f310f40 push 1
+[PASS] F6f310f20.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f37a150 SEQ〔18 条·capstone 机器解码零手抄〕
+  0x6f37a150  56             push esi
+  0x6f37a151  6a01           push 1
+  0x6f37a153  8bf1           mov esi, ecx
+  0x6f37a155  e806432f00     call 0x6f66e460
+  0x6f37a15a  85c0           test eax, eax
+  0x6f37a15c  751b           jne 0x6f37a179
+  0x6f37a15e  6a01           push 1
+  0x6f37a160  8bce           mov ecx, esi
+  0x6f37a162  e8f9482f00     call 0x6f66ea60
+  0x6f37a167  85c0           test eax, eax
+  0x6f37a169  750e           jne 0x6f37a179
+  0x6f37a16b  f7864802000000020000 test dword ptr [esi + 0x248], 0x200
+  0x6f37a175  7502           jne 0x6f37a179
+  0x6f37a177  5e             pop esi
+  0x6f37a178  c3             ret 
+  0x6f37a179  b801000000     mov eax, 1
+  0x6f37a17e  5e             pop esi
+  0x6f37a17f  c3             ret 
+[PASS] F6f37a150.count  18 条（期望 18）
+[PASS] F6f37a150.extent  真界 [0x6f37a150,0x6f37a180) 48B/18·ret_seamless_prologue·前界 int3×4·sha 3b543af11eb6b0aa
+[PASS] F6f37a150.census  E8 2 ['0x6f379697', '0x6f379713']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f37a150.calls  call 站钉值全符（2 站）＝0x6f37a155→0x6f66e460／0x6f37a162→0x6f66ea60
+[PASS] F6f37a150.push  push imm 站钉值全符（2 站）＝0x6f37a151 push 1／0x6f37a15e push 1
+[PASS] F6f37a150.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f391e60 SEQ〔14 条·capstone 机器解码零手抄〕
+  0x6f391e60  56             push esi
+  0x6f391e61  6a01           push 1
+  0x6f391e63  8bf1           mov esi, ecx
+  0x6f391e65  e8f6cb2d00     call 0x6f66ea60
+  0x6f391e6a  85c0           test eax, eax
+  0x6f391e6c  740a           je 0x6f391e78
+  0x6f391e6e  f6462008       test byte ptr [esi + 0x20], 8
+  0x6f391e72  7404           je 0x6f391e78
+  0x6f391e74  33c0           xor eax, eax
+  0x6f391e76  5e             pop esi
+  0x6f391e77  c3             ret 
+  0x6f391e78  b801000000     mov eax, 1
+  0x6f391e7d  5e             pop esi
+  0x6f391e7e  c3             ret 
+[PASS] F6f391e60.count  14 条（期望 14）
+[PASS] F6f391e60.extent  真界 [0x6f391e60,0x6f391e7f) 31B/14·ret_cc1·前界 int3×4·sha 490f63dee320d443
+[PASS] F6f391e60.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f391e60.calls  call 站钉值全符（1 站）＝0x6f391e65→0x6f66ea60
+[PASS] F6f391e60.push  push imm 站钉值全符（1 站）＝0x6f391e61 push 1
+[PASS] F6f391e60.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f391eb0.extent  真界 [0x6f391eb0,0x6f391ed3) 35B/11·ret_cc13·前界 int3×8·sha 1fd28e5efb47551f
+[PASS] F6f391eb0.census  E8 1 ['0x6f3594f4']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f391eb0.calls  call 站钉值全符（2 站）＝0x6f391eb5→0x6f3b1b10／0x6f391ebf→0x6f3b1ea0
+[PASS] F6f391eb0.push  push imm 站钉值全符（2 站）＝0x6f391eb1 push 0／0x6f391ebd push 3
+[PASS] F6f391eb0.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f391f00.extent  真界 [0x6f391f00,0x6f391f23) 35B/11·ret_cc13·前界 int3×10·sha 8fb92db254650ec7
+[PASS] F6f391f00.census  E8 0 []｜E9 1 ['0x6f34f2ae']｜dw 0 []｜jcc 0 []
+[PASS] F6f391f00.calls  call 站钉值全符（2 站）＝0x6f391f05→0x6f3b1b10／0x6f391f0f→0x6f3b1ea0
+[PASS] F6f391f00.push  push imm 站钉值全符（2 站）＝0x6f391f01 push 0／0x6f391f0d push 4
+[PASS] F6f391f00.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f63d390 SEQ〔9 条·capstone 机器解码零手抄〕
+  0x6f63d390  56             push esi
+  0x6f63d391  6a00           push 0
+  0x6f63d393  8bf1           mov esi, ecx
+  0x6f63d395  e886b8ffff     call 0x6f638c20
+  0x6f63d39a  6a01           push 1
+  0x6f63d39c  8bce           mov ecx, esi
+  0x6f63d39e  e87db8ffff     call 0x6f638c20
+  0x6f63d3a3  5e             pop esi
+  0x6f63d3a4  c3             ret 
+[PASS] F6f63d390.count  9 条（期望 9）
+[PASS] F6f63d390.extent  真界 [0x6f63d390,0x6f63d3a5) 21B/9·ret_cc11·前界 int3×12·sha 64b2eacee75c2670
+[PASS] F6f63d390.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f63d390.calls  call 站钉值全符（2 站）＝0x6f63d395→0x6f638c20／0x6f63d39e→0x6f638c20
+[PASS] F6f63d390.push  push imm 站钉值全符（2 站）＝0x6f63d391 push 0／0x6f63d39a push 1
+[PASS] F6f63d390.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f6529e0 SEQ〔35 条·capstone 机器解码零手抄〕
+  0x6f6529e0  56             push esi
+  0x6f6529e1  6a01           push 1
+  0x6f6529e3  8bf1           mov esi, ecx
+  0x6f6529e5  e876c00100     call 0x6f66ea60
+  0x6f6529ea  85c0           test eax, eax
+  0x6f6529ec  7424           je 0x6f652a12
+  0x6f6529ee  6a01           push 1
+  0x6f6529f0  6a01           push 1
+  0x6f6529f2  6a00           push 0
+  0x6f6529f4  6a00           push 0
+  0x6f6529f6  e84558daff     call 0x6f3f8240
+  0x6f6529fb  50             push eax
+  0x6f6529fc  8bce           mov ecx, esi
+  0x6f6529fe  e83dcae1ff     call 0x6f46f440
+  0x6f652a03  85c0           test eax, eax
+  0x6f652a05  740d           je 0x6f652a14
+  0x6f652a07  6a00           push 0
+  0x6f652a09  6a01           push 1
+  0x6f652a0b  8bc8           mov ecx, eax
+  0x6f652a0d  e87eadd8ff     call 0x6f3dd790
+  0x6f652a12  5e             pop esi
+  0x6f652a13  c3             ret 
+  0x6f652a14  6a01           push 1
+  0x6f652a16  6a01           push 1
+  0x6f652a18  6a00           push 0
+  0x6f652a1a  6a00           push 0
+  0x6f652a1c  e88f8cf2ff     call 0x6f57b6b0
+  0x6f652a21  50             push eax
+  0x6f652a22  8bce           mov ecx, esi
+  0x6f652a24  e817cae1ff     call 0x6f46f440
+  0x6f652a29  85c0           test eax, eax
+  0x6f652a2b  74e5           je 0x6f652a12
+  0x6f652a2d  8bc8           mov ecx, eax
+  0x6f652a2f  5e             pop esi
+  0x6f652a30  e9ab12f1ff     jmp 0x6f563ce0
+[PASS] F6f6529e0.count  35 条（期望 35）
+[PASS] F6f6529e0.extent  真界 [0x6f6529e0,0x6f652a35) 85B/35·jmp_tail_cc11·前界 int3×11·sha 8926b83f1309f48d
+[PASS] F6f6529e0.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f6529e0.calls  call 站钉值全符（6 站）＝0x6f6529e5→0x6f66ea60／0x6f6529f6→0x6f3f8240／0x6f6529fe→0x6f46f440／0x6f652a0d→0x6f3dd790／0x6f652a1c→0x6f57b6b0／0x6f652a24→0x6f46f440
+[PASS] F6f6529e0.push  push imm 站钉值全符（11 站）＝0x6f6529e1 push 1／0x6f6529ee push 1／0x6f6529f0 push 1／0x6f6529f2 push 0／0x6f6529f4 push 0／0x6f652a07 push 0／0x6f652a09 push 1／0x6f652a14 push 1／0x6f652a16 push 1／0x6f652a18 push 0／0x6f652a1a push 0
+[PASS] F6f6529e0.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f6529e0.jmp  jmp 尾站钉值全符（1 站）＝0x6f652a30→0x6f563ce0
+[PASS] F6f66e310.extent  真界 [0x6f66e310,0x6f66e332) 34B/14·ret_cc14·前界 int3×11·sha 7c756071c32d13db
+[PASS] F6f66e310.census  E8 4 ['0x6f405eea', '0x6f6525d9', '0x6f6525f9', '0x6f67a687']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f66e310.calls  call 站钉值全符（1 站）＝0x6f66e315→0x6f66ea60
+[PASS] F6f66e310.push  push imm 站钉值全符（1 站）＝0x6f66e311 push 1
+[PASS] F6f66e310.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f66eb80 SEQ〔38 条·capstone 机器解码零手抄〕
+  0x6f66eb80  56             push esi
+  0x6f66eb81  6a01           push 1
+  0x6f66eb83  8bf1           mov esi, ecx
+  0x6f66eb85  e8d6feffff     call 0x6f66ea60
+  0x6f66eb8a  85c0           test eax, eax
+  0x6f66eb8c  7448           je 0x6f66ebd6
+  0x6f66eb8e  6a01           push 1
+  0x6f66eb90  6a01           push 1
+  0x6f66eb92  6a00           push 0
+  0x6f66eb94  6a00           push 0
+  0x6f66eb96  e8a596d8ff     call 0x6f3f8240
+  0x6f66eb9b  50             push eax
+  0x6f66eb9c  8bce           mov ecx, esi
+  0x6f66eb9e  e89d08e0ff     call 0x6f46f440
+  0x6f66eba3  85c0           test eax, eax
+  0x6f66eba5  7408           je 0x6f66ebaf
+  0x6f66eba7  8bc8           mov ecx, eax
+  0x6f66eba9  5e             pop esi
+  0x6f66ebaa  e93117d9ff     jmp 0x6f4002e0
+  0x6f66ebaf  6a01           push 1
+  0x6f66ebb1  6a01           push 1
+  0x6f66ebb3  6a00           push 0
+  0x6f66ebb5  6a00           push 0
+  0x6f66ebb7  e8f4caf0ff     call 0x6f57b6b0
+  0x6f66ebbc  50             push eax
+  0x6f66ebbd  8bce           mov ecx, esi
+  0x6f66ebbf  e87c08e0ff     call 0x6f46f440
+  0x6f66ebc4  85c0           test eax, eax
+  0x6f66ebc6  740e           je 0x6f66ebd6
+  0x6f66ebc8  8b10           mov edx, dword ptr [eax]
+  0x6f66ebca  8bc8           mov ecx, eax
+  0x6f66ebcc  6a00           push 0
+  0x6f66ebce  ff922c030000   call dword ptr [edx + 0x32c]
+  0x6f66ebd4  5e             pop esi
+  0x6f66ebd5  c3             ret 
+  0x6f66ebd6  33c0           xor eax, eax
+  0x6f66ebd8  5e             pop esi
+  0x6f66ebd9  c3             ret 
+[PASS] F6f66eb80.count  38 条（期望 38）
+[PASS] F6f66eb80.extent  真界 [0x6f66eb80,0x6f66ebda) 90B/38·ret_cc6·前界 int3×6·sha 363ea875d884c1f7
+[PASS] F6f66eb80.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f66eb80.calls  call 站钉值全符（6 站）＝0x6f66eb85→0x6f66ea60／0x6f66eb96→0x6f3f8240／0x6f66eb9e→0x6f46f440／0x6f66ebb7→0x6f57b6b0／0x6f66ebbf→0x6f46f440／0x6f66ebce→dword ptr [edx + 0x32c]
+[PASS] F6f66eb80.push  push imm 站钉值全符（10 站）＝0x6f66eb81 push 1／0x6f66eb8e push 1／0x6f66eb90 push 1／0x6f66eb92 push 0／0x6f66eb94 push 0／0x6f66ebaf push 1／0x6f66ebb1 push 1／0x6f66ebb3 push 0／0x6f66ebb5 push 0／0x6f66ebcc push 0
+[PASS] F6f66eb80.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f66eb80.jmp  jmp 尾站钉值全符（1 站）＝0x6f66ebaa→0x6f4002e0
+[PASS] F6f66ecd0.extent  真界 [0x6f66ecd0,0x6f66ecf2) 34B/14·ret_cc14·前界 int3×8·sha 76ab0dfc777ff728
+[PASS] F6f66ecd0.census  E8 5 ['0x6f4808a0', '0x6f610d82', '0x6f613b57', '0x6f67a692', '0x6f8a16b7']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f66ecd0.calls  call 站钉值全符（1 站）＝0x6f66ecd5→0x6f66ea60
+[PASS] F6f66ecd0.push  push imm 站钉值全符（1 站）＝0x6f66ecd1 push 1
+[PASS] F6f66ecd0.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f6825f0 SEQ〔8 条·capstone 机器解码零手抄〕
+  0x6f6825f0  56             push esi
+  0x6f6825f1  6a01           push 1
+  0x6f6825f3  8bf1           mov esi, ecx
+  0x6f6825f5  e866feffff     call 0x6f682460
+  0x6f6825fa  c70638dda46f   mov dword ptr [esi], 0x6fa4dd38
+  0x6f682600  8bc6           mov eax, esi
+  0x6f682602  5e             pop esi
+  0x6f682603  c3             ret 
+[PASS] F6f6825f0.count  8 条（期望 8）
+[PASS] F6f6825f0.extent  真界 [0x6f6825f0,0x6f682604) 20B/8·ret_cc12·前界 int3×12·sha 294ed401904db825
+[PASS] F6f6825f0.census  E8 2 ['0x6f6815d8', '0x6f68ec67']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f6825f0.calls  call 站钉值全符（1 站）＝0x6f6825f5→0x6f682460
+[PASS] F6f6825f0.push  push imm 站钉值全符（1 站）＝0x6f6825f1 push 1
+[PASS] F6f6825f0.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f682ae0.extent  真界 [0x6f682ae0,0x6f682af4) 20B/8·ret_cc12·前界 int3×11·sha a30c1dab3e26609b
+[PASS] F6f682ae0.census  E8 2 ['0x6f681658', '0x6f68ecf7']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f682ae0.calls  call 站钉值全符（1 站）＝0x6f682ae5→0x6f682460
+[PASS] F6f682ae0.push  push imm 站钉值全符（1 站）＝0x6f682ae1 push 0
+[PASS] F6f682ae0.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f6c2d60 SEQ〔10 条·capstone 机器解码零手抄〕
+  0x6f6c2d60  56             push esi
+  0x6f6c2d61  6a00           push 0
+  0x6f6c2d63  8bf1           mov esi, ecx
+  0x6f6c2d65  6811010000     push 0x111
+  0x6f6c2d6a  689823a56f     push 0x6fa52398
+  0x6f6c2d6f  ff7618         push dword ptr [esi + 0x18]
+  0x6f6c2d72  e857d8a5ff     call 0x6f1205ce
+  0x6f6c2d77  8bce           mov ecx, esi
+  0x6f6c2d79  5e             pop esi
+  0x6f6c2d7a  e911f0ffff     jmp 0x6f6c1d90
+[PASS] F6f6c2d60.count  10 条（期望 10）
+[PASS] F6f6c2d60.extent  真界 [0x6f6c2d60,0x6f6c2d7f) 31B/10·jmp_tail_cc1·前界 int3×11·sha 805556fa32c841b5
+[PASS] F6f6c2d60.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f6c2d60.calls  call 站钉值全符（1 站）＝0x6f6c2d72→0x6f1205ce
+[PASS] F6f6c2d60.push  push imm 站钉值全符（3 站）＝0x6f6c2d61 push 0／0x6f6c2d65 push 0x111／0x6f6c2d6a push 0x6fa52398
+[PASS] F6f6c2d60.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f6c2d60.jmp  jmp 尾站钉值全符（1 站）＝0x6f6c2d7a→0x6f6c1d90
+  F6f6c2da0 SEQ〔10 条·capstone 机器解码零手抄〕
+  0x6f6c2da0  56             push esi
+  0x6f6c2da1  6a00           push 0
+  0x6f6c2da3  8bf1           mov esi, ecx
+  0x6f6c2da5  6a42           push 0x42
+  0x6f6c2da7  681828a56f     push 0x6fa52818
+  0x6f6c2dac  ff7618         push dword ptr [esi + 0x18]
+  0x6f6c2daf  e81ad8a5ff     call 0x6f1205ce
+  0x6f6c2db4  8bce           mov ecx, esi
+  0x6f6c2db6  5e             pop esi
+  0x6f6c2db7  e984f1ffff     jmp 0x6f6c1f40
+[PASS] F6f6c2da0.count  10 条（期望 10）
+[PASS] F6f6c2da0.extent  真界 [0x6f6c2da0,0x6f6c2dbc) 28B/10·jmp_tail_cc4·前界 int3×11·sha 39168a3b986ebc68
+[PASS] F6f6c2da0.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f6c2da0.calls  call 站钉值全符（1 站）＝0x6f6c2daf→0x6f1205ce
+[PASS] F6f6c2da0.push  push imm 站钉值全符（3 站）＝0x6f6c2da1 push 0／0x6f6c2da5 push 0x42／0x6f6c2da7 push 0x6fa52818
+[PASS] F6f6c2da0.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f6c2da0.jmp  jmp 尾站钉值全符（1 站）＝0x6f6c2db7→0x6f6c1f40
+  F6f7328c0 SEQ〔11 条·capstone 机器解码零手抄〕
+  0x6f7328c0  56             push esi
+  0x6f7328c1  6a01           push 1
+  0x6f7328c3  8bf1           mov esi, ecx
+  0x6f7328c5  e89688ffff     call 0x6f72b160
+  0x6f7328ca  8bce           mov ecx, esi
+  0x6f7328cc  e86fc90000     call 0x6f73f240
+  0x6f7328d1  6a40           push 0x40
+  0x6f7328d3  8bce           mov ecx, esi
+  0x6f7328d5  e896c40000     call 0x6f73ed70
+  0x6f7328da  5e             pop esi
+  0x6f7328db  c3             ret 
+[PASS] F6f7328c0.count  11 条（期望 11）
+[PASS] F6f7328c0.extent  真界 [0x6f7328c0,0x6f7328dc) 28B/11·ret_cc4·前界 int3×7·sha 2c5f1f21e8fc76ae
+[PASS] F6f7328c0.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f7328c0.calls  call 站钉值全符（3 站）＝0x6f7328c5→0x6f72b160／0x6f7328cc→0x6f73f240／0x6f7328d5→0x6f73ed70
+[PASS] F6f7328c0.push  push imm 站钉值全符（2 站）＝0x6f7328c1 push 1／0x6f7328d1 push 0x40
+[PASS] F6f7328c0.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] F6f76f040.extent  真界 [0x6f76f040,0x6f76f05b) 27B/11·ret_cc5·前界 int3×6·sha b1dda8fb9a6dc449
+[PASS] F6f76f040.census  E8 0 []｜E9 1 ['0x6f1f3007']｜dw 0 []｜jcc 0 []
+[PASS] F6f76f040.calls  call 站钉值全符（3 站）＝0x6f76f045→0x6f771060／0x6f76f04c→0x6f727fd0／0x6f76f054→0x6f746910
+[PASS] F6f76f040.push  push imm 站钉值全符（1 站）＝0x6f76f041 push 1
+[PASS] F6f76f040.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f76f1d0 SEQ〔40 条·capstone 机器解码零手抄〕
+  0x6f76f1d0  56             push esi
+  0x6f76f1d1  6a01           push 1
+  0x6f76f1d3  8bf1           mov esi, ecx
+  0x6f76f1d5  e836ef8dff     call 0x6f04e110
+  0x6f76f1da  56             push esi
+  0x6f76f1db  e8801e0000     call 0x6f771060
+  0x6f76f1e0  8bc8           mov ecx, eax
+  0x6f76f1e2  e869b3fcff     call 0x6f73a550
+  0x6f76f1e7  85c0           test eax, eax
+  0x6f76f1e9  7504           jne 0x6f76f1ef
+  0x6f76f1eb  33c0           xor eax, eax
+  0x6f76f1ed  5e             pop esi
+  0x6f76f1ee  c3             ret 
+  0x6f76f1ef  56             push esi
+  0x6f76f1f0  e8eb1d0000     call 0x6f770fe0
+  0x6f76f1f5  8bc8           mov ecx, eax
+  0x6f76f1f7  e864c6feff     call 0x6f75b860
+  0x6f76f1fc  85c0           test eax, eax
+  0x6f76f1fe  74eb           je 0x6f76f1eb
+  0x6f76f200  6a01           push 1
+  0x6f76f202  e8591e0000     call 0x6f771060
+  0x6f76f207  8bc8           mov ecx, eax
+  0x6f76f209  e8926afbff     call 0x6f725ca0
+  0x6f76f20e  56             push esi
+  0x6f76f20f  8bc8           mov ecx, eax
+  0x6f76f211  e85aadfcff     call 0x6f739f70
+  0x6f76f216  85c0           test eax, eax
+  0x6f76f218  74d1           je 0x6f76f1eb
+  0x6f76f21a  6a01           push 1
+  0x6f76f21c  e83f1e0000     call 0x6f771060
+  0x6f76f221  8bc8           mov ecx, eax
+  0x6f76f223  e8a88dfbff     call 0x6f727fd0
+  0x6f76f228  56             push esi
+  0x6f76f229  8bc8           mov ecx, eax
+  0x6f76f22b  e87079fdff     call 0x6f746ba0
+  0x6f76f230  f7d8           neg eax
+  0x6f76f232  5e             pop esi
+  0x6f76f233  1bc0           sbb eax, eax
+  0x6f76f235  f7d8           neg eax
+  0x6f76f237  c3             ret 
+[PASS] F6f76f1d0.count  40 条（期望 40）
+[PASS] F6f76f1d0.extent  真界 [0x6f76f1d0,0x6f76f238) 104B/40·ret_cc8·前界 int3×6·sha 187b53cdce12f49f
+[PASS] F6f76f1d0.census  E8 1 ['0x6f1caf35']｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f76f1d0.calls  call 站钉值全符（11 站）＝0x6f76f1d5→0x6f04e110／0x6f76f1db→0x6f771060／0x6f76f1e2→0x6f73a550／0x6f76f1f0→0x6f770fe0／0x6f76f1f7→0x6f75b860／0x6f76f202→0x6f771060／0x6f76f209→0x6f725ca0／0x6f76f211→0x6f739f70／0x6f76f21c→0x6f771060／0x6f76f223→0x6f727fd0／0x6f76f22b→0x6f746ba0
+[PASS] F6f76f1d0.push  push imm 站钉值全符（3 站）＝0x6f76f1d1 push 1／0x6f76f200 push 1／0x6f76f21a push 1
+[PASS] F6f76f1d0.movimm  mov r,imm32 站钉值全符（0 站）
+  F6f83cc40 SEQ〔13 条·capstone 机器解码零手抄〕
+  0x6f83cc40  56             push esi
+  0x6f83cc41  6a00           push 0
+  0x6f83cc43  8bf1           mov esi, ecx
+  0x6f83cc45  e82627ffff     call 0x6f82f370
+  0x6f83cc4a  c786a400000000000000 mov dword ptr [esi + 0xa4], 0
+  0x6f83cc54  8bc6           mov eax, esi
+  0x6f83cc56  c786a800000000000000 mov dword ptr [esi + 0xa8], 0
+  0x6f83cc60  c786ac00000000000000 mov dword ptr [esi + 0xac], 0
+  0x6f83cc6a  c786b000000000000000 mov dword ptr [esi + 0xb0], 0
+  0x6f83cc74  c786b400000004000000 mov dword ptr [esi + 0xb4], 4
+  0x6f83cc7e  c786b8000000ffffffff mov dword ptr [esi + 0xb8], 0xffffffff
+  0x6f83cc88  5e             pop esi
+  0x6f83cc89  c3             ret 
+[PASS] F6f83cc40.count  13 条（期望 13）
+[PASS] F6f83cc40.extent  真界 [0x6f83cc40,0x6f83cc8a) 74B/13·ret_cc6·前界 int3×2·sha 794de5f82436d032
+[PASS] F6f83cc40.census  E8 0 []｜E9 0 []｜dw 0 []｜jcc 0 []
+[PASS] F6f83cc40.calls  call 站钉值全符（1 站）＝0x6f83cc45→0x6f82f370
+[PASS] F6f83cc40.push  push imm 站钉值全符（1 站）＝0x6f83cc41 push 0
+[PASS] F6f83cc40.movimm  mov r,imm32 站钉值全符（0 站）
+[PASS] R9.contain  E8/E9 caller 站 24 站宿主 extent 区间包含核验全符（cc 墙回扫·无缝转发 thunk 续走）＝0x6f14132a∈FUN_6f1412ba[ret_cc8]；0x6f180773∈FUN_6f180770[ret_seamless_prologue]；0x6f2bf5e1∈FUN_6f2bed30[ret_cc9]；0x6f2d08dc∈FUN_6f2d0850[hit_cc]；0x6f310102∈FUN_6f30ff00[ret_cc4]；0x6f379697∈FUN_6f379645[hit_cc]；0x6f379713∈FUN_6f379713[hit_cc]；0x6f3594f4∈FUN_6f3594a0[ret_cc13]；0x6f34f2ae∈FUN_6f34f280[ret_cc10]；0x6f405eea∈FUN_6f405ed0[ret_cc7]；0x6f6525d9∈FUN_6f6525d0[ret_cc5]；0x6f6525f9∈FUN_6f6525f0[ret_cc5]；0x6f67a687∈FUN_6f67a2e0[ret_cc1]；0x6f4808a0∈FUN_6f480849[ret_cc5]；0x6f610d82∈FUN_6f610d20[ret_cc11]；0x6f613b57∈FUN_6f613b10[ret_cc1]；0x6f67a692∈FUN_6f67a2e0[ret_cc1]；0x6f8a16b7∈FUN_6f8a1690[ret_cc15]；0x6f6815d8∈FUN_6f681580[ret_cc2]；0x6f68ec67∈FUN_6f68ec00[ret_cc2]；0x6f681658∈FUN_6f681600[ret_cc2]；0x6f68ecf7∈FUN_6f68ec90[ret_cc2]；0x6f1f3007∈FUN_6f1f3000[jmp_tail_cc4]；0x6f1caf35∈FUN_6f1cac75[ret_cc11]
+[PASS] R9.count  零引用 9 件四通道全零（静态死码候选·own-body 15 件清单＝6f141210／6f180710／6f2dacb0／6f307340／6f37a150／6f391e60／6f63d390／6f6529e0／6f66eb80／6f6825f0／6f6c2d60／6f6c2da0／6f7328c0／6f76f1d0／6f83cc40）
+
+  既档 join＝R217 增补八十三（登记桩 ab0／ae0／b10·atexit 析构体 c610·ORCHA/B 编排体 c630/c700·登记桩带块表后 10 块·族表 197 项 extent/通道普查）＋R216 增补八十二（A/B slot3 清理体＝同形族原型 0x6f6ed970）＋R213 增补七十九（ORCHA/B）＋skirt23（登记桩 b00 站级／析构体 c6e0／槽 0x6fbedb28）＋e0250g-agile-asm／blight-ev2-static／e0328-supp1-static-asm（b90／ba0 float 写站 thunk 三条体）＋E-0329（MinimapIconArtCache 0x6fbeda10 五槽）＋sdbhost7（CImVector1.data 槽 0x6fbeda68）＋E-0071／E-0075／E-0308（池 ctor 0x6f04d0a0）＋e0257（CRT init 0x6f008af0 内嵌站宿主）＋E-0340⑦／wsim-ev33 C13（动态 init 表槽 0x6f950808/80c）＋E-0279／E-0333（atexit 0x6f77121f 称谓）＋e0231／e0333（eh 向量构造/析构 0x6f771ab4／0x6f771b16 称谓）＋e0053 事实⑧（Storm!#403 free 桩 0x6f1205ce）＝零重证
+  勘正候选四笔（历史节原文不回改·本节正引）＝①R217「登记桩带 [0x6f017a80,…) 余八件 own-body」之 0x6f017a80 非函数入口＝FUN_6f017a60 的 call rel32 第 4–5 字节（带下界切体伪块 4B/3·R217 探针 STUB_BAND 首行）＝真件七件（a60／a90／aa0／b00／b30／b50／b70）＋b90 引用即闭 ②R217「八件 SEQ 零在档」之 b90（三条体 e0250g／blight-ev2／e0328-supp1 在档）与 b00（四站 skirt23 站级在档）＝前棒查库假阴性两件 ③E-0071「构造器 0x6f04d0a0：min(4,arg1)/min(1,arg2)」措辞与机器读数相反＝cmp/cmovb eax,edx＝下夹紧 max(arg1,4)／max(arg2,1)（归 E-0071 域窗裁定·本窗零代修） ④R216/R217「TSHashTable 模板实例族」口径精化＝55B/13 同形 156 体为 slot3 清理形跨模板共用（TSHashTable×156／TAllocatorHashTable×35／TSHashTable_P×3＋非模板类 5）·两带 A/B 仅为其二
+  方法注记＝cc 界分块的带下界须先落在 cc 墙后（块起点前一字节＝cc）才可当函数入口·否则是切体伪块（本刀 R1.prewall 断言即此）；宿主回扫遇 16B 无缝转发 thunk（jmp_tail_seamless）须续走下一体（R9.contain 两站实证）；查库两形＝0x6f… 全形与 0f… 简写形须分别拼对（简写去 6f 前缀）并以已知在档串做阳性对照
+  沿留移交（第 219 轮起·按需域窗）＝①宽带 [0x6f017800,0x6f017d00) 零在档登记桩 15 件 own-body（0x6f017830／a30／bd0／be0／c30／c50／c60／c70／c80／ca0／cb0／cc0／cd0／ce0／cf0·本刀未取·在档邻件 800/a00〔E-0340〕860〔E-0281〕a40〔E-0300 band2〕a50／bb0／bf0／c10〔terrain 域〕引用即可）②死簇运行期判别（池对象死簇 83 桩＋83 atexit thunk·非同形零引用 9 件·静态面已定谳·归他机）③三静态池对象元素类型业务名（0x6fbb8020(0x80,0x1c)／0x6fbb8034(0x200,0x20)／0x6fbb8048(0x80,0x40)·分配站语义·归其域窗）④MinimapIconArtCache 元素 16B 布局写方（{+0/+4/+8 CImVector*/+0xc}·E-0329 域）⑤同形 156 体两 call 目标（节点重挂支＋桶阵拆除）逐族 own-body（312 站·多在他域在档·按需）⑥非同形 multi 7／dw-only 11 中零在档两件 own-body（0x6f2d7270 CModelCinematic slot27 18B/7／0x6f7f6880 52B/15 multi）⑦静态指针槽 0x6fbedb60（CImVector*）与 0x6fbeda68（C4Pixel*）写方普查（按需）＝承原样＝R217 沿留②④＋R215③④⑤＋R214②③＋R213③⑥＋R212②③④＋R211④＋R209⑤＋R208④⑤⑥＋R202②③⑤⑥⑦＋R194①③④/R192①③–⑦/R193②–④/R191②–⑤＋R190③–⑦＋E-0229＋R197 +0xb7＋R200 新增按需①④＝**R217 沿留①③就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R218 节「R217 沿留①③就此闭合」句核落库＝提交后收班
+
+
+TOTAL 379  PASS 379  FAIL 0
