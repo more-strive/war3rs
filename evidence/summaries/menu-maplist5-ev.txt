@@ -1,0 +1,38 @@
+# MENU-MAPLIST5-EV 摘要（menu 台账 R507·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R506 沿留四件（②0x6f2c6340/0x6f30fa20 ID 分发域 ③OptionsConfirmDialog 链 ④slot55 余 callee 业务谱 ⑤slot57＝副表 COL）
+
+== ② 0x6f2c6340/0x6f30fa20＝ID 键分发域 ==
+  0x6f30fa20 [0x6f30fa20,0x6f30fa52) ret_cc14 20 条全钉＝mov ecx,0xd→call 0x6f04efb0（TLS 族）＋imul ecx,[ebp+8],0x304→[[eax+0x10]+8] 表基＋8→call 0x6f3130a0（edi=arg1·esi=edx）＝**arg 整型 ID×0x304 表序（非浮点·0x4009xxxx＝ID 常量带）**
+  census 254 站（E8×252＋E9×2 {0x6f30fa13/0x6f30fa93}）＝dwordrefs 零＝纯直调面；e0192 表 row9 既档 join「FUN_6f04efb0+FUN_6f3130a0（注销薄壳）」；e0340 前置站 0x400900cc@0x6f2c8ea7∈FUN_6f2c8e90 状态文案分派表体机读对合
+  ID 带普查＝{0x400900e1:4 站 [0x6f2c1ec2/0x6f2c6343/0x6f2dd0b8/0x6f2f6413]·0x400900cc:4 站·0x40090081:30 站}＝R506 slot57/58 同靶 0x6f2c6340（5 条复钉 census 三站）＝**ID 0x400900e1 的 0x6f30fa20 直发薄壳**（业务名沿留·ID 语义运行期）
+
+== ③ OptionsConfirmDialog 链＝COptionsMenu::slot3 case13 档案应用确认框 ==
+  派发体 0x6f296850＝**COptionsMenu vt 0x6f9792ac slot3**（安装 .rdata 0x6f9792b8·COL '.?AVCOptionsMenu@@' 机读·census 零·extent hit_cc 213 条＝跳表数据区截断已知形态）＝cmp eax,0x18＋jmp [eax*4+0x6f296a70]＝**24 项跳表全钉**
+  case13 臂 0x6f296a48（call 0x6f298630+c20400）→**档案应用体 0x6f298630** [..0x6f29869c) ret_cc4 34 条全钉（档案表 [esi+0x258]→[+0x1f0]→[esi+0x264] 索引→0x6f027ad0→**0x6f0e3290 模式重切换（e0139 既档）**≠0→0x6f29e790·==0→0x6f29bdd0([esi+0x1ec]) 应用臂＝e0114 case0x0d 逐支对合）
+  **0x6f29e790＝OptionsConfirmDialog spawner** [0x6f29e790,0x6f29e8e9) ret_cc7 96 条全钉（census 唯一站 0x6f29868f）＝[esi+0x2a8] 零门→**FUN_6f120628 alloc 0x2a4（PDB 'COptionsMenu.cpp' 锚 0x6f979428·行 0x50d）**→[esi+0x2a8]=结果＋SetAllPoints 0x6f0bd750＋0x6f0a6e70/40（色 0xaa000000）→[esi+0x2a4] 零门→**FUN_6f0909c0 工厂 spawn 'OptionsConfirmDialog'@0x6f97947c**（edx=esi owner）→[esi+0x2a4]=框＋0x6f0bd8a0 槽位化装配（+0xb4·4,4）→**载荷对 0x17/0x18** {call 0x6f0ac090@0x6f29e8a8·call 0x6f0ac0d0@0x6f29e8b8＝e0246 既档 join 机读对合}→尾 vt+0xd4×2 双 show
+
+== ④ slot55 余 callee 业务谱（PDB 锚机读·零发明） ==
+  0x6f2e6200 [0x6f2e6200,0x6f2e6238) ret_cc8 n=13 calls=0x6f09d040
+  0x6f2c07c0 [0x6f2c07c0,0x6f2c091a) ret_cc6 n=96 calls=0x6f120628,0x6f2a6810,0x6f2a6a50,0x6f30eda0  anchor=CBattleNetGlueData.cpp
+  0x6f023e00 [0x6f023e00,0x6f023e34) ret_cc12 n=17 calls=0x6f022950,0x6f120628  anchor=CPreferencesWar3.cpp
+  0x6f0aa130 [0x6f0aa130,0x6f0aa20e) ret_cc2 n=62 calls=0x6f0a9440,0x6f0a9490,0x6f0a94b0,0x6f0bd630,0x6f120634,0x6f120688,0x6f1206e2  anchor=CTextFrame.cpp
+  0x6f29d730 [0x6f29d730,0x6f29d769) ret_cc7 n=20 calls=0x6f1205ce,0x6f120688  anchor=CGlueButtonWar3.cpp
+  0x6f2a2540 [0x6f2a2540,0x6f2a26a4) ret_cc12 n=122 calls=0x6f050150,0x6f050190,0x6f120634,0x6f12063a,0x6f1206e2,0x6f17fa90,0x6f2a2300,0x6f771125,0x6f771a66  anchor=...
+  0x6f0bf020 [0x6f0bf020,0x6f0bf051) ret_cc15 n=19 calls=0x6f056e00
+  0x6f0b6500 [0x6f0b6500,0x6f0b651a) ret_cc6 n=11 calls=0x6f0b5a40,0x6f0b5b10
+  0x6f023e60 [0x6f023e60,0x6f023ece) hit_cc n=46 calls=0x6f025930,0x6f120634
+  0x6f0999b0 [0x6f0999b0,0x6f0999ce) jmp_tail_cc2 n=11 calls=
+  0x6f0999d0 [0x6f0999d0,0x6f099a35) ret_cc11 n=39 calls=0x6f0999d0,0x6f175f10,0x6f17fb40,0x6f78a2d0
+  0x6f0ab340 [0x6f0ab340,0x6f0ab370) jmp_tail_seamless n=16 calls=
+  0x6f7712b0 [0x6f7712b0,0x6f7712db) hit_cc n=19 calls=
+  0x6f7716ba [0x6f7716ba,0x6f771a78) hit_cc n=314 calls=0x6f77121f,0x6f771713,0x6f77192d,0x6f771a55,0x6f7723b0,0x6f7723f5,0x6f772416,0x6f77241c,0x6f772480,0x6f772578,0x6f772614,0x6f77263c,0x6f77267c,0x6f772682
+  0x6f7c0f10 [0x6f7c0f10,0x6f7c0f7c) ret_cc4 n=37 calls=0x6f0be360
+  0x6f2c3590 [0x6f2c3590,0x6f2c35b8) ret_cc8 n=19 calls=0x6f09ef40,0x6f0bf020
+  0x6f2e8470 e0325 extent 复钉（[..0x6f2e8834)）＝SetParent×4＋焦点移交×2＋0x6f0aa130 既档 join callee 全验
+
+== ⑤ slot57＝off=0xb4 副表 COL（e0118 既档全对合） ==
+  u32(0x6f980AC8)=0x6fa80fe8＝COL（sig 0·TD 0x6fb8a3d8→'.?AVCBattleNetMain@@'）＝**vt 0x6f9809e4 布局＝主表 57 槽（slot0..56）＋COL dword@+0xE4＋off=0xb4 副表 9 槽 @0x6f980acc**（=[esi+0xb4] 值·slot0=0x6f0a1f00 R506 已钉 20 条体·表尾哨兵 0x625c3a64）＝ctor imm 场 {0x6f2a6d04→主表·0x6f2a6d0e→副表}＝e0118『COL 0x6fa80fe8 off=0xb4 vt 0x6f980acc（9 槽）text_refs』既档逐项对合
+
+== 验证 ==
+  checks=91 pass=91 fail=0
