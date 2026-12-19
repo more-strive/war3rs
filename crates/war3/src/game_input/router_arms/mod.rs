@@ -37,7 +37,9 @@
 //!
 //! - c9 次臂 [vt+0x94]/[vt+0x98] 与 c8 激活支**位形层已落**（menu 台账 R518
 //!   [`bitform`] 子模：静态锚 e0244b-menu-ev3-static §S3/§S4＋验收 emu §E2/§E3
-//!   九组合——文本层本节门形注记承 E-0335 文本级原样保留）。
+//!   九组合）且**指令表转录层已落**（menu 台账 R519 [`instr_table`] 子模：
+//!   §S3/S4 逐体指令表站级转录——文本层本节门形注记承 E-0335 文本级原样
+//!   保留）。
 //! - [0x6fbb9d8c] 常驻输入目标的注册时机未证（E-0335 沿留）——目标读数全为
 //!   调用方显式输入，本面不建模注册。
 //! - 广播臂子链=调用方链域显式供给（首链头/next 域在帧对象上，构建写方
@@ -55,6 +57,12 @@ pub use bitform::{
     c8_activation_gate, c8_dispatch_steps, c9_dispatch, C9Dispatch, DispatchArg, DispatchSource,
     DispatchStep,
 };
+
+/// c8/c9 臂逐体指令表转录层（勘误节 L200 后半句「§S3/S4 逐体指令表未逐句
+/// 落产品面」消费·menu 台账 R519·MENU-S34TRANS-W 窗）：§S3（c9 体七站）／
+/// §S4（c8 体五站）站级转录＋链形/派发事实＋守卫公式——与位形层 join 归
+/// `tests/menu_misc_ev3_consume3.rs`。
+pub mod instr_table;
 
 /// 路由器体（CLayerInputObserver 槽3；E-0244 事实②）。
 pub const FN_ROUTER: u32 = 0x6f09_b490;
