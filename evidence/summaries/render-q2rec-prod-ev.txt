@@ -1,0 +1,20 @@
+R229 探针＝q2 类型 5 记录生产方写方域＋距离带追加体写面＋R225 沿留①④（零桥 capstone＋PE 直读）
+S0 sha 门＝Game.dll e04d1716603c075e…（基线对合）
+[PASS] R1.af0 extent [0x6f137af0,0x6f137bb0) 192B/57 ret_true_pad·ret8@0x6f137bad·四域写站 {+0=edi(kind=edx 参),+4=eax(键),+8=xmm2(视距²),+0xc=ebx(节点)}·视点三 abs {bd8,bdc,be0}·+0x10/+0x14 零写站·扩容支 {0x6f137870 粒度查询,0x6f13a020 扩带}（容量 0x6fbc6bb8/计数 0x6fbc6bbc/带基 0x6fbc6bc0/粒度 0x6fbc6bc4）——e0303「每件 {+0=0}」读法精化＝+0 源 edx 参（kind 由登记体定谳）
+[PASS] R2.af0 caller census＝E8 恰 5 站 {0x6f13749f,0x6f137524,0x6f1375a1,0x6f137637,0x6f1377f1}（e0303 既档逐位对合）／E9·dw 全零
+  [PASS] R3.kind 源站 0x6f137498＝mov edx, 4（站级机读）
+  [PASS] R3.kind 源站 0x6f13751e＝mov edx, 2（站级机读）
+  [PASS] R3.kind 源站 0x6f13759a＝mov edx, 1（站级机读）
+  [PASS] R3.kind 源站 0x6f137633＝xor edx, edx（站级机读）
+  [PASS] R3.kind 源站 0x6f1377ea＝mov edx, 3（站级机读）
+[PASS] R3.kind 谱 {0,1,2,3,4}＝五登记体各一站·无 5（460=0x24 步子对象环 k4·82B/35／4c0=k2·127B/44／540=k1·124B/43／5c0=渲染对象 [esi+0x120] 键 k0·457B/143 兼 q1 域／790=k3·127B/43）
+[PASS] R4.prod FUN_6f1390c0 extent [0x6f1390c0,0x6f13918c) 204B/61 ret_cc4（ret 0xc@0x6f139189）＝thiscall {ecx=世界位置块·edx=键〔[ebp-4] 中转@0x6f1390cb→[+4]@0x6f139124〕} 栈 {fn=[ebp+8],ecx参=[ebp+0xc],edx参=[ebp+0x10]}·扩容支复用 {0x6f137870,0x6f13a020}——六域写齐 {+0=5 imm@0x6f13916b,+4=键,+8=xmm2 视距²@0x6f139180,+0xC=fn@0x6f139155,+0x10=ecx参@0x6f139160,+0x14=edx参@0x6f139176}＝R225 case5 消费面 {+0xC fn,+0x10,+0x14} 逐域闭环（臂四站 mov edx,[eax+0x14]/mov ecx,[eax+0x10]/mov eax,[eax+0xc]/call eax）
+[PASS] R5.prod caller census＝E8 恰 1 站 0x6f7140ba／E9·dw 全零
+[PASS] R6.caller FUN_6f714040 水层 pass（161B/55 ret_cc15）＝[ecx+0x970]&0x10 门@0x6f714049（e0268 ctx+0x970 旗既档）→[ebx+0x30c]−1 层环([ebp-4]·js 退)×[ebx+0x110] 计数×[ebx+0x114] 指针数组（e0268 tile 地面 pass 同对域既档）→逐 cell {call 0x6f726500@0x6f7140a4 取世界位置→0x6f1390c0(ecx=位置块, edx=键 0xffffff9c=-100@0x6f7140ac; 栈 {fn=0x6f743b20 push@0x6f7140b5, cell=esi, 层序=[ebp-4]})}＝q2_compare 键升序⇒水层先于一般键提交
+[PASS] R7.fwd 0x6f743b20 水层转发壳 14B/5 条 {push edx,push ecx,mov ecx,[ecx+0x90],call 0x6f737960,ret}＝[cell+0x90] 水面实例域→0x6f737960＝e0300 事实④「层环单层绘制」既档（E-0298 X 层表渲染消费站）＝类型 5 记录业务名=水层提交记录（地形水层带函数指针直呼）
+[PASS] R8 0x6f7469e0＝56 8b 71 18 非标序言族（32B/15 ret_true_pad）＝[ecx+0x18] 计数×[ecx+0x1c] 元素带→逐元素 ecx=[edi]→call 0x6f19dff0（case2 实例装配@0x6f7469f2＝R225 沿留①宿主定谳·R225 回扫候选集缺 56 8b 71 18 形=未定谳根因·lesson 216 姊妹形再证）＋孪生 0x6f746a00（[ecx+0x28]/[ecx+0x2c] 域·call 0x6f7469e0@0x6f746a12 递归形）
+[PASS] R9 abs 0x6fbc6bc0 引用恰 4 站 {0x6f137b86 af0 写侧,0x6f138212 walker 读侧(R225 既档),0x6f139112 prod 写侧,0x6f9449b0 非对齐域读站(cc 环绕 stub 形·沿留)}
+[PASS] R10 0x6f95ac20＝恒等行 (1.0f,0,0,0) 16B（.rdata 机读 {3f800000,0,0,0}·邻域 ac10={000707063,7f7fffff,ff7fffff,0}·ac30 起函数指针带 6fa6ecac…＝池带外沿）＝e0304「基 A←4×4 单位阵常量」语境对合·case2 九站=实例装配恒等分量装载（R225 沿留④闭）
+[PASS] R11 0x6f139620 模型带走查器 census 对合＝E8 {0x6f0a4469,0x6f139773 自递归,0x6f198c2e case1,0x6f7374e7 纯色覆盖层 pass}＋E9 0x6f186312（e0268 callers 函数级 {0x6f0a4450,自递归,0x6f186300,0x6f198c00,0x6f7374a0} 对合·R225 沿留②业务名既档引用即闭·e0235 勘正（bo）「FUN_6f198c00=发射器遍历门·发射器记录驱动走查」既档）
+
+TOTAL 247  PASS 247  FAIL 0

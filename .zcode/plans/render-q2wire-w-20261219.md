@@ -168,3 +168,98 @@ U1/U2 未决面闭合），并回写 tr-render 可写刀行、EVIDENCE.md E-0291
 - R225 沿留①②④⑤⑥承原样（0x6f7469f2/记录分域业务名/1.0f 池语义/qsort CRT/
   等键序）＋case1 三域业务名（发射器容器/记录/门值）＝取证域窗。
 - case1 引擎环内每轮重读三域的运行期动态面＝他机运行期通道。
+
+---
+
+# 续棒 R229（2026-12-19·同会话续棒三·转取证窗·R228 沿留③＋case1 业务名＋R225 薄面）
+
+## 对账（续棒开工）
+
+- fetch 后 HEAD==origin/main==175a44aed2；班中前移四笔（menu R501/R502＋勘正笔＋battle R562/R563）＝EVIDENCE.md E-0273/E-0328 行与本窗 E-0291 行行级不相交·其余四共享档零交集。
+- render 台账末节现读第228轮＝第229轮 pickaxe 零命中 ⇒ 取号 R229。
+- ③面（记录写方域）未被消费（e0291.md 无类型 5 生产体在档·grep 6f1390c0 零命中）。
+- Game.dll sha256 动前一致；sentinel clean。
+
+## 取证面（零桥 capstone＋PE 直读·零新 job）
+
+**主面③＝q2 类型 5 记录生产方写方域（e0291 未决面·R228 沿留③）闭合**：
+- **FUN_6f137af0＝距离带追加体 own-body 全形** [0x6f137af0,0x6f137bb0) 192B/57
+  ret_true_pad（ret 8@0x6f137bad·builder 机械读数）＝thiscall {ecx=节点,
+  edx=**kind**}·栈 {世界位置 vec3, 键}——四域写齐 {+0=kind(edx 参), +4=键(栈2),
+  +8=视距²(xmm 机算 |pos−视点 DAT_6fbc6bd8/bdc/be0|²), +0xC=节点(ecx)}；
+  容量/计数/带基/粒度四域锚 {0x6fbc6bb8/bbc/bc0/bc4}＋扩容支 {0x6f137870 粒度
+  查询·0x6f13a020 扩带}；**+0x10/+0x14 零写站（负断言）**。e0303「每件 {+0=0}」
+  读法精化＝+0 源 edx 参（历史节不回改）。
+- caller census＝**E8 恰 5 站** {0x6f13749f/524/5a1/637/7f1}（e0303 既档逐位对
+  合）＋E9/dw 全零——五登记体 kind 源站级机读＝**谱 {0,1,2,3,4}·无 5**
+  （460=0x24 步子对象环 k4·82B/35｜4c0=k2·127B/44｜540=k1·124B/43｜5c0=渲染对
+  象 [esi+0x120] 键 k0·457B/143 兼 q1 域｜790=k3·127B/43）。
+- **FUN_6f1390c0＝类型 5 记录生产体** [0x6f1390c0,0x6f13918c) 204B/61 ret_cc4
+  （ret 0xc@0x6f139189）＝thiscall {ecx=世界位置块, edx=键〔[ebp−4] 中转→
+  [+4]@0x6f139124〕}·栈 {fn=[ebp+8], ecx 参=[ebp+0xc], edx 参=[ebp+0x10]}——
+  **六域写齐 {+0=5(imm 硬编码@0x6f13916b), +4=键, +8=视距², +0xC=fn,
+  +0x10=ecx 参, +0x14=edx 参}**＝R225 case5 消费面 {+0xC fn,+0x10,+0x14} 逐域
+  闭环（臂四站 FFD0 直呼形对合）。扩容支复用 {0x6f137870,0x6f13a020}。
+- caller census＝**E8 恰 1 站 0x6f7140ba**＋E9/dw 全零——宿主 **FUN_6f714040
+  ＝水层 pass**（161B/55 ret_cc15）＝[ecx+0x970]&0x10 门（e0268 ctx+0x970 旗既
+  档）→[ebx+0x30c]−1 层环×[ebx+0x110] 计数×[ebx+0x114] 指针数组（e0268 tile
+  地面 pass 同对域既档）→逐 cell {call 0x6f726500 取世界位置→0x6f1390c0
+  (ecx=位置块, **edx=键 0xffffff9c=−100**@0x6f7140ac; 栈 {**fn=0x6f743b20 常
+  量**@0x6f7140b5, cell=esi, 层序})}＝q2_compare 键升序⇒水层先于一般键提交。
+- **0x6f743b20＝水层转发壳**（14B/5 条：push edx/push ecx/mov ecx,[ecx+0x90]/
+  call 0x6f737960/ret）＝[cell+0x90] 水面实例域→0x6f737960＝e0300 事实④「层
+  环单层绘制」既档——**类型 5 记录业务名＝水层提交记录**（地形水层带函数指针
+  直呼）。
+- abs 0x6fbc6bc0 引用恰 4 站 {0x6f137b86 af0 写侧·0x6f138212 walker 读侧（R225
+  既档）·0x6f139112 prod 写侧·0x6f9449b0 非对齐域读站（cc 环绕 stub 形·沿留）}。
+
+**副面＝case1 三域业务名（既档引用即闭·零新取证）**：e0235 勘正（bo）「
+FUN_6f198c00＝发射器遍历门·发射器记录（0x28 步）驱动走查」＋e0282 拓扑（
+0x6f139620 递归节点走查器·case1∈+0xdc 附加列表）——case1 this＝场景图节点；
+[节点+0x38] 0x28 步＝发射器记录带（+0x24=登记柄→模型带走查器递归）；[+0x48]
+＝发射器索引带；[+0x50]＝发射器计数；记录头 float＝发射器门值（==0/NaN→递归
+走查·非零→跳过·R228 标志表机证；业务语义未定谳沿留）。
+
+**R225 薄面顺带**：
+- ①**0x6f7469f2 宿主定谳＝0x6f7469e0**（32B/15·**56 8b 71 18 非标序言族**）＝
+  [ecx+0x18] 计数×[ecx+0x1c] 元素带→逐元素 ecx=[edi]→call case2（R225 回扫候
+  选集缺 56 8b 71 18 形＝未定谳根因·lesson 216 姊妹形再证）＋孪生 0x6f746a00
+  （[+0x28]/[+0x2c] 域·call 0x6f7469e0 递归形）。
+- ②记录分域布局业务名＝主面③闭（kind∈{0..4} 四域面／kind5 六域面）。
+- ④**0x6f95ac20＝恒等行 (1.0f,0,0,0) 16B**（.rdata 机读 {3f800000,0,0,0}·
+  ac30 起函数指针带＝池带外沿）＝e0304「基 A←4×4 单位阵常量」语境对合——
+  case2 九站＝实例装配恒等分量装载。
+- ⑤qsort CRT 绑定面＝运行期承原样（零取证）；⑥等键序承原样。
+- 0x6f139620 census 对合＝E8 {0x6f0a4469,0x6f139773 自递归,0x6f198c2e case1,
+  0x6f7374e7 纯色覆盖层 pass}＋E9 0x6f186312＝e0268「模型带走查器」函数级
+  callers 对合（R225 沿留②业务名既档引用即闭）。
+
+## 验证结果（纯取证零码·全量未跑〔多窗口令〕）
+
+- 探针 `evidence/parsers/probe_render_q2rec_prod_ev.py` **247/247 全绿**（S0
+  sha 门＋R1 af0 四域写面/零写站负断言＋R2/R5 双 census＋R3 五体 kind 源站＋
+  R4 prod 六域写面＋R6 水层 pass 域锚＋R7 转发壳＋R8 双环体＋R9 abs 恰 4 站＋
+  R10 恒等行＋R11 走查器 census 对合）＝--write 双跑＋--check 复跑同哈希
+  **sha256 1dd9755ba9bb60ea92d4c1ca9c6ace86755a514b3050e2e9eb0e2bfbe1214850**
+  （摘要 evidence/summaries/render-q2rec-prod-ev.txt 4080B 纯 LF·探针 sha256
+  b7d6c5937031f5667fe351b782fa475938c53accd382bd4ecc562979a0ff2625 27095B）＝
+  PIN 表＝builder bp.py 自 recon_out.json 机械注入零手抄＝生成期自检红四笔全
+  检查侧（REPO 层数/模块 import/loads 形/R9 int-hex 型——机器读数为准）＝
+  evidence_index_format 触 EVIDENCE.md 随跑（提交后复跑）。
+
+## 续棒账目
+
+- 新件：evidence/parsers/probe_render_q2rec_prod_ev.py＋evidence/summaries/
+  render-q2rec-prod-ev.txt（PATH=blobfile 等号形）。
+- 共享档：docs/evidence/e0291.md（取证注记三·BLOBFILE 纯 LF 尾追加）＋台账
+  R229 节（同款）＋docs/tracks/tr-render.md（前沿 R229 置顶·动态锚）＋
+  docs/EVIDENCE.md（E-0291 行增补列瘦身加 token）＋本记录续笔（工作树形）。
+- 工作件留 .local/render-q2wire-ev-r229/（bp.py/gen_probe.py/recon_out.json/
+  dump/日志）不入仓＝crates 零触碰＝他窗在途件零触碰零卷入。
+
+## 续棒后沿留（R230 起·按需域窗）
+
+- 0x6f9449b0 非对齐域读站（cc 环绕 stub 形）全形＝cc-run 域窗。
+- case1 发射器门值 float 业务语义（==0→走查的选择语义）＝运行期他机。
+- 五登记体（k0..k4）子对象带业务名（0x24 步记录域窗·按需）。
+- e0303 未决③「趟记录 +0x24 消费站」承原样（趟域非 q2 记录域）。
