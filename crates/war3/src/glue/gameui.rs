@@ -35,8 +35,13 @@
 //!
 //! 子面 [`vt3_dispatch`]（E-0246 批 w 可写刀·menu 台账 R493）：vt[3] 事件分发模型层
 //! ——事件码→去向路由／id→臂→宿主主表 33 项／宿主整流锚与进入通道 census。
+//!
+//! 子面 [`replay_panel`]（E-0273 增补·MENU-MAPLIST10/11-EV 可写刀·menu 台账 R516）：
+//! CReplayPanel 帧建主体消费面模型层——slot9 帧初装钩契约／装配序计划／观察者九臂
+//! 路由／创建路径与帧工厂契约／分态贴图原语／tick 计时与速度标签纯函数。
 
 pub mod cine_state;
+pub mod replay_panel;
 pub mod vt3_dispatch;
 
 /// 锚族（VA / 单例 / 域偏移；全部循档）。
