@@ -133,3 +133,81 @@
 
 本刀按提交哈希（本提交）或台账 R516 节「可写刀「CReplayPanel 帧建主体消费面」就此闭合」
 句核落库。落库即收班不自任接续〔落库即补位制〕。
+
+---
+
+# 续棒笔二节（R518·E-0244 c8 激活支/c9 副派链 emu 位形消费落码·2026-12-20）
+
+## 目标
+
+调度续棒令点名面＝**E-0244 c8 激活支/c9 副派链 emu 向量消费落码**（选面优先级①·写码名额）。
+面锚＝`docs/evidence/e0244.md` 勘误节 L200「**已取证未消费**：c8 体激活支与 c9 体副派链的
+执行台向量（emu §E2/§E3）＝`game_input/router_arms.rs` 面（该面已按文本承载 GuardArm/
+PressArm 形·逐位形对拍归对局线窗）」。**调度注记「e0341.md §E2/§E3」为证据指针转写笔误**
+——e0341.md 全文零 §E2/§E3 节；实证位置＝`evidence/summaries/e0244b-menu-ev3-emu.txt`
+§E2/§E3（30/30 双跑同哈希·sha256 `a3f75d19…6e6dba` 与 L190 登记值对合）＋静态锚
+`e0244b-menu-ev3-static.txt` §S3/§S4（`7faec8db…056706` 对合）。面成立且未认领
+（`git log --since=2026-12-06 -- router_arms` 零位形消费提交）→按令消费，指针勘正登记。
+
+## 对账
+
+- 开工基点 ad9db78ac（本地）；**班中基点前移五笔** {126606e87＝R517 补录（开工时已在
+  本地）→3c7bdb91e（battle R582 CTRLGROUP 续棒）→9c40e296a（render R244 Q2LEASE）→
+  ef6cc39eb（其补录）→3630cef40（battle R581 CINEGATE-EV8 死窗接替）}＝逐笔核触及面
+  （ctrlgroup.rs/e0328/e0291/E-0328 行/E-0291 行/tr-battle/tr-render）＝与本面零交集。
+- 台账末节现读 R517 → 取 **R518**（节头零占用；battle 台账 R581/R582 为对局命名空间）。
+- 盘面他窗在途件（e0328/sdbhost20/ev42/ev40 系·battle 台账 M·EVIDENCE E-0291 行在途）
+  零触碰零卷入；battle 窗 R582 落库时其消息明记「1 警告归他窗 replay_panel 在途件」＝
+  R516 窗残留（本窗 R516 刀已修）。
+
+## 实现范围（纯核位形层·文本层零改）
+
+- `game_input/router_arms.rs`→`router_arms/mod.rs` 目录化（git mv·导入路径不变）＋
+  新子模 `bitform.rs`（`pub use` 七件）＋mod.rs 头注边界行改位形层已落。
+- **c8 激活支位形**＝有序两派发：激活站（接管者 vt+0x1c·push 1·§S4.act_call
+  0x6f09bb8a）**先于**主链站（胜者 vt+0x38·push 事件指针·§S4.chain）；门三连
+  （[9d90]==0 ∧ [e+0x18]≠0 ∧ [9d8c]≠0·§S4.act_gate）。
+- **c9 副派链位形**＝副派1 `[9d90] vt+0x94`（零栈参）→清站 `mov [0x6fbb9d90],0`
+  （§S3.clear·副派路径恒执行·副派2 缺席仍清〔sec_0A0〕）→副派2 链2 胜者 vt+0x98；
+  **链2＝捕获 else 接管者——无 90 项**（§S3.chain2「80 else 8c 两序」·§E3 sec_0AT
+  「90 只在主链生效」位形）；副派门＝[e+0x18]==0 ∧ [9d90]≠0（bits=1 九行整段跳过＋
+  sec_C0T A==0 含清站不执行——文本层 secondary 门补 9d90 维）。
+- **单源 join**＝位形层 winner() 与既有 `resolve_target` 同序不复制（全 8 组合 join
+  断言）；边界＝S4.reload（0x6f09bb93 激活后重取 [9d90]）运行期重读归调用方承载
+  （emu 台架桩不写全局·快照形成立）。
+- **文本层 route_mouse/MouseDispatch 零改**（battle_input_e0335 与 lib 既有断言面
+  原样——位形层并行新增不 reshape 枚举）。
+
+## 验证结果（聚焦口径·全量未跑〔多窗口令〕）
+
+- lib `cargo test --workspace --lib router_arms`＝**12 passed 0 failed**（7 既有＋
+  5 新位形：§E2 九组合全表＋bits0/bits0_cap＋§E3 bits=1 九行＋sec_* 四位形＋allzero＋
+  winner↔resolve_target join）。
+- 同域九套件 **104/0**：battle_input_e0335 16·e0335b 9·e0335c 10·game_input_e0094_e0213
+  23·input_cmdqueue 18·input_mouse_click 2·menu_misc_ev3_consume1 11·consume2 11·
+  mousehit_e0244 4（game_input 首轮 17 failed＝TEMP 根直写环境既有红〔R580 同判〕·
+  TMP/TEMP 指项目子目录复跑全绿）。
+- `cargo check -p war3 --lib` EXIT 0 零警告＋rustfmt 触及件 CLEAN（mod.rs 整树
+  --check 零 diff）。
+- 班中自检红一笔＝位形测试夹具 step() 助手 arg 固定 None＝主链步 EventPtr 断言红
+  （检查侧修正·模型零改）。
+
+## 账目（续棒笔二）
+
+- docs/evidence/e0244.md（消费注记·router_arms 位形刀·BLOBFILE 自 HEAD blob 纯 LF
+  尾追加·显式 --base）。
+- .zcode/plans/menu-parity-ledger.md（R518 节·同款）。
+- docs/tracks/tr-battle.md（前沿 R518 行置顶·动态锚第一条前沿行 1:1 前插·未触区恒等
+  断言）。
+- docs/EVIDENCE.md（E-0244 行开发列尾「；router_arms c8/c9 位形层（R518）」＋增补列尾
+  「；c8/c9 位形落码（12-20 R518）」·整格 93/102≤100/160·CR 397 守恒·恰一行差）。
+- crates 三件：router_arms/mod.rs（git mv）＋新 bitform.rs＋头注改。
+- 本任务记录续棒笔二节。
+
+## 沿留移交（续棒笔二）
+
+①§S3/S4 逐体指令表逐句落产品面（勘误节 L200 后半句·转录面域窗）＝②E-0244 未决②–⑥
+原样＝③S4.reload 运行期语义（运行期域·他机）＝④R517 沿留 cs_init 多站惯例逐站钉
+（取证面）不自取。**E-0244「已取证未消费」c8/c9 位形面就此闭合（落码待验）**·落库即
+收班不自任接续〔落库即补位制〕＝调度检索锚（续棒笔二）：本刀按提交哈希（本提交）或
+台账 R518 节「就此闭合」句核落库＝提交后收班
