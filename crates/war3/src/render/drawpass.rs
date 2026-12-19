@@ -40,6 +40,8 @@ use std::cmp::Ordering;
 
 use crate::model::{Geoset, MdlxModel};
 
+/// E-0291 消费（2026-12-19 R223）：flush/q2 walker/批式装配链消费端形状。
+pub mod batch;
 pub mod lays;
 
 /// 设备图元枚举表 `DAT_6fb66d8c`（E-0234 k..l 零桥钉值；GL 枚举域）。
