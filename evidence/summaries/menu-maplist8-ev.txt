@@ -1,0 +1,17 @@
+# MENU-MAPLIST8-EV 摘要（menu 台账 R510·零桥 capstone PE 直读·机械生成）
+# 源数据：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 面：R509 沿留②③（②0x6f0b42b5「微体」真宿主定谳＋SetParent join ③0x6f0b4230 分体直调通道）
+
+== ② 真宿主定谳＝FUN_6f0b4280＝CPopupMenu 域一次性挂父体（R509 沿留② 闭合＋勘正两笔） ==
+  [0x6f0b4280,0x6f0b42c9) ret_cc7 22 条 73B 全 SEQ 钉（head 56 8b f1＝非 55 序言白名单形·PROLOGUES 盲区体）＝[esi+0x1f4]==0 一次性门→FUN_6f0ca010() 声音槽门（E-0055『FUN_6f0ca0f0=CScreenFrame 声音槽获取』既档 join·非零→0x6f0ca0f0(1,1)）→FUN_6f0c9b40([esi+0x1ec])→**FUN_6f09d2b0(this=[esi+0x1ec], esi, 0, 0) SetParent 挂接**→[esi+0x1f4]=1 旗写方
+  通道＝census E8 恰 1 {0x6f397a8b∈FUN_6f397660}·E9 零·dword 零＝非 vt 成员（双通道负结论带界）；caller 站窗＝mov ecx,[esi+0x158]→call 0x6f0b4280→0x6f0b40c0(1)→0x6f0b4070(0xe0069,edi,1) 事件注册＝FUN_6f397660 重建 [esi+0x158] PopupMenu 族对象时的挂接/设态/注册三连
+  **勘正一笔＝R509『站 0x6f0b42b8 宿主回扫＝0x6f0b42b5 六条微体』＝假宿主**（体中 push 0 imm_head 误配·0x6f0b42b3/0x6f0b42b5 双 push 0 相邻 bytes 6a006a0056e8 机读·esi 未初始化自证＝真 esi 赋值仅 0x6f0b4281 mov esi,ecx）＝真宿主 0x6f0b4280；e0313h『heur 0x6f0b41a0』勘正链就此定谳（R509 勘正候选→本窗定谳）·历史节原文不回改
+  **0x6f09d2b0＝SetParent 挂父体（e0233/e0304 业务名既档 join＋e0313 复钉零漂移）**＝[0x6f09d2b0,0x6f09d39b) ret_cc5 81 条 235B＝三 ret 0xc {0x6f09d361/0x6f09d37c/0x6f09d398}（e0313 三返回路径 join·其 0x6f09d352/36a/38c＝清零站非 ret 站·两读法相容）＝callees 五站 {0x6f09c840/0x6f09ca50/0x6f098390(AddChild 唯一入口站 0x6f09d305＝e0233/e0304 join)/0x6f098780/0x6f0984e0}＝census 24 E8（e0313h join·含本窗站）
+
+== ③ 0x6f0b4230 分体直调通道定谳（R509 沿留③ 闭合） ==
+  census E8/E9 双零（R573 join 复钉）＋**dword refs 恰 2 {0x6f95c460 (.rdata)/0x6f9760c0 (.rdata)}＝CPopupMenu/CGluePopupMenuWar3 两 vt slot66 槽位**＝纯 vt slot66 覆写成员（余 40 类用基 0x6f0bf4f0＝e0333 42 类扇出表对合）＝双槽值 u32==0x6f0b4230 复钉（e0169『vt CGluePopupMenuWar3主 slot66 == 0x6f0b4230』/e0315『vtable CPopupMenu::slot66 got=0x6f0b4230』既档零漂移）＝COL 双走查 {0x6f95c358→.?AVCPopupMenu@@/0x6f975fb8→.?AVCGluePopupMenuWar3@@}＋CControl vt 0x6f95cbf4 slot66==0x6f0bf4f0 基值复钉（e0169/e0070 join）
+  勘正一笔＝e0108 槽66 行『(+0x1e8 件)+0x2c&3』＝byte ptr [ecx+0xb0],3 笔误勘正候选（站 0x6f0b4261 机读·[+0x1e8 件]+0xb0 域B 位测）
+  slot27 姊妹体＝0x6f0b3df0 [0x6f0b3df0,0x6f0b3e35) jmp_tail_cc11 全 SEQ＝E9 尾跳基 0x6f0beb60（CControl slot27）＝同惯式（0x6f0ca010 门→0x6f0ca0f0(1,1)→[esi+0x1f4]==0→0x6f0c9b40→SetParent）而零旗写＝姊妹分工（0x6f0b4280 才是旗写方）＝双 vt slot27 槽值同值 0x6f0b3df0 复钉（e0108 槽27 行机读）＋0x6f0c9b40 callers(15) 表同载 0x6f0b3df0/0x6f0b4280＝raw 级姊妹互证（e0017 既档）
+
+== 验证 ==
+  checks=49 pass=49 fail=0
