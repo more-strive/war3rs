@@ -1,0 +1,41 @@
+# BATTLE-CINEGATE-EV4 任务记录（battle 台账 R564·纯取证零码）
+
+## 目标
+battle 台账 R563 沿留移交四件（R564 起·按需域窗·E-0328 域）：
+1. ① 引擎主循环深层逐支：FUN_6f05f710 own-body 564B/168 既档（R563），本件铺泵带 callee own-body 面（FUN_6f05fca0/FUN_6f05fd10/FUN_6f05b080/FUN_6f05fc10/FUN_6f05fcd0）与主循环深层分支结构。
+2. ② 帧 slot25/26 业务语义名：SMF vt {slot25=0x6f0b96b0/slot26=0x6f0ba100}·CFrame vt {slot25=0x6f09baf0/slot26=0x6f09b960}，铺四体 own-body 与业务语义名（业务名以既档行为读数承载，不发明）。
+3. ③ FUN_6f38c9f0 容器管理器业务名：铺自身与 FUN_6f38f250/FUN_6f3a9190/FUN_6f3af120 带的业务名（RTTI/COL 走查＋CGameUI+0x404 帧类定谳）。
+4. ④ CBuffIndicator +0x854 延迟构造域与 +0x134 匹配键业务名：铺 +0x854 写站与延迟构造站、+0x134 键源与语义。
+
+## 证据 ID / 资源依赖
+- 母本：E-0328（e0328.md 增补三十九＝R563 节·沿留母本）、台账 R563 节。
+- 既档 join：E-0176（FUN_6f05f710=引擎主循环/FUN_6f059b00 第二泵/FUN_6f09cca0 BN 安装带）、E-0170（泵宿主）、e0231 L51（引擎线程帧内序：fca0/b080/fc10/fcd0/fb10 语义）、e0304 L261（FUN_6f05fc10 生产体全语义）、e0326 L341（FUN_6f05fca0 启动/FUN_6f05fb10 完成泵）、e0333 L768/L847/L438（SMF slot25/26=52/42 条·挂 top 槽体/离层·thunk 0x6f0ba0f0）、e0325 L749/L982（FUN_6f09b960 拆除助手·焦点移交·槽位归属沿留→R563 已定谳 slot26）、e0223 L436（SetTop：[+0x90]=0→slot25/＝1→slot26 配对）、e0335 L294（SMF 主表 [25]/[26]）、e0337（FUN_6f0b33e0 展开前置 call FUN_6f09baf0）、e0139（0x6f037350 双表句柄查）、e019（0x6f34f3a0 单例访问器）、E-0333（CBuffIndicator 主 vt 0x6f98f148/slot23·24）。
+- 目标二进制：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（testdata/WarcraftIIIFrozenThrone/）。
+- 通道：零桥 capstone＋PE 直读；零 REA job。
+
+## 对账（开工）
+- fetch 后 HEAD==origin/main==3709dd571（调度基点同）＝零前移。
+- 台账末节现读 R563＝「第564轮」pickaxe 全库零命中＝取 R564。
+- 在途窗 CINEWIRE-EV3（sess_36471fe5·SMF 文本写方面＝R562 沿留⑤）留盘计划文件已声明取 R564＋e0328 增补四十——与本窗面（R563 沿留四件）互补零冲突；按「先落库保号、后到让号」：本窗推进，提交前重 fetch 现读台账末节，若其先落 R564/增补四十则本窗让号改 R565＋增补四十一。
+- 盘面他窗件零触碰：幻影 M 四件（e0273.md/tr-glue.md/probe_render_sdbhost20_ev.py/render-sdbhost20-ev.txt）＋未跟踪三件（battle-cinewire-ev3-20261219.md/probe_e0328_smfwrite_ev33.py/e0328-smfwrite-ev33.txt）。
+
+## 未决项（开工时点）
+- 泵带五体 own-body SEQ 是否在档未核（语义面已在档 e0231/e0304/e0326）。
+- slot25/26 四体 own-body SEQ 未钉（SMF 两体条数/首门已在档 e0333/R563）。
+- 容器管理器（FUN_6f38c9f0 this·[+0x154] 属主）类名未定谳。
+- +0x854 写站、+0x134 键写方与键源未取证。
+
+## 实现范围（班中回填）
+四件面全闭合（纯取证零码·零 REA job·零桥 capstone＋PE 直读）：
+1. 面①泵带五体 own-body SEQ 全钉：FCA0 40B/14（bit0 一次性门→edx=7）/FD10 49B/21（拼接＋[+0x2c]==1 门→edx=6）/B080 **[0x6f05b080,0x6f05b1dd) 349B/127 真界**（SEH 0x6f8b1188＋0x57 abort×2→FUN_6f120622＋侵入链解链段＋逐节点 FUN_6f05ae90(edx=[node+0xc],payload=node+0x10)＋FUN_6f05baa0＋出口合并尾 [b19e,b1dc)＝FUN_6f05bfd0 列拆除＋fs:[0] 恢复＝lesson 180 再证）/FC10 136B/47（GetTickCount→无符号转双精度修正表 [0x6f9517c0] 新钉→×0.001f→bit1 置 bit4→载荷 {float dt,dword now}→edx=5＝e0304 join）/FCD0 62B/26（bit4 清→edx=0x11）＝FC10↔FCD0 bit4 置/清配对＋消息族 {7,6,5,0x11}；主循环 FUN_6f05f710 ev33 既档 564B/168 复验＋jcc 目标全∈extent（深层分支闭包）＋泵带四站复钉。
+2. 面②slot25/26 四体 own-body SEQ＋业务语义名（既档行为名承载零发明）：SMF slot25 FUN_6f0b96b0 114B/42＝离层（出层）回调（e0333 42 条对合）/slot26 FUN_6f0ba100 154B/52＝进层（挂接）回调（e0333 52 条对合·[+0x90] 首门 R563 读方锚）＋thunk 0x6f0ba0f0 15B；CFrame slot25 FUN_6f09baf0 47B/17＝键盘焦点上下文安装回调（FUN_6f09c170 e0325 join＋bit4 置位）/slot26 FUN_6f09b960 58B/19＝键盘焦点上下文拆除回调（FUN_6f09cca0 失焦移交＋FUN_6f09bf80 e0325 join＋清位）。**勘正①**：站 0x6f09bb11/0x6f09bb16 真宿主＝FUN_6f09baf0（e0325 记 6f09bb60/L982 勘正候选记 6f09ba80 两读法均不含＝extent 包含裁定·BA80=9B thunk/BB60 [bb60,bbc3) 99B/38）。
+3. 面③容器管理器＝**CBuffBar 定谳**（vt 0x6f98f1e8→COL 0x6fa87648 sig0→TD 0x6fb8e170 内联名 .?AVCBuffBar@@；CBuffIndicator 两 vt 共用 TD 0x6fb8e440＝COL+TD 结构面双证）；CBuffBar ctor FUN_6f37e860 [0x6f37e860,0x6f37eae5) 645B/190（主 vt 写站 mov [ebx],0x6f98f1e8＋FUN_6f120628(0x9A0B,tag0x4d,vt 0x6f98f270)→CBuffIndicator ctor 站→FUN_6f0ba730 挂链·float {0.12f,0.015f}·E8 恰 2 {0x6f384c32,0x6f3965f2}）；A190 FUN_6f3a9190 350B/115＝[CGameUI+0x404] 安装/清除站（'lga+' 门 0x2b61676c→mov [CGameUI+0x404],edi 站 0x6f3a91fc/清 0 站 0x6f3a9211·E8 恰 4+E9 恰 1）；CDB0 FUN_6f34cdb0 120B/42＝CGameUI→CBuffBar 记录键选择带壳（[+0x404] 优先→FUN_6f1c3330 槽取值〔e0165 join〕+0x34→FUN_6f272380 查记录〔e0213 join〕==arg2 门→C9F0 尾呼；CFG 全闭含 jne 跳入洞 cmp edi,[ebx+0x3b8]；唯一 caller∈journal 壳 0x6f358430 31B/16←E9∈0x6f5153b0 25B 上游槽体）；F250 66B/24（对齐垫指令含于体＝R563 24 条 join）；AF120 FUN_6f3af120 225B/81＝持引用槽赋值/释放体（dec [ecx+4]→slot0 析构/inc [ebx+4]/写站 mov [edi+0x978],esi 站 0x6f3af173＋FUN_6f7c0480 timer 重注册〔R558 join〕＋'FadeBuffMinDuration'/'Misc' 命名锚实读→FUN_6f3b59a0 渐隐臂）；C9F0 既档站级补钉（匹配命中回存键 mov [edi+0x134],ebx 站 0x6f38cb40 新钉）；KEY-SETTER 0x6f3af270 16B/6 零直呼零 dword 引用；FINDER 0x6f38f5d0 57B/20（唯一 caller∈0x6f3b1d83 102B/33）。
+4. 面④+0x854≡+0x978 视图恒等（arm 体 esi=内嵌基·0x854+0x124=0x978＝R563 既档持引用槽）＋band census（[reg+0x854] 恰 3 站全读方∈arm 体 85 条复验；全 .text 写站 6 站全带外＝**无 CBuffIndicator 域写站**）＝**R563「+0x854 延迟构造」读法精化＝持引用协议（唯写站=AF120）非独立延迟构造站**；+0x134＝记录键域（ctor 清/C9F0 比较+回存/KEY-SETTER/getter 微体 0x6f398740/0x6f398810/FINDER 三站；键源=CDB0 arg+0x34＝FUN_6f272380 查记录键同构＝e0213 registry+0x34 join）。**勘正②（读法精化）**：e0333 slot26 sha16 ff53e709850991dd vs 本窗 [0x6f0ba100,0x6f0ba19a) 154B 实读 c08b661e6c592e8b＝字节窗读法精化候选（条数 52 对合·历史节原文不回改）。
+可写刀裁定：本窗面无端到端闭合的独立实现入口（CBuffBar belt 上游事件源 0x6f5153b0 槽体与 arg+0x34 载荷生产方未闭），不挂可写刀，沿留移交上游域窗。
+
+## 验证结果（班中回填；多窗口令：全量未跑如实注明）
+- 探针 evidence/parsers/probe_e0328_cinegate_ev34.py **336 PASS / 0 FAIL**（S0 sha 门＋E1 泵带五体 SEQ/站级/主循环闭包＋E2 四体 SEQ/语义站/勘正裁定＋E3 CBuffBar RTTI 走查/五体 SEQ/A190·CDB0·AF120 站级＋E4 视图恒等/census＋E5 九档 HEAD blob provenance join）。
+- --write 双跑＋--check 复跑三跑同哈希 sha256 **580c9971a90c167bb10525074d26e7b62969d5a460dabfcc586fbd13e7edf9ce**（摘要 5909B 纯 LF 9 行）；探针 sha256 3f503185d9468f38540a0676a668edb8af910cd04b0ab3856f06006add76afe4（63846B）；SEQ 块 builder 机械生成零手抄（生成期自检红四笔全自身侧：双逗号语法/走查规则两版/主泵站址 831→833/fs 渲染形——机器读数为准改钉）。
+- 生成期走查规则定谳一笔：B080 回跳停假界 [b080,b19e) 286B/101 vs 线性真界 [b080,b1dd) 349B/127（ret@b1dc+int3 垫·出口合并尾 b19e..b1dc＝FUN_6f05bfd0 列拆除）＝lesson 180 出口合并尾新证例；ev33 线性惯例全窗统一。
+- 纯取证零 crates（cargo 门不适用）；evidence_index_format 触 EVIDENCE.md 随跑（班中执行）。
+- 班中基点前移一笔 {5768caa7b（RENDER-Q2REC-W render R230·面零交集·其提交点名避让本窗）}；「第564轮」/「增补四十」pickaxe 全库零命中维持＝先落库保号成立。
