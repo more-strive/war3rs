@@ -39,3 +39,9 @@ battle 台账 R563 沿留移交四件（R564 起·按需域窗·E-0328 域）：
 - 生成期走查规则定谳一笔：B080 回跳停假界 [b080,b19e) 286B/101 vs 线性真界 [b080,b1dd) 349B/127（ret@b1dc+int3 垫·出口合并尾 b19e..b1dc＝FUN_6f05bfd0 列拆除）＝lesson 180 出口合并尾新证例；ev33 线性惯例全窗统一。
 - 纯取证零 crates（cargo 门不适用）；evidence_index_format 触 EVIDENCE.md 随跑（班中执行）。
 - 班中基点前移一笔 {5768caa7b（RENDER-Q2REC-W render R230·面零交集·其提交点名避让本窗）}；「第564轮」/「增补四十」pickaxe 全库零命中维持＝先落库保号成立。
+
+## 收班
+- 提交 **4d3513b21df0**（2026-12-19 19:05:56＋0800）已推远端：七件 {e0328.md 增补四十·台账 R564 节·tr-battle 前沿 R564 置顶·EVIDENCE.md E-0328 行 token＋R560 token 瘦身迁档·探针·摘要·任务记录}；提交后回读六共享/新件与构造 blob 逐件 cmp 恒等＋任务记录核符；git ls-remote 复核 origin/main==4d3513b21df0。
+- evidence_index_format 提交后复跑 **6 passed 0 failed**（EVIDENCE.md 增补列整格 149≤160·单段 35≤50）。
+- 收尾 git status --porcelain 复核：零本窗残留（余下两 M＝sdbhost20 幻影＋三 ??＝CINEWIRE-EV3 在途件·均他窗件零触碰）；e0273.md/tr-glue.md 两幻影 M 已被 MENU-MAPLIST-EV 提交消化（其 blobfile 落位清账·非本窗动作）。
+- 工作件留 .local/battle-cinegate-ev4-r564/ 不入仓；本刀落库即收班不自任接续〔落库即补位制〕。
