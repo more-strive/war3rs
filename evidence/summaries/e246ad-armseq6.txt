@@ -1,0 +1,133 @@
+[PASS] S0 Game.dll sha256 基线 e04d1716…0c3a
+
+== S1 callee own-body（6 新钉＋0x6f30db40 复钉↔批 ab K_30db40 SEQ 恒等）＋真界勘正＝无缝＋跳表拆分 ==
+[PASS] S1 NB_39bd90 [0x6f39bd90,0x6f39be0c) 0x7C/53 条·sha 987fbd8f8240…·尾垫 4 机读复钉
+[PASS] S1 NB_39bd90 census 恒等（E8 5 站／间接 0／ret 1 站）
+  BODY NB_39bd90  [0x6f39bd90,0x6f39be0c) 0x7c   n=53  pad=4 sha=987fbd8f8240d98f E8=5 ind=0 rets=8
+[PASS] S1 NB_391010 [0x6f391010,0x6f3910d6) 0xC6/82 条·sha 718f82a1447e…·尾垫 10 机读复钉
+[PASS] S1 NB_391010 census 恒等（E8 4 站／间接 0／ret 1 站）
+  BODY NB_391010  [0x6f391010,0x6f3910d6) 0xc6   n=82  pad=10 sha=718f82a1447eeec2 E8=4 ind=0 rets=8
+[PASS] S1 NB_38d130 [0x6f38d130,0x6f38d143) 0x13/8 条·sha ff400a6ba3d8…·尾垫 13 机读复钉
+[PASS] S1 NB_38d130 census 恒等（E8 1 站／间接 0／ret 1 站）
+  BODY NB_38d130  [0x6f38d130,0x6f38d143) 0x13   n=8   pad=13 sha=ff400a6ba3d84511 E8=1 ind=0 rets=4
+[PASS] S1 NB_29c860 [0x6f29c860,0x6f29c887) 0x27/15 条·sha 44f509c9e4ff…·尾垫 9 机读复钉
+[PASS] S1 NB_29c860 census 恒等（E8 1 站／间接 0／ret 2 站）
+  BODY NB_29c860  [0x6f29c860,0x6f29c887) 0x27   n=15  pad=9 sha=44f509c9e4ff763b E8=1 ind=0 rets=4,4
+[PASS] S1 NB_2a1ba0 [0x6f2a1ba0,0x6f2a1e88) 0x2E8/231 条·sha 5bcceaf0b1c0…·尾垫 0 机读复钉
+[PASS] S1 NB_2a1ba0 census 恒等（E8 31 站／间接 0／ret 5 站）
+  BODY NB_2a1ba0  [0x6f2a1ba0,0x6f2a1e88) 0x2e8  n=231 pad=0 sha=5bcceaf0b1c0f40f E8=31 ind=0 rets=0x10,0x10,0x10,0x10,0x10
+[PASS] S1 NB_2a1ec0 [0x6f2a1ec0,0x6f2a1ed9) 0x19/10 条·sha 92fe86de5e15…·尾垫 7 机读复钉
+[PASS] S1 NB_2a1ec0 census 恒等（E8 1 站／间接 0／ret 1 站）
+  BODY NB_2a1ec0  [0x6f2a1ec0,0x6f2a1ed9) 0x19   n=10  pad=7 sha=92fe86de5e1529b4 E8=1 ind=0 rets=4
+[PASS] S1 NB_30db40 [0x6f30db40,0x6f30db6a) 0x2A/15 条·sha fa675e1f9720…·尾垫 6 机读复钉
+[PASS] S1 NB_30db40 census 恒等（E8 1 站／间接 0／ret 2 站）
+  BODY NB_30db40  [0x6f30db40,0x6f30db6a) 0x2a   n=15  pad=6 sha=fa675e1f97206b14 E8=1 ind=0 rets=,
+[PASS] S1 NB_30db40 SEQ ≡ 批 ab K_30db40 逐元组恒等（复钉零漂移·15 条）
+[PASS] S1 真界勘正＝FUN_6f2a1ba0 [.,0x6f2a1e88) 0x2E8/231 条（5×ret 0x10 尾 0x6f2a1e85）＋跳表数据区 [0x6f2a1e88,0x6f2a1ec0)＋FUN_6f2a1ec0 [0x6f2a1ec0,0x6f2a1ed9) 0x19/10 条独立体（外部 E8 恰 3 站直调其入口＝无缝缝合假界拆分·外部入引全离体）
+  0x6f2a1ba0 跳表 8 项 ['0x6f2a1cb9', '0x6f2a1c36', '0x6f2a1e06', '0x6f2a1d3c', '0x6f2a1e34', '0x6f2a1e1d', '0x6f2a1dab', '0x6f2a1e34']
+  0x6f2a1ba0 字节表 20 项 [0, 1, 2, 7, 7, 7, 3, 7, 7, 4, 4, 4, 7, 7, 5, 4, 7, 7, 7, 6]
+
+== S2 串名直读 14＋IAT 名 4＋A2 双表解码（机读） ==
+[PASS] S2 串 0x6f98d7d4＝'MINIMAPSIGNALTOOLTIP' 机读恒等
+  STR 0x6f98d7d4 'MINIMAPSIGNALTOOLTIP'
+[PASS] S2 串 0x6f98d7ec＝'MINIMAPSIGNALTOOLTIP_UBER' 机读恒等
+  STR 0x6f98d7ec 'MINIMAPSIGNALTOOLTIP_UBER'
+[PASS] S2 串 0x6f98d808＝'MINIMAPTERRAINTOOLTIP' 机读恒等
+  STR 0x6f98d808 'MINIMAPTERRAINTOOLTIP'
+[PASS] S2 串 0x6f98d820＝'MINIMAPTERRAINTOOLTIP_UBER' 机读恒等
+  STR 0x6f98d820 'MINIMAPTERRAINTOOLTIP_UBER'
+[PASS] S2 串 0x6f98d83c＝'MINIMAPALLYCOLORTOOLTIP' 机读恒等
+  STR 0x6f98d83c 'MINIMAPALLYCOLORTOOLTIP'
+[PASS] S2 串 0x6f98d854＝'MINIMAPALLYCOLORTOOLTIP_UBER' 机读恒等
+  STR 0x6f98d854 'MINIMAPALLYCOLORTOOLTIP_UBER'
+[PASS] S2 串 0x6f98d874＝'MINIMAPCREEPCOLORTOOLTIP' 机读恒等
+  STR 0x6f98d874 'MINIMAPCREEPCOLORTOOLTIP'
+[PASS] S2 串 0x6f98d890＝'MINIMAPCREEPCOLORTOOLTIP_UBER' 机读恒等
+  STR 0x6f98d890 'MINIMAPCREEPCOLORTOOLTIP_UBER'
+[PASS] S2 串 0x6f98d8b0＝'FORMATION_TOOLTIP' 机读恒等
+  STR 0x6f98d8b0 'FORMATION_TOOLTIP'
+[PASS] S2 串 0x6f98d8c4＝'FORMATION_TOOLTIP_UBER' 机读恒等
+  STR 0x6f98d8c4 'FORMATION_TOOLTIP_UBER'
+[PASS] S2 串 0x6f98d8f4＝'PLAYER_SET_LATENCY' 机读恒等
+  STR 0x6f98d8f4 'PLAYER_SET_LATENCY'
+[PASS] S2 串 0x6f98d908＝'LOW_LATENCY' 机读恒等
+  STR 0x6f98d908 'LOW_LATENCY'
+[PASS] S2 串 0x6f98d914＝'HIGH_LATENCY' 机读恒等
+  STR 0x6f98d914 'HIGH_LATENCY'
+[PASS] S2 串 0x6f98d924＝'EXTRA_HIGH_LATENCY' 机读恒等
+  STR 0x6f98d924 'EXTRA_HIGH_LATENCY'
+[PASS] S2 thunk 0x6f1205d4＝FF 25 形
+  IAT 0x6f1205d4 → #578
+[PASS] S2 thunk 0x6f120634＝FF 25 形
+  IAT 0x6f120634 → #501
+[PASS] S2 thunk 0x6f1206e2＝FF 25 形
+  IAT 0x6f1206e2 → #506
+[PASS] S2 thunk 0x6f7716ba＝FF 25 形
+  IAT 0x6f7716ba → memset
+[PASS] S2 IAT 四名＝Storm!#578／Storm!#506／MSVCR120!memset／Storm!#501（导入表机读）
+[PASS] S2 A2 码映射锚（4→全支 0x6f351508／5→成文支 0x6f35151d／7→退 0x6f351582·字节表 0x6f3515a8×20＋跳表 0x6f35159c×20 机读）
+  A2 码表: 0x04→0x6f351508; 0x05→0x6f35151d; 0x06→0x6f35151d; 0x07→0x6f351582; 0x08→0x6f351582; 0x09→0x6f351582; 0x0a→0x6f35151d; 0x0b→0x6f351582; 0x0c→0x6f351582; 0x0d→0x6f351582; 0x0e→0x6f351582; 0x0f→0x6f351582; 0x10→0x6f351582; 0x11→0x6f351582; 0x12→0x6f35151d; 0x13→0x6f35151d; 0x14→0x6f351582; 0x15→0x6f351582; 0x16→0x6f351582; 0x17→0x6f35151d
+[PASS] S2 A2 imm 常量表非空
+
+== S3 六臂语义站钉（id1 补遗／id2 码映射／id6 延迟带／id13·15 处理器槽表／id25 五 tooltip） ==
+[PASS] S3 id1 复解恒等（67 条）
+[PASS] S3 id2 复解恒等（61 条）
+[PASS] S3 id6 复解恒等（66 条）
+[PASS] S3 id13 复解恒等（55 条）
+[PASS] S3 id15 复解恒等（33 条）
+[PASS] S3 id25 复解恒等（133 条）
+[PASS] S3 id1 站表口径
+[PASS] S3 id1 join＝0x6f33bc20 UI 声音播放体〔e0108/e0129 点击/复选音同体异门〕·Storm!#506=strlen〔IAT 机读·batch ab join 复核〕·MSVCR120!memset〔名沿留解决〕
+[PASS] S3 id25 五普通串表寄存器站全在体（{MINIMAPSIGNAL/MINIMAPTERRAIN/MINIMAPALLYCOLOR/MINIMAPCREEPCOLOR/FORMATION_TOOLTIP}）
+[PASS] S3 id25 五 UBER 串表寄存器站全在体（_UBER 变体·[CGameUI+0x1d0] 门）
+[PASS] S3 id25 tooltip 惰取对＝0x6f34f8b0 CUberToolTipWar3〔e0333②〕＋0x6f34f820 CToolTipWar3〔e0333③〕
+[PASS] S3 id25 行装填/渲染对＝0x6f3b3f40〔e0333 行集链②〕＋0x6f3b3de0〔e0333 行集链③〕
+[PASS] S3 id6 延迟带＝Storm!#578 拼接＋0x6f34f730 槽串辅助〔批 ab own-body join〕＋四串名机读
+[PASS] S3 id25 [+0x408] 槽比较站在体
+[PASS] S3 id13/id15 [CGameUI+0x230] 处理器槽对象读站在体（两臂同槽）
+[PASS] S3 id13 追加体 0x6f39bd90／id15 移除体 0x6f391010（own-body 本批 S1 新钉）
+[PASS] S3 元素值含毫秒时标＝0x6f154d30 毫秒时钟〔e0235 join〕两体共调
+[PASS] S3 id2 尾调 0x6f38d130＝0x6f38d030(this,−1,arg,0) 包装 own-body〔批 ab CChatMode 域 join 坐实〕
+  A2 码集（成文支）＝['10', '18', '19', '23', '5', '6']（4＝编辑框名改写前缀支）
+  A2 全支码＝['4']
+
+== S4 间接 call 槽语义（vt+0x6c 显示／[vt+0x74] 设盖／[vt+0x68] 显示） ==
+[PASS] S4 vt+0x6c 显示槽＝A2 [eax+0x6c]@0x6f351562／A6 [edx+0x6c]@0x6f353435（接收者＝[CGameUI+0x3ec] 帧·[[帧]] vt 解引前站两臂同形·e0231『帧 vt+0x6c 显示(-1,10.0f)』join 机读坐实·P3 三面板 [+0x3ec] 域）
+[PASS] S4 A25 [vt+0x74] 设盖×2@{0x6f352f24/0x6f352f54}＋[vt+0x68] 显示@0x6f352f7f（接收者＝tooltip 惰取返回·e0333②③『vt+0x74(盖)＝FUN_6f3b4470／vt+0x68＝FUN_6f0ba100 显示门』join 机读坐实）
+[PASS] S4 A2 vt 解引前站 mov eax,[ecx]（ecx=[CGameUI+0x3ec] 帧·间接接收者链闭合）
+[PASS] S4 A25 [tip+0x90]=1 悬停旗写站（e0333:276 join 机读坐实）
+
+== S5 体界三通道＝全 .text E8/E9/jcc rel32 索引↔非 .text dword 索引（七体） ==
+[PASS] S5 索引建立（E8 靶 53031／E9 靶 14992／jcc 靶 12279／dword 靶 171691）
+[PASS] S5 NB_39bd90 体界恒等 [0x6f39bd90,0x6f39be0c) 尾=ret 外入 E8=1 E9=0 dw=0
+[PASS] S5 NB_39bd90 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND NB_39bd90  E8in=['0x6f3520cd'] E9in=[] dw=[] next=cccccc
+[PASS] S5 NB_391010 体界恒等 [0x6f391010,0x6f3910d6) 尾=ret 外入 E8=1 E9=0 dw=0
+[PASS] S5 NB_391010 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND NB_391010  E8in=['0x6f353262'] E9in=[] dw=[] next=cccccc
+[PASS] S5 NB_38d130 体界恒等 [0x6f38d130,0x6f38d143) 尾=ret 外入 E8=1 E9=1 dw=0
+[PASS] S5 NB_38d130 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND NB_38d130  E8in=['0x6f35157d'] E9in=['0x6f34cfcb'] dw=[] next=cccccc
+[PASS] S5 NB_29c860 体界恒等 [0x6f29c860,0x6f29c887) 尾=ret 外入 E8=4 E9=1 dw=0
+[PASS] S5 NB_29c860 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND NB_29c860  E8in=['0x6f2c825e', '0x6f2c981f', '0x6f2c98be', '0x6f351518'] E9in=['0x6f3568fa'] dw=[] next=cccccc
+[PASS] S5 NB_2a1ba0 体界恒等 [0x6f2a1ba0,0x6f2a1e88) 尾=ret 外入 E8=7 E9=0 dw=0
+[PASS] S5 NB_2a1ba0 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND NB_2a1ba0  E8in=['0x6f2afa16', '0x6f2b043d', '0x6f2b059d', '0x6f2b355f', '0x6f2c8279', '0x6f2c98d9', '0x6f351533'] E9in=[] dw=[] next=b91c2a
+[PASS] S5 NB_2a1ec0 体界恒等 [0x6f2a1ec0,0x6f2a1ed9) 尾=ret 外入 E8=3 E9=0 dw=0
+[PASS] S5 NB_2a1ec0 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND NB_2a1ec0  E8in=['0x6f1c2aeb', '0x6f2ce7c8', '0x6f2d18ce'] E9in=[] dw=[] next=cccccc
+[PASS] S5 NB_30db40 体界恒等 [0x6f30db40,0x6f30db6a) 尾=ret 外入 E8=21 E9=0 dw=0
+[PASS] S5 NB_30db40 外部 E8/E9/jcc 入体内＝0·条件跳转靶全在体内
+  BOUND NB_30db40  E8in=['0x6f2804f0', '0x6f2805f2', '0x6f2818b6', '0x6f282014', '0x6f2823c9', '0x6f2827b7', '0x6f282cd8', '0x6f284224', '0x6f29184b', '0x6f29a739', '0x6f2c1440', '0x6f2dc345', '0x6f2dc4c8', '0x6f2e15be', '0x6f351855', '0x6f352062', '0x6f35226d', '0x6f35322f', '0x6f35c617', '0x6f3a4168', '0x6f3b27ec'] E9in=[] dw=[] next=cccccc
+[PASS] S5 FUN_6f2a1ec0 外部 E8 恰 3 站 {0x6f1c2aeb/0x6f2ce7c8/0x6f2d18ce}＝独立体直调（拆分后入引离体归位）
+
+== S6 汇总＝勘正候选清单 ==
+[PASS] S6 七体 SEQ 合计 414 条（6 新钉＋0x6f30db40 复钉）
+  勘正候选①＝e0231 L145『{4,5,6,0x12,0x13,0x17}→FUN_6f29c860/FUN_6f2a1ba0』码集缺 0x0a（A2 字节表 0x6f3515a8 idx 6＝0x0a→成文支 0x6f35151d 机读）·归 e0231 域窗裁定
+  勘正候选②＝e0231 L146『FUN_6f33bc20 媒体停』标签 vs e0129『点击音 FUN_6f33b500=纯转发 FUN_6f33bc20·复选音同体异门（播放非停止）』＝归 e0231/e0129 域窗裁定
+  读法精化③＝批 ac JOIN_LABELS『0x6f30db40 本机槽取值器』＝(ecx=槽)→[表+槽*0x304+0x2dc] byte 参数化读（0x6f04efb0 单例 0xd·表空返 0xff）——本窗 NB_30db40 复钉＋体级坐实
+  勘正④＝批 ac 事实①『A25 六面板位形 {[+0x408..+0x418] 六槽逐槽 test/and 0x200 族＋0x1ff 掩码}』叙述误读＝五槽（0x408/0x40c/0x410/0x414/0x418）＝能力命令 id 匹配（[evt+0xc]）·0x200＝0x6f090b00 取串 cap／0x6f2a1ba0 edx 参·0x1ff＝memset 尺寸（本批串名直读定谳·历史节原文不回改·本节正引）
+
+PASS=77
+summary digest sha256=535b3b8cb4beeebc0237c26b8468bedb079874a64f635bcdaa691cac3bcef412

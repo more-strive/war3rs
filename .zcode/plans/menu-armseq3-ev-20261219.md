@@ -90,3 +90,36 @@
 ### 8.6 未决项／沿留移交
 
 ＝e0246 批 ac 沿留移交（R496 起·按需域窗）：①六臂语义名族＋待钉 11 靶＋名沿留 0x6f7716ba②六臂间接 call 槽语义③A25 六面板位形 &0x200（E-0328 域窗）④P3 callee/X 体二级 call 靶 own-body 按需＋PLB e9in 宿主 0x6f22bdd7 所在体⑤X 七体逐句语义转录⑥特支/域臂四体 741 条语义站钉（承原样）⑦运行期（归他机）＝承原样＝R494 沿留②③④⑥。**R494 沿留①⑤就此闭合**。
+
+## 9 续棒二 R496（2026-12-19·R495 沿留①主面＋②闭合·纯取证零码）
+
+### 9.1 目标与对账
+
+- 调度续棒令：主面＝R495 沿留①「六臂语义名族（id2/id6/id13/id15/id25 行为语义＋待钉 11 靶＋名沿留 0x6f7716ba）」；②「六臂间接 call 槽语义 {A2 [eax+0x6c]／A6 [edx+0x6c]／A25 [edx+0x74]×2＋[eax+0x68]}」。两件全做，落批 ad。
+- 开工 fetch 后 HEAD==origin/main==5e7bbe309（班中前移两笔 ee2f87d52 battle 双派通报笔＋5e7bbe309 render R221＝四目标档零交集核证＋两基点 blob 恒等核验＝blob 自 5e7bbe309 重建·显式 --base）；台账末节现读 R495＝取 R496；撞号 pickaxe（「## R496」／「增补·批 ad」）零命中；件名 probe_e246ad_armseq6_ev.py／e246ad-armseq6.txt 零占用；批字母顺延 ac→ad（自产新件）。
+- 并派写码窗 BATTLE-CINEGATEPOL-W（game_hud 系·裁定落 e0328）＝e0246 归本窗独占编辑（未涉 e0328）；盘面 render-sdbhost20 M×2＝SDBHOST14 autocrlf 幻影态（其 R221 已注明）零触碰。
+- Game.dll sha256 e04d1716…0c3a 动前一致。
+
+### 9.2 查库先行
+
+- 待钉 11 靶：9 靶 own-body/extent 零在档（空洞成立·本批新钉）；0x6f1206e2＝Storm!#506（e0221）／0x6f7716ba＝MSVCR120!memset（e0133/e0169）＝IAT 机读复核不入新钉；0x6f34f8b0（e0196①＋e0333②）／0x6f34f820（e0333③）／0x6f3b3f40／0x6f3b3de0（e0333:276/436＋e0211:1298 HUD 域 [reg+0x78] 接收族）＝身份 join 在档·own-body 不取。
+- 六臂语义 join 在档点：e0231 L144-146（case1/case2）＋e0325f L163-164（case7 码表）＋e0223ev86（0x6f391010 fp=0x188 R/W）＝id2 全语义已在档可机读坐实。
+
+### 9.3 实现范围与关键读数
+
+- 探针 `evidence/parsers/probe_e246ad_armseq6_ev.py`（74766B）＋摘要 `evidence/summaries/e246ad-armseq6.txt`（11211B 纯 LF）＝S0/S1 七体 own-body/S2 串表＋IAT＋双表/S3 六臂语义站钉/S4 间接槽/S5 体界三通道/S6 勘正候选。
+- 流水线（.local/menu-armseq3-ev-r496/）：dump_arms.py（五臂 SEQ）→explore6.py（七 callee 侦察·无缝拆分发现）→recon6.py（recon_out6.json 双跑同哈希 ab920696…530）→gen6.py。
+- 六臂语义：id2 类型化消息臂（码表三支机读＝4→改名前缀＋成文／{5,6,0xa,0x12,0x13,0x17}→成文／余→退）·id6 延迟带公告臂（四串名直读）·id13 [CGameUI+0x230] 槽表重建臂（0x6f39bd90 追加体＝{槽,值+毫秒时标 0x6f154d30}）·id15 单点移除臂（0x6f391010·arg2 未读）·id25 五 tooltip 切换臂（五能力槽＋{…}×{_UBER} 十串直读·[CGameUI+0x1d0] UBER 门·tooltip 惰取对/行装填对 e0333 join）·id1 补遗（0x6f33bc20 声音播放/Storm!#506/memset）。
+- 真界勘正：0x6f2a1ba0 raw walk 268 条＝缝合假界（穿跳表数据区＋FUN_6f2a1ec0 序言）→真体 [.,0x6f2a1e88) 0x2E8/231（5×ret 0x10）＋跳表 8＋字节表 20 数据区＋FUN_6f2a1ec0 [0x6f2a1ec0,0x6f2a1ed9) 0x19/10 独立体（3 外部 E8 入口）＝截断判据「体内 jmp [e*x*4+imm] 操作数落 extent 内」（R553 缝合假界族新变体）。
+- 七 callee own-body：0x6f39bd90 0x7C/53／0x6f391010 0xC6/82／0x6f38d130 0x13/8（0x6f38d030 包装）／0x6f29c860 0x27/15（[+0x274] 名串 setter·Storm!#501 cap 0x30）／0x6f2a1ba0／0x6f2a1ec0／0x6f30db40 复钉↔批 ab SEQ 恒等（读法精化＝(ecx=槽)→0x304 stride +0x2dc byte）。
+
+### 9.4 验证结果
+
+- probe 77/77 PASS（S0 1＋S1 16＋S2 21＋S3 18＋S4 4＋S5 16＋S6 1）＝--write 双跑＋--check 双跑 CHECK SAME 同哈希 535b3b8c…f412；SEQ 合计 414 条。
+- 首跑红两笔全模板侧：批 ab K_30db40 seq 提取正则败（op_str 含 `]`＝括号配平提取法）／CODEMAP JSON 键 str×%x 格式。
+- 勘正候选 4 笔（e0231 码集缺 0x0a／e0231「媒体停」vs e0129／ac 0x6f30db40 join 读法精化／ac「A25 六面板位形」叙述误读＝五能力槽）。
+- cargo/evidence_index_format 不适用；全量未跑（多窗口令）。
+
+### 9.5 未决项／沿留移交
+
+＝e0246 批 ad 沿留移交（R497 起）：①0x6f2a1ba0 成文引擎 case 八臂逐句②0x6f30e020/0x6f04efb0 单例查询族 own-body③[CGameUI+0x230] 处理器槽对象业务名＋五 helpers own-body④五能力命令 id 装载方＋UBER 门写方⑤e0231 勘正候选①②裁定⑥特支/域臂四体语义站钉（承原样）⑦运行期（归他机）＝承原样＝R495 沿留③余件④⑤⑥⑦。**R495 沿留①②就此闭合**。
