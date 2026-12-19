@@ -50,6 +50,11 @@
 
 纯取证消化刀未新增产品代码；新件仅前身 ev42 探针/摘要（与 ev41 探针同形 builder 生成）＋本记录。共享档编辑走 BLOBFILE 自 HEAD blob 重建（本窗 builder）。
 
-## 提交后复核
+## 提交后复核（补录）
 
-见文末补录（提交哈希/push/origin 对齐/status 残留）。
+- 主刀提交＝3630cef404b9（window_stage commit·显式 --base ef6cc39eb·9 件 493 insertions/3 deletions·git show --stat 核清单全符＝e0328 +15／台账 +6／tr-battle 前沿 +1〔刀行零触碰〕／EVIDENCE 恰一行差／ev42 两新件 +401+12／ev40 两改件各恰一行差／任务记录 +55）。
+- 落库读数回验＝8 blobfile 件 committed blob 与 builder 产物逐字节恒等（python 对拍 ALL COMMITTED BLOBS MATCH）＝push attempt 1 rc=0＝ls-remote origin/main==3630cef404b9==本地 HEAD。
+- evidence_index_format 终基复跑＝cargo test --workspace --test evidence_index_format EXIT=0·6 passed 0 failed 0 ignored（日志 .local/battle-cinegate-ev8-r581/eif_test4.log）。
+- 全量未跑（多窗口令）（纯取证零码刀）。
+- 收尾复核＝git status --porcelain 本窗件零残留＝盘面余件全他窗在途零触碰 {menu 台账 M／e0244 M＋EVIDENCE E-0244 行他窗编辑／tr-battle 他窗前沿插行 M／router_arms.rs D＋router_arms/ ?? 他窗重组／sdbhost20 两 M／.local_q2sub_ledger_tail.txt ??}＝调度检索锚：本刀按提交哈希 3630cef404b9 或台账 R581 节「R578 沿留移交＝主面①闭合」句核落库＝本补录提交后收班。
+
