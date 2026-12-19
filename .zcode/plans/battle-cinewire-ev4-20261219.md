@@ -44,3 +44,13 @@ builder 写盘 GBK 编码（漏 encoding='utf-8'）／seq_check 元组对齐（e
 - 对账：调度基点 5768caa7b＝班中前移三笔（见上）＝「第565轮」pickaxe 全库零命中＝Game.dll sha256 e04d1716…0c3a 动前实跑一致（探针 S0）＝sentinel clean＝盘面他窗在途件（sdbhost20 两幻影 M）零触碰零卷入。
 - 账目：docs/evidence/e0328.md（增补四十一节·BLOBFILE 自 HEAD blob 纯 LF 尾追加·显式 --base）＋台账 R565 节（同款）＋docs/tracks/tr-battle.md（前沿 R565 置顶·动态锚第一条前沿行 1:1 前插·未触区字节恒等断言内置）＋docs/EVIDENCE.md（E-0328 行增补列尾加 token「；三帧族写方域闭合（12-19 R565）」＋早段瘦身〔『；补间链五面闭合（12-19 R558）』删＝承载=e0328 增补三十七节 R558「ShowInterface 补间链五面」句在档机械核·零丢失〕·整格≤160·单段≤50 断言内置·混合行尾档逐字节行级替换·该行 CRLF 终止保留·CR 总数守恒）＋probe/摘要两新件（PATH=blobfile 等号形·前身留盘稿字节收编）＋本记录（工作树形）＝crates/ 零触碰＝工作件留 .local/battle-cinewire-ev4-r565/（fix_headers.py）不入仓。
 - 调度侧待办：①前身窗 sess_36471fe5 待批卡（runtime_command_318）需用户处置——放行后其拾取本窗核转通知即零触碰收班；②本窗核转通知落库后送达。
+
+
+## 续笔二：R569 续棒（R565 沿留移交六件域窗清账·2026-12-19 晚）
+
+- **续棒令对账**：调度续棒令（R565 沿留移交六件·名额取证·调度基点 cdde8ddb5）＝班中基点前移五笔（render/menu 多笔＋**270371c80＝CINEGATE-EV4 续棒二 battle R568/增补四十三＝R567 沿留五件·与本刀六件面零交集·先落库保号＝本刀让号改取 R569/增补四十四**）＝「第569轮」pickaxe 全库零命中＝六件面 virgin 复核（R567/R568 两节零触碰本面 token）。
+- **查库先行大丰收**：六件面语义大半既档——e0246 批 s 事实③（甲乙丙 own-body 全转录＝⑤全闭＋④丙体）、e0255/e0278（0x6f350ac0 观察者门）、e0333（0x6f3bec10 文案体）、e0317⑤（CMapInfoPane 14 帧绑定）、e0320④/e0325/e0243（CCampaignMenu）、e0287 增补 S（全图 disp32 普查 0x3ec 恰 21）、e0129（0x6f33bc20 复选音门）＝引用即闭＋机读复钉。
+- **侦察读数**（recon1-7·.local/battle-cinewire-ev4-r568/）：0x3ec 写形普查恰 5 站（CGameUI 写方唯 ctor 0x6f34b27b＝①闭合机证）＋0x6f2b 两簇＝CCampaignMenu::slot55（0x6f2bc760 195 条）/CMapInfoPane::slot55（0x6f2be7a0 101 条·e0317⑤ 14 帧逐位对合）＝③『重建迁移链』标签勘正＋slot13 体 110 条全语义（渐隐带 dt 驱动 ÷3.0f×255.0f）＝静态派发面零可达定谳（vt 单表绑定＋28 站普查＋宿主零帧带 mov 形＋前向 0＋CSimpleFrame 级联链三零死码候选＋签名二分 ret4/ret0）＝②静态面闭合＋无缝 thunk [0x6f3a4a10,0x6f3a4a1b) 双入口（e0246『真入口沿留』闭合）＋三小面 extent（0x6f3bec10 真界勘正 442B/163→吞表）＝⑥闭合。
+- **验证**：探针 evidence/parsers/probe_e0328_smfwrite_ev34.py **129 PASS / 0 FAIL** 三跑同哈希（摘要 d1db9210…6354·5928B 纯 LF·探针 1b5af8d0…2248·55643B）＝SEQ 全元组对拍 {C1 195/C2 101/S13 110/CF13 23/CASCADE 37/GATE 11/AC0 12/CHK 24/TXT 139/THUNK 3/BODY_B 24}＝生成期自检红四笔全检查侧（dtor 站 FF 10=2B/vt+0xd0 disp32 形 6B/裸 ret 尾空格〔lesson 131 家族〕/TXT 尾体起点 12cc 计数——机器读数为准改钉）＝探针/摘要身份标签 R568→R569 定稿修正（让号史两处保留）＝纯取证零 crates＝全量未跑〔多窗口令〕。
+- **账目**：e0328 增补四十四节＋台账 R569 节＋tr-battle 前沿 R569 置顶＋EVIDENCE E-0328 行（token「；SMF 写方纵深六件清账（12-19 R569）」＋瘦身『沿留四件域面闭合（12-19 R563）』＝承载增补三十九 header 机械核）＋probe/摘要两新件（PATH=blobfile）＝首笔 dab197484af0 六件＋本续笔二笔＝落库即收班不自任接续。
+- **沿留移交（R570 起）**：①slot13 运行期触发通道②0x6f2a81b0 接收类名③thunk 双宿主业务名④CCampaignMenu::slot55 深面⑤28 站派发谱逐站归判。
