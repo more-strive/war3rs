@@ -30,5 +30,5 @@
 - 摘要 evidence/summaries/render-q2band4-ev.txt＝--write 双跑同哈希＋--check CHECK SAME sha256 5e32812136669a08f7935c4244e9f21a4c82540d0724a54710081950ec1a553a（5626B 纯 LF）；探针 sha256 c7079613ef3cc6988049d027d7686d7973e4d2d02b4eae8e30ada6324188a019（141632B 纯 LF）。
 - PIN 表＝builder gen_probe4.py 自 pins6.json（recon6 机器产出）机械注入零手抄＋既档机械转录（e0300 S 核 156 表＋R0 两行正则提取）。
 - 生成期自检红四笔全自身面（bash heredoc GBK 解码坑弃用改 Write 落盘脚本／COL 结构 20B 读取／init 活跃性判定方向改 pusher extent 包含／死桩集 19 件未解析分账）——机器读数为准改钉零钉值改动。
-- 落档后 cargo test --test evidence_index_format＝（落档后实跑，见台账/提交消息）。
+- 落档后 `cargo test --workspace --test evidence_index_format`＝**6 passed; 0 failed; EXIT=0**（工作树 blob 回写后实跑）。
 - 全量未跑（多窗口令）。
