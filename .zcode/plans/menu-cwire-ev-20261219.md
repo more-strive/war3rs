@@ -1,0 +1,99 @@
+# MENU-CWIRE-EV 任务记录（menu 台账·R499·R497 沿留③／R498 沿留③ 六件证据闭合·纯取证零码）
+
+- 开工：2026-12-19。窗口＝MENU-CWIRE-EV（ZCode 派工·GLM-5.3-Flash·menu 线取证窗·同轮第二窗形）。
+- 调度基点 HEAD=34a411f89（MENU-CSCREENS-W·R497）。
+
+## 目标
+
+消费 menu 台账 R497 节（提交 34a411f89）沿留移交③＝E-0273 消费注记四未决登记①②③④⑤ 六件
+证据空洞，补齐 C2/C4/C1/C5 运行时接线窗的输入与验收条件：
+
+1. OK 可见门零支＝FUN_6f2dac00 门失败支转录（事实②）
+2. MM slot21 空栈支＝FUN_6f2d78a0 计数零支转录（事实②）
+3. BN init ==-1 支续链＝FUN_6f2c8120 缺省网关串构造后续链（事实④）
+4. gateway 失败支取串键＝FUN_6f2f1190 {5,0xe,其他} 取串键与弹窗形状（刀二增补①）
+5. 档案行 +0x48 字段语义＝FUN_6f2975d0/FUN_6f28cd40（事实⑤）
+6. Options case0x17/0x18 体语义＝宿主函数 case 体逐句（事实⑤）
+
+避让（沿留②④不取）：E 级 hover 三体＋FUN_6f29f350/FUN_6f0aa210＋DirectSwitch「只登记」维持；
+screenmgr_bnet_e0118 tree_id 漏补站归 CAM-CONSOLE 域窗。
+
+## 证据 ID 与资源依赖
+
+- 既有 E-ID：E-0273（主档）＋E-0114/E-0121（MM case 表/slot21）＋E-0120/e116 系（Options 域）＋
+  E-0026/E-0055（PROFILE 族）＋E-0063（SetScreen 调用点）＋E-0246①（FUN_6f090b00=按名取串原语
+  定谳——本窗取串键读数与其完全互证）＋E-0277（FUN_6f28dd60/FUN_6f0b41a0 listbox 域 join）。
+- 既有 raw（查库命中·零新 REA job）：e270c（FUN_6f2c8120/FUN_6f2f1190 引用）、e270i
+  （FUN_6f2dac00/FUN_6f2d78a0/FUN_6f2975d0 真身）、e270g（FUN_6f2975d0 真身）、e116a
+  （FUN_6f2960d0/FUN_6f296100 真身）、e116b（FUN_6f29bdd0 真身）、e270k（FUN_6f292240 真身）、
+  p0-decompile（FUN_6f2f1190 真身）。
+- 目标二进制：Game.dll sha256 `e04d1716…0c3a` 动前实跑一致（探针 S0 断言内置）。
+- 字节级新取证＝零桥 capstone＋PE 直读；零 War3.exe 启动/attach/运行期探针；零视觉判读。
+
+## 对账记录
+
+- 开工 fetch 后 HEAD==origin/main==34a411f89 零前移；台账末节现读 R497。
+- 班中基点前移两笔：
+  1. `ad5562c0`＝MENU-CSCREENS-W 续棒二（menu 台账 R498＝R497 沿留①三件运行时接线落码）。
+     交集核证＝W2 面＝crates 六件＋e0273 消费注记五＋tr-glue 已落码行＋台账 R498 节，EVIDENCE.md
+     零触碰；**本面六件在其沿留③明文「原样」移交下窗＝零交集**；取号让号 R498→R499。
+  2. `129d0228`＝BATTLE-ATKW-EV（battle 台账 R559＝tr-battle 待取证① 翻面）——EVIDENCE.md/
+     e0273.md/tr-glue/menu 台账四共享档零触碰＝零交集；blob 构造基换 129d0228（四档字节在两基间
+     恒等，assemble 断言实读现 HEAD）。
+- 取 R499 零撞号（「第499轮」pickaxe 全库零命中·「## R499」台账节零命中）；件名谱 cwire 零占用。
+- 盘面他窗件（sdbhost20 两件 autocrlf 幻影 M）零触碰。
+
+## 实现范围（纯取证零码）
+
+- `evidence/parsers/probe_menu_cwire_ev.py`＋`evidence/summaries/menu-cwire-ev.txt` 两新件
+  （零桥探针＋机械摘要）。
+- `docs/evidence/e0273.md` 增补·MENU-CWIRE-EV 节（六件全闭＋附三面＋新未决登记六条）。
+- `docs/EVIDENCE.md` E-0273 行增补列整格瘦身勘正＋加消费注记五/CWIRE 增补两 token（被裁各段
+  逐段核验在档；勘正记录落台账节与任务记录）。
+- `docs/tracks/tr-glue.md` 已取证 R499 行置顶插入（认领行后 1:1 前插）。
+- `.zcode/plans/menu-parity-ledger.md` R499 节。
+- crates/ 零触碰；他窗在途件零触碰零卷入；工作件留 .local/menu-cwire-ev-r/ 不入仓。
+
+## 六件结论摘要（字节级全钉；详档见 e0273.md 增补节）
+
+1. **OK 门零支**＝`test eax; je 0x6f2dac47`→`mov eax,1; pop esi; ret` 纯返 1 零副作用；精化＝
+   域界查询 FUN_6f2c1a00 的 ECX＝[esi+0x4a0]（伪码隐藏实参）。
+2. **slot21 空栈支**＝`xor eax,eax` 后 `mov eax,[eax]` 无条件解引用＝读 [0] 违例形态；产品
+   realm_mode.rs 空栈→None＝防崩替身非原版重放（注记）。
+3. **init ==-1 续链闭**＝缺省串缓冲 edi=[ebp-0x104]→汇合 0x6f2c81c1 六步尾链；
+   FUN_6f30e610(ecx=0x424e4554 'BNET' FOURCC, edx=串/名+4) 伪码丢参字节找回（与 W2 R498
+   PROVIDER_BNET join 站 0x6f2c81e1 互证）；FUN_6f09c700 edx=0x200。
+4. **gateway 取串键闭**＝FUN_6f090b00 的 ECX＝键串指针：5→`ERROR_ID_NOTINITIALIZED`@0x6f975700／
+   0xe→`ERROR_ID_NOTCONNECTED`@0x6f97f468／default→`NETERROR_DEFAULTERROR`@0x6f975718；
+   0x200＝缓冲界非键；default 支 `cmp esi,1`＝死码保形（code==1 头部已分流）。
+5. **+0x48 语义链闭**＝行级 +0x48＝每档勾选位；屏级 +0x240＝勾选计数/+0x23c＝阈值/+0x244＝
+   「计数<阈值」可用旗（0x6f28eb80 setter）；toggle 三重门（0x201＋选中＋`+0x244≠0∨+0x48≠0`）
+   ＋FUN_6f28cd40 计数±1（到阈→尾跳 arg0·回落→arg1）＋无条件尾站 0x6f297690 转发体新钉
+   （跳表 7 dword·0x201 臂 vt+0x148→FUN_6f28dd60）＋FUN_6f291d50 getter＋&+0x48 thunk
+   0x6f291e00 新钉；SEL 8 站普查三站既档宿主互证（LoadSaved/Delete/ViewReplay）。
+6. **Options case0x17/0x18 闭**＝FUN_6f292240 同步原语（[+0x2a8]/[+0x2a4] vt+0xd0 隐藏＋泵）；
+   case0x17＝+0x1ec=[[+0x264][[[+0x258]+0x1f0]]]；case0x18＝界门 id×7 步元素寻址→FUN_6f0e3290
+   刷新；FUN_6f29bdd0＝线性查选（FUN_6f0b41a0(ecx=[+0x258], idx)·miss 零写）。
+
+附三面：弹窗 FUN_6f29e8f0 寄存器形对拍（Delete ecx=2/Gateway ecx=1·edx=文本缓冲——寄存器实参
+为伪码未录新增）；FUN_6f30d990 'BNET' FOURCC 会话 getter（[obj+0x2288] 门/[obj+0x228c] id·
+census 64 站）；FUN_6f791920 奇偶二桶会话状态查询（miss 返 5·命中→FUN_6f7ae650）。
+
+## 验证结果
+
+- 探针 `probe_menu_cwire_ev.py`：**153/153 SELF-CHECK ALL PASS**；--write 双跑＋--check 复跑
+  同哈希 `5a7aa0de29dfb9e0ddc3d2abe17c7fc3335a345120c0d0a922d0c4e3d0cf9293`；摘要 39793B 纯 LF；
+  探针 sha256 `6d7bc5c304911a5ca23618025081bd1b8327cb865afd8e1505ac0d8bf5720809`。
+- 13 体全 SEQ 646 元组对拍＋census E8/E9 双码＋host_of 三档回扫（c-1 严格终结字节→term_before(8)
+  →任意形）；钉值生成器 `.local/menu-cwire-ev-r/build_probe.py` 现场重算零手抄。
+- 首跑自检红 14 笔＋二跑 3 笔全检查侧（pin 长度配比 4／census 元组口径 10／capstone op_str dst
+  前缀 2／读长 1）——机器读数为准逐笔改钉。
+- evidence_index_format：cargo test --workspace --test evidence_index_format EXIT 0＝
+  **6 passed 0 failed 0 ignored**（E-0273 行瘦身加 token 后全绿；增补列整格 132≤160）。
+- 纯取证零码刀无 cargo 面（零 crates 触碰）；全量未跑〔多窗口令〕。
+
+## 未决项（本窗新增）
+
+①FUN_6f7ae650 own-body；②FUN_6f28dd60 0x201 臂语义（E-0277 域 join）；③TAIL 六 callee
+own-body {FUN_6f29bb80/b880/b7a0/bd30/bc00/bc80}；④八宿主业务名与全形；⑤+0x23c/+0x240/+0x244
+业务名与初值装载站；⑥FUN_6f0e3180/FUN_6f027ad0 own-body。
