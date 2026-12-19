@@ -39,3 +39,41 @@ render 台账 R243 沿留移交⑤「hit_cc 声域件」承交兑现（R238② �
 ## 红线自查
 
 零 War3.exe 启动／attach／运行期探针；零视觉判读／OCR／图像生成；零新 REA job（先查库·空洞才投·本刀零投）；零覆盖他窗产出；unicorn/执行台未使用；sentinel --fix clean；提交走 window_stage commit（显式 --base·禁止 git add -A/.）。
+## 续棒笔（轮 93·2026-12-20·同会话续棒 1/2）
+
+### 目标
+
+轮 92 沿留移交静态面 ②③④ 兑现（①A 体运行期可达性⑤'.G'/'.I' 承原样不派）：②.rdata 五槽表 0x6f94efe0..f010 表宿主语义（静态域窗）③0x6f1f81f0 thunk 数据站 0x6f1eed6c 宿主（间接频道面）④0x6f33a250 判定门/0x6f33c360 装载臂 own-body（音乐装载链域窗）。
+
+### 证据 ID 与依赖
+
+- 消费既档：R243 U3（__doexit/atexit/init 表 1999 项）；e0291:683（R235② CS/池/SOUNDIDHASH 注册桩既档）；e0324（common.j native 表 StopMusic=0x6f1f81f0/ResumeMusic=0x6f1f32d0 既档）；e0279:659/681（FUN_6f339be0 收尾体既档＋沿留② 门源挂号）；e0129④/未决①（屏乐装载停止链＋0x6f33c360 挂号）；e0213:573（0x6f329be0/0x6f33e1c0 门桩）；轮 92 取证注记十六（本窗前笔）。
+- 零新 REA job；零桥 capstone＋PE 直读；Game.dll sha256 e04d1716…0c3a 动前实跑一致。
+
+### 实现范围（纯取证零码）
+
+1. init 表界定谳：__doexit 双 _initterm 实参机读＝动态初始化表 [0x6f94eb54,0x6f950a94) 2000 槽（0x6f77267c）＋4 槽小表 [0x6f950a98,0x6f950aa8)（0x6f772682）；轮 92 五槽→二十槽 0x6f94efc0..f010 全落大表＝CRT 动态初始化表音频段。
+2. 二十桩全谱类装订：哨兵链桩×7（七链家族·轮 92 双链扩容）/CS 注册桩×4（**第四 CS 0x6fbda7a0 新钉＝R235② 三 CS 补遗**）/池 ctor 桩×2/SOUNDIDHASH 桩/裸拆卸桩/哈希表桩×2/表桩×5＝每桩 atexit→拆卸体整链。
+3. native 注册体正名：0x6f1eed6c 宿主＝0x6f1ee8f4（3214B/648·160 行注册体）＝**轮 92 勘正候选成立＝0x6f1f81f0＝StopMusic native**（名串/签名 '(B)V' 字节级机读）＝间接频道闭合；注册原语 0x6f7e3710（370B/125）。
+4. 判定门 0x6f33a250（28B/10·主句柄∧检查体谓词·E8 恰 7 站宿主全归容）＋装载臂 0x6f33c360（182B/49·旗门→屏乐装载/播放提交/定时重布防·E9 恰 4 站含 ResumeMusic native）＋停后重装臂 0x6f339af0（51B·停止链原语对→尾跳装载臂）＝e0279:681 沿留②与 e0129 未决① 挂号清账。
+
+### 未决项／沿留移交
+
+①A 体运行期可达性（承原样）②注册体 0x6f1ee8f4 自身可达通道③0x6f7e3710 深层④0x6f339c60 own-body⑤0x6f13f750/0x6f13f7d0/0x6f78a330 own-body（表域窗）⑥'.G'/'.I'（运行期他机承原样）。
+
+### 验证结果（实际输出）
+
+- 探针 evidence/parsers/probe_audio_hitcc2_ev.py：**223/223 SELF-CHECK ALL PASS**；--write 双跑＋--check 同哈希 sha256 37d0d330df3dd2209d9acc2b8fa1880e03816c0013467ed712259d8e9903e58a（摘要 evidence/summaries/audio-hitcc2-ev.txt 6146B 纯 LF；探针 sha256 6086b9e9c3bff0227a72140f579c1bc45ce36f2b6328b4466991c37dc294d67e·50171B）。
+- evidence_index_format：E-0291 行触及后实跑（读数见提交前复核）。
+- 全量未跑（多窗口令；纯取证零 crates 触及）。
+- **班中事故一笔（如实登记）**：模板 SUMMARY_REL 沿用轮 92 路径致首跑 --write 误覆已落库轮 92 摘要件＝当场 `git show HEAD:` 字节复原（a521feb3…9293B 逐位恒等回验）＋SUMMARY_REL 改 audio-hitcc2-ev.txt 后重走验收＝已落库件零损伤。
+- 班中自检红 15 笔全检查侧（seg.values() 槽址域误查／S1 四笔＋S2 三笔元组位 [1]→[0]／S5 d840 行址 0x6f33c3ff→0x6f33c400／builder u32 缺席／callers_of 三元组解包——机器读数为准改检查侧零钉值改动）。
+
+### 对账与账目
+
+- 开工 fetch HEAD==origin/main==de1634a86（Q2LEASE-EV2 R245 落库·取证注记十七占号＝本节顺延十八·零重叠）；台账末节轮 92 取轮 93；件名谱 audio-hitcc2 零占用。
+- 账目：docs/evidence/e0291.md（取证注记十八·BLOBFILE 尾追加·显式 --base）＋docs/EVIDENCE.md（E-0291 行增补列锚前插 token「；hit_cc 续静态三面（轮 93）」·格 149≤160·段 18≤50·CR 守恒 397）＋docs/tracks/tr-audio.md（前沿行 1:1 锚替换·行数守恒）＋evidence/parsers/probe_audio_hitcc2_ev.py＋evidence/summaries/audio-hitcc2-ev.txt（PATH=blobfile 等号形）＋.zcode/plans/audio-asset-ledger.md（轮 93 节）＋本任务记录续笔＝crates/ 零触碰＝工作件留 .local/audio-hitcc2-ev-r93/ 不入仓＝他窗在途件（RENDER-LEASETASK-W drawpass 系·sdbhost20 系）零触碰零卷入。
+
+### 红线自查
+
+零 War3.exe 启动/attach/运行期探针；零视觉判读；零新 REA job（查库先行三面既档 join 全中＝零空洞）；零覆盖他窗产出（轮 92 摘要误覆事故已当场复原并登记）；sentinel --fix clean；提交走 window_stage commit（显式 --base）。
