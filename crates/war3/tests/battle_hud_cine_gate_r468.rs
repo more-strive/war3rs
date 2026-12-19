@@ -20,6 +20,11 @@
 //! CinematicPanel 显、态 4 显示支 `vt+0xd0`＝隐；裁定注记落 e0328。
 //! 初版 R468 断言（态 3→隐／4→显）已随裁定作废，本件只保留裁定后方。
 //!
+//! **R561 精化（BATTLE-CINEWIRE-W·E-0328 增补三十七消费）**：S2 显示支
+//! 三帧断言随三帧计数承载落位更新（FrameShowTrio→direct 形三站＋`[+0x428]`
+//! ·各随 `+0x90=1`/`vt+0x68`）＋帧级 alpha 六站补录；TweenArm 断言随隔站
+//! 形载/调站对字段扩展改 `..` 通配（新专套件＝battle_hud_cine_gate_r561）。
+//!
 //! `--nocapture` 输出 `CINEGATE` 行。
 
 mod common;
@@ -143,7 +148,16 @@ fn cine_gate_hide_ops() {
     assert!(ops2.contains(&ShowInterfaceOp::StateWrite {
         state: INTERFACE_FADEOUT
     }));
-    assert!(ops2.contains(&ShowInterfaceOp::TweenArm { va: 0x6f32_2670 }));
+    assert!(
+        ops2.iter().any(|o| matches!(
+            o,
+            ShowInterfaceOp::TweenArm {
+                va: 0x6f32_2670,
+                ..
+            }
+        )),
+        "补间臂隔站形载/调站对随增补三十七补录"
+    );
     assert!(
         !ops2.contains(&ShowInterfaceOp::AlphaSet { value: 0 }),
         "fadeout 不落 alpha 终值"
@@ -164,15 +178,44 @@ fn cine_gate_show_ops() {
         write_624: 1,
         write_61c: 1
     }));
+    // R561 精化（E-0328 增补三十七 E4 落位）：FrameShowTrio 计数承载→
+    // direct 形三站＋[+0x428]，各随 +0x90=1/vt+0x68。
     assert!(
-        ops.contains(&ShowInterfaceOp::FrameShowTrio { count: 3 }),
-        "三帧计数承载"
+        ops.iter()
+            .filter(|o| matches!(
+                o,
+                ShowInterfaceOp::FrameByte90Vt {
+                    value: 1,
+                    vt_off: 0x68,
+                    ..
+                }
+            ))
+            .count()
+            == 4,
+        "三帧 direct 形＋[+0x428] vt+0x68"
+    );
+    assert!(
+        ops.contains(&ShowInterfaceOp::FrameAlphaCall {
+            slot_off: 0x41c,
+            alpha: 0xff,
+            force: false
+        }),
+        "显示支帧级 alpha 站（增补三十七六站）"
     );
     let ops2 = show_interface_ops(&CinematicUiState::default(), true, 0.5);
     assert!(ops2.contains(&ShowInterfaceOp::StateWrite {
         state: INTERFACE_FADEIN
     }));
-    assert!(ops2.contains(&ShowInterfaceOp::TweenArm { va: 0x6f32_2330 }));
+    assert!(
+        ops2.iter().any(|o| matches!(
+            o,
+            ShowInterfaceOp::TweenArm {
+                va: 0x6f32_2330,
+                ..
+            }
+        )),
+        "补间臂隔站形载/调站对随增补三十七补录"
+    );
     // 入口态∈{1,2} → 前置补间取消。
     let mut mid = CinematicUiState::default();
     mid.interface_state = INTERFACE_FADEOUT;

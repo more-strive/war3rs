@@ -599,8 +599,9 @@ impl HudRuntime {
     /// E-0246 批 u SEQ_6f356480 逐站机器读数——`CinematicUiState.
     /// interface_state` `[CGameUI+0x180]` 四态到发射面的门控：
     /// 3=hidden→CinematicPanel 显〔引擎隐藏支 `vt+0xd4`〕、4=shown→隐
-    /// 〔显示支 `vt+0xd0`〕、0=引擎默认未证与 1/2=补间中态→不动〔完成站
-    /// 待核沿留〕）。唯一已证映射显隐面=
+    /// 〔显示支 `vt+0xd0`〕、0=引擎默认未证与 1/2=补间中态→不动〔补间完成
+    /// 迁移另走 [`Self::apply_fade_complete`]——完成链 R558 已闭〕）。
+    /// 唯一已证映射显隐面=
     /// CinematicPanel（帧槽偏移到帧名映射未证＝其余帧面不推断——
     /// journal 面见 [`cine_gate::show_interface_ops`]）。幂等。
     pub fn apply_interface_state_gate(
@@ -616,6 +617,25 @@ impl HudRuntime {
             _ => {}
         }
         (gate, why)
+    }
+
+    /// 补间完成链消费（E-0328 增补三十七 E3 闭链·R561 落码）：CFadeTimer
+    /// tick 超时→收尾终值施写→完成事件→id0x1e 桩（态写回 2→4/其余→3·
+    /// panel_gate 帧 alpha≠0xff→施隐）。触发时机=补间完成事件（显式输入
+    /// 驱动——引擎 tick 分派机 `FUN_6f057d50` 桶循环＝timer 域沿留，产品
+    /// 不自建时钟）。`ui` 为显式输入（态写回落记录面）；`frame_alpha` 为
+    /// 收尾终值施写后的帧 alpha 字节（终值 0xff/0 钉死·见
+    /// `cine_gate::FadeTweenRecord::finish_alpha`）。返（写回态, 是否施隐）。
+    pub fn apply_fade_complete(
+        &mut self,
+        ui: &mut crate::world_runtime::misc_ui_flow::CinematicUiState,
+        frame_alpha: u8,
+    ) -> (i32, bool) {
+        let outcome = crate::game_hud::cine_gate::event30_stub(ui, frame_alpha);
+        if outcome.panel_hidden_applied {
+            self.apply_cinematic_visibility(false);
+        }
+        (outcome.state_written, outcome.panel_hidden_applied)
     }
 
     // ─────────────────────────

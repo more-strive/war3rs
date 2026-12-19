@@ -21,17 +21,38 @@
 //! 本件按裁定翻转（裁定注记落 `docs/evidence/e0328.md`；id0x1e 桩 STUB_SEQ
 //! 16 条施隐原语同向互证）。
 //!
+//! **R561 消费（2026-12-19 BATTLE-CINEWIRE-W·E-0328 增补三十七五面）**：
+//! ①帧级 alpha 写面原语 `FUN_6f09ca50`（72B/31·[`FRAME_ALPHA_APPLY_VA`]＝
+//! `[+0xac]` 帧 alpha 字节写站＋Unchanged 门＝arg2==0∧当前==arg1→no-op＋
+//! `vt+0xa4` 写后通知＋子链递归）；②journal 六站补录（显示支
+//! `[+0x41c]/[+0x424]`=(0xff,0)·`[+0x400]`=(0,0)；隐藏支 X 形互反
+//! (0,0)×2＋(0xff,0)）＋辅助体站定谳（显示支 `[+0x3ac]`→SetMultiboard
+//! `0x6f356bf0`／`[+0x3a8]`→SetLeaderboard `0x6f356900` 重挂·非空门；
+//! 隐藏支两帧 `vt+0xd0` 直隐）；③三帧计数承载落位＝显示支 direct 形
+//! `[+0x428]/[+0x3ec]/[+0x3f0]/[+0x3e4]` 各随 `mov [ecx+0x90],1`＋
+//! `vt+0x68`（替换初版 FrameShowTrio 计数承载）＋补间支隔站形载/调站对；
+//! ④完成链闭链＝CFadeTimer（COL `0x6fa863b4`·vt `0x6f9899c8` slot3=tick）
+//! →alpha 求值（p=clamp((now−start)/duration,0,1)·state0=255.0×p 上行／
+//! state1=255.0×(1−p) 下行）→超时→收尾（state0→(0xff,0)／state1→(0,0)→
+//! 清理→完成事件尾跳回调 vt+0xc）→CGameUI vt[3] `0x6f3519c0`→id0x1e 臂→
+//! 桩 `0x6f351980`（态 2→4/其余→3·panel_gate `[+0xac]≠0xff` 施隐）＝
+//! e0246 批 v 候选④闭合。
+//!
 //! **证据边界（沿留不猜）**：`[+0x3f4]/[+0x3ec]/[+0x3f0]/[+0x3e4]/[+0x400]/
-//! [+0x428]` 等帧槽到帧名/业务名的映射**未证**（EV3 明令「不得由偏移位置
-//! 推断」）——journal 以偏移承载不映射帧名，产品消费只落唯一已证映射的
-//! 显隐面（CinematicPanel·E-0193 ctor 隐藏成员）；显示支「三帧 +0x90=1/
-//! vt+0x68」偏移未列＝计数承载；补间体 `FUN_6f32e050/6f32e080/6f322670/
-//! 6f322330` raw MISSING＝站名沿留（EV3 U-H3）；小地图 fadein 恢复完成站
-//! 待核＝过渡态门 Unchanged。
+//! [+0x428]/[+0x41c]/[+0x424]` 等帧槽到帧名/业务名的映射**未证**（EV3 明令
+//! 「不得由偏移位置推断」）——journal 以偏移承载不映射帧名，产品消费只落
+//! 唯一已证映射的显隐面（CinematicPanel·E-0193 ctor 隐藏成员）；补间体
+//! `FUN_6f32e050/6f32e080/6f322670/6f322330` raw MISSING＝站名沿留（EV3
+//! U-H3）；state==2 忙态（R471 busy2 判域）语义名未证＝域窗；tick 分派机
+//! `FUN_6f057d50` 桶循环＝timer 域沿留（R558 未决①）；求值 f32→字节转换
+//! 指令未转录＝模型 f32 公式面承载（端点 0/255 不受舍入方向影响·中点不钉）；
+//! gate 首帧门 1/2=补间中态仍维持现显隐（完成站桩是完成时点语义·见
+//! [`event30_stub`]），门注记理由已随 R558 闭合更新。
 
 /// `ShowInterface` 体（E-0328 增补四③·E-0231a raw）。
 pub const SHOW_INTERFACE_VA: u32 = 0x6f35_6480;
-/// `[CGameUI+0x180]` 界面态槽。
+/// `[CGameUI+0x180]` 界面态槽（四态写站 `0x6f356503/5cd/7a3/86a`·c78680
+/// 010000+imm 小端）。
 pub const INTERFACE_STATE_OFF: u32 = 0x180;
 /// `[CGameUI+0x1ac]` 控制权槽（`FUN_6f34ebd0` 写面）。
 pub const USER_CONTROL_OFF: u32 = 0x1ac;
@@ -55,6 +76,70 @@ pub const FRAME_SLOT_3E4: u32 = 0x3e4;
 /// 隐藏支深槽（`[+0x400] vt+0xd4`＋`[+0x428] +0x90=0/vt+0x64`）。
 pub const FRAME_SLOT_400: u32 = 0x400;
 pub const FRAME_SLOT_428: u32 = 0x428;
+/// 帧级 alpha 写面站槽（增补三十七 E4 六站补录·到帧名映射未证＝不推断）。
+pub const FRAME_SLOT_41C: u32 = 0x41c;
+pub const FRAME_SLOT_424: u32 = 0x424;
+/// 辅助体帧槽（multiboard/leaderboard 持有槽·业务名=e0311 SetMultiboard/
+/// SetLeaderboard join·槽内帧到帧名映射未证＝不推断）。
+pub const FRAME_SLOT_3AC: u32 = 0x3ac;
+pub const FRAME_SLOT_3A8: u32 = 0x3a8;
+/// 帧 alpha 字节域（`FUN_6f09ca50` 写站 `mov byte ptr [esi+0xac],bl`；
+/// 0xff=满·id30 桩 panel_gate 读同一字节）。
+pub const FRAME_ALPHA_OFF: u32 = 0xac;
+/// 帧级 alpha 写面原语体（`FUN_6f09ca50`·72B/31 ret 8）。
+pub const FRAME_ALPHA_APPLY_VA: u32 = 0x6f09_ca50;
+/// 写后通知虚调（`vt+0xa4`＝slot41）。
+pub const FRAME_ALPHA_NOTIFY_VT_OFF: u32 = 0xa4;
+/// 显示支辅助体重挂体（SetMultiboard·e0311 业务名 join；非空门）。
+pub const SHOW_MULTIBOARD_VA: u32 = 0x6f35_6bf0;
+/// 显示支辅助体重挂体（SetLeaderboard；null 门共享尾 `0x6f3568e8`）。
+pub const SHOW_LEADERBOARD_VA: u32 = 0x6f35_6900;
+/// 隐藏支辅助体直隐站（`[+0x3ac]` vt+0xd0·站址锚）。
+pub const HIDE_MULTIBOARD_STUB_VA: u32 = 0x6f35_6773;
+/// 隐藏支辅助体直隐站（`[+0x3a8]` vt+0xd0·站址锚）。
+pub const HIDE_LEADERBOARD_STUB_VA: u32 = 0x6f35_6785;
+/// CFadeTimer 虚表（COL `0x6fa863b4`→TD『.?AVCFadeTimer@@』；六槽）。
+pub const FADE_TIMER_VT_VA: u32 = 0x6f98_99c8;
+/// tick 体（vt slot3·74B/26 ret 4；caller 三通道 E8/E9=0＋全镜像 dword 恰 1）。
+pub const FADE_TICK_VA: u32 = 0x6f33_1f70;
+/// alpha 求值体（163B/48·tick 唯一 callee）。
+pub const FADE_EVAL_VA: u32 = 0x6f32_2430;
+/// 收尾体（104B/37·完成事件尾跳回调 vt+0xc）。
+pub const FADE_FINISH_VA: u32 = 0x6f33_e070;
+/// 复位族体（115B/37·vt 写＋内件清＋flag0 收尾不派回调）。
+pub const FADE_RESET_VA: u32 = 0x6f31_c250;
+/// 补间注册原语体（85B/27·旧柄清→timer 机→五域存储）。
+pub const FADE_REGISTER_VA: u32 = 0x6f7c_0480;
+/// 补间上行体（state=0·115B/39 ret 0x10）。
+pub const FADE_TWEEN_UP_VA: u32 = 0x6f32_22b0;
+/// 补间下行体（state=1·同构对 diff 恰 4 站）。
+pub const FADE_TWEEN_DOWN_VA: u32 = 0x6f32_25f0;
+/// CGameUI 全局事件块（`+8`=`0x6fb69680`＝事件 id 槽）。
+pub const EVENT_BLOCK_VA: u32 = 0x6fb6_9678;
+pub const EVENT_BLOCK_ID_VA: u32 = 0x6fb6_9680;
+/// CGameUI vt[3] 完成事件分派体。
+pub const CGAMEUI_VT3_DISPATCH_VA: u32 = 0x6f35_19c0;
+/// id0x1e 桩（态 2→4/其余→3·panel_gate `[+0xac]≠0xff` 施隐）。
+pub const EVENT30_STUB_VA: u32 = 0x6f35_1980;
+/// 补间通道偏移（CGameUI +0x2a8/+0x2ec/+0x330 三通道；+0x374 异形通道
+/// 类名未证＝域窗沿留）。
+pub const TWEEN_CHANNEL_2A8_OFF: u32 = 0x2a8;
+pub const TWEEN_CHANNEL_2EC_OFF: u32 = 0x2ec;
+pub const TWEEN_CHANNEL_330_OFF: u32 = 0x330;
+pub const TWEEN_CHANNEL_374_OFF: u32 = 0x374;
+/// 补间六字段偏移（CFadeTimer 记录面·增补三十七 E2）。
+pub const TW_START_OFF: u32 = 0x28;
+pub const TW_DURATION_OFF: u32 = 0x2c;
+pub const TW_STATE_OFF: u32 = 0x34;
+pub const TW_FRAME_OFF: u32 = 0x38;
+pub const TW_CALLBACK_OFF: u32 = 0x3c;
+pub const TW_TAG_OFF: u32 = 0x40;
+/// 补间支 `[+0x428]` 隔站形载/调站（fadein 支·增补三十七 E4）。
+pub const TWEEN_PAIR_LOAD_FADEIN_VA: u32 = 0x6f35_64f7;
+pub const TWEEN_PAIR_CALL_FADEIN_VA: u32 = 0x6f35_6519;
+/// 补间支 `[+0x428]` 隔站形载/调站（fadeout 支）。
+pub const TWEEN_PAIR_LOAD_FADEOUT_VA: u32 = 0x6f35_6797;
+pub const TWEEN_PAIR_CALL_FADEOUT_VA: u32 = 0x6f35_67b9;
 
 use crate::world_runtime::misc_ui_flow::{
     INTERFACE_FADEIN, INTERFACE_FADEOUT, INTERFACE_HIDDEN, INTERFACE_SHOWN,
@@ -92,21 +177,48 @@ pub enum ShowInterfaceOp {
         value: u32,
         vt_off: u32,
     },
-    /// 显示支「三帧 +0x90=1/vt+0x68」（偏移未列＝计数承载·沿留）。
+    /// 显示支「三帧 +0x90=1/vt+0x68」计数承载——增补三十七 E4 落位后本
+    /// 变体不再发射（三帧组＝direct 形 `[+0x3ec]/[+0x3f0]/[+0x3e4]`，见
+    /// [`ShowInterfaceOp::FrameByte90Vt`]）；枚举值保留供历史序列化。
     FrameShowTrio { count: u32 },
-    /// alpha 面（隐藏 0／显示 0xff）。
+    /// alpha 面（隐藏 0／显示 0xff；根 alpha push 站 `0x6f3565c8`/`0x6f356868`）
     AlphaSet { value: u8 },
-    /// 支体站（`FUN_6f09ca50`/`FUN_6f354fc0`/`FUN_6f34e0c0`/`FUN_6f392740`/
-    /// `FUN_6f378420`）。
+    /// 支体站（`FUN_6f354fc0`/`FUN_6f34e0c0`/`FUN_6f392740`/`FUN_6f378420`；
+    /// 帧级 alpha 写面 `FUN_6f09ca50` 增补三十七后以 [`FrameAlphaCall`] 站
+    /// 粒度承载）。
     SupportBody { va: u32 },
     /// `[+0x180]` 终值（1/2/3/4）。
     StateWrite { state: i32 },
-    /// 补间臂（fade>0 支；体沿留）。
-    TweenArm { va: u32 },
+    /// 补间臂（fade>0 支；`va`=臂体·`pair_load_va`/`pair_call_va`＝臂支
+    /// `[+0x428]` 隔站形 `+0x90=1`/`vt+0x68` 载站/调站对（增补三十七 E4））。
+    TweenArm {
+        va: u32,
+        pair_load_va: u32,
+        pair_call_va: u32,
+    },
+    /// 帧级 alpha 写面站（`FUN_6f09ca50`·增补三十七 E4 六站：arg1=alpha
+    /// arg2=force；站址锚＝显示支 `0x6f3565fe/61e/63b`·隐藏支
+    /// `0x6f356898/8b5/8d5`）。
+    FrameAlphaCall {
+        slot_off: u32,
+        alpha: u8,
+        force: bool,
+    },
+    /// 显示支辅助体重挂站（`[+0x3ac]`/`[+0x3a8]` 非空门→call 辅助体；
+    /// 增补三十七 E4·站址锚 `0x6f3566bd`/`0x6f3566d3`）。
+    FrameGuardCall { slot_off: u32, va: u32 },
 }
 
-/// `ShowInterface(flag, fade)` 四支 journal（EV3 逐站；入口态取 `ui` 现
-/// 值——前置补间取消门 `[+0x180]∈{1,2}`）。
+/// `ShowInterface(flag, fade)` 四支 journal（EV3 逐站＋R561 增补三十七
+/// 站址序精化；入口态取 `ui` 现值——前置补间取消门 `[+0x180]∈{1,2}`）。
+///
+/// 站址序锚（增补三十七 E4/R557 四态写站）：显示支 fade≤0 段
+/// `0x5c8(根alpha push)→0x5cd(态写)→0x5ee(+0x428)→0x5fe/61e/63b(帧级α
+/// 三站)→0x658/662(minimap)→0x683/698/6ad(三帧)→0x6bd/6d3(辅助重挂)`；
+/// 隐藏支 fade≤0 段 `0x706/710(minimap)→0x73a/74f/764(三帧)→0x773/785
+/// (辅助直隐)→0x868(根alpha push)→0x86a(态写)→0x88b(+0x428)→0x898/8b5/8d5
+/// (帧级α三站)`。根 alpha push 与态写交错（态写落 push 与 call 站之间）
+/// ＝journal 聚合站序不定，序维持 EV3 转录域。
 pub fn show_interface_ops(
     ui: &crate::world_runtime::misc_ui_flow::CinematicUiState,
     flag: bool,
@@ -128,13 +240,36 @@ pub fn show_interface_ops(
             });
             ops.push(ShowInterfaceOp::TweenArm {
                 va: TWEEN_SHOW_ARM_VA,
+                pair_load_va: TWEEN_PAIR_LOAD_FADEIN_VA,
+                pair_call_va: TWEEN_PAIR_CALL_FADEIN_VA,
             });
         } else {
-            // shown：alpha 0xff＋小地图恢复＋三帧显＋辅助体。
+            // shown：alpha 0xff＋[+0x428] 三帧显组＋帧级 alpha 三站＋
+            // minimap＋三帧 direct 形＋辅助体重挂（站址序）。
             ops.push(ShowInterfaceOp::StateWrite {
                 state: INTERFACE_SHOWN,
             });
             ops.push(ShowInterfaceOp::AlphaSet { value: 0xff });
+            ops.push(ShowInterfaceOp::FrameByte90Vt {
+                slot_off: FRAME_SLOT_428,
+                value: 1,
+                vt_off: 0x68,
+            });
+            ops.push(ShowInterfaceOp::FrameAlphaCall {
+                slot_off: FRAME_SLOT_41C,
+                alpha: 0xff,
+                force: false,
+            });
+            ops.push(ShowInterfaceOp::FrameAlphaCall {
+                slot_off: FRAME_SLOT_424,
+                alpha: 0xff,
+                force: false,
+            });
+            ops.push(ShowInterfaceOp::FrameAlphaCall {
+                slot_off: FRAME_SLOT_400,
+                alpha: 0,
+                force: false,
+            });
             ops.push(ShowInterfaceOp::MinimapFace {
                 write_624: 1,
                 write_61c: 1,
@@ -142,7 +277,21 @@ pub fn show_interface_ops(
             ops.push(ShowInterfaceOp::SupportBody {
                 va: SHOW_SUPPORT_VA,
             });
-            ops.push(ShowInterfaceOp::FrameShowTrio { count: 3 });
+            for &slot in &[FRAME_SLOT_3EC, FRAME_SLOT_3F0, FRAME_SLOT_3E4] {
+                ops.push(ShowInterfaceOp::FrameByte90Vt {
+                    slot_off: slot,
+                    value: 1,
+                    vt_off: 0x68,
+                });
+            }
+            ops.push(ShowInterfaceOp::FrameGuardCall {
+                slot_off: FRAME_SLOT_3AC,
+                va: SHOW_MULTIBOARD_VA,
+            });
+            ops.push(ShowInterfaceOp::FrameGuardCall {
+                slot_off: FRAME_SLOT_3A8,
+                va: SHOW_LEADERBOARD_VA,
+            });
         }
     } else {
         // 隐藏支：聊天条门＋控制权面(0,1,1)＋小地图隐藏＋帧槽隐藏。
@@ -163,27 +312,51 @@ pub fn show_interface_ops(
                 vt_off: 0x64,
             });
         }
+        ops.push(ShowInterfaceOp::FrameVt {
+            slot_off: FRAME_SLOT_3AC,
+            vt_off: 0xd0,
+        });
+        ops.push(ShowInterfaceOp::FrameVt {
+            slot_off: FRAME_SLOT_3A8,
+            vt_off: 0xd0,
+        });
         if fade > 0.0 {
             ops.push(ShowInterfaceOp::StateWrite {
                 state: INTERFACE_FADEOUT,
             });
             ops.push(ShowInterfaceOp::TweenArm {
                 va: TWEEN_HIDE_ARM_VA,
+                pair_load_va: TWEEN_PAIR_LOAD_FADEOUT_VA,
+                pair_call_va: TWEEN_PAIR_CALL_FADEOUT_VA,
             });
         } else {
             ops.push(ShowInterfaceOp::StateWrite {
                 state: INTERFACE_HIDDEN,
             });
             ops.push(ShowInterfaceOp::AlphaSet { value: 0 });
-            ops.push(ShowInterfaceOp::SupportBody { va: 0x6f09_ca50 });
-            ops.push(ShowInterfaceOp::FrameVt {
-                slot_off: FRAME_SLOT_400,
-                vt_off: 0xd4,
-            });
             ops.push(ShowInterfaceOp::FrameByte90Vt {
                 slot_off: FRAME_SLOT_428,
                 value: 0,
                 vt_off: 0x64,
+            });
+            ops.push(ShowInterfaceOp::FrameAlphaCall {
+                slot_off: FRAME_SLOT_41C,
+                alpha: 0,
+                force: false,
+            });
+            ops.push(ShowInterfaceOp::FrameAlphaCall {
+                slot_off: FRAME_SLOT_424,
+                alpha: 0,
+                force: false,
+            });
+            ops.push(ShowInterfaceOp::FrameAlphaCall {
+                slot_off: FRAME_SLOT_400,
+                alpha: 0xff,
+                force: false,
+            });
+            ops.push(ShowInterfaceOp::FrameVt {
+                slot_off: FRAME_SLOT_400,
+                vt_off: 0xd4,
             });
         }
     }
@@ -211,6 +384,10 @@ pub enum FirstFrameGate {
 /// 支 `vt+0xd0` 隐——初版映射与引擎方向相反，按 e0246 消费注记·批 v 勘正
 /// 候选③裁定翻转。`interface_state`＝[`INTERFACE_STATE_OFF`] 槽值域
 /// {0,1,2,3,4}）。返（决策，判据注记）。
+///
+/// R561 注记精化（增补三十七 E3 完成链闭合）：态 1/2 补间中态的首帧门仍
+/// 维持现显隐——完成站桩（[`event30_stub`]）是补间完成时点的语义（态迁移
+/// 2→4/其余→3＋panel_gate），不改变补间进行中的首帧决策。
 pub fn gate_first_frame(interface_state: i32) -> (FirstFrameGate, &'static str) {
     match interface_state {
         0 => (
@@ -219,7 +396,7 @@ pub fn gate_first_frame(interface_state: i32) -> (FirstFrameGate, &'static str) 
         ),
         INTERFACE_FADEOUT | INTERFACE_FADEIN => (
             FirstFrameGate::Unchanged,
-            "tween in flight: completion station unproven",
+            "tween in flight: completion chain proven R558 (event30 stub on finish)",
         ),
         INTERFACE_HIDDEN => (
             FirstFrameGate::Emit,
@@ -230,6 +407,149 @@ pub fn gate_first_frame(interface_state: i32) -> (FirstFrameGate, &'static str) 
             "shown gate (fade<=0, flag!=0): panel hidden (vt+0xd0)",
         ),
         _ => (FirstFrameGate::Unset, "state out of domain"),
+    }
+}
+
+// ─────────────────────────
+// 帧级 alpha 写面原语＋CFadeTimer 补间链产品模型（R561·E-0328 增补三十七
+// E1/E2/E3 面——记录/决策承载，零运行期行为声明）
+// ─────────────────────────
+
+/// `FUN_6f09ca50` Unchanged 门（增补三十七 E1：`arg2==0`〔force 无〕∧
+/// 当前 `[+0xac]`==arg1 → no-op 早退；`0x6f09ca5e/62/68` 站序）。返 true=
+/// no-op（不施写）。
+pub fn frame_alpha_unchanged(current_alpha: u8, alpha: u8, force: bool) -> bool {
+    !force && current_alpha == alpha
+}
+
+/// CFadeTimer `state` 域（`[esi+0x34]`）：0=上行（alpha 终值 0xff）／
+/// 1=下行（终值 0）／2=忙态锁（补间体忙门与收尾体早退门同判 `==2`·
+/// R471 busy2 判域·语义名未证＝域窗沿留）。
+pub const TW_STATE_UP: u32 = 0;
+pub const TW_STATE_DOWN: u32 = 1;
+pub const TW_STATE_BUSY2: u32 = 2;
+
+/// 补间请求门判定（增补三十七 E2 门三件）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TweenRequestGate {
+    /// 帧柄空（`test edi,edi` 门）。
+    FrameEmpty,
+    /// 时长 ==0.0f（ucomiss `[0x6f950d84]`+lahf/test ah,0x44/jnp 等值门；
+    /// 0.0f=00000000 机读）。
+    ZeroDuration,
+    /// 忙态（`[+0x34]==2` → 跳收尾体；收尾早退门同判＝后续体级流未转录
+    /// ＝沿留）。
+    BusyFinish,
+    /// 三门全过＝写六字段＋`FUN_6f7c0480` 注册。
+    Accepted,
+}
+
+/// CFadeTimer 补间记录（六字段面·增补三十七 E2：`+0x28` 注册时 now／
+/// `+0x2c` 时长／`+0x34` 方向态／`+0x38` 帧柄／`+0x3c` 回调对象／`+0x40`
+/// tag）。帧柄以偏移承载（槽内帧到帧名映射未证＝不推断）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FadeTweenRecord {
+    /// `[+0x28]`（补间体注册时 `FUN_6f154da0` now 写入）。
+    pub start_ms: f32,
+    /// `[+0x2c]` 时长。
+    pub duration_ms: f32,
+    /// `[+0x34]` 方向态（值域 [`TW_STATE_UP`]/[`TW_STATE_DOWN`]/
+    /// [`TW_STATE_BUSY2`]）。
+    pub state: u32,
+    /// `[+0x38]` 帧柄（偏移承载不映射帧名）。
+    pub frame_slot_off: u32,
+    /// `[+0x3c]` 回调对象 va（0=空；ShowInterface 补间支=CGameUI 本体）。
+    pub callback_va: u32,
+    /// `[+0x40]` tag（ShowInterface 补间支=id 0x1e）。
+    pub tag: u32,
+}
+
+impl FadeTweenRecord {
+    /// 补间请求门三件（增补三十七 E2；返回首个未过门——引擎为逐门链）。
+    pub fn request_gate(frame_slot_off: u32, duration_ms: f32, state: u32) -> TweenRequestGate {
+        if frame_slot_off == 0 {
+            return TweenRequestGate::FrameEmpty;
+        }
+        if duration_ms == 0.0 {
+            return TweenRequestGate::ZeroDuration;
+        }
+        if state == TW_STATE_BUSY2 {
+            return TweenRequestGate::BusyFinish;
+        }
+        TweenRequestGate::Accepted
+    }
+
+    /// alpha 求值（增补三十七 E3·`FUN_6f322430` 163B/48）：
+    /// `p=clamp((now−start)/duration,0,1.0)`（钳站 `0x6f32247a/484`）→
+    /// state0=上行 `255.0×p`／state1=下行 `255.0×(1−p)`（`0x6f956ab0`=
+    /// 255.0）。f32 公式面承载——f32→字节转换指令未转录＝消费端显式
+    /// （端点 0/255 不受舍入方向影响）。
+    pub fn eval_alpha(&self, now_ms: f32) -> f32 {
+        let p = ((now_ms - self.start_ms) / self.duration_ms).clamp(0.0, 1.0);
+        match self.state {
+            TW_STATE_UP => 255.0 * p,
+            _ => 255.0 * (1.0 - p),
+        }
+    }
+
+    /// 超时判别（增补三十七 E3·站 `0x6f331fa2`；比较方向沿探针摘要 E3
+    /// 「now>start+duration」形）。
+    pub fn expired(&self, now_ms: f32) -> bool {
+        now_ms > self.start_ms + self.duration_ms
+    }
+
+    /// 收尾终值施写（增补三十七 E3·`FUN_6f33e070` state 门）：state0→
+    /// `(0xff,false)`／state1→`(0,false)`；state==2 早退→None。
+    /// 返（alpha, force）。
+    pub fn finish_alpha(&self) -> Option<(u8, bool)> {
+        match self.state {
+            TW_STATE_UP => Some((0xff, false)),
+            TW_STATE_DOWN => Some((0, false)),
+            _ => None,
+        }
+    }
+
+    /// 完成事件分派门（增补三十七 E3：收尾 arg≠0 门＋回调 `[+0x3c]` 非空
+    /// 门→tag→全局事件块 `[`[`EVENT_BLOCK_ID_VA`]`]`→回调尾跳 vt+0xc）。
+    /// 返 Some(tag)=完成事件已派发。
+    pub fn finish_event(&self, finish_requested: bool) -> Option<u32> {
+        if finish_requested && self.callback_va != 0 {
+            Some(self.tag)
+        } else {
+            None
+        }
+    }
+}
+
+/// id0x1e 桩结果（增补三十七 E3 闭链·R557 STUB_SEQ）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Event30StubOutcome {
+    /// 写回后的 `[CGameUI+0x180]` 态（写回在先：态 2→4〔shown〕／其余→3
+    /// 〔hidden〕）。
+    pub state_written: i32,
+    /// panel_gate（帧 alpha≠0xff）门过→施隐 `vt+0xd0`（与显示支同帧同槽
+    /// 同向）。
+    pub panel_hidden_applied: bool,
+}
+
+/// id0x1e 完成桩产品面（桩 [`EVENT30_STUB_VA`]·vt[3] 分派体
+/// [`CGAMEUI_VT3_DISPATCH_VA`]→id0x1e 臂）：态写回（2→4/其余→3·写回在先）
+/// →panel_gate `[+0xac]≠0xff` →施隐。`ui.interface_state` 与 `frame_alpha`
+/// 为显式输入。
+pub fn event30_stub(
+    ui: &mut crate::world_runtime::misc_ui_flow::CinematicUiState,
+    frame_alpha: u8,
+) -> Event30StubOutcome {
+    let state_written = if ui.interface_state == INTERFACE_FADEIN {
+        INTERFACE_SHOWN
+    } else {
+        INTERFACE_HIDDEN
+    };
+    ui.interface_state = state_written;
+    let panel_hidden_applied = frame_alpha != 0xff;
+    Event30StubOutcome {
+        state_written,
+        panel_hidden_applied,
     }
 }
 
@@ -286,7 +606,27 @@ mod tests {
             state: INTERFACE_FADEOUT
         }));
         assert!(ops2.contains(&ShowInterfaceOp::TweenArm {
-            va: TWEEN_HIDE_ARM_VA
+            va: TWEEN_HIDE_ARM_VA,
+            pair_load_va: TWEEN_PAIR_LOAD_FADEOUT_VA,
+            pair_call_va: TWEEN_PAIR_CALL_FADEOUT_VA
+        }));
+        // R561 精化：帧级 alpha 六站替换初版单站 SupportBody。
+        let ops_fade0 = show_interface_ops(&CinematicUiState::default(), false, 0.0);
+        assert_eq!(
+            ops_fade0
+                .iter()
+                .filter(|o| matches!(o, ShowInterfaceOp::FrameAlphaCall { .. }))
+                .count(),
+            3,
+            "隐藏支帧级 alpha 三站"
+        );
+        assert!(ops_fade0.contains(&ShowInterfaceOp::FrameAlphaCall {
+            slot_off: FRAME_SLOT_400,
+            alpha: 0xff,
+            force: false
+        }));
+        assert!(!ops_fade0.contains(&ShowInterfaceOp::SupportBody {
+            va: FRAME_ALPHA_APPLY_VA
         }));
     }
 
@@ -302,13 +642,37 @@ mod tests {
             write_624: 1,
             write_61c: 1
         }));
-        assert!(ops.contains(&ShowInterfaceOp::FrameShowTrio { count: 3 }));
+        // R561 精化：三帧计数承载→direct 形三站（增补三十七 E4）。
+        assert_eq!(
+            ops.iter()
+                .filter(|o| matches!(
+                    o,
+                    ShowInterfaceOp::FrameByte90Vt {
+                        value: 1,
+                        vt_off: 0x68,
+                        ..
+                    }
+                ))
+                .count(),
+            4,
+            "显示支 [0x428]＋三帧 direct 形 vt+0x68 四站"
+        );
+        assert!(ops.contains(&ShowInterfaceOp::FrameGuardCall {
+            slot_off: FRAME_SLOT_3AC,
+            va: SHOW_MULTIBOARD_VA
+        }));
+        assert!(ops.contains(&ShowInterfaceOp::FrameGuardCall {
+            slot_off: FRAME_SLOT_3A8,
+            va: SHOW_LEADERBOARD_VA
+        }));
         let ops2 = show_interface_ops(&CinematicUiState::default(), true, 0.5);
         assert!(ops2.contains(&ShowInterfaceOp::StateWrite {
             state: INTERFACE_FADEIN
         }));
         assert!(ops2.contains(&ShowInterfaceOp::TweenArm {
-            va: TWEEN_SHOW_ARM_VA
+            va: TWEEN_SHOW_ARM_VA,
+            pair_load_va: TWEEN_PAIR_LOAD_FADEIN_VA,
+            pair_call_va: TWEEN_PAIR_CALL_FADEIN_VA
         }));
         // 入口补间取消门：现态 fadeout 时再调 → 前置取消。
         let mut mid = CinematicUiState::default();
