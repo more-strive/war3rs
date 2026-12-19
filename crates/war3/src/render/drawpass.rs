@@ -45,6 +45,9 @@ pub mod batch;
 pub mod lays;
 /// E-0291 消费（2026-12-20 R242）：q2 带农场 13 全局静态对象动态初始化/拆卸序。
 pub mod q2_farm;
+/// E-0291 消费（2026-12-20 R246）：q2 租约任务域（lease_exec 七臂／owner_pre 分态／
+/// task_lookup 走查）。
+pub mod q2_lease;
 
 /// 设备图元枚举表 `DAT_6fb66d8c`（E-0234 k..l 零桥钉值；GL 枚举域）。
 /// 设备域 mode {0..5} → {POINTS, LINES, LINE_STRIP, TRIANGLES,
