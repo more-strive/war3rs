@@ -1,0 +1,83 @@
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+MENU-CALLERHOST-EV（menu 台账 R524＝R522 节沿留移交⑤兑现＝FUN_6f0572e0 另三站宿主域）
+0x6f028442＝引用即闭（e0302 既档 0x6f0281f4 extent）；0x6f02749b/0x6f791f4c 两宿主本窗钉。
+
+-- host A: 0x6f027480 (station 0x6f02749b) --
+extent [0x6f027480,0x6f0274ad) 45B/11 ins/2 E8/E9 zero; bare ret c3 single exit
+(jne 0x6f0274ac + je 0x6f0274ac merge into tail).
+0x6f027480   5  ba01000000 mov edx, 1                               mov
+0x6f027485   5  b9dc80bb6f mov ecx, 0x6fbb80dc                      mov
+0x6f02748a   5  e861b61200 call 0x6f152af0                          call
+0x6f02748f   2  85c0     test eax, eax                            test
+0x6f027491   2  7519     jne 0x6f0274ac                           jne
+0x6f027493   6  3905d480bb6f cmp dword ptr [0x6fbb80d4], eax          cmp
+0x6f027499   2  7411     je 0x6f0274ac                            je
+0x6f02749b   5  e840fe0200 call 0x6f0572e0                          call  ; == STATION
+0x6f0274a0   6  3b05d480bb6f cmp eax, dword ptr [0x6fbb80d4]          cmp
+0x6f0274a6   6  0f84d4622e00 je 0x6f30d780                            je
+0x6f0274ac   1  c3       ret                                      ret
+gates: 0x6f152af0(edx=1, ecx=0x6fbb80dc) -> test eax/eax jne tail;
+  cmp [0x6fbb80d4],eax je tail (e0204 boot init flag global join);
+  call getter(0) via 0x6f0572e0 shell -> cmp eax,[0x6fbb80d4] -> je 0x6f30d780 (tail-call, new station).
+identity join: e0132 fact D names 0x6f027480 = auto-replay path builder
+  ("%s_%s_replay" + Ordinal_586 + "%s%s%s" + .w3g); extent/station were unpinned until now.
+
+-- host B: 0x6f791f40 (station 0x6f791f4c) --
+extent [0x6f791f40,0x6f791f8e) 78B/36 ins/5 E8/E9 zero; fastcall (ecx=this->esi, edx=out->ebx);
+two exits: ret@0x6f791f7a (main) and ret@0x6f791f8d (split-branch tail).
+0x6f791f40   1  53       push ebx                                 push
+0x6f791f41   1  56       push esi                                 push
+0x6f791f42   1  57       push edi                                 push
+0x6f791f43   2  8bda     mov ebx, edx                             mov
+0x6f791f45   2  8bf1     mov esi, ecx                             mov
+0x6f791f47   5  e8f42a0000 call 0x6f794a40                          call
+0x6f791f4c   5  e88f538cff call 0x6f0572e0                          call  ; == STATION
+0x6f791f51   2  8bc8     mov ecx, eax                             mov
+0x6f791f53   5  e878ba0100 call 0x6f7ad9d0                          call
+0x6f791f58   2  8bf8     mov edi, eax                             mov
+0x6f791f5a   1  56       push esi                                 push
+0x6f791f5b   2  8bcf     mov ecx, edi                             mov
+0x6f791f5d   5  e83ee50100 call 0x6f7b04a0                          call
+0x6f791f62   2  8bf0     mov esi, eax                             mov
+0x6f791f64   3  83fe01   cmp esi, 1                               cmp
+0x6f791f67   2  7412     je 0x6f791f7b                            je
+0x6f791f69   2  85ff     test edi, edi                            test
+0x6f791f6b   2  741d     je 0x6f791f8a                            je
+0x6f791f6d   2  8b17     mov edx, dword ptr [edi]                 mov
+0x6f791f6f   2  8bcf     mov ecx, edi                             mov
+0x6f791f71   2  6a01     push 1                                   push
+0x6f791f73   2  ff12     call dword ptr [edx]                     call  ; vt[0](obj,1) teardown call
+0x6f791f75   1  5f       pop edi                                  pop
+0x6f791f76   2  8bc6     mov eax, esi                             mov
+0x6f791f78   1  5e       pop esi                                  pop
+0x6f791f79   1  5b       pop ebx                                  pop
+0x6f791f7a   1  c3       ret                                      ret
+0x6f791f7b   1  57       push edi                                 push
+0x6f791f7c   5  b958e6be6f mov ecx, 0x6fbee658                      mov  ; manager thiscall (e0291 bucket-lock mgr join)
+0x6f791f81   5  e85a010000 call 0x6f7920e0                          call
+0x6f791f86   2  8903     mov dword ptr [ebx], eax                 mov  ; out-param [ebx] = eax
+0x6f791f88   2  8bc6     mov eax, esi                             mov
+0x6f791f8a   1  5f       pop edi                                  pop
+0x6f791f8b   1  5e       pop esi                                  pop
+0x6f791f8c   1  5b       pop ebx                                  pop
+0x6f791f8d   1  c3       ret                                      ret
+chain: call 0x6f794a40 (new station) -> getter(0) -> 0x6f7ad9d0 (e0341 Warden/BattleNetChat
+  ctor-domain callers-spectrum member join) -> 0x6f7b04a0 (e0341 GameStore ctor domain,
+  E-0067 join; arg push esi) -> result esi: ==1 -> 0x6f7920e0(ecx=0x6fbee658 manager) +
+  [ebx]=eax store; else obj!=null -> vt[0](obj,1) teardown; return esi either way.
+domain attribution: 0x6f79xxxx object band (new pin; no prior archive identity).
+
+-- census (machine) --
+host1 E8 2: {6f152af0:1 lock-prim (e0291 lock family band join), 6f0572e0:1 getter(0)}  E9 zero
+host2 E8 5: {6f794a40:1, 6f0572e0:1 getter(0), 6f7ad9d0:1, 6f7b04a0:1, 6f7920e0:1}
+  + vt[0] indirect call station 0x6f791f73 (push 1 arg)  E9 zero
+
+-- three-station domain closed --
+0x6f02749b -> host 0x6f027480 (45B, pinned this window; identity e0132 join)
+0x6f028442 -> host 0x6f0281f4 (e0302 pinned extent, zero-cost closure)
+0x6f791f4c -> host 0x6f791f40 (78B, pinned this window)
+FUN_6f0572e0 E8 caller spectrum {factory x3 + these three} = all six hosts now attributed.
+
+checks: 30  pass: 30  fail: 0
+ALL PASS
