@@ -1,0 +1,95 @@
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+MENU-CALLERHOST-EV2（menu 台账 R525＝R524 节沿留移交⑤兑现）三体 own-body＋xchg 复钉＋宿主 A/B caller 谱。
+
+-- body 0x6f30d780 (25B/7) — getter(0xd) suspend gate, sole ref = hostA je --
+extent [0x6f30d780,0x6f30d799) 25B/7 ins rets=['0x6f30d798']
+0x6f30d780   5  b90d000000 mov ecx, 0xd
+0x6f30d785   5  e82618d4ff call 0x6f04efb0
+0x6f30d78a   3  8b4010   mov eax, dword ptr [eax + 0x10]
+0x6f30d78d   3  8b4808   mov ecx, dword ptr [eax + 8]
+0x6f30d790   2  85c9     test ecx, ecx
+0x6f30d792   6  0f8598ddffff jne 0x6f30b530
+0x6f30d798   1  c3       ret
+
+-- body 0x6f794a40 (1B bare ret) — no-op stub, cc wall prev --
+extent [0x6f794a40,0x6f794a41) 1B/1 ins rets=['0x6f794a40']
+0x6f794a40   1  c3       ret
+
+-- body 0x6f7920e0 (273B/96) — manager register core (registrar-isomorphic) --
+extent [0x6f7920e0,0x6f7921f1) 273B/96 ins rets=['0x6f7921ee']
+0x6f7920e0   1  55       push ebp
+0x6f7920e1   2  8bec     mov ebp, esp
+0x6f7920e3   3  8b4508   mov eax, dword ptr [ebp + 8]
+0x6f7920e6   3  83ec08   sub esp, 8
+0x6f7920e9   3  8b400c   mov eax, dword ptr [eax + 0xc]
+0x6f7920ec   1  57       push edi
+0x6f7920ed   2  8bf9     mov edi, ecx
+0x6f7920ef   2  85c0     test eax, eax
+0x6f7920f1   6  0f85f3000000 jne 0x6f7921ea
+0x6f7920f7   5  e8e4569cff call 0x6f1577e0
+0x6f7920fc   1  53       push ebx
+0x6f7920fd   1  56       push esi
+0x6f7920fe   2  8bff     mov edi, edi
+0x6f792100   3  ff4718   inc dword ptr [edi + 0x18]
+  … (82 more in PIN/摘要头段)
+
+-- host 0x6f847720 (92B/33) — BNET provider connect wrapper --
+extent [0x6f847720,0x6f84777c) 92B/33 ins rets=['0x6f847741', '0x6f847779']
+0x6f847720   1  55       push ebp
+0x6f847721   2  8bec     mov ebp, esp
+0x6f847723   1  53       push ebx
+0x6f847724   3  8b5d0c   mov ebx, dword ptr [ebp + 0xc]
+0x6f847727   1  56       push esi
+0x6f847728   2  8bf1     mov esi, ecx
+0x6f84772a   6  c70300000000 mov dword ptr [ebx], 0
+0x6f847730   7  83be9806000000 cmp dword ptr [esi + 0x698], 0
+0x6f847737   2  740b     je 0x6f847744
+0x6f847739   1  5e       pop esi
+0x6f84773a   5  b806000000 mov eax, 6
+0x6f84773f   1  5b       pop ebx
+0x6f847740   1  5d       pop ebp
+0x6f847741   3  c20800   ret 8
+0x6f847744   3  8b4d08   mov ecx, dword ptr [ebp + 8]
+0x6f847747   6  8d96a0060000 lea edx, [esi + 0x6a0]
+0x6f84774d   1  57       push edi
+0x6f84774e   5  e8eda7f4ff call 0x6f791f40
+0x6f847753   2  8bf8     mov edi, eax
+0x6f847755   3  83ff01   cmp edi, 1
+0x6f847758   2  751b     jne 0x6f847775
+0x6f84775a   3  ff7508   push dword ptr [ebp + 8]
+0x6f84775d   3  8d4e18   lea ecx, [esi + 0x18]
+0x6f847760   5  e85b11f6ff call 0x6f7a88c0
+0x6f847765   6  8b8ea0060000 mov ecx, dword ptr [esi + 0x6a0]
+0x6f84776b   2  8bc7     mov eax, edi
+0x6f84776d   6  89be98060000 mov dword ptr [esi + 0x698], edi
+0x6f847773   2  890b     mov dword ptr [ebx], ecx
+0x6f847775   1  5f       pop edi
+0x6f847776   1  5e       pop esi
+0x6f847777   1  5b       pop ebx
+0x6f847778   1  5d       pop ebp
+0x6f847779   3  c20800   ret 8
+
+-- xchg prim 0x6f152af0 (6B, e0291 join) --
+0x6f152af0   2  8bc2     mov eax, edx
+0x6f152af2   3  f08701   lock xchg dword ptr [ecx], eax
+0x6f152af5   1  c3       ret
+
+-- caller spectra (machine, .text full scan) --
+hostA 0x6f027480: E8 x1 = 0x6f0291c4 ∈ FUN_6f029090 (e0132 Storm error-log callback, station pinned);
+   E9/jcc/dword all zero.  Single-caller closure.
+hostB 0x6f791f40: E8 x1 = 0x6f84774e ∈ hostC 0x6f847720 (new pin 92B/33);
+   E9/jcc/dword all zero.  Single-caller closure.
+body 0x6f30d780: sole reference = hostA je rel32 @0x6f0274a6 (direct jump-in, non-call).
+body 0x6f794a40: sole caller = hostB @0x6f791f47 (E8).
+body 0x6f7920e0: sole caller = hostB @0x6f791f81 (E8).
+xchg 0x6f152af0: e0291 §③ family join (6B lock xchg = InterlockedExchange form).
+
+-- hostC semantics (machine, business name not invented) --
+[ebx](arg2 out)=0; cmp [esi+0x698],0 -> nonzero: ret 6 (cache-hit arm);
+else ecx=[ebp+8], edx=&[esi+0x6a0] -> call hostB 0x6f791f40 (station 0x6f84774e);
+result edi==1 -> call 0x6f7a88c0(ecx=esi+0x18, push [ebp+8]) (new station);
+[esi+0x6a0]->[esi+0x698]=edi cache store + [ebx]=ecx out-param store; return edi.
+
+checks: 35  pass: 35  fail: 0
+ALL PASS
