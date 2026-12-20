@@ -3215,3 +3215,20 @@ E-0291 取证注记十一（R239）消费落码＝**取证注记十一消费就�
 - 账目＝docs/evidence/e0291.md（取证注记一百零三·BLOBFILE 自 HEAD blob（ebe183a43）纯 LF 尾追加·显式 --base·九十四至一百零二节在基零触碰）＋本台账 R301 节（同款·R297–R300 节在基零触碰）＋docs/tracks/tr-render.md（前沿 R301 置顶·动态锚第一条前沿行〔R300 行〕1:1 前插·行数 186→187·未触区逐行字节恒等断言内置）＋docs/EVIDENCE.md（E-0291 行增补列＝迁档瘦身一笔〔段「D120BA00＋HOSTOWN25＋FAM4DIFF（R289–291）；」迁档删除（承载＝注记八十五/八十六/八十七节头在档 grep 可达＋本提交消息留痕·迁档先例同谱·格顶压力如实＝BITFORM 尾加后 156＋本窗 token 171＞160 治理）〕＋尾加段「；FUNCDOM2（R301）」＝格 156→133≤160〔脚本实测回填〕·段 [46/15/15/12/13/12/14] 全≤50·混合行尾档行级字节替换·该行 CRLF 终止保留·CR 总数守恒 397·恰一行差恰一格差断言）＋evidence/parsers/probe_render_funcdom2_ev.py＋evidence/summaries/render-funcdom2-ev.txt 两新件（PATH=blobfile 等号形）＋任务记录 .zcode/plans/render-funcdom2-ev-20261221.md（工作树形）＝crates 其余零触碰＝工作件留 .local/render-funcdom-ev-r299/ 不入仓。
 
 - 沿留移交（R302 起·按需域窗）＝①census 群 10532 节逐项语义深读＝域窗沿留承原样（本刀四聚合面≠逐项·如实登记不硬凑）＝②unmapped 200 靶域归属＝域窗沿留＝③.rdata 2 靶指向体＝域窗沿留＝④try-block FuncInfo 对 own-body＋宿主＝域窗沿留＝⑤R298/R299/R300 余项沿留承原样＝**R300 节沿留①「census 群逐项语义深读」有界聚合面批次就此落档＋余力②「map 项序 walk 语义域词」就此闭面（机读形＋UNPROVEN 负证落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R301 节「有界聚合面批次就此落档」句核落库＝提交后收班。
+## w44 第302轮（2026-12-21）：RENDER-FUNCDOM3-EV 取证窗续棒（render 台账 R302·R301 节沿留②③④打包闭面＝unmapped 200 拆分定谳＋.rdata 2 靶归属＋try-block 对 own-body＋宿主＋增量批次＝两笔勘正候选·零桥 capstone＋PE 直读·零新 REA job·全量未跑〔多窗口令〕）
+
+- 对账与取号＝班中基点前移两笔 {50550ed43（AUDIO-BITNAME audio 轮 136＝注记一百零四＝占号）→ee81d29a4（AUDIO-NEGCLOSE audio 轮 137＝注记一百零五＝占号·E-0291 行同格其先落＝本窗按其版行基重造〔形态⑰〕）→cd604aed7（BATTLE-VTDOM5 battle＝E-0335 行异行零交集）}＝注记号让号两改取一百零六＋render 台账末节现读 R301＝取 R302＝五处零占用现读核＝Game.dll sha256 e04d1716…0c3a 动前实跑一致＝sentinel clean＝盘面他窗在途件零触碰零卷入。
+
+- 主面②＝unmapped 200 refs 拆分定谳＝pFunc==0 合法空槽形 190 refs/122 maps＋非零过读产物 10 refs/7 值 {1×2/2×2/3×2/(-60)/(-28)/(-2)/(-1)}＝近 1 常量域＝**勘正候选＝R301 面②「unmapped 靶域归属」读法拆分＝两类皆非真 funclet 靶〔本世系自修·原文不回改〕**。
+
+- 主面③＝.rdata 2 靶 {0x6fad092c←0x6fad08b0/0x6fad0cd0←0x6fad0c54}＝各落源节自身 next-magic 过读区间内（区间断言机读）＝区间内后继结构字节被读作 pFunc＝同笔勘正候选。
+
+- 主面④＝try-block 对 {0x6fad08b0/0x6fad0c54}＝record 36B 全字段钉 {maxState 4·nTryBlocks 2·pTryBlockMap 0x6fad08f4/0x6fad0c98}＝**真 unwind map 区界精化＝pTryBlockMap 锚＝恰 4 项且 pFunc 恰全 0**（合法空槽形·next-magic 过读 13 项＝pTryBlockMap 后继锚配方补全）＋tbm 区间 raw 48B 如实登记（entry 划分域词不猜）＝B8 站宿主 join＝{0x6f8aed51→0x6f8aed40/0x6f8af121→0x6f8af110} 各 27B/7 cc_wall＝EH-handler 子体头锚宿主（R300 handler 27B/7 同构族·流验证 True·membership True）＝try-block 节宿主配对定谳。
+
+- 主面⑤＝增量批次＝m1 per-map 全表 13 keys 补全＋pFunc==0 per-map 直方 {1×74/2×41/3×3/5×1/6×1/7×2}＝逐项语义深读未展开＝域窗沿留承原。
+
+- join＝live 复验零漂移＝R301 靶谱节分布 live==PIN＋四新面 live==PIN＝验证＝probe_render_funcdom3_ev.py **55/55 SELF-CHECK ALL PASS**＝--write 双跑＋--check 复跑同哈希 sha256 d9f3b381…38f559（摘要 render-funcdom3-ev.txt 2678B 纯 LF sha256 59df1202…·PIN 全机械读数注入零手抄〔builder recon3→facts3→gen_probe3·join 基 R301 探针 PIN ast 提取〕·生成期检查侧红四笔全检查侧修正零机器读数改动）＝docs/EVIDENCE.md 触及加跑 evidence_index_format 隔离树实测 6 passed 0 failed。
+
+- 账目＝docs/evidence/e0291.md（取证注记一百零六·BLOBFILE 自 HEAD blob（cd604aed7）纯 LF 尾追加·显式 --base·九十四至一百零五节在基零触碰）＋本台账 R302 节（同款·R297–R301 节在基零触碰）＋docs/tracks/tr-render.md（前沿 R302 置顶·动态锚第一条前沿行〔R301 行〕1:1 前插·行数 187→188·未触区逐行字节恒等断言内置）＋docs/EVIDENCE.md（E-0291 行增补列＝迁档瘦身一笔〔删「STORMBODY（R298）；」段·承载＝注记九十七节头在档 grep 可达＋本提交消息留痕·迁档先例同谱·格顶压力如实＝NEGCLOSE 尾加后 160 顶格态＋本窗 token 173＞160 治理〕＋FUNCDOM3 尾加段「；FUNCDOM3（R302）」＝格 160→159≤160〔脚本实测回填〕·段全≤50·混合行尾档行级字节替换·该行 CRLF 终止保留·CR 总数守恒 397·恰一行差恰一格差断言）＋evidence/parsers/probe_render_funcdom3_ev.py＋evidence/summaries/render-funcdom3-ev.txt 两新件（PATH=blobfile 等号形）＋任务记录 .zcode/plans/render-funcdom3-ev-20261221.md（工作树形）＝crates 其余零触碰＝工作件留 .local/render-funcdom-ev-r299/ 不入仓。
+
+- 沿留移交（R303 起·按需域窗）＝①census 群 10532 节逐项语义深读承原样（聚合面＋拆分面已闭·逐项＝域窗多刀量级）＝②tbm 区间 entry 划分域词（TryBlockMapEntry 结构命名零在档同谱负证）＝域窗沿留＝③try-block 对宿主 27B/7 handler 形业务面＝域窗沿留＝④R300/R301 沿留余项承原样＝⑤R298/R299 沿留承原样＝**R301 节沿留②③④打包就此闭面（拆分定谳＋两笔勘正候选落档不落码）＋余力①增量批次就此落档（逐项语义深读仍未展开＝域窗沿留承原·如实登记）**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R302 节「沿留②③④打包就此闭面」句核落库＝提交后收班。

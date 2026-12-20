@@ -1,0 +1,23 @@
+[S0] 基线＋R301 PIN join
+  Game.dll sha256 join＝群 10532 节重建＝R301 靶谱节分布 live==PIN（unmapped 200/.rdata 2 入参）
+[S2] 面②＝unmapped 200 refs 拆分＝pFunc==0 合法空槽 190＋非零过读 10（勘正候选）
+  **pFunc==0 合法空槽形＝190 refs/122 maps**（map 表空槽机读·域词不猜）＝非真 funclet 靶
+  **非零过读产物＝10 refs/7 值 {0x1×2,0x2×2,0x3×2,0xffffffc4(-60),0xffffffe4(-28),0xfffffffe(-2),0xffffffff(-1)}**＝近 1 常量域＝区界过读产物机读
+  **勘正候选＝R301「unmapped 200 靶域归属」读法拆分＝两类（合法空槽＋过读）皆非真 funclet 靶〔本世系自修·原文不回改〕**
+[S3] 面③＝.rdata 2 靶归属＝try-block 对源节过读区间内（勘正候选同笔）
+  {0x6fad092c←0x6fad08b0/0x6fad0cd0←0x6fad0c54}＝各落源节自身 next-magic 过读区间内
+  ＝**同笔勘正候选＝区间内后继结构字节被读作 pFunc·非真 funclet 靶〔原文不回改〕**
+[S4] 面④＝try-block 对 {0x6fad08b0/0x6fad0c54} 全字段钉＋真区界精化＋宿主 join
+  节 0x6fad08b0＝record 36B 全字段钉 {maxState 4·nTryBlocks 2·pUnwindMap 0x6fad08d4·pTryBlockMap 0x6fad08f4}
+    真区界精化＝pTryBlockMap 锚＝map 恰 4 项且 pFunc 恰全 0（合法空槽形·next-magic 过读 13 项＝勘正候选同笔）
+    tbm 区间 raw 48B＝020000000200000003000000010000001c09ad6f000000000000000003000000010000002c09ad6f4000000000000000（entry 划分域词不猜·raw 如实登记）
+    B8 站 0x6f8aed51＝宿主 0x6f8aed40 27B/7 cc_wall sha 9eff890504bc895d…＝EH-handler 子体头锚宿主（R300 handler 27B/7 同构族·尾 jmp 0x6f771234·流验证 True）
+  节 0x6fad0c54＝record 36B 全字段钉 {maxState 4·nTryBlocks 2·pUnwindMap 0x6fad0c78·pTryBlockMap 0x6fad0c98}
+    真区界精化＝pTryBlockMap 锚＝map 恰 4 项且 pFunc 恰全 0（合法空槽形·next-magic 过读 13 项＝勘正候选同笔）
+    tbm 区间 raw 48B＝02000000020000000300000001000000c00cad6f00000000000000000300000001000000d00cad6f4000000000000000（entry 划分域词不猜·raw 如实登记）
+    B8 站 0x6f8af121＝宿主 0x6f8af110 27B/7 cc_wall sha 912b55ac8b9e0aff…＝EH-handler 子体头锚宿主（R300 handler 27B/7 同构族·尾 jmp 0x6f771234·流验证 True）
+[S5] 增量批次＝m1 per-map 全表＋pFunc==0 per-map 直方（逐项深读未展开＝沿留承原）
+  m1 per-map 全表 13 keys（R301 PIN 只 top12＝本笔补全）＝pFunc==0 per-map 直方 {1×74/2×41/3×3/5×1/6×1/7×2}
+  群 10532 节逐项语义深读仍未展开＝域窗沿留承原（不硬凑·进度如实）
+
+SELF-CHECK: 55 checks, 0 failed
