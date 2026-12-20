@@ -23,3 +23,10 @@
 - 核验读数七面（origin/main blob 机械核）＝①render 台账「## w44 第258轮（2026-12-20）：RENDER-CX6B0-EV」节头＋检索句「R257 沿留③就此闭合」在档·「第259轮」零占用＝②探针/摘要 origin/main 哈希 SAME {probe d555c3ce60e5e09f…／summary b96a542244d44139…}＝③e0291.md 取证注记三十五节头在档（注记三十六未被取）＝④EVIDENCE.md E-0291 行「；CX6B0 逐句（R258）」token 在档＝⑤tr-render.md 前沿 R258 行在档＝⑥本刀之后唯一新笔 6fffac293（AUDIO-SILENCECAS-W audio 轮 100·music_cascade.rs 落码）与本面零回滚实证：其对 E-0291 行只动**开发列**（消 R243 旧段＋尾加「静音级联模型落码（12-20 轮 100）」）·本窗**增补列逐字保留**；e0291.md +44 行＝audio 域尾追加不动注记三十五；台账/tr-render/探针/摘要四件 diff 零触碰＝⑦盘面残留（sdbhost20 两 M／audio-hitcc M／q2sub ??）全为他窗在途件零触碰零卷入＝本窗零残留。
 - 班中环境注记＝fetch TLS transient 三度（同 [[war3rs-git-proxy-tls-direct-push]] 瞬态形态；本地 origin/main ref 由同机他窗 fetch 更新·ANCESTOR 判定与 blob 核验不受影响；push 走重试环）。
 - **任务面完整闭合·零可做零行为收班**＝沿留移交（R259 起·按需域窗）五件承台账 R258 节移交行原样＝全量未跑〔多窗口令〕＝账目＝本任务记录续笔 .zcode/plans/render-cx6b0-ev-20261220.md（工作树形·唯一落库件·本窗独占）＝检索锚：本笔按提交哈希（本提交）或任务记录「续跑令核转笔」节核落库＝提交后收班。
+
+## 第二道同文案续跑令对账注记（2026-12-20·同日·续跑到限 ×2）
+
+- 调度第二道同文案续跑令（同引陈旧基点）自查＝机械核符三件全符＝①主刀 b995594f4 与核转笔 a5adf7261 双双 `merge-base --is-ancestor` 实证 ANCESTOR_YES（origin/main==8b09ebdaa 现 读）＝②面完整性 origin/main blob 复核全绿 {render 台账 R258 节头＋检索句「R257 沿留③就此闭合」／e0291 注记三十五／E-0291 行「；CX6B0 逐句（R258）」token／tr-render 前沿 R258 行／探针 probe_render_cx6b0_ev.py 与摘要 render-cx6b0-ev.txt 哈希 SAME d555c3ce…·b96a5422…}＝③刀后新笔 8b09ebdaa（MENU-FRONTGATE-EV 续跑令核转笔）对本窗六面件 diff 零触碰（空 diff 实证）＝盘面 cx6b0 谱残留零。
+- 班中基点前移两笔注记＝8b09ebdaa（FRONTGATE 核转笔·origin 已推）＋e7bd7ebb7（BATTLE-READYCALLEE-EV battle 台账 R600·本地未推叠顶·battle 域文件与本面零交集＝随带无害〔形态⑰⑱ 先例〕）＝本笔提交按本地 HEAD 现读收班。
+- **停发判据（调度侧）＝render 台账末节现读 R258 ≥ 本任务书基点 R257 且「cx_6b0 逐句」检索句在档＝本面已闭，同文案续跑令可停发**；若调度仍见「无落库」，按 [[war3rs-git-proxy-tls-direct-push]] 假象形核 push 日志行与 origin/main 跟踪引用。
+- 零可做零行为收班＝本注记为本笔唯一落库件（一档多笔形·工作树形）＝世系 b995594f4（主刀）→a5adf7261（核转笔一）→本笔（对账注记二）＝检索锚：本提交哈希或任务记录「第二道同文案续跑令对账注记」节核落库＝提交后收班。
