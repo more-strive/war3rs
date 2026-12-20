@@ -42,16 +42,22 @@
 //!      「C1/C2/C3 共同判定门源，全库高频」，本体语义未证→[`CascadeHooks::checker`]
 //!      注入替身。
 //!    - 旗门第二实参 edx（SEQ `test edx,edx; je ret` 等值路门）业务语义未证→
-//!      转录为显式参数；位字原语尾跳站实参态（ecx/edx）未证→宿主接线沿留。
+//!      转录为显式参数；位字原语尾跳站实参态（ecx/edx）未证→宿主接线取 edx=0
+//!      ＝等值零联动面（轮 104 接线刀·登记未决承沿留③）。
 //!    - 播放提交旗字 [0x6fb694a0]（[`SUBMIT_FLAG_WORD`]）、清核 `FUN_6f32df30`/
 //!      装载轻量面 `FUN_6f33d840`/查找实参语义→事件承载不解释；JASS native 面
 //!      （StopMusic/ResumeMusic）入口实参态未证；`FUN_6f339c60` 死体候选运行期
 //!      间接通道沿留（注记二十③ 承原样）。
-//! ⑤ 承载边界：状态＝结构镜像（引擎侧三句柄/旗/槽为进程全局·地址锚在档；产品
-//!    进程单源形无承载裁决〔位字承载形乙为位字面专项裁决〕，宿主接线归属窗——
-//!    `AudioDirector::apply_audio_toggle` bit9 停链臂由 `FUN_6f33d870` 形换级联链
-//!    面归接线刀沿留）；临界区（[`CS_OBJECT_B`]·EnterCS `0x6f1577e0`/LeaveCS
-//!    `0x6f158440`）单线程模型不仿真；运行期/真设备归 TR-HARNESS。
+//! ⑤ 承载边界（audio 台账轮 104 AUDIO-HOSTWIRE-W 接线刀裁决落档）：状态＝**进程级
+//!    单源** [`CASCADE_STATE`]（引擎侧旗 [0x6fb6949c]/主句柄 [0x6fbe5b5c]/挂起
+//!    [0x6fbe61d0]/布防槽 [0x6fbe61cc] 全为进程全局·地址锚在档；产品不持逐实例
+//!    副本＝[`super::category::WordView`] 承载形乙同族，轮 82 先例）；
+//!    [`super::AudioDirector`] 零级联字段（`master_alt_gate: bool`＝单源读出镜像，
+//!    同步点＝`apply_audio_toggle` 接线站）；bit9 停链臂已由 `FUN_6f33d870` 形
+//!    （`StopScope::AllMusic`）换级联链面（旗门 `FUN_6f339290` 形·R82 全停面沿守
+//!    `leave_screen`/`stop_screen_music`）；临界区（[`CS_OBJECT_B`]·EnterCS
+//!    `0x6f1577e0`/LeaveCS `0x6f158440`）单线程模型不仿真；运行期/真设备归
+//!    TR-HARNESS。
 
 use super::backend::{AudioBackend, StopScope};
 use super::global::{MASTER_ALT_GATE, MASTER_FLAGS, MUSIC_HANDLES, PENDING_MUSIC};
@@ -268,8 +274,8 @@ pub const MASTER_WORD: u32 = MASTER_FLAGS;
 // 状态镜像＋注入面＋事件
 // ---------------------------------------------------------------------------
 
-/// 级联状态镜像（引擎进程全局 DAT_ 系的产品承载＝结构镜像；进程单源形无承载
-/// 裁决——宿主接线归属窗，见模块头 ⑤）。
+/// 级联状态镜像（引擎进程全局 DAT_ 系的产品承载＝**进程级单源**
+/// [`CASCADE_STATE`] 的镜像结构；承载形裁决＝轮 104 接线刀，见模块头 ⑤）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MusicCascadeState {
     /// 主静音旗 [0x6fb6949c]。
@@ -570,4 +576,60 @@ pub fn resume_reload(st: &mut MusicCascadeState, hooks: &mut CascadeHooks) -> Lo
         st.music_active = 0; // mov [0x6fbe5b60],0
     }
     load_arm(st, 1, hooks) // mov ecx,1; jmp 0x6f33c360
+}
+
+// ---------------------------------------------------------------------------
+// 宿主承载：级联状态进程级单源（轮 104 AUDIO-HOSTWIRE-W 承载形裁决——
+// [`super::category::WordView`] 承载形乙同族·轮 82 先例）
+// ---------------------------------------------------------------------------
+
+impl MusicCascadeState {
+    /// 零初值（引擎 BSS 形常量；进程单源初值与测试复位共用）。
+    pub const ZEROED: Self = Self {
+        alt_gate: 0,
+        main_handle: 0,
+        pending_handle: 0,
+        armed_handle: 0,
+        arm_delay: 0,
+        arm_flag: 0,
+        music_active: 0,
+        load_failed: 0,
+        variant_count: 0,
+        submit_flag_word: 0,
+        master_object: 0,
+    };
+}
+
+/// 级联状态进程级单源（引擎侧旗 [0x6fb6949c]＝[`MAIN_MUTE_FLAG`]/主句柄
+/// [0x6fbe5b5c]＝[`MAIN_HANDLE`]/挂起句柄 [0x6fbe61d0]＝[`PENDING_HANDLE`]/布防
+/// 句柄槽 [0x6fbe61cc]＝[`ARMED_HANDLE`] 等全为进程全局，七体转录原语同读同写；
+/// 产品不持逐实例副本——[`super::category::WordView`] 承载形乙同族裁决，audio
+/// 台账轮 104）。序序取 Mutex＝多字段结构镜像（引擎单线程进程；测试串行闸配套）。
+static CASCADE_STATE: std::sync::Mutex<MusicCascadeState> =
+    std::sync::Mutex::new(MusicCascadeState::ZEROED);
+
+/// 单源读（镜像克隆面；`master_alt_gate` 读出镜像同源）。
+pub fn cascade_state() -> MusicCascadeState {
+    CASCADE_STATE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+/// 单源直写（整体替换；测试装配与 [`reset_cascade_state`] 配套）。
+pub fn set_cascade_state(st: MusicCascadeState) {
+    *CASCADE_STATE.lock().unwrap_or_else(|e| e.into_inner()) = st;
+}
+
+/// 单源原位改写（接线站形——引擎各原语同读同写一进程全局；宿主接线
+/// `drive_music_cascade`/主句柄承载点/句柄清面共用）。
+pub fn cascade_with<R>(f: impl FnOnce(&mut MusicCascadeState) -> R) -> R {
+    let mut st = CASCADE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    f(&mut st)
+}
+
+/// 复位零初值（引擎 BSS 形；测试装配对齐用，与 [`super::category::reset_to_initial`]
+/// 双单源配套）。
+pub fn reset_cascade_state() {
+    set_cascade_state(MusicCascadeState::ZEROED);
 }

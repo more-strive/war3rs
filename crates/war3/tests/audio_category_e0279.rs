@@ -12,9 +12,10 @@
 //! 期望值不取自本实现输出——掩码与初值直接对上表钉值。
 
 use war3::audio::category::{self, DriverUpdate, MusicEntry, PREF_MASKS, WORD_INITIAL};
+use war3::audio::music_cascade;
 use war3::audio::{
     AudioDirector, AudioPool, BackendCall, LoopFrameState, PlayChannel, PlayRequest,
-    RecordingBackend, ScreenMusicOutcome, SoundSource, StopScope, VariantMode,
+    RecordingBackend, ScreenMusicOutcome, SoundSource, VariantMode,
 };
 use war3::prefs::{apply_dispatch, CallArg, EngineProbe, VA_AUDIO_TOGGLE};
 
@@ -102,6 +103,9 @@ impl SoundSource for CountSource {
 #[test]
 fn seven_audio_dispatch_arms_preserve_unrelated_bits_and_ignore_same_values() {
     let _audio_word = audio_word_guard();
+    // 级联进程单源复位（轮 103 接线面：bit9 停链臂读级联态——本套件零喂柄＝
+    // 空门形零后端站；停播面钉在 audio_hostwire_e0291/audio_music_cascade_e0291）。
+    music_cascade::reset_cascade_state();
     let probe = EngineProbe {
         texcolordepth_32bit: true,
         gameplay_object_present: false,
@@ -167,7 +171,10 @@ fn seven_audio_dispatch_arms_preserve_unrelated_bits_and_ignore_same_values() {
         assert_eq!(cleared.driver_update(), driver);
         if mask == 0x200 {
             assert_eq!(cleared.music_entry(), Some(MusicEntry { rebuild: false }));
-            assert_eq!(dir.backend.calls, [BackendCall::Stop(StopScope::AllMusic)]);
+            // 级联链面（轮 103 接线刀·替换 R82 StopScope::AllMusic 钉形）：套件零
+            // 级联态喂柄（主句柄 0）→ 停链助手空门 ret＝零后端站；停播面钉
+            // audio_hostwire_e0291（喂柄级联）/audio_music_cascade_e0291（模型面）。
+            assert!(dir.backend.calls.is_empty());
             assert!(!dir.master_alt_gate);
         } else {
             assert!(dir.backend.calls.is_empty());

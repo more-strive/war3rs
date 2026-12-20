@@ -36,7 +36,8 @@ fn assemble_menu() -> MenuRuntime {
 fn audio_category_load_applies_stored_values_before_first_music_request() {
     let _audio_word = audio_word_guard();
     crate::audio::category::reset_to_initial();
-    use crate::audio::{BackendCall, ScreenMusicOutcome, StopScope};
+    crate::audio::music_cascade::reset_cascade_state();
+    use crate::audio::ScreenMusicOutcome;
     use crate::prefs::{Selector, ENTRY_DATA};
 
     let mut rt = crate::glue::evtrt::EventRuntime::default();
@@ -74,9 +75,12 @@ fn audio_category_load_applies_stored_values_before_first_music_request() {
         director.enter_screen(Some("Music"), None, 1, 0, 0),
         ScreenMusicOutcome::Gated
     );
-    assert_eq!(
-        director.backend.calls,
-        [BackendCall::Stop(StopScope::AllMusic)]
+    // 级联链面（轮 103 接线刀·替换 R82 AllMusic 臂）：本测试零喂柄（级联单源
+    // 零态＝空门形）→ 停播站零；停播面钉在 tests/audio_hostwire_e0291（喂柄
+    // 级联）与 audio_music_cascade_e0291（模型面回归）。
+    assert!(
+        director.backend.calls.is_empty(),
+        "空门形零停播站（无活动乐柄＝cmp [5b5c],0 → je ret）"
     );
     assert!(director.play_click_sound("Click", false).is_none());
 }
@@ -85,6 +89,7 @@ fn audio_category_load_applies_stored_values_before_first_music_request() {
 fn audio_category_options_apply_stops_music_and_rebuilds_on_screen_entry() {
     let _audio_word = audio_word_guard();
     crate::audio::category::reset_to_initial();
+    crate::audio::music_cascade::reset_cascade_state();
     use crate::audio::{BackendCall, PlayChannel, StopScope};
     if !corpus_ready() {
         println!("SKIP audio_category_options: corpus missing ({CORPUS})");
@@ -111,7 +116,14 @@ fn audio_category_options_apply_stops_music_and_rebuilds_on_screen_entry() {
     let since = calls(&m).len();
     assert!(m.edit_option_control(6, OptionsControlValue::One(0)));
     assert!(m.edit_option_control(6, OptionsControlValue::One(0)));
-    assert_eq!(calls(&m)[since..], [BackendCall::Stop(StopScope::AllMusic)]);
+    // 级联链面（轮 103 接线刀·替换 R82 AllMusic 臂）：停播站只走句柄面——
+    // 选项屏描述符无活动乐柄时空门形零站；有活动乐柄时恰一站 Handle 停。
+    assert!(
+        calls(&m)[since..]
+            .iter()
+            .all(|c| matches!(c, BackendCall::Stop(StopScope::Handle(_)))),
+        "停播站只走句柄面（AllMusic 臂已替换·空门形零站）"
+    );
     assert_eq!(m.director.master_flags.get() & 0x200, 0);
     assert!(!m.director.master_alt_gate);
     assert_eq!(m.rt.prefs.read_int(0x1a), 1);
@@ -130,14 +142,20 @@ fn audio_category_options_apply_stops_music_and_rebuilds_on_screen_entry() {
     m.switch_with_audio(2, "audio-category-test-reentry");
     assert!(calls(&m)[since..].iter().any(played_stream));
 
-    // 两次分派在同一批。最终控件值为 1，停乐仍须可见。
+    // 两次分派在同一批。最终控件值为 1，停乐仍须可见（停播站只走句柄面——
+    // 级联链面·轮 103 接线刀）。
     m.switch_with_audio(3, "audio-category-test-options-batch");
     let mark = m.batch_mark();
     let since = calls(&m).len();
     assert!(m.rt.options_control_edit(6, OptionsControlValue::One(0)));
     assert!(m.rt.options_control_edit(6, OptionsControlValue::One(1)));
     m.pump_batch(Some(3), mark);
-    assert_eq!(calls(&m)[since..], [BackendCall::Stop(StopScope::AllMusic)]);
+    assert!(
+        calls(&m)[since..]
+            .iter()
+            .all(|c| matches!(c, BackendCall::Stop(StopScope::Handle(_)))),
+        "批内停播站只走句柄面（AllMusic 臂已替换·空门形零站）"
+    );
     assert!(m.director.master_alt_gate);
 }
 

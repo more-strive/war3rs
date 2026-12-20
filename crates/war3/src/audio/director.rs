@@ -1,4 +1,5 @@
 use super::category::{self, CategoryApply, MusicEntry};
+use super::music_cascade;
 use super::{master, AudioBackend, PlayChannel, PlayRequest, StopScope};
 
 /// 3D 距离裁剪（E-0129 事实⑤：源三维（+0xc/+0x10/+0x14）与听者
@@ -171,6 +172,9 @@ pub struct AudioDirector<B: AudioBackend, R: NameResolver> {
     pub master_flags: category::WordView,
     /// 屏乐独立锁存（[`crate::audio::category::MUSIC_LATCH`] 镜像＝`0x6fb6949c`；
     /// 与位字 bit9 两位齐才放行屏乐——`FUN_6f33b670` 门，E-0129 事实④）。
+    /// 承载形：级联进程单源 [`music_cascade::CASCADE_STATE`] 的**读出镜像**
+    /// （轮 104 承载形裁决·同步点＝[`Self::apply_audio_toggle`] 接线站——引擎侧
+    /// 旗/三句柄为进程全局，产品不持逐实例副本）。
     pub master_alt_gate: bool,
     /// 3D 听者位姿（[`crate::audio::global::LISTENER_3D`] 镜像）。
     pub listener: [f32; 3],
@@ -206,23 +210,55 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     /// 音频偏好生效（`FUN_6f023310` 音频臂 → `FUN_6f33d2c0(ecx=掩码, edx=偏好值)`）：
     /// 位字按 [`category::apply_pref`] 改写；差集非零才走联动——
     ///
-    /// - bit9 差集清 → 音乐停链入口 `FUN_6f339290(ecx=0)`：清独立锁存
-    ///   [`Self::master_alt_gate`] + [`StopScope::AllMusic`]（`FUN_6f33d870` 形）；
-    /// - bit9 差集置 → 重建链入口 `FUN_6f339290(ecx=1)`：置锁存；**就地重播当前曲
-    ///   无证据**，重建边界＝下一次屏乐评估（`FUN_6f33b670` 门重入）——未决；
+    /// - bit9 差集双臂同走音乐停链入口 `FUN_6f339290` 旗门形（E-0291 注记十六③：
+    ///   位字原语清/置体 E9 尾跳站 {0x6f339a54/0x6f339ae6} 进旗门；t7 机读 bit9
+    ///   双态 ecx=0/1）——**级联链面**（轮 104 接线刀，替换 R82 `FUN_6f33d870`
+    ///   `StopScope::AllMusic` 形）：差集清＝存锁存→判定门 `FUN_6f33a250`→停链
+    ///   助手 `FUN_6f33b120`→B 单句柄停播 [`StopScope::Handle`]（`FUN_6f1712d0`
+    ///   形单源复用）；差集置＝存锁存→装载臂 `FUN_6f33c360`（检查体替身恒 1 →
+    ///   「检查体非零 ret」SEQ 机读支＝零后端站；**就地重播未证沿守**，重建边界＝
+    ///   下一次屏乐评估 `FUN_6f33b670` 门重入）。R82 全停面（`FUN_6f33d870` 形）
+    ///   沿守 [`Self::stop_screen_music`]（`leave_screen` 复合链）。
     /// - bit3/bit4/bit5/bit10 差集 → 从动位字更新 [`category::DRIVER_UPDATE`] 触发面
     ///   （产品只记门，不掐已播样本：bit3 清是否停正在播的样本无证据——未决）。
     ///
-    /// 同值重写的差集为空，后台没有新调用。
+    /// 同值重写的差集为空，后台没有新调用。级联态＝进程级单源
+    /// [`music_cascade::CASCADE_STATE`]（承载形乙同族·轮 104 裁决）；未证面接线
+    /// 替身与未决登记见 [`Self::drive_music_cascade`]。
     pub fn apply_audio_toggle(&mut self, toggle: crate::prefs::AudioToggle) -> CategoryApply {
         let applied = self.master_flags.apply(toggle.mask, toggle.enable);
         if let Some(MusicEntry { rebuild }) = applied.music_entry() {
-            self.master_alt_gate = rebuild;
-            if !rebuild {
-                self.stop_screen_music();
-            }
+            self.drive_music_cascade(rebuild);
         }
         applied
+    }
+
+    /// bit9 差集臂级联链接线（轮 104 AUDIO-HOSTWIRE-W）：进程单源上跑旗门
+    /// [`music_cascade::flag_gate`]，后同步 [`Self::master_alt_gate`] 读出镜像。
+    ///
+    /// 未证面替身（不补猜·事件就地丢弃）：检查体 `FUN_6f144c10` 本体语义未证
+    /// （轮 100 沿留②承原样）→ 恒 1（停播级联可达＝R82 停播效果沿守）；杀柄/
+    /// 定时/清核替身 no-op/0。旗门第二实参 edx 实参态未证（轮 100 沿留③承原样）
+    /// → 接线取 0＝等值零联动面（与「同值重写零差集零联动」契约同族）。
+    fn drive_music_cascade(&mut self, rebuild: bool) {
+        let mut events = Vec::new();
+        let backend = &mut self.backend;
+        music_cascade::cascade_with(|st| {
+            let mut checker = |_: u32| -> u32 { 1 };
+            let mut kill = |_: u32| {};
+            let mut timer_arm = |_: u32, _: u32| -> u32 { 0 };
+            let mut clear_core = |_: u32| -> u32 { 0 };
+            let mut hooks = music_cascade::CascadeHooks {
+                checker: &mut checker,
+                kill: &mut kill,
+                timer_arm: &mut timer_arm,
+                clear_core: &mut clear_core,
+                events: &mut events,
+                backend,
+            };
+            music_cascade::flag_gate(st, u32::from(rebuild), 0, &mut hooks)
+        });
+        self.master_alt_gate = music_cascade::cascade_state().alt_gate != 0;
     }
 
     /// 入屏编排（E-0129 事实④⑤⑥ 转录）：
@@ -314,7 +350,14 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
                     position3d: None,
                 };
                 outcome = match self.backend.play(&req) {
-                    Some(_) => ScreenMusicOutcome::Played,
+                    // 屏乐柄入级联进程单源主句柄（引擎 [0x6fbe5b5c]＝停播级联/判定
+                    // 门/装载臂读面的当前乐柄——E-0291 注记十六③/十八④读站机读；
+                    // 写站未证〔登记未决·取证域窗〕，产品承载点＝播放成功即位，
+                    // 轮 104 接线刀承载形）。
+                    Some(h) => {
+                        music_cascade::cascade_with(|st| st.main_handle = h);
+                        ScreenMusicOutcome::Played
+                    }
                     None => {
                         self.music_load_failed = true;
                         ScreenMusicOutcome::Rejected
@@ -344,12 +387,19 @@ impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
     }
 
     /// 屏乐停（FUN_6f33d870=[`crate::audio::chain::SCREEN_MUSIC_STOP`] 单体调用形状——
-    /// E-0273 事实③：FUN_6f2e6520 音频槽 -1 支与屏乐查找 miss 支均直调本体）。
+    /// E-0273 事实③：FUN_6f2e6520 音频槽 -1 支与屏乐查找 miss 支均直调本体）：
+    /// 后端 [`StopScope::AllMusic`] ＋ **三全局句柄逐清**（e0129 事实④停止链机读：
+    /// `DAT_6fbe61cc`/`DAT_6fbe61d0`/`DAT_6fbe5b5c`——级联进程单源承载，轮 104）。
     ///
     /// 模型边界：原版体首 [`crate::audio::global::MUSIC_ACTIVE`] 门=运行期读数域未建模，
-    /// 停调用形状如实承载；与 [`AudioDirector::leave_screen`]（复合离屏链）
+    /// 停调用形状如实承载；与 [`AudioDirector::apply_audio_toggle`]（bit9 级联链面）
     /// 非同体——SetScreen 体内无前置 leave（E-0273 raw 复读定谳）。
     pub fn stop_screen_music(&mut self) {
+        music_cascade::cascade_with(|st| {
+            st.armed_handle = 0; // mov [0x6fbe61cc],0
+            st.pending_handle = 0; // mov [0x6fbe61d0],0
+            st.main_handle = 0; // mov [0x6fbe5b5c],0
+        });
         self.backend.stop(&StopScope::AllMusic);
     }
 

@@ -19,10 +19,12 @@
 //! 假；V3 差集路级联全链（杀柄序＋双清＋B 停播＋主句柄保持）；V4 旗≠0→装载臂；
 //! V5 判定门三臂；V6 停链助手主句柄 0/检查体 0 臂；V7 收尾布防（杀柄反序＋布防
 //! 四存储）；V8 B 体停播面；V9 装载臂七臂矩阵；V10 停后重装臂；V11 间隔字勘误
-//! 候选机械解码；V12 位字差集联动端到端（进程位字串行闸）＋现行 director 面零
-//! 漂移回归。`--nocapture` 输出 `MUSIC-CASCADE` 行。
+//! 候选机械解码；V12 位字差集联动端到端（进程位字串行闸）＋director 级联链面
+//! 回归（轮 104 接线刀翻面·原 regress_director_toggle_unchanged R82 钉形已被替换）。
+//! `--nocapture` 输出 `MUSIC-CASCADE` 行。
 
 use war3::audio::category::{self, MusicEntry, WordView, WORD_INITIAL};
+use war3::audio::music_cascade;
 use war3::audio::music_cascade::{
     finalize_and_arm, flag_gate, load_arm, resume_reload, stop_chain_assistant, stop_predicate,
     stop_single_handle, CascadeEvent, CascadeHooks, GateOutcome, LoadArmOutcome, MusicCascadeState,
@@ -821,12 +823,14 @@ fn v12_word_view_diff_drives_gate() {
     );
 }
 
-/// 同域回归：AudioDirector 现行 bit9 差集臂（R82 形）保持零行为漂移——本刀不改
-/// director；该断言钉住现行形（宿主接线沿留：0x6f33d870 形→级联链面替换归接线刀）。
+/// 同域回归：AudioDirector bit9 差集臂级联链面（audio 台账轮 104 AUDIO-HOSTWIRE-W
+/// 接线刀翻面——R82 `StopScope::AllMusic`（`FUN_6f33d870` 形）臂已被旗门
+/// `FUN_6f339290` 级联链面替换；喂柄级联＋置臂零站＋主句柄不清零机读）。
 #[test]
-fn regress_director_toggle_unchanged() {
+fn regress_director_toggle_cascade_face() {
     let _w = audio_word_guard();
     category::reset_to_initial();
+    music_cascade::reset_cascade_state();
     let mut director = AudioDirector {
         backend: RecordingBackend::new(),
         resolver: |_name: &str| -> Option<String> { None },
@@ -842,16 +846,52 @@ fn regress_director_toggle_unchanged() {
         music_load_failed: false,
         session_present: false,
     };
+    // 差集清臂（喂柄 main=0x1234/armed/pending 双槽——轮 100 V3 形）：级联停播面
+    // ＝Stop(Handle(0x1234))（替换 R82 AllMusic）；主句柄不清零（B 体 SEQ 零
+    // [0x6fbe5b5c] 写站·机读）；armed/pending 双清；锁存镜像清。
+    music_cascade::set_cascade_state(MusicCascadeState {
+        alt_gate: 1,
+        main_handle: 0x1234,
+        armed_handle: 0x111,
+        pending_handle: 0x222,
+        ..MusicCascadeState::default()
+    });
     let applied = director.apply_audio_toggle(war3::prefs::AudioToggle {
         pref_id: 0x1a,
         mask: category::MUSIC,
         enable: false,
     });
     assert_eq!(applied.cleared, category::MUSIC);
-    assert!(!director.master_alt_gate, "R82 形：差集清→锁存清");
+    assert!(!director.master_alt_gate, "级联链面：差集清→锁存镜像清");
     assert_eq!(
         director.backend.calls,
-        vec![BackendCall::Stop(StopScope::AllMusic)],
-        "R82 形保持（0x6f33d870 形）——级联链面替换归宿主接线沿留刀"
+        vec![BackendCall::Stop(StopScope::Handle(0x1234))],
+        "级联链面（FUN_6f339290 形）——R82 AllMusic 臂已替换"
     );
+    let st = music_cascade::cascade_state();
+    assert_eq!(st.alt_gate, 0, "旗存 [0x6fb6949c]=0");
+    assert_eq!(st.main_handle, 0x1234, "B 主句柄不清零（机读）");
+    assert_eq!(st.armed_handle, 0, "布防槽双清");
+    assert_eq!(st.pending_handle, 0, "挂起槽双清");
+    // 差集置臂（装载臂·注记十八④ 旗门旗≠0 支）：检查体接线替身恒 1 →「检查体
+    // 非零 ret」SEQ 机读支＝零后端站；锁存镜像置（调用面自 mark 起切片＝
+    // RecordingBackend.calls 累积面）。
+    let mark = director.backend.calls.len();
+    let applied = director.apply_audio_toggle(war3::prefs::AudioToggle {
+        pref_id: 0x1a,
+        mask: category::MUSIC,
+        enable: true,
+    });
+    assert_eq!(applied.raised, category::MUSIC);
+    assert!(director.master_alt_gate, "级联链面：差集置→锁存镜像置");
+    assert!(
+        director.backend.calls[mark..].is_empty(),
+        "置臂＝装载臂检查体非零 ret（SEQ 机读支·零后端站）"
+    );
+    assert_eq!(
+        music_cascade::cascade_state().alt_gate,
+        1,
+        "旗存 [0x6fb6949c]=1"
+    );
+    music_cascade::reset_cascade_state();
 }
