@@ -17,6 +17,7 @@
 mod backend;
 pub mod category;
 mod director;
+pub mod music_cascade;
 mod pool;
 mod pooled_playback;
 pub mod sm_console;
