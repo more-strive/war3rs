@@ -1,0 +1,9 @@
+# AUDIO-BITNAME-EV 摘要（audio 台账轮 136·e0291 取证注记一百零三·2026-12-21）
+面A＝RSDS CodeView 载荷在档（偏移 live==PIN）＋PDB 文件名串 Bin/Game.pdb＋构建机路径串 work-git/warcraft3-repository＝符号承载唯一下游在档而 PDB 数据缺席
+面B＝RTTI 结构名串全域零（负证）
+面C＝walk 体 0x6f04ac90 全 SEQ live==PIN（59 行）＝空检 cmp [esi+0x18],edi＋jbe＋[esi+0x10] 写零＋lea [esi+4] 节点基座 join
+面D＝空检站 census live==PIN（cmp [reg+0x18],0×221）
+面E＝位形三态承 135（骨架引用）
+TOTAL 14 PASS 14 FAIL 0
+PIN=builder .local/audio-bcdd2-ev-r131/（recon18→facts20→gen_probe12 自 Game.dll 机械读数注入零手抄·Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）
+探针 sha256 abb9e6874160ee0e40e78d74b1987ee14ab2c1385b85928b19e244cb6231d01f（本文件）

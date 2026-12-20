@@ -1,0 +1,8 @@
+# AUDIO-BITNAME-EV 任务记录（audio 台账轮 136·续棒取证窗·GLM-5.3-Flash）
+
+- **目标**：轮 135 节沿留移交①「attrs 位名官方语义机读定谳」②「双计数器业务名」兑现。零桥 capstone（capstone 5.0.7）＋PE 直读·零新 REA job·零 crates。
+- **证据 ID 与资源依赖**：e0291 注记一百零二（位形全域图）＋注记一百（raw 分区）＋e0313 口径＝骨架引用零重证；PIN=builder .local/audio-bcdd2-ev-r131/（recon18→facts20→gen_probe12 自 Game.dll 机械读数注入零手抄）。
+- **未决项**：①attrs 位名官方语义＝域窗沿留（RSDS/PDB 承载在档而数据缺席＝负证形式化·不可机读）②双计数器业务名＝域窗沿留（机读形已定谳承 133/134）③轮 135 余项承原样 ④轮 131/132/133/134 沿留③④承原样。
+- **实现范围**：**①位名承载搜索**＝RSDS CodeView 载荷在档（偏移 live==PIN）＋PDB 文件名串 {Bin/Game.pdb} 在档＋构建机路径串 {work-git/warcraft3-repository} 在档＝符号承载唯一下游在档而 PDB 数据缺席＝不可机读负证形式化补全＋RTTI 结构名串全域零（五针零命中）＝**②owner 锚定 reader 体 0x6f04ac90 全 SEQ（59 行）**＝空检 cmp [esi+0x18],edi＋jbe（占用计数循环界行为学正证）＋mov [esi+0x10],0（数据域写零承 8B 节点形）＋lea ecx,[esi+4]（节点基座 join 轮 131）＝空检站 census 221 live==PIN＝reader 32cb6/41b46（13 行早退形）pin 全量。
+- **验证结果**：探针 evidence/parsers/probe_audio_bitname_ev.py **14/14 SELF-CHECK ALL PASS**＝--write 双跑＋--check 复跑同哈希 sha256 602a75a9c74df94fe8c78e317640fb62bc0f7618011c7b2bfd73cf9ba4ab8012（摘要 evidence/summaries/audio-bitname-ev.txt 900B 纯 LF·探针 sha256 abb9e6874160ee0e40e78d74b1987ee14ab2c1385b85928b19e244cb6231d01f 10844B）。生成期检查侧红多笔（bytes+str 拼接/换行双反斜杠/占位符）全检查侧修正＝机器读数零改动。Game.dll sha256 e04d1716…0c3a 动前实跑一致。docs/EVIDENCE.md 触及加跑 evidence_index_format 隔离树实测 6 passed 0 failed。全量未跑〔多窗口令〕。
+- **对账**：续棒令受理＝开工 fetch HEAD==origin/main==6e1726cea（本窗轮 135 落库）＝**班中基点前移一笔** {ebe183a4（BATTLE-VTDOM3 battle R642＝E-0335 行＝E-0291 零触碰）}＝与本面零行为交集；台账末节现读轮 135＝取轮 136 零占用；注记一百零三零占用现读核；件名谱 bitname 零占用；盘面他窗在途件（sdbhost20 系 M/q2sub 残留）零触碰；crates 零触碰；sentinel clean。E-0291 行＝BITFORM 版行基＝ATTRBIT 迁档（承载注记一百节头在档机械核）＋BITNAME 尾加＝格 156→156·段 [37/46/15/15/13/12/12]。
