@@ -1,0 +1,37 @@
+[S0] 基线＋R302 PIN join
+  Game.dll sha256 join＝群 10532 节重建＝R302 try-block 对 record/宿主/unmapped 常量 live==PIN
+[S2] 面②＝tbm 区间 72B 全量机读＝5-dword entry 划分强候选＋指针体 12B 形（域词负证承）
+  节 0x6fad08b0 tbm [0x6fad08f4,0x6fad093c) 72B＝18 dwords＝**5-dword entry 划分强候选** {A={0x00000002,0x00000002,0x00000003,0x00000001,0x6fad091c}·B={0x00000000,0x00000000,0x00000003,0x00000001,0x6fad092c}}
+    两枚 .rdata 指针恒居 entry 末位（idx 4/9）＝指针体 24B machine-read＝{0x6fad091c→[40000000000000000000000070b3016f], 0x6fad092c→[40000000000000000000000036b3016f]}
+    指针体头三 dword 恒 {0x40,0,0}＋第 4 dword＝.text 值＝{0x40,0,0,catch 候选} 12B 形×2 候选
+  节 0x6fad0c54 tbm [0x6fad0c98,0x6fad0ce0) 72B＝18 dwords＝**5-dword entry 划分强候选** {A={0x00000002,0x00000002,0x00000003,0x00000001,0x6fad0cc0}·B={0x00000000,0x00000000,0x00000003,0x00000001,0x6fad0cd0}}
+    两枚 .rdata 指针恒居 entry 末位（idx 4/9）＝指针体 24B machine-read＝{0x6fad0cc0→[40000000000000000000000029e4016f], 0x6fad0cd0→[400000000000000000000000efe3016f]}
+    指针体头三 dword 恒 {0x40,0,0}＋第 4 dword＝.text 值＝{0x40,0,0,catch 候选} 12B 形×2 候选
+  **域词负证＝TryBlockMapEntry/HandlerType/CatchBlockType 结构命名零在档（builder os.walk 全库检索留痕）＝划分形与语义 UNPROVEN 不猜·raw 如实登记〔R302 同谱负证承〕**
+[S3] 面③＝两宿主 27B/7 SEQ 逐句＋census 三通道＝R300 handler 同构族 join
+      0  8b542408     mov   edx, dword ptr [esp + 8]
+      4  8d420c       lea   eax, [edx + 0xc]
+      7  8b4ae4       mov   ecx, dword ptr [edx - 0x1c]
+     10  33c8         xor   ecx, eax
+     12  e8d423ecff   call  0x6f771125
+     17  b8b008ad6f   mov   eax, 0x6fad08b0
+     22  e9d924ecff   jmp   0x6f771234
+  handler 0x6f8aed40 27B/7 cc_wall census {E8=1→0x6f771125@12/E9=1→0x6f771234@22/jcc=0}＝R300 handler 27B/7 同构族 join 零漂移
+      0  8b542408     mov   edx, dword ptr [esp + 8]
+      4  8d420c       lea   eax, [edx + 0xc]
+      7  8b4ae4       mov   ecx, dword ptr [edx - 0x1c]
+     10  33c8         xor   ecx, eax
+     12  e80420ecff   call  0x6f771125
+     17  b8540cad6f   mov   eax, 0x6fad0c54
+     22  e90921ecff   jmp   0x6f771234
+  handler 0x6f8af110 27B/7 cc_wall census {E8=1→0x6f771125@12/E9=1→0x6f771234@22/jcc=0}＝R300 handler 27B/7 同构族 join 零漂移
+[S4] 面③二级宿主链＝handler 锚 dw 站→真帧宿主 extent 首钉＋catch 候选∈owner extent＝帧链闭合
+  节 0x6fad08b0 handler 0x6f8aed40 锚 dw 站恰 1＝.text 0x6f01b2a6（push imm32 操作数锚＝insn+1）＝真帧宿主 **0x6f01b2a0 331B/118 ret8_cc sha 52c8d2044e56488b…＝extent 首钉（八址全库零在档＝本刀首钉·os.walk 检索留痕）**
+    catch 候选 {0x6f01b336,0x6f01b370}＝tbm 指针体第 4 dword 值＝**恰落 owner extent [0x6f01b2a0,0x6f01b3eb) 内＝EH 帧链整机闭合机读**（FuncInfo→handler→owner→catch 候选·own-body 逐句＝域窗沿留 big→extent 级登记）
+  节 0x6fad0c54 handler 0x6f8af110 锚 dw 站恰 1＝.text 0x6f01e356（push imm32 操作数锚＝insn+1）＝真帧宿主 **0x6f01e350 342B/122 ret8_cc sha bff1f0e20ded8548…＝extent 首钉（八址全库零在档＝本刀首钉·os.walk 检索留痕）**
+    catch 候选 {0x6f01e3ef,0x6f01e429}＝tbm 指针体第 4 dword 值＝**恰落 owner extent [0x6f01e350,0x6f01e4a6) 内＝EH 帧链整机闭合机读**（FuncInfo→handler→owner→catch 候选·own-body 逐句＝域窗沿留 big→extent 级登记）
+[S5] 增量批次＝pFunc==0 空槽 toState 分布（190 槽）
+  pFunc==0 空槽 toState 分布＝{-1×123/0×44/1×7/2×2/-2×2/-44×2/6×1/7×1/17×1/64×4/VA-scale×3}（全表落 PIN）
+  VA-scale 3 枚＝try-block 对 next-magic 过读产物既档承＝R302 勘正候选同谱＝群逐项语义深读未展开＝域窗沿留承原（不硬凑·进度如实）
+
+SELF-CHECK: 53 checks, 0 failed

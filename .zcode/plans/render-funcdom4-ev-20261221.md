@@ -1,0 +1,15 @@
+# RENDER-FUNCDOM4-EV 任务记录（render 台账 R303·取证窗续棒·2026-12-21）
+
+- **目标**：R302 节沿留②③打包闭面＝②tbm 区间 entry 划分域词面＋③try-block 对宿主 27B/7 handler 形业务面（真帧宿主 extent 首钉＋EH 帧链整机闭合）＋余力①增量批次（逐项语义深读未展开＝沿留承原·不硬凑）。
+- **证据 ID**：e0291 取证注记一百零七（本刀落档）；join 基＝R302 探针 PIN（probe_render_funcdom3_ev.py·F_TRYBLOCK/F_UNMAPPED·ast 提取）＝骨架引用即闭零重证·零手抄。
+- **资源/REA 依赖**：零新 REA job（零桥 capstone＋PE 直读）；Game.dll sha256 e04d1716…0c3a 动前实跑一致（探针 S0）；零 War3.exe/attach/运行期探针/视觉/unicorn；零 crates。
+- **取号**：续棒令受理＝开工 fetch HEAD==origin/main==128f697ae（本窗前刀 R302 落库笔）＝班中基点前移一笔 {bb83f8fc1 BATTLE-VTDOM6 battle R645＝E-0335 行异行零交集}＝注记号顺延取一百零七＋render 台账末节现读 R302＝取 R303＝五处零占用现读核。
+- **查库先行**：tbm 划分面/两宿主 SEQ/census 面/handler 锚二级宿主链面/八址 {0x6f01b2a0/0x6f01e350/0x6f01b336/0x6f01b370/0x6f01e3ef/0x6f01e429} 全库零在档＝空洞成立；TryBlockMapEntry/HandlerType/CatchBlockType 结构命名零在档＝域词负证承 R302 同谱。
+- **实现范围**（落档不落码）：
+  1. 主面②＝tbm 区间 72B 全量机读＝18 dwords 两节点逐 dword 同构＝**5-dword entry 划分强候选**（.rdata 指针恒居 idx 4/9·{2,2,3,1,ptr}/{0,0,3,1,ptr}）＋ptr 体 24B＝{0x40,0,0,catch 候选} 12B 形×2＝**TryBlockMapEntry/HandlerType/CatchBlockType 命名零在档＝域词负证承（划分形与语义 UNPROVEN 不猜）**。
+  2. 主面③＝两宿主 {0x6f8aed40/0x6f8af110} 27B/7 **SEQ 逐句 7 条**＋census {E8=1→0x6f771125@12/E9=1→0x6f771234@22/jcc=0}＝R300 handler 27B/7 同构族 join 零漂移＝handler 锚 dw 站恰 1 {0x6f01b2a6/0x6f01e356}＝**真帧宿主 extent 首钉 {0x6f01b2a0 331B/118 ret8_cc/0x6f01e350 342B/122 ret8_cc}**（八址零在档＝本刀首钉·own-body 域窗沿留）＝**catch 候选 {0x6f01b336/0x6f01b370/0x6f01e3ef/0x6f01e429}∈owner extent 内断言＝EH 帧链整机闭合机读**。
+  3. 主面⑤＝增量批次＝pFunc==0 空槽 toState 分布 {-1×123/0×44/1×7/2×2/-2×2/-44×2/6×1/7×1/17×1/64×4/VA-scale×3}（VA-scale 3 枚＝R302 过读勘正候选同谱承）＝逐项语义深读未展开＝域窗沿留承原。
+- **未决项**（沿留 R304 起）：①群 10532 节逐项语义深读承原样②tbm entry 划分与字段语义域词③真帧宿主 own-body 逐句（extent 首钉本刀完成）④catch 候选域词⑤R300–R302 沿留余项＋R298/R299 沿留承原样。
+- **验证结果**（定向·全量未跑〔多窗口令〕）：探针 evidence/parsers/probe_render_funcdom4_ev.py **53/53 SELF-CHECK ALL PASS**＝--write 双跑＋--check 复跑同哈希 sha256 ecab2c3ff908651b519fc444106863511bd8f78313889a44335c7e8d0204341b（摘要 evidence/summaries/render-funcdom4-ev.txt 4038B 纯 LF sha256 d9823cb8ded174e1361a1932f5e24bc794382df804a7fd11d11b373c8ee3ce39·探针 21946B·PIN 全量自机械读数注入零手抄〔builder .local/render-funcdom-ev-r299/ recon4.py→facts4.json→gen_probe4.py〕·生成期检查侧红三笔〔host membership 恒假残留行删除/catch membership str-int/sec_of 未定义改 pf==0 直判〕全检查侧修正零机器读数改动）。docs/EVIDENCE.md 触及加跑 evidence_index_format 隔离树实测见下节。
+- **账目**：docs/evidence/e0291.md（取证注记一百零七·BLOBFILE 自 HEAD blob（bb83f8fc1）纯 LF 尾追加·显式 --base·九十四至一百零六节在基零触碰）＋.zcode/plans/worldrender-parity-ledger.md（第303轮节·同款·R297–R302 节在基零触碰）＋docs/tracks/tr-render.md（前沿 R303 置顶·动态锚第一条前沿行〔R302 行〕1:1 前插·行数 188→189·未触区逐行字节恒等断言内置）＋docs/EVIDENCE.md（E-0291 行增补列＝迁档瘦身两笔〔删「ATTRBIT（134）；」「BITFORM（135）；」两段·承载＝注记一百/一百零二节头在档 grep 可达＋本提交消息留痕·迁档先例同谱·格顶压力如实＝NEGCLOSE 后格 159＋本窗 token 174＞160 治理〕＋尾加段「；FUNCDOM4（R303）」＝格 159→148≤160〔脚本实测回填〕·段全≤50·该行 CRLF 终止保留·CR 总数守恒 397·恰一行差恰一格差断言）＋evidence/parsers/probe_render_funcdom4_ev.py＋evidence/summaries/render-funcdom4-ev.txt 两新件（PATH=blobfile 等号形）＋本任务记录（工作树形）＝crates 零触碰＝工作件留 .local/render-funcdom-ev-r299/（recon4·facts4·gen_probe4·blob×4·iso 树/target/日志）不入仓。
+- **收班**：本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：按提交哈希（本提交）或台账 R303 节「沿留②③打包就此闭面」句核落库。
