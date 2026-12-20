@@ -1,0 +1,38 @@
+READYCALLEE G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝R597 节沿留移交③（2847f0 就绪族 callees {0x6f281680/0x6f2816b0} 体级·battle 台账 R600）
+gs281680＝[0x6f281680,0x6f2816ad) 45B/13 ins sha 4550aabe019a509027bb1187a4b776c390cf713d4f7aafb307d654aab7f6d8bc boundary=ret+cc(3)
+core2816b0＝[0x6f2816b0,0x6f2816cc) 28B/8 ins sha 11d8d6a015abaf2fc84d43cf7bfa3a67e80e3d38503e254dfb7d6ffcadd68af2 boundary=ret+cc(4)
+host2847f0＝[0x6f2847f0,0x6f284891) 161B/43 ins sha 4539f8921b5c80a59adab79bddca12c0cc5bd6e110f398163f84d2bcdb6a7803 boundary=ret+cc(12)
+
+== G1 FUN_6f281680＝GS 单例（DAT_6fbe4fe0·CNetGlueGameSetup·E-0109:36/E-0102:40/E-0145:16 既档域词）销毁体 own-body ==
+①机读序＝槽取 [0x6fbe4fe0]→判空（空＝直接 ret·零动作）→call 0x6f2877f0（新 callee·本窗沿留①）→再取槽→dec [ecx+4] 引用计数递减→jne 门（计数未归零＝不析构直落清零）→计数归零才 mov eax,[ecx]; call [eax] vt slot0(0) 虚调→槽无条件清零→ret＝**GS 单例销毁体（引用计数门＋前置通道通知 0x6f2877f0）**＝与 2816b0 同构孪生而多计数门＋前置体
+
+== G2 FUN_6f2816b0＝CSaveGame 核懒单例（DAT_6fbe5358·NetGlue.cpp:0xcf·e0109/e0287 O1 既档域词）销毁体 own-body ==
+②e0109 伪码 if (DAT_6fbe5358) { (**(*p+0x10))(1); p=0; } 三站逐句机读 join＋e0287 O1 清零站 0x6f2816c1 join＝**核销毁体（无计数门·vt slot4(1) 直调·槽清零）**＝GS 孪生的少计数少前置形
+
+== G3 宿主 FUN_6f2847f0 就绪门开篇体（161B/43 sha 4539f892…＝R597 既钉 extent join）＝开篇两连＋注销面板四连＋GAME_STATE 臂＋尾段 ==
+③2847f0 全 SEQ 逐句序＝序言 this→esi→开篇两连单例销毁（GS→核·重置族）→push [esi+0x10] 四连注销面板 {0x4009007a→285370 twinA/0x40090081→2847f0 self（edx 装载站 0x6f284812）/0x40090079→2851a0/0x4009007e→284f90}→[esi+0x10]==0 臂 GAME_STATE 门（空→0x6f2e2790 直落；非空 [ecx+0x4c] 门 0x6f1c2a10/0x6f1c2330→返非零→0x6f1c1cb0(ecx=1,edx=1,0,0)）→尾 0x6f155850(ecx=1)→返 1＝e0147:71 叙事逐句 join＋R597 needles 全量复现
+
+== G4 E8 census 0x6f281680 恰 7 站全宿主裁定 ==
+④0x6f281680 E8 恰 7 站宿主全裁定＝{0x6f28141f∈0x6f281330；0x6f283310→thunk 块三 insns+cc；0x6f2847f3∈0x6f2847f0；0x6f2848ee∈0x6f2848d0；0x6f284ff1∈0x6f284f90；0x6f2c32a0∈0x6f2c3160；0x6f2c8ceb∈0x6f2c8cd0}＝既档 join 面（e0287:805 FUN_6f281330 开局面主链八连尾段 needles join＋menu-ev20 C6 Play 面成功支序十站逐位 join＋e0286 Skirmish Cancel 全序 join＋e0229 K-1/R597 284f90 失败尾 join＋e0271 面³ 2848d0 叙事外新见 join）
+
+== G5 E8 census 0x6f2816b0 恰 8 站全宿主裁定 ==
+⑤0x6f2816b0 E8 恰 8 站宿主全裁定＝{0x6f2847f8∈0x6f2847f0；0x6f284a3a∈0x6f2848d0；0x6f284a79∈0x6f2848d0；0x6f284ab4∈0x6f2848d0；0x6f2871de∈0x6f287160；0x6f2d4844∈0x6f2d4740；0x6f2d6511∈0x6f2d6403；0x6f2d69b0∈0x6f2d68b0}＝e0212:41 2848d0 失败面×2＋成功尾×1 三站 join＋e0287 O1 工厂败支站 join＋e0125 Join 组合链宿主族三 extent 新钉（{283400→287160→2821f0→2816b0} 开档失败清理四连三宿主共用·e0287 O1 getter caller 站 0x6f2d482f/0x6f2d48b4/0x6f2d64fe/0x6f2d657d/0x6f2d699d 全落三宿主域内互证）
+
+== G6 纯直调收口＝2847f0 零 E8＋imm32 operand 恰 2 站全裁定＋281680/2816b0 imm32 双零 ==
+⑥2847f0＝零 E8＋imm32 恰 2 站（双站皆键 81 面板 edx 装载·host 自引＋2856d0 注册）＝键 0x40090081 注册驱动收口；281680/2816b0＝E8 直调 7+8 站＋imm32 双零＝无间接通道
+
+== G7 thunk 块 0x6f283310＝三单例销毁编排（ret+cc 分隔独立 10B 板·非 walk 函数体）＋TGS 孪生 FUN_6f2816d0 ==
+⑦thunk 块 0x6f283310＝ret 4 尾（0x6f28330c）+cc 后独立 10B 板 {call GS 销毁/call TGS 销毁/jmp 核销毁}+cc＝三单例销毁编排（GS→TGS→核）·块级钉（walk 函数体不可达·e0287:805「FUN_6f2833f0＝尾跳 thunk」同谱形态）＝281680 census 第 2 站宿主定谳
+
+== G8 新 callee 0x6f2877f0 extent＋头形态（own-body 沿留①·站级钉）＋Skirmish Cancel 全序 join ==
+⑧勘误候选（原文不回改·归属窗复核）＝e0286:106「FUN_6f2c8cd0，249B」extent 记法 vs 本窗机读 walk 55B/17 ret+cc(9)＝站级叙事全序在前 55B 内全 join（门→+0x16c 清→281680→30d840→2e45e0(4)→返 1）·ret+cc(9) 后 9B cc＋次函数 0x6f2c8d10 起真边界＝extent 差异候选（249B 或 Ghidra 大 extent 记法）·站级 join 全成立
+
+== 语义归判（业务名不发明·承既档域词） ==
+⑨R597 节沿留移交③就此闭合＝2847f0 就绪族 callees {0x6f281680/0x6f2816b0} 体级落档：FUN_6f281680＝**GS 单例（DAT_6fbe4fe0·CNetGlueGameSetup·对象 0xb4）销毁体**（45B/13·判空早退→前置通道通知 0x6f2877f0（键 0x4009007c·载荷 [GS+0x2c]）→引用计数 [ecx+4] 递减·归零才 vt slot0(0) 析构→槽清零）；FUN_6f2816b0＝**CSaveGame 核懒单例（DAT_6fbe5358·0x44c）销毁体**（28B/8·判空早退→vt slot4(1) 直调→槽清零＝e0109 伪码逐句 join）；两体＝单例销毁孪生族（GS 带计数门＋前置体/核无门直调）。**宿主 2847f0（就绪门开篇体·退出通道·键 0x40090081 注册驱动）开篇两连＝两单例销毁重置面**（站 0x6f2847f3/0x6f2847f8 本窗新钉·序言后前两站）→注销面板四连（R597 既钉 join）→GAME_STATE 臂→尾 155850(ecx=1)→返 1＝e0147:71 叙事机读全落位
+⑩进入通道复核＝2847f0 零 E8＋imm32 恰 2 站（自引 0x6f284812＋注册 0x6f2857d7）＝纯键 0x40090081 注册驱动（R597① 284f90 机理同谱）；281680＝E8 恰 7 站宿主全裁定（281330 开局链/283310 thunk/2847f0/2848d0/284f90/2c3160 Play/2c8cd0 Cancel）；2816b0＝E8 恰 8 站（2847f0/2848d0×3/287160 工厂/2d4740/2d6403/2d68b0 Join 宿主族）＝两销毁体直调面全谱闭合；thunk 0x6f283310 三单例编排（GS→TGS→核）＋TGS 孪生 0x6f2816d0（45B/13·census 恰 2）顺带钉
+
+== 沿留移交（R601 起·按需域窗） ==
+①0x6f2877f0 own-body（GS 销毁前置通道通知·键 0x4009007c·143B/44·取证域窗按需）②0x6f287880 own-body（TGS 孪生前置 callee·域窗按需）③0x6f285613∈2816d0 第二 caller 宿主（前扫无序言宿主＝未定义区候选·e0147 未决⑤同谱）④thunk 0x6f283310 上游 caller（ret 8 调用面·0x6f2832xx 域·按需）⑤R593/R597/R598/R599 各沿留承原样（R599①②③④等·本窗未触）
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_readycallee_ev.py（builder gen_probe.py→probe_template PIN 机械注入·工作件 .local/battle-readycallee-ev-r600/ 不入仓）＝23/23 SELF-CHECK
