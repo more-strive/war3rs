@@ -64,6 +64,11 @@ pub mod cursor_source;
 /// ——0x1a0065 信号→CGameUI slot3 门→[0x1b4] 转发→模式臂→存档栈顶 slot3
 /// 直调闭环；切换体主干序＋存档栈两原语＋注入体三臂逐句）。
 pub mod handler_stack;
+/// 热键清位体＋能力数据应用编排段级站序模型层（E-0335 增补
+/// HOTKEYTRIG-EV3 R606 消费，2026-12-20 HOTKEYCLR-W——FUN_6f3a7960 清位
+/// 复合体门序纯核＋FUN_6f3ab180 真界段 A–J 站序表＋真界勘正 extent 钉；
+/// 模型层先落·670 条逐句不落·运行期接线沿留）。
+pub mod hotkey_clear;
 /// +0x5ac 设键装载链模型层（E-0335 增补 HOTKEYTRIG-EV2 R605 消费，
 /// 2026-12-20 HOTKEYLD-W——构造期注册装载链五体（wrapper→分派双臂→12 卡
 /// 槽键值对查读→setter 两路写→tooltip 刷新闭环）＋record getter＋+0x5ac
@@ -148,6 +153,21 @@ pub use handler_stack::{
     slot3_gate, switch_handler, ChainOutcome, CursorInfoFrame, DispatchOutcome, GameUiState,
     HandlerArchiveStack, HandlerOps, InjectOutcome, InjectReleaseRecord, KeyForwardOutcome,
     SignalArmRecord, SignalPressEvent, Slot14ArmInputs, Slot14Outcome, SwitchRecord,
+};
+pub use hotkey_clear::{
+    clear_body, ClearStep, SegmentKind, BUSY_FIELD, CALLER_CENSUS, CLEAR_BODY_EXT,
+    CLEAR_BODY_FACTS, CLEAR_BODY_SHA, CLEAR_CALLER_HOST, CLEAR_CALLER_SITE, CLEAR_STATIONS,
+    CLEAR_VALUE, FLAG_FIELD_144, FLAG_FIELD_90, FN_DUAL_C1, FN_DUAL_C2, FN_GS_CHECK,
+    FN_HANDLE_PARSE, LGA_TAG, NOISE_BODY_347665_EXT, NOISE_BODY_347665_FACTS,
+    NOISE_BODY_347665_SHA, ORCH_BODY_EXT, ORCH_BODY_FACTS, ORCH_BODY_SHA, ORCH_STATIONS,
+    REC_FIELD_190, REC_HOTKEY_OFF, RING_BASE_FIELD, RING_COUNT_FIELD, SEGMENT_CALLEES,
+    SEWN_R605_BYTES, SEWN_R605_EXT, SEWN_R605_SHA, SITE_BUSY_GATE, SITE_CLEAR_WRITE, SITE_DUAL_C1,
+    SITE_DUAL_C2, SITE_FLAG_144, SITE_FLAG_90, SITE_GATE_FAIL_EXIT, SITE_HANDLE_CALL, SITE_LGA_CMP,
+    SITE_ORCH_APPLY_CALL, SITE_ORCH_BTN_CALLS, SITE_ORCH_CLEAR_CALL, SITE_ORCH_COOLDOWN_CALL,
+    SITE_ORCH_GAMEUI_CALL, SITE_ORCH_GS_CALL, SITE_ORCH_KEYSTR_CALL, SITE_ORCH_PREFS_INIT,
+    SITE_ORCH_PREFS_READ, SITE_ORCH_REFRESH_CALL, SITE_ORCH_TAIL_RET, SITE_ORCH_UNBIND_CALL,
+    SITE_ORCH_WRITE_5AC, SITE_STATE_GATE, STATE_BIT, STATE_FIELD, TAG_FIELD, VT_NOTIFY_OFF,
+    VT_THUNK_ABB30_EXT,
 };
 pub use hotkey_load::{
     bind_dispatch, lookup_by_keypair, record_hotkey, set_wrap, wrapper_gate, BindOutcome,
