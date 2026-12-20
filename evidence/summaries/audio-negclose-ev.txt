@@ -1,0 +1,7 @@
+# AUDIO-NEGCLOSE-EV 摘要（audio 台账轮 137·e0291 取证注记一百零五·2026-12-21）
+面A＝位名负证形式化收口＝位形三态 live==PIN＋零位断言＋零串断言＋RSDS/PDB 在档（三合一收口 PIN）
+面B＝cmp [reg+0x1c] 全域 census live==PIN（160 站＝push 计数有阈值检查消费形）
+面C＝读者全本体 walk live==PIN（32cb6/41b46 各 14 行含 END）
+TOTAL 7 PASS 7 FAIL 0
+PIN=builder .local/audio-bcdd2-ev-r131/（recon19→facts21→gen_probe13 自 Game.dll 机械读数注入零手抄·Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）
+探针 sha256 11cdaac8e0a9d03ec66ba497b6b15f086752fb6403b68b2e0e3e6e017aaef565（本文件）
