@@ -1,0 +1,42 @@
+SLOT5REG G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝battle 台账 R621＝R620 节沿留移交③真身「Build/Train 族内未闭 callee 体级」兑现＝转写偏差第四例登记（任务书面面文案系 R105 旧节③「slot5 链各模式注册次序与 [0x6fbb9d8c] 常驻目标注册时机」＝已由 R591 INPUT-EV5「引用即闭＋静态链三层闭合」闭、其沿留由 R592–R600 世系逐项兑现＝零重复取证·按 SLOT5DEEP R593 转写偏差第三例配方按真身取面）
+
+== S1 族体 9 件 R607 committed PIN live join ==
+0x6f4e92d0（Sacrifice s344 wrapper）＝[0x6f4e92d0,0x6f4e9354) 132B/44 ins sha d3e8c7f7b0977286… boundary=jmp+cc(12)＝R607 committed PIN live join 零漂移
+0x6f4ff8e0（Sacrifice s340 wrapper）＝[0x6f4ff8e0,0x6f4ff953) 115B/39 ins sha aac5679b53a3608a… boundary=ret+cc(12)＝R607 committed PIN live join 零漂移
+0x6f5266e0（Build s344(Neutral,Orc,Naga)）＝[0x6f5266e0,0x6f526734) 84B/28 ins sha d5a26e9797207cae… boundary=ret+cc(12)＝R607 committed PIN live join 零漂移
+0x6f526740（Build s344(NightElf)）＝[0x6f526740,0x6f526784) 68B/24 ins sha 4fc0443dc1d46230… boundary=seamless＝R607 committed PIN live join 零漂移
+0x6f526790（Build s344(Undead)）＝[0x6f526790,0x6f52684f) 191B/74 ins sha dfdcacee401e2247… boundary=ret+cc(1)＝R607 committed PIN live join 零漂移
+0x6f526920（Build s340(Human)）＝[0x6f526920,0x6f5269c8) 168B/64 ins sha e7290f9aadfc18f6… boundary=ret+cc(8)＝R607 committed PIN live join 零漂移
+0x6f5269d0（Build s340(Neutral,Orc,Naga)）＝[0x6f5269d0,0x6f526a6c) 156B/50 ins sha 6b16a1bfc388afee… boundary=ret+cc(4)＝R607 committed PIN live join 零漂移
+0x6f526a70（Build s340(NightElf)）＝[0x6f526a70,0x6f526bd7) 359B/109 ins sha ae76e73a3c0ffba9… boundary=ret+cc(9)＝R607 committed PIN live join 零漂移
+0x6f526be0（Build s340(Undead)）＝[0x6f526be0,0x6f526cf3) 275B/93 ins sha 7e0b88eb7a50f1a4… boundary=ret+cc(12)＝R607 committed PIN live join 零漂移
+
+== S2 族体 call/jmp 站表 ==
+S2 注记 0x6f4e92d0 外部尾跳 0x6f4e934f→0x6f65c480（尾跳靶＝沿留/既档域）
+
+== S3 24 空洞体 own-body 全 SEQ（体级新钉） ==
+
+== S4 10 已闭 callee extent live join（引用即闭零重证） ==
+
+== S5 类 vtable slot208(+0x340)/slot209(+0x344) 槽值 join（census.rs CensusRow 值零重证） ==
+
+== S6 二级 callee census（24 体直调全集）＋docs extent 分区 ==
+二级直调 callee 49 枚＝本窗落档前 docs extent 在档 18 枚（引用即闭 join）＋无 extent 31 枚（其中 31 枚内 4 枚 0x6f23dac0/0x6f635580/0x6f662960/0x6f66b660 本窗 own-body 闭合·余 27 枚新登记面沿留·域窗按需）
+
+== S7 常量与门形（机读） ==
+
+== 语义归判（域词不发明·承既档 join） ==
+族面闭环＝Build 族 7 体（census families.build7·vtable slot208/209 槽值 9 类零重证 join）＋Sacrifice 两 wrapper（0x6f4ff8e0 单调 wrapper 直调恰 1=0x6f5871d0＝census join；0x6f4e92d0 尾段 0x6f568130＋尾跳 0x6f65c480＝R608 既档）＝族内 callee 全集 45 站靶＝体内 jmp 标签 7＋族内内链 0x6f5269d0（69 长体既档）＋四大体 0x6f568130/0x6f5871d0（R620② 沿留承原样）＋R608 已闭 0x6f65c480＋外部 callee 34 枚
+外部 callee 34 枚闭面谱＝extent 在档 10 枚（引用即闭 live join：0x6f037350 110B/47 双域句柄表解析〔e0278/e0318〕／0x6f038ae0 49B/18 FN_DEFAULT_UNIT_FETCH〔e0278·crates ability_button 单源〕／0x6f039860 15B/5 观察计数〔e0318〕／0x6f039900 37B/14〔e0318〕／0x6f03b720 40B/13 发射对域〔e0278/e0313〕／0x6f044150 27B/11 agile 解析原语〔e0313/e0318〕／0x6f1c3330 14B/6 FN_SLOT_RECORD_ACCESSOR〔e0278〕／0x6f46f440 300B/108 4CC getter〔closure〕／0x6f662bf0 197B/71 发射对域〔closure〕／0x6f67e640 252B/87 发射对域〔closure〕）＋空洞 24 枚（本窗 own-body 体级全 SEQ 新钉 2449B/849 ins）
+模板族三例＝'lga+' 解析装载（0x6f037350 解析→imm32 0x2b61676c 门→[+0x14]/[+0x18] 双域装载）：0x6f4126f0→[esi+0xc4/c8]（与 0x6f3fb400 复位侧 -1 双域对偶＋slot47(1) 虚调）／0x6f4c7090→[esi+0x84/88]（前置 'Agld' 0x41676c64 BE 读形 getter＋0x6f5dbbb0/0x6f4d0770/0x6f635580 编排＋尾 0x6f6338e0(记录,-1,-1)）／0x6f67b290→[esi+0x250/254]（R608 面四站级既档真字节闭合）＝同模板三域差实例
+值取-峰值族＝0x6f662900/0x6f662960 同构孪生对（89B/40 逐位同形唯返值 [ecx+0x60]/[ecx+0x5c] 差·12B stride hash 桶寻址 [0x6fbec48c]+([0x6fbec494]&0x6f17a710 hash)*0xc＝e0340EV2 ③伪码→真字节 join 完全闭合·E-0247 勘误注记二 label 候选域词承档）→0x6f5027d0（值取→[ebp+0x10] 零旗 neg→0x6f23dac0）→0x6f23dac0（[this+0x90] 观察计数增量写回（0x6f039860/0x6f039900 既档对）＋[this+0x24c] 峰值域单调 max 更新＝e0340:643 FUN_6f40a980 record delta 形同族·对象身份域词 UNPROVEN 沿留）
+编排族＝0x6f549670 能力终止/释放编排（host 双域出参→0x6f03b720 发射对→vt slot96 大参批→bit30/bit2 双分支清理→0x6f673b30 任务栈弹出〔e0278 E1 既档〕→0x6f6607d0〔e0335 tailjump 既档〕）／0x6f41cfd0 fastcall 值取双读（0x6f6525d0/0x6f6525f0）＋门域 setne＋'Ahrr' 0x41687272 BE getter→0x6f3daaa0／0x6f470da0 门域 walk 链遍历＋per-节点双 vt 门（slot120/121）＋旗选 slot47/48 虚调／0x6f674540 双键表 [+0x19c]/[+0x1a8] 插入＋计数 [esi+0x1b4] 上限 0x1f4 门＋从属域 walk→0x6f65d4b0 尾调（e0335:207「E8 调用站恰 14」census 既档 join）
+镜像/垫件族＝0x6f46e110/0x6f471590 递增/递减镜像对（[esi+0xe8] 计数门＋[esi+0x20] bit3 or 8/and ~8＋0x6f6338e0/0x6f633980 变体＋0x6f676600 REFRESH_ARM thunk〔WSIM-W17 既档〕+0x6f676610(1) 刷新对）／0x6f66b660 递增垫（inc [ecx+0x198]→jmp 0x6f676620 共享尾）／0x6f668890 单例守卫→vt slot59→0x6f1c3330 归属取器三层 own-body 新钉（站级 e0213:653/e0340:333 既档 join·extent 本窗首钉）
+死亡分发域＝0x6f676f60 own-body 真字节闭合（e0264:283 权威面＋Ghidra 伪码 job g 既档·extent/SEQ PIN 本窗补钉）＝类名首字符 'A'-'Z' 域门＋[esi+0x5c] bit30 门→0x6f6773b0＋状态清理（0x6f655ee0/0x6f66b660）＋订单 id 五站 0x6747f0 {0xd015a 条件/0xd0164 无条件/0xd0156 双条件/0xd0178 无条件/0xd0144 无条件}＋0x675070(0)＋0x6607d0＝0x67eee0（0xd019d 事件→双 float ==0.0f 早退门〔[0x6fbb81d4] BSS 零槽 R415 既档＋[0x6f950d84] .rdata 0.0f 本窗机读〕→divss 商→0x6f6a0ad0→(·,7) 0x6f18ed50→[edi+0x280]|=0x40）＝0x6f635580 值门双通道记录投递（id 0xd01a0 双站·零臂 0x6f056e00〔e0278 既档〕/非零臂 vt slot2）／0x6f656750 SEH walk 链双 COL 候选（0x6f952160/0x6f95214c·归属沿留）键控注册＋订单 id 0xd02a6＋门域快照搬移＋节点双域 -1 复位
+Sacrifice→Train 链承接口＝0x6f4e92d0 wrapper 中段三 callee（0x6f668890 归属取器/0x6f5027d0 峰值 delta/0x6f635580 记录投递）本窗 own-body 闭合后 wrapper 全 callee 谱闭（R608 面四站级叙事的真字节承底）＝四大体 0x6f568130/0x6f5871d0 逐句＝R620② 沿留承原样
+
+== 沿留移交（R622 起·按需域窗） ==
+①二级 callee 本窗落档前无 extent 新登记面＝31 枚中减本窗已闭 4 枚（0x6f23dac0/0x6f635580/0x6f662960/0x6f66b660）＝余 27 枚（0x6f18ed50/0x6f206680/0x6f20b240/0x6f21d400/0x6f242920/0x6f3daaa0/0x6f46f180/0x6f4d0770/0x6f5dbbb0/0x6f6338e0/0x6f633980/0x6f64c440/0x6f650cb0/0x6f6525d0/0x6f6525f0/0x6f655ee0/0x6f65ae90/0x6f65d4b0/0x6f66a830/0x6f6747f0/0x6f675070/0x6f676610/0x6f6773b0/0x6f6776c0/0x6f67b410/0x6f67eea0/0x6f6a0ad0）＋尾跳靶 0x6f358950/0x6f676620＝域窗按需·登记不展开②四大体 0x6f568130/0x6f5871d0/0x6f3e0540/0x6f408360 逐句＝R620② 承原样③88 新登记 callee own-body 余量＝R620① 承原样④[+0x24c] 峰值域对象身份/0x6f952160·0x6f95214c COL 归属/'Ahrr'·'Agld' 业务名＝域词窗沿留⑤R607④⑤＋R601 沿留④⑤⑥承原样＝**R620 节沿留移交③「Build/Train 族内未闭 callee 体级」就此闭合（34 枚外部 callee 闭面谱定谳＋24 枚 own-body 全 SEQ 2449B/849 ins＋10 枚 extent live join 落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_slot5reg_ev.py（builder gen_probe.py 自 Game.dll 机械读数注入·工作件 .local/battle-slot5reg-ev-r621/ 不入仓）＝105/105 SELF-CHECK
