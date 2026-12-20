@@ -1,0 +1,100 @@
+HOST40 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a＝battle 台账 R626＝R624 节沿留移交①兑现＝40 新宿主 own-body 逐句展开＋余力②兑现＝新登记出站 callee 11 枚 own-body 逐句＝零桥 capstone＋PE 直读 零新 REA job〔查库先行＝51 靶 extent 全 R624 PIN 既钉（probe_e0335_newhost9_ev.py hosts/out_callees 机读提取）＝own-body SEQ 机读层全库零在档空洞成立（多档命中宿主逐个核上下文＝引用级/段级既档 12 件＝join 面不重证·SEQ 层本刀）＝出站 callee 去重 254 枚 docs grep 归容＝72 枚零命中新面 extent 本刀新钉登记不展开〕
+
+== S1 主面① 40 宿主 own-body 逐句（机械画像·extent R624 live join 零漂移） ==
+·0x6f045e90＝[0x6f045e90,0x6f045ec0) 48B/20 seamless sha e0a685e9c935…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 3·虚调 0＝E8 6/E9 0/dw 零＝域读 0xc
+·0x6f0461f0＝[0x6f0461f0,0x6f046253) 99B/40 ret+cc(12) sha 437c185b8a42…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0xc·出站 callee 5·虚调 2＝E8 10/E9 0/dw 零＝域读 0xc＝e0309 提交体 caller 链 call 行（引用级 join）
+·0x6f046470＝[0x6f046470,0x6f0464d1) 97B/40 ret+cc(12) sha 711095b85a90…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 5·虚调 2＝E8 16/E9 0/dw 零＝域读 0xc
+·0x6f34f1a0＝[0x6f34f1a0,0x6f34f224) 132B/49 ret+cc(12) sha e1aa69ef617d…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 8·虚调 0＝E8 1/E9 0/dw 零＝域读 0x34 0x3c4
+·0x6f3dac10＝[0x6f3dac10,0x6f3dae2e) 542B/191 ret+cc(2) sha 45afaa84a06f…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 29·虚调 3＝E8 1/E9 0/dw 零＝域读 0x30＝e0308 U-H4 酒馆 Awaken 链引用＋e0333 FUN_6f35a010 caller 清单（引用级 join）
+·0x6f3df340＝[0x6f3df340,0x6f3df54c) 524B/179 jmp+cc(4) sha 8e2ff94d0bea…＝R624 extent live join 零漂移＝thiscall 非标准头·term jmp 0x6f3df497·出站 callee 17·虚调 2＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x10 0x2b0 0x30 0xc
+·0x6f3e00c0＝[0x6f3e00c0,0x6f3e031c) 604B/192 ret+cc(4) sha 0fef7f2e670f…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0x10·出站 callee 19·虚调 4＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x10 0x30 0xc＝e0256 target_order_gate 门条件 {7/3/0x15/0xdd}（段级既档 join）
+·0x6f3e4a20＝[0x6f3e4a20,0x6f3e4c49) 553B/188 ret+cc(7) sha 9c9322ede107…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 28·虚调 5＝E8 1/E9 0/dw 零＝域读 0x30 0xa4＝e0308 复活执行体段级叙事（sub esp,0x4c·唯一调用站 0x6f407b16·既档 join）
+·0x6f3e4c50＝[0x6f3e4c50,0x6f3e4ecc) 636B/184 ret+cc(4) sha d15cdf5d7c73…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 36·虚调 1＝E8 4/E9 0/dw 零＝域读 0x30 0x8c 0x94 0x98 0xc＝e0294 分发器宿主清单＋e0333 caller 清单（引用级 join）
+·0x6f3f0360＝[0x6f3f0360,0x6f3f08ea) 1418B/380 ret+cc(6) sha 20625a393dbd…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 58·虚调 10＝E8 1/E9 0/dw 零＝域读 0x11c 0x30 0xa4＝e0256 8.2 完成站五类落点定谳（段级既档 join）
+·0x6f3f90a0＝[0x6f3f90a0,0x6f3f9164) 196B/73 ret+cc(12) sha ffc097112e42…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0xc·出站 callee 3·虚调 1＝E8 0/E9 0/dw 零＝域读 0x10 0x2b0 0x30 0xc
+·0x6f3f9170＝[0x6f3f9170,0x6f3f9257) 231B/87 ret+cc(9) sha 7b9d4e8a692d…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0xc·出站 callee 7·虚调 1＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x10 0x18c 0x2b0 0x30 0xc
+·0x6f3f9260＝[0x6f3f9260,0x6f3f9318) 184B/70 ret+cc(8) sha 1e71694b7159…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0xc·出站 callee 5·虚调 1＝E8 1/E9 0/dw 零＝域读 0x10 0x18c 0x2b0 0x30 0xc
+·0x6f3fb230＝[0x6f3fb230,0x6f3fb35f) 303B/92 ret+cc(1) sha 34be7d63a62e…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 18·虚调 0＝E8 4/E9 0/dw 零＝域读 0x30
+·0x6f400710＝[0x6f400710,0x6f400777) 103B/40 ret+cc(9) sha 74c3f460e6c1…＝R624 extent live join 零漂移＝thiscall edi·term ret·出站 callee 6·虚调 1＝E8 1/E9 0/dw 零＝域读 0x30 0x8c
+·0x6f404910＝[0x6f404910,0x6f404a3f) 303B/92 ret+cc(1) sha 75aa0c58e098…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 18·虚调 0＝E8 4/E9 0/dw 零＝域读 0x30
+·0x6f404b00＝[0x6f404b00,0x6f404b8a) 138B/59 ret+cc(6) sha 3aa68cfab3b7…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 3·虚调 1＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x2b0 0x30
+·0x6f404b90＝[0x6f404b90,0x6f404c74) 228B/94 ret+cc(12) sha 0418fd4dcd92…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 10·虚调 0＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x2b0 0x30＝e0256 vt+0x33c 槽值/可生产清单判据（引用级 join）
+·0x6f404cd0＝[0x6f404cd0,0x6f404d68) 152B/62 ret+cc(8) sha 11d5c08a0b38…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 5·虚调 1＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x18c 0x2b0 0x30
+·0x6f405270＝[0x6f405270,0x6f405399) 297B/105 ret+cc(7) sha 7b6516ae2844…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 12·虚调 1＝E8 3/E9 0/dw 零＝域读 0x30 0x8c 0xa4
+·0x6f405770＝[0x6f405770,0x6f4057fc) 140B/51 ret+cc(4) sha d92518308350…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 1·虚调 2＝E8 1/E9 1/dw 零＝域读 0xb8
+·0x6f405800＝[0x6f405800,0x6f40588c) 140B/51 ret+cc(4) sha 8e32af23822d…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 1·虚调 2＝E8 1/E9 1/dw 零＝域读 0xb8
+·0x6f408d70＝[0x6f408d70,0x6f408f1f) 431B/127 ret+cc(1) sha 1e353de5aa7f…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 24·虚调 1＝E8 1/E9 0/dw 零＝域读 0x30 0x8c 0x94 0x98＝e0294 清单＋e0333 caller 清单（引用级 join）
+·0x6f40bc30＝[0x6f40bc30,0x6f40bde6) 438B/154 ret+cc(10) sha 4bb3e2118ae4…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0xc·出站 callee 23·虚调 1＝E8 1/E9 0/dw 零＝域读 0x30 0xa4
+·0x6f40c050＝[0x6f40c050,0x6f40c1b7) 359B/128 ret+cc(9) sha db5ce924612e…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 14·虚调 2＝E8 1/E9 0/dw 零＝域读 0x2c 0x34
+·0x6f40f550＝[0x6f40f550,0x6f40f5ef) 159B/64 ret+cc(1) sha ac8c7dc85cc4…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 5·虚调 1＝E8 2/E9 0/dw 零＝域读 0x2b0 0x30
+·0x6f412f90＝[0x6f412f90,0x6f41310d) 381B/130 ret+cc(3) sha 48384de73bd8…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 11·虚调 2＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x18c 0x2b0 0x30 0x34
+·0x6f413760＝[0x6f413760,0x6f413913) 435B/145 ret+cc(12) sha 29e5de40346b…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 14·虚调 7＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x18c 0x30 0x34 0xc
+·0x6f413af0＝[0x6f413af0,0x6f413c1f) 303B/102 ret+cc(1) sha 28bf16cf96b3…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 9·虚调 2＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x18c 0x30 0x34 0xc
+·0x6f413d30＝[0x6f413d30,0x6f413e06) 214B/78 ret+cc(10) sha 20242bf529b7…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 10·虚调 0＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x2b0 0x30 0x34
+·0x6f413e80＝[0x6f413e80,0x6f413f36) 182B/65 ret+cc(10) sha 1f0d5d7ca325…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 9·虚调 0＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x30 0x34
+·0x6f413f40＝[0x6f413f40,0x6f413fd2) 146B/51 ret+cc(12) sha e9acccbd2daf…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 7·虚调 0＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x30 0x34
+·0x6f4156c0＝[0x6f4156c0,0x6f41584a) 394B/124 ret+cc(6) sha 275e223bee11…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 17·虚调 1＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x18c 0x30 0x34
+·0x6f416400＝[0x6f416400,0x6f41665a) 602B/195 ret+cc(6) sha d87eca7709f8…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 31·虚调 0＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x18c 0x30 0x34
+·0x6f416860＝[0x6f416860,0x6f4169d8) 376B/123 ret+cc(8) sha ee3ef20b6f36…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 19·虚调 0＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x18c 0x30 0x34
+·0x6f46e0b0＝[0x6f46e0b0,0x6f46e10e) 94B/35 ret+cc(2) sha 0137de2cf961…＝R624 extent live join 零漂移＝thiscall esi·term ret·出站 callee 6·虚调 0＝E8 4/E9 1/dw 零＝域读 无
+·0x6f52f3e0＝[0x6f52f3e0,0x6f52f4c8) 232B/87 ret+cc(8) sha b268fa4fea55…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 10·虚调 4＝E8 0/E9 0/dw {'.rdata': 14}＝域读 0x1f0 0x1f8 0x30
+·0x6f563d20＝[0x6f563d20,0x6f563ed6) 438B/147 ret+cc(10) sha c4c967d536b0…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0xc·出站 callee 24·虚调 3＝E8 1/E9 0/dw {'.rdata': 1}＝域读 0x10 0x30 0x94 0x9c
+·0x6f570f20＝[0x6f570f20,0x6f5710c9) 425B/152 ret+cc(7) sha 308a8a3bdf5e…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 21·虚调 6＝E8 2/E9 0/dw 零＝域读 0x1f0 0x1f8 0x30 0x8c
+·0x6f587750＝[0x6f587750,0x6f5878fb) 427B/154 ret+cc(5) sha 3ceb6fa5b273…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 18·虚调 3＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x30 0x50
+·0x6f588800＝[0x6f588800,0x6f5889e9) 489B/166 ret+cc(7) sha 4438f44da95e…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 18·虚调 4＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x30 0xd4 0xdc 0xe0 0xf0
+·0x6f5bb9a0＝[0x6f5bb9a0,0x6f5bb9e8) 72B/28 ret+cc(8) sha a120b4d6cce0…＝R624 extent live join 零漂移＝thiscall esi·term ret·出站 callee 5·虚调 0＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x30
+·0x6f5caaf0＝[0x6f5caaf0,0x6f5cac13) 291B/94 ret+cc(12) sha e94044340f3d…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0x10·出站 callee 11·虚调 2＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x1ec 0x210 0xc 0xfc
+·0x6f5d2640＝[0x6f5d2640,0x6f5d2783) 323B/116 ret+cc(12) sha edb5715cfd31…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 9·虚调 0＝E8 0/E9 0/dw {'.rdata': 1}＝域读 0x124 0xa8
+·0x6f606560＝[0x6f606560,0x6f60660b) 171B/65 ret+cc(5) sha 606765b9a39e…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 10·虚调 0＝E8 1/E9 0/dw 零＝域读 0x30 0x70＝e0340 12 caller 清单＋伪码 raw 在库（引用级 join）
+·0x6f62e960＝[0x6f62e960,0x6f62eee4) 1412B/474 ret+cc(12) sha 049c94c88f03…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 63·虚调 23＝E8 1/E9 1/dw 零＝域读 0x100 0x108 0x110 0x1e8 0x1ec 0x1f0 0x1f8 0x20 0x30 0xd8＝e0340 morph 两大体伪码 7116B 在库（FUN_6f46f440 ×6·段级 join·SEQ 机读层本刀）
+·0x6f65aa20＝[0x6f65aa20,0x6f65aad8) 184B/65 ret+cc(8) sha f0d6a42ea983…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 8·虚调 1＝E8 11/E9 0/dw 零＝域读 0x134＝e0250 增补二十七 单位可见性联动更新段级（184B 15 块·既档 join）
+·0x6f66b260＝[0x6f66b260,0x6f66b427) 455B/150 ret+cc(9) sha d1841f7c9a6d…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 14·虚调 4＝E8 8/E9 0/dw 零＝域读 0x10 0x134 0x14 0x18 0x54 0xc
+·0x6f6bb9e0＝[0x6f6bb9e0,0x6f6bbacd) 237B/89 ret+cc(3) sha 718b2b6cd234…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 9·虚调 0＝E8 0/E9 3/dw {'.rdata': 1}＝域读 0x4c 0x7c
+·0x6f89ba40＝[0x6f89ba40,0x6f89bbb4) 372B/135 ret+cc(12) sha 99d278f20f1b…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 14·虚调 0＝E8 2/E9 0/dw 零＝域读 0x28 0x2b0＝e0330 CAiPlayer::GetHeroBuildTime 业务名引用（既档 join）
+·0x6f89fef0＝[0x6f89fef0,0x6f8a012d) 573B/201 ret+cc(3) sha 4a0eb6c9c17b…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 19·虚调 2＝E8 1/E9 0/dw 零＝域读 0x24 0x28 0x2b0 0x30
+宿主组统计＝纯 slot 表驱动形（E8=0/E9=0/dw=1）恰 21 件＝E8 直调形宿主 28 件＝dw 多站 vtable 挂载 0x6f52f3e0（.rdata 恰 14 站＝多 vtable 表成员）机读如实
+
+== S2 主面② 余力② 11 枚新登记 callee own-body 逐句 ==
+·0x6f045e90＝[0x6f045e90,0x6f045ec0) 48B/20 seamless sha e0a685e9c935…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 3·虚调 0＝E8 6/E9 0/dw 零＝域读 0xc
+·0x6f0461f0＝[0x6f0461f0,0x6f046253) 99B/40 ret+cc(12) sha 437c185b8a42…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 0xc·出站 callee 5·虚调 2＝E8 10/E9 0/dw 零＝域读 0xc＝e0309 提交体 caller 链 call 行（引用级 join）
+·0x6f046470＝[0x6f046470,0x6f0464d1) 97B/40 ret+cc(12) sha 711095b85a90…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 5·虚调 2＝E8 16/E9 0/dw 零＝域读 0xc
+·0x6f34f1a0＝[0x6f34f1a0,0x6f34f224) 132B/49 ret+cc(12) sha e1aa69ef617d…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 8·虚调 0＝E8 1/E9 0/dw 零＝域读 0x34 0x3c4
+·0x6f3fb230＝[0x6f3fb230,0x6f3fb35f) 303B/92 ret+cc(1) sha 34be7d63a62e…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 18·虚调 0＝E8 4/E9 0/dw 零＝域读 0x30
+·0x6f404910＝[0x6f404910,0x6f404a3f) 303B/92 ret+cc(1) sha 75aa0c58e098…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 18·虚调 0＝E8 4/E9 0/dw 零＝域读 0x30
+·0x6f40c050＝[0x6f40c050,0x6f40c1b7) 359B/128 ret+cc(9) sha db5ce924612e…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 4·出站 callee 14·虚调 2＝E8 1/E9 0/dw 零＝域读 0x2c 0x34
+·0x6f66b260＝[0x6f66b260,0x6f66b427) 455B/150 ret+cc(9) sha d1841f7c9a6d…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 14·虚调 4＝E8 8/E9 0/dw 零＝域读 0x10 0x134 0x14 0x18 0x54 0xc
+·0x6f65aa20＝[0x6f65aa20,0x6f65aad8) 184B/65 ret+cc(8) sha f0d6a42ea983…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret 8·出站 callee 8·虚调 1＝E8 11/E9 0/dw 零＝域读 0x134＝e0250 增补二十七 单位可见性联动更新段级（184B 15 块·既档 join）
+·0x6f405800＝[0x6f405800,0x6f40588c) 140B/51 ret+cc(4) sha 8e32af23822d…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 1·虚调 2＝E8 1/E9 1/dw 零＝域读 0xb8
+·0x6f405770＝[0x6f405770,0x6f4057fc) 140B/51 ret+cc(4) sha d92518308350…＝R624 extent live join 零漂移＝thiscall 非标准头·term ret·出站 callee 1·虚调 2＝E8 1/E9 1/dw 零＝域读 0xb8
+出站 callee caller 谱补全＝0x6f045e90 E8 恰 6／0x6f0461f0 E8 恰 10／0x6f046470 E8 恰 16／0x6f34f1a0 E8 恰 1＝0x6f358ca3（R624 ② 体专属）／0x6f3fb230 E8 恰 4／0x6f404910 E8 恰 4／0x6f40c050 E8 恰 1＝0x6f40c037（R624 ⑦ 体专属）／0x6f66b260 E8 恰 8／0x6f65aa20 E8 恰 11／0x6f405800/0x6f405770 各 E8 恰 1＋E9 恰 1（尾跳靶双向）
+
+== S3 主面③ census 三通道＋站窗 ==
+51 靶 caller census 全量机读＝站窗合计 163 站（宿主线性 SEQ 前驱·after 12B 窗）＝宿主解析沿用最外覆盖 PROLOGUE walk＋known/R624 体包含优先＋cc-pad 回退＝纯 slot 表驱动（E8/E9 全零＋dw=1）宿主 21 件＝其进入通道为 vtable slot（宿主 vtable 全表归属＝R622③ 同域承原样不展开）＝E9 形三件 {0x6f46e0b0/0x6f62e960/0x6f6bb9e0/0x6f405800/0x6f405770} 机读如实
+
+== S4 主面④ 出站 callee 归容（254 枚去重·docs 全库 grep 机读） ==
+docs 零命中新登记面恰 72 枚（extent 本刀新钉·head8/term 机读）＝登记不展开（own-body 逐句＝域窗沿留）＝0x6f039070 12B/6 jmp+cc(4)；0x6f10bd40 4B/2 ret+cc(12)；0x6f10c9f0 221B/88 ret+cc(3)；0x6f10cf30 199B/78 ret+cc(9)；0x6f184d50 255B/76 jmp+cc(1)；0x6f235360 37B/17 ret+cc(11)；0x6f247c50 19B/7 ret+cc(12)；0x6f323260 51B/19 ret+cc(12)；0x6f326b60 49B/19 ret+cc(12)；0x6f3587f0 52B/24 ret+cc(12)；0x6f358830 49B/23 ret+cc(12)；0x6f3588a0 40B/20 ret+cc(8)；0x6f358ba0 26B/12 ret+cc(6)；0x6f358bc0 26B/12 ret+cc(6)；0x6f359c00 40B/20 ret+cc(8)；0x6f359c30 40B/20 ret+cc(8)；0x6f392790 42B/13 ret+cc(6)；0x6f3daed0 33B/10 ret+cc(12)；0x6f3db030 551B/186 ret+cc(9)；0x6f3dc700 115B/44 ret+cc(12)；0x6f3dd040 69B/31 ret+cc(11)；0x6f3dd0e0 107B/45 ret+cc(5)；0x6f3ede30 39B/15 ret+cc(9)；0x6f3ee470 109B/44 ret+cc(3)；0x6f3f8600 84B/32 ret+cc(12)；0x6f3f8660 84B/32 ret+cc(12)；0x6f3f9420 89B/35 ret+cc(7)；0x6f3f9ea0 92B/33 ret+cc(4)；0x6f3fa2f0 53B/22 ret+cc(11)；0x6f3faab0 101B/37 ret+cc(11)；0x6f3fab20 101B/37 ret+cc(11)；0x6f3fab90 103B/37 ret+cc(9)；0x6f3fb060 303B/92 ret+cc(1)；0x6f3fc4e0 41B/16 ret+cc(7)；0x6f400020 303B/104 ret+cc(1)；0x6f404740 303B/92 ret+cc(1)；0x6f404da0 189B/64 ret+cc(3)；0x6f40c1c0 82B/32 ret+cc(12)；0x6f40c220 57B/20 ret+cc(7)；0x6f40c260 113B/44 ret+cc(12)；0x6f40f5f0 291B/89 ret+cc(12)；0x6f412600 153B/58 ret+cc(7)；0x6f413110 105B/40 ret+cc(7)；0x6f4152a0 290B/87 ret+cc(12)；0x6f415850 335B/108 ret+cc(1)；0x6f4177c0 279B/89 ret+cc(9)；0x6f46f290 27B/10 ret+cc(5)；0x6f46f2d0 27B/10 ret+cc(5)；0x6f471600 53B/16 ret+cc(11)；0x6f4f7ac0 6B/2 ret+cc(10)；0x6f4f7b70 6B/2 ret+cc(10)；0x6f512980 41B/15 ret+cc(7)；0x6f52eef0 82B/36 ret+cc(12)；0x6f53b860 6B/2 ret+cc(10)；0x6f54f080 186B/66 ret+cc(6)；0x6f5903c0 92B/29 ret+cc(4)；0x6f5b3030 195B/65 ret+cc(12)；0x6f5b3100 1615B/393 ret+cc(1)；0x6f5bb1f0 183B/59 ret+cc(9)；0x6f5bb8f0 12B/4 ret+cc(4)；0x6f5d7740 46B/15 ret+cc(2)；0x6f5dac40 719B/221 ret+cc(1)；0x6f5dd040 49B/18 ret+cc(12)；0x6f633730 107B/32 ret+cc(5)；0x6f652620 114B/44 ret+cc(12)；0x6f65c9d0 100B/29 ret+cc(12)；0x6f66b210 70B/27 ret+cc(10)；0x6f67c430 24B/8 ret+cc(8)；0x6f6a10d0 23B/11 ret+cc(9)；0x6f6bab20 220B/79 ret+cc(4)；0x6f6bb810 182B/67 ret+cc(10)；0x6f6bc6c0 275B/90 ret+cc(12)
+既档/R624 已钉 join 面＝7 枚 R624 extent live join（0x6f3e9fa0；0x6f3f9260；0x6f3fb230；0x6f404910；0x6f405270；0x6f40f550；0x6f66b260）＋docs 命中 callee（0x6f038ae0/0x6f668890/0x6f037350/0x6f02fbf0/0x6f667470/0x6f3e9fa0/0x6f34f3a0/0x6f3e4860/0x6f1c3330/0x6f6f 系 getter 等）引用即闭零重证
+
+== S5 既档 join（骨架引用零重证·12 件多档命中宿主逐个核上下文） ==
+0x6f0461f0＝e0309 提交体 caller 链 call 行（引用级 join）
+0x6f3dac10＝e0308 U-H4 酒馆 Awaken 链引用＋e0333 FUN_6f35a010 caller 清单（引用级 join）
+0x6f3e00c0＝e0256 target_order_gate 门条件 {7/3/0x15/0xdd}（段级既档 join）
+0x6f3e4a20＝e0308 复活执行体段级叙事（sub esp,0x4c·唯一调用站 0x6f407b16·既档 join）
+0x6f3e4c50＝e0294 分发器宿主清单＋e0333 caller 清单（引用级 join）
+0x6f3f0360＝e0256 8.2 完成站五类落点定谳（段级既档 join）
+0x6f404b90＝e0256 vt+0x33c 槽值/可生产清单判据（引用级 join）
+0x6f408d70＝e0294 清单＋e0333 caller 清单（引用级 join）
+0x6f606560＝e0340 12 caller 清单＋伪码 raw 在库（引用级 join）
+0x6f62e960＝e0340 morph 两大体伪码 7116B 在库（FUN_6f46f440 ×6·段级 join·SEQ 机读层本刀）
+0x6f65aa20＝e0250 增补二十七 单位可见性联动更新段级（184B 15 块·既档 join）
+0x6f89ba40＝e0330 CAiPlayer::GetHeroBuildTime 业务名引用（既档 join）
+段级/raw 级既档 vs SEQ 机读层裁定＝e0256 §8.2（0x6f3f0360 五类落点）／e0308（0x6f3e4a20 复活执行体）／e0340（0x6f62e960 morph 伪码 7116B 在库）／e0250 增补二十七（0x6f65aa20 可见性联动）＝段级/伪码既档命中·SEQ 机读层空洞成立本刀补齐（STARTORCH-EV 同谱先例）＝其余 8 件引用级（清单/call 行/槽值行）＝零 own-body SEQ 在档全库核（python os.walk 逐文件字节检索·Git Bash grep 假阴坑规避·AUDIO-NEIGHBAND3 同谱）
+
+== 语义归判（域词不发明·承既档 join） ==
+51 体身份汇总（机读形）＝索引取取器 caller 宿主族 22 件（0x6f3d-e/0x6f40-41/0x6f89 域＝[ecx+0x2b4] 表消费域）／0x6f408580-0x6f6bb960 系宿主（id 门族 0xd01b4/0xd01b5/缺省→notify 门 0xd019f/0xd01c4）／孪生清理对宿主 0x6f587750/0x6f588800／'lga+' 分发宿主 0x6f3dac10/0x6f3e4a20/0x6f3f0360（e0333 共享重算触发器域 caller 清单既档）等＝全部域偏移语义/id 业务名/vtable 类归属 UNPROVEN 不猜＝既档业务名 join 恰 1＝0x6f89ba40＝CAiPlayer::GetHeroBuildTime（e0330）
+
+== 沿留移交（R627 起·按需域窗） ==
+①新登记出站 callee 72 枚（本刀 extent 钉）own-body 逐句＝②纯 slot 表驱动宿主 21 件的 vtable slot 归属全表＝R622③ 同域承原样＝③域词面（各体域偏移语义/id 业务名）＝域词窗沿留＝④R622③④⑤＋R623①–④＋R624③④承原样＝**R624 节沿留移交①「40 新宿主 own-body 逐句」就此闭合＋沿留②「新登记出站 callee 11 枚 own-body 逐句」就此闭合（落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_host40_ev.py（builder .local/host40-ev-r626/ 不入仓·PIN 自 Game.dll 机械读数注入＋R624 PIN join 基准机读提取）＝322/322 SELF-CHECK
