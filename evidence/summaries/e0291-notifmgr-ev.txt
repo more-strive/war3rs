@@ -1,0 +1,37 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 99..114 PIN 链 import（probe_audio_neigh7_ev←2d30←23b0←fwdpad←notifchain←shorttag←poolget←pooldeep←…）复用零手抄
+[S1] 0x6f109f90 own-body extent PIN＝[0x6f109f90,0x6f109fe2) 82B/24 ret_cc14 pre_cc7 post_cc14 sha b148e34716eb3a5bf76e1dcee7c68abfc73fb0b6817ee66e8b4bfbe504878eac＝轮 110 CALLEES['6f109f90']（82B/24 ret_cc14·ret 4@0x6f109fdf）live join＝预壁 cc7（前体 0x6f109f60 尾·S5）／后壁 cc14→次体 0x6f109ff0（S5）＝head8 558bec568bf1814e＝0x6f0f2420 同 8B 序言族（轮 110 NEXT_PIN first8 live join）
+[S2] 0x6f109f90 全 24 条逐句：
+  0 6f109f90 55               push ebp
+  1 6f109f91 8bec             mov ebp, esp
+  2 6f109f93 56               push esi
+  3 6f109f94 8bf1             mov esi, ecx
+  4 6f109f96 814e4c00000001   or dword ptr [esi + 0x4c], 0x1000000
+  5 6f109f9d e83e100000       call 0x6f10afe0
+  6 6f109fa2 8bce             mov ecx, esi
+  7 6f109fa4 e8d70f0000       call 0x6f10af80
+  8 6f109fa9 8b461c           mov eax, dword ptr [esi + 0x1c]
+  9 6f109fac 85c0             test eax, eax
+ 10 6f109fae 740e             je 0x6f109fbe
+ 11 6f109fb0 81481000000100   or dword ptr [eax + 0x10], 0x10000
+ 12 6f109fb7 c7461c00000000   mov dword ptr [esi + 0x1c], 0
+ 13 6f109fbe 8b4620           mov eax, dword ptr [esi + 0x20]
+ 14 6f109fc1 85c0             test eax, eax
+ 15 6f109fc3 740e             je 0x6f109fd3
+ 16 6f109fc5 81481000000100   or dword ptr [eax + 0x10], 0x10000
+ 17 6f109fcc c7462000000000   mov dword ptr [esi + 0x20], 0
+ 18 6f109fd3 ff7508           push dword ptr [ebp + 8]
+ 19 6f109fd6 8bce             mov ecx, esi
+ 20 6f109fd8 e8b3d70900       call 0x6f1a7790
+ 21 6f109fdd 5e               pop esi
+ 22 6f109fde 5d               pop ebp
+ 23 6f109fdf c20400           ret 4
+[S2b] 机械解＝签名 thiscall 单栈参 (ecx=this→esi,[ebp+8]=栈参)·ret 4＝经典帧 push ebp/mov ebp,esp/push esi/mov esi,ecx＝i4 or dword [esi+0x4c],0x1000000＝**旗 bit24 写站**（与 0x6f0f23b0 i5/0x6f0f2420 i4 同形同域＋0x4c·域写方语义 UNPROVEN＝注册域窗沿留）＝i5 call 0x6f10afe0（位门体 bit15·站 0x6f109f9d）→i6/i7 mov ecx,esi·call 0x6f10af80（位门体 bit14·站 0x6f109fa4）＝**位门孪生 callee 无门直呼形**（对照 0x6f0f2d90 有域门形·门在 callee 体内 test [esi+0x4c] 位面·ecx=this 直传＝机读形）＝i8–i12 {+0x1c} 域非零门→**节点 [eax+0x10] bit16 取消旗写站 A（wsim_ev13 S8 join）**→域清零＝i13–i17 {+0x20} 域同形→bit16 写站 B→清零＝**双域 {+0x1c,+0x20} 节点取消旗＋清零对**＝i18 push [ebp+8]（栈参转发·与 0x6f0f23b0 i20 同形）→i19/i20 mov ecx,esi·call 0x6f1a7790（终收 callee·extent S6 登记不展开）＝i21–i23 pop esi/pop ebp/ret 4＝体内 jcc 仅两条域内前跳（je）＝零 jmp 出体
+[S2m] masked sha 1a2023b4c346343404c7f1407cfa3c186bd387a1534ce6643b035272ec5a5184＝push 序 [['6f109f90', 'ebp'], ['6f109f93', 'esi'], ['6f109fd3', 'dword ptr [ebp + 8]']]
+[S3] census 三通道＝**E8=4 {0x6f0f2409∈0x6f0f23b0（轮 110 STATIONS 逐位 live join）／0x6f0f2476∈0x6f0f2420（站窗 after 头 558bec＝次体 0x6f0f2480 后壁）／0x6f10b594／0x6f10d6d7}／E9=7 {0x6f10b5a4/0x6f10d154/0x6f10d164/0x6f10dab4/0x6f10dac4/0x6f10dad4/0x6f11dcd4·尾跳通道}／dw=1 {0x6f9527d8∈.rdata（S4 vt 槽）}**＝jcc/rel 第二通道（0F 8x/7x/EB 全扫解码复核）恰 0＝双通道负证成立＝**0x6f0f23b0 与 0x6f0f2420 双宿主共享终收体新事实**（轮 110/111 各自 SEQ 未记此边·本窗 census 机读补钉）＝E8 0x6f10b594/0x6f10d6d7 与 E9 七站＝0x6f10b/0x6f10d/0x6f11d 域上游（宿主归容域窗沿留·登记不展开）
+[S3b] 四 E8 站窗＝6f0f2409 e8827b0100 before{00c7465400000000} after{5e5dc20400cccccc}／6f0f2476 e8157b0100 before{38f4ffff75088bce} after{5e5dc20400558bec}／6f10b594 e8f7e9ffff before{4e4c000000018bce} after{5e5dc20400cccc55}／6f10d6d7 e8b4c8ffff before{010000ff75088bce} after{5e5dc20400cccccc}
+[S4] vt 槽归容＝**0x6f9527d8∈[0x6f9527c8,0x6f952814) 19 槽 slot4(+0x10)**＝COL 0x6fa6c42c（sig0/offset 0/cdOffset 0）→TD 0x6fb7ad88 ＝**.?AVCPrRelation@NIpse@@**＝e0250e 既档段描述逐点 join（段界/槽数/COL/TD/名串全等·零重证）＝**带内 7 槽 {slot3 0x6f109f60/slot4 0x6f109f90(本面)/+0x24 0x6f10a610/+0x28 0x6f10a480/+0x3c 0x6f10a0b0/+0x40 0x6f10a010/+0x48 0x6f10ac50} 计数 join（e0250e『落带内 7 槽』机读复钉）**＝dw 三通道恰 1＝**虚方法＋静态直调双通道共存**（对照 0x6f0f23b0 E8=0 纯虚调形·机读形差如实）＝运行期虚调分发通道未证（他机沿留）
+[S4b] 19 槽读回＝6f9527c8→6f03a930 6f9527cc→6f03a510 6f9527d0→6f03a060 6f9527d4→6f109f60 6f9527d8→6f109f90 6f9527dc→6f03a750 6f9527e0→6f03a830 6f9527e4→6f03a970 6f9527e8→6f03a450 6f9527ec→6f10a610 6f9527f0→6f10a480 6f9527f4→6f03a4c0 6f9527f8→6f03a8c0 6f9527fc→6f03a490 6f952800→6f03a8a0 6f952804→6f10a0b0 6f952808→6f10a010 6f95280c→6f03a850 6f952810→6f10ac50
+[S5] 邻域带 extent 级 11 体（0x6f109 系兄弟体·不逐句）＝back 8 {0x6f109f60 41B/13 ret_cc7（**＝NOTIF9 轮 115/116 面 0x6f109f60·本窗 extent 级零逐句零消费**·体内 call 0x6f1a76f0 站 0x6f109f69）/0x6f109f50 10B/4/0x6f109f40 10B/4/0x6f109f30 10B/4 三 10B stub（尾 call+c3 形）/0x6f109ef0 57B/17（**三 join：wsim_ev13 S8 容器 or bit16 站 0x6f109efa＋注记六十 E8 站 0x6f109f11→0x6f10afe0＋E9 站 0x6f109f22→0x6f10af80 live join**）/0x6f109ee0 10B/4/0x6f109ed0 12B/5（call 0x6f109e40 站 0x6f109ed6＝wsim S8 余站容器既档名 join）/0x6f109e9e 35B/15（call 0x6f10aa60 站 0x6f109ea7）}＝mine 0x6f109f90（pre_cc7 接 0x6f109f60 尾 cc7）＝fwd 3 {0x6f109ff0 4B/2 stub（post cc12）/0x6f10a000 11B/3（post cc5）/0x6f10a010 156B/53（8 站 call 0x6f1a7bf0/0x6f1a7f0 池域族）}＝带界 cc 链闭合（pre/post 逐壁机读）＝带内双 join 落档不落码
+[S6] 链谱 join＝**0x6f0f23b0（轮 110 sha live join）i26 与 0x6f0f2420（轮 111 ④体）尾站双宿主→0x6f109f90 共享终收体**（两站窗 after 尾同族 5e5dc20400＝各自 ret 4 收尾·机读）＝0x6f109f90 i5/i7 位门孪生 callee {0x6f10afe0/0x6f10af80}＝注记六十 extent live join＋站窗成员 join（0x6f109f9d/0x6f109fa4∈本面体·0x6f109f11/0x6f109f22∈带体 0x6f109ef0）＝**带内 0x6f109 系三体共享位门对（本面 无门直呼形／0x6f109ef0 尾跳形·机读形差如实）**＝终收 callee extent 登记＝0x6f1a7790 [0x6f1a7790,0x6f1a77c1) 49B/16 ret_cc15 pre_cc7 sha 4a242f22bed5ce24521b53f2c8606f3c268b1e08dfad0d0646042002c0cc5aae（登记不展开）＋0x6f1a76f0 [0x6f1a76f0,0x6f1a7789) 153B/63 ret_cc7 pre_cc6 sha 01b79beeae2f46a1cb5e3493c593724080d6be836bf47a5131d6488284cc5be4（0x6f109f60 体内 callee·登记不展开）＝0x6f1a7 池/句柄域（轮 105/106 既档域）＝**轮 110/111 沿留移交②就此闭合（24 条 SEQ＋census 三通道＋vt 槽归容＋邻域带 11 体 extent＋双宿主共享终收定谳落档不落码）**
+[沿留] ①+0x4c bit24 与节点 [t+0x10] bit16 域词语义＝注册域窗沿留（本窗只钉写站机读形）②终收 callee 0x6f1a7790/0x6f1a76f0 own-body 逐句（extent 本窗已钉·登记不展开）③E8 上游 0x6f10b594/0x6f10d6d7 与 E9 七站宿主归容域窗（0x6f10b/0x6f10d/0x6f11d 域·另刀）④CPrRelation@NIpse vt 0x6f9527c8 表形域窗（19 槽全表归属/slot 语义/类域＝另刀·slot3 0x6f109f60 归 NOTIF9 面承原样）⑤带内余体 own-body 逐句（0x6f109ef0 57B/17·0x6f109e9e 35B/15·0x6f10a010 156B/53·0x6f109e40 extent 未钉＝wsim S8 容器既档）＝按需域窗⑥运行期虚调/直调双通道分发＝他机承原样⑦NOTIF9 轮 115/116 ⑨面五体承原样（0x6f109f60 本窗仅 extent 级）⑧轮 111 清单③⑦⑩⑪承原样＝**调度检索锚：本刀按提交哈希或台账轮 117 节「0x6f109f90 own-body 就此闭合」句核落库**
+TOTAL 83  PASS 83  FAIL 0
