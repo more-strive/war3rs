@@ -124,6 +124,7 @@ use crate::world_runtime::unit_decay::{self as decay_mod, decay_trigger, DecayOp
 // ── 子模块注记：五通道计时、死亡处理、命中站、增补一锚表、效果装配族（装配/五体转录/发布与公共尾）与到期发射体各自成文件；常量锚与订单控制拒面留根 ──
 mod cycle;
 mod death;
+mod death_guard;
 mod due_launch;
 mod effect_assembly;
 mod effect_bodies;
@@ -133,6 +134,7 @@ mod supplement_one;
 
 pub use cycle::*;
 pub use death::*;
+pub use death_guard::*;
 pub use due_launch::*;
 pub use effect_assembly::*;
 pub use effect_bodies::*;
