@@ -1,0 +1,345 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] 21 宿主 extent 复钉 live==R295 PIN join（骨架引用即闭零重证）
+  0x15009a20  103B  40 insns  form=ret_cc  sha=8ecd05b4ef7cb24f…  pre=5 post=9
+  0x1502a350  444B  151 insns  form=ret0x14_cc  sha=591efcd48c63875e…  pre=12 post=4
+  0x1502a830  238B  81 insns  form=ret8_cc  sha=c6ecda562684b3c0…  pre=11 post=2
+  0x1502b090  374B  107 insns  form=ret4_cc  sha=c4b114b01b39a19b…  pre=9 post=10
+  0x1502b210  349B  111 insns  form=ret0xc_cc  sha=00145d3ac8482c2e…  pre=10 post=3
+  0x1502b370  380B  116 insns  form=cc_wall  sha=7c79a279f037526e…  pre=3 post=4
+  0x1502b800  46B  21 insns  form=ret4_cc  sha=c9e3fd51807c62b8…  pre=5 post=2
+  0x1502b920  187B  56 insns  form=ret_cc  sha=58cb2e12eae184be…  pre=15 post=5
+  0x1502b9e0  309B  94 insns  form=ret8_cc  sha=897867a0c2df9c5b…  pre=5 post=11
+  0x1502bb20  481B  180 insns  form=ret0x10_cc  sha=fe50d8ec6f4c0c16…  pre=11 post=15
+  0x1502bd10  300B  103 insns  form=ret0xc_cc  sha=958e2d7677c7d816…  pre=15 post=4
+  0x1502bf40  75B  23 insns  form=ret8_cc  sha=521b92f73d4f8dc9…  pre=9 post=5
+  0x1502bf90  110B  35 insns  form=ret4_cc  sha=7ded9bf28655fbbf…  pre=5 post=2
+  0x1502c000  156B  56 insns  form=ret0xc_cc  sha=4e694253a81c560e…  pre=2 post=4
+  0x1502c0a0  222B  70 insns  form=ret0xc_cc  sha=65ac31c3b19b4dcc…  pre=4 post=2
+  0x1502c180  370B  111 insns  form=cc_wall  sha=9c7105b38a5c84c8…  pre=2 post=14
+  0x1502c300  153B  50 insns  form=ret4_cc  sha=013217e8053894ef…  pre=14 post=7
+  0x1502c3a0  382B  131 insns  form=ret0xc_cc  sha=fa430da6adbaa7e0…  pre=7 post=2
+  0x1502c5e0  227B  79 insns  form=ret0x10_cc  sha=0fa9a7d755902711…  pre=8 post=13
+  0x1502c6d0  324B  110 insns  form=ret0xc_cc  sha=3510a0da60186fec…  pre=13 post=12
+  0x1502c820  137B  35 insns  form=ret_cc  sha=47eb9e0d43039aa0…  pre=12 post=7
+[S2] 21 宿主全 SEQ join（逐件 live==R295 PIN 四字段全行恒等·1760 条零漂移）
+  0x15009a20  40 条全行恒等
+  0x1502a350  151 条全行恒等
+  0x1502a830  81 条全行恒等
+  0x1502b090  107 条全行恒等
+  0x1502b210  111 条全行恒等
+  0x1502b370  116 条全行恒等
+  0x1502b800  21 条全行恒等
+  0x1502b920  56 条全行恒等
+  0x1502b9e0  94 条全行恒等
+  0x1502bb20  180 条全行恒等
+  0x1502bd10  103 条全行恒等
+  0x1502bf40  23 条全行恒等
+  0x1502bf90  35 条全行恒等
+  0x1502c000  56 条全行恒等
+  0x1502c0a0  70 条全行恒等
+  0x1502c180  111 条全行恒等
+  0x1502c300  50 条全行恒等
+  0x1502c3a0  131 条全行恒等
+  0x1502c5e0  79 条全行恒等
+  0x1502c6d0  110 条全行恒等
+  0x1502c820  35 条全行恒等
+  合计 1760 条＝21 宿主 insns_n 和恒等（R295 SEQ 1760 PIN join 零漂移）
+[S3] 21 宿主 mnemonic census 谱（逐件 live==PIN）
+  0x15009a20  push=13 mov=10 call=4 lea=3 pop=3 xor=2
+  0x1502a350  mov=59 push=31 pop=11 call=9 je=9 test=6
+  0x1502a830  push=24 je=11 mov=8 pop=8 call=7 test=7
+  0x1502b090  mov=34 push=22 call=10 lea=8 pop=7 xor=6
+  0x1502b210  mov=28 push=19 pop=12 add=10 lea=8 call=7
+  0x1502b370  push=37 mov=21 call=13 je=9 cmp=7 lea=6
+  0x1502b800  push=10 mov=3 pop=3 call=2 cmp=1 je=1
+  0x1502b920  mov=13 push=12 call=7 cmp=6 je=4 pop=4
+  0x1502b9e0  push=28 mov=16 call=10 pop=10 lea=8 xor=6
+  0x1502bb20  mov=48 push=20 pop=12 cmp=11 je=11 test=11
+  0x1502bd10  mov=24 push=19 pop=12 add=7 call=7 lea=7
+  0x1502bf40  push=8 call=3 mov=3 cmp=2 pop=2 ret=2
+  0x1502bf90  push=8 mov=5 cmp=3 je=3 jne=3 test=3
+  0x1502c000  push=11 mov=7 pop=7 test=5 je=4 ret=4
+  0x1502c0a0  push=23 mov=12 call=9 lea=6 je=5 cmp=4
+  0x1502c180  push=35 mov=16 call=12 cmp=9 je=8 lea=6
+  0x1502c300  push=13 mov=8 call=5 pop=5 lea=4 cmp=3
+  0x1502c3a0  push=36 pop=18 mov=16 call=12 je=11 cmp=9
+  0x1502c5e0  push=22 mov=15 pop=10 call=7 lea=6 je=5
+  0x1502c6d0  push=34 pop=13 mov=11 call=10 je=9 cmp=8
+  0x1502c820  push=16 mov=6 call=4 pop=3 jne=2 add=1
+[S4] 三门+邻居+cookie 站谱（逐件 live==PIN·读写形登记）
+  0x15009a20  gate[1]=+16 cmp 15055368  cookie[1]=+6 15049700
+  0x1502a350  gate[2]=+79 mov 15055368 +134 mov 15055368
+  0x1502a830  gate[3]=+24 cmp 15057388 +85 cmp 15057388 +144 cmp 15057388
+  0x1502b090  gate[2]=+19 cmp 15056f7c +41 cmp 15057388  cookie[1]=+9 15049700
+  0x1502b210  gate[2]=+3 cmp 15056f7c +22 cmp 15057388
+  0x1502b370  gate[5]=+0 cmp 15056f7c +19 cmp 15057388 +128 mov 15055368 +325 mov 15055368 +357 mov 15055368
+  0x1502b800  gate[1]=+15 cmp 15057388
+  0x1502b920  gate[2]=+4 cmp 15056f7c +25 mov 15056f7c
+  0x1502b9e0  gate[2]=+19 cmp 15056f7c +46 cmp 15057388  cookie[1]=+9 15049700
+  0x1502bb20  gate[2]=+6 cmp 15056f7c +25 cmp 15057388
+  0x1502bd10  gate[2]=+3 cmp 15056f7c +22 cmp 15057388
+  0x1502bf40  gate[2]=+3 cmp 15056f7c +22 cmp 15057388
+  0x1502bf90  gate[2]=+3 cmp 15056f7c +22 cmp 15057388
+  0x1502c000  gate[2]=+3 cmp 15056f7c +22 cmp 15057388
+  0x1502c0a0  gate[3]=+3 cmp 15056f7c +30 mov 15055368 +129 mov 15055368
+  0x1502c180  gate[4]=+3 cmp 15056f7c +22 cmp 15057388 +73 cmp 15057388 +306 cmp 15057388
+  0x1502c300  gate[2]=+3 cmp 15056f7c +22 cmp 15057388
+  0x1502c3a0  gate[5]=+3 cmp 15056f7c +22 cmp 15057388 +79 cmp 15057388 +140 cmp 15057388 +194 cmp 15057388
+  0x1502c5e0  gate[2]=+3 cmp 15056f7c +30 mov 15055368
+  0x1502c6d0  gate[5]=+3 cmp 15056f7c +22 cmp 15057388 +80 cmp 15057388 +142 cmp 15057388 +197 cmp 15057388
+  0x1502c820  gate[3]=+0 cmp 15056f7c +34 push 15056f74 +125 mov 15056f7c
+  门+邻居站合计 54（f7c 读写形＝b920+25 mov [f7c],0＋c820+125 mov [f7c],1；368 写形＝a350+79/+134·b370+128/+325/+357 mov [368],1＋c0a0+30/+129·c5e0+30 mov [368],0＋09a20+16 cmp；388 reg 形 cmp＝a830+24 esi·c3a0+79 edi·c6d0+80 edi；f74 push＝c820+34）
+  头形族 off 0 cmp [0x15056f7c],0＝{1502b370, 1502c820}（#405 同款族）
+[S5] call 上下文分解 151 站（逐件 live==PIN·since 臂/run/post 形）
+  0x15009a20 +50 -> 0x1503c120  since[7]={ebp esi edi eax 0x15007f70 0 2}  run@50 len=0  post=push 0x4e
+  0x15009a20 +63 -> 0x1503ebd4  since[3]={0x4e 0x2d eax}  run@60 len=2  post=lea eax, [ebp - 0x54]
+  0x15009a20 +82 -> ind:esi  since[3]={eax 0x15041518 edi}  run@75 len=3  post=add esp, 0x28
+  0x15009a20 +94 -> 0x1503eee8  since[0]={none}  run@94 len=0  post=mov esp, ebp
+  0x1502a350 +28 -> 0x1501d770  since[4]={ebp ebx edi 0x57}  run@26 len=1  post=pop edi
+  0x1502a350 +56 -> ind:dword ptr [0x150410e0]  since[5]={esi 1 0x2000 dword ptr [ebp + 0x18] 0}  run@43 len=5  post=mov esi, eax
+  0x1502a350 +89 -> 0x1501c790(#461)  since[6]={1 eax eax eax edi 8}  run@89 len=0  post=push 1
+  0x1502a350 +96 -> ind:dword ptr [0x150411a0]  since[1]={1}  run@94 len=1  post=push 4
+  0x1502a350 +113 -> ind:dword ptr [0x150410e0]  since[4]={4 0x1000 dword ptr [ebp + 0x14] esi}  run@102 len=4  post=test eax, eax
+  0x1502a350 +144 -> 0x1501c790(#461)  since[6]={1 eax eax eax edi 8}  run@144 len=0  post=push 1
+  0x1502a350 +151 -> ind:dword ptr [0x150411a0]  since[1]={1}  run@149 len=1  post=test edi, edi
+  0x1502a350 +162 -> 0x1503ab50  since[1]={edi}  run@161 len=1  post=jmp 0x1502a3fb
+  0x1502a350 +325 -> 0x1503f200  since[3]={dword ptr [ebp + 0xc] edi eax}  run@323 len=2  post=add esp, 0xc
+  0x1502a830 +19 -> 0x1501d770  since[3]={ebp esi 0x85100081}  run@14 len=1  post=cmp dword ptr [0x15057388], esi
+  0x1502a830 +48 -> 0x1501c790(#461)  since[6]={1 1 esi dword ptr [ebp + 0xc] dword ptr [ebp + 8] 0x85100081}  run@32 len=6  post=xor eax, eax
+  0x1502a830 +80 -> 0x1501d770  since[1]={0x8510007c}  run@75 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502a830 +111 -> 0x1501c790(#461)  since[6]={1 1 0 dword ptr [ebp + 0xc] dword ptr [ebp + 8] 0x8510007c}  run@94 len=6  post=xor eax, eax
+  0x1502a830 +139 -> 0x1501d770  since[1]={0x8510007a}  run@134 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502a830 +170 -> 0x1501c790(#461)  since[6]={1 1 0 dword ptr [ebp + 0xc] dword ptr [ebp + 8] 0x8510007a}  run@153 len=6  post=xor eax, eax
+  0x1502a830 +223 -> 0x1502b800  since[1]={dword ptr [ebp + 0xc]}  run@223 len=0  post=mov eax, 1
+  0x1502b090 +36 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@31 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502b090 +68 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043c18 0x8510007d}  run@50 len=6  post=xor eax, eax
+  0x1502b090 +80 -> 0x1503eee8  since[0]={none}  run@80 len=0  post=mov esp, ebp
+  0x1502b090 +107 -> 0x1501d770  since[3]={esi edi 0x57}  run@105 len=1  post=pop edi
+  0x1502b090 +121 -> 0x1503eee8  since[0]={none}  run@121 len=0  post=mov esp, ebp
+  0x1502b090 +171 -> 0x1502b210  since[3]={eax eax ecx}  run@169 len=2  post=test eax, eax
+  0x1502b090 +292 -> 0x1503a6c0(#501)  since[3]={0x100 eax eax}  run@291 len=1  post=lea eax, [ebp - 0x25c]
+  0x1502b090 +305 -> ind:esi  since[2]={eax edi}  run@303 len=2  post=lea eax, [ebp - 0x138]
+  0x1502b090 +327 -> 0x1502b210  since[3]={eax eax dword ptr [ebp - 0x260]}  run@320 len=2  post=test eax, eax
+  0x1502b090 +363 -> 0x1503eee8  since[0]={none}  run@363 len=0  post=mov esp, ebp
+  0x1502b210 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502b210 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043c6c 0x8510007d}  run@31 len=6  post=xor eax, eax
+  0x1502b210 +94 -> 0x1501d770  since[3]={ebx edi 0x57}  run@92 len=1  post=pop edi
+  0x1502b210 +118 -> 0x1503ebd4  since[4]={esi eax 0 ecx}  run@115 len=2  post=mov ecx, dword ptr [ebp + 8]
+  0x1502b210 +139 -> 0x1502afe0  since[0]={none}  run@139 len=0  post=mov esi, eax
+  0x1502b210 +212 -> 0x1503a6c0(#501)  since[3]={0x104 eax eax}  run@212 len=0  post=lea esp, [esp]
+  0x1502b210 +331 -> ind:dword ptr [0x15041124]  since[1]={eax}  run@330 len=1  post=pop esi
+  0x1502b370 +14 -> 0x1501d770  since[1]={0x8510007d}  run@9 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502b370 +46 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043c2c 0x8510007d}  run@28 len=6  post=xor eax, eax
+  0x1502b370 +103 -> ind:dword ptr [0x15041124]  since[5]={ebp ebx esi edi eax}  run@102 len=1  post=mov dword ptr [ebx], 0xffffffff
+  0x1502b370 +141 -> 0x1501c790(#461)  since[6]={1 0 0 eax eax 8}  run@138 len=2  post=push 1
+  0x1502b370 +148 -> ind:dword ptr [0x150411a0]  since[1]={1}  run@146 len=1  post=test esi, esi
+  0x1502b370 +202 -> 0x1502a510  since[1]={dword ptr [ebp + 0xc]}  run@202 len=0  post=mov dword ptr [ebp + 0xc], eax
+  0x1502b370 +241 -> 0x1503ebd4  since[5]={edi 0 edi 0xee eax}  run@234 len=3  post=add esp, 0xc
+  0x1502b370 +249 -> 0x15035840  since[0]={none}  run@249 len=0  post=add dword ptr [0x1505738c], edi
+  0x1502b370 +291 -> ind:dword ptr [0x15041124]  since[1]={eax}  run@290 len=1  post=mov dword ptr [ebx], 0xffffffff
+  0x1502b370 +335 -> 0x1501c790(#461)  since[6]={1 0 0 eax ecx 8}  run@335 len=0  post=push 1
+  0x1502b370 +342 -> ind:dword ptr [0x150411a0]  since[1]={1}  run@340 len=1  post=push -1
+  0x1502b370 +367 -> 0x1501c790(#461)  since[3]={-1 0x15043bc8 8}  run@367 len=0  post=push 1
+  0x1502b370 +374 -> ind:dword ptr [0x150411a0]  since[1]={1}  run@372 len=1  post=END
+  0x1502b800 +10 -> 0x1501d770  since[4]={ebp esi edi esi}  run@9 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502b800 +35 -> 0x1501c790(#461)  since[6]={1 1 0 dword ptr [ebp + 8] edi esi}  run@24 len=6  post=pop edi
+  0x1502b920 +20 -> 0x1503b9f0  since[5]={ebp ecx ebx esi edi}  run@17 len=3  post=mov dword ptr [0x15056f7c], 0
+  0x1502b920 +50 -> ind:dword ptr [0x15041120]  since[1]={edi}  run@49 len=1  post=cmp dword ptr [ebx + 0x15056f80], 0
+  0x1502b920 +91 -> 0x1502aa70  since[0]={none}  run@91 len=0  post=mov esi, eax
+  0x1502b920 +120 -> 0x1501d740  since[1]={0x15043be4}  run@115 len=1  post=mov ecx, dword ptr [esi]
+  0x1502b920 +139 -> ind:dword ptr [0x150410dc]  since[3]={0x8000 0 ecx}  run@139 len=0  post=cmp dword ptr [esi], 0
+  0x1502b920 +151 -> ind:dword ptr [0x15041124]  since[1]={edi}  run@150 len=1  post=push edi
+  0x1502b920 +158 -> ind:dword ptr [0x15041128]  since[1]={edi}  run@157 len=1  post=add ebx, 4
+  0x1502b9e0 +41 -> 0x1501d770  since[4]={ebp ebx esi 0x8510007d}  run@36 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502b9e0 +73 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043bec 0x8510007d}  run@55 len=6  post=pop esi
+  0x1502b9e0 +87 -> 0x1503eee8  since[0]={none}  run@87 len=0  post=mov esp, ebp
+  0x1502b9e0 +104 -> 0x1501d770  since[1]={0x57}  run@102 len=1  post=pop esi
+  0x1502b9e0 +118 -> 0x1503eee8  since[0]={none}  run@118 len=0  post=mov esp, ebp
+  0x1502b9e0 +165 -> 0x1502bd10  since[3]={eax eax 0}  run@162 len=2  post=test eax, eax
+  0x1502b9e0 +241 -> ind:edi  since[9]={edi dword ptr [ebp - 0x114] dword ptr [ebp - 0x118] dword ptr [ebp - 0x108] dword ptr [ebp - 0x10c] dword ptr [ebp - 0x120] eax 0x15043bfc eax}  run@235 len=2  post=add esp, 0x20
+  0x1502b9e0 +254 -> ind:esi  since[2]={eax ebx}  run@252 len=2  post=lea eax, [ebp - 0x22c]
+  0x1502b9e0 +276 -> 0x1502bd10  since[3]={eax eax dword ptr [ebp - 0x230]}  run@269 len=2  post=test eax, eax
+  0x1502b9e0 +298 -> 0x1503eee8  since[0]={none}  run@298 len=0  post=mov esp, ebp
+  0x1502bb20 +20 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@15 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502bb20 +52 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043c44 0x8510007d}  run@34 len=6  post=xor eax, eax
+  0x1502bb20 +105 -> 0x1501d770  since[3]={ebx esi 0x57}  run@103 len=1  post=pop esi
+  0x1502bb20 +133 -> 0x1503ebd4  since[3]={eax 0 ecx}  run@133 len=0  post=movzx eax, bl
+  0x1502bb20 +161 -> ind:dword ptr [0x15041120]  since[1]={eax}  run@161 len=0  post=mov ebx, dword ptr [ebp + 0xc]
+  0x1502bb20 +234 -> ind:dword ptr [0x15041124]  since[2]={edi dword ptr [ebp - 8]}  run@234 len=0  post=pop edi
+  0x1502bb20 +453 -> 0x1502ad10  since[2]={eax eax}  run@452 len=1  post=push dword ptr [ebp - 8]
+  0x1502bb20 +461 -> ind:dword ptr [0x15041124]  since[1]={dword ptr [ebp - 8]}  run@458 len=1  post=pop edi
+  0x1502bd10 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502bd10 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043c58 0x8510007d}  run@31 len=6  post=xor eax, eax
+  0x1502bd10 +94 -> 0x1501d770  since[3]={ebx edi 0x57}  run@92 len=1  post=pop edi
+  0x1502bd10 +118 -> 0x1503ebd4  since[4]={esi eax 0 ecx}  run@115 len=2  post=mov ecx, dword ptr [ebp + 8]
+  0x1502bd10 +139 -> 0x1502afe0  since[0]={none}  run@139 len=0  post=mov esi, eax
+  0x1502bd10 +202 -> 0x1503a6c0(#501)  since[3]={0x104 eax eax}  run@201 len=1  post=nop
+  0x1502bd10 +282 -> ind:dword ptr [0x15041124]  since[1]={eax}  run@281 len=1  post=pop esi
+  0x1502bf40 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502bf40 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043c8c 0x8510007d}  run@31 len=6  post=xor eax, eax
+  0x1502bf40 +66 -> 0x1502ad60  since[0]={none}  run@66 len=0  post=pop ebp
+  0x1502bf90 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502bf90 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043ca4 0x8510007d}  run@31 len=6  post=xor eax, eax
+  0x1502c000 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c000 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043cb8 0x8510007d}  run@31 len=6  post=or eax, 0xffffffff
+  0x1502c000 +78 -> 0x1502a830  since[3]={esi dword ptr [ebp + 0x10] dword ptr [ebp + 0xc]}  run@78 len=0  post=test eax, eax
+  0x1502c0a0 +40 -> 0x1501c790(#461)  since[7]={ebp 1 0 0 -1 0x15043bc8 0x8510007d}  run@40 len=0  post=push 1
+  0x1502c0a0 +47 -> ind:dword ptr [0x150411a0]  since[1]={1}  run@45 len=1  post=push ebx
+  0x1502c0a0 +73 -> ind:dword ptr [0x15041120]  since[4]={ebx esi edi edi}  run@72 len=1  post=mov dword ptr [ebp + 8], esi
+  0x1502c0a0 +108 -> ind:dword ptr [0x15041124]  since[1]={edi}  run@107 len=1  post=push 1
+  0x1502c0a0 +139 -> 0x1501c790(#461)  since[6]={1 0 0 -1 0x15043bc8 6}  run@139 len=0  post=push 1
+  0x1502c0a0 +146 -> ind:dword ptr [0x150411a0]  since[1]={1}  run@144 len=1  post=push dword ptr [ebp + 0x10]
+  0x1502c0a0 +163 -> 0x1502b3b0  since[2]={dword ptr [ebp + 0x10] dword ptr [ebp + 0xc]}  run@160 len=1  post=mov ecx, dword ptr [ebp + 8]
+  0x1502c0a0 +189 -> ind:dword ptr [0x15041124]  since[1]={ecx}  run@188 len=1  post=mov eax, dword ptr [0x15057380]
+  0x1502c0a0 +208 -> 0x1502ab50  since[0]={none}  run@208 len=0  post=mov eax, edi
+  0x1502c180 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c180 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043cc8 0x8510007d}  run@31 len=6  post=xor eax, eax
+  0x1502c180 +68 -> 0x1501d770  since[1]={0x57}  run@66 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c180 +97 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043cc8 0x57}  run@82 len=6  post=xor eax, eax
+  0x1502c180 +178 -> ind:dword ptr [0x15041120]  since[4]={ebx esi edi edi}  run@177 len=1  post=mov eax, dword ptr [esi*4 + 0x15056f80]
+  0x1502c180 +227 -> ind:ebx  since[1]={eax}  run@226 len=1  post=movzx esi, byte ptr [0x15049560]
+  0x1502c180 +247 -> ind:dword ptr [0x15041120]  since[1]={edi}  run@246 len=1  post=mov edx, dword ptr [ebp + 0x18]
+  0x1502c180 +279 -> 0x1502a350  since[5]={0x10000 dword ptr [ebp + 8] 0x1000 esi dword ptr [0x15049560]}  run@259 len=5  post=push edi
+  0x1502c180 +285 -> ind:ebx  since[1]={edi}  run@284 len=1  post=cmp dword ptr [0x15049560], 0
+  0x1502c180 +301 -> 0x1501d770  since[1]={8}  run@299 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c180 +330 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043cc8 8}  run@315 len=6  post=mov eax, dword ptr [0x15049560]
+  0x1502c180 +359 -> ind:dword ptr [0x15041124]  since[1]={edi}  run@358 len=1  post=jmp 0x1502c20f
+  0x1502c300 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c300 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043cdc 0x8510007d}  run@31 len=6  post=xor eax, eax
+  0x1502c300 +83 -> ind:dword ptr [0x15041120]  since[4]={ebx esi edi eax}  run@83 len=0  post=mov eax, dword ptr [esi*4 + 0x15056f80]
+  0x1502c300 +122 -> 0x1502aa70  since[0]={none}  run@122 len=0  post=mov ecx, eax
+  0x1502c300 +138 -> ind:dword ptr [0x15041124]  since[1]={dword ptr [ebp + 8]}  run@135 len=1  post=mov eax, edi
+  0x1502c3a0 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c3a0 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043cf0 0x8510007d}  run@31 len=6  post=xor eax, eax
+  0x1502c3a0 +74 -> 0x1501d770  since[3]={esi edi 0x85100081}  run@69 len=1  post=cmp dword ptr [0x15057388], edi
+  0x1502c3a0 +103 -> 0x1501c790(#461)  since[6]={1 1 edi edi edi 0x85100081}  run@91 len=6  post=pop edi
+  0x1502c3a0 +135 -> 0x1501d770  since[1]={0x8510007c}  run@130 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c3a0 +164 -> 0x1501c790(#461)  since[6]={1 1 0 0 0 0x8510007c}  run@149 len=6  post=pop edi
+  0x1502c3a0 +189 -> 0x1501d770  since[1]={0x8510007a}  run@184 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c3a0 +218 -> 0x1501c790(#461)  since[6]={1 1 0 0 0 0x8510007a}  run@203 len=6  post=pop edi
+  0x1502c3a0 +265 -> 0x1502b800  since[1]={0}  run@265 len=0  post=test byte ptr [esi + 3], 8
+  0x1502c3a0 +323 -> ind:dword ptr [0x15041120]  since[2]={ebx eax}  run@322 len=1  post=mov eax, dword ptr [ebx + 8]
+  0x1502c3a0 +340 -> 0x1502b4f0  since[1]={esi}  run@340 len=0  post=mov eax, dword ptr [ebp + 0x10]
+  0x1502c3a0 +364 -> ind:dword ptr [0x15041124]  since[1]={eax}  run@363 len=1  post=pop ebx
+  0x1502c5e0 +40 -> 0x1501c790(#461)  since[7]={ebp 1 0 0 -1 0x15043d00 0x8510007d}  run@40 len=0  post=push 1
+  0x1502c5e0 +47 -> ind:dword ptr [0x150411a0]  since[1]={1}  run@45 len=1  post=push edi
+  0x1502c5e0 +76 -> 0x1502a830  since[3]={edi 0 0}  run@76 len=0  post=test eax, eax
+  0x1502c5e0 +142 -> ind:dword ptr [0x15041120]  since[3]={esi ebx eax}  run@141 len=1  post=push dword ptr [ebp + 0xc]
+  0x1502c5e0 +167 -> 0x1502b560  since[4]={dword ptr [ebp + 0xc] dword ptr [ebp + 0x14] esi edi}  run@165 len=2  post=mov ecx, dword ptr [ebp + 8]
+  0x1502c5e0 +193 -> ind:dword ptr [0x15041124]  since[1]={ecx}  run@192 len=1  post=pop ebx
+  0x1502c5e0 +217 -> 0x1502c0a0  since[3]={dword ptr [ebp + 0x14] dword ptr [ebp + 0xc] dword ptr [ebp + 8]}  run@208 len=3  post=pop edi
+  0x1502c6d0 +17 -> 0x1501d770  since[2]={ebp 0x8510007d}  run@12 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c6d0 +49 -> 0x1501c790(#461)  since[6]={1 1 0 -1 0x15043d14 0x8510007d}  run@31 len=6  post=or eax, 0xffffffff
+  0x1502c6d0 +75 -> 0x1501d770  since[3]={esi edi 0x85100081}  run@70 len=1  post=cmp dword ptr [0x15057388], edi
+  0x1502c6d0 +104 -> 0x1501c790(#461)  since[6]={1 1 edi edi edi 0x85100081}  run@92 len=6  post=pop edi
+  0x1502c6d0 +137 -> 0x1501d770  since[1]={0x8510007c}  run@132 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c6d0 +166 -> 0x1501c790(#461)  since[6]={1 1 0 0 0 0x8510007c}  run@151 len=6  post=pop edi
+  0x1502c6d0 +192 -> 0x1501d770  since[1]={0x8510007a}  run@187 len=1  post=cmp dword ptr [0x15057388], 0
+  0x1502c6d0 +221 -> 0x1501c790(#461)  since[6]={1 1 0 0 0 0x8510007a}  run@206 len=6  post=pop edi
+  0x1502c6d0 +269 -> 0x1502b800  since[1]={0}  run@269 len=0  post=test byte ptr [esi + 3], 8
+  0x1502c6d0 +310 -> 0x1502ad10  since[2]={eax eax}  run@309 len=1  post=mov eax, dword ptr [ebp + 0x10]
+  0x1502c820 +29 -> 0x15036570  since[7]={ebx esi edi 0x1505536c 0 0x1504360c 0x15042e1c}  run@9 len=7  post=push 0x15056f74
+  0x1502c820 +51 -> 0x15036570  since[4]={0x15056f74 0 0x15043d24 0x15042e1c}  run@34 len=4  post=push 0x15056f78
+  0x1502c820 +73 -> 0x15036570  since[4]={0x15056f78 0 0x15043d34 0x15042e1c}  run@56 len=4  post=mov ebx, dword ptr [0x1504111c]
+  0x1502c820 +105 -> ind:ebx  since[1]={esi}  run@104 len=1  post=add esi, 0x18
+  call 站合计 151＝21 宿主出站全谱（ord 归属 #N＝六件体域·PIN.SIXHEADS join）
+[S6] 0x1501d770 臂谱＋#461 六参形谱（live 派生==PIN 谱）
+  0x1501d770  31 站  臂谱：1 臂 {0x57}×2；1 臂 {0x8510007a}×3；1 臂 {0x8510007c}×3；1 臂 {0x8510007d}×1；1 臂 {8}×1；2 臂 {ebp,0x8510007d}×11；3 臂 {ebp,esi,0x85100081}×1；3 臂 {ebx,edi,0x57}×2；3 臂 {ebx,esi,0x57}×1；3 臂 {esi,edi,0x57}×1；3 臂 {esi,edi,0x85100081}×2；4 臂 {ebp,ebx,edi,0x57}×1；4 臂 {ebp,ebx,esi,0x8510007d}×1；4 臂 {ebp,esi,edi,esi}×1
+  #461（0x1501c790）调用 33 站＝六参形全谱（33＝strict-run 25＋短臂 8）
+    canonical {1,1,0,-1,tag,0x8510007d}×13＝tag 谱 13 值 {15043bec/15043c18/15043c2c/15043c44/15043c58/15043c6c/15043c8c/15043ca4/15043cb8/15043cc8/15043cdc/15043cf0/15043d14}
+    全 tag 谱（since 扫 0x15043 前缀）15 值＝13 canonical＋{bc8/d00} 短臂形新增
+    strict-run 尾参谱（逆扫首个 0x8510xxxx/0x57/8 形·run_len<3＝none）：0x57×1；0x8510007a×3；0x8510007c×3；0x8510007d×13；0x85100081×3；8×2；none×8
+    变体形＝b800 {1,1,0,[ebp+8],edi,esi}＋a830/c3a0/c6d0 {1,1,0x85100081,…} 形＋{1,1,0,0,0,0x8510007c/0x8510007a} 形＋c180 尾参变体 {0x57}/{8} 形＋短臂 8 站（a350×2/b370×3/c0a0×2/c5e0×1＝push 交错形·c0a0/c5e0 七 push {1,0,0,-1,tag,尾参}）＋#501（0x1503a6c0）头直调 3 站（b090+292/b210+212/bd10+202）
+[S7] 写站谱＋分支拓扑＋argconst 谱（逐件 live==PIN）
+  0x15009a20  wr[5]={abs:1,ebp:4}  br[1]={je:1}  loop=0  tail=ret
+  0x1502a350  wr[42]={abs:6,ebp:7,reg:29}  br[14]={je:9,jmp:2,jne:3}  loop=1  tail=ret
+  0x1502a830  wr[12]={abs:3,ebp:7,reg:2}  br[12]={je:11,jne:1}  loop=4  tail=ret
+  0x1502b090  wr[15]={abs:2,ebp:13}  br[9]={je:3,jmp:2,jne:4}  loop=2  tail=ret
+  0x1502b210  wr[18]={abs:3,ebp:1,reg:14}  br[7]={je:2,jne:5}  loop=1  tail=ret
+  0x1502b370  wr[23]={abs:12,ebp:7,reg:4}  br[12]={jbe:1,je:9,jmp:1,jne:1}  loop=0  tail=call
+  0x1502b800  wr[2]={abs:1,ebp:1}  br[1]={je:1}  loop=0  tail=ret
+  0x1502b920  wr[15]={abs:6,ebp:2,reg:7}  br[8]={jb:1,je:4,jmp:1,jne:2}  loop=2  tail=ret
+  0x1502b9e0  wr[11]={abs:2,ebp:9}  br[6]={je:2,jmp:1,jne:3}  loop=1  tail=ret
+  0x1502bb20  wr[21]={abs:5,ebp:7,reg:9}  br[26]={je:11,jmp:5,jne:10}  loop=8  tail=ret
+  0x1502bd10  wr[13]={abs:3,ebp:1,reg:9}  br[7]={je:2,jne:5}  loop=1  tail=ret
+  0x1502bf40  wr[2]={abs:2}  br[2]={je:1,jne:1}  loop=0  tail=ret
+  0x1502bf90  wr[5]={abs:2,reg:3}  br[6]={je:3,jne:3}  loop=3  tail=ret
+  0x1502c000  wr[5]={abs:2,ebp:2,reg:1}  br[8]={je:4,jmp:1,jne:3}  loop=0  tail=ret
+  0x1502c0a0  wr[12]={abs:8,ebp:3,reg:1}  br[7]={je:5,jne:2}  loop=1  tail=ret
+  0x1502c180  wr[14]={abs:10,ebp:3,reg:1}  br[12]={je:8,jmp:1,jne:3}  loop=4  tail=jmp
+  0x1502c300  wr[7]={abs:4,ebp:2,reg:1}  br[5]={je:2,jne:3}  loop=1  tail=ret
+  0x1502c3a0  wr[11]={abs:7,ebp:1,reg:3}  br[13]={je:11,jne:2}  loop=0  tail=ret
+  0x1502c5e0  wr[12]={abs:5,ebp:6,reg:1}  br[6]={je:5,jne:1}  loop=0  tail=ret
+  0x1502c6d0  wr[8]={abs:5,reg:3}  br[12]={je:9,jne:3}  loop=1  tail=ret
+  0x1502c820  wr[4]={abs:4}  br[2]={jne:2}  loop=1  tail=ret
+  写站合计 257＝{abs:93,ebp:76,reg:88}；分支站合计 176＝{jb:1,jbe:1,je:103,jmp:14,jne:57}
+[S8] strict push-run 全谱（len>=3·35 run live==PIN）＋intra 边交叉核＋新靶登记
+  0x15009a20 run@75 len=3 imms={0x15041518} regs={eax,edi} mems={} -> ind:esi  post=add esp, 0x28
+  0x1502a350 run@43 len=5 imms={1,0x2000,0} regs={esi} mems={dword ptr [ebp + 0x18]} -> ind:dword ptr [0x150410e0]  post=mov esi, eax
+  0x1502a350 run@102 len=4 imms={4,0x1000} regs={esi} mems={dword ptr [ebp + 0x14]} -> ind:dword ptr [0x150410e0]  post=test eax, eax
+  0x1502a830 run@32 len=6 imms={1,1,0x85100081} regs={esi} mems={dword ptr [ebp + 0xc],dword ptr [ebp + 8]} -> 0x1501c790  post=xor eax, eax
+  0x1502a830 run@94 len=6 imms={1,1,0,0x8510007c} regs={} mems={dword ptr [ebp + 0xc],dword ptr [ebp + 8]} -> 0x1501c790  post=xor eax, eax
+  0x1502a830 run@153 len=6 imms={1,1,0,0x8510007a} regs={} mems={dword ptr [ebp + 0xc],dword ptr [ebp + 8]} -> 0x1501c790  post=xor eax, eax
+  0x1502b090 run@50 len=6 imms={1,1,0,-1,0x15043c18,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502b210 run@31 len=6 imms={1,1,0,-1,0x15043c6c,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502b370 run@28 len=6 imms={1,1,0,-1,0x15043c2c,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502b370 run@234 len=3 imms={0xee} regs={edi,eax} mems={} -> 0x1503ebd4  post=add esp, 0xc
+  0x1502b800 run@24 len=6 imms={1,1,0} regs={edi,esi} mems={dword ptr [ebp + 8]} -> 0x1501c790  post=pop edi
+  0x1502b920 run@17 len=3 imms={} regs={ebx,esi,edi} mems={} -> 0x1503b9f0  post=mov dword ptr [0x15056f7c], 0
+  0x1502b9e0 run@55 len=6 imms={1,1,0,-1,0x15043bec,0x8510007d} regs={} mems={} -> 0x1501c790  post=pop esi
+  0x1502bb20 run@34 len=6 imms={1,1,0,-1,0x15043c44,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502bd10 run@31 len=6 imms={1,1,0,-1,0x15043c58,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502bf40 run@31 len=6 imms={1,1,0,-1,0x15043c8c,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502bf90 run@31 len=6 imms={1,1,0,-1,0x15043ca4,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502c000 run@31 len=6 imms={1,1,0,-1,0x15043cb8,0x8510007d} regs={} mems={} -> 0x1501c790  post=or eax, 0xffffffff
+  0x1502c180 run@31 len=6 imms={1,1,0,-1,0x15043cc8,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502c180 run@82 len=6 imms={1,1,0,-1,0x15043cc8,0x57} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502c180 run@259 len=5 imms={0x10000,0x1000} regs={esi} mems={dword ptr [ebp + 8],dword ptr [0x15049560]} -> 0x1502a350  post=push edi
+  0x1502c180 run@315 len=6 imms={1,1,0,-1,0x15043cc8,8} regs={} mems={} -> 0x1501c790  post=mov eax, dword ptr [0x15049560]
+  0x1502c300 run@31 len=6 imms={1,1,0,-1,0x15043cdc,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502c3a0 run@31 len=6 imms={1,1,0,-1,0x15043cf0,0x8510007d} regs={} mems={} -> 0x1501c790  post=xor eax, eax
+  0x1502c3a0 run@91 len=6 imms={1,1,0x85100081} regs={edi,edi,edi} mems={} -> 0x1501c790  post=pop edi
+  0x1502c3a0 run@149 len=6 imms={1,1,0,0,0,0x8510007c} regs={} mems={} -> 0x1501c790  post=pop edi
+  0x1502c3a0 run@203 len=6 imms={1,1,0,0,0,0x8510007a} regs={} mems={} -> 0x1501c790  post=pop edi
+  0x1502c5e0 run@208 len=3 imms={} regs={} mems={dword ptr [ebp + 0x14],dword ptr [ebp + 0xc],dword ptr [ebp + 8]} -> 0x1502c0a0  post=pop edi
+  0x1502c6d0 run@31 len=6 imms={1,1,0,-1,0x15043d14,0x8510007d} regs={} mems={} -> 0x1501c790  post=or eax, 0xffffffff
+  0x1502c6d0 run@92 len=6 imms={1,1,0x85100081} regs={edi,edi,edi} mems={} -> 0x1501c790  post=pop edi
+  0x1502c6d0 run@151 len=6 imms={1,1,0,0,0,0x8510007c} regs={} mems={} -> 0x1501c790  post=pop edi
+  0x1502c6d0 run@206 len=6 imms={1,1,0,0,0,0x8510007a} regs={} mems={} -> 0x1501c790  post=pop edi
+  0x1502c820 run@9 len=7 imms={0x1505536c,0,0x1504360c,0x15042e1c} regs={ebx,esi,edi} mems={} -> 0x15036570  post=push 0x15056f74
+  0x1502c820 run@34 len=4 imms={0x15056f74,0,0x15043d24,0x15042e1c} regs={} mems={} -> 0x15036570  post=push 0x15056f78
+  0x1502c820 run@56 len=4 imms={0x15056f78,0,0x15043d34,0x15042e1c} regs={} mems={} -> 0x15036570  post=mov ebx, dword ptr [0x1504111c]
+  intra 边 11 条＝CENCROSS host:True 11 站双通道闭环：1502a830+223→1502b800；1502b090+171→1502b210；1502b090+327→1502b210；1502b9e0+165→1502bd10；1502b9e0+276→1502bd10；1502c000+78→1502a830；1502c180+279→1502a350；1502c3a0+265→1502b800；1502c5e0+76→1502a830；1502c5e0+217→1502c0a0；1502c6d0+269→1502b800
+  CENCROSS  0x150085a5 → 0x15009a20 : outside
+  CENCROSS  0x1502a68c → 0x1502a350 : outside
+  CENCROSS  0x1502b8c2 → 0x1502a350 : six#401
+  CENCROSS  0x1502be8d → 0x1502a830 : six#403
+  CENCROSS  0x1502c8fe → 0x1502a830 : six#405
+  CENCROSS  0x1503c147 → 0x1502b090 : outside
+  CENCROSS  0x1503c16e → 0x1502b370 : outside
+  CENCROSS  0x15039b27 → 0x1502b920 : outside
+  未登记新靶 19 枚（登记面·own-body 归沿留③不展开）：
+    0x1501d740  x1  0x1502b920+120
+    0x1501d770  x31  0x1502a350+28 0x1502a830+19 0x1502a830+80 0x1502a830+139 0x1502b090+36 0x1502b090+107 0x1502b210+17 0x1502b210+94 0x1502b370+14 0x1502b800+10 0x1502b9e0+41 0x1502b9e0+104 0x1502bb20+20 0x1502bb20+105 0x1502bd10+17 0x1502bd10+94 0x1502bf40+17 0x1502bf90+17 0x1502c000+17 0x1502c180+17 0x1502c180+68 0x1502c180+301 0x1502c300+17 0x1502c3a0+17 0x1502c3a0+74 0x1502c3a0+135 0x1502c3a0+189 0x1502c6d0+17 0x1502c6d0+75 0x1502c6d0+137 0x1502c6d0+192
+    0x1502a510  x1  0x1502b370+202
+    0x1502aa70  x2  0x1502b920+91 0x1502c300+122
+    0x1502ab50  x1  0x1502c0a0+208
+    0x1502ad10  x2  0x1502bb20+453 0x1502c6d0+310
+    0x1502ad60  x1  0x1502bf40+66
+    0x1502afe0  x2  0x1502b210+139 0x1502bd10+139
+    0x1502b3b0  x1  0x1502c0a0+163
+    0x1502b4f0  x1  0x1502c3a0+340
+    0x1502b560  x1  0x1502c5e0+167
+    0x15035840  x1  0x1502b370+249
+    0x15036570  x3  0x1502c820+29 0x1502c820+51 0x1502c820+73
+    0x1503ab50  x1  0x1502a350+162
+    0x1503b9f0  x1  0x1502b920+20
+    0x1503c120  x1  0x15009a20+50
+    0x1503ebd4  x5  0x15009a20+63 0x1502b210+118 0x1502b370+241 0x1502bb20+133 0x1502bd10+118
+    0x1503eee8  x7  0x15009a20+94 0x1502b090+80 0x1502b090+121 0x1502b090+363 0x1502b9e0+87 0x1502b9e0+118 0x1502b9e0+298
+    0x1503f200  x1  0x1502a350+325
+[S9] 勘正段＝R295「零臂 call 0x1501d770」表述勘正（机读实测单臂）
+  b370+14 call 0x1501d770 实测前臂 since＝{0x8510007d}（单臂）＝off 9 push 0x8510007d→off 14 call；0x1501d770 全 31 站臂长 1–4＝零臂调用恰 0＝R295 摘要/台账「零臂 call 0x1501d770」表述勘正（机读形＝单臂/多臂 call 形·域词不猜）
+
+SELF-CHECK 2411/2411 ALL PASS
