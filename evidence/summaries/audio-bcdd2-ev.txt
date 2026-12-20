@@ -1,0 +1,12 @@
+# AUDIO-BCDD2-EV 摘要（audio 台账轮 131·e0291 取证注记九十四·2026-12-21）
+面A＝32 类 151 行 6+1 dword 复走 join facts8 pchd/num（live==PIN 零漂移）
+面B＝ext 4 类 col→COL[4]→CHD→BCA 新走 24 行＝轮 130 四新类 CPoFlag/CPoLink/CPoPos/CPoReal 同链形
+面C＝canonical 布局形 f4(+12)=-1×175/f5(+16)=0×175/f6(+20)=0x40×175（join e0313 既档口径零漂移）
+面D＝f2 序数形 36 类零违例（N−1 递减·线性域三形同值）＋deep3 共享 BCD f2 恒值跨 (N,i) 位差无关机读
+面E＝f7(+24) 175 行全可映射＝pClassDescriptor（e0313 attrs&0x40 规则兑现）＋self 行 f7==自类 CHD 32/32
+面F＝mdisp 形谱 mid0/tail4 ×36 链零异常＋tagged 链 [0,0,4]＝CPresence {vfptr@0, 节点基座@4} 布局＝轮 129 {+0x14,+0x18} 定理对合
+面G＝BCD 共享谱 unique 38/shared 13（deep3 各 36 类共享）
+面H＝36 链同根 CLinkedNode<CPresence> 单根
+TOTAL 39 PASS 39 FAIL 0
+PIN=builder .local/audio-bcdd2-ev-r131/（recon10→facts10→gen_probe7 自 Game.dll 机械读数注入零手抄·Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）
+探针 sha256 f55457e57662103f6164129779db40b1210b063684dbef0fcb71c5894a3bf6aa（本文件）
