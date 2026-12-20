@@ -1,0 +1,24 @@
+RENDER-3350-EV R270 probe: 0x6f163350 own-body 75-insn SEQ + census + wrapper/ctor/helper/closer extents + R267 joins
+
+**主面＝0x6f163350 own-body 全 SEQ（[0x6f163350,0x6f16341e) 206B/75 条 ret20_cc sha 5aa5f6c5…）＝thiscall＋5 栈参
+（ecx=this〔wrapper 透传〕·[ebp+8]=arg1·[ebp+0xc]=arg2·[ebp+0x10]=arg3·[ebp+0x14]=arg4·[ebp+0x18]=arg5）＝**OsTcp.cpp 域连接对装配面逐句**（标签 0x6f9636dc=W32\OsTcp.cpp 机读 R267 既档 join）＝帧
+push ebp/mov ebp,esp/sub esp,0x20（32B 局部域）→push ebx/esi/edi→**标签对装填 push 0/push 0xb33（站 0x6f16335b 机读）→ebx=ecx（this 暂存）→push 0x6f9636dc/push 0x638→xorps xmm0,xmm0→
+movdqu [ebp-0x20]/[ebp-0x10]（32B staging 清零）→call 0x6f120628（FF25 thunk→[0x6f94e678]＝Storm.dll!#401〔e0053:16 既档 join〕·栈参 (0x638,tag,0xb33,0)·站后零清理＝stdcall）**→test eax→je 0x6f163397（分配败→A=0）
+＝**构造臂 A＝lea ecx,[ebp-0x20]（staging）→push ecx/push 0/push [ebp+0xc]→mov ecx,eax→push ebx→call 0x6f15ac40（构造体·thiscall eax·4 栈参 (ebx,arg2,0,&staging)＝extent 本窗新钉）→esi=eax（对象 A）**＝**第二分配（标签对 0xb39）→构造臂 B＝(ebx,arg1,arg3,&staging)→edi=eax（对象 B；败→B=0）**
+＝add ebx,0x28（CS=this+0x28）→**EnterCS（[0x6f94e280]@0x6f1633cf）→助体对＝mov ecx,edi/call 0x6f1611f0（[edi+0x14] 域原子递增·extent 本窗新钉）→mov ecx,esi→[esi+0x68]=edi（A→B 互链写）→call 0x6f1611f0（Inc(&A->0x14)）→mov ecx,[ebp+0x14]→[edi+0x68]=esi（B→A 互链写）**
+＝**委托站窗＝双门（mov ecx,[ebp+0x14]→test→je 0x6f163400（arg4==0）／mov eax,[ebp+0x18]→test→je 0x6f163400（arg5==0））→push eax=[ebp+0x18]/push ecx=[ebp+0x14]→mov ecx,esi→call 0x6f160540（R267 主面既档·栈序 arg2 先 arg1 后）**＝**LeaveCS（[0x6f94e284]@0x6f163401）→收尾对＝call 0x6f15f970（esi）／call 0x6f15f970（edi）（断开定谳体·extent 本窗新钉）**
+＝epilogue（0x6f163415）＝pop edi/pop esi/pop ebx/mov esp,ebp/pop ebp/**ret 0x14（5 栈参 callee 清理）**＝单 ret 出口（体内分支全汇合·体内 jmp 全内）＝**own-body ff15 双槽（0x6f94e280/0x6f94e284＝KERNEL32 Enter/Leave 既档名机读）＋直调五靶全静态 e8（9 站机读）**。
+**边界＝pre cc 墙 5B（前体尾 ff1580e2946f＝call [0x6f94e280] 紧邻·R267 既档 join）／post cc 2B→次体候选 0x6f163420（head8 558bec6aff6830a9＝**e0341 FUN_6f163420 LOOP 泵既档 join**）＝R267 PIN_HOST 
+四重恒等 live 复验零漂接合**。
+**census 三通道 E8=1/E9=0/dw=0＝单站直接调用·零间引用**＝**caller wrapper 0x6f163000 extent PIN（本窗新钉）＝[0x6f163000,0x6f16301e) 30B/11 条 ret4_cc2 sha 98f5b50a…＝pre 墙 11B＝R267 分配靶 PIN post cc tail 
+join（pre8 cc×8 机读）/post cc 2B→次体候选 0x6f163020（head8 558bec5156576a00）＝wrapper 形＝mov eax,[ebp+8]→5 域 push [eax + 0x18]→[eax + 0x14]→[eax + 0x10]→[eax + 0x20]→[eax + 0x1c]（站序机读＝host 栈参 arg5 先装 arg1 后装·call 时栈顶 [esp]=[eax+0x1c]=host arg1）→
+call 0x6f163350→pop ebp/ret 4＝**ecx 零触碰＝thiscall 透传形〔机械形不猜语义〕**＝wrapper own census E8=1（上游站 0x6f15f2d6 沿留登记·归容另刀）＝上游站 e8 字节/target 机读恒等。
+**callee 谱＝①0x6f120628×2＝FF25 thunk→[0x6f94e678]＝Storm.dll!#401（IAT 机读·序号导入）＝既档分配原语通道（e0053:16 勘误档 join）＝调度排除域窗不展开＝②0x6f15ac40×2＝构造体 extent PIN 新钉＝[0x6f15ac40,0x6f15aca3) 99B/26 条 ret16_cc13 sha ee71c19e…＝pre4 0400cccc（前体尾 ret4 末字节＋cc 起始）/post cc 13B→
+次体候选 0x6f15acb0（head8 c74104ffffffff8b＝非标准序言 c7 形）＝**构造形（站级）＝thiscall 4 栈参→尾调 0x6f15acd0（5 push 参·沿留）→vt 写 [esi]=0x6f9637c4（站 0x6f15ac59 机读·vt 槽址新登记）→域清零带 {+0x68,+0x6c,
++0x70,+0x74,+0x80}→链头自指形 [esi+0x78]=esi+0x78（8900）/not eax/[esi+0x7c]=~eax（哨兵对形·机械形不猜语义）→ret 0x10**〔own-body 逐句沿留另刀〕＝③0x6f1611f0×2＝助体 extent PIN 新钉＝[0x6f1611f0,0x6f1611fb) 11B/4 条 ret0_cc5（裸 ret）sha a807b854…＝head8 8d411450ff15b8e2＝**lea eax,[ecx+0x14]→push eax→call 
+[0x6f94e2b8]＝KERNEL32!InterlockedIncrement（IAT 机读）→裸 ret＝[ecx+0x14] 域原子递增助体〔机械形〕**＝pre4 cc×4/post cc 5→次体候选 0x6f161200（head8 51ff15b8e2946fc3＝push ecx→call 同槽→ret＝arg 形同槽助体·e0341 FUN_6f161200 引用级在档 join）＝④0x6f160540×1＝**R267 主面既档 join（fb64ca9b5·205B/83 条 ret8_cc 全 SEQ 在档·零重证）**＝⑤0x6f15f970×2＝断开定谳体 extent PIN 新钉＝[0x6f15f970,0x6f15f9d7) 103B/40 条 ret0_cc9（裸 ret）sha 89b53344…＝pre4 cc×4/post cc 9→次体候选 0x6f15f9e0（head8 c70100000000c741
+＝非标准序言 c7 形）＝**站级形＝thiscall 单参无栈参→查体 call 0x6f164140→test/jne→败臂（eax==0）push 1/call 0x6f1604a0（e0341 连接断开辅助既档·11 E8 callers 域 join）→早退 ret＝主臂 EnterCS([esi+0x60]+0x28)→thiscall 0x6f162280([esi+0x60],esi,0)→edi=[esi+0x68]→空门→thiscall 0x6f163280([esi+0x60],esi)→LeaveCS 同址→[esi+0x7c]>0 门→SetEvent([esi+0x60]->0x24)→裸 ret＝双 ret 臂（0x6f15f986 早退臂 cc=0 非体尾·0x6f15f9d6 体尾）**〔own-body 逐句沿留另刀〕。
+**join＝R267 注记五十五 PIN_HOST 全量 live 复验＝extent/sha/insns/form 四重＋prewall 5B＋prev_tail6＋postcc 2B＋next head8＋site 窗（bytes/off）＋CS 双槽站＋互链写双站＋标签 push 五站＋e8 站表 9 站逐站恒等零漂移＝PIN_MAIN/PIN_ALLOC live 四重＋PIN_TAG＝**注记五十五宿主 extent 钉与本面 own-body 全 SEQ 零漂移接合**。
+**沿留移交（R271 起·按需域窗）＝①0x6f15ac40 own-body 逐句（99B/26 条 ret16_cc13 extent 本窗已钉·尾调 0x6f15acd0 沿留）＝②0x6f15f970 own-body 逐句（103B/40 条 ret0_cc9 extent 本窗已钉·查体 
+0x6f164140 域窗另刀）＝③wrapper 0x6f163000 上游站归容（e8 恰 1 站·站址 0x6f15f2d6 本窗已登记·宿主域窗另刀）＝④0x6f163020/0x6f15acb0/0x6f15f9e0 次体候选（head8 本窗新钉/复钉·域窗另刀）＝⑤0x6f15acd0 引用级（登记不展开）＝⑥0x6f161200 arg 形助体（head8 本窗复钉·e0341 引用级在档）＝⑦R267 清单②③④⑤⑥
+承原样（0x6f162f80 own-body 域窗另刀／0x6f1632e0 引用级／0x6f160610 复钉承原样／.rdata 表形域窗另刀）＝⑧R265 清单承原样＝**R267 沿留移交①「0x6f163350 own-body 逐句」就此闭合（75 条全 SEQ＋census 单站归容＋wrapper/构造体/助体/断开体 extent 钉落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕。
