@@ -1,0 +1,83 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 99..121 PIN 链 import（probe_audio_final7790_ev←neigh7←2d30←23b0←fwdpad←notifchain←…）复用零手抄
+[S1] 后邻带 3 体 extent 复钉 join＝**0x6f1a77d0 [0x6f1a77d0,0x6f1a77db) 11B/3 ret_cc5 pre_cc15 post_cc5 sha 72676abe597bd3579d38903010846a3e7994d343a5829775328fa768680fdd09／0x6f1a77e0 [0x6f1a77e0,0x6f1a7896) 182B/63 ret_cc10 pre_cc5 post_cc10 sha db59bb703a974dad01b0c78b0e62f5d6de967366100c99aba3468651a631931f／0x6f1a78a0 [0x6f1a78a0,0x6f1a78a7) 7B/2 ret_cc9 pre_cc10 post_cc9 sha 298863498c0933c9b292bc9c537b8e378509213dc4b7e9eb7e8f82d61dc23ad8＝逐件与注记六十九 S5 BANDF 登记值逐位恒等（extent 级登记→本窗展开）＝壁链闭合 {0x6f1a7790 post_cc15→d0 pre_cc15→d0 post_cc5→e0 pre_cc5→e0 post_cc10→a0 pre_cc10→a0 post_cc9→next 0x6f1a78b0}＝next head8 {d0→e0 558bec53568bf157／e0→a0 8d819c000000c3cc／a0→0x6f1a78b0 8b4128c3cccccccc（**e0287-gsfields L59 +0x28 族 23 站清单既档引用级 join**）}＝masked sha {d0 dcd919480ecbc662…（0x6fbe40a4 绝对址掩零）／a0 masked==sha（体内零绝对址）／e0 masked 3948bf4ae1ec7b1c…（imul imm 窗误掩 PIN 伪影·确定性两方恒等）}
+[S2] d0 全 3 条：
+  0 6f1a77d0 a1a440be6f     mov eax, dword ptr [0x6fbe40a4]
+  1 6f1a77d5 059c000000     add eax, 0x9c
+  2 6f1a77da c3             ret 
+[S2] e0 全 63 条：
+  0 6f1a77e0 55               push ebp
+  1 6f1a77e1 8bec             mov ebp, esp
+  2 6f1a77e3 53               push ebx
+  3 6f1a77e4 56               push esi
+  4 6f1a77e5 8bf1             mov esi, ecx
+  5 6f1a77e7 57               push edi
+  6 6f1a77e8 8b7d08           mov edi, dword ptr [ebp + 8]
+  7 6f1a77eb 8b5e14           mov ebx, dword ptr [esi + 0x14]
+  8 6f1a77ee 8bcb             mov ecx, ebx
+  9 6f1a77f0 c1e910           shr ecx, 0x10
+ 10 6f1a77f3 8bd1             mov edx, ecx
+ 11 6f1a77f5 0fb6c9           movzx ecx, cl
+ 12 6f1a77f8 c1ea08           shr edx, 8
+ 13 6f1a77fb 81e2ff000000     and edx, 0xff
+ 14 6f1a7801 69c22d7a0000     imul eax, edx, 0x7a2d
+ 15 6f1a7807 33c2             xor eax, edx
+ 16 6f1a7809 0107             add dword ptr [edi], eax
+ 17 6f1a780b 8b17             mov edx, dword ptr [edi]
+ 18 6f1a780d 69c12d7a0000     imul eax, ecx, 0x7a2d
+ 19 6f1a7813 33c1             xor eax, ecx
+ 20 6f1a7815 8bcb             mov ecx, ebx
+ 21 6f1a7817 03d0             add edx, eax
+ 22 6f1a7819 c1e908           shr ecx, 8
+ 23 6f1a781c 81e1ff000000     and ecx, 0xff
+ 24 6f1a7822 69c12d7a0000     imul eax, ecx, 0x7a2d
+ 25 6f1a7828 33c1             xor eax, ecx
+ 26 6f1a782a 0fb6cb           movzx ecx, bl
+ 27 6f1a782d 03d0             add edx, eax
+ 28 6f1a782f 69c12d7a0000     imul eax, ecx, 0x7a2d
+ 29 6f1a7835 33c1             xor eax, ecx
+ 30 6f1a7837 03d0             add edx, eax
+ 31 6f1a7839 8917             mov dword ptr [edi], edx
+ 32 6f1a783b 8b4618           mov eax, dword ptr [esi + 0x18]
+ 33 6f1a783e 8bd8             mov ebx, eax
+ 34 6f1a7840 c1eb10           shr ebx, 0x10
+ 35 6f1a7843 894508           mov dword ptr [ebp + 8], eax
+ 36 6f1a7846 8bcb             mov ecx, ebx
+ 37 6f1a7848 c1e908           shr ecx, 8
+ 38 6f1a784b 81e1ff000000     and ecx, 0xff
+ 39 6f1a7851 69c12d7a0000     imul eax, ecx, 0x7a2d
+ 40 6f1a7857 33c1             xor eax, ecx
+ 41 6f1a7859 0fb6cb           movzx ecx, bl
+ 42 6f1a785c 69f12d7a0000     imul esi, ecx, 0x7a2d
+ 43 6f1a7862 03d0             add edx, eax
+ 44 6f1a7864 8b4508           mov eax, dword ptr [ebp + 8]
+ 45 6f1a7867 33f1             xor esi, ecx
+ 46 6f1a7869 03f2             add esi, edx
+ 47 6f1a786b 8bd0             mov edx, eax
+ 48 6f1a786d 0fb6c0           movzx eax, al
+ 49 6f1a7870 69c82d7a0000     imul ecx, eax, 0x7a2d
+ 50 6f1a7876 c1ea08           shr edx, 8
+ 51 6f1a7879 81e2ff000000     and edx, 0xff
+ 52 6f1a787f 33c8             xor ecx, eax
+ 53 6f1a7881 69c22d7a0000     imul eax, edx, 0x7a2d
+ 54 6f1a7887 03ce             add ecx, esi
+ 55 6f1a7889 33c2             xor eax, edx
+ 56 6f1a788b 03c1             add eax, ecx
+ 57 6f1a788d 8907             mov dword ptr [edi], eax
+ 58 6f1a788f 5f               pop edi
+ 59 6f1a7890 5e               pop esi
+ 60 6f1a7891 5b               pop ebx
+ 61 6f1a7892 5d               pop ebp
+ 62 6f1a7893 c20400           ret 4
+[S2] a0 全 2 条：
+  0 6f1a78a0 8d819c000000   lea eax, [ecx + 0x9c]
+  1 6f1a78a6 c3             ret 
+[S2b] 机械解＝**d0（11B/3 ret_cc5）**＝i0 mov eax,[0x6fbe40a4]（a1 moffs 绝对址形·.data raw 映射尾零填充区槽＝文件映像无 raw 字节·运行期填充·**e0278 L1286 拥有者槽既档 join**）→i1 add eax,0x9c→i2 ret（无参无栈清·eax 返形）＝**全局槽基+0x9c 域址返形**＝**a0（7B/2 ret_cc9）**＝i0 lea eax,[ecx+0x9c]→i1 ret＝**ecx（this）基+0x9c 域址返形**＝与 d0 构成 **+0x9c 同偏移两形族**（全局槽基 vs this 基·机读形差如实）＝**e0（182B/63 ret_cc10）**＝经典 ebp 帧（push ebp/mov ebp,esp/push ebx/esi/edi·thiscall ecx=this→esi·arg1 edi=[ebp+8]＝累加指针·ret 4 清单栈参）＝**直线体零 jcc/零 jmp/零 call**（63 条无条件全执行·对照 0x6f1a7790 体 sentinel 门形机读形差如实）＝i7 mov ebx,[esi+0x14]／i39 mov eax,[esi+0x18]（**读 FINAL7790 体双域 {+0x14,+0x18} 同槽位**＝同域读写对机读·域语义 UNPROVEN）＝逐字节 f(b)=(b*0x7a2d)^b 四字节×2 域 big-endian 序（byte3→byte2→byte1→byte0）累加进 *[edi]（8 imul 全 0x7a2d＝**E-0219 校验折叠常量既档 join**（校验值＝子码＋Σ_{b∈acc 四字节}(b*0x7a2d)^b 同折叠式）＋**E-0253 0x6f3131a0 逐字节 byte×0x7a2d^byte 零 call 累加形同族 join**＋E-0247 变体串哈希段同常数族＝**e0 为该折叠族新实例**（源域 {+0x14,+0x18} 双 dword·累加器 arg1 承载·无子码项常量＝与 E-0219 形机读差异如实））＝i41 mov [ebp+8],eax（arg 槽复用作 +0x18 值 spill·i49 重读）＝i45 imul esi,…（**this 中途改写为累加器**＝i39 后 this 死·活性机读）＝尾 pop edi/esi/ebx/ebp+ret 4＝域词不猜（校验/指纹用途倾向承族既档·域语义 UNPROVEN）
+[S2c] masked sha PIN＝d0 dcd919480ecbc66219bcc432961dbbd237d5cf7a9c97e20365eb532778178e3f／e0 3948bf4ae1ec7b1ccd69d2c8151f8b7bdd2931a9e895e74ee02f2f55c70ccab7／a0 298863498c0933c9b292bc9c537b8e378509213dc4b7e9eb7e8f82d61dc23ad8
+[S3] census 三通道＝**d0 E8=1 {0x6f03a594}／E9=0／dw=0**＝**e0 E8=7 {0x6f0f938c/0x6f0fe98c/0x6f0ffbe2/0x6f10027c/0x6f10a0c2/0x6f112c72/0x6f116882}／E9=0／dw=9 全 .rdata**＝**a0 E8=0/E9=0/dw=0＝静态孤儿**（对照 NOTIFBAND11 轮 122 静态孤儿七体同谱·ff0 4B lea+ret 形同族）＝三体 jcc/rel 第二通道恰 0＝**双通道负证成立**＝a0 四通道全零（运行期通道他机承原样）
+[S4] E8 站窗 8 站＝**d0 站 0x6f03a594∈0x6f03a590(62B/23 ret_cc2) off 4 prev{mov esi,ecx}＝CPresenceTagged@NTempest vt slot1 表值体（S5 双向互证）**＝e0 七站宿主候选 extent 级 {0x6f0f938c∈0x6f0f9380(446B/145 ret_cc2)／0x6f0fe98c∈0x6f0fe980(698B/223 ret_cc6)／0x6f0ffbe2∈0x6f0ffbd0(1692B/530 ret_cc4)／0x6f10027c∈0x6f100270(362B/119 ret_cc6)／0x6f10a0c2∈0x6f10a0b0(652B/209 ret_cc4)／0x6f112c72∈0x6f112c60(1457B/452 ret_cc15)／0x6f116882∈0x6f116870(749B/232 ret_cc3)}＝站 off 两形 {off 12＝12B 序言后首语句即 call（0x6f0f9380/0x6f0fe980/0x6f100270 三站·before 窗同 8B 尾 56578b7d088bf157）／off 18＝局部 spill 一条后 call（四站·prev {mov [ebp-0xc],edi}／{mov [ebp-8],esi}／{mov [ebp-0x10],esi}／{mov [ebp-8],edi}）}＝prev_insn 族谱 {push edi 前置×5（arg1 累加指针转发形＝edi=[ebp+8] 后 push edi 即 call）＋mov esi,ecx 前置×1＋局部 spill 前置×3}＝**宿主归容候选非定谳如实登记（归容语义域窗沿留·0x6f0f9/0x6f0fe/0x6f0ff/0x6f100/0x6f10a/0x6f112/0x6f116 通知域带）**
+[S4b] 站窗机读＝6f03a594 before{5ec3cccc56578bf1} after{8b4e048bf88b5608}／6f0f938c before{56578b7d088bf157} after{8b461c8bd8894508}／6f0fe98c before{56578b7d088bf157} after{8b46408bd8894508}／6f0ffbe2 before{08578bf956897df4} after{837f3800c7450800}／6f10027c before{56578b7d088bf157} after{8b461c8bd8894508}／6f10a0c2 before{7d088bf1578975f8} after{8b46448bd8894508}／6f112c72 before{7d088bf1578975f0} after{8b461c8bd8894508}／6f116882 before{08578bf956897df8} after{83c720c745080c00}
+[S5] dw 9 槽归容 walk＝**slot15(+0x3c) 平行谱族九表**（回扫首有效 COL 全 back=16＝槽几何一致·前例 slot3/4 成对谱族四例＋slot16 平行谱族六表〔轮 122〕同族新谱）＝{0x6f952798 CPresenceTagged@NTempest（**COL 0x6fa6c454＝FINAL7790 S4 既档 COL live join＝与 slot4=0x6f1a7790 同表**·slot1(+4)=0x6f03a590＝d0 唯一站宿主 start 恒等＝**slot1 体首语句 call d0／slot4 0x6f1a7790／slot15 e0 同表三方法机读谱**）/0x6f95ffe8 CLrPathingSys@NIpse/0x6f9600d8 CBaseMap<CPmCell@NIpse>@NIpse/0x6f960140 CProximityMap@NIpse/0x6f960220 CPrBehavior@NIpse/0x6f96028c CBaseMap<CPaCell@NIpse>@NIpse/0x6f9602d4 CAcceleratorMap@NIpse/0x6f96033c CLrPathingAcc@NIpse/0x6f960ad4 CBhPoBehavior@NIpse}＝**e0231 五 dword 既档 join**（CDynTable@K vft 0x6f9600fc＋CDynTable@PAVCPoPosCl 0x6f95ffa4＋CDynTable@VCPmCell 0x6f960094＋CDynTable@VCPaCell 0x6f960248＋CDynTable@VCPaWarp 0x6f9602f8 各 +0x44 落位 dword 5/5∈本窗 census；CMemBlockT@K vft 0x6f9600f4 s19(+4c)→0x6f960140 同 dword 第二锚）＝**e0250e 三站既档 join**（+0x03c 0x6f960220/0x6f96033c/0x6f960ad4 与本窗 back16→+0x3c 几何互证）＝两锚法并立（本窗回扫首有效 COL 名 vs e0231 vft 基锚 CDynTable/CMemBlockT 名）＝表域归属如实登记·槽语义域窗沿留（本窗只钉槽位/槽值/几何机读）
+[S5b] 九槽 ±5 读回＝6f952798{6f952784→6f03a460 6f952788→6f03a4c0 6f95278c→6f03a8c0} 6f95ffe8{6f95ffd4→6f0f4940 6f95ffd8→6f03a4c0 6f95ffdc→6f03a8c0} 6f9600d8{6f9600c4→6f0f9750 6f9600c8→6f03a4c0 6f9600cc→6f03a8c0}…（全量在探针 PIN）
+[S6] 全局槽机读＝**0x6fbe40a4∈.data（基 0x6fb59000 rsize 389120）＝raw 映射尾零填充区（文件映像无 raw 字节＝运行期填充槽机读事实·**e0278 L1286 拥有者槽既档 join**＝姊妹窗 E2B0SEQ 轮 123 前沿既档引用同源·非新登记）＝与 FINAL7790 槽 0x6fbe40a8 -4 邻接＝同尾区双槽族（姊妹双槽承轮 123 机读）**＝+0x9c 同偏移两形族承 S2b＝域词（槽对象/域 +0x9c 语义）UNPROVEN＝池/句柄域窗沿留
+[沿留] ①域 {+0x14,+0x18} 语义与校验用途、0x7a2d 折叠族本实例域词＝注册/句柄域窗沿留（本窗只钉机读形）②d0/a0 的 +0x9c 域语义与全局槽对象＝域窗沿留③e0 七站宿主归容语义（0x6f0f9/6f0fe/6f0ff/6f100/6f10a/6f112/6f116 带体逐句）＝域窗另刀④dw 九表 slot15 槽语义与两锚法归属裁决＝域窗沿留⑤a0 静态孤儿运行期通道＝他机承原样⑥轮 121 沿留①④⑤⑥⑦承原样（②已由姊妹窗 AUDIO-E2B0SEQ-EV 承接·本窗零触碰）＝**轮 121 沿留移交③「0x6f1a77c1 后邻带 3 体 own-body 逐句」就此闭合（3 体 extent join＋68 条 SEQ＋census 三通道＋站窗 8 站＋dw 9 槽 slot15 谱族＋CPresenceTagged 同表三方法互证落档不落码）**＝调度检索锚：本刀按提交哈希或台账轮 124 节「后邻带 3 体 own-body 就此闭合」句核落库
+TOTAL 167  PASS 167  FAIL 0
