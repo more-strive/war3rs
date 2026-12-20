@@ -1,0 +1,37 @@
+CALLEE16 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a＝battle 台账 R631＝R629 节沿留移交①兑现＝五级 docs 零命中 callee 16 枚 own-body 逐句展开（extent R629 PIN out5 已钉·零新钉基准）＝零桥 capstone＋PE 直读 零新 REA job〔查库先行＝16 靶 extent 全 R629 PIN out5 既钉（probe_e0335_callee22_ev.py 机读提取零手抄）＝own-body SEQ 机读层全库零在档空洞成立（python os.walk 逐文件字节检索·12 枚 e0335 命中＝R628 CALLEE33-EV 节自登记行〔孪生对面五组＋极小体列举〕非 own-body）＝六级出站 callee 去重 16 枚归容〕
+
+== S1 主面 16 枚 own-body 逐句（extent R629 live join 零漂移·机械画像） ==
+·0x6f1c0350 135B/51 ret+cc(9) thiscall 非标·term ret 0x10·callee 2·vt 0·E8 3/E9 0/dw 零
+·0x6f323f00 93B/39 ret+cc(3) thiscall 非标·term ret 0xc·callee 3·vt 0·E8 1/E9 0/dw 零
+·0x6f323fa0 46B/19 ret+cc(2) thiscall 非标·term ret 4·callee 2·vt 0·E8 7/E9 0/dw 零
+·0x6f324700 41B/18 ret+cc(7) thiscall esi·term ret·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f324780 41B/18 ret+cc(7) thiscall esi·term ret·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f326bd0 85B/33 ret+cc(11) thiscall 非标·term ret 4·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f326c30 52B/20 ret+cc(12) thiscall 非标·term ret·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f326c70 85B/33 ret+cc(11) thiscall 非标·term ret 4·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f326cd0 52B/20 ret+cc(12) thiscall 非标·term ret·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f326d10 82B/33 ret+cc(12) thiscall 非标·term ret 4·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f326d70 82B/33 ret+cc(12) thiscall 非标·term ret 4·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f34dd80 108B/38 ret+cc(4) thiscall 非标·term ret 0x20·callee 4·vt 0·E8 1/E9 0/dw 零
+·0x6f392650 42B/13 ret+cc(6) thiscall esi·term ret·callee 2·vt 1·E8 1/E9 0/dw 零
+·0x6f392680 42B/13 ret+cc(6) thiscall esi·term ret·callee 2·vt 1·E8 1/E9 0/dw 零
+·0x6f3b4680 107B/33 ret+cc(5) thiscall 非标·term ret 0x14·callee 2·vt 0·E8 5/E9 0/dw 零
+·0x6f5c61c0 6B/2 ret+cc(10) thiscall 非标·term ret·callee 0·vt 0·E8 4/E9 0/dw 零
+
+== S2 亮点面 ==
+孪生对面延续＝0x6f324700/0x6f324780（各 41B/18）＋0x6f326bd0/0x6f326c70（各 85B/33）＋0x6f326cd0/0x6f326d10（各 52B/20）＋0x6f326d10/0x6f326d70（各 82B/33）＋0x6f392650/0x6f392680（各 42B/13）＝R628/R629 既钉零漂移
+0x6f326 系清单域簇成员＝0x6f326bd0；0x6f326c30；0x6f326c70；0x6f326cd0；0x6f326d10；0x6f326d70＝e0256 可生产清单域既档引用系
+极小体＝0x6f5c61c0 6B/2 ret 0xc（R628 既钉）
+E8 站面＝0x6f323fa0 E8=7；0x6f3b4680 E8=5；0x6f5c61c0 E8=4；0x6f1c0350 E8=3
+
+== S3 六级出站 callee 归容（docs 全库 grep·python os.walk 通道） ==
+16 体出站 callee 去重恰 16 枚＝docs 零命中恰 4 枚 {0x6f12074e 24B/6 ret+cc(10)；0x6f323f00 93B/39 ret+cc(3)；0x6f3251f0 374B/131 ret+cc(10)；0x6f3b4630 72B/28 ret+cc(8)}＝extent 本刀新钉（登记不展开 own-body 逐句＝域窗沿留）＋前刀 join 8 枚（R624–R629 PIN live）＋既档命中引用即闭＝**六级强收敛（16 体出站恰回到 16 枚小集合·其中 8 枚已钉）**
+
+== 语义归判（域词不发明·承既档 join） ==
+16 体身份汇总（机读形）＝0x6f326 清单域簇＋孪生对面＋极小转发形＝域偏移语义/id 业务名 UNPROVEN 不猜＝沿留②域词面归域词窗
+
+== 沿留移交（R632 起·按需域窗） ==
+①六级 docs 零命中 4 枚 own-body 逐句（extent 本刀新钉）＝②域词面＝域词窗沿留＝③R622③④⑤＋R623①–④＋R624③④＋R626③④＋R627③④＋R628③④＋R629③④承原样＝**R629 节沿留移交①「五级 docs 零命中 16 枚 own-body 逐句」就此闭合（落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_callee16_ev.py（builder .local/callee16-ev-r631/ 不入仓·PIN 自 Game.dll 机械读数＋R629 PIN join 基准机读提取）＝10/10 SELF-CHECK
