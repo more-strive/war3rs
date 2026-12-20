@@ -82,7 +82,7 @@ R602 节沿留移交现读消费续刀（写码身份）。沿留①核读裁定
 
 - PIN 机械对拍 6 组（CD13/C9830/CA010/A3A10_EXT/A3A10_N/CFRAME_SITES）零漂移。
 - rustfmt 两件 CLEAN。
-- 套件 battle_takerprot_e0335 扩展 **12/12**＋同域回归六套 73/0＋cargo check -p war3 --lib EXIT 0（实际读数收班时按 verify2.log 回填）。
+- 套件 battle_takerprot_e0335 扩展 **12/12**＋同域回归六套 **73/0**＋cargo check -p war3 --lib EXIT 0（实际读数＝.local/takerprot2_r602/verify3.log·verify2 首跑 G11 手算红一笔 295→293 修正后 verify3 全绿）。
 
 ## 账目（R604 同笔）
 
@@ -91,3 +91,24 @@ tr-battle 前沿 R604 置顶插行＋e0335.md 消费注记六＋EVIDENCE E-0335 
 ## 沿留（R604 起·按需域窗）
 
 wf 体 callee 余五体 own-body（取证 face 归取证窗）／0x6f0be2d0/0x6f0bf2f0/0x6f0566d0 own-body（站锚已钉）／0x6f04f1a0/0x6f04f200/0x6f0a3a10 own-body（R594 沿留④承原样）／运行期接线他机承原样。
+
+---
+
+# R604 沿留核读对账节（2026-12-20 第三度续棒令·零行为收班笔·CARRY17 形不加台账节不占轮号）
+
+## 对账
+
+开工 fetch HEAD==origin/main==5bc992c53（本窗 R604 顶·零新落库）；台账末节现读 R604。避让窗现态核（ListSessions）：GATE790 续棒 sess_4902e1aa idle（E-0291 域零交集）／FRONTGATE3 sess_dcd9a3ea unknown（menu R533 零交集）／HOTKEYTRIG 续棒 sess_731c1433 在跑（R603 沿留面·e0335 增补列异列）。
+
+## R604 沿留移交四项核读＝零写码可消费增量（裁定与缺口清单）
+
+- **①wf 体 callee 余五体 own-body**（0x6f3c3370/0x6f3c36b0/0x6f368d60/0x6f3697c0/0x6f369810）＝grep 全库仅语义级/调用方级在档（e0262:242/344/e0300:2816/e0333:1489 等），无 extent/SEQ own-body 证据＝**取证 face，须取证窗**。
+- **②0x6f0be2d0/0x6f0bf2f0 状态位助手**＝grep 全库仅本窗 R602/R604 自身注记命中，零在档＝**取证 face**；**0x6f0566d0 观察者查询**＝own-body 证据在档（e246ab-armseq PIN：[0x6f0566d0,0x6f0566ee) 30B/13 SEQ·sha 41fc389c…）但其调用面已由 E-0094 写码收口 dispatch.rs 消费承载（mask_override_sequence 调用形）·本域模型已以显式输入步承载（BaseNotifyStep::ObserverQuery）＝再转录其体级属跨域重复（CONVENTIONS §4 有意不合并面）＝不取。
+- **③0x6f04f1a0**＝语义级在档（e0017:14「通用引用计数释放成员·6f04f1e0 取自句柄+4 递减归零 vtable[+4] 销毁·全库约 260 直调」）无 extent/SEQ＝**取证 face**；0x6f04f200＝零在档＝取证 face；0x6f0a3a10＝extent 已钉（293B/97）own-body 逐句沿留（R594① 域窗）＝**取证 face**。
+- **④运行期接线**（每帧驱动链·family vt 实例解析·9d8c 写方值面）＝他机承原样，静态写码不可开。
+
+**裁定＝本窗写码身份无可做面**（AGENTS.md「没有可写范围时交付缺口清单，不猜测填补」）＝零行为收班，缺口清单（取证 face）交调度重派取证窗：A 组＝wf 体 callee 五体 own-body（域窗按需·e0333/e0262 callee 语境既档 join 可循）；B 组＝0x6f0be2d0/0x6f0bf2f0 own-body（ctrlrt 域）；C 组＝0x6f04f1a0/0x6f04f200 own-body（0x6f04f 大域）＋0x6f0a3a10 own-body 全 SEQ（渲染域终端）。
+
+## 验证读数回填（R604 续棒节）
+
+见上节回填＝verify3 全绿（12/12＋73/0＋双 EXIT 0）。本节零行为零共享档触碰（本记录单文件收班笔）。
