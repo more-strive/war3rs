@@ -1,0 +1,56 @@
+CALLEE33 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a＝battle 台账 R628＝R627 节沿留移交①兑现＝三级新登记 callee 33 枚 own-body 逐句展开＝零桥 capstone＋PE 直读 零新 REA job〔查库先行＝33 靶 extent 全 R627 PIN out3 既钉（probe_e0335_callee72_ev.py 机读提取零手抄）＝own-body SEQ 机读层全库零在档空洞成立（python os.walk 逐文件字节检索·两枚 e0335 命中＝R627 自登记行非 own-body）＝四级出站 callee 去重 77 枚归容〕
+
+== S1 主面 33 枚 own-body 逐句（extent R627 live join 零漂移·机械画像） ==
+·0x6f03b9e0 18B/5 jmp+cc(12) thiscall 非标·term jmp 0x6f11af10·callee 1·vt 0·E8 2/E9 0/dw 零
+·0x6f1b3740 9B/4 jmp+cc(7) thiscall 非标·term jmp 0x6f1b3750·callee 0·vt 0·E8 2/E9 0/dw 零
+·0x6f1bfce0 45B/17 ret+cc(3) thiscall edx·term ret 0x14·callee 1·vt 0·E8 8/E9 0/dw 零
+·0x6f25e410 49B/16 ret+cc(12) thiscall 非标·term ret 0x18·callee 1·vt 0·E8 5/E9 0/dw {'.text': 1}
+·0x6f323090 118B/45 ret+cc(10) thiscall 非标·term ret·callee 3·vt 0·E8 1/E9 0/dw 零
+·0x6f323fa0 46B/19 ret+cc(2) thiscall 非标·term ret 4·callee 2·vt 0·E8 7/E9 0/dw 零
+·0x6f326000 54B/20 ret+cc(10) thiscall 非标·term ret·callee 1·vt 0·E8 1/E9 0/dw 零
+·0x6f326080 69B/27 ret+cc(11) thiscall 非标·term ret·callee 2·vt 0·E8 2/E9 0/dw 零
+·0x6f326760 37B/14 ret+cc(11) thiscall 非标·term ret 4·callee 1·vt 0·E8 14/E9 0/dw 零
+·0x6f326b60 49B/19 ret+cc(12) thiscall 非标·term ret·callee 1·vt 0·E8 13/E9 0/dw 零
+·0x6f326dd0 324B/104 ret+cc(12) thiscall 非标·term ret 8·callee 14·vt 0·E8 9/E9 0/dw 零
+·0x6f326fe0 51B/19 ret+cc(12) thiscall 非标·term ret·callee 1·vt 0·E8 12/E9 0/dw 零
+·0x6f34ddf0 102B/36 ret+cc(10) thiscall 非标·term ret 0x1c·callee 4·vt 0·E8 1/E9 0/dw 零
+·0x6f34de60 100B/36 ret+cc(12) thiscall 非标·term ret 0x18·callee 4·vt 0·E8 1/E9 0/dw 零
+·0x6f34efc0 132B/49 ret+cc(12) thiscall 非标·term ret 4·callee 8·vt 0·E8 1/E9 0/dw 零
+·0x6f34f050 132B/49 ret+cc(12) thiscall 非标·term ret 4·callee 8·vt 0·E8 1/E9 0/dw 零
+·0x6f355be0 97B/35 ret+cc(12) thiscall 非标·term ret 0xc·callee 3·vt 0·E8 1/E9 0/dw 零
+·0x6f3587b0 55B/25 ret+cc(9) thiscall 非标·term ret 0x18·callee 2·vt 0·E8 42/E9 0/dw 零
+·0x6f3648f0 101B/30 ret+cc(11) thiscall 非标·term ret 8·callee 1·vt 1·E8 3/E9 0/dw 零
+·0x6f3ada70 45B/11 jmp+cc(3) thiscall esi·term jmp 0x6f3ad8a0·callee 0·vt 1·E8 6/E9 0/dw 零
+·0x6f3af8c0 557B/152 ret+cc(3) thiscall 非标·term ret 0xc·callee 25·vt 2·E8 11/E9 0/dw 零
+·0x6f3d8320 91B/36 ret+cc(5) thiscall 非标·term ret 0x10·callee 1·vt 3·E8 3/E9 0/dw 零
+·0x6f3ef9c0 164B/54 decode-fail thiscall 非标·term outsd dx, dword ptr ds:[esi]·callee 0·vt 0·E8 1/E9 0/dw 零
+·0x6f3efa80 124B/48 decode-fail thiscall 非标·term outsd dx, dword ptr ds:[esi]·callee 2·vt 0·E8 2/E9 0/dw 零
+·0x6f3fb060 303B/92 ret+cc(1) thiscall 非标·term ret·callee 18·vt 0·E8 3/E9 0/dw 零
+·0x6f404740 303B/92 ret+cc(1) thiscall 非标·term ret·callee 18·vt 0·E8 3/E9 0/dw 零
+·0x6f40f5f0 291B/89 ret+cc(12) thiscall 非标·term ret·callee 14·vt 0·E8 4/E9 0/dw 零
+·0x6f412600 153B/58 ret+cc(7) thiscall 非标·term ret 4·callee 7·vt 0·E8 4/E9 0/dw 零
+·0x6f57b800 6B/2 ret+cc(10) thiscall 非标·term ret·callee 0·vt 0·E8 4/E9 0/dw 零
+·0x6f5bb1f0 183B/59 ret+cc(9) thiscall 非标·term ret·callee 7·vt 0·E8 2/E9 0/dw 零
+·0x6f5cd9f0 893B/237 ret+cc(3) thiscall 非标·term ret 8·callee 17·vt 4·E8 1/E9 0/dw 零
+·0x6f652620 114B/44 ret+cc(12) thiscall 非标·term ret 0xc·callee 2·vt 1·E8 12/E9 0/dw 零
+·0x6f6854e0 48B/19 seamless thiscall 非标·term ret 0x18·callee 0·vt 0·E8 12/E9 0/dw 零
+
+== S2 亮点面 ==
+E8 大站面＝0x6f3587b0 E8=42；0x6f326760 E8=14；0x6f326b60 E8=13；0x6f326fe0 E8=12；0x6f652620 E8=12；0x6f6854e0 E8=12＝高度共享 getter/predicate 域（0x6f3587b0 E8 恰 42＝本域最大站面）
+jmp 尾跳形＝0x6f03b9e0 jmp+cc(12)；0x6f1b3740 jmp+cc(7)；0x6f3ada70 jmp+cc(3)；decode-fail 边界两件＝0x6f3ef9c0 164B/54＋0x6f3efa80 124B/48（线性解码终止于不可解码字节＝数据混排体·extent/sha 机读承载·如实登记）
+.text dword 站＝0x6f25e410 dw {{'.text': 恰 1 站}}＝代码段内 dword 引用（指令内嵌 imm32 形候选·非 vtable 表·如实登记）
+大体积＝0x6f5cd9f0 893B/237/0x6f3af8c0 557B/152/0x6f326dd0 324B/104
+孪生三对＝0x6f34ddf0/0x6f34de60（102B/100 相邻对）＋0x6f34efc0/0x6f34f050（各 132B/49 相邻对）＋0x6f3fb060/0x6f404740（各 303B/92＝R624 fb230/4910 孪生族第三例）机读如实
+
+== S3 四级出站 callee 归容（docs 全库 grep·python os.walk 通道） ==
+33 体出站 callee 去重 77 枚＝docs 零命中新登记面恰 22 枚（extent 本刀新钉·登记不展开 own-body 逐句＝域窗沿留）＝0x6f1bfce0 45B/17 ret+cc(3)；0x6f1c0350 135B/51 ret+cc(9)；0x6f323f00 93B/39 ret+cc(3)；0x6f323fa0 46B/19 ret+cc(2)；0x6f324700 41B/18 ret+cc(7)；0x6f324780 41B/18 ret+cc(7)；0x6f326760 37B/14 ret+cc(11)；0x6f326bd0 85B/33 ret+cc(11)；0x6f326c30 52B/20 ret+cc(12)；0x6f326c70 85B/33 ret+cc(11)；0x6f326cd0 52B/20 ret+cc(12)；0x6f326d10 82B/33 ret+cc(12)；0x6f326d70 82B/33 ret+cc(12)；0x6f34dd80 108B/38 ret+cc(4)；0x6f3587b0 55B/25 ret+cc(9)；0x6f392650 42B/13 ret+cc(6)；0x6f392680 42B/13 ret+cc(6)；0x6f3b4680 107B/33 ret+cc(5)；0x6f3ef9c0 164B/54 decode-fail；0x6f3efa80 124B/48 decode-fail；0x6f5c61c0 6B/2 ret+cc(10)；0x6f5cd9f0 893B/237 ret+cc(3)
+前刀已钉 join 48 枚（R624/R626/R627 PIN live）＋既档命中引用即闭零重证
+
+== 语义归判（域词不发明·承既档 join） ==
+33 体身份汇总（机读形）＝0x6f326 系清单域簇（0x6f326000/6080/6760/6b60/6dd0/6fe0 六件相邻·E8 12–14 站面＝可生产清单域 e0256 既档引用系）＋0x6f34d/e/3587 命令栏键域簇（R589 INPUT-EV4 FindButton 命令栏域既档系）等＝域偏移语义/id 业务名 UNPROVEN 不猜
+
+== 沿留移交（R629 起·按需域窗） ==
+①四级新登记 callee 22 枚 own-body 逐句＝②域词面＝域词窗沿留＝③R622③④⑤＋R623①–④＋R624③④＋R626③④＋R627③④承原样＝**R627 节沿留移交①「三级新登记 callee 33 枚 own-body 逐句」就此闭合（落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_callee33_ev.py（builder .local/callee33-ev-r628/ 不入仓·PIN 自 Game.dll 机械读数＋R627 PIN join 基准机读提取）＝13/13 SELF-CHECK
