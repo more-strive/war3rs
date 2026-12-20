@@ -58,3 +58,8 @@ R622 节沿留移交①兑现＝新登记面 9 枚（0x6f247c30/0x6f358c90/0x6f3
 ## 班中基点
 
 开工基点 fc8297169＝提交时点现读核（落库前 fetch 重核，CAS-FAIL 按配方换基重放）。
+
+## 勘正笔（2026-12-20 班末追续）
+
+- 提交消息与上节补记中「git -c core.autocrlf=false archive HEAD fc8297169 隔离树」系笔误：隔离树 archive 实跑时本机 HEAD 已为 4a3aec380（班中姊妹窗 AUDIO-E2B0SEQ-EV 本地落库先于 build_docs——实据＝首次 build_docs 的 evidence 旧基 blob 123483B＝4a3aec380 基长度，fc8297169 基为 123502B）。对证据效力零影响：e0335/ledger/tr-battle 三档在两基间字节零漂移（已机械核），EVIDENCE.md 两基差仅 E-0291 行（音频窗瘦身），非格式测试对象。复现隔离树验证时按 4a3aec380 archive 即可。
+- 班中基点对账修正：本窗实际提交基＝4a3aec380（非开工基 fc8297169）；blob_evidence 首建即在新基（blob 旧基哈希反推实证），非事后重建。
