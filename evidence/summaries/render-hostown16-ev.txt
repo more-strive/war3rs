@@ -1,0 +1,100 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 == PIN.BASE join
+[S1] 十六件 extent 复钉 join R283 PIN（已钉十件零漂移·新钉六件空洞成立 live 首钉）
+  0x6f167b10  142B  56 insns  form=ret4_cc  sha=be9a9573243ae9d3…  pre=13 post=2  [NEW-PIN]
+  0x6f15cae0  155B  55 insns  form=ret_cc  sha=0f2608a6931cad50…  pre=10 post=5  [NEW-PIN]
+  0x6f15dd10  136B  52 insns  form=ret_cc  sha=d5d362ec036b51d8…  pre=8 post=8  [NEW-PIN]
+  0x6f15cb90  175B  60 insns  form=ret_cc  sha=b61fa4863909472c…  pre=1 post=1  [NEW-PIN]
+  0x6f15dc80  136B  52 insns  form=ret_cc  sha=d5d362ec036b51d8…  pre=2 post=8  [NEW-PIN]
+  0x6f15dda0  148B  57 insns  form=ret_cc  sha=79f8e1383b6d5e1f…  pre=8 post=12  [NEW-PIN]
+  0x6f15b660  61B  22 insns  form=ret_cc  sha=4375f3b4803c90b3…  pre=3 post=3  [JOIN283]
+  0x6f15b7a0  61B  22 insns  form=ret_cc  sha=43cc0bb0a34d0fa6…  pre=3 post=3  [JOIN283]
+  0x6f15c0d0  61B  22 insns  form=ret_cc  sha=5ab94047aadbfcc1…  pre=3 post=3  [JOIN283]
+  0x6f161a10  156B  64 insns  form=ret0xc_cc  sha=1f0a9a1121f64ec1…  pre=11 post=4  [JOIN283]
+  0x6f15c860  87B  27 insns  form=ret_cc  sha=5b97c872085f185b…  pre=8 post=9  [JOIN283]
+  0x6f15d1c0  43B  18 insns  form=ret4_cc  sha=7c158349a4cc0e4d…  pre=5 post=5  [JOIN283]
+  0x6f15df40  2363B  644 insns  form=ret4_cc  sha=572fa54e8fccdb61…  pre=3 post=5  [JOIN283]
+  0x6f162a50  495B  130 insns  form=ret4_cc  sha=babd20e6f747d848…  pre=6 post=1  [JOIN283]
+  0x6f165d40  1241B  340 insns  form=ret4_cc  sha=0e09bbf0127df72d…  pre=11 post=7  [JOIN283]
+  0x6f166fe0  835B  216 insns  form=ret4_cc  sha=03c78cbb2f3c8a16…  pre=14 post=13  [JOIN283]
+[S2] 克隆对 0x6f15dd10↔0x6f15dc80（sha 逐位恒等·SEQ 逐行 off/bytes/mnemonic 恒等·绝对 VA 差域）
+  0x6f15dd10 ↔ 0x6f15dc80  136B/52 ret_cc  sha=d5d362ec036b51d8…  逐行 off/bytes/mnemonic 恒等（op_str 绝对 VA 差域·字节克隆实锤）
+[S3] 全 SEQ 机械清单（逐件 live==PIN off/bytes/mnemonic/operands 四字段全行恒等）
+  0x6f167b10  56 条全行恒等
+  0x6f15cae0  55 条全行恒等
+  0x6f15dd10  52 条全行恒等
+  0x6f15cb90  60 条全行恒等
+  0x6f15dc80  52 条全行恒等
+  0x6f15dda0  57 条全行恒等
+  0x6f15b660  22 条全行恒等
+  0x6f15b7a0  22 条全行恒等
+  0x6f15c0d0  22 条全行恒等
+  0x6f161a10  64 条全行恒等
+  0x6f15c860  27 条全行恒等
+  0x6f15d1c0  18 条全行恒等
+  0x6f15df40  644 条全行恒等
+  0x6f162a50  130 条全行恒等
+  0x6f165d40  340 条全行恒等
+  0x6f166fe0  216 条全行恒等
+  合计 1837 条＝16 件 insns_n 和恒等
+[S4] census 三通道（逐件 live==PIN·E8/E9/dw）
+  0x6f167b10  E8=6  E9=0  dw=0
+  0x6f15cae0  E8=6  E9=0  dw=0
+  0x6f15dd10  E8=19  E9=0  dw=0
+  0x6f15cb90  E8=5  E9=0  dw=0
+  0x6f15dc80  E8=6  E9=0  dw=0
+  0x6f15dda0  E8=9  E9=0  dw=0
+  0x6f15b660  E8=0  E9=4  dw=6
+  0x6f15b7a0  E8=0  E9=3  dw=6
+  0x6f15c0d0  E8=0  E9=3  dw=0
+  0x6f161a10  E8=2  E9=0  dw=0
+  0x6f15c860  E8=0  E9=4  dw=0
+  0x6f15d1c0  E8=0  E9=0  dw=1
+  0x6f15df40  E8=0  E9=0  dw=1
+  0x6f162a50  E8=0  E9=0  dw=1
+  0x6f165d40  E8=0  E9=0  dw=1
+  0x6f166fe0  E8=0  E9=0  dw=1
+[S5] 六件新钉 census 站宿主归容面（已知宿主域命中站·未知宿主站如实登记沿留）
+  命中宿主 0x6f15df40  9 站  6f167b10.e8@6f15e042 6f167b10.e8@6f15e054 6f167b10.e8@6f15e557 6f167b10.e8@6f15e569 6f15cae0.e8@6f15e22c 6f15cae0.e8@6f15e780 6f15dc80.e8@6f15e41a 6f15dc80.e8@6f15e4cb 6f15dc80.e8@6f15e504
+  命中宿主 0x6f162a50  4 站  6f15dd10.e8@6f162af9 6f15dd10.e8@6f162b51 6f15dd10.e8@6f162b8b 6f15cb90.e8@6f162b2a
+  命中宿主 0x6f163ad0  1 站  6f161a10.e8@6f163bae
+  命中宿主 0x6f165d40  7 站  6f15dd10.e8@6f165e28 6f15dd10.e8@6f165e80 6f15dd10.e8@6f165eba 6f15cb90.e8@6f165e59 6f15dda0.e8@6f165f49 6f15dda0.e8@6f165ff5 6f15dda0.e8@6f166029
+  命中宿主 0x6f166fe0  3 站  6f15dda0.e8@6f1670f1 6f15dda0.e8@6f167197 6f15dda0.e8@6f1671d6
+  未知宿主站 43 个（宿主候选归容域窗沿留·候选非定谳如实登记）: 6f15d9a6 6f15d9d6 6f15db06 6f15eca9 6f15ff20 6f15ff50 6f15ff80 6f15ff93 6f15ffb3 6f15ffd3 6f16027d 6f1602c1 6f160b17 6f163784 6f163876 6f165cc2 6f165cf2 6f165d22 6f16651a 6f166546 6f166680 6f1666a6 6f16687b 6f16689a
+[S6] 出站 call/jmp/IAT 间接表（逐件 live==PIN）
+  0x6f167b10  E8=0  jmp=0x3a→6f167b53 0x78→6f167b30  IAT=0x15→[6f94e280] 0x72→[6f94e2bc] 0x7d→[6f94e284]
+  0x6f15cae0  E8=0x17→6f1205ce 0x30→6f1205ce 0x4f→6f1205ce 0x65→6f1205ce  jmp=0x79→6f15cb62  IAT=0x38→[6f94e15c]
+  0x6f15dd10  E8=0  jmp=0x56→6f15dd6f  IAT=0x39→[6f94e280]
+  0x6f15cb90  E8=0x19→6f15c990 0x28→6f1205ce 0x41→6f167950  jmp=0x2d→6f15cba0 0x56→6f15cbf0 0x8a→6f15cc24  IAT=0x38→[6f94e90c]
+  0x6f15dc80  E8=0  jmp=0x56→6f15dcdf  IAT=0x39→[6f94e280]
+  0x6f15dda0  E8=0  jmp=0x62→6f15de0b  IAT=0x45→[6f94e280]
+  0x6f15b660  E8=0x3→6f167870  jmp=0x18→6f15b682  IAT=0
+  0x6f15b7a0  E8=0x3→6f167ac0  jmp=0x18→6f15b7c2  IAT=0
+  0x6f15c0d0  E8=0x3→6f167990  jmp=0x18→6f15c0f2  IAT=0
+  0x6f161a10  E8=0xe→6f1612e0 0x1e→6f163a30  jmp=0x4e→6f161a63 0x62→6f161a7b  IAT=0
+  0x6f15c860  E8=0x30→6f15ed60 0x42→6f15bae0  jmp=0  IAT=0
+  0x6f15d1c0  E8=0x6→6f15bae0 0x1f→6f1205ce  jmp=0  IAT=0
+  0x6f15df40  E8=0x57→6f15a430 0x102→6f167b10 0x114→6f167b10 0x2ec→6f15cae0 0x2fb→6f1205ce 0x306→6f1600b0 0x35b→6f120622 0x47d→6f15ed60 0x4da→6f15dc80 0x58b→6f15dc80 0x5c4→6f15dc80 0x617→6f167b10 0x629→6f167b10 0x6a7→6f165460 0x840→6f15cae0 0x84f→6f1205ce 0x856→6f1600b0 0x8f5→6f1600b0 0x907→6f15ed60 0x916→6f15bae0 0x930→6f771125  jmp=0x15d→6f15e071 0x18b→6f15e0d4 0x1ab→6f15e0a3 0x1bd→6f15e10a 0x22b→6f15e170 0x264→6f15e1ad 0x2a4→6f15e170 0x30d→6f15e201 0x360→6f15e31a 0x39a→6f15e2f1 0x413→6f15e35c 0x433→6f15e339 0x445→6f15e392 0x4fb→6f15e440 0x53b→6f15e48e 0x5a8→6f15e519 0x5e3→6f15e440 0x67c→6f15e590 0x68d→6f15e590 0x6d1→6f15e61a 0x6f1→6f15e5f0 0x703→6f15e650 0x7bf→6f15e708 0x805→6f15e6e0 0x85b→6f15e760 0x874→6f15e7bd 0x89a→6f15e7a1 0x8bc→6f15e809 0x8ee→6f15dfa3  IAT=0xa9→[6f94e260] 0x225→[6f94e260] 0x248→[6f94e2c4] 0x329→[6f94e260] 0x4c4→[6f94e280] 0x569→[6f94e2bc] 0x5fe→[6f94e284] 0x77e→[6f94e260] 0x7f7→[6f94e2bc] 0x813→[6f94e158]
+  0x6f162a50  E8=0x57→6f15a430 0x76→6f15ed60 0xa9→6f15dd10 0xda→6f15cb90 0xe9→6f1205ce 0x101→6f15dd10 0x13b→6f15dd10 0x191→6f165460 0x1a9→6f1600b0 0x1bb→6f15ed60 0x1ca→6f15bae0 0x1e4→6f771125  jmp=0x11e→6f162ba0 0x183→6f162be6  IAT=0x93→[6f94e280] 0x16e→[6f94e284] 0x17d→[6f94e188]
+  0x6f165d40  E8=0x73→6f15a430 0xa5→6f15ed60 0xe8→6f15dd10 0x119→6f15cb90 0x128→6f1205ce 0x140→6f15dd10 0x17a→6f15dd10 0x209→6f15dda0 0x245→6f162280 0x2b5→6f15dda0 0x2e9→6f15dda0 0x379→6f1604a0 0x39d→6f165460 0x44a→6f1600b0 0x45c→6f15ed60 0x46b→6f15bae0 0x485→6f771125  jmp=0x15d→6f165ecf 0x261→6f165fb4 0x2d2→6f16603e 0x355→6f16609e 0x37e→6f166074 0x38c→6f1660e2 0x3cb→6f166114 0x3eb→6f1660e6 0x3fd→6f16614a  IAT=0x1ad→[6f94e284] 0x31c→[6f94e284] 0x386→[6f94e188] 0x4a9→[6f94e21c] 0x4b3→[6f94e198] 0x4cd→[6f94e2e8]
+  0x6f166fe0  E8=0x5c→6f15a430 0xb4→6f15ed60 0x111→6f15dda0 0x151→6f162280 0x1b7→6f15dda0 0x1f6→6f15dda0 0x241→6f1604a0 0x264→6f165460 0x2fd→6f1600b0 0x30f→6f15ed60 0x31e→6f15bae0 0x338→6f771125  jmp=0x68→6f167050 0x16d→6f167156 0x1da→6f1671eb 0x246→6f167215 0x259→6f167249 0x28e→6f167277 0x2ae→6f16724d 0x2c4→6f1672b1 0x2f6→6f167050  IAT=0x92→[6f94e260] 0xfb→[6f94e280] 0x229→[6f94e284] 0x253→[6f94e188]
+[S7] 逐句机械解关键形态断言（域词不猜·机读形）
+  cae0  4×call 0x6f1205ce（垫带域 Storm!#403 形×4）＋IAT [0x6f94e15c]＝typed-free 调度体机读
+  dd10/dc80  同模板族 head8 568bf18b46088946＝[esi+8]→[esi+0xc] 存储对＋单 IAT [0x6f94e280] 机读
+  cb90  pre_cc1 无缝形（prev_tail3 6fc3cc＝前邻体尾 0x6fc3 直连）＋jmp×3＋E8 出站 3 {0x6f15c990/0x6f1205ce/0x6f167950}
+  b10  IAT 间接 call×3 {[0x6f94e280]/[0x6f94e2bc]/[0x6f94e284]}＋E8 出站 0＋jmp×2（体尾/回跳）＝纯间接分派体机读
+  dda0  同模板族 head8 568bf18b46088946＋单 IAT [0x6f94e280]＋census E8=9
+  out61 三件  同构族 head8 568bf1e8（push esi→mov esi,ecx→call rel32@off3）＋单 ret 闭合＝薄壳转发族机读＝出站 call 靶三件各异 {b660→0x6f167870/b7a0→0x6f167ac0/c0d0→0x6f167990}（靶 extent 级登记见 S8）
+  1610  ret 0xc 尾闭合（stdcall 三栈参清栈）＋off 8 cmp [esi+0x24],-1 哨兵门形机读
+  c860  双 call 薄壳 {off 0x30 call ed60→off 0x42 call bae0}（R283 S9 共同尾段模式单件版）
+  d1c0  头后 off 6 直 call bae0＝最薄转发体（18 条·43B）＋dw 1 槽表成员
+  df40  2363B/644 条大宿主·E8 出站 21 靶 11 值·尾段共同模式 off 差 0xf（R283 S9 承）
+  a50/d40/fe0  e0341 既档命名体（FUN_6f162a50/FUN_6f165d40/FUN_6f166fe0）join＋R283 并立·逐句机械清单承 S3
+  dw 槽面＝d1c0/df40/a50/d40/fe0 各 1 槽＋b660/b7a0 各 6 槽＋b7a0 E9 3 站/b660 E9 4 站/c0d0 E9 3 站/c860 E9 4 站＝表成员/尾跳通道机读（slot 归属域窗沿留）
+[S8] out61 出站 call 靶三件 extent 级登记（全库零在档·登记不展开）
+  0x6f167870  67B  29 insns  form=ret_cc  sha=e298824f41988179…  head8=56578bf98b570885  pre=1 post=13
+  0x6f167ac0  67B  29 insns  form=ret_cc  sha=e298824f41988179…  head8=56578bf98b570885  pre=13 post=13
+  0x6f167990  63B  27 insns  form=ret_cc  sha=d4f27db7afd8151f…  head8=56578bf98b470885  pre=1 post=1
+  克隆家族归属＝0x6f167870 ↔ 0x6f167ac0 同 sha e298824f…（0x6f1678c0 67B/29 克隆家族扩员·UNREG5 R284 面相邻域·extent 级登记不展开）＋0x6f167990 独立 63B/27 sha d4f27db7…
+
+SELF-CHECK 2317/2317 ALL PASS
