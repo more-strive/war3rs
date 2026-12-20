@@ -1,0 +1,21 @@
+== BATTLE-VTNEG2-EV 摘要（R638① 兑现＝两纯 slot 表驱动宿主 vtable slot 归属＝六通道负证＋勘正段）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝R638 HOST3-EV join_base（83B/32 ret+cc(12)·94B/38 ret+cc(2)）＋R637 体② 0x6f6d4e60 既档 join＋R636 既档 callee（0x120694/0x120688/0x1205ce）＋断言谱 0xad7/0xad8/0x6f9518fc＝R622 body③ 同谱形（R636 既档）＝骨架引用即闭零重证
+
+== 面A 两体 extent 复钉（R638 join_base 零漂移） ==
+
+== 面B 六通道负证 census ==
+
+== 面C 勘正段＝R638「纯 slot 表驱动形宿主」分类证伪 ==
+勘正判据＝六通道负证机械实锤（E8/E9/jcc2/dw 全节四通道＋interior 入站＋push68/movB8 imm 嵌入＝全零）＋**全映像四字节 head 值零出现**（0x6f6dc9c0/0x6f6dca20 两头地址在任何节零出现＝vtable 挂载通道首道必要条件不成立）＝R638「纯 slot 表驱动形宿主（进入通道 vtable slot）」分类系 E8/E9 全零下的类比推断（R624 家族同形类比·无 dw 挂载证据）＝**证伪**＝真机读状态＝**静态孤儿对（零静态入站六通道＋全映像零引用）**＝vtable slot 归属以「无 vtable 挂载」负证闭面＝运行期入口通道未定位（他机承原样）＝R638 摘要/注记原文不回改（勘正落本刀）＝同谱预防面＝入站通道定性前须过六通道负证（本刀探针机械对拍）
+
+== 面D 出站 callee 归容＋孪生对结构 ==
+体① 0x6f6dc9c0 83B/32 ret+cc(12)（pre_cc 2·head8 558bec568b750857·ret 0x10＝4 栈参）＝ebp 帧＋esi=[ebp+8]＋push {[ebp+0x14]/[ebp+0x10]/esi}→**call 0x6f6d4e60（R637 体② mask 桶表节点迁移器既档 join·站 0x6f6dc9cf）**→edi 节点＝[edi]=esi 写＝[edi+0x14] 旧值 vs [ebp+0xc] 比对门（站 0x6f6dc9de）{≠: test→**push {0,0xad7,0x6f9518fc}→call 0x1205ce 断言站 0x6f6dc9f3**（R622 body③ 同谱形·R636 既档）}＋**push {0xad8,0x6f9518fc,esi}→call 0x6f120688（既档·站 0x6f6dca03）→[edi+0x14]=eax 写回**＋ret 0x10
+体② 0x6f6dca20 94B/38 ret+cc(2)（pre_cc 13·head8 558bec538b5d0856·ret 0xc＝3 栈参）＝ebp 帧＋ebx=[ebp+8]＋push ebx→**call 0x6f120694（R636 既档 join·站 0x6f6dca2c）**→esi＝push {[ebp+0x10]/[ebp+0xc]/esi}→**call 0x6f6d4e60（R637 体② 既档 join·站 0x6f6dca3c）**→edi 节点＝[edi]=esi 写＝[edi+0x14] vs ebx 比对门（站 0x6f6dca48）{≠: 断言 0xad7 站 0x6f6dca5d＋**push {0xad8,0x6f9518fc,ebx}→call 0x6f120688 站 0x6f6dca6d→[edi+0x14]=eax 写回**}＋ret 0xc
+孪生对结构＝两体同构（0x6f6d4e60 包装器·四参/三参变体·esi=[ebp+8] 直挂 vs 0x120694 构造 esi 两形）＝同断言谱 {0xad7/0xad8/0x6f9518fc}＝R622 body③ 同谱形（R636 既档）＝出站 callee 6 枚去重全既档（0x6f6d4e60 R637/0x1205ce/0x6f120688/0x6f120694 R636 系）＝收敛形零新钉
+
+== 沿留移交（R640 起·按需域窗） ==
+①两体运行期入口通道＝他机承原样②出站 callee 全既档零新钉③域词面（0xad7/0xad8 断言域/0x6f9518fc 串域/桶表域 [0x24]/[0x1c]）＝域词窗沿留④R636②「0x6f120688/0x6f120694 extent 钉」承原样＝**R638 节沿留移交①「纯 slot 表驱动宿主 vtable slot 归属」就此闭面（负证形态落档·勘正段落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_vtneg2_ev.py（builder gen_probe.py 自 Game.dll 机械读数注入·工作件 .local/domvtslot2-ev-r639/ 不入仓）＝15/15 SELF-CHECK
