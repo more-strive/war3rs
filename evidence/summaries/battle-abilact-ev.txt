@@ -1,0 +1,29 @@
+== BATTLE-ABILACT-EV 摘要（R591 沿留①②·R592） ==
+
+== G1 ①常驻目标对象身份（9d8c 值域） ==
+setter FUN_6f09cf40 own-body [0x6f09cf40,0x6f09cf6e) 46B/16 seamless：notify 对 vt 槽定谳（旧!=0 call [旧vt+0x8c]=slot35 停用 -> mov [9d8c],新 -> 新!=0 尾跳 [新vt+0x88]=slot34 激活；esi=fastcall arg0）
+setter caller E8 恰 1 站 0x6f09bf4e（R591 既档复验）；9d8c 写方普查恰 3 站 {c7:0x6f099077 拆除体清 0/0x6f09bf6b 复位驱动清 0 + 89:0x6f09cf59 setter}（e0335 EV3 既档 join）
+slot33 单例比较体 0x6f09b7f0 [0x6f09b7f0,0x6f09b82e) 62B/26 ret+cc(2)：[this+0x2c] 门 + 9d8c==this -> FUN_6f09cd50 + [this+0x1c] 子链递归 [子件vt+0x84]（slot33 递归广播）
+FUN_6f09cd50 [0x6f09cd50,0x6f09cd71) 33B/13 ret+cc(12) 接管者释放原语（0x6f0ca010 查询 -> 0x6f0ca020(1) -> 尾跳 0x6f0c9830）caller 4 站（slot33 广播 0x6f09b809/slot34 基类 0x6f09b83b/slot35 基类 0x6f09b865/0x6f0c1904 e0094 域）
+slot34/35 基类默认双件 0x6f0beac0/0x6f0beb10（67B/19 各）：0x40090066 事件发射（0x6fb664f4=0x40090066 + 0x6fb664fc=1/0 + push 0x6fb664ec -> [vt+0x10] slot4 fire 入口）＝e0325 既档 join
+slot34/35 协议类族：基类默认承载 41 vt＝CControl 族（CControl/CTextFrame/CButtonFrame/CSlider/CScrollBar/CCheckBox/CListBoxItem/CListBox/CEditBox/CRadioGroup/CTextButtonFrame/CListButton/CMenu/CPopupMenu/CChatDisplay/CTextArea＋War3 域 CListBoxWar3/CBattleNet* 系/CChatEditBox/CPortraitButton/CLeaderboardList/CQuestList/CQuestItemList/CMultiboardList/CTeamColorMenu/CCampaignListBox/CTimerTextFrame/CSlashChatBox/CCheckListBox/CMapList/CMapPreferenceBox 等·RTTI 名单全表在 PIN）；CWorldFrameWar3 vt 0x6f98dcd0 唯一覆写 slot34/35（全镜像 vt 扫描恰 1）
+wf slot34 激活 0x6f3679a0 227B/74：CGameUI getter 0x6f34f3a0 -> [+0x1ac] 门 -> [+0x210]/[+0x220] -> 0x6f350bb0 x2 -> 0x6f3c3370(1)/0x6f3c36b0(0) -> [ebx+0x250] 门 -> 0x6f368d60 -> [ebx+0x2f8]/[ebx+0x300] 门 -> [ebx+0x2fc]=1
+wf slot35 停用 0x6f367a90 161B/52：CGameUI getter -> [+0x1ac] 门 -> 0x6f0ca020(0) -> [edx+0xd4] -> 0x6f36d1a0 -> [ebx+0x2fc]=0
+拆除体 FUN_6f098f50 通知槽形全钉：9d88->[vt+0x74](slot29·e0325 join)/9d8c->[vt+0x8c](slot35)/9d90->[vt+0x94](slot37)/9d94->[vt+0xa0](slot40)
+身份定谳：9d8c 值域＝帧树 CControl 系帧对象（slot33/34/35 接管者协议类族 42 vt）·每帧驱动链（FUN_6f09be30 -> FUN_6f0996e0 slot10 点测试命中帧 -> setter）写入·CWorldFrameWar3 唯一覆写变体
+
+== G2 ②FUN_6f099920 三非标站宿主归容 ==
+FUN_6f099920 own-body [0x6f099920,0x6f09993d) 29B/11 ret+cc(3)：float 包装（movss arg0 -> FUN_6f09be30(0,0,{0,arg0})）；caller E8 恰 4 复验（0x6f2b5041/0x6f1c2ce1/0x6f359ec4/0x6f7033f3）
+宿主 B FUN_6f1c2c70 [0x6f1c2c70,0x6f1c2cfa) 138B/43 ret+cc(6) E8=6 E9=2：q2 walker 域驱动体（0x6f2c1100==0xc 门 -> 0x6f2c10f0 -> 0x6fbe4230/0x6fb68a70 节流对（e0213-camera/e0231 既档 join） -> 0x10 环递减 x [0x6f95be14] -> 0x6f2b4d50（e0340 TeamSetup alpha 广播 join） -> FUN_6f099920(0) -> 0x6f139800（e0291 事实①链逐位 join：0x6f13a9b0 门 x2/0x6f1380a0/0x6f138210 q2 walker/计数复位 0x6fbc6bac/0x6fbc6bbc） -> FUN_6f0e3770(1) 尾调）caller 2 站（0x6f1c214f/0x6f1c2183）同宿主 0x6f1c1f23＝e0213-camera/e0231 既档相机主泵
+宿主 C FUN_6f359e83 [0x6f359e83,0x6f359ede) 91B/29 ret+cc(2) E8=6 E9=0：UI 域门控重置体（CGameUI getter 0x6f34f3a0 -> 0x6f350a70 -> [esi+0x1ac] 门 -> [esi+0x228] 门 -> 0x6f3b5bc0 thunk -> 0x6f0e2df0（e0238 帧泵 join） -> FUN_6f099920(0) -> FUN_6f0e3770(1) -> 返 1）零直调＝表项驱动沿留声明
+宿主 F FUN_6f7033a0 [0x6f7033a0,0x6f70340c) 108B/32 ret+cc(4) E8=6 E9=0：时间差泵（0x6f154930/0x6f154940/0x6f154d30 时钟三元组（e0302/e0326 seqclock join） -> [0x6fbed460] 差值门（新钉全局） -> 0x6f0e2df0 -> float(差/[0x6f95668c]) -> FUN_6f099920(arg) -> FUN_6f0e3770(1) -> 存时间戳）零直调＝表项驱动沿留声明
+caller 谱 4/4 全归容＝R591 沿留②闭（0x6f2b5041 ∈ 0x6f2b4fd0 net 域 167B＝R591 既档归容 join）
+
+== 语义归判（业务名不发明·承既档域词） ==
+9d8c 接管者＝e0244 事实③勘误既档语义（capture->takeover->active 生效序）·slot34/35 通知对＝e0335 EV3 既档 slot34/35 称谓 join·0x40090066 事件发射双件＝e0325 既档 join·q2 walker 域＝e0291 既档·相机主泵＝e0213-camera/e0231 既档·TeamSetup alpha＝e0340 既档
+
+== 沿留移交（R593 起·按需域窗） ==
+①0x6f1c1f23 相机主泵 own-body（大体·域窗按需）②0x6f359e83/0x6f7033a0 零直调通道的表项驱动源（沿留声明）③slot33 广播 arg0 语义（0x40090066 载荷域）④0x6fbed460 初始化写方（新钉全局·沿留）⑤wf slot34 0x6f3c3370/0x6f3c36b0 支域 own-body（e0333/e0262 既档 callee·按需）⑥运行期件＝R585 UNPROVEN 承原样（他机）
+
+== provenance ==
+探针 evidence/parsers/probe_battle_abilact_ev.py（builder .local/battle-abilact-ev-r592/ gen_probe.py <- recon1/recon1b/recon2/recon2c json 机械注入·零手抄）；DLL sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
