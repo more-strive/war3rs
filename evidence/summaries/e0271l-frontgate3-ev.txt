@@ -1,0 +1,31 @@
+MENU-FRONTGATE3-EV（menu 台账 R533＝R532 节沿留移交①兑现）两体 own-body 逐句：
+0x6f5e4330 CAbilityCargoDrop vt slot63（298B/92·纯 vtable 分派）＋0x6f5e8700 非虚（569B/196·唯一 caller＝slot3 gate）·零桥只读。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] G1.n4330.extent  [0x6f5e4330,0x6f5e445a) 298B/92·尾 ret 4（R532 身份快照逐位 join）
+[PASS] G1.n4330.seq  full SEQ 92 条 vs PIN（head 55）
+[PASS] G1.n4330.vtab  membership 恰 1 {COL 0x6fa1365c·slot 63·RTTI .?AVCAbilityCargoDrop@@}＝e0169:277 COL join／occup-order-cargo n=267 join
+[PASS] G1.n4330.channel  E8 0＋E9 0＋非 .text/.idata dword 恰 1 站 [['.rdata', '0x6fa13758']]＝纯 vtable 分派（恰 vt 槽自身 0x6fa13758=0x6fa1365c+0xFC）
+[PASS] G1.n4330.jcc  jcc/jmp 恰 8 条全体内
+[PASS] G1.n4330.calls  直调恰 9 目标 {0x6f038ae0/0x6f66e870/0x6f5ead90/0x6f57b3b0/0x6f46f440/0x6f76fab0/0x6f5e9e50/0x6f591310/0x6f590fd0}·0x6f591310 站 0x6f5e4443 join R532
+[PASS] G1.n4330.iat  虚调形恰 1＝call dword ptr [eax+0x308]（slot194 订单名 getter 族·e0169:261 join）
+[PASS] G1.n4330.disps  成员位移面 {+0x10,+0x20,+0x30,+0x74,+0xf8,+0x100,+0x308}＋全局 0x6fbb81d4（缺省值全局·e0169:270 join）
+[PASS] G1.n4330.tail  全出口合流 0x6f5e4451 xor eax,eax＝恒返 0·尾 ret 4（机读）
+[PASS] G2.n8700.extent  [0x6f5e8700,0x6f5e8939) 569B/196·尾 bare ret（R532 身份快照逐位 join）
+[PASS] G2.n8700.seq  full SEQ 196 条 vs PIN（head 55）
+[PASS] G2.n8700.novtab  membership 0＝非虚槽体
+[PASS] G2.n8700.channel  E8 恰 1 站 0x6f587448∈0x6f587430（CAbilityCargoDrop slot3 OnEvent·e0264:558 join）＋E9 0＋dw 0＝唯一直调通道
+[PASS] G2.n8700.jcc  jcc/jmp 恰 19 条全体内
+[PASS] G2.n8700.calls  直调恰 22 目标·0x6f591310 双站 {0x6f5e88d8,0x6f5e891b} join R532
+[PASS] G2.n8700.iat  vtable 形恰 5 {[edx+0xec],[edx+0xb8],[esi+0x310],[esi+0x300],[eax+0xb8]}（vt+0xb8→0x6f03b720 位置惯用对 join e0264:627）
+[PASS] G2.n8700.disps  成员位移面 {+0x30,+0x34,+0x6c,+0xb8,+0xec,+0x164,+0x168,+0x2d4,+0x300,+0x310}＋全局 0x6fbe4238（Storm 单例·e0132:23 join）
+[PASS] G2.n8700.exits  双出口合流 {0x6f5e8920 主尾／0x6f5e8927 查询空臂→0x6f0434f0([+0x168])→0x6f5e8932}·bare ret（机读）
+[PASS] G2.ctx.88d8  0x6f591310 站①实参面 push &[ebp-0x28]→push &[ebp-0x2c]（位置三元组拷贝对 out 参）
+[PASS] G2.ctx.891b  0x6f591310 站②实参面 push &[ebp-0x1c]→push &[ebp-0x20]（第二份三元组 out 参·尾 ret 前）
+[PASS] G3.host.587430  extent [0x6f587430,0x6f587456) 38B/12·slot3 membership {0x6fa1365c·slot 3}（occup-order-cargo vt+0xc join）
+[PASS] G3.host.gate  gate [evt+8]==0xd01c3→call 0x6f5e8700→mov eax,1→ret 4／else 尾跳 0x6f4082a0＝e0264:558 既档 join 逐位复钉（CAbilitySimpleSpell slot3）
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 23  pass: 23  fail: 0
+ALL PASS
