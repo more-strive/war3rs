@@ -1,0 +1,23 @@
+HOTKEYTRIG3 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝R605 节沿留移交①兑现＝FUN_6f3ab180 逐句（真界勘正）＋②FUN_6f3a7960 own-body＋③销案注记（e0333 既档）＋④归判（battle 台账 R606）
+ab180_true＝[0x6f3ab180,0x6f3abb0d) 2445B/670 sha eb47e3ee967fbd205b51365755ec182c376c17bb244e10db3be0c92ed55f233c boundary=hard-end
+sewn_R605＝[0x6f3ab180,0x6f3abb3e) 2494B sha 32d6687ce1e010f4c5d6144523b2bdba0a274e3fd0b9f85335f75b392f97dd9f（R605 提交缝合假界·本节勘正）
+a7960＝[0x6f3a7960,0x6f3a7c33) 723B/219 sha 981d3f5918b922eddf223f8054f29c60e82e72cc1a3b519a5d7c803c2f33b9ff boundary=ret+cc(12)
+thunk_abb30＝14B 三条 {mov ecx,[ecx+0x178]; mov eax,[ecx]; jmp [eax+0x12c]}＝vt 转发 thunk（slot 0x12c/4=75）分立定谳
+body_347665＝[0x6f347665,0x6f347896) 561B/126 sha e2e2dc87c418514f28c3e7bfee1a77994f2f764037bd253f67c121934b5b198b boundary=ret+cc(10)
+
+== G1 FUN_6f3ab180 真界勘正＝缝合假界第三例（R578 勘正 R577/R581 同谱）==
+①R605 提交 extent [0x6f3ab180,0x6f3abb3e) 2494B/695 sha 32d6687c…＝**缝合假界**（walk 于 14B thunk 尾 jmp+cc 截止·吞并对齐 nop 0x6f3abb0d-0f＋数据岛 0x6f3abb10-27＋vt 转发 thunk 0x6f3abb30-3d＋int3）＝**真界 [0x6f3ab180,0x6f3abb0d) 2445B/670 sha eb47e3ee…＝主代码单段（末条 ret@0x6f3abb0c·GS check FUN_6f771125 站 0x6f3abb04 先行）**＝census1/R605 引用站 0x6f3ab96e（FUN_6f358b10 刷新壳调用站）在真界域内不变＝
+②caller census＝E8 恰 0＋imm32/dword 全 .text 恰 0＝**全镜像零静态引用**（进入通道＝vt 槽/表驱动候选＝沿留声明·R594/R597 判零谱式）＝
+
+== G2 FUN_6f3ab180 逐句（真界 670 条全 SEQ 机读 PIN·段级语义叙事＝callee 序业务域词承既档）==
+③段 A（门＋能力域读＋清位调）＝0x6f037350 句柄解析→FUN_6f6518d0/FUN_6f66e700→FUN_6f30e9a0 门→0x6f3f82c0/0x6f46f440/0x6f3f8140/0x6f3f9370 能力域读→**FUN_6f3a7960 站 0x6f3ab2a1（沿留②·本节②闭）**→0x6f66dfe0/0x6f652900＝段 B（CGameUI getter 0x6f34f3a0 站 0x6f3ab332→0x6f6678b0→0x6f3b1c90/0x6f3b1d20 tooltip 邻域→0x6f38f370〔其内 +0x5ac 清 0 站 0x6f38f410＝R605 16 站清零域成员〕）＝段 C（0x6f0bb8d0→**FUN_6f324ad0 键串族站 0x6f3ab420**→0x6f336d50→0x6f0bfa30×2/0x6f0bb4e0/0x6f3af030×2/0x6f326ae0）＝段 D（**FUN_6f023e00 CPreferencesWar3 懒初始化站 0x6f3ab575（E-0005 join）＋FUN_6f023ed0 偏好读取器站 0x6f3ab585**→0x6f326ba0/0x6f3270a0）＝段 E（0x6f63cb00/0x6f63cb60→0x6f090b00 帧创建族→**0x6f1205d4/0x6f120634 Storm 分配/释放序**）＝段 F（0x6f63a8a0→0x6f37d800→0x6f052f30）＝**段 G 热键写站 0x6f3ab81b `mov [eax+0x5ac],ecx`**＝段 H 按钮 UI 装载族 {0x6f3b45b0/0x6f3b45f0/0x6f3aec60/0x6f3aeca0 站 0x6f3ab84f/888/8cc/907＝FUN_6f3ac790 caller 家族四件（R605⑤ 既档 join）}＝段 I（0x6f63ab40/0x6f63ac50）＝段 J 收尾（**0x6f358b10 刷新壳站 0x6f3ab96e**＋0x6f359d60＋**0x6f3b5810 冷却遮罩驱动链首体（EV2-B4 join）站 0x6f3ab9be**＋0x6f3925a0 记录解绑清帧＋0x6f350bb0＋0x6f356e50 选择应用）→GS check→ret＝**归判＝命令卡记录/按钮装配编排体（能力数据→按钮 UI→热键→冷却→刷新全编排）＝语义名承既档域词不发明**＝
+
+== G3 FUN_6f3a7960 own-body（723B/219 全 SEQ 机读 PIN·换算体 callee 专属）==
+④门序＝arg 句柄对 [edi+0xc/0x10]→FUN_6f037350→**'lga+' 门（站 0x6f3a798d `cmp [eax+0xc],0x2b61676c`）**→[ecx+0x20]==0（站 0x6f3a799f）→[edi+0x5c]&0x100（站 0x6f3a79a9）→旗写 {[esi+0x144]=1 站 0x6f3a79bb/[esi+0x90]=1 站 0x6f3a79c5}→[vt+0x68]（站 0x6f3a79cf）→FUN_6f6518d0/FUN_6f66dfe0 双读→[esi+0x12c]/[esi+0x130] 子链环→**热键清位站 0x6f3a7ba0 `mov [eax+0x5ac],0xffffffff`**＝**caller E8 恰 1＝0x6f3ab2a1∈FUN_6f3ab180 独占**（①②互为专属单元）＝e0333:590 +0x144『置 1』单站跨类注记 join＝
+
+== G4 ③销案＋④归判 ==
+⑤③FUN_6f3aea90 tooltip 装载体＝**e0333 增补既档闭（111 条四成本行装载核＋旗写站全集 +0x164/+0x168/+0x16c/+0x170＋callers {FUN_6f3ac790,FUN_6f3aec00,FUN_6f3b5010}＋F3 消费落码 command_bar.rs）＝引用即闭销案（R605 沿留③）**＝
+⑥④0x6f347665 归判＝extent [0x6f347665,0x6f347896) 561B/126＝esi 场廓 {0x3c×3,0xe4,0x15c,0x5a4×2,0x5a8,0x5ac×2,0x5b0×2,0x5b4×2,0x5b8×2}＝**布局/位置结构域（+0x5a4..+0x5b8 带结构拷贝＋0x3c/0xe4/0x15c 布局域）＝非命令卡记录/非能力类＝R605 16 站跨类噪声定性维持（machineread 归判·业务名不发明）**＝
+
+== 语义归判 ==
+⑦归判＝R605①「FUN_6f3ab180 逐句」就此闭合至体级＝**真界勘正（2494B/695→2445B/670·缝合假界第三例）＋670 条全 SEQ 机读 PIN＋段级 callee 序叙事（门→能力域读→清位→CGameUI→tooltip 邻域→键串→偏好→帧创建→Storm 序→热键写→按钮 UI 族→刷新/冷却/解绑/应用→GS ret）＋②FUN_6f3a7960 723B/219 全 SEQ（'lga+' 门＋旗写＋子链环＋热键清位·caller 恰 1 独占）＋③销案＋④噪声归判维持＝落档不落码**＝进入通道零静态引用沿留声明（vt 槽/表驱动候选·运行期他机）
