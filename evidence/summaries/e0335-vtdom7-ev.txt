@@ -1,0 +1,23 @@
+== BATTLE-VTDOM7-EV 摘要（R646＝R645 节沿留①兑现＝零在档宿主 10 件 own-body 分批铺面）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝R645 VTDOM6-EV PIN（三体 census/归容机读提取零手抄）＋R643 VTDOM4-EV PIN（0x6f3251f0/0x6f697ea0 census 承）＋R635 CALLEE3-EV PIN（setter census 十站承）＋E-0334（16 宿主族既档）＋E-0134/E-0191（0x6f18b190 caller 语境）＝骨架引用即闭零重证·业务语义不猜
+
+== 面① 全 10 件 extent/census/出站 callee 谱首钉（live==PIN 分批登记基） ==
+全 10 件 extent 首钉（live==PIN 全字段）＝{0x6f029e10 57B/21 ret+cc(7) sha·0x6f02a160 142B/60 ret+cc(2)·0x6f02aaf0 272B/82 seamless·0x6f02ac00 357B/103 ret+cc(11)·0x6f02b2a0 129B/62 ret+cc(12)·0x6f324d80 363B/125 ret+cc(5)·0x6f324f20 363B/125 ret+cc(5)·0x6f214a20 154B/55 ret+cc(6)·0x6f2b0070 152B/63 ret+cc(8)·0x6f7022b0 106B/40 ret+cc(6)}＝出站 callee 谱/census E8 全量机读 PIN 承载（分批登记基）＝**分批方案如实写明：本刀铺面＝全 10 件 extent/census/出站谱首钉＋小体逐句（面②）＋中体段级叙事（面③）＋大件 4 件登记不展开（面④·域窗沿留）**
+
+== 面② 小体逐句展开＝0x6f029e10 57B/21 全 SEQ ==
+0x6f029e10 57B/21 ret+cc(7)＝全 SEQ 21 条逐句（live==PIN·零 call 纯叶体）＝机读形＝{test/jcc 门组＋位运算返回}＝0x6f021fb0 census 站宿主（偏好读壳族·E-0334 同带承）＝业务语义 UNPROVEN 负证（纯叶判定形·调用语境不猜）
+
+== 面③ 中体段级叙事＝关键站切片机读 ==
+中体段级叙事（关键站切片 live==PIN·逐句全录＝域窗沿留如实写明）＝**0x6f02a160 142B/60＝CustomSkin 优先域 int 取值变体**＝{call 0x6f04efb0（TLS 0xd）→call 0x6f021fb0（管理器·VTDOM5 面②承）→call 0x6f022250（域查）→call 0x6f022080（int 取值·E-0257 既档语境）→call 0x6f18b1a0（偏好读·E-0223 miss 臂既档语境）→call 0x6f18aff0（偏好读兜底）}＝E-0337 双源取值叙事同族承＝**0x6f02b2a0 129B/62＝同族变体二**＝{0x6f04efb0→0x6f021fb0→0x6f022250→**call 0x6f022450（取值·hudbd 查询链既档语境承）**→0x6f18b1a0→0x6f18aff0×2}＝022450 取值变体（R645 面①既档语境承）＝**0x6f214a20 154B/55＝0x6f18b190 节读宿主一**＝{GS check×3（0x6f771125·crates FN_GS_CHECK 单源 join）＋call 0x6f215470＋call 0x6f18b240＋**call 0x6f18b190 站 0x6f214aa5（E-0191 节读语境承）**}＝**0x6f2b0070 152B/63＝节读宿主二**＝{call 0x6f18afa0→**call 0x6f18b190 站 0x6f2b00c4**→call 0x6f120682（Storm!509 strnicmp·E-0302 既档承）}＝**0x6f7022b0 106B/40＝0x6f18b190 系宿主三**＝{call 0x6f701dd0×3 三连调用形}＝业务语义 UNPROVEN 负证（各宿主调用语境不猜）
+
+== 面④ 大件 4 件登记不展开（域窗沿留）＋0x6f324d80/0x6f324f20 同构对勘注 ==
+大件 4 件＝**0x6f324d80 363B/125＋0x6f324f20 363B/125 同构五 getter 回退链变体对**（callees 谱机械合＝{0x6f021fb0/0x6f022250/0x6f68ea50/0x6f696500/0x6f697ea0/0x6f68eae0/0x6f68ec90/0x6f68ec00/0x6f68ed20/0x6f321030/GS check×2}全同族·差 {0x6f022010↔0x6f022080}×{0x6f690a80↔0x6f690aa0}×{0x6f18b030↔0x6f18aff0}＝取值/查/偏好读配对差异）＝R635 setter census 十站承 join（0x6f324e00∈d80/0x6f324fa0∈f20＝E-0294 六 getter 表第 6/7 查询变体语境承·业务语义 UNPROVEN）＝**0x6f02aaf0 272B/82 seamless＋0x6f02ac00 357B/103 ret+cc(11）**＝int 取值变体对（0x6f0221d0/0x6f022080 取值·E-0333/E-0264 语境承）＝**四件登记不展开如实写明（own-body 逐句＝域窗沿留·extent/census/出站谱本刀已 PIN 承载）**
+
+== 承档引用 containment（运行期逐条机读） ==
+
+== 沿留移交（R647 起·按需域窗） ==
+①大件 4 件 own-body 逐句（0x6f02aaf0 272B/0x6f02ac00 357B/0x6f324d80·0x6f324f20 363B×2）＝域窗沿留②中体 5 件逐句全录（本刀段级叙事·全录归域窗）＝③0x6f022160/0x6f022250 全 caller 谱＝menu 线挂账承不自取④0x6fa53174 fmt 三槽位业务名＝UNPROVEN 承（另刀）⑤两体运行期入口通道他机承原样⑥R636②「0x6f120688/0x6f120694 extent 钉」承原样＝**R645 节沿留①「零在档宿主 10 件 own-body」就此闭合（全 10 件 extent/census/出站谱首钉＋小体逐句＋中体段级＋大件登记不展开如实写明·落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_vtdom7_ev.py（builder .local/vtdom-ev-r640/ recon7→facts7→gen_probe7 自 Game.dll 机械读数注入零手抄·不入仓）＝29/29 SELF-CHECK
