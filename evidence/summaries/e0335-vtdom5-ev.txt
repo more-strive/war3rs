@@ -1,0 +1,26 @@
+== BATTLE-VTDOM5-EV 摘要（R644＝R643 节沿留①兑现＝域查族五体 own-body＋余力②入站两宿主三栈参实源）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝E-0294 R462 reglookup 既档（022250 真界 38B/16 ret 8·022160 真界 52B/26 ret 0xc·跨线引用即闭零重证）＋E-0333 ④（0x6f323b90 getter）＋E-0134/E-0308（0x6f18b190 薄壳语境）＋E-0264/E-0337（0x6f021fb0 管理器叙事）＋R628/R631/R632 PIN（两宿主 extent）＋R643 VTDOM4-EV PIN（0x6f3251f0 站谱）＝骨架引用即闭零重证·业务语义不猜
+
+== 面① 0x6f022250/0x6f022160＝E-0294 R462 跨线真界既档 join＋缝合假界勘注 ==
+真界 live join＝**0x6f022250 [0x6f022250,0x6f022276) 38B/16 单出口 ret 8@0x6f022273 sha 7f3f163b…**＋**0x6f022160 [0x6f022160,0x6f022194) 52B/26 单出口 ret 0xc@0x6f022191 sha f1b13620…**＝E-0294 R462 reglookup 定谳② extent 补钉跨线零漂移 join（menu 线既档·引用即闭零重证）＝域词承档（022250＝优先域命中谓词体 [esi+4] 子域·6f6d5df0 命中→eax=1／022160＝优先域取值体 6f6d5df0 命中→6f6d0c80 取值·ecx 同域＋e0134『两子域序查』勘正候选单域读法承）＝**缝合假界勘注**＝naive walk 越界缝合形（022250 67B/28 ret+cc(12)·022160 99B/50 ret+cc(12)＝ret 后非 cc 无序言缝持续走＝R605 缝合假界同谱）＝真界以 E-0294 为准（本刀勘注登记不翻原文）＝本站调用形约定承档（e0294-namereg r447「6f022250 ret 8·6f022160 ret 0xc（stdcall·caller 零 add esp 对合）」＝0x6f3251f0 站 0x6f325228/0x6f32523a 零清栈形机读合）
+
+== 面② 0x6f021fb0＝管理器取用体 extent 本刀首钉＋全 SEQ 逐句空洞展开 ==
+0x6f021fb0 extent 90B/33 ret+cc(6) pre_cc 10 head8 b90d000000e8f6cf sha e495286f…＝**extent 数值本刀首钉**（查库 E-0223/E-0264/E-0337 叙事既档·extent 零在档）＝全 SEQ 33 条逐句（live==PIN）＝{mov ecx,0xd→call 0x6f04efb0（TLS 槽 0xd·E-0193 锚）→mov eax,[eax+0x10]→mov eax,[eax+0x4c]（**CMiscCustom 单例槽·E-0337『[FUN_6f04efb0()+0x10][0x4c/4=19] 槽』逐位合**）→test/jne 直返＝非空快路｜空臂＝push esi→lea ecx,[eax+0xd]→call 0x6f04efb0→**push 0/push 0x74/push 0x6f950d40/push 0xc→call 0x6f120628（Storm!#401 alloc·E-0053⑧ 承·0xc 字节 tag 0x6f950d40 行 0x74）**→test/je 失败臂→mov ecx,eax→call 0x6f021df0（**ctor·E-0264『FUN_120628 分配＋FUN_6f021df0 ctor』逐位合**）→mov [esi+0x10]→[eax+0x4c]=ecx 装填→返值｜失败臂 [eax+0x4c]=0 零装填→返值}＝E-0264 偏好宿主叙事逐位合（引用即闭零重证）＝GS check 零（无 cookie 形·e0333『管理器门 call 0x6f021fb0』消费站语境承）
+
+== 面③ 0x6f323b90＝CustomSkin 域门读体 getter（E-0333 ④既档）＋census 本刀新面 ==
+0x6f323b90 extent 6B/2 ret+cc(10) pre_cc 14 head8 a16c5cbe6fc3 sha 7f940efc…＝全 SEQ {mov eax,[0x6fbe5c6c]; ret}＝**E-0333 ④『尾邻 FUN_6f323b90＝mov eax,[0x6fbe5c6c] getter（CustomSkin 域门读体，E-0124 域）』既档逐位合（extent 数值本刀首钉）**＝DAT_6fbe5c6c＝CSkinCustom 域门（e0147 refs 承）＝**census E8 恰 1 {0x6f325215}＝唯一 caller＝0x6f3251f0 段B 域查前置站（本刀新面）**＝0x6f3251f0 段B 返值缓存 [ebp-0x10c]＝CustomSkin 域门读数（域查前置语义承 E-0333 ④·域词不猜）
+
+== 面④ 0x6f18b190＝文件系统句柄查询薄壳（E-0134/E-0308 既档）＋census 28 站 ==
+0x6f18b190 extent 9B/4 jmp+cc(7) pre_cc 6 head8 558bec5de917e6ff sha 93fed690…＝全 SEQ {push ebp/mov ebp,esp/pop ebp/**jmp 0x6f1897b0**}＝**薄壳尾跳形（E-0134『6f18b190=文件系统句柄查询』＋E-0308『域探测 6f6d5df0(节,键)＝FUN_6f18b190(键,0)≠0（尾调 FUN_6f1897b0）』既档承·extent 数值本刀首钉）**＝E-0294 R462『6f6d5df0 命中谓词薄壳＝…call 6f18b190(ecx=子域, edx=arg1, 栈{0, arg2})』换参承＝census E8 28 站（跨域高频·0x6f2/0x6f1 带为主）＝文件系统句柄查询薄壳（业务面＝文件系统域·E-0134「CustomSkin 域=文件系统句柄域，非独立哈希表」承）
+
+== 面⑤ 余力②＝入站两宿主三栈参实源站级（登记不展开） ==
+两宿主三栈参实源（站级机读·登记不展开 own-body 逐句＝量大如实写明）＝**0x6f323f00（R628 清单域簇既钉 93B/39 ret+cc(3) sha 6b7c13c8… 零漂移）**＝站窗 0x6f323f04..0x6f323f0d＝push [ebp+0x10]/push [ebp+0xc]/push [ebp+8]→call 0x6f3251f0＝**实源＝宿主自身三栈参直传形（arg1/arg2/arg3 原样转发）**＝own-body 逐句＝域窗沿留＝**0x6f326450（ProfileMgr_FindRecord·e0310 closure 既档 137B/49 sha e97e17f7… 零漂移·e0246 批 t ⑥ 0x89/49 条 callees {Storm!#578/0x6f325090/0x6f3251f0/cookie} 承）**＝站窗 0x6f3264a8..0x6f3264c1＝call 0x6f325090（查询链既档）/test/je/dec/cmp/cmovae→push esi/push edi/push [ebp-0x88]→mov ecx,ebx→call 0x6f3251f0＝**实源＝{esi·edi·[ebp-0x88]} 寄存器+栈槽形（esi/edi provenance＝前置 0x6f325090 查询返值流程·own-body 逐句域窗沿留）**＝两宿主业务名承档（0x6f326450＝ProfileMgr_FindRecord·0x6f323f00＝清单域簇 extent 级）
+
+== 承档引用 containment（运行期逐条机读） ==
+
+== 沿留移交（R645 起·按需域窗） ==
+①0x6f022160/0x6f022250 全 caller 谱逐宿主域归属＝e0294 R442③ 85 站全谱域窗合并办（menu 线挂账承）②0x6f021fb0/0x6f323b90/0x6f18b190 全 caller 谱域归属＝域窗沿留③0x6f323f00/0x6f326450 own-body 逐句＝域窗沿留④0x6fa53174 fmt 三槽位业务名＝UNPROVEN 承（另刀）⑤两体运行期入口通道他机承原样⑥R636②「0x6f120688/0x6f120694 extent 钉」承原样＝**R643 节沿留①「域查族五体 own-body」就此闭合（两体跨线真界 join＋三体 extent 首钉＋逐句空洞展开＋两宿主实源站级·落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_vtdom5_ev.py（builder .local/vtdom-ev-r640/ recon5→facts5→gen_probe5 自 Game.dll 机械读数＋E-0294/R628/R631 既档数值注入零手抄·不入仓）＝28/28 SELF-CHECK

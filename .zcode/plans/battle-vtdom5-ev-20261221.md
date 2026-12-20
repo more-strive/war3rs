@@ -1,0 +1,17 @@
+# BATTLE-VTDOM5-EV 任务记录（2026-12-21·续棒令）
+
+- 窗口：battle 线取证窗续做·域词窗世系接替窗续棒（R640–R643 同世系续做）·GLM-5.3-Flash·纯取证零码
+- 目标：R643 节沿留①兑现＝域查族五体 own-body（0x6f022160/0x6f022250/0x6f021fb0/0x6f323b90/0x6f18b190）逐句展开＋余力②入站两宿主（0x6f323f00/0x6f326450）三栈参实源（登记不展开·业务语义面 UNPROVEN 负证不猜）
+- 对账：开工 fetch HEAD==origin/main==50550ed43（audio 订正笔）；ba8989dbb..50550ed43 仅订正笔一笔＝本面未被消费；台账末节现读 R643；**班中基点前移一笔**（ee81d29a4＝AUDIO-NEGCLOSE-EV audio 轮 137·E-0291 行同档异行·本面四档零触碰机械核）＝blob 四笔自落位前一刻 HEAD 现读重建·显式 --base〔形态⑰⑱〕；「## R644」台账/tr-battle 前沿行/e0335 增补名 VTDOM5-EV/EVIDENCE token/git log 五处零占用＝件名谱 vtdom5 零占用
+- **勘正笔（victim-rollback 复原）**：50550ed43 audio 订正笔复原 E-0291 行时以陈旧基整档 blob 连带回滚本窗 R643 的 E-0335 行编辑（VTDOM4 token 缺·VTDOM2 复回＝R642 态）＝本刀行编辑顺带自复原（VTDOM2 依 R643 迁段除名＋VTDOM（R640）迁段＋VTDOM4（R643）复位＋VTDOM5 尾加＝格 155≤160·段 [3,43,14,40,12,12,12,12] 全≤50·迁段承载四节头机械核）
+- 证据 ID：E-0335（增补 VTDOM5-EV）＋承档 join＝E-0294 R462 reglookup（022250 真界 38B/16 ret 8＋022160 真界 52B/26 ret 0xc extent 补钉跨线既档＋勘正候选单域读法）/E-0333 ④（0x6f323b90＝CustomSkin 域门读体 getter mov eax,[0x6fbe5c6c]）/E-0134（0x6f18b190＝文件系统句柄查询·6f6d5df0/6f6d0c80 薄壳语境）/E-0308（域探测 6f6d5df0(节,键)＝FUN_6f18b190(键,0)≠0 尾调 FUN_6f1897b0）/E-0294 R462（6f6d5df0 薄壳换参 call 6f18b190）/E-0264/E-0337（0x6f021fb0＝CMiscCustom 单例 TLS 0xd→[+0x10]+0x4c 惰性构造·FUN_120628 分配+FUN_6f021df0 ctor）/E-0193（TLS 单例锚）/R628 CALLEE33-EV PIN（0x6f323f00 93B/39）/R631（e0310 closure 0x6f326450 ProfileMgr_FindRecord 137B/49 sha e97e17f7…）/e0246 批 t（0x6f326450 callees {Storm!#578/0x6f325090/0x6f3251f0/cookie}）/R643 VTDOM4-EV PIN（0x6f3251f0 站谱）/E-0053⑧＋E-0300（Storm 系既档）
+- 资源/REA 依赖：零新 REA job（查库八族＝跨线既档 join 全命中＋三体 extent 零在档空洞成立）；Game.dll 直读（sha256 e04d1716…0c3a 动前实跑一致）；零桥 capstone＋PE 直读；builder .local/vtdom-ev-r640/（recon5.py→facts5.json→gen_probe5.py·build_docs6.py·scan_lib5.py·日志·blob×4）不入仓
+- 实现范围：e0335 增补 VTDOM5-EV（面① 0x6f022250/0x6f022160＝E-0294 R462 跨线真界 join（38B/16 ret 8@0x6f022273 sha 7f3f163b…＋52B/26 ret 0xc@0x6f022191 sha f1b13620…）＋缝合假界勘注＝naive walk 67B/28·99B/50 越界缝合形（R605 同谱）登记不翻原文＋调用形约定 stdcall 零清栈承；面② 0x6f021fb0 extent 本刀首钉（90B/33 ret+cc(6) sha e495286f…）＋全 SEQ 33 条逐句空洞展开＝TLS 0xd→[+0x10]+0x4c CMiscCustom 单例槽逐位合＋Storm!#401 alloc tag 0x6f950d40 行 0x74＋FUN_6f021df0 ctor＝E-0264/E-0337 叙事逐位合；面③ 0x6f323b90 getter 6B/2 sha 7f940efc… 本刀首钉（E-0333 ④既档逐位合）＋census E8 恰 1 {0x6f325215}＝唯一 caller＝0x6f3251f0 本刀新面；面④ 0x6f18b190 薄壳 9B/4 jmp 尾跳 0x6f1897b0 live 机读（E-0134/E-0308 承·extent 本刀首钉）＋census 28 站跨域高频；面⑤ 两宿主实源站级＝0x6f323f00 直传形（sha 6b7c13c8… R628 零漂移）／0x6f326450 ProfileMgr_FindRecord {esi,edi,[ebp-0x88]}（sha e97e17f7… e0310 零漂移·登记不展开））＋台账 R644 节＋tr-battle 前沿 R644 置顶（455→456）＋E-0335 行勘正笔＋迁段两笔＋复位＋尾加（格 155）＋probe/summary 两新件＋本记录；crates 零触碰
+- 验证结果：探针 evidence/parsers/probe_e0335_vtdom5_ev.py --write 双跑同哈希 sha256 4470bd41a4b67e11d6ffc1b0f43bee6126526c26aa75b6ed549d846d45769a1a·28/28 SELF-CHECK ALL PASS·--check 复跑 29/29 PASS（含摘要哈希对拍）；探针 sha256 b606d3f1e900867f69656a1da2abd66fdca217ab42af3552a85da690fe1db320 21817B·摘要 6371B 纯 LF；evidence_index_format 读数见下方补记行；全量未跑〔多窗口令〕
+- 生成期检查侧红六笔（needle 跨粗体标记失配三笔/手写站址字面量机读改注入（b90 ret 实站 0x6f323b95）/jmp 偏移定位（e9 在 b[4]）/负证子集判定前科承/PIN 键名缺 head8）全检查侧修正零机器读数改动
+- 未决项：①0x6f022160/0x6f022250 全 caller 谱逐宿主域归属＝e0294 R442③ 85 站全谱域窗合并办（menu 线挂账承）②0x6f021fb0/0x6f323b90/0x6f18b190 全 caller 谱域归属＝域窗沿留③0x6f323f00/0x6f326450 own-body 逐句＝域窗沿留④0x6fa53174 fmt 三槽位业务名＝UNPROVEN 承（另刀）⑤两体运行期入口通道他机承原样⑥R636② extent 钉承原样
+- 落库：window_stage commit（BLOBFILE 四共享档·显式 --base＋两新件等号形＋本记录工作树形）＝push 后收班
+
+## 补记：evidence_index_format 读数
+
+- `cargo test --workspace --test evidence_index_format`（主目录·提交后 worktree 同步态·工具链真身 PATH 前置）：6 passed 0 failed
