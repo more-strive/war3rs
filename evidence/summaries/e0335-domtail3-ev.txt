@@ -1,0 +1,29 @@
+== BATTLE-DOMTAIL3-EV 摘要（R636① 兑现＝出站新面 3 枚 own-body 逐句）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝R636 TAIL740-EV SEQ 叙事值（156B/64·114B/50·359B/94·builder 机读转录）＋R636 既档 callee join（0x6f120694/0x6f120682/0x6f1205ce/0x6f120634/0x6f6d02f0 e0313/0x6f6de410 e0340/0x6f7057e0 e0300/0x6f771125）＋0x6f6d0740＝R636 主面既档（e0335）＝骨架引用即闭零重证
+
+== 面A 三体 extent 新钉（R636 叙事值 join） ==
+0x6f6de950＝114B/50 ret+cc(12) pre_cc 14 head8 558bec538bd9837b sha 71634dc42a409965…
+0x6f6d4e60＝156B/64 ret+cc(4) pre_cc 4 head8 558bec53568bf157 sha c8c56a4bd5f69b0a…
+0x6f6d0830＝359B/94 ret+cc(9) pre_cc 6 head8 558bec6aff68fb0f sha 5160c7608a135ac7…
+
+== 面B census 三通道＋宿主归容谱（最外覆盖语义） ==
+
+== 面C 逐句 SEQ 机械解（域词不猜·全站机读） ==
+体① 0x6f6de950 114B/50 ret+cc(12)（pre_cc 14·head8 558bec538bd9837b）＝ebp 帧＋ebx=this＋**[ebx+0x24]==-1 门（站 0x6f6de956）→零返臂 xor eax/ret 4**＝push [ebp+8]→call 0x6f120694（既档·R636 join·站 0x6f6de968）→edi＝**and edi,[ebx+0x24]（mask 站 0x6f6de971）→lea edx,[ecx+ecx*2]（三 dword 步长站 0x6f6de974）→mov ecx,[ebx+0x1c]（表基站 0x6f6de977）→[ecx+edx*4+8] 计数读**＝循环 {cmp [esi],edi id 门（站 0x6f6de982）→push 0x7fffffff/push [ebp+8]/push [esi+0x14]→call 0x6f120682（既档·R636 join·站 0x6f6de991）→test/je 出→[eax+esi+4] 桶内链步进（站 0x6f6de9a8）}＝双出口 {eax=esi 返节点站 0x6f6de9ba/零返站 0x6f6de9b2}＋ret 4 双臂＝mask 桶表 id 查找器（E8 恰 1 站 0x6f6d0791∈0x6f6d0740＝R636 主面既档站）
+体② 0x6f6d4e60 156B/64 ret+cc(4)（pre_cc 4·head8 558bec53568bf157）＝ebp 帧＋esi=this＋**[esi+0x24]==-1 惰建门（站 0x6f6d4e68）→call 0x6f6d3d30（新·站 0x6f6d4e6e）**＋ebx=[ebp+8]＋and edi,ebx（mask 站 0x6f6d4e7a）→push edi→call 0x6f6db920（新·站 0x6f6d4e7e）→test/je＋[esi+0x1c] 表基（站 0x6f6d4e8c）→lea ecx,[edi+edi*2]（三 dword 步长）＋**push {[ebp+0x10]/[ebp+0xc]/&桶} 三参→call dword ptr [edx+4] vt slot1（站 0x6f6d4ea0·[esi] vt 基）**＝返 ebx 节点→双臂 {esi+4 加法臂 jmp 0x6f6d4eb3/零臂 lea [esi+8] 备用链头站 0x6f6d4eb0}＝**链摘除/重挂双写对偶 {mov edi,[edx]/[edx+4] 计数→not ecx 负数臂（站 0x6f6d4ec0）/sub eax 臂→[ecx]=edi/[ecx+4]=eax 双写→[edx]=0/[edx+4]=0 清槽站 0x6f6d4ed5/db}→[esi+8] 新链头（站 0x6f6d4ee2）→[edx]=ecx/[edx+4]=eax/[ecx+4]=ebx/[esi+8]=edx 四写挂接**＋ret 0xc（3 栈参）＝mask 桶表节点迁移器（E8 恰 3 站 {0x6f6d07b1∈0x6f6d0740 R636 主面/0x6f6dc9cf∈0x6f6dc9c0 83B/32 新宿主/0x6f6dca3c∈0x6f6dca20 94B/38 新宿主}·vt slot1 [edx+4]·域词不猜）
+体③ 0x6f6d0830 359B/94 ret+cc(9)（pre_cc 6·head8 558bec6aff68fb0f）＝SEH 帧 scope **0x6f930ffb**（新 scope 值·站 0x6f6d0835）＋cookie [0x6fb6a774] xor ebp（e0134/e0264 join）＋fs:[0] 链＋sub esp,0x428 大栈帧＋edi=this＋esi=[ebp+0x18]＋**[ebp-0x424] 五槽零写五站（0x6f6d087b-99）**＝push {&buf[ebp-0x424]/esi/[ebp+0xc]/[ebp+8]}→call 0x6f6cc5e0（新·站 0x6f6d08ad）→test/je 出＝**vt slot2 [eax+8]（站 0x6f6d08c5）→call 0x6f6de410（e0340 既档 join·站 0x6f6d08ca）→cmp eax,-1 门（站 0x6f6d08d1）双臂** {==-1 臂: push 0x400/lea [ebp-0x410]/lea [ebp-0x424]→call 0x6f6d02f0（e0313 既档 join·站 0x6f6d08ed）→byte [ebp-0x410] 门→**[ebp-0x434] 四槽零写四站→call 0x6f7057e0（e0300 既档 join·站 0x6f6d0936）→push [ebp+0x14]→shl esi,0xa（×1024 步长址算术站 0x6f6d093e）→add esi,[ebp-0x42c]→push esi/push ebx→call 0x6f120634（既档 join·站 0x6f6d0949）→[ebp-0x42c] test→push {0,-2,0x6fbb2c40}→call 0x1205ce（既档 断言形·站 0x6f6d0962）}｜{非-1 臂: push [ebp+0x14]/lea/push ebx→call 0x6f6d02f0 二站（0x6f6d0974）}＝SEH 拆帧＋cookie 校验 0x771125（站 0x6f6d098c＝R606 hotkey_clear.rs FN_GS_CHECK 单源 join）＋ret 0x14（5 栈参）＝SEH 大栈帧双路径 Storm 缓冲读出器（E8 恰 2 站 {0x6f6d0810∈0x6f6d0740 R636 主面站/0x6f6d10e5∈0x6f6d1010 242B/76 ret+cc(12) 新宿主}）
+
+== 面D 出站 callee＋宿主归容 ==
+三体出站 callee 去重 11 枚＝既档 8 枚引用即闭（0x120694/0x120682/0x1205ce/0x120634 四件 R636 既档 join＋0x6f6d02f0 e0313＋0x6f6de410 e0340＋0x6f7057e0 e0300＋0x771125 GS check）＋**新登记面 3 枚 extent 级登记不展开逐句**（extent 由 builder 自 Game.dll 机械读数注入零手抄·PIN live 对拍）{0x6f6cc5e0 262B/99 ret+cc(10)；0x6f6d3d30 85B/36 ret+cc(11)；0x6f6db920 137B/53 ret+cc(7)}
+三体 census 宿主 unique 4 件＝既档 1 件（0x6f6d0740＝R636 主面 e0335 既档）＋**新宿主 3 件 extent 级登记不展开逐句**（extent 由 builder 机械注入·PIN live 对拍）{0x6f6d1010 242B/76 ret+cc(12)；0x6f6dc9c0 83B/32 ret+cc(12)；0x6f6dca20 94B/38 ret+cc(2)}〔未归容站 0 机读落 PIN〕
+
+== 语义归判（域词不发明·承既档 join） ==
+三体机械解汇总＝①0x6f6de950＝[0x24] mask＋[0x1c] 表基三 dword 步长桶表 id 查找器（0x6f120694 节点构造＋0x6f120682 比对既档 join·[eax+esi+4] 桶内链步进）②0x6f6d4e60＝同桶表节点迁移器（[esi+0x24]==-1 惰建门→0x6f3d30 新·vt slot1 三参·链摘除/重挂双写对偶 [edx]/[edx+4] 清槽 [esi+8] 新链头）③0x6f6d0830＝SEH 大栈帧双路径 Storm 缓冲读出器（scope 0x6f930ffb 新·0x428 帧·五槽零写·vt slot2→0x6f6de410 e0340 join·-1 门双臂 0x6f6d02f0 e0313 join·shl esi,0xa＝0x400 步长址算术·0x6f7057e0 e0300 join·0x6f120634 写·0x1205ce 断言·cookie join 0x771125·ret 0x14）＝三体同域（0x6f6d 带＝0x6f6d0740 尾跳体 callee 域）·域词全 UNPROVEN
+消费侧互证＝R636 注记（TAIL740-EV）主面 SEQ 三站 {0x6f6d0791/0x6f6d07b1/0x6f6d0810} 全落本面三体＝0x6f6d0740 尾跳体消费面就地展开
+
+== 沿留移交（R638 起·按需域窗） ==
+①census 新宿主 3 件 own-body 逐句（extent 本刀已钉）＝域窗另刀②出站新登记 3 callee own-body 逐句（extent 本刀已钉）＝域窗另刀③域词面（[0x24] mask/[0x1c] 表基桶表域/shl 0xa 步长/0x6fbb2c40 断言域/0x6fa53174 串域）＝域词窗沿留④R636②「0x6f120688/0x6f120694 extent 钉」承原样＝**R636 节沿留移交①「出站新面 3 枚 own-body 逐句」就此闭合（落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_domtail3_ev.py（builder gen_probe.py 自 Game.dll 机械读数注入·工作件 .local/domtail3-ev-r637/ 不入仓）＝19/19 SELF-CHECK
