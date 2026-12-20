@@ -1,0 +1,15 @@
+RENDER-V7A0-EV R266 probe: 0x6f1657a0 own-body 31-insn SEQ + census + IAT slots + R265 joins
+
+**主面＝0x6f1657a0 own-body 全 SEQ（[0x6f1657a0,0x6f1657f1) 81B/31 条 ret8_cc sha 06aab8db…）＝thiscall 双参
+（ecx=esi=this·[ebp+8]=arg1·[ebp+0xc]=arg2）＝**临界区保护委托＋SetEvent 唤醒面**＝帧 55/8bec＋门 cmp dword [ebp+0xc],0→je 0x6f1657ec（arg2==0→快速退·与 R265 函数A/B 反极性：A/B
+jne arg2!=0→快速退·同款门操作数反分支极性）→push esi/edi→mov eax,[esi+0x60]→add eax,0x28→push eax→call [0x6f94e280]=KERNEL32!EnterCriticalSection→mov edi,[esi+0x68]→test edi,edi→je 0x6f1657ec 跳过委托→push [ebp+0xc]/mov ecx,edi/push [ebp+8]→call 0x6f160540（e872adffff·本窗
+新登记 extent [0x6f160540,0x6f16060d) 205B/83 条 ret8_cc sha 956fe53c…＝栈参 (arg1,arg2) 同序）→mov eax,[esi+0x60]→add eax,0x28→push eax→call [0x6f94e284]=KERNEL32!LeaveCriticalSection（同址解锁）
+→test edi,edi/pop edi→je 0x6f1657ec→mov eax,[esi+0x60]→push [eax+0x24]→call [0x6f94e158]=KERNEL32!SetEvent（事件句柄=(this+0x60)->0x24）→pop esi/pop ebp/ret 8＝epilogue。
+**边界＝pre cc 墙 13B（R265 函数B 尾 0x6f165793→本面）＋post cc 15B→次体候选 0x6f165800（head 558bec51568bf157＝55/8bec/51 序言）**＝extent 四重钉（size/insns/form/sha）。
+**census 三通道 E8=0 E9=0 dw=1＝.rdata 单槽 0x6f9637f0（r32 槽值读回 0x6f1657a0 恒等）＝R265 函数A/B（0x6f9639a8/0x6f9638a0 槽）同款间接通道实锤**；槽窗邻域 [0x6f9637d0..0x6f96380c] 16 槽＝
+15 .text 函数指针（0x6f15ee90/0x6f15d540/0x6f1611e0/0x6f160080/0x6f15f850/0x6f15f670/0x6f15edd0/0x6f161df0/0x6f165b70/0x6f165c40/0x6f165bb0/0x6f1655b0/0x6f161d70/0x6f15db20＋本面槽）＋1 值 0x6fa7352c＝**机读节归属 .rdata**（表形域窗沿留·另刀）。
+**IAT 槽谱＝0x6f94e280=KERNEL32!EnterCriticalSection／0x6f94e284=KERNEL32!LeaveCriticalSection／0x6f94e158=KERNEL32!SetEvent＝Game.dll IAT import_slots 机读**。
+**join＝R265 函数A 0x6f165660 四重恒等（160B/61 条 sha f9992fb6…）＋函数B 0x6f165700 四重恒等（147B/43 条 sha 6ded414c…）＋PIN_B next_body==0x6f1657a0＋ccwall 13B cc＋pre3 c20800＝A 尾零垫紧邻本面**；R265 ①面读法
+勘注（机读零漂移·原文不回改·本窗 join）＝**「两槽前槽均 .data 域指针 0x6fa7377c/0x6fa73624」的节名读法差＝机读节归属三值 {0x6fa7377c/0x6fa73624/本窗 0x6fa7352c} 全＝.rdata**（节头范围 .rdata 0x6f94e000..0x6fb58400·域族 0x6fa7xxxx 读法不变）。
+**沿留移交（R267 起·按需域窗）＝①.rdata 函数指针表形域窗（本窗槽 0x6f9637f0 并入 R265 ①清单·表头/RTTI/类名域窗承原样·另刀）＝②0x6f160540 own-body 逐句（205B/83 条 ret8_cc extent 本窗已钉·
+尾站 call 0x6f1632e0（mov ecx,[esi+0x60]）沿留）＝③次体候选带＝0x6f165800（head8 本窗已钉）＋0x6f165b70/0x6f165bb0/0x6f165c40 三件（本窗槽窗钉·同体带）＝④R265 清单③④⑤承原样＝**R265 沿留移交②就此闭合（次体 own-body 全 SEQ＋census＋IAT 槽谱＋委托靶 extent 登记落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕。
