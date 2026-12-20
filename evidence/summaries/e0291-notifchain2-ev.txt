@@ -1,0 +1,85 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 99/102/103/105/106 PIN 链 import（1074 池柄/短码/通知链锚）复用零手抄
+[S1] 孪生体 0x6f0f3220 机读 extent＝[0x6f0f3220,0x6f0f32e0) 192B/73 ret_true_pad pre_cc12 sha b7edf13c53509814…＝e0278 C-B30 既档 extent/条数双恒等 join＝尾 ret 零垫直连跳表数据岛（kind ret_true_pad 形·真界自证见 S4）
+[S2] 孪生体 0x6f0f3220 全 73 条逐句：
+  0 6f0f3220 55               push ebp
+  1 6f0f3221 8bec             mov ebp, esp
+  2 6f0f3223 51               push ecx
+  3 6f0f3224 53               push ebx
+  4 6f0f3225 8b5d08           mov ebx, dword ptr [ebp + 8]
+  5 6f0f3228 8bd1             mov edx, ecx
+  6 6f0f322a 56               push esi
+  7 6f0f322b 33f6             xor esi, esi
+  8 6f0f322d 8955fc           mov dword ptr [ebp - 4], edx
+  9 6f0f3230 39731c           cmp dword ptr [ebx + 0x1c], esi
+ 10 6f0f3233 0f8696000000     jbe 0x6f0f32cf
+ 11 6f0f3239 57               push edi
+ 12 6f0f323a 33ff             xor edi, edi
+ 13 6f0f323c 8d642400         lea esp, [esp]
+ 14 6f0f3240 8b430c           mov eax, dword ptr [ebx + 0xc]
+ 15 6f0f3243 03c7             add eax, edi
+ 16 6f0f3245 8b4808           mov ecx, dword ptr [eax + 8]
+ 17 6f0f3248 83f905           cmp ecx, 5
+ 18 6f0f324b 7774             ja 0x6f0f32c1
+ 19 6f0f324d ff248de0320f6f   jmp dword ptr [ecx*4 + 0x6f0f32e0]
+ 20 6f0f3254 8b4d0c           mov ecx, dword ptr [ebp + 0xc]
+ 21 6f0f3257 394820           cmp dword ptr [eax + 0x20], ecx
+ 22 6f0f325a 7265             jb 0x6f0f32c1
+ 23 6f0f325c 6a00             push 0
+ 24 6f0f325e 50               push eax
+ 25 6f0f325f 8bca             mov ecx, edx
+ 26 6f0f3261 e8caf3ffff       call 0x6f0f2630
+ 27 6f0f3266 eb56             jmp 0x6f0f32be
+ 28 6f0f3268 8b4d0c           mov ecx, dword ptr [ebp + 0xc]
+ 29 6f0f326b 3908             cmp dword ptr [eax], ecx
+ 30 6f0f326d 7252             jb 0x6f0f32c1
+ 31 6f0f326f ff7010           push dword ptr [eax + 0x10]
+ 32 6f0f3272 8bca             mov ecx, edx
+ 33 6f0f3274 ff700c           push dword ptr [eax + 0xc]
+ 34 6f0f3277 e884f2ffff       call 0x6f0f2500
+ 35 6f0f327c eb40             jmp 0x6f0f32be
+ 36 6f0f327e 8b4d0c           mov ecx, dword ptr [ebp + 0xc]
+ 37 6f0f3281 3908             cmp dword ptr [eax], ecx
+ 38 6f0f3283 723c             jb 0x6f0f32c1
+ 39 6f0f3285 ff7014           push dword ptr [eax + 0x14]
+ 40 6f0f3288 8bca             mov ecx, edx
+ 41 6f0f328a ff7010           push dword ptr [eax + 0x10]
+ 42 6f0f328d ff700c           push dword ptr [eax + 0xc]
+ 43 6f0f3290 e83bf5ffff       call 0x6f0f27d0
+ 44 6f0f3295 eb27             jmp 0x6f0f32be
+ 45 6f0f3297 8b4d0c           mov ecx, dword ptr [ebp + 0xc]
+ 46 6f0f329a 3908             cmp dword ptr [eax], ecx
+ 47 6f0f329c 7223             jb 0x6f0f32c1
+ 48 6f0f329e ff700c           push dword ptr [eax + 0xc]
+ 49 6f0f32a1 8bca             mov ecx, edx
+ 50 6f0f32a3 e858f6ffff       call 0x6f0f2900
+ 51 6f0f32a8 eb14             jmp 0x6f0f32be
+ 52 6f0f32aa 8b4d0c           mov ecx, dword ptr [ebp + 0xc]
+ 53 6f0f32ad 3908             cmp dword ptr [eax], ecx
+ 54 6f0f32af 7210             jb 0x6f0f32c1
+ 55 6f0f32b1 ff7010           push dword ptr [eax + 0x10]
+ 56 6f0f32b4 8bca             mov ecx, edx
+ 57 6f0f32b6 ff700c           push dword ptr [eax + 0xc]
+ 58 6f0f32b9 e8c2f5ffff       call 0x6f0f2880
+ 59 6f0f32be 8b55fc           mov edx, dword ptr [ebp - 4]
+ 60 6f0f32c1 46               inc esi
+ 61 6f0f32c2 83c72c           add edi, 0x2c
+ 62 6f0f32c5 3b731c           cmp esi, dword ptr [ebx + 0x1c]
+ 63 6f0f32c8 0f8272ffffff     jb 0x6f0f3240
+ 64 6f0f32ce 5f               pop edi
+ 65 6f0f32cf 6a00             push 0
+ 66 6f0f32d1 8bca             mov ecx, edx
+ 67 6f0f32d3 e838020000       call 0x6f0f3510
+ 68 6f0f32d8 5e               pop esi
+ 69 6f0f32d9 5b               pop ebx
+ 70 6f0f32da 8be5             mov esp, ebp
+ 71 6f0f32dc 5d               pop ebp
+ 72 6f0f32dd c20800           ret 8
+[S3] 孪生体机械解＝增量更新条目遍历体（版本过滤前门＋六路跳表分派＋尾调）＝签名 (ecx=实例, [esp+8]=子树基, [esp+0xc]=版本)·ret 8 弹双参＝ebx=[ebp+8]=子树基（shell 0x6f0f3300 改写后 this+0x108·轮 106 join）·edx=ecx=实例·[ebp-4] 落栈→count 门 [ebx+0x1c]==0 →直跳尾调＝主环 entry=[ebx+0xc]+off·stride 0x2C（体 B 同构数组）·kind=[entry+8] cmp 5 ja skip→jmp [ecx*4+0x6f0f32e0] 六路跳表＝**case2 直跳 skip 站 0x6f0f32c1＝e0278『case 2 直跳 0x6f0f32c1 跳过』逐位 join**＝五实臂 {case0→0x6f0f2630(entry,0)·case1→0x6f0f2500(entry[+0xc],entry[+0x10])·case3→0x6f0f27d0(entry[+0xc],entry[+0x10],entry[+0x14])·case4→0x6f0f2900(entry[+0xc])·case5→0x6f0f2880(entry[+0xc],entry[+0x10])}·ecx=实例＝**e0278 G1 event_walk 臂复用（this 位=实例·第三参形差异如实注记：event_walk case0 带 [ebp+0xc] 第三参·孪生体恒 0）**＝各臂版本门 {case0 [entry+0x20]·case1/3/4/5 [entry+0]} vs [ebp+0xc]=版本（[mgr+4]·轮 106 join）jb skip＝**按版本过滤增量遍历**＝entry 布局机读 {+8 kind,+0xc/+0x10/+0x14 参域,+0x20 版本}·stride 0x2C＝合流 0x6f0f32be edx=[ebp-4] 恢复实例→inc esi·add edi,0x2c·cmp [ebx+0x1c] jb 回边＝尾调 push 0·ecx=edx·call 0x6f0f3510（e0278『尾调 FUN_6f0f3510(this, 0)』join·this=实例 edx 机读）·ret 8
+[S4] 跳表数据岛机验＝0x6f0f32e0..0x6f0f3300 8 dword＝六路 {0x6f0f3254(case0 臂)·0x6f0f3268(case1 臂)·**0x6f0f32c1(case2＝skip 站)**·0x6f0f327e(case3 臂)·0x6f0f3297(case4 臂)·0x6f0f32aa(case5 臂)}＋尾 2 dword cc＝**六靶全落体界内**（边界集合机验＝操作数字节假阳闸姊妹形）＝walk iend 恰落岛起点＝真界自证（无 R606 式缝合假界·数据岛非代码）
+[S5] census 三通道＝孪生体 E8 0·**E9 恰 1 站 0x6f0f3313＝shell 0x6f0f3300 尾跳缝**·dw 0＝**唯一进入通道＝shell 缝**＝shell E8 恰 1 站 0x6f0f3336∈体 C 内环独占（轮 106 PIN live 复钉）＝**C→shell→twin 全链封口**（体 B 平行剪除臂独立）
+[S6] 轮 106 caller 形 live join＝body_facts(0x6f0f3320) 重读 extent/count/kind 对轮 106 committed PIN（[0x6f0f3320,0x6f0f3349) 22 ret_cc7）＝环站逐位（链头 [edi+0x58]·call 0x6f0f3300·esi=[esi+8]·jne 回边）＝体 C 逐实例派发形复钉
+[S7] 尾调靶 FUN_6f0f3510 extent 新钉＝[0x6f0f3510,0x6f0f3557) 71B/22 ret_cc9 pre_cc9 sha 7e3124b64801d949…＝e0278『尾调 FUN_6f0f3510(this, 0)』靶身份 join（实参机读＝ecx=实例·stack 恒 0）＝体级逐句域窗沿留（e0278 C-B30 承原样）
+[S8] 五臂 live extent 对拍 e0278 G1＝case0 0x6f0f2630 live 0B/53＝e0278 G1 既档条数逐位 join＋case1 0x6f0f2500 live 0B/60＝e0278 G1 既档条数逐位 join＋case3 0x6f0f27d0 live 0B/24＝e0278 G1 既档条数逐位 join＋case4 0x6f0f2900 live 0B/14＝e0278 G1 既档条数逐位 join＋case5 0x6f0f2880 live 0B/13＝e0278 G1 既档条数逐位 join＝臂体 own-body 承原样（e0278 在档·本窗零重证）＝臂形 join＝case0 FUN_6f0f2630(this, entry, [ebp+0xc]) 53 条（e0278:1293·R191 已锚）／case1 FUN_6f0f2500(this, idx, subkind) 60 条／case3 FUN_6f0f27d0(this, idxA, idxB, op) 24 条／case4 FUN_6f0f2900(this, idx) 14 条／case5 FUN_6f0f2880(this, idx, val) 13 条
+[S9] 对偶壳 0x6f0f2f00＝[0x6f0f2f00,0x6f0f2f1c) 28B/11 ret_cc4＝arg1 门＋**eax+=0x108（首栈参 this→this+0x108）**＋E9 0x6f0f2f13→0x6f0f2e50 尾跳＝**与 shell 0x6f0f3300 逐位孪生形**（0x6f0f3300→0x6f0f3220）＝双壳分派两路遍历 {event_walk 0x6f0f2e50（无版本过滤·跳表 0x6f0f2ee8 六路 0x6f0f2e7c……＝e0278 G1 既档·live %(ew_count)d 条参考形）／孪生体 0x6f0f3220（版本过滤·跳表 0x6f0f32e0）}＝臂体五件复用＝0x6f0f2f00 census E8 恰 1 站 0x6f0f336a∈0x6f0f3350＝e0278 G3 逐位 join（其 E8 1064/E9 8 全库最热句柄原语 G2 语境既档）＝0x6f0f2f00 own-body 本窗新钉 extent/shape（e0278 G3『11 条 ret 8』 读法 join）
+[沿留] ①尾调靶 FUN_6f0f3510 own-body 逐句（extent 本窗已钉·域窗按需）②孪生体 entry 条目装载链/写方（{+8 kind,+0xc/+0x10/+0x14,+0x20 版本} 域·注册域窗）③ case 臂深体语义（e0278 深体沿留承原样·0x6f0f2630 拷 0x2cB 形 R191 锚）④ 0x6f0f2e50 event_walk 自身 60/59 条计数差注记（e0278 G1 既档承原样·live 参考形）⑤轮 106 沿留③④⑤＋各轮承原样＋运行期件他机承原样
+TOTAL 113  PASS 113  FAIL 0
