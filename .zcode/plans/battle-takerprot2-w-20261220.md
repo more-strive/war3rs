@@ -56,3 +56,38 @@ tr-battle 可写刀⑨「9d8c 接管者协议类族模型层」消费落码（ba
 ## 账目（落库同笔）
 
 docs/tracks/tr-battle.md（前沿 R602 置顶插行＋可写刀⑨行已落码回写）＋docs/evidence/e0335.md（消费注记三·尾追加）＋docs/EVIDENCE.md（E-0335 行开发列瘦身「INPUT-W2/W3/W4 消费（注记二/四/五）」＝承载＝e0335.md L218/L230/L242 三节头在档机械核＋尾 token「TAKERPROT2 消费=9d8c 协议族模型层（注记三）」·CR 总数守恒）＋.zcode/plans/battle-parity-ledger.md（R602 节）＋码件三件＋本记录。
+
+---
+
+# 续棒节（R604·2026-12-20 同日续刀·姊妹窗 HOTKEYTRIG 占 R603 先落库＝让号取 R604）
+
+## 目标（调度续棒令受理）
+
+R602 节沿留移交现读消费续刀（写码身份）。沿留①核读裁定＝wf 体 callee own-body 六体中 0x6f36d1a0 着色链已消费在库（order_error.rs·e0213 R422 证据单源）；余五体 own-body 为取证 face（写码身份不开新取证，沿留承原样交调度取证窗分配）。本刀可写增量＝R594 ABILACT-EV2 已闭未消费面落码＝**slot33 arg0 全链模型补全**。
+
+## 查库（先查后写）
+
+- CD13/C9830 PIN（probe_battle_abilact2_ev.py）crates 零命中＝未消费实锤。
+- slot31/32 覆写族＋字号源 FUN_6f09cea0 已消费在库（font/chain.rs 单源·e0334 消费注记）＝零重写。
+- 0x6f36d1a0 着色表＋RGB 0x6f98dc24 已消费在库（game_input/order_error.rs）＝零重写。
+- 单源 join：SLOT33_RECURSE_SITE（G2）/RELEASE_TAILJUMP/RELEASE_QUERY（G3）/SLOT33_GUARD_FIELD（G2）既有锚复用。
+
+## 实现（taker_prot.rs 七/八/九节）
+
+1. **+0x2c 状态重装体 FUN_6f09cd13 纯核**（CD13_SEQ 22 条转录）：旧值清门（≠0→0x6f04f1a0＋显式零写站）→arg0 装载门（≠0→0x6f04f200→[+0x2c]=eax·装载返回值显式承载）→尾段 [vt+0x84] 下行透传（站 0x6f09cd40）。
+2. **释放链终端 0x6f0c9830 own-body 纯核**（C9830_SEQ 8 条）：固定信封 (0,−1,param)→call 0x6f0a3a10；邻锚 0x6f0ca010 getter（6B/2）＋0x6fbba11c 槽＋0x6f0a3a10（293B/97 extent 钉·own-body 沿留承原样）。
+3. **slot33 调用方谱常量面**：raw 76＝真 66＋伪 10；CFrame 系恰 2 站双 join（谱[0]＝自递归站·谱[1]＝cd13 下行站）；余 64 真站跨类噪声域声明。
+
+## 验证（全量未跑〔多窗口令〕，读数 .local/takerprot2_r602/verify2.log）
+
+- PIN 机械对拍 6 组（CD13/C9830/CA010/A3A10_EXT/A3A10_N/CFRAME_SITES）零漂移。
+- rustfmt 两件 CLEAN。
+- 套件 battle_takerprot_e0335 扩展 **12/12**＋同域回归六套 73/0＋cargo check -p war3 --lib EXIT 0（实际读数收班时按 verify2.log 回填）。
+
+## 账目（R604 同笔）
+
+tr-battle 前沿 R604 置顶插行＋e0335.md 消费注记六＋EVIDENCE E-0335 行开发列尾 token「TAKERPROT2 续棒消费=arg0 链补全（注记六）」（格 62→93≤100·段全≤45）＋台账 R604 节＋码件两件＋本记录续棒节。
+
+## 沿留（R604 起·按需域窗）
+
+wf 体 callee 余五体 own-body（取证 face 归取证窗）／0x6f0be2d0/0x6f0bf2f0/0x6f0566d0 own-body（站锚已钉）／0x6f04f1a0/0x6f04f200/0x6f0a3a10 own-body（R594 沿留④承原样）／运行期接线他机承原样。

@@ -589,3 +589,118 @@ pub fn wf_deactivate(input: &WfDeactivateInput) -> (Vec<WfDeactivateStep>, Optio
     steps.push(WfDeactivateStep::Tail);
     (steps, flag)
 }
+
+// ─────────────────────────
+// 七、slot33 arg0 源＝+0x2c 状态重装体（FUN_6f09cd13·R594 ABILACT-EV2 消费）
+// ─────────────────────────
+
+/// 状态重装体（arg0 源；[0x6f09cd13,0x6f09cd4c) 57B/22 尾 ret 4；零直调零
+/// imm＝间接通道沿留声明〔R594 既档〕）。
+pub const RELOAD_BODY: u32 = 0x6f09_cd13;
+/// 重装状态槽 `[this+0x2c]`（== [`SLOT33_GUARD_FIELD`] 同域——slot33 arg0
+/// 语义＝+0x2c 状态槽载荷〔R594·e0094「+0x2c 非零者」语义 join〕）。
+pub const RELOAD_STATE_FIELD: usize = 0x2c;
+/// 旧值清原语（`call 0x6f04f1a0`；0x6f04f 大域既档原语·own-body＝R594 沿留④
+/// 承原样不建模）。
+pub const RELOAD_CLEAR: u32 = 0x6f04_f1a0;
+/// 新值装载原语（`call 0x6f04f200`→eax 写回 [+0x2c]；own-body 承原样）。
+pub const RELOAD_LOAD: u32 = 0x6f04_f200;
+/// 尾段下行虚调 vt 偏移（`call [eax+0x84]`＝slot33 广播·arg0 透传）。
+pub const RELOAD_BROADCAST_VT_OFF: usize = 0x84;
+/// 下行虚调站（`call dword ptr [eax+0x84]`＝0x6f09cd40；slot33 CFrame 系
+/// 可证调用方第 2 站）。
+pub const RELOAD_BROADCAST_CALL_SITE: u32 = 0x6f09_cd40;
+
+/// 状态重装体输入（宿主读数与装载原语返回值显式承载——0x6f04f200 返回值
+/// 不冒充；own-body 沿留承原样）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StateReloadInput {
+    /// 重装前 `[this+0x2c]` 读数。
+    pub old_state: u32,
+    /// arg0＝`[ebp+8]` 读数。
+    pub arg0: u32,
+    /// `0x6f04f200` 返回值（arg0≠0 时被写回 `[+0x2c]`＝PIN `mov [esi+0x2c],eax`）。
+    pub load_return: u32,
+}
+
+/// 状态重装步（CD13_SEQ 分岔结构逐句——PIN 全 22 条中的支臂压缩）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StateReloadStep {
+    /// `[esi+0x2c]≠0` 臂：`call 0x6f04f1a0` 清＋**显式写 `[esi+0x2c],0`**
+    /// （PIN 0x6f09cd1e/23——清支自带零写站）。
+    OldValueClear,
+    /// arg0≠0 臂：`mov ecx,arg0; call 0x6f04f200; [esi+0x2c]=eax`。
+    NewValueLoad,
+    /// 尾段：`mov eax,[esi]; mov ecx,esi; push arg0; call [eax+0x84]`
+    /// （站 0x6f09cd40）＝slot33 下行透传。
+    Broadcast,
+}
+
+/// 状态重装体纯核（CD13_SEQ 逐句转录）：旧值清门 → arg0 装载门 → 尾段
+/// slot33 广播。返 `[this+0x2c]` 终态。
+pub fn state_reload(input: &StateReloadInput) -> (Vec<StateReloadStep>, u32) {
+    let mut steps = Vec::new();
+    let mut state = input.old_state;
+    if input.old_state != 0 {
+        steps.push(StateReloadStep::OldValueClear);
+        state = 0;
+    }
+    if input.arg0 != 0 {
+        steps.push(StateReloadStep::NewValueLoad);
+        state = input.load_return;
+    }
+    steps.push(StateReloadStep::Broadcast);
+    (steps, state)
+}
+
+// ─────────────────────────
+// 八、释放链终端（0x6f0c9830 own-body·R594 ABILACT-EV2 消费）
+// ─────────────────────────
+
+/// 渲染状态机 getter own-body（[`RELEASE_QUERY`] 体；[0x6f0ca010,0x6f0ca016)
+/// 6B/2＝`mov eax,[0x6fbba11c]; ret`；e0094 三 helper 既档 join）。
+pub const RELEASE_QUERY_EXT: (u32, u32) = (0x6f0c_a010, 0x6f0c_a016);
+/// 渲染状态机全局槽（getter 读数；== e0094 渲染状态机域词）。
+pub const RENDER_STATE_GLOBAL: u32 = 0x6fbb_a11c;
+/// 释放终端体（== [`RELEASE_TAILJUMP`] 尾跳目标 own-body；
+/// [0x6f0c9830,0x6f0c9843) 19B/8 尾 ret 4）。
+pub const RELEASE_TERMINAL: u32 = 0x6f0c_9830;
+/// 终端调用信封定参（C9830_SEQ 逐句：`push 0; push -1; push [ebp+8]`）。
+pub const TERMINAL_ARG1: u32 = 0;
+pub const TERMINAL_ARG2: i32 = -1;
+/// 渲染域终端体（`call 0x6f0a3a10`；[0x6f0a3a10,0x6f0a3b35) 293B/97·
+/// e0169/e0134/e0124 既档·own-body 逐句沿留承原样）。
+pub const RENDER_TERMINAL: u32 = 0x6f0a_3a10;
+
+/// 释放终端步（C9830_SEQ 全 8 条压缩——序言/收尾为模板形）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReleaseTerminalStep {
+    /// `push 0; push -1; push [ebp+8]; call 0x6f0a3a10`（站 0x6f0c983a·
+    /// param 尾传＝cd50 尾跳链 arg0 终点）。
+    RenderTerminalCall,
+    /// `pop ebp; ret 4`。
+    Return,
+}
+
+/// 释放终端体纯核（C9830_SEQ 逐句：固定信封 (0,−1,param) 调渲染域终端）。
+pub fn release_terminal_steps() -> Vec<ReleaseTerminalStep> {
+    vec![
+        ReleaseTerminalStep::RenderTerminalCall,
+        ReleaseTerminalStep::Return,
+    ]
+}
+
+// ─────────────────────────
+// 九、slot33 调用方谱（R594 普查复钉·常量面）
+// ─────────────────────────
+
+/// 原始 `[reg+0x84]` 字节命中（短形 ff 5r 84＋长形 ff 9r 84 00 00 00）。
+pub const SLOT33_RAW84_HITS: usize = 76;
+/// 宿主边界校验后真站数（非指令边界剔除后）。
+pub const SLOT33_REAL_SITES: usize = 66;
+/// 伪站数（非指令边界·0x6f812ac1 实证形）。
+pub const SLOT33_PSEUDO_SITES: usize = 10;
+/// CFrame 系可证调用方恰 2 站 {0x6f09b81b slot33 体自递归／0x6f09cd40∈cd13
+/// 重装体}；余 64 真站＝跨类噪声域（+0x84 槽多族共用·receiver 静态不可辨＝
+/// R589⑦ 先例形声明）。
+pub const SLOT33_CFRAME_SITES: [u32; 2] = [0x6f09_b81b, 0x6f09_cd40];

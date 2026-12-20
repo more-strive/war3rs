@@ -26,6 +26,11 @@
 //! GLUEMGR 槽34/35 上冒体与 CControl vt +0x88/+0x8c 通知行两槽号域并存
 //! 不合并（`glue::hostface` E-0061 域词承原样）。`--nocapture` 输出
 //! `TAKER` 行。
+//!
+//! 续棒扩展（R603·BATTLE-TAKERPROT2-W 续刀＝R594 ABILACT-EV2 已闭证据消
+//! 费）：G10＝slot33 arg0 源 +0x2c 状态重装体 FUN_6f09cd13（PIN CD13_EXT/
+//! SEQ）；G11＝释放链终端 0x6f0c9830 own-body（C9830/CA010/A3A10 PIN）＋
+//! slot33 调用方谱（raw 76＝真 66＋伪 10·CFrame 系恰 2 站）。
 
 #![allow(dead_code)]
 
@@ -38,20 +43,25 @@ use war3::game_input::input_targets::{
     takeover_set, TAKEOVER_OFF_ACTIVATE, TAKEOVER_OFF_DEACTIVATE,
 };
 use war3::game_input::taker_prot::{
-    base_notify_steps, is_family, is_slot31_32_override, release_primitive, slot33_broadcast,
-    slot34_row_of, slot35_row_of, wf_activate, wf_deactivate, wf_gate_open, BaseNotifyStep,
-    DemolitionNotify, NotifyRow, ReleaseStep, Slot33Step, WfActivateInput, WfActivateStep,
+    base_notify_steps, is_family, is_slot31_32_override, release_primitive, release_terminal_steps,
+    slot33_broadcast, slot34_row_of, slot35_row_of, state_reload, wf_activate, wf_deactivate,
+    wf_gate_open, BaseNotifyStep, DemolitionNotify, NotifyRow, ReleaseStep, ReleaseTerminalStep,
+    Slot33Step, StateReloadInput, StateReloadStep, WfActivateInput, WfActivateStep,
     WfDeactivateInput, WfDeactivateStep, WfGameUiView, CALLEE_DEACT_MARK, CALLEE_HIDE_WALK,
     CALLEE_SELECT_ARM, CALLEE_SELECT_CLEAR, CALLEE_TAIL_97C0, CALLEE_TAIL_9810, CHILD_FIRST_FIELD,
     CHILD_NEXT_FIELD, CHILD_NODE_OBJ_FIELD, DEMOLITION_NOTIFIES, DRIVE_BODY, DRIVE_POINT_TEST,
     EVENT_KEY, EVENT_RECORD, EVENT_RECORD_KEY, EVENT_RECORD_PAYLOAD, FAMILY_VT_NAMES, FIRE_VT_OFF,
     GAMEUI_F1AC_GATE, GAMEUI_GETTER, GLUEMGR_SLOT34_BUBBLE, GLUEMGR_SLOT35_BUBBLE, OBSERVER_QUERY,
-    RELEASE_BUILD, RELEASE_NULL_RET_SITE, RELEASE_PRIMITIVE, RELEASE_QUERY, RELEASE_TAILJUMP,
-    SETTER_CALLER_SITE, SETTER_SITE, SLOT31_32_OVERRIDE_NAMES, SLOT33_BODY, SLOT33_CHILD_VT_OFF,
-    SLOT33_GUARD_FIELD, SLOT33_RECURSE_SITE, SLOT33_RELEASE_SITE, SLOT34_ACTIVATE_BASE,
-    SLOT34_ROW_VT_OFF, SLOT35_DEACTIVATE_BASE, SLOT35_ROW_VT_OFF, STATE_BIT, STATE_BIT_CLEAR,
-    STATE_BIT_SET, TAKER_GLOBAL, TREF_QUERY, WF_ACTIVATE_BODY, WF_DEACTIVATE_BODY, WF_F1C4,
-    WF_F248, WF_F250, WF_F2F8, WF_F2FC, WF_F300, WF_VT, WF_VT_RTTI,
+    RELEASE_BUILD, RELEASE_NULL_RET_SITE, RELEASE_PRIMITIVE, RELEASE_QUERY, RELEASE_QUERY_EXT,
+    RELEASE_TAILJUMP, RELEASE_TERMINAL, RELOAD_BODY, RELOAD_BROADCAST_CALL_SITE,
+    RELOAD_BROADCAST_VT_OFF, RELOAD_CLEAR, RELOAD_LOAD, RELOAD_STATE_FIELD, RENDER_STATE_GLOBAL,
+    RENDER_TERMINAL, SETTER_CALLER_SITE, SETTER_SITE, SLOT31_32_OVERRIDE_NAMES, SLOT33_BODY,
+    SLOT33_CFRAME_SITES, SLOT33_CHILD_VT_OFF, SLOT33_GUARD_FIELD, SLOT33_PSEUDO_SITES,
+    SLOT33_RAW84_HITS, SLOT33_REAL_SITES, SLOT33_RECURSE_SITE, SLOT33_RELEASE_SITE,
+    SLOT34_ACTIVATE_BASE, SLOT34_ROW_VT_OFF, SLOT35_DEACTIVATE_BASE, SLOT35_ROW_VT_OFF, STATE_BIT,
+    STATE_BIT_CLEAR, STATE_BIT_SET, TAKER_GLOBAL, TERMINAL_ARG1, TERMINAL_ARG2, TREF_QUERY,
+    WF_ACTIVATE_BODY, WF_DEACTIVATE_BODY, WF_F1C4, WF_F248, WF_F250, WF_F2F8, WF_F2FC, WF_F300,
+    WF_VT, WF_VT_RTTI,
 };
 use war3::glue::evtchain::targets as evt_targets;
 use war3::glue::evtchain::xrefs as evt_xrefs;
@@ -965,3 +975,175 @@ fn g9_summary_setter_and_cd50_lines() {
 
 /// 释放步冒烟钉（编译期常量防死码裁剪·值面在 G3 对拍）。
 const RELEASE_STEP_SMOKE: [ReleaseStep; 2] = [ReleaseStep::Query, ReleaseStep::TailJump];
+
+// ===== R594 PIN 同源钉值（probe_battle_abilact2_ev.py 机械转录·续棒） =====
+
+/// PIN CD13/C9830/CA010/A3A10 体界＋A3A10 条数。
+const PIN_CD13_EXT: (u32, u32) = (0x6f09_cd13, 0x6f09_cd4c);
+const PIN_C9830_EXT: (u32, u32) = (0x6f0c_9830, 0x6f0c_9843);
+const PIN_CA010_EXT: (u32, u32) = (0x6f0c_a010, 0x6f0c_a016);
+const PIN_A3A10_EXT: (u32, u32) = (0x6f0a_3a10, 0x6f0a_3b35);
+const PIN_A3A10_N: usize = 97;
+
+// ===== G10 slot33 arg0 源＝+0x2c 状态重装体（PIN CD13_EXT/SEQ·R594 续棒） =====
+
+#[test]
+fn g10_state_reload_cd13() {
+    assert_eq!(
+        PIN_CD13_EXT,
+        (RELOAD_BODY, 0x6f09_cd4c),
+        "cd13 体界〔TAKER-G10〕"
+    );
+    assert_eq!(RELOAD_STATE_FIELD, 0x2c, "状态槽 +0x2c〔TAKER-G10〕");
+    assert_eq!(
+        SLOT33_GUARD_FIELD, RELOAD_STATE_FIELD,
+        "guard 同域 join〔TAKER-G10〕"
+    );
+    assert_eq!(RELOAD_CLEAR, 0x6f04_f1a0, "旧值清原语〔TAKER-G10〕");
+    assert_eq!(RELOAD_LOAD, 0x6f04_f200, "新值装载原语〔TAKER-G10〕");
+    assert_eq!(
+        RELOAD_BROADCAST_VT_OFF, 0x84,
+        "尾段 slot33 vt+0x84〔TAKER-G10〕"
+    );
+    assert_eq!(
+        SLOT33_CHILD_VT_OFF, RELOAD_BROADCAST_VT_OFF,
+        "下行 vt 偏移同域〔TAKER-G10〕"
+    );
+    assert_eq!(
+        RELOAD_BROADCAST_CALL_SITE, 0x6f09_cd40,
+        "下行虚调站〔TAKER-G10〕"
+    );
+
+    // 全支：旧≠0→清（含零写站）；arg0≠0→装载；尾广播（CD13_SEQ 分岔结构）。
+    let (steps, state) = state_reload(&StateReloadInput {
+        old_state: 7,
+        arg0: 0x6000_0001,
+        load_return: 0x6000_0002,
+    });
+    assert_eq!(
+        steps,
+        vec![
+            StateReloadStep::OldValueClear,
+            StateReloadStep::NewValueLoad,
+            StateReloadStep::Broadcast
+        ],
+        "全支序〔TAKER-G10〕"
+    );
+    assert_eq!(state, 0x6000_0002, "终态＝装载返回值〔TAKER-G10〕");
+
+    // 旧=0：无清步（PIN je 0x6f09cd2a 臂）。
+    let (steps, state) = state_reload(&StateReloadInput {
+        old_state: 0,
+        arg0: 5,
+        load_return: 6,
+    });
+    assert_eq!(
+        steps,
+        vec![StateReloadStep::NewValueLoad, StateReloadStep::Broadcast],
+        "无清支〔TAKER-G10〕"
+    );
+    assert_eq!(state, 6, "装载写回〔TAKER-G10〕");
+
+    // arg0=0：无装载（PIN je 0x6f09cd3b 臂）；旧≠0 时清支零写终态。
+    let (steps, state) = state_reload(&StateReloadInput {
+        old_state: 9,
+        arg0: 0,
+        load_return: 0,
+    });
+    assert_eq!(
+        steps,
+        vec![StateReloadStep::OldValueClear, StateReloadStep::Broadcast],
+        "arg0=0 无装载〔TAKER-G10〕"
+    );
+    assert_eq!(state, 0, "清支零写终态〔TAKER-G10〕");
+
+    // 双零：直落广播，状态不变。
+    let (steps, state) = state_reload(&StateReloadInput {
+        old_state: 0,
+        arg0: 0,
+        load_return: 0,
+    });
+    assert_eq!(
+        steps,
+        vec![StateReloadStep::Broadcast],
+        "双零直广播〔TAKER-G10〕"
+    );
+    assert_eq!(state, 0, "双零终态〔TAKER-G10〕");
+}
+
+// ===== G11 释放链终端＋slot33 调用方谱（PIN C9830/CA010/A3A10·R594 续棒） =====
+
+#[test]
+fn g11_release_terminal_and_caller_spectrum() {
+    assert_eq!(
+        PIN_C9830_EXT,
+        (RELEASE_TERMINAL, 0x6f0c_9843),
+        "c9830 体界〔TAKER-G11〕"
+    );
+    assert_eq!(
+        RELEASE_TAILJUMP, RELEASE_TERMINAL,
+        "cd50 尾跳目标＝终端体〔TAKER-G11〕"
+    );
+    assert_eq!(
+        PIN_CA010_EXT,
+        (RELEASE_QUERY, 0x6f0c_a016),
+        "getter 体界〔TAKER-G11〕"
+    );
+    assert_eq!(
+        RELEASE_QUERY_EXT.1 - RELEASE_QUERY_EXT.0,
+        6,
+        "getter 6B/2〔TAKER-G11〕"
+    );
+    assert_eq!(
+        RENDER_STATE_GLOBAL, 0x6fbb_a11c,
+        "渲染状态机全局槽〔TAKER-G11〕"
+    );
+    assert_eq!(
+        PIN_A3A10_EXT,
+        (RENDER_TERMINAL, 0x6f0a_3b35),
+        "a3a10 体界〔TAKER-G11〕"
+    );
+    assert_eq!(
+        PIN_A3A10_EXT.1 - PIN_A3A10_EXT.0,
+        293,
+        "a3a10 293B〔TAKER-G11〕"
+    );
+    assert_eq!(PIN_A3A10_N, 97, "a3a10 97 条〔TAKER-G11〕");
+    assert_eq!(TERMINAL_ARG1, 0, "信封 arg1=0〔TAKER-G11〕");
+    assert_eq!(TERMINAL_ARG2, -1, "信封 arg2=-1〔TAKER-G11〕");
+    assert_eq!(
+        release_terminal_steps(),
+        vec![
+            ReleaseTerminalStep::RenderTerminalCall,
+            ReleaseTerminalStep::Return
+        ],
+        "终端步序〔TAKER-G11〕"
+    );
+
+    // 调用方谱（R594 普查）：raw 76＝真 66＋伪 10；CFrame 系恰 2 站。
+    assert_eq!(SLOT33_RAW84_HITS, 76, "raw [reg+0x84] 命中〔TAKER-G11〕");
+    assert_eq!(SLOT33_REAL_SITES, 66, "真站〔TAKER-G11〕");
+    assert_eq!(SLOT33_PSEUDO_SITES, 10, "伪站〔TAKER-G11〕");
+    assert_eq!(
+        SLOT33_RAW84_HITS,
+        SLOT33_REAL_SITES + SLOT33_PSEUDO_SITES,
+        "76＝66＋10 恒等〔TAKER-G11〕"
+    );
+    assert_eq!(SLOT33_CFRAME_SITES.len(), 2, "CFrame 系恰 2〔TAKER-G11〕");
+    assert_eq!(
+        SLOT33_CFRAME_SITES[0], SLOT33_RECURSE_SITE,
+        "谱[0]＝slot33 自递归站 join〔TAKER-G11〕"
+    );
+    assert_eq!(
+        SLOT33_CFRAME_SITES[1], RELOAD_BROADCAST_CALL_SITE,
+        "谱[1]＝cd13 下行站 join〔TAKER-G11〕"
+    );
+    assert!(
+        SLOT33_CFRAME_SITES[0] > PIN_SLOT33_EXT.0 && SLOT33_CFRAME_SITES[0] < PIN_SLOT33_EXT.1,
+        "谱[0]∈slot33 体〔TAKER-G11〕"
+    );
+    assert!(
+        SLOT33_CFRAME_SITES[1] > PIN_CD13_EXT.0 && SLOT33_CFRAME_SITES[1] < PIN_CD13_EXT.1,
+        "谱[1]∈cd13 体〔TAKER-G11〕"
+    );
+}
