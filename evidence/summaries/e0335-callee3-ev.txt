@@ -1,0 +1,26 @@
+CALLEE3 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a＝battle 台账 R635＝R633 节沿留移交①兑现＝八级 docs 零命中 callee 3 枚 own-body 逐句展开＝零桥 capstone＋PE 直读 零新 REA job〔查库先行＝3 靶 extent 全 R633 PIN out8 既钉（probe_e0335_callee5_ev.py 机读提取零手抄）＝own-body SEQ 机读层全库零在档空洞成立（python os.walk 逐文件字节检索·三枚 e0335 命中＝R633 CALLEE5-EV 节自登记行〔面二亮点〕非 own-body）＝九级归容＝**链自然终结**〕
+
+== S1 主面 3 枚 own-body 逐句（extent R633 live join 零漂移） ==
+·0x6f690ac0 22B/10 jmp+cc(10) thiscall 非标·term jmp 0x6f6d0740·callee 0·vt 0·E8 1/E9 0/dw 零
+·0x6f696500 22B/10 jmp+cc(10) thiscall 非标·term jmp 0x6f6de490·callee 0·vt 0·E8 20/E9 0/dw 零
+·0x6f697ea0 19B/7 ret+cc(12) thiscall 非标·term ret 4·callee 0·vt 0·E8 10/E9 0/dw 零
+
+== S2 主面 逐句机械解 ==
+①0x6f690ac0＝null 守卫转发 thunk：push ebp/mov ebp,esp→mov ecx,[this+0x8]（域 +0x8 句柄）→test/jne→空 {xor eax,eax/pop ebp/ret 0xc 三栈参}→非空 {pop ebp/**jmp 0x6f6d0740 尾跳**}＝**尾跳靶 0x6f6d0740 234B/75 ret 0xc 本刀新钉（docs 零命中·登记不展开 own-body 逐句＝域窗沿留）**
+②0x6f696500＝同模板 null 守卫转发 thunk：[this+0x8] null 门→jmp **0x6f6de490** 尾跳＝**尾跳靶 0x6f6de490 23B/9 ret 0xc 既档 23 档命中（高频共享体）＝引用即闭零重证**＝①②同 22B/10 jmp 形·靶异（0x6f6d0740/0x6f6de490）机读
+③0x6f697ea0＝单域写 setter：push ebp/mov ebp,esp→mov ecx,[this+0xc]（域 +0xc 句柄）→mov eax,[ebp+8]（栈参）→**mov [ecx+0x21c],eax 域写站（+0x21c 域）**→pop ebp/ret 4＝零 callee＝setter 形机读
+**九级归容＝链自然终结＝3 体零直接 call**（转发靠 jmp 尾跳·setter 零调用）＝递归展开链到头机读如实
+
+== S3 站窗 caller 谱 ==
+0x6f690ac0＝E8 恰 1 站 0x6f3252a0＋E9 0＋dw 零＝站窗合计 1（宿主线性 SEQ 前驱）
+0x6f696500＝E8 恰 20 站 0x6f324de8 0x6f324e36 0x6f324e4f 0x6f324e68 0x6f324e81 0x6f324f88 0x6f324fd6 0x6f324fef 0x6f325008 0x6f325021 0x6f32527a 0x6f3252c8 0x6f3252e1 0x6f3252fa 0x6f325313 0x6f3253d5 0x6f32541c 0x6f325461 0x6f32547c 0x6f325497＋E9 0＋dw 零＝站窗合计 20（宿主线性 SEQ 前驱）
+0x6f697ea0＝E8 恰 10 站 0x6f324e00 0x6f324fa0 0x6f3250f4 0x6f32511d 0x6f325146 0x6f32516b 0x6f325190 0x6f325292 0x6f3253ed 0x6f325434＋E9 0＋dw 零＝站窗合计 10（宿主线性 SEQ 前驱）
+
+== 语义归判（域词不发明·承既档 join） ==
+3 体身份汇总（机读形）＝null 守卫转发 thunk 对（同模板异靶）＋单域写 setter（+0x21c 域）＝域偏移语义/id 业务名 UNPROVEN 不猜＝沿留②域词面归域词窗＝九级链终结＝无新归容面沿留
+
+== 沿留移交（R636 起·按需域窗） ==
+①尾跳靶 0x6f6d0740 234B/75 own-body 逐句（extent 本刀新钉·docs 零命中）＝②域词面＝域词窗沿留＝③R622③④⑤＋R623①–④＋R624③④＋R626③④＋R627③④＋R628③④＋R629③④＋R631③④＋R632③④＋R633③④承原样＝**R633 节沿留移交①「八级 docs 零命中 3 枚 own-body 逐句」就此闭合（落档不落码）**＝**递归 callee 展开链九级自然终结（3 体零直接 call）＝链收口**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_callee3_ev.py（builder .local/callee3-ev-r635/ 不入仓·PIN 自 Game.dll 机械读数＋R633 PIN join 基准机读提取）＝13/13 SELF-CHECK
