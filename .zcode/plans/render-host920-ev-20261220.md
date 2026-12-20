@@ -45,5 +45,5 @@ render 台账 R263 节沿留移交①兑现＝0x6f15f920 own-body 体级逐句�
 
 - 探针 evidence/parsers/probe_render_host920_ev.py：**38/38 SELF-CHECK ALL PASS**＝--write 双跑＋--check 复跑同哈希 sha256 a21ac8696f3c2433f56fc392f1e368104d71895e8cffa175500cbbd525348212（摘要 2366B 纯 LF；探针 sha256 b0a887be25bb3eda0b684a24b29d8212acdb1a57ea73e631e0e53920b79913f8 14811B）。
 - build_blobs.py 双跑同字节数同基（确定性）；机读数据零手抄（facts.json→模板插值）。
-- docs/EVIDENCE.md 触及＝加跑 cargo test --workspace --test evidence_index_format（结果见下）。
+- docs/EVIDENCE.md 触及＝加跑 cargo test --workspace --test evidence_index_format＝**6 passed 0 failed** exit 0（提交后 blob 已回灌工作树、工作树==HEAD 对拍六件全 SAME 后跑）。
 - 全量未跑（多窗口令）。
