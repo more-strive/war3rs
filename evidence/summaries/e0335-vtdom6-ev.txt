@@ -1,0 +1,23 @@
+== BATTLE-VTDOM6-EV 摘要（R645＝R644 节沿留②③打包＝②三体全 caller 谱域归属＋③两宿主 own-body 逐句）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝R644 VTDOM5-EV PIN（三体 extent/census 机读提取零手抄）＋R628 CALLEE33-EV PIN（0x6f323f00 extent）＋R632 CALLEE4-EV PIN（0x6f12074e 既钉）＋R643 VTDOM4-EV PIN（0x6f3251f0 站谱）＋E-0300（0x6f325090 own-body 340B 既档/Storm!506 既档）＋e0310 closure（0x6f326450 SEQ 既档）＋E-0334（16 宿主族既档）＋E-0191/E-0294（0x6f18b190 caller 语境既档）＝骨架引用即闭零重证·业务语义不猜
+
+== 面② 0x6f021fb0 全 caller 谱域归属＝16 站 15 宿主 ==
+归容机读（docs/evidence 全树逐宿主）＝**在档 8 宿主**＝{0x6f02a2f0（E-0223/E-0264 GEAR 双源 getter）/0x6f02a380（E-0257/E-0334 int getter）/0x6f02a420（E-0334 字串读）/0x6f02a4b0（E-0240 GamePlay 常量 getter）/0x6f325090（E-0300 查询链 own-body 340B 既档）/0x6f3251f0（VTDOM4 本世系）/0x6f02a9e0（E-0333 阈值表取行体·extent 在档·地址零 grep 实测＝①站窗登记）/0x6f324d80 系 0x6f324f20·0x6f325370（0x6f32 查询带邻域·零在档）}＝**零在档 7 宿主**＝{0x6f029e10/0x6f02a160/0x6f02aaf0/0x6f02ac00/0x6f02b2a0（0x6f02 偏好读壳族·E-0334『16 宿主族』同带）/0x6f324d80/0x6f324f20}＝extent 首钉登记不展开（own-body 逐句＝域窗沿留）＝**0x6f02a9e0 地址 grep 零命中＝E-0333 叙事既档与地址 grep 错位如实登记（不造词）**
+
+== 面② 0x6f18b190 全 caller 谱域归属＝28 站 11 宿主 ==
+归容机读＝**在档 5 宿主**＝{0x6f6d5df0（E-0294 R462 命中谓词薄壳·换参既档）/0x6f6d0c80（E-0294 取值薄壳）/0x6f2b0110（E-0191 OpenCinematic 节读站）/0x6f3251f0（VTDOM4 段B 域查前置）/0x6f2ce650·0x6f2eac70·0x6f2eb500（e0152/e0159/e0160/e0270 命中＝extent 在档候选引用级）·0x6f201930（e0322 命中）}＝**零在档 4 宿主**＝{0x6f214a20/0x6f2b0070/0x6f7022b0}＝extent 首钉登记不展开＝0x6f323b90 census 唯一站 0x6f325215∈0x6f3251f0＝VTDOM4 既档承零新（面③单站归容闭合）
+
+== 面③ 0x6f323f00 own-body 逐句＝名串数字性检查器（空洞展开） ==
+0x6f323f00 93B/39 ret+cc(3) sha 6b7c13c8…（R628 PIN 零漂移·逐句空洞展开）＝五段叙事（全站机读·业务语义 UNPROVEN 不猜）＝**段A 序言＋三参直传转发**（push ebp/push esi→push [ebp+0x10]/push [ebp+0xc]/push [ebp+8]→call 0x6f3251f0＝VTDOM5 面⑤直传形承）＝**段B 空门**（mov esi,eax→test/je 0x6f323f55 miss 臂→cmp byte [esi],0→je miss＝空串门）＝**段C 测长**（push esi→call 0x6f1206e2 站 0x6f323f1e＝**Storm!506 测长（E-0300 ①『Storm!506 测长（thunk 0x6f1206e2）』既档 join）**→test eax/jle 汇合）＝**段D 数字性环**（0x6f323f30..0x6f323f40＝mov dl,[ecx+esi]→cmp 0x30/jl·cmp 0x39/jg→inc ecx→cmp ecx,eax/jl＝**逐字节 0x30-0x39 数字性判**·非数字→0x6f323f4d 臂 movsx eax,byte [esi] 返首字节符号扩展值 ret 0xc）＝**段E 全数字汇合**（0x6f323f42 push esi→call 0x6f12074e 站 0x6f323f43＝R632 既钉 24B/6 E8 恰 19 本域最大站面共享 thunk→ret 0xc；miss 臂 0x6f323f55 or eax,-1→ret 0xc）＝**业务语义（数字性判定的调用语境）UNPROVEN 负证如实登记（机读形：拼名返串→测长→数字性分派）**
+
+== 面③ 0x6f326450 own-body＝ProfileMgr_FindRecord（e0310 closure SEQ 既档 join） ==
+0x6f326450 137B/49 ret+cc(7) sha e97e17f7…＝**e0310 closure『ProfileMgr_FindRecord [0x6f326450,0x6f3264d9) 137B』SEQ 既档 join（全 SEQ 49 条逐位恒等·引用即闭零重证·own-body 叙事归 e0310 既档不重写）**＝出站 callee 恰 4 枚 live==PIN＝{call 0x6f1205d4 站 0x6f326491（Storm!578 fmt·e0246『Storm!#578』承）/call 0x6f325090 站 0x6f3264a8（查询链 own-body 340B 既档·E-0300）/call 0x6f3251f0 站 0x6f3264c1（VTDOM5 面⑤实源站承）/call 0x6f771125 站 0x6f3264ce（GS check·crates FN_GS_CHECK 单源 join）}＝e0246 批 t ⑥ callees 承机械合＝面⑤站窗（0x6f3264a8..0x6f3264c1＝{esi,edi,[ebp-0x88]} 实源）既档承
+
+== 承档引用 containment（运行期逐条机读） ==
+
+== 沿留移交（R646 起·按需域窗） ==
+①0x6f021fb0/0x6f18b190 零在档宿主 11 件 own-body 逐句（0x6f029e10/0x6f02a160/0x6f02aaf0/0x6f02ac00/0x6f02b2a0/0x6f324d80/0x6f324f20/0x6f214a20/0x6f2b0070/0x6f7022b0 系）＝域窗沿留②0x6f022160/0x6f022250 全 caller 谱逐宿主域归属＝e0294 R442③ 85 站全谱域窗合并办（menu 线挂账承不自取）③0x6fa53174 fmt 三槽位业务名＝UNPROVEN 承（另刀）④两体运行期入口通道他机承原样⑤R636②「0x6f120688/0x6f120694 extent 钉」承原样＝**R644 节沿留②③就此闭合（②三体 census 逐宿主归容＋③两 own-body 逐句/既档 join·落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_vtdom6_ev.py（builder .local/vtdom-ev-r640/ recon6→facts6→gen_probe6 自 Game.dll 机械读数＋R628/R631/R632/R643 PIN ast 提取零手抄·不入仓）＝23/23 SELF-CHECK
