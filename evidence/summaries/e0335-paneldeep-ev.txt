@@ -1,0 +1,41 @@
+PANELDEEP G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝R597 节沿留移交①（0x6f284b10 级联 handler own-body＝启动面板下一级域窗·键 0x4009007f）
+b284b10＝[0x6f284b10,0x6f284c2b) 283B/85 ins sha ce0e2e1420a9d16d17e288c00153b604c54e713c9f54d0c56436183fbce30cab boundary=ret+cc(5)
+b284f90＝[0x6f284f90,0x6f28507d) 237B/77 ins sha bf8b3841a516648a8ddadd8de266389e2de38e95b94b321ca5ca1053929f49e8 boundary=ret+cc(3)
+b2847f0＝[0x6f2847f0,0x6f284891) 161B/43 ins sha 4539f8921b5c80a59adab79bddca12c0cc5bd6e110f398163f84d2bcdb6a7803 boundary=ret+cc(12)
+b2856d0＝[0x6f2856d0,0x6f2859f6) 806B/218 ins sha 35bcc537e831ebd31ce87940b05974cfb3fe6de58cb6dc3b6969e637c359d2a5 boundary=ret+cc(10)
+b2848d0＝[0x6f2848d0,0x6f284b01) 561B/157 ins sha e07d5d050e55471c90a2ec4b1b9c9ad683e5b22b20546c0da95c3405ba111f45 boundary=ret+cc(12)
+b284c60＝[0x6f284c60,0x6f284d7f) 287B/86 ins sha 8bedd31e60eccf1bc22c7819e4b6c69cdcb78cad801ac465997c5751abbbcd49 boundary=ret+cc(1)
+b284c30＝[0x6f284c30,0x6f284c59) 41B/15 ins sha 7d0dca52df69198c0cf3ebed08598916c73ea11e05c992a4da1d386e440415f5 boundary=ret+cc(7)
+b285080＝[0x6f285080,0x6f2850b7) 55B/20 ins sha 5525db44e36df457a926faa2a66ad8df81a63c0ee2dc2951f6d5551aa6d64274 boundary=ret+cc(9)
+b2f7850＝[0x6f2f7850,0x6f2f7925) 213B/71 ins sha b7c6f7f04cc5012f67023ab6d8b622ccb84ac9f92590e04f53b3595cb5dd2083 boundary=ret+cc(11)
+b30eda0＝[0x6f30eda0,0x6f30edd5) 53B/21 ins sha 93ba6ba9711be622919054e7c42b580956389c266ad6e7f4a3ae393317bbf832 boundary=ret+cc(11)
+b311ae0＝[0x6f311ae0,0x6f311aec) 12B/6 ins sha 09d6ea8ab6c0882508776395fdf1af0324b7aab2113561f9903105ecb5f61df2 boundary=jmp+cc(4)
+
+== G1 0x6f284b10 own-body 站级（e0213:86／e0210:58／e0231:185 三档既档 join＋operand 级复核） ==
+站级＝0x6f284b38 mov edi,ecx（派发 ctx）→0x6f284b3a push [edi+0x10]→0x6f284b3d mov edx,0x6f284b10→0x6f284b42 mov ecx,0x4009007f→0x6f284b47 call 0x6f30f9a0＝**入口尾自注销（一次性形）**→0x6f284b4c cmp [edi+0x10],0（≠0 jne 0x6f284c14 直返 1）→0x6f284b56 mov ecx,1→0x6f284b5b call 0x6f2ee6b0（会话复位·e0149:38 join）→0x6f284b62 lea ecx,[edx+1]→0x6f284b65 call 0x6f34f3a0（CGameUI getter）→**0x6f284b6a mov ecx,1→0x6f284b71 call 0x6f3551a0＝注册支（e0231:185「ECX 载值伪码丢参未逐证」就此闭＝asm ECX=1 极性机读定谳）**→0x6f284b76 mov edx,[esi]→0x6f284b7a push 1→0x6f284b7c call [edx+0x18]（**CGameUI vt+0x18(1)·e0213 既档 join**）→0x6f284b7f mov esi,[0x6fbe4238]（GAME_STATE 全局门）→0x6f284b90 call 0x6f0e2df0（e0238 帧泵 join）→0x6f284b99 call 0x6f30e910（发送族 join）双零门→0x6f284ba7 call 0x6f27ed20（arg 1·e0210 Pause ctor join）→0x6f284bb8 call 0x6f27df60（e0210「ESC 恢复」/e0213「发暂停」两档措辞并存·本窗不裁）→0x6f284bc4 mov [ebp-0x28],0x6f95214c（**TRefCnt vt 析构期重盖·e0246:554 既档域 join**）→环 ebx=0..0xb（**0x6f284c0f cmp ebx,0xc jb＝12 槽界本窗钉**）{0x6f284bd3 call 0x6f1c3330（槽记录·e0213:95 join）→0x6f284bda cmp [esi+0x268],0→0x6f284be3 cmp [esi+0x270],1（**e0213 既档逐位 join**）→0x6f284bf1 call 0x6f30de80（cl=槽·edx=[edi+0x10]·e0338:835 槽查询原语 join）→**0x6f284bfc call 0x6f242830＝LEAVE fire（e0266:88 callers={2831b0/284b10/284c60} 既档 join·站级本窗补钉）**→0x6f284c01 mov [esi+0x270],2（**e0266:91 既档 join**）}→eax=1 出
+
+== G2 键 0x4009007f 全谱（imm32 dword 全节区恰 7 站＝e0229 键族普查 7f×6 mov-ecx 形机械 join＋1 C7 形） ==
+站 0x6f284a8a∈0x6f2848d0（extent 至 0x6f284b01）「mov ecx, 0x4009007f」站 0x6f284a89＋edx 站 0x6f284a84「mov edx, 0x6f284c60」→push dword ptr [eax + 0x10]→push 0→call 0x6f30ed20
+站 0x6f284b43∈0x6f284b10（extent 至 0x6f284c2b）「mov ecx, 0x4009007f」站 0x6f284b42＋edx 站 0x6f284b3d「mov edx, 0x6f284b10」→call 0x6f30f9a0
+站 0x6f284c3a∈0x6f284c30（extent 至 0x6f284c59）「mov ecx, 0x4009007f」站 0x6f284c39＋edx=运行期（无 imm edx 站）→mov edx, esi→push dword ptr [eax + 0x10]→call 0x6f30fa20
+站 0x6f284c96∈0x6f284c60（extent 至 0x6f284d7f）「mov ecx, 0x4009007f」站 0x6f284c95＋edx 站 0x6f284c90「mov edx, 0x6f284c60」→call 0x6f30f9a0
+站 0x6f285069∈0x6f284f90（extent 至 0x6f28507d）「mov ecx, 0x4009007f」站 0x6f285068＋edx 站 0x6f285063「mov edx, 0x6f284b10」→push 0→call 0x6f30ed20
+站 0x6f2850a2∈0x6f285080（extent 至 0x6f2850b7）「mov ecx, 0x4009007f」站 0x6f2850a1＋edx 站 0x6f28509c「mov edx, 4」→push edi→call 0x6f30eda0
+站 0x6f2f7883∈0x6f2f7850（extent 至 0x6f2f7925）「mov dword ptr [ebp - 0x1c], 0x4009007f」站 0x6f2f7880＋edx=运行期（无 imm edx 站）→mov dword ptr [ebp - 0x18], 0→mov dword ptr [ebp - 0x24], 0x6f9869bc→mov esi, dword ptr [ebp + 8]→mov ecx, esi→mov dword ptr [ebp - 0x14], edx→lea edx, [ebp - 0x10]→mov dword ptr [ebp - 4], 0→call 0x6f83e3f0
+
+== G3 进入通道（284f90 同形裁定） ==
+
+== G5 284f90 级联站 join（R597 既档） ==
+
+== G6 发射/注册双路由原语 ==
+
+== 语义归判（业务名不发明·承既档域词） ==
+①**0x6f284b10 own-body 定谳＝启动面板下一级一次性 handler（键 0x4009007f·283B/85 ret+cc(5)·零静态直调＝通道注册驱动·284f90 同形）＝R597 节沿留移交①就此闭**：序言 SEH 帧（scope 0x6f8cebc8＋GS cookie [0x6fb6a774]）→edi=ecx（派发 ctx）→**入口尾自注销站 {push [edi+0x10] 0x6f284b3a＋mov edx,0x6f284b10 0x6f284b3d＋mov ecx,0x4009007f 0x6f284b42＋call 0x6f30f9a0 0x6f284b47}＝一次性形（284f90＝失败尾自注销不同位·镜像 284c60 同形站 0x6f284c9a）**→[edi+0x10]==0 门（≠0 直返 1）→主路＝0x6f2ee6b0(1) 会话复位（e0149:38 join）→0x6f34f3a0 getter→**0x6f284b6a mov ecx,1→0x6f284b71 call 0x6f3551a0＝注册支极性机读定谳（e0231:185 未逐证空洞闭·帧键装卸重挂）**→CGameUI vt+0x18(1)（0x6f284b7c·e0213 join）→[0x6fbe4238] 全局门→0x6f0e2df0/0x6f30e910 双零门（e0238/发送族 join）→暂停发送栈对象 {0x6f27ed20(1) 0x6f284ba7（e0210 Pause ctor join）→0x6f27df60 0x6f284bb8（e0210「ESC 恢复」/e0213「发暂停」两档措辞并存不裁）→[ebp-0x28]=0x6f95214c 0x6f284bc4（**TRefCnt vt 析构期重盖·e0246:554 域 join**）}→**逐玩家环 12 槽界（0x6f284c0f cmp ebx,0xc·本窗钉）{0x6f1c3330（e0213:95 join）→[+0x268]==0∧[+0x270]==1 门（e0213 逐位 join）→0x6f30de80（e0338:835 join）→0x6f242830＝LEAVE fire（e0266:88 join·站 0x6f284bfc 本窗补钉）→[esi+0x270]=2（0x6f284c01·e0266:91 join）}**→eax=1 出＝**e0213「会话带玩家离场暂停路」own-body 全 SEQ 闭（其「FUN_6f30f9a0(*this+0x10)×4」措辞列勘误候选：284b10 机读恰 1 站〔自注销〕·×4 归 2847f0 面板四连·归属窗复核）**
+②**键 0x4009007f 通道全谱闭（imm32 dword 全节区恰 7 站全归容零 residual）**：注册面（30ed20 通道·walk-host 键表）恰 2 站 {0x6f28506f∈284f90→0x6f284b10（R597 既档 join）／**0x6f284a93∈2848d0→0x6f284c60＝本地镜像级联新钉（2848d0＝R597④「本地对应体 param_2==0 臂」·其 7f 级联对侧就此锚定）**}；自注销面（30f9a0）恰 2 站 {0x6f284b47∈284b10／0x6f284c9a∈284c60＝两 handler 入口尾一次性自摘}；通知注销面（30fa20 薄壳·e0192:56 join）恰 2 站 {0x6f284c43∈**FUN_6f284c30 [0x6f284c30,0x6f284c59) 41B/15＝e0287 事实㊹ case4 臂（「注销 0x4009007f→0x6f280310 偏好槽 0xd 旗写」既档 join·extent/SEQ 本窗新钉）**／0x6f285094∈**FUN_6f285080 [0x6f285080,0x6f2850b7) 55B/20＝e0287 case3 臂（键 7e 注销＋7f 发射双站·extent/SEQ 本窗新钉）**}；发射面（30eda0→311ae0）恰 1 站 {0x6f2850a7∈285080（edx=4·e0287「发射 0x4009007f·edx=4」join）}；事件构造面（C7 形 [ebp-0x1c]=7f＋尾 0x6f30ada0 fire 终端·e0210/R593① 通道）恰 1 站 {0x6f2f7883∈FUN_6f2f7850 [0x6f2f7850,0x6f2f7925) 213B/71 ret+cc(11)（体逐句沿留）}＝**e0229 键族普查「7f×6」mov-ecx 形机械 join（第 7 站＝C7 [mem] 形）**
+③**触发谱（静态定谳·承 e0287 事实㊹ CTestGameSetup slot3 链式生命周期协议既档）**＝CTestGameSetup slot3 链 {case2 FUN_6f284550 发射 0x4009007e（edx=3）→284f90/2848d0（2856d0 尾面板键 7e 双臂·R597 既档）→**284f90 [edi+0x10]≠0 臂级联注册 0x6f284b10（R597）／2848d0 尾站 0x6f284a93 注册 0x6f284c60（本窗新钉·同键镜像）**→case3 FUN_6f285080 发射 0x4009007f（edx=4）→284b10/284c60（**入口尾自注销一次性执行＝自摘+会话复位+帧键装卸重挂+暂停发送+逐玩家 LEAVE**）→case4 FUN_6f284c30 注销 7f＋偏好旗写}＝**284b10＝网侧启动面板级联的下一级 handler（键 7f·非死码·一次性·284c60 本地镜像）＝R597④「2848d0 本地对应体」与移交①「启动面板下一级域窗」同轮闭**；注册/发射对接拓扑＝同元素记录族两域 {30ed20→3119c0→[record+4 子对象（0x6f055c90 构造·vt 0x6f95651c）slot2＝0x6f056af0 注册体]＝R595③/R593① 既档 join／30eda0→311ae0→[record+0x18] 发射宿主指针（**运行期装填承原样·静态不可辨**）}＝发射宿主对象与两表关系＝沿留
+
+== 沿留移交（R599 起·按需域窗） ==
+①FUN_6f2f7850（事件构造+30ada0 fire 通道·net 域 213B）逐句＝发射域窗②284c60 own-body 逐句（284b10 镜像＋0x6f1ca740 差异站·域窗按需）③2848d0 561B 逐句（R527 沿留承原样·本窗仅 7f 级联站 0x6f284a93 补钉）④发射宿主对象 [record+0x18] 运行期装填与 vt slot2 目标（他机/运行期承原样）⑤e0210「ESC 恢复」/e0213「发暂停」27df60 措辞裁定＝归属窗⑥R593/R597 沿留承原样（fire 发射域窗/选集域窗/U-S7/他机）＝**R597 节沿留移交①就此闭合（落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_paneldeep_ev.py（builder build_probe.py→probe_template PIN 机械注入·工作件 .local/battle-paneldeep-ev-r598/ 不入仓）＝20/20 SELF-CHECK
