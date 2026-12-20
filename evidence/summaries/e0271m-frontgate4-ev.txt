@@ -1,0 +1,36 @@
+MENU-FRONTGATE4-EV（menu 台账 R534＝R533 节沿留移交①兑现）零在档 callee 三体 own-body：
+0x6f5ead90 240B·引用计数守卫查询体／0x6f5e9e50 100B·布点搜索转发／0x6f3f1200 169B·双形分派＋发射对·零桥只读。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] G1.ad90.extent  [0x6f5ead90,0x6f5eae80) 240B/87·尾 ret 4＝own-body extent（打包区边界注记＝尾 ret 后无 cc 墙）
+[PASS] G1.ad90.seq  SEQ 87 条 vs PIN（head 55）
+[PASS] G1.ad90.boundary  0x6f5eae7d ret 4 后无 cc 墙·0x6f5eae80 起相邻体（55 8b ec 83 ec 3c）＝打包区边界机读注记·第二件沿留域窗
+[PASS] G1.ad90.channel  membership 0＝非虚·E8 恰 1 站 0x6f5e43aa∈0x6f5e4330（R533 面一 join）＋E9 0＋dw 0＝唯一直调通道
+[PASS] G1.ad90.jcc  jcc/jmp 恰 10 条全体内
+[PASS] G1.ad90.calls  直调恰 4 {0x6f044150 rec 解析/0x6f667360/0x6f02fbf0（e0310:603 查库只引用）/0x6f03e260（e0264:702(c) 同形）}＝own-body 截断面（0x6f57b390/0x6f02f230 两件属相邻体沿留件）
+[PASS] G1.ad90.disps  成员位移面 {+0x1c,+0x24,+0x48,+0x50,+0x164,+0x19c,+0x1a0}＋全局 0x6fb6a774（/GS cookie·e0134）·SEH 帧（push -1/0x6f91ccc0/fs:[0]）
+[PASS] G1.ad90.pair  [edi+0x1a0]&[edi+0x19c]==−1 空哨兵双掩码对形（e0278:299 [+0x2d4] 同形 join）→空 ebx=0／非空 0x6f044150 解析
+[PASS] G1.ad90.refcount  引用计数守卫对 inc [ebx+4]／dec [esi+4]→零→vt[0] 释放（通用引用计数释放成员域·e0017 join）
+[PASS] G1.ctx.43aa  caller 站窗 join R533 面一（slot194→push 返值→edx=0x6fbeb6a8→call 0x6f5ead90→test/jne 出）
+[PASS] G1.ad90.ret  返 eax=edi（0x6f03e260 门支 1／否则 0）·ret 4（机读）
+[PASS] G2.e9e50.extent  [0x6f5e9e50,0x6f5e9eb4) 100B/40·尾 ret 4
+[PASS] G2.e9e50.seq  SEQ 40 条 vs PIN
+[PASS] G2.e9e50.channel  membership 0＝非虚·E8 恰 1 站 0x6f5e4434∈0x6f5e4330（R533 面一 join）＋E9 0＋dw 0＝唯一直调通道
+[PASS] G2.e9e50.calls  直调恰 2 {0x6f03b720/0x6f03c3b0}＋虚调形恰 1 [eax+0xb8]＝vt+0xb8→0x6f03b720 位置惯用对（e0264:627 join）
+[PASS] G2.e9e50.jcc  零条件跳转＝直线体（机读）
+[PASS] G2.e9e50.c3b0  0x6f03c3b0 八栈参形 {0,arg1,1,&[ebp-4],1,&provider,0x200,0} 有序 push 机读＋edx=&[ebp-0x20]（out 三元组）＋ecx=edi＝可视锁布点搜索形（e0261:61/28 join·job-e0261-m-placesearch）
+[PASS] G2.e9e50.ret  返值＝0x6f03c3b0 返值机读照录·ret 4
+[PASS] G3.1200.extent  [0x6f3f1200,0x6f3f12a9) 169B/66·尾 ret 0x10（4 栈参）
+[PASS] G3.1200.seq  SEQ 66 条 vs PIN
+[PASS] G3.1200.channel  membership 0＝非虚·E8 恰 2 站 {0x6f591032∈0x6f590fd0（'Adro' 域·R533 面一尾调对象）/0x6f5e88eb∈0x6f5e8700（R533 面二 join）}＋E9 0＋dw 0
+[PASS] G3.1200.jcc  jcc 恰 4 全体内
+[PASS] G3.1200.calls  直调恰 4 {0x6f038ae0 头 fallback/0x6f67e640/0x6f66b060/0x6f662bf0}＋虚调形恰 7 {[edx+0x314],[eax+0x368],[eax+0x348],[eax+0xa0],[eax+0xec],[edx+0x34c]×2}
+[PASS] G3.1200.dualform  vt+0x314 门→非零 [eax+0x368]／零 [eax+0x348] 双形分派（e0264:702(d) 槽域 join）→vt+0x34c&0x2000000 位门→置位 and 0x800 臂／清零 push 1 臂
+[PASS] G3.1200.emitpair  0x6f67e640→0x6f662bf0 发射对（e0278:131 join·E-0250 命令域）＋0x6f66b060（E-0210 域相邻 e0263:58）＋host vt+0xec owner 槽（e0278:299 join）
+[PASS] G3.ctx.88eb  caller 站窗 join R533 面二（0x6f591310 站①→push 1→栈 {0,&[ebp-0x2c],&[ebp-0x28],1}→call 0x6f3f1200·ret 0x10 四栈参）
+[PASS] G4.const.b6a8  0x6fbeb6a8＝.data 未初始化（BSS 运行期）·.text imm32 引用恰 2 {0x6f0139c6, 0x6f5e43a4∈0x6f5e4330（R533 面一 join）}·0x6f0139c6 宿主零桥不可解析＝域窗沿留件
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 28  pass: 28  fail: 0
+ALL PASS
