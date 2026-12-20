@@ -1,0 +1,60 @@
+MENU-FLAPWALK-EV（menu 台账 R526＝R523 节沿留移交①兑现）case1 复核段 flap 微路
+三路逐站 SEQ＋+0x1e4 写方普查＋mode 链机读＋slot55 宿主归容（零桥 capstone 只读）。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S1.extent  81 ins
+[PASS] S1.end  end=0x6f2d59bf
+[PASS] S1.reads  ['0x6f2d5919', '0x6f2d5963', '0x6f2d597e']
+[PASS] S1.modeq  ['0x6f2d5935', '0x6f2d596c', '0x6f2d5987']
+[PASS] S1.push2  ['0x6f2d59a5']
+[PASS] S1.branches  10 jcc
+[PASS] S1.e8_count  12
+[PASS] S2.flapA  ['0x6f2d5919', '0x6f2d5963'] [['0x6f2d5935', '0x6f30e910']]
+[PASS] S2.flapB  ['0x6f2d5963', '0x6f2d597e'] [['0x6f2d596c', '0x6f30e910']]
+[PASS] S2.flapC  ['0x6f2d596c', '0x6f2d5987'] []
+[PASS] S2.entry_polarity  A=je B=je C=jne
+[PASS] S3.recheck1  0x6f2d593c je / 0x6f2d594a jbe -> 0x6f2d5963
+[PASS] S3.recheck2  0x6f2d5973 je -> 0x6f2d597e (+ q2!=0 ∧ rem>0 fall 0x6f2d597e)
+[PASS] S3.comp_direct  0x6f2d597c jae -> 0x6f2d59ae completion-direct
+[PASS] S3.arms  ['0x6f2d5954', '0x6f2d5996']
+[PASS] S4.totals  total=411 W=141 R=270
+[PASS] S4.band_w  14 stations
+[PASS] S4.band_r_n  64
+[PASS] S4.ctor_st  0x6f2a7b7d c786e401000000000000
+[PASS] S4.s55_clr  0x6f2bd63b c783e401000000000000
+[PASS] S4.s55_set  0x6f2bd664 8983e4010000
+[PASS] S5.host_sz  344 ins
+[PASS] S5.host_end  end=0x6f2bd9d8
+[PASS] S5.ncall  61
+[PASS] S5.path_call  0x6f76e060 in calls
+[PASS] S5.fill_band  0x6f2eb0a0 in calls
+[PASS] S5.gate_seq  44 rows
+[PASS] S5.e8_callers_zero  E8 stations=0
+[PASS] S5.e9_callers_zero  E9 stations=0
+[PASS] S5.dword_unique_vtable  ['0x6f9837ac'] == [0x6f9837ac]
+[PASS] S5.vcall_form  call dword ptr [eax + 0xdc]
+[PASS] S6.others_hosts  10 hosts
+[PASS] S6.rtti_named  ['0x6f2b8da0', '0x6f2b9690', '0x6f2b9870', '0x6f2bda90', '0x6f2bdd90', '0x6f2c4350']
+[PASS] S6.nonvtable  ['0x6f2af8b0', '0x6f2c8370', '0x6f2e6760', '0x6f2e7ed0']
+[PASS] S6.deep_rtti  caller-domain RTTI names=['.?AVCBattleNetMain@@', '.?AVCBattleNetTeamPanel@@', '.?AVCScoreScreen@@']
+[PASS] S7.e910_sz  15 ins
+[PASS] S7.e910_end  end=0x6f30e941
+[PASS] S7.e910_seq  15 rows
+[PASS] S7.thunk_shape  xor jmp -> 0x6f04efb0
+[PASS] S7.thunk_extent  end=0x6f0572e7
+[PASS] S7.tag.6f3011e0  0x6f301444 mov dword ptr [edi + 0x2288], 0x4e4f4e45
+[PASS] S7.tag.6f30d6f0  0x6f30d70a mov dword ptr [esi + 0x2288], 0x4e4f4e45
+[PASS] S7.tag.6f30e610  0x6f30e7ca mov dword ptr [edi + 0x2288], ebx
+[PASS] S8.comp_sz  17 ins
+[PASS] S8.comp_end  end=0x6f2cdbdb
+[PASS] S8.gate_order  ['0x6f2cdba9', '0x6f2cdbae', '0x6f2cdbb7', '0x6f2cdbc4', '0x6f2cdbcf']
+[PASS] S8.targets  submit->0x6f2e72b0 notify->0x6f30ecf0
+[PASS] S9.col_name  .?AVCLoading@@
+[PASS] S9.slots  57
+[PASS] S9.slot55_method  slot55=0x6f2bd430
+[PASS] S9.vt_writes  {55: ['0x6f2bd63b', '0x6f2bd664']}
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 52  pass: 52  fail: 0
+ALL PASS
