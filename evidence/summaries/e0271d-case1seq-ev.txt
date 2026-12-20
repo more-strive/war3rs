@@ -1,0 +1,179 @@
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+MENU-CASE1SEQ-EV（menu 台账 R522＝R521 沿留移交①兑现）case1 全体逐支 SEQ
+＋R521 问句机械裁定；在库基面 probe_e0271c PIN（R520 flat SEQ）零 diff 复验。
+
+-- body extent (machine) --
+FUN_6f2d58b0  [0x6f2d58b0,0x6f2d59bf) 271B/81 ins/12 E8/10 jcc all-in-body/E9 zero
+FUN_6f2ed9d0  [0x6f2ed9d0,0x6f2eda27)  87B/30 ins/3 E8/3 jcc all-in-body/E9 zero
+
+-- case1 per-insition true addresses (81) --
+0x6f2d58b0   1  55       push ebp                               push     
+0x6f2d58b1   2  8bec     mov ebp, esp                           mov      
+0x6f2d58b3   3  8b4508   mov eax, dword ptr [ebp + 8]           mov      
+0x6f2d58b6   1  56       push esi                               push     
+0x6f2d58b7   2  8bf1     mov esi, ecx                           mov      
+0x6f2d58b9   5  b97e000940 mov ecx, 0x4009007e                    mov       ; GameStart event imm
+0x6f2d58be   2  8bd6     mov edx, esi                           mov      
+0x6f2d58c0   3  ff7010   push dword ptr [eax + 0x10]            push     
+0x6f2d58c3   5  e858a10300 call 0x6f30fa20                        call     ; call 0x6f30fa20
+0x6f2d58c8   7  83be6801000004 cmp dword ptr [esi + 0x168], 4         cmp      
+0x6f2d58cf   6  0f84e0000000 je 0x6f2d59b5                          je         ->0x6f2d59b5(je)
+0x6f2d58d5   1  57       push edi                               push     
+0x6f2d58d6   5  e8c5f4e7ff call 0x6f154da0                        call     ; call 0x6f154da0
+0x6f2d58db   6  d8a6ec010000 fsub dword ptr [esi + 0x1ec]           fsub     
+0x6f2d58e1   6  8b8e8c010000 mov ecx, dword ptr [esi + 0x18c]       mov      
+0x6f2d58e7   3  d95d08   fstp dword ptr [ebp + 8]               fstp     
+0x6f2d58ea   5  e811dadcff call 0x6f0a3300                        call     ; call 0x6f0a3300
+0x6f2d58ef   2  8bf8     mov edi, eax                           mov      
+0x6f2d58f1   2  85ff     test edi, edi                          test     
+0x6f2d58f3   2  7424     je 0x6f2d5919                          je         ->0x6f2d5919(je)
+0x6f2d58f5   1  51       push ecx                               push     
+0x6f2d58f6   2  33d2     xor edx, edx                           xor      
+0x6f2d58f8   7  c704240000803f mov dword ptr [esp], 0x3f800000        mov      
+0x6f2d58ff   2  8bcf     mov ecx, edi                           mov      
+0x6f2d5901   5  e84a94ebff call 0x6f18ed50                        call     ; call 0x6f18ed50
+0x6f2d5906   2  6a00     push 0                                 push     
+0x6f2d5908   1  51       push ecx                               push     
+0x6f2d5909   2  33d2     xor edx, edx                           xor      
+0x6f2d590b   7  c7042400000000 mov dword ptr [esp], 0                 mov      
+0x6f2d5912   2  8bcf     mov ecx, edi                           mov      
+0x6f2d5914   5  e8e7f5eaff call 0x6f184f00                        call     ; call 0x6f184f00
+0x6f2d5919   7  83bee401000000 cmp dword ptr [esi + 0x1e4], 0         cmp      
+0x6f2d5920   8  f30f1086f0010000 movss xmm0, dword ptr [esi + 0x1f0]    movss    
+0x6f2d5928   5  f30f5c4508 subss xmm0, dword ptr [ebp + 8]        subss    
+0x6f2d592d   1  5f       pop edi                                pop      
+0x6f2d592e   5  f30f114508 movss dword ptr [ebp + 8], xmm0        movss    
+0x6f2d5933   2  7470     je 0x6f2d59a5                          je         ->0x6f2d59a5(je)
+0x6f2d5935   5  e8d68f0300 call 0x6f30e910                        call     ; call 0x6f30e910
+0x6f2d593a   2  85c0     test eax, eax                          test     
+0x6f2d593c   2  7425     je 0x6f2d5963                          je         ->0x6f2d5963(je)
+0x6f2d593e   5  f30f104508 movss xmm0, dword ptr [ebp + 8]        movss    
+0x6f2d5943   7  0f2f05840d956f comiss xmm0, dword ptr [0x6f950d84]    comiss    ; remaining>0.0f gate (const=0.0f)
+0x6f2d594a   2  7617     jbe 0x6f2d5963                         jbe        ->0x6f2d5963(jbe)
+0x6f2d594c   1  51       push ecx                               push     
+0x6f2d594d   2  8bce     mov ecx, esi                           mov      
+0x6f2d594f   5  f30f110424 movss dword ptr [esp], xmm0            movss    
+0x6f2d5954   5  e877800100 call 0x6f2ed9d0                        call     ; call 0x6f2ed9d0 ; ARM+delay (r520 join)
+0x6f2d5959   5  b801000000 mov eax, 1                             mov      
+0x6f2d595e   1  5e       pop esi                                pop      
+0x6f2d595f   1  5d       pop ebp                                pop      
+0x6f2d5960   3  c20400   ret 4                                  ret      
+0x6f2d5963   7  83bee401000000 cmp dword ptr [esi + 0x1e4], 0         cmp      
+0x6f2d596a   2  7439     je 0x6f2d59a5                          je         ->0x6f2d59a5(je)
+0x6f2d596c   5  e89f8f0300 call 0x6f30e910                        call     ; call 0x6f30e910
+0x6f2d5971   2  85c0     test eax, eax                          test     
+0x6f2d5973   2  7409     je 0x6f2d597e                          je         ->0x6f2d597e(je)
+0x6f2d5975   3  0f57c0   xorps xmm0, xmm0                       xorps    
+0x6f2d5978   4  0f2f4508 comiss xmm0, dword ptr [ebp + 8]       comiss   
+0x6f2d597c   2  7330     jae 0x6f2d59ae                         jae        ->0x6f2d59ae(jae)
+0x6f2d597e   7  83bee401000000 cmp dword ptr [esi + 0x1e4], 0         cmp      
+0x6f2d5985   2  741e     je 0x6f2d59a5                          je         ->0x6f2d59a5(je)
+0x6f2d5987   5  e8848f0300 call 0x6f30e910                        call     ; call 0x6f30e910
+0x6f2d598c   2  85c0     test eax, eax                          test     
+0x6f2d598e   2  7515     jne 0x6f2d59a5                         jne        ->0x6f2d59a5(jne)
+0x6f2d5990   1  51       push ecx                               push     
+0x6f2d5991   2  8bce     mov ecx, esi                           mov      
+0x6f2d5993   3  890424   mov dword ptr [esp], eax               mov      
+0x6f2d5996   5  e835800100 call 0x6f2ed9d0                        call     ; call 0x6f2ed9d0 ; ARM+0 session-end sole exit
+0x6f2d599b   5  b801000000 mov eax, 1                             mov      
+0x6f2d59a0   1  5e       pop esi                                pop      
+0x6f2d59a1   1  5d       pop ebp                                pop      
+0x6f2d59a2   3  c20400   ret 4                                  ret      
+0x6f2d59a5   2  6a02     push 2                                 push     
+0x6f2d59a7   2  8bce     mov ecx, esi                           mov      
+0x6f2d59a9   5  e802190100 call 0x6f2e72b0                        call     ; call 0x6f2e72b0 ; fullscale(2) submit station
+0x6f2d59ae   2  8bce     mov ecx, esi                           mov      
+0x6f2d59b0   5  e8eb81ffff call 0x6f2cdba0                        call     ; call 0x6f2cdba0 ; completion body station
+0x6f2d59b5   5  b801000000 mov eax, 1                             mov      
+0x6f2d59ba   1  5e       pop esi                                pop      
+0x6f2d59bb   1  5d       pop ebp                                pop      
+0x6f2d59bc   3  c20400   ret 4                                  ret      
+
+-- armwait per-insition true addresses (30) --
+0x6f2ed9d0   1  55       push ebp                               push     
+0x6f2ed9d1   2  8bec     mov ebp, esp                           mov      
+0x6f2ed9d3   1  56       push esi                               push     
+0x6f2ed9d4   2  8bf1     mov esi, ecx                           mov      
+0x6f2ed9d6   7  83bee401000000 cmp dword ptr [esi + 0x1e4], 0         cmp      
+0x6f2ed9dd   2  7443     je 0x6f2eda22                          je         ->0x6f2eda22(je)
+0x6f2ed9df   7  83be6801000004 cmp dword ptr [esi + 0x168], 4         cmp      
+0x6f2ed9e6   2  743a     je 0x6f2eda22                          je         ->0x6f2eda22(je)
+0x6f2ed9e8   2  6a01     push 1                                 push      ; fullscale(1) arg (6a01)
+0x6f2ed9ea   5  e8c198ffff call 0x6f2e72b0                        call     ; call 0x6f2e72b0
+0x6f2ed9ef   2  8bce     mov ecx, esi                           mov      
+0x6f2ed9f1   5  e8faecdaff call 0x6f09c6f0                        call     ; call 0x6f09c6f0
+0x6f2ed9f6   2  8b06     mov eax, dword ptr [esi]               mov      
+0x6f2ed9f8   2  8bce     mov ecx, esi                           mov      
+0x6f2ed9fa   2  6a01     push 1                                 push     
+0x6f2ed9fc   3  ff501c   call dword ptr [eax + 0x1c]            call     
+0x6f2ed9ff   5  f30f104d08 movss xmm1, dword ptr [ebp + 8]        movss    
+0x6f2eda04   3  0f57c0   xorps xmm0, xmm0                       xorps    
+0x6f2eda07   3  0f2fc1   comiss xmm0, xmm1                      comiss   
+0x6f2eda0a   2  7316     jae 0x6f2eda22                         jae        ->0x6f2eda22(jae) ; delay<=0 gate (r520 join)
+0x6f2eda0c   2  6a00     push 0                                 push     
+0x6f2eda0e   1  56       push esi                               push     
+0x6f2eda0f   2  6a02     push 2                                 push     
+0x6f2eda11   1  51       push ecx                               push     
+0x6f2eda12   6  8d8e6c010000 lea ecx, [esi + 0x16c]                 lea      
+0x6f2eda18   5  f30f110c24 movss dword ptr [esp], xmm1            movss    
+0x6f2eda1d   5  e85e2a4d00 call 0x6f7c0480                        call     ; call 0x6f7c0480
+0x6f2eda22   1  5e       pop esi                                pop       ; gate-fail tail: no mov eax
+0x6f2eda23   1  5d       pop ebp                                pop      
+0x6f2eda24   3  c20400   ret 4                                  ret      
+
+-- case1 branch table (10 jcc, all in-body) --
+0x6f2d58cf  je   -> 0x6f2d59b5  (idx 77)
+0x6f2d58f3  je   -> 0x6f2d5919  (idx 31)
+0x6f2d5933  je   -> 0x6f2d59a5  (idx 72)
+0x6f2d593c  je   -> 0x6f2d5963  (idx 51)
+0x6f2d594a  jbe  -> 0x6f2d5963  (idx 51)
+0x6f2d596a  je   -> 0x6f2d59a5  (idx 72)
+0x6f2d5973  je   -> 0x6f2d597e  (idx 59)
+0x6f2d597c  jae  -> 0x6f2d59ae  (idx 75)
+0x6f2d5985  je   -> 0x6f2d59a5  (idx 72)
+0x6f2d598e  jne  -> 0x6f2d59a5  (idx 72)
+
+-- census (machine) --
+case1 E8 12: {6f30fa20:1 unregister, 6f154da0:1 time-source, 6f0a3300:1 media-lookup,
+   6f18ed50:1 preroll(1.0), 6f184f00:1 preroll(0), 6f30e910:3 mode-query,
+   6f2ed9d0:2 arm, 6f2e72b0:1 fullscale, 6f2cdba0:1 completion}  E9 zero
+armwait E8 3: {6f2e72b0:1 fullscale(1), 6f09c6f0:1, 6f7c0480:1 timer-start}  E9 zero
+
+-- verdict: R521 question (machine) --
+① session-end path (loading & mode==0 stable) = 0x6f2d593c je -> 0x6f2d5963
+   -> 0x6f2d5973 je -> 0x6f2d597e recheck block -> fall-through -> ZERO-DELAY ARM
+   station 0x6f2d5996 ([esp]=eax=0) -> ret 1.  No fullscale(2), no completion body
+   inside block C [0x6f2d597e..0x6f2d59a4].
+② 『再满标度』半句否定：zero-delay arm enters FUN_6f2ed9d0 -> gates pass -> push 1
+   (6a01) call 0x6f2e72b0 = fullscale(1) arg 1 (audio chain, ArmWaitOutcome
+   activation join) -> 0x6f09c6f0 -> vt slot7(1) -> comiss 0x6f2eda0a jae (delay=0)
+   -> tail, timer NOT created.  Arg 1 != fullscale 2.
+③ fullscale branch position pinned = [0x6f2d59a5..0x6f2d59b4]: push 2@0x6f2d59a5 ->
+   call 0x6f2e72b0@0x6f2d59a9 -> completion pre 0x6f2d59ae -> call 0x6f2cdba0@
+   0x6f2d59b0.  Four entries = main not-loading + recheck not-loading x2 +
+   recheck mode-revived.
+④ remaining<=0 (loading & session-live) = 0x6f2d597c jae -> 0x6f2d59ae completion
+   pre = SKIPS direct fullscale(2); the (2) submit happens inside completion body
+   (tcomplete gate order join: disarm -> load gate -> mode gate -> fs2 -> notify).
+⑤ status4 early exit = 0x6f2d58cf je -> 0x6f2d59b5 merged tail mov eax,1 -> ret 1
+   (same return value as all other paths).
+⑥ armwait gate-fail tail (3 jcc -> 0x6f2eda22) has no mov eax: return value unset
+   on gate-fail paths (machine-literal note).
+
+-- fact-4 old reading correction candidates (archive-only, no code) --
+E-0271 fact ④ 『remaining<=0 或会话结束 -> FUN_6f2e72b0(2)+FUN_6f2cdba0』三分：
+  a. session-end (loading, mode==0 stable) = zero-delay arm -> fullscale(1)+chain,
+     no timer, no completion body — old reading does not hold on this path;
+  b. remaining<=0 (loading, session-live) = completion body direct call, fullscale(2)
+     carried by completion-body conditional gate (once) — 『+FUN_6f2cdba0』 half
+     holds, direct-submit half moves inside completion body;
+  c. not-loading path = case1 direct fullscale(2) + completion body (body gate
+     closed: disarm then straight tail, no resubmit/no notify) — third path old
+     reading did not split out.
+Affected surface: crates/war3/src/glue/loadingpump.rs pump_case1 else-branch
+『无条件满标度直投+完成体（case1 路双投机械形）』note — landing the correction is
+a write-window task; this window archives evidence only (R521 问句裁定落档不落码).
+
+checks: 48  pass: 48  fail: 0
+ALL PASS
