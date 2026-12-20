@@ -1,0 +1,12 @@
+RENDER-PADBAND-EV R274 probe — 0x6f120628 垫带逐桩谱（52 桩 IAT resolve＋尾段真身）
+G0 Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+S1 垫带 [0x6f120628,0x6f120766) 318B sha=9a5157c1…（R269 指纹 join）prev_tail3=e6946f post_cc=10 post_next=c601008bc1c3 tail3=8bc1c3
+S2 SEQ55＝52 jmp 桩＋3 真身（c60100/8bc1/c3 @0x6f120760）＝52*6+3+2+1=318B
+S3 52 桩 IAT resolve：51 序号形＋1 名称形；交错特例 0x6f1206e2→[0x6f94e750]
+S4 名称桩 0x6f1206d6→[0x6f94e6ec] raw=0x00b557da hint36 '?SErrSetBlizzardErrorFunction@@YIXP6IXPADH000HH@Z@Z'
+S5 垫带真 cc 填充=0；唯一 0xCC@0x6f1206a8＝桩 0x6f1206a6 disp32 LSB（槽 0x6f94e6cc 低字节）巧合
+S6 census：E8=6631（头桩 #401=2615）E9=1（唯一站 0x6f027d6a→名称桩）dw=0 零引用桩=0
+S7 Storm!#401 链路：R269 站 0x6f162d6e/0x6f162e09＋R217 站 0x6f6ef91b 三站 live join；槽 0x6f94e678 raw=0x80000191
+S8 前链 15 桩 [0x6f1205ce,0x6f120628)＋垫带 52 桩＝67 桩连续簇零 cc；三带外锚（#403/#263/#270）＋垫带锚（#507/#474）全 join
+S9 Storm.dll IAT=[0x6f94e590,0x6f94e754) 113 槽；垫带 52 桩槽全∈区间；槽段未引用 3 槽 {0x6f94e71c/0x6f94e720/0x6f94e724}＝桩带全域窗沿留
+SELF-CHECK 671/671 ALL PASS
