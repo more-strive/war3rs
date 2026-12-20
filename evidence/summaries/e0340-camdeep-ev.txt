@@ -1,0 +1,51 @@
+CAMDEEP-EV G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＋.text [0x6f001000,0x6f94de9a)＝R586 e0340:990 沿留①②④ own-body 面（tween 节点族/z 支三 callee/pos 头调/三宿主逐支）
+
+== G1 八体 own-body 真界（extent/bytes/ins/sha/boundary/tail） ==
+afb0＝[0x6f03afb0,0x6f03b02f) 127B/44 ins sha 3a81e6fde31f4cf0175346356233f320f16475d3cbad79df88f08dab14528427 boundary=ret+cc(1) tail_after=cc558bec83ec088b510c8b49 cond_out=0
+af40＝[0x6f03af40,0x6f03afb0) 112B/42 ins sha b73d79c09416b68cbd4988dde7b755a72ccabffc06e711865add5ab973309672 boundary=ret+prologue tail_after=558bec8b510c83ec148b4908 cond_out=0
+e6e0＝[0x6f03e6e0,0x6f03e756) 118B/43 ins sha 99466d6911d323d4aed1137fe6c33faaa0b137ba0a30caf3065c93029079555e boundary=ret+cc(10) tail_after=cccccccccccccccccccc558b cond_out=0
+s8_342890＝[0x6f342890,0x6f3428c0) 48B/15 ins sha 5fd594b66de5f134cd68a43a21e3a6c01fecdf4409f8282e7a5f5b0c085beeb6 boundary=ret+prologue tail_after=558becd94508d80d88a5956f cond_out=0
+teardown_347210＝[0x6f347210,0x6f347304) 244B/79 ins sha a49ad6b3121b9ce75dc36d2c70c36ecfab12698fd0ae9e6ede1ac3629348e560 boundary=ret+cc(12) tail_after=cccccccccccccccccccccccc cond_out=0
+host_343c40＝[0x6f343c40,0x6f343dcc) 396B/115 ins sha 7f5626a457f8eac6a3734f882a1ed2830e7d136e212b71bac183220fad8d79e4 boundary=ret+cc(4) tail_after=cccccccc558bec83ec18568b cond_out=0
+host_343dd0＝[0x6f343dd0,0x6f344413) 1603B/523 ins sha ea3ce43d7f333949ad7954668908020fa7f22946d0711a5c7c623364a62a6dbd boundary=ret+cc(12) tail_after=cccccccccccccccccccccccc cond_out=0
+host_209f40＝[0x6f209f40,0x6f20a30e) 974B/270 ins sha dbbe867e9bba173b2587f966b175dc0d1d9e3e3a5c408980ff9acfbcb4992d71 boundary=ret+cc(2) tail_after=cccc558bec6aff68e0308c6f cond_out=0
+
+== G2 语义锚站（addr+text 机读） ==
+
+RTTI 正锚：FloatModifier COL 0x6fa6c5c4 TD 0x6fb7ae78 名串 .?AVFloatModifier@@；MovementModifier COL 0x6fa6c67c TD 0x6fb7aeb0 .?AVMovementModifier@@
+
+== G3 caller 谱（E8+E9+dword 三通道·宿主归容双门） ==
+afb0＝E8 116 站/62 宿主·E9 1 站·dword 0（宿主集 ['0x6f0458a0', '0x6f1d8d10', '0x6f1daed0', '0x6f1f49e0', '0x6f1f4da0', '0x6f21a190', '0x6f229bb0', '0x6f264900', '0x6f268490', '0x6f26b550']…共 62）
+af40＝E8 28 站/19 宿主·E9 0 站·dword 0（宿主集 ['0x6f26df90', '0x6f341600', '0x6f344420', '0x6f344750', '0x6f345c80', '0x6f4007b0', '0x6f404e60', '0x6f4193c0', '0x6f4cbf00', '0x6f4d07d0']…共 19）
+e6e0＝E8 4 站/4 宿主·E9 0 站·dword 0（宿主集 ['0x6f343290', '0x6f344420', '0x6f344750', '0x6f347970']）
+s8_342890＝E8 4 站/4 宿主·E9 0 站·dword 0（宿主集 ['0x6f344420', '0x6f344750', '0x6f344ca0', '0x6f3474e0']）
+teardown_347210＝E8 3 站/3 宿主·E9 0 站·dword 0（宿主集 ['0x6f343dd0', '0x6f346440', '0x6f346ff0']）
+host_343c40＝E8 1 站/1 宿主·E9 0 站·dword 0（宿主集 ['0x6f343dd0']）
+host_343dd0＝E8 0 站/0 宿主·E9 0 站·dword 1（宿主集 []）
+host_209f40＝E8 4 站/4 宿主·E9 0 站·dword 0（宿主集 ['0x6f1dad30', '0x6f1dad60', '0x6f1dad90', '0x6f1dadc0']）
+
+== G4 在档 census join ==
+pan FUN_6f344420 E8=3 ['0x6f1f198c', '0x6f1f1aa3', '0x6f209fc8']＝R586/e0213:189 join
+pos FUN_6f346440 E8=6 ['0x6f1f423a', '0x6f343dc0', '0x6f344250', '0x6f34dad6', '0x6f34db65', '0x6f37c611']＝R586/e0313 join
+FUN_6f18ea90 E8=22 站（e0323:187 宿主级十二清单 join·站级 22 本窗精化；含 0x6f3428b4/0x6f343174/0x6f3431e4 槻 7/8 读包装站）
+FUN_6f10e2c0 E8=3 ['0x6f03b023', '0x6f03b156', '0x6f10dbdd']＝e0231:1858 join（0x6f03b023∈afb0）
+
+== G5 FUN_6f343dd0 extent 裁决（R339 1357B join＋R586 1603B 勘正候选） ==
+代码区 [0x6f343dd0,0x6f34431d) 1357B/441 条严格线性解码恰合·尾 ret 4@0x6f34431a＋pad 8d4900
+表区：jt1@0x6f344320=['0x6f343e54', '0x6f343f66']·码表@0x6f344328 11B [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 139]·分派站 0x6f343e4d/读者 0x6f343e46（e0213:231/245 join）·二分派 0x6f344020/jt2=['0x6f343f66', '0x6f34402e']·字节表@0x6f34433c={0,1,0,1,0,1,0}
+cc 墙 [0x6f344344,0x6f344350)＋邻体 FUN_6f344350 序言 55 8b ec（naive walk 吞表至 0x6f344413 523 条＝R586 1603B 勘正候选）
+
+== 语义归判（业务名不发明·承既档域词） ==
+tween 节点族＝两工厂 af40（FloatProp.cpp:0x77→FloatModifier::vftable 0x6f952910·e0323:415 join）/e6e0（Position.cpp:199→MovementModifier::vftable 0x6f9529b8·R457 定谳② join）：域 vt+0x14 虚调→Ordinal_401(0x6f120628) 0x10 分配→初值 {vt,+4=0,+8=−1,+0xc=−1}→装配尾调（6f0454d0/6f0466d0）→out＋ref++；两 vt RTTI 走查机读正锚＝COL/TD/名串 {.?AVFloatModifier@@/.?AVMovementModifier@@}（lesson 142 配方）
+afb0＝float 属性写核（thiscall ecx=attr 容器 {+8,+0xc} 句柄对→6f037350 域解析；[ebp+8]=&v 指针参·e0313:206/317 join）：6f10d790 现值→6f0527e0/6f0529d0 软浮组合（[esi+0x7c]/[esi+0x78]）→[esi+0x80,+0x84] comiss/cmova 钳位→6f0528b0(&v)→6f10e2c0 写终端（e0231:1835 体内形同构互证·census 3 站 join）
+s8_342890＝HCAMERA 容器槽 8 读薄包装（zero out 12B＋mov ecx,[ecx+0x34]＋mov edx,8＋call 6f18ea90·e0323:392/e0313:456 join·census 4 站含 pan z 支站 0x6f3445ee＝R586 join）
+347210＝双 tween 槽拆除体（GS cookie 0x6fb6a774 join）：[+0x464] 与 [+0x1e0] 两槽同构拆除（6f037350 门→6f0467f0(&DAT,&DAT)→vt+8 虚调→[node+4] dec→零则 vt[0] 析构→槽清零）＋[+0x1cc]=0＋第三 vt[0]＝e0254:104「motion 释放体」join＋e0213:714 清槽臂同构 join；census 恰 3 宿主 {343dd0 滚动臂(e0213:220 join)/346440 pos 头调(R586 join)/346ff0 取消旧 pan tween 体（新增面＝取消即双槽拆除）}
+343c40＝聚焦循环选择体（396B·caller 恰 1＝343dd0@0x6f344176·e0323:458 join）：[+0xc0]==0 门→计时窗臂门（0x6f154da0 读+[ebx+0xb8]+1.0f→jbe 全扫臂）→步进臂 {([+0xb4]+1)%count 循环≤count}；接受门五连 {null/6f037350 解析/'agl+' tag（0x2b61676c·R458 同 tag join）/[ecx+0x20]!=0/[esi+0x5c]&0x100 死亡位}；全扫臂＝qsort([+0xc4],count,4,0x6f347390)（IAT 0x6f94e42c 机读 'qsort' hint 1796·比较器 own-body 沿留）→0 起线性扫同门→落位 {[+0xb8]=计时+1.0·[+0xb4]=idx→6f666d50 位置读（R585 ⑤ 同站域 join）→6f346440 立即落位（站 0x6f343dc0＝R586 census join）}
+343dd0＝CCameraWar3 vt slot3 事件分派体（dword 恰 1 @0x6f98b388＝e0213:215 join·E8/E9=0 纯虚槽派发 join）：真界 1357B＝R339 e0213:246 全等 join＝R586 1603B 勘正候选坐实（线性 walk 吞两跳表＋邻体 0x6f344358 头部）；双 switch 表区机读全 join（e0213:231/245）；逐支站 join 集＝mode 门/轮事件（e0333 场址精化 0x6f343ef9）/拖拽门 0x6f343eaf（e0340:882 join）/键盘臂 342730×5＋THETA2 push 四站全合/0x20 快跳槽拆 347210/0x22 347330/聚焦循环 343c40
+209f40＝CameraSetup 应用核（974B·R586 extent join·census 恰 4 四胞胎 native 0x6f1dad30/60/90/c0＝e0213:75 join）：CGameUI 门（lea ecx,[edx+1]→6f34f3a0→6f34da20）→快支 6f344420@0x6f209fc8（R586 join）/timed 支 6f344750@0x6f20a062（e0213:189 join）→8×6f345760 id 序 {0,1,7,6,2,3,4,5} push 站全列钉（e0213:75 join）；K-3① 结构级机证＝id2/id3 dur 载体 +0x8c 规律成立（0x74→0x100/0x54→0xe0）而 id4 破律同读 id3 槽 [esi+0xe0]（站 0x6f20a217/0x6f20a26a·e0323:117 真字节 A5.4 join·应读 0x110）
+
+== 沿留移交（R589 起·按需域窗） ==
+①邻体 FUN_6f344350 own-body（343dd0 尾后·本窗仅钉序言界）②qsort 比较器 FUN_6f347390 own-body③计时读 thunk 0x6f154da0 own-body④afb0 census 高倍宿主域 {0x6f21a190×18/0x6f229bb0×16} own-body（属性批量写域窗）⑤afb0 E9 尾跳站 0x6f414aca 宿主谱⑥0x6f344ca0/0x6f3474e0 宿主 own-body⑦e0264:106 死亡发布体直调面与 af40 census 张力（67fc20/fd40 非 af40 E8 宿主＝勘正候选归 e0264 域窗）⑧R585 UNPROVEN②③/R586 沿留③承原样（运行期他机）
+
+== provenance ==
+探针 evidence/parsers/probe_e0340_camdeep_ev.py（builder build_probe.py→facts.json/adjud.json 机械注入·工作件 .local/battle-camdeep-ev-r588/ 不入仓）＝130/130 SELF-CHECK
