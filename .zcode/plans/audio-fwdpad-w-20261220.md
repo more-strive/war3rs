@@ -28,3 +28,15 @@
   - docs/EVIDENCE.md＝E-0291 行开发列尾加 token「；转发垫族落码（12-20 轮 112）」＝格 80→100≤100·该行 CRLF 终止保留·CR 总数守恒 397·恰一行差恰一格差断言；触及加跑 `cargo test --test evidence_index_format`（6 passed 0 failed·跑前跑后 EVIDENCE.md sha256 对拍 IDENTICAL）。
   - 本任务记录（工作树形）＝crates 其余零触碰＝工作件留 .local/audio-fwdpad-w-r112/（build_blobs·blob×4·消息·日志）不入仓。
 - **沿留移交**（轮 113 起·按需域窗）：见台账轮 112 节沿留行。本刀落库即收班不自任接续〔落库即补位制〕。
+
+---
+
+## 第 2 刀：AUDIO-FWDPAD-W ⑦（audio 台账轮 113·tr-audio 可写刀⑦消费落码）
+
+- **目标**：消费 tr-audio 可写刀⑦「通知链上游宿主带五体转录面」（取证注记五十一·轮 110＋注记五十四·轮 111）＝0x6f0f23b0 三表 slot4 虚方法宿主＋0x6f0f2d30/0x6f0f2dd0/0x6f0f2420/0x6f0f2380 四伴体＝五体 thiscall 原语逐句转录，派发终端承⑥（`audio::notif_fwdpad` 族体四 const=1 单源 join）。
+- **证据 ID / 依赖**：e0291.md 注记五十一（64/64·摘要 sha 10cee6caa41450ef00ca60cd8072c328229d76f5f23bb44e4c50f74739be2d8c）＋注记五十四（136/136·sha b2b5c0cc98e5a08d5a59e6e40ab70b847745ecfbf324a045d9c4bc4aa4100056）；探针 probe_audio_23b0_ev.py/probe_audio_2d30_ev.py（--check 双跑同哈希复跑 MATCH）；轮 106 B 0x6f035cc0 原语 join（notif_fwdpad::FN_CHAIN_SEG_DELETE 同址单源）；轮 108 mgr 单例 [0x6fbc5fb0]。
+- **实现范围**：`crates/war3/src/audio/notif_upstream.rs` 新子模块（UPSTREAM_PINS 五体钉表＋BAND_PINS 邻域带九体＋VT_23B0_SLOTS 三表＋VT_CRlAGENTDEF/VT_LINKEDLIST_CRlAGENTDEF 双真表＝0x6f960f54 勘正候选承档＋HOST_CALL_SITES 四站窗＋HostMirror 域镜像＋五转录函数 host_23b0/fwd_dispatch/walk_reverse/remove_segdel/session_register；摘除对邻对象写站＝LinkRewrite 事件承载）＋`audio.rs` 一行注册＋验收套件 `audio_notifup_e0291.rs` U0–U7。
+- **验证结果**（实际输出）：新套件 **8 passed 0 failed**（首跑 7/8＝U1 期望漏四转发事件两笔检查侧·模型零改动期望补齐）；同域回归合跑 audio_fwdpad 7/7＋audio_music_cascade 14/14＋audio_hostwire 6/6＋audio_silence_band 9/9＋audio_notifup 8/8＝**44 passed 0 failed**；cargo check 绿（构建含）；rustfmt 双件 CLEAN；双探针 --check 复跑 PASS（64/64·136/136）。**全量未跑（多窗口令）**。
+- **对账**：开工 fetch HEAD==origin/main==838b763d9（刀⑥落库）＝刀⑦「可取」无人认领＝ListSessions 在产窗仅 BATTLE-HOTKEYCVT-W（battle 域零交集）＝**班中基点前移一笔 {82cc8661d（RENDER-3350-EV render R270·e0291 尾追加＋E-0291 行增补列＝同档异节/异列零触碰·cell4 锚断言实证）}**＝blob 自 82cc8661d 现读重建·显式 --base＝取轮 113「## 轮 113」四处零占用＝件名谱零占用＝sentinel clean＝他窗在途件零触碰零卷入。
+- **共享档账目**：e0291.md 消费注记十（尾追加）＋audio 台账轮 113 节＋tr-audio（⑦已落码弹窗插行＋刀⑦翻面＋前沿轮 113 替换·行数 16→17）＋docs/EVIDENCE.md E-0291 行开发列**自并瘦身**（静音级联/宿主接线/转发垫/上游带四 audio token 合并＋本刀尾 token＝「静音级联＋宿主接线＋转发垫＋上游带落码（12-20 轮 100/104/112/113）」＝格 100→83≤100·段全≤50·承载＝消费注记七/八/九/十节头在档机械核·CR 397 守恒）＋evidence_index_format 实跑。
+- **沿留移交**：见台账轮 113 节沿留行（bit24 旗域/元素类归属他机/五 callee own-body/族四体全 SEQ/0x6f0307e0/注册域窗三件/宿主接线/七邻体）。本刀落库即收班〔本窗满 2 刀换窗〕。

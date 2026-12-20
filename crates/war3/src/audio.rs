@@ -19,6 +19,7 @@ pub mod category;
 mod director;
 pub mod music_cascade;
 pub mod notif_fwdpad;
+pub mod notif_upstream;
 mod pool;
 mod pooled_playback;
 pub mod sm_console;
