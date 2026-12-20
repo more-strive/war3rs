@@ -1,0 +1,128 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S1] 十五件 extent 复钉 join R281 PIN（零漂移）
+  0x6f15a3b0  118B  30 insns form=ret_cc   sha=c71365f6… pre=4 post=10 JOIN281==LIVE==PIN15
+  0x6f15a430  118B  33 insns form=ret_cc   sha=57663bef… pre=10 post=10 JOIN281==LIVE==PIN15
+  0x6f15b6a0   61B  22 insns form=ret_cc   sha=783a25e1… pre=3 post=3 JOIN281==LIVE==PIN15
+  0x6f15b8d0  124B  53 insns form=ret_cc   sha=ee798e7f… pre=8 post=4 JOIN281==LIVE==PIN15
+  0x6f15ba50  306B 100 insns form=cc_wall  sha=29e01d7a… pre=14 post=14 JOIN281==LIVE==PIN15
+  0x6f15bae0  162B  53 insns form=cc_wall  sha=677b78ce… pre=0 post=14 JOIN281==LIVE==PIN15
+  0x6f15c010   61B  22 insns form=ret_cc   sha=f29df09b… pre=3 post=3 JOIN281==LIVE==PIN15
+  0x6f15d090  139B  55 insns form=ret4_cc  sha=9353d2a0… pre=13 post=5 JOIN281==LIVE==PIN15
+  0x6f15e950   37B  18 insns form=ret4_cc  sha=6c71768e… pre=7 post=11 JOIN281==LIVE==PIN15
+  0x6f15ed60   97B  32 insns form=ret_cc   sha=1211bd53… pre=4 post=15 JOIN281==LIVE==PIN15
+  0x6f160ed0  554B 208 insns form=ret4_cc  sha=5fe2958a… pre=10 post=6 JOIN281==LIVE==PIN15
+  0x6f161250  229B  94 insns form=ret_cc   sha=9011e747… pre=5 post=11 JOIN281==LIVE==PIN15
+  0x6f1612e0   85B  36 insns form=ret_cc   sha=ee48f3cf… pre=0 post=11 JOIN281==LIVE==PIN15
+  0x6f161660  143B  59 insns form=ret4_cc  sha=33461a22… pre=6 post=1 JOIN281==LIVE==PIN15
+  0x6f165910  245B  97 insns form=ret4_cc  sha=5db76d16… pre=15 post=11 JOIN281==LIVE==PIN15
+  15/15 join 全等（R281 canonical live 逐字段恒等·零漂移）
+[S2] 全 SEQ 机械清单（逐件 live==PIN 全行恒等）
+  0x6f15a3b0  30 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15a430  33 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15b6a0  22 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15b8d0  53 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15ba50 100 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15bae0  53 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15c010  22 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15d090  55 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15e950  18 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f15ed60  32 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f160ed0 208 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f161250  94 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f1612e0  36 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f161660  59 条全行恒等（off/bytes/mnemonic/operands）
+  0x6f165910  97 条全行恒等（off/bytes/mnemonic/operands）
+  合计 912 条（SUM==Σ insns_n 全等）
+[S2b] 子界 walk 续走形 live
+  0x6f15ba50 子界 0x6f15bae0 ret_nocc 5356578bf98d4f38
+  0x6f15d090 子界 0x6f15d0f0 ret4_nocc 558bec568bf1e8d5
+  0x6f160ed0 子界 0x6f1610e1 ret4_nocc 8d45ec2b410403d0
+  0x6f161250 子界 0x6f1612bd ret_nocc 8b467c83f8ff740e; 0x6f1612e0 ret_nocc 558bec5153568bf1
+  ba50⊃bae0／d090⊃d0f0／ed0⊃10e1／1250⊃12bd＋12e0＝直穿嵌套对 R281 两读法并立承原
+[S3] census 三通道（E8/E9/dw·逐件 live==PIN）
+  0x6f15a3b0 e8=1 ['0x6f15a434'] | e9=0 [] | dw=0
+  0x6f15a430 e8=5 ['0x6f15ade1', '0x6f15df97', '0x6f162aa7', '0x6f165db3', '0x6f16703c'] | e9=0 [] | dw=0
+  0x6f15b6a0 e8=0 [] | e9=1 ['0x6f8ba4f6'] | dw=0
+  0x6f15b8d0 e8=4 ['0x6f15ba90', '0x6f15d0f6', '0x6f15e983', '0x6f16033b'] | e9=1 ['0x6f15b980'] | dw=0
+  0x6f15ba50 e8=1 ['0x6f15d196'] | e9=1 ['0x6f15bb7d'] | dw=0
+  0x6f15bae0 e8=6 ['0x6f15c8a2', '0x6f15d1c6', '0x6f15e856', '0x6f162c1a', '0x6f1661ab', '0x6f1672fe'] | e9=5 ['0x6f8ba5f9', '0x6f8ba7ea', '0x6f8ba8de', '0x6f8ba969', '0x6f8baa59'] | dw=0
+  0x6f15c010 e8=0 [] | e9=0 [] | dw=0
+  0x6f15d090 e8=0 [] | e9=0 [] | dw=0
+  0x6f15e950 e8=0 [] | e9=0 [] | dw=0
+  0x6f15ed60 e8=9 ['0x6f15c890', '0x6f15e3bd', '0x6f15e847', '0x6f162ac6', '0x6f162c0b', '0x6f165de5', '0x6f16619c', '0x6f167094', '0x6f1672ef'] | e9=0 [] | dw=0
+  0x6f160ed0 e8=1 ['0x6f163aa9'] | e9=0 [] | dw=0
+  0x6f161250 e8=3 ['0x6f15b0b0', '0x6f15f392', '0x6f160522'] | e9=0 [] | dw=0
+  0x6f1612e0 e8=1 ['0x6f161a1e'] | e9=0 [] | dw=0
+  0x6f161660 e8=4 ['0x6f15ba88', '0x6f15e9a2', '0x6f160325', '0x6f160365'] | e9=0 [] | dw=0
+  0x6f165910 e8=2 ['0x6f160f91', '0x6f1612f8'] | e9=0 [] | dw=0
+  三通道全零静态孤儿三件 {c010·d090·e950}＝vt/间接通道形（R277 五件空通道同谱·运行期他机承原样）
+  census E8 合计 37 站
+[S3b] 1678c0 十六站既钉 join＋站窗机读
+  station 0x6f15a404 ∈ 0x6f15a3b0 off=0x54 prev=lea ecx, [esi + 4] | next=lea eax, [esi + 8] | before12=000000837e040c74198d4e04 after6=8d4608c74604
+  station 0x6f15a48b ∈ 0x6f15a430 off=0x5b prev=lea ecx, [edi + 0x28] | next=lea eax, [edi + 0x2c] | before12=000000837f280474198d4f28 after6=8d472cc74728
+  station 0x6f15b6a3 ∈ 0x6f15b6a0 off=0x3 prev=mov esi, ecx | next=mov edx, dword ptr [esi + 4] | before12=000000005ec3cccccc568bf1 after6=8b560485d274
+  station 0x6f15b8ec ∈ 0x6f15b8d0 off=0x1c prev=mov ecx, esi | next=lea eax, [esi + 4] | before12=50535633db8b700803f38bce after6=8d46048b3085
+  station 0x6f15ba98 ∈ 0x6f15ba50 off=0x48 prev=lea ecx, [esi + 4] | next=mov edx, dword ptr [esi + 8] | before12=008d4e14e83bfeffff8d4e04 after6=8b560885d274
+  station 0x6f15bb40 ∈ 0x6f15bae0 off=0x60 prev=lea ecx, [edi + 0x28] | next=mov esi, dword ptr [edi + 0x2c] | before12=0000c74740000000008d4f28 after6=8b772c85f674
+  station 0x6f15c013 ∈ 0x6f15c010 off=0x3 prev=mov esi, ecx | next=mov edx, dword ptr [esi + 4] | before12=000000005ec3cccccc568bf1 after6=8b560485d274
+  station 0x6f15d097 ∈ 0x6f15d090 off=0x7 prev=mov esi, ecx | next=mov edi, dword ptr [esi + 4] | before12=cccccccccc558bec56578bf1 after6=8b7e0485ff74
+  station 0x6f15e95e ∈ 0x6f15e950 off=0xe prev=je 0x6f15e96f | next=lea eax, [esi + 4] | before12=ec568bf1578b7d083b3e7411 after6=8d4604893e89
+  station 0x6f15ed8d ∈ 0x6f15ed60 off=0x2d prev=mov dword ptr [esi + 0x10], 0 | next=xor edi, edi | before12=008d4e0457c7461000000000 after6=33ff397e1876
+  station 0x6f160efc ∈ 0x6f160ed0 off=0x2c prev=mov dword ptr [ebp - 0x10], esi | next=xor edi, edi | before12=ec8bf08945ecf7d6578975f0 after6=33ff8975f08d
+  station 0x6f16130d ∈ 0x6f1612e0 off=0x2d prev=mov ecx, esi | next=lea eax, [esi + 4] | before12=8b761c03f3833e0474178bce after6=8d4604c70604
+  station 0x6f161677 ∈ 0x6f161660 off=0x17 prev=mov dword ptr [esi + 0x10], 0 | next=xor edi, edi | before12=75f88d4e04c7461000000000 after6=33ff397e1876
+  station 0x6f1659af ∈ 0x6f165910 off=0x9f prev=mov ecx, esi | next=mov edx, dword ptr [esi + 4] | before12=e0028945fc8b770803f08bce after6=8b560485d274
+  110 域两站 {0x6f165135/0x6f1651f7} 承 R281 既钉 join（本窗十五件零容纳）
+[S3c] census 站邻域机读（12B before/6B after·体内外分类）
+  45 站邻域 live 全等（E8/E9 全站 before12/after6 机读）
+[S4] 出站 callee join 面（live 复算）
+  0x6f15a3b0 出站 call 靶 ['0x6f1678c0']
+  0x6f15a430 出站 call 靶 ['0x6f15a3b0', '0x6f1678c0']
+  0x6f15b6a0 出站 call 靶 ['0x6f1678c0']
+  0x6f15b8d0 出站 call 靶 ['0x6f1205ce', '0x6f1678c0']
+  0x6f15ba50 出站 call 靶 ['0x6f15b8d0', '0x6f15ea90', '0x6f15ebc0', '0x6f161660', '0x6f1678c0', '0x6f167a20']
+  0x6f15bae0 出站 call 靶 ['0x6f15ea90', '0x6f15ebc0', '0x6f1678c0', '0x6f167a20']
+  0x6f15c010 出站 call 靶 ['0x6f1678c0']
+  0x6f15d090 出站 call 靶 ['0x6f1205ce', '0x6f15b8d0', '0x6f1678c0']
+  0x6f15e950 出站 call 靶 ['0x6f1678c0']
+  0x6f15ed60 出站 call 靶 ['0x6f1678c0']
+  0x6f160ed0 出站 call 靶 ['0x6f165910', '0x6f1678c0']
+  0x6f161250 出站 call 靶 ['0x6f165910', '0x6f1678c0']
+  0x6f1612e0 出站 call 靶 ['0x6f165910', '0x6f1678c0']
+  0x6f161660 出站 call 靶 ['0x6f1678c0']
+  0x6f165910 出站 call 靶 ['0x6f15e910', '0x6f165110', '0x6f1678c0']
+  带内互调 join {a3b0←a430·b8d0←ba50/d0f0·1660←ba50·910←12e0/ed0} 全 live
+  既档靶 join {0x6f1205ce=Storm!#403 typed free·R277/R278/e0053；0x6f15e910/0x6f165110=R277/R278 grow 族既档 extent；0x6f15ebc0/0x6f15ea90/0x6f167a20=R281 沿留⑤既钉} live
+  新登记靶 {a430×5 e8 站宿主域·ed60×9 站宿主域·1250×3·1660×2 新·b8d0 0x6f15e983·ed0 0x6f163aa9·ba50 0x6f15d196·E9 0x6f8ba4f6/0x6f15b980}＝登记不展开（域窗沿留·宿主归容语义不猜）
+[S4b] 间接通道机读
+  0x6f15ed60 间接 call [{'off': '0x50', 'ops': 'dword ptr [eax]', 'bytes': 'ff10'}]
+  0x6f161250 间接 call [{'off': '0xc', 'ops': 'dword ptr [0x6f94e280]', 'bytes': 'ff1580e2946f'}, {'off': '0x27', 'ops': 'dword ptr [0x6f94e950]', 'bytes': 'ff1550e9946f'}, {'off': '0x50', 'ops': 'dword ptr [0x6fbe34c8]', 'bytes': 'ff15c834be6f'}, {'off': '0x5a', 'ops': 'dword ptr [0x6f94e968]', 'bytes': 'ff1568e9946f'}, {'off': '0x61', 'ops': 'dword ptr [0x6f94e284]', 'bytes': 'ff1584e2946f'}, {'off': '0x76', 'ops': 'dword ptr [0x6f94e90c]', 'bytes': 'ff150ce9946f'}, {'off': '0x84', 'ops': 'dword ptr [0x6f94e284]', 'bytes': 'ff1584e2946f'}]
+  0x6f161660 间接 call [{'off': '0x79', 'ops': 'dword ptr [eax]', 'bytes': 'ff10'}]
+[S4c] IAT 五槽机械解名（PE 导入表链机读）
+  0x6f94e280 -> KERNEL32.dll!EnterCriticalSection（live 导入表链恒等）
+  0x6f94e284 -> KERNEL32.dll!LeaveCriticalSection（live 导入表链恒等）
+  0x6f94e90c -> WS2_32.dll!#3（live 导入表链恒等）
+  0x6f94e950 -> WS2_32.dll!#23（live 导入表链恒等）
+  0x6f94e968 -> WS2_32.dll!#111（live 导入表链恒等）
+  BSS 函数指针表槽 0x6fbe34c8（.data raw 尾零填充区 raw8=''＝文件映像无 raw 字节机读事实·R121 全局槽同谱）
+[S5] 同构族对 live
+  b6a0/c010 61B 同量纲·逐字节 diff 恰 2 字节 ['0x4', '0x5']（E8 rel32 中间域）＝同构族对承 R281 join
+  a3b0/a430 118B 同字节数对（30/33 条指令界异）承 R281 join
+[S5b] 嵌套对 extent 包含 live
+  0x6f15ba50 [0x6f15ba50,0x6f15bb82) ⊃ 0x6f15bae0 [0x6f15bae0,0x6f15bb82)＝端点同值直穿嵌套承原
+  0x6f161250 [0x6f161250,0x6f161335) ⊃ 0x6f1612e0 [0x6f1612e0,0x6f161335)＝端点同值直穿嵌套承原
+  0x6f15d090 [0x6f15d090,0x6f15d11b) 子界 0x6f15d0f0（walk 续走·子界头在 extent 内·零直引 R281 BOUNDS join＝归容不勘正承原）
+  0x6f160ed0 [0x6f160ed0,0x6f1610fa) 子界 0x6f1610e1（walk 续走·子界头在 extent 内·零直引 R281 BOUNDS join＝归容不勘正承原）
+[S6] R278 110 既档 extent live join（承 R281）
+  110 [0x6f165110,0x6f16524f) 319B/117 ret4_cc sha=7509d601… live JOIN
+[S7] 机械解钉值抽验（机读形·live）
+  vtable 常量族机读 {a3b0/ba50→0x6f963700·a430/bae0→0x6f963714}（[this]=imm32 写·槽语义不猜）
+  b6a0/c010 头三件恒等 {push esi; mov esi,ecx; call 0x6f1678c0}＝off 0x3 直入站形
+  尾形谱 {ret_cc×8·ret4_cc×5·cc_wall×2}＝清栈参 0/4 机读（R281 form join 同谱）
+  1250 call [0x6f94e280]=EnterCriticalSection／call [0x6f94e284]=LeaveCriticalSection 包裹对＋call [0x6fbe34c8] BSS 表槽形机读
+  1660/ed60 call dword ptr [eax] vt slot0 间接分发形机读；ed0 and eax,[ebx+0x24] mask 索引形机读
+  e950 cmp edi,[esi] 值守卫形机读（je 快退臂）
+  typed free 尾调四参形 {push 0; push -2; push tag; push obj; call 0x6f1205ce} tag 机读 {b8d0→0x6fb80c48·d090/d0f0→0x6f950b70}（R278 #403 4 参 {0,tag,-2,old} 同谱 join）
+
+SELF-CHECK: 188 checks, 0 failed
