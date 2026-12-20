@@ -1,0 +1,23 @@
+== BATTLE-VTDOM2-EV 摘要（R641＝R640 节沿留移交①兑现＝R637③ 域词面三项定谳＝域词窗世系接替窗续做）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝R637 DOMTAIL3-EV PIN（0x6f6d0830 extent 机读提取零手抄）＋R636 TAIL740-EV PIN（0x6f6d0740 body 四字段）＋承档族（E-0300「0x400 槽步长（shl 0xa）」/「'.?AUWEUStringListEntry@@'@0x6fbb2c40 释放站」·E-0249「FUN_6f6d02f0 串值→Ordinal_501 拷 buf」·E-0281 OECALE「FUN_6f6d0830 带查」·E-0213 增补三 R403「0x6f120634＝Ordinal_501」·render-sdbhost4「0x6fbb2c40 Storm!403 释放标签」/「0x6fa5316c='[%s]%s'」·R636 面一六参形）＝骨架引用即闭零重证·域词不猜
+
+== 面① shl 0xa 步长定谳＝0x400 字节槽步长址算术 ==
+站 0x6f6d093e 'shl esi, 0xa'（live==PIN）＝esi×0x400＝**0x400 字节槽步长址算术**＝E-0300「0x400 栈缓冲→逐字节环 cl==','（0x2c）分段→0x400 槽步长（shl 0xa）Storm!501 拷贝」0x6f7057e0 逗号分词 0x400 槽串列表构造器既档形同款算术承＝本臂序 live 对拍全符＝call 0x6f7057e0（站 0x6f6d0936·E-0300 既档 own-body join）→push [ebp+0x14]→shl esi,0xa→add esi,[ebp-0x42c]→push esi/push ebx→call 0x6f120634（站 0x6f6d0949·Storm!501 串拷贝）＝R637「×1024 步长址算术」读法精化＝**0x400 槽步长址算术（域词承档·非泛指倍乘）**
+
+== 面② 0x6fbb2c40 断言基定谳＝WEUStringListEntry RTTI/TD 名串＝Storm!#403 释放标签 ==
+live 字节读 0x6fbb2c40＝'.?AUWEUStringListEntry@@'（live==PIN·render-sdbhost4 D5c「0x6fbb2c40=b'.?AUWEUStringListEntry@@'（WEUStringListEntry RTTI 名＝Storm!403 释放标签·miss 臂 push -2）」机读既档承＋E-0300「'.?AUWEUStringListEntry@@'@0x6fbb2c40 释放站 0x6f6c67d2」承）＝体③ 断形 live==PIN＝站 0x6f6d0962（va0 0x6f6d0958）13B 形 6a006afe68402cbb6f50＝push 0/push -2/push 0x6fbb2c40/push eax→call 0x6f1205ce＝**Storm!#403 debug-free 四参形 (ptr, tag 串 '.?AUWEUStringListEntry@@', −2, 0)**（E-0300 R218「Storm!#403 debug-free 四参形 (ptr, szFileName, line…)」同谱承）＝R637「断言域」读法精化＝**Storm!#403 释放类型标签（WEUStringListEntry 条目释放）·非断言码**
+
+== 面③ 0x6fa53174 串域定谳＝Storm!578 fmt 串 '%s_%s_%02d'（档上 UNPROVEN 前态承→live 机读定谳） ==
+live 字节读 0x6fa53174＝'%s_%s_%02d'（live==PIN·档上前态＝e0335-tail740-ev「0x6fa53174·0x6f9518fc 串指针内容 UNPROVEN 不猜」承·0x6f9518fc 半边已由 R640 VTDOM-EV 闭合）→本刀 live 机读定谳＝**R636 六参 Storm 串调用（0x6f6d0740 面一）的 Storm!578（0x6f1205d4·E-0053⑧/E-0300 既档）有界格式化 fmt＝'%s_%s_%02d'（两 %s＋两位零填充十进制序号·fmt 形机读）**＝fmt push 站 0x6f6d0768 live join（R636 六参形承）＝邻串 join＝0x6fa5316c＝'[%s]%s'（live==PIN＝render-sdbhost4 D5c 机读既档承·Storm!578 fmt 串带邻域恒等·E-0300 cfc90 拼名同带）
+
+== 面④ 互引面＝0x6f6d0830 extent/callee 谱 live join（R637 PIN 零漂移）＋thunk 0x6f120634 ==
+0x6f6d0830 extent live==R637 PIN 零漂移（359B/94 ret+cc(9) pre_cc 6 head8 558bec6aff68fb0f sha 5160c760…）＝直/间接 call 9 站谱 live==PIN＝{0x6f6cc5e0@0x6f6d08ad（R637 新登记面承）/vt slot2 间接 call dword ptr [eax + 8]@0x6f6d08c5/0x6f6de410@0x6f6d08ca（E-0340 字段槽号承）/0x6f6d02f0 双站@0x6f6d08ed·0x6f6d0974（E-0249「串值→Ordinal_501 拷 buf」承）/0x6f7057e0@0x6f6d0936（E-0300 逗号分词构造器承）/0x6f120634@0x6f6d0949（Storm!501）/0x6f1205ce@0x6f6d0962（#403）/0x6f771125@0x6f6d098c（GS check·crates FN_GS_CHECK 单源 join）}＝thunk 0x6f120634＝FF25 jmp [0x6f94e680]＝**Storm.dll!Ordinal_501**（live==PIN＝E-0213 增补三 R403 thunk① 承）＝0x6f6d0740 extent live==R636 PIN（234B ret+cc(6) sha 879d2fd0…）＋fmt push 站 0x6f6d0768＝**R637 体③「SEH 大栈帧双路径 Storm 缓冲读出器」callee 全既档零新钉维持＝E-0281 OECALE「FUN_6f6d0830 带查」既档业务名承（OE/WE 查询原语族）**
+
+== 承档引用 containment（运行期逐条机读） ==
+
+== 沿留移交（R642 起·按需域窗） ==
+①两体运行期入口通道他机承原样②R636②「0x6f120688/0x6f120694 extent 钉」承原样③0x6fa53174 '%s_%s_%02d' 的 caller 侧实参谱与拼名业务面＝域词窗沿留（fmt 三槽位业务名不猜·另刀）＝**R640 节沿留移交①「R637③ shl 0xa 步长/0x6fbb2c40 断言基/0x6fa53174 串域」就此闭合（三项承档/live 定谳·落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_vtdom2_ev.py（builder .local/vtdom-ev-r640/ recon2→facts2→gen_probe2 自 Game.dll 机械读数＋R637/R636 PIN ast 提取零手抄·不入仓）＝23/23 SELF-CHECK
