@@ -1,0 +1,12 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 102 census PIN import（1074 池柄全局/RTTI 名锚）复用零手抄
+[S1] 链普查＝B9 imm32+E8 站 11404·统一池 ctor 0x6f04d0a0 链站 1440·池映射 imm=<H+4> 恰 1074（零 exact-H 零 H−4 站）·per-pool {1: 1074}·**零池缺静态写方（1074/1074 全覆盖）**
+[S2] 注册岛（动态初始化器）36B/9 条 均匀形 **1074/1074**＝`push {arg1,arg2}; mov ecx,<H+4>; call 0x6f04d0a0; push <dtor thunk>; mov dword ptr [H],<vt>; call 0x6f77121f atexit; pop ecx; ret`＝编译器交错序（vt-store 站−mov 站恒 −15 ×1074）＝实参对 decode 1074/1074·top 直方图 {(1,292): 92}
+[S3] 池柄全局身份＝**InstanceGenerator<T>::gen 静态对象**＝[H] vt→COL→TD 名 `.?AV?$InstanceGenerator@V<T>@@@@` **1074/1074** 对拍池 RTTI tag T（样本 CBooleanAnd→InstanceGenerator@VCBooleanAnd@@@@）＝getter 返回 H＝对象基−4（首域 [H]=vt·池体 H+4）＝轮 102『lea ecx,[eax+4]』读法机读承载·vt 带 .rdata {6fa4: 158, 6f97: 102, 6fa0: 83}
+[S4] dtor thunk 全族＝`mov ecx,<H+4>; jmp 0x6f04d0e0` **1074/1074**＝空 dtor（轮 99 勘正④ farm-wide join·atexit teardown 全族 no-op）＝atexit 0x6f77121f 1074/1074（注记八 join）
+[S6] 注册岛带谱＝mov/ store 同带 {0x6f00: 576/0x6f01: 498}＝注记八 init 注册带 [0x6f0013xx,0x6f019xxx] join
+[S7] 写方完备性＝H 全文件 dw 引用恰三形各 **1074** {B8 getter（轮 102 面）/C7 05 vt-store（**唯一静态写站**）/push-H 短标签岛}＝其他引用 0·disp32-reg 写 0·数据节引用 0＝写方全链闭合
+[S8] 第三形＝短标签注册岛 22B/6（push 站 1074·全形 1065＋变体 9＝`push <H>; mov edx,<imm32>` 0xBA 后继形）＝全形 `push <H>; call <短码 getter（6B `mov eax,<4ch packed>; ret` 族·239 distinct·max 共享 123@0x6f3f8300）>; mov edx,eax; mov ecx,<packed>; call 0x6f0308c0（482B/180 ret_cc14 短标签表原语·[0x6fbb82bc] 表基）; ret`＝packed 4 字符短码全异（样本 CBooleanAnd→'bAnd'/CBooleanNot→'bNot'）＝H 只读引用（非写方）
+[S9] 链全谱纹理＝0x6f04d0a0 站 1440/体 1143（1074 InstanceGenerator 族＋69 前代 raw 池体 0x6fbb8xxx 带）＋raw 族复钉 {NODENAMECOUNT 0x6fbe3a10 ×1（轮 101 岛 0x6f005104 join）/978 ×2/98c ×2（注记十八② 锚 0x6f004a40/60 join＝『东段第二副本』既档对合）}＋38 多站体（init 表副本纹理）＋**19 伴生 H−4 对象**（CAbility/CBuff 域 19 类·ctor 0x6f052af0 58B/27 ret_cc6·内嵌注册非岛形）＋1 no-e8 变体岛 0x6f0188d0（imm 0x6fbef988·双 C7 05 零值形非 vt）＝前代对照＝978/98c/NODENAMECOUNT 注册无 C7 vt 站（0 站机读）
+[S9b] 样本岛全 SEQ 9 条（CBooleanAnd 0x6fbe4438）＝push 1 | push 0x2c | mov ecx, 0x6fbe443c | call 0x6f04d0a0 | push 0x6f9460c0 | mov dword ptr [0x6fbe4438], 0x6f966e34 | call 0x6f77121f | pop ecx | ret 
+[沿留] ①短标签表原语 0x6f0308c0 体级逐句（482B/180·[0x6fbb82bc] 表基·域窗按需）②伴生 H−4 对象 0x6f052af0 体级语义（19 类 CAbility/CBuff 域·域窗按需）③变体岛 0x6f0188d0 所在族（0x6fbef988 体·双零 C7 形·域窗按需）④69 前代 raw 池体逐池归判（0x6fbb8xxx 带·池域窗按需）⑤轮 102 沿留①③④＋轮 101 沿留①②③④＋轮 99 沿留②④承原样＋运行期件他机承原样
+TOTAL 47  PASS 47  FAIL 0
