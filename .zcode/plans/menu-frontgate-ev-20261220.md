@@ -49,3 +49,11 @@ R530 节沿留移交②兑现：R529 节沿留②③④静态可取件（优先�
 ## 盘面与并行窗
 
 盘面他窗在途件零触碰零卷入：sdbhost20 两 M＋render-sdbhost20 M＋audio-hitcc M＋q2sub 残留（开工已在途）；班中新增 AUDIO-SILENCECAS-W（audio.rs M/music_cascade.rs/test/任务记录）与 RENDER-CX6B0-EV（cx6b0 探针/摘要）在途件同样零触碰。sentinel clean。
+
+## 续跑令核转笔（2026-12-20 第二轮）
+
+- 调度续跑令「本窗已停轮，任务面未见落库提交」受理对账＝**调度快照陈旧**（同 AUDIO-REGCHAIN2 d7958d1d7／S55RETRIG 4c27bf96d／FLAPMODEL 88d42a67e／PANELDEEP 51af2b34c 先例形）＝fetch 后 origin/main=6fffac293 包含本刀提交 6c43c630d（`git merge-base --is-ancestor` 实证 ANCESTOR_YES）＝本窗任务面（R530 节沿留移交②兑现＝R529 沿留②③④＋R527 沿留②）**已完整落库推远**。
+- 核验读数七面＝①menu 台账末节现读 R531（本刀节顶）＋「## R531」节头在档＋检索句「R529 沿留②③④就此闭合」在档＝②台账 R531 节 origin/main blob 在档＝③probe/summary origin/main 哈希 SAME {probe d5fea37f4ad67084…／summary a64ef923ee51d50d…＝双跑同哈希记录值前缀}＝④e0271.md「增补·FRONTGATE-EV」节头在档＝⑤EVIDENCE.md E-0271 行「；FRONTGATE（R531）」token 恰 1＝⑥tr-glue 前沿「menu R531」行恰 1＝⑦本刀之后新落库两笔 {b995594f4 RENDER-CX6B0-EV render R258／6fffac293 AUDIO-SILENCECAS-W audio 轮 100}＝姊妹窗各自沿留消费面·虽均触 docs/EVIDENCE.md（各自 E-ID 行）但 E-0271 行 token 复验恰 1 未被回滚＝与本面零行为交集。
+- 盘面残留＝他窗在途/余件（sdbhost20 两 M/audio-hitcc M/render-sdbhost20 M/q2sub 残留）零触碰零卷入＝本窗零残留＝crates/ 零触碰＝**任务面完整闭合·零可做零行为收班**。
+- 沿留移交（R532 起）七件承台账 R531 节移交行原样（①0x6f591310/0x6f771125 新 callee 体级②0x6f5ea240 余四宿主身份域谱③2848d0 新见非尾站体级④⑤⑥运行期/网络域他机承原样⑦R527 沿留③④⑤承原样）。
+- 全量未跑〔多窗口令〕＝本笔纯记录笔零行为零探针零 crates 零共享档＝账目＝本任务记录续笔（工作树形·唯一落库件·本窗独占）＝检索锚：本笔按提交哈希（本提交）或任务记录「续跑令核转笔」节核落库＝提交后收班
