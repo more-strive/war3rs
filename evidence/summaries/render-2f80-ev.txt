@@ -1,0 +1,11 @@
+RENDER-2F80-EV R271 probe: 0x6f162f80 own-body 40-insn SEQ + census + R267/R269 joins
+
+**主面＝0x6f162f80 own-body 全 SEQ（[0x6f162f80,0x6f162ff5) 117B/40 条 ret4_cc sha 50ec8fb4…＝
+R267 注记五十五 PIN_ALLOC 十一重 live join＝pre4 8be55dc3 无缝零垫 pre_cc0／post cc11→候选 0x6f163000 head8 558bec8b4508ff70·head16 558bec8b4508563db405000077178b71＝55/8bec＋mov eax,[ebp+8]＋cmp eax,0x5b4 量纲门识别级）＝thiscall 单栈参（ecx=this·[ebp+8]=arg·ret 4·帧
+push ebp/mov ebp,esp/push esi·无 cookie）＝**CDataStoreCache<1460> 池取/分配双臂体逐句**＝门1 cmp eax,0x5b4/ja 0x6f162fa5（>1460→分配臂）＋门2 esi=[ecx+0x48]/test/jle（≤0→分配臂）＝
+快速臂 {add ecx,0x40/push esi→**call 0x6f167c60（站 0x6f162f99·本窗新登记 extent [0x6f167c60,0x6f167ca8) 72B/30 ret4_cc sha 41c39add…＝登记不展开）**＝池取 (this+0x40,esi)→eax=esi 返回 ret 4}／分配臂 {esi=0x5b4/cmp eax,esi/cmova esi,eax＝esi=max(1460,arg)
+→push 0/**push 0xf6f**（行号标签 3951）/push 0x6f9636dc("W32\OsTcp.cpp")/lea eax,[esi+0x1c]（0x1c+容量＝块大小）/push eax→**call 0x6f120628（站 0x6f162fbf）＝Storm!#401 分配垫（R269 既档 join）**→块非空 {[eax]=[eax+4]=[eax+8]=[eax+0xc]=0 四域清零/[eax+0x18]=esi 容量写→eax=块指针 ret 4}／**块空崩溃臂 {xor eax,eax/mov dword ptr [eax+0x18],esi＝eax=0 写 [0x18]＝null 解引用崩溃形·noreturn·尾 ret 4 静态不可达}**
+＝机械解·块域 {+0x00..+0x0c 四域/+0x18 容量}·Storm 失败语义＝返回 0→体选 null deref fail-fast（机械形·语义不猜）＝体内跳转全在体（ja/jle/je 靶逐点核）＝caller 恰 1 站 0x6f160597∈0x6f160540（R267 主面·站内偏 0x57·**PIN_MAIN live sha/size join＋host body-walk end==R267 main end**）＋E9 0＋dw 0＝单静态直调零间接＝姊妹窗缓冲附加面（call 0x6f162f80 ecx=[esi+0x60]
+·栈参 ebx＝注记五十五既钉）的池取/块装配件＝CDataStoreCache<1460> 管线三级闭合（O540 附加面→2F80 池取/分配→167C60 池取原语/Storm!#401 分配垫）。
+**join＝R267 PIN_ALLOC 十一重 live（start/end/size/insns/form/sha/pre4 无缝零垫 pre_cc0/head16/post cc11/next cand＋head8）＋两 e8 站逐位 join（0x6f162f99→0x6f167c60·0x6f162fbf→0x6f120628）＋R267 PIN_MAIN live（sha/size＋caller host==0x6f160540）＋R269 垫带两件 live（0x6f771a66 18B sha 502ffeb9…·0x6f120628 318B/55 sha 9a5157c1…）**。
+**沿留移交（R272 起·按需域窗）＝①0x6f167c60 own-body 逐句（72B/30 ret4_cc extent 本窗已钉·登记不展开）＝②次体候选 0x6f163000（head8 558bec8b4508ff70 本窗复钉·登记不展开）＝③[ecx+0x48]/[this+0x40] 池域写方＝CDataStoreCache 域窗＝④崩溃臂 Storm!#401 失败语义他机承原样＝⑤R267 清单①③④⑤⑥＋R269 清单①③④⑤承原样＝**R267 沿留移交②就此闭合（40 条逐句＋census＋新登记 callee extent＋caller 谱落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕。
