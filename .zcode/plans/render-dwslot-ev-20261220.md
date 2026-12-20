@@ -57,5 +57,10 @@ R272 清单①读数并入本节。台账号 R279（姊妹续棒窗避让）。
   （摘要 8153B 纯 LF；探针 sha256 485a1e555c218d2003a09fb58bc25236f4baa37f6c1c49f0c6e0ce89a588364f）。
 - 四 blob 构建断言全过（build_blobs.py：e0291 纯 LF 尾追加/台账 R278/R277 零触碰/tr-render 前插
   未触区恒等/EVIDENCE CR=397 守恒·恰一行差·格 133→146·段全≤50）。
-- evidence_index_format：见下节回填。
+- evidence_index_format：**隔离树实测 6 passed 0 failed**（git archive HEAD 0c7a2b843 隔离树＋本窗
+  blob overlay·独立 target）。builder 期两笔行尾缺陷（core [:-2] 连剥行尾终管→行截 6 列假行；eol 误拼
+  \r\n 于 join 分隔符外→双换行空行）由隔离树抓真并修复——期间 worktree 端单次 6 passed 系姊妹窗
+  覆盖 worktree 的假阳读数，已按 R277/R278 隔离树先例改口；两笔全 builder 侧，机器读数零改动。
+- 提交 b2fbfef0fb80（parent 0c7a2b843）＝7 件；四锚复核全中（EVIDENCE DWSLOT token×1/台账
+  第279轮节×1/tr-render 前沿×1/e0291 注记六十七×1）；push 0c7a2b843..b2fbfef0f 到 origin/main ✓。
 - 全量未跑〔多窗口令〕。
