@@ -1,0 +1,74 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S0b] join 基 live（R282 PIN·bae0 extent＋三出站 call＋IAT 五槽）
+  bae0 [0x6f15bae0,0x6f15bb82) 162B/53 cc_wall live JOIN282
+  bae0 out call off=0xe -> 0x6f15ebc0 live SEQ 行恒等
+  bae0 out call off=0x16 -> 0x6f15ea90 live SEQ 行恒等
+  bae0 out call off=0x25 -> 0x6f167a20 live SEQ 行恒等
+  R282 IAT 五槽解名 PIN 承载（S6 复验）
+[S1] 三函数靶 extent 新钉（live==PIN 自洽·extent 全库零在档空洞成立）
+  0x6f15ebc0   91B  36 insns form=ret_cc  sha=f3e324ba… pre=10 post=5 PIN==LIVE
+  0x6f15ea90  135B  51 insns form=ret_cc  sha=d9a7e380… pre=2 post=9 PIN==LIVE
+  0x6f167a20   67B  29 insns form=ret_cc  sha=e298824f… pre=13 post=13 PIN==LIVE
+[S1b] 0x6f167a20 ↔ 0x6f1678c0 克隆体对机械定谳（R280 PIN join）
+  67a20 与 1678c0 既档 extent 逐字段恒等 {67B/29 ret_cc sha e298824f… pre13 post13}＝R280 PIN join
+  67B 逐字节 diff 恰 0＝**逐字节克隆体对**（同 sha 机读定谳·b6a0/c010 diff 2 字节同构族对之上的 diff 0 形·成因域词不猜）
+[S2] 全 SEQ 机械清单（逐件 live==PIN 全行恒等）
+  0x6f15ebc0  36 条全行恒等
+  0x6f15ea90  51 条全行恒等
+  0x6f167a20  29 条全行恒等
+  合计 116 条（36+51+29）
+[S3] census 三通道（E8 恰 3×3·E9/dw 全零）
+  0x6f15ebc0 e8=['0x6f15baee', '0x6f16036d', '0x6f160486'] | e9=0 | dw=0
+  0x6f15ea90 e8=['0x6f15baf6', '0x6f160375', '0x6f16048e'] | e9=0 | dw=0
+  0x6f167a20 e8=['0x6f15b723', '0x6f15bb05', '0x6f15c153'] | e9=0 | dw=0
+[S3b] caller 站窗（bae0 own call join 站＋新站邻域）
+  0x6f15ebc0 站 0x6f15baee ∈ bae0 own call join（prev=mov dword ptr [edi], 0x6f963714·off 0x6f15bae8）
+  0x6f15ebc0 站 0x6f16036d 新宿主域（before12=6a008bf1e8f61200008d4e38 after6=8d4e28e816e7·登记不展开）
+  0x6f15ebc0 站 0x6f160486 新宿主域（before12=946f8be55dc3568bf18d4e38 after6=8d4e28e8fde5·登记不展开）
+  0x6f15ea90 站 0x6f15baf6 ∈ bae0 own call join（prev=lea ecx, [edi + 0x28]·off 0x6f15baf3）
+  0x6f15ea90 站 0x6f160375 新宿主域（before12=008d4e38e84ee8ffff8d4e28 after6=c74634100000·登记不展开）
+  0x6f15ea90 站 0x6f16048e 新宿主域（before12=f18d4e38e835e7ffff8d4e28 after6=c74634100000·登记不展开）
+  0x6f167a20 站 0x6f15b723 新宿主域（before12=000000005ec3cccccc568bf1 after6=8b560485d274·登记不展开）
+  0x6f167a20 站 0x6f15bb05 ∈ bae0 own call join（prev=mov dword ptr [edi + 0x34], 0x10·off 0x6f15bafe）
+  0x6f167a20 站 0x6f15c153 新宿主域（before12=000000005ec3cccccc568bf1 after6=8b560485d274·登记不展开）
+  bae0 own call join 3/3 站（off 0xe/0x16/0x25 逐站对合 R281 记录）
+[S4] 出站 callee join 面
+  0x6f15ebc0 出站 call 靶 ['0x6f1205ce', '0x6f15b800']
+  0x6f15ea90 出站 call 靶 ['0x6f1205ce']
+  0x6f167a20 出站 call 靶 []
+  既档靶 join {0x6f1205ce Storm!#403 typed free·R277/R278/e0053} live
+  新登记靶 0x6f15b800（ebc0 内 call·extent 未钉登记不展开域窗沿留）
+[S4b] typed-free 四参形 tag 机读（三 tag 值）
+  ebc0 tag 0x6fb80b88／ea90 tag 0x6fb80ac0＝R278 band7b chunkB 既档 tag join 机读
+  四参形 {push 0; push -2; push tag; push obj; call 0x6f1205ce} 两件逐行 live（R278 #403 {0,tag,-2,old} 同谱）
+  67a20 零出站 call＝纯排空体（jle 退/je·jmp 循环头机读）
+[S5] 垫带靶桩甄别（ff25 6B 尾跳桩·非函数头·R277 band7b 勘正先例同谱）
+  0x6f120634 = jmp dword ptr [0x6f94e680]＝Storm.dll!#501 6B 尾跳桩（pre2=946f post2=ff25·非函数头甄别）
+    -6B 邻居 ff25＝桩带成员（R275 52 桩 6B 步距谱同域）；+6B 邻居 ff25＝ff25 桩（head8=ff2584e6946fff25）
+  0x6f12075a = jmp dword ptr [0x6f94e74c]＝Storm.dll!#569 6B 尾跳桩（pre2=946f post2=c601·非函数头甄别）
+    -6B 邻居 ff25＝桩带成员（R275 52 桩 6B 步距谱同域）；+6B 邻居 c601＝非桩＝桩带边界形（head8=c601008bc1c3cccc；+12B head8=cccccccccccccccc＝0x6f120766（R275 尾真身 0x6f120766 既档 join 点邻域机读））
+[S5b] 两桩 census 计数＋160bf0 通道机读
+  0x6f120634（Storm.dll!#501）E8 站数 872（逐站清单落 PIN·全域调用形 R275 桩带域同谱·逐站不展开承 R275 域窗）
+  0x6f12075a（Storm.dll!#569）E8 站数 14（逐站清单落 PIN·全域调用形 R275 桩带域同谱·逐站不展开承 R275 域窗）
+  160bf0 extent live join（sha 1ee6b0ef…）＝垫带两靶通道站 {0x6f160c66→#569·0x6f160c84→#501} ∈ extent 机读闭合＝R281 余力②垫带两靶通道面就此定谳
+  0x6f12075a＝e0172 既档 join（e0172-loadflag：jmp [0x6f94e74c]→Ordinal_569 逐位合）
+[S6] 余力⑥＝涉槽 IAT 域分区谱（七槽机读·PE 导入表链 live）
+  0x6f94e280 -> ['KERNEL32.dll', 'EnterCriticalSection'] storm_band=False prev_slot=['KERNEL32.dll', 'LocalFree']
+  0x6f94e284 -> ['KERNEL32.dll', 'LeaveCriticalSection'] storm_band=False prev_slot=['KERNEL32.dll', 'EnterCriticalSection']
+  0x6f94e680 -> ['Storm.dll', '#501'] storm_band=True prev_slot=['Storm.dll', '#405']
+  0x6f94e74c -> ['Storm.dll', '#569'] storm_band=True prev_slot=['Storm.dll', '#461']
+  0x6f94e90c -> ['WS2_32.dll', '#3'] storm_band=False prev_slot=None
+  0x6f94e950 -> ['WS2_32.dll', '#23'] storm_band=False prev_slot=['WS2_32.dll', '#21']
+  0x6f94e968 -> ['WS2_32.dll', '#111'] storm_band=False prev_slot=['WS2_32.dll', '#112']
+  Storm 域 [0x6f94e590,0x6f94e754)（R275 既档）两桩槽内 {#501/#569}＋prev 槽 {#461/#405} 机读
+  R282 五槽 {0x6f94e280/284 KERNEL32 命名导入·0x6f94e90c/950/968 WS2_32 序号域} 域外机读（0x6f94e90c prev 无解析＝导入段分段洞机读事实）
+  序号导入名只登记序号·域词不猜（系统 API 名对表＝域窗沿留）
+[S7] 机械解钉值抽验（机读形·live）
+  三件循环头 count 域 {+8} 机读（域驱动 while 形·R280 1678c0 同模板谱）
+  三件尾 jmp 回循环头＝count 逐圈重读形机读（0x6f15ebc5/0x6f15ea95/0x6f167a24）
+  ebc0 中段 call 0x6f15b800（新登记靶）off 0x41 机读；ea90/67a20 零中间 call 机读
+  67a20 块基 [edi]＋尾槽址 eax=[edi]+edx（1678c0 循环头同构机读·off 0xb/0xd）
+  ea90 双链组 {+0xc/+0x10}＋{+4/+8} 四步×2 机读（off 0xc/0x3f 两段）
+
+SELF-CHECK: 89 checks, 0 failed
