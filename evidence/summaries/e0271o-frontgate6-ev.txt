@@ -1,0 +1,22 @@
+MENU-FRONTGATE6-EV（menu 台账 R536＝R535 节沿留移交①兑现）宿主 own-body：
+0x6f8a4b00 363B/125 双尾出口门链体（E8 恰 2∈0x6f8a4580 既档/0x6f8aa520）·零桥只读。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] G1.b4b00.extent  [0x6f8a4b00,0x6f8a4c6b) 363B/125·尾 jmp 0x6f8a4c3d＝双尾出口合流第二块（extent 连续干净非越界）
+[PASS] G1.b4b00.seq  SEQ 125 条 vs PIN
+[PASS] G1.b4b00.channel  membership 0＝非虚·E8 恰 2 站 {0x6f8a4720∈0x6f8a4580（e0278:1611 既档 own-body join）/0x6f8aa6f5∈0x6f8aa520（515B/176 姊妹·域窗沿留）}＋E9 0＋dw 0＝唯一直调通道
+[PASS] G1.b4b00.jcc  jcc/jmp 恰 24 条全体内
+[PASS] G1.b4b00.calls  直调恰 8 {0x6f5eae80＝R535 面本体温门/0x6f044150 rec 解析×2/0x6f597800（e0278:1645 既档）/0x6f038ae0 现位读×2/0x6f6675d0（既档）/0x6f02fbf0 谓词（e0310:603 查库只引用）}
+[PASS] G1.b4b00.iats  虚调形恰 3 {[edx+0x1c] slot7/[eax] vt[0] 释放/[edx] vt[0] 释放（e0017 域）}
+[PASS] G1.b4b00.disps  成员位移面 {+0x1c,+0x24,+0x28,+0x5c,+0x68,+0x6c,+0xac,+0xbc,+0x200}＋全局 0x6fb6a774（/GS cookie）
+[PASS] G1.b4b00.pro  SEH 帧（push -1/handler 0x6f941ec8＝e0278:1616 沿留清单同件/fs:[0]）＋/GS cookie＝门① [+0xbc]==0→xor eax,eax 早退 bare ret 路（机读）
+[PASS] G1.b4b00.flagwrite  门② 0x6f5eae80(ecx=[esi+0x68]) 关联查询→test→[esi+0x6c] or 0x200／and 0xfffffdff 位9 置清对偶→写回 [esi+0x6c]（R535 面 callee join）
+[PASS] G1.b4b00.bit29  主环谓词＝bit29 test [+0x5c]＋cmp [+0x200] 计数门＝carry19 S-BIT29 GATE 体（0x6f5f3110）同位字段族 join（败路→第二尾块 esi=0）
+[PASS] G1.b4b00.swap  [+0x28]&[+0x24] 双掩码对→0x6f044150→0x6675d0→vt slot7→0x6f02fbf0 谓词（ead90 同构对）→引用计数换绑核 dec 旧/inc 新/vt[0] 释放（e0017 域）＝while 环回边 0x6f8a4c2f jne 0x6f8a4ba2
+[PASS] G2.ctx.pair  两 caller 站窗同构＝call 0x6f8a9960(ecx)→mov ecx,·→call 0x6f8a4b00→test eax→mov eax,[·+0x6c]→je/or 0x200（消费形机读）
+[PASS] G3.hosts  宿主快照 0x6f8a4580＝534B/176（e0278:1611 既档 extent join·own-body 全转录在档）／0x6f8aa520＝515B/176（域窗沿留）
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 14  pass: 14  fail: 0
+ALL PASS
