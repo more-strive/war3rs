@@ -1,0 +1,42 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 99..109 PIN 链 import（1074 池柄/短码/通知链/孪生/转发垫/第五宿主锚）复用零手抄
+[S1] 0x6f0f23b0 own-body extent PIN＝[0x6f0f23b0,0x6f0f2413) 99B/30 ret_cc13 pre_cc11 sha 7fa9a39fcb8101cacd1e20f0d958122fd405b0d1d1766acc30d9c7e3fb5d8367＝轮 109 CALLERHOSTS（size 99/count 30/ret_cc13/站 0x6f0f23bf）四重 live join＝预壁 cc11（前体尾见 S5）／后壁 cc13（次体见 S5）
+[S2] 0x6f0f23b0 全 30 条逐句：
+  0 6f0f23b0 55               push ebp
+  1 6f0f23b1 8bec             mov ebp, esp
+  2 6f0f23b3 56               push esi
+  3 6f0f23b4 8bf1             mov esi, ecx
+  4 6f0f23b6 6a00             push 0
+  5 6f0f23b8 814e4c00000001   or dword ptr [esi + 0x4c], 0x1000000
+  6 6f0f23bf e89c110000       call 0x6f0f3560
+  7 6f0f23c4 6a00             push 0
+  8 6f0f23c6 8bce             mov ecx, esi
+  9 6f0f23c8 e863090000       call 0x6f0f2d30
+ 10 6f0f23cd 8bce             mov ecx, esi
+ 11 6f0f23cf e8fc090000       call 0x6f0f2dd0
+ 12 6f0f23d4 8b4e04           mov ecx, dword ptr [esi + 4]
+ 13 6f0f23d7 8b4608           mov eax, dword ptr [esi + 8]
+ 14 6f0f23da 85c9             test ecx, ecx
+ 15 6f0f23dc 7403             je 0x6f0f23e1
+ 16 6f0f23de 894108           mov dword ptr [ecx + 8], eax
+ 17 6f0f23e1 85c0             test eax, eax
+ 18 6f0f23e3 7403             je 0x6f0f23e8
+ 19 6f0f23e5 894804           mov dword ptr [eax + 4], ecx
+ 20 6f0f23e8 ff7508           push dword ptr [ebp + 8]
+ 21 6f0f23eb c7460400000000   mov dword ptr [esi + 4], 0
+ 22 6f0f23f2 8bce             mov ecx, esi
+ 23 6f0f23f4 c7460800000000   mov dword ptr [esi + 8], 0
+ 24 6f0f23fb c7465000000000   mov dword ptr [esi + 0x50], 0
+ 25 6f0f2402 c7465400000000   mov dword ptr [esi + 0x54], 0
+ 26 6f0f2409 e8827b0100       call 0x6f109f90
+ 27 6f0f240e 5e               pop esi
+ 28 6f0f240f 5d               pop ebp
+ 29 6f0f2410 c20400           ret 4
+[S2b] 机械解＝签名 thiscall 单栈参 (ecx=this→esi,[ebp+8]=栈参)·ret 4＝push ebp/mov ebp,esp/push esi/mov esi,ecx 经典帧＝i4 push 0＝i6 call 0x6f0f3560 栈参位（thiscall (esi,0)＝**轮 109 五族体第四件 const=1 唯一 e8 站**＝族上游宿主闭合）＝i5 or dword [esi+0x4c], 0x1000000＝**旗 bit24 写站**（+0x4c 域写方语义 UNPROVEN·注册域窗沿留）＝i7/i8 push 0·mov ecx,esi→i9 call 0x6f0f2d30＝thiscall (esi,0)（callee ret 4 机锚）＝i10 mov ecx,esi→i11 call 0x6f0f2dd0＝thiscall (esi)（callee 裸 ret 机锚）＝i12–i19 双指针对 {[esi+4],[esi+8]} 互指重挂＋非零门各一＝**双链结点摘除形**（机械形·链域语义不猜）＝i20 push [ebp+8]＝i26 call 0x6f109f90 栈参（callee ret 4 机锚）＝i21/i23/i24/i25 四域清零 {+4,+8,+0x50,+0x54}＝i27–i29 pop esi/pop ebp/ret 4＝体内零 jmp 出体（4 call 全直呼）
+[S2m] masked sha 98fffeba24a52fcd9b4fe4f0b3b67a847bf272867e9f5f3a8175c2630c3e79c8＝push 序 [['6f0f23b0', 'ebp'], ['6f0f23b3', 'esi'], ['6f0f23b6', '0'], ['6f0f23c4', '0'], ['6f0f23e8', 'dword ptr [ebp + 8]']]
+[S3] 四出站站窗＝6f0f23bf call->0x6f0f3560 before{00814e4c00000001} after{6a008bcee8630900}／6f0f23c8 call->0x6f0f2d30 before{9c1100006a008bce} after{8bcee8fc0900008b}／6f0f23cf call->0x6f0f2dd0 before{cee8630900008bce} after{8b4e048b460885c9}／6f0f2409 call->0x6f109f90 before{00c7465400000000} after{5e5dc20400cccccc}
+[S4] census 三通道＝**E8=0／E9=0／dw=3**＝静态引用仅三 .rdata 虚表槽 slot4(+0x10)＝**虚方法·静态代码零调用**＝{0x6f952844∈0x6f952834 表 .?AVCRlAgent@NIpse@@（COL 0x6fa6c2d0）／0x6f95289c∈0x6f95288c 表 .?AVCAgentBaseAbs@@（COL 0x6fa6c50c）／0x6f960de4∈0x6f960dd4 表 .?AV?$CLinkedList@VCRlAgent@NIpse@@@NTempest@@（COL 0x6fa71a40）}＝COL/TD 机解码名与 e0250e 既档逐点全＝运行期虚调分发通道未证（他机沿留）
+[S4b] 同表既档互证＝CAgentBaseAbs vt 0x6f95288c slot3(+0xc)=0x6f0f2350（e0211:232/e0278:929/1032 既档 join＝**blight-ev4:1079 own-body 既档 [0x6f0f2350,0x6f0f237b) 17 条四重恒等 join·S5 复钉**）＋slot17(+0x44)=0x6f0f3350（e0278 slot17 包装体＝轮 109 caller 谱 join）＋CRlAgent vt 0x6f952834 slot17=0x6f0f3350（e0250e 行 join）＝slot4（本面）与 slot3/slot17 同表谱机读互证；CDynTable<CSiRequest<CPrBehavior@NIpse>> vt 0x6f960f54 s17/s18=0x6f0f2380/0x6f0f2420（e0231:397『位置行为带0x6f0f-111』既档 join＝邻体归属此表·本面体不在其表＝dw 三通道反证）
+[S5] 邻域带＝前壁 cc11→前体 0x6f0f2380（37B/13 ret_cc11 pre_cc5·iend 0x6f0f23a5·尾 6B 005e5dc20400＝…pop esi/pop ebp/ret 4）＝e0231:397 s17 既档＝后壁 cc13→次体 0x6f0f2420（96B/31 ret_seamless_prologue·序言 558bec568bf1814e 同 prologue 族）＝e0231:397 s18 既档＝0x6f0f2350 43B/17 ret_cc5 iend 0x6f0f237b＝**blight-ev4:1079 own-body 既档四重恒等 join（零重证）**＝0x6f0f23 段邻域带机读全钉
+[S6] 链 join＝0x6f0f3560 唯一 e8 恰 0x6f0f23bf（轮 109 PIN live join）＝**通知链上游虚表入口钉：0x6f0f23b0（CRlAgent/CAgentBaseAbs/CLinkedList 三表 slot4 虚方法）→0x6f0f3560（五族体第四件 const=1）→0x6f107f80 转发垫（轮 109 PADPIN live join）→[[0x6fbc5fb0]+0x254]（e0250/e0211 既档）**＝四 callee ret 形机锚 {0x6f0f2d30 46B/21 ret 4／0x6f0f2dd0 69B/34 裸 ret／0x6f109f90 82B/24 ret 4／0x6f0f3560 71B/22 ret 4}＝出站栈参读法自证
+[沿留] ①0x6f0f2d30/0x6f0f2dd0 own-body（全库零在档·通知链上游域窗按需）②0x6f109f90 own-body（e0250e vt 槽引用级在档·零 own-body）③[esi+0x4c] bit24 旗域写方语义＝注册域窗沿留 ④次体 0x6f0f2420 own-body（96B/31·e0231 s18 引用级在档）⑤前体 0x6f0f2380 own-body（37B/13·e0231 s17 引用级在档）⑥运行期虚调分发通道＝他机承原样 ⑦轮 109 清单②③④承原样（族四体常量差异逐句＝族域窗另刀/0x6f0307e0＝Ipse 归属窗/实例 {+0x14,+0x18} 域写方＝注册域窗/0x6f10ab20＋0x6f0f34c0 静态零引用通道＝注册域窗）＝**轮 109 沿留移交①「0x6f0f23b0 宿主域窗逐句」就此闭合（30 条 SEQ＋census 三通道＋三虚表槽 COL/TD 机读归容＋邻域带钉＋四站窗落档不落码）**
+TOTAL 64  PASS 64  FAIL 0
