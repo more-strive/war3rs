@@ -1,0 +1,206 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] R299 NEWT19 join＋双向 census 交叉核（misses=0）
+  R299 NEWT19 29 枚键集==本刀 ORDER 29＝恒等；双向交叉核＝R299 登记站 38 站全落 census E8＝misses 0
+[S2] 29 靶 extent live==PIN（28 首钉＋0x1502ae30 e0310 §4f 既档 join·内点入身体形 pre_cc=0·CONTAIN 双层机读）
+  0x15009d80  27B  12 insns  form=ret_cc  pre=13
+  0x1501d640  254B  76 insns  form=ret8_cc  pre=0  Storm!#466
+  0x15027de0  11B  4 insns  form=ret_cc  pre=14  Storm!#183
+  0x15027e20  11B  4 insns  form=ret_cc  pre=9  Storm!#186
+  0x1502a920  332B  107 insns  form=ret_cc  pre=2
+  0x1502abf0  283B  83 insns  form=ret_cc  pre=7
+  0x1502ade0  75B  34 insns  form=ret_cc  pre=2
+  0x1502ae30  421B  151 insns  form=ret8_cc  pre=5
+  0x1502b680  263B  95 insns  form=ret8_cc  pre=1
+  0x1502b790  107B  47 insns  form=ret8_cc  pre=9
+  0x15035850  7B  2 insns  form=ret_cc  pre=9
+  0x15035e20  419B  121 insns  form=ret0x14_cc  pre=12
+  0x1503a4f0  227B  96 insns  form=ret8_cc  pre=5
+  0x1503a9e0  366B  138 insns  form=ret4_cc  pre=14  Storm!#502
+  0x1503ec16  737B  194 insns  form=cc_wall  pre=0  ⊂0x1503ebd4
+  0x1503ecb6  577B  146 insns  form=cc_wall  pre=0  ⊂0x1503ebd4  ⊂29:1503ec16
+  0x1503ecd4  547B  131 insns  form=cc_wall  pre=0  ⊂0x1503ebd4  ⊂29:1503ec16
+  0x1503ee18  223B  49 insns  form=cc_wall  pre=0  ⊂0x1503ebd4  ⊂29:1503ec16
+  0x1503ef8d  111B  39 insns  form=ret_cc  pre=0
+  0x1503face  107B  35 insns  form=ret_cc  pre=1
+  0x1503fad4  101B  34 insns  form=ret_cc  pre=0  ⊂29:1503face
+  0x1503fada  95B  33 insns  form=ret_cc  pre=0  ⊂29:1503face
+  0x1503fae0  89B  32 insns  form=ret_cc  pre=0  ⊂29:1503face
+  0x1503fb25  20B  11 insns  form=ret_cc  pre=0  ⊂29:1503face
+  0x1503fb3a  48B  8 insns  form=cc_wall  pre=1
+  0x1503fb40  42B  7 insns  form=cc_wall  pre=0  ⊂29:1503fb3a
+  0x1503fb46  36B  6 insns  form=cc_wall  pre=0  ⊂29:1503fb3a
+  0x1503fb52  24B  4 insns  form=cc_wall  pre=0  ⊂29:1503fb3a
+  0x1503fdc4  6B  1 insns  form=cc_wall  pre=0
+  0x1502ae30 extent+sha256＝e0310 §4f/closure 既档 join（[0x1502ae30,0x1502afd5) 421B sha 7bdde4cf2f535b43…＝零漂移·其余 28 靶 extent 首钉）
+[S3] 29 靶全 SEQ 逐句清单（逐件 live==PIN 四字段全行恒等）
+  0x15009d80  12 条全行恒等
+  0x1501d640  76 条全行恒等
+  0x15027de0  4 条全行恒等
+  0x15027e20  4 条全行恒等
+  0x1502a920  107 条全行恒等
+  0x1502abf0  83 条全行恒等
+  0x1502ade0  34 条全行恒等
+  0x1502ae30  151 条全行恒等
+  0x1502b680  95 条全行恒等
+  0x1502b790  47 条全行恒等
+  0x15035850  2 条全行恒等
+  0x15035e20  121 条全行恒等
+  0x1503a4f0  96 条全行恒等
+  0x1503a9e0  138 条全行恒等
+  0x1503ec16  194 条全行恒等
+  0x1503ecb6  146 条全行恒等
+  0x1503ecd4  131 条全行恒等
+  0x1503ee18  49 条全行恒等
+  0x1503ef8d  39 条全行恒等
+  0x1503face  35 条全行恒等
+  0x1503fad4  34 条全行恒等
+  0x1503fada  33 条全行恒等
+  0x1503fae0  32 条全行恒等
+  0x1503fb25  11 条全行恒等
+  0x1503fb3a  8 条全行恒等
+  0x1503fb40  7 条全行恒等
+  0x1503fb46  6 条全行恒等
+  0x1503fb52  4 条全行恒等
+  0x1503fdc4  1 条全行恒等
+  合计 1700 条＝29 靶 insns_n 和恒等
+[S4] census 三通道（逐件 live==PIN）
+  0x15009d80  E8=2  E9=0  dw=0
+  0x1501d640  E8=3  E9=0  dw=1  Storm!#466
+  0x15027de0  E8=6  E9=1  dw=1  Storm!#183
+  0x15027e20  E8=9  E9=0  dw=1  Storm!#186
+  0x1502a920  E8=2  E9=0  dw=0
+  0x1502abf0  E8=3  E9=0  dw=0
+  0x1502ade0  E8=2  E9=0  dw=1
+  0x1502ae30  E8=1  E9=0  dw=0
+  0x1502b680  E8=1  E9=0  dw=0
+  0x1502b790  E8=2  E9=0  dw=0
+  0x15035850  E8=1  E9=0  dw=0
+  0x15035e20  E8=3  E9=0  dw=0
+  0x1503a4f0  E8=1  E9=0  dw=0
+  0x1503a9e0  E8=1  E9=0  dw=1  Storm!#502
+  0x1503ec16  E8=1  E9=0  dw=0
+  0x1503ecb6  E8=1  E9=0  dw=0
+  0x1503ecd4  E8=2  E9=0  dw=0
+  0x1503ee18  E8=1  E9=0  dw=0
+  0x1503ef8d  E8=10  E9=0  dw=0
+  0x1503face  E8=1  E9=0  dw=0
+  0x1503fad4  E8=1  E9=0  dw=0
+  0x1503fada  E8=1  E9=0  dw=0
+  0x1503fae0  E8=5  E9=0  dw=0
+  0x1503fb25  E8=5  E9=0  dw=0
+  0x1503fb3a  E8=2  E9=0  dw=0
+  0x1503fb40  E8=1  E9=0  dw=0
+  0x1503fb46  E8=1  E9=0  dw=0
+  0x1503fb52  E8=1  E9=0  dw=0
+  0x1503fdc4  E8=2  E9=0  dw=0
+[S5] Storm 导出表 ord 身份（live 重解析==PIN＋e0033/e0006 既档 join）
+  导出表 Base=101  NumFuncs=814  Named=54（live==PIN 机械重解析）
+  e0033 既档序号表 406 条 vs live 导出表＝错配 0·缺映射 0＝零漂移身份 join
+  本刀 4 靶 ord＝{#466 0x1501d640/#183 0x15027de0/#186 0x15027e20/#502 0x1503a9e0}＝#466/#502 e0033 既档对合·#183/#186 e0006 既档 join（SInterlockedDecrement/Increment 名表既档·live 对合零漂移＝收编订正「新钉序号身份」读法）
+[S6] 出站 call 表 85 站（逐件 live==PIN·targ29/targ19/host/six/newt 归属）
+  0x15009d80 +20 -> 0x1502be40(#403)
+  0x1501d640 +63 -> 0x15036570(targ19:0x15036570)
+  0x1501d640 +109 -> 0x1503ae30
+  0x1501d640 +137 -> 0x1503ae30
+  0x1501d640 +174 -> 0x1501c790(#461)
+  0x1501d640 +186 -> 0x1503eee8(targ19:0x1503eee8)
+  0x1501d640 +215 -> 0x1503ae30
+  0x1501d640 +230 -> ind:dword ptr [0x150411bc]
+  0x1501d640 +243 -> 0x1503eee8(targ19:0x1503eee8)
+  0x1502a920 +323 -> 0x1503eee8(targ19:0x1503eee8)
+  0x1502abf0 +48 -> ind:dword ptr [0x150410dc]
+  0x1502ade0 +51 -> ind:dword ptr [0x150410e0]
+  0x1502ae30 +256 -> 0x1502ade0(targ29:0x1502ade0)
+  0x1502ae30 +290 -> 0x1502b790(targ29:0x1502b790)
+  0x1502ae30 +333 -> 0x1502a920(targ29:0x1502a920)
+  0x15035e20 +122 -> 0x1503a6c0(#501)
+  0x15035e20 +145 -> 0x1503ac60
+  0x15035e20 +186 -> ind:eax
+  0x15035e20 +236 -> ind:dword ptr [0x15041004]
+  0x15035e20 +250 -> ind:dword ptr [0x15041024]
+  0x15035e20 +304 -> ind:eax
+  0x15035e20 +343 -> ind:dword ptr [0x15041004]
+  0x15035e20 +357 -> ind:dword ptr [0x15041024]
+  0x15035e20 +380 -> 0x1503eee8(targ19:0x1503eee8)
+  0x15035e20 +392 -> ind:dword ptr [0x150411b0]
+  0x15035e20 +408 -> 0x1503eee8(targ19:0x1503eee8)
+  0x1503a4f0 +90 -> 0x1503f650
+  0x1503a4f0 +193 -> 0x1503ebd4(targ19:0x1503ebd4)
+  0x1503a4f0 +216 -> 0x1503eee8(targ19:0x1503eee8)
+  0x1503a9e0 +13 -> 0x1501d770(targ19:0x1501d770)
+  0x1503a9e0 +343 -> 0x1503ba80
+  0x1503a9e0 +355 -> 0x1503eee8(targ19:0x1503eee8)
+  0x1503ec16 +7 -> 0x1503fae0(targ29:0x1503fae0)
+  0x1503ec16 +28 -> ind:esi
+  0x1503ec16 +41 -> ind:dword ptr [0x15041244]
+  0x1503ec16 +52 -> 0x1503face(targ29:0x1503face)
+  0x1503ec16 +68 -> ind:esi
+  0x1503ec16 +79 -> ind:esi
+  0x1503ec16 +101 -> ind:esi
+  0x1503ec16 +104 -> 0x1503fada(targ29:0x1503fada)
+  0x1503ec16 +120 -> ind:esi
+  0x1503ec16 +130 -> ind:esi
+  0x1503ec16 +144 -> 0x1503ecb6(targ29:0x1503ecb6)
+  0x1503ec16 +151 -> 0x1503fb25(targ29:0x1503fb25)
+  0x1503ec16 +162 -> 0x1503fad4(targ29:0x1503fad4)
+  0x1503ec16 +175 -> 0x1503ec16(self)
+  0x1503ec16 +193 -> ind:dword ptr [0x150410b0]
+  0x1503ec16 +206 -> 0x1503fb3a(targ29:0x1503fb3a)
+  0x1503ec16 +214 -> 0x1503fb40(targ29:0x1503fb40)
+  0x1503ec16 +232 -> 0x1503fb3a(targ29:0x1503fb3a)
+  0x1503ec16 +243 -> 0x1503fb46(targ29:0x1503fb46)
+  0x1503ec16 +262 -> 0x1503fdc4(targ29:0x1503fdc4)
+  0x1503ec16 +493 -> 0x1503ecd4(targ29:0x1503ecd4)
+  0x1503ec16 +507 -> 0x1503ee18(targ29:0x1503ee18)
+  0x1503ec16 +525 -> 0x1503fdc4(targ29:0x1503fdc4)
+  0x1503ec16 +713 -> 0x1503ecd4(targ29:0x1503ecd4)
+  0x1503ecb6 +2 -> 0x1503fad4(targ29:0x1503fad4)
+  0x1503ecb6 +15 -> 0x1503ec16(targ29:0x1503ec16)
+  0x1503ecb6 +33 -> ind:dword ptr [0x150410b0]
+  0x1503ecb6 +46 -> 0x1503fb3a(targ29:0x1503fb3a)
+  0x1503ecb6 +54 -> 0x1503fb40(targ29:0x1503fb40)
+  0x1503ecb6 +72 -> 0x1503fb3a(targ29:0x1503fb3a)
+  0x1503ecb6 +83 -> 0x1503fb46(targ29:0x1503fb46)
+  0x1503ecb6 +102 -> 0x1503fdc4(targ29:0x1503fdc4)
+  0x1503ecb6 +333 -> 0x1503ecd4(targ29:0x1503ecd4)
+  0x1503ecb6 +347 -> 0x1503ee18(targ29:0x1503ee18)
+  0x1503ecb6 +365 -> 0x1503fdc4(targ29:0x1503fdc4)
+  0x1503ecb6 +553 -> 0x1503ecd4(targ29:0x1503ecd4)
+  0x1503ecd4 +3 -> ind:dword ptr [0x150410b0]
+  0x1503ecd4 +16 -> 0x1503fb3a(targ29:0x1503fb3a)
+  0x1503ecd4 +24 -> 0x1503fb40(targ29:0x1503fb40)
+  0x1503ecd4 +42 -> 0x1503fb3a(targ29:0x1503fb3a)
+  0x1503ecd4 +53 -> 0x1503fb46(targ29:0x1503fb46)
+  0x1503ecd4 +72 -> 0x1503fdc4(targ29:0x1503fdc4)
+  0x1503ecd4 +303 -> 0x1503ecd4(self)
+  0x1503ecd4 +317 -> 0x1503ee18(targ29:0x1503ee18)
+  0x1503ecd4 +335 -> 0x1503fdc4(targ29:0x1503fdc4)
+  0x1503ecd4 +523 -> 0x1503ecd4(self)
+  0x1503ee18 +11 -> 0x1503fdc4(targ29:0x1503fdc4)
+  0x1503ee18 +199 -> 0x1503ecd4(targ29:0x1503ecd4)
+  0x1503ef8d +7 -> 0x1503fae0(targ29:0x1503fae0)
+  0x1503ef8d +52 -> ind:dword ptr [ebp + 0x14]
+  0x1503ef8d +70 -> 0x1503efec
+  0x1503ef8d +75 -> 0x1503fb25(targ29:0x1503fb25)
+  0x1503ef8d +105 -> 0x1503effd
+  call 站合计 85＝t2t 50＋t2h 0＋t2s 3（09d80→#403·1d640→#461·35e20→#501）＋三阶新靶 6 枚
+    0x1503ac60  x1  Storm!#503
+    0x1503ae30  x3  Storm!#578
+    0x1503ba80  x1
+    0x1503efec  x1
+    0x1503effd  x1
+    0x1503f650  x1
+  三阶新靶 ord＝0x1503ac60=#503·0x1503ae30=#578（导出表机读）
+[S7] 门站谱（GSITES 逐件 live==PIN·SMem 增长核两件引门）
+  0x1502ae30 +6 cmp dword ptr [0x15056f74], 0  gate=0x15056f74
+  0x1502b680 +6 cmp dword ptr [0x15056f74], 0  gate=0x15056f74
+  门站合计 2（0x1502ae30/0x1502b680 各 1＝SMem 核体引门·门写站恰 0＝纯检形·ae30 域承档 e0306/e0310＝重分配核就地扩展判定）
+[S8] 克隆族负证（29 靶 sha 两两互异＝克隆族恰 0）
+  29 靶 sha256 两两互异＝克隆族恰 0（负证）
+[S9] CENCROSS 残余 2 站容器体通道 A 归容（R298 CENCROSS 5/5 全闭）
+  0x150085a5 → host 0x15009a20 : 容器 0x15008430  395B/125 ret0xc_cc  off 0x175  [A(wall=8)]  mem/stream/edge=True/True/True
+  0x15039b27 → host 0x1502b920 : 容器 0x15039b20  22B/5 cc_wall  off 0x7  [A(wall=3)]  mem/stream/edge=True/True/True
+  R298 CENCROSS 五站全闭＝R299 三站（c147/c16e/a68c）＋本刀二站（085a5/39b27）＝归容零残余
+
+SELF-CHECK 2234/2234 ALL PASS
