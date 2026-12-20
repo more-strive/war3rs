@@ -1,0 +1,124 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 99/102/103/105 PIN 链 import（1074 池柄/短码锚）复用零手抄
+[S1] 三体机读 extent＝A [0x6f038a60,0x6f038acd) 109B/47 ret_cc3 pre_cc1 sha c646568be79e9f8c…＝B [0x6f035cc0,0x6f035d1b) 91B/42 ret_cc5 pre_cc4 sha b63bb5645695a114…＝C [0x6f0f3320,0x6f0f3349) 41B/22 ret_cc7 pre_cc4 sha aae9be39fbddf7f1…（0x6f0f3320 extent 站级 e0278 C-B30『尾 0x6f0f3510』＝尾调站非 extent 终点·机读 extent 收敛 [0x6f0f3320,0x6f0f3349)）
+[S2] 体 A 0x6f038a60 全 47 条逐句：
+  0 6f038a60 55               push ebp
+  1 6f038a61 8bec             mov ebp, esp
+  2 6f038a63 51               push ecx
+  3 6f038a64 894dfc           mov dword ptr [ebp - 4], ecx
+  4 6f038a67 8d4dfc           lea ecx, [ebp - 4]
+  5 6f038a6a 56               push esi
+  6 6f038a6b 8b35bc82bb6f     mov esi, dword ptr [0x6fbb82bc]
+  7 6f038a71 e89a1c1400       call 0x6f17a710
+  8 6f038a76 8bd0             mov edx, eax
+  9 6f038a78 8b4630           mov eax, dword ptr [esi + 0x30]
+ 10 6f038a7b 83f8ff           cmp eax, -1
+ 11 6f038a7e 7446             je 0x6f038ac6
+ 12 6f038a80 23c2             and eax, edx
+ 13 6f038a82 57               push edi
+ 14 6f038a83 8d0c40           lea ecx, [eax + eax*2]
+ 15 6f038a86 8b4628           mov eax, dword ptr [esi + 0x28]
+ 16 6f038a89 8b748808         mov esi, dword ptr [eax + ecx*4 + 8]
+ 17 6f038a8d 8d3c88           lea edi, [eax + ecx*4]
+ 18 6f038a90 85f6             test esi, esi
+ 19 6f038a92 7e17             jle 0x6f038aab
+ 20 6f038a94 8b45fc           mov eax, dword ptr [ebp - 4]
+ 21 6f038a97 395604           cmp dword ptr [esi + 4], edx
+ 22 6f038a9a 7505             jne 0x6f038aa1
+ 23 6f038a9c 394618           cmp dword ptr [esi + 0x18], eax
+ 24 6f038a9f 740c             je 0x6f038aad
+ 25 6f038aa1 8b0f             mov ecx, dword ptr [edi]
+ 26 6f038aa3 8b743104         mov esi, dword ptr [ecx + esi + 4]
+ 27 6f038aa7 85f6             test esi, esi
+ 28 6f038aa9 7fec             jg 0x6f038a97
+ 29 6f038aab 33f6             xor esi, esi
+ 30 6f038aad 5f               pop edi
+ 31 6f038aae 85f6             test esi, esi
+ 32 6f038ab0 7414             je 0x6f038ac6
+ 33 6f038ab2 8b466c           mov eax, dword ptr [esi + 0x6c]
+ 34 6f038ab5 85c0             test eax, eax
+ 35 6f038ab7 750f             jne 0x6f038ac8
+ 36 6f038ab9 e892030000       call 0x6f038e50
+ 37 6f038abe 89466c           mov dword ptr [esi + 0x6c], eax
+ 38 6f038ac1 5e               pop esi
+ 39 6f038ac2 8be5             mov esp, ebp
+ 40 6f038ac4 5d               pop ebp
+ 41 6f038ac5 c3               ret 
+ 42 6f038ac6 33c0             xor eax, eax
+ 43 6f038ac8 5e               pop esi
+ 44 6f038ac9 8be5             mov esp, ebp
+ 45 6f038acb 5d               pop ebp
+ 46 6f038acc c3               ret 
+[S2] 体 B 0x6f035cc0 全 42 条逐句：
+  0 6f035cc0 55               push ebp
+  1 6f035cc1 8bec             mov ebp, esp
+  2 6f035cc3 53               push ebx
+  3 6f035cc4 8bd9             mov ebx, ecx
+  4 6f035cc6 57               push edi
+  5 6f035cc7 8b7d08           mov edi, dword ptr [ebp + 8]
+  6 6f035cca 8b531c           mov edx, dword ptr [ebx + 0x1c]
+  7 6f035ccd 3bfa             cmp edi, edx
+  8 6f035ccf 7208             jb 0x6f035cd9
+  9 6f035cd1 5f               pop edi
+ 10 6f035cd2 33c0             xor eax, eax
+ 11 6f035cd4 5b               pop ebx
+ 12 6f035cd5 5d               pop ebp
+ 13 6f035cd6 c20800           ret 8
+ 14 6f035cd9 56               push esi
+ 15 6f035cda 8b750c           mov esi, dword ptr [ebp + 0xc]
+ 16 6f035cdd 8d0437           lea eax, [edi + esi]
+ 17 6f035ce0 3bc2             cmp eax, edx
+ 18 6f035ce2 7604             jbe 0x6f035ce8
+ 19 6f035ce4 8bf2             mov esi, edx
+ 20 6f035ce6 2bf7             sub esi, edi
+ 21 6f035ce8 2bd7             sub edx, edi
+ 22 6f035cea 2bd6             sub edx, esi
+ 23 6f035cec 741e             je 0x6f035d0c
+ 24 6f035cee 6bc22c           imul eax, edx, 0x2c
+ 25 6f035cf1 50               push eax
+ 26 6f035cf2 8d0437           lea eax, [edi + esi]
+ 27 6f035cf5 6bc02c           imul eax, eax, 0x2c
+ 28 6f035cf8 03430c           add eax, dword ptr [ebx + 0xc]
+ 29 6f035cfb 50               push eax
+ 30 6f035cfc 6bc72c           imul eax, edi, 0x2c
+ 31 6f035cff 03430c           add eax, dword ptr [ebx + 0xc]
+ 32 6f035d02 50               push eax
+ 33 6f035d03 ff156ce4946f     call dword ptr [0x6f94e46c]
+ 34 6f035d09 83c40c           add esp, 0xc
+ 35 6f035d0c 29731c           sub dword ptr [ebx + 0x1c], esi
+ 36 6f035d0f b801000000       mov eax, 1
+ 37 6f035d14 5e               pop esi
+ 38 6f035d15 5f               pop edi
+ 39 6f035d16 5b               pop ebx
+ 40 6f035d17 5d               pop ebp
+ 41 6f035d18 c20800           ret 8
+[S2] 体 C 0x6f0f3320 全 22 条逐句：
+  0 6f0f3320 55               push ebp
+  1 6f0f3321 8bec             mov ebp, esp
+  2 6f0f3323 56               push esi
+  3 6f0f3324 57               push edi
+  4 6f0f3325 8bf9             mov edi, ecx
+  5 6f0f3327 8b7758           mov esi, dword ptr [edi + 0x58]
+  6 6f0f332a 85f6             test esi, esi
+  7 6f0f332c 7415             je 0x6f0f3343
+  8 6f0f332e 53               push ebx
+  9 6f0f332f 8b5d08           mov ebx, dword ptr [ebp + 8]
+ 10 6f0f3332 53               push ebx
+ 11 6f0f3333 57               push edi
+ 12 6f0f3334 8bce             mov ecx, esi
+ 13 6f0f3336 e8c5ffffff       call 0x6f0f3300
+ 14 6f0f333b 8b7608           mov esi, dword ptr [esi + 8]
+ 15 6f0f333e 85f6             test esi, esi
+ 16 6f0f3340 75f0             jne 0x6f0f3332
+ 17 6f0f3342 5b               pop ebx
+ 18 6f0f3343 5f               pop edi
+ 19 6f0f3344 5e               pop esi
+ 20 6f0f3345 5d               pop ebp
+ 21 6f0f3346 c20400           ret 4
+[S3] 体 A 机械解＝0x6f038a60 节点→[+0x6c] 惰性类型数据对象原语（e0239 raw-b 读法 join）＝签名 (ecx=tag fourCC 唯一消费参)·[ebp-4] 落栈取址 &amp;tag→esi=[0x6fbb82bc] mgr→call 0x6f17a710（fourCC 哈希·e0211 L1294 join）→管理器表 {mask [esi+0x30],桶 [esi+0x28]} 桶步 ×3·节点 {+4 hash,+0x18 tag} 走查（短标签 Phase2 同款布局逐位）＝**edx 输入死参机验**＝step0-7 零 'edx' 操作数·step8 edx=eax 覆写＝短标签 caller edx=冲突旗/e0319 借出链 edx=1 两形均未消费＝mask==−1/节点 miss → xor eax,eax 返 0＝node[+0x6c]≠0 缓存直返／==0 → call 0x6f038e50（[0x6f038e50,0x6f038ea7) 87B/23 ret_cc9＝e0239 raw-c/g 创建体 join·E8 caller 恰 1 站 0x6f038ab9 即本体）→[esi+0x6c]=eax 回写缓存→返 eax＝双 ret 站 0x6f038ac5（创建路）/0x6f038acc（共享尾）＝边界尾 cc×3→mov eax,'aga+' 0x2b616761 根 tag 常量（e0239 boot join）自证
+[S4] 体 B 机械解＝0x6f035cc0 数组段删除原语＝签名 (ecx=子树基, [esp+4]=起删下标 arg1, [esp+8]=删除数 arg2)·ret 8 弹双参＝ebx=ecx·edi=arg1·edx=[ebx+0x1c] 计数→越界门 arg1≥count → xor eax,eax ret 8（返 0）＝esi=arg2·clamp esi=min(arg2, count−arg1)（lea [edi+esi]/cmp/jbe/…）＝edx=count−arg1−esi 尾段元素数·==0 跳过 memmove 直减计数＝call [0x6f94e46c]＝IAT 机读 **MSVCR120.dll!memmove**（dst=base+arg1×0x2C, src=base+(arg1+esi)×0x2C, size=edx×0x2C·数组基 [ebx+0xc]·计数 [ebx+0x1c]·元素 0x2C）＝**sub [ebx+0x1c],esi 站 0x6f035d0c＝e0231 既档站逐位 join**·mov eax,1 返 1·ret 8＝短标签 caller 形 (td+0x108, 0, [td+0x124])＝首段 [td+0x124] 待删元素剪除＝边界尾 cc×5→mov eax,[ecx+0x1c] 计数 getter stub 自证
+[S5] 体 C 机械解＝0x6f0f3320 活实例链遍历通知体＝签名 (ecx=this 类型数据对象, [esp+4]=版本)·ret 4 弹 [mgr+4]＝edi=ecx→esi=[edi+0x58] 活实例链头（e0278『遍历 [def+0x58] 活实例链表』join）→空退＝环 {push ebx([ebp+8])·push edi(this)·ecx=esi·call 0x6f0f3300·esi=[esi+8] next·jne} 逐实例派发＝**shell 0x6f0f3300 [0x6f0f3300,0x6f0f331c) 28B/11 ret_cc4 pre_cc8**＝arg1 门（test/je→pop ebp ret 8）＋**eax+=0x108（this→this+0x108 子树·与体 B 子树基同构）**＋[ebp+8]=eax 改写＋pop ebp＋E9 0x6f0f3313→0x6f0f3220 尾跳＝E9 缝宿主实形＝孪生体 0x6f0f3220（e0278 C-B30 既档 [0x6f0f3220,0x6f0f32e0) 73 条·live walk count=73 join·按版本号 [ebp+0xc] 过滤＝[mgr+4]·尾调 0x6f0f3510 既档承原样）＝边界尾 cc×7→0x6f0f3350 55 8b ec 经典序言自证
+[S6] caller census 三通道＝A E8 恰 2 {0x6f030a53＝短标签 Phase4 join 站·0x6f038b30∈FUN_6f038b20}·B E8 恰 4 {0x6f030a71＝短标签 join 站·0x6f035d50·0x6f0362e3·0x6f0f246c（e0278 事件域邻域站）}·**C E8 恰 1 站 0x6f030a8c＝短标签通知链独占**·shell E8 恰 1 站 0x6f0f3336＝体 C 内环独占·0x6f038e50 E8 恰 1 站 0x6f038ab9＝体 A 独占＝**五目标 E9/dw 通道全零＝纯直调封口**＝FUN_6f038b20 [0x6f038b20,0x6f038b80) 96B/26 sha 35e96c08b5b0f15f…＝e0319 C29 96B/26/ret 4 既档 join＋objdata-ev-reconcile sha 35e96c08…141a 逐位 join
+[S7] 短标签 caller 形 live join＝body_facts(0x6f0308c0) 重读 extent/count/kind 对轮 105 committed PIN（[0x6f0308c0,0x6f030aa2) 180 ret_cc14）＝通知三站 idx149 call 0x6f038a60（edx=[ebp-8]=冲突旗·ecx=slot7 返值）/idx159 call 0x6f035cc0（push [ebx+0x124]·push 0＝(td+0x108,0,[td+0x124])）/idx169 call 0x6f0f3320（ecx=ebx=0x6f038a60 返值·push [mgr+4]）＋实参装配站逐位＝冲突旗双门机读（slot7 返零/[td+0x124] 零/冲突旗零三早退·idx152/156/165 je 0x6f030a99）
+[S8] IAT 名面＝0x6f94e46c＝MSVCR120.dll!memmove（体 B 尾段下移调用·机读）＋四 sanity knowns（LeaveCriticalSection/InterlockedExchange/InitializeCriticalSection/EnterCriticalSection）＝导入表解析器自证
+[沿留] ①通知链下游孪生体 0x6f0f3220 own-body 逐句（e0278 C-B30 站级在档·体级 SEQ 空洞·域窗按需）②0x6f0f3510 own-body（孪生尾调·域窗按需）③体 B 非短标签 caller 三站 {0x6f035d50/0x6f0362e3/0x6f0f246c} 宿主归容（域窗按需）④[td+0x124] 待删数域写方（注册域窗）⑤[mgr+4] 版本域写方/语义（AGILE 管理器运行期面·他机承原样）⑥轮 105 沿留②④＋各轮承原样＋运行期件他机承原样
+TOTAL 124  PASS 124  FAIL 0
