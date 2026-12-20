@@ -1,0 +1,27 @@
+INPUTEV5 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝R105 沿留③④⑤（slot5/9d8c 时机静态残余／CUnitSet ctor 全清单与布局／fire 终端观察者对构造方与身份）
+
+== G1 体界 ==
+reset_09be30＝[0x6f09be30,0x6f09bf7b) 331B/78 ins sha 5d3058f77be346a29301fd5d72a8ea75dfaa453bdf37e8f79e59f8e1f70ac45b boundary=ret+cc(5)
+cus_ctor_201830＝[0x6f201830,0x6f20185e) 46B/11 ins sha 27fa500f3e6029acc677016e09372d981e3a2c73bec5703f87ec99ad47c951c9 boundary=ret+cc(2)
+cus_dtor_26f3f0＝[0x6f26f3f0,0x6f26f476) 134B/44 ins sha a8540f7f4c2f277cd89852ee8f8838c74295519a5213dd088caa9fed212b0391 boundary=ret+cc(10)
+fire_slot4_304cb0＝[0x6f304cb0,0x6f304cdb) 43B/18 ins sha 2eaf4f448f3e9865a08ca1936e8ed6627f177394b886831e3b8d77b780a7e7a2 boundary=ret+cc(5)
+cb_slot4_0562e0＝[0x6f0562e0,0x6f0562f3) 19B/9 ins sha b9a27e37a72d86c88221eb246de89e28e4611cdd58ef5837f008cb3f28e984b4 boundary=ret+cc(12)
+selctor_26ed70＝[0x6f26ed70,0x6f26ef32) 450B/89 ins sha 85dfdbf1061778561cd5d9f12605e21ddcf815d9b08f9bbdb7494466c89013c2 boundary=ret+cc(12)
+
+== G2 CUnitSet ctor 全清单与布局（④） ==
+
+== G3 [0x6fbb9d8c] 注册时机静态链（③） ==
+
+== G4 fire 终端观察者对身份与构造方（⑤） ==
+
+== 语义归判（业务名不发明·承既档域词） ==
+③slot5 注册序＝EV3 12 站全表＋W2 键表容器落码既档闭（引用即闭·本窗零新增）；[0x6fbb9d8c] 常驻目标注册时机＝静态链三层闭合（FUN_6f099920（caller E8 恰 4＝{0x6f2b4fd0 net 域 167B 归容＋3 非标序言未归容登记}）→FUN_6f09be30（331B/78 复位驱动：[0x6fb662e4] 门→9dcc/9dd0 浮写→9df4/9df8 零清→双 call→9d88 门→setter 唯一 caller 站 0x6f09bf4e）→setter FUN_6f09cf40（e0335 既档 slot34/35 通知对）＝常驻目标身份＝沿留〔运行期调用序承原样〕）
+④CUnitSet＝全镜像 imm32 引用恰 15＝e0335 Q5「写站 15」join；C7 vt 写站恰 4＝ctor 全清单＝{独立裸 ctor FUN_6f201830 46B/11（cc 墙环绕·布局 [+0]=vt／+4=0／+8=自环链头 mov [eax],eax／+0xc=−1 not 形／+0x10=0）＋CSelectionWar3 ctor FUN_6f26ed70 450B/89（Q5 既档 join）内嵌双实例 [+0x1c4]/[+0x1e8]（站 0x6f26ee57/0x6f26eeaa）＋FUN_6f26f3f0 134B/44（vt 写站 0x6f26f419＝重初始化形·SEH+GS cookie 0x6fb6a774+slot3 调用+链释放＝Q5「dtor」定性复核对合）}＝R105④「CUnitSet 独立 ctor 全清单与布局」闭（全布局逐站读域＝沿留收窄至写站面已闭）
+⑤fire 终端观察者对＝RTTI 全链在档＝e0250:324「孤儿 RTTI 负观察」勘正候选坐实翻案（其窗 TD 值＝名串片段非 TD 基址·COL 扫描假阴）：CNetObserver（TD 0x6fb8c420 .?AVCNetObserver@@→COL 0x6fa85354→vt 0x6f987010 slots {slot0=0x6f306ba0（内 call 303ea0＝自族二次构造形）·slot4=fire 入口 FUN_6f304cb0 43B/18}）＋CallbackObserver@CNetObserver（TD 0x6fb8c2f4→COL 0x6fa8539c→vt 0x6f986ff4 slots {slot0=0x6f031fb0 TRefCnt·slot2=FUN_6f056af0＝e0335 EV3 既档注册体·slot5=FUN_6f056300＝EV3 既档 slot5 包装·slot4=FUN_6f0562e0 19B/9}）＝观察者对（逐发送者记录 +4/+0x10）类身份闭＝注册体系（EV3 既档）承载类即 CallbackObserver·fire 派发类即 CNetObserver
+构造方五体＝{FUN_6f3020b0（←唯一 caller FUN_6f302160）／FUN_6f303ea0（←FUN_6f303fb0＋CNetObserver slot0 306ba0 自族形＋E9 2）／FUN_6f302460（零直调＝表项驱动沿留）／FUN_6f30c410（零直调＝同）／FUN_6f3119c0（←FUN_6f30ed20）}＝R105⑤「观察者对构造方与身份」闭（挂接站 record+4/+0x10 写站＝沿留·候选会话构造族）
+
+== 沿留移交（R592 起·按需域窗） ==
+①常驻目标对象身份（9d8c 值域）＝②FUN_6f099920 三非标站归容（0x6f1c2ce1/0x6f359ec4/0x6f7033f3）③FUN_6f356480/302160/303fb0/30ed20 上溯（会话构造族·观察者挂接站 record+4/+0x10 写站）④CUnitSet 全布局读站域⑤302460/30c410 表项驱动通道⑥[vt+0x378] 槽体＝e0310 U-S7 维持⑦运行期件＝R585 UNPROVEN②③承原样（他机）
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_inputev5_ev.py（builder build_probe_ev5.py→pin_facts5.json＋recon7 机械注入·工作件 .local/battle-camdeep-ev-r588/ 不入仓）＝24/24 SELF-CHECK
