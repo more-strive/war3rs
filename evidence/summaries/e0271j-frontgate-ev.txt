@@ -1,0 +1,39 @@
+MENU-FRONTGATE-EV（menu 台账 R531＝R530 节沿留移交②兑现）共享体装填机制/发射容器消费域/两前门/载入流两站宿主：
+vtable 表邻接布局＋slot 机器核验＋既档 join 三面＋0x6f5ea240 返码消费域（零桥只读）。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] F1.6f56f980.members  n=2 slots=[47] tag=47
+[PASS] F1.6f56f980.layout  deltas=['0x8a4'] spans=[57, 57] named=2
+[PASS] F1.6f56fb70.members  n=6 slots=[48] tag=48
+[PASS] F1.6f56fb70.layout  deltas=['0x7fc', '0x800', '0x8860', '0x46c', '0x22d4'] spans=[56, 56, 57, 57, 57, 58] named=6
+[PASS] F1.6f6b00d0.members  n=2 slots=[54] tag=54
+[PASS] F1.6f6b00d0.layout  deltas=['0x8ff8'] spans=[57, 58] named=2
+[PASS] F1.6f635de0.members  n=6 slots=[54] tag=54
+[PASS] F1.6f635de0.layout  deltas=['0x1cc', '0x1d4', '0x418', '0x58b8', '0x1a878'] spans=[96, 96, 107, 109, 110, 118] named=6
+[PASS] F1.slotchk11  R529 slot 标注 11/11 机器证实（265/83/47/48/54）
+[PASS] F2.container.join  [0x6f571400,0x6f5714db) 219B/96＝e0264 增补十六(e) 逐位 join
+[PASS] F2.container.pin  seq_sha 64c676a70dd0239d…
+[PASS] F2.container.caller1  E8 callers 恰 1＝['0x6f5ea38d']
+[PASS] F2.host.extent  [0x6f5ea240,0x6f5ea3e4) 420B/135 零 vtable
+[PASS] F2.host.novtab  membership 0＝非虚槽体
+[PASS] F2.host.callers5  5 站 5 宿主 {0x6f5ddda0/0x6f5e6660(R529 桶二 Move join)/0x6f8a8910/0x6f8aad10/0x6f8ad6e0}
+[PASS] F2.station.ctx  call 0x6f571400→test eax,eax→jne 0x6f5ea3cb（返码双支分派）
+[PASS] F2.jnetgt.ctx  非零支 call 0x6f591310；零返支浮点参数构造（movss/cvtps2pd/movsd）
+[PASS] F3.door1.join  [0x6f6547c0,0x6f654886) 198B/70＝e0335 INPUT-EV4 ⑤ join
+[PASS] F3.door1.sha
+[PASS] F3.door2.join  [0x6f654890,0x6f654914) 132B/52＝e0335 INPUT-EV4 ⑤ join
+[PASS] F3.door2.sha
+[PASS] F3.door2.caller  唯一 caller 0x6f65475f∈0x6f654740＝e0169:272 既档 join
+[PASS] F4.h8d0.join  [0x6f2848d0,0x6f284b01) 561B/157＝R527 钉值逐位 join
+[PASS] F4.h8d0.seq  full SEQ 157 条 vs PIN（head 55）
+[PASS] F4.h8d0.setscreen  lea ecx,[edx+1]→call 0x6f2e6520 @0x6f284a1b
+[PASS] F4.h8d0.calls  32 站全录
+[PASS] F4.h8d0.e0212join  e0212 叙事 16/16 名 join（miss=[]）
+[PASS] F4.h8d0.disps  0x104/0x324 体内零命中＝语境在被调链既档（e0147/e0177·R527 L270 自注一致）
+[PASS] F4.hf90.join  [0x6f284f90,0x6f28507d) 237B/77＝R595 既档 extent join
+[PASS] F4.setscreen.e8  E8 恰 20＝E-0063 既档 join
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 31  pass: 31  fail: 0
+ALL PASS
