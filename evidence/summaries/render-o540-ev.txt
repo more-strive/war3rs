@@ -1,0 +1,30 @@
+RENDER-O540-EV R267 probe: 0x6f160540 own-body 83-insn SEQ + census + host/alloc extents + R266 joins
+
+**主面＝0x6f160540 own-body 全 SEQ（[0x6f160540,0x6f16060d) 205B/83 条 ret8_cc sha 956fe53c…）＝thiscall 双参
+（ecx=this·[ebp+8]=arg1·[ebp+0xc]=arg2）＝**OsTcp.cpp TCP 域缓冲附加面逐句**（分配标签 0x6f9636dc=W32\OsTcp.cpp 机读 cstr·e0341 OsTcp 域 join·0x5b4(1460) 量纲 join）＝帧 push ebp/mov ebp,esp
+/push ecx（局部槽 [ebp-4]）→域链 mov eax,[ecx+0x78]→push ebx/esi/edi→mov eax,[eax]（双重解引用＝[[this+0x78]]）→mov [ebp-4],ecx（this 暂存）→mov esi,[eax+4]→门 test esi,esi→jle 0x6f160586
+（i12·esi<=0 带符号→跳过复用支路）＝**复用支路（i13-i26）＝节点域 +0x14/+0x18 读数**（mov eax,[esi+0x14]/mov edi,[esi+0x18]＝分配支写形域 join）→cmp/jae 0x6f160586（used>=cap→跳过）
+→mov ebx,[ebp+0xc]→sub edi,eax（余量）→cmp edi,ebx→**cmova edi,ebx（min(余量,arg2) 无符号形）**→add eax,0x1c→push edi/push [ebp+8]/add eax,esi（dst=esi+0x1c+used）→push eax→
+**call 0x6f771a66（i25·e8ed146100·FF25 跳转垫→[0x6f94e468]＝MSVCR120!memcpy〔e0046 既档 join〕＝cdecl 三参 dst,src,n）**→add [esi+0x14],edi（累加）→add esp,0xc（cdecl 清理）→add [ebp+8],edi
+（arg1 游标前推）→sub ebx,edi（arg2 计数递减）→jmp 0x6f160589＝**汇合（0x6f160586 跳过臂 mov ebx,[ebp+0xc]／0x6f160589 mov edi,[ebp+8]）→test ebx,ebx→je 0x6f160604（arg2==0→快速退）**
+＝**分配支路（i33-i43）＝mov esi,[ebp-4]（this 恢复）→push ebx→mov ecx,[esi+0x60]→call 0x6f162f80（i37·e8e4290000·thiscall ecx=[esi+0x60]·栈参 ebx＝本窗新钉 extent [0x6f162f80,0x6f162ff5) 
+117B/40 条 ret4_cc sha 50ec8fb4…·pre4 8be55dc3 前体尾紧邻／post cc 11B→0x6f163000·0x5b4(1460) 量纲门域＝e0341 CDataStoreCache<1460> join）**→push ebx/push edi→mov [ebp+8],eax（节点回存 arg1 槽）
+→lea ecx,[eax+0x1c]→mov [eax+0x10],esi（节点 +0x10=this）→push ecx→mov [eax+0x14],ebx（节点 +0x14=count＝复用支 [esi+0x14] 域形 join）→**call 0x6f771a66（memcpy 二站 dst=eax+0x1c/src=edi/n=ebx）**
+＝**链域（i44-i53）＝mov edx,[esi+0x74]→add esp,0xc→mov edi,[ebp+8]（节点恢复）→add edx,edi（槽址=edx+节点）→mov ebx,[edx]→test ebx,ebx→je 0x6f1605ea（空槽→跳过摘除块）→mov ecx,[edx+4]→test/jg 0x6f1605cc（正支）**
+＝**摘除块（i54-i60·双链结点摘除形〔机械形不猜语义·audio 轮 110 同谱〕＝正支 mov eax,edx/sub eax,[ebx+4]/add ecx,eax｜负支 not ecx（i57·jmp 汇合）→mov [ecx],ebx→mov ecx,[edx]→mov eax,[edx+4]→
+mov [ecx+4],eax→mov [edx],0/mov [edx+4],0（双域清零 c7 形）**＝**插入块（i61-i67·头插形机械形不猜语义＝mov ecx,[esi+0x78]→mov [edx],ecx→push edi（i63 尾站栈参装填）→mov eax,[ecx+4]→mov [edx+4],eax→
+mov [ecx+4],edi→mov [esi+0x78],edx（i67 头域换写）**＝**尾站（i68-i69）＝mov ecx,[esi+0x60]→call 0x6f1632e0（e8dc2c0000·栈参 edi（i63 push·站后零 caller 清理）＝引用级登记不展开〔任务书④〕）**
+＝**epilogue（0x6f160604）＝pop edi/pop esi/pop ebx/mov esp,ebp/pop ebp/ret 8＝单 ret 出口（体内分支全汇合 0x6f160604·体内 jmp 全内 0x6f160584→0x6f160589）**。
+**边界＝pre4 5dc20400（前体尾 pop ebp/ret 4 紧邻零垫·R266 既档 join）／post cc 3B→次体候选 0x6f160610（head8 6affff31ff1560e2＝push -1/push [ecx]/call [0x6f94e260]＝KERNEL32!WaitForSingleObject 非标准序言·e0341 
+FUN_6f163420 LOOP 泵同款等待域形）＝extent 四重钉（size/insns/form/sha）＋R266 PIN_C540 四重恒等 join（pre4/post4/head8 逐位）。
+**主面 IAT 槽谱＝own-body 零 ff15/ff25（机械扫描 0·PIN 0）＝三直调全静态 e8·memcpy 经 0x6f771a66 跳转垫二站＝垫邻域 [0x6f771a66..0x6f771a78] 6B 步距 ff25 族（0x6f771a6c→
+[0x6f94e464]=MSVCR120!sprintf·0x6f771a72→[0x6f94e460]=MSVCR120!isdigit·机读 IAT 槽名）**。
+**census 三通道 E8=2/E9=0/dw=0＝双站直接调用·零间引用通道**＝R266 委托站 0x6f1657c9∈0x6f1657a0（既档零重证 live join）＋**新站 0x6f1633fb 宿主 0x6f163350 extent PIN（本窗新钉）
+＝[0x6f163350,0x6f16341e) 206B/75 条 ret20_cc sha 5aa5f6c5…＝pre cc 墙 5B（前体尾 ff1580e2946f＝call [0x6f94e280] EnterCriticalSection 紧邻）／post cc 2B→次体候选 0x6f163420（head8 558bec6aff6830a9＝**e0341 FUN_6f163420 
+LOOP 泵既档 join（1299B/107bb·_beginthreadex 入口·e0341 L1513/L1559）**）＝宿主形态（机械形不猜语义·own-body 逐句沿留另刀）＝帧 sub esp,0x20＋**e8 直调站表 9 站机读＝双对象分配 0x6f120628×2（标签常量 push 0xb33/0xb39/0x638/标签址 0x6f9636dc×2 机读）＋构造对 0x6f15ac40×2（thiscall eax·
+[ebp+8]/[ebp+0xc]/[ebp+0x10] 参装）＋0x6f1611f0×2（esi/edi 各 thiscall）＋本面委托站＋0x6f15f970×2（尾收对）**＋互链写 [esi+0x68]=edi/[edi+0x68]=esi（字节级机读）＋EnterCriticalSection(this+0x28)（[0x6f94e280]@0x6f1633cf）＝**站窗＝双门（mov ecx,[ebp+0x14]/mov eax,[ebp+0x18] 各 test→je 0x6f163400 跳过委托）→push eax=[ebp+0x18]/push ecx=[ebp+0x14]→mov ecx,esi→call 0x6f160540（栈序 arg2 先 arg1 后＝R266 站
+同谱）→LeaveCriticalSection 同槽（[0x6f94e284]@0x6f163401）→0x6f15f970×2（esi/edi 各 thiscall）→ret 0x14（5 栈参 callee 清理）**。
+**join＝R266 注记五十二四重 live 复验＝①PIN_MAIN 0x6f1657a0（81B/31 条 sha 06aab8db…）②PIN_C540＝本面 extent（205B/83 条 sha 956fe53c…＋pre4/post4/head8）③PIN_CALL_SITE 0x6f1657c9（bytes/target/站内偏移）
+④PIN_CENSUS 三通道 e8=0 e9=0 dw=1 live 复验零漂移＝**注记五十二委托靶 extent 钉与本面 own-body 全 SEQ 零漂移接合**。
+**沿留移交（R268 起·按需域窗）＝①0x6f163350 own-body 逐句（206B/75 条 ret20_cc extent 本窗已钉·宿主形＝双对象分配＋互链＋CS 保护委托域窗另刀）＝②0x6f162f80 own-body 逐句（117B/40 条 ret4_cc 
+extent 本窗已钉·0x5b4 门＋0x6f167c60/0x6f120628 callee 域窗另刀）＝③0x6f1632e0 own-body（引用级承原样〔任务书④·e0291 注记五十二沿留承原样〕）＝④0x6f160610 次体候选（head8 本窗复钉·WaitForSingleObject 域形·域窗另刀）＝⑤R266 清单①③承原样（.rdata 表形域窗另刀／次体候选带 0x6f165800/0x6f165b70/0x6f165bb0/0x6f165c40＝姊妹窗 RENDER-BAND4-EV R268 认领面〔同批双窗分工〕）＝⑥R265 清单③④⑤承原样＝**R266 沿留移交②「0x6f160540 own-body 逐句」就此闭合（83 条全 SEQ＋census 双站归容＋宿主/分配靶 extent 钉＋尾站引用级落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕。
