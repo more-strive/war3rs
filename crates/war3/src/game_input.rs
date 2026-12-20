@@ -69,6 +69,12 @@ pub mod handler_stack;
 /// 复合体门序纯核＋FUN_6f3ab180 真界段 A–J 站序表＋真界勘正 extent 钉；
 /// 模型层先落·670 条逐句不落·运行期接线沿留）。
 pub mod hotkey_clear;
+/// 热键字符→按钮触发码换算链模型层（E-0335 增补 HOTKEYTRIG-EV R603 消费，
+/// 2026-12-20 HOTKEYCVT-W——slot3 0x40060064 臂换算分派体全链：数字键两级
+/// 表（ctrlgroup 单源复用）＋尾段薄壳臂＋字母域克隆→12 卡槽热键查读（五支
+/// 装配＋哨兵）→27 订单 id 对拍链→按钮动作子分派（255B 两级表）；模型层
+/// 先落·运行期接线沿留）。
+pub mod hotkey_convert;
 /// +0x5ac 设键装载链模型层（E-0335 增补 HOTKEYTRIG-EV2 R605 消费，
 /// 2026-12-20 HOTKEYLD-W——构造期注册装载链五体（wrapper→分派双臂→12 卡
 /// 槽键值对查读→setter 两路写→tooltip 刷新闭环）＋record getter＋+0x5ac
@@ -168,6 +174,17 @@ pub use hotkey_clear::{
     SITE_ORCH_PREFS_READ, SITE_ORCH_REFRESH_CALL, SITE_ORCH_TAIL_RET, SITE_ORCH_UNBIND_CALL,
     SITE_ORCH_WRITE_5AC, SITE_STATE_GATE, STATE_BIT, STATE_FIELD, TAG_FIELD, VT_NOTIFY_OFF,
     VT_THUNK_ABB30_EXT,
+};
+pub use hotkey_convert::{
+    convert_head_route, convert_tail_route, hotkey_scan_12slots, order_id_chain_route,
+    scan_outputs, slot3_arm_for_code, subdispatch_route, AbilityCodeRead, AbilityCodeReadMem,
+    ConvertArm, ConvertGateInputs, EngineEvent, OrderChainOutcome, RecMemExt, RecModelExt, ScanArm,
+    ScanOutputs, SubDispatchRoute, CLONE_VT_TRIPLE, CONVERT_DISPATCH_VA, CONV_CALLERS,
+    CSELECTMODE_VT, CSELECTMODE_VT11, FN_CLONE_371760, FN_CONVERT_376360, FN_SCAN_39C5B0,
+    FN_SLOT3_ARMTBL_3756A0, FN_SUBDISP_3752C0, FN_THIN_34E100, FN_THIN_34E180, ORDER_CMP_SITES,
+    ORDER_ID_TABLE_27, ORDER_TABLE_ADDR, SCAN_CALLERS, SENTINEL_ADDR, SENTINEL_VALUE,
+    SITE_SCAN_CALL, SITE_SCAN_HK_CMP, SITE_SLOT3_CONV_CALL, SITE_SUB_CALL, SLOT3_ARM_TABLE,
+    SUB_BYTE_TABLE, SUB_BYTE_TABLE_ADDR, SUB_CALLERS, SUB_JUMP_TABLE,
 };
 pub use hotkey_load::{
     bind_dispatch, lookup_by_keypair, record_hotkey, set_wrap, wrapper_gate, BindOutcome,
