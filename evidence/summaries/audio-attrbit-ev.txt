@@ -1,0 +1,9 @@
+# AUDIO-ATTRBIT-EV 摘要（audio 台账轮 134·e0291 取证注记九十九·2026-12-21）
+面A＝attrs raw 三形根分区＝0x40×284／0x49×1（TRefCnt 唯一根）／0x4d×6（allocator 族）
+面B＝0x49 链恰 7 全 CHD attr=1（MI 形）＝0x04 位与线性/MI 关联机读；self 含 CSimpleFadeTimer/CUpperButtonBar/CHeroBar
+面C＝COL 多态性交叉 live==PIN（CDataAllocator 0／CLinkedNode 0／其余 1）
+面D＝双计数器读者分类 live==PIN（only1c_read 1234/only18_read 11/only1c_write 11）＋双读站 463＋delta 全域零站
+面E＝双计数器对偶 join＝push inc0x18+inc0x1c／unlink dec0x18 零 inc（轮 133 既档）
+TOTAL 12 PASS 12 FAIL 0
+PIN=builder .local/audio-bcdd2-ev-r131/（recon15/16→facts17/18→gen_probe10 自 Game.dll 机械读数注入零手抄·Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）
+探针 sha256 1ec08ec04c0607d25bf391fd8719a9e7130ccf0060e6e2751bd854b4d16eebf7（本文件）
