@@ -861,3 +861,42 @@
   callee own-body＋共同下游＋E9 垫＋2375 域谱 2339 宿主归判）**·本刀落库即收班不自任接续〔落库
   即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账轮 96 节「轮 95 沿留①②就此闭合」句核
   落库＝提交后收班。
+## 轮 97（2026-12-20 AUDIO-JASSDRV-EV 取证窗＝AUDIO-JASSCLR-EV 续棒二·零桥 capstone＋PE 直读·零新 REA job·轮 96 沿留①兑现·AI 脚本装载驱动域窗）
+
+- 节奏：①**0x6f6fc280 编译器驱动体 own-body SEQ（沿留①闭合）**＝**own-body 全 SEQ 新钉＝264B/89
+  ret_cc8**（e0300 既档 extent 逐位 join·GS cookie [0x6fb6a774]·fastcall＋第三参·ret 4）＝
+  **AI 脚本装载驱动体逐支读法九支**＝语法检查器调起站 0x6f6fc29b→0x6f6f5d00（e0330:20 既档
+  join·站级落实）→common.j 读长门（FUN_6f6f5c40 站 0x6f6fc2a5·e0300 join）→**选择名读长门＝AI
+  单元选择开关**（'blizzard.j'/'common.ai' cmove 翻转站 {0x6f6fc2c3/0x6f6fc2ca/0x6f6fc2cf}＝
+  e0211『AI 单元={common.j, common.ai, AI 脚本名}』既档逐位 join·FUN_6f6f5c40 站 0x6f6fc2d4）→
+  Storm!501 拷名站 0x6f6fc311 入 DAT_6fbedc98＋清旗站 0x6f6fc302（e0211 join）→装载单元栈构造
+  （mov [ebp-0x] 形写站 11 站机读＋edx=0x6f70a020＋push 1/0 双旗）→**编译驱动站 0x6f6fc34c→
+  0x6f7eacd0**（e0211 join）→初始化站 0x6f6fc361→0x6f7e3920→双读名释放→GS check 三站→成败布尔
+  返＝**thunk 定谳**＝0x6f120634＝Storm!501（slot60 ord501 机读）＋0x6f1206a6＝**Storm!280**
+  （slot79 ord280 机读·读名释放双站＋失败垫站）＝**入口四通道全零定谳＝静态零进入通道**（E8/E9/
+  jcc 滑窗/dw 全零·函数指针候选·运行期可达性承原样沿留他机）＝语法检查器单体带界 join（0x6f6f5d00
+  线性 walk 5168 行→0x6f6fc1f4＝e0330 span 邻接核）。
+- 班中记录：开工 fetch HEAD==origin/main==39ee216c7（RENDER-LOCKTAIL-EV R254 已落库＝e0291 注记
+  二十九被其占＝本窗注记改挂三十·E-0291 行增补列被其改格 149＝本窗按现态重算瘦身）＝台账末节现读
+  轮 96＝取轮 97＝「轮 97」台账零占用＝件名谱 jassdrv 零占用＝续棒令受理（轮 96 节沿留①·同会话
+  续棒二）＝生成期自检红三笔全检查侧（slot 站断言形/装载单元写站计数 11 预测与收集条件差
+  〔[ebp - 8] 十进制形漏收＋cookie 写 [ebp - 4] 混入〕）＝机器读数为准改检查侧零钉值改动＝
+  sentinel clean＝盘面他窗在途件零触碰零卷入。
+- 验证：探针 evidence/parsers/probe_audio_jassdrv_ev.py **31/31 SELF-CHECK ALL PASS**＝--write
+  双跑＋--check 同哈希 sha256 133df0913d4fa2ee3359194efd4ad4d1918441b9f2766b7e2e72f1a6bd99c052
+  （摘要 evidence/summaries/audio-jassdrv-ev.txt 3966B 纯 LF·探针 18663B）＝
+  evidence_index_format（E-0291 行触及后实跑）＝全量未跑〔多窗口令〕。
+- 账目：docs/evidence/e0291.md（取证注记三十·BLOBFILE 自 HEAD blob 纯 LF 尾追加）＋
+  docs/EVIDENCE.md（E-0291 行增补列本窗世系两 token 瘦身「hitcc 四面（轮 94）」→「hitcc（轮 94）」
+  「JASS 清链域（轮 96）」→「清链域（轮 96）」＝承载＝取证注记二十/二十八节头在档机械核零丢失＋
+  尾 token「；编译驱动 SEQ（轮 97）」·格 149→158≤160·段全≤50·index-row 行级替换·CR 守恒）＋
+  docs/tracks/tr-audio.md（前沿行 1:1 锚替换）＋evidence/parsers/probe_audio_jassdrv_ev.py＋
+  evidence/summaries/audio-jassdrv-ev.txt 两新件（PATH=blobfile 等号形）＋本台账轮 97 节＋任务记录
+  .zcode/plans/audio-jassdrv-ev-20261220.md＝crates/ 零触碰＝工作件留 .local/jassdrv-ev-r97/
+  不入仓＝他窗在途件零触碰零卷入。
+- 沿留移交（轮 98/域窗起·按需）：①0x6f70a020 体带界（装载单元 edx 参数·语法检查器带·域窗）
+  ②0x6f6fc280 静态零通道的运行期可达性通道（函数指针/表槽·他机承原样）③0x6f0280e0 948B 体逐支
+  读法（boot 域窗）④0x6f7dbf10 E9 垫上层 2 站缝接源宿主谱（域窗按需）＝**轮 96 沿留①就此闭合
+  （own-body SEQ＋串带＋语境站五组＋thunk 定谳＋四通道全零）**·本刀落库即收班不自任接续〔落库即
+  补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账轮 97 节「轮 96 沿留①就此闭合」句核落库＝
+  提交后收班。
