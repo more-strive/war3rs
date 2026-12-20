@@ -1,0 +1,32 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 99..108 PIN 链 import（1074 池柄/短码/通知链/孪生/转发垫锚）复用零手抄
+[S1] 五站宿主归容总表＝转发垫 0x6f107f80 census E8 恰 5 站（轮 108 S4 live join）＋逐站 host_of 机读归容 {0x6f0f34ac∈0x6f0f3470·0x6f0f34fc∈0x6f0f34c0·0x6f0f354c∈0x6f0f3510·0x6f0f359c∈0x6f0f3560＝**轮 108 事实⑤ join**/0x6f10ab5c∈**0x6f10ab20＝本窗新钉**}＝五宿主 own-body 形态 PIN 全钉（五件 71B/22 ret_cc9·pre_cc {9,9,9,9,12}）＝**0x6f0f34 系四联族扩为跨打包区五联**（0x6f0f34 系四件间隔 0x50＋第五件 0x6f10a 系）
+[S2] 第五宿主 0x6f10ab20 own-body extent PIN＝[0x6f10ab20,0x6f10ab67) 71B/22 ret_cc9 pre_cc12 sha b007ddf7469cb201…＝前邻 cc12（→0x6f10aaf0 36B/16 尾＝pred iend 0x6f10ab14）/后邻 cc9（→0x6f10ab70 25B/10 经典序言 558bec cmp [ebp+8],0）＝边界自证＝体带 {0x6f10aa60 127B/45 ret_cc1＝**e0250 prov 排队体插入原语既档 join**/0x6f10aae0 4B/2 ret_cc12/0x6f10aaf0 36B/16 ret_cc12/0x6f10ab20 71B/22（本面）/0x6f10ab70 25B/10 ret_cc7}＝0x6f10a 系邻域带机读全钉
+[S3] 第五宿主 0x6f10ab20 全 22 条逐句：
+  0 6f10ab20 55               push ebp
+  1 6f10ab21 8bec             mov ebp, esp
+  2 6f10ab23 83ec0c           sub esp, 0xc
+  3 6f10ab26 85c9             test ecx, ecx
+  4 6f10ab28 740e             je 0x6f10ab38
+  5 6f10ab2a 8b4114           mov eax, dword ptr [ecx + 0x14]
+  6 6f10ab2d 8945f4           mov dword ptr [ebp - 0xc], eax
+  7 6f10ab30 8b4118           mov eax, dword ptr [ecx + 0x18]
+  8 6f10ab33 8945f8           mov dword ptr [ebp - 8], eax
+  9 6f10ab36 eb0e             jmp 0x6f10ab46
+ 10 6f10ab38 c745f8ffffffff   mov dword ptr [ebp - 8], 0xffffffff
+ 11 6f10ab3f c745f4ffffffff   mov dword ptr [ebp - 0xc], 0xffffffff
+ 12 6f10ab46 8b0db05fbc6f     mov ecx, dword ptr [0x6fbc5fb0]
+ 13 6f10ab4c 8d45f4           lea eax, [ebp - 0xc]
+ 14 6f10ab4f 6a00             push 0
+ 15 6f10ab51 50               push eax
+ 16 6f10ab52 ff7508           push dword ptr [ebp + 8]
+ 17 6f10ab55 c745fc00000000   mov dword ptr [ebp - 4], 0
+ 18 6f10ab5c e81fd4ffff       call 0x6f107f80
+ 19 6f10ab61 8be5             mov esp, ebp
+ 20 6f10ab63 5d               pop ebp
+ 21 6f10ab64 c20400           ret 4
+[S3b] 机械解＝**同族模板第五件·常量变体 push 0·装配反转**＝签名 (ecx=实例,[esp+4]=尾调实参)·ret 4＝sub esp,0xc→空门 test/je→**{+0x14,+0x18} 双域装载栈 8B 对 {[ebp-0xc],[ebp-8]}**／实例空→双 −1 哨兵（e0278:299 join）→[ebp-4]=0＝**ecx=[0x6fbc5fb0]＝JASS 会话管理器对象指针**（e0269:65/e0211 既档 join）→**push 0·push &对·push [ebp+8]**（装配反转＝与四件 (实参,&对,const) 序互逆）→call 0x6f107f80＝转发垫三栈参 (0,&对,实参)·ret 4＝e0278 G5『拷贝 {[q+0x14],[q+0x18],0}』同形 join（0x6f0f3470 站表既档）
+[S4] 装配形对拍＝五体 push 序机读全钉（四件 {0x6f0f3470 const 2/0x6f0f34c0 const 0/0x6f0f3510 const 3/0x6f0f3560 const 1}＝(实参,&对,const) 序·第五件 0x6f10ab20＝**(0,&对,实参) 反转序**＝常量 0 落转发 stack 位/尾调实参落转发 ecx 位＝与四件互逆·如实登记不猜语义）＝masked 形五 distinct＝**常量装配形差异机读成立（轮 108 事实⑤『常量装配形差异如实』扩为五体全钉）**
+[S4b] caller 谱＝0x6f0f3470 E8 恰 1 站 0x6f0f337a∈**0x6f0f3350（52B/21 ret_cc12）＝e0231:1288『slot17=0x6f0f3350』＋e0278:853『slot17 实测=0x6f0f3350 包装体非 FUN_6f0f3470 本尊』＋e0278 G5『slot17 尾委托核 E8 唯一 0x6f0f337a』既档 join**／0x6f0f3510 E8 恰 1 站 0x6f0f32d3∈孪生体 0x6f0f3220（轮 107/108 PIN live join）／0x6f0f3560 E8 恰 1 站 0x6f0f23bf∈**0x6f0f23b0（99B/30 ret_cc13）＝新登记（宿主域窗逐句沿留·登记不展开）**／**0x6f0f34c0 与 0x6f10ab20 E8/E9/dw 三通道全零＝静态零引用**（字节 E8/E9 扫＋全节 dword 值扫双通道成立＝运行期注册通道未证·不猜语义·归注册域窗沿留）
+[S5] 转发垫 0x6f107f80 轮 108 PIN live join＝[0x6f107f80,0x6f107f9c) 28B/11 ret_cc4 pre_cc8 sha cf22871e…恒等（本窗零重证·引用即闭）＝e0250 增补十八③『mgr+0x254 回调分发体 28B/3 块 RET 0xc』既档 join
+[沿留] ①0x6f0f23b0 宿主域窗逐句（99B/30 ret_cc13·0x6f0f3560 caller·新登记·按需）②轮 108 清单②③④承原样（族四体常量差异逐句＝族域窗另刀/0x6f0307e0＝Ipse 归属窗/实例 {+0x14,+0x18} 域写方＝注册域窗）③第五族体 0x6f10ab20 与 0x6f0f34c0 静态零引用通道＝注册域窗沿留（与④同窗）④轮 107 沿留②③④＋各轮承原样＋运行期件他机承原样＝**轮 108 沿留移交①「0x6f107f80 转发垫五站宿主归容」就此闭合（五站宿主全归容＋第五宿主 own-body 全 SEQ 落档·落档不落码）**
+TOTAL 60  PASS 60  FAIL 0
