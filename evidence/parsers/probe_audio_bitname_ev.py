@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# probe_audio_bitname_ev.py — AUDIO-BITNAME-EV（audio 台账轮 136·e0291 取证注记一百零三）
+# probe_audio_bitname_ev.py — AUDIO-BITNAME-EV（audio 台账轮 136·e0291 取证注记一百零四）
 # 轮 135 沿留①②兑现＝位名承载搜索（RSDS/PDB 在档·符号数据缺席＝负证形式化补全）＋双计数器读者形收口
 # join＝e0313 口径既档＋轮 129 定理＋轮 131/132/133 既档（骨架引用零重证）
 # PIN＝builder .local/audio-bcdd2-ev-r131/（recon18→facts20→gen_probe12 自 Game.dll 机械读数注入零手抄）
@@ -165,7 +165,7 @@ print("[沿留] ①位名官方语义＝域窗沿留（RSDS/PDB 承载在档而�
 if "--write" in sys.argv:
     import os
     body = [
-        "# AUDIO-BITNAME-EV 摘要（audio 台账轮 136·e0291 取证注记一百零三·2026-12-21）",
+        "# AUDIO-BITNAME-EV 摘要（audio 台账轮 136·e0291 取证注记一百零四·2026-12-21）",
         "面A＝RSDS CodeView 载荷在档（偏移 live==PIN）＋PDB 文件名串 Bin/Game.pdb＋构建机路径串 work-git/warcraft3-repository＝符号承载唯一下游在档而 PDB 数据缺席",
         "面B＝RTTI 结构名串全域零（负证）",
         "面C＝walk 体 0x6f04ac90 全 SEQ live==PIN（59 行）＝空检 cmp [esi+0x18],edi＋jbe＋[esi+0x10] 写零＋lea [esi+4] 节点基座 join",
