@@ -1,0 +1,55 @@
+== BATTLE-DOMHOST4-EV 摘要（R623 节沿留移交③兑现＝新归容宿主四件 own-body 逐句）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝DOMAINW fc8297169 探针 PIN（子界 da4/ef4 extent＋四既档站）＋R623 注记十四面一/面四＋NEWHOST9 a9e308d14/b96839bfe R624（最外覆盖宿主语义·0x6f3dac10/0x6f3f0360 宿主 extent 既落档）＋R621/R608 既档 join＝骨架引用即闭零重证
+
+== 面A 四体 extent 复钉＋嵌套对勘正（R281 ba50/bae0 同谱反向）==
+DOMAINW 子界 0x6f656da4＝585B/184 ret+cc(3) sha bfe6351e65234d6d… head8 538bd956578b03ff pre_cc 0
+DOMAINW 子界 0x6f677ef4＝594B/188 ret+cc(10) sha a34a00ebabc2d1ff… head8 538bd956578b03ff pre_cc 0
+勘正真头 0x6f656da0＝589B/187 ret+cc(3) sha cfb1aa9038b6ad83… head8 558bec51538bd956 pre_cc 15
+勘正真头 0x6f677ef0＝598B/191 ret+cc(10) sha 8ca2b91bb9cf395c… head8 558bec51538bd956 pre_cc 8
+既钉 0x6f470e40＝284B/101 ret+cc(4) sha aa39b6527b15406b… head8 558bec6aff685050 pre_cc 14
+既钉 0x6f471690＝247B/95 ret+cc(9) sha d4ad434d7f9c9da9… head8 558bec6aff68b050 pre_cc 8
+嵌套对勘正＝DOMAINW 既钉子界 da4/ef4（DOMAINW PIN join 零漂移）＝真头 da0/ef0 的 offset-4 内点子走（前一字节 0x51 非 cc·53 8b d9 ebx-thiscall 序列恰落 ebp 帧 prologue 后第 4 字节＝backward scan 最近 prologue 语义机械结果）＝真头判据＝pre_cc cc 墙 15/8＋E8 直引非零 vs 子界三通道全零＝机械 extent 两读法并立（[0x6f656da0,0x6f656fea) ⊃ [0x6f656da4,0x6f656fea) 同尾 ret+cc(3)；[0x6f677ef0,0x6f678143) ⊃ [0x6f677ef4,0x6f678143) 同尾 ret+cc(10)）＝DOMAINW 原文不回改归其归属窗
+
+== 面B census 三通道＋宿主归容谱（10 站·最外覆盖语义） ==
+  站 0x6f67e79e→0x6f67e780 44B/16 jmp+cc(4)〔孤儿块 0x6f67e780〕
+  站 0x6f67eb7a→0x6f67ead0 190B/65 ret+cc(2)〔嵌套对真头 E8 直引恰 1 站 0x6f672e43·子界 0x6f67eae3 171B/59 三通道零〕
+  站 0x6f67ee1e→0x6f67edd0 100B/29 jmp+cc(12)〔jmp+cc(12) 尾跳形〕
+  站 0x6f3dadde→0x6f3dac10 542B/191 ret+cc(2)〔NEWHOST9 R624 落档 join〕
+  站 0x6f3e4bca→0x6f3e4a20 553B/188 ret+cc(7)〔嵌套对真头 E8 直引恰 1 站 0x6f407b16·子界 0x6f3e4a26 547B/185 三通道零·R624 既钉 extent join〕
+  站 0x6f3f083a→0x6f3f0360 1418B/380 ret+cc(6)〔NEWHOST9 R624 落档 join〕
+  站 0x6f4ab8c3→0x6f4ab820 185B/68 ret+cc(7)
+  站 0x6f4c919f→0x6f4c8fa0 595B/210 ret+cc(12)
+  站 0x6f4f1210→0x6f4f1140 310B/102 ret+cc(10)〔R623 面一 e0340 具名七既档 join〕
+  站 0x6f6784aa→0x6f678380 438B/151 ret+cc(10)
+  站 0x6f1fb064→0x6f1fb050 27B/11 ret+cc(5)〔guard wrapper〕
+  站 0x6f1fb282→0x6f1fb210 121B/50 ret+cc(7)〔guard wrapper 尾跳形 E9〕
+嵌套对第二例＝0x6f67ead0（190B/65 ret+cc(2)·E8 直引恰 1 站 0x6f672e43＝真头）⊃ 子界 0x6f67eae3（171B/59 ret+cc(2)·三通道全零）／0x6f3e4a20（553B/188 ret+cc(7)·E8 直引恰 1 站 0x6f407b16＝真头）⊃ 子界 0x6f3e4a26（547B/185 ret+cc(7)·三通道全零）＝与 da0/da4·ef0/ef4 同构族（ ebx-thiscall 序列内点假头形·四对全谱）
+
+== 面B2 孤儿块 0x6f67e780（无静态入口块） ==
+孤儿块 [0x6f67e780,0x6f67e7ac) 44B/16 jmp+cc(4)＝无 prologue 起点（前墙 12cc）＋入跳三通道全零＝无静态入口块（R623 面三死码岛同谱）＝SEQ：push esi/mov esi,[0x6fbe4238]（CGameUI 单例域＝R623 面四既档 join）/push edi/mov edi,ecx/mov eax,[edi]/vt slot59 [eax+0xec]/push eax/mov ecx,esi/call 0x6f1c3330（归属取器既档）/push 1/mov ecx,edi/站 0x6f67e79e→0x6f656da0/mov ecx,edi/pop edi/pop esi/jmp 0x6f65ddf0（e0256 既档 264B/92 ret+cc(8)）＝尾跳闭块
+
+== 面C wrapper 对＋resolver ==
+wrapper 对＝0x6f1fb050 27B/11 ret+cc(5)（guard：mov ecx,[ebp+8]→call 0x6f1d1550→test/je→push [ebp+0xc]/mov ecx,eax→call 0x6f470e40 站 0x6f1fb064→pop ebp/ret）＋0x6f1fb270 25B/11 ret+cc(7)（同 guard 形·分岔 mov ecx,eax→pop ebp→jmp 0x6f471690 站 0x6f1fb282＝E9 尾跳形）＝同 head8 558bec8b4d08e8xx 平行模板族·resolver 0x6f1d1550 310B/112 ret+cc(10)（e0310/e0309 既档 join）
+
+== 面D 四体逐句 SEQ 机械解 ==
+体① 0x6f656da0（187 条·勘正真头）＝序言 7 条（push ebp/mov ebp,esp/push ecx/push ebx/mov ebx,ecx＝ebx thiscall/push esi/push edi）＝vt slot 谱 5 站 {[eax+0x98] 0x6f656dab·[eax+0x1cc] 0x6f656dc3（push 0/0xffff）·[eax+0xec] 0x656dec·[eax+0x14c] 0x656f53（push 1/0）·[eax+0xa0] 0x656fa5（push 0）}＝[ebx+0x64] 位域清族四臂 {test al,8→push 0/push [ebx+0x30]/call 0x6f23e630（e0256 既档）/and ~0x8；test al,0x10→push [ebx+0x30]/call 0x6f249350（新登记 60B/21）/and ~0x10；test 0x800→供给峰内联臂（call 0x6f662900→sub edi,-0x80→neg→0x6f039860→add→push→0x6f039900→[owner+0x248] 读→0x6f039860→cmp/jbe→[edi+0x248]=eax max 写→and ~0x800＝R623 面一 0x6f526a70 供给臂同形双 join）；test 0x200→占用 wrapper 臂（call 0x6f662960→neg→push→站 0x6f656ea5 call 0x6f23dac0（R623 既档站·prev push eax 站窗对合）→and ~0x200）}＝连呼带 {0x6f46f180(0,0,1,1)·0x6f6776c0(0x1a)·0x6f677690（新 40B/10）·0x6f64c1e0(0,0)（新 568B/167）·0x6f677720（新 74B/23）·0x6f67fc20（e0278 既档）·0x6f67fd40（新 304B/98 seamless）}＝[ebx+0xa8]→0x6f3c64c0＋cmp [ebx+0x114],0＋cmovle eax/0x6fbb81d4 双 BSS 槽选择（R608 槽既档 join·0x6fbb81d8 e0250/e0287 既档）→[ebx+0x118]→0x6f03afb0＋[ebx+0x128]→0x6f3c64f0（新 37B/17＝与 0x6f3c64c0 37B/17 同量纲对）＋[ebx+0x12c]→0x6f3c64c0＋[ebx+0x224]→0x6f3c64f0＝and [ebx+0x5c],0xffff3fff（bit14/15 清）＋[ebx+0x7c]→0x6f0434f0＝[ebx+0x248] byte 位门 {0x10→push 1/0x6f67ff30·0x40→push 1/0x6f680380}＝15B/6 ret+cc(1) 平行模板族（0x67fa80/0x67ff30/0x680380 三件同 head8 558bec8b5508e8xx 形）＝0x6f66ea60→test→[0x6fbe4238] 单例域（R623 面四既档 join）→[ecx+0x34]→push ebx→0x6f233bc0（e0324 既档）＝尾段 cmp [ebp+8],0→je 尾 ret＋[ebx+0x254]&[ebx+0x250]==-1 分岔双臂同 callee 0x6f65e170（新 283B/98）{==-1: xor eax/push / !=-1: 0x6f044150/push eax}＝pop edi/esi/ebx/mov esp,ebp/pop ebp/ret 4×2 退出臂
+体② 0x6f677ef0（191 条·勘正真头）＝序言同族 7 条＝vt slot 谱 6 站 {[eax+0xec] 0x6f677efb·[eax+0x80] 0x6f677fc4·[eax+0xa0] 0x6f677ff2（push 1）·[eax+0x8c] 0x6f678026（间接 call eax·push 1/0x200/4＝BIG4SEQ 体② slot35 同槽 join）·[eax+0x130] 0x6f678078·[eax+0x124] 0x6f6780a4}＝0x6f67b5b0（e0340 转移体既档 1298B/417）条件站 0x6f677f10（slot59 返值≠[ebp+8] 门→push [ebp+0x18]/1）＝[ebx+0x58]→[0x6fbe4238] 单例域→0x6f1c3330 归属取器→edi=owner·[ebp+8] 槽复用＝[ebp+0x14] 位域 or 置位族（与体① and 清族对偶）{test al,4→push 1/push [ebx+0x30]/call 0x6f245300（e0256）/jmp；test al,2→call 0x6f23ddd0（e0328）；or [ebx+0x64],0x12；test 0x100→call 0x6f662960→push→站 0x6f677f66 call 0x6f23dac0（R623 既档站·prev push eax）→or 0x300；test 0x400→call 0x6f662900→sub edi,-0x80→0x6f039860→add→0x6f039900→[owner+0x248]→0x6f039860→cmp/max→[eax+0x248]=ecx·or 0xc00＝供给 max 内联同形第三例}＝0x6f64c1e0(0,1)＋0x6f67fb00（新 281B/81）＋0x6f6776c0(0x1b)＝and [ebx+0x5c] 三站 {0xfffffeff bit8/0xffffd3ff bit9+10/0xfffffffb bit2}＝[ebx+0x164]+push 0→0x6f03ed90（BIG4SEQ 体④ id 段缺省臂同 callee join）＋0x6f46e570（e0278）＝浮点站 {[ebx+0x2d4]→fstp st(0) 浮点丢弃站（BIG4SEQ 体②同形）→push ecx/mov ecx,esp/[ecx]=[ebx+0x2d4]/mov ecx,[ebx+0x28]→0x6f186fc0（e0246/e0328）；[ebp+0xc]→[ebp-4]→0x6f0528b0（e0211/e0278/e0231）；movss xmm0,[0x6fb59398]（e0264/e0211 既档 float）＋and eax,0x7fffffff abs 形＋comiss/jbe；movss [ebp-4] vs [0x6fb593ec]（e0254/e0278）＋cmovbe}＝0x6f03afb0([ebx+0xb8],[ebp+0x10])＋0x6f671400（新 72B/21）＋0x6f46f180(0,0,0,1)＝体① 参数 (0,0,1,1) 差形＋0x6f633860（e0278）＋0x6f6608c0(0)＝while 循环 {call 0x6f67ef60（e0278）/test eax,eax/je 出＋lea ecx,[ecx] 2B nop 站 0x6f6780ed＋call 0x6f673b30（e0278）＋call 0x6f67ef60/test/jne 回 0x6f6780f0}＝0x6f673450（新 60B/18）＋0x6f6607d0（e0278）＋0x6f66e5f0（新 27B/8）＝{0x6f67ff30 push 0·0x6f680380 push 0}＝体① 同 callee push 1 对偶＋0x6f88e130（e0278 250B）＝ret 0x14（5 栈参清栈）
+体③ 0x6f470e40（101 条·既钉 join 零漂移）＝SEH 帧 {push -1/push 0x6f8f5050（scope 值·新登记）/fs:[0] 链/sub esp,0xc/ebx/esi/edi/cookie [0x6fb6a774] xor ebp（e0134/e0264 既档 join＝BIG4SEQ 体③ 同 cookie 槽）/lea [ebp-0xc]/fs:[0] 写}＝[ebp-0x18]=ecx(this)/esi=0＝首门 lea ecx,[eax+0x1dc]＋位域门 {([ecx+4]&[ecx])== -1 出}→call 0x6f044150（e0169/e0308/e0271）→test 出＝6B nop lea ebx,[ebx] 站 0x6f470e9a＝内层循环 [eax+0x24] 门→0x6f044150 二站→[ebp-0x10] 存＝call 0x6f511fa0（新 6B thunk b8464c5442c3＝mov eax,0x42544c46＝e0169/e0327 4CC dword 既档 join·域词不猜）＋vt slot7 [edx+0x1c] 站 0x6f470eca＋call 0x6f02fbf0（e0169/e0271/e0278）＝RAII 引用计数对偶 {dec [esi+4]/jne→vt slot0 [eax] 释放站 0x6f470ef1＋inc [ebx+4]（BIG4SEQ 体③ 对偶同形）}＝vt 分岔 cmp [ebp+8],0 {[eax+0xe8] 站 0x6f470f11/[eax+0xec] 站 0x6f470f19}＝循环尾 [ebp-0x10] test/jne 回 0x6f470ea0＝出循环站 0x6f470f2d→0x6f358950（R623 面四既档·prev mov ecx,[ebp-0x18] 站窗对合）＝SEH 拆帧 state -1＋尾 dec/slot0＋fs:[0] 恢复＋ret 4
+体④ 0x6f471690（95 条·既钉 join 零漂移）＝SEH 帧 {scope 0x6f8f50b0（新登记·＝体③ scope+0x60 平行表项）·同 cookie 槽 0x6fb6a774}＝同构 [eax+0x1dc] 首门→0x6f044150→[eax+0x24] 内门→0x6f044150＝差件①thunk＝call 0x6f3f8310（e0310 既档 6B/2 ret+cc(10)）vs 体③ 0x6f511fa0＝同 vt slot7/0x6f02fbf0/RAII 对偶＝差件②无 vt 分岔＝单 callee 0x6f3da2a0（e0310 93B/3）站 0x6f47174b＝循环尾 jne 回 0x6f4716e2＝出循环站 0x6f47175a→0x6f358950（prev mov ecx,[ebp-0x18]＝体③ 同文）＝差件③ret 裸（vs 体③ ret 4）＝SEH 帧循环体对（平行模板形·差三件 {thunk/vt 分岔/ret 形}）
+
+== 面E 站窗机读（4 既档站＋12 caller 站） ==
+既档四站 prev/after16 对合 {0x6f656ea5 prev push eax after16 816364fffcffff6a00…/0x6f677f66 prev mov ecx,edi after16 814b6400030000…/0x6f470f2d prev mov ecx,[ebp-0x18] after16 c745fcffffffff85f6…/0x6f47175a prev mov ecx,[ebp-0x18] after16 c745fcffffffff85f6…＝体③/体④ aftermath 同文}＝caller 站 prev 族 {mov ecx,edi×4/mov ecx,esi×5/push eax×1}
+
+== 面F 出站 callee 归容＋新登记面 ==
+四体 unique callee 52 枚＝既档 36 枚引用即闭 {0x6f02fbf0 e0169/e0271/e0278·0x6f039860 e0246/e0257·0x6f039900 e0256/e0318/e0231·0x6f03afb0 e0231/e0256/e0247·0x6f03ed90 e0247/e0335·0x6f0434f0 e0278/e0231/e0246·0x6f044150 e0169/e0308/e0271·0x6f0528b0 e0211/e0278/e0231·0x6f186fc0 e0246/e0328·0x6f1c3330 e0287/e0246/e0313·0x6f233bc0 e0324·0x6f23dac0 R623 既档·0x6f23ddd0 e0328·0x6f23e630 e0256·0x6f245300 e0256·0x6f24bec0 e0308·0x6f358950 R623 面四·0x6f358af0 e0213·0x6f3c64c0 e0335·0x6f3da2a0 e0310·0x6f3f8310 e0310·0x6f46e570 e0278·0x6f46f180 e0310/e0335·0x6f4713d0 e0318·0x6f633860 e0278·0x6f6607d0 e0278/e0247/e0328·0x6f6608c0 e0278·0x6f662900 R623 面一·0x6f662960 R623 面一·0x6f66ea60 e0278/e0223/e0213·0x6f673b30 e0278/e0335·0x6f6776c0 e0318/e0310/e0335·0x6f67b5b0 e0278/e0335·0x6f67ef60 e0278·0x6f67fc20 e0278·0x6f88e130 e0278}＋新登记面 16 枚 extent 级登记不展开逐句（own-body 域窗沿留）{0x6f249350 60B/21·0x6f3c64f0 37B/17·0x6f46eff0 75B/29·0x6f511fa0 6B/2·0x6f64c1e0 568B/167·0x6f65e170 283B/98·0x6f66e5f0 27B/8·0x6f671400 72B/21·0x6f673450 60B/18·0x6f677690 40B/10·0x6f677720 74B/23·0x6f67fa80 15B/6·0x6f67fb00 281B/81·0x6f67fd40 304B/98 seamless·0x6f67ff30 15B/6·0x6f680380 15B/6}＝新宿主 7 件 extent 级 {0x6f4ab820 185B/68·0x6f4c8fa0 595B/210·0x6f678380 438B/151·0x6f67ead0 190B/65·0x6f67edd0 100B/29 jmp+cc(12)·0x6f1fb050 27B/11·0x6f1fb270 25B/11}＋既档宿主四件 join {0x6f3dac10 542B/191＝NEWHOST9 R624 落档·0x6f3f0360 1418B/380＝NEWHOST9 R624 落档·0x6f3e4a20 553B/188＝NEWHOST9 R624 落档（本窗补 census 真头判据层·own-body 段级 HOST40 R626 join）·0x6f4f1140 310B/102＝R623 面一 e0340 具名七}
+
+== 语义归判（域词不发明·承既档 join） ==
+四件身份/归属汇总＝①体①体②＝CPlayerWar3 域峰值/置位对偶双体（体① [ebx+0x64] 位域清族四臂含供给 max 内联＋占用 wrapper 0x6f23dac0＝R623 面一 0x6f526a70 族体同形第二/第三例·体② or 置位族与体① and 清族对偶·域词 UNPROVEN 不猜）②体③体④＝SEH 帧循环体对（[0x6f8f5050]/[0x6f8f50b0] scope 平行表项·尾调 0x6f358950＝R623 面四 CGameUI 刷新尾 caller 全谱闭第二/三 caller·域词 UNPROVEN）③勘正两件＝DOMAINW 子界 da4/ef4→真头 da0/ef0（census 直引判据·原文不回改）④新登记面 16 callee＋8 宿主 extent 级＋孤儿块 1 件＝域窗沿留
+消费侧互证＝R623 注记十四面一 15 站→12 宿主谱（0x6f656da4/0x6f677ef4 归容既钉）＋面四 0x6f358950 E8 caller 恰 2 {0x6f470f2d∈0x6f470e40/0x6f47175a∈0x6f471690}＝本窗逐句展开承其 PIN 零漂移
+
+== 沿留移交（R626 起·按需域窗） ==
+①新登记面 16 callee own-body 逐句＝域窗另刀②新宿主 7 件 own-body 逐句＝域窗另刀③嵌套对真头 0x6f67ead0 own-body 逐句（extent 本刀已钉·0x6f3e4a20 own-body 段级已由 HOST40 R626 join）＝域窗另刀④体①/体②域词面（[ebx+0x64] 位域语义/[ebx+0x250·0x254] 域/0x42544c46 4CC 语义）＝域词窗沿留⑤孤儿块运行期入口通道＝他机承原样⑥R624 沿留②③④（①已由 HOST40 R626 闭合）＋R623 沿留①②④（本刀③已闭合）承原样＝**R623 节沿留移交③「新归容宿主四件 own-body 逐句」就此闭合（勘正两件＋四体逐句＋census 三通道＋宿主谱最外覆盖＋孤儿块落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_domhost4_ev.py（builder gen_probe.py 自 Game.dll 机械读数注入·工作件 .local/domhost4-ev-r625/ 不入仓）＝62/62 SELF-CHECK
