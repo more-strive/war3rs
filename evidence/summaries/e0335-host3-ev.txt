@@ -1,0 +1,22 @@
+HOST3 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a＝battle 台账 R638＝R637 节沿留移交①兑现＝census 新宿主 3 件 own-body 逐句展开（extent R637 PIN new_hosts 已钉·join 补 sha/head8 机读）＝零桥 capstone＋PE 直读 零新 REA job〔查库先行＝3 靶 extent 全 R637 PIN new_hosts 既钉（probe_e0335_domtail3_ev.py 机读提取零手抄）＝own-body SEQ 机读层全库零在档空洞成立（python os.walk 逐文件字节检索）＝出站 callee 去重 9 枚归容＝**收敛形（docs 零命中 0 枚·全既档/前刀 join）**〕
+
+== S1 主面 3 宿主 own-body 逐句（extent R637 live join 零漂移·机械画像） ==
+·0x6f6d1010 [0x6f6d1010,0x6f6d1102) 242B/76 ret+cc(12) sha 59c679cf2d290230… head8 558bec81ec140100＝R637 PIN new_hosts live join 零漂移（bytes/count/boundary 恒等·sha/head8 本刀补钉）＝thiscall 非标·term ret 0x14·出站 callee 6·虚调 0＝E8 恰 31/E9 恰 0/dw 零＝域读 0x10 0x18 0xc
+·0x6f6dc9c0 [0x6f6dc9c0,0x6f6dca13) 83B/32 ret+cc(12) sha 5c18d42a61f0d446… head8 558bec568b750857＝R637 PIN new_hosts live join 零漂移（bytes/count/boundary 恒等·sha/head8 本刀补钉）＝thiscall 非标·term ret 0x10·出站 callee 3·虚调 0＝E8 恰 0/E9 恰 0/dw 零＝域读 0x14 0xc
+·0x6f6dca20 [0x6f6dca20,0x6f6dca7e) 94B/38 ret+cc(2) sha bbfc317fd7e643f0… head8 558bec538b5d0856＝R637 PIN new_hosts live join 零漂移（bytes/count/boundary 恒等·sha/head8 本刀补钉）＝thiscall 非标·term ret 0xc·出站 callee 4·虚调 0＝E8 恰 0/E9 恰 0/dw 零＝域读 0x14
+
+== S2 亮点面 ==
+0x6f6d1010＝242B/76·E8 恰 31 站＝高频共享宿主（31 站直调＝转发/查读集散形）
+0x6f6dc9c0/0x6f6dca20＝E8/E9 全零＝**纯 slot 表驱动形宿主**（进入通道 vtable slot·vtable 全表归属＝域窗沿留）
+
+== S3 出站 callee 归容（docs 全库 grep·python os.walk 通道） ==
+3 体出站 callee 去重 9 枚＝docs 零命中 0 枚＝**收敛形（递归展开到既钉集合闭合·本刀零新钉）**＝全部既档/R624–R637 PIN join 引用即闭零重证
+
+== 语义归判（域词不发明·承既档 join） ==
+3 宿主身份汇总（机读形）＝高频共享查读集散宿主＋纯 slot 表驱动宿主两件＝域偏移语义/id 业务名 UNPROVEN 不猜＝沿留②域词面归域词窗
+
+== 沿留移交（R639 起·按需域窗） ==
+①纯 slot 表驱动宿主（0x6f6dc9c0/0x6f6dca20）vtable slot 归属＝域窗沿留＝②域词面＝域词窗沿留＝③R622③④⑤＋R623①–④＋R624③④＋R626③④＋R627③④＋R628③④＋R629③④＋R631③④＋R632③④＋R633③④＋R635③④＋R636③④＋R637②承原样＝**R637 节沿留移交①「census 新宿主 3 件 own-body 逐句」就此闭合（落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_host3_ev.py（builder .local/host3-ev-r638/ 不入仓·PIN 自 Game.dll 机械读数＋R637 PIN join 基准机读提取）＝12/12 SELF-CHECK
