@@ -1,0 +1,42 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S1] 四组 11 件 extent/SEQ 复走 join R287 PIN（零漂移）
+  0x6f15d9a0 43B/18 ret4_cc sha=5d68b623… head8=558bec568bf1 pre=10 post=5 JOIN287
+  0x6f15d9d0 43B/18 ret4_cc sha=3b0375fe… head8=558bec568bf1 pre=5 post=5 JOIN287
+  0x6f15ff00 45B/17 ret_cc sha=cb999c72… head8=568bf18b4610 pre=10 post=3 JOIN287
+  0x6f15ff30 45B/17 ret_cc sha=e7b656bc… head8=568bf18b4610 pre=3 post=3 JOIN287
+  0x6f15ff60 45B/17 ret_cc sha=94774d49… head8=568bf18b4610 pre=3 post=3 JOIN287
+  0x6f15ff90 21B/9 ret_cc sha=8ed59b38… head8=568bf1e8e8dc pre=3 post=11 JOIN287
+  0x6f15ffb0 21B/9 ret_cc sha=074b6a2b… head8=568bf1e858dd pre=11 post=11 JOIN287
+  0x6f15ffd0 21B/9 ret_cc sha=0c391408… head8=568bf1e8c8dd pre=11 post=11 JOIN287
+  0x6f165cb0 37B/13 ret_cc sha=e3754a83… head8=568bf18b4604 pre=7 post=11 JOIN287
+  0x6f165ce0 37B/13 ret_cc sha=9fb05a7d… head8=568bf18b4604 pre=11 post=11 JOIN287
+  0x6f165d10 37B/13 ret_cc sha=f333a3be… head8=568bf18b4604 pre=11 post=11 JOIN287
+  组谱：43B/18 对 {d9a0 sha 5d68b623…·d9d0 sha 3b0375fe…}｜45B/17 三件 {ff00 cb999c72…·ff30 e7b656bc…·ff60 94774d49…}｜21B/9 三件 {ff90 8ed59b38…·ffb0 074b6a2b…·ffd0 0c391408…}｜37B/13 三件 {5cb0 e3754a83…·5ce0 9fb05a7d…·5d10 f333a3be…}＝sha 各异同量纲异构
+[S2] 族内两两字节 diff 对拍（10 对机读）
+  0x6f15d9a0↔0x6f15d9d0 n_diff=3 offs=['0x7', '0x20', '0x21'] bytes=[['35', 'b5'], ['0a', 'da'], ['2c', '2b']]
+  0x6f15ff00↔0x6f15ff30 n_diff=1 offs=['0x21'] bytes=[['5b', 'bb']]
+  0x6f15ff00↔0x6f15ff60 n_diff=3 offs=['0x10', '0x21', '0x22'] bytes=[['10', '64'], ['5b', '1b'], ['dd', 'de']]
+  0x6f15ff30↔0x6f15ff60 n_diff=3 offs=['0x10', '0x21', '0x22'] bytes=[['10', '64'], ['bb', '1b'], ['dd', 'de']]
+  0x6f15ff90↔0x6f15ffb0 n_diff=2 offs=['0x4', '0x5'] bytes=[['e8', '58'], ['dc', 'dd']]
+  0x6f15ff90↔0x6f15ffd0 n_diff=2 offs=['0x4', '0x5'] bytes=[['e8', 'c8'], ['dc', 'dd']]
+  0x6f15ffb0↔0x6f15ffd0 n_diff=1 offs=['0x4'] bytes=[['58', 'c8']]
+  0x6f165cb0↔0x6f165ce0 n_diff=2 offs=['0x13', '0x14'] bytes=[['b9', '19'], ['7f', '80']]
+  0x6f165cb0↔0x6f165d10 n_diff=2 offs=['0x13', '0x14'] bytes=[['b9', '79'], ['7f', '80']]
+  0x6f165ce0↔0x6f165d10 n_diff=1 offs=['0x13'] bytes=[['19', '79']]
+  全族差异落 E8 rel32 中间域/imm 域＝**相对编码差族**（平行模板形·域词不猜）
+  最近对三组单字节差 {ff00↔ff30 off 0x21／ffb0↔ffd0 off 0x4／5ce0↔5d10 off 0x13}＋G43 对 3 字节差＝组内梯度机读
+[S3] 余力域词面打包机读定谳（只钉机读形域词承档不猜）
+[S3a] R289 两宿主域词面
+  块头链域 [+0x10/+0x14] 引用谱 14 行打包（d120/ba00 两体机读行）＝域结构 [+0x10] 链域/[+0x14] 计数域承 R288/R289 既档机读形
+  bit0 门谱＝d120 test byte ptr [ebp + 8], 1（off 0x41）机读；**ba00 无 bit0 门＝形差机读如实**
+  三 tag 释放链族谱＝{tag 0x6f950b70@d120 typed free（b70 族）/tag 0x6fb80b88@ebc0 块本体（R286 既档）/tag 0x6fb80ac0@b800 块内数组（R286 既档）}＝**跨体三 tag 对象族谱打包**（b70 行机读＋b88/ac0 承 R286 既档引用）
+[S3b] Storm 六件域词面
+  #401 单例门 cmp dword ptr [0x15056f7c], 0（off 0x4）
+  #403 单例门 cmp dword ptr [0x15056f7c], 0（off 0x3）
+  #405 单例门 cmp dword ptr [0x15056f7c], 0（off 0x3）
+  #403 次门 cmp dword ptr [0x15057388], 0 机读（承 R288 既档）
+  六参初始化表行打包 {1,0,0,-1,<tag 指针>,0x8510007d}（#401/#403/#405 机读行）
+  IAT 间接初始化 call [0x150411a0] 行打包（承 R288 既档）
+
+SELF-CHECK: 50 checks, 0 failed
