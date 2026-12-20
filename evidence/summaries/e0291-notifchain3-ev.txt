@@ -1,0 +1,31 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 99/102/103/105/106/107 PIN 链 import（1074 池柄/短码/通知链/孪生锚）复用零手抄
+[S1] 尾调靶 0x6f0f3510 机读 extent＝[0x6f0f3510,0x6f0f3557) 71B/22 ret_cc9 pre_cc9 sha 7e3124b64801d949…＝**轮 107 extent PIN 四重恒等 join**（size/count/kind/pre_cc）＝前邻 cc9/后继 cc18→0x6f0f3560 经典序言＝边界自证
+[S2] 尾调靶 0x6f0f3510 全 22 条逐句：
+  0 6f0f3510 55               push ebp
+  1 6f0f3511 8bec             mov ebp, esp
+  2 6f0f3513 83ec0c           sub esp, 0xc
+  3 6f0f3516 85c9             test ecx, ecx
+  4 6f0f3518 740e             je 0x6f0f3528
+  5 6f0f351a 8b4114           mov eax, dword ptr [ecx + 0x14]
+  6 6f0f351d 8945f4           mov dword ptr [ebp - 0xc], eax
+  7 6f0f3520 8b4118           mov eax, dword ptr [ecx + 0x18]
+  8 6f0f3523 8945f8           mov dword ptr [ebp - 8], eax
+  9 6f0f3526 eb0e             jmp 0x6f0f3536
+ 10 6f0f3528 c745f8ffffffff   mov dword ptr [ebp - 8], 0xffffffff
+ 11 6f0f352f c745f4ffffffff   mov dword ptr [ebp - 0xc], 0xffffffff
+ 12 6f0f3536 ff7508           push dword ptr [ebp + 8]
+ 13 6f0f3539 8b0db05fbc6f     mov ecx, dword ptr [0x6fbc5fb0]
+ 14 6f0f353f 8d45f4           lea eax, [ebp - 0xc]
+ 15 6f0f3542 50               push eax
+ 16 6f0f3543 6a03             push 3
+ 17 6f0f3545 c745fc00000000   mov dword ptr [ebp - 4], 0
+ 18 6f0f354c e82f4a0100       call 0x6f107f80
+ 19 6f0f3551 8be5             mov esp, ebp
+ 20 6f0f3553 5d               pop ebp
+ 21 6f0f3554 c20400           ret 4
+[S3] 尾调靶机械解＝**增量尾处理派发体**（e0278:1415『FUN_6f0f3510 增量尾处理体』域词承原样·Ipse/底层事件总线归属承原样）＝签名 (ecx=实例, [esp+4]=尾调实参〔孪生体恒 0〕)·ret 4＝sub esp,0xc 三局部槽→空门 test ecx/je→**{+0x14,+0x18} 双域装载栈 8B 连续对 {[ebp-0xc],[ebp-8]}**／实例空→**双 −1 哨兵**（e0278:299 双掩码对空哨兵同形 join）→[ebp-4]=0＝**ecx=[0x6fbc5fb0]＝JASS 会话管理器对象指针**（e0269:65『RNG 状态单例=*0x6fbc5fb0（JASS 会话管理器对象首域）』＋e0211 既档钉·引用即闭）→push [ebp+8]（透传尾调实参）·lea eax,&amp;对·push 3（常量）·call 0x6f107f80＝转发垫三栈参 (3, &amp;对, 实参)·ret 4
+[S4] 转发垫 0x6f107f80 own-body 本窗新钉＝[0x6f107f80,0x6f107f9c) 28B/11 ret_cc4 pre_cc8 sha cf22871e256317d2…＝**eax=[ecx+0x254] 槽读**（e0211:972 既档 join＝『[0x6fbc5fb0] 非空，其 +0x254＝0x6f0307e0（Z7 覆写的运行期』）→test/je 空槽直回 ret 0xc＝fastcall→thiscall **转发形 (ecx=[ebp+8], edx=[ebp+0xc], stack [ebp+0x10])**＝call eax＝派发至 [[JASS 会话单例+0x254]]（ecx=3, edx=&amp;对, stack 实参）＝census E8 恰 5 站 {0x6f0f34ac/0x6f0f34fc/0x6f0f354c/0x6f0f359c/0x6f10ab5c}·E9/dw 0
+[S5] census 三通道封口＝尾调靶 E8 恰 1 站 0x6f0f32d3＝**孪生体尾调独占**（轮 107 PIN live join＝twin 73 条恒等＋idx67 站址逐位）·E9 0·dw 0＝**twin→尾调靶单通道封口**＝链全模型＝孪生体版本过滤遍历毕→逐实例尾调 FUN_6f0f3510(实例,0)→实例 {+0x14,+0x18} 域对（或双 −1 哨兵）→0x6f107f80 转发垫→[[JASS 会话单例+0x254]](3,&amp;对,0)＝**通知链下游终端＝JASS 会话管理器派发站**（e0211:972 既档）
+[S6] 族形 census＝**0x6f0f34 系四联同构派发体族** {["0x6f0f3470", "0x6f0f34c0", "0x6f0f3510", "0x6f0f3560"]}＝各 71B/22 ret_cc9·间隔 0x50·常量变体机读（0x6f0f3470＝push 2 变体·0x6f0f3510＝push 3 变体·0x6f0f34c0/0x6f0f3560 常量装配形差异如实）＝wrapper 五站中四站各落一族体 {0x6f0f34ac∈0x6f0f3470·0x6f0f34fc∈0x6f0f34c0·0x6f0f354c∈0x6f0f3510·0x6f0f359c∈0x6f0f3560}＋第五站 0x6f10ab5c（0x6f10a 系邻域站·宿主归容沿留）＝族逐句展开承沿留（非本刀面）
+[沿留] ①0x6f107f80 转发垫五站宿主归容（0x6f10ab5c 站·域窗按需）②0x6f0f34 系族四体常量差异逐句（2/3/…变体·族域窗按需）③[[JASS 会话单例+0x254]] 派发靶 0x6f0307e0 own-body（e0211:972 既档·Ipse/事件总线归属窗承原样）④实例 {+0x14,+0x18} 域写方（注册域窗）⑤轮 107 沿留②③④＋各轮承原样＋运行期件他机承原样
+TOTAL 52  PASS 52  FAIL 0
