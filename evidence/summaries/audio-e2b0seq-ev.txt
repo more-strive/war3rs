@@ -1,0 +1,39 @@
+[S0] Game.dll sha256 e04d1716...0c3a＋ImageBase 0x6f000000＋轮 99..121 PIN 链 import（probe_audio_final7790←neigh7←2d30←23b0←fwdpad←notifchain←…）复用零手抄
+[S1] 0x6f1ae2b0 own-body extent 复钉＝[0x6f1ae2b0,0x6f1ae2ef) 63B/27 ret_cc1 pre_cc9 post_cc1 sha 6bb8bd13ecd9a345cedabdb5cc86852132388cc2740a2b4f176ccea61b6b58f8＝**双既档 join 全中**＝注记六十九 S6 登记值逐位恒等（登记不展开→本窗展开）＋final7790 探针 OUTCAL 轮 121 既钉模块级复用 live join（零手抄）＝pre_cc9 前壁 0x6f1ae2a7（前邻体 0x6f1ae240 尾·S5）／post_cc1 后壁→次体 0x6f1ae2f0（兼双臂转发靶·S5）＝head8 558bec8b550885d2＝tail6 00005dc20800＝尾 ret 8（c20800 机读·双参清栈平衡）＝masked sha 1d9274a1d621fe82fbedebbfa93dadb51ad7c8db1b44c820d5b5852fc4948e6d（本窗新钉）
+[S2] 0x6f1ae2b0 全 27 条逐句：
+  0 6f1ae2b0 55               push ebp
+  1 6f1ae2b1 8bec             mov ebp, esp
+  2 6f1ae2b3 8b5508           mov edx, dword ptr [ebp + 8]
+  3 6f1ae2b6 85d2             test edx, edx
+  4 6f1ae2b8 791f             jns 0x6f1ae2d9
+  5 6f1ae2ba 8d414c           lea eax, [ecx + 0x4c]
+  6 6f1ae2bd 81e2ffffff7f     and edx, 0x7fffffff
+  7 6f1ae2c3 50               push eax
+  8 6f1ae2c4 8d4144           lea eax, [ecx + 0x44]
+  9 6f1ae2c7 50               push eax
+ 10 6f1ae2c8 8d4120           lea eax, [ecx + 0x20]
+ 11 6f1ae2cb 50               push eax
+ 12 6f1ae2cc ff750c           push dword ptr [ebp + 0xc]
+ 13 6f1ae2cf 52               push edx
+ 14 6f1ae2d0 e81b000000       call 0x6f1ae2f0
+ 15 6f1ae2d5 5d               pop ebp
+ 16 6f1ae2d6 c20800           ret 8
+ 17 6f1ae2d9 8d4148           lea eax, [ecx + 0x48]
+ 18 6f1ae2dc 50               push eax
+ 19 6f1ae2dd 8d4140           lea eax, [ecx + 0x40]
+ 20 6f1ae2e0 50               push eax
+ 21 6f1ae2e1 51               push ecx
+ 22 6f1ae2e2 ff750c           push dword ptr [ebp + 0xc]
+ 23 6f1ae2e5 52               push edx
+ 24 6f1ae2e6 e805000000       call 0x6f1ae2f0
+ 25 6f1ae2eb 5d               pop ebp
+ 26 6f1ae2ec c20800           ret 8
+[S2b] 机械解＝签名 thiscall 双栈参（ecx=句柄表对象＝调用侧全局槽值·[ebp+8]=arg1·[ebp+0xc]=arg2·ret 8＝双参清栈平衡＝注记六十九 i6/i7 压栈对自洽）＝**经典 ebp 帧形**（push ebp/mov ebp,esp＝8B 序言族＝终收体 0x6f109f90 同形·对照 0x6f1a7790 无 ebp 帧形＝机读形差如实）＝i2 mov edx,[ebp+8]（arg1 读）→i3/i4 test edx,edx·jns 0x6f1ae2d9（**arg1 符号门**＝≥0 跳臂 B）＝**臂 A（arg1<0）i5–i16**：lea eax,[ecx+0x4c]→and edx,0x7fffffff（**arg1 符号位屏蔽**）→push eax→lea eax,[ecx+0x44]→push eax→lea eax,[ecx+0x20]→push eax→push [ebp+0xc]→push edx→call 0x6f1ae2f0（**五栈参转发**＝栈序 [key 屏蔽值,arg2,ecx+0x20,ecx+0x44,ecx+0x4c]）→pop ebp/ret 8＝**臂 B（arg1≥0）i17–i26**：lea eax,[ecx+0x48]→push eax→lea eax,[ecx+0x40]→push eax→push ecx→push [ebp+0xc]→push edx→call 0x6f1ae2f0（栈序 [key,arg2,ecx,ecx+0x40,ecx+0x48]）→pop ebp/ret 8＝**双臂同靶 0x6f1ae2f0（后邻体·S5）＝e0250 L1390 域表既档 join**（臂 A lea 集 {0x4c,0x44,0x20}＝负域表 {+0x20,+0x44,+0x4c}／臂 B lea 集 {0x48,0x40}＝正域表 {+0x40,+0x48}·域选词承档＝bit31=句柄域符号位·e0250 L1390）＝体内 jcc 恰 1 站（jns 域内前跳 0x6f1ae2b8→0x6f1ae2d9）＝零 jmp＝push 序臂 A {eax,eax,eax,[ebp+0xc],edx}／臂 B {eax,eax,ecx,[ebp+0xc],edx}＝域词不猜（arg1/arg2/key/域表槽转发语义全部 UNPROVEN＝句柄域窗沿留·机读形只钉）
+[S2m] masked sha 1d9274a1d621fe82fbedebbfa93dadb51ad7c8db1b44c820d5b5852fc4948e6d＝臂 A push 序 [['6f1ae2c3', 'eax'], ['6f1ae2c7', 'eax'], ['6f1ae2cb', 'eax'], ['6f1ae2cc', 'dword ptr [ebp + 0xc]'], ['6f1ae2cf', 'edx']]／臂 B push 序 [['6f1ae2dc', 'eax'], ['6f1ae2e0', 'eax'], ['6f1ae2e1', 'ecx'], ['6f1ae2e2', 'dword ptr [ebp + 0xc]'], ['6f1ae2e5', 'edx']]
+[S3] census 三通道＝**E8=2 {0x6f0fa26c∈0x6f0fa240(74B/22 ret_cc6 pre_cc5·新登记 extent 级)／0x6f1a77a3∈0x6f1a7790(49B/16 ret_cc15·注记六十九既档 live join)}／E9=0／dw=0**＝jcc/rel 第二通道恰 0＝双通道负证成立＝站 0x6f1a77a3 prev=i7 push eax（注记六十九 i6/i7 压栈对 join）＝站 0x6f0fa26c prev=i13 mov ecx,[0x6fbe40a4]（宿主 0x6f0fa240 行级）＝**宿主 0x6f0fa240 角色 e0267b L11 既档 join＝释放镜像**（slot13 析构 FUN_6f0425c0→FUN_6f0fa240：[条目+0x40]&0x10000000 门→FUN_6f0fa0c0(条目+0x1c rect,条目,0) 格清除→**FUN_6f1ae2b0 摘链**→+0x38/+0x18/+0x14=−1）＝两站 after 尾 mov dword [esi+0x18],0xff.. 哨兵写族机读＝before 尾 mov ecx,[0x6fbe40aX] 全局槽装族机读（域词承档不猜）
+[S3b] E8 站窗＝6f0fa26c bytes{e83f400b00} prev{mov ecx, dword ptr [0x6fbe40a4] 8b0da440be6f} before{ffff8b0da440be6f} after{8b4e2c56c74618ff}／6f1a77a3 bytes{e8086b0000} prev{push eax 50} before{8b0da840be6f5650} after{8b068bcec74618ff}
+[S4] 调用侧机读＋全局槽对＝**双宿主同构调用形**（push esi/this→push [esi+0x14] 值＝arg1=[esi+0x14] 域值·arg2=esi(this)＝注记六十九 i6/i7 同形）＝ecx 装 slot 族＝宿主 0x6f1a7790 i5 mov ecx,[0x6fbe40a8]／宿主 0x6f0fa240 i13 mov ecx,[0x6fbe40a4]＝**全局槽对 {0x6fbe40a8,0x6fbe40a4} 姊妹双槽机读**＝两槽同落 .data 零填充尾区（off_in_sec 0x8b0a8≥rawsize 0x5f000＝VSIZE>RAWSIZE raw_backed=False 文件映像无 raw 字节）＝**槽 0x6fbe40a8 承档 e0231 L1168＝双域句柄表解析全局新钉**（ecx bit31 选域→低位域 [esi+0x1c] 计数）＋e0231 L1806 序号补配体负支 +0x54／正支 +0x50 后置递增＝**槽 0x6fbe40a4 承档 e0278 L1286＝拥有者槽 4 写站**＋e0219 L209 DAT_6fbe40a4 rol3 哈希链（+0x40==−1 时 +0x1c／+0x50）＝**臂域表 join＝e0250 L1390**（负域表 {+0x20,+0x44,+0x4c}／正域表 {+0x40,+0x48}·bit31=句柄域符号位·本靶臂 A lea 集/臂 B lea 集两 join 全中）＝**勘正登记**＝注记六十九查库先行段「出站 callee 0x6f1ae2b0／全局槽 0x6fbe40a8 全库零在档＝本窗新登记」两处与库内既档相抵（e0267b L11 摘链角色＋e0267.md L163＋e0231.md L1168 双域句柄表全局）＝本窗按边界 grep 实测登记勘正两处；dw 槽 0x6f95276c 断言复核成立（全库仅注记六十九自引三件）＝域词不猜（句柄域/摘链域词承档引用非本窗发明）
+[S5] 前邻带＋后邻体＝**前邻带 2 体 {0x6f1ae1c0 [0x6f1ae1c0,0x6f1ae240) 128B/52 ret_seamless_prologue pre_cc10 sha 84cb29d2e2dd805611ec61111f7623d95341dff8b9f30d6d7c1a5a542d78699c＝e0250 L1390 负域句柄分配原语体级既档 join（OR EAX,0x80000000＝bit31 域符号位）／0x6f1ae240 [0x6f1ae240,0x6f1ae2a7) 103B/42 ret_cc9 pre_cc0 sha 505abecf2b29957a70403be3bec334939da2bb8797dd968505e0ab6e3a3a45c5＝e0231 L1842 空闲链游标自动分配原语既档 join}**＝seamless 链（0x6f1ae1c0 post_cc0→0x6f1ae240 直连）＝0x6f1ae240 iend 0x6f1ae2a7＝pre 壁 0x6f1ae2a7 链闭合＝**后邻体 0x6f1ae2f0 [0x6f1ae2f0,0x6f1ae31a) 42B/17 ret_cc6 pre_cc1 sha 1e4c8b7b8fb2a09a50bb3095c99328fb590ba256ab0486a1f914fa6cda908fc4＝兼双臂转发靶（i14/i24 call 0x6f1ae2f0）＝墙链闭合（本靶 post_cc1＝后邻 pre_cc1）**＝extent 级登记不展开（逐句归域窗沿留·0x6f1ae2f0 全库零在档＝本窗新登记 extent）
+[S6] 全局槽节区＝0x6fbe40a8 {sec .data va0 6fb59000 vsize 0xa163c off_in_sec 0x8b0a8 rawsize 0x5f000 raw_backed False}＝0x6fbe40a4 {sec .data raw_backed False}＝两槽姊妹相邻（差 4）＝零填充尾区机读（读值＝运行期态·静态不可达＝域窗沿留）
+[沿留] ①arg1/arg2/key 与域表槽转发语义＝句柄域窗沿留（本窗只钉机读形＋e0250/e0231 域表既档 join）②后邻体兼转发靶 0x6f1ae2f0 own-body 逐句（extent 本窗已钉·登记不展开·全库零在档新登记）③宿主 0x6f0fa240 own-body 逐句（extent 本窗已钉·角色 e0267b L11 既档）④槽 0x6fbe40a8/0x6fbe40a4 读方写方全谱＝域窗沿留（e0231/e0278 既档局部）⑤运行期（ecx 装载通道/虚调）＝他机承原样⑥注记六十九沿留③④⑤⑥⑦承原样＝**轮 121 沿留移交②「出站 callee 0x6f1ae2b0 own-body 逐句」就此闭合（extent 双既档 join＋27 条 SEQ＋机械解＋census 三通道 2 站＋域表 join＋全局槽对机读＋前邻带/后邻体 extent 级＋勘正两处落档不落码）**＝调度检索锚：本刀按提交哈希或台账轮 123 节「0x6f1ae2b0 own-body 就此闭合」句核落库
+TOTAL 96  PASS 96  FAIL 0
