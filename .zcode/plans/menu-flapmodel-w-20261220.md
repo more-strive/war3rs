@@ -14,3 +14,10 @@
 - **未决项**：①窗 C 完成体两站投递精度注记（见建模裁定④）归归属窗复核；②运行期逐站采样通道（翻转源真值序列）沿留——R527 节沿留③「14 变量点处理器对象字段枚举值域」他机承原样；③TLS[0xd] 换绑 setter 普查＝R526 沿留①承原样；④轨道记忆 INDEX-menu 首两条指针（flapwalk-ev-r526/case1fix-w-r523 轨道档）现读缺失（文件不在 track 目录）——权威面以台账 R526/R527 节＋e0271.md 为准，本窗不代建。
 - **账目**：crates/war3/src/glue/loadingpump/flap.rs（新）＋crates/war3/src/glue/loadingpump.rs＋crates/war3/src/menuflow/runtime/loading.rs＋crates/war3/tests/loadchain_e0338.rs＋crates/war3/tests/slot55_loading_band_e0287b.rs＋docs/evidence/e0271.md（消费注记六·纯 CRLF 尾追加·CR 守恒断言）＋docs/tracks/tr-glue.md（前沿 R528 置顶 1:1 前插＋可写刀翻面已落码）＋docs/EVIDENCE.md（E-0271 行开发列尾 token「；FLAPWALK flap 微路落码（R528）」·行级字节替换·CR 397 守恒断言）＋.zcode/plans/menu-parity-ledger.md（R528 节·BLOBFILE 自 HEAD blob 纯 LF 尾追加·显式 --base）＋本记录（工作树形）。工作件留 .local/menu-flapmodel-w-r527/ 不入仓。
 - **收班**：落库即收班不自任接续〔落库即补位制〕；后续入口＝R527 节沿留①–⑤域窗＋本记录未决①归属窗复核。
+
+## 续跑令核转笔（2026-12-20·调度续跑令「本窗已停轮，任务面未见落库提交」对账＝纯记录笔·零行为·零探针·零 crates·零共享档）
+
+- **调度快照陈旧**（同 AUDIO-REGCHAIN2 d7958d1d7／S55RETRIG 4c27bf96d 先例）：fetch 后 origin/main 包含本刀提交 **254a836d4**（`git branch -r --contains` 实证 origin/main 命中）＝本窗任务面（R526 挂刀「flap 微路显式输入建模」消费落码）**已完整落库推远**＝零可做零行为收班。
+- **核验读数**＝①origin/main EVIDENCE.md E-0271 行「；FLAPMODEL 走查（R528）」恰 1 在档＝②menu 台账（origin/main blob）末节现读 R528＋检索句「复核段 flap 微路显式输入建模」在档＝③tr-glue 可写刀翻面「已落码（R528·MENU-FLAPMODEL-W」恰 1 在档＝④e0271.md 消费注记六在档＝⑤**十件落库件 worktree vs origin/main 哈希全 SAME**（四共享档＋五码件＋任务记录零回滚）＝⑥origin/main 领先本刀唯一一笔 8d6d5c722（BATTLE-PANELDEEP-EV battle 台账 R598·他机落库）＝diff --stat 全 battle 域件与本刀零共享档交集＝⑦本机 HEAD 3cb30ea19（AUDIO-POOLDEEP-EV audio 台账轮 99·audio 窗本机未推一笔＝形态⑰零共享档交集勿等·本核转笔随带无害）。
+- **盘面残留**＝M probe_render_sdbhost20_ev.py／M audio-hitcc-ev.txt／M render-sdbhost20-ev.txt（他窗在途）＋?? .local_q2sub_ledger_tail.txt（死窗残留）＝零触碰零卷入；本窗零残留。
+- 任务面闭合沿留三件承台账 R528 节移交行原样：①窗 C 完成体两站投递精度注记归属窗复核＝②运行期逐站采样通道＝③R527 节沿留①–⑤域窗。本笔落库即收班＝检索锚：本笔按提交哈希（本提交）或本记录「续跑令核转笔」节核落库＝提交后收班。
