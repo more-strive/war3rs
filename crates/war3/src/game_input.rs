@@ -101,6 +101,12 @@ pub mod selection;
 pub mod selection_commit;
 /// 输入来源域与环记录/winit 归一化（E-0174 D7 × E-0117 ②④ × E-0094 ④）。
 pub mod source;
+/// 9d8c 接管者协议类族模型层（E-0335 增补 ABILACT-EV R592 消费，
+/// 2026-12-20 TAKERPROT-W——slot33 广播递归＋slot34/35 通知协议行基类
+/// 双件/CWorldFrameWar3 唯一覆写对逐句＋CControl 族 41 vt 名单＋拆除通知
+/// 槽形；模型层先落·运行期接线沿留。setter 纯核单源仍在
+/// [`input_targets`]）。
+pub mod taker_prot;
 /// 单位点击/订单确认音反馈纯核（E-0213 增补 R395⑤/R396①/R399/R398 消费，
 /// 2026-12-16 UNITACK-W）。
 pub mod unit_ack;
