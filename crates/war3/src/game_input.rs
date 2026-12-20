@@ -64,6 +64,11 @@ pub mod cursor_source;
 /// ——0x1a0065 信号→CGameUI slot3 门→[0x1b4] 转发→模式臂→存档栈顶 slot3
 /// 直调闭环；切换体主干序＋存档栈两原语＋注入体三臂逐句）。
 pub mod handler_stack;
+/// +0x5ac 设键装载链模型层（E-0335 增补 HOTKEYTRIG-EV2 R605 消费，
+/// 2026-12-20 HOTKEYLD-W——构造期注册装载链五体（wrapper→分派双臂→12 卡
+/// 槽键值对查读→setter 两路写→tooltip 刷新闭环）＋record getter＋+0x5ac
+/// 写方普查 16 站；模型层先落·运行期接线沿留）。
+pub mod hotkey_load;
 /// 输入三目标全局写站与 setter 纯核（E-0335 INPUT-EV3 增补 Q2 消费，
 /// 2026-12-06 INPUT-W2——五全局 12 写站清单＋通知对显式输出；静态字节钉级，
 /// 不接调用方不改读方）。
@@ -143,6 +148,11 @@ pub use handler_stack::{
     slot3_gate, switch_handler, ChainOutcome, CursorInfoFrame, DispatchOutcome, GameUiState,
     HandlerArchiveStack, HandlerOps, InjectOutcome, InjectReleaseRecord, KeyForwardOutcome,
     SignalArmRecord, SignalPressEvent, Slot14ArmInputs, Slot14Outcome, SwitchRecord,
+};
+pub use hotkey_load::{
+    bind_dispatch, lookup_by_keypair, record_hotkey, set_wrap, wrapper_gate, BindOutcome,
+    HotkeyWriteKind, HotkeyWriteSite, RecModel, SetWrapOutcome, HOTKEY_WRITE_SITES,
+    SLOT_SCAN_ORDER,
 };
 pub use input_targets::{
     active_set, capture_cond_clear, capture_set, focus_cond, focus_set, key_broadcast_set,
