@@ -1,0 +1,12 @@
+# AUDIO-NODEBND-EV 摘要（audio 台账轮 132·e0291 取证注记九十六·2026-12-21）
+面A＝attrs 全域 census 精化形＝0x40×14984＋0x4d×1092 二形（16076 行/3384 CHD·全行验证序数形＝单继承线性域）
+面B＝e0313 0x40↔第 7 dword 规则全域兑现＝f7 全映射 16076/16076＋pdisp>=0 全域零行
+面C＝0x4d 行全叶（f2==0×1092）＋根基座恰 6 族＝CDataAllocator 1076/CDataRecycler 11/TSHashTable×3/ULibrary 1＝内存管理族机读关联
+面D＝0x40 roots 284 族（TRefCnt 1426/CEntity 89/Node 56/CLinkedNode 43…）＋self 行全 0x40
+面E＝节点拆除体（tagged/cporeal slot1 同形）＝writes 4×2/8×2/0×1/0x14×1/0x18×1 reads 负4/4/8/0x14＝next@4·prev@8 域形
+面F＝八体零 +0xc 触站＝8B 形成立＝value 位不存在机读负证
+面G＝校验和/转储字段谱（tagged {0x14,0x18}/base {0x30,0x44,0x48(,0x4c)}/cporeal {0x78–0x84}）＝链域 {4,8} 零入谱
+面H＝两级委托 join slot15_base call→tagged_slot15（轮 126 既档）＋init 站 991 live 复扫
+TOTAL 25 PASS 25 FAIL 0
+PIN=builder .local/audio-bcdd2-ev-r131/（recon12→facts14→gen_probe8 自 Game.dll 机械读数注入零手抄·Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）
+探针 sha256 035a50856233bc3e29708c920a8d8bbc0b4b139c77b860d4185564f2d001bf41（本文件）
