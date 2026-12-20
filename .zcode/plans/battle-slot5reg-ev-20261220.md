@@ -40,3 +40,9 @@
 - 台账末节现读 R620＝取 R621；「## R621」台账节/tr-battle 前沿行/e0335 注记号十二/git log 四处零占用；件名谱 slot5reg 零占用。
 - 盘面他窗在途件（M evidence/parsers/probe_render_sdbhost20_ev.py、M evidence/summaries/audio-hitcc-ev.txt、M evidence/summaries/render-sdbhost20-ev.txt、?? .local_q2sub_ledger_tail.txt）零触碰零卷入；crates 零触碰。
 - 工作件留 .local/battle-slot5reg-ev-r621/（recon1/2/3·facts1/2/3·seq_dump·docs_hits·closure_markers·extent_records·gen_probe·build_blobs·blob×4·日志）不入仓。
+
+## 续跑令对账收班节（2026-12-20 第二道同文案令受理）
+
+- 令面「任务面未见落库提交」＝**陈旧快照**（调度令所引班中提示「BAND7 续棒刀已落库 75fc879ab」即证其快照基点落后于本刀收班时刻）。机械核符（fetch 后 origin/main 现读）＝**六件全 PASS**：①merge-base --is-ancestor＝本刀 37876ec961a8 即 origin/main 顶点②台账 R621 节在远端 blob（末三节 R618/R620/R621）③e0335 取证注记十二在库④E-0335 行增补列「；SLOT5REG（R621）」token＋「KNIFEPACK＋IDXWRAP＋IDXWRAP2（R610–612）」合并形在库（收班简报点名的 DWSLOT 陈旧基回滚隐患未落地＝远端无新笔）⑤探针/摘要/任务记录三件在 HEAD 树⑥tr-battle 前沿 R621 置顶。探针 --check 复跑 106/106 同哈希 27e8d109…＝档面完好。
+- 令面任务文案仍系 R105 旧节③转写（第五度同谱）＝真身面（R620③＝Build/Train 族内未闭 callee 体级）已由本刀 R621 闭合＝沿留移交 R622 清单在台账节。零可做余量＝零行为零共享档触碰收班。
+- 盘面现态＝他窗在途件照录零触碰（M docs/EVIDENCE.md＝RENDER-DWSLOT-EV 在途行编辑／M sdbhost20 系＋audio-hitcc／?? q2sub 残留＋dwslot 系三件）。本笔仅本任务记录一件（工作树形·零其他文件·零行为）＝调度检索锚：续跑令处置按本提交或本档「续跑令对账收班节」核＝提交后收班。
