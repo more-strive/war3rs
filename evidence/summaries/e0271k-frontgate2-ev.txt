@@ -1,0 +1,22 @@
+MENU-FRONTGATE2-EV（menu 台账 R532＝R531 节沿留移交①兑现）新见 callee 体级两件：
+0x6f591310 首录（56B/18·双子对象 vt[0] 对＋0x80000 旗）＋0x6f771125 __security_check_cookie 既档 join（零桥只读）。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] G1.n1310.extent  [0x6f591310,0x6f591348) 56B/18·尾 ret 8（本窗首录）
+[PASS] G1.n1310.seq  full SEQ 18 条 vs PIN（head 55）
+[PASS] G1.n1310.novtab  membership 0＝非虚槽体
+[PASS] G1.n1310.callers4  E8 恰 4 站 3 宿主 {0x6f5e4330/0x6f5e8700×2/0x6f5ea240＝R531 面二消费宿主 join}
+[PASS] G1.n1310.vt0pair  双子对象 {+0x124/+0x12c} vt[0] 双参调×2＋or [esi+0x20],0x80000 旗写
+[PASS] G1.ctx.5ea3d6  R531 面二非零支站窗 join（ecx=[ebp-4]·push 出参对×2）
+[PASS] G1.hosts.snap  0x6f5e4330＝CAbilityCargoDrop vt slot63 槽体 298B/92／0x6f5e8700＝非虚 569B/196（身份快照·体级沿留）
+[PASS] G2.secchk.stations  cmp ecx,[0x6fb6a774]→jne 0x6f77112f→repz ret→jmp 0x6f771c63＝e0134 L167 既档站级 join（机读精确形＝jne 短跳 0x6f77112f 中转 jmp）
+[PASS] G2.secchk.e8  E8 调用端恰 17320＝e0134 既档计数逐位 join
+[PASS] G2.scfail.ctx  失败处理体 0x6f771c63 头 5 条（push ebp/sub esp,0x324/push 0x17/call 0x6f772db8）
+[PASS] G2.h8d0.tail  2848d0 尾站 /GS 形 mov ecx,[ebp-4]→xor ecx,ebp→call 0x6f771125
+[PASS] G2.h8d0.prologue  序言 cookie 三连（mov eax,[0x6fb6a774]→xor eax,ebp→mov [ebp-4],eax）＝R531 disps 集 0x6fb6a774 站源 join
+[PASS] G2.cookie.va  cookie 全局＝e0134 既档值
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 14  pass: 14  fail: 0
+ALL PASS

@@ -57,3 +57,12 @@ R530 节沿留移交②兑现：R529 节沿留②③④静态可取件（优先�
 - 盘面残留＝他窗在途/余件（sdbhost20 两 M/audio-hitcc M/render-sdbhost20 M/q2sub 残留）零触碰零卷入＝本窗零残留＝crates/ 零触碰＝**任务面完整闭合·零可做零行为收班**。
 - 沿留移交（R532 起）七件承台账 R531 节移交行原样（①0x6f591310/0x6f771125 新 callee 体级②0x6f5ea240 余四宿主身份域谱③2848d0 新见非尾站体级④⑤⑥运行期/网络域他机承原样⑦R527 沿留③④⑤承原样）。
 - 全量未跑〔多窗口令〕＝本笔纯记录笔零行为零探针零 crates 零共享档＝账目＝本任务记录续笔（工作树形·唯一落库件·本窗独占）＝检索锚：本笔按提交哈希（本提交）或任务记录「续跑令核转笔」节核落库＝提交后收班
+
+## 续棒第三轮核转记录（MENU-FRONTGATE2-EV·menu 台账 R532＝R531 节沿留移交①兑现）
+
+- 调度续棒令受理（取证窗身份·同窗续棒）：任务面＝R531 节沿留移交①＝0x6f591310/0x6f771125 新见 callee 体级（沿留③六目标＝死窗 PANELDEEP 域留勿取·④⑤⑥运行期/P3 不取·避让名单四窗零交集）。开工 fetch HEAD==origin/main==8b09ebdaa＝台账末节现读 R531 取 R532（「## R532」零占用）＝件名谱 frontgate2/e0271k 零占用。
+- 查库分流：0x6f771125＝e0134 L167 ④跨域销面既档（__security_check_cookie·cmp ecx,[0x6fb6a774]·jne 0x6f771c63·repz ret·cookie 写站 0x6f772600·E8 端 17320）＝引用即闭＋机读 join 复核；0x6f591310 唯一出处＝R531 自落沿留＝空洞成立本窗首录。
+- 机读定谳＝①FUN_6f591310 首录 [0x6f591310,0x6f591348) 56B/18 尾 ret 8·零直调·零 vtable＝双子对象 {+0x124/+0x12c} vt[0] 双参调×2＋or [esi+0x20],0x80000 旗写（世界启动旗族值 join e0212/e0231·语义归属不发明）＝E8 callers 恰 4 站 3 宿主 {0x6f5e4330＝CAbilityCargoDrop vt slot63 槽体 298B/92 RTTI 机读/0x6f5e8700 非虚 569B/196×2/0x6f5ea240＝R531 面二消费宿主 join}；②0x6f771125 站级四条逐位 join＋机读精确形（jne 7502 短跳 0x6f77112f→jmp 0x6f771c63 中转·既档语义无损·非勘正）＋E8 端恰 17320＝既档计数 join＋cookie 0x6fb6a774＝R531 disps 站源 join（2848d0 序言三连＋尾站 xor ecx,ebp /GS 形）＝边界注记＝0x6f771134 起相邻体打包区无 cc 墙·字节级 extent 不闭合（站级/计数级已闭）。
+- 验证＝probe_e0271k_frontgate2_ev.py 14/14 ALL PASS＝--write 双跑＋--check 复跑同哈希 sha256 883d0dcb531a06d1a7c4bf020c3e0c49998a33e3f26c8c1709c4210d4bd69024（摘要 e0271k-frontgate2-ev.txt 1756B 纯 LF）＝PIN=builder .local/frontgate2-ev-r532/{recon2→facts.json→gen_probe2} 机械注入零手抄＝生成期自检红 3 笔全检查侧（py() 括号/bash 转义引号/fn_extent seq 键）＝机器读数零改动。
+- 账目＝docs/evidence/e0271.md（增补·FRONTGATE2-EV·纯 CRLF 尾追加·CR 300→308 守恒断言·账目文本 CR 预测 310→308 等长字节修正三处）＋docs/tracks/tr-glue.md（前沿 R532 置顶·动态锚 R531 行 1:1 前插）＋docs/EVIDENCE.md（E-0271 行增补列瘦身四笔 CHOST1/C1F/S55R/FLAPMOD＝承载节头在档机械核＋尾 token「；FG2（R532）」＝格 158→159≤160·CR 397 守恒·恰一行差）＋menu 台账 R532 节＋evidence/parsers/probe_e0271k_frontgate2_ev.py＋evidence/summaries/e0271k-frontgate2-ev.txt 两新件（PATH=blobfile 等号形）＋本记录续笔（工作树形）＝工作件留 .local/frontgate2-ev-r532/ 不入仓。
+- 未决项（沿留移交 R533 起）＝①0x6f5e4330/0x6f5e8700 体级逐句（身份快照已钉）②0x6f591310 子对象 vt[0] 目标体与 0x80000 旗消费方③2848d0 非尾站六目标（死窗 PANELDEEP 域留·勿取）④–⑦运行期/P3/R527 沿留③④⑤承原样。全量未跑〔多窗口令〕＝**R531 节沿留移交①就此闭合**·本刀落库即收班不自任接续〔落库即补位制〕＝检索锚：台账 R532 节「R531 节沿留移交①就此闭合」句。
