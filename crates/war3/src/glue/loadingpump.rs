@@ -27,6 +27,14 @@
 //!     投递(2)由完成体条件门承载一次）；装载中∧会话活∧remaining>0→
 //!     `FUN_6f2ed9d0(remaining)`（[`arm_wait`] 接线：state←1＋捕获 setter＋
 //!     槽7＋`FUN_6f7c0480(this+0x16c, remaining, 2, this, 0)` 起 tag2 定时）；
+//!     **复核段 flap 微路已落码**（R526·FLAPWALK-EV 消费＝写码窗
+//!     MENU-FLAPMODEL-W 2026-12-20）：pump 显式输入升格为六元格逐站读数
+//!     走查 [`Case1FlapWalk`]（read1→q1→read2→q2→read3→q3 严格站序）＋三路
+//!     翻转改道块 D（窗 A 0x6f2d596a je／窗 B 0x6f2d5985 je＝load 1→0·窗 C
+//!     0x6f2d598e jne＝mode 0→1；到达路 callee 集 {q1}/{q2}/∅＝显式输入
+//!     边界）＋完成体按翻转后现值关门（旗已 0→装载门关直尾·单投闭合）；
+//!     翻转源＝`+0x1e4` 写方普查定谳＝槽55 对站成对写（帧重建窗一次执行）
+//!     ＋mode tag 三站/TLS 换绑通道——详见 [`flap`] 模块契约；
 //!   - case2→预算定时器到期（tag 2）：到期 thunk `FUN_6f7c0560` 写事件载荷
 //!     {+8=tag,+0x10=delay}（模板类＝RTTI CEventTimerEvent——「CKeyEvent」系
 //!     非正式称谓，R520·SEQ-EV 静态面补钉）→`cmp [edx+0xc],0`：param==0→
@@ -65,6 +73,10 @@
 //! （差值即扣减）口径不变。
 
 use crate::fdf::slot55::ready_route::PumpRecordHashRow;
+
+pub mod flap;
+
+pub use flap::Case1FlapWalk;
 
 /// GameStart 事件键（EV2 事实⑬：`FUN_6f2f7a40` 构造站 imm @0x6f2f7a73；
 /// E-0338 G2 十站表同键，桶号 62＝键&0x3f）。
@@ -577,81 +589,24 @@ impl LoadingScreenRt {
     }
 
     /// case1：预算消费（FUN_6f2d58b0）。`now`=FUN_6f154da0() 同域显式输入；
-    /// `session_loading`=FUN_6f30e910() 读数；`slot168`=+0x168 域（==4 早退）。
+    /// `walk`=复核段六元格逐站读数序列（显式输入——R526·FLAPWALK-EV；稳定
+    /// 单读数形见 [`Case1FlapWalk::stable`]）；`slot168`=+0x168 域（==4 早退）。
     ///
-    /// 体内序（EV2 事实⑮＋R522·SEQ-EV2 机读三分）：注销→早退（`+0x168==4`→
-    /// 合流尾 ret 1）→`+0x18c` 非零媒体预滚→remaining→主链门序——**失效路
-    /// 三分**（每路恰一次投递(2)或零投递）：
-    /// ①非装载中（`+0x1e4==0`→0x6f2d5933）＝块 D 直投(2)+完成体（完成体门关
-    /// ＝拆布防后直尾·不二次投递不通知）；
-    /// ②会话结束路（装载中·mode==0 稳定→复核段三级失效门→零延迟 arm 站
-    /// 0x6f2d5996）＝`arm_wait(…, 0.0, …)`（fullscale(1)+激活链·无 timer·
-    /// 无直投(2)·无完成体）；
-    /// ③remaining≤0 路（装载中·会话活→复核段一 0x6f2d597c jae）＝完成体直调
-    /// （跳过 case1 直投(2)·投递(2)由完成体条件门承载一次）；
-    /// 装载中∧会话活∧remaining>0＝正延迟 arm 站 0x6f2d5954（等待+起 tag2
-    /// 定时，不变）。
-    ///
-    /// 复核段 flap 微路（mode/`+0x1e4` 逐站翻转→块 D 余三入口 0x6f2d596a/
-    /// 0x6f2d5985/0x6f2d598e）承单读数显式输入边界不建模（沿留域窗；R523
-    /// 任务记录未决①）。
-    pub fn pump_case1(&mut self, now: f32, session_loading: bool, slot168: u32) {
-        self.log.push(LoadingEvent::BudgetUnregister);
-        if slot168 == 4 {
-            self.log.push(LoadingEvent::BudgetEarlyExit);
-            return;
-        }
-        if self.bar_media_present {
-            self.log.push(LoadingEvent::MediaPreRoll);
-        }
-        let elapsed = now - self.last_time;
-        let remaining = self.budget - elapsed;
-        // 三分 c：非装载中（主链 +0x1e4==0 je 0x6f2d5933→块 D）——case1 直投
-        // (2)（push 2 站 0x6f2d59a9）+完成体（装载门关＝拆布防后直尾·单投·
-        // 不通知；R522·SEQ-EV2 三分 c）。
-        if !self.loading_active {
-            self.log.push(LoadingEvent::FullScaleSubmitted);
-            self.pump_case2(session_loading);
-            return;
-        }
-        // 三分 a：会话结束路（装载中·mode==0 稳定——复核段三级失效门后落零
-        // 延迟 arm 站 0x6f2d5996 [esp]=eax=0；块 C 机读无投递(2)无完成体；
-        // R522·SEQ-EV2 三分 a）。
-        if !session_loading {
-            self.log.push(LoadingEvent::BudgetWait { remaining_ms: 0 });
-            let _ = arm_wait(self.loading_active, slot168, 0.0, now);
-            return;
-        }
-        if remaining > 0.0 {
-            // 正延迟支（0x6f2d5954）：等待+起 tag2 定时（EV2 事实⑮不变）。
-            self.log.push(LoadingEvent::BudgetWait {
-                remaining_ms: (remaining * 1000.0) as i64,
-            });
-            // arm_wait 接线（EV2 事实⑮）：起 tag2 定时＋取数记录。
-            if let Some(outcome) = arm_wait(self.loading_active, slot168, remaining, now) {
-                if let Some(t) = outcome.timer {
-                    self.budget_timer = Some(BudgetTimer {
-                        tag: t.tag,
-                        armed_duration: t.armed_duration,
-                        deadline: t.deadline,
-                        // R520·SEQ-EV 勘正：机读 param=+0xc=0（this 是 obj 槽
-                        // +0x8）——到期＝单发（FUN_6f7c0420 拆支），不重布防。
-                        param_nonzero: false,
-                    });
-                    self.log.push(LoadingEvent::WaitTimerArmed {
-                        screen: t.screen,
-                        tag: t.tag,
-                        armed_duration: t.armed_duration,
-                        deadline_secs: t.deadline,
-                    });
-                }
-            }
-            return;
-        }
-        // 三分 b：remaining≤0 路（装载中·会话活——复核段一 comiss 反序
-        // 0x6f2d5978/jae 0x6f2d597c→完成体直调 0x6f2d59ae＝跳过 case1 直投
-        // (2)；投递(2)由完成体条件门承载一次；R522·SEQ-EV2 三分 b）。
-        self.pump_case2(session_loading);
+    /// 体内序（EV2 事实⑮＋R522·SEQ-EV2 机读三分＋R526·FLAPWALK-EV flap 微路；
+    /// 走查本体在 [`flap`] 模块，站序/分支表逐条转录）：注销→早退
+    /// （`+0x168==4`→合流尾 ret 1）→`+0x18c` 非零媒体预滚→remaining→
+    /// 六元格走查——主链 read1 门（==0→0x6f2d5933 je 块 D＝直投(2)+完成体，
+    /// 三分 c）→q1==0（0x6f2d593c je）／remaining≤0（0x6f2d594a jbe）双入口
+    /// 入复核段一→read2（翻转窗 A je 0x6f2d596a）→q2→复核段二→read3（翻转
+    /// 窗 B je 0x6f2d5985）→q3（翻转窗 C jne 0x6f2d598e）——三路翻转改道块
+    /// D＝直投(2)+完成体按翻转后现值关门（旗已 0→装载门关直尾·单投闭合）；
+    /// 复核落空（read3≠0∧q3==0）→零延迟 arm 站 0x6f2d5996（三分 a 承载）；
+    /// q2≠0∧remaining≤0→0x6f2d597c jae 完成体直调（三分 b·单投）；q1≠0∧
+    /// rem>0→正延迟 arm 站 0x6f2d5954（不变）。R522 三分在稳定形
+    /// [`Case1FlapWalk::stable`] 下逐支保持（flap 格向量见 [`flap`] 模块
+    /// 测试；R523 任务记录未决①「flap 微路沿留域窗」就此落码闭合）。
+    pub fn pump_case1(&mut self, now: f32, slot168: u32, walk: Case1FlapWalk) {
+        self.case1_walk(now, slot168, walk);
     }
 
     /// 预算定时器到期（EV2 事实⑮ case2 触发源）：到期 thunk `FUN_6f7c0560`
@@ -686,7 +641,9 @@ impl LoadingScreenRt {
     /// 显式输入）——两门皆过→满标度投递(2)＋通知（`FUN_6f30ecf0`）；门关＝
     /// 拆布防后直尾·不二次投递不通知（R522 三分 c 机读），完成态仍置位
     /// （本体已执行）。`session_loading`＝完成体执行时刻读数（case1 三分路
-    /// 传本臂读数；case2 到期路传到期时刻读数）。
+    /// 传本臂读数；flap 改道块 D 路传到达块 D 前最后 mode 采样＝翻转后现值
+    /// ——主链/窗 A→q1·窗 B→q2·窗 C→q3，装载门关路该值不消费；case2 到期
+    /// 路传到期时刻读数）。
     ///
     /// **双投机械形注记撤销**（R522·SEQ-EV2 勘正）：case1 失效路三分各恰
     /// 一次投递(2)——旧「case1 直投+完成体复投」双投读法随旧 else 支一并
@@ -819,7 +776,7 @@ mod tests {
         // ① +0x168==4 早退（注销后零动作；预滚在早退支之后不入）。
         let mut rt = LoadingScreenRt::new(10.0);
         rt.bar_media_present = true;
-        rt.pump_case1(0.0, true, 4);
+        rt.pump_case1(0.0, 4, Case1FlapWalk::stable(rt.loading_active, true));
         assert!(matches!(rt.log.last(), Some(LoadingEvent::BudgetEarlyExit)));
         assert!(!rt.completed);
         // ② 装载中 remaining>0 → 预滚（+0x18c 非零）→等待→arm_wait 取数
@@ -828,7 +785,7 @@ mod tests {
         rt.bar_media_present = true;
         rt.last_time = 0.0;
         rt.loading_active = true;
-        rt.pump_case1(4.0, true, 0);
+        rt.pump_case1(4.0, 0, Case1FlapWalk::stable(rt.loading_active, true));
         let tail: Vec<_> = rt.log.iter().rev().take(2).collect();
         assert!(matches!(
             tail[1],
@@ -860,7 +817,7 @@ mod tests {
         // ③ 三分 b：remaining≤0（装载中·会话活）→完成体直调＝跳过 case1
         // 直投(2)（0x6f2d597c jae→0x6f2d59ae）；投递(2)由完成体条件门承载
         // 一次（TimerDisarmed→FullScale→Completed）。
-        rt.pump_case1(11.0, true, 0);
+        rt.pump_case1(11.0, 0, Case1FlapWalk::stable(rt.loading_active, true));
         assert!(rt.completed);
         let tail: Vec<_> = rt.log.iter().rev().take(3).collect();
         assert!(matches!(tail[0], LoadingEvent::Completed));
@@ -879,7 +836,7 @@ mod tests {
         // ——块 C 机读，R522·SEQ-EV2）。
         let mut rt2 = LoadingScreenRt::new(300.0);
         rt2.loading_active = true;
-        rt2.pump_case1(0.0, false, 0);
+        rt2.pump_case1(0.0, 0, Case1FlapWalk::stable(rt2.loading_active, false));
         assert!(!rt2.completed, "会话结束路不调完成体");
         assert_eq!(
             rt2.log
@@ -904,7 +861,7 @@ mod tests {
         // ⑤ 三分 c：非装载中→块 D 直投(2)+完成体（完成体装载门关＝拆布防后
         // 直尾·不二次投递不通知；R522·SEQ-EV2）。
         let mut rt3 = LoadingScreenRt::new(3.0);
-        rt3.pump_case1(1.0, true, 0);
+        rt3.pump_case1(1.0, 0, Case1FlapWalk::stable(rt3.loading_active, true));
         assert!(rt3.completed);
         assert_eq!(
             rt3.log
@@ -926,7 +883,7 @@ mod tests {
         // ⑥ 媒体缺席（+0x18c=0）：无预滚事件。
         let mut rt4 = LoadingScreenRt::new(10.0);
         rt4.loading_active = true;
-        rt4.pump_case1(1.0, true, 0);
+        rt4.pump_case1(1.0, 0, Case1FlapWalk::stable(rt4.loading_active, true));
         assert!(!rt4
             .log
             .iter()
@@ -942,7 +899,7 @@ mod tests {
         let mut rt = LoadingScreenRt::new(10.0);
         rt.last_time = 0.0;
         rt.loading_active = true;
-        rt.pump_case1(4.0, true, 0);
+        rt.pump_case1(4.0, 0, Case1FlapWalk::stable(rt.loading_active, true));
         assert!(rt.budget_timer.is_some());
         // 到期（会话活）：param=0→拆支（单发·无 TimerRearmed）→事件投递→
         // 完成体（拆布防→装载门→mode 门→投递(2)→通知）。
@@ -991,7 +948,7 @@ mod tests {
         let mut rt2 = LoadingScreenRt::new(10.0);
         rt2.last_time = 0.0;
         rt2.loading_active = true;
-        rt2.pump_case1(4.0, true, 0);
+        rt2.pump_case1(4.0, 0, Case1FlapWalk::stable(rt2.loading_active, true));
         assert!(rt2.budget_timer.is_some());
         rt2.budget_timer_expired(false);
         assert!(rt2.completed, "完成体已执行（完成态不受门影响）");

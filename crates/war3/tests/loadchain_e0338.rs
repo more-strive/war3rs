@@ -29,8 +29,8 @@ use war3::game_session::loadchain::{
     GAME_START_KEY_STATIONS, LOAD_EXEC_SAVED_GAME_BIT, SLOT55_COMPLETION_TAIL,
 };
 use war3::glue::loadingpump::{
-    LoadRequestRecord, LoadingEvent, LoadingScreenRt, EVENT_KEY_GAME_START, EVENT_KEY_PLAYER_READY,
-    GAME_TYPE_FLAGS_SAVED_GAME,
+    Case1FlapWalk, LoadRequestRecord, LoadingEvent, LoadingScreenRt, EVENT_KEY_GAME_START,
+    EVENT_KEY_PLAYER_READY, GAME_TYPE_FLAGS_SAVED_GAME,
 };
 use war3::glue::session_channel::{
     ChannelEvent, SessionChannel, BNET_MAGIC, CALLBACK_OBSERVER_VT, CHANNEL_BUCKET_COUNT,
@@ -293,7 +293,7 @@ fn formal_entry_gamestart_dispatch_and_station_domain() {
 
     // V5 case1 注销（预算消费早退支）不产生 GameStart 通知（移除形站语义）。
     let mut rt_case1 = LoadingScreenRt::new(3.0);
-    rt_case1.pump_case1(0.0, true, 4);
+    rt_case1.pump_case1(0.0, 4, Case1FlapWalk::stable(rt_case1.loading_active, true));
     assert!(
         rt_case1
             .log

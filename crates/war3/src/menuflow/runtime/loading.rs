@@ -163,8 +163,12 @@ impl MenuRuntime {
 
     /// 装载帧泵（槽3 case1 = `FUN_6f2d58b0` 预算消费；E-0271④＋R522·SEQ-EV2
     /// 机读三分失效路：`slot168==4` 早退 / 正延迟等待支 / 失效三分〔非装载中
-    /// 直投(2)+完成体门关·会话结束零延迟 arm·remaining≤0 完成体直调单投〕）。
+    /// 直投(2)+完成体门关·会话结束零延迟 arm·remaining≤0 完成体直调单投〕＋
+    /// R526·FLAPWALK-EV 复核段 flap 微路六元格走查）。
     /// `now`=时间域显式输入（单位未证，与 `last_time` 同域）。
+    /// `session_loading`＝本 tick 单次 `FUN_6f30e910()` 读数——以稳定形
+    /// `Case1FlapWalk::stable` 六站展开（运行期逐站采样通道沿留：翻转源＝
+    /// 槽55 重执行帧重建窗/mode tag 写站/TLS 换绑，R526 节沿留①④）。
     // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
     #[allow(dead_code)]
     pub fn pump_loading_tick(&mut self, now: f32, session_loading: bool, slot168: u32) -> bool {
@@ -173,7 +177,9 @@ impl MenuRuntime {
             return false;
         };
         let before = rt.log.len();
-        rt.pump_case1(now, session_loading, slot168);
+        let walk =
+            crate::glue::loadingpump::Case1FlapWalk::stable(rt.loading_active, session_loading);
+        rt.pump_case1(now, slot168, walk);
         for e in &rt.log[before..] {
             use crate::glue::loadingpump::LoadingEvent;
             match e {
