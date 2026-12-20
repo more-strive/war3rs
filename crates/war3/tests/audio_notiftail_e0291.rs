@@ -900,6 +900,8 @@ fn t10_real_body_composition() {
         count_74: 0,
         subtree_108: 0x31_0000,
         pend_124: 16,
+        node_1c: 0,
+        node_20: 0,
     };
     let mut rig1 = TailRig::new(0);
     rig1.throttle_val = 0x777;
@@ -918,6 +920,9 @@ fn t10_real_body_composition() {
     let mut call38f0_real = |t: u32, a: u32| broadcast_walk(t, a, &mut tail);
     let mut call_109f60_1 = |_t: u32, _a: u32| {};
     let mut register_3180_1 = |_c: u32, _t: u32| {};
+    let mut bit_gate_15_1 = |_t: u32| {};
+    let mut bit_gate_14_1 = |_t: u32| {};
+    let mut call_7790_1 = |_t: u32, _a: u32| {};
     let mut up1 = UpstreamHooks {
         elem_at: &mut elem_at1,
         element_slot4: &mut element_slot4_1,
@@ -927,6 +932,9 @@ fn t10_real_body_composition() {
         release: &mut release1,
         call_109f60: &mut call_109f60_1,
         register_3180: &mut register_3180_1,
+        bit_gate_15: &mut bit_gate_15_1,
+        bit_gate_14: &mut bit_gate_14_1,
+        call_7790: &mut call_7790_1,
         events: &mut events1,
     };
     remove_segdel(0x7000, &mut st1, 0x42, &mut up1);
@@ -993,6 +1001,8 @@ fn t10_real_body_composition() {
         count_74: 0,
         subtree_108: 0x31_0000,
         pend_124: 16,
+        node_1c: 0,
+        node_20: 0,
     };
     let mut cont2 = SegContainer {
         base_0c: 0x40_0000,
@@ -1015,6 +1025,9 @@ fn t10_real_body_composition() {
     let mut fwd_callee2 = |_c: u32, _t: u32, _a: u32| {};
     let mut call_109f60_2 = |_t: u32, _a: u32| {};
     let mut register_3180_2 = |_c: u32, _t: u32| {};
+    let mut bit_gate_15_2 = |_t: u32| {};
+    let mut bit_gate_14_2 = |_t: u32| {};
+    let mut call_7790_2 = |_t: u32, _a: u32| {};
     let mut up2 = UpstreamHooks {
         elem_at: &mut elem_at2,
         element_slot4: &mut element_slot4_2,
@@ -1024,6 +1037,9 @@ fn t10_real_body_composition() {
         release: &mut release2,
         call_109f60: &mut call_109f60_2,
         register_3180: &mut register_3180_2,
+        bit_gate_15: &mut bit_gate_15_2,
+        bit_gate_14: &mut bit_gate_14_2,
+        call_7790: &mut call_7790_2,
         events: &mut events2,
     };
     remove_segdel(0x7000, &mut st2, 0x42, &mut up2);

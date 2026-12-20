@@ -33,10 +33,13 @@ use war3::audio::notif_fwdpad::{
     FwdpadEvent, PairRef, FAMILY_PINS, FN_FAM_CONST1, MGR_DISPATCH_ARCHIVED, MGR_PTR_SLOT,
 };
 use war3::audio::notif_upstream::{
-    fwd_dispatch, host_23b0, remove_segdel, session_register, walk_reverse, HostMirror,
-    UpstreamEvent, UpstreamHooks, VT_CRlAGENTDEF, VT_LINKEDLIST_CRlAGENTDEF, BAND_PINS, FLAG_BIT24,
-    FN_FWD_DISPATCH, FN_RELEASE, FN_REMOVE_SEGDEL, FN_SESSION_REGISTER, FN_WALK_REVERSE,
-    FWD_CALLEES, HOST_CALL_SITES, MGR_REG_CONTAINER_OFF, UPSTREAM_PINS, VT_23B0_SLOTS,
+    final_release, fwd_dispatch, host_23b0, remove_segdel, session_register, walk_reverse,
+    FinalPin, HostMirror, UpstreamEvent, UpstreamHooks, VT_CRlAGENTDEF, VT_LINKEDLIST_CRlAGENTDEF,
+    BAND_PINS, FINAL_BITGATE14, FINAL_BITGATE15, FINAL_BITGATE_PINS, FINAL_CAL_7790_PIN,
+    FINAL_CAL_7790_SHA, FINAL_CEN_DW, FINAL_CEN_E8, FINAL_CEN_E9, FINAL_PIN, FINAL_STATION_WINDOWS,
+    FINAL_VT_SLOT4, FLAG_BIT24, FN_FWD_DISPATCH, FN_RELEASE, FN_REMOVE_SEGDEL, FN_SESSION_REGISTER,
+    FN_WALK_REVERSE, FWD_CALLEES, HOST_CALL_SITES, MGR_REG_CONTAINER_OFF, NODE_BIT16_MASK,
+    NODE_BIT16_OFF, UPSTREAM_PINS, VT_23B0_SLOTS, VT_CPRRELATION,
 };
 
 /// 仓库根（读摘要钉值用）。
@@ -55,6 +58,9 @@ struct Rig {
     releases: Vec<(u32, u32)>,
     calls_109f60: Vec<(u32, u32)>,
     registers: Vec<(u32, u32)>,
+    bitgate15_calls: Vec<u32>,
+    bitgate14_calls: Vec<u32>,
+    calls_7790: Vec<(u32, u32)>,
     events: Vec<UpstreamEvent>,
 }
 
@@ -70,6 +76,9 @@ impl Rig {
             releases: Vec::new(),
             calls_109f60: Vec::new(),
             registers: Vec::new(),
+            bitgate15_calls: Vec::new(),
+            bitgate14_calls: Vec::new(),
+            calls_7790: Vec::new(),
             events: Vec::new(),
         }
     }
@@ -94,6 +103,9 @@ macro_rules! make_up {
         let mut release = |t: u32, a: u32| $rig.releases.push((t, a));
         let mut call_109f60 = |t: u32, a: u32| $rig.calls_109f60.push((t, a));
         let mut register_3180 = |c: u32, t: u32| $rig.registers.push((c, t));
+        let mut bit_gate_15 = |t: u32| $rig.bitgate15_calls.push(t);
+        let mut bit_gate_14 = |t: u32| $rig.bitgate14_calls.push(t);
+        let mut call_7790 = |t: u32, a: u32| $rig.calls_7790.push((t, a));
         let mut $name = UpstreamHooks {
             elem_at: &mut elem_at,
             element_slot4: &mut element_slot4,
@@ -103,6 +115,9 @@ macro_rules! make_up {
             release: &mut release,
             call_109f60: &mut call_109f60,
             register_3180: &mut register_3180,
+            bit_gate_15: &mut bit_gate_15,
+            bit_gate_14: &mut bit_gate_14,
+            call_7790: &mut call_7790,
             events: &mut $rig.events,
         };
     };
@@ -241,6 +256,8 @@ fn u1_host_23b0_station_order() {
         count_74: 0,
         subtree_108: 0,
         pend_124: 0,
+        node_1c: 0,
+        node_20: 0,
     };
     let mut rig = Rig::new(vec![]);
     make_up!(rig, up);
@@ -383,6 +400,8 @@ fn u3_walk_reverse_loop() {
         count_74: 3,
         subtree_108: 0,
         pend_124: 0,
+        node_1c: 0,
+        node_20: 0,
     };
     let mut rig = Rig::new(vec![0, 0xBEEF, 0xF00D]);
     make_up!(rig, up);
@@ -439,6 +458,8 @@ fn u4_remove_segdel_forms() {
         count_74: 0,
         subtree_108: 0x31_0000,
         pend_124: 5,
+        node_1c: 0,
+        node_20: 0,
     };
     let mut rig = Rig::new(vec![]);
     make_up!(rig, up);
@@ -497,6 +518,8 @@ fn u4_remove_segdel_forms() {
     // pend=0 支：段删除跳过
     let mut st0 = HostMirror {
         pend_124: 0,
+        node_1c: 0,
+        node_20: 0,
         link_prev: 0,
         link_next: 0,
         ..HostMirror::default()
@@ -652,4 +675,426 @@ fn u7_summary_hash_gate() {
         assert!(text.contains(marker), "NOTIF-UP U7 [{}]: SEQ header", name);
     }
     println!("NOTIF-UP U7 ok: both summary hash gates");
+}
+
+// ---------------------------------------------------------------------------
+// 终收体扩展（audio 台账轮 120 AUDIO-NOTIFTAIL-W 续棒第 2 刀·可写刀⑩消费落
+// 码＝0x6f109f90 24 条 SEQ 逐句＋双宿主接线；证据＝注记六十四＋摘要
+// e0291-notifmgr-ev.txt 83/83·sha256 a6252b9578f12ed69b4bbe8886af1b2953a669a
+// 310f55ab127919239fd7d4662＋探针 probe_audio_notifmgr_ev.py 83/83）
+// ---------------------------------------------------------------------------
+
+/// U8 终收体钉表＋census＋vt slot4 join＋双宿主站窗（注记六十四 S1/S3/S3b/S4
+/// 机读原文转抄）。
+#[test]
+fn u8_final_pin_census_vt() {
+    // extent PIN（S1：82B/24 ret_cc14 pre_cc7 post_cc14·head8 序言族 join）
+    let got = (
+        FINAL_PIN.start,
+        FINAL_PIN.iend,
+        FINAL_PIN.size,
+        FINAL_PIN.count,
+        FINAL_PIN.kind,
+        FINAL_PIN.pre_cc,
+        FINAL_PIN.post_cc,
+        FINAL_PIN.head8,
+        FINAL_PIN.sha256,
+        FINAL_PIN.masked,
+    );
+    let exp = (
+        0x6f109f90u32,
+        0x6f109fe2u32,
+        82u32,
+        24u32,
+        "ret_cc14",
+        7u32,
+        14u32,
+        "558bec568bf1814e",
+        "b148e34716eb3a5bf76e1dcee7c68abfc73fb0b6817ee66e8b4bfbe504878eac",
+        "1a2023b4c346343404c7f1407cfa3c186bd387a1534ce6643b035272ec5a5184",
+    );
+    assert_eq!(got, exp, "NOTIF-UP U8 [S1]: final body extent pin");
+    assert_eq!(
+        FinalPin { ..FINAL_PIN }.start,
+        FN_RELEASE,
+        "NOTIF-UP U8 [join]: round-113 FN_RELEASE same address"
+    );
+    // head8＝0x6f0f2420 同 8B 序言族（轮 110 NEXT_PIN first8 live join·S1）
+    assert_eq!(FINAL_PIN.start, 0x6f109f90, "NOTIF-UP U8 [S1]: body start");
+    // census E8 四站（S3：前两站双宿主 join）
+    assert_eq!(
+        FINAL_CEN_E8,
+        [0x6f0f2409, 0x6f0f2476, 0x6f10b594, 0x6f10d6d7],
+        "NOTIF-UP U8 [S3]: four E8 stations"
+    );
+    assert_eq!(
+        FINAL_CEN_E8[0], HOST_CALL_SITES[3].0,
+        "NOTIF-UP U8 [join]: 23b0 i26 station"
+    );
+    // census E9 七站＋dw 槽
+    assert_eq!(
+        FINAL_CEN_E9,
+        [0x6f10b5a4, 0x6f10d154, 0x6f10d164, 0x6f10dab4, 0x6f10dac4, 0x6f10dad4, 0x6f11dcd4,],
+        "NOTIF-UP U8 [S3]: seven E9 tail-jump stations"
+    );
+    assert_eq!(FINAL_CEN_DW, 0x6f9527d8, "NOTIF-UP U8 [S3]: single dw slot");
+    // vt slot4 挂载 join（S4/S4b：0x6f9527d8→0x6f109f90＝VT_CPRRELATION slot4）
+    assert_eq!(
+        FINAL_VT_SLOT4,
+        (0x6f9527d8, 0x6f109f90),
+        "NOTIF-UP U8 [S4b]: slot4 readback"
+    );
+    assert_eq!(
+        VT_CPRRELATION.3[4], FINAL_VT_SLOT4.1,
+        "NOTIF-UP U8 [join]: VT_CPRRELATION slot4 identity"
+    );
+    assert_eq!(
+        FINAL_CEN_DW,
+        VT_CPRRELATION.0 + 0x10,
+        "NOTIF-UP U8 [S4]: dw = vt base + slot4 offset (+0x10)"
+    );
+    // 双宿主站窗机读（S3b：四站窗 after 尾同族 5e5dc20400＝共享终收定谳）
+    assert_eq!(
+        FINAL_STATION_WINDOWS.len(),
+        4,
+        "NOTIF-UP U8 [S3b]: four windows"
+    );
+    for (name, site, e8, before, after) in FINAL_STATION_WINDOWS.iter() {
+        assert!(
+            FINAL_CEN_E8.contains(site),
+            "NOTIF-UP U8 [S3b {}]: site in E8 census",
+            name
+        );
+        assert!(
+            after.starts_with("5e5dc20400"),
+            "NOTIF-UP U8 [S3b {}]: after tail family",
+            name
+        );
+        let _ = (e8, before);
+    }
+    assert_eq!(
+        FINAL_STATION_WINDOWS[0].0, "6f0f2409",
+        "NOTIF-UP U8 [S3b]: host 23b0 station window"
+    );
+    assert_eq!(
+        FINAL_STATION_WINDOWS[1].0, "6f0f2476",
+        "NOTIF-UP U8 [S3b]: host 2420 station window"
+    );
+    // 终收 callee extent（S6 登记机读）
+    assert_eq!(
+        FINAL_CAL_7790_PIN,
+        (0x6f1a7790, 0x6f1a77c1, 49, 16, 7, "ret_cc15"),
+        "NOTIF-UP U8 [S6]: final callee extent"
+    );
+    assert_eq!(
+        FINAL_CAL_7790_SHA, "4a242f22bed5ce24521b53f2c8606f3c268b1e08dfad0d0646042002c0cc5aae",
+        "NOTIF-UP U8 [S6]: final callee sha"
+    );
+    // 位门 extent 承⑧单源 join（BITGATE_PINS drain_circ 单源·终收体 i5/i7 同体）
+    assert_eq!(
+        (FINAL_BITGATE15, FINAL_BITGATE14),
+        (0x6f10afe0, 0x6f10af80),
+        "NOTIF-UP U8 [S6]: bitgate twin anchors"
+    );
+    assert_eq!(
+        FINAL_BITGATE_PINS.len(),
+        2,
+        "NOTIF-UP U8 [join]: BITGATE_PINS single source rows"
+    );
+    assert_eq!(
+        FINAL_BITGATE_PINS[0].0, 0x6f10afe0,
+        "NOTIF-UP U8 [join]: bitgate15 row start"
+    );
+    assert_eq!(
+        FINAL_BITGATE_PINS[1].0, 0x6f10af80,
+        "NOTIF-UP U8 [join]: bitgate14 row start"
+    );
+    println!("NOTIF-UP U8 ok: final pin + census + vt slot4 + twin windows");
+}
+
+/// U9 终收体逐句行为（SEQ 24 条·注记六十四 S2/S2b）：bit24 旗写→位门孪生双调
+/// （无门直呼形）→双域 {+0x1c,+0x20} 非零门→节点 bit16 读改写站＋域清零（门
+/// 内）→终收转发；零门两支。
+#[test]
+fn u9_final_release_body() {
+    // 形①：双域非零（NodeBitOr×2＋双清零＋终收转发）
+    let mut st = HostMirror {
+        link_prev: 0,
+        link_next: 0,
+        flags_4c: 0,
+        clear_50: 0,
+        clear_54: 0,
+        arr_base: 0,
+        count_74: 0,
+        subtree_108: 0,
+        pend_124: 0,
+        node_1c: 0x6100,
+        node_20: 0x6200,
+    };
+    let mut rig = Rig::new(vec![]);
+    make_up!(rig, up);
+    final_release(0x1234, &mut st, 0x77, &mut up);
+    assert_eq!(st.flags_4c, FLAG_BIT24, "NOTIF-UP U9 [i4]: bit24 written");
+    assert_eq!(
+        rig.bitgate15_calls,
+        vec![0x1234],
+        "NOTIF-UP U9 [i5]: bitgate15 ecx=esi direct"
+    );
+    assert_eq!(
+        rig.bitgate14_calls,
+        vec![0x1234],
+        "NOTIF-UP U9 [i6/i7]: bitgate14"
+    );
+    assert_eq!(
+        (st.node_1c, st.node_20),
+        (0, 0),
+        "NOTIF-UP U9 [i12/i17]: both domains cleared (in-gate)"
+    );
+    let ors: Vec<(u32, u32, u32)> = rig
+        .events
+        .iter()
+        .filter_map(|e| match e {
+            UpstreamEvent::NodeBitOr { obj, off, mask } => Some((*obj, *off, *mask)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        ors,
+        vec![
+            (0x6100, NODE_BIT16_OFF, NODE_BIT16_MASK),
+            (0x6200, NODE_BIT16_OFF, NODE_BIT16_MASK)
+        ],
+        "NOTIF-UP U9 [i11/i16]: node bit16 or-stations"
+    );
+    assert_eq!(NODE_BIT16_MASK, 0x10000, "NOTIF-UP U9 [i11]: bit16 mask");
+    assert_eq!(
+        NODE_BIT16_OFF, 0x10,
+        "NOTIF-UP U9 [i11]: node +0x10 offset (wsim_ev13 S8 join)"
+    );
+    assert_eq!(
+        rig.calls_7790,
+        vec![(0x1234, 0x77)],
+        "NOTIF-UP U9 [i18-i20]: final forward (this,arg)"
+    );
+    assert_eq!(
+        rig.events,
+        vec![
+            UpstreamEvent::BitGate15(0x1234),
+            UpstreamEvent::BitGate14(0x1234),
+            UpstreamEvent::NodeBitOr {
+                obj: 0x6100,
+                off: 0x10,
+                mask: 0x10000
+            },
+            UpstreamEvent::NodeBitOr {
+                obj: 0x6200,
+                off: 0x10,
+                mask: 0x10000
+            },
+            UpstreamEvent::FinalCall7790 {
+                this: 0x1234,
+                arg: 0x77
+            },
+        ],
+        "NOTIF-UP U9 [SEQ]: station order"
+    );
+    // 形②：双域零门（零 NodeBitOr 零清零·位门与终收照发）
+    let mut st0 = HostMirror {
+        link_prev: 0,
+        link_next: 0,
+        flags_4c: 0,
+        clear_50: 0,
+        clear_54: 0,
+        arr_base: 0,
+        count_74: 0,
+        subtree_108: 0,
+        pend_124: 0,
+        node_1c: 0,
+        node_20: 0,
+    };
+    let mut rig0 = Rig::new(vec![]);
+    make_up!(rig0, up);
+    final_release(0x1234, &mut st0, 0x77, &mut up);
+    assert!(
+        !rig0
+            .events
+            .iter()
+            .any(|e| matches!(e, UpstreamEvent::NodeBitOr { .. })),
+        "NOTIF-UP U9 [i10/i15 je]: zero gates skip or+clear"
+    );
+    assert_eq!(
+        rig0.calls_7790,
+        vec![(0x1234, 0x77)],
+        "NOTIF-UP U9 [zero gates]: forward still fires"
+    );
+    assert_eq!(
+        (st0.flags_4c, st0.node_1c, st0.node_20),
+        (FLAG_BIT24, 0, 0),
+        "NOTIF-UP U9 [zero gates]: bit24 set, domains stay zero"
+    );
+    println!("NOTIF-UP U9 ok: bit24 + twin bitgates + node or/clear + forward");
+}
+
+/// U10 双宿主接线：两宿主编排（host_23b0／remove_segdel）替身收尾位后＝终收
+/// 体真体直连（注记六十四 S6 双宿主共享终收体定谳；真体接线归宿主编排窗沿
+/// 留＝本测顺序演示同一对象镜像上的替身位＋真体逐句合成终态·两宿主同形）。
+#[test]
+fn u10_dual_host_wiring() {
+    // ——宿主 0x6f0f23b0 编排＋真体直连（同一 this 同一镜像）——
+    let mut st1 = HostMirror {
+        link_prev: 0xAA00,
+        link_next: 0xBB00,
+        flags_4c: 0,
+        clear_50: 0x55,
+        clear_54: 0x66,
+        arr_base: 0,
+        count_74: 0,
+        subtree_108: 0,
+        pend_124: 0,
+        node_1c: 0x6100,
+        node_20: 0,
+    };
+    let mut rig1 = Rig::new(vec![]);
+    make_up!(rig1, up);
+    let mut fwd_events1: Vec<FwdpadEvent> = Vec::new();
+    make_fwd!(
+        fwd1,
+        MGR_PTR_SLOT,
+        MGR_DISPATCH_ARCHIVED,
+        Some((0x14, 0x18)),
+        fwd_events1
+    );
+    host_23b0(0x1234, &mut st1, 0x77, &mut up, &mut fwd1);
+    // 真体直连（同一 this·共享终收体＝S6 定谳·替身位→真体逐句合成）
+    final_release(0x1234, &mut st1, 0x77, &mut up);
+    assert_eq!(
+        rig1.releases,
+        vec![(0x1234, 0x77)],
+        "NOTIF-UP U10 [23b0 i26]: orchestrator release stub preserved"
+    );
+    assert_eq!(
+        (st1.link_prev, st1.link_next, st1.clear_50, st1.clear_54),
+        (0, 0, 0, 0),
+        "NOTIF-UP U10 [i21-i25]: four-domain cleared"
+    );
+    assert_eq!(
+        st1.node_1c, 0,
+        "NOTIF-UP U10 [final i12]: node A cleared via real body"
+    );
+    assert_eq!(
+        rig1.bitgate15_calls,
+        vec![0x1234],
+        "NOTIF-UP U10 [final i5]: bitgate15 via real body"
+    );
+    assert_eq!(
+        rig1.bitgate14_calls,
+        vec![0x1234],
+        "NOTIF-UP U10 [final i6/i7]: bitgate14"
+    );
+    assert_eq!(
+        rig1.calls_7790,
+        vec![(0x1234, 0x77)],
+        "NOTIF-UP U10 [final i18-i20]: final forward"
+    );
+    assert!(
+        rig1.events.iter().any(|e| matches!(
+            e,
+            UpstreamEvent::NodeBitOr {
+                obj: 0x6100,
+                off: 0x10,
+                mask: 0x10000
+            }
+        )),
+        "NOTIF-UP U10 [final i11]: node bit16 or-station"
+    );
+    assert_eq!(
+        rig1.events
+            .iter()
+            .filter(|e| matches!(e, UpstreamEvent::LinkRewrite { .. }))
+            .count(),
+        2,
+        "NOTIF-UP U10 [23b0 i12-i19]: gated unlink two writes"
+    );
+    assert_eq!(
+        rig1.calls_7790.len(),
+        1,
+        "NOTIF-UP U10 [final i20]: single forward (ret 4·caller-cleared stack)"
+    );
+    // ——宿主 0x6f0f2420 编排＋真体直连（同形·节点 B 支）——
+    let mut st2 = HostMirror {
+        link_prev: 0x1100,
+        link_next: 0x2200,
+        flags_4c: 0,
+        clear_50: 0,
+        clear_54: 0,
+        arr_base: 0,
+        count_74: 0,
+        subtree_108: 0x31_0000,
+        pend_124: 0,
+        node_1c: 0,
+        node_20: 0x6200,
+    };
+    let mut rig2 = Rig::new(vec![]);
+    make_up!(rig2, up);
+    remove_segdel(0x7000, &mut st2, 0x42, &mut up);
+    final_release(0x7000, &mut st2, 0x42, &mut up);
+    assert_eq!(
+        rig2.releases,
+        vec![(0x7000, 0x42)],
+        "NOTIF-UP U10 [2420 i27]: orchestrator release stub preserved"
+    );
+    assert_eq!(
+        rig2.calls_7790,
+        vec![(0x7000, 0x42)],
+        "NOTIF-UP U10 [2420]: final forward via real body"
+    );
+    assert!(
+        rig2.events
+            .iter()
+            .any(|e| matches!(e, UpstreamEvent::NodeBitOr { obj: 0x6200, .. })),
+        "NOTIF-UP U10 [2420]: node B or-station"
+    );
+    assert_eq!(st2.node_20, 0, "NOTIF-UP U10 [2420]: node B cleared");
+    assert!(
+        rig2.events
+            .iter()
+            .any(|e| matches!(e, UpstreamEvent::SegDelete { .. }))
+            == false,
+        "NOTIF-UP U10 [2420]: pend=0 keeps seg delete gated off"
+    );
+    println!("NOTIF-UP U10 ok: dual-host wiring via real final body");
+}
+
+/// U11 摘要哈希门：e0291-notifmgr-ev.txt sha256 钉＋计数行（83/83）＋SEQ 标记。
+#[test]
+fn u11_notifmgr_summary_hash_gate() {
+    let name = "e0291-notifmgr-ev.txt";
+    let want_sha = "a6252b9578f12ed69b4bbe8886af1b2953a669a310f55ab127919239fd7d4662";
+    let path = repo_root().join("evidence").join("summaries").join(name);
+    let data = std::fs::read(&path)
+        .unwrap_or_else(|e| panic!("NOTIF-UP U11 [{}]: read {:?}: {}", name, path, e));
+    let got = common::sha256(&data);
+    assert_eq!(
+        got.iter().map(|b| format!("{:02x}", b)).collect::<String>(),
+        want_sha,
+        "NOTIF-UP U11 [{}]: sha256 pin",
+        name
+    );
+    let text = String::from_utf8(data).expect("NOTIF-UP U11: utf-8");
+    assert!(
+        text.contains("TOTAL 83  PASS 83  FAIL 0"),
+        "NOTIF-UP U11 [{}]: total line",
+        name
+    );
+    assert!(
+        text.contains("[S2] 0x6f109f90 全 24 条逐句"),
+        "NOTIF-UP U11 [{}]: SEQ header",
+        name
+    );
+    assert!(
+        text.contains("[S4] vt 槽归容"),
+        "NOTIF-UP U11 [{}]: vt slot section",
+        name
+    );
+    println!("NOTIF-UP U11 ok: notifmgr summary hash gate");
 }

@@ -56,6 +56,7 @@
 //!    单例＝显式入参（同⑥承载形）；无进程级单源（零引擎全局写站·除摘除对邻
 //!    对象站外全部站内）。
 
+use super::drain_circ::{BITGATE_PINS, FN_BITGATE14, FN_BITGATE15};
 use super::notif_fwdpad::{
     family_dispatch, FamilyPin, FwdpadHooks, FAMILY_PINS, FN_FAM_CONST1, FN_HOST_23B0, IAT_MEMMOVE,
     MGR_PTR_SLOT,
@@ -289,6 +290,11 @@ pub struct HostMirror {
     pub subtree_108: u32,
     /// +0x124 待删数域（④体 i18 读）。
     pub pend_124: u32,
+    /// +0x1c 节点域（0x6f109f90 i8 读／i12 清零；bit24 旗域写方语义同注册
+    /// 域窗沿留）。
+    pub node_1c: u32,
+    /// +0x20 节点域（0x6f109f90 i13 读／i17 清零）。
+    pub node_20: u32,
 }
 
 /// 一次上游带站序的可观察事件（未证语义＝事件承载不解释）。
@@ -316,6 +322,14 @@ pub enum UpstreamEvent {
     Call109F60 { this: u32, arg: u32 },
     /// 0x6f0f3180 会话注册（mgr+0x25c 容器, this）。
     SessionRegister { container: u32, this: u32 },
+    /// 终收体位门孪生 bit15 调用（0x6f10afe0·ecx=this 直传无门直呼形）。
+    BitGate15(u32),
+    /// 终收体位门孪生 bit14 调用（0x6f10af80·ecx=this 直传形）。
+    BitGate14(u32),
+    /// 终收体节点 bit16 读改写站（obj, off, mask＝or 站·非绝对写站）。
+    NodeBitOr { obj: u32, off: u32, mask: u32 },
+    /// 终收转发 0x6f1a7790（this, arg·extent 登记替身承载）。
+    FinalCall7790 { this: u32, arg: u32 },
 }
 
 /// 注入面（元素读替身＋未证语义原语替身＋事件记录；mgr 单例与派发终端走
@@ -337,6 +351,13 @@ pub struct UpstreamHooks<'a> {
     pub call_109f60: &'a mut dyn FnMut(u32, u32),
     /// 0x6f0f3180 替身 (容器, this)。
     pub register_3180: &'a mut dyn FnMut(u32, u32),
+    /// 位门孪生 bit15 替身 (this)（0x6f10afe0·[`super::drain_circ::BITGATE_PINS`]
+    /// extent 单源 join·own-body 替身承载）。
+    pub bit_gate_15: &'a mut dyn FnMut(u32),
+    /// 位门孪生 bit14 替身 (this)（0x6f10af80·同上单源）。
+    pub bit_gate_14: &'a mut dyn FnMut(u32),
+    /// 终收转发替身 (this, arg)（0x6f1a7790·extent 登记承原样）。
+    pub call_7790: &'a mut dyn FnMut(u32, u32),
     /// 事件记录。
     pub events: &'a mut Vec<UpstreamEvent>,
 }
@@ -1192,3 +1213,174 @@ pub fn dyn_table_delete(this: u32, flags: u32, tail: &mut TailHooks) -> u32 {
     (tail.delete_call)(this, STR_DELETE, -1, 0); // i13 call 0x6f1205ce
     this // i14 mov eax,esi
 }
+
+// ---------------------------------------------------------------------------
+// CPrRelation slot4 终收体 own-body 转录（audio 台账轮 120 AUDIO-NOTIFTAIL-W
+// 续棒第 2 刀·tr-audio 可写刀⑩消费落码；E-0291 取证注记六十四〔77ba2b1ea·
+// audio 轮 117 AUDIO-NOTIFMGR-EV〕＋摘要 evidence/summaries/e0291-notifmgr-ev
+// .txt〔83/83·sha256 a6252b9578f12ed69b4bbe8886af1b2953a669a310f55ab1279192
+// 39fd7d4662〕＋探针 probe_audio_notifmgr_ev.py〔83/83·sha256
+// 405abc64cccb362f452abf3a27beac0e0451fd9ae78962e2433e5a74de5b4d72·SEQ 机读
+// 源〕＝0x6f109f90 24 条 SEQ thiscall (esi,[ebp+8]) ret 4＋bit24 旗写＋位门
+// 孪生双调＋{+0x1c,+0x20} 节点 bit16 取消旗＋清零＋0x6f1a7790 终收转发·双
+// 宿主 {0x6f0f23b0/0x6f0f2420} 接线；域词不猜·UNPROVEN 显式；沿留不自取＝
+// 0x6f109 系邻域带 11 体 own-body 逐句〔取证窗沿留〕、注册域窗、终收 callee
+// 0x6f1a7790/0x6f1a76f0 own-body〔extent 登记承原样〕。）
+// ---------------------------------------------------------------------------
+
+/// 终收 callee `FUN_6f1a7790`（49B/16 ret_cc15 pre_cc7·extent 登记不展开＝
+/// 注记六十四 S6·own-body 沿留不自取）。
+pub const FN_FINAL_CAL_7790: u32 = 0x6f1a_7790;
+/// 节点取消旗 bit16 掩码 0x10000（终收体 i11/i16 `or [eax+0x10],0x10000`）。
+pub const NODE_BIT16_MASK: u32 = 0x0001_0000;
+/// 节点取消旗写站偏移 +0x10（节点对象域·wsim_ev13 S8 join）。
+pub const NODE_BIT16_OFF: u32 = 0x10;
+
+/// 终收体 [`FN_RELEASE`] extent 钉（注记六十四 S1 机读·82B/24 ret_cc14
+/// pre_cc7 post_cc14·head8 558bec568bf1814e＝0x6f0f2420 同 8B 序言族＝轮 110
+/// NEXT_PIN first8 live join）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FinalPin {
+    /// 起址。
+    pub start: u32,
+    /// 体终点（排他）。
+    pub iend: u32,
+    /// 体长。
+    pub size: u32,
+    /// 指令数。
+    pub count: u32,
+    /// 尾形。
+    pub kind: &'static str,
+    /// 前壁 cc。
+    pub pre_cc: u32,
+    /// 后壁 cc。
+    pub post_cc: u32,
+    /// 头 8 字节 hex。
+    pub head8: &'static str,
+    /// 体 sha256。
+    pub sha256: &'static str,
+    /// 地址归一 masked sha256。
+    pub masked: &'static str,
+}
+
+/// 终收体钉（0x6f109f90·注记六十四 S1/S2m 机读零手抄）。
+pub const FINAL_PIN: FinalPin = FinalPin {
+    start: FN_RELEASE, // 0x6f109f90＝轮 113 [`FN_RELEASE`] 同址单源
+    iend: 0x6f109_fe2,
+    size: 82,
+    count: 24,
+    kind: "ret_cc14",
+    pre_cc: 7,
+    post_cc: 14,
+    head8: "558bec568bf1814e",
+    sha256: "b148e34716eb3a5bf76e1dcee7c68abfc73fb0b6817ee66e8b4bfbe504878eac",
+    masked: "1a2023b4c346343404c7f1407cfa3c186bd387a1534ce6643b035272ec5a5184",
+};
+
+/// 终收 callee extent 钉（0x6f1a7790·注记六十四 S6 登记机读）。
+pub const FINAL_CAL_7790_PIN: (u32, u32, u32, u32, u32, &str) =
+    (FN_FINAL_CAL_7790, 0x6f1a_77c1, 49, 16, 7, "ret_cc15");
+/// 终收 callee 体 sha256（注记六十四 S6 机读）。
+pub const FINAL_CAL_7790_SHA: &str =
+    "4a242f22bed5ce24521b53f2c8606f3c268b1e08dfad0d0646042002c0cc5aae";
+
+/// 终收体 census E8 四站（注记六十四 S3 机读·前两站＝双宿主既档 join）。
+pub const FINAL_CEN_E8: [u32; 4] = [
+    0x6f0f_2409, // ∈0x6f0f23b0（轮 110 STATIONS 逐位 live join）
+    0x6f0f_2476, // ∈0x6f0f2420（站窗 after 头 558bec＝次体 0x6f0f2480 后壁）
+    0x6f10_b594, // 0x6f10b 域上游（宿主归容域窗沿留）
+    0x6f10_d6d7, // 0x6f10d 域上游（同上）
+];
+/// 终收体 census E9 七站（尾跳通道·0x6f10b/0x6f10d/0x6f11d 域·归容域窗沿留）。
+pub const FINAL_CEN_E9: [u32; 7] = [
+    0x6f10_b5a4,
+    0x6f10_d154,
+    0x6f10_d164,
+    0x6f10_dab4,
+    0x6f10_dac4,
+    0x6f10_dad4,
+    0x6f11_dcd4,
+];
+/// 终收体 census dw 槽（0x6f9527d8＝CPrRelation vt slot4 挂载·S4 机读）。
+pub const FINAL_CEN_DW: u32 = 0x6f95_27d8;
+/// 双宿主 E8 站窗机读（注记六十四 S3b：站/e8 字节/before/after hex·共享终收
+/// 体定谳＝两站窗 after 尾同族 5e5dc20400）。
+pub const FINAL_STATION_WINDOWS: [(&str, u32, &str, &str, &str); 4] = [
+    (
+        "6f0f2409",
+        0x6f0f_2409,
+        "e8827b0100",
+        "00c7465400000000",
+        "5e5dc20400cccccc",
+    ),
+    (
+        "6f0f2476",
+        0x6f0f_2476,
+        "e8157b0100",
+        "38f4ffff75088bce",
+        "5e5dc20400558bec",
+    ),
+    (
+        "6f10b594",
+        0x6f10_b594,
+        "e8f7e9ffff",
+        "4e4c000000018bce",
+        "5e5dc20400cccc55",
+    ),
+    (
+        "6f10d6d7",
+        0x6f10_d6d7,
+        "e8b4c8ffff",
+        "010000ff75088bce",
+        "5e5dc20400cccccc",
+    ),
+];
+/// CPrRelation vt slot4 挂载槽读回 join（S4/S4b 机读：0x6f9527d8→0x6f109f90＝
+/// [`VT_CPRRELATION`] slot4 行恒等·19 槽全表表形域窗沿留不自取＝沿留④）。
+pub const FINAL_VT_SLOT4: (u32, u32) = (0x6f95_27d8, FN_RELEASE);
+
+/// 终收体 [`FN_RELEASE`] 转录（SEQ 24 条·注记六十四 S2/S2b）：thiscall 单栈参
+/// (ecx=this, arg)·ret 4＝i4 旗 bit24 写（与 23b0 i5/2420 i4 同形同域 +0x4c）
+/// →i5 位门孪生 bit15 调用（0x6f10afe0·ecx=esi 直传**无门直呼形**·对照
+/// 0x6f0f2d90 有域门形·门在 callee 体内＝机读形差如实）→i6/i7 位门 bit14
+/// 调用（0x6f10af80）→i8–i12 {+0x1c} 域非零门→节点 [eax+0x10] bit16 取消旗
+/// 读改写站→域清零→i13–i17 {+0x20} 域同形→i18–i20 终收转发 0x6f1a7790
+/// (this, arg)（extent 登记替身承载）→ret 4。双宿主 {0x6f0f23b0 i26/
+/// 0x6f0f2420 尾站} 共享终收体（注记六十四 S6 定谳·静态接线演示＝套件 U10）。
+pub fn final_release(this: u32, st: &mut HostMirror, arg: u32, up: &mut UpstreamHooks) {
+    st.flags_4c |= FLAG_BIT24; // i4 or [esi+0x4c],0x1000000
+    up.events.push(UpstreamEvent::BitGate15(this));
+    (up.bit_gate_15)(this); // i5 call 0x6f10afe0（ecx=esi 直传）
+    up.events.push(UpstreamEvent::BitGate14(this));
+    (up.bit_gate_14)(this); // i6/i7 mov ecx,esi·call 0x6f10af80
+    let n1 = st.node_1c; // i8 [esi+0x1c]
+    if n1 != 0 {
+        // i9/i10 域 A 零门
+        up.events.push(UpstreamEvent::NodeBitOr {
+            obj: n1,
+            off: NODE_BIT16_OFF,
+            mask: NODE_BIT16_MASK,
+        }); // i11 节点 bit16 读改写站 A
+        st.node_1c = 0; // i12 域 A 清零（门内）
+    }
+    let n2 = st.node_20; // i13 [esi+0x20]
+    if n2 != 0 {
+        // i14/i15 域 B 零门
+        up.events.push(UpstreamEvent::NodeBitOr {
+            obj: n2,
+            off: NODE_BIT16_OFF,
+            mask: NODE_BIT16_MASK,
+        }); // i16 节点 bit16 读改写站 B
+        st.node_20 = 0; // i17 域 B 清零（门内）
+    }
+    up.events.push(UpstreamEvent::FinalCall7790 { this, arg }); // i18–i20
+    (up.call_7790)(this, arg); // i20 call 0x6f1a7790
+}
+
+/// [`BITGATE_PINS`] 再导出 join 断言锚（位门 extent 承⑧ [`super::drain_circ`]
+/// 单源·终收体 i5/i7 callee 同体）。
+pub const FINAL_BITGATE_PINS: [(u32, u32, u32, u32, u32, &str, &str); 2] = BITGATE_PINS;
+/// 位门孪生锚再导出（承⑧单源·终收体 i5/i7 直调靶）。
+pub const FINAL_BITGATE15: u32 = FN_BITGATE15;
+/// 位门孪生锚再导出（承⑧单源）。
+pub const FINAL_BITGATE14: u32 = FN_BITGATE14;
