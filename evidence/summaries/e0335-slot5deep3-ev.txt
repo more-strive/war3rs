@@ -1,0 +1,22 @@
+SLOT5DEEP3 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝R595 节沿留①（0x6f284f90 零静态进入通道域窗＝通道注册驱动既档 join＋operand 级机读复核）
+reg2856d0＝[0x6f2856d0,0x6f2859f6) 806B/218 ins sha 35bcc537e831ebd31ce87940b05974cfb3fe6de58cb6dc3b6969e637c359d2a5 boundary=ret+cc(10)
+unreg2847f0＝[0x6f2847f0,0x6f284891) 161B/43 ins sha 4539f8921b5c80a59adab79bddca12c0cc5bd6e110f398163f84d2bcdb6a7803 boundary=ret+cc(12)
+cb284f90＝[0x6f284f90,0x6f28507d) 237B/77 ins sha bf8b3841a516648a8ddadd8de266389e2de38e95b94b321ca5ca1053929f49e8 boundary=ret+cc(3)
+
+== G1 注册通道（e0229 §⑥ join） ==
+
+== G2 注销通道（0x6f2847f0 就绪门开篇体·e0229 §⑥/E-0147 join） ==
+
+== G3 回调体逐句（e0229 K-1＋e0266 网侧终局链 join） ==
+
+== G4 三 imm32 命中 enclosing 指令裁定（勘正 R595） ==
+
+== 语义归判（业务名不发明·承既档域词） ==
+①**R595 沿留①「0x6f284f90 零静态进入通道」就此闭＝非死码实锤＝通道注册驱动**：进入通道＝FUN_6f2856d0（启动编排宿主 806B/218 ret+cc(10) sha 35bcc537…）尾部注册面板（e0229 §⑥ 既档 join＋本窗 operand 级机读复核）：esi≠0 臂 0x6f285982 `mov edx,0x6f284f90`＋jmp L2 0x6f285987→汇合键 0x4009007e 站 0x6f2859ad/0x6f2859b2 call 0x6f30ed20（esi==0 臂同键送 0x6f2848d0＝本地对应体）＝**284f90 以通道发送值形态入键 0x4009007e 注册（EV2/EV3 注册链 join：30ed20→3119c0→6f056af0→record+4 walk host 键表）＝静态 E8/E9/分支/数据表全零的机理解释＝函数指针经注册链间接驱动**。退出通道＝FUN_6f2847f0（就绪门开篇体 161B/43 ret+cc(12) sha 4539f892…·e0229 §⑥/E-0147 既档）注销面板四连 0x6f30f9a0 {7a twinA/81 self/79 2851a0/7e 284f90 站 0x6f284836}＋[esi+0x10]==0 臂 GAME_STATE 门 [0x6fbe4238]→0x6f1c2a10/0x6f1c2330→0x6f1c1cb0→0x6f2e2790（e0231:185/e0266 join）。体内自引＝284f90 失败尾 0x6f28500b `mov edx,0x6f284f90`＋0x6f285015 call 0x6f30f9a0（键 0x4009007e 自注销）＝**勘正（R595 档面原文不回改）：R595「3 站全操作数巧合形」判读翻案＝三命中 {0x6f284837∈2847f0·0x6f28500c∈284f90·0x6f285983∈2856d0} 全为 imm32 operand 字段真引用；「非指令起点」只证非起点不证非引用＝imm32 operand 位于指令中部为常态＝勘正机理**
+①**回调体逐句＝e0229 K-1＋e0266 网侧终局链既档 join（本窗全 SEQ operand 级复核）**：门链四站 {2821e0/2820b0==4/282af0/281a80<2 站 0x6f284f9a/f9a7/f9b5/f9c0}→过门 GAME_STATE 站 (0x10,[edi+0x10]) 0x6f284fcf/d2 call 0x6f30e9c0；失败尾 30e910+155850+281680＋注销对 {79/7e-self}→[edi+0x10]==0→280690 团队仲裁站 0x6f285022（e0266 唯一 caller join）→非零 2e9790+2e6520＋GAME_STATE [0x6fbe4238] 1c7fe0 会话生命周期站 0x6f28505b（e0250 双启/e0323 站 join）／零 GAME_STATE 站 (7,…) 0x6f285030/33；[edi+0x10]≠0→**级联注册键 0x4009007f→0x6f284b10（站 0x6f28506f＝R593②「站 0x6f28506f call 0x6f30ed20」的语义正名＝面板级联 7e→7f 下一级 handler）**＝e0063「载入流 2848d0/284f90→SetScreen(1) Loading」同域 join＝**284f90＝网侧（param_2≠0）启动面板 handler（键 0x4009007e）＝门链+GAME_STATE 发送/失败尾+仲裁+会话启动回调＝非死码**
+
+== 沿留移交（R598 起·按需域窗） ==
+①0x6f284b10（级联 0x4009007f handler）own-body＝启动面板下一级域窗②2856d0 806B 逐句（启动编排宿主·域窗按需）③2847f0 就绪族 callees {0x6f281680/0x6f2816b0} 体级（e0229 §⑥ 站址本窗 walk 形 join 注记）④2848d0（本地对应体·param_2==0）own-body＝域窗按需⑤R593 沿留①④⑤⑥⑦承原样（fire 发射域窗/选集域窗/U-S7/他机）
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_slot5deep3_ev.py（builder build_probe3.py→probe_template3 PIN 机械注入·工作件 .local/battle-slot5deep-ev-r593/ 不入仓）＝13/13 SELF-CHECK
