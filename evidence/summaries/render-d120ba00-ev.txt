@@ -1,0 +1,15 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S1] 两宿主 extent/SEQ 复走 join R288 PIN（零漂移）
+  0x6f15d15c → 真头 0x6f15d120 [0x6f15d120,0x6f15d182) 98B/38 ret4_cc sha=f1d05adb… live==R288PIN==LIVEPIN 三向全等
+    全 SEQ 38 条逐行恒等
+  0x6f15ba3d → 真头 0x6f15ba00 [0x6f15ba00,0x6f15ba42) 66B/26 cc_wall sha=62172993… live==R288PIN==LIVEPIN 三向全等
+    全 SEQ 26 条逐行恒等
+[S2] 两宿主自身 census 三通道全零＝静态孤儿对机读负证
+  0x6f15d15c 真头 0x6f15d120：E8=0/E9=0/dw=0 live＝静态孤儿（运行期通道他机承原样·R277 五件/R286 三件同谱）
+  0x6f15ba3d 真头 0x6f15ba00：E8=0/E9=0/dw=0 live＝静态孤儿（运行期通道他机承原样·R277 五件/R286 三件同谱）
+[S3] 逐句机械解钉值抽验（机读形·live）
+  d120＝块本体卸挂（[esi+0x10] 链域→jg/not 四步摘链→双清零）＋call b800 off 0x3c＋栈参 bit0 门＋typed free {0,-1,tag 0x6f950b70,obj}＝**R282 d090/d0f0 同 tag 家族 join（第二参 -1 形机读如实）**＋ret 4
+  ba00＝块头链卸挂前置段（[ebx+0x10] 域→jg/not 四步摘链→双清零）＋ecx=ebx→**jmp 0x6f15b800 尾跳复用组合体**（控制流完整进入 b800＝卸挂前缀复用形·域词不猜）
+
+SELF-CHECK: 21 checks, 0 failed
