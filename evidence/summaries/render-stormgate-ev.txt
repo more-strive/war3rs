@@ -1,0 +1,156 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] 三门 56 站全谱分拣（六件域内 6＋跨体 50＝逐站 live 对拍 R293 GATES PIN）
+  gate 0x15055368  11 站 live==PIN
+  gate 0x15056f7c  22 站 live==PIN
+  gate 0x15057388  23 站 live==PIN
+  分拣＝六件域内 6 站＋跨体 50 站＝三门跨体检站全集（R293 沿留②面）
+[S2] 50 站跨体检站宿主归容定谳（通道 A 全过·零未决·逐站 live 对拍）
+  0x15009a30  833D-cmp  gate 0x15055368  ->  head 0x0x15009a20  103B/40 ret_cc  off 0x10  [A(wall=5)]
+  0x1502a39f  C705-write  gate 0x15055368  ->  head 0x0x1502a350  444B/151 ret0x14_cc  off 0x4f  [A(wall=12)]
+  0x1502a3d6  C705-write  gate 0x15055368  ->  head 0x0x1502a350  444B/151 ret0x14_cc  off 0x86  [A(wall=12)]
+  0x1502b3f0  C705-write  gate 0x15055368  ->  head 0x0x1502b370  380B/116 cc_wall  off 0x80  [A(wall=3)]
+  0x1502b4b5  C705-write  gate 0x15055368  ->  head 0x0x1502b370  380B/116 cc_wall  off 0x145  [A(wall=3)]
+  0x1502b4d5  C705-write  gate 0x15055368  ->  head 0x0x1502b370  380B/116 cc_wall  off 0x165  [A(wall=3)]
+  0x1502c0be  C705-write  gate 0x15055368  ->  head 0x0x1502c0a0  222B/70 ret0xc_cc  off 0x1e  [A(wall=4)]
+  0x1502c121  C705-write  gate 0x15055368  ->  head 0x0x1502c0a0  222B/70 ret0xc_cc  off 0x81  [A(wall=4)]
+  0x1502c5fe  C705-write  gate 0x15055368  ->  head 0x0x1502c5e0  227B/79 ret0x10_cc  off 0x1e  [A(wall=8)]
+  0x1502b0a3  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502b090  374B/107 ret4_cc  off 0x13  [A(wall=9)]
+  0x1502b213  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502b210  349B/111 ret0xc_cc  off 0x3  [A(wall=10)]
+  0x1502b370  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502b370  380B/116 cc_wall  off 0x0  [A(wall=3)]
+  0x1502b924  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502b920  187B/56 ret_cc  off 0x4  [A(wall=15)]
+  0x1502b939  C705-write  gate 0x15056f7c  ->  head 0x0x1502b920  187B/56 ret_cc  off 0x19  [A(wall=15)]
+  0x1502b9f3  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502b9e0  309B/94 ret8_cc  off 0x13  [A(wall=5)]
+  0x1502bb26  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502bb20  481B/180 ret0x10_cc  off 0x6  [A(wall=11)]
+  0x1502bd13  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502bd10  300B/103 ret0xc_cc  off 0x3  [A(wall=15)]
+  0x1502bf43  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502bf40  75B/23 ret8_cc  off 0x3  [A(wall=9)]
+  0x1502bf93  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502bf90  110B/35 ret4_cc  off 0x3  [A(wall=5)]
+  0x1502c003  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502c000  156B/56 ret0xc_cc  off 0x3  [A(wall=2)]
+  0x1502c0a3  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502c0a0  222B/70 ret0xc_cc  off 0x3  [A(wall=4)]
+  0x1502c183  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502c180  370B/111 cc_wall  off 0x3  [A(wall=2)]
+  0x1502c303  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502c300  153B/50 ret4_cc  off 0x3  [A(wall=14)]
+  0x1502c3a3  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502c3a0  382B/131 ret0xc_cc  off 0x3  [A(wall=7)]
+  0x1502c5e3  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502c5e0  227B/79 ret0x10_cc  off 0x3  [A(wall=8)]
+  0x1502c6d3  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502c6d0  324B/110 ret0xc_cc  off 0x3  [A(wall=13)]
+  0x1502c820  833D-cmp  gate 0x15056f7c  ->  head 0x0x1502c820  137B/35 ret_cc  off 0x0  [A(wall=12)]
+  0x1502c89d  C705-write  gate 0x15056f7c  ->  head 0x0x1502c820  137B/35 ret_cc  off 0x7d  [A(wall=12)]
+  0x1502a885  833D-cmp  gate 0x15057388  ->  head 0x0x1502a830  238B/81 ret8_cc  off 0x55  [A(wall=11)]
+  0x1502a8c0  833D-cmp  gate 0x15057388  ->  head 0x0x1502a830  238B/81 ret8_cc  off 0x90  [A(wall=11)]
+  0x1502b0b9  833D-cmp  gate 0x15057388  ->  head 0x0x1502b090  374B/107 ret4_cc  off 0x29  [A(wall=9)]
+  0x1502b226  833D-cmp  gate 0x15057388  ->  head 0x0x1502b210  349B/111 ret0xc_cc  off 0x16  [A(wall=10)]
+  0x1502b383  833D-cmp  gate 0x15057388  ->  head 0x0x1502b370  380B/116 cc_wall  off 0x13  [A(wall=3)]
+  0x1502b80f  833D-cmp  gate 0x15057388  ->  head 0x0x1502b800  46B/21 ret4_cc  off 0xf  [A(wall=5)]
+  0x1502ba0e  833D-cmp  gate 0x15057388  ->  head 0x0x1502b9e0  309B/94 ret8_cc  off 0x2e  [A(wall=5)]
+  0x1502bb39  833D-cmp  gate 0x15057388  ->  head 0x0x1502bb20  481B/180 ret0x10_cc  off 0x19  [A(wall=11)]
+  0x1502bd26  833D-cmp  gate 0x15057388  ->  head 0x0x1502bd10  300B/103 ret0xc_cc  off 0x16  [A(wall=15)]
+  0x1502bf56  833D-cmp  gate 0x15057388  ->  head 0x0x1502bf40  75B/23 ret8_cc  off 0x16  [A(wall=9)]
+  0x1502bfa6  833D-cmp  gate 0x15057388  ->  head 0x0x1502bf90  110B/35 ret4_cc  off 0x16  [A(wall=5)]
+  0x1502c016  833D-cmp  gate 0x15057388  ->  head 0x0x1502c000  156B/56 ret0xc_cc  off 0x16  [A(wall=2)]
+  0x1502c196  833D-cmp  gate 0x15057388  ->  head 0x0x1502c180  370B/111 cc_wall  off 0x16  [A(wall=2)]
+  0x1502c1c9  833D-cmp  gate 0x15057388  ->  head 0x0x1502c180  370B/111 cc_wall  off 0x49  [A(wall=2)]
+  0x1502c2b2  833D-cmp  gate 0x15057388  ->  head 0x0x1502c180  370B/111 cc_wall  off 0x132  [A(wall=2)]
+  0x1502c316  833D-cmp  gate 0x15057388  ->  head 0x0x1502c300  153B/50 ret4_cc  off 0x16  [A(wall=14)]
+  0x1502c3b6  833D-cmp  gate 0x15057388  ->  head 0x0x1502c3a0  382B/131 ret0xc_cc  off 0x16  [A(wall=7)]
+  0x1502c42c  833D-cmp  gate 0x15057388  ->  head 0x0x1502c3a0  382B/131 ret0xc_cc  off 0x8c  [A(wall=7)]
+  0x1502c462  833D-cmp  gate 0x15057388  ->  head 0x0x1502c3a0  382B/131 ret0xc_cc  off 0xc2  [A(wall=7)]
+  0x1502c6e6  833D-cmp  gate 0x15057388  ->  head 0x0x1502c6d0  324B/110 ret0xc_cc  off 0x16  [A(wall=13)]
+  0x1502c75e  833D-cmp  gate 0x15057388  ->  head 0x0x1502c6d0  324B/110 ret0xc_cc  off 0x8e  [A(wall=13)]
+  0x1502c795  833D-cmp  gate 0x15057388  ->  head 0x0x1502c6d0  324B/110 ret0xc_cc  off 0xc5  [A(wall=13)]
+  verdicts＝A 50 站＝50 站全归容·零未决
+[S3] 21 unique 宿主 extent 复钉 live==PIN（Storm 域首钉）
+  0x15009a20  103B  40 insns  form=ret_cc  sha=8ecd05b4ef7cb24f…  pre=5 post=9
+  0x1502a350  444B  151 insns  form=ret0x14_cc  sha=591efcd48c63875e…  pre=12 post=4
+  0x1502a830  238B  81 insns  form=ret8_cc  sha=c6ecda562684b3c0…  pre=11 post=2
+  0x1502b090  374B  107 insns  form=ret4_cc  sha=c4b114b01b39a19b…  pre=9 post=10
+  0x1502b210  349B  111 insns  form=ret0xc_cc  sha=00145d3ac8482c2e…  pre=10 post=3
+  0x1502b370  380B  116 insns  form=cc_wall  sha=7c79a279f037526e…  pre=3 post=4
+  0x1502b800  46B  21 insns  form=ret4_cc  sha=c9e3fd51807c62b8…  pre=5 post=2
+  0x1502b920  187B  56 insns  form=ret_cc  sha=58cb2e12eae184be…  pre=15 post=5
+  0x1502b9e0  309B  94 insns  form=ret8_cc  sha=897867a0c2df9c5b…  pre=5 post=11
+  0x1502bb20  481B  180 insns  form=ret0x10_cc  sha=fe50d8ec6f4c0c16…  pre=11 post=15
+  0x1502bd10  300B  103 insns  form=ret0xc_cc  sha=958e2d7677c7d816…  pre=15 post=4
+  0x1502bf40  75B  23 insns  form=ret8_cc  sha=521b92f73d4f8dc9…  pre=9 post=5
+  0x1502bf90  110B  35 insns  form=ret4_cc  sha=7ded9bf28655fbbf…  pre=5 post=2
+  0x1502c000  156B  56 insns  form=ret0xc_cc  sha=4e694253a81c560e…  pre=2 post=4
+  0x1502c0a0  222B  70 insns  form=ret0xc_cc  sha=65ac31c3b19b4dcc…  pre=4 post=2
+  0x1502c180  370B  111 insns  form=cc_wall  sha=9c7105b38a5c84c8…  pre=2 post=14
+  0x1502c300  153B  50 insns  form=ret4_cc  sha=013217e8053894ef…  pre=14 post=7
+  0x1502c3a0  382B  131 insns  form=ret0xc_cc  sha=fa430da6adbaa7e0…  pre=7 post=2
+  0x1502c5e0  227B  79 insns  form=ret0x10_cc  sha=0fa9a7d755902711…  pre=8 post=13
+  0x1502c6d0  324B  110 insns  form=ret0xc_cc  sha=3510a0da60186fec…  pre=13 post=12
+  0x1502c820  137B  35 insns  form=ret_cc  sha=47eb9e0d43039aa0…  pre=12 post=7
+[S4] 21 宿主全 SEQ 机械清单（逐件 live==PIN 四字段全行恒等）
+  0x15009a20  40 条全行恒等
+  0x1502a350  151 条全行恒等
+  0x1502a830  81 条全行恒等
+  0x1502b090  107 条全行恒等
+  0x1502b210  111 条全行恒等
+  0x1502b370  116 条全行恒等
+  0x1502b800  21 条全行恒等
+  0x1502b920  56 条全行恒等
+  0x1502b9e0  94 条全行恒等
+  0x1502bb20  180 条全行恒等
+  0x1502bd10  103 条全行恒等
+  0x1502bf40  23 条全行恒等
+  0x1502bf90  35 条全行恒等
+  0x1502c000  56 条全行恒等
+  0x1502c0a0  70 条全行恒等
+  0x1502c180  111 条全行恒等
+  0x1502c300  50 条全行恒等
+  0x1502c3a0  131 条全行恒等
+  0x1502c5e0  79 条全行恒等
+  0x1502c6d0  110 条全行恒等
+  0x1502c820  35 条全行恒等
+  合计 1760 条＝21 宿主 insns_n 和恒等
+[S5] census 三通道（逐件 live==PIN）
+  0x15009a20  E8=1  E9=0  dw=0
+  0x1502a350  E8=3  E9=0  dw=0
+  0x1502a830  E8=4  E9=0  dw=0
+  0x1502b090  E8=1  E9=0  dw=0
+  0x1502b210  E8=2  E9=0  dw=0
+  0x1502b370  E8=1  E9=0  dw=0
+  0x1502b800  E8=3  E9=0  dw=2
+  0x1502b920  E8=1  E9=0  dw=0
+  0x1502b9e0  E8=0  E9=0  dw=1
+  0x1502bb20  E8=0  E9=0  dw=1
+  0x1502bd10  E8=2  E9=0  dw=1
+  0x1502bf40  E8=0  E9=0  dw=1
+  0x1502bf90  E8=0  E9=0  dw=1
+  0x1502c000  E8=0  E9=0  dw=2
+  0x1502c0a0  E8=1  E9=0  dw=1
+  0x1502c180  E8=0  E9=0  dw=1
+  0x1502c300  E8=0  E9=0  dw=1
+  0x1502c3a0  E8=0  E9=0  dw=1
+  0x1502c5e0  E8=0  E9=0  dw=1
+  0x1502c6d0  E8=0  E9=0  dw=1
+  0x1502c820  E8=0  E9=1  dw=0
+[S6] 出站 call 表（逐件 live==PIN）
+  0x15009a20  E8=0x32→1503c120 0x3f→1503ebd4 0x5e→1503eee8
+  0x1502a350  E8=0x1c→1501d770 0x59→1501c790 0x90→1501c790 0xa2→1503ab50 0x145→1503f200
+  0x1502a830  E8=0x13→1501d770 0x30→1501c790 0x50→1501d770 0x6f→1501c790 0x8b→1501d770 0xaa→1501c790 0xdf→1502b800
+  0x1502b090  E8=0x24→1501d770 0x44→1501c790 0x50→1503eee8 0x6b→1501d770 0x79→1503eee8 0xab→1502b210 0x124→1503a6c0 0x147→1502b210 0x16b→1503eee8
+  0x1502b210  E8=0x11→1501d770 0x31→1501c790 0x5e→1501d770 0x76→1503ebd4 0x8b→1502afe0 0xd4→1503a6c0
+  0x1502b370  E8=0xe→1501d770 0x2e→1501c790 0x8d→1501c790 0xca→1502a510 0xf1→1503ebd4 0xf9→15035840 0x14f→1501c790 0x16f→1501c790
+  0x1502b800  E8=0xa→1501d770 0x23→1501c790
+  0x1502b920  E8=0x14→1503b9f0 0x5b→1502aa70 0x78→1501d740
+  0x1502b9e0  E8=0x29→1501d770 0x49→1501c790 0x57→1503eee8 0x68→1501d770 0x76→1503eee8 0xa5→1502bd10 0x114→1502bd10 0x12a→1503eee8
+  0x1502bb20  E8=0x14→1501d770 0x34→1501c790 0x69→1501d770 0x85→1503ebd4 0x1c5→1502ad10
+  0x1502bd10  E8=0x11→1501d770 0x31→1501c790 0x5e→1501d770 0x76→1503ebd4 0x8b→1502afe0 0xca→1503a6c0
+  0x1502bf40  E8=0x11→1501d770 0x31→1501c790 0x42→1502ad60
+  0x1502bf90  E8=0x11→1501d770 0x31→1501c790
+  0x1502c000  E8=0x11→1501d770 0x31→1501c790 0x4e→1502a830
+  0x1502c0a0  E8=0x28→1501c790 0x8b→1501c790 0xa3→1502b3b0 0xd0→1502ab50
+  0x1502c180  E8=0x11→1501d770 0x31→1501c790 0x44→1501d770 0x61→1501c790 0x117→1502a350 0x12d→1501d770 0x14a→1501c790
+  0x1502c300  E8=0x11→1501d770 0x31→1501c790 0x7a→1502aa70
+  0x1502c3a0  E8=0x11→1501d770 0x31→1501c790 0x4a→1501d770 0x67→1501c790 0x87→1501d770 0xa4→1501c790 0xbd→1501d770 0xda→1501c790 0x109→1502b800 0x154→1502b4f0
+  0x1502c5e0  E8=0x28→1501c790 0x4c→1502a830 0xa7→1502b560 0xd9→1502c0a0
+  0x1502c6d0  E8=0x11→1501d770 0x31→1501c790 0x4b→1501d770 0x68→1501c790 0x89→1501d770 0xa6→1501c790 0xc0→1501d770 0xdd→1501c790 0x10d→1502b800 0x136→1502ad10
+  0x1502c820  E8=0x1d→15036570 0x33→15036570 0x49→15036570
+[S7] 逐句机械解关键形态断言（域词不猜·机读形）
+  b370  380B/116 cc_wall＝双门单例守卫体＝off 0 cmp [0x15056f7c],0 门头形（#405 同款）＋零臂 call 0x1501d770 次门初始化＋第二门 cmp [0x15057388]＋六参第四形 {1,1,0,-1,0x15043c2c,0x8510007d}→call #461＝tag 谱扩至四值 {bd8/c80/d44/c2c}
+  c820  137B/35 ret_cc＝cmp [0x15056f7c],0 门头形＋call 0x15036570 新靶（四参 {0x1505536c,0,0x1504360c,0x15042e1c}）＋push 0x15056f74（f7c 门邻居域）＋census E9=1（入站尾跳谱·出站 jmp 0）＝域词不猜
+  09a20  103B/40 ret_cc＝Storm 域 cookie 0x15049700（异于 Game 0x6fb6a774）＋cmp [0x15055368] 跨域门检体（0x15009 域＝0x1502 域外的门引用体）
+  b800  46B/21 ret4_cc＝call 0x1501d770 前导＋cmp [0x15057388] 门＋十 push {1,1,0,[ebp+8],edi,esi}→call #461＝变参调用形机读
+  头形族＝b370/c820 两件 off 0 cmp [0x15056f7c],0 门头形（#405 同款单例门函数头形族扩员）＝c820 E9=1 尾跳站（Storm 域 E9 新发现）
+
+SELF-CHECK 2204/2204 ALL PASS
