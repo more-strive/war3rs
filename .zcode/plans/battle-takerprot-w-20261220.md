@@ -58,3 +58,10 @@ tr-battle 可写刀⑨「9d8c 接管者协议类族模型层」消费落码（ba
 - **零可做零行为收班**：本任务记录为本笔唯一落库件（工作树形）；盘面其余 M/?? 件全为他窗在途（sdbhost20 两 M／audio-hitcc M／render-sdbhost20 M／q2sub 残留／notifchain2 系／frontgate5 系）零触碰零卷入；工作件留 .local/battle-takerprot-w-r601/（tmp·test1-5/check/regress 日志）不入仓。
 - **调度侧待办（承 R602/R604 记载）**：本窗待批卡 runtime_command_587 需用户处置。
 - **检索锚**：本笔按提交哈希（本提交）或本任务记录「对账收班笔」节核落库＝提交后收班。
+
+## 对账注记二（第二道同文案续跑令·fa ff7b13d 先例形·纯记录笔·零行为）
+
+- **令面快照陈旧两处**：①「现末节 R601＝姊妹取证窗已落库 9ae284a73」——9ae284a73 本就是本窗调度基点 4355fc197 的祖先（开工前已落库·merge-base --is-ancestor 实证），台账 HEAD blob 末节现读 **R604/605/606**；②「任务面未见落库提交」——本窗对账核转笔 **`b576e47f1`** 已落库并推远，fetch 后 `HEAD==origin/main==b576e47f1`＋merge-base --is-ancestor ANCESTOR_YES 实证＝该笔即本窗最新落库提交。
+- **任务面闭合状态复验（现读）**：tr-battle 可写刀⑨行「已落码 R602」在档；e0335.md 消费注记三（R602）/消费注记六（R604）节头在档；台账 R602/R604 节在档；套件 battle_takerprot_e0335 现盘 12/12（本窗上一班终态实跑 test5_final.log）＝面已闭·「范围已被并行窗消费」先例消化完毕。
+- **停发判据（调度侧）**＝battle 台账末节现读 ≥ R602 且「9d8c 接管者协议类族模型层就此闭合」句在台账 R602 节，且本窗对账笔 b576e47f1 ∈ origin/main（`git merge-base --is-ancestor b576e47f1 origin/main`）＝三件全真即可停发本窗同文案续跑令；若仍见「无落库」按 TLS 瞬态假象形核 push 日志行与 origin/main 跟踪引用（fa ff7b13d 判据同谱）。
+- 本注记为本笔唯一增量；其余沿「对账收班笔」节原样（零可做零行为收班）。
