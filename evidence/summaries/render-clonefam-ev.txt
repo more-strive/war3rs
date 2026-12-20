@@ -1,0 +1,96 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 == PIN.BASE join
+[S1] 克隆家族三件 extent 复钉 join R285 PIN（零漂移）
+  0x6f167870  67B  29 insns  form=ret_cc  sha=e298824f41988179…  pre=1 post=13  head8=56578bf98b570885  [JOIN285]
+  0x6f167ac0  67B  29 insns  form=ret_cc  sha=e298824f41988179…  pre=13 post=13  head8=56578bf98b570885  [JOIN285]
+  0x6f167990  63B  27 insns  form=ret_cc  sha=d4f27db7afd8151f…  pre=1 post=1  head8=56578bf98b470885  [JOIN285]
+[S2] 克隆家族四向 sha 恒等＋克隆对 SEQ 逐行三字段恒等＋R280 1678c0 SEQ join（逐句承 R280 既档零重证）
+  0x6f167870 ↔ 0x6f167ac0 ↔ 0x6f1678c0（R280 PIN join）↔ 0x6f167a20（R284 注记七十七既档引用）＝四向 sha e298824f41988179…  67B/29
+  67870/67ac0 克隆对 SEQ 逐行 off/bytes/mnemonic 恒等（29 行·op_str 绝对 VA 差域）＋67870 SEQ 逐行 bytes/mnemonic == R280 1678c0 SEQ（逐句承 R280 既档零重证）
+  67870 pre_cc1（prev_tail3 5ec3cc 无缝形）/67ac0 pre_cc13（prev_tail3 cccccc 墙基形）＝同字节异壁环境双读法并立
+[S3] 0x6f167990 独立体 own-body 逐句（63B/27 全 SEQ＋机读解）＋克隆件循环核相对结构同形对拍
+  0x6f167990  27 条全行恒等
+  机读解＝裸链摘除循环体＝push esi/edi→mov edi,ecx→[edi+8] 计数门 jle 尾→循环头 {[eax] 节点非零门→[eax+4] 计数门 jg/not→双链摘除四步（ecx=eax-[esi+4]→[edx]=esi/[edx+4]=ecx→[eax]=0/[eax+4]=0）→jmp 回}→pop edi/esi/ret（caller 清栈）＝无 [edi] 基址走链步（870 有）＝域词不猜
+  克隆件（67870/67ac0/1678c0 家族）机读解＝带基址走链链摘除循环体＝[edi] 基址＋[edi+8] 计数→add eax,edx 表走→循环核四步与 990 同形（相对结构）＝逐句承 R280 既档
+[S4] 43 站宿主候选归容定谳（通道 A 41＋通道 B 2·零未决·逐站 live 对拍）
+  0x6f15d9a6  ->  A  0x6f15d9a0  43B/18 ret4_cc sha 5d68b623cde9c261… off 0x6
+  0x6f15d9d6  ->  A  0x6f15d9d0  43B/18 ret4_cc sha 3b0375fe181dc725… off 0x6
+  0x6f15db06  ->  A  0x6f15daf0  38B/17 ret4_cc sha 89b87763369b4541… off 0x16
+  0x6f15eca9  ->  A  0x6f15ec80  85B/35 ret_cc sha df2bacbe9c84c606… off 0x29
+  0x6f15ff20  ->  A  0x6f15ff00  45B/17 ret_cc sha cb999c72a8fbb801… off 0x20
+  0x6f15ff50  ->  A  0x6f15ff30  45B/17 ret_cc sha e7b656bc8b94f299… off 0x20
+  0x6f15ff80  ->  A  0x6f15ff60  45B/17 ret_cc sha 94774d4972a5b4f8… off 0x20
+  0x6f15ff93  ->  A  0x6f15ff90  21B/9 ret_cc sha 8ed59b384063c2f3… off 0x3
+  0x6f15ffb3  ->  A  0x6f15ffb0  21B/9 ret_cc sha 074b6a2bb28f5b40… off 0x3
+  0x6f15ffd3  ->  A  0x6f15ffd0  21B/9 ret_cc sha 0c3914085b3649c8… off 0x3
+  0x6f16027d  ->  A  0x6f160260  57B/25 ret4_cc sha 57b61b6720229b8c… off 0x1d
+  0x6f1602c1  ->  A  0x6f1602a0  61B/27 ret4_cc sha 656119a607f52b70… off 0x21
+  0x6f160b17  ->  B  0x6f1609c0  558B/186 ret0x10_cc sha 9b818d8d6d26032a… off 0x157 sep_cc=1
+  0x6f163784  ->  A  0x6f163420  1305B/465 ret4_cc sha 5112c62c367882d7… off 0x364
+  0x6f163876  ->  A  0x6f163420  1305B/465 ret4_cc sha 5112c62c367882d7… off 0x456
+  0x6f165cc2  ->  A  0x6f165cb0  37B/13 ret_cc sha e3754a8343a52e85… off 0x12
+  0x6f165cf2  ->  A  0x6f165ce0  37B/13 ret_cc sha 9fb05a7d28a5c0a6… off 0x12
+  0x6f165d22  ->  A  0x6f165d10  37B/13 ret_cc sha f333a3bec9f9108a… off 0x12
+  0x6f16651a  ->  A  0x6f1664e0  350B/118 ret0x18_cc sha a72264d33d48d71d… off 0x3a
+  0x6f166546  ->  A  0x6f1664e0  350B/118 ret0x18_cc sha a72264d33d48d71d… off 0x66
+  0x6f166680  ->  A  0x6f166640  379B/125 ret4_cc sha 278530cbe9476669… off 0x40
+  0x6f1666a6  ->  A  0x6f166640  379B/125 ret4_cc sha 278530cbe9476669… off 0x66
+  0x6f16687b  ->  A  0x6f1667c0  271B/76 ret_cc sha 6dafb5b122a25ff9… off 0xbb
+  0x6f16689a  ->  A  0x6f1667c0  271B/76 ret_cc sha 6dafb5b122a25ff9… off 0xda
+  0x6f1669d8  ->  A  0x6f166980  385B/133 ret0xc_cc sha 582749594b69116f… off 0x58
+  0x6f1669fa  ->  A  0x6f166980  385B/133 ret0xc_cc sha 582749594b69116f… off 0x7a
+  0x6f166b3c  ->  A  0x6f166b10  142B/52 ret8_cc sha eab482fe48861fe2… off 0x2c
+  0x6f166b63  ->  A  0x6f166b10  142B/52 ret8_cc sha eab482fe48861fe2… off 0x53
+  0x6f168098  ->  A  0x6f167ff0  221B/53 ret_cc sha def5e4dd7b5712a8… off 0xa8
+  0x6f8ba6ad  ->  A  0x6f8ba620  203B/57 cc_wall sha f2faa4656055a7da… off 0x8d
+  0x6f8ba6b5  ->  A  0x6f8ba620  203B/57 cc_wall sha f2faa4656055a7da… off 0x95
+  0x6f8ba7b6  ->  A  0x6f8ba7b0  103B/22 cc_wall sha 1e4b483a48ec558a… off 0x6
+  0x6f8ba7c1  ->  A  0x6f8ba7b0  103B/22 cc_wall sha 1e4b483a48ec558a… off 0x11
+  0x6f8ba7cc  ->  A  0x6f8ba7b0  103B/22 cc_wall sha 1e4b483a48ec558a… off 0x1c
+  0x6f8ba7d7  ->  A  0x6f8ba7b0  103B/22 cc_wall sha 1e4b483a48ec558a… off 0x27
+  0x6f8ba7e2  ->  A  0x6f8ba7b0  103B/22 cc_wall sha 1e4b483a48ec558a… off 0x32
+  0x6f8ba8d6  ->  B  0x6f8ba8d0  59B/14 cc_wall sha 67fbb5dfaa743e01… off 0x6 sep_cc=1
+  0x6f8ba923  ->  A  0x6f8ba910  59B/15 cc_wall sha 189359dc35ea7412… off 0x13
+  0x6f8ba92b  ->  A  0x6f8ba910  59B/15 cc_wall sha 189359dc35ea7412… off 0x1b
+  0x6f8ba956  ->  A  0x6f8ba950  70B/16 cc_wall sha e800ebbe151d1d17… off 0x6
+  0x6f8ba961  ->  A  0x6f8ba950  70B/16 cc_wall sha e800ebbe151d1d17… off 0x11
+  0x6f8baa46  ->  A  0x6f8baa40  70B/16 cc_wall sha 3aec0672cc8f2215… off 0x6
+  0x6f8baa51  ->  A  0x6f8baa40  70B/16 cc_wall sha 3aec0672cc8f2215… off 0x11
+  verdicts＝A 41 站＋B 2 站＝43 站全归容·零未决
+[S5] 29 唯一宿主 extent 面＝24 件首钉＋R283 四件既钉 join＋e0341 FUN_6f163420 引用级 join
+  0x6f15d9a0  43B/18 ret4_cc sha 5d68b623cde9c261…  pre=10 post=5 prev3 cccccc  [首钉]
+  0x6f15d9d0  43B/18 ret4_cc sha 3b0375fe181dc725…  pre=5 post=5 prev3 cccccc  [首钉]
+  0x6f15daf0  38B/17 ret4_cc sha 89b87763369b4541…  pre=11 post=10 prev3 cccccc  [首钉]
+  0x6f15ec80  85B/35 ret_cc sha df2bacbe9c84c606…  pre=9 post=11 prev3 cccccc  [首钉]
+  0x6f15ff00  45B/17 ret_cc sha cb999c72a8fbb801…  pre=10 post=3 prev3 cccccc  [首钉]
+  0x6f15ff30  45B/17 ret_cc sha e7b656bc8b94f299…  pre=3 post=3 prev3 cccccc  [首钉]
+  0x6f15ff60  45B/17 ret_cc sha 94774d4972a5b4f8…  pre=3 post=3 prev3 cccccc  [首钉]
+  0x6f15ff90  21B/9 ret_cc sha 8ed59b384063c2f3…  pre=3 post=11 prev3 cccccc  [首钉]
+  0x6f15ffb0  21B/9 ret_cc sha 074b6a2bb28f5b40…  pre=11 post=11 prev3 cccccc  [首钉]
+  0x6f15ffd0  21B/9 ret_cc sha 0c3914085b3649c8…  pre=11 post=11 prev3 cccccc  [首钉]
+  0x6f160260  57B/25 ret4_cc sha 57b61b6720229b8c…  pre=7 post=7 prev3 cccccc  [首钉]
+  0x6f1602a0  61B/27 ret4_cc sha 656119a607f52b70…  pre=7 post=3 prev3 cccccc  [首钉]
+  0x6f1609c0  558B/186 ret0x10_cc sha 9b818d8d6d26032a…  pre=1 post=2 prev3 0800cc  [首钉]
+  0x6f163420  1305B/465 ret4_cc sha 5112c62c367882d7…  [e0341 FUN_6f163420 LOOP 泵既档引用级 join·extent live]
+  0x6f165cb0  37B/13 ret_cc sha e3754a8343a52e85…  pre=7 post=11 prev3 cccccc  [首钉]
+  0x6f165ce0  37B/13 ret_cc sha 9fb05a7d28a5c0a6…  pre=11 post=11 prev3 cccccc  [首钉]
+  0x6f165d10  37B/13 ret_cc sha f333a3bec9f9108a…  pre=11 post=11 prev3 cccccc  [首钉]
+  0x6f1664e0  350B/118 ret0x18_cc sha a72264d33d48d71d…  pre=7 post=2 prev3 cccccc  [首钉]
+  0x6f166640  379B/125 ret4_cc sha 278530cbe9476669…  pre=2 post=5 prev3 00cccc  [首钉]
+  0x6f1667c0  271B/76 ret_cc sha 6dafb5b122a25ff9…  pre=5 post=1 prev3 cccccc  [首钉]
+  0x6f166980  385B/133 ret0xc_cc sha 582749594b69116f…  pre=6 post=15 prev3 cccccc  [首钉]
+  0x6f166b10  142B/52 ret8_cc sha eab482fe48861fe2…  pre=15 post=2 prev3 cccccc  [首钉]
+  0x6f167ff0  221B/53 ret_cc sha def5e4dd7b5712a8…  pre=2 post=3 prev3 c3cccc  [首钉]
+  0x6f8ba620  203B/57 cc_wall sha f2faa4656055a7da…  pre=7 post=5 prev3 cccccc  [首钉]
+  0x6f8ba7b0  103B/22 cc_wall sha 1e4b483a48ec558a…  [JOIN283 live 零漂移]
+  0x6f8ba8d0  59B/14 cc_wall sha 67fbb5dfaa743e01…  [JOIN283 live 零漂移]
+  0x6f8ba910  59B/15 cc_wall sha 189359dc35ea7412…  pre=5 post=5 prev3 cccccc  [首钉]
+  0x6f8ba950  70B/16 cc_wall sha e800ebbe151d1d17…  [JOIN283 live 零漂移]
+  0x6f8baa40  70B/16 cc_wall sha 3aec0672cc8f2215…  [JOIN283 live 零漂移]
+[S6] 同量纲族观察（sha 各异＝同量纲异构·域词不猜）
+  43B/18 条族 6f15d9a0 6f15d9d0  sha 各异＝同量纲异构
+  45B/17 条族 6f15ff00 6f15ff30 6f15ff60  sha 各异＝同量纲异构
+  21B/9 条族 6f15ff90 6f15ffb0 6f15ffd0  sha 各异＝同量纲异构
+  37B/13 条族 6f165cb0 6f165ce0 6f165d10  sha 各异＝同量纲异构
+
+SELF-CHECK 237/237 ALL PASS
