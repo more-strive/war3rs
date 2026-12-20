@@ -245,6 +245,10 @@ mod clip_volume;
 pub mod terrain_water_table;
 // 水体每块网格几何、深度色 256 项 LUT、帧动画步进、岸波门与绘制提交全链（E-0300 增补十二 A–D 消费·W15；销案 LayerRingBand）。
 pub mod terrain_water_geom;
+// OsTcp 连接构造分派双宿主域转录模型（FUN_6f15aac0/FUN_6f15af90/FUN_6f166ba0 三体
+// thiscall 原语逐句；E-0291 注记五十九消费·2026-12-20 RENDER-OSTCPHOST-W；vt 域词/
+// IOCP 接线/容器三站上游＝UNPROVEN Pending 承载）。
+pub mod ostcp_host;
 pub mod texture;
 
 pub use adapter::select_adapter_index;

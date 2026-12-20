@@ -314,3 +314,11 @@ required-features = ["render"]
 # 回调分派段结构站/装配体机制/壳逆序遍历骨架行为向量；迷宫与绘制语义缺席登记面。
 name = "render_splat_strip_e0313"
 required-features = ["render"]
+
+[[test]]
+# E-0291 取证注记五十九 OsTcp 连接构造分派双宿主域转录验收（RENDER-OSTCPHOST-W，
+# 2026-12-20）：机械解析 render-hst2st-ev.txt（197/197，sha256 钉）＋三体
+# extent/SEQ 钉表＋R268 候选勘正对＋宿主 A/B 站序三路径行为向量＋容器双臂分派/
+# alloc 败共享退口＋vt 双表共享槽 join＋SEH/GS 域＋站内偏移/census 常量。
+name = "render_ostcphost_e0291"
+required-features = ["render"]
