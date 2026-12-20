@@ -1,0 +1,8 @@
+# AUDIO-BITFORM-EV 摘要（audio 台账轮 135·e0291 取证注记一百零二·2026-12-21）
+面A＝位形全域分解图＝0x40×19490／0x4d×2177／0x49×7＝位级 0x1×2184＝0x8×2184 恒对＋0x4×2177⊂组＋零位 0x2/0x10/0x20/0x80
+面B＝roots_by_form live==PIN（40×284/49×1＝TRefCnt/4d×6）＋TRefCnt COL 1 多态根
+面C＝push/unlink 形全域站 census＝inc1c 40/dec18 121/push 形 24/unlink 形 121 live==PIN
+面D＝对偶样本 join＝push 0x6f0fd690 inc0x18+inc0x1c／unlink 0x6f03a590 dec0x18 零 inc（轮 133 既档）
+TOTAL 13 PASS 13 FAIL 0
+PIN=builder .local/audio-bcdd2-ev-r131/（recon17→facts19→gen_probe11 自 Game.dll 机械读数注入零手抄·Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）
+探针 sha256 6f4db66669d9583fd82d5ee294500ad7fd29584924307c12403896eec975e2ef（本文件）

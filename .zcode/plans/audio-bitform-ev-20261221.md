@@ -1,0 +1,8 @@
+# AUDIO-BITFORM-EV 任务记录（audio 台账轮 135·续棒取证窗·GLM-5.3-Flash）
+
+- **目标**：轮 134 节沿留移交①「attrs 位名官方语义机读定谳」②「双计数器业务名」兑现。零桥 capstone（capstone 5.0.7）＋PE 直读·零新 REA job·零 crates。
+- **证据 ID 与资源依赖**：e0291 注记一百（raw 三形根分区）＋注记九十八（push/unlink SEQ）＋e0313 口径＝骨架引用零重证；PIN=builder .local/audio-bcdd2-ev-r131/（recon17→facts19→gen_probe11 自 Game.dll 机械读数注入零手抄）。
+- **未决项**：①attrs 位名官方语义＝域窗沿留（负证形式化收口：位形空间实测仅三态·无字符串/符号承载·位组恒同现）②双计数器业务名＝域窗沿留（占用/单调形全域 24/121 站实锤）③轮 134 余项承原样 ④轮 131/132/133 沿留③④承原样。
+- **实现范围**：**①attrs 位形全域分解图**＝行级恰三形 {0x40×19490, 0x4d×2177, 0x49×7}＝位级 {0x01×2184＝0x08×2184 恒对·0x04×2177⊂组·0x02/0x10/0x20/0x80 全域零}＝根级 {0x40×284, 0x49×1＝TRefCnt（COL 1 多态）, 0x4d×6}＝位名负证形式化收口＝**②push/unlink 形全域站 census**＝inc[+0x1c] 40 站／dec[+0x18] 121 站＝push 形 24 站（inc1c∧inc18）／unlink 形 121 站（dec18∧零 1c）＝对偶样本 join（0x6f0fd690/0x6f03a590＝轮 133 既档）＝占用/单调形全域印证。
+- **验证结果**：探针 evidence/parsers/probe_audio_bitform_ev.py **13/13 SELF-CHECK ALL PASS**＝--write 双跑＋--check 复跑同哈希 sha256 5eee6cf7cc3031f1c2dc70b3551f9b527fd9195eadfb414badaef2cb9ee2cbfc（摘要 evidence/summaries/audio-bitform-ev.txt 867B 纯 LF·探针 sha256 6f4db66669d9583fd82d5ee294500ad7fd29584924307c12403896eec975e2ef 9549B）。生成期检查侧红多笔（capstone import 序/占位符/brace/heredoc 反斜杠）全检查侧修正＝机器读数零改动。Game.dll sha256 e04d1716…0c3a 动前实跑一致。docs/EVIDENCE.md 触及加跑 evidence_index_format 隔离树实测 6 passed 0 failed。全量未跑〔多窗口令〕。
+- **对账**：续棒令受理＝开工 fetch HEAD==origin/main==f3ad6f53＝**班中基点前移一笔** {56bd4d40（RENDER-FUNCDOM render R300＝注记一百零一先落库＝让号改取一百零二〔㊱ 同谱〕＝E-0291 行按其版行基重造〔形态⑰〕）}＝与本面零行为交集；台账末节现读轮 134＝取轮 135 零占用；注记一百零二零占用现读核；件名谱 bitform 零占用；盘面他窗在途件（sdbhost20 系 M/q2sub 残留）零触碰；crates 零触碰；sentinel clean。E-0291 行＝FUNCDOM 版行基＝NODELST 迁档（承载注记九十八节头在档机械核）＋BITFORM 尾加＝格 156→156·段 [37/46/15/15/12/13/12]。
