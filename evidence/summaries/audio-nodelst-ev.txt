@@ -1,0 +1,10 @@
+# AUDIO-NODELST-EV 摘要（audio 台账轮 133·e0291 取证注记九十八·2026-12-21）
+面A＝attrs 末行 f3 交叉＝0x40 根 0×2149＋4×143／0x4d 根 0×1092（全 mdisp0 多态根形）
+面B＝root COL census＝CDataAllocator 0（非多态根）／CDataRecycler+TSHashTable×3+ULibrary+TRefCnt+CPresence 各 1／CLinkedNode 0（非多态基座）
+面C＝插入体族全 SEQ（0x6f0fd690/730/700/7a0＋孪生 64a）live==PIN＝freelist pop/push＋payload vptr＋+0xc/+0x10 tag 双写
+面D＝拆除体全 SEQ（0x6f03a590）＝链摘除 next.prev/prev.next 双修＋节点清零＋freelist push（lea ecx,[esi-4]）＋dec [0x18]
+面E＝双计数器定谳＝push inc 0x18+0x1c 同步／unlink dec 0x18 零 0x1c＝+0x18 live 计数·+0x1c 单调 push 计数器（tail 形排除）
+面F＝+0xc 数据 tag 正向写形＝8B 节点形正负双闭
+TOTAL 13 PASS 13 FAIL 0
+PIN=builder .local/audio-bcdd2-ev-r131/（recon13/14→facts15/16→gen_probe9 自 Game.dll 机械读数注入零手抄·Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）
+探针 sha256 0d0ca1b08372cc3b92de29df4e44f08bb42ee55401720afb10745389106ad2fe（本文件）
