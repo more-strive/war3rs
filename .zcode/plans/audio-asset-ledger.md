@@ -817,3 +817,47 @@
 - 验证：探针 evidence/parsers/probe_audio_regchain_ev.py **56/56 SELF-CHECK ALL PASS**＝--write 双跑＋--check 同哈希 sha256 64b7963ad7387a90…2777（摘要 evidence/summaries/audio-regchain-ev.txt 5311B 纯 LF·探针 3053e80c…a730 132734B）＝evidence_index_format（E-0291 行触及后实跑）＝全量未跑〔多窗口令〕。
 - 账目：docs/evidence/e0291.md（取证注记二十四·BLOBFILE 自落位前一刻 HEAD blob 纯 LF 尾追加·显式 --base）＋docs/EVIDENCE.md（E-0291 行增补列本窗世系轮 92/93 token 瘦身「；hit_cc 谱＋级联（轮 92）」「；hit_cc 三面（轮 93）」删＝承载＝取证注记十六/十八节头在档机械核＋尾 token「；regchain 前链＋107 域谱（轮 95）」·格 156→147≤160·CR 守恒 397）＋docs/tracks/tr-audio.md（前沿行 1:1 锚替换）＋evidence/parsers/probe_audio_regchain_ev.py＋evidence/summaries/audio-regchain-ev.txt 两新件（PATH=blobfile 等号形）＋本台账轮 95 节＋任务记录 .zcode/plans/audio-regchain-ev-20261220.md＝crates/ 零触碰＝工作件留 .local/audio-regchain-ev-r95/ 不入仓＝他窗在途件零触碰零卷入。
 - 沿留移交（轮 96/域窗起·按需）：①0x6f7df130 尾段深读（357B/123·callee 0x6f7e1920/0x6f7dbce0·JASS 静态表清链域窗）②0x6f04d0f0 2375 caller 域谱（全库高频断言分配原语·域窗按需）③0x6f6fc280 编译器驱动体 own-body（语法检查器域窗按需）④0x6f0280e0 948B 体逐支读法（boot 域窗按需）⑤A 体 0x6f144440 运行期可达性＋0x6f145a20 深层＋0x6f339c60 运行期间接通道＋'.G'/'.I'（运行期他机承原样）＝**轮 94 沿留静态面 ②③就此闭合（TLS 前链缝接余段＋三宿主 own-body 谱＋107 注册宿主域谱三平面归判＋e0211 未决①闭合）**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账轮 95 节「轮 94 沿留静态面 ②③就此闭合」句核落库＝提交后收班。
+## 轮 96（2026-12-20 AUDIO-JASSCLR-EV 取证窗·落库即补位接棒窗〔前身 sess_dba79a71 AUDIO-REGCHAIN-EV 轮 95 已落库 b0431438d 判死·留盘 builder gen_probe96.py 收编修正后复跑〕·零桥 capstone＋PE 直读·零新 REA job·轮 95 沿留①②兑现·JASS 静态表清链域窗）
+
+- 节奏：①**0x6f7df130 尾段深读（沿留①闭合）**＝复钉恒等 357B/123 ret_cc11 SEH 帧＝**JassFrame
+  域静态表清链域定谳**（'.?AUJassFrame@@' tag@0x6fbb5d14 机读）＝尾段 rows 24 行（0x6f7df254 起）
+  ＝**两 callee own-body 全 SEQ 新钉**＝0x6f7e1920（143B/59 ret_cc1＝TSHashTable<ScriptData,
+  HASHKEY_CONSTSTR> 初始化站·直 callee [0x6f7e7fe0]·E8 恰 6 站含 0x6f7df19e∈df130 体与
+  **0x6f7e0035＝render-sdbhost21 既档 RTTI 表站 join**）＋0x6f7dbce0（124B/53 ret_cc4＝同实例清链
+  对偶站·直 callee {**0x6f1205ce＝Storm!403 释放 thunk**〔e0046 既档 IAT 定谳 join〕/0x6f7e7fe0}·
+  E8 恰 5 站·**E9 恰 1＝0x6f7dbf10**）＝0x6f7e7fe0 own-body 新钉（67B/29 ret_cc13＝共同下游·零
+  直接 callee·E8 恰 14 站＝TSHashTable 族域封闭）＝0x6f7dbf10 5B 尾跳垫（jmp_tail_cc11＝S2 E9 缝接
+  独占入口·垫自身 E9 恰 2 站·轮 95 TLS 带同构）＝0x6f7df130 caller 闭环＝E8 恰 1（0x6f7e2e8b∈
+  0x6f7e2e70 注册体第二组·轮 95 既档 join）·E9 零·dw 零＝单一调用方＝②**0x6f04d0f0 2375 caller
+  域谱（沿留②闭合）**＝own-body 复钉 81B/31 ret_cc15 extent [0x6f04d0f0,0x6f04d141)＝e0223 join
+  ＋特征站六件 live 对拍（cmp 门/edi=0x7f/ebx='CDataAllocator.cpp'/cmovne 对/Storm!403 thunk/
+  ret 0xc）＝**E8 恰 2375·E9 零→host_of 每站归容→2339 宿主零 unresolved·51 带**＝top1
+  0x6f7e2e70（10 站＝体内十组调用站）＝JASS 注册体·top10 锚点既档 join {0x6f09d4d0〔e0223〕/
+  0x6f056a10〔e0239〕/0x6f774db0〔e0302 teardown〕/0x6f0da310}＝**域谱定谳：具名池/RTTI 类级
+  生命周期原语全库散布**（e0223/e0239/e0310 既档 join）。
+- 班中记录：开工 fetch HEAD==origin/main==a4d19ba7e＝前身窗 sess_dba79a71 现态 idle 核态防复活
+  撞车（台账轮 96 零占用＝取号成立）＝**班中基点前移一笔 {881ef0f84（RENDER-LOCKDEEP3-EV render
+  R253＋BATTLE-SLOT5DEEP-EV 收编落库·e0291 同档异列加注记二十七＝本窗注记改挂二十八·E-0291 行
+  增补列被其瘦身合并改＝本窗四 blob 换新基重建·与本面零行为交集）}**＝**留盘 builder 收编**＝
+  .local/audio-regchain-ev-r95/{gen_probe96.py·recon96.py 新写复跑}＝留盘断言红三笔全检查侧
+  （0x6f7dbce0 callee 预测差/e9c 预测零差/S5 top1 站表成员断言把 df130 caller 站误作 d0f0 域谱站）
+  ＝机器读数为准改检查侧零钉值改动＝件名谱 regchain2 零占用＝本窗新补 probe_template96.py（前身
+  未及落盘）＝sentinel clean＝盘面他窗在途件零触碰零卷入。
+- 验证：探针 evidence/parsers/probe_audio_regchain2_ev.py **53/53 SELF-CHECK ALL PASS**＝
+  --write 双跑＋--check 同哈希 sha256 8080e3cdca2e96214d8bf54885775712b4fada31a67d2d165059c9d8ac6134e7
+  （摘要 evidence/summaries/audio-regchain2-ev.txt 3372B 纯 LF·探针 548463B）＝
+  evidence_index_format（E-0291 行触及后实跑）＝全量未跑〔多窗口令〕。
+- 账目：docs/evidence/e0291.md（取证注记二十八·BLOBFILE 自 HEAD blob 纯 LF 尾追加）＋
+  docs/EVIDENCE.md（E-0291 行增补列本窗世系两 token 瘦身「hit_cc 到限四面（轮 94）」→「hitcc 四面
+  （轮 94）」「regchain 前链＋107 域谱（轮 95）」→「regchain（轮 95）」＝承载＝取证注记二十/
+  二十四节头在档机械核零丢失＋尾 token「；JASS 清链域（轮 96）」·格 157→160≤160·段全≤50·
+  index-row 行级替换·CR 守恒）＋docs/tracks/tr-audio.md（前沿行 1:1 锚替换）＋
+  evidence/parsers/probe_audio_regchain2_ev.py＋evidence/summaries/audio-regchain2-ev.txt 两新件
+  （PATH=blobfile 等号形）＋本台账轮 96 节＋任务记录 .zcode/plans/audio-jassclr-ev-20261220.md＝
+  crates/ 零触碰＝工作件留 .local/jassclr-ev-r96/ 不入仓＝他窗在途件零触碰零卷入。
+- 沿留移交（轮 97/域窗起·按需）：①0x6f6fc280 编译器驱动体 own-body SEQ（e0300 既档 extent
+  264B/89·语法检查器域窗）②0x6f0280e0 948B 体逐支读法（boot 域窗）③0x6f7dbf10 E9 垫上层 2 站
+  缝接源宿主谱（域窗按需）④运行期件承原样（他机）＝**轮 95 沿留①②就此闭合（尾段深读＋两
+  callee own-body＋共同下游＋E9 垫＋2375 域谱 2339 宿主归判）**·本刀落库即收班不自任接续〔落库
+  即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账轮 96 节「轮 95 沿留①②就此闭合」句核
+  落库＝提交后收班。
