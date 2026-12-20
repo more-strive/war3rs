@@ -16,6 +16,7 @@
 
 mod backend;
 pub mod category;
+pub mod drain_circ;
 mod director;
 pub mod music_cascade;
 pub mod notif_fwdpad;
