@@ -1,0 +1,34 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S0b] join 基 live（R286 PIN·b800 extent＋两站窗）
+  b800 [0x6f15b800,0x6f15b8c8) 200B/76 ret_cc live JOIN286
+  站 0x6f15d15c before12/after6 live == R286 PIN（e8）
+  站 0x6f15ba3d before12/after6 live == R286 PIN（e9）
+[S1] b800 新站宿主归容（真头机械推导＋extent 新钉＋membership＋线性流可达）
+  站 0x6f15d15c → 真头 0x6f15d120（cand 0x6f15d11b＋wall 5）＝[0x6f15d120,0x6f15d182) 98B/38 ret4_cc sha=f1d05adb… membership/on_stream 双通道过
+    b800 站行 join：off=0x3c call 0x6f15b800（bytes e89fe6ffff）
+  站 0x6f15ba3d → 真头 0x6f15ba00（cand 0x6f15b9ff＋wall 1）＝[0x6f15ba00,0x6f15ba42) 66B/26 cc_wall sha=62172993… membership/on_stream 双通道过
+    b800 站行 join：off=0x3d jmp 0x6f15b800（bytes e9befdffff）
+    甄别：最近墙 1B＜2 host_candidate 跳过＝下一体起点试探（next-body probe (near wall body ends before tail-jmp site)）
+  0x6f15d120＝thiscall esi=ecx＋[esi+0x10] 块头链域＋call b800 off 0x3c＝ebc0 族 98B 变体（域词不猜）
+  0x6f15ba00＝尾跳复用体 jmp b800 off 0x3d＝R281 bae0 尾跳同谱（域词不猜）
+[S1b] b800 census live 复验（三通道）
+  e8=['0x6f15d15c', '0x6f15ec01'] | e9=['0x6f15b970', '0x6f15ba3d'] | dw=0 live == R286 PIN
+[S2] 两宿主全 SEQ 机械清单（live==PIN 全行恒等）
+  0x6f15d15c（真头 0x6f15d120）38 条全行恒等
+  0x6f15ba3d（真头 0x6f15ba00）26 条全行恒等
+[S3] Storm func_rva 六件 own-body extent 新钉（语料 Storm.dll 零桥直读·全库零在档空洞成立）
+  Storm #401 va=0x1502b830 rva=0x2b830  225B   73 insns ret0x10_cc  sha=f790e5f5… pre=2 post=15 PIN==LIVE+SEQ
+  Storm #403 va=0x1502be40 rva=0x2be40  193B   66 insns ret0x10_cc  sha=530abf84… pre=4 post=15 PIN==LIVE+SEQ
+  Storm #405 va=0x1502c8b0 rva=0x2c8b0  206B   73 insns ret0x14_cc  sha=7bc5bdb3… pre=7 post=2 PIN==LIVE+SEQ
+  Storm #461 va=0x1501c790 rva=0x1c790 2511B  670 insns ret_cc      sha=b8bd7140… pre=1 post=1 PIN==LIVE+SEQ
+  Storm #501 va=0x1503a6c0 rva=0x3a6c0  330B  135 insns ret0xc_cc   sha=0811556c… pre=0 post=6 PIN==LIVE+SEQ
+  Storm #569 va=0x1503a5e0 rva=0x3a5e0   38B   19 insns ret_cc      sha=e3caeabc… pre=13 post=10 PIN==LIVE+SEQ
+  六件 SEQ 合计 1036 条（73+66+73+670+135+19）全量落 PIN
+[S3b] Storm 三件同构门机读
+  #401 单例门 cmp dword ptr [0x15056f7c], 0 机读（三件同门形）
+  #403 单例门 cmp dword ptr [0x15056f7c], 0 机读（三件同门形）
+  #405 单例门 cmp dword ptr [0x15056f7c], 0 机读（三件同门形）
+  #401/#403/#405 六参初始化 call 0x1501c790＝#461（2511B 初始化核心）机读
+
+SELF-CHECK: 33 checks, 0 failed
