@@ -1,0 +1,39 @@
+INPUTEV4 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝R105 沿留①②余量（键分发主臂 own-body/互斥门写方/Spell +0x344/订单门两前门）
+
+== G1 六体 own-body 真界 ==
+keyarm_3520f0＝[0x6f3520f0,0x6f3527fd) 1805B/534 ins sha b77104ecc1026a2c5d21947dab0240376c0690e6fbba2366017e7a4d84a0270f boundary=ret+cc(3)
+toggle_34ebd0＝[0x6f34ebd0,0x6f34ecb2) 226B/59 ins sha 286789b5bf76f57106ecfeac1fb30795fdf44f1abea207b55cfa334af3007995 boundary=ret+cc(12)
+writer_3900a0＝[0x6f3900a0,0x6f3901c2) 290B/88 ins sha 64a88ae270c873bffd2efc9afe38499e11278e04bf1299f957fa520515ec9f56 boundary=ret+cc(12)
+spell344_3ea290＝[0x6f3ea290,0x6f3ea2bb) 43B/19 ins sha d614f651ff89672b7f7d90f923486995399448124d6e796b55467fd83c206abc boundary=ret+cc(5)
+gate1_6547c0＝[0x6f6547c0,0x6f654886) 198B/70 ins sha 0a3a0ee47d2d3509d9f105d7697ad8845a2a0ba91ed251a6c416fce094049e03 boundary=ret+cc(10)
+gate2_654890＝[0x6f654890,0x6f654914) 132B/52 ins sha cde317c0640e6c69c24192b8142caddf4d009df3cf6516f0e30a875ed5e32d67 boundary=ret+cc(12)
+
+== G2 FUN_6f3520f0 分支骨架（46 cmp→jcc 对＋十槽绑定阶梯＋互斥门站） ==
+
+== G3 FUN_6f3519c0 键码分发臂映射 ==
+unique handler＝29 体＋extra arms 5＝分发靶 34 处（e0335 Q6「~35」粗记法·机读 29 体精化）
+
+== G4 FUN_6f398950 FindButton census ==
+宿主 29 个＝{0x6f34d/e 簇 12（命令栏键域家族）＋0x6f355xxx 4＋既档 order 域宿主（0x6f375ea0/376020=R429 六臂·0x6f3a0fd0 左键确认=e0213⑦·0x6f3a62a0 分派核=e0340:586）＋0x6f39/3af 域}
+
+== G5 互斥门 [CGameUI+0x1ac] ==
+UI 域读方站全表＝24 站（0x6f351b93=R146 使能门 join·0x6f3520f0 体内 12 站＝键分发主臂门读族·余 0x6f352x/345x/355x/356d/3581/359x 域）
+
+== G6 Spell +0x344／订单门两前门关键站 ==
+
+== G7 普查负结论 ==
+负结论带界＝getter 族零 E8/E9 直调；间接站 [reg+0x308/0x318] 全 .text 137+ 站＝跨类偏移噪声域（0x308 系多类共用位移·非热键专用不可作 matcher 判据）＝登记不深取
+
+== 语义归判（业务名不发明·承既档域词） ==
+键分发主臂 FUN_6f3520f0（1805B/534·R146「键分发主臂转发头段」的余体＝热键面本体）：头段（R146 既档 join）→互斥门 [edi+0x1ac] vs esi→分支骨架 46 对＝**十槽绑定比较阶梯 [edi+0x42c..0x450]**（每槽 4B·比较站各恰一·配 [eax+0x138]/[eax+0x578]/[eax+0x270] 子件旗门）＋模式值域臂 {1/2/3/8/0xc/0x11/0x305}＋互斥门 12 站全读形（门闭共用出口 0x6f352343·失败分支汇聚 6 站）＝**热键字符→绑定槽换算就在本体内**（e0335 Q6「仍阻塞」面据此闭至定位级）
+互斥门 [CGameUI+0x1ac]＝UI 域读方 24 站全表（0x6f351b93=R146 使能门 join）；写方＝disp32 C7 imm 直写 UI 域零＋89 reg 直写 UI 域恰两处 {FUN_6f34ebd0 toggle 对（set1@0x6f34ec16/set0@0x6f34ec9d＋call 切换体 0x6f356ac0）／FUN_6f3900a0（写站 0x6f390190＋CGameUI getter call）}＝toggle caller E8=7（含 FUN_6f356480 成对双站 0x6f3564db/0x6f3566fb＝模式进出臂形）·writer caller 恰 1＝0x6f3af0b5∈FUN_6f3af0a0（注入域）＝**聊天/消息帧互斥门写方定位闭至体级**（Q6 第二阻塞面）
+FUN_6f3519c0 键码分发＝跳表 24 项@0x6f351bec＋臂桩三条款（mov [ebp+8],edx/pop ebp/jmp）＋extra arms 5＝29 unique handler 身形表全钉（e0335 Q6「~35」粗记法机读精化；Q6 既档 handler 前缀 {3515c0/3514d0/353180/353530/353450} 全在集＝join）
+Spell +0x344＝0x6f3ea290 43B/19＝**主/次键对称再按体对**（[vt+0x348] 当前施法码 vs [vt+0x318] 次键 getter→相等→尾跳 [vt+0x378] 施法启动槽·不等→ret）＝与 +0x340（0x6f3ea1e0·主键 [+0x308] 形）镜像＝R115/R146「Spell +0x344 释放对称体逐句」沿留闭
+订单门两前门＝FUN_6f6547c0 198B/70（vt+0xd8 门/死亡位/vt+0x1f0/计数对 [+0x160]/[+0x15c]/vt+0x1d8·0x1f8/vt+0x1fc→FUN_6f67c450/常量对 {0x6f951b14,0x6fa4abd8}×FUN_6f02a380/vt+0x20c→过闸返 0x36）＋FUN_6f654890 132B/52（vt+0xdc/[edi+0x158] 界门/vt+0x1dc·0x1f4/vt+0x1fc→FUN_6f67c450→过闸返 0xbc·无常量段）＝拒早退全返 0（xor eax,eax）＝e0169 定谳③-3 体级 join＋caller jcc 机读（test eax,eax; jne 0x6f6547b0 双站）＝e0169 沿留②「前门两体体级」闭
+FindButton FUN_6f398950＝E8=30 站/29 宿主（0x6f34d/e 簇 12＝命令栏键域家族新簇＋0x6f355xxx 4＋既档 order 域宿主 join）＝热键/点击两路径汇聚点的宿主谱基线
+
+== 沿留移交（R590 起·按需域窗） ==
+①十槽绑定表 [CGameUI+0x42c..0x450] 的写方族（选项键位重绑 setter·0x6f42c 写站谱）＝键位配置域窗②FUN_6f356480 own-body（toggle 调用宿主·模式进出臂）＝模式域窗③FUN_6f34dxxx×12 命令栏键域家族逐体④29 handler 体逐体语义（本窗仅身形表）⑤[eax+0x138]/[eax+0x578]/[eax+0x270] 子件旗域归属⑥[vt+0x378] 施法启动槽体逐句＝e0310 U-S7 域窗维持⑦跨类偏移噪声域（[reg+0x1ac]/0x308 系）全谱＝登记不深取⑧R585 UNPROVEN②③承原样（运行期他机）
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_inputev4_ev.py（builder build_probe_ev4.py→pin_facts.json＋recon3/4/5 机械注入·工作件 .local/battle-camdeep-ev-r588/ 不入仓）＝51/51 SELF-CHECK
