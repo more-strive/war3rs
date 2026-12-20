@@ -1,0 +1,29 @@
+HOTKEYTRIG2 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝R603 节沿留①兑现＝+0x5ac 热键域装载写方（注册域窗·battle 台账 R605）＋R603 勘正（初扫误零→真 16 站）
+wrapper358750＝[0x6f358750,0x6f358778) 40B/20 sha 923275af10d6b9d34379a3788bc3299abd1b718db7a807c03d7fe7713c9fb184 boundary=ret+cc(8)
+disp34dcb0＝[0x6f34dcb0,0x6f34dcfe) 78B/28 sha f0ba44c7607b5ced19b771f7dc3d76031815706838b5dcce39e2d56e9fc15e17 boundary=ret+cc(2)
+lookup398780＝[0x6f398780,0x6f3987e9) 105B/42 sha f3cab4d0ec259e8383a9b8c897b68b0fd13337072b766a184a6f8a73611621cb boundary=ret+cc(7)
+setwrap3b1060＝[0x6f3b1060,0x6f3b1084) 36B/14 sha 67a10be6d94e5cea4abeda08c289f4a56ad8bd3a25cc9b46482805792d123246 boundary=ret+cc(12)
+setter3b1090＝[6f3b1090,6f3b10a0) 16B/6 boundary=ret+prologue
+setter_twin1050＝[6f3b1050,6f3b1060) 16B/6 boundary=ret+prologue（E8=0·dword 0＝零静态引用）
+setter_twin1020＝[6f3b1020,6f3b1030) 16B/6 boundary=ret+prologue（写 [ecx+0x1ac]·E8=0 零引用）
+getter398d90＝[6f398d90,6f398d9d) 13B/3 boundary=ret+cc(3)（E8=0 零直调）
+refresh3ac790＝[0x6f3ac790,0x6f3ac89a) 266B/82 sha dabaf1e8cce61c23b9d4950ca1d9084a3ea2dac8071f2318cc07d40407f35c76 boundary=ret+cc(6)
+loader3ab180＝[0x6f3ab180,0x6f3abb3e) 2494B/695 sha 32d6687ce1e010f4c5d6144523b2bdba0a274e3fd0b9f85335f75b392f97dd9f boundary=jmp+cc(2)
+
+== G1 设键装载链＝能力构造期→CGameUI 门→分派双臂→setter→tooltip 刷新 ==
+①入口 wrapper FUN_6f358750（fastcall ecx=arg1/edx=arg2/[esp+4]=arg3）＝CGameUI getter FUN_6f34f3a0(1,0)→非零→push {arg1,arg2,arg3}→call FUN_6f34dcb0＝**caller E8 恰 35 宿主全落能力类构造带**（0x6f41 大簇＋{0x6f412,0x6f415,0x6f416,0x6f417,0x6f47f,0x6f4d0,0x6f506,0x6f507,0x6f50d,0x6f54b,0x6f590,0x6f5e1,0x6f62c} 带＝92 类 ctor 域谱·带直方图 0x6f412:1 0x6f415:9 0x6f416:7 0x6f417:2 0x6f47f:1 0x6f4d0:1 0x6f506:1 0x6f507:1 0x6f50d:2 0x6f54b:2 0x6f590:2 0x6f5e1:1 0x6f62c:2）＝**能力类构造期注册热键装载链**
+②分派体 FUN_6f34dcb0(CGameUI; a1,a2,v) ret 0xc＝双臂：臂1 FUN_6f398780(bar,[ecx+0x3c8]; a1,a2) 命中→FUN_6f3b1060(rec,v)；臂2 FUN_6f398950 FindButton(bar; a1,a2) 命中→FUN_6f3b1090(rec,v)＝同键对两查读路（线性 12 槽 vs Hash8）
+③FUN_6f398780＝12 卡槽按键值对查读 own-body 105B/42＝[bar+0x154]+8 基址→4 组×3 槽 stride 0x10（同 FUN_6f39c5b0 扫读形）→门槛 [rec+0x94]≠0→**esi=[rec+0x190]→比对 [ability+4]==a1 ∧ [ability+8]==a2**（e0310 FindButton {a0,orderId} 8 字节键对的线性查读孪生）→命中返 rec＝caller E8 恰 13＝{命令栏键域家族 0x6f34db80/dbf0×2/dcb0/dd00/dd80/ddf0/de60/ded0＋0x6f355b80/0x6f355be0＋0x6f3987f0＋0x6f3acc20}＝
+④FUN_6f3b1060(rec,v) own-body 36B/14＝[rec+0x190]→ability 非零→FUN_6f3b1090(ability,v)＝写 [ability+0x5ac]=v→FUN_6f3ac790(rec) tooltip 刷新＝**ability 主热键写路**；FUN_6f3b1090 thunk＝mov [ecx+0x5ac],[ebp+8] ret 4＝caller 恰 2 {0x6f34dcf4∈分派体臂2/0x6f3b1073∈FUN_6f3b1060}＝臂2 直写 [rec+0x5ac]=v（record 自有域·与 ability 主域两存并存如实）＝FUN_6f3b1050/0x6f3b1020 孪生 thunk（+0x5ac/+0x1ac 变体）E8=0·全镜像 dword 0＝零静态引用（运行期 vt 槽候选＝沿留声明·R594 判零谱式）＝
+⑤FUN_6f3ac790 tooltip 刷新体 266B/82＝[rec+0x190]≠0∧[rec+0x188]≠0 门→[rec+0x188]==1→FUN_6f399720（CToolTipWar3 getter·L158 既档 join）→ability [ecx+0x28]∈{0,1} 分支→push {rec+0x2c/0x8c,[rec+0x594],[rec+0x58c],[rec+0x590],[rec+0x598]}→FUN_6f3aea90 提示装载＝设键后热键显示刷新＝
+⑥getter FUN_6f398d90＝[ecx+0x190]→[eax+0x5ac] ret＝record 热键 getter（与查读体同字段路·E8=0 零直调＝vt 槽候选）＝
+⑦loader FUN_6f3ab180 own-body＝2494B/695（extent/sha 钉·逐句沿留）＝能力数据应用大体（callee 域锚 FUN_6f023e00 CPreferencesWar3 懒初始化 E-0005 join＋FUN_6f324ad0 键串族 EV2-B4 图标链 join＋FUN_6f3a7960 热键清位体）＝**+0x5ac 初始写站 0x6f3ab81b `mov [eax+0x5ac],ecx`**（0x6f3ab363/0x6f3ab96e＝中体伪宿主标签·真宿主本体贴定谳＝census1 伪宿主族同谱勘正）＝
+
+== G2 R603 勘正＝+0x5ac 写方普查真值 16 站（初扫误零）==
+⑧普查＝89 disp32/SIB＋C7 imm 两形全 .text 恰 16 站＝C7×10＋89×6＝值写 4（FUN_6f3b1020 写 [ecx+0x1ac]／FUN_6f3b1050/0x6f3b1090 写 [ecx+0x5ac]／0x6f3ab81b∈FUN_6f3ab180）＋清零 9（{0x6f104093/0x6f3407df/0x6f35f438/0x6f3807b3/0x6f382554/0x6f38f410(-1)/0x6f3a7ba0(-1)/0x6f6838cd/0x6f684a51}＝析构/复位域）＋跨类噪声 3（0x6f3955a4＝e0325 EscMenu 模式帧槽域既档 join·0x6f34775f∈FUN_6f347665＝[esi+0x5a4..+0x5b8] 结构拷贝带·0x6f35f783∈0x6f35f691＝0x80 旗结构域）＝**R603 ⑦『恰 0 站＝零静态直写』系检查侧误读（recon11 输出截断）＝本节勘正；R603 摘要 ⑩ 行『恰 16 站＝零静态直写站』自相矛盾叙事同节勘正重锁（R581-9 先例）**＝
+
+== G3 对账注记（R603 与 e0328 既档重叠）==
+⑨R603 节换算体 callee 族与 e0328 增补五十三（R578 CINEGATE-EV7）本体专有 callee 四件＋16 小体 own-body、增补五十四（R581 CINEGATE-EV8）FUN_6f379b40 543 条/FUN_6f3752c0 真界三分/0xd0142=GetIssuedOrderId 哨兵既档重叠＝R603 窗查库按面关键词（换算/热键）漏交叉地址 grep＝本节登记既档 join·原节文本不回改（沿留②五臂体逐支与 R581① 同面并案·其已给 FUN_6f375ea0 373B extent）＝
+
+== 语义归判（业务名不发明）==
+⑩归判＝R603①「+0x5ac 热键域装载写方」就此闭合至体级＝**装载＝双路写（ability 主域 [ability+0x5ac] 经 FUN_6f3b1060 包裹＋record 自有 [rec+0x5ac] 经分派体臂2 直写）＋初始应用体 FUN_6f3ab180（+0x5ac 站 0x6f3ab81b·逐句沿留）＋35 宿主构造带装载谱＋tooltip 刷新闭环**＝值语义（a1/a2/v 与热键字符/订单键对映射）沿留不发明＝落档不落码
