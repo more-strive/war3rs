@@ -1,0 +1,30 @@
+STARTORCH G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝R597 节沿留移交②（FUN_6f2856d0 806B 逐句＝启动编排宿主 own-body 全 SEQ＋station operand 级表）
+b2856d0＝[0x6f2856d0,0x6f2859f6) 806B/218 ins sha 35bcc537e831ebd31ce87940b05974cfb3fe6de58cb6dc3b6969e637c359d2a5 boundary=ret+cc(10)
+
+== G3 30ed20 注册站 census（operand 级·站/键/edx 机械 derive） ==
+站 0x6f2857e1＝mov ecx, 0x40090081（站 0x6f2857dc）＋mov edx, 0x6f2847f0（站 0x6f2857d7）
+站 0x6f28596b＝mov ecx, 0x40090079（站 0x6f28595a）＋mov edx, 0x6f2851a0（站 0x6f285966）
+站 0x6f28597d＝mov ecx, 0x4009007a（站 0x6f285978）＋mov edx, 0x6f285370（站 0x6f285973）
+站 0x6f28598e＝mov ecx, 0x4009007a（站 0x6f285978）＋mov edx, 0x6f285340（站 0x6f285989）
+站 0x6f2859a0＝mov ecx, 0x4009007a（站 0x6f28599b）＋mov edx, 0x6f285400（站 0x6f285996）
+站 0x6f2859b2＝mov ecx, 0x4009007e（站 0x6f2859ad）＋mov edx, 0x6f2848d0（站 0x6f2859a5）
+
+== G4/G5 进入通道与取址复核 ==
+
+== G6 callee census ==
+
+== 语义归判（逐句·业务名不发明·承既档域词 E-0212⑨／e0338 §5／e0287 ㊜㊝㊱／e0229 §⑥K-1／e0149 孪生） ==
+①**序言/签名**＝SEH 帧（scope 0x6f8cecc8＋GS cookie [0x6fb6a774]→[ebp-0x10]）＋sub esp,0x17c＋**入口 dl 字节参→[ebp-0x181]（尾站 0x6f2859ba `mov cl,[ebp-0x181]` 转发）**＋esi=ecx（this）＝**ret 0x14＝五栈参 {arg1=[ebp+8]→尾站 edx／arg2=[ebp+0xc]=edi（尾面板六站 push edi 值）／arg3=[ebp+0x10]=mode 分流位（E-0212 param_3·cb 三体第三 push {3,3,5}）／arg4=[ebp+0x14]／arg5=[ebp+0x18]}**＝②**预备与门**＝四字节局部清零 {[ebp-0xc8]/[ebp-0xa8]/[ebp-0x74]/[ebp-0x3e]}→**call 0x6f283400（ecx=&[ebp-0xc8]·edx=this）→ebx＝门**（e0338 §5「283400() 门」join·e0287:297 槽55 行带构造同体）→edi=arg2→败→0x6f2857d1（esi=arg3 直落 81 站）
+③**模式阶梯**＝[esi+0xb4] 位门 {test 0x200→esi=0（站 0x6f285741/43）／test 0x100→esi=1（0x6f28574a/51）}（e0212⑨「旗标归一」join）→**call 0x6f30e2d0（站 0x6f285758·e0229「BN 魔数门」）→`cmp eax,0x424e4554`（站 0x6f285760＝'BNET' 四字节魔数·E-0212/e0338/E-0162 同值 join）**→BNET：mode==5→专用序支／mode≠5→**esi=4 强制归一（站 0x6f28576c）**→面板；非 BNET：mode==5→专用序支（0x6f285776 `jne 面板` 不跳落穿）；mode∈{3,4}→面板原值＝④**mode5 专用序支（0x6f285778..0x6f2857cf）**＝call 0x6f1cccc0（push {0,1}·站 0x6f285782）＝**8 文件 SHA-1 编排（e0212:57 caller 表含 2856d0 join）**→16B 拷贝（movdqu [ebp-0x24]→[ebp-0x88]）→三字节清→**call 0x6f2833f0（站 0x6f2857bb＝尾跳 thunk→0x6f842600 请求记录验证器·e0287 事实㊱ join·其 caller 表 2856d0×2 join）**→edx=edi→**call 0x6f30f630（站 0x6f2857ca）**→jmp 面板
+⑤**81 站（0x6f2857d4..0x6f2857e6·两路汇合恒装）**＝push edi／push 0／**mov edx,0x6f2847f0（站 0x6f2857d7＝就绪门开篇体·R597 退出通道体·handler 值本窗新钉）**／mov ecx,0x40090081／call 0x6f30ed20（站 0x6f2857e1）＝键 81→2847f0 注册站（e0229 键族普查 81×29 join）＝⑥**ebx 门与主径三分**＝test ebx→败→失败尾；**esi==0 臂（0x6f2858a5）**＝call 0x6f287160（站 0x6f2858a8）→败支失败尾→call 0x6f282fc0（站 0x6f2858bb＝**装载核内联·e0338 §5 join**）→ebx→call 0x6f281460（站 0x6f2858c6·ecx=edi·edx=0＝**CNetGlueGameSetup 装载器·e0287 事实㊜ join**）→call 0x6f2821f0（站 0x6f2858cb→[ebp-0x188]＝setup 对象）→arg4≠0→**call 0x6f1c62b0（站 0x6f2858de·当前地图路径 getter·e0212⑨ 域词）＋call 0x6f83fca0（站 0x6f2858e5）**→test ebx→败支失败尾→**add eax,0x3ec→call 0x6f27f070（站 0x6f285901·e0338「27f070(setup+0x3ec)」join）**→[ebp-4]=0→call 0x6f2821e0（站 0x6f28590d＝**CNetGlueGameSetup getter [0x6fbe4fe0]·e0287 ㊜**）→edx→**[setup+0x400]==0→ecx=0／else→ecx=[setup+0x3e4]（站 0x6f28591a/27）**→push ecx→push &[ebp-0x24]→ecx=edx→**call 0x6f281ec0（站 0x6f285934·e0287 事实㊝「地图装载完成」GS+0x28 word 站体 join）**→eax=[ebp-0x1c]→非零→**push {0,-2,0x6fb8278c}→call 0x6f1205ce（站 0x6f285951＝Storm SMemFree·tag 0x6fb8278c＝'AUSLOT_GAMESETUP_WAR3_0003_Net'·e0338 §5 join）**
+⑦**esi≠0∧edi==0 臂（0x6f2857fe..0x6f28588a）**＝call 0x6f30e9a0（站 0x6f2857fe）→门→call 0x6f30e300（站 0x6f285807）→门→`or byte [ebp-0x98],1`（站 0x6f285810）→重建 [ebp-0x180] 三字节清→call 0x6f2833f0（站 0x6f285838·edx=&[ebp-0xc8]）→xor edx→call 0x6f30f630（站 0x6f285845）→**call 0x6f2821e0（站 0x6f28584a＝门链站一·e0229 K-1 join）**→非零→call 0x6f286a90（站 0x6f28586e·ecx=eax）；零→edx=esi(mode)·ecx=0→call 0x6f281460（站 0x6f285857）→arg4≠0→call 0x6f83fca0（站 0x6f285865·ecx=&[ebp-0x74]）→arg5≠0→call 0x6f282fc0（站 0x6f285883）→ebx＝**edi≠0 臂（0x6f28588f）**＝movzx ecx,[ebp-0x98]→shr 1→and 1→**call 0x6f30f8e0（站 0x6f28589b）**→jmp 尾面板
+⑧**尾注册面板（0x6f285956..0x6f2859b6）双臂机读**＝test ebx→败支失败尾→`mov ecx,0x40090079`（站 0x6f28595a）→push edi/push 0→test esi：**esi≠0 臂装 4 站 {79→0x6f2851a0（站 0x6f28596b·e0229 §C4 join）／7a→twinA 0x6f285370（站 0x6f28597d·e0149 孪生A xref join）／7a→twinB 0x6f285400（站 0x6f2859a0·e0149 孪生B xref join）／7e→0x6f284f90（站 0x6f2859b2·R597 join·站 0x6f285982 mov edx 后 `jmp 0x6f2859aa` 越过 esi==0 臂）}；esi==0 臂装 3 站 {7a→0x6f285340（站 0x6f28598e·e0229 §C4 join）/7a→twinB（站 0x6f2859a0）/7e→0x6f2848d0（站 0x6f2859b2·R597 join·站 0x6f2859a5 默认 edx 被 esi≠0 臂覆写形）}＝无 79 无 twinA＝e0338 §5「尾 ed20 ×3~5」机读收口（3/4 站＋前段 81 恒装）**＝面板 push edi/push 0 双参恒形（arg2 透传）＝⑨**尾站与失败尾**＝**call 0x6f2832f0（站 0x6f2859c1·edx=[ebp+8]=arg1·cl=[ebp-0x181]=入口 dl·push edi）**→epilogue（SEH 卸链＋call 0x6f771125＝__security_check_cookie＋ret 0x14）；失败尾（0x6f2859c8）＝call 0x6f30f560（站 0x6f2859c8）→push eax→lea ecx,[edx+7]（站 0x6f2859d0）→**call 0x6f30e9c0（站 0x6f2859d3）＝GAME_STATE(7,…)（284f90 零臂同形 join·e0229 K-1）**＝**R597 节沿留移交②就此闭合（全 SEQ 机读层＋station operand 级表落档·E-0212⑨/e0338 §5 散文链之上机读化）**
+
+== 勘误候选（原文不回改·归属窗复核） ==
+①e0147:72「FUN_6f2847f0←0x6f2857d7（FUN_6f2856d0 806B 体内）」列 E8 caller——机读＝站 0x6f2857d7 为 `mov edx,0x6f2847f0` 的 imm32 operand（键 81 通道注册值形态·非指令起点非 E8·2856d0 体内零 2847f0 直调）＝R597 勘正机理第三变体（「非指令起点只证非起点不证非引用」之逆用：operand 引用≠caller）②E-0212:197 ⑨「BN∧param_3==5 走 SHA-1 编排」措辞收窄——机读＝**mode==5 单独门**（0x6f285773 `cmp esi,5; jne 面板` 落穿＝非 BNET∧5 同走专用序支）；e0338 §5「（非 BNET∧5 同）」既档正确＝两档措辞差归 E-0212 归属窗核
+
+== 沿留移交（R600 起·按需域窗） ==
+①283400/287160/281ec0/286a90/30f8e0/30f560 callee own-body（e0338/e0287 既档域窗按需·本窗零直读）②mode5 支 0x6f30f630 own-body（e0212/e0338 既档·按需）③esi==0 臂 setup 对象身份（2821f0 getter·+0x3ec/+0x3e4/+0x400 域·e0287 域窗）④cb 三体逐句（e0229 §C3 未定义区 0x6f284680/740/7a0·域窗按需）⑤R593/R597/R598 沿留承原样＝**R597 节沿留移交②就此闭合（落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_startorch_ev.py（builder build_probe.py→probe_template PIN 机械注入·工作件 .local/battle-startorch-ev-r599/ 不入仓）＝8/8 SELF-CHECK
