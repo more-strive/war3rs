@@ -1,0 +1,19 @@
+RENDER-2D00-EV R269 probe: 0x6f162d00 own-body 127-insn SEQ + census + thunk-band facts + R268 joins
+
+**主面＝0x6f162d00 own-body 全 SEQ（[0x6f162d00,0x6f162e69) 361B/127 条 ret8_cc sha 0c862e12…＝
+R268 extent PIN 七重 live join（start/end/size/insns/form/sha/prev_tail3＋pre cc5／post cc7→候选 0x6f162e70 head8 558bec8b81300600·登记不展开）＝thiscall 双参（ecx=edi=this·[ebp+8]=buf·[ebp+0xc]=len）＝**OsTcp.cpp 域发送缓冲块装配体逐句**＝GetTickCount([0x6f94e1d8]·now→[ebp-4]
+）→三门超时检查 {①[edi+0x70]<=0→跳过；②now−[edi+0x5c]>0x927c0（＝600000ms=10min）；③now−[[edi+0x70]+0x24]>0x1d4c0（＝120000ms=2min）；②③同时成立→mov eax,[edi]/mov ecx,edi/call [eax+0x24]（vt 槽·超时断链臂·站 0x6f162d33＝E-0313 FHDRV-EV2 旧摘要容器分组行甄别互证）→
+xor eax,eax→复位形 epilogue ret 8＝返回 0}→[edi+0x6c] 哨兵链 {eax=[edi+0x6c]→esi=[[eax]+4] 链首→jg 0x6f162d9e 复用臂（忙旗 [esi+0x20]!=0 或 [esi+0x28]>=[esi+0x2c] 满→弃用走新建；否则
+memcpy 垫 call 0x6f771a66 追加 min([esi+0x2c]−[esi+0x28], len)→[esi+0x28]/[ebp+8]/ebx 前进→回环 0x6f162d58 test ebx}＝新建臂 {esi=0 或块空→push 0/0x1253/0x6f9636dc/0x34（0x34=52B 块·
+分配标签行号 0x1253）→**call 0x6f120628＝垫带头桩 ff25 [0x6f94e678]＝Storm.dll!#401**（SDB 世系 R217 同源既档分配原语·垫带 318B/55 sha 9a5157c1…＝登记不展开）→esi=eax→块空→esi=0；
+块初始化 {[esi]=0/[esi+4]=0/movdqu [esi+8] 清零/[esi+0x18]=0/[esi+0x1c]=1}→汇合 0x6f162ddf {[esi+0x24]=[ebp-4]＝now 时间戳写入；新建补充：mov eax,0x5b4（＝1460＝CDataStoreCache<1460>
+R265 既档量纲 join）/cmova eax,ebx＝min(len,1460)→[esi+0x20]=0 忙旗清/[esi+0x28]=ebx 写指针/[esi+0x2c]=eax 容量/push 0x1258/0x6f9636dc/eax→call 0x6f120628 分配 buf→[esi+0x30]=eax→
+memcpy 垫 call 0x6f771a66 (eax,buf,ebx) 拷全量（**两处 call 0x6f771a66＝3 连 ff25 IAT 桩头桩 [0x6f94e468]=MSVCR120!memcpy·cdecl 三栈参 add esp,0xc 契约自洽**）}→edx=[esi] 非空→旧链摘除
+形 {双链互指重挂 [ecx]=edx·[edx+4]=[esi+4]·[esi]=[esi+4]=0}→edx=[edi+0x6c]→**头插哨兵链** {[esi]=edx·[esi+4]=[edx+4]·[edx+4]=esi·[edi+0x6c]=esi＝MRU 头插形}→eax=esi 返回块指针（失败
+0）→pop esi/ebx/edi→mov esp,ebp 复位形 epilogue→ret 8＝体内跳转全在体（jle/jbe/je/jg/jne/jae/jmp 靶逐点核）＝机械解·块域 {+0x20 忙旗/+0x24 时间戳/+0x28 写指针/+0x2c 容量/+0x30 buf}·语义不猜。
+**caller 谱＝E8 恰 1 站 0x6f16588e∈0x6f165800（R268 既档站窗 before/after 逐位 join·站内偏 0x8e＝send 主臂尾 vt [edx+0x3c] 完成通知前）＝send 面→缓冲装配管线实锤＋E9 0＋dw 0＝单静态直调零间接通道**＝0x6f165800（临界区保护 send 面）→0x6f162d00（缓冲块装配→[this+0x6c] 链）＝OsTcp.cpp 域发送缓冲管线两级闭合。
+**垫带形态（本窗新登记面）＝0x6f771a66＝3 连 ff25 IAT 尾跳桩 {0x6f94e468=memcpy/0x6f94e464=sprintf/0x6f94e460=isdigit}＋cc8＝非单一函数＝IAT 垫带（body_walk 18B/3 条 form cc_wall）**；
+**0x6f120628＝垫带头桩 ff25 [0x6f94e678]＝Storm.dll!#401＋垫带走查 318B/55 条（pre_cc0 无缝垫带＋尾段 mov byte ptr [ecx],0/mov eax,ecx/ret 真身收尾·post cc10）＝垫带形态学如实登记不猜单一函数＝机械解读 call 0x6f120628＝Storm!#401 转发垫调用（分配标签形 (0x34|0x5b4,"W32\
+OsTcp.cpp",0x1253|0x1258)＝OsTcp 域 40 处 .text 引用既档同源 R264/R265 网络栈域）**。
+**join＝R268 extent PIN 七重 live＋caller 0x6f16588e 站窗逐位 join（R268 PIN_STATIONS ast 提取）＋0x6f165800 own-body live sha/size（174B sha 9cfc2ef9…）＋串 0x6f9636dc="W32\OsTcp.cpp"＋IAT 五槽名机读＋vt 站 0x6f162d33＝E-0313 旧摘要容器分组行（0x6f162d00 ×1：6f162d33）甄别互证零重证**。
+**沿留移交（R270 起·按需域窗）＝①0x6f120628 垫带逐桩谱（55 条垫带逐桩 resolve＝Storm 桩带域窗·另刀）＝②次体候选 0x6f162e70（head16 558bec8b813006000085c07e0f 本窗已钉·登记不展开）＝③[this+0x6c] 哨兵链与 [this+0x70] 监控块域写方＝OsTcp 连接对象域窗（R264 HOST640 域承原样）＝④vt [eax+0x24] 断链臂靶槽归属＝连接对象 vt 表域窗＝⑤R268 清单①③④⑤承原样＝**R268 沿留移交②就此闭合（127 条逐句＋census＋垫带形态＋caller 谱落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕。
