@@ -1506,7 +1506,8 @@ fn loading_screen_chain_queue_budget_completion() {
         "预算等待支"
     );
     assert!(!m.loading.as_ref().unwrap().completed);
-    // ③ 预算耗尽 → 满标度+完成体（TimerDisarmed→FullScale→Completed）。
+    // ③ 预算耗尽（装载中·会话活）→ 完成体直调单投（R522 三分 b：
+    // TimerDisarmed→FullScale→Completed）。
     assert!(m.pump_loading_tick(10.0, true, 0));
     let rt = m.loading.as_ref().unwrap();
     assert!(rt.completed, "完成事件");
@@ -1520,10 +1521,11 @@ fn loading_screen_chain_queue_budget_completion() {
     let rt = m.loading.as_ref().unwrap();
     assert!(matches!(rt.log.last(), Some(LoadingEvent::BudgetEarlyExit)));
     assert!(!rt.completed, "早退支不置完成（失败返回）");
-    // ⑤ 完成体直达（case2）：装载中=单投满标度。
+    // ⑤ 完成体直达（case2）：装载中∧会话活=单投满标度（R522 门序·会话读
+    // 数显式输入）。
     m.enter_loading_screen(0);
     m.loading.as_mut().unwrap().loading_active = true;
-    assert!(m.loading_complete());
+    assert!(m.loading_complete(true));
     let rt = m.loading.as_ref().unwrap();
     assert!(rt.completed);
     assert_eq!(
@@ -1835,9 +1837,10 @@ fn skirmish_play_enters_loading_screen() {
              idx0→0x8〔=MapVisibility〕)；注意 0x648（ADV_OPT_DEFAULT_FLAGS）=引擎\
              默认旗标寄存器值（FUN_6f2e5de0），非打包器产物"
     );
-    // 预算 tick 到完成（会话装载=false 支：耗尽→满标度+完成通知）。
+    // 预算 tick 到完成（非装载中路：直投(2)+完成体门关直尾·单投不通知——
+    // R522 三分 c）。
     let done = m.pump_loading_tick(10.0, false, 0);
-    assert!(done, "装载完成（E-0271④ 满标度+完成体）");
+    assert!(done, "装载完成（非装载中路直投+完成体）");
     assert!(
         m.rt.mgr.log.iter().any(|e| matches!(
             e,

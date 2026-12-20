@@ -1039,7 +1039,9 @@ fn c5_case2_expiry_chain() {
         !t.param_nonzero,
         "机读 param=+0xc=0（R520·SEQ-EV 勘正：单发形）"
     );
-    rt.budget_timer_expired();
+    // session_loading=true＝到期时刻会话活读数（完成体 mode 门显式输入，
+    // R522·SEQ-EV2 tcomplete 门序）。
+    rt.budget_timer_expired(true);
     let idx = rt
         .log
         .iter()

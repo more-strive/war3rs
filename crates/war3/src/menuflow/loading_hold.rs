@@ -5,21 +5,26 @@
 //! - **`+0x1ec` 写站**＝CLoading 槽55 体首句 `+0x1ec = FUN_6f154da0()`（raw
 //!   `out-20261116070630-e0238b-progresswriter-e7h7.json` 的 `0x6f2bd430`；
 //!   时间源 `FUN_6f154da0`=GetTickCount 毫秒→秒，E-0271 增补 MENU-EV3）。
-//! - **case1 预算消费 `FUN_6f2d58b0`**（E-0271 事实④／E-0287 增补二 事实⑬⑮）：
-//!   GameStart 事件 `0x4009007e` 到达（槽55 尾注册带 case 值 1；事件源＝启动体
-//!   `FUN_6f2848d0` 体内自送站 `0x6f28490e`，E-0338 G2 站表）→先注销→`remaining =
-//!   +0x1f0 − (now − +0x1ec)`→`[+0x1e4]!=0 ∧ FUN_6f30e910()` 且 `>0`→起 tag2
-//!   定时；`≤0`／会话完→满标度＋完成体。**只执行一次**（注销后不再响应）。
-//! - **case2 完成体 `FUN_6f2cdba0`**（E-0271 事实④／E-0238 增补）：预算定时器
-//!   到期触发（到期 thunk `FUN_6f7c0560`→CKeyEvent→槽3）→拆 timer＋条件满
-//!   标度＋完成通知。
+//! - **case1 预算消费 `FUN_6f2d58b0`**（E-0271 事实④／E-0287 增补二 事实⑬⑮；
+//!   R522·SEQ-EV2 机读三分）：GameStart 事件 `0x4009007e` 到达（槽55 尾注册
+//!   带 case 值 1；事件源＝启动体 `FUN_6f2848d0` 体内自送站 `0x6f28490e`，
+//!   E-0338 G2 站表）→先注销→`remaining = +0x1f0 − (now − +0x1ec)`→装载中∧
+//!   会话活且 `>0`→起 tag2 定时；失效路三分——非装载中＝直投(2)+完成体
+//!   （门关单投不通知）／会话完＝零延迟 arm（fullscale(1)+激活链·无 timer·
+//!   无完成体）／`≤0`＝完成体直调（投递(2)由完成体条件门承载一次）。
+//!   **只执行一次**（注销后不再响应）。
+//! - **case2 完成体 `FUN_6f2cdba0`**（E-0271 事实④／E-0238 增补；R522·
+//!   SEQ-EV2 门序 join）：预算定时器到期触发（到期 thunk `FUN_6f7c0560`→
+//!   CKeyEvent→槽3）→拆布防＋条件门两段（装载中∧mode!=0）满标度＋通知
+//!   （门关＝拆布防后直尾·不投递不通知）。
 //! - **装载屏在场维持**＝世界启动/初始化链内联周期调泵门（E-0338 G3-4
 //!   「单线程增量帧维持」；E-0238 事实⑤ 43 站时间片）——产品承载＝世界装配
 //!   在装载屏在屏期间执行，装配完成即交接。
 //!
 //! 显式输入（未证处不猜）：
 //! - `world_ready`＝世界装配完成读数。case1 的 `session_loading`
-//!   （`FUN_6f30e910()` 会话装载查询）以「装配未完成＝装载中」承载。
+//!   （`FUN_6f30e910()` 会话装载查询）与 case2 到期完成体的 mode 门同读数
+//!   （R522·SEQ-EV2 门序），以「装配未完成＝装载中」承载。
 //! - `[+0x1e4]`（地图自带装载屏资产在场旗，E-0287 增补二 事实⑫）沿
 //!   [`crate::glue::loadingpump::LoadingScreenRt::loading_active`] 既有值——
 //!   生产输入（地图元数据装载屏路径非空）未接＝沿留，不以缺省值冒充。
@@ -33,8 +38,8 @@ use super::runtime::MenuRuntime;
 pub enum LoadingHoldStep {
     /// 无停留：装载运行期不在场（未进装载屏）。
     Idle,
-    /// 本帧执行了 case1 预算消费；`completed`＝等待臂未起（`≤0`／会话完／
-    /// `[+0x1e4]==0`）直接落完成体。
+    /// 本帧执行了 case1 预算消费；`completed`＝失效路直落完成体（三分 b/c：
+    /// remaining≤0 或非装载中；会话结束路零延迟 arm 不落完成体）。
     BudgetConsumed { completed: bool },
     /// 等待中（tag2 预算定时器未到期）。
     Waiting,
@@ -97,7 +102,7 @@ impl LoadingHold {
         if !due {
             return LoadingHoldStep::Waiting;
         }
-        menu.loading_budget_timer_expired();
+        menu.loading_budget_timer_expired(!world_ready);
         LoadingHoldStep::Expired
     }
 }
@@ -193,7 +198,8 @@ mod tests {
     }
 
     /// `[+0x1e4]!=0` 等待臂：case1 起 tag2 定时（deadline=now+remaining）→
-    /// 未到期帧 Waiting → 到期帧 Expired＝重布防＋CKeyEvent＋完成体。
+    /// 未到期帧 Waiting → 到期帧 Expired＝thunk 拆支（param=0 单发）＋
+    /// CKeyEvent＋完成体。
     #[test]
     fn wait_arm_arms_timer_then_expires_into_completion() {
         let Some(mut m) = runtime_with_loading() else {
@@ -222,11 +228,21 @@ mod tests {
         let rt = m.loading.as_ref().unwrap();
         assert!(rt.completed, "到期→case2 完成体");
         assert_eq!(rt.budget_timer, None, "完成体拆 timer");
+        // R520·SEQ-EV 勘正（机读 param=+0xc=0）：thunk `cmp [edx+0xc],0`==0
+        // →FUN_6f7c0420 拆支＝单发——零重布防。本测试原期望 `TimerRearmed`
+        // 系 R520 勘正落码窗漏改的同域回归（基线红·成因登记 R523 任务记录），
+        // R523 随签名线程一并勘正。
+        assert!(
+            !rt.log
+                .iter()
+                .any(|e| matches!(e, LoadingEvent::TimerRearmed { .. })),
+            "param=0⇒零重布防（R520·SEQ-EV 勘正）"
+        );
         let idx = rt
             .log
             .iter()
-            .rposition(|e| matches!(e, LoadingEvent::TimerRearmed { tag: 2, .. }))
-            .expect("重布防记录（param≠0）");
+            .position(|e| matches!(e, LoadingEvent::TimerDisarmed))
+            .expect("thunk 拆支记录（param=0 单发）");
         assert!(matches!(
             rt.log[idx + 1],
             LoadingEvent::KeyEventDelivered { tag: 2, .. }

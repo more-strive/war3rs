@@ -161,8 +161,9 @@ impl MenuRuntime {
         open
     }
 
-    /// 装载帧泵（槽3 case1 = `FUN_6f2d58b0` 预算消费；E-0271④ 三支：
-    /// `slot168==4` 早退 / 装载中 remaining>0 等待 / 否则满标度+完成体）。
+    /// 装载帧泵（槽3 case1 = `FUN_6f2d58b0` 预算消费；E-0271④＋R522·SEQ-EV2
+    /// 机读三分失效路：`slot168==4` 早退 / 正延迟等待支 / 失效三分〔非装载中
+    /// 直投(2)+完成体门关·会话结束零延迟 arm·remaining≤0 完成体直调单投〕）。
     /// `now`=时间域显式输入（单位未证，与 `last_time` 同域）。
     // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
     #[allow(dead_code)]
@@ -195,15 +196,16 @@ impl MenuRuntime {
     /// 预算定时器到期（case2 触发源＝到期 thunk `FUN_6f7c0560`：param≠0 重布防
     /// `FUN_6f7c0500`→CKeyEvent{+8=tag,+0x10=delay}→完成体；EV2 事实⑮）＋
     /// 增量事件结构化行。停留泵 [`crate::menuflow::loading_hold::LoadingHold`]
-    /// 每帧到期检查的生产调用点。
-    pub(in crate::menuflow) fn loading_budget_timer_expired(&mut self) {
+    /// 每帧到期检查的生产调用点。`session_loading`＝到期时刻 `FUN_6f30e910()`
+    /// 读数（完成体 mode 门显式输入——R522·SEQ-EV2 tcomplete 门序）。
+    pub(in crate::menuflow) fn loading_budget_timer_expired(&mut self, session_loading: bool) {
         use crate::glue::loadingpump::LoadingEvent;
         let Some(rt) = self.loading.as_mut() else {
             println!("LOADING-TIMER-EXPIRY-NONE reason=loading-rt-absent");
             return;
         };
         let before = rt.log.len();
-        rt.budget_timer_expired();
+        rt.budget_timer_expired(session_loading);
         for e in &rt.log[before..] {
             match e {
                 LoadingEvent::TimerRearmed { tag, delay } => {
@@ -222,15 +224,17 @@ impl MenuRuntime {
         }
     }
 
-    /// 装载完成体直达（槽3 case2 = `FUN_6f2cdba0`；E-0271④）。
+    /// 装载完成体直达（槽3 case2 = `FUN_6f2cdba0`；E-0271④＋R522·SEQ-EV2
+    /// 条件门两段：装载门∧mode 门）。`session_loading`＝完成体执行时刻
+    /// `FUN_6f30e910()` 读数（显式输入）。
     // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
     #[allow(dead_code)]
-    pub fn loading_complete(&mut self) -> bool {
+    pub fn loading_complete(&mut self, session_loading: bool) -> bool {
         let Some(rt) = self.loading.as_mut() else {
             println!("LOADING-COMPLETE-NONE reason=loading-rt-absent");
             return false;
         };
-        rt.pump_case2();
+        rt.pump_case2(session_loading);
         println!(
             "LOADING-COMPLETE-DIRECT completed={} fullscale={}",
             rt.completed,

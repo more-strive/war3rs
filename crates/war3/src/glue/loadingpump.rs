@@ -17,18 +17,25 @@
 //!   - case1→`FUN_6f2d58b0` 预算消费（GameStart 事件 `0x4009007e` 触发，先
 //!     `FUN_6f30fa20` 注销）：`+0x168==4` 早退→`FUN_6f0a3300([+0x18c])` 非零
 //!     时**装载条媒体预滚**（`FUN_6f18ed50(1.0)`+`FUN_6f184f00(0,0)`）→
-//!     `remaining = +0x1f0 − (now − +0x1ec)`→双门（`+0x1e4!=0 ∧
-//!     FUN_6f30e910()`）且 >0→`FUN_6f2ed9d0(remaining)`（[`arm_wait`] 接线：
-//!     state←1＋捕获 setter＋槽7＋`FUN_6f7c0480(this+0x16c, remaining, 2,
-//!     this, 0)` 起 tag2 定时）；≤0 或会话结束→**`FUN_6f2e72b0(2)` 满标度
-//!     投递+`FUN_6f2cdba0`**；
+//!     `remaining = +0x1f0 − (now − +0x1ec)`→主链门序（`+0x1e4==0`→块 D；
+//!     mode 读 `FUN_6f30e910()`==0→复核段三级失效门）——**失效路三分**
+//!     （R522·SEQ-EV2 机读，每路恰一次投递(2)或零投递）：①非装载中路＝块 D
+//!     直投(2)（push 2 站 0x6f2d59a9）+完成体（门关直尾·不二次投递不通知）；
+//!     ②会话结束路（装载中·mode==0 稳定）＝零延迟 arm 站 0x6f2d5996＝
+//!     `FUN_6f2ed9d0(0)`（fullscale(1)+激活链·无 timer·无直投(2)·无完成体）；
+//!     ③remaining≤0 路（装载中·会话活）＝完成体直调（跳过 case1 直投(2)，
+//!     投递(2)由完成体条件门承载一次）；装载中∧会话活∧remaining>0→
+//!     `FUN_6f2ed9d0(remaining)`（[`arm_wait`] 接线：state←1＋捕获 setter＋
+//!     槽7＋`FUN_6f7c0480(this+0x16c, remaining, 2, this, 0)` 起 tag2 定时）；
 //!   - case2→预算定时器到期（tag 2）：到期 thunk `FUN_6f7c0560` 写事件载荷
 //!     {+8=tag,+0x10=delay}（模板类＝RTTI CEventTimerEvent——「CKeyEvent」系
 //!     非正式称谓，R520·SEQ-EV 静态面补钉）→`cmp [edx+0xc],0`：param==0→
 //!     `FUN_6f7c0420` 拆支＝**单发**；param≠0→`FUN_6f7c0500` 重布防（R520·
 //!     SEQ-EV 勘正：case1 机读 param=0⇒单发形）→obj 槽3（vt+0xc）收事件→
-//!     `FUN_6f2cdba0` 完成体（`FUN_6f7c0420` 拆布防+条件满标度+
-//!     `FUN_6f30ecf0([+0x1f4])` 注销）。
+//!     `FUN_6f2cdba0` 完成体（`FUN_6f7c0420` 拆布防→装载门 `+0x1e4`→mode 门
+//!     `FUN_6f30e910()!=0`→`FUN_6f2e72b0(2)` 满标度→`FUN_6f30ecf0([+0x1f4])`
+//!     通知；门关＝拆布防后直尾·不投递不通知——R522·SEQ-EV2 tcomplete 门序
+//!     join，双投机械形注记撤销＝各路恰一次投递(2)）。
 //! - **预算初值**（+0x1f0，槽55 初始化算式 E-0238⑦）：`clamp(Σ(文本长×
 //!   0.1)+3.0, ≤300)` 秒。
 //! - **带门**（EV2 事实⑫）：game_type_flags（stat+0xa0，E-0331 Q10b）
@@ -140,7 +147,8 @@ pub const MEDIA_PREHOOK: u32 = 0x6f0a_3300;
 /// （FUN_6f30e910()==0 支·[esp]=eax=0——零延迟 arm 入 FUN_6f2ed9d0 后 comiss
 /// 门 0x6f2eda0a jae＝三步激活链执行、定时器不建）。两站后各自
 /// `mov eax,1; ret 4`。零延迟承载形＝[`arm_wait`] 以 remaining≤0 调用（steps
-/// 照跑、timer=None）。
+/// 照跑、timer=None）；pump_case1 会话结束路（R522·SEQ-EV2 三分 a·复核段
+/// 三级失效门后落本站）现经此承载。
 pub const CASE1_ARM_SITE_POSITIVE_DELAY: u32 = 0x6f2d_5954;
 pub const CASE1_ARM_SITE_ZERO_DELAY: u32 = 0x6f2d_5996;
 /// 正延迟支门常量地址（[0x6f950d84]=0.0f；remaining>0 才走延迟 arm——
@@ -238,7 +246,9 @@ pub enum LoadingEvent {
     /// case1：`FUN_6f0a3300([+0x18c])` 非零→装载条媒体预滚
     /// （`FUN_6f18ed50(1.0)`+`FUN_6f184f00(0,0)`；EV2 事实⑮）。
     MediaPreRoll,
-    /// case1：remaining>0→`FUN_6f2ed9d0(remaining)` 等待。
+    /// case1：等待臂 `FUN_6f2ed9d0(remaining)`（R522·SEQ-EV2 双 arm 站：
+    /// 正延迟支 0x6f2d5954 remaining>0／零延迟支 0x6f2d5996 [esp]=eax=0＝
+    /// 会话结束路承载·delay=0 不建 timer）。
     BudgetWait { remaining_ms: i64 },
     /// case1：arm_wait 接线取数（`FUN_6f7c0480(this+0x16c, remaining, 2, this,
     /// 0)` 起 tag2 定时；EV2 事实⑮；`screen`＝屏绑定钉值〔R520·SEQ-EV：
@@ -249,7 +259,10 @@ pub enum LoadingEvent {
         armed_duration: f32,
         deadline_secs: f64,
     },
-    /// case1：remaining≤0/会话完→`FUN_6f2e72b0(2)` 满标度投递。
+    /// 满标度投递 `FUN_6f2e72b0(2)`（R522·SEQ-EV2 三分：case1 非装载中路
+    /// 直投〔块 D push 2 站 0x6f2d59a9〕／完成体条件门〔装载中∧mode!=0〕内
+    /// 投递——各路恰一次；会话结束路不走满标度(2)＝零延迟 arm 走 fullscale(1)
+    /// 音频参数）。
     FullScaleSubmitted,
     /// case2 到期 thunk：param≠0→重布防（`FUN_6f7c0500`）。
     TimerRearmed { tag: u32, delay: f32 },
@@ -257,7 +270,8 @@ pub enum LoadingEvent {
     KeyEventDelivered { tag: u32, delay: f32 },
     /// case2：FUN_6f7c0420 拆 timer。
     TimerDisarmed,
-    /// case2：FUN_6f30ecf0 完成通知。
+    /// case2：`FUN_6f30ecf0` 完成通知（完成体条件门后站——装载中∧mode!=0
+    /// 才达；门关＝不通知·R522·SEQ-EV2 三分 c 机读）。
     Completed,
     /// 槽11 轮询路门关（`+0x1e4!=0`：`FUN_6f2d82e0` 不调 `FUN_6f30f170`）。
     PollGateClosed,
@@ -335,11 +349,15 @@ pub struct ArmWaitOutcome {
 /// timer=None）。arm 站窗 [`ARM_STATION_WINDOW`] 栈构＝实参 {delay=remaining,
 /// tag=2, obj=this=CLoading, param=0}——屏绑定 [`ARM_WAIT_SCREEN`]=1。
 ///
-/// **接线注记**（EV2 消费窗更新）：本纯核现接进 [`LoadingScreenRt::pump_case1`]
-/// 事件日志——BudgetWait 之后追加 [`LoadingEvent::WaitTimerArmed`] 取数记录并
-/// 写 [`LoadingScreenRt::budget_timer`]（EV2 事实⑮「起 tag2 定时」落码）。NaN
+/// **接线注记**（EV2 消费窗更新；R522·SEQ-EV2 三分补）：本纯核现接进
+/// [`LoadingScreenRt::pump_case1`] 事件日志——BudgetWait 之后追加
+/// [`LoadingEvent::WaitTimerArmed`] 取数记录并写 [`LoadingScreenRt::
+/// budget_timer`]（EV2 事实⑮「起 tag2 定时」落码）；会话结束路（三分 a）
+/// 以 `arm_wait(装载中, slot168, 0.0, now)` 承载零延迟 arm 站 0x6f2d5996
+/// （三步激活链照跑·timer=None·`fullscale(1)` 音频参数≠满标度(2)）。NaN
 /// remaining 未钉（comiss 无序支）——模型按正常值域承载（Rust `>` 对 NaN 为假
-/// ＝不起表）。
+/// ＝不起表）。门失败路返回值未置（R522 §234 机读注记·寄存器残留）——模型
+/// None 承载无动作语义。
 pub fn arm_wait(
     loading_active: bool,
     state: u32,
@@ -561,8 +579,22 @@ impl LoadingScreenRt {
     /// case1：预算消费（FUN_6f2d58b0）。`now`=FUN_6f154da0() 同域显式输入；
     /// `session_loading`=FUN_6f30e910() 读数；`slot168`=+0x168 域（==4 早退）。
     ///
-    /// 体内序（EV2 事实⑮）：注销→早退→`+0x18c` 非零媒体预滚→remaining→双门
-    /// 且>0→`FUN_6f2ed9d0`（arm_wait 接线取数）→≤0/会话完→满标度+完成体。
+    /// 体内序（EV2 事实⑮＋R522·SEQ-EV2 机读三分）：注销→早退（`+0x168==4`→
+    /// 合流尾 ret 1）→`+0x18c` 非零媒体预滚→remaining→主链门序——**失效路
+    /// 三分**（每路恰一次投递(2)或零投递）：
+    /// ①非装载中（`+0x1e4==0`→0x6f2d5933）＝块 D 直投(2)+完成体（完成体门关
+    /// ＝拆布防后直尾·不二次投递不通知）；
+    /// ②会话结束路（装载中·mode==0 稳定→复核段三级失效门→零延迟 arm 站
+    /// 0x6f2d5996）＝`arm_wait(…, 0.0, …)`（fullscale(1)+激活链·无 timer·
+    /// 无直投(2)·无完成体）；
+    /// ③remaining≤0 路（装载中·会话活→复核段一 0x6f2d597c jae）＝完成体直调
+    /// （跳过 case1 直投(2)·投递(2)由完成体条件门承载一次）；
+    /// 装载中∧会话活∧remaining>0＝正延迟 arm 站 0x6f2d5954（等待+起 tag2
+    /// 定时，不变）。
+    ///
+    /// 复核段 flap 微路（mode/`+0x1e4` 逐站翻转→块 D 余三入口 0x6f2d596a/
+    /// 0x6f2d5985/0x6f2d598e）承单读数显式输入边界不建模（沿留域窗；R523
+    /// 任务记录未决①）。
     pub fn pump_case1(&mut self, now: f32, session_loading: bool, slot168: u32) {
         self.log.push(LoadingEvent::BudgetUnregister);
         if slot168 == 4 {
@@ -574,13 +606,29 @@ impl LoadingScreenRt {
         }
         let elapsed = now - self.last_time;
         let remaining = self.budget - elapsed;
-        let in_load = self.loading_active && session_loading;
-        if in_load && remaining > 0.0 {
+        // 三分 c：非装载中（主链 +0x1e4==0 je 0x6f2d5933→块 D）——case1 直投
+        // (2)（push 2 站 0x6f2d59a9）+完成体（装载门关＝拆布防后直尾·单投·
+        // 不通知；R522·SEQ-EV2 三分 c）。
+        if !self.loading_active {
+            self.log.push(LoadingEvent::FullScaleSubmitted);
+            self.pump_case2(session_loading);
+            return;
+        }
+        // 三分 a：会话结束路（装载中·mode==0 稳定——复核段三级失效门后落零
+        // 延迟 arm 站 0x6f2d5996 [esp]=eax=0；块 C 机读无投递(2)无完成体；
+        // R522·SEQ-EV2 三分 a）。
+        if !session_loading {
+            self.log.push(LoadingEvent::BudgetWait { remaining_ms: 0 });
+            let _ = arm_wait(self.loading_active, slot168, 0.0, now);
+            return;
+        }
+        if remaining > 0.0 {
+            // 正延迟支（0x6f2d5954）：等待+起 tag2 定时（EV2 事实⑮不变）。
             self.log.push(LoadingEvent::BudgetWait {
                 remaining_ms: (remaining * 1000.0) as i64,
             });
             // arm_wait 接线（EV2 事实⑮）：起 tag2 定时＋取数记录。
-            if let Some(outcome) = arm_wait(in_load, slot168, remaining, now) {
+            if let Some(outcome) = arm_wait(self.loading_active, slot168, remaining, now) {
                 if let Some(t) = outcome.timer {
                     self.budget_timer = Some(BudgetTimer {
                         tag: t.tag,
@@ -600,10 +648,10 @@ impl LoadingScreenRt {
             }
             return;
         }
-        // remaining≤0 或会话结束→**无条件**满标度直投+完成体（E-0271④
-        // 原文序；完成体 case2 内装载门复投——case1 路双投机械形）。
-        self.log.push(LoadingEvent::FullScaleSubmitted);
-        self.pump_case2();
+        // 三分 b：remaining≤0 路（装载中·会话活——复核段一 comiss 反序
+        // 0x6f2d5978/jae 0x6f2d597c→完成体直调 0x6f2d59ae＝跳过 case1 直投
+        // (2)；投递(2)由完成体条件门承载一次；R522·SEQ-EV2 三分 b）。
+        self.pump_case2(session_loading);
     }
 
     /// 预算定时器到期（EV2 事实⑮ case2 触发源）：到期 thunk `FUN_6f7c0560`
@@ -611,7 +659,10 @@ impl LoadingScreenRt {
     /// 勘正——case1 机读 param=0，本臂恒此支）；param≠0→重布防
     /// `FUN_6f7c0500`。随后 obj 槽3（vt+0xc）收事件{+8=tag,+0x10=delay}→
     /// case2（完成体；其内亦先 `FUN_6f7c0420`＝双拆幂等）。
-    pub fn budget_timer_expired(&mut self) {
+    ///
+    /// `session_loading`＝到期时刻 `FUN_6f30e910()` 读数（完成体 mode 门显式
+    /// 输入——R522·SEQ-EV2 tcomplete 门序：装载门→mode 门）。
+    pub fn budget_timer_expired(&mut self, session_loading: bool) {
         let (tag, delay) = match self.budget_timer {
             Some(t) => (t.tag, t.armed_duration),
             None => (2, 0.0),
@@ -624,23 +675,32 @@ impl LoadingScreenRt {
         }
         self.log
             .push(LoadingEvent::KeyEventDelivered { tag, delay });
-        self.pump_case2();
+        self.pump_case2(session_loading);
     }
 
-    /// case2：完成体（FUN_6f2cdba0——拆 timer+条件满标度+完成通知；条件臂=
-    /// `+0x1e4` 装载中门，EV2 事实⑮）。
+    /// case2：完成体（FUN_6f2cdba0——拆布防+条件满标度+完成通知）。
     ///
-    /// **满标度双投=证据机械形**：case1 耗尽路先直投 FUN_6f2e72b0(2) 再
-    /// 调本体（E-0271④ 原文序），本体内同门（装载中）复投——case1 路两
-    /// 次、case2 直达路一次。
-    pub fn pump_case2(&mut self) {
+    /// **条件门两段**（R522·SEQ-EV2 tcomplete 门序 join：拆布防→装载门→
+    /// mode 门→投递(2)→通知）：装载门＝`+0x1e4`（[`LoadingScreenRt::
+    /// loading_active`]）→mode 门＝`FUN_6f30e910()!=0`（`session_loading`
+    /// 显式输入）——两门皆过→满标度投递(2)＋通知（`FUN_6f30ecf0`）；门关＝
+    /// 拆布防后直尾·不二次投递不通知（R522 三分 c 机读），完成态仍置位
+    /// （本体已执行）。`session_loading`＝完成体执行时刻读数（case1 三分路
+    /// 传本臂读数；case2 到期路传到期时刻读数）。
+    ///
+    /// **双投机械形注记撤销**（R522·SEQ-EV2 勘正）：case1 失效路三分各恰
+    /// 一次投递(2)——旧「case1 直投+完成体复投」双投读法随旧 else 支一并
+    /// 撤销（历史节原文不回改）。
+    pub fn pump_case2(&mut self, session_loading: bool) {
+        // 拆布防（FUN_6f7c0420；tcomplete 门序第一站）。
         self.log.push(LoadingEvent::TimerDisarmed);
-        if self.loading_active {
+        // 条件门两段：装载门→mode 门→投递(2)→通知（门关＝直尾）。
+        if self.loading_active && session_loading {
             self.log.push(LoadingEvent::FullScaleSubmitted);
+            self.log.push(LoadingEvent::Completed);
         }
         self.budget_timer = None;
         self.completed = true;
-        self.log.push(LoadingEvent::Completed);
     }
 }
 
@@ -752,7 +812,8 @@ mod tests {
         assert!(rt.ready_observer_armed, "带门过→注册观察者态");
     }
 
-    /// case1 三支：早退/等待（预滚+arm_wait 接线）/耗尽→满标度+完成。
+    /// case1 三支＋失效路三分（R522·SEQ-EV2 机读三分·每路恰一次投递(2)或
+    /// 零投递）。
     #[test]
     fn budget_tick_branches() {
         // ① +0x168==4 早退（注销后零动作；预滚在早退支之后不入）。
@@ -761,7 +822,8 @@ mod tests {
         rt.pump_case1(0.0, true, 4);
         assert!(matches!(rt.log.last(), Some(LoadingEvent::BudgetEarlyExit)));
         assert!(!rt.completed);
-        // ② 装载中 remaining>0 → 预滚（+0x18c 非零）→等待→arm_wait 取数。
+        // ② 装载中 remaining>0 → 预滚（+0x18c 非零）→等待→arm_wait 取数
+        // （正延迟支 0x6f2d5954，不变）。
         let mut rt = LoadingScreenRt::new(10.0);
         rt.bar_media_present = true;
         rt.last_time = 0.0;
@@ -795,38 +857,71 @@ mod tests {
             })
         );
         assert!(!rt.completed);
-        // ③ remaining≤0 → 满标度+完成序（TimerDisarmed→FullScale→Completed）。
-        rt.loading_active = true;
+        // ③ 三分 b：remaining≤0（装载中·会话活）→完成体直调＝跳过 case1
+        // 直投(2)（0x6f2d597c jae→0x6f2d59ae）；投递(2)由完成体条件门承载
+        // 一次（TimerDisarmed→FullScale→Completed）。
         rt.pump_case1(11.0, true, 0);
         assert!(rt.completed);
         let tail: Vec<_> = rt.log.iter().rev().take(3).collect();
         assert!(matches!(tail[0], LoadingEvent::Completed));
         assert!(matches!(tail[1], LoadingEvent::FullScaleSubmitted));
         assert!(matches!(tail[2], LoadingEvent::TimerDisarmed));
-        // ④ 会话结束（session_loading=false）→ 直达完成（装载中满标度）。
+        assert_eq!(
+            rt.log
+                .iter()
+                .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
+                .count(),
+            1,
+            "三分 b 单投（R522·SEQ-EV2：直投(2)位移到完成体内）"
+        );
+        // ④ 三分 a：会话结束路（装载中·mode==0 稳定）→零延迟 arm（0x6f2d5996
+        // ＝FUN_6f2ed9d0(0)：fullscale(1)+激活链·无 timer·无直投(2)·无完成体
+        // ——块 C 机读，R522·SEQ-EV2）。
         let mut rt2 = LoadingScreenRt::new(300.0);
         rt2.loading_active = true;
         rt2.pump_case1(0.0, false, 0);
-        assert!(rt2.completed);
+        assert!(!rt2.completed, "会话结束路不调完成体");
         assert_eq!(
             rt2.log
                 .iter()
                 .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
                 .count(),
-            2,
-            "case1 直投+完成体复投=双投（E-0271④机械形）"
+            0,
+            "会话结束路无满标度(2)（fullscale(1)≠投递(2)）"
         );
-        // ⑤ case2 直达路：单投。
+        assert_eq!(
+            rt2.log.last(),
+            Some(&LoadingEvent::BudgetWait { remaining_ms: 0 }),
+            "零延迟 arm 站记录（[esp]=eax=0）"
+        );
+        assert!(
+            !rt2.log
+                .iter()
+                .any(|e| matches!(e, LoadingEvent::WaitTimerArmed { .. })),
+            "comiss 0x6f2eda0a jae＝不建 timer"
+        );
+        assert!(rt2.budget_timer.is_none());
+        // ⑤ 三分 c：非装载中→块 D 直投(2)+完成体（完成体装载门关＝拆布防后
+        // 直尾·不二次投递不通知；R522·SEQ-EV2）。
         let mut rt3 = LoadingScreenRt::new(3.0);
-        rt3.loading_active = true;
-        rt3.pump_case2();
+        rt3.pump_case1(1.0, true, 0);
+        assert!(rt3.completed);
         assert_eq!(
             rt3.log
                 .iter()
                 .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
                 .count(),
             1,
-            "case2 直达=完成体内单投"
+            "非装载中路单投（完成体门关不复投）"
+        );
+        assert!(
+            !rt3.log.iter().any(|e| matches!(e, LoadingEvent::Completed)),
+            "完成体门关＝不通知（FUN_6f30ecf0 门后站）"
+        );
+        assert_eq!(
+            rt3.log.last(),
+            Some(&LoadingEvent::TimerDisarmed),
+            "直尾＝拆布防后无门后站"
         );
         // ⑥ 媒体缺席（+0x18c=0）：无预滚事件。
         let mut rt4 = LoadingScreenRt::new(10.0);
@@ -840,7 +935,8 @@ mod tests {
 
     /// case2 到期触发源（EV2 事实⑮＋R520·SEQ-EV 勘正：case1 机读 param=0→
     /// thunk `cmp [edx+0xc],0`==0→FUN_6f7c0420 拆支＝单发——零重布防；随后
-    /// 事件投递→完成体（其内亦先拆＝双拆幂等）→条件满标度→完成）。
+    /// 事件投递→完成体（tcomplete 门序：拆布防→装载门→mode 门→投递(2)→
+    /// 通知——R522·SEQ-EV2；门关形 V6/V8 同测）。
     #[test]
     fn budget_timer_expiry_case2() {
         let mut rt = LoadingScreenRt::new(10.0);
@@ -848,9 +944,9 @@ mod tests {
         rt.loading_active = true;
         rt.pump_case1(4.0, true, 0);
         assert!(rt.budget_timer.is_some());
-        // 到期：param=0→拆支（单发·无 TimerRearmed）→事件投递→完成体
-        // （拆布防+条件满标度+通知）。
-        rt.budget_timer_expired();
+        // 到期（会话活）：param=0→拆支（单发·无 TimerRearmed）→事件投递→
+        // 完成体（拆布防→装载门→mode 门→投递(2)→通知）。
+        rt.budget_timer_expired(true);
         let idx_disarm = rt
             .log
             .iter()
@@ -881,15 +977,73 @@ mod tests {
             2,
             "thunk 拆支＋完成体拆布防（产品链一致）"
         );
-        // 装载中会话在：完成体内条件满标度复投。
+        // 装载中∧会话活：完成体门两段皆过＝单投。
         assert_eq!(
             rt.log
                 .iter()
                 .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
                 .count(),
             1,
-            "case2 直达路单投"
+            "case2 到期路单投（R522·SEQ-EV2）"
         );
+        // V6 mode 门关（会话结束于等待期）：完成体门关＝拆布防后直尾——
+        // 不投递(2)不通知，完成态仍置位（本体已执行）。
+        let mut rt2 = LoadingScreenRt::new(10.0);
+        rt2.last_time = 0.0;
+        rt2.loading_active = true;
+        rt2.pump_case1(4.0, true, 0);
+        assert!(rt2.budget_timer.is_some());
+        rt2.budget_timer_expired(false);
+        assert!(rt2.completed, "完成体已执行（完成态不受门影响）");
+        assert_eq!(rt2.budget_timer, None);
+        assert_eq!(
+            rt2.log
+                .iter()
+                .filter(|e| matches!(e, LoadingEvent::TimerDisarmed))
+                .count(),
+            2,
+            "双拆仍幂等（拆布防在门外）"
+        );
+        assert_eq!(
+            rt2.log
+                .iter()
+                .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
+                .count(),
+            0,
+            "mode 门关＝不投递(2)"
+        );
+        assert!(
+            !rt2.log.iter().any(|e| matches!(e, LoadingEvent::Completed)),
+            "mode 门关＝不通知"
+        );
+        // V7/V8 case2 直达路双门形：门开＝单投+通知；门关（装载门）＝直尾。
+        let mut rt3 = LoadingScreenRt::new(3.0);
+        rt3.loading_active = true;
+        rt3.pump_case2(true);
+        assert_eq!(
+            rt3.log
+                .iter()
+                .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
+                .count(),
+            1,
+            "case2 直达门开=单投"
+        );
+        assert!(matches!(rt3.log.last(), Some(LoadingEvent::Completed)));
+        let mut rt4 = LoadingScreenRt::new(3.0);
+        rt4.pump_case2(true);
+        assert_eq!(
+            rt4.log
+                .iter()
+                .filter(|e| matches!(e, LoadingEvent::FullScaleSubmitted))
+                .count(),
+            0,
+            "case2 直达门关（装载门）＝不投递"
+        );
+        assert!(
+            !rt4.log.iter().any(|e| matches!(e, LoadingEvent::Completed)),
+            "case2 直达门关＝不通知"
+        );
+        assert!(rt4.completed);
     }
 
     /// R520·SEQ-EV 屏绑定钉值＋case1 双 arm 站常量钉（V5）＋零延迟承载形
