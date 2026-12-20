@@ -1,0 +1,19 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join＝群 10532 节索引重建恒等
+[S1] R300/R296 PIN join＝群直方与七 imm 值 raw live 复验零漂移
+  R300 三直方（maxState/map 项数/首项 pFunc 10428+104）＋R296 census 10532＋UW_FULL7 区界全项 live==PIN 零漂移
+[S2] 面①＝全群 map 区界全项 toState 形态谱（机读形·遍历规则语义 UNPROVEN）
+  区界全项 20902 项＝首项 toState 恒 −1（10532/10532）＝**每张 unwind map 首项 −1 机读恒等**
+  全 −1 map 8428（单项 6060＝R300 直方 join）·含正值 map 1131·正值值谱 54 值（top 落 PIN）
+  非降序逐项比较＝8428 过/2104 违＝**「降序遍历」读法负证素材**（遍历规则＝运行期 handler 语义 UNPROVEN·负证登记）
+[S3] 面②＝全群 pFunc 全项靶谱（unique/节分布/0x6f8ba 域/八件既档 extent）
+  unique 20018 靶/20902 项＝节分布 {.text 20700/unmapped 200/.rdata 2}（落 PIN）
+  0x6f8ba 域 138 refs＝**八件既档 extent 全为 unwind 靶 {5f0×1/7b0×1/8d0×1/910×2/928×2/950×1/aa40×1/620×1}**＝群面 FuncInfo↔本世系 funclet 配对普遍性机读
+[S4] 面③＝FuncInfo 后段六字段群直方（nTryBlocks/pTryBlockMap/nIPMap/pIPMap/pEST/pESTList）
+  nTryBlocks/pTryBlockMap 各恰 2 非零＝唯一 try-block FuncInfo 对（值谱落 PIN）·nIPMap/pIPMap/pEST 全零·pESTList 10532 全非零
+[S5] 面④＝群节点 imm 装载站谱＝B8 mov eax,&FuncInfo 全 .text 普查
+  **B8 mov eax,&FuncInfo 指令站 10532＝群 10532 节每节恰 1 站**（targets unique 10532·流验证 5/5·push 68 形 0）
+  ＝R294「每值恰 1 站 mov 寄存器 imm 形」全域普遍化机读（七 imm 值站操作数锚==R296 sites_mov 逐值零漂移 join）
+  域词负证＝UnwindMapEntry/TargetState/__unwind_handler 结构命名零在档（builder os.walk 全库检索留痕）＝字段名承探针既档 toState/pFunc 口径·项序遍历规则＝运行期 handler 语义 UNPROVEN 不猜
+
+SELF-CHECK: 76 checks, 0 failed
