@@ -1,0 +1,24 @@
+== BATTLE-VTDOM4-EV 摘要（R643＝R642 节沿留移交①兑现＝0x6f3251f0 own-body 逐句展开）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝R632 CALLEE4-EV PIN（0x6f3251f0 extent+seq 131 条机读提取零手抄）＋R635 CALLEE3-EV PIN（0x6f690ac0/0x6f697ea0 extent+census）＋R633 CALLEE5-EV PIN（0x6f696500 extent+census 20 站）＋E-0229 六 getter 全表/hudbd-backdrop-skin 查询链既档＝骨架引用即闭零重证·业务语义不猜
+
+== 面① own-body 全 SEQ 131 条 live join＋五段叙事 ==
+全 SEQ 131 条 live==R632 PIN 逐位恒等（374B/131 ret+cc(10) sha f548f174…）＝五段叙事（全站机读·域词承档不猜）＝**段A 序言**（0x6f3251f0..0x6f32520f）＝cookie [0x6fb6a774] xor ebp（e0134/e0264 join）＋sub esp,0x110＋**callee-save 三参寄存器装载** {push ebx/mov ebx,[ebp+0x10] 站 0x6f325204＝arg3·push esi/mov esi,[ebp+8] 站 0x6f325208＝arg1·push edi/mov edi,[ebp+0xc] 站 0x6f32520c＝arg2}＋mov [ebp-0x110],ecx（this 缓存）＝**段B 域查前置**＝call 0x6f323b90（站 0x6f325215·R628 清单域簇同址域 0x6f323f00 邻带）→mov [ebp-0x10c],eax 缓存→test/je 0x6f325252（miss 臂）＝**段C 域查命中臂**（0x6f325224..0x6f32524f）＝push edi/push esi→mov ecx,eax→call 0x6f022250（域查·hudbd 查询链 FUN_6f325090 同族既档承）→test/je miss→mov ecx,[ebp-0x10c]→push ebx/edi/esi→call 0x6f022160（三参取值·站 0x6f32523a）→**pop edi/esi/ebx 回填三站（0x6f32523f-41）**→GS check 0x6f771125（crates FN_GS_CHECK 单源 join）→ret 0xc＝**段D miss 回环臂**（0x6f325252..0x6f325268）＝call 0x6f021fb0（站 0x6f325252）→push edi/push esi→mov ecx,eax→mov [ebp-0x10c],eax→call 0x6f022250 二查→**jne 0x6f325231 回环命中臂**＝**段E 五 getter 回退链**（0x6f32526a..0x6f325363·面③④）
+
+== 面② provenance 定谳＝三实参寄存器 callee-save 装载站机读 ==
+provenance 定谳（live 机读）＝**ebx=[ebp+0x10]（arg3）@0x6f325204·esi=[ebp+8]（arg1）@0x6f325208·edi=[ebp+0xc]（arg2）@0x6f32520c**＝callee-save push+mov 直装形＝R642 VTDOM3 caller 实参谱 {arg1=ebx·arg2=edi·arg3=esi} 的源站就此解出＝thunk 链三栈参＝0x6f3251f0 自身三栈参的寄存器传递形（0x6f022160 取值站 0x6f32523a 后 pop edi/esi/ebx 回填三站 0x6f32523f-41 承 R642 站窗）＝上游（0x6f3251f0 入站 census E8 恰 2 站 {0x6f323f0d∈0x6f323f00·0x6f3264c1∈0x6f326450}＝R632 PIN 既钉）三栈参实源＝上游 own-body 域窗沿留
+
+== 面③ 0x6f68ea50＝CAbilityCustomData getter（E-0229 六 getter 表既档）＋五 getter 回退链同序承 ==
+0x6f68ea50 extent 142B/48 ret+cc(2) pre_cc 9 head8 558bec6aff68a1cd sha 1219bf73…＝SEH 帧（push -1/scope 0x6f92cda1）惰性 getter 形（E-0229「AbilityDB 惰性 getter FUN_6f68ea50：TLS（FUN_6f04efb0）会话 +0x40 槽空→Ordinal_401→FUN_6f6823a0 构造」既档承·extent 数值本刀首钉）＝**返值对象身份承档＝CAbilityCustomData（E-0229 六 getter→CCustom*Data 全表「FUN_6f68ea50→+0x40→(4)+CAbilityCustomData」直名承·'Units\AbilityData'@0x6fa4df60 单例）**＝**五 getter 回退链同序承档**（hudbd「五 CCustomData 域（FUN_6f68ea50/eae0/ec90/ec00/ed20，各配 FUN_6f697ea0 迭代复位+FUN_6f690840 查）」＝本体机读同序 {0x6f68ea50 AbilityDB(4) 站 0x6f32526a→0x6f68eae0 CBuff(5) 站 0x6f3252b8→0x6f68ec90 CUnit(0) 站 0x6f3252d1→0x6f68ec00 CItem(1) 站 0x6f3252ea→0x6f68ed20 CUpgrade(6) 站 0x6f325303}＝E-0229 六 getter 表槽位直名承）＝全败回落 **call 0x6f321030(esi,buf[ebp-0x108],0x104) 站 0x6f325333（hudbd「miss→FUN_6f321030(名,buf,0x104) 格式回落」既档承）**→call 0x6f18b190 尾查（站 0x6f32534e·ecx=[eax+4]·三参 ebx/edi/edx=buf|esi cmove 形）→GS check→ret 0xc
+
+== 面④ 0x6f697ea0 迭代复位 setter＋同模板双 thunk 站谱 ==
+0x6f697ea0 迭代复位 setter＝R635 ③既钉逐句承（19B/7 ret+cc(12)：mov ecx,[this+0xc]（域 +0xc 句柄）→mov eax,[ebp+8]→**mov [ecx+0x21c],eax 域写站**→ret 4）＝**hudbd「各配 FUN_6f697ea0 迭代复位」域词承＝CCustomData 查询域五 getter 各配迭代复位**＝census E8 恰 10 站全落查询域带 {0x6f324e00/0x6f324fa0/0x6f3250f4/0x6f32511d/0x6f325146/0x6f32516b/0x6f325190/**0x6f325292 本体站**/0x6f3253ed/0x6f325434}＝本站写链机读＝setter(this=[ebp-0x10c]=getter 返值·arg=[[ebp-0x110] this 缓存+4])→**[[CAbilityCustomData+0xc]+0x21c]←[arg]**＝+0x21c 域业务语义 UNPROVEN 负证（CCustom*Data 对象 +0x21c 零在档·写链机读登记不猜）＝**同模板双 thunk 站谱＝0x6f696500 五站复用 {0x6f32527a AbilityDB 臂/0x6f3252c8 eae0 臂/0x6f3252e1 ec90 臂/0x6f3252fa ec00 臂/0x6f325313 ed20 臂}全∈R633 census 20 站＋0x6f690ac0 唯一站 0x6f3252a0（R635 census）**＝同模板 null 守卫转发对（R635 ①②既钉·尾跳靶 0x6f6de490 23B/9 既档 join＋0x6f6d0740 234B/75 R636 既钉）＝门败臂汇合谱机读（eae0/ec90/ec00 臂 jne 0x6f325283 回 setter 块·ed20 臂 jne 0x6f325289 直入 push [ecx+4] 站·ecx=[ebp-0x110] 预载站 0x6f325318）＝尾段 GS check 0x6f771125 双站（0x6f325247 命中臂/0x6f32535b 回落臂·crates FN_GS_CHECK 单源 join）
+
+== 承档引用 containment＋UNPROVEN 负证（运行期逐条机读） ==
+负证机读＝docs/evidence＋evidence/summaries 全树 CCustomData/CAbilityCustomData 与 0x21c 同行仅命中 ['evidence/summaries/e0335-vtdom4-ev.txt']（本世系）＝**+0x21c 域业务语义 UNPROVEN 如实登记（不造词）**＝写链机读承（[[getter 返值+0xc]+0x21c]←[this 缓存+4]）
+
+== 沿留移交（R644 起·按需域窗） ==
+①0x6f022160/0x6f022250/0x6f021fb0/0x6f323b90/0x6f18b190 域查族 own-body＝域窗沿留②0x6f3251f0 入站两宿主 0x6f323f00/0x6f326450 三栈参实源＝上游 own-body 域窗沿留③0x6fa53174 fmt 三槽位业务名与拼名产物业务语义＝UNPROVEN 承（另刀）④两体运行期入口通道他机承原样⑤R636②「0x6f120688/0x6f120694 extent 钉」承原样＝**R642 节沿留移交①「0x6f3251f0 own-body 逐句展开」就此闭合（全 SEQ 131 逐位恒等＋provenance/身份/迭代复位/双 thunk 四面机读定谳·落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_vtdom4_ev.py（builder .local/vtdom-ev-r640/ recon4→facts4→gen_probe4 自 Game.dll 机械读数＋R632/R635/R633 PIN ast 提取零手抄·不入仓）＝24/24 SELF-CHECK
