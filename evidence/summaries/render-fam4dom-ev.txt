@@ -1,0 +1,35 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S1] 11 件 SEQ 复走 join（extent 承 R287 HOSTS_CEN PIN 零重证）
+  0x6f15d9a0 43B/18 ret4_cc sha=5d68b623… SEQ 18 条逐行恒等
+  0x6f15d9d0 43B/18 ret4_cc sha=3b0375fe… SEQ 18 条逐行恒等
+  0x6f15ff00 45B/17 ret_cc sha=cb999c72… SEQ 17 条逐行恒等
+  0x6f15ff30 45B/17 ret_cc sha=e7b656bc… SEQ 17 条逐行恒等
+  0x6f15ff60 45B/17 ret_cc sha=94774d49… SEQ 17 条逐行恒等
+  0x6f15ff90 21B/9 ret_cc sha=8ed59b38… SEQ 9 条逐行恒等
+  0x6f15ffb0 21B/9 ret_cc sha=074b6a2b… SEQ 9 条逐行恒等
+  0x6f15ffd0 21B/9 ret_cc sha=0c391408… SEQ 9 条逐行恒等
+  0x6f165cb0 37B/13 ret_cc sha=e3754a83… SEQ 13 条逐行恒等
+  0x6f165ce0 37B/13 ret_cc sha=9fb05a7d… SEQ 13 条逐行恒等
+  0x6f165d10 37B/13 ret_cc sha=f333a3be… SEQ 13 条逐行恒等
+  合计 153 条（18×2+17×3+9×3+13×3）＝extent/SEQ 承 R287/R291 既钉零重证
+[S2] 四组域词面＝分派转发族谱机读定谳（域引用行逐件 join）
+  0x6f15d9a0 disp=[无] calls=[off 0x6 -> 0x6f15cae0; off 0x1f -> 0x6f1205ce]
+  0x6f15d9d0 disp=[无] calls=[off 0x6 -> 0x6f15cb90; off 0x1f -> 0x6f1205ce]
+  0x6f15ff00 disp=[mov eax, dword ptr [esi + 0x10]] calls=[off 0x12 -> dword ptr [0x6f94e280]; off 0x20 -> 0x6f15dc80]
+  0x6f15ff30 disp=[mov eax, dword ptr [esi + 0x10]] calls=[off 0x12 -> dword ptr [0x6f94e280]; off 0x20 -> 0x6f15dd10]
+  0x6f15ff60 disp=[mov eax, dword ptr [esi + 0x10]] calls=[off 0x12 -> dword ptr [0x6f94e280]; off 0x20 -> 0x6f15dda0]
+  0x6f15ff90 disp=[无] calls=[off 0x3 -> 0x6f15dc80]
+  0x6f15ffb0 disp=[无] calls=[off 0x3 -> 0x6f15dd10]
+  0x6f15ffd0 disp=[无] calls=[off 0x3 -> 0x6f15dda0]
+  0x6f165cb0 disp=[无] calls=[off 0x12 -> 0x6f15dc80]
+  0x6f165ce0 disp=[无] calls=[off 0x12 -> 0x6f15dd10]
+  0x6f165d10 disp=[无] calls=[off 0x12 -> 0x6f15dda0]
+[S2b] 分派族谱机读定谳
+  G43 对 {d9a0→0x6f15cae0·d9d0→0x6f15cb90}（off 0x6 变体体分派·HOSTOWN25 NEW-PIN 引用级）＋call 0x6f1205ce（off 0x1f＝Storm!#403 typed free 既档 join）＝双 call 分派+free 体
+  G45 三件＝[esi+0x10] 块头链域读（off 0x3·[+0x10] 链域承 R288/R289 既档机读形）＋call dword ptr [0x6f94e280]（off 0x12＝KERNEL32!EnterCriticalSection IAT 既档 join·R282/R286 解名族）＋call {0x6f15dc80/0x6f15dd10/0x6f15dda0}（off 0x20＝da 系分派）＝CS 加锁分派体
+  G21 三件＝call off 0x3 直入 {dc80/dd10/dda0}＝直入分派体；G37 三件＝call off 0x12 → 同 da 系＝中段分派体
+  **下游六件 {0x6f15cae0/0x6f15cb90/0x6f15dc80/0x6f15dd10/0x6f15dda0}＝HOSTOWN25 R290 摘要 NEW-PIN 既档引用级（extent 归其窗沿留）＝四组＝分派转发族谱机读定谳（域词不猜）**
+  R291 diff join＝组内 E8 rel32 差域＝分派靶互异机读自洽（cae0/cb90 靶差＝G43 对 off 0x7 差域等）
+
+SELF-CHECK: 35 checks, 0 failed
