@@ -1,6 +1,8 @@
 //! 相机跟随 pan 直连整合（双击组唤回命中→FUN_6f34dae0 门链→PanCameraTo
 //! 产品面直连）：R583 沿留③「camstate 域消费面·drag_scroll 式」消费落码
-//! （BATTLE-CAMFOLLOW-W 2026-12-20；纯消费零 REA job）。
+//! （BATTLE-CAMFOLLOW-W 2026-12-20；纯消费零 REA job）＋R589 续深两面
+//! （BATTLE-FOLLOWHIT-W2＝S3 命中支 host 挂接＋FUN_6f666d50 位置读产品
+//! 供给；纯消费零 REA job）。
 //!
 //! # 定位
 //!
@@ -11,6 +13,13 @@
 //! 位置显式输入→pan 即施，不再留未绑定回调。先例＝[`super::drag_scroll`]
 //! `slot3_dispatch`（camstate 域 join game_input 单源零复制）。
 //!
+//! R589（BATTLE-FOLLOWHIT-W2）续深两面＝R585 消费注记三十二 UNPROVEN②③
+//! 兑现：③[`follow_unit_position`]＝FUN_6f34dae0 内部位置读产品供给
+//! （实体域位置查询·显式输入沿 R583 契约——门链单源过才读·读段直译
+//! [`ManagerTargetCache::refresh`]）；②[`recall_hit_follow`]＝S3 命中支
+//! 产品 host（dbl_hit→主单位门两级→③供给→pan 直连·事件管线侧挂接，
+//! `RecallFlowOutcome.dbl_hit` 生产侧首个消费方）。
+//!
 //! # 证据锚
 //!
 //! - `docs/evidence/e0340.md:564`＝FUN_6f34dae0（146B/9blk）对象位置→
@@ -19,14 +28,23 @@
 //!   [h+0x20]==0→vt+0x100(0,4)→FUN_6f666d50(·,&out,0) 位置读（E-0254
 //!   事实D join）→getter（FUN_6f34da20）→FUN_6f346440；同段
 //!   FUN_6f34daa0（64B/3blk）＝PanCameraTo 核心（同尾提交）；
+//! - `evidence/parsers/_dump/e0260/0x6f376360.c` L185-205＝S3 命中支
+//!   机读序（dbl 命中门→FUN_6f272380()≠0→FUN_6f037810()≠0→
+//!   FUN_6f34dae0(ECX=主单位)→[this+0xc]=0xffffffff 复位无条件）；
+//!   `evidence/summaries/e0213-camera.txt` raw f L1207-1229＝
+//!   FUN_6f34dae0 伪码全形（vt+0x100(0,4) 在 param_1·666d50 force=0）；
 //! - `docs/evidence/e0328.md` R583 消费注记＝门链/消费面单源承载契约＋
 //!   沿留③「相机跟随 pan 实际直连（camstate 消费面·drag_scroll 式）＝
-//!   整合窗」（本刀任务面）；
+//!   整合窗」（R585 兑现）＋沿留⑤（运行期整合沿留）；
+//! - `docs/evidence/e0340.md` R585 消费注记三十二（UNPROVEN②③＝R589
+//!   兑现面）＋R586 增补（UNPROVEN①两瞬移面体级闭合·产品承载按 R583
+//!   契约不替换）；
 //! - `cam_mgr::FN_PAN_INSTANT`（0x6f34_4420）＋E-0213 P2 摄像机刀
 //!   [`GameCamera::pan_instant`] 转录面（常速 3000 u/s·dist<0.001 即时
 //!   落位 vec z=0）；
 //! - E-0254 事实D＝FUN_6f666d50 位置读体级（[`super::camera::
-//!   ManagerTargetCache`] 消费）——单位位置显式输入不重证。
+//!   ManagerTargetCache`] 直译已落·2026-11-18 消费注记三）——单位位置
+//!   显式输入不重证。
 //!
 //! # 机械转录
 //!
@@ -35,15 +53,14 @@
 //!
 //! # UNPROVEN 边界（沿留不猜补）
 //!
-//! 1. 引擎跟随尾提交原语＝FUN_6f346440（getter→提交·e0340:564）与产品
-//!    承载 PanCameraTo 产品面 FUN_6f344420（R583 契约既定）＝两瞬移面
-//!    差异登记沿留（尾原语体级转录归取证窗；本整合按 R583 契约承载，
-//!    不猜测替换）。
-//! 2. 运行期接线（产品 host 侧 dbl_hit→本驱动调用）＝R583 沿留⑤
-//!    「FUN_6f30df40 读数实际接线＝运行期整合」域，归后续窗；本刀＝
-//!    模型层直连。
-//! 3. FUN_6f666d50 位置读的产品供给（实体域位置查询）不在本面（显式
-//!    输入——R583 `camera_follow_on_hit` 契约原样）。
+//! 1. ~~两瞬移面差异~~＝R586（cb4336931）体级闭合（pan=产品定速 3000
+//!    tween / pos=引擎立即落位＋脏旗通知）；产品承载按 R583 契约
+//!    pan_instant 不替换（裁定由证据支撑）。
+//! 2. 运行期接线真身＝R583 沿留⑤「FUN_6f30df40 读数实际接线＝运行期
+//!    整合」域归运行期/后续窗（本模块 [`recall_hit_follow`]＝模型层
+//!    host，R585 UNPROVEN② 模型半边兑现·运行期半边沿留）。
+//! 3. ~~位置读产品供给~~＝R589 [`follow_unit_position`] 兑现（读段
+//!    force=0＋z 支沿留＝提交面两 float）。
 
 // ===== VA 常量带（e0340:564 门链＋cam_mgr join；测试侧跨带恒等 assert） =====
 
@@ -71,12 +88,21 @@ pub mod follow_va {
     /// [`super::cam_mgr::FN_PAN_INSTANT`] join；直连施加面＝本模块 pan
     /// 绑定原语）。
     pub const FN_PAN_INSTANT: u32 = 0x6f34_4420;
+    /// `FUN_6f272380`＝主单位 getter（6B 槽取·S3 命中支第一级门；
+    /// dump `evidence/parsers/_dump/e0260/0x6f376360.c` L188 机读·
+    /// `game_input::ctrlgroup::RECALL_KEY_CALLERS` join＝全镜像 45 callers）。
+    pub const FN_MAIN_UNIT_GETTER: u32 = 0x6f27_2380;
+    /// `FUN_6f037810`＝'+agl' 有效门（S3 命中支第二级门·dump L191 机读；
+    /// 值同 [`crate::game_hud::coccup::IS_LIVE_AGILE_VA`] join）。
+    pub const FN_MAIN_UNIT_VALID: u32 = 0x6f03_7810;
 }
 
 // ===== 直连驱动（join game_input::ctrlgroup 单源零复制） =====
 
-use super::camera::{GameCamera, PanOutcome};
-use crate::game_input::ctrlgroup::{camera_follow_on_hit, CameraFollowGateReadings};
+use super::camera::{GameCamera, ManagerDomainRead, ManagerTargetCache, PanOutcome};
+use crate::game_input::ctrlgroup::{
+    camera_follow_gate, camera_follow_on_hit, CameraFollowGateReadings,
+};
 
 /// 相机跟随施加记录（直连面审计载荷）。
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -105,6 +131,73 @@ pub fn follow_pan_on_hit(
         true
     });
     CameraFollowApply { fired, pan }
+}
+
+// ===== 位置读产品供给（R585 沿留③·R586 沿留⑤「666d50 位置读供给＝写码面」） =====
+
+/// FUN_6f34dae0 内部位置读产品供给（实体域位置查询·显式输入沿 R583 契约
+/// ——R585 沿留③/R586 沿留⑤兑现）。
+///
+/// 原体序（e0340:564＋e0213-camera raw f L1215-1226 机读）：五门全过才进
+/// 读段；`FUN_6f666d50(&out, 0)`（force=0）读出 (x,y,z) 12B；提交面
+/// [`FN_CAM_COMMIT`] 只收 (x,y) 两 float（z 支沿留＝[`GameCamera::
+/// pan_instant`] 无 z 支）。产品化＝门链判定 join [`camera_follow_gate`]
+/// 单源（原体门败早退＝读不发生）＋读段直译 [`ManagerTargetCache::
+/// refresh`]（E-0254 事实D 消费已落·`d` 显式注入＝域读面抽象，产品侧
+/// 无隐藏全局）。门败返 `None`；门过返 `Some((x, y))`。
+pub fn follow_unit_position<D: ManagerDomainRead>(
+    gate: &CameraFollowGateReadings,
+    mgr: &mut ManagerTargetCache,
+    domain: &mut D,
+) -> Option<(f32, f32)> {
+    if !camera_follow_gate(gate) {
+        // 原体门败早退（raw f L1216-1222 复合条件任一败＝零读零提交）。
+        return None;
+    }
+    let [x, y, _z] = mgr.refresh(domain, false);
+    Some((x, y))
+}
+
+// ===== 双击命中→相机跟随产品 host（R585 沿留②·事件管线侧挂接） =====
+
+/// S3 命中支主单位门读数（dump `evidence/parsers/_dump/e0260/
+/// 0x6f376360.c` L188-192 机读两级：`FUN_6f272380()≠0` ∧
+/// `FUN_6f037810()≠0`——读数显式承载，产品不建模 CSelectMode 对象账）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RecallHitMainUnitReadings {
+    /// 主单位 getter 非空（`iVar4 = FUN_6f272380(); if (iVar4 != 0)`）。
+    pub main_unit_present: bool,
+    /// '+agl' 有效门（`iVar8 = FUN_6f037810(); if (iVar8 != 0)`）。
+    pub main_unit_valid: bool,
+}
+
+/// 双击命中→相机跟随产品 host（dbl_hit→[`follow_pan_on_hit`] 事件管线
+/// 侧挂接——R585 沿留②「运行期接线（产品 host 侧 dbl_hit→驱动调用）」
+/// 模型层兑现；FUN_6f30df40 读数实际接线＝运行期整合沿留）。
+///
+/// 序保真（dump L185-205 机读）：`dbl_hit`（[`crate::game_input::
+/// ctrlgroup::RecallFlowOutcome::dbl_hit`]·R583 `note` 承载命中判定与
+/// 复位）→主单位门两级→位置读供给 [`follow_unit_position`]（原体读段
+/// 在门后·读先于 pan）→[`follow_pan_on_hit`]（五门单源复判→pan 直连）。
+/// 主单位门败/门链败＝零读零 pan `fired=false`；复位时序＝R583 note 已
+/// 在 `recall_flow` 内承载（机读序复位在跟随后的差异沿 R583 消费注记
+/// 登记·行为等价：复位只写双击账两字段、跟随不读该账）。
+pub fn recall_hit_follow<D: ManagerDomainRead>(
+    dbl_hit: bool,
+    main: &RecallHitMainUnitReadings,
+    gate: &CameraFollowGateReadings,
+    mgr: &mut ManagerTargetCache,
+    domain: &mut D,
+    cam: &mut GameCamera,
+) -> CameraFollowApply {
+    if !dbl_hit || !main.main_unit_present || !main.main_unit_valid {
+        return CameraFollowApply {
+            fired: false,
+            pan: None,
+        };
+    }
+    let unit_pos = follow_unit_position(gate, mgr, domain);
+    follow_pan_on_hit(true, gate, unit_pos, cam)
 }
 
 #[cfg(test)]
@@ -270,6 +363,184 @@ mod tests {
             follow_va::FN_PAN_INSTANT,
             crate::camstate::cam_mgr::FN_PAN_INSTANT,
             "PanCameraTo 产品面跨带 join"
+        );
+    }
+
+    // ===== R589：位置读供给＋S3 命中支 host =====
+
+    /// 域读面注入（[`ManagerDomainRead`]·camstate_e0213 MockDomain 同型）。
+    struct MockDomain {
+        base: [f32; 2],
+        requery_xy: [f32; 2],
+        requery_z: f32,
+        calls: u32,
+    }
+
+    impl Default for MockDomain {
+        fn default() -> Self {
+            MockDomain {
+                base: [0.0; 2],
+                requery_xy: [0.0; 2],
+                requery_z: 0.0,
+                calls: 0,
+            }
+        }
+    }
+
+    impl ManagerDomainRead for MockDomain {
+        fn base_point(&mut self, out: &mut [f32; 2]) {
+            *out = self.base;
+            self.calls += 1;
+        }
+        fn width(&mut self, _out: &mut f32) {
+            self.calls += 1;
+        }
+        fn requery_target(&mut self, xy: &mut [f32; 2], _flag: &mut u32) -> f32 {
+            *xy = self.requery_xy;
+            self.calls += 1;
+            self.requery_z
+        }
+        fn playable(&mut self, _x: f32, _y: f32) -> bool {
+            self.calls += 1;
+            true
+        }
+        fn state_block(&mut self, _block: &mut [u32; 9], _x: f32) {
+            self.calls += 1;
+        }
+    }
+
+    /// 位置读供给：门败＝零读 None（原体早退序）；门过＝读段直译返 (x,y)。
+    #[test]
+    fn position_supply_gated_and_read() {
+        let full = full_gate();
+        // 门败（逐门翻转）＝None＋域零调用。
+        for k in 0..5 {
+            let mut g = full;
+            match k {
+                0 => g.camera_present = false,
+                1 => g.handle_resolved = false,
+                2 => g.is_live_agile = false,
+                3 => g.obj_active = false,
+                _ => g.vt100_nonzero = false,
+            }
+            let mut mgr = ManagerTargetCache::new();
+            let mut d = MockDomain::default();
+            let pos = follow_unit_position(&g, &mut mgr, &mut d);
+            assert!(pos.is_none(), "第 {k} 门翻转＝读不发生（原体早退）");
+            assert_eq!(d.calls, 0, "第 {k} 门翻转＝域零调用");
+        }
+        // 门过＋疑变支：重查值供 (x,y)（z 支沿留＝提交面两 float）。
+        let mut mgr = ManagerTargetCache::new();
+        let mut d = MockDomain {
+            base: [100.0, 200.0],
+            requery_xy: [3100.0, 200.0],
+            requery_z: 7.5,
+            ..Default::default()
+        };
+        let pos = follow_unit_position(&full, &mut mgr, &mut d);
+        assert_eq!(
+            pos,
+            Some((3100.0, 200.0)),
+            "首刷疑变支＝重查值 (x,y)（FUN_6f666d50(&out,0) force=0）"
+        );
+        assert!(d.calls >= 3, "读段触发域调用面（base/width/requery≥）");
+    }
+
+    /// S3 命中支 host：主单位门两级翻转＝零读零 pan（序保真）；全过＝读
+    /// 先于 pan（Motion 向量）。
+    #[test]
+    fn recall_hit_follow_order_and_vector() {
+        let full = full_gate();
+        let main = RecallHitMainUnitReadings {
+            main_unit_present: true,
+            main_unit_valid: true,
+        };
+        // 主单位门败（两读数逐门）＝域零调用＋零 pan。
+        for (name, m) in [
+            (
+                "present",
+                RecallHitMainUnitReadings {
+                    main_unit_present: false,
+                    main_unit_valid: true,
+                },
+            ),
+            (
+                "valid",
+                RecallHitMainUnitReadings {
+                    main_unit_present: true,
+                    main_unit_valid: false,
+                },
+            ),
+        ] {
+            let mut mgr = ManagerTargetCache::new();
+            let mut d = MockDomain {
+                base: [3000.0, 200.0],
+                requery_xy: [3100.0, 200.0],
+                ..Default::default()
+            };
+            let mut cam = cam100();
+            let apply = recall_hit_follow(true, &m, &full, &mut mgr, &mut d, &mut cam);
+            assert!(!apply.fired, "主单位门 {name} 败＝不触发");
+            assert!(apply.pan.is_none(), "主单位门 {name} 败＝零施加");
+            assert_eq!(
+                d.calls, 0,
+                "主单位门 {name} 败＝读不发生（dump L188-192 序）"
+            );
+            assert_eq!(cam.position, [100.0, 200.0, 0.0], "零写入");
+        }
+        // dbl_hit=false＝零读零 pan。
+        let mut mgr = ManagerTargetCache::new();
+        let mut d = MockDomain::default();
+        let mut cam = cam100();
+        let apply = recall_hit_follow(false, &main, &full, &mut mgr, &mut d, &mut cam);
+        assert!(
+            !apply.fired && apply.pan.is_none() && d.calls == 0,
+            "未命中＝零读零 pan"
+        );
+        // 全过＝读先于 pan：疑变重查 (3100,200)→pan Motion dist=3000→1.0s。
+        let mut mgr = ManagerTargetCache::new();
+        let mut d = MockDomain {
+            base: [100.0, 200.0],
+            requery_xy: [3100.0, 200.0],
+            ..Default::default()
+        };
+        let mut cam = cam100();
+        let apply = recall_hit_follow(true, &main, &full, &mut mgr, &mut d, &mut cam);
+        assert!(apply.fired, "全门过＝触发");
+        assert_eq!(
+            apply.pan,
+            Some(PanOutcome::Motion {
+                duration_ms_per_s: 1.0,
+                with_z: false,
+            }),
+            "dist=3000→duration=1.0（FUN_6f344420 速度基 3000 u/s）"
+        );
+        assert!(d.calls >= 3, "读段先于 pan 发生");
+    }
+
+    /// VA 带新钉两值＋跨域 join（IS_LIVE_AGILE_VA／RECALL_KEY_CALLERS）。
+    #[test]
+    fn va_band_main_unit_pins_and_joins() {
+        assert_eq!(
+            follow_va::FN_MAIN_UNIT_GETTER,
+            0x6f27_2380,
+            "主单位 getter FUN_6f272380（dump L188）"
+        );
+        assert_eq!(
+            follow_va::FN_MAIN_UNIT_VALID,
+            0x6f03_7810,
+            "有效门 FUN_6f037810（dump L191）"
+        );
+        assert_eq!(
+            follow_va::FN_MAIN_UNIT_VALID,
+            crate::game_hud::coccup::IS_LIVE_AGILE_VA,
+            "'+agl' 有效门＝coccup 带同址 join"
+        );
+        assert!(
+            crate::game_input::ctrlgroup::RECALL_KEY_CALLERS
+                .iter()
+                .any(|(name, callers)| *name == "0x6f272380" && *callers == 45),
+            "主单位 getter＝ctrlgroup RECALL_KEY_CALLERS join（45 callers）"
         );
     }
 }
