@@ -1,0 +1,13 @@
+[S0] Game.dll sha256 e04d1716...0c3a＝动前实跑一致＋ImageBase 0x6f000000＋轮 99 探针框架 import 复用零手抄（probe_audio_pooldeep_ev←regchain2_ev）
+[S1] pool_get 目标族 live 复算＝**1074 件 getter·各恰 1 复合桩**（轮 99「各 1 桩」机读 join）＋族界 [0x6f0219e0, 0x6f8a7550]＝桩宿主唯一 1074/1074
+[S2] getter 体级 1074 件逐件核＝**单形 6B/2 条 ret_cc10＝`mov eax, <池柄全局>; ret`（B8 imm32+C3）零异形**＋sha 1074 全异（imm32 差）＋池柄全局 1074 全唯一·全落 .data·带谱 {'0x6fbb0000': 1, '0x6fbe0000': 1066, '0x6fbf0000': 7}·界 [0x6fbb805c, 0x6fbf18ec]＝**「逐池变体」＝imm32 实参差（各池池柄唯一）**
+[S3] getter 体带谱＝26 带（0x6f4b 136·0x6f5c 135·0x6f57 121·0x6f53 109·0x6f61 107·0x6f3f 94·0x6f4f 98 等·散布类域旁＝非单一桩 farm）
+[S4] 每池恰三站形谱＝**E8 caller 数直方图 {3: 1074}·E9 恰 0**＝站形 {d0f0 排水 1074·d1f0 排水 1074·ctor 形 184·0x6f04d150 形 890}＝每池组合 {d0f0|d1f0|other: 890 池·ctor|d0f0|d1f0: 184 池}＝三站全 resolving
+[S5] d1f0 站前窗 1074/1074 全同形＝`push 0; push 0; push esi`（站后 `lea ecx,[eax+4]; call 0x6f04d1f0; pop esi`）＝**e0223ev93「d1f0 (0,0) 双零槽同型」全族机读 join**（esi 手存/尾 pop 恢复）
+[S6] 0x6f04d150 形 890 站全核＝`call getter; push -2; push <本池 RTTI 名串>; push 0; lea ecx,[eax+4]; call 0x6f04d150`＝**名串 cstr==本池 tag 名 890/890 mismatch 0**＝0x6f04d150＝RTTI 名串池分配原语（e0211-boolexpr-static S2 「构造体 0x6f1e1070 以 RTTI 名串调 FUN_6f04d150」join·站面本窗新证）
+[S7] ctor 形 184 池＝`call getter; lea ecx,[eax+4]; call <类 ctor>; ret`＝ctor 184 全互异（每类私 ctor）＝alloc+ctor 链面（CBooleanAnd→0x6f1e1070＝e0211 S2 同体 join）
+[S8] e0211 三槽 join 机械全闭＝0x6f1e4360（CBooleanAnd 池 getter·柄 0x6fbe4438）三站 [('0x6f1db239', '0x6f1db230'), ('0x6f1df395', '0x6f1df380'), ('0x6f1e1002', '0x6f1e1000')] 全落 e0211-boolexpr-static S2「CBooleanAnd.gen vt 槽 {6f1e1000,6f1df380,6f1db230}」三体 extent〔体形 {'0x6f1db230': [23, 7, 'ret_cc9'], '0x6f1df380': [39, 17, 'ret_cc9'], '0x6f1e1000': [16, 5, 'ret_true_pad']}〕＝cstr(0x6fb83060)=.?AVCBooleanAnd@@＋slot0 站 0x6f1e1002 after＝lea; call 0x6f1e1070; ret＝e0211 quote 构造体同址
+[S9] 代表体 SEQ 对拍 4 件 ['0x6f1e4360', '0x6f0219e0', '0x6f2152c0', '0x6f2483e0']＝live 逐条 == PIN（B8/C3 形示例在档）
+[归判] **pool_get 族＝每池一件 6B `mov eax,<池柄全局>; ret` 取池体**（1074 件单形·池柄全局 1074 全唯一全 .data {0x6fbe 带 1066/0x6fbf 带 7/0x6fbb805c 1}）＝复合桩「按 RTTI 名取池并冲池」机读补全＝getter 供池对象（eax）→`lea ecx,[eax+4]`＝池 drain 上下文（d0f0 {+8,+0xC,+0x10} 三域·轮 99 S1 join）→排水三面 {复合桩 d0f0（TAG=本池 RTTI 名·轮 96/99 面）·d1f0 双零槽（e0223ev93 join）·第三站 {0x6f04d150 名串分配 890 池/类 ctor 184 池}}＝**每池恰三站·3222 站全 resolving**＝e0211 join 三槽 extent 机械全闭；业务名不发明（pool_get 称谓沿轮 99）
+[沿留] ①d1f0 own-body（0x6f04d1f0·e0223ev93 既档承原样）与 0x6f04d150 own-body（e0211 S2 承原样）深层＝池域窗按需 ②池柄全局 1074 的写方（池对象注册链·注记十八② 池 ctor 桩 0x6f004a40/60 系邻域·按需）③复合桩宿主 1074 体级（构造/生成体域·按需）④轮 99 沿留①②④⑤承原样
+TOTAL 28  PASS 28  FAIL 0
