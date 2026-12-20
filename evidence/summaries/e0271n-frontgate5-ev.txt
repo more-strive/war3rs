@@ -1,0 +1,21 @@
+MENU-FRONTGATE5-EV（menu 台账 R535＝R534 节沿留移交①兑现）相邻体 own-body：
+0x6f5eae80 97B/31·'Adro'+回调关联查询体（E8 恰 1∈0x6f8a4b00）＋0x6f5f3110 纯函数指针通道谱·零桥只读。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] G1.ae80.extent  [0x6f5eae80,0x6f5eaee1) 97B/31·尾 bare ret（R534 边界注记件升格 own-body）
+[PASS] G1.ae80.seq  SEQ 31 条 vs PIN
+[PASS] G1.ae80.boundary  打包区边界复钉＝0x6f5eae7d ret 4（0x6f5ead90 own-body 尾）→0x6f5eae80 序言·无 cc 墙
+[PASS] G1.ae80.channel  membership 0＝非虚·E8 恰 1 站 0x6f8a4b46∈0x6f8a4b00（carry9 L161 站级 join·宿主归容）＋E9 0＋dw 0＝唯一直调通道
+[PASS] G1.ae80.init  出参结构零域构造形 {[ebp-0x3c..-0x14]=0＋movq 零对 [-0x34]/[-0x28]＋[ebp-0x18]=0xd0050（订单 id 族·语义沿留）＋[ebp-0x10]=FLT_MAX（0x6fb59478·e0250:319）＋[ebp-0x38]=ecx this 保存}
+[PASS] G1.ae80.callchain  0x6f57b390()＝'Adro' tag→0x6f02f230(ecx=tag, edx=0x6f5f3110 回调指针, 栈 {1,&[ebp-0x3c] out 结构})＝tag↔回调关联原语形（e0246/e0259 形态级在档）
+[PASS] G1.ae80.ret  返 [ebp-0x14]!=0 布尔（out 结构 [ebp-0x14] 域＝0x6f02f230 出参写回形机读照录）·bare ret
+[PASS] G2.host.4b00  宿主 0x6f8a4b00＝[0x6f8a4b00,0x6f8a4c6b) 363B/125（身份快照·体级沿留 battle 域窗）
+[PASS] G2.host.ctx  callee 站窗＝mov ecx,[esi+0x68]→call 0x6f5eae80→test eax→mov eax,[esi+0x6c]→je/or eax,0x200＝消费形机读
+[PASS] G3.gate.3110  0x6f5f3110＝[0x6f5f3110,0x6f5f3293) 387B/134（carry19 S-BIT29 GATE 体·体级在档）＝通道谱 E8 0＋E9 0＋dw 0＋.text imm32 恰 2 {0x6f5ea32a, 0x6f5eaeca}＝纯函数指针通道（carry19 面补强读法机读照录）
+[PASS] G4.sister.a240  0x6f5ea32a∈0x6f5ea240＝R531 面②既档体（420B/135 extent join）＝姊妹体同形（call 0x6f57b390→mov edx,0x6f5f3110→call 0x6f02f230 三度实坐）
+[PASS] G5.adro.getter  0x6f57b390＝6B/2 mov eax,0x4164726f('Adro'); ret＝e0264:624 裸 ret 形逐位 join（6B 常量 getter 族·e0328:1081 同族 join）
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 13  pass: 13  fail: 0
+ALL PASS
