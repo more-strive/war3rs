@@ -1,0 +1,36 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S0b] join 基（R285 HOSTOWN16 CEN 16 件宿主 PIN ast 承）
+  CEN 16 件宿主 dw/e8/e9 值谱 PIN 承（零重证·S2/S3 复走 join）
+[S1] imm 七值域词机读定谳（指向体＝结构化记录节点）
+  imm 0x6fada8c4 ＝.rdata 记录节点 {magic 0x19930522·byte4=0x01·尾指针 00000000}｜引用站 0x6f8ba610（0x6f8ba 域）
+  imm 0x6fadac54 ＝.rdata 记录节点 {magic 0x19930522·byte4=0x06·尾指针 00000000}｜引用站 0x6f8ba80e（0x6f8ba 域）
+  imm 0x6fadacc8 ＝.rdata 记录节点 {magic 0x19930522·byte4=0x04·尾指针 00000000}｜引用站 0x6f8ba942（0x6f8ba 域）
+  imm 0x6fadad04 ＝.rdata 记录节点 {magic 0x19930522·byte4=0x03·尾指针 00000000}｜引用站 0x6f8ba98d（0x6f8ba 域）
+  imm 0x6fadad38 ＝.rdata 记录节点 {magic 0x19930522·byte4=0x02·尾指针 00000000}｜引用站 0x6f8ba902（0x6f8ba 域）
+  imm 0x6fadad74 ＝.rdata 记录节点 {magic 0x19930522·byte4=0x03·尾指针 00000000}｜引用站 0x6f8baa7d（0x6f8ba 域）
+  imm 0x6fadadfc ＝.rdata 记录节点 {magic 0x19930522·byte4=0x0c·尾指针 00000000}｜引用站 0x6f8ba6e2（0x6f8ba 域）
+  七值变体序号域 {01·06·02·03·03·0c·04}＝七值各异机读＝记录链表形（域词不猜）
+  引用站谱＝每值恰 1 站 mov 寄存器 imm 形·七站全落 0x6f8ba 域＝R283 五宿主 S9 尾段 mov eax,imm 形机读自洽
+[S2] dw 槽 17 值域归属机读（负证＋VA 形唯一可解）
+  16 值 {0x6e5a 系×7·0x6ed0 系×6·0x6e5a6906/0x6e5ad5ac/0x6e5af2fe/0x6e5af356} 双 DLL 映射外＝**slot 归属 DLL 内无法定谳机读负证**（域词不猜）
+  0x6f6f911c（d1c0 唯一 VA 形）＝.text 内指向体 16B＝bb966fb9c0a0706fe8e7a50e00680c94（混合指针/call 形机读·域词不猜）
+  17 站宿主谱＝{b660×6/b7a0×6/df40×1/165d40×1/162a50×1/166fe0×1/d1c0×1}＝CEN 16 件承
+[S3] E9 尾跳站 0x6f8ba 通道谱（14 站逐站尾跳靶解）
+  0x6f15b660 站 0x6f8ba7c1 → 靶 0x6f15b660（.text[6f001000)·0x6f8ba 域站）
+  0x6f15b660 站 0x6f8ba7d7 → 靶 0x6f15b660（.text[6f001000)·0x6f8ba 域站）
+  0x6f15b660 站 0x6f8ba923 → 靶 0x6f15b660（.text[6f001000)·0x6f8ba 域站）
+  0x6f15b660 站 0x6f8ba92b → 靶 0x6f15b660（.text[6f001000)·0x6f8ba 域站）
+  0x6f15b7a0 站 0x6f8ba6b5 → 靶 0x6f15b7a0（.text[6f001000)·0x6f8ba 域站）
+  0x6f15b7a0 站 0x6f8ba961 → 靶 0x6f15b7a0（.text[6f001000)·0x6f8ba 域站）
+  0x6f15b7a0 站 0x6f8baa51 → 靶 0x6f15b7a0（.text[6f001000)·0x6f8ba 域站）
+  0x6f15c0d0 站 0x6f8ba6ad → 靶 0x6f15c0d0（.text[6f001000)·0x6f8ba 域站）
+  0x6f15c0d0 站 0x6f8ba7cc → 靶 0x6f15c0d0（.text[6f001000)·0x6f8ba 域站）
+  0x6f15c0d0 站 0x6f8ba7e2 → 靶 0x6f15c0d0（.text[6f001000)·0x6f8ba 域站）
+  0x6f15c860 站 0x6f8ba7b6 → 靶 0x6f15c860（.text[6f001000)·0x6f8ba 域站）
+  0x6f15c860 站 0x6f8ba8d6 → 靶 0x6f15c860（.text[6f001000)·0x6f8ba 域站）
+  0x6f15c860 站 0x6f8ba956 → 靶 0x6f15c860（.text[6f001000)·0x6f8ba 域站）
+  0x6f15c860 站 0x6f8baa46 → 靶 0x6f15c860（.text[6f001000)·0x6f8ba 域站）
+  四宿主各自体回跳闭环 {b660×4/b7a0×3/c0d0×3/c860×4}＝站全落 0x6f8ba 域·靶全回四宿主本体＝**尾跳复用闭环机读定谳**＝R283 尾跳链既档 join
+
+SELF-CHECK: 140 checks, 0 failed
