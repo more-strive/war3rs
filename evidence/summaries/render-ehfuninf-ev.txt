@@ -1,0 +1,35 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S0b] join 基（R294 PIN·imm 七值 mov 站谱承）
+  imm 0x6fada8c4 mov 站 ['0x6f8ba610']（R294 PIN 承·S2 配对面）
+  imm 0x6fadac54 mov 站 ['0x6f8ba80e']（R294 PIN 承·S2 配对面）
+  imm 0x6fadacc8 mov 站 ['0x6f8ba942']（R294 PIN 承·S2 配对面）
+  imm 0x6fadad04 mov 站 ['0x6f8ba98d']（R294 PIN 承·S2 配对面）
+  imm 0x6fadad38 mov 站 ['0x6f8ba902']（R294 PIN 承·S2 配对面）
+  imm 0x6fadad74 mov 站 ['0x6f8baa7d']（R294 PIN 承·S2 配对面）
+  imm 0x6fadadfc mov 站 ['0x6f8ba6e2']（R294 PIN 承·S2 配对面）
+[S1] 七份 FuncInfo 全字段机读（域词定谳＝MSVC x86 EH FuncInfo·承 audio-r69/e0281 既档结构）
+  FuncInfo 0x6fada8c4 {magic 0x19930522·maxState 1·pUnwindMap 0x6fada8bc·nTryBlocks 0·pEST 0}
+  FuncInfo 0x6fadac54 {magic 0x19930522·maxState 6·pUnwindMap 0x6fadac78·nTryBlocks 0·pEST 0}
+  FuncInfo 0x6fadacc8 {magic 0x19930522·maxState 4·pUnwindMap 0x6fadaca8·nTryBlocks 0·pEST 0}
+  FuncInfo 0x6fadad04 {magic 0x19930522·maxState 3·pUnwindMap 0x6fadacec·nTryBlocks 0·pEST 0}
+  FuncInfo 0x6fadad38 {magic 0x19930522·maxState 2·pUnwindMap 0x6fadad28·nTryBlocks 0·pEST 0}
+  FuncInfo 0x6fadad74 {magic 0x19930522·maxState 3·pUnwindMap 0x6fadad5c·nTryBlocks 0·pEST 0}
+  FuncInfo 0x6fadadfc {magic 0x19930522·maxState 12·pUnwindMap 0x6fadae20·nTryBlocks 0·pEST 0}
+  **R294「byte4=变体序号域」勘正＝maxState 字段（EH 状态机最大值）·「尾 4B=相邻记录指针＝链表形」勘正＝pUnwindMap unwind map 指针＝本刀机读定谳（域词承 audio-r69/e0281 FuncInfo 既档结构）**
+  maxState 谱 {1/6/4/3/2/3/12}＝imm 七值站序 {ba610/ba80e/ba942/ba98d/ba902/baa7d/ba6e2} 对合（域词不猜）
+[S2] pUnwindMap→unwind map 单项 walk＋FuncInfo↔funclet 宿主配对机读定谳
+  FuncInfo 0x6fada8c4 unwind 单项 {toState=-1·pFunc=0x6f8ba5f0} ＝新 funclet extent 未钉登记（域窗沿留）
+  FuncInfo 0x6fadac54 unwind 单项 {toState=-1·pFunc=0x6f8ba7b0} ＝R283 四件既钉 join（HOSTS_CEN sha/size/head8 逐字段）
+  FuncInfo 0x6fadacc8 unwind 单项 {toState=-1·pFunc=0x6f8ba928} ＝新 funclet extent 未钉登记（域窗沿留）
+  FuncInfo 0x6fadad04 unwind 单项 {toState=-1·pFunc=0x6f8ba950} ＝R283 四件既钉 join（HOSTS_CEN sha/size/head8 逐字段）
+  FuncInfo 0x6fadad38 unwind 单项 {toState=-1·pFunc=0x6f8ba8d0} ＝R283 四件既钉 join（HOSTS_CEN sha/size/head8 逐字段）
+  FuncInfo 0x6fadad74 unwind 单项 {toState=-1·pFunc=0x6f8baa40} ＝R283 四件既钉 join（HOSTS_CEN sha/size/head8 逐字段）
+  FuncInfo 0x6fadadfc unwind 单项 {toState=-1·pFunc=0x6f8ba620} ＝R285 新体既钉 join
+  pFunc 全落 0x6f8ba 域＝**FuncInfo↔funclet 宿主配对机读定谳**＝mov eax,&FuncInfo 站（七站 0x6f8ba 域）与 unwind pFunc 宿主同域配对＝SEH 注册对（域词不猜）
+[S3] 0x19930522 .rdata census（FuncInfo 结构形判据群全图）
+  0x19930522 .rdata census＝10532 站（FuncInfo 结构形判据全过 10532＝群全图·va range 0x6fad0848-0x6fb54998）
+  imm 七值全部在群内（seven_in_group=7）＝群逐节点深读＝域窗沿留（域词不猜）
+  maxState 分布谱落 PIN＝imm 七值站谱承 R294＝census 群域词登记（10532 站全表归域窗沿留）
+
+SELF-CHECK: 80 checks, 0 failed
