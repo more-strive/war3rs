@@ -1,0 +1,35 @@
+MENU-DCSPECTRUM-EV（menu 台账 R529＝R527 节沿留移交①兑现）24 他类 +0xDC 站逐站对象类归容：
+vtable 直 RTTI/caller-RTTI/既档域 join/静态零通道四桶（零桥只读）。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S.6f3dc57e.caller  callers=2 rtti=[]
+[PASS] S.6f3dc5fc.caller  callers=2 rtti=[]
+[PASS] S.6f3ed5da.caller  callers=1 rtti=['.?AVCAbilityDarkSummoning@@']
+[PASS] S.6f4ab7da.vtab  ['.?AVCAbilityAcidBomb@@'] vft0=0x6f9b2a64
+[PASS] S.6f4adfc1.vtab  ['.?AVCAbilityTransmute@@'] vft0=0x6f9b3afc
+[PASS] S.6f4af8d7.caller  callers=2 rtti=['.?AVCAbilityBlink@@']
+[PASS] S.6f4bfd36.zero  E8=0 dw=0 vtable=none
+[PASS] S.6f532b31.vtab  ['.?AVCAbilityCorruptionDamageBonus@@'] vft0=0x6f9fec44
+[PASS] S.6f533425.vtab  ['.?AVCAbilityFreezeDamageBonus@@'] vft0=0x6f9fc93c
+[PASS] S.6f533865.vtab  ['.?AVCAbilityFrostDamageBonus@@'] vft0=0x6f9fcc78
+[PASS] S.6f533ce1.vtab  ['.?AVCAbilityLightningDamageBonus@@'] vft0=0x6f9fcfb4
+[PASS] S.6f56f9bf.vtab  ['.?AVCEffectClusterRockets@@', '.?AVCEffectHealingSpray@@'] vft0=0x6f9b1d58
+[PASS] S.6f56fb93.vtab  ['.?AVCEffectBallsOfFire@@', '.?AVCEffectDeathAndDecay@@', '.?AVCEffectFlameStrike@@', '.?AVCEffectMonsoon@@', '.?AVCEffectStarfall@@', '.?AVCEffectTranquility@@'] vft0=0x6fa0a684
+[PASS] S.6f571488.caller  callers=1 rtti=[]
+[PASS] S.6f5714ad.caller  callers=1 rtti=[]
+[PASS] S.6f581ec2.zero  E8=0 dw=0 vtable=none
+[PASS] S.6f5b8906.vtab  ['.?AVCAbilityDrunkenHaze@@'] vft0=0x6fa22c3c
+[PASS] S.6f5cd9a2.caller  callers=4 rtti=['.?AVCAbilityIncinerateArrow@@']
+[PASS] S.6f5e66ad.caller  callers=1 rtti=[]
+[PASS] S.6f635e2d.vtab  ['.?AVCCaptainAI@@', '.?AVCDestructable@@', '.?AVCItem@@', '.?AVCSelectable@@', '.?AVCUnit@@', '.?AVCWidget@@'] vft0=0x6fa49f4c
+[PASS] S.6f6548aa.caller  callers=1 rtti=[]
+[PASS] S.6f6b0128.vtab  ['.?AVCArtilleryVolcano@@', '.?AVCBuffArtillery@@'] vft0=0x6fa25534
+[PASS] S.6f7583c2.caller  callers=2 rtti=[]
+[PASS] S.6f7598c8.caller  callers=4 rtti=[]
+[PASS] S.bucket_counts  vtab=11 caller=11 zero=2 archive-join(域定谳在档文)
+[PASS] S.total24  24 stations
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 27  pass: 27  fail: 0
+ALL PASS
