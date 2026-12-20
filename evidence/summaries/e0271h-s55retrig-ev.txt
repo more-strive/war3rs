@@ -1,0 +1,29 @@
+MENU-S55RETRIG-EV（menu 台账 R527＝R526 节沿留移交②兑现）槽55 重执行触发谱：
++0xDC 分派站全谱＋e0169 次要站勘误核＋0603b0 展开＋090750 callers＋SetScreen(1) 载入流链（零桥只读）。
+
+[PASS] S0.sha256  e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+[PASS] S1.dc_n  25 stations
+[PASS] S1.dc_table  25 rows
+[PASS] S1.main_station  0x6f0907c3 in spectrum, host 0x6f090750
+[PASS] S2.artifact_bytes  call dword ptr [ebp - 0x24] (ff55dc)
+[PASS] S2.f603b0_no_dc  0 stations inside f603b0
+[PASS] S2.second_indirect  call ebx (ffd3)
+[PASS] S3.f603_extent  [0x6f0603b0,0x6f0604f6) 113 ins
+[PASS] S3.f603_caller  [{'site': '0x6f05f833', 'host': '0x6f05f710'}]
+[PASS] S4.f907_extent  [0x6f090750,0x6f0907ef) 64 ins
+[PASS] S4.f907_indirect  [['0x6f0907c3', 'dword ptr [eax + 0xdc]'], ['0x6f0907d3', 'dword ptr [eax + 0xd8]']]
+[PASS] S4.f907_callers  5 stations / 4 hosts
+[PASS] S5.ss_n  20 (archive 20)
+[PASS] S5.ss_sites  20 sites
+[PASS] S5.host_6f2848d0  [0x6f2848d0,0x6f284b01) 561B 157 ins
+[PASS] S5.host_6f284f90  [0x6f284f90,0x6f28507d) 237B 77 ins
+[PASS] S6.desc1  title='Loading' builder=0x6f2a2ed0 audio=1
+[PASS] S6.shell_pushes  ['0x9a', '0x6f983680', '0x1f8']
+[PASS] S6.shell_chain  [('0x6f2a2f09', '0x6f120628'), ('0x6f2a2f22', '0x6f2a7ac0')]
+[PASS] S6.ct_e8_one  E8=1 hosts=['0x6f2a2ed0']
+[PASS] S6.ct_dword_zero  []
+
+target Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+checks: 21  pass: 21  fail: 0
+ALL PASS
