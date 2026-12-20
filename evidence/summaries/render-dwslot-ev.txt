@@ -1,0 +1,77 @@
+RENDER-DWSLOT-EV R279 probe: 0x6f165600/0x6f165630 dw-slot table domain + OsNet RTTI vt farm map
+
+**主面①＝RTTI 表域全图＝窗口 [0x6f9636c0,0x6f963ab0) COL 链机读 22 表**＝检测式＝[h-4]→COL
+(sig=0,offsets,cdOffset,pTypeDescriptor)→TypeDescriptor+8 '.?A' 名串；表界＝次表头 COL 槽判停＋
+image 指针分类扫描双通道；步进规则＝stride==4*(slots+1) 全 21 对机读闭合。逐表（head/类名/COL/
+slots/stride）：
+  0x6f9636f0 .?AUNETSELSOCK@OsNet@@                                     slots= 3 col=0x6fa73310 stride=0x10
+  0x6f963700 .?AV?$TSHashTable@UNETSELSOCKPTR@OsNet@@VHASHKEY_NONE@@@@  slots= 4 col=0x6fa73358 stride=0x14
+  0x6f963714 .?AV?$TSHashTableReuse@UNETSELSOCKPTR@OsNet@@VHASHKEY_NONE@@$00@@ slots= 4 col=0x6fa733a0 stride=0x14
+  0x6f963728 .?AVNETCONN@OsNet@@                                        slots=10 col=0x6fa733ec stride=0x2c
+  0x6f963754 .?AVNETCONNLESS@OsNet@@                                    slots=11 col=0x6fa73438 stride=0x30
+  0x6f963784 .?AVNETCONNFULL@OsNet@@                                    slots=15 col=0x6fa73488 stride=0x40
+  0x6f9637c4 .?AVLOOPCONN@OsNet@@                                       slots=15 col=0x6fa734d8 stride=0x40
+  0x6f963804 .?AVFILECONN@OsNet@@                                       slots=12 col=0x6fa7352c stride=0x34
+  0x6f963838 .?AVIOFILECONN@OsNet@@                                     slots=12 col=0x6fa7357c stride=0x34
+  0x6f96386c .?AVSLFILECONN@OsNet@@                                     slots=12 col=0x6fa735d0 stride=0x34
+  0x6f9638a0 .?AVUDPCONN@OsNet@@                                        slots=11 col=0x6fa73624 stride=0x30
+  0x6f9638d0 .?AVTCPCONN@OsNet@@                                        slots=17 col=0x6fa73678 stride=0x48
+  0x6f963918 .?AVIOTCPCONN@OsNet@@                                      slots=17 col=0x6fa736cc stride=0x48
+  0x6f963960 .?AVSLTCPCONN@OsNet@@                                      slots=17 col=0x6fa73724 stride=0x48
+  0x6f9639a8 .?AUTCPLISTEN@OsNet@@                                      slots= 3 col=0x6fa7377c stride=0x10
+  0x6f9639b8 .?AUNETCONNECT@OsNet@@                                     slots= 6 col=0x6fa737c8 stride=0x1c
+  0x6f9639d4 .?AULOOPCONNECT@OsNet@@                                    slots= 6 col=0x6fa73814 stride=0x1c
+  0x6f9639f0 .?AUTCPCONNECT@OsNet@@                                     slots= 6 col=0x6fa73864 stride=0x1c
+  0x6f963a0c .?AUFILECONNECT@OsNet@@                                    slots= 6 col=0x6fa738b4 stride=0x1c
+  0x6f963a28 .?AV?$TSSlottedListEx@VNETCONN@OsNet@@$07$07@OsNet@@       slots= 1 col=0x6fa73904 stride=0x8
+  0x6f963a30 .?AV?$TSSlottedListEx@UTCPLISTEN@OsNet@@$07$00@OsNet@@     slots= 1 col=0x6fa7394c stride=0x8
+  0x6f963a38 .?AV?$TSSlottedListEx@UNETCONNECT@OsNet@@$07$00@OsNet@@    slots= 1 col=0x6fa73994 stride=-
+
+**主面②＝九槽位逐个归容定谳（R277 沿留②兑现·R272 清单①三槽并入）**＝九槽全数＝各自 vtable
+slot0（COL 链逐串机读）：
+  0x6f9637c4 = 0x6f1655e0 ＝ .?AVLOOPCONN@OsNet@@ 表 slot0（表 0x6f9637c4..0x6f963800·15 槽）
+  0x6f963804 = 0x6f1655b0 ＝ .?AVFILECONN@OsNet@@ 表 slot0（表 0x6f963804..0x6f963834·12 槽）
+  0x6f963838 = 0x6f1655b0 ＝ .?AVIOFILECONN@OsNet@@ 表 slot0（表 0x6f963838..0x6f963868·12 槽）
+  0x6f96386c = 0x6f1655b0 ＝ .?AVSLFILECONN@OsNet@@ 表 slot0（表 0x6f96386c..0x6f96389c·12 槽）
+  0x6f963918 = 0x6f1655d0 ＝ .?AVIOTCPCONN@OsNet@@ 表 slot0（表 0x6f963918..0x6f96395c·17 槽）
+  0x6f963960 = 0x6f165600 ＝ .?AVSLTCPCONN@OsNet@@ 表 slot0（表 0x6f963960..0x6f9639a4·17 槽）
+  0x6f9639d4 = 0x6f1655f0 ＝ .?AULOOPCONNECT@OsNet@@ 表 slot0（表 0x6f9639d4..0x6f9639ec·6 槽）
+  0x6f9639f0 = 0x6f165630 ＝ .?AUTCPCONNECT@OsNet@@ 表 slot0（表 0x6f9639f0..0x6f963a08·6 槽）
+  0x6f963a0c = 0x6f1655c0 ＝ .?AUFILECONNECT@OsNet@@ 表 slot0（表 0x6f963a0c..0x6f963a24·6 槽）
+  0x6f9639a8 = 0x6f165660 ＝ .?AUTCPLISTEN@OsNet@@ 表 slot0（表 0x6f9639a8..0x6f9639b4·3 槽）
+  0x6f9638a0 = 0x6f165700 ＝ .?AVUDPCONN@OsNet@@ 表 slot0（表 0x6f9638a0..0x6f9638cc·11 槽）
+  0x6f9637f0 = 0x6f1657a0 ＝ .?AVLOOPCONN@OsNet@@ 表 slot11（表 0x6f9637c4..0x6f963800·15 槽）
+
+**主面③＝R273 双表 17 槽全向量扩钉**＝IOTCPCONN（R273 宿主 A 表）＝0x6f1655d0·0x6f161dd0·0x6f15db40·0x6f15ef50·0x6f15d510·0x6f1611d0·0x6f160040·0x6f15f860·0x6f15f680·0x6f15edf0·0x6f161e30·0x6f165800·0x6f165b80·0x6f165c50·0x6f165bc0·0x6f166370·0x6f166220
+＝SLTCPCONN（R273 宿主 B 表）＝0x6f165600·0x6f161dd0·0x6f15db70·0x6f15ef50·0x6f15d890·0x6f1611e0·0x6f160080·0x6f15f860·0x6f15f680·0x6f15edf0·0x6f161e30·0x6f165800·0x6f165b80·0x6f165c50·0x6f165bc0·0x6f166450·0x6f1662f0
+＝TCPCONN（邻表）＝0x6f771134·0x6f161dd0·0x6f771134·0x6f15ef50·0x6f15d8f0·0x6f1611e0·0x6f160080·0x6f15f860·0x6f15f680·0x6f15edf0·0x6f161e30·0x6f165800·0x6f165b80·0x6f165c50·0x6f165bc0·0x6f771134·0x6f771134
+＝R273 8 槽既钉 join（A/B 前 8 槽逐位恒等）＋扩槽 idx8..16 新登记；三 17 槽表共享带 idx7..14 八槽
+逐值全等（含 idx11=0x6f165800＝R268 dw3 既钉归位·行 -1..+3 五槽行三表全等既钉 join）＋per-class
+异尾 idx15/16＝TCPCONN {0x6f771134×2}/IOTCPCONN {0x6f166370,0x6f166220}/SLTCPCONN {0x6f166450,
+0x6f1662f0}＝双 15 槽表（NETCONNFULL/LOOPCONN）尾三槽 idx12..14 同值组 {0x6f165b70,0x6f165c40,
+0x6f165bb0}＝R268 stub 双表组既钉归位（b4/b8/bc＝NETCONNFULL slot12/13/14·f4/f8/fc＝LOOPCONN
+ slot12/13/14）。
+
+**主面④＝R266/R272/R265/R277 join 全量 live 零漂移**＝R266 槽窗 16 槽逐位＋其「1 值 0x6fa7352c」
+[0x6f963800]＝FILECONN COL 槽机读判读（R266 表形域窗悬置值就此归位）＝R272 五通道逐位（0x34 步进
+三连槽组＝FILECONN/IOFILECONN/SLFILECONN 三 12 槽表 slot0 同值 0x6f1655b0）＝R265 函数A 0x6f165660
+→UTCPLISTEN slot0·函数B 0x6f165700→UDPCONN slot0＝R277 600→SLTCPCONN slot0·630→UTCPCONNECT
+slot0＝R266 次体 0x6f1657a0→LOOPCONN 表 slot11（内点槽·非表头）。
+
+**主面⑤＝census 复钉＋slot0 值域闭合**＝全文件函数值出现计数：0x6f1655b0 x3 {0x6f963804,0x6f963838,0x6f96386c}·0x6f1655c0 x1 {0x6f963a0c}·0x6f1655d0 x1 {0x6f963918}·0x6f1655e0 x1 {0x6f9637c4}·0x6f1655f0 x1 {0x6f9639d4}·0x6f165600 x1 {0x6f963960}·0x6f165630 x1 {0x6f9639f0}·0x6f165660 x1 {0x6f9639a8}·0x6f165700 x1 {0x6f9638a0}·0x6f1657a0 x1 {0x6f9637f0}·0x6f165800 x3 {0x6f9638fc,0x6f963944,0x6f96398c}＝600/630 各恰 1 处（R277 既钉 live 复钉）＋5b0 恰 3 处＝0x34 三连槽组＝800 恰 3 处＝R268 dw3；
+九槽 slot0 值全落 {0x6f1655b0..0x6f165630}∪{0x6f165660 函数A,0x6f165700 函数B}＝R272 体带五件
+3B stub（步进 0x10）＋600/630 两件＋函数A/B＝间接通道值域闭合。
+
+**主面⑥＝E-0231 类名级 17 项 live join＋s_n 读出判读**＝COL 链名串逐串核全等（SLTCPCONN/
+UTCPCONNECT/IOTCPCONN/UTCPLISTEN/UDPCONN/TCPCONN/SLFILECONN/FILECONN/IOFILECONN/LOOPCONN/
+ULOOPCONNECT/NETSELSOCK/TSHashTable/TSHashTableReuse/NETCONN/NETCONNLESS/NETCONNFULL/NETCONNECT
+）＝E-0231 dump s_n 行＝[vft+4n] 定长读出机读证实（SLTCPCONN s17 行 0x6fa7377c＝UTCPLISTEN COL
+ 槽·s18 行 0x6f165660＝UTCPLISTEN slot0＝跨表 bleed 如实判读·E-0231 原文不回改）。
+
+验证＝探针 evidence/parsers/probe_render_dwslot_ev.py 265/265 SELF-CHECK ALL PASS＝--write 双跑＋
+--check 复跑同哈希（摘要 evidence/summaries/render-dwslot-ev.txt 纯 LF）。
+沿留移交（R280 起·按需域窗）＝①22 表 slot1..N 函数值逐个 own-body 归容（0x6f161d/0x6f15d/0x6f15f
+ 带＝另刀按需）＝②类名级语义角色＋运行期虚调/注册通道＝他机承原样＝③九表 slot0 同值组写方（五件
+ 3B stub＋600/630 的类归属消费面·他机）＝④R277 清单①③④＋R272 清单②③⑤承原样＝**R277 沿留移交
+②就此闭合（两 dw 槽表域归容＋OsNet vt 农场 22 表 RTTI 全图＋九槽位逐个归容定谳落档不落码）**·
+本刀落库即收班不自任接续〔落库即补位制〕。
