@@ -1,0 +1,57 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S1] R296 PIN join＝FuncInfo a8c4/acc8 live＋unwind walk 口径 pFunc
+  FuncInfo 0x6fada8c4 {magic 0x19930522·maxState 1·pUnwindMap 0x6fada8bc} == R296 PIN
+  FuncInfo 0x6fadacc8 {magic 0x19930522·maxState 4·pUnwindMap 0x6fadaca8} == R296 PIN
+  unwind pFunc live {a8c4→0x6f8ba5f0/acc8→0x6f8ba928} == R296 PIN＝本刀两件面入口
+[S2] 0x6f8ba5f0 extent join R283（11 字段零漂移）＋own-body SEQ 逐句
+  extent [0x6f8ba5f0,0x6f8ba619) 41B/10 cc_wall sha 572f79eaa81b92cd… pre=15 post=7 head8=8b4df081c1100300＝R283 HOSTS_PIN join 零漂移
+      0  8b4df0         mov   ecx, dword ptr [ebp - 0x10]
+      3  81c110030000   add   ecx, 0x310
+      9  e9e2148aff     jmp   0x6f15bae0
+     14  8b542408       mov   edx, dword ptr [esp + 8]
+     18  8d420c         lea   eax, [edx + 0xc]
+     21  8b4af4         mov   ecx, dword ptr [edx - 0xc]
+     24  33c8           xor   ecx, eax
+     26  e8166bebff     call  0x6f771125
+     31  b8c4a8ad6f     mov   eax, 0x6fada8c4
+     36  e91b6cebff     jmp   0x6f771234
+[S3] 0x6f8ba5f0 E9 站 join＋imm 站双锚＋census 三通道＋dw 全节通道＋出站表
+  E9 站 0x6f8ba5f9 off 0x9→0x6f15bae0＝R283 SITE_PIN/E9_JMPS/E9_IMM 三表 join 零漂移
+  imm 站＝mov eax,0x6fada8c4 指令首 0x6f8ba60f／imm32 操作数锚 0x6f8ba610＝R294/R296 站谱口径（操作数锚＝insn+1）join
+  census 三通道＝{E8=1→0x6f771125（既档 join）/E9=2→{0x6f15bae0,0x6f771234}/jcc=0}＋dw 全节通道恰 1 站 .rdata 0x6fada8c0＝unwind map 槽（.text 零站）
+[S4] 0x6f8ba5f0 子体两段（GS 尾段 14B/3＋EH-handler 27B/7）＋handler 锚引用宿主
+  PRE [0x6f8ba5f0,0x6f8ba5fe) 14B/3 {mov ecx,[ebp-0x10]·add ecx,0x310·jmp 0x6f15bae0}＝GS 尾段（R283 家族形承）
+  HANDLER [0x6f8ba5fe,0x6f8ba619) 27B/7 GS 栈形 {mov edx,[esp+8]·lea eax,[edx+0xc]·mov ecx,[edx-0xc]·xor·call 0x6f771125·mov eax,&a8c4·jmp 0x6f771234}
+  handler 锚 0x6f8ba5fe 全映像唯一 dw 站 .text 0x6f15c866＝push 指令 0x6f15c865@off5 imm32 操作数锚（insn+1）
+  ＝宿主 0x6f15c860 87B/27 ret_cc sha 5b97c872…＝**R283 六站宿主①既钉 join**（a8c4 帧宿主配对定谳·push@5 形与 acc8 侧同构）
+[S5] 0x6f8ba910 带 join R290（pin＋SEQ 15 条恒等）＋0x6f8ba620 join R285/R290
+  带 extent [0x6f8ba910,0x6f8ba94b) 59B/15 cc_wall sha 189359dc35ea7412…＝R287 首钉/R290 own-body join 零漂移
+  SEQ 15 条逐条恒等＝R290 own-body 既档承（四 thunk {off0/8/16/24}＋EH-handler {off32..58}）
+  0x6f8ba620 extent 203B/57 cc_wall sha f2faa465…＝R285/R290 既钉 join 零漂移（subs 3 承）
+[S6] 0x6f8ba928 带内裁定＝无缝邻接真边界＋THUNK 8B/2 新钉＋HANDLER 27B/7
+  带内边界 off 0x18＝SEQ idx5 jmp 终 24＝0x6f8ba928＝unwind pFunc 槽指认（R265/R273 真边界先例谱形·带内无缝邻接）
+  THUNK [0x6f8ba928,0x6f8ba930) 8B/2 {lea ecx,[ebp-0x40]·jmp 0x6f15b660∈R283 OUT61 既钉族} sha 51cba9257969ebb7… head8 8d4dc0e9300d8aff＝子体新钉
+  THUNK walk [0x6f8ba928,0x6f8ba94b) 35B/9 cc_wall pre_cc=0＝并 handler 无缝（勿当独立 35B 体）
+  HANDLER [0x6f8ba930,0x6f8ba94b) 27B/7 GS 栈形 {…mov ecx,[edx-0x44] 变体·call 0x6f771125·mov eax,&acc8·jmp 0x6f771234}＝5f0 侧同构族（cookie 域偏移逐帧机读 {−0xc/−0x44}）
+[S7] acc8 unwind map 区界全项 4 项＝四靶全落带内四 thunk 头＋scope 站 163420 join（勘正候选）
+  acc8 map [0x6fadaca8,0x6fadacc8) 32B＝4 项 {−1→0x6f8ba928·−1→0x6f8ba910·1→0x6f8ba918·−1→0x6f8ba920}
+  四 pFunc 靶＝带内四 thunk 头 {off0/off8/off16/off24} 全集＝带即 acc8 宿主局部析构 thunk 带（机读）
+  **勘正候选＝R296「unwind map 单项 walk {toState=-1·pFunc} 七份」＝walk 遇 -1 即停规则伪影＝本 map 区界全项 4 项〔登记性·原文不回改〕**
+  handler 锚 0x6f8ba930 全映像唯一 dw 站 .text 0x6f163426＝push@off5＝宿主 0x6f163420 1305B/465 ret4_cc＝**R290 e0341 LOOP 泵既档 join**（acc8 帧宿主配对定谳·push@5 形与 a8c4 侧同构）
+[S8] 带 dw 通道四站谱＋七份 FuncInfo map 区界全项谱（勘正候选量化）
+  dw 全节通道五锚各恰 1 站全落 .rdata unwind map 槽 {0x910→acb4/0x918→acbc/0x920→acc4/0x928→acac/5f0→a8c0}＝.text 零站
+  FuncInfo 0x6fada8c4 map 0x6fada8bc 区界 0x6fada8c4＝1 项
+  FuncInfo 0x6fadac54 map 0x6fadac78 区界 0x6fadacc8＝10 项
+  FuncInfo 0x6fadacc8 map 0x6fadaca8 区界 0x6fadacc8＝4 项
+  FuncInfo 0x6fadad04 map 0x6fadacec 区界 0x6fadad04＝3 项
+  FuncInfo 0x6fadad38 map 0x6fadad28 区界 0x6fadad38＝2 项
+  FuncInfo 0x6fadad74 map 0x6fadad5c 区界 0x6fadad74＝3 项
+  FuncInfo 0x6fadadfc map 0x6fadae20 区界 0x6fadae88＝13 项
+  区界全项谱 {1/10/4/3/2/3/13}＝七份中六份多项＝**R296 单项 walk 七份全算伪影量化〔勘正候选〕**＝多项 pFunc＝各宿主体内 0xb 步距 thunk 链头机读（ac54→7b0 系 {7b0/7bb/7c6…}·adfc→620 系 {620/62b/636…}）
+[S9] 0x19930522 census 群有界进度（maxState 直方＋map 项数直方＋首项 pFunc 节分类）
+  census 10532 节＝maxState 直方 {1×6062·2×2514·3×926·4×570·5×140·6×119·7×54·8+×143}（全表落 PIN）
+  map 区界项数直方＝{1项×6060, 10项×42, 11项×20, 12项×21, 13项×6, 14项×9…最大 80 项×1}＝群面多项普遍（单项 6060/10532＝57.6%）
+  首项 pFunc 节分类＝{.text 10428/其他 104}＝有界进度登记；逐项语义深读＝域窗沿留（不硬凑）
+
+SELF-CHECK: 112 checks, 0 failed
