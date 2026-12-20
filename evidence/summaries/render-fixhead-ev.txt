@@ -1,0 +1,48 @@
+[S0] 基线
+  Game.dll sha256 == e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a == GAME_DLL_SHA256 join
+[S1] 三靶 R281 既档 join（修正头 extent 逐位恒等·零漂移）
+  0x6f15bae0 bae0  162B  53 insns  form=cc_wall  sha=677b78cea5d9db79…  pre=0 post=14 prev3=e55dc3  JOIN281==LIVE 零漂移
+  0x6f1612e0 12e0  85B  36 insns  form=ret_cc  sha=ee48f3cf48251e0b…  pre=0 post=11 prev3=e55dc3  JOIN281==LIVE 零漂移
+  0x6f160bf0 160bf0  717B  188 insns  form=ret4_cc  sha=1ee6b0efbf2fb2bd…  pre=2 post=3 prev3=00cccc  JOIN281==LIVE 零漂移
+[S2] bae0 直引 E8 六站宿主归容定谳（通道 A 墙基 cand+wall·membership+线性流双通道）
+  site 0x6f15c8a2  E8->bae0  ->  host 0x6f15c860  87B  27 insns  form=ret_cc  sha=5b97c872085f185b…  pre=8 post=9  off=0x42  member=T stream=T  CH=A(wall=8)
+  site 0x6f15d1c6  E8->bae0  ->  host 0x6f15d1c0  43B  18 insns  form=ret4_cc  sha=7c158349a4cc0e4d…  pre=5 post=5  off=0x6  member=T stream=T  CH=A(wall=5)
+  site 0x6f15e856  E8->bae0  ->  host 0x6f15df40  2363B  644 insns  form=ret4_cc  sha=572fa54e8fccdb61…  pre=3 post=5  off=0x916  member=T stream=T  CH=A(wall=3)
+  site 0x6f162c1a  E8->bae0  ->  host 0x6f162a50  495B  130 insns  form=ret4_cc  sha=babd20e6f747d848…  pre=6 post=1  off=0x1ca  member=T stream=T  CH=A(wall=6)
+  site 0x6f1661ab  E8->bae0  ->  host 0x6f165d40  1241B  340 insns  form=ret4_cc  sha=0e09bbf0127df72d…  pre=11 post=7  off=0x46b  member=T stream=T  CH=A(wall=11)
+  site 0x6f1672fe  E8->bae0  ->  host 0x6f166fe0  835B  216 insns  form=ret4_cc  sha=03c78cbb2f3c8a16…  pre=14 post=13  off=0x31e  member=T stream=T  CH=A(wall=14)
+[S3] bae0 直引 E9 五站宿主归容定谳（通道 A 四站＋通道 B 单 cc 无缝一站）
+  site 0x6f8ba5f9  E9->bae0  ->  host 0x6f8ba5f0  41B  10 insns  form=cc_wall  sha=572f79eaa81b92cd…  pre=15 post=7  off=0x9  member=T stream=T  CH=A
+  site 0x6f8ba7ea  E9->bae0  ->  host 0x6f8ba7b0  103B  22 insns  form=cc_wall  sha=1e4b483a48ec558a…  pre=15 post=9  off=0x3a  member=T stream=T  CH=A
+  site 0x6f8ba8de  E9->bae0  ->  host 0x6f8ba8d0  59B  14 insns  form=cc_wall  sha=67fbb5dfaa743e01…  pre=1 post=5  off=0xe  member=T stream=T  CH=B
+  site 0x6f8ba969  E9->bae0  ->  host 0x6f8ba950  70B  16 insns  form=cc_wall  sha=e800ebbe151d1d17…  pre=5 post=10  off=0x19  member=T stream=T  CH=A
+  site 0x6f8baa59  E9->bae0  ->  host 0x6f8baa40  70B  16 insns  form=cc_wall  sha=3aec0672cc8f2215…  pre=4 post=10  off=0x19  member=T stream=T  CH=A
+[S4] 12e0 caller 站 0x6f161a1e 宿主归容定谳（通道 A）
+  site 0x6f161a1e  E8->12e0  ->  host 0x6f161a10  156B  64 insns  form=ret0xc_cc  sha=1f0a9a1121f64ec1…  pre=11 post=4  off=0xe  member=T stream=T  CH=A(wall=11)  哨兵门形 cmp [esi+0x24],-1→jne→call
+[S5] 0x6f8ba8de 站双通道勘正判别（A 候选 member False＝判别前提·B 真头 member True）
+  A 候选 0x6f8ba890  63B  17 insns  cc_wall  sha=24efc924224fa5af…  walked extent [0x6f8ba890,0x6f8ba8cf) 站 dist 0x4e 在外＝member F
+  B 真头 0x6f8ba8d0  59B  14 insns  cc_wall  sha=67fbb5dfaa743e01…  [0x6f8ba8d0,0x6f8ba90b) 站 off 0xe member T  pre_cc=1 单 cc 无缝
+[S6] E9 五宿主尾跳链＋imm 名字面量（域词不猜·机读登记）
+  host 0x6f8ba5f0  尾跳链 0x9→0x6f15bae0  imm 0x6fada8c4
+  host 0x6f8ba7b0  尾跳链 0x6→0x6f15c860 0x11→0x6f15b660 0x1c→0x6f15c0d0 0x27→0x6f15b660 0x32→0x6f15c0d0 0x3a→0x6f15bae0  imm 0x6fadac54
+  host 0x6f8ba8d0  尾跳链 0x6→0x6f15c860 0xe→0x6f15bae0  imm 0x6fadad38
+  host 0x6f8ba950  尾跳链 0x6→0x6f15c860 0x11→0x6f15b7a0 0x19→0x6f15bae0  imm 0x6fadad04
+  host 0x6f8baa40  尾跳链 0x6→0x6f15c860 0x11→0x6f15b7a0 0x19→0x6f15bae0  imm 0x6fadad74
+[S7] E9 尾跳靶同构族三件 extent 级（61B/22 ret_cc·零在档登记不展开）
+  0x6f15b660  61B  22 insns  ret_cc  sha=4375f3b4803c90b3…  head8=568bf1e808c20000
+  0x6f15b7a0  61B  22 insns  ret_cc  sha=43cc0bb0a34d0fa6…  head8=568bf1e818c30000
+  0x6f15c0d0  61B  22 insns  ret_cc  sha=5ab94047aadbfcc1…  head8=568bf1e8b8b80000
+[S8] E8 六宿主出站 call 表（extent 内全 E8 通道·靶集合登记不展开）
+  host 0x6f15c860  E8 出站 2 靶 2 值  0x30→0x6f15ed60 0x42→0x6f15bae0
+  host 0x6f15d1c0  E8 出站 2 靶 2 值  0x6→0x6f15bae0 0x1f→0x6f1205ce
+  host 0x6f15df40  E8 出站 21 靶 11 值  0x57→0x6f15a430 0x102→0x6f167b10 0x114→0x6f167b10 0x2ec→0x6f15cae0 0x2fb→0x6f1205ce 0x306→0x6f1600b0 0x35b→0x6f120622 0x47d→0x6f15ed60 0x4da→0x6f15dc80 0x58b→0x6f15dc80 0x5c4→0x6f15dc80 0x617→0x6f167b10 0x629→0x6f167b10 0x6a7→0x6f165460 0x840→0x6f15cae0 0x84f→0x6f1205ce 0x856→0x6f1600b0 0x8f5→0x6f1600b0 0x907→0x6f15ed60 0x916→0x6f15bae0 0x930→0x6f771125
+  host 0x6f162a50  E8 出站 12 靶 9 值  0x57→0x6f15a430 0x76→0x6f15ed60 0xa9→0x6f15dd10 0xda→0x6f15cb90 0xe9→0x6f1205ce 0x101→0x6f15dd10 0x13b→0x6f15dd10 0x191→0x6f165460 0x1a9→0x6f1600b0 0x1bb→0x6f15ed60 0x1ca→0x6f15bae0 0x1e4→0x6f771125
+  host 0x6f165d40  E8 出站 17 靶 12 值  0x73→0x6f15a430 0xa5→0x6f15ed60 0xe8→0x6f15dd10 0x119→0x6f15cb90 0x128→0x6f1205ce 0x140→0x6f15dd10 0x17a→0x6f15dd10 0x209→0x6f15dda0 0x245→0x6f162280 0x2b5→0x6f15dda0 0x2e9→0x6f15dda0 0x379→0x6f1604a0 0x39d→0x6f165460 0x44a→0x6f1600b0 0x45c→0x6f15ed60 0x46b→0x6f15bae0 0x485→0x6f771125
+  host 0x6f166fe0  E8 出站 12 靶 9 值  0x5c→0x6f15a430 0xb4→0x6f15ed60 0x111→0x6f15dda0 0x151→0x6f162280 0x1b7→0x6f15dda0 0x1f6→0x6f15dda0 0x241→0x6f1604a0 0x264→0x6f165460 0x2fd→0x6f1600b0 0x30f→0x6f15ed60 0x31e→0x6f15bae0 0x338→0x6f771125
+[S9] E8 四大宿主共同尾段模式（call ed60 → lea ecx,[ebp-0x54] → mov [ebp-4],-1 → call bae0 → call 0x6f771125·off 差 0x19 恒定）
+  host 0x6f15df40  off 0x907 call 0x6f15ed60 → lea ecx,[ebp-0x54] → off 0x90f mov [ebp-4],-1 → off 0x916 call bae0（gap 0xf）
+  host 0x6f162a50  off 0x1bb call 0x6f15ed60 → lea ecx,[ebp-0x54] → off 0x1c3 mov [ebp-4],-1 → off 0x1ca call bae0（gap 0xf）
+  host 0x6f165d40  off 0x45c call 0x6f15ed60 → lea ecx,[ebp-0x54] → off 0x464 mov [ebp-4],-1 → off 0x46b call bae0（gap 0xf）
+  host 0x6f166fe0  off 0x30f call 0x6f15ed60 → lea ecx,[ebp-0x54] → off 0x317 mov [ebp-4],-1 → off 0x31e call bae0（gap 0xf）
+
+SELF-CHECK 314/314 ALL PASS
