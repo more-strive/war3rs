@@ -1,0 +1,19 @@
+TAIL740 G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a＝battle 台账 R636＝R635 节沿留移交①兑现＝尾跳靶 0x6f6d0740 own-body 逐句展开＝零桥 capstone＋PE 直读 零新 REA job〔查库先行＝extent R635 PIN tail_jumps 既钉（probe_e0335_callee3_ev.py 机读提取零手抄）＝own-body SEQ 机读层全库零在档空洞成立（python os.walk 逐文件字节检索·唯二命中＝R635 CALLEE3-EV 自登记行非 own-body）＝出站 callee 去重 8 枚归容〕
+
+== S1 主面 extent 复钉 join 零漂移＋逐句机械解 ==
+0x6f6d0740＝[0x6f6d0740,0x6f6d082a) 234B/75 ret+cc(6) sha 879d2fd0171b9a90… head8 558bec81ec100100＝R635 PIN tail_jumps live join 零漂移＝thiscall（ebx=ecx）＋栈参 3（term ret 0xc）＋无帧 cookie 形（cookie [0x6fb6a774] xor ebp→[ebp-4]·无 fs:[0] 挂链简化 cookie 形·尾 GS check）＝帧 0x110
+逐句段谱＝参数载入（[ebp+8]→eax＝arg1·[ebp+0xc]→ecx＝arg2 缓存 [ebp-0x110]·[ebp+0x10]＝arg3）→**六参 Storm 串调用**（push arg3/arg2/arg1/push 0x6fa53174 .rdata 串指针/lea eax,[ebp-0x108] 本地 0x104 缓冲/push 0x104/push eax→call 0x6f1205d4〔402B/69 既档 docs 27 档 Storm 串 API 域〕→add esp,0x18 六参清栈）→**查读**（lea ecx,[ebp-0x108]→push→lea ecx,[ebx+0x3c] this 容器域→call 0x6f6de950〔114B/50 新面〕→edi=返值/test/jne 汇合）＝**空支建节点**（call 0x6f120694〔210B/37〕→esi→lea ecx,[ebx+0x3c]→push edi(0)/push esi→call 0x6f6d4e60〔156B/64 新面〕→edi→[edi]=esi→eax=[edi+0x14] 节点域→cmp eax,ecx je 汇合→test→非零 {push 0/push 0xad7/push 0x6f9518fc/push eax→call 0x6f1205ce〔408B/70 既档〕＝断言参数 {0xad7/0xad8/0x6f9518fc .rdata 串指针}＝R622 body③ 同谱形}）→push 0xad8/push 0x6f9518fc/push [ebp-0x108]→call 0x6f120688〔222B/39〕→**[edi+0x14]=eax 节点域写回**＝**汇合派发**（push arg3/mov ecx,ebx thiscall/push 0x400/push [edi+0x18] 节点域/push arg2/push arg1→call 0x6f6d0830〔359B/94 邻体新面〕→eax=[edi+0x18]）→GS check call 0x6f771125（crates hotkey_clear.rs FN_GS_CHECK 单源 join·R606 既档）→ret 0xc
+census＝**单入口尾跳体实锤**＝E8 恰 0/E9 恰 1（站 0x6f690ad1∈0x6f690ac0 thunk＝R635 面二①体 E9 尾跳）＋dw 全映像零＝零直调零 vtable 挂载＝纯 thunk 专属靶机读如实
+
+== S2 出站 callee 归容（docs 全库 grep·python os.walk 通道） ==
+8 体出站 callee 去重＝docs 零命中新登记面恰 2 枚 extent 本刀新钉（登记不展开 own-body 逐句＝域窗沿留）＝0x6f6d4e60 156B/64 ret+cc(4)；0x6f6de950 114B/50 ret+cc(12)
+前刀/既档 join＝0x6f1205ce（docs 40 档）/0x6f1205d4（docs 27 档）/0x6f771125（FN_GS_CHECK crates hotkey_clear.rs 单源 join·R606 既档）/0x6f120688（docs 19 档 extent 未钉＝沿留）/0x6f120694（docs 22 档 extent 未钉＝沿留）＝引用即闭零重证
+
+== 语义归判（域词不发明·承既档 join） ==
+身份机读形＝串键缓存查读建节点＋节点域写回＋四参派发邻体＝域偏移语义（+0x3c 容器/+0x14 节点缓存/+0x18 节点域/0x400 常量/0x6fa53174·0x6f9518fc 串指针内容）UNPROVEN 不猜＝沿留②域词面归域词窗＝断言参数 {0xad7/0xad8} 与 R622 body③ 断言形同谱（机读形 join·语义不猜）
+
+== 沿留移交（R637 起·按需域窗） ==
+①出站新面 3 枚（0x6f6d4e60 156B/64/0x6f6de950 114B/50/0x6f6d0830 359B/94 邻体）own-body 逐句＝②0x6f120688/0x6f120694 extent 钉（docs 命中 extent 未钉面）＝③域词面＝域词窗沿留＝④R622③④⑤＋R623①–④＋R624③④＋R626③④＋R627③④＋R628③④＋R629③④＋R631③④＋R632③④＋R633③④＋R635③④承原样＝**R635 节沿留移交①「尾跳靶 0x6f6d0740 own-body 逐句」就此闭合（落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_tail740_ev.py（builder .local/tail740-ev-r636/ 不入仓·PIN 自 Game.dll 机械读数＋R635 PIN join 基准机读提取）＝24/24 SELF-CHECK
