@@ -1,0 +1,16 @@
+OVR_CENSUS G0 identity＝Game.dll sha256 e04d1716603c075e…0c3a（动前实跑一致）＝E-0335 主档沿留（92 派生类 +0x340/+0x344 覆写体全族 census＋注入站 slot3 分派体·battle 台账 R601·续棒令受理面＝E-0335 域而非 R600 沿留①〔调度令节号错引如实注记〕）
+C1 census＝TD .?AVCAbility* 全族 493（COL sig==0 严格校验）→strict vtable 491（slot0..5 全 .text）→+0x340/+0x344 槽读全表＝spell340 221／base340 55／aura340 6／inprog340 3／spell344 217／base344 56／noncode340 36／noncode344 38／非平凡(code:体)行 220＝**档面 L206 定名覆写余表 12 行全复现**（Alarm 0x6f410f10/BlightGrowth 0x6f410b70+GhostVisible 共享/RegenMana 0x6f3f3310/NeutralRegenMana 0x6f3f2640/NeutralRegen 0x6f021ca0/ModalSpell 族 0x6f610f40×36…）＋**L206『Spell 族 10 列名等＝未穷尽』就此穷尽＝221 类全名单机读落档**
+
+C3 五型既档体全 SEQ 复核＝0x6f3ea1e0 Spell+0x340（EV3 [eax+0x314] 门→尾跳 [eax+0x378]/同码再按路）/0x6f3ea290 Spell+0x344（EV4 主/次键对称再按体）/0x6f3e1640 Aura（单位-事件门→neg/sbb/and 0xdd 折返）/0x6f405140 InProgress（mov eax,1; ret）/0x6f3ea1d0 基 no-op（尾跳次键取值器）/0x6f3ea220 基裸 ret＝EV3/EV4 既档逐位 join 零漂移
+
+C4 新体（slot 值∉五型∪基表 210 槽）恰 134 种全 walk＝extent/boundary/sha 机械钉；短体 65 全 SEQ 逐句、长体 69 头 6 条钉（own-body 逐句沿留域窗）＝薄转发主导（jmp thunk/寄存器尾跳/事件转发小体）
+C5 高频语义钉＝Morph 族 0x6f52fdd0×14（8B 尾跳 [eax+0x378] 施法启动槽直通＝Spell 门体的无门变体）/Modal 族对 {0x6f6111b0×37·0x6f610f40×36} 同目标 0x62f7b0 thunk＝s340/s344 同体（L206『ModalSpell/AutoTargetSpell/FlamingAttack 同体』既档 join 扩展＝+0x344 亦同）/Aura 族 +0x344 0x6f3f6ae0×15（push 0+[ecx+0x50]→0x6f3f6c10）/Couple 族 0x6f0562e0×12+0x6f056300（基表 slot4/5 复用＝e0335:77 模式族形状 join）
+C6 **勘误候选（原文不回改·归属窗复核）**＝L206 定名覆写余表「NeutralRegenLife 0x6fa8b164」＝机读 .rdata 零区占位非代码（head8 全零）＝该类 +0x340 槽值指向 .rdata 占位非覆写函数体＝noncode 分型（noncode340 恰 36 行同族：Harvest 族 s344 0x6fa8bc1c/0x6fa8be50 等）＝档面读法候选；CAbilityHarvest s344=0x47776f4c（ASCII 'LogG'）＝表边界假阳（slots 估计越界读相邻数据＝真表短于 210 或子对象边界）
+
+D1–D4 注入站 slot3 分派体三体 own-body 全 SEQ＝CSignalMode 0x6f3a0920 100B/33 jmp+cc(12)（臂序 {0x1a0064→尾跳 0x6f3a5df0/0x10064→0x6f3a0949/0x1a0065→0x6f3a0952 段}/其余 0x6f3a0969 返 0 段）/CTargetMode 0x6f3a09b0 205B/66 seamless（六臂比较树 {0x10064/0x30064/0x30065/0x1a0064/…}＝L156 表值 join）/CDragScroll 0x6f39fcd0 77B/28 jmp+cc(3)（e0340 C⑥ 恰四臂既档 join 复核）＝**e0335:161『其 slot3 体（0x1a0065/键值臂）逐句』的分派体面就此闭合**＝栈顶对象身份静态边界注记：存档栈 [game+0x1b8/0x1bc/0x1c0] 顶对象＝运行期 handler（FUN_6f356ac0 push [0x1b4] 旧值）·静态候选族＝三模式对象类（分派表宿主）·RTTI 名单沿留（运行期对象身份他机承原样）
+
+== 沿留移交（R602 起·按需域窗） ==
+①长体 69 种 own-body 逐句（本窗头 6 条＋extent/sha 钉·域窗按需）②0x6f62f7b0（Modal 族 s340/s344 同目标 thunk 尾）体级③0x6f3f6c10（Aura 344 载荷体）体级④热键字符→触发码换算体（0x6f3520f0 已逐句但换算面未闭·L161 沿留承原样）＋聊天互斥门写方（承原样）⑤栈顶对象 RTTI 名单运行期他机承原样⑥[+0x378] 施法启动槽逐句（e0310 U-S7 沿留承原样）
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_overridecensus_ev.py（builder recon10→probe_template PIN 机械注入·工作件 .local/battle-overridecensus-ev-r601/ 不入仓）＝26/26 SELF-CHECK
