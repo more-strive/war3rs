@@ -38,4 +38,10 @@
 - 开工 fetch HEAD==origin/main==8996b50f4（menu R527 顶·与本面零交集）；00b048ecb 后落库两笔 {61073e85b render R255 核转·8996b50f4 menu R527}与本面零行为交集。台账末节现读 R597＝取 R598（「## R598」全库零占用）；件名谱 paneldeep 零占用；sentinel clean；盘面他窗在途件（loadingpump M＋??／sdbhost20 M／audio-hitcc M／pooldeep ??／locktail2 ??／q2sub 残留）零触碰零卷入；crates/ 零触碰。
 - 账目＝docs/evidence/e0335.md（增补 PANELDEEP-EV 节·BLOBFILE 自 HEAD blob 纯 LF 尾追加·显式 --base）＋.zcode/plans/battle-parity-ledger.md（R598 节·同款）＋docs/tracks/tr-battle.md（前沿 R598 置顶·动态锚第一条前沿行 1:1 前插·未触区字节恒等断言内置）＋docs/EVIDENCE.md（E-0335 行增补列·混合行尾档行级字节替换·CR 守恒·格长纪律断言）＋evidence/parsers/probe_e0335_paneldeep_ev.py＋evidence/summaries/e0335-paneldeep-ev.txt 两新件（PATH=blobfile 等号形）＋本任务记录（工作树形）。
 
-（evidence_index_format 读数补注：受保护 swap 跑法＝备份→swap→跑→恢复→sha256 对拍 IDENTICAL——`cargo test --workspace --test evidence_index_format` **6 passed 0 failed** finished in 0.01s；恢复后盘面 sha256 520034b65c383c68 与备份逐字节恒等。）
+（evidence_index_format 读数补注：受保护 swap 跑法＝备份→swap→跑→恢复→sha256 对拍 IDENTICAL——`cargo test --workspace --test evidence_index_format` **6 passed 0 failed** finished in 0.01s；恢复后盘面 sha256 520034b65c383c68 与备份逐字节恒等。换基复跑两度同绿：4c27bf96d 与 254a836d4 基各 6 passed 0 failed。）
+
+## 续跑令核转笔（2026-12-20）
+
+- 调度续跑令「本窗已停轮，任务面未见落库提交」对账＝**调度快照陈旧**（同 AUDIO-REGCHAIN2 d7958d1d7／S55RETRIG 4c27bf96d／FLAPMODEL 88d42a67e 先例形）＝fetch 后 origin/main=2ea72b82a 包含本刀提交 **8d6d5c722**（`git merge-base --is-ancestor` 实证 ANCESTOR_YES）＝本窗任务面（R597 节沿留移交①＝0x6f284b10 级联 handler own-body＝启动面板下一级域窗·键 0x4009007f）已完整落库推远。
+- 核验读数七面＝①battle 台账末节现读 **R598**（末节未前移）＋「## R598（2026-12-20）BATTLE-PANELDEEP-EV」节头在档＋调度检索句「R597 节沿留移交①就此闭合」在档＝②探针/摘要 origin/main 哈希 SAME {probe `49b99a4da2c003bb…`／summary `dedcd48fd59d665c…`}＝③docs/evidence/e0335.md 增补 PANELDEEP-EV 节在档＝④docs/EVIDENCE.md E-0335 行「；PANELDEEP-EV：284b10 own-body＋键 7f 通道谱（R598）」token 在档＝⑤docs/tracks/tr-battle.md 前沿 R598 行在档＝⑥本刀之后新落库四笔 {3cb30ea19（AUDIO-POOLDEEP audio 轮 99）／88d42a67e（FLAPMODEL 核转笔）／dc2b89210（DCSPECTRUM menu R529）／2ea72b82a（LOCKVT render R257）}全与本面零交集（battle 台账 8d6d5c722..origin/main diff 空＝零触碰零回滚）＝⑦盘面残留全为他窗在途件（sdbhost20 两 M／audio-hitcc M／render-sdbhost20 M／q2sub 残留）零触碰零卷入＝本窗零残留。
+- **任务面完整闭合·零可做零行为收班**〔本笔＝核转笔·纯记录笔·零行为·零探针·零 crates·零共享档〕＝沿留移交（R599 起·按需域窗）六件承台账 R598 节移交行原样＝全量未跑〔多窗口令〕＝班中 fetch TLS transient 一次重试通＝检索锚：本笔按提交哈希（本提交）或任务记录「续跑令核转笔」节核落库＝提交后收班
