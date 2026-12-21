@@ -451,6 +451,33 @@ fn quest_natives_flow_into_top_hud() {
             .unwrap_or_else(|e| panic!("{name} 桥调用失败：{e:?}"))
     };
 
+    // ⓪ world_build.rs 同序两站：load_upper_skin → install_board_strings
+    //    （launch_world 同形序；地图 WTS 真实条目经 TRIGSTR 写面原样入店，
+    //    DotA war3map.wts 实际键值对拍，不手抄）。
+    hud.load_upper_skin(&map);
+    hud.install_board_strings(core.quest_board_mut());
+    {
+        let (idx, text) = {
+            let boards = core.quest_board();
+            assert!(!boards.wts.is_empty(), "DotA 地图 WTS 经 install_board_strings 装载非空");
+            let (&idx, text) = boards.wts.iter().next().unwrap();
+            (idx, text.clone())
+        };
+        let lit = Slot {
+            kind: slot_kind::STRING,
+            value: core.strings.intern(&format!("TRIGSTR_{idx}")),
+        };
+        let h0 = call(&mut core, "CreateQuest", &[]);
+        call(&mut core, "QuestSetTitle", &[h0, lit]);
+        let id = *core.quest_board().quests.order().last().unwrap();
+        assert_eq!(
+            core.quest_board().quests.quest(id).unwrap().title,
+            text.as_str(),
+            "地图 WTS 真实条目 idx={idx} 经 install_board_strings 写时展开"
+        );
+        call(&mut core, "DestroyQuest", &[h0]);
+    }
+
     // ① CreateQuest（0x6f1de5f0）：EnableQuestBtn(1)＋flag_3c4＋尾插 → 任务
     //    按钮启用经 sync_quests 进 upper_enabled(0)。
     let h1 = call(&mut core, "CreateQuest", &[]);

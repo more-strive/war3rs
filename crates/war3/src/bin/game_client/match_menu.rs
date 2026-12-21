@@ -444,6 +444,14 @@ pub(super) fn verify_upper_controls(hud:&mut HudRuntime){
         menu.mouse=Some(target);
         assert!(menu.on_event(hud,&press));
         assert_eq!(menu.upper_view(hud).pressed,Some(i));
+        // E-0209 C4: losing focus clears Pushed and the cursor.
+        assert!(!menu.on_event(hud,&WindowEvent::Focused(false)));
+        let uv=menu.upper_view(hud);
+        assert!(uv.pressed.is_none() && uv.cursor.is_none(),"focus lost: Pushed cleared");
+        // 恢复按下进入拖离段（既有流照旧）。
+        menu.mouse=Some(target);
+        assert!(menu.on_event(hud,&press));
+        assert_eq!(menu.upper_view(hud).pressed,Some(i));
         // E-0209 C4 CSimpleButton: Pushed persists while the cursor leaves;
         // releasing away cancels, then re-pressing and releasing back over the
         // same button activates.
@@ -497,4 +505,11 @@ pub(super) fn verify_upper_controls(hud:&mut HudRuntime){
         menu.back();
         assert!(!menu.is_modal());
     }
+    // 单机/多人 Chat 第 4 钮：文案键对（chat_text_keys，E-0209 C4 单人改写
+    // KEY_LOG/LOG）与对话框帧名同门（单机 LogDialog／多人 ChatDialog）。
+    assert_eq!(hud.upper_dialog_name(UpperDialog::Chat),"LogDialog");
+    hud.set_upper_multiplayer(true);
+    assert_eq!(hud.upper_dialog_name(UpperDialog::Chat),"ChatDialog");
+    hud.set_upper_multiplayer(false);
+    assert_eq!(hud.upper_dialog_name(UpperDialog::Chat),"LogDialog");
 }

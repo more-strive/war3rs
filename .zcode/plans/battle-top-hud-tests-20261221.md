@@ -118,6 +118,26 @@ python 子序断言逐文件核验「原序列⊂新序列、零删改」通过�
 两笔既有语料测试在编辑器/工具链热缓存下亚秒完成（LoadSession 轻载路径，
 gate 探针实证真跑非跳过）。
 
+## 收班后补强（用户问询「提示词里面的内容开发了嘛」触发自查）
+
+对照任务书字面项自查，三处部分覆盖/替代口径补齐（六文件纯加法 +42 行追加
+提交）：
+1. **A2 install_board_strings 真实路径**：原走任务书括号允许的「测试注册 WTS
+   条目」替代；补 world_build.rs 同序两站（`load_upper_skin` →
+   `install_board_strings`）＋DotA `war3map.wts` **真实首条目** TRIGSTR 写面
+   对拍（键值机械取自装载表，不手抄），补后 DestroyQuest 清场不扰后段。
+2. **C 组 LogDialog/ChatDialog 帧名分支**：`verify_upper_controls` 尾部断言
+   `upper_dialog_name(Chat)` 单机=`LogDialog`、`set_upper_multiplayer(true)` 后
+   =`ChatDialog`（复位单机）——与 `chat_text_keys` 键对断言合成 C 组该项全
+   覆盖。
+3. **C 组失焦清按态**：循环内按下后注入 `WindowEvent::Focused(false)` ⇒
+   `upper_view` pressed/cursor 双清，随后恢复按下进入既有拖离段（既有流零
+   改动）。
+
+补强后定向重跑：lib `game_hud::` **66/0**、bin **24/0**、`top_hud_dota_play`
+**1/0**（临时目录/语料门同前口径）。两文件仍纯加法（tests.rs +27、
+match_menu.rs +15，子序断言通过）。
+
 ## 未决项
 
 - `upper_button_text` 禁用态文案键对 MENU/ALLIES/CHAT（C4 Disabled 键 MENU/
