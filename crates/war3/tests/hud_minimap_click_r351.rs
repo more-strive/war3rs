@@ -93,3 +93,13 @@ fn t03_pan_target_outside_still_routes() {
     let u = (-10.0f32) / 200.0f32;
     assert_eq!(u.to_bits(), (-0.05f32).to_bits(), "T03c u 位型自证");
 }
+
+#[test]
+fn click_matrix_applies_local_offset_before_scale_and_world_offset() {
+    use war3::game_hud::minimap::base_matrix::click_matrix;
+    let local = [1., 0., 0., 0., 1., 0., 2., -3., 1.];
+    let scale = [4., 0., 0., 0., 8., 0., 0., 0., 1.];
+    let world = [1., 0., 0., 0., 1., 0., -20., 30., 1.];
+    let m = click_matrix(&local, &scale, &world);
+    assert_eq!(click_world(0.25, 0.75, &m), [-11., 12.]);
+}

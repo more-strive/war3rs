@@ -81,10 +81,27 @@ impl HudTextureCache {
         Some([b.x0, h - b.y1, b.x1, h - b.y0])
     }
 
-    pub(super) fn map_hit(&self, hud: &HudRuntime, [x, y]: [f32; 2]) -> bool {
+    /// E-0333：窗口 y 向下，局部 v 从绘制框底边向上增长。
+    pub(super) fn map_uv(&self, hud: &HudRuntime, [x, y]: [f32; 2]) -> Option<[f32; 2]> {
+        use war3::game_hud::minimap::dispatch::{norm_u, norm_v, NormBox};
         use war3::glue::mousehit::{rect_contains, HitRect};
-        self.map_rect(hud)
-            .is_some_and(|[x0, y0, x1, y1]| rect_contains(&HitRect { x0, y0, x1, y1 }, x, y))
+        let [x0, top, x1, bottom] = self.map_rect(hud)?;
+        let rect = HitRect {
+            x0,
+            x1,
+            y0: top,
+            y1: bottom,
+        };
+        if x1 <= x0 || bottom <= top || !rect_contains(&rect, x, y) {
+            return None;
+        }
+        let bounds = NormBox {
+            x0,
+            x1,
+            y0: bottom,
+            y1: top,
+        };
+        Some([norm_u(x, &bounds), norm_v(y, &bounds)])
     }
 
     pub(super) fn append_map(&self, hud: &HudRuntime, list: &mut DrawList) {

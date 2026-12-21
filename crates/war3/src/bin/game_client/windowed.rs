@@ -533,7 +533,7 @@ impl ClientApp {
             [ctx.width as f32, ctx.height as f32],
         );
         // E-0333 小地图有独立按下链。缺少实时 M(+0x72c) 时也不拾取背后的单位。
-        if self.cache.map_hit(&self.hud, point) {
+        if self.cache.map_uv(&self.hud, point).is_some() {
             return true;
         }
         let Some(cell) = self.hud.command_button_at(point) else {

@@ -1022,13 +1022,21 @@ mod tests {
             assert_eq!(list.quads.len(), count + 1);
             let tile = &list.quads[count];
             let [l, t, r, b] = tile.dst;
-            let hit = |p| launch.hud_cache.map_hit(&launch.hud, p);
+            let hit = |p| launch.hud_cache.map_uv(&launch.hud, p);
             let center = [(l + r) / 2., (t + b) / 2.];
-            assert!(hit(center) && hit([l, t]) && hit([r, b]));
-            for p in [[l - 1., t], [r + 1., b], [l, t - 1.], [r, b + 1.]] {
-                assert!(!hit(p));
+            assert_eq!(hit([l, t]), Some([0., 1.]));
+            assert_eq!(hit([r, b]), Some([1., 0.]));
+            for (point, expected) in [
+                (center, [0.5, 0.5]),
+                ([l + (r - l) * 0.25, t + (b - t) * 0.75], [0.25, 0.25]),
+            ] {
+                let [u, v] = hit(point).unwrap();
+                assert!((u - expected[0]).abs() < 1e-6 && (v - expected[1]).abs() < 1e-6);
             }
-            assert!(!HudTextureCache::default().map_hit(&launch.hud, center));
+            for p in [[l - 1., t], [r + 1., b], [l, t - 1.], [r, b + 1.]] {
+                assert_eq!(hit(p), None);
+            }
+            assert_eq!(HudTextureCache::default().map_uv(&launch.hud, center), None);
             let x = width as f32 / 800.;
             let y = height as f32 / 600.;
             for (got, want) in

@@ -227,11 +227,15 @@ pub const S_SCALE_CONST_VA: u32 = 0x6f99_4ed0;
 /// 只有字节引证，不落构造式）。
 pub const S_DIAGONAL_SOURCES: [&str; 4] = ["+0x20c", "+0x210", "ebp-0x78", "ebp-0x4c"];
 
+/// FUN_6f39a680 前两次乘法。点击路径无需其余三个输出槽。
+pub fn click_matrix(m678: &Mat3, m6c0: &Mat3, m6e4: &Mat3) -> Mat3 {
+    mat_mul(m6e4, &mat_mul(m6c0, m678))
+}
+
 /// 合成段（K6 乘序）：按 [`MUL_CHAIN`] 五步乘链产四积（+0x72c／+0x750／+0x774／
 /// +0x798）。**只有乘序式与操作数链钉值——不造执行台预期值**。
 pub fn composite(inp: &CompositeInput) -> [(Slot, Mat3); 4] {
-    let step1 = mat_mul(inp.m6c0, inp.m678);
-    let m72c = mat_mul(inp.m6e4, &step1);
+    let m72c = click_matrix(inp.m678, inp.m6c0, inp.m6e4);
     let m750 = mat_mul(inp.m69c, inp.m708);
     let m774 = mat_mul(inp.m654, &m750);
     let m798 = mat_mul(inp.s, inp.m708);
