@@ -574,12 +574,21 @@ fn bridge_native_faces_e0253() {
     );
 
     // ——相机写方/Preloader/timerdialog 沿留记录面——
+    let camera = &mut core.camera_fog_mut().camera;
+    camera.pan_to(5.0, 6.0, Some(7.0));
+    camera.set_controller(1, 2.0, 3.0, true);
     core.try_call("SetCameraPosition", &[r(64.0), r(-32.0)])
         .expect("在档");
     assert_eq!(core.presentation().camera_position, Some((64.0, -32.0)));
     core.try_call("SetCameraQuickPosition", &[r(1.0), r(2.0)])
         .expect("在档");
     assert_eq!(core.presentation().camera_quick_position, Some((1.0, 2.0)));
+    let camera = &core.camera_fog().camera;
+    assert_eq!(camera.target_position(), [64.0, -32.0, 0.0]);
+    assert!(!camera.controller_active && !camera.pan_with_z_active);
+    assert_eq!(camera.pan_events.len(), 1);
+    core.try_call("PanCameraTo", &[r(8.0), r(9.0)]).expect("在档");
+    assert_eq!(core.camera_fog().camera.target_position(), [8.0, 9.0, 0.0]);
     core.try_call("Preloader", &[i(0)]).expect("在档");
     assert!(core.presentation().preloads.is_empty(), "null 串静默");
     core.try_call("Preloader", &[i(7)]).expect("在档");

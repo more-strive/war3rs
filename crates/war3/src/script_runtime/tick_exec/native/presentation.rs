@@ -200,13 +200,15 @@ impl TickExecCore {
             }
 
             // ——相机写方/Preloader 沿留记录面（事实面E）——
-            // FUN_6f1f4200（RR）：FUN_6f34f3a0≠0 ∧ FUN_6f34da20()≠0 双门→
-            // FUN_6f346440(x,y)（相机主写方体未逐=沿留归 camstate/camctx 窗；
-            // 产品门=game_ui_alive 显式输入）→输入记录。
+            // E-0253 / E-0323：6f1f4200 → 6f346440 直写目标，保留呈现记录。
             "SetCameraPosition" => {
                 if self.game_ui_alive {
-                    self.presentation.camera_position =
-                        Some((real_arg(args, 0), real_arg(args, 1)));
+                    let xy = (real_arg(args, 0), real_arg(args, 1));
+                    self.presentation.camera_position = Some(xy);
+                    let camera = &mut self.camera_fog.camera;
+                    camera.clear_controller();
+                    camera.target_pos = [xy.0, xy.1, 0.0];
+                    camera.pan_with_z_active = false;
                 }
                 Ok(null_slot())
             }

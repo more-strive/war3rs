@@ -1058,6 +1058,73 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn dota_scene_entry_parity() {
+        use war3::render::world_scene::InstanceDomain;
+        let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+        let root = corpus.join("WarcraftIIIFrozenThrone");
+        let map = corpus.join("DotA v6.83d.w3x");
+        if install_root_missing(&root).is_some() || !map.is_file() {
+            assert_ne!(std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(), Ok("1"));
+            eprintln!("skip-with-reason: missing DotA corpus");
+            return;
+        }
+        let sample = |local_slot, menu: bool| {
+            let handoff = menu.then(|| PlayHandoff {
+                request: PlayRequest {
+                    map_path: map.clone(),
+                    flags: PLAY_REQUEST_GATE_BIT,
+                    game_type_flags: 0,
+                },
+                adv_flags: 0,
+                multiplayer: false,
+            });
+            let args = Args {
+                local_slot,
+                ..Args::default()
+            };
+            let mut launch = launch_world(&args, &root, map.to_str().unwrap(), handoff, true)
+                .expect("DotA launch");
+            let ground = launch.geoset_face.as_ref().expect("terrain");
+            let chain = launch.driver.chain_mut();
+            chain.set_camera_ground_z(ground.ground_z.clone());
+            chain.camera_step_dt(0.0);
+            let cam = chain.camera_state().unwrap();
+            let normal = super::super::game_camera::from_state(cam, 800.0, 600.0);
+            let wide = super::super::game_camera::from_state(cam, 1280.0, 720.0);
+            assert_eq!(normal.view, wide.view);
+            assert_ne!(normal.proj, wide.proj);
+            let snapshot = chain.world_state();
+            let mut scene = launch.world_scene.expect("scene");
+            scene.update_script_units(&snapshot.script_units, |path| {
+                launch.hud.read_texture_bytes(path)
+            });
+            let mut counts = [0usize; 4];
+            for (id, _, _) in scene.draw_instances() {
+                let i = match scene.instances()[id].domain {
+                    InstanceDomain::DooDestructable => 0,
+                    InstanceDomain::DooDoodad => 1,
+                    InstanceDomain::DooMapObject => 2,
+                    InstanceDomain::ScriptUnit => 3,
+                };
+                counts[i] += 1;
+            }
+            eprintln!(
+                "slot={local_slot} menu={menu} target={:?} draws={counts:?}",
+                normal.scene.at
+            );
+            assert!(counts[0] > 0 && counts[1] > 0 && counts[3] > 0);
+            (normal.scene.at, normal.view_proj, wide.view_proj, counts)
+        };
+        let targets = [1, 7].map(|slot| {
+            let direct = sample(slot, false);
+            assert_eq!(direct, sample(slot, true), "slot {slot}");
+            direct.0
+        });
+        // E-0323 OPENING-A：config 将槽 1、7 分配给同坐标的起点 0、5。
+        assert_eq!(targets[0], targets[1]);
+    }
+
     fn check_console(launch: &mut WorldLaunch, skin: &str) {
         let prefix = format!("ui\\console\\{skin}\\{skin}uitile");
         for (width, height) in [(1920, 1080), (800, 600)] {
