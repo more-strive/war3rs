@@ -188,6 +188,7 @@ pub mod minimap;
 pub mod portrait;
 pub mod resources;
 pub mod selection;
+pub mod selection_info;
 pub mod simple_render;
 pub mod stats;
 

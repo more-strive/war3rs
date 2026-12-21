@@ -622,7 +622,10 @@ impl WorldAssemblyStepper {
         //     评估 A 面「场景非世界实体驱动」替代项撤除）。
         let scene_domains = match EffectChain::open(&root) {
             Ok(mut chain) => match (
-                UnitObjDb::load(&mut chain),
+                // 六带逐档地图覆盖装载（SELINFO-PORTRAIT-W：DotA 语料包自嵌
+                // 全量数据档〔UnitBalance 603,499B/UnitUI 759,625B 真档读数〕
+                // ——自定义行仅地图档在档；`unitui_for_map` 先例推广）。
+                UnitObjDb::load_effective(&mut chain, Some(Path::new(&self.map))),
                 DooFamilyBands::load(&mut chain),
             ) {
                 (Ok(db), Ok(families)) => Some((db, families)),
@@ -692,8 +695,22 @@ impl WorldAssemblyStepper {
                 return None;
             }
         };
-        let unit_table = unitui.as_deref().map(UnitModelTable::from_band);
-        let prelude = driver.chain_mut().assemble_prelude(&db, &families);
+        let unitui_owned = match db.unitui_for_map(Path::new(map_path)) {
+            Ok(band) => band.map(std::borrow::Cow::into_owned),
+            Err(e) => {
+                println!("SCENE-ENTITIES-FAILED stage=map-unitui reason={e} fallback=HUD-only");
+                return None;
+            }
+        };
+        let unit_table = unitui_owned.as_ref().map(UnitModelTable::from_band);
+        // 对象库供给链（SELINFO-PORTRAIT-W：world_state 选中对象字段面解析
+        // 域——`assemble_prelude` 同一 db 输入 Arc 转装，零新增装载阶段；
+        // unitui Cow 先转 owned 再 Arc 移动——借用先结清）。
+        let db = std::sync::Arc::new(db);
+        driver.chain_mut().set_unit_obj_db(db.clone());
+        let prelude = driver
+            .chain_mut()
+            .assemble_prelude(db.as_ref(), &families);
         let terrain_z = terrain_face
             .as_ref()
             .and_then(|t| war3::render::world_scene::TerrainZModel::from_terrain_data(&t.data));

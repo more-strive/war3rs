@@ -22,6 +22,13 @@ pub(super) fn install_sell_tables(
     // Hblm=BTNHeroBloodElfPrince/Oshd=BTNShadowHunter/Ulic=
     // BTNLichVersion2〔War3Patch 覆盖序〕/Ntin=BTNHeroTinker
     // 本窗读数）。全缺＝结构化缺席如实（零登记不猜）。
+    //
+    // SELINFO-PORTRAIT-W（2026-12-21）续刀：Profile 串带合入——
+    // `*UnitStrings.txt`（MetaData `unam`/`upro` 等 Profile 带载体）同表
+    // merge（键域与 Func 档互斥：Name/Hotkey vs Art/Sellunits），地图档
+    // 仍后表覆写（DotA 英雄/酒馆/能量圈名=地图串档覆盖安装链——真档读数
+    // [Hmbr] "Lord of Olympus"/[n008] "Intelligence (Sentinel - 1)"/
+    // [ncop] "Circle of Power"）。TRIGSTR 原样透出（e0229 沿留维持）。
     let mut table = war3::objtxt::TxtObjectTable::new();
     let mut bands_loaded = 0usize;
     let mut chain_eff = war3::objdb::EffectChain::open(root).ok();
@@ -32,6 +39,12 @@ pub(super) fn install_sell_tables(
         "Units\\NightElfUnitFunc.txt",
         "Units\\UndeadUnitFunc.txt",
         "Units\\NeutralUnitFunc.txt",
+        "Units\\HumanUnitStrings.txt",
+        "Units\\OrcUnitStrings.txt",
+        "Units\\NightElfUnitStrings.txt",
+        "Units\\UndeadUnitStrings.txt",
+        "Units\\NeutralUnitStrings.txt",
+        "Units\\CampaignUnitStrings.txt",
     ] {
         let Some(hit) = chain_eff
             .as_mut()
@@ -65,6 +78,12 @@ pub(super) fn install_sell_tables(
             "Units\\UndeadUnitFunc.txt",
             "Units\\NightElfUnitFunc.txt",
             "Units\\NeutralUnitFunc.txt",
+            "Units\\CampaignUnitStrings.txt",
+            "Units\\HumanUnitStrings.txt",
+            "Units\\OrcUnitStrings.txt",
+            "Units\\UndeadUnitStrings.txt",
+            "Units\\NightElfUnitStrings.txt",
+            "Units\\NeutralUnitStrings.txt",
         ] {
             if let Ok(bytes) = map_arc.read(name.as_bytes()) {
                 if let Ok(t) = war3::objtxt::parse_txt_object_table(&bytes) {

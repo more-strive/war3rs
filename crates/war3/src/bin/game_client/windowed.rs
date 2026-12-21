@@ -9,6 +9,7 @@ use war3::devchain::backend::{nearest_mode, ModePrefs, ModeRecord};
 use war3::font::misc_ui::ChatFontFace;
 use war3::frame_driver::FrameDriver;
 use war3::game_hud::HudRuntime;
+use war3::game_hud::selection_info::PORTRAIT_STATS_HEIGHT_KEY;
 use war3::game_input::winit_host::WinitInputHost;
 use war3::glue::evtrt::ActivateGate;
 #[cfg(feature = "fontraster")]
@@ -287,6 +288,11 @@ pub(super) struct ClientApp {
     /// fontraster 门内 tip 构建输入束——默认门＝装载照跑、读面缺席）。
     #[cfg_attr(not(feature = "fontraster"), allow(dead_code))]
     l10n_domains: Option<(war3::fdf::tree::StringDomain, war3::fdf::tree::StringDomain)>,
+    /// 肖像双条文本字号（SELINFO-PORTRAIT-W：`UI\MiscUI.txt` [FontHeights]
+    /// PortraitStats——真档 0.011；`font::misc_ui` 生效链读取。缺席/非正＝
+    /// 双条文本缺席如实〔引擎缺键落 0 同口径〕）。
+    #[cfg_attr(not(feature = "fontraster"), allow(dead_code))]
+    portrait_stats_height: Option<f32>,
 }
 
 impl ClientApp {
@@ -364,6 +370,16 @@ impl ClientApp {
         let l10n = l10n_domains.as_ref().map(|(main, fallback)| {
             war3::glue::getstr::GetStringTables::from_domains(main, fallback)
         });
+        // 肖像双条文本字号（SELINFO-PORTRAIT-W：`[FontHeights] PortraitStats`
+        // ——生效链 `UI\MiscUI.txt` 真档 0.011；`font_height` ASCII 大小写
+        // 不敏感精确键查）。缺席如实（双条文本缺席）。
+        let portrait_stats_height = {
+            let mut read = |name: &str| hud.read_bytes(name);
+            read(war3::font::misc_ui::MISCUI_PATH)
+                .ok()
+                .map(|raw| war3::font::misc_ui::MiscUiConfig::from_miscdata(&raw))
+                .and_then(|face| face.font_height(PORTRAIT_STATS_HEIGHT_KEY))
+        };
         // H9 四盖绑定（handler＝`[bar+0x160]` 槽值＝Ordinal_401(0x10b) 分配
         // id——build_contract HANDLER_ALLOC 在档；HUD-EMIT-W2 R344 命中域
         // 接线——未绑＝命中环不派发）。
@@ -437,6 +453,7 @@ impl ClientApp {
             hud_misc,
             hud_row_selector,
             l10n_domains,
+            portrait_stats_height,
         }
     }
 
@@ -875,6 +892,14 @@ impl ClientApp {
                         .extend(self.hud.esc_menu_text(menu, &provider, strings));
                 }
             }
+            // 选中信息发射（SELINFO-PORTRAIT-W）：Detail 名帧文本＋肖像双条
+            // 文本（读数/色=既有 D1 投影单源；PortraitStats 字号=MiscUI 真档
+            // 查取——缺席=双条文本缺席如实）。置于资源/按钮文本之后＝信息栏
+            // 域上层无重叠冲突（域不相交）。
+            list.quads.extend(
+                self.hud
+                    .selection_info_quads(&provider, self.portrait_stats_height),
+            );
             if let Some(rate) = self.fps.rate() {
                 list.quads.extend(war3::render::frameui::fps_overlay_quads(
                     &format!("FPS: {rate:.0}"),

@@ -790,6 +790,10 @@ pub struct WorldEntryChain {
     /// txt 定义档合并表（DOTA-CMDBAR2-W 续刀：图标 Art 查取数据源；None=
     /// 未装载如实）。
     txt_tables: Option<crate::objtxt::TxtObjectTable>,
+    /// 单位对象库供给面（SELINFO-PORTRAIT-W：选中对象数据字段解析域；
+    /// `assemble_prelude` 库侧输入同源——宿主经 [`Self::set_unit_obj_db`]
+    /// 装入，`world_state` 投影按 id 查取。None=未供给＝对象字段面恒缺席）。
+    unit_obj_db: Option<std::sync::Arc<crate::objdb::UnitObjDb>>,
     /// AI 三文件编译单元供给面（E-0330 G12；宿主按 E-0130 生效覆盖序装入，
     /// 脚本车道重装时自动绑定到新执行域 `ai_drive`，不随旧域重置而丢失）。
     ai_script_source: Option<std::sync::Arc<dyn AiScriptUnitSource + Send + Sync>>,
@@ -907,6 +911,48 @@ impl WorldEntryChain {
                         Some((face.handle, vitals))
                     }),
             );
+            // 运行期属性面投影（SELINFO-PORTRAIT-W：`unit_runtime_face` 活记录
+            // 现算——无敌/名字覆写/英雄三围等级；`selected_unit_vitals` 同窗
+            // 供域先例）。
+            snapshot.selected_unit_attrs.extend(
+                snapshot
+                    .script_units
+                    .units
+                    .iter()
+                    .filter(|face| self.selection.contains(face.entity))
+                    .filter_map(|face| {
+                        crate::world_state::unit_runtime_face(core, face.handle)
+                            .map(|f| (face.handle, f))
+                    }),
+            );
+        }
+        // 选中对象数据字段面投影（SELINFO-PORTRAIT-W）：库/串表任一缺席＝
+        // 空面如实；解析按对象 id 去重（同 id 只解析一次）。doo 对象 id 不在
+        // 单位五带＝UnknownObject→面缺席（classify 走 doo 族判别不互扰）。
+        if let Some(db) = self.unit_obj_db.as_deref() {
+            let txt = self.txt_tables.clone().unwrap_or_default();
+            let mut ids = Vec::new();
+            for face in snapshot.script_units.units.iter() {
+                if self.selection.contains(face.entity) {
+                    ids.push(face.obj_id);
+                }
+            }
+            if let Some(prelude) = self.prelude.as_ref() {
+                for &id in &self.selection.ids() {
+                    if let Some(inst) = prelude.entities.instance(id) {
+                        ids.push(inst.obj_id);
+                    }
+                }
+            }
+            for id_bytes in ids {
+                let key = i32::from_be_bytes(id_bytes);
+                if snapshot.selected_obj_fields.contains_key(&key) {
+                    continue;
+                }
+                if let Some(fields) = crate::objinfo::resolve_unit_obj_fields(&id_bytes, db, &txt) {
+                    snapshot.selected_obj_fields.insert(key, fields);
+                }
+            }
         }
         snapshot
     }
@@ -1106,6 +1152,18 @@ impl WorldEntryChain {
     /// txt 合并表只读（HUD 命令格图标 Art 查取面；未装载＝None 如实）。
     pub fn txt_tables(&self) -> Option<&crate::objtxt::TxtObjectTable> {
         self.txt_tables.as_ref()
+    }
+
+    /// 单位对象库供给（SELINFO-PORTRAIT-W：`world_state` 选中对象字段面
+    /// 解析域；`assemble_prelude` 同一 `db` 输入的 Arc 转装——调用方在
+    /// 装配后供给，零新增装载阶段）。幂等覆盖。
+    pub fn set_unit_obj_db(&mut self, db: std::sync::Arc<crate::objdb::UnitObjDb>) {
+        self.unit_obj_db = Some(db);
+    }
+
+    /// 单位对象库只读（选中对象字段面解析域；未供给＝None 如实）。
+    pub fn unit_obj_db(&self) -> Option<&crate::objdb::UnitObjDb> {
+        self.unit_obj_db.as_deref()
     }
 
     /// 选集实体的按钮图标 Art 路径查取（DOTA-CMDBAR3-W per-cell 图标面）：

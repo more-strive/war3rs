@@ -83,6 +83,13 @@ pub struct WorldStateSnapshot {
     pub selection_from_script: bool,
     /// 选中脚本单位的状态，按单位句柄索引。
     pub selected_unit_vitals: BTreeMap<i32, UnitVitals>,
+    /// 选中脚本单位的运行期属性面，按单位句柄索引（[`UnitRuntimeFace`]；
+    /// 缺记录成员缺席——车道缺席恒空面）。
+    pub selected_unit_attrs: BTreeMap<i32, UnitRuntimeFace>,
+    /// 选中实体的对象数据字段面，按对象 id（fourCC 大端位型 i32）索引
+    /// （[`crate::objinfo::UnitObjFields`]；对象库/串表未供给＝恒空面——
+    /// HUD 侧结构化缺席如实）。
+    pub selected_obj_fields: BTreeMap<i32, crate::objinfo::UnitObjFields>,
     /// 战斗面快照（模型层；P2 战斗基础刀面——HUD 消费面）。
     pub battle: BattleSummary,
     /// 模型声明清单（=[`MODEL_DECLARATIONS`]）。
@@ -109,6 +116,79 @@ impl UnitVitals {
         };
         (values != Self::default()).then_some(values)
     }
+}
+
+/// 选中单位运行期属性面（SELINFO-PORTRAIT-W，2026-12-21；HUD 消费投影——
+/// 先例=`selected_unit_vitals` 同窗供域）。
+///
+/// 值源＝脚本车道活记录：无敌/名字覆写＝`unit_attrs` 记录域（E-0318 U4
+/// `SetUnitInvulnerable`→record.invulnerable／U6 名字覆写域）；英雄域＝
+/// `UnitRecord::hero`（E-0308 H1）经 `hero::attrs::get_hero_{str,agi,int}`
+/// 总值面（base+trunc(lv×plus)，E-0308 Q3 转录原样复用）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct UnitRuntimeFace {
+    /// `SetUnitInvulnerable` 运行期旗（E-0318 U4；缺记录=false＝缺省面）。
+    pub invulnerable: bool,
+    /// `SetUnitName` 覆写（E-0318 U6 记录域；None=无覆写）。
+    pub name_override: Option<String>,
+    /// 英雄域（E-0308；非英雄/缺记录=None）。
+    pub hero: Option<UnitHeroFace>,
+}
+
+/// 英雄运行期读面（E-0308 Q3 总值；等级＝GetHeroLevel 语义 level_0based+1）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UnitHeroFace {
+    /// 英雄等级（1 起）。
+    pub level: i32,
+    /// 力量总值（base+成长，`get_hero_str` 同核）。
+    pub strength: i32,
+    /// 敏捷总值。
+    pub agility: i32,
+    /// 智力总值。
+    pub intellect: i32,
+    /// 主属性（1=STR 2=INT 3=AGI 序数承载——HeroState +0xcc 域序）。
+    pub primary: UnitPrimaryAttr,
+}
+
+/// 英雄主属性枚举（`PrimaryAttr` 的 Copy 投影；序=HeroState +0xcc 域）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum UnitPrimaryAttr {
+    #[default]
+    Str,
+    Int,
+    Agi,
+}
+
+impl From<crate::world_runtime::hero::PrimaryAttr> for UnitPrimaryAttr {
+    fn from(v: crate::world_runtime::hero::PrimaryAttr) -> Self {
+        match v {
+            crate::world_runtime::hero::PrimaryAttr::Str => UnitPrimaryAttr::Str,
+            crate::world_runtime::hero::PrimaryAttr::Int => UnitPrimaryAttr::Int,
+            crate::world_runtime::hero::PrimaryAttr::Agi => UnitPrimaryAttr::Agi,
+        }
+    }
+}
+
+/// 投影单位运行期属性面（SELINFO-PORTRAIT-W；`TickExecCore` 活记录现算，
+/// 先例=`script_units_face` 同窗现算口径）。缺单位记录=`None`；英雄域按
+/// `UnitRecord::hero` 在场性；无敌/名字覆写按 `unit_attrs` 记录在场性
+/// （缺记录=缺省面 false/None——`SetUnitInvulnerable` 未施加之缺省语义）。
+pub fn unit_runtime_face(core: &TickExecCore, handle: i32) -> Option<UnitRuntimeFace> {
+    use crate::world_runtime::hero::attrs as hero_attrs;
+    let rec = core.units().get(&handle)?;
+    let hero = rec.hero.as_ref().map(|h| UnitHeroFace {
+        level: h.level_0based + 1,
+        strength: hero_attrs::get_hero_str(h, true, hero_attrs::HeroAttrBonuses::default()),
+        agility: hero_attrs::get_hero_agi(h, true, hero_attrs::HeroAttrBonuses::default()),
+        intellect: hero_attrs::get_hero_int(h, true, hero_attrs::HeroAttrBonuses::default()),
+        primary: UnitPrimaryAttr::from(h.primary_attr),
+    });
+    let attrs = core.unit_attrs().record(handle);
+    Some(UnitRuntimeFace {
+        invulnerable: attrs.is_some_and(|r| r.invulnerable),
+        name_override: attrs.and_then(|r| r.unit_name_override.clone()),
+        hero,
+    })
 }
 
 /// 时钟/状态面（会话镜像与世界时钟两层并列）。
@@ -478,6 +558,8 @@ pub fn assemble(
         selection: selection.ids(),
         selection_from_script: selection.is_from_script(),
         selected_unit_vitals: BTreeMap::new(),
+        selected_unit_attrs: BTreeMap::new(),
+        selected_obj_fields: BTreeMap::new(),
         battle,
         models: MODEL_DECLARATIONS,
     }

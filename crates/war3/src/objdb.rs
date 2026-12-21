@@ -607,14 +607,46 @@ fn le4(v: u32) -> [u8; 4] {
 impl UnitObjDb {
     /// 从生效链装载单位/物品族（七档：六标准带+UnitMetaData）。
     pub fn load(chain: &mut EffectChain) -> std::io::Result<Self> {
-        let load_band = |chain: &mut EffectChain, base: &str| -> std::io::Result<StdBand> {
-            let mut name = String::from(base);
-            name.push_str(".slk");
-            let Some(hit) = chain.read_effective(name.as_bytes()) else {
-                return Err(std::io::Error::other(format!("标准带缺档: {name}")));
+        Self::load_effective(chain, None)
+    }
+
+    /// 装载单位/物品族，六标准带逐档按 **地图覆盖** 选取（SELINFO-PORTRAIT-W，
+    /// 2026-12-21；`unitui_for_map` 先例〔E-0323 OPENING-A B〕推广到六带）：
+    /// `map` 在档且包内有 `Units\<带>.slk` ⇒ 地图档字节整档替换（DotA 语料
+    /// 实证：包自嵌全量数据档——UnitBalance 603,499B/UnitUI 759,625B，自定义
+    /// 行仅地图档在档）；缺成员/缺图＝安装生效链。MetaData 恒安装生效链
+    /// （地图包无 Units\UnitMetaData.slk＝真档读数）。
+    pub fn load_effective(chain: &mut EffectChain, map: Option<&Path>) -> std::io::Result<Self> {
+        let mut map_archive = Vec::new();
+        if let Some(p) = map {
+            match crate::mapload::MapArchive::open(p) {
+                Ok(a) => map_archive.push(a),
+                Err(e) => {
+                    return Err(std::io::Error::other(format!(
+                        "地图包打开失败（{}）：{e}",
+                        p.display()
+                    )))
+                }
+            }
+        }
+        let mut load_band = |chain: &mut EffectChain, base: &str| -> std::io::Result<StdBand> {
+            let member = format!("{base}.slk");
+            if let Some(arc) = map_archive.first_mut() {
+                let member_bytes = member.as_bytes();
+                if arc.contains(member_bytes) {
+                    let bytes = arc.read(member_bytes).map_err(|e| {
+                        std::io::Error::other(format!("地图 {member} 读取失败: {e}"))
+                    })?;
+                    return StdBand::load(base, MAP_BAND_WINNER, &bytes).map_err(|e| {
+                        std::io::Error::other(format!("地图 {member} 解析失败: {e}"))
+                    });
+                }
+            }
+            let Some(hit) = chain.read_effective(member.as_bytes()) else {
+                return Err(std::io::Error::other(format!("标准带缺档: {member}")));
             };
             StdBand::load(base, hit.winner, &hit.bytes)
-                .map_err(|e| std::io::Error::other(format!("{name} 解析失败: {e}")))
+                .map_err(|e| std::io::Error::other(format!("{member} 解析失败: {e}")))
         };
         let mut bands = HashMap::new();
         for (band_name, base) in UNIT_FAMILY_BANDS {
@@ -628,6 +660,44 @@ impl UnitObjDb {
         let meta = MetaTable::load(UNIT_META_BASE, hit.winner, &hit.bytes)
             .map_err(|e| std::io::Error::other(format!("{meta_name} 解析失败: {e}")))?;
         Ok(UnitObjDb { bands, meta })
+    }
+
+    /// 通用字段查询（Profile 虚带=txt 串表查取；SELINFO-PORTRAIT-W 消费面）：
+    /// MetaData 驱动 fourCC→（带,列,type）解析（[`Self::standard_field`] 同一
+    /// 解析序），`Profile` 命中改走 `profile` txt 表——行键=对象 id 原样
+    /// （DotA 自定义 id 大小写敏感＝E-0323 事实 B 表原样）、值键=MetaData
+    /// `field` 列名精确匹配（objtxt 头注④ 原样承载）。TRIGSTR 原值透出
+    /// （e0229 沿留维持，不换链）。
+    pub fn field_with_profile(
+        &self,
+        obj_id: &[u8],
+        fourcc: u32,
+        profile: &crate::objtxt::TxtObjectTable,
+    ) -> Result<FieldValue, QueryError> {
+        let (band_name, col, typ) = self.resolve_field_including_profile(fourcc)?;
+        if band_name == "Profile" {
+            let id_str = std::str::from_utf8(obj_id)
+                .map_err(|_| QueryError::UnknownObject {
+                    id: id4(obj_id),
+                    missing_bands: Vec::new(),
+                })?
+                .to_string();
+            return match profile.get(&id_str, std::str::from_utf8(&col).unwrap_or("")) {
+                Some(v) => Ok(FieldValue::Str(Box::from(v.as_bytes()))),
+                None => Ok(FieldValue::Unset),
+            };
+        }
+        let band = self.band_or_err(band_name)?;
+        match band.cell(obj_id, &col) {
+            Some(cell) => Ok(lexical_value(cell, &typ)),
+            None => {
+                if self.all_query_bands_missing(obj_id) {
+                    Err(self.unknown_object(obj_id))
+                } else {
+                    Ok(FieldValue::Unset)
+                }
+            }
+        }
     }
 
     /// 标准值查询（无修改面；行=对象 id、列=MetaData field）。
@@ -728,8 +798,10 @@ impl UnitObjDb {
         })
     }
 
-    /// MetaData 解析（fourCC→带名+列名+type；Profile 虚带/未知 fourCC 分流）。
-    fn resolve_field(
+    /// MetaData 解析（fourCC→带名+列名+type；Profile 虚带原样返回，分流由
+    /// 调用方承载——[`Self::field_with_profile`] 走 txt 表、SLK 查询族经
+    /// [`Self::resolve_field`] 报 [`QueryError::ProfileBand`]）。
+    fn resolve_field_including_profile(
         &self,
         fourcc: u32,
     ) -> Result<(&'static str, Box<[u8]>, Box<[u8]>), QueryError> {
@@ -738,7 +810,7 @@ impl UnitObjDb {
             .field(fourcc)
             .ok_or(QueryError::UnknownField(fourcc))?;
         if f.slk.as_ref() == b"Profile" {
-            return Err(QueryError::ProfileBand);
+            return Ok(("Profile", f.field.clone(), f.typ.clone()));
         }
         let band_name = UNIT_FAMILY_BANDS
             .iter()
@@ -746,6 +818,18 @@ impl UnitObjDb {
             .map(|(name, _)| *name)
             .ok_or_else(|| QueryError::BandNotLoaded(Box::from(f.slk.as_ref())))?;
         Ok((band_name, f.field.clone(), f.typ.clone()))
+    }
+
+    /// MetaData 解析（fourCC→带名+列名+type；Profile 虚带/未知 fourCC 分流）。
+    fn resolve_field(
+        &self,
+        fourcc: u32,
+    ) -> Result<(&'static str, Box<[u8]>, Box<[u8]>), QueryError> {
+        let (band, col, typ) = self.resolve_field_including_profile(fourcc)?;
+        if band == "Profile" {
+            return Err(QueryError::ProfileBand);
+        }
+        Ok((band, col, typ))
     }
 
     /// 对象在地图双表中的解析位（事实X-1 语义；[`Self::effective_field`] 同一

@@ -137,6 +137,29 @@ pub fn walk_screen_with_widgets_xy(
     )
 }
 
+/// 按名解析帧像素矩形（SELINFO-PORTRAIT-W 信息栏文本发射面，2026-12-21；
+/// 纯消费零新取证）：**真布局解算器单源**——[`LayoutSolver`] 与
+/// [`walk_screen_with_widgets_xy`] 同一求值（`atlas::frame_rect_px_xy` 为
+/// 镜像对拍面，本函数=装配侧同源）；矩形换算＝`layout_to_px` 同式
+/// （顶行在上）。名字查＝`arena.find_child` 平面域（跨树同名由调用方限定
+/// root——信息栏 Detail 子树单树承载）。
+pub fn resolve_frame_rect_px_xy(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host_rect: LayoutRect,
+    ui_scale: UiScale,
+    name: &str,
+) -> Option<PxRect> {
+    let mut solver = LayoutSolver::new_xy(arena, tree, ui_scale);
+    // 根矩形＝宿主矩形（不再求值根自身布局输入；walk 同式）。
+    solver.solved.insert(root, Some(host_rect));
+    let frame = arena.find_child(name)?;
+    solver
+        .rect_of_frame(frame)
+        .map(|r| layout_to_px(&r, &host_rect))
+}
+
 /// [`walk_screen_with_widgets_xy`] 叠加按钮悬停/按压态帧集（E-0255 取证增补二
 /// 事实⑤ 消费）：`hover`＝悬停控件帧集、`pressed`＝按压控件帧集（本帧或
 /// 祖先∈集判定，同 `disabled` 域）——

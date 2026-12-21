@@ -212,6 +212,12 @@ pub struct SelectedEntityFace {
     pub unit: Option<ScriptUnitFace>,
     /// 同一帧已记录的生命和法力。
     pub vitals: Option<UnitVitals>,
+    /// 对象数据字段面（SELINFO-PORTRAIT-W：快照 `selected_obj_fields` 按
+    /// obj_id 命中；库/串表未供给或对象不可解析=None 如实）。
+    pub obj: Option<crate::objinfo::UnitObjFields>,
+    /// 运行期属性面（SELINFO-PORTRAIT-W：快照 `selected_unit_attrs` 按
+    /// 单位句柄命中；车道/记录缺席=None）。
+    pub attrs: Option<crate::world_state::UnitRuntimeFace>,
 }
 
 /// doo 放置面（E-0229 增补十三 事实E-2 七浮点定名+事实C-2 行区生命值）。
@@ -373,6 +379,9 @@ pub fn world_data(
 ) -> HudWorldData {
     let mut selection = Vec::with_capacity(snapshot.selection.len());
     let mut unresolved = Vec::new();
+    // 对象字段面查取缓存（同 id 只取一次；BTreeMap 查找幂等）。
+    let mut obj_cache: std::collections::BTreeMap<i32, Option<crate::objinfo::UnitObjFields>> =
+        std::collections::BTreeMap::new();
     for &id in &snapshot.selection {
         let placed = if snapshot.selection_from_script {
             None
@@ -380,12 +389,15 @@ pub fn world_data(
             entities.and_then(|e| e.instance(id))
         };
         if let Some(inst) = placed {
+            let obj_id = inst.obj_id;
             selection.push(SelectedEntityFace {
                 entity: id,
-                obj_id: inst.obj_id,
+                obj_id,
                 placement: placement_face(&inst.source),
                 unit: None,
                 vitals: None,
+                obj: obj_fields_for(&mut obj_cache, snapshot, obj_id),
+                attrs: None,
             });
             continue;
         }
@@ -396,6 +408,8 @@ pub fn world_data(
                 placement: None,
                 unit: Some(*face),
                 vitals: snapshot.selected_unit_vitals.get(&face.handle).copied(),
+                obj: obj_fields_for(&mut obj_cache, snapshot, face.obj_id),
+                attrs: snapshot.selected_unit_attrs.get(&face.handle).cloned(),
             });
             continue;
         }
@@ -414,6 +428,20 @@ pub fn world_data(
             local_slot_0610: snapshot.clock.local_slot_0610,
         },
     }
+}
+
+/// 对象字段面查取（快照 `selected_obj_fields` 按 fourCC 大端键命中；
+/// cache 只去重查表调用）。缺席=None 如实。
+fn obj_fields_for(
+    cache: &mut std::collections::BTreeMap<i32, Option<crate::objinfo::UnitObjFields>>,
+    snapshot: &WorldStateSnapshot,
+    obj_id: [u8; 4],
+) -> Option<crate::objinfo::UnitObjFields> {
+    let key = i32::from_be_bytes(obj_id);
+    let slot = cache
+        .entry(key)
+        .or_insert_with(|| snapshot.selected_obj_fields.get(&key).cloned());
+    slot.clone()
 }
 
 /// doo 来源放置面提取（非 doo 来源=None）。

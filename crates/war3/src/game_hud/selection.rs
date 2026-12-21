@@ -134,7 +134,9 @@ impl SelectionClass {
 }
 
 /// 选集投影分类（纯函数）。多选（已解析 >1）→ Group；单对象按脚本单位面/
-/// doo 族判别；无判别字段 → Unsupported。
+/// doo 族判别；脚本单位建筑域=对象数据 `ubdg` isbldg（SELINFO-PORTRAIT-W
+/// 升级——DotA 酒馆 n008/能量圈 ncop 真档 isbldg=1）；无判别字段 →
+/// Unsupported。
 pub fn classify(world: &HudWorldData) -> SelectionClass {
     if world.selection.is_empty() {
         return if world.unresolved_selection.is_empty() {
@@ -148,7 +150,10 @@ pub fn classify(world: &HudWorldData) -> SelectionClass {
     }
     let face = &world.selection[0];
     if face.unit.is_some() {
-        return SelectionClass::Unit;
+        return match face.obj.as_ref().and_then(|o| o.is_building) {
+            Some(true) => SelectionClass::Building,
+            _ => SelectionClass::Unit,
+        };
     }
     match face.placement.and_then(|p| p.family) {
         Some(DooFamily::Destructable) => SelectionClass::Destructable,
@@ -194,6 +199,8 @@ pub struct SelectionView {
     pub class: SelectionClass,
     /// 主选对象实体（空/待解析 → None）。
     pub entity: Option<EntityId>,
+    /// 主选对象数据面（SELINFO-PORTRAIT-W：信息视图投影源；空/待解析=None）。
+    pub face: Option<SelectedEntityFace>,
     /// CInfoBar 当前 Detail 索引（空/清空 = 7）。
     pub detail_index: u32,
     /// 活跃 Detail 帧（无/未可见 → None）。
@@ -412,9 +419,12 @@ fn derive_mp(vitals: &UnitVitals) -> Option<BarReadout> {
     })
 }
 
-/// 肖像读数投影（纯函数）：仅 Unit 类激活；缺项保持 None。
+/// 肖像读数投影（纯函数）：Unit/Building 类激活（D1 刷新核门序无单位类门
+/// 〔E-0333 增补（HUD-EV4）Q7 五门＝忙位/wrapper/解析/标签/位20——机器事实〕
+/// ＋`FUN_6f3a9d20` Building 分派既档；建筑=脚本单位域〔酒馆 n008 等〕有
+/// vitals 读数）；缺项保持 None。
 pub fn portrait_view(class: SelectionClass, face: Option<&SelectedEntityFace>) -> PortraitView {
-    if class != SelectionClass::Unit {
+    if !matches!(class, SelectionClass::Unit | SelectionClass::Building) {
         return PortraitView::default();
     }
     let Some(face) = face else {
@@ -563,6 +573,7 @@ impl HudRuntime {
         Some(SelectionView {
             class,
             entity,
+            face: face.cloned(),
             detail_index,
             detail_frame,
             portrait,
