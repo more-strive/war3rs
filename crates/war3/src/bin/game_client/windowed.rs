@@ -618,7 +618,7 @@ impl ClientApp {
         let menu = self.match_menu.view(&self.hud);
         let upper = self.match_menu.upper_view(&self.hud);
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
-        let (mut list, stats, domain, stations_out) = {
+        let (mut list, domain, stations_out) = {
             let domain: ResourceProjection = session_hud::domain_snapshot(
                 self.driver.chain_mut(),
                 &session_hud::domain_slots(self.local_slot, None),
@@ -652,7 +652,7 @@ impl ClientApp {
                 println!("{line}");
                 self.last_wiring = Some(line);
             }
-            let (list, stats) = self.hud.first_frame_with_controls(menu, Some(upper));
+            let (list, _) = self.hud.first_frame_with_controls(menu, Some(upper));
             // 站面全链（HUD-EMIT-W2 R344 建立；HUD-EMIT-W3 R350 源侧接线）：
             // Env＝L10n 双表文案闭包＋阈值表两源＝地图 Misc 覆盖档
             // `UpkeepUsage`（CMiscCustom war3map 域承载——源 A，源 B=
@@ -681,9 +681,11 @@ impl ClientApp {
                 };
                 war3::game_hud::resources::stations::read_frames(&cells, None, &mut env)
             };
-            (list, stats, domain, stations_out)
+            (list, domain, stations_out)
         };
-        self.tally.last_quads = stats.quads;
+        if menu.is_none() {
+            self.cache.append_map(&self.hud, &mut list);
+        }
         // tip 语料纹理挂载（HUD-TIP-W R352；契约 (b)）：war3skins [Default]
         // 名集（bg 对＋四图标名＝tip 发射可引用名面）→语料路径 append 纹理表
         // ——texture_of 闭包按表下标解析；表恒等键逐帧稳定（append-only）＝
@@ -719,6 +721,7 @@ impl ClientApp {
             );
             self.command_cells_quads_logged = true;
         }
+        self.tally.last_quads = list.quads.len();
         self.cache.refresh(&mut self.hud, &list);
         #[cfg(not(feature = "fontraster"))]
         {

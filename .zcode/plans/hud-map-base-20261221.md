@@ -1,0 +1,4 @@
+# 对局 HUD 小地图地形底图
+基准 War3.exe 487622df…5e0f2、Game.dll e04d1716…0c3a 匹配。E-0333 HUD-PRESENT-EV2 +0x17c 地形源、R365 双锚，E-0252 .tga/.blp 读取序，E-0212 mapfmt；复用 MapArchive、menuflow::minimap、norm_box_from_scale 和 HudTextureCache。预期近卫与天灾 800×600 底图矩形 [9.375,455,148.75,593.125]，宽屏分轴缩放。无原始地图成员时不伪造。单位名文字写站和字体未闭合，留取证。
+实现：复用 game_client/command_card.rs 已打开的地图，frame_run.rs 的 HudTextureCache::with_map_assets 在售表缺席时亦读地形成员，排除 Preview。按 menuflow::minimap::decode_minimap_image 和 render::bgra_to_rgba 生成纹理。windowed 与 headless 共用 append_map，前者菜单模态时不追加，使用真实绘制计数。未运行原版，无新增 REA。
+验证：WAR3_REQUIRE_DOTA_CORPUS=1，game_client 15、cmdbar_sell_art_r532 3、game_hud_render_e0209 2、hud_minimap_click_r351 3、hud_minimap_normbox_supply_r469 8，31 通过零失败。两侧 800×600 / 1920×1080 在场性、纹理尺寸和矩形核验通过。首次 rustup 下载失败后用本机已装工具链执行。cargo check --locked -p war3 --bin game_client --features "render fontraster win32" 通过，rustfmt --check 通过。全量未跑（多窗口令）。未打包。未决：动态合成、图标、视野框、迷雾、实际点击接线及窗口对拍。

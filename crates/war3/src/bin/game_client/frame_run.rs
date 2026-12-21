@@ -22,7 +22,8 @@ use super::{EXIT_OK, EXIT_WORLD};
 #[derive(Default)]
 pub(super) struct HudTextureCache {
     // R532：Art 可以指向地图自带图标。仅对单位图标使用嵌套档和后缀搜索。
-    icon_map: Option<war3::mapload::MapArchive>,
+    map_archive: Option<war3::mapload::MapArchive>,
+    terrain: Option<(String, (u32, u32, Vec<u8>))>,
     unit_icons: std::collections::BTreeSet<String>,
     /// 表恒等键（DrawList.textures 路径序）。
     paths: Vec<String>,
@@ -33,12 +34,31 @@ pub(super) struct HudTextureCache {
 }
 
 impl HudTextureCache {
-    pub(super) fn with_unit_icons(
-        map: Option<war3::mapload::MapArchive>,
+    pub(super) fn with_map_assets(
+        mut map: Option<war3::mapload::MapArchive>,
         table: &war3::objtxt::TxtObjectTable,
     ) -> Self {
+        // E-0333 +0x17c 地形源。排除开局前的 Preview 图及编辑器标记。
+        let terrain = map.as_mut().and_then(|archive| {
+            war3::glue::mapinfo::MINIMAP_PREVIEW_CANDIDATES
+                .into_iter()
+                .filter(|name| war3::menuflow::minimap::is_map_bottom_entry(name))
+                .find_map(|name| {
+                    let bytes = archive.read(name.as_bytes()).ok()?;
+                    let (w, h, bgra) =
+                        war3::menuflow::minimap::decode_minimap_image(name, &bytes).ok()?;
+                    Some((
+                        format!(
+                            "{}{name}",
+                            war3::menuflow::minimap::MINIMAP_TEXTURE_KEY_PREFIX
+                        ),
+                        (w, h, war3::render::bgra_to_rgba(&bgra)),
+                    ))
+                })
+        });
         Self {
-            icon_map: map,
+            terrain,
+            map_archive: map,
             unit_icons: table
                 .ids()
                 .filter_map(|id| table.art(id))
@@ -48,13 +68,40 @@ impl HudTextureCache {
         }
     }
 
+    /// E-0333 R365：左下原点的两锚转为 DrawList 顶行原点。只提交地形层。
+    pub(super) fn append_map(&self, hud: &HudRuntime, list: &mut DrawList) {
+        let Some((key, _)) = &self.terrain else {
+            return;
+        };
+        if !hud.snapshot().phase.is_in_game() {
+            return;
+        }
+        let ctx = hud.asset_context();
+        let h = ctx.height as f32;
+        let scale = war3::fdf::layout::UiScale::from_size(ctx.width as f32, h);
+        let b = war3::game_hud::minimap::normbox_supply::norm_box_from_scale(scale);
+        let texture = list.textures.len() as u32;
+        list.textures.push(key.clone());
+        list.texture_flags.push(0x11);
+        list.texture_modes.push(0);
+        list.quads.push(war3::render::frameui::DrawQuad {
+            dst: [b.x0, h - b.y1, b.x1, h - b.y0],
+            uv: [0., 0., 1., 1.],
+            uv_corners: None,
+            texture,
+            color: [1.; 4],
+            frame_alpha: 1.,
+            z: None,
+        });
+    }
+
     /// E-0252 FUN_6f6fe6d0 去扩展名后按 .tga / .blp 查找，E-0098 地图优先。
     /// 缓存命中成员字节，避免 resolve_texture_path 成功后重复解压。
     fn read_icon(&mut self, hud: &mut HudRuntime, path: &str) -> Option<(String, Vec<u8>)> {
         let mut bytes = None;
         let mut probe = |name: &str| -> std::io::Result<Vec<u8>> {
             let embedded = self
-                .icon_map
+                .map_archive
                 .as_mut()
                 .and_then(|map| map.read(name.as_bytes()).ok());
             bytes = Some(match embedded {
@@ -75,6 +122,10 @@ impl HudTextureCache {
         }
         let mut entries = Vec::with_capacity(list.textures.len());
         for path in &list.textures {
+            if let Some((_, image)) = self.terrain.as_ref().filter(|(key, _)| key == path) {
+                entries.push(image.clone());
+                continue;
+            }
             let entry = (|| -> Option<(u32, u32, Vec<u8>)> {
                 let raw = if self.unit_icons.contains(path) {
                     let (resolved, raw) = self.read_icon(hud, path)?;

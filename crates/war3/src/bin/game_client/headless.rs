@@ -85,6 +85,7 @@ fn offscreen_gfx() -> Result<OffscreenGfx, String> {
 pub(super) fn run_headless(
     mut driver: FrameDriver<ClientHost>,
     mut hud: HudRuntime,
+    mut cache: HudTextureCache,
     geoset_face: Option<GeosetFaceCpu>,
     overlay_face: Option<OverlayFace>,
     splat_face: Option<SplatStripFace>,
@@ -113,7 +114,7 @@ pub(super) fn run_headless(
     }
     let mut tally = Tally::default();
     tally.exit_reason = "budget-frames";
-    let mut cache = HudTextureCache::default();
+
     let mut input_host = WinitInputHost::new();
     // splat 条带宿主（E-0300 增补十六两站·SPLAT-W5b）：块域=SCENE-SPLATGRID
     // 桥面域（无地图=0×0 零态）。逐驱动帧两站体（离线声明=无相机→视域重装站
@@ -167,10 +168,11 @@ pub(super) fn run_headless(
 
     // RenderFrame（无头面）：末帧一次离屏 WARP 呈现——`encode_frame` 组合
     // （地形 pass→世界模型层→HUD；HUD-only 帧契约合法缺席各层）。
-    let (list, stats) = {
+    let (mut list, _) = {
         hud.apply_world(&snapshot, driver.chain().prelude().map(|p| &p.entities));
         hud.first_frame()
     };
+    cache.append_map(&hud, &mut list);
     cache.refresh(&mut hud, &list);
     match offscreen_gfx() {
         Ok(mut gfx) => {
@@ -499,8 +501,8 @@ pub(super) fn run_headless(
             tally.presented += 1;
             println!(
                 "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={} world_instances={} unit_poses={}",
-                stats.quads,
-                stats.textures.len(),
+                list.quads.len(),
+                list.textures.len(),
                 coverage,
                 pixels.len() / 4,
                 usize::from(outcome.terrain_drawn),

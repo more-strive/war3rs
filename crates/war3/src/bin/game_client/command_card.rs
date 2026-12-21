@@ -74,16 +74,15 @@ pub(super) fn install_sell_tables(
             }
         }
     }
+    let cache = HudTextureCache::with_map_assets(archive, &table);
     if bands_loaded > 0 {
         let n = chain.register_sell_tables(&table);
-        let cache = HudTextureCache::with_unit_icons(archive, &table);
         chain.set_txt_tables(table);
         println!("SELL-TABLE bands={bands_loaded} sections_registered={n}");
-        cache
     } else {
         println!("SELL-TABLE absent");
-        HudTextureCache::default()
     }
+    cache
 }
 
 /// 在 apply_world 同步当帧选集后调用。无售表时不覆盖其他类型的命令栏。

@@ -1016,7 +1016,24 @@ mod tests {
         let prefix = format!("ui\\console\\{skin}\\{skin}uitile");
         for (width, height) in [(1920, 1080), (800, 600)] {
             launch.hud.resize_viewport(width, height);
-            let (list, stats) = launch.hud.first_frame();
+            let (mut list, stats) = launch.hud.first_frame();
+            let count = list.quads.len();
+            launch.hud_cache.append_map(&launch.hud, &mut list);
+            assert_eq!(list.quads.len(), count + 1);
+            let tile = &list.quads[count];
+            let x = width as f32 / 800.;
+            let y = height as f32 / 600.;
+            for (got, want) in
+                tile.dst
+                    .into_iter()
+                    .zip([9.375 * x, 455. * y, 148.75 * x, 593.125 * y])
+            {
+                assert!((got - want).abs() < 0.01, "{:?}", tile.dst);
+            }
+            launch.hud_cache.refresh(&mut launch.hud, &list);
+            let (w, h, data) = &launch.hud_cache.entries[tile.texture as usize];
+            assert!(*w > 1 && *h > 1 && data.len() == (*w * *h * 4) as usize);
+
             assert!(stats.missing_textures.is_empty(), "{stats:?}");
             let mut tiles: Vec<_> = list
                 .quads

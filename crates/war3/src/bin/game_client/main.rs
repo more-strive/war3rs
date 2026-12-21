@@ -503,7 +503,7 @@ fn run_headless_menu(args: &Args) -> Result<war3::menuflow::PlayHandoff, i32> {
 fn enter_frame_loop(launch: WorldLaunch, args: Args, root: PathBuf, started: Instant) -> i32 {
     if args.headless {
         let WorldLaunch {
-            hud_cache: _,
+            hud_cache,
             driver,
             hud,
             geoset_face,
@@ -524,6 +524,7 @@ fn enter_frame_loop(launch: WorldLaunch, args: Args, root: PathBuf, started: Ins
         run_headless(
             driver,
             hud,
+            hud_cache,
             geoset_face,
             overlay_face,
             splat_face,
