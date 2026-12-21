@@ -103,3 +103,28 @@ fn click_matrix_applies_local_offset_before_scale_and_world_offset() {
     let m = click_matrix(&local, &scale, &world);
     assert_eq!(click_world(0.25, 0.75, &m), [-11., 12.]);
 }
+
+#[test]
+fn rebuild_layout_centers_short_axis_and_preserves_other_slots() {
+    use war3::game_hud::minimap::base_matrix::RebuildSlots;
+    let mut slots = RebuildSlots {
+        m654: [9.; 9],
+        m69c: [8.; 9],
+        m6e4: [7.; 9],
+    };
+    for (size, ratio, fit) in [
+        ([64., 32.], [1., 0.5], [120., 40., 0., 20.]),
+        ([32., 64.], [0.5, 1.], [60., 80., 30., 0.]),
+        ([32., 32.], [1., 1.], [120., 80., 0., 0.]),
+    ] {
+        let got = slots.update_layout(size, [120., 80.], [-18., 12.], [3., -5.]);
+        assert_eq!(got, ratio);
+        let [w, h, x, y] = fit;
+        assert_eq!(slots.m654, [9., 9., 9., 9., 9., 9., 3., -5., 9.]);
+        assert_eq!(slots.m69c, [w, 8., 8., 8., h, 8., x, y, 8.]);
+        assert_eq!(
+            slots.m6e4,
+            [size[0], 0., 7., 0., size[1], 7., -18., 12., 7.]
+        );
+    }
+}

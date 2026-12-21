@@ -227,6 +227,41 @@ pub const S_SCALE_CONST_VA: u32 = 0x6f99_4ed0;
 /// 只有字节引证，不落构造式）。
 pub const S_DIAGONAL_SOURCES: [&str; 4] = ["+0x20c", "+0x210", "ebp-0x78", "ebp-0x4c"];
 
+/// E-0333 EV59：重建前已存在的三块矩阵。保留本段未写入的元素。
+pub struct RebuildSlots {
+    pub m654: Mat3,
+    pub m69c: Mat3,
+    pub m6e4: Mat3,
+}
+
+impl RebuildSlots {
+    /// 6f39ab0d..6f39ac28。返回 +20c/+210 的宽高比。
+    /// origin 按 +16c、+168 排列，translation 按栈 -d4、-d8 排列。
+    pub fn update_layout(
+        &mut self,
+        [w, h]: [f32; 2],
+        [vw, vh]: [f32; 2],
+        origin: [f32; 2],
+        translation: [f32; 2],
+    ) -> [f32; 2] {
+        // COMISS / JBE 在无序时也选 w。
+        let span = if h > w { h } else { w };
+        let rx = w / span;
+        let ry = h / span;
+        self.m654[6..8].copy_from_slice(&translation);
+        self.m69c[0] = rx * vw;
+        self.m69c[4] = ry * vh;
+        self.m69c[6] = ((1.0 - rx) * 0.5) * vw;
+        self.m69c[7] = ((1.0 - ry) * 0.5) * vh;
+        self.m6e4[0] = w;
+        self.m6e4[1] = 0.0;
+        self.m6e4[3] = 0.0;
+        self.m6e4[4] = h;
+        self.m6e4[6..8].copy_from_slice(&origin);
+        [rx, ry]
+    }
+}
+
 /// FUN_6f39a680 前两次乘法。点击路径无需其余三个输出槽。
 pub fn click_matrix(m678: &Mat3, m6c0: &Mat3, m6e4: &Mat3) -> Mat3 {
     mat_mul(m6e4, &mat_mul(m6c0, m678))
