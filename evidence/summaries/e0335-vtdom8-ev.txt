@@ -1,0 +1,30 @@
+== BATTLE-VTDOM8-EV 摘要（R647＝R646 节沿留①②打包＝中体 5 件逐句全录＋大件 4 件 own-body 逐句）==
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前实跑一致）＝零桥 capstone＋PE 直读·零新 REA job·零 War3.exe 启动/attach·零运行期探针·零视觉判读·零 crates
+join 基准＝R646 VTDOM7-EV PIN（10 件 extent/census/出站谱机读提取零手抄）＋E-0334（16 宿主族既档）＋E-0134/E-0191（0x6f18b190 caller 语境）＋E-0223/E-0264/E-0333/E-0337（0x6f02 读壳族既档）＋e0310 closure（0x6f326450 系既档）＝骨架引用即闭零重证·业务语义不猜
+
+== 面① 中体 5 件全 SEQ live==PIN ==
+中体 5 件全 SEQ live==PIN 逐位恒等＝280 条全录（60+62+55+63+40）＝extent 零漂移 join R646 PIN＝逐句叙事见面③
+
+== 面② 大件 4 件全 SEQ live==PIN ==
+大件 4 件全 SEQ live==PIN 逐位恒等＝435 条全录（82+103+125+125）＝extent 零漂移 join R646 PIN＝逐句叙事见面④
+
+== 面③ 中体逐件叙事 ==
+**0x6f02a160 142B/60＝CustomSkin 优先域 int 取值变体**＝序言（sub esp,8/callee-save×3/edi=ecx=域对象·esi=edx=键串）＝域查臂 {mov ecx,0xd→call 0x6f04efb0 TLS 0xd→call 0x6f021fb0 管理器→cmp [ebx+4]/[ebx+8] 双零门→call 0x6f022250(ecx=域对象,edi=节,esi=键) 域查→test/je miss→push [ebp+8]/push esi/edi→call 0x6f022080 int 取值→ret 4}＝偏好臂 {mov ebx,[ebp-8] TLS 会话→[ebx+4] 非零→call 0x6f18b1a0 偏好查→test/je fallback→0x6f18aff0 偏好取值→返}＝fallback {call 0x6f18aff0(ecx=[ebx],edx=edi,esi=键,out=[ebp-4])}＝双出口 ret 4（域 int 值/偏好 int 值）＝E-0337 双源取值叙事同族承（0x6f022080 int 取值·0x6f18b1a0/0x6f18aff0 偏好读）＝E-0334 16 宿主族同带承
+**0x6f02b2a0 129B/62＝同族取值变体二（022450 形）**＝序言同构（edi=ecx/esi=edx）＝域查臂 {TLS→mgr→双零门→022250→命中→call 0x6f022450（取值·hudbd 查询链既档语境承）→ret}＝偏好臂 {[ebx+4] 门→0x6f18b1a0 查→0x6f18afa0 取值→ret｜fallback [ebx]→0x6f18afa0→ret}＝2 出口 ret＝022450 取值变体（R645 面①既档语境承）＝业务语义 UNPROVEN
+**0x6f214a20 154B/55＝0x6f18b190 节读宿主一＝重试环域读体**＝GS cookie 序言（[0x6fb6a774] xor ebp）＝[edi+0x484]==0 门（站 0x6f214a36）→空返臂 GS→ret＝重试环 {esi 0..2→push esi(0)/push 0x104/lea eax,[ebp-0x108]→call 0x6f215470（站 0x6f214a62）→mov ecx,[edi+0x484]→call 0x6f18b240（站 0x6f214a73）→test eax→jne 命中→inc esi/cmp 2/jb 回环}＝命中臂 {mov ecx,[edi+0x484]→lea edx,[ebp-0x108]→push 0→**push 0x6f96fc38（节键名串指针）→call 0x6f18b190（站 0x6f214aa5·E-0191 节读语境承）**→GS check→ret}＝GS check×3 全站（0x6f214a47/0x6f214a89/0x6f214ab1·crates FN_GS_CHECK 单源 join）＝0x6f96fc38 节键名串＝域键 UNPROVEN（不猜）
+**0x6f2b0070 152B/63＝strnicmp 查找宿主二＝批量匹配计数器**＝序言（ebx=[ebp+8]=键串·ecx=eax=域对象 [ebp-4]）＝null/空串门（test ebx→je 空返/cmp byte [ebx],0→je）＝前置 {mov ecx,[eax+0x408]→mov edx,0x6f96fc8c→push 0x6f96fc94→call 0x6f18afa0（站 0x6f2b0098）→[ebp+8]=eax 返值}＝环 {esi 0..[ebp+8]→mov ecx,[eax+0x408]→call 0x6f18b190（站 0x6f2b00c4·E-0191 语境承）→test/je→cmp byte [eax],0/je→**push 0x7fffffff/push eax/push ebx→call 0x6f120682（站 0x6f2b00d9＝Storm!509 strnicmp·E-0302 既档承）**→test/je→inc edi（匹配计数）}＝命中返 edi/miss 返 0＝业务语义（批量匹配计数的调用语境）UNPROVEN
+**0x6f7022b0 106B/40＝三连 float 读取写入器**＝序言（esi=[ebp+0xc]＝索引/ebx=edx＝容器基/edi=[ebp+8]）＝三连 call 0x6f701dd0（站 0x6f7022c9/d9/e9·edx=edi 容器/push esi·esi+1·esi+2＝连续索引/fstp float 返回×3）＝**movss [eax]/[eax+4]/[eax+8] 三写**（eax=[ebp-4]＝ecx 目标·float ×3 from [ebp+0xc]/[ebp+8]/[ebp-8]）＝ret 8（2 栈参清栈）＝三 float 值写入形（业务语义＝向量三分量写入 UNPROVEN·不猜）
+
+== 面④ 大件逐件叙事 ==
+**0x6f02aaf0 272B/82＝float[10] 表读出器（无 cookie 裸 ret 形）**＝序言（ebx=edx 索引→cmp 0xa→cmovae 9＝索引钳制）＝**ucomiss xmm0/[0x6fbb81d0]→jp 快路**（[0x6fbb8160] 已装＝float 表基）＝已装臂 {call 0x6f021fb0→mgr→双零门→**022250(节 0x6f951b14/键 0x6f951f7c)→命中→0221d0 十元环**（esi 0..9→push esi/push 键/节→0221d0→mov [esi*4+0x6fbb8160]＝**float 十元装填**）→返 [ebx*4+0x6fbb8160]}＝miss 臂 {[0x6fbb8110..34]→[0x6fbb8160..84] **十元 BSS 缺省拷**（mov eax,[src]→mov [dst]×10）→返 [ebx*4+0x6fbb8160]}＝2 出口 ret＝0221d0 十元装填＝E-0333『0x6f0221d0 十元装填循环→工作缓存 0x6fbb8138→[ebx*4+缓存] 取行』同族承（本件缓存 0x6fbb8160）＝节/键串 VA {0x6f951b14/0x6f951f7c}＝域键 UNPROVEN
+**0x6f02ac00 357B/103＝int[10] 表读出器（push ebx 起手裸 ret 形）**＝ebx=ecx 索引→cmp 0xa→jb/ret（越界返 0）＝**[0x6fb59310]==-1 门**（站 0x6f02ac0c→jne 已装）＝已装臂 {call 0x6f021fb0→mgr→双零门→022250(节 0x6f951b14/键 0x6f951f60)→命中→**022080 十元环**（esi 0..9→022080→mov [esi*4+0x6fb59310]＝int 十元装填）→返 [ebx*4+0x6fb59310]}＝miss 臂 {[0x6fb592f0] 计数门→cmp 1/cmovbe→**cmovbe+lea [eax+eax*4]＋[eax*8+0x6f951e40..50] 五对拷→[0x6fb59310..20]**＝BSS 缺省五对拷（每对 [eax*8+VA]→[0x6fb593XX]）→返}＝2 出口 ret＝E-0334 读原语族同族承＝节/键串 VA {0x6f951b14/0x6f951f60}＝域键 UNPROVEN
+**0x6f324d80 363B/125＝五 getter 回退链变体一（同构对 0x6f3251f0 系）**＝序言 cookie＋callee-save 三参寄存器装载（VTDOM4 五段叙事同族）＝域查前置（call 0x6f323b90＝CustomSkin 域门读）→域查臂 {0x6f022250 域查→命中→**call 0x6f022010（取值·差异对 A·vs f20 用 022080）**→GS check→ret 0xc}＝miss 回环 {call 0x6f021fb0→二查 022250→jne 回环}＝五 getter 回退链 {call 0x6f68ea50（CAbilityCustomData getter）→call 0x6f696500（null 守卫门）→**call 0x6f697ea0（setter·R635 census 站 0x6f324e00 承）→call 0x6f690a80（查·差异对 B·vs f20 用 690aa0）**→call 0x6f68eae0→0x6f696500→0x6f68ec90→0x6f696500→0x6f68ec00→0x6f696500→0x6f68ed20→0x6f696500→**call 0x6f321030（格式回落）→call 0x6f18b030（兜底·差异对 C·vs f20 用 18aff0）**→GS check→ret 0xc}＝R635 setter census 十站承 join（0x6f324e00∈d80）＝业务语义 UNPROVEN
+**0x6f324f20 363B/125＝同构变体二（差异三对反形）**＝序言/callees 谱机械合（R646 S4 差集断言承）＝域查臂 {**call 0x6f022080（差异对 A 反形）**→GS→ret}＝五 getter 回退链 {0x6f68ea50→0x6f696500→0x6f697ea0→**call 0x6f690aa0（差异对 B 反形）**→0x6f68eae0→…→0x6f321030→**call 0x6f18aff0（差异对 C 反形）**→GS→ret}＝R635 setter census 十站承 join（0x6f324fa0∈f20）＝E-0294 六 getter 表第 6/7 查询变体语境承＝业务语义 UNPROVEN
+
+== 承档引用 containment（运行期逐条机读） ==
+
+== 沿留移交（R648 起·按需域窗） ==
+①中体/大件业务语义（数字性判定/float 表/int 表/五 getter 回退链的调用语境）＝UNPROVEN 承（域词不猜·另刀）②0x6f022160/0x6f022250 全 caller 谱＝menu 线挂账承不自取③两体运行期入口通道他机承原样④R636②「0x6f120688/0x6f120694 extent 钉」承原样＝**R646 节沿留①②就此闭合（中体 5 件 280 条全录＋大件 4 件 435 条全录＝715 条逐位恒等·落档不落码）**
+
+== provenance ==
+探针 evidence/parsers/probe_e0335_vtdom8_ev.py（builder .local/vtdom-ev-r640/ recon7→facts7→gen_probe8 自 Game.dll 机械读数注入零手抄·不入仓）＝23/23 SELF-CHECK
