@@ -1,0 +1,43 @@
+[S0] 基线＋R304 PIN join（Storm.dll 世系）
+  Storm.dll sha256 == R304 BASE_STORM join＝14 靶 extent/SEQ live==PIN 零漂移（骨架引用即闭零重证）
+[S1] R304 CONTAIN/CONTAIN29 join＝嵌套配对 11 对 live 承档
+  CONTAIN 4 对＋CONTAIN29 **10 对**（ecb6/ecd4/ee18 ⊂ ec16·fad4/fada/fae0/fb25 ⊂ face·fb40/fb46/fb52 ⊂ fb3a）＝R304 既档承（R304 概括「9 枚」＝机读 10 对计数差如实并记〔登记性·不回改〕）
+[S2] 面②＝同终墙带形三族（common-end 断言＋内点偏移＋序言形态学）
+  FAM1 容器 0x1503ebd4 803B（sha 24adba581204dea0…）＝starts 0x1503ebd4→0x1503ec16→0x1503ecb6→0x1503ecd4→0x1503ee18＝**全 start walk 至共享终墙 0x1503eef7（common-end 断言机读）**
+    start 0x1503ec16＝push-imm+call 形（序言形态学·真头候选）
+    start 0x1503ecb6＝push-imm+call 形（序言形态学·真头候选）
+    start 0x1503ecd4＝push-ebp prologue 形（序言形态学·真头候选）
+    start 0x1503ee18＝push-ebp prologue 形（序言形态学·真头候选）
+  FAM2 容器 0x1503face 107B（sha c6cfbb0e2e0545c1…）＝starts 0x1503face→0x1503fad4→0x1503fada→0x1503fae0→0x1503fb25＝**全 start walk 至共享终墙 0x1503fb39（common-end 断言机读）**
+    start 0x1503fad4＝IAT jmp thunk 形（序言形态学·真头候选）
+    start 0x1503fada＝IAT jmp thunk 形（序言形态学·真头候选）
+    start 0x1503fae0＝push-imm+call 形（序言形态学·真头候选）
+    start 0x1503fb25＝mov ecx,[ebp-x] 形（序言形态学·真头候选）
+  FAM3 容器 0x1503fb3a 48B（sha 4aa5b0025361e8c2…）＝starts 0x1503fb3a→0x1503fb40→0x1503fb46→0x1503fb52＝**全 start walk 至共享终墙 0x1503fb6a（common-end 断言机读）**
+    start 0x1503fb40＝IAT jmp thunk 形（序言形态学·真头候选）
+    start 0x1503fb46＝IAT jmp thunk 形（序言形态学·真头候选）
+    start 0x1503fb52＝IAT jmp thunk 形（序言形态学·真头候选）
+[S3] 带内相邻段分解＝[start_i, start_{i+1})＋末段＝段数 {5/5/4}＝多体带构成
+  FAM1 分段＝[0x1503ec16,0x1503ecb6) [0x1503ecb6,0x1503ecd4) [0x1503ecd4,0x1503ee18) [0x1503ee18,0x1503eef7)（段 sha256 全表落 PIN）
+    [0x1503ec16,0x1503ecb6) 160B sha 18cf52969ce16e64…
+    [0x1503ecb6,0x1503ecd4) 30B sha 30a347f81f59fc42…
+    [0x1503ecd4,0x1503ee18) 324B sha bb21e9cc807d07c2…
+    [0x1503ee18,0x1503eef7) 223B sha ea6737689ebc311f…
+  FAM2 分段＝[0x1503fad4,0x1503fada) [0x1503fada,0x1503fae0) [0x1503fae0,0x1503fb25) [0x1503fb25,0x1503fb39)（段 sha256 全表落 PIN）
+    [0x1503fad4,0x1503fada) 6B sha 614c6aef206e28f0…
+    [0x1503fada,0x1503fae0) 6B sha d99eb8c4d5ef735c…
+    [0x1503fae0,0x1503fb25) 69B sha bd734f352f64804c…
+    [0x1503fb25,0x1503fb39) 20B sha 39142b8d79823b8b…
+  FAM3 分段＝[0x1503fb40,0x1503fb46) [0x1503fb46,0x1503fb52) [0x1503fb52,0x1503fb6a)（段 sha256 全表落 PIN）
+    [0x1503fb40,0x1503fb46) 6B sha 20514b19eb940ffd…
+    [0x1503fb46,0x1503fb52) 12B sha 1562c7ff199a2582…
+    [0x1503fb52,0x1503fb6a) 24B sha 9c78aa7d7c19b5f4…
+  段数 {5/5/4}＝**多体带构成（各段头真头候选·语义 UNPROVEN 不猜）**
+[S4] 勘正候选＝R304 面①「内点入身体形」读法＝同终墙带 walk 合并形＝非嵌套语义
+  **勘正候选＝「内点入身体形」＝同终墙带形（common-end band）walk 合并＝非嵌套语义〔本世系自修·原文不回改〕**
+  真边界＝各内点 start（序言形态学真头候选）＝R265 双函数紧邻带/R273 真界先例同谱
+  域词负证＝嵌套/容器语义不可机读＝序言形态学机读登记＝带构成语义 UNPROVEN 不猜
+[S5] 增量批次＝群 census 承原样（如实登记）
+  R304 SEQ 1700 条 join 承档＝本刀零新增增量面如实登记＝群 10532 节逐项语义深读仍未展开＝域窗沿留承原（不硬凑）
+
+SELF-CHECK: 112 checks, 0 failed
