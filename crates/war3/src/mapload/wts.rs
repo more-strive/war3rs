@@ -22,6 +22,11 @@ pub struct WtsTable {
 }
 
 impl WtsTable {
+    /// Move the already parsed map strings into the in-match quest/board domain.
+    pub(crate) fn into_entries(self) -> BTreeMap<i32, String> {
+        self.entries
+    }
+
     /// 解析 `.wts` 原始字节流（`FUN_6f6d7e70`：UTF-8 BOM 剥离＋状态机解析）。
     pub fn parse(bytes: &[u8]) -> Self {
         let stripped = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);

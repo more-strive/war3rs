@@ -156,6 +156,28 @@ impl ResourceProjection {
         p
     }
 
+    /// E-0245 / E-0333. A live local player can have readable attributes
+    /// before the first SetPlayerState. Ask the actual JASS getter for those
+    /// cells only. Keep sparse snapshots and absent/remote lanes unchanged.
+    fn read_local_stations(&mut self, core: &mut TickExecCore, slots: &[i32]) {
+        use war3::game_hud::resources::read_chain::*;
+        use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+        let Some(slot) = core.map_host().local_slot.filter(|s| slots.contains(s)) else {return};
+        let integer = |value| Slot { kind: war3::jass::slot_kind::INTEGER, value };
+        let mut player = None;
+        for state in [PS_GOLD, PS_LUMBER, PS_FOOD_CAP, PS_FOOD_USED, PS_FOOD_CAP_CEILING] {
+            if self.states.contains_key(&(slot,state)) {continue}
+            let Some(handle) = *player.get_or_insert_with(|| core.try_call("Player", &[integer(slot)]).ok()) else {return};
+            if let Ok(v) = core.try_call("GetPlayerState", &[handle, integer(state)]) {
+                let raw = match state {
+                    PS_GOLD | PS_LUMBER => v.value.wrapping_mul(10),
+                    _ => v.value,
+                };
+                self.states.insert((slot,state),raw);
+            }
+        }
+    }
+
     /// 域读面（`resource_readout` 的 StateReader 同构）。
     fn get(&self, slot: i32, state: i32) -> Option<i32> {
         self.states.get(&(slot, state)).copied()
@@ -177,6 +199,33 @@ impl ResourceProjection {
                 None
             }
         })
+    }
+
+    pub fn station_frames(
+        &self, local_slot:i32, row_selector:i32,
+        misc:&war3::game_hud::resources::misc_sources::HudMiscSources,
+        strings:Option<&war3::glue::getstr::GetStringTables>,
+    )->stations::FrameReadout {
+                let cells = |state: i32| self.station_value(local_slot, state);
+                let texts = |key: war3::game_hud::resources::upkeep::TextKey| {
+                    let name = war3::game_hud::resources::tooltip_keys::key_name(key);
+                    strings?.get(&name, 256)
+                };
+                let mut table = war3::game_hud::resources::upkeep::TableCache::new();
+                let mut food_cache = war3::game_hud::resources::food_cap::Cache::new();
+                let mut env = war3::game_hud::resources::stations::Env {
+                    table: &mut table,
+                    // R355：Q-C 契约安装档探测值（War3x.mpq 在 ⇒ 1＝TFT
+                    // 行；显式 0 先例升级——回放闸接线沿留照录）。
+                    row_selector: row_selector,
+                    sources: misc.upkeep_sources(),
+                    food: &mut food_cache,
+                    food_source: misc.food_source(),
+                    texts: &texts,
+                    observer_name: "",
+                    name_size: 256,
+                };
+                war3::game_hud::resources::stations::read_frames(&cells, None, &mut env)
     }
 
     /// 来源（`None`=缺席空投影）。
@@ -372,6 +421,15 @@ impl HudSessionLink {
     /// ④tip 域（tip∧host_428_px∧texture_of∧provider）：`TipQuadEnv` 组装
     ///   →`tip_quads`（成本渲染矩形＝E6 六站内化——R140 显式输入退役）。
     pub fn emit(&mut self, inputs: &EmissionInputs<'_>) -> SessionEmission {
+        self.emit_layout(inputs, inputs.ui_scale)
+    }
+
+    /// E-0235. Windowed HUD supplies a vertical scale in pixels per UI unit.
+    pub fn emit_xy(&mut self, inputs: &EmissionInputs<'_>) -> SessionEmission {
+        self.emit_layout(inputs, inputs.y_scale)
+    }
+
+    fn emit_layout(&mut self, inputs: &EmissionInputs<'_>, sy: f32) -> SessionEmission {
         let mut out = SessionEmission {
             string_rects: None,
             text_quads: Vec::new(),
@@ -385,24 +443,25 @@ impl HudSessionLink {
         // ① 几何域（资源条宿主矩形＝显式输入——屏上锚未取证，R140 登记）。
         let string_rects = inputs
             .host_px
-            .map(|host| emission_face::string_frame_rects(host, inputs.ui_scale));
+            .map(|host| emission_face::string_frame_rects_xy(host, inputs.ui_scale, sy));
         let cover_px = string_rects
             .as_ref()
-            .map(|r| emission_face::cover_rects(r, inputs.ui_scale));
+            .map(|r| emission_face::cover_rects_xy(r, inputs.ui_scale, sy));
         out.string_rects = string_rects;
         out.cover_rects = cover_px;
         // ② 文本域（字形供给＝显式输入——栅格域归 fontraster 门）。
-        if let (Some(texts), Some(colours), Some(provider), Some(host)) = (
+        if let (Some(texts), Some(colours), Some(provider), Some(rects)) = (
             inputs.texts.as_ref(),
             inputs.colours.as_ref(),
             inputs.provider,
-            inputs.host_px,
+            string_rects.as_ref(),
         ) {
-            out.text_quads = emission_face::resource_bar_text_quads(
+            out.text_quads = emission_face::resource_text_at(
                 texts,
                 colours,
-                host,
+                rects,
                 inputs.ui_scale,
+                sy,
                 inputs.y_scale,
                 provider,
             );
@@ -459,6 +518,9 @@ impl HudSessionLink {
                 &mut out.hover_ops,
             );
             out.cover_hit = self.cover_hover.hovered;
+        } else if let (Some(old), Some(covers)) = (self.cover_hover.hovered.take(), &self.covers) {
+            // Modal entry, window leave and lost focus have no cursor position.
+            war3::game_hud::resources::hover::leave(&covers[old], &mut self.hover_env, &mut out.hover_ops);
         }
         // ③' 构建体路由承载（HUD-TIP-W R352）：HoverOp::Tooltip（码 5）→
         // 构建体 `FUN_6f3ac2c0`（tooltip::build 单源）＋行集回放（TipShow→
@@ -468,6 +530,13 @@ impl HudSessionLink {
         // upkeep 盖输入缺席（税表 BSS 0x6fbb80e8/0x6fbb8110＋上限
         // `FUN_6f029ec0` 缓存值未 dump＝显式输入沿留）⇒该盖构建跳过＋缺口
         // 登记（不猜补）；构建输入域整体缺席 ⇒ 路由不跑＋缺口登记。
+        // A leave and a new enter can share one frame. Clear the old rows'
+        // visibility before building, even if a required new field is absent.
+        if out.hover_ops.contains(&HoverOp::HideTooltip) {
+            if let Some(frame) = self.tip_frame.as_mut() {
+                frame.show_flag = 0;
+            }
+        }
         let last_tip_op = out
             .hover_ops
             .iter()
@@ -497,8 +566,8 @@ impl HudSessionLink {
                         observed: None,
                         observer_name: build.observer_name,
                         name_size: build.name_size,
-                        // 上限仅在维护环 m 项消费（upkeep 支）——缺席门已拦。
-                        ceiling: build.ceiling.unwrap_or(0),
+                        // The food branch also uses the global ceiling (H2).
+                        ceiling: build.ceiling.unwrap_or_else(|| food_cap::global_ceiling(build.row_selector, build.food_source)),
                         tax_gold,
                         tax_lumber,
                         tax_mult,
@@ -524,15 +593,10 @@ impl HudSessionLink {
             }
             _ => {}
         }
-        if matches!(last_tip_op, Some(HoverOp::HideTooltip)) {
-            if let Some(frame) = self.tip_frame.as_mut() {
-                frame.show_flag = 0; // [tip+0x90]=0
-            }
-        }
         // ④ tip 域（HUD-TIP-W R352：显式输入＝链上帧回填〔show_flag≠0 门〕
         // ＋host_428_px＋texture_of；域不齐＝零 tip 如实）。
         if let (Some(tip), Some(host428), Some(texture_of), Some(provider)) = (
-            inputs.tip,
+            inputs.tip.or_else(|| self.tip_display_frame()),
             inputs.host_428_px,
             inputs.texture_of,
             inputs.provider,
@@ -765,7 +829,11 @@ pub fn domain_slots(local_slot: i32, observed_slot: Option<i32>) -> Vec<i32> {
 pub fn domain_snapshot(chain: &mut WorldEntryChain, slots: &[i32]) -> ResourceProjection {
     chain
         .script_exec_mut()
-        .map(|d| ResourceProjection::from_tick_core(&d.core, slots))
+        .map(|d| {
+            let mut projection = ResourceProjection::from_tick_core(&d.core, slots);
+            projection.read_local_stations(&mut d.core, slots);
+            projection
+        })
         .unwrap_or_else(ResourceProjection::absent)
 }
 

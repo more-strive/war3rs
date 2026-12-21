@@ -66,7 +66,7 @@ impl HudRuntime {
 
     pub(super) fn append_upper_buttons(&self, list: &mut DrawList, input: UpperButtonInput) {
         let bounds = self.upper_button_bounds();
-        let hover = hovered_button(&bounds, input);
+        let hover = hovered_button(&bounds, input).filter(|&i|self.upper_enabled(i));
         let base = list.textures.len() as u32;
         list.textures.push(TEXTURE.to_owned());
         list.texture_flags.push(0x11);
@@ -79,7 +79,7 @@ impl HudRuntime {
         }
         for (button, rect) in bounds.into_iter().enumerate() {
             let Some(dst) = rect else { continue };
-            let row = if button == 0 {
+            let row = if !self.upper_enabled(button) {
                 2
             } else if input.pressed == Some(button) {
                 1
@@ -103,9 +103,9 @@ impl HudRuntime {
         use crate::render::frameui::{text_markup_quads_e0224_anchored, MarkupVAlign};
 
         let bounds = self.upper_button_bounds();
-        let hover = hovered_button(&bounds, input);
+        let hover = hovered_button(&bounds, input).filter(|&i|self.upper_enabled(i));
         let mut keys = upper_buttonbar::STATIC_TEXT_KEYS;
-        keys[0] = "QUESTS";
+        if !self.quest_view.enabled { keys[0] = "QUESTS"; }
         keys[3] = upper_buttonbar::chat_text_keys(self.upper_multiplayer).0;
         let sx = self.ctx.width as f32 / 0.8;
         let sy = self.ctx.height as f32 / 0.6;
@@ -115,14 +115,14 @@ impl HudRuntime {
             let (Some(mut rect), Some(text)) = (rect, strings.get(keys[button], 256)) else {
                 continue;
             };
-            if input.pressed == Some(button) && button != 0 {
+            if input.pressed == Some(button) && self.upper_enabled(button) {
                 let (dx, dy) = upper_buttonbar::PUSHED_TEXT_OFFSET;
                 rect[0] += dx * sx;
                 rect[2] += dx * sx;
                 rect[1] -= dy * sy;
                 rect[3] -= dy * sy;
             }
-            let (r, g, b) = if button == 0 {
+            let (r, g, b) = if !self.upper_enabled(button) {
                 upper_buttonbar::TEXT_COLOR_DISABLED
             } else if hover == Some(button) {
                 upper_buttonbar::TEXT_COLOR_HIGHLIGHT
@@ -154,7 +154,7 @@ fn contains([x0, y0, x1, y1]: [f32; 4], [x, y]: [f32; 2]) -> bool {
 
 fn hovered_button(bounds: &[Option<[f32; 4]>; 4], input: UpperButtonInput) -> Option<usize> {
     let cursor = input.cursor?;
-    (1..bounds.len()).find(|&i| bounds[i].is_some_and(|rect| contains(rect, cursor)))
+    (0..bounds.len()).find(|&i| bounds[i].is_some_and(|rect| contains(rect, cursor)))
 }
 
 fn button_quad(dst: [f32; 4], row: usize, texture: u32) -> DrawQuad {

@@ -326,6 +326,9 @@ pub struct HudRuntime {
     bindings: Vec<HudFrameBinding>,
     esc_backdrop: Option<(crate::fdf::tree::FrameTree, FrameId)>,
     upper_multiplayer: bool,
+    upper_skin: upper_skin::UpperSkin,
+    indicator: time_indicator::Indicator,
+    quest_view: upper_dialog::QuestView,
     report: HudBindReport,
     /// simple 族布局轨运行时（刀E 模型承载：19 名布局域登记+发射成员
     /// 提交；仲裁件②裁定「消费」）。
@@ -380,6 +383,10 @@ pub mod esc_menu;
 pub mod first_frame;
 mod result_dialog;
 mod upper_button_draw;
+mod upper_skin;
+pub mod time_indicator;
+mod upper_dialog;
+pub use upper_dialog::UpperDialog;
 pub use upper_button_draw::UpperButtonInput;
 
 impl HudRuntime {

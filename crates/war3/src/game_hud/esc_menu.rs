@@ -47,7 +47,7 @@ impl HudRuntime {
         })
     }
 
-    fn esc_host(&self) -> LayoutRect {
+    pub(super) fn esc_host(&self) -> LayoutRect {
         LayoutRect {
             c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
         }
@@ -60,6 +60,9 @@ impl HudRuntime {
         scale: UiScale,
         menu: MenuView,
     ) {
+        if let Some(dialog)=UpperDialog::from_panel(menu.panel) {
+            return self.append_upper_dialog(list,host,scale,menu,dialog);
+        }
         let Some(rect) = self.esc_panel_rect(menu.panel, host, scale) else {
             return;
         };
@@ -116,6 +119,9 @@ impl HudRuntime {
     }
 
     pub fn esc_menu_buttons(&self, panel: u32) -> Vec<MenuButton> {
+        if let Some(dialog)=UpperDialog::from_panel(panel) {
+            return self.upper_dialog_buttons(dialog);
+        }
         let host = self.esc_host();
         let scale = UiScale::from_host(&host);
         let Some(rect) = self.esc_panel_rect(panel, host, scale) else {
@@ -181,6 +187,9 @@ impl HudRuntime {
 
         let host = self.esc_host();
         let scale = UiScale::from_host(&host);
+        if let Some(dialog)=UpperDialog::from_panel(menu.panel) {
+            return self.upper_dialog_text(menu,dialog,provider,strings);
+        }
         let Some(rect) = self.esc_panel_rect(menu.panel, host, scale) else {
             return Vec::new();
         };

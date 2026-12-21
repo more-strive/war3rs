@@ -88,6 +88,9 @@ impl HudRuntime {
                     None,
                     None,
                 );
+                if *name == "ResourceBarFrame" {
+                    self.upper_skin.apply_icons(&mut sub.textures);
+                }
                 if let Some(rect) = anchored {
                     translate_to_host(&mut sub, &rect, &host);
                 }
@@ -215,6 +218,9 @@ impl HudRuntime {
             }
         }
         if let Some(upper) = upper.filter(|_| self.ui_built) {
+            if let Some(frame) = self.indicator_frame() {
+                frame.append(&mut list, scale, self.ctx.height as f32);
+            }
             self.append_upper_buttons(&mut list, upper);
         }
         if let Some(menu) = menu.filter(|_| self.ui_built) {

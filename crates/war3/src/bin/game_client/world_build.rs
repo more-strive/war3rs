@@ -370,6 +370,7 @@ impl WorldAssemblyStepper {
             hud.report().fdf_missing.len()
         );
         hud.set_upper_multiplayer(self.multiplayer);
+        hud.load_upper_skin(Path::new(&self.map));
         self.hud = Some(hud);
         Ok(())
     }
@@ -833,7 +834,10 @@ impl WorldAssemblyStepper {
         let ai_audits = bootstrap_outputs.ai_audits;
         let hero_misc = bootstrap_outputs.hero_misc;
         let mut driver = self.driver.take().expect("stage 7 已建 driver");
-        let hud = self.hud.take().expect("stage 1 已建 hud");
+        let mut hud = self.hud.take().expect("stage 1 已建 hud");
+        if let Some(lane) = driver.chain_mut().script_exec_mut() {
+            hud.install_board_strings(lane.core.quest_board_mut());
+        }
         let geoset_face = self.geoset_face.take();
         let overlay_face = self.overlay_face.take();
         let splat_face = self.splat_face.take();

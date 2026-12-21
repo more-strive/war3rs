@@ -120,6 +120,8 @@ mod session_hud;
 mod terrain;
 mod windowed;
 mod world_build;
+#[cfg(test)]
+mod top_hud_tests;
 
 /// 缺省分辨率（E-0005 800×600；与 HudAssetContext 缺省同源）。
 const HOST_W: u32 = 800;

@@ -2,7 +2,7 @@
 //! opens CEscMenu on F10, E-0167 routes Escape within it, and E-0192 supplies
 //! MainPanel event cases. The quit action is E-0340 `FUN_6f3a56d0`.
 
-use war3::game_hud::HudRuntime;
+use war3::game_hud::{HudRuntime, UpperDialog};
 use war3::game_hud::esc_menu::MenuView;
 use war3::game_input::esc_state_route;
 use war3::glue::cases::ESC_MAIN_CASES;
@@ -12,6 +12,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Button {
     Menu,
+    Dialog(UpperDialog),
     Case(u32),
 }
 
@@ -31,6 +32,39 @@ pub(super) struct MatchMenu {
 }
 
 impl MatchMenu {
+    pub(super) fn is_modal(&self)->bool {self.panel!=0}
+
+    pub(super) fn quests_open(&self)->bool {self.panel == UpperDialog::Quests as u32}
+
+    fn upper_button(hud:&HudRuntime,index:usize)->Option<Button>{
+        if !hud.upper_enabled(index) {return None}
+        let dialog=match index {
+            0=>UpperDialog::Quests,
+            1=>return Some(Button::Menu),
+            2=>UpperDialog::Allies,
+            3=>UpperDialog::Chat,
+            _=>return None,
+        };
+        hud.binding(hud.upper_dialog_name(dialog))?.tree.as_ref()?;
+        Some(Button::Dialog(dialog))
+    }
+
+    // E-0335 FUN_6f3520f0 cases 308..30b in a live non-replay match.
+    fn upper_key(&mut self,hud:&HudRuntime,key:KeyCode,press:bool)->bool{
+        let index=match key {
+            KeyCode::F9=>0,KeyCode::F10=>1,KeyCode::F11=>2,KeyCode::F12=>3,
+            _=>return false
+        };
+        if press {
+            if self.is_modal(){
+                if key==KeyCode::F10 && UpperDialog::from_panel(self.panel).is_none() {self.back()}
+            } else if let Some(button)=Self::upper_button(hud,index) {
+                self.activate(button)
+            }
+        }
+        true
+    }
+
     pub(super) fn upper_view(&self, hud: &HudRuntime) -> war3::game_hud::UpperButtonInput {
         if self.panel != 0 {
             return Default::default();
@@ -66,10 +100,7 @@ impl MatchMenu {
         let [x, y] = self.mouse?;
         let inside = |[x0, y0, x1, y1]: [f32; 4]| x0 <= x && y0 <= y && x < x1 && y < y1;
         if self.panel == 0 {
-            return hud
-                .upper_menu_button_bounds()
-                .filter(|&r| inside(r))
-                .map(|_| Button::Menu);
+            return Self::upper_button(hud,hud.upper_button_at([x,y])?);
         }
         hud.esc_menu_buttons(self.panel)
             .into_iter()
@@ -80,7 +111,10 @@ impl MatchMenu {
 
     fn activate(&mut self, button: Button) {
         self.pressed = None;
+        self.upper_pressed=None;
         self.panel = match (self.panel, button) {
+            (0, Button::Dialog(dialog))=>dialog as u32,
+            (panel, Button::Case(_)) if UpperDialog::from_panel(panel).is_some()=>0,
             (0, Button::Menu) => 1,
             (1, Button::Case(7)) => 2,
             (1, Button::Case(8)) => 0,
@@ -100,6 +134,12 @@ impl MatchMenu {
     }
 
     fn back(&mut self) {
+        if UpperDialog::from_panel(self.panel).is_some() {
+            self.panel=0;
+            self.pressed=None;
+            self.upper_pressed=None;
+            return
+        }
         let route = esc_state_route(self.panel, self.panel != 0);
         if let Some(case) = ESC_MAIN_CASES
             .iter()
@@ -124,6 +164,8 @@ impl MatchMenu {
             }
             WindowEvent::CursorLeft { .. } => {
                 self.mouse = None;
+                self.pressed = None;
+                self.upper_pressed = None;
                 modal
             }
             WindowEvent::MouseInput {
@@ -148,10 +190,11 @@ impl MatchMenu {
                 }
             }
             WindowEvent::KeyboardInput { event, .. } => {
+                if let PhysicalKey::Code(code)=event.physical_key {
+                    if self.upper_key(hud,code,event.state==ElementState::Pressed && !event.repeat){return true}
+                }
                 if event.state == ElementState::Pressed && !event.repeat {
                     match event.physical_key {
-                        PhysicalKey::Code(KeyCode::F10) if modal => self.back(),
-                        PhysicalKey::Code(KeyCode::F10) => self.activate(Button::Menu),
                         PhysicalKey::Code(KeyCode::Escape) if modal => self.back(),
                         PhysicalKey::Code(code) if modal => {
                             let shortcut =
@@ -167,7 +210,7 @@ impl MatchMenu {
                         _ => {}
                     }
                 }
-                modal || event.physical_key == PhysicalKey::Code(KeyCode::F10)
+                modal
             }
             WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. } => modal,
             _ => false,
@@ -359,5 +402,64 @@ mod tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+pub(super) fn verify_upper_controls(hud:&mut HudRuntime){
+    let mut menu=MatchMenu::default();
+    let pointer=|state| WindowEvent::MouseInput{device_id:winit::event::DeviceId::dummy(),state,button:MouseButton::Left};
+    let press=pointer(ElementState::Pressed);
+    let release=pointer(ElementState::Released);
+    let center=|r:[f32;4]|[(r[0]+r[2])/2.,(r[1]+r[3])/2.];
+    let moved=|p:[f32;2]| WindowEvent::CursorMoved{
+        device_id:winit::event::DeviceId::dummy(),
+        position:winit::dpi::PhysicalPosition::new(p[0] as f64,p[1] as f64),
+    };
+    let away=[0.5,0.5];
+    for (i,key) in [KeyCode::F9,KeyCode::F10,KeyCode::F11,KeyCode::F12].into_iter().enumerate(){
+        let target=center(hud.upper_button_bounds()[i].unwrap());
+        // A press only activates when released over the same button.
+        menu.mouse=Some(target);
+        assert!(menu.on_event(hud,&press));
+        assert_eq!(menu.upper_view(hud).pressed,Some(i));
+        assert!(!menu.on_event(hud,&moved(away)));
+        assert_eq!(menu.upper_view(hud).pressed,None);
+        assert!(menu.on_event(hud,&release));
+        assert!(!menu.is_modal());
+        menu.mouse=Some(target);
+        assert!(menu.on_event(hud,&press));
+        assert_eq!(menu.upper_view(hud).pressed,Some(i));
+        assert!(menu.on_event(hud,&release));
+        let panel=menu.panel;
+        assert_eq!(panel,[0x240,1,0x238,0x23c][i]);
+        let (draw,stats)=hud.first_frame_with_controls(menu.view(hud),Some(menu.upper_view(hud)));
+        let (bare,_)=hud.first_frame_with_controls(None,Some(Default::default()));
+        assert!(draw.quads.len()>bare.quads.len(),"panel={panel:#x} {:?}",stats.missing_textures);
+        // While modal, background clicks and other top keys are consumed.
+        menu.mouse=Some(away);
+        assert!(menu.on_event(hud,&press));
+        assert!(menu.on_event(hud,&release));
+        assert_eq!(panel,menu.panel);
+        assert_eq!(menu.view(hud).unwrap().pressed,None);
+        for other in [KeyCode::F9,KeyCode::F11,KeyCode::F12] {
+            assert!(menu.upper_key(hud,other,true));
+            assert_eq!(panel,menu.panel);
+        }
+        // Releases cannot activate without the same-button press.
+        menu.mouse=None;
+        assert!(menu.on_event(hud,&press));
+        assert!(menu.on_event(hud,&release));
+        assert_eq!(panel,menu.panel);
+        let close=hud.esc_menu_buttons(panel).into_iter().find(|b|panel!=1 || b.code==8).unwrap();
+        assert!(close.bounds[2]>close.bounds[0] && close.bounds[3]>close.bounds[1],"{panel} {:?}",close.bounds);
+        menu.mouse=Some(center(close.bounds));
+        assert!(menu.on_event(hud,&press));
+        assert!(menu.on_event(hud,&release));
+        assert!(!menu.is_modal());
+        assert!(menu.upper_key(hud,key,true));
+        assert_eq!(menu.panel,panel);
+        menu.back();
+        assert!(!menu.is_modal());
     }
 }

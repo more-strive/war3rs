@@ -166,22 +166,18 @@ pub struct FrameText<'a> {
 /// 单点形 ↔ 资源条宿主矩形；Upkeep 帧宽＝[`build_contract::FDF_UPKEEP_WIDTH`]、
 /// 余三帧无 Width 声明）。返回 px 矩形 `[x0,y0,x1,y1]`（顶行在上）。
 pub fn string_frame_rects(host_px: [f32; 4], ui_scale: f32) -> [[f32; 4]; 4] {
+    string_frame_rects_xy(host_px, ui_scale, ui_scale)
+}
+
+/// E-0235: offsets and sizes use the corresponding viewport axis.
+pub fn string_frame_rects_xy(host_px: [f32; 4], sx: f32, sy: f32) -> [[f32; 4]; 4] {
     let mut out = [[0.0f32; 4]; 4];
     for (i, &(slot, x, y)) in build_contract::FDF_ANCHORS.iter().enumerate() {
         let width = (slot == build_contract::FDF_JUSTIFY_CENTER_SLOT)
             .then_some(build_contract::FDF_UPKEEP_WIDTH);
-        out[i] = frame_rect(
-            &FrameAnchor {
-                own: 2,
-                rel: 2,
-                x,
-                y,
-            },
-            width,
-            build_contract::TEMPLATE_HEIGHT,
-            host_px,
-            ui_scale,
-        );
+        let point = anchor_point_px(2, x * sx, y * sy, host_px);
+        out[i] = rect_from_point(2, point, width.unwrap_or_default() * sx,
+            build_contract::TEMPLATE_HEIGHT * sy);
     }
     out
 }
@@ -247,7 +243,15 @@ pub fn resource_bar_text_quads(
     y_scale: f32,
     provider: &dyn GlyphProvider,
 ) -> Vec<DrawQuad> {
-    let rects = string_frame_rects(host_px, ui_scale);
+    resource_text_at(texts, colours, &string_frame_rects(host_px, ui_scale), ui_scale, ui_scale, y_scale, provider)
+}
+
+/// Draw into the exact same rectangles as the hover covers. The last scale
+/// is the font rasterizer scale, independent of the layout axis pair.
+pub fn resource_text_at(
+    texts: &[Option<&str>;4], colours: &[u32;4], rects: &[[f32;4];4],
+    ui_scale: f32, height_scale: f32, y_scale: f32, provider: &dyn GlyphProvider,
+) -> Vec<DrawQuad> {
     let mut out = Vec::new();
     for i in 0..4usize {
         let slot = build_contract::FDF_ANCHORS[i].0;
@@ -273,7 +277,7 @@ pub fn resource_bar_text_quads(
             font: build_contract::TEMPLATE_SCALE,
         };
         out.extend(frame_text_quads_at(
-            &frame, rects[i], ui_scale, y_scale, provider,
+            &frame, rects[i], ui_scale, height_scale, y_scale, provider,
         ));
     }
     out
@@ -328,13 +332,14 @@ fn frame_text_quads_at(
     frame: &FrameText,
     rect: [f32; 4],
     ui_scale: f32,
+    height_scale: f32,
     y_scale: f32,
     provider: &dyn GlyphProvider,
 ) -> Vec<DrawQuad> {
     let Some(text) = frame.text.filter(|t| !t.is_empty()) else {
         return Vec::new();
     };
-    let font_px = font_pixel_height_e0224(frame.font * ui_scale, y_scale);
+    let font_px = font_pixel_height_e0224(frame.font * height_scale, y_scale);
     let max_width = frame.width.map(|w| w * ui_scale).unwrap_or(f32::INFINITY);
     text_markup_quads_e0224_anchored(
         text,
@@ -345,7 +350,7 @@ fn frame_text_quads_at(
         max_width,
         argb_to_rgba(frame.argb),
         rect,
-        frame.height * ui_scale,
+        frame.height * height_scale,
         y_scale,
         0.0,
         provider,
@@ -360,8 +365,12 @@ fn frame_text_quads_at(
 /// (0,0)（[`build_contract::COVER_ANCHOR`]）；尺寸＝宽 0.071875·s × 高
 /// 0.01875·s（[`build_contract::COVER_WIDTH`]/[`COVER_HEIGHT`] 位型值）。
 pub fn cover_rects(text_rects: &[[f32; 4]; 4], ui_scale: f32) -> [HitRect; 4] {
-    let w = build_contract::COVER_WIDTH * ui_scale;
-    let h = build_contract::COVER_HEIGHT * ui_scale;
+    cover_rects_xy(text_rects, ui_scale, ui_scale)
+}
+
+pub fn cover_rects_xy(text_rects: &[[f32;4];4], sx: f32, sy: f32) -> [HitRect;4] {
+    let w = build_contract::COVER_WIDTH * sx;
+    let h = build_contract::COVER_HEIGHT * sy;
     let mut out = [HitRect {
         x0: 0.0,
         x1: 0.0,

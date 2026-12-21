@@ -347,43 +347,11 @@ impl ClientApp {
         let font: Option<()> = None;
         #[cfg(not(feature = "fontraster"))]
         let _ = &font;
-        // L10n 双表（HUD-EMIT-W2 R344；HUD-TIP-W R352 域本体随持）：GlobalStrings
-        // 主表＋InfoPanelStrings 回退表——E-0246 事实①回退查取语义；装载失败=
-        // 结构化缺席行（维护帧文本缺席如实）。
-        let l10n_domains = {
-            let mut read = |name: &str| hud.read_bytes(name);
-            let mut load = |path: &str| -> Option<war3::fdf::tree::StringDomain> {
-                let raw = read(path).ok()?;
-                let text = String::from_utf8(raw).ok()?;
-                war3::fdf::parse(&text).ok().map(|doc| {
-                    war3::fdf::tree::StringDomain::from_documents(std::iter::once(&doc))
-                        .expect("StringList 域构建（语料档门内）")
-                })
-            };
-            match (
-                load("UI\\FrameDef\\GlobalStrings.fdf"),
-                load("UI\\FrameDef\\InfoPanelStrings.fdf"),
-            ) {
-                (Some(main), Some(fallback)) => {
-                    let tables =
-                        war3::glue::getstr::GetStringTables::from_domains(&main, &fallback);
-                    println!(
-                        "L10N ok main={} fallback={}",
-                        tables.len_main(),
-                        tables.len_fallback()
-                    );
-                    Some((main, fallback))
-                }
-                (main, fallback) => {
-                    println!(
-                        "L10N-MISSING global={} infopanel={} (维护帧文本缺席如实)",
-                        main.is_some(),
-                        fallback.is_some()
-                    );
-                    None
-                }
-            }
-        };
+        // E-0333 C2: profile FrameDef overlays the installed TOC strings.
+        let l10n_domains = hud.upper_string_domains();
+        if l10n_domains.is_none() {
+            println!("L10N-MISSING upper HUD strings");
+        }
         let l10n = l10n_domains.as_ref().map(|(main, fallback)| {
             war3::glue::getstr::GetStringTables::from_domains(main, fallback)
         });
@@ -726,6 +694,12 @@ impl ClientApp {
         // station_texts）在 cache.refresh 之后走 `link.emit`
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
+        if let Some(lane) = self.driver.chain_mut().script_exec_mut() {
+            self.hud.sync_clock(&snapshot.clock, &lane.core.fx_env().daynight);
+            let boards = lane.core.quest_board_mut();
+            boards.hud.quest_dialog_open = self.match_menu.quests_open();
+            self.hud.sync_quests(boards);
+        }
         let menu = self.match_menu.view(&self.hud);
         let upper = self.match_menu.upper_view(&self.hud);
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
@@ -770,28 +744,9 @@ impl ClientApp {
             // war3campaign 域恒空，E-0333 Q1③＋E-0337 增补②；键不在 ⇒
             // Sources::EMPTY 缺省表）＋FoodCeiling 源（键在 ⇒ 列表首元钳
             // [1,300]，键不在 ⇒ Absent 缺省表行）。缺失文案表不阻断数值站。
-            let stations_out = {
-                let cells = |state: i32| domain.station_value(self.local_slot, state);
-                let texts = |key: war3::game_hud::resources::upkeep::TextKey| {
-                    let name = war3::game_hud::resources::tooltip_keys::key_name(key);
-                    self.l10n.as_ref()?.get(&name, 256)
-                };
-                let mut table = war3::game_hud::resources::upkeep::TableCache::new();
-                let mut food_cache = war3::game_hud::resources::food_cap::Cache::new();
-                let mut env = war3::game_hud::resources::stations::Env {
-                    table: &mut table,
-                    // R355：Q-C 契约安装档探测值（War3x.mpq 在 ⇒ 1＝TFT
-                    // 行；显式 0 先例升级——回放闸接线沿留照录）。
-                    row_selector: self.hud_row_selector,
-                    sources: self.hud_misc.upkeep_sources(),
-                    food: &mut food_cache,
-                    food_source: self.hud_misc.food_source(),
-                    texts: &texts,
-                    observer_name: "",
-                    name_size: 256,
-                };
-                war3::game_hud::resources::stations::read_frames(&cells, None, &mut env)
-            };
+            let stations_out = domain.station_frames(
+                self.local_slot, self.hud_row_selector, &self.hud_misc, self.l10n.as_ref(),
+            );
             (list, domain, stations_out)
         };
         if menu.is_none() {
@@ -896,21 +851,9 @@ impl ClientApp {
             if let Some(color) = stations_out.food_color {
                 colours[3] = color;
             }
-            // 命中域鼠标读数（HUD-EMIT-W2 R344）：winit 物理像素→ctx 空间
-            // 映射（窗口实际尺寸→ctx 比例——显式接线选择；纯函数核
-            // `cursor_to_ctx_px`＝套件 T04 向量域）。None=无光标读数＝命中
-            // 环不派发如实。
-            let mouse = {
-                // winit 0.30 无 Window::cursor_position——客户域物理像素已由
-                // WinitInputHost::on_cursor_moved 捕获（窗口化事件循环喂入）。
-                let (cx, cy) = self.input.last_cursor();
-                let s = gfx.window.inner_size();
-                Some(war3::game_hud::first_frame::cursor_to_ctx_px(
-                    [cx, cy],
-                    [s.width, s.height],
-                    frame.ctx_size,
-                ))
-            };
+            // The menu owns the physical cursor and clears it on leave, blur
+            // or modal entry. Resize updates HudRuntime in the same units.
+            let mouse = upper.cursor;
             // 命令按钮 tooltip（DOTA-CMDBAR-INTERACT-W）：悬停格→对象数据
             // （Name/条件/Ubertip/费用）帧；非在局/模态/无命中/离窗清除。
             // 优先级：命令按钮 tip > 覆盖链 tip（资源条盖提示无命令悬停时
@@ -925,10 +868,8 @@ impl ClientApp {
                 tip_active,
             );
             let command_tip = self.command_tip.as_ref().map(|t| t.frame.clone());
-            // tip 链帧回填（HUD-TIP-W R352）：show_flag≠0 门读面克隆——
-            // `tip_display_frame`；None＝未构建/已隐＝tip 发射缺席如实。
-            let chain_tip = self.link.tip_display_frame().cloned();
-            let display_tip = command_tip.as_ref().or(chain_tip.as_ref());
+            // The resource tooltip is resolved after this frame's enter/leave.
+            let display_tip = command_tip.as_ref();
             // 资源栏与提示共用本帧玩家快照、地图覆盖和版本行。税表及缓存上限
             // 仍未接入，不推断维护费提示。盖和条的显式句柄保持原承载。
             let tip_cells = |state: i32| domain.station_value(self.local_slot, state);
@@ -949,7 +890,9 @@ impl ClientApp {
                         cells: &tip_cells,
                         observer_name: "",
                         name_size: 256,
-                        ceiling: None,
+                        ceiling: Some(war3::game_hud::resources::food_cap::global_ceiling(
+                            self.hud_row_selector, self.hud_misc.food_source(),
+                        )),
                         taxes: None,
                     });
             let inputs = session_hud::EmissionInputs {
@@ -977,7 +920,7 @@ impl ClientApp {
                 host_428_px: Some([0.0, 0.0, frame.ctx_size[0], frame.ctx_size[1]]),
                 tip_build,
             };
-            let emission = self.link.emit(&inputs);
+            let emission = self.link.emit_xy(&inputs);
             let eline = session_hud::emission_line(&emission);
             if self.last_emission.as_deref() != Some(eline.as_str()) {
                 println!("{eline}");
@@ -1466,6 +1409,11 @@ impl ApplicationHandler for ClientApp {
         if self.match_menu.on_event(&self.hud, &event) {
             if self.match_menu.is_modal() {
                 self.minimap_cancel_capture("modal");
+            }
+            if self.match_menu.is_modal() {
+                // Releases while modal are consumed, so drop pre-modal holds.
+                self.scroll_keys = KeyScrollState::default();
+                self.mouse_pan.cancel_drag();
             }
             match self.match_menu.exit {
                 Some(MenuExit::Program) => {
