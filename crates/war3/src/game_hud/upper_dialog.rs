@@ -48,6 +48,15 @@ pub(super) struct QuestView {
     description: String,
 }
 
+impl QuestView {
+    /// 测试只读视图（2026-12-21 顶部 HUD 测试补强窗；`#[cfg(test)]` 门内，
+    /// 不扩写面、零产品构建影响）。
+    #[cfg(test)]
+    pub(super) fn text(&self) -> (&str, &str) {
+        (&self.title, &self.description)
+    }
+}
+
 /// `0x6f3a8050` (E-0311 Q1) only shows details and the item list when the
 /// quest is both discovered and enabled; both flags gate eligibility before
 /// selecting the displayed quest. Required-first preference and list order

@@ -378,3 +378,402 @@ fn quest_view_requires_enabled_and_discovered() {
         Some("hidden")
     );
 }
+
+// ─────────────────────────
+// 层 6 顶部 HUD 端到端（E-0311 Q1 JASS 原生任务→任务板→HUD；E-0209 C4 屏上
+// 发射态）——DotA 语料门（缺失时非 WAR3_REQUIRE_DOTA_CORPUS 静默跳过）。
+// ─────────────────────────
+
+/// DotA 语料就绪判定（同 `top_hud_tests` 口径：缺失时非强置语料环境即跳过）。
+fn dota_corpus_ready() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+    let root = data.join("WarcraftIIIFrozenThrone");
+    let map = data.join("DotA v6.83d.w3x");
+    if !root.join("Game.dll").is_file() || !map.is_file() {
+        assert_ne!(
+            std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(),
+            Ok("1")
+        );
+        eprintln!("SKIP_ENV missing DotA or baseline install");
+        return None;
+    }
+    Some((root, map))
+}
+
+/// DotA 会话（`LoadSession` 直达，同 `game_hud_session_e0255::real_session` 形）。
+fn corpus_session(map: &std::path::Path) -> crate::game_session::GameSession {
+    let policy = crate::game_session::LoadPolicy {
+        base_files: &["war3map.w3i"],
+    };
+    match crate::game_session::LoadSession::new(map, policy).run() {
+        crate::game_session::StartOutcome::Started(s) => s,
+        other => panic!("DotA 会话链应 Started：{other:?}"),
+    }
+}
+
+/// JASS 原生任务 75 桥 → `QuestBoardState` → `HudRuntime` 任务视图/任务按钮
+/// 端到端（E-0311 Q1；脚本桥先例 `quest_board_e0311::bridge::core`——
+/// `TickExecCore::new`＋字面量串表＋本地槽；零 REA job、零启动器）。
+#[test]
+fn quest_natives_flow_into_top_hud() {
+    use crate::jass::slot_kind;
+    use crate::script_runtime::stream_vm::{NativeBridge, Slot};
+    use crate::script_runtime::tick_exec::TickExecCore;
+
+    let Some((root, map)) = dota_corpus_ready() else {
+        return;
+    };
+    let session = corpus_session(&map);
+    let hud = &mut HudRuntime::bind(&session, HudAssetContext::new(root)).expect("bind HUD");
+
+    let mut core = TickExecCore::new();
+    core.set_literal_strings(&[
+        "".to_owned(),
+        "TRIGSTR_9001".to_owned(),
+        "TRIGSTR_9002".to_owned(),
+        "q2\u{6807}\u{9898}".to_owned(),
+    ]);
+    core.map_host_mut().local_slot = Some(1);
+    let s = |id| Slot {
+        kind: slot_kind::STRING,
+        value: id,
+    };
+    let yes = Slot {
+        kind: slot_kind::BOOLEAN,
+        value: 1,
+    };
+    let no = Slot {
+        kind: slot_kind::BOOLEAN,
+        value: 0,
+    };
+    let call = |core: &mut TickExecCore, name: &str, args: &[Slot]| -> Slot {
+        core.try_call(name, args)
+            .unwrap_or_else(|e| panic!("{name} 桥调用失败：{e:?}"))
+    };
+
+    // ① CreateQuest（0x6f1de5f0）：EnableQuestBtn(1)＋flag_3c4＋尾插 → 任务
+    //    按钮启用经 sync_quests 进 upper_enabled(0)。
+    let h1 = call(&mut core, "CreateQuest", &[]);
+    {
+        let boards = core.quest_board();
+        assert!(boards.hud.quest_button_enabled);
+        assert!(boards.hud.quest_log_flag_3c4);
+    }
+    hud.sync_quests(core.quest_board());
+    assert!(hud.upper_enabled(0));
+
+    // ② QuestSetTitle/QuestSetDescription 写 `TRIGSTR_` 形串：经任务板 WTS
+    //    供给面写时展开（E-0311；WTS＝测试注册条目，先例
+    //    `quest_board_e0311::bridge`），再经 sync_quests 进任务视图。
+    core.quest_board_mut()
+        .wts
+        .insert(9001, "\u{53d1}\u{73b0}\u{54e8}\u{5175}".to_owned());
+    core.quest_board_mut()
+        .wts
+        .insert(9002, "\u{54e8}\u{5175}\u{63cf}\u{8ff0}".to_owned());
+    call(&mut core, "QuestSetTitle", &[h1, s(1)]);
+    call(&mut core, "QuestSetDescription", &[h1, s(2)]);
+    {
+        let id = *core.quest_board().quests.order().last().unwrap();
+        let q = core.quest_board().quests.quest(id).unwrap();
+        assert_eq!(q.title, "\u{53d1}\u{73b0}\u{54e8}\u{5175}");
+        assert_eq!(q.description, "\u{54e8}\u{5175}\u{63cf}\u{8ff0}");
+    }
+    core.quest_board_mut().hud.quest_dialog_open = true;
+    hud.sync_quests(core.quest_board());
+    assert_eq!(hud.quest_view.text().0, "\u{53d1}\u{73b0}\u{54e8}\u{5175}");
+    assert_eq!(hud.quest_view.text().1, "\u{54e8}\u{5175}\u{63cf}\u{8ff0}");
+
+    // ③ 选首与回退：`0x6f3a8050` 先过滤 ENABLED∧DISCOVERED 再 required 先；
+    //    无合格任务 ⇒ 标题/描述清空。非 TRIGSTR 串原样入视图。
+    let h2 = call(&mut core, "CreateQuest", &[]);
+    call(&mut core, "QuestSetTitle", &[h2, s(3)]);
+    hud.sync_quests(core.quest_board());
+    assert_eq!(
+        hud.quest_view.text().0,
+        "\u{53d1}\u{73b0}\u{54e8}\u{5175}",
+        "序内首个必选任务在视图"
+    );
+    call(&mut core, "QuestSetEnabled", &[h1, no]);
+    hud.sync_quests(core.quest_board());
+    assert_eq!(
+        hud.quest_view.text().0,
+        "q2\u{6807}\u{9898}",
+        "h1 退出资格 ⇒ required 回退 h2"
+    );
+    call(&mut core, "QuestSetDiscovered", &[h2, no]);
+    hud.sync_quests(core.quest_board());
+    assert_eq!((hud.quest_view.text()), ("", ""), "无合格任务 ⇒ 视图清空");
+
+    // ④ DestroyQuest（0x6f1df710）：销毁任务退出候选集；视图回退剩余任务。
+    call(&mut core, "QuestSetDiscovered", &[h2, yes]);
+    hud.sync_quests(core.quest_board());
+    assert_eq!(hud.quest_view.text().0, "q2\u{6807}\u{9898}");
+    call(&mut core, "DestroyQuest", &[h1]);
+    assert_eq!(core.quest_board().quests.order().len(), 1, "销毁移除候选");
+    call(&mut core, "DestroyQuest", &[h2]);
+    hud.sync_quests(core.quest_board());
+    assert_eq!(hud.quest_view.text().0, "", "全部销毁 ⇒ 视图清空");
+
+    // ⑤ ForceQuestDialogUpdate（0x6f1e0e20）：关框只置 quest_dialog_dirty；
+    //    开框重建＋清脏＋计数。
+    let h3 = call(&mut core, "CreateQuest", &[]);
+    call(&mut core, "QuestSetTitle", &[h3, s(3)]);
+    core.quest_board_mut().hud.quest_dialog_open = false;
+    let (rebuilds0, force0) = {
+        let b = core.quest_board();
+        (b.hud.quest_dialog_rebuilds, b.hud.force_update_calls)
+    };
+    call(&mut core, "ForceQuestDialogUpdate", &[]);
+    {
+        let b = core.quest_board();
+        assert_eq!(b.hud.force_update_calls, force0 + 1);
+        assert_eq!(b.hud.quest_dialog_rebuilds, rebuilds0, "关框不重建");
+        assert!(b.hud.quest_dialog_dirty, "关框只置挂起重build");
+    }
+    core.quest_board_mut().hud.quest_dialog_open = true;
+    call(&mut core, "ForceQuestDialogUpdate", &[]);
+    {
+        let b = core.quest_board();
+        assert_eq!(b.hud.quest_dialog_rebuilds, rebuilds0 + 1, "开框重建");
+        assert!(!b.hud.quest_dialog_dirty, "重建清脏");
+    }
+    hud.sync_quests(core.quest_board());
+    assert_eq!(hud.quest_view.text().0, "q2\u{6807}\u{9898}");
+
+    // ⑥ FlashQuestDialogButton（0x6f1e08a0）：开框不新启动闪烁；关框启动
+    //    闪烁旗＋计数（启停动画归 HUD 线，不在证据内不推断）。
+    {
+        let b = core.quest_board_mut();
+        b.hud.quest_button_flashing = false;
+        b.hud.flash_btn_calls = 0;
+        b.hud.quest_log_modified_plays = 0;
+    }
+    core.quest_board_mut().hud.quest_dialog_open = true;
+    call(&mut core, "FlashQuestDialogButton", &[]);
+    {
+        let b = core.quest_board();
+        assert!(b.hud.quest_button_enabled);
+        assert!(!b.hud.quest_button_flashing, "开框不新启动闪烁");
+        assert_eq!(
+            (b.hud.flash_btn_calls, b.hud.quest_log_modified_plays),
+            (1, 1)
+        );
+    }
+    core.quest_board_mut().hud.quest_dialog_open = false;
+    call(&mut core, "FlashQuestDialogButton", &[]);
+    {
+        let b = core.quest_board();
+        assert!(b.hud.quest_button_flashing, "关框启动闪烁");
+        assert_eq!(b.hud.flash_btn_calls, 2);
+    }
+
+    // ⑦ 边界：关框 sync 保持旧视图（重开时刷新）；重开＋sync 无合格清空。
+    call(&mut core, "DestroyQuest", &[h3]);
+    hud.sync_quests(core.quest_board());
+    assert_eq!(
+        hud.quest_view.text().0,
+        "q2\u{6807}\u{9898}",
+        "关框 sync 保持旧视图"
+    );
+    core.quest_board_mut().hud.quest_dialog_open = true;
+    hud.sync_quests(core.quest_board());
+    assert_eq!(hud.quest_view.text().0, "", "重开＋sync ⇒ 无合格清空");
+}
+
+/// 屏上发射态（E-0209 C4）：禁用 Quests 悬停无 ADD 高亮、行选按状态机
+/// （禁用 row2、Pushed row1、启用 row0）；ADD 高亮＝row3＋模式 3。
+#[test]
+fn upper_button_draw_states_and_hover_gating() {
+    let Some((root, map)) = dota_corpus_ready() else {
+        return;
+    };
+    let session = corpus_session(&map);
+    let hud = &mut HudRuntime::bind(&session, HudAssetContext::new(root)).expect("bind HUD");
+    hud.resize_viewport(800, 600);
+    let bounds = hud.upper_button_bounds();
+    assert!(bounds.iter().all(Option::is_some), "{bounds:?}");
+    let (quests, menu) = (bounds[0].unwrap(), bounds[1].unwrap());
+    let center = |r: [f32; 4]| [(r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0];
+    let slice = |row: usize| {
+        let (l, r, t, b) = upper_buttonbar::STATE_SLICES[row];
+        [l, t, r, b]
+    };
+    // 顶部四钮 quad 以 dst=按钮矩形识别（发射层会把裸名纹理重映射为真实
+    // 资产路径——first_frame skins_resolved 重映射，纹理名不可作过滤键）。
+    let bound_set: Vec<[f32; 4]> = bounds.iter().flatten().copied().collect();
+    let btn_quads = |list: &DrawList| -> Vec<crate::render::frameui::DrawQuad> {
+        list.quads
+            .iter()
+            .filter(|q| bound_set.iter().any(|b| *b == q.dst))
+            .cloned()
+            .collect()
+    };
+
+    // ① 新绑定初态＝Quests 禁用（C1 装配站 `disable_quests` 恰 1）：悬停其
+    //    上不出 ADD 高亮（hover 门 `upper_enabled`），Quests 切片=row2。
+    assert!(!hud.upper_enabled(0));
+    let (list, _) = hud.first_frame_with_controls(
+        None,
+        Some(UpperButtonInput {
+            cursor: Some(center(quests)),
+            pressed: None,
+        }),
+    );
+    let btn = btn_quads(&list);
+    assert_eq!(btn.len(), 4, "禁用钮悬停无 ADD 高亮：{btn:?}");
+    assert!(btn.iter().any(|q| q.dst == quests && q.uv == slice(2)));
+    assert!(
+        btn.iter()
+            .all(|q| list.texture_modes[q.texture as usize] == 0),
+        "无 ADD 模式纹理"
+    );
+
+    // ② pressed 输入打在禁用 Quests 上仍=row2（CSimpleButton 按下门
+    //    `[+0x138]!=0`：禁用不进 Pushed）。
+    let (list, _) = hud.first_frame_with_controls(
+        None,
+        Some(UpperButtonInput {
+            cursor: None,
+            pressed: Some(0),
+        }),
+    );
+    let btn2 = btn_quads(&list);
+    assert_eq!(btn2.len(), 4);
+    assert!(btn2.iter().any(|q| q.dst == quests && q.uv == slice(2)));
+
+    // ③ 启用 Quests＋悬停/按下 Menu：四钮＋第 5 枚 ADD 高亮（row3＋模式 3）；
+    //    Menu pressed=row1；启用 Quests=row0。
+    let mut boards = crate::world_runtime::quest_board::QuestBoardState::new();
+    boards.create_quest();
+    hud.sync_quests(&boards);
+    assert!(hud.upper_enabled(0));
+    let (list, _) = hud.first_frame_with_controls(
+        None,
+        Some(UpperButtonInput {
+            cursor: Some(center(menu)),
+            pressed: Some(1),
+        }),
+    );
+    let btn3 = btn_quads(&list);
+    assert_eq!(btn3.len(), 5, "启用钮悬停＝四钮＋ADD 高亮");
+    assert!(btn3.iter().any(|q| {
+        q.dst == menu
+            && q.uv == slice(3)
+            && list.texture_modes[q.texture as usize] == upper_buttonbar::HIGHLIGHT_ALPHA_MODE_ADD
+    }));
+    assert!(btn3.iter().any(|q| q.dst == menu && q.uv == slice(1)));
+    assert!(btn3.iter().any(|q| q.dst == quests && q.uv == slice(0)));
+}
+
+/// 文本层状态断言（E-0209 C4 三色＋Pushed 偏移＋禁用键选择）：合成串域把
+/// 启用键 `KEY_QUESTS`（窄 "II"）与禁用键 `QUESTS`（宽 "WWWW"）区分开，
+/// 键选择经标签宽度可观察；偏移/颜色按常量位值机械断言。
+#[cfg(feature = "fontraster")]
+#[test]
+fn upper_button_text_colors_offsets_and_disabled_key_selection() {
+    let Some((root, map)) = dota_corpus_ready() else {
+        return;
+    };
+    let session = corpus_session(&map);
+    let hud = &mut HudRuntime::bind(&session, HudAssetContext::new(root)).expect("bind HUD");
+    hud.resize_viewport(800, 600);
+
+    let mut doc = crate::fdf::Document::default();
+    doc.stmts.push(crate::fdf::Stmt::StringList(
+        [
+            ("KEY_QUESTS", "II"),
+            ("QUESTS", "WWWW"),
+            ("KEY_MENU", "MM"),
+            ("KEY_ALLIES", "AA"),
+            ("KEY_CHAT", "CC"),
+            ("KEY_LOG", "LL"),
+        ]
+        .iter()
+        .map(|(k, v)| crate::fdf::StringListEntry {
+            ident: (*k).to_owned(),
+            values: vec![crate::fdf::Value::Str((*v).to_owned())],
+        })
+        .collect(),
+    ));
+    let domain = crate::fdf::tree::StringDomain::from_documents([&doc]).unwrap();
+    let strings = crate::glue::getstr::GetStringTables::from_domains(
+        &domain,
+        &crate::fdf::tree::StringDomain::default(),
+    );
+    let font =
+        crate::menuflow::assemble::font::assemble_font_reads(&mut |p| hud.read_bytes(p)).unwrap();
+    let mut provider = crate::render::atlas::AtlasGlyphProvider::new(font.cache, font.atlas, 0)
+        .with_font_file(font.file);
+    if let Some(cache) = font.cjk_cache {
+        provider = provider.with_cjk_cache(cache);
+    }
+
+    let quests = hud.upper_button_bounds()[0].unwrap();
+    let input = |pressed| UpperButtonInput {
+        cursor: None,
+        pressed,
+    };
+    fn quests_quads<'a>(
+        quads: &'a [crate::render::frameui::DrawQuad],
+        quests: &[f32; 4],
+    ) -> Vec<&'a crate::render::frameui::DrawQuad> {
+        quads
+            .iter()
+            .filter(|q| q.dst[0] < quests[2] && quests[0] < q.dst[2])
+            .collect()
+    }
+    let span_x = |quads: &[&crate::render::frameui::DrawQuad]| {
+        quads.iter().map(|q| q.dst[2]).fold(f32::MIN, f32::max)
+            - quads.iter().map(|q| q.dst[0]).fold(f32::MAX, f32::min)
+    };
+    let text =
+        |hud: &HudRuntime, pressed| hud.upper_button_text(input(pressed), &provider, &strings);
+
+    // 禁用（新绑定初态）：键=QUESTS（宽）＋色=Disabled(0.4,0.4,0.4)；
+    // pressed 输入不应用 Pushed 偏移（禁用不进 Pushed）。
+    let off = text(hud, None);
+    let off_q = quests_quads(&off, &quests);
+    assert!(!off_q.is_empty(), "禁用 Quests 文本行在");
+    assert!(
+        off_q.iter().all(|q| q.color == [0.4, 0.4, 0.4, 1.0]),
+        "Disabled 三色模板"
+    );
+    let off_span = span_x(&off_q);
+    let pushed = text(hud, Some(0));
+    let pushed_q = quests_quads(&pushed, &quests);
+    assert_eq!(pushed_q.len(), off_q.len());
+    for (a, b) in off_q.iter().zip(pushed_q.iter()) {
+        assert_eq!(a.dst, b.dst, "禁用不应用 Pushed 偏移");
+    }
+
+    // 启用：键=KEY_QUESTS（窄）＋色=Normal 白；宽度差即禁用键选择可观察。
+    let mut boards = crate::world_runtime::quest_board::QuestBoardState::new();
+    boards.create_quest();
+    hud.sync_quests(&boards);
+    let on = text(hud, None);
+    let on_q = quests_quads(&on, &quests);
+    assert!(
+        on_q.iter().all(|q| q.color == [1.0, 1.0, 1.0, 1.0]),
+        "Normal 三色模板"
+    );
+    let on_span = span_x(&on_q);
+    assert!(
+        on_span < off_span,
+        "启用=KEY_QUESTS(II) 禁用=QUESTS(WWWW) ⇒ 禁用键选择可观察：{on_span} vs {off_span}"
+    );
+
+    // 启用＋pressed：整矩形 Pushed 偏移 (0.001,-0.001)·(sx,sy)=1000 ⇒
+    // 四分量各 +1.0px（C4 `ButtonPushedTextOffset` 位型）。
+    let on_pushed = text(hud, Some(0));
+    let onp_q = quests_quads(&on_pushed, &quests);
+    assert_eq!(onp_q.len(), on_q.len());
+    for (a, b) in on_q.iter().zip(onp_q.iter()) {
+        for k in 0..4 {
+            assert!(
+                (b.dst[k] - (a.dst[k] + 1.0)).abs() < 1e-3,
+                "Pushed 偏移 +0.001×1000：{k}"
+            );
+        }
+    }
+}

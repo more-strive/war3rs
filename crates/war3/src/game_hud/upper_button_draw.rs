@@ -169,3 +169,96 @@ fn button_quad(dst: [f32; 4], row: usize, texture: u32) -> DrawQuad {
         z: None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    //! 顶部四钮纯函数面（E-0209 C4：命中矩形半开、四态切片行选、悬停槽序
+    //! 首中、C1 装配槽/路由表、Chat 键对）。屏上发射态语料断言见
+    //! `game_hud::tests` 语料门测试。
+
+    use super::*;
+
+    /// `button_quad` 行选映射：row 即 `STATE_SLICES` 行序（Normal/Pushed/
+    /// Disabled/Highlight-ADD），uv=[left, top, right, bottom]，同源图集
+    /// 垂直 4 行（行距 0.25、行高 0.171875，C4 语料直读）。
+    #[test]
+    fn button_quad_uv_follows_state_slice_rows() {
+        for (row, &(left, right, top, bottom)) in upper_buttonbar::STATE_SLICES.iter().enumerate() {
+            let q = button_quad([0.0, 0.0, 1.0, 1.0], row, 7);
+            assert_eq!(q.uv, [left, top, right, bottom], "row {row}");
+            assert_eq!(q.texture, 7);
+            assert_eq!((bottom - top, right - left), (0.171_875, 0.664_062_5));
+            if row > 0 {
+                assert_eq!(top - upper_buttonbar::STATE_SLICES[row - 1].2, 0.25);
+            }
+        }
+    }
+
+    /// 命中矩形半开（`x0<=x<x1 ∧ y0<=y<y1`）；悬停按槽序首中；光标缺席
+    /// ＝无悬停（按态不参与命中）。
+    #[test]
+    fn contains_is_half_open_and_hovered_button_picks_slot_order() {
+        assert!(contains([0.0, 0.0, 10.0, 10.0], [0.0, 0.0]));
+        assert!(contains([0.0, 0.0, 10.0, 10.0], [9.9, 9.9]));
+        assert!(!contains([0.0, 0.0, 10.0, 10.0], [10.0, 5.0]));
+        assert!(!contains([0.0, 0.0, 10.0, 10.0], [5.0, 10.0]));
+        let bounds = [
+            Some([0.0, 0.0, 10.0, 10.0]),
+            None,
+            Some([0.0, 0.0, 10.0, 10.0]),
+            None,
+        ];
+        let input = |cursor| UpperButtonInput { cursor, pressed: None };
+        assert_eq!(hovered_button(&bounds, input(Some([5.0, 5.0]))), Some(0));
+        assert_eq!(hovered_button(&bounds, input(Some([99.0, 99.0]))), None);
+        assert_eq!(hovered_button(&bounds, input(None)), None);
+    }
+
+    /// Chat/Log 第 4 钮文案键对＝C4 逐字（多人 `KEY_CHAT`/`CHAT`；单人被
+    /// `FUN_6f398340` 改写为 `KEY_LOG`/`LOG`）。
+    #[test]
+    fn chat_text_keys_matches_c4_pairs() {
+        assert_eq!(
+            upper_buttonbar::chat_text_keys(true),
+            (upper_buttonbar::KEY_CHAT, upper_buttonbar::CHAT_LABEL)
+        );
+        assert_eq!(
+            upper_buttonbar::chat_text_keys(false),
+            (upper_buttonbar::KEY_LOG, upper_buttonbar::LOG_LABEL)
+        );
+    }
+
+    /// C1 装配表：装配序 Menu/Allies/Quests/Chat ↔ 槽 {0x130/0x134/0x138/
+    /// 0x160}；屏上序（BUTTONS=Quests/Menu/Allies/Chat）与静态键序一致。
+    #[test]
+    fn assemble_table_matches_station_offsets_and_screen_order() {
+        let (frames, slots) = upper_buttonbar::assemble_buttons();
+        assert_eq!(
+            frames,
+            [
+                upper_buttonbar::MENU_BUTTON_FRAME,
+                upper_buttonbar::ALLIES_BUTTON_FRAME,
+                upper_buttonbar::QUESTS_BUTTON_FRAME,
+                upper_buttonbar::CHAT_BUTTON_FRAME,
+            ]
+        );
+        assert_eq!(
+            slots,
+            [
+                upper_buttonbar::MENU_SLOT_OFF,
+                upper_buttonbar::ALLIES_SLOT_OFF,
+                upper_buttonbar::QUESTS_SLOT_OFF,
+                upper_buttonbar::CHAT_SLOT_OFF,
+            ]
+        );
+        // 屏上序 BUTTONS 与静态键序 STATIC_TEXT_KEYS 逐位同名对齐
+        // （Quests/Menu/Allies/Chat；C4 四钮几何与键表）。
+        for (frame, key) in upper_buttonbar::BUTTONS.iter().zip(upper_buttonbar::STATIC_TEXT_KEYS)
+        {
+            let token = frame
+                .trim_start_matches("UpperButtonBar")
+                .trim_end_matches("Button");
+            assert_eq!(token.to_ascii_uppercase(), key.trim_start_matches("KEY_"));
+        }
+    }
+}

@@ -759,3 +759,87 @@ fn t12_link_build_route_and_feed() {
     );
     assert!(link.tip_display_frame().is_none(), "隐后展示读面 None");
 }
+
+// ═══════════════════════════
+// T13 模态/失焦形（mouse:None＋tip:None）：旧悬停清、tooltip 不残留
+// （2026-12-21 顶部 HUD 测试补强窗；E-0333 H 系模态拦截＋离开面）
+// ═══════════════════════════
+
+#[test]
+fn t13_link_mouse_none_tip_none_clears_hover_without_residue() {
+    let mut link = HudSessionLink::new(0);
+    link.bind_covers(bc::HANDLER_ALLOC);
+    {
+        let env = link.hover_env_mut();
+        env.pref_on = true;
+        env.cui_field_nonzero = true;
+        env.observer = false;
+    }
+    // 先进悬停并建 tooltip（同 T12 首发形：命中盖 0 → Tooltip → show_flag=1）。
+    let host = [0.0f32, 0.0, 270.625, 17.44];
+    let rects = em::string_frame_rects(host, UI_SCALE);
+    let tr0 = em::anchor_point_px(2, 0.0, 0.0, rects[0]);
+    let cover0 = em::rect_from_point(
+        2,
+        tr0,
+        bc::COVER_WIDTH * UI_SCALE,
+        bc::COVER_HEIGHT * UI_SCALE,
+    );
+    let dom = domain(&[
+        ("COLON_GOLD", "Gold:"),
+        ("RESOURCE_UBERTIP_GOLD", "Gold mined"),
+    ]);
+    let empty = domain(&[]);
+    let cells = |state: i32| Some(if state == 1 { 550 } else { 0 });
+    let l10n = L10n { a: &dom, b: &empty };
+    let inputs = EmissionInputs {
+        host_px: Some(host),
+        ui_scale: UI_SCALE,
+        y_scale: Y_SCALE,
+        provider: Some(&FixedGlyphs),
+        mouse: Some([cover0[0] + 5.0, cover0[1] + 5.0]),
+        tip_build: Some(session_hud::TipBuildInputs {
+            bar: 1,
+            covers: [0, 1, 2, 3],
+            row_selector: 0,
+            sources: upkeep::Sources::EMPTY,
+            food_source: food_cap::Source::Absent,
+            l10n,
+            cells: &cells,
+            observer_name: "",
+            name_size: 256,
+            ceiling: None,
+            taxes: None,
+        }),
+        ..EmissionInputs::absent()
+    };
+    let out = link.emit(&inputs);
+    assert!(
+        out.hover_ops.contains(&HoverOp::Tooltip),
+        "前置：命中建 tooltip（op 序含码 5 构建）"
+    );
+    assert_eq!(
+        link.tip_display_frame()
+            .expect("构建后展示读面在场")
+            .show_flag,
+        1
+    );
+    // 模态/失焦形：mouse=None＋tip=None（模态路径显式输入）⇒ 旧悬停经
+    // 离开支清除（Deliver 码 6＋HideTooltip），show_flag 清零、tip 发射缺席。
+    let out2 = link.emit_xy(&EmissionInputs::absent());
+    assert_eq!(
+        out2.hover_ops,
+        vec![HoverOp::Deliver { code: 6 }, HoverOp::HideTooltip],
+        "mouse:None ⇒ 离开支投递码 6＋隐 tooltip（先离后进序的离开半边）"
+    );
+    assert!(out2.cover_hit.is_none(), "无光标 ⇒ 命中读数 None");
+    assert!(out2.tip.is_none(), "tip 输入缺席 ⇒ 发射缺席如实");
+    assert!(
+        !out2.gaps.contains(&"tip_build_inputs_absent"),
+        "无悬停 ⇒ 构建路由不跑（无缺席缺口误报）"
+    );
+    assert!(
+        link.tip_display_frame().is_none(),
+        "show_flag 清零 ⇒ 读面 None（tooltip 不残留）"
+    );
+}

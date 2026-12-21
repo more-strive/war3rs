@@ -461,6 +461,10 @@ pub(super) fn verify_upper_controls(hud:&mut HudRuntime){
         assert!(menu.on_event(hud,&release));
         let panel=menu.panel;
         assert_eq!(panel,[0x240,1,0x238,0x23c][i]);
+        // E-0333 H 系模态拦截面：模态打开 ⇒ 顶栏悬停输入清空（光标/按态
+        // 不向顶栏发射；upper_view 返回默认视图）。
+        let uv=menu.upper_view(hud);
+        assert!(uv.cursor.is_none() && uv.pressed.is_none(),"modal upper_view must default");
         let (draw,stats)=hud.first_frame_with_controls(menu.view(hud),Some(menu.upper_view(hud)));
         let (bare,_)=hud.first_frame_with_controls(None,Some(Default::default()));
         assert!(draw.quads.len()>bare.quads.len(),"panel={panel:#x} {:?}",stats.missing_textures);
@@ -485,6 +489,9 @@ pub(super) fn verify_upper_controls(hud:&mut HudRuntime){
         assert!(menu.on_event(hud,&press));
         assert!(menu.on_event(hud,&release));
         assert!(!menu.is_modal());
+        // 模态关闭 ⇒ 顶栏悬停恢复（光标重新进入 upper_view）。
+        let uv=menu.upper_view(hud);
+        assert_eq!(uv.cursor,Some(center(close.bounds)),"modal closed: hover restored");
         assert!(menu.upper_key(hud,key,true));
         assert_eq!(menu.panel,panel);
         menu.back();
