@@ -1,0 +1,4 @@
+# 对局本地槽底栏
+目标：修复进图两侧共用默认皮肤。E-0323 opening-camera-a L19–28 近卫 1..5 race=4、天灾 7..11 race=3；E-0209 hudbd-backdrop-skin L96–99，E-0333 HUD-EV6 选择器。验收真实 DotA 分阶段入口槽 1、同步入口槽 7 的底栏图块、贴图在场和锚点。未知槽和随机种族维持缺省，不按队伍猜；不改菜单布局。
+基准 War3.exe 487622df…5e0f2、Game.dll e04d1716…0c3a 本轮哈希匹配。复用 player_race::skin_slot_for_race 的臂序和 HudAssetContext::with_skin。E-0209 以跳转臂为准，物理字符串地址顺序不可直接作为种族序。按 W3iPlayer.fields_a[0] 匹配本地槽，取 fields_a[2] 指定种族，未知沿用默认。未投 REA。
+修复前两侧均为 HumanUITile01–04。修复后 800×600、1920×1080 核对 NightElf / Undead 四块底图连续覆盖、底边锚定、资源无缺失。game_client 15、battle_hud_e0333g 21、game_hud_render_e0209 2、hud_selection_state_e0333 3，41 通过 0 失败。cargo check --bin game_client --features 'render fontraster win32' 通过。全量未跑（多窗口令），未打包。未验证房间换队到本地槽的传递、动态变种族和真机画面。

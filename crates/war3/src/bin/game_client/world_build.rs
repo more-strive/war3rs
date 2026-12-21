@@ -116,6 +116,21 @@ pub(super) struct WorldAssemblyStepper {
     bootstrap_outputs: Option<script_bootstrap::BootstrapOutputs>,
 }
 
+fn local_console_skin(session: &GameSession, local_slot: i32) -> Option<&'static str> {
+    const SKINS: [&str; 5] = ["Human", "Orc", "Undead", "NightElf", "Demon"];
+    let slot = u32::try_from(local_slot).ok()?;
+    let player = session
+        .players()
+        .iter()
+        .find(|p| p.fields_a[0] == Some(slot))?;
+    let race = player.fields_a[2]?;
+    // 未指定种族时不把地图值当作随机分配后的种族。
+    if !(1..=4).contains(&race) {
+        return None;
+    }
+    Some(SKINS[war3::player_race::skin_slot_for_race(race)])
+}
+
 impl WorldAssemblyStepper {
     pub(super) fn new(
         args: Args,
@@ -328,10 +343,13 @@ impl WorldAssemblyStepper {
     fn step_1_hud_bind(&mut self) -> Result<(), i32> {
         let root = &self.root;
         let session = self.session.as_ref().expect("stage 0 已建 session");
-        let mut hud = match HudRuntime::bind(
-            session,
-            HudAssetContext::new(root).with_resolution(HOST_W, HOST_H),
-        ) {
+        // E-0209 FUN_6f1cc520 跳转臂顺序（非名字指针的物理排列）。
+        // E-0323 地图玩家号可能不连续，按槽号匹配，不用数组下标。
+        let mut ctx = HudAssetContext::new(root).with_resolution(HOST_W, HOST_H);
+        if let Some(skin) = local_console_skin(session, self.args.local_slot) {
+            ctx = ctx.with_skin(skin);
+        }
+        let mut hud = match HudRuntime::bind(session, ctx) {
             Ok(h) => h,
             Err(e) => {
                 // 语料级失败（Game.dll/编译器不可用）→安装根语料面。
@@ -994,6 +1012,37 @@ mod tests {
 
     use super::*;
 
+    fn check_console(launch: &mut WorldLaunch, skin: &str) {
+        let prefix = format!("ui\\console\\{skin}\\{skin}uitile");
+        for (width, height) in [(1920, 1080), (800, 600)] {
+            launch.hud.resize_viewport(width, height);
+            let (list, stats) = launch.hud.first_frame();
+            assert!(stats.missing_textures.is_empty(), "{stats:?}");
+            let mut tiles: Vec<_> = list
+                .quads
+                .iter()
+                .filter(|q| {
+                    list.textures[q.texture as usize]
+                        .to_ascii_lowercase()
+                        .starts_with(&prefix)
+                        && (q.dst[3] - height as f32).abs() < 0.01
+                })
+                .map(|q| q.dst)
+                .collect();
+            tiles.sort_by(|a, b| a[0].total_cmp(&b[0]));
+            assert_eq!(tiles.len(), 4, "{skin}: {tiles:?} {:?}", list.textures);
+            let mut edge = 0.0;
+            for rect in &tiles {
+                assert!(
+                    (rect[0] - edge).abs() < 0.01 && rect[2] > rect[0],
+                    "{skin}: {tiles:?}"
+                );
+                edge = rect[2];
+            }
+            assert!((edge - width as f32).abs() < 0.01, "{skin}: {tiles:?}");
+        }
+    }
+
     #[test]
     fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
         let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
@@ -1038,6 +1087,7 @@ mod tests {
                 break world;
             }
         };
+        check_console(&mut launch, "nightelf");
         let snapshot = launch.driver.chain().world_state();
         let ground = launch.geoset_face.as_ref().expect("terrain draw list");
         let last_ground_slot = ground
@@ -1211,13 +1261,17 @@ mod tests {
             multiplayer: false,
         };
         let mut launch = launch_world(
-            &Args::default(),
+            &Args {
+                local_slot: 7,
+                ..Args::default()
+            },
             &root,
             map.to_str().unwrap(),
             Some(handoff),
             true,
         )
         .unwrap_or_else(|code| panic!("DotA menu Play failed with exit code {code}"));
+        check_console(&mut launch, "undead");
         let snapshot = launch.driver.chain().world_state();
         let mut scene = launch.world_scene.expect("world scene");
         scene.update_script_units(&snapshot.script_units, |path| {
