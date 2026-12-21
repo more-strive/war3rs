@@ -1021,6 +1021,14 @@ mod tests {
             launch.hud_cache.append_map(&launch.hud, &mut list);
             assert_eq!(list.quads.len(), count + 1);
             let tile = &list.quads[count];
+            let [l, t, r, b] = tile.dst;
+            let hit = |p| launch.hud_cache.map_hit(&launch.hud, p);
+            let center = [(l + r) / 2., (t + b) / 2.];
+            assert!(hit(center) && hit([l, t]) && hit([r, b]));
+            for p in [[l - 1., t], [r + 1., b], [l, t - 1.], [r, b + 1.]] {
+                assert!(!hit(p));
+            }
+            assert!(!HudTextureCache::default().map_hit(&launch.hud, center));
             let x = width as f32 / 800.;
             let y = height as f32 / 600.;
             for (got, want) in

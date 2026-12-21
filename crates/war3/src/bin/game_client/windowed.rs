@@ -519,9 +519,9 @@ impl ClientApp {
     /// 记录（可售单位 id＝购买订单 id 承载）→
     /// `WorldEntryChain::purchase_for_entity`（`execute_purchase` 产品包装；
     /// 单价＝图档 `Goldcost`/`Lumbercost` 读侧语料承载）。命中格＝消费
-    /// （不落世界拾取）；零命中/零绑定/零实体＝false 落世界拾取。逐次一行
+    /// （不落世界拾取）；小地图外零命中/零绑定/零实体＝false 落世界拾取。逐次一行
     /// 结构化记录（点击频度低，无逐帧抑制需求）。
-    fn command_cell_left_click(&mut self) -> bool {
+    fn hud_left_click(&mut self) -> bool {
         let (cx, cy) = self.input.last_cursor();
         let Some(size) = self.gfx.as_ref().map(|g| g.window.inner_size()) else {
             return false;
@@ -532,6 +532,10 @@ impl ClientApp {
             [size.width, size.height],
             [ctx.width as f32, ctx.height as f32],
         );
+        // E-0333 小地图有独立按下链。缺少实时 M(+0x72c) 时也不拾取背后的单位。
+        if self.cache.map_hit(&self.hud, point) {
+            return true;
+        }
         let Some(cell) = self.hud.command_button_at(point) else {
             return false;
         };
@@ -1359,8 +1363,8 @@ impl ApplicationHandler for ClientApp {
             let modal = self.match_menu.view(&self.hud).is_some();
             if in_game && !modal {
                 // 命令格命中优先（DOTA-CMDBAR3-W 沿留②接线·R532）：酒馆售
-                // 钮点击＝购买订单面消费；零命中落世界拾取（既有链原样）。
-                if !self.command_cell_left_click() {
+                // 钮点击消费购买订单，小地图消费按下，其余落世界拾取。
+                if !self.hud_left_click() {
                     self.world_left_click();
                 }
             }

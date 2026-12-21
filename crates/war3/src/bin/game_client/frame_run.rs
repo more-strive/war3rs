@@ -68,24 +68,35 @@ impl HudTextureCache {
         }
     }
 
-    /// E-0333 R365：左下原点的两锚转为 DrawList 顶行原点。只提交地形层。
-    pub(super) fn append_map(&self, hud: &HudRuntime, list: &mut DrawList) {
-        let Some((key, _)) = &self.terrain else {
-            return;
-        };
+    /// E-0333 R469 两锚统一转为左上原点，绘制和输入共享可见区域。
+    fn map_rect(&self, hud: &HudRuntime) -> Option<[f32; 4]> {
+        self.terrain.as_ref()?;
         if !hud.snapshot().phase.is_in_game() {
-            return;
+            return None;
         }
         let ctx = hud.asset_context();
         let h = ctx.height as f32;
         let scale = war3::fdf::layout::UiScale::from_size(ctx.width as f32, h);
         let b = war3::game_hud::minimap::normbox_supply::norm_box_from_scale(scale);
+        Some([b.x0, h - b.y1, b.x1, h - b.y0])
+    }
+
+    pub(super) fn map_hit(&self, hud: &HudRuntime, [x, y]: [f32; 2]) -> bool {
+        use war3::glue::mousehit::{rect_contains, HitRect};
+        self.map_rect(hud)
+            .is_some_and(|[x0, y0, x1, y1]| rect_contains(&HitRect { x0, y0, x1, y1 }, x, y))
+    }
+
+    pub(super) fn append_map(&self, hud: &HudRuntime, list: &mut DrawList) {
+        let (Some(dst), Some((key, _))) = (self.map_rect(hud), &self.terrain) else {
+            return;
+        };
         let texture = list.textures.len() as u32;
         list.textures.push(key.clone());
         list.texture_flags.push(0x11);
         list.texture_modes.push(0);
         list.quads.push(war3::render::frameui::DrawQuad {
-            dst: [b.x0, h - b.y1, b.x1, h - b.y0],
+            dst,
             uv: [0., 0., 1., 1.],
             uv_corners: None,
             texture,
