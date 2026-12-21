@@ -33,6 +33,112 @@ const CORPUS: &str = concat!(
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
 
+#[test]
+fn dota_map_doodad_models() {
+    use war3::game_session::{LoadPolicy, LoadSession, StartOutcome};
+    let map = Path::new(CORPUS).parent().unwrap().join("DotA v6.83d.w3x");
+    if !corpus_ready() || !map.is_file() {
+        assert_ne!(std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(), Ok("1"));
+        eprintln!("skip-with-reason: missing DotA corpus");
+        return;
+    }
+    let StartOutcome::Started(session) = LoadSession::new(&map, LoadPolicy::default()).run() else {
+        panic!("DotA session");
+    };
+    let mut chain = EffectChain::open(Path::new(CORPUS)).unwrap();
+    let families = DooFamilyBands::load(&mut chain).unwrap();
+    let db = UnitObjDb::load(&mut chain).unwrap();
+    let hit = chain.read_effective(br"Doodads\DoodadMetaData.slk").unwrap();
+    let meta = war3::objdb::StdBand::load("DoodadMetaData", hit.winner, &hit.bytes).unwrap();
+    let mut doodads = DoodadModelTable::from_band(families.doodad_band());
+    doodads.bind_map_models(session.object_data().loaded(".w3d").unwrap(), &meta);
+    let mut entry = WorldEntryChain::new(session, NonZeroUsize::new(12).unwrap(), 1);
+    let scene = WorldScene::from_prelude(
+        entry.assemble_prelude(&db, &families),
+        &DestructableModelTable::from_band(families.destructable_band()),
+        &doodads,
+        &UnitModelTable::from_band(db.unitui_band().unwrap()),
+        None,
+        chain_reader(&mut chain),
+    );
+    let mut counts = [0; 3];
+    for (i, inst) in scene.instances().iter().enumerate() {
+        if inst.domain != InstanceDomain::DooMapObject {
+            continue;
+        }
+        assert!(inst.transform.is_some());
+        let model = scene.drawable_model_at(i);
+        match &inst.obj_id {
+            b"D00B" => {
+                assert!(scene.models()[model.unwrap()].path.contains("Ruins_Shrub"));
+                counts[0] += 1;
+            }
+            b"D000" => {
+                assert!(scene.models()[model.unwrap()].path.contains("NorthrendFenceStraight"));
+                counts[1] += 1;
+            }
+            b"D009" | b"D001" => {
+                assert!(inst.model.is_none(), "自定义 file 不得回退到基础模型");
+                counts[2] += 1;
+            }
+            id => panic!("unexpected custom doodad {id:?}"),
+        }
+    }
+    assert_eq!(counts, [227, 18, 21]);
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    use war3::render::frame3d::{Frame3d, ModelSlot, RenderFrame, TerrainLayer, WorldModels};
+    use war3::render::frameui::DrawList;
+    let format = war3::render::wgpu::TextureFormat::Rgba8Unorm;
+    let mut gpu = war3::render::world_scene::build_world_models_gpu(&device, &queue, format, &scene)
+        .expect("DotA world GPU");
+    assert_eq!(gpu.draws.len(), scene.draw_instances().count());
+    let mut custom = Vec::new();
+    for ((i, model, transform), draw) in scene.draw_instances().zip(&gpu.draws) {
+        if scene.instances()[i].domain == InstanceDomain::DooMapObject {
+            assert_eq!(gpu.renderer_of_model(model), Some(draw.renderer));
+            assert_eq!(draw.world, transform.matrix());
+            custom.push(draw.clone());
+        }
+    }
+    assert_eq!(custom.len(), 245);
+    let mut frame = Frame3d::new(&device, &queue, format);
+    let (_target, view) = gpu_target(&device);
+    let hud = DrawList {
+        quads: vec![],
+        textures: vec![],
+        texture_flags: vec![],
+        texture_modes: vec![],
+    };
+    // 单独提交自定义装饰，验证实例进入帧；不据此判定开局视锥可见数。
+    let (_, outcome) = gpu_read_frame(
+        &mut frame,
+        &device,
+        &queue,
+        &view,
+        RenderFrame {
+            terrain: TerrainLayer::None,
+            model: ModelSlot::Absent,
+            world_models: Some(WorldModels {
+                renderers: &mut gpu.renderers,
+                draws: &custom,
+                view_proj: gpu.view_proj,
+                anim_ms: Some(0.0),
+                particles: None,
+            }),
+            model_anim_ms: None,
+            hud: &hud,
+            hud_textures: &[],
+            camera: None,
+            splats: None,
+        },
+        None,
+    );
+    assert_eq!(outcome.world_model_instances, 245);
+    eprintln!("DotA WARP custom instances={}", outcome.world_model_instances);
+}
+
 /// LordaeronTree4S.mdx 运行期呈现锚（E-0281 事实D：lightweight=1 活态 S 形）。
 const TREE4S_SHA256: &str = "544ff5eb7ed7ef576db895d88a135cc1f0e93f2c4dea792c5e4fb84b6ead4441";
 const TREE4S_LEN: usize = 2508;

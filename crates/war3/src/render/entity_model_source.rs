@@ -320,12 +320,51 @@ impl DoodadModelPath {
 /// doodad 模型源（`Doodads\Doodads` 标准带视图——装饰族无生命域/无后缀）。
 pub struct DoodadModelTable<'a> {
     band: &'a StdBand,
+    inherited: std::collections::HashMap<[u8; 4], [u8; 4]>,
 }
 
 impl<'a> DoodadModelTable<'a> {
     /// 由族带标准带构造（[`crate::entity_store::DooFamilyBands::doodad_band`]）。
     pub fn from_band(band: &'a StdBand) -> Self {
-        DoodadModelTable { band }
+        DoodadModelTable {
+            band,
+            inherited: Default::default(),
+        }
+    }
+
+    /// E-0229 W-1/X-1：仅接入已核对不改变模型路径的修改。
+    /// 不解释变体颜色辅对，也不把自定义 file 覆写回退到基础行。
+    pub fn bind_map_models(&mut self, map: &crate::objdata::W3uFile, meta: &StdBand) {
+        self.inherited.clear();
+        let preserves_model = |row: &crate::objdata::W3uRecord| {
+            row.mods.iter().all(|m| {
+                let id = m.id.to_le_bytes();
+                cell_str(meta, &id, b"slk").as_deref() == Some("DoodadData")
+                    && matches!(
+                        cell_str(meta, &id, b"field").as_deref(),
+                        Some("vertR" | "vertG" | "vertB" | "pathTex")
+                    )
+            })
+        };
+        let blocked: std::collections::HashSet<_> = map
+            .original
+            .iter()
+            .filter(|r| !preserves_model(r))
+            .map(|r| r.obj_id)
+            .collect();
+        for row in &map.custom {
+            let id = row.level.to_le_bytes();
+            let base = row.obj_id.to_le_bytes();
+            // 与 UnitObjDb::map_record 的末记录优先一致。
+            self.inherited.remove(&id);
+            if self.band.has_row(&base) && !blocked.contains(&row.obj_id) && preserves_model(row) {
+                self.inherited.insert(id, base);
+            }
+        }
+    }
+
+    pub(super) fn inherited_base(&self, id: &[u8; 4]) -> Option<[u8; 4]> {
+        self.inherited.get(id).copied()
     }
 
     /// file 列基名。
@@ -590,6 +629,45 @@ mod tests {
             DestructableModelPath::VariantOutOfRange { variant: 10 }
         );
         assert_eq!(t.resolve(b"AOob", 0, None), DestructableModelPath::NoRow);
+    }
+
+    #[test]
+    fn doodad_map_inherits_only_verified_model_fields() {
+        use crate::objdata::{W3uFile, W3uMod, W3uRecord, W3uValue};
+        let band = doodad_band();
+        let mut table = DoodadModelTable::from_band(&band);
+        let meta = StdBand::load(
+            "meta",
+            0,
+            b"ID;PWXL;N;E\r\nB;X3;Y2;D0\r\nC;X1;Y1;K\"ID\"\r\nC;X2;Y1;K\"field\"\r\nC;X3;Y1;K\"slk\"\r\nC;X1;Y2;K\"dvr1\"\r\nC;X2;Y2;K\"vertR\"\r\nC;X3;Y2;K\"DoodadData\"\r\nE\r\n",
+        ).unwrap();
+        let mut row = W3uRecord {
+            obj_id: u32::from_le_bytes(*b"LPrs"),
+            level: u32::from_le_bytes(*b"Dxyz"),
+            mods: vec![W3uMod {
+                id: u32::from_le_bytes(*b"dvr1"),
+                vtype: 0,
+                aux: Some((2, 0)),
+                value: W3uValue::Int(60),
+                tail: None,
+            }],
+        };
+        let mut map = W3uFile {
+            version: 2,
+            original: vec![],
+            custom: vec![row.clone()],
+        };
+        table.bind_map_models(&map, &meta);
+        assert_eq!(table.inherited_base(b"Dxyz"), Some(*b"LPrs"));
+        row.mods[0].id = u32::from_le_bytes(*b"dfil");
+        map.custom.push(row.clone());
+        table.bind_map_models(&map, &meta);
+        assert_eq!(table.inherited_base(b"Dxyz"), None);
+        map.custom.pop();
+        row.level = 0;
+        map.original.push(row);
+        table.bind_map_models(&map, &meta);
+        assert_eq!(table.inherited_base(b"Dxyz"), None);
     }
 
     /// 装饰拼名（无 S/D；numVar=1 裸名/numVar>1 数字）。

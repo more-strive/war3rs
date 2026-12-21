@@ -114,6 +114,7 @@ pub(super) struct WorldAssemblyStepper {
     geoset_face: Option<GeosetFaceCpu>,
     splat_face: Option<SplatStripFace>,
     scene_domains: Option<(UnitObjDb, DooFamilyBands)>,
+    doodad_meta: Option<war3::objdb::StdBand>,
     driver: Option<FrameDriver<ClientHost>>,
     world_scene: Option<WorldScene>,
     session_gate: (bool, &'static str),
@@ -166,6 +167,7 @@ impl WorldAssemblyStepper {
             geoset_face: None,
             splat_face: None,
             scene_domains: None,
+            doodad_meta: None,
             driver: None,
             world_scene: None,
             session_gate: (false, "unset"),
@@ -632,7 +634,20 @@ impl WorldAssemblyStepper {
                 UnitObjDb::load_effective(&mut chain, Some(Path::new(&self.map))),
                 DooFamilyBands::load(&mut chain),
             ) {
-                (Ok(db), Ok(families)) => Some((db, families)),
+                (Ok(db), Ok(families)) => {
+                    if self.session.as_ref().and_then(|s| s.object_data().loaded(".w3d")).is_some() {
+                        self.doodad_meta = chain
+                            .read_effective(br"Doodads\DoodadMetaData.slk")
+                            .and_then(|hit| {
+                                war3::objdb::StdBand::load(
+                                    r"Doodads\DoodadMetaData",
+                                    hit.winner,
+                                    &hit.bytes,
+                                ).ok()
+                            });
+                    }
+                    Some((db, families))
+                }
                 _ => {
                     println!("SCENE-ENTITIES-FAILED stage=domains fallback=HUD-only");
                     None
@@ -686,7 +701,13 @@ impl WorldAssemblyStepper {
         //     面=帧循环内差分更新（run_* 路径）。
         let world_scene = scene_domains.and_then(|(db, families)| {
         let table = DestructableModelTable::from_band(families.destructable_band());
-        let doodad_table = DoodadModelTable::from_band(families.doodad_band());
+        let mut doodad_table = DoodadModelTable::from_band(families.doodad_band());
+        if let (Some(map), Some(meta)) = (
+            driver.chain().session().object_data().loaded(".w3d"),
+            self.doodad_meta.take(),
+        ) {
+            doodad_table.bind_map_models(map, &meta);
+        }
         // 单位模型源=UnitObjDb UnitUI 带（E-0281 e0"file"）；地形 z=装配期
         // terrain_face 结构层物化（v≥11 原点双 float——E-0249 面②）。
         let map_path = driver.chain().session().saved_game().map_or(self.map.as_str(), |save| {
@@ -1114,6 +1135,7 @@ mod tests {
                 normal.scene.at
             );
             assert!(counts[0] > 0 && counts[1] > 0 && counts[3] > 0);
+            assert_eq!(counts[2], 245, "继承基础模型的地图装饰");
             (normal.scene.at, normal.view_proj, wide.view_proj, counts)
         };
         let targets = [1, 7].map(|slot| {

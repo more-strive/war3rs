@@ -26,7 +26,7 @@
 //!   残差注记，见 [`TerrainZModel::sample`]）。
 //!
 //! 未证面（审计行显式承载，不绘制不冒充）：
-//! - 地图对象档来源（w3b/w3d 自定义类型）file 域=未决；
+//! - w3d 无模型字段修改的已核对类型继承基础行；自定义 file 覆写仍未决；
 //! - 变体随机域（CRT rand 序列不可无头复现——结构化拒绝，见三表）。
 //!
 //! 零行为：场景物化+差分簿记；无移动/战斗/生产逻辑（消费其结果面）。
@@ -61,7 +61,7 @@ pub enum InstanceDomain {
     DooDestructable,
     /// doo 装饰（doodad 族带行——E-0281 数字形拼名已驱动）。
     DooDoodad,
-    /// doo 地图对象档来源（w3b/w3d 自定义类型——file 域未决）。
+    /// doo 地图对象档来源（包括继承基础模型的自定义装饰）。
     DooMapObject,
     /// 脚本单位（车道活记录——E-0281 UnitUI e0 file 已驱动）。
     ScriptUnit,
@@ -322,30 +322,40 @@ impl WorldScene {
                 let tree_tex = destructable.tree_replaceable(&inst.obj_id);
                 self.classify_destructable(path, tree_tex, read)
             }
-            DooDefinitionRef::FamilyBand(crate::world_entities::DooFamily::Doodad) => {
+            DooDefinitionRef::FamilyBand(crate::world_entities::DooFamily::Doodad)
+            | DooDefinitionRef::MapObject { ext: ".w3d", .. } => {
                 // E-0281 事实C：装饰=FUN_6f6cf930 数字形（无生命域分支）。
-                self.audit.doodad_domain += 1;
-                match doodad.resolve(&inst.obj_id, variant) {
+                let (domain, key) = if let DooDefinitionRef::MapObject { record, .. } = definition {
+                    self.audit.map_object_domain += 1;
+                    let base = doodad.inherited_base(&inst.obj_id)
+                        .filter(|id| *id == record.base_id);
+                    (InstanceDomain::DooMapObject, base)
+                } else {
+                    self.audit.doodad_domain += 1;
+                    (InstanceDomain::DooDoodad, Some(inst.obj_id))
+                };
+                let model = key.and_then(|id| match doodad.resolve(&id, variant) {
                     DoodadModelPath::Resolved { mpq_path, .. } => {
                         let team = self.team_input.clone();
                         let idx = self.ensure_model(mpq_path, None, team, read);
-                        (InstanceDomain::DooDoodad, Some(idx))
+                        Some(idx)
                     }
                     DoodadModelPath::RandomVariant { .. } => {
                         self.audit.random_variant += 1;
-                        (InstanceDomain::DooDoodad, None)
+                        None
                     }
                     DoodadModelPath::VariantOutOfRange { .. } => {
                         self.audit.variant_out_of_range += 1;
-                        (InstanceDomain::DooDoodad, None)
+                        None
                     }
                     DoodadModelPath::EmptyFile
                     | DoodadModelPath::NoRow
                     | DoodadModelPath::NoFileColumn => {
                         self.audit.no_row_or_file += 1;
-                        (InstanceDomain::DooDoodad, None)
+                        None
                     }
-                }
+                });
+                (domain, model)
             }
             DooDefinitionRef::MapObject { .. } => {
                 self.audit.map_object_domain += 1;
