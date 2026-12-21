@@ -107,6 +107,8 @@ use self::world_build::{launch_world, WorldLaunch};
 
 mod cli;
 mod client_host;
+mod cmd_prices;
+mod cmd_tooltip;
 mod command_card;
 mod frame_run;
 mod game_camera;
@@ -520,6 +522,9 @@ fn enter_frame_loop(launch: WorldLaunch, args: Args, root: PathBuf, started: Ins
             // 行选择子安装档探测值（R355）＝窗口化站面/tip 构建输入
             // 消费域；无头支显式 0 维持（absent() 缺省如实）＝不消费。
             hud_row_selector: _,
+            // 命令卡价格/库存/提示语料（DOTA-CMDBAR-INTERACT-W）＝窗口化
+            // 命令卡 hover/tooltip/热键消费域；无头支不消费。
+            cmd_data: _,
         } = launch;
         run_headless(
             driver,

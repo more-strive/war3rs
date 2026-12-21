@@ -147,12 +147,12 @@ mod boolexpr_eval;
 mod events;
 mod journal;
 mod native;
-/// 售卖单位购买执行域（'Aneu' 售表＋事件核 `FUN_6f407f90` 站序；E-0256
-/// 增补十/十一 dump 消费；DOTA-PURCHASE-W 2026-12-17）。
-mod purchase;
 /// WSIM 池域 (l) 伴队 → tick 域执行位接线（E-0231 §WS10/WS12/WS3 消费；
 /// TICK-HOOK-W 接线窗）。
 mod pool_fire;
+/// 售卖单位购买执行域（'Aneu' 售表＋事件核 `FUN_6f407f90` 站序；E-0256
+/// 增补十/十一 dump 消费；DOTA-PURCHASE-W 2026-12-17）。
+mod purchase;
 mod records;
 /// 区域检测结果→enter/leave 事件→trigger 执行域接线（E-0267 消费；
 /// REGION-EVENT-W 接线刀）。
@@ -182,14 +182,15 @@ pub use native::units::{
     OwnerChangeEvent, OwnerTransferRecord,
 };
 pub use native::{is_convert_identity, sig_argc, sig_ret, CONVERT_BLOCK_HI, CONVERT_BLOCK_LO};
-pub use purchase::{
-    PurchaseOutcome, PurchasePrices, PurchaseRejection, PurchaseReport, PurchaseRequest,
-    PurchaseStation, SellEmissionReport, SellKeyReport, SellUnitsAbility, SELL_TABLE_SLOTS,
-};
 pub use pool_fire::{
     pool_lane_exec, PoolFireExec, PoolFireRecord, PoolFireTickReport, PoolLaneExec,
     ASYNC_IDLE_L_QUEUE_ROWS, FAMILY_PAIR_ROW, POOL_FAMILY1_L_TARGET_DOMAIN_UNWIRED,
     POOL_FIRE_ORDER_NOTE, POOL_LANE_FAMILY,
+};
+pub use purchase::{
+    affordability_sell_gate, PurchaseOutcome, PurchasePrices, PurchaseRejection, PurchaseReport,
+    PurchaseRequest, PurchaseStation, SellEmissionReport, SellKeyReport, SellUnitsAbility,
+    SELL_GATE_GOLD_INSUFFICIENT, SELL_GATE_LUMBER_INSUFFICIENT, SELL_TABLE_SLOTS,
 };
 pub use records::{
     AgentPtrPair, CameraMarginsPrefs, DialogButtonRecord, DialogRecord, FilterFuncRecord,

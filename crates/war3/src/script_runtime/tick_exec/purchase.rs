@@ -107,6 +107,25 @@ pub struct PurchasePrices {
     pub lumber: i32,
 }
 
+/// vt+0x300 门码：金不足（E-0256 增补十一 `FUN_6f3dc780` 金比较支返 8）。
+pub const SELL_GATE_GOLD_INSUFFICIENT: u32 = 8;
+
+/// vt+0x300 门码：木不足（E-0256 增补十一 `FUN_6f3dc780` 木比较支返 9）。
+pub const SELL_GATE_LUMBER_INSUFFICIENT: u32 = 9;
+
+/// 可负担门（vt+0x300 单位售卖臂，E-0256 增补十一 `FUN_6f3dc780`）：
+/// 当前玩家态（`FUN_6f039860()/10`，即已除 ×10 的显示量）低于金价→
+/// 8；金足而低于木价→9；皆足→0。金先于木。
+pub fn affordability_sell_gate(gold_have: i32, lumber_have: i32, prices: &PurchasePrices) -> u32 {
+    if gold_have < prices.gold {
+        SELL_GATE_GOLD_INSUFFICIENT
+    } else if lumber_have < prices.lumber {
+        SELL_GATE_LUMBER_INSUFFICIENT
+    } else {
+        0
+    }
+}
+
 /// 购买请求（售卖订单三元组＋显式门载体）。
 ///
 /// 门/旗字段=未转录站的显式载体（见模块头 ③/④）：缺省放行使产品路径
@@ -513,5 +532,48 @@ impl TickExecDomain {
             buyer,
             key: report,
         }
+    }
+}
+
+#[cfg(test)]
+mod affordability_gate_tests {
+    use super::*;
+
+    #[test]
+    fn gold_short_is_code_8_and_checked_first() {
+        let prices = PurchasePrices {
+            gold: 250,
+            lumber: 10,
+        };
+        assert_eq!(
+            affordability_sell_gate(249, 0, &prices),
+            SELL_GATE_GOLD_INSUFFICIENT
+        );
+        assert_eq!(affordability_sell_gate(0, 0, &prices), 8);
+    }
+
+    #[test]
+    fn lumber_short_with_gold_enough_is_code_9() {
+        let prices = PurchasePrices {
+            gold: 250,
+            lumber: 10,
+        };
+        assert_eq!(
+            affordability_sell_gate(250, 9, &prices),
+            SELL_GATE_LUMBER_INSUFFICIENT
+        );
+        assert_eq!(affordability_sell_gate(10_000, 0, &prices), 9);
+    }
+
+    #[test]
+    fn affordable_is_zero() {
+        let prices = PurchasePrices {
+            gold: 250,
+            lumber: 10,
+        };
+        assert_eq!(affordability_sell_gate(250, 10, &prices), 0);
+        assert_eq!(affordability_sell_gate(400, 50, &prices), 0);
+        let free = PurchasePrices { gold: 0, lumber: 0 };
+        assert_eq!(affordability_sell_gate(0, 0, &free), 0);
     }
 }

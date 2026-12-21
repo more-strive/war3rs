@@ -215,4 +215,55 @@ impl WorldEntryChain {
     pub fn chain_pump_errors(&self) -> u32 {
         self.chain_pump_errors
     }
+
+    /// 命令卡购买订单（资源门版——DOTA-CMDBAR-INTERACT-W 2026-12-21）：
+    /// 与 [`Self::purchase_for_entity`] 同包装，但先按 E-0256 增补十一
+    /// `FUN_6f3dc780` 单位售卖臂契约计算 vt+0x300 可负担门码（玩家现有
+    /// 金/木＝`core.player_state(slot, state)/10`，金先于木；不足→
+    /// 8/9，足→0）并写入 `request.sell_gate_code`。拒绝即
+    /// `Rejected(SellGate)` + `gate_code` 透传，零产出零扣款。
+    ///
+    /// 单位侧库存门（`stockMax` 等）引擎语义未证（e0309 物品侧 PostSale
+    /// 库存机制不外推到单位臂）→ 本方法不设库存门，字段由命令卡/tooltip
+    /// 显示层消费。
+    pub fn purchase_for_entity_gated(
+        &mut self,
+        id: crate::world_entities::EntityId,
+        unit_id: i32,
+    ) -> Option<crate::script_runtime::tick_exec::PurchaseReport> {
+        use crate::script_runtime::tick_exec::{
+            affordability_sell_gate, PurchasePrices, PurchaseRequest,
+        };
+        const PLAYER_STATE_GOLD: i32 = 1;
+        const PLAYER_STATE_LUMBER: i32 = 2;
+        let lane = self.script.as_mut()?;
+        let core = &lane.domain.core;
+        let handle = core
+            .units()
+            .iter()
+            .find(|(&h, rec)| !rec.removed && core.world_entity_of(h) == Some(id))
+            .map(|(h, _)| *h)?;
+        if core.sell_ability(handle).is_none() {
+            return None;
+        }
+        let id_str = String::from_utf8_lossy(&unit_id.to_be_bytes()).to_string();
+        let (gold, lumber) = unit_cost_from_table(self.txt_tables.as_ref(), &id_str);
+        let mut request = PurchaseRequest::new(handle, unit_id, 0);
+        let buyer_slot = core.map_host().local_slot;
+        request.buyer_slot = buyer_slot;
+        request.prices = PurchasePrices { gold, lumber };
+        // 可负担门：资源量＝显示量（×10 存储 ÷10，截断同引擎 idiv）。
+        if let Some(slot) = buyer_slot {
+            let gold_have = core.player_state(slot, PLAYER_STATE_GOLD).unwrap_or(0) / 10;
+            let lumber_have = core.player_state(slot, PLAYER_STATE_LUMBER).unwrap_or(0) / 10;
+            request.sell_gate_code =
+                affordability_sell_gate(gold_have, lumber_have, &request.prices);
+        }
+        let program = crate::script_runtime::boot::CompiledProgram {
+            words: &lane.words,
+            loaded: &lane.loaded,
+            symbol_names: &lane.symbol_names,
+        };
+        Some(lane.domain.execute_purchase(&program, &request))
+    }
 }

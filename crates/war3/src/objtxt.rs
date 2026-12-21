@@ -90,6 +90,16 @@ impl TxtObjectTable {
         }
     }
 
+    /// 单键写入（节不存在则建节；覆盖既有键）——SLK 列值并入合并表
+    /// 的写入面（例如 `Units\UnitBalance.slk` 的 `goldcost`→`Goldcost`；
+    /// 与 [`Self::merge`] 同一后表覆写前表语义）。
+    pub fn set(&mut self, id: &str, key: &str, value: &str) {
+        self.sections
+            .entry(id.to_owned())
+            .or_default()
+            .insert(key.to_owned(), value.to_owned());
+    }
+
     /// `Sellunits` 售表解析（逗号分隔 4CC→fourCC 大端位型 i32 矢量；
     /// 缺键/空值＝None；空段跳过＝防御承载）。
     pub fn sell_table(&self, id: &str) -> Option<Vec<i32>> {
@@ -207,5 +217,16 @@ mod tests {
         base.merge(later);
         assert_eq!(base.art("n008"), Some("b.blp"));
         assert_eq!(base.get("nw2l", "X"), Some("1"));
+    }
+
+    #[test]
+    fn set_creates_section_and_overwrites_key() {
+        let mut table = TxtObjectTable::new();
+        table.set("Hmbr", "Goldcost", "425");
+        table.set("Hmbr", "Goldcost", "250");
+        table.set("Hmbr", "Lumbercost", "0");
+        assert_eq!(table.get("Hmbr", "Goldcost"), Some("250"));
+        assert_eq!(table.get("Hmbr", "Lumbercost"), Some("0"));
+        assert_eq!(table.ids().collect::<Vec<_>>(), vec!["Hmbr"]);
     }
 }

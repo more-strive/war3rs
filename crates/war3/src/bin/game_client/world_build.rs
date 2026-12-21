@@ -76,6 +76,10 @@ pub(super) struct WorldLaunch {
     /// ＝TFT 行；窗口化站面 Env 与 tip 构建输入消费；headless 支不消费
     /// ＝显式 0 维持）。
     pub(super) hud_row_selector: i32,
+    /// 命令卡价格/库存/提示语料（DOTA-CMDBAR-INTERACT-W，2026-12-21）：
+    /// `UnitBalance.slk` 已并入售表 txt 表（价格门）＋tooltip 数据包
+    /// （六种族 Strings/Func、wts、MiscUI 字号）；窗口化命令卡消费。
+    pub(super) cmd_data: Option<super::cmd_tooltip::CommandTipData>,
 }
 
 /// 单阶段世界装配推进结果（LOADING-SCREEN-W R242；E-0338 G3-4 单线程增量帧维持
@@ -979,6 +983,30 @@ impl WorldAssemblyStepper {
         // 才能按实体登记售表，两条路径均须在交接之前完成（E-0323 / E-0256）。
         let hud_cache =
             super::command_card::install_sell_tables(driver.chain_mut(), &self.root, &self.map);
+        // 命令卡价格/库存列并入售表 txt 表（`Goldcost`/`Lumbercost`/
+        // `Foodcost`/`StockMax`/`StockRegen`/`StockStart`；地图档在档＝整档
+        // 替换安装档）——资源门（`purchase_for_entity_gated`）与 tooltip 消费。
+        let (cost_install_rows, cost_map_rows) =
+            super::cmd_prices::install_costs(driver.chain_mut(), &self.root, &self.map);
+        println!(
+            "CMD-COSTS install_rows={cost_install_rows} map_rows={cost_map_rows} (DOTA-CMDBAR-INTERACT-W)"
+        );
+        // 命令按钮 tooltip 数据包（Strings/Func/wts/MiscUI 字号；装载失败
+        // 各面空不 panic）。
+        let cmd_data = {
+            let data = super::cmd_tooltip::CommandTipData::load(&self.root, &self.map);
+            println!(
+                "CMD-TIP-DATA strings={} funcs={} costs={} wts={} heights=({:.4},{:.4},{:.4})",
+                data.strings.ids().count(),
+                data.funcs.ids().count(),
+                data.costs.ids().count(),
+                data.wts.len(),
+                data.heights.name,
+                data.heights.desc,
+                data.heights.cost,
+            );
+            Some(data)
+        };
         Ok(WorldLaunch {
             hud_cache,
             driver,
@@ -993,6 +1021,7 @@ impl WorldAssemblyStepper {
             input_schedule,
             hud_misc,
             hud_row_selector: row_probe.selector,
+            cmd_data,
         })
     }
 }

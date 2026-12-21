@@ -293,6 +293,15 @@ pub(super) struct ClientApp {
     /// 双条文本缺席如实〔引擎缺键落 0 同口径〕）。
     #[cfg_attr(not(feature = "fontraster"), allow(dead_code))]
     portrait_stats_height: Option<f32>,
+    /// 命令卡 tooltip 语料（DOTA-CMDBAR-INTERACT-W，2026-12-21：Strings/
+    /// Func/wts/UnitBalance 价格库存/MiscUI 字号；None=装载缺席，tooltip 不
+    /// 显示、热键不触发——结构化缺席如实）。
+    #[cfg_attr(not(feature = "fontraster"), allow(dead_code))]
+    cmd_data: Option<super::cmd_tooltip::CommandTipData>,
+    /// 当前悬停命令格（`(cell, record)`；无悬停/离窗/模态/选择切换＝None）。
+    command_hover: Option<(usize, u32)>,
+    /// 当前命令按钮 tooltip 帧（悬停命中对象的 Name/条件/Ubertip/费用）。
+    command_tip: Option<super::cmd_tooltip::CommandTip>,
 }
 
 impl ClientApp {
@@ -312,6 +321,7 @@ impl ClientApp {
         window: WindowSource,
         hud_misc: war3::game_hud::resources::misc_sources::HudMiscSources,
         hud_row_selector: i32,
+        cmd_data: Option<super::cmd_tooltip::CommandTipData>,
     ) -> Self {
         // 对局字体栈（fontraster 门内；HUD-EMIT-W R342——装配核单源
         // `assemble_font_reads`，读取面=`HudRuntime::read_bytes` 链首中）。
@@ -454,6 +464,9 @@ impl ClientApp {
             hud_row_selector,
             l10n_domains,
             portrait_stats_height,
+            cmd_data,
+            command_hover: None,
+            command_tip: None,
         }
     }
 
@@ -565,18 +578,35 @@ impl ClientApp {
         let Some(entity) = view.entity else {
             return false;
         };
+        self.run_command_purchase(cell, record, entity, "click");
+        true
+    }
+
+    /// 命令购买共用执行（点击/热键）：资源门版购买订单（价格来自并入的
+    /// `UnitBalance.slk` 列；金/木不足→vt+0x300 码 8/9 拒绝，零产出零扣款）。
+    /// 成功扣款/产出/发射由 `execute_purchase` 完成；选择与命令卡在下一帧
+    /// `apply_world`/`bind` 随世界快照刷新（引擎是否自动选中新英雄未证＝
+    /// 不擅自改选集，未决项登记）。逐次一行结构化记录。
+    fn run_command_purchase(
+        &mut self,
+        cell: usize,
+        record: u32,
+        entity: war3::world_entities::EntityId,
+        source: &str,
+    ) {
         match self
             .driver
             .chain_mut()
-            .purchase_for_entity(entity, record as i32)
+            .purchase_for_entity_gated(entity, record as i32)
         {
             Some(r) => println!(
-                "CMDBAR-BUY cell={cell} record={record} outcome={:?} sold={} slot={:?} charged={:?} (DOTA-CMDBAR3-W)",
-                r.outcome, r.sold, r.slot, r.charged
+                "CMDBAR-BUY cell={cell} record={record} source={source} outcome={:?} sold={} slot={:?} charged={:?} gate_code={} (DOTA-CMDBAR-INTERACT-W)",
+                r.outcome, r.sold, r.slot, r.charged, r.gate_code
             ),
-            None => println!("CMDBAR-BUY cell={cell} record={record} outcome=no-lane (DOTA-CMDBAR3-W)"),
+            None => println!(
+                "CMDBAR-BUY cell={cell} record={record} source={source} outcome=no-lane (DOTA-CMDBAR-INTERACT-W)"
+            ),
         }
-        true
     }
 
     /// 一帧（重入闸入口）：`RedrawRequested` 与 `Moved` 补帧共用，闸内只
@@ -821,9 +851,24 @@ impl ClientApp {
                     frame.ctx_size,
                 ))
             };
+            // 命令按钮 tooltip（DOTA-CMDBAR-INTERACT-W）：悬停格→对象数据
+            // （Name/条件/Ubertip/费用）帧；非在局/模态/无命中/离窗清除。
+            // 优先级：命令按钮 tip > 覆盖链 tip（资源条盖提示无命令悬停时
+            // 照常发射；两者同帧不同时悬停）。
+            let tip_active = self.driver.chain().session().phase().is_in_game() && menu.is_none();
+            update_command_tooltip_state(
+                &self.hud,
+                self.cmd_data.as_ref(),
+                &mut self.command_hover,
+                &mut self.command_tip,
+                mouse,
+                tip_active,
+            );
+            let command_tip = self.command_tip.as_ref().map(|t| t.frame.clone());
             // tip 链帧回填（HUD-TIP-W R352）：show_flag≠0 门读面克隆——
             // `tip_display_frame`；None＝未构建/已隐＝tip 发射缺席如实。
             let chain_tip = self.link.tip_display_frame().cloned();
+            let display_tip = command_tip.as_ref().or(chain_tip.as_ref());
             // 资源栏与提示共用本帧玩家快照、地图覆盖和版本行。税表及缓存上限
             // 仍未接入，不推断维护费提示。盖和条的显式句柄保持原承载。
             let tip_cells = |state: i32| domain.station_value(self.local_slot, state);
@@ -868,7 +913,7 @@ impl ClientApp {
                         .and_then(|p| list.textures.iter().position(|t| t == p))
                         .map(|i| i as u32)
                 }),
-                tip: chain_tip.as_ref(),
+                tip: display_tip,
                 host_428_px: Some([0.0, 0.0, frame.ctx_size[0], frame.ctx_size[1]]),
                 tip_build,
             };
@@ -1429,6 +1474,38 @@ impl ApplicationHandler for ClientApp {
                     self.scroll_keys
                         .on_key(vk, key.state == winit::event::ElementState::Pressed);
                 }
+                // 命令按钮热键（DOTA-CMDBAR-INTERACT-W）：按下单 ASCII 字母
+                // 数字→当前命令绑定记录的对象 id→`Hotkey` 键或 Tip 色标
+                // 标出字母匹配（`Data` 全本地语料，零硬编码）→同一购买链
+                // （`source=hotkey`）。在局且无模态菜单才触发。
+                if key.state == winit::event::ElementState::Pressed && !key.repeat {
+                    if let Some(ch) = keycode_char(code) {
+                        let in_game = self.driver.chain().session().phase().is_in_game();
+                        let modal = self.match_menu.view(&self.hud).is_some();
+                        if in_game && !modal {
+                            let hit = {
+                                let Some(data) = self.cmd_data.as_ref() else {
+                                    return;
+                                };
+                                self.hud.selection_view().and_then(|view| {
+                                    let entity = view.entity?;
+                                    view.command_bindings.iter().enumerate().find_map(
+                                        |(cell, &record)| {
+                                            let record = record?;
+                                            let id = fourcc_id(record);
+                                            data.hotkey_matches(&id, ch)
+                                                .then_some((cell, record, entity))
+                                        },
+                                    )
+                                })
+                            };
+                            if let Some((cell, record, entity)) = hit {
+                                self.run_command_purchase(cell, record, entity, "hotkey");
+                                return;
+                            }
+                        }
+                    }
+                }
             }
         }
         match event {
@@ -1469,6 +1546,140 @@ impl ApplicationHandler for ClientApp {
     }
 }
 
+/// 命令按钮 tooltip 悬停状态机（DOTA-CMDBAR-INTERACT-W）：`point`＝ctx
+/// 空间光标（None/非在局/模态→清除）→`command_button_at` 命中格→
+/// 绑定记录（对象 id）→`cmd_tooltip::build_tip_frame`（Name/条件/
+/// Ubertip/费用；本地语料）→持有帧供本帧发射。悬停目标变化才重建并
+/// 打印一行 `CMD-TIP state=show|absent|clear`（离开/无命中/切选清除
+/// `command_tip=None` 即离场不发射）。
+fn update_command_tooltip_state(
+    hud: &HudRuntime,
+    cmd_data: Option<&super::cmd_tooltip::CommandTipData>,
+    hover: &mut Option<(usize, u32)>,
+    tip_slot: &mut Option<super::cmd_tooltip::CommandTip>,
+    point: Option<[f32; 2]>,
+    active: bool,
+) {
+    let target = if active {
+        point
+            .and_then(|p| hud.command_button_at(p))
+            .and_then(|cell| {
+                let view = hud.selection_view()?;
+                let record = view.command_bindings.get(cell).copied().flatten()?;
+                Some((cell, record))
+            })
+    } else {
+        None
+    };
+    if target == *hover {
+        return;
+    }
+    let prev = *hover;
+    *hover = target;
+    match target {
+        Some((cell, record)) => {
+            let id = fourcc_id(record);
+            let built = cmd_data.and_then(|d| super::cmd_tooltip::build_tip_frame(d, &id));
+            match built {
+                Some(tip) => {
+                    println!(
+                        "CMD-TIP state=show cell={cell} record={record} id={} gold={} lumber={} food={} stock_max={:?} hotkey={} line1={} line2={} line3={} (DOTA-CMDBAR-INTERACT-W)",
+                        tip.id,
+                        tip.gold,
+                        tip.lumber,
+                        tip.food,
+                        tip.stock_max,
+                        tip.text
+                            .hotkey
+                            .map(|c| c.to_string())
+                            .unwrap_or_else(|| "-".to_string()),
+                        log_ascii(&tip.line1),
+                        log_ascii(tip.line2.as_deref().unwrap_or("")),
+                        log_ascii(tip.line3.as_deref().unwrap_or("")),
+                    );
+                    *tip_slot = Some(tip);
+                }
+                None => {
+                    println!(
+                        "CMD-TIP state=absent cell={cell} record={record} id={id} (DOTA-CMDBAR-INTERACT-W)"
+                    );
+                    *tip_slot = None;
+                }
+            }
+        }
+        None => {
+            if let Some((cell, record)) = prev {
+                println!(
+                    "CMD-TIP state=clear cell={cell} record={record} (DOTA-CMDBAR-INTERACT-W)"
+                );
+            }
+            *tip_slot = None;
+        }
+    }
+}
+
+/// 四字节对象 id（售表槽值＝大端 fourCC 整型）→ id 串（`Hmbr` 等）。
+fn fourcc_id(record: u32) -> String {
+    String::from_utf8_lossy(&record.to_be_bytes()).to_string()
+}
+
+/// 日志安全化：非 ASCII 图形/空格字符替换为 `?`（防控制字符换行）。
+fn log_ascii(s: &str) -> String {
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_graphic() || c == ' ' {
+                c
+            } else {
+                '?'
+            }
+        })
+        .collect()
+}
+
+/// 物理键码→ASCII 字母数字（a-z / 0-9；大写由匹配侧忽略大小写）。
+fn keycode_char(code: winit::keyboard::KeyCode) -> Option<char> {
+    use winit::keyboard::KeyCode as Kc;
+    Some(match code {
+        Kc::KeyA => 'a',
+        Kc::KeyB => 'b',
+        Kc::KeyC => 'c',
+        Kc::KeyD => 'd',
+        Kc::KeyE => 'e',
+        Kc::KeyF => 'f',
+        Kc::KeyG => 'g',
+        Kc::KeyH => 'h',
+        Kc::KeyI => 'i',
+        Kc::KeyJ => 'j',
+        Kc::KeyK => 'k',
+        Kc::KeyL => 'l',
+        Kc::KeyM => 'm',
+        Kc::KeyN => 'n',
+        Kc::KeyO => 'o',
+        Kc::KeyP => 'p',
+        Kc::KeyQ => 'q',
+        Kc::KeyR => 'r',
+        Kc::KeyS => 's',
+        Kc::KeyT => 't',
+        Kc::KeyU => 'u',
+        Kc::KeyV => 'v',
+        Kc::KeyW => 'w',
+        Kc::KeyX => 'x',
+        Kc::KeyY => 'y',
+        Kc::KeyZ => 'z',
+        Kc::Digit0 => '0',
+        Kc::Digit1 => '1',
+        Kc::Digit2 => '2',
+        Kc::Digit3 => '3',
+        Kc::Digit4 => '4',
+        Kc::Digit5 => '5',
+        Kc::Digit6 => '6',
+        Kc::Digit7 => '7',
+        Kc::Digit8 => '8',
+        Kc::Digit9 => '9',
+        _ => return None,
+    })
+}
+
 /// 世界窗口 `MODE` 行（独占循环支与经菜单托管的相位支同一输出面）。
 pub(super) fn print_windowed_mode(args: &Args, mode_prefs: Option<&ModePrefs>) {
     println!(
@@ -1494,6 +1705,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         input_schedule: _,
         hud_misc,
         hud_row_selector,
+        cmd_data,
     } = launch;
     ClientApp::new(
         driver,
@@ -1510,6 +1722,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         window,
         hud_misc,
         hud_row_selector,
+        cmd_data,
     )
 }
 
