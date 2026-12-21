@@ -75,10 +75,13 @@ impl HudTextureCache {
             return None;
         }
         let ctx = hud.asset_context();
-        let h = ctx.height as f32;
-        let scale = war3::fdf::layout::UiScale::from_size(ctx.width as f32, h);
-        let b = war3::game_hud::minimap::normbox_supply::norm_box_from_scale(scale);
-        Some([b.x0, h - b.y1, b.x1, h - b.y0])
+        Some(
+            war3::game_hud::minimap::interaction::MinimapScreenRect::from_host(
+                ctx.width as f32,
+                ctx.height as f32,
+            )
+            .rect(),
+        )
     }
 
     /// E-0333：窗口 y 向下，局部 v 从绘制框底边向上增长。

@@ -8,8 +8,11 @@ use war3::devchain::backend::{nearest_mode, ModePrefs, ModeRecord};
 #[cfg(feature = "fontraster")]
 use war3::font::misc_ui::ChatFontFace;
 use war3::frame_driver::FrameDriver;
-use war3::game_hud::HudRuntime;
+use war3::game_hud::minimap::interaction::{
+    MinimapDrag, MinimapInputState, MinimapPanTarget, MinimapPress, BUTTON_LEFT,
+};
 use war3::game_hud::selection_info::PORTRAIT_STATS_HEIGHT_KEY;
+use war3::game_hud::HudRuntime;
 use war3::game_input::winit_host::WinitInputHost;
 use war3::glue::evtrt::ActivateGate;
 #[cfg(feature = "fontraster")]
@@ -233,6 +236,10 @@ pub(super) struct ClientApp {
     /// 鼠标镜头平移（边缘滚动＋中键拖拽；MOUSE-PAN-W 2026-12-18）：光标
     /// 镜像/中键状态与拖拽会话（视图投影逆矩阵捕获＝按下首帧相机帧）。
     mouse_pan: MousePanState,
+    /// 小地图左键捕获与拖动（MINIMAP-RUNTIME-W R652）：按下捕获／拖动连续
+    /// 求世界目标／释放·离窗·失焦·模态解捕获。实时 M(+0x72c) 矩阵尚未由
+    /// 取证闭合的重建链接通 ⇒ 显式 `None` 缺席（不猜矩阵、不穿透背后单位）。
+    minimap_input: MinimapInputState,
     match_menu: MatchMenu,
     fps: PresentedFps,
     /// 帧重入闸（`RedrawRequested`／`Moved` 补帧共用）。
@@ -439,6 +446,7 @@ impl ClientApp {
             input: WinitInputHost::new(),
             scroll_keys: KeyScrollState::default(),
             mouse_pan: MousePanState::default(),
+            minimap_input: MinimapInputState::new(None),
             match_menu: MatchMenu::default(),
             fps: PresentedFps::default(),
             frame_gate: FrameGate::default(),
@@ -552,18 +560,32 @@ impl ClientApp {
     /// （不落世界拾取）；小地图外零命中/零绑定/零实体＝false 落世界拾取。逐次一行
     /// 结构化记录（点击频度低，无逐帧抑制需求）。
     fn hud_left_click(&mut self) -> bool {
-        let (cx, cy) = self.input.last_cursor();
-        let Some(size) = self.gfx.as_ref().map(|g| g.window.inner_size()) else {
+        let Some((point, host)) = self.minimap_ctx_cursor() else {
             return false;
         };
-        let ctx = self.hud.asset_context();
-        let point = war3::game_hud::first_frame::cursor_to_ctx_px(
-            [cx, cy],
-            [size.width, size.height],
-            [ctx.width as f32, ctx.height as f32],
-        );
         // E-0333 小地图有独立按下链。缺少实时 M(+0x72c) 时也不拾取背后的单位。
         if self.cache.map_uv(&self.hud, point).is_some() {
+            let outcome = self.minimap_input.press(BUTTON_LEFT, point, host);
+            let (target_desc, result) = match outcome {
+                MinimapPress::Captured { target } => {
+                    let desc = minimap_target_desc(target);
+                    (desc, self.minimap_apply_target(target))
+                }
+                MinimapPress::NotHit => ("target=none".to_string(), "not-hit"),
+            };
+            println!(
+                "MINIMAP-INPUT event=press button={BUTTON_LEFT} captured={} matrix={} {target_desc} result={result} (MINIMAP-RUNTIME-W R652)",
+                u8::from(self.minimap_input.is_captured()),
+                if self.minimap_input.m_local().is_some() {
+                    "present"
+                } else {
+                    "absent"
+                },
+            );
+            return true;
+        }
+        // 捕获中重复按下（正常按住态不会出现）同样吞掉，避免穿透到命令格/世界拾取。
+        if self.minimap_input.is_captured() {
             return true;
         }
         let Some(cell) = self.hud.command_button_at(point) else {
@@ -580,6 +602,44 @@ impl ClientApp {
         };
         self.run_command_purchase(cell, record, entity, "click");
         true
+    }
+
+    /// 物理窗口光标→ctx 像素点＋ctx 宿主尺寸（与 `frame_run::map_rect` 同域）。
+    fn minimap_ctx_cursor(&self) -> Option<([f32; 2], [f32; 2])> {
+        let (cx, cy) = self.input.last_cursor();
+        let size = self.gfx.as_ref()?.window.inner_size();
+        let ctx = self.hud.asset_context();
+        let host = [ctx.width as f32, ctx.height as f32];
+        let point = war3::game_hud::first_frame::cursor_to_ctx_px(
+            [cx, cy],
+            [size.width, size.height],
+            host,
+        );
+        Some((point, host))
+    }
+
+    /// 小地图目标消费：真世界点→`camera_pan_to`（PanCameraTo 产品面）；
+    /// 缺席/退化＝结构化不派发。
+    fn minimap_apply_target(&mut self, target: MinimapPanTarget) -> &'static str {
+        match target {
+            MinimapPanTarget::World([x, y]) => {
+                if self.driver.chain_mut().camera_pan_to(x, y) {
+                    "pan-queued"
+                } else {
+                    "pan-no-lane"
+                }
+            }
+            MinimapPanTarget::MatrixAbsent => "matrix-absent",
+            MinimapPanTarget::DegenerateBox => "degenerate-box",
+        }
+    }
+
+    fn minimap_cancel_capture(&mut self, reason: &str) {
+        if self.minimap_input.cancel_capture() {
+            println!(
+                "MINIMAP-INPUT event=cancel reason={reason} captured=0 (MINIMAP-RUNTIME-W R652)"
+            );
+        }
     }
 
     /// 命令购买共用执行（点击/热键）：资源门版购买订单（价格来自并入的
@@ -1012,6 +1072,7 @@ impl ClientApp {
             let modal = self.match_menu.view(&self.hud).is_some();
             if !in_game || modal {
                 self.mouse_pan.cancel_drag();
+                self.minimap_input.cancel_capture();
             } else {
                 let viewport = [size_w, size_h];
                 let vp = self.driver.chain().camera_state().map(|cam| {
@@ -1403,6 +1464,9 @@ impl ApplicationHandler for ClientApp {
             return;
         }
         if self.match_menu.on_event(&self.hud, &event) {
+            if self.match_menu.is_modal() {
+                self.minimap_cancel_capture("modal");
+            }
             match self.match_menu.exit {
                 Some(MenuExit::Program) => {
                     self.tally.exit_reason = "exit-program";
@@ -1444,9 +1508,30 @@ impl ApplicationHandler for ClientApp {
             WindowEvent::CursorMoved { position, .. } => {
                 self.mouse_pan
                     .on_cursor_moved(position.x as f32, position.y as f32);
+                if self.minimap_input.is_captured() {
+                    let in_game = self.driver.chain().session().phase().is_in_game();
+                    let modal = self.match_menu.view(&self.hud).is_some();
+                    if in_game && !modal {
+                        if let Some((point, host)) = self.minimap_ctx_cursor() {
+                            if let MinimapDrag::Move { target } =
+                                self.minimap_input.drag(point, host)
+                            {
+                                let _ = self.minimap_apply_target(target);
+                            }
+                        }
+                    } else {
+                        self.minimap_cancel_capture("inactive");
+                    }
+                }
             }
-            WindowEvent::CursorLeft { .. } => self.mouse_pan.on_cursor_left(),
-            WindowEvent::Focused(false) => self.mouse_pan.on_focus(false),
+            WindowEvent::CursorLeft { .. } => {
+                self.mouse_pan.on_cursor_left();
+                self.minimap_cancel_capture("cursor-left");
+            }
+            WindowEvent::Focused(false) => {
+                self.mouse_pan.on_focus(false);
+                self.minimap_cancel_capture("focus-lost");
+            }
             WindowEvent::MouseInput {
                 button: winit::event::MouseButton::Middle,
                 state,
@@ -1454,6 +1539,17 @@ impl ApplicationHandler for ClientApp {
             } => {
                 self.mouse_pan
                     .on_middle_button(*state == winit::event::ElementState::Pressed);
+            }
+            WindowEvent::MouseInput {
+                button: winit::event::MouseButton::Left,
+                state: winit::event::ElementState::Released,
+                ..
+            } => {
+                if self.minimap_input.release(BUTTON_LEFT) {
+                    println!(
+                        "MINIMAP-INPUT event=release button={BUTTON_LEFT} captured=0 (MINIMAP-RUNTIME-W R652)"
+                    );
+                }
             }
             _ => {}
         }
@@ -1543,6 +1639,14 @@ impl ApplicationHandler for ClientApp {
         self.geoset_gpu.take();
         self.world_gpu.take();
         self.unit_pose.take();
+    }
+}
+
+fn minimap_target_desc(target: MinimapPanTarget) -> String {
+    match target {
+        MinimapPanTarget::World([x, y]) => format!("target=({x:.3},{y:.3})"),
+        MinimapPanTarget::MatrixAbsent => "target=matrix-absent".to_string(),
+        MinimapPanTarget::DegenerateBox => "target=degenerate-box".to_string(),
     }
 }
 
