@@ -48,18 +48,28 @@ pub(super) struct QuestView {
     description: String,
 }
 
+/// `0x6f3a8050` (E-0311 Q1) only shows details and the item list when the
+/// quest is both discovered and enabled; both flags gate eligibility before
+/// selecting the displayed quest. Required-first preference and list order
+/// remain the existing selection heuristic.
+pub(super) fn first_quest_for_view(store: &quest::QuestStore) -> Option<&quest::Quest> {
+    store
+        .order()
+        .iter()
+        .copied()
+        .filter(|&id| {
+            store.flag(id, quest::FLAG_ENABLED) && store.flag(id, quest::FLAG_DISCOVERED)
+        })
+        .min_by_key(|&id| !store.flag(id, quest::FLAG_REQUIRED))
+        .and_then(|id| store.quest(id))
+}
+
 impl HudRuntime {
     pub fn sync_quests(&mut self, boards:&QuestBoardState) {
         let view=&mut self.quest_view;
         view.enabled=boards.hud.quest_button_enabled;
         if !boards.hud.quest_dialog_open {return}
-        let store=&boards.quests;
-        let first=store.order().iter().copied()
-            .filter(|&id|store.flag(id,quest::FLAG_ENABLED))
-            .min_by_key(|&id|!store.flag(id,quest::FLAG_REQUIRED))
-            .filter(|&id|store.flag(id,quest::FLAG_DISCOVERED))
-            .and_then(|id|store.quest(id));
-        if let Some(q)=first {
+        if let Some(q)=first_quest_for_view(&boards.quests) {
             view.title.clone_from(&q.title);
             view.description.clone_from(&q.description);
         } else {

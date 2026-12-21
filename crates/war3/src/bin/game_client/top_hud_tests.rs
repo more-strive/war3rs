@@ -10,6 +10,7 @@ use war3::jass::slot_kind;
 use war3::math::softfloat::{int_to_f32, soft_add, soft_div, soft_mul};
 use war3::menuflow::PlayHandoff;
 use war3::world_entry::WorldEntryChain;
+use war3::world_state::ClockSnapshot;
 use war3::world_runtime::fx_env::daynight::DayNightState;
 
 fn sync_clock(hud: &mut HudRuntime, chain: &mut WorldEntryChain) {
@@ -252,6 +253,61 @@ fn top_hud_dota_play() {
         }
         assert!(!hud.clock_reading().unwrap().paused);
 
+        // E-0313 E1 edge cases: wrap zeroes the projected time, a rewound
+        // game clock supersedes extrapolation, pause flags hold the last value,
+        // and a changed source TIME_OF_DAY still wins while paused.
+        {
+            let chain = launch.driver.chain_mut();
+            let mut day = chain.script_exec_mut().unwrap().core.fx_env().daynight.clone();
+            let clock = chain.world_state().clock;
+            let day_hours = day.constants.day_hours;
+            assert!(day.driver_token.is_some());
+            let clock_at = |ms: i32| ClockSnapshot { game_ms: ms, ..clock };
+            day.time_of_day = day_hours - 0.001;
+            hud.sync_clock(&clock_at(10_000_000), &day);
+            assert_eq!(
+                hud.clock_reading().unwrap().hours.to_bits(),
+                day.time_of_day.to_bits()
+            );
+            hud.sync_clock(&clock_at(10_005_000), &day);
+            let wrapped = hud.clock_reading().unwrap();
+            assert_eq!(wrapped.hours.to_bits(), 0.0f32.to_bits());
+            let mut classified = day.clone();
+            classified.time_of_day = 0.0;
+            classified.classify_day_night();
+            assert_eq!(wrapped.is_day, classified.is_day != 0);
+            assert!(!wrapped.paused);
+
+            day.time_of_day = 5.0;
+            hud.sync_clock(&clock_at(2_000), &day);
+            assert_eq!(hud.clock_reading().unwrap().hours.to_bits(), 5.0f32.to_bits());
+            hud.sync_clock(&clock_at(500), &day);
+            assert_eq!(hud.clock_reading().unwrap().hours.to_bits(), 5.0f32.to_bits());
+
+            let paused_clock = ClockSnapshot { session_paused: true, ..clock_at(900) };
+            hud.sync_clock(&paused_clock, &day);
+            let paused_reading = hud.clock_reading().unwrap();
+            assert!(paused_reading.paused);
+            assert_eq!(paused_reading.hours.to_bits(), 5.0f32.to_bits());
+            day.time_of_day = 9.0;
+            hud.sync_clock(&ClockSnapshot { paused_flag_22bc: 1, ..clock_at(1_000) }, &day);
+            let changed = hud.clock_reading().unwrap();
+            assert!(changed.paused);
+            assert_eq!(changed.hours.to_bits(), 9.0f32.to_bits());
+            day.driver_token = None;
+            hud.sync_clock(&clock_at(1_500), &day);
+            let absent = hud.clock_reading().unwrap();
+            assert!(absent.paused);
+            assert_eq!(absent.hours.to_bits(), 9.0f32.to_bits());
+        }
+
+        {
+            let chain = launch.driver.chain_mut();
+            let boards = chain.script_exec_mut().unwrap().core.quest_board();
+            assert!(!boards.hud.quest_button_enabled);
+            hud.sync_quests(boards);
+        }
+        super::match_menu::verify_upper_disabled_quests(hud);
         {
             let chain = launch.driver.chain_mut();
             let boards = chain.script_exec_mut().unwrap().core.quest_board_mut();

@@ -9,7 +9,7 @@ use war3::glue::cases::ESC_MAIN_CASES;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::keyboard::{KeyCode, PhysicalKey};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Button {
     Menu,
     Dialog(UpperDialog),
@@ -65,15 +65,15 @@ impl MatchMenu {
         true
     }
 
-    pub(super) fn upper_view(&self, hud: &HudRuntime) -> war3::game_hud::UpperButtonInput {
+    pub(super) fn upper_view(&self, _hud: &HudRuntime) -> war3::game_hud::UpperButtonInput {
         if self.panel != 0 {
             return Default::default();
         }
         war3::game_hud::UpperButtonInput {
             cursor: self.mouse,
-            pressed: self
-                .upper_pressed
-                .filter(|&button| self.mouse.and_then(|p| hud.upper_button_at(p)) == Some(button)),
+            // E-0209 C4 CSimpleButton: state 2 (Pushed) persists while the
+            // cursor leaves the button; only release/leave/focus clears it.
+            pressed: self.upper_pressed,
         }
     }
     pub(super) fn view(&self, hud: &HudRuntime) -> Option<MenuView> {
@@ -177,7 +177,11 @@ impl MatchMenu {
                 if *state == ElementState::Pressed {
                     self.pressed = hit;
                     if !modal {
-                        self.upper_pressed = self.mouse.and_then(|p| hud.upper_button_at(p));
+                        // Disabled upper buttons never enter Pushed (CSimpleButton
+                        // press gate) and their press is not consumed here.
+                        self.upper_pressed = hit.and_then(|_| {
+                            self.mouse.and_then(|p| hud.upper_button_at(p))
+                        });
                     }
                     modal || self.upper_pressed.is_some()
                 } else {
@@ -406,6 +410,23 @@ mod tests {
 }
 
 #[cfg(test)]
+pub(super) fn verify_upper_disabled_quests(hud:&HudRuntime){
+    assert!(!hud.upper_enabled(0));
+    let mut menu=MatchMenu::default();
+    let pointer=|state| WindowEvent::MouseInput{device_id:winit::event::DeviceId::dummy(),state,button:MouseButton::Left};
+    let bounds=hud.upper_button_bounds();
+    let Some(r)=bounds[0] else {panic!("Quests bounds {bounds:?}")};
+    menu.mouse=Some([(r[0]+r[2])/2.,(r[1]+r[3])/2.]);
+    assert_eq!(menu.hit(hud),None);
+    assert!(!menu.on_event(hud,&pointer(ElementState::Pressed)));
+    assert_eq!(menu.upper_view(hud).pressed,None);
+    assert!(!menu.on_event(hud,&pointer(ElementState::Released)));
+    assert!(!menu.is_modal());
+    assert!(menu.upper_key(hud,KeyCode::F9,true));
+    assert!(!menu.is_modal());
+}
+
+#[cfg(test)]
 pub(super) fn verify_upper_controls(hud:&mut HudRuntime){
     let mut menu=MatchMenu::default();
     let pointer=|state| WindowEvent::MouseInput{device_id:winit::event::DeviceId::dummy(),state,button:MouseButton::Left};
@@ -423,12 +444,19 @@ pub(super) fn verify_upper_controls(hud:&mut HudRuntime){
         menu.mouse=Some(target);
         assert!(menu.on_event(hud,&press));
         assert_eq!(menu.upper_view(hud).pressed,Some(i));
+        // E-0209 C4 CSimpleButton: Pushed persists while the cursor leaves;
+        // releasing away cancels, then re-pressing and releasing back over the
+        // same button activates.
         assert!(!menu.on_event(hud,&moved(away)));
-        assert_eq!(menu.upper_view(hud).pressed,None);
+        assert_eq!(menu.upper_view(hud).pressed,Some(i));
         assert!(menu.on_event(hud,&release));
         assert!(!menu.is_modal());
         menu.mouse=Some(target);
         assert!(menu.on_event(hud,&press));
+        assert_eq!(menu.upper_view(hud).pressed,Some(i));
+        assert!(!menu.on_event(hud,&moved(away)));
+        assert_eq!(menu.upper_view(hud).pressed,Some(i));
+        assert!(!menu.on_event(hud,&moved(target)));
         assert_eq!(menu.upper_view(hud).pressed,Some(i));
         assert!(menu.on_event(hud,&release));
         let panel=menu.panel;

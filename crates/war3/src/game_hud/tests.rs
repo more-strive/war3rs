@@ -347,3 +347,34 @@ fn world_diff_reports_field_deltas() {
     let d = diff_world(Some(&s2), Some(&w2), &base_snap, &w2);
     assert_eq!(d.exited, None, "退出回退不报（每会话一次）");
 }
+
+#[test]
+fn quest_view_requires_enabled_and_discovered() {
+    use crate::world_runtime::quest_board::quest::{self, QuestStore};
+    let mut store = QuestStore::new();
+    // First in list is required but undiscovered: must not block later
+    // eligible quests (E-0311 Q1: 0x6f3a8050 shows details only when
+    // discovered && enabled).
+    let hidden = store.create_quest(true, false, true);
+    let optional = store.create_quest(true, true, false);
+    let required = store.create_quest(true, true, true);
+    store.set_title(hidden, "hidden");
+    store.set_title(optional, "optional");
+    store.set_title(required, "required");
+    assert_eq!(
+        upper_dialog::first_quest_for_view(&store).map(|q| q.title.as_str()),
+        Some("required")
+    );
+    assert!(store.set_flag(required, quest::FLAG_ENABLED, false));
+    assert_eq!(
+        upper_dialog::first_quest_for_view(&store).map(|q| q.title.as_str()),
+        Some("optional")
+    );
+    assert!(store.set_flag(optional, quest::FLAG_DISCOVERED, false));
+    assert_eq!(upper_dialog::first_quest_for_view(&store), None);
+    assert!(store.set_flag(hidden, quest::FLAG_DISCOVERED, true));
+    assert_eq!(
+        upper_dialog::first_quest_for_view(&store).map(|q| q.title.as_str()),
+        Some("hidden")
+    );
+}
