@@ -1,0 +1,45 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] R310 NEWT7 join＋双向 census 交叉核（misses=0）
+  R310 NEWT7 1 枚键集==本刀 ORDER7 1＝恒等；双向交叉核＝R310 登记站 1 站全落 census E8＝misses 0（站 0x1503ef66∈0x1503ef00 体＝ef00 自含调用图谱形）
+[S2] ef79 extent live==PIN 首钉（内点入身体形 CONTAIN 机读·非标序言形登记）
+  0x1503ef79  131B  47 insns  form=ret_cc  pre=0  ⊂29:1503ef00  head8=85c0750fff751856＝非标序言形（85c0 test eax,eax 起头＝内点续流形·R265 PRO_BACK 非标序言族同谱新形）
+[S3] ef79 全 SEQ 逐句清单（live==PIN 四字段全行恒等）
+  0x1503ef79  47 条全行恒等
+[S4] census 三通道（live==PIN）
+  0x1503ef79  E8=1  E9=0  dw=0  E8={0x1503ef66}＝唯一站∈ef00 体（自含调用图）
+[S5] Storm 导出表 ord 零映射（live 重解析==PIN＝无名内部体）
+  导出表 Base=101  NumFuncs=814  Named=54（live==PIN 机械重解析）
+  ef79 导出表零映射＝无名内部体（ef00 内点）
+[S6] 出站 call 表 6 站（live==PIN·targ3/targ29/栈槽 ind 归属）
+  0x1503ef79 +14 -> 0x1503effd(targ3:0x1503effd)
+  0x1503ef79 +27 -> 0x1503fae0(targ29:0x1503fae0)
+  0x1503ef79 +72 -> ind:dword ptr [ebp + 0x14]
+  0x1503ef79 +90 -> 0x1503efec(targ3:0x1503efec)
+  0x1503ef79 +95 -> 0x1503fb25(targ29:0x1503fb25)
+  0x1503ef79 +125 -> 0x1503effd(targ3:0x1503effd)
+  call 站合计 6＝targ3 3（effd×2＋efec＝R305 targ3 谱·同 ef00 出站谱重叠承）＋targ29 2 （fae0/fb25＝R304 targ29 谱）＋栈槽 ind 1 {ind:[ebp+0x14]＝回调槽直呼·无 IAT 槽}
+[S7] 余力②＝ee0c/ef00 跨域 caller 站宿主归容谱（16 站逐站三通道机读）
+  0x1503ee0c 站 6 个（E8 6＋E9 0）：
+    0x150096e8 → 宿主 0x15009680 109B/42 cc_wall off 0x68  mem/stream/edge=True/True/True
+    0x1500edb1 → 宿主 0x1500eb20 662B/234 cc_wall off 0x291  mem/stream/edge=True/True/True
+    0x15011be4 → 宿主 0x15011a20 457B/137 cc_wall off 0x1c4  mem/stream/edge=True/True/True
+    0x15023f5e → 宿主 0x15023ca0 707B/198 cc_wall off 0x2be  mem/stream/edge=True/True/True
+    0x1502a184 → 宿主 0x1502a130 89B/21 cc_wall off 0x54  mem/stream/edge=True/True/True
+    0x150357f4 → 宿主 0x15035480 955B/258 ret_cc off 0x374  mem/stream/edge=True/True/True
+  0x1503ef00 站 10 个（E8 8＋E9 2）：
+    0x15008ed8 → 宿主 0x15008ed0 780B/203 ret0x14_cc off 0x8  mem/stream/edge=True/True/True
+    0x150148f8 → 宿主 0x150148f0 141B/39 ret0x10_cc off 0x8  mem/stream/edge=True/True/True
+    0x15014988 → 宿主 0x15014980 147B/44 ret0xc_cc off 0x8  mem/stream/edge=True/True/True
+    0x15015f48 → 宿主 0x15015f40 237B/63 ret0xc_cc off 0x8  mem/stream/edge=True/True/True
+    0x15016038 → 宿主 0x15016030 234B/62 ret8_cc off 0x8  mem/stream/edge=True/True/True
+    0x1501c798 → 宿主 0x1501c790 2511B/670 ret_cc off 0x8  mem/stream/edge=True/True/True
+    0x15025ef8 → 宿主 0x15025ef0 483B/169 ret_cc off 0x8  mem/stream/edge=True/True/True
+    0x15035488 → 宿主 0x15035480 955B/258 ret_cc off 0x8  mem/stream/edge=True/True/True
+    0x1503f271 → 宿主 0x1503f260 79B/30 ret_cc off 0x11  mem/stream/edge=True/True/True（E9 jmp 站）
+    0x1503f287 → 宿主 0x1503f260 79B/30 ret_cc off 0x27  mem/stream/edge=True/True/True（E9 jmp 站）
+  归容谱＝ee0c 6 站 6 宿主（含 0x15035480＝R308 targ5 既钉承）＋ef00 10 站 9 宿主（0x15035480 既钉承＋off 0x8 同构形族 5 宿主 {8ed0/148f0/14980/15f40/16030}＋E9 双站同宿主 0x1503f260 79B/30）＝跨域 caller 宿主 extent 全首钉登记＝域窗沿留承
+[S8] 门站谱＋mnem 直方（live==PIN·GATE_KEYS 四键）
+  门站合计 0（GATE_KEYS 四键 SMem 核体引门域外）
+
+SELF-CHECK 283/283 ALL PASS
