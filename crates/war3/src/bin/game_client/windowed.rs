@@ -294,6 +294,7 @@ impl ClientApp {
     fn new(
         driver: FrameDriver<ClientHost>,
         mut hud: HudRuntime,
+        cache: HudTextureCache,
         geoset_face: Option<GeosetFaceCpu>,
         overlay_face: Option<OverlayFace>,
         splat_face: Option<SplatStripFace>,
@@ -389,7 +390,7 @@ impl ClientApp {
             window: Some(window),
             gfx: None,
             frame3d: None,
-            cache: HudTextureCache::default(),
+            cache,
             gpu_textures: None,
             geoset_face,
             water_face,
@@ -614,34 +615,6 @@ impl ClientApp {
         // station_texts）在 cache.refresh 之后走 `link.emit`
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
-        //
-        // 酒馆售表命令格数据面（DOTA-CMDBAR2-W 2026-12-18）：选集首实体有
-        // 登记售表（`register_sell_tables` 装载）→按槽序 `bind_command_cells`
-        // （record=可售单位 id＝购买订单 id 承载；apply_world 的目标变化沿
-        // 先清格，每帧重绑＝幂等）。非酒馆选集/无售表＝零绑如实。
-        if snapshot.hud.phase.is_in_game() {
-            if let Some(&face) = snapshot.selection.first() {
-                if let Some(ability) = self.driver.chain().sell_ability_for_entity(face) {
-                    let cells: Vec<(usize, u32)> = ability
-                        .sell_table
-                        .iter()
-                        .take(war3::game_hud::selection::COMMAND_CELLS)
-                        .enumerate()
-                        .filter(|&(_, &id)| id != 0)
-                        .map(|(i, &id)| (i, id as u32))
-                        .collect();
-                    if !cells.is_empty() {
-                        let bound = self.hud.bind_command_cells(&cells);
-                        if bound > 0 && !self.command_cells_logged {
-                            println!(
-                                "CMDBAR-CELLS bound={bound} seller_entity={} (DOTA-CMDBAR2-W)",
-                                face.get()
-                            );
-                        }
-                    }
-                }
-            }
-        }
         let menu = self.match_menu.view(&self.hud);
         let upper = self.match_menu.upper_view(&self.hud);
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
@@ -654,6 +627,15 @@ impl ClientApp {
             let (wiring, _) = self
                 .link
                 .apply_world(&mut self.hud, &snapshot, entities, &domain);
+            // apply_world 在切换目标时清空上一帧的格子，必须先同步选集再绑定。
+            let bound = super::command_card::bind(&mut self.hud, self.driver.chain(), &snapshot);
+            if bound > 0 && !self.command_cells_logged {
+                println!(
+                    "CMDBAR-CELLS bound={bound} seller_entity={}",
+                    snapshot.selection[0].get()
+                );
+                self.command_cells_logged = true;
+            }
             // 聚合读数缺席时仍保留逐格实况。只在状态可用性变化时追加一行。
             let mut line = session_hud::wiring_line(&wiring);
             let missing: Vec<_> = session_hud::CONSUMED_STATES
@@ -728,90 +710,14 @@ impl ClientApp {
                 }
             }
         }
-        // 命令卡十二格发射（DOTA-CMDBAR2-W 产品等价面续 DOTA-CMDBAR3-W
-        // per-cell 图标；upper_button_draw/tip quads 同型先例）：兜底纹理＝
-        // `war3skins.txt [Default]`
-        // `DefaultButton=ReplaceableTextures\CommandButtons\BTNTemp.blp`
-        // （War3Patch.mpq 43,953B 覆盖序生效档真值键；BTNTemp.blp＝
-        // war3.mpq 7,229B 覆盖序命中——本窗真档读数）。per-cell 图标＝
-        // `sell_icon_art_for_entity`（Art 键读侧真值：种族分档 txt 标准英雄
-        // ——Hblm=BTNHeroBloodElfPrince/Oshd=BTNShadowHunter/Ulic=
-        // BTNLichVersion2〔War3Patch 覆盖序〕/Ntin=BTNHeroTinker 本窗读数；
-        // 自定义 id 缺席＝兜底承载，w3u 域沿留）。几何×绑定＝
-        // `command_cell_quads`（game_hud::selection 单源·per-cell 下标矢量
-        // 形）。挂载/发射在 cache.refresh 前（TIP 同位先例——append-only
-        // 表恒等）。
-        {
-            const COMMAND_FALLBACK: &str = "ReplaceableTextures\\CommandButtons\\BTNTemp.blp";
-            let bounds = self.hud.command_button_bounds();
-            let bound_any = bounds.iter().any(|b| b.is_some());
-            if bound_any {
-                // per-cell 图标路径（Art 真值优先；缺席＝兜底 None）。查取＝
-                // 绑定记录 id→txt 合并表 `Art`（`sell_icon_art_for_entity`
-                // 面同源单源；record=可售英雄 id＝Art 查取键）。
-                let view = self.hud.selection_view();
-                let mut paths: Vec<String> = vec![COMMAND_FALLBACK.to_string()];
-                let mut cell_icons: Vec<Option<String>> = Vec::new();
-                for (i, rect) in bounds.iter().enumerate() {
-                    if rect.is_none() {
-                        continue;
-                    }
-                    let art = view
-                        .as_ref()
-                        .and_then(|v| v.command_bindings[i])
-                        .map(|rec| (rec as i32).to_be_bytes())
-                        .and_then(|b| {
-                            let s = String::from_utf8_lossy(&b).to_string();
-                            self.driver
-                                .chain()
-                                .txt_tables()
-                                .and_then(|t| t.art(&s).map(String::from))
-                        });
-                    cell_icons.push(art);
-                }
-                for a in &cell_icons {
-                    if let Some(p) = a {
-                        if !paths.contains(p) {
-                            paths.push(p.clone());
-                        }
-                    }
-                }
-                // 挂载（append-only 表恒等——TIP 同位先例）。
-                for p in &paths {
-                    if !list.textures.iter().any(|t| t == p) {
-                        list.textures.push(p.clone());
-                        list.texture_flags.push(0x11);
-                        list.texture_modes.push(0);
-                    }
-                }
-                // per-cell 下标矢量（缺席格＝兜底下标）。
-                let idx_of = |p: &str| -> u32 {
-                    list.textures
-                        .iter()
-                        .position(|t| t == p)
-                        .expect("挂载已断言") as u32
-                };
-                let cell_textures: Vec<u32> = cell_icons
-                    .iter()
-                    .map(|a| {
-                        a.as_ref()
-                            .map_or_else(|| idx_of(COMMAND_FALLBACK), |p| idx_of(p))
-                    })
-                    .collect();
-                let quads = self.hud.command_cell_quads(&cell_textures);
-                if !quads.is_empty() {
-                    let n = quads.len();
-                    let true_icons = cell_icons.iter().flatten().count();
-                    list.quads.extend(quads);
-                    if !self.command_cells_quads_logged {
-                        println!(
-                            "CMDBAR-CELLS quads={n} true_icons={true_icons} fallback={}",
-                            n - true_icons
-                        );
-                        self.command_cells_quads_logged = true;
-                    }
-                }
-            }
+        let (n, true_icons) =
+            super::command_card::append_icons(&self.hud, self.driver.chain(), &mut list);
+        if n > 0 && !self.command_cells_quads_logged {
+            println!(
+                "CMDBAR-CELLS quads={n} true_icons={true_icons} fallback={}",
+                n - true_icons
+            );
+            self.command_cells_quads_logged = true;
         }
         self.cache.refresh(&mut self.hud, &list);
         #[cfg(not(feature = "fontraster"))]
@@ -1543,6 +1449,7 @@ pub(super) fn print_windowed_mode(args: &Args, mode_prefs: Option<&ModePrefs>) {
 /// 世界窗口应用构造（`--map` 直进窗口模式与经菜单托管的相位壳共用）。
 pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource) -> ClientApp {
     let WorldLaunch {
+        hud_cache,
         driver,
         hud,
         geoset_face,
@@ -1559,6 +1466,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
     ClientApp::new(
         driver,
         hud,
+        hud_cache,
         geoset_face,
         overlay_face,
         splat_face,

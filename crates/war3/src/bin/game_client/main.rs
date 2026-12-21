@@ -107,6 +107,7 @@ use self::world_build::{launch_world, WorldLaunch};
 
 mod cli;
 mod client_host;
+mod command_card;
 mod frame_run;
 mod game_camera;
 mod headless;
@@ -502,6 +503,7 @@ fn run_headless_menu(args: &Args) -> Result<war3::menuflow::PlayHandoff, i32> {
 fn enter_frame_loop(launch: WorldLaunch, args: Args, root: PathBuf, started: Instant) -> i32 {
     if args.headless {
         let WorldLaunch {
+            hud_cache: _,
             driver,
             hud,
             geoset_face,

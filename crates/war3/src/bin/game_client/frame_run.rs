@@ -19,8 +19,11 @@ use super::{EXIT_OK, EXIT_WORLD};
 // 复用/表变全量重建/缺档 1×1 透明降级不静默）
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Default)]
+#[derive(Default)]
 pub(super) struct HudTextureCache {
+    // R532：Art 可以指向地图自带图标。仅对单位图标使用嵌套档和后缀搜索。
+    icon_map: Option<war3::mapload::MapArchive>,
+    unit_icons: std::collections::BTreeSet<String>,
     /// 表恒等键（DrawList.textures 路径序）。
     paths: Vec<String>,
     /// CPU 载荷（RGBA8）。
@@ -30,6 +33,41 @@ pub(super) struct HudTextureCache {
 }
 
 impl HudTextureCache {
+    pub(super) fn with_unit_icons(
+        map: Option<war3::mapload::MapArchive>,
+        table: &war3::objtxt::TxtObjectTable,
+    ) -> Self {
+        Self {
+            icon_map: map,
+            unit_icons: table
+                .ids()
+                .filter_map(|id| table.art(id))
+                .map(str::to_owned)
+                .collect(),
+            ..Self::default()
+        }
+    }
+
+    /// E-0252 FUN_6f6fe6d0 去扩展名后按 .tga / .blp 查找，E-0098 地图优先。
+    /// 缓存命中成员字节，避免 resolve_texture_path 成功后重复解压。
+    fn read_icon(&mut self, hud: &mut HudRuntime, path: &str) -> Option<(String, Vec<u8>)> {
+        let mut bytes = None;
+        let mut probe = |name: &str| -> std::io::Result<Vec<u8>> {
+            let embedded = self
+                .icon_map
+                .as_mut()
+                .and_then(|map| map.read(name.as_bytes()).ok());
+            bytes = Some(match embedded {
+                Some(raw) => raw,
+                None => hud.read_texture_bytes(name)?,
+            });
+            // ModelSource::exists 只消费成功位，字节留给本次解码。
+            Ok(Vec::new())
+        };
+        let resolved = war3::render::terrain_model_load::resolve_texture_path(&mut probe, path)?;
+        Some((resolved, bytes?))
+    }
+
     /// 表恒等→复用；表变/空→全量重建+epoch+1（降级行结构化打印）。
     pub(super) fn refresh(&mut self, hud: &mut HudRuntime, list: &DrawList) {
         if self.paths == list.textures && !self.entries.is_empty() {
@@ -38,7 +76,20 @@ impl HudTextureCache {
         let mut entries = Vec::with_capacity(list.textures.len());
         for path in &list.textures {
             let entry = (|| -> Option<(u32, u32, Vec<u8>)> {
-                let raw = hud.read_texture_bytes(path).ok()?;
+                let raw = if self.unit_icons.contains(path) {
+                    let (resolved, raw) = self.read_icon(hud, path)?;
+                    if resolved.ends_with(".tga") {
+                        let img = war3::tga::decode(&raw).ok()?;
+                        return Some((
+                            img.width as u32,
+                            img.height as u32,
+                            war3::render::bgra_to_rgba(&img.bgra),
+                        ));
+                    }
+                    raw
+                } else {
+                    hud.read_texture_bytes(path).ok()?
+                };
                 let surface = decode_blp_bytes(&raw, 0).ok()?;
                 let payload = rgba8_payload(&surface.pixels, 0).ok()?;
                 Some((surface.width, surface.height, payload))

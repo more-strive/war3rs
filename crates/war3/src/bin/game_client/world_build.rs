@@ -42,6 +42,7 @@ use war3::worldstart::WorldStartFailure;
 
 use super::cli::{parse_input_script, Args, USAGE};
 use super::client_host::ClientHost;
+use super::frame_run::HudTextureCache;
 use super::terrain::{
     build_cliff_band_audit, build_cliff_model_audit, build_geoset_cpu, build_splat_strip_face,
     build_water_face, GeosetFaceCpu, SplatStripFace, WaterFaceCpu,
@@ -56,6 +57,7 @@ use super::{
 pub(super) struct WorldLaunch {
     pub(super) driver: FrameDriver<ClientHost>,
     pub(super) hud: HudRuntime,
+    pub(super) hud_cache: HudTextureCache,
     pub(super) geoset_face: Option<GeosetFaceCpu>,
     pub(super) overlay_face: Option<OverlayFace>,
     pub(super) splat_face: Option<SplatStripFace>,
@@ -938,7 +940,12 @@ impl WorldAssemblyStepper {
             "HUD-ROW-SELECTOR {} (E-0333 增补 Q-C source-index side)",
             row_probe.line
         );
+        // 窗口菜单按阶段直接接收 Ready，同步入口也经过这里。main 创建脚本单位后
+        // 才能按实体登记售表，两条路径均须在交接之前完成（E-0323 / E-0256）。
+        let hud_cache =
+            super::command_card::install_sell_tables(driver.chain_mut(), &self.root, &self.map);
         Ok(WorldLaunch {
+            hud_cache,
             driver,
             hud,
             geoset_face,
@@ -974,77 +981,7 @@ pub(super) fn launch_world(
     loop {
         match stepper.step()? {
             WorldAssemblyStep::InProgress { .. } => {}
-            WorldAssemblyStep::Ready(mut launch) => {
-                // 酒馆售表装载（DOTA-CMDBAR2-W 2026-12-18 续 DOTA-CMDBAR3-W：
-                // 六种族 txt 定义档覆盖序＋地图包覆盖档 merge——装载序显式
-                // 声明承载＝Custom→Human→Orc→NightElf→Undead→Neutral→地图包
-                // 后表覆写；真值序＝沿留④）。Sellunits 值形＝e0323 摘要
-                // L130–L141 逐字＋本窗真档读数；登记方＝purchase.rs 头注
-                // 指名的「HUD 命令卡窗/宿主」。表同时作命令卡图标 Art 查取
-                // 数据源（DOTA-CMDBAR3-W：种族分档标准英雄 Art 真值——
-                // Hblm=BTNHeroBloodElfPrince/Oshd=BTNShadowHunter/Ulic=
-                // BTNLichVersion2〔War3Patch 覆盖序〕/Ntin=BTNHeroTinker
-                // 本窗读数）。全缺＝结构化缺席如实（零登记不猜）。
-                let mut table = war3::objtxt::TxtObjectTable::new();
-                let mut bands_loaded = 0usize;
-                let mut chain_eff = war3::objdb::EffectChain::open(root).ok();
-                for name in [
-                    "Units\\CustomUnitFunc.txt",
-                    "Units\\HumanUnitFunc.txt",
-                    "Units\\OrcUnitFunc.txt",
-                    "Units\\NightElfUnitFunc.txt",
-                    "Units\\UndeadUnitFunc.txt",
-                    "Units\\NeutralUnitFunc.txt",
-                ] {
-                    let Some(hit) = chain_eff
-                        .as_mut()
-                        .and_then(|c| c.read_effective(name.as_bytes()))
-                    else {
-                        continue;
-                    };
-                    if let Ok(t) = war3::objtxt::parse_txt_object_table(&hit.bytes) {
-                        table.merge(t);
-                        bands_loaded += 1;
-                    }
-                }
-                // 地图包覆盖档并入（DOTA-CMDBAR3-W 沿留⑤勘正·R532）：DotA
-                // 包自嵌全量数据档（本窗真档读数：Campaign 53,399B/Human
-                // 107,012B/Orc 18,665B/Undead 26,733B/NightElf 38,361B/
-                // Neutral 40,471B〔E-0323 MEMBERS L15 核符〕）——十二售出 id
-                // 的 `Art=` 分落包内 Campaign/Human/NightElf/Neutral 覆盖档
-                // 且**覆写安装根链值**（Hmbr=BTNAvatar≠安装 BTNHeroMountainKing/
-                // Emoo=BTNDryad≠BTNPriestessOfTheMoon/Hblm=BTNHeroArchMage≠
-                // BTNHeroBloodElfPrince；自定义 id H004/H00A/H00S/N01A 仅包
-                // 内 Campaign 档有节）——只并入 Neutral 一档＝八 id 图标错/
-                // 落兜底。逐档并入在后表（覆写安装带）；包内顺序＝显式声明
-                // （Campaign→Human→Orc→Undead→NightElf→Neutral 尾）＝id 跨
-                // 档无交集语料下序不敏感（真值序＝沿留④）。
-                if let Ok(mut map_arc) = war3::mapload::MapArchive::open(Path::new(map)) {
-                    for name in [
-                        "Units\\CampaignUnitFunc.txt",
-                        "Units\\HumanUnitFunc.txt",
-                        "Units\\OrcUnitFunc.txt",
-                        "Units\\UndeadUnitFunc.txt",
-                        "Units\\NightElfUnitFunc.txt",
-                        "Units\\NeutralUnitFunc.txt",
-                    ] {
-                        if let Ok(bytes) = map_arc.read(name.as_bytes()) {
-                            if let Ok(t) = war3::objtxt::parse_txt_object_table(&bytes) {
-                                table.merge(t);
-                                bands_loaded += 1;
-                            }
-                        }
-                    }
-                }
-                if bands_loaded > 0 {
-                    let n = launch.driver.chain_mut().register_sell_tables(&table);
-                    launch.driver.chain_mut().set_txt_tables(table);
-                    println!("SELL-TABLE bands={bands_loaded} sections_registered={n}");
-                } else {
-                    println!("SELL-TABLE absent");
-                }
-                return Ok(launch);
-            }
+            WorldAssemblyStep::Ready(launch) => return Ok(launch),
         }
     }
 }
@@ -1088,14 +1025,19 @@ mod tests {
             adv_flags: 0,
             multiplayer: false,
         };
-        let mut launch = launch_world(
-            &Args::default(),
-            &root,
-            map.to_str().unwrap(),
+        // 走 phase::advance_menu 真正消费的逐步入口，避免同步包装补装数据掩盖漏接。
+        let mut stepper = WorldAssemblyStepper::new(
+            Args::default(),
+            root,
+            map.to_str().unwrap().to_owned(),
             Some(handoff),
             true,
-        )
-        .unwrap_or_else(|code| panic!("DotA menu Play failed with exit code {code}"));
+        );
+        let mut launch = loop {
+            if let WorldAssemblyStep::Ready(world) = stepper.step().expect("menu Play") {
+                break world;
+            }
+        };
         let snapshot = launch.driver.chain().world_state();
         let ground = launch.geoset_face.as_ref().expect("terrain draw list");
         let last_ground_slot = ground
@@ -1129,6 +1071,7 @@ mod tests {
         let camera = launch.driver.chain().camera_state().unwrap();
         assert_eq!(camera.target_position()[..2], [-6990.0, 6840.0]);
         let m = super::super::game_camera::from_state(camera, 800.0, 600.0).view_proj;
+        super::super::command_card::check_tavern_cards(&mut launch, &m, &snapshot);
         let mut scene = launch.world_scene.expect("world scene");
         scene.update_script_units(&snapshot.script_units, |path| {
             launch.hud.read_texture_bytes(path)
