@@ -1,0 +1,36 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] R305 NEWT4 join＋双向 census 交叉核（misses=0）
+  R305 NEWT4 2 枚键集==本刀 ORDER4 2＝恒等；双向交叉核＝R305 登记站 2 站全落 census E8＝misses 0（a3f0 站 0x1503ae5d＝e0134 既档承同站）
+[S2] 2 靶 extent live==PIN 首钉（内点入身体形 CONTAIN 机读）
+  0x1503a3f0  118B  48 insns  form=ret8_cc  pre=15
+  0x1503fb4c  30B  5 insns  form=cc_wall  pre=0  ⊂29:1503fb3a
+  0x1503a3f0＝e0323 既档承档机读 join（[0x15057720] 全局门双站 +27/+71＝逐位合·IAT [0x15041298]→MSVCR120!_vsnprintf＝导入表解名逐位合）
+  0x1503a3f0＝e0331/e0134/e0294 既档承档 join（#578 引擎委托体·ae30 尾调站 0x1503ae5d 既档·e0294『Storm!506 校验壳内业＝Storm 域沿留』＝本刀兑现）
+[S3] 2 靶全 SEQ 逐句清单（逐件 live==PIN 四字段全行恒等）
+  0x1503a3f0  48 条全行恒等
+  0x1503fb4c  5 条全行恒等
+  合计 53 条＝2 靶 insns_n 和恒等
+[S4] census 三通道（逐件 live==PIN）
+  0x1503a3f0  E8=2  E9=0  dw=0  E8={0x1503ae5d/0x1503b8dc}
+  0x1503fb4c  E8=1  E9=0  dw=0  E8={0x1503f044}
+[S5] Storm 导出表 ord 零映射（live 重解析==PIN＝无名内部体）
+  导出表 Base=101  NumFuncs=814  Named=54（live==PIN 机械重解析）
+  本刀 2 靶（a3f0/fb4c）导出表零映射＝无名内部体（a3f0＝Storm 内业·fb4c＝垫带形）
+[S6] 出站 call 表（逐件 live==PIN·IAT 解名谱 join）
+  0x1503a3f0 +38 -> 0x15035480
+  0x1503a3f0 +45 -> ind:dword ptr [0x15041298]
+  0x1503a3f0 +81 -> 0x15035820
+  0x1503a3f0 +95 -> ind:dword ptr [0x1504126c]
+  call 站合计 4＝ind 2 {IAT 0x15041298＝MSVCR120!_vsnprintf·IAT 0x1504126c＝MSVCR120!vsprintf＝导入表解名逐位合}＋五阶新靶 2 {0x15035480/0x15035820 登记}
+[S7] fb4c 五槽 ff25 尾跳带 IAT 解名谱（live==PIN）
+  +0 jmp [0x15041234] ＝ MSVCR120.dll!?terminate@@YAXXZ
+  +6 jmp [0x15041230] ＝ MSVCR120.dll!??1type_info@@UAE@XZ
+  +12 jmp [0x1504122c] ＝ MSVCR120.dll!_except_handler4_common
+  +18 jmp [0x15041228] ＝ MSVCR120.dll!__CppXcptFilter
+  +24 jmp [0x15041224] ＝ MSVCR120.dll!_amsg_exit
+  fb4c＝5 槽 ff25 尾跳带（MSVCR120 CRT 支撑槽谱）＝垫带形非独立函数（⊂fb3a·R268 垫带谱同族）＝effd 站 0x1503f044 call 入首槽＝jmp [0x15041234]→MSVCR120!terminate 尾跳
+[S8] 门站谱＋mnem 直方（逐件 live==PIN·GATE_KEYS 四键）＋克隆族负证
+  门站合计 0（GATE_KEYS 四键 SMem 核体引门域外）＋2 靶 sha 两两互异＝克隆族恰 0（负证）
+
+SELF-CHECK 116/116 ALL PASS
