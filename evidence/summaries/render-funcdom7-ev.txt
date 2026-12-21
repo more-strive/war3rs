@@ -1,0 +1,23 @@
+[S0] 基线＋R306/R309 PIN join（Storm.dll 世系）
+  Storm.dll sha256 == R305/R306/R309 BASE_STORM join＝R306 三带 container sha live==PIN＋R309 三带 container/common_end extent live==PIN 零漂移
+  E-0221/R305 ba80 SEQ 196 条＝骨架引用即闭零重证（承档）
+[S2] 面①＝CRT init 侧配对体定谳＝IAT 槽＋jmp-thunk 带＋上游 E8 callers
+  CRT 族导入 11 槽机读（导入描述符全走）＝{_initterm_e@0x15041214/_initterm@0x15041218/_onexit@0x15041244/__dllonexit@0x15041248/_unlock@0x15041250/_lock@0x15041254/_amsg_exit@0x15041224/_except_handler4_common@0x1504122c/__crtUnhandledException@0x1504123c/__crtTerminateProcess@0x15041238/__CppXcptFilter@0x15041228}＋KERNEL32!IsDebuggerPresent@0x150410b0
+  _initterm/_initterm_e 上游直查＝.text 全扫 ff15/ff25 仅得 2 站＝jmp-thunk 自身 {0x1503fd8e→jmp[_initterm]·0x1503fd94→jmp[_initterm_e]}＝真实调用方经 E8 达桩
+  **init 侧配对体＝jmp-thunk 带 0x1503fd8e 60B/12 insns cc_wall extent/sha256 live==PIN 首钉 {fd8e=jmp[0x15041218]→_initterm·fd94=jmp[0x15041214]→_initterm_e·fd9a push/call/pop/ret 反入 trampoline·fda6..fdc4 六 jmp 桩}＝位处三族带外（OUTSIDE）**
+  **上游 E8 callers＝{0x1503f492→_initterm_e 桩·0x1503f4a7→_initterm 桩}双双∈GAP 带＝启动序位序机读＝f492 低址先现于 f4a7（语义 UNPROVEN·仅位序观察）**
+[S3] 面②＝teardown caller 站带归属定谳＝E8 全扫描＋归属机读
+  _unlock 桩 0x1503fad4←E8 0x1503ecb8＝FAM1
+  __dllonexit 桩 0x1503fada←E8 0x1503ec7e＝FAM1
+  __crtUnhandledException 桩 0x1503fb40←E8 0x1503ecec＝FAM1
+  __crtTerminateProcess 桩 0x1503fb46←E8 0x1503ed09＝FAM1
+  ??1type_info@@UAE@XZ 桩 0x1503fb52←E8 0x1503f237＝GAP
+  _amsg_exit 桩 0x1503fb64←E8 0x1503f35a,0x1503f477＝GAP+GAP
+  **teardown 拆卸链上游归属定谳＝FAM1 内 4 站 {ec7e/ecb8/ecec/ed09}＋GAP 启动域 3 站 {f237 type_info dtor/f35a+f477 _amsg_exit}＝机读归属**
+[S4] GAP 带 [0x1503eef7,0x1503fad4)＝init/startup 未钉域
+  GAP 带边界机读＝FAM1 common_end 0x1503eef7 起·FAM2 首 seg 0x1503fad4 止＝3037B
+  五站俱在＝{f492/f4a7 init callers＋f237 type_info dtor caller＋f35a/f477 _amsg_exit callers}＝**GAP 带＝init/startup 域（own-body 展开域窗沿留承）**
+[S5] 增量批次＝CRT 域词外延（如实登记）
+  init host 本名/调用序列语义/GAP 各体业务语义＝UNPROVEN 承域窗沿留（不硬凑·进度如实）＝R304–R309 沿留余项承原样
+
+SELF-CHECK: 87 checks, 0 failed
