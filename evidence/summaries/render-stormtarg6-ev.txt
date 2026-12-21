@@ -1,0 +1,50 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] R308 NEWT6 join＋双向 census 交叉核（misses=0）
+  R308 NEWT6 4 枚键集==本刀 ORDER6 4＝恒等；双向交叉核＝R308 登记站 4 站全落 census E8＝misses 0
+[S2] 4 靶 extent live==PIN 首钉（内点入身体形 CONTAIN 机读·ef00 非标序言形登记）
+  0x15035290  382B  200 insns  form=cc_wall  pre=10  head8=558bec83ec0c5356
+  0x15035410  111B  51 insns  form=ret_cc  pre=3  head8=558bec516a2451ff
+  0x1503ee0c  235B  55 insns  form=cc_wall  pre=0  ⊂29:1503ec16  head8=558bec6a08e80200
+  0x1503ef00  252B  91 insns  form=ret_cc  pre=9  非标序言形  head8=518d4c24042bc81b
+[S3] 4 靶全 SEQ 逐句清单（逐件 live==PIN 四字段全行恒等）
+  0x15035290  200 条全行恒等
+  0x15035410  51 条全行恒等
+  0x1503ee0c  55 条全行恒等
+  0x1503ef00  91 条全行恒等
+  合计 397 条＝4 靶 insns_n 和恒等
+[S4] census 三通道（逐件 live==PIN）
+  0x15035290  E8=1  E9=0  dw=0  E8={0x15035565}
+  0x15035410  E8=1  E9=0  dw=0  E8={0x150356b7}
+  0x1503ee0c  E8=6  E9=0  dw=0  E8={0x150096e8/0x1500edb1/0x15011be4/0x15023f5e/0x1502a184/0x150357f4}
+  0x1503ef00  E8=8  E9=2  dw=0  E8={0x15008ed8/0x150148f8/0x15014988/0x15015f48/0x15016038/0x1501c798/0x15025ef8/0x15035488}  E9={0x1503f271/0x1503f287}
+[S5] Storm 导出表 ord 零映射（live 重解析==PIN＝无名内部体）
+  导出表 Base=101  NumFuncs=814  Named=54（live==PIN 机械重解析）
+  本刀 4 靶导出表零映射＝无名内部体
+[S6] 出站 call 表（逐件 live==PIN·targ3/targ29/ind IAT 解名/newt7 归属）
+  0x15035290 +33 -> ind:dword ptr [0x15041268]
+  0x15035410 +7 -> ind:dword ptr [0x15041264]
+  0x15035410 +42 -> ind:ebx
+  0x15035410 +61 -> ind:ebx
+  0x15035410 +95 -> ind:dword ptr [0x15041290]
+  0x1503ee0c +5 -> 0x1503ee18(targ29:0x1503ee18)
+  0x1503ee0c +23 -> 0x1503fdc4(targ29:0x1503fdc4)
+  0x1503ee0c +211 -> 0x1503ecd4(targ29:0x1503ecd4)
+  0x1503ef00 +50 -> 0x1503fae0(targ29:0x1503fae0)
+  0x1503ef00 +74 -> ind:dword ptr [ebp + 0x14]
+  0x1503ef00 +102 -> 0x1503ef79
+  0x1503ef00 +107 -> 0x1503fb25(targ29:0x1503fb25)
+  0x1503ef00 +135 -> 0x1503effd(targ3:0x1503effd)
+  0x1503ef00 +148 -> 0x1503fae0(targ29:0x1503fae0)
+  0x1503ef00 +193 -> ind:dword ptr [ebp + 0x14]
+  0x1503ef00 +211 -> 0x1503efec(targ3:0x1503efec)
+  0x1503ef00 +216 -> 0x1503fb25(targ29:0x1503fb25)
+  0x1503ef00 +246 -> 0x1503effd(targ3:0x1503effd)
+  call 站合计 18＝targ3 3（ef00→effd×2＋efec＝R305 targ3 谱）＋targ29 7（ee0c→ee18/fdc4/ecd4·ef00→fae0×2/fb25×2＝R304 targ29 谱）＋ind IAT 3 {0x15041264＝MSVCR120!strchr/0x15041268＝isdigit/0x15041290＝memmove}＝导入表解名逐位合＋七阶新靶 1 {0x1503ef79 登记}
+[S7] 余力②＝b8b0 宿主 caller 谱＋ord 身份 join（Storm!#581）
+  0x1503b8b0＝Storm!#581（live 导出表逐位合＋e0033 既档 406 条 join 581→0x1503b8b0）＝extent 51B/23 ret_cc＝R308 B8DC_HOST 既钉零漂移承〔sha 53a2d6ee3df894d9…〕
+  caller 谱＝E8 0＋E9 0＝Storm 域内静态零直呼＋dw 数据槽 1 {0x15046568}＝间接通道谱形（R265 A/B 同款间接通道谱承）＋导出序号外部入口＝他机/运行期承＝差值门域词 UNPROVEN 承不猜
+[S8] 门站谱＋mnem 直方（逐件 live==PIN·GATE_KEYS 四键）＋克隆族负证
+  门站合计 0（GATE_KEYS 四键 SMem 核体引门域外）＋4 靶 sha 两两互异＝克隆族恰 0（负证）
+
+SELF-CHECK 496/496 ALL PASS
