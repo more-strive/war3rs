@@ -105,6 +105,7 @@ pub const VT_23B0_SLOTS: [(u32, u32, &'static str); 3] = [
     ),
 ];
 /// CRlAgentDef@NIpse 真表（0x6f960f54 勘正候选定谳＝slot3/4 成对谱族形）。
+#[allow(non_upper_case_globals)] // 名内嵌 RTTI 类名 CRlAgentDef 原版拼写（小写 l），保留证据写法
 pub const VT_CRlAGENTDEF: (u32, u32, u32, u32) = (
     0x6f96_0e34, // vt 起
     0x6f96_0e7c, // vt 末
@@ -112,6 +113,7 @@ pub const VT_CRlAGENTDEF: (u32, u32, u32, u32) = (
     0x6f0f_2420, // slot4(+0x10)
 );
 /// CLinkedList<CRlAgentDef@NIpse> 真表（slot3/4 同值）。
+#[allow(non_upper_case_globals)] // 同上：内嵌 RTTI 类名 CRlAgentDef 原版拼写
 pub const VT_LINKEDLIST_CRlAGENTDEF: (u32, u32, u32, u32) =
     (0x6f96_0f8c, 0x6f96_0fd4, 0x6f0f_2380, 0x6f0f_2420);
 /// 23b0 出站四站（注记五十一 S3 站窗机读）。
