@@ -44,6 +44,19 @@ impl HudRuntime {
             c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
         };
         let scale = UiScale::from_host(&host);
+        // CInfoBar 矩形（屏像素）：Detail 子树走查宿主（E-0264 ctor 补读位型，
+        // `selection::info_bar_rect` 单源——SimpleInfoPanel*Detail 帧的
+        // SetAllPoints 在原版树里填 CInfoBar，不在整屏）。屏像素 [x0,y0,x1,y1]
+        // → engine y-up 形 c=[底,左,顶,右]（同 [`UiScale::from_host`] 宿主形）。
+        let ib_px = selection::info_bar_rect(self.ctx.width as f32, self.ctx.height as f32);
+        let info_bar_rect_px = LayoutRect {
+            c: [
+                self.ctx.height as f32 - ib_px[3],
+                ib_px[0],
+                self.ctx.height as f32 - ib_px[1],
+                ib_px[2],
+            ],
+        };
         // 普查（纯函数，bind 面事实——与发射门无关）。
         let names: Vec<&'static str> = self.bindings.iter().map(|b| b.name).collect();
         let census = slot3_census(&names);
@@ -93,7 +106,8 @@ impl HudRuntime {
                 // E-0333 empty selection cover. Its frame is anchored at
                 // the bottom right at (0.6, 0), with size 0.128 by 0.175.
                 let texture = list.textures.len() as u32;
-                list.textures.push("ConsoleInventoryCoverTexture.blp".into());
+                list.textures
+                    .push("ConsoleInventoryCoverTexture.blp".into());
                 list.texture_flags.push(0x11);
                 list.texture_modes.push(2);
                 list.quads.push(crate::render::frameui::DrawQuad {
@@ -113,8 +127,12 @@ impl HudRuntime {
             }
             // 选中态对象详情（E-0264 CInfoBar Detail 当前帧；E-0333 2026-12-17
             // 消费窗）：仅局内且当前 Detail 帧可见时发射（空选/清空/待解析/
-            // 未知类＝隐藏不发射）。走查宿主＝整屏 host（SimpleInfoPanel 成员
-            // 无锚契约）。置于结果屏之前：模态对话框仍最上层。
+            // 未知类＝隐藏不发射）。走查宿主＝CInfoBar 矩形（E-0264 ctor 补读
+            // 相对锚/宽高位型，[`selection::info_bar_rect`] 单源；八个 Detail
+            // 索引槽帧=CInfoBar ctor 按名建齐→SetAllPoints 填 CInfoBar——
+            // E-0333 增补 2026-12-17 §L144；此前整屏 host 会把 `Anchor TOP`
+            // 的 SimpleNameValue 顶到屏顶＝「单位信息区域内容位置」缺口）。
+            // 置于结果屏之前：模态对话框仍最上层。
             if self.snapshot.phase.is_in_game() {
                 if let Some((name, fid)) = self.selection_detail_emission() {
                     if let Some(b) = self
@@ -124,17 +142,20 @@ impl HudRuntime {
                     {
                         if let Some(tree) = b.tree.as_ref() {
                             walked.push(name);
-                            let sub = walk_screen_with_widgets_xy(
+                            let mut sub = walk_screen_with_widgets_xy(
                                 &self.arena,
                                 tree,
                                 b.frame,
-                                host,
+                                info_bar_rect_px,
                                 scale,
                                 bg_resolver,
                                 &[],
                                 None,
                                 None,
                             );
+                            // 走查宿主=信息栏矩形（发射域相对其原点）→ 平移回
+                            // 屏坐标系（锚定成员同形，[`translate_to_host`]）。
+                            translate_to_host(&mut sub, &info_bar_rect_px, &host);
                             merge_draw_list(&mut list, sub);
                         }
                     }

@@ -67,6 +67,19 @@ pub const CMD_BAR_ANCHOR_SLOT: u32 = 8;
 pub const CMD_BAR_ANCHOR_X_BITS: u32 = 0xbbf1_a9fc;
 pub const CMD_BAR_ANCHOR_Y_BITS: u32 = 0x3b03_126f;
 
+/// CInfoBar ctor 几何（FUN_6f380f40；E-0264 消费注记 ctor 补读：相对锚通道
+/// `FUN_6f0bd8a0(this, [esp]=0.309375f, [esp+4]=0, arg1, 6, 6)` 站
+/// `0x6f380fc4`——六参信封按栈位转录，**参序不硬猜**＝own 槽 6(下左)↔
+/// rel(arg1) 槽 6(下左) 偏移 (0.309375, 0) 读法；宽/高＝bd960/bd7c0 常量
+/// 位型）。arg1=父域帧（CGameUI 自身帧/SimpleConsole 同矩形——
+/// `FUN_6f0bd750(SimpleConsole, CGameUI+0xb4, 1)` 填满，E-0333 C-EV10-5）。
+/// 八个 Detail 索引槽帧由 CInfoBar ctor 按名建齐（E-0333 增补 2026-12-17
+/// §L144）＝Detail 子树走查宿主=本矩形（first_frame 消费）。
+pub const INFO_BAR_ANCHOR_X_BITS: u32 = 0x3e9e_6666; // 0.309375f
+pub const INFO_BAR_WIDTH_BITS: u32 = 0x3e40_a3d7; // 0.188125f
+pub const INFO_BAR_HEIGHT_BITS: u32 = 0x3de9_999a; // 0.1140625f
+pub const INFO_BAR_ANCHOR_SLOT: u32 = 6;
+
 /// 选集分类（由已投影数据可判的呈现类）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelectionClass {
@@ -269,6 +282,19 @@ pub fn command_bar_rect(ctx_w: f32, ctx_h: f32) -> [f32; 4] {
     let ay = f32::from_bits(CMD_BAR_ANCHOR_Y_BITS) * sy;
     let p = emission::anchor_point_px(CMD_BAR_ANCHOR_SLOT, ax, ay, [0.0, 0.0, ctx_w, ctx_h]);
     emission::rect_from_point(CMD_BAR_ANCHOR_SLOT, p, w, h)
+}
+
+/// CInfoBar 矩形（屏像素；ctx 宽高）。ctor 相对锚：own 槽 6(下左)↔父域帧
+/// 槽 6(下左) 偏移 (0.309375, 0)（E-0264 ctor 补读；参序注记见
+/// [`INFO_BAR_ANCHOR_X_BITS`]），宽高 ctor 常量×定标。Detail 子树走查宿主。
+pub fn info_bar_rect(ctx_w: f32, ctx_h: f32) -> [f32; 4] {
+    let sx = ctx_w / 0.8;
+    let sy = ctx_h / 0.6;
+    let w = f32::from_bits(INFO_BAR_WIDTH_BITS) * sx;
+    let h = f32::from_bits(INFO_BAR_HEIGHT_BITS) * sy;
+    let ax = f32::from_bits(INFO_BAR_ANCHOR_X_BITS) * sx;
+    let p = emission::anchor_point_px(INFO_BAR_ANCHOR_SLOT, ax, 0.0, [0.0, 0.0, ctx_w, ctx_h]);
+    emission::rect_from_point(INFO_BAR_ANCHOR_SLOT, p, w, h)
 }
 
 /// 十二格矩形（4 列 × 3 行均分；行序自上而下、列序自左而右——网格形参序
