@@ -160,7 +160,9 @@ impl<'a> ChunkStream<'a> {
 /// 读侧装配结果（[`read_save_archive`] 产物）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SaveArchiveRead {
-    /// 逐块头（校验对原样回显——被哈希域未证 E-0092 未决②，读侧不校验）。
+    /// 逐块头（校验对原样回显——被哈希域已定案 E-0092 增补结论②〔crc1=
+    /// 块头 8B〔+4 槽清零参与〕/crc2=载荷〕，读侧行为面仍不校验·真域校验
+    /// 待后续写码刀）。
     pub blocks: Vec<ChunkHeader>,
     /// 载荷总长（= 拼接压缩流长度；块数即会话 +0x20c 块计数语义）。
     pub payload_total: usize,

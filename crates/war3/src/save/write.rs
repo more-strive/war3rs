@@ -61,7 +61,11 @@ pub const SEQ_BUCKET_LOOKUP_BASE_OFF: u32 = 0x64;
 /// AsyncFile ctx 链节点字段（链头 = [`SAVE_CONTEXT_CHAIN_VA`]）：
 /// +0x8 next。
 pub const CTX_NODE_OFF_NEXT: u32 = 0x8;
-/// +0xC 键（分配/匹配两读法张力 = E-0092 未决①，沿留）。
+/// +0xC 键 = ctx 键 id（管理器 [`ASYNCFILE_MANAGER_VA`] +0x18 **u32** 计数器
+/// 分配〔回绕 +0x1C=1→撞键链走查〕，注册时 `[ctx+0xC]=id`；写分发
+/// `FUN_6f879dd0` 与孪生门 `FUN_6f879b00` 以 `ECX=键 id` 链查
+/// `cmp [x+0xC]==id` 命中——**键 id 非会话指针**，E-0092 增补结论①勘正
+/// 「node+0xC==this」旧读法）。
 pub const CTX_NODE_OFF_KEY: u32 = 0xc;
 /// +0x10 通知（FUN_6f1645d0 绑 / FUN_6f1645f0 清，Interlocked 增减 +0x14）。
 pub const CTX_NODE_OFF_NOTIFY: u32 = 0x10;
@@ -71,6 +75,10 @@ pub const CTX_NODE_OFF_WAIT: u32 = 0x14;
 pub const CTX_NODE_OFF_WAKE: [u32; 2] = [0x18, 0x1c];
 /// +0xC0 完成链表哨兵（自指链表；FUN_6f8790d0 完成节点插此）。
 pub const CTX_COMPLETE_LIST_OFF: u32 = 0xc0;
+/// AsyncFile 管理器对象全局基址（ctx 键分配/环链宿主：+0x18 u32 键计数器、
+/// +0x1C 回绕旗标、+0x30 环链根、+0x34 链头 = [`SAVE_CONTEXT_CHAIN_VA`]——
+/// E-0092 增补结论①机读）。
+pub const ASYNCFILE_MANAGER_VA: u32 = 0x6fbf_1668;
 /// AsyncFile ctx 对象尺寸（Ordinal_401 分配实参）。
 pub const ASYNCFILE_CTX_SIZE: u32 = 200;
 /// AsyncFile ctx 分配点源文件名（Ordinal_401 第二参）。
@@ -85,19 +93,29 @@ pub const FN_ASYNCFILE_CTX_CTOR: u32 = 0x6f87_91d0;
 /// ctx 构造体（装 `AsyncFile::vftable` + 内嵌 `TInstanceRecycler<ASYNCFILEOP>`
 /// + 0xC×8 回调队列 + +0xC0 哨兵链表）。
 pub const FN_ASYNCFILE_CTX_INIT: u32 = 0x6f87_8760;
-/// ctx 注册（管理器 +0x18 u16 序号分配〔回绕 +0x1C 旗标→全链撞号走查〕→
-/// node+0xC=序号 → 插管理器 +0xC0 链）。
+/// ctx 注册（管理器 = [`ASYNCFILE_MANAGER_VA`]：+0x18 **u32** 键计数器 inc
+/// 〔`ff 46 18`·回绕 +0x1C=1→撞键链走查，链自管理器 +0x34 =
+/// [`SAVE_CONTEXT_CHAIN_VA`]〕→ `[ctx+0xC]=键 id` → 插管理器 +0x30 环链 →
+/// 返 id；E-0092 增补结论①勘正「u16 序号/插 +0xC0 链」旧读法）。
 pub const FN_ASYNCFILE_CTX_REGISTER: u32 = 0x6f87_9720;
 /// ctx 拆除（链查 → 栈锚 → WaitForSingleObject(0xffffffff) 等工作者排空 →
-/// 复查 → vcall slot0(1)=析构）。
+/// 复查 → vcall slot0(1)=析构；体内 0x6f878f91 唯一 caller 站进守卫虚调
+/// [`FN_GUARD_VCALL_SLOT24`]——增补结论④机读）。
 pub const FN_ASYNCFILE_CTX_TEARDOWN: u32 = 0x6f87_8ef0;
-/// ctx 关闭（+0x14 域，拆除同构前半）。
+/// 守卫虚调槽 +0x24（17B：ECX 空 → `Ordinal_465(0x57)`+ret〔thunk
+/// [`STORM_GUARD_THUNK_VA`]〕，否则 vcall [vt+0x24]——纯 guard+vcall 无表
+/// 〔「内 jumptable」负证〕；caller E8 恰 1 站 0x6f878f91 ∈
+/// [`FN_ASYNCFILE_CTX_TEARDOWN`] 拆除体——增补结论④首钉）。
+pub const FN_GUARD_VCALL_SLOT24: u32 = 0x6f16_42a0;
+/// ctx 关闭（+0x14 域，拆除同构前半；失败路前检经
+/// [`FN_WRITE_FAIL_CLOSE_THUNK`] 到达——增补结论④）。
 pub const FN_ASYNCFILE_CTX_CLOSE: u32 = 0x6f87_9d10;
 /// 六路控制分发器（case0 绑通知/case2 清通知/case3 唤醒/case4-5 post+释放）。
 pub const FN_ASYNCFILE_CTL_DISPATCH: u32 = 0x6f87_94a0;
 /// 完成投递（按序号查桶 → node+0x24=结果 → 插 ctx +0xC0 完成链表）。
 pub const FN_ASYNCFILE_COMPLETE_POST: u32 = 0x6f87_90d0;
-/// 通知绑定路径 post（op 类型 1：链查 → +0x10≠0 → 入队 → 传输提交）。
+/// 通知绑定路径 post·孪生门（ECX=键 id 链查同款〔增补结论①〕；push 1 =
+/// 操作类型 1 路 → op fill → 传输提交）。
 pub const FN_ASYNCFILE_NOTIFY_POST: u32 = 0x6f87_9b00;
 /// 引用计数自增 thunk（→FUN_6f152c10 = LOCK 原子自增）。
 pub const FN_ASYNCFILE_REFCOUNT_INC: u32 = 0x6f87_9700;
@@ -107,7 +125,11 @@ pub const FN_ASYNCFILE_REFCOUNT_DEC: u32 = 0x6f87_92e0;
 /// 按序号摘链回收（FUN_6f78a5c0(node,0x30,`__AUASYNCFILEOP__`,-2)——
 /// 节点类型名直证）。
 pub const FN_ASYNCFILE_RECYCLE_SEQ: u32 = 0x6f87_8e00;
-/// 传输投递守卫（ECX 空 → Ordinal_465(0x57)=E-0092 未决⑥）。
+/// 传输投递守卫（ECX 空 → `Ordinal_465(0x57)`+返 0——Ordinal_465 =
+/// **SetLastError 前哨**：StormErr 全局镜像 + SetLastError(code) 后返回、
+/// 调用方继续，非 fail-fast 断言〔E-0092 增补结论⑥定谳·勘正「raise 断言」
+/// 旧读法〕；guard 族全走 thunk [`STORM_GUARD_THUNK_VA`]；0x57 = Storm 域
+/// 通用「无效参数」last-error 码）。
 pub const FN_TRANSPORT_SUBMIT: u32 = 0x6f16_4310;
 /// 传输投递体（EnterCS(+0x44) → 句柄[0x6C]==-1 门 → 0x34 节点入 +0x74 队列
 /// → vcall vtable+0x28）。
@@ -123,12 +145,30 @@ pub const FN_TRANSPORT_KICK_INNER: u32 = 0x6f16_4d90;
 /// SetFilePointer(64 位偏移)+WriteFile → vcall vtable+0x1c → 读队列(+0x84)
 /// ReadFile 同构 → vtable+0x20 → 句柄==-1 退出。
 pub const FN_ASYNCFILE_WORKER_LOOP: u32 = 0x6f16_6c80;
+/// 工作者宿主 kick 臂（node [`OSTCP_NODE_OFF_KICK_FLAG`]=1〔`c7 40 20 01`〕
+/// → vcall [`WORKER_VT_OFF_KICK`] → LeaveCS → SetEvent([宿主+0x8C]) 唤醒；
+/// E-0092 增补结论③首钉）。
+pub const FN_WORKER_KICK: u32 = 0x6f16_6420;
+/// 工作者宿主 dispatch（15B = SetEvent([ecx+0x8C]) only；增补结论③）。
+pub const FN_WORKER_DISPATCH: u32 = 0x6f16_62e0;
+/// 工作者线程宿主对象诞生体（[obj]=vftable [`WORKER_HOST_VTABLE_VA`]·
+/// CreateEvent→宿主 +0x8C·CreateThread([`FN_ASYNCFILE_WORKER_LOOP`],this)→
+/// 宿主 +0x88·E8 恰 1 站 0x6f160978＝[ctx+0x10] 传输目标——增补结论③首钉）。
+pub const FN_WORKER_HOST_SPAWN: u32 = 0x6f15_aea0;
+/// 工作者宿主 vftable VA（机读槽表 +0x14=0x6f1611c0·+0x18=0x6f160000·
+/// +0x1C=0x6f15f710·+0x20=0x6f15f5a0·+0x28=0x6f166420〔kick〕·
+/// +0x2C=0x6f1662e0〔dispatch〕——增补结论③）。
+pub const WORKER_HOST_VTABLE_VA: u32 = 0x6f96_386c;
+/// 工作者宿主线程句柄槽 +0x88（CreateThread 返回；增补结论③）。
+pub const WORKER_HOST_OFF_THREAD_HANDLE: u32 = 0x88;
 /// IOCP 变体（OVERLAPPED=node+8；错误≠ERROR_IO_PENDING → 完成端口投递）。
 pub const FN_WORKER_IOCP_VARIANT: u32 = 0x6f16_6300;
 /// socket 变体（send 指针非空走 send+WSAGetLastError，否则 WriteFile）。
 pub const FN_WORKER_SOCKET_VARIANT: u32 = 0x6f16_6370;
 /// 文件接入（CreateFileA → `OsNet::FILECONNECT::vftable` 0x24B 对象 →
-/// FUN_6f160860〔体未开，E-0092 未决④〕）。
+/// FUN_6f160860〔83B 入池面全闭——param[8]!=0 入池+SetEvent([ctx+0x54c])·
+/// 否则 CloseHandle+vcall vt+0xc 销毁，唯一 caller 即本函数；e0341 事实
+/// E21-② 既档承·E-0092 增补结论④引用即闭〕）。
 pub const FN_FILE_CONNECT: u32 = 0x6f16_07a0;
 
 /// OsTcp 提交节点尺寸（提交路）。
@@ -140,12 +180,22 @@ pub const OSTCP_NODE_SIZE_KICK: u32 = 0x2c;
 /// OsTcp kick 队列偏移。
 pub const OSTCP_QUEUE_KICK_OFF: u32 = 0x80;
 
-/// 工作者队列节点（与 ASYNCFILEOP 字段错位一跳——转换发生在 OsTcp 队列 →
-/// 工作者队列之间，E-0092 未决③）：+0x10/+0x14 64 位文件偏移。
+/// 工作者队列节点（= OsTcp 传输节点，[`FN_TRANSPORT_NODE_34`] 分配入
+/// [`OSTCP_QUEUE_SUBMIT_OFF`] 环哨兵 FIFO——E-0092 增补结论③值流三跳闭环，
+/// 「字段错位一跳」疑云消解＝与 ASYNCFILEOP 偏移不同是两类节点字段面并存，
+/// 非错位）：+0x10/+0x14 64 位文件偏移。
 pub const WORKER_NODE_OFF_OFFSET: [u32; 2] = [0x10, 0x14];
-/// 工作者节点 +0x28 长度。
+/// 工作者节点 +0x1C 写旗（1=写/0=读；读路 `FUN_6f164d90` 同位=0）。
+pub const OSTCP_NODE_OFF_RW_FLAG: u32 = 0x1c;
+/// 工作者节点 +0x20 kick 臂旗（kick [`FN_WORKER_KICK`] 置 1 后 SetEvent 唤醒）。
+pub const OSTCP_NODE_OFF_KICK_FLAG: u32 = 0x20;
+/// 工作者节点 +0x24 seq（会话序号回传承载）。
+pub const OSTCP_NODE_OFF_SEQ: u32 = 0x24;
+/// 工作者节点 +0x28 长度（三跳闭环：传输栈 arg4 → +0x28 → WriteFile count）。
 pub const WORKER_NODE_OFF_LEN: u32 = 0x28;
-/// 工作者节点 +0x30 buf。
+/// 工作者节点 +0x30 buf（三跳闭环：EDX=buf → 传输栈 arg3 → +0x30 →
+/// WriteFile buf——buf 走寄存器、op+0x2C key/buf 槽被 seq 回传值占用不入
+/// 传输〔增补结论③勘正(b)〕）。
 pub const WORKER_NODE_OFF_BUF: u32 = 0x30;
 /// 写完成回调 vtable 偏移。
 pub const WORKER_WRITE_DONE_VT_OFF: u32 = 0x1c;
@@ -163,11 +213,26 @@ pub const WRITEFILE_IAT_SLOT_BYTES: [u8; 4] = [0x00, 0x6f, 0xb5, 0x00];
 /// "WriteFile"）——基址证实口径）。
 pub const GAME_IMAGE_BASE: u32 = 0x6f00_0000;
 
+// —— guard 族 Ordinal_465 语义常量（E-0092 增补结论⑥：SetLastError 前哨，
+// 非 fail-fast——记码后返回、调用方继续；Storm.dll 侧本体 0x1501d770 与
+// 全局镜像 0x1504bfdc 见 crate::storm::registry 模块
+// ERROR_RECORDER_VA/ERROR_CODE_NULL_ARGS 既档承）——
+
+/// Game.dll → Storm `Ordinal_465` 守卫 thunk（`jmp [IAT]`；guard 族
+/// {FUN_6f164310/FUN_6f1642a0/FUN_6f156f00/FUN_6f156530/e0132 路径表 NULL}
+/// 全走此——增补结论⑥机读）。
+pub const STORM_GUARD_THUNK_VA: u32 = 0x6f12_0622;
+/// 守卫 thunk 的 IAT 槽（= Storm 导出 465 = VA 0x1501d770 SetLastError 前哨）。
+pub const STORM_GUARD_THUNK_IAT_VA: u32 = 0x6f94_e674;
+/// Storm 域通用「无效参数」last-error 码（guard 族统一 push 值）。
+pub const STORM_GUARD_INVALID_PARAM: u32 = 0x57;
+
 // ---------------------------------------------------------------------------
 // 写侧编排模型层（E-0092 事实①-⑥ 编排面；并行窗G——会话序号推进/回绕 ×
 // 工作者完成回调契约 × 写分发门序 × 失败路径动作 × 块头·载荷中继实参 ×
 // 控制分发器六路分支。消费上方契约常量段〔SW 让面保留段收编〕+ 在库
-// raw；运行期时序不含，未决①-⑥沿留不实现）
+// raw；运行期时序不含。E-0092 未决①-⑥已经增补取证注记（2026-12-21）六面
+// 收口——契约注释/常量按勘正结论同步（SAVE-E0092FIX-W），行为面不动）
 // ---------------------------------------------------------------------------
 
 /// 锁 A（管理器链锁）进/出对（`DAT_6fbf169c` 链操作包裹；E-0092 事实②③）。
@@ -211,10 +276,18 @@ pub const ASYNCFILE_CTX_OFF_CRITICAL_SECTION: u32 = 0x3C;
 /// `s___AUASYNCFILEOP___6fb8a8bc`——活档实串为 RTTI 形名
 /// `.?AUASYNCFILEOP@@`，节点类型=ASYNCFILEOP 三线互证的第三线）。
 pub const ASYNCFILEOP_TAG_VA: u32 = 0x6fb8_a8bc;
-/// 块写失败路径前检（事实⑤：`FUN_6f2f2f10` 先于会话门检查）。
+/// 块写失败路径前检（26B：[`WRITE_SESSION_GATE_OFF`] 键门非零才走 → call
+/// [`FN_WRITE_FAIL_CLOSE_THUNK`] → tail jmp 0x6f2f2da0；caller E8 恰 3 站
+/// 全存档域 {FUN_6f2f2c10 块写失败·FUN_6f2f2c40 冲刷·FUN_6f2f3170 分片
+/// 冲刷〔e0214-record-pump 既档承〕}——E-0092 增补结论④首钉）。
 pub const FN_WRITE_FAIL_PRE: u32 = 0x6f2f_2f10;
-/// 块写失败路径调用的 ctx 拆除 thunk（字节级 `e9 rel32` →
-/// [`FN_ASYNCFILE_CTX_TEARDOWN`]；本窗零桥活档直读登记）。
+/// 失败路 ctx 收闭对·关闭侧 thunk（5B `jmp` → [`FN_ASYNCFILE_CTX_CLOSE`]；
+/// E-0092 增补结论④勘正「thunk 0x6f878ef0 拆 ctx」旧读法——失败路收闭实走
+/// 本关闭对）。
+pub const FN_WRITE_FAIL_CLOSE_THUNK: u32 = 0x6f87_8eb0;
+/// 拆除链 thunk（字节级 `e9 rel32` → [`FN_ASYNCFILE_CTX_TEARDOWN`]；G 窗
+/// 零桥活档直读登记·FUN_6f2f2c10 窗内二调测试锚——增补结论④后失败路 ctx
+/// 收闭语义承 [`FN_WRITE_FAIL_CLOSE_THUNK`] 关闭对，本件保留原登记不添语义）。
 pub const FN_WRITE_FAIL_CTX_THUNK: u32 = 0x6f87_8c60;
 
 // —— 工作者宿主对象字段（事实③；与工作者节点字段
@@ -236,6 +309,8 @@ pub const WORKER_READ_NODE_OFF_BUF: u32 = 0x28;
 pub const WORKER_READ_NODE_OFF_LEN: u32 = 0x24;
 /// vcall 步进槽（vtable+0x18，每节点处理毕调用）。
 pub const WORKER_VT_OFF_STEP: u32 = 0x18;
+/// kick 臂 vcall 槽（vtable+0x14；[`FN_WORKER_KICK`] 调用面——增补结论③）。
+pub const WORKER_VT_OFF_KICK: u32 = 0x14;
 /// 句柄哨兵 -1（主循环退出门）。
 pub const WORKER_EXIT_HANDLE: u32 = 0xFFFF_FFFF;
 /// 无限等待实参（0xffffffff）。
@@ -314,10 +389,13 @@ pub fn seq_bucket_lookup_off(key: u32) -> u32 {
 
 /// 工作者队列种类（事实③：写队列 +0x78 / 读队列 +0x84，主循环先写后读）。
 ///
-/// **未决③字段错位一跳**：工作者节点取 buf/len 的偏移（写 {len@+0x28,
-/// buf@+0x30}、读 {len@+0x24, buf@+0x28}）与会话侧 ASYNCFILEOP
-/// {len@+0x20, buf@+0x2C} 不同——转换发生在 OsTcp 队列→工作者队列之间，
-/// 两组偏移均按登记面保留，本模型不做对齐消解。
+/// **字段面勘正（E-0092 增补结论③：未决③「字段错位一跳」疑云消解）**：
+/// 值流三跳闭环无真实错位——EDX(=buf)→FUN_6f164310 EDX→FUN_6f1681a0 栈
+/// arg3→OsTcp 节点 +0x30→WriteFile buf；len→arg4→+0x28→WriteFile count
+/// （buf 走寄存器、op+0x2C key/buf 槽被 seq 回传值占用不入传输）。工作者
+/// 节点（写 {len@+0x28, buf@+0x30}、读 {len@+0x24, buf@+0x28}）与会话侧
+/// ASYNCFILEOP {len@+0x20, buf@+0x2C} 偏移不同＝两类节点字段面并存（OsTcp
+/// 传输节点 vs ASYNCFILEOP），两组偏移按登记面保留。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkerQueue {
     /// 写队列（+0x78）：SetFilePointer + WriteFile，完成回调 vtable+0x1C。
@@ -396,7 +474,7 @@ pub fn asyncfile_control_branch(case: i32) -> AsyncFileControlBranch {
 pub const DISPATCH_GATE_STAGES: [&str; 7] = [
     "ECX空→返0",
     "锁A进",
-    "DAT_6fbf169c 链查 node+0xC==this",
+    "DAT_6fbf169c 链查 cmp [x+0xC]==ECX（ECX=键 id·[session+0x100] 承载·非会话指针）",
     "通知已绑门 +0x10≠0",
     "FUN_6f878cc0 入队（首参=操作类型0）",
     "FUN_6f879700 引用++",
@@ -406,7 +484,8 @@ pub const DISPATCH_GATE_STAGES: [&str; 7] = [
 /// 写分发层结果模型（门序各关口终态；成功返 seq、其余返 0）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DispatchOutcome {
-    /// 会话指针空（ECX==0）→ 返 0。
+    /// 键 id 空（ECX==0）→ 返 0（ECX = [session+0x100] 绑定域承载的 ctx 键
+    /// id——增补结论①，非「会话指针」旧读法）。
     SessionNull,
     /// 链查未命中（无本会话 ctx）→ 返 0。
     ChainMiss,
@@ -441,13 +520,16 @@ pub fn write_dispatch_outcome(
 
 // —— 失败路径动作模型（事实⑤：FUN_6f2f2c10）——
 
-/// 块写失败路径动作（先 [`FN_WRITE_FAIL_PRE`]，后会话门
-/// [`WRITE_SESSION_GATE_OFF`] 非 0 才拆 ctx 并清门）。
+/// 块写失败路径动作（先 [`FN_WRITE_FAIL_PRE`] 前检，会话门
+/// [`WRITE_SESSION_GATE_OFF`] 非 0 才走 ctx 收闭并清门；收闭实走关闭对
+/// [`FN_WRITE_FAIL_CLOSE_THUNK`]→[`FN_ASYNCFILE_CTX_CLOSE`]——增补结论④
+/// 勘正「拆除 thunk 拆 ctx」旧读法；变体名承既有件不改）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BlockWriteFailAction {
     /// 会话门已 0（ctx 已不在）→ 无动作。
     Noop,
-    /// 会话门非 0 → 经拆除 thunk 拆 AsyncFile ctx → 清 +0x100。
+    /// 会话门非 0 → 前检走关闭对收闭 AsyncFile ctx → 清 +0x100（增补结论④
+    /// 勘正；变体名承既有件不改）。
     TeardownCtxThenClearGate,
 }
 
@@ -580,7 +662,9 @@ pub enum WriteSessionError {
 /// write_chunk`] 以压缩泵输出载荷为输入。
 #[derive(Debug, Clone, Default)]
 pub struct WriteSession {
-    /// `+0x100` 会话激活门（[`WRITE_SESSION_GATE_OFF`]）。
+    /// `+0x100` ctx 键 id 绑定域（[`WRITE_SESSION_GATE_OFF`]；非 0 = 已绑兼
+    /// 写路径门——`mov ecx,[edi+0x100]` 三站直证 = 写分发 ECX 键 id 实参，
+    /// 增补结论①/④）。
     pub gate_active: bool,
     /// `+0x104` 关闭旗标（[`SESSION_CLOSE_FLAG_OFF`]；失败收尾
     /// [`block_write_fail_action`] 域）。
@@ -596,8 +680,8 @@ pub struct WriteSession {
     /// 槽 14 回拷对镜像 {+0x21c, +0x220, +0x218}（[`SLOT14_ROLLBACK_COPIES`]
     /// dest←src 语义；恢复方向「回退嫌疑」未证——E-0076 未决⑤，只存快照）。
     pub rollback_copy: Option<(u32, u32, u32)>,
-    /// AsyncFile ctx 已绑定（E-0092 事实②注册链 + 事实④ `node+0xC==this`
-    /// 链查命中域）。
+    /// AsyncFile ctx 已绑定（E-0092 事实②注册链 + 增补结论① `ECX=键 id`
+    /// 链查命中域——键 id 非会话指针）。
     pub ctx_bound: bool,
     /// 通知已绑（E-0092 事实④ `node+0x10≠0` 门——未绑 = 分发不入队）。
     pub notify_bound: bool,
@@ -661,8 +745,12 @@ impl WriteSession {
     /// 长度恢复口径）：门序（gate 关 = [`WriteSessionError::SessionClosed`]）→
     /// 序号推进（[`SessionSeqCounter::next`]，回绕闩锁在计数器内）→ 8B 块头
     /// （kind = 载荷长低 16 位〔`src+0xC` 双口径，载荷 >0xFFFF 读侧不可恢复
-    /// = E-0119 未决③域〕、seq、双校验折叠〔校验源 = 压缩泵域输入，
-    /// 被哈希域未证 E-0092 未决②，原样承载〕）→ 头中继（8, 0）→ 载荷中继
+    /// = E-0119 未决③域〕、seq、双校验折叠〔被哈希域已定案 E-0092 增补
+    /// 结论②：crc1 = crc32(块头 8B·[hdr+4] 校验槽清零参与)@0x6f2f2b00、
+    /// crc2 = crc32(载荷 [ebx+0x10]，len=[ebx+0xC])@0x6f2f2b0d、
+    /// fold16=(crc>>16)^crc 在调用方 word [hdr+4]/[hdr+6]
+    /// @0x6f2f2b1d/0x6f2f2b2a——本模型行为面仍承载 crc32(载荷) 双槽，真域
+    /// 计算勘正待后续写码刀〕）→ 头中继（8, 0）→ 载荷中继
     /// （len, 1）→ 块计数/末块长 + 提前 return 语义（[`FN_WRITE_TAIL`] 仅
     /// 门关/写败路走，E-0119 事实②）→ 写分发 Submitted{seq}。
     ///

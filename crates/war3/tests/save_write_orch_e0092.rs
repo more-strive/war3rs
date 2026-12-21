@@ -3,15 +3,19 @@
 //! 刀面归属（仲裁注记/让面记录在 docs/evidence/e0092.md 尾）：SW 让面后
 //! 常量段由本窗收编、模型层由本窗产出——本测覆盖：
 //! - 写侧编排模型层六面：会话序号推进/回绕闩锁/桶下标纯函数、工作者完成
-//!   回调契约（读写双队列/节点字段错位沿留）、写分发门序模型、失败路径
+//!   回调契约（读写双队列/节点字段面〔E-0092 增补结论③错位疑云消解＝三跳
+//!   闭环·两类节点字段面并存〕）、写分发门序模型、失败路径
 //!   动作模型、块头/载荷中继实参模型、控制分发器六路分支；
 //! - 活档字节锚族（零桥直读，锚点均出自 E-0092 登记事实）：构造链
 //!   `Ordinal_401(200,"AsyncFile.cpp",0x116)` 推栈序 + 内嵌回收器 (8,8) +
 //!   0xC×8 队列/桶表初始化 + 哨兵三元组；ASYNCFILEOP 节点九字段存储指令
 //!   序（偏移常量生成锚）；序号域 `inc [+0x54]`/`mov [+0x58],1`/插查双基
 //!   disp8；工作者主循环（事件/双队列/句柄门/SetFilePointer/WriteFile
-//!   IAT 槽 0x6f94e174/读路同构/双完成 vcall）；写分发七调用链；失败路径
-//!   `+0x100` 门→拆除 thunk（e9→FUN_6f878ef0）→清门；回收标签串；RTTI
+//!   IAT 槽 0x6f94e174/读路同构/双完成 vcall）；写分发七调用链〔键查
+//!   `cmp [x+0xC]==ECX`·ECX=键 id〔增补结论①〕〕；失败路径
+//!   `+0x100` 键门→前检+拆除 thunk 直调（e9→FUN_6f878ef0）→清门
+//!   〔增补结论④勘正：ctx 收闭实走前检内 0x6f878eb0→0x6f879d10 关闭对；
+//!   窗内直调拆除 thunk 承活档登记〕；回收标签串；RTTI
 //!   三链正名（CSaveGame/NetGameStore/ChunkHeader 回收器 + 由构造体指令
 //!   立即数导出的 AsyncFile/ASYNCFILEOP 回收器两链）。
 //! - 宽度张力注记（仲裁注记在档）：+0x54 契约记 u16 域（块头序号域），
@@ -658,19 +662,21 @@ fn worker_loop_live() {
         }
         assert!(found, "导入表应含 KERNEL32.WriteFile");
 
-        // 模型面：双队列契约闭合（偏移/vcall/节点字段——错位一跳沿留不消解）。
+        // 模型面：双队列契约闭合（偏移/vcall/节点字段——增补结论③错位疑云
+        // 消解·两类节点字段面并存）。
         assert_eq!(WorkerQueue::Write.host_off(), WORKER_HOST_OFF_WRITE_QUEUE);
         assert_eq!(WorkerQueue::Read.host_off(), WORKER_HOST_OFF_READ_QUEUE);
         assert_eq!(WorkerQueue::Write.node_len_off(), WORKER_NODE_OFF_LEN);
         assert_eq!(WorkerQueue::Write.node_buf_off(), WORKER_NODE_OFF_BUF);
         assert_eq!(WorkerQueue::Read.node_len_off(), WORKER_READ_NODE_OFF_LEN);
         assert_eq!(WorkerQueue::Read.node_buf_off(), WORKER_READ_NODE_OFF_BUF);
-        // 未决③：工作节点 {len,buf} 与会话 ASYNCFILEOP {len@+0x20, buf@+0x2C}
-        // 字段错位如实保留（不对齐断言——两组偏移就是不同）。
+        // 增补结论③（错位疑云消解·三跳闭环）：工作节点 {len,buf} 与会话
+        // ASYNCFILEOP {len@+0x20, buf@+0x2C} 偏移不同＝两类节点字段面并存
+        // （OsTcp 节点 vs ASYNCFILEOP），非错位——不对齐断言照留。
         assert_ne!(
             WorkerQueue::Write.node_len_off(),
             war3::save::ASYNCFILEOP_OFF_LEN,
-            "未决③：工作者 len 偏移 ≠ ASYNCFILEOP len 偏移（登记面保留）"
+            "增补结论③：工作者 len 偏移 ≠ ASYNCFILEOP len 偏移（两类节点字段面并存）"
         );
         assert_eq!(WORKER_EXIT_HANDLE, 0xFFFF_FFFF);
         assert_eq!(WAIT_INFINITE, 0xFFFF_FFFF);
@@ -697,7 +703,7 @@ fn dispatch_gate_live_and_model() {
         );
         assert!(
             contains(w, &[0x39, 0x7e, CTX_NODE_OFF_KEY as u8]),
-            "键比较 cmp [esi+0xC],this"
+            "键比较 cmp [esi+0xC],ECX（键 id·增补结论①）"
         );
         assert!(
             contains(w, &[0x39, 0x5e, CTX_NODE_OFF_NOTIFY as u8]),

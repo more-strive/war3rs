@@ -161,7 +161,8 @@ fn write_read_roundtrip_per_block() {
 
     let mut session = WriteSession::open();
     let mut written_headers: Vec<ChunkHeader> = Vec::new();
-    // 三块切分（8192/3/余）；校验对 = 泵域输入（被哈希域未证——原样承载）。
+    // 三块切分（8192/3/余）；校验对 = 泵域输入（被哈希域已定案 E-0092 增补
+    // 结论②——行为面原样承载·真域勘正待后续写码刀）。
     let mut cuts = vec![8192usize, 3];
     let total = compressed.len();
     cuts.push(total - 8192 - 3);
@@ -338,8 +339,9 @@ fn op_snapshot_shape_e0092() {
         assert_eq!(op.op_kind, ASYNCFILEOP_OP_KIND_WRITE_SESSION);
         assert_eq!(op.edx_passthrough, 0, "未证沿留占位");
     }
-    // 校验对透明承载（被哈希域未证 E-0092 未决②——读侧只回显不校验；
-    // 载荷非 zlib 流，走块流镜像直读不展开）。
+    // 校验对透明承载（被哈希域已定案 E-0092 增补结论②·行为面照旧——读侧
+    // 只回显不校验·真域校验待后续写码刀；载荷非 zlib 流，走块流镜像直读
+    // 不展开）。
     let file = session.archive_bytes().to_vec();
     let mut stream = save::ChunkStream::new(&file);
     let (hdr, payload) = stream.next_chunk().expect("读块失败").expect("块流首块");

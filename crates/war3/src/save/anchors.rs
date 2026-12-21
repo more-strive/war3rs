@@ -27,8 +27,9 @@ pub const ZLIB_VERSION_PTR_VA: u32 = 0x6fb7_8278;
 pub const ZLIB_ERRMSG_TABLE_VA: u32 = 0x6fb7_827c;
 /// inflate 状态重置初值表（0xc 间隔 4×u16，E-0081：FUN_6f886530 读四初值）。
 pub const INFLATE_INIT_TABLE_VA: u32 = 0x6fa6_9040;
-/// 文件上下文链全局（E-0082 §2：AsyncFile 对象链 node+0xc 键走查，
-/// E-0092 事实②定案）。
+/// 文件上下文链全局（E-0082 §2：AsyncFile 对象链 node+0xC 键 id 走查
+/// `cmp [x+0xC]==ECX`——ECX=键 id 非会话指针；= 管理器 0x6fbf1668 的 +0x34
+/// 链头字段〔E-0092 事实②定案 + 增补结论①勘正〕）。
 pub const SAVE_CONTEXT_CHAIN_VA: u32 = 0x6fbf_169c;
 
 // ---------------------------------------------------------------------------
@@ -49,7 +50,10 @@ pub const FN_BIT_WRITE_SCHED: u32 = 0x6f87_9dd0;
 /// +0x20=长度, +0x24=0, +0x28=旗标, +0x2C=buf}，会话 +0x54 u16 序号计数器
 /// 自增（回绕置 +0x58 旗标），按 (seq&7) 插 8 桶表。
 pub const FN_ASYNCFILEOP_ENQUEUE: u32 = 0x6f87_8cc0;
-/// 块头校验源（双 FUN_6f887830 查询；被哈希域 EDX 未开——E-0092 未决②）。
+/// 块头校验源（30B 单域 crc32 包装：crc32(0,0,0) 初始化 + crc32(crc,ECX=buf,
+/// EDX=len) 一次·返 raw crc32·折叠不在其中——FUN_6f887830 全引擎 E8 恰
+/// 2 站均在本体；被哈希域已定案 E-0092 增补结论②〔crc1=块头 8B〔+4 槽
+/// 清零参与〕/crc2=载荷〕，勘正「双查询折叠双 u16 单函数内」旧读法）。
 pub const FN_CHECKSUM_SOURCE: u32 = 0x6f2f_1fc0;
 /// zlib crc32 本体（E-0082 §1 终裁）。
 pub const FN_CRC32: u32 = 0x6f88_7830;

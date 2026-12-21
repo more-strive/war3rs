@@ -12,7 +12,9 @@ use super::*;
 pub const CHUNK_MAX_PAYLOAD: usize = 0xFFFF;
 
 /// 内容→存档档（encode → stored zlib 流 → [`WriteSession`] 分块写；块头
-/// 校验对承载 crc32(载荷)——被哈希域未证 E-0092 未决②，读侧不校验）。
+/// 校验对承载 crc32(载荷) 双槽——被哈希域已定案 E-0092 增补结论②〔crc1=
+/// 块头 8B〔+4 槽清零参与〕/crc2=载荷〔len=[src+0xC]〕〕，本模型行为面
+/// crc1 与定案域不符·按真域勘正待后续写码刀，读侧仍不校验）。
 ///
 /// 版本门：会话开启实参族=[`super::super::DEFLATE_OPEN_PARAMS`]（zlib "1.1.4"
 /// 版本门，`Z_VERSION_ERROR=-6`）——[`WriteSession::open`] 契约单一源。

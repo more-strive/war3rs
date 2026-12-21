@@ -173,8 +173,10 @@ impl ChunkHeader {
 pub const CURSOR_POS_OFF: u32 = 0x210;
 /// this+0x214：文件偏移高双字（E-0080/E-0092 §3）。
 pub const CURSOR_CARRY_OFF: u32 = 0x214;
-/// this+0x100：会话激活门（raw `FUN_6f2f2a80` 体首检，非 0 才走写路径；
-/// E-0092：失败路径 FUN_6f2f2c10 拆 AsyncFile ctx 后清此位）。
+/// this+0x100：AsyncFile ctx 键 id 绑定域（非 0 = 已绑，兼写路径门——写
+/// 分发三站 `mov ecx,[edi+0x100]` 直证 = FUN_6f879dd0 的 ECX 键 id 实参
+/// @0x6f2f2b2e/0x6f2f2b56/0x6f2f2d47〔E-0092 增补结论①〕；失败路径前检
+/// FUN_6f2f2f10 键门非零才走关闭对，收闭后清此位〔增补结论④〕）。
 pub const WRITE_SESSION_GATE_OFF: u32 = 0x100;
 /// this+0x208：末块载荷长（成功路径存 `src[6]` 长度；raw 伪码/E-0092 F5）。
 pub const LAST_PAYLOAD_LEN_OFF: u32 = 0x208;
