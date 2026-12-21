@@ -3303,3 +3303,18 @@ E-0291 取证注记十一（R239）消费落码＝**取证注记十一消费就�
 - 账目＝docs/evidence/e0291.md（取证注记一百一十一·BLOBFILE 自 HEAD blob（0107e49d2）纯 LF 尾追加·显式 --base·一百零九/一百一十节在基零触碰）＋本台账 R307 节（同款·R297–R306 节在基零触碰·节序跳跃如实注记）＋docs/tracks/tr-render.md（前沿 R307 置顶·动态锚第一条前沿行〔R306 FUNCDOM5 行〕1:1 前插·行数 192→193·未触区逐行字节恒等断言内置）＋docs/EVIDENCE.md（E-0291 行增补列＝尾加段「；STORMTARG4（R307）」＝格 120→137≤160〔脚本实测回填·承 FUNCDOM5 合并瘦身格态〕·段全≤50·混合行尾档行级字节替换·该行 CRLF 终止保留·CR 总数守恒·恰一行差恰一格差断言）＋evidence/parsers/probe_render_stormtarg4_ev.py＋evidence/summaries/render-stormtarg4-ev.txt 两新件（PATH=blobfile 等号形）＋任务记录 .zcode/plans/render-stormtarg4-ev-20261221.md（工作树形）＝crates 其余零触碰＝工作件留 .local/stormtarg4-ev-r307/ 不入仓。
 
 - 沿留移交（R308 起·按需域窗）＝①五阶新靶 2 枚（0x15035480/0x15035820 own-body＝域窗另刀）＝②a3f0 第二 caller 站 0x1503b8dc 宿主归容＝域窗＝③fb4c CRT 支撑垫带域词＋a3f0 vsprintf 臂域词＝域词窗＝④R305 沿留②③＋R304 沿留③④⑤⑥承原样＝**R305 节沿留移交①「四阶新靶 2 枚」就此闭面（fb4c own-body 逐句展开＋a3f0 按需核＝既档承档机读 join＋own-body 首钉展开·落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R307 节「四阶新靶 2 枚就此闭面」句核落库＝提交后收班。
+## w44 第308轮（2026-12-21）：RENDER-STORMTARG5-EV 取证窗续棒（render 台账 R308·R307 节沿留移交①兑现＋余力②＝五阶新靶 2 枚 own-body 逐句展开＋b8dc 宿主归容·零桥 capstone＋Storm.dll PE 直读·零新 REA job·全量未跑〔多窗口令〕）
+
+- 对账与取号＝续棒令受理＝开工 fetch HEAD==origin/main==478a7c35（本窗 R307 落库笔）＝**班中基点前移四笔 {554d27650（空标题提交＝battle 任务记录件·调度令知悉零卷入）→b2b425b11＋d14fadda9（SAVE-E0092OPEN-EV save 域两笔）→5ec7608ac（BATTLE-VTDOM8 对账收班笔＝battle 域异档零交集）}**＝render 台账末节现读 R307＝取 R308＝「## w44 第308轮」台账/tr-render 前沿行/证据档注记号头（一百一十二）/件名谱 stormtarg5/EVIDENCE token/git log 六处零占用现读核＝Game.dll sha256 e04d1716…0c3a＋Storm.dll sha256 f8f519cf…e63eb 动前实跑一致＝sentinel clean＝盘面他窗在途件零触碰零卷入＝crates 零触碰。
+
+- 查库先行＝3 针全库检索＝35480/35820/b8dc 各仅 R307 登记级＝own-body／宿主归容面零在档＝空洞成立本刀展开。
+
+- 主面①＝2 靶 extent live==PIN 首钉＝0x15035480 955B/258 ret_cc pre1（sha da41351d…·head8 558becb824190000）＋0x15035820 27B/10 ret_cc pre0（sha 41028b4b…）＝全 SEQ 268 条逐件恒等＝census 三通道（E8 {2/1}）＝NEWT5 双向交叉核 2 站 misses=0＝ord 零映射＝出站 call 表 16 站（targ19 5＝ebd4×3＋f200＋eee8＋targ5 1＝35820→35480＋ind IAT 4＝MSVCR120!strstr/memmove/_snprintf×3 导入表解名逐位合＋self 自递归 1＝35480 +945＋六阶新靶 4 {ef00/35290/35410/ee0c 登记}）＝门站零命中＋克隆族恰 0＝域词 UNPROVEN 不猜。
+
+- 余力②＝a3f0 第二 caller 站 0x1503b8dc 宿主归容＝0x1503b8b0 51B/23 ret_cc（site off 0x2c·membership/stream/edge 三通道全 True＝edge→0x1503a3f0 逐位合·回扫 attempt 恰 1·宿主 extent 本刀首钉·宿主形 neg/sbb 双哨兵差值门机读形＝raise/三栈参直传既档承）＝域词不猜。
+
+- join＝live 复验零漂移＝R307/R305/R304 PIN ast 提取＋e0323/e0134/e0294 既档承＝验证＝probe_render_stormtarg5_ev.py **331/331 SELF-CHECK ALL PASS**＝--write 双跑＋无参复跑同哈希 sha256 3d70922d…（摘要 render-stormtarg5-ev.txt 3081B 纯 LF·探针 145c5732… 52881B·PIN 全机械读数注入零手抄〔builder build_stormtarg5.py→facts15.json＋add_imports5.py〕·生成期检查侧红五笔全检查侧/builder 侧修正零机器读数改动）＝docs/EVIDENCE.md 触及加跑 evidence_index_format 隔离树实测 6 passed 0 failed。
+
+- 账目＝docs/evidence/e0291.md（取证注记一百一十二·BLOBFILE 自 HEAD blob（5ec7608ac）纯 LF 尾追加·显式 --base·一百零九至一百一十一节在基零触碰）＋本台账 R308 节（同款·R297–R307 节在基零触碰）＋docs/tracks/tr-render.md（前沿 R308 置顶·动态锚第一条前沿行〔R307 STORMTARG4 行〕1:1 前插·行数 193→194·未触区逐行字节恒等断言内置）＋docs/EVIDENCE.md（E-0291 行增补列＝尾加段「；STORMTARG5（R308）」＝格 137→154≤160〔脚本实测回填〕·段全≤50·混合行尾档行级字节替换·该行 CRLF 终止保留·CR 总数守恒·恰一行差恰一格差断言）＋evidence/parsers/probe_render_stormtarg5_ev.py＋evidence/summaries/render-stormtarg5-ev.txt 两新件（PATH=blobfile 等号形）＋任务记录 .zcode/plans/render-stormtarg5-ev-20261221.md（工作树形）＝crates 其余零触碰＝工作件留 .local/stormtarg5-ev-r308/ 不入仓。
+
+- 沿留移交（R309 起·按需域窗）＝①六阶新靶 4 枚（ef00/35290/35410/ee0c own-body＝域窗另刀）＝②b8b0 宿主 caller 谱与差值门域词＝域窗＝③35480 955B 大件逐支域段域词＝域窗＝④R307③＋R305②③＋R304③④⑤⑥承原样＝**R307 节沿留移交①「五阶新靶 2 枚」＋余力②「b8dc 宿主归容」就此闭面（落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R308 节「五阶新靶 2 枚就此闭面」句核落库＝提交后收班。

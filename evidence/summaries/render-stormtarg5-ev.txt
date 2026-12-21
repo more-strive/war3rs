@@ -1,0 +1,43 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] R307 NEWT5 join＋双向 census 交叉核（misses=0）
+  R307 NEWT5 2 枚键集==本刀 ORDER5 2＝恒等；双向交叉核＝R307 登记站 2 站全落 census E8＝misses 0
+[S2] 2 靶 extent live==PIN 首钉
+  0x15035480  955B  258 insns  form=ret_cc  pre=1  head8=558becb824190000
+  0x15035820  27B  10 insns  form=ret_cc  pre=0  head8=558becff7510ff75
+[S3] 2 靶全 SEQ 逐句清单（逐件 live==PIN 四字段全行恒等）
+  0x15035480  258 条全行恒等
+  0x15035820  10 条全行恒等
+  合计 268 条＝2 靶 insns_n 和恒等
+[S4] census 三通道（逐件 live==PIN）
+  0x15035480  E8=2  E9=0  dw=0  E8={0x15035831/0x1503a416}
+  0x15035820  E8=1  E9=0  dw=0  E8={0x1503a441}
+[S5] Storm 导出表 ord 零映射（live 重解析==PIN＝无名内部体）
+  导出表 Base=101  NumFuncs=814  Named=54（live==PIN 机械重解析）
+  本刀 2 靶（35480/35820）导出表零映射＝无名内部体
+[S6] 出站 call 表（逐件 live==PIN·targ19/targ5/ind IAT 解名/self/newt6 归属）
+  0x15035480 +8 -> 0x1503ef00
+  0x15035480 +80 -> 0x1503ebd4(targ19:0x1503ebd4)
+  0x15035480 +119 -> 0x1503ebd4(targ19:0x1503ebd4)
+  0x15035480 +148 -> 0x1503ebd4(targ19:0x1503ebd4)
+  0x15035480 +229 -> 0x15035290
+  0x15035480 +533 -> 0x1503f200(targ19:0x1503f200)
+  0x15035480 +567 -> 0x15035410
+  0x15035480 +603 -> ind:dword ptr [0x150412bc]
+  0x15035480 +645 -> ind:dword ptr [0x15041290]
+  0x15035480 +727 -> ind:dword ptr [0x15041260]
+  0x15035480 +770 -> ind:dword ptr [0x15041260]
+  0x15035480 +818 -> ind:dword ptr [0x15041260]
+  0x15035480 +875 -> 0x1503eee8(targ19:0x1503eee8)
+  0x15035480 +884 -> 0x1503ee0c
+  0x15035480 +945 -> 0x15035480(self)
+  0x15035820 +17 -> 0x15035480(targ5:0x15035480)
+  call 站合计 16＝targ19 5（0x1503ebd4×3＋0x1503f200＋0x1503eee8）＋targ5 1（35820→35480）＋ind IAT 4 {0x150412bc＝MSVCR120!strstr/0x15041290＝memmove/0x15041260＝_snprintf×3}＝导入表解名逐位合＋self 自递归 1（35480 +945）＋六阶新靶 4 {0x1503ef00/0x15035290/0x15035410/0x1503ee0c 登记}
+[S7] 余力②＝a3f0 第二 caller 站 0x1503b8dc 宿主归容（三通道机读）
+  站 0x1503b8dc → 宿主 0x1503b8b0（[0x1503b8b0,0x0x1503b8e3) 51B/23 ret_cc·off 0x2c·head8 558bec8b4d088b55）＝membership/stream/edge 三通道全 True·edge→0x1503a3f0＝a3f0 既档承逐位合
+  宿主形＝neg/sbb 双哨兵差值门（miss 臂 push 0x57→call 0x1501d770 raise 既档承＋xor eax,eax 返 0／过门臂 push [ebp+0x14]/[ebp+8]/edx→call 0x1503a3f0 三栈参直传形＝e0323 内业链承）＝域词不猜机读形登记
+  回扫配方＝最近 cc 墙后首字节（无缝体内逐字节回退至首 cc 位）＝attempt 恰 1 命中
+[S8] 门站谱＋mnem 直方（逐件 live==PIN·GATE_KEYS 四键）＋克隆族负证
+  门站合计 0（GATE_KEYS 四键 SMem 核体引门域外）＋2 靶 sha 两两互异＝克隆族恰 0（负证）
+
+SELF-CHECK 331/331 ALL PASS
