@@ -1,0 +1,47 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] R304 NEWT29 join＋双向 census 交叉核（misses=0）
+  R304 NEWT29 6 枚键集==本刀 ORDER3 6＝恒等；双向交叉核＝R304 登记站 8 站全落 census E8＝misses 0
+[S2] 6 靶 extent live==PIN（4 首钉＋ae30/ba80 既档 join·内点入身体形 CONTAIN 机读）
+  0x1503ac60  458B  180 insns  form=ret0xc_cc  pre=13  Storm!#503
+  0x1503ae30  52B  24 insns  form=ret_cc  pre=6  Storm!#578
+  0x1503ba80  502B  196 insns  form=seamless  pre=8
+  0x1503efec  16B  8 insns  form=ret_cc  pre=0  ⊂29:1503ef8d
+  0x1503effd  94B  27 insns  form=ret0x10_cc  pre=1
+  0x1503f650  170B  70 insns  form=ret0x10_cc  pre=7
+  0x1503ae30 extent＝e0134 既档 join（[0x1503ae30,0x1503ae64) 52B/24 条参数校验壳＝零漂移）
+  0x1503ba80 extent＝e0221 既档真界 join（[0x1503ba80,0x1503bc76) 502B·ret 4 @0x1503bc73＝零漂移·naive walk 缝合假界越界勘注＝naive 548B/206 cc_wall 至 0x1503bca4 撞 cc＝真界以 e0221 为准〔R644 同谱〕·指令计数 195（档·不含尾 ret 读法）vs 196（本刀 bounded 全含尾 ret）＝差 1 笔如实登记）
+[S3] 6 靶全 SEQ 逐句清单（逐件 live==PIN 四字段全行恒等）
+  0x1503ac60  180 条全行恒等
+  0x1503ae30  24 条全行恒等
+  0x1503ba80  196 条全行恒等
+  0x1503efec  8 条全行恒等
+  0x1503effd  27 条全行恒等
+  0x1503f650  70 条全行恒等
+  合计 505 条＝6 靶 insns_n 和恒等
+[S4] census 三通道（逐件 live==PIN）
+  0x1503ac60  E8=41  E9=0  dw=1  Storm!#503  dw@0x15046430
+  0x1503ae30  E8=17  E9=0  dw=1  Storm!#578  dw@0x1504655c
+  0x1503ba80  E8=1  E9=0  dw=0
+  0x1503efec  E8=1  E9=0  dw=0
+  0x1503effd  E8=2  E9=0  dw=0
+  0x1503f650  E8=1  E9=0  dw=0
+[S5] Storm 导出表 ord 身份（live 重解析==PIN＋e0033/e0006 既档 join）
+  导出表 Base=101  NumFuncs=814  Named=54（live==PIN 机械重解析）
+  本刀 6 靶 ord＝{#503 0x1503ac60/#578 0x1503ae30}导出表机读＋e0033 既档 406 条 join＋e0006 既档 join·其余 4 靶（ba80/efec/effd/f650）导出表零映射＝无名内部体
+[S6] 出站 call 表（逐件 live==PIN·targ3/targ29/targ19/newt4 归属）
+  0x1503ac60 +28 -> 0x1501d770(targ19:0x1501d770)
+  0x1503ae30 +25 -> 0x1501d770(targ19:0x1501d770)
+  0x1503ae30 +45 -> 0x1503a3f0
+  0x1503efec +10 -> 0x1503effd(targ3:0x1503effd)
+  0x1503effd +7 -> 0x1503fae0(targ29:0x1503fae0)
+  0x1503effd +30 -> ind:dword ptr [ebp + 0x14]
+  0x1503effd +71 -> 0x1503fb4c
+  0x1503effd +86 -> 0x1503fb25(targ29:0x1503fb25)
+  call 站合计 8＝t3t 1＋t29t 2＋t19t 2（ac60/ae30→0x1501d770＝raise 原语·e0134/e0294 既档承）＋t2h 0＋t2s 0＋四阶新靶 2 {0x1503a3f0＝e0331 既档承档（#578 引擎委托体·委托 MSVCR !_vsnprintf）·0x1503fb4c＝四阶新靶登记}
+[S7] 门站谱＋mnem 直方（逐件 live==PIN）
+  门站合计 0（GATE_KEYS 四键全域·6 靶体内零命中＝SMem 核体引门域外）
+[S8] 克隆族负证（6 靶 sha 两两互异＝克隆族恰 0）
+  6 靶 sha256 两两互异＝克隆族恰 0（负证）
+
+SELF-CHECK 625/625 ALL PASS
