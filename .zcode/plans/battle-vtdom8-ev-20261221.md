@@ -10,6 +10,7 @@
 - 生成期检查侧红零笔
 - 未决项：①中体/大件业务语义＝UNPROVEN 承（域词不猜·另刀）②0x6f022160/0x6f022250 全 caller 谱＝menu 线挂账承不自取③两体运行期入口通道他机承原样④R636② extent 钉承原样
 - 落库：window_stage commit（BLOBFILE 四共享档·显式 --base＋两新件等号形＋本记录工作树形）＝push 后收班
+- **订正笔＝054e290374cf**＝本窗 R647 提交 07248e032f2d 的 EVIDENCE.md blob 自 39ffbb0b 构造但提交于 478a7c35 基＝四个 render/audio 窗口的 E-0291 行编辑被静默回滚（形态⑰⑱·blob 构造基≠提交基·本窗 battle 四档零触碰但 EVIDENCE.md 整档 blob 误用陈旧基）＝订正＝E-0291 行自 478a7c35c 复原（STORMTARG4（R307）尾＝格 137→148）＝E-0335 行 VTDOM8（R647）态承原样零触碰＝evidence_index_format 6 passed 0 failed 复验绿
 
 ## 补记：evidence_index_format 读数
 
