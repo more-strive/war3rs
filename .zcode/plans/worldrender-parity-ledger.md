@@ -3430,3 +3430,20 @@ E-0291 取证注记十一（R239）消费落码＝**取证注记十一消费就�
 - 账目＝docs/evidence/e0291.md（取证注记一百二十·BLOBFILE 自 HEAD blob（022051060）纯 LF 尾追加·显式 --base·一百一十九节在基零触碰〔本窗 R315 笔承原样〕）＋本台账 R316 节（同款·R297–R315 节在基零触碰）＋docs/tracks/tr-render.md（前沿 R316 置顶·动态锚第一条前沿行〔R315 STORMTARG9 行〕1:1 前插·行数 200→201·未触区逐行字节恒等断言内置）＋docs/EVIDENCE.md（E-0291 行增补列＝**迁档瘦身一笔「STORMTARG2＋STORMTARG3＋STORMTARG4（R304–307）；」整段迁详情档**（承载＝注记一百零八/一百零九/一百一十一节头＋台账第304/305/307 轮节头在档机械核·迁档先例同谱）＋尾加段「；STORMTARG10（R316）」＝格 157→132≤160〔脚本实测回填〕·段全≤50·混合行尾档行级字节替换·该行 CRLF 终止保留·CR 总数守恒·恰一行差恰一格差断言）＋evidence/parsers/probe_render_stormtarg10_ev.py＋evidence/summaries/render-stormtarg10-ev.txt 两新件（PATH=blobfile 等号形）＋任务记录 .zcode/plans/render-stormtarg10-ev-20261221.md（工作树形）＝crates 其余零触碰＝工作件留 .local/stormtarg10-ev-r316/ 不入仓。
 
 - 沿留移交（R317 起·按需域窗）＝①48 靶 own-body 逐句＝域窗另刀（登记面承·量大分批如实）＝②too_long 1 靶 walk-cap 伪界真界＝域窗＝③ord 10 靶名体域词（SCritSect Enter/Leave 系）＝域词窗＝④newt 44 靶下一层宽谱＝域窗＝⑤R315②③＋R313③＋R311②③＋R310③＋R308③＋R307③＋R305②③＋R304③④⑤⑥承原样＝**R315 节沿留移交①「newt9 宽谱甄别归容」就此闭面（48 靶登记面＋79 站归容全解零新宿主定谳·落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R316 节「newt9 宽谱甄别归容就此闭面」句核落库＝提交后收班。
+## w44 第317轮（2026-12-21）：RENDER-FUNCDOM9-EV 取证窗续棒（render 台账 R317·R314 节沿留②兑现＝共享槽 0x15049700 静态值＋写方普查（机读）＋余力＝R315② 3 件名体解名·零桥 capstone＋Storm.dll PE 直读·零新 REA job·全量未跑〔多窗口令〕）
+
+- 对账与取号＝续棒令受理（本窗 R314 落库 3aea969ab45d 后同窗续棒）＝开工 fetch HEAD==origin/main==022051060（STORMTARG9 R315 笔·已推远）＝**班中基点前移一笔 dc66074c4（RENDER-STORMTARG10-EV render 台账 R316＝注记一百二十＝占号一百二十＋占台账轮号 R316＝姊妹窗号位先落＝本窗让号改取 R317＋注记一百二十一〔㊱连环让号先例同谱·四度撞号链 R310→R311→R313→R316 全让〕）**＝render 台账末节现读 R316＝取 R317＝「## w44 第317轮」台账/tr-render 前沿行/证据档注记号头（一百二十一）/件名谱 funcdom9/EVIDENCE token/git log 六处零占用现读核＝Storm.dll sha256 f8f519cf…e63eb＋Game.dll sha256 e04d1716…0c3a 动前实跑一致＝盘面他窗在途件零触碰零卷入＝crates 零触碰。
+
+- 查库先行＝槽静态/写方面零在档（R314 只登记「共享全局槽」一行）＝普查面空洞成立＝3 件名体面＝e0033/e0227 role 承档既档＝本刀 live 逐位合兑现。
+
+- 主面①＝**槽静态定谳＝.data 0x15049700 值 0xBB40E64E＋对偶槽 0x15049704＝0x44BF19B1＝逐位取反关系机读＝MSVC /GS __security_cookie 对偶槽（工具链惯例级域词·语义承域窗）**＋.rdata 指针槽 1 处 0x15045614。
+
+- 主面②＝**.text 全谱 155 站＝{151 a1 mov eax,[0x15049700]＝MEM_LOAD＋4 IMM32_USE}＝零 MEM_STORE＝.text 零直写站定谳（运行期间接写域 UNPROVEN 承）**＝站宿主归容 150 件（unresolved 0）＝**138 件 extent/sha256 登记级首钉＋既钉 13 钉对拍 {12 钉全合（含 R308 0x15035480）＋0x1502a130 零 cookie 站＝机器负事实}**＝家族五站 join all-present＝生成期检查侧红四笔全检查侧修正零机器读数改动（CC 墙落点前跳过墙/txoff-txva 索引/导出 Base@eo+0x10/heredoc 反斜杠吞字节级修）。
+
+- 余力＝**3 件名体＝ord191 ?SetFilePointer@SFile@@SGKPAV1@JPAJK@Z→0x15025ef0（名体双 join 闭合）＝ord461→0x1501c790（无名序号·e0033 既档承双逐位合）＝08ed0＝e0227 GMFA role 承档＋R314 同构族宿主 0＋cookie a1 站＝同体三档面互证**＝导出目录机读 {Base=101·814 函数·54 具名·SFile 族 18 枚}。
+
+- join＋验证＝live 复验零漂移＝probe_render_funcdom9_ev.py **187/187 SELF-CHECK ALL PASS**＝--write 双跑＋--check 复跑同哈希 sha256 f3266e29…（摘要 render-funcdom9-ev.txt 1842B 纯 LF·探针 2e84f289… 89783B·PIN 全机械读数注入零手抄〔builder recon9.py→facts9.json→gen_probe9.py·join 常量自 R313/R314 探针 PIN ast 提取〕）＝docs/EVIDENCE.md 触及加跑 evidence_index_format 隔离树实测 6 passed 0 failed〔双跑〕。
+
+- 账目＝docs/evidence/e0291.md（取证注记一百二十一一·BLOBFILE 自 HEAD blob（dc66074c4）纯 LF 尾追加·显式 --base·一百二十节在基零触碰〔STORMTARG10 笔承原样〕）＋本台账 R317 节（同款·R297–R316 节在基零触碰〔含 STORMTARG10 节承原样〕）＋docs/tracks/tr-render.md（前沿 R317 置顶·动态锚第一条前沿行〔R316 STORMTARG10 行〕1:1 前插·行数 203→204·未触区逐行字节恒等断言内置）＋docs/EVIDENCE.md（E-0291 行增补列＝尾加段「；FUNCDOM9（R317）」＝格 132→147≤160·余量 13＝STORMTARG10 姊妹窗已迁两段免再治理·恰一行差恰一格差断言）＋evidence/parsers/probe_render_funcdom9_ev.py＋evidence/summaries/render-funcdom9-ev.txt 两新件（PATH=blobfile 等号形）＋任务记录 .zcode/plans/render-funcdom9-ev-20261221.md（工作树形）＝crates 其余零触碰＝工作件留 .local/render-funcdom-ev-r299/ 不入仓。
+
+- 沿留移交（R318 起·按需域窗）＝①cookie 语义域词＝域窗承＝②家族宿主 own-body 逐句＝域窗另刀＝③运行期间接写域＝域窗/他机承＝④R316 沿留①②③④⑤承原样（STORMTARG10 已落库＝48 靶 own-body/too_long 伪界/ord 10 靶名体/newt 44 靶宽谱）＝⑤R315②其余 5 件域词＋R315①③④承原样＝⑥R314①③＋R313③④＋R312①②③及更早承原样＝**R314 节沿留②「共享槽 0x15049700 静态值＋写方普查」就此闭面（静态值＋补码对偶＋155 站全谱＋零直写定谳＋150 宿主归容·落档不落码）**·本刀落库即收班不自任接续〔落库即补位制〕＝调度检索锚：本刀按提交哈希（本提交）或台账 R317 节「零直写站定谳就此闭面」句核落库＝提交后收班。

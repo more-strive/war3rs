@@ -1,0 +1,15 @@
+[S0] 基线＋R313/R314 PIN join（Storm.dll 世系）
+  Storm.dll sha256==BASE join＝08ed0/1c790/25ef0 三体 extent live==R313 PIN 零漂移
+[S2] 面①＝共享槽 0x15049700 静态值＋补码对偶槽
+  槽 0x15049700＝.data 静态值 0xBB40E64E＋对偶槽 0x15049704＝0x44BF19B1＝**逐位取反关系机读＝MSVC /GS __security_cookie 对偶槽（工具链惯例级域词·语义承）**
+[S3] 面②＝.text 全谱引用普查＝写方定谳
+  .text 全谱 155 站＝{151 a1 mov eax,[0x15049700]＝MEM_LOAD＋4 IMM32_USE}＝**零 MEM_STORE＝.text 零直写站定谳（运行期间接写域 UNPROVEN 沿留承）**＝家族五站 join all-present（同构族 +13 a1 站）
+[S4] 站宿主归容＝150 件 extent/sha256 登记级首钉＋既钉 12 对拍
+  既钉 13 钉对拍＝12 钉 sha/size 全合（含 R308 既钉 0x15035480）＋0x1502a130（Storm!585）体内零 cookie 站＝机器负事实登记
+  宿主归容 150 件＝CC 墙最近头＋extent 包含校验＝**138 件 extent/sha256 登记级首钉＋12 件既钉对拍全合（R313 BODIES 12 钉 sha/size join）**＝form 谱 {ret_cc 39/ret4 27/ret0xc 19/…/cc_wall 13/undecodable 1}＝.cookie 读站跨全域渲染体分布机读
+[S5] 余力＝R315② 3 件名体解名 join
+  ord191 ?SetFilePointer@SFile@@SGKPAV1@JPAJK@Z→0x15025ef0（live 逐位合＋R313 extent join）＝ord461→0x1501c790（无名序号·live 逐位合＋e0033 既档承 461→0x1501c790 双逐位合）＝08ed0＝e0227 GMFA 栈回溯回调 role 承档＋R314 同构族宿主 0＋本刀 cookie a1 站＝**同体三档面互证（落档不落码）**
+[S6] 增量批次＝域词语义（如实登记）
+  cookie 语义域词/家族宿主 own-body 逐句/间接写域＝UNPROVEN 承域窗沿留（不硬凑·进度如实）＝R315②其余 5 件域词承原样
+
+SELF-CHECK: 187 checks, 0 failed
