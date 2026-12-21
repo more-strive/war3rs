@@ -1,0 +1,17 @@
+[S0] 基线＋R310/R311 PIN join（Storm.dll 世系）
+  Storm.dll sha256==BASE join＝5 宿主 extent/sha live==PIN＋ef00 252B/91 insns SEQ live==PIN＋ef79 131B live==PIN 零漂移
+[S2] 面①＝off 0x8 同构形族域词＝字节模板骨架逐位同构证书
+  宿主 0x15008ed0 780B 203 insns 形 ret0x14_cc＝I1=0x00010518 I2=0x15049700 other_e8=8 iat=18
+  宿主 0x150148f0 141B 39 insns 形 ret0x10_cc＝I1=0x0000348c I2=0x15049700 other_e8=4 iat=0
+  宿主 0x15014980 147B 44 insns 形 ret0xc_cc＝I1=0x00003a84 I2=0x15049700 other_e8=4 iat=0
+  宿主 0x15015f40 237B 63 insns 形 ret0xc_cc＝I1=0x00049428 I2=0x15049700 other_e8=6 iat=0
+  宿主 0x15016030 234B 62 insns 形 ret8_cc＝I1=0x0000b7e0 I2=0x15049700 other_e8=6 iat=0
+  **同构证书＝骨架位 {0-3,8,13} 五宿主逐位全等＋模板参数仅 {I1 互异 5 值/rel32 同靶 ef00/I2 五宿主同槽 0x15049700}＝共享全局槽机读＝包装带同构定谳（业务语义 UNPROVEN 承）**
+[S3] 面②＝ef00 系末端分派域词＝尾韵布局位精确
+  **ef00 出站 10 站 {fae0×2/fb25×2/effd×2/efec/ef79/ind[ebp+0x14]×2}＝双成功尾韵 {+0x66 ef79→+0x6b fb25→ret 0x14}＋{+0xd3 efec→+0xd8 fb25→ret 0x10}＝双 EH 关闭标记 @+0x5f/+0xcc＝双守卫 @+0x79/+0xec＝双 effd 条件分派 @+0x87/+0xf6＝ORDER3/ORDER29 逐靶 join＝末端分派布局位精确定谳（语义 UNPROVEN 承）**
+[S4] ef79 内点体＝内点尾延伸形 join
+  ef79 131B live==PIN＝[0x1503ef79,0x1503effc) 恰至 ef00 体尾＝ef8d∈ORDER29 @ef79+0x20（head8 6a0c68305d0415e8＝与 ef00+0x8d 同物理字节·双线性游标共读机读）
+[S5] 增量批次＝域词语义（如实登记）
+  同构族/尾韵业务语义域词＝UNPROVEN 承域窗沿留（不硬凑·进度如实）＝R311 沿留①（宿主 14 件 own-body）＝STORMTARG8 带面另刀承
+
+SELF-CHECK: 80 checks, 0 failed
