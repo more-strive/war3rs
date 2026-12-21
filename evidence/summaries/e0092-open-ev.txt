@@ -1,0 +1,130 @@
+# E-0092 未决收口取证（SAVE-E0092OPEN-EV·probe_e0092_open_ev.py·零桥 PE 直读·零新 REA job）
+# 确定性重生成，无时间戳。Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb（双档动前实跑核）
+
+## 结论① 键域张力解消（未决①闭合）
+- FUN_6f878760 ctx 构造 200B：[ctx]=0x6fa67ac0(AsyncFile vftable)·+0xC=0(键槽)·+0x24=0x6fa67aa8
+  (TInstanceRecycler<ASYNCFILEOP> 内嵌)·+0x3C CS·+0x54=0/+0x58=0(op 序号域)·+0x5C 8 桶(0xC stride,
+  回调对 0x6f2f18c0/0x6f2f1b20 经 FUN_6f771ab4)·+0xBC=0/+0xC0 自指/+0xC4=~自指(完成哨兵)。
+- FUN_6f879720(管理器=全局 0x6fbf1668, ctx)：管理器 +0x18 u32 计数器 inc(ff 46 18)·回绕置 +0x1C=1
+  →撞键链走查 cmp [x+0xC],id(39 78 0c,链自管理器+0x34=DAT_6fbf169c)→无撞→[ctx+0xC]=id(89 7b 0c)·
+  ctx 插管理器+0x30 环链·返 id(EAX)。
+- FUN_6f879dd0(ECX=键 id, EDX=buf 直通, {off_lo,off_hi,len,flag,key})：ECX 空返 0→锁 CS 0x6fbf1688
+  (管理器+0x20)→链 DAT_6fbf169c match [x+0xC]==ECX(39 7e 0c)→命中=ctx→通知门 [ctx+0x10]!=0→
+  FUN_6f878cc0(ECX=ctx, 7 栈参 {0=类型,off_lo,off_hi,EDX,len,flag,key})→FUN_6f879700 引用++→
+  FUN_6f164310(ECX=[ctx+0x10]=工作者对象, EDX=buf, {off_lo,off_hi,len,seq=[ebp+0x18] 已被 seq 回传值覆写})→
+  失败 FUN_6f878e00+FUN_6f8792e0→返 seq。
+- 写码侧三站实证 ECX=[session+0x100]=键 id：FUN_6f2f2a80 @0x6f2f2b2e/0x6f2f2b56 + FUN_6f2f2c40 域
+  @0x6f2f2d47（8b 8f 00 01 00 00 mov ecx,[edi+0x100]）。
+- ASYNCFILEOP op 节点 +0xC 从不写入（FUN_6f878cc0 全字段机读：+0x0/+0x4 清零·+0x8=seq(89 7b 08)·
+  +0x10..+0x2C 七字段(89 43 {18,10,14,1c,20,28,2c})·+0x24=0·+0xC 缺席；体内零 [ebx+0xC] store）。
+- FUN_6f879b00 = 6f879dd0 同款键 id 链查孪生门（cmp [x+0xC],id + push 1 =操作类型 1 路·
+  op fill @0x6f879b5b）。
+- 双计数器分立：管理器 +0x18（键分配，回绕 +0x1C）vs ctx +0x54（op 写序号 u32 inc，回绕 ctx+0x58）。
+- 勘正：「6f879dd0 链查 node+0xc==this（会话指针）」旧读法→ECX=键 id（写码侧 [session+0x100] 装载），
+  链上对象=ctx 其 +0xC=键 id；op 节点键=+0x8(seq 桶键)。
+
+## 结论② 被哈希域（未决②闭合）
+- FUN_6f2f1fc0 [0x6f2f1fc0,0x6f2f1fde) 30B 15 条 ret_cc2 = 单域 crc32 包装：crc32(0,0,0) 初始化
+  + crc32(crc, ECX=buf, EDX=len) 一次·返 raw crc32·折叠不在其中。
+- FUN_6f887830（zlib crc32）全引擎 E8 恰 2 站 {0x6f2f1fcc, 0x6f2f1fd6} 均在此体。
+- 写侧被哈希域（FUN_6f2f2a80 机读）：crc1=crc32(块头 8B·[hdr+4] 校验槽先清零参与) @0x6f2f2b00·
+  crc2=crc32(载荷 [ebx+0x10], len=[ebx+0xc]) @0x6f2f2b0d；fold16=(crc>>16)^crc 在调用方：
+  word [hdr+4]=fold16(crc1) @0x6f2f2b1d(66 89 4a 04)·word [hdr+6]=fold16(crc2) @0x6f2f2b2a(66 89 4a 06)。
+- 读侧域既档承（e0214）：sub=1 ECX=头基址 EDX=0x44（+0x40 清零参与）；sub=0 旋转窗。
+- 勘正：「两次 FUN_6f887830 查询折叠双 u16（单函数内）」→两次独立 crc32 各折一 u16，折叠在调用方。
+
+## 结论③ 字段错位一跳=三跳值流闭环（未决③闭合）
+- ASYNCFILEOP（FUN_6f878cc0 填）：{+0x8=seq, +0x10/+0x14=off64, +0x18=类型0/1, +0x1C=EDX=buf,
+  +0x20=len, +0x24=0, +0x28=flag, +0x2C=key}。
+- 跳1 FUN_6f164310 [..,0x6f16433a) 42B：ECX 空 guard→Ordinal_465(0x57)(thunk 0x6f120622)+返 0·
+  直通 FUN_6f1681a0(ECX/EDX 原样·{off_lo,off_hi,len,seq})·ret 0x10。
+- 跳2 FUN_6f1681a0 [..,0x6f1681ef) 79B：EnterCS([x+0x44])→句柄 [x+0x6C]==-1 门→LeaveCS+返 0·
+  5 栈参直推 FUN_6f162c40(ECX=工作者对象)→vcall [vt+0x28] kick(新节点)→返 1。
+- 跳3 FUN_6f162c40 [..,0x6f162cfb) 187B：Ordinal_401(0x34,"W32\OsTcp.cpp",0x146c) 节点·清 +0/+4/
+  +0x8..+0x17(movdqu)·+0x18=0·+0x1C=1(写旗；读路 6f164d90 同位=0)·+0x20=0·+0x24=arg5=seq·
+  +0x28=arg4=len·+0x30=arg3=EDX=buf·+0x2C=0·[x+0x74] 环哨兵头插(+0=front/+4=back)。
+- kick 0x6f166420 48B：node+0x20=1(c7 40 20 01)→vcall [vt+0x14]→LeaveCS→SetEvent([x+0x8C]) 唤醒·
+  dispatch 0x6f1662e0 15B：SetEvent([ecx+0x8C]) only。
+- 工作者 FUN_6f166c80 [..,0x6f166daa) 298B：WaitForSingleObject([x+0x8C])→[x+0x78] 尾出队（环哨兵
+  FIFO）→SetFilePointer(h, node+0x10, &[node+0x14], FILE_BEGIN)→WriteFile(h, buf=node+0x30,
+  len=node+0x28, &written, NULL)→vcall [vt+0x1C]=0x6f15f710(node+8, written, bytes)→vcall [vt+0x18]
+  =0x6f160000 步进；读队列 [x+0x84] 同构（ReadFile buf=node+0x28·len=node+0x24·[vt+0x20]=0x6f15f5a0）·
+  句柄 [x+0x6C]==-1 退出。
+- 值流闭环＝无真实错位：EDX(=buf)→6f164310 EDX→6f1681a0 栈 arg3→6f162c40 [ebp+0x10]→node+0x30→
+  WriteFile buf；len→…arg4→node+0x28→WriteFile count。「错位一跳」疑云＝传输链 buf 走 EDX 寄存器、
+  op+0x2C 的 key/buf 槽不入传输（槽被 seq 回传值占用）。
+- 勘正两条：(a)「OsTcp 节点 +0x28=旗标」→ASYNCFILEOP+0x28=flag 只在 op 节点；OsTcp 节点 +0x28=len·
+  自有旗标在 +0x1C(1=写/0=读)与 +0x20(kick 置 1)。(b) 工作者对象＝FUN_6f15aea0 诞生体
+  （[obj]=vftable 0x6f96386c·CreateEvent→+0x8C·CreateThread(0x6f166c80,this)→+0x88；E8 恰 1 站
+  0x6f160978）＝[ctx+0x10] 传输目标（vtable+0x28 kick/+0x2C dispatch 代码槽对合）。
+- vtable 0x6f96386c：+0x14=0x6f1611c0·+0x18=0x6f160000·+0x1C=0x6f15f710·+0x20=0x6f15f5a0·
+  +0x28=0x6f166420·+0x2C=0x6f1662e0。FILECONNECT vftable 0x6f963a0c（工厂 FUN_6f1607a0 写入·
+  +0x10=ctx id·+0x20=0x6f8794a0 控制分发器·+0x1C=句柄；其 +0x1C/+0x24/+0x2C 槽=析构三连·
+  变体 vtable 0x6f963a28/0x6f963a30/0x6f963a38）。
+
+## 结论④ 未开五体（未决④大部闭合）
+- FUN_6f160390＝e0291 注记四十二（R261）own-body 逐句既档承·extent [0x6f160390,0x6f160480) 240B/62；
+  「内 jumptable」负证＝jcc census 13 条全直 jcc 零间接跳表（R261 机读）；未决④括注「6f878ca0 thunk
+  目标」＝二跳链机读闭合：0x6f878ca0 {mov ecx,4; jmp 0x6f1646a0}→(E9)→0x6f160390。
+- FUN_6f160860＝e0341 事实E21-②既档承（83B 入池面全闭：param[8]!=0 入池+SetEvent([ctx+0x54c])·
+  否则 CloseHandle(param[7])+vcall vt+0xc 销毁；唯一 caller FUN_6f1607a0）。
+- FUN_6f1642a0 [0x6f1642a0,0x6f1642b1) 17B 本刀首钉＝守卫虚调槽 +0x24：ECX 空→Ordinal_465(0x57)
+  (thunk 0x6f120622)+ret；否则 vcall [vt+0x24]。「内 jumptable」负证＝纯 guard+vcall 无表。
+  caller E8 恰 1 站 0x6f878f91 ∈ FUN_6f878ef0（拆除体·e0092 事实②既档承序）。
+- FUN_6f2f2f10 [0x6f2f2f10,0x6f2f2f2a) 26B 本刀首钉＝块写失败前检：[session+0x100] 键门(非零才走)→
+  call 0x6f878eb0（5B jmp 0x6f879d10＝「+0x14 域关闭」thunk，e0092 事实②既档承）→tail jmp 0x6f2f2da0。
+  caller E8 恰 3 站 {0x6f2f2c13∈FUN_6f2f2c10 块写失败·0x6f2f2d66∈FUN_6f2f2c40 冲刷·0x6f2f32ce∈
+  FUN_6f2f3170 分片冲刷（e0214-record-pump 既档承）}全存档域。勘正：e0092 事实③「thunk 6f878ef0 拆
+  ctx」→实为 0x6f878eb0→0x6f879d10（6f878ef0=五参分发 thunk 另族）。
+- FUN_6f156530＝R248 render-leasedeep（22B/9 ret_cc10 rets[13,21]·E9=1）＋e0227（DeleteFileA 包装·
+  空名走 Ordinal_465(0x57)）既档承→引用即闭。
+- 会话上层绑定面：FUN_6f878ec0（五参分发 thunk）E8 恰 3 站全在存档块写域 {0x6f2f2b42/0x6f2f2b75∈
+  FUN_6f2f2a80 块写入器·0x6f2f2d4f∈FUN_6f2f2c40 冲刷}＝存档写器独占分发面；op fill（FUN_6f878cc0）
+  E8 恰 2 站 {0x6f879e2b∈FUN_6f879dd0·0x6f879b5b∈FUN_6f879b00 孪生门}；ctx 构造 FUN_6f8791d0
+  （E9 恰 1 站经 thunk 0x6f878c70）：Ordinal_401(0xC8,"AsyncFile.cpp",0x116)→FUN_6f878760→
+  FUN_6f879720(管理器 0x6fbf1668 注册·返 id)→FUN_6f1642c0(DAT_6fbe3520 OsTcp 门→FUN_6f1607a0
+  FILECONNECT 工厂·+0x10=ctx id·+0x20=0x6f8794a0)→WaitForSingleObject(INFINITE) 等就绪→锁 A 复查
+  通知未绑→vcall slot0(1) 析构+返 0/已绑→清 +0x18→返 id。
+
+## 结论⑤ WriteFile 另 4 容器存档相关性归因（未决⑤闭合）
+- 0x6f155ab0＝Prepatch.lst 处理器+bnupdate.exe 启动器（e0172/e0132 既档承·补丁域）；caller E8 恰 1 站
+  0x6f7bc9f8 ∈ FUN_6f7bc810（e0172 既档 join）→非存档面。
+- 0x6f1559a0 [..,0x6f1559fd) 93B jmp_tail_seamless 本刀机读＝Storm file API 换扩展名写档器：Storm!266
+  (thunk 0x6f120634) 开/建→截 '.'(0x6f12075a)→拼 ".dll"(串 0x6f962e60)→Storm 写档(thunk 0x6f120610)·
+  返 1/2；caller E8 恰 2 站 {0x6f15602f∈0x6f155f60 CheckRevision 体（R244 既档承）·0x6f1561a7∈
+  FUN_6f156110}＝BattleNet CheckRevision 域→非存档面。
+- 0x6f156f00 [..,0x6f156f2d) 45B 本刀机读＝守卫 WriteFile 薄包装（ecx=句柄·edx=buf·[ebp+8]=len·
+  [ebp+0xc]=&written；buf/written 任一空→Ordinal_465(0x57)+返 0）；caller E8 恰 10 站 {0x6f04949d/
+  0x6f0494c3∈FUN_6f049190 FileCache 域（R248 既档承）·0x6f7ba005∈FUN_6f7b9fd4·0x6f7bcb8a∈
+  FUN_6f7bcb50（R247③ 既档承）·0x6f7be466/508/5ae/601∈FUN_6f7be0ae·0x6f7be6e1∈FUN_6f7be6b0·
+  0x6f84f8ec∈FUN_6f84f7a0
+  下载落盘体（e0341 ev31-a 既档承）}＝FileCache/BattleNet 下载域→全 10 站零存档域命中＝非存档面。
+- 0x6f055a50 [..,0x6f055b7a) 298B 本刀机读＝档案落盘器：CreateFileA(CREATE_ALWAYS·GENERIC_WRITE·
+  FILE_ATTRIBUTE_NORMAL)+五段 WriteFile（0x12B 头@esi+8·byte[esi+8] 计数段@[esi+0x1c]·0x6f054b30
+  取长段@[esi+0x40]·[esi+0x3c] 长段@[esi+4]·0x1A 尾段@[esi+0x20]）+CloseHandle+失败 DeleteFileA+返 0/1；
+  caller E8 恰 1 站 0x6f17515b ∈ FUN_6f174fd0（宿主业务域 0x6f174xxx＝UNPROVEN 不猜·own-body 沿留域窗）
+  →非存档会话域（零 0x6f2f2xxx/0x6f87xxxx 命中）。
+- 总裁决：另 4 容器全部非存档面＝存档写线 WriteFile 消费面＝工作者 FUN_6f166c80 独占（e0092 事实③承）。
+
+## 结论⑥ Ordinal_465(0x57) Storm 侧语义（未决⑥闭合·零切桥）
+- e0033 序号表既档承：Storm 导出 465 = VA 0x1501d770（非空导出 460 项序号区间 101..914）。
+- 本体 [0x1501d770,0x1501d785) 21B（Storm.dll sha256 前核）：push ebp; mov ebp,esp; mov eax,[ebp+8];
+  mov [0x1504bfdc],eax（Storm 全局镜像）; mov [ebp+8],eax; pop ebp; jmp [0x150411b0]。
+- Storm 导入表机读：IAT 槽 0x150411b0 = KERNEL32.dll!SetLastError。
+- 定谳＝SetLastError 前哨：Ordinal_465(code)={StormErr 全局 0x1504bfdc=code; SetLastError(code); 返回}。
+  「raise 断言」旧读法勘正（e0134/e0294/e0331 的 raise 读法）＝仅 SetLastError 记录+全局镜像·
+  返回后调用方继续（guard 臂返 0/走清理自证）；0x57=Storm 域通用「无效参数」last-error 码
+  （Storm 内业 push 0x57; call 同址 e0058 摘要 5 处既档承）。
+- Game.dll 调用面：guard 族 {FUN_6f164310/FUN_6f1642a0/FUN_6f156f00/FUN_6f156530(空名)/e0132 路径表
+  NULL} 全走同 thunk 0x6f120622（jmp [0x6f94e674]）。
+
+## 账目
+- 本刀＝SAVE-E0092OPEN-EV 取证窗（save 线·GLM-5.3-Flash·调度基点 6a318077）。零 War3.exe 启动/
+  attach/运行期探针；零视觉判读；零新 REA job（零桥 Game.dll+Storm.dll PE 直读）；零 crates。
+- 既档引用：e0291(R261)/e0341/e0227/render-leasedeep(R248)/e0172/e0132/e0214/e0033/e0058/e0294/
+  e0134/e0331/e0092（含 saveflush 摘要 F4 容器行）。
+- 新钉：结论①-⑥全部机读面＋FUN_6f1642a0/FUN_6f2f2f10 own-body＋工作者对象诞生体 0x6f15aea0＋
+  vtable 0x6f96386c 槽表＋三跳值流＋Ordinal_465 本体＋Storm SetLastError 归属。
+- 沿留：FUN_6f879b00 own-body 逐句（孪生门登记级）；FUN_6f174fd0 own-body（0x6f055a50 宿主域词）；
+  FUN_6f156110 own-body；vt+0x24/vt+0x14 槽实现体；运行期时序＝他机。
