@@ -1,0 +1,39 @@
+[S0] 基线＋R306/R305 PIN join（Storm.dll 世系）
+  Storm.dll sha256 == R305/R306 BASE_STORM join＝ba80 502B/196 insns＋三带容器 extent live==PIN 零漂移
+[S2] 面②＝三族带分段业务身份＝IAT 解名机读（e0033 ord 解名同谱）＝CRT teardown/exit 链定谳
+  FAM1 分段业务身份：
+    段 0x1503ec16 160B 48 insns  head8 6a1468f05c0415e8  E8→0x1503fae0,0x1503face,0x1503fada,0x1503ecb6,0x1503fb25
+      ff25 @0x1503ec3f→MSVCR120.dll!_onexit
+    段 0x1503ecb6 30B 15 insns  head8 6a08e8170e000059  E8→0x1503fad4,0x1503ec16
+    段 0x1503ecd4 324B 82 insns  head8 558becff15b01004  E8→0x1503fb3a,0x1503fb40,0x1503fb3a,0x1503fb46,0x1503fdc4,0x1503ecd4,0x1503ee18
+      ff25 @0x1503ecd7→KERNEL32.dll!IsDebuggerPresent
+    段 0x1503ee18 223B 49 insns  head8 558bec81ec1c0300  E8→0x1503fdc4,0x1503ecd4
+  FAM2 分段业务身份：
+    段 0x1503fad4 6B 1 insns  head8 ff2550120415  E8→无
+      ff25 @0x1503fad4→MSVCR120.dll!_unlock
+    段 0x1503fada 6B 1 insns  head8 ff2548120415  E8→无
+      ff25 @0x1503fada→MSVCR120.dll!__dllonexit
+    段 0x1503fae0 69B 21 insns  head8 688cf2031564ff35  E8→无
+    段 0x1503fb25 20B 11 insns  head8 8b4df064890d0000  E8→无
+  FAM3 分段业务身份：
+    段 0x1503fb40 6B 1 insns  head8 ff253c120415  E8→无
+      ff25 @0x1503fb40→MSVCR120.dll!__crtUnhandledException
+    段 0x1503fb46 12B 2 insns  head8 ff2538120415ff25  E8→无
+      ff25 @0x1503fb46→MSVCR120.dll!__crtTerminateProcess
+      ff25 @0x1503fb4c→MSVCR120.dll!?terminate@@YAXXZ
+    段 0x1503fb52 24B 4 insns  head8 ff2530120415ff25  E8→无
+      ff25 @0x1503fb52→MSVCR120.dll!??1type_info@@UAE@XZ
+      ff25 @0x1503fb58→MSVCR120.dll!_except_handler4_common
+      ff25 @0x1503fb5e→MSVCR120.dll!__CppXcptFilter
+      ff25 @0x1503fb64→MSVCR120.dll!_amsg_exit
+  **CRT teardown/exit 带业务身份定谳＝MSVCR120 解名 9 枚机读 {_unlock/__dllonexit/__crtUnhandledException/__crtTerminateProcess/terminate/type_info dtor/_except_handler4_common/__CppXcptFilter/_amsg_exit}**
+  带间 E8 边＝FAM1 ec16→FAM2 全段（onexit 注册路径交叉核）＋ecd4→FAM3 fb3a/fb40/fb46（terminate 链交叉核）＝**带构成语义机读闭合**
+  域词负证＝CRT init 侧配对体/业务名外延＝域窗沿留（语义 UNPROVEN 承）
+[S3] ba80 位精确 SEQ 逐支语义＝E-0221 要点既档承＋尾跳转表 11 槽 live read
+  E-0221 要点既档承＝{esi=0x9e3779b9 金比例·12B 块主路 0xaaaaaaab mul/shr 3＝÷12·len<12 慢路尾跳转表}
+  尾跳转表 11 槽 live read [0x1503bc78..0x1503bc9c]＝降序靶 {bc05/bbfc/bbf3/bbea/bbe4/bbdb/bbd2/bbc9/bbc0/bbb7/bbae}＝残长 1..11 分支（jmp [eax*4+0x1503bc78]）
+  SEQ 196 条全表 PIN 承（R305 骨架引用即闭零重证）＝逐支位精确转录＝E-0221「产品需要时另刀」沿留兑现面落 PIN
+[S5] 增量批次＝群 census 承原样（如实登记）
+  群 10532 节逐项语义深读仍未展开＝域窗沿留承原（不硬凑·进度如实）＝R304 SEQ 1700 条 join 承档
+
+SELF-CHECK: 56 checks, 0 failed
