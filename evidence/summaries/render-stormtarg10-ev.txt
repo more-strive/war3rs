@@ -1,0 +1,33 @@
+[S0] 双基线
+  Storm.dll sha256 == f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb == PIN.BASE_STORM join（语料零桥直读机读）
+[S1] 48 靶 extent live==PIN 首钉（登记面·不逐句＝域窗沿留）
+  0x15002160  4058 insns form=too_long＝walk-cap 伪界候选如实登记（数据驱动跳转域·域窗沿留）
+  0x15002470  4011 insns form=too_long＝walk-cap 伪界候选如实登记（数据驱动跳转域·域窗沿留）
+  0x150028b0  3893 insns form=too_long＝walk-cap 伪界候选如实登记（数据驱动跳转域·域窗沿留）
+  0x150037a0  3833 insns form=too_long＝walk-cap 伪界候选如实登记（数据驱动跳转域·域窗沿留）
+  0x15003950  3798 insns form=too_long＝walk-cap 伪界候选如实登记（数据驱动跳转域·域窗沿留）
+  0x15003970  3787 insns form=too_long＝walk-cap 伪界候选如实登记（数据驱动跳转域·域窗沿留）
+  48 靶 extent 首钉登记面 live==PIN 逐件 9 字段全绿＝分批 25 小体/17 中体/6 大体（甄别归容优先于逐句·不硬凑全录＝域窗沿留承）
+[S2] 48 靶 census 三通道（逐件 live==PIN）
+  48 靶 census 三通道 live==PIN 全绿＝E8 站合计 175（caller 谱宽域承）
+[S3] 48 靶出站 call 表（逐件 live==PIN·归属谱承）
+  call 站合计 533＝归属谱逐层承（targ10 内聚 10·targ9 1·targ8 3·targ7 0·targ6 0·targ5 0·targ4 0·targ3 6·targ29 0·targ19 26·host 1·six 12·newt 44 靶）
+[S4] 甄别归容＝79 站 caller 三通道逐站机读（membership/stream/edge）
+  79/79 站归容全解（membership/stream/edge 全 True·零 unresolved）＝**归容零新宿主定谳**（79 站宿主全落已钉体＝R315 8 件宿主/48 靶自身互调/R313 既钉体＝甄别闭合）＝域词 UNPROVEN 承
+[S5] ord 谱＝10/48 编号靶双表 join＋SCritSect 名 join 新增
+  导出表 Base=101  NumFuncs=814  Named=54（live==PIN 机械重解析）
+  0x1501d320＝Storm!#462
+  0x150237b0＝Storm!#271
+  0x15028400＝Storm!#161＝?Enter@SCritSect@@QAEXXZ
+  0x150290a0＝Storm!#169＝?Leave@SCritSect@@QAEXXZ
+  0x15029ef0＝Storm!#546
+  0x1502cdb0＝Storm!#518
+  0x1503a610＝Storm!#570
+  0x1503a640＝Storm!#508
+  0x1503a680＝Storm!#509
+  0x1503a810＝Storm!#507
+  10/48 编号（#462/#271/#546/#518/#570/#508/#509/#507 无名＋#161/?Enter@SCritSect@@QAEXXZ＋#169/?Leave@SCritSect@@QAEXXZ 名表双档逐位合＝SCritSect Enter/Leave 名 join 新增）＝其余 38 靶零映射＝无名内部体
+[S6] 门站谱＋mnem 直方（逐件 live==PIN·GATE_KEYS 四键）＋克隆族负证
+  门站合计 0（GATE_KEYS 四键 SMem 核体引门域外）＋48 靶 sha 两两互异＝克隆族恰 0（负证）
+
+SELF-CHECK 1751/1751 ALL PASS
