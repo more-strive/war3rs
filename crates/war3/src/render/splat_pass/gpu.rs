@@ -131,20 +131,7 @@ fn fs(in: VsOut) -> @location(0) vec4f {
     let alpha = clamp(in.color.a * texel.a, 0.0, 1.0);
     // 硬件 GL_FOG（仅混 RGB，不改 alpha）
     if (u.flags.y > 0.5) {
-        var f: f32 = 1.0;
-        if (u.fog.w < 0.5) {
-            let span = u.fog.y - u.fog.x;
-            if (span != 0.0) {
-                f = (u.fog.y - in.depth) / span;
-            }
-        } else if (u.fog.w < 1.5) {
-            f = exp(-u.fog.z * in.depth);
-        } else {
-            let d = u.fog.z * in.depth;
-            f = exp(-d * d);
-        }
-        f = clamp(f, 0.0, 1.0);
-        rgb = clamp(f * rgb + (1.0 - f) * u.fog_color_alpha.rgb, vec3f(0.0), vec3f(1.0));
+        rgb = fog_rgb(rgb, u.fog_color_alpha.rgb, u.fog, in.depth);
     }
     // GL_ALPHA_TEST GL_GEQUAL(0x3c808081) 等价
     if (alpha < u.fog_color_alpha.w) {
@@ -178,7 +165,9 @@ impl SplatGpuPass {
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-splat-pass-shader"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(SHADER_SRC)),
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(
+                [SHADER_SRC, crate::render::model_shading::SCENE_FOG_WGSL].concat(),
+            )),
         });
         let uniform_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("war3-splat-uniform-bgl"),
@@ -588,7 +577,7 @@ fn write_draw_uniform(
     dst.fill(0);
     write_f32s(dst, 0, view_proj);
     let (fog_vec, fog_rgb) = match fog {
-        Some(f) => ([f.start, f.end, f.density, f.mode as f32], f.color),
+        Some(f) => (f.shader_params(), f.color),
         None => ([0.0; 4], [0.0; 3]),
     };
     write_f32s(dst, 64, &fog_vec);

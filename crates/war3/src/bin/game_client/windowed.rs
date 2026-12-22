@@ -1425,8 +1425,17 @@ impl ClientApp {
             w.step_anim(&gfx.queue, dt);
         }
         // 顶视验证矩阵在创建时写入。对局相机在场时同时启用悬崖背面剔除。
-        if let (Some(cf), Some((_, ground))) = (cam_frame.as_ref(), self.geoset_gpu.as_mut()) {
-            ground.write_world_view_proj(&gfx.queue, &cf.view_proj);
+        if let Some((_, ground)) = self.geoset_gpu.as_mut() {
+            if let Some(cf) = cam_frame.as_ref() {
+                ground.write_world_view_proj(&gfx.queue, &cf.view_proj);
+            }
+            let fog = cam_frame.as_ref()
+                .and(self.driver.chain().terrain_fog_state())
+                .and_then(war3::render::model_shading::SceneFog::from_terrain_state);
+            ground.write_scene_fog(&gfx.queue, fog);
+            if self.tally.presented == 0 {
+                println!("SCENE-DISTANCE-FOG {fog:?}");
+            }
         }
         let terrain_layer = match (self.geoset_gpu.as_ref(), self.overlay_gpu.as_ref()) {
             // 地面游程带主路径+覆盖层叠层（w42 第②轮 W3 入口；诊断编码

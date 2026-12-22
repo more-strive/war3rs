@@ -994,6 +994,13 @@ impl WorldEntryChain {
             .map(|lane| &lane.domain.core.camera_fog().camera)
     }
 
+    /// Current terrain distance fog slots from the same script lane as the camera.
+    pub fn terrain_fog_state(&self) -> Option<&crate::world_runtime::camera_fog::TerrainFogState> {
+        self.script
+            .as_ref()
+            .map(|lane| &lane.domain.core.camera_fog().terrain_fog)
+    }
+
     /// 对局相机地面 z 采样器接线（CAM-RIDE 刀 2026-12-12：九点核
     /// `FUN_6f341a70` 尾段 out.z=Σw·h/Σw 的采样器站 FUN_6f76fab0 结构在档
     /// ——e0323 增补节 ⑤；实现=产品地形面显式供给，引擎全局采样器当前值

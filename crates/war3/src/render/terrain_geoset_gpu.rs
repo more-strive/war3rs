@@ -54,6 +54,7 @@ pub const DRAW_MODE_TRIANGLES: u32 = 3;
 pub const GL_UNSIGNED_SHORT: u32 = 0x1403;
 /// view_proj uniform 字节数（mat4x4f）。
 pub const GEOSET_VIEW_UNIFORM_BYTES: u64 = 64;
+const GEOSET_FRAME_UNIFORM_BYTES: u64 = GEOSET_VIEW_UNIFORM_BYTES + 32;
 
 /// 采样器面（显式选择，无缺省）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -181,9 +182,16 @@ const SHADER_SRC: &str = r#"
 struct VsOut {
     @builtin(position) pos: vec4f,
     @location(0) uv: vec2f,
+    @location(1) depth: f32,
 };
 
-@group(0) @binding(0) var<uniform> view_proj: mat4x4<f32>;
+struct FrameUniforms {
+    view_proj: mat4x4f,
+    fog: vec4f,
+    fog_color_enabled: vec4f,
+};
+
+@group(0) @binding(0) var<uniform> frame: FrameUniforms;
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var samp: sampler;
 
@@ -192,14 +200,22 @@ struct VsOut {
 @vertex
 fn vs(@location(0) pos: vec3f, @location(2) uv: vec2f) -> VsOut {
     var out: VsOut;
-    out.pos = view_proj * vec4f(pos, 1.0);
+    out.pos = frame.view_proj * vec4f(pos, 1.0);
+    out.depth = out.pos.w;
     out.uv = uv;
     return out;
 }
 
+fn shade(texel: vec4f, depth: f32) -> vec4f {
+    if (frame.fog_color_enabled.w == 0.0) {
+        return texel;
+    }
+    return vec4f(fog_rgb(texel.rgb, frame.fog_color_enabled.rgb, frame.fog, depth), texel.a);
+}
+
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    return textureSampleLevel(tex, samp, in.uv, 0.0);
+    return shade(textureSampleLevel(tex, samp, in.uv, 0.0), in.depth);
 }
 
 // 非不透明档（geoset/cliff fmt=2）：FUN_6f0eb230 开 GL_ALPHA_TEST +
@@ -211,7 +227,7 @@ fn fs_alpha_test(in: VsOut) -> @location(0) vec4f {
     if (c.a < bitcast<f32>(0x3c808081u)) {
         discard;
     }
-    return c;
+    return shade(c, in.depth);
 }
 "#;
 
@@ -309,11 +325,11 @@ impl TerrainGeosetGpu {
             label: Some("war3-geoset-view-bgl"),
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
+                visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
                     has_dynamic_offset: false,
-                    min_binding_size: wgpu::BufferSize::new(GEOSET_VIEW_UNIFORM_BYTES),
+                    min_binding_size: wgpu::BufferSize::new(GEOSET_FRAME_UNIFORM_BYTES),
                 },
                 count: None,
             }],
@@ -341,7 +357,9 @@ impl TerrainGeosetGpu {
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-geoset-shader"),
-            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(SHADER_SRC)),
+            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Owned(
+                [SHADER_SRC, super::model_shading::SCENE_FOG_WGSL].concat(),
+            )),
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("war3-geoset-pl"),
@@ -538,7 +556,7 @@ impl TerrainGeosetGpu {
         let bytes = view_proj_bytes(view_proj);
         let view_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("war3-geoset-view"),
-            size: GEOSET_VIEW_UNIFORM_BYTES,
+            size: GEOSET_FRAME_UNIFORM_BYTES,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -631,6 +649,26 @@ impl TerrainGeosetGpu {
         self.world_camera = true;
     }
 
+    /// Update the scene fog sampled by terrain and cliff material passes.
+    pub fn write_scene_fog(
+        &self,
+        queue: &wgpu::Queue,
+        fog: Option<super::model_shading::SceneFog>,
+    ) {
+        let mut bytes = [0; 32];
+        if let Some(fog) = fog {
+            let values = fog
+                .shader_params()
+                .into_iter()
+                .chain(fog.color)
+                .chain([1.0]);
+            for (dst, value) in bytes.chunks_exact_mut(4).zip(values) {
+                dst.copy_from_slice(&value.to_le_bytes());
+            }
+        }
+        queue.write_buffer(&self.view_buffer, GEOSET_VIEW_UNIFORM_BYTES, &bytes);
+    }
+
     fn pipeline_for_fmt(&self, fmt: u8, cull_back: bool) -> &wgpu::RenderPipeline {
         // FUN_6f737860：首条目 fmt=0/后续 2 → 计划档。
         let mode = if fmt == 0 {
@@ -698,9 +736,7 @@ impl TerrainGeosetGpu {
             let tile = match e.texture {
                 CellTexture::Tile(t) => usize::from(t),
                 CellTexture::PureColor => {
-                    return Err(TerrainGeosetGpuError::PureColorTextureUnresolved {
-                        emission,
-                    })
+                    return Err(TerrainGeosetGpuError::PureColorTextureUnresolved { emission })
                 }
             };
             if last_tile != Some(tile) {

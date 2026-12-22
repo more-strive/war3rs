@@ -501,6 +501,61 @@ fn synthetic_alpha_plan_deterministic_without_oracle() {
     );
 }
 
+#[test]
+fn terrain_fog_blends_rgb_and_restores_unfogged_draws() {
+    use war3::render::model_shading::SceneFog;
+    use war3::world_runtime::camera_fog::TerrainFogState;
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let geoset = synthetic_geoset(6);
+    let textures = [synthetic_payload(4, true), synthetic_payload(5, true)];
+    let view = view_for([0.0, 0.0]);
+    let gpu = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &textures,
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &view.view_proj(&geoset),
+    )
+    .unwrap();
+    let draw = |fog| {
+        gpu.write_scene_fog(&queue, fog);
+        gpu.render_offscreen_rgba8(&device, &queue, &view, clear_color(), full_range(&geoset))
+            .unwrap()
+    };
+    let dry = draw(None);
+    let mut state = TerrainFogState::default();
+    for mode in 0..=2 {
+        state.set_ex(mode, 0.0, 2.0, 0.5, 0.2, 0.4, 0.6);
+        let fog = SceneFog::from_terrain_state(&state).expect("supported mode");
+        let fogged = draw(Some(fog));
+        let factor = fog.factor(1.0);
+        let mut covered = 0;
+        for (base, actual) in dry.chunks_exact(4).zip(fogged.chunks_exact(4)) {
+            if base == CLEAR {
+                assert_eq!(actual, base, "fog leaves the clear region alone");
+                continue;
+            }
+            covered += 1;
+            for channel in 0..3 {
+                let expected =
+                    factor * f32::from(base[channel]) + (1.0 - factor) * fog.color[channel] * 255.0;
+                assert!(actual[channel].abs_diff(expected.round() as u8) <= 1);
+            }
+            assert_eq!(actual[3], base[3]);
+        }
+        assert!(covered > 0);
+    }
+    assert_eq!(draw(None), dry);
+    state.style = -1;
+    assert!(SceneFog::from_terrain_state(&state).is_none());
+}
+
 /// 非不透明档 alpha test（`FUN_6f0eb230`：`GL_ALPHA_TEST`＋`GL_GEQUAL`
 /// `ALPHAREF[fmt]`，fmt=2→4/255）：fmt=2 发射纹理 α=3/255 被片元 discard
 /// （帧逐字节==α=0 帧）；α=4/255 过阈进入混合（帧≠α=3 帧）。

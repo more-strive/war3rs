@@ -116,7 +116,7 @@ pub(super) fn assemble_model_art(
         mesh.layer_anim.flipbook_texture_count(),
     );
     let skeleton = crate::render::Skeleton::build(m);
-    let vertex_nodes = match crate::render::anima::resolve_vertex_nodes(m, &skeleton) {
+    let vertex_nodes = match mesh.resolve_vertex_nodes(m, &skeleton) {
         Ok(vn) => {
             println!(
                 "MODEL3D-SKEL[{tag}] ok nodes={} period_ms={} skinned_verts={} multi_group_verts={}",

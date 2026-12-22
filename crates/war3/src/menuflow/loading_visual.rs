@@ -460,8 +460,9 @@ fn load_loading_sprite(
         }
     }
     let skeleton = Skeleton::build(&model);
-    let vertex_nodes =
-        crate::render::anima::resolve_vertex_nodes(&model, &skeleton).unwrap_or_default();
+    let vertex_nodes = mesh
+        .resolve_vertex_nodes(&model, &skeleton)
+        .unwrap_or_default();
     let seq0_duration_ms = model
         .sequences
         .first()

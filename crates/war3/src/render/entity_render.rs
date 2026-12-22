@@ -457,8 +457,9 @@ impl EntityRenderRegistry {
         let nodes = skeleton.node_count();
         // 逐顶点节点带下标（GNDX→MTGC/MATS 组链解析——`resolve_vertex_nodes`
         // 单一源；空集跳过=与 `ModelMesh::build` 顶点序对齐）。
-        let vertex_nodes =
-            crate::render::anima::resolve_vertex_nodes(&model, &skeleton).map_err(|e| match e {
+        let vertex_nodes = mesh
+            .resolve_vertex_nodes(&model, &skeleton)
+            .map_err(|e| match e {
                 crate::render::anima::VertexNodeMapError::GroupIndexOutOfRange {
                     group,
                     group_count,

@@ -250,6 +250,75 @@ fn uv_slot_stream_semantics() {
     assert_eq!(mesh.uv_slot_rejected, 0);
 }
 
+#[test]
+fn distinct_material_uv_streams_keep_indices_and_skin_groups_aligned() {
+    use war3::model::{BoneNode, GenObject};
+    use war3::render::anima::Skeleton;
+
+    let mut model = MdlxModel::default();
+    model.bones.extend((0..=1).map(|object_id| BoneNode {
+        node: GenObject {
+            name: format!("bone{object_id}"),
+            object_id,
+            parent_id: u32::MAX,
+            flags: 0,
+            translation: None,
+            rotation: None,
+            scale: None,
+        },
+        tail: [u32::MAX; 2],
+    }));
+    model.geosets.push(Geoset {
+        positions: vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        normals: vec![[0.0, 0.0, 1.0]; 3],
+        indices: vec![0, 1, 2, 2, 1, 0],
+        primitive_types: vec![4],
+        primitive_counts: vec![6],
+        uv_sets: vec![vec![[0.0, 0.25]; 3], vec![[0.5, 0.75]; 3]],
+        matrix_indices: vec![0, 1, 0],
+        matrix_group_counts: vec![1, 2],
+        matrix_nodes: vec![1, 0, 1],
+        ..Default::default()
+    });
+    model.materials.push(Material {
+        priority: 0,
+        flags1: 0,
+        layers: vec![
+            layer_uv(u32::MAX, u32::MAX),
+            layer_uv(u32::MAX, 1),
+            layer_uv(u32::MAX, 9),
+            layer_uv(u32::MAX, 0),
+        ],
+    });
+    let mesh = ModelMesh::build(&model);
+    let nodes = mesh
+        .resolve_vertex_nodes(&model, &Skeleton::build(&model))
+        .unwrap();
+    assert_eq!(mesh.uv_slot_rejected, 1);
+    assert_eq!(mesh.part_geoset, [0; 4]);
+    assert_eq!(mesh.part_vertex_range, [(0, 3), (3, 6), (6, 9), (0, 3)]);
+    assert_eq!(nodes.group_of_vertex, [0, 1, 0, 0, 1, 0, 0, 1, 0]);
+    assert_eq!(nodes.multi_group_vertices, 3);
+    assert_eq!(nodes.geoset_of_vertex, [0; 9]);
+
+    let base = mesh.parts[0].index_range;
+    for (part, [u, v]) in mesh
+        .parts
+        .iter()
+        .zip([[0.0, 0.25], [0.5, 0.75], [0.0, 0.0], [0.0, 0.25]])
+    {
+        let (first, end) = part.index_range;
+        let original = &mesh.indices[base.0 as usize..base.1 as usize];
+        let indices = &mesh.indices[first as usize..end as usize];
+        assert_eq!(indices.len(), original.len());
+        for (&index, &source) in indices.iter().zip(original) {
+            let [x, y, z, _, _] = mesh.vertices[source as usize];
+            assert_eq!(mesh.vertices[index as usize], [x, y, z, u, v]);
+            assert_eq!(mesh.normals[index as usize], mesh.normals[source as usize]);
+        }
+    }
+}
+
 /// 合成 geoset 助手：positions=n 顶点（可区分 UV 由 mesh_uv 承载）。
 fn mesh_of(ptyps: &[u32], pcnts: &[u32], idx: &[u16], verts: usize) -> ModelMesh {
     let mut m = MdlxModel::default();

@@ -245,7 +245,47 @@ pub struct SceneFog {
     pub color: [f32; 3],
 }
 
+/// Shared fixed-function fog calculation used by world terrain and splat shaders.
+pub(crate) const SCENE_FOG_WGSL: &str = r#"
+fn fog_rgb(rgb: vec3f, color: vec3f, params: vec4f, depth: f32) -> vec3f {
+    var factor = 1.0;
+    if (params.w < 0.5) {
+        let span = params.y - params.x;
+        if (span != 0.0) {
+            factor = (params.y - depth) / span;
+        }
+    } else if (params.w < 1.5) {
+        factor = exp(-params.z * depth);
+    } else {
+        let d = params.z * depth;
+        factor = exp(-d * d);
+    }
+    let f = clamp(factor, 0.0, 1.0);
+    return clamp(f * rgb + (1.0 - f) * color, vec3f(0.0), vec3f(1.0));
+}
+"#;
+
 impl SceneFog {
+    /// Convert the current five scene slots into shader input (E-0323 B5.6).
+    pub fn from_terrain_state(
+        state: &crate::world_runtime::camera_fog::TerrainFogState,
+    ) -> Option<Self> {
+        let mode = u32::try_from(state.style).ok().filter(|&mode| mode <= 2)?;
+        let [_, r, g, b] = state.color_argb.to_be_bytes();
+        let inv255 = f32::from_bits(super::splat_pass::INV255_BITS);
+        Some(Self {
+            mode,
+            start: state.z_start,
+            end: state.z_end,
+            density: state.density,
+            color: [r, g, b].map(|c| f32::from(c) * inv255),
+        })
+    }
+
+    pub(crate) fn shader_params(self) -> [f32; 4] {
+        [self.start, self.end, self.density, self.mode as f32]
+    }
+
     /// `UI\MiscData.txt` 读法（装载器 `FUN_6f2c2d10` 直转录）：节 `section` 五键的元组第 `index` 项——
     /// 标量键取第 `index` 个数、`Color` 取自下标 `4×index` 起 4 个数（A,R,G,B）。缺节／缺键／越界＝`Err` 不猜。
     pub fn from_miscdata(text: &[u8], section: &str, index: usize) -> Result<Self, String> {

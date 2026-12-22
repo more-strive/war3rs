@@ -56,6 +56,8 @@ pub struct ModelMesh {
     pub part_geoset: Vec<u32>,
     /// 逐部件顶点区间 `[起,止)`（与 `parts` 同序；`vertices` 下标——逐帧层动画写顶点用）。
     pub part_vertex_range: Vec<(usize, usize)>,
+    /// Original vertex ranges copied at the end of the mesh for alternate material UV streams.
+    pub extra_vertex_sources: Vec<std::ops::Range<usize>>,
     /// GEOA 可见度表（E-0235 刀8+E-0276 ②+E-0235 ㉗+E-0274 ③④+E-0302；
     /// [`super::Model3dRenderer::render`] 逐帧门控单一源）。
     pub geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable,
@@ -106,6 +108,7 @@ impl ModelMesh {
         let mut parts = Vec::new();
         let mut texture_paths: Vec<String> = Vec::new();
         let mut uv_slot_rejected = 0usize;
+        let mut alternate_uvs = Vec::new();
         let mut line_prim_segments = 0usize;
         let mut part_geoset: Vec<u32> = Vec::new();
         let mut part_vertex_range: Vec<(usize, usize)> = Vec::new();
@@ -137,8 +140,6 @@ impl ModelMesh {
             // 一个 geoset 的材质层表每层各出一件绘制部件（层序=LAYS 文件序；层0 先行、
             // 后层叠加）。原版建筑模型层0=TeamColor 平色、层1=真实贴图（blend/alpha
             // test），旧实现只取层0 故盖面只见队色不见纹理。无层材质保持单部件灰阶回退。
-            // UV 集仍按层0 取（本实现全部层共享同一顶点流；多层且各层 UV 集不同的剩余
-            // 语料=CliffDoodad 族，登记沿留——建筑语料各层 UV 集一致）。
             let layers: &[crate::model::MaterialLayer] = model
                 .materials
                 .get(gs.material_index() as usize)
@@ -152,14 +153,19 @@ impl ModelMesh {
             // 消费勘误 2026-11-20：菜单语料 18/18 geoset 恰 1 UVAS 集、17/18 层=-1，
             // 原版满屏纹理与旧「无流→UV[0,0]」读法机械矛盾——-1 语义=缺省集合，语料域内
             // 与「唯一集」重合；零 UVAS 集=真无流 None；越界值仍拒绝+计数）。
-            let uv = match layer0.map(|l| l.uv_set_id()).unwrap_or(0xffff_ffff) {
-                0xffff_ffff => gs.uv_sets.first(),
-                set if (set as usize) < gs.uv_sets.len() => Some(&gs.uv_sets[set as usize]),
+            let mut uv_slot = |layer: Option<&crate::model::MaterialLayer>| match layer
+                .map(|layer| layer.uv_set_id())
+                .unwrap_or(u32::MAX)
+            {
+                u32::MAX => (!gs.uv_sets.is_empty()).then_some(0),
+                set if (set as usize) < gs.uv_sets.len() => Some(set as usize),
                 _ => {
                     uv_slot_rejected += 1;
                     None
                 }
             };
+            let first_uv = uv_slot(layer0);
+            let uv = first_uv.map(|set| &gs.uv_sets[set]);
             let vstart = vertices.len();
             let base = vertices.len() as u32;
             for (i, p) in gs.positions.iter().enumerate() {
@@ -221,13 +227,14 @@ impl ModelMesh {
             // replaceable==1/2 且有队色输入＝队色槽（TEAMCOLOR-W 消费，e0279 增补
             // （SPLAT-EV）B 节）；无输入/其余 replaceable 值＝灰阶回退维持；
             // 无层材质＝单部件回退（旧形）。
-            let n_parts = layers.len().max(1);
-            for li in 0..n_parts {
-                let layer = if layers.is_empty() {
-                    None
-                } else {
-                    Some(&layers[li])
-                };
+            for (li, layer) in (0..layers.len().max(1)).map(|li| (li, layers.get(li))) {
+                let selected_uv = if li == 0 { first_uv } else { uv_slot(layer) };
+                if selected_uv != first_uv {
+                    alternate_uvs.push((
+                        parts.len(),
+                        selected_uv.map(|set| gs.uv_sets[set].as_slice()),
+                    ));
+                }
                 part_geoset.push(gs_index as u32);
                 part_vertex_range.push((vstart, v_end));
                 part_layers.push(layer);
@@ -256,6 +263,31 @@ impl ModelMesh {
                 });
             }
         }
+        // Append alternate streams after the original GEOS vertices so existing skin
+        // indices still address the same base vertices.
+        let mut extra_vertex_sources = Vec::with_capacity(alternate_uvs.len());
+        for (part, uv) in alternate_uvs {
+            let (lo, hi) = part_vertex_range[part];
+            let new_base = vertices.len();
+            for (local, source) in (lo..hi).enumerate() {
+                let [x, y, z, _, _] = vertices[source];
+                let [u, v] = uv
+                    .and_then(|set| set.get(local))
+                    .copied()
+                    .unwrap_or([0.0; 2]);
+                vertices.push([x, y, z, u, v]);
+                normals.push(normals[source]);
+            }
+            let (first, last) = parts[part].index_range;
+            let new_first = indices.len() as u32;
+            for i in first as usize..last as usize {
+                indices.push(indices[i] + (new_base - lo) as u32);
+            }
+            parts[part].index_range = (new_first, indices.len() as u32);
+            part_vertex_range[part] = (new_base, vertices.len());
+            extra_vertex_sources.push(lo..hi);
+        }
+
         // 逐部件层动画表（E-0303 契约 10／11，仅菜单构造）：翻页候选贴图随后登记进同一纹理表。
         let layer_anim = if with_layer_anim {
             crate::render::layer_anim::LayerAnimTable::build(
@@ -278,6 +310,7 @@ impl ModelMesh {
             geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable::build(model, &part_geoset),
             part_geoset,
             part_vertex_range,
+            extra_vertex_sources,
             layer_anim,
             // E-0304：灯表只接菜单构造（对局实体路径的光照面未证）。
             lights: if with_layer_anim {
@@ -286,6 +319,30 @@ impl ModelMesh {
                 Vec::new()
             },
         }
+    }
+
+    /// Resolve the original GEOS skin groups and copy the entries for alternate UV streams.
+    pub fn resolve_vertex_nodes(
+        &self,
+        model: &MdlxModel,
+        skeleton: &crate::render::anima::Skeleton,
+    ) -> Result<crate::render::anima::VertexNodeMap, crate::render::anima::VertexNodeMapError> {
+        let mut map = crate::render::anima::resolve_vertex_nodes(model, skeleton)?;
+        if map.node_of_vertex.is_empty() {
+            return Ok(map);
+        }
+        for range in &self.extra_vertex_sources {
+            for i in range.clone() {
+                let geoset = map.geoset_of_vertex[i];
+                let group = map.group_of_vertex[i];
+                map.multi_group_vertices +=
+                    usize::from(map.palette_members[geoset][usize::from(group)].len() > 1);
+            }
+            map.node_of_vertex.extend_from_within(range.clone());
+            map.group_of_vertex.extend_from_within(range.clone());
+            map.geoset_of_vertex.extend_from_within(range.clone());
+        }
+        Ok(map)
     }
 }
 

@@ -312,7 +312,8 @@ impl ModelFace {
         // bind`/menu_preview 同源；空 geoset 跳过；全产物=0x30 调色板输入
         // 视图+带下标审计视图）。
         let skeleton = Skeleton::build(&model);
-        let vertex_nodes = crate::render::anima::resolve_vertex_nodes(&model, &skeleton)
+        let vertex_nodes = mesh
+            .resolve_vertex_nodes(&model, &skeleton)
             .map_err(ModelFaceError::SkinGroups)?;
         // 场景相机：CAMS[0] 证据形；无相机=menu_preview 同形工程回退承载。
         let (scene, camera_from_model) = match model.cameras.first() {

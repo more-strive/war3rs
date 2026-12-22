@@ -167,7 +167,9 @@ pub(super) fn run_headless(
         );
     }
     if let Some(ground) = &geoset_face {
-        driver.chain_mut().set_camera_ground_z(ground.ground_z.clone());
+        driver
+            .chain_mut()
+            .set_camera_ground_z(ground.ground_z.clone());
     }
     let mut tally = Tally::default();
     tally.exit_reason = "budget-frames";
@@ -343,6 +345,12 @@ pub(super) fn run_headless(
             if let Some(cf) = cam_frame.as_ref() {
                 if let Some(ground) = geoset_gpu.as_mut() {
                     ground.write_world_view_proj(&gfx.queue, &cf.view_proj);
+                    let fog = driver
+                        .chain()
+                        .terrain_fog_state()
+                        .and_then(war3::render::model_shading::SceneFog::from_terrain_state);
+                    ground.write_scene_fog(&gfx.queue, fog);
+                    println!("SCENE-DISTANCE-FOG {fog:?}");
                 }
                 if let Some(water) = water_gpu.as_ref() {
                     water.write_view_proj(&gfx.queue, &cf.view_proj);
