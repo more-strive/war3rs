@@ -1008,6 +1008,9 @@ impl WorldAssemblyStepper {
         // 才能按实体登记售表，两条路径均须在交接之前完成（E-0323 / E-0256）。
         let hud_cache =
             super::command_card::install_sell_tables(driver.chain_mut(), &self.root, &self.map);
+        // 通用命令卡能力数据面（CMD-CARD-W 2026-12-22：能力对象库＋能力
+        // Profile txt 链入——能量圈/普通单位/英雄通用按钮域解析域）。
+        super::command_card::install_ability_tables(driver.chain_mut(), &self.root, &self.map);
         // 命令卡价格/库存列并入售表 txt 表（`Goldcost`/`Lumbercost`/
         // `Foodcost`/`StockMax`/`StockRegen`/`StockStart`；地图档在档＝整档
         // 替换安装档）——资源门（`purchase_for_entity_gated`）与 tooltip 消费。

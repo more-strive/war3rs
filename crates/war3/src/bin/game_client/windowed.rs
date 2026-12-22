@@ -19,6 +19,7 @@ use war3::glue::evtrt::ActivateGate;
 use war3::menuflow::runtime::FontRuntime;
 use war3::netcmd::SendGateReadings;
 use war3::render::frame3d::{WindowedPose, WorldModels};
+use war3::render::model3d::Mat4;
 use war3::render::present::PresentedFps;
 use war3::render::terrain_geoset_gpu::TerrainGeosetGpu;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
@@ -309,6 +310,13 @@ pub(super) struct ClientApp {
     command_hover: Option<(usize, u32)>,
     /// 当前命令按钮 tooltip 帧（悬停命中对象的 Name/条件/Ubertip/费用）。
     command_tip: Option<super::cmd_tooltip::CommandTip>,
+    /// 当前命令卡计划（CMD-CARD-W 2026-12-22：bind 产物——点击/热键/图标
+    /// 分发的单源；换帧/换选随 bind 刷新）。
+    command_plan: Vec<(usize, war3::game_hud::cmdbar_cards::CardCell)>,
+    /// 待目标订单（CMD-CARD-W：点单型能力按下后武装；下一次世界左键取点
+    /// 下发——引擎目标选择光标域沿留，产品只承载订单态）。携带武装时选中
+    /// 实体（换选即失效——消费侧核符）；ESC/立即型命中即清除。
+    pending_order: Option<(u32, war3::world_entities::EntityId)>,
 }
 
 impl ClientApp {
@@ -443,6 +451,8 @@ impl ClientApp {
             cmd_data,
             command_hover: None,
             command_tip: None,
+            command_plan: Vec::new(),
+            pending_order: None,
         }
     }
 
@@ -483,6 +493,11 @@ impl ClientApp {
     /// winit MouseInput 无坐标域）。逐次一行结构化记录（点击频度低，无
     /// 逐帧抑制需求）。
     fn world_left_click(&mut self) {
+        // 待目标订单先消费（CMD-CARD-W：点单型能力武装后的世界左键＝取点
+        // 下发，不落选集）。
+        if self.consume_pending_order() {
+            return;
+        }
         let Some(size) = self.gfx.as_ref().map(|g| g.window.inner_size()) else {
             return;
         };
@@ -568,7 +583,144 @@ impl ClientApp {
         let Some(entity) = view.entity else {
             return false;
         };
-        self.run_command_purchase(cell, record, entity, "click");
+        // 计划分发（CMD-CARD-W 2026-12-22）：销售格→既有购买链；能力格→
+        // 订单链（点单型武装待目标态、立即型直发 Basic 订单）。
+        match self.command_plan.iter().find(|(c, _)| *c == cell) {
+            Some((_, war3::game_hud::cmdbar_cards::CardCell::Sell { .. })) => {
+                self.run_command_purchase(cell, record, entity, "click");
+            }
+            Some((_, war3::game_hud::cmdbar_cards::CardCell::Ability(ability))) => {
+                let (id, order_id, point_order) =
+                    (ability.id, ability.order_id, ability.point_order);
+                self.run_command_ability(cell, id, order_id, point_order, "click");
+            }
+            None => println!("CMD-CARD cell={cell} record={record} plan-miss (CMD-CARD-W)"),
+        }
+        true
+    }
+
+    /// 能力按钮共用执行（CMD-CARD-W 2026-12-22；点击/热键共用）：
+    /// `order_id` 缺席（`aord` 无订单名或 `ORDER_TABLE` 未命中）＝零订单
+    /// 如实；点单型＝武装待目标态（下一次世界左键取点下发），立即型＝
+    /// `UnitOrder::Basic`（0x10；订单 id 域 [+0x1c]＝E-0335 命令对象布局
+    /// 在档）直发。逐次一行结构化记录。
+    fn run_command_ability(
+        &mut self,
+        cell: usize,
+        id: u32,
+        order_id: Option<u32>,
+        point_order: Option<bool>,
+        source: &str,
+    ) {
+        let Some(order_id) = order_id else {
+            println!(
+                "CMD-CARD cell={cell} id={} source={source} outcome=no-order (CMD-CARD-W)",
+                String::from_utf8_lossy(&id.to_be_bytes())
+            );
+            return;
+        };
+        let Some(point_order) = point_order else {
+            println!(
+                "CMD-CARD cell={cell} id={} order={order_id:#x} source={source} outcome=shape-unknown (CMD-CARD-W U-S7 沿留)",
+                String::from_utf8_lossy(&id.to_be_bytes())
+            );
+            return;
+        };
+        if point_order {
+            // 武装时选中实体随订单核符（换选即失效——消费侧比对）。
+            let entity = self.hud.selection_view().and_then(|v| v.entity);
+            self.pending_order = entity.map(|e| (order_id, e));
+            println!(
+                "CMD-CARD cell={cell} id={} order={order_id:#x} source={source} outcome=arm-target (CMD-CARD-W)",
+                String::from_utf8_lossy(&id.to_be_bytes())
+            );
+            return;
+        }
+        let order = war3::world_order::UnitOrder::Basic {
+            a: 0,
+            b: order_id,
+            c: 0,
+            d: 0,
+        };
+        let outcome = self
+            .driver
+            .chain_mut()
+            .submit_unit_order(order, &SendGateReadings::OPEN);
+        match outcome {
+            Ok(r) => println!(
+                "CMD-CARD cell={cell} id={} order={order_id:#x} source={source} outcome=issued seq={} (CMD-CARD-W)",
+                String::from_utf8_lossy(&id.to_be_bytes()),
+                r.seq
+            ),
+            Err(e) => println!(
+                "CMD-CARD cell={cell} id={} order={order_id:#x} source={source} outcome=reject reason={:?} (CMD-CARD-W)",
+                String::from_utf8_lossy(&id.to_be_bytes()),
+                e
+            ),
+        }
+    }
+
+    /// 待目标订单消费（CMD-CARD-W：点单型能力武装后的下一次世界左键）。
+    /// 命中＝点单下发（世界点＝产品推导反投影——显式产品推导非引擎转录
+    /// ，引擎 unproject 核 `FUN_6f3747f0`/frustum 通道沿留）并清除武装；
+    /// 反投影缺席＝结构化不派发保留武装。
+    fn consume_pending_order(&mut self) -> bool {
+        let Some((order_id, armed_entity)) = self.pending_order else {
+            return false;
+        };
+        // 换选核符：武装实体≠当前主选＝失效清除（换选沿）。
+        match self.hud.selection_view().map(|v| v.entity) {
+            Some(e) if e == Some(armed_entity) => {}
+            _ => {
+                self.pending_order = None;
+                println!("CMD-CARD order={order_id:#x} outcome=disarm-reselect (CMD-CARD-W)");
+                return false;
+            }
+        }
+        let Some(size) = self.gfx.as_ref().map(|g| g.window.inner_size()) else {
+            return false;
+        };
+        let viewport = [size.width as f32, size.height as f32];
+        let (cx, cy) = self.input.last_cursor();
+        let Some(cam) = self.driver.chain().camera_state() else {
+            return false;
+        };
+        let frame = game_camera::from_state(cam, viewport[0], viewport[1]);
+        let z_plane = self
+            .driver
+            .chain()
+            .camera_state()
+            .and_then(|c| c.ground_z.as_ref())
+            .map(|g| (g.0)(0.0, 0.0))
+            .unwrap_or(0.0);
+        let Some(inv) = mat4_inverse(&frame.view_proj) else {
+            println!("CMD-CARD order={order_id:#x} outcome=matrix-singular (CMD-CARD-W)");
+            return true;
+        };
+        let Some(point) =
+            war3::camstate::unproject_ground(&inv, viewport, [cx as f32, cy as f32], z_plane)
+        else {
+            println!("CMD-CARD order={order_id:#x} outcome=unproject-miss (CMD-CARD-W)");
+            return true;
+        };
+        let order = war3::world_order::UnitOrder::point_order(order_id, point[0], point[1]);
+        let outcome = self
+            .driver
+            .chain_mut()
+            .submit_unit_order(order, &SendGateReadings::OPEN);
+        self.pending_order = None;
+        match outcome {
+            Ok(r) => println!(
+                "CMD-CARD order={order_id:#x} target=({:.3},{:.3}) outcome=issued seq={} (CMD-CARD-W)",
+                point[0], point[1], r.seq
+            ),
+            Err(e) => println!(
+                "CMD-CARD order={order_id:#x} target=({:.3},{:.3}) outcome=reject reason={:?} (CMD-CARD-W)",
+                point[0],
+                point[1],
+                e
+            ),
+        }
         true
     }
 
@@ -695,7 +847,8 @@ impl ClientApp {
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
         if let Some(lane) = self.driver.chain_mut().script_exec_mut() {
-            self.hud.sync_clock(&snapshot.clock, &lane.core.fx_env().daynight);
+            self.hud
+                .sync_clock(&snapshot.clock, &lane.core.fx_env().daynight);
             let boards = lane.core.quest_board_mut();
             boards.hud.quest_dialog_open = self.match_menu.quests_open();
             self.hud.sync_quests(boards);
@@ -705,7 +858,7 @@ impl ClientApp {
         #[cfg_attr(not(feature = "fontraster"), allow(unused_mut))]
         let (mut list, domain, stations_out) = {
             let domain: ResourceProjection = session_hud::domain_snapshot(
-                self.driver.chain_mut(),
+                &snapshot,
                 &session_hud::domain_slots(self.local_slot, None),
             );
             let entities = self.driver.chain().prelude().map(|p| &p.entities);
@@ -713,10 +866,20 @@ impl ClientApp {
                 .link
                 .apply_world(&mut self.hud, &snapshot, entities, &domain);
             // apply_world 在切换目标时清空上一帧的格子，必须先同步选集再绑定。
-            let bound = super::command_card::bind(&mut self.hud, self.driver.chain(), &snapshot);
+            let (bound, plan) =
+                super::command_card::bind(&mut self.hud, self.driver.chain(), &snapshot);
+            self.command_plan = plan;
             if bound > 0 && !self.command_cells_logged {
+                let abilities = self
+                    .command_plan
+                    .iter()
+                    .filter(|(_, c)| {
+                        matches!(c, war3::game_hud::cmdbar_cards::CardCell::Ability(_))
+                    })
+                    .count();
                 println!(
-                    "CMDBAR-CELLS bound={bound} seller_entity={}",
+                    "CMDBAR-CELLS bound={bound} sell={} abilities={abilities} seller_entity={} (CMD-CARD-W)",
+                    bound - abilities,
                     snapshot.selection[0].get()
                 );
                 self.command_cells_logged = true;
@@ -745,7 +908,10 @@ impl ClientApp {
             // Sources::EMPTY 缺省表）＋FoodCeiling 源（键在 ⇒ 列表首元钳
             // [1,300]，键不在 ⇒ Absent 缺省表行）。缺失文案表不阻断数值站。
             let stations_out = domain.station_frames(
-                self.local_slot, self.hud_row_selector, &self.hud_misc, self.l10n.as_ref(),
+                self.local_slot,
+                self.hud_row_selector,
+                &self.hud_misc,
+                self.l10n.as_ref(),
             );
             (list, domain, stations_out)
         };
@@ -779,7 +945,7 @@ impl ClientApp {
             }
         }
         let (n, true_icons) =
-            super::command_card::append_icons(&self.hud, self.driver.chain(), &mut list);
+            super::command_card::append_icons(&self.hud, &self.command_plan, &mut list);
         if n > 0 && !self.command_cells_quads_logged {
             println!(
                 "CMDBAR-CELLS quads={n} true_icons={true_icons} fallback={}",
@@ -868,6 +1034,7 @@ impl ClientApp {
             update_command_tooltip_state(
                 &self.hud,
                 self.cmd_data.as_ref(),
+                &self.command_plan,
                 &mut self.command_hover,
                 &mut self.command_tip,
                 mouse,
@@ -897,7 +1064,8 @@ impl ClientApp {
                         observer_name: "",
                         name_size: 256,
                         ceiling: Some(war3::game_hud::resources::food_cap::global_ceiling(
-                            self.hud_row_selector, self.hud_misc.food_source(),
+                            self.hud_row_selector,
+                            self.hud_misc.food_source(),
                         )),
                         taxes: None,
                     });
@@ -1524,10 +1692,11 @@ impl ApplicationHandler for ClientApp {
                     self.scroll_keys
                         .on_key(vk, key.state == winit::event::ElementState::Pressed);
                 }
-                // 命令按钮热键（DOTA-CMDBAR-INTERACT-W）：按下单 ASCII 字母
-                // 数字→当前命令绑定记录的对象 id→`Hotkey` 键或 Tip 色标
-                // 标出字母匹配（`Data` 全本地语料，零硬编码）→同一购买链
-                // （`source=hotkey`）。在局且无模态菜单才触发。
+                // 命令按钮热键（DOTA-CMDBAR-INTERACT-W + CMD-CARD-W）：
+                // 按下单 ASCII 字母数字→当前计划逐格热键（能力 `ahky`／
+                // 销售 `Hotkey` 键或 Tip 色标——全本地语料，零硬编码）→
+                // 销售格走购买链、能力格走订单链（`source=hotkey`）。在局
+                // 且无模态菜单才触发。
                 if key.state == winit::event::ElementState::Pressed && !key.repeat {
                     if let Some(ch) = keycode_char(code) {
                         let in_game = self.driver.chain().session().phase().is_in_game();
@@ -1537,20 +1706,46 @@ impl ApplicationHandler for ClientApp {
                                 let Some(data) = self.cmd_data.as_ref() else {
                                     return;
                                 };
+                                let plan = &self.command_plan;
                                 self.hud.selection_view().and_then(|view| {
                                     let entity = view.entity?;
                                     view.command_bindings.iter().enumerate().find_map(
                                         |(cell, &record)| {
                                             let record = record?;
-                                            let id = fourcc_id(record);
-                                            data.hotkey_matches(&id, ch)
-                                                .then_some((cell, record, entity))
+                                            let ability_hotkey = plan
+                                                .iter()
+                                                .find(|(c, _)| *c == cell)
+                                                .and_then(|(_, e)| e.hotkey());
+                                            match ability_hotkey {
+                                                Some(h) => ((h as char).to_ascii_lowercase()
+                                                    == ch.to_ascii_lowercase())
+                                                .then_some((cell, record, entity)),
+                                                None => data
+                                                    .hotkey_matches(&fourcc_id(record), ch)
+                                                    .then_some((cell, record, entity)),
+                                            }
                                         },
                                     )
                                 })
                             };
                             if let Some((cell, record, entity)) = hit {
-                                self.run_command_purchase(cell, record, entity, "hotkey");
+                                match self.command_plan.iter().find(|(c, _)| *c == cell) {
+                                    Some((
+                                        _,
+                                        war3::game_hud::cmdbar_cards::CardCell::Ability(a),
+                                    )) => {
+                                        let (id, order_id, point_order) =
+                                            (a.id, a.order_id, a.point_order);
+                                        self.run_command_ability(
+                                            cell,
+                                            id,
+                                            order_id,
+                                            point_order,
+                                            "hotkey",
+                                        );
+                                    }
+                                    _ => self.run_command_purchase(cell, record, entity, "hotkey"),
+                                }
                                 return;
                             }
                         }
@@ -1604,15 +1799,16 @@ fn minimap_target_desc(target: MinimapPanTarget) -> String {
     }
 }
 
-/// 命令按钮 tooltip 悬停状态机（DOTA-CMDBAR-INTERACT-W）：`point`＝ctx
-/// 空间光标（None/非在局/模态→清除）→`command_button_at` 命中格→
-/// 绑定记录（对象 id）→`cmd_tooltip::build_tip_frame`（Name/条件/
-/// Ubertip/费用；本地语料）→持有帧供本帧发射。悬停目标变化才重建并
-/// 打印一行 `CMD-TIP state=show|absent|clear`（离开/无命中/切选清除
-/// `command_tip=None` 即离场不发射）。
+/// 命令按钮 tooltip 悬停状态机（DOTA-CMDBAR-INTERACT-W + CMD-CARD-W）：
+/// `point`＝ctx 空间光标（None/非在局/模态→清除）→`command_button_at`
+/// 命中格→绑定记录（对象 id）→计划分发（能力格=`build_ability_tip_frame`
+/// 能力 Profile 面；销售/缺计划格=`build_tip_frame` 单位面）→持有帧供本
+/// 帧发射。悬停目标变化才重建并打印一行 `CMD-TIP state=show|absent|clear`
+/// （离开/无命中/切选清除 `command_tip=None` 即离场不发射）。
 fn update_command_tooltip_state(
     hud: &HudRuntime,
     cmd_data: Option<&super::cmd_tooltip::CommandTipData>,
+    plan: &[(usize, war3::game_hud::cmdbar_cards::CardCell)],
     hover: &mut Option<(usize, u32)>,
     tip_slot: &mut Option<super::cmd_tooltip::CommandTip>,
     point: Option<[f32; 2]>,
@@ -1637,7 +1833,16 @@ fn update_command_tooltip_state(
     match target {
         Some((cell, record)) => {
             let id = fourcc_id(record);
-            let built = cmd_data.and_then(|d| super::cmd_tooltip::build_tip_frame(d, &id));
+            let ability_cell = plan.iter().find(|(c, _)| *c == cell).is_some_and(|(_, e)| {
+                matches!(e, war3::game_hud::cmdbar_cards::CardCell::Ability(_))
+            });
+            let built = cmd_data.and_then(|d| {
+                if ability_cell {
+                    super::cmd_tooltip::build_ability_tip_frame(d, &id)
+                } else {
+                    super::cmd_tooltip::build_tip_frame(d, &id)
+                }
+            });
             match built {
                 Some(tip) => {
                     println!(
@@ -1679,6 +1884,61 @@ fn update_command_tooltip_state(
 /// 四字节对象 id（售表槽值＝大端 fourCC 整型）→ id 串（`Hmbr` 等）。
 fn fourcc_id(record: u32) -> String {
     String::from_utf8_lossy(&record.to_be_bytes()).to_string()
+}
+
+/// 4×4 逆矩阵（高斯-约当；CMD-CARD-W 待目标点反投影输入——**显式产品
+/// 推导非引擎转录**：引擎 unproject 核 `FUN_6f3747f0`/frustum 捕获通道
+/// 沿留，本函数只服务点单下发世界点这一呈现域算术）。奇异（行约简零
+/// 主元）＝None。
+pub(super) fn mat4_inverse(m: &Mat4) -> Option<Mat4> {
+    let mut a = *m;
+    let mut inv = [
+        1.0, 0.0, 0.0, 0.0, //
+        0.0, 1.0, 0.0, 0.0, //
+        0.0, 0.0, 1.0, 0.0, //
+        0.0, 0.0, 0.0, 1.0,
+    ];
+    for col in 0..4 {
+        // 选主元。
+        let (pivot, _) = (col..4).map(|r| (r, a[r * 4 + col].abs())).fold(
+            (col, a[col * 4 + col].abs()),
+            |(pr, pv), (r, v)| {
+                if v > pv {
+                    (r, v)
+                } else {
+                    (pr, pv)
+                }
+            },
+        );
+        if a[pivot * 4 + col].abs() < 1e-12 {
+            return None;
+        }
+        if pivot != col {
+            for k in 0..4 {
+                a.swap(col * 4 + k, pivot * 4 + k);
+                inv.swap(col * 4 + k, pivot * 4 + k);
+            }
+        }
+        let d = a[col * 4 + col];
+        for k in 0..4 {
+            a[col * 4 + k] /= d;
+            inv[col * 4 + k] /= d;
+        }
+        for r in 0..4 {
+            if r == col {
+                continue;
+            }
+            let f = a[r * 4 + col];
+            if f == 0.0 {
+                continue;
+            }
+            for k in 0..4 {
+                a[r * 4 + k] -= f * a[col * 4 + k];
+                inv[r * 4 + k] -= f * inv[col * 4 + k];
+            }
+        }
+    }
+    Some(inv)
 }
 
 /// 日志安全化：非 ASCII 图形/空格字符替换为 `?`（防控制字符换行）。

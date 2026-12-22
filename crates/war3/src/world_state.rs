@@ -72,6 +72,8 @@ pub struct WorldStateSnapshot {
     pub terrain: Option<TerrainState>,
     /// 玩家槽审计（w3i 项 + HM3W 槽计数对拍）。
     pub players: PlayerRoster,
+    /// Script player state sampled with this frame. `None` means no script lane.
+    pub player_states: Option<PlayerStateSnapshot>,
     /// 实体静态审计摘要（doo 放置产物）。
     pub entities: EntitySummary,
     /// 脚本单位世界读面（E-0253 U-D3：TickExecCore 活记录投影——世界/HUD
@@ -90,10 +92,35 @@ pub struct WorldStateSnapshot {
     /// （[`crate::objinfo::UnitObjFields`]；对象库/串表未供给＝恒空面——
     /// HUD 侧结构化缺席如实）。
     pub selected_obj_fields: BTreeMap<i32, crate::objinfo::UnitObjFields>,
+    /// 选中脚本单位的运行期能力投影，按单位句柄索引（CMD-CARD-W
+    /// 2026-12-22；[`UnitAbilityFace`] 列表——`spell_abilities` 活记录
+    /// 投影，链表序；车道缺席恒空面）。
+    pub selected_unit_abilities: BTreeMap<i32, Vec<UnitAbilityFace>>,
     /// 战斗面快照（模型层；P2 战斗基础刀面——HUD 消费面）。
     pub battle: BattleSummary,
     /// 模型声明清单（=[`MODEL_DECLARATIONS`]）。
     pub models: &'static [&'static str],
+}
+
+/// E-0245 and E-0255. Frame sample of encoded player cells and their slot context.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerStateSnapshot {
+    /// Local player from the JASS host.
+    pub local_slot: Option<i32>,
+    /// Raw, sparse cells keyed by `(slot, state)`.
+    pub cells: BTreeMap<(i32, i32), i32>,
+    /// Fallback observer states keyed by player slot.
+    pub observers: BTreeMap<i32, bool>,
+}
+
+impl PlayerStateSnapshot {
+    pub fn from_tick_core(core: &TickExecCore) -> Self {
+        Self {
+            local_slot: core.map_host().local_slot,
+            cells: core.player_states().clone(),
+            observers: core.player_observers().clone(),
+        }
+    }
 }
 
 /// 当前执行域已记录的单位状态。缺少的字段与真实零值分开承载。
@@ -103,6 +130,39 @@ pub struct UnitVitals {
     pub max_life: Option<f32>,
     pub mana: Option<f32>,
     pub max_mana: Option<f32>,
+}
+
+/// 单位运行期能力投影行（CMD-CARD-W 2026-12-22；`spell_abilities` 活记录
+/// 单行——`CAbility` 面最小承载，命令卡计划消费）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UnitAbilityFace {
+    /// 能力 id（fourCC 大端位型——spell 域 `fourcc()` 同形）。
+    pub id: u32,
+    /// 运行期等级（0-based+1＝`GetUnitAbilityLevel` 口径）。
+    pub level: i32,
+    /// 隐藏位（`flags_20` bit5 清零＝非隐藏；`ABIL_FLAG_HIDDEN_SRC`）。
+    pub hidden: bool,
+}
+
+/// 投影单位运行期能力面（`TickExecCore` 活记录现算——链表序；先例=
+/// `script_units_face` 同窗现算口径）。缺容器记录=空面；隐藏位=
+/// `flags_20` bit5（E-0310 `ABIL_FLAG_HIDDEN_SRC`）；等级=`get_level`+1。
+pub fn unit_abilities_face(core: &TickExecCore, handle: i32) -> Vec<UnitAbilityFace> {
+    core.spell_abilities_of(handle)
+        .map(|entry| {
+            entry
+                .list
+                .iter()
+                .map(|abil| UnitAbilityFace {
+                    id: abil.id_34,
+                    level: crate::world_runtime::spell::ability::get_level(Some(abil)),
+                    hidden: abil.flags_20
+                        & crate::world_runtime::spell::ability::ABIL_FLAG_HIDDEN_SRC
+                        != 0,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 impl UnitVitals {
@@ -553,6 +613,7 @@ pub fn assemble(
         clock,
         terrain,
         players,
+        player_states: None,
         entities,
         script_units,
         selection: selection.ids(),
@@ -560,6 +621,7 @@ pub fn assemble(
         selected_unit_vitals: BTreeMap::new(),
         selected_unit_attrs: BTreeMap::new(),
         selected_obj_fields: BTreeMap::new(),
+        selected_unit_abilities: BTreeMap::new(),
         battle,
         models: MODEL_DECLARATIONS,
     }

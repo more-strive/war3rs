@@ -794,6 +794,13 @@ pub struct WorldEntryChain {
     /// `assemble_prelude` 库侧输入同源——宿主经 [`Self::set_unit_obj_db`]
     /// 装入，`world_state` 投影按 id 查取。None=未供给＝对象字段面恒缺席）。
     unit_obj_db: Option<std::sync::Arc<crate::objdb::UnitObjDb>>,
+    /// 能力对象库供给面（CMD-CARD-W 2026-12-22：通用命令卡按钮域解析域
+    /// ——宿主经 [`Self::set_ability_db`] 装入。None=未供给＝通用段空）。
+    ability_db: Option<std::sync::Arc<crate::objability::AbilityObjDb>>,
+    /// 能力 Profile txt 并档（CMD-CARD-W：Func/Strings 八族安装链＋地图包
+    /// 覆盖档 merge——宿主经 [`Self::set_ability_profile`] 装入。None=未
+    /// 装载＝通用段空）。
+    ability_profile: Option<crate::objtxt::TxtObjectTable>,
     /// AI 三文件编译单元供给面（E-0330 G12；宿主按 E-0130 生效覆盖序装入，
     /// 脚本车道重装时自动绑定到新执行域 `ai_drive`，不随旧域重置而丢失）。
     ai_script_source: Option<std::sync::Arc<dyn AiScriptUnitSource + Send + Sync>>,
@@ -897,6 +904,9 @@ impl WorldEntryChain {
             &self.selection,
             script_units,
         );
+        snapshot.player_states = self.script.as_ref().map(|lane| {
+            crate::world_state::PlayerStateSnapshot::from_tick_core(&lane.domain.core)
+        });
         if let Some(lane) = self.script.as_ref().filter(|_| !self.selection.is_empty()) {
             let core = &lane.domain.core;
             snapshot.selected_unit_vitals.extend(
@@ -953,6 +963,23 @@ impl WorldEntryChain {
                     snapshot.selected_obj_fields.insert(key, fields);
                 }
             }
+        }
+        // 运行期能力投影（CMD-CARD-W 2026-12-22：`selected_unit_abilities`
+        // ——spell_abilities 活记录现算，`selected_unit_vitals` 同窗供域先例
+        // ；选中脚本单位逐面投影）。
+        if let Some(lane) = self.script.as_ref().filter(|_| !self.selection.is_empty()) {
+            let core = &lane.domain.core;
+            snapshot.selected_unit_abilities.extend(
+                snapshot
+                    .script_units
+                    .units
+                    .iter()
+                    .filter(|face| self.selection.contains(face.entity))
+                    .filter_map(|face| {
+                        let abilities = crate::world_state::unit_abilities_face(core, face.handle);
+                        (!abilities.is_empty()).then_some((face.handle, abilities))
+                    }),
+            );
         }
         snapshot
     }
@@ -1164,6 +1191,28 @@ impl WorldEntryChain {
     /// 单位对象库只读（选中对象字段面解析域；未供给＝None 如实）。
     pub fn unit_obj_db(&self) -> Option<&crate::objdb::UnitObjDb> {
         self.unit_obj_db.as_deref()
+    }
+
+    /// 能力对象库供给（CMD-CARD-W 2026-12-22：通用命令卡按钮域解析域）。
+    /// 幂等覆盖。
+    pub fn set_ability_db(&mut self, db: std::sync::Arc<crate::objability::AbilityObjDb>) {
+        self.ability_db = Some(db);
+    }
+
+    /// 能力对象库只读（通用命令卡按钮域解析域；未供给＝None 如实）。
+    pub fn ability_db(&self) -> Option<&crate::objability::AbilityObjDb> {
+        self.ability_db.as_deref()
+    }
+
+    /// 能力 Profile txt 并档供给（CMD-CARD-W：Func/Strings 八族 merge 表）。
+    /// 幂等覆盖。
+    pub fn set_ability_profile(&mut self, table: crate::objtxt::TxtObjectTable) {
+        self.ability_profile = Some(table);
+    }
+
+    /// 能力 Profile txt 只读（未装载＝None 如实）。
+    pub fn ability_profile(&self) -> Option<&crate::objtxt::TxtObjectTable> {
+        self.ability_profile.as_ref()
     }
 
     /// 选集实体的按钮图标 Art 路径查取（DOTA-CMDBAR3-W per-cell 图标面）：

@@ -108,6 +108,9 @@ pub struct CommandTipData {
     pub wts: WtsTable,
     pub costs: TxtObjectTable,
     pub heights: TipHeights,
+    /// 能力 Profile 并档（CMD-CARD-W 2026-12-22：Func/Strings 八族安装链
+    /// ＋地图包覆盖档 merge——能力格 tooltip/热键域；缺席=空表如实）。
+    pub ability_profile: TxtObjectTable,
 }
 
 impl CommandTipData {
@@ -159,12 +162,22 @@ impl CommandTipData {
         }
         let (costs, _, _) = super::cmd_prices::load_balance_table(root, map);
         let heights = load_tip_heights(root);
+        let (ability_profile, ability_bands) = war3::objability::load_ability_profile(root, map);
+        if ability_bands > 0 {
+            println!(
+                "CMD-TIP-ABILITY bands={ability_bands} sections={} (CMD-CARD-W)",
+                ability_profile.ids().count()
+            );
+        } else {
+            println!("CMD-TIP-ABILITY absent (CMD-CARD-W)");
+        }
         Self {
             strings,
             funcs,
             wts,
             costs,
             heights,
+            ability_profile,
         }
     }
 
@@ -219,6 +232,71 @@ impl CommandTipData {
     /// 热键是否匹配（大小写不敏感单字符）。
     pub fn hotkey_matches(&self, id: &str, key: char) -> bool {
         match self.tip_text(id).hotkey {
+            Some(h) => key.is_ascii() && h.eq_ignore_ascii_case(&key),
+            None => false,
+        }
+    }
+
+    /// 能力 id 的 tooltip 文本（CMD-CARD-W 2026-12-22；能力 Profile 并档
+    /// ——Name/Tip（级 0 元素）/Ubertip（级 0 元素）/Hotkey；TRIGSTR 展开
+    /// 同 [`Self::clean`] 语义。缺席面=空串如实）。节查取由
+    /// `war3::objability` alias→code 回落链承载不了（此处表已并档＝单节
+    /// 查取；alias 节名即 id 原样）。
+    pub fn ability_tip_text(&self, id: &str) -> UnitTipText {
+        let get_el = |key: &str| -> String {
+            field_ci(&self.ability_profile, id, key)
+                .map(|raw| {
+                    // 逐级逗号表（引号感知拆分）取级 0 元素后清洗。
+                    let first = war3::objability::split_profile_elements(&raw)
+                        .into_iter()
+                        .next()
+                        .unwrap_or_default();
+                    self.clean(&first)
+                })
+                .unwrap_or_default()
+        };
+        let name_field = get_el("Name");
+        let tip = get_el("Tip");
+        let name = if !name_field.is_empty() {
+            name_field
+        } else {
+            tip.clone()
+        };
+        let ubertip = get_el("Ubertip");
+        let hotkey = field_ci(&self.ability_profile, id, "Hotkey")
+            .and_then(|raw| {
+                let v = self.clean(&raw);
+                v.chars().find(|c| c.is_ascii_alphanumeric()).filter(|_| {
+                    v.chars().count() == 1 || v.chars().all(|c| c.is_ascii_alphanumeric())
+                })
+            })
+            .or_else(|| {
+                for key in ["Tip", "Ubertip"] {
+                    if let Some(raw) = field_ci(&self.ability_profile, id, key) {
+                        let first = war3::objability::split_profile_elements(&raw)
+                            .into_iter()
+                            .next()
+                            .unwrap_or_default();
+                        if let Some(c) = markup_hotkey(&self.clean(&first)) {
+                            return Some(c);
+                        }
+                    }
+                }
+                None
+            });
+        UnitTipText {
+            name,
+            tip,
+            ubertip,
+            hotkey,
+            conditions: String::new(),
+        }
+    }
+
+    /// 能力 id 热键匹配（大小写不敏感单字符； [`Self::ability_tip_text`]
+    /// 面）。
+    pub fn ability_hotkey_matches(&self, id: &str, key: char) -> bool {
+        match self.ability_tip_text(id).hotkey {
             Some(h) => key.is_ascii() && h.eq_ignore_ascii_case(&key),
             None => false,
         }
@@ -294,6 +372,61 @@ pub fn build_tip_frame(data: &CommandTipData, id: &str) -> Option<CommandTip> {
         lumber,
         food,
         stock_max,
+        line1,
+        line2,
+        line3,
+        frame,
+    })
+}
+
+/// 构建能力按钮 tooltip 帧（CMD-CARD-W 2026-12-22；[`build_tip_frame`]
+/// 帧形同源——文本源=能力 Profile 并档；费用格=零（能力法力费成本行绑
+/// 定体未转录＝沿留，本面不冒充））。
+pub fn build_ability_tip_frame(data: &CommandTipData, id: &str) -> Option<CommandTip> {
+    let text = data.ability_tip_text(id);
+    let line1 = if !text.name.is_empty() {
+        text.name.clone()
+    } else {
+        id.to_string()
+    };
+    let line2 = if !text.tip.is_empty() && text.tip != line1 {
+        Some(text.tip.clone())
+    } else {
+        None
+    };
+    let line3 = if !text.ubertip.is_empty() {
+        Some(text.ubertip.clone())
+    } else {
+        None
+    };
+    if line1.is_empty() && line2.is_none() && line3.is_none() {
+        return None;
+    }
+    let mut frame = TipFrame::construct(0, 0).0;
+    frame.render1.height = data.heights.name;
+    frame.render2.height = data.heights.desc;
+    frame.render3.height = data.heights.desc;
+    for cell in &mut frame.costs {
+        cell.height = data.heights.cost;
+    }
+    frame.render1.width_measure = 0.0;
+    let mut layout_ops = Vec::new();
+    frame.row_set(
+        Some(line1.as_bytes()),
+        line2.as_deref().map(str::as_bytes),
+        line3.as_deref().map(str::as_bytes),
+        [0, 0, 0],
+        0,
+        &mut layout_ops,
+    );
+    frame.show_flag = 1;
+    Some(CommandTip {
+        id: id.to_string(),
+        text,
+        gold: 0,
+        lumber: 0,
+        food: 0,
+        stock_max: None,
         line1,
         line2,
         line3,
@@ -422,6 +555,7 @@ mod tests {
             funcs,
             wts: WtsTable::default(),
             costs,
+            ability_profile: Default::default(),
             heights: TipHeights::default(),
         }
     }

@@ -203,6 +203,10 @@ pub mod cmdbar_icon;
 pub mod cmdbar_assembly;
 pub mod cmdbar_emit_chain;
 pub mod cmdbar_emit_core;
+/// 通用命令卡计划面（CMD-CARD-W 2026-12-22：能力源→十二格计划纯函数，
+/// 能量圈/非销售单位通用绑定数据面）。
+pub mod cmdbar_cards;
+
 /// 载货占用界面 COccupUI/COccupGrid 纯核（E-0264 增补八/九/十；COCCUP-W 消费，2026-12-16——slot28 六门与钳制锚定＋COccupGrid 点亮/增容几何＋载货实例两算法＋'Adro' 落点规则）。
 pub mod coccup;
 /// fdf 帧名工厂注册/查找/实例化链＋资源栏矩形缺省面（增补（HUD-EV7）

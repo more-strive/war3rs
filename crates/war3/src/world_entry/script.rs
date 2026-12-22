@@ -103,6 +103,8 @@ impl WorldEntryChain {
             script: None,
             txt_tables: None,
             unit_obj_db: None,
+            ability_db: None,
+            ability_profile: None,
             ai_script_source: None,
             unit_init_table_supply: None,
             script_ticks: Vec::new(),

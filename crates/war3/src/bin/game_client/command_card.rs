@@ -1,8 +1,16 @@
 //! 酒馆命令卡。E-0323 OPENING-A 的 Sellunits 和 R530/R532 的 Art 合并表，
 //! E-0333 命令栏几何与换选清空。复用 HUD 命中格顺序，不改变购买与可售规则。
+//!
+//! CMD-CARD-W（2026-12-22）通用化：bind 不再以销售能力缺席早退——无销售
+//! 能力对象（能量圈/普通单位/英雄/建筑）走通用能力计划面
+//! [`war3::game_hud::cmdbar_cards`]（uabi/uhab→按钮域→格子），销售格恒胜
+//! （任务令五：通用刷新不得覆盖销售格）。图标提交按计划条目（能力 `aart`
+/// ／销售单位 `Art`），缺图标仍走 DefaultButton 兜底链。
 use super::frame_run::HudTextureCache;
 use std::path::Path;
-use war3::game_hud::{selection::COMMAND_CELLS, HudRuntime};
+use war3::game_hud::cmdbar_cards::{plan_generic_cells, CardCell, CardPlanInput};
+use war3::game_hud::selection::COMMAND_CELLS;
+use war3::game_hud::HudRuntime;
 use war3::render::frameui::DrawList;
 use war3::world_entry::WorldEntryChain;
 use war3::world_state::WorldStateSnapshot;
@@ -104,36 +112,125 @@ pub(super) fn install_sell_tables(
     cache
 }
 
-/// 在 apply_world 同步当帧选集后调用。无售表时不覆盖其他类型的命令栏。
+/// 通用命令卡能力数据面装载（CMD-CARD-W 2026-12-22）：能力对象库
+/// （AbilityData.slk 地图覆盖带＋AbilityMetaData）＋能力 Profile txt
+/// （Func/Strings 八族安装链＋地图包覆盖档 merge，[`war3::objability::
+/// load_ability_profile`] 单一源）。缺档跳过＝真档缺席如实。返回装载档数
+/// （结构化行）。
+pub(super) fn install_ability_tables(chain: &mut WorldEntryChain, root: &Path, map: &str) {
+    let mut chain_eff = war3::objdb::EffectChain::open(root).ok();
+    let db = chain_eff
+        .as_mut()
+        .and_then(|c| war3::objability::AbilityObjDb::load_effective(c, Some(Path::new(map))).ok());
+    match db {
+        Some(db) => {
+            let rows = db.band().dims().1;
+            let overlay_rows = db.overlay().map(|o| o.dims().1);
+            chain.set_ability_db(std::sync::Arc::new(db));
+            println!(
+                "CMD-ABILITY-DB loaded rows={rows} overlay_rows={overlay_rows:?} (CMD-CARD-W)"
+            );
+        }
+        None => println!("CMD-ABILITY-DB absent (CMD-CARD-W)"),
+    }
+    let (profile, loaded) = war3::objability::load_ability_profile(root, map);
+    if loaded > 0 {
+        println!(
+            "CMD-ABILITY-PROFILE bands={loaded} sections={}",
+            profile.ids().count()
+        );
+        chain.set_ability_profile(profile);
+    } else {
+        println!("CMD-ABILITY-PROFILE absent (CMD-CARD-W)");
+    }
+}
+
+/// 选中实体行（句柄＋obj_id；非脚本实体=None）。
+fn selected_face(snapshot: &WorldStateSnapshot) -> Option<&war3::world_state::ScriptUnitFace> {
+    let seller = *snapshot.selection.first()?;
+    snapshot
+        .script_units
+        .units
+        .iter()
+        .find(|u| u.entity == seller)
+}
+
+/// 在 apply_world 同步当帧选集后调用。销售格恒胜（DOTA-CMDBAR2-W 契约）；
+/// 通用能力格按 [`plan_generic_cells`]（CMD-CARD-W：uabi/uhab→按钮域→
+/// 格子，能量圈/普通单位/英雄/建筑通用——无销售能力不再早退；能量圈
+/// abilList=`Avul` 无图标/按钮位＝零钮＝正确行为真档读数）。返回
+/// （生效格数, 全计划）。
 pub(super) fn bind(
     hud: &mut HudRuntime,
     chain: &WorldEntryChain,
     snapshot: &WorldStateSnapshot,
-) -> usize {
+) -> (usize, Vec<(usize, CardCell)>) {
     if !snapshot.hud.phase.is_in_game() {
-        return 0;
+        return (0, Vec::new());
     }
-    let Some(&seller) = snapshot.selection.first() else {
-        return 0;
-    };
-    let Some(ability) = chain.sell_ability_for_entity(seller) else {
-        return 0;
-    };
-    let cells: Vec<_> = ability
-        .sell_table
-        .iter()
-        .take(COMMAND_CELLS)
-        .enumerate()
-        .filter(|&(_, &id)| id != 0)
-        .map(|(i, &id)| (i, id as u32))
-        .collect();
-    hud.bind_command_cells(&cells)
+    let mut cells: Vec<(usize, CardCell)> = Vec::new();
+    let mut occupied: Vec<usize> = Vec::new();
+    if let Some(seller) = snapshot.selection.first().copied() {
+        if let Some(ability) = chain.sell_ability_for_entity(seller) {
+            for (i, &id) in ability
+                .sell_table
+                .iter()
+                .take(COMMAND_CELLS)
+                .enumerate()
+                .filter(|&(_, &id)| id != 0)
+            {
+                let bytes = id.to_be_bytes();
+                let id_str = String::from_utf8_lossy(&bytes).to_string();
+                let art = chain
+                    .txt_tables()
+                    .and_then(|t| t.art(&id_str))
+                    .map(str::to_string);
+                let hotkey = chain
+                    .txt_tables()
+                    .and_then(|t| t.get(&id_str, "Hotkey"))
+                    .and_then(|v| v.trim().as_bytes().first().copied())
+                    .filter(|&b| b.is_ascii_alphanumeric());
+                occupied.push(i);
+                cells.push((
+                    i,
+                    CardCell::Sell {
+                        unit_id: id as u32,
+                        art,
+                        hotkey,
+                    },
+                ));
+            }
+        }
+    }
+    if let Some(face) = selected_face(snapshot) {
+        let empty = Vec::new();
+        let runtime = snapshot
+            .selected_unit_abilities
+            .get(&face.handle)
+            .unwrap_or(&empty);
+        let plan = plan_generic_cells(
+            &CardPlanInput {
+                obj_id: &face.obj_id,
+                unit_db: chain.unit_obj_db(),
+                ability_db: chain.ability_db(),
+                ability_profile: chain.ability_profile(),
+                runtime,
+            },
+            &occupied,
+        );
+        cells.extend(plan);
+    }
+    cells.sort_by_key(|(cell, _)| *cell);
+    let records: Vec<(usize, u32)> = cells.iter().map(|(c, cell)| (*c, cell.record())).collect();
+    let bound = hud.bind_command_cells(&records);
+    (bound, cells)
 }
 
-/// 只追加本帧命中格的贴图，保持原 DrawList 下标。缺 Art 沿用 DefaultButton。
+/// 只追加本帧命中格的贴图，保持原 DrawList 下标。图标＝计划条目（能力
+/// `aart`／销售单位 `Art`）；缺计划/缺 Art 沿用 DefaultButton。
 pub(super) fn append_icons(
     hud: &HudRuntime,
-    chain: &WorldEntryChain,
+    plan: &[(usize, CardCell)],
     list: &mut DrawList,
 ) -> (usize, usize) {
     const DEFAULT_BUTTON: &str = r"ReplaceableTextures\CommandButtons\BTNTemp.blp";
@@ -145,14 +242,19 @@ pub(super) fn append_icons(
     };
     let mut textures = Vec::with_capacity(COMMAND_CELLS);
     let mut true_icons = 0;
-    for (hit, binding) in view.command_hits.iter().zip(view.command_bindings) {
+    for (cell, (hit, _binding)) in view
+        .command_hits
+        .iter()
+        .zip(view.command_bindings)
+        .enumerate()
+    {
         if hit.is_none() {
             continue;
         }
-        let art = binding.and_then(|id| {
-            let bytes = id.to_be_bytes();
-            chain.txt_tables()?.art(std::str::from_utf8(&bytes).ok()?)
-        });
+        let art = plan
+            .iter()
+            .find(|(c, _)| c == &cell)
+            .and_then(|(_, entry)| entry.art());
         true_icons += usize::from(art.is_some());
         let path = art.unwrap_or(DEFAULT_BUTTON);
         let index = list
@@ -187,7 +289,9 @@ pub(super) fn check_tavern_cards(
     let hud = &mut launch.hud;
     let chain = launch.driver.chain_mut();
     hud.apply_world(opening, chain.prelude().map(|p| &p.entities));
-    assert_eq!(bind(hud, chain, opening), 0);
+    let (bound, plan) = bind(hud, chain, opening);
+    assert_eq!(bound, 0);
+    assert!(plan.is_empty());
     let rows = include_str!("../../../../../evidence/summaries/e0323-opening-camera-a.txt");
     let mut tested = 0;
     let mut slots = 0;
@@ -222,12 +326,13 @@ pub(super) fn check_tavern_cards(
             .unwrap_or_else(|| panic!("missing sell table for {id}"));
         assert_eq!(ability.sell_table.len(), expected.len(), "{id}");
         hud.apply_world(&selected, chain.prelude().map(|p| &p.entities));
-        assert_eq!(bind(hud, chain, &selected), expected.len(), "{id} bind");
+        let (bound, plan) = bind(hud, chain, &selected);
+        assert_eq!(bound, expected.len(), "{id} bind");
         let view = hud.selection_view().unwrap();
         assert_eq!(view.entity, Some(shop.entity), "{id}");
         let (mut list, _) = hud.first_frame();
         let start = list.quads.len();
-        let (count, icons) = append_icons(hud, chain, &mut list);
+        let (count, icons) = append_icons(hud, &plan, &mut list);
         assert_eq!(count, expected.len(), "{id} draw");
         assert_eq!(icons, count, "{id} Art");
         cache.refresh(hud, &list);
@@ -237,6 +342,13 @@ pub(super) fn check_tavern_cards(
                 hero.as_bytes(),
                 "{id} slot {i}"
             );
+            // 计划条目＝销售变体（通用能力不侵占酒馆售表格——任务令五）。
+            match &plan[i].1 {
+                CardCell::Sell { unit_id, .. } => {
+                    assert_eq!(unit_id.to_be_bytes(), hero.as_bytes(), "{id} slot {i} kind");
+                }
+                CardCell::Ability(_) => panic!("{id} slot {i} 非销售条目"),
+            }
             let quad = &list.quads[start + i];
             let [x0, y0, x1, y1] = quad.dst;
             assert_eq!(
@@ -258,6 +370,8 @@ pub(super) fn check_tavern_cards(
     chain.clear_selection();
     let cleared = chain.world_state();
     hud.apply_world(&cleared, chain.prelude().map(|p| &p.entities));
-    assert_eq!(bind(hud, chain, &cleared), 0);
+    let (bound, plan) = bind(hud, chain, &cleared);
+    assert_eq!(bound, 0);
+    assert!(plan.is_empty());
     assert!(hud.command_button_bounds().iter().all(Option::is_none));
 }

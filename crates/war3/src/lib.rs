@@ -125,6 +125,7 @@ pub mod model;
 pub mod mpq;
 pub mod netcmd;
 pub mod netsession;
+pub mod objability;
 pub mod objdata;
 pub mod objdb;
 pub mod objinfo;

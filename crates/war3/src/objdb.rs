@@ -939,8 +939,9 @@ impl UnitObjDb {
 }
 
 /// 词法 typed 读（MetaData type 列驱动；int/bool→Int、real/unreal→Real、
-/// string→Str；未知 type=Str 承载不猜）。
-fn lexical_value(cell: &OwnedCell, meta_type: &[u8]) -> FieldValue {
+/// string→Str；未知 type=Str 承载不猜）。crate 内共享单源——能力域对象库
+/// （`objability`）同一 machinery 消费（2026-12-22 通用命令卡刀）。
+pub(crate) fn lexical_value(cell: &OwnedCell, meta_type: &[u8]) -> FieldValue {
     match meta_type {
         b"int" | b"bool" => FieldValue::Int(cell.as_cell().as_int()),
         b"real" | b"unreal" => FieldValue::Real(lexical_f32(&cell.value)),
