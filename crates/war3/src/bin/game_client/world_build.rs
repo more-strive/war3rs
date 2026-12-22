@@ -1153,7 +1153,10 @@ mod tests {
 
     fn check_console(launch: &mut WorldLaunch, skin: &str) {
         let prefix = format!("ui\\console\\{skin}\\{skin}uitile");
-        for (width, height) in [(1920, 1080), (800, 600)] {
+        // 五分辨率（CONSOLE-FINAL-AUDIT-W 2026-12-22 增补 1024×768＝4:3 恒等
+        // 定标档）：真路径 first_frame→append_map→cache.refresh→纹理解码
+        // dims 门逐档实跑。
+        for (width, height) in [(1920, 1080), (1024, 768), (800, 600)] {
             launch.hud.resize_viewport(width, height);
             let (mut list, stats) = launch.hud.first_frame();
             let count = list.quads.len();

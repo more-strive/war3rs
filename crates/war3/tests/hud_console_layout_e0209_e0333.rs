@@ -1,5 +1,6 @@
 //! 控制台整体布局×阵营皮肤审计套件（CONSOLE-LAYOUT-W 2026-12-21 写码窗；
-//! 纯消费零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读）。
+//! CONSOLE-FINAL-AUDIT-W 2026-12-22 增补第五分辨率 1024×768＋区域覆盖/凹口
+//! 边界断言；纯消费零 REA job、零 War3.exe 启动/attach、零运行期探针、零视觉判读）。
 //!
 //! # 权威面（验收向量=语料直读＋在档位型，非实现输出）
 //!
@@ -70,10 +71,18 @@ const CORPUS: &str = concat!(
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
 
-/// 审计矩阵：近卫（槽 1→NightElf）× 天灾（槽 7→Undead）× 四分辨率。
+/// 审计矩阵：近卫（槽 1→NightElf）× 天灾（槽 7→Undead）× 五分辨率
+/// （CONSOLE-FINAL-AUDIT-W 2026-12-22 增补第五分辨率 1024×768＝4:3 恒等
+/// 定标档 sx=sy=1280）。
 /// 节名=war3skins [皮肤] 节大小写原形（E-0183①：0x6f965ea4="NightElf"）。
 const SKINS: [&str; 2] = ["NightElf", "Undead"];
-const RESOLUTIONS: [(u32, u32); 4] = [(800, 600), (1280, 720), (1920, 1080), (2560, 1440)];
+const RESOLUTIONS: [(u32, u32); 5] = [
+    (800, 600),
+    (1024, 768),
+    (1280, 720),
+    (1920, 1080),
+    (2560, 1440),
+];
 
 fn dota_session() -> war3::game_session::GameSession {
     let path = Path::new(DOTA);
@@ -257,7 +266,7 @@ fn assert_console_faces(rt: &mut HudRuntime, skin: &str, w: u32, h: u32) {
 }
 
 #[test]
-fn console_faces_both_skins_four_resolutions() {
+fn console_faces_both_skins_five_resolutions() {
     for skin in SKINS {
         for (w, h) in RESOLUTIONS {
             let mut rt = bound_rt(skin, w, h);
@@ -267,7 +276,7 @@ fn console_faces_both_skins_four_resolutions() {
 }
 
 #[test]
-fn resourcebar_commandbar_infobar_minimap_anchors_four_resolutions() {
+fn resourcebar_commandbar_infobar_minimap_anchors_five_resolutions() {
     for (w, h) in RESOLUTIONS {
         let mut rt = bound_rt("nightelf", w, h);
         let sx = w as f32 / 0.8;
@@ -368,7 +377,7 @@ fn resourcebar_commandbar_infobar_minimap_anchors_four_resolutions() {
 }
 
 #[test]
-fn upper_buttons_top_left_anchor_four_resolutions() {
+fn upper_buttons_top_left_anchor_five_resolutions() {
     // 锚站 0x6f34acbd 锚 0↔0 (0,0)＝框上左钉定（e0333k S6.56 机读站表）；
     // 四钮 [0.002sx + i·0.085sx, 0, +0.085sx, 0.022sy]（UpperButtonBar.fdf）。
     for (w, h) in RESOLUTIONS {
@@ -384,6 +393,131 @@ fn upper_buttons_top_left_anchor_four_resolutions() {
             assert!(
                 close4(rect, want, tol),
                 "{w}x{h}: 按钮[{i}] {rect:?} 期望 {want:?}"
+            );
+        }
+    }
+}
+
+/// 面矩形与条带矩形相交判定（含容差；正面积才相交——贴边不算）。
+fn rects_overlap(a: [f32; 4], b: [f32; 4], tol: f32) -> bool {
+    a[0] < b[2] - tol && b[0] < a[2] - tol && a[1] < b[3] - tol && b[1] < a[3] - tol
+}
+
+/// 区域覆盖与凹口边界（CONSOLE-FINAL-AUDIT-W 2026-12-22；E-0209 CAM-EV3 ⑦
+/// 语料值＋E-0333 位型单源，五分辨率）：
+/// ① 底带中间片凹口条 `[0.256sx,0.512sx]×[H−0.176sy,H−0.15sy]`＝FDF 底带
+///    片 2（高 0.15sy）与其余片（0.176sy）的透明差条——**零控制台面 quad
+///    与其相交**（世界可见面＝场景穿透的有意区，禁裁禁补）；
+/// ② 各内容区域边界：CInfoBar⊂中间片、肖像双条⊂底带（x 跨片 1/2 边界＝
+///    D1 位型事实，只断底带）、命令栏⊂右片（tile03∪04）、NormBox⊂片 1、
+///    空选遮盖⊂底带、顶钮带⊂顶带连续段（≤0.343sx）。
+#[test]
+fn console_region_coverage_and_boundaries_five_resolutions() {
+    use war3::game_hud::selection_info::portrait_bar_rects_for;
+    for (w, h) in RESOLUTIONS {
+        let sx = w as f32 / 0.8;
+        let sy = h as f32 / 0.6;
+        let tol = 0.05 * (sx / 1000.0);
+        let wf = w as f32;
+        let hf = h as f32;
+        let band_top = hf - 0.176 * sy;
+        // 节名=war3skins 原形大小写（E-0183①：0x6f965ea4="NightElf"；
+        // skin_domains 域表键=节名原形——小写实参回落 [Default]＝Human 贴图，
+        // R649 既有套件先例同口径）。
+        let mut rt = bound_rt("NightElf", w, h);
+        let (list, stats) = rt.first_frame();
+        assert!(
+            stats.missing_textures.is_empty(),
+            "{w}x{h}: {:?}",
+            stats.missing_textures
+        );
+        let prefix = "ui\\console\\NightElf\\NightElfUITile0".to_ascii_lowercase();
+        let face_rects: Vec<[f32; 4]> = list
+            .quads
+            .iter()
+            .filter(|q| {
+                list.textures
+                    .get(q.texture as usize)
+                    .map(|t| t.to_ascii_lowercase().contains(&prefix))
+                    .unwrap_or(false)
+            })
+            .map(|q| q.dst)
+            .collect();
+        assert_eq!(face_rects.len(), 9, "{w}x{h}: 九面在场");
+        // ① 凹口条＝零面相交（面 1/3/4 x 区间在条外；面 2 顶沿=条底沿）。
+        let notch = [0.256 * sx, band_top, 0.512 * sx, hf - 0.15 * sy];
+        for (i, r) in face_rects.iter().enumerate() {
+            assert!(
+                !rects_overlap(*r, notch, tol),
+                "{w}x{h}: 面[{i}] {:?} 侵入底带凹口条 {notch:?}",
+                r
+            );
+        }
+        // 凹口条两侧面（片 1 右缘/片 3 左缘）恰贴条界（接缝零缝零叠）。
+        let left_piece = face_rects
+            .iter()
+            .find(|r| close(r[2], 0.256 * sx, tol) && close(r[3], hf, tol))
+            .unwrap_or_else(|| panic!("{w}x{h}: 底带片 1 缺席 {face_rects:?}"));
+        let right_piece = face_rects
+            .iter()
+            .find(|r| close(r[0], 0.512 * sx, tol) && close(r[3], hf, tol))
+            .unwrap_or_else(|| panic!("{w}x{h}: 底带片 3 缺席 {face_rects:?}"));
+        assert!(
+            close(left_piece[1], band_top, tol) && close(left_piece[2], 0.256 * sx, tol),
+            "{w}x{h}: 片 1 {:?}",
+            left_piece
+        );
+        assert!(
+            close(right_piece[0], 0.512 * sx, tol) && close(right_piece[1], band_top, tol),
+            "{w}x{h}: 片 3 {:?}",
+            right_piece
+        );
+        // ② CInfoBar ⊂ 中间片 [0.256sx,0.512sx]×band。
+        let ib = info_bar_rect(wf, hf);
+        assert!(
+            ib[0] >= 0.256 * sx - tol
+                && ib[2] <= 0.512 * sx + tol
+                && ib[1] >= band_top - tol
+                && ib[3] <= hf + tol,
+            "{w}x{h}: 信息栏 {ib:?} ⊄ 中间片"
+        );
+        // ② 肖像双条 ⊂ 底带（D1 位型：x 0.214375sx 起＝跨片 1/2 边界是
+        //    位型事实，只断底带包容）。
+        for (i, r) in portrait_bar_rects_for(wf, hf).iter().enumerate() {
+            assert!(
+                r[0] >= -tol && r[2] <= wf + tol && r[1] >= band_top - tol && r[3] <= hf + tol,
+                "{w}x{h}: 肖像条[{i}] {r:?} ⊄ 底带"
+            );
+        }
+        // ② 命令栏 ⊂ 右片 [0.512sx, W]×band。
+        let bar = command_bar_rect(wf, hf);
+        assert!(
+            bar[0] >= 0.512 * sx - tol
+                && bar[2] <= wf + tol
+                && bar[1] >= band_top - tol
+                && bar[3] <= hf + tol,
+            "{w}x{h}: 命令栏 {bar:?} ⊄ 右片"
+        );
+        // ② NormBox ⊂ 片 1 [0, 0.256sx]×band。
+        let b = norm_box_from_scale(UiScale::from_size(wf, hf));
+        let nb = [b.x0, hf - b.y1, b.x1, hf - b.y0];
+        assert!(
+            nb[0] >= -tol && nb[2] <= 0.256 * sx + tol && nb[1] >= band_top - tol,
+            "{w}x{h}: NormBox {nb:?} ⊄ 片 1"
+        );
+        // ② 空选遮盖 ⊂ 底带（bd830 槽 8 (0.6,0)·0.128×0.175）。
+        let cover = [(0.6 - 0.128) * sx, hf - 0.175 * sy, 0.6 * sx, hf];
+        assert!(
+            cover[0] >= -tol && cover[2] <= wf + tol && cover[1] >= band_top - tol,
+            "{w}x{h}: 遮盖 {cover:?} ⊄ 底带"
+        );
+        // ② 顶钮带 ⊂ 顶带连续段 [0, 0.343sx]×[0, 0.032sy]。
+        let bounds = rt.upper_button_bounds();
+        for (i, rect) in bounds.iter().enumerate() {
+            let rect = rect.unwrap_or_else(|| panic!("{w}x{h}: 按钮[{i}] 未解矩形"));
+            assert!(
+                rect[2] <= 0.343 * sx + tol && rect[3] <= 0.032 * sy + tol,
+                "{w}x{h}: 按钮[{i}] {rect:?} ⊄ 顶带连续段"
             );
         }
     }
