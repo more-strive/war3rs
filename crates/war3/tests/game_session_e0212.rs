@@ -391,7 +391,7 @@ fn missing_script_fails_at_read_script_stage() {
 }
 
 /// DotA 默认政策装载（2026-12-11 勘正·E-0212 消费注记）：顶名 `war3map.j`
-/// hash 零命中、`scripts\war3map.j` 在档 3,169,637B——引擎第三脚本读面同序
+/// hash 零命中、`scripts\war3map.j` 在档长度按容器身份区分（E-0323）——引擎第三脚本读面同序
 /// 回落（FUN_6f1f0910）后起会话；脚本字节面与最小运行时扫描面随之成立
 /// （此前因只查顶名而落 ReadScript 失败）。语料身份门=容器哈希登记集
 /// （`tests/mapload_e0212.rs` 同集）。
@@ -400,25 +400,23 @@ fn dota_default_policy_loads_script_via_scripts_fallback() {
     let path = dota_path();
     let blob = std::fs::read(&path).expect("读 DotA 语料");
     let got = hex(&common::sha256(&blob));
-    const DOTA_SHA256: [&str; 2] = [
-        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
-        "326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495",
-    ];
-    assert!(
-        DOTA_SHA256.contains(&got.as_str()),
-        "DotA 语料身份漂移：{got}（新身份须先登记，tests/mapload_e0212.rs 同集）"
-    );
+    let script_bytes = match got.as_str() {
+        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c" => 3_169_637,
+        "326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495" => 3_026_043,
+        _ => panic!("DotA 语料身份漂移：{got}（新身份须先登记，tests/mapload_e0212.rs 同集）"),
+    };
     let mut session = match game_session::LoadSession::new(&path, LoadPolicy::default()).run() {
         StartOutcome::Started(s) => s,
         other => panic!("DotA 默认政策应经 scripts\\ 回落装载，得 {other:?}"),
     };
     let script = session.script().expect("war3map.j 在档（scripts\\ 回落）");
-    assert_eq!(script.len, 3_169_637, "scripts\\war3map.j 字节长");
+    assert_eq!(session.metadata().w3i_tileset, Some(b'C'));
+    assert_eq!(script.len, script_bytes, "scripts\\war3map.j 字节长");
     let report = session
         .script_runtime()
         .scan_report()
         .expect("UTF-8 可扫（DotA 脚本=ASCII 主体+42 个非 ASCII 字节，UTF-8 有效）");
-    assert_eq!(report.source_bytes, 3_169_637);
+    assert_eq!(report.source_bytes, script_bytes);
     // 转换记录：w3i→（双校验）→w3e→war3map.j（模型序不变；第三脚本读面多一级
     // 回落不新增转换种类）。
     let names: Vec<&str> = session
@@ -437,7 +435,7 @@ fn dota_default_policy_loads_script_via_scripts_fallback() {
         let SessionOutcome::Scanned(sum @ ScanSummary { .. }) = rec.outcome else {
             panic!("DotA 脚本面应得 Scanned 摘要，得 {:?}", rec.outcome);
         };
-        assert_eq!(sum.source_bytes, 3_169_637);
+        assert_eq!(sum.source_bytes, script_bytes);
     }
 }
 

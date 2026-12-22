@@ -108,6 +108,7 @@ pub(super) struct WorldAssemblyStepper {
     session: Option<GameSession>,
     players: usize,
     hud: Option<HudRuntime>,
+    terrain_assets: Option<AssetFlow>,
     terrain_face: Option<TerrainFace>,
     overlay_face: Option<OverlayFace>,
     water_face: Option<WaterFaceCpu>,
@@ -161,6 +162,7 @@ impl WorldAssemblyStepper {
             session: None,
             players: 0,
             hud: None,
+            terrain_assets: None,
             terrain_face: None,
             overlay_face: None,
             water_face: None,
@@ -456,56 +458,38 @@ impl WorldAssemblyStepper {
     }
 
     fn step_3_water_face(&mut self) {
-        let root = &self.root;
-        let terrain_face = &self.terrain_face;
-        // 水体桥面（R318 WATERWIRE：地形面在场即装配；无水角/缺行=空槽如实锚行）。
-        let water_face = {
-            let mut flow = match AssetFlow::open(
-                &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
-                    .iter()
-                    .map(|n| root.join(n))
-                    .collect::<Vec<_>>(),
-            ) {
-                Ok(f) => Some(f),
-                Err(e) => {
-                    println!("SCENE-WATER unresolved reason=asset-flow error={e}");
-                    None
-                }
-            };
-            let terrain_ref = terrain_face.as_ref();
-            match (terrain_ref, flow.as_mut()) {
-                (Some(t), Some(flow)) => {
-                    let f = build_water_face(t, &mut |p| flow.read_asset(p));
-                    println!("{}", f.anchor);
-                    Some(f)
-                }
-                _ => None,
+        // 只装配一次。水、地面及悬崖的同名资源均从当前地图的挂载链读取。
+        let tileset = self
+            .session
+            .as_ref()
+            .expect("stage 0 已建 session")
+            .metadata()
+            .w3i_tileset;
+        self.terrain_assets = match AssetFlow::open_terrain(&self.root, tileset) {
+            Ok(flow) => Some(flow),
+            Err(e) => {
+                println!("SCENE-TERRAIN-ASSETS-UNRESOLVED error={e}");
+                None
             }
         };
-        self.water_face = water_face;
+        let terrain_face = &self.terrain_face;
+        // 水体桥面（R318 WATERWIRE：地形面在场即装配；无水角/缺行=空槽如实锚行）。
+        self.water_face = match (terrain_face.as_ref(), self.terrain_assets.as_mut()) {
+            (Some(t), Some(flow)) => {
+                let f = build_water_face(t, &mut |p| flow.read_asset(p));
+                println!("{}", f.anchor);
+                Some(f)
+            }
+            _ => None,
+        };
     }
 
     fn step_4_geoset_face(&mut self) {
-        let root = &self.root;
         let terrain_face = &self.terrain_face;
-        let geoset_face = {
-            let mut flow = match AssetFlow::open(
-                &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
-                    .iter()
-                    .map(|n| root.join(n))
-                    .collect::<Vec<_>>(),
-            ) {
-                Ok(f) => Some(f),
-                Err(e) => {
-                    println!("SCENE-GEOSET-UNRESOLVED reason=asset-flow error={e}");
-                    None
-                }
-            };
-            let terrain_ref = terrain_face.as_ref();
-            match (terrain_ref, flow.as_mut()) {
-                (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
-                    Ok(f) => {
-                        println!(
+        self.geoset_face = match (terrain_face.as_ref(), self.terrain_assets.as_mut()) {
+            (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
+                Ok(f) => {
+                    println!(
                         "SCENE-GEOSET blocks={} slots={} emissions={} ground_textures={} cells={}x{} p={} rebuild=refs{},nonE{} declared=special{},flagsW>H,p64,letter-path,cap15",
                         f.geoset.blocks.len(),
                         f.geoset.slots.len(),
@@ -518,46 +502,31 @@ impl WorldAssemblyStepper {
                         f.rebuild_corners,
                         f.geoset.special_cell_count,
                     );
-                        Some(f)
-                    }
-                    Err(e) => {
-                        println!("SCENE-GEOSET-UNRESOLVED reason={e}");
-                        None
-                    }
-                },
-                (None, _) => {
-                    println!("SCENE-GEOSET-UNRESOLVED reason=no-terrain-face");
+                    Some(f)
+                }
+                Err(e) => {
+                    println!("SCENE-GEOSET-UNRESOLVED reason={e}");
                     None
                 }
-                (_, None) => {
-                    println!("SCENE-GEOSET-UNRESOLVED reason=no-asset-flow");
-                    None
-                }
+            },
+            (None, _) => {
+                println!("SCENE-GEOSET-UNRESOLVED reason=no-terrain-face");
+                None
+            }
+            (_, None) => {
+                println!("SCENE-GEOSET-UNRESOLVED reason=no-asset-flow");
+                None
             }
         };
-        self.geoset_face = geoset_face;
     }
 
     fn step_5_cliff_and_splat(&mut self) {
-        let root = &self.root;
         let terrain_face = &self.terrain_face;
         // 2.5d cliff 过渡/水面斜坡模型装载链＋装配审计（w44④；E-0300 增补二 H/五 R·S/
         //     六 Q/七 T×E-0235 对账消费）：只到「请求名＋池内解析产物＋模型对象侧契约」；
         //     放置·变换·吸附·发射序自 w44⑥ 起由 2.5e（SCENE-CLIFFBAND 行）承载。
         {
-            let mut flow = match AssetFlow::open(
-                &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
-                    .iter()
-                    .map(|n| root.join(n))
-                    .collect::<Vec<_>>(),
-            ) {
-                Ok(f) => Some(f),
-                Err(e) => {
-                    eprintln!("cliff model asset-flow open failed: {e}");
-                    None
-                }
-            };
-            let outcome = match (terrain_face.as_ref(), flow.as_mut()) {
+            let outcome = match (terrain_face.as_ref(), self.terrain_assets.as_mut()) {
                 (Some(t), Some(flow)) => {
                     build_cliff_model_audit(t, &mut |p| flow.read_asset(p)).map(|a| a.line())
                 }
@@ -573,19 +542,7 @@ impl WorldAssemblyStepper {
         //     增补八 E 节 1–8；w44⑧ 增补九 F 节扩列）：条目→放置→变换→吸附→类型纹理→设备调用
         //     边界上的发射序。主体接入地形绘制，ShadowProjection 仍只输出审计。
         {
-            let mut flow = match AssetFlow::open(
-                &["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"]
-                    .iter()
-                    .map(|n| root.join(n))
-                    .collect::<Vec<_>>(),
-            ) {
-                Ok(f) => Some(f),
-                Err(e) => {
-                    eprintln!("cliff band asset-flow open failed: {e}");
-                    None
-                }
-            };
-            let outcome = match (terrain_face.as_ref(), flow.as_mut()) {
+            let outcome = match (terrain_face.as_ref(), self.terrain_assets.as_mut()) {
                 (Some(t), Some(flow)) => build_cliff_band_audit(
                     t,
                     &mut |p| flow.read_asset(p),
@@ -619,6 +576,7 @@ impl WorldAssemblyStepper {
                 None
             }
         };
+        self.terrain_assets = None;
         self.splat_face = splat_face;
     }
 
@@ -1094,6 +1052,34 @@ mod tests {
 
     use super::*;
 
+    fn assert_cliff_textures(ground: &GeosetFaceCpu) {
+        // E-0231a 6f76ee40、E-0130：检查实际发给 GPU 的两种地形集贴图。
+        for (name, expected) in [
+            (
+                "Cliff0",
+                "78582602ad624ad15a536b12a5247930b678f686a4bb90b48c1ff1f73369b554",
+            ),
+            (
+                "Cliff1",
+                "299c166fdfc6796d5d40aca04bcb084a83a29c785da97b2882a6b9bfe8f01ebd",
+            ),
+        ] {
+            let path = format!(r"ReplaceableTextures\Cliff\{name}.blp");
+            let texture = ground
+                .payloads
+                .iter()
+                .find(|p| p.blp_path.eq_ignore_ascii_case(&path))
+                .expect("cliff material");
+            let mut hash = war3::loader::installroot::Sha256::new();
+            hash.update(&texture.rgba);
+            assert_eq!(
+                war3::loader::installroot::hex_lower(&hash.finalize()),
+                expected,
+                "{path}"
+            );
+        }
+    }
+
     #[test]
     fn dota_scene_entry_parity() {
         use war3::render::world_scene::InstanceDomain;
@@ -1122,6 +1108,7 @@ mod tests {
             let mut launch = launch_world(&args, &root, map.to_str().unwrap(), handoff, true)
                 .expect("DotA launch");
             let ground = launch.geoset_face.as_ref().expect("terrain");
+            assert_cliff_textures(ground);
             let chain = launch.driver.chain_mut();
             chain.set_camera_ground_z(ground.ground_z.clone());
             chain.camera_step_dt(0.0);

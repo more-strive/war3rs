@@ -196,6 +196,36 @@ fn pool_predicate_and_install_sites() {
     assert_eq!(install_site(0x1234_5678), None);
 }
 
+/// E-0231a / E-0130：地形子卷覆盖同名贴图，缺卷及非覆盖项仍走四档。
+#[test]
+fn terrain_archive_resolves_cliff_by_w3i_letter() {
+    let cliff = r"ReplaceableTextures\Cliff\Cliff0.blp";
+    let base = "8aa48aaf1e492ef27986bc89269300c1fe1a0295326dfb29261eb3cbbf1f97f1";
+    for (tileset, expected) in [
+        (
+            Some(b'C'),
+            "aa0eef267f94241cb99aa07a959afde8606ad6aec7b6874dc07bd94ae95f9a8a",
+        ),
+        (
+            Some(b'A'),
+            "5464fc4526c03ca3dd8d25a961008f8a2a6e806258d8a3bf09865c44ab3fdf38",
+        ),
+        (Some(b'?'), base),
+        (None, base),
+    ] {
+        let mut flow = AssetFlow::open_terrain(Path::new(CORPUS), tileset).unwrap();
+        let bytes = flow.read_asset(cliff).unwrap();
+        assert_eq!(hex(&sha256(&bytes)), expected, "tileset={tileset:?}");
+        let ground = flow
+            .read_asset(r"TerrainArt\Felwood\Felwood_Grass.blp")
+            .unwrap();
+        assert_eq!(
+            hex(&sha256(&ground)),
+            "9078f92bf78425ffde1199d5a3d43b1c28ae526ad99a9d00f35ddbab0d00e64f"
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 // 真档回放：war3skins 内容安装 + 版本化名解析（War3Patch.mpq 语料）
 // ---------------------------------------------------------------------------
