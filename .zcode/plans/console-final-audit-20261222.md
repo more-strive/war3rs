@@ -77,6 +77,23 @@
 - [x] 强制入口阅读＋目标哈希核对＋证据库检索＋姊妹窗边界核对
 - [x] 绘制链八段审计（本记录第二节）＋语料直读复核（War3Skins/五 FDF/BLP alpha 统计）
 - [x] 任务记录建档
-- [ ] 布局审计套件第五分辨率＋区域边界断言
-- [ ] bin check_console 五分辨率
-- [ ] 定向验证＋收口登记
+- [x] 布局审计套件第五分辨率＋区域边界断言
+- [x] bin check_console 五分辨率
+- [x] 定向验证＋收口登记
+
+## 八、验证结果（定向；全量未跑〔多窗口令〕）
+
+- **新扩展套件 `hud_console_layout_e0209_e0333` 6/6**（console_faces 五分辨率×双皮肤／anchors 五分辨率／upper_buttons 五分辨率／inventory_cover 双皮肤／info_bar 常量与 Detail 宿主／**console_region_coverage_and_boundaries_five_resolutions 新测**）。
+- **bin `cargo test --bin game_client` 24/24**（含 check_console 双皮肤×三分辨率真路径——first_frame→append_map→cache.refresh→纹理解码 dims 门）。
+- 同域回归（TMP 子目录配方 `.local/console-final-audit/tmp`）：hud_console_tex_e0209 5/5、game_hud_e0209 8/8、hud_selection_state_e0333 3/3、battle_hud_e0333 30/30、battle_hud_e0333g 21/21、battle_hud_e0333m 16/16、battle_hud_e0333n 9/9、battle_hud_selinfo_e0333 13/13。
+- `cargo check -p war3 --all-targets` 绿（6 warning 全在既有他窗面，非本刀）。
+- rustfmt：`hud_console_layout_e0209_e0333.rs` --check CLEAN；`world_build.rs` 本窗 hunk 单独 CLEAN（636/644/1090 段＝ed8251622 遗留非 CLEAN，本窗不代整文件重排）。
+- headless 自产程序冒烟（`--headless --frames 60` slot 1/7×双皮肤 800×600）：SUMMARY hud_quads=12 hud_textures=7 presented=1 live_violations=0、TEXTURE-DEGRADED 零、exit=budget-frames（R649 基线同值；headless WaitWorld 相位无遮盖/条带＝相位门语义，suite/bin 已覆盖在局发射面）。
+- 班中自纠两笔：①新测初版皮肤实参小写 "nightelf"＝skin_domains 域表键（节名原形 "NightElf"）miss 回落 [Default]＝Human 贴图（textures 前缀不合）→九面 0 假红；改原形大小写即绿（E-0183① 节名原形纪律的运行侧实证，登记记忆）。②python 脚本经 Git Bash heredoc 补丁把 `\xff` 折半破坏 bytes 字面量（既有坑复发）→改 Edit 工具修。
+
+## 九、号位与提交
+
+- 取号 R653（fetch 后 origin/main=c929f27d7；占用核：台账末节 R651＋git log R652 已占〔8757e7f22·其台账档未落节＝零占用如实注记〕）＝**班中撞号注记：姊妹窗 SELINFO-PORTRAIT-FACE-W 测试件名 battle_hud_portrait_face_r653.rs（其收口在途）＝本窗 R653 先落库保号，姊妹窗按「先落库保号、后到让号」让号顺延**。
+- 提交 `46c39c246414`（window_stage 临时 index；files changed=3 恰本刀清单：hud_console_layout_e0209_e0333.rs＋world_build.rs＋本任务记录）。姊妹窗在途件（frame_run/windowed/game_hud.rs/selection.rs/portrait_face.rs/其任务记录/其 docs 三件）零触碰零卷入。
+- 未推送（多窗纪律：不打包不推送不 worktree）。
+
