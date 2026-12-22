@@ -43,13 +43,25 @@
 //! `FUN_6f46f440('Aneu')`→`FUN_6f3f9370` GetBuyer→`FUN_6f65f1a0(单位,buyer)`
 //! →返 1。
 //!
+//! **单位侧 PostSale 已落码（E-0309 增补二 `SellItem_PostSale@0x6f3e80e0`
+//! 全文＋E-0256 dump 0x6f407f90 调用点）**：完成路径已过 `FUN_6f66ec30`
+//! 族门且落地非 0，故调用 `SellItem_PostSale(seller_ability; order_id)` 的
+//! 已知 id 谓词成立；产品以 [`SellStock`]（12 槽 `ShopStock` 同构模型，
+//! 单位售卖 `'Aneu'` 与物品 `'Asid'` 共用 +0xCC/+0x98/+0x100/+0x1C4/+0x47C/
+//! +0x480 布局，E-0318 Q3-20..23）承载，自槽 11 向下查首个同 id 槽→软减
+//! 1.0→夹取写入→仅在未 armed 且余时 0.0 时 arm(stockRegen)→`|stock|<0.001`
+//! 置售罄位。查无槽/空库=无动作（引擎查无无动作）。库存由显式载体登记
+//! （[`TickExecCore::register_sell_stock`]）或地图 `AddUnitToStock` 原语
+//! 上架（[`TickExecCore::add_sell_stock_unit`]，核心 `0x6f3d92f0` 全文已
+//! 转录）建立；开局酒馆初始库存由 `Sellunits`/`StockMax` 自动灌槽的引擎
+//! 初始化语义未证，不伪造（[`SellStock`] 缺省空）。
+//!
 //! **显式输入承载（未转录站，禁猜）**：vt+0x300/vt+0x310 门条件（物品孪生
 //! 有 Y 向量、单位臂无）、`FUN_6f66ec30` 训练族门读数（哈希桶
 //! `DAT_6fbec48c` 产品面缺席）、取价体 `FUN_6f3e54f0`（单价数据源未证——
 //! 地图单位数据未装载）、产出失败因、`FUN_6f65b3c0()==0x10` 旗语义（疑复活
 //! 判别＝E-0256 §8.2 复活臂，未证）、距离门站（单位臂选择子/实参角色未
-//! 转录；I13 契约属物品流程）、单位侧 PostSale `FUN_6f3e80e0`（物品侧
-//! I9/I24 已闭、单位侧未逐）、`FUN_6f65f1a0` 键序/双键面（单键 0x8030d
+//! 转录；I13 契约属物品流程）、`FUN_6f65f1a0` 键序/双键面（单键 0x8030d
 //! 承载）、GetBuyingUnit 事件载荷字段（未决⑦）。买家扣款玩家上下文=
 //! decompile 推断（`FUN_6f1c3330(买方槽)` 先取；原语隐式玩家寻址未逐），
 //! 可观察量（GetPlayerState 差=单价）为产品钉值。
@@ -57,7 +69,11 @@
 //! # ④ 显式未决/UNPROVEN 边界
 //!
 //! 复活臂未建模（DotA 酒馆买已死英雄=复活，判别体未转录）；金木充足门未
-//! 建模（单位臂未证——物品臂 SellGate/CanAfford 契约不外推）；新英雄登记
+//! 建模（单位臂未证——物品臂 SellGate/CanAfford 契约不外推）；单位侧库存
+//! 预检门（无库存/补货中拒绝）未证且未建模（购买核 0x6f407f90 无库存检查；
+//! 仅售后扣减已有槽，无槽无动作）；PostSale 的 `refresh 0x6f3e4860` 展示
+//! 刷新面/`RemoveUnitFromStock 0x6f40ec30` 体级/补货计时器事件循环未建模；
+//! 新英雄登记
 //! （QP1）止于 `IsUnitInRegion` 结构化拒（E-0318 Q5，区域命中核
 //! `0x6f0427f0` 未展开＝独立沿留）；引擎是否自动选中新英雄未证（E-0328
 //! 增补段 ⑤ 状态矩阵）；发射体双键面/`GetBuyingUnit` 载荷未决⑦。
@@ -65,6 +81,7 @@
 use crate::script_runtime::boot::CompiledProgram;
 use crate::script_runtime::stream_vm::VmError;
 use crate::script_runtime::trigger_events::{self, DispatchOutcome};
+use crate::world_runtime::item::shop::{ItemDefaults, ShopStock};
 
 use super::{CtxSlot3, TickExecCore, TickExecDomain, TriggerJournalOp};
 
@@ -227,7 +244,8 @@ pub enum PurchaseStation {
     TailHelperRecorded,
     /// `[player+0x258]+=1` 计数站（机械增量钉；语义未证如实承载）。
     PlayerCounter600Bumped,
-    /// 单位侧 PostSale 站（`FUN_6f3e80e0`——登记形：单位侧未转录）。
+    /// 单位侧 PostSale 站（`FUN_6f3e80e0`——执行库存扣减/arm/售罄位，
+    /// 查无槽无动作；站名保持既有回归对拍不变）。
     PostSaleRecorded,
     /// 发射站（售出单位，购买方句柄——0=无）。
     EmitSellUnit(i32, i32),
@@ -288,6 +306,92 @@ pub struct SellEmissionReport {
 /// `'Aneu'` 能力面登记表（键=售卖方单位句柄）。
 pub(crate) type SellAbilityRegistry = std::collections::BTreeMap<i32, SellUnitsAbility>;
 
+/// 单位售卖库存默认值（`vt+0x330` 补货时长／`vt+0x334` 缺省上限；列源＝
+/// `Units\\UnitBalance.slk` 的 `StockRegen`/`StockMax`/`StockStart`，由宿主
+/// 显式供给；缺档退 0，同 `UnitInitTable` 未命中先例）。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct SellStockDefaults {
+    pub stock_max: f32,
+    pub stock_regen: f32,
+    pub stock_start: f32,
+}
+
+impl SellStockDefaults {
+    fn as_item_defaults(self) -> ItemDefaults {
+        ItemDefaults {
+            stock_max: self.stock_max,
+            stock_regen: self.stock_regen,
+            stock_start: self.stock_start,
+        }
+    }
+}
+
+/// `'Aneu'` 单位售卖 12 槽库存（`0x6f3d92f0` 上架／`0x6f3e80e0` 售后与
+/// `'Asid'` 物品库存同布局，复用 [`ShopStock`] 单源模型）。
+///
+/// 槽数据（`+0xCC` id／`+0x98` 标志／`+0x100+0x10i` 值对象／`+0x1C4+0x1Ci`
+/// 计时器／`+0x47C` 计数／`+0x480` 年龄）与 `ShopStock` 字段一一对应；
+/// 默认值按**出售单位类型**存放（`vt+0x330/0x334(itemType)` 取数据节点）。
+/// 上架/售后语义只消费已登记默认值；未登记默认值的 id 售后无动作（不凭
+/// 空数据伪造补货时长）。
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SellStock {
+    /// 12 槽库存模型（同 `'Asid'` 布局）。
+    pub shop: ShopStock,
+    defaults: std::collections::BTreeMap<u32, SellStockDefaults>,
+}
+
+impl SellStock {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 登记/覆盖某出售单位类型的库存默认值（`StockMax`/`StockRegen`）。
+    pub fn register_defaults(&mut self, unit_id: u32, defaults: SellStockDefaults) {
+        self.defaults.insert(unit_id, defaults);
+    }
+
+    /// 该单位类型的已登记默认值。
+    pub fn defaults_of(&self, unit_id: u32) -> Option<SellStockDefaults> {
+        self.defaults.get(&unit_id).copied()
+    }
+
+    /// `AddUnitToStock` 核心 `SellItem_AddItemToStock2@0x6f3d92f0`：与
+    /// [`ShopStock::add_item_to_stock`] 同判据（计数 0→槽 0，否则 `[0,count)`
+    /// 首个同 id，无则年龄最大槽；`max∈{0,-1}`→默认上限；清售罄位/cancel/
+    /// `|max−stock|≥2e-7` 重臂；`cur==0` 置售罄位；全槽年龄 +1、落槽清零；
+    /// 计数不写）。返回落槽下标。
+    pub fn add_unit_to_stock(
+        &mut self,
+        unit_id: u32,
+        current: i32,
+        max: i32,
+        defaults: SellStockDefaults,
+    ) -> usize {
+        self.defaults.insert(unit_id, defaults);
+        self.shop
+            .add_item_to_stock(unit_id, current, max, defaults.as_item_defaults())
+    }
+
+    /// `SellItem_PostSale@0x6f3e80e0`：`unit_id==0 || !known || 无同 id 槽 ||
+    /// 无默认值` → 无动作（false）；否则自槽 11 向下首个同 id 槽，软减 1.0
+    /// 夹取写入，`!armed && remaining==0.0` 才 arm(stockRegen)，
+    /// `|stock| < 0.001` 置售罄位。
+    pub fn post_sale(&mut self, unit_id: u32, known: bool) -> bool {
+        if unit_id == 0 || !known {
+            return false;
+        }
+        let Some(defaults) = self.defaults.get(&unit_id).copied() else {
+            return false;
+        };
+        self.shop
+            .post_sale(unit_id, known, defaults.as_item_defaults())
+    }
+}
+
+/// 单位售卖库存登记表（键=售卖方单位句柄）。
+pub(crate) type SellStockRegistry = std::collections::BTreeMap<i32, SellStock>;
+
 /// `[player+0x258]` 计数站承载（键=玩家槽；机械增量=E-0256 增补十一 dump
 /// `*(int *)(iVar2 + 600) += 1`；语义未证如实承载——不折算任何业务名）。
 pub(crate) type PlayerCounter600 = std::collections::BTreeMap<i32, i32>;
@@ -302,6 +406,58 @@ impl TickExecCore {
     /// 售表面读视图（按钮窗/执行域共用单源）。
     pub fn sell_ability(&self, owner: i32) -> Option<&SellUnitsAbility> {
         self.sell_abilities.get(&owner)
+    }
+
+    /// 登记/覆盖售卖方单位库存（显式库存载体；不凭 `Sellunits`/`StockMax`
+    /// 自动灌槽——引擎单位库存初始化语义未证）。
+    pub fn register_sell_stock(&mut self, owner: i32, stock: SellStock) {
+        self.sell_stocks.insert(owner, stock);
+    }
+
+    /// 售卖方单位库存只读视图（测试/HUD/音频诊断面）。
+    pub fn sell_stock(&self, owner: i32) -> Option<&SellStock> {
+        self.sell_stocks.get(&owner)
+    }
+
+    /// 售卖方单位库存可变视图（显式补货/测试注入面）。
+    pub fn sell_stock_mut(&mut self, owner: i32) -> Option<&mut SellStock> {
+        self.sell_stocks.get_mut(&owner)
+    }
+
+    /// `AddUnitToStock` 的产品库存上架面（`0x6f3d92f0`）：宿主售卖方须已
+    /// 登记 `'Aneu'` 售表面（引擎 `Unit_FindAbility(unit,'Aneu')` 门）；否则
+    /// 无能力宿主无动作返回 `None`。返回落槽下标。
+    pub fn add_sell_stock_unit(
+        &mut self,
+        owner: i32,
+        unit_id: u32,
+        current: i32,
+        max: i32,
+        defaults: SellStockDefaults,
+    ) -> Option<usize> {
+        if !self.sell_abilities.contains_key(&owner) {
+            return None;
+        }
+        let stock = self.sell_stocks.entry(owner).or_default();
+        Some(stock.add_unit_to_stock(unit_id, current, max, defaults))
+    }
+
+    /// 登记某出售单位类型的单位库存默认值（宿主 `UnitBalance.slk` 列供给）。
+    pub fn set_unit_stock_default(&mut self, unit_id: u32, defaults: SellStockDefaults) {
+        self.unit_stock_defaults.insert(unit_id, defaults);
+    }
+
+    /// 已登记的出售单位类型库存默认值。
+    pub fn unit_stock_default(&self, unit_id: u32) -> Option<SellStockDefaults> {
+        self.unit_stock_defaults.get(&unit_id).copied()
+    }
+
+    /// `FUN_6f3e80e0` 产品调用（售卖方库存存在才执行；查无槽无动作）。
+    pub(crate) fn post_sale_sell_stock(&mut self, owner: i32, unit_id: u32, known: bool) -> bool {
+        let Some(stock) = self.sell_stocks.get_mut(&owner) else {
+            return false;
+        };
+        stock.post_sale(unit_id, known)
     }
 
     /// `[player+0x258]` 计数读面（承载键=玩家槽）。
@@ -439,7 +595,9 @@ impl TickExecDomain {
         stations.push(PurchaseStation::TailHelperRecorded);
         *self.core.player_counters_600.entry(buyer_slot).or_insert(0) += 1;
         stations.push(PurchaseStation::PlayerCounter600Bumped);
-        // 单位侧 PostSale 站（登记形：FUN_6f3e80e0 单位侧未转录）。
+        // 单位侧 PostSale 站（FUN_6f3e80e0：完成路径已过族门+落地非 0，
+        // known id 谓词成立；查无槽/空库=无动作）。
+        self.core.post_sale_sell_stock(request.seller, order, true);
         stations.push(PurchaseStation::PostSaleRecorded);
         // 发射站（GetBuyer 显式载体；发射照发——dump 无条件调用）。
         let buyer = request.buyer_resolved.unwrap_or(0);

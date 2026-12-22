@@ -12,12 +12,14 @@
 //!
 //! 只做列值并入 [`war3::objtxt::TxtObjectTable`]，不改写既有字符串键；
 //! 地图真档读数（DotA v6.83d）：十二售出英雄 `goldcost=250`、`lumbercost`
-//! 缺格、`stockMax=1`/`stockRegen=6`/`stockStart=15`。库存门的引擎单位售卖
-//! 语义未证（e0309 物品侧有 PostSale 库存机制；单位侧未转录）→ 本模块只
-//! 供给库存字段作显示/日志，不私造库存门。
+//! 缺格、`stockMax=1`/`stockRegen=6`/`stockStart=15`。库存列同时供给
+//! `SellStock` 售后/上架默认值（`SellItem_PostSale@0x6f3e80e0` 的
+//! `vt+0x330/0x334`、`SellItem_AddItemToStock2@0x6f3d92f0` 的默认上限），
+//! 不私造库存预检门（购买核 0x6f407f90 无库存检查）。
 
 use std::path::Path;
 use war3::objtxt::TxtObjectTable;
+use war3::script_runtime::tick_exec::SellStockDefaults;
 use war3::slk::parse_slk;
 use war3::world_entry::WorldEntryChain;
 
@@ -125,8 +127,41 @@ pub fn install_costs(chain: &mut WorldEntryChain, root: &Path, map: &str) -> (us
     let mut table = chain.txt_tables().cloned().unwrap_or_default();
     // 只并数值键：balance 表只含 COLUMN_KEYS 键域，merge 不碰字符串键。
     table.merge(balance);
+    let defaults = stock_defaults_from_table(&table);
     chain.set_txt_tables(table);
+    chain.install_unit_stock_defaults(defaults);
     (install_rows, map_rows)
+}
+
+/// 从合并表抽单位库存默认值（`StockMax`/`StockRegen`/`StockStart` → 单位
+/// 类型 fourCC 大端 id）。三键全缺的行跳过；缺键退 0（未装载先例）。
+pub fn stock_defaults_from_table(table: &TxtObjectTable) -> std::collections::BTreeMap<u32, SellStockDefaults> {
+    let mut out = std::collections::BTreeMap::new();
+    for id in table.ids() {
+        let bytes = id.as_bytes();
+        if bytes.len() != 4 {
+            continue;
+        }
+        let max = table.get(id, "StockMax");
+        let regen = table.get(id, "StockRegen");
+        let start = table.get(id, "StockStart");
+        if max.is_none() && regen.is_none() && start.is_none() {
+            continue;
+        }
+        let unit_id = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+        let parse = |v: Option<&str>| {
+            v.and_then(|s| s.trim().parse::<f32>().ok()).unwrap_or(0.0)
+        };
+        out.insert(
+            unit_id,
+            SellStockDefaults {
+                stock_max: parse(max),
+                stock_regen: parse(regen),
+                stock_start: parse(start),
+            },
+        );
+    }
+    out
 }
 
 /// 从 TxtObjectTable 读金/木价（键 `Goldcost`/`Lumbercost`；缺键/非数＝0）。
@@ -203,6 +238,31 @@ mod tests {
         table.merge(slk);
         assert_eq!(table.get("Hmbr", "Name"), Some("Lord of Olympus"));
         assert_eq!(gold_lumber(&table, "Hmbr"), (250, 0));
+    }
+
+    #[test]
+    fn stock_defaults_from_table_reads_balance_columns() {
+        let mut table = TxtObjectTable::new();
+        parse_balance_into(&mut table, &synthetic_slk());
+        let defaults = stock_defaults_from_table(&table);
+        let hmbr = u32::from_be_bytes(*b"Hmbr");
+        let h000 = u32::from_be_bytes(*b"H000");
+        assert_eq!(
+            defaults.get(&hmbr),
+            Some(&SellStockDefaults {
+                stock_max: 1.0,
+                stock_regen: 6.0,
+                stock_start: 15.0,
+            })
+        );
+        assert_eq!(
+            defaults.get(&h000),
+            Some(&SellStockDefaults {
+                stock_max: 3.0,
+                stock_regen: 0.0,
+                stock_start: 0.0,
+            })
+        );
     }
 
     #[test]

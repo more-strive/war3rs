@@ -9,7 +9,11 @@ mod purchase;
 mod script_bootstrap;
 
 use purchase::harness::*;
-use war3::script_runtime::tick_exec::{PurchaseRejection, PurchaseRequest};
+use war3::jass::slot_kind;
+use war3::script_runtime::stream_vm::NativeBridge;
+use war3::script_runtime::tick_exec::{
+    PurchaseOutcome, PurchaseRejection, PurchaseRequest, SellStock, SellStockDefaults,
+};
 
 /// E-0256 FUN_6f407f90。显式污染售表，确保拒绝不能被售表 miss 掩盖。
 #[test]
@@ -80,4 +84,195 @@ fn opening_tavern_has_no_script_stock_override() {
     if let Some(tavern) = attrs.record(lane.tavern) {
         assert!(tavern.stock_units.is_empty());
     }
+}
+
+fn stock_defaults() -> SellStockDefaults {
+    SellStockDefaults {
+        stock_max: 1.0,
+        stock_regen: 6.0,
+        stock_start: 15.0,
+    }
+}
+
+/// E-0309 `SellItem_PostSale@0x6f3e80e0`：完成购买后扣减显式单位库存槽，
+/// 未计时则 arm 补货时长，库存落到 0 置售罄位。开局酒馆没有脚本库存覆盖，
+/// 所以这里用 `add_sell_stock_unit` 显式建槽，不伪造地图初始库存。
+#[test]
+fn post_sale_decrements_explicit_unit_stock_and_arms_restock() {
+    let mut lane = lane_or_skip();
+    let tavern = lane.tavern;
+    let hero = summary_sellunits()[0];
+    register_sell_table(&mut lane, tavern, &[hero]);
+    let slot = {
+        let exec = lane.chain.script_exec_mut().expect("车道在场");
+        let slot = exec
+            .core
+            .add_sell_stock_unit(tavern, hero as u32, 1, 1, stock_defaults())
+            .expect("售表面在册才上架");
+        let s = &exec
+            .core
+            .sell_stock(tavern)
+            .expect("库存已建")
+            .shop
+            .slots[slot];
+        assert_eq!(s.item_id, hero as u32);
+        assert!(same_f32(s.stock, 1.0));
+        assert!(same_f32(s.stock_max, 1.0));
+        assert!(!s.is_sold_out());
+        assert!(!s.restock_armed);
+        slot
+    };
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD, 5_000);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_LUMBER, 500);
+    let mut request = PurchaseRequest::new(tavern, hero, LOCAL_SLOT);
+    request.prices.gold = PRICE_GOLD;
+    request.prices.lumber = PRICE_LUMBER;
+    request.buyer_resolved = Some(0);
+    let (report, _journal) = run_purchase(&mut lane, &request);
+    assert_eq!(report.outcome, PurchaseOutcome::Completed);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let stock = exec.core.sell_stock(tavern).expect("库存仍在");
+    let s = &stock.shop.slots[slot];
+    assert!(same_f32(s.stock, 0.0), "PostSale soft_sub 1.0");
+    assert!(s.is_sold_out(), "|stock| < 0.001 置售罄位");
+    assert!(s.restock_armed, "未 armed 且余时 0 → arm");
+    assert!(same_f32(s.restock_remaining, 6.0), "arm(stockRegen=6)");
+}
+
+/// 自槽 11 向下找首个同 id 槽；已 armed 且余时非 0 不重臂也不改余时。
+#[test]
+fn post_sale_scans_slots_from_top_and_keeps_running_timer() {
+    let mut lane = lane_or_skip();
+    let tavern = lane.tavern;
+    let hero = summary_sellunits()[0];
+    register_sell_table(&mut lane, tavern, &[hero]);
+    let mut stock = SellStock::new();
+    stock.register_defaults(hero as u32, stock_defaults());
+    for idx in [3usize, 8] {
+        let s = &mut stock.shop.slots[idx];
+        s.item_id = hero as u32;
+        s.stock = 2.0;
+        s.stock_max = 5.0;
+    }
+    stock.shop.slots[8].restock_armed = true;
+    stock.shop.slots[8].restock_remaining = 5.0;
+    lane.chain
+        .script_exec_mut()
+        .expect("车道在场")
+        .core
+        .register_sell_stock(tavern, stock);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD, 5_000);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_LUMBER, 500);
+    let mut request = PurchaseRequest::new(tavern, hero, LOCAL_SLOT);
+    request.prices.gold = PRICE_GOLD;
+    request.prices.lumber = PRICE_LUMBER;
+    request.buyer_resolved = Some(0);
+    let (report, _journal) = run_purchase(&mut lane, &request);
+    assert_eq!(report.outcome, PurchaseOutcome::Completed);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let stock = exec.core.sell_stock(tavern).expect("库存仍在");
+    assert!(same_f32(stock.shop.slots[8].stock, 1.0), "自顶向下命中槽 8");
+    assert!(same_f32(stock.shop.slots[3].stock, 2.0), "槽 3 同 id 不动");
+    let s8 = &stock.shop.slots[8];
+    assert!(s8.restock_armed && same_f32(s8.restock_remaining, 5.0));
+    assert!(!s8.is_sold_out());
+}
+
+/// 库存为 0 再售 → 软减得 −1.0；`|-1| >= 0.001` 不置售罄位（V1d 语义）。
+#[test]
+fn post_sale_below_zero_does_not_set_sold_out() {
+    let mut lane = lane_or_skip();
+    let tavern = lane.tavern;
+    let hero = summary_sellunits()[0];
+    register_sell_table(&mut lane, tavern, &[hero]);
+    let mut stock = SellStock::new();
+    stock.register_defaults(hero as u32, stock_defaults());
+    stock.shop.slots[0].item_id = hero as u32;
+    stock.shop.slots[0].stock = 0.0;
+    stock.shop.slots[0].stock_max = 5.0;
+    lane.chain
+        .script_exec_mut()
+        .expect("车道在场")
+        .core
+        .register_sell_stock(tavern, stock);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD, 5_000);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_LUMBER, 500);
+    let mut request = PurchaseRequest::new(tavern, hero, LOCAL_SLOT);
+    request.prices.gold = PRICE_GOLD;
+    request.prices.lumber = PRICE_LUMBER;
+    request.buyer_resolved = Some(0);
+    let (report, _journal) = run_purchase(&mut lane, &request);
+    assert_eq!(report.outcome, PurchaseOutcome::Completed);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let s = &exec.core.sell_stock(tavern).unwrap().shop.slots[0];
+    assert!(same_f32(s.stock, -1.0));
+    assert!(!s.is_sold_out());
+    assert!(s.restock_armed);
+}
+
+/// 拒绝购买（vt+0x300 门非 0）早于产出/PostSale：库存槽原样不动。
+#[test]
+fn rejected_purchase_leaves_unit_stock_untouched() {
+    let mut lane = lane_or_skip();
+    let tavern = lane.tavern;
+    let hero = summary_sellunits()[0];
+    register_sell_table(&mut lane, tavern, &[hero]);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    exec.core
+        .add_sell_stock_unit(tavern, hero as u32, 1, 1, stock_defaults())
+        .expect("售表面在册");
+    let before = exec.core.sell_stock(tavern).unwrap().clone();
+    let mut request = PurchaseRequest::new(tavern, hero, LOCAL_SLOT);
+    request.prices.gold = PRICE_GOLD;
+    request.sell_gate_code = war3::script_runtime::tick_exec::SELL_GATE_GOLD_INSUFFICIENT;
+    let (report, _journal) = run_purchase(&mut lane, &request);
+    assert_eq!(
+        report.outcome,
+        PurchaseOutcome::Rejected(PurchaseRejection::SellGate)
+    );
+    let after = lane
+        .chain
+        .script_exec_mut()
+        .unwrap()
+        .core
+        .sell_stock(tavern)
+        .unwrap()
+        .clone();
+    assert_eq!(after, before);
+}
+
+/// `AddUnitToStock` 原生桥：有 `'Aneu'` 售表面的酒馆同步上架 12 槽库存，
+/// 默认值来自显式安装的 `UnitBalance.slk` 列（未装则退 0）。
+#[test]
+fn add_unit_to_stock_native_bridges_into_sell_stock() {
+    let mut lane = lane_or_skip();
+    let tavern = lane.tavern;
+    let hero = summary_sellunits()[0];
+    register_sell_table(&mut lane, tavern, &[hero]);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    exec.core.set_unit_stock_default(hero as u32, stock_defaults());
+    exec.core
+        .try_call(
+            "AddUnitToStock",
+            &[
+                slot(slot_kind::HANDLE, tavern),
+                slot(slot_kind::INTEGER, hero),
+                slot(slot_kind::INTEGER, 1),
+                slot(slot_kind::INTEGER, 1),
+            ],
+        )
+        .expect("AddUnitToStock 过桥");
+    let stock = exec.core.sell_stock(tavern).expect("酒馆库存已建");
+    let s = &stock.shop.slots[0];
+    assert_eq!(s.item_id, hero as u32);
+    assert!(same_f32(s.stock, 1.0));
+    assert!(same_f32(s.stock_max, 1.0));
+    assert_eq!(s.age, 0);
+    assert!(stock.shop.slots[1..].iter().all(|s| s.age == 1));
+    assert!(!s.is_sold_out());
+    assert!(!s.restock_armed);
+    // 既有外观记录面保持兼容（UnitAttrState 同步记录）。
+    let attrs = exec.core.unit_attrs();
+    let rec = attrs.record(tavern).expect("酒馆外观记录");
+    assert_eq!(rec.stock_units.get(&hero), Some(&(1, 1)));
 }

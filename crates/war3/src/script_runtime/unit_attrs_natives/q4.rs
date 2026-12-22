@@ -329,13 +329,16 @@ pub(super) fn dispatch_q4(
         "AddUnitToStock" => {
             let u = int_arg(args, 0);
             if unit_exists(core, u) {
-                appearance::add_unit_to_stock(
-                    &mut core.unit_attrs,
-                    u,
-                    int_arg(args, 1),
-                    int_arg(args, 2),
-                    int_arg(args, 3),
-                );
+                let unit_type = int_arg(args, 1);
+                let current = int_arg(args, 2);
+                let max = int_arg(args, 3);
+                appearance::add_unit_to_stock(&mut core.unit_attrs, u, unit_type, current, max);
+                // `0x6f1da610`→`0x6f3d92f0`：宿主酒馆 `'Aneu'` 售表面在册时
+                // 同步上架 12 槽单位库存（缺省默认值退 0，同未装载先例）。
+                let defaults = core
+                    .unit_stock_default(unit_type as u32)
+                    .unwrap_or_default();
+                core.add_sell_stock_unit(u, unit_type as u32, current, max, defaults);
             }
             Some(Ok(null_slot()))
         }

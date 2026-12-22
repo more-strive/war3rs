@@ -189,8 +189,9 @@ pub use pool_fire::{
 };
 pub use purchase::{
     affordability_sell_gate, PurchaseOutcome, PurchasePrices, PurchaseRejection, PurchaseReport,
-    PurchaseRequest, PurchaseStation, SellEmissionReport, SellKeyReport, SellUnitsAbility,
-    SELL_GATE_GOLD_INSUFFICIENT, SELL_GATE_LUMBER_INSUFFICIENT, SELL_TABLE_SLOTS,
+    PurchaseRequest, PurchaseStation, SellEmissionReport, SellKeyReport, SellStock,
+    SellStockDefaults, SellUnitsAbility, SELL_GATE_GOLD_INSUFFICIENT,
+    SELL_GATE_LUMBER_INSUFFICIENT, SELL_TABLE_SLOTS,
 };
 pub use records::{
     AgentPtrPair, CameraMarginsPrefs, DialogButtonRecord, DialogRecord, FilterFuncRecord,
@@ -733,6 +734,12 @@ pub struct TickExecCore {
     /// `'Aneu'` 能力售表面（键=售卖方单位句柄；装载方=HUD 命令卡窗/宿主
     /// 显式登记——售表源=单位数据 `Sellunits`，profile 带未装载）。
     pub(crate) sell_abilities: purchase::SellAbilityRegistry,
+    /// `'Aneu'` 单位售卖 12 槽库存（键=售卖方句柄；E-0309 `SellItem_PostSale`
+    /// 与 `0x6f3d92f0` 上架的产品承载，复用 `ShopStock` 同构模型）。
+    pub(crate) sell_stocks: purchase::SellStockRegistry,
+    /// 单位售卖库存默认值（键=出售单位类型 id；宿主 `UnitBalance.slk`
+    /// `StockMax`/`StockRegen`/`StockStart` 列显式供给）。
+    pub(crate) unit_stock_defaults: BTreeMap<u32, purchase::SellStockDefaults>,
     /// `[player+0x258]` 计数站承载（键=玩家槽；机械增量=E-0256 增补十一
     /// dump；语义未证如实承载）。
     pub(crate) player_counters_600: purchase::PlayerCounter600,
@@ -884,6 +891,8 @@ impl TickExecCore {
             guard_flags_walks: Vec::new(),
             guard_refreshes: Vec::new(),
             sell_abilities: BTreeMap::new(),
+            sell_stocks: BTreeMap::new(),
+            unit_stock_defaults: BTreeMap::new(),
             player_counters_600: BTreeMap::new(),
             nested: native::nested::NestedState::default(),
         }

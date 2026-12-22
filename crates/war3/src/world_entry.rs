@@ -811,6 +811,13 @@ pub struct WorldEntryChain {
     /// 退缺省零）。会话对象档 `.w3u` 对五列的单图覆写按 init_slk 模块头契约留上层
     /// 显式条目录入。
     unit_init_table_supply: Option<crate::world_runtime::unit_anim::init_slk::UnitInitTable>,
+    /// 单位售卖库存默认值供给面（`UnitBalance.slk` `StockMax`/`StockRegen`/
+    /// `StockStart` → 单位类型 fourCC：`SellItem_PostSale@0x6f3e80e0` 与
+    /// `0x6f3d92f0` 上架的 `vt+0x330/0x334` 默认数据源；宿主经
+    /// [`Self::install_unit_stock_defaults`] 装入，脚本车道在场即刻绑定、
+    /// 重装自动绑定——`unit_init_table_supply` 同形）。
+    unit_stock_defaults_supply:
+        BTreeMap<u32, crate::script_runtime::tick_exec::SellStockDefaults>,
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面；每帧整体替换）。
     script_ticks: Vec<TickExecReport>,
     /// 记录流站路由审计（帧尾逐事件落档，保序累计）。
@@ -1369,6 +1376,28 @@ impl WorldEntryChain {
         &self,
     ) -> Option<&crate::world_runtime::unit_anim::init_slk::UnitInitTable> {
         self.unit_init_table_supply.as_ref()
+    }
+
+    /// 安装单位售卖库存默认值供给面（`UnitBalance.slk` `StockMax`/
+    /// `StockRegen`/`StockStart` → 单位类型 fourCC）。幂等覆盖：车道在场
+    /// 即刻绑定到当前执行域，未在场存链级待 `install_script_lane` 自动装入。
+    pub fn install_unit_stock_defaults(
+        &mut self,
+        defaults: BTreeMap<u32, crate::script_runtime::tick_exec::SellStockDefaults>,
+    ) {
+        if let Some(lane) = self.script.as_mut() {
+            for (&unit_id, &value) in &defaults {
+                lane.domain.core.set_unit_stock_default(unit_id, value);
+            }
+        }
+        self.unit_stock_defaults_supply = defaults;
+    }
+
+    /// 已安装的单位售卖库存默认值只读视图。
+    pub fn unit_stock_defaults(
+        &self,
+    ) -> &BTreeMap<u32, crate::script_runtime::tick_exec::SellStockDefaults> {
+        &self.unit_stock_defaults_supply
     }
 
     /// 前置快照（None=未装配）。
