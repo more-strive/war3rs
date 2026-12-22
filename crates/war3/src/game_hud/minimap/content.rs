@@ -34,11 +34,11 @@
 //!   线）；`PingMinimap` 缺省色未证＝`color: None` 结构化缺席。
 //!
 //! **显式缺口（登记沿留，不猜不造）**：
-//! 1. 世界↔小地图像素映射 `M(+0x750)`/`M(+0x72c)`：重建链三基矩阵
-//!    （三 ctx 突变站未读、`+0x168..+0x174` 投影
-//!    界矩形来源未证——R652 取证需求①③原样）⇒ 点位/视口框/ping 的屏上
-//!    像素发射本刀**结构化不发射**（不造估算比例映射）；内容数据面照常
-//!    供给，矩阵证据闭合后由调用方注入映射即落像素。
+//! 1. 矩阵核与 `FUN_6f39a680` 三路槽乘链已由 MINIMAP-MATRIX-W 消费；
+//!    E-0333 A2 已记录 `+0x168..+0x174` 四角写入来源。尚未证明的是三路
+//!    输入状态在产品帧路径中的供给/更新时间，以及 Draw 使用的设备视图、
+//!    投影上下文如何进入产品。故点位/视口框/ping 的屏上像素发射仍**结构化
+//!    不发射**，不造估算比例映射。
 //! 2. 点几何（尺寸/形状）与英雄/建筑点的形状差异：点管线顶点域未证
 //!    （Draw 基 A 装载技巧面）＝沿留——本模型只分类，不造形状。
 //! 3. 迷雾罩层（地形图上的雾色绘）＝`FUN_6f76d270` 雾色域九键
@@ -223,8 +223,7 @@ pub struct PingRecord {
     pub color: Option<u32>,
 }
 
-/// 帧内容计划（真实数据面；`matrix_supply_present` 恒 false＝缺口①——
-/// 屏上发射门）。
+/// 帧内容计划（真实数据面；矩阵运行时输入尚未接入产品帧路径时不发射像素）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ContentPlan {
     pub dots: Vec<DotRecord>,
@@ -233,7 +232,7 @@ pub struct ContentPlan {
     pub coverage: Option<CoverageBox>,
     /// 16 组出像素计数（Draw `[+0x2e4]` 计数数组同域投影）。
     pub group_pixel_counts: [usize; GROUP_COUNT],
-    /// 世界↔小地图像素映射供给旗（重建链基矩阵证据缺口＝false）。
+    /// 世界↔小地图像素映射供给旗（仅有矩阵核/槽位模型不足以置 true）。
     pub matrix_supply_present: bool,
 }
 
