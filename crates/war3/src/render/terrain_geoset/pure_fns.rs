@@ -18,7 +18,7 @@ pub fn corner_tile_number(tile_byte: u8) -> u8 {
 pub struct SortableTile {
     /// tile 号（`FUN_6f7433d0` 四角值，升序去重）。
     pub tile: u8,
-    /// 角掩码：bit1=TL(c0)、bit0=TR(c1)、bit3=BR(c3)、bit2=BL(c2)。
+    /// 角掩码：bit1=TL(c0)、bit0=TR(c1)、bit3=BL(c2)、bit2=BR(c3)。
     pub mask: u8,
     /// 变体位（本格左上角记录 +9 字节 &0x1f）。
     pub variant: u8,
@@ -58,10 +58,12 @@ pub fn cell_layers(corners: [u8; 4], variant_bits: u8) -> Vec<SortableTile> {
             if i32::from(corners[1]) == v {
                 m |= 0b0001;
             }
-            if i32::from(corners[3]) == v {
+            // E-0300 J6：0x6f71e859 先读 BR，0x6f71e866 后读 BL，
+            // 0x6f71e8de..0x6f71e8eb 按 BL、BR 的顺序分别置 8、4。
+            if i32::from(corners[2]) == v {
                 m |= 0b1000;
             }
-            if i32::from(corners[2]) == v {
+            if i32::from(corners[3]) == v {
                 m |= 0b0100;
             }
             m
@@ -116,14 +118,6 @@ fn inset(d: i32) -> f32 {
     UV_INSET[(d & 1) as usize]
 }
 
-fn uv_denominator(p: u32, f: u32) -> f32 {
-    if f & 0x100 != 0 {
-        (p << 3) as f32
-    } else {
-        (p * 4) as f32
-    }
-}
-
 /// FUN_6f743c60（UV·U）。`p`=P（纹素/格单位），`f`=掩码|变体旗，`d`=dx∈{0,1}。
 ///
 /// `U=(d·P + T_u[…] + (F&3)·P + [F&0x200]·4P) / (P·(4 或 F&0x100 时 8))`。
@@ -133,13 +127,15 @@ pub fn uv_u(p: u32, f: u32, d: i32) -> f32 {
         + inset(d)
         + (f & 3) as f32 * p as f32
         + if f & 0x200 != 0 { (p * 4) as f32 } else { 0.0 };
-    num / uv_denominator(p, f)
+    let columns = if f & 0x100 != 0 { 8 } else { 4 };
+    num / (p * columns) as f32
 }
 
-/// FUN_6f743d70（UV·V）：`V=(d·P + T_v[…] + ((F>>2)&0x3f)·P) / 同分母`。
+/// FUN_6f743d70（UV·V）：`V=(d·P + T_v[…] + ((F>>2)&0x3f)·P) / (4P)`。
+/// 宽图的变体位于右半区，两种图集均为四行。
 pub fn uv_v(p: u32, f: u32, d: i32) -> f32 {
     let num = d as f32 * p as f32 + inset(d) + ((f >> 2) & 0x3f) as f32 * p as f32;
-    num / uv_denominator(p, f)
+    num / (p * 4) as f32
 }
 
 /// FUN_6f72cf30（4 角悬崖层差判定；增补十一 W12-3 勘正：公式逐位正确，但语义实为

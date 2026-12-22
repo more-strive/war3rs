@@ -1053,7 +1053,11 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
         for x in 0..56usize {
             let p = pixel(&stacked, 56, x, y);
             if (x / 8 + y / 8) % 2 == 0 {
-                assert_eq!(p, overlay_color, "桶格=覆盖层色（后画覆写）@{x},{y}");
+                // E-0299 桶纹理 mode 2。黑色源 Alpha=64，合帧保留地面的 191/255。
+                let mut expected =
+                    pixel(&frame, 56, x, y).map(|v| ((u16::from(v) * 191 + 127) / 255) as u8);
+                expected[3] += overlay_color[3];
+                assert_eq!(p, expected, "桶格混合@{x},{y}");
             } else {
                 assert_eq!(p, pixel(&frame, 56, x, y), "SKIP 格=游程带纹素@{x},{y}");
             }
@@ -1116,6 +1120,57 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
             pipeline: wgpu::TextureFormat::Bgra8Unorm,
             frame: wgpu::TextureFormat::Rgba8Unorm
         }
+    );
+}
+
+/// E-0300 J6 勘误与 E-0252。真实地图同一格的宽草地底层和方形砖路过渡层。
+#[test]
+fn dota_brick_edge_uses_left_column_mask_over_wide_grass() {
+    let map = Path::new(CORPUS).join("../DotA v6.83d.w3x");
+    if !map.is_file() || !Path::new(CORPUS).join("war3.mpq").is_file() {
+        eprintln!("SKIP_ENV: 缺 DotA 或安装档");
+        return;
+    }
+    let (data, digest) = load_terrain(&map).expect("DotA w3e");
+    assert_eq!(
+        hex(&digest),
+        "bdbe648a3df4873e4ffb5677ebf651f4f97420fe83f8a79dd6868defe00ae3e7"
+    );
+    let mut flow = asset_flow().expect("安装档");
+    let textures = TerrainTextureAssembly::from_reader(&data, &mut |n| flow.read_asset(n));
+    assert!(textures.is_complete(), "{:?}", textures.errors());
+    let payloads = textures.uploadable();
+    let flags: Vec<_> = payloads.iter().map(|p| p.width > p.height).collect();
+    let (grid, _) = declared_grid(&data);
+    let geo = declared_build(&grid, &declared_tiles(&data, &flags));
+    let block = geo
+        .blocks
+        .iter()
+        .find(|b| (b.col, b.row) == (15, 2))
+        .unwrap();
+    let mut layers = Vec::new();
+    for entry in &block.entries {
+        if let Some(i) = entry.cells.iter().position(|&xy| xy == (63, 9)) {
+            let p = &payloads[entry.tile_no as usize];
+            let uv = &geo.slots[entry.slot as usize].uvs[4 * i..4 * i + 4];
+            layers.push((p.tile_id.as_str(), uv[0], uv[3]));
+        }
+    }
+    // 行序 [6,3,6,3]，byte9=6。草地 F=0x306，砖路 F=2|8，V 顶点序 1→0。
+    assert_eq!(
+        layers,
+        [
+            (
+                "Cgrs",
+                [385.0 / 512.0, 127.0 / 256.0],
+                [447.0 / 512.0, 65.0 / 256.0]
+            ),
+            (
+                "Zbks",
+                [129.0 / 256.0, 191.0 / 256.0],
+                [191.0 / 256.0, 129.0 / 256.0]
+            ),
+        ]
     );
 }
 

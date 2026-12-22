@@ -36,7 +36,7 @@ fn corner_tile_number_branches() {
 #[test]
 fn cell_layers_sorts_masks_and_first_layer_override() {
     // (TL,TR,BL,BR)=(2,0,2,0)：升序 [0,0,2,2]→层 0=tile 0（计算掩码 TR+BR=
-    // 0x9，首层覆写 0xf）、层 1=tile 2（TL+BL=0x6）。
+    // 0x5，首层覆写 0xf）、层 1=tile 2（TL+BL=0xa）。
     assert_eq!(
         cell_layers([2, 0, 2, 0], 0b0001),
         vec![
@@ -47,7 +47,7 @@ fn cell_layers_sorts_masks_and_first_layer_override() {
             },
             SortableTile {
                 tile: 2,
-                mask: 0b0110,
+                mask: 0b1010,
                 variant: 1
             },
         ]
@@ -64,7 +64,7 @@ fn cell_layers_sorts_masks_and_first_layer_override() {
             },
             SortableTile {
                 tile: 2,
-                mask: 0b0110,
+                mask: 0b1010,
                 variant: 2
             },
         ]
@@ -83,7 +83,17 @@ fn cell_layers_sorts_masks_and_first_layer_override() {
     let tiles: Vec<u8> = ls.iter().map(|t| t.tile).collect();
     let masks: Vec<u8> = ls.iter().map(|t| t.mask).collect();
     assert_eq!(tiles, vec![1, 3, 5, 9]);
-    assert_eq!(masks, vec![0xf, 0b0001, 0b0100, 0b0010]);
+    assert_eq!(masks, vec![0xf, 0b0001, 0b1000, 0b0010]);
+}
+
+/// E-0300 J6：行主序输入，逐一检查全部非空、非整格的过渡图块。
+#[test]
+fn transition_masks_follow_grid_coordinates() {
+    for mask in 1..15 {
+        let corners = [2, 1, 8, 4].map(|bit| u8::from(mask & bit != 0));
+        let layers = cell_layers(corners, 0);
+        assert_eq!(layers[1].mask, mask, "{corners:?}");
+    }
 }
 
 /// FUN_6f715510 全支。
@@ -100,7 +110,7 @@ fn variant_flags_all_branches() {
 }
 
 /// UV 公式手算（P=64）：底 tile 0xf 无变体旗；V 镜像序（TL 位得 dy=1）；
-/// 变体旗分母 8P 与 4P 半区偏移。
+/// 变体旗只改变 U 分母及 U 半区偏移。
 #[test]
 fn uv_formula_pinned() {
     let p = 64;
@@ -110,18 +120,19 @@ fn uv_formula_pinned() {
     // BR 位（下标 1→(1,0)）。
     assert_eq!(uv_u(p, 0xf, 1), 255.0 / 256.0);
     assert_eq!(uv_v(p, 0xf, 0), 193.0 / 256.0);
-    // F=5|0x200|0x100（右半 cell v=5→列 1 行 1）：分母 512、U 偏移 4P。
+    // F=5|0x200|0x100（右半 cell v=5→列 1 行 1）：U 分母 512、U 偏移 4P。
     let f = 0x305;
     assert_eq!(uv_u(p, f, 0), 321.0 / 512.0);
     assert_eq!(uv_u(p, f, 1), 383.0 / 512.0);
-    assert_eq!(uv_v(p, f, 0), 65.0 / 512.0);
-    assert_eq!(uv_v(p, f, 1), 127.0 / 512.0);
-    // F=0x10f（左半全格）：分母 512、无半区偏移。
+    assert_eq!(uv_v(p, f, 0), 65.0 / 256.0);
+    assert_eq!(uv_v(p, f, 1), 127.0 / 256.0);
+    // F=0x10f（左半全格）：U 分母 512、无半区偏移。
     assert_eq!(uv_u(p, 0x10f, 0), 193.0 / 512.0);
-    assert_eq!(uv_v(p, 0x10f, 1), 255.0 / 512.0);
+    assert_eq!(uv_v(p, 0x10f, 1), 255.0 / 256.0);
     // 移位：P=0x40>>2=16→分母 64/128。
     assert_eq!(uv_u(16, 0xf, 0), 49.0 / 64.0);
     assert_eq!(uv_u(16, 0x305, 0), (16.0 + 64.0 + 1.0) / 128.0);
+    assert_eq!(uv_v(16, 0x305, 0), 17.0 / 64.0);
 }
 
 /// FUN_6f7431c0 字典序。
@@ -423,10 +434,10 @@ fn build_small_geoset_pinned() {
     for cell in 0..15 {
         assert_eq!(&s0.uvs[cell * 4..cell * 4 + 4], &full[..], "格 {cell}");
     }
-    // 过渡层掩码（角位：bit1=TL/bit0=TR/bit3=BR/bit2=BL）：
+    // 过渡层掩码（角位：bit1=TL/bit0=TR/bit3=BL/bit2=BR）：
     //   (2,3)：角 TL=4,TR=5,BL=4,BR=4→tile 5=TR=0b0001；
     //   (3,2)：TL=4,TR=4,BL=5,BR=5→tile 5=BL|BR=0b1100；
-    //   (3,3)：TL=5,TR=5,BL=4,BR=5→tile 5=TL|TR|BR=0b1011（底 tile 4=BL）。
+    //   (3,3)：TL=5,TR=5,BL=4,BR=5→tile 5=TL|TR|BR=0b0111（底 tile 4=BL）。
     let s1 = &geo.slots[e1.slot as usize];
     assert_eq!(
         &s1.indices,
@@ -442,8 +453,8 @@ fn build_small_geoset_pinned() {
         [63.0 / 256.0, 255.0 / 256.0],
         "(3,2) TR 位：列 0 的 d=1 内缩 −1"
     );
-    assert_eq!(s1.uvs[8], [193.0 / 256.0, 191.0 / 256.0], "(3,3) F=0b1011");
-    assert_eq!(s1.uvs[11], [255.0 / 256.0, 129.0 / 256.0]);
+    assert_eq!(s1.uvs[8], [193.0 / 256.0, 127.0 / 256.0], "(3,3) F=0b0111");
+    assert_eq!(s1.uvs[11], [255.0 / 256.0, 65.0 / 256.0]);
     // FUN_6f740cb0：条目槽位置=块级槽 linear[j]×4+c。
     let blk = &geo.slots[b0.slot as usize];
     assert_eq!(blk.vertex_count(), 64);
