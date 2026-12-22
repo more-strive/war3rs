@@ -65,6 +65,22 @@ use war3::script_runtime::trigger_events::DispatchOutcome;
 use war3::tick_runtime::JournalOp;
 use war3::world_entry::{ChainPhase, WorldEntryChain};
 
+fn audit_player_states(chain: &WorldEntryChain, stage: &str) {
+    let snapshot = chain.world_state();
+    let states = snapshot.player_states.expect("booted script lane");
+    let mut rows = BTreeMap::new();
+    for ((slot, state), raw) in states.cells {
+        if [1, 2, 4, 5, 6].contains(&state) {
+            let values = rows.entry(slot).or_insert_with(BTreeMap::new);
+            values.insert(state, war3::game_hud::resources::player_state_read(raw, state));
+        }
+    }
+    eprintln!(
+        "PLAYER-STATES stage={stage} game_ms={} local={:?} populated={rows:?}",
+        snapshot.clock.game_ms, states.local_slot
+    );
+}
+
 /// E-0231 事实D：每 turn 子步数＝`DAT_6fb69460={3,4,5}[档 0]`×因子 1。
 const SUB_STEPS_PER_TURN: i32 = 3;
 /// E-0231 事实D（增补②）：每子步 `[env+0x1c70]+=5`。
@@ -316,6 +332,16 @@ fn dota_tick_gate_opens_and_clock_advances() {
     // 脚本侧依据：地图脚本的计时器登记调用站（机械解析；存在性依据非可达性）。
     let timer_start_sites = script_call_sites(&script, "TimerStart");
     let trigger_timer_sites = script_call_sites(&script, "TriggerRegisterTimerEvent");
+    eprintln!(
+        "PLAYER-STATE-CALL-SITES set={} adjust_bj={} get={} register_event={}",
+        script_call_sites(&script, "SetPlayerState"),
+        script_call_sites(&script, "AdjustPlayerStateBJ"),
+        script_call_sites(&script, "GetPlayerState"),
+        script_call_sites(&script, "TriggerRegisterPlayerStateEvent"),
+    );
+    audit_player_states(&chain, "after-main");
+    let boot_player_states = chain.world_state().player_states.unwrap();
+    let boot_resource_journal = chain.script_exec_mut().unwrap().core.trigger_journal().len();
     let units_at_open = script_units_active(&chain);
 
     // ③ 门关基线帧：走时门未开（GAME_STATE<PLAYING）——时钟早退，零 GameTick。
@@ -479,6 +505,22 @@ fn dota_tick_gate_opens_and_clock_advances() {
         counters.breaks.len(),
         total.line()
     );
+    audit_player_states(&chain, "after-timer-window");
+    use war3::script_runtime::tick_exec::TriggerJournalOp;
+    let final_states = chain.world_state().player_states.unwrap();
+    let journal = chain.script_exec_mut().unwrap().core.trigger_journal();
+    for row in journal {
+        if matches!(
+            row.op,
+            TriggerJournalOp::PlayerStateWritten {
+                slot: 1 | 7,
+                state: 1 | 2 | 4 | 5 | 6,
+                ..
+            }
+        ) {
+            eprintln!("PLAYER-STATE-WRITE seq={} {:?}", row.seq, row.op);
+        }
+    }
     assert_eq!(first_tick_frame, Some(0), "首个走时帧=开门后首帧");
     assert_eq!(total_game_ticks, total_turns * SUB_STEPS_PER_TURN as u32);
     assert_eq!(
@@ -503,10 +545,24 @@ fn dota_tick_gate_opens_and_clock_advances() {
         "触发器计数序列断点：{:?}",
         &counters.breaks[..counters.breaks.len().min(8)]
     );
-    // 世界状态随时间前进（样本实跑读数）：窗口内回调创建脚本单位，活性集增长。
-    assert!(
-        units_prev > units_at_open,
-        "窗口内脚本回调应创建单位（活性 {units_at_open}→{units_prev}）"
+    // The short window includes a deferred resource write. The old unit-growth
+    // assertion depended on timers rearming at the pre-fix epsilon interval.
+    let local = final_states.local_slot.unwrap();
+    let changes = &journal[boot_resource_journal..];
+    let delayed_food = changes
+        .iter()
+        .rev()
+        .find_map(|row| match row.op {
+            TriggerJournalOp::PlayerStateWritten {
+                slot, state: 5, raw, ..
+            } if slot == local => Some(raw),
+            _ => None,
+        })
+        .expect("deferred script must write local food used");
+    assert_eq!(final_states.cells.get(&(local, 5)), Some(&delayed_food));
+    assert_ne!(
+        boot_player_states.cells.get(&(local, 5)),
+        Some(&delayed_food)
     );
     // 真实对局不可玩声明不因开门/推帧翻真（走时≠可玩）。
     assert!(!chain.playability().playable());

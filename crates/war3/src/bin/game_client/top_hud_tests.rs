@@ -65,7 +65,7 @@ fn top_hud_dota_play() {
         {
             let chain = launch.driver.chain_mut();
             eprintln!("GAME_MS {}", chain.world_state().clock.game_ms);
-            let domain = session_hud::domain_snapshot(chain, &[local_slot]);
+            let domain = session_hud::domain_snapshot(&chain.world_state(), &[local_slot]);
             let core = &chain.script_exec_mut().unwrap().core;
             eprintln!("LOCAL {:?}", core.map_host().local_slot);
             eprintln!(
@@ -77,7 +77,7 @@ fn top_hud_dota_play() {
                 core.fx_env().daynight.driver_token
             );
             let read = |chain: &mut WorldEntryChain| {
-                session_hud::domain_snapshot(chain, &[local_slot]).station_frames(
+                session_hud::domain_snapshot(&chain.world_state(), &[local_slot]).station_frames(
                     local_slot, launch.hud_row_selector, &launch.hud_misc, Some(&strings),
                 )
             };
@@ -101,9 +101,17 @@ fn top_hud_dota_play() {
             assert!(gold > 0);
             let core = &mut chain.script_exec_mut().unwrap().core;
             let p = core.try_call("Player", &[int(local_slot)]).unwrap();
+            assert_eq!(core.try_call("GetLocalPlayer", &[]).unwrap(), p);
+            let other_slot = if local_slot == 1 { 7 } else { 1 };
+            let other_gold = core.player_state(other_slot, 1);
             for (state, value) in [(1, 2 * gold), (2, gold + lumber), (4, 7), (5, 3), (6, 8)] {
                 core.try_call("SetPlayerState", &[p, int(state), int(value)]).unwrap();
+                assert_eq!(core.try_call("GetPlayerState", &[p, int(state)]).unwrap().value, value);
             }
+            let before_order = chain.world_state();
+            let prior_projection = session_hud::domain_snapshot(&before_order, &[local_slot, other_slot]);
+            assert_eq!(prior_projection.state_value(local_slot, 1), Some(20 * gold));
+            assert_eq!(prior_projection.state_value(other_slot, 1), other_gold);
             let modified = read(chain);
             assert_eq!(modified.texts[0], Some((gold * 2).to_string()));
             assert_eq!(modified.texts[1], Some((gold + lumber).to_string()));
@@ -113,6 +121,13 @@ fn top_hud_dota_play() {
             let after = read(chain);
             assert_eq!(after.texts[0], Some(gold.to_string()));
             assert_eq!(after.texts[1], Some(gold.to_string()));
+            let core = &mut chain.script_exec_mut().unwrap().core;
+            assert_eq!(core.try_call("GetPlayerState", &[p, int(1)]).unwrap().value, gold);
+            assert_eq!(core.player_state(other_slot, 1), other_gold);
+            let frozen = session_hud::domain_snapshot(&before_order, &[local_slot, other_slot]);
+            assert_eq!(frozen, prior_projection);
+            let latest = session_hud::domain_snapshot(&chain.world_state(), &[local_slot]);
+            assert_eq!(latest.state_value(local_slot, 1), Some(10 * gold));
             eprintln!("HUD-BUY slot={local_slot} unit={id} before={modified:?} after={after:?}");
         }
 

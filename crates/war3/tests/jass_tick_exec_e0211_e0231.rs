@@ -1449,6 +1449,18 @@ fn initbase_four_family_containers() {
     core.try_call("SetPlayerState", &[i(p0), i(2), i(5_000_000)])
         .unwrap();
     assert_eq!(core.player_state(0, 2), Some(10_000_000), ">10⁷ 钳");
+    for (state, argument) in [(1, -1), (2, i32::MAX)] {
+        core.try_call("SetPlayerState", &[i(p0), i(state), i(argument)])
+            .unwrap();
+        assert_eq!(core.player_state(0, state), Some(0));
+        let read = core
+            .try_call("GetPlayerState", &[i(p0), i(state)])
+            .unwrap();
+        assert_eq!(
+            read.value, 0,
+            "negative encoded resource must read back as zero"
+        );
+    }
     core.try_call("SetPlayerState", &[i(p0), i(7), i(0)])
         .unwrap();
     assert_eq!(core.player_state(0, 7), Some(0), "GIVES_BOUNTY=0 原值");

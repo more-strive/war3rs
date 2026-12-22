@@ -13,8 +13,8 @@
 //! 2. **资源读数**（腿二，E-0255 §3 读数站模型
 //!    [`war3::game_hud::resources::resource_readout`]；E-0333 ④／契约 H4
 //!    定谳其门）：值源=玩家资源域投影态 [`ResourceProjection`]——两源：
-//!    - **脚本车道值表拷出快照**（[`ResourceOrigin::ScriptLaneSnapshot`]）：
-//!      W1-B 对接点=`script_runtime::tick_exec::TickExecCore.player_states`
+//!    - **世界帧上的脚本值表快照**（[`ResourceOrigin::ScriptLaneSnapshot`]）：
+//!      值源=`script_runtime::tick_exec::TickExecCore.player_states`
 //!      （E-0245 SetPlayerState 写侧 ×10 编码值表；引擎产出前提=车道真跑了
 //!      写侧）——只拷消费态 {0,1,2}（结果码/gold/lumber，读域单一源）；
 //!    - **显式输入投影态**（[`ResourceOrigin::ExplicitSeed`]）：**W2-D 玩家
@@ -71,9 +71,8 @@ use war3::glue::ingame::Phase;
 use war3::glue::mousehit::HitRect;
 use war3::render::frameui::{DrawQuad, GlyphProvider};
 use war3::script_runtime::tick_exec::TickExecCore;
-use war3::world_entry::WorldEntryChain;
 use war3::world_prelude::EntitySnapshot;
-use war3::world_state::WorldStateSnapshot;
+use war3::world_state::{PlayerStateSnapshot, WorldStateSnapshot};
 
 // ─────────────────────────
 // 玩家资源域投影态
@@ -114,6 +113,7 @@ impl ResourceOrigin {
 pub struct ResourceProjection {
     states: BTreeMap<(i32, i32), i32>,
     observers: BTreeMap<i32, bool>,
+    local_slot: Option<i32>,
     origin: Option<ResourceOrigin>,
 }
 
@@ -124,6 +124,7 @@ impl ResourceProjection {
         let mut p = ResourceProjection {
             observers: BTreeMap::new(),
             states: BTreeMap::new(),
+            local_slot: None,
             origin: Some(ResourceOrigin::ExplicitSeed),
         };
         for &(slot, state, value) in values {
@@ -139,43 +140,30 @@ impl ResourceProjection {
 
     /// 脚本车道值表拷出快照（W1-B 对接点）：只拷 [`CONSUMED_STATES`]×
     /// `slots`（读域单一源）；缺槽不补零（缺席=结构化缺席）。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn from_tick_core(core: &TickExecCore, slots: &[i32]) -> Self {
+        Self::from_player_states(&PlayerStateSnapshot::from_tick_core(core), slots)
+    }
+
+    fn from_player_states(snapshot: &PlayerStateSnapshot, slots: &[i32]) -> Self {
         let mut p = ResourceProjection {
             observers: BTreeMap::new(),
             states: BTreeMap::new(),
+            local_slot: snapshot.local_slot.filter(|slot| slots.contains(slot)),
             origin: Some(ResourceOrigin::ScriptLaneSnapshot),
         };
         for &slot in slots {
-            p.observers.insert(slot, core.player_observer(slot));
+            p.observers.insert(
+                slot,
+                snapshot.observers.get(&slot).copied().unwrap_or(false),
+            );
             for state in CONSUMED_STATES {
-                if let Some(v) = core.player_state(slot, state) {
+                if let Some(&v) = snapshot.cells.get(&(slot, state)) {
                     p.states.insert((slot, state), v);
                 }
             }
         }
         p
-    }
-
-    /// E-0245 / E-0333. A live local player can have readable attributes
-    /// before the first SetPlayerState. Ask the actual JASS getter for those
-    /// cells only. Keep sparse snapshots and absent/remote lanes unchanged.
-    fn read_local_stations(&mut self, core: &mut TickExecCore, slots: &[i32]) {
-        use war3::game_hud::resources::read_chain::*;
-        use war3::script_runtime::stream_vm::{NativeBridge, Slot};
-        let Some(slot) = core.map_host().local_slot.filter(|s| slots.contains(s)) else {return};
-        let integer = |value| Slot { kind: war3::jass::slot_kind::INTEGER, value };
-        let mut player = None;
-        for state in [PS_GOLD, PS_LUMBER, PS_FOOD_CAP, PS_FOOD_USED, PS_FOOD_CAP_CEILING] {
-            if self.states.contains_key(&(slot,state)) {continue}
-            let Some(handle) = *player.get_or_insert_with(|| core.try_call("Player", &[integer(slot)]).ok()) else {return};
-            if let Ok(v) = core.try_call("GetPlayerState", &[handle, integer(state)]) {
-                let raw = match state {
-                    PS_GOLD | PS_LUMBER => v.value.wrapping_mul(10),
-                    _ => v.value,
-                };
-                self.states.insert((slot,state),raw);
-            }
-        }
     }
 
     /// 域读面（`resource_readout` 的 StateReader 同构）。
@@ -192,12 +180,17 @@ impl ResourceProjection {
     /// E-0333 H4 和 E-0269 的观察者门都读 player+0xf0。直接格在场时
     /// 保留原值，缺格时才取同槽 IsPlayerObserver 输入。原始快照不补值。
     pub fn station_value(&self, slot: i32, state: i32) -> Option<i32> {
-        self.state_value(slot, state).or_else(|| {
-            if state == war3::game_hud::resources::read_chain::PS_OBSERVER {
-                self.observers.get(&slot).copied().map(i32::from)
-            } else {
-                None
+        use war3::game_hud::resources::read_chain::*;
+
+        self.state_value(slot, state).or_else(|| match state {
+            PS_OBSERVER => self.observers.get(&slot).copied().map(i32::from),
+            // E-0255 §2: the local query reads an unwritten resource cell as zero.
+            PS_GOLD | PS_LUMBER | PS_FOOD_CAP | PS_FOOD_USED | PS_FOOD_CAP_CEILING
+                if self.local_slot == Some(slot) =>
+            {
+                Some(0)
             }
+            _ => None,
         })
     }
 
@@ -342,7 +335,7 @@ impl HudSessionLink {
         phase: Phase,
         domain: &ResourceProjection,
     ) -> HudWiringReport {
-        let read = |slot: i32, state: i32| domain.get(slot, state);
+        let read = |slot: i32, state: i32| domain.station_value(slot, state);
         // 腿二：资源读数（E-0255 §3 读数站模型；门＝OBSERVER 格——E-0333 ④；
         // 值源=投影态）。
         let readout = resource_readout(self.local_slot, self.observed_slot, &read);
@@ -826,14 +819,11 @@ pub fn domain_slots(local_slot: i32, observed_slot: Option<i32>) -> Vec<i32> {
 
 /// 域快照供给（接线点单一源）：车道在场=值表拷出快照（W1-B 对接点）；
 /// 缺车道=显式空投影（结构化缺席不猜 0——W2-D 未收口注记见模块头）。
-pub fn domain_snapshot(chain: &mut WorldEntryChain, slots: &[i32]) -> ResourceProjection {
-    chain
-        .script_exec_mut()
-        .map(|d| {
-            let mut projection = ResourceProjection::from_tick_core(&d.core, slots);
-            projection.read_local_stations(&mut d.core, slots);
-            projection
-        })
+pub fn domain_snapshot(snapshot: &WorldStateSnapshot, slots: &[i32]) -> ResourceProjection {
+    snapshot
+        .player_states
+        .as_ref()
+        .map(|states| ResourceProjection::from_player_states(states, slots))
         .unwrap_or_else(ResourceProjection::absent)
 }
 

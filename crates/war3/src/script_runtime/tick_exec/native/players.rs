@@ -250,21 +250,26 @@ impl TickExecCore {
             // FUN_6f1f6320（assembly 定谳）：解析门（失败静默）+**param_2<0x1a
             // （26）值域门**（门外无写）→{0xf,0x10}=GOLD/LUMBER_GATHERED 值×10
             // （汇编写死两支同乘）→FUN_6f1cbea0(state,value)：{1,2}=GOLD/
-            // LUMBER 再×10 且>10⁷ 钳 10⁷→写 +0x78 值槽（state 代理寻址
+            // LUMBER 再×10，按结果的符号位和无符号上限钳到 [0,10⁷]
+            // →写 +0x78 值槽（state 代理寻址
             // 实参形 Ghidra 吞=未决③，产品=值表）。
             "SetPlayerState" => {
                 if let Some(slot) = player_slot_of(handle_arg(args, 0)) {
                     let state = handle_arg(args, 1);
                     if (0..0x1a).contains(&state) {
-                        let mut v = handle_arg(args, 2)
+                        let argument = handle_arg(args, 2);
+                        let mut v = argument
                             .wrapping_mul(if state == 0xf || state == 0x10 { 10 } else { 1 });
                         if (1..=2).contains(&state) {
-                            v = v.wrapping_mul(10);
-                            if v > 10_000_000 {
-                                v = 10_000_000;
-                            }
+                            v = v.wrapping_mul(10).clamp(0, 10_000_000);
                         }
                         self.player_states.insert((slot, state), v);
+                        self.journal_push(TriggerJournalOp::PlayerStateWritten {
+                            slot,
+                            state,
+                            argument,
+                            raw: v,
+                        });
                     }
                 }
                 Ok(null_slot())

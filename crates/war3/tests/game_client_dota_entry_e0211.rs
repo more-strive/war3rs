@@ -185,7 +185,13 @@ fn dota_minimal_policy_reaches_world_entry_via_lane_gate() {
         third_trace.bytes, DOTA_SCRIPT_BYTES,
         "scripts\\war3map.j 字节长"
     );
+    let mut compile_notes = std::collections::BTreeMap::new();
+    for note in &unit.compiled.unsupported {
+        *compile_notes.entry(note.what).or_insert(0usize) += 1;
+    }
+    eprintln!("DOTA-COMPILE-NOTES {compile_notes:?}");
     let report = install_and_boot_config(&mut chain, unit).expect("config@装载核应完成");
+    eprintln!("DOTA-CONFIG {report:?}");
     assert_eq!(
         report.exit_code, 1,
         "config 完成码==1（EAX==1 判定面，E-0211 J3）"
@@ -212,6 +218,7 @@ fn dota_minimal_policy_reaches_world_entry_via_lane_gate() {
     // ④ E-0211 J3（e0211j-c-thunk）：main 的成功判据为 EAX==1。
     // 不固定内部返回值或指令数，只检查确实执行且未超出预算。
     let main = run_main_at_world_start(&mut chain).expect("车道在场");
+    eprintln!("DOTA-MAIN {main:?}");
     assert!(
         matches!(
             main,

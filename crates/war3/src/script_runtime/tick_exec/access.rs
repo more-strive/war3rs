@@ -432,6 +432,16 @@ impl TickExecCore {
         self.player_states.get(&(slot, state)).copied()
     }
 
+    /// Sparse, encoded player-state cells shared by script and engine writes.
+    pub fn player_states(&self) -> &BTreeMap<(i32, i32), i32> {
+        &self.player_states
+    }
+
+    /// Observer inputs for slots without an explicit observer state cell.
+    pub fn player_observers(&self) -> &BTreeMap<i32, bool> {
+        &self.player_observers
+    }
+
     /// force 容器读面（键=句柄）。
     pub fn forces(&self) -> &BTreeMap<i32, ForceRecord> {
         &self.forces

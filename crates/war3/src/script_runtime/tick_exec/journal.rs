@@ -40,6 +40,13 @@ pub enum TriggerJournalOp {
         old: f32,
         new: f32,
     },
+    /// Accepted SetPlayerState write with the original argument and encoded cell.
+    PlayerStateWritten {
+        slot: i32,
+        state: i32,
+        argument: i32,
+        raw: i32,
+    },
     /// 注册族结构化拒（①型门 FUN_6f1d1410/③值域门——锚=native fn VA；
     /// 引擎侧失败返面未取证=产品结构化拒）。
     RegistrationRejected { native: &'static str, va: u32 },

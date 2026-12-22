@@ -310,8 +310,8 @@ fn domain_snapshot_sources_fallback_and_lane_label() {
     let mut rt = bound_runtime(&session);
     let slots = std::num::NonZeroUsize::new(1).unwrap();
     // 缺车道（未 install_script_lane）→ 显式空投影。
-    let mut chain = WorldEntryChain::new(session, slots, 0);
-    let proj = session_hud::domain_snapshot(&mut chain, &[0]);
+    let chain = WorldEntryChain::new(session, slots, 0);
+    let proj = session_hud::domain_snapshot(&chain.world_state(), &[0]);
     assert_eq!(proj.origin(), None, "缺车道=缺席投影");
     let mut link = HudSessionLink::new(0);
     let report = link.apply(&mut rt, chain.session(), &proj);
@@ -330,6 +330,12 @@ fn domain_snapshot_sources_fallback_and_lane_label() {
     assert_eq!(snap.station_value(0, PS_OBSERVER), Some(0));
     assert_eq!(snap.station_value(1, PS_OBSERVER), None);
     assert_eq!(snap.station_value(0, PS_GOLD), None);
+    let mut local_core = TickExecCore::new();
+    local_core.map_host_mut().local_slot = Some(0);
+    let local = ResourceProjection::from_tick_core(&local_core, &[0, 1]);
+    assert_eq!(local.station_value(0, PS_GOLD), Some(0));
+    assert_eq!(local.state_value(0, PS_GOLD), None);
+    assert_eq!(local.station_value(1, PS_GOLD), None);
     let mut observing = TickExecCore::new();
     observing.set_player_observer(0, true);
     let observed = ResourceProjection::from_tick_core(&observing, &[0]);

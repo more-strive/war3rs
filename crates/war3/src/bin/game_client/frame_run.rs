@@ -302,7 +302,7 @@ pub(super) fn finish_run(
     // （HUD-SESSION-W：缺省域=发射显式输入域未收口=零发射记录如实）。
     let (list, stats) = {
         let domain = session_hud::domain_snapshot(
-            driver.chain_mut(),
+            &driver.chain().world_state(),
             &session_hud::domain_slots(local_slot, None),
         );
         let mut link = HudSessionLink::new(local_slot);
