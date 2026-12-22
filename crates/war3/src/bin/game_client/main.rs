@@ -108,6 +108,7 @@ use self::world_build::{launch_world, WorldLaunch};
 mod cli;
 mod client_host;
 mod cmd_prices;
+mod cmd_sale;
 mod cmd_tooltip;
 mod command_card;
 mod frame_run;

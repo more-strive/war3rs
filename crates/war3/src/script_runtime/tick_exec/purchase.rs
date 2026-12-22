@@ -33,7 +33,7 @@
 //!
 //! # ③ 机械/语义转录说明
 //!
-//! 体级站序（dump 全文，按序）：售表扫描（12 槽 `+0xCC` 起，槽值非 0 且等于
+//! 体级站序（dump 全文，按序）：保留键与族门过滤→售表扫描（12 槽 `+0xCC` 起，槽值非 0 且等于
 //! 订单 id 的首槽；miss→返 0）→买家代理解析（`FUN_6f35e390(evt+0xc)`，空→
 //! 返 0）→买方槽=`vt+0x64()`→vt+0x300 门（返 0 放行）→`FUN_6f1c3330` 玩家
 //! →vt+0x310 门（≠0 放行）→宿主位姿三元→`FUN_6f65b3c0()==0x10` 旗→产出
@@ -186,7 +186,7 @@ impl PurchaseRequest {
 pub enum PurchaseRejection {
     /// 售卖方无售表面或售表扫描 miss（返 0）。
     SellTableMiss,
-    /// `FUN_6f66ec30` 训练族门未过（基类透传＝产品记 0）。
+    /// 保留事件键或 `FUN_6f66ec30` 训练族门未过（基类透传＝产品记 0）。
     FamilyGate,
     /// 买家代理解析空（返 0）。
     BuyerUnresolved,
@@ -363,19 +363,21 @@ impl TickExecDomain {
                 None,
             );
         };
+        // E-0256 0x6f407f90 先按 uint 过滤保留事件，再查族门，最后扫描售表。
+        // 基类透传不属于本购买域，不报告命中槽。
+        let order = request.unit_id as u32;
+        if order < 0xc || order == 0xd01c1 || !request.family_gate_ok {
+            return rejected(
+                PurchaseOutcome::Rejected(PurchaseRejection::FamilyGate),
+                None,
+            );
+        }
         let Some(slot) = ability.find_slot(request.unit_id) else {
             return rejected(
                 PurchaseOutcome::Rejected(PurchaseRejection::SellTableMiss),
                 None,
             );
         };
-        // 族门（FUN_6f66ec30 显式载体）。
-        if !request.family_gate_ok {
-            return rejected(
-                PurchaseOutcome::Rejected(PurchaseRejection::FamilyGate),
-                Some(slot),
-            );
-        }
         // 买家代理解析（[evt+0xc]→FUN_6f35e390；空=返 0）。
         let Some(buyer_slot) = request.buyer_slot else {
             return rejected(

@@ -778,17 +778,19 @@ impl ClientApp {
         entity: war3::world_entities::EntityId,
         source: &str,
     ) {
-        match self
-            .driver
-            .chain_mut()
-            .purchase_for_entity_gated(entity, record as i32)
-        {
+        match super::cmd_sale::submit(
+            self.driver.chain_mut(),
+            &self.command_plan,
+            cell,
+            record,
+            entity,
+        ) {
             Some(r) => println!(
                 "CMDBAR-BUY cell={cell} record={record} source={source} outcome={:?} sold={} slot={:?} charged={:?} gate_code={} (DOTA-CMDBAR-INTERACT-W)",
                 r.outcome, r.sold, r.slot, r.charged, r.gate_code
             ),
             None => println!(
-                "CMDBAR-BUY cell={cell} record={record} source={source} outcome=no-lane (DOTA-CMDBAR-INTERACT-W)"
+                "CMDBAR-BUY cell={cell} record={record} source={source} outcome=unbound-or-no-lane (DOTA-CMDBAR-INTERACT-W)"
             ),
         }
     }
