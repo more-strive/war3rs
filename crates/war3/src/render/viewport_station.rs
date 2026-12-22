@@ -3,7 +3,7 @@
 //!
 //! 可执行转录（e0268.md 面③ asm 级）：视口站 [`viewport_station`]（槽18
 //! FUN_6f0f11d0：参数序 **(x1,x2,y1,y2,near,far) 归一化 0..1**；像素化=
-//! `[ctx+0xbf0]×p1/p2`（X 标度）与 `[ctx+0xbec]×p3/p4`（Y 标度）×4→
+//! 每条边分别乘 X 或 Y 标度，再逐一截断（共四次）→
 //! glViewport(x1,y1,x2−x1,y2−y1)→glDepthRange(p5,p6)→glScissor 同矩形）
 //! ×帧清体 [`frame_clear`]（FUN_6f0f0a90：DepthMask 开→全屏
 //! (0,1.0,0,1.0,0,1.0)→glClearColor〔ctx+0xe2 bit6 清零→**0xffff0000**
@@ -61,7 +61,7 @@ pub struct ViewportInput {
 /// 视口站产出（GL 调用序 journal）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ViewportOutcome {
-    /// 像素化 x1（`scale_x×p1/p2×4`）。
+    /// 像素化 x1（trunc(scale_x × p1)）。
     pub px_x1: f32,
     /// 像素化 y1。
     pub px_y1: f32,
@@ -76,16 +76,54 @@ pub struct ViewportOutcome {
 /// 视口站（FUN_6f0f11d0 转录：像素化双轴→glViewport→glDepthRange→
 /// glScissor 同矩形；ctx+0xe4..0xf8 六浮点存=FUN_6f0e71d0 调用方承载）。
 pub fn viewport_station(input: &ViewportInput) -> ViewportOutcome {
-    let px_x1 = input.scale_x * input.x1 / input.x2 * 4.0;
-    let px_x2 = input.scale_x * input.x2 / input.x2 * 4.0;
-    let px_y1 = input.scale_y * input.y1 / input.y2 * 4.0;
-    let px_y2 = input.scale_y * input.y2 / input.y2 * 4.0;
+    // E-0268 H 6f0f1229..1277：四次 MULSS + 6f7712e0，作差在截断之后。
+    let pixel = |v| crate::math::cvtt::cvttss2si_i32(v) as f32;
+    let px_x1 = pixel(input.scale_x * input.x1);
+    let px_x2 = pixel(input.scale_x * input.x2);
+    let px_y1 = pixel(input.scale_y * input.y1);
+    let px_y2 = pixel(input.scale_y * input.y2);
     ViewportOutcome {
         px_x1,
         px_y1,
         px_w: px_x2 - px_x1,
         px_h: px_y2 - px_y1,
         depth_range: [input.near as f64, input.far as f64],
+    }
+}
+
+impl ViewportOutcome {
+    /// 从归一化的帧矩形 [左, 下, 右, 上] 转为 GL 视口，深度范围 0..1。
+    pub fn for_frame([x1, y1, x2, y2]: [f32; 4], width: f32, height: f32) -> Self {
+        viewport_station(&ViewportInput {
+            x1,
+            x2,
+            y1,
+            y2,
+            near: 0.0,
+            far: 1.0,
+            scale_x: width,
+            scale_y: height,
+        })
+    }
+
+    /// wgpu 及窗口输入以左上角为原点。先在 GL 坐标系截断再翻转。
+    pub fn top(&self, height: f32) -> f32 {
+        height - (self.px_y1 + self.px_h)
+    }
+
+    pub(crate) fn apply(&self, pass: &mut wgpu::RenderPass<'_>, height: f32) {
+        let (x, y, w, h) = (self.px_x1, self.top(height), self.px_w, self.px_h);
+        if w > 0.0 && h > 0.0 {
+            pass.set_viewport(
+                x,
+                y,
+                w,
+                h,
+                self.depth_range[0] as f32,
+                self.depth_range[1] as f32,
+            );
+        }
+        pass.set_scissor_rect(x as u32, y as u32, w as u32, h as u32);
     }
 }
 
@@ -135,12 +173,9 @@ mod tests {
             scale_x: 800.0,
             scale_y: 600.0,
         });
-        // 全屏：像素化=标度×p/p×4=标度×4；w/h=x2−x1 像素化差。
-        assert_eq!(v.px_x1, 0.0);
-        assert!((v.px_w - 3200.0).abs() < 1e-3, "X 标度×4");
-        assert!((v.px_h - 2400.0).abs() < 1e-3);
+        assert_eq!((v.px_x1, v.px_y1, v.px_w, v.px_h), (0.0, 0.0, 800.0, 600.0));
         assert_eq!(v.depth_range, [0.0, 1.0]);
-        // 半屏：x1=0.25/x2=0.75→像素化按 p/p2 比。
+        // 半屏横向区间 [200,600)。
         let v = viewport_station(&ViewportInput {
             x1: 0.25,
             x2: 0.75,
@@ -151,7 +186,7 @@ mod tests {
             scale_x: 800.0,
             scale_y: 600.0,
         });
-        assert!((v.px_x1 - 800.0 * 0.25 / 0.75 * 4.0).abs() < 1e-3);
+        assert_eq!((v.px_x1, v.px_w), (200.0, 400.0));
         assert!((v.depth_range[0] - 0.1).abs() < 1e-6 && (v.depth_range[1] - 0.9).abs() < 1e-6);
     }
 

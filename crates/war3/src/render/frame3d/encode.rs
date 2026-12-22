@@ -270,6 +270,12 @@ impl Frame3d {
             splat_skips,
             splat_gpu_draws: 0,
         };
+        let size = view.texture().size();
+        let world_viewport = self.world_viewport.map(|rect| {
+            crate::render::viewport_station::ViewportOutcome::for_frame(
+                rect, size.width as f32, size.height as f32,
+            )
+        });
         let mut depth_initialized = false;
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("war3-frame3d-enc"),
@@ -305,6 +311,9 @@ impl Frame3d {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
+            if let Some(vp) = world_viewport {
+                vp.apply(&mut pass, size.height as f32);
+            }
             match frame.terrain {
                 TerrainLayer::None => {}
                 TerrainLayer::Diagnostic(t) => {
@@ -453,6 +462,9 @@ impl Frame3d {
                     occlusion_query_set: None,
                     multiview_mask: None,
                 });
+                if let Some(vp) = world_viewport {
+                    vp.apply(&mut pass, size.height as f32);
+                }
                 if has_splat_gpu {
                     depth_initialized = true;
                 }
@@ -515,6 +527,7 @@ impl Frame3d {
                     let splat_pass = self
                         .splat_pass
                         .get_or_insert_with(|| SplatGpuPass::new(device, self.format));
+                    splat_pass.world_viewport = world_viewport;
                     outcome.splat_gpu_draws = splat_pass
                         .encode(
                             device,

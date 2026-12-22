@@ -1468,6 +1468,8 @@ mod commands;
 mod drive;
 mod frame_host_gate;
 mod frame_walk;
+#[cfg(feature = "render")]
+pub(crate) use frame_walk::viewport_quad;
 mod hover;
 mod mouse_dispatch;
 mod phase;

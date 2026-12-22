@@ -541,3 +541,17 @@ pub fn anchor_point(
     };
     Some([fx + offset.0 * scale, fy + offset.1 * scale])
 }
+
+/// 对局世界帧归一化矩形 [左, 下, 右, 上]。E-0193a 6f34a737..78c、
+/// E-0333 S6.56：两锚点相对 CGameUI，偏移量单位是 UI 坐标。
+pub fn world_viewport() -> [f32; 4] {
+    use super::minimap::normbox_supply::WF_ANCHOR_Y_BITS;
+    use crate::fdf::layout::{UI_SPACE_H, UI_SPACE_W};
+
+    let root = [0.0, 0.0, UI_SPACE_H, UI_SPACE_W];
+    let lower = f32::from_bits(WF_ANCHOR_Y_BITS);
+    let upper = f32::from_bits(0xbca3_d70a);
+    let [left, bottom] = anchor_point(root, 6, (0.0, lower), 1.0, false).unwrap();
+    let [right, top] = anchor_point(root, 2, (0.0, upper), 1.0, false).unwrap();
+    crate::world_entry::viewport_quad([bottom, left, top, right])
+}
