@@ -1077,6 +1077,7 @@ pub(super) fn launch_world(
 
 #[cfg(test)]
 mod tests {
+    include!("menu_sale.rs");
     use war3::game_session::{PlayRequest, PLAY_REQUEST_GATE_BIT};
     use war3::loader::installroot::sha256_file;
     use war3::menuflow::PlayHandoff;
