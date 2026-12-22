@@ -787,6 +787,12 @@ impl ClientApp {
             );
             self.command_cells_quads_logged = true;
         }
+        // 肖像双条条带（SELINFO-PORTRAIT-FACE-W 2026-12-22）：D1 懒建底色×
+        // LAZY 几何（固定条块——刷新路无条宽写站＝E-0333 增补 HUD-EV4 static
+        // §3 站级普查）。须在 cache.refresh 前＝纹理下标与载荷表同序对齐
+        // （命令卡图标同位纪律）；quad 先于 selection_info 文本入列＝文本
+        // 层叠条块上。
+        self.hud.append_portrait_bar_strips(&mut list);
         self.tally.last_quads = list.quads.len();
         self.cache.refresh(&mut self.hud, &list);
         #[cfg(not(feature = "fontraster"))]

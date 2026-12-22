@@ -186,6 +186,7 @@ pub mod data;
 pub mod emission;
 pub mod minimap;
 pub mod portrait;
+pub mod portrait_face;
 pub mod resources;
 pub mod selection;
 pub mod selection_info;

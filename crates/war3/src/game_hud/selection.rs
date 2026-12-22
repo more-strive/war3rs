@@ -242,6 +242,9 @@ pub struct SelectionRuntime {
     pub last_target: Option<SelectionKey>,
     /// 选集目标变化次数（每次＝一次命令栏清理沿）。
     pub target_changes: u32,
+    /// 肖像 SetUnit 门序运行期（SELINFO-PORTRAIT-FACE-W：
+    /// `portrait_face::SetUnitRuntime`——忙位/去抖/隐位清/条帧显隐尾门）。
+    pub portrait_runtime: super::portrait_face::SetUnitRuntime,
 }
 
 impl SelectionRuntime {
@@ -264,6 +267,7 @@ impl SelectionRuntime {
             cells: [CommandCell::default(); COMMAND_CELLS],
             last_target: None,
             target_changes: 0,
+            portrait_runtime: super::portrait_face::SetUnitRuntime::default(),
         }
     }
 }
@@ -471,6 +475,22 @@ impl HudRuntime {
             }
             self.selection.last_target = Some(key);
             self.selection.target_changes = self.selection.target_changes.saturating_add(1);
+        }
+        // 肖像 SetUnit 门序同步（SELINFO-PORTRAIT-FACE-W，2026-12-22）：选集
+        // 刷新链逐次驱动（引擎＝选择→脏标志→肖像总调度→SetUnit vt+0x110，
+        // E-0333 Q-B 选择→脏链；去抖对在身重入零装载＝门序第 4 支）。驱动域
+        // ＝Unit/Building 类（D1 刷新核五门无单位类门＝机器事实，酒馆/能量圈
+        // 等建筑域脚本单位同面）；其余类无已证肖像刷新分派＝运行期态保持
+        // 不猜。
+        if matches!(class, SelectionClass::Unit | SelectionClass::Building) {
+            if let Some(face) = world.selection.first() {
+                let input = super::portrait_face::set_unit_face(face.entity, Some(face));
+                let unit_view = face.unit.is_some().then_some(portrait::UnitView {
+                    tag: portrait::UNIT_TAG,
+                    flags_20: 0,
+                });
+                self.selection.portrait_runtime.sync(&input, unit_view);
+            }
         }
         let target = class.detail_index().unwrap_or(portrait::DETAIL_CLEAR_INDEX);
         let mut ops = Vec::new();

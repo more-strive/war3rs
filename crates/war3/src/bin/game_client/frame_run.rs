@@ -153,6 +153,14 @@ impl HudTextureCache {
         }
         let mut entries = Vec::with_capacity(list.textures.len());
         for path in &list.textures {
+            // 产品内建纯色载体（SELINFO-PORTRAIT-FACE-W：肖像双条条带——
+            // LMCREATE-W 先例同族）：1×1 不透明白载荷＝顶点色承载底色的采样
+            // 源；缺档降级透明档不适用于载体（transparent 载荷会把条块画
+            // 没），混合档由 texture_modes 的 SOLID_FILL_BLEND_MODE 承载。
+            if path == war3::render::frameui::SOLID_WHITE_TEX_KEY {
+                entries.push((1, 1, vec![255, 255, 255, 255]));
+                continue;
+            }
             if let Some((_, image)) = self.terrain.as_ref().filter(|(key, _)| key == path) {
                 entries.push(image.clone());
                 continue;
