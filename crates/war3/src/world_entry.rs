@@ -1079,6 +1079,53 @@ impl WorldEntryChain {
         }
     }
 
+    /// 小地图迷雾查询面（MINIMAP-CONTENT-W 2026-12-22：E-0259 事实④ 小地图
+    /// 渲染抑制站 `FUN_6f76d270` 的查询侧供给）。返回 `(fog_enabled, state)`
+    /// ——`fog_enabled`＝网格 `FogEnable` 开关读数（关＝`FUN_6f76d270` 不查
+    /// 询臂），`state`＝`FUN_6f1c3010` 查询值（4=可见）。车道缺席＝`None`
+    /// 如实（内容侧 `GridAbsent`）。**车道迷雾写核零生产写方**（视野累加链
+    /// `FUN_6f233e90` 未接线）＝查询值如实反映零写网格。
+    pub fn minimap_fog_state_at(&self, x: f32, y: f32, slot: i32) -> Option<(bool, u32)> {
+        let lane = self.script.as_ref()?;
+        let fog = &lane.domain.core.camera_fog().fog_map;
+        Some((fog.fog_enabled, fog.query_world_state(x, y, slot)))
+    }
+
+    /// 小地图迷雾网格只读（视口覆盖框/组点查询共用；车道缺席＝None 如实）。
+    pub fn minimap_fog_grid(&self) -> Option<&crate::world_runtime::camera_fog::FogOfWarGrid> {
+        self.script
+            .as_ref()
+            .map(|lane| &lane.domain.core.camera_fog().fog_map)
+    }
+
+    /// 小地图 ping 环投影（E-0259 事实⑥ `PingMinimap`/`PingMinimapEx` native
+    /// →16 槽环产品承载现读；车道缺席＝空面）。
+    pub fn minimap_ping_ring(
+        &self,
+    ) -> Vec<crate::world_runtime::misc_ui_flow::world_aux::MinimapPing> {
+        self.script
+            .as_ref()
+            .map(|lane| lane.domain.core.misc_ui_flow.minimap.ring.clone())
+            .unwrap_or_default()
+    }
+
+    /// 脚本英雄句柄集（E-0308 `UnitRecord::hero` 在册活性集投影；小地图英
+    /// 雄标记消费——MINIMAP-CONTENT-W 2026-12-22）。车道缺席＝空集。
+    pub fn script_hero_handles(&self) -> std::collections::BTreeSet<i32> {
+        self.script
+            .as_ref()
+            .map(|lane| {
+                lane.domain
+                    .core
+                    .units()
+                    .iter()
+                    .filter(|(_, rec)| !rec.removed && rec.hero.is_some())
+                    .map(|(&h, _)| h)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     /// 脚本单位实体在活性集内的存在性（句柄↔锚比对——tick_exec 既有读面
     /// 零新访问器；removed 旗行=活性集口径，E-0253 注记二）。
     fn script_unit_active(&self, id: crate::world_entities::EntityId) -> bool {

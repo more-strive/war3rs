@@ -139,6 +139,34 @@ pub fn assemble(skin: &SkinBases) -> TeamColorAssembly {
     }
 }
 
+/// 单位域队色索引单源（显式 `SetUnitColor` 优先〔E-0318 U6〕→owner 玩家槽
+/// 推导兜底＝[`player_index::team_color_index`]（`FUN_6f324c90` 转录）
+/// no-game 臂：槽记录缺→槽本身→mod 族计数〔族计数 16＝e0264 增补④ D6〕）。
+/// 负槽/负覆盖＝不在建模集→`None`（消费方审计面自定）。关系色域链
+/// （`FUN_6f31f0d0` 四域）＝运行期面沿留（原 world_scene 私有式迁此单源，
+/// MINIMAP-CONTENT-W 2026-12-22——小地图组点同色域消费）。
+#[must_use]
+pub fn script_unit_team_index(owner: i32, color: Option<i32>) -> Option<u32> {
+    let family_count = TEAM_COLOR_COUNT as u32;
+    if let Some(index) = color
+        .and_then(|value| u32::try_from(value).ok())
+        .filter(|&index| index < family_count)
+    {
+        return Some(index);
+    }
+    let owner = u32::try_from(owner).ok()?;
+    let env = player_index::ColorIndexEnv {
+        family_count,
+        teamcolor_panel_current: 0,
+        domain_self: 0,
+        domain_ally_of_local: 0,
+        domain_slot_ge_c: 0,
+        domain_other: 0,
+        game: None,
+    };
+    Some(player_index::team_color_index(owner, &env))
+}
+
 /// 语料全路径（默认基名——各族独立目录 `ReplaceableTextures\{base}\`；
 /// 探针 G 组：TeamColor00..15.blp+TeamGlow00..15.blp 恰 16 全谱）。
 pub fn corpus_paths() -> Vec<String> {

@@ -89,6 +89,10 @@ pub mod normbox_supply;
 /// 局部域矩阵，矩阵缺席＝结构化不派发。MINIMAP-RUNTIME-W R652 消费）。
 pub mod interaction;
 
+/// 小地图动态内容供给模型（组点/可见性门/视口覆盖框/地图信号；矩阵供给缺
+/// 口＝屏上像素发射结构化不造。MINIMAP-CONTENT-W 2026-12-22 消费）。
+pub mod content;
+
 // ─────────────────────────
 // 引擎锚（E-0333 ②／③；minimap-static §3 逐地址引证）
 // ─────────────────────────

@@ -241,6 +241,9 @@ pub(super) struct ClientApp {
     /// 求世界目标／释放·离窗·失焦·模态解捕获。实时 M(+0x72c) 矩阵尚未由
     /// 取证闭合的重建链接通 ⇒ 显式 `None` 缺席（不猜矩阵、不穿透背后单位）。
     minimap_input: MinimapInputState,
+    /// 小地图动态内容组装（MINIMAP-CONTENT-W 2026-12-22）：真实世界状态→
+    /// 组点/可见性/覆盖框/ping 数据面；矩阵供给缺口＝屏上像素结构化不发射。
+    minimap_content: super::minimap_content::ContentState,
     match_menu: MatchMenu,
     fps: PresentedFps,
     /// 帧重入闸（`RedrawRequested`／`Moved` 补帧共用）。
@@ -423,6 +426,7 @@ impl ClientApp {
             scroll_keys: KeyScrollState::default(),
             mouse_pan: MousePanState::default(),
             minimap_input: MinimapInputState::new(None),
+            minimap_content: super::minimap_content::ContentState::new(),
             match_menu: MatchMenu::default(),
             fps: PresentedFps::default(),
             frame_gate: FrameGate::default(),
@@ -917,6 +921,18 @@ impl ClientApp {
         };
         if menu.is_none() {
             self.cache.append_map(&self.hud, &mut list);
+            // 小地图动态内容数据面（MINIMAP-CONTENT-W 2026-12-22）：组色表
+            // 懒装载＋真实世界状态→内容计划（组点/可见性/覆盖框/ping；结构
+            // 化行变化才打印）。屏上像素发射＝矩阵供给缺口不造（不造估算比
+            // 例映射）。视口域＝本帧表面尺寸（size_w/h 同域）。
+            self.minimap_content.ensure_group_colors(&mut self.hud);
+            let mut chain = self.driver.chain_mut();
+            self.minimap_content.frame(
+                &mut chain,
+                &snapshot,
+                [size_w, size_h],
+                self.local_slot,
+            );
         }
         // tip 语料纹理挂载（HUD-TIP-W R352；契约 (b)）：war3skins [Default]
         // 名集（bg 对＋四图标名＝tip 发射可引用名面）→语料路径 append 纹理表

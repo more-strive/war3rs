@@ -114,6 +114,7 @@ mod frame_run;
 mod game_camera;
 mod headless;
 mod match_menu;
+mod minimap_content;
 mod phase;
 mod script_bootstrap;
 mod session_hud;

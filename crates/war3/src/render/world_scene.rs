@@ -569,26 +569,8 @@ impl WorldScene {
     /// 默认面（12=中性被动声明形，R286）；越谱下标（`owner_team_input`
     /// None）同审计面。
     fn script_unit_team_index(owner: i32, color: Option<i32>) -> Option<u32> {
-        let family_count = crate::render::team_colors::TEAM_COLOR_COUNT as u32;
-        if let Some(index) = color
-            .and_then(|value| u32::try_from(value).ok())
-            .filter(|&index| index < family_count)
-        {
-            return Some(index);
-        }
-        let owner = u32::try_from(owner).ok()?;
-        let env = crate::render::team_colors::player_index::ColorIndexEnv {
-            family_count,
-            teamcolor_panel_current: 0,
-            domain_self: 0,
-            domain_ally_of_local: 0,
-            domain_slot_ge_c: 0,
-            domain_other: 0,
-            game: None,
-        };
-        Some(crate::render::team_colors::player_index::team_color_index(
-            owner, &env,
-        ))
+        // 单源委托（MINIMAP-CONTENT-W 2026-12-22 迁出——小地图组点同色域消费）。
+        crate::render::team_colors::script_unit_team_index(owner, color)
     }
 
     fn script_unit_team(
