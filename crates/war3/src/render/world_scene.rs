@@ -47,6 +47,7 @@ use crate::world_state::ScriptUnitsFace;
 mod pose;
 
 pub use pose::{PoseStep, UnitPoseLayer};
+mod effects;
 mod gpu;
 mod terrain_z;
 
@@ -65,6 +66,8 @@ pub enum InstanceDomain {
     DooMapObject,
     /// 脚本单位（车道活记录——E-0281 UnitUI e0 file 已驱动）。
     ScriptUnit,
+    /// Script-created world point effect (E-0313 E3).
+    GroundEffect,
 }
 
 /// 场景实例（呈现侧物化；与实体仓一一对应）。
@@ -211,6 +214,7 @@ pub struct SceneStats {
 /// 世界场景实体集合（呈现侧物化；单一源=世界快照）。
 pub struct WorldScene {
     models: Vec<SceneModel>,
+    ground_effects: effects::GroundEffects,
     map_assets: Option<crate::mapload::MapArchive>,
     model_index: HashMap<ModelKey, usize>,
     instances: Vec<SceneInstance>,
@@ -232,6 +236,7 @@ impl WorldScene {
     pub fn empty() -> Self {
         WorldScene {
             models: Vec::new(),
+            ground_effects: effects::GroundEffects::default(),
             map_assets: None,
             model_index: HashMap::new(),
             instances: Vec::new(),

@@ -1156,6 +1156,7 @@ mod tests {
                     InstanceDomain::DooDoodad => 1,
                     InstanceDomain::DooMapObject => 2,
                     InstanceDomain::ScriptUnit => 3,
+                    InstanceDomain::GroundEffect => continue,
                 };
                 counts[i] += 1;
             }

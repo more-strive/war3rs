@@ -994,6 +994,11 @@ impl WorldEntryChain {
             .map(|lane| &lane.domain.core.camera_fog().camera)
     }
 
+    /// Snapshot of the script effects available to the world renderer.
+    pub fn script_effects(&self) -> Option<&crate::world_runtime::fx_env::effect::EffectManager> {
+        self.script.as_ref().map(|lane| &lane.domain.core.fx_env().effects)
+    }
+
     /// Current terrain distance fog slots from the same script lane as the camera.
     pub fn terrain_fog_state(&self) -> Option<&crate::world_runtime::camera_fog::TerrainFogState> {
         self.script

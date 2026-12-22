@@ -840,6 +840,11 @@ impl ClientApp {
         let snapshot = self.driver.chain().world_state();
         if let Some(scene) = self.world_scene.as_mut() {
             scene.update_script_units(&snapshot.script_units, |p| self.hud.read_texture_bytes(p));
+            scene.sync_ground_effects(
+                self.driver.chain().script_effects(),
+                snapshot.clock.game_ms,
+                |p| self.hud.read_texture_bytes(p),
+            );
         }
         // 会话→HUD 接线三腿（W2 班线F；HUD 触点=逐帧）：域快照（车道在场=
         // 拷出快照/缺席=显式空投影）→ 相位/资源读数/结果码投影 → 发射级

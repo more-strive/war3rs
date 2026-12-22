@@ -384,8 +384,13 @@ fn three_maps_gpu_frame_oracle() {
         });
         let view = tex.create_view(&war3::render::wgpu::TextureViewDescriptor::default());
 
-        let mut run = |gpu: &mut WorldModelsGpu, with_world: bool| -> Vec<u8> {
-            let draws = gpu.draws[..subset_n].to_vec();
+        let mut run = |gpu: &mut WorldModelsGpu, with_world: bool, effect| -> Vec<u8> {
+            let mut draws = if with_world {
+                gpu.draws[..subset_n].to_vec()
+            } else {
+                Vec::new()
+            };
+            draws.extend(effect);
             gpu_read_frame(
                 &mut f3d,
                 &device,
@@ -394,7 +399,7 @@ fn three_maps_gpu_frame_oracle() {
                 RenderFrame {
                     terrain: TerrainLayer::None,
                     model: ModelSlot::Absent,
-                    world_models: with_world.then(|| WorldModels {
+                    world_models: (!draws.is_empty()).then(|| WorldModels {
                         renderers: &mut gpu.renderers[..],
                         draws: &draws[..],
                         view_proj: probe_vp,
@@ -409,14 +414,14 @@ fn three_maps_gpu_frame_oracle() {
                 },
             )
         };
-        let a1 = run(&mut gpu, true);
-        let a2 = run(&mut gpu, true);
+        let a1 = run(&mut gpu, true, None);
+        let a2 = run(&mut gpu, true, None);
         assert_eq!(
             common::sha256(&a1),
             common::sha256(&a2),
             "{name} 双跑同哈希"
         );
-        let b = run(&mut gpu, false);
+        let b = run(&mut gpu, false, None);
         assert_ne!(
             common::sha256(&a1),
             common::sha256(&b),
@@ -471,6 +476,64 @@ fn three_maps_gpu_frame_oracle() {
             assert_eq!(gpu.draws.last().unwrap().renderer, renderer + 1);
             gpu.sync_models(&device, &queue, &scene);
             assert_eq!(gpu.renderers.len(), initial_renderers + 2);
+
+            use war3::render::world_scene::InstanceDomain;
+            use war3::world_runtime::fx_env::effect::{EffectDestroyAction, EffectManager};
+            let mut effects = EffectManager::new();
+            let path = r"Units\Human\HeroArchMage\HeroArchMage.mdl";
+            let handle = effects.add_special_effect(Some(path), fx, fy, 0.0);
+            effects.add_special_effect(None, fx, fy, 0.0);
+            effects.add_special_effect_target(Some(path), 17, true, "origin");
+            let start_ms = 100;
+            scene.sync_ground_effects(Some(&effects), start_ms, chain_reader(&mut chain));
+            let active: Vec<_> = scene
+                .instances()
+                .iter()
+                .enumerate()
+                .filter(|(_, inst)| inst.domain == InstanceDomain::GroundEffect && inst.visible)
+                .collect();
+            assert_eq!(active.len(), 1);
+            let (effect_slot, effect) = active[0];
+            let effect_model = scene
+                .drawable_model_at(effect_slot)
+                .expect("loaded real effect");
+            assert_eq!(effect.transform.unwrap().translation[..2], [fx, fy]);
+            assert!(scene.models()[effect_model].path.ends_with(".mdx"));
+            gpu.sync_models(&device, &queue, &scene);
+            gpu.refresh_draws(&scene);
+            let draw = *gpu.draws.last().unwrap();
+            assert_eq!(Some(draw.renderer), gpu.renderer_of_model(effect_model));
+            let effect_pixels = run(&mut gpu, false, Some(draw));
+            assert_ne!(effect_pixels, b, "point effect reaches the GPU");
+
+            assert!(matches!(
+                effects.destroy_effect(handle, 5.0),
+                EffectDestroyAction::TimedEffectDeath { .. }
+            ));
+            scene.sync_ground_effects(Some(&effects), 200, chain_reader(&mut chain));
+            scene.sync_ground_effects(Some(&effects), 5199, chain_reader(&mut chain));
+            assert!(scene.drawable_model_at(effect_slot).is_some());
+            scene.sync_ground_effects(Some(&effects), 5200, chain_reader(&mut chain));
+            gpu.refresh_draws(&scene);
+            assert!(scene.drawable_model_at(effect_slot).is_none());
+            assert!(gpu
+                .draws
+                .iter()
+                .all(|draw| draw.renderer != gpu.renderer_of_model(effect_model).unwrap()));
+
+            let another = effects.add_special_effect(Some(path), fx, fy, 0.0);
+            scene.sync_ground_effects(Some(&effects), 5200, chain_reader(&mut chain));
+            assert!(
+                scene.drawable_model_at(effect_slot).is_some(),
+                "expired slot is reused"
+            );
+            effects.records.get_mut(&another).unwrap().domain.state_14 = 1 << 31;
+            assert_eq!(
+                effects.destroy_effect(another, 5.0),
+                EffectDestroyAction::ImmediateDestroy
+            );
+            scene.sync_ground_effects(Some(&effects), 5200, chain_reader(&mut chain));
+            assert!(scene.drawable_model_at(effect_slot).is_none());
         }
         drop(tex);
         let _ = std::fs::remove_file(map_file_leftover(name));

@@ -147,6 +147,7 @@ pub struct EffectRecord {
     pub fogged_host_domain: EffectDomainGate,
     pub fogged_host_notified: bool,
     pub destroy_action: Option<EffectDestroyAction>,
+    pub destroy_revision: u32,
 }
 
 /// 特效管理器（E3）。
@@ -201,6 +202,7 @@ impl EffectManager {
                 fogged_host_domain: EffectDomainGate::default(),
                 fogged_host_notified: false,
                 destroy_action: None,
+                destroy_revision: 0,
             },
         );
         h
@@ -248,6 +250,7 @@ impl EffectManager {
                 fogged_host_domain: EffectDomainGate::default(),
                 fogged_host_notified: false,
                 destroy_action: None,
+                destroy_revision: 0,
             },
         );
         h
@@ -399,6 +402,7 @@ impl EffectManager {
             }
         };
         rec.destroy_action = Some(action);
+        rec.destroy_revision = rec.destroy_revision.wrapping_add(1);
         action
     }
 }

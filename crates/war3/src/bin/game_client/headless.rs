@@ -86,6 +86,7 @@ fn log_scene_assets(scene: &WorldScene) {
         InstanceDomain::DooDoodad,
         InstanceDomain::DooMapObject,
         InstanceDomain::ScriptUnit,
+        InstanceDomain::GroundEffect,
     ] {
         let mut instances = 0;
         let mut drawable = 0;
@@ -213,6 +214,12 @@ pub(super) fn run_headless(
             driver.host_mut().now_sec = input.ts_ms as f32 / 1000.0;
         }
         push_frame_audited(&mut driver, input, &mut tally);
+        if let Some(scene) = world_scene.as_mut() {
+            let chain = driver.chain();
+            scene.sync_ground_effects(chain.script_effects(), chain.hud_face().game_ms, |p| {
+                hud.read_texture_bytes(p)
+            });
+        }
         // 条带两站体（FUN_6f368480 地形域；离线声明域=walker/camera 双缺席）。
         strip.update(None, None);
     }
