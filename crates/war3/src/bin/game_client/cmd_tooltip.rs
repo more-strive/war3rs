@@ -8,6 +8,10 @@
 //! - 费用/库存：`Units\UnitBalance.slk`（[`super::cmd_prices`]；`Goldcost`/
 //!   `Lumbercost`/`Foodcost`/`StockMax` 等）。
 //! - 字符串占位：地图包 `war3map.wts`（`TRIGSTR_*` 展开）。
+//! - Profile 多值（E-0055/E-0095/E-0227：`FUN_6f18bde0` 逗号切分＋双引号
+//!   感知、一键多值保序）：单位 `Name`/`Tip`/`Ubertip`/`Hotkey` 等展示域取
+//!   首个值；真档 `Hmbr UberTip` 行含后续逗号引号段（Mountain King 残段），
+//!   只展示首段原文，不把残段拼进弹窗。
 //! - 字号：`UI\MiscUI.txt` `[FontHeights]` `ToolTipName`/`ToolTipDesc`/
 //!   `ToolTipCost`（缺键回退 War3Patch 语料值 0.011，见 E-0334 面）。
 //!
@@ -184,6 +188,17 @@ impl CommandTipData {
     /// 解析对象 id 的 tooltip 文本（大小写不敏感节/键查找；值去引号＋
     /// TRIGSTR 展开＋trim）。
     pub fn tip_text(&self, id: &str) -> UnitTipText {
+        let get_string = |aliases: &[&str]| -> String {
+            for alias in aliases {
+                if let Some(raw) = field_ci(&self.strings, id, alias) {
+                    let cleaned = self.clean_profile_value(&raw);
+                    if !cleaned.is_empty() {
+                        return cleaned;
+                    }
+                }
+            }
+            String::new()
+        };
         let get = |table: &TxtObjectTable, aliases: &[&str]| -> String {
             for alias in aliases {
                 if let Some(raw) = field_ci(table, id, alias) {
@@ -195,14 +210,14 @@ impl CommandTipData {
             }
             String::new()
         };
-        let name_field = get(&self.strings, &["Name"]);
-        let tip = get(&self.strings, &["Tip"]);
+        let name_field = get_string(&["Name"]);
+        let tip = get_string(&["Tip"]);
         let name = if !name_field.is_empty() {
             name_field
         } else {
             tip.clone()
         };
-        let ubertip = get(&self.strings, &["Ubertip", "Description"]);
+        let ubertip = get_string(&["Ubertip", "Description"]);
         // Func 侧条件：Requires/Requires1/Requires2（按名序拼接去重）。
         let mut conds: Vec<String> = Vec::new();
         for key in ["Requires", "Requires1", "Requires2"] {
@@ -229,6 +244,12 @@ impl CommandTipData {
         strip_quotes(s.trim()).trim().to_string()
     }
 
+    /// Profile 多值清洗：按引号感知逗号拆分取首值，再做 [`Self::clean`]。
+    fn clean_profile_value(&self, raw: &str) -> String {
+        let first = first_profile_element(raw);
+        self.clean(&first)
+    }
+
     /// 热键是否匹配（大小写不敏感单字符）。
     pub fn hotkey_matches(&self, id: &str, key: char) -> bool {
         match self.tip_text(id).hotkey {
@@ -247,10 +268,7 @@ impl CommandTipData {
             field_ci(&self.ability_profile, id, key)
                 .map(|raw| {
                     // 逐级逗号表（引号感知拆分）取级 0 元素后清洗。
-                    let first = war3::objability::split_profile_elements(&raw)
-                        .into_iter()
-                        .next()
-                        .unwrap_or_default();
+                    let first = first_profile_element(&raw);
                     self.clean(&first)
                 })
                 .unwrap_or_default()
@@ -273,10 +291,7 @@ impl CommandTipData {
             .or_else(|| {
                 for key in ["Tip", "Ubertip"] {
                     if let Some(raw) = field_ci(&self.ability_profile, id, key) {
-                        let first = war3::objability::split_profile_elements(&raw)
-                            .into_iter()
-                            .next()
-                            .unwrap_or_default();
+                        let first = first_profile_element(&raw);
                         if let Some(c) = markup_hotkey(&self.clean(&first)) {
                             return Some(c);
                         }
@@ -462,6 +477,14 @@ fn strip_quotes(s: &str) -> &str {
     }
 }
 
+/// Profile 值切分（`FUN_6f18bde0`，引号感知逗号）取首个值。
+fn first_profile_element(raw: &str) -> String {
+    war3::objability::split_profile_elements(raw)
+        .into_iter()
+        .next()
+        .unwrap_or_default()
+}
+
 /// 大小写不敏感节/键字段读取（返回原始值，未清洗；节不存在 None）。
 fn field_ci(table: &TxtObjectTable, id: &str, key: &str) -> Option<String> {
     let exact = table.section(id);
@@ -481,7 +504,8 @@ fn field_ci(table: &TxtObjectTable, id: &str, key: &str) -> Option<String> {
 /// `Tip`/`Ubertip` 的 `|cffffcc00X|r` 色标内单字母数字。
 fn unit_hotkey(table: &TxtObjectTable, wts: &WtsTable, id: &str) -> Option<char> {
     let clean = |raw: &str| -> String {
-        let s = strip_quotes(raw.trim());
+        let first = first_profile_element(raw);
+        let s = strip_quotes(first.trim());
         let s = wts.expand_in_place(s);
         strip_quotes(s.trim()).trim().to_string()
     };
@@ -635,6 +659,29 @@ mod tests {
         assert_eq!(tip.line1, "XXXX");
         assert!(tip.line2.is_none());
         assert!(tip.line3.is_none());
+    }
+
+    #[test]
+    fn multi_value_profile_tooltip_uses_first_element() {
+        let strings = synth_table(&[
+            ("Hmbr", "Name", "\"Lord of Olympus\""),
+            (
+                "Hmbr",
+                "UberTip",
+                "\"Once a deity, master of storms.\",\" adept at offensive combat\",\" Thunder Clap\"",
+            ),
+            ("hfoo", "Hotkey", "\"Q\",\"W\""),
+        ]);
+        let data = data_with(strings, TxtObjectTable::new(), TxtObjectTable::new());
+        let t = data.tip_text("Hmbr");
+        assert_eq!(t.name, "Lord of Olympus");
+        assert_eq!(
+            t.ubertip, "Once a deity, master of storms.",
+            "Profile 逗号多值只取首段，引号内逗号保留"
+        );
+        assert!(!t.ubertip.contains("adept at offensive combat"));
+        assert!(!t.ubertip.contains("Thunder Clap"));
+        assert_eq!(data.tip_text("hfoo").hotkey, Some('Q'));
     }
 
     #[test]

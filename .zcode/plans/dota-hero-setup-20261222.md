@@ -41,6 +41,25 @@
 - 开局库存/库存预检门、补货计时器循环与展示刷新、购买后区域进入/选中/相机登记、重复点击去重等沿既有记录缺口未在本刀实现。
 - 未运行全量测试/构建（多窗口令），未打包、未推送、未创建 worktree。
 
+## 追加：悬停英雄 tooltip 内容修复 20261222
+
+- 问题（用户报「hover英雄的弹窗内容显示不对」）：真档地图 `Units\CampaignUnitStrings.txt` 的 `[Hmbr]` 行 `UberTip="...Movement speed of 295."," adept at offensive combat and disrupting enemy troops. Can learn Storm Bolt"," Thunder Clap"," Bash and Avatar. |n|n|cffffcc00Attacks land units.|r"` 是一键多值（引号感知逗号拆分后 4 个值）。旧 `cmd_tooltip` 只剥最外层引号，把后面 Mountain King 残段拼入 Zeus 描述，悬停 Hmbr 时行3显示错误内容；其余 11 英雄未见残段（逐条临时打印核验后已撤）。
+- 证据（在库）：E-0055 / E-0095 / E-0227 记录引擎 Profile 值切分 `FUN_6f18bde0`：逗号切分＋双引号感知（引号内逗号不拆、剥引号）、一键多值保序；与 `crates/war3/src/profile.rs`、`objability::split_profile_elements` 实现一致。展示域取首值符合该多值形态。
+- 修复（`crates/war3/src/bin/game_client/cmd_tooltip.rs`）：新增 `first_profile_element`（复用 `war3::objability::split_profile_elements` 取首值）；单位 `Name`/`Tip`/`Ubertip`/`Description` 与 `Hotkey` 清洗改走首值（`clean_profile_value` 或 `first_profile_element` 后再 `clean`）；`Requires*` 条件仍保持原 `clean` 不清首值（既有条件拼接契约不变）；能力 tooltip 的逐级取级 0 路径改用同一 helper，语义不变。
+- 回归：
+  - `cmd_tooltip::tests::multi_value_profile_tooltip_uses_first_element`（新增，合成 Profile 逗号多值，验证首值保留引号内逗号且不混入残段；热键多值取首）。
+  - `dota_cmdbar_interact_r650.rs::real_dota_prices_and_tooltip_texts_r650`（追加）：从真实地图包读出原行断言含 `"Movement speed of 295.\",\" adept at offensive combat and disrupting enemy troops."` 残段；断言解析后 `hmbr.ubertip` 以 `Movement speed of 295.` 结尾且不含 `adept at offensive combat`/`Thunder Clap`/`Bash and Avatar`/`Attacks land units`。
+- 通过流程：
+  - `cargo test -p war3 --bin game_client cmd_tooltip::tests` → 5 passed。
+  - `cargo test -p war3 --test dota_cmdbar_interact_r650` → 11 passed。
+  - `cargo test -p war3 --test dota_cmdbar_cards_r655` → 10 passed。
+  - `cargo test -p war3 --test dota_hero_setup_e0308` → 2 passed。
+  - `cargo test -p war3 --test dota_sale_hero_hud` → 1 passed。
+  - `cargo test -p war3 --test dota_sale_entry_e0256` → 8 passed。
+  - `cargo check -p war3 --lib --bin game_client` → Finished（仅既有 warning）。
+  - `rustfmt --edition 2021 --check` 触及两文件（隔离子模块检查）通过；未动 `cmd_prices.rs` 既有格式残留。
+- 未运行全量（多窗口令）。
+
 ## 验证命令（本机）
 
 ```bash

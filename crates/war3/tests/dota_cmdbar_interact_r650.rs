@@ -181,6 +181,38 @@ fn real_dota_prices_and_tooltip_texts_r650() {
         hmbr.ubertip.len() > hmbr.name.len(),
         "Hmbr 扩展描述应长于标题（非空文本面）"
     );
+    // 真档 `Hmbr UberTip` 为 Profile 逗号多值（首段 Zeus 描述后跟
+    // Mountain King 残段）；弹窗只取首段，不得拼入后续残段。
+    {
+        let mut archive = war3::mapload::MapArchive::open(Path::new(map)).expect("地图包可开");
+        let raw = archive
+            .read(b"Units\\CampaignUnitStrings.txt")
+            .expect("真档 CampaignUnitStrings 在包");
+        let raw_text = String::from_utf8_lossy(&raw);
+        assert!(
+            raw_text.contains(
+                "Movement speed of 295.\",\" adept at offensive combat and disrupting enemy troops."
+            ),
+            "真档 Hmbr UberTip 原行确含逗号引号残段"
+        );
+    }
+    assert!(
+        hmbr.ubertip.ends_with("Movement speed of 295."),
+        "Hmbr 描述止于首段原文：{:?}",
+        hmbr.ubertip
+    );
+    for stray in [
+        "adept at offensive combat",
+        "Thunder Clap",
+        "Bash and Avatar",
+        "Attacks land units",
+    ] {
+        assert!(
+            !hmbr.ubertip.contains(stray),
+            "Hmbr 描述不应混入后续逗号引号段 {stray:?}：{:?}",
+            hmbr.ubertip
+        );
+    }
     let tip = build_tip_frame(&data, "Hmbr").expect("Hmbr 应构建 tooltip 帧");
     assert_eq!(tip.gold, 250);
     assert_eq!(tip.lumber, 0);
