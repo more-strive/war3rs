@@ -102,7 +102,14 @@ impl TickExecCore {
         let h = self.next_unit_handle;
         self.next_unit_handle += 1;
         let hero = if crate::world_runtime::hero::is_hero_unit_id(unit_id as u32) {
-            Some(crate::world_runtime::hero::HeroState::default())
+            let setup = self
+                .hero_setup_table
+                .as_ref()
+                .and_then(|t| t.get(unit_id as u32));
+            Some(match setup {
+                Some(profile) => crate::world_runtime::hero::HeroState::from_setup(profile),
+                None => crate::world_runtime::hero::HeroState::default(),
+            })
         } else {
             None
         };

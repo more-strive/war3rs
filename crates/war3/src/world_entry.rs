@@ -818,6 +818,10 @@ pub struct WorldEntryChain {
     /// 重装自动绑定——`unit_init_table_supply` 同形）。
     unit_stock_defaults_supply:
         BTreeMap<u32, crate::script_runtime::tick_exec::SellStockDefaults>,
+    /// 英雄初始状态对象数据表供给面（E-0308 Q1/Q5：`UnitBalance`/`UnitAbilities`
+    /// 七族 + `AbilityData` → 创建站 `HeroState`；宿主经
+    /// [`Self::install_hero_setup_table`] 装入，车道在场即刻绑定、重装自动绑定）。
+    hero_setup_table_supply: Option<crate::world_runtime::hero::setup::HeroSetupTable>,
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面；每帧整体替换）。
     script_ticks: Vec<TickExecReport>,
     /// 记录流站路由审计（帧尾逐事件落档，保序累计）。
@@ -1398,6 +1402,25 @@ impl WorldEntryChain {
         &self,
     ) -> &BTreeMap<u32, crate::script_runtime::tick_exec::SellStockDefaults> {
         &self.unit_stock_defaults_supply
+    }
+
+    /// 安装英雄初始状态对象数据表供给面（E-0308 Q1/Q5）：幂等覆盖，车道在
+    /// 场即刻绑定到当前执行域，未在场存链级待 `install_script_lane` 自动装入。
+    pub fn install_hero_setup_table(
+        &mut self,
+        table: crate::world_runtime::hero::setup::HeroSetupTable,
+    ) {
+        if let Some(lane) = self.script.as_mut() {
+            lane.domain.core.install_hero_setup_table(table.clone());
+        }
+        self.hero_setup_table_supply = Some(table);
+    }
+
+    /// 已安装的英雄初始状态对象数据表只读视图。
+    pub fn hero_setup_table(
+        &self,
+    ) -> Option<&crate::world_runtime::hero::setup::HeroSetupTable> {
+        self.hero_setup_table_supply.as_ref()
     }
 
     /// 前置快照（None=未装配）。

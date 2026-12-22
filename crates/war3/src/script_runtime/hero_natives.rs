@@ -532,6 +532,20 @@ impl TickExecCore {
         tables
     }
 
+    /// 安装英雄初始状态对象数据表（E-0308 Q1/Q5 消费；构造站
+    /// [`TickExecCore::create_unit_world`] 按单位类型取档）。幂等覆盖。
+    pub fn install_hero_setup_table(
+        &mut self,
+        table: crate::world_runtime::hero::setup::HeroSetupTable,
+    ) {
+        self.hero_setup_table = Some(table);
+    }
+
+    /// 已安装的英雄初始状态对象数据表读面。
+    pub fn hero_setup_table(&self) -> Option<&crate::world_runtime::hero::setup::HeroSetupTable> {
+        self.hero_setup_table.as_ref()
+    }
+
     /// 已安装英雄常量读面（审计/测试；`hero_constants` 为 `pub(crate)` 字段，
     /// 外部消费经本面——`domain_tables_ref` 同法先例）。
     pub fn hero_misc_constants(&self) -> &crate::world_runtime::hero::xp::MiscGameHeroConstants {

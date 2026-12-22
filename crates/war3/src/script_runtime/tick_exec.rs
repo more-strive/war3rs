@@ -605,6 +605,9 @@ pub struct TickExecCore {
     pub(crate) player_revivable_heroes: BTreeMap<i32, Vec<i32>>,
     pub(crate) reserved_local_hero_buttons: i32,
     pub(crate) hero_event_log: Vec<(i32, u32)>,
+    /// 英雄初始状态对象数据表（E-0308 Q1/Q5 消费；宿主供给面，键=fourCC
+    /// 大端 u32）。`None`＝未供给，创建站回退 [`HeroState::default`] 占位。
+    pub(crate) hero_setup_table: Option<crate::world_runtime::hero::setup::HeroSetupTable>,
     // ===== E-0311 任务/排行榜/多面板域（Q1–Q6） =====
     /// 域聚合根（三容器＋HUD 仲裁状态机）——桥 `quest_board_natives` 唯一读写面。
     pub(crate) quest_board: crate::world_runtime::quest_board::QuestBoardState,
@@ -851,6 +854,7 @@ impl TickExecCore {
             player_revivable_heroes: BTreeMap::new(),
             reserved_local_hero_buttons: 0,
             hero_event_log: Vec::new(),
+            hero_setup_table: None,
             quest_board: crate::world_runtime::quest_board::QuestBoardState::new(),
             spell_defs: std::collections::BTreeMap::new(),
             spell_abilities: std::collections::BTreeMap::new(),

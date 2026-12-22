@@ -1025,6 +1025,32 @@ impl WorldAssemblyStepper {
         println!(
             "CMD-COSTS install_rows={cost_install_rows} map_rows={cost_map_rows} (DOTA-CMDBAR-INTERACT-W)"
         );
+        // 英雄初始状态对象数据表（E-0308 Q1/Q3/Q4/Q5 消费）：单位对象库
+        // （Step 7 `assemble_prelude` 已装）+ 能力对象库（上站刚装）+ 串表，
+        // 逐 `UnitBalance` 英雄行装配 `HeroState` 初始档（主属性/三围/成长/
+        // 5 槽技能定义/mana0/人口）。缺库＝结构化缺席，创建站回退占位。
+        let hero_setup_rows = {
+            let chain = driver.chain();
+            match (chain.unit_obj_db(), chain.ability_db()) {
+                (Some(unit_db), Some(ability_db)) => {
+                    let empty = war3::objtxt::TxtObjectTable::new();
+                    let profile = chain.txt_tables().unwrap_or(&empty);
+                    let table = war3::world_runtime::hero::setup::build_hero_setup_table(
+                        unit_db,
+                        ability_db,
+                        profile,
+                    );
+                    let rows = table.len();
+                    driver.chain_mut().install_hero_setup_table(table);
+                    Some(rows)
+                }
+                _ => None,
+            }
+        };
+        match hero_setup_rows {
+            Some(rows) => println!("HERO-SETUP rows={rows} (E-0308 Q1/Q5 object-data hero init)"),
+            None => println!("HERO-SETUP absent (unit/ability db unavailable)"),
+        }
         // 命令按钮 tooltip 数据包（Strings/Func/wts/MiscUI 字号；装载失败
         // 各面空不 panic）。
         let cmd_data = {

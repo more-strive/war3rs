@@ -15,6 +15,7 @@ pub mod profile;
 pub mod proper_name;
 pub mod regen;
 pub mod revive;
+pub mod setup;
 pub mod skills;
 pub mod tables;
 pub mod xp;
@@ -194,5 +195,33 @@ impl HeroState {
             mana0: 100.0,
             food_used: 5,
         }
+    }
+
+    /// 由对象数据装配的初始状态（[`setup::HeroSetupProfile`]）构造英雄状态：
+    /// 覆盖 E-0308 Q1/Q5 已锚定的主属性、三围基础/成长、5 槽技能定义、`mana0`
+    /// 与人口占用；技能点初值按 `Setup` 语义 `min(1, sum(max_lv))` 计算。
+    /// 其余字段保留默认/构造器初值（边界见 [`setup`] 模块头注）。
+    pub fn from_setup(profile: &setup::HeroSetupProfile) -> Self {
+        let max_sum: u64 = profile
+            .ability_slots
+            .iter()
+            .map(|s| u64::from(s.max_level))
+            .sum();
+        let mut hero = Self {
+            primary_attr: profile.primary_attr,
+            str_base_plus_bonus: profile.strength,
+            agi_base_plus_bonus: profile.agility,
+            int_base_plus_bonus: profile.intellect,
+            str_plus: profile.str_plus,
+            agi_plus: profile.agi_plus,
+            int_plus: profile.int_plus,
+            ability_slots: profile.ability_slots,
+            skill_points: i32::from(max_sum > 0),
+            mana0: profile.mana0,
+            food_used: profile.food_used,
+            ..Self::default()
+        };
+        hero.abil_flags |= HERO_ABIL_FLAG_MANA_REGEN;
+        hero
     }
 }

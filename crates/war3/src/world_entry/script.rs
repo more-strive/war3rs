@@ -108,6 +108,7 @@ impl WorldEntryChain {
             ai_script_source: None,
             unit_init_table_supply: None,
             unit_stock_defaults_supply: BTreeMap::new(),
+            hero_setup_table_supply: None,
             script_ticks: Vec::new(),
             chain_routes: Vec::new(),
             in_game_0610: 0,
@@ -209,6 +210,11 @@ impl WorldEntryChain {
         // 读 `vt+0x330/0x334` 默认）；链级供给随车道装入/重装自动绑定。
         for (&unit_id, &value) in &self.unit_stock_defaults_supply {
             domain.core.set_unit_stock_default(unit_id, value);
+        }
+        // 英雄初始状态对象数据表供给面（E-0308 Q1/Q5；链级供给随车道装入/
+        // 重装自动绑定，`unit_stock_defaults_supply` 同形）。
+        if let Some(table) = &self.hero_setup_table_supply {
+            domain.core.install_hero_setup_table(table.clone());
         }
         // 世界活跃门（E-0330 增补二 §3.3）：本车道执行域在世界建成后才推进，
         // `[0x6fbe4238]∧[+0x3e0]!=0` 恒真——线程定时事件可投递。
