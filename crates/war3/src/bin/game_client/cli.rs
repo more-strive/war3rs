@@ -46,7 +46,7 @@ Options:
                      E-0231 fact H — diagnostic supply, war3_game same form)
   --buffer <ms>      seed [slot0+0x284] after --open-gate (default 25)
   --open-gate        explicitly inject F3 stations NONE->JOINED->STATE_3->
-                     PLAYING (trigger source unproven, E-0231; explicit
+                     PLAYING (local GameReady record supply pending; explicit
                      injection discipline, same as war3_game)
   --jass-gate <s>    open | closed (default open). closed = diagnostic
                      injection of FUN_6f7e3200 JASS session returning 0.

@@ -2059,6 +2059,67 @@ fn menu_play_handoff_reaches_load_session_and_world_entry_chain() {
     let _ = std::fs::remove_dir_all(&tmp_root);
 }
 
+#[test]
+fn e0338_dota_play_emits_local_handoff() {
+    use std::path::Path;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    let map = Path::new(CORPUS).join("../DotA v6.83d.w3x");
+    if !corpus_ready() || !map.is_file() {
+        assert_ne!(std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(), Ok("1"));
+        eprintln!("SKIP_ENV missing baseline install or DotA map");
+        return;
+    }
+    assert_eq!(
+        crate::loader::installroot::sha256_file(&map).unwrap(),
+        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
+    );
+    // 菜单浏览器只在安装根 Maps 树内回选；真档放入唯一临时 Maps 树，
+    // 扫描闭包给出同一条目（menu_play_handoff 同配方）。
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp_root = std::env::temp_dir().join(format!("menu_dota_play_{seq}"));
+    let maps_dir = tmp_root.join("Maps");
+    std::fs::create_dir_all(&maps_dir).expect("临时 Maps 目录建");
+    std::fs::copy(&map, maps_dir.join("DotA v6.83d.w3x")).expect("真档拷入临时 Maps");
+    let map_rel_pref = format!(r"{}\Maps\DotA v6.83d.w3x", tmp_root.display());
+    let root_uri = tmp_root.display().to_string().replace('\\', "/");
+    let mut menu = assemble_menu();
+    if let Some(ml) = menu.map_list.as_mut() {
+        ml.set_scan(Box::new(move |rel: &str| {
+            let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
+            if norm == format!("{root_uri}/Maps") {
+                Ok(vec![("DotA v6.83d.w3x".to_string(), false)])
+            } else {
+                Ok(Vec::new())
+            }
+        }));
+    }
+    menu.rt.prefs.write_text(0x43, Some(map_rel_pref.as_str()));
+    to_main_menu(&mut menu);
+    click_control(&mut menu, 2, "SinglePlayerButton");
+    click_control(&mut menu, 4, "SkirmishButton");
+    assert_eq!(menu.pump_case_timers(1.0), 1);
+    assert_eq!(menu.rt.mgr.current, Some(5));
+    assert!(
+        menu.map_list
+            .as_ref()
+            .unwrap()
+            .browser
+            .has_valid_map_selection(),
+        "真档回选成立（偏好全路径→FS 条目命中）"
+    );
+    click_control(&mut menu, 5, "PlayGameButton");
+    assert!(dispatched(&mut menu, 5, 0x0b));
+    assert_eq!(menu.rt.mgr.current, Some(1));
+    let handoff = menu.play_handoff.take().expect("Play emits a load request");
+    assert!(handoff.request.map_path.ends_with("DotA v6.83d.w3x"));
+    assert!(handoff.request.gate_bit());
+    assert!(!handoff.multiplayer);
+    assert!(menu.play_handoff.take().is_none());
+    let _ = std::fs::remove_dir_all(&tmp_root);
+}
+
 /// E-0338 载图正式入口 headless 验收（2026-12-10 载图 E2E 第三窗；消费窗零
 /// REA job）：真实输入链（boot→MM→SP→Skirmish→Play 点击）驱动正式入口
 /// （`menuflow/runtime.rs` Skirmish Play 块＝`FUN_6f2da110` 体消费面），

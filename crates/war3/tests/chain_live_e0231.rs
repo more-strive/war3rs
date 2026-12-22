@@ -411,6 +411,36 @@ fn record_stream_reaches_live_and_game_tick_runs() {
     // 走时门未开（状态 3 < PLAYING）——Live ≠ 时钟开跑。
     assert!(!chain.world().clock_gate_open());
 
+    // 游戏已初始化时，缺记录、截断记录与非 kind=1 都不能打开走时门。
+    let drive = chain.frame(&mut host, 25).unwrap();
+    assert!(!drive.gate_open);
+    assert_eq!(drive.cause.game_ticks, 0);
+    assert_eq!(chain.chain_routes().len(), 2);
+    chain.push_command_record(ChainRecord::new(0x1c, vec![1, 0, 0], 0, false));
+    let drive = chain.frame(&mut host, 25).unwrap();
+    let bad = chain.chain_routes()[2];
+    assert_eq!(bad.outcome, ChainRouteOutcome::ParseError { len: 3 });
+    assert_eq!(bad.kind, None);
+    assert_eq!(bad.state_before, state::STATE_3);
+    assert_eq!(bad.state_after, state::STATE_3);
+    assert!(!drive.gate_open);
+    assert_eq!(drive.cause.game_ticks, 0);
+    assert_eq!(chain.ticks().clock.game_ms_1c70, 0);
+
+    chain.push_command_record(ChainRecord::new(0x1c, kind_bytes(2), 0, false));
+    let drive = chain.frame(&mut host, 25).unwrap();
+    let wrong_kind = chain.chain_routes()[3];
+    assert_eq!(
+        wrong_kind.outcome,
+        ChainRouteOutcome::Playing { accepted: true }
+    );
+    assert_eq!(wrong_kind.kind, Some(2));
+    assert_eq!(wrong_kind.state_before, state::STATE_3);
+    assert_eq!(wrong_kind.state_after, state::STATE_3);
+    assert!(!drive.gate_open);
+    assert_eq!(drive.cause.game_ticks, 0);
+    assert_eq!(chain.ticks().clock.game_ms_1c70, 0);
+
     // 帧 2：0x1c GameReady → 开跑站 → PLAYING（走时门开）。
     chain.push_command_record(ChainRecord::new(0x1c, kind_bytes(1), 0, false));
     chain.frame(&mut host, 50).unwrap();
@@ -435,6 +465,16 @@ fn record_stream_reaches_live_and_game_tick_runs() {
     assert_eq!(drive.cause.game_ticks, 9);
     assert_eq!(host.game_ticks_seen, 9, "GameTick 泵通知（E-0219 链钩）");
     assert!(chain.ticks().clock.game_ms_1c70 > 0);
+    assert_eq!(chain.chain_routes().len(), 5, "后续帧不重复消费已摘记录");
+
+    chain.push_command_record(ChainRecord::new(0x1c, kind_bytes(1), 0, false));
+    chain.frame(&mut host, 100).unwrap();
+    assert_eq!(chain.chain_routes().len(), 6, "新入队的重复记录仍走消费站");
+    let duplicate = chain.chain_routes().last().unwrap();
+    assert_eq!(duplicate.frame, 0x1c);
+    assert_eq!(duplicate.state_before, state::PLAYING);
+    assert_eq!(duplicate.state_after, state::PLAYING);
+    assert_eq!(chain.world_start_requests(), 0);
     // Pending 缺口恒假：真实对局不可玩声明不因 Live/帧推进翻真。
     assert!(!chain.playability().playable());
 }

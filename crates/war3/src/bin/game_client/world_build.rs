@@ -964,8 +964,7 @@ impl WorldAssemblyStepper {
         }
 
         // 5. 开跑站链（--open-gate 显式注入：F3 三站 NONE→JOINED→STATE_3→PLAYING；
-        //    触发源已闭合=记录流 0x1c GameReady（类键 0x4009007f）〔E-0231 沿留闭环·
-        //    e0231 勘正笔 2026-12-19〕——war3_game 同纪律）+ 缓冲种子。
+        //    E-0231 已证 0x1c GameReady 消费站，本地记录生产与入队待证）+ 缓冲种子。
         if args.open_gate {
             let desc = [0u32; DESCRIPTOR_DWORDS];
             let ok = driver.act(|chain, host| {
@@ -987,9 +986,7 @@ impl WorldAssemblyStepper {
                 war3::netsession::state_name(driver.chain().world().session_gate_state())
             );
         } else {
-            println!(
-            "GATE-CLOSED reason=no-open-gate (trigger source unproven; explicit injection discipline)"
-        );
+            println!("GATE-CLOSED reason=no-open-gate (local GameReady record supply pending)");
         }
         // 4.3 HUD 地图 Misc 两源承载（HUD-EMIT-W3 R350）：覆盖档
         //     `war3mapMisc.txt`→CMiscCustom war3map 域（E-0337 增补②
@@ -1090,6 +1087,7 @@ pub(super) fn launch_world(
 #[cfg(test)]
 mod tests {
     include!("menu_sale.rs");
+    include!("local_ready_tests.rs");
     use war3::game_session::{PlayRequest, PLAY_REQUEST_GATE_BIT};
     use war3::loader::installroot::sha256_file;
     use war3::menuflow::PlayHandoff;
