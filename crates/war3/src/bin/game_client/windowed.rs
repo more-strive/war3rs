@@ -1345,6 +1345,7 @@ impl ClientApp {
                         .map(|g| (view_format, g));
             }
             if let Some((_, g)) = self.world_gpu.as_mut() {
+                g.sync_models(&gfx.device, &gfx.queue, scene);
                 g.refresh_draws(scene);
                 // 每实体 PRE2 宿主对账（E-0326 增补二：实体新增/移除/换模后同步；
                 // 清单可见性/重排只更新归属，状态按实体身份保留）。
@@ -1503,7 +1504,19 @@ impl ClientApp {
             cam_frame.as_ref().map(|camera| &camera.view_proj),
         );
         match rendered {
-            Ok(_outcome) => {}
+            Ok(outcome) => {
+                if self.tally.presented == 0 {
+                    let draw_candidates = self.world_gpu.as_ref().map_or(0, |(_, g)| g.draws.len());
+                    println!(
+                        "SCENE-SUBMIT candidates={draw_candidates} world_instances={} pass_draws={} distance_draws={} particle_batches={} splat_draws={}",
+                        outcome.world_model_instances,
+                        outcome.world_material_draws[0],
+                        outcome.world_material_draws[1],
+                        outcome.world_particle_batches,
+                        outcome.splat_gpu_draws,
+                    );
+                }
+            }
             Err(e) => {
                 drop(view);
                 drop(frame);

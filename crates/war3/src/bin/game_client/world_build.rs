@@ -506,10 +506,11 @@ impl WorldAssemblyStepper {
                 (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
                     Ok(f) => {
                         println!(
-                        "SCENE-GEOSET blocks={} slots={} emissions={} cells={}x{} p={} rebuild=refs{},nonE{} declared=special{},flagsW>H,p64,letter-path,cap15",
+                        "SCENE-GEOSET blocks={} slots={} emissions={} ground_textures={} cells={}x{} p={} rebuild=refs{},nonE{} declared=special{},flagsW>H,p64,letter-path,cap15",
                         f.geoset.blocks.len(),
                         f.geoset.slots.len(),
                         f.geoset.emissions.len(),
+                        f.payloads.len(),
                         f.geoset.cell_cols,
                         f.geoset.cell_rows,
                         f.geoset.p,
@@ -732,6 +733,13 @@ impl WorldAssemblyStepper {
         // 对象库供给链（SELINFO-PORTRAIT-W：world_state 选中对象字段面解析
         // 域——`assemble_prelude` 同一 db 输入 Arc 转装，零新增装载阶段；
         // unitui Cow 先转 owned 再 Arc 移动——借用先结清）。
+        let map_assets = match war3::mapload::MapArchive::open(Path::new(map_path)) {
+            Ok(archive) => Some(archive),
+            Err(error) => {
+                println!("SCENE-MAP-ASSETS-FAILED map={map_path:?} error={error}");
+                None
+            }
+        };
         let db = std::sync::Arc::new(db);
         driver.chain_mut().set_unit_obj_db(db.clone());
         let prelude = driver
@@ -741,12 +749,13 @@ impl WorldAssemblyStepper {
             .as_ref()
             .and_then(|t| war3::render::world_scene::TerrainZModel::from_terrain_data(&t.data));
         let mut scene = match (unit_table, terrain_z) {
-            (Some(units), z) => WorldScene::from_prelude(
+            (Some(units), z) => WorldScene::from_prelude_with_map(
                 prelude,
                 &table,
                 &doodad_table,
                 &units,
                 z,
+                map_assets,
                 |p| hud.read_texture_bytes(p),
             ),
             // UnitUI 带缺席=单位域装载失败（场景降级=HUD-only 契约同源）。
@@ -1128,6 +1137,18 @@ mod tests {
             scene.update_script_units(&snapshot.script_units, |path| {
                 launch.hud.read_texture_bytes(path)
             });
+            let imported_path = "war3mapImported\\final_export.mdx";
+            let imported = scene.models().iter()
+                .find(|model| model.path.eq_ignore_ascii_case(imported_path))
+                .and_then(|model| model.face.as_ref())
+                .expect("map import reaches model assembly");
+            let glow_path = "SharedModels\\TeamGlow00.tga";
+            let glow = imported.mesh.texture_paths.iter()
+                .position(|path| path.eq_ignore_ascii_case(glow_path))
+                .expect("imported model retains named glow slot");
+            assert!(!imported.tex_failed.iter().any(|path| path.eq_ignore_ascii_case(glow_path)));
+            let payload = &imported.textures[glow];
+            assert!(payload.width > 1 && payload.height > 1);
             let mut counts = [0usize; 4];
             for (id, _, _) in scene.draw_instances() {
                 let i = match scene.instances()[id].domain {

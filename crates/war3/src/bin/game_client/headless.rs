@@ -78,6 +78,60 @@ fn offscreen_gfx() -> Result<OffscreenGfx, String> {
     })
 }
 
+fn log_scene_assets(scene: &WorldScene) {
+    let stats = scene.stats();
+    use war3::render::world_scene::InstanceDomain;
+    for domain in [
+        InstanceDomain::DooDestructable,
+        InstanceDomain::DooDoodad,
+        InstanceDomain::DooMapObject,
+        InstanceDomain::ScriptUnit,
+    ] {
+        let mut instances = 0;
+        let mut drawable = 0;
+        for (index, instance) in scene.instances().iter().enumerate() {
+            if instance.domain == domain {
+                instances += 1;
+                drawable += usize::from(scene.drawable_model_at(index).is_some());
+            }
+        }
+        println!("SCENE-DOMAIN domain={domain:?} instances={instances} drawable={drawable}");
+    }
+    let mut textures = std::collections::BTreeSet::new();
+    let mut texture_slots = 0;
+    let mut missing_textures = 0;
+    let mut parts = 0;
+    let mut animated_models = 0;
+    let mut emitters1 = 0;
+    let mut emitters2 = 0;
+    let mut ribbons = 0;
+    let mut attachments = 0;
+    let mut lights = 0;
+    for model in scene.models() {
+        if let Some(error) = &model.load_error {
+            println!("SCENE-MODEL-FAILED path={:?} error={error}", model.path);
+        }
+        let Some(face) = &model.face else { continue };
+        textures.extend(&face.mesh.texture_paths);
+        texture_slots += face.mesh.texture_paths.len();
+        missing_textures += face.tex_failed.len();
+        parts += face.mesh.parts.len();
+        animated_models += usize::from(face.animated());
+        emitters1 += face.model.particle_emitters1.len();
+        emitters2 += face.model.particle_emitters2.len();
+        ribbons += face.model.ribbon_emitters.len();
+        attachments += face.model.attachments.len();
+        lights += face.model.lights.len();
+        for path in &face.tex_failed {
+            println!("SCENE-TEXTURE-FAILED model={:?} path={path:?}", model.path);
+        }
+    }
+    println!(
+        "SCENE-ASSETS instances={} drawable={} hidden={} models={}/{} textures={} texture_slots={texture_slots} missing_textures={missing_textures} material_parts={parts} animated_models={animated_models} prem={emitters1} pre2={emitters2} ribbons={ribbons} attachments={attachments} lights={lights}",
+        stats.instances, stats.drawable, stats.hidden, stats.models_loaded, stats.model_keys, textures.len(),
+    );
+}
+
 // ---------------------------------------------------------------------------
 // 无头模式：固定帧驱动 + 末帧一次离屏呈现
 // ---------------------------------------------------------------------------
@@ -111,6 +165,9 @@ pub(super) fn run_headless(
             schedule.len(),
             schedule.values().map(Vec::len).sum::<usize>()
         );
+    }
+    if let Some(ground) = &geoset_face {
+        driver.chain_mut().set_camera_ground_z(ground.ground_z.clone());
     }
     let mut tally = Tally::default();
     tally.exit_reason = "budget-frames";
@@ -325,7 +382,38 @@ pub(super) fn run_headless(
                 },
                 (None, None) => TerrainLayer::None,
             };
+            let chain = driver.chain_mut();
+            let mut buildings = 0;
+            let mut units = 0;
+            let mut unknown = 0;
+            let definitions = chain.unit_obj_db().zip(chain.txt_tables());
+            for unit in &snapshot.script_units.units {
+                match definitions
+                    .and_then(|(db, txt)| {
+                        war3::objinfo::resolve_unit_obj_fields(&unit.obj_id, db, txt)
+                    })
+                    .and_then(|fields| fields.is_building)
+                {
+                    Some(true) => buildings += 1,
+                    Some(false) => units += 1,
+                    None => unknown += 1,
+                }
+            }
+            println!("SCENE-SCRIPT-UNITS buildings={buildings} units={units} unknown={unknown}");
+            if let Some(lane) = chain.script_exec_mut() {
+                let records = &lane.core.fx_env().effects.records;
+                let attached = records
+                    .values()
+                    .filter(|effect| effect.target_widget.is_some())
+                    .count();
+                let destroying = records
+                    .values()
+                    .filter(|effect| effect.destroy_action.is_some())
+                    .count();
+                println!("SCENE-SCRIPT-EFFECTS records={} attached={attached} destroy_recorded={destroying}", records.len());
+            }
             let mut world_gpu = world_scene.as_ref().and_then(|s| {
+                log_scene_assets(s);
                 build_world_models_gpu(&gfx.device, &gfx.queue, wgpu::TextureFormat::Rgba8Unorm, s)
             });
             // 每实体 PRE2 宿主对账＋已应用偏好＋dt 生产轨录接线（E-0326 增补二
@@ -513,6 +601,13 @@ pub(super) fn run_headless(
                 },
                 outcome.world_model_instances,
                 poses.iter().filter(|p| p.is_some()).count(),
+            );
+            println!(
+                "SCENE-SUBMIT pass_draws={} distance_draws={} particle_batches={} splat_draws={}",
+                outcome.world_material_draws[0],
+                outcome.world_material_draws[1],
+                outcome.world_particle_batches,
+                outcome.splat_gpu_draws,
             );
             // 顶色直方图（数值统计面；水体检视用——通道算术非视觉判读）。
             let mut hist: std::collections::BTreeMap<[u8; 4], usize> = Default::default();

@@ -253,8 +253,8 @@ impl Model3dRenderer {
         pass: &mut wgpu::RenderPass<'p>,
         count: usize,
         phase: DrawPhase,
-    ) {
-        self.emit_instances(pass, count, None, None, Some(phase));
+    ) -> usize {
+        self.emit_instances(pass, count, None, None, Some(phase))
     }
 
     /// 实例发射核（无姿态＝共享顶点缓冲全段；有姿态＝`vertex` 流＋单实例
@@ -273,9 +273,9 @@ impl Model3dRenderer {
         vertex: Option<&wgpu::Buffer>,
         instance: Option<u32>,
         phase: Option<DrawPhase>,
-    ) {
+    ) -> usize {
         if count == 0 || self.instance_binds.is_empty() {
-            return;
+            return 0;
         }
         match vertex {
             Some(v) => {
@@ -286,6 +286,7 @@ impl Model3dRenderer {
             }
         }
         pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+        let mut draws = 0;
         for (i, ((range, bind), &pipeline)) in self
             .part_ranges
             .iter()
@@ -304,6 +305,7 @@ impl Model3dRenderer {
             {
                 continue;
             }
+            draws += 1;
             match instance {
                 // 姿态实例：单实例单段（逐实例姿态顶点流；沿用非实例化管线）。
                 Some(seg) => {
@@ -322,6 +324,7 @@ impl Model3dRenderer {
                 }
             }
         }
+        draws
     }
 
     /// 部件 `i` 的提交相（`drawpass::submit_band` 单一源：设备混合档 <2＝逐趟带）。

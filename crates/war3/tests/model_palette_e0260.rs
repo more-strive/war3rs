@@ -474,6 +474,7 @@ fn world_frame_model_layer_statistics() {
         hud_quads: 0,
         anim_applied: Some(0.0),
         world_model_instances: 0,
+        world_material_draws: [0; 2],
         world_particle_batches: 0,
         splat_stations: Vec::new(),
         splat_draws: Vec::new(),

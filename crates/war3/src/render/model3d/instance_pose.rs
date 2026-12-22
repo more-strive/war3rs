@@ -81,7 +81,7 @@ impl Model3dRenderer {
         vertex: &wgpu::Buffer,
         instance: u32,
         phase: super::DrawPhase,
-    ) {
-        self.emit_instances(pass, 1, Some(vertex), Some(instance), Some(phase));
+    ) -> usize {
+        self.emit_instances(pass, 1, Some(vertex), Some(instance), Some(phase))
     }
 }

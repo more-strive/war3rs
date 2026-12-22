@@ -330,7 +330,7 @@ fn three_maps_gpu_frame_oracle() {
                 })
                 .and_then(|data| TerrainZModel::from_terrain_data(&data))
         };
-        let scene = WorldScene::from_prelude(
+        let mut scene = WorldScene::from_prelude(
             prelude,
             &destr,
             &doodad,
@@ -425,6 +425,53 @@ fn three_maps_gpu_frame_oracle() {
         let h = hex(&common::sha256(&a1));
         eprintln!("{name} frame sha256={h}");
         frame_hashes.push(h);
+        if name == MAPS[0].0 {
+            use war3::world_entities::EntityId;
+            use war3::world_state::{ScriptUnitFace, ScriptUnitsFace};
+
+            let entity = EntityId::new(u32::MAX);
+            let initial_renderers = gpu.renderers.len();
+            let initial_draws = gpu.draws.len();
+            let mut units = ScriptUnitsFace {
+                units: vec![ScriptUnitFace {
+                    entity,
+                    handle: 0,
+                    obj_id: *b"hfoo",
+                    owner: 0,
+                    team_color: None,
+                    x: fx,
+                    y: fy,
+                    face: 0.0,
+                }]
+                .into_boxed_slice(),
+                ledger: 1,
+            };
+            scene.update_script_units(&units, chain_reader(&mut chain));
+            let instance = scene.instance_of(entity).expect("appended unit");
+            let model = scene
+                .drawable_model_at(instance)
+                .expect("loaded unit model");
+            assert!(gpu.renderer_of_model(model).is_none());
+
+            gpu.sync_models(&device, &queue, &scene);
+            gpu.refresh_draws(&scene);
+            let renderer = gpu.renderer_of_model(model).expect("new GPU model");
+            assert_eq!(renderer, initial_renderers);
+            assert_eq!(gpu.draws.len(), initial_draws + 1);
+            assert_eq!(gpu.draws.last().unwrap().renderer, renderer);
+
+            units.units[0].team_color = Some(9);
+            scene.update_script_units(&units, chain_reader(&mut chain));
+            let recolored = scene.drawable_model_at(instance).expect("recolored model");
+            assert_ne!(model, recolored);
+            gpu.sync_models(&device, &queue, &scene);
+            gpu.refresh_draws(&scene);
+            assert_eq!(gpu.renderer_of_model(model), Some(renderer));
+            assert_eq!(gpu.renderer_of_model(recolored), Some(renderer + 1));
+            assert_eq!(gpu.draws.last().unwrap().renderer, renderer + 1);
+            gpu.sync_models(&device, &queue, &scene);
+            assert_eq!(gpu.renderers.len(), initial_renderers + 2);
+        }
         drop(tex);
         let _ = std::fs::remove_file(map_file_leftover(name));
     }

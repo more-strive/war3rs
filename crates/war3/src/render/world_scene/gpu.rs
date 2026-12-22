@@ -20,7 +20,6 @@ pub struct WorldModelsGpu {
     /// 发射器状态按实体身份独立；RIBB 不在此面）。
     pub particles: WorldParticleHosts,
     /// 帧目标格式（宿主重建/新增时的管线格式源）。
-    #[allow(dead_code)] // 消费点归 PRE2 宿主域未落地，保留
     format: crate::render::wgpu::TextureFormat,
     /// PRE2 宿主相机对 `(视图, 投影)`——与 [`crate::render::model3d::Model3dRenderer`]
     /// 构造面同源（`look_at_d3d_z_up` / `ndc_z_unit_range∘perspective_e0295`，
@@ -40,21 +39,56 @@ impl WorldModelsGpu {
         scene: &WorldScene,
     ) -> Self {
         let camera = scene.scene_camera().map(|(c, _)| c);
-        let mut scene_model_map = Vec::with_capacity(scene.models().len());
-        let mut renderers = Vec::new();
-        for m in scene.models() {
+        let view_proj = camera
+            .as_ref()
+            .map(|c| crate::render::model3d::Model3dRenderer::view_proj_of(c))
+            .unwrap_or([0.0; 16]);
+        let particles_camera = camera.as_ref().map(|c| {
+            (
+                crate::render::model3d::look_at_d3d_z_up(c.eye, c.at),
+                crate::render::model3d::ndc_z_unit_range(
+                    &crate::render::model3d::perspective_e0295(c.fov, 800.0 / 600.0, c.near, c.far),
+                ),
+            )
+        });
+        let mut gpu = WorldModelsGpu {
+            renderers: Vec::new(),
+            draws: Vec::with_capacity(scene.instances().len()),
+            view_proj,
+            particles: WorldParticleHosts::new(),
+            format,
+            particles_camera,
+            scene_model_map: Vec::with_capacity(scene.models().len()),
+        };
+        gpu.sync_models(device, queue, scene);
+        gpu.sync_particles(device, queue, format, scene);
+        gpu.refresh_draws(scene);
+        gpu
+    }
+
+    /// Register models appended by a scene update before refreshing draws and particle hosts.
+    /// Existing renderer indices and per-entity particle state stay valid across updates.
+    pub fn sync_models(
+        &mut self,
+        device: &crate::render::wgpu::Device,
+        queue: &crate::render::wgpu::Queue,
+        scene: &WorldScene,
+    ) {
+        if self.scene_model_map.len() == scene.models().len() {
+            return;
+        }
+        let Some((cam, _)) = scene.scene_camera() else {
+            return;
+        };
+        for m in scene.models().iter().skip(self.scene_model_map.len()) {
             let Some(face) = m.face.as_ref() else {
-                scene_model_map.push(None);
-                continue;
-            };
-            let Some(cam) = camera.as_ref() else {
-                scene_model_map.push(None);
+                self.scene_model_map.push(None);
                 continue;
             };
             let mut renderer = crate::render::model3d::Model3dRenderer::with_skeleton(
                 device,
                 queue,
-                format,
+                self.format,
                 &face.mesh,
                 cam,
                 &face.textures,
@@ -70,33 +104,9 @@ impl WorldModelsGpu {
             if let Some(seq) = world_display_sequence(&face.model.sequences) {
                 renderer.set_active_sequence(seq);
             }
-            renderers.push(renderer);
-            scene_model_map.push(Some(renderers.len() - 1));
+            self.renderers.push(renderer);
+            self.scene_model_map.push(Some(self.renderers.len() - 1));
         }
-        let view_proj = camera
-            .as_ref()
-            .map(|c| crate::render::model3d::Model3dRenderer::view_proj_of(c))
-            .unwrap_or([0.0; 16]);
-        let particles_camera = camera.as_ref().map(|c| {
-            (
-                crate::render::model3d::look_at_d3d_z_up(c.eye, c.at),
-                crate::render::model3d::ndc_z_unit_range(
-                    &crate::render::model3d::perspective_e0295(c.fov, 800.0 / 600.0, c.near, c.far),
-                ),
-            )
-        });
-        let mut gpu = WorldModelsGpu {
-            renderers,
-            draws: Vec::with_capacity(scene.instances().len()),
-            view_proj,
-            particles: WorldParticleHosts::new(),
-            format,
-            particles_camera,
-            scene_model_map,
-        };
-        gpu.sync_particles(device, queue, format, scene);
-        gpu.refresh_draws(scene);
-        gpu
     }
 
     /// 每实体 PRE2 宿主对账（实体新增/移除/换模后调用；E-0326 增补二 事实⑧⑨）。
@@ -227,10 +237,12 @@ fn mapped_draws<'a>(
     scene: &'a WorldScene,
     renderer_map: &'a [Option<usize>],
 ) -> impl Iterator<Item = (EntityId, usize, &'a ModelTransform)> + 'a {
-    scene.draw_instances().filter_map(move |(index, model, transform)| {
-        let renderer = renderer_map.get(model).copied().flatten()?;
-        Some((scene.instances()[index].entity, renderer, transform))
-    })
+    scene
+        .draw_instances()
+        .filter_map(move |(index, model, transform)| {
+            let renderer = renderer_map.get(model).copied().flatten()?;
+            Some((scene.instances()[index].entity, renderer, transform))
+        })
 }
 
 /// 构建便捷面（None=无可绘制面〔零装载模型/零实例〕）。

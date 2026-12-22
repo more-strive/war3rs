@@ -280,20 +280,28 @@ impl ModelFace {
         let mut textures = Vec::with_capacity(mesh.texture_paths.len());
         let mut tex_failed = Vec::new();
         for tex_path in &mesh.texture_paths {
-            let payload = read(tex_path)
-                .ok()
-                .and_then(|raw| crate::assetflow::decode_blp_bytes(&raw, 0).ok())
-                .and_then(|surface| {
-                    crate::render::texture::rgba8_payload(&surface.pixels, 0)
-                        .ok()
-                        .map(|rgba| (surface.width, surface.height, rgba))
-                });
-            match payload {
-                Some((w, h, rgba)) => textures.push(TexturePayload {
-                    width: w,
-                    height: h,
+            let payload = read(tex_path).ok().and_then(|raw| {
+                if tex_path
+                    .rsplit_once('.')
+                    .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("tga"))
+                {
+                    let image = crate::tga::decode(&raw).ok()?;
+                    return Some(TexturePayload {
+                        width: u32::from(image.width),
+                        height: u32::from(image.height),
+                        rgba: crate::render::texture::bgra_to_rgba(&image.bgra),
+                    });
+                }
+                let surface = crate::assetflow::decode_blp_bytes(&raw, 0).ok()?;
+                let rgba = crate::render::texture::rgba8_payload(&surface.pixels, 0).ok()?;
+                Some(TexturePayload {
+                    width: surface.width,
+                    height: surface.height,
                     rgba,
-                }),
+                })
+            });
+            match payload {
+                Some(payload) => textures.push(payload),
                 None => {
                     tex_failed.push(tex_path.clone());
                     textures.push(white_pad_payload());

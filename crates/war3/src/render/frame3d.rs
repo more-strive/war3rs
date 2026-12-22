@@ -370,6 +370,8 @@ pub struct FrameOutcome {
     /// 世界模型层实例绘制数（0=层缺席/空清单；2026-11-18 场景实体驱动
     /// 链刀——实体驱动呈现观察面）。
     pub world_model_instances: u32,
+    /// Encoded indexed draws for the world model pass and distance material bands.
+    pub world_material_draws: [usize; 2],
     /// 世界模型层 PRE2 粒子批数（E-0326 增补二 消费；0=未挂载/未步进/零记录
     /// ——生产推进未接线（dt 沿留⑥）时恒 0，显式步进后>0）。
     pub world_particle_batches: usize,

@@ -211,6 +211,7 @@ pub struct SceneStats {
 /// 世界场景实体集合（呈现侧物化；单一源=世界快照）。
 pub struct WorldScene {
     models: Vec<SceneModel>,
+    map_assets: Option<crate::mapload::MapArchive>,
     model_index: HashMap<ModelKey, usize>,
     instances: Vec<SceneInstance>,
     instance_index: HashMap<EntityId, usize>,
@@ -231,6 +232,7 @@ impl WorldScene {
     pub fn empty() -> Self {
         WorldScene {
             models: Vec::new(),
+            map_assets: None,
             model_index: HashMap::new(),
             instances: Vec::new(),
             instance_index: HashMap::new(),
@@ -270,9 +272,23 @@ impl WorldScene {
         doodad: &DoodadModelTable<'_>,
         units: &UnitModelTable<'_>,
         terrain_z: Option<TerrainZModel>,
+        read: impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+    ) -> Self {
+        Self::from_prelude_with_map(prelude, destructable, doodad, units, terrain_z, None, read)
+    }
+
+    /// Build with the nested map archive mounted ahead of installed assets (E-0098).
+    pub fn from_prelude_with_map(
+        prelude: &WorldPrelude,
+        destructable: &DestructableModelTable<'_>,
+        doodad: &DoodadModelTable<'_>,
+        units: &UnitModelTable<'_>,
+        terrain_z: Option<TerrainZModel>,
+        map_assets: Option<crate::mapload::MapArchive>,
         mut read: impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> Self {
         let mut scene = WorldScene::empty();
+        scene.map_assets = map_assets;
         scene.audit.doo_placed = prelude.entities.placed;
         scene.unit_models = unit_model_snapshot(units);
         scene.terrain_z = terrain_z;
@@ -431,6 +447,17 @@ impl WorldScene {
             return idx;
         }
         let idx = self.models.len();
+        let mut read = |path: &str| {
+            let Some(map) = self.map_assets.as_mut() else {
+                return read(path);
+            };
+            match map.read(path.as_bytes()) {
+                Ok(bytes) => Ok(bytes),
+                Err(map_error) => read(path).map_err(|install_error| {
+                    std::io::Error::other(format!("map: {map_error}, install: {install_error}"))
+                }),
+            }
+        };
         let face = match (team, &tree_tex) {
             // 队色＋树纹理键双输入（R286 设计消费·R293 落码）。
             (Some(t), Some((k, path))) => ModelFace::from_reader_full(

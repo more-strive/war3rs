@@ -51,7 +51,7 @@ pub(super) struct GeosetFaceCpu {
     /// 游程带构建体（E-0300 增补三 J 转录）。
     pub(super) geoset: TerrainGeoset,
     /// tile 纹理载荷（Terrain.slk dir/file→BLP——E-0252 ①链；槽序=tileset_ids）。
-    payloads: Vec<war3::render::terrain_art::TerrainTexturePayload>,
+    pub(super) payloads: Vec<war3::render::terrain_art::TerrainTexturePayload>,
     /// 重建审计（w44② 契约 2）：ref 行数+非 0xe 角数（探针钉值对拍面）。
     pub(super) rebuild_refs: usize,
     pub(super) rebuild_corners: usize,
