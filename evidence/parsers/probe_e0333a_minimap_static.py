@@ -43,6 +43,7 @@ F_REBUILD = 0x6F39A680
 F_MTX = 0x6F1A8140
 VT_EVT_DRAG, VT_EVT_CLICK = 0x6F992578, 0x6F99256C
 F_EVT_CLICK_CTOR, F_EVT_DRAG_CTOR = 0x6F383100, 0x6F383130
+F_MATRIX_REBUILD = 0x6F39A680
 
 OUT, COUNT = [], [0, 0]
 
@@ -144,6 +145,39 @@ def main():
     sites_in_click = [a for a, h in cs if h == F_CLICK]
     check(len(sites_in_click) == 2, "FUN_6f356e50（UI 刷新原语，全镜像 63 站）在点击体内恰 2 站：%s" % (
         [("0x%08x" % a) for a in sites_in_click],))
+    say("")
+    say("§5 基矩阵真体与重建宿主（E-0333 增补 HUD-MATRIX，零 REA job；基于基准 DLL 机械字节解码）")
+    n, h = bin_.whole(F_MATRIX_REBUILD)
+    check(n == 982 and h == "697161bb12fab044",
+          "FUN_6f39a680：%d 条 %s（矩阵重建宿主整函数钉）" % (n, h))
+    lines_by_va = dict(bin_.lines(F_MATRIX_REBUILD))
+    matrix_sites = [
+        (0x6F39AB42, "lea ecx, [ebp - 0x178]", "局部基矩阵 out 槽"),
+        (0x6F39AB61, "push ecx", "第一路 out 入栈"),
+        (0x6F39AB62, "lea ecx, [edi + 0x654]", "第一路输入 M(+0x654)"),
+        (0x6F39AC28, "call 0x6f0d3340", "第一路基构建调用"),
+        (0x6F39AC37, "movdqu xmmword ptr [edi + 0x678], xmm0", "第一路结果落 M(+0x678)"),
+        (0x6F39AC2D, "lea ecx, [edi + 0x69c]", "第二路输入 M(+0x69c)"),
+        (0x6F39AC55, "lea eax, [ebp - 0x178]", "第二路 out 槽"),
+        (0x6F39AC5C, "call 0x6f0d3340", "第二路基构建调用"),
+        (0x6F39AC73, "movdqu xmmword ptr [esi], xmm0", "第二路结果落 M(+0x6c0)"),
+        (0x6F39AC6D, "lea ecx, [edx + 0x6e4]", "第三路输入 M(+0x6e4)"),
+        (0x6F39AC87, "lea eax, [ebp - 0x178]", "第三路 out 槽"),
+        (0x6F39AC8E, "call 0x6f0d3340", "第三路基构建调用"),
+        (0x6F39AC9F, "movdqu xmmword ptr [edx + 0x708], xmm0", "第三路结果落 M(+0x708)"),
+        (0x6F39A920, "movss dword ptr [edi + 0x168], xmm0", "+0x168 投影边界写站"),
+        (0x6F39A93D, "movss dword ptr [edi + 0x16c], xmm0", "+0x16c 投影边界写站"),
+        (0x6F39A95A, "movss dword ptr [edi + 0x170], xmm0", "+0x170 投影边界写站"),
+        (0x6F39A972, "movss dword ptr [edi + 0x174], xmm0", "+0x174 投影边界写站"),
+    ]
+    for site, fragment, note in matrix_sites:
+        txt = lines_by_va.get(site)
+        check(txt is not None and fragment in txt,
+              "0x%08x 含 '%s'（%s）" % (site, fragment, note))
+    say("")
+    say("FUN_6f1a8330（68 条；每条来自基准 Game.dll 的 capstone 线性解码）：")
+    for address, instruction in bin_.lines(F_BASIS):
+        say("  %08x %s" % (address, instruction))
     say("")
     say("")
     say("断言 %d/%d" % (COUNT[0], COUNT[0] + COUNT[1]))

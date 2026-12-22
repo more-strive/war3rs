@@ -6,8 +6,7 @@
 //! 一律机械解析：emu 摘要行（实测字节串／键序元组／引号文本）＋static 摘要
 //! §6 语料行＋探针源的字面清单（税率缓存／相机状态用例——探针为转录依据，
 //! 可复跑不改）。合成段（K6）只有字节级定谳——落乘序式与操作数链钉值，不造
-//! 执行台预期值；`FUN_6f1a8330` 基构建体体未转录（整函数钉在档）＝测试以
-//! 显式基矩阵承载，emu §2 整链首元向量在档不复现（登记任务记录）。
+//! 执行台预期值；`FUN_6f1a8330` 逐指令转录向量由 HUD-EV2 静态摘要复核。
 //! C2 旧红线解除依据：增补契约 C2 取证四键族（R107 `3466dde8`）——键名面移入
 //! `tooltip_keys`，`battle_hud_e0333.rs` 的 H3 源码红线断言同窗改写为「键名
 //! 恰为 C2 四键族」正面断言。
@@ -54,7 +53,7 @@ const SHA_LF: [(&str, &str); 6] = [
     ),
     (
         MINIMAP_STATIC,
-        "67b1c85d28f8d0c858b3a68cfd80d74c429060972e71e86821d36209694b84d8",
+        "b14f775e83bf59d6893e1f6498ae39cfed999aee7915578f8fc9fb48f178a58e",
     ),
     (
         PORTRAIT_EMU,
@@ -73,7 +72,7 @@ const EMU_PASS_TOTAL: [(&str, usize); 3] =
 /// 字节为准）。
 const STATIC_TAILS: [(&str, usize); 3] = [
     (TOOLTIP_STATIC, 146),
-    (MINIMAP_STATIC, 47),
+    (MINIMAP_STATIC, 65),
     (PORTRAIT_STATIC, 39),
 ];
 /// Game.dll 1.27a 基线。
@@ -1132,7 +1131,7 @@ fn c3_observer_name_matches_summary_vectors() {
 }
 
 // ═══════════════════════════
-// C4：基矩阵（minimap-emu §1–§2；FUN_6f1a8330 体未转录）
+// C4：基矩阵（minimap-emu §1–§2；FUN_6f1a8330 真字节逐指令转录）
 // ═══════════════════════════
 
 /// 探针源相机状态用例（§1 八例 `cases = [`＋§2 四例 `vec_cases = [`）。
@@ -1194,13 +1193,50 @@ fn c4_base_matrix_matches_summary_vectors() {
     assert_eq!(bm::POLY_VA, 0x6f0d_2370);
     assert_eq!(bm::CLICK_VA, 0x6f3a_4aa0);
     assert_eq!(bm::CAM_MOVE_VA, 0x6f3a_0250);
+    // FUN_6f1a8330 余因子体向量（输入字段按 +0x00..+0x20 排列）。
+    let ctx = CameraState([1., 2., 3., 0., 1., 4., 5., 6., 0.]);
+    assert_eq!(
+        m_bits(&bm::basis_cofactors(&ctx)),
+        m_bits(&[-24., 18., 5., 20., -15., -4., -5., 4., 1.]),
+        "FUN_6f1a8330 九余因子输出"
+    );
+    let diagonal = CameraState([2., 0., 0., 0., 3., 0., 0., 0., 4.]);
+    let mut build_ops = Vec::new();
+    assert_eq!(
+        m_bits(&bm::base_matrix_from_state(&diagonal, &mut build_ops)),
+        m_bits(&[0.5, -0., 0., -0., 1. / 3., -0., 0., -0., 0.25]),
+        "FUN_6f0d3340 cofactors→1/f"
+    );
+    assert_eq!(
+        build_ops,
+        vec![bm::BaseOp::Scalar, bm::BaseOp::Basis, bm::BaseOp::Scale]
+    );
+    let second = CameraState([4., 0., 0., 0., 2., 0., 0., 0., 1.]);
+    let third = CameraState([3., 0., 0., 0., 6., 0., 0., 0., 2.]);
+    let mut slots = bm::RebuildSlots {
+        m654: diagonal.0,
+        m678: [0.; 9],
+        m69c: second.0,
+        m6c0: [0.; 9],
+        m6e4: third.0,
+        m708: [0.; 9],
+    };
+    let built = slots.rebuild_basis_matrices();
+    assert_eq!(m_bits(&built[0]), m_bits(&slots.m678), "+654→+678");
+    assert_eq!(m_bits(&built[1]), m_bits(&slots.m6c0), "+69c→+6c0");
+    assert_eq!(m_bits(&built[2]), m_bits(&slots.m708), "+6e4→+708");
+    let products = slots.rebuild_and_composite(&[1., 0., 0., 0., 1., 0., 0., 0., 1.]);
+    assert_eq!(
+        products.map(|(slot, _)| slot),
+        [Slot::M72c, Slot::M750, Slot::M774, Slot::M798],
+        "三路重建后复用 K6 乘链"
+    );
     // FUN_6f1a9110＝基 9 元×(1.0f/f)。
     let basis: Mat3 = [2.0, 0.0, 4.0, 0.0, 8.0, 0.0, 16.0, 0.0, 32.0];
     let scaled = bm::basis_scaled(&basis, 4.0);
     let w = 1.0f32 / 4.0;
     assert_eq!(scaled, basis.map(|x| x * w), "基×w");
-    // 薄壳 op 序与合成律（基构建体显式输入——FUN_6f1a8330 体未转录，emu §2
-    // 整链首元向量在档不复现＝登记任务记录）。
+    // 显式基缩放兼容面；实状态构建和三路槽映射在上方逐指令向量验收。
     let state = CameraState([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
     let mut ops = Vec::new();
     let out = bm::base_matrix(&basis, &state, &mut ops);

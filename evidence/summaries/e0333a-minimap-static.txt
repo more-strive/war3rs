@@ -55,5 +55,95 @@ PASS DragEvent 虚表 0x6f992578 dword 引用＝['0x6f383157', '0x6f3a3056']（�
 PASS FUN_6f3a76d0 E8 调用站 5（含点击体）
 PASS FUN_6f356e50（UI 刷新原语，全镜像 63 站）在点击体内恰 2 站：['0x6f3a4adf', '0x6f3a4e25']
 
+§5 基矩阵真体与重建宿主（E-0333 增补 HUD-MATRIX，零 REA job；基于基准 DLL 机械字节解码）
+PASS FUN_6f39a680：982 条 697161bb12fab044（矩阵重建宿主整函数钉）
+PASS 0x6f39ab42 含 'lea ecx, [ebp - 0x178]'（局部基矩阵 out 槽）
+PASS 0x6f39ab61 含 'push ecx'（第一路 out 入栈）
+PASS 0x6f39ab62 含 'lea ecx, [edi + 0x654]'（第一路输入 M(+0x654)）
+PASS 0x6f39ac28 含 'call 0x6f0d3340'（第一路基构建调用）
+PASS 0x6f39ac37 含 'movdqu xmmword ptr [edi + 0x678], xmm0'（第一路结果落 M(+0x678)）
+PASS 0x6f39ac2d 含 'lea ecx, [edi + 0x69c]'（第二路输入 M(+0x69c)）
+PASS 0x6f39ac55 含 'lea eax, [ebp - 0x178]'（第二路 out 槽）
+PASS 0x6f39ac5c 含 'call 0x6f0d3340'（第二路基构建调用）
+PASS 0x6f39ac73 含 'movdqu xmmword ptr [esi], xmm0'（第二路结果落 M(+0x6c0)）
+PASS 0x6f39ac6d 含 'lea ecx, [edx + 0x6e4]'（第三路输入 M(+0x6e4)）
+PASS 0x6f39ac87 含 'lea eax, [ebp - 0x178]'（第三路 out 槽）
+PASS 0x6f39ac8e 含 'call 0x6f0d3340'（第三路基构建调用）
+PASS 0x6f39ac9f 含 'movdqu xmmword ptr [edx + 0x708], xmm0'（第三路结果落 M(+0x708)）
+PASS 0x6f39a920 含 'movss dword ptr [edi + 0x168], xmm0'（+0x168 投影边界写站）
+PASS 0x6f39a93d 含 'movss dword ptr [edi + 0x16c], xmm0'（+0x16c 投影边界写站）
+PASS 0x6f39a95a 含 'movss dword ptr [edi + 0x170], xmm0'（+0x170 投影边界写站）
+PASS 0x6f39a972 含 'movss dword ptr [edi + 0x174], xmm0'（+0x174 投影边界写站）
 
-断言 47/47
+FUN_6f1a8330（68 条；每条来自基准 Game.dll 的 capstone 线性解码）：
+  6f1a8330 push ebp
+  6f1a8331 mov ebp, esp
+  6f1a8333 movss xmm2, dword ptr [ecx + 0x14]
+  6f1a8338 movss xmm7, dword ptr [ecx + 0x20]
+  6f1a833d movaps xmm0, xmm2
+  6f1a8340 mulss xmm0, dword ptr [ecx + 0x1c]
+  6f1a8345 mov eax, dword ptr [ebp + 8]
+  6f1a8348 movss xmm1, dword ptr [ecx + 0x10]
+  6f1a834d movss xmm4, dword ptr [ecx + 8]
+  6f1a8352 movss xmm3, dword ptr [ecx + 4]
+  6f1a8357 mulss xmm1, xmm7
+  6f1a835b movss xmm6, dword ptr [0x6f95a590]
+  6f1a8363 movss xmm5, dword ptr [ecx + 0xc]
+  6f1a8368 subss xmm1, xmm0
+  6f1a836c movaps xmm0, xmm4
+  6f1a836f mulss xmm0, dword ptr [ecx + 0x1c]
+  6f1a8374 movss dword ptr [eax], xmm1
+  6f1a8378 movaps xmm1, xmm3
+  6f1a837b mulss xmm1, xmm7
+  6f1a837f subss xmm1, xmm0
+  6f1a8383 movaps xmm0, xmm4
+  6f1a8386 mulss xmm0, dword ptr [ecx + 0x10]
+  6f1a838b xorps xmm1, xmm6
+  6f1a838e movss dword ptr [eax + 4], xmm1
+  6f1a8393 movaps xmm1, xmm3
+  6f1a8396 movss xmm3, dword ptr [ecx + 0x18]
+  6f1a839b mulss xmm1, xmm2
+  6f1a839f subss xmm1, xmm0
+  6f1a83a3 movaps xmm0, xmm3
+  6f1a83a6 mulss xmm0, xmm2
+  6f1a83aa movss xmm2, dword ptr [ecx]
+  6f1a83ae movss dword ptr [eax + 8], xmm1
+  6f1a83b3 movaps xmm1, xmm5
+  6f1a83b6 mulss xmm1, xmm7
+  6f1a83ba subss xmm1, xmm0
+  6f1a83be movaps xmm0, xmm3
+  6f1a83c1 mulss xmm0, xmm4
+  6f1a83c5 xorps xmm1, xmm6
+  6f1a83c8 movss dword ptr [eax + 0xc], xmm1
+  6f1a83cd movaps xmm1, xmm2
+  6f1a83d0 mulss xmm1, xmm7
+  6f1a83d4 subss xmm1, xmm0
+  6f1a83d8 movaps xmm0, xmm5
+  6f1a83db mulss xmm0, xmm4
+  6f1a83df movss dword ptr [eax + 0x10], xmm1
+  6f1a83e4 movaps xmm1, xmm2
+  6f1a83e7 mulss xmm1, dword ptr [ecx + 0x14]
+  6f1a83ec subss xmm1, xmm0
+  6f1a83f0 movaps xmm0, xmm3
+  6f1a83f3 mulss xmm0, dword ptr [ecx + 0x10]
+  6f1a83f8 mulss xmm3, dword ptr [ecx + 4]
+  6f1a83fd xorps xmm1, xmm6
+  6f1a8400 movss dword ptr [eax + 0x14], xmm1
+  6f1a8405 movaps xmm1, xmm5
+  6f1a8408 mulss xmm1, dword ptr [ecx + 0x1c]
+  6f1a840d mulss xmm5, dword ptr [ecx + 4]
+  6f1a8412 subss xmm1, xmm0
+  6f1a8416 movaps xmm0, xmm2
+  6f1a8419 mulss xmm0, dword ptr [ecx + 0x1c]
+  6f1a841e mulss xmm2, dword ptr [ecx + 0x10]
+  6f1a8423 subss xmm0, xmm3
+  6f1a8427 movss dword ptr [eax + 0x18], xmm1
+  6f1a842c subss xmm2, xmm5
+  6f1a8430 xorps xmm0, xmm6
+  6f1a8433 movss dword ptr [eax + 0x1c], xmm0
+  6f1a8438 movss dword ptr [eax + 0x20], xmm2
+  6f1a843d pop ebp
+  6f1a843e ret 4
+
+
+断言 65/65

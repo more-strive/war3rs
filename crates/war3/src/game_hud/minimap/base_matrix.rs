@@ -4,18 +4,16 @@
 //! - **基矩阵构建 `FUN_6f0d3340`**（14 条薄壳；minimap-emu §1–§2）：
 //!   ①`FUN_6f1a85a0(ecx=相机状态)`→st0＝f（**五项式**，float32 逐步舍入——
 //!   [`scalar_f`]，字段 @+0x00/+04/+08/+0c/+10/+14/+18/+1c/+20）；②`fstp [esp]`
-//!   把 f 传 `FUN_6f1a9110(out, ctx, f)`＝`FUN_6f1a8330`（68 条基构建体，叉积＋
-//!   −0.0 符号掩码 `0x6f95a590`）9 元×`1.0f/f`（[`basis_scaled`]）。
-//!   **`FUN_6f1a8330` 体未转录**（整函数钉在档、无逐式转录与执行台向量）——
-//!   本模块以基构建体显式输入承载（[`base_matrix`] 的 `basis` 实参），emu §2
-//!   的整链黑盒向量（4 例首元 %.6g）在档不复现（没有执行台向量的不造预期值）。
+//!   把 f 传 `FUN_6f1a9110(out, ctx, f)`：该体调用 `FUN_6f1a8330`（68 条）生成
+//!   九个余因子，再按 `1.0f/f` 缩放。余因子逐式见 [`basis_cofactors`]，完整
+//!   `FUN_6f0d3340` 面见 [`base_matrix_from_state`]。
 //! - **合成段乘序（K6）**（minimap-static §2 操作数设定链 19 站字节级定谳；
 //!   `FUN_6f1a8140` 的 C=A×B 语义＝E-0333 H10 执行台）：三处
 //!   `FUN_6f0d3340` 结果落位 +0x678／+0x6c0／+0x708 后五次乘链——
 //!   `M(+0x72c)=M(+0x6e4)×(M(+0x6c0)×M(+0x678))`、`M(+0x750)=M(+0x69c)×
 //!   M(+0x708)`、`M(+0x774)=M(+0x654)×M(+0x750)`、**`M(+0x798)=S×M(+0x708)`
 //!   （K6：对 §Q2⑤「M(+0x708)×S」的乘序更正）**。合成段只有字节级静态定谳——
-//!   本模块落乘序式与操作数链钉值（套件 `SITE_PINS`），**不造执行台预期值**；
+//!   本模块落乘序式与操作数链钉值（套件 `SITE_PINS`）；
 //!   S＝对角块@[ebp−0x120]（`[+0x20c,+0x210,ebp−0x78,ebp−0x4c]`×256.0，
 //!   8 字节步距块，乘数常量 `0x6f994ed0`＝256.0）——块布局只有字节引证，
 //!   以显式输入 [`CompositeInput::s`] 承载。
@@ -37,7 +35,7 @@
 //!
 //! 验收＝`tests/battle_hud_e0333b.rs`（minimap-emu §1–§4；minimap-static §1–§4）。
 
-use super::{mat_mul, Mat3};
+use super::{mat_mul, neg, Mat3};
 
 /// 基矩阵薄壳 `FUN_6f0d3340`。
 pub const SHELL_VA: u32 = 0x6f0d_3340;
@@ -45,7 +43,7 @@ pub const SHELL_VA: u32 = 0x6f0d_3340;
 pub const SCALAR_VA: u32 = 0x6f1a_85a0;
 /// 基×(1.0f/f) 体 `FUN_6f1a9110`。
 pub const SCALE_VA: u32 = 0x6f1a_9110;
-/// 基构建体 `FUN_6f1a8330`（68 条；体未转录＝显式输入）。
+/// 基构建体 `FUN_6f1a8330`（68 条逐指令转录）。
 pub const BASIS_VA: u32 = 0x6f1a_8330;
 /// −0.0 符号掩码 `0x6f95a590`（基构建体内）。
 pub const SIGN_MASK_VA: u32 = 0x6f95_a590;
@@ -118,12 +116,47 @@ pub fn basis_scaled(basis: &Mat3, f: f32) -> Mat3 {
 pub enum BaseOp {
     /// ①`FUN_6f1a85a0(ctx)`→f。
     Scalar,
-    /// ②`FUN_6f1a9110(out, ctx, f)`（基构建体 `FUN_6f1a8330` 在其内）。
+    /// ②`FUN_6f1a8330(ctx)` 九余因子输出。
+    Basis,
+    /// ③`FUN_6f1a9110(out, ctx, f)`：余因子矩阵×`1.0f/f`。
     Scale,
 }
 
-/// `FUN_6f0d3340(out, ctx)`：f＝[`scalar_f`]、out＝[`basis_scaled`]。基构建体
-/// `FUN_6f1a8330` 体未转录——`basis` 为显式输入（转录沿留）。
+/// `FUN_6f1a8330` 的九个余因子输出，按状态字段偏移和指令次序逐项计算：
+/// `[c10*c20-c14*c1c, -(c4*c20-c8*c1c), c4*c14-c8*c10,
+/// -(cc*c20-c18*c14), c0*c20-c18*c8, -(c0*c14-cc*c8),
+/// cc*c1c-c18*c10, -(c0*c1c-c18*c4), c0*c10-cc*c4]`。
+pub fn basis_cofactors(c: &CameraState) -> Mat3 {
+    let [c0, c4, c8, cc, c10, c14, c18, c1c, c20] = c.0;
+    let a0 = c10 * c20 - c14 * c1c;
+    let a1 = neg(c4 * c20 - c8 * c1c);
+    let a2 = c4 * c14 - c8 * c10;
+    let a3 = neg(cc * c20 - c18 * c14);
+    let a4 = c0 * c20 - c18 * c8;
+    let a5 = neg(c0 * c14 - cc * c8);
+    let a6 = cc * c14 - c18 * c10;
+    let a7 = neg(c0 * c1c - c18 * c4);
+    let a8 = c0 * c10 - cc * c4;
+    [a0, a1, a2, a3, a4, a5, a6, a7, a8]
+}
+
+/// `FUN_6f0d3340(out, ctx)`：f＝[`scalar_f`]，先构建余因子矩阵再逐元缩放。
+pub fn base_matrix_from_state(ctx: &CameraState, ops: &mut Vec<BaseOp>) -> Mat3 {
+    ops.push(BaseOp::Scalar);
+    let f = scalar_f(ctx);
+    ops.push(BaseOp::Basis);
+    let basis = basis_cofactors(ctx);
+    ops.push(BaseOp::Scale);
+    basis_scaled(&basis, f)
+}
+
+fn base_matrix_value(ctx: &CameraState) -> Mat3 {
+    let f = scalar_f(ctx);
+    let basis = basis_cofactors(ctx);
+    basis_scaled(&basis, f)
+}
+
+/// 兼容显式基输入的缩放薄壳；新调用优先使用 [`base_matrix_from_state`]。
 pub fn base_matrix(basis: &Mat3, ctx: &CameraState, ops: &mut Vec<BaseOp>) -> Mat3 {
     ops.push(BaseOp::Scalar);
     let f = scalar_f(ctx);
@@ -229,12 +262,50 @@ pub const S_DIAGONAL_SOURCES: [&str; 4] = ["+0x20c", "+0x210", "ebp-0x78", "ebp-
 
 /// E-0333 EV59：重建前已存在的三块矩阵。保留本段未写入的元素。
 pub struct RebuildSlots {
+    /// 三路首输入 `+0x654`。
     pub m654: Mat3,
+    /// 第一构建输出 `+0x678`。
+    pub m678: Mat3,
+    /// 三路第二输入 `+0x69c`。
     pub m69c: Mat3,
+    /// 第二构建输出 `+0x6c0`。
+    pub m6c0: Mat3,
+    /// 三路第三输入 `+0x6e4`。
     pub m6e4: Mat3,
+    /// 第三构建输出 `+0x708`。
+    pub m708: Mat3,
 }
 
 impl RebuildSlots {
+    /// `FUN_6f39a680` 三路 `FUN_6f0d3340` 构建：输入 `+0x654/+0x69c/+0x6e4`
+    /// 分别写到 `+0x678/+0x6c0/+0x708`。
+    pub fn rebuild_basis_matrices(&mut self) -> [Mat3; 3] {
+        let states = [
+            CameraState(self.m654),
+            CameraState(self.m69c),
+            CameraState(self.m6e4),
+        ];
+        let built = states.map(|state| base_matrix_value(&state));
+        self.m678 = built[0];
+        self.m6c0 = built[1];
+        self.m708 = built[2];
+        built
+    }
+
+    /// 重建三路基矩阵后，复用既有 K6 五步乘链生成四个组合结果。
+    pub fn rebuild_and_composite(&mut self, s: &Mat3) -> [(Slot, Mat3); 4] {
+        self.rebuild_basis_matrices();
+        composite(&CompositeInput {
+            m654: &self.m654,
+            m678: &self.m678,
+            m69c: &self.m69c,
+            m6c0: &self.m6c0,
+            m6e4: &self.m6e4,
+            m708: &self.m708,
+            s,
+        })
+    }
+
     /// 6f39ab0d..6f39ac28。返回 +20c/+210 的宽高比。
     /// origin 按 +16c、+168 排列，translation 按栈 -d4、-d8 排列。
     pub fn update_layout(

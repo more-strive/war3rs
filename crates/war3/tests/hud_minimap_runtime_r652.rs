@@ -231,8 +231,11 @@ fn t05_wide_tall_square_maps_and_window_resolutions() {
         for (proj, bounds, ratio) in shapes {
             let mut slots = RebuildSlots {
                 m654: [0.0; 9],
+                m678: [0.0; 9],
                 m69c: [0.0; 9],
+                m6c0: [0.0; 9],
                 m6e4: [0.0; 9],
+                m708: [0.0; 9],
             };
             let got_ratio = slots.update_layout(proj, [rw, rh], [0.0, 0.0], [0.0, 0.0]);
             assert_eq!(got_ratio, ratio, "投影比例");
