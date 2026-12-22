@@ -168,45 +168,8 @@ impl Model3dRenderer {
                     | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             });
-            let samplers = &self.samplers;
-            self.instance_binds = self
-                .part_tex_views
-                .iter()
-                .zip(&self.part_tex_wrap)
-                .zip(&self.part_colors)
-                .map(|((view, &wrap), color)| {
-                    self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                        label: Some("war3-model3d-inst-bg"),
-                        layout: &self.bgl,
-                        entries: &[
-                            wgpu::BindGroupEntry {
-                                binding: 0,
-                                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                                    buffer: &buf,
-                                    offset: 0,
-                                    size: Some(
-                                        std::num::NonZero::new(UNIFORM_BYTES as u64)
-                                            .expect("uniform 段有效负载"),
-                                    ),
-                                }),
-                            },
-                            wgpu::BindGroupEntry {
-                                binding: 1,
-                                resource: wgpu::BindingResource::TextureView(view),
-                            },
-                            wgpu::BindGroupEntry {
-                                binding: 2,
-                                resource: wgpu::BindingResource::Sampler(
-                                    &samplers[(wrap & 3) as usize],
-                                ),
-                            },
-                            wgpu::BindGroupEntry {
-                                binding: 3,
-                                resource: color.as_entire_binding(),
-                            },
-                        ],
-                    })
-                })
+            self.instance_binds = (0..self.part_tex_views.len())
+                .map(|part| self.make_instance_material_bind(&buf, part))
                 .collect();
             self.instance_uniforms = buf;
             self.instance_capacity = cap;

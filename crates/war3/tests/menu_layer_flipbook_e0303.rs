@@ -820,6 +820,7 @@ fn center_pixel(
     renderer: &Model3dRenderer,
     view: &wgpu::TextureView,
     depth: &wgpu::TextureView,
+    instanced: bool,
 ) -> [u8; 4] {
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
         label: Some("flipbook-enc"),
@@ -842,7 +843,35 @@ fn center_pixel(
             multiview_mask: None,
         });
     }
-    renderer.render(&mut encoder, view, depth);
+    if instanced {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("world-material-test"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: depth,
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(1.0),
+                    store: wgpu::StoreOp::Discard,
+                }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        renderer.draw_instances(&mut pass, 1);
+    } else {
+        renderer.render(&mut encoder, view, depth);
+    }
+
     let padded = (SIZE * 4).next_multiple_of(256);
     let readback = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("flipbook-readback"),
@@ -976,7 +1005,7 @@ fn warp_renderer_switches_texture_per_frame_without_skeleton() {
         (300, RED),
     ] {
         r.render_animated_in_sequence(frame_ms, &empty);
-        let px = center_pixel(&device, &queue, &r, &view, &depth_view);
+        let px = center_pixel(&device, &queue, &r, &view, &depth_view, false);
         assert_eq!(
             &px[..3],
             &want[..],
@@ -984,5 +1013,102 @@ fn warp_renderer_switches_texture_per_frame_without_skeleton() {
             &px[..3]
         );
         assert_eq!(px[3], 255);
+    }
+}
+
+#[test]
+fn world_instances_refresh_flipbook_and_composed_alpha_on_both_buffer_sizes() {
+    use war3::model::{GeosetAnimation, KeyFrameF32, KeyTrackF32};
+    use war3::render::entity_binding::ModelTransform;
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let mut material = layer(0, Some(flip(GSEQ_NONE, &[(2000, 0), (2500, 1)])));
+    material.alpha_track = Some(KeyTrackF32 {
+        line_type: 0,
+        global_seq_id: GSEQ_NONE,
+        frames: [(2000, 1.0), (2500, 128.0 / 255.0)]
+            .into_iter()
+            .map(|(time, alpha)| KeyFrameF32 {
+                time,
+                values: vec![alpha],
+                tangents: Vec::new(),
+            })
+            .collect(),
+    });
+    let mut model = model_of(vec![mat(vec![material])], vec![seq((2000, 3000))]);
+    model.textures = vec![tex("red.blp"), tex("green.blp")];
+    model.geoset_animations.push(GeosetAnimation {
+        alpha: 128.0 / 255.0,
+        flags: 0,
+        color: [1.0; 3],
+        geoset_id: 0,
+        color_track: None,
+        alpha_track: None,
+    });
+    let mesh = ModelMesh::build_world(&model, None);
+    assert_eq!(mesh.texture_paths, ["red.blp", "green.blp"]);
+    let camera = SceneCamera {
+        eye: [0.0, -120.0, 0.0],
+        at: [0.0; 3],
+        fov: 0.9,
+        near: 1.0,
+        far: 35000.0,
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let textures = [RED, GREEN].map(|rgb| TexturePayload {
+        width: 2,
+        height: 2,
+        rgba: vec![rgb[0], rgb[1], rgb[2], 255].repeat(4),
+    });
+    let mut renderer = Model3dRenderer::new(&device, &queue, format, &mesh, &camera, &textures);
+    let make_target = |format, usage| {
+        device
+            .create_texture(&wgpu::TextureDescriptor {
+                label: None,
+                size: wgpu::Extent3d {
+                    width: SIZE,
+                    height: SIZE,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage,
+                view_formats: &[],
+            })
+            .create_view(&wgpu::TextureViewDescriptor::default())
+    };
+    let view = make_target(
+        format,
+        wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+    );
+    let depth = make_target(
+        wgpu::TextureFormat::Depth24Plus,
+        wgpu::TextureUsages::RENDER_ATTACHMENT,
+    );
+    let matrix = Model3dRenderer::view_proj_of(&camera);
+    let world = ModelTransform {
+        translation: [0.0; 3],
+        rotation_z: 0.0,
+        scale: [1.0; 3],
+    }
+    .matrix();
+    for (time, capacity, rgb, alpha) in [
+        (0.0, 1, RED, 128),
+        (500.0, 1, GREEN, 64),
+        (750.0, 33, GREEN, 64),
+        (1100.0, 1, RED, 128),
+    ] {
+        renderer.render_animated(time);
+        renderer.write_instance_uniforms(&matrix, &vec![world; capacity]);
+        let pixel = center_pixel(&device, &queue, &renderer, &view, &depth, true);
+        assert_eq!(
+            pixel,
+            [rgb[0], rgb[1], rgb[2], alpha],
+            "time={time}, capacity={capacity}"
+        );
     }
 }

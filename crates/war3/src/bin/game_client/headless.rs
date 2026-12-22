@@ -497,7 +497,7 @@ pub(super) fn run_headless(
                         view_proj: *view_proj,
                         // 首帧动画时刻 t=0 显式（确定性口径；序列域取模在
                         // render_animated 内）。
-                        anim_ms: Some(0.0),
+                        anim_ms: Some(last_ts as f32),
                         // 每实体 PRE2 宿主（同 pass 几何之后发射；生产推进未接线）。
                         particles: Some(particles),
                     }

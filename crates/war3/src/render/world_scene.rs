@@ -458,22 +458,12 @@ impl WorldScene {
                 }),
             }
         };
-        let face = match (team, &tree_tex) {
-            // 队色＋树纹理键双输入（R286 设计消费·R293 落码）。
-            (Some(t), Some((k, path))) => ModelFace::from_reader_full(
-                |p: &str| read(p),
-                &mpq_path,
-                Some(&t),
-                &[(*k, path.clone())],
-            ),
-            (Some(t), None) => ModelFace::from_reader_with_team(|p: &str| read(p), &mpq_path, &t),
-            (None, Some((k, path))) => ModelFace::from_reader_with_replaceables(
-                |p: &str| read(p),
-                &mpq_path,
-                &[(*k, path.clone())],
-            ),
-            (None, None) => ModelFace::from_reader(|p: &str| read(p), &mpq_path),
-        };
+        let face = ModelFace::from_world_reader(
+            &mut read,
+            &mpq_path,
+            team.as_ref(),
+            tree_tex.as_slice(),
+        );
         let (face, load_error) = match face {
             Ok(f) => (Some(f), None),
             Err(e) => {

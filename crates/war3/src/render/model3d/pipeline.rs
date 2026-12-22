@@ -187,6 +187,44 @@ impl PartPipeline {
 
 /// 顶点步长（字节）：`{pos3,uv2,light4}`＝9×f32。
 pub(super) const VERTEX_STRIDE: u64 = 36;
+fn instance_material_bind(
+    device: &wgpu::Device,
+    bgl: &wgpu::BindGroupLayout,
+    buffer: &wgpu::Buffer,
+    view: &wgpu::TextureView,
+    sampler: &wgpu::Sampler,
+    color: &wgpu::Buffer,
+) -> wgpu::BindGroup {
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("war3-model3d-inst-bg"),
+        layout: bgl,
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                    buffer,
+                    offset: 0,
+                    size: Some(
+                        std::num::NonZero::new(UNIFORM_BYTES as u64).expect("uniform 段有效负载"),
+                    ),
+                }),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: wgpu::BindingResource::TextureView(view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: color.as_entire_binding(),
+            },
+        ],
+    })
+}
+
 /// 档 uniform 有效负载（字节）：MVP 64＋tone 双 float＋alpha_ref＋垫（80）＋雾四元（16）＋雾色四元（16）。
 pub(super) const UNIFORM_BYTES: usize = 112;
 
@@ -766,7 +804,8 @@ impl Model3dRenderer {
         let mut part_tex_wrap = Vec::new();
         // 逐部件色基 RGB 缓冲（E-0303 运行期注记=静态色施加实测；
         // GL_MODULATE 语义=texel×基色，缺省白恒等）。
-        let mut uploaded_alpha = if menu_materials {
+        let material_alpha = menu_materials || mesh.layer_anim.world_tracks();
+        let mut uploaded_alpha = if material_alpha {
             Vec::with_capacity(mesh.parts.len())
         } else {
             Vec::new()
@@ -777,7 +816,7 @@ impl Model3dRenderer {
             .enumerate()
             .map(|(i, part)| {
                 let rgb = mesh.geoset_alpha.base_color_at(i);
-                let alpha = if menu_materials {
+                let alpha = if material_alpha {
                     frame_alpha(
                         part.menu_material.layer_alpha,
                         mesh.geoset_alpha.byte_at(i, 0, 0, &[]),
@@ -785,7 +824,7 @@ impl Model3dRenderer {
                 } else {
                     1.0
                 };
-                if menu_materials {
+                if material_alpha {
                     uploaded_alpha.push(alpha);
                 }
                 let mut bytes = Vec::with_capacity(48);
@@ -858,42 +897,20 @@ impl Model3dRenderer {
                 | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mk_instance_bg = |view: &wgpu::TextureView, wrap: u8, color: &wgpu::Buffer| {
-            device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("war3-model3d-inst-bg"),
-                layout: &bgl,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                            buffer: &instance_uniforms,
-                            offset: 0,
-                            size: Some(
-                                std::num::NonZero::new(UNIFORM_BYTES as u64)
-                                    .expect("uniform 段有效负载"),
-                            ),
-                        }),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::Sampler(&samplers[(wrap & 3) as usize]),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 3,
-                        resource: color.as_entire_binding(),
-                    },
-                ],
-            })
-        };
         let instance_binds: Vec<wgpu::BindGroup> = part_tex_views
             .iter()
             .zip(&part_tex_wrap)
             .zip(&part_colors)
-            .map(|((view, &wrap), color)| mk_instance_bg(view, wrap, color))
+            .map(|((view, &wrap), color)| {
+                instance_material_bind(
+                    device,
+                    &bgl,
+                    &instance_uniforms,
+                    view,
+                    &samplers[wrap as usize],
+                    color,
+                )
+            })
             .collect();
         Self {
             bgl,
@@ -915,8 +932,8 @@ impl Model3dRenderer {
             vertex_nodes,
             format,
             part_colors,
-            // 层 alpha 帧字节初值＝quantize_byte(层静态 alpha)（E-0303 契约 7）；非菜单构造＝空表。
-            layer_bytes: if menu_materials {
+            // 层 alpha 帧字节初值＝quantize_byte(层静态 alpha)（E-0303 契约 7）；静态材质路径保留空表。
+            layer_bytes: if material_alpha {
                 mesh.parts
                     .iter()
                     .map(|p| p.menu_material.layer_alpha)
@@ -925,7 +942,7 @@ impl Model3dRenderer {
                 Vec::new()
             },
             uploaded_alpha,
-            alpha_dirty: menu_materials,
+            alpha_dirty: material_alpha,
             part_texture_slots: mesh.parts.iter().map(|p| p.texture_slot).collect(),
             texture_count: textures.len(),
             vertex_total: mesh.vertices.len(),
@@ -973,6 +990,21 @@ impl Model3dRenderer {
             last_frame_lights: Vec::new(),
             particles2: None,
         }
+    }
+
+    pub(super) fn make_instance_material_bind(
+        &self,
+        buffer: &wgpu::Buffer,
+        part: usize,
+    ) -> wgpu::BindGroup {
+        instance_material_bind(
+            &self.device,
+            &self.bgl,
+            buffer,
+            &self.part_tex_views[part],
+            &self.samplers[self.part_tex_wrap[part] as usize],
+            &self.part_colors[part],
+        )
     }
 
     /// 部件绑组（纹理槽 `slot`；None＝白贴图垫）——与构造期静态部件绑组同形（binding 0＝档 uniform、

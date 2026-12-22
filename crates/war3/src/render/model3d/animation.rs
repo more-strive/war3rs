@@ -17,7 +17,7 @@ impl Model3dRenderer {
         self.facing = facing;
     }
 
-    /// E-0303 契约 10（菜单路径）：翻页轨每帧的有效纹理号——逐部件取有效纹理槽，变了就换绑
+    /// E-0303 契约 10：翻页轨每帧的有效纹理号——逐部件取有效纹理槽，变了就换绑
     /// （bind group 布局同静态部件绑组，只换纹理视图）。不依赖骨架与绑定表：调用点在 [`Self::animate`]
     /// 的无骨架提前返回之前。模型不含 KMTF 键轨时零动作。
     fn update_flipbook(&mut self, frame_t: i64, eval_t: Option<i64>, globals: &[u32]) {
@@ -61,6 +61,14 @@ impl Model3dRenderer {
             self.part_binds[part] = bind;
             self.part_tex_slot[part] = slot;
             self.part_tex_wrap[part] = wrap;
+            if self.layer_anim.world_tracks() {
+                self.part_tex_views[part] = slot
+                    .and_then(|slot| self.tex_views.get(slot))
+                    .unwrap_or(&self.white_view)
+                    .clone();
+                self.instance_binds[part] =
+                    self.make_instance_material_bind(&self.instance_uniforms, part);
+            }
         }
     }
 
@@ -157,7 +165,7 @@ impl Model3dRenderer {
     }
 
     /// 逐部件当前已上传至 `part_colors` 缓冲的帧 alpha 调制量（审计面，E-0307 事实⑦；
-    /// 非菜单构造＝空片）。
+    /// 静态材质构造返回空片）。
     pub fn part_frame_alphas(&self) -> &[f32] {
         &self.uploaded_alpha
     }
@@ -205,12 +213,20 @@ impl Model3dRenderer {
         globals: &[u32],
         capture_bounds: bool,
     ) -> Bounds {
-        // E-0303 契约 10／11（菜单路径）：翻页轨每帧有效纹理号与逐部件 UV 纹理矩阵——不依赖
+        // E-0303 契约 10／11：翻页与菜单的逐部件 UV 纹理矩阵不依赖
         // 骨架与绑定表，先于下方的无骨架提前返回。
-        self.update_flipbook(frame_t, eval_t, globals);
+        let material_t = if self.layer_anim.world_tracks() {
+            self.sequence_span().map(|span| {
+                let (frame, _) = crate::render::anima_seqclock::wrap_core(span, frame_t, true);
+                i64::from(span.start_ms) + frame
+            })
+        } else {
+            eval_t
+        };
+        self.update_flipbook(frame_t, material_t, globals);
         let uv_mats = self.frame_uv_matrices(frame_t, eval_t, globals);
         // 动画钟先行落账（无骨架/无绑定表模型同样按 GEOA 门控与帧 alpha 调制）。
-        self.sync_part_alphas(frame_t, eval_t, globals);
+        self.sync_part_alphas(frame_t, material_t, globals);
         self.anim_frame_ms = frame_t;
         self.anim_globals = globals.to_vec();
         self.last_eval_t = eval_t;

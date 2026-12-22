@@ -1,4 +1,4 @@
-//! 菜单路径的逐部件层动画表——E-0303 契约 10（KMTF 层纹理翻页轨）、契约 11（TXAN 纹理动画矩阵）与契约 8（KMTA 层
+//! 模型逐部件层动画表——E-0303 契约 10（KMTF 层纹理翻页轨）、契约 11（TXAN 纹理动画矩阵）与契约 8（KMTA 层
 //! alpha 动画）消费侧的纯数据核（wgpu 接线在 [`crate::render::model3d`]；`model3d.rs` 已超 1000 行，装载期建表与采样落本模块）。
 //!
 //! **证据契约（`docs/evidence/e0303.md`「落码契约（第 61 轮更新）」第 10 条；事实㉖–㉝）**：
@@ -35,7 +35,7 @@
 //! **边界（如实，未证处不外推）**：越界纹理号引擎无钳位（H 节合成例「表外读 0」，语料外不立契约）——产品按
 //! 「无贴图＝灰阶垫」承载；记录构造体门「序列数==0 不建」为 asm 读法、摘要无执行断言，未建模（菜单语料 SEQS 非零）；
 //! KMTF 文件线型>1 的切线域语料零样本；第二通道字段写方未逐（MDX 路径恒 0，不建模）；同层 KTAT＋KMTF 并存的
-//! 消费序语料无例（产品两效应独立施加）。对局实体路径不接本表（归对局线另立契约）。
+//! 消费序语料无例。对局实例消费 KMTF 和 KMTA，TXAN 仍由菜单构造启用。
 
 use crate::model::{
     FlipbookKey, FlipbookTrack, KeyTrackF32, MaterialLayer, MdlxModel, TextureAnimation,
@@ -75,10 +75,11 @@ struct AlphaSource {
     ranges: Vec<TrackRange>,
 }
 
-/// 逐部件层动画表（部件序＝`ModelMesh::parts` 序；一部件取其材质层 0）。
+/// 逐部件层动画表（部件序＝`ModelMesh::parts` 序；每部件关联对应的材质层）。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LayerAnimTable {
     flipbook_enabled: bool,
+    world_tracks: bool,
     /// SEQS 逐条区间（非全局轨帧范围构造的序列表）。
     intervals: Vec<(u32, u32)>,
     /// GLBS 全局序列时长表（毫秒）。
@@ -164,7 +165,7 @@ impl LayerAnimTable {
         for layer in part_layers {
             let Some(layer) = layer else {
                 flip.push(None);
-                static_ids.push(0);
+                static_ids.push(u32::MAX);
                 continue;
             };
             static_ids.push(layer.texture_id);
@@ -218,6 +219,7 @@ impl LayerAnimTable {
             .collect();
         Self {
             flipbook_enabled,
+            world_tracks: false,
             intervals,
             global_durs: model.global_sequences.clone(),
             flip,
@@ -228,6 +230,16 @@ impl LayerAnimTable {
             texanim,
             alpha,
         }
+    }
+
+    pub(crate) fn into_world_tracks(mut self) -> Self {
+        self.texanim.clear();
+        self.world_tracks = true;
+        self
+    }
+
+    pub(crate) fn world_tracks(&self) -> bool {
+        self.world_tracks
     }
 
     /// 是否有部件带 KMTA 层 alpha 键轨（E-0303 契约 8）。

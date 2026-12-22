@@ -63,7 +63,7 @@ pub struct ModelMesh {
     pub geoset_alpha: crate::render::geoset_anim::GeosetAlphaTable,
     /// 逐部件层动画表（E-0303 契约 10 KMTF 翻页轨与契约 11 TXAN 纹理矩阵；菜单路径每帧
     /// 有效纹理号／UV 纹理矩阵的采样源，翻页候选贴图已登记进 `texture_paths`）。
-    /// 仅 [`ModelMesh::build_menu`] 建内容；[`ModelMesh::build`]（对局实体／审计）＝空表。
+    /// [`ModelMesh::build_world`] 提供 KMTF/KMTA，[`ModelMesh::build_menu`] 另提供 TXAN。
     pub layer_anim: crate::render::layer_anim::LayerAnimTable,
     /// 逐顶点法线 NRMS（与 `vertices` 同序；几何集无 NRMS＝零向量如实承载）——E-0304 契约 3 的逐顶点
     /// 光照输入（GL 缺省不归一化，语料须自带单位法线）。
@@ -73,19 +73,24 @@ pub struct ModelMesh {
     pub lights: Vec<ShadeLight>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MaterialTracks {
+    Static,
+    World,
+    Menu,
+}
+
 impl ModelMesh {
-    /// 通用构造（对局实体 `entity_render`／`game_frame`、审计与对拍）：层动画表为**空表**、
-    /// 纹理表＝逐层静态贴图（每层一部件）——E-0303 契约 10／11（KMTF 翻页／TXAN 纹理平移）
-    /// 只接菜单路径（[`Self::build_menu`]），对局实体路径的旧整轨入口不接（对局线要用须另立契约）。
+    /// 静态装配入口，用于实体姿态、审计与对拍。每层一部件，保留各自的贴图槽。
     pub fn build(model: &MdlxModel) -> Self {
-        Self::build_impl(model, false, None)
+        Self::build_impl(model, MaterialTracks::Static, None)
     }
 
     /// 菜单路径构造（背景／角层装配 `menuflow::assemble::assemble_model_art`）：在通用构造之上
     /// 建逐部件层动画表（E-0303 契约 10 KMTF 翻页轨、契约 11 TXAN 纹理矩阵），翻页候选贴图
     /// 追加登记进 `texture_paths`（只追加——静态槽号不变）。
     pub fn build_menu(model: &MdlxModel) -> Self {
-        Self::build_impl(model, true, None)
+        Self::build_impl(model, MaterialTracks::Menu, None)
     }
 
     /// 队色建网格（TEAMCOLOR-W 消费 (d)，2026-12-06）：两张队色纹理路径先登记进
@@ -95,12 +100,17 @@ impl ModelMesh {
     /// 架构面，引擎侧「模型是否跨单位共享、队列形何时冲刷」未取证）。菜单路径
     /// （层动画表）无队色入口＝沿留。
     pub fn build_with_team(model: &MdlxModel, team: &TeamColorMeshInput) -> Self {
-        Self::build_impl(model, false, Some(team))
+        Self::build_impl(model, MaterialTracks::Static, Some(team))
+    }
+
+    /// World scene mesh with per-layer KMTF and KMTA tracks and optional team textures.
+    pub fn build_world(model: &MdlxModel, team: Option<&TeamColorMeshInput>) -> Self {
+        Self::build_impl(model, MaterialTracks::World, team)
     }
 
     fn build_impl(
         model: &MdlxModel,
-        with_layer_anim: bool,
+        tracks: MaterialTracks,
         team_spec: Option<&TeamColorMeshInput>,
     ) -> Self {
         let mut vertices = Vec::new();
@@ -288,16 +298,20 @@ impl ModelMesh {
             extra_vertex_sources.push(lo..hi);
         }
 
-        // 逐部件层动画表（E-0303 契约 10／11，仅菜单构造）：翻页候选贴图随后登记进同一纹理表。
-        let layer_anim = if with_layer_anim {
-            crate::render::layer_anim::LayerAnimTable::build(
+        let layer_anim = if tracks == MaterialTracks::Static {
+            crate::render::layer_anim::LayerAnimTable::default()
+        } else {
+            let table = crate::render::layer_anim::LayerAnimTable::build(
                 model,
                 &part_layers,
                 &mut texture_paths,
                 team,
-            )
-        } else {
-            crate::render::layer_anim::LayerAnimTable::default()
+            );
+            if tracks == MaterialTracks::World {
+                table.into_world_tracks()
+            } else {
+                table
+            }
         };
         Self {
             vertices,
@@ -313,7 +327,7 @@ impl ModelMesh {
             extra_vertex_sources,
             layer_anim,
             // E-0304：灯表只接菜单构造（对局实体路径的光照面未证）。
-            lights: if with_layer_anim {
+            lights: if tracks == MaterialTracks::Menu {
                 ShadeLight::from_model(model)
             } else {
                 Vec::new()
