@@ -31,7 +31,7 @@ mod dota_lane;
 
 use std::path::{Path, PathBuf};
 
-use dota_lane::{boot_dota_lane, open_tick_gate, push_frame, skip_or_fail, CORPUS, FRAME_MS};
+use dota_lane::{boot_opening_hud, open_tick_gate, push_frame, skip_or_fail, CORPUS, FRAME_MS};
 use war3::game_hud::data::SelectedEntityFace;
 use war3::game_hud::selection::SelectionView;
 use war3::game_hud::selection::{classify, SelectionClass};
@@ -245,6 +245,7 @@ fn project_info_priority_and_hero() {
     obj.strength = Some(19);
     obj.is_building = Some(false);
     let attrs = UnitRuntimeFace {
+        flags_5c: 0,
         invulnerable: true,
         name_override: Some("Renamed".into()),
         hero: Some(UnitHeroFace {
@@ -282,7 +283,7 @@ fn project_info_name_fallback() {
     assert!(view.invulnerable == false, "无运行期面=缺省非无敌");
 }
 
-/// 发射计划：Unit 类=名+类别槽；Building 类=名+描述槽；其余类=空。
+/// 发射计划按活动详情走，空闲建筑沿用单位名称帧。
 #[test]
 fn plan_info_texts_rows() {
     let mut view = war3::game_hud::selection_info::UnitInfoView::default();
@@ -292,14 +293,22 @@ fn plan_info_texts_rows() {
     assert_eq!(plan.texts[0].frame, frames::UNIT_NAME);
     assert_eq!(plan.texts[0].text.as_deref(), Some("Crystal Maiden"));
     assert_eq!(plan.texts[0].role, TextRole::Title);
-    let plan_b = plan_info_texts(&view, SelectionClass::Building, &|_| None);
+    let idle = plan_info_texts(&view, SelectionClass::Building, &|_| None);
+    assert_eq!(idle.texts[0].frame, frames::UNIT_NAME);
+    let plan_g = plan_info_texts(&view, SelectionClass::Group, &|_| None);
+    assert!(plan_g.texts.is_empty(), "Group 类零行");
+    let attrs = UnitRuntimeFace {
+        flags_5c: 0x0200_0000,
+        ..Default::default()
+    };
+    let face = face_with(*b"n008", None, Some(attrs));
+    let active = project_info(SelectionClass::Building, Some(&face), None);
+    let plan_b = plan_info_texts(&active, SelectionClass::Building, &|_| None);
     assert_eq!(
         plan_b.texts[0].frame,
         frames::BUILDING_NAME,
         "Building 名帧"
     );
-    let plan_g = plan_info_texts(&view, SelectionClass::Group, &|_| None);
-    assert!(plan_g.texts.is_empty(), "Group 类零行");
 }
 
 /// 肖像双条文本对：读数文本/色单源透传（零重算）。
@@ -358,7 +367,7 @@ fn selection_view_info_face() {
         class: SelectionClass::Building,
         entity: Some(EntityId::new(1)),
         face: Some(face_with(*b"n008", Some(obj), None)),
-        detail_index: 2,
+        detail_index: 1,
         detail_frame: None,
         portrait: Default::default(),
         command_bindings: [None; 12],
@@ -382,7 +391,7 @@ fn selection_view_info_face() {
 /// 选表成员；isbldg/名/运行期面贯通）。逐帧推进至选集非空（窗 60 帧）。
 #[test]
 fn dota_lane_world_state_faces() {
-    let booted = match boot_dota_lane() {
+    let booted = match boot_opening_hud() {
         Ok(b) => b,
         Err(missing) => {
             skip_or_fail(missing);

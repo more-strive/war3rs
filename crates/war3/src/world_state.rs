@@ -187,6 +187,8 @@ impl UnitVitals {
 /// 总值面（base+trunc(lv×plus)，E-0308 Q3 转录原样复用）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UnitRuntimeFace {
+    /// 单位 +0x5c 原始标志，供 E-0333 单选详情分派读取。
+    pub flags_5c: u32,
     /// `SetUnitInvulnerable` 运行期旗（E-0318 U4；缺记录=false＝缺省面）。
     pub invulnerable: bool,
     /// `SetUnitName` 覆写（E-0318 U6 记录域；None=无覆写）。
@@ -245,6 +247,7 @@ pub fn unit_runtime_face(core: &TickExecCore, handle: i32) -> Option<UnitRuntime
     });
     let attrs = core.unit_attrs().record(handle);
     Some(UnitRuntimeFace {
+        flags_5c: rec.flags_5c,
         invulnerable: attrs.is_some_and(|r| r.invulnerable),
         name_override: attrs.and_then(|r| r.unit_name_override.clone()),
         hero,

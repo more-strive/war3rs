@@ -36,7 +36,7 @@ mod dota_lane;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
-use dota_lane::{boot_dota_lane, open_tick_gate, push_frame, skip_or_fail, CORPUS, FRAME_MS};
+use dota_lane::{boot_opening_hud, open_tick_gate, push_frame, skip_or_fail, CORPUS, FRAME_MS};
 use war3::game_hud::data::SelectedEntityFace;
 use war3::game_hud::portrait;
 use war3::game_hud::portrait_face::{
@@ -577,6 +577,7 @@ fn drawlist_switch_and_clear_edges() {
     snap_a.selected_obj_fields =
         std::collections::BTreeMap::from([(i32::from_be_bytes(*b"n008"), obj_a)]);
     rt.apply_world(&snap_a, None);
+    assert_eq!(rt.selection_view().unwrap().detail_index, 1, "空闲酒馆");
     let pr = rt.selection_runtime_portrait();
     assert_eq!(pr.portrait.object, 11, "A 对象落位");
     let mut list_a = war3::render::frameui::DrawList::default();
@@ -596,6 +597,7 @@ fn drawlist_switch_and_clear_edges() {
     snap_c.selection = Vec::new();
     snap_c.selection_from_script = false;
     rt.apply_world(&snap_c, None);
+    assert_eq!(rt.selection_name_anchor(), None);
     assert_eq!(rt.selection_view().unwrap().detail_index, 7, "清空切索引 7");
     let mut list_c = war3::render::frameui::DrawList::default();
     rt.append_portrait_bar_strips(&mut list_c);
@@ -603,6 +605,42 @@ fn drawlist_switch_and_clear_edges() {
 }
 
 // ─────────────────────────
+/// E-0256 增补十 / E-0333 Q-B：同一目标切详情不清命令。
+#[test]
+fn production_detail_tracks_runtime_flags_without_reselecting() {
+    if !Path::new(CORPUS).join("war3.mpq").exists() {
+        skip_or_fail(PathBuf::from("war3.mpq"));
+        return;
+    }
+    let chain = war3::world_entry::WorldEntryChain::new(
+        booty_session("detail"),
+        NonZeroUsize::new(2).unwrap(),
+        1,
+    );
+    let mut hud = bind_hud(&chain);
+    hud.resize_viewport(800, 600);
+    let mut snap = ncop_selection_snapshot(&chain.world_state());
+    let handle = snap.script_units.units[0].handle;
+    hud.apply_world(&snap, None);
+    assert_eq!(hud.bind_command_cells(&[(0, 42)]), 1);
+    for (flags, expected) in [(0x10000, 1), (0x02000000, 2), (0x04000000, 2), (0, 1)] {
+        snap.selected_unit_attrs.entry(handle).or_default().flags_5c = flags;
+        hud.apply_world(&snap, None);
+        let view = hud.selection_view().unwrap();
+        assert_eq!(view.class, SelectionClass::Building);
+        assert_eq!(view.detail_index, expected, "flags={flags:#x}");
+        assert_eq!(view.command_bindings[0], Some(42));
+        let (_, stats) = hud.first_frame();
+        let queue = stats
+            .skins_resolved
+            .iter()
+            .any(|(key, _)| key == "BuildQueueBackdrop.blp");
+        assert_eq!(queue, expected == 2, "{:?}", stats.skins_resolved);
+        let [x, y] = hud.selection_name_anchor().expect("名称锚点");
+        assert!((x - 403.4375).abs() < 0.001 && (y - 485.9375).abs() < 0.001);
+    }
+}
+
 // 世界面：DotA 真档链（dota_lane 台架；语料门 skip-or-fail）
 // ─────────────────────────
 
@@ -647,7 +685,7 @@ fn profile_table() -> TxtObjectTable {
 /// （装载链全静＝外观值源零在档）。零硬编码特殊界面——全部经通用链。
 #[test]
 fn dota_lane_circle_of_power_real_chain() {
-    let booted = match boot_dota_lane() {
+    let booted = match boot_opening_hud() {
         Ok(b) => b,
         Err(missing) => {
             skip_or_fail(missing);
@@ -687,26 +725,88 @@ fn dota_lane_circle_of_power_real_chain() {
         Some("buildings\\other\\CircleOfPower\\CircleOfPower"),
         "真档模型路径（umdl；世界模型同源字段透出）"
     );
+    // E-0333 Q-B / E-0256 增补十：建筑身份本身不触发生产队列。
+    // E-0264 CInfoBar 左下锚与宽高，E-0209 SimpleNameValue 的 Anchor TOP。
+    let mut hud = bind_hud(&chain);
+    hud.apply_world(&snapshot, entities);
+    let selected = hud.selection_view().expect("开局 HUD");
+    assert_eq!(selected.detail_index, 1, "空闲能量圈应使用单位详情");
+    #[cfg(feature = "fontraster")]
+    let provider = {
+        let f = war3::menuflow::assemble::font::assemble_font_reads(&mut |p| hud.read_bytes(p))
+            .expect("原版字体栈");
+        let mut p =
+            war3::render::AtlasGlyphProvider::new(f.cache, f.atlas, 0).with_font_file(f.file);
+        if let Some(cjk) = f.cjk_cache {
+            p = p.with_cjk_cache(cjk);
+        }
+        p
+    };
+    for (w, h) in [(800, 600), (1280, 720)] {
+        hud.resize_viewport(w, h);
+        let (_, stats) = hud.first_frame();
+        assert!(stats.emission.contains(&"SimpleInfoPanelUnitDetail"));
+        assert!(!stats.emission.contains(&"SimpleInfoPanelBuildingDetail"));
+        assert!(!stats
+            .skins_resolved
+            .iter()
+            .any(|(k, _)| k == "BuildQueueBackdrop.blp"));
+        let [x, y] = hud.selection_name_anchor().expect("名称锚点");
+        assert!((x - 0.4034375 * w as f32 / 0.8).abs() < 0.001, "{x}");
+        assert!(
+            (y - (h as f32 - 0.1140625 * h as f32 / 0.6)).abs() < 0.001,
+            "{y}"
+        );
+        #[cfg(feature = "fontraster")]
+        {
+            let title = hud.selection_info_quads(&provider, None);
+            assert!(!title.is_empty(), "能量圈名称未出字");
+            let shadow = if w == 800 { [2.0, 2.0] } else { [3.0, 2.0] };
+            assert_eq!(title.len() % 2, 0);
+            for pair in title.chunks_exact(2) {
+                assert_eq!(pair[0].color, [0.0, 0.0, 0.0, 1.0]);
+                assert_eq!(pair[1].color, [1.0; 4]);
+                for axis in 0..2 {
+                    assert!((pair[0].dst[axis] - pair[1].dst[axis] - shadow[axis]).abs() < 0.001);
+                }
+            }
+            let half_width = 0.188125 * w as f32 / 0.8 / 2.0;
+            assert!(
+                title.iter().all(|q| q.dst[0] >= x - half_width
+                    && q.dst[2] <= x + half_width
+                    && q.dst[1] >= y
+                    && q.dst[3] <= h as f32),
+                "名称越出底栏 {w}×{h}: {:?}",
+                title.first()
+            );
+        }
+    }
+    #[cfg(feature = "fontraster")]
+    {
+        // 显式生命读数，不向真实开局快照补值。空名，隔离肖像区字形。
+        let mut hp_snap = ncop_selection_snapshot(&snapshot);
+        hp_snap.selected_obj_fields.clear();
+        hp_snap
+            .selected_unit_vitals
+            .values_mut()
+            .next()
+            .unwrap()
+            .life = Some(100.0);
+        hud.apply_world(&hp_snap, None);
+        let hp = hud.selection_info_quads(&provider, Some(0.011));
+        assert!(!hp.is_empty(), "生命读数未出字");
+        let [_, top, _, bottom] = hud.portrait_bar_rects()[0];
+        assert!(
+            hp.iter().all(|q| q.dst[1] >= top && q.dst[1] < bottom),
+            "{:?}",
+            hp.first()
+        );
+    }
     // 视图＋条带：vitals 状态记录缺席＝HP 读数缺席如实（ncop 车道无
     // SetUnitState 记录——vitals 供给=world_state 状态记录域，沿留面）；
     // MP 门隐（对象面负上限回退门同源缺席）。条带与读数同源门。
-    let view = info_view_of(
-        &war3::game_hud::selection::SelectionView {
-            class: SelectionClass::Building,
-            entity: Some(face.entity),
-            face: Some(face.clone()),
-            detail_index: 2,
-            detail_frame: None,
-            portrait: war3::game_hud::selection::portrait_view(
-                SelectionClass::Building,
-                Some(&face),
-            ),
-            command_bindings: [None; 12],
-            command_hits: [None; 12],
-            cover: false,
-        },
-        Some(1),
-    );
+    let view = info_view_of(&selected, Some(1));
+    assert_eq!(view.name.as_deref(), Some("Circle of Power"));
     assert!(view.hp.is_none(), "车道 ncop 无状态记录＝HP 读数缺席如实");
     assert!(view.mp.is_none(), "MP 门隐（manaN=−1000000 回退门）");
     let [hp, mp] = strip_specs(SelectionClass::Building, &view, 800.0, 600.0);

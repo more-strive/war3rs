@@ -88,16 +88,16 @@ pub fn dota_path() -> PathBuf {
 }
 
 /// 语料门＋样本身份断言（各入口共用；缺席返回缺失路径）。
-fn corpus_gated() -> Result<PathBuf, PathBuf> {
+fn corpus_gated(accepted: &[&str]) -> Result<PathBuf, PathBuf> {
     let path = dota_path();
     if let Some(missing) = missing_corpus(Path::new(CORPUS), &path) {
         return Err(missing);
     }
     let blob = std::fs::read(&path).expect("读 DotA 语料");
     let got = hex(&crate::common::sha256(&blob));
-    assert_eq!(
-        got, DOTA_SHA256,
-        "DotA 样本身份漂移（DOTA_STATUS §8 登记值；新身份须先登记）"
+    assert!(
+        accepted.contains(&got.as_str()),
+        "DotA 样本身份漂移：{got}，本套件登记值 {accepted:?}"
     );
     Ok(path)
 }
@@ -227,7 +227,24 @@ pub fn boot_dota_lane() -> Result<Booted, PathBuf> {
 
 /// 指定装载策略的世界启动段（其余同 [`boot_dota_lane`]）。
 pub fn boot_dota_lane_with(policy: LoadPolicy) -> Result<Booted, PathBuf> {
-    let path = corpus_gated()?;
+    boot_with_corpus(policy, &[DOTA_SHA256])
+}
+
+/// E-0323 双身份。仅用于开局选集与 HUD，脚本字节钉仍限原样本。
+pub fn boot_opening_hud() -> Result<Booted, PathBuf> {
+    boot_with_corpus(
+        LoadPolicy {
+            base_files: MENU_PLAY_BASE_FILES,
+        },
+        &[
+            DOTA_SHA256,
+            "326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495",
+        ],
+    )
+}
+
+fn boot_with_corpus(policy: LoadPolicy, accepted: &[&str]) -> Result<Booted, PathBuf> {
+    let path = corpus_gated(accepted)?;
 
     // ① 装载策略会话（缺省＝菜单 Play 交接同策略）→车道装成→config@装载核。
     let session = match LoadSession::new(&path, policy).run() {
@@ -281,7 +298,7 @@ pub fn boot_dota_lane_with(policy: LoadPolicy) -> Result<Booted, PathBuf> {
 
 /// 只取地图脚本原文（语料门同上；不起会话——纯脚本对拍用）。
 pub fn read_dota_script() -> Result<String, PathBuf> {
-    let path = corpus_gated()?;
+    let path = corpus_gated(&[DOTA_SHA256])?;
     let store = ChainScriptStore::open(Path::new(CORPUS), &path).expect("脚本档链开档");
     let script = store
         .read(DOTA_SCRIPT_MEMBER)
