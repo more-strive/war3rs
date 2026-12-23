@@ -33,12 +33,13 @@ use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::jass::EXIT_COMPLETED;
 use war3::mapload::MapArchive;
 use war3::mpq::{crypt::CryptTable, Archive};
+use war3::netcmd::chain::{ChainRecord, EVENT_FLAG_PARSED};
 use war3::netcmd::SendGateReadings;
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::script_runtime::boot::{self, FileStore, RunOutcome};
 use war3::script_runtime::stream_vm::{VmError, VmExit};
 use war3::script_runtime::tick_exec::TriggerJournalOp;
-use war3::world_entry::WorldEntryChain;
+use war3::world_entry::{ChainRouteOutcome, WorldEntryChain};
 use war3::world_order::UnitOrder;
 use war3::world_runtime::motion_chain::MotionChainRow;
 use war3::world_runtime::motion_dispatch::KEY_FOLLOW_UP_EJP;
@@ -293,9 +294,39 @@ fn b8_open(
         host.version = Some(1);
     }
     chain.register_tick_handlers();
+    // 世界启动与开跑站链走产品记录流（E-0231：0x10 GameCreate / 0x1b
+    // GameStart / 0x1c GameReady）；join 参数与槽位为显式 harness 输入。
+    chain.set_chain_join(war3::world_entry::ChainJoin {
+        descriptor: [0u32; DESCRIPTOR_DWORDS],
+        net_a: 1,
+        net_b: 7,
+    });
+    chain.push_command_record(
+        ChainRecord::new(0x10, 1u32.to_le_bytes().to_vec(), 0, false)
+            .with_event_flags(EVENT_FLAG_PARSED),
+    );
     chain
-        .begin_world(host, true, 0, 0)
-        .unwrap_or_else(|e| panic!("{tag} world start 失败: {e:?}"));
+        .frame(host, 0)
+        .unwrap_or_else(|e| panic!("{tag} 0x10 帧失败: {e:?}"));
+    chain.push_command_record(ChainRecord::new(
+        0x1b,
+        1u32.to_le_bytes().to_vec(),
+        0,
+        false,
+    ));
+    chain
+        .frame(host, 0)
+        .unwrap_or_else(|e| panic!("{tag} 0x1b 帧失败: {e:?}"));
+    assert_eq!(
+        chain.world_start_requests(),
+        1,
+        "{tag} 0x1b 应入队世界启动请求"
+    );
+    let live = chain
+        .service_world_start_request(host, true, 0, 0)
+        .unwrap_or_else(|| panic!("{tag} 0x1b 世界启动请求应在队"))
+        .unwrap_or_else(|e| panic!("{tag} 记录流世界启动/Live 失败: {e:?}"));
+    assert!(live.world_initialized, "{tag} 世界启动应过终门");
     let main_outcome: Result<VmExit, VmError> = match chain.script_run_named("main", false) {
         Some(RunOutcome::Ran { result, .. }) => result,
         other => panic!("{tag} main 异常：{other:?}"),
@@ -308,12 +339,40 @@ fn b8_open(
         // 不假开局（bin 同纪律）：不开跑站、不进帧循环——停点本身=对拍面。
         return Err((main_code, main_block));
     }
-    // 开跑站链（--open-gate 同式：F3 三站显式注入）。
-    let desc = [0u32; DESCRIPTOR_DWORDS];
-    let gate_opened = chain.net_join(host, 0, 1, true, &desc, 1, 7).is_ok()
-        && chain.net_event_state3(host, 0, 1).is_ok()
-        && chain.net_event_playing(host, 0, 1).is_ok();
-    assert!(gate_opened, "{tag} 开跑站链应全过");
+    // 开跑站链（0x1c GameReady 记录→PLAYING；E-0231 触发源闭合）。
+    chain.push_command_record(ChainRecord::new(
+        0x1c,
+        1u32.to_le_bytes().to_vec(),
+        0,
+        false,
+    ));
+    chain
+        .frame(host, 0)
+        .unwrap_or_else(|e| panic!("{tag} 0x1c 帧失败: {e:?}"));
+    let routes = chain.chain_routes();
+    assert_eq!(routes.len(), 3, "{tag} 0x10/0x1b/0x1c 各一路由");
+    assert_eq!(
+        routes[0].outcome,
+        ChainRouteOutcome::Join {
+            full: true,
+            accepted: true
+        },
+        "{tag} 0x10 加入站"
+    );
+    assert_eq!(
+        routes[1].outcome,
+        ChainRouteOutcome::State3 {
+            accepted: true,
+            world_start_queued: true
+        },
+        "{tag} 0x1b 状态 3 站"
+    );
+    assert_eq!(
+        routes[2].outcome,
+        ChainRouteOutcome::Playing { accepted: true },
+        "{tag} 0x1c 开跑站"
+    );
+    assert!(chain.world().clock_gate_open(), "{tag} 走时门应开");
     eprintln!(
         "{tag} gate_state={} rec0_state={}",
         chain.world().session_gate_state(),

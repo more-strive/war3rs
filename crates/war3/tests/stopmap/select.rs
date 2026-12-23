@@ -7,12 +7,13 @@
 //! |---|---|---|
 //! | compiler | C-OUTER | `CompileOutput.unsupported`（编译期界外构造：整函数回滚不入流／全局初值界外／语句位界外——证据未闭合的结构化拒，不落 journal；`native 形参声明` 类＝声明式记录，只计数不入表） |
 //! | boot | B-WORLD | `begin_world` 返 `Err(EntryStartError)`（世界启动编排短路；不落 journal） |
-//! | boot | B-GATE | 开跑站链三站未全过（`net_join`／`net_event_state3`／`net_event_playing`；显式注入面不落 `chain_routes`） |
+//! | boot | B-GATE | 记录流开跑站链（0x10／0x1b／0x1c）未全过（状态未达 PLAYING） |
 //! | boot-init | T-INIT | config（`run_init=true`）先行重跑的〈init〉链逐函数结局：`Err(VmError)` 或出口码≠完成码（引擎形不设门、不落 journal——`RunOutcome::init_results`） |
 //! | trigger-journal | T-ERR | `HostRun`/`ActionRun`/`ConditionRun`/`TimerHandlerRun`/`ForGroupMemberRun` 的 `outcome=Err(VmError)` |
 //! | trigger-journal | T-EXIT | 同上五 kind 的 `outcome=Ok(exit)` 且出口码≠完成码 1（2 op 预算耗尽／5 名查不中／6 运行期错误／7 除零） |
 //! | trigger-journal | T-NOTFOUND | `HostRun{ran:false}`（引擎返回码 5） |
 //! | trigger-journal | T-REJ | `RegistrationRejected{native,va}` |
+//! | trigger-journal | T-PATROL | `Family4PatrolRejected{family,error}`（族4 巡检转录核结构化拒） |
 //! | trigger-journal | T-EVAL | `Dispatched{outcome:EvalBlocked{..}}` |
 //! | tick-journal | K-DEPLETED | `BufferDepleted`（补给枯竭＝实际冻结通路） |
 //! | tick-journal | K-GATE | `GateClosed{..}` |
@@ -36,7 +37,7 @@
 //! `VmError` 变体机械给：
 //! - native＝名不可调（`NativeUnknown`/`NativeBridgeMissing`/`UnknownFunction`/T-NOTFOUND/出口码 5）；
 //! - Unsupported＝`UnsupportedOp`／C-OUTER／E-EVENT 的 `Unsupported`；
-//! - 结构化拒＝`NativeUnsupported`／T-REJ／T-EVAL／K-CONFLICT／K-OBSERVER／K-SAVEARM／
+//! - 结构化拒＝`NativeUnsupported`／T-REJ／T-PATROL／T-EVAL／K-CONFLICT／K-OBSERVER／K-SAVEARM／
 //!   R-ROUTE／E-EVENT 的 `ParseError`／I-STAMP／`OrderIntake::Rejected(码)`／出口码 6、7／B-*；
 //! - Pending＝A-UNDRIVEN／C-NOLAUNCH／K-DEPLETED／K-GATE／K-TIMERGATE／U-ZEROSPEED／
 //!   `OwnerSupportUnclosed`（未闭臂「登记不实现」）／出口码 2；
@@ -409,6 +410,20 @@ pub fn trigger(
             ),
             detail,
         ),
+        TriggerJournalOp::Family4PatrolRejected { family, error } => Some(StopRow {
+            source: TRIGGER,
+            rule: "T-PATROL",
+            seq,
+            frame,
+            ts_ms: ts,
+            family: "结构化拒",
+            name: "族4巡检".into(),
+            anchor: String::new(),
+            reason: format!("族4巡检转录核结构化拒（family={family}）：{error:?}"),
+            player: String::new(),
+            context: "Family4PatrolRejected".into(),
+            detail,
+        }),
         TriggerJournalOp::RegistrationRejected { native, va } => Some(StopRow {
             source: TRIGGER,
             rule: "T-REJ",
@@ -454,7 +469,13 @@ pub fn trigger(
         // ── 例程（登记／计数／发事件／枚举读数：引擎正常结局或纯读数，非停点）。
         // 逐变体列全、不用通配：产品新增变体即编译红，停点不会静默漏出表。
         TriggerJournalOp::Registered { .. }
+        | TriggerJournalOp::PlayerStateWritten { .. }
         | TriggerJournalOp::GameStateWritten { .. }
+        | TriggerJournalOp::FamilyDispatch { .. }
+        | TriggerJournalOp::Family4Patrol { .. }
+        | TriggerJournalOp::PurchaseRequested { .. }
+        | TriggerJournalOp::SellUnitEmitted { .. }
+        | TriggerJournalOp::SellUnitFireCore { .. }
         | TriggerJournalOp::Family1Armed { .. }
         | TriggerJournalOp::Tick { .. }
         | TriggerJournalOp::TimerFire { .. }

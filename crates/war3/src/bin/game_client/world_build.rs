@@ -29,6 +29,7 @@ use war3::game_session::{GameSession, LoadPolicy, LoadSession, StartOutcome};
 use war3::glue::evtrt::ActivateGate;
 use war3::loadsrc::progress::{SLICE_005, SLICE_MAP, SLICE_STEP};
 use war3::netsession::DESCRIPTOR_DWORDS;
+use war3::netcmd::chain::{ChainRecord, EVENT_FLAG_PARSED};
 use war3::objdb::{EffectChain, UnitObjDb};
 use war3::prefs::RuntimePreferences;
 use war3::render::entity_model_source::{DestructableModelTable, DoodadModelTable, UnitModelTable};
@@ -815,16 +816,67 @@ impl WorldAssemblyStepper {
         let input_schedule = self.input_schedule.take();
 
         // 4. 世界启动编排（E-0231 事实A 十三段；JassSession 短路=JASS 失败面）。
-        match driver.act(|chain, host| chain.begin_world(host, true, 0, 0)) {
+        //    --open-gate 走本地记录流 0x10 GameCreate→0x1b GameStart（经产品帧
+        //    走查/落站并由 service_world_start_request 执行 begin_world+Live）；
+        //    默认分支保留直接 begin_world（本地 GameStart 记录供给未默认开启）。
+        enum StartFailure {
+            Entry(EntryStartError),
+            Record(String),
+        }
+        let started: Result<(), StartFailure> = if args.open_gate {
+            driver.act(|chain, host| -> Result<(), StartFailure> {
+                chain.set_chain_join(war3::world_entry::ChainJoin {
+                    descriptor: [0u32; DESCRIPTOR_DWORDS],
+                    net_a: 1,
+                    net_b: 7,
+                });
+                chain.push_command_record(
+                    ChainRecord::new(0x10, 1u32.to_le_bytes().to_vec(), 0, false)
+                        .with_event_flags(EVENT_FLAG_PARSED),
+                );
+                chain
+                    .frame(host, 0)
+                    .map_err(|e| StartFailure::Record(format!("0x10 frame {e:?}")))?;
+                chain.push_command_record(ChainRecord::new(
+                    0x1b,
+                    1u32.to_le_bytes().to_vec(),
+                    0,
+                    false,
+                ));
+                chain
+                    .frame(host, 0)
+                    .map_err(|e| StartFailure::Record(format!("0x1b frame {e:?}")))?;
+                let rec = chain
+                    .service_world_start_request(host, true, 0, 0)
+                    .ok_or_else(|| StartFailure::Record("0x1b request missing".into()))?
+                    .map_err(|e| match e {
+                        war3::world_entry::ChainStartError::Entry(e) => StartFailure::Entry(e),
+                        other => StartFailure::Record(format!("{other:?}")),
+                    })?;
+                if !rec.world_initialized {
+                    return Err(StartFailure::Record("world not initialized".into()));
+                }
+                Ok(())
+            })
+        } else {
+            driver
+                .act(|chain, host| chain.begin_world(host, true, 0, 0))
+                .map_err(StartFailure::Entry)
+        };
+        match started {
             Ok(()) => println!("WORLD-STARTED rate_tier={}", args.rate_tier),
-            Err(EntryStartError::Failed(WorldStartFailure::JassSession)) => {
+            Err(StartFailure::Entry(EntryStartError::Failed(WorldStartFailure::JassSession))) => {
                 println!(
                     "JASS-FAILED stage=begin_world detail=FUN_6f7e3200-return-0 gate={jass_state}"
                 );
                 return Err(EXIT_JASS);
             }
-            Err(e) => {
+            Err(StartFailure::Entry(e)) => {
                 println!("WORLD-ENTRY-FAILED kind={e:?}");
+                return Err(EXIT_WORLD);
+            }
+            Err(StartFailure::Record(detail)) => {
+                println!("WORLD-ENTRY-FAILED kind={detail}");
                 return Err(EXIT_WORLD);
             }
         }
@@ -921,21 +973,27 @@ impl WorldAssemblyStepper {
             }
         }
 
-        // 5. 开跑站链（--open-gate 显式注入：F3 三站 NONE→JOINED→STATE_3→PLAYING；
-        //    E-0231 已证 0x1c GameReady 消费站，本地记录生产与入队待证）+ 缓冲种子。
+        // 5. 开跑站链（--open-gate：本地记录流 0x1c GameReady→PLAYING；
+        //    E-0231 触发源已证，本地记录生产与入队仍为显式 harness 输入）
+        //    + 缓冲种子。
         if args.open_gate {
-            let desc = [0u32; DESCRIPTOR_DWORDS];
-            let ok = driver.act(|chain, host| {
+            let opened = driver.act(|chain, host| -> Result<(), String> {
+                chain.push_command_record(
+                    ChainRecord::new(0x1c, 1u32.to_le_bytes().to_vec(), 0, false),
+                );
                 chain
-                    .net_join(host, 0, 1, true, &desc, 1, 7)
-                    .is_ok_and(|_| {
-                        chain
-                            .net_event_state3(host, 0, 1)
-                            .is_ok_and(|_| chain.net_event_playing(host, 0, 1).is_ok())
-                    })
+                    .frame(host, 0)
+                    .map_err(|e| format!("0x1c frame {e:?}"))?;
+                if chain.world().session_gate_state() != war3::netsession::state::PLAYING {
+                    return Err(format!(
+                        "state={}",
+                        war3::netsession::state_name(chain.world().session_gate_state())
+                    ));
+                }
+                Ok(())
             });
-            if !ok {
-                println!("GATE-FAILED station=f3-chain");
+            if let Err(e) = opened {
+                println!("GATE-FAILED station=f3-record-stream detail={e}");
                 return Err(EXIT_WORLD);
             }
             driver.chain_mut().world_mut().session.records[0].cmd_buffer_0284 = args.buffer;

@@ -265,12 +265,18 @@ fn v7_step9_wiring_shape() {
         band_text.contains(".expect(\"装载核期引导成功后车道必在场\")"),
         "panic 路（装载核期 expect）在带内＝守卫展开恢复覆盖"
     );
-    // 带外站点：开跑站链（open_gate/net_join）与 4.3/4.4（misc_sources/
-    // row_selector）全部在带块闭合之后。misc_sources/row_selector 在文件头
-    // WorldLaunch 结构体字段有早出现（类型路径）——按末现（4.3/4.4 调用站）取位。
+    // 带外站点：开跑站链（open_gate/记录流 0x1c GameReady）与 4.3/4.4
+    // （misc_sources/row_selector）全部在带块闭合之后。misc_sources/
+    // row_selector 在文件头 WorldLaunch 结构体字段有早出现（类型路径）——按
+    // 末现（4.3/4.4 调用站）取位。open_gate 亦控制步骤 4 的 0x10/0x1b 世界
+    // 启动记录支（须在入带前），故开跑站 0x1c 取末现、世界启动记录取首现。
     let i_step5 = src.find(tail_pin).unwrap() + tail_pin.len();
-    for token in ["args.open_gate", "net_join(host, 0, 1, true"] {
-        let i = src.find(token).unwrap_or_else(|| panic!("{token} 应存在"));
+    let i_rec_start = src
+        .find("ChainRecord::new(0x10")
+        .expect("步骤 4 记录流世界启动站应存在");
+    assert!(i_rec_start < i_enter, "世界启动记录流站应在入带前");
+    for token in ["args.open_gate", "ChainRecord::new(0x1c"] {
+        let i = src.rfind(token).unwrap_or_else(|| panic!("{token} 应存在"));
         assert!(i > i_step5, "{token} 应在带外（带块闭合之后）");
     }
     for token in [

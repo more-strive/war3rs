@@ -26,6 +26,7 @@ use war3::jass::{EXIT_COMPLETED, EXIT_FUNC_NOT_FOUND};
 use war3::mapload::MapArchive;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::netsession::DESCRIPTOR_DWORDS;
+use war3::netcmd::chain::{ChainRecord, EVENT_FLAG_PARSED};
 use war3::script_runtime::boot::{self, FileStore, RunOutcome};
 use war3::script_runtime::stream_vm::VmError;
 use war3::world_entry::WorldEntryChain;
@@ -336,21 +337,64 @@ pub fn open(
     }
     chain.register_tick_handlers();
     on_stage(F_WORLD, &mut chain);
-    if let Err(e) = chain.begin_world(host, true, 0, 0) {
-        return Err((chain, OpenStop::WorldStart(format!("{e:?}")), ai_audit));
+    // 世界启动与开跑站链走产品记录流（E-0231：0x10 GameCreate / 0x1b
+    // GameStart / 0x1c GameReady）；join 参数与槽位为显式 harness 输入。
+    chain.set_chain_join(war3::world_entry::ChainJoin {
+        descriptor: [0u32; DESCRIPTOR_DWORDS],
+        net_a: 1,
+        net_b: 7,
+    });
+    chain.push_command_record(
+        ChainRecord::new(0x10, 1u32.to_le_bytes().to_vec(), 0, false)
+            .with_event_flags(EVENT_FLAG_PARSED),
+    );
+    if let Err(e) = chain.frame(host, 0) {
+        return Err((chain, OpenStop::WorldStart(format!("0x10 {e:?}")), ai_audit));
+    }
+    chain.push_command_record(ChainRecord::new(
+        0x1b,
+        1u32.to_le_bytes().to_vec(),
+        0,
+        false,
+    ));
+    if let Err(e) = chain.frame(host, 0) {
+        return Err((chain, OpenStop::WorldStart(format!("0x1b {e:?}")), ai_audit));
+    }
+    match chain.service_world_start_request(host, true, 0, 0) {
+        Some(Ok(live)) if live.world_initialized => {}
+        Some(Ok(_)) => {
+            return Err((
+                chain,
+                OpenStop::WorldStart("world not initialized".into()),
+                ai_audit,
+            ))
+        }
+        Some(Err(e)) => {
+            return Err((chain, OpenStop::WorldStart(format!("{e:?}")), ai_audit))
+        }
+        None => {
+            return Err((
+                chain,
+                OpenStop::WorldStart("0x1b request missing".into()),
+                ai_audit,
+            ))
+        }
     }
     on_stage(F_MAIN, &mut chain);
     if let Some(stop) = run_stop(chain.script_run_named("main", false)) {
         return Err((chain, OpenStop::Main(stop), ai_audit));
     }
     on_stage(F_MAIN, &mut chain);
-    // 开跑站链（--open-gate 同式：F3 三站显式注入）。
+    // 开跑站链（0x1c GameReady 记录→PLAYING；E-0231 触发源闭合）。
     on_stage(F_GATE, &mut chain);
-    let desc = [0u32; DESCRIPTOR_DWORDS];
-    let gate_opened = chain.net_join(host, 0, 1, true, &desc, 1, 7).is_ok()
-        && chain.net_event_state3(host, 0, 1).is_ok()
-        && chain.net_event_playing(host, 0, 1).is_ok();
-    if !gate_opened {
+    chain.push_command_record(ChainRecord::new(
+        0x1c,
+        1u32.to_le_bytes().to_vec(),
+        0,
+        false,
+    ));
+    let frame = chain.frame(host, 0);
+    if frame.is_err() || !chain.world().clock_gate_open() {
         return Err((chain, OpenStop::Gate, ai_audit));
     }
     Ok(Opened {

@@ -207,7 +207,7 @@ pub fn collect(chain: &mut WorldEntryChain, input: Input<'_>) -> Collected {
                 OpenStop::Gate => {
                     let s = select::boot(
                         "B-GATE",
-                        "net_join／net_event_state3／net_event_playing 未全过（显式注入面不落 chain_routes；不假开局）".into(),
+                        "记录流开跑站链（0x10→0x1b→0x1c）未全过（状态未达 PLAYING；不假开局）".into(),
                     );
                     pre_row(&mut san, s.clone(), true);
                     stops.push(s);
