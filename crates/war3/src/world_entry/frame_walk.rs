@@ -237,7 +237,7 @@ fn clip_band(clip: &ClipTimeSources) -> (f32, f32) {
 /// FUN_6f78a1d0：staging `[param_1[3],param_1[2],param_1[5],param_1[4]]` 逐项
 /// `/0.8`（x）或 `/0.6`（y）落视口内存序 `[x0/0.8, y0/0.6, x1/0.8, y1/0.6]`
 /// （块矩形 A 帧数据序 `[y0,x0,y1,x1]`）。
-fn viewport_quad(rect_a: [f32; 4]) -> [f32; 4] {
+pub(crate) fn viewport_quad(rect_a: [f32; 4]) -> [f32; 4] {
     let [y0, x0, y1, x1] = rect_a;
     [
         x0 / VIEWPORT_RECT_X_DIVISOR,

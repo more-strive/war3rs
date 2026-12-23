@@ -70,7 +70,8 @@ fn offscreen_gfx() -> Result<OffscreenGfx, String> {
         adapter.request_device(&wgpu::DeviceDescriptor::default()),
     )
     .map_err(|e| format!("request_device: {e:?}"))?;
-    let frame3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let mut frame3d = Frame3d::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    frame3d.set_world_viewport(Some(war3::game_hud::frame_chain::world_viewport()));
     Ok(OffscreenGfx {
         device,
         queue,
@@ -378,7 +379,7 @@ pub(super) fn run_headless(
                     cf.scene.at[0],
                     cf.scene.at[1],
                     cf.scene.at[2],
-                    HOST_W as f32 / HOST_H as f32,
+                    cf.aspect,
                 );
             }
             let terrain = match (&geoset_gpu, &overlay_gpu) {

@@ -143,6 +143,7 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 
 /// 0xa0 叠层 GPU 栅格化渲染器（由 [`crate::render::Frame3d`] 惰性持有并按帧格式管理）。
 pub struct SplatGpuPass {
+    pub(crate) world_viewport: Option<crate::render::viewport_station::ViewportOutcome>,
     format: wgpu::TextureFormat,
     shader: wgpu::ShaderModule,
     uniform_bgl: wgpu::BindGroupLayout,
@@ -233,6 +234,7 @@ impl SplatGpuPass {
             mapped_at_creation: false,
         });
         Self {
+            world_viewport: None,
             format,
             shader,
             uniform_bgl,
@@ -524,6 +526,9 @@ impl SplatGpuPass {
             multiview_mask: None,
         });
 
+        if let Some(vp) = self.world_viewport {
+            vp.apply(&mut pass, color_view.texture().height() as f32);
+        }
         for &(pipe_idx, v_off, v_len, i_off, i_len, idx_count, u_off, ref tex_bind) in &draw_plans {
             pass.set_pipeline(&self.pipelines[pipe_idx].1);
             pass.set_bind_group(0, &self.uniform_bind, &[u_off]);

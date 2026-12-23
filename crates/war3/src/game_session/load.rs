@@ -152,6 +152,8 @@ pub struct MapMetadata {
     pub w3i_name_cstr: Vec<u8>,
     /// w3i flags（+0x440；bit 语义面在库仅部分锚定，raw 透出）。
     pub w3i_flags: u32,
+    /// E-0231a FUN_6f76ee40：w3i +0x444，世界装配时用于挂载 "%c.mpq"。
+    pub w3i_tileset: Option<u8>,
     /// 玩家槽对（4×(u32,u32) @+0x420..+0x440）raw——逐字段语义 UNPROVEN。
     pub player_slots: [[Option<u32>; 2]; 4],
     /// 双校验值（rotate<<3 链 + SHA-1；装载核与启动体两处强制执行面，事实A4-16）。
@@ -689,6 +691,7 @@ impl LoadSession {
             w3i_version: w3i.version,
             w3i_name_cstr: w3i.cstr_08.clone(),
             w3i_flags: w3i.flags,
+            w3i_tileset: w3i.byte_444,
             player_slots: w3i.player_slots,
             checksums,
         };

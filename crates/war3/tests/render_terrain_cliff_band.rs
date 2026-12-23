@@ -983,7 +983,7 @@ fn game_client_entry_audit_lines() {
     let out = String::from_utf8_lossy(&out.stdout).into_owned();
     assert_eq!(code, Some(0), "EXIT=0：\n{out}");
     for needle in [
-        "SCENE-GEOSET blocks=1152 slots=3875 emissions=2723 cells=192x96 p=64 rebuild=refs2,nonE4265",
+        "SCENE-GEOSET blocks=1152 slots=3875 emissions=2723 ground_textures=6 cells=192x96 p=64 rebuild=refs2,nonE4265",
         // W12-2（增补十一 B.5，FUN_6f72d1d0 4-角/格勘正）重钉；旧 1-角/格 cliff12/orient28/pool78 作废。
         "SCENE-CLIFFMODEL requests=cliff20,ramp2393 skips=complex166,orient20 issues=0 pool=82 loaded=82 failed=0 asm-ok=82 asm-fail=0 band=see-SCENE-CLIFFBAND",
         BOOTY_AUDIT,

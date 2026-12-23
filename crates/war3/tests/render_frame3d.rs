@@ -231,7 +231,18 @@ fn read_frame(
     view: &wgpu::TextureView,
     frame: RenderFrame<'_>,
 ) -> Result<(Vec<u8>, FrameOutcome), Frame3dError> {
-    let (mut encoder, outcome) = f3d.encode_frame(device, queue, view, frame, CLEAR)?;
+    read_frame_with_clear(f3d, device, queue, view, frame, CLEAR)
+}
+
+fn read_frame_with_clear(
+    f3d: &mut Frame3d,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    view: &wgpu::TextureView,
+    frame: RenderFrame<'_>,
+    clear: wgpu::Color,
+) -> Result<(Vec<u8>, FrameOutcome), Frame3dError> {
+    let (mut encoder, outcome) = f3d.encode_frame(device, queue, view, frame, clear)?;
     let size = view.texture().size();
     let bytes_per_row = size.width * 4;
     let padded = bytes_per_row.next_multiple_of(256);
@@ -300,6 +311,85 @@ fn hud_quad(dst: [f32; 4]) -> DrawQuad {
         color: [1.0; 4],
         frame_alpha: 1.0,
         z: None,
+    }
+}
+
+/// E-0193a / E-0333 / E-0268：只限制世界层。先验上下边界，再用
+/// ConsoleUI.fdf 实发的 ALPHAKEY 面验证透明处清黑、非透明处仍绘制。
+#[test]
+fn world_viewport_keeps_console_and_black_clear_outside_world() {
+    use war3::game_hud::{frame_chain::world_viewport, HudAssetContext, HudRuntime};
+    use war3::game_session::{LoadPolicy, LoadSession, StartOutcome};
+    use war3::render::{texture::rgba8_payload, upload_rgba8_mips, CLEAR_COLOR};
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let (_target, view) = make_target(&device, 800, 600, format);
+    let terrain = TerrainGpu::new(&device, &queue, &terrain_mesh_1x1(), format).unwrap();
+    let mut f3d = Frame3d::new(&device, &queue, format);
+    f3d.set_world_viewport(Some(world_viewport()));
+    let mut draw = |layer, hud: &DrawList, textures: &[wgpu::Texture]| {
+        let mut frame = RenderFrame::hud_only(hud, textures);
+        frame.terrain = layer;
+        read_frame_with_clear(&mut f3d, &device, &queue, &view, frame, CLEAR_COLOR)
+            .unwrap()
+            .0
+    };
+    let world = draw(TerrainLayer::Diagnostic(&terrain), &empty_hud(), &[]);
+    let pixel = |bytes: &[u8], x: usize, y: usize| -> [u8; 4] {
+        let i = 4 * (800 * y + x);
+        bytes[i..i + 4].try_into().unwrap()
+    };
+    let black = [0, 0, 0, 255];
+    for y in 0..600 {
+        let expected = if (20..471).contains(&y) {
+            [0x11, 0x22, 0, 255]
+        } else {
+            black
+        };
+        assert_eq!(pixel(&world, 625, y), expected, "world y={y}");
+    }
+
+    let corpus = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+    let map = corpus.join("DotA v6.83d.w3x");
+    let policy = LoadPolicy {
+        base_files: &["war3map.w3i"],
+    };
+    let StartOutcome::Started(session) = LoadSession::new(&map, policy).run() else {
+        panic!("DotA session");
+    };
+    for skin in ["NightElf", "Undead", "Human", "Orc"] {
+        let assets = HudAssetContext::new(corpus.join("WarcraftIIIFrozenThrone")).with_skin(skin);
+        let mut runtime = HudRuntime::bind(&session, assets).unwrap();
+        let (hud, _) = runtime.first_frame();
+        let tile = format!("{skin}UITile02").to_ascii_lowercase();
+        assert!(hud.textures.iter().any(|p| p.to_ascii_lowercase().contains(&tile)));
+        let textures: Vec<_> = hud
+            .textures
+            .iter()
+            .map(|path| {
+                let raw = runtime.read_texture_bytes(path).unwrap();
+                let surface = war3::assetflow::decode_blp_bytes(&raw, 0).unwrap();
+                let rgba = rgba8_payload(&surface.pixels, 0).unwrap();
+                upload_rgba8_mips(&device, &queue, surface.width, surface.height, &[(0, rgba)])
+            })
+            .collect();
+        let ui = draw(TerrainLayer::None, &hud, &textures);
+        let composite = draw(TerrainLayer::Diagnostic(&terrain), &hud, &textures);
+        for (x, y) in [(400, 540), (625, 490), (627, 535), (650, 560)] {
+            assert_eq!(pixel(&composite, x, y), black, "console ({x},{y})");
+        }
+        for rows in [0..20, 471..600] {
+            let band = rows.start * 3200..rows.end * 3200;
+            assert!(ui[band.clone()].chunks_exact(4).any(|px| px != black));
+            assert!(ui[band.clone()] == composite[band], "HUD band {rows:?}");
+        }
+        // 顶栏正中的 FDF 留空处跨越世界上沿。
+        assert_eq!(pixel(&composite, 405, 19), black);
+        assert_eq!(pixel(&composite, 405, 20), pixel(&world, 405, 20));
+        assert_eq!(pixel(&composite, 625, 300), pixel(&world, 625, 300));
     }
 }
 

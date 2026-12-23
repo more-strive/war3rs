@@ -32,10 +32,14 @@
 use war3::render::model3d::{
     look_at_d3d_z_up, mat_mul, ndc_z_unit_range, perspective_e0295, Mat4, SceneCamera,
 };
+use war3::render::viewport_station::ViewportOutcome;
 use war3::world_runtime::camera_fog::CameraState;
 
 /// 对局相机帧（域值投影产物；四矩阵一次合成，消费方不得再自乘）。
 pub struct GameCameraFrame {
+    pub aspect: f32,
+    viewport: ViewportOutcome,
+    host_height: f32,
     /// 域值打包（eye/at/fov/near/far——E-0323 域语义）。
     pub scene: SceneCamera,
     /// 视图投影（`ndc∘(透视×基)`——与 `bg_camera_mvp_e0295` 同式；模型层
@@ -47,7 +51,34 @@ pub struct GameCameraFrame {
     pub proj: Mat4,
 }
 
-/// 域值→相机帧（单一源；`width/height`=实际视口像素——E-0295 事实⑮
+impl GameCameraFrame {
+    pub fn size(&self) -> [f32; 2] {
+        [self.viewport.px_w, self.viewport.px_h]
+    }
+
+    /// 拾取与订单使用世界帧局部坐标。上下 HUD 带不参与世界命中。
+    pub fn local_cursor(&self, [x, y]: [f32; 2]) -> Option<[f32; 2]> {
+        let x = x - self.viewport.px_x1;
+        let y = y - self.viewport.top(self.host_height);
+        ((0.0..self.viewport.px_w).contains(&x) && (0.0..self.viewport.px_h).contains(&y))
+            .then_some([x, y])
+    }
+
+    /// 中键拖动与边缘滚屏共享客户区光标。将全宽世界帧的 clip Y 映回客户区，
+    /// 保持边缘滚屏使用原来的整窗边界。
+    pub fn client_view_proj(&self) -> Mat4 {
+        let mut m = self.view_proj;
+        let h = self.host_height.max(1.0);
+        let scale = self.viewport.px_h / h;
+        let shift = 1.0 - (2.0 * self.viewport.top(h) + self.viewport.px_h) / h;
+        for col in m.chunks_exact_mut(4) {
+            col[1] = scale * col[1] + shift * col[3];
+        }
+        m
+    }
+}
+
+/// 域值→相机帧（单一源；`width/height`=宿主像素——E-0295 事实⑮
 /// aspect=帧矩形宽/高）。CAM-TICK 2026-12-12：eye/at 切换为渲染读面
 /// [`render_eye_position`]/[`render_target_position`]（rotate 合成→边界
 /// 钳制→噪声偏移；未启用域=零扰动，`battle_camera_fog_e0323` 契约由
@@ -60,15 +91,56 @@ pub fn from_state(cam: &CameraState, width: f32, height: f32) -> GameCameraFrame
         near: cam.get_field(7),
         far: cam.get_field(1),
     };
-    let aspect = width / height;
+    let viewport =
+        ViewportOutcome::for_frame(war3::game_hud::frame_chain::world_viewport(), width, height);
+    let aspect = viewport.px_w.max(1.0) / viewport.px_h.max(1.0);
     let view = look_at_d3d_z_up(scene.eye, scene.at);
     let proj_raw = perspective_e0295(scene.fov, aspect, scene.near, scene.far);
     let proj = ndc_z_unit_range(&proj_raw);
     let view_proj = ndc_z_unit_range(&mat_mul(&proj_raw, &view));
     GameCameraFrame {
+        viewport,
+        host_height: height,
+        aspect,
         scene,
         view_proj,
         view,
         proj,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use war3::world_entry::project_world_to_screen;
+
+    #[test]
+    fn world_viewport_edges_and_camera_input() {
+        let cam = CameraState::new();
+        for (w, h, top, end) in [
+            (800., 600., 20., 471.),
+            (1280., 720., 24., 565.),
+            (1366., 768., 26., 602.),
+            (1920., 1080., 36., 847.),
+            (2560., 1440., 48., 1129.),
+        ] {
+            let frame = from_state(&cam, w, h);
+            assert_eq!(frame.size(), [w, end - top]);
+            assert_eq!(frame.aspect, w / (end - top));
+            assert_eq!(frame.local_cursor([0., top]), Some([0., 0.]));
+            assert_eq!(frame.local_cursor([0., top - 1.]), None);
+            assert_eq!(frame.local_cursor([0., end]), None);
+            assert_eq!(frame.local_cursor([w, top]), None);
+            let client = frame.client_view_proj();
+            let target = frame.scene.at;
+            let [x, y] = project_world_to_screen(&client, [w, h], target).unwrap();
+            assert!((x - w * 0.5).abs() < 0.001 && (y - (top + end) * 0.5).abs() < 0.001);
+            let p = [target[0] + 120., target[1] - 60., target[2]];
+            let cursor = project_world_to_screen(&client, [w, h], p).unwrap();
+            let local = frame.local_cursor(cursor).unwrap();
+            let inv = super::super::windowed::mat4_inverse(&frame.view_proj).unwrap();
+            let hit = war3::camstate::unproject_ground(&inv, frame.size(), local, p[2]).unwrap();
+            assert!((hit[0] - p[0]).abs() < 0.02 && (hit[1] - p[1]).abs() < 0.02);
+        }
     }
 }

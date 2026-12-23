@@ -422,6 +422,7 @@ pub struct Frame3d {
     ui: GpuUiRenderer,
     depth: Option<(u32, u32, wgpu::TextureView)>,
     splat_pass: Option<SplatGpuPass>,
+    world_viewport: Option<[f32; 4]>,
 }
 
 impl Frame3d {
@@ -433,7 +434,14 @@ impl Frame3d {
             ui: GpuUiRenderer::new(device, queue, format),
             depth: None,
             splat_pass: None,
+            world_viewport: None,
         }
+    }
+
+    /// 世界层归一化矩形 [左, 下, 右, 上]（各边 0..1），随目标尺寸重新像素化。
+    /// None 保持全屏。全帧清屏、独立模型与 HUD 不受影响。
+    pub fn set_world_viewport(&mut self, rect: Option<[f32; 4]>) {
+        self.world_viewport = rect;
     }
 
     /// 帧格式。

@@ -186,6 +186,35 @@ impl AssetFlow {
         })
     }
 
+    /// 对局地形资源。E-0231a 6f76ee40 按 w3i +0x444 拼 "%c.mpq"，
+    /// Storm!293 的键 6 排在 Patch(8) 与 Local(3) 之间（E-0044、E-0130）。
+    /// 挂载失败不撤下已有卷。每次装配使用独立的源表，切图时不保留上张图的卷。
+    pub fn open_terrain(root: &Path, tileset: Option<u8>) -> std::io::Result<Self> {
+        let paths = crate::objdb::EFFECTIVE_CHAIN.map(|name| root.join(name));
+        let mut flow = Self::open(&paths)?;
+        let Some(letter) = tileset else {
+            return Ok(flow);
+        };
+        let mut name = *b"_.mpq";
+        name[0] = letter;
+        for (parent, path) in flow.sources.iter().zip(&paths) {
+            let Some((_, index)) = parent.find(&flow.crypt, &name) else {
+                continue;
+            };
+            let Some(block) = parent.block_table.get(index as usize) else {
+                break;
+            };
+            // E-0098 0x22bdb..22ceb：嵌套卷共享父文件，以未压缩块起点为基址。
+            if block.exists() && block.flags & 0x1_ff00 == 0 {
+                if let Ok(archive) = Archive::open_at(path, u64::from(block.offset)) {
+                    flow.sources.insert(1, archive);
+                }
+            }
+            break;
+        }
+        Ok(flow)
+    }
+
     /// 替换哈希注入（Ordinal_590 算法未证——注入面即绑定声明 1）。
     pub fn with_hasher(mut self, hasher: Box<dyn Fn(&str) -> u32>) -> Self {
         self.hasher = hasher;

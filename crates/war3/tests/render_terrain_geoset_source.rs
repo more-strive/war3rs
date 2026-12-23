@@ -6,7 +6,7 @@
 //! 2. 装载钳制+终段 0xe0 形（FUN_6f733490 钳制+增补四 K 终段 asm 支）；
 //! 3. 三图装配：结构锚（块数/层数直方图/水格数与 w41 声明输入一致——
 //!    tile 号域不变）+真值链生效证明（z=full_z 含 cliff 门差异角>0、
-//!    normal=刷新环非恒 (0,0,1)）+GPU==oracle **帧哈希=w41 声明输入钉值
+//!    normal=刷新环非恒 (0,0,1)）+GPU==oracle **w41 声明输入、J6 勘误后的帧哈希
 //!    保持**（顶视 xy 位级不变；z/法线变化不入顶视光栅）；
 //! 4. 错误面：原点非 128 网格显式拒（非整倍量化未证）。
 //!
@@ -50,10 +50,13 @@ const MAPS: &[(&str, u32, [usize; 4], usize)] = &[
 /// ground tile 贴图走 JPEG 路；解码由红蓝对调＋alpha 恒 255 改为文件域映射件）。单变量归因已验：
 /// 换回旧映射件 ⇒ 旧钉值 `621ad552…`／`7b2bc8f7…`／`33b7bc06…` 全数复现；GPU==CPU oracle
 /// （同一载荷）两口径下都成立——变的只是贴图载荷，不是光栅面。旧钉值不再有效。
+///
+/// E-0300 J6 角位勘误。直接按 W3E 各格最大 tile 和行序位 [2,1,8,4] 取样，
+/// 独立复算过程见 .zcode/plans/terrain-brick-uv-20261222.md，未使用产品几何。
 const W41_FRAME_HASHES: &[&str] = &[
-    "b249cb14eb875a8bed464536d25ec74a845690734e4516d9866c1f8d8b4eb387",
-    "17fd8e4e423daa2c01d66620c04b5b1c4d537e0f515f2fde1d825ab0cce0a4fd",
-    "a18ee1b36cac2e1cb9928658bf27d7d4ac0a36f9ba12cbae452145588fa68175",
+    "182aad7c9294c2ba35cb1f0a2bf4a79aa909913653cd7c8a0a6dfbff2a9872a1",
+    "daa79216ee91d0cf170b8170dfeee5305eac2f494b9cf001f44ad409defec56d",
+    "c090c858a3e8f17798a000ba99e0c6e8d1ebc4082841fdbdeacde0125ca7c875",
 ];
 
 fn corpus_ready() -> bool {
@@ -188,7 +191,7 @@ fn origin_off_grid_rejected() {
     ));
 }
 
-/// 三图装配：结构锚+真值链生效+GPU==oracle（w41 帧哈希保持）。
+/// 三图装配：结构锚+真值链生效+GPU==oracle（J6 勘误后帧哈希）。
 #[test]
 fn three_maps_source_truth_chain_oracle() {
     if !corpus_ready() {
@@ -397,7 +400,7 @@ fn three_maps_source_truth_chain_oracle() {
     }
     assert!(
         pin_mismatches.is_empty(),
-        "帧=w41 声明输入钉值（E-0305 重钉后）\n{}",
+        "帧=w41 声明输入钉值（E-0300 J6 勘误后）\n{}",
         pin_mismatches.join("\n")
     );
 }

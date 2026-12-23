@@ -514,11 +514,14 @@ impl ClientApp {
         let Some(cam) = self.driver.chain().camera_state() else {
             return;
         };
-        let view_proj = game_camera::from_state(cam, viewport[0], viewport[1]).view_proj;
+        let frame = game_camera::from_state(cam, viewport[0], viewport[1]);
+        let Some(cursor) = frame.local_cursor(cursor) else {
+            return;
+        };
         let pick = self.driver.chain().pick_script_unit_at(
             cursor,
-            &view_proj,
-            viewport,
+            &frame.view_proj,
+            frame.size(),
             war3::world_entry::PICK_RADIUS_PX,
         );
         let chain = self.driver.chain_mut();
@@ -690,6 +693,9 @@ impl ClientApp {
             return false;
         };
         let frame = game_camera::from_state(cam, viewport[0], viewport[1]);
+        let Some(cursor) = frame.local_cursor([cx as f32, cy as f32]) else {
+            return true;
+        };
         let z_plane = self
             .driver
             .chain()
@@ -702,7 +708,7 @@ impl ClientApp {
             return true;
         };
         let Some(point) =
-            war3::camstate::unproject_ground(&inv, viewport, [cx as f32, cy as f32], z_plane)
+            war3::camstate::unproject_ground(&inv, frame.size(), cursor, z_plane)
         else {
             println!("CMD-CARD order={order_id:#x} outcome=unproject-miss (CMD-CARD-W)");
             return true;
@@ -1217,7 +1223,7 @@ impl ClientApp {
                 let viewport = [size_w, size_h];
                 let vp = self.driver.chain().camera_state().map(|cam| {
                     (
-                        game_camera::from_state(cam, size_w, size_h).view_proj,
+                        game_camera::from_state(cam, size_w, size_h).client_view_proj(),
                         cam.tick_target_position()[2],
                     )
                 });
@@ -1260,7 +1266,7 @@ impl ClientApp {
                     cf.scene.at[0],
                     cf.scene.at[1],
                     cf.scene.at[2],
-                    size_w / size_h,
+                    cf.aspect,
                 )
             }) {
                 println!("{line}");
@@ -1420,6 +1426,7 @@ impl ClientApp {
             .frame3d
             .get_or_insert_with(|| Frame3d::new(&gfx.device, &gfx.queue, gfx.format));
         frame3d.ensure_format(&gfx.device, &gfx.queue, view_format);
+        frame3d.set_world_viewport(Some(war3::game_hud::frame_chain::world_viewport()));
         // 水体帧动画（R319 WATERANIM-W：FUN_6f715270 数学单源；dt=显式帧间
         // ts 差秒——首帧/回绕=跳过不猜）。
         let dt = match self.last_ts_ms {
