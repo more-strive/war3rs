@@ -462,7 +462,20 @@ endfunction
             face: 0.0,
         },
     );
-    assert_eq!(first.entity, other, "不同仓必须出现同号才能验证解析分支");
+    // ID 域分离钉值（26a5e633b for_script_units）：脚本仓高位基 1<<31、普通仓
+    // 0 基——同一局部序号 0 在两域指向**不同实体**。旧「跨仓同号」构造随
+    // 产品 ID 域分离作废（脚本单位与地图预放置实例共用场景选集而不相交
+    // 产品 ID＝正确产品面，不可为造同号恢复冲突）。decoy u901（owner 0/
+    // handle 101/无 vitals 面）仍是跨仓误取检测器：误把脚本实体按局部序号
+    // 投影进普通仓必命中它，正确解析必落脚本活性集（u001/owner 1）。
+    assert_eq!(
+        first.entity.get(),
+        1 << 31,
+        "脚本仓基=for_script_units id_base（首实体=基+局部序号 0）"
+    );
+    assert_eq!(second.entity.get(), (1 << 31) + 1, "脚本仓局部序号 1");
+    assert_eq!(other.get(), 0, "普通仓 0 基（地图预放置实例域）");
+    assert_ne!(first.entity, other, "同局部序号异实体（域分离）");
     let placed = EntitySnapshot {
         store,
         doo_header: None,
@@ -474,17 +487,42 @@ endfunction
 
     assert!(chain.select_entity(first.entity));
     let before = chain.world_state();
+    // HUD 查找次序双向钉值（world_data 解析序：宿主数值 ID 入口先查前置
+    // doo 仓→miss 落脚本活性集；selection_from_script 只查脚本单位）。
+    // ①placed 域 id 0：克隆快照改选（world_data 纯函数投影）→前置仓路径
+    //   命中（placed 面 unit=None/vitals=None，obj_id=u901）。
+    let mut placed_view = before.clone();
+    placed_view.selection = vec![other];
+    placed_view.selection_from_script = false;
+    let placed_data = world_data(&placed_view, Some(&placed));
+    assert_eq!(placed_data.selection.len(), 1);
+    assert!(placed_data.unresolved_selection.is_empty());
+    assert_eq!(placed_data.selection[0].entity, other);
+    assert_eq!(placed_data.selection[0].obj_id, *b"u901");
+    assert_eq!(placed_data.selection[0].unit, None);
+    assert!(placed_data.selection[0].vitals.is_none());
+    // ②脚本域 id（带同一 decoy 在手）：前置仓必 miss（域不相交）→落脚本
+    //   活性集——跨仓误取（按局部序号读 decoy）会得 u901，此处锚 u001。
     let previous = world_data(&before, Some(&placed));
-    assert_eq!(previous.selection[0].obj_id, *b"u901");
+    assert_eq!(previous.selection[0].obj_id, *b"u001");
+    assert_eq!(previous.selection[0].unit, Some(*first));
+    assert!(previous.selection[0].vitals.is_some());
 
+    // 加选拒负例（可选旗门 byte[unit+0x20]&2——E-0328 §2.1）：R525 创建期
+    // 供给后缺省可选（引擎创建链尾站 FUN_6f6608c0=R529 定谳④零写站 no-op，
+    // 产品显式缺省承载），拒面改经 SetSelectable 产品面显式置 false 承载。
+    {
+        let core = &mut chain.script_exec_mut().unwrap().core;
+        core.set_unit_selectable(second.handle, false);
+    }
     run(&mut chain, "choose_second");
     assert!(
         !chain.world_state().selection_from_script,
         "拒绝加选保留宿主选集"
     );
     let core = &mut chain.script_exec_mut().unwrap().core;
-    // 可选旗注入＝SetSelectable 产品面（2026-12-18 承载域勘正，见
-    // tick_exec::records::UnitRecord::flags_20）。
+    // 可选旗供给＝SetSelectable 产品面（拒面负例后恢复 second；first 沿
+    // 创建期缺省，显式置 true 同面覆盖供给写方）。
     core.set_unit_selectable(first.handle, true);
     core.set_unit_selectable(second.handle, true);
     core.misc_ui_flow_mut()
@@ -500,9 +538,17 @@ endfunction
     let vitals = selected.selection[0].vitals.expect("选中单位的生命和法力");
     assert_eq!((vitals.life, vitals.max_life), (Some(80.0), Some(100.0)));
     assert_eq!((vitals.mana, vitals.max_mana), (Some(0.0), Some(50.0)));
-    let delta = diff_world(Some(&before.hud), Some(&previous), &current.hud, &selected);
+    // 换选差分＝placed 域实体 0 → 脚本域实体 1<<31（真实两域换选；旧
+    // 「同号换解析域」差分随 ID 域分离作废）。
+    let delta = diff_world(
+        Some(&before.hud),
+        Some(&placed_data),
+        &current.hud,
+        &selected,
+    );
     assert_eq!(&*delta.selection_removed, &[other]);
     assert_eq!(&*delta.selection_added, &[first.entity]);
+    assert!(!delta.selection_cleared);
 
     run(&mut chain, "change_life");
     let changed = chain.world_state();
@@ -1548,9 +1594,15 @@ fn bin_script_lane_double_run() {
     let _ = std::fs::remove_file(&map);
     assert_eq!(first, second, "双跑 stdout 逐字节相等（无墙钟确定性）");
     for needle in [
-        // words 45226→45222＝2026-12-04 K⑥ real←int 字面量转换刀（blizzard.j
-        // 两处负整→real 赋值 0x0c(b=4)+0x25+0x17 折叠为单条 0x0c(b=5)，槽态等价）。
-        "script: lane=installed words=45222 symbols=2241 notes=670",
+        // words 45222→46870＝2026-12-17 252e43467 K⑥ 实参位扩面：callee real
+        // 形参×非折叠实参发射原位 0x17（NodeCast FUN_6f7e9510）每条 2 字
+        // ＝+826×2；另两处负整字面量 real 实参走 K⑥ parse_rhs_expr 折叠
+        // （0x0c(b=4)+0x25 两条→单条 0x0c(b=5)）＝−4。基 45222（2026-12-04
+        // K⑥ 字面量刀钉）经 b93351948 编译器在本语料现编译直证相等；全账
+        // 46870=45222+1652−4，直方图差仅 0x17(+826)/0x25(−2) 两族，
+        // symbols=2241/notes=670 不变＝函数/记录面零变化（双编译器探针
+        // 机械对拍 2026-12-23，读数见 .zcode/plans/p2-script-w.md）。
+        "script: lane=installed words=46870 symbols=2241 notes=670",
         "script <init>: ok code=1 ret=0",
         "script config: ok code=1 ret=0",
         "script main: ok code=1",
