@@ -59,8 +59,10 @@ use common::sha256;
 use war3::assetflow::AssetFlow;
 use war3::render::device::BlendModeE0234;
 use war3::render::frame3d::{
-    Frame3d, Frame3dError, FrameLayer, ModelSlot, RenderFrame, TerrainLayer,
+    Frame3d, Frame3dError, FrameLayer, ModelSlot, RenderFrame, TerrainLayer, WorldModelDraw,
+    WorldModels,
 };
+use war3::render::model3d::{MeshPart, Model3dRenderer, ModelMesh, SceneCamera, TexturePayload};
 use war3::render::frameui::DrawList;
 use war3::render::pollster;
 use war3::render::terrain::TerrainRenderData;
@@ -757,7 +759,9 @@ fn compose_and_read(
     terrain: TerrainLayer<'_>,
     camera: Option<&TerrainCameraFrame>,
 ) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
-    compose_and_read_with_clip(f3d, device, queue, width, height, terrain, camera, None)
+    compose_and_read_full(
+        f3d, device, queue, width, height, terrain, camera, None, None,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -771,6 +775,46 @@ fn compose_and_read_with_clip(
     camera: Option<&TerrainCameraFrame>,
     clip: Option<&[f32; 16]>,
 ) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
+    compose_and_read_full(
+        f3d, device, queue, width, height, terrain, camera, clip, None,
+    )
+}
+
+/// frame3d 合帧+读回（世界模型层在场版；其余同 [`compose_and_read`]）。
+fn compose_and_read_world(
+    f3d: &mut Frame3d,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    width: u32,
+    height: u32,
+    terrain: TerrainLayer<'_>,
+    world_models: WorldModels<'_>,
+) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
+    compose_and_read_full(
+        f3d,
+        device,
+        queue,
+        width,
+        height,
+        terrain,
+        None,
+        None,
+        Some(world_models),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn compose_and_read_full(
+    f3d: &mut Frame3d,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    width: u32,
+    height: u32,
+    terrain: TerrainLayer<'_>,
+    camera: Option<&TerrainCameraFrame>,
+    clip: Option<&[f32; 16]>,
+    world_models: Option<WorldModels<'_>>,
+) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
     let empty = DrawList {
         quads: vec![],
         textures: vec![],
@@ -781,7 +825,7 @@ fn compose_and_read_with_clip(
     let frame = RenderFrame {
         terrain,
         model: ModelSlot::Absent,
-        world_models: None,
+        world_models,
         model_anim_ms: None,
         hud: &empty,
         hud_textures: &no_tex,
@@ -1531,5 +1575,197 @@ fn frame3d_geoset_under_real_overlay() {
         diff,
         hex(&w3e_sha),
         hex(&sha256(&stacked))
+    );
+}
+
+/// 世界模型层深度缓冲继承 pass1 地形（E-0268 面②/面⑤：帧内一次清屏，
+/// 地形与模型共享深度；运动模型只在首清后与地形做 LEQUAL 深度测试）。
+///
+/// 合成 7×7 格 geoset 顶点 z=0；投影加 z 平移令地形 clip.z=0.25（深度
+/// 0.625），模型同投影铺满全帧，z=+100（更远，深度 0.675）/z=-100（更近，
+/// 深度 0.575）区分：
+/// - 模型更远：帧字节与地形-only 全等（地形深度遮挡模型；旧 `Clear(1.0)`
+///   清掉地形深度后模型会覆盖全帧而红）；
+/// - 模型更近：中心像素与模型-only 中心像素一致（地形深度保留且 LEQUAL
+///   仍放行更近模型，排除「深度常 1.0/拒绝所有模型」假绿）。
+#[test]
+fn world_models_share_terrain_depth_e0268() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let geoset = synthetic_geoset(6);
+    let textures = vec![synthetic_payload(4, false), synthetic_payload(5, false)];
+    let view = GeosetRasterView {
+        origin: [0.0, 0.0],
+        pixels_per_cell: 8,
+    };
+    let (width, height) = view.target_size(&geoset);
+    let mut proj = view.view_proj(&geoset);
+    // clip.z = 0.25 + 0.001 * world.z：地形 z=0→深度 0.625；模型 z=+100→
+    // 深度 0.675（在地形后，被遮挡）；z=-100→深度 0.575（在地形前，仍
+    // 在 wgpu 近面 [0,1] 内而非被裁剪）。
+    proj[10] = 0.001;
+    proj[14] = 0.25;
+    let ground = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        format,
+        &textures,
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &proj,
+    )
+    .unwrap_or_else(|e| panic!("合成 geoset 管线：{e}"));
+    let mut f3d = Frame3d::new(&device, &queue, format);
+    let terrain = || TerrainLayer::Geoset {
+        ground: &ground,
+        overlay: None,
+        water: None,
+    };
+    let (terrain_only, _) =
+        compose_and_read(&mut f3d, &device, &queue, width, height, terrain(), None).unwrap();
+
+    let make_model = |z: f32| -> Model3dRenderer {
+        let w = width as f32 * 128.0 / 8.0;
+        let h = height as f32 * 128.0 / 8.0;
+        let mesh = ModelMesh {
+            vertices: vec![
+                [0.0, 0.0, z, 0.0, 0.0],
+                [w, 0.0, z, 1.0, 0.0],
+                [w, h, z, 1.0, 1.0],
+                [0.0, h, z, 0.0, 1.0],
+            ],
+            indices: vec![0, 1, 2, 0, 2, 3],
+            parts: vec![MeshPart {
+                index_range: (0, 6),
+                texture_slot: Some(0),
+                texture_wrap: 3,
+                filter_mode: 0,
+                menu_material: Default::default(),
+            }],
+            texture_paths: vec!["depth-probe://solid".to_string()],
+            ..Default::default()
+        };
+        let cam = SceneCamera {
+            eye: [0.0, 0.0, 100.0],
+            at: [0.0, 0.0, 0.0],
+            fov: 1.0,
+            near: 1.0,
+            far: 500.0,
+        };
+        let tex = TexturePayload {
+            width: 2,
+            height: 2,
+            rgba: [255u8, 0, 0, 255].repeat(4),
+        };
+        Model3dRenderer::new(&device, &queue, format, &mesh, &cam, &[tex])
+    };
+    let identity: [f32; 16] = [
+        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+    ];
+    let draws = [WorldModelDraw {
+        renderer: 0,
+        world: identity,
+    }];
+
+    // 模型在远面（z=+100）：地形深度在前，模型全帧应被遮挡。
+    let mut behind = make_model(100.0);
+    let world_behind = WorldModels {
+        renderers: std::slice::from_mut(&mut behind),
+        draws: &draws,
+        view_proj: proj,
+        anim_ms: None,
+        particles: None,
+    };
+    let (occluded, out_behind) = compose_and_read_world(
+        &mut f3d,
+        &device,
+        &queue,
+        width,
+        height,
+        terrain(),
+        world_behind,
+    )
+    .unwrap();
+    assert_eq!(out_behind.world_model_instances, 1, "世界模型实例已提交");
+    // 合成 geoset 的格 (2,2)=特殊格（16..24×16..24 px）不发射地面，模型经
+    // 该空洞可见；其余全部像素须由地形色保持不变（旧 `Clear(1.0)` 清掉地形
+    // 深度后模型会覆盖全帧红）。
+    let clear = CLEAR;
+    let mut hole_px = 0usize;
+    for y in 0..height as usize {
+        for x in 0..width as usize {
+            let got = pixel(&occluded, width, x, y);
+            let base = pixel(&terrain_only, width, x, y);
+            if base == clear {
+                hole_px += 1;
+                assert_eq!(got, [255, 0, 0, 255], "特殊格空洞处模型可见 ({x},{y})");
+            } else {
+                assert_eq!(
+                    got, base,
+                    "地形须遮挡其后世界模型 ({x},{y})（深度缓冲继承 pass1；E-0268 面②/面⑤）"
+                );
+            }
+        }
+    }
+    assert_eq!(hole_px, 64, "合成 geoset 特殊格空洞应为 8×8 px");
+
+    // 模型在近面（z=-100）：地形深度仍放行更近模型（非全拦假绿）。
+    let mut front = make_model(-100.0);
+    let world_front = WorldModels {
+        renderers: std::slice::from_mut(&mut front),
+        draws: &draws,
+        view_proj: proj,
+        anim_ms: None,
+        particles: None,
+    };
+    let (in_front, out_front) = compose_and_read_world(
+        &mut f3d,
+        &device,
+        &queue,
+        width,
+        height,
+        terrain(),
+        world_front,
+    )
+    .unwrap();
+    assert_eq!(out_front.world_model_instances, 1);
+    let mut model_only_renderer = make_model(-100.0);
+    let world_only = WorldModels {
+        renderers: std::slice::from_mut(&mut model_only_renderer),
+        draws: &draws,
+        view_proj: proj,
+        anim_ms: None,
+        particles: None,
+    };
+    let (model_only, _) = compose_and_read_world(
+        &mut f3d,
+        &device,
+        &queue,
+        width,
+        height,
+        TerrainLayer::None,
+        world_only,
+    )
+    .unwrap();
+    let (cx, cy) = ((width / 2) as usize, (height / 2) as usize);
+    assert_eq!(
+        pixel(&in_front, width, cx, cy),
+        pixel(&model_only, width, cx, cy),
+        "更近模型须通过地形 LEQUAL 深度测试并覆盖地形（非全拦假绿）"
+    );
+    assert_ne!(
+        pixel(&in_front, width, cx, cy),
+        pixel(&terrain_only, width, cx, cy),
+        "更近模型与地形像素差分非零（前置）"
+    );
+    eprintln!(
+        "GEOSET-REPRO worldmodels-terrain-depth {}x{} occluded_sha={} front_sha={}",
+        width,
+        height,
+        hex(&sha256(&occluded)),
+        hex(&sha256(&in_front))
     );
 }

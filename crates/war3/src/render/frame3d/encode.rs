@@ -363,7 +363,10 @@ impl Frame3d {
         }
         // 世界模型层（实体驱动多实例；2026-11-18 场景实体驱动链刀）：
         // ①动画面=每渲染器 CPU 蒙皮重写一次；②uniform 段写入（pass 前
-        // queue 序）；③单 pass 逐渲染器发射（跨渲染器深度交互）。
+        // queue 序）；③单 pass 逐渲染器发射（跨渲染器深度交互）——深度
+        // 缓冲继承 pass1 地形结果（E-0268 面②/面⑤：原版帧内仅首帧清屏
+        // 一次，地形与模型共享同一深度缓冲；运动模型仅与地形/同帧模型
+        // 做 LEQUAL 深度测试，不得二次清 1.0）。
         // 每实体 PRE2 宿主（E-0326 增补二）先从层里取出——pass 内模型几何之后
         // 同深度缓冲发射（C4），借用不绑 pass 生命周期。
         let world_particles = frame.world_models.as_mut().and_then(|w| w.particles.take());
@@ -449,7 +452,9 @@ impl Frame3d {
                     depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                         view: depth,
                         depth_ops: Some(wgpu::Operations {
-                            load: wgpu::LoadOp::Clear(1.0),
+                            // 继承 pass1 地形深度（pass1 恒 Clear(1.0)+Store，
+                            // 无地形时深度仍为 1.0）；清 1.0 会使模型丢失地形遮挡。
+                            load: wgpu::LoadOp::Load,
                             store: if has_splat_gpu {
                                 wgpu::StoreOp::Store
                             } else {
