@@ -13,8 +13,12 @@
 //!     `0x6f95d4b4`（4 槽 `6f0ccb00, 6f0ccb40, 6f0cbd20, 6f0cc080`）。
 //! - **选灯体 `FUN_6f0cc650(req_count, x, y, z)`（事实㊷）**：
 //!   - 格键 `ix = trunc((x + bias) * inv_scale)`、`iy` 同式、`key = (iy<<16)|(ix&0xffff)`、桶 `key % 8191`（`0x6fbba18c` 经 `6f0cd010` 查/建）；
-//!   - 逐灯衰减 `div = r²·A + r·B + 1.0`（`A`/`B` 经 `6f0e3430` 读全局衰减系数），`score = intensity/div + base`（`!atten_gate` 时恒强度）；
-//!   - 堆取前 `min(req_count, max_lights - 1)` 盏（硬限 8 槽），经 `6f0e3410` 上传并经 `6f0e33f0` **强制补零至 8 槽**；
+//!   - 逐灯衰减 `div = 1.0 + d·B + d²·A`（`A`/`B` 经 `6f0e3430` 读全局衰减系数），`score = intensity/div + base`；
+//!     方向光（`+4==0`，`!atten_gate`）`score = intensity + base` 且类型 0 优先；点光位置恰为 `(0,0,1)` 跳过不参选
+//!     （E-0304 事实③、㉓ v5 勘正：仅点光原位跳过，方向光不受此特判影响）；
+//!   - 上限 `cap = min(ecx, [0x6fb6653c])`（设置器 `FUN_6f0cc9a0(v)=min(v,8)`，静态初值 8）；堆 1 基、下标 0 占位，
+//!     稳态上传 `n = min(cap, 入堆灯数 k)`（E-0304 事实㉓ v5 勘正，替代旧 `min(req, max_lights-1)` 误读），经 `6f0e3410`
+//!     上传并经 `6f0e33f0` **强制补零至 8 槽**；
 //!   - 脏标记 `0x6fb66538`＋最近格键 `0x6fbba1b4` 命中则短路。
 //! - **块级提交 `FUN_6f73a830`（勘正复核）**：`0x6f73a874 call 6f0cc650` 以 `ecx=8` 提交块中心 `(x, y, z)`，
 //!   属地形/水体块级灯中心提交，与 `RIBB` 丝带域（`render::ribbon`）完全解耦。
@@ -215,9 +219,10 @@ impl<T> LightPriorityQueue<T> {
     }
 }
 
-/// 方向光特判（cc650：`[2]==0.0 && [3]==0.0 && [4]==1.0`→跳过）。
-pub fn is_directional(light: &CgxuLight) -> bool {
-    light.pos == [0.0, 0.0, 1.0]
+/// 点光原位特判（cc650 / E-0304 ㉓：**点光**（`+4≠0`）位置恰为 `(0,0,1.0)` 时跳过不参选）。
+/// 方向光（`!atten_gate`，`+4==0`）即使 `pos==(0,0,1)` 也参与选灯（权重 `intensity + base`）。
+pub fn is_skipped_point_light(light: &CgxuLight) -> bool {
+    light.atten_gate && light.pos == [0.0, 0.0, 1.0]
 }
 
 /// 衰减系数对（thunk FUN_6f0e3430 双出参；设备通道全局值=显式输入）。
@@ -238,11 +243,11 @@ pub fn tile_key(world: [f32; 2], origin: f32) -> u32 {
 
 /// 逐灯强度计算+写回（帧戳门内环转录；W18-EV 事实㊻勘正：`+0x28` 写 `f32` 权重 `movss`）。
 ///
-/// - `!enabled` 或方向光特判 → 不写（`weight` 原样保留）。
-/// - `!atten_gate` → `weight = intensity + base`。
-/// - 否则 `d=|obs−pos|`、`I = intensity/(d²·a + d·b + 1)`、`weight = I + base`。
+/// - `!enabled` 或「点光原位 `(0,0,1)`」→ 不写（`weight` 原样保留）。
+/// - 方向光（`!atten_gate`，`+4==0`）→ `weight = intensity + base`（E-0304 ③）。
+/// - 点光（`atten_gate`）→ `d=|obs−pos|`、`I = intensity/(1 + d·b + d²·a)`、`weight = I + base`。
 pub fn evaluate_tile_intensity(light: &mut CgxuLight, obs: [f32; 3], coeffs: AttenCoeffs) {
-    if !light.enabled || is_directional(light) {
+    if !light.enabled || is_skipped_point_light(light) {
         return;
     }
     let i = if !light.atten_gate {
@@ -409,7 +414,7 @@ pub struct LightSelectionResult {
     pub short_circuited: bool,
     /// 是否命中格缓存同帧复用（无需重扫灯表与重排堆）。
     pub cell_cache_hit: bool,
-    /// 本次选出的灯下标列表（长度 `<= min(req, max_lights - 1)` 且 `<= 8`）。
+    /// 本次选出的灯下标列表（长度 `<= min(req, max_lights, 入堆灯数 k)` 且 `<= 8`）。
     pub selected_indices: Vec<usize>,
     /// 设备上传动作（未短路时恒为 **8 槽**：前 N 盏 `SetLight`＋其余强制补 `Disable`；短路时为空）。
     pub upload_actions: Vec<SlotApply>,
@@ -422,7 +427,8 @@ pub struct LightCellSelector {
     pub origin_bias: f32,
     /// `[0x6f95d4d4]` 格宽倒数（缺省 `1.0 / 1024.0`）。
     pub inv_scale: f32,
-    /// `[0x6fbba178]` 选灯堆上限（实际最多取 `max_lights - 1` 盏，且不超过 8 槽）。
+    /// `[0x6fb6653c]` 灯上限设置（E-0304 ③：静态初值 8，设置器 `FUN_6f0cc9a0(v)=min(v,8)`；
+    /// 实际 `cap=min(req, max_lights)`，不额外减 1——下标 0 占位在堆内而非上限）。
     pub max_lights: usize,
     /// `[0x6fb66538]` 脏标记（为 `true` 时禁止最近格键短路）。
     pub dirty: bool,
@@ -437,12 +443,13 @@ pub struct LightCellSelector {
 }
 
 impl LightCellSelector {
-    /// 构造默认 8 槽选灯器（`max_lights = 9` 对应最多选 `min(req, 8)` 盏，初始 `dirty = true`）。
+    /// 构造 8 槽选灯器（`max_lights = [0x6fb6653c]` 上限设置，缺省/最大 8，按 `FUN_6f0cc9a0` 钳到 8；
+    /// `min(req, max_lights, k)` 盏，初始 `dirty = true`）。
     pub fn new(origin_bias: f32, inv_scale: f32, max_lights: usize) -> Self {
         Self {
             origin_bias,
             inv_scale,
-            max_lights,
+            max_lights: max_lights.min(LIGHT_SLOT_COUNT_E0235),
             dirty: true,
             last_key: None,
             frame_stamp: 1,
@@ -465,9 +472,10 @@ impl LightCellSelector {
     /// `FUN_6f0cc650(req_count, x, y, z)`：
     /// 1. 计算格键 `key` 与桶 `key % 8191`；
     /// 2. 若 `!dirty && last_key == Some(key)`，直接短路返空上传动作；
-    /// 3. 否则查 `cell_cache`：同帧命中则复用 `selected_indices`，未命中则按 `r²·A + r·B + 1.0`
-    ///    计算每盏启用非方向光得分（并写回 `light.computed`），堆取前 `min(req_count, max_lights - 1)`
-    ///    盏（硬上限 8）写入格节点；
+    /// 3. 否则查 `cell_cache`：同帧命中则复用 `selected_indices`，未命中则按 E-0304 ③/㉓
+    ///    逐使能灯计算权重（方向光 `intensity+base` 类型 0 优先；点光 `r²·A + r·B + 1.0` 衰减，
+    ///    原位 `(0,0,1)` 点光跳过），写回 `light.weight` 后入堆；堆取前 `min(req_count, max_lights, 8)`
+    ///    盏（实际 `min(cap, k)`）写入格节点；
     /// 4. 生成 8 槽上传动作（前 N 槽 `SetLight`，余槽 `Disable` **强制补零至 8 槽**），清脏并记录 `last_key`。
     pub fn select(
         &mut self,
@@ -490,8 +498,9 @@ impl LightCellSelector {
             };
         }
 
+        // E-0304 ③/㉓：cap=min(ecx, [0x6fb6653c])，稳态 n=min(cap, 入堆灯数 k)。
         let limit = req_count
-            .min(self.max_lights.saturating_sub(1))
+            .min(self.max_lights)
             .min(LIGHT_SLOT_COUNT_E0235);
 
         let (selected, cell_cache_hit) = match self.cell_cache.get(&key) {
@@ -503,7 +512,7 @@ impl LightCellSelector {
             _ => {
                 let mut pq = LightPriorityQueue::new();
                 for (idx, light) in lights.iter_mut().enumerate() {
-                    if !light.enabled || is_directional(light) {
+                    if !light.enabled || is_skipped_point_light(light) {
                         continue;
                     }
                     let intensity_term = if !light.atten_gate {
@@ -588,7 +597,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn directional_special_case_skips() {
+    fn skipped_point_light_keeps_weight() {
+        // 点光（atten_gate=true）恰在 (0,0,1)：跳过不写 weight。
         let mut l = CgxuLight {
             enabled: true,
             atten_gate: true,
@@ -600,7 +610,21 @@ mod tests {
             weight: 0.0,
         };
         evaluate_tile_intensity(&mut l, [500.0, 500.0, 0.0], AttenCoeffs { a: 0.5, b: 0.25 });
-        assert_eq!(l.weight, 0.0, "方向光特判不写 weight");
+        assert_eq!(l.weight, 0.0, "原位 (0,0,1) 点光跳过不写 weight");
+
+        // 方向光（atten_gate=false）即使在 (0,0,1) 也参与：weight=intensity+base。
+        let mut d = CgxuLight {
+            enabled: true,
+            atten_gate: false,
+            pos: [0.0, 0.0, 1.0],
+            unk_5: 0,
+            unk_6: 0,
+            base: 5.0,
+            intensity: 100.0,
+            weight: 0.0,
+        };
+        evaluate_tile_intensity(&mut d, [500.0, 500.0, 0.0], AttenCoeffs { a: 0.5, b: 0.25 });
+        assert_eq!(d.weight, 105.0, "方向光权重=intensity+base");
     }
 
     #[test]

@@ -69,10 +69,10 @@ fn disable_slot_projects_enable_false_call() {
 
 #[test]
 fn tile_frame_evaluation_pipeline_shape() {
-    // cc650 帧形态：键→帧戳门→逐灯计算（方向光/禁用跳过）→施加序。
+    // cc650 帧形态：键→帧戳门→逐灯计算（禁用/原位 (0,0,1) 点光跳过；方向光计 intensity+base）→施加序。
     // 双跑确定性（纯函数）：同输入同输出。
     let mut lights = vec![
-        light(|l| l.pos = [0.0, 0.0, 1.0]), // 方向光：不写 weight
+        light(|l| l.pos = [0.0, 0.0, 1.0]), // 点光原位 (0,0,1)：跳过不写 weight
         light(|l| {
             l.atten_gate = false;
             l.base = 2.0;

@@ -9,7 +9,7 @@
 //!    `FUN_6f7231a0` 12 例真字节对拍（含 `1.9992→2` / `1.5→1` / 越界 `-1`）、高度解码、
 //!    `FUN_6f715110`/`6f12ef70` 毫秒步进与早退门、五类渲染树队列 `0→1→2→3(RIBB)→4→子节点`；
 //! 3. Q2 `CGxuLight` 容器构造（`6f0cb500`/`6f0cb5a0`）、`FUN_6f0cc190` 4 项真字节对拍、
-//!    `FUN_6f0cc650` 8 槽选灯（`key % 8191`、`r²A+rB+1`、`min(req, max_lights-1)` 强制补零至 8 槽、
+//!    `FUN_6f0cc650` 8 槽选灯（`key % 8191`、`1+d·B+d²·A`、`n=min(cap,k)` 强制补零至 8 槽、
 //!    脏标记＋最近格键短路）与 `FUN_6f73a830` 块中心提交；
 //! 4. Q3 `RIBB` 丝带配置（`19b0e0` 缺省宽 10.0、脏位 3）、逐帧（`19c520` 寿命复位/过期弹出/
 //!    `emit=len*dt+acc` 与 `ceil(emit-1)+1` 余量回写）、发射（`19ae90`）、绘制（`19bc20` 无段早退、
@@ -416,7 +416,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
     assert_eq!((growing.cap, growing.used), (7, 3));
     assert_eq!(growing.active_slots(), &[0x77, 0x77, 0x77]);
 
-    // 8 槽选灯器：格键哈希 % 8191、衰减排序、min(req, max_lights-1)、强制补零至 8 槽、脏标记短路
+    // 8 槽选灯器：格键哈希 % 8191、衰减排序、n=min(cap,k)、强制补零至 8 槽、脏标记短路
     let k = cell_key_trunc([1280.0, 2304.0], 0.0, TILE_SCALE_E0235);
     assert_eq!(k, (2u32 << 16) | 1u32);
     assert_eq!(cell_hash_bucket(k), k % 8191);
@@ -445,7 +445,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
         CgxuLight {
             enabled: true,
             atten_gate: true,
-            pos: [0.0, 0.0, 1.0], // 方向光特判跳过
+            pos: [0.0, 0.0, 1.0], // 点光原位 (0,0,1) 特判跳过（E-0304 ㉓）
             unk_5: 0,
             unk_6: 0,
             base: 999.0,
@@ -474,7 +474,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
         },
     ];
     let coeffs = AttenCoeffs { a: 0.1, b: 0.5 };
-    // max_lights = 3 => min(req=8, 3-1=2) 最多选 2 盏，并强制补零至 8 槽
+    // max_lights = 3 => cap=min(req=8, 3)=3，候选入堆 k=3（0/1/3）=> n=min(cap,k)=3，并强制补零至 8 槽
     let mut selector = LightCellSelector::new(0.0, TILE_SCALE_E0235, 3);
     let sphere = BlockSphere {
         center: [1280.0, 2304.0, 100.0],
@@ -485,7 +485,7 @@ fn q2_cgxulight_array_and_8slot_selector() {
     assert!(!r1.cell_cache_hit);
     assert_eq!(r1.key, k);
     assert_eq!(r1.bucket, k % 8191);
-    assert_eq!(r1.selected_indices, vec![1, 0]);
+    assert_eq!(r1.selected_indices, vec![1, 0, 3]);
     assert_eq!(r1.upload_actions.len(), LIGHT_SLOT_COUNT_E0235);
     assert_eq!(
         r1.upload_actions[0],
@@ -495,7 +495,11 @@ fn q2_cgxulight_array_and_8slot_selector() {
         r1.upload_actions[1],
         SlotApply::SetLight { slot: 1, light: 0 }
     );
-    for s in 2..8 {
+    assert_eq!(
+        r1.upload_actions[2],
+        SlotApply::SetLight { slot: 2, light: 3 }
+    );
+    for s in 3..8 {
         assert_eq!(r1.upload_actions[s], SlotApply::Disable { slot: s });
     }
 
