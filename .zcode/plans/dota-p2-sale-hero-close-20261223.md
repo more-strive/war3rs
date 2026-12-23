@@ -150,3 +150,36 @@
    `dota_new_hero_is_registered_on_entering_playable_area` 验收位。
 5. 跨窗移交消化：`dota_menu_play_submits_twelve_taverns_to_the_scene` 期望勘正
    （R655 谱系）与 f3 门站收口（并行窗）。
+
+## 追加：酒馆售表生产登记面全量钉值（P2-SALE-CLOSE2-W，同窗续刀 R659）
+
+收口报告的「酒馆销售绑定」面留有一个广度缺口：`dota_menu_sale_from_cursor`
+只对拍首馆首记录，其余十一馆的生产登记内容无钉值；headless 读数
+`SELL-TABLE bands=18 sections_registered=38` 显示登记面覆盖超十二馆（地图
+另含非酒馆 Sellunits 单位），但其内容从未逐馆核过。本续刀纯测试补面
+（零生产行为码）。
+
+- **证据**（在库）：E-0323 OPENING-A 事实 B（`evidence/summaries/
+  e0323-opening-camera-a.txt` NEUTRAL 段恰 12 行 `sellunits=Sellunits=` 清单
+  ＝权威面）；装载序＝安装 EffectChain 带→地图包后表覆写（DOTA-CMDBAR3-W
+  声明承载，本刀只合并 Func 半边＝`Sellunits` 载体档）；解析器
+  `war3::objtxt::TxtObjectTable::{sell_table,merge}`（R528 单一源）。
+- **落码**：`crates/war3/tests/dota_tavern_sell_tables_e0323.rs`（新，2 测）：
+  - `register_sell_tables_matches_e0323_twelve_taverns`：生产登记面
+    `register_sell_tables` 在真实车道登记后，十二酒馆逐馆 `sell_ability_for_
+    entity` 的售表逐项等于 E-0323 摘要清单（馆 id 清单从摘要逐行解析，不
+    硬编码）；重登记幂等（覆盖形，表不变）。非酒馆 Sellunits 单位的 26 笔
+    登记（headless 总读数 38）不在 E-0323 权威面内＝不猜不钉（边界登记于
+    套件头）。
+  - `circle_of_power_has_no_sell_table_and_purchase_is_none`：能量圈 `ncop`
+    无 `Sellunits` 行＝不登记售表，`purchase_for_entity` 返回 None（零订单）。
+- **验证**：套件 2/2；同域回归 `dota_sale_entry_e0256` 10/10、bin
+  `dota_menu_sale_from_cursor` 1/1；rustfmt 触及文件通过；零生产行为码改动
+  ＝零 cargo check 影响面（tests 编译即验）。全量未跑（多窗口令）。
+- **班中基点前移注记**：R658 落库推送（`18eda89d8`＝origin/main）后，并行窗
+  在本地落库 `59497c291`（worldstart 记录流改写＋stopmap 收口；文件面＝
+  world_build.rs＋其域测试件＋其任务记录，零共享档交集零轮号占用）。本续刀
+  提交基点＝`59497c291`；台账/tr-battle 于提交前现读现写（末节 R658/前沿
+  R658 均本窗前刀所写，零撞号）。
+- **本轮零卷入核**：并行窗提交未触 ledger/tr-battle/e0256/e0308/e0333；本刀
+  只追加共享档尾段（守卫脚本行数/行尾断言）。
