@@ -8,14 +8,14 @@
 //!   - **经 `FUN_6f630f20`（0x502 包装 5 站）**：`CreateUnit`/`CreateUnitAtLoc`/`CreateUnitByName`/
 //!     `CreateUnitAtLocByName`/`PlaceRandomUnit`/`CreateBlightedGoldmine` 在
 //!     [`UnitAttrState::birth_stand_pending`] 登记创建站，[`UnitAnimHost::take_requests`] 消费后施加
-//!     SLK 初始化写入（[`UnitInitTable`]，未命中类型表才退 `0`/`0.0f`）＋[`UnitAnim::create_station`]
-//!     （出生→站立链＋尾站 `vt[0x8c](4,0,0)` 截队至深 1 `[stand]`，首帧选 `stand(4)`）；
+//!     SLK 初始化写入（[`UnitInitTable`]）和出生→站立链，尾站 `vt[0x8c](4,0,0)` 保留次标签。
 //!   - **直调 `FUN_6f65a140` 无尾站组（`RestoreUnit` 等 28 站）**：不得复用 `create_station`，
 //!     脚本侧登记 [`UnitAttrState::direct_birth_stand_pending`] 并行队列（消费注记五沿留⑤
 //!     接线，2026-12-09 UNIT-ATTR-AEGM-W；登记站=`TickExecCore::mark_direct_birth_station`），
 //!     [`UnitAnimHost::take_requests`] 消费（或经 [`UnitAnimHost::mark_direct_birth_stand`] 载荷
 //!     [`DirectBirthStandPending`] 显式登记）后施加 SLK 初始化写入
-//!     ＋[`UnitAnim::request_birth_stand`]`(&media, true)`（保持深 2 `[(0x200,0,[0]),(0,4,[4])]`，首帧选 `birth(0)`）。
+//!     和出生→站立链，无包装尾站。
+//!   - 两路均在出生→站立链后执行能力初始化。若有 CAbilityRoot，追加 alternate 并重发出生和站立。
 //! - **边界事件消费站**：[`UnitAttrState::take_anim_requests`] 取走 `AnimRequest` 一族，按既定桥映射施加
 //!   （按索引→`request_index`；经 CUnit 槽重发→`set_tags`＋`slot_8c`；共核直交→`request_ids`）；
 //! - **每帧推进**：逐实例 [`UnitAnim::draw`]`(now)`——`now`＝调用方显式交入的呈现帧时间戳（对局毫秒；
@@ -58,7 +58,7 @@ pub enum BirthStandKind {
     /// 出生→站立两站后再投独立尾站 `vt[0x8c](4,0,0)`，截队至深 1 `[stand]`，首帧选 `stand(4)`。
     WithTrailingStand,
     /// 直调 `FUN_6f65a140` 无尾站（`RestoreUnit@0x6f227d92` 及训练/召唤等 28 站）：
-    /// 仅投 `FUN_6f66b7b0(rec,1,1)` 两站，保持深 2 `[(0x200,0,[0]),(0,4,[4])]`，首帧选 `birth(0)`。
+    /// 投 `FUN_6f66b7b0(rec,1,1)` 两站及能力初始化，不补包装体的站立请求。
     DirectNoTrailingStand,
 }
 
@@ -185,15 +185,15 @@ fn apply(a: &mut UnitAnim, media: &UnitMedia, req: &AnimRequest) {
     }
 }
 
-/// 按 EV6 C-EV6-5 解析 `SideInitSources`：若调用方已显式传入非零 `UnitBirthInit` 则原样采用；
+/// 按 EV6 C-EV6-5 解析 `UnitBirthInit`：若调用方已显式传入非零 `UnitBirthInit` 则原样采用；
 /// 若为默认零且宿主已装配 `UnitInitTable` 与该句柄的 `unit_id`，则自 SLK 真值表解析（仅 miss 退 `0`/`0.0f`）。
 fn resolve_side_init(
     init: UnitBirthInit,
     handle: i32,
     init_table: Option<&UnitInitTable>,
     unit_types: &BTreeMap<i32, u32>,
-) -> SideInitSources {
-    let eff = if init == UnitBirthInit::default() {
+) -> UnitBirthInit {
+    if init == UnitBirthInit::default() {
         if let (Some(table), Some(&unit_id)) = (init_table, unit_types.get(&handle)) {
             table.birth_init_for(unit_id)
         } else {
@@ -201,30 +201,29 @@ fn resolve_side_init(
         }
     } else {
         init
-    };
-    SideInitSources {
-        block_184: eff.block_184,
-        block_188: eff.block_188,
-        block_6c: eff.block_6c,
-        bit4_set: eff.bit4_set,
     }
 }
 
 /// 出生→站立施加统一入口（每单位恰一次——`birth_stand_applied` 旗防重；EV6 C-EV6-2/C-EV6-4/C-EV6-5）：
 /// - [`BirthStandKind::WithTrailingStand`]：经 `FUN_6f630f20`（0x502 包装 5 站）→ `create_station`（出生→站立两站＋尾站 `vt[0x8c](4,0,0)`）；
-/// - [`BirthStandKind::DirectNoTrailingStand`]：直调 `FUN_6f65a140`（`RestoreUnit` 等 28 站）→ `request_birth_stand(&media, true)`（无尾站）。
+/// - [`BirthStandKind::DirectNoTrailingStand`]：直调 `FUN_6f65a140`（`RestoreUnit` 等 28 站）→ `init_birth_stand`（含能力初始化，无尾站）。
 fn apply_birth_stand_kind(
     inst: &mut UnitAnimInstance,
-    src: &SideInitSources,
+    src: &UnitBirthInit,
     kind: BirthStandKind,
 ) {
-    inst.anim.side.apply_side_init(src);
+    inst.anim.side.apply_side_init(&SideInitSources {
+        block_184: src.block_184,
+        block_188: src.block_188,
+        block_6c: src.block_6c,
+        bit4_set: src.bit4_set,
+    });
     match kind {
         BirthStandKind::WithTrailingStand => {
-            inst.anim.create_station(&inst.media);
+            inst.anim.create_station_with_root(&inst.media, src.rooted);
         }
         BirthStandKind::DirectNoTrailingStand => {
-            inst.anim.request_birth_stand(&inst.media, true);
+            inst.anim.init_birth_stand(&inst.media, src.rooted);
         }
     }
     inst.birth_stand_applied = true;
@@ -262,7 +261,7 @@ impl UnitAnimHost {
     }
 
     /// 直调共享体 `FUN_6f65a140` 无尾站路径（如 `RestoreUnit`）登记（C-EV6-2：不得复用 `create_station`）。
-    /// 已挂接且未施加者当场走 `request_birth_stand(&media, true)`；媒体缺席者弃；尚未挂接者暂存至首次挂接。
+    /// 已挂接且未施加者当场走共享创建体。媒体缺席者弃，尚未挂接者暂存至首次挂接。
     pub fn mark_direct_birth_stand(&mut self, handle: i32, pending: DirectBirthStandPending) {
         match self.instances.get_mut(&handle) {
             Some(inst) if !inst.birth_stand_applied => {

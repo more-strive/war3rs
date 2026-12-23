@@ -1,0 +1,130 @@
+probe_e0336_root.py v1
+War3.exe 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+DotA v6.83d.w3x 326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495
+CAbilityRoot (1872407248, '.?AVCAbilityRoot@@', 128)
+vtable +1c -> 6f3fd0b0
+vtable +80 -> 6f3fe5d0
+delimiters ' ,-_\t'
+6f66d3a8 8b80780100008945b085c0743d80380074386a0068087c9b6f6a108d45e0508d45b050e8be32abff8d4de0e8881d9eff85c0740f6a006a006a008bd08bcbe8c57adeff
+  6f66d3a8 mov eax, dword ptr [eax + 0x178]
+  6f66d3ae mov dword ptr [ebp - 0x50], eax
+  6f66d3b1 test eax, eax
+  6f66d3b3 je 0x6f66d3f2
+  6f66d3b5 cmp byte ptr [eax], 0
+  6f66d3b8 je 0x6f66d3f2
+  6f66d3ba push 0
+  6f66d3bc push 0x6f9b7c08
+  6f66d3c1 push 0x10
+  6f66d3c3 lea eax, [ebp - 0x20]
+  6f66d3c6 push eax
+  6f66d3c7 lea eax, [ebp - 0x50]
+  6f66d3ca push eax
+  6f66d3cb call 0x6f12068e
+  6f66d3d0 lea ecx, [ebp - 0x20]
+  6f66d3d3 call 0x6f04f160
+  6f66d3d8 test eax, eax
+  6f66d3da je 0x6f66d3eb
+  6f66d3dc push 0
+  6f66d3de push 0
+  6f66d3e0 push 0
+  6f66d3e2 mov edx, eax
+  6f66d3e4 mov ecx, ebx
+  6f66d3e6 call 0x6f454eb0
+6f454efb 8b40303d
+  6f454efb mov eax, dword ptr [eax + 0x30]
+6f456918 2d616f7241742283e802741383e80c0f8503040000e88e84fdffe999030000
+  6f456918 sub eax, 0x41726f61
+  6f45691d je 0x6f456941
+  6f45691f sub eax, 2
+  6f456922 je 0x6f456937
+  6f456924 sub eax, 0xc
+  6f456927 jne 0x6f456d30
+  6f45692d call 0x6f42edc0
+  6f456932 jmp 0x6f456cd0
+6f456cd0 8bf053578bce8b068b8080000000ffd0
+  6f456cd0 mov esi, eax
+  6f456cd2 push ebx
+  6f456cd3 push edi
+  6f456cd4 mov ecx, esi
+  6f456cd6 mov eax, dword ptr [esi]
+  6f456cd8 mov eax, dword ptr [eax + 0x80]
+  6f456cde call eax
+6f3fd0b0 b86f6f7241c3
+  6f3fd0b0 mov eax, 0x41726f6f
+  6f3fd0b5 ret
+6f3fe74a e8e1aa0100
+  6f3fe74a call 0x6f419230
+6f4192b3 6a0b8bce8986e4000000e87e3123008b068bce6a0168000200006a008b808c000000ffd08b06ddd86a016a006a048b80900000008bceffd0814e5c00000008
+  6f4192b3 push 0xb
+  6f4192b5 mov ecx, esi
+  6f4192b7 mov dword ptr [esi + 0xe4], eax
+  6f4192bd call 0x6f64c440
+  6f4192c2 mov eax, dword ptr [esi]
+  6f4192c4 mov ecx, esi
+  6f4192c6 push 1
+  6f4192c8 push 0x200
+  6f4192cd push 0
+  6f4192cf mov eax, dword ptr [eax + 0x8c]
+  6f4192d5 call eax
+  6f4192d7 mov eax, dword ptr [esi]
+  6f4192d9 fstp st(0)
+  6f4192db push 1
+  6f4192dd push 0
+  6f4192df push 4
+  6f4192e1 mov eax, dword ptr [eax + 0x90]
+  6f4192e7 mov ecx, esi
+  6f4192e9 call eax
+  6f4192eb or dword ptr [esi + 0x5c], 0x8000000
+6f630f45 6a006a006a048b928c000000ffd2
+  6f630f45 push 0
+  6f630f47 push 0
+  6f630f49 push 4
+  6f630f4b mov edx, dword ptr [edx + 0x8c]
+  6f630f51 call edx
+DotA v6.83d.w3x Units\UnitUI.slk 759625 93aaaf2c92223b392a8e2131e566cd39eb19c98ad21975128b23aa0d298fdc3d
+e00R [('file', 'buildings\\nightelf\\AncientProtector\\AncientProtector'), ('modelScale', '1'), ('uberSplat', 'ESMA'), ('buildingShadow', 'ShadowAncientProtector')]
+e011 [('file', 'buildings\\nightelf\\AncientProtector\\AncientProtector'), ('modelScale', '1'), ('uberSplat', 'ESMA'), ('buildingShadow', 'ShadowAncientProtector')]
+e00S [('file', 'buildings\\nightelf\\AncientProtector\\AncientProtector'), ('modelScale', '1'), ('uberSplat', 'ESMA'), ('buildingShadow', 'ShadowAncientProtector')]
+e019 [('file', 'buildings\\nightelf\\AncientProtector\\AncientProtector'), ('modelScale', '1'), ('uberSplat', 'ESMA'), ('buildingShadow', 'ShadowAncientProtector')]
+u00M [('file', 'buildings\\undead\\Ziggurat\\Ziggurat'), ('modelScale', '1'), ('uberSplat', 'USMA'), ('buildingShadow', 'ShadowZiggurat')]
+DotA v6.83d.w3x Units\UnitAbilities.slk 93483 ed1e90cebe02020e33dd1797bdffe9fbfb08735c16dd2c3656957e9c72a4c3d2
+e00R [('abilList', 'Aro2,Adts,Abds')]
+e011 [('abilList', 'Aro2,Adts,Abds')]
+e00S [('abilList', 'Aro2,Adts,Abds')]
+e019 [('abilList', 'Aro2,Adts,Abds')]
+u00M [('abilList', 'Adts')]
+etrp [('abilList', 'Abds,Aeat,Aro2')]
+eaoe [('abilList', 'Abds,Aro1')]
+DotA v6.83d.w3x Units\AbilityData.slk 1247984 78177bba2a5d9ec8cce9a626287ba14d79daf99af0a5af312de1fa6c093cf1ef
+Aro1 [('code', 'Aroo')]
+Aro2 [('code', 'Aroo')]
+DotA v6.83d.w3x Splats\UberSplatData.slk 17112 d3257cbd6ac454d49e1147f3c94c8b567a57f259791c182ee1ddab433e88df7a
+ESMA [('Scale', '120'), ('BirthTime', '5'), ('Decay', '2')]
+War3x.mpq Buildings\NightElf\AncientProtector\AncientProtector.mdx 286563 203214da044c60341dafd1d1f7f298aa4d41e7eec274e67d9caa93bd751549f7
+0 Stand 167 2000 [4]
+1 Stand 2 2333 5900 [4]
+2 Stand 3 6233 10267 [4]
+3 Stand 4 10600 14233 [4]
+4 Stand Ready 14567 15967 [4, 19]
+5 Attack 16300 17300 [6]
+6 Attack 2 17633 18633 [6]
+7 Death 18967 22300 [1]
+8 Walk 22633 24067 [5]
+9 Spell EatTree 24933 27933 [9, 56]
+10 Morph 49667 52233 [7]
+11 Stand Walk Alternate 57500 59100 [4, 5, 11]
+12 Attack Alternate 62100 63100 [6, 11]
+13 Morph Alternate 68233 70800 [7, 11]
+14 Birth 73333 133333 [0]
+15 Death Alternate 150000 151667 [1, 11]
+match [4] [0, 1, 2, 3]
+match [4, 11] [11]
+KGAO 5 0 4294967295 seq 0 keys [(167, (0.0,))]
+KGAO 5 0 4294967295 seq 11 keys []
+KGAO 6 0 4294967295 seq 0 keys [(167, (0.0,))]
+KGAO 6 0 4294967295 seq 11 keys []
+KGAO 7 0 4294967295 seq 0 keys []
+KGAO 7 0 4294967295 seq 11 keys [(57500, (0.0,))]
+KGAO 12 0 4294967295 seq 0 keys []
+KGAO 12 0 4294967295 seq 11 keys [(57500, (0.0,))]

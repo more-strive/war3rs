@@ -1309,6 +1309,8 @@ pub struct AnimRequest {
 /// 类型表项，深体未转录＝显式输入沿留）。
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct UnitBirthInit {
+    /// init+178 的能力在创建时追加 alternate（E-0336，CAbilityRoot）。
+    pub rooted: bool,
     /// init 块 `+0x184`（→ `[unit+0x2f8]`）。
     pub block_184: f32,
     /// init 块 `+0x188`（→ `[unit+0x2fc]`）。
@@ -1792,7 +1794,18 @@ impl UnitAttrState {
     /// 出生→站立待施加登记（E-0336 增补（一）创建站：初始化体尾段站 `0x6f66ceb9`＝出生→站立(record,1,1)；
     /// 同体初始化写方随登记携带）。同句柄重登记以最新载荷覆盖。
     pub fn mark_birth_stand_pending(&mut self, unit: i32, pending: UnitBirthStandPending) {
+        self.init_root_tags(unit, pending.init);
         self.birth_stand_pending.insert(unit, pending);
+    }
+
+    // JASS 动画属性可在首次呈现之前读取并修改次标签。
+    fn init_root_tags(&mut self, unit: i32, init: UnitBirthInit) {
+        use super::unit_anim::engine::{set_main_tag, tag_add, TAG_ALTERNATE, TAG_STAND};
+        if init.rooted {
+            let tags = &mut self.record_or_default_mut(unit).anim_tags;
+            set_main_tag(tags, TAG_STAND);
+            tag_add(tags, TAG_ALTERNATE);
+        }
     }
 
     /// 取走全部出生→站立待施加登记（句柄升序；取走即清——呈现宿主取用口）。
@@ -1806,6 +1819,7 @@ impl UnitAttrState {
     /// 接线；登记站＝`TickExecCore::mark_direct_birth_station`——`RestoreUnit` 等直调
     /// `FUN_6f65a140` 无尾站路径）。同句柄重登记以最新载荷覆盖。
     pub fn mark_direct_birth_stand_pending(&mut self, unit: i32, pending: UnitBirthStandPending) {
+        self.init_root_tags(unit, pending.init);
         self.direct_birth_stand_pending.insert(unit, pending);
     }
 

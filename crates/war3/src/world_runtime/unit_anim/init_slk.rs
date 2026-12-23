@@ -177,6 +177,7 @@ impl UnitInitRecord {
     /// 转为创建站桥载体 [`UnitBirthInit`]。
     pub const fn to_birth_init(self) -> UnitBirthInit {
         UnitBirthInit {
+            rooted: false,
             block_184: self.walk_21c,
             block_188: self.run_220,
             block_6c: self.movetp_1a8,
@@ -201,6 +202,7 @@ impl UnitInitRecord {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct UnitInitTable {
     records: BTreeMap<u32, UnitInitRecord>,
+    rooted: BTreeSet<u32>,
 }
 
 impl UnitInitTable {
@@ -271,7 +273,47 @@ impl UnitInitTable {
                 },
             );
         }
-        Self { records }
+        Self {
+            records,
+            rooted: BTreeSet::new(),
+        }
+    }
+
+    /// E-0336：init+178 遍历所有能力（6f66d3a8），工厂按别名记录的 code 分派。
+    pub fn bind_root_abilities(
+        &mut self,
+        db: &UnitObjDb,
+        abilities: &crate::objability::AbilityObjDb,
+    ) {
+        self.rooted.clear();
+        let Some(band) = db.band("UnitAbilities") else {
+            return;
+        };
+        for key in band.row_keys() {
+            let Ok(id) = <[u8; 4]>::try_from(key) else {
+                continue;
+            };
+            let Some(cell) = band.cell(key, b"abilList") else {
+                continue;
+            };
+            // 6f9b7c08 分隔表，6f04f160 取前四字节。此处无物品/英雄槽数限制。
+            let rooted = cell.value.split(|b| b" ,-_\t".contains(b)).any(|token| {
+                let Some(alias) = token.get(..4) else {
+                    return false;
+                };
+                abilities
+                    .raw_cell(alias, b"code")
+                    .is_some_and(|c| c.value.as_ref() == b"Aroo")
+            });
+            if rooted {
+                self.rooted.insert(u32::from_be_bytes(id));
+            }
+        }
+    }
+
+    /// 创建时经 CAbilityRoot 初始化的单位类型。
+    pub fn is_rooted(&self, unit_id: u32) -> bool {
+        self.rooted.contains(&unit_id)
     }
 
     /// 显式录入或覆盖一条类型记录（合成对拍或地图覆盖注入）。
@@ -330,12 +372,17 @@ impl UnitInitTable {
 
     /// 构造指定 `unit_id` 的 [`UnitBirthInit`]（miss 退全 `0`/`0.0f`）。
     pub fn birth_init_for(&self, unit_id: u32) -> UnitBirthInit {
-        self.lookup(unit_id).to_birth_init()
+        UnitBirthInit {
+            rooted: self.is_rooted(unit_id),
+            ..self.lookup(unit_id).to_birth_init()
+        }
     }
 
     /// 构造指定 `unit_id` 的 [`UnitBirthStandPending`]（miss 退全 `0`/`0.0f`）。
     pub fn birth_stand_pending_for(&self, unit_id: u32) -> UnitBirthStandPending {
-        self.lookup(unit_id).to_birth_stand_pending()
+        UnitBirthStandPending {
+            init: self.birth_init_for(unit_id),
+        }
     }
 }
 

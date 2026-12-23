@@ -117,7 +117,7 @@ impl WorldScene {
             }
             _ => path.to_owned(),
         };
-        let model = self.ensure_model(path, None, None, read);
+        let model = self.ensure_model(path, None, None, false, read);
         let instance = SceneInstance {
             entity,
             obj_id: [0; 4],
