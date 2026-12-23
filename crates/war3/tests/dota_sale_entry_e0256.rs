@@ -109,12 +109,7 @@ fn post_sale_decrements_explicit_unit_stock_and_arms_restock() {
             .core
             .add_sell_stock_unit(tavern, hero as u32, 1, 1, stock_defaults())
             .expect("售表面在册才上架");
-        let s = &exec
-            .core
-            .sell_stock(tavern)
-            .expect("库存已建")
-            .shop
-            .slots[slot];
+        let s = &exec.core.sell_stock(tavern).expect("库存已建").shop.slots[slot];
         assert_eq!(s.item_id, hero as u32);
         assert!(same_f32(s.stock, 1.0));
         assert!(same_f32(s.stock_max, 1.0));
@@ -250,7 +245,8 @@ fn add_unit_to_stock_native_bridges_into_sell_stock() {
     let hero = summary_sellunits()[0];
     register_sell_table(&mut lane, tavern, &[hero]);
     let exec = lane.chain.script_exec_mut().expect("车道在场");
-    exec.core.set_unit_stock_default(hero as u32, stock_defaults());
+    exec.core
+        .set_unit_stock_default(hero as u32, stock_defaults());
     exec.core
         .try_call(
             "AddUnitToStock",
@@ -275,4 +271,130 @@ fn add_unit_to_stock_native_bridges_into_sell_stock() {
     let attrs = exec.core.unit_attrs();
     let rec = attrs.record(tavern).expect("酒馆外观记录");
     assert_eq!(rec.stock_units.get(&hero), Some(&(1, 1)));
+}
+
+/// 重复购买（E-0256 dump `0x6f407f90.c` 站序转录面）：购买核无去重、无库存
+/// 预检门（体级无库存站——库存门在按钮使能域，证据未登记不建模），足价
+/// 重复提交两次各走完整站序：两次产出/扣款/发射，库存 1→0→−1，第二次
+/// PostSale 不置售罄（V1d）也不重臂（已 armed）。
+#[test]
+fn repeat_purchase_has_no_dedup_or_stock_gate_in_purchase_core() {
+    let mut lane = lane_or_skip();
+    let tavern = lane.tavern;
+    let hero = summary_sellunits()[0];
+    register_sell_table(&mut lane, tavern, &[hero]);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    exec.core
+        .add_sell_stock_unit(tavern, hero as u32, 1, 1, stock_defaults())
+        .expect("售表面在册才上架");
+    let units_before = alive_unit_count(&mut lane);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD, 2 * PRICE_GOLD);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_LUMBER, 2 * PRICE_LUMBER);
+    let mut request = PurchaseRequest::new(tavern, hero, LOCAL_SLOT);
+    request.prices.gold = PRICE_GOLD;
+    request.prices.lumber = PRICE_LUMBER;
+    request.buyer_resolved = Some(0);
+    let (first, _j1) = run_purchase(&mut lane, &request);
+    assert_eq!(first.outcome, PurchaseOutcome::Completed);
+    let sold1 = first.sold;
+    let slot = first.slot.expect("首次命中槽");
+    // 第二次同请求（无去重）：再产出再扣款再发射。
+    let (second, _j2) = run_purchase(&mut lane, &request);
+    assert_eq!(second.outcome, PurchaseOutcome::Completed, "重复提交仍完成");
+    let sold2 = second.sold;
+    assert_ne!(sold1, sold2, "两次产出不同句柄");
+    assert_eq!(second.slot, Some(slot), "同 id 同槽命中");
+    assert!(
+        first.emission.is_some() && second.emission.is_some(),
+        "两次各发射一次 SELL"
+    );
+    assert_eq!(
+        alive_unit_count(&mut lane),
+        units_before + 2,
+        "两次各产出一体"
+    );
+    assert_eq!(
+        player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD),
+        0,
+        "两次扣款＝2×单价"
+    );
+    assert_eq!(
+        player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_LUMBER),
+        0,
+        "两次扣木＝2×木价"
+    );
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let s = &exec.core.sell_stock(tavern).expect("库存仍在").shop.slots[slot];
+    assert!(same_f32(s.stock, -1.0), "PostSale 二连：1→0→−1");
+    // 售罄旗保持自首次售罄：0x6f3e80e0 只置位不清除（清旗在上架
+    // 0x6f3d92f0／到点回填 0x6f41c9e0）；V1d 的「−1 不置位」语义由
+    // `post_sale_below_zero_does_not_set_sold_out` 从未置位槽单独钉。
+    assert!(s.is_sold_out(), "旗保持（PostSale 只置不清——转录面）");
+    assert!(s.restock_armed, "已 armed 不重臂不改余时");
+    assert!(same_f32(s.restock_remaining, stock_defaults().stock_regen));
+    assert_eq!(unit_view(&mut lane, sold2).owner, LOCAL_SLOT);
+}
+
+/// 库存恢复＝`AddUnitToStock` 上架恢复面（E-0309 增补二
+/// `SellItem_AddItemToStock2@0x6f3d92f0` 全文转录：清售罄位、cancel、
+/// `|new_max−stock| ≥ 2.0e-7` 才重臂、`cur==0` 才置售罄）。售罄槽经原生桥
+/// 再上架后可再次购买；补货计时器到点自动回填的事件循环未建模（计时器
+/// 原语本体未转录＝U-I15 沿留），不在本测断言。
+#[test]
+fn add_unit_to_stock_restores_sold_out_slot_for_next_sale() {
+    let mut lane = lane_or_skip();
+    let tavern = lane.tavern;
+    let hero = summary_sellunits()[0];
+    register_sell_table(&mut lane, tavern, &[hero]);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    exec.core
+        .set_unit_stock_default(hero as u32, stock_defaults());
+    let add = |lane: &mut PurchaseLane| {
+        let exec = lane.chain.script_exec_mut().expect("车道在场");
+        exec.core
+            .try_call(
+                "AddUnitToStock",
+                &[
+                    slot(slot_kind::HANDLE, tavern),
+                    slot(slot_kind::INTEGER, hero),
+                    slot(slot_kind::INTEGER, 1),
+                    slot(slot_kind::INTEGER, 1),
+                ],
+            )
+            .expect("AddUnitToStock 过桥");
+    };
+    add(&mut lane);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD, 2 * PRICE_GOLD);
+    set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_LUMBER, PRICE_LUMBER);
+    let mut request = PurchaseRequest::new(tavern, hero, LOCAL_SLOT);
+    request.prices.gold = PRICE_GOLD;
+    request.prices.lumber = PRICE_LUMBER;
+    request.buyer_resolved = Some(0);
+    let (report, _j) = run_purchase(&mut lane, &request);
+    assert_eq!(report.outcome, PurchaseOutcome::Completed);
+    let slot = report.slot.expect("命中槽");
+    {
+        let exec = lane.chain.script_exec_mut().expect("车道在场");
+        let s = &exec.core.sell_stock(tavern).unwrap().shop.slots[slot];
+        assert!(same_f32(s.stock, 0.0) && s.is_sold_out() && s.restock_armed);
+    }
+    // 上架恢复：清售罄位、cancel、|1−1|<2e-7 不重臂。
+    add(&mut lane);
+    {
+        let exec = lane.chain.script_exec_mut().expect("车道在场");
+        let s = &exec.core.sell_stock(tavern).unwrap().shop.slots[slot];
+        assert!(same_f32(s.stock, 1.0), "上架写回 cur");
+        assert!(!s.is_sold_out(), "上架清售罄位");
+        assert!(!s.restock_armed, "上架 cancel 且 |max−stock|<2e-7 不重臂");
+        assert!(same_f32(s.restock_remaining, 0.0));
+        assert_eq!(s.age, 0, "落槽年龄清零");
+    }
+    // 恢复后再次购买照常完成并重新进入售罄态。
+    let (report2, _j2) = run_purchase(&mut lane, &request);
+    assert_eq!(report2.outcome, PurchaseOutcome::Completed);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let s = &exec.core.sell_stock(tavern).unwrap().shop.slots[slot];
+    assert!(same_f32(s.stock, 0.0) && s.is_sold_out() && s.restock_armed);
+    assert!(same_f32(s.restock_remaining, stock_defaults().stock_regen));
+    assert_eq!(player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD), 0);
 }

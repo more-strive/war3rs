@@ -61,8 +61,11 @@
 //! - **限时生命实参**：`UnitApplyTimedLife(u,…,2)` 的整数字面量 `2` 按 E-0211
 //!   增补 K⑥ 转实数，`dota_sold_unit_timed_life_lasts_two_seconds` 核验记录为 2 秒。
 //! - **英雄登记断点**：验收位 `dota_new_hero_is_registered_on_entering_playable_area`
-//!   （`#[ignore]`，`K1` 登记未执行）。选中请求还受缺口 C（可选旗无运行期供给）阻挡，
-//!   须在登记链通后另验。
+//!   （`#[ignore]`，`K1` 登记未执行）。缺口 C（可选旗）已由 R529（2026-12-18
+//!   创建期可选旗供给，e0328 消费注记）闭合——main 的 `ClearSelection`＋
+//!   `SelectUnit` 已入本地槽选表（开局选集＝脚本供给，`dota_initial_selection_e0328`
+//!   验收位翻面钉值）；本套件走时窗选集断言据此改为「投影来自脚本选表且与
+//!   开火前恒等」（原「选集为空」期望随缺口 C 闭合退役）。
 //!
 //! # 边界
 //!
@@ -262,7 +265,15 @@ fn dota_sold_hero_keeps_buyer_and_gets_tech_cap_zero() {
             &format!("window-{i}"),
         );
         assert_eq!(projected, projected_before, "window-{i} 世界态选集不变");
-        assert!(projected.is_empty(), "window-{i} 世界态选集为空");
+        // 旧期望「选集为空」＝缺口 C（可选旗无运行期供给）时代产物；R529
+        // （e0328 消费注记 2026-12-18）落创建期可选旗供给后，main 的
+        // ClearSelection+SelectUnitAdd 已入本地槽选表（dota_initial_selection_e0328
+        // 验收位翻面钉值）。本测不变量收窄为「出售处理不自动选中」：选集投影
+        // 仍来自脚本开局供给且与开火前逐帧恒等（上一断言）。
+        assert!(
+            chain.world_state().selection_from_script,
+            "window-{i} 选集投影仍来自脚本选表（R529 可选旗供给后的开局供给态）"
+        );
     }
 }
 
