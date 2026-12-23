@@ -475,9 +475,8 @@ pub(super) fn run_headless(
             {
                 (Some(w), Some(s)) => {
                     let mut layer = UnitPoseLayer::new(&gfx.device, &gfx.queue);
-                    if let Some(attrs) = driver.chain_mut().unit_attrs_mut() {
-                        layer.step(w, s, &snapshot.script_units, attrs, last_ts);
-                    }
+                    let attrs = driver.chain_mut().unit_attrs_mut();
+                    layer.step_world(w, s, &snapshot.script_units, attrs, last_ts, false);
                     Some(layer)
                 }
                 _ => None,
@@ -488,6 +487,14 @@ pub(super) fn run_headless(
                 (Some(layer), Some(w), Some(s)) => layer.pose_refs(w, s),
                 _ => Vec::new(),
             };
+            let unit_poses = pose_layer.as_ref().map_or(0, |layer| {
+                snapshot
+                    .script_units
+                    .units
+                    .iter()
+                    .filter(|unit| layer.pose_of(unit.entity).is_some())
+                    .count()
+            });
             let frame = RenderFrame {
                 terrain,
                 model: ModelSlot::Absent,
@@ -604,7 +611,7 @@ pub(super) fn run_headless(
                 .count();
             tally.presented += 1;
             println!(
-                "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={} world_instances={} unit_poses={}",
+                "PRESENTED quads={} textures={} coverage={}/{} terrain={} model={} anim={} world_instances={} unit_poses={} doodad_poses={}",
                 list.quads.len(),
                 list.textures.len(),
                 coverage,
@@ -616,7 +623,8 @@ pub(super) fn run_headless(
                     None => "none".to_string(),
                 },
                 outcome.world_model_instances,
-                poses.iter().filter(|p| p.is_some()).count(),
+                unit_poses,
+                poses.iter().flatten().count().saturating_sub(unit_poses),
             );
             println!(
                 "SCENE-SUBMIT pass_draws={} distance_draws={} particle_batches={} splat_draws={}",

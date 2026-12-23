@@ -166,6 +166,12 @@ impl WorldModelsGpu {
         }
     }
 
+    /// E-0295 ⑮，D3D 视图第三行就是单位前向，随 override_camera 同步。
+    pub(super) fn view_forward(&self) -> Option<[f32; 3]> {
+        let (view, _) = self.particles_camera.as_ref()?;
+        Some([view[2], view[6], view[10]])
+    }
+
     /// 绘制清单刷新（可见性/脚本单位差分后调用——CPU 场景单一源）。
     pub fn refresh_draws(&mut self, scene: &WorldScene) {
         self.draws.clear();

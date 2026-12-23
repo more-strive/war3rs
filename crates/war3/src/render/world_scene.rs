@@ -45,6 +45,7 @@ use crate::world_prelude::WorldPrelude;
 use crate::world_state::ScriptUnitsFace;
 
 mod pose;
+mod billboard;
 
 pub use pose::{PoseStep, UnitPoseLayer};
 mod effects;
@@ -247,6 +248,8 @@ pub struct WorldScene {
     map_assets: Option<crate::mapload::MapArchive>,
     model_index: HashMap<ModelKey, usize>,
     instances: Vec<SceneInstance>,
+    /// 放置装饰中需逐实例看板求值的槽位。隐藏不移槽，步进时复核可绘制性。
+    billboard_doodads: Vec<usize>,
     instance_index: HashMap<EntityId, usize>,
     /// 单位模型解析快照（装配期物化——update 时点无带存续；E-0281）。
     unit_models: HashMap<[u8; 4], UnitModelSpec>,
@@ -279,6 +282,7 @@ impl WorldScene {
             map_assets: None,
             model_index: HashMap::new(),
             instances: Vec::new(),
+            billboard_doodads: Vec::new(),
             instance_index: HashMap::new(),
             unit_models: HashMap::new(),
             terrain_z: None,
@@ -538,6 +542,16 @@ impl WorldScene {
     fn push_instance(&mut self, inst: SceneInstance) {
         if self.instance_index.contains_key(&inst.entity) {
             return;
+        }
+        if matches!(
+            inst.domain,
+            InstanceDomain::DooDoodad | InstanceDomain::DooMapObject
+        ) && inst
+            .model
+            .and_then(|i| self.model_face(i))
+            .is_some_and(ModelFace::has_billboard)
+        {
+            self.billboard_doodads.push(self.instances.len());
         }
         self.instance_index
             .insert(inst.entity, self.instances.len());

@@ -38,7 +38,10 @@ fn dota_map_doodad_models() {
     use war3::game_session::{LoadPolicy, LoadSession, StartOutcome};
     let map = Path::new(CORPUS).parent().unwrap().join("DotA v6.83d.w3x");
     if !corpus_ready() || !map.is_file() {
-        assert_ne!(std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(), Ok("1"));
+        assert_ne!(
+            std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(),
+            Ok("1")
+        );
         eprintln!("skip-with-reason: missing DotA corpus");
         return;
     }
@@ -48,7 +51,9 @@ fn dota_map_doodad_models() {
     let mut chain = EffectChain::open(Path::new(CORPUS)).unwrap();
     let families = DooFamilyBands::load(&mut chain).unwrap();
     let db = UnitObjDb::load(&mut chain).unwrap();
-    let hit = chain.read_effective(br"Doodads\DoodadMetaData.slk").unwrap();
+    let hit = chain
+        .read_effective(br"Doodads\DoodadMetaData.slk")
+        .unwrap();
     let meta = war3::objdb::StdBand::load("DoodadMetaData", hit.winner, &hit.bytes).unwrap();
     let mut doodads = DoodadModelTable::from_band(families.doodad_band());
     doodads.bind_map_models(session.object_data().loaded(".w3d").unwrap(), &meta);
@@ -74,7 +79,9 @@ fn dota_map_doodad_models() {
                 counts[0] += 1;
             }
             b"D000" => {
-                assert!(scene.models()[model.unwrap()].path.contains("NorthrendFenceStraight"));
+                assert!(scene.models()[model.unwrap()]
+                    .path
+                    .contains("NorthrendFenceStraight"));
                 counts[1] += 1;
             }
             b"D009" | b"D001" => {
@@ -85,15 +92,68 @@ fn dota_map_doodad_models() {
         }
     }
     assert_eq!(counts, [227, 18, 21]);
+    let lamps: Vec<_> = scene
+        .instances()
+        .iter()
+        .filter(|i| &i.obj_id == b"LOlp")
+        .collect();
+    assert_eq!(lamps.len(), 2);
+    let lantern = scene.model_face(lamps[0].model.unwrap()).unwrap();
+    assert_eq!(lamps[0].model, lamps[1].model);
+    assert!(lantern.path.ends_with(r"LanternPost\LanternPost0.mdx"));
+    let bytes = chain_reader(&mut chain)(&lantern.path).unwrap();
+    assert_eq!(
+        hex(&common::sha256(&bytes)),
+        "c6fd6dbdb38653ad1673608effc3642a1ae17c5c279cf22f43ba28f828fc033d"
+    );
+    assert_eq!(lantern.model.global_sequences, [1067, 1967]);
+    assert_eq!(lantern.model.sequences[0].interval, (0, 3333));
+    for id in [5, 6, 7] {
+        let node = &lantern.model.bones[id].node;
+        assert_eq!(lantern.skeleton.as_ref().unwrap().node_flags(id), 0x38);
+        assert_eq!((node.flags, node.parent_id), (0x108, 4));
+        assert_eq!(
+            node.scale.as_ref().unwrap().global_seq_id,
+            u32::from(id == 6)
+        );
+    }
+    for lamp in &lamps {
+        check_lantern_billboards(lantern, lamp.transform.unwrap());
+    }
     let Some((device, queue)) = warp_device() else {
         return;
     };
     use war3::render::frame3d::{Frame3d, ModelSlot, RenderFrame, TerrainLayer, WorldModels};
     use war3::render::frameui::DrawList;
     let format = war3::render::wgpu::TextureFormat::Rgba8Unorm;
-    let mut gpu = war3::render::world_scene::build_world_models_gpu(&device, &queue, format, &scene)
-        .expect("DotA world GPU");
+    let mut gpu =
+        war3::render::world_scene::build_world_models_gpu(&device, &queue, format, &scene)
+            .expect("DotA world GPU");
     assert_eq!(gpu.draws.len(), scene.draw_instances().count());
+    let mut layer = war3::render::world_scene::UnitPoseLayer::new(&device, &queue);
+    let mut attrs = war3::world_runtime::unit_attrs::UnitAttrState::default();
+    let empty = face_of(&[]);
+    layer.step_world(&gpu, &scene, &empty, None, 3333, false);
+    for id in [b"LOth", b"LOtz"] {
+        let torch = scene.instances().iter().find(|i| &i.obj_id == id).unwrap();
+        assert!(layer.pose_of(torch.entity).is_some());
+    }
+    let refs = layer.pose_refs(&gpu, &scene);
+    for lamp in &lamps {
+        let pose = layer.pose_of(lamp.entity).expect("贴片需要逐实例朝向");
+        let index = scene
+            .draw_instances()
+            .position(|(i, _, _)| scene.instances()[i].entity == lamp.entity)
+            .unwrap();
+        assert_eq!(pose.renderer, gpu.draws[index].renderer);
+        assert_eq!(refs[index].as_ref().unwrap().buffer, pose.buffer);
+    }
+    assert_ne!(
+        layer.pose_of(lamps[0].entity).unwrap().buffer,
+        layer.pose_of(lamps[1].entity).unwrap().buffer
+    );
+    let ids = [lamps[0].entity, lamps[1].entity];
+    let origin = lamps[0].transform.unwrap().translation;
     let mut custom = Vec::new();
     for ((i, model, transform), draw) in scene.draw_instances().zip(&gpu.draws) {
         if scene.instances()[i].domain == InstanceDomain::DooMapObject {
@@ -136,7 +196,111 @@ fn dota_map_doodad_models() {
         None,
     );
     assert_eq!(outcome.world_model_instances, 245);
-    eprintln!("DotA WARP custom instances={}", outcome.world_model_instances);
+    eprintln!(
+        "DotA WARP custom instances={}",
+        outcome.world_model_instances
+    );
+    // 窗口路径的视锥和实际提交均以灯柱为中心，避免开局相机恰好看不到它。
+    use war3::render::model3d::{look_at_d3d_z_up, mat_mul, ndc_z_unit_range, perspective_e0295};
+    let [x, y, z] = origin;
+    let camera = look_at_d3d_z_up([x, y - 400., z + 300.], origin);
+    let proj = ndc_z_unit_range(&perspective_e0295(1.0, 4. / 3., 1., 2000.));
+    let vp = mat_mul(&proj, &camera);
+    gpu.override_camera(vp, camera, proj);
+    layer.step_windowed(&gpu, &scene, &empty, &mut attrs, 3333, true);
+    let poses = layer.windowed_poses(&gpu, &scene);
+    let k = scene
+        .draw_instances()
+        .position(|(i, _, _)| scene.instances()[i].entity == ids[0])
+        .unwrap();
+    assert!(matches!(
+        poses[k],
+        war3::render::frame3d::WindowedPose::Uploaded(_)
+    ));
+    let result = frame
+        .render_windowed_world(
+            &device,
+            &queue,
+            &view,
+            RenderFrame {
+                terrain: TerrainLayer::None,
+                model: ModelSlot::Absent,
+                world_models: Some(WorldModels {
+                    renderers: &mut gpu.renderers,
+                    draws: &gpu.draws[k..=k],
+                    view_proj: vp,
+                    anim_ms: Some(3333.0),
+                    particles: None,
+                }),
+                model_anim_ms: None,
+                hud: &hud,
+                hud_textures: &[],
+                camera: None,
+                splats: None,
+            },
+            war3::render::wgpu::Color::BLACK,
+            &poses[k..=k],
+            Some(&vp),
+        )
+        .unwrap();
+    assert_eq!(result.world_model_instances, 1);
+    assert!(result.world_material_draws.iter().all(|&n| n != 0));
+    let mut scene = scene;
+    assert!(scene.set_present(ids[0], false));
+    gpu.refresh_draws(&scene);
+    layer.step(&gpu, &scene, &empty, &mut attrs, 3334);
+    assert!(layer.pose_of(ids[0]).is_none());
+    assert!(layer.pose_of(ids[1]).is_some());
+    assert!(scene.set_present(ids[0], true));
+    gpu.refresh_draws(&scene);
+    layer.step(&gpu, &scene, &empty, &mut attrs, 3335);
+    assert!(layer.pose_of(ids[0]).is_some());
+}
+
+// E-0302 ⑧⑭、事实 69。用真实网格检查方向和尺寸，跨 Stand 边界不重置 GLBS。
+fn check_lantern_billboards(
+    face: &war3::render::game_frame::ModelFace,
+    placement: war3::render::entity_binding::ModelTransform,
+) {
+    for forward in [[0.0, 0.6, -0.8], [0.8, 0.0, -0.6]] {
+        let sample = |ms| face.doodad_pose(&placement, forward, 0, ms).unwrap();
+        let start = sample(0);
+        for (node, low, period) in [(5, 467, 1067), (6, 867, 1967), (7, 467, 1067)] {
+            let indices: Vec<_> = face
+                .vertex_nodes
+                .node_of_vertex
+                .iter()
+                .enumerate()
+                .filter_map(|(i, &id)| (id == node).then_some(i))
+                .collect();
+            assert!(indices.len() >= 3);
+            let size = |pose: &[[f32; 3]]| {
+                let origin = placement.apply(pose[indices[0]]);
+                let mut longest = 0.0_f32;
+                for &i in &indices {
+                    let p = placement.apply(pose[i]);
+                    let [x, y, z] = std::array::from_fn(|j| p[j] - origin[j]);
+                    let depth = x * forward[0] + y * forward[1] + z * forward[2];
+                    assert!(depth.abs() < 0.002, "node {node} depth {depth}");
+                    longest = longest.max((x * x + y * y + z * z).sqrt());
+                }
+                longest
+            };
+            let full = size(&start);
+            assert!(full > 0.0);
+            for (ms, expected) in [(low, 0.816793), (period, 1.0), (period * 4 + low, 0.816793)] {
+                let ratio = size(&sample(ms)) / full;
+                assert!(
+                    (ratio - expected).abs() < 0.0001,
+                    "node {node} {ms}ms ratio {ratio}"
+                );
+            }
+            let before = size(&sample(3332));
+            let after = size(&sample(3333));
+            assert!((before - after).abs() / full < 0.001);
+            assert!((after - size(&sample(3333 % period))).abs() / full < 0.0001);
+        }
+    }
 }
 
 /// LordaeronTree4S.mdx 运行期呈现锚（E-0281 事实D：lightweight=1 活态 S 形）。

@@ -771,7 +771,17 @@ pub fn skin_pose(
         .iter()
         .map(|band| crate::render::anima::build_bone_palette_band(band, &world, skeleton.pivots()))
         .collect();
-    let skinned = vertices
+    let skinned = skin_palette(vertex_nodes, vertices, &palette);
+    (world, skinned)
+}
+
+/// E-0276 ④，逐实例看板与普通姿态共享组索引和越界语义。
+pub(super) fn skin_palette(
+    vertex_nodes: &VertexNodeMap,
+    vertices: &[[f32; 5]],
+    palette: &[Vec<crate::render::anima::PaletteEntry>],
+) -> Vec<[f32; 3]> {
+    vertices
         .iter()
         .enumerate()
         .map(|(i, v)| {
@@ -789,6 +799,5 @@ pub fn skin_pose(
                     palette_transform_vertex(e, [v[0], v[1], v[2]])
                 })
         })
-        .collect();
-    (world, skinned)
+        .collect()
 }

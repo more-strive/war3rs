@@ -19,7 +19,6 @@ use war3::glue::evtrt::ActivateGate;
 use war3::menuflow::runtime::FontRuntime;
 use war3::netcmd::SendGateReadings;
 use war3::render::frame3d::{WindowedPose, WorldModels};
-use war3::render::model3d::Mat4;
 use war3::render::present::PresentedFps;
 use war3::render::terrain_geoset_gpu::TerrainGeosetGpu;
 use war3::render::terrain_overlay::{OverlayFace, TerrainOverlayGpu};
@@ -703,7 +702,7 @@ impl ClientApp {
             .and_then(|c| c.ground_z.as_ref())
             .map(|g| (g.0)(0.0, 0.0))
             .unwrap_or(0.0);
-        let Some(inv) = mat4_inverse(&frame.view_proj) else {
+        let Some(inv) = game_camera::mat4_inverse(&frame.view_proj) else {
             println!("CMD-CARD order={order_id:#x} outcome=matrix-singular (CMD-CARD-W)");
             return true;
         };
@@ -1407,16 +1406,14 @@ impl ClientApp {
                     .unit_pose
                     .get_or_insert_with(|| UnitPoseLayer::new(&gfx.device, &gfx.queue));
                 let attrs = self.driver.chain_mut().unit_attrs_mut();
-                if let Some(attrs) = attrs {
-                    layer.step_windowed(
-                        g,
-                        scene,
-                        &snapshot.script_units,
-                        attrs,
-                        ts_ms,
-                        cam_frame.is_some(),
-                    );
-                }
+                layer.step_world(
+                    g,
+                    scene,
+                    &snapshot.script_units,
+                    attrs,
+                    ts_ms,
+                    cam_frame.is_some(),
+                );
             }
         }
         // RenderFrame（两面齐备=地形+模型挂接；否则 HUD-only 帧契约合法缺席
@@ -1936,61 +1933,6 @@ fn update_command_tooltip_state(
 /// 四字节对象 id（售表槽值＝大端 fourCC 整型）→ id 串（`Hmbr` 等）。
 fn fourcc_id(record: u32) -> String {
     String::from_utf8_lossy(&record.to_be_bytes()).to_string()
-}
-
-/// 4×4 逆矩阵（高斯-约当；CMD-CARD-W 待目标点反投影输入——**显式产品
-/// 推导非引擎转录**：引擎 unproject 核 `FUN_6f3747f0`/frustum 捕获通道
-/// 沿留，本函数只服务点单下发世界点这一呈现域算术）。奇异（行约简零
-/// 主元）＝None。
-pub(super) fn mat4_inverse(m: &Mat4) -> Option<Mat4> {
-    let mut a = *m;
-    let mut inv = [
-        1.0, 0.0, 0.0, 0.0, //
-        0.0, 1.0, 0.0, 0.0, //
-        0.0, 0.0, 1.0, 0.0, //
-        0.0, 0.0, 0.0, 1.0,
-    ];
-    for col in 0..4 {
-        // 选主元。
-        let (pivot, _) = (col..4).map(|r| (r, a[r * 4 + col].abs())).fold(
-            (col, a[col * 4 + col].abs()),
-            |(pr, pv), (r, v)| {
-                if v > pv {
-                    (r, v)
-                } else {
-                    (pr, pv)
-                }
-            },
-        );
-        if a[pivot * 4 + col].abs() < 1e-12 {
-            return None;
-        }
-        if pivot != col {
-            for k in 0..4 {
-                a.swap(col * 4 + k, pivot * 4 + k);
-                inv.swap(col * 4 + k, pivot * 4 + k);
-            }
-        }
-        let d = a[col * 4 + col];
-        for k in 0..4 {
-            a[col * 4 + k] /= d;
-            inv[col * 4 + k] /= d;
-        }
-        for r in 0..4 {
-            if r == col {
-                continue;
-            }
-            let f = a[r * 4 + col];
-            if f == 0.0 {
-                continue;
-            }
-            for k in 0..4 {
-                a[r * 4 + k] -= f * a[col * 4 + k];
-                inv[r * 4 + k] -= f * inv[col * 4 + k];
-            }
-        }
-    }
-    Some(inv)
 }
 
 /// 日志安全化：非 ASCII 图形/空格字符替换为 `?`（防控制字符换行）。
