@@ -21,3 +21,9 @@
 - cargo test -p war3 定向 cam_mouse_pan_e0213 6/6、evidence_index_format 6/6、hud_console_layout_e0209_e0333 6/6、hud_console_tex_e0209 5/5、render_frame3d 14/14、render_splat_gpu_e0300 5/5、render_terrain_geoset_e0300 11/11。WARP 实跑四族皮肤，800×600 世界逐行检查、上下区间与纯 HUD 输出逐字节一致，顶带中缝 (405,19) 黑、(405,20) 世界，底部中右四点均 [0,0,0,255]。
 - world_entry_frame_host_gate_e0313 初跑 12/13，ev6_evidence_anchors_parse_from_library 要求 LF，Windows 工作区 CRLF。核对 e0313l-fhdrv-ev6-static.txt 转 LF 与 HEAD 原字节相等且 SHA256 为 31878a55…c67b2。以 HEAD 原字节复测 13/13，已恢复原工作区 CRLF。未改断言和证据。
 - 自产 target/debug/game_client.exe 带 --headless --open-gate --frames 60 对 DotA v6.83d 槽 1、7 分别运行，均正常退出，aspect=1.7738，presented=1，live_violations=0。仅末帧离屏呈现。全量未跑（多窗口令），未启动原版，未作运行时逐帧比对。
+
+## 审计对账（2026-12-23 HUDVP-AUDIT-W·battle 台账 R657）
+
+- 审计窗零码改动复跑本页全部验收向量：五尺寸纵向 [20,471)/[24,565)/[26,602)/[36,847)/[48,1129) 与相机目标投影落世界帧中心、拾取反算互逆、HUD 跨界全幅逐项相符；定向十九套件 154 测全绿＋headless 60 帧 exit 0（aspect=1.7738/live_violations=0）。
+- **向量差裁定**：任务书「800×600 世界横向 x=200 宽 400」与本页契约矛盾——S6.56 站表两锚 x 偏移均 0.0＝横向全幅为正身；该向量实为 viewport_station 半屏像素化单元向量（x1=0.25..0.75→px 200 宽 400）误作世界帧范围。不改实现，登记于 e0333 消费注记三十二。
+- 验收层级：L1 本子面绿（ACCEPTANCE L1 格改「部分」）；L2/L3/L4/C6 缺＝裁决维持未通过。
