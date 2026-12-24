@@ -49,3 +49,17 @@ MINIMAP-RUNTIME-W（8757e7f22 提交消息，`git log --all --grep=R652` 实证�
 2. 图标行（攻击/护甲/三围标签值）屏上发射＝R649 沿留①继承（图标帧父域/几何未取证）——数据面已就绪（`UnitInfoView`）。
 3. SimpleClassValue 类别词/SimpleBuildingDescriptionValue 描述文案域、无敌屏上表达、SimpleHeroLevelBar XP 绑定、TRIGSTR 换链（e0229）——沿留维持。
 4. MP 条宽门/文本格式串（图标 Update 体）＝线索级不进契约——图标行发射窗承接。
+
+## 2026-12-23 DotA 底栏报差复核
+
+- 字形验收补充：实际字体输出首字顶 474.9485，越过 800×600 名称锚 y=485.9375。E-0224 FUN_6f0db0c0 行高域、E-0234 FUN_6f0dc380 阴影提交（e0224a-ctextframe-params-7vev、e0234f-draw-primitives-4h4u）要求发射空间单位一致，行高转像素，影先主后、影取基色 alpha。验收检查两尺寸字形落在信息栏内；读数同一路径核对。
+
+- 目标为单选详情与名称定位。实核 War3.exe 487622df…e0f2、Game.dll e04d1716…0c3a、E-0323 第二地图 326d7ea8…7495。只消费 E-0333 Q-B、E-0256 增补十（evidence/raw/out-20261212073945-bsev13-m-queue-consumers2-b4r8.json，前两项 normalized_result 均 ok）、E-0264 构造锚、E-0328 开局选集与 E-0209。无新 REA job。
+- 契约：FUN_6f3a9d20 / FUN_6f3ad030 单位路径由载货、+0x5c 两位及能力查询结果分派 3/2/1，isbldg 只证明对象分类。普通单选无生产状态时索引 1，0x02000000 或 0x04000000 触发 2。保持同一目标的命令绑定。载货、权限、生产能力虚槽与背包特殊分支未完全投影，不能从建筑或英雄身份猜值。
+- War3xLocal.mpq（973f32a6…f86e）按 E-0130 顺序首中 UI\FrameDef\UI\SimpleInfoPanel.fdf，probe_e0209_fdf.py v1 explode_read 复读 16826 B，sha256 91cacc789f1c1833dcc2bb39bcadbb45168745e9e40d3a2475c566b976b4403e。仅 BuildingDetail 带 SimpleBuildQueueBackdrop。两名称均 Anchor TOP,0,0，Title 0.013。验收含真实地图 ncop、同对象状态切换、清选、800×600 及 1280×720，屏锚应为 ((0.309375+0.188125/2)×W/0.8, H−0.1140625×H/0.6)。
+
+### 底栏选择详情修正实施
+
+- `world_state::unit_runtime_face` 投影 `UnitRecord.flags_5c`，`game_hud/selection.rs::SelectionClass::active_detail` 同时供 `sync_selection_state` 与 `selection_info::project_info` 使用。复用 `portrait::switch_detail`，没有改动选择与命令输入。名称用 `fdf::tree::FrameTree::named` 与 `game_hud::emission::{anchor_point_px,rect_from_point}`，同一 `info_bar_layout` 供首帧与文本。通用 `render::frameui::resolve_frame_rect_px_xy` 需要四边，不能用于无尺寸单点。字体复用 `render::frameui` 的 `font_pixel_height_e0224`、`text_markup_quads_e0224_anchored`、`shadow_offset_e0234_xy`、`shadow_quads_e0234`，测试复用 `menuflow::assemble::font::assemble_font_reads`、`tests/common::sha256`、`tests/dota_lane`。仅两个开局 HUD 测试显式接受 E-0323 登记的两份容器，原脚本和其他套件的单样本门保留。
+- 复现与边界：修前空闲酒馆断言实际 2、应为 1。无头客户端 WARP 八帧默认及 --open-gate 各提交一帧并正常退出。开门后 game_ticks=21、live_violations=8，`bin/game_client/world_build.rs` 的记录流路径进入 Live，`bin/game_client/frame_run.rs::push_frame_audited` 仍要求每帧 WaitWorld，归启动域核对。默认关门 game_ticks=0、live_violations=0。无头提交不走窗口文字路径，字形验收由带 fontraster 的定向测试覆盖。未启动原版、未读图、未改发布包。
+- 验证：cargo check -p war3 --features "render fontraster win32" --lib --bin game_client 通过（另窗 unitui、ability_hotkey_matches 两项未用警告）。同特性 WAR3_REQUIRE_DOTA_CORPUS=1 定向 10 套件 72/72：battle_hud_portrait_face_r654 13、battle_hud_selinfo_e0333 13、battle_hud_e0333b 12、hud_selection_state_e0333 3、game_hud_world_e0209 3、game_hud_e0209 8、hud_console_layout_e0209_e0333 6、hud_console_tex_e0209 5、hud_emission_wiring_r340 3、evidence_index_format 6。真图初选、显式 HP、两分辨率标题位置及阴影、切换与命令保留均通过。日志 .local/hud-detail-1223/{final,check-latest,smoke,smoke-default}.log。全量未跑（多窗口令）。

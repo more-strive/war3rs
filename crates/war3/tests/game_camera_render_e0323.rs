@@ -39,8 +39,14 @@ fn default_fields_projection_contract() {
     assert_eq!(cf.scene.near.to_bits(), cam.get_field(7).to_bits(), "near");
     assert_eq!(cf.scene.far.to_bits(), cam.get_field(1).to_bits(), "far");
     // 同式恒等（view_proj=ndc∘(P×V)；单一源不得漂移）。
+    // E-0333，800×600 世界帧 y=[20,471)。灯柱看板的前向取自视图第三行。
+    assert_eq!(cf.size(), [800., 451.]);
+    let forward = war3::render::anima::reference_vector(cf.scene.eye, cf.scene.at);
+    for (index, expected) in [2, 6, 10].into_iter().zip(forward) {
+        assert!((cf.view[index] - expected).abs() < 1e-6);
+    }
     let hand = ndc_z_unit_range(&mat_mul(
-        &perspective_e0295(cf.scene.fov, 800.0 / 600.0, cf.scene.near, cf.scene.far),
+        &perspective_e0295(cf.scene.fov, 800.0 / 451.0, cf.scene.near, cf.scene.far),
         &look_at_d3d_z_up(cf.scene.eye, cf.scene.at),
     ));
     assert_eq!(cf.view_proj, hand, "view_proj 与 bg_camera_mvp 同式逐位");

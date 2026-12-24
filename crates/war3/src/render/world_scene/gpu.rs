@@ -95,13 +95,9 @@ impl WorldModelsGpu {
                 face.skeleton.clone(),
                 face.vertex_nodes.clone(),
             );
-            // 世界展示序列＝「stand」标签匹配（E-0306 匹配核消费；E-0336 出生
-            // →站立终态的静态承载——世界实例无逐实例序列状态机，模型级取
-            // Stand 展示域；多 Stand 变体取登记序首个＝确定性承载，运行期
-            // RNG 权重抽取面沿留）。无 Stand 匹配＝保持 SEQS[0]（装载不选，
-            // E-0302 事实①②③）。选序驱动 [`crate::render::geoset_anim`]
-            // GEOA 门（E-0274 ③④）的采样域。
-            if let Some(seq) = world_display_sequence(&face.model.sequences) {
+            // 模型级 GEOA 和材质按初始站姿采样，扎根时保留 alternate（E-0336）。
+            // 多候选取登记序首个，无候选沿用装载序列（E-0302）。
+            if let Some(seq) = m.display_sequence() {
                 renderer.set_active_sequence(seq);
             }
             self.renderers.push(renderer);
@@ -168,6 +164,12 @@ impl WorldModelsGpu {
         if let Some((view, _)) = self.particles_camera {
             self.particles.upload(&view, &[]);
         }
+    }
+
+    /// E-0295 ⑮，D3D 视图第三行就是单位前向，随 override_camera 同步。
+    pub(super) fn view_forward(&self) -> Option<[f32; 3]> {
+        let (view, _) = self.particles_camera.as_ref()?;
+        Some([view[2], view[6], view[10]])
     }
 
     /// 绘制清单刷新（可见性/脚本单位差分后调用——CPU 场景单一源）。

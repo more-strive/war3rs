@@ -656,6 +656,9 @@ impl WorldAssemblyStepper {
             },
         );
 
+        // E-0336：main 创建单位时已需能力 code，与命令卡共用同一份生效库。
+        super::command_card::install_ability_tables(driver.chain_mut(), &self.root, &self.map);
+
         // 3.0 世界前置快照+场景实体物化（E-0249 面①×E-0229×E-0253 消费）：
         //     doo 放置面两段门→destructable 变体拼名→唯一模型装载（读档=HUD
         //     同一生效链）。模型装载失败=审计软记录（不白垫不冒充）；脚本单位
@@ -724,6 +727,9 @@ impl WorldAssemblyStepper {
             }
         };
         scene.set_team_input(12);
+        if let Some(init) = driver.chain().unit_init_table() {
+            scene.bind_unit_forms(init);
+        }
         let stats = scene.stats();
         let audit = scene.audit();
         println!(
@@ -1030,9 +1036,6 @@ impl WorldAssemblyStepper {
         // 才能按实体登记售表，两条路径均须在交接之前完成（E-0323 / E-0256）。
         let hud_cache =
             super::command_card::install_sell_tables(driver.chain_mut(), &self.root, &self.map);
-        // 通用命令卡能力数据面（CMD-CARD-W 2026-12-22：能力对象库＋能力
-        // Profile txt 链入——能量圈/普通单位/英雄通用按钮域解析域）。
-        super::command_card::install_ability_tables(driver.chain_mut(), &self.root, &self.map);
         // 命令卡价格/库存列并入售表 txt 表（`Goldcost`/`Lumbercost`/
         // `Foodcost`/`StockMax`/`StockRegen`/`StockStart`；地图档在档＝整档
         // 替换安装档）——资源门（`purchase_for_entity_gated`）与 tooltip 消费。
@@ -1548,13 +1551,78 @@ mod tests {
             launch.hud.read_texture_bytes(path)
         });
 
+        // E-0336 扎根增补。验证真实创建载荷、实例骨骼与共享网格的可见域。
+        use war3::world_runtime::unit_anim::{
+            present::{AnimUnit, UnitAnimHost},
+            UnitMedia,
+        };
+        let init = launch.driver.chain().unit_init_table().unwrap();
+        let tower_ids = [*b"e00R", *b"e011", *b"e00S", *b"e019"];
+        for id in tower_ids {
+            assert!(init.birth_init_for(u32::from_be_bytes(id)).rooted, "{id:?}");
+        }
+        // Aro1 与非首槽 Aro2 同样指向 Aroo，普通塔不应改变形态。
+        assert!(init.is_rooted(u32::from_be_bytes(*b"eaoe")));
+        assert!(init.is_rooted(u32::from_be_bytes(*b"etrp")));
+        assert!(!init.birth_init_for(u32::from_be_bytes(*b"u00M")).rooted);
+        let mut towers = Vec::new();
+        for u in snapshot
+            .script_units
+            .units
+            .iter()
+            .filter(|u| tower_ids.contains(&u.obj_id))
+        {
+            let inst = &scene.instances()[scene.instance_of(u.entity).unwrap()];
+            let model = &scene.models()[inst.model.unwrap()];
+            let seq = model.display_sequence().unwrap();
+            assert_eq!(seq, 11);
+            let face = model.face.as_ref().unwrap();
+            for (gs, rooted) in [(5, true), (6, true), (7, false), (12, false)] {
+                assert!(face.mesh.part_geoset.contains(&gs));
+                for (part, &id) in face.mesh.part_geoset.iter().enumerate() {
+                    if id == gs {
+                        let alpha = &face.mesh.geoset_alpha;
+                        assert_eq!(alpha.visible(part, 0, 0, &[]), !rooted, "Stand gs{gs}");
+                        assert_eq!(alpha.visible(part, seq, 0, &[]), rooted, "Root gs{gs}");
+                    }
+                }
+            }
+            towers.push(AnimUnit {
+                entity: u.entity,
+                handle: u.handle,
+                media: Some(std::rc::Rc::new(UnitMedia::from_model(&face.model))),
+            });
+        }
+        assert!(!towers.is_empty());
+        let attrs = launch.driver.chain_mut().unit_attrs_mut().unwrap();
+        let mut host = UnitAnimHost::new();
+        host.step(&towers, attrs, 0);
+        for tower in &towers {
+            let anim = &mut host.get_mut(tower.handle).unwrap().anim;
+            assert_eq!(anim.tags(), &[4, 11]);
+            assert_eq!(anim.render_sample_input().unwrap().seq, 11);
+            let calls = anim.take_slot_calls();
+            let tail = &calls[calls.len() - 3..];
+            assert_eq!(
+                tail.iter()
+                    .map(|s| (s.slot, s.tag, s.flag, s.mode))
+                    .collect::<Vec<_>>(),
+                [(0x8c, 0, 0x200, 1), (0x90, 4, 0, 1), (0x8c, 4, 0, 0)]
+            );
+        }
+        host.step(&towers, attrs, 16);
+        for tower in &towers {
+            let anim = &mut host.get_mut(tower.handle).unwrap().anim;
+            assert!(anim.take_slot_calls().is_empty());
+        }
+
         // 逐唯一模型：选序＋(选序, 帧0) 门下的隐件集。
         let audit: Vec<(String, usize, usize, Vec<usize>)> = scene
             .models()
             .iter()
             .filter_map(|m| {
                 let face = m.face.as_ref()?;
-                let seq = war3::render::world_scene::world_display_sequence(&face.model.sequences)?;
+                let seq = m.display_sequence()?;
                 let table = &face.mesh.geoset_alpha;
                 let hidden: Vec<usize> = (0..face.mesh.parts.len())
                     .filter(|&p| !table.visible(p, seq, 0, &[]))

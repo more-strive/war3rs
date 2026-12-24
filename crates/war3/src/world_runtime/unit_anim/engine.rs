@@ -27,6 +27,8 @@ pub const TAG_DISSIPATE: u32 = 0x3;
 pub const TAG_STAND: u32 = 0x4;
 /// 主标签：walk。
 pub const TAG_WALK: u32 = 0x5;
+/// CAbilityRoot::初始化追加的次标签（6f4192b3）。
+pub const TAG_ALTERNATE: u32 = 0xb;
 /// 次标签：fast。
 pub const TAG_FAST: u32 = 0x11;
 /// 次标签：flesh。
@@ -330,6 +332,15 @@ pub fn tag_remove(tags: &mut Vec<u32>, tag: u32) -> bool {
     }
 }
 
+/// 槽体只改首标签，保留已登记的次标签。
+pub(crate) fn set_main_tag(tags: &mut Vec<u32>, tag: u32) {
+    if let Some(primary) = tags.first_mut() {
+        *primary = tag;
+    } else {
+        tags.push(tag);
+    }
+}
+
 /// 主标签读取体 `FUN_6f668db0`：标签数 0 ⇒ 0，否则 `[unit+0x2e0]`。
 pub fn main_tag(tags: &[u32]) -> u32 {
     tags.first().copied().unwrap_or(0)
@@ -416,11 +427,7 @@ impl UnitAnim {
             self.side_events.push(AnimSideEvent::OrderNotify);
         }
         // unit+0x2e0[0]←tag（标签数不动）。
-        if self.tags.is_empty() {
-            self.tags.push(tag);
-        } else {
-            self.tags[0] = tag;
-        }
+        set_main_tag(&mut self.tags, tag);
         self.funnel(media, flag)
     }
 
@@ -457,9 +464,25 @@ impl UnitAnim {
     /// 创建失败（共享体返 0，包装 `je 0x6f630f57`）⇒ 本函数不被调用（调用方只在句柄非 0 时登记）。
     /// 返回出生首站时长（秒）。
     pub fn create_station(&mut self, media: &UnitMedia) -> f32 {
-        let duration = self.birth_stand_chain(media);
+        self.create_station_with_root(media, false)
+    }
+
+    pub(super) fn create_station_with_root(&mut self, media: &UnitMedia, rooted: bool) -> f32 {
+        let duration = self.init_birth_stand(media, rooted);
         let [tag, flag, mode] = creation::TRAILING_STAND_REQUEST;
         self.slot_8c(media, tag, flag, mode);
+        duration
+    }
+
+    /// 共享创建体内，能力初始化在出生站之后、包装体的独立站立请求之前。
+    pub(super) fn init_birth_stand(&mut self, media: &UnitMedia, rooted: bool) -> f32 {
+        let duration = self.birth_stand_chain(media);
+        if rooted {
+            // 6f4192bd/2d5/2e9。第二站固定走 +90，不按出生时长分支。
+            tag_add(&mut self.tags, TAG_ALTERNATE);
+            self.slot_8c(media, TAG_BIRTH, FLAG_RESTORE_0X200, 1);
+            self.slot_90(media, TAG_STAND, 0, 1);
+        }
         duration
     }
 

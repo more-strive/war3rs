@@ -109,6 +109,61 @@ pub fn from_state(cam: &CameraState, width: f32, height: f32) -> GameCameraFrame
     }
 }
 
+/// 4×4 逆矩阵（高斯-约当；CMD-CARD-W 待目标点反投影输入——**显式产品
+/// 推导非引擎转录**：引擎 unproject 核 `FUN_6f3747f0`/frustum 捕获通道
+/// 沿留，本函数只服务点单下发世界点这一呈现域算术）。奇异（行约简零
+/// 主元）＝None。
+pub(super) fn mat4_inverse(m: &Mat4) -> Option<Mat4> {
+    let mut a = *m;
+    let mut inv = [
+        1.0, 0.0, 0.0, 0.0, //
+        0.0, 1.0, 0.0, 0.0, //
+        0.0, 0.0, 1.0, 0.0, //
+        0.0, 0.0, 0.0, 1.0,
+    ];
+    for col in 0..4 {
+        // 选主元。
+        let (pivot, _) = (col..4).map(|r| (r, a[r * 4 + col].abs())).fold(
+            (col, a[col * 4 + col].abs()),
+            |(pr, pv), (r, v)| {
+                if v > pv {
+                    (r, v)
+                } else {
+                    (pr, pv)
+                }
+            },
+        );
+        if a[pivot * 4 + col].abs() < 1e-12 {
+            return None;
+        }
+        if pivot != col {
+            for k in 0..4 {
+                a.swap(col * 4 + k, pivot * 4 + k);
+                inv.swap(col * 4 + k, pivot * 4 + k);
+            }
+        }
+        let d = a[col * 4 + col];
+        for k in 0..4 {
+            a[col * 4 + k] /= d;
+            inv[col * 4 + k] /= d;
+        }
+        for r in 0..4 {
+            if r == col {
+                continue;
+            }
+            let f = a[r * 4 + col];
+            if f == 0.0 {
+                continue;
+            }
+            for k in 0..4 {
+                a[r * 4 + k] -= f * a[col * 4 + k];
+                inv[r * 4 + k] -= f * inv[col * 4 + k];
+            }
+        }
+    }
+    Some(inv)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,7 +193,7 @@ mod tests {
             let p = [target[0] + 120., target[1] - 60., target[2]];
             let cursor = project_world_to_screen(&client, [w, h], p).unwrap();
             let local = frame.local_cursor(cursor).unwrap();
-            let inv = super::super::windowed::mat4_inverse(&frame.view_proj).unwrap();
+            let inv = mat4_inverse(&frame.view_proj).unwrap();
             let hit = war3::camstate::unproject_ground(&inv, frame.size(), local, p[2]).unwrap();
             assert!((hit[0] - p[0]).abs() < 0.02 && (hit[1] - p[1]).abs() < 0.02);
         }

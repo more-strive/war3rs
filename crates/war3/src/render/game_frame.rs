@@ -322,7 +322,11 @@ impl ModelFace {
         // 骨架+组链解析（单一源——entity_render `EntityRenderRegistry::
         // bind`/menu_preview 同源；空 geoset 跳过；全产物=0x30 调色板输入
         // 视图+带下标审计视图）。
-        let skeleton = Skeleton::build(&model);
+        let skeleton = if world {
+            Skeleton::build_world(&model)
+        } else {
+            Skeleton::build(&model)
+        };
         let vertex_nodes = mesh
             .resolve_vertex_nodes(&model, &skeleton)
             .map_err(ModelFaceError::SkinGroups)?;

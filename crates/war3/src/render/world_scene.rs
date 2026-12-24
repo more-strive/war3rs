@@ -45,6 +45,7 @@ use crate::world_prelude::WorldPrelude;
 use crate::world_state::ScriptUnitsFace;
 
 mod pose;
+mod billboard;
 
 pub use pose::{PoseStep, UnitPoseLayer};
 mod effects;
@@ -104,12 +105,14 @@ pub struct ScriptPose {
     pub face: f32,
 }
 
-/// 模型键（路径×队色变体×树纹理键——[`WorldScene::ensure_model`] 去重域；
+/// 模型键（路径×队色变体×初始形态×树纹理键——[`WorldScene::ensure_model`] 去重域；
 /// 同路径不同 owner 队色=各自独立网格——[`crate::render::entity_render::
 /// EntityRenderRegistry::bind_with_owner`] 逐实例形同口径；R316 OWNERTEAM-W）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct ModelKey {
     path: String,
+    // GEOA 和材质采样域由共享渲染器持有，同路径同队色的不同形态须分开。
+    rooted: bool,
     /// 队色下标（None=无队色烘焙）。
     team: Option<u32>,
     /// 树纹理键（CAM-TILEWH2 R288）。
@@ -118,6 +121,7 @@ struct ModelKey {
 
 /// 唯一模型装载结局。
 pub struct SceneModel {
+    rooted: bool,
     /// 已解析档内路径（模型键）。
     pub path: String,
     /// 装载产物（读档/解析失败=None——失败短述在 `load_error`）。
@@ -127,6 +131,26 @@ pub struct SceneModel {
     /// PRE2 只读模板（无 PRE2 节=None——记录数 0 显式空支；多实体共享本份，
     /// 发射器状态按实体身份另持，E-0326 增补二 事实⑧⑨）。
     pub particles2: Option<Pre2Template>,
+}
+
+impl SceneModel {
+    /// E-0336：扎根后的站姿按单位词表匹配，包含 Walk 的序列也可命中。
+    pub fn display_sequence(&self) -> Option<usize> {
+        use crate::world_runtime::unit_anim::{
+            engine::{TAG_ALTERNATE, TAG_STAND},
+            ring::resolve_candidates,
+            UnitMedia,
+        };
+        let model = &self.face.as_ref()?.model;
+        if self.rooted {
+            let media = UnitMedia::from_model(model);
+            resolve_candidates(&media, &[TAG_STAND, TAG_ALTERNATE], 0)
+                .into_iter()
+                .min()
+        } else {
+            world_display_sequence(&model.sequences)
+        }
+    }
 }
 
 impl std::fmt::Debug for SceneModel {
@@ -211,6 +235,12 @@ pub struct SceneStats {
     pub hidden: usize,
 }
 
+struct UnitModelSpec {
+    path: UnitModelPath,
+    scale: f32,
+    rooted: bool,
+}
+
 /// 世界场景实体集合（呈现侧物化；单一源=世界快照）。
 pub struct WorldScene {
     models: Vec<SceneModel>,
@@ -218,9 +248,11 @@ pub struct WorldScene {
     map_assets: Option<crate::mapload::MapArchive>,
     model_index: HashMap<ModelKey, usize>,
     instances: Vec<SceneInstance>,
+    /// 放置装饰中需逐实例看板求值的槽位。隐藏不移槽，步进时复核可绘制性。
+    billboard_doodads: Vec<usize>,
     instance_index: HashMap<EntityId, usize>,
     /// 单位模型解析快照（装配期物化——update 时点无带存续；E-0281）。
-    unit_models: HashMap<[u8; 4], (UnitModelPath, f32)>,
+    unit_models: HashMap<[u8; 4], UnitModelSpec>,
     /// 单位放置 z 地形采样模型（None=单位变换未建；E-0249 面②）。
     terrain_z: Option<TerrainZModel>,
     audit: SceneAudit,
@@ -232,6 +264,16 @@ pub struct WorldScene {
 }
 
 impl WorldScene {
+    /// 脚本单位物化前，按创建载荷的同一类型表绑定初始形态。
+    pub fn bind_unit_forms(
+        &mut self,
+        init: &crate::world_runtime::unit_anim::init_slk::UnitInitTable,
+    ) {
+        for (id, spec) in &mut self.unit_models {
+            spec.rooted = init.is_rooted(u32::from_be_bytes(*id));
+        }
+    }
+
     /// 空场景。
     pub fn empty() -> Self {
         WorldScene {
@@ -240,6 +282,7 @@ impl WorldScene {
             map_assets: None,
             model_index: HashMap::new(),
             instances: Vec::new(),
+            billboard_doodads: Vec::new(),
             instance_index: HashMap::new(),
             unit_models: HashMap::new(),
             terrain_z: None,
@@ -358,7 +401,7 @@ impl WorldScene {
                 let model = key.and_then(|id| match doodad.resolve(&id, variant) {
                     DoodadModelPath::Resolved { mpq_path, .. } => {
                         let team = self.team_input.clone();
-                        let idx = self.ensure_model(mpq_path, None, team, read);
+                        let idx = self.ensure_model(mpq_path, None, team, false, read);
                         Some(idx)
                     }
                     DoodadModelPath::RandomVariant { .. } => {
@@ -405,7 +448,7 @@ impl WorldScene {
         match path {
             DestructableModelPath::Alive { mpq_path, .. } => {
                 let team = self.team_input.clone();
-                let idx = self.ensure_model(mpq_path, tree_tex, team, read);
+                let idx = self.ensure_model(mpq_path, tree_tex, team, false, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::Dead { mpq_path, .. } => {
@@ -413,7 +456,7 @@ impl WorldScene {
                 // ——与活态同一装载面（可绑定）。
                 self.audit.dead_state += 1;
                 let team = self.team_input.clone();
-                let idx = self.ensure_model(mpq_path, tree_tex, team, read);
+                let idx = self.ensure_model(mpq_path, tree_tex, team, false, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::RandomVariant { .. } => {
@@ -441,9 +484,11 @@ impl WorldScene {
         mpq_path: String,
         tree_tex: Option<(u32, String)>,
         team: Option<crate::render::model3d::TeamColorMeshInput>,
+        rooted: bool,
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> usize {
         let key = ModelKey {
+            rooted,
             path: mpq_path.clone(),
             team: team.as_ref().map(|t| t.index),
             tree: tree_tex.clone(),
@@ -483,6 +528,7 @@ impl WorldScene {
             .as_ref()
             .and_then(|f| Pre2Template::from_model(&f.model, |p| read(p)));
         self.models.push(SceneModel {
+            rooted,
             path: mpq_path.clone(),
             face,
             load_error,
@@ -496,6 +542,16 @@ impl WorldScene {
     fn push_instance(&mut self, inst: SceneInstance) {
         if self.instance_index.contains_key(&inst.entity) {
             return;
+        }
+        if matches!(
+            inst.domain,
+            InstanceDomain::DooDoodad | InstanceDomain::DooMapObject
+        ) && inst
+            .model
+            .and_then(|i| self.model_face(i))
+            .is_some_and(ModelFace::has_billboard)
+        {
+            self.billboard_doodads.push(self.instances.len());
         }
         self.instance_index
             .insert(inst.entity, self.instances.len());
@@ -621,12 +677,16 @@ impl WorldScene {
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> Option<usize> {
         match self.unit_models.get(obj_id) {
-            Some((UnitModelPath::Resolved { mpq_path, .. }, _)) => {
+            Some(UnitModelSpec {
+                path: UnitModelPath::Resolved { mpq_path, .. },
+                rooted,
+                ..
+            }) => {
                 let team = match team {
                     Some(t) => Some(t),
                     None => self.team_input.clone(),
                 };
-                Some(self.ensure_model(mpq_path.clone(), None, team, read))
+                Some(self.ensure_model(mpq_path.clone(), None, team, *rooted, read))
             }
             _ => {
                 self.audit.no_row_or_file += 1;
@@ -653,10 +713,7 @@ impl WorldScene {
         // E-0229 事实E-2（FUN_6f757030 整值支）：度×DAT_6fb6a714
         // （0x3c8efa35=π/180 f32）归一弧度。
         const DEG_TO_RAD: f32 = 0.017_453_292;
-        let scale = self
-            .unit_models
-            .get(obj_id)
-            .map_or(1.0, |(_, scale)| *scale);
+        let scale = self.unit_models.get(obj_id).map_or(1.0, |spec| spec.scale);
         Some(ModelTransform {
             translation: [x, y, z],
             rotation_z: face_deg * DEG_TO_RAD,
@@ -759,7 +816,7 @@ impl WorldScene {
 }
 /// 单位模型解析快照（UnitUI 全带物化——`update_script_units` 时点无带
 /// 存续；836 行级小量，行序=row_keys 哈希迭代非确定→快照值序无关）。
-fn unit_model_snapshot(table: &UnitModelTable<'_>) -> HashMap<[u8; 4], (UnitModelPath, f32)> {
+fn unit_model_snapshot(table: &UnitModelTable<'_>) -> HashMap<[u8; 4], UnitModelSpec> {
     let band = table.band();
     band.row_keys()
         .filter_map(|k| {
@@ -770,7 +827,11 @@ fn unit_model_snapshot(table: &UnitModelTable<'_>) -> HashMap<[u8; 4], (UnitMode
             id.copy_from_slice(k);
             Some((
                 id,
-                (table.resolve(&id), table.model_scale(&id).unwrap_or(1.0)),
+                UnitModelSpec {
+                    path: table.resolve(&id),
+                    scale: table.model_scale(&id).unwrap_or(1.0),
+                    rooted: false,
+                },
             ))
         })
         .collect()

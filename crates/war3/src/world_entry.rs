@@ -1354,9 +1354,11 @@ impl WorldEntryChain {
     /// 库侧输入在此交给链，运动链/创建站载荷真值随之就位——不新增供给阶段。
     pub fn assemble_prelude(&mut self, db: &UnitObjDb, families: &DooFamilyBands) -> &WorldPrelude {
         self.install_unit_object_db(db);
-        self.install_unit_init_table(
-            crate::world_runtime::unit_anim::init_slk::UnitInitTable::from_objdb(db),
-        );
+        let mut init = crate::world_runtime::unit_anim::init_slk::UnitInitTable::from_objdb(db);
+        if let Some(abilities) = self.ability_db() {
+            init.bind_root_abilities(db, abilities);
+        }
+        self.install_unit_init_table(init);
         self.prelude = Some(crate::world_prelude::assemble(&self.session, db, families));
         self.prelude.as_ref().expect("刚装配")
     }

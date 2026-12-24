@@ -713,6 +713,35 @@ fn ordered_table_predicate_t8() {
 // ═══════════════════════════
 
 #[test]
+fn root_ability_direct_creation_retains_alternate_without_wrapper_stand() {
+    let md = media_of(&[
+        ("Birth", 0, 300, true),
+        ("Stand", 400, 900, false),
+        ("Stand Walk Alternate", 1000, 1200, false),
+    ]);
+    let mut attrs = UnitAttrState::new();
+    let mut host = UnitAnimHost::new();
+    attrs.mark_direct_birth_stand_pending(
+        100,
+        UnitBirthStandPending {
+            init: UnitBirthInit {
+                rooted: true,
+                ..Default::default()
+            },
+        },
+    );
+    assert_eq!(attrs.record(100).unwrap().anim_tags, [4, 11]);
+    host.take_requests(&mut attrs);
+    host.sync(&[unit(1, 100, Some(&md))], 0);
+    let anim = &mut host.get_mut(100).unwrap().anim;
+    assert_eq!(anim.tags(), &[4, 11]);
+    let calls = anim.take_slot_calls();
+    assert_eq!(calls.len(), 6); // 建精灵、出生、扎根各两次
+    let last = calls[5];
+    assert_eq!((last.slot, last.tag, last.flag, last.mode), (0x90, 4, 0, 1));
+}
+
+#[test]
 fn birth_stand_wiring_create_station_to_host() {
     let md = def_media();
     let mut attrs = UnitAttrState::new();
@@ -729,6 +758,7 @@ fn birth_stand_wiring_create_station_to_host() {
                 block_188: 2.5,
                 block_6c: 0x20,
                 bit4_set: true,
+                rooted: false,
             },
         },
     );

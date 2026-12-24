@@ -16,9 +16,9 @@
 //! - **对象详情（E-0264／E-0333）**：CInfoBar ctor 按名占位 0 当前/1 Unit/
 //!   2 Building/3 Cargo/4 Group/5 Item/6 Destructable/7 clear；
 //!   `FUN_6f3b1220(idx)` 切换旧帧隐藏＋新帧显示（[`portrait::switch_detail`]
-//!   模型直用）。已有选集数据可判：脚本单位（含酒馆 `n008`）→ Unit；
+//!   模型直用）。单选单位（包括建筑）按运行期标志切换详情；
 //!   doo `DooFamily::Destructable` → Destructable；多选 → Group（39 名注册
-//!   表内无 Group 帧，索引占位不发射）；其余（建筑/载货/物品/未知对象表
+//!   表内无 Group 帧，索引占位不发射）；其余（载货/物品/未知对象表
 //!   来源）当前投影无判别字段 → 清空详情（未决）。
 //! - **肖像（E-0333 增补 HUD-EV4／D1）**：`FUN_6f3bd260` 的 HP/MP 双条刷新
 //!   模型（[`portrait::bars::refresh_bars`]）由 `SelectedEntityFace.vitals`
@@ -87,11 +87,11 @@ pub enum SelectionClass {
     Empty,
     /// 选集非空但全部待解析（无已解析对象）→ 不发射遮盖、不呈现面板。
     Pending,
-    /// 脚本单位（含酒馆）。
+    /// 未标为建筑的脚本单位。
     Unit,
-    /// 建筑（当前投影无判别字段，保留类位）。
+    /// 对象数据标为建筑，和当前是否显示生产队列分开。
     Building,
-    /// 载货（同上）。
+    /// 载货（当前投影无判别字段，保留类位）。
     Cargo,
     /// 多选（Group 索引 4；注册表无帧）。
     Group,
@@ -119,16 +119,28 @@ impl SelectionClass {
         }
     }
 
-    /// CInfoBar Detail 索引（无可呈现详情类 → None）。
+    /// 不含运行期生产状态的 CInfoBar Detail 索引。
     pub fn detail_index(self) -> Option<u32> {
         match self {
             SelectionClass::Empty | SelectionClass::Pending | SelectionClass::Unsupported => None,
-            SelectionClass::Unit => Some(DETAIL_INDEX_UNIT),
-            SelectionClass::Building => Some(DETAIL_INDEX_BUILDING),
+            SelectionClass::Unit | SelectionClass::Building => Some(DETAIL_INDEX_UNIT),
             SelectionClass::Cargo => Some(DETAIL_INDEX_CARGO),
             SelectionClass::Group => Some(DETAIL_INDEX_GROUP),
             SelectionClass::Item => Some(DETAIL_INDEX_ITEM),
             SelectionClass::Destructable => Some(DETAIL_INDEX_DESTRUCTABLE),
+        }
+    }
+
+    /// E-0333 Q-B / E-0256 增补十：FUN_6f3a9d20 与 FUN_6f3ad030。
+    /// 载货优先，单选单位 +0x5c 两位任一置位走索引 2。其余能力查询
+    /// （+0x324/+0x32c/+0x94）尚无快照输入，不能用 isbldg 代替。
+    pub(super) fn active_detail(self, face: Option<&SelectedEntityFace>) -> Option<u32> {
+        let production = face
+            .and_then(|f| f.attrs.as_ref())
+            .is_some_and(|a| a.flags_5c & (0x0200_0000 | 0x0400_0000) != 0);
+        match self.detail_index() {
+            Some(DETAIL_INDEX_UNIT) if production => Some(DETAIL_INDEX_BUILDING),
+            index => index,
         }
     }
 }
@@ -492,7 +504,10 @@ impl HudRuntime {
                 self.selection.portrait_runtime.sync(&input, unit_view);
             }
         }
-        let target = class.detail_index().unwrap_or(portrait::DETAIL_CLEAR_INDEX);
+        // 切换详情不改变选集目标键，保留同一目标的命令绑定。
+        let target = class
+            .active_detail(world.selection.first())
+            .unwrap_or(portrait::DETAIL_CLEAR_INDEX);
         let mut ops = Vec::new();
         {
             let mut no_flags = NoFlags;

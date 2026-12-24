@@ -516,7 +516,7 @@ impl Skeleton {
         world.into_iter().map(|w| w.unwrap_or(IDENTITY)).collect()
     }
 
-    /// 带下标→节点旗标（文件域 `GenObject::flags`；运行期旗标字节＝其低字节——按文件域对合承载）。
+    /// 带下标→骨架节点旗标。build 为原始值，build_world 为绑定后的 +0xb1。
     pub fn node_flags(&self, i: usize) -> u32 {
         self.nodes.get(i).map_or(0, |n| n.flags)
     }

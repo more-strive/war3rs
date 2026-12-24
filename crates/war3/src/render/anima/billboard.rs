@@ -22,11 +22,67 @@
 //!   `e0302-billboard-chain.txt` C／D 节、`e0302-billboard-fixed.txt` B–E 节的引擎真实执行读数）。
 //!
 //! **边界（如实，未证处不建模）**：「不继承」臂（旗标低三位）与门二支不进菜单契约（契约 12）；相机锚定位 0x80
-//! （`FUN_6f77e020`）不在证据面；节点旗标取文件域 `GenObject::flags` 低字节（运行期旗标字节与文件旗标的装载对应站
-//! 未逐——按文件域对合承载；菜单语料两档的 7 个旗标节点见 K 节）；参考向量零向量时各臂归一化的结果是语料外输入
+//! （`FUN_6f77e020`）不在证据面。世界骨架按事实 69 绑定旗标，菜单仍沿用文件值（语料两档见 K 节）。
+//! 参考向量零向量时各臂归一化的结果是语料外输入
 //! （引擎出 inf／NaN），产品同样不设防。
 
 use super::{PaletteEntry, Xform, IDENTITY};
+
+/// E-0302 事实 69，FUN_6f775d10。文件标志与节点 +0xb1 的朝向位编码不同。
+fn bound_flags(raw: u32) -> u32 {
+    let arm = if raw & 8 != 0 {
+        0x38
+    } else if raw & 0x10 != 0 {
+        8
+    } else if raw & 0x20 != 0 {
+        0x10
+    } else if raw & 0x40 != 0 {
+        0x20
+    } else {
+        0
+    };
+    (raw & 0x87) | arm
+}
+
+#[test]
+fn world_node_flag_priority() {
+    // E-0302 事实 69，0x6f775d12..56，低三位和 bit7 直传。
+    for (raw, arm) in [
+        (0, 0),
+        (8, 0x38),
+        (0x10, 8),
+        (0x20, 0x10),
+        (0x40, 0x20),
+        (0x78, 0x38),
+        (0x70, 8),
+        (0x60, 0x10),
+    ] {
+        assert_eq!(bound_flags(0x187 | raw), 0x87 | arm);
+    }
+}
+
+impl super::Skeleton {
+    /// 世界模型的绑定入口。保留 MDX 原记录，只有骨架自持的副本用运行期旗。
+    pub(in crate::render) fn build_world(model: &crate::model::MdlxModel) -> Self {
+        let mut sk = Self::build(model);
+        for node in &mut sk.nodes {
+            node.flags = bound_flags(node.flags);
+        }
+        // E-0302 事实 65，FUN_6f7753f0，E-0235 GEOA +0x34 bit0。
+        for bone in &model.bones {
+            if model
+                .geoset_animations
+                .get(bone.tail[1] as usize)
+                .is_some_and(|g| g.flags & 1 != 0)
+            {
+                if let Ok(i) = sk.band_ids.binary_search(&bone.node.object_id) {
+                    sk.nodes[i].flags |= 0x40;
+                }
+            }
+        }
+        sk
+    }
+}
 
 /// 引擎式 12 浮点行主序 3×4（行向量约定：行 0..2＝基向量，行 3＝平移）。
 pub type Row34 = [f32; 12];

@@ -1,5 +1,6 @@
 //! 对局逐实例姿态层（E-0332 消费注记二：单位动画链宿主 × 世界场景 × 世界模型 GPU 面；2026-12-05 UANIM-2）。
 //!
+//! 放置装饰的看板骨架另取当前视图前向和展示序列，和单位共享裁剪、缓存与绘制顺序。
 //! 每呈现帧一步 [`UnitPoseLayer::step`]。活性集＝脚本单位面（须与 `WorldScene::update_script_units`
 //! **同一快照**——场景与宿主见同一活性集，离场同帧生效）＋各单位的媒体（场景模型装载面的
 //! `MdlxModel`→[`UnitMedia`]，按场景模型下标缓存）。步内次序：①宿主对账挂接（＝建精灵）→
@@ -139,10 +140,27 @@ impl UnitPoseLayer {
         now_ms: i32,
         cull_offscreen: bool,
     ) -> PoseStep {
+        self.step_world(gpu, scene, face, Some(attrs), now_ms, cull_offscreen)
+    }
+
+    /// 装饰无需脚本车道。无单位属性宿主时仍用同一帧时间和当前视图推进。
+    pub fn step_world(
+        &mut self,
+        gpu: &WorldModelsGpu,
+        scene: &WorldScene,
+        face: &ScriptUnitsFace,
+        attrs: Option<&mut UnitAttrState>,
+        now_ms: i32,
+        cull_offscreen: bool,
+    ) -> PoseStep {
         self.clipped.clear();
         self.media.resize(scene.models().len(), None);
-        let units: Vec<AnimUnit> = face
-            .units
+        let active = if attrs.is_some() {
+            &face.units[..]
+        } else {
+            &[]
+        };
+        let units: Vec<AnimUnit> = active
             .iter()
             .map(|u| AnimUnit {
                 entity: u.entity,
@@ -151,34 +169,22 @@ impl UnitPoseLayer {
             })
             .collect();
         let before = self.anim.counts;
-        self.anim.step(&units, attrs, now_ms);
+        if let Some(attrs) = attrs {
+            self.anim.step(&units, attrs, now_ms);
+        }
         let after = self.anim.counts;
-        let mut handle_of: HashMap<EntityId, i32> = HashMap::with_capacity(face.units.len());
-        for u in &face.units {
+        let mut handle_of: HashMap<EntityId, i32> = HashMap::with_capacity(active.len());
+        for u in active {
             handle_of.insert(u.entity, u.handle);
         }
         self.frame += 1;
         let frame = self.frame;
         let drawable = scene.draws().count();
         let mut posed = 0usize;
-        if handle_of.is_empty() {
-            // 无脚本单位：无任何实例可带姿态（原实现仍遍历全部可绘制实例做哈希
-            // 查找，白耗每帧固定成本）。新帧号使 retain 清空陈旧姿态缓冲。
-            self.poses.retain(|_, pb| pb.frame == frame);
-            return PoseStep {
-                attached: after.attached - before.attached,
-                detached: after.detached - before.detached,
-                applied: after.applied - before.applied,
-                deferred: after.deferred - before.deferred,
-                dropped: after.dropped - before.dropped,
-                posed: 0,
-                unposed: drawable,
-            };
-        }
         // 只按活跃脚本单位定位其场景实例（实体→实例下标 O(1)），不再扫描全部
         // 可绘制实例；同实体/同实例只计一次（与按绘制清单逐实例计数等价）。
         let mut seen = HashSet::with_capacity(handle_of.len());
-        for u in &face.units {
+        for u in active {
             let Some(inst) = scene.instance_of(u.entity) else {
                 continue;
             };
@@ -191,62 +197,55 @@ impl UnitPoseLayer {
             let Some(&handle) = handle_of.get(&u.entity) else {
                 continue;
             };
-            let posed_here = (|| -> Option<usize> {
-                let input = self.anim.get(handle)?.anim.render_sample_input()?;
-                let renderer = gpu.renderer_of_model(model)?;
-                let ctx = SeqTime {
-                    seq: input.seq,
-                    t_abs: input.t_abs_ms,
-                    global_durs: input.global_durs,
-                    global_times: input.global_times,
+            let Some(input) = self
+                .anim
+                .get(handle)
+                .and_then(|u| u.anim.render_sample_input())
+            else {
+                continue;
+            };
+            let Some(renderer) = gpu.renderer_of_model(model) else {
+                continue;
+            };
+            let ctx = SeqTime {
+                seq: input.seq,
+                t_abs: input.t_abs_ms,
+                global_durs: input.global_durs,
+                global_times: input.global_times,
+            };
+            let Some(skinned) = gpu.renderers[renderer].sample_pose_vertices(&ctx) else {
+                continue;
+            };
+            posed += usize::from(self.upload_pose(
+                gpu,
+                u.entity,
+                renderer,
+                &skinned,
+                scene.instances()[inst].transform.filter(|_| cull_offscreen),
+            ));
+        }
+        // 没有脚本单位时，地图装饰仍然独立推进。
+        if let Some(forward) = gpu.view_forward() {
+            for &inst in &scene.billboard_doodads {
+                let Some(model) = scene.drawable_model_at(inst) else {
+                    continue;
                 };
-                let mesh = gpu.renderers.get(renderer)?;
-                let skinned = mesh.sample_pose_vertices(&ctx)?;
-                if let Some(placement) =
-                    scene.instances()[inst].transform.filter(|_| cull_offscreen)
-                {
-                    let bounds = Bounds::from_points(skinned.iter().copied());
-                    let mvp = mat_mul(&gpu.view_proj, &placement.matrix());
-                    if !ClipVolume::new(&mvp).intersects(bounds) {
-                        self.clipped.insert(u.entity);
-                        if let Some(pb) = self
-                            .poses
-                            .get_mut(&u.entity)
-                            .filter(|pb| pb.reference.renderer == renderer)
-                        {
-                            pb.frame = frame;
-                        }
-                        return None;
-                    }
+                let Some(renderer) = gpu.renderer_of_model(model) else {
+                    continue;
+                };
+                let entry = &scene.instances()[inst];
+                let placement = entry.transform.expect("drawable placement");
+                let face = scene.model_face(model).expect("drawable face");
+                let seq = gpu.renderers[renderer].active_sequence();
+                if let Some(skinned) = face.doodad_pose(&placement, forward, seq, now_ms) {
+                    posed += usize::from(self.upload_pose(
+                        gpu,
+                        entry.entity,
+                        renderer,
+                        &skinned,
+                        cull_offscreen.then_some(placement),
+                    ));
                 }
-                let bytes = mesh.pack_pose_vertices(&skinned);
-                match self.poses.get_mut(&u.entity) {
-                    Some(pb) if pb.reference.renderer == renderer && pb.capacity >= bytes.len() => {
-                        self.queue.write_buffer(&pb.reference.buffer, 0, &bytes);
-                        pb.frame = frame;
-                    }
-                    _ => {
-                        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
-                            label: Some("war3-world-unit-pose-vertices"),
-                            size: bytes.len().max(256) as u64,
-                            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                            mapped_at_creation: false,
-                        });
-                        self.queue.write_buffer(&buffer, 0, &bytes);
-                        self.poses.insert(
-                            u.entity,
-                            PoseBuffer {
-                                reference: PoseRef { renderer, buffer },
-                                capacity: bytes.len().max(256),
-                                frame,
-                            },
-                        );
-                    }
-                }
-                Some(renderer)
-            })();
-            if posed_here.is_some() {
-                posed += 1;
             }
         }
         let unposed = drawable.saturating_sub(posed + self.clipped.len());
@@ -260,6 +259,58 @@ impl UnitPoseLayer {
             posed,
             unposed,
         }
+    }
+
+    fn upload_pose(
+        &mut self,
+        gpu: &WorldModelsGpu,
+        entity: EntityId,
+        renderer: usize,
+        skinned: &[[f32; 3]],
+        clip_placement: Option<super::ModelTransform>,
+    ) -> bool {
+        let frame = self.frame;
+        let mesh = &gpu.renderers[renderer];
+        if let Some(placement) = clip_placement {
+            let bounds = Bounds::from_points(skinned.iter().copied());
+            let mvp = mat_mul(&gpu.view_proj, &placement.matrix());
+            if !ClipVolume::new(&mvp).intersects(bounds) {
+                self.clipped.insert(entity);
+                if let Some(pb) = self
+                    .poses
+                    .get_mut(&entity)
+                    .filter(|pb| pb.reference.renderer == renderer)
+                {
+                    pb.frame = frame;
+                }
+                return false;
+            }
+        }
+        let bytes = mesh.pack_pose_vertices(skinned);
+        match self.poses.get_mut(&entity) {
+            Some(pb) if pb.reference.renderer == renderer && pb.capacity >= bytes.len() => {
+                self.queue.write_buffer(&pb.reference.buffer, 0, &bytes);
+                pb.frame = frame;
+            }
+            _ => {
+                let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("war3-world-unit-pose-vertices"),
+                    size: bytes.len().max(256) as u64,
+                    usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                    mapped_at_creation: false,
+                });
+                self.queue.write_buffer(&buffer, 0, &bytes);
+                self.poses.insert(
+                    entity,
+                    PoseBuffer {
+                        reference: PoseRef { renderer, buffer },
+                        capacity: bytes.len().max(256),
+                        frame,
+                    },
+                );
+            }
+        }
+        true
     }
 
     /// 与 `WorldModelsGpu::refresh_draws` 平行同序的无头姿态引用表。

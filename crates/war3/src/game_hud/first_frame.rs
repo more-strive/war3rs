@@ -48,15 +48,7 @@ impl HudRuntime {
         // `selection::info_bar_rect` 单源——SimpleInfoPanel*Detail 帧的
         // SetAllPoints 在原版树里填 CInfoBar，不在整屏）。屏像素 [x0,y0,x1,y1]
         // → engine y-up 形 c=[底,左,顶,右]（同 [`UiScale::from_host`] 宿主形）。
-        let ib_px = selection::info_bar_rect(self.ctx.width as f32, self.ctx.height as f32);
-        let info_bar_rect_px = LayoutRect {
-            c: [
-                self.ctx.height as f32 - ib_px[3],
-                ib_px[0],
-                self.ctx.height as f32 - ib_px[1],
-                ib_px[2],
-            ],
-        };
+        let (info_bar_rect_px, _) = self.info_bar_layout();
         // 普查（纯函数，bind 面事实——与发射门无关）。
         let names: Vec<&'static str> = self.bindings.iter().map(|b| b.name).collect();
         let census = slot3_census(&names);

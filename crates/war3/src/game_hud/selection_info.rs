@@ -14,7 +14,7 @@
 //!
 //! # ② 证据锚
 //!
-//! - **模板字号/色**（`SimpleInfoPanel.fdf` 生效档〔war3.mpq 15,508B〕原版
+//! - **模板字号/色**（`SimpleInfoPanel.fdf` 生效档〔War3xLocal.mpq 16,826B〕原版
 //!   资源解析，本窗机械读数）：Title 0.013 白（FontColor 1,1,1,1＋阴影
 //!   0,0,0,0.9 偏移 0.002,-0.002）；Description/Label 0.01/0.0085 金
 //!   (0.99,0.827,0.0705)；Value 继承 Label 模板白；Attribute 0.009。
@@ -101,6 +101,8 @@ pub mod frames {
 /// 选中信息视图（[`project_info`] 产物；缺席域=None 如实不补零）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UnitInfoView {
+    /// E-0333 当前详情索引，建筑身份不决定文本所属帧。
+    pub detail_index: Option<u32>,
     /// 名称（优先序：运行期 `SetUnitName` 覆写 > txt `Name`；TRIGSTR 原样）。
     pub name: Option<String>,
     /// 英雄称谓表原样（`upro` Propernames）。
@@ -175,6 +177,7 @@ pub fn project_info(
     };
     let level = hero.map(|h| h.level).or(obj.and_then(|o| o.base_level));
     UnitInfoView {
+        detail_index: class.active_detail(Some(face)),
         name,
         propernames: obj.and_then(|o| o.propernames.clone()),
         hero,
@@ -278,8 +281,8 @@ pub fn plan_info_texts(
 ) -> EmissionPlan {
     let _ = l10n; // COLON_* 键查取＝Icon 行发射接线时消费（沿留面）
     let mut texts = Vec::new();
-    match class {
-        SelectionClass::Building => {
+    match view.detail_index.or_else(|| class.detail_index()) {
+        Some(super::selection::DETAIL_INDEX_BUILDING) => {
             texts.push(TextSpec {
                 frame: frames::BUILDING_NAME,
                 text: view.name.clone(),
@@ -293,7 +296,7 @@ pub fn plan_info_texts(
                 role: TextRole::Description,
             });
         }
-        SelectionClass::Unit => {
+        Some(super::selection::DETAIL_INDEX_UNIT) => {
             texts.push(TextSpec {
                 frame: frames::UNIT_NAME,
                 text: view.name.clone(),
@@ -374,7 +377,7 @@ impl super::HudRuntime {
     /// 信息栏宿主布局（LayoutRect engine c 形＋分轴定标；first_frame Detail
     /// 走查同源换算——`selection::info_bar_rect` 单源）。返回 (信息栏
     /// LayoutRect, 屏像素矩形 [x0,y0,x1,y1])。
-    fn info_bar_layout(&self) -> (crate::fdf::layout::LayoutRect, [f32; 4]) {
+    pub(super) fn info_bar_layout(&self) -> (crate::fdf::layout::LayoutRect, [f32; 4]) {
         use crate::fdf::layout::LayoutRect;
         let ib_px = super::selection::info_bar_rect(self.ctx.width as f32, self.ctx.height as f32);
         let info_bar_rect_px = LayoutRect {
@@ -388,9 +391,8 @@ impl super::HudRuntime {
         (info_bar_rect_px, ib_px)
     }
 
-    /// Detail 子树名帧锚点（屏像素；`resolve_frame_rect_px_xy` 真布局解算器
-    /// 单源）。名帧=当前 Detail 类对应名帧；解算缺席（帧未绑定/树缺席）=
-    /// None 如实。
+    /// E-0209：两个名称 String 只有 Anchor TOP,0,0，无宽高。
+    /// 此处需要的是父帧上的点，不能要求 SlotQuadEval 先求出四条边。
     pub fn selection_name_anchor(&self) -> Option<[f32; 2]> {
         use crate::fdf::layout::UiScale;
         let (name, fid) = self.selection_detail_emission()?;
@@ -404,18 +406,17 @@ impl super::HudRuntime {
             .iter()
             .find(|b| b.name == name && b.frame == fid)?;
         let tree = b.tree.as_ref()?;
-        let (host, _ib) = self.info_bar_layout();
-        let rect = crate::render::frameui::resolve_frame_rect_px_xy(
-            &self.arena,
-            tree,
-            b.frame,
-            host,
-            UiScale::from_size(self.ctx.width as f32, self.ctx.height as f32),
-            name_frame,
-        )?;
-        // 名帧无 Width/Height 声明＝解算退化为锚点矩形（Anchor TOP,0,0＝
-        // own 顶中 ↔ 父顶中）——取锚点 (x=中, y=顶)。
-        Some([rect[0], rect[1]])
+        let node = tree
+            .named(name_frame)
+            .find(|n| n.parent == Some(tree.root()))?;
+        let anchor = node.layout.anchor_points.last()?;
+        let scale = UiScale::from_size(self.ctx.width as f32, self.ctx.height as f32);
+        Some(super::emission::anchor_point_px(
+            anchor.slot as u32,
+            anchor.x as f32 * scale.x,
+            anchor.y as f32 * scale.y,
+            self.info_bar_layout().1,
+        ))
     }
 
     /// 肖像双条矩形（屏像素；纯函数单源 [`portrait_bar_rects_for`]）。
@@ -440,7 +441,10 @@ impl super::HudRuntime {
         stats_height_ui: Option<f32>,
     ) -> Vec<crate::render::frameui::DrawQuad> {
         use crate::font::MarkupAlign;
-        use crate::render::frameui::{text_markup_quads_e0224_anchored, MarkupVAlign};
+        use crate::render::frameui::{
+            font_pixel_height_e0224, shadow_offset_e0234_xy, shadow_quads_e0234,
+            text_markup_quads_e0224_anchored, MarkupVAlign,
+        };
         if !self.snapshot.phase.is_in_game() {
             return Vec::new();
         }
@@ -449,19 +453,23 @@ impl super::HudRuntime {
         };
         let local_slot = self.world.as_ref().map(|w| w.clock.local_slot_0610);
         let info = info_view_of(&view, local_slot);
-        let sy = self.ctx.height as f32 / 0.6;
+        let scale =
+            crate::fdf::layout::UiScale::from_size(self.ctx.width as f32, self.ctx.height as f32);
+        let sy = scale.y;
         let mut quads = Vec::new();
         let font_face = provider.master_font_skin_face_view();
         // ① Detail 名帧（发射门=当前 Detail 帧可见＝selection_detail_emission
         // 同源；文本=视图名）。横带=信息栏 x 跨度（锚点 x＝栏顶中——名帧无
         // 对齐声明＝缺省未证，屏横中为显式承载登记）。
-        if info.name.is_some() && view.detail_frame.is_some() {
-            if let Some([_ax, ay]) = self.selection_name_anchor() {
-                let (_host, ib) = self.info_bar_layout();
-                let height_px = (TITLE_FONT_UI * sy).round() as u16;
-                let band = [ib[0], ay, ib[2], ay + (TITLE_FONT_UI * sy * 1.4)];
-                quads.extend(text_markup_quads_e0224_anchored(
-                    info.name.as_deref().unwrap_or(""),
+        if let Some(name) = info.name.as_deref() {
+            if let Some(anchor) = self.selection_name_anchor() {
+                let (_, ib) = self.info_bar_layout();
+                // 与 emission::frame_text_quads_at 一致，矩形和行高均为像素。
+                let line_px = TITLE_FONT_UI * sy;
+                let height_px = font_pixel_height_e0224(line_px, sy);
+                let band = super::emission::rect_from_point(1, anchor, ib[2] - ib[0], line_px);
+                let title = text_markup_quads_e0224_anchored(
+                    name,
                     height_px,
                     0,
                     MarkupAlign::Center,
@@ -469,10 +477,17 @@ impl super::HudRuntime {
                     band[2] - band[0],
                     TITLE_COLOR,
                     band,
-                    TITLE_FONT_UI,
+                    line_px,
                     sy,
                     0.0,
                     &font_face,
+                );
+                // SimpleInfoPanelTitleTextTemplate，E-0234 影 RGB + 基色 alpha。
+                let [dx, dy] = shadow_offset_e0234_xy([0.002, -0.002], scale);
+                quads.extend(shadow_quads_e0234(
+                    &title,
+                    [dx, -dy],
+                    [0.0, 0.0, 0.0, TITLE_COLOR[3]],
                 ));
             }
         }
@@ -485,7 +500,8 @@ impl super::HudRuntime {
         for (rect, (text, color)) in bar_rects.into_iter().zip(portrait_bar_texts(&info)) {
             let Some(text) = text else { continue };
             let Some(color) = color else { continue };
-            let height_px = (stats_h * sy).round() as u16;
+            let line_px = stats_h * sy;
+            let height_px = font_pixel_height_e0224(line_px, sy);
             // 先按宽裕域生成测宽（引擎测宽体 FUN_6f0c0580＝st0 回值替身域；
             // 本承载按字形 quad 包围盒测宽同语义）。
             let probe = text_markup_quads_e0224_anchored(
@@ -497,7 +513,7 @@ impl super::HudRuntime {
                 bar_width_px * 4.0,
                 color,
                 rect,
-                stats_h,
+                line_px,
                 sy,
                 0.0,
                 &font_face,
