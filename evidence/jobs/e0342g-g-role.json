@@ -1,0 +1,20 @@
+{
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3107d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f310870"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30d7a0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30d880"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30d910"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30ef30"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30b460"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f311d30"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f312740"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30de80"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f1c2330"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2847f0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2847f0"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1c2a90"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f2c6d60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c2a10"}}
+  ]
+}

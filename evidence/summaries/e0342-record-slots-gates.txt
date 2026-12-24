@@ -1,0 +1,529 @@
+# E-0342 取证摘要（确定性提取；raw 逐件 sha256 钉定）
+# 目标 Game.dll sha256 = e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 生成：python -I evidence/parsers/probe_e0342_record_slots_gates.py
+
+## §0 raw 清单（本批 9 件；在库复核 5 件）
+out-20261224085402-a2-queue-producers-036a.json  a6df65ef03149ca7f013841c8bc4ff4e73a1ca0b6e4391b31aa847f9f56b7403
+out-20261224090956-b-queue-detail-af0p.json  1709fd4c7d0ff0e8cd2c1b9a38d8523b6bcc53129ccfb953a79b1a6df4d2fd9f
+out-20261224093018-c-slots-if1j.json  4b430f4c1ffe6a6fad819985a94f21c474114e976816b7b9594d691cf62500e1
+out-20261224093227-d-stream-fill-iy1i.json  e2c6afbe6d4df643b6d26816db18834fe10c63dbba4ed42b08aef6e9e2e0a7f6
+out-20261224093919-e-final-e4j0.json  c89abefc83c266678fabf1f2c17a01eb7c4796a86fe082593a1cb9697dd016db
+out-20261224095054-f-gates-22lq.json  55ad7506a6cc31e120f10a8cd7dcb4397e453d4bc0a0d23e32e8a213384bc090
+out-20261224095320-g-role-9ss9.json  a9ab09726e165ebb2591154c23c6967aae13906f685fa31bc6c259d29526c182
+out-20261224100530-h-last-dg98.json  396efced981173052bb15e134d60f36fe2e56871f37d1a8b360f26d300a65e23
+out-20261224101711-i-send1c-mgzd.json  739dca7580d30ae6b7685d4821d82a3fb8559879a1681202c5a030cc81ae999d
+out-20261118181212-e0219g-pump-xi4t.json  d713be182c7de5903cdcb4114d3717490fd4d19cc46dd2b3c8ef0acaecf26090
+out-20261210083615-e0338c-7e-senders-g1-registry-0qwr.json  757696256f848a5fe4d55655cace26aeb829b2abfaa1d6729d4a381ec494726c
+out-20261116084011-e0231n-live-close-oakd.json  40496d095c98af3a93bdbb5771d563fadf683c4e77aeb3f6a6f5123e7cd9462a
+out-20261116084121-e0231n2-live-close-bytes-jfrq.json  35fb80e9e0c22851bbe266493d201d7480e266217fc7270a18c3e09da309c7ba
+out-20261116084210-e0231n3-live-close-callsite-m5s5.json  bdb7a2d1bb7c14910da9d82cd9085c9cb97159e7a294b9a7c82823ae73ef5f3c
+
+## §1 记录分发 FUN_6f3098d0：0x1c 分派站与 GameReady 包装
+### FUN_6f3098d0 CALL 0x6f2f7a40 前 8 条指令上下文
+  0x6f30a402: PUSH EAX
+  0x6f30a403: PUSH 0x0
+  0x6f30a405: PUSH 0x6f310990
+  0x6f30a40a: PUSH 0x6f98753c
+  0x6f30a40f: LEA EAX, [EBP + 0xfffffe0c]
+  0x6f30a415: PUSH EAX
+  0x6f30a416: IMUL EAX, EDI, 0x304
+  0x6f30a41c: ADD ECX, EAX
+  0x6f30a41e: CALL 0x6f2f7a40
+  0x6f30a423: JMP 0x6f30aa8d
+### FUN_6f3098d0 CALL 0x6f2f7850 前 8 条指令上下文
+  0x6f30a44b: PUSH EAX
+  0x6f30a44c: PUSH 0x0
+  0x6f30a44e: PUSH 0x6f310900
+  0x6f30a453: PUSH 0x6f987550
+  0x6f30a458: LEA EAX, [EBP + 0xfffffe0c]
+  0x6f30a45e: PUSH EAX
+  0x6f30a45f: IMUL EAX, EDI, 0x304
+  0x6f30a465: ADD ECX, EAX
+  0x6f30a467: CALL 0x6f2f7850
+  0x6f30a46c: JMP 0x6f30aa8d
+### FUN_6f2f7850 伪码（在库 e0231n raw 摘录）
+void FUN_6f2f7850(int *param_1,undefined4 param_2,code *param_3,code *param_4,int param_5,
+undefined4 param_6)
+{
+int iVar1;
+undefined **local_28;
+undefined4 local_24;
+undefined4 local_20;
+undefined4 local_1c;
+void *local_10;
+undefined1 *puStack_c;
+undefined4 local_8;
+puStack_c = &LAB_6f8d4ef8;
+local_10 = ExceptionList;
+ExceptionList = &local_10;
+local_24 = 0;
+local_20 = 0x4009007f;
+local_1c = 0;
+local_28 = CNetEventGameReady::vftable;
+local_8 = 0;
+FUN_6f83e3f0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+iVar1 = (**(code **)(*param_1 + 0x18))();
+if (iVar1 == 0) {
+FUN_6f310e40();
+ExceptionList = local_10;
+return;
+}
+if (param_3 != (code *)0x0) {
+(*param_3)();
+}
+if (param_5 != 0) {
+FUN_6f0520f0("War3Net: (INFO): turn %u: %s\n",param_6,param_2);
+}
+FUN_6f30ada0(&local_28);
+if (param_4 != (code *)0x0) {
+(*param_4)();
+}
+ExceptionList = local_10;
+retu
+…[截断]
+
+## §2 记录流解析 FUN_6f30bac0 与入队链
+### FUN_6f2fdc90（0x1c 包装体）伪码
+undefined4 FUN_6f2fdc90(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+{
+undefined4 uVar1;
+undefined **local_2c;
+undefined4 local_28;
+undefined4 local_24;
+int local_20 [4];
+void *local_10;
+undefined1 *puStack_c;
+undefined4 local_8;
+local_8 = 0xffffffff;
+puStack_c = &LAB_6f8d6268;
+local_10 = ExceptionList;
+ExceptionList = &local_10;
+local_28 = FUN_6f83f8e0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+local_2c = CDataStore::vftable;
+local_24 = 0;
+local_20[0] = local_20[3];
+local_20[1] = 0;
+local_20[2] = 0xffffffff;
+local_8 = 0;
+FUN_6f83efd0();
+uVar1 = FUN_6f30ba60(param_1,&local_2c,param_3);
+local_8 = 0xffffffff;
+local_2c = CDataStore::vftable;
+if (local_20[0] != -1) {
+FUN_6f04de90(&loca
+…[截断]
+### FUN_6f30ba60（对象→取 {data,len,alloc}→装链）伪码
+void FUN_6f30ba60(undefined4 param_1,int *param_2,undefined4 param_3)
+{
+undefined4 local_10;
+int local_c;
+undefined4 local_8;
+local_8 = 0;
+local_c = 0;
+local_10 = 0;
+if ((param_2 == (int *)0x0) ||
+((**(code **)(*param_2 + 0x28))(&local_8,&local_c,&local_10), local_c == 0)) {
+local_8 = 0;
+}
+FUN_6f30b940(param_1,local_8,local_c,local_10,param_3);
+return;
+}
+### FUN_6f30b940（装链 + 子码 0x1e/0x1f 信用补 [env+0x225c]）伪码节选
+bool FUN_6f30b940(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4,undefined4 param_5
+)
+{
+uint uVar1;
+int iVar2;
+int in_ECX;
+byte bVar3;
+undefined4 local_24;
+undefined4 local_20;
+int local_1c;
+uint local_18;
+uint local_14;
+void *local_10;
+undefined1 *puStack_c;
+undefined4 local_8;
+local_8 = 0xffffffff;
+puStack_c = &LAB_6f8d6e28;
+local_10 = ExceptionList;
+uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+ExceptionList = &local_10;
+iVar2 = FUN_6f30fbb0(param_1,param_2,param_3,param_4,param_5);
+bVar3 = (byte)param_1;
+if (iVar2 == 0) {
+if (bVar3 < 0x40) {
+FUN_6f83ff00();
+}
+else if ((byte)(bVar3 - 0x40) < 0xbf) {
+FUN_6f791c50(uVar1);
+}
+}
+else {
+FUN_6f30b920(iVar2);
+if ((bVar3 == 0x1e) || (bVar3 == 0x1f)) {
+local_24 = param_2;
+local_20 = 0;
+local_1c = -1;
+local_18 = param_3;
+local_14 = 0;
+local_8 = 0;
+FUN_6f83e6e0();
+if (local_14 <= local_18) {
+*(int *)(in_ECX + 0x225c) = *(int *)(in_ECX + 0x225c) + (param_4 & 0xffff);
+}
+local_8 = 0xffffffff;
+if (local_1c != -1) {
+FUN_6f04de90(&local_24,&local_20,&local_1c);
+}
+}
+}
+ExceptionList = local_10;
+return iVar2 != 0;
+}
+### FUN_6f30ce40 / FUN_6f30ceb0（入队：环形链头插/尾插，计数 −1）
+#### FUN_6f30ce40 谓词命中:
+  [FUN_6f30ceb0] L22: FUN_6f30ceb0(param_1,param_2,param_3);
+  [+ 0x15] L5: if ((param_3 == (undefined4 *)0x0) && (*(char *)(param_1 + 0x15) == '\x02')) {
+  [+ 0x15] L13: if (*(char *)((int)param_3 + 0x15) == '\x02') {
+  [+ 0x15] L24: ((uint)(*(char *)(param_1 + 0x15) != '\0') * 0xff +
+  [+ 0xc] L23: piVar1 = (int *)(in_ECX + 0xc +
+  [+ 1] L26: *piVar1 = *piVar1 + 1;
+
+
+## §3 FUN_6f30ade0 走查模式与 FUN_6f310f20 补给环
+### FUN_6f30ade0 谓词命中（在库 e0219g 与 a2 同源）
+  [+ 0x610] L54: if (((*(char *)(iVar10 + 0x15) != '\0') == (*(int *)(in_ECX + 0x610) == 0)) &&
+  [+ 0x278] L55: (3 < *(int *)(in_ECX + 0x278))) {
+  [0x1e] L57: if (bVar3 != 0x1e) {
+  [0x1f] L59: if (bVar3 == 0x1f) goto LAB_6f30aeb2;
+  [+ 0x15] L54: if (((*(char *)(iVar10 + 0x15) != '\0') == (*(int *)(in_ECX + 0x610) == 0)) &&
+  [0x40] L51: if (bVar3 < 0x40) {
+  [0x40] L56: if (bVar3 < 0x40) {
+  [0x40] L150: else if ((byte)(bVar3 - 0x40) < 0xbf) {
+  [FUN_6f3098d0] L146: FUN_6f3098d0(iVar10);
+  [FUN_6f307980] L145: FUN_6f307980(iVar10);
+  [FUN_6f307980] L151: FUN_6f307980(iVar10);
+  [FUN_6f307880] L147: FUN_6f307880(iVar10);
+  [FUN_6f307880] L153: FUN_6f307880(iVar10);
+  [FUN_6f307b50] L152: FUN_6f307b50(iVar10);
+### FUN_6f30bac0 谓词命中（在库 e0338c 复本）
+  [+ 0x614] L53: if ((*(int *)(in_ECX + 0x614) == 3) || (*(int *)(in_ECX + 0x614) == 2)) {
+  [+ 0x628] L54: local_8f4 = *(undefined4 *)(in_ECX + 0x628);
+  [+ 0x628] L56: *(undefined4 *)(in_ECX + 0x628) = *(undefined4 *)(in_ECX + 0xacc);
+  [+ 0x628] L64: if (*(uint *)(in_ECX + 0x628) < *(uint *)(in_ECX + 0x62c)) break;
+  [+ 0x628] L67: if (*(uint *)(in_ECX + 0x628) < *(uint *)(in_ECX + 0x62c)) break;
+  [+ 0x62c] L58: local_8f8 = (uint)(*(int *)(in_ECX + 0x62c) != -1);
+  [+ 0x62c] L62: *(undefined4 *)(in_ECX + 0x62c) = *(undefined4 *)(in_ECX + 0xac8);
+  [+ 0x62c] L64: if (*(uint *)(in_ECX + 0x628) < *(uint *)(in_ECX + 0x62c)) break;
+  [+ 0x62c] L67: if (*(uint *)(in_ECX + 0x628) < *(uint *)(in_ECX + 0x62c)) break;
+  [+ 0xac8] L62: *(undefined4 *)(in_ECX + 0x62c) = *(undefined4 *)(in_ECX + 0xac8);
+  [+ 0xac8] L77: *(undefined4 *)(in_ECX + 0xac8) = *(undefined4 *)(in_ECX + 0x62c);
+  [+ 0xac8] L89: *(undefined4 *)(in_ECX + 0xac8) = *(undefined4 *)(in_ECX + 0x62c);
+  [+ 0xac8] L96: *(undefined4 *)(in_ECX + 0xac8) = *(undefined4 *)(in_ECX + 0x62c);
+  [0x1c] L122: case 0x1c:
+  [0x1c] L126: FUN_6f2fdc90(0x1c,local_8f0,0);
+  [FUN_6f2fdc90] L126: FUN_6f2fdc90(0x1c,local_8f0,0);
+  [FUN_6f30ba60] 无（负观察限该体）
+  [FUN_6f30e9c0] L82: FUN_6f30e9c0(*(undefined4 *)(in_ECX + 0x610));
+### FUN_6f310f20 伪码（在库 e2219h）
+undefined4 FUN_6f310f20(void)
+{
+int iVar1;
+undefined4 uVar2;
+iVar1 = FUN_6f30ade0(1);
+if (iVar1 != 0) {
+return 1;
+}
+iVar1 = FUN_6f30bac0();
+if (iVar1 != 0) {
+uVar2 = FUN_6f30ade0(1);
+return uVar2;
+}
+return 0;
+}
+
+## §4 GameTick 注册站、回调站、时钟/定时器门
+### FUN_6f3551a0 汇编（注册/注销三键，f-gates raw）
+0x6f3551a0: TEST ECX, ECX
+0x6f3551a2: MOV EDX, 0x6f34d430
+0x6f3551a7: PUSH 0x0
+0x6f3551a9: MOV ECX, 0x40090092
+0x6f3551ae: JZ 0x6f3551de
+0x6f3551b0: PUSH 0x0
+0x6f3551b2: CALL 0x6f30ed20
+0x6f3551b7: PUSH 0x0
+0x6f3551b9: PUSH 0x0
+0x6f3551bb: MOV EDX, 0x6f34d440
+0x6f3551c0: MOV ECX, 0x40090093
+0x6f3551c5: CALL 0x6f30ed20
+0x6f3551ca: PUSH 0x0
+0x6f3551cc: PUSH 0x0
+0x6f3551ce: MOV EDX, 0x6f34d3d0
+0x6f3551d3: MOV ECX, 0x40090094
+0x6f3551d8: CALL 0x6f30ed20
+0x6f3551dd: RET
+0x6f3551de: CALL 0x6f30f9a0
+0x6f3551e3: PUSH 0x0
+0x6f3551e5: MOV EDX, 0x6f34d440
+0x6f3551ea: MOV ECX, 0x40090093
+0x6f3551ef: CALL 0x6f30f9a0
+0x6f3551f4: PUSH 0x0
+0x6f3551f6: MOV EDX, 0x6f34d3d0
+0x6f3551fb: MOV ECX, 0x40090094
+0x6f355200: CALL 0x6f30f9a0
+0x6f355205: RET
+### FUN_6f310900 / FUN_6f310990 回调汇编（g-role raw）
+
+### FUN_6f312740 SetGameState 伪码（g-role raw，写 [+0x270]）
+undefined4 FUN_6f312740(int param_1)
+{
+int iVar1;
+undefined4 uVar2;
+int in_ECX;
+bool bVar3;
+iVar1 = *(int *)(in_ECX + 0x270);
+if (param_1 == iVar1) goto switchD_6f31275f_caseD_0;
+switch(param_1) {
+case 0:
+goto switchD_6f31275f_caseD_0;
+case 1:
+case 2:
+bVar3 = iVar1 == 0;
+break;
+case 3:
+bVar3 = iVar1 == 1;
+break;
+case 4:
+if (iVar1 == 3) goto switchD_6f31275f_caseD_0;
+bVar3 = iVar1 == 5;
+goto LAB_6f31277b;
+case 5:
+bVar3 = iVar1 == 4;
+LAB_6f31277b:
+if ((!bVar3) && (iVar1 != 6)) goto switchD_6f31275f_default;
+goto switchD_6f31275f_caseD_0;
+case 6:
+bVar3 = iVar1 == 5;
+break;
+default:
+goto switchD_6f31275f_default;
+}
+if (!bVar3) {
+switchD_6f31275f_default:
+uVar2 = FUN_6f30c390();
+uVar2 = FUN_6f30c390(uVar2);
+FUN_6f3129f0("CNetData::CNetSession::SetGameState (from %s to %s)",uVar2);
+return 0;
+}
+switchD_6f31275f_caseD_0:
+*(int *)(in_ECX + 0x270) = param_1;
+return 1;
+}
+### FUN_6f30ff00 时钟泵谓词命中（在库 e2219h）
+  [+ 0x278] L29: (3 < *(int *)(*(int *)(in_ECX + 0x610) * 0x304 + 0x278 + in_ECX))) {
+  [+ 0x278] L32: if (*(int *)(in_ECX + 0x278) < 4) {
+  [+ 0x278] L108: iVar4 = *(int *)(in_ECX + 0x278);
+  [+ 0x278] L140: if (*(int *)(in_ECX + 0x278) == 5) {
+  [+ 0x614] L28: if ((*(int *)(in_ECX + 0x614) == 2) &&
+  [+ 0x2250] L55: *(int *)(in_ECX + 0x2250)) - (iVar4 * 3) / 2) - local_20) / iVar4 + 3;
+  [+ 0x2250] L74: *(int *)(in_ECX + 0x2250) =
+  [+ 0x2250] L75: *(int *)(in_ECX + 0x2250) +
+  [+ 0x2250] L81: if (*(uint *)(in_ECX + 0x2250) < 4000) {
+  [+ 0x1c70] L129: *(int *)(in_ECX + 0x1c70) = *(int *)(in_ECX + 0x1c70) + 5;
+  [+ 0x22bc] L73: if (*(int *)(in_ECX + 0x22bc) == 0) {
+  [+ 0x284] L54: uVar2 = ((((*(int *)(in_ECX + 0x225c) + *(int *)(in_ECX + 0x284)) -
+  [+ 0x284] L95: uVar1 = *(uint *)(in_ECX + 0x284);
+  [+ 0x284] L101: } while (*(uint *)(in_ECX + 0x284) < 0x19);
+  [+ 0x284] L102: uVar1 = *(uint *)(in_ECX + 0x284);
+  [+ 0x22a8] L78: iVar3 = *(int *)(in_ECX + 0x22a8);
+  [+ 0x22a8] L100: iVar3 = *(int *)(in_ECX + 0x22a8);
+  [0x40090092] L111: local_30 = 0x40090092;
+  [0x40090093] L154: local_30 = 0x40090093;
+  [0x40090094] L167: local_30 = 0x40090094;
+  [+ 0x1c6c] L125: *(undefined4 *)(in_ECX + 0x1c6c) = 1;
+  [+ 0x1c6c] L139: *(undefined4 *)(in_ECX + 0x1c6c) = 0;
+  [+ 0x1c6c] L159: *(undefined4 *)(in_ECX + 0x1c6c) = 3;
+  [+ 0x1c6c] L162: *(undefined4 *)(in_ECX + 0x1c6c) = 0;
+### FUN_6f02efc0 / FUN_6f02eef0 定时器门（f-gates raw）
+void FUN_6f02efc0(void)
+{
+undefined4 in_ECX;
+if (*(int *)(DAT_6fbb82bc + 0x38) == 0) {
+FUN_6f0325c0(in_ECX);
+FUN_6f032600(in_ECX);
+FUN_6f0325e0(in_ECX);
+FUN_6f032620(in_ECX);
+}
+return;
+}
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+void FUN_6f02eef0(void)
+{
+float *pfVar1;
+float *in_ECX;
+float local_8;
+if (*(int *)(DAT_6fbb82bc + 0x3c) == 0) {
+local_8 = *in_ECX;
+if (_DAT_6fbb82d4 < local_8) {
+do {
+FUN_6f0325c0(&DAT_6fbb82d4);
+FUN_6f032600(&DAT_6fbb82d4);
+FUN_6f0325e0(&DAT_6fbb82d4);
+pfVar1 = (float *)FUN_6f0528b0(&DAT_6fbb82d4);
+local_8 = *pfVar1;
+} while (_DAT_6fbb82d4 < local_8);
+}
+if (DAT_6fbb81d4 <= local_8) {
+FUN_6f0325c0(&local_8);
+FUN_6f032600(&local_8);
+FUN_6f0325e0(&local_8);
+}
+}
+return;
+}
+### FUN_6f036e70 定时器步进体（在库旧 raw 复核，+0x48/+0x40/+0x4c）
+  [+ 0x4c] L8: if ((*(byte *)(in_EDX + 0x4c) & 1) == 0) {
+  [+ 0x48] L10: if (*(float *)(in_EDX + 0x48) <= local_c) {
+  [+ 0x48] L11: FUN_6f0528b0((undefined4 *)(in_EDX + 0x48));
+  [+ 0x48] L17: *(undefined4 *)(in_EDX + 0x40) = *(undefined4 *)(in_EDX + 0x48);
+  [+ 0x40] L17: *(undefined4 *)(in_EDX + 0x40) = *(undefined4 *)(in_EDX + 0x48);
+  [+ 0x40] L21: *(float *)(in_EDX + 0x40) = local_c;
+  [DAT_6fbb81d4] L12: pfVar1 = (float *)FUN_6f0528b0(&DAT_6fbb81d4);
+  [DAT_6fbb81d4] L15: local_c = DAT_6fbb81d4;
+  [FUN_6f02c790] 无（负观察限该体）
+
+## §5 玩家槽位记录与 [+0x270] 写方
+### FUN_6f1c7fe0 谓词命中（装载核入口写 +0x270=2）
+  [+ 0x270] L79: *(undefined4 *)(iVar5 + 0x270) = 2;
+  [+ 0x270] L82: if (*(int *)(iVar5 + 0x270) == 1) {
+  [+ 0x268] 无（负观察限该体）
+  [+ 0x278] L76: iVar3 = *(int *)(iVar5 + 0x278);
+  [FUN_6f1c3330] L65: iVar3 = FUN_6f1c3330(*(undefined2 *)(in_ECX + 0x28));
+  [FUN_6f1c3330] L75: iVar5 = FUN_6f1c3330(uVar7);
+  [FUN_6f30e9a0] L25: iVar3 = FUN_6f30e9a0();
+### FUN_6f282510 谓词命中（槽状态装填 +0x270=0/1/2；在库 raw ev-r3-verdict-a）
+  [+ 0x270) = 0] L112: *(undefined4 *)(iVar2 + 0x270) = 0;
+  [+ 0x270) = 1] L119: *(undefined4 *)(iVar2 + 0x270) = 1;
+  [+ 0x270) = 2] L195: *(undefined4 *)(iVar1 + 0x270) = 2;
+  [+ 0x268)] L79: if ((*(int *)(iVar6 + 0x268) == 5) && (iVar6 = FUN_6f1c3390(uVar8), iVar6 != -1)) {
+  [+ 0x268)] L116: *(uint *)(iVar2 + 0x268) = (uint)*(byte *)(local_d4 + 3);
+  [+ 0x278] 无（负观察限该体）
+  [+ 0x26c] L118: *(uint *)(iVar2 + 0x26c) = (uint)*(byte *)(local_d4 + 7);
+  [+ 0x26c] L156: iVar5 = *(int *)(iVar2 + 0x26c);
+  [+ 0x264] L120: *(uint *)(iVar2 + 0x264) = (uint)*(byte *)(local_d4 + 5);
+  [+ 0x25c] L121: *(uint *)(iVar2 + 0x25c) =
+  [+ 0x25c] L122: ((uint)*(byte *)(local_d4 + 6) ^ *(uint *)(iVar2 + 0x25c)) & 0x40 ^
+  [FUN_6f1c3330] L78: iVar6 = FUN_6f1c3330(uVar8);
+  [FUN_6f1c3330] L107: iVar2 = FUN_6f1c3330(local_c8);
+  [0x9] 无（负观察限该体）
+### FUN_6f30de80 与 FUN_6f30c560 读链（job B batch）
+
+### FUN_6f1bf6b0（写 [+0x278]=param_1，ev-r3-verdict-b 在库 raw）
+void FUN_6f1bf6b0(undefined4 param_1,undefined4 param_2)
+{
+int iVar1;
+iVar1 = FUN_6f1c3330(param_2);
+if (*(int *)(iVar1 + 0x278) != -1) {
+FUN_6f1c9ae0(iVar1);
+}
+FUN_6f1bf580(iVar1);
+*(undefined4 *)(iVar1 + 0x278) = param_1;
+return;
+}
+undefined4 * FUN_6f30c4a0(void)
+{
+int *in_ECX;
+uint local_c;
+undefined4 *local_8;
+FUN_6f78a4a0(&local_8,&local_c,0,0);
+if (local_c < 0x18) {
+local_8 = (undefined4 *)(**(code **)(*in_ECX + 0xc))(local_8,0x18,&local_c,0,0);
+}
+if (local_8 != (undefined4 *)0x0) {
+*local_8 = 0;
+local_8[1] = 0;
+local_8[2]
+…[截断]
+### FUN_6f1ca1e0 写 +0x268=4/+0x270=1（在库 ev32b-b raw 复核；callers 4）
+  [+ 0x270) = 1] L206: *(undefined4 *)(iVar5 + 0x270) = 1;
+  [+ 0x268) = 4] L202: *(undefined4 *)(*piVar11 + 0x268) = 4;
+  [FUN_6f1bf6b0] L162: FUN_6f1bf6b0(0,uVar10);
+  [FUN_6f1c3330] 无（负观察限该体）
+  [0xc] L29: *(undefined4 *)(in_ECX + 0x50) = 0xc;
+  [0xc] L36: FUN_6f1cbb20(0xc);
+  [0xc] L37: iVar8 = 0xc;
+  [0xc] L104: for (iVar9 = *(int *)(*(int *)(iVar8 + 0x28) + 8 + uVar6 * 0xc); 0 < iVar9;
+
+## §6 0x4009007f 通知与正式记录因果
+### FUN_6f2f7850 汇编前 20 行（工场 0x6f987550 = CNetEventGameReady 类键指针）
+0x6f2f7850: PUSH EBP
+0x6f2f7851: MOV EBP, ESP
+0x6f2f7853: PUSH -0x1
+0x6f2f7855: PUSH 0x6f8d4ef8
+0x6f2f785a: MOV EAX, FS:[0x0]
+0x6f2f7860: PUSH EAX
+0x6f2f7861: SUB ESP, 0x18
+0x6f2f7864: PUSH ESI
+0x6f2f7865: PUSH EDI
+0x6f2f7866: MOV EAX, [0x6fb6a774]
+0x6f2f786b: XOR EAX, EBP
+0x6f2f786d: PUSH EAX
+0x6f2f786e: LEA EAX, [EBP + -0xc]
+0x6f2f7871: MOV FS:[0x0], EAX
+0x6f2f7877: MOV EDI, ECX
+0x6f2f7879: MOV dword ptr [EBP + -0x20], 0x0
+0x6f2f7880: MOV dword ptr [EBP + -0x1c], 0x4009007f
+0x6f2f7887: MOV dword ptr [EBP + -0x18], 0x0
+0x6f2f788e: MOV dword ptr [EBP + -0x24], 0x6f9869bc
+0x6f2f7895: MOV ESI, dword ptr [EBP + 0x8]
+0x6f2f7898: MOV ECX, ESI
+0x6f2f789a: MOV dword ptr [EBP + -0x14], EDX
+0x6f2f789d: LEA EDX, [EBP + -0x10]
+0x6f2f78a0: MOV dword ptr [EBP + -0x4], 0x0
+0x6f2f78a7: CALL 0x6f83e3f0
+0x6f2f78ac: MOV EAX, dword ptr [ESI]
+0x6f2f78ae: MOV ECX, ESI
+0x6f2f78b0: CALL dword ptr [EAX + 0x18]
+0x6f2f78b3: TEST EAX, EAX
+0x6f2f78b5: JNZ 0x6f2f78d2
+0x6f2f78b7: MOV ECX, dword ptr [EBP + 0xc]
+0x6f
+…[截断]
+### FUN_6f284550/FUN_6f285080/FUN_6f284b10 通知臂（e-final raw）
+#### 0x6f284550 谓词命中:
+  [0x4009007e] 无（负观察限该体）
+  [0x4009007f] 无（负观察限该体）
+  [6f30eda0] L5: FUN_6f30eda0(in_ECX,*(undefined4 *)(param_1 + 0x10));
+  [6f30ed20] 无（负观察限该体）
+  [6f30f9a0] 无（负观察限该体）
+  [6f30fa20] L4: FUN_6f30fa20(*(undefined4 *)(param_1 + 0x10));
+  [+ 0x10] L4: FUN_6f30fa20(*(undefined4 *)(param_1 + 0x10));
+  [+ 0x10] L5: FUN_6f30eda0(in_ECX,*(undefined4 *)(param_1 + 0x10));
+#### 0x6f285080 谓词命中:
+  [0x4009007e] 无（负观察限该体）
+  [0x4009007f] 无（负观察限该体）
+  [6f30eda0] L5: FUN_6f30eda0(in_ECX,*(undefined4 *)(param_1 + 0x10));
+  [6f30ed20] 无（负观察限该体）
+  [6f30f9a0] 无（负观察限该体）
+  [6f30fa20] L4: FUN_6f30fa20(*(undefined4 *)(param_1 + 0x10));
+  [+ 0x10] L4: FUN_6f30fa20(*(undefined4 *)(param_1 + 0x10));
+  [+ 0x10] L5: FUN_6f30eda0(in_ECX,*(undefined4 *)(param_1 + 0x10));
+#### 0x6f284b10 谓词命中:
+  [0x4009007e] 无（负观察限该体）
+  [0x4009007f] 无（负观察限该体）
+  [6f30eda0] 无（负观察限该体）
+  [6f30ed20] 无（负观察限该体）
+  [6f30f9a0] L16: FUN_6f30f9a0(*(undefined4 *)(in_ECX + 0x10));
+  [6f30fa20] 无（负观察限该体）
+  [+ 0x10] L16: FUN_6f30f9a0(*(undefined4 *)(in_ECX + 0x10));
+  [+ 0x10] L17: if (*(int *)(in_ECX + 0x10) == 0) {
+#### 0x6f284c60 谓词命中:
+  [0x4009007e] 无（负观察限该体）
+  [0x4009007f] 无（负观察限该体）
+  [6f30eda0] 无（负观察限该体）
+  [6f30ed20] 无（负观察限该体）
+  [6f30f9a0] L16: FUN_6f30f9a0(*(undefined4 *)(in_ECX + 0x10));
+  [6f30fa20] 无（负观察限该体）
+  [+ 0x10] L16: FUN_6f30f9a0(*(undefined4 *)(in_ECX + 0x10));
+  [+ 0x10] L17: if (*(int *)(in_ECX + 0x10) == 0) {
