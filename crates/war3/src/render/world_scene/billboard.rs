@@ -1,6 +1,9 @@
-//! 放置装饰的逐实例看板。E-0302 事实⑧⑭、契约 6–10、事实 69。
+//! 放置装饰的逐实例看板。E-0302 事实①⑪㉔、契约 6–10、事实 69；E-0326 驱动站。
 //! FUN_6f77cc30 / FUN_6f77fb40 在实例根上求朝向，FUN_6f77b8a0 独立推进全局轨。
-//! 沿用世界展示序列和帧时间基准。原版装饰初相未核定。
+//! 世界绘制对象的动画对象经克隆工厂 FUN_6f785b30 → Reset（FUN_6f7781c0）：
+//! 逐序列激活字清零且克隆链零置序列 ⇒ 每序列时间不推进（`FUN_6f77ba30` 激活
+//! 字门直接返回），仅全局 GLBS 轨（灯晕缩放脉动）随帧钟推进 ⇒ 逐序列时间
+//! 冻结在区间起点（[`SeqClock::frozen_with_globals`]），沿用世界展示序列。
 
 use crate::render::anima::{Facing, SeqTime};
 use crate::render::entity_render::skin_palette;
@@ -41,12 +44,7 @@ impl ModelFace {
     ) -> Option<Vec<[f32; 3]>> {
         let sk = self.skeleton.as_ref()?;
         let span = SequenceSpan::from_sequence(self.model.sequences.get(seq)?);
-        let clock = SeqClock::reset_at_phase_with_globals(
-            span,
-            i64::from(now_ms),
-            i64::from(now_ms),
-            sk.global_sequences(),
-        );
+        let clock = SeqClock::frozen_with_globals(span, i64::from(now_ms), sk.global_sequences());
         let ctx = SeqTime {
             seq,
             t_abs: clock.t_abs_ms(),

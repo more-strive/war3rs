@@ -34,9 +34,10 @@
 //!   （sprite 旗标 0x20000／0x40000 两支）推进语义同构，不建模差异。
 //!
 //! **边界（如实，未证处不外推）**：
-//! - 激活字门（时间记录 +4 低 31 位非零才推进）：菜单路径 SEQS[0] 记录活跃为
-//!   语料现实（E-0297 运行期注记三 C 臂 234s Stand 键反复穿越）；非活跃冻结面
-//!   不建模，本钟恒推进。
+//! - 激活字门（时间记录 +4 低 31 位非零才推进）：菜单与逐序列控制面按
+//!   SEQS[0] 记录活跃承载（E-0297 运行期注记三 C 臂 234s Stand 键反复穿越）；
+//!   对局放置装饰克隆面走 [`SeqClock::frozen_with_globals`]（Reset 后激活字=0
+//!   ⇒ 逐序列时间冻结，只有全局序列钟推进；E-0302 事实①㉔）。
 //! - 端回调（`[CAnim+0x3c]` 与记录 +8 两回调门）：菜单路径无消费面，不建模。
 //! - 采样核的键范围构造＝E-0302 第 57 轮落码契约 1–3／8，**已落**在
 //!   `render/anima/sampler.rs`（菜单路径 `Skeleton::evaluate_in_sequence`；2026-11-27
@@ -179,6 +180,29 @@ impl SeqClock {
             t_abs_ms: i64::from(span.start_ms) + frame,
             last_ms: now_ms,
             ended,
+            global_durs: global_sequences.to_vec(),
+            global_times: global_sequences
+                .iter()
+                .map(|&dur| global_step(0, phase, dur))
+                .collect(),
+        }
+    }
+
+    /// 对局放置装饰克隆面（E-0302 事实①㉔、E-0326 驱动站）：克隆工厂
+    /// FUN_6f785b30 以 `FUN_6f7781c0` Reset 收尾——逐序列时间记录 `+4` 激活字
+    /// 清零（低 31 位=0）、`+0` 保持模板初值，且克隆链内零 `FUN_6f77b8e0`
+    /// 置序列（唯一入口经 `FUN_6f12fa70`，不在世界绘制链）；推进核
+    /// `FUN_6f77a1e0` 调 `FUN_6f77ba30` 见激活字低 31 位=0 即整段跳过、每序列
+    /// 时间不推进。全局序列时钟仍经 `[+0x54] bit0x80` 支按帧钟推进
+    /// （`FUN_6f77b8a0`）。故每序列时间冻结在区间起点（帧内 0），全局 time_g
+    /// 按 `now_ms`（自 Reset 起经过）取模。
+    pub fn frozen_with_globals(span: SequenceSpan, now_ms: i64, global_sequences: &[u32]) -> Self {
+        let phase = now_ms as i32;
+        Self {
+            span,
+            t_abs_ms: i64::from(span.start_ms),
+            last_ms: now_ms,
+            ended: false,
             global_durs: global_sequences.to_vec(),
             global_times: global_sequences
                 .iter()

@@ -151,6 +151,30 @@ fn seqclock_interval_start_nonzero() {
     assert_eq!(c.span(), s);
 }
 
+/// 放置装饰克隆面（E-0302 事实①㉔）：Reset 清激活字且无置序列 ⇒ 每序列时间
+/// 冻结在区间起点，全局序列钟仍按帧钟经模推进。
+#[test]
+fn seqclock_frozen_with_globals_holds_sequence_time() {
+    let mut s = span(0, 3333, true);
+    let start = s.start_ms;
+    assert_eq!(start, 0);
+    for now in [0_i64, 467, 1067, 20_000, 3333] {
+        let c = SeqClock::frozen_with_globals(s, now, &[1067, 1967]);
+        assert_eq!(c.t_abs_ms(), 0, "逐序列时间冻结在区间起点");
+        assert_eq!(c.frame_ms(), 0);
+        assert!(!c.ended());
+        assert_eq!(
+            c.global_times(),
+            &[(now as u32) % 1067, (now as u32) % 1967],
+            "全局序列钟按 now 取模（now={now}）"
+        );
+    }
+    s = span(95_333, 128_667, true);
+    let c = SeqClock::frozen_with_globals(s, 1_000, &[]);
+    assert_eq!(c.t_abs_ms(), 95_333, "起点≠0 冻结在区间起点");
+    assert!(c.global_times().is_empty());
+}
+
 /// 负 dt（帧钟回拨）：帧内时间经真模落回区间内。
 #[test]
 fn seqclock_negative_dt_true_mod() {

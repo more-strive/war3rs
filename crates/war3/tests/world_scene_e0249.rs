@@ -265,6 +265,28 @@ fn check_lantern_billboards(
     for forward in [[0.0, 0.6, -0.8], [0.8, 0.0, -0.6]] {
         let sample = |ms| face.doodad_pose(&placement, forward, 0, ms).unwrap();
         let start = sample(0);
+        // E-0302 事实①㉔：克隆 Reset 清逐序列激活字且克隆链零置序列 ⇒ 灯体/灯罩
+        // 所在非全局节点（0..4）冻结在 Stand 首键、不随时间摆动；仅全局序列节点
+        // 5/6/7 的 GLBS 缩放脉动推进。
+        let mut frozen = 0usize;
+        for (i, &node) in face.vertex_nodes.node_of_vertex.iter().enumerate() {
+            if (5..=7).contains(&node) {
+                continue;
+            }
+            frozen += 1;
+            for ms in [117, 467, 867, 2333, 3333] {
+                let p = sample(ms)[i];
+                for k in 0..3 {
+                    assert!(
+                        (p[k] - start[i][k]).abs() < 1e-5,
+                        "node {node} ms {ms} moved {} -> {}",
+                        start[i][k],
+                        p[k]
+                    );
+                }
+            }
+        }
+        assert!(frozen >= 60);
         for (node, low, period) in [(5, 467, 1067), (6, 867, 1967), (7, 467, 1067)] {
             let indices: Vec<_> = face
                 .vertex_nodes
