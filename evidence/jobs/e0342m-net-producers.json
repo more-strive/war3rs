@@ -1,0 +1,29 @@
+{
+  "calls": [
+    {"tool": "batch_decompile", "args": {"addresses": [
+      "0x6f2fdb10", "0x6f2fdbd0", "0x6f2fdd50", "0x6f2fded0", "0x6f2fdf90",
+      "0x6f2fe050", "0x6f2fe110", "0x6f2fe290", "0x6f2fe350", "0x6f2fe410",
+      "0x6f2fe4d0", "0x6f2fd950", "0x6f2fda00", "0x6f2fcc40", "0x6f2fbf90",
+      "0x6f30e2b0", "0x6f30acd0", "0x6f309c46", "0x6f30e9e0", "0x6f30e9f0"
+    ]}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fdb10"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fdbd0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fdd50"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fded0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fdf90"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fe050"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fe110"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fe290"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fe350"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fe410"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2fe4d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f30e9c0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f30e610"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2848d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2da110"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2d8970"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2d8a60"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2846e0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f284c30"}}
+  ]
+}
