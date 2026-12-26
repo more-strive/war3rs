@@ -15,7 +15,10 @@ use std::path::{Path, PathBuf};
 use war3::game_input::source::SourcedInput;
 use war3::game_input::{KeyKind, ACTIVATE_GATE_OPEN};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
-use war3::netcmd::{DispatchEvent, GateEnv, SendGateReadings, SuppressReason};
+use war3::netcmd::{
+    ChainRecord, CommandPump, CommandRecordChain, DispatchEvent, GateEnv, PumpMode,
+    SendGateReadings, StreamStop, SuppressReason,
+};
 use war3::netsession::{state, DESCRIPTOR_DWORDS};
 use war3::tick_runtime::{JournalOp, WorldTickHost};
 use war3::world_entry::WorldEntryChain;
@@ -64,6 +67,8 @@ struct FullHost {
     game_ticks: usize,
     pauser_02dd: i8,
     save_gate: bool,
+    /// 诊断信用钩（ClientHost 同形 `Some(25)`；`None`=记录链唯一信用源）。
+    diag_credit: Option<i32>,
 }
 
 impl Default for FullHost {
@@ -72,6 +77,7 @@ impl Default for FullHost {
             game_ticks: 0,
             pauser_02dd: -1,
             save_gate: false,
+            diag_credit: None,
         }
     }
 }
@@ -133,6 +139,9 @@ impl WorldTickHost for FullHost {
     }
     fn command_pump(&mut self, _event: war3::worldclock::ClockEvent) {
         self.game_ticks += 1;
+    }
+    fn command_chain_step(&mut self) -> Option<i32> {
+        self.diag_credit
     }
 }
 
@@ -592,4 +601,419 @@ fn save_arm_routes_save_pause_station_with_ui_fallback() {
         }
         other => panic!("应 ObserverSaveArm，得 {other:?}"),
     }
+}
+
+// ===== 本地 0x1f 信用补给的记录合同（E-0342 B5 / E-0231 事实D / E-0219） =====
+//
+// 两条信用车道分开标示：
+// - 记录车道：信用=CommandRecordChain 单步 `consumed`（FUN_6f3086a0 返回值，
+//   经 FUN_6f310c80 入 `[pump_slot*0x304+0x284]`，仅 pump_slot==0 进
+//   `env+0x284` 命令缓冲）；GameTick 由此信用经 turn 环驱动。
+// - 诊断车道：宿主 `command_chain_step` 钩显式给常量（ClientHost/测试
+//   FullHost 的 25ms）——非原版本地 0x1f 补给，仅空记录链时回落。
+
+fn local_0x1f_batch(stream: &[u8]) -> Vec<u8> {
+    let len = u16::try_from(stream.len()).unwrap();
+    let mut v = vec![0x42u8, (len & 0xff) as u8, (len >> 8) as u8];
+    v.extend_from_slice(stream);
+    v
+}
+
+fn local_0x1f_idle_pump() -> CommandPump {
+    CommandPump::new(PumpMode::Gated).with_gate_env(GateEnv {
+        idle: true,
+        ..GateEnv::default()
+    })
+}
+
+fn local_0x1f_sender(key: u8) -> u8 {
+    if key == 0x42 {
+        0
+    } else {
+        0xff
+    }
+}
+
+/// 记录车道直测：最短有效载荷、零流有效批、真档截断批、声明长截断批、
+/// 缺席子码 DefaultExit；并钉 `consumed==0 → mode 置 0`（折叠哈希/回合
+/// 收尾带/预算支均不触发）。
+#[test]
+fn local_0x1f_payload_boundaries_and_zero_consumption_mode() {
+    // 1) 最短带命令载荷：4B `[42 01 00 01]`（批头 3B + 单字节 Pause）。
+    let mut pump = local_0x1f_idle_pump();
+    let mut chain = CommandRecordChain::new();
+    chain.sync_save_budget(10);
+    chain.push(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&[0x01]),
+        0,
+        false,
+    ));
+    let r = chain
+        .step(&mut pump, 0, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert_eq!(r.frame, 0x1f);
+    assert_eq!(r.pump_slot, 0);
+    assert_eq!(r.consumed, 1);
+    assert_eq!(r.local_credit, 1, "槽 0 记录消费=命令缓冲信用");
+    assert!(r.round_bumped, "泵槽 0 回合计数照推");
+    assert_eq!(r.events.len(), 1);
+    assert!(matches!(r.events[0], DispatchEvent::Fired(_)));
+    assert_eq!(r.stop, Some(StreamStop::Exhausted));
+    assert_eq!(r.save_budget_after, 9, "预算 10−1");
+    assert!(!r.save_complete_fired);
+    assert_eq!(chain.metering().round_count, 1);
+    assert_eq!(chain.metering().credit_of(0), 1);
+    assert_eq!(chain.metering().local_turn_tail_fires, 1, "mode=1 且消费>0");
+    assert_eq!(
+        chain.metering().fold_hash,
+        war3::netcmd::turn_metering::fold_step(0, 1),
+        "首步 prev=0 两种写法同值"
+    );
+
+    // 2) 3B 有效批 `[42 00 00]`（len=0）：批头可解析，泵 len==0 门跳过，
+    //    消费 0 → mode 置 0：只有回合计数推进。
+    let mut pump = local_0x1f_idle_pump();
+    let mut chain = CommandRecordChain::new();
+    chain.sync_save_budget(10);
+    chain.push(ChainRecord::new(0x1f, vec![0x42, 0x00, 0x00], 0, false));
+    let r = chain
+        .step(&mut pump, 0, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert_eq!(r.consumed, 0);
+    assert!(r.events.is_empty());
+    assert_eq!(r.stop, Some(StreamStop::Exhausted));
+    assert_eq!(r.local_credit, 0);
+    assert!(r.round_bumped);
+    assert_eq!(chain.metering().round_count, 1);
+    assert_eq!(chain.metering().fold_hash, 0, "consumed=0 不动折叠哈希");
+    assert_eq!(
+        chain.metering().local_turn_tail_fires,
+        0,
+        "consumed=0 回合收尾带不触发"
+    );
+    assert_eq!(r.save_budget_after, 10, "consumed=0 预算支不进");
+    assert!(!r.save_complete_fired);
+    assert_eq!(chain.metering().credit_of(0), 0);
+
+    // 3) 真档样本 0x1f len=2 payload `6d 00`（批头不齐）+ 声明长截断批
+    //    `[42 05 00 01]`：均静默容忍，无事件、无信用、mode 置 0。
+    for payload in [vec![0x6d, 0x00], vec![0x42, 0x05, 0x00, 0x01]] {
+        let mut pump = local_0x1f_idle_pump();
+        let mut chain = CommandRecordChain::new();
+        chain.sync_save_budget(10);
+        chain.push(ChainRecord::new(0x1f, payload, 0, false));
+        let r = chain
+            .step(&mut pump, 0, &local_0x1f_sender)
+            .unwrap()
+            .expect("截断批不报错");
+        assert_eq!(r.consumed, 0);
+        assert!(r.events.is_empty());
+        assert_eq!(r.stop, None, "next_batch 未产批 → 泵未跑");
+        assert_eq!(r.local_credit, 0);
+        assert_eq!(chain.metering().round_count, 1, "回合计数仍推进");
+        assert_eq!(chain.metering().fold_hash, 0);
+        assert_eq!(chain.metering().local_turn_tail_fires, 0);
+        assert_eq!(r.save_budget_after, 10);
+    }
+
+    // 4) 缺席子码 0x55：DefaultExit 计 1 字节消费（>0→mode 有效）。
+    let mut pump = local_0x1f_idle_pump();
+    let mut chain = CommandRecordChain::new();
+    chain.sync_save_budget(10);
+    chain.push(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&[0x55]),
+        0,
+        false,
+    ));
+    let r = chain
+        .step(&mut pump, 0, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert!(r.events.is_empty());
+    assert_eq!(r.stop, Some(StreamStop::DefaultExit(0x55)));
+    assert_eq!(r.consumed, 1, "缺席子码字节计入消费");
+    assert_eq!(r.local_credit, 1);
+    assert_eq!(chain.metering().local_turn_tail_fires, 1);
+    assert_eq!(r.save_budget_after, 9);
+
+    // 5) 首步消费 8B：fold 首步 = (0*7+8)>>3 = 1（多步递推式差异见任务记录）。
+    let mut pump = local_0x1f_idle_pump();
+    let mut chain = CommandRecordChain::new();
+    chain.push(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&[0x01, 0x02, 0x01, 0x02, 0x01, 0x02, 0x01, 0x02]),
+        0,
+        false,
+    ));
+    let r = chain
+        .step(&mut pump, 0, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert_eq!(r.consumed, 8);
+    assert_eq!(r.local_credit, 8);
+    assert_eq!(chain.metering().fold_hash, 1);
+    assert_eq!(chain.metering().local_turn_tail_fires, 1);
+}
+
+/// 预算耗尽（`[slot+0x2e0]` 归零→SaveComplete 站请求，参数=泵槽）与
+/// 非本地槽域（信用不入 env+0x284、不推回合计数、不误扣 slot 0 预算草稿）。
+#[test]
+fn local_0x1f_budget_exhaustion_and_nonlocal_slot() {
+    let mut pump = local_0x1f_idle_pump();
+    let mut chain = CommandRecordChain::new();
+    let stream2 = [0x01u8, 0x02];
+
+    // 3→1 部分倒计数（消费 2B），不触发。
+    chain.sync_save_budget(3);
+    chain.push(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&stream2),
+        0,
+        false,
+    ));
+    let r = chain
+        .step(&mut pump, 0, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert_eq!(r.save_budget_after, 1);
+    assert!(!r.save_complete_fired);
+    assert!(chain.take_save_completions().is_empty());
+
+    // 2→0 归零触发：FUN_6f30b460(pump_slot=0, 0)。
+    chain.sync_save_budget(2);
+    chain.push(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&stream2),
+        0,
+        false,
+    ));
+    let r = chain
+        .step(&mut pump, 0, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert_eq!(r.save_budget_after, 0);
+    assert!(r.save_complete_fired);
+    assert_eq!(chain.take_save_completions(), vec![0]);
+
+    // 1→0 超冲：max(consumed,budget)−consumed = 0，不为负；站请求仍 slot 0。
+    chain.sync_save_budget(1);
+    chain.push(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&stream2),
+        0,
+        false,
+    ));
+    let r = chain
+        .step(&mut pump, 0, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert_eq!(r.save_budget_after, 0);
+    assert!(r.save_complete_fired);
+    assert_eq!(chain.take_save_completions(), vec![0]);
+
+    // 本机槽 3 + 泵旗标 → 泵槽 3（非本地记录域）：消费只入槽 3 记录域，
+    // 本机命令缓冲信用=0、回合数不动、本机回合收尾带照触发（3==本机槽）、
+    // slot 0 预算草稿不被非零泵槽的预算字段误扣。
+    chain.sync_save_budget(5);
+    let before_credit0 = chain.metering().credit_of(0);
+    let before_round = chain.metering().round_count;
+    let stream8 = [0x01u8, 0x02, 0x01, 0x02, 0x01, 0x02, 0x01, 0x02];
+    chain.push(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&stream8),
+        3,
+        true,
+    ));
+    let r = chain
+        .step(&mut pump, 3, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert_eq!(r.pump_slot, 3);
+    assert_eq!(r.consumed, 8);
+    assert!(!r.round_bumped);
+    assert_eq!(r.local_credit, 0);
+    assert_eq!(chain.metering().round_count, before_round);
+    assert_eq!(chain.metering().credit_of(0), before_credit0);
+    assert_eq!(chain.metering().credit_of(3), 8);
+    assert_eq!(
+        chain.metering().local_turn_tail_fires,
+        4,
+        "此前 3 步各 1 次 + 本步 1 次（槽 3==本机槽 3 且 mode 有效）"
+    );
+    assert_eq!(r.save_budget_after, 5, "非零泵槽预算域未建模，不扣 slot 0 草稿");
+    assert!(!r.save_complete_fired);
+
+    // 本机槽 1 + 泵旗标关（录像/装载形）→ 泵槽仍 0：信用入 env+0x284，
+    // 回合推、折叠步进，但本机回合收尾带不触发（0!=1）。
+    let mut pump = local_0x1f_idle_pump();
+    let mut chain = CommandRecordChain::new();
+    chain.push(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&stream8),
+        0,
+        false,
+    ));
+    let r = chain
+        .step(&mut pump, 1, &local_0x1f_sender)
+        .unwrap()
+        .expect("步进");
+    assert_eq!(r.pump_slot, 0);
+    assert!(r.round_bumped);
+    assert_eq!(r.local_credit, 8);
+    assert_eq!(chain.metering().round_count, 1);
+    assert_eq!(chain.metering().credit_of(0), 8);
+    assert_eq!(chain.metering().fold_hash, 1);
+    assert_eq!(chain.metering().local_turn_tail_fires, 0, "泵槽 0 != 本机槽 1");
+}
+
+/// 记录车道端到端：信用来自 0x1f 记录消费字节（宿主无 `diag_credit`），
+/// turn 预算累积/枯竭/续链恢复与 GameTick 的实测关系。
+///
+/// 夹具 `mk_chain` 的 `local_slot_0610=1`；本测用 `pump_flag=false` 的
+/// 0x1f 记录（泵槽 0）——信用入 `env+0x284` 命令缓冲，泵槽 0 != 本机槽 1
+/// 故回合收尾带不触发（逐槽域直测见 `local_0x1f_budget_exhaustion_and_nonlocal_slot`）。
+#[test]
+fn local_0x1f_record_credit_drives_turn_and_continuation() {
+    let mut chain = mk_chain("credit_record_lane");
+    let mut host = FullHost::default();
+    assert!(host.diag_credit.is_none(), "无诊断信用钩");
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+
+    // 帧1：1 条 0x1f 记录，命令流 32B（16×Pause/Unpause，发送者未映射→
+    // Suppressed 但照计消费）→ 信用 32 ≥ 25：1 次补给、1 turn、3 GameTick。
+    let stream32 = [0x01u8, 0x02].repeat(16);
+    chain.push_command_record(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&stream32),
+        0,
+        false,
+    ));
+    let rep = chain.frame(&mut host, 25).expect("帧1");
+    assert!(rep.gate_open);
+    assert_eq!(rep.top_up_grants, 1, "单记录 32B 一次补足");
+    assert_eq!(rep.cause.game_ticks, 3, "1 turn × RATE_TABLE[0]=3");
+    assert_eq!(host.game_ticks, 3);
+    assert_eq!(chain.ticks().clock.game_ms_1c70, 15);
+    assert_eq!(chain.ticks().clock.cmd_buffer_0284, 7, "32−25");
+    assert_eq!(chain.ticks().record.cmd_buffer_0284, 7);
+    assert_eq!(chain.ticks().clock.budget_2250, 0);
+    assert_eq!(chain.command_chain().len(), 0);
+    assert_eq!(chain.command_chain().metering().round_count, 1);
+    assert_eq!(chain.command_chain().metering().credit_of(0), 32);
+    assert_eq!(
+        chain.command_chain().metering().local_turn_tail_fires,
+        0,
+        "mk_chain 本机槽=1，泵槽 0 != 本机槽 → 回合收尾带不触发"
+    );
+    assert_eq!(
+        chain.command_chain().metering().fold_hash,
+        4,
+        "首步 (0*7+32)>>3 = 4"
+    );
+
+    // 帧2：无新记录（链空且无宿主钩）→ 预算 25 累积保留、缓冲 7<25 断环，
+    // 无 GameTick；BufferDepleted 留痕。
+    let rep = chain.frame(&mut host, 50).expect("帧2");
+    assert_eq!(rep.top_up_grants, 0);
+    assert_eq!(rep.cause.game_ticks, 0);
+    assert_eq!(host.game_ticks, 3);
+    assert_eq!(chain.ticks().clock.cmd_buffer_0284, 7);
+    assert_eq!(chain.ticks().clock.budget_2250, 25, "预算不被无信用的 turn 消耗");
+    assert_eq!(chain.ticks().clock.game_ms_1c70, 15);
+    assert_eq!(
+        chain
+            .ticks()
+            .journal()
+            .iter()
+            .filter(|e| matches!(e.op, JournalOp::BufferDepleted))
+            .count(),
+        1
+    );
+
+    // 帧3：续链恢复——迟到 0x1f 记录 43B 信用：缓冲 7+43=50，预算 25+25=50
+    // → 两 turn 连跑（6 GameTick）；单次补给供两 turn。
+    let mut stream43 = [0x01u8, 0x02].repeat(21);
+    stream43.push(0x01);
+    chain.push_command_record(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&stream43),
+        0,
+        false,
+    ));
+    let rep = chain.frame(&mut host, 75).expect("帧3");
+    assert_eq!(rep.top_up_grants, 1);
+    assert_eq!(rep.cause.game_ticks, 6, "2 turn × 3");
+    assert_eq!(host.game_ticks, 9);
+    assert_eq!(chain.ticks().clock.game_ms_1c70, 45);
+    assert_eq!(chain.ticks().clock.cmd_buffer_0284, 0, "50−2×25");
+    assert_eq!(chain.ticks().clock.budget_2250, 0, "50−2×25");
+    assert_eq!(chain.command_chain().len(), 0);
+    assert_eq!(
+        chain.command_chain().metering().round_count,
+        2,
+        "仅 0x1f 记录推回合计数"
+    );
+    assert_eq!(chain.command_chain().metering().credit_of(0), 75);
+    assert_eq!(chain.command_chain().metering().local_turn_tail_fires, 0);
+}
+
+/// 诊断车道与记录车道分离：空的记录链可回落宿主钩（ClientHost 形 25ms），
+/// 链非空时先步记录、链空后才回落；诊断信用不写 0x1f 计量。
+#[test]
+fn diagnostic_host_credit_lane_is_distinct_from_record_credit() {
+    let mut chain = mk_chain("credit_diag_lane");
+    let mut host = FullHost {
+        diag_credit: Some(25),
+        ..FullHost::default()
+    };
+    open_gate(&mut chain, &mut host);
+    chain.register_tick_handlers();
+
+    // 空链：诊断钩 25ms 信用过 1 turn。
+    let rep = chain.frame(&mut host, 25).expect("帧1");
+    assert_eq!(rep.top_up_grants, 1);
+    assert_eq!(rep.cause.game_ticks, 3);
+    assert_eq!(chain.ticks().clock.cmd_buffer_0284, 0, "25−25");
+    assert_eq!(chain.ticks().clock.budget_2250, 0);
+    assert_eq!(chain.command_chain().metering().round_count, 0, "无记录过泵");
+    assert_eq!(chain.command_chain().metering().credit_of(0), 0);
+    assert_eq!(chain.command_chain().metering().fold_hash, 0);
+
+    // 链非空：先消费记录 2B，再因链空回落诊断钩 25B；同一 turn。
+    chain.push_command_record(ChainRecord::new(
+        0x1f,
+        local_0x1f_batch(&[0x01, 0x02]),
+        0,
+        false,
+    ));
+    let rep = chain.frame(&mut host, 50).expect("帧2");
+    assert_eq!(rep.top_up_grants, 2, "记录 1 步 + 回落诊断 1 步");
+    assert_eq!(rep.cause.game_ticks, 3);
+    assert_eq!(chain.ticks().clock.cmd_buffer_0284, 2, "2+25−25");
+    assert_eq!(chain.ticks().clock.budget_2250, 0);
+    assert_eq!(chain.command_chain().metering().round_count, 1);
+    assert_eq!(chain.command_chain().metering().credit_of(0), 2);
+    assert_eq!(chain.command_chain().metering().local_turn_tail_fires, 0);
+    let topups: Vec<(i32, i32)> = chain
+        .ticks()
+        .journal()
+        .iter()
+        .filter_map(|e| match e.op {
+            JournalOp::BufferTopUp {
+                credit,
+                buffer_after,
+            } => Some((credit, buffer_after)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        topups,
+        vec![(25, 25), (2, 2), (25, 27)],
+        "帧1=诊断 25；帧2=记录 2 → 链空回落诊断 25"
+    );
 }

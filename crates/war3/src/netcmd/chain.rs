@@ -763,8 +763,11 @@ impl CommandRecordChain {
             self.metering.round_count += 1;
         }
         *self.metering.consumed_by_slot.entry(pump_slot).or_insert(0) += consumed as u64;
-        if record.frame == crate::replay::SUBCODE_TIME_SLOT {
-            // mode!=0（0x1f）：折叠哈希步进 + 本机回合收尾带计数（U4）。
+        // FUN_6f310c80：泵返回 consumed==0 时 param_3 强制置 0（即使 0x1f
+        // 入参 mode=1）——折叠哈希/本机回合收尾带/预算支均以有效 mode 为门。
+        let mode_active = record.frame == crate::replay::SUBCODE_TIME_SLOT && consumed > 0;
+        if mode_active {
+            // mode!=0（0x1f 有消费）：折叠哈希步进 + 本机回合收尾带计数（U4）。
             self.metering.fold_hash =
                 turn_metering::fold_step(self.metering.fold_hash, consumed as u32);
             if pump_slot == local_slot {
@@ -772,25 +775,22 @@ impl CommandRecordChain {
             }
         }
         // 预算支（FUN_6f310c80 e2219f raw 逐行转录；2026-11-16 落码）：
-        // 泵驱动对 case 表 param_3（0x1f→1）≠0 ∧ [记录+0x2e0]!=0 →
-        // `budget' = max(consumed, budget) − consumed`；归零→
-        // `FUN_6f30b460(param_2, 0)`（SaveComplete 站请求入 pending，帧尾
-        // world_entry 排空后站路由——观察者 pending 同款两段式）。
-        // 预算目标=本机记录（产品站约定 slot 0——drain_save_arm 同约定；
-        // 引擎位形=[param_2*0x304+0x2e0]=本机槽位记录，slot 0 对合注记）。
-        // 门按帧子码直判（case 表 param_3 源），不经 +0x15 旗标（A 段另一
-        // 字段——泵槽位归属维持既有模型不变）。
+        // 泵驱动对 case 表 param_3（0x1f→1，consumed==0→0）≠0 ∧
+        // `[param_2*0x304+0x2e0]`!=0 → `budget' = max(consumed, budget) −
+        // consumed`；归零→`FUN_6f30b460(param_2, 0)`（SaveComplete 站请求
+        // 入 pending，帧尾 world_entry 排空后站路由）。草稿只承载 slot 0
+        // 记录域 `[env+0x2e0]`（持久源=SessionRecord::save_budget_02e0）；
+        // 非零泵槽预算域 `[pump_slot*0x304+0x2e0]` 未建模，不误扣 slot 0。
         let mut save_complete_fired = false;
         let budget_in = self.metering.save_budget_02e0_draft;
-        let save_budget_after = if record.frame == crate::replay::SUBCODE_TIME_SLOT && budget_in > 0
-        {
+        let save_budget_after = if mode_active && pump_slot == 0 && budget_in > 0 {
             let new_budget = if consumed >= budget_in as usize {
                 0
             } else {
                 budget_in - consumed as i32
             };
             if new_budget == 0 {
-                self.metering.save_completions.push(local_slot);
+                self.metering.save_completions.push(pump_slot);
                 save_complete_fired = true;
             }
             self.metering.save_budget_02e0_draft = new_budget;

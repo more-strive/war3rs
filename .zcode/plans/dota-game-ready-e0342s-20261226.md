@@ -191,3 +191,49 @@ E-0342 增补 D/R665（`docs/evidence/e0342.md`）；无新 REA/资源依赖；�
 - `cargo test -p war3 --test tick_runtime_e0231`：35 passed；0 failed；0 ignored（含新增 2 测）。
 - `cargo test -p war3 --test frame_driver_e0231`：10 passed；0 failed；0 ignored（含新增 1 测）。
 - `cargo test -p war3 --test tick_runtime_e0231 --test frame_driver_e0231 --test jass_tick_exec_e0211_e0231`：tick_runtime 35/35、frame_driver 10/10 绿；`jass_tick_exec_e0211_e0231` 39 passed／1 failed（`unit_faces_and_unit_event_registration`：实得 `flags_20=2` vs 期望 `0`，既有基线红〔R661 已记 R525 创建期可选旗供给 `flags_20|=2`〕，与本窗触及面无关，不代修）。
+
+## 续：写码窗 W6（2026-12-26，消费本地 0x1f 信用补给的记录合同）
+
+### 目标
+只消费已登记证据，核对 `FUN_6f310f20` 补给顺序、`FUN_6f310f50` 槽与缓冲条件、`FUN_6f310c80` 消费计量/断环边界，补记录侧信用合同的精确回归并修正 `netcmd/chain.rs` 已证实差异；区分记录数据 GameTick 与诊断 host 钩 GameTick；把正式 provider 所需缓冲/tick/槽/失败接口写入本记录。
+
+### 证据 ID / 资源与 REA 依赖
+- E-0342 事实 2/3、B5（`6f310f50` 门/provider 缓冲/0x1f 组装/`0x225c` 入账；`6f310c80` 计量；本地 0x1f type31 len2/45 运行期读）；E-0231 事实 D（turn 环/补给/信用；§消费注记 `consumed==0→mode 置 0`、`[0x2258]=(x*7+consumed)>>3`、`FUN_6f30b460(param_2,0)` 原文）；E-0219 定谳①②（帧/批次文法、真档 0x1f `6d 00` 截断样本）；`evidence/summaries/e0342-record-slots-gates.txt`、`e0219d16-payload-structure.txt`、raw `out-20261112152153-e2219f-host-26iq.json`（`6f310c80` 全文）、`out-20261112152312-e2219h-fill2-xzwk.json`（`6f310f20`/`6f310f50`）、`out-20261114140922-e0231o-handlers-d6rk.json`、`out-20261224093919-e-final-e4j0.json`（`6f30ceb0`）。
+- 资源/REA 依赖：无新 REA job；基准哈希复核 `War3.exe=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`、`Game.dll=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（Get-FileHash 一致）。
+- 查过并复用：`netcmd::CommandRecordChain`/`ChainRecord`/`step_gated`/`command_chain_step`/`top_up_loop`、`replay::next_batch`/`SUBCODE_TIME_EVENT`/`SUBCODE_TIME_SLOT`、`turn_metering::fold_step`、`world_entry::{push_command_record,frame,ticks,command_chain,set_command_sender}`、`tick_runtime` ClockHost/WorldTickHost 补给环、`entry_cmdqueue_e0231` 既有 `mk_chain`/`open_gate`/`FullHost`。未改 `world_build.rs`/`client_host.rs`/`world_entry/drive.rs`/`local_ready_tests.rs`/`tick_runtime` 三键面。
+
+### 原版锚点 → 产品对照（本窗消费面）
+| 原版锚点 | 原版事实（E-0342 B5 / E-0231 D / e2219f raw） | 产品既有 | 本窗 |
+| --- | --- | --- | --- |
+| `FUN_6f310f20` | 先 `FUN_6f30ade0(1)`（一步一记录），无记录再 `FUN_6f30bac0()`（子状态 2/3 流解析），返回 0=断环 | `step_gated` 一记录/步；空链 `Ok(None)`→`top_up_command_buffer=false`→turn 环退出；`bac0` 本地恒不触发 | 合同回归钉断环/续链恢复 |
+| `FUN_6f310f50` | 门 `[env+local*0x304+0x2ec]==0 ∧ [env+(local==0?1:0)*0x3fc+0xfd4]==0`；读 `[env+0x1c78] vt+0x24` 缓冲，`[env+0x2244] < len` 组 0x1f（头=`FUN_6f30c560([env+slot*0x304+0x2dc])`＋长度差＋拷贝）→`6f30b940(0x1f,flag=2)`→`0x225c += len&0xffff` | 无本地 provider 生产方（`provider_pump` 由宿主透传）；`CommandRecordChain` 仅消费记录；`0x225c` 未接 | 留正式 provider 接口与断点（见下） |
+| `FUN_6f310c80` 消费 | `FUN_6f3086a0=consumed`；`param_2=泵槽`；`[slot*0x304+0x284]+=consumed`；`[env+0x225c]-=consumed`；**consumed==0→param_3=0**；mode≠0→`0x2258=(x*7+consumed)>>3`；`[slot+0x2e0]` 减至 0→`FUN_6f30b460(param_2,0)`；`param_2==local_slot ∧ mode≠0`→回合收尾带 | `step_gated` 计量分槽/回合 `round_count`/槽0信用/预算归零/收尾带计数；**此前未按 consumed==0 置 mode=0，且 SaveComplete 推 local_slot、预算支不分槽** | 修正（`chain.rs`）：`mode_active = frame==0x1f && consumed>0` 门控折叠/收尾带/预算支；预算支与 SaveComplete 限已建模 slot 0 泵槽并推 `pump_slot` |
+| 记录事项 | `consumed==0`（截断/空流/不可解析批）仍先 `param_2==0` 推 `round_count`，再 mode 置 0 | `round_bumped` 在零消费仍推 | 回归钉住（真档 `6d 00`） |
+
+### 实现范围
+- `crates/war3/src/netcmd/chain.rs`（仅 `step_gated` 计量段）：① `consumed==0 → mode=0`（0x1f 折叠哈希/本机回合收尾带/预算支均不触发）；② 预算归零 SaveComplete 请求推 `pump_slot`（原 `param_2`），且预算支仅作用于已建模的 slot 0 草稿 `[env+0x2e0]`，非零泵槽不误扣 slot 0；同步注释。
+- `crates/war3/tests/entry_cmdqueue_e0231.rs`：`FullHost` 增 `diag_credit: Option<i32>` 与 `command_chain_step` 覆写（默认 None＝记录链唯一信用源）；新增 4 测：
+  1. `local_0x1f_payload_boundaries_and_zero_consumption_mode`：最短带命令载荷 4B `[42 01 00 01]`（consumed=1/信用1/回合收尾带）、3B 零流有效批 `[42 00 00]`（consumed=0→mode 置 0）、真档截断 `6d 00`＋声明长截断 `[42 05 00 01]`（静默容忍/无信用/不动折叠收尾）、缺席子码 `0x55` DefaultExit（计 1B 消费）、首步消费 8B（fold 首步=1）。
+  2. `local_0x1f_budget_exhaustion_and_nonlocal_slot`：预算 3→1 部分、2→0 归零（SaveComplete 槽 [0]）、1→0 超冲不为负；本机槽3+泵旗标→泵槽3（信用只入槽3、不推回合计数、本机槽匹配收尾带触发、slot0 预算草稿不动）；本机槽1+泵旗标关→泵槽0（信用入 env+0x284、收尾带不触发）。
+  3. `local_0x1f_record_credit_drives_turn_and_continuation`：记录车道端到端（`diag_credit=None`）：32B 记录→1 次补给/1 turn/3 GameTick/game_ms=15/缓冲7/预算0/round=1/credit=32/fold首步=4；下帧空链无钩→BufferDepleted、预算 25 保留、0 GameTick；再下帧迟到 43B 记录→缓冲7+43=50、预算25+25=50、2 turn/6 GameTick/game_ms=45/缓冲0/预算0/round=2/credit=75。GameTick 全部来自记录消费数据。
+  4. `diagnostic_host_credit_lane_is_distinct_from_record_credit`：`diag_credit=Some(25)`（ClientHost 诊断形）：空链由宿主钩供 25→1 turn/3 GameTick，但 round=0/credit=0/fold=0（非记录计量）；链非空时先步记录 2B、链空后同帧回落诊断 25（topup journal `[(25,25),(2,2),(25,27)]`，round=1/credit=2）。
+
+### 正式 provider 接口（供开局宿主后续接入；本窗不接线）
+- **缓冲**：`env+0x284`（=slot0 记录 `+0x284`）命令缓冲（ms 值，25/turn 消耗，补给加 consumed）；`env+0x225c` 信用冲销累计（入队 0x1e/0x1f 加记录体长 `&0xffff`，消费减 consumed；产品同字段=`worldclock.adapt_a_225c`，当前未接线）；`env+0x2244` provider 游标 + `[env+0x1c78]` vt+0x24 读缓冲（`cursor < len` 才组记录）。
+- **tick**：`WorldClock::advance` 首部 `provider_pump`（走时门开前）→帧增量/速度→turn 环 `while budget>=25`：`buffer<25` 时循环 `top_up_command_buffer`（每成功步=`FUN_6f310f20` 返回 1，取 `local_credit` 加 buffer）；失败/链空断环，预算保留至后续帧。每 turn `RATE_TABLE[rate_idx]×state` 派发 5ms GameTick（仅状态 4/5）。
+- **槽**：`pump_slot = record.pump_flag ? local_slot : 0`；`[pump_slot*0x304+0x284]` 分槽入账，仅 pump_slot==0 进命令缓冲并推 `round_count`；收尾带条件 `pump_slot==local_slot ∧ mode_active`；`local_slot` 原版源=`[env+0x610]`（本机合法槽）；记录 `+0x14` clamp `>0x3f→0x32`。需宿主供给 `local_slot_0610`、记录 `slot`/`pump_flag`、以及按槽 `[slot*0x304+0x2e0]` 预算（当前仅 SessionRecord slot0 草稿）与 `FUN_6f30b460(pump_slot,0)` 路由。
+- **失败**：空链=`None`（枯竭/断环）；流/解码 `PumpError`=审计 `pump_errors+1` 并按枯竭 None（不中止帧）；截断批/零流=静默容忍 `Some(0)`（一步成功、无信用，环继续）；正式本地应把空链宿主钩保持 `None`（无 provider 流时 `FUN_6f30bac0` 本地返回 0 断环），`ClientHost`/测试 `diag_credit=Some(25)` 只作诊断并与记录信用分开标示。
+- **缺口**：本机 `FUN_6f310f50` provider 生产链（门条件/`0x1c78` vt+0x24/`0x2244` 游标/`0x2dc` 头字节/`0x2ec`/`0xfd4` 字段）、`0x225c` 与 `worldclock.adapt_a_225c` 的入账/冲销接线、按槽预算域尚未实现。
+
+### 未决观察点 / 跨窗移交
+1. **已证实差异（越本窗第一阶段文件认领）**：`FUN_6f310c80` 折叠式原版=`[env+0x2258]=(prev*7+consumed)>>3`（e2219f raw、E-0231 §消费注记、E-0342 B5 三处一致；EMA 7/8+1/8），产品 `netcmd/pump_statics.rs::turn_metering::fold_step` 为 `prev*7+(consumed>>3)`，且 `netcmd_pump_slots_e0210.rs:347-354`、`replay_playback_e0214.rs:593-596` 旧期望编码错误式。本窗未改（认领仅 `chain.rs`/`entry_cmdqueue_e0231.rs`），新测只钉 prev=0 首步（两式同值）与 consumed==0 不步进；移交后续窗修 `fold_step` 单一源并同步两旧测试与 `chain.rs` 调用。
+2. **`0x225c` 冲销未接线**：`CommandRecordChain` 无入队长度加账与消费减账；需正式 provider/宿主把 `0x1e/0x1f` 长度入 `worldclock.adapt_a_225c` 并在消费步扣 consumed。
+3. **本地 0x1f provider 生产面缺**：`FUN_6f310f50` 的 `[env+0x1c78] vt+0x24` 缓冲/游标/门/头字节与 `0x2e0` 按槽预算未建模；记录体长度 2 样本与该 provider payload 布局的批次映射仅知「头字节+长度差+拷贝」，未逐字节闭合。
+4. **工作负载名注记**：`worldclock.rs` 字段 `adapt_a_225c` 注释仅称「自适应输入 A」，按 E-0231/E-0342 实为 `0x225c` 信用冲销累计；留待接线窗统一注记。
+5. `FUN_6f30ade0` 对 0x1e/0x1f 的校验和（`0x227c` 混入）未在 `chain.rs` 步进模型承载，沿留。
+
+### 验证结果（定向；全量未跑〔多窗口令〕）
+- `cargo check -p war3 --lib`：exit 0（Finished dev profile 40.84s；既有 warnings 未新增）。
+- `cargo test -p war3 --test entry_cmdqueue_e0231 --test chain_live_e0231 --test worldclock_e0231`：entry_cmdqueue 9 passed/0 failed（新增 4 测全绿；GameTick 来源标注：`local_0x1f_record_credit_drives_turn_and_continuation` 与 `diagnostic_host_credit_lane_is_distinct_from_record_credit` 首帧=显式 `diag_credit` 钩；记录车道测所有 turn/GameTick 由 0x1f 记录 consumed 信用驱动），chain_live 10 passed/0 failed（其 `record_stream...` 末段信用为 FullHost 诊断 `Some(25)`），worldclock 14 passed/0 failed。
+- 同域回归：`cargo test -p war3 --test input_cmdqueue_e0174_e0210_e0219 --test netcmd_pump_slots_e0210 --test save_complete_loop_e0231_e0213`：18 passed / 6 passed / 3 passed，全 0 failed。
+- 未改 `world_build.rs`/`client_host.rs`/`world_entry/drive.rs`/`local_ready_tests.rs`/`tick_runtime`。
