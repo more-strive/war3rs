@@ -153,7 +153,7 @@ use crate::worldstart::{WorldStartFailure, WorldStartHost};
 pub const MISSING_INPUTS: &[&str] = &[
     "帧驱动时间戳：原版=事实C thunk 链 FUN_6f14cd40 值（体级未证，E-0231 未决②）——frame(ts_ms) 显式输入",
     "速度分子/分母 [env+0x22b4]/[0x22b8]：写方三站已定谳（事实I）但装载期初始化面未接——链构造按 CNetData ctor 施加 1/1 初值（事实I①）",
-    "开跑站 FUN_6f310900 触发源：已闭合=记录流 0x1c GameReady（类键 0x4009007f）；net_event_playing 保留为同站显式注入面",
+    "开跑站 FUN_6f310900 触发源：已闭合=记录流 0x1c GameReady（类键 0x4009007f）；原版上游=NetClient 全员装载检查（E-0342 增补 D/F）——消费接缝=local_ready::LocalReadyEdge／consume_local_ready_edge，真实参与集合/装载完成写方/前置 STATE_3 记录源未接；net_event_playing 保留为同站显式注入面",
     "命令缓冲信用：记录链到达节奏=引擎外域（事实H 闭环；供给=WorldTickHost::command_chain_step）",
     "Phase::Live：外部观测注入纪律（live_state；E-0206 断点+E-0104 判据证伪）——本链不经世界态映射；记录流路=0x1b GameStart+启动成功+UI 已建+[0x610] latch 门",
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
@@ -1496,6 +1496,7 @@ mod frame_walk;
 #[cfg(feature = "render")]
 pub(crate) use frame_walk::viewport_quad;
 mod hover;
+pub mod local_ready;
 mod mouse_dispatch;
 mod phase;
 mod pick;

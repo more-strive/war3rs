@@ -983,12 +983,10 @@ impl WorldAssemblyStepper {
         //    E-0231 触发源已证；E-0342 增补 D/R665 补原版唯一上游＝NetClient
         //    全员装载链 6f859e60→6f850780→EvtSched 槽 0x18→6f30b8c0→6f30b940(0x1c)，
         //    非 env+0x614 流路；本地记录生产与入队仍为显式 harness 输入）
-        //    + 缓冲种子。
+        //    + 缓冲种子。0x1c 正载荷单一源=world_entry::local_ready::game_ready_record。
         if args.open_gate {
             let opened = driver.act(|chain, host| -> Result<(), String> {
-                chain.push_command_record(
-                    ChainRecord::new(0x1c, 1u32.to_le_bytes().to_vec(), 0, false),
-                );
+                chain.push_command_record(war3::world_entry::local_ready::game_ready_record());
                 chain
                     .frame(host, 0)
                     .map_err(|e| format!("0x1c frame {e:?}"))?;
@@ -1010,6 +1008,10 @@ impl WorldAssemblyStepper {
                 war3::netsession::state_name(driver.chain().world().session_gate_state())
             );
         } else {
+            // E-0342 消费窗边界：0x1c 完成边沿消费面已在 world_entry::local_ready
+            // 闭合（全员 [rec+0x80]&1→4B 参数 1→站台 [client+0x130] 7→既有记录链），
+            // 但真实参与集合/装载完成写方/前置 STATE_3 的 0x1b 记录源尚无产品供给端；
+            // 正式路径保持 GATE-CLOSED，不靠常量/按帧延时/装载返回/直写 state 4 造绿。
             println!("GATE-CLOSED reason=no-open-gate (local GameReady record supply pending)");
         }
         // 4.3 HUD 地图 Misc 两源承载（HUD-EMIT-W3 R350）：覆盖档

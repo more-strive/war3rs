@@ -104,3 +104,58 @@ E-0342 增补 D/R665（`docs/evidence/e0342.md`）；无新 REA/资源依赖；�
 ### 验证结果（定向；全量未跑〔多窗口令〕）
 - `python -I evidence/parsers/probe_e0342u_runtime_capture.py --write/--check`：同哈希 `a5427f7ff51bf811a39a15295a0efb86876f3f4906a961bf6455c9a2ef3c973a`。
 - 运行期样本在隔离副本 `.local/e0342d/inst_dota`，窗口模式+全程离屏，只读原语零注入/零写/零挂起，收进程外部 taskkill；零视觉判读。
+
+## 续：写码窗 W4（2026-12-26，消费 E-0342 增补 D/F：本地 GameReady 0x1c 产品边界）
+
+### 目标
+只消费已登记 E-0342（增补 D/F 与 E-0231/E-0338），推进 `FUN_6f859e60` 全员装载完成边沿的 `0x1c` 已闭合消费面；不投新 REA、不新增业务/调试子命令；正式产品路径缺真实供给时保留现有边界并记录缺口，不用常量/按帧延时/装载函数返回/直写 state 4 造绿。
+
+### 证据与依赖（消费注记）
+- E-0342 增补 D 事实 D1：`FUN_6f859e60(client)` 遍历 `[client+0x11c]` 玩家链（空链早退；任一 `[rec+0x80]&1==0` 早退）→全置位 `FUN_6f850780(1)`→`FUN_6f84c9a0(0x1c,&1)`（4B LE 参数 1）→EvtSched 槽 `0x18`→`6f30b8c0`→`6f30b940(type=0x1c)`→`6f312740(4)`（3→4）；随后 `FUN_6f85c620(client,7)` 置 `[client+0x130]=7`；callers=`6f860d70`（按 `[rec+0xb4]` 匹配包字节，置 bit0 后调用）/`6f8620e0`（尾调用），调用门=`[client+0x130]==6`。
+- E-0342 增补 F 事实 F2：两轮运行期捕获 EvtSched 事件项 `slot=0x18/type=0x1c/len=4`，之后观测 state 4；`data_hex` 原值仅留读数不外推语义。
+- E-0231：记录流 `0x1c`→开跑站、信用/调度合同、`--open-gate` 显式诊断纪律；E-0338：本地装载/LoadFile 面边界（不作为参与者就绪位）。
+- 目标哈希核验：`testdata/WarcraftIIIFrozenThrone/War3.exe`=`487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`、`Game.dll`=`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（与任务给定一致）；`DotA v6.83d.w3x`=`f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c`（测试内核对）。
+- 冻结摘要复核：`python -I evidence/parsers/probe_e0342u_runtime_capture.py --check`→`a5427f7ff51bf811a39a15295a0efb86876f3f4906a961bf6455c9a2ef3c973a` exit 0。
+- 查过并复用：`WorldEntryChain::push_command_record`/`frame`/`drain_chain_events`、`netsession::on_event_playing`/`state` 转移表、`worldclock` 走时门与信用/调度合同、`ChainRecord` 4B 载荷解析、`local_ready_tests` 既有 `launch_world`/`FrameDriver`/`register_tick_handlers` 辅助。未改 `LoadSession`、`frame_driver`、`worldclock`、`netsession`。
+
+### 产品站点对照表（0x1c 完成边沿条件 → 原版站 → 重建供给）
+| 条件/输入 | 原版锚点 | 重建侧现有供给（核对结果） | 本窗结论 |
+| --- | --- | --- | --- |
+| 会话已处于 STATE_3 | `FUN_6f310900`/`6f312740(4)` 前置；0x1b GameStart 记录分发置 env+0x278 slot0=3 | `net_event_state3` 站体与 0x1b 路由在库（`world_entry/chain.rs`/`drive.rs`/`netsession.rs`）；产品正式入口（菜单 Play/`--map`）无真实 0x1b GameStart 记录源，仅 `--open-gate` 诊断常量或测试显式站点 | **缺**：前置 STATE_3 产品记录源；正式路径停 `WorldInitialized`/`NONE`；测试显式供给 |
+| 参与集合非空 | `FUN_6f859e60` 遍历 `[client+0x11c]` 链，`iVar2==0` 早退 | 产品无本地 NetClient 实例/`[client+0x11c]` 玩家链构造；`glue::loadingpump` 的 `PlayerReady`/`LoadingBand` 是装载屏 UI/槽投影（范围外），`menuflow::lan_net` 是 LAN 会话模型（范围外） | **缺**：真实参与集合；消费接缝只收显式 `LocalReadyParticipant` 链，空链返回 `EmptyParticipants` 不入队 |
+| 每个参与者真实装载完成 | 节点 `[rec+0x80]&1`（D1）；写方 `6f860d70` 包处理/`6f8620e0` | 无每参与者装载完成事件/写方；`LoadSession::run` 返回=本地单图装载结果（显式不作就绪位，避免「装载函数返回」造绿）；`LoadingScreenRt` 属槽投影（范围外） | **缺**：真实装载完成来源；接缝只收参与者 bit0 显式输入，部分完成返回 `Waiting` 不入队 |
+| 触发只发生一次 | `6f859e60` 全置位→`6f850780(1)`→`6f85c620(client,7)` 置 `[client+0x130]=7`；callers 门 `==6` | 本窗 `world_entry::local_ready::LocalReadyEdge` 站台 6→7；`consume_local_ready_edge` 仅在全员且站台 6 时 `Queued` 一次，重复边沿返回 `AlreadyFired` 不再入队 | **已闭合**（可对拍消费面） |
+| 0x1c 原版载荷与入队 | 4B LE 参数 1；EvtSched 槽 `0x18`→`6f30b8c0`→`6f30b940(0x1c)`→`6f312740(4)`（3→4） | `local_ready::game_ready_record()` 单一构造（0x1c/4B 参数 1/slot 0）；经既有 `push_command_record` 入队→`frame` 走查→`netsession` 转移表 3→4 | **已接**（载荷+入队+转移表；不直写 state 4） |
+
+### 已接行为与保留输入
+- 新增消费接缝 `crates/war3/src/world_entry/local_ready.rs`：`client_stage::{LOAD_READY_CHECK=6,ALL_LOADED_FIRED=7}`、`GAME_READY_FRAME=0x1c`、`GAME_READY_PARAM=1`、`game_ready_record()`、`LocalReadyParticipant{player_byte,loaded}`、`LocalReadyEdge::at_load_check_station/mark_loaded/stage_0130`、`LocalReadyEdgeOutcome`、`WorldEntryChain::consume_local_ready_edge`。序=站台 7→`AlreadyFired`；空链→`EmptyParticipants`；未全置位→`Waiting{ready,total}`；全员且站台 6→站台置 7、经既有 `push_command_record` 入队一条原版载荷并返 `Queued`。
+- `world_build.rs`：`--open-gate` 正载荷改用 `game_ready_record()` 单一源（诊断行为不变）；正式 `GATE-CLOSED` 边界保留并注明供给缺口（无常量/延时/装载返回/直写 4 造绿）。
+- `world_entry.rs`：登记 `pub mod local_ready;`，`MISSING_INPUTS` 开跑站触发源补记原版上游消费接缝与未接供给。
+- `local_ready_tests.rs`：既有正配注入改走 `game_ready_record()`；新增 `dota_local_ready_edge_consumption_surface_and_mismatches`（等待/空参与集合/部分完成/全员完成/重复完成/错误 kind/短载荷/错误会话状态全边界）与 `local_ready_product_entries_blocked_three_maps`（三图×两入口阻塞实态）。
+- 保留不改：正式路径无 `--open-gate` 仍停 `WorldInitialized`/`GAME_STATE_NONE`；`LocalReadyEdge` 不校验/不写会话状态，错态由既有 `netsession` 转移表拒绝；EvtSched 整体模型、回放流、LAN/Battle.net、槽投影、Timer 三键/`0x1f` 信用均不在本窗范围。
+
+### 验收② 三图两入口真实状态（无 `--open-gate`、无测试手工投递）
+| 地图 | 入口 | 真实停点（`local_ready_product_entries_blocked_three_maps` 实测） | 第一个缺失的产品输入 |
+| --- | --- | --- | --- |
+| Booty Bay `(2)BootyBay.w3m` | 菜单 Play（`PlayHandoff`） | phase=`WorldInitialized`，state=`GAME_STATE_NONE`，game_ms=0，game_ticks=0，routes=0，records=0（1s 帧窗稳定） | GameStart `0x1b` 记录源（到 STATE_3）；随后缺 NetClient 玩家链与每参与者 `[rec+0x80]&1` 写方 |
+| Booty Bay | 直接地图（`--map`/`LoadFile` 口径） | 同上 | 同上 |
+| Lost Temple `(4)LostTemple.w3m` | 菜单 Play | 同上 | 同上 |
+| Lost Temple | 直接地图 | 同上 | 同上 |
+| DotA v6.83d | 菜单 Play | 同上（既有 6000ms 帧窗亦保持 game_ms=0/state=NONE） | 同上 |
+| DotA v6.83d | 直接地图 | 同上 | 同上 |
+
+### 未决项 / 下一所需证据（留给取证窗）
+1. 产品本地路径（菜单 Play/直接地图）真实 `0x1b` GameStart 记录/站点状态 0→1→2→3 的生产者与写入点（原版 NetClient 会话开局记录来源、本地 loop provider 对应站）。
+2. 本地 NetClient 实例与 `[client+0x11c]` 玩家链构造（节点 `[rec+0xb4]`/`[client+0x148]` 关系、顺序、空链条件）。
+3. 每参与者真实装载完成写方与时机：本地路径走 `FUN_6f860d70` 网络包（包类型/接收链/`rec==[client+0x148] && flags&0x10000` 特例）还是 `FUN_6f8620e0` 尾调用；`FUN_6f8620e0` 全文条件与调用源。
+4. 若需按原版 EvtSched 槽 `0x18` 队列时序对拍，补槽投递/消费时序（本窗明确范围外，沿留）。
+5. `LoadSession::run` 返回与 `LoadingScreenRt` PlayerReady 仅作本窗核对排除项，不升级为参与者就绪位。
+
+### 验证结果（定向；全量未跑〔多窗口令〕）
+- `cargo check -p war3 --bin game_client`：exit 0（Finished dev profile；既有 warnings 未新增）。
+- `WAR3_REQUIRE_DOTA_CORPUS=1 cargo test -p war3 --bin game_client dota_local_ready`：3 passed；0 failed；0 ignored；11.78s；覆盖 `dota_local_ready_edge_consumption_surface_and_mismatches`（诊断输入：产品装配+显式 join/state3/参与者读数/handlers；输出 `DOTA-LOCAL-READY-EDGE origin=direct slot=1 state=GAME_STATE_PLAYING game_ms=135 game_ticks=27 closed_timer_taps=27`）、`record_source_contract_and_mismatches`、`dota_local_ready_and_clock_inputs`（诊断输入）。
+- `WAR3_REQUIRE_DOTA_CORPUS=1 cargo test -p war3 --bin game_client local_ready_product_entries_blocked_three_maps -- --nocapture`：1 passed；0 failed；11.14s；六入口 `LOCAL-READY-PRODUCT-ENTRY ... phase=WorldInitialized state=GAME_STATE_NONE game_ms=0 game_ticks=0 routes=0 records=0 first_missing_input=GameStart0x1bRecordSource`（正式产品路径，无 open-gate/无手工投递）。
+- `WAR3_REQUIRE_DOTA_CORPUS=1 cargo test -p war3 --test chain_live_e0231`：10 passed；0 failed；0.15s（库级/诊断记录流合同）。
+- `WAR3_REQUIRE_DOTA_CORPUS=1 cargo test -p war3 --test worldclock_e0231`：14 passed；0 failed；0.00s（库级合同，含 `t14_game_ready_gate_source_contract_and_state_mismatches`）。
+- `cargo test -p war3 --test melee_parity_e2e_b8`：4 passed；0 failed；0.56s（诊断链回归，显式记录注入）。
+- `cargo test -p war3 --test melee_stopmap_e0269 stopmap_short_window`：1 passed；0 failed；1.05s（诊断链回归）。
