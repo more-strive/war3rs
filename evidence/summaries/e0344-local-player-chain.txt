@@ -1,0 +1,277 @@
+E-0344 本地玩家链与装载完成位取证摘要（v1，2026-12-26）
+subject Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a (verified)
+
+[0] 输入哈希
+job evidence/jobs/e0344-local-player-chain.json sha256=1f4db8926c32bda7ff6e401fd9d1497eb973465523deba61a3e9899ae9686ff4
+job evidence/jobs/e0344-local-player-chain-b.json sha256=50f07afbb2546d5ceb027a396a9ebecb83887a19f5361f940f2d5536d6e49971
+job evidence/jobs/e0344-local-player-chain-c.json sha256=e56147b08401322da06f9c599a5c0a184d70bfcca692323472c1ec6a107422c9
+raw evidence/raw/out-20261226070425-e0344-local-player-chain-xosw.json sha256=a648ce63d0502d50f648c1bf0279b70899a587691c1118db3f6851536d0c12e3
+raw evidence/raw/out-20261226071431-e0344-local-player-chain-b-6xt0.json sha256=50734fb0f7584a7f487b0cbf7086c775dccc6f477045bdd6a221cb3c66d03868
+raw evidence/raw/out-20261226072034-e0344-local-player-chain-c-ttk7.json sha256=360221860adba77e88cb8f5d67e2d008531f67c743d1ba7aac83ca62967b3919
+
+[1] cb2 操作码分发表（FUN_6f860ff0；index=byte(op)-1；表 0x6f861370 / 图 0x6f861408）
+  0x01->0x6f8609e0 0x02->0x6f85f790 0x03->0x6f85f780 0x04->0x6f860610 0x05->0x6f860500 0x06->0x6f860a80 0x07->0x6f860d50 0x08->0x6f860d70 0x09->0x6f860030 0x0a->0x6f85ff70 0x0b->0x6f860100 0x0c->0x6f861800 0x0d->0x6f861c30 0x0e->0x6f861ce0 0x0f->0x6f860820 0x10->0x6f861920
+  0x11->0x6f861840 0x12->0x6f861367 0x13->0x6f85ff30 0x14->0x6f8601c0 0x15->0x6f861367 0x16->0x6f860450 0x17->0x6f85e250 0x18->0x6f860360 0x19->0x6f8602e0 0x1a->0x6f861520 0x1b->0x6f860810 0x1c->0x6f85fec0 0x1d->0x6f861367 0x1e->0x6f861367 0x1f->0x6f861367 0x20->0x6f861367
+  0x21->0x6f861367 0x22->0x6f861367 0x23->0x6f861367 0x24->0x6f861367 0x25->0x6f861367 0x26->0x6f861367 0x27->0x6f861367 0x28->0x6f861367 0x29->0x6f861367 0x2a->0x6f861367 0x2b->0x6f861367 0x2c->0x6f861367 0x2d->0x6f861367 0x2e->0x6f861367 0x2f->0x6f861367 0x30->0x6f861367 0x31->0x6f861367 0x32->0x6f861367 0x33->0x6f861367 0x34->0x6f861367 0x35->0x6f861367 0x36->0x6f861367 0x37->0x6f861367 0x38->0x6f861367 0x39->0x6f861367 0x3a->0x6f861367 0x3b->0x6f861367 0x3c->0x6f861367 0x3d->0x6f85f970 0x3e->0x6f85fd70 0x3f->0x6f85fc50 0x40->0x6f85fb50 0x41->0x6f861367 0x42->0x6f861367 0x43->0x6f85e700 0x44->0x6f85ea30 0x45->0x6f85eaf0 0x46->0x6f861367 0x47->0x6f860840 0x48->0x6f861820 0x49->0x6f861367 0x4a->0x6f861367 0x4b->0x6f861367 0x4c->0x6f861367 0x4d->0x6f861367 0x4e->0x6f861367 0x4f->0x6f861367 0x50->0x6f8616b0 0x51->0x6f862060
+  CHECK op 0x08 -> 0x6f860d70 OK
+  CHECK op 0x0b -> 0x6f860100 OK
+  CHECK op 0x02 -> 0x6f85f790 OK
+  CHECK op 0x04 -> 0x6f860610 OK
+  CHECK op 0x06 -> 0x6f860a80 OK
+
+[2] 函数伪码谓词核对（raw=来源文件）
+  0x6f863cc0 组件 slot16 本机 C→H 0x23 GAMELOADED_SELF 发端 [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    lock_6f157840=OK unlock_6f158460=OK list_6fbf146c=OK gate_state_eq6=OK local_rec_0x148=OK bit_0x10000_test=OK bit_0x10000_set=OK send_6f8567f0=OK
+  0x6f8567f0 0x23 GAMELOADED_SELF 组包发送原语 [raw=out-20261226071431-e0344-local-player-chain-b-6xt0.json]
+    put_0xf7=OK put_0x23=OK send_6f1648e0=OK
+  0x6f8620e0 玩家记录摘除（链/表/StartPlayer/HandoffReady/可选重判） [raw=out-20261212134222-ev26-b-followups-xfy3.json]
+    free_stream_0x3c=OK lag_flag_bit1=OK gate_0x148_0x160=OK node_0x114=OK remove_6f862f20=OK dec_0x12c=OK state_lt6_startplayer=OK startplayer_au=OK handoff_0x25c_0x260=OK notify_6f8509a0=OK tail_6f85bf40=OK gate_state_eq6=OK recheck_6f859e60=OK
+  0x6f859e60 全员装载完成判据（空/部分/全） [raw=out-20261212090723-ev24-d-followups-4zdd.json]
+    head_0x11c=OK node_0x114=OK bit0_each_rec=OK empty_guard=OK emit_6f850780=OK state_6f85c620=OK
+  0x6f860d70 cb2 op 0x08 PLAYERLOADED 收端（写 bit0） [raw=out-20261213052308-ev36-b-h2-fngx.json]
+    decode_6f853b70=OK pid_byte_0xb4=OK gate_state_eq6=OK chain_head_0x11c=OK dup_bit0=OK local_gate_0x148_0x10000=OK write_bit0_0x80=OK notify_6f8509f0=OK recheck_6f859e60=OK
+  0x6f8582a0 NetPlayer rec ctor（0xE0） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    size_0xe0_alloc_site=OK no_b4_init=OK
+  0x6f85b2e0 组件 slot2 会话构造（本地两路共用 0x290 会话） [raw=out-20261212090723-ev24-d-followups-4zdd.json]
+    alloc_0xe0=OK ctor_6f8582a0=OK player_num_1=OK identity_0xb5=OK name_len_0xc5=OK error_7_branch=OK slot129_record=OK state_134_eq2=OK flag_244_eq1=OK local_rec_0x148=OK record_0x278=OK init_6f85c620=OK gameid_6f85d3e0=OK uid_6f85d4d0=OK reg_cb_6f863640=OK provider_cb_0x38=OK
+  0x6f85cde0 组件 slot3 会话构造（host-attach：LAN/BNET 面） [raw=out-20261212035328-ev22e-close-ftlg.json]
+    alloc_0xe0=OK ctor_6f8582a0=OK field_0xb0=OK state_134_eq2=OK local_rec_0x148=OK init_6f85c620=OK gameid_6f85d3e0=OK uid_6f85d4d0=OK no_b4_write=OK
+  0x6f864630 组件 slot8 会话构造（client-join：直插链+写 0xb4） [raw=out-20261212090723-ev24-d-followups-4zdd.json]
+    ctor_6f8582a0=OK b4_from_param2_33=OK session_6f857f60=OK flag_244_eq1=OK local_rec_0x148=OK chain_insert_0x118=OK inc_0x12c=OK init_6f85c620=OK gameid_6f85d3e0=OK uid_6f85d4d0=OK
+  0x6f85f790 cb2 op 0x02 玩家加入（[sess+0x244]!=0 客户端向） [raw=out-20261212034307-ev22b-display-face-pldu.json]
+    decode_6f852db0=OK gate_state_lt3=OK gate_244_ne0=OK gate_pid_ne0_le_max=OK cap_0x10c=OK write_b4=OK chain_insert=OK inc_0x12c_300=OK event_6f85df30_2=OK init_6f85c620=OK joinmsg_6f8504b0_1=OK
+  0x6f860610 cb2 op 0x04 玩家加入（[sess+0x244]==0 主向孪生） [raw=out-20261212034307-ev22b-display-face-pldu.json]
+    decode_6f8538b0=OK gate_state_lt3=OK gate_244_eq0=OK gate_pid_ne0=OK write_b4=OK
+  0x6f860a80 cb2 op 0x06 迟到加入（state>3） [raw=out-20261212130435-ev25-a-bodies-v3k3.json]
+    decode_6f853a10=OK gate_state_gt3=OK gate_pid_ne0=OK dup_pid_scan=OK cap_10=OK chain_insert=OK inc_0x12c_300=OK write_b4=OK startplayer_au=OK
+  0x6f85d4d0 rec uid 登记（表对象 0x6fbf1474；id 取 rec+0xc 或 0x18 递增） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    id_field_0xc=OK write_id_0xc=OK hash_buckets_0x88=OK atomic_counter_0x18=OK list_links_4_8=OK
+  0x6f85d3e0 game/session id 分配 [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    ret_id=OK
+  0x6f85c620 会话 state 写入（1/7） [raw=out-20261212090259-ev24-c-sessfields-ujoi.json]
+    write_0x130=OK
+  0x6f85d0a0 组件 slot7 开局同步（局部 pid→PreGame+0xcc，链 rec+0x44） [raw=out-20261226071431-e0344-local-player-chain-b-6xt0.json]
+    pid_to_cc=OK chain_walk_0x11c=OK set_0x44=OK close_other_streams=OK
+  0x6f84edd0 provider slot25 会话创建（本地两路经 6f83fb50） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    reset_6f84fd80_via_90=OK helper_6f840480=OK identity_vt30=OK alloc_6f8709e0=OK pregame_6f86e8d0=OK fail_6f86ec40=OK slot2_component=OK
+  0x6f84fcc0 provider slot27 会话创建（host-attach 面） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    reset_via_90=OK lookup_6f851620=OK slot3_component=OK
+  0x6f840b40 本机槽门+门面（合并体：slot==[env+0x610] → getter→组件 slot16） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    getter_6f04efb0=OK gate_env_610=OK jmp_thunk_6f851e00=OK
+  0x6f83fb50 门面：取 provider → slot25（菜单 Play 支） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    gate_nonempty=OK len_check_0x79=OK getter_6f04efb0=OK call_slot25_dec100=OK default_5=OK
+  0x6f840180 门面：取 provider → slot27（host-attach 支） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    getter_6f04efb0=OK call_slot27=OK default_5=OK
+  0x6f86e8d0 NetRouter::PreGame 建体（Loop 本地路由） [raw=out-20261226071431-e0344-local-player-chain-b-6xt0.json]
+    alloc_0xe0=OK class_pregame=OK call_6f870cc0=OK copy_2e_dwords=OK
+  0x6f863640 会话 provider 回调（case1: 6f8455d0→6f860ff0 解包泵） [raw=out-20261212192815-ev30-a-bodies-5my2.json]
+    pump_6f8455d0=OK dispatcher_6f860ff0=OK case0_remove=OK case2_6f861460_c=OK case3_6f861460_b=OK
+  0x6f860e50 rec 流挂接（rec+0x3c）/ 0x29 记录去向 [raw=out-20261117114745-e0265d-containers-db8i.json]
+    new_stream_6f1645d0=OK write_0x3c=OK gate_244=OK client_6f8552f0=OK host_6f856470=OK free_0x278=OK mapcheck_100000=OK
+  0x6f283320 请求填充 + 注册 0x40090073 + 6f83fb50（两路汇合点） [raw=out-20261226072034-e0344-local-player-chain-c-ttk7.json]
+    fill_6f283540=OK fail_guard=OK reg_6f30ed20_twice=OK session_6f83fb50=OK
+  0x6f2cbe60 菜单 Play 侧响应体（→6f283320） [raw=out-20261111062446-e102b-fire-fn-y48k.json]
+    call_6f283320=OK unreg_6f30f9a0=OK
+  0x6f2d8970 菜单 Play 请求填充（dispatch 6f30eda0 + 6f30e610） [raw=out-20261111062446-e102b-fire-fn-y48k.json]
+    dispatch_6f30eda0=OK provider_6f30e610=OK store_fields=OK
+  0x6f2850c0 -loadfile 请求填充（dispatch 0x40090064 + 6f30e610） [raw=out-20261111062446-e102b-fire-fn-y48k.json]
+    fill_store=OK dispatch_6f30eda0=OK provider_6f30e610=OK
+  0x6f287510 loading 屏准备体（→6f281330/6f30d7a0/6f2850c0） [raw=out-20261112082014-e0212e-batch2-5jec.json]
+    call_6f281330=OK call_6f2850c0=OK call_6f30d840=OK
+  0x6f281330 -loadfile 直进体（6f283540 + 6f30d7a0(0)） [raw=out-20261117090947-e0260i-facesetup-wiuc.json]
+    fill_6f283540=OK fake_6f30d7a0_0=OK kernel_6f1c60a0=OK
+  0x6f1c71c0 loading 模块 0x40090064 处理体（→6f283320） [raw=out-20261111062446-e102b-fire-fn-y48k.json]
+    unreg_6f30fa20=OK flag_100=OK call_6f283320_a=OK dispatch_6f30eda0=OK
+  0x6f2c4280 LAN/BNET host-attach 请求体（→6f283430） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    call_6f283430=OK dispatch_0x40090078=OK
+  0x6f283430 身份块 16B 克隆 + 注册 0x40090078 + 6f840180（host-attach 面） [raw=out-20261113121745-e0229b-bodies-cwz4.json]
+    ident_copy_0x10=OK flag_local_14_1=OK reg_6f30ed20_twice=OK provider_6f840180=OK
+  0x6f845d60 NetProviderLOOP 工厂分派（tag='LOOP'） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    alloc_0x6a8=OK ctor_6f845970=OK no_session_call=OK
+  0x6f845970 NetProviderLOOP ctor（含 8B 组件） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    alloc_8_component=OK component_6f858290=OK component_2b4=OK
+  0x6f845f00 NetProviderLOOP connect gate（仅置位/挂接，无会话构造） [raw=out-20261226070425-e0344-local-player-chain-xosw.json]
+    set_67c_1=OK ref_6fbf0bf4=OK no_session_call=OK
+
+[3] 站点字节钉（Game.dll 文件字节直读）
+  0x6f863cce b95814bf6f OK 6f863cc0: mov ecx,0x6fbf1458（会话锁/表基）
+  0x6f863cd8 a16c14bf6f OK 6f863cc0: mov eax,[0x6fbf146c]（会话链头）
+  0x6f863cfe 83b83001000006 OK 6f863cc0: cmp dword [eax+0x130],6（state==6 门）
+  0x6f863d13 f7c200000100 OK 6f863cc0: test edx,0x10000（本地 0x23 已发位）
+  0x6f863d1b 81ca00000100 OK 6f863cc0: or edx,0x10000（置位）
+  0x6f863d21 899680000000 OK 6f863cc0: mov [esi+0x80],edx（写回本机 rec 旗域）
+  0x6f863d2a 8b8848010000 OK 6f863cc0: mov ecx,[eax+0x148]（取本机 rec）
+  0x6f863d30 8b493c OK 6f863cc0: mov ecx,[ecx+0x3c]（本机 rec 流对象）
+  0x6f863d33 e8b82affff OK 6f863cc0: call 6f8567f0（组/发 0x23 GAMELOADED_SELF）
+  0x6f86211f 3bb748010000 OK 6f8620e0: cmp esi,[edi+0x148]（本机 rec 判别）
+  0x6f862127 83bf6001000000 OK 6f8620e0: cmp dword [edi+0x160],0（bVar4 门）
+  0x6f86213e 8b9714010000 OK 6f8620e0: mov edx,[edi+0x114]（链节点偏移 0x14）
+  0x6f862197 ff8f2c010000 OK 6f8620e0: dec dword [edi+0x12c]（链计数--）
+  0x6f86219d 83bf3001000006 OK 6f8620e0: cmp dword [edi+0x130],6
+  0x6f8622a6 e8f5e6feff OK 6f8620e0: call 6f8509a0（0x17 离场通知）
+  0x6f8622b8 e8839cffff OK 6f8620e0: call 6f85bf40
+  0x6f8622bd 83bf3001000006 OK 6f8620e0: cmp dword [edi+0x130],6（尾门）
+  0x6f8622cb e8907bffff OK 6f8620e0: call 6f859e60（摘除后重判全员）
+  0x6f859e68 8b861c010000 OK 6f859e60: mov eax,[esi+0x11c]（链头）
+  0x6f859e84 f6808000000001 OK 6f859e60: test byte [eax+0x80],1（逐 rec bit0）
+  0x6f859e9b 85d2 OK 6f859e60: test edx,edx（空链门）
+  0x6f859e9f 6a01 OK 6f859e60: push 1
+  0x6f859ea3 e8d868ffff OK 6f859e60: call 6f850780（0x1c 全员完成入队）
+  0x6f859eab ba07000000 OK 6f859e60: mov edx,7
+  0x6f859eb1 e96a270000 OK 6f859e60: jmp 6f85c620（会话 state:=7）
+  0x6f860dc5 83be3001000006 OK 6f860d70: cmp dword [esi+0x130],6（state==6 门）
+  0x6f860dce 8b961c010000 OK 6f860d70: mov edx,[esi+0x11c]（链头）
+  0x6f860de0 3882b4000000 OK 6f860d70: cmp byte [edx+0xb4],al（pid 匹配）
+  0x6f860e18 a801 OK 6f860d70: test al,1（重复完成）
+  0x6f860e1c 3b9648010000 OK 6f860d70: cmp edx,[esi+0x148]（本机 rec 判别）
+  0x6f860e24 a900000100 OK 6f860d70: test eax,0x10000（本机须已发 0x23）
+  0x6f860e2b 83c801 OK 6f860d70: or eax,1（置 bit0）
+  0x6f860e30 898280000000 OK 6f860d70: mov [edx+0x80],eax（完成位写站）
+  0x6f860e39 e8b2fbfeff OK 6f860d70: call 6f8509f0（0x18 玩家完成通知）
+  0x6f860e42 e81990ffff OK 6f860d70: call 6f859e60（全员完成判据）
+  0x6f85b481 c7873401000002000000 OK 6f85b2e0: [sess+0x134]=2
+  0x6f85b48b c7874402000001000000 OK 6f85b2e0: [sess+0x244]=1
+  0x6f85b495 89b748010000 OK 6f85b2e0: [sess+0x148]=本机 rec
+  0x6f85b4b0 e86b110000 OK 6f85b2e0: call 6f85c620（state:=1）
+  0x6f85b4b6 b93814bf6f OK 6f85b2e0: mov ecx,0x6fbf1438（id 分配器）
+  0x6f85b4c3 b97414bf6f OK 6f85b2e0: mov ecx,0x6fbf1474（uid 登记表）
+  0x6f85b4c8 894640 OK 6f85b2e0: [rec+0x40]=game id
+  0x6f85b4cf e8fc1f0000 OK 6f85b2e0: call 6f85d4d0（登记 rec uid）
+  0x6f85b4f9 684036866f OK 6f85b2e0: push 6f863640（注册 provider 回调）
+  0x6f85cea5 e8f6b3ffff OK 6f85cde0: call 6f8582a0（NetPlayer ctor）
+  0x6f85ceca 89b3b0000000 OK 6f85cde0: [rec+0xb0]=param_3
+  0x6f85d005 c7823401000002000000 OK 6f85cde0: [sess+0x134]=2
+  0x6f85d00f 899a48010000 OK 6f85cde0: [sess+0x148]=本机 rec
+  0x6f85d02c e8eff5ffff OK 6f85cde0: call 6f85c620
+  0x6f85d03f 894340 OK 6f85cde0: [rec+0x40]=game id
+  0x6f85d04b e880040000 OK 6f85cde0: call 6f85d4d0
+  0x6f8646af 8883b4000000 OK 6f864630: mov [ebx+0xb4],al（pid=byte(param_2+0x33)）
+  0x6f864831 c7864402000001000000 OK 6f864630: [sess+0x244]=1
+  0x6f86483e 899e48010000 OK 6f864630: [sess+0x148]=本机 rec
+  0x6f86485c e8bf7dffff OK 6f864630: call 6f85c620
+  0x6f8648ac 89be18010000 OK 6f864630: 链插入 [sess+0x118]=node
+  0x6f8648b2 ff862c010000 OK 6f864630: inc [sess+0x12c]
+  0x6f8648d0 894340 OK 6f864630: [rec+0x40]=game id
+  0x6f8648d7 e8f48bffff OK 6f864630: call 6f85d4d0
+  0x6f84edf3 ff9090000000 OK 6f84edd0: call [eax+0x90]（先 6f84fd80 复位）
+  0x6f84edfc e87f16ffff OK 6f84edd0: call 6f840480（清 16B 缓冲）
+  0x6f84ee2a e8b11b0200 OK 6f84edd0: call 6f8709e0（PreGame 句柄分配）
+  0x6f84ee5f e86cfa0100 OK 6f84edd0: call 6f86e8d0（NetRouter::PreGame 建体）
+  0x6f84ee70 e8cbfd0100 OK 6f84edd0: call 6f86ec40(1,0)（PreGame 失败支）
+  0x6f84ee9a ff5008 OK 6f84edd0: call [eax+8]（组件 slot2=6f85b2e0）
+  0x6f84fce6 ff9090000000 OK 6f84fcc0: call [eax+0x90]（先复位）
+  0x6f84fd30 e8eb180000 OK 6f84fcc0: call 6f851620（索请求描述符）
+  0x6f84fd61 ff520c OK 6f84fcc0: call [edx+0xc]（组件 slot3=6f85cde0）
+  0x6f28337f e8bc010000 OK 6f283320: call 6f283540（填请求/身份块）
+  0x6f2833a7 e874b90800 OK 6f283320: call 6f30ed20（注册 0x40090073 kind0）
+  0x6f2833ba e861b90800 OK 6f283320: call 6f30ed20（注册 0x40090073 kind1）
+  0x6f2833c8 e883c75b00 OK 6f283320: call 6f83fb50（建会话）
+  0x6f83fb64 e8790b8eff OK 6f83fb50: call 6f1206e2（路径长校）
+  0x6f83fb74 e837f480ff OK 6f83fb50: call 6f04efb0（getter 0xe→provider）
+  0x6f83fb8a ff5264 OK 6f83fb50: call [edx+0x64]（slot25=6f84edd0）
+  0x6f84019a e811ee80ff OK 6f840180: call 6f04efb0（getter 0xe→provider）
+  0x6f8401b1 ff526c OK 6f840180: call [edx+0x6c]（slot27=6f84fcc0）
+  0x6f2cbf6a e8b173fbff OK 6f2cbe60: call 6f283320（菜单 Play 支一）
+  0x6f2cc101 e81a72fbff OK 6f2cbe60: call 6f283320（菜单 Play 支二）
+  0x6f1c732e e8edbf0b00 OK 6f1c71c0: call 6f283320（分支一）
+  0x6f1c74ec e82fbe0b00 OK 6f1c71c0: call 6f283320（分支二 &0x100 支）
+  0x6f2c42a1 e88af1fbff OK 6f2c4280: call 6f283430（host-attach 面）
+  0x6f840b40 b90e000000 OK 6f840b40: mov ecx,0xe（取 provider）
+  0x6f840b50 e9ab120100 OK 6f840b40: jmp 6f851e00（组件 slot16 分发）
+  0x6f30ed03 3bb010060000 OK 6f30ecf0: cmp esi,[eax+0x610]（本机槽门）
+  0x6f30ed0a 0f84301e5300 OK 6f30ecf0: je 6f840b40
+  0x6f2cdbcf e81c110400 OK 6f2cdba0: call 6f30ecf0（屏幕槽位触发本机 0x23）
+  0x6f860ec2 e8093790ff OK 6f860e50: call 6f1645d0（取流对象）
+  0x6f860ec7 89433c OK 6f860e50: mov [ebx+0x3c],eax（rec 流挂接）
+  0x6f860eca 83be4402000000 OK 6f860e50: cmp dword [esi+0x244],0
+  0x6f860f3d f7838000000000001000 OK 6f860e50: test dword [ebx+0x80],0x100000
+
+[4] REA callers（本窗 3 job，函数入口地址）
+  0x6f863cc0 -> []
+  0x6f8567f0 -> [0x6f863cc0]
+  0x6f8620e0 -> [0x6f859bb0, 0x6f85b740, 0x6f862d90]
+  0x6f859e60 -> [0x6f860d70, 0x6f8620e0]
+  0x6f860d70 -> [0x6f860ff0]
+  0x6f85b2e0 -> []
+  0x6f85cde0 -> []
+  0x6f864630 -> []
+  0x6f85f790 -> [0x6f860ff0]
+  0x6f860610 -> [0x6f860ff0]
+  0x6f860a80 -> [0x6f860ff0]
+  0x6f8582a0 -> [0x6f85b2e0, 0x6f85c360, 0x6f85cde0, 0x6f860a80, 0x6f864630, 0x6f86f220, 0x6f874de0]
+  0x6f862f20 -> [0x6f85a1b0, 0x6f85a560, 0x6f85b740, 0x6f85bfc0, 0x6f85c360, 0x6f85d0a0, 0x6f861720, 0x6f8620e0, 0x6f863640, 0x6f864be0]
+  0x6f85d4d0 -> [0x6f85b2e0, 0x6f85c360, 0x6f85cde0, 0x6f860a80, 0x6f864630]
+  0x6f85d3e0 -> [0x6f85b2e0, 0x6f85cde0, 0x6f864630]
+  0x6f840180 -> [0x6f283430]
+  0x6f83fb50 -> [0x6f283320]
+  0x6f84edd0 -> [0x6f8474c0, 0x6f848e60]
+  0x6f84fcc0 -> []
+  0x6f2c4280 -> [0x6f2d4740, 0x6f2d68b0]
+  0x6f283430 -> [0x6f2c4280, 0x6f2d63f0]
+  0x6f283320 -> (无结果)
+  0x6f2cbe60 -> [0x6f2cc4b0]
+  0x6f2d8970 -> [0x6f2da110]
+  0x6f2850c0 -> [0x6f287510]
+  0x6f287510 -> [0x6f287640, 0x6f2876a0]
+  0x6f30ecf0 -> [0x6f2cdba0]
+  0x6f840b40 -> [0x6f2cdba0]
+  0x6f840a60 -> []
+  0x6f840b60 -> [0x6f2fec70, 0x6f2fedf0, 0x6f2fef80, 0x6f30e9c0, 0x6f312490]
+  0x6f845d60 -> [0x6f840080]
+  0x6f845970 -> [0x6f845d60]
+  0x6f845f00 -> []
+  0x6f30e610 -> [0x6f1cd600, 0x6f2850c0, 0x6f2c8120, 0x6f2d86a0, 0x6f2d8790, 0x6f2d8880, 0x6f2d8970, 0x6f2d8a60, 0x6f2d9110, 0x6f2edc20]
+  0x6f840080 -> [0x6f30e610]
+  0x6f863640 -> []
+  0x6f860e50 -> [0x6f863640]
+  0x6f86e8d0 -> [0x6f84edd0]
+  0x6f8709e0 -> [0x6f84edd0, 0x6f852110]
+
+[5] 两路静态矩阵（菜单 Play / -loadfile）
+  [M] 菜单 Play：6f2da110→6f2c3160→6f2d8970(请求填充+dispatch 0x40090064+6f30e610('LOOP',0))
+      → 6f2cbe60(唯一 caller=6f2cc4b0; 内部 6f283320)→6f283320→6f283540 填 A(请求 0xb8B)/B(身份 16B+len+名)
+      → 6f30ed20×2 注 0x40090073(cb 6f284680) → 6f83fb50→getter 0xe provider→[vt+0x64] slot25 6f84edd0
+      → 6f86e8d0 建 NetRouter::PreGame(0xe0)+6f870cc0 → 组件 slot2 6f85b2e0 建 0x290 会话
+      → [sess+0x134]=2,[sess+0x244]=1,[sess+0x148]=本机 rec,[sess+0x278]=0x29 记录,[sess+0x130]=1
+  [L] -loadfile：6f287510(loading 屏准备体: 6f283540+6f30d7a0(0) 状态 0→2+6f2872a0/6f30d840)
+      → 6f2850c0(请求填充+dispatch 0x40090064+6f30e610('LOOP',0)) → 0x40090064 loading 模块分发
+      → 6f1c7530(key 0x40090064 支)→6f1c71c0 → 6f283320（站点 6f1c74ec/6f1c732e）
+      → 6f283320 之后与 [M] 全同（同一 provider/组件/会话构造）
+  实例来源：两路都经 FUN_6f30e610(ecx='LOOP',edx=0)→FUN_6f840080→FUN_6f845d60 建 NetProviderLOOP(0x6a8)，
+      内嵌 8B NetClient 组件 [provider+0x2b4]（vtable 0x6fa678d8, 18 槽）；FUN_6f845f00 仅 connect gate(置 +0x67c=1)，不建会话。
+  实际参与集合：链仅由 4 个插入站写入（6f85f8d1/6f860753/6f860c32/6f8648ac）；本地会话 244=1&state=1 只命中
+      op 0x02 6f85f790（pid!=0&&<=[sess+0x10c] 来自报文 pid 字节）→ 插链并写 [rec+0xb4]=pid；
+      op 0x06 6f860a80 仅 state>3 迟到加入；组件 slot8 6f864630 自插链并设 pid=byte(param_2+0x33)（host/join 面）。
+  标识映射：game id=[sess+0xc]=6f85d3e0()→组件+4/rec+0x40/0x29rec；uid=6f85d4d0(rec) 入表 0x6fbf1470；
+      pid=[rec+0xb4]（1..max，自报文）；玩家号=[rec+0x44]（6f85d0a0 统设）；本机 rec=[sess+0x148]（+0x3c 流经 6f860e50 挂接）。
+  首次完成边沿：
+      ① 发 0x23：glue 屏 tick 6f2cdba0@6f2cdbcf → 6f30ecf0(slot)（门 slot==[env+0x610]）→6f840b40→6f851e00
+         →6f863cc0（门 [sess+0x130]==6 ∧ [localrec+0x80]&0x10000==0）→置 0x10000 + 6f8567f0([rec+0x3c]) 发 0x23
+      ② 收 0x08：cb2 op 0x08=6f860d70 → 门 state==6 → 链内 [rec+0xb4]==pid → 已置 bit0 则 no-op(返1)
+         → (rec!=[sess+0x148]∨rec&0x10000) → [rec+0x80]|=1（站 6f860e30）→ 6f8509f0(0x18 玩家完成通知)
+         → 6f859e60（空链/有未置位→返；全置→6f850780(1) 0x1c 全员完成 + 6f85c620(sess,7)）
+  空/部分/全部/重入/失败：
+      空链：6f859e60 头<=0 即返（不发 0x1c）；部分：任一 rec bit0=0 即返；
+      全部：全员 bit0 → 6f850780(owner,1) + state:=7；重入：0x23 位已置→跳过；0x08 重复→返 1；state!=6→返 1；
+      失败：6f860d70 无会话/无匹配→返 0/1 不写；6f863cc0 无会话/state!=6/已置→不发；
+      构造失败：6f85b2e0/6f85cde0 param_3==0 → 6f8504b0(7,...) 事件早退；6f84edd0 PreGame 失败支 6f86ec40(1,0)。
+  注销时机：6f8620e0（callers: 6f859bb0 离队/6f85b740 拆除/6f862d90 远端离队）
+      → 释放 +0x3c、清 bit1 调 6f8654f0、摘链+6f862f20 表删+[sess+0x12c]--、state<6 摘 StartPlayer、
+      摘 HandoffReady、bVar4 时 6f8509a0(0x17)、6f85bf40；尾部 state==6 时 6f859e60 重判（末人离开后空链不发 0x1c）。
+  业务域区分：玩家完成通知=0x18(6f8509f0)/0x17(6f8509a0)；全员完成=0x1c(6f850780←6f859e60) 及本窗 state7；
+      屏幕 Ready=0x4009007e→6f2848d0→6f1c5bb0（E-0338/E-0342 既有）；[env+0x278] 记录态 1→3→4 属 CNetSession 记录域，
+      与 [sess+0x130] NetClient 会话域（1/6/7）不同宿主，不得混用。
+
+[6] LocalReadyParticipant 口径与待证输入
+  可生成口径（证据闭合）：参与者=链节点 rec；pid=[rec+0xb4]；玩家号=[rec+0x44]；
+      装载完成位=[rec+0x80]&1（写站唯一 6f860e30）；全员完成判据=6f859e60（空链不产 0x1c）；
+      本机判别 rec==[sess+0x148] 且门要求本地 0x10000（0x23 已发，写站 6f863d21/6f863d33）。
+  仍待证输入：
+      P1 op 0x02 首包/参与者广播的 Router 侧产生站（NetRouter::PreGame 同进程路由发端未在本窗取证；
+         6f85f790 依赖报文 pid 字节且要求 pid!=0，本地单参与者 pid 取值未实测）；
+      P2 本机 rec([sess+0x148]) +0x3c 流挂接 6f860e50 的调用站（REA callers 仅 6f863640；loop 本地具体触发顺序未证）；
+      P3 6f1c7530 事件监听安装站（.rdata 0x6f965dd8 静态表；无 imm xref）与 -loadfile 实际分支（6f1c74ec 的 &0x100 旗标来源）；
+      P4 Ordinal_401 分配是否清零（决定 [rec+0xb4] 初始 0；构造器 6f8582a0/6f85b2e0 不写 +0xb4）；
+      P5 本机运行期采样只证 [env+0x610]=0、[env+0x278] 1→3→4；未采 [sess+0x130]、[sess+0x11c] 链与 [rec+0x80]。
+
+RESULT predicates_fail=0 station_fail=0
