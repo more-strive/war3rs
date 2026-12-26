@@ -1330,6 +1330,11 @@ fn unit_faces_and_unit_event_registration() {
         .expect("域外玩家静默形（返 0 非错）");
     assert_eq!(null.value, 0, "玩家解析失败=FUN_6f1d03d0 返 0 短路");
     let rec = core.units().get(&UNIT_HANDLE_BASE).unwrap();
+    // `flags_20=2`＝可选旗创建期供给：E-0328 R525 落码＋E-0278 R529 定谳④
+    // 勘正后为**产品显式缺省承载**（引擎创建链尾站 `FUN_6f6608c0(unit,1)`
+    // 走订单记录链为 no-op 零写站，引擎创建链不置可选旗；`create_unit_world`
+    // 在 `flags_5c & 0x4 == 0 && flags_5c & 0x100 == 0` 门下显式置 bit1，
+    // 见 `script_runtime/tick_exec/state.rs`）。其余字段仍整记录对拍。
     assert_eq!(
         rec,
         &UnitRecord {
@@ -1338,6 +1343,7 @@ fn unit_faces_and_unit_event_registration() {
             x: 2.0,
             y: 3.0,
             face: 90.0,
+            flags_20: 2,
             ..UnitRecord::default()
         }
     );
