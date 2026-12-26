@@ -91,25 +91,38 @@ try {
                 }
             }
             # 自述清单（§7③）+可复现双跑对比（§7④）：双跑口径=同源码提交、
-            # 同构建条件连续两跑（P4_PACK_RESEARCH §7④/消费注记1）。旧清单的
-            # sha256 只在 source-commit 与当前提交相同时才是本提交的基准；异
-            # 提交=当前提交自己的首跑基准。候选校验通过前不触碰已发布产物
-            # （先校验、后发布；失配时上一跑产物+清单字节保持可核对）。
+            # 同构建条件连续两跑（P4_PACK_RESEARCH §7④/消费注记1）。健康基准至少
+            # 需要与当前提交同源的有效 SHA-256（64 位十六进制）；同提交但缺 sha256
+            # 或非法值属损坏基准——明示拒绝并保留入场产物/清单字节，绝不输出
+            # result=match。异提交=当前提交自己的首跑基准。候选校验通过前不触碰
+            # 已发布产物（先校验、后发布；失配时上一跑产物+清单字节保持可核对）。
             $dist = Join-Path $PSScriptRoot 'dist\game-client'
             $manifest = Join-Path $dist 'manifest.txt'
             $publishedExe = Join-Path $dist 'game_client.exe'
-            $prevHash = $null
-            $prevCommit = $null
-            if (Test-Path -LiteralPath $manifest -PathType Leaf) {
-                foreach ($line in Get-Content -LiteralPath $manifest) {
-                    if ("$line" -like 'sha256=*') { $prevHash = "$line".Substring(7).Trim() }
-                    elseif ("$line" -like 'source-commit=*') { $prevCommit = "$line".Substring(14).Trim() }
+            function Get-PackManifestField([string[]]$Lines, [string]$Key) {
+                foreach ($line in $Lines) {
+                    if ("$line" -like "$Key=*") { return "$line".Substring($Key.Length + 1).Trim() }
                 }
+                return ''
+            }
+            $prevHash = ''
+            $prevCommit = ''
+            if (Test-Path -LiteralPath $manifest -PathType Leaf) {
+                $prevLines = @(Get-Content -LiteralPath $manifest)
+                $prevHash = Get-PackManifestField $prevLines 'sha256'
+                $prevCommit = Get-PackManifestField $prevLines 'source-commit'
             }
             $sameCommit = ($prevCommit -and "$prevCommit" -eq $commit)
-            if ($sameCommit -and $prevHash -and $prevHash -ne $hash) {
-                Write-Error "package-milestone: double-run hash mismatch previous=$prevHash current=$hash (source-commit=$commit); published artifacts left untouched"
-                exit 1
+            if ($sameCommit) {
+                if ($prevHash -notmatch '^[0-9a-fA-F]{64}$') {
+                    Write-Error "package-milestone: damaged manifest baseline (source-commit=$commit, sha256='$prevHash' is missing or not a 64-hex SHA-256); published artifacts left untouched"
+                    exit 1
+                }
+                $prevHash = $prevHash.ToLowerInvariant()
+                if ($prevHash -ne $hash) {
+                    Write-Error "package-milestone: double-run hash mismatch previous=$prevHash current=$hash (source-commit=$commit); published artifacts left untouched"
+                    exit 1
+                }
             }
             New-Item -ItemType Directory -Force -Path $dist | Out-Null
             # 发布事务：先落暂存候选并核对暂存哈希，再备份旧产物，最后两步移动并
@@ -171,7 +184,8 @@ try {
                     elseif ("$line" -like 'source-commit=*') { $verifyCommit = "$line".Substring(14).Trim() }
                 }
                 $actualHash = (Get-FileHash -LiteralPath $publishedExe -Algorithm SHA256).Hash.ToLowerInvariant()
-                if ($verifyHash -ne $actualHash -or $verifyCommit -ne $commit) {
+                if ($verifyHash -notmatch '^[0-9a-fA-F]{64}$' -or
+                    $verifyHash.ToLowerInvariant() -ne $actualHash -or $verifyCommit -ne $commit) {
                     throw "published pair inconsistent: manifest=$verifyHash/$verifyCommit artifact=$actualHash/$commit"
                 }
             }

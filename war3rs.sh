@@ -88,22 +88,35 @@ case "${1:-}" in
             exit 1
         fi
         # 自述清单（§7③）+可复现双跑对比（§7④）：双跑口径=同源码提交、同构建
-        # 条件连续两跑（P4_PACK_RESEARCH §7④/消费注记1）；异提交=当前提交自己的
-        # 首跑基准。候选校验通过前不触碰已发布产物，失配时旧产物+清单字节保持可核对。
+        # 条件连续两跑（P4_PACK_RESEARCH §7④/消费注记1）。健康基准至少需要与
+        # 当前提交同源的有效 SHA-256（64 位十六进制）；同提交但缺 sha256/非法值
+        # 属损坏基准——明示拒绝并保留入场产物/清单字节，绝不输出 result=match。
+        # 异提交=当前提交自己的首跑基准。候选校验通过前不触碰已发布产物，失配
+        # 时旧产物+清单字节保持可核对（与 war3rs.ps1 同口径）。
+        manifest_field() {
+            grep -m1 "^$1=" "$2" 2>/dev/null | cut -d= -f2- | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
+        }
         manifest_dir=dist/game-client
         manifest_file="$manifest_dir/manifest.txt"
         published_exe="$manifest_dir/game_client.exe"
         prev=''
         prev_commit=''
         if [ -f "$manifest_file" ]; then
-            prev=$(grep '^sha256=' "$manifest_file" | head -n 1 | cut -d= -f2)
-            prev_commit=$(grep '^source-commit=' "$manifest_file" | head -n 1 | cut -d= -f2)
+            prev=$(manifest_field sha256 "$manifest_file")
+            prev_commit=$(manifest_field source-commit "$manifest_file")
         fi
         same_commit=0
         if [ -n "$prev_commit" ] && [ "$prev_commit" = "$commit" ]; then same_commit=1; fi
-        if [ "$same_commit" -eq 1 ] && [ -n "$prev" ] && [ "$prev" != "$hash" ]; then
-            echo "package-milestone: double-run hash mismatch previous=$prev current=$hash (source-commit=$commit); published artifacts left untouched" >&2
-            exit 1
+        if [ "$same_commit" -eq 1 ]; then
+            if ! printf '%s' "$prev" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+                echo "package-milestone: damaged manifest baseline (source-commit=$commit, sha256='$prev' is missing or not a 64-hex SHA-256); published artifacts left untouched" >&2
+                exit 1
+            fi
+            prev=$(printf '%s' "$prev" | tr '[:upper:]' '[:lower:]')
+            if [ "$prev" != "$hash" ]; then
+                echo "package-milestone: double-run hash mismatch previous=$prev current=$hash (source-commit=$commit); published artifacts left untouched" >&2
+                exit 1
+            fi
         fi
         mkdir -p "$manifest_dir"
         # 发布事务：先落暂存候选并核对暂存哈希，再备份旧产物，最后两步移动并回读
@@ -138,10 +151,13 @@ case "${1:-}" in
         mv -f "$stage_manifest" "$manifest_file" || fail_pack "manifest publish failed"
         # 发布后回读：清单须可解析、sha256 等于实际产物、来源提交一致。
         [ -f "$manifest_file" ] && [ -f "$published_exe" ] || fail_pack "published artifact or manifest missing"
-        vhash=$(grep '^sha256=' "$manifest_file" | head -n 1 | cut -d= -f2)
-        vcommit=$(grep '^source-commit=' "$manifest_file" | head -n 1 | cut -d= -f2)
+        vhash=$(manifest_field sha256 "$manifest_file")
+        vcommit=$(manifest_field source-commit "$manifest_file")
         actual=$(hash_file "$published_exe")
-        [ "$vhash" = "$actual" ] && [ "$vcommit" = "$commit" ] || fail_pack "published pair inconsistent: manifest=$vhash/$vcommit artifact=$actual/$commit"
+        vhash_lc=$(printf '%s' "$vhash" | tr '[:upper:]' '[:lower:]')
+        if ! printf '%s' "$vhash" | grep -Eq '^[0-9a-fA-F]{64}$' || [ "$vhash_lc" != "$actual" ] || [ "$vcommit" != "$commit" ]; then
+            fail_pack "published pair inconsistent: manifest=$vhash/$vcommit artifact=$actual/$commit"
+        fi
         cleanup_pack
         if [ "$same_commit" -eq 1 ]; then
             echo "REPRO previous=$prev current=$hash result=match"
