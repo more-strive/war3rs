@@ -1710,3 +1710,79 @@ fn corpus_native_bridge_structured_inventory() {
     }
     assert!(ok >= 5, "实现面引用应非空（桥在档族）：Ok={ok}");
 }
+
+/// E-0342 槽记录带链级供给面（`install_slot_record_band` × `install_script_lane`）：
+/// 未供给＝槽状态缺省 EMPTY（禁用本地玩家句柄/地图玩家数/会话状态模拟）；
+/// 先供给后装车道与先装车道后供给两条路径都投影到脚本执行域，重装车道自动重放。
+/// 语料：Booty Bay 真档会话（`mk_chain`；会话本身不带 9B 槽记录带，供给带＝
+/// 调用方显式提供的原版字段向量）。
+#[test]
+fn slot_record_band_supply_replays_with_script_lane() {
+    use war3::glue::teamsetup::SlotRecord9B;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::tick_exec::{SlotRecordBand, PLAYER_HANDLE_BASE};
+
+    let out = compile("function noop takes nothing returns nothing\nendfunction\n");
+    let band = SlotRecordBand {
+        records: vec![
+            SlotRecord9B::decode([1, 0xff, 2, 0, 1, 5, 1, 0, 85]), // slot0 人 PLAYING
+            SlotRecord9B::decode([2, 0xff, 2, 1, 0x0c, 2, 1, 1, 100]), // slot1 观察者
+        ],
+        slots: vec![0, 1],
+        active_count: 2,
+        capacity: 2,
+        band_count: 2,
+        player_lookup: [(1, 0)].into_iter().collect(),
+    };
+    let handle = |slot: i32| Slot {
+        kind: 0,
+        value: PLAYER_HANDLE_BASE + slot,
+    };
+    let read_core = |chain: &mut WorldEntryChain, name: &str, slot: i32| {
+        chain
+            .script_exec_mut()
+            .expect("车道在场")
+            .core
+            .try_call(name, &[handle(slot)])
+            .expect("native")
+            .value
+    };
+
+    // A：未供给车道保持缺省 EMPTY（无隐式模拟）。
+    let mut plain = mk_chain("band_plain");
+    plain
+        .install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("装载遍");
+    assert!(plain.slot_record_band().is_none());
+    assert_eq!(read_core(&mut plain, "GetPlayerSlotState", 0), 0);
+    assert_eq!(read_core(&mut plain, "GetPlayerController", 0), 5);
+
+    // B：先供给（车道未装→存链级）→装车道自动投影。
+    let mut chain = mk_chain("band_before_lane");
+    chain.install_slot_record_band(band.clone());
+    assert!(chain.slot_record_band().is_some());
+    chain
+        .install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("装载遍");
+    assert_eq!(read_core(&mut chain, "GetPlayerSlotState", 0), 1);
+    assert_eq!(read_core(&mut chain, "GetPlayerController", 0), 0);
+    assert_eq!(read_core(&mut chain, "GetPlayerSlotState", 1), 2);
+    assert_eq!(read_core(&mut chain, "IsPlayerObserver", 1), 1);
+
+    // 重装车道（执行域重置）→ 链级槽记录带自动重放。
+    chain
+        .install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("重装遍");
+    assert_eq!(read_core(&mut chain, "GetPlayerSlotState", 0), 1);
+    assert_eq!(read_core(&mut chain, "GetPlayerSlotState", 1), 2);
+
+    // C：车道已在场时供给 → 即刻投影当前执行域。
+    let mut late = mk_chain("band_after_lane");
+    late.install_script_lane(out.words, out.symbol_names)
+        .expect("装载遍");
+    assert_eq!(read_core(&mut late, "GetPlayerSlotState", 0), 0);
+    late.install_slot_record_band(band);
+    assert_eq!(read_core(&mut late, "GetPlayerSlotState", 0), 1);
+    assert_eq!(read_core(&mut late, "GetPlayerSlotState", 1), 2);
+    assert_eq!(read_core(&mut late, "GetPlayerController", 0), 0);
+}

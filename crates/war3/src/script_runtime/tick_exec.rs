@@ -158,6 +158,8 @@ mod records;
 /// REGION-EVENT-W 接线刀）。
 mod region_wire;
 mod runtime;
+/// E-0342 `FUN_6f282510` 槽状态装填产品投影（9B 槽记录带→MapHostState）。
+mod slot_record_band;
 mod state;
 
 pub use events::{
@@ -202,6 +204,11 @@ pub use records::{
     FILTER_HANDLE_BASE, FORCE_HANDLE_BASE, GROUP_HANDLE_BASE, HEVENT_HANDLE_BASE,
     LOCATION_HANDLE_BASE, PLAYER_HANDLE_BASE, RECT_HANDLE_BASE, SOUND_HANDLE_BASE,
     TIMERDIALOG_HANDLE_BASE, TIMER_HANDLE_BASE, UNIT_HANDLE_BASE,
+};
+pub use slot_record_band::{
+    SlotRecordBand, SlotRecordBandApply, SlotRecordBandBranch, SlotRecordBandEntry,
+    PLAYER_ID_UNMATCHED, PLAYER_SLOT_STATE_EMPTY, PLAYER_SLOT_STATE_LEFT,
+    PLAYER_SLOT_STATE_PLAYING,
 };
 pub use region_wire::{
     RegionCellReport, RegionWireDelivery, RegionWireGates, RegionWireReport, RegionWireSkip,
