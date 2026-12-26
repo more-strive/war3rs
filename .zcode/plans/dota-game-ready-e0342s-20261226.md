@@ -66,3 +66,24 @@ E-0342 增补 D/R665（`docs/evidence/e0342.md`）；无新 REA/资源依赖；�
 - `cargo test -p war3 --test worldclock_e0231` → 14 passed; 0 failed（含 t14）。
 - `cargo test -p war3 --bin game_client dota_local_ready_record_source_contract_and_mismatches -- --nocapture` → 1 passed; 0 failed（3.28s）。
 - 未改行为代码，仅文档/注释与测试。
+
+## 续：取证窗 W2/R666（2026-12-26，E-0342 剩余未决项：增补 B ③⑦＋增补 D ⑥）
+
+### 目标
+继续处理 E-0342 剩余项：增补 B 未决③（`DAT_6fbb81d4` 钟与族 `[+0x48]` 推进方）、未决⑦（`6f1c3330` 宿主）、增补 D 剩余⑥（五叶体 REA invalid_input、0x1c 运行期单点捕获）。
+
+### 实现/证据范围
+- REA job `e0342t-remaining`（30 调用：五叶体 read_bytes/inspect/resolve、四常量 read_bytes、6f02efc0/eef0/c790/6f053b90 汇编与 callers、6f1c3390/6f1c3330 汇编与 callers、宿主/调用点 inspect）＋ `e0342t-host`。
+- 运行期只读高频探针两轮（外部 `.local/e0342e/rt_capture_1c.py` 记录队列 619,200 轮；`rt_ctx_capture.py` ctx 快照 301,114 轮/3,771 指针跟随）。
+- 入库 `evidence/jobs/`、`evidence/raw/`、`evidence/experiments/`、解析器 `evidence/parsers/probe_e0342t_open_items.py` 与摘要 `evidence/summaries/e0342t-open-items-closure.txt`；更新 `docs/evidence/e0342.md` 增补 E、`docs/EVIDENCE.md` E-0342 行。
+
+### 结论
+- ③**闭（更正）**：四地址皆只读浮点常量（0.1/eps/0.0/299.0；299 由 CRT 静态初始化写入），无全局钟；`[+0x48]`=ctor 周期阈值，`[+0x40]` 按 caller delta 累加；`6f02efc0` 0.1s 定步、`6f02eef0` 299s 分块。
+- ⑦**闭**：宿主=CGameWar3 全局 `[0x6fbe4238]`（`6f1e4175`→`6f1e417c`→`6f1c3390`→`6f1c3330`）。
+- ⑥ 五叶体 REA 根因=Ghidra `not_in_procedure`（read_bytes 完整，capstone 字节复核）；0x1c 运行期单点捕获两轮未观测（type28/队列项 hits=0），记非阻塞沿留；静态唯一链闭合不变。
+- 无生产行为码/crates 改动。
+
+### 验证结果（定向；全量未跑〔多窗口令〕）
+- `python -I evidence/parsers/probe_e0342t_open_items.py --write` / `--check`：同哈希 `11016999df8ffbf6874731026f846a14480d06d1fb431391b598095f553147ea`。
+- `cargo test -p war3 --test evidence_index_format`：6 passed；0 failed。
+- 运行期只读原语＋隔离副本 `.local/e0342d/inst_dota`＋窗口离屏；未访问安装源、零写内存/注入、零视觉判读。

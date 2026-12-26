@@ -1,0 +1,38 @@
+# E-0342 增补 E 剩余未决项收口摘要（probe_e0342t_open_items.py）
+subject Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw out-20261226034624-e0342t-remaining-95u1.json sha256 f3943dd6ef47394a5cb9bda9a2321ef9cf4692928f909ec446ed96507bdf4a92
+raw out-20261226034657-e0342t-host-85no.json sha256 69d7eacb36989b6029277d3a3e0883f8ada5b47eff2372819c2937ef01d11091
+exp e0342t-rt-record-queue-probe.jsonl.gz sha256 18899253ab7b892073f3e01772133c0753a8eb136351f340a1c33184902b5fe1
+exp e0342t-rt-ctx-probe.jsonl.gz sha256 c4ffa62e4676243c37e2b3afc6e5bdc984bf886c4a231c21441f77a07a18aa71
+## E1 常量池（增补 B 未决③ 更正：无全局钟推进方）
+  0x6fb593bc image_bytes=cdcccc3d f32=0.100000001
+  0x6fb59470 image_bytes=95bf5635 f32=8.00000009e-07
+  0x6fbb81d4 image_bytes=00000000 f32=0
+  0x6fbb82d4 image_bytes=00000000 f32=0
+  static_init@6f001e20 bytes=ba2b010000b9d482bb6fe9611d0500cc => edx=0x12b(299) ecx=0x6fbb82d4 jmp 6f053b90
+  6f053b90=i2f store([EDI], edx)；299.0f 位型=0x43958000（起始 BSS=0 由 CRT 静态构造写入）
+## E2 timer 族 [+0x48]/[+0x40] 与时间增量的真实来源
+  callers 6f02efc0=0x6f1c1f20,0x6f281330,0x6f2c3160
+  callers 6f02eef0=0x6f1c1f20,0x6f281330,0x6f2c3160,0x6f34d3d0
+  0x6f1c2078 MOV ECX,0x6fb593bc
+  0x6f2813f3 MOV ECX,0x6fb593bc
+  0x6f2c326b MOV ECX,0x6fb593bc
+  0x6f2813f8 CALL 0x6f02efc0
+  6f02efc0 主路径时间增量=0.1f(0x6fb593bc)；6f02eef0 以 299f 分块切 caller delta（>299 循环各步 299f）
+  6f02c790 ctor：timer+0x40=0.0f(0x6fbb81d4)，timer+0x48=*param_1（周期阈值）
+  6f036e70 步体：+0x40 累加 caller delta，跨 +0x48 阈值后相减＋eps(0x6fb59470) 近零吸附并回调
+## E3 6f1c3330 宿主与玩家链（增补 B 未决⑦ 闭）
+  callers 6f1c3390=0x6f1e4160,0x6f251000,0x6f280690,0x6f281cc0,0x6f282510
+  0x6f1e4175 MOV ECX,dword ptr [0x6fbe4238]
+  0x6f1e417c CALL 0x6f1c3390
+  => ECX=[0x6fbe4238]=CGameWar3 全局对象，槽 0x58 玩家指针表；env+8 不参与
+## E4 增补 D 剩余⑥：五叶体 REA 覆盖缺口 + 运行期单点捕获观察
+  0x6f030ae0 read_bytes=8b0dbc82bb6f8b414483604c..... resolve=n/a inspect=undecodable
+  0x6f030b10 read_bytes=8b0dbc82bb6f8b414083604c..... resolve=n/a inspect=undecodable
+  0x6f030d00 read_bytes=a1bc82bb6fc7403c01000000..... resolve=not_in_procedure inspect=undecodable
+  0x6f030d30 read_bytes=a1bc82bb6fc7403801000000..... resolve=n/a inspect=undecodable
+  0x6f05b1e0 read_bytes=578bf985ff750b6a57e83454..... resolve=not_in_procedure inspect=undecodable
+  e0342t-rt-record-queue-probe.jsonl.gz iters=619200 reached4=True seen_types={'(1, 1)': [9.31734, 10788], '(26, 1)': [10.34979, 144727], '(27, 1)': [10.34979, 144727], '(31, 2)': [14.43906, 558400], '(31, 1)': [14.45643, 559944]} capture_1c=0 states=[(2, 1), (0, 10580), (1, 17731), (3, 202789), (4, 558400)]
+  e0342t-rt-ctx-probe.jsonl.gz iters=301114 snaps=148 ptr_follows=3771 hits=0 states=[(2, 1), (0, 6178), (1, 12044), (3, 120000), (4, 278000)]
+  运行期窗口边界：记录队列两轮 ~0.62–0.77M 次高频轮询（~7–10µs/次）未观测 type 28；
+  EvtSched ctx 快照 301k 次/3 ctx/3771 指针跟随 hits=0；静态唯一链闭合不变，运行期单点捕获未取得。

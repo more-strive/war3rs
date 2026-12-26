@@ -1,0 +1,16 @@
+{
+  "calls": [
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1e4160"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f1e4175"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f1e417c"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f2813f3"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f2813fd"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f2c326b"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f2c3275"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f1c2078"}},
+    {"tool": "inspect_native_instruction", "args": {"address": "0x6f1c2082"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1c3330"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f1c3390"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f036e70"}}
+  ]
+}
