@@ -285,6 +285,7 @@ fn t4_dual_instance_download_ready_lockstep_and_kick() {
             2,
             0,
             sample_slots(4),
+            false, // custom_forces：标准队伍样本（E-0321 消费注记六）
         )
         .expect("host bind");
     assert!(bound > 0);
