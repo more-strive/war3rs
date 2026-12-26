@@ -1,0 +1,412 @@
+# E-0343 上游输入两路矩阵—机械提取摘要（probe_e0343_upstream_matrix.py v1）
+subject_game_dll_sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+subject_expected=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a match=True
+
+## 0x6f3098d0 | 记录分发器（段A预门/段B跳表）
+body_raw=evidence/raw/out-20261112083420-e0210-b-send-1myg.json len=20759 sha256=d83b154e8156b11e01c466356b4cd14420f4741cc7f7e8691ef6b2f9eac0d893
+callers_raw=evidence/raw/out-20261112083420-e0210-b-send-1myg.json sha256=d83b154e8156b11e01c466356b4cd14420f4741cc7f7e8691ef6b2f9eac0d893
+callers=["0x6f30ade0"]
+  pred case0x10_wrap_6f2f6f50=True
+  pred case0x10_name_CNetEventGameCreate=True
+  pred case0x1b_wrap_6f2f7a40=True
+  pred case0x1b_name_CNetEventGameStart=True
+  pred case0x1c_wrap_6f2f7850=True
+  pred gate_slot_eq_env610=True
+  pred gate_state_lt1_for_0x10=True
+  pred cb_6f3107d0_on_case0x10=True
+  pred cb_6f310990_on_case0x1b=True
+  pred gate_state_eq1_for_0x1b=True
+  pred latch_env610_eq1=True
+  pred latch_1c74_from_ac4=True
+  pred tag_pool_none_zero=True
+  pred recordstate_1_on_0x1b=True
+  pred replaystate_3_on_0x1b=True
+  pred replaystate_2_on_0x1b=True
+  pred temp_replay_write=True
+  pred tail_1b_115750=True
+
+## 0x6f30ade0 | 队列走查（6f307980→6f3098d0→6f307880）
+body_raw=evidence/raw/out-20261113021335-e0219d16-a-ade0bac0-5gi5.json len=5502 sha256=b1e511cd1a9f5cfb11ed75c83576a7042623307ebd7325ae4603b3abbbea4eb7
+callers_raw=evidence/raw/out-20261112152251-e2219g-fill-pb5o.json sha256=952fb94d0915547464bc514c3dd0ece55f9ba26ce3f1f95810c13d59fa3f5e02
+callers=["0x6f30ff00", "0x6f310f20"]
+  pred calls_6f307980=True
+  pred calls_6f3098d0=True
+  pred calls_6f307880=True
+  pred env_f40_head=True
+  pred env_173c_1744_gate=True
+
+## 0x6f30d7a0 | FAKE 站（状态 0→2；0x10 等效直调）
+body_raw=evidence/raw/out-20261224095320-g-role-9ss9.json len=748 sha256=a9ab09726e165ebb2591154c23c6967aae13906f685fa31bc6c259d29526c182
+  pred gate_state_eq0=True
+  pred writes_288_28c_1=True
+  pred copy_2e_dwords_13c=True
+  pred net_slot_6f306e60_arg1_1=True
+  pred writes_2dc=True
+  pred setgamestate_2=True
+  pred ret_1_else_0=True
+
+## 0x6f2f6f50 | 0x10 记录包装体 CNetEventGameCreate
+body_raw=evidence/raw/out-20261116084011-e0231n-live-close-oakd.json len=1267 sha256=40496d095c98af3a93bdbb5771d563fadf683c4e77aeb3f6a6f5123e7cd9462a
+callers_raw=evidence/raw/out-20261116084011-e0231n-live-close-oakd.json sha256=40496d095c98af3a93bdbb5771d563fadf683c4e77aeb3f6a6f5123e7cd9462a
+callers=["0x6f3098d0"]
+  pred class_key_40090073=True
+  pred vt18_send_gate=True
+  pred name=True
+  pred typed_read_6f83e290=True
+  pred dual_observer_6f30ada0=True
+  pred parse_err_6f310e40=True
+
+## 0x6f3107d0 | 0x10 回调（kind==1→写描述符+SetGameState 1）
+body_raw=evidence/raw/out-20261113124458-e0210g-hashgate-ycdt.json len=905 sha256=03f2af49a5c98c7335cb4b757d68015274a3082524ab7b1aef52a7979b36f7c5
+  pred gate_evt14_eq1=True
+  pred writes_288_1=True
+  pred writes_28c_1=True
+  pred copy_2e_dwords_13c=True
+  pred net_slot_byte_18=True
+  pred calls_6f306e60=True
+  pred writes_2dc=True
+  pred setgamestate_1=True
+  pred kind_ne1_6f8401c0_ec=True
+
+## 0x6f2f7a40 | 0x1b 记录包装体 CNetEventGameStart
+body_raw=evidence/raw/out-20261116084011-e0231n-live-close-oakd.json len=1004 sha256=40496d095c98af3a93bdbb5771d563fadf683c4e77aeb3f6a6f5123e7cd9462a
+callers_raw=evidence/raw/out-20261116084011-e0231n-live-close-oakd.json sha256=40496d095c98af3a93bdbb5771d563fadf683c4e77aeb3f6a6f5123e7cd9462a
+callers=["0x6f3098d0"]
+  pred class_key_4009007e=True
+  pred vt18_send_gate=True
+  pred name=True
+  pred dual_observer=True
+
+## 0x6f310990 | 0x1b 回调（kind==1→6f3121c0+SetGameState 3）
+body_raw=evidence/raw/out-20261113124458-e0210g-hashgate-ycdt.json len=181 sha256=03f2af49a5c98c7335cb4b757d68015274a3082524ab7b1aef52a7979b36f7c5
+  pred gate_evt14_eq1=True
+  pred calls_6f3121c0=True
+  pred setgamestate_3=True
+
+## 0x6f312740 | CNetSession::SetGameState（写 env+slot*0x304+0x278）
+body_raw=evidence/raw/out-20261224095320-g-role-9ss9.json len=1039 sha256=a9ab09726e165ebb2591154c23c6967aae13906f685fa31bc6c259d29526c182
+callers_raw=evidence/raw/out-20261114063754-e0231j-state-writers-zul2.json sha256=ef48cb800848f3e6e18e0364e198bc020a9e612bb55495498955ea01bfa879bc
+callers=["0x6f30b460", "0x6f30d7a0", "0x6f30d880", "0x6f30d910", "0x6f30ef30", "0x6f30ff00", "0x6f3107d0", "0x6f310870", "0x6f310900", "0x6f310990", "0x6f311d30"]
+  pred reads_270=True
+  pred writes_270=True
+  pred same_state_ok=True
+  pred case0_any=True
+  pred case1_2_cur0=True
+  pred case3_cur1=True
+  pred case4_cur_3_5_6=True
+  pred case5_cur_4_6=True
+  pred case6_cur5=True
+  pred reject_log=True
+
+## 0x6f311d30 | 记录复位站（写 prev+SetGameState 0）
+body_raw=evidence/raw/out-20261224095320-g-role-9ss9.json len=1397 sha256=a9ab09726e165ebb2591154c23c6967aae13906f685fa31bc6c259d29526c182
+  pred copies_270_to_274=True
+  pred setgamestate_0=True
+  pred clear_27c_284=True
+
+## 0x6f3128d0 | CNetData::SetRecordState（写 env+0xbe4）
+body_raw=evidence/raw/out-20261112084510-e0214-g-recordstart-fala.json len=423 sha256=402efcc075142ca31bd3b9433e85d158fc07a62b9a06cc0eb9f7766a88112d21
+callers_raw=evidence/raw/out-20261224093227-d-stream-fill-iy1i.json sha256=e2c6afbe6d4df643b6d26816db18834fe10c63dbba4ed42b08aef6e9e2e0a7f6
+callers=["0x6f307aa0", "0x6f3098d0", "0x6f311f50"]
+  pred reads_be4=True
+  pred from_%s_to_%s=True
+  pred allow_0=True
+  pred allow_1_from_0=True
+  pred ret0_on_illegal=True
+  pred writes_be4=True
+
+## 0x6f312930 | SetReplayState（写 env+0x614）
+body_raw=evidence/raw/out-20261224093227-d-stream-fill-iy1i.json len=905 sha256=e2c6afbe6d4df643b6d26816db18834fe10c63dbba4ed42b08aef6e9e2e0a7f6
+callers_raw=evidence/raw/out-20261224093227-d-stream-fill-iy1i.json sha256=e2c6afbe6d4df643b6d26816db18834fe10c63dbba4ed42b08aef6e9e2e0a7f6
+callers=["0x6f307aa0", "0x6f3098d0", "0x6f30d140", "0x6f311f50"]
+  pred reads_614=True
+  pred case1_from_0_1=True
+  pred case2_from_1=True
+  pred case3_from_0=True
+  pred case4_from_2_3=True
+  pred writes_614=True
+  pred reject_log=True
+
+## 0x6f30cd70 | tag 门（POOL/NONE→0 否则 1）
+body_raw=evidence/raw/out-20261113124458-e0210g-hashgate-ycdt.json len=192 sha256=03f2af49a5c98c7335cb4b757d68015274a3082524ab7b1aef52a7979b36f7c5
+  pred tag_pool=True
+  pred tag_none=True
+
+## 0x6f306e60 | 网槽表插入（返回 (param_1-1)|0x80）
+body_raw=evidence/raw/out-20261113124901-e0209g-producers-followup-2pbm.json len=1721 sha256=6a4cdb81cc2fd300547a75975a063b39ab372f3d91b44d2e2f7917d1dcd51bd8
+callers_raw=evidence/raw/out-20261113124901-e0209g-producers-followup-2pbm.json sha256=6a4cdb81cc2fd300547a75975a063b39ab372f3d91b44d2e2f7917d1dcd51bd8
+callers=["0x6f30d7a0", "0x6f3107d0", "0x6f310870", "0x6f310ac0"]
+  pred ret_b9_or_0x80=True
+  pred write_node_type=True
+  pred copy_4_dwords=True
+  pred copy_name_max8=True
+
+## 0x6f2f3000 | TempReplay 头写（+0x230/+0x234/+0x238）
+body_raw=evidence/raw/out-20261112084510-e0214-g-recordstart-fala.json len=388 sha256=402efcc075142ca31bd3b9433e85d158fc07a62b9a06cc0eb9f7766a88112d21
+callers_raw=evidence/raw/out-20261112084510-e0214-g-recordstart-fala.json sha256=402efcc075142ca31bd3b9433e85d158fc07a62b9a06cc0eb9f7766a88112d21
+callers=["0x6f2f2a50", "0x6f3098d0"]
+  pred writes_230_234_238=True
+  pred writes_234=True
+  pred writes_238=True
+  pred tail_6f78be30=True
+
+## 0x6f30ada0 | 双观察者分发（[this+4]+0x10 ∨ [this+0x10]+0x10）
+body_raw=evidence/raw/out-20261112032310-e0178-d-followup-izgu.json len=265 sha256=8f610cd98e9639b3af4ff5315231cbdebdf89142c94b002514ebc761353159c5
+callers_raw=evidence/raw/out-20261112083420-e0210-b-send-1myg.json sha256=d83b154e8156b11e01c466356b4cd14420f4741cc7f7e8691ef6b2f9eac0d893
+callers=["0x6f2f35d0", "0x6f2f3710", "0x6f2f3830", "0x6f2f3910", "0x6f2f3a10", "0x6f2f3b30", "0x6f2f3c50", "0x6f2f3d30", "0x6f2f3e10", "0x6f2f3ef0", "0x6f2f3fd0", "0x6f2f40b0", "0x6f2f4190", "0x6f2f42c0", "0x6f2f43b0", "0x6f2f44c0", "0x6f2f45a0", "0x6f2f4680", "0x6f2f4760", "0x6f2f4880", "0x6f2f4960", "0x6f2f4a50", "0x6f2f4b30", "0x6f2f4c10", "0x6f2f4cf0", "0x6f2f4dd0", "0x6f2f4ef0", "0x6f2f4fd0", "0x6f2f50b0", "0x6f2f51c0", "0x6f2f52e0", "0x6f2f5400", "0x6f2f54e0", "0x6f2f55c0", "0x6f2f56a0", "0x6f2f5780", "0x6f2f5890", "0x6f2f5980", "0x6f2f5a90", "0x6f2f5b70", "0x6f2f5c90", "0x6f2f5da0", "0x6f2f5e80", "0x6f2f5f60", "0x6f2f6080", "0x6f2f6190", "0x6f2f6280", "0x6f2f63e0", "0x6f2f64d0", "0x6f2f65d0", "0x6f2f66b0", "0x6f2f6790", "0x6f2f6870", "0x6f2f6950", "0x6f2f6a30", "0x6f2f6b50", "0x6f2f6c40", "0x6f2f6d50", "0x6f2f6e70", "0x6f2f6f50", "0x6f2f7080", "0x6f2f71a0", "0x6f2f72d0", "0x6f2f73f0", "0x6f2f74d0", "0x6f2f75b0", "0x6f2f7690", "0x6f2f7770", "0x6f2f7850", "0x6f2f7930", "0x6f2f7a40", "0x6f2f7b20", "0x6f2f7c10", "0x6f2f7d00", "0x6f2f7df0", "0x6f2f7ed0", "0x6f2f7fb0", "0x6f2f8090", "0x6f2f8170", "0x6f2f8250", "0x6f2f8330", "0x6f2f8410", "0x6f2f84f0", "0x6f2f85d0", "0x6f2f86b0", "0x6f2f87
+  pred two_ifaces=True
+
+## 0x6f302160 | 槽记录 ctor（+0x270=0,+0x278=1）
+body_raw=evidence/raw/out-20261112090430-e0213o-winflag-hosts-ytan.json len=1346 sha256=d3671ad580158bf517abafe7df4dee227a020e60228625b2ccb2754127f60f6b
+  pred zero_270=True
+  pred set_278_1=True
+
+## 0x6f30b8c0 | EvtSched 槽 0x18 回调（记录入队）
+body_raw=evidence/raw/out-20261224093018-c-slots-if1j.json len=493 sha256=4b430f4c1ffe6a6fad819985a94f21c474114e976816b7b9594d691cf62500e1
+  pred tag_none_drop=True
+  pred type_lt_40_else_ff=True
+  pred calls_6f30b940=True
+  pred calls_6f83ff00=True
+
+## 0x6f30b940 | 记录入队原子
+body_raw=evidence/raw/out-20261113023847-e0219d16-b-b940pump-owgn.json len=1340 sha256=6dca1f4ad4088698cb8e914ca37f88be39effb059509b57bfad29e094c6ce347
+callers_raw=evidence/raw/out-20261113023847-e0219d16-b-b940pump-owgn.json sha256=6dca1f4ad4088698cb8e914ca37f88be39effb059509b57bfad29e094c6ce347
+callers=["0x6f306fd0", "0x6f30b8c0", "0x6f30ba60", "0x6f30bac0"]
+  pred calls_6f30fbb0=True
+  pred type_gate_40=True
+  pred credit_225c=True
+  pred tail_6f30b920=True
+
+## 0x6f2bd430 | 装载屏槽55 体（0x4009007e 通知尾）
+body_raw=evidence/raw/out-20261110134412-e64a-overrides-nrdw.json len=6251 sha256=0345b67280a3eb80dfbdba92e011c6d2445f488ba3713e6c338f9c2752e09ee2
+  pred calls_6f30f560=True
+  pred writes_1f4=True
+  pred calls_6f30eda0=True
+  pred teardown_5378_537c=True
+
+## 0x6f30f560 | [env+0x610] getter（通知载荷）
+body_raw=evidence/raw/out-20261112083420-e0210-b-send-1myg.json len=161 sha256=d83b154e8156b11e01c466356b4cd14420f4741cc7f7e8691ef6b2f9eac0d893
+callers_raw=evidence/raw/out-20261112083420-e0210-b-send-1myg.json sha256=d83b154e8156b11e01c466356b4cd14420f4741cc7f7e8691ef6b2f9eac0d893
+callers=["0x6f281770", "0x6f282140", "0x6f2856d0", "0x6f287020", "0x6f2bcd60", "0x6f2bd430", "0x6f2d4240", "0x6f2d43e0", "0x6f2d4570", "0x6f3520f0", "0x6f3a4070", "0x6f3a56d0"]
+  pred reads_610=True
+
+## 0x6f30eda0 | 通知原语（键/值→6f311ae0）
+body_raw=evidence/raw/out-20261112081101-e0214-b-header-worker-pqk1.json len=86 sha256=0b99bc03dc080f3e8098154ceeafcc4616cd4b7d1bf67ec05e410213ea274b7f
+callers_raw=evidence/raw/out-20261112090953-e0212j-chainup2-gskv.json sha256=036cf6c8956de51ce642ca23b6c65fb2a3ccb639b364d3bdcf6826e5997de718
+callers=["0x6f1c71c0", "0x6f1c75a0", "0x6f1cd600", "0x6f283e00", "0x6f284550", "0x6f284590", "0x6f2846e0", "0x6f285080", "0x6f2850c0", "0x6f285bb0", "0x6f285c70", "0x6f29f5d0", "0x6f2a6a50", "0x6f2b0810", "0x6f2b09e0", "0x6f2b0aa0", "0x6f2b0c60", "0x6f2b0e30", "0x6f2b2330", "0x6f2b2830", "0x6f2b4370", "0x6f2b45e0", "0x6f2b4910", "0x6f2b6e80", "0x6f2b7560", "0x6f2b8840", "0x6f2bbe90", "0x6f2bd430", "0x6f2c0220", "0x6f2c0310", "0x6f2c07c0", "0x6f2c0a70", "0x6f2c0b60", "0x6f2c0cd0", "0x6f2c11b0", "0x6f2c1e50", "0x6f2c4180", "0x6f2c4280", "0x6f2c49f0", "0x6f2c4ab0", "0x6f2c4b70", "0x6f2c56b0", "0x6f2c71b0", "0x6f2c74c0", "0x6f2c77b0", "0x6f2c79d0", "0x6f2c8120", "0x6f2c8880", "0x6f2c9b10", "0x6f2ca410", "0x6f2cb1e0", "0x6f2cb500", "0x6f2cb820", "0x6f2cbb40", "0x6f2cbe60", "0x6f2cc180", "0x6f2cc9f0", "0x6f2cd000", "0x6f2cd2e0", "0x6f2cd6f0", "0x6f2d36d0", "0x6f2d39b0", "0x6f2d3aa0", "0x6f2d3b90", "0x6f2d3c80", "0x6f2d3d70", "0x6f2d3e60", "0x6f2d4240", "0x6f2d43e0", "0x6f2d4570", "0x6f2d49d0", "0x6f2d4cf0", "0x6f2d63f0", "0x6f2d86a0", "0x6f2d8790", "0x6f2d8880", "0x6f2d8970", "0x6f2d8a60", "0x6f2d9110", "0x6f2d9770", "0x6f2dc710", "0x6f2dd190", "0x6f2e1630", "0x6f2e1780", "0x6f2e1950", "0x6f2e1a
+  pred tail_6f311ae0=True
+
+## 0x6f311ae0 | 通知尾跳（[sess+0x10] vt[2]）
+body_raw=evidence/raw/out-20261114002231-e0229l-recv-ring-34y9.json len=280 sha256=58ef693a5485db2abbe7ad5dacb2144bdd24a9e73dc3c6e039db562565689272
+callers_raw=evidence/raw/out-20261114002231-e0229l-recv-ring-34y9.json sha256=58ef693a5485db2abbe7ad5dacb2144bdd24a9e73dc3c6e039db562565689272
+callers=["0x6f30eda0"]
+  pred vt_10_8=True
+
+## 0x6f850810 | 0x1b provider 包装（唯一 raiser 6f860100）
+body_raw=evidence/raw/out-20261212034307-ev22b-display-face-pldu.json len=94 sha256=58139389b9ce3fb9d60cf0a137396d029f1fe5d21b8da0160b1d867d28d7ab43
+callers_raw=evidence/raw/out-20261212192818-ev30-b-wrappercallers-defp.json sha256=ccec76afce28d465f575375d45f9cab3d062fd7d75486f83afc665a6be28b31b
+callers=["0x6f860100"]
+  pred calls_6f84cb60_1b=True
+
+## 0x6f84cb60 | 0x1b builder（体未在库，只有 callers）
+body: (none in library)
+callers_raw=evidence/raw/out-20261212180725-ev29-b-5wu8.json sha256=cdd7e77bc3cb77ebc02554f0263d65ee8946b2efed68b77e245cfb481fed8971
+callers=["0x6f850810"]
+
+## 0x6f84c1c0 | builder 发送原语（体未在库，只有 callers）
+body: (none in library)
+callers_raw=evidence/raw/out-20261212180725-ev29-b-5wu8.json sha256=cdd7e77bc3cb77ebc02554f0263d65ee8946b2efed68b77e245cfb481fed8971
+callers=["0x6f8504b0"]
+
+## 0x6f8504b0 | 0x10 provider 包装（三 raiser）
+body_raw=evidence/raw/out-20261212130840-ev25-d-followups-dris.json len=1082 sha256=adb0aee2477b097eb471aad17af2a4aceea3d2a801895411e0ba9a3fe91315ca
+callers_raw=evidence/raw/out-20261212192818-ev30-b-wrappercallers-defp.json sha256=ccec76afce28d465f575375d45f9cab3d062fd7d75486f83afc665a6be28b31b
+callers=["0x6f85b2e0", "0x6f85b740", "0x6f85f790"]
+  pred calls_6f84c1c0_10=True
+  pred copy_2e_dwords=True
+
+## 0x6f860100 | NetClient cb2 op 0x0b 收包体（0x1b 发送上游）
+body_raw=evidence/raw/out-20261212033902-ev22a-countdown-net-b29j.json len=803 sha256=0cddc4148d766db0a6796910f41001099e30904d4e25b55439adaff77ebeb33a
+  pred decode_6f8533e0=True
+  pred gate_130_lt6=True
+  pred clears_864b80=True
+  pred calls_850810_1=True
+  pred state_6=True
+
+## 0x6f85b2e0 | NetClient::Game vt+0x2c（0x10 raiser①）
+body_raw=evidence/raw/out-20261212090723-ev24-d-followups-4zdd.json len=3048 sha256=d02354ac10da986d32cd2445c27551002ce8c51cae88aaee327bffcfd860f30f
+  pred calls_6f8504b0=True
+  pred calls_6f857f60=True
+  pred writes_130_via_85c620=True
+
+## 0x6f85b740 | 退场清理（0x10 raiser②）
+body_raw=evidence/raw/out-20261212012405-e0340e-atk-wstation-bodies-hbuq.json len=2112 sha256=f2d8ee74e4034946023e60d2a20dba06455c90be4616539b81f00af0e94a65fc
+  pred calls_6f8504b0=True
+  pred gate_244=True
+  pred gate_130_lt3=True
+
+## 0x6f85f790 | cb2 op 0x02 收包（0x10 raiser③）
+body_raw=evidence/raw/out-20261212034307-ev22b-display-face-pldu.json len=2948 sha256=58139389b9ce3fb9d60cf0a137396d029f1fe5d21b8da0160b1d867d28d7ab43
+  pred calls_6f8504b0=True
+  pred gate_130_lt3=True
+  pred gate_244=True
+
+## 0x6f850ab0 | EvtSched 事件投递原语（槽 0x18）
+body_raw=evidence/raw/out-20261213083408-ev42-e-dispatch-callsites-khy9.json len=499 sha256=669f27e0881512e78b816bfa7f7e2d6d6ce8351a64be7fa6cfff9f171cdcea92
+callers_raw=evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json sha256=3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+callers=["0x6f84b9e0", "0x6f84bac0", "0x6f84bba0", "0x6f84bc80", "0x6f84bd60", "0x6f84be40", "0x6f84bf20", "0x6f84c000", "0x6f84c0e0", "0x6f84c1c0", "0x6f84c2a0", "0x6f84c380", "0x6f84c460", "0x6f84c540", "0x6f84c620", "0x6f84c700", "0x6f84c7e0", "0x6f84c8c0", "0x6f84c9a0", "0x6f84ca80", "0x6f84cb60", "0x6f84cc40", "0x6f84cd20", "0x6f84ce00", "0x6f84cee0", "0x6f84cfc0", "0x6f84d0a0", "0x6f84d180", "0x6f84d260", "0x6f84d340", "0x6f84d420", "0x6f84d500", "0x6f84d5e0", "0x6f84d6c0", "0x6f84d7a0", "0x6f84d880", "0x6f84d960", "0x6f84da40", "0x6f84db20", "0x6f84dc00", "0x6f84dce0", "0x6f84ddc0", "0x6f84dea0", "0x6f84df80", "0x6f850df0"]
+  pred type_param_to_local_14=True
+  pred store_vt28_data_len_alloc=True
+  pred calls_6f0578d0=True
+  pred slot_len_arg_0x14=True
+
+## 0x6f859e60 | 0x1c 上游全员装载检查（callers 2 NetClient）
+body_raw=evidence/raw/out-20261212090723-ev24-d-followups-4zdd.json len=443 sha256=d02354ac10da986d32cd2445c27551002ce8c51cae88aaee327bffcfd860f30f
+callers_raw=evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json sha256=3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+callers=["0x6f860d70", "0x6f8620e0"]
+  pred walk_11c=True
+  pred flag_80_bit1=True
+  pred calls_6f850780=True
+  pred tail_6f85c620=True
+
+## 0x6f850780 | 0x1c thunk（push 0x1c→6f84c9a0）
+body_raw=evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json len=94 sha256=3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+callers_raw=evidence/raw/out-20261212192818-ev30-b-wrappercallers-defp.json sha256=ccec76afce28d465f575375d45f9cab3d062fd7d75486f83afc665a6be28b31b
+callers=["0x6f859e60"]
+  pred push_1c=True
+  pred calls_6f84c9a0=True
+
+## 0x6f84c9a0 | 0x1c builder（6f84f9f0 序列化→6f850ab0）
+body_raw=evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json len=1002 sha256=3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+callers_raw=evidence/raw/out-20261212180725-ev29-b-5wu8.json sha256=cdd7e77bc3cb77ebc02554f0263d65ee8946b2efed68b77e245cfb481fed8971
+callers=["0x6f850780"]
+  pred calls_6f850ab0=True
+  pred store_vftable=True
+
+## 0x6f0578d0 | EvtSched 线程事件队投递（槽号/ctx 桶）
+body_raw=evidence/raw/out-20261113042249-p0-e0206-reg3-ljcg.json len=716 sha256=b48c8faa88e1334f7356fc4f232b6ecd6ea30e10c5d0dab1e3124bce0f5695ef
+callers_raw=evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json sha256=3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+callers=["0x6f794a60", "0x6f84afc0", "0x6f850ab0", "0x6f85f970", "0x6f8649e0", "0x6f875540"]
+  pred slot_arg=True
+  pred calls_6f05b2b0=True
+
+## 0x6f05b2b0 | 线程事件队入链（item+0xc=slot）
+body_raw=evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json len=993 sha256=3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+callers_raw=evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json sha256=3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+callers=["0x6f0578d0"]
+  pred item_c_slot_from_edx=True
+  pred copy_item_10=True
+
+## 0x6f05ae90 | 事件槽派发（回调 [node+8]）
+body_raw=evidence/raw/out-20261116152802-ev-p1-mousehit-d-walker-2dal.json len=4091 sha256=80ba63722bf7705106b41be8f1758aaa1da739c5775aafc4bf89fd97a0270d39
+callers_raw=evidence/raw/out-20261225090355-job_e0342r_evtsched-owsx.json sha256=98e522567689ec7e12607228b2a2222090906b97e7fbf00da800cf1eb7a41d4a
+callers=["0x6f059dc0", "0x6f059e10", "0x6f059e40", "0x6f059e90", "0x6f059f00", "0x6f059f70", "0x6f059ff0", "0x6f05a060", "0x6f05a0e0", "0x6f05a160", "0x6f05a1f0", "0x6f05a270", "0x6f05a2a0", "0x6f05b080", "0x6f05fb10", "0x6f05fc10", "0x6f05fca0", "0x6f05fcd0", "0x6f05fd10"]
+  pred cb_node_8=True
+  pred slot_groups=True
+
+## 0x6f30e540 | EvtSched 槽 0x18/0x19 回调注册体
+body_raw=evidence/raw/out-20261114052401-e0231h-pump-invokers-czo2.json len=568 sha256=19910fdca9e059f01f819b0c74fbbcb7d8d65930ead14823575604e7ef6c8ac3
+callers_raw=evidence/raw/out-20261114052401-e0231h-pump-invokers-czo2.json sha256=19910fdca9e059f01f819b0c74fbbcb7d8d65930ead14823575604e7ef6c8ac3
+callers=["0x6f0280e0"]
+  pred thunk_6f161340=True
+  pred calls_6f057a90=True
+  pred langid_22c4_write=True
+asm_raw=evidence/raw/out-20261225090355-job_e0342r_evtsched-owsx.json len=1620 sha256=98e522567689ec7e12607228b2a2222090906b97e7fbf00da800cf1eb7a41d4a
+  asm_pred reg_id5_6f30c8c0=True
+  asm_pred reg_18_6f30b8c0=True
+  asm_pred reg_19_6f306fd0=True
+  asm_pred calls_6f057a90=True
+
+## 0x6f30d640 | EvtSched 三槽拆除体
+body_raw=evidence/raw/out-20261114052401-e0231h-pump-invokers-czo2.json len=498 sha256=19910fdca9e059f01f819b0c74fbbcb7d8d65930ead14823575604e7ef6c8ac3
+  pred unreg_5_18_19=True
+  pred calls_6f30d6f0=True
+asm_raw=evidence/raw/out-20261225090355-job_e0342r_evtsched-owsx.json len=1312 sha256=98e522567689ec7e12607228b2a2222090906b97e7fbf00da800cf1eb7a41d4a
+  asm_pred unreg_6f058060=True
+  asm_pred calls_6f30d6f0=True
+
+## 0x6f30ff00 | 世界时钟泵（状态≥4 开走时门）
+body_raw=evidence/raw/out-20261112152312-e2219h-fill2-xzwk.json len=5637 sha256=71fbbde086bb28c7c545e5b69b630cfcab2b867076f12098b18c7dae7e51cdb2
+  pred calls_ade0_0=True
+  pred gate_614_eq2=True
+  pred gate_278_lt4=True
+  pred budget_2250=True
+  pred ticks_1c70_plus5=True
+
+## 0x6f30f600 | 写当前会话槽指针（6f282fc0 上游）
+body_raw=evidence/raw/out-20261224101711-i-send1c-mgzd.json len=222 sha256=739dca7580d30ae6b7685d4821d82a3fb8559879a1681202c5a030cc81ae999d
+  pred slot_stride_304=True
+  pred writes_2f8=True
+
+# 附：独立 callers 复核（地址→callers raw）
+0x6f84cb60 callers_raw=evidence/raw/out-20261212180725-ev29-b-5wu8.json file_sha256=cdd7e77bc3cb77ebc02554f0263d65ee8946b2efed68b77e245cfb481fed8971
+  ["0x6f850810"]
+0x6f84c1c0 callers_raw=evidence/raw/out-20261212180725-ev29-b-5wu8.json file_sha256=cdd7e77bc3cb77ebc02554f0263d65ee8946b2efed68b77e245cfb481fed8971
+  ["0x6f8504b0"]
+0x6f850810 callers_raw=evidence/raw/out-20261212192818-ev30-b-wrappercallers-defp.json file_sha256=ccec76afce28d465f575375d45f9cab3d062fd7d75486f83afc665a6be28b31b
+  ["0x6f860100"]
+0x6f8504b0 callers_raw=evidence/raw/out-20261212192818-ev30-b-wrappercallers-defp.json file_sha256=ccec76afce28d465f575375d45f9cab3d062fd7d75486f83afc665a6be28b31b
+  ["0x6f85b2e0", "0x6f85b740", "0x6f85f790"]
+0x6f30ada0 callers_raw=evidence/raw/out-20261112083420-e0210-b-send-1myg.json file_sha256=d83b154e8156b11e01c466356b4cd14420f4741cc7f7e8691ef6b2f9eac0d893
+  ["0x6f2f35d0", "0x6f2f3710", "0x6f2f3830", "0x6f2f3910", "0x6f2f3a10", "0x6f2f3b30", "0x6f2f3c50", "0x6f2f3d30", "0x6f2f3e10", "0x6f2f3ef0", "0x6f2f3fd0", "0x6f2f40b0", "0x6f2f4190", "0x6f2f42c0", "0x6f2f43b0", "0x6f2f44c0", "0x6f2f45a0", "0x6f2f4680", "0x6f2f4760", "0x6f2f4880", "0x6f2f4960", "0x6f2f4a50", "0x6f2f4b30", "0x6f2f4c10", "0x6f2f4cf0", "0x6f2f4dd0", "0x6f2f4ef0", "0x6f2f4fd0", "0x6f2f50b0", "0x6f2f51c0", "0x6f2f52e0", "0x6f2f5400", "0x6f2f54e0", "0x6f2f55c0", "0x6f2f56a0", "0x6f2f5780", "0x6f2f5890", "0x6f2f5980", "0x6f2f5a90", "0x6f2f5b70", "0x6f2f5c90", "0x6f2f5da0", "0x6f2f5e80
+0x6f30eda0 callers_raw=evidence/raw/out-20261112090953-e0212j-chainup2-gskv.json file_sha256=036cf6c8956de51ce642ca23b6c65fb2a3ccb639b364d3bdcf6826e5997de718
+  ["0x6f1c71c0", "0x6f1c75a0", "0x6f1cd600", "0x6f283e00", "0x6f284550", "0x6f284590", "0x6f2846e0", "0x6f285080", "0x6f2850c0", "0x6f285bb0", "0x6f285c70", "0x6f29f5d0", "0x6f2a6a50", "0x6f2b0810", "0x6f2b09e0", "0x6f2b0aa0", "0x6f2b0c60", "0x6f2b0e30", "0x6f2b2330", "0x6f2b2830", "0x6f2b4370", "0x6f2b45e0", "0x6f2b4910", "0x6f2b6e80", "0x6f2b7560", "0x6f2b8840", "0x6f2bbe90", "0x6f2bd430", "0x6f2c0220", "0x6f2c0310", "0x6f2c07c0", "0x6f2c0a70", "0x6f2c0b60", "0x6f2c0cd0", "0x6f2c11b0", "0x6f2c1e50", "0x6f2c4180", "0x6f2c4280", "0x6f2c49f0", "0x6f2c4ab0", "0x6f2c4b70", "0x6f2c56b0", "0x6f2c71b0
+0x6f30f560 callers_raw=evidence/raw/out-20261112083420-e0210-b-send-1myg.json file_sha256=d83b154e8156b11e01c466356b4cd14420f4741cc7f7e8691ef6b2f9eac0d893
+  ["0x6f281770", "0x6f282140", "0x6f2856d0", "0x6f287020", "0x6f2bcd60", "0x6f2bd430", "0x6f2d4240", "0x6f2d43e0", "0x6f2d4570", "0x6f3520f0", "0x6f3a4070", "0x6f3a56d0"]
+0x6f859e60 callers_raw=evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json file_sha256=3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+  ["0x6f860d70", "0x6f8620e0"]
+0x6f30e540 callers_raw=evidence/raw/out-20261114052401-e0231h-pump-invokers-czo2.json file_sha256=19910fdca9e059f01f819b0c74fbbcb7d8d65930ead14823575604e7ef6c8ac3
+  ["0x6f0280e0"]
+0x6f30b940 callers_raw=evidence/raw/out-20261113023847-e0219d16-b-b940pump-owgn.json file_sha256=6dca1f4ad4088698cb8e914ca37f88be39effb059509b57bfad29e094c6ce347
+  ["0x6f306fd0", "0x6f30b8c0", "0x6f30ba60", "0x6f30bac0"]
+0x6f30ade0 callers_raw=evidence/raw/out-20261112152251-e2219g-fill-pb5o.json file_sha256=952fb94d0915547464bc514c3dd0ece55f9ba26ce3f1f95810c13d59fa3f5e02
+  ["0x6f30ff00", "0x6f310f20"]
+
+# 运行期样本 e0342t-rt-record-queue-probe.jsonl.gz 机械解码
+sha256=18899253ab7b892073f3e01772133c0753a8eb136351f340a1c33184902b5fe1
+state t=9.2514 st=2 iters=1 scr=5
+state t=9.3153 st=0 iters=10580 scr=5
+type t=9.31734 type=1 flag=1 state=0 depth=0 node+8=0x1ed90098 node+0xc(len)=4 node+0x10=0x100 node+0x14(u32)=0x00000101 byte+0x14(type)=1 byte+0x15(flag)=1
+state t=9.36091 st=1 iters=17731 scr=5
+type t=10.34979 type=26 flag=1 state=1 depth=0 node+8=0x1ed90098 node+0xc(len)=4 node+0x10=0x100 node+0x14(u32)=0x0000011a byte+0x14(type)=26 byte+0x15(flag)=1
+type t=10.34979 type=27 flag=1 state=1 depth=1 node+8=0x1ed901a0 node+0xc(len)=4 node+0x10=0x100 node+0x14(u32)=0x0000011b byte+0x14(type)=27 byte+0x15(flag)=1
+state t=11.28853 st=3 iters=202789 scr=5
+state t=14.43856 st=4 iters=558400 scr=17
+type t=14.43906 type=31 flag=2 state=4 depth=0 node+8=0x1ed90098 node+0xc(len)=45 node+0x10=0x100 node+0x14(u32)=0x0000021f byte+0x14(type)=31 byte+0x15(flag)=2
+type t=14.45643 type=31 flag=1 state=4 depth=1 node+8=0x1ed901a0 node+0xc(len)=2 node+0x10=0x100 node+0x14(u32)=0x0000011f byte+0x14(type)=31 byte+0x15(flag)=1
+summary iters=619200 reached4=True seen_types={(1, 1):[9.31734, 10788], (26, 1):[10.34979, 144727], (27, 1):[10.34979, 144727], (31, 1):[14.45643, 559944], (31, 2):[14.43906, 558400]}
+
+# 本摘要引用 raw 文件 sha256 清单
+0345b67280a3eb80dfbdba92e011c6d2445f488ba3713e6c338f9c2752e09ee2  evidence/raw/out-20261110134412-e64a-overrides-nrdw.json
+8f610cd98e9639b3af4ff5315231cbdebdf89142c94b002514ebc761353159c5  evidence/raw/out-20261112032310-e0178-d-followup-izgu.json
+0b99bc03dc080f3e8098154ceeafcc4616cd4b7d1bf67ec05e410213ea274b7f  evidence/raw/out-20261112081101-e0214-b-header-worker-pqk1.json
+d83b154e8156b11e01c466356b4cd14420f4741cc7f7e8691ef6b2f9eac0d893  evidence/raw/out-20261112083420-e0210-b-send-1myg.json
+402efcc075142ca31bd3b9433e85d158fc07a62b9a06cc0eb9f7766a88112d21  evidence/raw/out-20261112084510-e0214-g-recordstart-fala.json
+d3671ad580158bf517abafe7df4dee227a020e60228625b2ccb2754127f60f6b  evidence/raw/out-20261112090430-e0213o-winflag-hosts-ytan.json
+036cf6c8956de51ce642ca23b6c65fb2a3ccb639b364d3bdcf6826e5997de718  evidence/raw/out-20261112090953-e0212j-chainup2-gskv.json
+952fb94d0915547464bc514c3dd0ece55f9ba26ce3f1f95810c13d59fa3f5e02  evidence/raw/out-20261112152251-e2219g-fill-pb5o.json
+71fbbde086bb28c7c545e5b69b630cfcab2b867076f12098b18c7dae7e51cdb2  evidence/raw/out-20261112152312-e2219h-fill2-xzwk.json
+b1e511cd1a9f5cfb11ed75c83576a7042623307ebd7325ae4603b3abbbea4eb7  evidence/raw/out-20261113021335-e0219d16-a-ade0bac0-5gi5.json
+6dca1f4ad4088698cb8e914ca37f88be39effb059509b57bfad29e094c6ce347  evidence/raw/out-20261113023847-e0219d16-b-b940pump-owgn.json
+b48c8faa88e1334f7356fc4f232b6ecd6ea30e10c5d0dab1e3124bce0f5695ef  evidence/raw/out-20261113042249-p0-e0206-reg3-ljcg.json
+03f2af49a5c98c7335cb4b757d68015274a3082524ab7b1aef52a7979b36f7c5  evidence/raw/out-20261113124458-e0210g-hashgate-ycdt.json
+6a4cdb81cc2fd300547a75975a063b39ab372f3d91b44d2e2f7917d1dcd51bd8  evidence/raw/out-20261113124901-e0209g-producers-followup-2pbm.json
+58ef693a5485db2abbe7ad5dacb2144bdd24a9e73dc3c6e039db562565689272  evidence/raw/out-20261114002231-e0229l-recv-ring-34y9.json
+19910fdca9e059f01f819b0c74fbbcb7d8d65930ead14823575604e7ef6c8ac3  evidence/raw/out-20261114052401-e0231h-pump-invokers-czo2.json
+ef48cb800848f3e6e18e0364e198bc020a9e612bb55495498955ea01bfa879bc  evidence/raw/out-20261114063754-e0231j-state-writers-zul2.json
+40496d095c98af3a93bdbb5771d563fadf683c4e77aeb3f6a6f5123e7cd9462a  evidence/raw/out-20261116084011-e0231n-live-close-oakd.json
+80ba63722bf7705106b41be8f1758aaa1da739c5775aafc4bf89fd97a0270d39  evidence/raw/out-20261116152802-ev-p1-mousehit-d-walker-2dal.json
+f2d8ee74e4034946023e60d2a20dba06455c90be4616539b81f00af0e94a65fc  evidence/raw/out-20261212012405-e0340e-atk-wstation-bodies-hbuq.json
+0cddc4148d766db0a6796910f41001099e30904d4e25b55439adaff77ebeb33a  evidence/raw/out-20261212033902-ev22a-countdown-net-b29j.json
+58139389b9ce3fb9d60cf0a137396d029f1fe5d21b8da0160b1d867d28d7ab43  evidence/raw/out-20261212034307-ev22b-display-face-pldu.json
+d02354ac10da986d32cd2445c27551002ce8c51cae88aaee327bffcfd860f30f  evidence/raw/out-20261212090723-ev24-d-followups-4zdd.json
+adb0aee2477b097eb471aad17af2a4aceea3d2a801895411e0ba9a3fe91315ca  evidence/raw/out-20261212130840-ev25-d-followups-dris.json
+cdd7e77bc3cb77ebc02554f0263d65ee8946b2efed68b77e245cfb481fed8971  evidence/raw/out-20261212180725-ev29-b-5wu8.json
+ccec76afce28d465f575375d45f9cab3d062fd7d75486f83afc665a6be28b31b  evidence/raw/out-20261212192818-ev30-b-wrappercallers-defp.json
+669f27e0881512e78b816bfa7f7e2d6d6ce8351a64be7fa6cfff9f171cdcea92  evidence/raw/out-20261213083408-ev42-e-dispatch-callsites-khy9.json
+4b430f4c1ffe6a6fad819985a94f21c474114e976816b7b9594d691cf62500e1  evidence/raw/out-20261224093018-c-slots-if1j.json
+e2c6afbe6d4df643b6d26816db18834fe10c63dbba4ed42b08aef6e9e2e0a7f6  evidence/raw/out-20261224093227-d-stream-fill-iy1i.json
+a9ab09726e165ebb2591154c23c6967aae13906f685fa31bc6c259d29526c182  evidence/raw/out-20261224095320-g-role-9ss9.json
+739dca7580d30ae6b7685d4821d82a3fb8559879a1681202c5a030cc81ae999d  evidence/raw/out-20261224101711-i-send1c-mgzd.json
+98e522567689ec7e12607228b2a2222090906b97e7fbf00da800cf1eb7a41d4a  evidence/raw/out-20261225090355-job_e0342r_evtsched-owsx.json
+3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d  evidence/raw/out-20261226031739-e0342s-ready-producer-closure-bvth.json
