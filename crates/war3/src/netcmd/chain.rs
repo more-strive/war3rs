@@ -8,7 +8,7 @@
 //!   （帧文法/批次文法=E-0219 定谳①②，单源复用 [`crate::replay`]）步进
 //!   泵 [`CommandPump`]，并按 `FUN_6f310c80` 回合计量累计
 //!   （槽 0→[env+0x1c68]+=1；泵返回消费字节数→玩家域 +0x284 累加；
-//!   mode!=0→[env+0x2258]×7+消费>>3）。
+//!   mode!=0→[env+0x2258]=(prev*7+消费)>>3）。
 //! - **命令缓冲信用**：E-0231 事实D turn 环 `FUN_6f310f20 补 [env+0x284] 至
 //!   ≥0x19` 的供给侧=本链单步的泵消费字节数（槽 0 记录域=env+0x284，
 //!   E-0213 面三/E-0231 别名定谳）。[`CommandRecordChain::command_chain_step`]
@@ -447,8 +447,8 @@ pub struct ChainMetering {
     /// `[env+0x1c68]` 回合计数（泵槽 0 每记录 +1；作 CNetEvent 构造第 6 参
     /// 与 "NET_COMMAND_SAVE" 日志域）。
     pub round_count: u32,
-    /// `[env+0x2258]` 折叠哈希（mode!=0：`prev*7 + 消费>>3`，
-    /// `turn_metering::fold_step` 单源）。
+    /// `[env+0x2258]` 折叠哈希（mode!=0：先算加权和再整除 8，
+    /// `(prev*7+consumed)>>3`，`turn_metering::fold_step` 单源）。
     pub fold_hash: u32,
     /// 玩家域 `+0x284` 消费字节数累加（`param_2*0x304` 记录带；键=泵槽位）。
     /// 槽 0 记录域即 env+0x284=时钟泵命令缓冲（E-0231 别名定谳）——

@@ -668,8 +668,8 @@ fn local_0x1f_payload_boundaries_and_zero_consumption_mode() {
     assert_eq!(chain.metering().local_turn_tail_fires, 1, "mode=1 且消费>0");
     assert_eq!(
         chain.metering().fold_hash,
-        war3::netcmd::turn_metering::fold_step(0, 1),
-        "首步 prev=0 两种写法同值"
+        0,
+        "首步 (0*7+1)>>3 = 0（手算表；prev=0 两式同值）"
     );
 
     // 2) 3B 有效批 `[42 00 00]`（len=0）：批头可解析，泵 len==0 门跳过，
@@ -934,6 +934,11 @@ fn local_0x1f_record_credit_drives_turn_and_continuation() {
             .count(),
         1
     );
+    assert_eq!(
+        chain.command_chain().metering().fold_hash,
+        4,
+        "中间空帧：调用方跳过 fold_step 更新，仍为 (0*7+32)>>3=4"
+    );
 
     // 帧3：续链恢复——迟到 0x1f 记录 43B 信用：缓冲 7+43=50，预算 25+25=50
     // → 两 turn 连跑（6 GameTick）；单次补给供两 turn。
@@ -960,6 +965,11 @@ fn local_0x1f_record_credit_drives_turn_and_continuation() {
     );
     assert_eq!(chain.command_chain().metering().credit_of(0), 75);
     assert_eq!(chain.command_chain().metering().local_turn_tail_fires, 0);
+    assert_eq!(
+        chain.command_chain().metering().fold_hash,
+        8,
+        "第二次消费 43B：(4*7+43)>>3=71>>3=8（旧式 28+(43>>3)=33）"
+    );
 }
 
 /// 诊断车道与记录车道分离：空的记录链可回落宿主钩（ClientHost 形 25ms），

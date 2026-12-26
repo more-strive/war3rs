@@ -342,16 +342,42 @@ fn turn_metering_and_upstream_gates() {
         turn_metering, AUTOSTART_REPLAY_FLAG, DAT_GAME_SINGLETON, FN_AUTOSTART_GATE, FN_PUMP_HOST,
         FN_RELEASE_COPY, FN_SECOND_PUMP, PARSE_ERROR_FORMAT, QUEUE_ADVANCE_VT, REPLAY_STATE_OFF,
     };
-    // 折叠哈希步进：`prev*7 + consumed>>3`（mode!=0 域）。
-    assert_eq!(fold_step(0, 40), 5);
-    assert_eq!(fold_step(1, 31), 10);
-    assert_eq!(fold_step(3, 100), 33);
-    assert_eq!(fold_step(0, 7), 0, "7>>3=0");
+    // 折叠哈希步进（E-0231 §消费注记 / E-0342 B5：先算加权和再整除 8——
+    // `(prev*7+consumed)>>3`，u32 环绕乘加后逻辑右移 3；拆括号旧式
+    // `prev*7+(consumed>>3)` 为已证差异，以下期望全由独立手算表给出）。
+    assert_eq!(fold_step(0, 40), 5, "(0+40)>>3=5（首步两式同值）");
+    assert_eq!(fold_step(1, 31), 4, "(7+31)>>3=4（旧式 10）");
+    assert_eq!(fold_step(3, 100), 15, "(21+100)>>3=15（旧式 33）");
+    assert_eq!(fold_step(0, 7), 0, "(0+7)>>3=0（首步两式同值）");
     assert_eq!(
         fold_step(u32::MAX, 8),
-        u32::MAX.wrapping_mul(7).wrapping_add(1)
+        0,
+        "(MAX*7+8) mod 2^32=1，1>>3=0（上界环绕，旧式 0xFFFFFFFA）"
     );
-    assert_eq!(turn_metering::fold_step(2, 24), 17, "模块路径同体");
+    assert_eq!(
+        fold_step(0x8000_0000, 8),
+        0x1000_0001,
+        "(0x80000000*7+8)>>3=0x10000001（高位环绕）"
+    );
+    assert_eq!(
+        fold_step(8, 0),
+        7,
+        "(8*7+0)>>3=7：纯函数收零值仍衰减，调用方 mode=0 跳过更新才保原值"
+    );
+    assert_eq!(
+        turn_metering::fold_step(2, 24),
+        4,
+        "(14+24)>>3=4（旧式 17）"
+    );
+    // 连续非零样本逐步递推（手算表：5→8→19→17→15）。
+    let mut prev = 0u32;
+    for (i, (consumed, want)) in [(40u32, 5u32), (31, 8), (100, 19), (7, 17), (8, 15)]
+        .iter()
+        .enumerate()
+    {
+        prev = fold_step(prev, *consumed);
+        assert_eq!(prev, *want, "连续样本第 {} 步 consumed={}", i + 1, consumed);
+    }
     // 计量域偏移。
     assert_eq!(turn_metering::LOCAL_SLOT, LOCAL_SLOT);
     assert_eq!(LOCAL_SLOT, 0x610);

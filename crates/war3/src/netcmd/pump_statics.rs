@@ -89,7 +89,8 @@ pub mod turn_metering {
     /// 槽 0 回合计数（宿主每记录 +1=CNetEvent 构造第 6 参+「NET_COMMAND_SAVE」
     /// 日志域）。
     pub const ROUND_COUNT: u32 = 0x1c68;
-    /// 折叠哈希（mode!=0：`env+0x2258 = env+0x2258*7 + 消费字节数>>3`）。
+    /// 折叠哈希（mode!=0：`env+0x2258 = (env+0x2258*7 + 消费字节数)>>3`，
+    /// EMA 7/8 旧值 + 1/8 新值；先算加权和再整除 8）。
     pub const FOLD_HASH: u32 = 0x2258;
     /// 消费字节数玩家域累加（+0x284 字节计数，param_2*0x304 记录带）。
     pub const PLAYER_CONSUMED: u32 = 0x284;
@@ -103,9 +104,10 @@ pub mod turn_metering {
     /// 0x6f304920/0x6f840bd0/0x6f3041c0——尾三体沿记录）。
     pub const FN_LOCAL_TURN_TAIL: u32 = 0x6f30_23c0;
 
-    /// 折叠哈希步进（FUN_6f310c80 mode!=0：`prev*7 + consumed>>3`，环绕语义）。
+    /// 折叠哈希步进（FUN_6f310c80 mode!=0：`(prev*7 + consumed)>>3`；
+    /// u32 环绕乘加后逻辑右移 3，即 EMA 7/8 旧值 + 1/8 新值）。
     pub const fn fold_step(prev: u32, consumed: u32) -> u32 {
-        prev.wrapping_mul(7).wrapping_add(consumed >> 3)
+        prev.wrapping_mul(7).wrapping_add(consumed) >> 3
     }
 }
 

@@ -590,10 +590,11 @@ fn playback_full_cycle_synthetic() {
     );
     // 计量：consumed 记录 1=0x01(1)+0x68(13)=14、记录 2=0x02(1)+0x75(2)
     // +DefaultExit(1)=4；记录 3=0x10(15)。round_count=3（泵槽 0 逐记录）；
-    // fold_hash=0x1f 记录两步：fold(0,14)=14>>3=1 → fold(1,15)=7+1=8；
-    // credit_slot0=14+4+15=33。
+    // fold_hash 逐步（两份有效 0x1f 输入 14、15，中间 0x1e 非计量记录跳过）：
+    // 记录1 (0*7+14)>>3=1；记录2 跳过仍 1；记录3 (1*7+15)>>3=22>>3=2；
+    // 汇总期望（独立于逐步手算）=2（旧式 7+(15>>3)=8）；credit_slot0=14+4+15=33。
     assert_eq!(summary.round_count, 3);
-    assert_eq!(summary.fold_hash, 8);
+    assert_eq!(summary.fold_hash, 2);
     assert_eq!(summary.credit_slot0, 33);
     assert_eq!(summary.stream_frames, 3);
     assert_eq!(summary.groups, 2);
