@@ -42,18 +42,18 @@
 | TR-SAVE 存档线 | P2 | 读侧+写侧落盘+写会话级整合落码 | 无在做刀 | 无外部阻塞（P2 主链未到） |
 | TR-NET 客户端联网表面 | P3 | netsetup/bnet 静态面落码；逐消息映射=P3 | 无在做刀 | 后置：用户令 2026-11-14 联网不用考虑；服务端最后考虑 |
 | TR-HARNESS 动态验收 | 横切 | harness 首版+真机接线+节奏钳制+K2 断言接线落码，K2 关口闭合；菜单像素面：用户 2026-11-28 目测回执「现在很好了」，D1·D3–D5 沿第 39 轮绿 | 菜单像素面验收口径（用户裁决）；E-0206 运行期武装触发观测（静态问已闭，12-07 对账） | REPRO 实质不可复现/首帧 dump 非确定/补充门是否入闸=三项待用户裁决；K2 帧面重采归他机 |
-| TR-BATTLE 对局链 | P2 | 对局 HUD/命令/JASS/地图/镜头/录像/运动/输入/生产/AI 各域批量取证+落码持续推进；轮流水 2026-12-10 迁 docs/tracks/tr-battle.md | 前沿与下一入口见 docs/tracks/tr-battle.md（前沿行现读 R359＝阈值表取行体零桥定谳登记窗〔e0333 消费注记二十三〕；R355–R358 ROWSEL/LEDGER-FIX/TIP-UPKEEP 消化／R353 MINIMAP-CLICK-EV／R348 HUD-PRESENT-W2／R346 CAM-EDGE-EV3／R341 CAM-EDGE-W／R335 CAM-EDGE-EV 等随注链见轨道档前沿流水，12-14/15） | 见轨道档 |
+| TR-BATTLE 对局链 | P2 | 对局 HUD/命令/JASS/地图/镜头/录像/运动/输入/生产/AI 各域批量取证+落码持续推进；轮流水 2026-12-10 迁 docs/tracks/tr-battle.md | 前沿与下一入口见 docs/tracks/tr-battle.md（顶部流水现读 R669〔2026-12-26 E-0344 本地玩家链与装载完成位两路矩阵，独立证据条目〕／R668〔2026-12-26 E-0342 增补 H：0x10/0x1b 上游输入两路矩阵〕；随注链见轨道档前沿流水） | 见轨道档 |
 
 ## 台账末节索引
 
-驱动窗台账在 `.zcode/plans/`，逐轮追加；下表按各台账末节回填（2026-11-26 文档账目窗核对：菜单行按台账末节〔含账目窗代录的第 51 节〕重写、对局行按 R32 重排、世界渲染行按 w43① 更新）。未覆盖轨道：TR-SHELL/STORM/FDF/WIN/PREFS/SAVE/NET/HARNESS（前沿行按轨道档记录与索引开发列写）。2026-12-10 拆分：下表只留指针与末节一句话，被瘦身的巨格轮流水原文入 `docs/old/TRACKS-archive-20261210.md`（正身=`.zcode/plans/` 各台账文件；末节按台账真身回填）。
+驱动窗台账在 `.zcode/plans/`，逐轮追加；下表按各台账末节回填（2026-12-26 本窗核对：四行按台账现读末节回填为 R537／R668／w44 第317轮／轮 137；2026-11-26 文档账目窗旧核对记「菜单含代录第 51 节、对局 R32、世界渲染 w43①」系当时口径，仅作历史留痕）。未覆盖轨道：TR-SHELL/STORM/FDF/WIN/PREFS/SAVE/NET/HARNESS（前沿行按轨道档记录与索引开发列写）。2026-12-10 拆分：下表只留指针与末节一句话，被瘦身的巨格轮流水原文入 `docs/old/TRACKS-archive-20261210.md`（正身=`.zcode/plans/` 各台账文件；末节按台账真身回填）。
 
 | 台账 | 文件 | 末节 | 覆盖轨道 | 一行现状 |
 |---|---|---|---|---|
-| 菜单还原对拍台账 | `menu-parity-ledger.md` | R244（2026-12-14）：MENU-EV41 E-0341EV20 新沿留四件续取证窗（纯取证零 crates＝REA ev56-a..f 6 job 60 调用零 isError＋零桥探针 62/62 双跑同哈希＝e0341.md 增补 EV21 事实E21-①..⑥：FUN_6f160bf0 DNS 线程体 709B〔WS2_32!#52〕＋FUN_6f1620a0 池插入原语与 IOCP/100ms 轮询双模式定谳＋FUN_6f7bbd70 zlib 第三消费者归属全闭＋0x44 内层六件勘误为函数体非数组＋slot3 纯虚表分派双通道负＋_beginthreadex 全谱 8 站普查；全量未跑〔多窗口令〕；R243 MENU-W29／R242 LOADING-SCREEN-W／R241 MENU-EV40／R240 MENU-W28 随注） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-prefs.md |
-| 对局玩法纵深驱动窗台账 | R526（2026-12-18）：CMD-EMIT3-W 可写刀⑤第三簇能力发射编排消费落码＝FUN_6f3df6e0 编排体＋FUN_6f68edf0 惰建查取（cmdbar_emit_chain 扩展；全量未跑〔多窗口令〕）；末节现读以台账正身为准 | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md |
-| 世界场景渲染纵深驱动窗台账 | w44 第98轮（2026-12-14）：RENDER-EV-98-C E-0223 RENDER-EV-97 定谳面消费窗（消费 f3df0da1＝e0223 增补 EV97 事实①–⑧陈旧引用普查→backend.rs FramePipeline 承载差②单点改写：slot28 lerp getter 分域精注＋「EV95 沿留②」退役为上游到达面定谳；零 REA job 零新 E-ID；全量未跑〔多窗口令〕；另 51db1eb9 RENDER-EV-98-C-R 续窗对账核转零新轮；第97轮 RENDER-EV-97／第96轮 RENDER-EV-96-C／第95轮 RENDER-EV-95 随注） | w44 第97轮（2026-12-14）：RENDER-EV-97 E-0223 沿留② slot31/slot28 上游深度调用站取证窗（REA ev55-a..h 八 job 71 调用零 isError＋零桥探针 220/220 双跑同哈希＝纯取证零 crates；e0223 增补事实①–⑧：深度施加体族闭合＋slot28 基体 lerp getter 辨析＋上游分派四通道负结论 39 站全表甄别＋CLayer/CFrame 泛型 slot31 传播语义＋CGameWar3::slot3 十二槽广播枢纽＋0x80268 GameState 事件域 join＋FDF 构造注入族；全量未跑〔多窗口令〕；第96轮 RENDER-EV-96-C／第95轮 RENDER-EV-95 随注） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md |
-| 音频与资产装载驱动窗台账 | 轮 35（2026-12-12）：AUDIO-W15 缺省支面注记消费窗（消费 ce98604f＝AUDIO-EV13 增补㉔⑤ 消费候选兑现＝负缓存语义注记＋Water 标签递归作名面注记级对齐＝splatkeys.rs 五处注记〔write_default 负缓存承载段/头注④ 旧句收口/头注窗清单补 AUDIO-W15/splat_audio_label 递归作名未承载登记段/NodeNotReady 可观测出口随注〕；audio_splatkeys_e0279 28/28＋audio 同域 12 套件 108 测 0 红；零 REA job 零新 E-ID 零断言改动；轮 34 AUDIO-EV13／轮 33 AUDIO-W14 随注） | 轮 34（2026-12-12）：AUDIO-EV13 写方缺省支（SUCK/NULL 节点）同名交互取证窗（消费 f4d574ab＝AUDIO-W14 消费注记十五③ 沿留句收口＝与增补㉑ V6–V10 读侧同名族对偶的写侧面＝FUN_6f762ef0 缺省支站级全序转录〔intern 名＝被查名＝负缓存承载〕＋查询侧同名交互〔负缓存二问不再重解析＋Water 标签 ext1 作名查询#2〕＋语料普查〔SUCK 三列全零不可达＋Water="NULL"×2 FWR0/FWR1 可达〕＋模型向量族 D1–D6 G1/G2 门全绿；探针 75/75；零 REA job 零新 raw 零 E-ID 零 crates；轮 33 AUDIO-W14 随注） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
+| 菜单还原对拍台账 | [menu-parity-ledger.md](../.zcode/plans/menu-parity-ledger.md) | R537（2026-12-20，MENU-FRONTDEEP-EV 对账销案笔） | 菜单线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-glue.md（R537 为对账销案笔，tr-glue 前沿止 R536） |
+| 对局玩法纵深驱动窗台账 | [battle-parity-ledger.md](../.zcode/plans/battle-parity-ledger.md) | R668（2026-12-26，DOTA-GAME-READY-E0343：E-0342 增补 H） | 对局链 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-battle.md；R669（E-0344 独立取证）见轨道档流水与任务记录，非本台账轮次 |
+| 世界场景渲染纵深驱动窗台账 | [worldrender-parity-ledger.md](../.zcode/plans/worldrender-parity-ledger.md) | w44 第317轮（2026-12-21，RENDER-FUNCDOM9-EV） | 世界渲染线 | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-render.md；12-23/24 E-0302 灯柱落码为独立任务记录，未入本台账轮次 |
+| 音频与资产装载驱动窗台账 | [audio-asset-ledger.md](../.zcode/plans/audio-asset-ledger.md) | 轮 137（2026-12-21，AUDIO-NEGCLOSE-EV 收面笔） | TR-AUDIO（+E-0130 光标 skin 半条） | 轮流水见台账正身；轨道前沿见 docs/tracks/tr-audio.md；AUDIO-EV4（轮 15）＝沿留四项清账＋E-0129②收口＋列映射勘正 |
 资产纵深窗记录（非逐轮台账）：`w38-asset-partlight-20261119.md`、`w40-asset-depth-driver-20261120.md`（TR-ASSET 前沿依据）。
 
 ## 待核清单
