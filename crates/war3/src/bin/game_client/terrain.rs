@@ -557,11 +557,38 @@ pub(super) fn build_cliff_band_audit(
         fb4.fmt,
         effective_text(fb4.bits),
     );
+    // 阴影投影数据面与呈现状态（E-0300 增补九 F／十 B：掩码像素源未闭 ⇒
+    // `shadow-data-present=yes shadow-presented=no`；法线光照未闭 ⇒ `lighting-consumed=no`）。
+    let shadow_plan = war3::render::terrain_shadow_projection::build_shadow_projection_plan(
+        &band,
+        &records,
+        &z_full,
+        &normals,
+        data.width,
+        LAYER_CAP_DECLARED,
+        war3::render::terrain_cliff_shadow::CTX_FLAGS_CTOR,
+        0,
+    )
+    .ok();
+    let shadow_status = war3::render::terrain_shadow_projection::ShadowProjectionStatus::from_plan(
+        shadow_plan.as_ref(),
+    );
+    let shadow_audit = shadow_status.audit_fields();
+    let seam = war3::render::terrain_shadow_projection::seam_audit(
+        &band,
+        &records,
+        &z_full,
+        data.width,
+        LAYER_CAP_DECLARED,
+        4.0,
+    );
+    let seam_summary = seam.summary();
     let submitted = ground.map_or(0, |ground| append_cliff_faces(ground, &band, read));
     Ok(format!(
         "blocks={} entries=hl{},letter{} nodes={} vertices={} snap=near{},write{},gate{},oob{},pending{} \
          type-tex=R{},D{} face=ops{},binds{},emits{},draws{} shadow=nodes{},draws{} geom-post={} geom={} \
-         face-sha={} shadow-sha={} skirt={} replace-upload={} wire={} mask-tex={} gl={} body-draws={} shadow-presented=no",
+         face-sha={} shadow-sha={} skirt={} replace-upload={} wire={} mask-tex={} gl={} body-draws={} \
+         {} {}",
         st.blocks_with_entries,
         st.hl,
         st.letter,
@@ -590,6 +617,8 @@ pub(super) fn build_cliff_band_audit(
         grid.0 * grid.1,
         gl,
         submitted,
+        shadow_audit,
+        seam_summary,
     ))
 }
 
@@ -650,14 +679,14 @@ fn append_cliff_faces(
                 let rgba = war3::render::texture::rgba8_payload(&surface.pixels, 0).ok()?;
                 (surface.width, surface.height, rgba)
             };
-            ground.payloads.push(TerrainTexturePayload {
-                slot: next_texture,
-                tile_id: String::new(),
-                blp_path: path.to_owned(),
+            ground.payloads.push(TerrainTexturePayload::single_mip(
+                next_texture,
+                String::new(),
+                path.to_owned(),
                 width,
                 height,
                 rgba,
-            });
+            ));
             next_texture += 1;
             Some(CellTexture::Tile(tile))
         });

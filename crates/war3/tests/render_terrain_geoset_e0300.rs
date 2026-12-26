@@ -373,14 +373,7 @@ fn synthetic_payload(slot: usize, alpha_split: bool) -> TerrainTexturePayload {
             rgba.extend_from_slice(&[r, g, b, a]);
         }
     }
-    TerrainTexturePayload {
-        slot,
-        tile_id: format!("T{slot}"),
-        blp_path: String::new(),
-        width: W,
-        height: W,
-        rgba,
-    }
+    TerrainTexturePayload::single_mip(slot, format!("T{slot}"), String::new(), W, W, rgba)
 }
 
 fn pixel(frame: &[u8], width: u32, x: usize, y: usize) -> [u8; 4] {

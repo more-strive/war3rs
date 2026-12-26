@@ -36,10 +36,17 @@
 //!   wgpu 对位=片元 `discard`；不透明档（mode 0）按引擎关 alpha test）。
 //! - 采样器：生产=地形默认 flags 契约（E-0252 ③；Storm!406=R-G4 显式入参）；
 //!   验证面=NEAREST（纹素选择确定，CPU oracle 可对拍——**非原版采样契约**）。
+//! - 地形纹理上传（E-0252 ① BLP per-mip 回调 `FUN_6f197ed0`；E-0046 mip 链）：
+//!   每槽上传全部原始解码 mip（`TerrainTexturePayload::mips`），`mip_level_count`
+//!   =实际级数；片元两个入口用隐式导数 `textureSample` 让 GPU 按屏幕纹理尺寸选级
+//!   （不再固定采样 mip 0）。alpha-test 阈值与 fog 契约不变。
+//! - 载荷级数不完整/缺失（`declared_mip_count`≠实际级数或 `mip_issues` 非空）=
+//!   构造期结构化拒 [`TerrainGeosetGpuError::MipChainInvalid`]，不静默回退 mip0。
 //! - 越界 tile 的纯色纹理（`FUN_6f703b80`：桶/类实参未证）=构造期结构化拒
 //!   （[`TerrainGeosetGpuError::PureColorTextureUnresolved`]），不白垫。
 
 use crate::render::device::BlendModeE0234;
+use crate::render::quad::write_rgba8_mips;
 use crate::render::terrain_art::TerrainTexturePayload;
 use crate::render::terrain_blend::terrain_sampler_descriptor;
 use crate::render::terrain_geoset::{
@@ -47,6 +54,7 @@ use crate::render::terrain_geoset::{
     GEOSET_VERTEX_STRIDE,
 };
 use crate::render::terrain_textured::{blend_state_e0234, TerrainTexturedGpuError};
+use crate::render::texture::validate_mip_chain_refs;
 
 /// FUN_6f705090/FUN_6f0e3550 的图元 mode（ECX=3→GL_TRIANGLES）。
 pub const DRAW_MODE_TRIANGLES: u32 = 3;
@@ -82,6 +90,12 @@ pub enum TerrainGeosetGpuError {
         height: u32,
         bytes: usize,
     },
+    /// 多 mip 链不完整或级尺寸不符（结构化拒；不回退 mip0）。
+    MipChainInvalid {
+        index: usize,
+        slot: usize,
+        reason: String,
+    },
     /// 发射引用纯色纹理（`FUN_6f703b80` 桶/类实参未证）。
     PureColorTextureUnresolved { emission: usize },
     /// 绘制范围越界。
@@ -115,6 +129,11 @@ impl std::fmt::Display for TerrainGeosetGpuError {
                 f,
                 "纹理载荷 {index}（槽 {slot}）尺寸 {width}×{height} 与字节长 {bytes} 不自洽"
             ),
+            Self::MipChainInvalid {
+                index,
+                slot,
+                reason,
+            } => write!(f, "纹理载荷 {index}（槽 {slot}）mip 链无效：{reason}"),
             Self::PureColorTextureUnresolved { emission } => {
                 write!(f, "发射 {emission} 引用纯色纹理（FUN_6f703b80 实参未证）")
             }
@@ -151,23 +170,12 @@ pub struct TerrainGeosetGpu {
     slot_vertex_ranges: Vec<(u64, u64)>,
     /// 逐槽索引字节区间 `(offset, len)`。
     slot_index_ranges: Vec<(u64, u64)>,
+    /// 每 tile 槽实际上传的 mip 级数（含 mip0；未绑定槽=0）。
+    texture_mip_levels: Vec<u32>,
     emissions: Vec<GeosetEmission>,
     blocks: Vec<(std::ops::Range<usize>, super::clip_volume::Bounds)>,
     _textures: Vec<wgpu::Texture>,
     _sampler: wgpu::Sampler,
-}
-
-fn padded_rgba_rows(data: &[u8], width: u32, height: u32) -> Vec<u8> {
-    let row = (width * 4) as usize;
-    let padded = row.next_multiple_of(256);
-    if padded == row {
-        return data.to_vec();
-    }
-    let mut out = vec![0u8; padded * height as usize];
-    for y in 0..height as usize {
-        out[y * padded..y * padded + row].copy_from_slice(&data[y * row..(y + 1) * row]);
-    }
-    out
 }
 
 fn view_proj_bytes(view_proj: &[f32; 16]) -> Vec<u8> {
@@ -213,9 +221,11 @@ fn shade(texel: vec4f, depth: f32) -> vec4f {
     return vec4f(fog_rgb(texel.rgb, frame.fog_color_enabled.rgb, frame.fog, depth), texel.a);
 }
 
+// 隐式导数采样（E-0252 ③ 默认 mip 链 + LINEAR_MIPMAP_NEAREST）：由 GPU 按
+// 屏幕纹理尺寸选级，不固定 mip 0。
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    return shade(textureSampleLevel(tex, samp, in.uv, 0.0), in.depth);
+    return shade(textureSample(tex, samp, in.uv), in.depth);
 }
 
 // 非不透明档（geoset/cliff fmt=2）：FUN_6f0eb230 开 GL_ALPHA_TEST +
@@ -223,7 +233,7 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 // 契约 C5 wgpu 对位（阈值 f32 位型 0x3c80_8081）。
 @fragment
 fn fs_alpha_test(in: VsOut) -> @location(0) vec4f {
-    let c = textureSampleLevel(tex, samp, in.uv, 0.0);
+    let c = textureSample(tex, samp, in.uv);
     if (c.a < bitcast<f32>(0x3c808081u)) {
         discard;
     }
@@ -238,6 +248,34 @@ fn geoset_fs_entry(mode: BlendModeE0234) -> &'static str {
         "fs"
     } else {
         "fs_alpha_test"
+    }
+}
+
+/// 地形 geoset 片元两个入口（测试/审计锚：两入口均隐式采样，不固定 mip 0）。
+pub const GEOSET_FRAGMENT_ENTRIES: [&str; 2] = ["fs", "fs_alpha_test"];
+
+/// 地形 geoset shader 源（测试/审计锚：两入口 `textureSample`，无 `textureSampleLevel(..., 0.0)`）。
+pub const GEOSET_SHADER_SRC: &str = SHADER_SRC;
+
+/// 地形 geoset 采样器描述符（生产=地形默认 flags 契约 `terrain_sampler_descriptor`；
+/// 验证面=NEAREST+lod 0 钳。测试/审计锚：单一源与构建设备采样器一致）。
+pub fn geoset_sampler_descriptor(sampler: GeosetSampler) -> wgpu::SamplerDescriptor<'static> {
+    match sampler {
+        GeosetSampler::VerificationNearest => wgpu::SamplerDescriptor {
+            label: Some("war3-geoset-sampler-nearest"),
+            address_mode_u: wgpu::AddressMode::Repeat,
+            address_mode_v: wgpu::AddressMode::Repeat,
+            address_mode_w: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            lod_min_clamp: 0.0,
+            lod_max_clamp: 0.0,
+            compare: None,
+            anisotropy_clamp: 1,
+            border_color: None,
+        },
+        GeosetSampler::Terrain { storm406_bits } => terrain_sampler_descriptor(storm406_bits),
     }
 }
 
@@ -301,24 +339,36 @@ impl TerrainGeosetGpu {
                     bytes: p.rgba.len(),
                 });
             }
+            // 原始多 mip 链完整性：缺失级/级尺寸冲突/声明级数不符=结构化拒，
+            // 不静默回退到 mip0（E-0252 ① per-mip 回调 / E-0046）。
+            if !p.mip_issues.is_empty() {
+                return Err(TerrainGeosetGpuError::MipChainInvalid {
+                    index,
+                    slot: p.slot,
+                    reason: format!("mip_issues={:?}", p.mip_issues),
+                });
+            }
+            if p.declared_mip_count != p.mip_count() {
+                return Err(TerrainGeosetGpuError::MipChainInvalid {
+                    index,
+                    slot: p.slot,
+                    reason: format!(
+                        "声明级数 {} ≠ 实际级数 {}",
+                        p.declared_mip_count,
+                        p.mip_count()
+                    ),
+                });
+            }
+            let slices = p.mip_slices();
+            validate_mip_chain_refs(p.width, p.height, &slices).map_err(|e| {
+                TerrainGeosetGpuError::MipChainInvalid {
+                    index,
+                    slot: p.slot,
+                    reason: format!("{e:?}"),
+                }
+            })?;
         }
-        let descriptor = match sampler {
-            GeosetSampler::VerificationNearest => wgpu::SamplerDescriptor {
-                label: Some("war3-geoset-sampler-nearest"),
-                address_mode_u: wgpu::AddressMode::Repeat,
-                address_mode_v: wgpu::AddressMode::Repeat,
-                address_mode_w: wgpu::AddressMode::ClampToEdge,
-                mag_filter: wgpu::FilterMode::Nearest,
-                min_filter: wgpu::FilterMode::Nearest,
-                mipmap_filter: wgpu::MipmapFilterMode::Nearest,
-                lod_min_clamp: 0.0,
-                lod_max_clamp: 0.0,
-                compare: None,
-                anisotropy_clamp: 1,
-                border_color: None,
-            },
-            GeosetSampler::Terrain { storm406_bits } => terrain_sampler_descriptor(storm406_bits),
-        };
+        let descriptor = geoset_sampler_descriptor(sampler);
         let gpu_sampler = device.create_sampler(&descriptor);
 
         let view_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -495,10 +545,12 @@ impl TerrainGeosetGpu {
         }
 
         // 纹理上传+绑定组（逐 tile：texture_2d+sampler；行序=载荷行序）。
+        // mip_level_count=实际解码级数（原始多 mip 链全传，E-0252 ① per-mip 回调）。
         let mut texture_binds: Vec<Option<wgpu::BindGroup>> = vec![None; table_len];
+        let mut texture_mip_levels: Vec<u32> = vec![0; table_len];
         let mut keep_textures = Vec::with_capacity(textures.len());
         for p in textures {
-            let need = p.width as usize * p.height as usize * 4;
+            let mip_count = p.mip_count();
             let texture = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("war3-geoset-texture"),
                 size: wgpu::Extent3d {
@@ -506,33 +558,15 @@ impl TerrainGeosetGpu {
                     height: p.height,
                     depth_or_array_layers: 1,
                 },
-                mip_level_count: 1,
+                mip_level_count: mip_count,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format: wgpu::TextureFormat::Rgba8Unorm,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
             });
-            let bytes = padded_rgba_rows(&p.rgba[..need], p.width, p.height);
-            queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: &texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d { x: 0, y: 0, z: 0 },
-                    aspect: wgpu::TextureAspect::All,
-                },
-                &bytes,
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some((p.width as usize * 4).next_multiple_of(256) as u32),
-                    rows_per_image: Some(p.height),
-                },
-                wgpu::Extent3d {
-                    width: p.width,
-                    height: p.height,
-                    depth_or_array_layers: 1,
-                },
-            );
+            let slices = p.mip_slices();
+            write_rgba8_mips(device, queue, &texture, p.width, p.height, &slices);
             let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
             let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("war3-geoset-tex-bg"),
@@ -549,6 +583,7 @@ impl TerrainGeosetGpu {
                 ],
             });
             texture_binds[p.slot] = Some(bind);
+            texture_mip_levels[p.slot] = mip_count;
             keep_textures.push(texture);
         }
 
@@ -621,6 +656,7 @@ impl TerrainGeosetGpu {
             index_buffer,
             slot_vertex_ranges,
             slot_index_ranges,
+            texture_mip_levels,
             emissions: geoset.emissions.clone(),
             blocks,
             _textures: keep_textures,
@@ -636,6 +672,11 @@ impl TerrainGeosetGpu {
     /// 发射数（`draw_range` 范围域上界）。
     pub fn emission_count(&self) -> usize {
         self.emissions.len()
+    }
+
+    /// 某 tile 槽实际上传的 mip 级数（含 mip0；未绑定槽=0）。
+    pub fn texture_mip_level_count(&self, slot: usize) -> u32 {
+        self.texture_mip_levels.get(slot).copied().unwrap_or(0)
     }
 
     /// 顶点变换矩阵更新（列主序 clip 矩阵；逐帧相机输入由调用方供给）。

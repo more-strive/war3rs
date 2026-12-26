@@ -901,13 +901,15 @@ mod tests {
 
     #[test]
     fn opaque_oracle_samples_center_texel() {
-        let p = |slot: usize, color: [u8; 4]| TerrainTexturePayload {
-            slot,
-            tile_id: format!("T{slot}"),
-            blp_path: format!("none\\T{slot}.blp"),
-            width: 2,
-            height: 2,
-            rgba: color.repeat(4),
+        let p = |slot: usize, color: [u8; 4]| {
+            TerrainTexturePayload::single_mip(
+                slot,
+                format!("T{slot}"),
+                format!("none\\T{slot}.blp"),
+                2,
+                2,
+                color.repeat(4),
+            )
         };
         let payloads = vec![p(0, [255, 0, 0, 255]), p(1, [0, 255, 0, 255])];
         let vertices = vec![

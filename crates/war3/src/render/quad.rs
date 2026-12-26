@@ -99,7 +99,26 @@ pub fn upload_rgba8_mips_checked(
             | wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
     });
-    for &(level, ref data) in mips {
+    let borrowed: Vec<(u32, &[u8])> = mips
+        .iter()
+        .map(|(level, data)| (*level, data.as_slice()))
+        .collect();
+    write_rgba8_mips(device, queue, &texture, width, height, &borrowed);
+    Ok(texture)
+}
+
+/// 把借用的 RGBA8 mip 链写入已创建的 `Rgba8Unorm` 纹理（`mip_level_count`
+/// 必须等于链长并由调用方校验）：逐级 `queue.write_texture`，行填充对齐 256B。
+/// 单一上传循环：quad 与地形 geoset 多 mip 上传共用。
+pub fn write_rgba8_mips(
+    _device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    texture: &wgpu::Texture,
+    width: u32,
+    height: u32,
+    mips: &[(u32, &[u8])],
+) {
+    for &(level, data) in mips {
         let w = (width >> level).max(1);
         let h = (height >> level).max(1);
         let row = (w * 4) as usize;
@@ -119,7 +138,7 @@ pub fn upload_rgba8_mips_checked(
         let bpr = padded_buf.as_ref().map_or(row, |_| padded);
         queue.write_texture(
             wgpu::TexelCopyTextureInfo {
-                texture: &texture,
+                texture,
                 mip_level: level,
                 origin: wgpu::Origin3d::ZERO,
                 aspect: wgpu::TextureAspect::All,
@@ -137,7 +156,6 @@ pub fn upload_rgba8_mips_checked(
             },
         );
     }
-    Ok(texture)
 }
 
 const SHADER_SRC: &str = r#"

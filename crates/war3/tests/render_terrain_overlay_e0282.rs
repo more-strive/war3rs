@@ -240,14 +240,14 @@ fn opaque_oracle_center_texel_and_skip() {
 }
 
 fn synth_payload(slot: usize, color: [u8; 4]) -> TerrainTexturePayload {
-    TerrainTexturePayload {
+    TerrainTexturePayload::single_mip(
         slot,
-        tile_id: format!("T{slot}"),
-        blp_path: format!("none\\T{slot}.blp"),
-        width: 2,
-        height: 2,
-        rgba: color.repeat(4),
-    }
+        format!("T{slot}"),
+        format!("none\\T{slot}.blp"),
+        2,
+        2,
+        color.repeat(4),
+    )
 }
 
 fn warp_device() -> Option<(war3::render::wgpu::Device, war3::render::wgpu::Queue)> {

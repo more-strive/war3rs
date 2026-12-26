@@ -714,14 +714,16 @@ fn textured_layer_failure_faces() {
     };
     // 1×1 实色单槽最小管线两份：Rgba8（相机拒支——格式门先行，相机门
     // 需同格式管线到达）/Bgra8（格式失配支）。
-    let payloads = vec![war3::render::terrain_art::TerrainTexturePayload {
-        slot: 0,
-        tile_id: "T0".into(),
-        blp_path: "none\\T0.blp".into(),
-        width: 2,
-        height: 2,
-        rgba: [255u8, 0, 0, 255].repeat(4),
-    }];
+    let payloads = vec![
+        war3::render::terrain_art::TerrainTexturePayload::single_mip(
+            0,
+            "T0",
+            "none\\T0.blp",
+            2,
+            2,
+            [255u8, 0, 0, 255].repeat(4),
+        ),
+    ];
     let v = |x: f32, y: f32| war3::render::terrain_mesh::TerrainVertex {
         x,
         y,

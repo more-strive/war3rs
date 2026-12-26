@@ -238,6 +238,9 @@ pub mod splat_host;
 pub mod terrain_fog_lut;
 // 阴影掩码贴图子系统数据面（ShadowTexture：记录／创建／填充／标脏／GL 上传参数；呈现阻塞；w44⑧）。
 pub mod terrain_fog_mask;
+// 悬崖阴影投影呈现链（E-0300 增补九/十/十一/二十三～四十消费·2026-12-26）：块级投影计划
+// （FUN_6f737500 数据面）、掩码源 Pending/显式、投影 GPU 验证链、接缝逐点审计与三态审计字段。
+pub mod terrain_shadow_projection;
 // 地形块 z 界、AABB 与包围球（FUN_6f71f370/6f726430/6f726500；E-0300 增补十一 F.1 消费·W13）。
 pub mod terrain_block_bounds;
 mod clip_volume;
@@ -319,7 +322,9 @@ pub use params::{
     PREF_ID_REFRESH, PREF_ID_RESHEIGHT, PREF_ID_RESWIDTH, WINDOW_TITLE,
 };
 pub use present::{LoopCommand, LoopEvent, PresentLoop};
-pub use quad::{upload_rgba8_mips, BlitError, BlitPipeline, QUAD_INDICES, QUAD_VERTICES};
+pub use quad::{
+    upload_rgba8_mips, write_rgba8_mips, BlitError, BlitPipeline, QUAD_INDICES, QUAD_VERTICES,
+};
 pub use shell::{
     run, run_with_mode, run_with_mode_budget, run_with_mode_budget_and_content, ContentHook,
     RunBudget, RunSummary, ShellError, CLEAR_COLOR,

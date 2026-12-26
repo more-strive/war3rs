@@ -143,14 +143,14 @@ pub fn overlay_bucket_canvases(
             }
             OverlayBucketTexture::PureColor { class } => {
                 let rgba = OverlayTexturePlan::pure_color_rgba(b as u32, *class).unwrap_or([0; 4]);
-                sources.push(TerrainTexturePayload {
-                    slot: b,
-                    tile_id: format!("bucket{b}"),
-                    blp_path: String::new(),
-                    width: mw,
-                    height: mh,
-                    rgba: rgba.repeat(mw as usize * mh as usize),
-                });
+                sources.push(TerrainTexturePayload::single_mip(
+                    b,
+                    format!("bucket{b}"),
+                    String::new(),
+                    mw,
+                    mh,
+                    rgba.repeat(mw as usize * mh as usize),
+                ));
             }
         }
         mapping[b] = Some(layer);

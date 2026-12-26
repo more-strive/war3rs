@@ -263,14 +263,14 @@ fn malformed_table_missing_row_and_bad_blp_are_structured() {
 }
 
 fn payload(slot: usize, color: [u8; 4]) -> TerrainTexturePayload {
-    TerrainTexturePayload {
+    TerrainTexturePayload::single_mip(
         slot,
-        tile_id: format!("T{slot}"),
-        blp_path: format!("Synthetic\\T{slot}.blp"),
-        width: 2,
-        height: 2,
-        rgba: color.repeat(4),
-    }
+        format!("T{slot}"),
+        format!("Synthetic\\T{slot}.blp"),
+        2,
+        2,
+        color.repeat(4),
+    )
 }
 
 fn two_tile_mesh(swap_levels: bool) -> TerrainMesh {

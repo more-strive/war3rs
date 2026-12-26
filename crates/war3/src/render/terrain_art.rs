@@ -24,9 +24,9 @@
 use std::collections::BTreeMap;
 use std::io;
 
-use crate::blp::BlpError;
+use crate::blp::{BlpError, Header, MIP_SLOTS};
 use crate::render::terrain::TerrainRenderData;
-use crate::render::texture::{rgba8_payload, UploadError};
+use crate::render::texture::{mip_level_cap, rgba8_payload, UploadError};
 use crate::slk::{parse_slk, SlkError};
 
 /// 原版地形表档内路径（E-0130 生效清单：War3Patch.mpq 胜出）。
@@ -171,6 +171,73 @@ impl TerrainArtTable {
     }
 }
 
+/// 单级 mip 的原始解码产物（`level >= 1`；mip0 保留在 [`TerrainTexturePayload`]
+/// 的 `width/height/rgba` 三字段以兼容既有消费方）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TerrainMipLevel {
+    /// mip 级号（自 1 连续）。
+    pub level: u32,
+    /// 该级实际解码宽（`blp::Header::mip_dims` 式 `max(1, w >> level)`）。
+    pub width: u32,
+    /// 该级实际解码高。
+    pub height: u32,
+    /// `Rgba8Unorm` 直传字节（4 B/px）。
+    pub rgba: Vec<u8>,
+}
+
+/// 单级 mip 的结构化问题（不静默回退到 mip0）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TerrainMipIssue {
+    /// mip 表槽缺失或段长 0（原版分发闸拒绝的缺段面）。
+    MissingMip { level: u32, gate: u32 },
+    /// 分发闸拒绝（`gate==0` 且 `mip!=0`，或超出 16 槽表）。
+    GateRejected { level: u32, gate: u32 },
+    /// 解码尺寸与 `max(1, 头尺寸 >> level)` 契约冲突（`BlpError::DimMismatch`）。
+    DimConflict {
+        level: u32,
+        expect: (u32, u32),
+        got: (u32, u32),
+    },
+    /// 该级 BLP 解码错误（原文保留）。
+    Decode { level: u32, reason: String },
+    /// 该级像素无法转成上传 RGBA8（E-0135 拒绝面）。
+    Upload { level: u32, reason: String },
+    /// 像素实际尺寸与头契约不符。
+    SizeMismatch {
+        level: u32,
+        expect: (u32, u32),
+        got: (u32, u32),
+        bytes: usize,
+    },
+}
+
+impl std::fmt::Display for TerrainMipIssue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::MissingMip { level, gate } => {
+                write!(f, "mip {level} 缺段（gate={gate}）")
+            }
+            Self::GateRejected { level, gate } => {
+                write!(f, "mip {level} 被分发闸拒绝（gate={gate}）")
+            }
+            Self::DimConflict { level, expect, got } => {
+                write!(f, "mip {level} 尺寸冲突：头契约 {expect:?}≠解码 {got:?}")
+            }
+            Self::Decode { level, reason } => write!(f, "mip {level} 解码失败：{reason}"),
+            Self::Upload { level, reason } => write!(f, "mip {level} 上传面拒绝：{reason}"),
+            Self::SizeMismatch {
+                level,
+                expect,
+                got,
+                bytes,
+            } => write!(
+                f,
+                "mip {level} 实际尺寸 {got:?} 与头契约 {expect:?} 不符（{bytes} B）"
+            ),
+        }
+    }
+}
+
 /// 单槽纹理错误（结构化，不静默回退）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TerrainTextureError {
@@ -180,8 +247,10 @@ pub enum TerrainTextureError {
     Table(TerrainArtError),
     /// 表有行但资源不在任何内容源（路径保留）。
     ResourceMissing { path: String, reason: String },
-    /// BLP 格式/解码失败。
+    /// BLP 头/格式解析失败（`Header::parse` 或 mip0 前的整体拒绝）。
     Blp(BlpError),
+    /// 多 mip 链不完整或有级级问题（结构化逐级清单；不回退 mip0）。
+    MipChain(Vec<TerrainMipIssue>),
     /// 解码成功但像素形态未证/尺寸不自洽，不能上传（E-0135 上传面）。
     Upload(UploadError),
 }
@@ -197,6 +266,16 @@ impl std::fmt::Display for TerrainTextureError {
                 write!(f, "地形资源缺失 {path}：{reason}")
             }
             Self::Blp(e) => write!(f, "BLP 格式/解码失败：{e}"),
+            Self::MipChain(issues) => {
+                write!(f, "地形多 mip 链不完整（{} 项）：", issues.len())?;
+                for (i, issue) in issues.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, "；")?;
+                    }
+                    write!(f, "{issue}")?;
+                }
+                Ok(())
+            }
             Self::Upload(e) => write!(f, "纹理上传面拒绝：{e:?}"),
         }
     }
@@ -205,6 +284,10 @@ impl std::fmt::Display for TerrainTextureError {
 impl std::error::Error for TerrainTextureError {}
 
 /// 可上传的地形纹理载荷（槽序=w3e tileset id 表序）。
+///
+/// `width/height/rgba` 恒为 mip0（既有消费方兼容面）；`mips` 为原始解码的
+/// 后续各级（`level>=1`，按级号升序）；`declared_mip_count` 为 BLP 头
+/// 与 `mip_level_cap` 推导的应得级数；`mip_issues` 非空即链不完整。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerrainTexturePayload {
     /// 对应 w3e tileset id 表下标。
@@ -219,6 +302,194 @@ pub struct TerrainTexturePayload {
     pub height: u32,
     /// `Rgba8Unorm` 直传字节（4 B/px）。
     pub rgba: Vec<u8>,
+    /// 原始解码的后续 mip 级（level>=1；不含从 mip0 缩放生成的替代品）。
+    pub mips: Vec<TerrainMipLevel>,
+    /// BLP 头 + `mip_level_cap` 推导的应得级数（`gate!=0` → cap，否则 1）。
+    pub declared_mip_count: u32,
+    /// mip 链结构化问题（空=完整）。
+    pub mip_issues: Vec<TerrainMipIssue>,
+}
+
+impl TerrainTexturePayload {
+    /// 实际解码到的总级数（含 mip0）。
+    pub fn mip_count(&self) -> u32 {
+        1 + self.mips.len() as u32
+    }
+
+    /// 供上传/校验使用的 `(level, 数据)` 视图片段（不含拷贝）。
+    pub fn mip_slices(&self) -> Vec<(u32, &[u8])> {
+        let mut out = Vec::with_capacity(1 + self.mips.len());
+        out.push((0, self.rgba.as_slice()));
+        out.extend(self.mips.iter().map(|m| (m.level, m.rgba.as_slice())));
+        out
+    }
+
+    /// 每级 `(level, width, height)`（含 mip0）。
+    pub fn mip_dims(&self) -> Vec<(u32, u32, u32)> {
+        let mut out = Vec::with_capacity(1 + self.mips.len());
+        out.push((0, self.width, self.height));
+        out.extend(self.mips.iter().map(|m| (m.level, m.width, m.height)));
+        out
+    }
+
+    /// 构造只有 mip0 的合成载荷（测试/调用方显式供给；非真档）。
+    pub fn single_mip(
+        slot: usize,
+        tile_id: impl Into<String>,
+        blp_path: impl Into<String>,
+        width: u32,
+        height: u32,
+        rgba: Vec<u8>,
+    ) -> Self {
+        Self {
+            slot,
+            tile_id: tile_id.into(),
+            blp_path: blp_path.into(),
+            width,
+            height,
+            rgba,
+            mips: Vec::new(),
+            declared_mip_count: 1,
+            mip_issues: Vec::new(),
+        }
+    }
+}
+
+/// 按 BLP 头判定应解级数（E-0046：`file@0x18!=0` 走 `FUN_6f7bea60` = `1+floor(log2(max))`；
+/// `gate==0` 仅 mip0，E-0051 勘误③）。
+pub fn declared_mip_count(header: &Header) -> u32 {
+    if header.mip_gate != 0 {
+        mip_level_cap(header.width, header.height)
+    } else {
+        1
+    }
+}
+
+/// 逐级解码 BLP 原始 mip 链（mip0 + 后续级）。每级均经
+/// [`crate::assetflow::decode_blp_bytes`] 解码，不从 mip0 缩放生成。
+///
+/// 返回 `(mip0 宽, mip0 高, mip0 rgba, 后续级, 应得级数, 问题清单)`；任何后续级
+/// 的问题都进入问题清单，由调用方转成 [`TerrainTextureError::MipChain`]，
+/// 不静默回退到单级 mip0。
+pub fn decode_blp_mip_chain(
+    data: &[u8],
+) -> Result<
+    (
+        u32,
+        u32,
+        Vec<u8>,
+        Vec<TerrainMipLevel>,
+        u32,
+        Vec<TerrainMipIssue>,
+    ),
+    BlpError,
+> {
+    let header = Header::parse(data)?;
+    let expected_levels = declared_mip_count(&header);
+    let mut issues = Vec::new();
+    // mip0：整体解码失败使本槽错误（不是“MipChain”清单，保持既有 Blp 面）。
+    let surface0 = crate::assetflow::decode_blp_bytes(data, 0)?;
+    let rgba0 = match rgba8_payload(&surface0.pixels, 0) {
+        Ok(rgba) => rgba,
+        Err(_) => {
+            // mip0 无法转成 RGBA8：记入 issues 并返回空字节；调用方见 issues 非空
+            // 即落 `TerrainTextureError::MipChain`，不产出载荷。
+            issues.push(TerrainMipIssue::Upload {
+                level: 0,
+                reason: "mip0 像素无法转成 RGBA8".to_string(),
+            });
+            Vec::new()
+        }
+    };
+    let expect0 = header.mip_dims(0);
+    if issues.is_empty()
+        && ((surface0.width, surface0.height) != expect0
+            || rgba0.len() != expect0.0 as usize * expect0.1 as usize * 4)
+    {
+        issues.push(TerrainMipIssue::SizeMismatch {
+            level: 0,
+            expect: expect0,
+            got: (surface0.width, surface0.height),
+            bytes: rgba0.len(),
+        });
+    }
+    let mut mips = Vec::new();
+    for level in 1..expected_levels {
+        if level as usize >= MIP_SLOTS {
+            issues.push(TerrainMipIssue::GateRejected {
+                level,
+                gate: header.mip_gate,
+            });
+            continue;
+        }
+        let (expect_w, expect_h) = header.mip_dims(level);
+        let off = header.mip_offsets[level as usize];
+        let len = header.mip_lengths[level as usize];
+        if off == 0 || len == 0 || off as usize + len as usize > data.len() {
+            // mip 表槽缺失或段越出文件缓冲：原版分发闸 0 段/越界拒绝面。
+            issues.push(TerrainMipIssue::MissingMip {
+                level,
+                gate: header.mip_gate,
+            });
+            continue;
+        }
+        match crate::assetflow::decode_blp_bytes(data, level) {
+            Ok(surface) => {
+                let got = (surface.width, surface.height);
+                let expect = (expect_w, expect_h);
+                match rgba8_payload(&surface.pixels, level) {
+                    Ok(rgba) => {
+                        let need = expect.0 as usize * expect.1 as usize * 4;
+                        if got != expect || rgba.len() != need {
+                            issues.push(TerrainMipIssue::SizeMismatch {
+                                level,
+                                expect,
+                                got,
+                                bytes: rgba.len(),
+                            });
+                        } else {
+                            mips.push(TerrainMipLevel {
+                                level,
+                                width: surface.width,
+                                height: surface.height,
+                                rgba,
+                            });
+                        }
+                    }
+                    Err(e) => issues.push(TerrainMipIssue::Upload {
+                        level,
+                        reason: format!("{e:?}"),
+                    }),
+                }
+            }
+            Err(BlpError::MipRejected { mip, gate }) => {
+                if off == 0 || len == 0 {
+                    issues.push(TerrainMipIssue::MissingMip { level: mip, gate });
+                } else {
+                    issues.push(TerrainMipIssue::GateRejected { level: mip, gate });
+                }
+            }
+            Err(BlpError::DimMismatch { mip, expect, got }) => {
+                issues.push(TerrainMipIssue::DimConflict {
+                    level: mip,
+                    expect,
+                    got,
+                });
+            }
+            Err(e) => issues.push(TerrainMipIssue::Decode {
+                level,
+                reason: e.to_string(),
+            }),
+        }
+    }
+    Ok((
+        surface0.width,
+        surface0.height,
+        rgba0,
+        mips,
+        expected_levels,
+        issues,
+    ))
 }
 
 /// 单槽装配结果（成功或结构化错误，槽位严格保留）。
@@ -280,20 +551,29 @@ impl TerrainTextureAssembly {
                             path: art.blp_path.clone(),
                             reason: e.to_string(),
                         }),
-                        Ok(bytes) => match crate::assetflow::decode_blp_bytes(&bytes, 0) {
-                            Err(e) => Err(TerrainTextureError::Blp(e)),
-                            Ok(surface) => match rgba8_payload(&surface.pixels, 0) {
-                                Ok(rgba) => Ok(TerrainTexturePayload {
-                                    slot,
-                                    tile_id: tile_id.clone(),
-                                    blp_path: art.blp_path.clone(),
-                                    width: surface.width,
-                                    height: surface.height,
-                                    rgba,
-                                }),
-                                Err(e) => Err(TerrainTextureError::Upload(e)),
-                            },
-                        },
+                        Ok(bytes) => {
+                            // 逐级解码原始 mip（不从 mip0 缩放）；头/级问题进结构清单。
+                            match decode_blp_mip_chain(&bytes) {
+                                Err(e) => Err(TerrainTextureError::Blp(e)),
+                                Ok((width, height, rgba0, mips, declared, issues)) => {
+                                    if !issues.is_empty() {
+                                        Err(TerrainTextureError::MipChain(issues))
+                                    } else {
+                                        Ok(TerrainTexturePayload {
+                                            slot,
+                                            tile_id: tile_id.clone(),
+                                            blp_path: art.blp_path.clone(),
+                                            width,
+                                            height,
+                                            rgba: rgba0,
+                                            mips,
+                                            declared_mip_count: declared,
+                                            mip_issues: Vec::new(),
+                                        })
+                                    }
+                                }
+                            }
+                        }
                     },
                 },
             };

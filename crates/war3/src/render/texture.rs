@@ -187,6 +187,16 @@ pub fn validate_mip_chain(
     height: u32,
     mips: &[(u32, Vec<u8>)],
 ) -> Result<(), UploadError> {
+    let refs: Vec<(u32, &[u8])> = mips.iter().map(|(l, d)| (*l, d.as_slice())).collect();
+    validate_mip_chain_refs(width, height, &refs)
+}
+
+/// [`validate_mip_chain`] 的借用切片形（多 mip 地形载荷直接校验，不拷贝）。
+pub fn validate_mip_chain_refs(
+    width: u32,
+    height: u32,
+    mips: &[(u32, &[u8])],
+) -> Result<(), UploadError> {
     if width == 0 || height == 0 {
         return Err(UploadError::ZeroDimension { width, height });
     }
@@ -194,8 +204,7 @@ pub fn validate_mip_chain(
         return Err(UploadError::EmptyMipChain);
     }
     let cap = mip_level_cap(width, height);
-    for (idx, (level, data)) in mips.iter().enumerate() {
-        let level = *level;
+    for (idx, &(level, data)) in mips.iter().enumerate() {
         if level != idx as u32 {
             return Err(UploadError::LevelNotContiguous {
                 expected_level: idx as u32,
