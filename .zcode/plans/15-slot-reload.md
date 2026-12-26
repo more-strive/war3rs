@@ -71,3 +71,13 @@
 ## 提交清单
 
 仅提交：`crates/war3/tests/world_entry_script_e0231.rs`、`crates/war3/tests/jass_slot_state_e0342.rs`、`.zcode/plans/15-slot-reload.md`；通过 `python -I scripts/window_stage.py commit -F .local/15-slot-reload/commit.txt <清单>`，不裸提交、不批量暂存。
+
+## 追加（2026-12-26 16:26）：A→B→重装/首次装入路径补进 E-0342 断言
+
+- 用户裁定断言口径：**只断已确立合同**。在 `crates/war3/tests/jass_slot_state_e0342.rs` 新增 1 用例 `slot_record_band_chain_reinstall_after_gate_rejection_preserves_current_domain`，对 `B_count`/`B_slot` × `重装`/`首次装入` 四组路径，断言：①A 的 9B 投影读值（含 `GetPlayerHandicap` 位型）；②B 在同输入独立核 `applied=false`、`SlotRecordBandApply::default()` 与 A 读值零改动；③A→B 后运行中当前执行域保持 A；④重装/首次装入后资源数值表零溢写。链级缓存内容与重装/首次装入后的读值仅由 `observe_core_reads` 观察记录、对照上表，**不写固定期望**（未确立合同，不固化现状也不提交故意失败测试）。
+- 复用：本文件已有 `compile`/`rec`/`int`/`real_bits`/`player`/`clamp_handicap`；新增 `chain_host`（Booty Bay 真档会话，与 `world_entry_script_e0231::booty_path` 同法，`tests/common/` 无对应公共 helper）、`valid_band_a`、`assert_valid_a_core_reads`、`observe_core_reads`。未覆盖槽 slot2..11 不推定清空；未从玩家数/会话状态补默认值。生产代码零改。
+- 验证（定向；全量未跑〔多窗口令〕）：
+  - `cargo check -p war3 --test world_entry_script_e0231 --test jass_slot_state_e0342` → `Finished dev profile ... in 1.02s`，EXIT=0。
+  - `cargo test -p war3 --test jass_slot_state_e0342 --test world_entry_script_e0231` → `jass_slot_state_e0342` **8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out**；`world_entry_script_e0231` **14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out**；合计 22 真实用例，0 跳过。
+  - rustfmt 按文件：`world_entry_script_e0231.rs` 全净；`jass_slot_state_e0342.rs` 新增段 464–602 对齐，余 10 处既有无关差异（原行号随新增段整体位移，新增段零差异）。
+- 未决与交接不变：链级缓存策略仍待脚本接口维护者三选一裁定；裁定后生产代码改动与重装/首次装入后读值断言同步补齐。真实槽数据来源仍归上游窗口。

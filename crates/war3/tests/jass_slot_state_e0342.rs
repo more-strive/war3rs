@@ -461,6 +461,165 @@ fn slot_record_band_gate_rejection_after_valid_apply_writes_nothing() {
     }
 }
 
+// ===== #15 补：A→B→重装/首次装入路径（只断已确立合同）=====
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// Booty Bay 真档会话宿主（与 `world_entry_script_e0231::booty_path` 同法；
+/// `tests/common/` 无对应公共 helper，序号唯一防并行互踩）。
+fn chain_host(tag: &str) -> war3::world_entry::WorldEntryChain {
+    use std::num::NonZeroUsize;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use war3::game_session::{self, LoadPolicy, StartOutcome};
+    use war3::mpq::{Archive, CryptTable};
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let src = std::path::Path::new(CORPUS).join("war3.mpq");
+    assert!(src.exists(), "缺基准语料 war3.mpq");
+    let mut archive = Archive::open(&src).expect("war3.mpq 打开失败");
+    let blob = archive
+        .read_file(&CryptTable::new(), b"(2)BootyBay.w3m")
+        .expect("BootyBay 提取失败");
+    let tmp = std::env::temp_dir().join(format!("jass_slot_state_{tag}_{seq}.w3m"));
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    let out = game_session::LoadSession::new(&tmp, LoadPolicy::default()).run();
+    let _ = std::fs::remove_file(&tmp);
+    match out {
+        StartOutcome::Started(s) => {
+            war3::world_entry::WorldEntryChain::new(s, NonZeroUsize::new(2).unwrap(), 1)
+        }
+        other => panic!("Booty Bay 应成功入会话，得 {other:?}"),
+    }
+}
+
+/// 有效供给 A（与 `world_entry_script_e0231::slot_band_a` 同向量）：
+/// slot0 人 PLAYING（controller=0/color=5/team=1/race=1/ai=0/handicap=85），
+/// slot1 观察者（LEFT(2)/observer=true/controller=1/color=2/ai=1）。
+fn valid_band_a() -> SlotRecordBand {
+    SlotRecordBand {
+        records: vec![
+            rec(1, 2, 0, 1, 5, 1, 0, 85),
+            rec(2, 2, 1, 0x0c, 2, 1, 1, 100),
+        ],
+        slots: vec![0, 1],
+        active_count: 2,
+        capacity: 2,
+        band_count: 2,
+        player_lookup: [(1, 0)].into_iter().collect(),
+    }
+}
+
+/// A 已覆盖槽的读值断言（9B 字段 + E-0342 增补 G 写入合同）；
+/// slot2..11 未覆盖，无清空合同，不推定其应清空。
+fn assert_valid_a_core_reads(core: &mut TickExecCore) {
+    let expect = [
+        ("GetPlayerSlotState", player(0), 1),
+        ("GetPlayerController", player(0), 0),
+        ("GetPlayerTeam", player(0), 1),
+        ("GetPlayerColor", player(0), 5),
+        ("GetPlayerSlotState", player(1), 2),
+        ("IsPlayerObserver", player(1), 1),
+        ("GetPlayerController", player(1), 1),
+        ("GetPlayerColor", player(1), 2),
+        ("GetAIDifficulty", player(1), 1),
+        ("GetPlayerTeam", player(1), 0),
+    ];
+    for &(name, arg, expected) in &expect {
+        assert_eq!(int(core, name, &[arg]), expected, "{name} 应读 A");
+    }
+    assert_eq!(
+        real_bits(core, "GetPlayerHandicap", &[player(0)]),
+        clamp_handicap(85.0_f32 * 0.01_f32).to_bits()
+    );
+    assert_eq!(core.player_states().len(), 0, "资源数值表零溢写");
+}
+
+/// 仅观察记录，不写固定期望：链级缓存策略无确立合同，读数对照
+/// `.zcode/plans/15-slot-reload.md` 观察表，交脚本接口维护者裁定。
+fn observe_core_reads(core: &mut TickExecCore) -> [i32; 7] {
+    [
+        int(core, "GetPlayerSlotState", &[player(0)]),
+        int(core, "GetPlayerController", &[player(0)]),
+        int(core, "GetPlayerColor", &[player(0)]),
+        real_bits(core, "GetPlayerHandicap", &[player(0)]) as i32,
+        int(core, "GetPlayerSlotState", &[player(1)]),
+        int(core, "IsPlayerObserver", &[player(1)]),
+        int(core, "GetPlayerColor", &[player(1)]),
+    ]
+}
+
+#[test]
+fn slot_record_band_chain_reinstall_after_gate_rejection_preserves_current_domain() {
+    // 已确立合同：①`FUN_6f282510` gate 拒（`applied=false`）对当前执行域零写；
+    // ②`install_script_lane` 从链级供给在新建执行域重放。
+    // 未确立合同：A→无效 B→重装/首次装入后链级缓存与读值（缓存策略原版无对应概念），
+    // 故该段只观察记录，不固化现状、不写会失败的期望。
+    let out = compile("function noop takes nothing returns nothing\nendfunction\n");
+    let a = valid_band_a();
+    let invalid = [
+        (
+            "band_count",
+            SlotRecordBand {
+                band_count: 3,
+                ..a.clone()
+            },
+        ),
+        (
+            "slot_index",
+            SlotRecordBand {
+                slots: vec![0, 12],
+                ..a.clone()
+            },
+        ),
+    ];
+
+    for (why, b) in &invalid {
+        for first_install in [false, true] {
+            let mut chain = chain_host("e0342_chain_reinstall");
+            if !first_install {
+                chain
+                    .install_script_lane(out.words.clone(), out.symbol_names.clone())
+                    .expect("装载遍");
+            }
+            chain.install_slot_record_band(a.clone());
+            if !first_install {
+                assert_valid_a_core_reads(&mut chain.script_exec_mut().expect("车道在场").core);
+            }
+
+            // 同输入在独立核上钉死 gate 拒零写（B 仅一处 gate 字段偏离 A）。
+            let mut probe = TickExecCore::new();
+            assert!(probe.apply_slot_record_band(&a).applied);
+            let report = probe.apply_slot_record_band(b);
+            assert_eq!(report, SlotRecordBandApply::default(), "{why}");
+            assert!(!report.applied, "{why}");
+            assert_valid_a_core_reads(&mut probe);
+
+            chain.install_slot_record_band(b.clone());
+            if !first_install {
+                // 运行中当前执行域保留 A（gate 拒零写合同）。
+                assert_valid_a_core_reads(&mut chain.script_exec_mut().expect("车道在场").core);
+            }
+
+            chain
+                .install_script_lane(out.words.clone(), out.symbol_names.clone())
+                .expect("重装/首次装入");
+            let _observed = observe_core_reads(&mut chain.script_exec_mut().expect("车道在场").core);
+            assert_eq!(
+                chain
+                    .script_exec_mut()
+                    .expect("车道在场")
+                    .core
+                    .player_states()
+                    .len(),
+                0,
+                "重装/首次装入后资源数值表零溢写"
+            );
+        }
+    }
+}
+
 #[test]
 fn slot_record_band_observer_tail_overrides_in_reverse_stack_order() {
     let mut core = TickExecCore::new();
