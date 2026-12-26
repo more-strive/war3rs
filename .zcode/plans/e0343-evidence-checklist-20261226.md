@@ -17,6 +17,7 @@
 | `FUN_6f850ab0` | EvtSched 投递（`local_14=param_1(type)`、`6f0578d0(&local_18,0x14)`） | 已闭（499B） | **45 壳全谱**（含 `6f84cb60`/`6f84c1c0`/`6f84c9a0`） | `out-20261213083408-ev42-e-dispatch-callsites-khy9.json`（`669f27e0…ea92`）、`out-20261226031739…` |
 | `FUN_6f30b8c0` / `6f30b940` / `6f30fbb0` | 槽 0x18 回调→记录构造（写 `byte[+0x14]=type`、`byte[+0x15]=param_5=1`） | 已闭 | — | `out-20261114140608-e0231n-tickconsumers-9jdy.json`（`24f2acaf…01c1`）、`out-20261224085402-a2-queue-producers-036a.json`（`a6df65ef…7403`） |
 | `FUN_6f3098d0` | 记录分发（段 A `local_98 & 0x100` latch；case 0x1b 段 A/B） | 已闭（20759B） | `['0x6f30ade0']` | `out-20261112084150-e0214-f-record-pump-fbz1.json`（`db114188…02f7`） |
+| `FUN_6f311f50` | 会话复位清位（`[env+0x1c74]=0`、`[env+0x610]=0`；B3-3 唯一写方） | 已闭（3358B；三址重复解出） | `['0x6f30d640','0x6f310380']`（**已闭，见 A3-4**） | `out-20261114140608-e0231n-tickconsumers-9jdy.json`、`out-20261114140922-e0231o-handlers-d6rk.json`（`0f03d79f…96c8`）、`out-20261225052018-job_e0342l_more-ig3i.json`（`fc3f52b0…8423`） |
 | `FUN_6f30f560` / `6f30eda0` / `6f311ae0` / `6f2bd430` | `0x4009007e` 通知通道（同键异通道，非本清单） | 已闭 | — | E-0342 事实5、E-0338 G2 |
 
 ## 1. 清单 A：0x1b 链体缺（按优先级）
@@ -27,7 +28,7 @@
 |---|---|---|---|
 | **A1 (P0)** | `FUN_6f84cb60`：`procedure_decompile(0x6f84cb60)` ＋ `procedure_assembly(0x6f84cb60)` ＋ `procedure_callers(0x6f84cb60)` | 0x1b 壳如何构包、是否有 writer 将 `&param_1` 的 4B 写出、是否直调 `FUN_6f850ab0(0x1b,&store)` | ①体含 `call FUN_6f850ab0` 且第一参 `0x1b`；②体含 `FUN_6f84f9f0` 或等价借出站＋`CDataStore::vftable`；③体含 `param_1` 指向字节的 writer 站（如 `6f04dfa0`/`6f04e050`）；④`procedure_callers` 仍为 `['0x6f850810']`；⑤与 E-0341 E9-① `0x1b→(6f84cb60,6f850810)` 及 45 壳表对合 |
 | **A2 (P0)** | `FUN_6f84c1c0`：`procedure_decompile` ＋ `procedure_assembly` ＋ `procedure_callers` | 0x10 壳是否同模板，是否构成 0x1b 的兄弟证据（用于校验 A1 模板而非替答 A1） | ①体含 `call FUN_6f850ab0` 且第一参 `0x10`；②载荷字段与 `6f8504b0` 装配 `{u32,u8,4dword,len<9+name≤8,u32[0x2e],u32}` 对合（E-0341 事实E14-②）；③`procedure_callers` 仍为 `['0x6f8504b0']` |
-| **A3 (P1)** | `FUN_6f83e290` 与 `FUN_6f83e410`：`procedure_decompile` ＋ `procedure_callers`；对 `6f83e290` 另取 `procedure_assembly`；附 `FUN_6f2f20e0` 伪码＋`procedure_callers(0x6f311f50)`（补全 `[env+0xac4]` 与清位写方来源） | `local_98 & 0x100` 的**置位源**：0x100 位在 typed 解析体哪一指令置位、来自载荷哪一字段、是否同时写 `local_1e4`/`local_1e8`；`6f83e410` 是否为跳表统一解析入口；`[env+0xac4]` 的 `FUN_6f2f20e0()>>0x1f` 语义与 `FUN_6f311f50` 清位触发序 | ①体中出现对 `0x100` 的 `or`/`mov` 置位或 `LEA` 结果写回 caller 栈 `EBP-0x94`；②与 `6f3098d0` `0x6f309b10`/`0x6f309bab`、`FUN_6f30d140` 三处调用形及跳表 `6f83e410` 对合；③闭合 E-0231 增补廿一未决①、`docs/evidence/e0231.md` L652 的「0x100 置位源未定位」；④L82/L148 写方全表见 **B3 补表** |
+| **A3 (P1)** | `FUN_6f83e290` 与 `FUN_6f83e410`：`procedure_decompile` ＋ `procedure_callers`；对 `6f83e290` 另取 `procedure_assembly`；附 `FUN_6f2f20e0` 伪码（`[env+0xac4]` 值源）；`procedure_callers(0x6f311f50)` **已在库闭合（A3-4 / B3-3，不另投）** | `local_98 & 0x100` 的**置位源**：0x100 位在 typed 解析体哪一指令置位、来自载荷哪一字段、是否同时写 `local_1e4`/`local_1e8`；`6f83e410` 是否为跳表统一解析入口；`[env+0xac4]` 的 `FUN_6f2f20e0()>>0x1f` 语义 | ①体中出现对 `0x100` 的 `or`/`mov` 置位或 `LEA` 结果写回 caller 栈 `EBP-0x94`；②与 `6f3098d0` `0x6f309b10`/`0x6f309bab`、`FUN_6f30d140` 三处调用形及跳表 `6f83e410` 对合；③闭合 E-0231 增补廿一未决①、`docs/evidence/e0231.md` L652 的「0x100 置位源未定位」；④L82/L148 写方全表见 **B3 补表**；⑤清位触发序已由 **A3-4 `procedure_callers(0x6f311f50)`** 对合（无需另投） |
 | **A4 (P2)** | `FUN_6f84f9f0`、`FUN_6f310e40`：`procedure_decompile` | 借出站 DataStore 的来源/回收语义；ParseError 宿主是否真为 `6f310e40`（E-0231 L651 记 `6f310e40`，E-0342 H1 记 `6f02e300`） | 与 `6f84c9a0` 已闭体 `FUN_6f84f9f0(&local_14,local_24+3)`＋`EngineNet#Recycled#Event#Data` 审计串对合；澄清 `6f310e40` 与 `6f02e300` 的分工 |
 
 **同族参照（不必重取）**：`FUN_6f84c9a0`（0x1c，`out-20261226031739…`，1002B）已给 45 壳中一枚的完整模板：`FUN_6f84f9f0` 借出→`CDataStore::vftable` 装栈对象→空载荷审计→`FUN_6f850ab0(param_1,&store)`→`FUN_6f04de90` 回收；E-0341 E14-③ 另给 `{0x18,0x27,0x28,0x2a}` 四壳同模板＋writer `6f83f0d0`/`6f83f100`/`6f83f120`/`6f83f130` 写法。A1/A2 取回后按此模板逐帧对拍，不预设同形。
@@ -82,12 +83,23 @@
 |---|---|---|---|
 | `[env+0xac4]` | `FUN_6f30d140` | `0x6f30d1bc: CALL 0x6f2f20e0` → `0x6f30d1c1: SHR EAX,0x1f` → `0x6f30d1cb: MOV [ESI+0xac4],EAX`（伪码 `uVar3 >> 0x1f`，即 `FUN_6f2f20e0()` 返回值符号位 0/1；同体 `0x6f30d1a3` 写 `[env+0x968]=uVar3&0x7fffffff`） | `out-20261225052018-job_e0342l_more-ig3i.json`（asm）、`out-20261112082425-e0213h-pausebodies-setters-9tvr.json`（伪码） |
 | `[env+0x610]`、`[env+0x1c74]` | `FUN_6f3098d0` | B3-2 全部 5 写站（0/1/POOL-NONE 判别/`6f30cd70`/`[env+0xac4]`）；`out-20261225053858-job_e0342m_net-nbnk.json` 以 `0x6f309c46` 为址解出同一段 latch 伪码＝**同体重复解出、不另计写方** | `out-20261112084150-e0214-f-record-pump-fbz1.json`、`out-20261119121327-e0219i-u9u8-z8c4.json` |
-| `[env+0x610]`、`[env+0x1c74]` | `FUN_6f311f50(int)`（会话复位清位） | `FUN_6f311d30()`＋`[env+0x1c74]=0`（L43）＋`[env+0x610]=0`（L96）；同一 3358B 伪码在 `0x6f311f50`/`0x6f3120b0`/`0x6f312160` 三址重复解出，**唯一写方** | `out-20261114140608-e0231n-tickconsumers-9jdy.json`、`out-20261224093227-d-stream-fill-iy1i.json` |
+| `[env+0x610]`、`[env+0x1c74]` | `FUN_6f311f50(int)`（会话复位清位） | `FUN_6f311d30()`＋`[env+0x1c74]=0`（L43）＋`[env+0x610]=0`（L96）；同一 3358B 伪码在 `0x6f311f50`/`0x6f3120b0`/`0x6f312160` 三址重复解出，**唯一写方**；`procedure_callers(0x6f311f50)=['0x6f30d640','0x6f310380']` 已闭，触发序见 **A3-4** | `out-20261114140608-e0231n-tickconsumers-9jdy.json`、`out-20261224093227-d-stream-fill-iy1i.json`、`out-20261114140922-e0231o-handlers-d6rk.json` |
 | 读侧（非写方，列明防误挂） | `FUN_6f30f560()`、`6f30ff55`/`6f30ff3a`（时钟门）、`6f3098d0` `0x6f309959/0x6f309963`/`0x6f30a8de`、case 0x1b 段 A `slot=(byte[rec+0x15]!=0)?[env+0x610]:0` | 读 `[env+0x610]` | E-0231 L656、E-0342 H1/H2 |
 | 排除（非 env 同源，未证不并） | `0x6f103d60`（`iVar3+0x610=0`，IPSE ctor）、`0x6f7b5850`（`in_ECX+0x610=local_114`，ev52-b 主机侧 RSA arms） | 偏移同名但宿主对象未证为 env | `out-20261115092106-e0231ac-ipse-ctor-zau5.json`、`out-20261214000518-ev52-b-host-rsa-arms1-26w0.json` |
 | 相邻置位源（不重复取） | `[env+0xbe4]` = `FUN_6f3098d0` case 0x1b 段 A `FUN_6f3128d0(1)`（slot==0，0→1）；`[env+0x1c6c]`、`[env+0xad0..0xad4]` 均在 case 0x1b 段 A/B 内 | 见 E-0342 H2 | E-0342 H2 |
 
-**A3 仍待补（投 job 项）**：①`FUN_6f83e290` 体——`[EBP-0x94]` 的 `0x100` 置位指令/载荷字段；②`FUN_6f83e410` 跳表统一解析入口；③`FUN_6f2f20e0` 语义（定 `[env+0xac4]` 符号位来源）；④`procedure_callers(0x6f311f50)`（清位触发序）；⑤核 `0x6f7b5850` 是否 env 宿主（若否则永久排除）。
+**A3-4 `procedure_callers(0x6f311f50)`（库内已闭，无需另投）**
+
+| 项 | 内容 |
+|---|---|
+| 工具与参数 | `procedure_callers(procedure='0x6f311f50')` |
+| 依据 raw（sha256） | `out-20261114140922-e0231o-handlers-d6rk.json`（`0f03d79f…96c8`）；`out-20261225052018-job_e0342l_more-ig3i.json`（`fc3f52b0…8423`）；两次同 `evidence_id=ev_176c3b09…3591`、subject Game.dll `e04d1716…0c3a` |
+| 返回 | `['0x6f30d640', '0x6f310380']`（仅此两处调用方） |
+| 调用方 1：`FUN_6f30d640(void)`（EvtSched 拆除） | `FUN_6f04efb0()`→`FUN_6f311f50(0)`→`FUN_6f311f50(1)`→`FUN_6f30d6f0()`→`FUN_6f058060(0,0xffffffff)`×3→`Ordinal_403(...,"delete",0xffffffff,0)`→清 `[iVar2+0x10]+8=0`→`thunk_FUN_6f160390()`；raw `out-20261114052401-e0231h-pump-invokers-czo2.json`（`19910fdc…c8ac3`） |
+| 调用方 2：`FUN_6f310380(void)`（0x17 回调，`6f3098d0` case 0x17 `FUN_6f2f7df0(...,FUN_6f310380)`，E-0342 H2） | L68–L69：`if (*(int*)(iVar11+0x2d8)==0) FUN_6f311f50(iVar6);`（按槽 `iVar6`，与 `[env+0x610]` 比较）；L70–L84 若 `[slot*0x304+0x278]==0` 转 `iVar6=2` 并构造 `CNetEventGameLeave::vftable`／`0x40090081` 通知；raw `out-20261224093227-d-stream-fill-iy1i.json`（`e2c6afbe…e0a7f6`） |
+| 与 B3-2 的对合 | `[env+0x610]`/`[env+0x1c74]` 清位由此二站触发：拆除时按槽 0→1 逐槽清；0x17 回调在 `[rec+0x2d8]==0` 时按槽清。与 0x10/0x15 段 A 的 latch 置位（`LAB_6f309c07`）及 `FUN_6f311f50` 体内 `[env+0x1c74]=0`/`[env+0x610]=0` 组成完整清/置对；清位触发序**已闭合**，不列待投 |
+
+**A3 仍待补（投 job 项）**：①`FUN_6f83e290` 体——`[EBP-0x94]` 的 `0x100` 置位指令/载荷字段；②`FUN_6f83e410` 跳表统一解析入口；③`FUN_6f2f20e0` 语义（定 `[env+0xac4]` 符号位来源）；④核 `0x6f7b5850` 是否 env 宿主（若否则永久排除）。
 
 **禁止误挂**：运行期 `type 1`（`CNetEventConnect`）记录跳表回调为 0（`6f2f6870(...,0,0,...)`），不写 state，也不是 `0x100` latch 的写方。
 
@@ -95,7 +107,7 @@
 
 1. 开工核 `testdata/WarcraftIIIFrozenThrone/Game.dll` SHA-256 = `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`；`War3.exe` = `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`。
 2. 复用 `D:/tools/rea-snapshots/rea-job.mjs` 与当前 Game.dll 会话/共享 spool：**首项 `open_binary(Game.dll)` + `snapshot_path=game127.snapshot`**；不切换他窗目标、不启新冷桥、不停共享进程。
-3. 按「一个子系统面一次铺满」批量投：A1＋A2＋A3＋A4＋B1-2/B1-3 同批（约 11–14 个 procedure_decompile/callers/assembly 调用，含 `6f84cb60`、`6f84c1c0`、`6f83e290`、`6f83e410`、`6f84f9f0`、`6f310e40`、`6f860100`、`6f8533e0`，A3 补项 `6f2f20e0` 伪码＋`procedure_callers(0x6f311f50)`，及 `[node+0x130]`/`[param_1+0x80]&0x100000` 写方检索），避免逐函数付取证开销。
+3. 按「一个子系统面一次铺满」批量投：A1＋A2＋A3＋A4＋B1-2/B1-3 同批（约 10–13 个 procedure_decompile/callers/assembly 调用，含 `6f84cb60`、`6f84c1c0`、`6f83e290`、`6f83e410`、`6f84f9f0`、`6f310e40`、`6f860100`、`6f8533e0`，A3 补项 `6f2f20e0` 伪码；`procedure_callers(0x6f311f50)` 已在库闭合见 A3-4，不另投；及 `[node+0x130]`/`[param_1+0x80]&0x100000` 写方检索），避免逐函数付取证开销。
 4. 原 job 入 `evidence/jobs/`、原名 raw 入 `evidence/raw/`（登记 sha256）；按 `evidence/README.md` 写版本化解析器于 `evidence/parsers/`，`--write`/`--check` 双跑同哈希，摘要入 `evidence/summaries/` 并登记原输入与摘要哈希；解析 `content[].text` JSON 与 `normalized_result`。
 5. 登记去向：闭合 `docs/evidence/e0342.md` 增补 H 未决 **H-4**（并更新增补 H 事实 H1/H2 对应未决引用）、推进 **H-2** 与 `docs/evidence/e0231.md` 增补廿一未决①；`docs/EVIDENCE.md` 若改 E-0342 行须遵守标题 ≤56、开发/增补单段 ≤45/50 且整格 ≤100/160，并跑 `cargo test -p war3 --test evidence_index_format`。
 
