@@ -1,0 +1,714 @@
+# E-0342 增补 D 取证摘要：E-0342 未决①–⑤收口（0x1c 生产端/EvtSched payload/门写站/heap1/0x270·0x278）
+# 生成：python -I evidence/parsers/probe_e0342s_open_items.py [--write|--check]
+
+## §0 输入 sha256
+raw out-20261226031739-e0342s-ready-producer-closure-bvth.json 3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d
+exp e0342s-rt-heap1-melee.jsonl.gz fe2842deff084588154ef5ad035d1744ab21f0ee728ed924271a27d71b23d66e
+game testdata/WarcraftIIIFrozenThrone/Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+## §1 0x1c 生产链（raw e0342s：batch_decompile + procedure_callers）
+### 0x6f850780 pseudocode
+
+void FUN_6f850780(undefined4 param_1)
+
+{
+  FUN_6f84c9a0(0x1c,&param_1);
+  return;
+}
+
+
+### 0x6f850780 callers
+["0x6f859e60"]
+
+### 0x6f84c9a0 pseudocode
+
+void FUN_6f84c9a0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined **local_30;
+  undefined4 local_2c;
+  undefined4 local_28;
+  int local_24 [4];
+  undefined4 local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f93cd68;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f84f9f0(&local_14,local_24 + 3);
+  local_2c = local_14;
+  local_30 = CDataStore::vftable;
+  local_28 = 0;
+  local_24[0] = local_24[3];
+  local_24[1] = 0;
+  local_24[2] = 0xffffffff;
+  local_8 = 0;
+  if (local_24[3] == 0) {
+    FUN_6f04def0(0,1,&local_2c,&local_28,local_24,"EngineNet#Recycled#Event#Data",0xfffffffd);
+  }
+  FUN_6f83efd0(uVar1);
+  FUN_6f850ab0(param_1,&local_30);
+  local_8 = 0xffffffff;
+  local_30 = CDataStore::vftable;
+  if (local_24[0] != -1) {
+    FUN_6f04de90(&local_2c,&local_28,local_24);
+  }
+  ExceptionList = local_10;
+  return;
+}
+
+
+### 0x6f84c9a0 callers
+["0x6f850780"]
+
+### 0x6f850ab0 pseudocode
+
+void FUN_6f850ab0(undefined4 param_1,int *param_2)
+
+{
+  int iVar1;
+  DWORD local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined4 local_8;
+  
+  local_18 = GetTickCount();
+  local_14 = param_1;
+  local_c = 0;
+  local_10 = 0;
+  if (param_2 != (int *)0x0) {
+    (**(code **)(*param_2 + 0x28))(&local_10,&local_c,&local_8);
+  }
+  iVar1 = FUN_6f0578d0(&local_18,0x14);
+  if (iVar1 == 0) {
+    FUN_6f851150(local_10,local_8);
+  }
+  return;
+}
+
+
+### 0x6f850ab0 callers
+["0x6f84b9e0", "0x6f84bac0", "0x6f84bba0", "0x6f84bc80", "0x6f84bd60", "0x6f84be40", "0x6f84bf20", "0x6f84c000", "0x6f84c0e0", "0x6f84c1c0", "0x6f84c2a0", "0x6f84c380", "0x6f84c460", "0x6f84c540", "0x6f84c620", "0x6f84c700", "0x6f84c7e0", "0x6f84c8c0", "0x6f84c9a0", "0x6f84ca80", "0x6f84cb60", "0x6f84cc40", "0x6f84cd20", "0x6f84ce00", "0x6f84cee0", "0x6f84cfc0", "0x6f84d0a0", "0x6f84d180", "0x6f84d260", "0x6f84d340", "0x6f84d420", "0x6f84d500", "0x6f84d5e0", "0x6f84d6c0", "0x6f84d7a0", "0x6f84d880", "0x6f84d960", "0x6f84da40", "0x6f84db20", "0x6f84dc00", "0x6f84dce0", "0x6f84ddc0", "0x6f84dea0", "0x6f84df80", "0x6f850df0"]
+
+### 0x6f0578d0 pseudocode
+
+bool FUN_6f0578d0(undefined4 param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  uint in_ECX;
+  bool bVar3;
+  
+  if ((in_ECX == 0) && (in_ECX = FUN_6f04efb0(), in_ECX == 0)) {
+    return false;
+  }
+  uVar2 = in_ECX & 7;
+  FUN_6f157840(0);
+  iVar1 = *(int *)(&DAT_6fbb8888 + uVar2 * 0xc);
+  while( true ) {
+    if (iVar1 < 1) {
+      FUN_6f158460(0);
+      return false;
+    }
+    if (*(uint *)(iVar1 + 0xc) == in_ECX) break;
+    iVar1 = *(int *)(iVar1 + 8);
+  }
+  FUN_6f1577e0();
+  bVar3 = *(int *)(iVar1 + 0x2c) != 2;
+  FUN_6f158440();
+  if (bVar3) {
+    FUN_6f05b2b0(param_1,param_2);
+  }
+  if (uVar2 != 0xffffffff) {
+    FUN_6f158460(7 < uVar2);
+  }
+  return bVar3;
+}
+
+
+### 0x6f0578d0 callers
+["0x6f794a60", "0x6f84afc0", "0x6f850ab0", "0x6f85f970", "0x6f8649e0", "0x6f875540"]
+
+### 0x6f05b2b0 pseudocode
+
+void FUN_6f05b2b0(void *param_1,size_t param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  int in_ECX;
+  int *piVar4;
+  undefined4 in_EDX;
+  int *piVar5;
+  
+  if (in_ECX == 0) {
+    Ordinal_465(0x57);
+    return;
+  }
+  iVar3 = FUN_6f05ba80();
+  *(undefined4 *)(iVar3 + 0xc) = in_EDX;
+  if (param_1 != (void *)0x0) {
+    memcpy((void *)(iVar3 + 0x10),param_1,param_2);
+  }
+  FUN_6f1577e0();
+  piVar5 = (int *)(*(int *)(in_ECX + 0x1b8) + iVar3);
+  iVar1 = *piVar5;
+  if (iVar1 != 0) {
+    uVar2 = piVar5[1];
+    if ((int)uVar2 < 1) {
+      piVar4 = (int *)~uVar2;
+    }
+    else {
+      piVar4 = (int *)((int)piVar5 + (uVar2 - *(int *)(iVar1 + 4)));
+    }
+    *piVar4 = iVar1;
+    *(int *)(*piVar5 + 4) = piVar5[1];
+    *piVar5 = 0;
+    piVar5[1] = 0;
+  }
+  iVar1 = *(int *)(in_ECX + 0x1bc);
+  *piVar5 = iVar1;
+  piVar5[1] = *(int *)(iVar1 + 4);
+  *(int *)(iVar1 + 4) = iVar3;
+  *(int **)(in_ECX + 0x1bc) = piVar5;
+  FUN_6f158440();
+  return;
+}
+
+
+### 0x6f05b2b0 callers
+["0x6f0578d0"]
+
+### 0x6f30b8c0 pseudocode
+
+undefined4 FUN_6f30b8c0(void)
+
+{
+  int iVar1;
+  int in_ECX;
+  undefined1 uVar2;
+  
+  iVar1 = FUN_6f04efb0();
+  if (*(int *)(*(int *)(*(int *)(iVar1 + 0x10) + 8) + 0x2288) == 0x4e4f4e45) {
+    FUN_6f83ff00();
+    return 0;
+  }
+  uVar2 = 0xff;
+  if (*(byte *)(in_ECX + 4) < 0x40) {
+    uVar2 = *(undefined1 *)(in_ECX + 4);
+  }
+  FUN_6f30b940(uVar2,*(undefined4 *)(in_ECX + 8),*(undefined4 *)(in_ECX + 0xc),
+               *(undefined4 *)(in_ECX + 0x10),1);
+  return 1;
+}
+
+
+### 0x6f30b8c0 callers
+null
+
+### 0x6f306fd0 pseudocode
+
+undefined4 FUN_6f306fd0(void)
+
+{
+  int iVar1;
+  int in_ECX;
+  char cVar2;
+  char cVar3;
+  
+  iVar1 = FUN_6f04efb0();
+  if (*(int *)(*(int *)(*(int *)(iVar1 + 0x10) + 8) + 0x2288) == 0x4e4f4e45) {
+    FUN_6f791c50();
+    return 0;
+  }
+  cVar3 = *(char *)(in_ECX + 4) + '@';
+  cVar2 = -1;
+  if (cVar3 != -1) {
+    cVar2 = cVar3;
+  }
+  FUN_6f30b940(cVar2,*(undefined4 *)(in_ECX + 8),*(undefined4 *)(in_ECX + 0xc),
+               *(undefined4 *)(in_ECX + 0x10),1);
+  return 1;
+}
+
+
+### 0x6f306fd0 callers
+null
+
+### 0x6f859e60 pseudocode
+
+void FUN_6f859e60(void)
+
+{
+  int iVar1;
+  int iVar2;
+  int in_ECX;
+  
+  iVar2 = *(int *)(in_ECX + 0x11c);
+  if (iVar2 < 1) {
+    iVar2 = 0;
+  }
+  for (iVar1 = *(int *)(in_ECX + 0x11c); 0 < iVar1;
+      iVar1 = *(int *)(*(int *)(in_ECX + 0x114) + 4 + iVar1)) {
+    if ((*(byte *)(iVar1 + 0x80) & 1) == 0) {
+      return;
+    }
+  }
+  if (iVar2 == 0) {
+    return;
+  }
+  FUN_6f850780(1);
+  FUN_6f85c620();
+  return;
+}
+
+
+### 0x6f859e60 callers
+["0x6f860d70", "0x6f8620e0"]
+
+### 0x6f8509f0 pseudocode
+
+void FUN_6f8509f0(void)
+
+{
+  FUN_6f84cfc0(0x18,&stack0x00000007);
+  return;
+}
+
+
+### 0x6f8509f0 callers
+["0x6f860d70"]
+
+### 0x6f85c620 pseudocode
+
+void FUN_6f85c620(void)
+
+{
+  int iVar1;
+  DWORD DVar2;
+  int in_ECX;
+  int in_EDX;
+  
+  iVar1 = *(int *)(in_ECX + 0x130);
+  *(int *)(in_ECX + 0x130) = in_EDX;
+  if (in_EDX == 7) {
+    DVar2 = GetTickCount();
+    *(DWORD *)(in_ECX + 0x1ac) = DVar2;
+    if (7 < iVar1) {
+      FUN_6f85c2d0();
+    }
+  }
+  if ((iVar1 < 7) && (6 < in_EDX)) {
+    DVar2 = GetTickCount();
+    *(DWORD *)(in_ECX + 0x200) = DVar2;
+  }
+  return;
+}
+
+
+### 0x6f85c620 callers
+["0x6f859b10", "0x6f859e60", "0x6f85b2e0", "0x6f85b740", "0x6f85cde0", "0x6f85f790", "0x6f85ff70", "0x6f860100", "0x6f860360", "0x6f860500", "0x6f860610", "0x6f860e50", "0x6f861920", "0x6f864630", "0x6f864ae0", "0x6f8654f0"]
+
+### 0x6f860d70 pseudocode
+
+undefined4 FUN_6f860d70(int param_1)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  undefined4 uVar4;
+  undefined4 local_8;
+  
+  iVar3 = FUN_6f853b70(&local_8);
+  if (iVar3 == 0) {
+    return 1;
+  }
+  uVar4 = 0;
+  iVar3 = *(int *)(param_1 + 0x40);
+  if (iVar3 == 0) {
+    return 0;
+  }
+  FUN_6f157840(1);
+  for (iVar1 = DAT_6fbf146c; 0 < iVar1; iVar1 = *(int *)(iVar1 + 8)) {
+    if (*(int *)(iVar1 + 0xc) == iVar3) {
+      if ((*(int *)(iVar1 + 0x130) != 6) || (iVar3 = *(int *)(iVar1 + 0x11c), iVar3 < 1))
+      goto LAB_6f860df6;
+      goto LAB_6f860de0;
+    }
+  }
+  goto LAB_6f860dfb;
+  while (iVar3 = *(int *)(*(int *)(iVar1 + 0x114) + 4 + iVar3), 0 < iVar3) {
+LAB_6f860de0:
+    if (*(char *)(iVar3 + 0xb4) == (char)local_8) {
+      uVar2 = *(uint *)(iVar3 + 0x80);
+      if (((uVar2 & 1) == 0) && ((iVar3 != *(int *)(iVar1 + 0x148) || ((uVar2 & 0x10000) != 0)))) {
+        *(uint *)(iVar3 + 0x80) = uVar2 | 1;
+        FUN_6f8509f0(local_8);
+        FUN_6f859e60();
+        uVar4 = 2;
+        goto LAB_6f860dfb;
+      }
+      break;
+    }
+  }
+LAB_6f860df6:
+  uVar4 = 1;
+LAB_6f860dfb:
+  FUN_6f158460(1);
+  return uVar4;
+}
+
+
+### 0x6f860d70 callers
+null
+
+### 0x6f8620e0 pseudocode
+
+void FUN_6f8620e0(undefined4 param_1,undefined4 param_2)
+
+{
+  char cVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  bool bVar4;
+  int iVar5;
+  int in_ECX;
+  int *piVar6;
+  int in_EDX;
+  int *piVar7;
+  
+  if (*(int *)(in_EDX + 0x3c) != 0) {
+    FUN_6f1645b0();
+    FUN_6f1645f0();
+    *(undefined4 *)(in_EDX + 0x3c) = 0;
+  }
+  if ((*(byte *)(in_EDX + 0x80) & 2) != 0) {
+    FUN_6f8654f0(param_1);
+  }
+  if ((in_EDX != *(int *)(in_ECX + 0x148)) || (bVar4 = false, *(int *)(in_ECX + 0x160) == 0)) {
+    bVar4 = true;
+  }
+  uVar2 = *(undefined4 *)(in_EDX + 0x44);
+  piVar7 = (int *)(*(int *)(in_ECX + 0x114) + in_EDX);
+  cVar1 = *(char *)(in_EDX + 0xb4);
+  iVar5 = *piVar7;
+  if (iVar5 != 0) {
+    uVar3 = piVar7[1];
+    if ((int)uVar3 < 1) {
+      piVar6 = (int *)~uVar3;
+    }
+    else {
+      piVar6 = (int *)((int)piVar7 + (uVar3 - *(int *)(*piVar7 + 4)));
+      iVar5 = *piVar7;
+    }
+    *piVar6 = iVar5;
+    *(int *)(*piVar7 + 4) = piVar7[1];
+    *piVar7 = 0;
+    piVar7[1] = 0;
+  }
+  FUN_6f862f20(in_EDX);
+  *(int *)(in_ECX + 300) = *(int *)(in_ECX + 300) + -1;
+  if (*(int *)(in_ECX + 0x130) < 6) {
+    for (piVar7 = *(int **)(in_ECX + 0x128); 0 < (int)piVar7; piVar7 = (int *)piVar7[1]) {
+      if ((char)piVar7[2] == cVar1) {
+        iVar5 = *piVar7;
+        uVar3 = piVar7[1];
+        if (iVar5 != 0) {
+          if ((int)uVar3 < 1) {
+            piVar6 = (int *)~uVar3;
+          }
+          else {
+            piVar6 = (int *)((int)piVar7 + (uVar3 - *(int *)(iVar5 + 4)));
+          }
+          *piVar6 = iVar5;
+          *(int *)(*piVar7 + 4) = piVar7[1];
+          *piVar7 = 0;
+          piVar7[1] = 0;
+        }
+        Ordinal_403(piVar7,s___AUStartPlayer_NetClient_Net___6fbb72b0,0xfffffffe,0);
+        break;
+      }
+    }
+  }
+  piVar7 = *(int **)(in_ECX + 0x25c);
+  do {
+    if ((int)piVar7 < 1) {
+LAB_6f862280:
+      if (*(char *)(in_ECX + 0x260) == cVar1) {
+        *(undefined1 *)(in_ECX + 0x260) = 0;
+      }
+      if (bVar4) {
+        FUN_6f8509a0(param_2,cVar1,uVar2,*(undefined4 *)(in_ECX + 0xc));
+      }
+      FUN_6f85bf40();
+      if (*(int *)(in_ECX + 0x130) == 6) {
+        FUN_6f859e60();
+      }
+      return;
+    }
+    if (*(char *)piVar7[6] == cVar1) {
+      if (piVar7[9] != 0) {
+        Ordinal_403(piVar7[9],s___AULeavePlayer_HandoffReady_Net_6fbb73cc,0xfffffffe,0);
+      }
+      i
+### 0x6f8620e0 callers
+null
+
+note: 6f05b1e0 未获 REA 伪码（invalid_input，叶子体）；zero-bridge capstone 见 §3。
+
+## §2 NetClient 就绪面摘录（raw e0342s callers + 既有 E-0341/E-0342C）
+6f859e60 callers = ["0x6f860d70", "0x6f8620e0"]（6f859e60 尾调用 6f850780(1) 后 jmp 6f85c620(client,7)）
+6f860d70 callers = ["0x6f860d70"]
+6f0578d0 callers = ["0x6f794a60", "0x6f84afc0", "0x6f850ab0", "0x6f85f970", "0x6f8649e0", "0x6f875540"]
+6f850ab0 callers = ["0x6f84b9e0", "0x6f84bac0", "0x6f84bba0", "0x6f84bc80", "0x6f84bd60", "0x6f84be40", "0x6f84bf20", "0x6f84c000", "0x6f84c0e0", "0x6f84c1c0", "0x6f84c2a0", "0x6f84c380", "0x6f84c460", "0x6f84c540", "0x6f84c620", "0x6f84c700", "0x6f84c7e0", "0x6f84c8c0", "0x6f84c9a0", "0x6f84ca80", "0x6f84cb60", "0x6f84cc40", "0x6f84cd20", "0x6f84ce00", "0x6f84cee0", "0x6f84cfc0", "0x6f84d0a0", "0x6f84d180", "0x6f84d260", "0x6f84d340", "0x6f84d420", "0x6f84d500", "0x6f84d5e0", "0x6f84d6c0", "0x6f84d7a0", "0x6f84d880", "0x6f84d960", "0x6f84da40", "0x6f84db20", "0x6f84dc00", "0x6f84dce0", "0x6f84ddc0", "0x6f84dea0", "0x6f84df80", "0x6f850df0"]
+
+## §3 zero-bridge capstone（Game.dll 基线 sha 断言）
+### 0x6f850780（唯一 0x1c 发送 thunk）
+  6f850780: push     ebp
+  6f850781: mov      ebp, esp
+  6f850783: mov      eax, dword ptr [ebp + 8]
+  6f850786: mov      dword ptr [ebp + 8], eax
+  6f850789: lea      eax, [ebp + 8]
+  6f85078c: push     eax
+  6f85078d: push     0x1c
+  6f85078f: call     0x6f84c9a0
+  6f850794: pop      ebp
+  6f850795: ret      4
+  6f850798: int3     
+  6f850799: int3     
+### 0x6f850ab0（0x14B payload + slot 0x18 投递）
+  6f850ab0: push     ebp
+  6f850ab1: mov      ebp, esp
+  6f850ab3: sub      esp, 0x14
+  6f850ab6: push     esi
+  6f850ab7: mov      esi, ecx
+  6f850ab9: call     0x6f154d30
+  6f850abe: mov      ecx, dword ptr [ebp + 0xc]
+  6f850ac1: mov      dword ptr [ebp - 0x14], eax
+  6f850ac4: mov      eax, dword ptr [ebp + 8]
+  6f850ac7: mov      dword ptr [ebp - 0x10], eax
+  6f850aca: mov      dword ptr [ebp - 8], 0
+  6f850ad1: mov      dword ptr [ebp - 0xc], 0
+  6f850ad8: test     ecx, ecx
+  6f850ada: je       0x6f850aed
+  6f850adc: mov      eax, dword ptr [ecx]
+  6f850ade: lea      edx, [ebp - 4]
+  6f850ae1: push     edx
+  6f850ae2: lea      edx, [ebp - 8]
+  6f850ae5: push     edx
+  6f850ae6: lea      edx, [ebp - 0xc]
+  6f850ae9: push     edx
+  6f850aea: call     dword ptr [eax + 0x28]
+  6f850aed: mov      ecx, dword ptr [esi + 0x14]
+  6f850af0: lea      eax, [ebp - 0x14]
+  6f850af3: push     0x14
+  6f850af5: push     eax
+  6f850af6: mov      edx, 0x18
+  6f850afb: call     0x6f0578d0
+  6f850b00: test     eax, eax
+  6f850b02: jne      0x6f850b11
+  6f850b04: push     dword ptr [ebp - 4]
+  6f850b07: mov      ecx, esi
+  6f850b09: push     dword ptr [ebp - 0xc]
+  6f850b0c: call     0x6f851150
+  6f850b11: pop      esi
+  6f850b12: mov      esp, ebp
+  6f850b14: pop      ebp
+  6f850b15: ret      8
+  6f850b18: int3     
+  6f850b19: int3     
+### 0x6f05b1e0（EvtSched 队列弹出→6f05ae90，REA 叶子体）
+  6f05b1e0: push     edi
+  6f05b1e1: mov      edi, ecx
+  6f05b1e3: test     edi, edi
+  6f05b1e5: jne      0x6f05b1f2
+  6f05b1e7: push     0x57
+  6f05b1e9: call     0x6f120622
+  6f05b1ee: xor      eax, eax
+  6f05b1f0: pop      edi
+  6f05b1f1: ret      
+  6f05b1f2: push     ebx
+  6f05b1f3: push     esi
+  6f05b1f4: lea      ecx, [edi + 0x10]
+  6f05b1f7: call     0x6f1577e0
+  6f05b1fc: mov      esi, dword ptr [edi + 0x1c0]
+  6f05b202: test     esi, esi
+  6f05b204: jg       0x6f05b20a
+  6f05b206: xor      esi, esi
+  6f05b208: jmp      0x6f05b216
+  6f05b20a: push     esi
+  6f05b20b: lea      ecx, [edi + 0x1b8]
+  6f05b211: call     0x6f05c070
+  6f05b216: mov      ebx, dword ptr [edi + 0x1c0]
+  6f05b21c: lea      ecx, [edi + 0x10]
+  6f05b21f: xor      eax, eax
+  6f05b221: test     ebx, ebx
+  6f05b223: cmovle   ebx, eax
+  6f05b226: call     0x6f158440
+  6f05b22b: test     esi, esi
+  6f05b22d: jne      0x6f05b235
+  6f05b22f: pop      esi
+  6f05b230: pop      ebx
+  6f05b231: xor      eax, eax
+  6f05b233: pop      edi
+  6f05b234: ret      
+  6f05b235: mov      edx, dword ptr [esi + 0xc]
+  6f05b238: lea      eax, [esi + 0x10]
+### 6f059e/6f059d 调度入口约定（6f05ae90）
+  6f05b001: mov      edx, dword ptr [esi + 0xc]
+  6f05b004: mov      ecx, dword ptr [ebp + 8]
+  6f05b007: mov      eax, dword ptr [esi + 8]
+  6f05b00a: call     eax
+  6f05b00c: test     eax, eax
+  6f05b00e: jne      0x6f05af90
+  6f05b010: lea      edx, [ebp - 0x28]
+  6f05b013: add      edx, dword ptr [ebx]
+  6f05b015: mov      esi, dword ptr [edx]
+  6f05b017: test     esi, esi
+  6f05b019: je       0x6f05b044
+  6f05b01b: mov      ecx, dword ptr [edx + 4]
+### 0x6f030ae0（mgr 门叶体）
+  6f030ae0: mov      ecx, dword ptr [0x6fbb82bc]
+  6f030ae6: mov      eax, dword ptr [ecx + 0x44]
+  6f030ae9: and      dword ptr [eax + 0x4c], 0xfffffffe
+  6f030aed: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030af2: and      dword ptr [eax + 0xb4], 0xfffffffe
+  6f030af9: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030afe: and      dword ptr [eax + 0x15c], 0xfffffffe
+  6f030b05: mov      dword ptr [ecx + 0x3c], 0
+  6f030b0c: ret      
+  branch_refs(E8/E9/EB/Jcc)=0 imm32_refs_whole_image=0
+### 0x6f030b10（mgr 门叶体）
+  6f030b10: mov      ecx, dword ptr [0x6fbb82bc]
+  6f030b16: mov      eax, dword ptr [ecx + 0x40]
+  6f030b19: and      dword ptr [eax + 0x4c], 0xfffffffe
+  6f030b1d: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030b22: and      dword ptr [eax + 0x60], 0xfffffffe
+  6f030b26: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030b2b: and      dword ptr [eax + 0x108], 0xfffffffe
+  6f030b32: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030b37: and      dword ptr [eax + 0x1b0], 0xfffffffe
+  6f030b3e: mov      dword ptr [ecx + 0x38], 0
+  6f030b45: ret      
+  branch_refs(E8/E9/EB/Jcc)=0 imm32_refs_whole_image=0
+### 0x6f030d00（mgr 门叶体）
+  6f030d00: mov      eax, dword ptr [0x6fbb82bc]
+  6f030d05: mov      dword ptr [eax + 0x3c], 1
+  6f030d0c: mov      eax, dword ptr [eax + 0x44]
+  6f030d0f: or       dword ptr [eax + 0x4c], 1
+  6f030d13: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030d18: or       dword ptr [eax + 0xb4], 1
+  6f030d1f: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030d24: or       dword ptr [eax + 0x15c], 1
+  6f030d2b: ret      
+  branch_refs(E8/E9/EB/Jcc)=0 imm32_refs_whole_image=0
+### 0x6f030d30（mgr 门叶体）
+  6f030d30: mov      eax, dword ptr [0x6fbb82bc]
+  6f030d35: mov      dword ptr [eax + 0x38], 1
+  6f030d3c: mov      eax, dword ptr [eax + 0x40]
+  6f030d3f: or       dword ptr [eax + 0x4c], 1
+  6f030d43: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030d48: or       dword ptr [eax + 0x60], 1
+  6f030d4c: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030d51: or       dword ptr [eax + 0x108], 1
+  6f030d58: mov      eax, dword ptr [0x6fbc5fb0]
+  6f030d5d: or       dword ptr [eax + 0x1b0], 1
+  6f030d64: ret      
+  branch_refs(E8/E9/EB/Jcc)=0 imm32_refs_whole_image=0
+### 0x6f1c3330/0x6f1c3390/0x6f1bf6b0/0x6f1c9bb0（player 0x278 桶域）
+  6f1c3330: push     ebp
+  6f1c3331: mov      ebp, esp
+  6f1c3333: mov      eax, dword ptr [ebp + 8]
+  6f1c3336: mov      eax, dword ptr [ecx + eax*4 + 0x58]
+  6f1c333a: pop      ebp
+  6f1c333b: ret      4
+
+  6f1c3390: push     ebp
+  6f1c3391: mov      ebp, esp
+  6f1c3393: push     dword ptr [ebp + 8]
+  6f1c3396: call     0x6f1c3330
+  6f1c339b: mov      eax, dword ptr [eax + 0x278]
+  6f1c33a1: pop      ebp
+  6f1c33a2: ret      4
+
+  6f1bf6b0: push     ebp
+  6f1bf6b1: mov      ebp, esp
+  6f1bf6b3: push     ebx
+  6f1bf6b4: push     esi
+  6f1bf6b5: push     edi
+  6f1bf6b6: push     dword ptr [ebp + 0xc]
+  6f1bf6b9: mov      ebx, ecx
+  6f1bf6bb: call     0x6f1c3330
+  6f1bf6c0: mov      edi, eax
+  6f1bf6c2: mov      ecx, dword ptr [edi + 0x278]
+  6f1bf6c8: cmp      ecx, -1
+  6f1bf6cb: je       0x6f1bf6dc
+  6f1bf6cd: shl      ecx, 4
+  6f1bf6d0: add      ecx, dword ptr [ebx + 0xa0]
+  6f1bf6d6: push     edi
+  6f1bf6d7: call     0x6f1c9ae0
+  6f1bf6dc: mov      esi, dword ptr [ebp + 8]
+  6f1bf6df: mov      ecx, esi
+  6f1bf6e1: shl      ecx, 4
+  6f1bf6e4: add      ecx, dword ptr [ebx + 0xa0]
+  6f1bf6ea: push     edi
+  6f1bf6eb: call     0x6f1bf580
+  6f1bf6f0: mov      dword ptr [edi + 0x278], esi
+  6f1bf6f6: pop      edi
+  6f1bf6f7: pop      esi
+  6f1bf6f8: pop      ebx
+  6f1bf6f9: pop      ebp
+  6f1bf6fa: ret      8
+
+  6f1c9bb0: push     ebp
+  6f1c9bb1: mov      ebp, esp
+  6f1c9bb3: push     esi
+  6f1c9bb4: push     edi
+  6f1c9bb5: push     dword ptr [ebp + 0xc]
+  6f1c9bb8: mov      edi, ecx
+  6f1c9bba: call     0x6f1c3330
+  6f1c9bbf: mov      ecx, dword ptr [ebp + 8]
+  6f1c9bc2: mov      esi, eax
+  6f1c9bc4: cmp      dword ptr [esi + 0x278], ecx
+  6f1c9bca: jne      0x6f1c9be5
+  6f1c9bcc: shl      ecx, 4
+  6f1c9bcf: add      ecx, dword ptr [edi + 0xa0]
+  6f1c9bd5: push     esi
+  6f1c9bd6: call     0x6f1c9ae0
+  6f1c9bdb: mov      dword ptr [esi + 0x278], 0xffffffff
+  6f1c9be5: pop      edi
+  6f1c9be6: pop      esi
+  6f1c9be7: pop      ebp
+  6f1c9be8: ret      8
+
+
+## §4 运行期 heap1 节点归属（evidence/experiments/e0342s-rt-heap1-melee.jsonl.gz）
+samples=8 gbase=['0x58060000'] m38=[0] m3c=[0]
+sample[0] t=15.4014 st=4 heap0(c20=934 t40=0.075 s48=300.0 f4c=4096 seq50=1116) heap1(c20=5 t40=0.094 s48=300.0 f4c=0 seq50=6)
+  heap1 node i=1 ptr=0x1f741300 due=2.935 timeout=2.935 flags=0x30000 seq=3 owner=0x15021228 vt=0x589b2aa0 rtti=.?AVCAgentTimerExtended@@
+  heap1 node i=2 ptr=0x1f741324 due=2.935 timeout=2.935 flags=0x30000 seq=4 owner=0x15021228 vt=0x589b2aa0 rtti=.?AVCAgentTimerExtended@@
+  heap1 node i=3 ptr=0x1f741348 due=2.935 timeout=2.935 flags=0x30000 seq=5 owner=0x15021228 vt=0x589b2aa0 rtti=.?AVCAgentTimerExtended@@
+  heap1 node i=4 ptr=0x1f74136c due=2.935 timeout=2.935 flags=0x20000 seq=6 owner=0x15021228 vt=0x589b2aa0 rtti=.?AVCAgentTimerExtended@@
+sample[7] t=15.9361 st=4 heap0(c20=729 t40=0.575 s48=300.0 f4c=4096 seq50=1170) heap1(c20=5 t40=0.641 s48=300.0 f4c=0 seq50=6)
+  heap1 node i=1 ptr=0x1f741300 due=2.935 timeout=2.935 flags=0x30000 seq=3 owner=0x15021228 vt=0x589b2aa0 rtti=.?AVCAgentTimerExtended@@
+  heap1 node i=2 ptr=0x1f741324 due=2.935 timeout=2.935 flags=0x30000 seq=4 owner=0x15021228 vt=0x589b2aa0 rtti=.?AVCAgentTimerExtended@@
+  heap1 node i=3 ptr=0x1f741348 due=2.935 timeout=2.935 flags=0x30000 seq=5 owner=0x15021228 vt=0x589b2aa0 rtti=.?AVCAgentTimerExtended@@
+  heap1 node i=4 ptr=0x1f74136c due=2.935 timeout=2.935 flags=0x20000 seq=6 owner=0x15021228 vt=0x589b2aa0 rtti=.?AVCAgentTimerExtended@@
+sample[0] heap0 first-node RTTI histogram={".?AVCAgentTimerExtended@@": 1, ".?AVTRefCnt@@": 10}
+
+## §5 结论钉（由上述数据推出）
+1) 0x1c 生产链闭合：6f850780(唯一 0x1c thunk)←6f859e60(全员装载检查)←{6f860d70,6f8620e0}(NetClient)；6f850780→6f84c9a0(0x1c builder)→6f850ab0(slot 0x18)→6f0578d0→6f05b2b0(线程事件队)→6f05b1e0/6f05ae90→6f30b8c0→6f30b940(type=0x1c)。
+2) EvtSched payload(0x14B)：+0 tick(6f154d30)、+4 type/dword、+8 data、+0xc len、+0x10 alloc；slot 0x18 由 6f850ab0 写 +4=arg1(0x1c)；slot 0x19 由 6f794a60 写 +4=ECX；两回调均 type 映射后调 6f30b940(...,1)。
+3) mgr+0x38/+0x3c：四个门叶体 branch_refs 与全镜像指针引用均为 0（不可达/本构建死函数）；ctor 清 0，读侧仅门体 → 运行期恒 0。
+4) heap1(mgr+0x44)=(l)/AsyncIdle 队列；melee 4 枚有效节点(arr[1..4], c20=5 为 1-based 下一空位)：due=timeout=2.935s、flags=0x30000×3+0x20000×1、seq=3..6、同一 owner 0x15021228(vt=gbase+0x952aa0, RTTI .?AVCAgentTimerExtended@@)；DotA 同表 c20=0；属 melee 启动一次性 CAgentTimerExtended 定时器，非门/主时钟差异。
+5) player+0x270=GetPlayerSlotState（common.j: 0/1/2 = EMPTY/PLAYING/LEFT；AI 走 +0x268 控制器域）；player+0x278=playerslot 在 CGameWar3+0xa0 的 16B 分桶列表下标（6f1bf6b0/6f1c9bb0 维护，-1 未归桶；6f1c3390 读取）。
+

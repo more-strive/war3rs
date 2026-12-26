@@ -1,0 +1,47 @@
+# DOTA-GAME-READY-E0342S 续取证窗（2026-12-26 第三轮）
+
+## 任务目标
+
+按 P2 对局收口建议，逐项闭合 E-0342 增补 C 所列未决①–⑤：0x1c 入队者、`mgr+0x3c` 置 1 站、`heap1` melee/DotA 差异、`[player+0x270]=2` 业务名与 `6f1c9bb0` 0x278 域、`6f30b8c0/6f306fd0` 入队 payload 类型。纯取证窗（零 crates 改动）。
+
+## 开工基线
+
+- HEAD `4dfb9b501`；`git status` clean（开工时）。
+- Game.dll sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`。
+- 隔离副本 `.local/e0342d/inst_melee`（硬链接自 testdata；窗口离屏；只读原语）；探针源码留外部工作区 `.local/e0342e/`（不入仓）。
+
+## REA 取证
+
+| job | raw | 调用 | 状态 |
+|---|---|---|---|
+| `e0342s-ready-producer-closure.json` | `out-20261226031739-e0342s-ready-producer-closure-bvth.json` | 30 | 25 ok；5 叶子体（`6f030ae0/6f030b10/6f030d00/6f030d30/6f05b1e0`）`invalid_input`，零桥 capstone 补齐 |
+
+- job sha256 `dbf678eb8e5467e6049c9fc471022d40d01d5b8dc54e578228c7848e924883f2`
+- raw sha256 `3b6fa1c1b75b7871e16bd566efebcc9098424ba8fba0ef2eed20cab1609e229d`
+
+解析：`evidence/parsers/probe_e0342s_open_items.py`（v1）→ `evidence/summaries/e0342s-open-items-closure.txt`（23,022 B，`--write`/`--check` 同哈希 `10587f0341e36c67de44bda279030b30dc37eac00ec2b7f00066893383aa816a`）。
+
+## 运行期只读采样
+
+melee 菜单 Play 到 PLAYING 后 8 样本（t≈15.40–15.94s，gbase=0x58060000，m38/m3c=0）：`heap1` c20=5（1-based 数组有效节点 4 枚）→ owner RTTI `.?AVCAgentTimerExtended@@`；产物 `evidence/experiments/e0342s-rt-heap1-melee.jsonl.gz`（sha `fe2842deff084588154ef5ad035d1744ab21f0ee728ed924271a27d71b23d66e`，3934 B）。
+
+## 关键结论（详见 `docs/evidence/e0342.md` 增补 D）
+
+1. **未决① 0x1c 入队者＝闭**：唯一 0x1c 生产链 `FUN_6f850780`（唯一 0x1c thunk）← `FUN_6f859e60`（全员装载检查，`[client+0x11c]` 链全 `[rec+0x80]&1`；callers `6f860d70`/`6f8620e0` NetClient 层）→ `6f84c9a0` → `6f850ab0`(slot 0x18) → `6f0578d0` → `6f05b2b0`（队列项 +0xc=slot/+0x10=payload）→ `6f05b1e0`/`6f05ae90` → `6f30b8c0` → `6f30b940(type=0x1c)`；非 `env+0x614` 流路。
+2. **未决⑤ payload＝闭**：0x14B `{+0 tick(6f154d30), +4 type/arg, +8 data, +0xc len, +0x10 alloc}`；slot 0x18 +4=arg1（0x1c builder 唯一），slot 0x19 +4=ECX→`char+0x40`；两回调 `6f30b940(...,1)`，NONE tag 丢弃。
+3. **未决② 门写站＝闭**：`6f030ae0/b10/d00/d30` 四叶体 `.text` 分支引用=0、全镜像 u32 引用=0（构建内死函数，不可达）；ctor 清 0 → `mgr+0x38/+0x3c` 恒 0 与运行期一致；`6f030ae0` 清 `mgr+0x44` 堆（增补 C2 笔误候选）。
+4. **未决③ heap1＝闭**：melee 4 枚 `CAgentTimerExtended` 一次性定时器（due=timeout=2.935s、flags `0x30000×3/0x20000×1`、seq 3..6、同 owner 0x15021228），约 3 游戏秒后到期；DotA 0 枚 → 场景启动差异，非门/主时钟缺陷。
+5. **未决④ 0x270/0x278＝闭**：`[player+0x270]=GetPlayerSlotState`（common.j：0/1/2=EMPTY/PLAYING/LEFT；AI 在 +0x268 控制器域）；`[player+0x278]`=玩家在 `CGameWar3+0xa0` 的 16B 分桶数组下标（`6f1bf6b0` 归桶/`6f1c9bb0` 摘桶/`6f1c3390` 读）；与 CNetSession 记录 `env+8+slot*0x304+0x270` 同偏移异宿主。
+
+## 验证结果（定向；全量未跑〔多窗口令〕）
+
+- `python -I evidence/parsers/probe_e0342s_open_items.py --write` → sha256 `10587f0341e36c67de44bda279030b30dc37eac00ec2b7f00066893383aa816a`，bytes=23022；`--check` → `CHECK OK`。
+- `cargo test -p war3 --test evidence_index_format`：6 passed；0 failed。
+- `python -I scripts/window_stage.py sentinel --fix` + `commit`：见提交。
+- 运行期只读原语＋隔离副本＋窗口离屏（AGENTS.md 2026-11-13 15:58 用户令）；未访问安装源、零写内存/注入、零视觉判读。
+
+## 沿留 / 未决
+
+- 5 叶子体 REA `invalid_input`，本轮以零桥 capstone 补证；REA 工具修复后可按同址复核。
+- 未做单点捕获 0x1c 的运行期额外确认（静态唯一链已闭合）。
+- 后续写码窗按增补 D 契约表消费：本地开局 `local_ready`/`worldclock` 来源注记；`player_states` 投影暂只登记。
