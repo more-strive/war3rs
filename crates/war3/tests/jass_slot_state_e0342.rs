@@ -392,6 +392,76 @@ fn slot_record_band_gate_rejection_writes_nothing() {
 }
 
 #[test]
+fn slot_record_band_gate_rejection_after_valid_apply_writes_nothing() {
+    // #15 核心层边界：先过 gate 装入有效 A，再施加仅改一处 gate 字段的 B，
+    // 验证 B 的 `applied=false` 与当前执行域的 A 读值零改动（与链级缓存策略
+    // 正交；链级无效带是否覆盖缓存无确立合同，不在本套件固化）。
+    let valid = SlotRecordBand {
+        records: vec![
+            rec(1, 2, 0, 1, 5, 1, 0, 85),
+            rec(2, 2, 1, 0x0c, 2, 1, 1, 100),
+        ],
+        slots: vec![0, 1],
+        active_count: 2,
+        capacity: 2,
+        band_count: 2,
+        player_lookup: [(1, 0)].into_iter().collect(),
+    };
+    let mut core = TickExecCore::new();
+    assert!(core.apply_slot_record_band(&valid).applied);
+
+    // 期望值由 A 的 9B 字段与 E-0342 增补 G 写入合同直接给出。
+    let expect = [
+        ("GetPlayerSlotState", player(0), 1),
+        ("GetPlayerController", player(0), 0),
+        ("GetPlayerTeam", player(0), 1),
+        ("GetPlayerColor", player(0), 5),
+        ("GetAIDifficulty", player(0), 0),
+        ("GetPlayerSlotState", player(1), 2),
+        ("IsPlayerObserver", player(1), 1),
+        ("GetPlayerController", player(1), 1),
+        ("GetPlayerColor", player(1), 2),
+        ("GetAIDifficulty", player(1), 1),
+        ("GetPlayerTeam", player(1), 0),
+    ];
+    let expect_handicap = clamp_handicap(85.0_f32 * 0.01_f32).to_bits();
+    assert_eq!(
+        real_bits(&mut core, "GetPlayerHandicap", &[player(0)]),
+        expect_handicap
+    );
+
+    let invalid = [
+        // 仅记录计数不符（band_count=3 vs records.len()=2）
+        SlotRecordBand {
+            band_count: 3,
+            ..valid.clone()
+        },
+        // 仅槽下标越界（slots[1]=12 不属 0..12）
+        SlotRecordBand {
+            slots: vec![0, 12],
+            ..valid.clone()
+        },
+    ];
+    for band in &invalid {
+        let report = core.apply_slot_record_band(band);
+        assert_eq!(report, SlotRecordBandApply::default());
+        assert!(!report.applied);
+        for &(name, arg, expected) in &expect {
+            assert_eq!(
+                int(&mut core, name, &[arg]),
+                expected,
+                "{name} 应被 gate 零写保留"
+            );
+        }
+        assert_eq!(
+            real_bits(&mut core, "GetPlayerHandicap", &[player(0)]),
+            expect_handicap
+        );
+        assert_eq!(core.player_states().len(), 0, "资源数值表零溢写");
+    }
+}
+
+#[test]
 fn slot_record_band_observer_tail_overrides_in_reverse_stack_order() {
     let mut core = TickExecCore::new();
     let band = SlotRecordBand {

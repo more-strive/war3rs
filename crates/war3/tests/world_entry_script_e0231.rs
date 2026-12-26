@@ -1786,3 +1786,231 @@ fn slot_record_band_supply_replays_with_script_lane() {
     assert_eq!(read_core(&mut late, "GetPlayerSlotState", 1), 2);
     assert_eq!(read_core(&mut late, "GetPlayerController", 0), 0);
 }
+
+// ===== E-0342 / #15：重装与无效槽记录带边界 =====
+//
+// 已确立合同：①`FUN_6f282510` gate 拒（`applied=false`）对当前执行域零写；
+// ②`install_slot_record_band` 幂等覆盖/`install_script_lane` 用链级供给在新建
+// 执行域上重放；③各 `WorldEntryChain` 的供给与执行域互不共享。
+// 未确立合同：无效带是否应覆盖链级 `slot_record_band_supply`（即 A→无效 B→
+// 重装是否保留 A）——本文件不固化该策略，仅由临时诊断观察并在任务记录移交。
+
+/// 有效供给 A：slot0 人 PLAYING（controller=0/color=5/team=1/race=1/
+/// ai=0/handicap=85），slot1 观察者（LEFT(2)/observer=true/controller=1/
+/// color=2/ai=1）；slot2..11 未覆盖，无写入合同。
+fn slot_band_a() -> war3::script_runtime::tick_exec::SlotRecordBand {
+    use war3::glue::teamsetup::SlotRecord9B;
+    use war3::script_runtime::tick_exec::SlotRecordBand;
+    SlotRecordBand {
+        records: vec![
+            SlotRecord9B::decode([1, 0xff, 2, 0, 1, 5, 1, 0, 85]),
+            SlotRecord9B::decode([2, 0xff, 2, 1, 0x0c, 2, 1, 1, 100]),
+        ],
+        slots: vec![0, 1],
+        active_count: 2,
+        capacity: 2,
+        band_count: 2,
+        player_lookup: [(1, 0)].into_iter().collect(),
+    }
+}
+
+/// 有效供给 C（A 的合法新值，仅改变已覆盖槽中有写入合同的字段）：
+/// slot0 team=2/color=9/race=2/ai=1/handicap=70；slot1 color=6/ai=2。
+fn slot_band_c() -> war3::script_runtime::tick_exec::SlotRecordBand {
+    use war3::glue::teamsetup::SlotRecord9B;
+    use war3::script_runtime::tick_exec::SlotRecordBand;
+    SlotRecordBand {
+        records: vec![
+            SlotRecord9B::decode([1, 0xff, 2, 0, 2, 9, 2, 1, 70]),
+            SlotRecord9B::decode([2, 0xff, 2, 1, 0x0c, 6, 1, 2, 100]),
+        ],
+        ..slot_band_a()
+    }
+}
+
+/// 仅改变带记录计数（`band_count: 2→3`）的 gate 拒输入，失败原因唯一。
+fn slot_band_invalid_count() -> war3::script_runtime::tick_exec::SlotRecordBand {
+    use war3::script_runtime::tick_exec::SlotRecordBand;
+    SlotRecordBand {
+        band_count: 3,
+        ..slot_band_a()
+    }
+}
+
+/// 仅改变槽下标（`slots[1]: 1→12`，越出 0..12）的 gate 拒输入，失败原因唯一。
+fn slot_band_invalid_slot() -> war3::script_runtime::tick_exec::SlotRecordBand {
+    use war3::script_runtime::tick_exec::SlotRecordBand;
+    SlotRecordBand {
+        slots: vec![0, 12],
+        ..slot_band_a()
+    }
+}
+
+fn read_slot_native(chain: &mut WorldEntryChain, name: &str, slot: i32) -> i32 {
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::tick_exec::PLAYER_HANDLE_BASE;
+    chain
+        .script_exec_mut()
+        .expect("车道在场")
+        .core
+        .try_call(
+            name,
+            &[Slot {
+                kind: 0,
+                value: PLAYER_HANDLE_BASE + slot,
+            }],
+        )
+        .unwrap_or_else(|e| panic!("{name}: {e:?}"))
+        .value
+}
+
+/// 断言已覆盖槽在读域的投影值（slot2..11 未覆盖，不推定清空）。
+fn assert_slot_band_reads(
+    chain: &mut WorldEntryChain,
+    slot0_team: i32,
+    slot0_color: i32,
+    slot0_handicap: u32,
+    slot1_color: i32,
+    slot1_ai: i32,
+) {
+    assert_eq!(read_slot_native(chain, "GetPlayerSlotState", 0), 1);
+    assert_eq!(read_slot_native(chain, "GetPlayerController", 0), 0);
+    assert_eq!(read_slot_native(chain, "GetPlayerTeam", 0), slot0_team);
+    assert_eq!(read_slot_native(chain, "GetPlayerColor", 0), slot0_color);
+    assert_eq!(
+        read_slot_native(chain, "GetPlayerHandicap", 0) as u32,
+        slot0_handicap
+    );
+    assert_eq!(read_slot_native(chain, "GetPlayerSlotState", 1), 2);
+    assert_eq!(read_slot_native(chain, "IsPlayerObserver", 1), 1);
+    assert_eq!(read_slot_native(chain, "GetPlayerController", 1), 1);
+    assert_eq!(read_slot_native(chain, "GetPlayerColor", 1), slot1_color);
+    assert_eq!(read_slot_native(chain, "GetAIDifficulty", 1), slot1_ai);
+    // 观察者尾段不归桶。
+    assert_eq!(read_slot_native(chain, "GetPlayerTeam", 1), 0);
+}
+
+fn assert_a_reads(chain: &mut WorldEntryChain) {
+    assert_slot_band_reads(
+        chain,
+        1,
+        5,
+        war3::world_runtime::player_trig_geom::clamp_handicap(85.0_f32 * 0.01_f32).to_bits(),
+        2,
+        1,
+    );
+}
+
+fn assert_c_reads(chain: &mut WorldEntryChain) {
+    assert_slot_band_reads(
+        chain,
+        2,
+        9,
+        war3::world_runtime::player_trig_geom::clamp_handicap(70.0_f32 * 0.01_f32).to_bits(),
+        6,
+        2,
+    );
+}
+
+#[test]
+fn slot_record_band_reinstall_replays_latest_valid_supply() {
+    let out = compile("function noop takes nothing returns nothing\nendfunction\n");
+    let a = slot_band_a();
+    let c = slot_band_c();
+    let mut chain = mk_chain("band_reinstall_valid");
+
+    chain
+        .install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("装载遍");
+    // 未覆盖槽在新建执行域为缺省（不得由玩家数/会话状态补默认）。
+    assert_eq!(read_slot_native(&mut chain, "GetPlayerSlotState", 2), 0);
+    assert_eq!(read_slot_native(&mut chain, "GetPlayerController", 2), 5);
+
+    // A→A：幂等覆盖 + 同输入重装。
+    chain.install_slot_record_band(a.clone());
+    assert_eq!(chain.slot_record_band(), Some(&a));
+    assert_a_reads(&mut chain);
+    chain.install_slot_record_band(a.clone());
+    assert_eq!(chain.slot_record_band(), Some(&a));
+    assert_a_reads(&mut chain);
+    chain
+        .install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("重装 A");
+    assert_eq!(chain.slot_record_band(), Some(&a));
+    assert_a_reads(&mut chain);
+    assert_eq!(read_slot_native(&mut chain, "GetPlayerSlotState", 2), 0);
+
+    // A→有效新值 C：当前执行域与重装后都读 C（不残留 A）。
+    chain.install_slot_record_band(c.clone());
+    assert_eq!(chain.slot_record_band(), Some(&c));
+    assert_c_reads(&mut chain);
+    chain
+        .install_script_lane(out.words, out.symbol_names)
+        .expect("重装 C");
+    assert_eq!(chain.slot_record_band(), Some(&c));
+    assert_c_reads(&mut chain);
+}
+
+#[test]
+fn slot_record_band_gate_rejection_preserves_current_domain() {
+    let out = compile("function noop takes nothing returns nothing\nendfunction\n");
+    let a = slot_band_a();
+    let mut chain = mk_chain("band_gate_current_domain");
+
+    chain
+        .install_script_lane(out.words, out.symbol_names)
+        .expect("装载遍");
+    chain.install_slot_record_band(a.clone());
+    assert_a_reads(&mut chain);
+
+    // A→B_count / A→B_slot：各自仅一处 gate 字段错，核心零写 ⇒ 当前执行域仍读 A。
+    // 链级缓存值在无效带下无确立合同，故此处不对其内容下断言。
+    chain.install_slot_record_band(slot_band_invalid_count());
+    assert!(chain.slot_record_band().is_some());
+    assert_a_reads(&mut chain);
+    chain.install_slot_record_band(slot_band_invalid_slot());
+    assert!(chain.slot_record_band().is_some());
+    assert_a_reads(&mut chain);
+}
+
+#[test]
+fn slot_record_band_interleaved_sessions_stay_isolated() {
+    let out = compile("function noop takes nothing returns nothing\nendfunction\n");
+    let a = slot_band_a();
+    let c = slot_band_c();
+    let mut x = mk_chain("band_interleave_x");
+    let mut y = mk_chain("band_interleave_y");
+
+    x.install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("x 装载");
+    y.install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("y 装载");
+    x.install_slot_record_band(a.clone());
+    y.install_slot_record_band(c.clone());
+    assert_eq!(x.slot_record_band(), Some(&a));
+    assert_eq!(y.slot_record_band(), Some(&c));
+    assert_a_reads(&mut x);
+    assert_c_reads(&mut y);
+
+    // 交错重装：每链只重放各自链级供给，不串扰。
+    x.install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("x 重装");
+    assert_eq!(x.slot_record_band(), Some(&a));
+    assert_a_reads(&mut x);
+    assert_c_reads(&mut y);
+    y.install_script_lane(out.words.clone(), out.symbol_names.clone())
+        .expect("y 重装");
+    assert_eq!(y.slot_record_band(), Some(&c));
+    assert_c_reads(&mut y);
+    assert_a_reads(&mut x);
+
+    // 交错重供给：x 切到 C 不影响 y 的 C；y 切到 A 不影响 x 的 C。
+    x.install_slot_record_band(c.clone());
+    assert_eq!(x.slot_record_band(), Some(&c));
+    assert_c_reads(&mut x);
+    assert_c_reads(&mut y);
+    y.install_slot_record_band(a.clone());
+    assert_eq!(y.slot_record_band(), Some(&a));
+    assert_a_reads(&mut y);
+    assert_c_reads(&mut x);
+}
