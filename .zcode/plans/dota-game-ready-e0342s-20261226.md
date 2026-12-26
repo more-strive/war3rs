@@ -87,3 +87,20 @@ E-0342 增补 D/R665（`docs/evidence/e0342.md`）；无新 REA/资源依赖；�
 - `python -I evidence/parsers/probe_e0342t_open_items.py --write` / `--check`：同哈希 `11016999df8ffbf6874731026f846a14480d06d1fb431391b598095f553147ea`。
 - `cargo test -p war3 --test evidence_index_format`：6 passed；0 failed。
 - 运行期只读原语＋隔离副本 `.local/e0342d/inst_dota`＋窗口离屏；未访问安装源、零写内存/注入、零视觉判读。
+
+## 续：取证窗 W3/R667（2026-12-26，E-0342 最后沿留：0x1c 运行期单点捕获补闭）
+
+### 目标
+补闭增补 D/E 剩余⑥ 的运行期单点捕获沿留（前两轮 19–21µs 头域轮询因同帧弹出窗口漏捕）。
+
+### 方法与实现范围
+- 外部只读探针 `.local/e0342e/rt_fast_1c.py`（不入仓）：单线程节流维护加载屏 SPACE/离屏；轮询 EvtSched ctx 头域 `ctx+0x1bc/+0x1c0` 发现事件池块后，直接轮询已知池块残块（块+0xc=slot、+0x10=tick、+0x14=type、+0x18=data、+0x1c=len、+0x20=alloc），绕开同帧弹出瞬时窗口。
+- 入库 `evidence/experiments/e0342u-rt-fast-1c-run1.jsonl.gz`（1,497,632 轮/16.32s）、`e0342u-rt-fast-1c-run2.jsonl.gz`（562,690 轮/5.51s）；解析器/摘要 `evidence/parsers/probe_e0342u_runtime_capture.py`→`evidence/summaries/e0342u-runtime-capture-1c.txt`；更新 `docs/evidence/e0342.md` 增补 F、`docs/EVIDENCE.md` E-0342 行、tr-battle R667/前沿、台账 R667。
+
+### 结论
+- 两轮独立捕获 EvtSched 事件项 `slot=0x18(=24) type=0x1c(=28) len=4 alloc=0x100`：run1 t=16.17279（tick=97871093，链字段变化间 3 次重读仍 0x1c，同 tick 前序队列项 type=0x18），之后 Δ=0.1492s 观测 state4；run2 t=4.91928（tick=97907531，data_hex 原值 `00000128`，不用于语义外推），之后 Δ=0.0948s 观测 state4。
+- 运行期证实投递路径/槽/类型与增补 D 静态唯一链一致（非 0x614 流）；增补 D 剩余⑥ 最后沿留补闭，E-0342 无剩余未决/沿留。无生产行为码/crates 改动。
+
+### 验证结果（定向；全量未跑〔多窗口令〕）
+- `python -I evidence/parsers/probe_e0342u_runtime_capture.py --write/--check`：同哈希 `a5427f7ff51bf811a39a15295a0efb86876f3f4906a961bf6455c9a2ef3c973a`。
+- 运行期样本在隔离副本 `.local/e0342d/inst_dota`，窗口模式+全程离屏，只读原语零注入/零写/零挂起，收进程外部 taskkill；零视觉判读。

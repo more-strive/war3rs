@@ -1,0 +1,14 @@
+# E-0342 增补 F：0x1c(GameReady) 运行期事件队列项单点捕获（probe_e0342u_runtime_capture.py）
+exp e0342u-rt-fast-1c-run1.jsonl.gz sha256 20677fd0397ffd9227365c79b4f1610014cd8d2c020b1f8f10db38e6aeda398f rows=16
+  summary iters=1497632 duration=16.322 pos_events=5 captures=3 state_last=4
+  states=0.091->0,0.401->1,2.407->3,16.322->4
+exp e0342u-rt-fast-1c-run2.jsonl.gz sha256 4a9e559b70b823f5a2981af6fb0a0fd5ce576eeaf12db5bffdd8c6dc546a3352 rows=13
+  summary iters=562690 duration=5.014 pos_events=4 captures=1 state_last=4
+  states=0.095->2,0.200->1,2.206->3,5.014->4
+  run1: first cap t=16.17279 slot=0x18 type=0x1c tick=97871093 len=4 alloc=0x100
+  run1: state3 t=2.40658 < cap t=16.17279 < state4 t=16.32199 (Δ=0.149s)
+  run1: cap block snapshots=3 (t=16.17279,16.18266,16.21482)
+  run2: cap t=4.91928 slot=0x18 type=0x1c tick=97907531 len=4 alloc=0x100 data_hex=00000128
+  run2: state3 t=2.20609 < cap t=4.91928 < state4 t=5.01403 (Δ=0.095s)
+  说明：len=4 与静态链 6f850780(1)→6f84c9a0 4B param 数据一致；data_hex 为残块阶段并发复用数据缓冲的原值观察，不用于语义外推；
+        slot=0x18(=24)/type=0x1c(=28) 与增补 D 事实 D1 的 EvtSched 槽 0x18 payload+4=0x1c 一致；两次独立运行均在捕获后 0.095–0.149s 观测到 state 3→4。
