@@ -25,6 +25,11 @@
 //! 族对业务不实现）；Idle/AsyncIdle → CGameUI 闲置累加器域（Closed，
 //! [`TickConsumers`]）。门读数（CGameUI 在场/管理器位）经 WorldTickHost
 //! 显式供给，默认关=未注册/缺席时零 journal 边（既有审计序不变）。
+//! **订阅极性（E-0342 增补 B1）**：ECX!=0 注册只在 0x4009007f 一次性回调
+//! `FUN_6f284b10/6f284c60`；ECX==0 注销在 `FUN_6f1c1f20`（开战提交内/拆除）
+//! 与 `FUN_6f1c2a10`（终止提交）。产品未承载 0x4009007f 通道与两提交映射，
+//! 注册/注销保持显式动作，禁止把 0x1c 到达/帧开始/暂停命令/世界初始化成功
+//! 当作注册。
 //!
 //! # 边界（勿越）
 //! - 不自驱：时间戳显式输入（原版驱动=事实C 回调链，归集成窗接线）。
@@ -255,8 +260,13 @@ impl TickRuntime {
         Self::default()
     }
 
-    /// 三键 handler 注册站 `FUN_6f3551a0`（ECX!=0 支：三连 FUN_6f30ed20）。
-    /// 原版 callers=会话生命周期编排 FUN_6f1c1f20 等——本面=显式动作。
+    /// 三键 handler 注册站 `FUN_6f3551a0`（ECX!=0 支：三连 FUN_6f30ed20；
+    /// 0x40090092/93/94 ↔ 0x6f34d430/6f34d440/6f34d3d0）。
+    ///
+    /// 原版注册仅 `FUN_6f284b10`/`FUN_6f284c60`（0x4009007f 一次性回调在
+    /// 自注销、事件门、会话复位之后 ECX=1；E-0342 增补 B1）。产品未承载
+    /// 0x4009007f 通道，本面=显式动作；重复调用逐次落档（保留重复安装语义，
+    /// 三键表单一源不产生重复 handler）。
     pub fn register_tick_handlers(&mut self) {
         self.consumers.handlers_registered = true;
         push(
@@ -268,6 +278,8 @@ impl TickRuntime {
     }
 
     /// 三键 handler 注销站（同站 ECX==0 支：FUN_6f30f9a0×3）。
+    /// 原版注销=`FUN_6f1c1f20`（开战提交 `FUN_6f1c2330` 内/拆除 `FUN_6f1c1cb0`）
+    /// 与 `FUN_6f1c2a10`（终止提交）；重复调用逐次落档。
     pub fn unregister_tick_handlers(&mut self) {
         self.consumers.handlers_registered = false;
         push(

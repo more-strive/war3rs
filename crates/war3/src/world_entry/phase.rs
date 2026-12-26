@@ -116,6 +116,13 @@ impl WorldEntryChain {
     /// 前置（模型层，交接边证据=五问题①）：会话在对局相位（WaitWorld/Live）且
     /// 未退出。**不触碰 glue 相位机**——相位机侧的 Live 仍只经 live_state
     /// 观测门。
+    ///
+    /// 订阅边界（E-0342 增补 B1）：原版 `FUN_6f1c5bb0` 首段拆旧局
+    /// `FUN_6f1c1cb0` 经 `FUN_6f1c1f20` 注销三键（注册只在 `0x4009007f`
+    /// 一次性回调 `FUN_6f284b10/6f284c60`）；产品 `WorldStartHost::
+    /// teardown_existing`（`FUN_6f1c1cb0` 钩）与 `0x4009007f` 通道均未承载，
+    /// 本函数不改 handler 注册态——世界初始化成功不得当注册，注销须由宿主显式
+    /// 生命周期事件供给。
     pub fn begin_world(
         &mut self,
         host: &mut dyn WorldStartHost,

@@ -559,6 +559,205 @@ fn inputs_collected_and_command_pump_outbound() {
     assert_eq!(report.drive.unwrap().cause.game_ticks, 3);
 }
 
+// ===== 三键订阅生命周期交叉验证（E-0342 增补 B1；不自动接线缺口回归） =====
+
+/// 世界初始化成功、0x1c GameReady 记录到达、暂停命令与任意帧开始均不得统一
+/// 当注册（注册只在 0x4009007f 一次性回调 `FUN_6f284b10/6f284c60`，产品未
+/// 承载该通道）；开战/终止提交注销（`FUN_6f1c1f20`/`FUN_6f1c2a10`）亦无产品
+/// 自动映射，显式注册/注销保持重复调用逐次落档语义；退出/拒绝帧早退不改
+/// 订阅态。
+#[test]
+fn three_key_subscription_chain_sites_pause_and_early_exits() {
+    let mut driver = mk_driver("subs", 64);
+    let desc = [0u32; DESCRIPTOR_DWORDS];
+
+    // 世界初始化成功 + 前置站：不自动注册。
+    driver.act(|chain, host| {
+        chain.begin_world(host, true, 0, 0).expect("世界启动");
+        chain
+            .net_join(host, 0, 1, true, &desc, 1, 7)
+            .expect("加入站");
+        chain.net_event_state3(host, 0, 1).expect("状态 3 站");
+    });
+    assert_eq!(
+        driver.chain().world().session_gate_state(),
+        state::STATE_3
+    );
+    assert!(
+        !driver.chain().ticks().consumers.handlers_registered,
+        "世界初始化成功不得当注册"
+    );
+
+    // 0x1c GameReady 记录到达（记录流产品面）→ state 4；不自动注册。
+    driver.act(|chain, _| {
+        chain.push_command_record(war3::world_entry::local_ready::game_ready_record());
+    });
+    driver.chain_mut().world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let f1 = driver.push_frame(FrameInput::tick(25));
+    assert_eq!(f1.game_state, state::PLAYING);
+    assert!(
+        !driver.chain().ticks().consumers.handlers_registered,
+        "0x1c 到达不得统一当注册"
+    );
+
+    // 显式注册（模拟 0x4009007f 回调 ECX=1 站）：同帧事件已发且消费者实收
+    // 三键 handler 链（GameTick×3 子步 + Idle + AsyncIdle）。
+    driver.act(|chain, _| chain.register_tick_handlers());
+    let mark = driver.chain().ticks().journal().len();
+    driver.chain_mut().world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let f2 = driver.push_frame(FrameInput::tick(50));
+    assert_eq!(f2.game_state, state::PLAYING);
+    let game_ticks = f2.drive.as_ref().unwrap().cause.game_ticks as usize;
+    assert!(game_ticks > 0, "注册后帧内确有 GameTick");
+    let tail = &driver.chain().ticks().journal()[mark..];
+    let key_count = |key: u32| {
+        tail.iter()
+            .filter(|e| matches!(e.op, JournalOp::HandlerChain { key: k, .. } if k == key))
+            .count()
+    };
+    assert_eq!(key_count(0x40090092), game_ticks, "每 GameTick 实收 handler 链");
+    assert!(key_count(0x40090093) >= 1, "Idle handler 实收");
+    assert!(key_count(0x40090094) >= 1, "AsyncIdle handler 实收");
+    assert!(tail.iter().any(|e| matches!(
+        e.op,
+        JournalOp::EventDispatched { event } if event.key() == 0x40090092
+    )));
+    assert!(
+        tail.iter()
+            .any(|e| matches!(e.op, JournalOp::TimerDomainTap { .. })),
+        "GameTick 进定时器 tap（默认 host 门关=gate_open false）"
+    );
+
+    // 开战提交注销（模拟 FUN_6f1c1f20 ECX=0）：后续帧事件照发、消费者零收到。
+    driver.act(|chain, _| chain.unregister_tick_handlers());
+    let mark = driver.chain().ticks().journal().len();
+    driver.chain_mut().world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let f3 = driver.push_frame(FrameInput::tick(75));
+    assert_eq!(f3.game_state, state::PLAYING);
+    let tail = &driver.chain().ticks().journal()[mark..];
+    for key in [0x40090092u32, 0x40090093, 0x40090094] {
+        assert!(
+            tail.iter().any(|e| matches!(
+                e.op,
+                JournalOp::EventDispatched { event } if event.key() == key
+            )),
+            "注销后事件仍入记录链：{key:#x}"
+        );
+    }
+    assert!(!tail
+        .iter()
+        .any(|e| matches!(e.op, JournalOp::HandlerChain { .. })));
+    assert!(!tail
+        .iter()
+        .any(|e| matches!(e.op, JournalOp::TimerDomainTap { .. })));
+    assert!(!tail
+        .iter()
+        .any(|e| matches!(e.op, JournalOp::IdleDownstream { .. })));
+    assert!(!tail
+        .iter()
+        .any(|e| matches!(e.op, JournalOp::AsyncDownstream { .. })));
+
+    // 暂停命令（Space 激活链→会话命令对）不得当注册：未注册态保持 false。
+    let pan = InputEvent::CameraPanTick {
+        x: 0.0,
+        y: 0.0,
+        readings: PanReadings {
+            pan_enabled: true,
+            occupied_user: false,
+            quickpos_ring_empty: false,
+            obj84_getter_zero: false,
+        },
+    };
+    let pause_frame = FrameInput::tick(100).with_inputs(vec![
+        SourcedInput::host(pan),
+        SourcedInput::win32_key(0x20, KeyKind::Press, ACTIVATE_GATE_OPEN),
+        SourcedInput::win32_key(0x20, KeyKind::Release, ACTIVATE_GATE_OPEN),
+    ]);
+    driver.chain_mut().world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let _ = driver.push_frame(pause_frame);
+    assert!(
+        !driver.chain().ticks().consumers.handlers_registered,
+        "暂停命令不得当注册"
+    );
+
+    // 已证回调重挂（重复调用保留逐次落档）：注册两次→状态 true、站记录累计
+    // 3 条（首注册 1 + 重挂 2）；后续帧三键下游恢复。
+    driver.act(|chain, _| {
+        chain.register_tick_handlers();
+        chain.register_tick_handlers();
+    });
+    assert!(driver.chain().ticks().consumers.handlers_registered);
+    assert_eq!(
+        driver
+            .chain()
+            .ticks()
+            .journal()
+            .iter()
+            .filter(|e| matches!(
+                e.op,
+                JournalOp::HandlersRegistered {
+                    station_va: 0x6f3551a0
+                }
+            ))
+            .count(),
+        3,
+        "重复注册逐次落档（不去重）"
+    );
+    let mark = driver.chain().ticks().journal().len();
+    driver.chain_mut().world_mut().session.records[0].cmd_buffer_0284 = 25;
+    let f5 = driver.push_frame(FrameInput::tick(125));
+    let game_ticks5 = f5.drive.as_ref().unwrap().cause.game_ticks as usize;
+    let tail = &driver.chain().ticks().journal()[mark..];
+    assert_eq!(
+        tail.iter()
+            .filter(|e| matches!(e.op, JournalOp::HandlerChain { key, .. } if key == 0x40090092))
+            .count(),
+        game_ticks5,
+        "重挂后三键下游恢复"
+    );
+    assert!(game_ticks5 > 0);
+
+    // 退出链：终止提交 FUN_6f1c2a10 无产品自动映射——ExitToMenu 不翻转
+    // 订阅态；拒绝帧早退保持当前态；显式注销（模拟 ECX=0）后保持 false，
+    // 重复注销逐次落档。
+    let phases = driver.act(|chain, _host| chain.session_mut().submit(SessionCommand::ExitToMenu));
+    assert!(matches!(phases, CommandResult::Exited(_)));
+    assert!(
+        driver.chain().ticks().consumers.handlers_registered,
+        "退出链无自动注销映射（缺口登记；显式动作保持状态）"
+    );
+    let blocked = driver.push_frame(FrameInput::tick(150));
+    assert_eq!(blocked.blocked, Some(FrameBlocked::SessionExited));
+    assert!(
+        driver.chain().ticks().consumers.handlers_registered,
+        "早退拒绝帧不改订阅态"
+    );
+    driver.act(|chain, _| {
+        chain.unregister_tick_handlers();
+        chain.unregister_tick_handlers();
+    });
+    assert!(!driver.chain().ticks().consumers.handlers_registered);
+    assert_eq!(
+        driver
+            .chain()
+            .ticks()
+            .journal()
+            .iter()
+            .filter(|e| matches!(
+                e.op,
+                JournalOp::HandlersUnregistered {
+                    station_va: 0x6f3551a0
+                }
+            ))
+            .count(),
+        3,
+        "注销站逐次落档：开战提交 1 + 终止提交重调 2"
+    );
+    let blocked2 = driver.push_frame(FrameInput::tick(175));
+    assert_eq!(blocked2.blocked, Some(FrameBlocked::SessionExited));
+    assert!(!driver.chain().ticks().consumers.handlers_registered);
+}
+
 // ===== 面九：正式 bin 冒烟（war3_game 双跑同输出） =====
 
 /// 正式 headless 入口实跑：Booty Bay 真档 → begin_world → --open-gate 显式

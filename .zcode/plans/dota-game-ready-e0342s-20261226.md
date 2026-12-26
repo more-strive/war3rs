@@ -159,3 +159,35 @@ E-0342 增补 D/R665（`docs/evidence/e0342.md`）；无新 REA/资源依赖；�
 - `WAR3_REQUIRE_DOTA_CORPUS=1 cargo test -p war3 --test worldclock_e0231`：14 passed；0 failed；0.00s（库级合同，含 `t14_game_ready_gate_source_contract_and_state_mismatches`）。
 - `cargo test -p war3 --test melee_parity_e2e_b8`：4 passed；0 failed；0.56s（诊断链回归，显式记录注入）。
 - `cargo test -p war3 --test melee_stopmap_e0269 stopmap_short_window`：1 passed；0 failed；1.05s（诊断链回归）。
+
+## 续：写码窗 W5（2026-12-26，消费开局与退场的三键订阅契约）
+
+### 目标
+核对 `FUN_6f3551a0` 三键 0x40090092/93/94 的注册/注销原版事件与产品调用点；核对 `world_entry/script.rs`、`world_entry/phase.rs`、`tick_runtime.rs` 显式注册/注销与订阅状态；现有正式生命周期事件不能闭合 `0x4009007f` 一次性回调与两提交站映射时，保留精确缺口，完成可执行生命周期次序回归与证据注记；分别核对 `mgr+0x38/+0x3c` 零开极性与重建 bool 参数、E-0342 E1/E2 常量/累加器/周期阈值口径；不投新 REA job、不新增业务或调试子命令。
+
+### 证据 ID / 资源与 REA 依赖
+- E-0342 增补 B1（asm 极性：ECX=1 仅 `FUN_6f284b10`/`FUN_6f284c60` 在自注销 0x4009007f、`[edi+0x10]==0` 事件门、`FUN_6f2ee6b0(1)` 会话复位后；ECX=0 在 `FUN_6f1c1f20`/`FUN_6f1c2a10`）、事实 5（`0x4009007f` 为 CNetEventGameReady 通道/0x1c 类键）、增补 C/D3/E1-E2（`[mgr+0x38]==0`/`[mgr+0x3c]==0` 零开；0/0.1/299.0 常量、`+0x40` 累加器、`+0x48` 周期阈值）、契约表（`6f1c2330` 对应产品 `start_world_from_chain`、`6f2847f0` 对应 `begin_world/service_world_start_request`）。
+- E-0231 事实 B/G（`0x1c` 记录链、三键事件下游与注册审批沿留）；E-0213 面②/③（`FUN_6f1c2a10` 离场触发链、`FUN_6f1c1f20`）；E-0291 caller 站（`0x6f1c1cd9∈6f1c1cb0`、`0x6f1c2412∈6f1c2330`）。
+- 静态读取 `evidence/summaries/e0342b-start-path-gates.txt`、`docs/evidence/e0342.md`、`docs/evidence/e0231.md`、`docs/evidence/e0213.md`、`docs/evidence/e0291.md`；本窗零 REA job、零运行期、零视觉判读，资源/REA 依赖沿用已登记条目（基准哈希口径沿任务书：War3.exe `487622df…5e0f2`／Game.dll `e04d1716…0c3a`）。
+
+### 核对结论（原版 vs 产品）
+- **原版注册（ECX=1）**：仅 `FUN_6f284b10`/`FUN_6f284c60`（`0x4009007f` 一次性通道 handler：本地 GameReady / 暂停·ESC 恢复 UI 站），执行序＝自注销 `0x4009007f`→`[edi+0x10]==0` 事件门→`FUN_6f2ee6b0(1)` 会话复位→`mov ecx,1; call 6f3551a0`。
+- **原版注销（ECX=0）**：`FUN_6f1c1f20`（会话生命周期编排，caller=`FUN_6f1c2330` 开战提交内与 `FUN_6f1c1cb0` 拆除）＋`FUN_6f1c2a10`（终止提交）。
+- **产品调用点**：`WorldEntryChain::register_tick_handlers`/`unregister_tick_handlers` 仍是显式动作；`local_ready::consume_local_ready_edge`/`world_build --open-gate` 只走记录流 0x1c→`netsession::on_event_playing`，不承载 `0x4009007f` 通道 handler；`begin_world`→`worldstart::world_start`（`FUN_6f1c5bb0`）的 `WorldStartHost::teardown_existing` 产品生产 host 未实现；`start_world_from_chain` 属 `0x1b` GameStart 请求面≠`FUN_6f2847f0` 就绪门提交；`GameSession::submit(ExitToMenu)` 不通知链。→ **映射不闭合，未自动接线**；未把 0x1c 到达/任一帧开始/暂停命令/世界初始化成功当注册。保留重复调用逐次落档语义（`HandlersRegistered`/`HandlersUnregistered{station_va:0x6f3551a0}` 每次一条，三键表单一源不叠加）。
+- **门极性/常量**：原版零开 `[mgr+0x38]==0`/`[mgr+0x3c]==0`；产品 `timer_gate_38()`/`timer_batch_gate_3c()` bool=`读数为 0`谓词（`true`=开，`false`=关，默认关）。`0/0.1/299.0` 只读常量；`+0x40` 累加器、`+0x48` 周期阈值；`timer_refresh_048` 仅显式形状供给，不因 0x1c 开 `--timer-clock`、不造隐式墙钟。
+
+### 实现范围
+- 注记/契约更新：`crates/war3/src/world_entry/script.rs`、`crates/war3/src/world_entry/phase.rs`、`crates/war3/src/world_entry.rs`（模块头/MISSING_INPUTS `+0x48` 口径）、`crates/war3/src/tick_runtime.rs`、`crates/war3/src/tick_runtime/host.rs`（零开极性与 E1/E2 常量口径）。**零行为分支改动**。
+- 新增回归：`crates/war3/tests/tick_runtime_e0231.rs` 两测（`three_key_subscription_lifecycle_order_and_repeat_calls`、`idle_async_consumers_independent_of_main_timer_gate_polarity`）＋`crates/war3/tests/frame_driver_e0231.rs` 一测（`three_key_subscription_chain_sites_pause_and_early_exits`）。覆盖：未注册 `EventDispatched` 照发 vs 注册 `HandlerChain`/下游实收区分；开战/终止提交注销、已证回调重挂、重复注册/注销逐次落档、门关/退出拒绝帧早退保持；0x1c 到达/暂停 Space 命令/世界初始化成功不自动注册；Idle/Async 与主定时器门独立（`gate_38` 仅拦 tap，`gate_3c` 独立拦 Async 批处理）。
+- 证据/台账：`docs/evidence/e0231.md` 消费注记；本任务记录 W5；`docs/tracks/tr-battle.md` 前沿行。未改 `game_client/world_build.rs`、`local_ready_tests.rs`、`GameReady` 生产（本地开局窗归属）、0x1f 信用、JASS 槽记录投影。
+
+### 未决项 / 移交（待本地开局窗按文件归属交接）
+1. 宿主需供给 `0x4009007f` 一次性通道 handler 事件（非仅 0x1c 到达）：语义＝0x1c GameReady 记录经 0x4009007f 通道回调；在其自注销、事件门（`[edi+0x10]==0`）与会话复位后调用 `chain.register_tick_handlers()`。**时间参数**：无（`ts_ms` 不参与注册）；**合法调用时点**：该 0x1c 消费的帧/回调内、三键事件首次需下游消费前（优先同帧，按原版记录分发内执行）。
+2. 宿主需在开战提交（`FUN_6f1c2330`）、终止提交（`FUN_6f1c2a10`）、拆除（`FUN_6f1c1cb0`/`WorldStartHost::teardown_existing`）正式生命周期事件处调用 `chain.unregister_tick_handlers()`。**时间参数**：无；**合法调用时点**：提交动作入口（早于世界启动/终止动作），允许重复调用。
+3. 未覆盖分支：`0x4009007f` 事件及暂停·ESC 恢复 UI 站重挂；`6f1c2330`/`6f1c2a10`/`6f1c1cb0` 链级信号；逐键独立订阅（原版三键同一站三连、无逐键 API）；`ClientHost` 仅 `--timer-clock` 开 `timer_gate_38`、`timer_batch_gate_3c`/`0x258` 未接线默认关；链级 `FiniteHost` 未覆写 `cgameui_present`/`timer_gate_38`。
+
+### 验证结果（定向；全量未跑〔多窗口令〕）
+- `cargo check -p war3 --lib`：EXIT=0（Finished dev profile；既有 warnings 未新增）。
+- `cargo test -p war3 --test tick_runtime_e0231`：35 passed；0 failed；0 ignored（含新增 2 测）。
+- `cargo test -p war3 --test frame_driver_e0231`：10 passed；0 failed；0 ignored（含新增 1 测）。
+- `cargo test -p war3 --test tick_runtime_e0231 --test frame_driver_e0231 --test jass_tick_exec_e0211_e0231`：tick_runtime 35/35、frame_driver 10/10 绿；`jass_tick_exec_e0211_e0231` 39 passed／1 failed（`unit_faces_and_unit_event_registration`：实得 `flags_20=2` vs 期望 `0`，既有基线红〔R661 已记 R525 创建期可选旗供给 `flags_20|=2`〕，与本窗触及面无关，不代修）。

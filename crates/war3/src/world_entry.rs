@@ -53,7 +53,9 @@
 //!   [`crate::tick_runtime::WorldTickHost::script_game_tick`] 车道钩真实驱动
 //!   （门→四步→族1 fire→分发站→点火→动作环→JASS 帧栈；**单一定时器管理器
 //!   域**——车道在场时 tick_runtime 形状域不双步）。读数（gate/paused/now）
-//!   经既有 WorldTickHost 钩显式供给（写方未证=E-0231 未决⑧）。
+//!   经既有 WorldTickHost 钩显式供给（写方未证=E-0231 未决⑧；E-0342 增补
+//!   E1/E2 校正：原版 `+0x48`=ctor 周期阈值、`+0x40`=caller delta 累加器，
+//!   0/0.1/299.0 皆只读常量，无全局钟写方）。
 //! - 运动链装配期挂接接缝（2026-11-26 对局线整合窗，E-0250 消费注记四
 //!   「登记给整合窗」消费；2026-11-30 增补五 C11／C13）：脚本单位落世界的
 //!   同一站（[`WorldEntryChain::script_run_named`] 尾／帧内脚本 tick 钩／帧首
@@ -115,7 +117,9 @@
 //!    经 WorldTickHost 显式供给）；定时器管理器域=收窄 Pending（族对业务
 //!    不实现）。handler 注册/注销面（FUN_6f3551a0 站）=
 //!    [`WorldEntryChain::register_tick_handlers`]/[`WorldEntryChain::unregister_tick_handlers`]
-//!    链级显式动作（原版站内极性=asm 定谳，per-caller 极性未证不自动接线）。
+//!    链级显式动作（原版站内极性已 asm 定谳：注册仅 `0x4009007f` 一次性回调
+//!    `FUN_6f284b10/6f284c60`，注销在 `FUN_6f1c1f20`/`FUN_6f1c2a10`；产品未承载
+//!    该通道与两提交映射，不自动接线，见 `world_entry/script.rs`）。
 //! 7. **别名桥持久源纪律（刀8 收口）**：`world`（WorldRuntime）持有帧间
 //!    持久副本（时钟域+slot 0 记录），`ticks` 的 clock/record 是 `drive_tick`
 //!    帧内草稿（入口 world→ticks 对齐、出口整体回写）。链级写面（暂停旗标
@@ -158,8 +162,8 @@ pub const MISSING_INPUTS: &[&str] = &[
     "Phase::Live：外部观测注入纪律（live_state；E-0206 断点+E-0104 判据证伪）——本链不经世界态映射；记录流路=0x1b GameStart+启动成功+UI 已建+[0x610] latch 门",
     "世界模拟本体（E-0231 未决①）：GameTick 消费方未开——无单位/规则行为",
     "观察者读数：分发体门（FUN_6f30df40/6f30e060/6f249330——ae 定谳语义）+Save 臂读数（FUN_6f30e090 可存档门等五钩）=引擎外域显式供给；fire→站/Save 臂链均已解禁接线（事实L+e0231ad），发送者 0xff=UI 本地支不调站；0x80303 GameEvent 消费方未建模",
-    "定时器域读数与注册面：四族结构/最小堆/fire 形状已建模（事实J 刀11）——[timer+0x4c] 暂停位与 +0x48 值源=WorldTickHost 读数、节点注册面（TimerCreate 带）未开=模型输入；族2/3/4 业务身份未开零行为",
-    "JASS tick 执行：链级已接线（ScriptLane 执行域车道——GameTick→门→四步→族1 fire→分发站→点火→动作环→帧栈真实执行，E-0231 事实G/J/K+E-0211 增补P/Q 消费；无独立执行站=事实K 定谳承载）；条件评估受 E-0211 P②/P③ 约束（boolexpr 子树求值体/kind↔ctor 映射未闭——触发器带条件在档时结构化停，双 kind 字段=显式输入）；native 覆盖面=触发器域+Timer 五体+GetHandleId 恒等，其余一律 Unsupported{fn_va} 禁静默；TimerGetElapsed 读数=FUN_6f2148d0 核（E-0231 增补（JGAP-EV）Q3：运行支 soft_sub(timeout,soft_sub(due,now))、负值保留）；车道读数 now/gate/paused=WorldTickHost 显式供给（+0x48 值源写方未证=未决⑧）",
+    "定时器域读数与注册面：四族结构/最小堆/fire 形状已建模（事实J 刀11）——[timer+0x4c] 暂停位与产品形状 src_048=WorldTickHost 读数、节点注册面（TimerCreate 带）未开=模型输入；原版 [timer+0x48] 为 ctor 周期阈值、[timer+0x40] 为 caller delta 累加器（E-0342 增补 E1/E2：0/0.1/299.0 皆只读常量，无全局钟）；族2/3/4 业务身份未开零行为",
+    "JASS tick 执行：链级已接线（ScriptLane 执行域车道——GameTick→门→四步→族1 fire→分发站→点火→动作环→帧栈真实执行，E-0231 事实G/J/K+E-0211 增补P/Q 消费；无独立执行站=事实K 定谳承载）；条件评估受 E-0211 P②/P③ 约束（boolexpr 子树求值体/kind↔ctor 映射未闭——触发器带条件在档时结构化停，双 kind 字段=显式输入）；native 覆盖面=触发器域+Timer 五体+GetHandleId 恒等，其余一律 Unsupported{fn_va} 禁静默；TimerGetElapsed 读数=FUN_6f2148d0 核（E-0231 增补（JGAP-EV）Q3：运行支 soft_sub(timeout,soft_sub(due,now))、负值保留）；车道读数 now/gate/paused=WorldTickHost 显式供给（原版 +0x48=周期阈值/+0x40=累加器、0/0.1/299.0 常量，E-0342 增补 E1/E2）",
 ];
 
 /// 入口链相位（两域派生只读投影；见模块头状态链图）。
@@ -822,6 +826,12 @@ pub struct WorldEntryChain {
     /// 七族 + `AbilityData` → 创建站 `HeroState`；宿主经
     /// [`Self::install_hero_setup_table`] 装入，车道在场即刻绑定、重装自动绑定）。
     hero_setup_table_supply: Option<crate::world_runtime::hero::setup::HeroSetupTable>,
+    /// 槽记录带供给面（E-0342 `FUN_6f282510` 产品投影：9B 槽记录带 → 玩家槽
+    /// 状态/属性域）。宿主经 [`Self::install_slot_record_band`] 装入，车道在场
+    /// 即刻投影、重装自动重放——`hero_setup_table_supply` 同形；`None`＝未供给
+    /// （槽状态保持显式输入缺省 EMPTY，禁止由本地玩家句柄/地图玩家数/会话
+    /// 状态代填）。
+    slot_record_band_supply: Option<crate::script_runtime::tick_exec::SlotRecordBand>,
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面；每帧整体替换）。
     script_ticks: Vec<TickExecReport>,
     /// 记录流站路由审计（帧尾逐事件落档，保序累计）。
@@ -1423,6 +1433,29 @@ impl WorldEntryChain {
         &self,
     ) -> Option<&crate::world_runtime::hero::setup::HeroSetupTable> {
         self.hero_setup_table_supply.as_ref()
+    }
+
+    /// 安装槽记录带供给面（E-0342 `FUN_6f282510` 槽状态装填）：幂等覆盖，
+    /// 车道在场即刻投影到当前执行域（[`crate::script_runtime::tick_exec::TickExecCore::apply_slot_record_band`]），
+    /// 未在场存链级待 [`Self::install_script_lane`] 自动装入。
+    ///
+    /// 供给来源须为有证据的槽记录带（NGS/CTeamSetup 9B 记录带 + 槽序数组 +
+    /// 玩家关联查表）；本地入口 `PlayHandoff`/`LoadSession` 目前不携带该记录，
+    /// 不得用本地玩家句柄、地图玩家数或会话 PLAYING 代填（见 E-0342 增补
+    /// D/G 产品注记）。
+    pub fn install_slot_record_band(
+        &mut self,
+        band: crate::script_runtime::tick_exec::SlotRecordBand,
+    ) {
+        if let Some(lane) = self.script.as_mut() {
+            lane.domain.core.apply_slot_record_band(&band);
+        }
+        self.slot_record_band_supply = Some(band);
+    }
+
+    /// 已安装的槽记录带只读视图（链级供给面；`None`＝未供给）。
+    pub fn slot_record_band(&self) -> Option<&crate::script_runtime::tick_exec::SlotRecordBand> {
+        self.slot_record_band_supply.as_ref()
     }
 
     /// 前置快照（None=未装配）。

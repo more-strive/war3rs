@@ -1282,3 +1282,297 @@ fn timer_start_face_feeds_domain_fire_e0231() {
     assert_eq!(rt.consumers.timer_domain.free_list_count, 1);
     assert!(rt.consumers.timer_domain.families[0].heap.is_empty());
 }
+
+// ===== 三键订阅生命周期（E-0342 增补 B1；显式站序回归，不自动接线） =====
+
+fn handler_key_counts(j: &[JournalOp]) -> (usize, usize, usize) {
+    let (mut game, mut idle, mut async_idle) = (0, 0, 0);
+    for op in j {
+        if let JournalOp::HandlerChain { key, .. } = op {
+            match *key {
+                k if k == worldclock::key::GAME_TICK => game += 1,
+                k if k == worldclock::key::IDLE_TICK => idle += 1,
+                k if k == worldclock::key::ASYNC_IDLE_TICK => async_idle += 1,
+                _ => {}
+            }
+        }
+    }
+    (game, idle, async_idle)
+}
+
+fn dispatched_keys(j: &[JournalOp]) -> Vec<u32> {
+    j.iter()
+        .filter_map(|op| match op {
+            JournalOp::EventDispatched { event } => Some(event.key()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn turn_host() -> DriveHost {
+    DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        gate_38: true,
+        ..Default::default()
+    }
+}
+
+/// 原版站序（E-0342 增补 B1 asm 极性定谳）：
+/// - 注册（ECX=1）仅 `FUN_6f284b10`/`FUN_6f284c60`（`0x4009007f` 一次性回调，
+///   在自注销、事件门与 `FUN_6f2ee6b0(1)` 会话复位之后）；
+/// - 注销（ECX=0）在 `FUN_6f1c1f20`（开战提交 `FUN_6f1c2330` 内/拆除
+///   `FUN_6f1c1cb0`）与 `FUN_6f1c2a10`（终止提交）。
+/// 产品无 `0x4009007f` 通道/两提交映射，本测以显式调用复现次序：区分事件
+/// 已发（EventDispatched 恒在）与消费者实收（HandlerChain/下游边），并锁
+/// 重复调用与早退保持语义。
+#[test]
+fn three_key_subscription_lifecycle_order_and_repeat_calls() {
+    use tick_consumers::va::{
+        FN_HANDLER_ASYNC_IDLE, FN_HANDLER_GAME_TICK, FN_HANDLER_IDLE,
+    };
+    let mut rt = make_playing();
+
+    // 0) 未注册（默认）：三键事件照发，消费者零收到。
+    let mut host = turn_host();
+    rt.drive(&mut host, 25);
+    let j = ops(&rt);
+    let dispatched = dispatched_keys(&j);
+    for k in [
+        worldclock::key::GAME_TICK,
+        worldclock::key::IDLE_TICK,
+        worldclock::key::ASYNC_IDLE_TICK,
+    ] {
+        assert!(dispatched.contains(&k), "未注册时事件仍入记录链：{k:#x}");
+    }
+    assert_eq!(handler_key_counts(&j), (0, 0, 0));
+    assert!(j.iter().all(|o| !matches!(
+        o,
+        JournalOp::TimerDomainTap { .. }
+            | JournalOp::IdleDownstream { .. }
+            | JournalOp::AsyncDownstream { .. }
+    )));
+
+    // 1) 注册站（模拟 0x4009007f 一次性回调 ECX=1）：三键表就位；重复调用
+    //    逐次落档、状态保持、不产生重复 handler。
+    rt.clear_journal();
+    rt.register_tick_handlers();
+    rt.register_tick_handlers();
+    assert!(rt.consumers.handlers_registered);
+    assert_eq!(
+        ops(&rt)
+            .iter()
+            .filter(|o| matches!(
+                o,
+                JournalOp::HandlersRegistered {
+                    station_va: 0x6f3551a0
+                }
+            ))
+            .count(),
+        2,
+        "重复注册保留逐次站记录（ECX=1 三连每次执行）"
+    );
+    assert_eq!(
+        rt.consumers.handler_for(worldclock::key::GAME_TICK),
+        Some(FN_HANDLER_GAME_TICK)
+    );
+    assert_eq!(
+        rt.consumers.handler_for(worldclock::key::IDLE_TICK),
+        Some(FN_HANDLER_IDLE)
+    );
+    assert_eq!(
+        rt.consumers.handler_for(worldclock::key::ASYNC_IDLE_TICK),
+        Some(FN_HANDLER_ASYNC_IDLE)
+    );
+    let mut host = turn_host();
+    rt.drive(&mut host, 50);
+    let j = ops(&rt);
+    assert_eq!(handler_key_counts(&j), (3, 1, 1));
+    assert!(j
+        .iter()
+        .any(|o| matches!(o, JournalOp::TimerDomainTap { gate_open: true })));
+    assert!(j
+        .iter()
+        .any(|o| matches!(o, JournalOp::IdleDownstream { .. })));
+    assert!(j
+        .iter()
+        .any(|o| matches!(o, JournalOp::AsyncDownstream { .. })));
+
+    // 2) 开战提交 FUN_6f1c2330→FUN_6f1c1f20 注销（ECX=0）：事件照发、消费者
+    //    零收到；重复注销逐次落档且状态保持 false。
+    rt.clear_journal();
+    rt.unregister_tick_handlers();
+    rt.unregister_tick_handlers();
+    assert!(!rt.consumers.handlers_registered);
+    assert_eq!(
+        ops(&rt)
+            .iter()
+            .filter(|o| matches!(
+                o,
+                JournalOp::HandlersUnregistered {
+                    station_va: 0x6f3551a0
+                }
+            ))
+            .count(),
+        2,
+        "重复注销保留逐次站记录（ECX=0 三连每次执行）"
+    );
+    assert_eq!(rt.consumers.handler_for(worldclock::key::GAME_TICK), None);
+    let mut host = turn_host();
+    rt.drive(&mut host, 75);
+    let j = ops(&rt);
+    let dispatched = dispatched_keys(&j);
+    for k in [
+        worldclock::key::GAME_TICK,
+        worldclock::key::IDLE_TICK,
+        worldclock::key::ASYNC_IDLE_TICK,
+    ] {
+        assert!(dispatched.contains(&k), "注销后事件仍入记录链：{k:#x}");
+    }
+    assert_eq!(handler_key_counts(&j), (0, 0, 0));
+    assert!(j.iter().all(|o| !matches!(
+        o,
+        JournalOp::TimerDomainTap { .. }
+            | JournalOp::IdleDownstream { .. }
+            | JournalOp::AsyncDownstream { .. }
+    )));
+    assert!(!rt.consumers.handlers_registered);
+
+    // 3) 重挂（已证回调再次 ECX=1，如暂停/ESC 恢复 UI 站）：恢复三键下游。
+    rt.clear_journal();
+    rt.register_tick_handlers();
+    let mut host = turn_host();
+    rt.drive(&mut host, 100);
+    assert_eq!(handler_key_counts(&ops(&rt)), (3, 1, 1));
+
+    // 4) 终止提交 FUN_6f1c2a10 注销（ECX=0）：再次零下游，事件照发。
+    rt.clear_journal();
+    rt.unregister_tick_handlers();
+    let mut host = turn_host();
+    rt.drive(&mut host, 125);
+    let j = ops(&rt);
+    let dispatched = dispatched_keys(&j);
+    for k in [
+        worldclock::key::GAME_TICK,
+        worldclock::key::IDLE_TICK,
+        worldclock::key::ASYNC_IDLE_TICK,
+    ] {
+        assert!(dispatched.contains(&k));
+    }
+    assert_eq!(handler_key_counts(&j), (0, 0, 0));
+    assert!(!rt.consumers.handlers_registered);
+
+    // 5) 早退保持：走时门关闭帧（reset 后）不翻转订阅态。
+    rt.register_tick_handlers();
+    let mut settle = DriveHost::default();
+    rt.reset(&mut settle);
+    assert!(rt.consumers.handlers_registered);
+    let rep = rt.drive(&mut settle, 150);
+    assert!(!rep.gate_open);
+    assert!(rt.consumers.handlers_registered);
+    assert_eq!(
+        rt.consumers.handler_for(worldclock::key::GAME_TICK),
+        Some(FN_HANDLER_GAME_TICK)
+    );
+}
+
+/// 原版 `[mgr+0x38]==0`/`[mgr+0x3c]==0` 零开极性（E-0342 C2/D3/E1）与产品
+/// `timer_gate_38()`/`timer_batch_gate_3c()` bool 参数核对（bool=「读数为 0」
+/// 谓词：true=开、false=关），并锁定 Idle/AsyncIdle 与主定时器的独立消费：
+/// 主门关只拦 GameTick tap，不拦 idle 下游；Async 批处理门独立于主门。
+#[test]
+fn idle_async_consumers_independent_of_main_timer_gate_polarity() {
+    let mut rt = make_playing();
+    rt.register_tick_handlers();
+
+    // 主定时器门关（gate_38=false=原版读非 0 门闭），CGameUI 门开：
+    // 三键 handler 链均到，GameTick 三次 tap 均 gate_open=false；
+    // Idle/AsyncIdle 下游独立照常消费，Async 批处理门开（gate_258∧gate_3c）。
+    let mut host = DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        gate_38: false,
+        gate_3c: true,
+        gate_258: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host, 25);
+    let j = ops(&rt);
+    assert_eq!(handler_key_counts(&j), (3, 1, 1));
+    let taps: Vec<bool> = j
+        .iter()
+        .filter_map(|o| match o {
+            JournalOp::TimerDomainTap { gate_open } => Some(*gate_open),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(taps, vec![false, false, false], "gate_38=false → 三次 tap 均拦");
+    assert!(j
+        .iter()
+        .any(|o| matches!(o, JournalOp::IdleDownstream { .. })));
+    assert!(j.iter().any(|o| matches!(
+        o,
+        JournalOp::AsyncDownstream {
+            expiry_batch: true,
+            ..
+        }
+    )));
+    assert!(rt.consumers.idle_ui.idle_secs_238 > 0.0);
+    assert!(rt.consumers.idle_ui.async_secs_23c > 0.0);
+
+    // 主定时器门开（gate_38=true=原版读 0 门开）而 Async 批处理门关
+    // （gate_3c=false）：GameTick 三次 tap 放行，Async 批处理被独立拦下。
+    rt.clear_journal();
+    let mut host2 = DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        gate_38: true,
+        gate_3c: false,
+        gate_258: true,
+        ..Default::default()
+    };
+    rt.drive(&mut host2, 50);
+    let j2 = ops(&rt);
+    let taps2: Vec<bool> = j2
+        .iter()
+        .filter_map(|o| match o {
+            JournalOp::TimerDomainTap { gate_open } => Some(*gate_open),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(taps2, vec![true, true, true], "gate_38=true → 三次 tap 放行");
+    assert!(j2
+        .iter()
+        .any(|o| matches!(o, JournalOp::IdleDownstream { .. })));
+    assert!(j2.iter().any(|o| matches!(
+        o,
+        JournalOp::AsyncDownstream {
+            expiry_batch: false,
+            ..
+        }
+    )));
+
+    // gate_3c 门开但 CGameUI+0x258 非 0 门关：expiry_batch 仍 false（合取门）。
+    rt.clear_journal();
+    let mut host3 = DriveHost {
+        credits: vec![25],
+        cgameui: true,
+        gate_38: true,
+        gate_3c: true,
+        gate_258: false,
+        ..Default::default()
+    };
+    rt.drive(&mut host3, 75);
+    let j3 = ops(&rt);
+    assert!(j3.iter().any(|o| matches!(
+        o,
+        JournalOp::AsyncDownstream {
+            expiry_batch: false,
+            ..
+        }
+    )));
+    assert!(j3
+        .iter()
+        .any(|o| matches!(o, JournalOp::IdleDownstream { .. })));
+    assert_eq!(handler_key_counts(&j3), (3, 1, 1));
+}

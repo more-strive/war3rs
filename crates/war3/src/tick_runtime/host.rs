@@ -88,10 +88,15 @@ pub trait WorldTickHost {
         false
     }
     /// `[DAT_6fbb82bc+0x3c]==0` 读数（到期批处理门之二；管理器单例域）。
+    /// **零开极性**（E-0342 C2/D3/E1）：原版 `[mgr+0x3c]==0` 为门开；本 bool
+    /// 参数是「读数为 0」谓词——`true`=门开放行批处理，`false`=门关（默认关）。
     fn timer_batch_gate_3c(&mut self) -> bool {
         false
     }
     /// `[DAT_6fbb82bc+0x38]==0` 读数（GameTick 定时器步进门 FUN_6f02efc0）。
+    /// **零开极性**（E-0342 C2/D3/E1）：原版 `[mgr+0x38]==0` 为门开；本 bool
+    /// 参数是「读数为 0」谓词——`true`=门开放行四步，`false`=门关（默认关）。
+    /// 与 `timer_batch_gate_3c` 独立（GameTick 主定时器与 AsyncIdle 批处理各门）。
     fn timer_gate_38(&mut self) -> bool {
         false
     }
@@ -134,8 +139,14 @@ pub trait WorldTickHost {
     fn timer_pause_bit_04c(&mut self) -> bool {
         false
     }
-    /// `[timer+0x48]` 每步刷新值源（推进 [0x40]；单位=秒域 float——与
-    /// GameTick 载荷 |ms|×0.001 同单位族，值=读数供给）。
+    /// 产品形状定时器域的 `src_048` 供给读数（`TimerDomain::step_family`
+    /// 值源参数；单位=秒域 float——与 GameTick 载荷 |ms|×0.001 同单位族）。
+    /// **E-0342 增补 E1/E2 校正**：原版 `0x6fbb81d4`=0.0f、`0x6fb593bc`=0.1f、
+    /// `0x6fbb82d4`=299.0f 皆只读常量；`[族+0x48]` 是 ctor 周期阈值
+    /// （`0x6fbb8268`=300.0f 初装），`[族+0x40]` 是按调用方 delta 累加的
+    /// 累加器（主路径 delta=0.1f 常量、AsyncIdle 批处理按 299.0f 分块），
+    /// 无隐藏全局可变钟。本钩为显式输入；不得因 0x1c 到达顺势打开诊断
+    /// `--timer-clock` 或造隐式墙钟。
     fn timer_refresh_048(&mut self) -> f32 {
         0.0
     }

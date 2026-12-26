@@ -109,6 +109,7 @@ impl WorldEntryChain {
             unit_init_table_supply: None,
             unit_stock_defaults_supply: BTreeMap::new(),
             hero_setup_table_supply: None,
+            slot_record_band_supply: None,
             script_ticks: Vec::new(),
             chain_routes: Vec::new(),
             in_game_0610: 0,
@@ -148,17 +149,32 @@ impl WorldEntryChain {
     //    边界 7——帧内草稿不外露可变访问） ──────────────────────────────
 
     /// 三键 handler 注册站 `FUN_6f3551a0`（ECX!=0 支：三连 FUN_6f30ed20；
-    /// 原版 callers=会话生命周期编排 FUN_6f1c1f20/终止提交 FUN_6f1c2a10/
-    /// 暂停·ESC 恢复 UI 站 FUN_6f284b10/6f284c60——per-caller 站内极性未证
-    /// 〔仅 UI 站=重挂已定谳〕，故**不自动接线**，本面=显式动作）。
-    /// 注册后三事件进各自下游（事实G）：GameTick→定时器管理器域 tap、
-    /// Idle/AsyncIdle→CGameUI 闲置累加器域；未注册=事件仍入记录链
+    /// 键 0x40090092/93/94 ↔ handler 0x6f34d430/6f34d440/6f34d3d0）。
+    ///
+    /// 原版事件与调用点（E-0342 增补 B1 asm 极性定谳）：
+    /// - 注册（ECX=1）仅 `FUN_6f284b10`/`FUN_6f284c60`——`0x4009007f`
+    ///   一次性通道 handler（本地 GameReady / 暂停·ESC 恢复 UI 站），在自注销
+    ///   `0x4009007f`、`[edi+0x10]==0` 事件门与 `FUN_6f2ee6b0(1)` 会话复位
+    ///   之后执行；
+    /// - 注销（ECX=0）在 `FUN_6f1c1f20`（会话生命周期编排，由开战提交
+    ///   `FUN_6f1c2330` 与拆除 `FUN_6f1c1cb0` 调用）与 `FUN_6f1c2a10`
+    ///   （终止提交）。
+    ///
+    /// 产品边界：`0x4009007f` 一次性通道未承载（记录流 0x1c 直落
+    /// `on_event_playing`，非该回调站），开战/终止提交亦未映射为链级事件——
+    /// **不得把 0x1c 到达、任一帧开始、暂停命令或世界初始化成功当注册**。
+    /// 故本面保持显式动作；重复调用保留每次三连注册及 journal 落档语义
+    /// （不去重）。注册后三事件进各自下游（事实G）：GameTick→定时器管理器域
+    /// tap、Idle/AsyncIdle→CGameUI 闲置累加器域；未注册=事件仍入记录链
     /// （EventDispatched 照发）但零 handler 链边。
     pub fn register_tick_handlers(&mut self) {
         self.ticks.register_tick_handlers();
     }
 
     /// 三键 handler 注销站（同站 ECX==0 支：FUN_6f30f9a0×3）。
+    /// 原版调用点=`FUN_6f1c1f20`（开战提交 `FUN_6f1c2330` 内／拆除
+    /// `FUN_6f1c1cb0`）与 `FUN_6f1c2a10`（终止提交）；产品未映射两提交站，
+    /// 保持显式调用与重复调用逐次落档语义。
     pub fn unregister_tick_handlers(&mut self) {
         self.ticks.unregister_tick_handlers();
     }
@@ -215,6 +231,12 @@ impl WorldEntryChain {
         // 重装自动绑定，`unit_stock_defaults_supply` 同形）。
         if let Some(table) = &self.hero_setup_table_supply {
             domain.core.install_hero_setup_table(table.clone());
+        }
+        // 槽记录带供给面（E-0342 6f282510：9B 槽记录→槽状态/属性产品域；
+        // 链级供给随车道装入/重装自动重放，`hero_setup_table_supply` 同形）。
+        // 未供给＝槽状态保持显式输入缺省 EMPTY（不模拟）。
+        if let Some(band) = &self.slot_record_band_supply {
+            domain.core.apply_slot_record_band(band);
         }
         // 世界活跃门（E-0330 增补二 §3.3）：本车道执行域在世界建成后才推进，
         // `[0x6fbe4238]∧[+0x3e0]!=0` 恒真——线程定时事件可投递。
