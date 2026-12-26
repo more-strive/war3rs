@@ -85,6 +85,10 @@ fn dota_local_ready_and_clock_inputs() {
             // Supply only the two prerequisite stations and one ready record.
             // World assembly has already run main. The separate chain_live
             // regression covers the GameStart record and its start request.
+            // 0x1c 来源契约（E-0342 增补 D/R665）：原版唯一上游＝NetClient 全员
+            // 装载链（`6f859e60` 全员 `[rec+0x80]&1`→`6f850780(1)`→EvtSched 槽
+            // 0x18→`6f30b8c0`→`6f30b940(0x1c)`），非 `env+0x614` 流路；此处 0x1c
+            // 记录是产品装配栈的诊断 harness 输入，不代表生产者接线已完成。
             // Start a fresh diagnostic input timeline. The closed clock has
             // not consumed any default-frame timestamps.
             driver.act(|chain, host| {
@@ -209,4 +213,130 @@ fn dota_local_ready_and_clock_inputs() {
             assert_eq!(driver.chain().chain_routes().len(), 1);
         }
     }
+}
+
+/// 0x1c→PLAYING 契约来源注记＋误配用例（E-0342 增补 D/R665 写码契约表）。
+///
+/// 原版唯一生产上游＝NetClient 全员装载链：`FUN_6f859e60`（全员
+/// `[rec+0x80]&1` 就绪，callers `6f860d70/6f8620e0`）→`FUN_6f850780(1)`
+/// →`FUN_6f84c9a0`→`FUN_6f850ab0`(EvtSched 槽 0x18)→`FUN_6f0578d0`
+/// →`FUN_6f05b2b0`→`FUN_6f05b1e0`/`FUN_6f05ae90`→`FUN_6f30b8c0`
+/// →`FUN_6f30b940(type=0x1c)`→`FUN_6f310900→6f312740(4)`；**不是**
+/// `env+0x614` 子状态流路（本地恒 0）。本测试只证产品装配栈对 0x1c
+/// 输入的误配边界：截断载荷、kind!=1、源态未到 STATE_3 均不得开走时门。
+#[test]
+fn dota_local_ready_record_source_contract_and_mismatches() {
+    use war3::frame_driver::FrameInput;
+    use war3::netcmd::chain::ChainRecord;
+    use war3::netsession::state;
+    use war3::world_entry::{ChainPhase, ChainRouteOutcome};
+
+    let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+    let root = corpus.join("WarcraftIIIFrozenThrone");
+    let map = corpus.join("DotA v6.83d.w3x");
+    if install_root_missing(&root).is_some() || !map.is_file() {
+        assert_ne!(
+            std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(),
+            Ok("1")
+        );
+        eprintln!("SKIP_ENV missing DotA or baseline install");
+        return;
+    }
+    assert_eq!(
+        sha256_file(&map).unwrap(),
+        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
+    );
+
+    let args = Args {
+        local_slot: 1,
+        ..Args::default()
+    };
+    let launch = launch_world(&args, &root, map.to_str().unwrap(), None, false)
+        .expect("config and main complete through product world assembly");
+    let mut driver = launch.driver;
+    let boot = driver.push_frame(FrameInput::tick(0));
+    assert_eq!(boot.chain_phase_after, ChainPhase::WorldInitialized);
+    assert_eq!(boot.game_ms, 0);
+    let boot_state = boot.game_state;
+    assert_ne!(boot_state, state::PLAYING, "装配完成不开走时门");
+
+    // 误配①：源态未到 STATE_3（boot_state，本地 NONE）就投 0x1c(kind=1)
+    // → 站回调恒返 true，但 SetGameState 转移表拒绝；状不变、门不开。
+    driver.act(|chain, _| {
+        chain.push_command_record(ChainRecord::new(
+            0x1c,
+            1u32.to_le_bytes().to_vec(),
+            0,
+            false,
+        ));
+    });
+    let bad_origin = driver.push_frame(FrameInput::tick(25));
+    assert_eq!(bad_origin.game_state, boot_state, "非法源态被拒");
+    assert_eq!(bad_origin.game_ms, 0);
+    let route = *driver.chain().chain_routes().last().unwrap();
+    assert_eq!(route.frame, 0x1c);
+    assert_eq!(route.outcome, ChainRouteOutcome::Playing { accepted: true });
+    assert_eq!(route.state_before, boot_state);
+    assert_eq!(route.state_after, boot_state);
+
+    // 合法前置：join(1) + state3(3)；无 0x1c 时门仍闭（game_ms=0）。
+    driver.act(|chain, host| {
+        chain
+            .net_join(host, 0, 1, true, &[0; DESCRIPTOR_DWORDS], 1, 7)
+            .unwrap();
+        chain.net_event_state3(host, 0, 1).unwrap();
+    });
+    let pre = driver.push_frame(FrameInput::tick(50));
+    assert_eq!(pre.game_state, state::STATE_3);
+    assert_eq!(pre.game_ms, 0);
+
+    // 误配②：0x1c 截断载荷（3B<4B）→ ParseError，不回调、门闭。
+    driver.act(|chain, _| {
+        chain.push_command_record(ChainRecord::new(0x1c, vec![1, 0, 0], 0, false));
+    });
+    let short = driver.push_frame(FrameInput::tick(75));
+    assert_eq!(short.game_state, state::STATE_3);
+    assert_eq!(short.game_ms, 0);
+    let route = *driver.chain().chain_routes().last().unwrap();
+    assert_eq!(route.frame, 0x1c);
+    assert_eq!(route.outcome, ChainRouteOutcome::ParseError { len: 3 });
+
+    // 误配③：0x1c kind!=1（载荷=2）→ accepted 但状态不变、门闭。
+    driver.act(|chain, _| {
+        chain.push_command_record(ChainRecord::new(
+            0x1c,
+            2u32.to_le_bytes().to_vec(),
+            0,
+            false,
+        ));
+    });
+    let wrong_kind = driver.push_frame(FrameInput::tick(100));
+    assert_eq!(wrong_kind.game_state, state::STATE_3);
+    assert_eq!(wrong_kind.game_ms, 0);
+    let route = *driver.chain().chain_routes().last().unwrap();
+    assert_eq!(route.kind, Some(2));
+    assert_eq!(route.state_before, state::STATE_3);
+    assert_eq!(route.state_after, state::STATE_3);
+
+    // 正配：0x1c(kind=1) 且源态 STATE_3 → PLAYING；开门帧不补算旧时间。
+    driver.act(|chain, _| {
+        chain.push_command_record(ChainRecord::new(
+            0x1c,
+            1u32.to_le_bytes().to_vec(),
+            0,
+            false,
+        ));
+    });
+    let ready = driver.push_frame(FrameInput::tick(125));
+    assert_eq!(ready.game_state, state::PLAYING);
+    assert_eq!(ready.game_ms, 0);
+    let route = *driver.chain().chain_routes().last().unwrap();
+    assert_eq!(route.outcome, ChainRouteOutcome::Playing { accepted: true });
+    assert_eq!(route.state_before, state::STATE_3);
+    assert_eq!(route.state_after, state::PLAYING);
+
+    // 开门后下一帧走时门才推进游戏毫秒。
+    let running = driver.push_frame(FrameInput::tick(150));
+    assert_eq!(running.game_state, state::PLAYING);
+    assert!(running.game_ms > 0, "PLAYING 后走时门开");
 }

@@ -45,3 +45,24 @@ melee 菜单 Play 到 PLAYING 后 8 样本（t≈15.40–15.94s，gbase=0x580600
 - 5 叶子体 REA `invalid_input`，本轮以零桥 capstone 补证；REA 工具修复后可按同址复核。
 - 未做单点捕获 0x1c 的运行期额外确认（静态唯一链已闭合）。
 - 后续写码窗按增补 D 契约表消费：本地开局 `local_ready`/`worldclock` 来源注记；`player_states` 投影暂只登记。
+
+## 续：写码窗 W1（2026-12-26，聚焦 local_ready / worldclock 的 0x1c 来源注记与误配用例）
+
+### 目标
+按增补 D 契约表写码行：在 `local_ready`/`worldclock` 链上标注 0x1c 记录原版唯一上游＝NetClient 全员装载链（`6f859e60`→`6f850780`→EvtSched 槽 0x18→`6f30b8c0`→`6f30b940(0x1c)`，非 `env+0x614` 流），并补 0x1c/GameState 4 的误配用例；不改行为。
+
+### 实现范围
+- `crates/war3/src/worldclock.rs`：`STATE_PLAYING` 文档补 0x1c→PLAYING 来源契约与误配契约（E-0342 增补 D）。
+- `crates/war3/src/netsession.rs`：模块头与 `on_event_playing` 文档补 0x1c 生产上游与误配边界。
+- `crates/war3/src/netcmd/chain.rs`：`ChainStation::State4` 文档补生产上游/误配注记。
+- `crates/war3/src/bin/game_client/world_build.rs`：`--open-gate` 注释补来源与“非 0x614 流/诊断 harness 输入”说明。
+- `crates/war3/src/bin/game_client/local_ready_tests.rs`：诊断 0x1c 输入补来源注记；新增 `dota_local_ready_record_source_contract_and_mismatches`（boot 态 NONE 直投 0x1c kind=1 被转移表拒；STATE_3 下截断 3B→ParseError；kind=2 不写状态；kind=1 正配→PLAYING 且次帧走时门推进）。
+- `crates/war3/tests/worldclock_e0231.rs`：新增 `t14_game_ready_gate_source_contract_and_state_mismatches`（状态 −∞/−1/0/1/2/3 门前早退；越界 7 无 GameTick/game_ms 不增；正配 4 → 20 GameTick/100ms）。
+
+### 证据 ID / 依赖
+E-0342 增补 D/R665（`docs/evidence/e0342.md`）；无新 REA/资源依赖；无未决新增。
+
+### 验证结果（定向；全量未跑〔多窗口令〕）
+- `cargo test -p war3 --test worldclock_e0231` → 14 passed; 0 failed（含 t14）。
+- `cargo test -p war3 --bin game_client dota_local_ready_record_source_contract_and_mismatches -- --nocapture` → 1 passed; 0 failed（3.28s）。
+- 未改行为代码，仅文档/注释与测试。

@@ -126,6 +126,14 @@ pub const WATCHDOG_MS: u32 = 200;
 pub const PAYLOAD_SCALE: f32 = f32::from_bits(0x3A83_126F);
 /// 会话状态机走时门（`[env+0x278] >= PLAYING`；写方=CNetSession::SetGameState
 /// FUN_6f312740，E-0231 事实F）。
+///
+/// **0x1c→PLAYING(4) 来源契约（E-0342 增补 D/R665）**：原版唯一生产上游＝
+/// NetClient 全员装载链 `FUN_6f859e60`（全员 `[rec+0x80]&1` 就绪，callers
+/// `6f860d70/6f8620e0`）→`FUN_6f850780(1)`→EvtSched 槽 0x18（`6f850ab0`）
+/// →`FUN_6f30b8c0`→`FUN_6f30b940(type=0x1c)`→`FUN_6f310900→6f312740(4)`；
+/// 与 `[env+0x614]` 子状态流路无关（本地恒 0，见 E-0342 事实 D1/D2）。
+/// 误配契约：0x1c 载荷 <4B=ParseError 不回调；kind!=1 不写状态；源态非
+/// STATE_3/PAUSING/PAUSED 时 `SetGameState` 拒绝，走时门保持关闭。
 pub const STATE_PLAYING: i32 = 4;
 /// GAME_STATE_PAUSING（turn 边界由本泵推进为 PAUSED=FUN_6f312740(6)）。
 pub const STATE_PAUSING: i32 = 5;

@@ -521,3 +521,48 @@ fn t13_set_rate_tier() {
     assert_eq!(c.rate_scale_22ac, 1.0);
     assert_eq!(worldclock::field::RATE_SCALE, 0x22ac);
 }
+
+/// T14 0x1c→GameState 4 来源契约＋走时门输入域误配（E-0342 增补 D/R665 写码契约表）。
+///
+/// 原版 PLAYING(4) 唯一生产上游＝NetClient 全员装载链（`6f859e60` 全员
+/// `[rec+0x80]&1`→`6f850780`→EvtSched 槽 0x18→`6f30b8c0`→`6f30b940(0x1c)`
+/// →`6f310900`→`6f312740(4)`；非 `env+0x614` 流路）。缺 0x1c 的 0..3 态
+/// 与越界误配 7 态均不得派发 GameTick / 推进 game_ms；仅 4 态门开。
+#[test]
+fn t14_game_ready_gate_source_contract_and_state_mismatches() {
+    const PLAYING: i32 = 4;
+    assert_eq!(worldclock::STATE_PLAYING, PLAYING);
+
+    // 误配域：缺 0x1c（0..3）与负值——走时门早退，时间戳/预算/游戏 ms/事件零变。
+    for st in [i32::MIN, -1, 0, 1, 2, 3] {
+        let mut c = running();
+        c.state_0278 = st;
+        let mut h = RecHost::default();
+        assert!(advance(&mut c, &mut h, 100));
+        assert_eq!(c.prev_ts_224c, 0, "state={st}: 走时门早退");
+        assert_eq!(c.budget_2250, 0, "state={st}: 预算不累");
+        assert_eq!(c.game_ms_1c70, 0, "state={st}: 游戏 ms 不增");
+        assert!(
+            h.events.iter().all(|e| !matches!(
+                e,
+                ClockEvent::GameTick { .. } | ClockEvent::IdleTick { .. }
+            )),
+            "state={st}: 无走时 tick"
+        );
+    }
+
+    // 越界误配态 7：过门域分支但非 PLAYING/PAUSING——不派发 GameTick、game_ms 不增。
+    let mut c = running();
+    c.state_0278 = 7;
+    let mut h = RecHost::default();
+    advance(&mut c, &mut h, 100);
+    assert_eq!(c.game_ms_1c70, 0, "state=7: 游戏 ms 不增");
+    assert_eq!(game_ticks(&h.events), 0, "state=7: 无 GameTick");
+
+    // 正配：PLAYING=4 门开 → 100ms = 4 turn × 5 子步 = 20 GameTick，game_ms=100。
+    let mut c = running();
+    let mut h = RecHost::default();
+    advance(&mut c, &mut h, 100);
+    assert_eq!(c.game_ms_1c70, 100);
+    assert_eq!(game_ticks(&h.events), 20);
+}

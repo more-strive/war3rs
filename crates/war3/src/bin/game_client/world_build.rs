@@ -980,7 +980,9 @@ impl WorldAssemblyStepper {
         }
 
         // 5. 开跑站链（--open-gate：本地记录流 0x1c GameReady→PLAYING；
-        //    E-0231 触发源已证，本地记录生产与入队仍为显式 harness 输入）
+        //    E-0231 触发源已证；E-0342 增补 D/R665 补原版唯一上游＝NetClient
+        //    全员装载链 6f859e60→6f850780→EvtSched 槽 0x18→6f30b8c0→6f30b940(0x1c)，
+        //    非 env+0x614 流路；本地记录生产与入队仍为显式 harness 输入）
         //    + 缓冲种子。
         if args.open_gate {
             let opened = driver.act(|chain, host| -> Result<(), String> {

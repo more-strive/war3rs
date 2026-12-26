@@ -354,6 +354,9 @@ pub enum ChainStation {
     /// 世界启动真输入（FUN_6f2848d0）。
     State3,
     /// 0x1c CNetEventGameReady（cb 0x6f310900）→ GAME_STATE_PLAYING（走时门开）。
+    /// 原版生产上游＝NetClient 全员装载链（E-0342 增补 D：`6f859e60` 全员
+    /// `[rec+0x80]&1`→`6f850780`→EvtSched 槽 0x18→`6f30b8c0`→`6f30b940(0x1c)`；
+    /// 非 `env+0x614` 流路）。误配：<4B=ParseError 不回调；kind!=1 不写状态。
     State4,
 }
 

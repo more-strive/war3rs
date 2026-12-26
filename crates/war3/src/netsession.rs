@@ -7,7 +7,9 @@
 //!
 //! 边界（勿越）：回调四站（加入×2/状态 3/开跑）所属 CNetEvent 类名与触发源已证
 //! （E-0231 沿留闭环：跳表行四回调全名＋RTTI CNetEventGameReady·触发源=记录流
-//! 0x1c GameReady 类键 0x4009007f）——本模块只转录站体，由调用方按事件接线；
+//! 0x1c GameReady 类键 0x4009007f）——0x1c 的原版唯一生产上游＝NetClient 全员
+//! 装载链（E-0342 增补 D/R665：`6f859e60` 全员就绪→`6f850780`→EvtSched 槽 0x18
+//! →`6f30b8c0`→`6f30b940(0x1c)`，非 `env+0x614` 流路）；本模块只转录站体，由调用方按事件接线；
 //! FUN_6f30c230/FUN_6f306e60/FUN_6f3121c0 等体未消费=host 钩。不自驱。
 //!
 //! 落位：lib.rs 正式注册（2026-11-14 运行时班）；记录表持有/槽位选址=
@@ -240,6 +242,11 @@ pub fn on_event_state3(
 }
 
 /// **开跑站** FUN_6f310900：回调 kind==1→置 PLAYING（世界时钟泵走时门由此打开）。恒返 true。
+///
+/// 来源/误配契约（E-0342 增补 D）：0x1c 记录原版唯一上游＝NetClient 全员装载链
+/// （`6f859e60`→`6f850780(1)`→EvtSched 槽 0x18→`6f30b8c0`→`6f30b940(0x1c)`），
+/// 非 `env+0x614` 流路。kind!=1 不写状态；源态不在 {STATE_3,PAUSING,PAUSED}
+/// 时 `set_game_state` 按转移表拒绝（state 不变，走时门不开）。
 pub fn on_event_playing(
     rec: &mut SessionRecord,
     host: &mut dyn SessionHost,
