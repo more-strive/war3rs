@@ -51,6 +51,9 @@ pub mod boot;
 pub mod cache_hashtable_natives;
 /// 镜头（37）＋战争迷雾/可见性（24）＝61 名已证 native 分发桥（E-0323 C1–C5 消费；2026-12-03 C2-W）。
 pub mod camera_fog_natives;
+/// JASS 源→指令流最小编译器（词法/语法/发射；E-0211 增补K/L/M/N/O 消费；
+/// 2026-12-28 O-4 由 bin/tests `#[path]` 双编译收编进 lib）。
+pub mod compiler;
 /// 可破坏物/装饰物/可跟踪物（33）＋声音/音乐（33/37）＋跨族（4）＝74 名已证 native 分发桥（E-0324 D1–D5 消费；2026-12-03 D2-W）。
 pub mod doodad_audio_natives;
 /// 视觉环境与特效 61 个已证 native 分发桥（E-0313 E1–E6 消费；10 个 Save/Load*Handle 归
@@ -71,6 +74,9 @@ pub mod misc_ui_flow_natives;
 pub mod player_trig_geom_natives;
 /// 任务／排行榜／多面板 75 native 的 JASS 分发桥（E-0311 Q1–Q6 消费）。
 pub mod quest_board_natives;
+/// 脚本引导链（三文件装载/编译/引导/GameTick 执行链接缝；2026-12-28 O-4
+/// 由 bin/game_client 迁入 lib，原 `#[path]` 双编译消费改 lib 正式引用）。
+pub mod script_bootstrap;
 /// 技能/施法/订单域已证 native 分发桥（E-0310 S1–S6 消费；U-S3 变体显式拒）。
 pub mod spell_natives;
 /// 指令流最小解释器（臂级证据闭合面；E-0211 增补J3）。

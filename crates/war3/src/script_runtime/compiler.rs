@@ -159,7 +159,7 @@ pub const FN_SET_CHECK: u32 = 0x6f7e_bc30;
 /// 截断式 `i32→f32` 原语（FUN_6f053b90，E-0211 `e0211s-op17` / E-0250 / E-0328）。
 pub const FN_INT_TO_F32: u32 = 0x6f05_3b90;
 
-// ===== opcode（jass::stream 契约同值；本模块自持以便 #[path] 双编译） =====
+// ===== opcode（jass::stream 契约同值；本模块自持，不引 crate 依赖） =====
 const OP_END: u8 = 0x01;
 const OP_FUNCDEF: u8 = 0x03;
 const OP_DECL_LOCAL: u8 = 0x05;

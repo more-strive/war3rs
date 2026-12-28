@@ -18,19 +18,16 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
-
 use std::cell::RefCell;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::jass::{slot_kind, EXIT_COMPLETED};
 use war3::mapload::MapArchive;
 use war3::mpq::{Archive, CryptTable};
 use war3::script_runtime::boot::{self, FileStore, RunOutcome};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::stream_vm::{NativeBridge, VmError, VmExit};
 use war3::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
 use war3::world_entities::{EntityId, ScriptUnitFacts};

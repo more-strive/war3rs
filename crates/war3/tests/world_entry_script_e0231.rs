@@ -16,8 +16,7 @@
 #![allow(dead_code)]
 
 mod common;
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,13 +28,13 @@ use common::jass_corpus::{
     corpus_convert, corpus_int, corpus_real, function_refs, if_depth_before, jass_functions,
     jass_native_decls, walk_calls,
 };
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::jass::EXIT_COMPLETED;
 use war3::mapload::MapArchive;
 use war3::mpq::{Archive, CryptTable};
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::script_runtime::boot::{self, FileStore, RunOutcome};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::tick_exec::{FireTarget, TIMER_HANDLE_BASE};
 use war3::script_runtime::trigger_events::DispatchOutcome;
 use war3::tick_runtime::{JournalEntry, JournalOp, ScriptTickSummary, WorldTickHost};

@@ -25,8 +25,8 @@
 //! 10_000）、速率档 0、缓冲种子 25（产品缺省）。帧节拍=产品固定步 25ms。
 //!
 //! 根套件须声明 `mod common;` 与
-//! `#[path = "../src/bin/game_client/script_bootstrap.rs"] mod script_bootstrap;`
-//! （`#[path]` 相对 `tests/` 根），本模块经 `crate::` 引用。
+//! `use war3::script_runtime::script_bootstrap;`
+//! （2026-12-28 O-4 起编译器/引导模块已迁入 lib），本模块经 `crate::` 引用。
 //!
 //! 语料门：testdata 安装根（Game.dll+四 MPQ）或 DotA 缺失即 skip（带原因行）；
 //! 设置 `WAR3_REQUIRE_DOTA_CORPUS=1` 时缺任一文件必须失败。

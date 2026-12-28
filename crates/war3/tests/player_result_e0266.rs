@@ -18,12 +18,11 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::jass::stream::load_stream;
 use war3::script_runtime::boot::{self, CompiledProgram};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
 use war3::script_runtime::tick_exec::{TickExecDomain, TriggerJournalOp, PLAYER_HANDLE_BASE};
 use war3::script_runtime::trigger_events::{EventBinds, KEY_PLAYER_DEFEAT, KEY_PLAYER_VICTORY};

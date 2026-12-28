@@ -87,7 +87,7 @@
 
 - **第三轮沿留（2026-12-11 拆分后现势，>1000 行 src 全清单）**：
   - 既有结构正身（不动）：`jass/native_table.rs` 3186（NATIVE_TABLE 单表）、`framedef/attr_dispatch.rs` 1274（ATTR_ENTRIES 单表）、`framedef/layers.rs` 1025（三层一体施加链）、`objdata.rs` 1095（`#[path]` 双编译契约）、`hudframes/slot3.rs` 1080（E-0209 槽3 域一体）、`script_runtime/stream_vm.rs` 1612（`dispatch_loop` 单函数不可拆）。
-  - 本轮新增判（证据/数据表或组合根性质，与「证据登记表例外」同条款）：`world_runtime/player_trig_geom/blight_core/ev6_contracts.rs` 1253（单 E-ID 契约窗表主导，121 const+5 行为函数）、`glue/cases/score_station.rs` 1555（E-0294 证据站表，cases 域子模块正身）、`bin/game_client/main.rs` 1176（组合根＋579 行 `real_main` 单函数，纯搬家不可拆；`script_bootstrap`/`session_hud` 被 tests `#[path]` 双编译，拆分不得动这两个路径）、`world_entry.rs` 1020（已成 10 子模块的类型+薄 impl，行为 <60 行）。〔`render/lightning_strip.rs` 2664 原在本判，已由同日单刀补录拆毕（见上），沿留销案。〕
+  - 本轮新增判（证据/数据表或组合根性质，与「证据登记表例外」同条款）：`world_runtime/player_trig_geom/blight_core/ev6_contracts.rs` 1253（单 E-ID 契约窗表主导，121 const+5 行为函数）、`glue/cases/score_station.rs` 1555（E-0294 证据站表，cases 域子模块正身）、`bin/game_client/main.rs` 1176（组合根＋579 行 `real_main` 单函数，纯搬家不可拆；`script_bootstrap`/`session_hud` 已于 2026-12-28 O-4 迁入 lib，拆分不再受 `#[path]` 约束）、`world_entry.rs` 1020（已成 10 子模块的类型+薄 impl，行为 <60 行）。〔`render/lightning_strip.rs` 2664 原在本判，已由同日单刀补录拆毕（见上），沿留销案。〕
   - 单函数正身：`menuflow/runtime/refresh.rs` 1356＝单个 1341 行 `refresh` 函数＋15 行壳（同 `stream_vm.rs` `dispatch_loop` 口径，按函数不可拆）；`menuflow/assemble.rs` 1055＝单个 893 行 `assemble_with_display_modes` 主装配序函数＋四域子模块根（同口径）。
   - 测试外移件（回归表豁免）：`menuflow/tests.rs` 2375、`menuflow/lan/tests.rs` 1403、`menuflow/runtime/tests.rs` 595（<1000 不列）。
   - 拆分期间他窗在途跳过件：无余留（`menuflow/lan.rs`、`save/content.rs`、`fx_env/lightning.rs` 均已在其归属窗收口后由补刀批拆毕）。

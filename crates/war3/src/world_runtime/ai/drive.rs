@@ -51,7 +51,7 @@ use super::timer::{ThreadTimers, TimerExpiry};
 use super::{AI_OP_LIMIT, AI_THREAD_SLOTS};
 
 /// 已编译的三文件 AI 脚本单元（`FUN_6f8a0b00` 的三缓冲编译产物；编译器模块
-/// 不入 lib——沿 `script_bootstrap`／tests `#[path]` 口径由宿主供给已编译单元）。
+/// 不入 lib——由宿主（`crate::script_runtime::script_bootstrap` 等）供给已编译单元）。
 #[derive(Debug, Clone)]
 pub struct AiCompiledUnit {
     /// 指令字流。

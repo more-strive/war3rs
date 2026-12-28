@@ -1,7 +1,7 @@
 //! E-0330 G12 专项验收：真实客户端脚本启动链的 AI 三文件编译单元供给接线。
 //!
 //! 覆盖范围（零测试专用 `AiScriptUnitSource` 冒充产品接通；生产链一律走
-//! `game_client/script_bootstrap.rs` 的 [`ChainScriptStore`] + [`ChainAiScriptUnitSource`]
+//! lib 模块 `war3::script_runtime::script_bootstrap` 的 [`ChainScriptStore`] + [`ChainAiScriptUnitSource`]
 //! + [`install_and_boot_config_with_ai`]）：
 //! 1. **普通近战电脑玩家实跑 AI `main`**：`(2)BootyBay.w3m`（四种族 `human/orc/undead/elf.ai`）
 //!    与 `(4)LostTemple.w3m`（多电脑玩家并存）沿真实客户端启动链执行，确认
@@ -24,8 +24,7 @@
 
 mod common;
 
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 use std::collections::BTreeMap;
 use std::num::NonZeroUsize;

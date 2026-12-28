@@ -1015,11 +1015,10 @@ fn w8_vector_d5_error_keeps_flag_set() {
 // step_family_with_exec}`＋`TickExecCore::{prmaps_patrol, prmaps_entities,
 // prmaps_mark_dirty_tile}`。
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler226;
+use war3::script_runtime::compiler as compiler226;
 
-use compiler226::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::boot::CompiledProgram;
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::tick_exec::{
     family_dispatch_lane, FamilyDispatchShape, TickExecDomain, TriggerJournalOp,
 };

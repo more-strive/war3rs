@@ -12,24 +12,21 @@
 //! - `run_init`／续跑优先 `R01–R05`；`code≠0` 五参 `F01–F05`；嵌套
 //!   `StartThread` `S01–S04`；空上下文 `G10`／`N28–N35`。
 //!
-//! 编译器模块不入 lib（`script_bootstrap`／tests `#[path]` 同口径）：测试侧以
-//! `#[path]` 接入并实现驱动的单元供给面。
+//! 编译器模块经 lib 正式面（`war3::script_runtime::compiler`）消费：测试侧
+//! 使用驱动的单元供给面。
 #![allow(dead_code)]
 
 mod common;
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
-
 use std::collections::BTreeMap;
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::jass::stream::{load_stream, LoadedStream};
 use war3::jass::{
     EXIT_COMPLETED, EXIT_ERROR, EXIT_FUNC_NOT_FOUND, EXIT_OP_LIMIT, EXIT_SUSPEND, EXIT_SYNC_WAIT,
 };
 use war3::script_runtime::ai_natives::entry::ThreadTimerAction;
 use war3::script_runtime::boot::{self, CompiledProgram, BOOT_OP_LIMIT};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::stream_vm::{NativeBridge, VmSession};
 use war3::script_runtime::tick_exec::TickExecDomain;
 use war3::world_runtime::ai::drive::{

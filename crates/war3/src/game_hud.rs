@@ -190,6 +190,9 @@ pub mod portrait_face;
 pub mod resources;
 pub mod selection;
 pub mod selection_info;
+/// 会话 HUD 发射面（HudSessionLink／domain_snapshot／EmissionInputs；
+/// 2026-12-28 O-4 由 bin/game_client 迁入 lib）。
+pub mod session_hud;
 pub mod simple_render;
 pub mod stats;
 

@@ -95,8 +95,10 @@ use std::time::Instant;
 
 use war3::devchain::backend::ModePrefs;
 use war3::frame_driver::FrameDriver;
+use war3::game_hud::session_hud;
 use war3::glue::evtrt::ActivateGate;
 use war3::loader::installroot::ARCHIVE_OPEN_TABLE;
+use war3::script_runtime::script_bootstrap;
 use war3::script_runtime::ScriptSource;
 
 use self::cli::{parse_args, parse_input_script, Args};
@@ -117,8 +119,6 @@ mod headless;
 mod match_menu;
 mod minimap_content;
 mod phase;
-mod script_bootstrap;
-mod session_hud;
 mod terrain;
 mod windowed;
 mod world_build;

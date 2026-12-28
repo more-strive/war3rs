@@ -5,8 +5,7 @@ mod common;
 mod dota_lane;
 #[path = "dota_purchase/mod.rs"]
 mod purchase;
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 use purchase::harness::*;
 use war3::jass::slot_kind;

@@ -32,10 +32,6 @@ use std::cell::RefCell;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
-
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::jass::EXIT_COMPLETED;
 use war3::mapload::MapArchive;
@@ -44,6 +40,7 @@ use war3::netcmd::SendGateReadings;
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::objdb::{FieldValue, UnitObjDb};
 use war3::script_runtime::boot::{self, FileStore, RunOutcome};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::stream_vm::{VmError, VmExit};
 use war3::script_runtime::tick_exec::TickExecCore;
 use war3::tick_runtime::WorldTickHost;

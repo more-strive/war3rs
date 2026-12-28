@@ -331,8 +331,8 @@ pub fn declares_boot_functions(src: &str) -> (bool, bool) {
 
 /// 从字流装载（薄透传 [`load_stream`]；符号解析=装配方供给）——返回**所有权**
 /// 装载遍产物；程序件（[`CompiledProgram`] 全借用形）由调用方与 words/symref
-/// 侧表组装（symref 侧表供 VM 运行期名解析——增补K；编译器模块经 tests
-/// `#[path]` 双编译接入）。
+/// 侧表组装（symref 侧表供 VM 运行期名解析——增补K；编译器模块为同域 lib 模块
+/// `crate::script_runtime::compiler`）。
 pub fn load_product(
     words: &[u32],
     symbols: &crate::jass::stream::SymbolResolver<'_>,

@@ -46,8 +46,7 @@
 
 mod common;
 
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 // DotA 车道共用台架（装载核→世界启动→main＋产品同形宿主/帧推进）。
 #[path = "dota_lane/mod.rs"]

@@ -65,8 +65,7 @@
 
 mod common;
 
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 #[path = "dota_lane/mod.rs"]
 mod dota_lane;

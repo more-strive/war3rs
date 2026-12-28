@@ -3,13 +3,12 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::jass::stream::load_stream;
 use war3::jass::{slot_kind, EXIT_COMPLETED};
 use war3::script_runtime::boot::{self, run_named_in, CompiledProgram, BOOT_OP_LIMIT};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::stream_vm::{NativeBridge, Slot, VmSession};
 use war3::script_runtime::trigger_host::TriggerHost;
 

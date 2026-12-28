@@ -41,9 +41,6 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
-
 mod common;
 mod stopmap;
 

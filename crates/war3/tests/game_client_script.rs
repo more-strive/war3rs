@@ -1,6 +1,6 @@
 //! game_client 脚本引导专项验收（2026-11-17 断口消除刀）：实际地图入口的
-//! 三文件装载/编译/引导/GameTick 执行链——`script_bootstrap` 模块（bin 侧
-//! `#[path]` 双编译接入）+ `CARGO_BIN_EXE_game_client` 子进程断言。
+//! 三文件装载/编译/引导/GameTick 执行链——`script_bootstrap` 模块（lib 模块
+//! `war3::script_runtime::script_bootstrap`，2026-12-28 O-4 收编）+ `CARGO_BIN_EXE_game_client` 子进程断言。
 //!
 //! **消除的断口**：game_client 此前只做 war3map.j 扫描门（token 级统计），
 //! 执行车道只在 war3_game `--script` 路径；本套件钉定实际地图入口的完整链：
@@ -27,8 +27,7 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 use std::cell::RefCell;
 use std::num::NonZeroUsize;

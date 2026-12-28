@@ -35,8 +35,7 @@
 
 mod common;
 
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 #[path = "../src/bin/game_client/cmd_prices.rs"]
 mod cmd_prices;

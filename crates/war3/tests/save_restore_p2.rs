@@ -14,13 +14,11 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::netsession::DESCRIPTOR_DWORDS;
 use war3::save::{
@@ -29,6 +27,7 @@ use war3::save::{
     TRIGGER_FIELD_NOTES, TRIGGER_SAVE_FIELDS,
 };
 use war3::script_runtime::boot::RunOutcome;
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::trigger_host::TrigObj;
 use war3::tick_runtime::WorldTickHost;
 use war3::world_entry::WorldEntryChain;

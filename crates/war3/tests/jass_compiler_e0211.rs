@@ -8,15 +8,16 @@ mod common;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 
-use compiler::{compile_unit, CompileError, CompileOptions, SourceFile, INIT_FUNC_NAME, KEYWORDS};
 use war3::jass::stream::load_stream;
 use war3::jass::{slot_kind, EXIT_COMPLETED, EXIT_ERROR};
 use war3::mapload::MapArchive;
 use war3::mpq::{Archive, CryptTable};
 use war3::script_runtime::boot::{self, run_named_in, CompiledProgram, FileStore, BOOT_OP_LIMIT};
+use war3::script_runtime::compiler::{
+    compile_unit, CompileError, CompileOptions, SourceFile, INIT_FUNC_NAME, KEYWORDS,
+};
 use war3::script_runtime::stream_vm::{NativeBridge, Slot, VmSession};
 
 const CORPUS: &str = concat!(

@@ -17,12 +17,11 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::jass::stream::load_stream;
 use war3::script_runtime::boot::{self, CompiledProgram};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 
 fn compile(src: &str) -> compiler::CompileOutput {
     let opts = CompileOptions {

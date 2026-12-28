@@ -17,8 +17,8 @@ enum BinLevel {
 }
 
 /// `FUN_6f053b90`＝截断式 `i32→f32` 位型转换（E-0211 `e0211s-op17` / E-0250
-/// `softfloat::int_to_f32` / E-0328 `M-I2R` 同源转录；本模块为 `#[path]` 零
-/// crate 依赖双编译，故自持同形实现）。向零截断、无 IEEE 偶舍入：
+/// `softfloat::int_to_f32` / E-0328 `M-I2R` 同源转录；本模块零 crate 依赖
+/// 自持同形实现）。向零截断、无 IEEE 偶舍入：
 /// `0→0x0000_0000`；非零取 `|v|` 前导零 `nlz`、按 `nlz−8` 移位、`& 0x7fffff`
 /// 截断、指数 `(0x9e−nlz)<<23 | sign`。
 fn int_to_f32_bits(v: i32) -> u32 {

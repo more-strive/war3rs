@@ -12,7 +12,7 @@ use war3::world_runtime::ai::AiPlayerState;
 use super::dump::{stage_label, Origins, Tsv};
 use super::lane::{self, ExecHost, OpenStop, FRAME_MS};
 use super::select::{Aggregated, Anomaly, StopRow};
-use crate::compiler::CompileUnsupported;
+use war3::script_runtime::compiler::CompileUnsupported;
 
 /// 一次跑的输入：场景（会话域显式注入差）×地图。
 pub struct Spec<'a> {

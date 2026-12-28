@@ -916,7 +916,10 @@ pub const COMPILE_DECL_NOTE: &str = "native 形参声明";
 
 /// 编译期界外构造清单一条→停点行（`idx`＝`CompileOutput.unsupported` 下标；帧＝编译站；
 /// 声明式记录＝`None`）。
-pub fn compile_outer(idx: usize, u: &crate::compiler::CompileUnsupported) -> Option<StopRow> {
+pub fn compile_outer(
+    idx: usize,
+    u: &war3::script_runtime::compiler::CompileUnsupported,
+) -> Option<StopRow> {
     if u.what == COMPILE_DECL_NOTE {
         return None;
     }

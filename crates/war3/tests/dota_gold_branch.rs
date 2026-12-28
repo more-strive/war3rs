@@ -9,8 +9,7 @@
 
 mod common;
 mod dota_lane;
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 #[test]
 fn gold_write_sites_depend_on_slot_state_controller_and_forforce_count() {

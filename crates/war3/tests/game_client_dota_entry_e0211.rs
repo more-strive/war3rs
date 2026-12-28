@@ -25,8 +25,7 @@
 
 mod common;
 
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};

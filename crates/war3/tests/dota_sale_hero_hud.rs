@@ -6,8 +6,7 @@ mod common;
 mod dota_lane;
 #[path = "dota_purchase/mod.rs"]
 mod purchase;
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 use dota_lane::{boot_dota_lane_with, skip_or_fail, TERRAIN_BASE_FILES};
 use purchase::harness::{summary_sellunits, tavern_n008};

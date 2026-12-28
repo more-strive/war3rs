@@ -1,4 +1,6 @@
-//! 脚本引导（game_client 实际地图入口的 JASS 执行链接线；2026-11-17 断口消除刀）。
+//! 脚本引导（game_client 实际地图入口的 JASS 执行链接线；2026-11-17 断口消除刀；
+//! 2026-12-28 O-4 由 `bin/game_client/script_bootstrap.rs` 迁入 lib，模块路径
+//! `crate::script_runtime::script_bootstrap`）。
 //!
 //! **消除的断口**：本入口此前只做 war3map.j 字节扫描门（`jass_gate_from_source`
 //! ——token 级统计，非执行面），执行车道只在 `war3_game` bin 的 `--script` 路径
@@ -11,7 +13,7 @@
 //! **两站两时点（E-0211 J3 §5 时序定谳——不因复用入口而抄错先后序）**：
 //! - **config@装载核期**（`FUN_6f1e99f0`，装载核调用点 0x6f1c61fb）：三文件
 //!   编译单元→建 Instance→run-by-name("config", run_init=**1**)→`<init>` 链
-//!   先行〔各 [`war3::script_runtime::boot::BOOT_OP_LIMIT`]，结果如实收集不设门〕
+//!   先行〔各 [`crate::script_runtime::boot::BOOT_OP_LIMIT`]，结果如实收集不设门〕
 //!   →config 结果**==1 才算装载核过**（EAX==1 判定）——本模块在 `begin_world`
 //!   **之前**执行该站；
 //! - **main@世界启动期**（`FUN_6f1ef710`，唯一 caller=`FUN_6f1c7fe0` 世界启动
@@ -29,33 +31,31 @@
 //! 前缀回落=`boot::load_with_scripts_fallback`（FUN_6f1f0910）原样消费。
 //!
 //! **边界**：不实现 JASS 编译器/VM/tick_exec/装载遍本体（各归其模块）；本模块
-//! 只做链侧接缝+逐阶段审计报告+失败面结构化。编译器经 `#[path]` 双编译接入
-//! （war3_game 既有口径：模块不入 lib，bin 侧独立 crate root）。GameTick 车道
-//! 驱动=FrameDriver 帧泵既有面（`WorldTickHost` 定时器域读数=宿主显式供给）。
+//! 只做链侧接缝+逐阶段审计报告+失败面结构化。编译器直接消费 lib 模块
+//! `crate::script_runtime::compiler`（2026-12-28 O-4 收编，不再 `#[path]` 双编译）。
+//! GameTick 车道驱动=FrameDriver 帧泵既有面（`WorldTickHost` 定时器域读数=宿主显式供给）。
 
 use std::fmt;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use war3::jass::stream::{StreamLoadError, EXIT_COMPLETED};
-use war3::loader::installroot::ARCHIVE_OPEN_TABLE;
-use war3::mapload::MapArchive;
-use war3::mpq::{Archive, CryptTable};
-use war3::objdb::EffectChain;
-use war3::script_runtime::boot::{
+use crate::jass::stream::{StreamLoadError, EXIT_COMPLETED};
+use crate::loader::installroot::ARCHIVE_OPEN_TABLE;
+use crate::mapload::MapArchive;
+use crate::mpq::{Archive, CryptTable};
+use crate::objdb::EffectChain;
+use crate::script_runtime::boot::{
     self, FileStore, RunOutcome, ScriptNameResolution, UnitLoadError,
 };
-use war3::script_runtime::stream_vm::{VmError, VmExit};
-use war3::world_entry::WorldEntryChain;
-use war3::world_runtime::ai::drive::{AiCompiledUnit, AiScriptUnitSource, AiUnitFailure};
+use crate::script_runtime::stream_vm::{VmError, VmExit};
+use crate::world_entry::WorldEntryChain;
+use crate::world_runtime::ai::drive::{AiCompiledUnit, AiScriptUnitSource, AiUnitFailure};
 
-/// 编译器双编译接入（tests `#[path]` 同法——增补K 既有口径：模块不入 lib，
-/// bin 侧独立 crate root 经路径接入；锚常量表=文档面 allow）。
-#[path = "../../script_runtime/compiler.rs"]
-#[allow(dead_code)]
-pub mod compiler;
+/// 编译器模块（lib 内 `crate::script_runtime::compiler`；2026-12-28 O-4 收编，
+/// 原 `#[path]` 双编译接入撤销）。
+pub use crate::script_runtime::compiler;
 
-use compiler::{compile_unit, CompileError, CompileOptions, SourceFile};
+use crate::script_runtime::compiler::{compile_unit, CompileError, CompileOptions, SourceFile};
 
 // ===== 生效覆盖序脚本档链（FileStore 实装） =====
 
@@ -334,7 +334,7 @@ impl<S: ScriptStore + Send + Sync + fmt::Debug> AiScriptUnitSource for StoreAiUn
         let script_text = to_utf8(script_bytes, script)?;
 
         let opts = CompileOptions {
-            is_native: &|n| war3::jass::native(n).is_some(),
+            is_native: &|n| crate::jass::native(n).is_some(),
         };
         let compiled = compile_unit(
             &[
@@ -423,7 +423,7 @@ pub fn load_hero_misc_texts(store: &ChainScriptStore, root: &Path) -> HeroMiscTe
     let mut base_lossy = false;
     let base = match EffectChain::open(root) {
         Ok(mut chain) => chain.read_effective(b"Units\\MiscGame.txt").map(|hit| {
-            let source = war3::objdb::EFFECTIVE_CHAIN[hit.winner];
+            let source = crate::objdb::EFFECTIVE_CHAIN[hit.winner];
             let text = decode(hit.bytes, &mut base_lossy);
             (Some(text), Some(source))
         }),
@@ -547,7 +547,7 @@ pub fn load_and_compile_unit(
     let third = text(&unit.third, "third")?;
     // 4. 编译（三源串行拼接进同一 token 流——FUN_6f7facc0 三源喂入形）。
     let opts = CompileOptions {
-        is_native: &|n| war3::jass::native(n).is_some(),
+        is_native: &|n| crate::jass::native(n).is_some(),
     };
     let compiled = compile_unit(
         &[

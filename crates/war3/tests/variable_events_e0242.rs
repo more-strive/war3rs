@@ -15,17 +15,16 @@
 //! 性 true）；P③/P④ 已由 E-0269 §4 收口（新触发器=AND 族初值——零条件
 //! 条件表折算=1 过 TEST）。
 
-#![allow(dead_code)] // #[path] 引入 compiler.rs 的既有死码面（兄弟测试同惯例）
+#![allow(dead_code)] // 既有死码面容忍（兄弟测试同惯例）
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 
 use std::collections::BTreeMap;
 
-use compiler::{CompileOptions, SourceFile, compile_unit};
 use war3::jass::stream::load_stream;
 use war3::jass::{EXIT_COMPLETED, native, slot_kind};
 use war3::script_runtime::boot::{self, BOOT_OP_LIMIT, CompiledProgram, RunOutcome};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::stream_vm::{
     NativeBridge, RUNTIME_STRING_BASE, Slot, StreamVm, StringHeap, VarCell, VmError, VmExit,
     VmSession,

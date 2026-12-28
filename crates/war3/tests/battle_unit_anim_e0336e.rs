@@ -17,13 +17,10 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
-
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::game_session::{self, LoadPolicy, StartOutcome};
 use war3::jass::slot_kind;
 use war3::objdb::{EffectChain, StdBand, UnitObjDb};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::stream_vm::{NativeBridge, Slot};
 use war3::script_runtime::tick_exec::{TickExecCore, PLAYER_HANDLE_BASE};
 use war3::world_entities::EntityId;

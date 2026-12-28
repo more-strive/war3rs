@@ -32,11 +32,10 @@ use war3::script_runtime::stream_vm::VmError;
 use war3::world_entry::WorldEntryChain;
 use war3::worldstart::WorldStartHost;
 
-/// 生产 AI 三文件单元供给器（E-0330 G12）：`#[path]` 双编译引入（R88
-/// `game_client_ai_g12_e0330` 同法——模块不入 lib，`ChainScriptStore` 查找序
-/// ＝地图档链首 E-0098＋安装根键降序 E-0044/E-0130）。
-#[path = "../../src/bin/game_client/script_bootstrap.rs"]
-pub mod script_bootstrap;
+/// 生产 AI 三文件单元供给器（E-0330 G12）：经 lib 模块
+/// `war3::script_runtime::script_bootstrap` 消费（2026-12-28 O-4 收编；
+/// `ChainScriptStore` 查找序＝地图档链首 E-0098＋安装根键降序 E-0044/E-0130）。
+pub use war3::script_runtime::script_bootstrap;
 
 pub const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -126,9 +125,9 @@ pub fn compile(
     war3::script_runtime::boot::ScriptUnit,
     Vec<u32>,
     Vec<String>,
-    Vec<super::super::compiler::CompileUnsupported>,
+    Vec<war3::script_runtime::compiler::CompileUnsupported>,
 ) {
-    use super::super::compiler::{compile_unit, CompileOptions, SourceFile};
+    use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
     let unit = boot::load_script_unit(store, "war3map.j").expect("三文件单元装载失败");
     let text = |b: &[u8]| std::str::from_utf8(b).expect("语料 UTF-8").to_string();
     let opts = CompileOptions {

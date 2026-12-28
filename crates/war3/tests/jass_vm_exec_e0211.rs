@@ -15,12 +15,10 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 #[path = "../src/script_runtime/vm_exec.rs"]
 mod vm_exec;
 
-use compiler::{CompileOptions, SourceFile, compile_unit};
 use vm_exec::{
     BOOT_OP_LIMIT, CameraMarginsPrefs, EXIT_COMPLETED, EXIT_ERROR, EXIT_FUNC_NOT_FOUND,
     GROUP_HANDLE_BASE, MapMusicState, PLAYER_HANDLE_BASE, RUNTIME_STRING_BASE, RunOutcome,
@@ -30,6 +28,7 @@ use vm_exec::{
 use war3::jass::stream::load_stream;
 use war3::math;
 use war3::script_runtime::boot::{self, CompiledProgram};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::stream_vm::{NativeBridge, Slot, StringHeap, VmSession};
 
 fn compile(src: &str) -> compiler::CompileOutput {

@@ -42,11 +42,8 @@ use war3::tick_runtime::{DriveReport, WorldTickHost};
 use war3::world_entry::WorldEntryChain;
 use war3::worldstart::WorldStartHost;
 
-/// 编译器双编译接入（tests `#[path]` 同法——增补K 既有口径：模块不入 lib，
-/// bin 侧独立 crate root 经路径接入；锚常量表=文档面 allow）。
-#[path = "../script_runtime/compiler.rs"]
-#[allow(dead_code)]
-mod compiler;
+/// 编译器模块（lib 内 `war3::script_runtime::compiler`；2026-12-28 O-4 收编）。
+use war3::script_runtime::compiler;
 
 /// bin 宿主：worldstart 全门放行（rate=0 档）+ **有限**信用供给（PAUSED
 /// 本机槽 1 回充形态要求信用有限否则 turn 环不退——tick_runtime 档头纪律）。

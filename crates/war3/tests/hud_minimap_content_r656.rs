@@ -38,8 +38,7 @@
 
 mod common;
 mod dota_lane;
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 use std::path::{Path, PathBuf};
 

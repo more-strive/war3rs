@@ -17,8 +17,7 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/bin/game_client/script_bootstrap.rs"]
-mod script_bootstrap;
+use war3::script_runtime::script_bootstrap;
 
 mod common;
 

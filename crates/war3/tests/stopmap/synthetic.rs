@@ -24,7 +24,7 @@ use war3::world_runtime::unit_orders::OrderIntake;
 
 use super::dump::{F_COMPILE, F_CONFIG, F_GATE, F_WORLD};
 use super::select::{self, Names};
-use crate::compiler::CompileUnsupported;
+use war3::script_runtime::compiler::CompileUnsupported;
 
 type Key = (&'static str, &'static str, &'static str);
 

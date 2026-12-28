@@ -23,7 +23,7 @@
 //!   `player_state(slot,state)` 读面同构）。
 //! - **E-0255 取证增补一**：AGILE 子格两极模型锚（[`AGILE_CONTAINER_ARRAY_OFF`]
 //!   族）+六键矩阵三列全谱（[`PLAYER_STATE_BIND_SLOTS`]／
-//!   [`PLAYER_STATE_REG_BODIES`]）。会话接线消费方=`bin/game_client/session_hud`。
+//!   [`PLAYER_STATE_REG_BODIES`]）。会话接线消费方=`crate::game_hud::session_hud`。
 //!
 //! **被 E-0333 推翻的旧读法（勘误候选 K1／K3；旧锚逐处改注）**：
 //! - K1：`FUN_6f1c3360`＝取格后 idx∈{1,2} 再 `/10`、其余原值（非「单调
@@ -217,7 +217,7 @@ impl ResultCode {
 
     /// 结果非零。**E-0333 K3 勘注**：旧注「gold 读数站改读观察槽的条件」被
     /// 推翻（门＝本机容器 OBSERVER 格）；非零结果码的屏上投影时机未证（E-0209
-    /// 未决①）——`bin/game_client/session_hud` 腿三以显式工程判据承载。
+    /// 未决①）——`crate::game_hud::session_hud` 腿三以显式工程判据承载。
     pub fn decided(self) -> bool {
         self.0 != 0
     }

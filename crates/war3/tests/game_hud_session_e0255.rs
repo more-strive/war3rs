@@ -30,8 +30,7 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/bin/game_client/session_hud.rs"]
-mod session_hud;
+use war3::game_hud::session_hud;
 
 use std::path::Path;
 

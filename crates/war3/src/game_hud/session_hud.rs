@@ -3,7 +3,8 @@
 //! HUD-SESSION-W 接入发射级——R140 沿留接口；同日 HUD-W6 消费 E-0333 增补
 //! （HUD-EV5）E4/E6 契约＝FPS/mem 站正文接入〔`resources::fps_mem` 站模型、
 //! 运行期源显式输入〕＋成本渲染锚链六站内化〔`cost_rects` 显式输入退役〕＋
-//! tooltip bg 描述体实例面〔九宫发射〕）。
+//! tooltip bg 描述体实例面〔九宫发射〕；2026-12-28 O-4 由
+//! `bin/game_client/session_hud.rs` 迁入 lib，模块路径 `crate::game_hud::session_hud`）。
 //!
 //! 三腿链（证据 ID 全在库；`game_hud` 既有契约层单源消费不复制）：
 //! 1. **会话相位→HUD 动态面**（腿一）：[`HudSessionLink::apply`] 读会话状态，
@@ -11,7 +12,7 @@
 //!    （`phase==Ending`⇒GameResultDialog 显示位在身；非 Ending⇒隐藏位）。
 //!    Ending 输入态=会话生命周期承载（原版=离场链原子三步，不可驻留）。
 //! 2. **资源读数**（腿二，E-0255 §3 读数站模型
-//!    [`war3::game_hud::resources::resource_readout`]；E-0333 ④／契约 H4
+//!    [`crate::game_hud::resources::resource_readout`]；E-0333 ④／契约 H4
 //!    定谳其门）：值源=玩家资源域投影态 [`ResourceProjection`]——两源：
 //!    - **世界帧上的脚本值表快照**（[`ResourceOrigin::ScriptLaneSnapshot`]）：
 //!      值源=`script_runtime::tick_exec::TickExecCore.player_states`
@@ -41,7 +42,7 @@
 //!   扩展——读数站门消费）；`tick_exec` 侧该格
 //!   的产品承载 `verdict_cell`（旧名「胜负布尔格」，E-0255 增补一沿留①′）
 //!   的接线归 E-0255 归属窗（e0333 消费注记未决项）；
-//! - 读数站文本/色值写方已落 `war3::game_hud::resources::stations`（E-0333
+//! - 读数站文本/色值写方已落 `crate::game_hud::resources::stations`（E-0333
 //!   ④）；屏上发射面已接会话级帧路径（HUD-SESSION-W 2026-12-07 消费＝
 //!   E-0333 消费注记五 R140 沿留接口）：[`HudSessionLink::emit`] 按 ctor
 //!   链序组合 `game_hud::emission` 八件已验收入口，产 [`SessionEmission`]
@@ -53,26 +54,26 @@
 
 use std::collections::BTreeMap;
 
-use war3::game_hud::emission as emission_face;
-use war3::game_hud::emission::{CoverHover, TipEmission, TipQuadEnv};
-use war3::game_hud::resources::food_cap;
-use war3::game_hud::resources::fps_mem::{FpsStation, MemStation};
-use war3::game_hud::resources::hover::{self, HoverEnv, HoverOp};
-use war3::game_hud::resources::stations;
-use war3::game_hud::resources::tooltip::{self, Cover, TooltipEnv};
-use war3::game_hud::resources::tooltip_frame::{self as tf, TipFrame};
-use war3::game_hud::resources::tooltip_keys::L10n;
-use war3::game_hud::resources::upkeep;
-use war3::game_hud::resources::{game_result_code, resource_readout, ResourceReadout, ResultCode};
-use war3::game_hud::tip_chain;
-use war3::game_hud::{HudDelta, HudRuntime, HudVariantError};
-use war3::game_session::GameSession;
-use war3::glue::ingame::Phase;
-use war3::glue::mousehit::HitRect;
-use war3::render::frameui::{DrawQuad, GlyphProvider};
-use war3::script_runtime::tick_exec::TickExecCore;
-use war3::world_prelude::EntitySnapshot;
-use war3::world_state::{PlayerStateSnapshot, WorldStateSnapshot};
+use crate::game_hud::emission as emission_face;
+use crate::game_hud::emission::{CoverHover, TipEmission, TipQuadEnv};
+use crate::game_hud::resources::food_cap;
+use crate::game_hud::resources::fps_mem::{FpsStation, MemStation};
+use crate::game_hud::resources::hover::{self, HoverEnv, HoverOp};
+use crate::game_hud::resources::stations;
+use crate::game_hud::resources::tooltip::{self, Cover, TooltipEnv};
+use crate::game_hud::resources::tooltip_frame::{self as tf, TipFrame};
+use crate::game_hud::resources::tooltip_keys::L10n;
+use crate::game_hud::resources::upkeep;
+use crate::game_hud::resources::{game_result_code, resource_readout, ResourceReadout, ResultCode};
+use crate::game_hud::tip_chain;
+use crate::game_hud::{HudDelta, HudRuntime, HudVariantError};
+use crate::game_session::GameSession;
+use crate::glue::ingame::Phase;
+use crate::glue::mousehit::HitRect;
+use crate::render::frameui::{DrawQuad, GlyphProvider};
+use crate::script_runtime::tick_exec::TickExecCore;
+use crate::world_prelude::EntitySnapshot;
+use crate::world_state::{PlayerStateSnapshot, WorldStateSnapshot};
 
 // ─────────────────────────
 // 玩家资源域投影态
@@ -180,7 +181,7 @@ impl ResourceProjection {
     /// E-0333 H4 和 E-0269 的观察者门都读 player+0xf0。直接格在场时
     /// 保留原值，缺格时才取同槽 IsPlayerObserver 输入。原始快照不补值。
     pub fn station_value(&self, slot: i32, state: i32) -> Option<i32> {
-        use war3::game_hud::resources::read_chain::*;
+        use crate::game_hud::resources::read_chain::*;
 
         self.state_value(slot, state).or_else(|| match state {
             PS_OBSERVER => self.observers.get(&slot).copied().map(i32::from),
@@ -196,17 +197,17 @@ impl ResourceProjection {
 
     pub fn station_frames(
         &self, local_slot:i32, row_selector:i32,
-        misc:&war3::game_hud::resources::misc_sources::HudMiscSources,
-        strings:Option<&war3::glue::getstr::GetStringTables>,
+        misc:&crate::game_hud::resources::misc_sources::HudMiscSources,
+        strings:Option<&crate::glue::getstr::GetStringTables>,
     )->stations::FrameReadout {
                 let cells = |state: i32| self.station_value(local_slot, state);
-                let texts = |key: war3::game_hud::resources::upkeep::TextKey| {
-                    let name = war3::game_hud::resources::tooltip_keys::key_name(key);
+                let texts = |key: crate::game_hud::resources::upkeep::TextKey| {
+                    let name = crate::game_hud::resources::tooltip_keys::key_name(key);
                     strings?.get(&name, 256)
                 };
-                let mut table = war3::game_hud::resources::upkeep::TableCache::new();
-                let mut food_cache = war3::game_hud::resources::food_cap::Cache::new();
-                let mut env = war3::game_hud::resources::stations::Env {
+                let mut table = crate::game_hud::resources::upkeep::TableCache::new();
+                let mut food_cache = crate::game_hud::resources::food_cap::Cache::new();
+                let mut env = crate::game_hud::resources::stations::Env {
                     table: &mut table,
                     // R355：Q-C 契约安装档探测值（War3x.mpq 在 ⇒ 1＝TFT
                     // 行；显式 0 先例升级——回放闸接线沿留照录）。
@@ -218,7 +219,7 @@ impl ResourceProjection {
                     observer_name: "",
                     name_size: 256,
                 };
-                war3::game_hud::resources::stations::read_frames(&cells, None, &mut env)
+                crate::game_hud::resources::stations::read_frames(&cells, None, &mut env)
     }
 
     /// 来源（`None`=缺席空投影）。
@@ -513,7 +514,7 @@ impl HudSessionLink {
             out.cover_hit = self.cover_hover.hovered;
         } else if let (Some(old), Some(covers)) = (self.cover_hover.hovered.take(), &self.covers) {
             // Modal entry, window leave and lost focus have no cursor position.
-            war3::game_hud::resources::hover::leave(&covers[old], &mut self.hover_env, &mut out.hover_ops);
+            crate::game_hud::resources::hover::leave(&covers[old], &mut self.hover_env, &mut out.hover_ops);
         }
         // ③' 构建体路由承载（HUD-TIP-W R352）：HoverOp::Tooltip（码 5）→
         // 构建体 `FUN_6f3ac2c0`（tooltip::build 单源）＋行集回放（TipShow→

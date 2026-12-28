@@ -17,11 +17,10 @@
 //! '(l)' 队身份）④族1(l) 零派发（跨队 seq 不许误配）⑤量子趟/尾段趟序
 //! ⑥GameTick 泵不跨驱 (l) 队（两个时钟事件分立）⑦lane 暂停位直通。
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler226;
+use war3::script_runtime::compiler as compiler226;
 
-use compiler226::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::boot::CompiledProgram;
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::tick_exec::{
     pool_lane_exec, PoolFireExec, TickExecDomain, TriggerJournalOp, ASYNC_IDLE_L_QUEUE_ROWS,
     FAMILY_PAIR_ROW, POOL_FAMILY1_L_TARGET_DOMAIN_UNWIRED, POOL_LANE_FAMILY,

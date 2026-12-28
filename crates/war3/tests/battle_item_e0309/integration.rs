@@ -1018,13 +1018,9 @@ endfunction";
 
 #[test]
 fn item_event_fire_window_two_keys_and_get_manipulated_item() {
-    #[allow(dead_code)]
-    #[path = "../../src/script_runtime/compiler.rs"]
-    mod compiler;
-
-    use compiler::{compile_unit, CompileOptions, SourceFile};
     use war3::jass::stream::load_stream;
     use war3::script_runtime::boot::{self, CompiledProgram};
+    use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
     use war3::script_runtime::trigger_events::DispatchOutcome;
     use war3::world_runtime::item::ItemEventKind;
 

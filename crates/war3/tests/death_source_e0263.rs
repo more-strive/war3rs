@@ -20,13 +20,12 @@
 
 #![allow(dead_code)]
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
+use war3::script_runtime::compiler;
 
-use compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::entity_store::{death_band_fire, death_gate_e0247, DeathGateOutcome};
 use war3::jass::stream::load_stream;
 use war3::script_runtime::boot::{self, CompiledProgram};
+use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
 use war3::script_runtime::tick_exec::{DeathBucket, TickExecDomain, TriggerJournalOp};
 use war3::script_runtime::trigger_events::{
     DEATH_EARLY_WARN_LIMIT, KEY_ENTER_REGION, KEY_LEAVE_REGION, KEY_PLAYER_UNIT_DEATH,

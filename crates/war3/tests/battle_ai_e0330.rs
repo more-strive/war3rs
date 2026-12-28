@@ -2051,9 +2051,6 @@ fn e0_deep_emu_37_vectors() {
 
 // ===== 三文件编译单元 + 独立 VM 经正常入口执行 =====
 
-#[path = "../src/script_runtime/compiler.rs"]
-mod compiler;
-
 const AI_SMOKE_SCRIPT: &str = "\
 globals
     integer g_diff = 0
@@ -2095,9 +2092,9 @@ fn read_script_file(name: &str) -> Vec<u8> {
 
 #[test]
 fn corpus_three_file_unit_compiles_and_runs_in_vm() {
-    use compiler::{compile_unit, CompileOptions, SourceFile};
     use war3::jass::stream::load_stream;
     use war3::script_runtime::boot::{self, run_named_in, CompiledProgram, BOOT_OP_LIMIT};
+    use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
     use war3::script_runtime::stream_vm::VmSession;
 
     let common_j = String::from_utf8(read_script_file("common.j")).expect("common.j UTF-8");
