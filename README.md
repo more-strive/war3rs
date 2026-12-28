@@ -57,6 +57,7 @@
 
 - 开发入口：[AGENTS.md](AGENTS.md)；立项：[docs/PROJECT.md](docs/PROJECT.md)
 - 验收裁决（唯一裁决源）：[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
+- 架构现状与优化候选：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)、[docs/ARCHITECTURE_OPTIMIZATION.md](docs/ARCHITECTURE_OPTIMIZATION.md)
 - 进度与未决项：以[页面/行为矩阵](docs/matrix.md)、[开发轨道](docs/TRACKS.md)及对应证据详情为准
 - 证据索引：[docs/EVIDENCE.md](docs/EVIDENCE.md)（条目详情 [docs/evidence/](docs/evidence/)）；证据库（REA 原始输出/解析产物，git 管理）：[evidence/](evidence/README.md)
 - 逐轮实况：以[开发轨道](docs/TRACKS.md)「台账末节索引」所指四本台账末节为准——[菜单对拍台账](.zcode/plans/menu-parity-ledger.md)、[对局玩法台账](.zcode/plans/battle-parity-ledger.md)、[世界场景渲染台账](.zcode/plans/worldrender-parity-ledger.md)、[音频资产台账](.zcode/plans/audio-asset-ledger.md)；菜单基线审计见 [菜单失真审计](.zcode/plans/menu-fidelity-audit-20261118.md)

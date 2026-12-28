@@ -67,4 +67,4 @@
 
 - 文件组织／行数带／代码顺序／rustfmt：`docs/PROJECT.md`「Rust 文件组织与代码顺序」＋`docs/CODE_AUDIT.md`「组织约定补遗」。
 - 证据登记：`docs/EVIDENCE.md`「登记格式」两级制＋`evidence_index_format.rs` 回归锁。
-- 多窗与提交：`docs/COLLABORATION.md`；验收：`docs/ACCEPTANCE.md`；结构现状：`docs/ARCHITECTURE.md`。
+- 多窗与提交：`docs/COLLABORATION.md`；验收：`docs/ACCEPTANCE.md`；结构现状：`docs/ARCHITECTURE.md`；架构复查与优化候选（含本档 §5 欠账在案状态）：`docs/ARCHITECTURE_OPTIMIZATION.md`。
