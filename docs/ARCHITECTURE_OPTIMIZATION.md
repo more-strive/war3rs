@@ -69,7 +69,7 @@
 | O-1 | 文档 | 架构文档漂移（`ARCHITECTURE.md` / `lib.rs` 头注 / `rust-toolchain.toml` 注释） | P1 | 部分处理（本文建档＋指针；正文全量刷新待文档账目窗） |
 | O-2 | 代码组织 | 17 个 >1000 行源文件未登记 `CODE_AUDIT`；3 个第四轮待评估项 | P1 | 待评估/待归属窗 |
 | O-3 | 测试构建 | 573 个集成测试二进制（每个全链 `war3`）链接扇出 | P2 | 待量测 |
-| O-4 | 编译复用 | `#[path]` 双编译核心模块（`compiler.rs`×30、`script_bootstrap.rs`×29、`session_hud.rs`×3） | P1 | 待归属窗 |
+| O-4 | 编译复用 | `#[path]` 双编译核心模块（`compiler.rs`×30、`script_bootstrap.rs`×29、`session_hud.rs`×3） | P1 | 已消案（2026-12-28，`e54096f9af45`） |
 | O-5 | 模块分层 | 跨层小反向依赖 4 类（`fdf→glue`、`glue→render`、`camstate→render`、`render/seqreq→script_runtime`） | P2 | 待评估 |
 | O-6 | 测试公共项 | 测试内 `sha256_lf`（46 文件）/本地 `sha256` 副本 → 收口 `tests/common` | P3 | 待归属窗顺手 |
 | O-7 | 重复欠账 | `CONVENTIONS.md` §5 九条（实测全部仍在） | P3 | 待归属窗顺手 |
@@ -119,13 +119,14 @@
   2. 候选：对低改动、纯断言型套件按域前缀聚合为目录 harness（`tests/<域>/main.rs` + `mod` 子模块，Cargo 视为单个测试目标）；按 `required-features` 同门归组；大/热点套件保持独立。
   3. 代价：目标内单个文件编译错误会阻塞整组；`cargo test --test <名字>` 粒度变化；须同步 `CONVENTIONS.md` §3 命名与窗口任务记录。未量测前不批量迁移。
 
-### O-4 `#[path]` 双编译核心模块
+### O-4 `#[path]` 双编译核心模块（2026-12-28 已消案）
 
-- **事实**：
-  - `tests/` 有 30 个文件以 `#[path = ".../script_runtime/compiler.rs"] mod compiler;` 自编 JASS 编译器（编译器本体 `compiler.rs` 945 行 + `compiler/{lexer,expr,stmt}.rs` 266/614/460 行，合计约 2,285 行）；`compiler.rs` 目前不在 `lib` 模块树中（`script_runtime.rs` 未声明 `mod compiler`；`jass::compiler` 是另一个 391 行静态契约文件）。
-  - `script_bootstrap.rs`（735 行）被 29 个测试 `#[path]` 引入；`session_hud.rs`（868 行）被 3 个测试引入。两者位于 `bin/game_client/`，不被 `lib` 导出。
-  - 例外：`objdata.rs` 的 `#[path]` 双编译是 `tests/objdata_e0229.rs` 钉死的「objdata 零 crate 依赖」契约（`CODE_AUDIT.md` 沿留），**不要动**。
-- **建议动作**：把 `script_runtime/compiler`（含子模块目录）晋升为 `lib` 内 `pub mod compiler;`（注意与 `jass::compiler` 命名区分；原路径经 re-export 或统一迁移调用方），测试改 `use war3::script_runtime::compiler::...` 并删 `#[path]`；把 `script_bootstrap`、`session_hud` 移入 `lib` 合适领域模块（如 `script_runtime::bootstrap`、`game_hud::session_hud` 或既有宿主模块），bin 改调 `lib`。收益≈每次全量/增量少编译约 9 万行重复副本（30×2,285 + 29×735 + 3×868）。须跑全部消费测试的定向回归（编译器相关 `jass_*`、脚本引导相关 `battle_*`/`game_client` 套件）。
+- **处理结果（提交 `e54096f9af45`）**：
+  - `script_runtime::compiler` 晋升 lib 正式模块：`script_runtime.rs` 新增 `pub mod compiler;`；编译器本体与 `compiler/{lexer,expr,stmt}` 保持原位；`war3_game.rs` 与 30 个测试源文件删除 `#[path = ".../script_runtime/compiler.rs"] mod compiler;`，统一改 `war3::script_runtime::compiler`。
+  - `script_bootstrap`、`session_hud` 迁入 lib：`bin/game_client/script_bootstrap.rs`（735 行）→ `script_runtime/script_bootstrap.rs`（`pub mod script_bootstrap;`），`bin/game_client/session_hud.rs`（868 行）→ `game_hud/session_hud.rs`（`pub mod session_hud;`）；内部 `war3::` 路径改写为 `crate::`；`game_client`、30 个 `script_bootstrap` 消费测试与 3 个 `session_hud` 消费测试改 lib 路径。三模块 `#[path]` 双编译归零，共迁移 66 个测试源文件。
+  - 保留项：`objdata.rs` 的 `#[path]` 是 `tests/objdata_e0229.rs` 钉死的「objdata 零 crate 依赖」契约（`CODE_AUDIT.md` 沿留），未动；`vm_exec.rs` 的 `#[path]`（`jass_vm_exec_e0211.rs`）不在本项清单、未动。
+- **历史事实（建档时 2026-12-28 读数）**：编译器合计约 2,285 行经 `#[path]` 被 30 个测试重复编译；`script_bootstrap.rs`（735 行）被 29 个测试 `#[path]` 引入；`session_hud.rs`（868 行）被 3 个测试引入；估算每轮少编译约 9 万行重复副本。
+- **验证（定向；全量未跑〔多窗口令〕）**：`cargo check -p war3 --lib --bins` 通过；触碰目标定向 check 通过（4 个既有红目标 `battle_boolexpr_e0211`/`jass_trigger_e0211`/`death_source_e0263`/`trigger_journal_e0211_e0231` 为 HEAD 既有接口漂移，非本项引入）；定向回归 `jass_compiler_e0211` 43、`jass_vm_exec_e0211` 7、`variable_events_e0242` 4、`game_client_script` 7、`game_hud_session_e0255` 7 全部 passed；详情见 `.zcode/plans/arch-opt-o4-20261228.md`。
 
 ### O-5 跨层小反向依赖
 
