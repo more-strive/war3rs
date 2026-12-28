@@ -12,13 +12,10 @@
 //! - **E-0211 增补Q（TimerStart 双通道注册＋P① 定谳）／E-0231 事实J/K**：
 //!   TimerStart 自订阅通路（handler 直执行）与 TriggerRegisterTimerEvent
 //!   订阅通路（分发站→点火→动作环）——本测两通路逐项计数。
-//! - **E-0318 Q5 沿留（IsUnitInRegion 区域命中核 0x6f0427f0 未展开）**：
-//!   窗口条件求值内的结构化拒读数＝既有断点在开局窗口即触发的样本面（
-//!   DOTA-BUY-W 同源登记）。
-//! - **e0269f 沿留（IsUnitType 虚调/走查族臂体在档未集成）**：第二类窗口
-//!   条件拒读数。
-//! - **eps 钳（E-0250 步进核 1e-4f；TIMER-W3/W4 转录）**：TimerEvent 周期位
-//!   重臂的 due 差分钉值＝缺陷读数（见测试 3 注记）。
+//! - **JASS 实参转换修复（`252e43467`，2026-12-17）**：TimerStart／
+//!   TriggerRegisterTimerEvent 的 timeout 实参按真值生效。修复前 timeout
+//!   读 0 被步进核 eps=1e-4f 钳出的 0.1ms 重臂、6501 次触发与 16M 级窗口量
+//!   读数已作废；本测钉修复后 0.39s 短窗的实跑面（测试 2–5）。
 //!
 //! # 宿主读数供给（显式输入纪律，沿 `dota_lane` 台架）
 //!
@@ -30,12 +27,10 @@
 //!
 //! - 登记面 1123 条是循环展开后的实跑数：脚本侧静态站数（war3map.j 全位置）
 //!   只作存在性对照，不作等值断言（一站在循环内执行 N 次＝N 条登记）。
-//! - 测试 3 钉住的「注册 15s 却以 0.1ms 重臂」是**缺陷读数登记**：周期域
-//!   写方（注册臂 timeout→节点周期域）未取证，本刀不落修复；机制候选＝
-//!   重臂 duration 读 0 被步进核 eps=1e-4f 钳住（TIMER-CLAMP-W R397 面）。
-//!   产品修复后改钉该测试。
-//! - 条件函数内的 2 类 NativeUnsupported 被叶求值按「状态码≠1」计 0（E-0211
-//!   增补Z C2 面）——不传播为动作失败；本测逐类钉住拒因与锚。
+//! - 测试 3 钉住 0.39s 短窗内 S1I(15s)/G7O(1s) 零到期、零重臂；周期长于
+//!   窗口的后续到期不在本短窗断言面。
+//! - 测试 4 钉住短窗窗口量低水位且条件内零 NativeUnsupported 拒（旧报
+//!   IsUnitInRegion/IsUnitType 拒读数随重臂放大一同消失）。
 //!
 //! 语料门：testdata 安装根或 DotA 缺失即 skip（带原因行）；单独验收设
 //! `WAR3_REQUIRE_DOTA_CORPUS=1`。逐项读数在 `--nocapture` 下输出
@@ -66,11 +61,6 @@ use war3::world_state::script_units_face;
 const CLOSED_FRAMES: usize = 3;
 /// 门开后推进帧数（窗口＝24 帧＝0.39s 游戏时间，同 `dota_tick_e0231`）。
 const GATED_FRAMES: usize = 24;
-
-/// E-0318 Q5 沿留锚（IsUnitInRegion 区域命中核；DOTA-BUY-W 同源）。
-const ANCHOR_IS_UNIT_IN_REGION: u32 = 0x6f1e_8a30;
-/// e0269f 沿留锚（IsUnitType 虚调/走查族臂）。
-const ANCHOR_IS_UNIT_TYPE: u32 = 0x6f1e_8a60;
 
 /// 车道外独立编译的同源三文件单元（编译确定性使进入字与车道一致——journal
 /// 进入字对拍面；`dota_buy_hero::pins` 同法，不引其子模块）。
@@ -356,9 +346,9 @@ fn dota_main_registers_trigger_and_timer_faces() {
 
 /// TimerStart 自订阅通路逐项（E-0231 事实K：handler 直执行）。
 ///
-/// 窗口（0.39s）内：MarkGameStarted 定时器单发到期 1 次且 handler 真执行；
-/// 99999s 占位定时器到期 1 次（handler 缺席＝零执行）；bj_stockUpdateTimer
-/// （初始延迟≥15s，blizzard.j 缺省）不在窗口内到期。
+/// 窗口（0.39s）内：仅 MarkGameStarted 定时器单发到期 1 次且 handler 真执行
+/// （timer 通路到期对象恰 1 个、次数 1，零重入）；bj_stockUpdateTimer
+/// （初始延迟≥15s，blizzard.j 缺省）与其余已启动定时器均不在窗口内到期。
 #[test]
 fn dota_timer_path_single_shot_handlers() {
     let dota_lane::Booted {
@@ -388,6 +378,20 @@ fn dota_timer_path_single_shot_handlers() {
             .map(|(h, _)| *h)
             .expect("bj_stockUpdateTimer（MXI handler）已启动对象")
     };
+    let mark_entry = names
+        .iter()
+        .find(|(_, n)| n.as_str() == "MarkGameStarted")
+        .map(|(e, _)| *e as u32)
+        .expect("MarkGameStarted 应在编译登记表");
+    let mark_handle = {
+        let exec = chain.script_exec_mut().expect("车道在场");
+        exec.core
+            .timers()
+            .iter()
+            .find(|(_, t)| t.handler_entry == Some(mark_entry) && t.started)
+            .map(|(h, _)| *h)
+            .expect("MarkGameStarted 已启动定时器对象")
+    };
     open_tick_gate(&mut chain, &mut host);
     let mut read = WindowRead::collect(&mut chain);
     for ts in (CLOSED_FRAMES as i32 * FRAME_MS..)
@@ -402,18 +406,20 @@ fn dota_timer_path_single_shot_handlers() {
         "WINDOW timer-path fires={:?} handler_runs={} reentrant={}",
         read.timer_fires, read.handler_runs, read.reentrant
     );
-    // 两通路计数：Timer 通路恰 2 次到期（DOTA-TICK 通路读数同值）。
-    assert_eq!(read.timer_fires.len(), 2, "Timer 通路到期对象数");
+    // Timer 通路：短窗内仅 MarkGameStarted 一个对象到期恰 1 次（timeout
+    // 真值生效后 99999s 占位定时器不再误到期）。
+    assert_eq!(read.timer_fires.len(), 1, "Timer 通路到期对象数");
+    assert_eq!(
+        read.timer_fires.get(&mark_handle),
+        Some(&1),
+        "MarkGameStarted 定时器恰到期 1 次（handle={mark_handle}）"
+    );
     assert_eq!(
         read.handler_runs, 1,
         "handler 直执行恰 1 次（MarkGameStarted）"
     );
+    assert_eq!(read.reentrant, 0, "窗口内零重入排空");
     // MarkGameStarted：单发到期 1 次且动作真实执行（进入字=同名函数）。
-    let mark_entry = names
-        .iter()
-        .find(|(_, n)| n.as_str() == "MarkGameStarted")
-        .map(|(e, _)| *e)
-        .expect("MarkGameStarted 应在编译登记表") as u32;
     assert!(
         read.action_entries.contains_key(&(mark_entry as usize)),
         "MarkGameStarted handler 进入字已执行"
@@ -430,14 +436,13 @@ fn dota_timer_path_single_shot_handlers() {
     );
 }
 
-/// TimerEvent 订阅通路逐项：周期语义缺陷读数（**登记不修复**）。
+/// TimerEvent 订阅通路短窗读数：修复后零高频重臂（回归锁）。
 ///
 /// 脚本侧注册值：S1I 触发器 `TriggerRegisterTimerEvent(t,15,true)`（15s 周期）、
 /// G7O 触发器 `TriggerRegisterTimerEvent(t,1,true)`（1s 周期）——均 main 直达站。
-/// 产品实跑：两触发器在 0.39s 窗口内各到期 6501 次，族1 到期 due 的逐触发器
-/// 差分中位＝0.0001（位级）＝步进核 eps 钳值（E-0250/TIMER-CLAMP-W 面）——
-/// **重臂周期未从注册 timeout 承载**（机制候选：重臂 duration 读 0→eps 钳）。
-/// 本测钉住现状读数为回归锁：周期域取证闭合并落修复后，本测改钉新值。
+/// JASS 实参转换修复（`252e43467`）后 timeout 按真值生效：0.39s 短窗内两触发器
+/// 均未到期（修复前各 6501 次/0.1ms eps 重臂读数作废）。本测钉 S1I/G7O 在窗口
+/// 内零触发/零条件求值，且触发器通路无高频重臂。
 #[test]
 fn dota_timer_event_period_divergence_is_pinned() {
     let dota_lane::Booted {
@@ -497,69 +502,64 @@ fn dota_timer_event_period_divergence_is_pinned() {
         read.observe_fires(&mut chain);
     }
     read.finalize(&mut chain);
-    // 触发器句柄＝条件入口字反查（句柄值不钉——按条件身份定位）。
-    let trig_of = |entry: usize| -> i32 {
-        read.cond_by_trigger
-            .iter()
-            .find(|(_, conds)| conds.contains_key(&entry))
-            .map(|(t, _)| *t)
-            .unwrap_or_else(|| panic!("窗口内应存在以该函数为条件的触发器"))
-    };
-    let s1i_trig = trig_of(s1i_entry);
-    let g7o_trig = trig_of(g7o_entry);
-    let s1i_fires = read.trig_fires.get(&s1i_trig).copied().unwrap_or(0);
-    let g7o_fires = read.trig_fires.get(&g7o_trig).copied().unwrap_or(0);
-    // per-trigger 到期差分（同一触发器的 due 序列——同帧多触发器到期使
-    // 全局差分含 0，不能作周期证据；见侦察窗坑记）。
-    let trig_period_med = |handle: i32| -> Option<f32> {
-        let dues = read.dues_by_trigger.get(&handle)?;
-        let mut d: Vec<f32> = dues.windows(2).map(|w| w[1] - w[0]).collect();
-        d.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        d.get(d.len() / 2).copied()
-    };
-    let s1i_med = trig_period_med(s1i_trig);
-    let g7o_med = trig_period_med(g7o_trig);
-    eprintln!(
-        "WINDOW period S1I trig={s1i_trig} fires={s1i_fires} dmed={s1i_med:?} G7O trig={g7o_trig} fires={g7o_fires} dmed={g7o_med:?}"
-    );
-    // 缺陷读数（现状）：0.39s 窗口内各 6501 次到期。
-    assert_eq!(
-        s1i_fires, 6501,
-        "S1I 触发器窗口到期次数（注册 15s；缺陷读数钉值）"
-    );
-    assert_eq!(
-        g7o_fires, 6501,
-        "G7O 触发器窗口到期次数（注册 1s；缺陷读数钉值）"
-    );
-    // per-trigger 到期差分中位＝软减链收敛的 eps 位形（≈9.998679e-5——重臂
-    // due=soft_sub 逐次递减后步进核 eps=1e-4f 钳的收敛形，位级非精确 1e-4；
-    // TIMER-W3/W4 软减核面）。窄区间钉住：重臂周期未承载注册 timeout
-    // （15s/1s 均 ~0.1ms 重臂）。
-    for (name, med) in [("S1I", s1i_med), ("G7O", g7o_med)] {
-        let med = med.expect("per-trigger due 差分应有样本");
-        eprintln!(
-            "WINDOW period-bits {name} med={med:?} bits={:#x}",
-            med.to_bits()
-        );
-        assert!(
-            med > 9.9986e-5 && med < 9.9988e-5,
-            "{name} 到期差分中位应为软减收敛 eps 位形 ~9.9987e-5（得 {med:?}）——重臂周期未承载注册 timeout"
-        );
-    }
-    // 分发站口径：窗口内触发器通路到期总数（DOTA-TICK TimerEvent 通路 73066）。
+    // 触发器句柄按条件身份定位；S1I/G7O 在 0.39s 短窗内均不应有到期。
+    let s1i_trig = read
+        .cond_by_trigger
+        .iter()
+        .find(|(_, conds)| conds.contains_key(&s1i_entry))
+        .map(|(t, _)| *t);
+    let g7o_trig = read
+        .cond_by_trigger
+        .iter()
+        .find(|(_, conds)| conds.contains_key(&g7o_entry))
+        .map(|(t, _)| *t);
+    let conds = read.cond_counts();
+    let s1i_cond = conds.get(&s1i_entry).copied().unwrap_or(0);
+    let g7o_cond = conds.get(&g7o_entry).copied().unwrap_or(0);
     let trig_total: u32 = read.trig_fires.values().sum();
-    assert_eq!(
-        trig_total, 73_066,
-        "触发器通路到期总数（DOTA-TICK 通路读数）"
+    eprintln!(
+        "WINDOW period S1I cond={s1i_cond} G7O cond={g7o_cond} cond_runs={} trig_total={trig_total} trig_fires={:?} timer_dues={}",
+        read.cond_runs,
+        read.trig_fires,
+        read.dues.len()
     );
+    assert_eq!(s1i_cond, 0, "S1I 触发器 15s 周期在 0.39s 短窗内零条件求值");
+    assert_eq!(g7o_cond, 0, "G7O 触发器 1s 周期在 0.39s 短窗内零条件求值");
+    assert!(
+        s1i_trig.is_none() && g7o_trig.is_none(),
+        "S1I/G7O 触发器不应出现在窗口条件记录中（s1i={s1i_trig:?} g7o={g7o_trig:?}）"
+    );
+    // 无高频重臂：短窗 24 帧内触发器通路到期总数 48（大头是脚本合法的
+    // 0.02s 周期触发器 VP2 共 32 次），远低于旧 73,066 级放大；逐触发器
+    // 到期差分不得落入 (0, 1ms) 的 eps 重臂带。
+    assert_eq!(
+        trig_total, 48,
+        "触发器通路短窗到期总数（合法 0.02s 周期在内，无 eps 重臂）"
+    );
+    assert!(
+        read.trig_fires
+            .values()
+            .all(|&n| n <= 2 * GATED_FRAMES as u32),
+        "触发器通路无高频重臂：trig_fires={:?}",
+        read.trig_fires
+    );
+    for (trigger, dues) in &read.dues_by_trigger {
+        for w in dues.windows(2) {
+            let d = (w[1] - w[0]).abs();
+            assert!(
+                d == 0.0 || d >= 1e-3,
+                "触发器 {trigger} 到期落入 eps 重臂带：dues={dues:?}"
+            );
+        }
+    }
 }
 
-/// 窗口量面：条件求值/动作执行/结构化拒逐类（样本实跑机械读数）。
+/// 窗口量面：条件求值/动作执行/结构化拒逐类（修复后短窗实跑机械读数）。
 ///
-/// 周期缺陷放大后的窗口量：条件求值 16,698,472 次、动作执行 16,002,505 条；
-/// 头部热点＝N1I 过滤条件（16,215,848 次，死亡事件过滤器被枚举放大）与
-/// C9O 动作（15,996,000 条）；条件函数内两类 native 结构化拒（叶计 0）：
-/// IsUnitInRegion（E-0318 Q5 沿留）与 IsUnitType（e0269f 沿留）。
+/// JASS 实参转换修复（`252e43467`）后不再有 0.1ms 重臂放大：0.39s 短窗内
+/// 条件求值 14 次、动作执行 2 条，N1I/C9O 零进入，条件内零结构化拒。修复前
+/// 16,698,472/16,002,505 与 IsUnitInRegion/IsUnitType 拒读数均随重臂放大
+/// 作废。
 #[test]
 fn dota_window_condition_and_action_volumes() {
     let dota_lane::Booted {
@@ -601,36 +601,24 @@ fn dota_window_condition_and_action_volumes() {
         "WINDOW volumes cond={} action={} N1I={n1i} C9O={c9o} errs={:?}",
         read.cond_runs, read.action_runs, read.cond_errs
     );
-    assert_eq!(
-        read.cond_runs, 16_698_472,
-        "窗口条件求值总数（缺陷放大读数）"
-    );
-    assert_eq!(
-        read.action_runs, 16_002_505,
-        "窗口动作执行总数（缺陷放大读数）"
-    );
-    assert_eq!(n1i, 16_215_848, "N1I 过滤条件求值次数");
-    assert_eq!(c9o, 15_996_000, "C9O 动作执行条数");
-    // 结构化拒逐类（E-0318 Q5＋e0269f 沿留——开局窗口即触发的样本面）。
-    let in_region = read.cond_errs.get("IsUnitInRegion").copied().unwrap_or(0);
-    let is_type = read.cond_errs.get("IsUnitType").copied().unwrap_or(0);
-    assert!(in_region > 0, "IsUnitInRegion 结构化拒在窗口条件内出现");
-    assert!(is_type > 0, "IsUnitType 结构化拒在窗口条件内出现");
-    assert_eq!(
-        read.cond_errs.len(),
-        2,
-        "窗口条件拒类恰两类（锚={:#x}/{:#x}）",
-        ANCHOR_IS_UNIT_IN_REGION,
-        ANCHOR_IS_UNIT_TYPE
+    assert_eq!(read.cond_runs, 14, "短窗条件求值总数（修复后实跑低水位）");
+    assert_eq!(read.action_runs, 2, "短窗动作执行总数（修复后实跑低水位）");
+    assert_eq!(n1i, 0, "N1I 过滤条件短窗零求值");
+    assert_eq!(c9o, 0, "C9O 动作短窗零执行");
+    assert!(
+        read.cond_errs.is_empty(),
+        "短窗条件与动作零结构化拒（得 {:?}）",
+        read.cond_errs
     );
 }
 
-/// 开局状态变化逐项：中立敌对玩家刷野（回调创建单位的身份面）。
+/// 开局状态变化逐项：短窗内零中立敌对新增（布怪定时器在窗口外）。
 ///
 /// 脚本侧依据：main 内 `set DO=Player(12)` 绑定站（L92700）＋ nkob 类型
-/// `CreateUnit(DO,1852534626,…)` 创建站（L23580 等）。产品实跑：0.39s 窗口
-/// 内活性单位 122→592，新增 470 个全部归属玩家 12（中立敌对），36 类型
-/// 含野怪样本（nkob/ngns/ncen/nsat/nogm）。
+/// `CreateUnit(DO,1852534626,…)` 创建站（L23580 等）仍在档。JASS 实参转换
+/// 修复（`252e43467`）后 60s 刷野定时器按真值延期，0.39s 窗口内活性单位
+/// 122→122、新增 0；修复前 470 新增（玩家 12，36 类型）系 timeout 读 0
+/// 引起的短窗伪读数，已作废。
 #[test]
 fn dota_window_creates_neutral_hostile_units() {
     let dota_lane::Booted {
@@ -695,18 +683,15 @@ fn dota_window_creates_neutral_hostile_units() {
         new_by_kind.len()
     );
     assert_eq!(units_at_open, 122, "开门时活性单位（DOTA-TICK 基线读数）");
-    assert_eq!(face.units.len(), 592, "窗口后活性单位（DOTA-TICK 读数）");
-    assert_eq!(new_total, 470, "窗口新增单位数（回调创建面）");
     assert_eq!(
-        new_owners,
-        std::iter::once(12).collect(),
-        "新增面单归属＝玩家 12（中立敌对，脚本 DO 绑定站 L92700）"
+        face.units.len(),
+        122,
+        "0.39s 短窗后活性单位（刷野定时器未到期，零新增）"
     );
-    for sample in ["nkob", "ngns", "ncen", "nsat", "nogm"] {
-        assert!(
-            new_by_kind.contains_key(sample),
-            "新增类型应含野怪样本 {sample}（实得 {} 类）",
-            new_by_kind.len()
-        );
-    }
+    assert_eq!(new_total, 0, "短窗新增单位数（回调未到刷野时刻）");
+    assert!(new_owners.is_empty(), "短窗无新增归属");
+    assert!(
+        new_by_kind.is_empty(),
+        "短窗无新增类型（得 {new_by_kind:?}）"
+    );
 }

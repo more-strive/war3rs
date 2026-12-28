@@ -669,7 +669,7 @@ fn v_pf_08_placement_unit_branch_ring_predicate_and_unsupported() {
     tga[12] = 2; // width=2
     tga[14] = 2; // height=2
     tga[16] = 32; // bpp
-    tga[17] = 0x20; // top-down
+    tga[17] = 0x28; // top-down + 8-bit alpha depth（32bpp TGA 描述符自检）
     tga.extend_from_slice(&[0u8; 16]);
     let fp = try_footprint_lookup(&tga).expect("合成 TGA 解码");
     assert_eq!((fp.rows, fp.cols, fp.flag64), (2, 2, 0));

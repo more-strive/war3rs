@@ -30,8 +30,8 @@ use common::sha256;
 use std::path::Path;
 
 use war3::audio::{
-    master, AudioDirector, BackendCall, LoopFrameState, NameResolver, PlayChannel,
-    RecordingBackend, ScreenMusicOutcome, StopScope,
+    AudioDirector, BackendCall, LoopFrameState, NameResolver, PlayChannel, RecordingBackend,
+    ScreenMusicOutcome, StopScope,
 };
 use war3::fdf::cframe::{def_node_from_tree, DefNode, FrameId};
 use war3::fdf::dfa::Dfa;
@@ -120,7 +120,7 @@ fn recording_director<R: NameResolver>(resolver: R) -> AudioDirector<RecordingBa
     AudioDirector {
         backend: RecordingBackend::new(),
         resolver,
-        master_flags: master::SCREEN_MUSIC,
+        master_flags: war3::audio::category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -177,11 +177,13 @@ fn defs(frames: &[(&str, &str)]) -> DefNode {
     DefNode {
         fdf_kind: None, // 屏根由工厂建；子树挂屏根
         name: None,
+        tree_id: None,
         children: frames
             .iter()
             .map(|(n, k)| DefNode {
                 fdf_kind: Some((*k).to_string()),
                 name: Some((*n).to_string()),
+                tree_id: None,
                 children: vec![],
             })
             .collect(),

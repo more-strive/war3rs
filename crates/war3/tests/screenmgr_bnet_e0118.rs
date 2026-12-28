@@ -19,7 +19,7 @@ mod common;
 
 use common::sha256;
 use std::path::Path;
-use war3::audio::{master, AudioDirector, LoopFrameState, NameResolver, NullBackend};
+use war3::audio::{AudioDirector, LoopFrameState, NameResolver};
 use war3::fdf::cframe::DefNode;
 use war3::glue::bnet;
 use war3::glue::cases;
@@ -74,6 +74,7 @@ fn bnet_main_defs() -> DefNode {
     DefNode {
         fdf_kind: None,
         name: None,
+        tree_id: None,
         children: [
             "TOSButton",
             "NewAccountButton",
@@ -89,6 +90,7 @@ fn bnet_main_defs() -> DefNode {
         .map(|n| DefNode {
             fdf_kind: Some("GLUETEXTBUTTON".to_string()),
             name: Some((*n).to_string()),
+            tree_id: None,
             children: vec![],
         })
         .collect(),
@@ -203,6 +205,7 @@ fn bnet_main_build_and_navigation() {
     let empty = DefNode {
         fdf_kind: None,
         name: None,
+        tree_id: None,
         children: vec![],
     };
     m.build_screen(2, Some(&empty)).expect("MM 构建");
@@ -318,6 +321,7 @@ fn bnet_main_domain_and_chatroom_left_out() {
             Some(&DefNode {
                 fdf_kind: None,
                 name: None,
+                tree_id: None,
                 children: vec![]
             })
         ),
@@ -355,7 +359,7 @@ fn bnet_main_audio_slot_and_transition() {
     let mut dir = AudioDirector {
         backend: war3::audio::RecordingBackend::new(),
         resolver: MissResolver,
-        master_flags: master::SCREEN_MUSIC,
+        master_flags: war3::audio::category::WordView,
         master_alt_gate: true,
         listener: [0.0; 3],
         cutoff_cap: 0.0,
@@ -372,6 +376,7 @@ fn bnet_main_audio_slot_and_transition() {
     let empty = DefNode {
         fdf_kind: None,
         name: None,
+        tree_id: None,
         children: vec![],
     };
     m.build_screen(2, Some(&empty)).expect("MM");

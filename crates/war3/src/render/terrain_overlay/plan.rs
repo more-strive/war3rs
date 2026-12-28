@@ -159,11 +159,13 @@ pub fn overlay_bucket_canvases(
     Ok((canvas, mapping))
 }
 
-/// 覆盖层 CPU oracle（不透明逐桶；中心纹素=桶纹理层中心——E-0252 ③
-/// 采样契约的验证面承载）。
+/// 覆盖层 CPU oracle（逐桶中心纹素采样后按引擎 alpha 色洗混合到透明黑
+/// clear——E-0252 ③ 采样契约＋R291/E-0234 混合态承载）。
 ///
-/// tile→桶→活动层中心纹素；SKIP/未绑定桶=保持零色（不入组不画；GPU 侧
-/// clear 须传黑）。返回 None=画布装配失败（结构化错误面归构造侧承载）。
+/// 管线混合态：color=SrcAlpha/OneMinusSrcAlpha/Add，alpha=One/OneMinusSrcAlpha/Add；
+/// 逐格仅一个活动桶绘制一次，故单层混合结果＝`rgb*c.a/255`、alpha 原值。
+/// SKIP/未绑定桶=保持零色（不入组不画；GPU 侧 clear 须传透明黑）。返回
+/// None=画布装配失败（结构化错误面归构造侧承载）。
 pub fn overlay_opaque_oracle(
     overlay: &TerrainOverlayMesh,
     plan: &OverlayTexturePlan,
@@ -183,7 +185,13 @@ pub fn overlay_opaque_oracle(
         };
         let l = canvas.layers.get(layer as usize)?;
         let src = (ty * canvas.width as usize + tx) * 4;
-        out[idx * 4..idx * 4 + 4].copy_from_slice(&l[src..src + 4]);
+        let px = &l[src..src + 4];
+        let a = px[3] as u32;
+        let mix = |c: u8| ((c as u32 * a + 127) / 255) as u8;
+        out[idx * 4] = mix(px[0]);
+        out[idx * 4 + 1] = mix(px[1]);
+        out[idx * 4 + 2] = mix(px[2]);
+        out[idx * 4 + 3] = px[3];
     }
     Some(out)
 }

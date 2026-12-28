@@ -396,12 +396,21 @@ fn string_domain_boundaries() {
         x.qb().multiboards.get(1).unwrap().title,
         "不在字面量表的文本"
     );
-    let err = x
+    let out = x
         .core
         .try_call("MultiboardGetTitleText", &[mb])
-        .unwrap_err();
-    assert!(err.what.contains("串"), "返回串拒因：{}", err.what);
-    assert_eq!(err.anchor, 0x6f1f_1180);
+        .expect("运行期串可达桥（E-0211 增补R：未命中字面量表入 core 串堆）");
+    assert_eq!(out.kind, slot_kind::STRING);
+    assert!(
+        out.value >= war3::script_runtime::stream_vm::RUNTIME_STRING_BASE,
+        "运行期串 id 应落运行期堆（得 {:#x}）",
+        out.value
+    );
+    assert_eq!(
+        x.core.strings.get(out.value),
+        Some("不在字面量表的文本"),
+        "运行期串堆内容回读"
+    );
     x.call("MultiboardSetTitleText", &[mb, s(S_TITLE)]);
     let out = x.call("MultiboardGetTitleText", &[mb]);
     assert_eq!(

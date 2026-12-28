@@ -219,6 +219,7 @@ struct PumpBridge {
     requests: VecDeque<u32>,
     notified: Vec<(String, bool)>,
     outcomes: Vec<NestedOutcome>,
+    strings: StringHeap,
 }
 
 impl NativeBridge for PumpBridge {
@@ -227,6 +228,12 @@ impl NativeBridge for PumpBridge {
     }
     fn call(&mut self, _name: &str, _args: &[Slot]) -> Slot {
         Slot { kind: 0, value: 0 }
+    }
+    fn intern_string(&mut self, text: &str) -> i32 {
+        self.strings.intern(text)
+    }
+    fn runtime_string_text(&self, id: i32) -> Option<String> {
+        self.strings.get(id).map(str::to_string)
     }
     fn on_string_array_write(&mut self, text: &str, replaced_out: bool) {
         self.notified.push((text.to_string(), replaced_out));
@@ -317,6 +324,7 @@ fn c14_notify_vm_attended_pump_and_zero_notify_on_unchanged() {
         requests: VecDeque::from([pump_entry as u32]),
         notified: Vec::new(),
         outcomes: Vec::new(),
+        strings: StringHeap::new(),
     };
     // ①②：writer 两次异值写——通知序＋通知后泵。
     {
@@ -325,7 +333,6 @@ fn c14_notify_vm_attended_pump_and_zero_notify_on_unchanged() {
                 ("arr", slot_kind::STRING),
                 ("pump_hits", slot_kind::INTEGER),
             ]),
-            strings: StringHeap::new(),
             bridge: Some(&mut bridge),
         };
         {
@@ -367,7 +374,6 @@ fn c14_notify_vm_attended_pump_and_zero_notify_on_unchanged() {
     {
         let mut session2 = VmSession {
             globals: seed_globals(&[("arr", slot_kind::STRING)]),
-            strings: StringHeap::new(),
             bridge: Some(&mut bridge),
         };
         let mut vm2 = StreamVm::new(program2.words, program2.loaded, w2)

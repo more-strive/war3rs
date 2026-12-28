@@ -269,7 +269,9 @@ fn t0_identity_gates() {
     let summary =
         std::fs::read(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).join(SUMMARY_REL))
             .expect("读摘要");
-    assert_eq!(hex(&summary), SUMMARY_SHA256, "e0331s 摘要 sha256 锚");
+    // 工作树 CRLF -> LF 归一待哈希（摘要登记值为 LF blob）。
+    let summary_lf: Vec<u8> = summary.iter().copied().filter(|&c| c != b'\r').collect();
+    assert_eq!(hex(&summary_lf), SUMMARY_SHA256, "e0331s 摘要 sha256 锚");
     let st = String::from_utf8_lossy(&summary).into_owned();
     assert!(st.contains("PASS=146 FAIL=0"), "摘要全绿行");
     assert!(

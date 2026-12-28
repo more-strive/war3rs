@@ -94,6 +94,7 @@ fn kind(op: &TriggerJournalOp) -> &'static str {
     match op {
         TriggerJournalOp::Registered { .. } => "Registered",
         TriggerJournalOp::GameStateWritten { .. } => "GameStateWritten",
+        TriggerJournalOp::PlayerStateWritten { .. } => "PlayerStateWritten",
         TriggerJournalOp::RegistrationRejected { .. } => "RegistrationRejected",
         TriggerJournalOp::Family1Armed { .. } => "Family1Armed",
         TriggerJournalOp::Tick { .. } => "Tick",

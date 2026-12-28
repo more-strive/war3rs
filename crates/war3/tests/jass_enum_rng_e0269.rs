@@ -652,8 +652,24 @@ fn is_unit_type_hero_structure_classification() {
         1
     );
     core.set_unit_class_bits(hero, 0);
+    // DEAD（case 1）：+0x5c bit8 选择性（E-0247 ⑥／E-0318 R444 世界态写面）。
+    core.set_unit_flags_5c(hero, 0x100);
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(hero), i(1)]).unwrap()),
+        1,
+        "仅 bit8→DEAD=1"
+    );
+    for flags in [0u32, 0x200, 0x20] {
+        core.set_unit_flags_5c(hero, flags);
+        assert_eq!(
+            ret(core.try_call("IsUnitType", &[i(hero), i(1)]).unwrap()),
+            0,
+            "flags={flags:#x}→DEAD=0"
+        );
+    }
+    core.set_unit_flags_5c(hero, 0);
     // 走查族臂维持结构化拒（体在档、结构未集成）。
-    for ut in [1i32, 5, 0xb, 0x15] {
+    for ut in [5i32, 0xb, 0x15] {
         assert!(
             core.try_call("IsUnitType", &[i(hero), i(ut)]).is_err(),
             "case {ut} 应拒"
@@ -697,11 +713,39 @@ fn event_source_reader_trio() {
         0,
         "非死亡键"
     );
-    // GetKillingUnit：匹配键=killer 解析体未逐→结构化拒；不匹配→0。
+    // GetKillingUnit：死亡双桶键＋ctx killer 句柄（E-0318 R444/R447）→句柄，
+    // 无 killer／无效句柄／非死亡键→0（非拒）。
     core.set_event_ctx(0x80214, 0x8000_1111_u32 as i32);
-    assert!(core.try_call("GetKillingUnit", &[]).is_err());
+    core.set_event_ctx_killer(Some(0x8000_4444_u32 as i32));
+    assert_eq!(
+        ret(core.try_call("GetKillingUnit", &[]).unwrap()),
+        0x8000_4444_u32 as i32
+    );
+    core.set_event_ctx(0x80235, 0x8000_2222_u32 as i32);
+    assert_eq!(
+        ret(core.try_call("GetKillingUnit", &[]).unwrap()),
+        0x8000_4444_u32 as i32,
+        "0x80235 死亡键同读 killer"
+    );
+    core.set_event_ctx_killer(None);
+    assert_eq!(
+        ret(core.try_call("GetKillingUnit", &[]).unwrap()),
+        0,
+        "无 killer→0 非拒"
+    );
+    core.set_event_ctx_killer(Some(0));
+    assert_eq!(
+        ret(core.try_call("GetKillingUnit", &[]).unwrap()),
+        0,
+        "无效 killer→0"
+    );
+    core.set_event_ctx_killer(Some(0x8000_4444_u32 as i32));
     core.set_event_ctx(0x80222, 0x8000_3333_u32 as i32);
-    assert_eq!(ret(core.try_call("GetKillingUnit", &[]).unwrap()), 0);
+    assert_eq!(
+        ret(core.try_call("GetKillingUnit", &[]).unwrap()),
+        0,
+        "非死亡键→0"
+    );
 }
 
 // ===== 14) 构造双读+GetPlayerName 门（E-0269 补记八 字节直读） =====

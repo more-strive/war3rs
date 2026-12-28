@@ -730,7 +730,7 @@ fn game_client_entry_audit_lines() {
     assert_eq!(code, 0, "EXIT=0（melee 完成态）：\n{out}");
     // w44② 既有钉值保持；SCENE-CLIFFMODEL 随 W12-2（FUN_6f72d1d0 4-角/格勘正）重钉。
     for needle in [
-        "SCENE-GEOSET blocks=1152 slots=3875 emissions=2723 cells=192x96 p=64 rebuild=refs2,nonE4265",
+        "SCENE-GEOSET blocks=1152 slots=3875 emissions=2723 ground_textures=6 cells=192x96 p=64 rebuild=refs2,nonE4265",
         "SCENE-CLIFFMODEL requests=cliff20,ramp2393 skips=complex166,orient20 issues=0 pool=82 loaded=82 failed=0 asm-ok=82 asm-fail=0 band=see-SCENE-CLIFFBAND",
         "PRESENTED",
     ] {

@@ -221,7 +221,8 @@ fn v6_process_single_source_view() {
 fn v7_step9_wiring_shape() {
     let src =
         std::fs::read_to_string(repo_root().join("crates/war3/src/bin/game_client/world_build.rs"))
-            .expect("world_build.rs 可读");
+            .expect("world_build.rs 可读")
+            .replace("\r\n", "\n");
     // 守卫恰一站。
     let guard_token = "SilenceBandGuard::enter()";
     assert_eq!(src.matches(guard_token).count(), 1, "step_9 守卫恰一站");
@@ -275,7 +276,10 @@ fn v7_step9_wiring_shape() {
         .find("ChainRecord::new(0x10")
         .expect("步骤 4 记录流世界启动站应存在");
     assert!(i_rec_start < i_enter, "世界启动记录流站应在入带前");
-    for token in ["args.open_gate", "ChainRecord::new(0x1c"] {
+    for token in [
+        "args.open_gate",
+        "world_entry::local_ready::game_ready_record()",
+    ] {
         let i = src.rfind(token).unwrap_or_else(|| panic!("{token} 应存在"));
         assert!(i > i_step5, "{token} 应在带外（带块闭合之后）");
     }

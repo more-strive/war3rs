@@ -9,7 +9,7 @@ use war3::jass::stream::load_stream;
 use war3::jass::{slot_kind, EXIT_COMPLETED};
 use war3::script_runtime::boot::{self, run_named_in, CompiledProgram, BOOT_OP_LIMIT};
 use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
-use war3::script_runtime::stream_vm::{NativeBridge, Slot, VmSession};
+use war3::script_runtime::stream_vm::{NativeBridge, Slot, StringHeap, VmSession};
 use war3::script_runtime::trigger_host::TriggerHost;
 
 // ===== 组合桥：触发器域优先，其余记录回放 =====
@@ -17,6 +17,7 @@ use war3::script_runtime::trigger_host::TriggerHost;
 struct TriggerBridge {
     host: TriggerHost,
     calls: std::cell::RefCell<Vec<String>>,
+    strings: StringHeap,
 }
 
 impl TriggerBridge {
@@ -24,6 +25,7 @@ impl TriggerBridge {
         TriggerBridge {
             host: TriggerHost::new(),
             calls: std::cell::RefCell::new(Vec::new()),
+            strings: StringHeap::new(),
         }
     }
 }
@@ -79,6 +81,14 @@ impl NativeBridge for TriggerBridge {
             Ok(None) => Slot { kind: 0, value: 0 },
             Err(e) => panic!("触发器域证据未闭合面被调：{e:?}"),
         }
+    }
+
+    fn intern_string(&mut self, text: &str) -> i32 {
+        self.strings.intern(text)
+    }
+
+    fn runtime_string_text(&self, id: i32) -> Option<String> {
+        self.strings.get(id).map(str::to_string)
     }
 
     fn take_reentrant_calls(&mut self) -> Vec<u32> {

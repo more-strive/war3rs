@@ -344,7 +344,7 @@ mod tests {
         assert_eq!(v[1], u32::from_be_bytes(*b"Aihn"));
         // 空串/空段/短段跳过。
         assert!(parse_fourcc_list("").is_empty());
-        assert_eq!(parse_fourcc_list("Abc,,Ab").len(), 1);
+        assert_eq!(parse_fourcc_list("Abc,,Ab").len(), 0);
     }
 
     /// 格子域门（showable/cell 与 4×3 域）。

@@ -51,6 +51,20 @@ fn handle(value: u32) -> OverlayModelHandle {
     OverlayModelHandle::new(value).unwrap()
 }
 
+/// 管线 alpha 色洗（R291/E-0234：color=SrcAlpha/OneMinusSrcAlpha，
+/// alpha=One/OneMinusSrcAlpha，Add）在 Rgba8Unorm 目标的混合结果。
+fn blend_over(dst: [u8; 4], src: [u8; 4]) -> [u8; 4] {
+    let sa = src[3] as u32;
+    let rgb = |sc: u8, dc: u8| (((sc as u32 * sa) + dc as u32 * (255 - sa) + 127) / 255) as u8;
+    let a = ((sa * 255 + dst[3] as u32 * (255 - sa) + 127) / 255) as u8;
+    [
+        rgb(src[0], dst[0]),
+        rgb(src[1], dst[1]),
+        rgb(src[2], dst[2]),
+        a,
+    ]
+}
+
 #[test]
 fn closed_gate_and_empty_band_do_not_touch_slots() {
     let block = OverlayBlockId(3);
@@ -294,7 +308,7 @@ fn gpu_per_block_composes_in_band_order_and_keeps_attachments() {
     assert!(blocks.supply(b, block_resources(0x01, 2)));
     assert!(blocks.supply(c, block_resources(0x00, 3)));
 
-    // c 没有子格入桶，a/b 首建后按带序提交，后绘的 b 覆盖 a。
+    // c 没有子格入桶，a/b 首建后按带序提交，后绘的 b 按 alpha 色洗混合 a。
     blocks.advance_frame(CTX970_OVERLAY_PASS_BIT, &[a, c, b]);
     assert_eq!(blocks.draw_order(), &[a, b]);
     assert_eq!(blocks.handle(c), None);
@@ -309,12 +323,15 @@ fn gpu_per_block_composes_in_band_order_and_keeps_attachments() {
         TerrainLayer::OverlayBlocks(&blocks),
     );
     assert!(outcome.terrain_drawn);
-    assert_eq!(
-        pixels,
-        OverlayTexturePlan::pure_color_rgba(4, 2).unwrap().repeat(2)
-    );
+    let clear = [0u8, 0, 0, 0];
+    let a_raw = OverlayTexturePlan::pure_color_rgba(4, 1).unwrap();
+    let b_raw = OverlayTexturePlan::pure_color_rgba(4, 2).unwrap();
+    let a_alone = blend_over(clear, a_raw);
+    let b_alone = blend_over(clear, b_raw);
+    assert_eq!(pixels, blend_over(a_alone, b_raw).repeat(2));
 
-    // 补供 c 涵盖空槽重试，反转 a/b 带序并复用已挂接资源。
+    // 补供 c 涵盖空槽重试（c 改以 coverage=0x01 入桶、class3 不透明绿），
+    // 反转带序 [b,c,a] 并复用已挂接资源：b→c(绿)覆盖→a(白半透明)混合。
     assert!(blocks.supply(c, block_resources(0x01, 3)));
     assert!(!blocks.supply(a, block_resources(0x01, 3)));
     blocks.advance_frame(CTX970_OVERLAY_PASS_BIT, &[b, c, a]);
@@ -330,9 +347,10 @@ fn gpu_per_block_composes_in_band_order_and_keeps_attachments() {
         1,
         TerrainLayer::OverlayBlocks(&blocks),
     );
+    let c_raw = OverlayTexturePlan::pure_color_rgba(4, 3).unwrap();
     assert_eq!(
         pixels,
-        OverlayTexturePlan::pure_color_rgba(4, 1).unwrap().repeat(2)
+        blend_over(blend_over(b_alone, c_raw), a_raw).repeat(2)
     );
 
     for (flags, band) in [(0, &[a][..]), (CTX970_OVERLAY_PASS_BIT, &[][..])] {
@@ -604,17 +622,12 @@ fn gpu_cpu_built_blocks_supply_in_visible_band_order() {
         TerrainLayer::OverlayBlocks(&blocks),
     );
     assert!(outcome.terrain_drawn);
+    let clear = [0u8, 0, 0, 0];
+    let left_px = blend_over(clear, OverlayTexturePlan::pure_color_rgba(4, 1).unwrap());
+    let right_px = blend_over(clear, OverlayTexturePlan::pure_color_rgba(2, 3).unwrap());
     for row in pixels.chunks_exact(20 * 4) {
-        assert_eq!(
-            row[..16 * 4],
-            OverlayTexturePlan::pure_color_rgba(4, 1)
-                .unwrap()
-                .repeat(16)
-        );
-        assert_eq!(
-            row[16 * 4..],
-            OverlayTexturePlan::pure_color_rgba(2, 3).unwrap().repeat(4)
-        );
+        assert_eq!(row[..16 * 4], left_px.repeat(16));
+        assert_eq!(row[16 * 4..], right_px.repeat(4));
     }
 }
 
@@ -633,9 +646,10 @@ fn gpu_cpu_built_blocks_supply_in_visible_band_order() {
 //   f3  0x00  [A,B]     []          1/2       clear clear
 //   f4  0x04  [B,A]     [B,A]       1/2       A色 B色
 //   f5  0x04  [A,B]     [A,B]       1/2       A色 B色
-// A色=pure_color_rgba(4,1)=[ff,ff,ff,80]（plane0 字节 0x01→桶 4）；B色=
-// pure_color_rgba(2,3)=[00,ff,00,ff]（字节 0x02→桶 2）；clear=[0;4]（Frame3d
-// 黑 clear）。f1/f2 即 B 资源与绘制序的单独验证；f4 验 A 回场复用原句柄 1。
+// A色=pure_color_rgba(4,1)=[ff,ff,ff,80]（plane0 字节 0x01→桶 4）经 R291
+// alpha 色洗后=[80,80,80,80]；B色=pure_color_rgba(2,3)=[00,ff,00,ff]（字节
+// 0x02→桶 2，α=ff 不变）；clear=[0;4]（Frame3d 透明黑 clear）。f1/f2 即 B
+// 资源与绘制序的单独验证；f4 验 A 回场复用原句柄 1。
 #[test]
 fn gpu_block_out_of_band_frames_skip_draw_and_reentry_reuses_handle() {
     let Some((device, queue)) = warp_device() else {
@@ -668,9 +682,9 @@ fn gpu_block_out_of_band_frames_skip_draw_and_reentry_reuses_handle() {
         source.build_block([1, 0], &plan_b, 0x4e, project).unwrap()
     ));
 
-    let a_color = OverlayTexturePlan::pure_color_rgba(4, 1).unwrap();
-    let b_color = OverlayTexturePlan::pure_color_rgba(2, 3).unwrap();
     let clear = [0u8; 4];
+    let a_color = blend_over(clear, OverlayTexturePlan::pure_color_rgba(4, 1).unwrap());
+    let b_color = blend_over(clear, OverlayTexturePlan::pure_color_rgba(2, 3).unwrap());
     let expect_row = |left: [u8; 4], right: [u8; 4]| -> Vec<u8> {
         let mut row = left.repeat(16);
         row.extend_from_slice(&right.repeat(16));

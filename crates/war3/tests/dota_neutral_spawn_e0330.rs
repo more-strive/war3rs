@@ -3,7 +3,7 @@
 //! 对应 `docs/DOTA_STATUS.md` §7 建议验证顺序第 5 步「验证地图玩法」的首件＝
 //! §5 行「野怪刷新、追击、脱战、回营、拉野、叠野」（待验证）中的**世界态侧**：
 //! 营地查询、刷新时刻、单位生成。先例=`dota_trig_callbacks_e0211`（开局回调
-//! 链逐项面——本测在其读数上把 owner-12 布怪面钉到逐类型）。
+//! 链逐项面——本测钉 0.39s 短窗零新增、脚本创建站在档与 GetCreepCamp 臂接线）。
 //!
 //! # 证据契约（在库，零新取证）
 //!
@@ -18,9 +18,10 @@
 //!   的**填充方未转录**（melee 刷野系统属世界模拟层，AiTacticalWorld 反馈
 //!   接口交接面）⇒ 本测的营地事实（level/is_air/distance）＝宿主显式供给
 //!   （产品组合根同形），**非引擎语义断言**；等级表来源未取证＝未决。
-//! - **E-0231 事实J/K＋E-0211 增补Q**＝开局窗口的回调驱动面（0:00 布怪由
-//!   脚本回调创建——`dota_trig_callbacks_e0211` STATE 读数：窗口新增 470
-//!   全归玩家 12）。
+//! - **E-0231 事实J/K＋E-0211 增补Q**＝开局窗口的回调驱动面；JASS 实参转换
+//!   修复（`252e43467`）后 timeout 按真值生效，DotA 60s 刷野定时器不在
+//!   0.39s 短窗内到期——窗口新增 0（旧 470 新增读数系 timeout 读 0 的伪读数，
+//!   已由 `dota_trig_callbacks_e0211` STATE 面作废）。
 //!
 //! # 脚本侧依据（war3map.j 机械解析）
 //!
@@ -38,10 +39,11 @@
 //! - **营地结构**（每营地构成/等级/归属聚合）无引擎侧证据：营地数组的填充
 //!   方与 DotA 营地等级表均未转录——本测不聚合营地、不钉营地数。
 //! - **刷新时刻**（原版每分钟刷无人营地）＝引擎 melee 刷野系统未取证、产品
-//!   未建模：本测只钉「开局窗口（0.39s）内布怪单波完成、零二次生成」的
-//!   实跑读数；窗口外的刷新行为不在断言面。
+//!   未建模：本测只钉「开局短窗（0.39s）内零单位生成（仅 main 期 1 只
+//!   n00L 基线）」的实跑读数；窗口外（含 60s 首个定时到期）的刷新行为不在
+//!   断言面。
 //! - 类型语义（36 类型中哪些是野怪/哪些是系统占位）＝脚本注释与对象表
-//!   未查证——不猜，按类型名机械对拍。
+//!   未查证——不猜；脚本侧只按 fourCC 创建站存在性机械对拍。
 //!
 //! 语料门与台架＝`tests/dota_lane/mod.rs`；读数供给同走时纪律（显式注入）。
 
@@ -66,47 +68,48 @@ use war3::world_runtime::ai::tactical::CreepCampFacts;
 const CLOSED_FRAMES: usize = 3;
 const GATED_FRAMES: usize = 24;
 
-/// 窗口后 owner-12 活性集逐类型只数（实跑读数；脚本侧锚＝BE 整数 id——
-/// KEEP 形 `CreateUnit(DO,<id>,x,y,0)`／n0LC＝ASSIGN 形
-/// `CreateUnitAtLoc(Player(12),<id>,BFO,bj_UNIT_FACING)`）。
+/// 脚本侧 36 类型 owner-12 保留型创建站锚（BE 整数 fourCC id；KEEP 形
+/// `CreateUnit(DO,<id>,x,y,0)`／n0LC＝ASSIGN 形
+/// `CreateUnitAtLoc(Player(12),<id>,BFO,bj_UNIT_FACING)`）。仅作脚本站存在性
+/// 对照，窗口内不生成这些类型。
 #[rustfmt::skip]
-const EXPECT_NEUTRAL_TYPES: [(&str, u32, i32); 36] = [
-    ("n00S", 12, 1848651859),
-    ("n026", 26, 1848652342),
-    ("n0HW",  6, 1848658007),
-    ("n0HX",  3, 1848658008),
-    ("n0LC",  8, 1848659011), // ASSIGN 站锚
-    ("n0LD", 16, 1848659012),
-    ("nbdk", 14, 1851941995),
-    ("nbdo",  4, 1851941999),
-    ("nbds",  2, 1851942003),
-    ("nbwm",  7, 1851946861),
-    ("ncen", 12, 1852007790),
-    ("ncnk", 12, 1852010091),
-    ("ndtr", 24, 1852077170),
-    ("ndtw", 12, 1852077175),
-    ("nfpc", 11, 1852207203),
-    ("nfpu", 11, 1852207221),
-    ("nfsh",  4, 1852207976),
-    ("nftb", 20, 1852208226),
-    ("nggr",  8, 1852270450),
-    ("ngh1",  4, 1852270641),
-    ("ngns", 27, 1852272243),
-    ("ngst", 16, 1852273524),
-    ("njg1", 14, 1852466993),
-    ("njga",  7, 1852467041),
-    ("nkob", 18, 1852534626),
-    ("nkol", 12, 1852534636),
-    ("nkot",  6, 1852534644),
-    ("nogm", 22, 1852794733),
-    ("nomg", 11, 1852796263),
-    ("nowb", 16, 1852798818),
-    ("nowe",  8, 1852798821),
-    ("npfl",  8, 1852860012),
-    ("nsat", 27, 1853055348),
-    ("nsth", 11, 1853060200),
-    ("nstl", 27, 1853060204),
-    ("nwlg", 24, 1853320295),
+const EXPECT_NEUTRAL_TYPES: [(&str, i32); 36] = [
+    ("n00S", 1848651859),
+    ("n026", 1848652342),
+    ("n0HW", 1848658007),
+    ("n0HX", 1848658008),
+    ("n0LC", 1848659011),
+    ("n0LD", 1848659012),
+    ("nbdk", 1851941995),
+    ("nbdo", 1851941999),
+    ("nbds", 1851942003),
+    ("nbwm", 1851946861),
+    ("ncen", 1852007790),
+    ("ncnk", 1852010091),
+    ("ndtr", 1852077170),
+    ("ndtw", 1852077175),
+    ("nfpc", 1852207203),
+    ("nfpu", 1852207221),
+    ("nfsh", 1852207976),
+    ("nftb", 1852208226),
+    ("nggr", 1852270450),
+    ("ngh1", 1852270641),
+    ("ngns", 1852272243),
+    ("ngst", 1852273524),
+    ("njg1", 1852466993),
+    ("njga", 1852467041),
+    ("nkob", 1852534626),
+    ("nkol", 1852534636),
+    ("nkot", 1852534644),
+    ("nogm", 1852794733),
+    ("nomg", 1852796263),
+    ("nowb", 1852798818),
+    ("nowe", 1852798821),
+    ("npfl", 1852860012),
+    ("nsat", 1853055348),
+    ("nsth", 1853060200),
+    ("nstl", 1853060204),
+    ("nwlg", 1853320295),
 ];
 
 /// owner-12 活性集逐类型只数（removed 旗行口径；类型＝BE fourCC 名）。
@@ -130,8 +133,8 @@ fn owner12_alive(exec: &war3::script_runtime::tick_exec::TickExecDomain) -> u32 
         .count() as u32
 }
 
-/// 0:00 布怪面逐项：36 类型只数与脚本侧保留型创建站一一在档；总只数 470、
-/// 全归玩家 12；脚本侧玩家 12 绑定站与布怪函数群在档。
+/// 短窗 world 态面：脚本侧 36 类型保留型创建站在档，但 0.39s 窗口内零布怪
+/// （仅 main 期 n00L 基线 1 只）。玩家 12 绑定站与创建站群仍在档。
 #[test]
 fn dota_initial_neutral_spawn_types_match_script() {
     let dota_lane::Booted {
@@ -149,14 +152,13 @@ fn dota_initial_neutral_spawn_types_match_script() {
     let binds = script.matches("set DO=Player(12)").count();
     assert!(binds >= 2, "脚本 DO=Player(12) 绑定站应≥2（得 {binds}）");
     // 36 类型的保留型创建站锚逐项在档。
-    for (kind, count, id) in EXPECT_NEUTRAL_TYPES {
+    for (kind, id) in EXPECT_NEUTRAL_TYPES {
         let keep = format!("CreateUnit(DO,{id},x,y,0)");
         let assign = format!("CreateUnitAtLoc(Player(12),{id},BFO,bj_UNIT_FACING)");
         assert!(
             script.contains(&keep) || script.contains(&assign),
             "类型 {kind}（id={id}）应有 owner-12 保留型创建站"
         );
-        assert!(count > 0, "{kind} 只数>0");
     }
     let _ = &mut host;
     // 产品实跑：开门＋窗口。
@@ -175,34 +177,29 @@ fn dota_initial_neutral_spawn_types_match_script() {
         types.len(),
         total
     );
-    // main 期已存在的 owner-12 单位（ASSIGN 站创建面；窗口回调不创建 n00L）。
+    // main 期已存在的 owner-12 单位（ASSIGN 站创建面）；60s 刷野定时器在
+    // 0.39s 短窗内未到期，窗口不新增任何 owner-12 单位。
     assert_eq!(
         types.get("n00L").copied(),
         Some(1),
         "main 期 n00L 单位（ASSIGN 站）"
     );
-    assert_eq!(
-        types.len(),
-        37,
-        "owner-12 类型数＝布怪 36＋main 期 1（实跑读数）"
-    );
-    assert_eq!(
-        total, 471,
-        "owner-12 活性总数＝布怪 470＋main 期 1（实跑读数）"
-    );
-    for (kind, count, _) in EXPECT_NEUTRAL_TYPES {
-        assert_eq!(
-            types.get(kind).copied(),
-            Some(count),
-            "类型 {kind} 活性只数（实跑读数）"
+    assert_eq!(types.len(), 1, "短窗 owner-12 类型数仅 main 期 1 类");
+    assert_eq!(total, 1, "短窗 owner-12 活性总数仅 main 期 1 只");
+    for (kind, _) in EXPECT_NEUTRAL_TYPES {
+        assert!(
+            !types.contains_key(kind),
+            "短窗内不应生成布怪类型 {kind}（得 {:?}）",
+            types.get(kind)
         );
     }
 }
 
-/// 刷新面现状读数：窗口内布怪单波完成、其后零二次生成（实跑读数）。
+/// 刷新面现状读数：0.39s 短窗内零生成（仅 main 期基线 1 只）。
 ///
+/// 脚本 60s 刷野定时器在 timeout 实参修复（`252e43467`）后按真值延期；
 /// 「每分钟刷野」＝引擎 melee 刷野系统未取证、产品未建模（E-0330 委派沿留）
-/// ——本测只钉窗口内现状；窗口外的刷新行为不在断言面。
+/// ——本测只钉短窗内零生成；窗口外刷新行为不在断言面。
 #[test]
 fn dota_neutral_spawn_single_wave_in_window() {
     let dota_lane::Booted {
@@ -227,18 +224,14 @@ fn dota_neutral_spawn_single_wave_in_window() {
         per_frame.push(owner12_alive(&exec));
     }
     eprintln!("SPAWN-WAVE per_frame={per_frame:?}");
-    // 逐帧整表（实跑读数）：前 8 帧＝main 期基线 1 只；第 9 帧起回调布怪
-    // 逐帧递增至第 24 帧 471（布怪 470＋基线 1）。回归锁＝确定性回调序。
-    const EXPECT_FRAME: [u32; 24] = [
-        1, 1, 1, 1, 1, 1, 1, 1, 35, 63, 91, 119, 147, 176, 203, 233, 264, 296, 325, 354, 380, 413,
-        441, 471,
-    ];
+    // 逐帧整表（实跑读数）：24 帧全为 main 期基线 1 只（60s 首刷在窗口外）。
+    const EXPECT_FRAME: [u32; 24] = [1; 24];
     assert_eq!(
         per_frame, EXPECT_FRAME,
-        "窗口逐帧 owner-12 活性（布怪递增序；实跑读数）"
+        "窗口逐帧 owner-12 活性（短窗零生成；实跑读数）"
     );
-    // 单波：布怪期间零回落（逐帧差分全非负＝窗口内零移除/零死亡；「每
-    // 分钟刷野」的引擎面未取证＝窗口外刷新行为不在断言面，见模块头边界）。
+    // 短窗零生成/零回落（逐帧差分全非负；「每分钟刷野」引擎面未取证＝窗口
+    // 外刷新行为不在断言面，见模块头边界）。
     let diffs: Vec<i64> = per_frame
         .windows(2)
         .map(|w| w[1] as i64 - w[0] as i64)
@@ -252,8 +245,8 @@ fn dota_neutral_spawn_single_wave_in_window() {
 /// 营地查询＝GetCreepCamp native 臂在真实 DotA 会话上的接线（显式供给面）。
 ///
 /// 营地事实（level/is_air/distance/unit）＝`AiWorldState.creep_camps` 宿主
-/// 供给（引擎营地数组填充方未转录——E-0330 委派沿留）：本测以布怪世界态的
-/// 真单位句柄构造营地事实，钉臂的 G01/G03/命中三面在真实会话上的行为；
+/// 供给（引擎营地数组填充方未转录——E-0330 委派沿留）：本测以真实会话活
+/// 单位的句柄构造营地事实，钉臂的 G01/G03/命中三面在真实会话上的行为；
 /// 过滤核与臂的合成行为已由 `battle_ai_e0330` G 组钉住，不重测。
 #[test]
 fn dota_get_creep_camp_arm_on_real_session() {
@@ -275,20 +268,18 @@ fn dota_get_creep_camp_arm_on_real_session() {
     {
         push_frame(&mut chain, &mut host, ts);
     }
-    // 真单位句柄（布怪样本 nkob 的活性实例）＋独立第二只（距离判优面）。
-    let (nkob_a, nkob_b) = {
+    // 真单位句柄（开局会话活性单位）＋独立第二只（距离判优面）。
+    let (camp_a, camp_b) = {
         let exec = chain.script_exec_mut().expect("车道在场");
         let mut ids = exec
             .core
             .units()
             .iter()
-            .filter(|(_, r)| {
-                !r.removed && r.owner == 12 && r.unit_id == i32::from_be_bytes(*b"nkob")
-            })
+            .filter(|(_, r)| !r.removed)
             .map(|(h, _)| *h);
         (
-            ids.next().expect("nkob 活性实例"),
-            ids.next().expect("nkob 第二实例"),
+            ids.next().expect("活性单位样本一"),
+            ids.next().expect("活性单位样本二"),
         )
     };
     let int_slot = |v: i32| stream_vm::Slot {
@@ -321,7 +312,7 @@ fn dota_get_creep_camp_arm_on_real_session() {
             ignored: false,
             has_unit: true,
             distance: 500.0,
-            unit: nkob_a,
+            unit: camp_a,
         },
         CreepCampFacts {
             level: 1,
@@ -329,7 +320,7 @@ fn dota_get_creep_camp_arm_on_real_session() {
             ignored: false,
             has_unit: true,
             distance: 1000.0,
-            unit: nkob_b,
+            unit: camp_b,
         },
     ];
     let r = exec
@@ -339,7 +330,7 @@ fn dota_get_creep_camp_arm_on_real_session() {
             &[int_slot(1), int_slot(5), bool_slot(false)],
         )
         .expect("GetCreepCamp 过桥");
-    assert_eq!(r.value, nkob_a, "命中返最近营地单位句柄（滞回带内）");
+    assert_eq!(r.value, camp_a, "命中返最近营地单位句柄（滞回带内）");
     // G03（全滤返 0）：等级域外全滤。
     let r = exec
         .core
@@ -356,7 +347,7 @@ fn dota_get_creep_camp_arm_on_real_session() {
         ignored: false,
         has_unit: true,
         distance: 300.0,
-        unit: nkob_a,
+        unit: camp_a,
     }];
     let r = exec
         .core

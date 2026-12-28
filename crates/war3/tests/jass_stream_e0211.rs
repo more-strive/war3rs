@@ -710,7 +710,33 @@ fn run_named_boot_contract_synthetic() {
 
 // ===== 增补R：串拼接 0x20（RCString 串堆族）=====
 
-use war3::script_runtime::stream_vm::{StringHeap, VmSession, RUNTIME_STRING_BASE};
+use war3::script_runtime::stream_vm::{
+    NativeBridge, Slot, StringHeap, VmSession, RUNTIME_STRING_BASE,
+};
+
+/// 最小堆桥（12dc7972 后运行期串堆宿主=桥；程序零 native 面）。
+#[derive(Default)]
+struct StringsBridge {
+    strings: StringHeap,
+}
+
+impl NativeBridge for StringsBridge {
+    fn info(&self, _name: &str) -> Option<(u8, u8)> {
+        None
+    }
+
+    fn call(&mut self, _name: &str, _args: &[Slot]) -> Slot {
+        Slot { kind: 0, value: 0 }
+    }
+
+    fn intern_string(&mut self, text: &str) -> i32 {
+        self.strings.intern(text)
+    }
+
+    fn runtime_string_text(&self, id: i32) -> Option<String> {
+        self.strings.get(id).map(str::to_string)
+    }
+}
 
 /// 带符号表+会话跑单函数（串拼接臂需要两侧表与运行期串堆）。
 fn run_with_strings(
@@ -720,12 +746,13 @@ fn run_with_strings(
 ) -> (
     Result<war3::script_runtime::stream_vm::VmExit, VmError>,
     Vec<(u8, i32)>,
-    VmSession<'static>,
+    StringHeap,
 ) {
     let words = with_end(funcdef(1, &[], body));
     let loaded = load_stream(&words, &|_| None).expect("装载遍失败");
     let owned: Vec<String> = names.iter().map(|s| s.to_string()).collect();
-    let mut session = VmSession::new();
+    let mut bridge = StringsBridge::default();
+    let mut session = VmSession::with_bridge(&mut bridge);
     let mut vm = StreamVm::new(&words, &loaded, loaded.funcs[0].entry_word)
         .with_symbols(&owned)
         .with_session(&mut session);
@@ -736,9 +763,10 @@ fn run_with_strings(
     let dump = (0u8..8)
         .map(|r| (vm.slot(r).kind, vm.slot(r).value))
         .collect();
-    // 会话借还（串堆内容随会话存活——引擎 CStringManager 进程级同形）。
+    // 串堆随桥存活（引擎 CStringManager 进程级同形；VmSession 不持堆）。
     drop(vm);
-    (res, dump, session)
+    drop(session);
+    (res, dump, bridge.strings)
 }
 
 #[test]
@@ -764,7 +792,7 @@ fn string_concat_runtime_intern_dedup_and_equality() {
         ins(0x20, 3, 1, 2, 0), // s3 = "a"+"b"（再拼接）
         ins(0x1a, 4, 0, 3, 0), // s4 = (s0 == s3)
     ];
-    let (res, dump, session) = run_with_strings(&["a", "b"], &[(1, 0), (2, 1)], &body);
+    let (res, dump, strings) = run_with_strings(&["a", "b"], &[(1, 0), (2, 1)], &body);
     let id = dump[0].1;
     assert_eq!(
         res.unwrap().return_value,
@@ -773,7 +801,7 @@ fn string_concat_runtime_intern_dedup_and_equality() {
     );
     assert_eq!(dump[3].1, id, "同内容拼接 intern 去重同 id");
     assert!(id >= RUNTIME_STRING_BASE, "新内容入运行期域");
-    assert_eq!(session.strings.get(id), Some("ab"));
+    assert_eq!(strings.get(id), Some("ab"));
     assert_eq!(dump[4].1, 1, "0x1a id 等价真");
 }
 

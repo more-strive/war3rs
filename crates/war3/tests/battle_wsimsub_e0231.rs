@@ -6548,13 +6548,16 @@ fn n7_cagent_timer_shells_and_redlines() {
     ] {
         assert!(e0231.contains(tok), "e0231 消费/勘误注记缺 token：{tok}");
     }
-    let ledger = String::from_utf8(read_evidence(".zcode/plans/battle-parity-ledger.md")).unwrap();
+    let ledger = String::from_utf8(read_evidence(
+        ".zcode/plans/battle-parity-ledger-archive.md",
+    ))
+    .unwrap();
     assert!(
         ledger.contains("## R245（2026-12-12 WSIM-W8 对局线纯消费写码窗"),
         "台账 R245 节"
     );
-    let tr = String::from_utf8(read_evidence("docs/tracks/tr-battle.md")).unwrap();
-    assert!(tr.contains("R245"), "tr-battle 前沿行 R245");
+    let tr = String::from_utf8(read_evidence("docs/tracks/tr-battle-flow.md")).unwrap();
+    assert!(tr.contains("R245"), "tr-battle 流水档 R245");
 }
 
 // ── O 节：WSIM-EV11（R246）WS31 ①②③④⑤⑥⑦＋WSIM-EV12（R248）WS32 增补面
@@ -7531,11 +7534,14 @@ fn o8_errata_and_ledger_tokens() {
         "旧「六旁站体未逐」残留"
     );
     // 台账 R249＋轨道前沿行。
-    let ledger = String::from_utf8(read_evidence(".zcode/plans/battle-parity-ledger.md")).unwrap();
+    let ledger = String::from_utf8(read_evidence(
+        ".zcode/plans/battle-parity-ledger-archive.md",
+    ))
+    .unwrap();
     assert!(
         ledger.contains("## R249（2026-12-12 WSIM-W9 对局线纯消费写码窗"),
         "台账 R249 节"
     );
-    let tr = String::from_utf8(read_evidence("docs/tracks/tr-battle.md")).unwrap();
-    assert!(tr.contains("R249"), "tr-battle 前沿行 R249");
+    let tr = String::from_utf8(read_evidence("docs/tracks/tr-battle-flow.md")).unwrap();
+    assert!(tr.contains("R249"), "tr-battle 流水档 R249");
 }
