@@ -1195,6 +1195,19 @@ pub(super) fn launch_world(
 
 #[cfg(test)]
 mod tests {
+    mod dota_identity {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/common/dota_identity.rs"
+        ));
+    }
+    use dota_identity::DOTA_SHA256;
+
+    fn assert_dota_identity(map: &Path) {
+        let hash = sha256_file(map).unwrap();
+        assert!(DOTA_SHA256.contains(&hash.as_str()), "DotA SHA-256: {hash}");
+    }
+
     include!("menu_sale.rs");
     include!("local_ready_tests.rs");
     use war3::game_session::{PlayRequest, PLAY_REQUEST_GATE_BIT};
@@ -1397,11 +1410,7 @@ mod tests {
             eprintln!("skip-with-reason: missing {missing}");
             return;
         }
-        let map_hash = sha256_file(&map).unwrap();
-        assert_eq!(
-            map_hash,
-            "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
-        );
+        assert_dota_identity(&map);
         let handoff = PlayHandoff {
             request: PlayRequest {
                 map_path: map.clone(),

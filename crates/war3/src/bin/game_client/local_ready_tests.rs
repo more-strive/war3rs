@@ -21,10 +21,7 @@ fn dota_local_ready_and_clock_inputs() {
         eprintln!("SKIP_ENV missing DotA or baseline install");
         return;
     }
-    assert_eq!(
-        sha256_file(&map).unwrap(),
-        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
-    );
+    assert_dota_identity(&map);
 
     for menu in [true, false] {
         for local_slot in [1, 7] {
@@ -235,10 +232,7 @@ fn dota_local_ready_record_source_contract_and_mismatches() {
         eprintln!("SKIP_ENV missing DotA or baseline install");
         return;
     }
-    assert_eq!(
-        sha256_file(&map).unwrap(),
-        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
-    );
+    assert_dota_identity(&map);
 
     let args = Args {
         local_slot: 1,
@@ -357,10 +351,7 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
         eprintln!("SKIP_ENV missing DotA or baseline install");
         return;
     }
-    assert_eq!(
-        sha256_file(&map).unwrap(),
-        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
-    );
+    assert_dota_identity(&map);
 
     let args = Args {
         local_slot: 1,
@@ -587,7 +578,7 @@ mod local_ready_product_entries_three_maps {
         check_entries(
             Some("war3.mpq"),
             "(2)BootyBay.w3m",
-            "6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d",
+            &["6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d"],
             None,
         );
     }
@@ -596,7 +587,7 @@ mod local_ready_product_entries_three_maps {
         check_entries(
             Some("War3x.mpq"),
             "(4)LostTemple.w3m",
-            "fc476d972232a61c47f3055da86c2ef65456d7c6cb8e4ab6d81e1551cfc3e7ca",
+            &["fc476d972232a61c47f3055da86c2ef65456d7c6cb8e4ab6d81e1551cfc3e7ca"],
             Some("local slot band evidence covers standard two-slot melee"),
         );
     }
@@ -605,14 +596,14 @@ mod local_ready_product_entries_three_maps {
         check_entries(
             None,
             "DotA v6.83d.w3x",
-            "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
+            &DOTA_SHA256,
             Some("local start requires the standard loading screen"),
         );
     }
     fn check_entries(
         archive: Option<&str>,
         name: &str,
-        expected_hash: &str,
+        expected_hashes: &[&str],
         rejection: Option<&str>,
     ) {
         use war3::frame_driver::FrameInput;
@@ -675,10 +666,10 @@ mod local_ready_product_entries_three_maps {
                 path
             }
         };
-        assert_eq!(
-            sha256_file(&map).unwrap(),
-            expected_hash,
-            "unexpected map identity: {name}"
+        let hash = sha256_file(&map).unwrap();
+        assert!(
+            expected_hashes.contains(&hash.as_str()),
+            "unexpected map identity: {name} SHA-256={hash}"
         );
         // E-0342 M/N. A missing resource must never pass as a known setup limitation.
         let supported = rejection.is_none();

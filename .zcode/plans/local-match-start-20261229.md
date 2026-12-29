@@ -8,6 +8,14 @@
 - 实现范围仅测试。复用 game_client/world_build.rs 的 WorldAssemblyStepper、LocalMatchSetup::load 现有错误和 local_ready_tests.rs 的 sha256_file、Archive、FrameInput。tests/common 无装配阶段助手。测试构建保留拒绝原因，三图独立临时目录、独立用例，逐步核对装配至 Ready。未改运行行为。
 - 验证结果：cargo check -p war3 --bin game_client --bin war3_game 通过。WAR3_REQUIRE_DOTA_CORPUS=1 的 game_client local_ready 共 2 通过、4 失败。Booty Bay、Lost Temple 两入口分别走时和命中预期限制。四项 DotA 均在身份断言失败，未验证装载分支。testdata 同名文件 8218959B，SHA-256 326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495，E-0342 N 要求 8230219B、f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c。保留身份断言，待匹配样本。local_ready_tests.rs 格式检查通过，world_build.rs 既有格式差异未改。全量未跑（多窗口令）。
 
+### 本机 DotA 重打包语料复核
+
+- 用户确认可用本地地图。E-0212 第 6 项已核对两容器头、档参数与 11 个成员，E-0130 登记本机身份。前述等待换样解除。仅在地图内容测试使用两份已知 SHA-256，未知容器仍拒绝，标准图仍为各自单哈希。E-0342 N 的录像及容器字节结论不外推。
+- 验收输入为本机 326d7ea8…，预期通过身份校验并执行原先的开局、时钟、菜单断言。复用 tests/game_client_dota_entry_e0211.rs 的 DOTA_SHA256 和 sha256_file，不修改游戏行为。
+
+- 补充 E-0323 已记录的嵌套脚本差异。11 个成员相同不涵盖全部脚本。将 game_session_e0212 的对应关系提到 tests/common/dota_identity.rs，入口与会话共用 script_bytes，f7bbaad8… 为 3169637B，326d7ea8… 为 3026043B。game_client 三图、开局、菜单同用 DOTA_SHA256。旧容器本轮未实跑。
+- 强制语料验证：game_client 定向 10/10（含未知身份拒绝），game_client_dota_entry_e0211 3/3，game_session_e0212 11/11，mapload_e0212 11/11。对应客户端和入口、会话 cargo check 通过。全量未跑（多窗口令）。DotA 两入口确认自定义装载屏限制，仍停在 WorldInitialized。未启动原版，无新 REA。
+
 ## 目标与范围
 
 以 `9170b7a90` 为基点，沿 E-0342/E-0344 补齐普通 Skirmish Play 和启动 `-loadfile` 地图分支的开跑输入，为正式入口提供 GameCreate、GameStart、GameReady 以及脚本玩家槽的来源。最终验收需经两入口分别加载 melee 和自定义地图，验证脚本初始化、持续走时和第一条有效输入。录入静态证据和当前产品停点，正式行为接线留给独立写码窗。

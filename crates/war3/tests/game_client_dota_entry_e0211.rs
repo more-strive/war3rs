@@ -43,15 +43,8 @@ const CORPUS: &str = concat!(
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
 
-/// DotA 语料身份门（容器哈希登记集与 `tests/mapload_e0212.rs` 同源）。
-const DOTA_SHA256: [&str; 2] = [
-    "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
-    "326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495",
-];
-
-/// DotA 第三脚本字节长（`scripts\war3map.j`）。
-const DOTA_SCRIPT_BYTES: usize = 3_169_637;
-
+#[path = "common/dota_identity.rs"]
+mod dota_identity;
 fn missing_corpus(root: &Path, map: &Path) -> Option<PathBuf> {
     [
         "Game.dll",
@@ -139,10 +132,7 @@ fn dota_minimal_policy_reaches_world_entry_via_lane_gate() {
     }
     let blob = std::fs::read(&path).expect("读 DotA 语料");
     let got = hex(&common::sha256(&blob));
-    assert!(
-        DOTA_SHA256.contains(&got.as_str()),
-        "DotA 语料身份漂移：{got}（新身份须先登记，tests/mapload_e0212.rs 同集）"
-    );
+    let script_bytes = dota_identity::script_bytes(&got);
 
     // ① 最小装载策略会话（菜单 Play 交接同策略）：脚本不读→快照空。
     let policy = LoadPolicy {
@@ -180,10 +170,7 @@ fn dota_minimal_policy_reaches_world_entry_via_lane_gate() {
         third_trace.source, "map",
         "第三脚本生效源=地图档（嵌套挂载链首）"
     );
-    assert_eq!(
-        third_trace.bytes, DOTA_SCRIPT_BYTES,
-        "scripts\\war3map.j 字节长"
-    );
+    assert_eq!(third_trace.bytes, script_bytes, "scripts\\war3map.j 字节长");
     let mut compile_notes = std::collections::BTreeMap::new();
     for note in &unit.compiled.unsupported {
         *compile_notes.entry(note.what).or_insert(0usize) += 1;

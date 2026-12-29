@@ -22,11 +22,7 @@ fn dota_menu_sale_from_cursor() {
             eprintln!("skip-with-reason: missing {missing}");
             return;
         }
-        let map_hash = sha256_file(&map).unwrap();
-        assert_eq!(
-            map_hash,
-            "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
-        );
+        assert_dota_identity(&map);
         let handoff = PlayHandoff {
             request: PlayRequest {
                 map_path: map.clone(),

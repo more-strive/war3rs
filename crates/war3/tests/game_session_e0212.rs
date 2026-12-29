@@ -20,6 +20,8 @@
 //! `scripts\` 回落装载、退出链与 HUD 快照、未决项清单。
 
 mod common;
+#[path = "common/dota_identity.rs"]
+mod dota_identity;
 
 use std::path::{Path, PathBuf};
 
@@ -400,11 +402,7 @@ fn dota_default_policy_loads_script_via_scripts_fallback() {
     let path = dota_path();
     let blob = std::fs::read(&path).expect("读 DotA 语料");
     let got = hex(&common::sha256(&blob));
-    let script_bytes = match got.as_str() {
-        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c" => 3_169_637,
-        "326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495" => 3_026_043,
-        _ => panic!("DotA 语料身份漂移：{got}（新身份须先登记，tests/mapload_e0212.rs 同集）"),
-    };
+    let script_bytes = dota_identity::script_bytes(&got);
     let mut session = match game_session::LoadSession::new(&path, LoadPolicy::default()).run() {
         StartOutcome::Started(s) => s,
         other => panic!("DotA 默认政策应经 scripts\\ 回落装载，得 {other:?}"),
