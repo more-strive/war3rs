@@ -38,34 +38,70 @@ pub(super) struct LocalMatchSetup {
     slots: GameSetupSlots,
 }
 
+/// Diagnostic categories for the existing setup checks, before StartError applies.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum SetupError {
+    CustomLoadingScreen,
+    NonstandardSlots,
+    UnsupportedLayout,
+    Resource(String),
+    InvalidData(String),
+}
+
+impl SetupError {
+    pub(super) fn code(&self) -> &'static str {
+        match self {
+            Self::CustomLoadingScreen => "unsupported-loading-screen",
+            Self::NonstandardSlots => "unsupported-slot-type",
+            Self::UnsupportedLayout => "unsupported-slot-layout",
+            Self::Resource(_) => "resource-error",
+            Self::InvalidData(_) => "invalid-data",
+        }
+    }
+
+    pub(super) fn detail(&self) -> &str {
+        match self {
+            Self::CustomLoadingScreen => "local start requires the standard loading screen",
+            Self::NonstandardSlots => "local setup requires standard user slots",
+            Self::UnsupportedLayout => "local slot band evidence covers standard two-slot melee",
+            Self::Resource(detail) | Self::InvalidData(detail) => detail,
+        }
+    }
+}
+
 impl LocalMatchSetup {
     pub(super) fn load(
         root: &Path,
         map: &str,
         skirmish_options: Option<u32>,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, SetupError> {
+        use SetupError::{InvalidData, Resource};
         let path = Path::new(map);
-        let store = ChainScriptStore::open(root, path).map_err(|e| format!("{e:?}"))?;
+        let store = ChainScriptStore::open(root, path).map_err(|e| Resource(format!("{e:?}")))?;
         let info = store
             .read_map_file(b"war3map.w3i")
-            .ok_or("missing war3map.w3i")?;
-        let info = parse_w3i_info(&info, W3I_SEGMENTS_FULL).map_err(|e| format!("{e:?}"))?;
+            .ok_or_else(|| Resource("missing war3map.w3i".into()))?;
+        let info =
+            parse_w3i_info(&info, W3I_SEGMENTS_FULL).map_err(|e| InvalidData(format!("{e:?}")))?;
         if info.has_custom_loading_screen() {
-            return Err("local start requires the standard loading screen".into());
+            return Err(SetupError::CustomLoadingScreen);
         }
         let Some([Some(width), Some(height)]) = info.pre_408 else {
-            return Err("missing descriptor dimensions".into());
+            return Err(InvalidData("missing descriptor dimensions".into()));
         };
         let [width, height] = [width as u16, height as u16];
         let mut players = [SlotPlayerState::default(); PLAYER_CAPACITY as usize];
         for player in &info.segments.players.items {
             let [Some(id), Some(1), ..] = player.fields_a else {
-                return Err("local setup requires standard user slots".into());
+                return Err(SetupError::NonstandardSlots);
             };
-            let index = usize::try_from(id).map_err(|_| "invalid map player id")?;
-            let slot = players.get_mut(index).ok_or("invalid map player id")?;
+            let index =
+                usize::try_from(id).map_err(|_| InvalidData("invalid map player id".into()))?;
+            let slot = players
+                .get_mut(index)
+                .ok_or_else(|| InvalidData("invalid map player id".into()))?;
             if slot.state == 0 {
-                return Err("duplicate map player id".into());
+                return Err(InvalidData("duplicate map player id".into()));
             }
             *slot = SlotPlayerState {
                 state: 0,
@@ -82,35 +118,37 @@ impl LocalMatchSetup {
             || players[0].state != 0
             || players[1].state != 0
         {
-            return Err("local slot band evidence covers standard two-slot melee".into());
+            return Err(SetupError::UnsupportedLayout);
         }
 
         let resolution = resolve_script_name(map, &|name| store.exists(name), true)
-            .ok_or("missing map script name")?;
+            .ok_or_else(|| Resource("missing map script name".into()))?;
         let third = match &resolution {
             ScriptNameResolution::Sidecar { name }
             | ScriptNameResolution::War3mapFallback { name } => name,
         };
         let hashes = load_script_unit(&store, third)
-            .map_err(|e| format!("{e:?}"))?
+            .map_err(|e| Resource(format!("{e:?}")))?
             .map_descriptor_checksums(|name| store.read_map_file(name));
 
         let (global_strings, _) = store
             .read_install_file(r"UI\FrameDef\GlobalStrings.fdf")
-            .ok_or("missing GlobalStrings.fdf")?;
-        let doc = fdf::parse(std::str::from_utf8(&global_strings).map_err(|e| e.to_string())?)
-            .map_err(|e| format!("{e:?}"))?;
-        let strings = StringDomain::from_documents([&doc]).map_err(|e| format!("{e:?}"))?;
+            .ok_or_else(|| Resource("missing GlobalStrings.fdf".into()))?;
+        let doc =
+            fdf::parse(std::str::from_utf8(&global_strings).map_err(|e| Resource(e.to_string()))?)
+                .map_err(|e| Resource(format!("{e:?}")))?;
+        let strings =
+            StringDomain::from_documents([&doc]).map_err(|e| Resource(format!("{e:?}")))?;
         let name = strings
             .entries()
             .get("LOCAL_GAME")
-            .ok_or("missing LOCAL_GAME")?;
+            .ok_or_else(|| Resource("missing LOCAL_GAME".into()))?;
         // The formal requests in E-0342 M both carry the local WorldEdit
         // identity. LOCAL_PLAYER is a localized fallback, not that identity.
         let creator = std::str::from_utf8(war3::mapload::loadchain_flow::TEST_PHASE_MARKER)
             .expect("ASCII WorldEdit marker");
         let mut player_name = [0; 16];
-        put_cstr(&mut player_name, creator.as_bytes())?;
+        put_cstr(&mut player_name, creator.as_bytes()).map_err(InvalidData)?;
 
         // Recover the install-relative path while preserving the caller's spelling.
         let absolute = |path: &Path| std::path::absolute(path).unwrap_or_else(|_| path.to_owned());
@@ -119,7 +157,7 @@ impl LocalMatchSetup {
         let map_path = absolute_map.strip_prefix(&absolute_root).unwrap_or(path);
         let map_path = map_path
             .to_str()
-            .ok_or("non-UTF-8 map path")?
+            .ok_or_else(|| InvalidData("non-UTF-8 map path".into()))?
             .replace('/', "\\");
         let (entry, adv_flags) = match skirmish_options {
             // The Skirmish observer control is disabled. The 0x30 display
@@ -138,8 +176,9 @@ impl LocalMatchSetup {
         );
         let mut descriptor = [0; 0xb8];
         put_cstr(&mut descriptor[..0x20], name.as_bytes())
-            .map_err(|e| format!("LOCAL_GAME: {e}"))?;
-        put_cstr(&mut descriptor[0x30..0xb0], &stats).map_err(|e| format!("statString: {e}"))?;
+            .map_err(|e| InvalidData(format!("LOCAL_GAME: {e}")))?;
+        put_cstr(&mut descriptor[0x30..0xb0], &stats)
+            .map_err(|e| InvalidData(format!("statString: {e}")))?;
         descriptor[0xb0..0xb4].copy_from_slice(&PLAYER_CAPACITY.to_le_bytes());
         // Mode 1 at both request callers, with the map-presence bit from 6f283540.
         descriptor[0xb4..].copy_from_slice(&9u32.to_le_bytes());

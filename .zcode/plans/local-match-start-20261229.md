@@ -16,6 +16,12 @@
 - 补充 E-0323 已记录的嵌套脚本差异。11 个成员相同不涵盖全部脚本。将 game_session_e0212 的对应关系提到 tests/common/dota_identity.rs，入口与会话共用 script_bytes，f7bbaad8… 为 3169637B，326d7ea8… 为 3026043B。game_client 三图、开局、菜单同用 DOTA_SHA256。旧容器本轮未实跑。
 - 强制语料验证：game_client 定向 10/10（含未知身份拒绝），game_client_dota_entry_e0211 3/3，game_session_e0212 11/11，mapload_e0212 11/11。对应客户端和入口、会话 cargo check 通过。全量未跑（多窗口令）。DotA 两入口确认自定义装载屏限制，仍停在 WorldInitialized。未启动原版，无新 REA。
 
+### 本地会话诊断分类
+
+- 目标仅为客户端诊断。复用 E-0342 M/N、E-0212 与既有 local_match::LocalMatchSetup::load 检查顺序。StartError 属配置成功后的启动错误，不混用。Booty Bay 不应拒绝，Lost Temple 和 DotA 分别报告槽位布局、自定义装载屏限制。缺失文件不得误报为限制。保留原日志前缀及详细信息，补入口与原因码，不修改放行条件、时钟、资源或原版行为。无新 REA。
+
+- local_match.rs 新增 SetupError，world_build.rs 复用 origin_label 输出原因码，local_ready_tests.rs 直接核对类型。cargo check -p war3 --bin game_client 通过；强制本地语料的入口、菜单和缺图定向测试 9/9；其中三图与缺图复跑 4/4，实读 menu-play/loadfile 均为 DotA unsupported-loading-screen、Lost Temple unsupported-slot-layout。缺图为 resource-error。未决为两图正式开局。全量未跑（多窗口令）。
+
 ## 目标与范围
 
 以 `9170b7a90` 为基点，沿 E-0342/E-0344 补齐普通 Skirmish Play 和启动 `-loadfile` 地图分支的开跑输入，为正式入口提供 GameCreate、GameStart、GameReady 以及脚本玩家槽的来源。最终验收需经两入口分别加载 melee 和自定义地图，验证脚本初始化、持续走时和第一条有效输入。录入静态证据和当前产品停点，正式行为接线留给独立写码窗。

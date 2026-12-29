@@ -107,7 +107,7 @@ pub(super) struct WorldAssemblyStepper {
     skirmish_options: Option<u32>,
     local_match: Option<LocalMatchSetup>,
     #[cfg(test)]
-    local_match_rejection: Option<String>,
+    local_match_rejection: Option<super::local_match::SetupError>,
     started_at: std::time::Instant,
     stage: u8,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
@@ -357,11 +357,15 @@ impl WorldAssemblyStepper {
         if !args.open_gate && !self.multiplayer && session.saved_game().is_none() {
             match LocalMatchSetup::load(root, map, self.skirmish_options) {
                 Ok(setup) => self.local_match = Some(setup),
-                Err(detail) => {
-                    println!("LOCAL-MATCH-BLOCKED detail={detail}");
+                Err(error) => {
+                    println!(
+                        "LOCAL-MATCH-BLOCKED detail={} origin={origin_label} reason={}",
+                        error.detail(),
+                        error.code()
+                    );
                     #[cfg(test)]
                     {
-                        self.local_match_rejection = Some(detail);
+                        self.local_match_rejection = Some(error);
                     }
                 }
             }

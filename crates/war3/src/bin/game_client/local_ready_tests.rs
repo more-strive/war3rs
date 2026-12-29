@@ -572,6 +572,7 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
 
 /// E-0342 M. Build and dispatch both captured entry variants from the installed resources.
 mod local_ready_product_entries_three_maps {
+    use super::super::super::local_match::SetupError;
     use super::*;
     #[test]
     fn booty_bay() {
@@ -588,7 +589,7 @@ mod local_ready_product_entries_three_maps {
             Some("War3x.mpq"),
             "(4)LostTemple.w3m",
             &["fc476d972232a61c47f3055da86c2ef65456d7c6cb8e4ab6d81e1551cfc3e7ca"],
-            Some("local slot band evidence covers standard two-slot melee"),
+            Some(SetupError::UnsupportedLayout),
         );
     }
     #[test]
@@ -597,14 +598,26 @@ mod local_ready_product_entries_three_maps {
             None,
             "DotA v6.83d.w3x",
             &DOTA_SHA256,
-            Some("local start requires the standard loading screen"),
+            Some(SetupError::CustomLoadingScreen),
         );
     }
+    #[test]
+    fn missing_map_is_a_resource_error() {
+        let root =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+        let result = LocalMatchSetup::load(&root, "missing-local-ready-fixture.w3x", None);
+        let Err(error) = result else {
+            panic!("unexpected setup for missing map");
+        };
+        assert_eq!(error.code(), "resource-error");
+        assert!(!error.detail().is_empty());
+    }
+
     fn check_entries(
         archive: Option<&str>,
         name: &str,
         expected_hashes: &[&str],
-        rejection: Option<&str>,
+        rejection: Option<SetupError>,
     ) {
         use war3::frame_driver::FrameInput;
         use war3::glue::teamsetup::AdvancedOptionsState;
@@ -698,7 +711,7 @@ mod local_ready_product_entries_three_maps {
                 }
             ));
             assert_eq!(
-                stepper.local_match_rejection.as_deref(),
+                stepper.local_match_rejection,
                 rejection,
                 "map={} menu={menu}",
                 map.display()
