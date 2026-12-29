@@ -33,3 +33,10 @@
 - 已有原始输入复核见 E-0342 L。Booty Bay 两路均在屏 1 观测到状态 4 并继续走时，直接载图试跑没有按键。旧 DotA 两次高频涉 `0x10` 队首和 `0x1c` 池残项；`0x1b` 来自独立的菜单样本，只记录观察到的条目与时间顺序。
 - 仍需可按运行纪律启动原版的环境补两路完整描述符、9B 槽带与玩家号映射、NetClient 位变化、首次完成发端、脚本初始投影及第一条有效输入。Booty Bay 常规原名路径、Lost Temple 两路和 DotA `-loadfile` 须补采。E-0228 历史 DotA `-loadfile` 有 9/9 静默回落记录，需复现分类后决定这一格的产品期望。
 - 本次新增实验记录、历史采样解析摘要和证据状态导航。无 crates 改动，无新 REA job。运行期解析器 `--write` 与 `--check` 同哈希 `0938d0d7a61a03e5e2668462c2fef925c226ab0f3c08bdeb86194095fd3e69bc`。E-0342 C/F/I–K 和 E-0344 的摘要复查均通过，`cargo test -p war3 --test evidence_index_format` 通过 6/6。全量未跑（多窗口令）。
+
+## 提交后启动排查（2026-12-29）
+
+- E-0342 I–L 已提交 `f15844255`。主菜单 WARP 回归已独立提交 `cfa7fdc0d`，提交前复跑 3/3 和 1/1。
+- 复用 E-0001/E-0034 的启动壳装载链。ETW 在 `0xc0000142` 退出前记录 35 次映像加载，未见 `Game.dll`。原版依赖的 `user32.dll` 可独立复现桌面对照差异：默认桌面启动成功，当前私有桌面以加载错误退出。采集方法和原始记录哈希见 `evidence/experiments/e0342-local-start-desktop-block.md`。未取得 P5/K2/K3 新读数。
+- 移交采集作业单 `evidence/experiments/e0342-local-start-capture-procedure.md`。用同基线的 Booty Bay 先走两入口，确认完整槽位与回执字段后再串行采 Lost Temple 和 DotA。先观察自然完成，只有受控对照样本才在装载屏发送空格。默认产品接线等待补齐样本。全量未跑（多窗口令）。
+- 复核 ETW 摘录 72 条目标进程事件、35 条映像加载和退出码 `0xc0000142`，E-0342 L 历史摘要 `--check` 通过。原版进程和 ETW 会话均已收尾。

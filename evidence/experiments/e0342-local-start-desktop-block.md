@@ -13,3 +13,12 @@
 三个启动日志均只有 `launch` 行，输入桌面均为 `Default`。SHA-256 依序为 `e26b3ea2c23f2d68394dbb847a04777f3fd0b1c565edc0620252d3b12ec28552`、`2d507daa849e743faf65e23acdbd089b27bbfb94c08b41058542f737a0b19a1e`、`739856475f33c8860c994239eb5ce9284d84eb5bed7061eb71d21f9e372392eb`。日志留 `.local/local-match-start-20261229/`，启动器与探针源码留 `D:/tools/war3-runtime-ws/`。
 
 `0xc0000142` 对应本机 Windows SDK `ntstatus.h` 的 `STATUS_DLL_INIT_FAILED`，出错模块未定位。未到探针 `OpenProcess`、会话采样或按键阶段，结束后无 War3 进程残留。实验只说明本轮启动通道结果，不能用于判定地图分支。
+
+## 启动阶段定位与 DLL 对照（2026-12-29）
+
+Windows 11 Build 26300。沿用已复核哈希的同一隔离副本，`-window -opengl`，输入桌面 `Default`，独立桌面 `War3Evidence_9848474f2c51`。两侧窗口枚举都为空，原版 PID `23852` 再次返回 `0xc0000142`。
+
+- 官方系统 ETW provider `Microsoft-Windows-Kernel-Process`，关键字掩码 `0x50`（进程 `0x10` 与映像 `0x40`），level 4。按 PID 从 `Get-WinEvent -Path ... -Oldest` 读事件 1/2/5/6，计数为 `1/1/35/35`。事件载荷 `CreateTime` 到 `ExitTime` 约 19.63ms，结束事件 `ExitCode=3221225794`。映像事件含 `SysWOW64\user32.dll`、游戏副本的 `Storm.dll`、`Mss32.dll`、`msvcr120.dll`；35 条映像加载事件没有 `Game.dll`。E-0001/E-0034 的启动壳通过显式 `LoadLibraryA` 装入 Game.dll，本次未观察到该站的装载结果。映像记录反映映射，不能直接判某个 DLL 的初始化回调结果。
+- 独立自制 32 位控制程序以同一个安装副本为工作目录。逐进程调用 `LoadLibraryW`，按成功返回 0，否则返回 `GetLastError()`，不调用 DLL 导出。`user32.dll`、`gdi32.dll`、`Storm.dll`、`Mss32.dll` 在 `Default` 均为 0，在同配方独立桌面均为 1114（`ERROR_DLL_INIT_FAILED`）。副本 `msvcr120.dll` 在独立桌面为 0。用 Visual C++ 19.29 与 Windows SDK 10.0.19041.0 x86 编译，源码与生成件留实验目录。
+- 只静态链接 USER32 的 32 位 GUI 控制程序也复现 `Default=0`、独立桌面 `0xc0000142`。该程序不加载 Warcraft 文件，入口只有 `GetDesktopWindow` 和成功返回。这将可复现条件收窄到当前启动方式下的 Windows GUI 初始化；仍未定位 War3 那次退出的具体初始化函数。进程创建 flags `0`、`0x08000000`、`0x8` 的动态 USER32 对照都返回 1114。
+- ETW 无需向 War3 打开探针句柄。会话已停止，末尾核验无 War3 进程残留。仓库摘录 [e0342-local-start-image-loads.tsv](e0342-local-start-image-loads.tsv) 保留目标 PID 的事件头时间戳与必要字段，映像路径缩为文件名及系统目录类别，SHA-256 `a7f2774a62391a54e6b6874c69b273cd531a9246fcce12d17ffdcef0de87f0b9`。原始 ETL 会带同一时段无关系统进程事件，留 `.local/local-match-start-20261229/startup-images.etl`（SHA-256 `a873bcf3bfbfe6a27a7061cc9380e087efb9cc013876e33d512aa865eb3cccc8`）。同目录 `startup-images-war3.json` 为按 PID 过滤的事件摘录，SHA-256 `fb23ac499c32204d661369a803fd62dc3a67f1471937843c732ec4e0c563c4f6`。对照输出 `desktop-dll-control-paired.log` / `desktop-dll-control-static.log` 的 SHA-256 为 `ed99b81ef7bbd97182ee6281e8aa917b3db695099f1b6ddddd707072941d7d87c` / `f777b14c965dfa23d06c3530cbf84e5296726e267603ac9ae2c6e3c3a4774f70`。
