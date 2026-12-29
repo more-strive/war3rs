@@ -1955,95 +1955,154 @@ impl crate::worldstart::WorldStartHost for SeamWorldStartHost {
     }
 }
 
-/// 接缝回归（正常入口第一处生产断点）：Main Menu→Single Player→Skirmish
-/// →选择已入语料的近战图〔war3.mpq 内 `(2)BootyBay.w3m` 提取承载——生产
-/// FS 扫描=散文件树，语料 Maps 树空重打包故以临时盘真档+合成扫描闭包对
-/// 合，M17 注记同款〕→Play→**请求登记→`LoadSession::from_play_request`
-/// （origin=MenuPlay）→`WorldEntryChain` 可观测状态**（E-0229 面2⑤⑧×
-/// E-0212 装载链×E-0231 刀5 接缝；组合根 game_client `main.rs` 同序）。
-#[test]
-fn menu_play_handoff_reaches_load_session_and_world_entry_chain() {
-    use std::num::NonZeroUsize;
+mod dota_identity {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/common/dota_identity.rs"
+    ));
+}
+
+// E-0338 / E-0229. Only the directory scan is supplied by this fixture.
+// The selection, click, handoff and session load use the staged map file.
+fn play_map_sessions(
+    name: &'static str,
+    bytes: &[u8],
+    expected_ids: &[u32],
+) -> (
+    crate::game_session::GameSession,
+    crate::game_session::GameSession,
+) {
+    use crate::game_session::{LoadOrigin, LoadPolicy, LoadSession, StartOutcome};
     use std::sync::atomic::{AtomicU32, Ordering};
 
-    if !corpus_ready() {
-        println!("SKIP menu_play_seam: corpus missing ({CORPUS})");
-        return;
+    struct Scratch(std::path::PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
     }
-    // Booty Bay 提取到临时盘（world_entry_e0231 同法；序号唯一防并行互踩）。
     static SEQ: AtomicU32 = AtomicU32::new(0);
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .unwrap()
+        .join(".local");
+    std::fs::create_dir_all(&base).unwrap();
+    let root = std::path::absolute(&base).unwrap();
     let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-    let src = std::path::Path::new(CORPUS).join("war3.mpq");
-    let mut archive = crate::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
-    let crypt = crate::mpq::CryptTable::new();
-    let blob = archive
-        .read_file(&crypt, b"(2)BootyBay.w3m")
-        .expect("BootyBay 提取失败");
-    let tmp_root = std::env::temp_dir().join(format!("menu_play_seam_{seq}"));
-    let maps_dir = tmp_root.join("Maps");
-    std::fs::create_dir_all(&maps_dir).expect("临时 Maps 目录建");
-    let map_abs = maps_dir.join("(2)BootyBay.w3m");
-    std::fs::write(&map_abs, &blob).expect("临时容器写盘");
-    let map_rel_pref = format!(r"{}\Maps\(2)BootyBay.w3m", tmp_root.display());
+    let path = root.join(format!("play-{}-{seq}", std::process::id()));
+    std::fs::create_dir(&path).unwrap();
+    let scratch = Scratch(path);
+    let maps = scratch.0.join("Maps");
+    std::fs::create_dir(&maps).unwrap();
+    let map = maps.join(name);
+    std::fs::write(&map, bytes).unwrap();
 
-    let mut m = assemble_menu();
-    // 合成扫描源（真档在临时盘；扫描闭包按绝对 scan_root 回条目——生产=
-    // 散文件树 read_dir 同形）。
-    let root_uri = tmp_root.display().to_string().replace('\\', "/");
-    if let Some(ml) = m.map_list.as_mut() {
-        ml.set_scan(Box::new(move |rel: &str| {
-            let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
-            if norm == format!("{root_uri}/Maps") {
-                Ok(vec![("(2)BootyBay.w3m".to_string(), false)])
+    let mut menu = assemble_menu();
+    let scan_root = maps.display().to_string().replace('\\', "/");
+    menu.map_list
+        .as_mut()
+        .unwrap()
+        .set_scan(Box::new(move |rel: &str| {
+            if rel.replace('\\', "/").trim_end_matches('/') == scan_root {
+                Ok(vec![(name.to_string(), false)])
             } else {
                 Ok(Vec::new())
             }
         }));
-    }
-    // 偏好串=临时盘绝对路径（装载/回选/选中全走真实链；引擎侧偏好域=安装
-    // 根相对或绝对皆 Storm 解析域，E-0048——测试以绝对路径承载真档对合）。
-    m.rt.prefs.write_text(0x43, Some(map_rel_pref.as_str()));
-
-    // 菜单输入链（真实输入事件面：click_control=命中→槽3 分发同 bin 鼠标链）。
-    to_main_menu(&mut m);
-    click_control(&mut m, 2, "SinglePlayerButton");
-    click_control(&mut m, 4, "SkirmishButton");
-    assert_eq!(m.pump_case_timers(1.0), 1);
-    assert_eq!(m.rt.mgr.current, Some(5), "SP→Skirmish（case0x1a 回投）");
+    menu.rt.prefs.write_text(0x43, Some(map.to_str().unwrap()));
+    to_main_menu(&mut menu);
+    click_control(&mut menu, 2, "SinglePlayerButton");
+    click_control(&mut menu, 4, "SkirmishButton");
+    assert_eq!(menu.pump_case_timers(1.0), 1);
+    assert_eq!(menu.rt.mgr.current, Some(5));
     assert!(
-        m.map_list
+        menu.map_list
             .as_ref()
             .unwrap()
             .browser
             .has_valid_map_selection(),
-        "真档回选成立（偏好全路径→FS 条目命中）"
+        "{name}"
     );
-    click_control(&mut m, 5, "PlayGameButton");
-    assert!(dispatched(&mut m, 5, 0x0b));
-    assert_eq!(m.rt.mgr.current, Some(1), "启动体→SetScreen(1)");
-    let handoff = m.play_handoff.take().expect("Play 请求登记");
-    assert!(handoff.request.gate_bit(), "档内路径探测形（门位 0x200）");
+    click_control(&mut menu, 5, "PlayGameButton");
+    assert!(dispatched(&mut menu, 5, 0x0b));
+    assert_eq!(menu.rt.mgr.current, Some(1));
+    let handoff = menu.play_handoff.take().expect("Play emits a load request");
+    assert_eq!(handoff.request.map_path, map);
+    assert!(handoff.request.gate_bit());
+    assert!(!handoff.multiplayer);
+    assert!(menu.play_handoff.take().is_none());
 
-    // 世界相位消费（组合根 game_client main.rs 同序；E-0229 面2⑧ 接缝）。
-    let session = match crate::game_session::LoadSession::from_play_request(
-        handoff.request,
-        crate::game_session::LoadPolicy::default(),
-    )
-    .run()
+    let session = match LoadSession::from_play_request(handoff.request, LoadPolicy::MENU_PLAY).run()
     {
-        crate::game_session::StartOutcome::Started(s) => s,
-        other => panic!("Booty Bay Play 请求应成功入会话，得 {other:?}"),
+        StartOutcome::Started(s) => s,
+        other => panic!("{name}: {other:?}"),
     };
+    assert_eq!(session.origin(), LoadOrigin::MenuPlay { gate_bit: true });
     assert_eq!(
-        session.origin(),
-        crate::game_session::LoadOrigin::MenuPlay { gate_bit: true },
-        "装载来源=菜单 Play（两源可辨，E-0229 面2⑤）"
+        session.player_count_declared(),
+        Some(expected_ids.len() as u32)
     );
+    let ids: Vec<_> = session
+        .players()
+        .iter()
+        .map(|p| p.fields_a[0].expect("player id"))
+        .collect();
+    assert_eq!(ids, expected_ids, "{name}");
+    // Match WorldAssemblyStepper: only direct loading reads the script here.
+    assert!(session.terrain().is_some());
+    assert!(session.script().is_none());
+    let direct = match LoadSession::new(&map, LoadPolicy::default()).run() {
+        StartOutcome::Started(s) => s,
+        other => panic!("direct {name}: {other:?}"),
+    };
+    assert_eq!(direct.origin(), LoadOrigin::LoadFile);
+    assert!(direct.terrain().is_some());
+    assert!(direct.script().is_some());
     assert_eq!(
-        session.hud_snapshot().map_name,
-        "Booty Bay",
-        "会话地图名（w3i 面）"
+        direct.player_count_declared(),
+        session.player_count_declared()
     );
+    assert_eq!(direct.players(), session.players());
+    (session, direct)
+}
+
+fn melee_fixture(archive: &str, name: &str, expected_hash: &str) -> Option<Vec<u8>> {
+    if !corpus_ready() {
+        assert_ne!(
+            std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(),
+            Ok("1")
+        );
+        eprintln!("SKIP_ENV missing baseline install for {name}");
+        return None;
+    }
+    let path = std::path::Path::new(CORPUS).join(archive);
+    let blob = crate::mpq::Archive::open(&path)
+        .unwrap()
+        .read_file(&crate::mpq::CryptTable::new(), name.as_bytes())
+        .unwrap();
+    let mut hash = crate::loader::installroot::Sha256::new();
+    hash.update(&blob);
+    assert_eq!(
+        crate::loader::installroot::hex_lower(&hash.finalize()),
+        expected_hash
+    );
+    Some(blob)
+}
+
+#[test]
+fn menu_play_handoff_reaches_load_session_and_world_entry_chain() {
+    use std::num::NonZeroUsize;
+    let name = "(2)BootyBay.w3m";
+    let Some(blob) = melee_fixture(
+        "war3.mpq",
+        name,
+        "6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d",
+    ) else {
+        return;
+    };
+    let (session, _) = play_map_sessions(name, &blob, &[0, 1]);
+    assert_eq!(session.hud_snapshot().map_name, "Booty Bay");
     // 世界入口链（E-0231 刀5 接缝面；2 槽/本机槽 1——world_entry 同基线）。
     let mut chain =
         crate::world_entry::WorldEntryChain::new(session, NonZeroUsize::new(2).unwrap(), 1);
@@ -2056,68 +2115,41 @@ fn menu_play_handoff_reaches_load_session_and_world_entry_chain() {
         crate::world_entry::ChainPhase::WorldInitialized,
         "接缝可观测态：世界编排终门已过、走时门未开（WorldInitialized）"
     );
-    let _ = std::fs::remove_dir_all(&tmp_root);
+}
+
+#[test]
+fn e0338_lost_temple_play_emits_local_handoff() {
+    let name = "(4)LostTemple.w3m";
+    let Some(blob) = melee_fixture(
+        "War3x.mpq",
+        name,
+        "fc476d972232a61c47f3055da86c2ef65456d7c6cb8e4ab6d81e1551cfc3e7ca",
+    ) else {
+        return;
+    };
+    play_map_sessions(name, &blob, &[0, 1, 2, 3]);
 }
 
 #[test]
 fn e0338_dota_play_emits_local_handoff() {
-    use std::path::Path;
-    use std::sync::atomic::{AtomicU32, Ordering};
-
-    let map = Path::new(CORPUS).join("../DotA v6.83d.w3x");
+    let name = "DotA v6.83d.w3x";
+    let map = std::path::Path::new(CORPUS).join("..").join(name);
     if !corpus_ready() || !map.is_file() {
-        assert_ne!(std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(), Ok("1"));
+        assert_ne!(
+            std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(),
+            Ok("1")
+        );
         eprintln!("SKIP_ENV missing baseline install or DotA map");
         return;
     }
-    assert_eq!(
-        crate::loader::installroot::sha256_file(&map).unwrap(),
-        "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
+    let hash = crate::loader::installroot::sha256_file(&map).unwrap();
+    let expected = dota_identity::script_bytes(&hash);
+    let (_, direct) = play_map_sessions(
+        name,
+        &std::fs::read(&map).unwrap(),
+        &[1, 2, 3, 4, 5, 7, 8, 9, 10, 11],
     );
-    // 菜单浏览器只在安装根 Maps 树内回选；真档放入唯一临时 Maps 树，
-    // 扫描闭包给出同一条目（menu_play_handoff 同配方）。
-    static SEQ: AtomicU32 = AtomicU32::new(0);
-    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-    let tmp_root = std::env::temp_dir().join(format!("menu_dota_play_{seq}"));
-    let maps_dir = tmp_root.join("Maps");
-    std::fs::create_dir_all(&maps_dir).expect("临时 Maps 目录建");
-    std::fs::copy(&map, maps_dir.join("DotA v6.83d.w3x")).expect("真档拷入临时 Maps");
-    let map_rel_pref = format!(r"{}\Maps\DotA v6.83d.w3x", tmp_root.display());
-    let root_uri = tmp_root.display().to_string().replace('\\', "/");
-    let mut menu = assemble_menu();
-    if let Some(ml) = menu.map_list.as_mut() {
-        ml.set_scan(Box::new(move |rel: &str| {
-            let norm = rel.replace('\\', "/").trim_end_matches('/').to_string();
-            if norm == format!("{root_uri}/Maps") {
-                Ok(vec![("DotA v6.83d.w3x".to_string(), false)])
-            } else {
-                Ok(Vec::new())
-            }
-        }));
-    }
-    menu.rt.prefs.write_text(0x43, Some(map_rel_pref.as_str()));
-    to_main_menu(&mut menu);
-    click_control(&mut menu, 2, "SinglePlayerButton");
-    click_control(&mut menu, 4, "SkirmishButton");
-    assert_eq!(menu.pump_case_timers(1.0), 1);
-    assert_eq!(menu.rt.mgr.current, Some(5));
-    assert!(
-        menu.map_list
-            .as_ref()
-            .unwrap()
-            .browser
-            .has_valid_map_selection(),
-        "真档回选成立（偏好全路径→FS 条目命中）"
-    );
-    click_control(&mut menu, 5, "PlayGameButton");
-    assert!(dispatched(&mut menu, 5, 0x0b));
-    assert_eq!(menu.rt.mgr.current, Some(1));
-    let handoff = menu.play_handoff.take().expect("Play emits a load request");
-    assert!(handoff.request.map_path.ends_with("DotA v6.83d.w3x"));
-    assert!(handoff.request.gate_bit());
-    assert!(!handoff.multiplayer);
-    assert!(menu.play_handoff.take().is_none());
-    let _ = std::fs::remove_dir_all(&tmp_root);
+    assert_eq!(direct.script().expect("DotA script").len, expected);
 }
 
 /// E-0338 载图正式入口 headless 验收（2026-12-10 载图 E2E 第三窗；消费窗零

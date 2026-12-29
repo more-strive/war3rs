@@ -30,6 +30,14 @@
 - 实现：local_match::DeclaredUsers 严格保留输入顺序及编号，standard_players 单独限制已证配置。world_build::WorldLaunch::submit_loading_completion 共用原 LocalMatchLoading::report，菜单 phase.rs 和同步 launch_world 仅成功后清除等待对象。复用 MapArchive、parse_w3i_info 和 FrameInput。两图尚停 WorldInitialized，未跑可见窗口。
 - 验证：两个客户端 cargo check 通过。强制本地语料，game_client 开局及菜单定向 10/10、game_client_entry 8/8、gamesetup_slot_table_e0287 9/9、loading_screen_e0165_e0238_e0338 5/5、world_entry_e0231 12/12。slot55_loading_band_e0287b 初跑 22/23，E-0287 增补二摘要工作树 CRLF 17862B，LF 17642B 与 HEAD 同哈希 6fd8fb06…68e341。tests/common 无换行工具，team_header_e0287::read_lf 会删除孤立 CR，此处仅 CRLF 转 LF，沿用 common::sha256 和原期望，复跑 23/23。全量未跑（多窗口令）。
 
+### 菜单点击到会话的三图回归
+
+- 核对 E-0338、E-0229、E-0212、E-0342 M/N 与 E-0323，补齐手工构造 PlayHandoff 之前的测试段。菜单偏好选图、真实控件点击后只交接一次，同一路径传到 LoadSession，玩家数和声明顺序符合两人、四人和十人样本，DotA 按容器核对内嵌脚本长度。无新 REA，无生产行为改动。
+- 复用 menuflow/tests.rs 的 assemble_menu、click_control、dispatched、SeamWorldStartHost 和 tests/common/dota_identity.rs。tests/common 无同约束临时盘助手，采用独占目录和作用域清理，放在项目 .local 下。脚本编译器专用样本的字数及函数数不外推。
+
+- 实现位置 crates/war3/src/menuflow/tests.rs。play_map_sessions 对照 world_build.rs，菜单用 LoadPolicy::MENU_PLAY，直接用默认策略。前者此时尚未读脚本，后者检查 DotA 脚本 3026043B。菜单扫描由测试提供单项，控件事件与 LoadSession 使用现有实现。两入口玩家记录整表对齐不等于会话最终占用一致。
+- 验证：强制本地语料、单线程 war3 --lib 指定菜单三图、e0338_entry_skirmish_play_loadchain_acceptance 与身份测试共 6/6，cargo check -p war3 --lib 通过，git diff --check 通过。全量未跑（多窗口令）。本机未找到 E-0342 N 新四路采样，未改两图正式开局限制。未验证可见窗口。
+
 ## 目标与范围
 
 以 `9170b7a90` 为基点，沿 E-0342/E-0344 补齐普通 Skirmish Play 和启动 `-loadfile` 地图分支的开跑输入，为正式入口提供 GameCreate、GameStart、GameReady 以及脚本玩家槽的来源。最终验收需经两入口分别加载 melee 和自定义地图，验证脚本初始化、持续走时和第一条有效输入。录入静态证据和当前产品停点，正式行为接线留给独立写码窗。
