@@ -107,7 +107,22 @@ pub fn build_stat_string_encoded(
     map_path: &str,
     creator: &str,
 ) -> Vec<u8> {
-    let mut raw = Vec::with_capacity(16 + map_path.len() + creator.len() + 2);
+    build_map_stat_string_encoded(
+        speed, adv_flags, [map_width, map_height], map_crc, map_path, creator, None,
+    )
+}
+
+/// Map statString including the optional digest after the C strings and tail flag.
+pub fn build_map_stat_string_encoded(
+    speed: u8,
+    adv_flags: u32,
+    [map_width, map_height]: [u16; 2],
+    map_crc: u32,
+    map_path: &str,
+    creator: &str,
+    map_sha1: Option<[u8; 20]>,
+) -> Vec<u8> {
+    let mut raw = Vec::with_capacity(34 + map_path.len() + creator.len());
     raw.push(speed);
     raw.extend_from_slice(&adv_flags.to_le_bytes());
     raw.extend_from_slice(&map_width.to_le_bytes());
@@ -118,6 +133,9 @@ pub fn build_stat_string_encoded(
     raw.extend_from_slice(cstr_bytes_capped(creator, STATSTR_CREATOR_CAP));
     raw.push(0);
     raw.push(0); // 尾 1B → stat+0x30（取值未证，任务记录未决①）
+    if let Some(sha1) = map_sha1 {
+        raw.extend_from_slice(&sha1);
+    }
     encode_stat_string(&raw)
 }
 

@@ -4,6 +4,16 @@ use super::*;
 
 /// 打包 `SLOTINFO` / `SLOTINFOJOIN` 内嵌槽位字节块：`u8 num_slots + N×9B SlotRecord9B + u32 seed + u8 layout + u8 num_players`。
 pub fn encode_slot_data(slots: &[SlotRecord9B], random_seed: u32, layout_style: u8) -> Vec<u8> {
+    encode_slot_record_band(slots, random_seed, layout_style, slots.len().min(u8::MAX as usize) as u8)
+}
+
+/// E-0342 K1: the local session band carries its capacity independently of count.
+pub fn encode_slot_record_band(
+    slots: &[SlotRecord9B],
+    random_seed: u32,
+    layout_style: u8,
+    capacity: u8,
+) -> Vec<u8> {
     let n = slots.len().min(u8::MAX as usize);
     let mut out = Vec::with_capacity(1 + n * 9 + 6);
     out.push(n as u8);
@@ -12,7 +22,7 @@ pub fn encode_slot_data(slots: &[SlotRecord9B], random_seed: u32, layout_style: 
     }
     out.extend_from_slice(&random_seed.to_le_bytes());
     out.push(layout_style);
-    out.push(n as u8);
+    out.push(capacity);
     out
 }
 

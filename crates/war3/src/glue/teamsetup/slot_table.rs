@@ -452,7 +452,7 @@ impl GameSetupSlots {
     /// 活跃数==0 支带三清→活跃数≠0 支带重建（min(new,old) 保留）→count 写→
     /// cap←arg1 低字节→旗位 {位0←w3i 旗 0x40·位1←w3i 旗 0x20·位2←arg2}→
     /// **位1 分立互斥分支**（活跃支门=`FUN_6f282ae0`=[+0x28]&2·R402 事实㉙；
-    /// 位1 真→活跃支逐槽 {+3,+4,+6,+5,+8}＋反查表写；假→缺省支全带槽常量）→
+    /// 位1 真→活跃支逐槽 {+3,+4,+6,+5,+8}＋反查表写；假→缺省记录加队伍、残障 getter）→
     /// 电脑占槽尾臂（[`Self::computer_occupy_tail_arm`]·对局型==2）。
     ///
     /// 带＝活跃玩家压缩序（`FUN_6f230010` 重建到活跃数条·R402「9B 槽表＝活跃
@@ -507,7 +507,7 @@ impl GameSetupSlots {
         self.flags = flags;
         // 活跃支/缺省支＝位1 分立互斥分支（R402 事实㉙：活跃支门＝`FUN_6f282ae0`
         // ＝[+0x28]&2；R403 事实㉝布线定谳＝位1=w3i 旗 0x20 固定玩家设置旗）——
-        // 位1 真→活跃支逐槽五域 getter＋反查表；假→缺省支全带槽常量。带＝活跃
+        // 位1 真→活跃支逐槽五域 getter＋反查表；假→缺省记录加队伍、残障 getter。带＝活跃
         // 玩家压缩序（FUN_6f230010 重建到活跃数条·R402「9B 槽表＝活跃玩家压缩
         // 序」定谳），带内每条对应一个活跃槽位。
         if self.flags & 0x02 != 0 {
@@ -530,10 +530,12 @@ impl GameSetupSlots {
                 write_reverse_table(&mut self.reverse, rec.color, slot_idx as u32);
             }
         } else {
-            // 缺省支全槽常量（F 事实㉙缺省支 {word 0xff00, dword 0x1600c0c,
-            // byte 0x64}·rec[2]/rec[3] 写站证据未记＝0 承载·U-1）。
-            for rec in &mut self.band.records {
+            // 0x6f282c5d..0x6f282c7d：缺省记录的活跃槽仍读取队伍和残障。
+            for (rec, player_index) in self.band.records.iter_mut().zip(active) {
+                let player = &players[player_index as usize];
                 *rec = default_slot_record();
+                rec.team = team_getter(player, layout_custom, team_count);
+                rec.handicap = handicap_getter(player);
             }
         }
         // 电脑占槽尾臂（FUN_6f282b40 尾 0x6f282d20..0x6f282d2b）。
@@ -541,20 +543,44 @@ impl GameSetupSlots {
         true
     }
 
-    /// 电脑占槽尾臂（`FUN_6f282b40` 尾站段 0x6f282d20..0x6f282d2b＝F 事实㉙）：
+    /// 非固定玩家分支的电脑占槽尾臂（`FUN_6f282b40` 尾站段 0x6f282cf1..0x6f282d2b）：
     /// `[GS+0xc]==2`（对局型 2）门→占槽 1..min(count,2)−1（对局型 2 且 count≥2
     /// 时即槽 1）经 `FUN_6f283ca0` 占槽处理＝非自定义支 `FUN_6f281aa0` 首空闲色
     /// （F 事实㉛ E8 站 0x6f283d21）；FUN_6f283ca0 其余细节未在档＝沿留。
     pub fn computer_occupy_tail_arm(&mut self) {
-        if self.game_type != 2 || self.band.count < 2 {
-            return;
+        if self.band.count >= 2 {
+            self.occupy_default_local_slot(1, 0, true);
         }
-        let rec = &mut self.band.records[1];
+    }
+
+    /// Non-fixed 6f283ca0 arm: keep the team's getter value and claim a free color.
+    pub fn occupy_default_local_slot(&mut self, index: usize, pid: u8, computer: bool) -> bool {
+        if self.game_type != 2
+            || self.flags & 2 != 0
+            || (pid == 0) != computer
+            || u32::from(pid) > NGS_CAPACITY_GATE
+        {
+            return false;
+        }
+        let Some(rec) = self.band.records.get_mut(index) else {
+            return false;
+        };
+        if rec.slot_status != 0 {
+            return false;
+        }
+        let Some(color) = find_first_free_color(&self.reverse) else {
+            return false;
+        };
+        rec.player_id = pid;
+        rec.download_percent = 100;
         rec.slot_status = 2;
-        rec.is_computer = 1;
-        let color = find_first_free_color(&self.reverse).unwrap_or(rec.color);
+        rec.is_computer = u8::from(computer);
         rec.color = color;
-        write_reverse_table(&mut self.reverse, color, 1);
+        rec.race = default_slot_record().race;
+        rec.ai_difficulty = 1;
+        rec.handicap = 100;
+        write_reverse_table(&mut self.reverse, color, index as u32);
+        true
     }
 
     /// 校验不变式（`FUN_6f2834c0` 校验段·[capacity]＝带 cap 域）。

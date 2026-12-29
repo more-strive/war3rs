@@ -10,7 +10,7 @@ impl WorldEntryChain {
             return false;
         };
         let map = lane.domain.core.map_host();
-        let Some(player) = map.players_state.get(&self.world.session.local_slot_0610) else {
+        let Some(player) = map.players_state.get(&self.script_local_player_slot) else {
             return false;
         };
         if !player.start_location_assigned {
@@ -27,6 +27,19 @@ impl WorldEntryChain {
         target[0] = x;
         target[1] = y;
         true
+    }
+
+    /// Map player index. The local NetSession slot is a separate input.
+    pub fn script_local_player_slot(&self) -> i32 {
+        self.script_local_player_slot
+    }
+
+    /// Bind the map player index before installing the script lane.
+    pub fn set_script_local_player_slot(&mut self, slot: i32) {
+        self.script_local_player_slot = slot;
+        if let Some(lane) = self.script.as_mut() {
+            lane.domain.core.map_host_mut().local_slot = Some(slot);
+        }
     }
 
     /// 采纳一个已装载会话（`LoadSession` 产物；`slots`/`local_slot_0610` 语义=

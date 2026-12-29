@@ -473,6 +473,12 @@ pub struct W3iInfo {
 }
 
 impl W3iInfo {
+    /// E-0165, CLoading+0x1e4: preset index or a map-supplied loading model.
+    pub fn has_custom_loading_screen(&self) -> bool {
+        self.u32_448.is_some_and(|index| (index as i32) >= 0)
+            || self.cstr_44c.as_ref().is_some_and(|path| !path.is_empty())
+    }
+
     /// 未消费字节数（引擎软缺省段缺席残留；良构五图=0）。
     pub fn unconsumed(&self, len: usize) -> usize {
         len.saturating_sub(self.consumed)

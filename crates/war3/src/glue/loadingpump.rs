@@ -202,6 +202,8 @@ pub struct LoadingScreenRt {
     pub ready_observer_armed: bool,
     /// 完成态（FUN_6f2cdba0 已执行）。
     pub completed: bool,
+    completion_slot: Option<i32>,
+    completion_report: Option<i32>,
     /// 屏 22 玩家槽带宿主（E-0287D：CLoading 属主，`+0x1b8` 容器＝屏 1
     /// `LoadingMeleePlayerContainer`；`None`＝容器缺/带门拒/未接）。
     ///
@@ -418,11 +420,23 @@ impl LoadingScreenRt {
             budget_timer: None,
             ready_observer_armed: false,
             completed: false,
+            completion_slot: None,
+            completion_report: None,
             band: None,
             load_request: None,
             game_start_observer_armed: false,
             log: Vec::new(),
         }
+    }
+
+    /// CLoading+0x1f4, captured from the local session slot (E-0342 J4).
+    pub fn bind_completion_slot(&mut self, slot: i32) {
+        self.completion_slot = Some(slot);
+    }
+
+    /// Take the report emitted by 6f2cdba0, independently of progress.
+    pub fn take_completion_report(&mut self) -> Option<i32> {
+        self.completion_report.take()
     }
 
     /// 挂屏 22 玩家槽带宿主（`container`＝屏 1 `LoadingMeleePlayerContainer` 帧，
@@ -645,6 +659,9 @@ impl LoadingScreenRt {
             self.log.push(LoadingEvent::FullScaleSubmitted);
         }
         self.log.push(LoadingEvent::Completed);
+        if let Some(slot) = self.completion_slot.take() {
+            self.completion_report = Some(slot);
+        }
         self.completed = true;
     }
 }
@@ -931,6 +948,7 @@ mod tests {
         );
         // V6 会话结束于等待期：拆布防后直接报告完成。
         let mut rt2 = LoadingScreenRt::new(10.0);
+        rt2.bind_completion_slot(0);
         rt2.last_time = 0.0;
         rt2.loading_active = true;
         rt2.pump_case1(4.0, 0, Case1FlapWalk::stable(rt2.loading_active, true));
@@ -955,8 +973,10 @@ mod tests {
             "mode 门关＝不投递(2)"
         );
         assert_eq!(rt2.log.last(), Some(&LoadingEvent::Completed));
+        assert_eq!(rt2.take_completion_report(), Some(0));
         // V7/V8 case2 直达：检验进度门对投递的影响和共同的完成报告。
         let mut rt3 = LoadingScreenRt::new(3.0);
+        rt3.bind_completion_slot(0);
         rt3.loading_active = true;
         rt3.pump_case2(true);
         assert_eq!(
@@ -968,7 +988,9 @@ mod tests {
             "case2 直达门开=单投"
         );
         assert!(matches!(rt3.log.last(), Some(LoadingEvent::Completed)));
+        assert_eq!(rt3.take_completion_report(), Some(0));
         let mut rt4 = LoadingScreenRt::new(3.0);
+        rt4.bind_completion_slot(0);
         rt4.pump_case2(true);
         assert_eq!(
             rt4.log
@@ -983,6 +1005,9 @@ mod tests {
             [LoadingEvent::TimerDisarmed, LoadingEvent::Completed]
         );
         assert!(rt4.completed);
+        assert_eq!(rt4.take_completion_report(), Some(0));
+        rt4.pump_case2(true);
+        assert_eq!(rt4.take_completion_report(), None);
     }
 
     /// R520·SEQ-EV 屏绑定钉值＋case1 双 arm 站常量钉（V5）＋零延迟承载形

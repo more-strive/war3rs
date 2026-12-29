@@ -25,8 +25,8 @@
 //!   （`FUN_6f30e910()` 会话装载查询）与 case2 到期完成体的 mode 门同读数
 //!   （R522·SEQ-EV2 门序），以「装配未完成＝装载中」承载。
 //! - `[+0x1e4]`（地图自带装载屏资产在场旗，E-0287 增补二 事实⑫）沿
-//!   [`crate::glue::loadingpump::LoadingScreenRt::loading_active`] 既有值——
-//!   生产输入（地图元数据装载屏路径非空）未接＝沿留，不以缺省值冒充。
+//!   [`crate::glue::loadingpump::LoadingScreenRt::loading_active`] 的读数来自 W3I 的
+//!   装载屏编号或模型路径（E-0165 增补事实③）。
 //! - **装载屏拆除条件静态未证**（E-0238 未决⑤／E-0338 未决8＝运行期时序）：
 //!   本泵不加任何人为最短停留；预算等待臂只约束进度条走满时长。
 
@@ -58,6 +58,20 @@ pub(crate) struct LoadingHold {
 }
 
 impl LoadingHold {
+    pub(crate) fn enter(&mut self, menu: &mut MenuRuntime, now: f32) {
+        if self.entered {
+            return;
+        }
+        if let Some(rt) = menu.loading.as_mut() {
+            self.entered = true;
+            rt.last_time = now;
+            println!(
+                "LOADING-HOLD-ENTER now={now:.3} budget={} (+0x1ec 写站＝槽55 体首句；E-0238⑦＋E-0271④)",
+                rt.budget
+            );
+        }
+    }
+
     /// 停留泵一帧。`now`＝墙钟秒（与 `+0x1ec` 同域）；`world_ready`＝世界
     /// 装配完成读数（case1 的会话装载查询输入）。
     pub(crate) fn pump(
@@ -69,17 +83,7 @@ impl LoadingHold {
         if menu.loading.is_none() {
             return LoadingHoldStep::Idle;
         }
-        if !self.entered {
-            self.entered = true;
-            // +0x1ec 写站（槽55 体首句；FUN_6f2bd430）。
-            if let Some(rt) = menu.loading.as_mut() {
-                rt.last_time = now;
-                println!(
-                    "LOADING-HOLD-ENTER now={now:.3} budget={} (+0x1ec 写站＝槽55 体首句；E-0238⑦＋E-0271④)",
-                    rt.budget
-                );
-            }
-        }
+        self.enter(menu, now);
         if !self.budget_consumed {
             self.budget_consumed = true;
             // case1（GameStart 0x4009007e 到达；启动体尾自送 0x6f28490e）：
@@ -160,6 +164,10 @@ mod tests {
             return;
         };
         let mut hold = LoadingHold::default();
+        hold.enter(&mut m, 12.5);
+        let rt = m.loading.as_mut().unwrap();
+        rt.bind_completion_slot(0);
+        assert!(rt.take_completion_report().is_none());
         let step = hold.pump(&mut m, 12.5, false);
         let rt = m.loading.as_ref().unwrap();
         assert_eq!(
@@ -192,6 +200,9 @@ mod tests {
         let n = rt.log.len();
         assert_eq!(hold.pump(&mut m, 12.6, false), LoadingHoldStep::Completed);
         assert_eq!(m.loading.as_ref().unwrap().log.len(), n, "稳态帧零新事件");
+        let rt = m.loading.as_mut().unwrap();
+        assert_eq!(rt.take_completion_report(), Some(0));
+        assert_eq!(rt.take_completion_report(), None);
         assert!(m.loading_hold_completed());
         assert!(m.loading_hold_on_screen());
     }

@@ -134,6 +134,7 @@ struct MenuApp {
     /// 交接在案（停留中）。`menu.play_handoff` 可被宿主取走，本位保持到
     /// 相位切换——装载屏停留泵的驱动门。
     handoff_hold: bool,
+    defer_loading_game_start: bool,
     /// 世界装配完成读数（宿主置位）：case1 的会话装载查询输入＋交接放行门。
     world_ready: bool,
     /// 装载屏停留泵状态（[`crate::menuflow::loading_hold::LoadingHold`]）。
@@ -242,6 +243,7 @@ impl MenuApp {
             adapter_label: "none".to_string(),
             hosted,
             handoff_hold: false,
+            defer_loading_game_start: false,
             world_ready: false,
             loading_hold: crate::menuflow::loading_hold::LoadingHold::default(),
             last_hold_step: None,

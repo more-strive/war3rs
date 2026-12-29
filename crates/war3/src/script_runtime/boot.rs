@@ -118,6 +118,22 @@ pub struct ScriptUnit {
     pub chain_hash: u32,
 }
 
+const SCRIPT_CHECKSUM_WORD: u32 = 0x03f1_379e;
+
+impl ScriptUnit {
+    /// E-0212 A4: script-inclusive map checksums used by the game descriptor.
+    pub fn map_descriptor_checksums(
+        self,
+        read_map_file: impl FnMut(&[u8]) -> Option<Vec<u8>>,
+    ) -> crate::mapload::MapChecksums {
+        let mut prefix = self.common_j;
+        prefix.extend_from_slice(&self.blizzard_j);
+        prefix.extend_from_slice(&SCRIPT_CHECKSUM_WORD.to_le_bytes());
+        prefix.extend_from_slice(&self.third);
+        crate::mapload::checksums_with_prefix(self.chain_hash, prefix, read_map_file)
+    }
+}
+
 fn rol3(x: u32) -> u32 {
     x.rotate_left(3)
 }
@@ -140,7 +156,7 @@ pub fn load_script_unit(
     let chain_hash = {
         let h1 = rotate3_file_acc(&common_j);
         let h2 = rotate3_file_acc(&blizzard_j);
-        let acc = rol3(rol3(h1 ^ h2) ^ 0x3f13_79e);
+        let acc = rol3(rol3(h1 ^ h2) ^ SCRIPT_CHECKSUM_WORD);
         rol3(rotate3_file_acc(&third) ^ acc)
     };
     Ok(ScriptUnit {

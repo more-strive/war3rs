@@ -654,13 +654,14 @@ pub(super) fn run_headless(
             return EXIT_GPU;
         }
     }
+    let local_slot = driver.chain().script_local_player_slot();
     finish_run(
         &mut driver,
         &mut hud,
         &tally,
         "warp-offscreen",
         started,
-        args.local_slot,
+        local_slot,
     )
 }
 

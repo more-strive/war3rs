@@ -815,12 +815,21 @@ impl MenuApp {
                 el.exit();
             }
             FrameExit::Hold => {
+                if !self.handoff_hold && self.hosted {
+                    self.defer_loading_game_start = self.menu.play_handoff.as_ref()
+                        .is_some_and(|handoff| !handoff.multiplayer);
+                }
                 self.handoff_hold = true;
                 // 装载屏停留泵（E-0271④ case1/case2＋E-0287 增补二 事实⑮；
                 // `now`＝墙钟秒，与 `+0x1ec` 同域）。世界装配由宿主在停留期
                 // 分阶段执行并喂入 E-0238 时间片，完成后置 `world_ready`。
                 if self.menu.loading_hold_on_screen() {
                     self.loading_frames_presented += 1;
+                    if self.defer_loading_game_start {
+                        self.loading_hold.enter(&mut self.menu, now_secs as f32);
+                        redraw_window.request_redraw();
+                        return;
+                    }
                     let step =
                         self.loading_hold
                             .pump(&mut self.menu, now_secs as f32, self.world_ready);

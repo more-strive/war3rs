@@ -40,7 +40,7 @@ use winit::window::Window;
 use super::cli::Args;
 use super::windowed::{client_app, finish_windowed, print_windowed_mode, ClientApp, WindowSource};
 use super::world_build::{WorldAssemblyStep, WorldAssemblyStepper, WorldLaunch};
-use super::{menu_config, resolve_handoff, EXIT_GPU};
+use super::{menu_config, resolve_handoff, EXIT_GPU, EXIT_WORLD};
 
 /// 当前相位。
 enum Phase {
@@ -143,6 +143,15 @@ impl PhaseApp {
                         "PHASE world-assembled elapsed_ms={elapsed} (分阶段增量装配；E-0338 G3-4 内联泵门＋E-0238 时间片)"
                     );
                     self.stepper = None;
+                    let slot = world.local_loading.as_ref().map(|_| {
+                        world.driver.chain().world().session.local_slot_0610
+                    });
+                    if !menu.begin_loading_game_start(slot) && presented > 0 {
+                        println!("WORLD-ENTRY-FAILED kind=local-loading-screen");
+                        self.launch_failed = Some(EXIT_WORLD);
+                        el.exit();
+                        return;
+                    }
                     self.world = Some(world);
                     menu.snap_loading_progress_full();
                     self.full_ready_frame = Some(presented);
@@ -156,6 +165,33 @@ impl PhaseApp {
                 Err(code) => {
                     self.stepper = None;
                     self.launch_failed = Some(code);
+                    el.exit();
+                    return;
+                }
+            }
+        }
+        if let Some(world) = self.world.as_mut() {
+            if let Some(loading) = world.local_loading.as_mut() {
+                let report = if menu.loading_frames_presented() == 0 {
+                    super::local_match::LocalMatchLoading::synchronous_report(&world.driver)
+                } else {
+                    menu.take_loading_completion()
+                };
+                let Some(slot) = report else {
+                    menu.request_redraw();
+                    return;
+                };
+                if !loading.report(&mut world.driver, slot) {
+                    println!("WORLD-ENTRY-FAILED kind=local-loading-report");
+                    self.launch_failed = Some(EXIT_WORLD);
+                    el.exit();
+                    return;
+                }
+                world.local_loading = None;
+                let ready = world.driver.push_frame(war3::frame_driver::FrameInput::tick(0));
+                if ready.game_state != war3::netsession::state::PLAYING {
+                    println!("WORLD-ENTRY-FAILED kind=0x1c-ready-frame");
+                    self.launch_failed = Some(EXIT_WORLD);
                     el.exit();
                     return;
                 }

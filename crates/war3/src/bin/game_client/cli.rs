@@ -37,8 +37,8 @@ Options:
                      0 = unlimited)
   --slots <n>        world slot count (default 0 = session player count;
                      table length unproven = caller-supplied, E-0231 fact F)
-  --local-slot <n>   local slot [env+0x610] (default 1; two-reading tension
-                     unproven, E-0231 open-8)
+  --local-slot <n>   local slot input for diagnostic and unbound paths
+                     (default 1). Formal local start reads its setup slot.
   --rate-tier <n>    world_start rate tier param 0..=2 (default 0;
                      war3_game precedent; E-0231 fact I)
   --credit <n>       command-buffer credit grants of 25ms each, finite
@@ -46,8 +46,7 @@ Options:
                      E-0231 fact H — diagnostic supply, war3_game same form)
   --buffer <ms>      seed [slot0+0x284] after --open-gate (default 25)
   --open-gate        explicitly inject F3 stations NONE->JOINED->STATE_3->
-                     PLAYING (local GameReady record supply pending; explicit
-                     injection discipline, same as war3_game)
+                     PLAYING (diagnostic entry, same as war3_game)
   --jass-gate <s>    open | closed (default open). closed = diagnostic
                      injection of FUN_6f7e3200 JASS session returning 0.
   --input-script <s> headless input schedule '@<frame>:token;...' tokens:

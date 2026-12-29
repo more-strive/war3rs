@@ -731,8 +731,7 @@ const fn rot3(x: u32) -> u32 {
 }
 
 /// 单文件 rotate 累计（FUN_6f1c0710 体）：逐 dword `acc=rot3(acc^u)`；
-/// 尾字节支**按伪码字面**——左移侧 `acc^byte`、右移侧 `acc`（不对称形；
-/// 无引擎运行值对照，运行解禁后补对拍，见 e0212.md 刀7 认领）。
+/// 尾字节也先 XOR，再旋转（E-0212 A4，Game.dll 字节复核）。
 pub fn rotate3_file_acc(data: &[u8]) -> u32 {
     let mut acc: u32 = 0;
     let chunks = data.len() / 4;
@@ -741,7 +740,7 @@ pub fn rotate3_file_acc(data: &[u8]) -> u32 {
         acc = rot3(acc ^ u);
     }
     for &b in &data[chunks * 4..] {
-        acc = (((acc ^ b as u32) << 3) & 0xffff_ffff) | (acc >> 29);
+        acc = rot3(acc ^ u32::from(b));
     }
     acc
 }
@@ -820,12 +819,19 @@ pub struct MapChecksums {
 /// 编排：×4 无条件+×4 条件——产品面按「在档才折」统一；对战图对象族缺档
 /// 静默跳过=事实A12）。
 pub fn map_checksums(map: &mut MapArchive) -> std::io::Result<MapChecksums> {
-    let mut rotate: u32 = 0;
-    let mut sha_input = Vec::new();
+    Ok(checksums_with_prefix(0, Vec::new(), |name| map.read(name).ok()))
+}
+
+/// E-0212 A4: 6f1c0680/6f1cccc0 fold the map files after the script prefix.
+pub(crate) fn checksums_with_prefix(
+    mut rotate: u32,
+    mut sha_input: Vec<u8>,
+    mut read: impl FnMut(&[u8]) -> Option<Vec<u8>>,
+) -> MapChecksums {
     let mut present = Vec::new();
     for ext in CHECKSUM_EXTS {
         let name = checksum_file_name(ext);
-        let Ok(data) = map.read(name.as_bytes()) else {
+        let Some(data) = read(name.as_bytes()) else {
             continue; // 缺档跳过
         };
         let acc = rotate3_file_acc(&data);
@@ -833,11 +839,11 @@ pub fn map_checksums(map: &mut MapArchive) -> std::io::Result<MapChecksums> {
         sha_input.extend_from_slice(&data);
         present.push(ext);
     }
-    Ok(MapChecksums {
+    MapChecksums {
         rotate,
         sha1: sha1(&sha_input),
         present,
-    })
+    }
 }
 
 // ===== 刀15：W3E 引擎读法解析族（E-0212 未决① 定谳消费） =====

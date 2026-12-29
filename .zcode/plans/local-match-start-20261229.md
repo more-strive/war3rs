@@ -97,3 +97,22 @@
 - Router 装载回执复用 E-0325 事实⑦与 E-0342 J3 的 `6f8737f0/6f87385f/6f86e0f0`。同一配对流仅在房间态 3 接受首个 0x23，置房主完成位并回 0x08，重复不回。验收覆盖提前报告、正常回执及重发。Router 全员装载后的启动通知另有后续分支，本轮接到 0x08 即交现有客户端完成判据。
 - 两条 Booty Bay 用例从编码后的建房请求和 Router 应答开始。生成的 0x10 与两路实录哈希一致，后续经 0x20、0x0a/0x0b、0x23、0x08 和 0x1c 到 PLAYING 并走时。正式 Skirmish Play / `--map` 的三图回归仍停在 WorldInitialized / GAME_STATE_NONE。
 - 定向通过 `cargo check -p war3 --bin game_client --bin war3_game`（game_client 既有 12 条 warning）、`glue::w3gs::tests` 15/15、`chain_live_e0231` 10/10、`menu_chatroom_countdown_e0341` 25/25、`world_entry_e0231` 12/12、启用 DotA 语料的 `game_client local_ready` 4/4。E-0342 证据解析 `--check` 通过 191 个 PE 字节窗和 3 个派发项。日志 `.local/local-match-start-20261229/loop-create-*-tests.log`。无原版运行，全量未跑（多窗口令）。
+
+## 写码续接：正式入口描述符、槽带和装载报告
+
+- 认领 game_client 正式 Skirmish Play 与 --map 的本地开局编排，以及共用的校验和、statString、CLoading 完成边沿接缝。复用 ChainScriptStore、load_script_unit、parse_w3i_info、GameSetupSlots/SlotRecord9B、validate_slot_records、SlotRecordBand、LocalStartClient/Router、WorldEntryChain 的记录分发与 LoadingScreenRt。按 O-2 将本地编排单列模块。
+- 基线 War3.exe、Game.dll SHA-256 已与 E-0001 对合。按 E-0212 A4、E-0211 J3、E-0287 ㉙/㊱、E-0342 I/J/K/M、E-0344 P5，核对 6f1c0680、6f1cccc0、6f283540、6f287628、6f2da1de、6f282b40、6f283ca0 和两份 Booty Bay 原始记录。校验流为 common.j、blizzard.j、小端 0x03f1379e、地图脚本及在档校验文件。描述符取安装 GlobalStrings.fdf、W3I 两尺寸、入口高级旗、双校验和。J4 的 6f282dd0 返回值位于速度之后、高级旗参数位，0x38 是直接载图预载/请求读数。正式向量采用两入口活动记录中的高级旗与尾旗。
+- 验收以 E-0342 M 的完整 142B GameCreate 载荷、两条 9B 原始记录、PID 1 到网槽字节 0x80、STATE_3 且时钟为零、完成报告一次入队 0x1c、帧消费后 PLAYING 并走时为界。满进度与完成报告分开。正式槽 0 的记录态与诊断 Live latch 分开。自定义与四人标准图的完整槽带、原版首次完成调用点及脚本初投影的精确时点留待原始样本对拍。
+
+## 实现与边界
+
+- `game_client/local_match.rs` 接入两入口的进程内 LOOP 配对。建房记录 0x10 落站后，按地图玩家号收集槽序，经 `GameSetupSlots::rebuild` 和 `occupy_default_local_slot` 生成玩家和电脑记录并写入会话槽 0。0x1b 到 STATE_3 后读回该槽带，经解包校验和 `SlotRecordBand` 投影，再消费世界启动请求。按 Game.dll `0x6f282c5d..0x6f282c7d` 复核非固定分支的队伍和残障 getter，`0x6f282cf1..0x6f282d2b` 限定电脑尾臂。地图玩家号供给 HUD、脚本及相机。
+- 使用安装档生效链的 `UI\FrameDef\GlobalStrings.fdf` 中 `LOCAL_GAME`。原版 Booty Bay 两路用户名及创建者均为 `WorldEdit`，产品复用 `mapload::loadchain_flow::TEST_PHASE_MARKER` 供给该身份。安装资源的 `LOCAL_PLAYER` 是 21 字节本地化回退，通用运行期昵称来源仍待证。Skirmish 描述符清除禁用观察者控件打包出的 `0x30` 选择位，默认高级旗 `0x648` 与实录一致。直接载图高级旗为 `0x02008000`。会话编号由单局 LOOP 配对提供，槽带动态尾字由装配期单调毫秒供给。
+- 托管菜单在正式 GameStart 后放行装载屏预算泵，同步入口调用同一个标准装载屏 case1 块 D。两者均从 `LoadingScreenRt` 取一次完成报告，经 0x23 → 0x08 → 0x1c 推进记录态和时钟。0x4009007f 的脚本定时器等一次性注册通道、原版首次有效完成调用点及首条有效输入仍待独立验收。本轮支持 W3I 两个标准用户槽、标准近战旗和标准装载屏。Lost Temple 与 DotA 两路依旧停在 WorldInitialized，完整槽带和脚本初投影留待样本。
+
+## 定向验证
+
+- Booty Bay 两路产品生成的 142B 载荷 SHA-256 分别为 `cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a` 与 `1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b`。两条 9B 记录为 `016402000000600164`、`006402010101600164`。验证错槽拒绝、回执去重、0x1c 入队及帧消费、STATE_3 零时钟到 PLAYING 走时。正式 `--map` 子进程在预算 4 帧内收一次回执并推进 9 个 game tick。
+- `cargo check -p war3 --bin game_client --bin war3_game` 通过。启用 DotA 语料的 `game_client local_ready` 4/4，`game_client_entry` 8/8，`game_client_script bin_booty_effective_chain_main_completes` 1/1，`menu_play_handoff_reaches_load_session_and_world_entry_chain` 1/1。装载泵、窗口停留泵和 W3GS 测试分别 16/16、3/3、15/15。
+- 记录与装载相关套件通过。按运行顺序，`chain_live_e0231` 10/10，`gamesetup_slot_table_e0287` 9/9，`loading_screen_e0165_e0238_e0338` 5/5，`mapload_e0212` 11/11，`netsession_e0231` 11/11，`replay_record_e0214` 8/8，`slot55_loading_band_e0287b` 23/23，`world_entry_e0231` 12/12。E-0342 解析器 `--check` 复核 191 个 PE 窗与 3 个派发项。日志见 `.local/local-match-start-20261229/local-*.log`。
+- Skirmish 菜单点击到 Play 交接、装载泵和世界装配各有定向回归，实际可见窗口从菜单切到对局待验。本次写码未运行或探测原版，无新 REA job。全量未跑（多窗口令）。

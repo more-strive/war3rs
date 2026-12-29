@@ -84,6 +84,23 @@ impl MenuWindowPhase {
         self.app.world_ready = true;
     }
 
+    /// Deliver the GameStart budget pump after the local start reached its loading station.
+    pub fn begin_loading_game_start(&mut self, slot: Option<i32>) -> bool {
+        self.app.defer_loading_game_start = false;
+        if let Some(slot) = slot {
+            if !self.app.menu.loading_hold_on_screen() {
+                return false;
+            }
+            let loading = self.app.menu.loading.as_mut().expect("loading screen on screen");
+            loading.bind_completion_slot(slot);
+        }
+        true
+    }
+
+    pub fn take_loading_completion(&mut self) -> Option<i32> {
+        self.app.menu.loading.as_mut()?.take_completion_report()
+    }
+
     /// 托管形下屏 1 装载屏已呈现帧数（LOADING-SCREEN-W R242：宿主据以确认装载屏已上屏
     /// 再分阶段推进世界装配，并在装配完满进度再呈现一帧后切入世界相位）。
     pub fn loading_frames_presented(&self) -> u64 {
@@ -117,6 +134,7 @@ impl MenuWindowPhase {
     /// E-0177 `FUN_6f391f50`: return from the world to ScoreScreen on the same window.
     pub fn show_match_score(&mut self, window: Arc<Window>, el: &ActiveEventLoop) {
         self.app.handoff_hold = false;
+        self.app.defer_loading_game_start = false;
         self.app.world_ready = false;
         self.app.loading_frames_presented = 0;
         self.app.loading_hold = Default::default();

@@ -120,7 +120,7 @@ impl LoadingMapMeta {
             .unwrap_or_default();
         // E-0165 增补（MENU-E0165-EV 事实③）：
         // `+0x1e4 = (screen_index >= 0 || custom_path[0] != 0) ? 1 : 0`。
-        let custom_screen_present = screen_index >= 0 || !custom_screen_path.is_empty();
+        let custom_screen_present = info.has_custom_loading_screen();
         let title = info.cstr_550.as_deref().map(&expand).unwrap_or_default();
         let subtitle = info.cstr_5b1.as_deref().map(&expand).unwrap_or_default();
         let text = info.cstr_642.as_deref().map(&expand).unwrap_or_default();

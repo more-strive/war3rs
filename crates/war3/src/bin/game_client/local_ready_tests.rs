@@ -579,112 +579,185 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
     );
 }
 
-/// 验收②（正式供给未接的阻塞面）：BootyBay／LostTemple／DotA v6.83d 三图 ×
-/// 菜单 Play／直接地图入口（`--map`＝原版 `-loadfile` 重建来源），产品正式
-/// 路径（无 `--open-gate`、无手工投递）逐入口记录真实停点与第一个缺失输入。
+/// E-0342 M. Build and dispatch both captured entry variants from the installed resources.
 #[test]
-fn local_ready_product_entries_blocked_three_maps() {
+fn local_ready_product_entries_three_maps() {
     use war3::frame_driver::FrameInput;
+    use war3::glue::teamsetup::AdvancedOptionsState;
+    use war3::glue::w3gs::{decode_slot_data, parse_stat_string_encoded};
+    use war3::loader::installroot::{hex_lower, Sha256};
     use war3::mpq::{crypt::CryptTable, Archive};
     use war3::netsession::state;
     use war3::world_entry::ChainPhase;
 
     let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
-    let root = corpus.join("WarcraftIIIFrozenThrone");
-    if install_root_missing(&root).is_some() {
-        assert_ne!(
-            std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(),
-            Ok("1")
-        );
-        eprintln!("SKIP_ENV missing baseline install");
+    let install = corpus.join("WarcraftIIIFrozenThrone");
+    let require_corpus = std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref() == Ok("1");
+    if install_root_missing(&install).is_some() {
+        assert!(!require_corpus, "missing baseline install");
         return;
     }
-
-    fn extract(archive_name: &str, inner: &str, tag: &str) -> Option<PathBuf> {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../testdata/WarcraftIIIFrozenThrone")
-            .join(archive_name);
-        if !src.is_file() {
-            eprintln!("SKIP_ENV 语料缺席：{archive_name}（{inner}）");
-            return None;
+    // Retain the original requested path inside a separate install root.
+    struct TestInstall(PathBuf);
+    impl Drop for TestInstall {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
         }
-        let mut archive = Archive::open(&src).ok()?;
-        let crypt = CryptTable::new();
-        let bytes = archive.read_file(&crypt, inner.as_bytes()).ok()?;
-        let tmp =
-            std::env::temp_dir().join(format!("local_ready_{tag}_{}.w3m", std::process::id()));
-        std::fs::write(&tmp, bytes).ok()?;
-        Some(tmp)
     }
-
-    let mut entries: Vec<(&str, PathBuf, Option<PathBuf>)> = Vec::new();
-    if let Some(tmp) = extract("war3.mpq", "(2)BootyBay.w3m", "booty") {
-        entries.push(("BootyBay", tmp.clone(), Some(tmp)));
+    let root = TestInstall(
+        corpus.join("../.local").join(format!("local-ready-{}", std::process::id())),
+    );
+    let root = &root.0;
+    let maps = root.join("Maps/Corpus");
+    std::fs::create_dir_all(&maps).unwrap();
+    for name in [
+        "Game.dll",
+        "war3.mpq",
+        "War3x.mpq",
+        "War3xLocal.mpq",
+        "War3Patch.mpq",
+    ] {
+        std::fs::hard_link(install.join(name), root.join(name)).unwrap();
     }
-    if let Some(tmp) = extract("War3x.mpq", "(4)LostTemple.w3m", "losttemple") {
-        entries.push(("LostTemple", tmp.clone(), Some(tmp)));
-    }
+    let extract = |archive: &str, name: &str| {
+        let bytes = Archive::open(&install.join(archive))
+            .unwrap()
+            .read_file(&CryptTable::new(), name.as_bytes())
+            .unwrap();
+        let path = maps.join(name);
+        std::fs::write(&path, bytes).unwrap();
+        path
+    };
+    let booty = extract("war3.mpq", "(2)BootyBay.w3m");
+    assert_eq!(
+        sha256_file(&booty).unwrap(),
+        "6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d",
+    );
+    let lost_temple = extract("War3x.mpq", "(4)LostTemple.w3m");
+    assert_eq!(
+        sha256_file(&lost_temple).unwrap(),
+        "fc476d972232a61c47f3055da86c2ef65456d7c6cb8e4ab6d81e1551cfc3e7ca",
+    );
     let dota = corpus.join("DotA v6.83d.w3x");
+    assert!(!require_corpus || dota.is_file());
     if dota.is_file() {
         assert_eq!(
             sha256_file(&dota).unwrap(),
-            "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c"
-        );
-        entries.push(("DotA_v6.83d", dota, None));
-    } else {
-        assert_ne!(
-            std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(),
-            Ok("1")
+            "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
         );
     }
-
-    for (name, map, cleanup) in entries {
-        for (entry, menu) in [("MenuPlay", true), ("LoadFile", false)] {
+    for (map, supported) in [(booty, true), (lost_temple, false), (dota, false)] {
+        if !map.is_file() {
+            continue;
+        }
+        for menu in [true, false] {
             let handoff = menu.then(|| PlayHandoff {
                 request: PlayRequest {
                     map_path: map.clone(),
                     flags: PLAY_REQUEST_GATE_BIT,
                     game_type_flags: 0,
                 },
-                adv_flags: 0,
+                adv_flags: AdvancedOptionsState::for_skirmish().pack_flags(),
                 multiplayer: false,
             });
-            let args = Args {
-                local_slot: 1,
-                ..Args::default()
-            };
-            let launch = launch_world(&args, &root, map.to_str().unwrap(), handoff, false)
-                .unwrap_or_else(|e| panic!("{name}/{entry} launch failed: {e:?}"));
-            let mut driver = launch.driver;
-            let boot = driver.push_frame(FrameInput::tick(0));
-            assert_eq!(
-                boot.chain_phase_after,
-                ChainPhase::WorldInitialized,
-                "{name}/{entry}"
+            let mut stepper = WorldAssemblyStepper::new(
+                Args::default(),
+                root.clone(),
+                map.display().to_string(),
+                handoff.clone(),
+                true,
             );
-            assert_eq!(boot.game_state, state::NONE, "{name}/{entry}");
-            assert_eq!(boot.game_ms, 0, "{name}/{entry}");
-            for ts in (25..=1000).step_by(25) {
-                let frame = driver.push_frame(FrameInput::tick(ts));
-                assert_eq!(
-                    frame.chain_phase_after,
-                    ChainPhase::WorldInitialized,
-                    "{name}/{entry}"
-                );
-                assert_eq!(frame.game_state, state::NONE, "{name}/{entry}");
-                assert_eq!(frame.game_ms, 0, "{name}/{entry}");
-                assert_eq!(frame.drive.unwrap().cause.game_ticks, 0, "{name}/{entry}");
+            assert!(matches!(
+                stepper.step().unwrap(),
+                WorldAssemblyStep::InProgress { stage: "session", .. }
+            ));
+            if supported {
+                let setup = stepper.local_match.as_ref().unwrap();
+                let (_, _, create) = setup.create().unwrap();
+                assert_eq!(create.frame, 0x10);
+                assert_eq!(create.data.len(), 142);
+                let mut hash = Sha256::new();
+                hash.update(&create.data);
+                assert_eq!(hex_lower(&hash.finalize()), if menu {
+                    "cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a"
+                } else {
+                    "1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b"
+                });
             }
-            assert!(driver.chain().chain_routes().is_empty(), "{name}/{entry}");
-            assert_eq!(driver.chain().command_chain().len(), 0, "{name}/{entry}");
-            eprintln!(
-                "LOCAL-READY-PRODUCT-ENTRY map={name} entry={entry} phase=WorldInitialized state={} game_ms=0 game_ticks=0 routes=0 records=0 first_missing_input=GameStart0x1bRecordSource",
-                war3::netsession::state_name(state::NONE)
-            );
-            drop(driver);
-        }
-        if let Some(tmp) = cleanup {
-            let _ = std::fs::remove_file(tmp);
+            let mut launch = loop {
+                match stepper.step().unwrap() {
+                    WorldAssemblyStep::InProgress { .. } => {}
+                    WorldAssemblyStep::Ready(launch) => break launch,
+                }
+            };
+            let driver = &mut launch.driver;
+            assert_eq!(driver.chain().chain_phase(), ChainPhase::WorldInitialized);
+            let before = driver.push_frame(FrameInput::tick(0));
+            assert_eq!(before.game_ms, 0);
+            if !supported {
+                assert!(launch.local_loading.is_none());
+                assert_eq!(before.game_state, state::NONE);
+                assert!(driver.chain().chain_routes().is_empty());
+                assert_eq!(driver.push_frame(FrameInput::tick(25)).game_ms, 0);
+                continue;
+            }
+
+            assert_eq!(before.game_state, state::STATE_3);
+            assert_eq!(driver.chain().world_start_requests(), 0);
+            let session = &driver.chain().world().session;
+            assert_eq!(session.local_slot_0610, 0);
+            assert_eq!(driver.chain().script_local_player_slot(), 0);
+            let record = session.record(0).unwrap();
+            assert_eq!(record.net_slot_02dc, 0x80);
+            let descriptor: Vec<u8> = record
+                .descriptor_013c
+                .iter()
+                .flat_map(|word| word.to_le_bytes())
+                .collect();
+            let cstr = |bytes: &[u8]| bytes.iter().position(|&byte| byte == 0).unwrap_or(bytes.len());
+            let stats = &descriptor[0x30..0xb0];
+            let stats = parse_stat_string_encoded(&stats[..cstr(stats)]).unwrap();
+            assert_eq!(stats.speed, 2);
+            assert_eq!(stats.adv_flags, if menu { 0x648 } else { 0x0200_8000 });
+            assert_eq!([stats.map_width, stats.map_height], [160, 72]);
+            assert_eq!(stats.map_crc, 0x5eed_be43);
+            assert_eq!(stats.map_path, r"Maps\Corpus\(2)BootyBay.w3m");
+            assert_eq!(stats.creator, "WorldEdit");
+            assert_eq!(stats.map_sha1.unwrap(), [
+                0x97, 0x06, 0xfd, 0x63, 0x46, 0x47, 0x7c, 0x17, 0xde, 0xdf,
+                0x2c, 0x19, 0xe4, 0xa6, 0x09, 0xc5, 0x5c, 0x38, 0xe6, 0x4c,
+            ]);
+            assert_eq!(&descriptor[0xb0..], &[12, 0, 0, 0, 9, 0, 0, 0]);
+            let setup = record.setup_band().unwrap();
+            assert_eq!(setup.len(), 25);
+            assert_eq!(&setup[23..], &[0, 2]);
+            let (records, _, _) = decode_slot_data(setup).unwrap();
+            assert_eq!(records[0].encode(), [1, 100, 2, 0, 0, 0, 0x60, 1, 100]);
+            assert_eq!(records[1].encode(), [0, 100, 2, 1, 1, 1, 0x60, 1, 100]);
+            let band = driver.chain().slot_record_band().unwrap();
+            assert_eq!(band.records, records);
+            assert_eq!(band.slots, [0, 1]);
+            assert_eq!(band.player_lookup.get(&1), Some(&0x80));
+
+            let mut loading = launch.local_loading.take().unwrap();
+            assert!(!loading.report(driver, 1));
+            assert_eq!(driver.chain().command_chain().len(), 0);
+            let slot = LocalMatchLoading::synchronous_report(driver).unwrap();
+            assert!(loading.report(driver, slot));
+            assert!(!loading.report(driver, slot));
+            let records = driver.chain().command_chain().records();
+            assert_eq!(records.len(), 1);
+            assert_eq!(records[0].frame, 0x1c);
+            let ready = driver.push_frame(FrameInput::tick(0));
+            assert_eq!(ready.chain_phase_after, ChainPhase::Playing);
+            assert_eq!(ready.game_state, state::PLAYING);
+            assert_eq!(ready.game_ms, 0);
+            assert!(driver.push_frame(FrameInput::tick(25)).game_ms > 0);
+            assert_eq!(driver.chain().chain_routes().iter().filter(|route| route.frame == 0x1c).count(), 1);
+
+            let mut sync = launch_world(&Args::default(), root, map.to_str().unwrap(), handoff, false)
+                .expect("synchronous local entry");
+            assert_eq!(sync.driver.push_frame(FrameInput::tick(0)).game_state, state::PLAYING);
         }
     }
 }

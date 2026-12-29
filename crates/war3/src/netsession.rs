@@ -128,6 +128,8 @@ pub struct SessionRecord {
     pub resume_after_save_02e4: i32,
     /// [记录+0x13c] 加入描述符（0x2e dword）。
     pub descriptor_013c: [u32; DESCRIPTOR_DWORDS],
+    /// Length and bytes at +0x1f4/+0x1f6 (E-0342 K1/K2).
+    pub setup_band: Vec<u8>,
 }
 
 impl Default for SessionRecord {
@@ -143,7 +145,24 @@ impl Default for SessionRecord {
             save_budget_02e0: 0,
             resume_after_save_02e4: 0,
             descriptor_013c: [0; DESCRIPTOR_DWORDS],
+            setup_band: Vec::new(),
         }
+    }
+}
+
+impl SessionRecord {
+    /// Local setup submit (6f30f280), after a successful GameCreate.
+    pub fn submit_local_setup_band(&mut self, band: Vec<u8>) -> bool {
+        if self.flag_028c == 0 || band.len() > 128 {
+            return false;
+        }
+        self.setup_band = band;
+        true
+    }
+
+    /// 6f30dac0: setup data is visible from the joined state onward.
+    pub fn setup_band(&self) -> Option<&[u8]> {
+        (self.state_0278 >= state::JOINED).then_some(self.setup_band.as_slice())
     }
 }
 
@@ -338,6 +357,7 @@ pub fn save_complete(rec: &mut SessionRecord, host: &mut dyn SessionHost, slot: 
 /// 网槽+发起者 u16=0xffff）。
 pub fn reset(rec: &mut SessionRecord, host: &mut dyn SessionHost) {
     rec.descriptor_013c = [0; DESCRIPTOR_DWORDS];
+    rec.setup_band.clear();
     rec.prev_state_027c = rec.state_0278;
     set_game_state(rec, host, state::NONE);
     rec.cmd_buffer_0284 = 0;

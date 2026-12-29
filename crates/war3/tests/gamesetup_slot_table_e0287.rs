@@ -209,7 +209,7 @@ fn t4_rebuild_main_chain() {
     players[1] = SlotPlayerState {
         state: 1,
         color: 1,
-        team: 0,
+        team: 1,
         race: 0x40 | 2,
         handicap_f: 0.7,
         is_computer: false,
@@ -245,12 +245,19 @@ fn t4_rebuild_main_chain() {
     // 反查表写（FUN_6f286d70＝[色]→槽序）。
     assert_eq!(gs.reverse[0], 0, "反查表[色0]=槽0");
     assert_eq!(gs.reverse[1], 1, "反查表[色1]=槽1");
-    // 场景 B：位1 假→缺省支全带槽常量（F 事实㉙缺省支三段）。
+    // 场景 B：位1 假→缺省记录，活跃槽的队伍和残障读取 getter。
     let mut gs_def = GameSetupSlots::new();
     assert!(gs_def.rebuild(&players, false, 12, true, false, false, 2, true));
     assert_eq!(gs_def.flags, 0b001, "仅位0");
     for (i, rec) in gs_def.band.records.iter().enumerate() {
-        assert_eq!(rec, &default_slot_record(), "缺省支槽{i}＝常量形");
+        assert_eq!(
+            *rec,
+            SlotRecord9B {
+                team: i as u8,
+                handicap: [100, 70][i],
+                ..default_slot_record()
+            }
+        );
     }
     assert_eq!(
         gs_def.band.records[0].player_id, 0,
@@ -261,8 +268,8 @@ fn t4_rebuild_main_chain() {
         "缺省支 word 0xff00 rec[1]"
     );
     assert_eq!(
-        gs_def.band.records[0].team, 0x0c,
-        "缺省支 dword 0x1600c0c rec[4]"
+        gs_def.band.records[0].team, 0,
+        "缺省支 rec[4] 取队伍 getter（0x6f282c5d..0x6f282c7d）"
     );
     assert_eq!(
         gs_def.band.records[0].color, 0x0c,
@@ -311,13 +318,19 @@ fn t4_rebuild_main_chain() {
     assert_eq!(gs3.capacity, 8, "cap←arg1 低字节");
     // REBUILD 置位域（站 0x6f282b56 [NGS+0x14]=1）。
     assert_eq!(gs.rebuild_gate, 1, "[NGS+0x14]=1 置位域");
-    // 场景 D：电脑占槽尾臂（对局型==2 门·占槽 1 经 FUN_6f283ca0＝非自定义支首空闲色）。
+    // 场景 D：非固定玩家分支尾臂经 FUN_6f283ca0 占槽 1。
     let mut gs4 = GameSetupSlots::new();
     gs4.game_type = 2;
-    assert!(gs4.rebuild(&players, false, 12, true, true, false, 2, true));
+    assert!(gs4.rebuild(&players, false, 12, false, false, false, 2, false));
     assert_eq!(gs4.band.records[1].slot_status, 2, "尾臂占槽 1（对局型 2）");
     assert_eq!(gs4.band.records[1].is_computer, 1, "尾臂电脑旗");
-    assert_eq!(gs4.reverse[1], 1, "尾臂首空闲色写反查表");
+    assert_eq!(gs4.reverse[0], 1, "尾臂首空闲色写反查表");
+    assert!(!gs4.occupy_default_local_slot(1, 0, true), "拒绝重复占位");
+    assert!(!gs4.occupy_default_local_slot(0, 0, false), "人类槽需要非零 PID");
+    let mut fixed = GameSetupSlots::new();
+    fixed.game_type = 2;
+    assert!(fixed.rebuild(&players, false, 12, true, true, false, 2, true));
+    assert_eq!(fixed.band.records, gs.band.records, "固定分支不走占槽尾臂");
     // REBUILD 的缺省带保留输入上限 12，只有两条记录，未达到解包校验的条数。
     assert!(!gs_def.validate());
 }

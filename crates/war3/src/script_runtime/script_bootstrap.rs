@@ -199,6 +199,13 @@ impl ScriptStore for ChainScriptStore {
             let trace = self.record_read(name, "map", bytes.len());
             return Some((bytes, trace));
         }
+        self.read_install_file(name)
+    }
+}
+
+impl ChainScriptStore {
+    /// Read an installation resource without applying map overrides.
+    pub fn read_install_file(&self, name: &str) -> Option<(Vec<u8>, TracedRead)> {
         let nb = name.as_bytes();
         for (tag, a) in &self.game {
             if let Ok(bytes) = a
@@ -212,9 +219,7 @@ impl ScriptStore for ChainScriptStore {
         }
         None
     }
-}
 
-impl ChainScriptStore {
     /// 地图档域按名读取（E-0337 MENU-E0337-EV2 ②：`war3mapMisc.txt` 覆盖档
     /// 挂载域=地图档（`FUN_6f6d7d60` 挂载体实开文件）；安装四档不参与本读取
     /// ——语料无「覆盖档在安装 MPQ」形态，其引擎可见性面未证＝沿留）。

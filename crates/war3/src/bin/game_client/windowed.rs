@@ -378,7 +378,8 @@ impl ClientApp {
         // H9 四盖绑定（handler＝`[bar+0x160]` 槽值＝Ordinal_401(0x10b) 分配
         // id——build_contract HANDLER_ALLOC 在档；HUD-EMIT-W2 R344 命中域
         // 接线——未绑＝命中环不派发）。
-        let mut link = HudSessionLink::new(args.local_slot);
+        let local_slot = driver.chain().script_local_player_slot();
+        let mut link = HudSessionLink::new(local_slot);
         link.bind_covers(war3::game_hud::resources::build_contract::HANDLER_ALLOC);
         // tip 链悬停门显式供给（HUD-TIP-W R352；**非引擎语义断言**——偏好
         // 0x2a 注册表源未接线〔键名沿留〕＝pref_on=true 显式供给；`+0x1ac`
@@ -432,7 +433,7 @@ impl ClientApp {
             gate,
             mode_prefs,
             timer_clock: args.timer_clock,
-            local_slot: args.local_slot,
+            local_slot,
             particles_applied: args.particles_applied,
             particles_logged: false,
             link,
@@ -2018,6 +2019,7 @@ pub(super) fn client_app(launch: WorldLaunch, args: &Args, window: WindowSource)
         hud_misc,
         hud_row_selector,
         cmd_data,
+        local_loading: _,
     } = launch;
     ClientApp::new(
         driver,

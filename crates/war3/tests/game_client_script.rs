@@ -548,11 +548,7 @@ endfunction
 /// 正式入口实跑（`CARGO_BIN_EXE_game_client`）：--map Booty Bay+--datadir
 /// 语料根。当前真实预期（2026-11-17 K⑥ 消费刀：null 发射 b=2 落库，实测钉值）：
 /// 三文件单元生效源=War3Patch（chain_hash=0x8dca80b4）；config 完成（码 1）；
-/// **main 执行至完成码 1**（0x13 门 kind 2 过→编组透传→ForceEnumPlayers null
-/// 免疫→无结构化停）；无 --open-gate=不开跑站（GATE-CLOSED reason=no-open-gate
-/// ——触发源已闭合=记录流 0x1c GameReady〔E-0231 沿留闭环〕·仍按显式请求门）→帧循环预算 4 帧照走→exit 0。**不假开局红线
-/// 新形沿守**：不宣称可玩（PLAYABILITY playable=false——closed/pending/unsupported
-/// 如实），无 GATE-OPENED。
+/// main 执行至完成码 1。按 E-0342 M 的正式路径验收一次装载回执、4 帧内走时和正常退出。
 #[test]
 fn bin_booty_effective_chain_main_completes() {
     if !install_ready() {
@@ -617,18 +613,26 @@ fn bin_booty_effective_chain_main_completes() {
         stdout.contains("SCRIPT-MAIN ok code=1"),
         "main 完成（E-0269 增补段刀3 完成态）：\n{stdout}"
     );
-    // 无 --open-gate：不开跑站（触发源已闭合=E-0231 沿留闭环·仍按显式请求门），帧循环照走预算帧。
     assert!(
-        !stdout.contains("GATE-OPENED"),
-        "无 open-gate 不开跑站：\n{stdout}"
+        stdout.matches("LOCAL-PLAYER-LOADED slot=0 pid=1").count() == 1,
+        "正式 --map 只接收一次本地装载回执：\n{stdout}"
     );
+    let ticks = stdout
+        .lines()
+        .find(|line| line.starts_with("SUMMARY "))
+        .and_then(|line| {
+            line.split_whitespace()
+                .find_map(|field| field.strip_prefix("game_ticks="))
+        })
+        .and_then(|value| value.parse::<u32>().ok());
+    assert!(ticks.is_some_and(|count| count > 0), "正式开跑后应走时：\n{stdout}");
     assert_eq!(code, 0, "EXIT=0 正常退出（预算帧收口）：\n{stdout}");
     assert!(
         !stdout.contains("PLAYABILITY playable=true"),
         "可玩性宣称归验收面（非本测）：\n{stdout}"
     );
     assert!(
-        !stdout.contains("live_violations=1"),
+        stdout.contains("live_violations=0"),
         "零 Live 违例：\n{stdout}"
     );
 }

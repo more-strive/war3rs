@@ -116,6 +116,7 @@ mod command_card;
 mod frame_run;
 mod game_camera;
 mod headless;
+mod local_match;
 mod match_menu;
 mod minimap_content;
 mod phase;
@@ -529,6 +530,7 @@ fn enter_frame_loop(launch: WorldLaunch, args: Args, root: PathBuf, started: Ins
             // 命令卡价格/库存/提示语料（DOTA-CMDBAR-INTERACT-W）＝窗口化
             // 命令卡 hover/tooltip/热键消费域；无头支不消费。
             cmd_data: _,
+            local_loading: _,
         } = launch;
         run_headless(
             driver,
@@ -573,11 +575,19 @@ fn real_main() -> i32 {
     // 世界窗口相位须共用同一循环（此前两相位各建循环⇒世界相位
     // `RecreationAttempt`⇒退出码 5，经菜单进游戏的在窗链路从未跑通）。
     match args.map.clone() {
-        // `--map` 在场 → 对局相位（下文世界入口链，行为不变）。
-        Some(map) => match launch_world(&args, &root, &map, None, false) {
-            Ok(launch) => enter_frame_loop(launch, args, root, started),
-            Err(code) => code,
-        },
+        // 保留显式路径，安装内相对路径按 datadir 解析。
+        Some(map) => {
+            let path = Path::new(&map);
+            let map = if path.is_relative() && !path.is_file() && root.join(path).is_file() {
+                root.join(path).display().to_string()
+            } else {
+                map
+            };
+            match launch_world(&args, &root, &map, None, false) {
+                Ok(launch) => enter_frame_loop(launch, args, root, started),
+                Err(code) => code,
+            }
+        }
         None if !args.headless => run_windowed_menu(args, root, started),
         None => {
             let mut handoff = match run_headless_menu(&args) {

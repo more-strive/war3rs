@@ -44,6 +44,7 @@ use war3::worldstart::WorldStartFailure;
 use super::cli::{parse_input_script, Args, USAGE};
 use super::client_host::ClientHost;
 use super::frame_run::HudTextureCache;
+use super::local_match::{LocalMatchLoading, LocalMatchSetup, SESSION_SLOT};
 use super::terrain::{
     build_cliff_band_audit, build_cliff_model_audit, build_geoset_cpu, build_splat_strip_face,
     build_water_face, GeosetFaceCpu, SplatStripFace, WaterFaceCpu,
@@ -57,6 +58,7 @@ use super::{
 /// 世界相位启动产物（`launch_world` 成功形；帧循环入口的全部入参）。
 pub(super) struct WorldLaunch {
     pub(super) driver: FrameDriver<ClientHost>,
+    pub(super) local_loading: Option<LocalMatchLoading>,
     pub(super) hud: HudRuntime,
     pub(super) hud_cache: HudTextureCache,
     pub(super) geoset_face: Option<GeosetFaceCpu>,
@@ -102,6 +104,9 @@ pub(super) struct WorldAssemblyStepper {
     play_handoff: Option<war3::menuflow::PlayHandoff>,
     hosted_window: bool,
     multiplayer: bool,
+    skirmish_options: Option<u32>,
+    local_match: Option<LocalMatchSetup>,
+    started_at: std::time::Instant,
     stage: u8,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
     mode_prefs: Option<ModePrefs>,
@@ -149,6 +154,7 @@ impl WorldAssemblyStepper {
         let multiplayer = play_handoff
             .as_ref()
             .is_some_and(|handoff| handoff.multiplayer);
+        let skirmish_options = play_handoff.as_ref().map(|handoff| handoff.adv_flags);
         Self {
             args,
             root,
@@ -156,6 +162,9 @@ impl WorldAssemblyStepper {
             play_handoff,
             hosted_window,
             multiplayer,
+            skirmish_options,
+            local_match: None,
+            started_at: std::time::Instant::now(),
             stage: 0,
             input_schedule: None,
             mode_prefs: None,
@@ -341,6 +350,12 @@ impl WorldAssemblyStepper {
             "loadfile"
         };
         println!("SESSION-STARTED map={map_name} players={players} origin={origin_label}");
+        if !args.open_gate && !self.multiplayer && session.saved_game().is_none() {
+            match LocalMatchSetup::load(root, map, self.skirmish_options) {
+                Ok(setup) => self.local_match = Some(setup),
+                Err(detail) => println!("LOCAL-MATCH-BLOCKED detail={detail}"),
+            }
+        }
         self.input_schedule = input_schedule;
         self.mode_prefs = mode_prefs;
         self.gate = Some(gate);
@@ -349,13 +364,19 @@ impl WorldAssemblyStepper {
         Ok(())
     }
 
+    fn local_player_slot(&self) -> i32 {
+        self.local_match
+            .as_ref()
+            .map_or(self.args.local_slot, LocalMatchSetup::local_player_slot)
+    }
+
     fn step_1_hud_bind(&mut self) -> Result<(), i32> {
         let root = &self.root;
         let session = self.session.as_ref().expect("stage 0 已建 session");
         // E-0209 FUN_6f1cc520 跳转臂顺序（非名字指针的物理排列）。
         // E-0323 地图玩家号可能不连续，按槽号匹配，不用数组下标。
         let mut ctx = HudAssetContext::new(root).with_resolution(HOST_W, HOST_H);
-        if let Some(skin) = local_console_skin(session, self.args.local_slot) {
+        if let Some(skin) = local_console_skin(session, self.local_player_slot()) {
             ctx = ctx.with_skin(skin);
         }
         let mut hud = match HudRuntime::bind(session, ctx) {
@@ -625,6 +646,11 @@ impl WorldAssemblyStepper {
     fn step_7_world_scene(&mut self) {
         let args = &self.args;
         let players = self.players;
+        let local_player_slot = self.local_player_slot();
+        let session_slot = self
+            .local_match
+            .as_ref()
+            .map_or(args.local_slot, |_| SESSION_SLOT);
         let session = self.session.take().expect("stage 0 已建 session");
         let hud = self.hud.as_mut().expect("stage 1 已建 hud");
         let terrain_face = &self.terrain_face;
@@ -640,11 +666,13 @@ impl WorldAssemblyStepper {
         let jass_source = session.script_runtime().source().cloned();
         let session_gate = jass_gate_from_source(jass_source.as_ref(), args.jass_gate_closed);
         println!(
-            "JASS-GATE state={} ok={} slots={slots} local_slot={}",
-            session_gate.1, session_gate.0, args.local_slot
+            "JASS-GATE state={} ok={} slots={slots} local_slot={local_player_slot}",
+            session_gate.1, session_gate.0
         );
+        let mut chain = WorldEntryChain::new(session, slots, session_slot);
+        chain.set_script_local_player_slot(local_player_slot);
         let mut driver = FrameDriver::new(
-            WorldEntryChain::new(session, slots, args.local_slot),
+            chain,
             ClientHost {
                 jass_gate: session_gate.0,
                 rate_tier: args.rate_tier,
@@ -824,12 +852,27 @@ impl WorldAssemblyStepper {
         // 4. 世界启动编排（E-0231 事实A 十三段；JassSession 短路=JASS 失败面）。
         //    --open-gate 走本地记录流 0x10 GameCreate→0x1b GameStart（经产品帧
         //    走查/落站并由 service_world_start_request 执行 begin_world+Live）；
-        //    默认分支保留直接 begin_world（本地 GameStart 记录供给未默认开启）。
+        //    正式本地入口按 LOOP 成功支消费 GameStart。
         enum StartFailure {
             Entry(EntryStartError),
             Record(String),
         }
-        let started: Result<(), StartFailure> = if args.open_gate {
+        let mut local_loading = None;
+        let started: Result<(), StartFailure> = if let Some(local_match) = self.local_match.take() {
+            let setup_tick = self.started_at.elapsed().as_millis() as u32;
+            match local_match.start(&mut driver, setup_tick) {
+                Ok(loading) => {
+                    local_loading = Some(loading);
+                    Ok(())
+                }
+                Err(super::local_match::StartError::Entry(error)) => {
+                    Err(StartFailure::Entry(error))
+                }
+                Err(super::local_match::StartError::Record(station)) => {
+                    Err(StartFailure::Record(station.into()))
+                }
+            }
+        } else if args.open_gate {
             driver.act(|chain, host| -> Result<(), StartFailure> {
                 chain.set_chain_join(war3::world_entry::ChainJoin {
                     descriptor: [0u32; DESCRIPTOR_DWORDS],
@@ -1007,11 +1050,7 @@ impl WorldAssemblyStepper {
                 "GATE-OPENED state={}",
                 war3::netsession::state_name(driver.chain().world().session_gate_state())
             );
-        } else {
-            // E-0342 消费窗边界：0x1c 完成边沿消费面已在 world_entry::local_ready
-            // 闭合（全员 [rec+0x80]&1→4B 参数 1→站台 [client+0x130] 7→既有记录链），
-            // 但真实参与集合/装载完成写方/前置 STATE_3 的 0x1b 记录源尚无产品供给端；
-            // 正式路径保持 GATE-CLOSED，不靠常量/按帧延时/装载返回/直写 state 4 造绿。
+        } else if local_loading.is_none() {
             println!("GATE-CLOSED reason=no-open-gate (local GameReady record supply pending)");
         }
         // 4.3 HUD 地图 Misc 两源承载（HUD-EMIT-W3 R350）：覆盖档
@@ -1093,6 +1132,7 @@ impl WorldAssemblyStepper {
         Ok(WorldLaunch {
             hud_cache,
             driver,
+            local_loading,
             hud,
             geoset_face,
             overlay_face,
@@ -1128,7 +1168,17 @@ pub(super) fn launch_world(
     loop {
         match stepper.step()? {
             WorldAssemblyStep::InProgress { .. } => {}
-            WorldAssemblyStep::Ready(launch) => return Ok(launch),
+            WorldAssemblyStep::Ready(mut launch) => {
+                if let Some(mut loading) = launch.local_loading.take() {
+                    let reported = LocalMatchLoading::synchronous_report(&launch.driver)
+                        .is_some_and(|slot| loading.report(&mut launch.driver, slot));
+                    if !reported {
+                        println!("WORLD-ENTRY-FAILED kind=local-loading-report");
+                        return Err(EXIT_WORLD);
+                    }
+                }
+                return Ok(launch);
+            }
         }
     }
 }
