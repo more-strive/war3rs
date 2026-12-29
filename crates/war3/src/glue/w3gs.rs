@@ -81,6 +81,8 @@ pub const OP_PLAYERLEFT: u8 = 0x07;
 pub const OP_SLOTINFO: u8 = 0x09;
 pub const OP_COUNTDOWN_START: u8 = 0x0A;
 pub const OP_COUNTDOWN_END: u8 = 0x0B;
+/// C→Router 倒计时请求，载荷一个 dword（E-0342 J2）。
+pub const OP_COUNTDOWN_REQUEST: u8 = 0x20;
 /// H→C 聊天（E-0325；cb2 op 0x0f 接收臂体级＝E-0341 增补 EV13 事实E13-②
 /// 聊天解析转发 thunk：头 `55 8b ec 6a 00 ff 75 10` 四参 push 0 形→尾 E8
 /// 0x6f86082e→`FUN_6f862570`＝EV7 callers 表 join「聊天解析」。E-0341 增补

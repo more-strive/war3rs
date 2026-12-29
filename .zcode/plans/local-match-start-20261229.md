@@ -71,3 +71,17 @@
 - 记录头也按 E-0342 D2 与 E-0219 定谳③校核。`6f30b8c0` 给 `6f30b940` 的首参为 `0x1c`、末参为 `1`，后者原样转交 `6f30fbb0`，它把二者写到记录 `+0x14/+0x15`。复用既有 `ChainRecord`，验收加入记录头与 Booty Bay 的本机派发槽 `0`，泵槽和记录类型分别断言。
 - 验收输入：实录本机槽 0、pid 1、NetClient 状态 4/6/7；模拟错槽、早到回执、未知 pid、空链、非本机 pid、重复发包和回执。验证 `0x23`/`0x08` 线格式、首个匹配回执通知顺序、一次 `0x1c` 及状态 3→4 与后续走时。使用显式上游读数复用测试驱动，Router/LOOP 生产链、`0x18` 观察者投递和正式入口描述符与槽带仍待接入。
 - 定向验证：`cargo check -p war3 --bin game_client` 通过。强制 DotA 语料的 `game_client local_ready` 4/4，`world_entry_e0231` 11/11、`world_entry_script_e0231` 14/14、`menu_lan_ingame_e0325` 5/5、`evidence_index_format` 6/6。E-0344 和 E-0342 摘要 `--check` 均通过，原始结果复核 `6f863cc0`、`6f860d70`、`6f859e60`、`6f30b940` 和 `6f30fbb0`。三图两入口的默认开跑停点仍是 `WorldInitialized / GAME_STATE_NONE`，`0x1b` 来源缺。零新 REA job，未运行原版，全量未跑（多窗口令）。
+
+## 写码续接：建房应答与倒计时记录
+
+- 认领本地 LOOP 成功支的 NetClient/Router 记录供给、0x10 共用写入文法与 `world_entry_e0231` 定向验收。公共项目录和 O-2/O-5 已查。沿用 `replay::GameCreateInfo` 的字段顺序及 C 串和长度块写入、`netcmd::ChainRecord`、`glue::w3gs` 的帧与倒计时包、`LocalReadyEdge` 交接。O-2 的世界装配文件拆分归其原范围。
+- 证据契约 E-0342 I/J/M、E-0344 事实 3/P5、E-0341 EV2/EV3、E-0219 typed 0x10：匹配当前已配对会话的 0x02，NetClient 状态 <3 且 pid 在 1..=容量时，记入本机 pid，置 4，产出内容完整的 0x10。按 E-0342 I2，描述符尾字的 0x100 控制槽位。两入口分别响应送达码 0xe 与 1，kind 1 且槽匹配，同时 NetClient 位于 4/5 时，发 0x20、dword 0。已匹配会话的 Router 房主且非观察者，Router 状态 <3 时，原状态 <2 先发 0x0a，再置 3 并发 0x0b。匹配流的 0x0a/0x0b 分别在状态 <5/<6 置 5/6，发 0x1a/0x1b。记录头沿用 D2 的 type 与置位泵旗。
+- 验收用 E-0342 M 的两条 142B 活动 0x10 队首逐字节核对，覆盖同一地图不同 stat 串，二进制串由原始采样提供。查验错会话、非法 pid、错送达码、错 kind/槽、截断请求、观察者与非房主、重复倒计时，检查 NetClient 会话态和 CNetSession 记录态分别变化，以及已接线模型的 0x1b 到 0x1c 交接。本轮 War3.exe/Game.dll 和隔离副本地图 SHA-256 均与 E-0342 M 一致，191 个 PE 窗与 3 个 cb2 派发项复核通过。
+- 模型起点是已配对流、已解码 0x02 与显式描述符。0x1d 请求、0x02 传输及事件调度归后续配对接线。按 E-0287 事实㊱ 和 E-0342 K 的未决项保留地图派生字段、身份及槽带生产缺口，启动记录接收侧仍使用现有 `ChainJoin` 宿主接缝。Booty Bay 槽 0 与既有 Live latch 的独立门继续验收。
+
+## 验证结果（建房应答续接）
+
+- 新增 `world_entry::local_start`，消费已配对的 0x02 pid，生成 E-0219 形 0x10 GameCreate，按 E-0342 J2/J4 校验两入口送达码，生成 0x20 dword=0 倒计时请求，并消费 0x0a/0x0b 为 0x1a/0x1b 记录。
+- Booty Bay 两路活动 0x10 载荷均按实录 SHA-256 钉值通过，Skirmish 与 `-loadfile` 分别为 `cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a` 与 `1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b`。同一测试覆盖错误会话、pid、送达码、kind、槽、观察者、重复请求及后续 0x1c 走时。
+- 定向验证通过：`cargo check -p war3 --bin game_client`，`cargo test -p war3 --test chain_live_e0231 --test replay_record_e0214 --test world_entry_e0231`（10/10、8/8、12/12），`WAR3_REQUIRE_DOTA_CORPUS=1 cargo test -p war3 --bin game_client local_ready`（4/4）。全量未跑（多窗口令）。
+- 正式菜单/直进入口尚未接入该模块，仍保留地图派生描述符、槽带和 0x1d/0x02 LOOP 收发的显式供给边界。

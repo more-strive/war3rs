@@ -19,6 +19,8 @@
 //!
 //! 语料门：war3.mpq（Booty Bay 真档链）缺失即 panic（基准必在）。
 
+mod common;
+
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
@@ -158,6 +160,193 @@ fn local_ready_booty_bay_loading_report_and_receipt() {
     let route = chain.chain_routes().last().unwrap();
     assert_eq!(route.slot, 0);
     assert_eq!(route.state_after, state::NONE);
+}
+
+/// E-0342 I/J/M，E-0344 P5。两条 142B 期望散列取自 Booty Bay 两路实录
+/// 的活动 0x10 队首（1.520076s / 9.150357s）。输入只取构包所用字段。
+#[test]
+fn local_start_booty_bay_create_and_countdown_records() {
+    use std::num::NonZeroU32;
+    use war3::glue::w3gs::{try_split_frame, TcpW3gsPacket};
+    use war3::live_state::ChainLiveError;
+    use war3::world_entry::local_ready::{LocalReadyEdgeOutcome, LocalReadyParticipant};
+    use war3::world_entry::local_start::{
+        route_countdown_request, LocalCreateInputs, LocalStartClient, LocalStartEntry,
+    };
+    use war3::world_entry::{ChainJoin, ChainStartError};
+
+    let game_id = NonZeroU32::new(1).unwrap();
+    let unrelated_id = NonZeroU32::new(2).unwrap();
+    let common_stats =
+        b"\xa1\x01\xa9I\x01C\xbf\xed_Mkaqs]Cos\x8dqus])3)\xadCoouyCa\xbby/w3m\x01W\xa3osm\x65Eei\xd1u\x01\x01\x97\x07\xfdcUGG}\x17\xdf\xdf-3\x19\xe5\xa7\x09\xc5]9\x01\xe7M";
+    let cases = [
+        (
+            LocalStartEntry::Skirmish,
+            0x0e,
+            b"\x01\x03I\x07\x01\x01",
+            "cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a",
+            1,
+        ),
+        (
+            LocalStartEntry::LoadFile,
+            1,
+            b"\x01\x03\x01\x81\x01\x03",
+            "1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b",
+            2,
+        ),
+    ];
+    for (entry, delivery_code, stat_prefix, expected_sha, router_initial_stage) in cases {
+        let mut descriptor = [0; 0xb8];
+        let game_name = "当地局域网内的游戏".as_bytes();
+        descriptor[..game_name.len()].copy_from_slice(game_name);
+        descriptor[0x30..0x36].copy_from_slice(stat_prefix);
+        descriptor[0x36..0x36 + common_stats.len()].copy_from_slice(common_stats);
+        descriptor[0xb0..0xb4].copy_from_slice(&12u32.to_le_bytes());
+        descriptor[0xb4..].copy_from_slice(&9u32.to_le_bytes());
+        let inputs = LocalCreateInputs {
+            player_capacity: 12,
+            player_name: b"WorldEdit\0\0\0\0\0\0\0",
+            player_data: &[0],
+            descriptor: &descriptor,
+        };
+        let mut client = LocalStartClient::new(entry, game_id);
+        assert!(client.request_countdown(delivery_code, 1, 0, 0).is_none());
+        for (flow_id, pid) in [(unrelated_id, 1), (game_id, 0), (game_id, 13)] {
+            assert!(client
+                .receive_create_reply(flow_id, pid, &inputs)
+                .unwrap()
+                .is_none());
+        }
+        let invalid = LocalCreateInputs {
+            player_name: b"1234567890123456",
+            ..inputs
+        };
+        assert!(client.receive_create_reply(game_id, 1, &invalid).is_err());
+        assert_eq!(client.stage(), 1);
+
+        let create = client
+            .receive_create_reply(game_id, 1, &inputs)
+            .unwrap()
+            .unwrap();
+        assert_eq!(client.stage(), 4);
+        assert!(client
+            .receive_create_reply(game_id, 1, &inputs)
+            .unwrap()
+            .is_none());
+        assert_eq!(
+            (create.frame, create.slot, create.pump_flag),
+            (0x10, 0x10, true)
+        );
+        assert_eq!(create.data.len(), 142);
+        let sha = common::sha256(&create.data)
+            .map(|byte| format!("{byte:02x}"))
+            .join("");
+        assert_eq!(sha, expected_sha, "{entry:?} 活动 0x10 队首");
+
+        let mut chain = WorldEntryChain::new(
+            loaded_session("local_start"),
+            NonZeroUsize::new(2).unwrap(),
+            0,
+        );
+        let mut host = FullHost::default();
+        chain.set_chain_join(ChainJoin {
+            descriptor: std::array::from_fn(|i| {
+                u32::from_le_bytes(descriptor[4 * i..4 * i + 4].try_into().unwrap())
+            }),
+            net_a: 1,
+            // E-0342 M：身份首 dword 取 WorldEdit 的头四字节。
+            net_b: u32::from_le_bytes(*b"Worl"),
+        });
+        chain.push_command_record(create);
+        chain.frame(&mut host, 0).unwrap();
+        assert_eq!(chain.world().session_gate_state(), state::JOINED);
+        assert_eq!(chain.world_start_requests(), 0);
+        assert_eq!(chain.in_game_0610(), 0);
+        let event = chain.command_chain().event_journal().last().unwrap();
+        assert_eq!(event.pump_slot, 0);
+        assert_eq!(client.request_countdown(delivery_code ^ 1, 1, 0, 0), None);
+        assert_eq!(client.request_countdown(delivery_code, 2, 0, 0), None);
+        assert_eq!(client.request_countdown(delivery_code, 1, 1, 0), None);
+        let request = client
+            .request_countdown(
+                delivery_code,
+                event.kind.unwrap(),
+                i32::from(event.pump_slot),
+                0,
+            )
+            .unwrap();
+        let wire = request.encode();
+        assert_eq!(wire, [0xf7, 0x20, 8, 0, 0, 0, 0, 0]);
+        let (opcode, payload, size) = try_split_frame(&wire).unwrap().unwrap();
+        assert_eq!(size, wire.len());
+        assert_eq!(TcpW3gsPacket::decode(opcode, &payload[..3]), None);
+        let request = TcpW3gsPacket::decode(opcode, &payload).unwrap();
+
+        let mut router_stage = router_initial_stage;
+        assert!(route_countdown_request(&mut router_stage, false, false, &request).is_empty());
+        assert!(route_countdown_request(&mut router_stage, true, true, &request).is_empty());
+        assert_eq!(router_stage, router_initial_stage);
+        let replies = route_countdown_request(&mut router_stage, true, false, &request);
+        let expected: &[_] = if router_initial_stage < 2 {
+            &[TcpW3gsPacket::CountdownStart, TcpW3gsPacket::CountdownEnd]
+        } else {
+            &[TcpW3gsPacket::CountdownEnd]
+        };
+        assert_eq!(replies, expected);
+        assert_eq!(router_stage, 3);
+        assert!(route_countdown_request(&mut router_stage, true, false, &request).is_empty());
+        for reply in &replies {
+            assert!(client.receive_countdown(unrelated_id, reply).is_none());
+            let record = client.receive_countdown(game_id, reply).unwrap();
+            let (frame, stage) = if *reply == TcpW3gsPacket::CountdownStart {
+                (0x1a, 5)
+            } else {
+                (0x1b, 6)
+            };
+            assert_eq!(client.stage(), stage);
+            assert_eq!(
+                (record.frame, record.slot, record.pump_flag),
+                (frame, frame, true)
+            );
+            assert_eq!(record.data, [1, 0, 0, 0]);
+            assert!(client.receive_countdown(game_id, reply).is_none());
+            chain.push_command_record(record);
+        }
+        assert!(client.request_countdown(delivery_code, 1, 0, 0).is_none());
+        chain.frame(&mut host, 25).unwrap();
+        assert_eq!(chain.world().session_gate_state(), state::STATE_3);
+        assert_eq!(chain.world_start_requests(), 1);
+        assert_eq!(
+            chain
+                .service_world_start_request(&mut host, true, 0, 0)
+                .unwrap()
+                .unwrap_err(),
+            ChainStartError::Live(ChainLiveError::NotInGameMode { value: 0 })
+        );
+        assert!(chain.world().world_started());
+
+        let mut loading = client.into_loading().unwrap();
+        assert_eq!(
+            loading.participants(),
+            [LocalReadyParticipant::new(1, false)]
+        );
+        let report = chain
+            .report_local_loading_complete(&mut loading, 0)
+            .unwrap();
+        assert_eq!(report, TcpW3gsPacket::GameLoadedSelf);
+        assert_eq!(
+            chain.receive_player_loaded(
+                &mut loading,
+                &TcpW3gsPacket::PlayerLoaded { slot: 1 },
+                |pid| assert_eq!(pid, 1),
+            ),
+            Some(LocalReadyEdgeOutcome::Queued)
+        );
+        chain.frame(&mut host, 50).unwrap();
+        assert_eq!(chain.world().session_gate_state(), state::PLAYING);
+        chain.frame(&mut host, 75).unwrap();
+        assert!(chain.ticks().clock.game_ms_1c70 > 0);
+    }
 }
 
 /// 合并 host：worldstart 全门放行（rate=0 档）+ tick 宿主信用供给 25/可暂停。

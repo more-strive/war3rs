@@ -77,6 +77,7 @@ pub enum TcpW3gsPacket {
     },
     CountdownStart,
     CountdownEnd,
+    CountdownRequest(u32),
     LeaveGame(u32),
     Chat {
         from_host: bool,
@@ -236,6 +237,9 @@ impl TcpW3gsPacket {
             }
             Self::CountdownStart => frame_packet(OP_COUNTDOWN_START, &[]),
             Self::CountdownEnd => frame_packet(OP_COUNTDOWN_END, &[]),
+            Self::CountdownRequest(value) => {
+                frame_packet(OP_COUNTDOWN_REQUEST, &value.to_le_bytes())
+            }
             Self::LeaveGame(r) => frame_packet(OP_LEAVEGAME, &r.to_le_bytes()),
             Self::Chat {
                 from_host,
@@ -457,6 +461,7 @@ impl TcpW3gsPacket {
             }
             OP_COUNTDOWN_START => Some(Self::CountdownStart),
             OP_COUNTDOWN_END => Some(Self::CountdownEnd),
+            OP_COUNTDOWN_REQUEST => Some(Self::CountdownRequest(read_u32_le(payload, &mut off)?)),
             OP_LEAVEGAME => Some(Self::LeaveGame(read_u32_le(payload, &mut off)?)),
             OP_CHAT_FROM_HOST | OP_CHAT_TO_HOST => {
                 let n = read_u8(payload, &mut off)? as usize;

@@ -20,8 +20,8 @@
 //! `FUN_6f310900→6f312740(4)`。EvtSched 整体模型/线程事件队/回放流/LAN/槽投影
 //! 不在本模型范围。
 //!
-//! 调用方提供会话、参与链与本机记录读数，负责 LOOP 收发和 `0x18` 观察者投递。
-//! 正式路径仍缺这些输入和前置 STATE_3 的 `0x1b` GameStart 记录源。
+//! 配对 LOOP 成功支可从 [`super::local_start::LocalStartClient::into_loading`] 取得
+//! 会话和参与者。正式入口仍须挂接本地会话、驱动 LOOP 收发和 `0x18` 观察者投递。
 
 use super::*;
 use crate::glue::w3gs::TcpW3gsPacket;

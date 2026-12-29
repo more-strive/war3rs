@@ -183,9 +183,31 @@ pub struct GameCreateInfo<'a> {
     pub dword10: u32,
 }
 
+/// `6f83ee70` 的变长记录体。设置串按原始字节处理。
+pub(crate) fn encode_game_create_body(
+    kind: u32,
+    pid: u8,
+    player_name: &[u8],
+    player_data: &[u8],
+    [game_name, password, stat_string]: [&[u8]; 3],
+    tail_words: [u32; 3],
+) -> Result<Vec<u8>, RecordError> {
+    let mut body = Vec::new();
+    body.extend_from_slice(&kind.to_le_bytes());
+    body.push(pid);
+    record_write_cstr(&mut body, player_name, 16)?;
+    record_write_blob8(&mut body, player_data)?;
+    record_write_cstr(&mut body, game_name, 32)?;
+    record_write_cstr(&mut body, password, 16)?;
+    record_write_cstr(&mut body, stat_string, 128)?;
+    for word in tail_words {
+        body.extend_from_slice(&word.to_le_bytes());
+    }
+    Ok(body)
+}
+
 /// cstr 写入（6f04dcb0 读侧对偶：NUL 含消费；内嵌 NUL/cap 越限=违例）。
-fn record_write_cstr(out: &mut Vec<u8>, text: &str, cap: usize) -> Result<(), RecordError> {
-    let bytes = text.as_bytes();
+fn record_write_cstr(out: &mut Vec<u8>, bytes: &[u8], cap: usize) -> Result<(), RecordError> {
     if bytes.contains(&0) {
         return Err(RecordError::InvalidTypedBody("cstr 内嵌 NUL"));
     }
@@ -377,18 +399,19 @@ impl Recorder {
         if self.state != RecorderState::Recording {
             return Err(RecordError::State(self.state));
         }
+        let body = encode_game_create_body(
+            info.dword1,
+            info.byte1,
+            info.str1.as_bytes(),
+            info.blob4,
+            [
+                info.str5.as_bytes(),
+                info.str6.as_bytes(),
+                info.str7.as_bytes(),
+            ],
+            [info.dword8, info.dword9, info.dword10],
+        )?;
         record_write_subcode(&mut self.current, 0x10);
-        let mut body = Vec::new();
-        body.extend_from_slice(&info.dword1.to_le_bytes());
-        body.push(info.byte1);
-        record_write_cstr(&mut body, info.str1, 16)?;
-        record_write_blob8(&mut body, info.blob4)?;
-        record_write_cstr(&mut body, info.str5, 32)?;
-        record_write_cstr(&mut body, info.str6, 16)?;
-        record_write_cstr(&mut body, info.str7, 128)?;
-        body.extend_from_slice(&info.dword8.to_le_bytes());
-        body.extend_from_slice(&info.dword9.to_le_bytes());
-        body.extend_from_slice(&info.dword10.to_le_bytes());
         self.current.extend_from_slice(&body);
         while self.current.len() >= RECORD_BLOCK_WIDTH {
             self.seal_bytes(RECORD_BLOCK_WIDTH)?;

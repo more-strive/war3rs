@@ -1530,6 +1530,7 @@ mod frame_walk;
 pub(crate) use frame_walk::viewport_quad;
 mod hover;
 pub mod local_ready;
+pub mod local_start;
 mod mouse_dispatch;
 mod phase;
 mod pick;
