@@ -172,8 +172,7 @@ fn dota_local_ready_and_clock_inputs() {
                                 raw,
                             } => {
                                 if first_gold.is_none() {
-                                    first_gold =
-                                        Some((ts, frame.game_ms, slot, argument, raw));
+                                    first_gold = Some((ts, frame.game_ms, slot, argument, raw));
                                 }
                             }
                             TriggerJournalOp::PlayerStateWritten {
@@ -337,6 +336,7 @@ fn dota_local_ready_record_source_contract_and_mismatches() {
 #[test]
 fn dota_local_ready_edge_consumption_surface_and_mismatches() {
     use war3::frame_driver::FrameInput;
+    use war3::glue::w3gs::TcpW3gsPacket;
     use war3::netcmd::chain::ChainRecord;
     use war3::netsession::state;
     use war3::tick_runtime::JournalOp;
@@ -371,7 +371,11 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
     let mut driver = launch.driver;
     let boot = driver.push_frame(FrameInput::tick(0));
     assert_eq!(boot.chain_phase_after, ChainPhase::WorldInitialized);
-    assert_eq!(boot.game_state, state::NONE, "正式入口无真实供给，停在 NONE");
+    assert_eq!(
+        boot.game_state,
+        state::NONE,
+        "正式入口无真实供给，停在 NONE"
+    );
     assert_eq!(boot.game_ms, 0);
     assert!(driver.chain().chain_routes().is_empty());
     assert_eq!(driver.chain().command_chain().len(), 0);
@@ -477,16 +481,32 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
     assert_eq!(route.state_after, state::STATE_3);
     assert_eq!(driver.chain().chain_routes().len(), 3);
 
-    // 部分完成：仅 1/2 置位 → 等待不入队。
-    let mut partial = LocalReadyEdge::at_load_check_station([
-        LocalReadyParticipant::new(1, true),
-        LocalReadyParticipant::new(2, false),
-    ]);
-    let outcome = driver.act(|chain, _| chain.consume_local_ready_edge(&mut partial));
+    // E-0344 事实 4：非本机完成先到，记录它的 pid 通知并等本机回执。
+    let mut partial = LocalReadyEdge::before_local_report(
+        client_stage::LOAD_READY_CHECK,
+        Some(1),
+        [
+            LocalReadyParticipant::new(1, false),
+            LocalReadyParticipant::new(2, false),
+        ],
+    );
+    let mut notifications = Vec::new();
+    let local_receipt = TcpW3gsPacket::PlayerLoaded { slot: 1 };
+    let remote_receipt = TcpW3gsPacket::PlayerLoaded { slot: 2 };
+    let outcome = driver.act(|chain, _| {
+        assert_eq!(
+            chain.receive_player_loaded(&mut partial, &local_receipt, |pid| {
+                notifications.push(pid);
+            }),
+            None
+        );
+        chain.receive_player_loaded(&mut partial, &remote_receipt, |pid| notifications.push(pid))
+    });
     assert_eq!(
         outcome,
-        LocalReadyEdgeOutcome::Waiting { ready: 1, total: 2 }
+        Some(LocalReadyEdgeOutcome::Waiting { ready: 1, total: 2 })
     );
+    assert_eq!(notifications, [2]);
     assert_eq!(driver.chain().command_chain().len(), 0);
     let p = driver.push_frame(FrameInput::tick(175));
     assert_eq!(p.game_state, state::STATE_3);
@@ -494,11 +514,22 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
     assert_eq!(driver.chain().chain_routes().len(), 3);
 
     // 全员完成：恰一次入队（4B 参数 1）→ 3→4；重复完成不再入队。
-    assert!(partial.mark_loaded(2));
-    assert!(!partial.mark_loaded(2), "置位幂等");
-    assert!(!partial.mark_loaded(9), "未知玩家字节不改变链");
-    let outcome = driver.act(|chain, _| chain.consume_local_ready_edge(&mut partial));
-    assert_eq!(outcome, LocalReadyEdgeOutcome::Queued);
+    let outcome = driver.act(|chain, _| {
+        let slot = chain.world().session.local_slot_0610;
+        assert_eq!(
+            chain.report_local_loading_complete(&mut partial, slot),
+            Some(TcpW3gsPacket::GameLoadedSelf)
+        );
+        for ignored in [remote_receipt, TcpW3gsPacket::PlayerLoaded { slot: 9 }] {
+            assert_eq!(
+                chain.receive_player_loaded(&mut partial, &ignored, |pid| notifications.push(pid)),
+                None
+            );
+        }
+        chain.receive_player_loaded(&mut partial, &local_receipt, |pid| notifications.push(pid))
+    });
+    assert_eq!(outcome, Some(LocalReadyEdgeOutcome::Queued));
+    assert_eq!(notifications, [2, 1]);
     assert_eq!(partial.stage_0130(), client_stage::ALL_LOADED_FIRED);
     assert_eq!(driver.chain().command_chain().len(), 1);
     let queued = &driver.chain().command_chain().records()[0];
@@ -580,10 +611,8 @@ fn local_ready_product_entries_blocked_three_maps() {
         let mut archive = Archive::open(&src).ok()?;
         let crypt = CryptTable::new();
         let bytes = archive.read_file(&crypt, inner.as_bytes()).ok()?;
-        let tmp = std::env::temp_dir().join(format!(
-            "local_ready_{tag}_{}.w3m",
-            std::process::id()
-        ));
+        let tmp =
+            std::env::temp_dir().join(format!("local_ready_{tag}_{}.w3m", std::process::id()));
         std::fs::write(&tmp, bytes).ok()?;
         Some(tmp)
     }

@@ -1,5 +1,5 @@
-//! 本地 GameReady（0x1c）就绪接缝：NetClient 全员装载检查 `FUN_6f859e60` 的
-//! 消费面与原版载荷入队（E-0342 增补 D 事实 D1／增补 F 事实 F2 消费）。
+//! 本地 GameReady（0x1c）接缝：本机装载完成报告、NetClient 回执与全员检查
+//! （E-0342 D1/F2/J3/K3、E-0344 事实 4/P5）。
 //!
 //! 原版锚点：
 //! - 唯一 0x1c 生产链：`FUN_6f859e60`（ECX=NetClient client）遍历
@@ -11,6 +11,8 @@
 //!   重复完成边沿返回 [`LocalReadyEdgeOutcome::AlreadyFired`]，不再入队。
 //! - 运行期捕获（增补 F F2）：EvtSched 槽 0x18、`payload+4=0x1c`、`len=4`，
 //!   随后观测到 state 3→4；与静态唯一链一致，非 `env+0x614` 流。
+//! - 完成报告 `6f30ecf0 → 6f863cc0` 验证槽位与会话状态后置本机已发位，产出
+//!   `0x23`。`6f860d70` 从 `0x08` 回执按 pid 置完成位，再通知玩家完成并查全员。
 //!
 //! 消费侧沿用既有记录链：[`WorldEntryChain::consume_local_ready_edge`] 经
 //! [`WorldEntryChain::push_command_record`] 入队 [`game_ready_record`]，`frame`
@@ -18,13 +20,11 @@
 //! `FUN_6f310900→6f312740(4)`。EvtSched 整体模型/线程事件队/回放流/LAN/槽投影
 //! 不在本模型范围。
 //!
-//! 产品边界（按 E-0342 消费窗口径）：真实参与集合（NetClient `[client+0x11c]`
-//! 玩家链）、每参与者装载完成写方（`6f860d70` 包处理／`6f8620e0`）以及前置
-//! STATE_3 的 0x1b GameStart 记录源均尚无产品供给端——正式路径保持
-//! WorldInitialized／GATE-CLOSED；本接缝只接受调用方显式供给的参与者读数，
-//! 不代造参与集合、装载完成来源或用装载函数返回冒充就绪。
+//! 调用方提供会话、参与链与本机记录读数，负责 LOOP 收发和 `0x18` 观察者投递。
+//! 正式路径仍缺这些输入和前置 STATE_3 的 `0x1b` GameStart 记录源。
 
 use super::*;
+use crate::glue::w3gs::TcpW3gsPacket;
 
 /// NetClient 站台 `[client+0x130]` 的已证读数（E-0342 增补 D 事实 D1）。
 pub mod client_stage {
@@ -39,14 +39,14 @@ pub const GAME_READY_FRAME: u8 = 0x1c;
 /// 0x1c 记录载荷参数（`FUN_6f859e60` 站 `6f859ea3` `push 1`；4 字节 LE）。
 pub const GAME_READY_PARAM: u32 = 1;
 
-/// 原版 0x1c GameReady 记录单一构造（载荷=4B 参数 1、slot=0、非泵旗标；
-/// E-0342 增补 D/F）。产品入队面与 `--open-gate` 诊断注入共用此构造。
+/// 原版 0x1c GameReady 记录（E-0342 D2、E-0219 定谳③）。EvtSched 回调
+/// `6f30b8c0` 经 `6f30b940` 写记录类型 `0x1c` 和泵旗标 `1`。
 pub fn game_ready_record() -> ChainRecord {
     ChainRecord::new(
         GAME_READY_FRAME,
         GAME_READY_PARAM.to_le_bytes().to_vec(),
-        0,
-        false,
+        GAME_READY_FRAME,
+        true,
     )
 }
 
@@ -68,11 +68,15 @@ impl LocalReadyParticipant {
     }
 }
 
-/// NetClient 全员装载完成边沿（消费面输入：玩家链 + 站台 `[client+0x130]`）。
+/// NetClient 装载阶段的会话和参与链读数。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalReadyEdge {
     stage_0130: i32,
     participants: Vec<LocalReadyParticipant>,
+    /// 本机记录 `[sess+0x148]` 的 pid。该记录可以在参与链之外。
+    local_pid: Option<u8>,
+    /// 本机玩家记录 `[rec+0x80]&0x10000`。
+    local_report_sent: bool,
 }
 
 /// [`WorldEntryChain::consume_local_ready_edge`] 的结构化结果。
@@ -84,19 +88,32 @@ pub enum LocalReadyEdgeOutcome {
     Waiting { ready: usize, total: usize },
     /// `[client+0x130]==7`：完成边沿已触发过，重复边沿不再入队。
     AlreadyFired,
+    /// 会话还未进入装载检查站。
+    Inactive { stage: i32 },
     /// 全员装载且站台==6：恰入队一条 0x1c 记录并置站台 7。
     Queued,
 }
 
 impl LocalReadyEdge {
+    /// 装载报告前的会话读数。`local_pid` 来自会话的本机记录。
+    pub fn before_local_report(
+        stage_0130: i32,
+        local_pid: Option<u8>,
+        participants: impl IntoIterator<Item = LocalReadyParticipant>,
+    ) -> Self {
+        Self {
+            stage_0130,
+            participants: participants.into_iter().collect(),
+            local_pid,
+            local_report_sent: false,
+        }
+    }
+
     /// 在装载检查站（`[client+0x130]==6`）观察到的完成边沿输入。
     pub fn at_load_check_station(
         participants: impl IntoIterator<Item = LocalReadyParticipant>,
     ) -> Self {
-        Self {
-            stage_0130: client_stage::LOAD_READY_CHECK,
-            participants: participants.into_iter().collect(),
-        }
+        Self::before_local_report(client_stage::LOAD_READY_CHECK, None, participants)
     }
 
     /// 玩家链只读视图（保序）。
@@ -109,9 +126,7 @@ impl LocalReadyEdge {
         self.stage_0130
     }
 
-    /// 参与者装载完成输入：置匹配玩家字节的 `[rec+0x80]&1`（幂等，首置返 true）。
-    /// 仅边沿输入更新面；网络包解析/锁/本机记录特例（`6f860d70` 全文）不在
-    /// 本接缝范围。
+    /// 更新显式参与者读数。收到网络回执时使用 [`WorldEntryChain::receive_player_loaded`]。
     pub fn mark_loaded(&mut self, player_byte: u8) -> bool {
         let Some(p) = self
             .participants
@@ -135,15 +150,55 @@ impl LocalReadyEdge {
 }
 
 impl WorldEntryChain {
+    /// CLoading 本机完成报告：过 `6f30ecf0/6f863cc0` 的门后交出 `0x23`，
+    /// 本机完成位由 `0x08` 回执写入。
+    pub fn report_local_loading_complete(
+        &self,
+        edge: &mut LocalReadyEdge,
+        reported_slot: i32,
+    ) -> Option<TcpW3gsPacket> {
+        if reported_slot != self.world.session.local_slot_0610
+            || edge.stage_0130 != client_stage::LOAD_READY_CHECK
+            || edge.local_pid.is_none()
+            || edge.local_report_sent
+        {
+            return None;
+        }
+        edge.local_report_sent = true;
+        Some(TcpW3gsPacket::GameLoadedSelf)
+    }
+
+    /// 消费当前会话收到的 `0x08`。首置 bit0 后把 `0x18` 通知交给调用方，
+    /// 随后执行全员检查（E-0344 事实 4、E-0341 EV14③）。
+    pub fn receive_player_loaded(
+        &mut self,
+        edge: &mut LocalReadyEdge,
+        packet: &TcpW3gsPacket,
+        notify_player_ready: impl FnOnce(u8),
+    ) -> Option<LocalReadyEdgeOutcome> {
+        let TcpW3gsPacket::PlayerLoaded { slot: pid } = *packet else {
+            return None;
+        };
+        if edge.stage_0130 != client_stage::LOAD_READY_CHECK
+            || (edge.local_pid == Some(pid) && !edge.local_report_sent)
+            || !edge.mark_loaded(pid)
+        {
+            return None;
+        }
+        notify_player_ready(pid);
+        Some(self.consume_local_ready_edge(edge))
+    }
+
     /// 消费一次本地 GameReady 完成边沿（E-0342 增补 D/F 消费面）。
     ///
     /// 序（原版 `FUN_6f859e60` + caller 站台门）：
     /// 1. `[client+0x130]==7` → [`AlreadyFired`](LocalReadyEdgeOutcome::AlreadyFired)
     ///    （重复完成边沿不再入队，对应 callers `==6` 门）；
-    /// 2. 玩家链空 → [`EmptyParticipants`](LocalReadyEdgeOutcome::EmptyParticipants)；
-    /// 3. 任一 `[rec+0x80]&1==0` → [`Waiting`](LocalReadyEdgeOutcome::Waiting)；
-    /// 4. 全员置位 → 站台置 7、经 [`Self::push_command_record`] 入队一条
-    ///    [`game_ready_record`]（0x1c 4B 参数 1）→ [`Queued`](LocalReadyEdgeOutcome::Queued)。
+    /// 2. 其余非 6 的状态 → [`Inactive`](LocalReadyEdgeOutcome::Inactive)；
+    /// 3. 玩家链空 → [`EmptyParticipants`](LocalReadyEdgeOutcome::EmptyParticipants)；
+    /// 4. 任一 `[rec+0x80]&1==0` → [`Waiting`](LocalReadyEdgeOutcome::Waiting)；
+    /// 5. 全员置位 → 入队一条 [`game_ready_record`]、站台置 7
+    ///    → [`Queued`](LocalReadyEdgeOutcome::Queued)。
     ///
     /// 入队后的 `frame` 走查与 `netsession` 转移表（STATE_3→PLAYING）不在本
     /// 方法内；错态记录仍按既有转移表拒绝（状态/游戏钟保持）。本面不校验
@@ -152,6 +207,11 @@ impl WorldEntryChain {
         if edge.stage_0130 == client_stage::ALL_LOADED_FIRED {
             return LocalReadyEdgeOutcome::AlreadyFired;
         }
+        if edge.stage_0130 != client_stage::LOAD_READY_CHECK {
+            return LocalReadyEdgeOutcome::Inactive {
+                stage: edge.stage_0130,
+            };
+        }
         let (ready, total) = edge.ready_counts();
         if total == 0 {
             return LocalReadyEdgeOutcome::EmptyParticipants;
@@ -159,8 +219,8 @@ impl WorldEntryChain {
         if ready < total {
             return LocalReadyEdgeOutcome::Waiting { ready, total };
         }
-        edge.stage_0130 = client_stage::ALL_LOADED_FIRED;
         self.push_command_record(game_ready_record());
+        edge.stage_0130 = client_stage::ALL_LOADED_FIRED;
         LocalReadyEdgeOutcome::Queued
     }
 }

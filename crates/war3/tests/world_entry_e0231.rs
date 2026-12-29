@@ -75,6 +75,91 @@ fn mk_chain(tag: &str) -> WorldEntryChain {
     WorldEntryChain::new(loaded_session(tag), NonZeroUsize::new(2).unwrap(), 1)
 }
 
+/// E-0344 事实 4/P5、E-0325 事实⑦：Booty Bay 本机槽 0、pid 1 的完成握手。
+#[test]
+fn local_ready_booty_bay_loading_report_and_receipt() {
+    use war3::glue::w3gs::{try_split_frame, TcpW3gsPacket};
+    use war3::world_entry::local_ready::{
+        client_stage, LocalReadyEdge, LocalReadyEdgeOutcome, LocalReadyParticipant,
+    };
+
+    let mut chain = WorldEntryChain::new(
+        loaded_session("local_ready"),
+        NonZeroUsize::new(2).unwrap(),
+        0,
+    );
+    let pid = 1;
+    let player = LocalReadyParticipant::new(pid, false);
+    let stage = client_stage::LOAD_READY_CHECK;
+    let mut creating = LocalReadyEdge::before_local_report(4, Some(pid), [player]);
+    let mut missing_local = LocalReadyEdge::before_local_report(stage, None, []);
+    let mut empty = LocalReadyEdge::before_local_report(stage, Some(pid), []);
+    let mut edge = LocalReadyEdge::before_local_report(stage, Some(pid), [player]);
+    let ack_bytes = [0xf7, 0x08, 5, 0, pid];
+    let (opcode, payload, consumed) = try_split_frame(&ack_bytes).unwrap().unwrap();
+    assert_eq!(consumed, ack_bytes.len());
+    let ack = TcpW3gsPacket::decode(opcode, &payload).unwrap();
+    let unexpected = |_| panic!("rejected receipts must not notify observers");
+
+    assert_eq!(chain.report_local_loading_complete(&mut creating, 0), None);
+    assert_eq!(
+        chain.consume_local_ready_edge(&mut creating),
+        LocalReadyEdgeOutcome::Inactive { stage: 4 }
+    );
+    assert_eq!(
+        chain.receive_player_loaded(&mut creating, &ack, unexpected),
+        None
+    );
+    assert_eq!(
+        chain.report_local_loading_complete(&mut missing_local, 0),
+        None
+    );
+    assert_eq!(chain.report_local_loading_complete(&mut edge, 1), None);
+    assert_eq!(
+        chain.receive_player_loaded(&mut edge, &ack, unexpected),
+        None
+    );
+
+    assert!(chain.report_local_loading_complete(&mut empty, 0).is_some());
+    assert_eq!(
+        chain.receive_player_loaded(&mut empty, &ack, unexpected),
+        None
+    );
+    let report = chain.report_local_loading_complete(&mut edge, 0).unwrap();
+    assert_eq!(report.encode(), [0xf7, 0x23, 4, 0]);
+    assert_eq!(chain.report_local_loading_complete(&mut edge, 0), None);
+    assert_eq!(
+        chain.receive_player_loaded(&mut edge, &report, unexpected),
+        None
+    );
+    assert_eq!(edge.participants(), [player]);
+    assert!(chain.command_chain().is_empty());
+
+    let mut notified = Vec::new();
+    assert_eq!(
+        chain.receive_player_loaded(&mut edge, &ack, |pid| notified.push(pid)),
+        Some(LocalReadyEdgeOutcome::Queued)
+    );
+    assert_eq!(notified, [pid]);
+    assert_eq!(edge.participants(), [LocalReadyParticipant::new(pid, true)]);
+    assert_eq!(edge.stage_0130(), client_stage::ALL_LOADED_FIRED);
+    assert_eq!(
+        chain.receive_player_loaded(&mut edge, &ack, unexpected),
+        None
+    );
+    assert_eq!(chain.report_local_loading_complete(&mut edge, 0), None);
+    let records = chain.command_chain().records();
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].frame, 0x1c);
+    assert_eq!(records[0].data, [1, 0, 0, 0]);
+    assert_eq!(records[0].slot, 0x1c);
+    assert!(records[0].pump_flag);
+    chain.frame(&mut FullHost::default(), 0).unwrap();
+    let route = chain.chain_routes().last().unwrap();
+    assert_eq!(route.slot, 0);
+    assert_eq!(route.state_after, state::NONE);
+}
+
 /// 合并 host：worldstart 全门放行（rate=0 档）+ tick 宿主信用供给 25/可暂停。
 #[derive(Default)]
 struct FullHost {

@@ -63,3 +63,11 @@
 - `0x6f2834d0` 读数和 `3b c2 77 ed` 指令给出 `count != 0 && count >= byte[band + 0x11]`，占位和 pid 判据沿用既有实现。测试用 Booty Bay 两条 9B 实录覆盖相等门，用额外一条未占位记录覆盖 count 大于声明值，以及声明值大于 count 和空带的拒绝，确保负样本实际越过数量门后才测占位字段。
 - 正式入口还需要 `6f283540` 的运行时描述符字段、`6f280690` 选用的槽带和关联表生产，以及装载完成回调到 LOOP 回执。既有 `ChainJoin` 和记录消费侧已在场，`WorldAssemblyStepper` 当前仅在诊断入口供给记录。Booty Bay 日志用于校核，原版实例的指针、时钟与描述符快照不可直接作为产品常量。
 - 定向验证：`cargo check -p war3 --bin game_client` 通过；`loadingpump` 16/16、`loading_hold` 3/3、`menuflow::tests::loading` 1/1、`gamesetup_slot_table_e0287` 9/9、`slot55_loading_band_e0287b` 23/23、`evidence_index_format` 6/6、启用 DotA 语料的 `game_client local_ready` 4/4。全量未跑（多窗口令）。
+
+## 写码续接：NetClient 本机完成报告与回执
+
+- 认领 `world_entry::local_ready` 的 NetClient 发端和收端。目标 `War3.exe`、`Game.dll`、Booty Bay 再核 SHA-256 与 E-0342 M 一致。查库命中 E-0342 J3/K3、E-0344 事实 4/P5、E-0325 事实⑦、E-0341 EV14③、E-0287 事实⑬。沿用 `LocalReadyEdge`、`game_ready_record` 和 `TcpW3gsPacket`。LAN 客机的 `try_send_loaded` 使用持图门，和当前 CLoading 槽匹配报告的契约不同。`world_entry` 在 O-5 已有依赖边清单，未引入新的相互依赖。
+- 证据契约：`6f30ecf0 → 6f863cc0` 收到匹配当前会话槽的完成报告，且 NetClient 在 6、存在本机记录、已发位清，置 `0x10000` 并交出 `0x23` 空载荷。`6f860d70` 收 `0x08` 后在状态 6 按 pid 查参与链，重复和本机未发时均不写。首次确认置 bit0，先把 pid 交给 `0x18` 玩家完成通知，再复用 `6f859e60` 全员判据。最后一人确认时产生 `0x1c` 单条记录并切到 7。发送位来自本机记录，允许参与链空时发包，空链回执无效。
+- 记录头也按 E-0342 D2 与 E-0219 定谳③校核。`6f30b8c0` 给 `6f30b940` 的首参为 `0x1c`、末参为 `1`，后者原样转交 `6f30fbb0`，它把二者写到记录 `+0x14/+0x15`。复用既有 `ChainRecord`，验收加入记录头与 Booty Bay 的本机派发槽 `0`，泵槽和记录类型分别断言。
+- 验收输入：实录本机槽 0、pid 1、NetClient 状态 4/6/7；模拟错槽、早到回执、未知 pid、空链、非本机 pid、重复发包和回执。验证 `0x23`/`0x08` 线格式、首个匹配回执通知顺序、一次 `0x1c` 及状态 3→4 与后续走时。使用显式上游读数复用测试驱动，Router/LOOP 生产链、`0x18` 观察者投递和正式入口描述符与槽带仍待接入。
+- 定向验证：`cargo check -p war3 --bin game_client` 通过。强制 DotA 语料的 `game_client local_ready` 4/4，`world_entry_e0231` 11/11、`world_entry_script_e0231` 14/14、`menu_lan_ingame_e0325` 5/5、`evidence_index_format` 6/6。E-0344 和 E-0342 摘要 `--check` 均通过，原始结果复核 `6f863cc0`、`6f860d70`、`6f859e60`、`6f30b940` 和 `6f30fbb0`。三图两入口的默认开跑停点仍是 `WorldInitialized / GAME_STATE_NONE`，`0x1b` 来源缺。零新 REA job，未运行原版，全量未跑（多窗口令）。
