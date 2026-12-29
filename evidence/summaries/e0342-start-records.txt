@@ -1,0 +1,216 @@
+E-0342 supplements I, J and K: local start records and LOOP (v4, 2026-12-29)
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+job e0342-start-builders.json sha256=a8c9a0982b4f074b23297cb91f5150aa077425e99d89c419f4d02167a7ba7eb8
+raw out-20261226084354-probe_e0345-gkmu.json sha256=034cdb9bdb7bf37198531311e80607737ba858460e3da06b8eb297cd1c4f2ee3
+job e0342-start-router.json sha256=95eef654081aead89edb2bad3bf9802ca16c2a1cf712106b62e91da90523d6d1
+raw out-20261226084658-probe_e0345l-yv7j.json sha256=fe4dc2e1d1fe4fc9a1e51ae136570585ec33e0de81cf0efb8334a0b9466417e9
+0x6f84cb60
+  FUN_6f83f010(uVar1);
+  FUN_6f850ab0(param_1,&local_30);
+0x6f84c1c0
+  FUN_6f83ee70(uVar1);
+  FUN_6f850ab0(param_1,&local_30);
+0x6f850810
+  FUN_6f84cb60(0x1b,&param_1);
+0x6f8504b0
+  FUN_6f84c1c0(0x10,&local_e4);
+0x6f869ce0
+  FUN_6f04dfa0(0xb);
+  FUN_6f1648e0(uVar3);
+
+0x6f85081d  6a1be83cc3ffff               wrapper passes type 0x1b
+0x6f84cbe8  8b550c8d4dd4e81d24ffff       0x1b passes source pointer to 6f83f010
+0x6f83f010  56ff328bf1e8b6f180ff8bc65ec3 one dword from [edx]
+0x6f04e213  89040a8bc683461004           write dword and advance by 4
+0x6f84cbf9  ff7508e8af3e0000             forward type to 6f850ab0
+0x6f850af3  6a1450ba18000000e8d06d80ff   post 0x14-byte payload to slot 0x18
+0x6f850533  6a10e886bcffff               wrapper passes type 0x10
+0x6f84c248  8b550c8d4dd4e81d2cffff       0x10 passes source pointer to 6f83ee70
+0x6f84c259  ff7508e84f480000             0x10 forwards type to the same dispatcher
+0x6f8607b3  6a01ff92a0000000             op 0x04 calls provider slot 40 with kind 1
+0x6fa67524  b005856f                     LOOP slot 40 is 6f8505b0
+0x6f850633  6a15e846bdffff               LOOP slot 40 wraps record 0x15
+0x6f84c419  ff7508e88f460000             0x15 forwards type to the same dispatcher
+0x6f3108c4  6a018d4b088883dc020000e86c1e0000 0x15 callback requests state 1
+0x6f85f92c  6a01e87d0bffff               op 0x02 calls 0x10 wrapper with kind 1
+0x6f309ae1  8d9598feffff                 first typed destination is ebp-0x168
+0x6f309b10  e87b475300                   first typed decode
+0x6f309b7c  8d9598feffff                 second typed destination is ebp-0x168
+0x6f309bab  e8e0465300                   second typed decode
+0x6f83e2b1  8d56208bcfe885050000         descriptor starts at destination +0x20
+0x6f83e88d  8d87b00000008bce50e855ec80ff first descriptor tail dword at +0xb0
+0x6f83e89b  8d87b40000008bce50e847ec80ff second descriptor tail dword at +0xb4
+0x6f83f402  ffb6b00000008bcfe8c1ed80ff   writer emits first tail dword
+0x6f83f40f  ffb6b40000008bcfe8b4ed80ff   writer emits second tail dword
+0x6f309b4d  f7856cffffff00010000         first branch tests bit 8 at ebp-0x94
+0x6f309be9  f7856cffffff00010000         second branch tests the same field
+0x6f309b3c  c7861006000000000000         first branch resets local slot to 0
+0x6f309bca  c7861006000000000000         second branch resets local slot to 0
+0x6f309c07  c7861006000001000000bf01000000 set local slot and selected record to 1
+0x6f83e414  e8d7f080ff                   6f83e410 reads one independent dword
+0x6f8755fc  e8df46ffff                   router calls 6f869ce0
+0x6f869d8d  6a0b8d8d24faffffe806427eff   router writes opcode 0x0b
+0x6f869df6  8b4e3c85c97414               send only through a present player stream
+0x6f869e04  e8d7aa8fff                   send through 6f1648e0
+0x6f863708  e843d7ffff                   provider event 0 attaches stream
+0x6f863790  e83b1efeff                   provider event 1 pumps packet
+0x6f861108  e8f3efffff                   client dispatches opcode 0x0b to 6f860100
+0x6f860155  83be30010000067d3c           session state must be below 6
+0x6f860185  e896c4ffff6a018bcfe87d06ffff set session state then queue kind 1
+0x6fa674bc  3061846fa061846f             LOOP slots 14 and 15: connect and listen
+0x6f870a20  6820f2866f51538bcfff503c     Router registers its callback via slot 15
+0x6f846271  6689730889430c               LOOP listener stores port and callback
+0x6f846160  6639480874098b400485c07ff3   LOOP connect searches for the listener by port
+0x6f846180  8b4d0c8bd7ff7514ff7510e8e0e191ff forward both callbacks to 6f164370
+0x6f16438a  e891ecffff                   enter the LOOPCONNECT constructor
+0x6f9639e8  c0f2156f                     LOOPCONNECT table slot 5
+0x6f15f2d6  e8253d0000                   slot 5 invokes the local connect worker
+0x6f163015  e836030000                   local connect worker creates paired streams
+0x6f1633de  897e68e80adeffff8b4d14897768 both streams point to their peer
+0x6f163407  8bcee862c5ffff8bcfe85bc5ffff queue connection notifications at both ends
+0x6f15f998  6a0056e8e0280000             connection notification carries event 0
+0x6f86f373  89473cc7474401000000e84e180000 Router inserts its own connection record
+0x6f86f2db  68701f876fff7520ff751cff751850e8e162fdff Router receives through 6f871f70
+0x6f860ec2  e8093790ff89433c83be4402000000 client attaches stream before testing session flag
+0x6f860ee7  e80444ffff                   flag 244 selects the create request
+0x6f85539d  6a1d8d8d24faffffe8f68b7fff   create request opcode 0x1d
+0x6f855405  e8d6f490ff                   send create request over the connected stream
+0x6f871dd4  c683b400000001               Router assigns the creator pid 1
+0x6f871e4d  8a83b40000008b5da08bcb       read that pid and select the reply stream
+0x6f871e67  e8d46fffff                   send the create response
+0x6f868eed  6a028d8d24faffffe8a6507eff   create response opcode 0x02
+0x6f866d27  0fb646088bcf50e86d727eff     write response pid as u8
+0x6f868f55  e886b98fff                   send create response over the connected stream
+0x6f85f880  8883b4000000                 client saves the response pid
+0x6f85f90d  ba040000008bcee807cdffff     NetClient moves to state 4 before emitting 0x10
+0x6f2da16a  33c9e8cf360300               menu Play clears FAKE slot 0
+0x6f2875ef  33c9e84a620800               loadfile clears FAKE slot 0
+0x6f30d85d  83bc1078020000027511         reset wrapper accepts only FAKE state 2
+0x6f311d6b  6a00e8ce090000               reset requests CNetSession state 0
+0x6f2d3d00  8b4f10e858bc0300             MainMenu case 0x15 forwards the event slot
+0x6f1c75c6  837f1401751e                 CGameWar3EventHandler requires kind 1
+0x6f1c75dc  8b4f10e87c831400             CGameWar3EventHandler forwards the event slot
+0x6f30f973  3bb0100600005e0f8400155300   countdown send requires local slot match
+0x6f864a95  83f8047c2683f8067d2183b944020000007418 NetClient state 4 or 5 and flag 244 required
+0x6f864ab1  c745fc000000008b493ce87014ffff send the countdown opcode with dword 0
+0x6f855fdd  6a208d8d24faffffe8b67f7fff   countdown request opcode 0x20
+0x6f866b41  ff328bf1e886767eff           write the countdown request dword
+0x6f866074  e877747eff                   Router reads the countdown request dword
+0x6f872e13  8b81d400000033d285c00f4ec23bd8750f8b5110 Router matches its host record
+0x6f87385f  83bee4000000037525f6c101752083c9018bd0898880000000 Router sets loaded bit 0 once in state 3
+0x6f86e116  8a82b40000008d55ff8845ffe869d0ffff Router broadcasts 0x08 with the player's pid
+0x6f842692  8b879c0000008986b00000004883f80f77138b87a00000008986b4000000 descriptor sources for capacity and flags
+0x6f28377f  c643100153884311e8a8cee9ff   request identity name length and byte
+0x6f85f7b8  e8f335ffff                   opcode 0x02 decoder is 6f852db0
+0x6f2c3200  6a006a026a016a0c6a0c         Skirmish FAKE descriptor argument 6 is zero
+0x6f2c15e8  c5152c6fcd152c6fd5152c6fdd152c6f Skirmish option value jump table
+0x6f2da1ce  e83d73feff506a0153568d8e08030000e88de7ffff Skirmish Play submits flags returned by 6f2c1510
+0x6f2d89e3  89068b4528895e0c             Skirmish stores the owner and request flags
+0x6f2cbf56  50ff77100fb6470850ff770c     Skirmish passes the saved flags to session creation
+0x6f2cbf7b  ba0e000000b973000940e8162e0400 Skirmish installs GameCreate delivery code 0xe
+0x6f2d30b0  68302d6f                     Skirmish slot 3 case 0xe jump table entry
+0x6f2d3068  508bcee8901100005e5dc204     Skirmish case 0xe calls 6f2d4200
+0x6f2d4204  ff75088bf18d8e08030000e85cfbffff Skirmish forwards event to 6f2d3d70
+0x6f2d3daf  745a487428                   Skirmish GameCreate distinguishes kind 0 and 1
+0x6f2d3df0  8b4f10e868bb0300             Skirmish forwards the event slot to countdown
+0x6f008610  b9e84fbe6fe8066a2700         constructor target is the loadfile setup singleton
+0x6f27f028  c706d856976f                 singleton constructor installs CTestGameSetup virtual table
+0x6f9756e4  c044286f                     CTestGameSetup slot 3 dispatches the observer event
+0x6f28773f  c785d4feffff00000000c785d8feffff01000000 ordinary map request starts with words 0 and 1
+0x6f28775e  b9e84fbe6f50e8a7fdffff       loadfile map branch calls 6f287510 on that singleton
+0x6f285f20  c7815c020000ffffffffc78160020000ffffffff loadfile initializes overrides to -1
+0x6f282ddb  f6410c01b8000000000f94c08d048534000000 default loadfile options are 0x34 or 0x38
+0x6f2820c0  8b895c020000b80100000083f9ff0f45c1c3 loadfile default request value is 1
+0x6f281394  e8371a0000506a028bcfe81d0d0000506a0c6a0c loadfile FAKE takes flags from 6f282dd0
+0x6f287604  ffb76c0300008bcf6a006a006a02e8b9b7ffff508bcfe8a1aaffff505657 loadfile submits owner and request flags
+0x6f285133  89068b4528895e0c             store setup owner and request flags
+0x6f285176  6a00ff3633d2b964000940e81a9c0800 loadfile registers setup owner at code 0
+0x6f284514  d544286fde44286f             CTestGameSetup dispatch table codes 0 and 1
+0x6f28412c  e8cffcffff                   CTestGameSetup code 0 invokes session creation worker
+0x6f283ef6  50ff77100fb6470850ff770c     loadfile passes the saved flags to session creation
+0x6f283f0a  e811f4ffff85c00f84dc0100006a00ff37ba01000000b973000940e876ae0800 loadfile normal branch registers GameCreate at code 1
+0x6f2846eb  8d8f28010000e89afeffff       CTestGameSetup code 1 runs the GameCreate worker
+0x6f284610  8b4f10e848b30800             loadfile kind 1 forwards the event slot to countdown
+0x6f28456d  ff7610ba03000000b97e00094057e820a80800 CTestGameSetup forwards key 0x4009007e
+0x6f2846c0  6a016a016a03568d4f198ad0518d4f34e8fb0f0000 GameCreate installs world observers with mode 3
+0x6f285982  ba904f286feb21               nonzero mode selects world start callback 6f284f90
+0x6f2859aa  576a00b97e000940e869930800   register selected world start callback at key 0x4009007e
+0x6f285041  b904000000e84547060033d28d4a01e8cb1406008b0d3842be6fe8802ff4ff successful slot initialization selects CLoading and starts the world
+0x6f1ce622  8bc8e8d7c8feff               allocate separate CGameWar3EventHandler
+0x6f1ce650  89355043be6f                 store CGameWar3EventHandler singleton
+0x6f965dd8  30751c6f                     CGameWar3EventHandler slot 3
+0x6f1cd637  894624                       CGameWar3EventHandler flags are stored on the owner
+0x6f1cd643  897e38                       CGameWar3EventHandler second branch input is stored on the owner
+0x6f983d08  707c2d6f                     CMainMenu entry consumes loadfile
+0x6f9836dc  001f2d6f                     CLoading slot 3 dispatches observer codes
+0x6f983708  407b2d6f                     CLoading virtual slot 14 can report local load completion
+0x6f9837ac  30d42b6f                     CLoading slot 55 prepares the screen
+0x6f2bd990  e8cb1b05005053ba010000008983f4010000b97e000940e8f4130500 CLoading publishes key 0x4009007e at its saved local slot
+0x6f2d7b43  83b96801000001750ee84f60ffff CLoading slot 14 requires mode 1 to call completion
+0x6f2cdbc9  8b8ef4010000e81c110400       completion caller forwards the load screen slot
+0x6f2c32bc  8bc8e87df8fbff               Skirmish preloads the GameSetup slot band
+0x6f28143f  8bc8e8fa160000               loadfile preloads the GameSetup slot band
+0x6f285f45  c7816402000001000000         loadfile initializes the slot-band capacity input to 1
+0x6f282b56  c7471401000000e8de010000     rebuild enables broadcast before collecting slots
+0x6f282bab  884729                       rebuild writes the input capacity byte
+0x6f282d7f  8b063b4344740e               active slot collection stops at the world capacity
+0x6f28584a  e891c9ffff85c07519           GameCreate checks for the GameSetup object
+0x6f28586c  8bc8e81d120000               GameCreate broadcasts the existing GameSetup band
+0x6f286aa6  837f14007460                 broadcast requires GS +0x14
+0x6f286adf  8d5718                       broadcast passes GS +0x18 as the serializer input
+0x6f286af1  e8bac9ffff8b572c8d8d78ffffffe87c870800 serialize then submit for GS +0x2c
+0x6f2834b0  e91bf85b00                   band serializer tail call
+0x6f842d74  e8e7efffff81bd68ffffff800000007745 cap serialized band at 128 bytes
+0x6f841d6f  8a43048845fcff75fce823c280ff emit band count as a byte
+0x6f841d95  8b500803d6e8c100000083c609   emit entries at stride 9
+0x6f841da9  ff730c8bcfe81dc480ff         emit band +0x0c dword
+0x6f841db3  0fb643108bcf50e8e1c180ff0fb643118bcf50e8d5c180ff emit band +0x10 and +0x11 bytes
+0x6f841e66  e8d5ffffff0fb646088bcf50e829c180ff entry serializer appends byte +8
+0x6f30f296  3bb1100600007540             set-band path requires local slot match
+0x6f30f2a6  83be8c02000000742f           set-band path requires slot +0x28c
+0x6f30f2b1  e89a1a53000fb707b980000000663bc1771b try provider send before the local copy
+0x6f30f2c4  668986f40100008d4702508d86f6010000 local copy writes length and payload
+0x6f840d53  b90e000000e853e280ff85c07408568bc8e8b7110100 provider lookup then forward
+0x6f851f23  8b89b40200008b015dff602c     send delegates to NetClient component slot 11
+0x6fa67904  f043866f                     NetClient component slot 11 targets 6f8643f0
+0x6f864434  8b863001000083f8047c3783f8067d3283be44020000007429 NetClient send requires state 4 or 5 and flag 244
+0x6f86445d  e85e9a95ff8b8e480100008d9578ffffff8b493ce83a25ffff send copied band through the local connection
+0x6f856a5d  6a258d8d24faffffe836757fff   send setup as wire opcode 0x25
+0x6f873970  83bfe4000000030f8d7b000000   Router setup handler requires pre-start state
+0x6f873994  8db700010000508bcee81ea594ff Router stores the setup blob
+0x6f8739c1  3bf3740e                     Router skips the sender when broadcasting setup
+0x6f8600ae  83b930010000067d168b49588d8578ffffff50e8da06ffff client opcode 0x09 forwards the blob before state 6
+0x6f8507f3  6a19e886c2ffff               SLOTINFO becomes record 0x19
+0x6f31094d  694e1004030000               GameSetup callback selects the event slot
+0x6f310961  0fb74614663bc2771b50668981f40100008d4616508d81f6010000 GameSetup callback writes the length and blob
+0x6f310808  c7840b8c02000001000000       GameCreate enables the local slot write gate
+0x6f85f923  0fb683b400000057506a01e87d0bffff creator NetClient pid enters the kind 1 GameCreate record
+0x6f310822  8a42188d8b900200008845fc8d421950ff75fce82666ffff GameCreate inserts the pid and identity in the slot table
+0x6f306e80  8adffecb0fb6c3               participant table starts the mapping with pid minus 1
+0x6f306f05  80cb80                       participant table sets bit 7 of the mapped byte
+0x6f306f3b  885f368ac3                   participant table stores and returns the mapped byte
+0x6f2806da  33d233c066898598feffffe8d6d30800 world initialization reads the band from slot 0
+0x6f30dae2  83b978020000017c300fb781f4010000ba80000000663bc27717 read requires record state at least 1 and copies at most 128 bytes
+0x6f28071b  e8a02d000085c00f85e4030000   valid decoded band skips the reconstruction arm
+0x6f2834d0  8b560485d274f50fb646113bc277ed reject zero record count or capacity above count
+0x6f280851  b001                         reconstruction starts candidate pid iteration at 1
+0x6f280868  e8b3d708008885c7c3ffff3cff0f8430010000 only a successful pid lookup fills an occupied human slot
+0x6f30e041  5381c19002000003cee841e5ffff lookup uses the CNetSession slot participant table
+0x6f30c59f  8a4036                       lookup returns the mapped player byte
+0x6f280ad7  e8d429000033d28d8d98feffffe897eb0800 reconstruction arm writes the reserialized band to slot 0
+0x6f30f6b9  668981f40100008d4602508d81f6010000 reconstruction writes length and payload
+0x6f280b67  e8a419000085c00f8455fcffff   apply the band and branch to failure on rejection
+0x6f2825aa  0fb64611398534ffffff0f85890300008b8528ffffff3b46040f857a030000 require matching active and total counts before player writes
+0x6f2d1f1a  e881bcffff                   CLoading dispatch code 2 calls completion
+0x6f2d1f27  e984390000                   CLoading dispatch code 1 goes through the budget handler
+0x6f2d59b0  e8eb81ffff                   budget handler completion branch
+0x6f983720  f06b2d6f                     CLoading slot 20 targets 6f2d6bf0
+0x6f2d6bf0  83b968010000017505e8a26fffff CLoading slot 20 completes in mode 1
+0x6f983724  b0772d6f                     CLoading slot 21 targets 6f2d77b0
+0x6f2d77b6  81781001020000751783b96801000001750ee8d363ffff CLoading slot 21 completes on event 0x201 in mode 1
+0x6f2cdbae  83bee4010000007412e8540d040085c074096a028bcee8e7960100 closed full-scale gates jump directly to the completion report
+cb2 opcode 0x02 -> 0x6f86102e -> 0x6f85f790
+cb2 opcode 0x04 -> 0x6f86105c -> 0x6f860610
+cb2 opcode 0x0b -> 0x6f8610fd -> 0x6f860100
+typed destination ebp-0x168 + descriptor 0x20 + field 0xb4 = ebp-0x94
+PASS: 191 PE byte spans and 3 cb2 dispatch entries

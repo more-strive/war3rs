@@ -1,0 +1,54 @@
+# E-0342 L local startup observations from the archived C/F captures
+
+Booty Bay alias / menu Play
+  e0342c-rt-menuplay-melee.jsonl.gz sha256=29bd2e9b5e581eda0eeb6d3c07c5713cb83dfcc84447324346ac9825a7e413a1 rows=435
+  env+0x610=0 env+0x614=0 throughout
+  t=10.4343s screen=5 state=1 game_ms=0
+  t=11.8966s screen=5 state=3 game_ms=0
+  t=12.0328s screen=1 state=3 game_ms=0
+  t=14.5566s screen=1 state=4 game_ms=75
+  t=14.6362s screen=17 state=4 game_ms=200
+  last t=44.5189s game_ms=29950
+  env queue type=0x10 samples=0
+  env queue type=0x1b samples=9 first t=11.0564s screen=5 state=1
+  env queue type=0x1c samples=0
+
+Booty Bay alias / -loadfile
+  e0342c-rt-loadfile-melee.jsonl.gz sha256=cdf44ff6380bc90f6882d97a2d1c1fd9504b268e18a5ff442f078cbcd40af746 rows=439
+  env+0x610=0 env+0x614=0 throughout
+  t=1.0454s screen=2 state=0 game_ms=0
+  t=1.1211s screen=2 state=1 game_ms=0
+  t=1.9118s screen=2 state=3 game_ms=0
+  t=1.9878s screen=1 state=3 game_ms=0
+  t=3.7960s screen=1 state=4 game_ms=0
+  t=3.8514s screen=17 state=4 game_ms=75
+  last t=28.8435s game_ms=24900
+  env queue type=0x10 samples=0
+  env queue type=0x1b samples=0
+  env queue type=0x1c samples=0
+
+DotA v6.83d / menu Play
+  e0342c-rt-menuplay-dota.jsonl.gz sha256=d8dadca5683404885e34ec40f6825d12aa794ec48c474f4f12378878bf992aeb rows=149
+  env+0x610=0 env+0x614=0 throughout
+  t=9.4334s screen=5 state=1 game_ms=0
+  t=10.9881s screen=5 state=3 game_ms=0
+  t=11.1134s screen=1 state=3 game_ms=0
+  t=13.8311s screen=17 state=4 game_ms=200
+  last t=43.9320s game_ms=30225
+  env queue type=0x10 samples=0
+  env queue type=0x1b samples=2 first t=10.1303s screen=5 state=1
+  env queue type=0x1c samples=0
+
+DotA v6.83d / menu Play + loading Space / run 1
+  e0342u-rt-fast-1c-run1.jsonl.gz sha256=20677fd0397ffd9227365c79b4f1610014cd8d2c020b1f8f10db38e6aeda398f rows=16
+  t=0.18043s live queue head slot=0x18 type=0x10 tick=97855109 len=127
+  t=16.17279s pool residue slot=0x18 type=0x1c tick=97871093 len=4
+  record state 3 observed t=2.40658s; state 4 observed t=16.32199s
+
+DotA v6.83d / menu Play + loading Space / run 2
+  e0342u-rt-fast-1c-run2.jsonl.gz sha256=4a9e559b70b823f5a2981af6fb0a0fd5ce576eeaf12db5bffdd8c6dc546a3352 rows=13
+  t=0.17807s live queue head slot=0x18 type=0x10 tick=97902828 len=127
+  t=4.91928s pool residue slot=0x18 type=0x1c tick=97907531 len=4
+  record state 3 observed t=2.20609s; state 4 observed t=5.01403s
+
+Times are relative to each run. Queue misses are limited by polling. Residue payload bytes can be reused.
