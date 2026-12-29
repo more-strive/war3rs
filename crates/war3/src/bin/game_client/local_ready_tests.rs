@@ -580,76 +580,108 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
 }
 
 /// E-0342 M. Build and dispatch both captured entry variants from the installed resources.
-#[test]
-fn local_ready_product_entries_three_maps() {
-    use war3::frame_driver::FrameInput;
-    use war3::glue::teamsetup::AdvancedOptionsState;
-    use war3::glue::w3gs::{decode_slot_data, parse_stat_string_encoded};
-    use war3::loader::installroot::{hex_lower, Sha256};
-    use war3::mpq::{crypt::CryptTable, Archive};
-    use war3::netsession::state;
-    use war3::world_entry::ChainPhase;
-
-    let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
-    let install = corpus.join("WarcraftIIIFrozenThrone");
-    let require_corpus = std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref() == Ok("1");
-    if install_root_missing(&install).is_some() {
-        assert!(!require_corpus, "missing baseline install");
-        return;
-    }
-    // Retain the original requested path inside a separate install root.
-    struct TestInstall(PathBuf);
-    impl Drop for TestInstall {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-    let root = TestInstall(
-        corpus.join("../.local").join(format!("local-ready-{}", std::process::id())),
-    );
-    let root = &root.0;
-    let maps = root.join("Maps/Corpus");
-    std::fs::create_dir_all(&maps).unwrap();
-    for name in [
-        "Game.dll",
-        "war3.mpq",
-        "War3x.mpq",
-        "War3xLocal.mpq",
-        "War3Patch.mpq",
-    ] {
-        std::fs::hard_link(install.join(name), root.join(name)).unwrap();
-    }
-    let extract = |archive: &str, name: &str| {
-        let bytes = Archive::open(&install.join(archive))
-            .unwrap()
-            .read_file(&CryptTable::new(), name.as_bytes())
-            .unwrap();
-        let path = maps.join(name);
-        std::fs::write(&path, bytes).unwrap();
-        path
-    };
-    let booty = extract("war3.mpq", "(2)BootyBay.w3m");
-    assert_eq!(
-        sha256_file(&booty).unwrap(),
-        "6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d",
-    );
-    let lost_temple = extract("War3x.mpq", "(4)LostTemple.w3m");
-    assert_eq!(
-        sha256_file(&lost_temple).unwrap(),
-        "fc476d972232a61c47f3055da86c2ef65456d7c6cb8e4ab6d81e1551cfc3e7ca",
-    );
-    let dota = corpus.join("DotA v6.83d.w3x");
-    assert!(!require_corpus || dota.is_file());
-    if dota.is_file() {
-        assert_eq!(
-            sha256_file(&dota).unwrap(),
-            "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
+mod local_ready_product_entries_three_maps {
+    use super::*;
+    #[test]
+    fn booty_bay() {
+        check_entries(
+            Some("war3.mpq"),
+            "(2)BootyBay.w3m",
+            "6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d",
+            None,
         );
     }
-    for (map, supported) in [(booty, true), (lost_temple, false), (dota, false)] {
-        if !map.is_file() {
-            continue;
+    #[test]
+    fn lost_temple() {
+        check_entries(
+            Some("War3x.mpq"),
+            "(4)LostTemple.w3m",
+            "fc476d972232a61c47f3055da86c2ef65456d7c6cb8e4ab6d81e1551cfc3e7ca",
+            Some("local slot band evidence covers standard two-slot melee"),
+        );
+    }
+    #[test]
+    fn dota() {
+        check_entries(
+            None,
+            "DotA v6.83d.w3x",
+            "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
+            Some("local start requires the standard loading screen"),
+        );
+    }
+    fn check_entries(
+        archive: Option<&str>,
+        name: &str,
+        expected_hash: &str,
+        rejection: Option<&str>,
+    ) {
+        use war3::frame_driver::FrameInput;
+        use war3::glue::teamsetup::AdvancedOptionsState;
+        use war3::glue::w3gs::{decode_slot_data, parse_stat_string_encoded};
+        use war3::loader::installroot::{hex_lower, Sha256};
+        use war3::mpq::{crypt::CryptTable, Archive};
+        use war3::netsession::state;
+        use war3::world_entry::ChainPhase;
+
+        let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+        let install = corpus.join("WarcraftIIIFrozenThrone");
+        let require_corpus = std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref() == Ok("1");
+        if install_root_missing(&install).is_some() {
+            assert!(!require_corpus, "missing baseline install");
+            return;
         }
+        // Retain the original requested path inside a separate install root.
+        struct TestInstall(PathBuf);
+        impl Drop for TestInstall {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let root = TestInstall(
+            corpus
+                .join("../.local")
+                .join(format!("local-ready-{name}-{}", std::process::id())),
+        );
+        let root = &root.0;
+        let maps = root.join("Maps/Corpus");
+        std::fs::create_dir_all(&maps).unwrap();
+        for name in [
+            "Game.dll",
+            "war3.mpq",
+            "War3x.mpq",
+            "War3xLocal.mpq",
+            "War3Patch.mpq",
+        ] {
+            std::fs::hard_link(install.join(name), root.join(name)).unwrap();
+        }
+        let extract = |archive: &str, name: &str| {
+            let bytes = Archive::open(&install.join(archive))
+                .unwrap()
+                .read_file(&CryptTable::new(), name.as_bytes())
+                .unwrap();
+            let path = maps.join(name);
+            std::fs::write(&path, bytes).unwrap();
+            path
+        };
+
+        let map = match archive {
+            Some(source) => extract(source, name),
+            None => {
+                let path = corpus.join(name);
+                if !path.is_file() {
+                    assert!(!require_corpus, "missing {name}");
+                    return;
+                }
+                path
+            }
+        };
+        assert_eq!(
+            sha256_file(&map).unwrap(),
+            expected_hash,
+            "unexpected map identity: {name}"
+        );
+        // E-0342 M/N. A missing resource must never pass as a known setup limitation.
+        let supported = rejection.is_none();
         for menu in [true, false] {
             let handoff = menu.then(|| PlayHandoff {
                 request: PlayRequest {
@@ -669,8 +701,23 @@ fn local_ready_product_entries_three_maps() {
             );
             assert!(matches!(
                 stepper.step().unwrap(),
-                WorldAssemblyStep::InProgress { stage: "session", .. }
+                WorldAssemblyStep::InProgress {
+                    stage: "session",
+                    ..
+                }
             ));
+            assert_eq!(
+                stepper.local_match_rejection.as_deref(),
+                rejection,
+                "map={} menu={menu}",
+                map.display()
+            );
+            assert_eq!(
+                stepper.local_match.is_some(),
+                supported,
+                "map={} menu={menu}",
+                map.display()
+            );
             if supported {
                 let setup = stepper.local_match.as_ref().unwrap();
                 let (_, _, create) = setup.create().unwrap();
@@ -678,17 +725,35 @@ fn local_ready_product_entries_three_maps() {
                 assert_eq!(create.data.len(), 142);
                 let mut hash = Sha256::new();
                 hash.update(&create.data);
-                assert_eq!(hex_lower(&hash.finalize()), if menu {
-                    "cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a"
-                } else {
-                    "1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b"
-                });
+                assert_eq!(
+                    hex_lower(&hash.finalize()),
+                    if menu {
+                        "cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a"
+                    } else {
+                        "1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b"
+                    }
+                );
             }
-            let mut launch = loop {
-                match stepper.step().unwrap() {
-                    WorldAssemblyStep::InProgress { .. } => {}
-                    WorldAssemblyStep::Ready(launch) => break launch,
-                }
+            for expected in [
+                "hud",
+                "terrain-overlay",
+                "water",
+                "geoset",
+                "cliff-splat",
+                "scene-domains",
+                "world-scene",
+                "script-bootstrap",
+            ] {
+                let WorldAssemblyStep::InProgress { stage, .. } = stepper.step().unwrap() else {
+                    panic!(
+                        "premature Ready before {expected}: map={} menu={menu}",
+                        map.display()
+                    );
+                };
+                assert_eq!(stage, expected, "map={} menu={menu}", map.display());
+            }
+            let WorldAssemblyStep::Ready(mut launch) = stepper.step().unwrap() else {
+                panic!("expected Ready: map={} menu={menu}", map.display());
             };
             let driver = &mut launch.driver;
             assert_eq!(driver.chain().chain_phase(), ChainPhase::WorldInitialized);
@@ -714,7 +779,12 @@ fn local_ready_product_entries_three_maps() {
                 .iter()
                 .flat_map(|word| word.to_le_bytes())
                 .collect();
-            let cstr = |bytes: &[u8]| bytes.iter().position(|&byte| byte == 0).unwrap_or(bytes.len());
+            let cstr = |bytes: &[u8]| {
+                bytes
+                    .iter()
+                    .position(|&byte| byte == 0)
+                    .unwrap_or(bytes.len())
+            };
             let stats = &descriptor[0x30..0xb0];
             let stats = parse_stat_string_encoded(&stats[..cstr(stats)]).unwrap();
             assert_eq!(stats.speed, 2);
@@ -723,10 +793,13 @@ fn local_ready_product_entries_three_maps() {
             assert_eq!(stats.map_crc, 0x5eed_be43);
             assert_eq!(stats.map_path, r"Maps\Corpus\(2)BootyBay.w3m");
             assert_eq!(stats.creator, "WorldEdit");
-            assert_eq!(stats.map_sha1.unwrap(), [
-                0x97, 0x06, 0xfd, 0x63, 0x46, 0x47, 0x7c, 0x17, 0xde, 0xdf,
-                0x2c, 0x19, 0xe4, 0xa6, 0x09, 0xc5, 0x5c, 0x38, 0xe6, 0x4c,
-            ]);
+            assert_eq!(
+                stats.map_sha1.unwrap(),
+                [
+                    0x97, 0x06, 0xfd, 0x63, 0x46, 0x47, 0x7c, 0x17, 0xde, 0xdf, 0x2c, 0x19, 0xe4,
+                    0xa6, 0x09, 0xc5, 0x5c, 0x38, 0xe6, 0x4c,
+                ]
+            );
             assert_eq!(&descriptor[0xb0..], &[12, 0, 0, 0, 9, 0, 0, 0]);
             let setup = record.setup_band().unwrap();
             assert_eq!(setup.len(), 25);
@@ -753,11 +826,28 @@ fn local_ready_product_entries_three_maps() {
             assert_eq!(ready.game_state, state::PLAYING);
             assert_eq!(ready.game_ms, 0);
             assert!(driver.push_frame(FrameInput::tick(25)).game_ms > 0);
-            assert_eq!(driver.chain().chain_routes().iter().filter(|route| route.frame == 0x1c).count(), 1);
+            assert_eq!(
+                driver
+                    .chain()
+                    .chain_routes()
+                    .iter()
+                    .filter(|route| route.frame == 0x1c)
+                    .count(),
+                1
+            );
 
-            let mut sync = launch_world(&Args::default(), root, map.to_str().unwrap(), handoff, false)
-                .expect("synchronous local entry");
-            assert_eq!(sync.driver.push_frame(FrameInput::tick(0)).game_state, state::PLAYING);
+            let mut sync = launch_world(
+                &Args::default(),
+                root,
+                map.to_str().unwrap(),
+                handoff,
+                false,
+            )
+            .expect("synchronous local entry");
+            assert_eq!(
+                sync.driver.push_frame(FrameInput::tick(0)).game_state,
+                state::PLAYING
+            );
         }
     }
 }

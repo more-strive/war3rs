@@ -1,5 +1,13 @@
 # 本地对局默认开跑取证（2026-12-29）
 
+## 三图入口停点回归契约
+
+- 目标为区分预期拒绝与意外装载失败。依赖 E-0001、E-0342 M/N 的安装档、三图哈希和装载字段，不新增 REA。以下为当前客户端支持范围的测试，不裁决原版行为。
+- 菜单交接和直接载图均要求 Booty Bay 成功建立会话配置，Lost Temple 命中双槽近战限制，DotA 命中自定义装载屏限制。跳过配置、其他错误、装配阶段重复或提前结束均应失败。沿用既有时钟和回执断言。
+
+- 实现范围仅测试。复用 game_client/world_build.rs 的 WorldAssemblyStepper、LocalMatchSetup::load 现有错误和 local_ready_tests.rs 的 sha256_file、Archive、FrameInput。tests/common 无装配阶段助手。测试构建保留拒绝原因，三图独立临时目录、独立用例，逐步核对装配至 Ready。未改运行行为。
+- 验证结果：cargo check -p war3 --bin game_client --bin war3_game 通过。WAR3_REQUIRE_DOTA_CORPUS=1 的 game_client local_ready 共 2 通过、4 失败。Booty Bay、Lost Temple 两入口分别走时和命中预期限制。四项 DotA 均在身份断言失败，未验证装载分支。testdata 同名文件 8218959B，SHA-256 326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495，E-0342 N 要求 8230219B、f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c。保留身份断言，待匹配样本。local_ready_tests.rs 格式检查通过，world_build.rs 既有格式差异未改。全量未跑（多窗口令）。
+
 ## 目标与范围
 
 以 `9170b7a90` 为基点，沿 E-0342/E-0344 补齐普通 Skirmish Play 和启动 `-loadfile` 地图分支的开跑输入，为正式入口提供 GameCreate、GameStart、GameReady 以及脚本玩家槽的来源。最终验收需经两入口分别加载 melee 和自定义地图，验证脚本初始化、持续走时和第一条有效输入。录入静态证据和当前产品停点，正式行为接线留给独立写码窗。
