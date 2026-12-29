@@ -1,6 +1,6 @@
 # P2 原版本地开局对照采集作业单
 
-在 `D:/code/GameCode/war3rs` 的原版 Warcraft III 1.27.0.52240 基线上，为 E-0342 K/L 和 E-0344 P5 采集菜单 Skirmish 的 Play 按钮与启动 `-loadfile` 的运行期样本。使用可按 `AGENTS.md` 运行原版的 Windows 环境。当前机器独立桌面复现了 Windows GUI 初始化失败，详情见 [启动实验](e0342-local-start-desktop-block.md)。
+在 `D:/code/GameCode/war3rs` 的原版 Warcraft III 1.27.0.52240 基线上，为 E-0342 K/L/M/N 和 E-0344 P5 采集菜单 Skirmish 的 Play 按钮与启动 `-loadfile` 的运行期样本。Lost Temple 与 DotA 的四路样本是本轮目标。Booty Bay 的两路实录可作为[对照](e0342m-booty-bay-local-window.md)。当前机器独立桌面复现了 Windows GUI 初始化失败，详情见 [启动实验](e0342-local-start-desktop-block.md)。
 
 ## 基线与运行约束
 
@@ -18,20 +18,24 @@
 
 ## 要保留的样本
 
-使用获准运行可见窗口的独立 Windows 采集机。将 `.local/local-match-start-20261229/capture-driver.zip` 解压到采集机。重建脚本包时，将外部工作区 `D:/tools/war3-runtime-ws/` 中的 `local_start_capture.py`、`local_start_hidden_desktop.py`、`frametree.py`、`maplist.py`、`focus.py`、`keydrive.py`、`probe.py` 放在同一目录，再将仓库本地工作区 `.local/e0342d/probe.py` 复制为 `environment_probe.py`。使用 64 位 Python 3.11 或更新版本。驱动会逐次复核两个二进制和当前地图的哈希，按实际 `Game.dll` 基址重定位。脚本拒绝在当前开发机上走可见启动。首次先核查 Booty Bay 两路的输出再跑其余用例。
+使用获准运行可见窗口的独立 Windows 采集机。将 `.local/local-match-start-20261229/capture-driver-maps.zip` 解压到采集机。重建脚本包时，将外部工作区 `D:/tools/war3-runtime-ws/` 中的 `local_start_capture_20261229_maps.py`、`local_start_hidden_desktop.py`、`frametree.py`、`maplist.py`、`focus.py`、`keydrive.py`、`probe.py` 和 `environment_probe.py` 放在同一目录。`environment_probe.py` 取自 `.local/e0342d/probe.py`。使用 64 位 Python 3.11 或更新版本。驱动逐次复核两个二进制和当前地图的哈希，按实际 `Game.dll` 基址重定位。可见采样走独立采集机。首次取自然装载的四条对照，逐条运行并检查各轮输出。
 
 ```powershell
 $inst = 'D:\war3-capture\isolated'
-python -B .\local_start_capture.py menu booty --inst $inst --probe .\environment_probe.py --out .\menu-booty.jsonl --allow-visible
-python -B .\local_start_capture.py loadfile booty --inst $inst --probe .\environment_probe.py --out .\loadfile-booty.jsonl --allow-visible
+$driver = '.\local_start_capture_20261229_maps.py'
+$probe = '.\environment_probe.py'
+python -B $driver menu temple --inst $inst --probe $probe --out .\menu-temple.jsonl --allow-visible --no-esc
+python -B $driver loadfile temple --inst $inst --probe $probe --out .\loadfile-temple.jsonl --allow-visible --no-esc
+python -B $driver menu dota --inst $inst --probe $probe --out .\menu-dota.jsonl --allow-visible --no-esc
+python -B $driver loadfile dota --inst $inst --probe $probe --out .\loadfile-dota.jsonl --allow-visible --no-esc
 ```
 
-其余地图使用参数 `temple`、`dota`，每轮指定新的 `--out`。出现 `Press Esc once with Warcraft III focused` 后，司机有 10 秒按键，或至驱动观察到 Esc 菜单成为当前模态。司机回填是否实际按键。单独运行装载空格对照时加 `--space` 并另取文件名。
+重采 Booty Bay 时地图参数为 `booty`。每轮指定新的 `--out`。首条有效输入单独复跑，去掉 `--no-esc`。出现 `Press Esc once with Warcraft III focused` 后，司机在 10 秒内按键一次，随后回填是否实际按键。装载空格对照使用 `--space --no-esc` 并另取文件名。
 
-1. 先跑 Booty Bay 菜单与 `-loadfile`。菜单点 Play 之前开始轮询，直进从 Game.dll 可读时开始。保留原版版本和哈希、地图实际路径和哈希、启动参数、进程开始和退出结果。
-2. 同轮采集屏枚举、`env+0x278` 记录态、`env+0x610` 本地槽、slot 0 记录 `env+0x13c` 的 `0xb8` 字节描述符、`+0x1f4` 长度与 `+0x1f6` 的最多 128 字节槽带。同步保留 NGS `0x6fbe4fe0` 指向对象的 `+0x18` 带、`+0x1c` 计数、`+0x20` 指针和 9B 记录。CGameWar3 从 `0x6fbe4238` 取，保留其 `+0x2bc` 头及 `+0x2c0` 的 12 个 dword，玩家从内联 `+0x58+4×玩家号` 取。屏 1 另采当前 CLoading 的 `+0x168`、`+0x1e4`、`+0x1f4` 和定时器字段。将首次读到的槽带与后续变更都留存。依 E-0342 K2 标注实测数据能够区分的解包成功或重建分支。
-3. 从 `0x6fbf146c` 活动链定位 NetClient 会话。采 `+0xc` game id、`+0x130` 状态、`+0x11c` 参与者链和 `+0x148` 本机记录。保存参与者 `+0xb4` pid、`+0x44` 玩家号及 `+0x80` 完整值，具体比较 `0x10000` 发送位与 bit0 回执位。事件队列尝试捕获 EvtSched 槽 `0x18` 的 `0x10/0x1b/0x1c`，记录队首和池残项的来源，另保留 CNetSession 记录态及 CLoading 本机槽。以单调时钟记每条样本及最大采样间隙。无法在两次观测间分辨的位变化和调用来源保留为未判。
-4. 自然完成用例在装载阶段不发送按键。记录装载完成迹象、脚本初始投影和至少两次递增的 `env+0x1c70`。对局可操作且驱动提示后，司机给已获焦的游戏窗按一次 Esc。以 `CGameUI+0x1b4` 进入 `CGameUI+0x228` 的非空对象为观测依据，并与操作者回执关联。若只有输入或提示记录，标输入未确认。需区分装载触发时另开一轮受控空格样本并记录输入时间。
-5. Booty Bay 两路采齐后，以同法串行运行 Lost Temple 与 DotA。DotA `-loadfile` 若回落菜单，保存命令行路径、加载阶段、错误或静默回落及是否进入会话，结合 E-0228 判断当前样本实走分支。
+1. 菜单在点 Play 前开始轮询，直进从 Game.dll 可读时开始。保留原版版本和哈希、地图实际路径和哈希、启动参数、进程开始和退出结果。
+2. 同轮采集屏枚举、`env+0x278` 记录态、`env+0x610` 本地槽、`env+0x13c` 的 `0xb8` 字节描述符、`+0x1f4` 长度及 `+0x1f6` 的槽带，保存 `env+0x2dc` 网槽字节及 `env+0x290` 的 PID 查表结果。同步保留 NGS `0x6fbe4fe0` 指向对象的 `+0x18` 带、`+0x1c` 计数、`+0x20` 指针、9B 记录及 `+0x44` 中继表和 `+0x74` 反查表。CGameWar3 从 `0x6fbe4238` 取，保留其 `+0x2bc` 头及 `+0x2c0` 的 12 个 dword。玩家从内联 `+0x58+4×玩家号` 取，分别读 `+0x268/+0x270/+0x278`。屏 1 另采 CLoading 的 `+0x168`、`+0x1e4`（W3I 预设或自定义装载资产在场旗）、`+0x1f4` 和定时器字段。留存 GameStart 前后变化，依 E-0342 K2 比较解包和重建结果。
+3. 从 `0x6fbf146c` 活动链定位 NetClient 会话。采 `+0xc` game id、`+0x5c` 描述符、`+0x130` 状态、`+0x11c` 参与者链和 `+0x148` 本机记录。保存参与者 `+0xb4` pid、`+0x44` 玩家号及 `+0x80` 完整值，具体比较 `0x10000` 发送位与 bit0 回执位。尝试在 EvtSched 槽 `0x18` 捕获 `0x10/0x19/0x1b/0x1c`，标出活动队首或池残项，保留活动头可验证的完整载荷。以单调时钟记每条样本及最大采样间隙。跨过采样间隙的位变化和完成调用来源记为未判。
+4. 自然完成用例在装载阶段不发送按键。记录装载完成迹象、玩家初始投影和至少两次递增的 `env+0x1c70`。另轮验证输入时，以 `CGameUI+0x1b4` 进入 `CGameUI+0x228` 的非空对象为观测依据，并与操作者回执关联。若只有输入或提示记录，标输入未确认。DotA 若等待装载输入，另取受控空格样本并保留按键时间。
+5. DotA `-loadfile` 若回落菜单，保存命令行路径、加载阶段、错误或静默回落及是否进入会话，结合 E-0228 判断当前样本实走分支。
 
 每个用例交回 JSONL、日志 SHA-256、地图名、入口、运行环境、采样间隔、最后观察到的状态与未观察到的字段。只有达到相应判据的用例才登记走时或有效输入。主菜单参考帧按 [独立作业单](../harness/reference/capture-procedure.md) 采集。
