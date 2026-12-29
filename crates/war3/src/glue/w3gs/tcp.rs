@@ -45,11 +45,57 @@ pub struct AckEntry {
     pub data: Vec<u8>,
 }
 
+/// `6f866970` 的本地建房请求。身份字段保留原始字节。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalCreateRequest {
+    pub template_id: u32,
+    pub template_key: u32,
+    pub request_word: u32,
+    pub client_game_id: u32,
+    player_name: Vec<u8>,
+    player_data: Vec<u8>,
+}
+
+impl LocalCreateRequest {
+    pub fn new(
+        template_id: u32,
+        template_key: u32,
+        request_word: u32,
+        client_game_id: u32,
+        player_name: &[u8],
+        player_data: &[u8],
+    ) -> Option<Self> {
+        if player_name.len() >= 16 || player_name.contains(&0) || player_data.len() > 8 {
+            return None;
+        }
+        Some(Self {
+            template_id,
+            template_key,
+            request_word,
+            client_game_id,
+            player_name: player_name.to_vec(),
+            player_data: player_data.to_vec(),
+        })
+    }
+}
+
+/// `6f866d10` 的本地建房应答。room_word 来自 Router 房间 +0xdc。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LocalCreateReply {
+    pub room_id: u32,
+    pub room_word: u32,
+    pub player_id: u8,
+    pub peer_addr: [u8; 16],
+}
+
 /// TCP 握手与大厅同步包（E-0325 增补一 Q4）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TcpW3gsPacket {
     PingFromHost(u32),
     PongToHost(u32),
+    LocalCreateRequest(LocalCreateRequest),
+    LocalCreateReply(LocalCreateReply),
+    LocalCreateRejected,
     ReqJoin {
         host_counter: u32,
         entry_key: u32,
@@ -177,6 +223,29 @@ impl TcpW3gsPacket {
         match self {
             Self::PingFromHost(v) => frame_packet(OP_PING_FROM_HOST, &v.to_le_bytes()),
             Self::PongToHost(v) => frame_packet(OP_PONG_TO_HOST, &v.to_le_bytes()),
+            Self::LocalCreateRequest(request) => {
+                for word in [
+                    request.template_id,
+                    request.template_key,
+                    request.request_word,
+                    request.client_game_id,
+                ] {
+                    p.extend_from_slice(&word.to_le_bytes());
+                }
+                p.extend_from_slice(&request.player_name);
+                p.push(0);
+                p.push(request.player_data.len() as u8);
+                p.extend_from_slice(&request.player_data);
+                frame_packet(OP_LOCAL_CREATE_REQUEST, &p)
+            }
+            Self::LocalCreateReply(reply) => {
+                p.extend_from_slice(&reply.room_id.to_le_bytes());
+                p.extend_from_slice(&reply.room_word.to_le_bytes());
+                p.push(reply.player_id);
+                p.extend_from_slice(&reply.peer_addr);
+                frame_packet(OP_LOCAL_CREATE_REPLY, &p)
+            }
+            Self::LocalCreateRejected => frame_packet(OP_LOCAL_CREATE_REJECTED, &[]),
             Self::ReqJoin {
                 host_counter,
                 entry_key,
@@ -394,6 +463,34 @@ impl TcpW3gsPacket {
         match opcode {
             OP_PING_FROM_HOST => Some(Self::PingFromHost(read_u32_le(payload, &mut off)?)),
             OP_PONG_TO_HOST => Some(Self::PongToHost(read_u32_le(payload, &mut off)?)),
+            OP_LOCAL_CREATE_REQUEST => {
+                let template_id = read_u32_le(payload, &mut off)?;
+                let template_key = read_u32_le(payload, &mut off)?;
+                let request_word = read_u32_le(payload, &mut off)?;
+                let client_game_id = read_u32_le(payload, &mut off)?;
+                let player_name = read_cstr_bytes(payload, &mut off)?;
+                let data_len = usize::from(read_u8(payload, &mut off)?);
+                let player_data = &payload[off..];
+                if player_data.len() != data_len {
+                    return None;
+                }
+                LocalCreateRequest::new(
+                    template_id,
+                    template_key,
+                    request_word,
+                    client_game_id,
+                    player_name,
+                    player_data,
+                )
+                .map(Self::LocalCreateRequest)
+            }
+            OP_LOCAL_CREATE_REPLY => Some(Self::LocalCreateReply(LocalCreateReply {
+                room_id: read_u32_le(payload, &mut off)?,
+                room_word: read_u32_le(payload, &mut off)?,
+                player_id: read_u8(payload, &mut off)?,
+                peer_addr: payload[off..].try_into().ok()?,
+            })),
+            OP_LOCAL_CREATE_REJECTED => payload.is_empty().then_some(Self::LocalCreateRejected),
             OP_REQJOIN => {
                 let host_counter = read_u32_le(payload, &mut off)?;
                 let entry_key = read_u32_le(payload, &mut off)?;

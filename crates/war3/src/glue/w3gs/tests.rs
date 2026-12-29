@@ -13,6 +13,62 @@ fn frame_roundtrip_header_and_length() {
 }
 
 #[test]
+fn local_create_frames_match_e0342_layout() {
+    let request = TcpW3gsPacket::LocalCreateRequest(
+        LocalCreateRequest::new(
+            0x04030201,
+            0x08070605,
+            0x0c0b0a09,
+            0x100f0e0d,
+            b"WorldEdit\xff12345",
+            b"12345678",
+        )
+        .unwrap(),
+    );
+    let reply = TcpW3gsPacket::LocalCreateReply(LocalCreateReply {
+        room_id: 0x04030201,
+        room_word: 0x08070605,
+        player_id: 1,
+        peer_addr: *b"0123456789abcdef",
+    });
+    for (packet, wire) in [
+        (
+            request,
+            &b"\xf7\x1d\x2d\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10WorldEdit\xff12345\0\x0812345678"[..],
+        ),
+        (
+            reply,
+            &b"\xf7\x02\x1d\x00\x01\x02\x03\x04\x05\x06\x07\x08\x010123456789abcdef"[..],
+        ),
+        (TcpW3gsPacket::LocalCreateRejected, &b"\xf7\x03\x04\x00"[..]),
+    ] {
+        assert_eq!(packet.encode(), wire);
+        let (op, mut payload, size) = try_split_frame(wire).unwrap().unwrap();
+        assert_eq!(size, wire.len());
+        assert_eq!(TcpW3gsPacket::decode(op, &payload), Some(packet));
+        for len in 0..payload.len() {
+            assert_eq!(TcpW3gsPacket::decode(op, &payload[..len]), None);
+        }
+        payload.push(0xff);
+        assert_eq!(TcpW3gsPacket::decode(op, &payload), None);
+    }
+
+    let mut long_name = [1; 16].to_vec();
+    long_name.extend_from_slice(b"1234567890123456\0\0");
+    assert_eq!(
+        TcpW3gsPacket::decode(OP_LOCAL_CREATE_REQUEST, &long_name),
+        None
+    );
+    let mut long_data = [1; 16].to_vec();
+    long_data.extend_from_slice(b"Player\0\x09123456789");
+    assert_eq!(
+        TcpW3gsPacket::decode(OP_LOCAL_CREATE_REQUEST, &long_data),
+        None
+    );
+    assert!(LocalCreateRequest::new(1, 2, 3, 4, b"Name\0suffix", &[]).is_none());
+}
+
+#[test]
 fn udp_packets_roundtrip() {
     let cases = [
         UdpW3gsPacket::SearchGame {

@@ -167,17 +167,35 @@ fn local_ready_booty_bay_loading_report_and_receipt() {
 #[test]
 fn local_start_booty_bay_create_and_countdown_records() {
     use std::num::NonZeroU32;
-    use war3::glue::w3gs::{try_split_frame, TcpW3gsPacket};
+    use war3::glue::w3gs::{try_split_frame, LocalCreateReply, TcpW3gsPacket};
     use war3::live_state::ChainLiveError;
     use war3::netcmd::chain::EVENT_FLAG_PARSED;
     use war3::world_entry::local_ready::{LocalReadyEdgeOutcome, LocalReadyParticipant};
     use war3::world_entry::local_start::{
-        route_countdown_request, LocalCreateInputs, LocalStartClient, LocalStartEntry,
+        route_countdown_request, LocalCreateInputs, LocalCreateRoom, LocalCreateTemplate,
+        LocalStartClient, LocalStartEntry, LocalStartRouter,
     };
     use war3::world_entry::{ChainRouteOutcome, ChainStartError};
 
     let game_id = NonZeroU32::new(1).unwrap();
     let unrelated_id = NonZeroU32::new(2).unwrap();
+    let template = LocalCreateTemplate {
+        id: NonZeroU32::new(3).unwrap(),
+        key: 7,
+        provider_value: 9,
+    };
+    let allocated_room = || LocalCreateRoom {
+        id: NonZeroU32::new(4).unwrap(),
+        room_word: 11,
+        provider_value: template.provider_value,
+    };
+    let peer_addr = *b"0123456789abcdef";
+    let through_wire = |packet: TcpW3gsPacket| {
+        let wire = packet.encode();
+        let (op, payload, consumed) = try_split_frame(&wire).unwrap().unwrap();
+        assert_eq!(consumed, wire.len());
+        TcpW3gsPacket::decode(op, &payload).unwrap()
+    };
     let common_stats =
         b"\xa1\x01\xa9I\x01C\xbf\xed_Mkaqs]Cos\x8dqus])3)\xadCoouyCa\xbby/w3m\x01W\xa3osm\x65Eei\xd1u\x01\x01\x97\x07\xfdcUGG}\x17\xdf\xdf-3\x19\xe5\xa7\x09\xc5]9\x01\xe7M";
     let cases = [
@@ -212,27 +230,109 @@ fn local_start_booty_bay_create_and_countdown_records() {
         };
         let mut client = LocalStartClient::new(entry, game_id);
         assert!(client.request_countdown(delivery_code, 1, 0, 0).is_none());
+        assert!(client
+            .request_create(unrelated_id, template.id, template.key, 0, &inputs)
+            .is_none());
+        let request = through_wire(
+            client
+                .request_create(game_id, template.id, template.key, 0, &inputs)
+                .unwrap(),
+        );
+        let TcpW3gsPacket::LocalCreateRequest(request_fields) = &request else {
+            panic!("expected local create request");
+        };
+        assert_eq!(request_fields.client_game_id, game_id.get());
+        let mut router = LocalStartRouter::default();
+        assert!(router
+            .route_countdown(&TcpW3gsPacket::CountdownRequest(0))
+            .is_empty());
+        let mut wrong_key = request_fields.clone();
+        wrong_key.template_key += 1;
+        let rejected = TcpW3gsPacket::LocalCreateRejected;
+        for (packet, found) in [
+            (&request, None),
+            (
+                &TcpW3gsPacket::LocalCreateRequest(wrong_key),
+                Some(&template),
+            ),
+        ] {
+            assert_eq!(
+                router.route_create_request(packet, found, peer_addr, |_| {
+                    panic!("template must match before creating a room")
+                }),
+                Some(rejected.clone())
+            );
+        }
+        assert_eq!(
+            router.route_create_request(&request, Some(&template), peer_addr, |_| None),
+            Some(rejected.clone())
+        );
+        assert_eq!(
+            router.route_create_request(&request, Some(&template), peer_addr, |_| {
+                Some(LocalCreateRoom {
+                    provider_value: 0,
+                    ..allocated_room()
+                })
+            }),
+            Some(rejected.clone())
+        );
+        assert!(client
+            .receive_create_packet(game_id, &through_wire(rejected), &inputs)
+            .unwrap()
+            .is_none());
+
+        let reply_packet = through_wire(
+            router
+                .route_create_request(&request, Some(&template), peer_addr, |_| {
+                    Some(allocated_room())
+                })
+                .unwrap(),
+        );
+        let TcpW3gsPacket::LocalCreateReply(reply) = reply_packet else {
+            panic!("expected local create reply");
+        };
+        assert_eq!(reply.room_id, allocated_room().id.get());
+        assert_eq!(reply.room_word, allocated_room().room_word);
+        assert_eq!(reply.peer_addr, peer_addr);
+        assert_eq!(reply.player_id, 1);
+        assert!(router
+            .route_create_request(&request, Some(&template), peer_addr, |_| {
+                panic!("the flow already belongs to a room")
+            })
+            .is_none());
         for (flow_id, pid) in [(unrelated_id, 1), (game_id, 0), (game_id, 13)] {
+            let packet = TcpW3gsPacket::LocalCreateReply(LocalCreateReply {
+                player_id: pid,
+                ..reply
+            });
             assert!(client
-                .receive_create_reply(flow_id, pid, &inputs)
+                .receive_create_packet(flow_id, &packet, &inputs)
                 .unwrap()
                 .is_none());
+            assert_eq!(client.room(), None);
         }
         let invalid = LocalCreateInputs {
             player_name: b"1234567890123456",
             ..inputs
         };
-        assert!(client.receive_create_reply(game_id, 1, &invalid).is_err());
+        assert!(client
+            .receive_create_packet(game_id, &reply_packet, &invalid)
+            .is_err());
+        assert_eq!(client.room(), None);
         assert_eq!(client.stage(), 1);
 
         let create = client
-            .receive_create_reply(game_id, 1, &inputs)
+            .receive_create_packet(game_id, &reply_packet, &inputs)
             .unwrap()
             .unwrap();
         assert_eq!(client.stage(), 4);
+        assert_eq!(client.room(), Some(reply));
         assert!(client
-            .receive_create_reply(game_id, 1, &inputs)
+            .receive_create_packet(game_id, &reply_packet, &inputs)
             .unwrap()
+            .is_none());
+        assert!(client
+            .request_create(game_id, template.id, template.key, 0, &inputs)
             .is_none());
         assert_eq!(
             (create.frame, create.slot, create.pump_flag),
@@ -346,6 +446,16 @@ fn local_start_booty_bay_create_and_countdown_records() {
         assert_eq!(replies, expected);
         assert_eq!(router_stage, 3);
         assert!(route_countdown_request(&mut router_stage, true, false, &request).is_empty());
+        assert!(router
+            .route_loaded(&TcpW3gsPacket::GameLoadedSelf)
+            .is_none());
+        let replies = router.route_countdown(&request);
+        assert_eq!(
+            replies,
+            [TcpW3gsPacket::CountdownStart, TcpW3gsPacket::CountdownEnd]
+        );
+        assert!(router.route_countdown(&request).is_empty());
+        let replies = replies.into_iter().map(through_wire).collect::<Vec<_>>();
         for reply in &replies {
             assert!(client.receive_countdown(unrelated_id, reply).is_none());
             let record = client.receive_countdown(game_id, reply).unwrap();
@@ -385,12 +495,17 @@ fn local_start_booty_bay_create_and_countdown_records() {
             .report_local_loading_complete(&mut loading, 0)
             .unwrap();
         assert_eq!(report, TcpW3gsPacket::GameLoadedSelf);
+        let report = through_wire(report);
+        let receipt = through_wire(router.route_loaded(&report).unwrap());
         assert_eq!(
-            chain.receive_player_loaded(
-                &mut loading,
-                &TcpW3gsPacket::PlayerLoaded { slot: 1 },
-                |pid| assert_eq!(pid, 1),
-            ),
+            receipt,
+            TcpW3gsPacket::PlayerLoaded {
+                slot: reply.player_id
+            }
+        );
+        assert!(router.route_loaded(&report).is_none());
+        assert_eq!(
+            chain.receive_player_loaded(&mut loading, &receipt, |pid| assert_eq!(pid, 1),),
             Some(LocalReadyEdgeOutcome::Queued)
         );
         chain.frame(&mut host, 50).unwrap();

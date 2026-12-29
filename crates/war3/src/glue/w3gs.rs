@@ -38,6 +38,9 @@ pub const VERSION_127: u32 = 27;
 /// `FUN_6f154d30` GetTickCount thunk→`[node+0x178]`=GetTickCount（站
 /// `89 86 78 01 00 00` @0x6f860a53＝+0x178 心跳戳域新钉）→返 2）。
 pub const OP_PING_FROM_HOST: u8 = 0x01;
+/// Router → 客户端本地建房结果（E-0342 J1，6f868e40 / 6f868c70）。
+pub const OP_LOCAL_CREATE_REPLY: u8 = 0x02;
+pub const OP_LOCAL_CREATE_REJECTED: u8 = 0x03;
 /// H→C 入座装载（E-0325；cb2 op 0x04 接收臂体级＝E-0341 增补 EV13 事实E13-②
 /// 本地入座装载臂（op 0x02 镜像支）：载荷 {变长串,u8 slot,16B 块}（reader
 /// 0x6f866450＝变长串读 `FUN_6f22f880`＋u8＋16B 块读 `FUN_6f83ded0`）→门谱
@@ -97,6 +100,8 @@ pub const OP_COUNTDOWN_REQUEST: u8 = 0x20;
 /// call `FUN_6f84cc40` 站 0x6f85087c＝caller 恰 1 双码闭）→dtor [0x6f952120]＝
 /// op 0x0f 转发 thunk 消费端全链闭合）。
 pub const OP_CHAT_FROM_HOST: u8 = 0x0F;
+/// 客户端 → Router 本地建房请求（E-0342 J1，6f8552f0）。
+pub const OP_LOCAL_CREATE_REQUEST: u8 = 0x1D;
 pub const OP_REQJOIN: u8 = 0x1E;
 pub const OP_LEAVEGAME: u8 = 0x21;
 pub const OP_CHAT_TO_HOST: u8 = 0x28;

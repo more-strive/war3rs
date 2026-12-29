@@ -85,3 +85,15 @@
 - 两路完整记录均在无 `set_chain_join` 的条件下进入 JOINED，逐字节校对两段尾字和三段 C 串的位置。遍历各前缀截断（四字节为既有诊断格式），并测长度块越限、显式旗与载荷冲突和 0x100 置位向量。继续经倒计时、装载报告和回执进入 PLAYING，时钟推进。PID 映射只实现已消费的网槽字节，完整身份表和查找写入待后续接线。
 - `cargo check -p war3 --bin game_client --bin war3_game` 通过。定向通过 `chain_live_e0231` 10/10、`replay_record_e0214` 8/8、`world_entry_e0231` 12/12、`netsession_e0231` 11/11、`replay_playback_e0214` 8/8、启用 DotA 语料的 `game_client local_ready` 4/4。全量未跑（多窗口令）。
 - 正式 Skirmish Play 和 `--map` 的三图回归仍停在 WorldInitialized，缺默认建房与后续记录来源。现有 `evaluate_chain` 的 `in_game_0610 == 1` 仅适配选槽 1 的已有产品诊断路径，普通开局样本槽为 0。下一步需用 E-0342 M 对合本地槽 0 发端的世界就绪条件，厘清它与脚本玩家槽、产品 Live 相位的各自来源，再将正式描述符和 LOOP 收发接进共同装配入口。
+
+## 写码续接：本地 LOOP 建房收发
+
+- 认领 `glue::w3gs` 的本地建房帧、`world_entry::local_start` 的单对流成功/拒绝分支及定向测试。复用 `frame_packet`、`try_split_frame`、已有 LE/C 串读器、`LocalStartClient::receive_create_reply`、`route_countdown_request` 与下游记录处理。已核对公共项目录及 O-2/O-5。两份目标文件 SHA-256 与 E-0001 一致。
+- 契约取 E-0342 I/J1、E-0341 EV6/EV12/EV16、E-0344 事实 2–3。复读 `out-20261117114921-e0265f-statetrans-t380.json`、`out-20261212090252-ev24-a-opnames-oa1c.json`、`out-20261212090723-ev24-d-followups-4zdd.json`、`out-20261213052641-ev36-e-readers-dfm5.json` 与 `out-20261212034307-ev22b-display-face-pldu.json`，以基准 Game.dll PE .text 字节复核叶子体。无新 REA job。
+- `6f866970/6f865e30` 的上行 `0x1d` 包含模板编号、模板键、请求原字、客户端 game id（四个 u32 LE），以及 `6f83f530/6f83e9b0/6f83d410` 的含 NUL 至多 16B 玩家名、u8 数据长度与至多 8B 数据。客户端 game id 在 `6f860ede` 写到请求结构 +0xc。
+- `6f871bfa` 已绑定则跳过，`6f871c19` 严格解码失败则无应答。有效帧经 `6f871c2d/c47/c7b` 匹配非零模板编号与键，再由 `6f871d83/d86` 校验 Provider 结果。拒绝回复 `6f868c70 → 6f866d00` 为无载荷 `0x03`，客户端 `6f85f780` 无状态变化。成功写房主 PID 1，房间态 1；`6f871e41..e67` 从 Router 房间取编号和 +0xdc，带 PID 与回调源的 16B 地址；`6f866d10/6f866220` 收发 `0x02` 的 u32 LE、u32 LE、u8、16B，严格消费。客户端按流绑定的客户端 id 匹配会话，远端房间编号另存。Provider 检查结果、房间分配结果和来流地址由调用方提供。
+- 验收向量分两层。静态字节向量覆盖 0x1d 四字顺序、非 UTF-8/最大长度身份、无 NUL/超长/截断/尾字节拒绝，以及 0x02 的 29B 总长和 0x03 的 4B 总长。已配对模型用不同的客户端 id 与 Router 房间编号，覆盖模板未命中、Provider 不匹配、重复建房、错流与非法 PID。E-0342 M 的两条 Booty Bay 142B 实录仍校对记录 SHA-256，并经既有倒计时和回执持续走时。原版采样未直接记录 0x1d/0x02 线上报文，字节向量按静态字段顺序构造。
+- 正式入口的地图描述符和 9B 槽带生产、Provider/房间分配接入、首次有效装载回执来源继续沿 E-0342 J3/J4/K3 跟进。E-0342 F 的 0x4009007f 一次性通道与 0x1c 记录消费分开，正式槽 0 的 Live 观测接线独立验收。
+- Router 装载回执复用 E-0325 事实⑦与 E-0342 J3 的 `6f8737f0/6f87385f/6f86e0f0`。同一配对流仅在房间态 3 接受首个 0x23，置房主完成位并回 0x08，重复不回。验收覆盖提前报告、正常回执及重发。Router 全员装载后的启动通知另有后续分支，本轮接到 0x08 即交现有客户端完成判据。
+- 两条 Booty Bay 用例从编码后的建房请求和 Router 应答开始。生成的 0x10 与两路实录哈希一致，后续经 0x20、0x0a/0x0b、0x23、0x08 和 0x1c 到 PLAYING 并走时。正式 Skirmish Play / `--map` 的三图回归仍停在 WorldInitialized / GAME_STATE_NONE。
+- 定向通过 `cargo check -p war3 --bin game_client --bin war3_game`（game_client 既有 12 条 warning）、`glue::w3gs::tests` 15/15、`chain_live_e0231` 10/10、`menu_chatroom_countdown_e0341` 25/25、`world_entry_e0231` 12/12、启用 DotA 语料的 `game_client local_ready` 4/4。E-0342 证据解析 `--check` 通过 191 个 PE 字节窗和 3 个派发项。日志 `.local/local-match-start-20261229/loop-create-*-tests.log`。无原版运行，全量未跑（多窗口令）。
