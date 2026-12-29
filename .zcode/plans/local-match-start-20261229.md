@@ -40,3 +40,11 @@
 - 复用 E-0001/E-0034 的启动壳装载链。ETW 在 `0xc0000142` 退出前记录 35 次映像加载，未见 `Game.dll`。原版依赖的 `user32.dll` 可独立复现桌面对照差异：默认桌面启动成功，当前私有桌面以加载错误退出。采集方法和原始记录哈希见 `evidence/experiments/e0342-local-start-desktop-block.md`。未取得 P5/K2/K3 新读数。
 - 移交采集作业单 `evidence/experiments/e0342-local-start-capture-procedure.md`。用同基线的 Booty Bay 先走两入口，确认完整槽位与回执字段后再串行采 Lost Temple 和 DotA。先观察自然完成，只有受控对照样本才在装载屏发送空格。默认产品接线等待补齐样本。全量未跑（多窗口令）。
 - 复核 ETW 摘录 72 条目标进程事件、35 条映像加载和退出码 `0xc0000142`，E-0342 L 历史摘要 `--check` 通过。原版进程和 ETW 会话均已收尾。
+
+## 采集接续准备
+
+- 复核 E-0001、E-0212、E-0130 的两份目标二进制与三图 SHA-256，均与作业单一致。Hyper-V 未发现来宾，Windows Sandbox 功能禁用，当前 PowerShell 无远程会话。复用 E-0012/E-0018 的窗口化主窗创建参数跑 x86 对照，`STARTF_USEPOSITION` 的默认桌面主窗从创建到首次显示均在 `y=-30000`。显式私有桌面以及独立非交互窗口站仍返回 `0xc0000142`。原版错误框和辅助窗的首帧离屏未获验证，本轮只运行了自制对照程序。原始输出见 `.local/local-match-start-20261229/window-control/`。
+- 查库命中 E-0342 E3/G/K、E-0064、E-0167、E-0177 与 E-0344 P5，修订外部 `D:/tools/war3-runtime-ws/local_start_capture.py`。复用 `frametree.Walker`、`maplist.read_items`、`.local/e0342d/probe.py` 的 TLS 与队列读取，修正 CGameWar3 内联玩家表和槽序范围，增加以虚表校验的 CLoading 读数。历史三份 C 样本中的 `slotobjs` 撤作投影证据。采样前校验二进制和地图身份，分开记录活动队首及池残项，直进在 Game.dll 可读即开始轮询。按 E-0104 既有输入对照，对局内输入改由另一台机器上的司机实按，驱动保留 Esc 菜单模态变化。
+- 采样器显式接收隔离副本、探针和新日志路径，启动通道改为获准采集机的默认桌面，当前开发机校验先于哈希和创建进程。采样器 SHA-256 `56d8d1c2d7ff58386e2f2594505b01f5b2cd5ecb1453394a2165ad40c53bc968`，外部源码按纪律不入仓。三图哈希、DotA 带点号名称、内联玩家表、52B 槽序、CLoading、NetClient 两个位及 CNetSession 字段均通过离线向量核验，当前主机拒绝分支复核通过。
+- 他机脚本包 `.local/local-match-start-20261229/capture-driver.zip` 含 8 份 Python 源文件，SHA-256 `790422b2e3afa7d971a7017a0b246a9465a095198feaeb619d42fb597daffb7e`。包内文件语法和 ZIP 完整性通过，包内入口拒绝本机可见启动。三份 E-0342/E-0344 摘要复算通过，`cargo test -p war3 --test evidence_index_format` 通过 6/6。
+- 本轮仍缺获准的 Windows 采集机或其 JSONL 回传。按作业单先补 Booty Bay 两路，再补 Lost Temple、DotA 两路。E-0342 K2/K3、E-0344 P5 的运行时因果与脚本初始投影仍待样本。零新 REA job，零 crates 改动，全量未跑（多窗口令）。
