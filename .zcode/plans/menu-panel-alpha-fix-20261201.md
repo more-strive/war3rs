@@ -80,3 +80,10 @@
   - 提交后终包（`CARGO_NET_OFFLINE=true`，`war3rs.ps1 package-milestone` 两跑）：run1 EXIT=0 → run2 EXIT=0 `REPRO previous=99ade40ae426bbb4103d1ce3282aeaf5d28600e51a68a836e24d05d08911cc96 current=99ade40ae426bbb4103d1ce3282aeaf5d28600e51a68a836e24d05d08911cc96 result=match`；
   - 终包路径：`dist/menu-preview/menu_preview.exe`（sha256 `99ade40ae426bbb4103d1ce3282aeaf5d28600e51a68a836e24d05d08911cc96`，与提交前工作包逐字节相同，全部 7 跑现场读数直接有效）；`dist/menu-preview/manifest.txt` `source-commit=2a8120cd0d9dea11a557651de5f5698cb8f76b7d`。
 
+## 2026-12-29 WARP 回归复核
+
+- 目标为修复 E-0307 顶右面板回归中沿用的部件像素断言。语料与采样契约见 E-0307、E-0303 和菜单像素台账第 103 轮（`.zcode/plans/menu-parity-ledger-archive.md`）。复用套件的真 MDX/BLP/Skeleton 与 WARP 离屏渲染入口。
+- part#9–11 允许台账中已记录的单像素差。part#13 以模型自带的双轴 Clamp 渲染，测得 4,331 像素，边界 `x[693,798] y[519,599]`；同一适配器强制双轴 Repeat 后为 4,446 像素、顶边 y=518。断言锁定 UV 回绕增加的 115 像素与顶边位置。
+- `cargo test -p war3 --test menu_panel_alpha_fix_e0307 --test menu_texs_wrap_e0303 -- --nocapture` 实际执行 WARP，两套件分别 3/3、1/1；同两目标的 `cargo check` 和单文件 rustfmt 检查通过。全量未跑（多窗口令）。
+- 生产渲染代码未改。原版可见帧待按 `evidence/harness/reference/capture-procedure.md` 在其他机器采集，届时执行像素对拍。
+

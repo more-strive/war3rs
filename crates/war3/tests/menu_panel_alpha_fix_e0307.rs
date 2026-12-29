@@ -524,6 +524,12 @@ fn warp_top_right_panel_parts_render_nonzero_at_stand() {
     let mesh = ModelMesh::build_menu(&model);
     assert_eq!(mesh.parts.len(), 57);
     assert_eq!(mesh.texture_paths.len(), 7);
+    let gear_rail = &mesh.parts[13];
+    assert_eq!(
+        mesh.texture_paths[gear_rail.texture_slot.expect("part#13 应有纹理")],
+        "Textures\\GlueScreen-Panel-GearRail.blp"
+    );
+    assert_eq!(gear_rail.texture_wrap, 0, "E-0303：GearRail 双轴 Clamp");
     let textures: Vec<TexturePayload> = mesh
         .texture_paths
         .iter()
@@ -540,8 +546,6 @@ fn warp_top_right_panel_parts_render_nonzero_at_stand() {
             }
         })
         .collect();
-    let sk = Skeleton::build(&model);
-    let vn = resolve_vertex_nodes(&model, &sk).expect("TopRight 组链解析");
     let cam = SceneCamera {
         eye: [0.0, 0.0, 499.0],
         at: [0.0, 0.0, 0.0],
@@ -549,26 +553,32 @@ fn warp_top_right_panel_parts_render_nonzero_at_stand() {
         near: 1.0,
         far: 500.0,
     };
-    let mut r = Model3dRenderer::with_menu_skeleton(
-        &device,
-        &queue,
-        wgpu::TextureFormat::Rgba8Unorm,
-        &mesh,
-        &cam,
-        &textures,
-        Some(sk),
-        vn,
-    );
     let ortho = ndc_z_unit_range(&ortho_e0233(0.0, 0.8, 0.0, 0.6, 500.0, -500.0));
-    r.set_view_proj(&ortho, 1.0, 2.0);
-    r.set_active_sequence(SEQ_STAND);
-    r.render_animated_in_sequence(1000, &[]);
+    let build_renderer = |mesh: &ModelMesh| {
+        let sk = Skeleton::build(&model);
+        let vn = resolve_vertex_nodes(&model, &sk).expect("TopRight 组链解析");
+        let mut renderer = Model3dRenderer::with_menu_skeleton(
+            &device,
+            &queue,
+            wgpu::TextureFormat::Rgba8Unorm,
+            mesh,
+            &cam,
+            &textures,
+            Some(sk),
+            vn,
+        );
+        renderer.set_view_proj(&ortho, 1.0, 2.0);
+        renderer.set_active_sequence(SEQ_STAND);
+        renderer.render_animated_in_sequence(1000, &[]);
+        renderer
+    };
+    let renderer = build_renderer(&mesh);
 
     let (w, h) = (800u32, 600u32);
     let (color, depth) = make_target(&device, w, h);
-    let probe = |spec: &str| -> (usize, u32, u32, u32, u32) {
+    let probe = |renderer: &Model3dRenderer, spec: &str| -> (usize, u32, u32, u32, u32) {
         let _guard = EnvGuard::set("WAR3_EXP_PART_TR", spec);
-        let rgba = render_rgba(&device, &queue, &r, &color, &depth, w, h);
+        let rgba = render_rgba(&device, &queue, renderer, &color, &depth, w, h);
         let mut nonclear = 0usize;
         let (mut x0, mut x1, mut y0, mut y1) = (u32::MAX, 0u32, u32::MAX, 0u32);
         for y in 0..h {
@@ -589,11 +599,11 @@ fn warp_top_right_panel_parts_render_nonzero_at_stand() {
     };
 
     // 空绘制集基线：0 像素。
-    assert_eq!(probe("999").0, 0, "spec=999 应零片元");
+    assert_eq!(probe(&renderer, "999").0, 0, "spec=999 应零片元");
 
     // 面板族 6 件（E-0307 事实⑤修前全 0）：修后全非零；part#2 落在 E-0307 事实①屏幕域内。
     for gi in PANEL_PARTS {
-        let (n, x0, x1, y0, y1) = probe(&gi.to_string());
+        let (n, x0, x1, y0, y1) = probe(&renderer, &gi.to_string());
         assert!(n > 0, "修后面板族 part#{gi} 应产生非零片元（修前为 0）");
         if gi == 2 {
             assert!(
@@ -605,26 +615,33 @@ fn warp_top_right_panel_parts_render_nonzero_at_stand() {
 
     // Stand 不可见负对照：part#7 仍为 0（GEOA 绘制门不被破坏）。
     assert_eq!(
-        probe("7").0,
+        probe(&renderer, "7").0,
         0,
         "part#7 在 MainMenu Stand 不可见，应维持 0 片元"
     );
 
-    // 既有可见件：part#0/#1/#9–13 仍保持非零（对账 E-0307 事实⑤读数）。
+    // 菜单台账第 103 轮记录了 #9–11 的单像素适配器差和相同的部件边界。
     for (gi, expected) in [
-        (0usize, 7200usize),
-        (1, 7800),
-        (9, 2990),
-        (10, 1728),
-        (11, 1791),
-        (12, 3690),
-        (13, 4446),
+        (0, 7200..=7200),
+        (1, 7800..=7800),
+        (9, 2990..=2991),
+        (10, 1728..=1729),
+        (11, 1791..=1792),
+        (12, 3690..=3690),
     ] {
-        let (n, _, _, _, _) = probe(&gi.to_string());
-        assert!(n > 0, "既有可见件 part#{gi} 须保持非零");
-        assert_eq!(
-            n, expected,
-            "既有可见件 part#{gi} 像素数应对齐 E-0307 事实⑤基线"
+        let (n, _, _, _, _) = probe(&renderer, &gi.to_string());
+        assert!(
+            expected.contains(&n),
+            "既有可见件 part#{gi} 像素数 {n} 应在 {expected:?} 内"
         );
     }
+
+    // E-0303 的 Clamp 保持顶边透明。以同一适配器的 Repeat 作对照，锁定回绕增加的一行。
+    let (clamp_count, x0, x1, y0, y1) = probe(&renderer, "13");
+    assert_eq!((x0, x1, y0, y1), (693, 798, 519, 599));
+    let mut repeat_mesh = mesh;
+    repeat_mesh.parts[13].texture_wrap = 3;
+    let (repeat_count, _, _, repeat_y0, _) = probe(&build_renderer(&repeat_mesh), "13");
+    assert_eq!(repeat_y0, 518);
+    assert_eq!(repeat_count, clamp_count + 115, "Repeat 应复现顶边回绕");
 }
