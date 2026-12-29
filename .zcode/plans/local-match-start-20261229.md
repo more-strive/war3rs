@@ -48,3 +48,10 @@
 - 采样器显式接收隔离副本、探针和新日志路径，启动通道改为获准采集机的默认桌面，当前开发机校验先于哈希和创建进程。采样器 SHA-256 `56d8d1c2d7ff58386e2f2594505b01f5b2cd5ecb1453394a2165ad40c53bc968`，外部源码按纪律不入仓。三图哈希、DotA 带点号名称、内联玩家表、52B 槽序、CLoading、NetClient 两个位及 CNetSession 字段均通过离线向量核验，当前主机拒绝分支复核通过。
 - 他机脚本包 `.local/local-match-start-20261229/capture-driver.zip` 含 8 份 Python 源文件，SHA-256 `790422b2e3afa7d971a7017a0b246a9465a095198feaeb619d42fb597daffb7e`。包内文件语法和 ZIP 完整性通过，包内入口拒绝本机可见启动。三份 E-0342/E-0344 摘要复算通过，`cargo test -p war3 --test evidence_index_format` 通过 6/6。
 - 本轮仍缺获准的 Windows 采集机或其 JSONL 回传。按作业单先补 Booty Bay 两路，再补 Lost Temple、DotA 两路。E-0342 K2/K3、E-0344 P5 的运行时因果与脚本初始投影仍待样本。零新 REA job，零 crates 改动，全量未跑（多窗口令）。
+
+## 本机 Booty Bay 两入口采样
+
+- 用户许可本次 Booty Bay 窗口模式短时可见。隔离副本每轮通过两二进制与地图哈希核对，复用 E-0342 L 采样驱动的只读字段及 E-0344 活动会话锚点。初次菜单运行在地图显示名匹配阶段停止，复试按 E-0212 的 `Booty Bay` 显示名选中并完成 Play。各轮收尾后确认无原版进程残留。
+- 直进和菜单的记录态 4 首见时间分别为启动后 4.484523 秒、12.898132 秒，后者距 Play 3.772821 秒。末次采样时钟分别为 24175、24350 ms。装载阶段没有自动按键。两路未观测到 Esc 模态切换，首次有效对局输入仍待验证。
+- 归档三份原始日志与 E-0342 M、E-0344 P5 续采，详见 `evidence/experiments/e0342m-booty-bay-local-window.md`。两路覆盖会话态 4/6/7、参与者链、完成位、CLoading 本机槽、会话描述符和 9B 条目。直进比菜单多捕获一类 `0x1b` 池残项。仍待证完整解包分支、首次有效完成调用点、脚本投影时点以及 Lost Temple 和 DotA 两入口。零新 REA job，零 crates 改动。
+- 三份 gzip 原始日志及解压 SHA-256 全部复核，按日志核对两路会话状态、槽带、玩家字段和队列项通过。`cargo test -p war3 --test evidence_index_format` 通过 6/6，全量未跑（多窗口令）。
