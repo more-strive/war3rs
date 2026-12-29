@@ -171,7 +171,7 @@ impl PhaseApp {
             }
         }
         if let Some(world) = self.world.as_mut() {
-            if let Some(loading) = world.local_loading.as_mut() {
+            if world.local_loading.is_some() {
                 let report = if menu.loading_frames_presented() == 0 {
                     super::local_match::LocalMatchLoading::synchronous_report(&world.driver)
                 } else {
@@ -181,13 +181,12 @@ impl PhaseApp {
                     menu.request_redraw();
                     return;
                 };
-                if !loading.report(&mut world.driver, slot) {
+                if !world.submit_loading_completion(slot) {
                     println!("WORLD-ENTRY-FAILED kind=local-loading-report");
                     self.launch_failed = Some(EXIT_WORLD);
                     el.exit();
                     return;
                 }
-                world.local_loading = None;
                 let ready = world.driver.push_frame(war3::frame_driver::FrameInput::tick(0));
                 if ready.game_state != war3::netsession::state::PLAYING {
                     println!("WORLD-ENTRY-FAILED kind=0x1c-ready-frame");

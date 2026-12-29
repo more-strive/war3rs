@@ -28,7 +28,7 @@ use super::client_host::ClientHost;
 
 pub(super) const SESSION_SLOT: i32 = 0;
 const LOCAL_RECORD_INDEX: usize = 0;
-const PLAYER_CAPACITY: u32 = 12;
+const PLAYER_CAPACITY: u32 = war3::glue::teamsetup::NGS_CAPACITY_GATE;
 const LOOP_GAME_ID: NonZeroU32 = NonZeroU32::MIN;
 
 pub(super) struct LocalMatchSetup {
@@ -69,6 +69,69 @@ impl SetupError {
     }
 }
 
+/// W3I declarations are not network occupations. Keep the original player
+/// numbers, including gaps, until an entry-specific setup is available.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct DeclaredUsers {
+    pub(super) ids: Vec<u8>,
+    pub(super) custom_screen: bool,
+}
+
+impl DeclaredUsers {
+    pub(super) fn read(
+        count: Option<u32>,
+        players: &[war3::mapload::w3i::W3iPlayer],
+        custom_screen: bool,
+    ) -> Result<Self, SetupError> {
+        use SetupError::InvalidData;
+        if count != Some(players.len() as u32) || players.len() > PLAYER_CAPACITY as usize {
+            return Err(InvalidData("invalid map player count".into()));
+        }
+        let mut ids = Vec::with_capacity(players.len());
+        for player in players {
+            let [Some(id), Some(kind), ..] = player.fields_a else {
+                return Err(InvalidData("missing map player id or type".into()));
+            };
+            if kind != 1 {
+                return Err(SetupError::NonstandardSlots);
+            }
+            if id >= PLAYER_CAPACITY {
+                return Err(InvalidData("invalid map player id".into()));
+            }
+            let id = id as u8;
+            if ids.contains(&id) {
+                return Err(InvalidData("duplicate map player id".into()));
+            }
+            ids.push(id);
+        }
+        Ok(Self { ids, custom_screen })
+    }
+
+    fn standard_players(
+        &self,
+        flags: u32,
+    ) -> Result<[SlotPlayerState; PLAYER_CAPACITY as usize], SetupError> {
+        if self.custom_screen {
+            return Err(SetupError::CustomLoadingScreen);
+        }
+        // E-0342 M establishes occupations only for this two-user layout.
+        if flags & 0x64 != 0x04 || !matches!(self.ids.as_slice(), [0, 1] | [1, 0]) {
+            return Err(SetupError::UnsupportedLayout);
+        }
+        let mut players = [SlotPlayerState::default(); PLAYER_CAPACITY as usize];
+        for &id in &self.ids {
+            players[id as usize] = SlotPlayerState {
+                state: 0,
+                color: id,
+                team: id,
+                handicap_f: 1.0,
+                ..SlotPlayerState::default()
+            };
+        }
+        Ok(players)
+    }
+}
+
 impl LocalMatchSetup {
     pub(super) fn load(
         root: &Path,
@@ -83,44 +146,16 @@ impl LocalMatchSetup {
             .ok_or_else(|| Resource("missing war3map.w3i".into()))?;
         let info =
             parse_w3i_info(&info, W3I_SEGMENTS_FULL).map_err(|e| InvalidData(format!("{e:?}")))?;
-        if info.has_custom_loading_screen() {
-            return Err(SetupError::CustomLoadingScreen);
-        }
+        let declared = DeclaredUsers::read(
+            info.segments.players.count,
+            &info.segments.players.items,
+            info.has_custom_loading_screen(),
+        )?;
+        let players = declared.standard_players(info.flags)?;
         let Some([Some(width), Some(height)]) = info.pre_408 else {
             return Err(InvalidData("missing descriptor dimensions".into()));
         };
         let [width, height] = [width as u16, height as u16];
-        let mut players = [SlotPlayerState::default(); PLAYER_CAPACITY as usize];
-        for player in &info.segments.players.items {
-            let [Some(id), Some(1), ..] = player.fields_a else {
-                return Err(SetupError::NonstandardSlots);
-            };
-            let index =
-                usize::try_from(id).map_err(|_| InvalidData("invalid map player id".into()))?;
-            let slot = players
-                .get_mut(index)
-                .ok_or_else(|| InvalidData("invalid map player id".into()))?;
-            if slot.state == 0 {
-                return Err(InvalidData("duplicate map player id".into()));
-            }
-            *slot = SlotPlayerState {
-                state: 0,
-                color: index as u8,
-                team: index as u8,
-                handicap_f: 1.0,
-                ..SlotPlayerState::default()
-            };
-        }
-        // E-0342 M closes the standard two-slot cohort, including its two occupations.
-        if info.flags & 0x64 != 0x04
-            || info.segments.players.count != Some(2)
-            || info.segments.players.items.len() != 2
-            || players[0].state != 0
-            || players[1].state != 0
-        {
-            return Err(SetupError::UnsupportedLayout);
-        }
-
         let resolution = resolve_script_name(map, &|name| store.exists(name), true)
             .ok_or_else(|| Resource("missing map script name".into()))?;
         let third = match &resolution {

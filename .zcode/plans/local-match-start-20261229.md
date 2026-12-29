@@ -22,6 +22,14 @@
 
 - local_match.rs 新增 SetupError，world_build.rs 复用 origin_label 输出原因码，local_ready_tests.rs 直接核对类型。cargo check -p war3 --bin game_client 通过；强制本地语料的入口、菜单和缺图定向测试 9/9；其中三图与缺图复跑 4/4，实读 menu-play/loadfile 均为 DotA unsupported-loading-screen、Lost Temple unsupported-slot-layout。缺图为 resource-error。未决为两图正式开局。全量未跑（多窗口令）。
 
+### 多玩家声明与装载完成交接
+
+- E-0212、E-0287、E-0342 M/N、E-0344。目标为分离地图声明与会话占用，收敛菜单和同步入口的完成报告消费。三图用户编号依次为 0/1、0..3、1..5 与 7..11；不得压缩空号，重复、缺字段、越界及计数不符应拒绝。自定义屏标记独立于槽数。glue::mapinfo::parse_map_lobby_meta 有大厅缺省与截断，不能用于严格验证。复用 W3iPlayer、glue::teamsetup::NGS_CAPACITY_GATE 与现有 rebuild。无新 REA。
+- 验收：错槽和无会话不提交，成功仅提交一次，重复报告不触发帧。同步入口保留调用方消费首帧，菜单在收到回执后消费零时长帧，时钟只在后续推进。E-0342 N 未给出两图各入口最终占用、初投影及自定义装载完成时机，不把录像或静态脚本当实局，不开放未证分支。
+
+- 实现：local_match::DeclaredUsers 严格保留输入顺序及编号，standard_players 单独限制已证配置。world_build::WorldLaunch::submit_loading_completion 共用原 LocalMatchLoading::report，菜单 phase.rs 和同步 launch_world 仅成功后清除等待对象。复用 MapArchive、parse_w3i_info 和 FrameInput。两图尚停 WorldInitialized，未跑可见窗口。
+- 验证：两个客户端 cargo check 通过。强制本地语料，game_client 开局及菜单定向 10/10、game_client_entry 8/8、gamesetup_slot_table_e0287 9/9、loading_screen_e0165_e0238_e0338 5/5、world_entry_e0231 12/12。slot55_loading_band_e0287b 初跑 22/23，E-0287 增补二摘要工作树 CRLF 17862B，LF 17642B 与 HEAD 同哈希 6fd8fb06…68e341。tests/common 无换行工具，team_header_e0287::read_lf 会删除孤立 CR，此处仅 CRLF 转 LF，沿用 common::sha256 和原期望，复跑 23/23。全量未跑（多窗口令）。
+
 ## 目标与范围
 
 以 `9170b7a90` 为基点，沿 E-0342/E-0344 补齐普通 Skirmish Play 和启动 `-loadfile` 地图分支的开跑输入，为正式入口提供 GameCreate、GameStart、GameReady 以及脚本玩家槽的来源。最终验收需经两入口分别加载 melee 和自定义地图，验证脚本初始化、持续走时和第一条有效输入。录入静态证据和当前产品停点，正式行为接线留给独立写码窗。

@@ -145,6 +145,21 @@ fn local_console_skin(session: &GameSession, local_slot: i32) -> Option<&'static
     Some(SKINS[war3::player_race::skin_slot_for_race(race)])
 }
 
+impl WorldLaunch {
+    /// Both entry paths enqueue the receipt once. The owner of the frame loop
+    /// consumes it, so synchronous startup never spends an extra frame here.
+    pub(super) fn submit_loading_completion(&mut self, slot: i32) -> bool {
+        let Some(loading) = self.local_loading.as_mut() else {
+            return false;
+        };
+        if !loading.report(&mut self.driver, slot) {
+            return false;
+        }
+        self.local_loading = None;
+        true
+    }
+}
+
 impl WorldAssemblyStepper {
     pub(super) fn new(
         args: Args,
@@ -1183,9 +1198,9 @@ pub(super) fn launch_world(
         match stepper.step()? {
             WorldAssemblyStep::InProgress { .. } => {}
             WorldAssemblyStep::Ready(mut launch) => {
-                if let Some(mut loading) = launch.local_loading.take() {
+                if launch.local_loading.is_some() {
                     let reported = LocalMatchLoading::synchronous_report(&launch.driver)
-                        .is_some_and(|slot| loading.report(&mut launch.driver, slot));
+                        .is_some_and(|slot| launch.submit_loading_completion(slot));
                     if !reported {
                         println!("WORLD-ENTRY-FAILED kind=local-loading-report");
                         return Err(EXIT_WORLD);

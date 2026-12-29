@@ -179,13 +179,13 @@ impl Scene {
 fn summary_identity_and_corpus() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../evidence/summaries/e0287ev2-band-residues.txt");
-    let raw = std::fs::read(&path).expect("读 EV2 摘要活档（git 管理档，应在仓库内）");
+    let text = std::fs::read_to_string(&path).expect("读 EV2 摘要活档（git 管理档，应在仓库内）");
+    let text = text.replace("\r\n", "\n");
     assert_eq!(
-        hex(&sha256(&raw)),
+        hex(&sha256(text.as_bytes())),
         SUMMARY_SHA256,
         "摘要双跑同哈希（e0287.md 增补二登记值）"
     );
-    let text = String::from_utf8(raw).unwrap();
     assert!(text.contains("PASS=186 FAIL=0"), "探针断言合计行");
     assert!(
         text.contains("TEAM_FORMAT='队伍%d'"),

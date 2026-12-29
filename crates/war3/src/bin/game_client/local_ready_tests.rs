@@ -572,7 +572,7 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
 
 /// E-0342 M. Build and dispatch both captured entry variants from the installed resources.
 mod local_ready_product_entries_three_maps {
-    use super::super::super::local_match::SetupError;
+    use super::super::super::local_match::{DeclaredUsers, SetupError};
     use super::*;
     #[test]
     fn booty_bay() {
@@ -580,6 +580,7 @@ mod local_ready_product_entries_three_maps {
             Some("war3.mpq"),
             "(2)BootyBay.w3m",
             &["6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d"],
+            &[0, 1],
             None,
         );
     }
@@ -589,6 +590,7 @@ mod local_ready_product_entries_three_maps {
             Some("War3x.mpq"),
             "(4)LostTemple.w3m",
             &["fc476d972232a61c47f3055da86c2ef65456d7c6cb8e4ab6d81e1551cfc3e7ca"],
+            &[0, 1, 2, 3],
             Some(SetupError::UnsupportedLayout),
         );
     }
@@ -598,6 +600,7 @@ mod local_ready_product_entries_three_maps {
             None,
             "DotA v6.83d.w3x",
             &DOTA_SHA256,
+            &[1, 2, 3, 4, 5, 7, 8, 9, 10, 11],
             Some(SetupError::CustomLoadingScreen),
         );
     }
@@ -613,10 +616,45 @@ mod local_ready_product_entries_three_maps {
         assert!(!error.detail().is_empty());
     }
 
+    #[test]
+    fn declared_users_reject_invalid_fields_and_preserve_order() {
+        let user = |id| war3::mapload::w3i::W3iPlayer {
+            fields_a: [id, Some(1), None, None],
+            name: Vec::new(),
+            fields_e: [None; 2],
+            fields_g: [None; 2],
+        };
+        let rows = [user(Some(11)), user(Some(1))];
+        assert_eq!(
+            DeclaredUsers::read(Some(2), &rows, true).unwrap().ids,
+            [11, 1]
+        );
+        for count in [None, Some(1), Some(3)] {
+            assert!(matches!(
+                DeclaredUsers::read(count, &rows, false),
+                Err(SetupError::InvalidData(_))
+            ));
+        }
+        for id in [None, Some(1), Some(12), Some(u32::MAX)] {
+            let bad = [user(Some(1)), user(id)];
+            assert!(matches!(
+                DeclaredUsers::read(Some(2), &bad, true),
+                Err(SetupError::InvalidData(_))
+            ));
+        }
+        let mut computer = user(Some(0));
+        computer.fields_a[1] = Some(2);
+        assert_eq!(
+            DeclaredUsers::read(Some(1), &[computer], false),
+            Err(SetupError::NonstandardSlots)
+        );
+    }
+
     fn check_entries(
         archive: Option<&str>,
         name: &str,
         expected_hashes: &[&str],
+        expected_ids: &[u8],
         rejection: Option<SetupError>,
     ) {
         use war3::frame_driver::FrameInput;
@@ -683,6 +721,24 @@ mod local_ready_product_entries_three_maps {
         assert!(
             expected_hashes.contains(&hash.as_str()),
             "unexpected map identity: {name} SHA-256={hash}"
+        );
+        use war3::mapload::{parse_w3i_info, MapArchive, W3I_SEGMENTS_FULL};
+        let raw = MapArchive::open(&map)
+            .unwrap()
+            .read(b"war3map.w3i")
+            .unwrap();
+        let info = parse_w3i_info(&raw, W3I_SEGMENTS_FULL).unwrap();
+        let players = &info.segments.players;
+        let declared = DeclaredUsers::read(
+            players.count,
+            &players.items,
+            info.has_custom_loading_screen(),
+        )
+        .unwrap();
+        assert_eq!(declared.ids, expected_ids);
+        assert_eq!(
+            declared.custom_screen,
+            rejection == Some(SetupError::CustomLoadingScreen)
         );
         // E-0342 M/N. A missing resource must never pass as a known setup limitation.
         let supported = rejection.is_none();
@@ -768,6 +824,8 @@ mod local_ready_product_entries_three_maps {
                 assert_eq!(before.game_state, state::NONE);
                 assert!(driver.chain().chain_routes().is_empty());
                 assert_eq!(driver.push_frame(FrameInput::tick(25)).game_ms, 0);
+                assert!(!launch.submit_loading_completion(0));
+                assert_eq!(launch.driver.chain().command_chain().len(), 0);
                 continue;
             }
 
@@ -816,12 +874,14 @@ mod local_ready_product_entries_three_maps {
             assert_eq!(band.slots, [0, 1]);
             assert_eq!(band.player_lookup.get(&1), Some(&0x80));
 
-            let mut loading = launch.local_loading.take().unwrap();
-            assert!(!loading.report(driver, 1));
-            assert_eq!(driver.chain().command_chain().len(), 0);
             let slot = LocalMatchLoading::synchronous_report(driver).unwrap();
-            assert!(loading.report(driver, slot));
-            assert!(!loading.report(driver, slot));
+            assert!(!launch.submit_loading_completion(1));
+            assert!(launch.local_loading.is_some());
+            assert_eq!(launch.driver.chain().command_chain().len(), 0);
+            assert!(launch.submit_loading_completion(slot));
+            assert!(launch.local_loading.is_none());
+            assert!(!launch.submit_loading_completion(slot));
+            let driver = &mut launch.driver;
             let records = driver.chain().command_chain().records();
             assert_eq!(records.len(), 1);
             assert_eq!(records[0].frame, 0x1c);
@@ -848,10 +908,12 @@ mod local_ready_product_entries_three_maps {
                 false,
             )
             .expect("synchronous local entry");
-            assert_eq!(
-                sync.driver.push_frame(FrameInput::tick(0)).game_state,
-                state::PLAYING
-            );
+            assert!(sync.local_loading.is_none());
+            assert_eq!(sync.driver.chain().command_chain().len(), 1);
+            let first = sync.driver.push_frame(FrameInput::tick(0));
+            assert_eq!(first.game_state, state::PLAYING);
+            assert_eq!(first.game_ms, 0);
+            assert!(sync.driver.push_frame(FrameInput::tick(25)).game_ms > 0);
         }
     }
 }
