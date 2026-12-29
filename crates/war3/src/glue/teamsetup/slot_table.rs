@@ -20,7 +20,8 @@
 //!   0x200000＝`FUN_6f282ae0` 读器·位2=REBUILD arg2；写站 0x6f282bae/bbe/bda＋
 //!   cap=arg1 低字节站 0x6f282bab）；CGameWar3+0x44 容量门 0xc（ctor 站 0x6f1bac42）。
 //! - **E-0287 增补 O**（R420）事实 O1–O6：槽记录集结构 {带+0 flag?, +4 记录数,
-//!   +8 记录基址, +0x11 容量 byte}；校验体 `FUN_6f2834c0` 不变式（count≤cap·
+//!   +8 记录基址, +0x11 容量 byte}；校验体 `FUN_6f2834c0` 不变式（count 非零且
+//!   count≥cap，E-0342 K2 勘正；
 //!   占位 rec[2]==2→rec[0]∧rec[3] 恰一非零·占位玩家号查重·9B 步进）；
 //!   字段表 {+0 玩家号/+2 槽状态(2=占用)/+3 电脑旗/+4 队伍/+7 电脑类型/+8 handicap}；
 //!   旧 7B→9B 补 {+7=1,+8=0x64}·新 8B→9B 补 +8=0x64。
@@ -314,12 +315,11 @@ pub fn reverse_table_from_slots(slots: &[SlotRecord9B]) -> [u32; 12] {
     rt
 }
 
-/// 槽记录集校验（`FUN_6f2834c0` 校验段不变式·E-0287 增补 O 事实 O2/R423 定谳⑤）：
-/// ①count≤cap（上界校验）；②占位记录（`rec[2]==2`）玩家号 rec[0] 与电脑旗 rec[3]
-/// 恰一非零；③占位记录玩家号查重；④全过返 true。装载驱动（`FUN_6f842fd0`）为
-/// 外部模块通道＝不建模（本函数只承载校验段）。
+/// `FUN_6f2834c0` 解包后的校验段（E-0342 K2、E-0287 O2）。
+/// 要求记录非空、条数至少为带 `+0x11`，占位记录的人类 pid 与电脑旗恰一非零，
+/// 且占位的人类 pid 唯一。世界应用体另检查收集得到的活跃数和总数。
 pub fn validate_slot_records(records: &[SlotRecord9B], capacity: u8) -> bool {
-    if records.len() > capacity as usize {
+    if records.is_empty() || records.len() < usize::from(capacity) {
         return false;
     }
     for (i, rec) in records.iter().enumerate() {

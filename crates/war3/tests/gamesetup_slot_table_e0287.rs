@@ -52,46 +52,42 @@ fn rec(player_id: u8, slot_status: u8, is_computer: u8, color: u8, team: u8) -> 
     }
 }
 
-/// T1：校验不变式（`FUN_6f2834c0` 校验段＝E-0287 增补 O 事实 O2：count≤cap／
-/// 占位 rec[2]==2→玩家号 rec[0] 与电脑旗 rec[3] 恰一非零／占位玩家号查重）。
+/// T1：校验不变式（E-0342 K2/M）：count 非零且至少为带 +0x11，
+/// 占位记录的玩家号与电脑旗恰一非零，人类 pid 唯一。
 #[test]
 fn t1_validate_invariants() {
-    let good = vec![
-        rec(1, 2, 0, 0, 0),
-        rec(0, 2, 1, 1, 0),
-        rec(0, 0, 0, 0x0c, 0x0c),
-    ];
+    let human = SlotRecord9B::decode([1, 100, 2, 0, 0, 0, 0x60, 1, 100]);
+    let computer = SlotRecord9B::decode([0, 100, 2, 1, 1, 1, 0x60, 1, 100]);
+    let booty_bay = [human, computer];
+    assert!(validate_slot_records(&booty_bay, 2));
+    assert!(!validate_slot_records(&booty_bay, 3));
     assert!(
-        validate_slot_records(&good, 12),
-        "好带过（count≤cap∧占位恰一非零）"
+        validate_slot_records(&[human, computer, rec(0, 0, 0, 0x0c, 0x0c)], 2),
+        "count 大于带 +0x11 时继续校验记录"
     );
-    // count>cap 上界校验（R423 定谳⑤字节级）。
-    assert!(
-        !validate_slot_records(&good, 2),
-        "count>cap 拒（count≤cap 上界校验）"
-    );
+    assert!(!validate_slot_records(&[], 0));
     // 占位双零拒（pid=0 ∧ comp=0＝恰一非零破坏）。
     let dual_zero = vec![rec(0, 2, 0, 0, 0)];
     assert!(
-        !validate_slot_records(&dual_zero, 12),
+        !validate_slot_records(&dual_zero, 1),
         "占位 pid∧comp 双零拒"
     );
     // 占位双非零拒（pid≠0 ∧ comp≠0）。
     let dual_set = vec![rec(3, 2, 1, 0, 0)];
     assert!(
-        !validate_slot_records(&dual_set, 12),
+        !validate_slot_records(&dual_set, 1),
         "占位 pid∧comp 双非零拒"
     );
     // 非占位（Open/Closed）不触发恰一非零判。
     let open_rec = vec![rec(0, 0, 0, 0x0c, 0x0c), rec(0, 1, 0, 0x0c, 0x0c)];
     assert!(
-        validate_slot_records(&open_rec, 12),
+        validate_slot_records(&open_rec, 2),
         "Open/Closed 记录不触发占位判"
     );
     // 占位玩家号查重。
     let dup = vec![rec(1, 2, 0, 0, 0), rec(1, 2, 0, 1, 0)];
     assert!(
-        !validate_slot_records(&dup, 12),
+        !validate_slot_records(&dup, 2),
         "占位玩家号重复拒（0x6f283520 判）"
     );
 }
@@ -322,11 +318,8 @@ fn t4_rebuild_main_chain() {
     assert_eq!(gs4.band.records[1].slot_status, 2, "尾臂占槽 1（对局型 2）");
     assert_eq!(gs4.band.records[1].is_computer, 1, "尾臂电脑旗");
     assert_eq!(gs4.reverse[1], 1, "尾臂首空闲色写反查表");
-    // 校验门与 REBUILD 产物分路：`FUN_6f2834c0` 校验段属装载会话路径（S2＝slot15
-    // 核带＋五栈集装载）；REBUILD 活跃支产物的人类槽 rec[0]=0（玩家号由会话路径
-    // 写·U-6）在「恰一非零」判下为拒形＝不经校验体，校验断言以缺省支带承载
-    // （rec[2]=0 非占位·不触发占位判）。
-    assert!(gs_def.validate(), "缺省支带过校验段不变式");
+    // REBUILD 的缺省带保留输入上限 12，只有两条记录，未达到解包校验的条数。
+    assert!(!gs_def.validate());
 }
 
 /// T5：四 getter 域映射（F 事实㉚：色=+0x264·队=+0x278 min(槽数−1) 钳·种族=+0x25c

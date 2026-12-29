@@ -163,7 +163,7 @@ impl MenuRuntime {
 
     /// 装载帧泵（槽3 case1 = `FUN_6f2d58b0` 预算消费；E-0271④＋R522·SEQ-EV2
     /// 机读三分失效路：`slot168==4` 早退 / 正延迟等待支 / 失效三分〔非装载中
-    /// 直投(2)+完成体门关·会话结束零延迟 arm·remaining≤0 完成体直调单投〕＋
+    /// 直投(2)+完成报告·会话结束零延迟 arm·remaining≤0 完成体直调单投〕＋
     /// R526·FLAPWALK-EV 复核段 flap 微路六元格走查）。
     /// `now`=时间域显式输入（单位未证，与 `last_time` 同域）。
     /// `session_loading`＝本 tick 单次 `FUN_6f30e910()` 读数——以稳定形
@@ -230,8 +230,8 @@ impl MenuRuntime {
         }
     }
 
-    /// 装载完成体直达（槽3 case2 = `FUN_6f2cdba0`；E-0271④＋R522·SEQ-EV2
-    /// 条件门两段：装载门∧mode 门）。`session_loading`＝完成体执行时刻
+    /// 装载完成体直达（槽3 case2 = `FUN_6f2cdba0`；E-0342 K3）。
+    /// `session_loading`＝完成体执行时刻
     /// `FUN_6f30e910()` 读数（显式输入）。
     // 运行期对外接口（测试承载 + 后续输入通道消费；lib 目标内无调用点=dead_code 预期）。
     #[allow(dead_code)]

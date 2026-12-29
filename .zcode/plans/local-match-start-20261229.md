@@ -55,3 +55,11 @@
 - 直进和菜单的记录态 4 首见时间分别为启动后 4.484523 秒、12.898132 秒，后者距 Play 3.772821 秒。末次采样时钟分别为 24175、24350 ms。装载阶段没有自动按键。两路未观测到 Esc 模态切换，首次有效对局输入仍待验证。
 - 归档三份原始日志与 E-0342 M、E-0344 P5 续采，详见 `evidence/experiments/e0342m-booty-bay-local-window.md`。两路覆盖会话态 4/6/7、参与者链、完成位、CLoading 本机槽、会话描述符和 9B 条目。直进比菜单多捕获一类 `0x1b` 池残项。仍待证完整解包分支、首次有效完成调用点、脚本投影时点以及 Lost Temple 和 DotA 两入口。零新 REA job，零 crates 改动。
 - 三份 gzip 原始日志及解压 SHA-256 全部复核，按日志核对两路会话状态、槽带、玩家字段和队列项通过。`cargo test -p war3 --test evidence_index_format` 通过 6/6，全量未跑（多窗口令）。
+
+## 写码续接：装载完成报告与槽带预解包
+
+- 认领 `glue::loadingpump` 的完成报告、`glue::teamsetup::slot_table` 的解包校验及同域调用方和测试。公共项目录已查，复用 `LoadingScreenRt::pump_case2`、`LoadingEvent::Completed`、`validate_slot_records` 和 `SlotRecord9B`，保留 `SlotRecordBand` 投影自己的活跃数、总数等值门。架构 O-2 的文件拆分候选不随本次更改扩大职责。
+- 证据契约 E-0342 K2/K3、M、E-0344 P5：目标和 Booty Bay 原文件哈希与 E-0342 M 作业单相同。按 `0x6f2cdbb5/0x6f2cdbbe` 的分支合流和 E-0271 原始 `out-20261118071227-e270e-followup-k9f1.json` 复核，完成体拆定时器，只有两道进度门都开才投满进度，所有调用均走 `0x6f2cdbcf` 完成报告。测试覆盖装载旗关、会话查询关、全开和 case1 块 D 两段进度顺序。通知表示报告调用，发送结果仍由会话门判定。
+- `0x6f2834d0` 读数和 `3b c2 77 ed` 指令给出 `count != 0 && count >= byte[band + 0x11]`，占位和 pid 判据沿用既有实现。测试用 Booty Bay 两条 9B 实录覆盖相等门，用额外一条未占位记录覆盖 count 大于声明值，以及声明值大于 count 和空带的拒绝，确保负样本实际越过数量门后才测占位字段。
+- 正式入口还需要 `6f283540` 的运行时描述符字段、`6f280690` 选用的槽带和关联表生产，以及装载完成回调到 LOOP 回执。既有 `ChainJoin` 和记录消费侧已在场，`WorldAssemblyStepper` 当前仅在诊断入口供给记录。Booty Bay 日志用于校核，原版实例的指针、时钟与描述符快照不可直接作为产品常量。
+- 定向验证：`cargo check -p war3 --bin game_client` 通过；`loadingpump` 16/16、`loading_hold` 3/3、`menuflow::tests::loading` 1/1、`gamesetup_slot_table_e0287` 9/9、`slot55_loading_band_e0287b` 23/23、`evidence_index_format` 6/6、启用 DotA 语料的 `game_client local_ready` 4/4。全量未跑（多窗口令）。

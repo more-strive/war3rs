@@ -20,7 +20,7 @@
 //!     `remaining = +0x1f0 − (now − +0x1ec)`→主链门序（`+0x1e4==0`→块 D；
 //!     mode 读 `FUN_6f30e910()`==0→复核段三级失效门）——**失效路三分**
 //!     （R522·SEQ-EV2 机读，每路恰一次投递(2)或零投递）：①非装载中路＝块 D
-//!     直投(2)（push 2 站 0x6f2d59a9）+完成体（门关直尾·不二次投递不通知）；
+//!     直投(2)（push 2 站 0x6f2d59a9）+完成体（满标度门关，仍报告完成）；
 //!     ②会话结束路（装载中·mode==0 稳定）＝零延迟 arm 站 0x6f2d5996＝
 //!     `FUN_6f2ed9d0(0)`（fullscale(1)+激活链·无 timer·无直投(2)·无完成体）；
 //!     ③remaining≤0 路（装载中·会话活）＝完成体直调（跳过 case1 直投(2)，
@@ -32,7 +32,7 @@
 //!     走查 [`Case1FlapWalk`]（read1→q1→read2→q2→read3→q3 严格站序）＋三路
 //!     翻转改道块 D（窗 A 0x6f2d596a je／窗 B 0x6f2d5985 je＝load 1→0·窗 C
 //!     0x6f2d598e jne＝mode 0→1；到达路 callee 集 {q1}/{q2}/∅＝显式输入
-//!     边界）＋完成体按翻转后现值关门（旗已 0→装载门关直尾·单投闭合）；
+//!     边界）＋完成体按翻转后现值判断满标度（旗已 0 时仅块 D 投递）；
 //!     翻转源＝`+0x1e4` 写方普查定谳＝槽55 对站成对写（帧重建窗一次执行）
 //!     ＋mode tag 三站/TLS 换绑通道——详见 [`flap`] 模块契约；
 //!   - case2→预算定时器到期（tag 2）：到期 thunk `FUN_6f7c0560` 写事件载荷
@@ -42,8 +42,7 @@
 //!     SEQ-EV 勘正：case1 机读 param=0⇒单发形）→obj 槽3（vt+0xc）收事件→
 //!     `FUN_6f2cdba0` 完成体（`FUN_6f7c0420` 拆布防→装载门 `+0x1e4`→mode 门
 //!     `FUN_6f30e910()!=0`→`FUN_6f2e72b0(2)` 满标度→`FUN_6f30ecf0([+0x1f4])`
-//!     通知；门关＝拆布防后直尾·不投递不通知——R522·SEQ-EV2 tcomplete 门序
-//!     join，双投机械形注记撤销＝各路恰一次投递(2)）。
+//!     通知；两道进度门均跳到完成报告（E-0342 K3），块 D 的投递次数见 flap 模块）。
 //! - **预算初值**（+0x1f0，槽55 初始化算式 E-0238⑦）：`clamp(Σ(文本长×
 //!   0.1)+3.0, ≤300)` 秒。
 //! - **带门**（EV2 事实⑫）：game_type_flags（stat+0xa0，E-0331 Q10b）
@@ -282,8 +281,8 @@ pub enum LoadingEvent {
     KeyEventDelivered { tag: u32, delay: f32 },
     /// case2：FUN_6f7c0420 拆 timer。
     TimerDisarmed,
-    /// case2：`FUN_6f30ecf0` 完成通知（完成体条件门后站——装载中∧mode!=0
-    /// 才达；门关＝不通知·R522·SEQ-EV2 三分 c 机读）。
+    /// case2：`FUN_6f30ecf0` 完成报告调用（E-0342 K3）。
+    /// 报告是否发送由本机槽和会话状态判定（E-0344）。
     Completed,
     /// 槽11 轮询路门关（`+0x1e4!=0`：`FUN_6f2d82e0` 不调 `FUN_6f30f170`）。
     PollGateClosed,
@@ -599,7 +598,7 @@ impl LoadingScreenRt {
     /// 三分 c）→q1==0（0x6f2d593c je）／remaining≤0（0x6f2d594a jbe）双入口
     /// 入复核段一→read2（翻转窗 A je 0x6f2d596a）→q2→复核段二→read3（翻转
     /// 窗 B je 0x6f2d5985）→q3（翻转窗 C jne 0x6f2d598e）——三路翻转改道块
-    /// D＝直投(2)+完成体按翻转后现值关门（旗已 0→装载门关直尾·单投闭合）；
+    /// D＝直投(2)+完成体按翻转后现值判断满标度（旗已 0 时仅块 D 投递）；
     /// 复核落空（read3≠0∧q3==0）→零延迟 arm 站 0x6f2d5996（三分 a 承载）；
     /// q2≠0∧remaining≤0→0x6f2d597c jae 完成体直调（三分 b·单投）；q1≠0∧
     /// rem>0→正延迟 arm 站 0x6f2d5954（不变）。R522 三分在稳定形
@@ -635,28 +634,17 @@ impl LoadingScreenRt {
 
     /// case2：完成体（FUN_6f2cdba0——拆布防+条件满标度+完成通知）。
     ///
-    /// **条件门两段**（R522·SEQ-EV2 tcomplete 门序 join：拆布防→装载门→
-    /// mode 门→投递(2)→通知）：装载门＝`+0x1e4`（[`LoadingScreenRt::
-    /// loading_active`]）→mode 门＝`FUN_6f30e910()!=0`（`session_loading`
-    /// 显式输入）——两门皆过→满标度投递(2)＋通知（`FUN_6f30ecf0`）；门关＝
-    /// 拆布防后直尾·不二次投递不通知（R522 三分 c 机读），完成态仍置位
-    /// （本体已执行）。`session_loading`＝完成体执行时刻读数（case1 三分路
-    /// 传本臂读数；flap 改道块 D 路传到达块 D 前最后 mode 采样＝翻转后现值
-    /// ——主链/窗 A→q1·窗 B→q2·窗 C→q3，装载门关路该值不消费；case2 到期
-    /// 路传到期时刻读数）。
-    ///
-    /// **双投机械形注记撤销**（R522·SEQ-EV2 勘正）：case1 失效路三分各恰
-    /// 一次投递(2)——旧「case1 直投+完成体复投」双投读法随旧 else 支一并
-    /// 撤销（历史节原文不回改）。
+    /// E-0342 K3：拆布防后，`+0x1e4` 非零且 `FUN_6f30e910()!=0` 时
+    /// 投递满标度(2)。两道进度门均可跳到 `0x6f2cdbc9`，随后调用
+    /// `FUN_6f30ecf0` 报告完成。`session_loading` 是完成体执行时的会话读数。
     pub fn pump_case2(&mut self, session_loading: bool) {
         // 拆布防（FUN_6f7c0420；tcomplete 门序第一站）。
         self.log.push(LoadingEvent::TimerDisarmed);
-        // 条件门两段：装载门→mode 门→投递(2)→通知（门关＝直尾）。
+        self.budget_timer = None;
         if self.loading_active && session_loading {
             self.log.push(LoadingEvent::FullScaleSubmitted);
-            self.log.push(LoadingEvent::Completed);
         }
-        self.budget_timer = None;
+        self.log.push(LoadingEvent::Completed);
         self.completed = true;
     }
 }
@@ -858,8 +846,7 @@ mod tests {
             "comiss 0x6f2eda0a jae＝不建 timer"
         );
         assert!(rt2.budget_timer.is_none());
-        // ⑤ 三分 c：非装载中→块 D 直投(2)+完成体（完成体装载门关＝拆布防后
-        // 直尾·不二次投递不通知；R522·SEQ-EV2）。
+        // ⑤ 三分 c：块 D 直投(2) 后，完成体拆布防并报告完成。
         let mut rt3 = LoadingScreenRt::new(3.0);
         rt3.pump_case1(1.0, 0, Case1FlapWalk::stable(rt3.loading_active, true));
         assert!(rt3.completed);
@@ -871,14 +858,13 @@ mod tests {
             1,
             "非装载中路单投（完成体门关不复投）"
         );
-        assert!(
-            !rt3.log.iter().any(|e| matches!(e, LoadingEvent::Completed)),
-            "完成体门关＝不通知（FUN_6f30ecf0 门后站）"
-        );
         assert_eq!(
-            rt3.log.last(),
-            Some(&LoadingEvent::TimerDisarmed),
-            "直尾＝拆布防后无门后站"
+            rt3.log[rt3.log.len() - 3..],
+            [
+                LoadingEvent::FullScaleSubmitted,
+                LoadingEvent::TimerDisarmed,
+                LoadingEvent::Completed,
+            ]
         );
         // ⑥ 媒体缺席（+0x18c=0）：无预滚事件。
         let mut rt4 = LoadingScreenRt::new(10.0);
@@ -943,8 +929,7 @@ mod tests {
             1,
             "case2 到期路单投（R522·SEQ-EV2）"
         );
-        // V6 mode 门关（会话结束于等待期）：完成体门关＝拆布防后直尾——
-        // 不投递(2)不通知，完成态仍置位（本体已执行）。
+        // V6 会话结束于等待期：拆布防后直接报告完成。
         let mut rt2 = LoadingScreenRt::new(10.0);
         rt2.last_time = 0.0;
         rt2.loading_active = true;
@@ -969,11 +954,8 @@ mod tests {
             0,
             "mode 门关＝不投递(2)"
         );
-        assert!(
-            !rt2.log.iter().any(|e| matches!(e, LoadingEvent::Completed)),
-            "mode 门关＝不通知"
-        );
-        // V7/V8 case2 直达路双门形：门开＝单投+通知；门关（装载门）＝直尾。
+        assert_eq!(rt2.log.last(), Some(&LoadingEvent::Completed));
+        // V7/V8 case2 直达：检验进度门对投递的影响和共同的完成报告。
         let mut rt3 = LoadingScreenRt::new(3.0);
         rt3.loading_active = true;
         rt3.pump_case2(true);
@@ -996,9 +978,9 @@ mod tests {
             0,
             "case2 直达门关（装载门）＝不投递"
         );
-        assert!(
-            !rt4.log.iter().any(|e| matches!(e, LoadingEvent::Completed)),
-            "case2 直达门关＝不通知"
+        assert_eq!(
+            rt4.log,
+            [LoadingEvent::TimerDisarmed, LoadingEvent::Completed]
         );
         assert!(rt4.completed);
     }

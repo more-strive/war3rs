@@ -30,9 +30,9 @@
 //!   0x6f9836d0+0xDC·分派站 0x6f0907c3 `call [eax+0xdc]`＝e0325 R394 join）。
 //! - **完成体门序**＝FUN_6f2cdba0 拆布防（0x6f2cdba9）→装载门
 //!   （0x6f2cdbae 读旗）→mode 门（0x6f2cdbb7）→投递(2)（0x6f2cdbc4）→通知
-//!   （0x6f2cdbcf）＝R522·SEQ-EV2 tcomplete 门序 join 站级钉死＝flap 改道
-//!   块 D 后完成体按**翻转后现值**关门（旗已 0→装载门关直尾·不二次投递
-//!   不通知）。窗 A/B 翻转后旗=0→装载门关＝单投闭合；窗 C（q3≠0·旗=
+//!   （0x6f2cdbcf）。E-0342 K3 勘正：两道进度门均合流到通知。
+//!   块 D 后完成体按**翻转后现值**判断满标度。窗 A/B 翻转后旗=0，
+//!   只有块 D 投递；窗 C（q3≠0·旗=
 //!   read3≠0 在场）翻转后现值 {装载门开∧mode 门开}→完成体投递(2)+通知＝
 //!   机读门序直接推论（block D 直投(2)+完成体投递(2)＝两站投递），已登记
 //!   任务记录精度注记归归属窗复核。
@@ -213,8 +213,7 @@ impl LoadingScreenRt {
     /// 0x6f2d5963；到达路 callee 恰 q1＝翻转窗 A 显式输入边界）。
     fn flap_recheck_one(&mut self, remaining: f32, slot168: u32, now: f32, walk: Case1FlapWalk) {
         // read2（0x6f2d5963）＋翻转窗 A（0x6f2d596a je·load 1→0）——read2==0
-        // 即翻转（到达路 read1≠0）→块 D。翻转后旗=0 同步（完成体装载门=
-        // 翻转后现值→门关直尾＝单投闭合）。
+        // 即翻转（到达路 read1≠0）→块 D。旗同步为 0，完成体跳过自己的满标度投递。
         self.loading_active = walk.read2;
         if !walk.read2 {
             self.flap_block_d(walk.q1);
@@ -362,7 +361,7 @@ mod tests {
     }
 
     /// 翻转窗 A（read1≠0→read2==0，je 0x6f2d596a·load 1→0）→块 D：直投(2)
-    /// ＋完成体装载门关（翻转后旗=0）＝单投·不通知。两入口各验一支：
+    /// ＋完成体装载门关（翻转后旗=0）＝单投后报告完成。两入口各验一支：
     /// q1==0（je 0x6f2d593c）与 remaining≤0（jbe 0x6f2d594a）。
     #[test]
     fn flap_window_a_load_flip_single_dispatch() {
@@ -396,15 +395,7 @@ mod tests {
             1,
             "块 D 直投(2) 单投（完成体装载门关＝翻转后旗=0，R526⑥ 旗已 0 形）"
         );
-        assert!(
-            !rt.log.iter().any(|e| matches!(e, LoadingEvent::Completed)),
-            "装载门关＝不通知（FUN_6f30ecf0 门后站）"
-        );
-        assert_eq!(
-            rt.log.last(),
-            Some(&LoadingEvent::TimerDisarmed),
-            "直尾＝拆布防后无门后站"
-        );
+        assert_eq!(rt.log.last(), Some(&LoadingEvent::Completed));
         assert!(rt.completed, "完成态置位（本体已执行）");
         assert!(!rt.loading_active, "翻转后现值同步（窗 A load 1→0）");
         // 入口②：remaining≤0＋翻转窗 A（q1≠0 支）。
@@ -431,7 +422,7 @@ mod tests {
             1,
             "rem≤0 入口翻转窗 A 同形单投"
         );
-        assert!(!rt2.log.iter().any(|e| matches!(e, LoadingEvent::Completed)));
+        assert_eq!(rt2.log.last(), Some(&LoadingEvent::Completed));
         assert!(!rt2.loading_active);
     }
 
@@ -463,7 +454,7 @@ mod tests {
             1,
             "窗 B 翻转（q2==0 入口）＝块 D 单投"
         );
-        assert!(!rt.log.iter().any(|e| matches!(e, LoadingEvent::Completed)));
+        assert_eq!(rt.log.last(), Some(&LoadingEvent::Completed));
         assert!(!rt.loading_active, "翻转后旗=0 同步");
         // 入口②：q2≠0∧rem>0 fall（会话复活支——q1==0 入场后 q2 复活）。
         let mut rt2 = LoadingScreenRt::new(10.0);
@@ -489,7 +480,7 @@ mod tests {
             1,
             "窗 B 翻转（fall 入口）＝块 D 单投"
         );
-        assert!(!rt2.log.iter().any(|e| matches!(e, LoadingEvent::Completed)));
+        assert_eq!(rt2.log.last(), Some(&LoadingEvent::Completed));
     }
 
     /// 翻转窗 C（q2→q3 mode 0→1，jne 0x6f2d598e）→块 D：直投(2)＋完成体
@@ -524,7 +515,7 @@ mod tests {
         );
         assert!(
             rt.log.iter().any(|e| matches!(e, LoadingEvent::Completed)),
-            "mode 门开＝通知（FUN_6f30ecf0）"
+            "完成体报告完成（FUN_6f30ecf0）"
         );
         assert!(rt.completed);
         assert!(rt.loading_active, "旗=read3≠0 在场（窗 C 不翻旗）");
@@ -685,6 +676,6 @@ mod tests {
             "read1==0→块 D（内部态 true 被显式输入覆盖）"
         );
         assert!(!rt.loading_active, "翻转后现值同步（read1=0）");
-        assert!(!rt.log.iter().any(|e| matches!(e, LoadingEvent::Completed)));
+        assert_eq!(rt.log.last(), Some(&LoadingEvent::Completed));
     }
 }
