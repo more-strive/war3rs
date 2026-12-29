@@ -196,13 +196,26 @@ pub fn join(
     net_a: u8,
     net_b: u32,
 ) -> bool {
+    join_with_net_slot(rec, host, event_kind, full, descriptor, |host| {
+        host.net_slot(net_a, net_b)
+    })
+}
+
+pub(crate) fn join_with_net_slot(
+    rec: &mut SessionRecord,
+    host: &mut dyn SessionHost,
+    event_kind: i32,
+    full: bool,
+    descriptor: &[u32; DESCRIPTOR_DWORDS],
+    net_slot: impl FnOnce(&mut dyn SessionHost) -> u8,
+) -> bool {
     if event_kind == 1 {
         if full {
             rec.joined_0288 = 1;
             rec.flag_028c = 1;
         }
         rec.descriptor_013c = *descriptor;
-        rec.net_slot_02dc = host.net_slot(net_a, net_b);
+        rec.net_slot_02dc = net_slot(host);
         set_game_state(rec, host, state::JOINED);
     } else {
         host.event_else();

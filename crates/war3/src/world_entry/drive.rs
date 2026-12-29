@@ -287,9 +287,9 @@ impl WorldEntryChain {
     }
 
     /// 记录流站路由排空（FUN_6f3098d0 跳表产品面）：latch→`[env+0x610]` 写
-    /// 会话槽位域；0x10/0x15 join（参数接缝缺席=结构化拒）、0x1b 状态 3+
+    /// 会话槽位域；0x10/0x15 join（完整 0x10 自带入参）、0x1b 状态 3+
     /// 世界启动请求入队（类键 0x4009007e）、0x1c 开跑站、余帧 Unsupported、
-    /// 载荷<4 字节=ParseError 形（不回调）。每条落档 [`ChainRoute`]。
+    /// 不完整载荷为 ParseError（不回调）。每条落档 [`ChainRoute`]。
     #[allow(clippy::too_many_arguments)]
     fn drain_chain_events(
         chain: &mut CommandRecordChain,
@@ -306,7 +306,7 @@ impl WorldEntryChain {
             // [env+0x610] 唯一已证写方（0x6f309c07）：时钟泵局部槽读数随之。
             world.session.local_slot_0610 = latch;
         }
-        for ev in chain.take_events() {
+        for (ev, create) in chain.take_routed_events() {
             let state_before = world.session_gate_state();
             // 站体槽=0：走查体回调实参 `cb(event, 0)` 第二参为字面 0（e0231n
             // raw）；事件 +0x10 泵槽（[`ChainEvent::pump_slot`]）仅记录流槽
@@ -314,24 +314,39 @@ impl WorldEntryChain {
             let slot = 0usize;
             let kind = ev.kind.unwrap_or(0) as i32;
             let outcome = match ev.outcome {
-                ChainEventOutcome::Station(ChainStation::Join { full }) => match join {
-                    None => ChainRouteOutcome::JoinParamsMissing,
-                    Some(j) => {
-                        let mut bridge = SessionHostBridge { host };
-                        match world.session.join(
-                            &mut bridge,
-                            slot,
-                            kind,
-                            full,
-                            &j.descriptor,
-                            j.net_a,
-                            j.net_b,
-                        ) {
-                            Ok(accepted) => ChainRouteOutcome::Join { full, accepted },
-                            Err(_) => ChainRouteOutcome::SlotError,
-                        }
+                ChainEventOutcome::Station(ChainStation::Join { full }) => {
+                    let mut bridge = SessionHostBridge { host };
+                    let accepted = if let Some(create) = create {
+                        // E-0342 H1/K2：6f306e60 从事件 PID 产生网槽字节。
+                        Some(world.session.record_mut(slot).map(|record| {
+                            crate::netsession::join_with_net_slot(
+                                record,
+                                &mut bridge,
+                                kind,
+                                full,
+                                &create.descriptor,
+                                |_| create.pid.wrapping_sub(1) | 0x80,
+                            )
+                        }))
+                    } else {
+                        join.as_ref().map(|j| {
+                            world.session.join(
+                                &mut bridge,
+                                slot,
+                                kind,
+                                full,
+                                &j.descriptor,
+                                j.net_a,
+                                j.net_b,
+                            )
+                        })
+                    };
+                    match accepted {
+                        Some(Ok(accepted)) => ChainRouteOutcome::Join { full, accepted },
+                        Some(Err(_)) => ChainRouteOutcome::SlotError,
+                        None => ChainRouteOutcome::JoinParamsMissing,
                     }
-                },
+                }
                 ChainEventOutcome::Station(ChainStation::State3) => {
                     let mut bridge = SessionHostBridge { host };
                     let accepted = world

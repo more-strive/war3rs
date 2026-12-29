@@ -178,7 +178,7 @@ impl WorldEntryChain {
         self.world_start_requests.len()
     }
 
-    /// join 参数接缝（0x10/0x15 站体入参；事件 +0x34 布局未证）。
+    /// 四字节诊断记录和 0x15 的 join 参数。完整 0x10 从载荷取值。
     pub fn set_chain_join(&mut self, join: ChainJoin) {
         self.chain_join = Some(join);
     }

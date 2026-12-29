@@ -108,9 +108,7 @@ impl LocalStartClient {
         )?;
         self.local_pid = Some(pid);
         self.stage = CREATED;
-        Ok(Some(
-            ChainRecord::new(GAME_CREATE, body, GAME_CREATE, true).with_event_flags(flags),
-        ))
+        Ok(Some(ChainRecord::new(GAME_CREATE, body, GAME_CREATE, true)))
     }
 
     /// GameCreate 观察者（`6f2d3d70/6f284590`）和组件槽 13 的请求门。

@@ -290,14 +290,13 @@ pub struct ChainRecord {
     pub slot: u8,
     /// 记录 `+0x15` 泵旗标（A 段：非零→泵 param_2 取本机槽，否则 0）。
     pub pump_flag: bool,
-    /// 解析结果标志位（`TEST [EBP-0x94],0x100` 的模型输入；来源=解析器
-    /// FUN_6f83e290 内部置位条件未证=显式接缝，默认 0）。
+    /// 诊断记录和 0x15 的显式槽位旗。完整 0x10 从描述符 +0xb4 读取。
     pub event_flags: u32,
 }
 
 /// 分发字节 clamp 目标（走查体 `record+0x14 >= 0x40 → 0x32`，e0231n）。
 pub const DISPATCH_CLAMP: u8 = 0x32;
-/// 解析结果标志位「事件已解析」（走查体 0x10/0x15 段 B latch 条件）。
+/// 本机槽 1 选择位（E-0342 I2；沿用诊断记录的常量名）。
 pub const EVENT_FLAG_PARSED: u32 = 0x1_00;
 /// GameStart 事件类键（包装 FUN_6f2f7a40 写入；E-0212 raw j/E-0229 消费链）。
 pub const EVENT_KEY_START: u32 = 0x4009_007e;
@@ -318,7 +317,7 @@ impl ChainRecord {
         }
     }
 
-    /// 附解析结果标志位（0x100=已解析——0x10/0x15 段 B latch 的显式输入）。
+    /// 附显式槽位旗（0x100 选择槽 1）。
     pub fn with_event_flags(mut self, flags: u32) -> Self {
         self.event_flags = flags;
         self
@@ -402,7 +401,7 @@ pub struct ChainSegmentB {
     pub gate_open: bool,
     /// 0x10 tag 判定 `[env+0x1c74]`（NONE/POOL→0 否则 1；None=tag 未观测）。
     pub tag_alive: Option<u8>,
-    /// 解析标志 0x100 置位 → `[env+0x610]=1`（0x6f309c07）。
+    /// 槽位旗 0x100 置位 → `[env+0x610]=1`（0x6f309c07）。
     pub latched: bool,
 }
 
@@ -413,7 +412,7 @@ pub enum ChainEventOutcome {
     Station(ChainStation),
     /// 站体未建模（在库仅跳表地址）——结构化 Unsupported。
     Unsupported,
-    /// 载荷不足 4 字节=kind 缺席（解析失败站 FUN_6f310e40，不回调）。
+    /// 载荷截断或 typed 字段越限（FUN_6f310e40，不回调）。
     ParseError { len: usize },
 }
 
@@ -431,6 +430,13 @@ pub struct ChainEvent {
     pub event_flags: u32,
     pub outcome: ChainEventOutcome,
     pub segment_b: Option<ChainSegmentB>,
+}
+
+/// 完整 GameCreate 派发到 6f3107d0 所需的入座字段。
+#[derive(Debug)]
+pub(crate) struct GameCreateJoin {
+    pub pid: u8,
+    pub descriptor: [u32; crate::netsession::DESCRIPTOR_DWORDS],
 }
 
 /// 分发门读数（显式输入；`slot_states[slot]`=`[env+slot*0x304+0x278]`）。
@@ -515,7 +521,7 @@ pub struct CommandRecordChain {
     metering: ChainMetering,
     journal: Vec<ChainStepReport>,
     /// 待路由分发事件（帧尾 `take_events`；保序）。
-    events: Vec<ChainEvent>,
+    events: Vec<(ChainEvent, Option<Box<GameCreateJoin>>)>,
     /// 分发事件全量 journal（审计）。
     event_journal: Vec<ChainEvent>,
     /// `[env+0x610]` latch 现值（0=未在局；0x10/0x15 段 B 置 1）。
@@ -571,6 +577,13 @@ impl CommandRecordChain {
 
     /// 帧尾排空分发事件（FUN_6f3098d0 跳表象产品面；world_entry 路由站体）。
     pub fn take_events(&mut self) -> Vec<ChainEvent> {
+        self.take_routed_events()
+            .into_iter()
+            .map(|(event, _)| event)
+            .collect()
+    }
+
+    pub(crate) fn take_routed_events(&mut self) -> Vec<(ChainEvent, Option<Box<GameCreateJoin>>)> {
         std::mem::take(&mut self.events)
     }
 
@@ -624,6 +637,23 @@ impl CommandRecordChain {
         local_slot: u8,
         env: &ChainDispatchEnv<'_>,
     ) -> ChainEvent {
+        // 四字节 0x10 是现有诊断入口的 kind，完整记录使用 typed 读器。
+        let typed_create = record.frame == 0x10 && record.data.len() != 4;
+        let create = if typed_create {
+            crate::replay::GameCreateBody::read(&record.data)
+        } else {
+            None
+        };
+        let kind = create.as_ref().map(|body| body.kind).or_else(|| {
+            let bytes = record.data.get(..4)?;
+            Some(u32::from_le_bytes(bytes.try_into().ok()?))
+        });
+        let event_flags = match &create {
+            Some(body) => body.flags,
+            None if typed_create => 0,
+            None => record.event_flags,
+        };
+        let parse_ok = kind.is_some() && (!typed_create || create.is_some());
         let edi = if record.pump_flag { local_slot } else { 0 };
         let mut segment_b = None;
         if matches!(record.frame, 0x10 | 0x15 | 0x1b) {
@@ -643,7 +673,8 @@ impl CommandRecordChain {
             let latched = executed
                 && gate_open
                 && matches!(record.frame, 0x10 | 0x15)
-                && record.event_flags & EVENT_FLAG_PARSED != 0;
+                && parse_ok
+                && event_flags & EVENT_FLAG_PARSED != 0;
             if latched {
                 // 0x6f309c07：[env+0x610]=1；本块后续 EDI=1（分发包槽随改）。
                 self.latch_0610 = 1;
@@ -662,17 +693,9 @@ impl CommandRecordChain {
         } else {
             edi
         };
-        let kind = (record.data.len() >= 4).then(|| {
-            u32::from_le_bytes([
-                record.data[0],
-                record.data[1],
-                record.data[2],
-                record.data[3],
-            ])
-        });
-        let outcome = match (station_of(record.frame), kind) {
-            (Some(station), Some(_)) => ChainEventOutcome::Station(station),
-            (Some(_), None) => ChainEventOutcome::ParseError {
+        let outcome = match (station_of(record.frame), parse_ok) {
+            (Some(station), true) => ChainEventOutcome::Station(station),
+            (Some(_), false) => ChainEventOutcome::ParseError {
                 len: record.data.len(),
             },
             (None, _) => ChainEventOutcome::Unsupported,
@@ -684,11 +707,20 @@ impl CommandRecordChain {
             record_slot: record.slot,
             pump_slot,
             kind,
-            event_flags: record.event_flags,
+            event_flags,
             outcome,
             segment_b,
         };
-        self.events.push(event);
+        let join = create.map(|body| {
+            let descriptor = body.descriptor();
+            Box::new(GameCreateJoin {
+                pid: body.pid,
+                descriptor: std::array::from_fn(|i| {
+                    u32::from_le_bytes(descriptor[i * 4..i * 4 + 4].try_into().unwrap())
+                }),
+            })
+        });
+        self.events.push((event, join));
         self.event_journal.push(event);
         event
     }

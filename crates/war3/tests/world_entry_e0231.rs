@@ -169,11 +169,12 @@ fn local_start_booty_bay_create_and_countdown_records() {
     use std::num::NonZeroU32;
     use war3::glue::w3gs::{try_split_frame, TcpW3gsPacket};
     use war3::live_state::ChainLiveError;
+    use war3::netcmd::chain::EVENT_FLAG_PARSED;
     use war3::world_entry::local_ready::{LocalReadyEdgeOutcome, LocalReadyParticipant};
     use war3::world_entry::local_start::{
         route_countdown_request, LocalCreateInputs, LocalStartClient, LocalStartEntry,
     };
-    use war3::world_entry::{ChainJoin, ChainStartError};
+    use war3::world_entry::{ChainRouteOutcome, ChainStartError};
 
     let game_id = NonZeroU32::new(1).unwrap();
     let unrelated_id = NonZeroU32::new(2).unwrap();
@@ -249,21 +250,71 @@ fn local_start_booty_bay_create_and_countdown_records() {
             0,
         );
         let mut host = FullHost::default();
-        chain.set_chain_join(ChainJoin {
-            descriptor: std::array::from_fn(|i| {
-                u32::from_le_bytes(descriptor[4 * i..4 * i + 4].try_into().unwrap())
-            }),
-            net_a: 1,
-            // E-0342 M：身份首 dword 取 WorldEdit 的头四字节。
-            net_b: u32::from_le_bytes(*b"Worl"),
-        });
-        chain.push_command_record(create);
+        for len in (0..create.data.len()).filter(|&len| len != 4) {
+            let mut truncated = create.clone().with_event_flags(EVENT_FLAG_PARSED);
+            truncated.data.truncate(len);
+            chain.push_command_record(truncated);
+        }
+        let mut oversized_blob = create.clone();
+        // kind(4) + pid(1) + "WorldEdit\0"(10)。
+        oversized_blob.data[15] = 9;
+        chain.push_command_record(oversized_blob);
+        chain.frame(&mut host, 0).unwrap();
+        assert_eq!(chain.chain_routes().len(), create.data.len());
+        for route in chain.chain_routes() {
+            assert!(matches!(
+                route.outcome,
+                ChainRouteOutcome::ParseError { .. }
+            ));
+            assert_eq!(route.state_after, state::NONE);
+        }
+        assert_eq!(chain.in_game_0610(), 0);
+
+        // 完整记录仅按载荷尾旗选槽，外部显式诊断位不能覆盖。
+        chain.push_command_record(create.clone().with_event_flags(EVENT_FLAG_PARSED));
         chain.frame(&mut host, 0).unwrap();
         assert_eq!(chain.world().session_gate_state(), state::JOINED);
+        let record = chain.world().session.record(0).unwrap();
+        assert_eq!(
+            (record.joined_0288, record.flag_028c, record.net_slot_02dc),
+            (1, 1, 0x80)
+        );
+        let stored_descriptor: Vec<u8> = record
+            .descriptor_013c
+            .iter()
+            .flat_map(|word| word.to_le_bytes())
+            .collect();
+        assert_eq!(stored_descriptor, descriptor);
         assert_eq!(chain.world_start_requests(), 0);
         assert_eq!(chain.in_game_0610(), 0);
+        assert_eq!(chain.world().session.local_slot_0610, 0);
         let event = chain.command_chain().event_journal().last().unwrap();
         assert_eq!(event.pump_slot, 0);
+        assert_eq!(event.event_flags, 9);
+
+        let mut flagged_create = create;
+        let flag_offset = flagged_create.data.len() - 8;
+        flagged_create.data[flag_offset + 1] |= 1;
+        flagged_create.data[4] = 2;
+        let mut flagged_chain = WorldEntryChain::new(
+            loaded_session("local_start_flagged"),
+            NonZeroUsize::new(2).unwrap(),
+            0,
+        );
+        flagged_chain.push_command_record(flagged_create);
+        flagged_chain.frame(&mut host, 0).unwrap();
+        assert_eq!(flagged_chain.world().session_gate_state(), state::JOINED);
+        assert_eq!(flagged_chain.in_game_0610(), 1);
+        assert_eq!(flagged_chain.world().session.local_slot_0610, 1);
+        assert_eq!(
+            flagged_chain
+                .world()
+                .session
+                .record(0)
+                .unwrap()
+                .net_slot_02dc,
+            0x81
+        );
         assert_eq!(client.request_countdown(delivery_code ^ 1, 1, 0, 0), None);
         assert_eq!(client.request_countdown(delivery_code, 2, 0, 0), None);
         assert_eq!(client.request_countdown(delivery_code, 1, 1, 0), None);

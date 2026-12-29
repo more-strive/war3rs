@@ -207,8 +207,7 @@ pub struct LiveChainRecord {
     pub world_phase_at_entry: WorldPhase,
 }
 
-/// 记录流 join 参数接缝（0x10/0x15 站体入参；事件 +0x34/+0x18/+0x19 布局
-/// 未证——调用方显式供给，缺失=结构化拒）。
+/// 四字节诊断记录和 0x15 的 join 参数接缝。完整 0x10 从载荷取值。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChainJoin {
     /// 加入描述符 0x2e dword（记录 +0x13c 域）。
@@ -235,7 +234,7 @@ pub enum ChainRouteOutcome {
     Playing { accepted: bool },
     /// 站体未建模（结构化 Unsupported）。
     Unsupported,
-    /// 载荷<4 字节（kind 缺席——解析失败站形，不回调）。
+    /// 载荷截断或 typed 字段越限（解析失败站形，不回调）。
     ParseError { len: usize },
     /// 槽位不在表内（站体选址失败）。
     SlotError,

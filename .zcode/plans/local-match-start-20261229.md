@@ -76,3 +76,12 @@
 - Booty Bay 两路活动 0x10 载荷均按实录 SHA-256 钉值通过，Skirmish 与 `-loadfile` 分别为 `cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a` 与 `1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b`。同一测试覆盖错误会话、pid、送达码、kind、槽、观察者、重复请求及后续 0x1c 走时。
 - 定向验证通过：`cargo check -p war3 --bin game_client`，`cargo test -p war3 --test chain_live_e0231 --test replay_record_e0214 --test world_entry_e0231`（10/10、8/8、12/12），`WAR3_REQUIRE_DOTA_CORPUS=1 cargo test -p war3 --bin game_client local_ready`（4/4）。全量未跑（多窗口令）。
 - 正式菜单/直进入口尚未接入该模块，仍保留地图派生描述符、槽带和 0x1d/0x02 LOOP 收发的显式供给边界。
+
+## 写码续接：完整 GameCreate 记录消费
+
+- 范围为 `replay::records` 的 0x10 共用读器、`netcmd::CommandRecordChain` 的派发、`world_entry` 的入座路由和定向回归。复用已核对的 C 串与长度块定界，以及 `netsession::join` 的写站语义。已查公共项目录与 O-2/O-5。本轮基线 War3.exe 和 Game.dll SHA-256 与 E-0001 一致。
+- 契约取 E-0219 typed 0x10、E-0342 H1/I2/J1/M。复读 `out-20261119105640-e0219h3-strread-60mc.json` 的 `6f83e9b0/6f83e840` 和 `out-20261113124901-e0209g-producers-followup-2pbm.json` 的 `6f306e60`。0x10 先完成变长字段定界。描述符三段原始 C 串写入固定字段，尾部两个 dword 分开写入，最后的会话 id 留在描述符之外。未序列化的 C 串尾部空隙用零表示。kind 1 的完整记录经 0x10 站写状态 1、描述符和 `(pid-1)|0x80` 网槽字节。槽选择取描述符 +0xb4 的 0x100 位。四字节诊断记录沿用显式参数，畸形扩展载荷不派发。
+- 验收用已有 E-0342 M 两路 Booty Bay 载荷的 142B 哈希向量，校核描述符、PID 1 的网槽字节 0x80、记录态 JOINED 和实际本机槽 0。补测截断、字段越限、尾旗置位和四字节诊断兼容。完整玩家身份表及退出清理、地图派生描述符、脚本槽带生产和首次有效加载回执仍是独立输入边界。
+- 两路完整记录均在无 `set_chain_join` 的条件下进入 JOINED，逐字节校对两段尾字和三段 C 串的位置。遍历各前缀截断（四字节为既有诊断格式），并测长度块越限、显式旗与载荷冲突和 0x100 置位向量。继续经倒计时、装载报告和回执进入 PLAYING，时钟推进。PID 映射只实现已消费的网槽字节，完整身份表和查找写入待后续接线。
+- `cargo check -p war3 --bin game_client --bin war3_game` 通过。定向通过 `chain_live_e0231` 10/10、`replay_record_e0214` 8/8、`world_entry_e0231` 12/12、`netsession_e0231` 11/11、`replay_playback_e0214` 8/8、启用 DotA 语料的 `game_client local_ready` 4/4。全量未跑（多窗口令）。
+- 正式 Skirmish Play 和 `--map` 的三图回归仍停在 WorldInitialized，缺默认建房与后续记录来源。现有 `evaluate_chain` 的 `in_game_0610 == 1` 仅适配选槽 1 的已有产品诊断路径，普通开局样本槽为 0。下一步需用 E-0342 M 对合本地槽 0 发端的世界就绪条件，厘清它与脚本玩家槽、产品 Live 相位的各自来源，再将正式描述符和 LOOP 收发接进共同装配入口。

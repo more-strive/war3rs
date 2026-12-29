@@ -262,7 +262,11 @@ enum TypedRead {
 /// cstr 读原语定界（6f04dcb0）：NUL 含消费；cap 内无 NUL（或流先尽）=止流。
 fn cstr_len(stream: &[u8], pos: usize, cap: usize) -> Option<usize> {
     let end = (pos + cap).min(stream.len());
-    stream[pos..end].iter().position(|&b| b == 0).map(|i| i + 1)
+    stream
+        .get(pos..end)?
+        .iter()
+        .position(|&b| b == 0)
+        .map(|i| i + 1)
 }
 
 /// blob 读原语定界（6f83d410/6f83d4b0 族）：`[len u8][len 字节]`，len>cap=止流。
@@ -272,6 +276,52 @@ fn blob_u8_len(stream: &[u8], pos: usize, cap: u8) -> Option<usize> {
         return None;
     }
     stream.get(pos + 1..pos + 1 + len).map(|_| 1 + len)
+}
+
+/// 字节字段定界与固定布局投影共用 6f83e290 的字段顺序。
+pub(crate) struct GameCreateBody<'a> {
+    pub kind: u32,
+    pub pid: u8,
+    descriptor_strings: [&'a [u8]; 3],
+    descriptor_tail: &'a [u8],
+    pub flags: u32,
+    pub len: usize,
+}
+
+impl<'a> GameCreateBody<'a> {
+    /// 读一个 0x10 记录体前缀。最后的会话标识只参与记录定界。
+    pub fn read(body: &'a [u8]) -> Option<Self> {
+        let kind = u32::from_le_bytes(body.get(..4)?.try_into().ok()?);
+        let pid = *body.get(4)?;
+        let name_end = 5 + cstr_len(body, 5, 16)?;
+        let game_name = name_end + blob_u8_len(body, name_end, 8)?;
+        let password = game_name + cstr_len(body, game_name, 32)?;
+        let stat_string = password + cstr_len(body, password, 16)?;
+        let tail = stat_string + cstr_len(body, stat_string, 128)?;
+        let words = body.get(tail..tail + 12)?;
+        Some(Self {
+            kind,
+            pid,
+            descriptor_strings: [
+                &body[game_name..password],
+                &body[password..stat_string],
+                &body[stat_string..tail],
+            ],
+            descriptor_tail: &words[..8],
+            flags: u32::from_le_bytes(words[4..8].try_into().ok()?),
+            len: tail + words.len(),
+        })
+    }
+
+    /// 6f83e840 的 0xb8 字节描述符。未序列化的字段空隙以零表示。
+    pub fn descriptor(&self) -> [u8; 0xb8] {
+        let mut bytes = [0; 0xb8];
+        for (offset, field) in [0, 0x20, 0x30].into_iter().zip(self.descriptor_strings) {
+            bytes[offset..offset + field.len()].copy_from_slice(field);
+        }
+        bytes[0xb0..].copy_from_slice(self.descriptor_tail);
+        bytes
+    }
 }
 
 /// blob 读原语定界（6f22f880/6f83d500 族）：`[len u16 LE][len 字节]`，len>cap=止流。
@@ -324,15 +374,7 @@ fn typed_read(stream: &[u8], pos: usize, subcode: u8) -> TypedRead {
     let body = match subcode {
         // 0x10（6f83e290）：
         // [dword][byte][cstr≤16][blob≤8][cstr≤32][cstr≤16][cstr≤128][dword×3]
-        0x10 => rd(4)
-            .and_then(|n| cstr_len(stream, p + n + 1, 16).map(|m| n + 1 + m))
-            .and_then(|n| blob_u8_len(stream, p + n, 8).map(|m| n + m))
-            .and_then(|n| cstr_len(stream, p + n, 32).map(|m| n + m))
-            .and_then(|n| cstr_len(stream, p + n, 16).map(|m| n + m))
-            .and_then(|n| cstr_len(stream, p + n, 128).map(|m| n + m))
-            .and_then(|n| rd4(stream, p + n).map(|m| n + m))
-            .and_then(|n| rd4(stream, p + n).map(|m| n + m))
-            .and_then(|n| rd4(stream, p + n).map(|m| n + m)),
+        0x10 => GameCreateBody::read(&stream[p..]).map(|record| record.len),
         // 0x16（6f83e450）：[byte][cstr≤16][blob≤8][dword]
         0x16 => cstr_len(stream, p + 1, 16)
             .and_then(|n| blob_u8_len(stream, p + 1 + n, 8).map(|m| n + m))
