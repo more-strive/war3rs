@@ -27,7 +27,7 @@
 //!   0x6f3abb30**·逐句已闭 R606＝⑫域不在本件展开）＝+0x5ac 初始写站
 //!   [`SITE_LOADER_WRITE_5AC`] `mov [eax+0x5ac],ecx`。
 //! - **tooltip 刷新闭环** [`FN_REFRESH_AC790`]＝已消费在库单源
-//!   [`crate::game_hud::resources::command_bar::PUSH_FACE_AC790`]（e0333 F3
+//!   [`layout_anchors::PUSH_FACE_AC790`]（e0333 F3
 //!   单源·caller 7 清单里 `0x6f3b1050` 标签行实为 setwrap 体内站
 //!   [`SITE_SETWRAP_REFRESH_CALL`] 0x6f3b107a——extent 归容勘注：PIN 宿主
 //!   标签系探针 host_of 回扫启发式产物，0x6f3b107a 落 [`FN_SETWRAP_3B1060`]
@@ -44,11 +44,11 @@
 //!   `cmp edi,0x10` jae）；指针域一律句柄承载不冒充（句柄缺表＝宿主输入
 //!   缺失→跳过并注记，非引擎页行为）。
 //! - **门槛域词防混淆**（有意不合并·CONVENTIONS §4 精神）：`[rec+0x190]`
-//!   ability 指针槽＝[`command_bar::BAR_SLOT_OFF`] 同槽复用不重钉；
+//!   ability 指针槽＝[`layout_anchors::BAR_SLOT_OFF`] 同槽复用不重钉；
 //!   `[rec+0x5ac]`（record 自有域）与 `[ability+0x5ac]`（ability 主域）
 //!   同值异体两域词分立常量；`[bar+0x3c8]`＝[`layout_anchors::
-//!   GAME_COMMANDBAR_FIELD`] join；FindButton 本体＝[`cmdbar_bind::
-//!   FINDBUTTON_VA`] 既档单源（Hash8 {a0,orderId} 查读＝e0310 既档·臂2
+//!   GAME_COMMANDBAR_FIELD`] join；FindButton 本体＝[`layout_anchors::
+//!   FN_FIND_BUTTON`] 既档单源（Hash8 {a0,orderId} 查读＝e0310 既档·臂2
 //!   命中面由宿主显式供给不重转录）。
 //! - **写方普查** [`HOTKEY_WRITE_SITES`]＝R605⑧ 勘正真值 16 站（89 disp32/
 //!   SIB＋C7 imm 两形全 .text＝C7×10＋89×6）三分型：值写 4＋清零 9＋跨类
@@ -67,7 +67,7 @@
 
 use std::collections::BTreeMap;
 
-use super::layout_anchors::GAME_COMMANDBAR_FIELD;
+use super::layout_anchors::{self, GAME_COMMANDBAR_FIELD};
 
 // ─────────────────────────
 // 一、引擎锚（十体 extent＋join 单源·extent＝(VA, 字节长)；sha/SEQ＝套件对拍）
@@ -107,14 +107,14 @@ pub const FN_LOADER_3AB180: (u32, usize) = (0x6f3a_b180, 2494);
 /// CGameUI 单例访问器（FUN_6f34f3a0·WSIM-EV19 R274 既档 join＝424 callers
 /// 单源；wrapper 门站以 (1,0) 双实参调）。
 pub const FN_CGAMEUI_GETTER: u32 = 0x6f34_f3a0;
-/// FindButton（FUN_6f398950·join [`crate::game_hud::cmdbar_bind::
-/// FINDBUTTON_VA`] 既档单源·Hash8 {a0,orderId} 两跳查读＝e0310 既档；
+/// FindButton（FUN_6f398950·join [`layout_anchors::FN_FIND_BUTTON`]
+/// 既档单源·Hash8 {a0,orderId} 两跳查读＝e0310 既档；
 /// 臂2 查读本体不重转录）。
-pub const FINDBUTTON_VA: u32 = crate::game_hud::cmdbar_bind::FINDBUTTON_VA;
+pub const FINDBUTTON_VA: u32 = layout_anchors::FN_FIND_BUTTON;
 /// tooltip 刷新体（FUN_6f3ac790·266B/82 sha `dabaf1e8…5c76`·join
-/// [`crate::game_hud::resources::command_bar::PUSH_FACE_AC790`] 已消费在库
+/// [`layout_anchors::PUSH_FACE_AC790`] 已消费在库
 /// 单源＝链闭环复用不重写）。
-pub const FN_REFRESH_AC790: u32 = crate::game_hud::resources::command_bar::PUSH_FACE_AC790.0;
+pub const FN_REFRESH_AC790: u32 = layout_anchors::PUSH_FACE_AC790.0;
 
 // ===== 站锚（PIN stations 机读） =====
 
@@ -196,8 +196,8 @@ pub const GROUP_STEP: u32 = 4;
 /// record 查读门槛域（`[rec+0x94]` ≠0 才进键对比对）。
 pub const REC_GATE_OFF: usize = 0x94;
 /// record ability 指针槽（`[rec+0x190]`；join
-/// [`crate::game_hud::resources::command_bar::BAR_SLOT_OFF`] 同槽复用）。
-pub const REC_ABILITY_OFF: usize = crate::game_hud::resources::command_bar::BAR_SLOT_OFF;
+/// [`layout_anchors::BAR_SLOT_OFF`] 同槽复用）。
+pub const REC_ABILITY_OFF: usize = layout_anchors::BAR_SLOT_OFF;
 /// record 自有热键域（`[rec+0x5ac]`＝分派臂2 直写目标；与 ability 主域
 /// 同值异体·两存并存如实）。
 pub const REC_HOTKEY_OFF: usize = 0x5ac;
@@ -210,8 +210,8 @@ pub const ABILITY_HOTKEY_OFF: usize = 0x5ac;
 /// ability 孪生变体写域（`[ability+0x1ac]`＝FUN_6f3b1020 面·零引用通道）。
 pub const ABILITY_ALT_OFF: usize = 0x1ac;
 /// refresh 模式槽域（`[rec+0x188]`＝∈{0,1} 分支门；join
-/// `command_bar::BAR_TAIL_TAG_OFF` 同槽）。
-pub const REC_REFRESH_MODE_OFF: usize = crate::game_hud::resources::command_bar::BAR_TAIL_TAG_OFF;
+/// [`layout_anchors::BAR_TAIL_TAG_OFF`] 同槽）。
+pub const REC_REFRESH_MODE_OFF: usize = layout_anchors::BAR_TAIL_TAG_OFF;
 
 /// wrapper caller band 直方图（PIN `band_hist_wrapper` 机读·计数单位＝
 /// 非空宿主键数 32〔35 站归容·0x6f415ef0 等三宿主双站〕按 `host>>12`

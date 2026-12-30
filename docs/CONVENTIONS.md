@@ -22,6 +22,7 @@
 | FDF 节点浮点属性 | `fdf::tree::node_f32_prop`（2026-12-30 O-5 自 render 迁入；`render::frameui` 保留再导出） | 末声明优先，只解析首个数值字面；缺值/错误类型/解析失败返回 None | `glue::widgets::PopupMenuState::apply_menu_template_style`、frameui、options_widgets |
 | UI 截断省略 | `font::ellipsis::fit_text_ellipsis`、`ELLIPSIS`（2026-12-30 O-5 自 glue 迁入；`glue::lansession::lmjoin_sel_e0331` 保留再导出） | E-0331 Q11/GAMENAME-EV；显式 advance 闭包、缓冲上限及三轮 UTF-8 退位；真实字形度量适配沿留 | `fdf::slot55::loading_row_content`、LAN 局名/房主/行文本 |
 | 帧构造虚表锚 | `fdf::cframe::targets::TEXTFRAME_CTOR_VT`（E-0334 MENU-EV3 Q6；`glue::builders` 保留再导出） | 装载带帧构造记录与既有构造表共用常量，保留既有名称和证据范围 | `fdf::slot55::loading_band_fill`、menu_misc_ev3_consume2 |
+| 命令栏输入/HUD 共享锚 | `game_input::layout_anchors::{FN_FIND_BUTTON,PUSH_FACE_AC790,BAR_SLOT_OFF,BAR_TAIL_TAG_OFF}`（E-0335 INPUT-EV2/HOTKEYTRIG-EV2、E-0333 HUD-EV6 F3；HUD 旧路径保留再导出） | 无 render 的热键模型与 HUD 共用地址和按钮记录槽；`PUSH_FACE_AC790.1` 为槽行数，非体长 | `game_input::hotkey_load`、`game_hud::cmdbar_bind`、`game_hud::resources::command_bar` |
 | UI 布局与绘制 | `fdf/layout.rs::SlotQuadEval`、`render::walk_screen_with_widgets_xy` | FDF 锚点求解和通用帧走查；页面负责输入和动态内容 | `menuflow/runtime/refresh.rs`、`game_hud/first_frame.rs` |
 | 测试辅助 | `crates/war3/tests/common/` 的 `sha256`、`jass_corpus`、`native_ledger` | 内容身份钉与语料读取、台账取样 | 证据集成测试 |
 | FrameArena 帧容器 | `fdf/cframe.rs` | UI 栈帧生命周期 | fdf/instantiate、fdf/cframe/build、dialog/face、game_hud |

@@ -49,6 +49,8 @@
 //! `FUN_6f771125`（尾段体，E-0255 沿留）、成本槽块拷贝域宿主归属
 //! （R164 未决③）＝依赖接口/显式输入沿留。
 
+pub use crate::game_input::layout_anchors::{BAR_SLOT_OFF, BAR_TAIL_TAG_OFF, PUSH_FACE_AC790};
+
 // ─────────────────────────
 // 引擎锚（e0333g 摘要 §5 站钉）
 // ─────────────────────────
@@ -59,15 +61,11 @@ pub const FOUR_COST_CORE_VA: u32 = 0x6f3a_ea90;
 pub const BAR_DISPATCH_VA: u32 = 0x6f3b_5010;
 /// 四成本包装 `FUN_6f3aec00`（31 条钉）。
 pub const FOUR_COST_WRAP_VA: u32 = 0x6f3a_ec00;
-/// push 面 body 甲 `FUN_6f3ac790`（14 槽行；EV5 H⑧ 伪锚真身）。
-pub const PUSH_FACE_AC790: (u32, usize) = (0x6f3a_c790, 14);
 /// push 面 body 乙 `FUN_6f3b5010`（14 槽行；与 [`BAR_DISPATCH_VA`] 同体）。
 pub const PUSH_FACE_3B5010: (u32, usize) = (0x6f3b_5010, 14);
 /// K13 伪锚体 `FUN_6f3ac2c0`——本体 [0x6f3ac2c0,0x6f3ac790) **零槽行**
 /// （tooltip 构建体身份不变，见 [`super::tooltip`]）。
 pub const K13_ZERO_ROWS_VA: u32 = 0x6f3a_c2c0;
-/// CCommandBar 槽（接收者 `[button+0x190]`）。
-pub const BAR_SLOT_OFF: usize = 0x190;
 /// bar 分支旗 `[button+0x1b4]`。
 pub const BAR_BRANCH_OFF: usize = 0x1b4;
 /// CGameUI 分支门 `[CGameUI+0x1d0]`。
@@ -78,8 +76,6 @@ pub const BAR_MODE_OFF: usize = 0x28;
 pub const BAR_ROW1_OFF: usize = 0x2c;
 pub const BAR_ROW2_OFF: usize = 0x8c;
 pub const BAR_ROW3_OFF: usize = 0x18c;
-/// bar 尾写槽 `[button+0x188]`（uber=2／普通=1）。
-pub const BAR_TAIL_TAG_OFF: usize = 0x188;
 /// tip 旗域基 `[tip+0x164]`（四旗直写 +0x164/+0x168/+0x16c/+0x170）。
 pub const TIP_FLAG_BASE_OFF: usize = 0x164;
 /// tip 渲染槽基 `[tip+0x130]`（四 dword +0x130/+0x134/+0x138/+0x13c）。

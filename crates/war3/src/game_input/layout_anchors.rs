@@ -24,6 +24,11 @@
 //! - **键事件布局（INPUT-EV2 Q3）**：CButtonFrame 槽3=0x6f0aac60——
 //!   code=[e+8]∈{0x40060064,0x40090069}、**键值=[e+0x10]**（0x20 空格／
 //!   0x201→`vt+0xec(&rect{0.5,0.5})` 激活＋FUN_6f0be3a0(this,1)）。
+//! - **命令按钮共享锚**：E-0333 HUD-EV6 F3（摘要
+//!   `evidence/summaries/e0333g-hud-ev6-static.txt`）与 E-0335 HOTKEYTRIG-EV2
+//!   G1③–⑤（`evidence/summaries/e0335-hotkeytrig2-ev.txt`）交叉引用同一刷新体
+//!   FUN_6f3ac790 和按钮记录 +0x190/+0x188；HUD 旧公开路径再导出本件单源。
+//!   仅承载已证地址、槽位与槽行数，不扩展行为或运行期接线。
 
 // ─────────────────────────
 // CWorldFrameWar3（Q3）
@@ -224,6 +229,16 @@ pub const CCOMMANDBAR_ORDER_TYPE_REG: u32 = 0x188;
 pub const FN_FIND_BUTTON: u32 = 0x6f39_8950;
 /// FindButton 未命中回落＝信息条侧（0x6f3989b0）。
 pub const FN_FIND_BUTTON_INFOBAR: u32 = 0x6f39_89b0;
+
+/// push 面 body 甲 `FUN_6f3ac790`（14 槽行；E-0333 HUD-EV6 F3，EV5 H⑧
+/// 伪锚真身）；E-0335 HOTKEYTRIG-EV2 G1⑤ 的 tooltip 刷新体。
+pub const PUSH_FACE_AC790: (u32, usize) = (0x6f3a_c790, 14);
+/// CCommandBar 槽（接收者 `[button+0x190]`；E-0333 HUD-EV6 F3）；
+/// E-0335 HOTKEYTRIG-EV2 G1③④ 的 record ability 指针槽。
+pub const BAR_SLOT_OFF: usize = 0x190;
+/// bar 尾写槽 `[button+0x188]`（uber=2／普通=1；E-0333 HUD-EV6 F3）；
+/// E-0335 HOTKEYTRIG-EV2 G1⑤ 的 refresh 模式门。
+pub const BAR_TAIL_TAG_OFF: usize = 0x188;
 
 /// CAbilityButton vt（210 槽；92 派生能力类公共基座）。
 pub const CABILITYBUTTON_VT: u32 = 0x6f997_a60;

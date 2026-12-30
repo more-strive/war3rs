@@ -269,16 +269,27 @@ fn s1_body_extents() {
 /// S1b：join 单源恒等（FindButton/refresh/command_bar 单源不被复制钉）。
 #[test]
 fn s1b_join_single_sources() {
-    assert_eq!(
-        FN_REFRESH_AC790,
-        war3::game_hud::resources::command_bar::PUSH_FACE_AC790.0
-    );
     assert_eq!(FN_CGAMEUI_GETTER, 0x6f34_f3a0);
-    assert_eq!(
-        war3::game_input::hotkey_load::FINDBUTTON_VA,
-        war3::game_hud::cmdbar_bind::FINDBUTTON_VA
-    );
     assert_eq!(war3::game_input::hotkey_load::FINDBUTTON_VA, 0x6f39_8950);
+    #[cfg(feature = "render")]
+    {
+        assert_eq!(
+            FN_REFRESH_AC790,
+            war3::game_hud::resources::command_bar::PUSH_FACE_AC790.0
+        );
+        assert_eq!(
+            war3::game_input::hotkey_load::FINDBUTTON_VA,
+            war3::game_hud::cmdbar_bind::FINDBUTTON_VA
+        );
+        assert_eq!(
+            REC_ABILITY_OFF,
+            war3::game_hud::resources::command_bar::BAR_SLOT_OFF
+        );
+        assert_eq!(
+            REC_REFRESH_MODE_OFF,
+            war3::game_hud::resources::command_bar::BAR_TAIL_TAG_OFF
+        );
+    }
 }
 
 /// S1c：偏移域词钉值（新钉分立＋单源复用恒等）。
@@ -297,16 +308,8 @@ fn s1c_offsets() {
     assert_eq!(GROUP_STEP, 4);
     assert_eq!(REC_GATE_OFF, 0x94);
     assert_eq!(REC_ABILITY_OFF, 0x190);
-    assert_eq!(
-        REC_ABILITY_OFF,
-        war3::game_hud::resources::command_bar::BAR_SLOT_OFF
-    );
     assert_eq!(REC_HOTKEY_OFF, 0x5ac);
     assert_eq!(REC_REFRESH_MODE_OFF, 0x188);
-    assert_eq!(
-        REC_REFRESH_MODE_OFF,
-        war3::game_hud::resources::command_bar::BAR_TAIL_TAG_OFF
-    );
 }
 
 // ─────────────────────────

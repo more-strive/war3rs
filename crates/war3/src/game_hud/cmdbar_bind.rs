@@ -43,6 +43,9 @@
 //! `tests/battle_hud_e0333m.rs`（vt 全表钉＋绑定/解绑/清帧行为向量）＋
 //! `tests/battle_hud_e0333n.rs`（冷却链/状态机/图标装载向量）。
 
+/// FindButton（命令栏哈希查，94B/3 块；输入域布局锚单源）。
+pub use crate::game_input::layout_anchors::FN_FIND_BUTTON as FINDBUTTON_VA;
+
 // ─────────────────────────
 // 锚与槽位（字节钉）
 // ─────────────────────────
@@ -59,8 +62,6 @@ pub const VT12_THUNK_VA: u32 = 0x6f3a_2c90;
 pub const UNBIND_VT12_VA: u32 = 0x6f39_25a0;
 /// 清帧体（71B/4 块）。
 pub const CLEAR_FRAME_VA: u32 = 0x6f39_a4c0;
-/// FindButton（命令栏哈希查，94B/3 块）。
-pub const FINDBUTTON_VA: u32 = 0x6f39_8950;
 /// FindButton 体内两跳（哈希辅助／查核）。
 pub const FB_HASH_VA: u32 = 0x6f17_a760;
 pub const FB_LOOKUP_VA: u32 = 0x6f3a_7cb0;
