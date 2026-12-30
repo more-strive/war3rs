@@ -15,6 +15,9 @@
 
 mod common;
 
+#[path = "save_write_session_e0092/checksum.rs"]
+mod checksum;
+
 use common::sha256;
 use std::path::Path;
 use war3::pe::PeImage;
@@ -161,8 +164,13 @@ fn write_read_roundtrip_per_block() {
 
     let mut session = WriteSession::open();
     let mut written_headers: Vec<ChunkHeader> = Vec::new();
-    // 三块切分（8192/3/余）；校验对 = 泵域输入（被哈希域已定案 E-0092 增补
-    // 结论②——行为面原样承载·真域勘正待后续写码刀）。
+    // 三块切分（8192/3/余）；E-0092 增补结论②：两域各自 CRC32 后折叠。
+    // 期望由 Python zlib.crc32 按同一显式 stored 流独立计算。
+    let expected_crcs = [
+        [0x61c3_3550, 0x6e14_e7c5],
+        [0xa665_7981, 0x368f_d7d2],
+        [0x9d42_f662, 0x62a0_fda0],
+    ];
     let mut cuts = vec![8192usize, 3];
     let total = compressed.len();
     cuts.push(total - 8192 - 3);
@@ -170,9 +178,8 @@ fn write_read_roundtrip_per_block() {
     for (i, &len) in cuts.iter().enumerate() {
         let payload = &compressed[off..off + len];
         off += len;
-        let v6 = 0xa5a5_0000 ^ i as u32;
-        let v7 = 0x5a5a_0000 ^ (i as u32 + 7);
-        let (hdr, hdr_op, pl_op) = session.write_chunk(payload, [v6, v7]).expect("块写入");
+        let [v6, v7] = expected_crcs[i];
+        let (hdr, hdr_op, pl_op) = session.write_chunk(payload).expect("块写入");
         // 块头契约：kind = 载荷长低 16 位（E-0119 事实②）、序号 = 计数器、
         // 校验对 = 两次独立折叠（可不等，E-0080 布局精度勘误）。
         assert_eq!(hdr.kind, len as u16);
@@ -252,7 +259,7 @@ fn seq_wrap_crossing() {
     let mut session = WriteSession::open();
     for byte in &compressed {
         session
-            .write_chunk(std::slice::from_ref(byte), [0, 0])
+            .write_chunk(std::slice::from_ref(byte))
             .expect("单字节块");
     }
     // 回绕闩锁：计数器回 0 时 +0x58 置位并保持（requires_wrap_scan）。
@@ -267,6 +274,10 @@ fn seq_wrap_crossing() {
     assert_eq!(read.inflated, source);
     assert_eq!(read.blocks[65535].seq, 0, "第 65536 块序号回绕到 0");
     assert_eq!(read.blocks[65536].seq, 1, "第 65537 块序号续 1");
+    // 固定 zlib 向量：len=1，seq=0xffff/0/1，两校验槽清零的头 CRC fold。
+    for (index, expected) in [(65534, 0x349f), (65535, 0x767f), (65536, 0x6e86)] {
+        assert_eq!(read.blocks[index].checksum[0], expected);
+    }
     // 桶表偏移面：seq=0 → 插基 +0x5C；seq=1 → +0x5C+0xC（8 桶 (seq&7)）。
     assert_eq!(seq_bucket_insert_off(0), 0x5C);
     assert_eq!(seq_bucket_insert_off(1), 0x5C + 0xC);
@@ -293,7 +304,7 @@ fn dispatch_gate_rollback_and_fail_path() {
     );
 
     let mut session = WriteSession::open();
-    session.write_chunk(b"abc", [0, 0]).expect("写入");
+    session.write_chunk(b"abc").expect("写入");
     // 槽 14 回拷（E-0076 §2 三对 dest←src；恢复方向未证——只存快照）。
     session.snapshot_rollback();
     let (lo, hi, blocks) = session.rollback_copy.expect("回拷已拍");
@@ -318,7 +329,7 @@ fn dispatch_gate_rollback_and_fail_path() {
     );
     // 门关后写入拒绝。
     assert_eq!(
-        session.write_chunk(b"x", [0, 0]),
+        session.write_chunk(b"x"),
         Err(WriteSessionError::SessionClosed)
     );
 }
@@ -328,7 +339,7 @@ fn op_snapshot_shape_e0092() {
     // ASYNCFILEOP 快照字段面（E-0092 事实① 九字段契约的会话级产物；
     // +0x1C EDX 直通块写路未钉按 0 承载——未证沿留）。
     let mut session = WriteSession::open();
-    session.write_chunk(&[0x11u8, 0x22], [1, 2]).expect("写入");
+    session.write_chunk(&[0x11u8, 0x22]).expect("写入");
     let ops: &[AsyncFileOpSnapshot] = &session.ops;
     assert_eq!(ops.len(), 2, "每块两条中继（头+载荷）");
     assert_eq!(ops[0].seq, 1);
@@ -339,16 +350,12 @@ fn op_snapshot_shape_e0092() {
         assert_eq!(op.op_kind, ASYNCFILEOP_OP_KIND_WRITE_SESSION);
         assert_eq!(op.edx_passthrough, 0, "未证沿留占位");
     }
-    // 校验对透明承载（被哈希域已定案 E-0092 增补结论②·行为面照旧——读侧
-    // 只回显不校验·真域校验待后续写码刀；载荷非 zlib 流，走块流镜像直读
-    // 不展开）。
+    // 写侧双域已落（E-0092 增补结论②），读侧仍只回显；载荷非 zlib 流，
+    // 走块流镜像直读不展开。固定值由 Python zlib.crc32 独立计算。
     let file = session.archive_bytes().to_vec();
     let mut stream = save::ChunkStream::new(&file);
     let (hdr, payload) = stream.next_chunk().expect("读块失败").expect("块流首块");
-    assert_eq!(
-        hdr.checksum,
-        [ChunkHeader::checksum_fold(1), ChunkHeader::checksum_fold(2)]
-    );
+    assert_eq!(hdr.checksum, [0xe7ea, 0xb76b]);
     assert_eq!(payload, &[0x11, 0x22]);
     assert!(stream.next_chunk().expect("读块失败").is_none(), "档尾");
     // SessionSeqCounter 既有件消费（G 窗段；宽度张力沿留注记同档口径）。

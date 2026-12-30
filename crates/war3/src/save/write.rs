@@ -745,12 +745,9 @@ impl WriteSession {
     /// 长度恢复口径）：门序（gate 关 = [`WriteSessionError::SessionClosed`]）→
     /// 序号推进（[`SessionSeqCounter::next`]，回绕闩锁在计数器内）→ 8B 块头
     /// （kind = 载荷长低 16 位〔`src+0xC` 双口径，载荷 >0xFFFF 读侧不可恢复
-    /// = E-0119 未决③域〕、seq、双校验折叠〔被哈希域已定案 E-0092 增补
-    /// 结论②：crc1 = crc32(块头 8B·[hdr+4] 校验槽清零参与)@0x6f2f2b00、
-    /// crc2 = crc32(载荷 [ebx+0x10]，len=[ebx+0xC])@0x6f2f2b0d、
-    /// fold16=(crc>>16)^crc 在调用方 word [hdr+4]/[hdr+6]
-    /// @0x6f2f2b1d/0x6f2f2b2a——本模型行为面仍承载 crc32(载荷) 双槽，真域
-    /// 计算勘正待后续写码刀〕）→ 头中继（8, 0）→ 载荷中继
+    /// = E-0119 未决③域〕、seq、双校验由 [`ChunkHeader::for_payload`]
+    /// 按 E-0092 增补结论②计算：8B 头的校验双槽清零参与首域，完整载荷
+    /// 参与次域，各自 fold16 写入 +4/+6）→ 头中继（8, 0）→ 载荷中继
     /// （len, 1）→ 块计数/末块长 + 提前 return 语义（[`FN_WRITE_TAIL`] 仅
     /// 门关/写败路走，E-0119 事实②）→ 写分发 Submitted{seq}。
     ///
@@ -758,13 +755,12 @@ impl WriteSession {
     pub fn write_chunk(
         &mut self,
         payload: &[u8],
-        checksums: [u32; 2],
     ) -> Result<(ChunkHeader, AsyncFileOpSnapshot, AsyncFileOpSnapshot), WriteSessionError> {
         if !self.gate_active || self.close_flag {
             return Err(WriteSessionError::SessionClosed);
         }
         let seq = self.seq.next();
-        let header = ChunkHeader::with_folds(payload.len() as u16, seq, checksums[0], checksums[1]);
+        let header = ChunkHeader::for_payload(payload, seq);
         let hdr_snapshot = self.relay(BlockWriteRelay::Header, &header.encode(), seq);
         let payload_snapshot = self.relay(BlockWriteRelay::Payload, payload, seq);
         // 成功路径（E-0080 raw）：+0x20C++、+0x208=len 后提前 return。

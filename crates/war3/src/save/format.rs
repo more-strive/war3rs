@@ -117,12 +117,13 @@ pub const CHUNK_HEADER_LEN: usize = 8;
 /// 校验对覆盖的瞬态清零，非终态字段；写长 8 = 4×u16 字节账吻合）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChunkHeader {
-    /// 块类型（源 +0xC 槽 `src[6]`；压缩泵写入侧取值，静态未枚举——E-0092 §5；
-    /// 同线 RTTI 直证该 8B 结构类型名 = `NetGameStore::ChunkHeader`）。
+    /// 载荷长度低 16 位（源 +0xC 槽 `src[6]`，E-0119 事实②）；
+    /// 同线 RTTI 直证该 8B 结构类型名 = `NetGameStore::ChunkHeader`。
     pub kind: u16,
     /// 块序号（域定案 E-0092 §5：会话 +0x54 u16 单调计数，回绕置 +0x58 旗标）。
     pub seq: u16,
-    /// 校验对：两次独立校验源调用的折叠值（可不等；源体未开——E-0081）。
+    /// 校验对：清零双槽后的 8B 块头 CRC32、完整载荷 CRC32 各自 fold16
+    /// （E-0092 增补取证注记结论②）。
     pub checksum: [u16; 2],
 }
 
@@ -139,6 +140,22 @@ impl ChunkHeader {
             seq,
             checksum: [Self::checksum_fold(v6), Self::checksum_fold(v7)],
         }
+    }
+
+    /// 按载荷构造真实写侧块头（E-0092 增补结论②；FUN_6f2f2a80）。
+    ///
+    /// 先写 kind/seq、清零 +4 的完整 dword，再分别计算 8B 头与完整载荷
+    /// 的 CRC32（0x6f2f2b00/0x6f2f2b0d），最后折叠写回 +4/+6。
+    /// kind 仅承载长度低 16 位；大块的长度恢复限制见 E-0119 未决③。
+    pub fn for_payload(payload: &[u8], seq: u16) -> Self {
+        let header = Self {
+            kind: payload.len() as u16,
+            seq,
+            checksum: [0, 0],
+        };
+        let header_crc = crc32(&header.encode());
+        let payload_crc = crc32(payload);
+        Self::with_folds(header.kind, seq, header_crc, payload_crc)
     }
 
     /// 编码为 8 字节小端布局（buf 写序：类型、序号、校验1、校验2）。

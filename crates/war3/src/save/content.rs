@@ -17,9 +17,7 @@
 //! 引擎态⇄wire 面的映射（捕获/恢复）在 [`crate::world_state`]——本文件不
 //! import 引擎模型，保持 wire 纯度。
 
-use super::{
-    crc32, ChunkHeader, ChunkStream, ReadSession, SaveArchiveRead, SaveReadError, WriteSession,
-};
+use super::{ChunkHeader, ChunkStream, ReadSession, SaveArchiveRead, SaveReadError, WriteSession};
 
 // ── 子模块注记：存档内容层按职责分文件承载（2026-12-11 第三轮拆分班）——
 // faces（写读字节流原语/五面 wire 模型/blight 与触发器存档面）、codec（内容编解码/adler32/zlib 存储流）、

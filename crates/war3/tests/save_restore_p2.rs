@@ -311,7 +311,7 @@ fn savegame_failure_surfaces() {
     let mut closed = save::write_savegame(&content);
     closed.fail_block();
     assert_eq!(
-        closed.write_chunk(b"x", [0, 0]),
+        closed.write_chunk(b"x"),
         Err(WriteSessionError::SessionClosed)
     );
     // (g) Timer 回调形状 wire 值域外 → decode 拒+face 值域注记。

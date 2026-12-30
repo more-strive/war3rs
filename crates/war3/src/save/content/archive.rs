@@ -11,10 +11,9 @@ use super::*;
 /// 不可自档恢复；写侧按 ≤0xFFFF 分块）。
 pub const CHUNK_MAX_PAYLOAD: usize = 0xFFFF;
 
-/// 内容→存档档（encode → stored zlib 流 → [`WriteSession`] 分块写；块头
-/// 校验对承载 crc32(载荷) 双槽——被哈希域已定案 E-0092 增补结论②〔crc1=
-/// 块头 8B〔+4 槽清零参与〕/crc2=载荷〔len=[src+0xC]〕〕，本模型行为面
-/// crc1 与定案域不符·按真域勘正待后续写码刀，读侧仍不校验）。
+/// 内容→存档档（encode → stored zlib 流 → [`WriteSession`] 分块写）。
+/// 块头/载荷双域校验统一由写会话计算（E-0092 增补结论②）；读侧校验
+/// 拒绝策略仍沿留，内容帧与压缩泵的模型边界见 [`SAVEGAME_PENDING`]。
 ///
 /// 版本门：会话开启实参族=[`super::super::DEFLATE_OPEN_PARAMS`]（zlib "1.1.4"
 /// 版本门，`Z_VERSION_ERROR=-6`）——[`WriteSession::open`] 契约单一源。
@@ -23,9 +22,8 @@ pub fn write_savegame(content: &SavegameContent) -> WriteSession {
     let z = zlib_store_stream(&wire, 4096);
     let mut session = WriteSession::open();
     for chunk in z.chunks(CHUNK_MAX_PAYLOAD) {
-        let crc = crc32(chunk);
         session
-            .write_chunk(chunk, [crc, crc])
+            .write_chunk(chunk)
             .expect("新开写会话门恒开——块写不失败（模型不变量）");
     }
     session
