@@ -8,6 +8,20 @@
 pub mod jass_corpus;
 pub mod native_ledger;
 
+/// 计算文本摘要的 SHA-256，剔除 CR 字节以兼容工作树的 CRLF 换行。
+#[allow(dead_code)]
+pub fn sha256_lf_hex(bytes: &[u8]) -> String {
+    let lf: Vec<u8> = bytes
+        .iter()
+        .copied()
+        .filter(|&byte| byte != b'\r')
+        .collect();
+    sha256(&lf)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 pub fn sha256(data: &[u8]) -> [u8; 32] {
     const K: [u32; 64] = [
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,

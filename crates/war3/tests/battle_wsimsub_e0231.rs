@@ -40,6 +40,8 @@ use war3::world_runtime::world_sim_sub::prmaps_patrol::{
 };
 use war3::world_runtime::world_sim_sub::subscription::{self, SubDomain};
 
+use common::sha256_lf_hex;
+
 const SHA_SUMMARY: &str = "c6dd16c8162836d27ed35b3d45579c8d3e2b93cd36133161abce6b743d4b52ca";
 const SHA_PROBE: &str = "63ca5921123dbd874738db8e833e38c1de36b2814b51242f572bd869cc3f5c9f";
 const SUMMARY_PATH: &str = "evidence/summaries/e0231-wsimsub-ev-static.txt";
@@ -50,15 +52,6 @@ fn repo_root() -> std::path::PathBuf {
 
 fn read_evidence(rel: &str) -> Vec<u8> {
     std::fs::read(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
-}
-
-fn sha256_lf_hex(bytes: &[u8]) -> String {
-    // LF 归一后再哈希（git archive 文本件 autocrlf 出 CRLF——e0264 sha256_lf 同例）。
-    let lf: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'\r').collect();
-    common::sha256(&lf)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
 }
 
 fn summary_text() -> String {

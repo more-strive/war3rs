@@ -37,15 +37,6 @@ fn read_evidence(rel: &str) -> Vec<u8> {
     std::fs::read(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-fn hex_bytes(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-fn sha256_lf(bytes: &[u8]) -> String {
-    let lf: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'\r').collect();
-    hex_bytes(&common::sha256(&lf))
-}
-
 fn sha1_hex(data: &[u8]) -> String {
     let mut msg = data.to_vec();
     let bit_len = (data.len() as u64) * 8;
@@ -151,8 +142,8 @@ fn as_f32(s: Slot) -> f32 {
 fn e0327_evidence_anchors_and_7_va_sha1_hashes() {
     let st = read_evidence("evidence/summaries/e0327-player-trig-geom-timer-static.txt");
     let em = read_evidence("evidence/summaries/e0327-player-trig-geom-timer-emu.txt");
-    assert_eq!(sha256_lf(&st), E0327_STATIC_SUMMARY_SHA256);
-    assert_eq!(sha256_lf(&em), E0327_EMU_SUMMARY_SHA256);
+    assert_eq!(common::sha256_lf_hex(&st), E0327_STATIC_SUMMARY_SHA256);
+    assert_eq!(common::sha256_lf_hex(&em), E0327_EMU_SUMMARY_SHA256);
     assert!(String::from_utf8_lossy(&st).contains("SUMMARY: PASS=199 FAIL=0"));
     assert!(String::from_utf8_lossy(&em).contains("SUMMARY: PASS=93 FAIL=0"));
 
