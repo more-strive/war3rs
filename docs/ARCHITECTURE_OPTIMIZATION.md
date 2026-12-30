@@ -67,7 +67,7 @@
 | ID | 类别 | 候选 | 优先级 | 状态 |
 |---|---|---|---|---|
 | O-1 | 文档 | 架构文档漂移（`ARCHITECTURE.md` / `lib.rs` 头注 / `rust-toolchain.toml` 注释） | P1 | 部分处理（本文建档＋指针；正文全量刷新待文档账目窗） |
-| O-2 | 代码组织 | 17 个 >1000 行源文件未登记 `CODE_AUDIT`；3 个第四轮待评估项 | P1 | 待评估/待归属窗 |
+| O-2 | 代码组织 | 17 个 >1000 行源文件未登记 `CODE_AUDIT`；3 个第四轮待评估项 | P1 | 部分处理（对局窗口已拆分） |
 | O-3 | 测试构建 | 573 个集成测试二进制（每个全链 `war3`）链接扇出 | P2 | 待量测 |
 | O-4 | 编译复用 | `#[path]` 双编译核心模块（`compiler.rs`×30、`script_bootstrap.rs`×29、`session_hud.rs`×3） | P1 | 已消案（2026-12-28，`e54096f9af45`） |
 | O-5 | 模块分层 | 跨层小反向依赖 4 类（`fdf→glue`、`glue→render`、`camstate→render`、`render/seqreq→script_runtime`） | P2 | 待评估 |
@@ -91,7 +91,7 @@
 | 文件 | 行数 | 初判 |
 |---|---:|---|
 | `game_input/ability_override/census.rs` | 3,340 | 全谱机械转录表（零行为），倾向登记例外 |
-| `bin/game_client/windowed.rs` | 2,109 | 窗口呈现组合逻辑，可拆 |
+| `bin/game_client/windowed.rs` | 2,109 | 2026-12-30 已拆分，入口 420 行，见 [`CODE_AUDIT.md`](CODE_AUDIT.md) |
 | `bin/game_client/world_build.rs` | 1,706 | 入口装配逻辑，可拆 |
 | `render/drawpass/q2_lease.rs` | 1,506 | 纯数据消费端形状（零 wgpu），先判表/逻辑 |
 | `audio/notif_upstream.rs` | 1,388 | 五体转录纯模型层，先判表/逻辑 |

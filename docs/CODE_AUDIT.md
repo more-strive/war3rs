@@ -74,6 +74,8 @@
 
 第四轮（2026-12-14，纯搬家零取证零行为）：拆分 5 个新增 >1000 行且无在途窗口冲突的源文件（`glue/netglue.rs` 1020→606＋`netglue/{cases,tests}.rs`、`render/world_scene.rs` 1004→727＋`world_scene/{terrain_z,gpu}.rs`、`render/frame3d.rs` 1022→489＋`frame3d/encode.rs`、`render/frameui/backend.rs` 1001→391＋`backend/{shader,geometry,draw,submit_audit}.rs`、`world_runtime/world_sim_sub/request_queue.rs` 1475→503＋`request_queue/{ws29_prov_arms,ws30_threshold_timer,ws31_ws32_joins}.rs`）；合计 5522 行拆至入口 2716 行，新增 12 个子文件（最长 540 行），对外经 `pub use` 零路径变化，5 份规格 token 恒等式全部 OK；联动更新 `tests/battle_wsimsub_e0231.rs` 中 6 处直读 `request_queue.rs` 的红线检查为全树拼接读取。[第四轮拆分记录](../.zcode/plans/split-modules-20261214.md)
 
+2026-12-30（O-2）：`bin/game_client/windowed.rs` 从 2236 行拆至 420 行。`windowed/lifecycle.rs`（134 行）承载 winit 生命周期，`windowed/input.rs`（810 行）承载事件和命令分流，`windowed/frame.rs`（925 行）承载节拍、渲染及逐帧呈现。`frame_once` 整段迁入，入口继续承载共享状态和装配。迁移核对及 30 项定向回归见[任务记录](../.zcode/plans/game-client-windowed-modules-20261230.md)。
+
 ## 沿留判定（例外条款成立或阻塞在案）
 
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。
