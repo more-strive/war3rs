@@ -213,7 +213,8 @@ pub use slot_record_band::{
     PLAYER_SLOT_STATE_PLAYING,
 };
 pub use region_wire::{
-    RegionCellReport, RegionWireDelivery, RegionWireGates, RegionWireReport, RegionWireSkip,
+    RegionCellReport, RegionPositionReport, RegionPositionTracking, RegionTrackedUnit,
+    RegionWireDelivery, RegionWireGates, RegionWireReport, RegionWireSkip,
 };
 pub use runtime::{
     family_dispatch_lane, FamilyDispatchLane, FamilyDispatchShape, FireExecRecord, TickExecDomain,

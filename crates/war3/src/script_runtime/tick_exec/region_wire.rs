@@ -125,7 +125,85 @@ pub struct RegionWireGates<'a> {
     pub filter_eval: &'a dyn Fn(i32) -> bool,
 }
 
+/// 宿主供给的单个位置组件。`detect.owner_unit` 是位置读穿与事件源共用的脚本句柄。
+pub struct RegionTrackedUnit {
+    pub component_id: u32,
+    pub detect: PosCompDetect,
+    /// `RegionWireGates::provider_chain_bound` 的组件读数。
+    pub provider_chain_bound: bool,
+    /// `RegionWireGates::source_valid` 的源活性读数。
+    pub source_valid: bool,
+}
+
+/// 世界帧的区域检测输入。宿主随局维护空间索引、区域绑定和组件现行格。
+pub struct RegionPositionTracking<'a> {
+    pub map: &'a mut ProximityMap,
+    /// 每组件一项，按宿主提供的顺序处理。
+    pub units: &'a mut [RegionTrackedUnit],
+    /// 将读穿的世界坐标换为检测站的格坐标。
+    pub world_to_cell: &'a dyn Fn([f32; 2]) -> (i32, i32),
+    /// 根据脚本单位句柄和过滤器句柄，供给已登记过滤器的求值结果。
+    pub filter_eval: &'a dyn Fn(i32, i32) -> bool,
+    /// 每次有效世界位置变化追加一项，同格位移也有报告。
+    pub reports: &'a mut Vec<RegionPositionReport>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegionPositionReport {
+    pub unit: i32,
+    pub previous_position: [f32; 2],
+    pub position: [f32; 2],
+    pub cell: RegionCellReport,
+}
+
 impl TickExecDomain {
+    /// 围绕一次行走推进读取位置，运动借用结束后同步执行区域动作。
+    pub(crate) fn advance_region_positions(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        tracking: RegionPositionTracking<'_>,
+        advance: impl FnOnce(),
+    ) {
+        let previous: Vec<_> = tracking
+            .units
+            .iter()
+            .map(|unit| self.core.unit_position(unit.detect.owner_unit))
+            .collect();
+        advance();
+        // 先读取本批位置，避免前一个组件的脚本动作改变后一个组件的运动读数。
+        let updates: Vec<_> = tracking
+            .units
+            .iter_mut()
+            .zip(previous)
+            .filter_map(|(unit, previous)| {
+                let previous = previous?;
+                let position = self.core.unit_position(unit.detect.owner_unit)?;
+                (previous != position).then_some((unit, previous, position))
+            })
+            .collect();
+        for (unit, previous_position, position) in updates {
+            let source = unit.detect.owner_unit;
+            let cell = self.region_detect_step(
+                program,
+                tracking.map,
+                &mut unit.detect,
+                unit.component_id,
+                (tracking.world_to_cell)(position),
+                RegionWireGates {
+                    provider_chain_bound: unit.provider_chain_bound,
+                    source_valid: unit.source_valid,
+                    filter_eval: &|filter| (tracking.filter_eval)(source, filter),
+                },
+            );
+            tracking.reports.push(RegionPositionReport {
+                unit: source,
+                previous_position,
+                position,
+                cell,
+            });
+        }
+    }
+
     /// 区域检测报告接线（E-0267 §4 逐记录虚调链＋§3 下游火面）。
     ///
     /// 逐记录序＝引擎道序（leave 道在前、enter 道在后；道内条目链序）：

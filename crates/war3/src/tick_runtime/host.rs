@@ -157,6 +157,12 @@ pub trait WorldTickHost {
     fn motion_due_batch(&mut self, seconds: f32) {
         let _ = seconds;
     }
+    /// E-0267 行走推进的可选区域检测供给。世界入口在同一运动站采集位置并回传报告。
+    fn region_position_tracking(
+        &mut self,
+    ) -> Option<crate::script_runtime::tick_exec::RegionPositionTracking<'_>> {
+        None
+    }
     /// **执行域车道**：GameTick 子步的真实脚本执行（E-0231 事实G/J/K——
     /// 门已由 [`Self::timer_gate_38`] 单一读过，本钩只在门开后被调）。
     /// 在场（`Some`）=定时器管理器域由执行域**单一推进**（DAT_6fbb82bc

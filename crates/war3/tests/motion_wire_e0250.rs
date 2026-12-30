@@ -53,6 +53,9 @@ use war3::world_runtime::motion_wire::{MotionWireAudit, FIELD_UMVS};
 use war3::world_runtime::unit_orders::{OrderIntake, ORDER_MOVE, ORDER_REJECT_UNRECOGNIZED};
 use war3::worldstart::WorldStartHost;
 
+#[path = "motion_wire/region_events.rs"]
+mod region_events;
+
 const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../testdata/WarcraftIIIFrozenThrone"

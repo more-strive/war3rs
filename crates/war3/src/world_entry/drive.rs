@@ -706,7 +706,27 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
         // WS15 勘正候选 0x6f036f10 属 comp 队列 lane，与此域读法相抵＝登记
         // 未裁，详 e0250.md 消费注记九）与簇步进（FUN_6f1188a0）——同一驱动
         // 站、不新增阶段。
-        self.unit_walk.borrow_mut().advance(seconds);
+        let advance = || self.unit_walk.borrow_mut().advance(seconds);
+        if let (Some(lane), Some(tracking)) = (
+            self.lane.as_deref_mut(),
+            self.host.region_position_tracking(),
+        ) {
+            let ScriptLane {
+                words,
+                loaded,
+                symbol_names,
+                domain,
+                ..
+            } = lane;
+            let program = CompiledProgram {
+                words,
+                loaded,
+                symbol_names,
+            };
+            domain.advance_region_positions(&program, tracking, advance);
+        } else {
+            advance();
+        }
     }
     fn hud_refresh(&mut self, cause: crate::tick_runtime::HudRefreshCause) {
         self.host.hud_refresh(cause)
