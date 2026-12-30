@@ -26,6 +26,8 @@
 use super::*;
 use crate::glue::w3gs::TcpW3gsPacket;
 
+pub mod removal;
+
 /// NetClient 站台 `[client+0x130]` 的已证读数（E-0342 增补 D 事实 D1）。
 pub mod client_stage {
     /// 装载/就绪检查站（`6f860d70` 查找门、`6f8620e0` 尾调用门 `==6`）。

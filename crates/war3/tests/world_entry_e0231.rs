@@ -21,6 +21,9 @@
 
 mod common;
 
+#[path = "world_entry_e0231/local_ready_removal.rs"]
+mod local_ready_removal;
+
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
