@@ -8,8 +8,8 @@ use war3::frame_driver::FrameDriver;
 use war3::glue::loadingpump::{Case1FlapWalk, LoadingScreenRt};
 use war3::glue::teamsetup::{validate_slot_records, GameSetupSlots, SlotPlayerState};
 use war3::glue::w3gs::{
-    build_map_stat_string_encoded, decode_slot_data, encode_slot_record_band, try_split_frame,
-    TcpW3gsPacket,
+    build_map_stat_string_encoded, decode_slot_record_band, encode_slot_record_band,
+    try_split_frame, TcpW3gsPacket,
 };
 use war3::mapload::w3i::{parse_w3i_info, W3I_SEGMENTS_FULL};
 use war3::netcmd::chain::ChainRecord;
@@ -344,8 +344,9 @@ impl LocalMatchSetup {
         let setup = session_record
             .setup_band()
             .ok_or_else(|| result("setup read"))?;
-        let (records, _, _) = decode_slot_data(setup).ok_or_else(|| result("setup decode"))?;
-        let capacity = setup[setup.len() - 1];
+        let band = decode_slot_record_band(setup).ok_or_else(|| result("setup decode"))?;
+        let records = band.slots;
+        let capacity = band.capacity;
         let net_slot = session_record.net_slot_02dc;
         if records.len() != self.slots.band.records.len()
             || capacity != self.slots.capacity

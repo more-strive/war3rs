@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// 槽带解码结果，容量独立于已序列化的条数。
+#[derive(Debug, PartialEq, Eq)]
+pub struct SlotRecordBandData {
+    pub slots: Vec<SlotRecord9B>,
+    pub seed: u32,
+    pub layout_style: u8,
+    pub capacity: u8,
+}
+
 /// 打包 `SLOTINFO` / `SLOTINFOJOIN` 内嵌槽位字节块：`u8 num_slots + N×9B SlotRecord9B + u32 seed + u8 layout + u8 num_players`。
 pub fn encode_slot_data(slots: &[SlotRecord9B], random_seed: u32, layout_style: u8) -> Vec<u8> {
     encode_slot_record_band(slots, random_seed, layout_style, slots.len().min(u8::MAX as usize) as u8)
@@ -26,26 +35,32 @@ pub fn encode_slot_record_band(
     out
 }
 
+/// 解包槽带前缀，按记录条数定位尾部字段（E-0342 K1）。
+pub fn decode_slot_record_band(data: &[u8]) -> Option<SlotRecordBandData> {
+    let (&count, body) = data.split_first()?;
+    let (records, tail) = body.split_at_checked(usize::from(count) * 9)?;
+    let [a, b, c, d, layout_style, capacity, ..] = *tail else {
+        return None;
+    };
+    let slots = records
+        .as_chunks::<9>()
+        .0
+        .iter()
+        .copied()
+        .map(SlotRecord9B::decode)
+        .collect();
+    Some(SlotRecordBandData {
+        slots,
+        seed: u32::from_le_bytes([a, b, c, d]),
+        layout_style,
+        capacity,
+    })
+}
+
 /// 解包 `SLOTINFO` / `SLOTINFOJOIN` 内嵌槽位字节块。
 pub fn decode_slot_data(data: &[u8]) -> Option<(Vec<SlotRecord9B>, u32, u8)> {
-    if data.is_empty() {
-        return None;
-    }
-    let n = data[0] as usize;
-    let need = 1 + n * 9 + 6;
-    if data.len() < need {
-        return None;
-    }
-    let mut slots = Vec::with_capacity(n);
-    for i in 0..n {
-        let off = 1 + i * 9;
-        let arr: [u8; 9] = data[off..off + 9].try_into().ok()?;
-        slots.push(SlotRecord9B::decode(arr));
-    }
-    let tail = 1 + n * 9;
-    let seed = u32::from_le_bytes([data[tail], data[tail + 1], data[tail + 2], data[tail + 3]]);
-    let layout_style = data[tail + 4];
-    Some((slots, seed, layout_style))
+    let band = decode_slot_record_band(data)?;
+    Some((band.slots, band.seed, band.layout_style))
 }
 /// `0x27` ACK 单条目（事实⑨：`u16 tick + 4N 字节载荷前片`，Router 侧按
 /// tick + 4N memcmp 合并）。

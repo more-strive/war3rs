@@ -376,6 +376,29 @@ fn slot_data_roundtrip() {
 }
 
 #[test]
+fn slot_band_capacity_follows_the_layout_byte() {
+    let records = [
+        SlotRecord9B::decode([1, 100, 2, 0, 0, 0, 1, 1, 100]),
+        SlotRecord9B::decode([0, 255, 0, 0, 1, 1, 32, 1, 100]),
+    ];
+    let mut encoded = encode_slot_record_band(&records, 0x1234_5678, 3, 1);
+    assert_eq!(encoded.len(), 25);
+    assert_eq!(&encoded[19..], &[0x78, 0x56, 0x34, 0x12, 3, 1]);
+    assert!(decode_slot_record_band(&encoded[..24]).is_none());
+
+    encoded.extend_from_slice(&[250, 251]);
+    let band = decode_slot_record_band(&encoded).unwrap();
+    assert_eq!(band.slots, records);
+    assert_eq!(band.seed, 0x1234_5678);
+    assert_eq!(band.layout_style, 3);
+    assert_eq!(band.capacity, 1);
+    assert_eq!(
+        decode_slot_data(&encoded),
+        Some((records.to_vec(), 0x1234_5678, 3))
+    );
+}
+
+#[test]
 fn sockaddr_v4_is_16_bytes_af_inet() {
     let b = encode_sockaddr_v4(Ipv4Addr::new(192, 168, 1, 5), 6112);
     assert_eq!(b.len(), 16);
