@@ -144,6 +144,7 @@ use crate::world_runtime::world_sim_sub::prmaps_patrol::{PatrolEntities, PrMapsP
 mod access;
 /// 域层触发器 realm（E-0211 增补Z：fire 条件函数同步调码＋槽 2 窗口）。
 mod boolexpr_eval;
+mod chat;
 mod events;
 mod journal;
 mod native;
@@ -162,6 +163,7 @@ mod runtime;
 mod slot_record_band;
 mod state;
 
+pub use chat::{PlayerChatDispatch, PlayerChatError, PlayerChatReport};
 pub use events::{
     ConstructEmissionReport, DeathBucket, DeathEmissionReport, DeathKeyReport,
     InteractionEmissionReport, ItemBucket, ItemEmissionReport, ItemKeyReport, PayloadKeyReport,

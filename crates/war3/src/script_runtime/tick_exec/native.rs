@@ -91,7 +91,7 @@ const TRIGGER_DOMAIN: &[&str] = &[
 /// 玩家句柄→槽号（E-0211 增补W：FUN_6f1d03d0 解析器=句柄表查找+tag 门
 /// 0x2b61676c——产品近似=PLAYER_HANDLE_BASE+slot 稳定句柄域判别〔W-④〕；
 /// 域外=None ⇒ setter 静默 no-op / GetPlayerId 返 0，与解析失败返 0 同形）。
-fn player_slot_of(handle: i32) -> Option<i32> {
+pub(super) fn player_slot_of(handle: i32) -> Option<i32> {
     let slot = handle.checked_sub(PLAYER_HANDLE_BASE)?;
     (0..0x1000).contains(&slot).then_some(slot)
 }
