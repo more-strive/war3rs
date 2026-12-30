@@ -1,7 +1,7 @@
 //! 运行时缓存与注册表后端：RuntimePreferences（装载/保存/selector_ids）+RegistryStore trait+RuntimeError。
 use super::*;
 
-/// 注册表后端（hive 与根前缀未取证，由调用方注入，见 E-0032/E-0033 未决）。
+/// 注册表后端（hive 与根前缀由真后端按 E-0038/E-0218 承载）。
 ///
 /// 键为 `"Warcraft III" + 子键名`（E-0032 `Ordinal_501`/`Ordinal_503` 构造形状），
 /// 值名为表项名称。整型宽度按注册表 DWORD（32 位）。
@@ -16,6 +16,31 @@ pub trait RegistryStore {
     fn write_text(&mut self, key: &str, value: &str, data: &str) -> bool;
 }
 
+/// 数值直读探测的安全边界；不推断原版越界或型 1 返回值。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegistryProbeError {
+    /// 表域之外，不访问注册表。
+    InvalidId(u32),
+    /// 型 1 的返回值仍沿留（E-0184 事实⑤）。
+    UnsupportedText(u32),
+}
+
+/// 数值注册表直读探测（E-0161 面② `FUN_6f023cc0` 型 0 分支）。
+///
+/// 用编入表构键后调用 `Ordinal_423` 形后端，只返回读取是否成功。
+/// DWORD 为 0 也算成功；不取默认、不触及运行时缓存、不写注册表。
+/// 字符串型与表域外输入显式拒绝，原版该两面的返回语义不在本契约内。
+pub fn probe_registry_int<S: RegistryStore>(
+    store: &mut S,
+    id: u32,
+) -> Result<bool, RegistryProbeError> {
+    let entry = static_entry(id).ok_or(RegistryProbeError::InvalidId(id))?;
+    if entry.kind != ValueKind::Int {
+        return Err(RegistryProbeError::UnsupportedText(id));
+    }
+    Ok(store.read_int(&entry.registry_key(), entry.name).is_some())
+}
+
 /// 运行时装载/保存的失败原因。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeError {
@@ -27,7 +52,8 @@ pub enum RuntimeError {
 ///
 /// E-0032：数值与字符串是两套独立缓存，写入函数只按 id 域校验、不看值类型；
 /// 读未命中时数值项取 `atol(默认值)`、字符串项取默认值串（**不查注册表**），
-/// 并立即回存。注册表只经 [`RuntimePreferences::load_from_registry`] 进入缓存。
+/// 并立即回存。注册表只经 [`RuntimePreferences::load_from_registry`] 进入缓存；
+/// [`probe_registry_int`] 仅探测后端读取状态，独立于缓存。
 #[derive(Debug, Default)]
 pub struct RuntimePreferences {
     pub(crate) ints: HashMap<u32, i32>,
