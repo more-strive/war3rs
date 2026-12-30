@@ -46,6 +46,65 @@
 //! - `Value` 尾缀形态（真档无引号/转义）＝原样承载，无引号语义。
 
 use std::collections::BTreeMap;
+use std::path::Path;
+
+use crate::mapload::MapArchive;
+use crate::objdb::EffectChain;
+
+/// Load the unit Func and Strings tables shared by the HUD and JASS.
+/// Keep the client merge order from E-0323 and R532: effective installation
+/// members first, then map members. The full original-engine merge order is open.
+pub fn load_unit_profile(root: &Path, map: Option<&mut MapArchive>) -> (TxtObjectTable, usize) {
+    let mut table = TxtObjectTable::new();
+    let mut bands_loaded = 0;
+    let mut merge = |bytes: &[u8]| {
+        if let Ok(parsed) = parse_txt_object_table(bytes) {
+            table.merge(parsed);
+            bands_loaded += 1;
+        }
+    };
+    if let Ok(mut install) = EffectChain::open(root) {
+        for member in [
+            r"Units\CustomUnitFunc.txt",
+            r"Units\HumanUnitFunc.txt",
+            r"Units\OrcUnitFunc.txt",
+            r"Units\NightElfUnitFunc.txt",
+            r"Units\UndeadUnitFunc.txt",
+            r"Units\NeutralUnitFunc.txt",
+            r"Units\HumanUnitStrings.txt",
+            r"Units\OrcUnitStrings.txt",
+            r"Units\NightElfUnitStrings.txt",
+            r"Units\UndeadUnitStrings.txt",
+            r"Units\NeutralUnitStrings.txt",
+            r"Units\CampaignUnitStrings.txt",
+        ] {
+            if let Some(hit) = install.read_effective(member.as_bytes()) {
+                merge(&hit.bytes);
+            }
+        }
+    }
+    if let Some(map) = map {
+        for member in [
+            r"Units\CampaignUnitFunc.txt",
+            r"Units\HumanUnitFunc.txt",
+            r"Units\OrcUnitFunc.txt",
+            r"Units\UndeadUnitFunc.txt",
+            r"Units\NightElfUnitFunc.txt",
+            r"Units\NeutralUnitFunc.txt",
+            r"Units\CampaignUnitStrings.txt",
+            r"Units\HumanUnitStrings.txt",
+            r"Units\OrcUnitStrings.txt",
+            r"Units\UndeadUnitStrings.txt",
+            r"Units\NightElfUnitStrings.txt",
+            r"Units\NeutralUnitStrings.txt",
+        ] {
+            if let Ok(bytes) = map.read(member.as_bytes()) {
+                merge(&bytes);
+            }
+        }
+    }
+    (table, bands_loaded)
+}
 
 /// txt 定义档解析错误（域前缀惯例；行号随行报）。
 #[derive(Debug, Clone, PartialEq, Eq)]

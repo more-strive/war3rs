@@ -32,8 +32,6 @@ pub const LOCAL_SLOT: i32 = 1;
 pub const POINT_VALUE_THRESHOLD: i32 = 200;
 /// 开门后的走时窗帧数（产品固定步 25ms）。
 pub const WINDOW_FRAMES: usize = 8;
-/// `IsUnitInRegion` native 地址（`0x6f1e8a30`——结构化拒锚）。
-pub const IS_UNIT_IN_REGION_VA: u32 = 0x6f1e_8a30;
 /// 限时生命 buff `BTLF`（脚本 L16194 `UnitApplyTimedLife(u,1112820806,2)`）。
 pub const BUFF_BTLF: u32 = 0x4254_4c46;
 

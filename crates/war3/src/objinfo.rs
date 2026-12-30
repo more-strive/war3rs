@@ -23,7 +23,7 @@
 //! - **带装载**：`UnitObjDb::load_effective`（`unitui_for_map` 先例〔E-0323
 //!   OPENING-A B〕推广——地图包 `Units\<带>.slk` 在档=整档替换）。
 //! - **Profile 串带**：地图包内嵌 `Units\*Strings.txt` 覆写安装链（真档读数：
-//!   Human 99,993B 含 `[Hmbr] Name="Lord of Olympus"`；安装链 zh-CN）——
+//!   Campaign 113,340B 含 `[Hmbr] Name="Lord of Olympus"`；安装链 zh-CN）——
 //!   merge 后表覆写（R532 先例）。
 //! - **英雄主属性词法**：`PrimaryAttr::from_slk_str`（`world_runtime::hero`
 //!   在档；首字母 I/i/A/a 分派）。
@@ -180,6 +180,16 @@ fn as_bits_i32(v: &FieldValue) -> Option<i32> {
     }
 }
 
+/// Read the unit type's display name from the effective Profile table.
+pub(crate) fn resolve_unit_obj_name(
+    obj_id: &[u8],
+    db: &UnitObjDb,
+    txt: &TxtObjectTable,
+) -> Option<String> {
+    let field = db.field_with_profile(obj_id, cc("unam"), txt).ok()?;
+    as_str(&field).map(unquote)
+}
+
 /// 解析单位对象数据字段面（纯函数）：逐 fourCC 查询；对象不可解析
 /// （五带全缺 [`QueryError::UnknownObject`]）→ `None`；单格缺失=该字段
 /// `None`（不补零不猜缺省）。`ok`=首轮查询未判 UnknownObject（字段域可达）。
@@ -196,7 +206,7 @@ pub fn resolve_unit_obj_fields(
     ) {
         return None;
     }
-    let name = q(cc("unam")).and_then(|v| as_str(&v)).map(unquote);
+    let name = resolve_unit_obj_name(obj_id, db, txt);
     let propernames = q(cc("upro")).and_then(|v| as_str(&v)).map(unquote);
     let is_building = q(cc("ubdg")).and_then(|v| as_i32(&v)).map(|v| v != 0);
     let base_level = q(cc("ulev")).and_then(|v| as_i32(&v));

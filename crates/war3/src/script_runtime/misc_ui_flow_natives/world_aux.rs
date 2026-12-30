@@ -459,8 +459,8 @@ fn force_enum(
     allies: bool,
 ) -> Result<(), &'static str> {
     let force = handle_arg(args, 0);
-    let filter = handle_arg(args, 1);
-    let which = handle_arg(args, 2);
+    let which = handle_arg(args, 1);
+    let filter = handle_arg(args, 2);
     // 外壳 1：force 解析失败（`0x6f1cf750` 返 0）——无副作用直接返回。
     if !core.forces.contains_key(&force) {
         return Ok(());

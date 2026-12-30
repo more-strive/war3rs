@@ -106,6 +106,28 @@ fn spawn_unit(core: &mut TickExecCore, player_slot: i32, unit_id: i32, x: f32, y
 }
 
 #[test]
+fn is_unit_in_region_reads_current_position_and_requires_both_handles() {
+    let mut core = TickExecCore::new();
+    let region = core.try_call("CreateRegion", &[]).unwrap().value;
+    core.try_call(
+        "RegionAddCell",
+        &[slot_h(region), slot_r(33.0), slot_r(33.0)],
+    )
+    .unwrap();
+    let unit = spawn_unit(&mut core, 0, 0x6866_6f6f, 34.0, 37.0);
+    let contains = |core: &mut TickExecCore, region, unit| {
+        core.try_call("IsUnitInRegion", &[slot_h(region), slot_h(unit)])
+            .unwrap()
+    };
+    assert_eq!(contains(&mut core, region, unit), slot_b(true));
+    assert_eq!(contains(&mut core, region, 0), slot_b(false));
+    assert_eq!(contains(&mut core, 0, unit), slot_b(false));
+    core.try_call("SetUnitX", &[slot_h(unit), slot_r(66.0)])
+        .unwrap();
+    assert_eq!(contains(&mut core, region, unit), slot_b(false));
+}
+
+#[test]
 fn e0_evidence_hashes_and_140_authority_table() {
     let static_raw = read_evidence("evidence/summaries/e0318-unit-static.txt");
     let uemu_raw = read_evidence("evidence/summaries/e0318-unit-uemu.txt");

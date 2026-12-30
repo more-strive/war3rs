@@ -509,6 +509,11 @@ pub struct TickExecCore {
     next_sound_handle: i32,
     /// 单位域记录面（增补Y——键=句柄）。
     pub(crate) units: BTreeMap<i32, UnitRecord>,
+    /// Shared unit data for GetUnitName (E-0318 Q4).
+    pub(crate) unit_name_profile: Option<(
+        std::sync::Arc<crate::objdb::UnitObjDb>,
+        std::sync::Arc<crate::objtxt::TxtObjectTable>,
+    )>,
     /// CreateUnit 产物序（UNIT_HANDLE_BASE 起）。
     next_unit_handle: i32,
     /// 落世界放置账本（2026-11-17 W2 线D=U-B6：脚本造单位实体仓——第三源
@@ -827,6 +832,7 @@ impl TickExecCore {
             world_store: crate::entity_store::EntityStore::for_script_units(),
             unit_entity: BTreeMap::new(),
             unit_position_source: None,
+            unit_name_profile: None,
             float_game_states: BTreeMap::new(),
             camera_bound_folds: None,
             items: BTreeMap::new(),

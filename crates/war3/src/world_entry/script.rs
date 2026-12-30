@@ -215,6 +215,7 @@ impl WorldEntryChain {
     ) -> Result<(), StreamLoadError> {
         let loaded = load_stream(&words, &|k| symbol_names.get(k as usize).cloned())?;
         let mut domain = TickExecDomain::new();
+        domain.core.unit_name_profile = self.unit_obj_db.clone().zip(self.txt_tables.clone());
         domain.core.map_host_mut().local_slot = Some(self.script_local_player_slot);
         // 位置读穿源装配（增补六 C20）：执行域的位置读侧经行走链 provider 现位
         // 作答——与 `unit_walk` 共享同一实例，不存副本。

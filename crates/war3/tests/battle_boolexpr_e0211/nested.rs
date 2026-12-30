@@ -820,16 +820,16 @@ function enum_counted_one takes nothing returns nothing
     call ForceEnumPlayersCounted(ff, Filter(function keep_odd), 1)
 endfunction
 function enum_allies takes nothing returns nothing
-    call ForceEnumAllies(ff, Filter(function keep_even), Player(0))
+    call ForceEnumAllies(ff, Player(0), Filter(function keep_even))
 endfunction
 function enum_allies_null takes nothing returns nothing
-    call ForceEnumAllies(ff, null, Player(0))
+    call ForceEnumAllies(ff, Player(0), null)
 endfunction
 function enum_enemies takes nothing returns nothing
-    call ForceEnumEnemies(ff, Filter(function keep_odd), Player(0))
+    call ForceEnumEnemies(ff, Player(0), Filter(function keep_odd))
 endfunction
 function enum_enemies_null takes nothing returns nothing
-    call ForceEnumEnemies(ff, null, Player(0))
+    call ForceEnumEnemies(ff, Player(0), null)
 endfunction
 function read_ff takes nothing returns integer
     return GetHandleId(ff)

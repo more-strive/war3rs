@@ -186,17 +186,27 @@ pub(super) fn dispatch_q4(
         }
         "GetUnitName" => {
             let u = int_arg(args, 0);
-            if !unit_exists(core, u) {
+            let Some(unit) = core.units.get(&u).filter(|unit| !unit.removed) else {
                 return Some(Ok(string_null_slot()));
-            }
-            let text = core
+            };
+            if let Some(text) = core
                 .unit_attrs
                 .record(u)
-                .and_then(|r| r.unit_name_override.clone());
-            match text {
-                Some(s) => Some(string_result(core, name, &s)),
-                None => Some(Err(unsupported(name, UNIT_NAME_PENDING))),
+                .and_then(|r| r.unit_name_override.clone())
+            {
+                return Some(string_result(core, name, &text));
             }
+            let Some((db, profile)) = &core.unit_name_profile else {
+                return Some(Err(unsupported(name, UNIT_NAME_PENDING)));
+            };
+            let text =
+                crate::objinfo::resolve_unit_obj_name(&unit.unit_id.to_be_bytes(), db, profile);
+            Some(string_result(
+                core,
+                name,
+                text.as_deref()
+                    .unwrap_or(crate::world_runtime::misc_ui_flow::DEFAULT_OBJECT_NAME),
+            ))
         }
         "UnitId" => {
             let s = match text_arg(core, name, args, 0) {

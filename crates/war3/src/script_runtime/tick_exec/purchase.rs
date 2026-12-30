@@ -73,10 +73,9 @@
 //! 预检门（无库存/补货中拒绝）未证且未建模（购买核 0x6f407f90 无库存检查；
 //! 仅售后扣减已有槽，无槽无动作）；PostSale 的 `refresh 0x6f3e4860` 展示
 //! 刷新面/`RemoveUnitFromStock 0x6f40ec30` 体级/补货计时器事件循环未建模；
-//! 新英雄登记
-//! （QP1）止于 `IsUnitInRegion` 结构化拒（E-0318 Q5，区域命中核
-//! `0x6f0427f0` 未展开＝独立沿留）；引擎是否自动选中新英雄未证（E-0328
-//! 增补段 ⑤ 状态矩阵）；发射体双键面/`GetBuyingUnit` 载荷未决⑦。
+//! 显式区域进入事件可触发地图 `QP1` 完成英雄登记、选择、镜头切换和公告。
+//! 公告使用 `GetUnitName` 的地图 Profile 显示名（E-0318）。购买触发区域进入及
+//! 原版自动选择时机仍待验证（E-0328）；发射体双键面/`GetBuyingUnit` 载荷未决⑦。
 
 use crate::script_runtime::boot::CompiledProgram;
 use crate::script_runtime::stream_vm::VmError;

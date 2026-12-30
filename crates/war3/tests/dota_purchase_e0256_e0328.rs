@@ -48,11 +48,8 @@
 //!   返 0／产出失败）：零产出、零扣款、零发射、零售卖事件激发核边。
 //! - 非英雄售表项：产出非英雄单位、发射照发（引擎发射无条件——dump
 //!   `if (local_18 != 0)` 支内无英雄判据）、`U11` 为假零动作。
-//! - 英雄登记与自动选中现状（验收第 4 项的登记面）：购买完成后 `K1` 未登记
-//!   （登记链在区域进入动作 `QP1` 的 `IsUnitInRegion` 处结构化拒——E-0318
-//!   Q5 区域命中核 `0x6f0427f0` 未展开＝独立沿留）；选表发射前后不变（引擎
-//!   是否自动选中新英雄未证＝E-0328 增补段 ⑤ 状态矩阵；产品不发选择请求
-//!   ——出售处理体内无选择调用＝E-0328 注记十二⑫）。
+//! - 购买完成后 `K1`、选表与镜头保持原值。对售出英雄显式发射区域进入事件后，
+//!   `QP1` 登记并选中英雄，移动镜头，并用地图显示名构造公告。
 //!
 //! # 显式输入与已登记缺口
 //!
@@ -88,7 +85,6 @@ mod purchase;
 
 use purchase::harness::*;
 use war3::jass::EXIT_COMPLETED;
-use war3::script_runtime::stream_vm::VmError;
 use war3::script_runtime::tick_exec::{
     PurchaseOutcome, PurchaseRejection, PurchaseRequest, PurchaseStation,
 };
@@ -449,12 +445,11 @@ fn dota_purchase_non_hero_entry_fires_event_script_skips_hero_action() {
     assert!(caps.is_empty(), "零科技上限登记：{caps:?}");
 }
 
-/// 英雄登记与自动选中现状登记（验收 4 的登记面）：购买完成后 `K1` 未登记、
-/// 选表不变；对售出英雄显式发射区域进入事件，`QP1` 仍在 `IsUnitInRegion`
-/// 处结构化拒（E-0318 Q5 断点沿留——登记链与自动选中均未执行）。
+/// 核验购买完成与显式发射区域进入事件后的脚本状态。
 #[test]
-fn dota_purchase_registration_and_autoselect_status_pinned() {
+fn dota_purchase_registers_and_selects_hero_after_explicit_region_enter() {
     let mut lane = lane_or_skip();
+    dota_lane::bind_unit_profile(&mut lane.chain);
     let tavern = lane.tavern;
     let first = summary_sellunits()[0];
     register_sell_table(&mut lane, tavern, &summary_sellunits());
@@ -489,8 +484,7 @@ fn dota_purchase_registration_and_autoselect_status_pinned() {
         "镜头目标不变（QP1 移位/镜头支未执行）"
     );
 
-    // 登记断点现状钉：对售出英雄显式发射区域进入事件，QP1 在 IsUnitInRegion
-    // 处结构化拒（显式输入非引擎语义断言——先例 dota_buy_hero 现状钉）。
+    // 单独供给区域进入，核对地图的登记链。
     let at_before = unit_view(&mut lane, report.sold)
         .at
         .expect("售出单位应有位置");
@@ -499,41 +493,43 @@ fn dota_purchase_registration_and_autoselect_status_pinned() {
     let program = &lane.program;
     let conds = condition_runs(&journal);
     assert_eq!(
-        conds,
+        conds
+            .iter()
+            .copied()
+            .filter(|(t, _, _)| *t == dn)
+            .collect::<Vec<_>>(),
         vec![(dn, program.entry("QX1"), Ok(1))],
         "DN 条件 QX1 真求值为真"
     );
+    assert!(conds.iter().all(|(_, _, result)| result.is_ok()));
     let actions = action_runs(&journal);
     eprintln!("ENTER actions={actions:?}");
     assert_eq!(actions.len(), 1, "QP1 恰一条动作边");
     let (entry, outcome) = actions[0];
     assert_eq!(entry, program.entry("QP1"), "动作进入字＝QP1");
-    let Err(VmError::NativeUnsupported { name, anchor, what }) = outcome else {
-        panic!("QP1 应结构化拒：{actions:?}");
-    };
-    assert_eq!(name, "IsUnitInRegion", "断点 native");
-    assert_eq!(*anchor, IS_UNIT_IN_REGION_VA, "断点锚");
-    assert!(
-        what.contains("0x6f0427f0"),
-        "断点因＝区域命中核未展开：{what}"
-    );
-    assert_eq!(hero_of(&mut lane, LOCAL_SLOT), 0, "K1 登记未执行");
+    assert_eq!(outcome, Ok(EXIT_COMPLETED), "QP1 动作结果");
     assert_eq!(
-        selection_of(&mut lane),
-        selection_before,
-        "清选／加选未执行——选表相同"
+        hero_of(&mut lane, LOCAL_SLOT),
+        report.sold,
+        "K1[购买者]＝新英雄"
+    );
+    assert_eq!(
+        selection_of(&mut lane).selected_units(LOCAL_SLOT),
+        vec![report.sold],
+        "QP1 清选并选中售出英雄"
     );
     assert_eq!(
         unit_view(&mut lane, report.sold).at,
         Some(at_before),
-        "售出英雄位置不变（QP1 移位未执行）"
+        "当前脚本分支保留售出英雄位置"
     );
     let camera_after_enter = {
         let exec = lane.chain.script_exec_mut().expect("车道在场");
         exec.core.camera_fog().camera.target_pos
     };
     assert_eq!(
-        camera_after_enter, camera_before,
-        "镜头目标不变（QP1 镜头支未执行）"
+        camera_after_enter[..2],
+        at_before,
+        "QP1 将镜头目标移到英雄位置"
     );
 }

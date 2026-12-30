@@ -46,8 +46,6 @@ pub const PRICE_LUMBER: i32 = 7;
 pub const PLAYER_STATE_GOLD: i32 = 1;
 /// `PLAYER_STATE_LUMBER`（state=2）。
 pub const PLAYER_STATE_LUMBER: i32 = 2;
-/// `IsUnitInRegion` native 地址（`0x6f1e8a30`——结构化拒锚，E-0318 Q5）。
-pub const IS_UNIT_IN_REGION_VA: u32 = 0x6f1e_8a30;
 
 pub fn slot(kind: u8, value: i32) -> Slot {
     Slot { kind, value }

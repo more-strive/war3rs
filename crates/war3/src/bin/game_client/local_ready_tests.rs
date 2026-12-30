@@ -660,9 +660,11 @@ mod local_ready_product_entries_three_maps {
         use war3::frame_driver::FrameInput;
         use war3::glue::teamsetup::AdvancedOptionsState;
         use war3::glue::w3gs::{decode_slot_data, parse_stat_string_encoded};
+        use war3::jass::slot_kind;
         use war3::loader::installroot::{hex_lower, Sha256};
         use war3::mpq::{crypt::CryptTable, Archive};
         use war3::netsession::state;
+        use war3::script_runtime::stream_vm::{NativeBridge, Slot};
         use war3::world_entry::ChainPhase;
 
         let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
@@ -817,6 +819,29 @@ mod local_ready_product_entries_three_maps {
             };
             let driver = &mut launch.driver;
             assert_eq!(driver.chain().chain_phase(), ChainPhase::WorldInitialized);
+            if name == "DotA v6.83d.w3x" {
+                let exec = driver.chain_mut().script_exec_mut().unwrap();
+                let (&tavern, _) = exec
+                    .core
+                    .units()
+                    .iter()
+                    .find(|(_, unit)| !unit.removed && unit.unit_id == i32::from_be_bytes(*b"n008"))
+                    .expect("map main created tavern n008");
+                let name = exec
+                    .core
+                    .try_call(
+                        "GetUnitName",
+                        &[Slot {
+                            kind: slot_kind::HANDLE,
+                            value: tavern,
+                        }],
+                    )
+                    .expect("product assembly supplied the unit Profile");
+                assert_eq!(
+                    exec.core.runtime_string_text(name.value).as_deref(),
+                    Some("Intelligence (Sentinel - 1)")
+                );
+            }
             let before = driver.push_frame(FrameInput::tick(0));
             assert_eq!(before.game_ms, 0);
             if !supported {

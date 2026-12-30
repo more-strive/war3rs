@@ -13,7 +13,7 @@ use crate::world_runtime::unit_attrs::{
 use super::{
     bool_arg, bool_slot, handle_slot, int_arg, int_slot, null_slot, player_slot, real_arg,
     real_slot, text_arg, unit_exists, unsupported, EVENT_FIELD_UNMAPPED, FOG_DOMAIN_PENDING,
-    OWNER_BATCH_PENDING, REGION_PENDING, TRANSPORT_PENDING, UNIT_ID_TYPE_PENDING,
+    OWNER_BATCH_PENDING, TRANSPORT_PENDING, UNIT_ID_TYPE_PENDING,
 };
 
 pub(super) fn dispatch_q5(
@@ -200,10 +200,19 @@ pub(super) fn dispatch_q5(
         "IsUnitInRegion" => {
             let region = int_arg(args, 0);
             let u = int_arg(args, 1);
-            if region == 0 || !unit_exists(core, u) {
+            let Some([x, y]) = core.unit_position(u) else {
                 return Some(Ok(bool_slot(false)));
-            }
-            Some(Err(unsupported(name, REGION_PENDING)))
+            };
+            // E-0318 Q5: the unit position wrapper calls the IsPointInRegion core.
+            let domain = core.terrain_widget.terrain.domain();
+            let hit = core.player_trig_geom.geom.is_point_in_region(
+                region,
+                x,
+                y,
+                domain.min_x,
+                domain.min_y,
+            );
+            Some(Ok(bool_slot(hit)))
         }
         "IsUnitIdType" => {
             // 参数域外保留具名拒（audit 口径），两实参在域内走真分派（V2 / E13）。

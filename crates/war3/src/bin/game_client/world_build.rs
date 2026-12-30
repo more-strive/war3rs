@@ -471,6 +471,8 @@ impl WorldAssemblyStepper {
         let ai_audits = bootstrap_outputs.ai_audits;
         let hero_misc = bootstrap_outputs.hero_misc;
         let mut driver = self.driver.take().expect("stage 7 已建 driver");
+        let (hud_cache, unit_profile_bands) =
+            super::command_card::prepare_unit_tables(driver.chain_mut(), &self.root, &self.map);
         let mut hud = self.hud.take().expect("stage 1 已建 hud");
         if let Some(lane) = driver.chain_mut().script_exec_mut() {
             hud.install_board_strings(lane.core.quest_board_mut());
@@ -712,8 +714,12 @@ impl WorldAssemblyStepper {
         );
         // 窗口菜单按阶段直接接收 Ready，同步入口也经过这里。main 创建脚本单位后
         // 才能按实体登记售表，两条路径均须在交接之前完成（E-0323 / E-0256）。
-        let hud_cache =
-            super::command_card::install_sell_tables(driver.chain_mut(), &self.root, &self.map);
+        if unit_profile_bands > 0 {
+            let registered = driver.chain_mut().register_loaded_sell_tables();
+            println!("SELL-TABLE bands={unit_profile_bands} sections_registered={registered}");
+        } else {
+            println!("SELL-TABLE absent");
+        }
         // 命令卡价格/库存列并入售表 txt 表（`Goldcost`/`Lumbercost`/
         // `Foodcost`/`StockMax`/`StockRegen`/`StockStart`；地图档在档＝整档
         // 替换安装档）——资源门（`purchase_for_entity_gated`）与 tooltip 消费。

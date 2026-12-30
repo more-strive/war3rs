@@ -1852,7 +1852,7 @@ fn m7_force_enum_allies_enemies_q2_vectors() {
     };
 
     // Q2-Allies-P0-nullflt：Allies(P0)=0x0007 {0,1,2}（含单向 P2、不含 P3/中立）。
-    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(0)]);
+    call(&mut core, "ForceEnumAllies", &[h(force), p(0), h(0)]);
     assert_eq!(mask_of(&mut core), 0x0007, "Allies(P0) 位集");
     assert_eq!(
         core.player_trig_geom()
@@ -1865,29 +1865,29 @@ fn m7_force_enum_allies_enemies_q2_vectors() {
     );
 
     // Q2-Enemies-P0-nullflt：Enemies(P0)=0x0068 {3,5,6}。
-    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), p(0)]);
+    call(&mut core, "ForceEnumEnemies", &[h(force), p(0), h(0)]);
     assert_eq!(mask_of(&mut core), 0x0068, "Enemies(P0) 位集");
 
     // Q2-Allies-P6 / Enemies-P6（无自位、P6 未被任何人视盟）。
-    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(6)]);
+    call(&mut core, "ForceEnumAllies", &[h(force), p(6), h(0)]);
     assert_eq!(mask_of(&mut core), 0x0000, "Allies(P6) 空集");
-    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), p(6)]);
+    call(&mut core, "ForceEnumEnemies", &[h(force), p(6), h(0)]);
     assert_eq!(mask_of(&mut core), 0x006F, "Enemies(P6) 位集");
 
     // Q2-Allies-P12 / Enemies-P12（参考玩家在 12..15 可作 whichPlayer，但候选
     // 只枚举 0..11）。
-    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(12)]);
+    call(&mut core, "ForceEnumAllies", &[h(force), p(12), h(0)]);
     assert_eq!(mask_of(&mut core), 0x0009, "Allies(P12) {{0,3}}");
-    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), p(12)]);
+    call(&mut core, "ForceEnumEnemies", &[h(force), p(12), h(0)]);
     assert_eq!(mask_of(&mut core), 0x0066, "Enemies(P12) {{1,2,5,6}}");
 
     // Q2-*-null-player：无效应**早退**——掩码与计数原样（不清理）。
-    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(0)]);
+    call(&mut core, "ForceEnumAllies", &[h(force), p(0), h(0)]);
     let before = mask_of(&mut core);
     call(
         &mut core,
         "ForceEnumEnemies",
-        &[h(force), h(0), h(0xDEAD_BEEFu32 as i32)],
+        &[h(force), h(0xDEAD_BEEFu32 as i32), h(0)],
     );
     assert_eq!(mask_of(&mut core), before, "无效 player 不清掩码");
     call(&mut core, "ForceEnumEnemies", &[h(force), h(0), h(0)]);
@@ -1896,26 +1896,26 @@ fn m7_force_enum_allies_enemies_q2_vectors() {
     call(
         &mut core,
         "ForceEnumAllies",
-        &[h(0x7FFF_0000i32), h(0), p(0)],
+        &[h(0x7FFF_0000i32), p(0), h(0)],
     );
-    call(&mut core, "ForceEnumEnemies", &[h(0), h(0), p(0)]);
+    call(&mut core, "ForceEnumEnemies", &[h(0), p(0), h(0)]);
     assert_eq!(mask_of(&mut core), before, "无效 force 零副作用");
 
     // 含叶 filter（`Filter(code)` 建 CFilterFunc 叶）：native 臂内同步嵌套 VM 调用
     // （无 VM 在场）＝结构化拒，掩码不动。旧锚「非空 filter（裸句柄 0x1234）即拒」
     // 作废——E-0211 增补Z C7：不可达／非 bExp 族＝置空全过（见下）。
     let flt = iv(&mut core, "Filter", &[i(0x1000)]);
-    let e = err(&mut core, "ForceEnumAllies", &[h(force), h(flt), p(0)]);
+    let e = err(&mut core, "ForceEnumAllies", &[h(force), p(0), h(flt)]);
     assert!(e.what.contains("boolexpr"), "{}", e.what);
     assert_eq!(mask_of(&mut core), before, "filter 拒零副作用");
-    let e = err(&mut core, "ForceEnumEnemies", &[h(force), h(flt), p(0)]);
+    let e = err(&mut core, "ForceEnumEnemies", &[h(force), p(0), h(flt)]);
     assert!(e.what.contains("boolexpr"), "{}", e.what);
     assert_eq!(mask_of(&mut core), before, "filter 拒零副作用");
 
     // 不可达 filter 句柄＝null 同效（增补Z C7 首段 is-a 'bExp' 门置空）：照常枚举。
-    call(&mut core, "ForceEnumAllies", &[h(force), h(0x1234), p(0)]);
+    call(&mut core, "ForceEnumAllies", &[h(force), p(0), h(0x1234)]);
     assert_eq!(mask_of(&mut core), 0x0007, "不可达 filter＝置空全过");
-    call(&mut core, "ForceEnumEnemies", &[h(force), h(0x1234), p(0)]);
+    call(&mut core, "ForceEnumEnemies", &[h(force), p(0), h(0x1234)]);
     assert_eq!(
         mask_of(&mut core),
         0x0068,
@@ -1928,7 +1928,7 @@ fn m7_force_enum_allies_enemies_q2_vectors() {
         .triggers
         .event_ctx
         .slot8_filter_player = 0x5157_0001;
-    call(&mut core, "ForceEnumAllies", &[h(force), h(0), p(0)]);
+    call(&mut core, "ForceEnumAllies", &[h(force), p(0), h(0)]);
     assert_eq!(
         iv(&mut core, "GetFilterPlayer", &[]),
         0x5157_0001,
@@ -1936,7 +1936,7 @@ fn m7_force_enum_allies_enemies_q2_vectors() {
     );
 
     // 计数独立面：Enemies(P0) 计数=3；重枚举后计数随位集重建。
-    call(&mut core, "ForceEnumEnemies", &[h(force), h(0), p(0)]);
+    call(&mut core, "ForceEnumEnemies", &[h(force), p(0), h(0)]);
     assert_eq!(
         core.player_trig_geom()
             .players

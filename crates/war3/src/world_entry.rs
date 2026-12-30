@@ -792,7 +792,7 @@ pub struct WorldEntryChain {
     script: Option<ScriptLane>,
     /// txt 定义档合并表（DOTA-CMDBAR2-W 续刀：图标 Art 查取数据源；None=
     /// 未装载如实）。
-    txt_tables: Option<crate::objtxt::TxtObjectTable>,
+    txt_tables: Option<std::sync::Arc<crate::objtxt::TxtObjectTable>>,
     /// 单位对象库供给面（SELINFO-PORTRAIT-W：选中对象数据字段解析域；
     /// `assemble_prelude` 库侧输入同源——宿主经 [`Self::set_unit_obj_db`]
     /// 装入，`world_state` 投影按 id 查取。None=未供给＝对象字段面恒缺席）。
@@ -960,7 +960,8 @@ impl WorldEntryChain {
         // 空面如实；解析按对象 id 去重（同 id 只解析一次）。doo 对象 id 不在
         // 单位五带＝UnknownObject→面缺席（classify 走 doo 族判别不互扰）。
         if let Some(db) = self.unit_obj_db.as_deref() {
-            let txt = self.txt_tables.clone().unwrap_or_default();
+            let empty = crate::objtxt::TxtObjectTable::default();
+            let txt = self.txt_tables().unwrap_or(&empty);
             let mut ids = Vec::new();
             for face in snapshot.script_units.units.iter() {
                 if self.selection.contains(face.entity) {
@@ -979,7 +980,7 @@ impl WorldEntryChain {
                 if snapshot.selected_obj_fields.contains_key(&key) {
                     continue;
                 }
-                if let Some(fields) = crate::objinfo::resolve_unit_obj_fields(&id_bytes, db, &txt) {
+                if let Some(fields) = crate::objinfo::resolve_unit_obj_fields(&id_bytes, db, txt) {
                     snapshot.selected_obj_fields.insert(key, fields);
                 }
             }
@@ -1234,6 +1235,15 @@ impl WorldEntryChain {
         registered
     }
 
+    /// Register stock for live units using the Profile supplied at load time.
+    pub fn register_loaded_sell_tables(&mut self) -> usize {
+        if let Some(table) = self.txt_tables.clone() {
+            self.register_sell_tables(&table)
+        } else {
+            0
+        }
+    }
+
     /// 选集实体的售卖能力查取（HUD 命令卡数据面；实体→脚本单位句柄→
     /// 登记表）。非脚本实体/未登记＝None 如实。
     pub fn sell_ability_for_entity(
@@ -1252,12 +1262,13 @@ impl WorldEntryChain {
     /// 组装＝六种族 txt 覆盖序逐档＋地图包覆盖档后覆写——装载序真值序＝
     /// 沿留④）。幂等覆盖。
     pub fn set_txt_tables(&mut self, table: crate::objtxt::TxtObjectTable) {
-        self.txt_tables = Some(table);
+        self.txt_tables = Some(std::sync::Arc::new(table));
+        self.refresh_unit_name_profile();
     }
 
     /// txt 合并表只读（HUD 命令格图标 Art 查取面；未装载＝None 如实）。
     pub fn txt_tables(&self) -> Option<&crate::objtxt::TxtObjectTable> {
-        self.txt_tables.as_ref()
+        self.txt_tables.as_deref()
     }
 
     /// 单位对象库供给（SELINFO-PORTRAIT-W：`world_state` 选中对象字段面
@@ -1265,11 +1276,19 @@ impl WorldEntryChain {
     /// 装配后供给，零新增装载阶段）。幂等覆盖。
     pub fn set_unit_obj_db(&mut self, db: std::sync::Arc<crate::objdb::UnitObjDb>) {
         self.unit_obj_db = Some(db);
+        self.refresh_unit_name_profile();
     }
 
     /// 单位对象库只读（选中对象字段面解析域；未供给＝None 如实）。
     pub fn unit_obj_db(&self) -> Option<&crate::objdb::UnitObjDb> {
         self.unit_obj_db.as_deref()
+    }
+
+    fn refresh_unit_name_profile(&mut self) {
+        if let Some(lane) = self.script.as_mut() {
+            lane.domain.core.unit_name_profile =
+                self.unit_obj_db.clone().zip(self.txt_tables.clone());
+        }
     }
 
     /// 能力对象库供给（CMD-CARD-W 2026-12-22：通用命令卡按钮域解析域）。
@@ -1335,7 +1354,7 @@ impl WorldEntryChain {
             return None;
         }
         let id_str = String::from_utf8_lossy(&unit_id.to_be_bytes()).to_string();
-        let (gold, lumber) = unit_cost_from_table(self.txt_tables.as_ref(), &id_str);
+        let (gold, lumber) = unit_cost_from_table(self.txt_tables.as_deref(), &id_str);
         let mut request = PurchaseRequest::new(handle, unit_id, 0);
         request.buyer_slot = core.map_host().local_slot;
         request.prices = PurchasePrices { gold, lumber };

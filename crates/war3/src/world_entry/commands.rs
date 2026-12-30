@@ -247,7 +247,7 @@ impl WorldEntryChain {
             return None;
         }
         let id_str = String::from_utf8_lossy(&unit_id.to_be_bytes()).to_string();
-        let (gold, lumber) = unit_cost_from_table(self.txt_tables.as_ref(), &id_str);
+        let (gold, lumber) = unit_cost_from_table(self.txt_tables.as_deref(), &id_str);
         let mut request = PurchaseRequest::new(handle, unit_id, 0);
         let buyer_slot = core.map_host().local_slot;
         request.buyer_slot = buyer_slot;

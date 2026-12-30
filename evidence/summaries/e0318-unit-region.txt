@@ -1,0 +1,124 @@
+Game.dll SHA-256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Capstone 5.0.7
+
+IsUnitInRegion [0x6f1e8a30, 0x6f1e8a63)
+6f1e8a30  55                          push ebp
+6f1e8a31  8bec                        mov ebp, esp
+6f1e8a33  8b4d08                      mov ecx, dword ptr [ebp + 8]
+6f1e8a36  56                          push esi
+6f1e8a37  e89488feff                  call 0x6f1d12d0
+6f1e8a3c  8b4d0c                      mov ecx, dword ptr [ebp + 0xc]
+6f1e8a3f  8bf0                        mov esi, eax
+6f1e8a41  e80a8bfeff                  call 0x6f1d1550
+6f1e8a46  85f6                        test esi, esi
+6f1e8a48  7414                        je 0x6f1e8a5e
+6f1e8a4a  85c0                        test eax, eax
+6f1e8a4c  7410                        je 0x6f1e8a5e
+6f1e8a4e  0564010000                  add eax, 0x164
+6f1e8a53  8bce                        mov ecx, esi
+6f1e8a55  50                          push eax
+6f1e8a56  e8959de5ff                  call 0x6f0427f0
+6f1e8a5b  5e                          pop esi
+6f1e8a5c  5d                          pop ebp
+6f1e8a5d  c3                          ret
+6f1e8a5e  33c0                        xor eax, eax
+6f1e8a60  5e                          pop esi
+6f1e8a61  5d                          pop ebp
+6f1e8a62  c3                          ret
+
+CUnit position wrapper [0x6f0427f0, 0x6f042829)
+6f0427f0  55                          push ebp
+6f0427f1  8bec                        mov ebp, esp
+6f0427f3  83ec18                      sub esp, 0x18
+6f0427f6  56                          push esi
+6f0427f7  8d45f4                      lea eax, [ebp - 0xc]
+6f0427fa  8bf1                        mov esi, ecx
+6f0427fc  8b4d08                      mov ecx, dword ptr [ebp + 8]
+6f0427ff  50                          push eax
+6f042800  e81b8fffff                  call 0x6f03b720
+6f042805  8b45f4                      mov eax, dword ptr [ebp - 0xc]
+6f042808  8bce                        mov ecx, esi
+6f04280a  8945e8                      mov dword ptr [ebp - 0x18], eax
+6f04280d  8b45f8                      mov eax, dword ptr [ebp - 8]
+6f042810  8945ec                      mov dword ptr [ebp - 0x14], eax
+6f042813  8b45fc                      mov eax, dword ptr [ebp - 4]
+6f042816  8945f0                      mov dword ptr [ebp - 0x10], eax
+6f042819  8d45e8                      lea eax, [ebp - 0x18]
+6f04281c  50                          push eax
+6f04281d  e8aeffffff                  call 0x6f0427d0
+6f042822  5e                          pop esi
+6f042823  8be5                        mov esp, ebp
+6f042825  5d                          pop ebp
+6f042826  c20400                      ret 4
+
+XYZ to XY wrapper [0x6f0427d0, 0x6f0427e4)
+6f0427d0  55                          push ebp
+6f0427d1  8bec                        mov ebp, esp
+6f0427d3  8b5508                      mov edx, dword ptr [ebp + 8]
+6f0427d6  8d4204                      lea eax, [edx + 4]
+6f0427d9  50                          push eax
+6f0427da  52                          push edx
+6f0427db  e850000000                  call 0x6f042830
+6f0427e0  5d                          pop ebp
+6f0427e1  c20400                      ret 4
+
+IsPointInRegion [0x6f1e8270, 0x6f1e8290)
+6f1e8270  55                          push ebp
+6f1e8271  8bec                        mov ebp, esp
+6f1e8273  8b4d08                      mov ecx, dword ptr [ebp + 8]
+6f1e8276  e85590feff                  call 0x6f1d12d0
+6f1e827b  85c0                        test eax, eax
+6f1e827d  7502                        jne 0x6f1e8281
+6f1e827f  5d                          pop ebp
+6f1e8280  c3                          ret
+6f1e8281  ff7510                      push dword ptr [ebp + 0x10]
+6f1e8284  8bc8                        mov ecx, eax
+6f1e8286  ff750c                      push dword ptr [ebp + 0xc]
+6f1e8289  e8a2a5e5ff                  call 0x6f042830
+6f1e828e  5d                          pop ebp
+6f1e828f  c3                          ret
+
+Shared cell query and identity comparison [0x6f0428f7, 0x6f042970)
+6f0428f7  e894110100                  call 0x6f053a90
+6f0428fc  8bc8                        mov ecx, eax
+6f0428fe  e82d060100                  call 0x6f052f30
+6f042903  8d55e4                      lea edx, [ebp - 0x1c]
+6f042906  8bf0                        mov esi, eax
+6f042908  8d4dec                      lea ecx, [ebp - 0x14]
+6f04290b  e880110100                  call 0x6f053a90
+6f042910  8bc8                        mov ecx, eax
+6f042912  e819060100                  call 0x6f052f30
+6f042917  8945d4                      mov dword ptr [ebp - 0x2c], eax
+6f04291a  8bcf                        mov ecx, edi
+6f04291c  8d45b4                      lea eax, [ebp - 0x4c]
+6f04291f  8975d8                      mov dword ptr [ebp - 0x28], esi
+6f042922  50                          push eax
+6f042923  8d45d4                      lea eax, [ebp - 0x2c]
+6f042926  50                          push eax
+6f042927  e8246c0b00                  call 0x6f0f9550
+6f04292c  8b55d0                      mov edx, dword ptr [ebp - 0x30]
+6f04292f  33c0                        xor eax, eax
+6f042931  85d2                        test edx, edx
+6f042933  740d                        je 0x6f042942
+6f042935  8b4dc0                      mov ecx, dword ptr [ebp - 0x40]
+6f042938  391c81                      cmp dword ptr [ecx + eax*4], ebx
+6f04293b  742c                        je 0x6f042969
+6f04293d  40                          inc eax
+6f04293e  3bc2                        cmp eax, edx
+6f042940  72f6                        jb 0x6f042938
+6f042942  33f6                        xor esi, esi
+6f042944  8d4db4                      lea ecx, [ebp - 0x4c]
+6f042947  c745fcffffffff              mov dword ptr [ebp - 4], 0xffffffff
+6f04294e  e87d461600                  call 0x6f1a6fd0
+6f042953  8bc6                        mov eax, esi
+6f042955  8b4df4                      mov ecx, dword ptr [ebp - 0xc]
+6f042958  64890d00000000              mov dword ptr fs:[0], ecx
+6f04295f  59                          pop ecx
+6f042960  5f                          pop edi
+6f042961  5e                          pop esi
+6f042962  5b                          pop ebx
+6f042963  8be5                        mov esp, ebp
+6f042965  5d                          pop ebp
+6f042966  c20800                      ret 8
+6f042969  be01000000                  mov esi, 1
+6f04296e  ebd4                        jmp 0x6f042944

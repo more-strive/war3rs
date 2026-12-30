@@ -225,6 +225,22 @@ pub fn boot_dota_lane() -> Result<Booted, PathBuf> {
     })
 }
 
+#[allow(dead_code)]
+pub fn bind_unit_profile(chain: &mut WorldEntryChain) {
+    use war3::mapload::MapArchive;
+    use war3::objdb::{EffectChain, UnitObjDb};
+
+    let root = Path::new(CORPUS);
+    let path = dota_path();
+    let mut map = MapArchive::open(&path).expect("DotA archive");
+    let (profile, bands) = war3::objtxt::load_unit_profile(root, Some(&mut map));
+    assert!(bands > 0);
+    let mut install = EffectChain::open(root).expect("installation archives");
+    let db = UnitObjDb::load_effective(&mut install, Some(&path)).expect("unit database");
+    chain.set_txt_tables(profile);
+    chain.set_unit_obj_db(std::sync::Arc::new(db));
+}
+
 /// 指定装载策略的世界启动段（其余同 [`boot_dota_lane`]）。
 pub fn boot_dota_lane_with(policy: LoadPolicy) -> Result<Booted, PathBuf> {
     boot_with_corpus(policy, &[DOTA_SHA256])

@@ -442,17 +442,17 @@ fn u5_force_enum_filters_in_arm() {
     for name in ["ForceEnumAllies", "ForceEnumEnemies"] {
         // 基线取自 null filter 的实跑（联盟图不在本测面——只比「同 null」）。
         let g = force(&mut core);
-        ok(&mut core, name, &[h(g), h(0), h(p0)]);
+        ok(&mut core, name, &[h(g), h(p0), h(0)]);
         let baseline = mask(&mut core, g);
-        ok(&mut core, name, &[h(g), h(UNREACHABLE), h(p0)]);
+        ok(&mut core, name, &[h(g), h(p0), h(UNREACHABLE)]);
         assert_eq!(mask(&mut core, g), baseline, "{name}: 不可达 filter＝置空");
-        ok(&mut core, name, &[h(g), h(f.not_and0), h(p0)]);
+        ok(&mut core, name, &[h(g), h(p0), h(f.not_and0)]);
         assert_eq!(mask(&mut core, g), baseline, "{name}: 无叶真＝同 null");
-        ok(&mut core, name, &[h(g), h(f.and0), h(p0)]);
+        ok(&mut core, name, &[h(g), h(p0), h(f.and0)]);
         assert_eq!(mask(&mut core, g), (0, 0), "{name}: 无叶假＝掩码 0／计数 0");
-        ok(&mut core, name, &[h(g), h(0), h(p0)]);
+        ok(&mut core, name, &[h(g), h(p0), h(0)]);
         let before = mask(&mut core, g);
-        assert_leaf_reject(&mut core, name, &[h(g), h(f.leaf), h(p0)]);
+        assert_leaf_reject(&mut core, name, &[h(g), h(p0), h(f.leaf)]);
         assert_eq!(mask(&mut core, g), before, "{name}: 含叶拒零副作用");
     }
 

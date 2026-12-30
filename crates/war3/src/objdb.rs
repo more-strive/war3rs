@@ -587,6 +587,7 @@ pub const UNIT_QUERY_BANDS: [&str; 5] = [
 pub const UNIT_META_BASE: &str = "Units\\UnitMetaData";
 
 /// 单位/物品族对象库（六标准带+UnitMetaData）。
+#[derive(Debug)]
 pub struct UnitObjDb {
     bands: HashMap<&'static str, StdBand>,
     meta: MetaTable,

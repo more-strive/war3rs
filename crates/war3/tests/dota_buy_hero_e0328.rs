@@ -46,8 +46,7 @@
 //! - 点值 ≥200 支（显式型表注入）：`ENO→EMO` 执行尾段——售出单位加 `Aloc`、隐藏、
 //!   挂 `BTLF` 限时生命。
 //! - 英雄登记：对售出英雄显式发射区域进入事件，`DN` 的条件 `QX1` 求值为真，动作
-//!   `QP1` 在 `IsUnitInRegion` 处结构化拒（E-0318 Q5），其后的清选、加选、镜头、
-//!   `K1` 登记、移位均未执行。
+//!   `QP1` 越过 `IsUnitInRegion`（E-0318 Q5），登记 `K1` 并读取地图中的单位名。
 //!
 //! # 显式输入与已登记缺口
 //!
@@ -60,8 +59,7 @@
 //!   只各自验证门后的链，不裁定普通开局走哪一支。
 //! - **限时生命实参**：`UnitApplyTimedLife(u,…,2)` 的整数字面量 `2` 按 E-0211
 //!   增补 K⑥ 转实数，`dota_sold_unit_timed_life_lasts_two_seconds` 核验记录为 2 秒。
-//! - **英雄登记断点**：验收位 `dota_new_hero_is_registered_on_entering_playable_area`
-//!   （`#[ignore]`，`K1` 登记未执行）。缺口 C（可选旗）已由 R529（2026-12-18
+//! - **英雄登记**：显式区域进入后 `QP1` 完成，公告使用地图对象显示名。缺口 C（可选旗）已由 R529（2026-12-18
 //!   创建期可选旗供给，e0328 消费注记）闭合——main 的 `ClearSelection`＋
 //!   `SelectUnit` 已入本地槽选表（开局选集＝脚本供给，`dota_initial_selection_e0328`
 //!   验收位翻面钉值）；本套件走时窗选集断言据此改为「投影来自脚本选表且与
@@ -91,7 +89,7 @@ use buy_hero::harness::*;
 use buy_hero::pins::{check_script, first_sold_type};
 use dota_lane::{push_frame, read_dota_script, skip_or_fail, FRAME_MS};
 use war3::jass::{slot_kind, EXIT_COMPLETED};
-use war3::script_runtime::stream_vm::{NativeBridge, VmError};
+use war3::script_runtime::stream_vm::NativeBridge;
 use war3::script_runtime::tick_exec::TriggerJournalOp;
 use war3::script_runtime::trigger_events::KEY_ENTER_REGION;
 use war3::world_runtime::player_trig_geom::UNIT_TYPE_SUMMONED_BIT;
@@ -365,24 +363,26 @@ fn dota_sold_unit_hidden_with_timed_life_when_point_value_at_least_200() {
     );
 }
 
-/// 英雄登记断点读数（现状钉）：对售出英雄显式发射区域进入事件，`DN` 条件 `QX1` 求值
-/// 为真，动作 `QP1` 在 `IsUnitInRegion`（`0x6f1e8a30`，区域命中核 `0x6f0427f0` 未展开
-/// ——E-0318 Q5）处结构化拒，其后的清选、加选、镜头、`K1` 登记、移位均未执行。
-/// `IsUnitInRegion` 落码后本测与验收位 `…_is_registered_on_entering_playable_area`
-/// 同步翻面。
+/// 显式发射区域进入事件后，真实地图的 `DN→QX1→QP1` 登记并选中售出英雄。
 #[test]
-fn dota_hero_registration_stops_at_region_hit_core() {
+fn dota_new_hero_is_registered_after_explicit_region_enter() {
     let first = first_sold_type();
     let mut lane = lane_or_skip(first, LOCAL_SLOT, None);
+    dota_lane::bind_unit_profile(&mut lane.chain);
     fire_sell(&mut lane);
-    let (selection_before, at_before, camera_before) = {
-        let exec = lane.chain.script_exec_mut().expect("车道在场");
-        (
-            selection_of(exec),
-            sold_view(exec, lane.sold).at,
-            exec.core.camera_fog().camera.target_pos,
-        )
-    };
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let name = exec
+        .core
+        .try_call("GetUnitName", &[slot(slot_kind::HANDLE, lane.sold)])
+        .expect("GetUnitName should use the map Profile");
+    assert_eq!(
+        exec.core.runtime_string_text(name.value).as_deref(),
+        Some("Lord of Olympus")
+    );
+    assert_eq!(hero_of(exec, LOCAL_SLOT), 0, "出售阶段尚未登记 K1");
+    assert!(!selection_of(exec)
+        .selected_units(LOCAL_SLOT)
+        .contains(&lane.sold));
     let (region, journal) = emit_enter(&mut lane);
     let program = &lane.program;
     let dn = scalar(lane.chain.script_exec_mut().expect("车道在场"), "DN");
@@ -396,10 +396,15 @@ fn dota_hero_registration_stops_at_region_hit_core() {
     );
     let conds = condition_runs(&journal);
     assert_eq!(
-        conds,
+        conds
+            .iter()
+            .copied()
+            .filter(|(t, _, _)| *t == dn)
+            .collect::<Vec<_>>(),
         vec![(dn, program.entry("QX1"), Ok(1))],
         "DN 条件 QX1 真求值为真"
     );
+    assert!(conds.iter().all(|(_, _, result)| result.is_ok()));
     let dispatches = dispatched(&journal);
     assert_eq!(
         dispatches,
@@ -411,39 +416,73 @@ fn dota_hero_registration_stops_at_region_hit_core() {
     assert_eq!(actions.len(), 1, "QP1 恰一条动作边");
     let (entry, outcome) = actions[0];
     assert_eq!(entry, program.entry("QP1"), "动作进入字＝QP1");
-    let Err(VmError::NativeUnsupported { name, anchor, what }) = outcome else {
-        panic!("QP1 应结构化拒：{actions:?}");
-    };
-    assert_eq!(name, "IsUnitInRegion", "断点 native");
-    assert_eq!(*anchor, IS_UNIT_IN_REGION_VA, "断点锚");
-    assert!(
-        what.contains("0x6f0427f0"),
-        "断点因＝区域命中核未展开：{what}"
-    );
+    assert_eq!(outcome, Ok(EXIT_COMPLETED), "QP1 动作结果");
     let exec = lane.chain.script_exec_mut().expect("车道在场");
     let view = sold_view(exec, lane.sold);
-    eprintln!(
-        "ENTER k1={} sel_local={:?} sold_at={:?} camera_target={:?}",
-        hero_of(exec, LOCAL_SLOT),
-        exec.core
-            .misc_ui_flow()
-            .selection
-            .selected_units(LOCAL_SLOT),
-        view.at,
-        exec.core.camera_fog().camera.target_pos
-    );
     assert_sold_untouched(&view, first, LOCAL_SLOT, lane.at, "after-enter");
-    assert_eq!(view.at, at_before, "移位未执行");
-    assert_eq!(hero_of(exec, LOCAL_SLOT), 0, "K1 登记未执行");
+    assert_eq!(hero_of(exec, LOCAL_SLOT), lane.sold, "K1[购买者]＝新英雄");
     assert_eq!(
-        selection_of(exec),
-        selection_before,
-        "清选／加选未执行——选表相同"
+        selection_of(exec).selected_units(LOCAL_SLOT),
+        vec![lane.sold],
+        "QP1 清选并选中售出英雄"
     );
     assert_eq!(
-        exec.core.camera_fog().camera.target_pos,
-        camera_before,
-        "镜头目标未变"
+        exec.core.camera_fog().camera.target_pos[..2],
+        lane.at,
+        "QP1 将镜头目标移到英雄位置"
+    );
+
+    lane.chain
+        .set_txt_tables(war3::objtxt::TxtObjectTable::new());
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let args = [slot(slot_kind::HANDLE, lane.sold)];
+    let fallback = exec.core.try_call("GetUnitName", &args).unwrap();
+    assert_eq!(
+        exec.core.runtime_string_text(fallback.value).as_deref(),
+        Some("Default string")
+    );
+    for handle in [0, lane.sold] {
+        if handle != 0 {
+            exec.core.try_call("RemoveUnit", &args).unwrap();
+        }
+        let value = exec
+            .core
+            .try_call("GetUnitName", &[slot(slot_kind::HANDLE, handle)])
+            .unwrap();
+        assert_eq!(value, slot(slot_kind::STRING, 0));
+    }
+}
+
+#[test]
+fn dota_hero_pick_notice_uses_map_profile_name() {
+    const ENEMY_SLOT: i32 = 7;
+    let mut lane = lane_or_skip(first_sold_type(), LOCAL_SLOT, None);
+    dota_lane::bind_unit_profile(&mut lane.chain);
+    fire_sell(&mut lane);
+    // QZ1 sends the notice to enemies of the buyer. Supply an active enemy
+    // slot explicitly because this fixture omits the original session setup.
+    lane.chain.set_script_local_player_slot(ENEMY_SLOT);
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    exec.core.map_host_mut().slot_states.insert(ENEMY_SLOT, 1);
+    let previous = exec.core.timed_texts().len();
+    let (_, journal) = emit_enter(&mut lane);
+    assert_eq!(
+        action_runs(&journal),
+        vec![(lane.program.entry("QP1"), Ok(EXIT_COMPLETED))]
+    );
+    let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let delivered = &exec.core.timed_texts()[previous..];
+    let has_notice = delivered.iter().any(|notice| {
+        notice.player_slot == ENEMY_SLOT
+            && notice.duration == 40.0
+            && exec
+                .core
+                .runtime_string_text(notice.text_id)
+                .is_some_and(|text| text.ends_with("Lord of Olympus."))
+    });
+    assert!(
+        has_notice,
+        "expected 40-second enemy pick notice: {delivered:?}"
     );
 }
 
@@ -463,20 +502,4 @@ fn dota_sold_unit_timed_life_lasts_two_seconds() {
         .expect("售出单位应有限时生命");
     eprintln!("SOLD timed_life duration={}", state.duration);
     assert_eq!(state.duration, 2.0, "限时生命时长＝2 秒");
-}
-
-/// 英雄登记验收位（2026-12-17）：售出英雄进入地图初始可玩区域后，脚本的 `QP1` 把它
-/// 登记为购买者的英雄（`K1[购买者]`）。当前红——`QP1` 在 `IsUnitInRegion` 处结构化拒
-/// （E-0318 Q5）。修复后去掉 `ignore`；选中请求另受缺口 C 阻挡，须在其后另验。
-#[test]
-#[ignore = "IsUnitInRegion 区域命中核未展开（E-0318 Q5），QP1 在登记前结构化拒（见模块头）"]
-fn dota_new_hero_is_registered_on_entering_playable_area() {
-    let first = first_sold_type();
-    let mut lane = lane_or_skip(first, LOCAL_SLOT, None);
-    fire_sell(&mut lane);
-    let (_, journal) = emit_enter(&mut lane);
-    let actions = action_runs(&journal);
-    eprintln!("ENTER actions={actions:?}");
-    let exec = lane.chain.script_exec_mut().expect("车道在场");
-    assert_eq!(hero_of(exec, LOCAL_SLOT), lane.sold, "K1[购买者]＝新英雄");
 }

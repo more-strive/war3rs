@@ -1,0 +1,52 @@
+Game.dll SHA-256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a; Capstone 5.0.7
+
+6f1e6340 55               push ebp
+6f1e6341 8bec             mov ebp, esp
+6f1e6343 8b4d08           mov ecx, dword ptr [ebp + 8]
+6f1e6346 e805b2feff       call 0x6f1d1550
+6f1e634b 85c0             test eax, eax
+6f1e634d 7502             jne 0x6f1e6351
+6f1e634f 5d               pop ebp
+6f1e6350 c3               ret
+6f1e6351 8b4830           mov ecx, dword ptr [eax + 0x30]
+6f1e6354 33d2             xor edx, edx
+6f1e6356 e845081400       call 0x6f326ba0
+6f1e635b 8bc8             mov ecx, eax
+6f1e635d 5d               pop ebp
+6f1e635e e9bd41ffff       jmp 0x6f1da520
+
+6f326ba0 56               push esi
+6f326ba1 8bf2             mov esi, edx
+6f326ba3 baf8ac986f       mov edx, 0x6f98acf8
+6f326ba8 e873040000       call 0x6f327020
+6f326bad 85c0             test eax, eax
+6f326baf 7415             je 0x6f326bc6
+6f326bb1 8b4828           mov ecx, dword ptr [eax + 0x28]
+6f326bb4 85c9             test ecx, ecx
+6f326bb6 740e             je 0x6f326bc6
+6f326bb8 8b402c           mov eax, dword ptr [eax + 0x2c]
+6f326bbb 49               dec ecx
+6f326bbc 3bce             cmp ecx, esi
+6f326bbe 0f42f1           cmovb esi, ecx
+6f326bc1 8b04b0           mov eax, dword ptr [eax + esi*4]
+6f326bc4 5e               pop esi
+6f326bc5 c3               ret
+6f326bc6 b8dc82986f       mov eax, 0x6f9882dc
+6f326bcb 5e               pop esi
+6f326bcc c3               ret
+
+6f1da520 85c9             test ecx, ecx
+6f1da522 7503             jne 0x6f1da527
+6f1da524 33c0             xor eax, eax
+6f1da526 c3               ret
+6f1da527 51               push ecx
+6f1da528 8b0d3842be6f     mov ecx, dword ptr [0x6fbe4238]
+6f1da52e e88d52feff       call 0x6f1bf7c0
+6f1da533 c3               ret
+6f98acf8 b'name'
+6f9882dc b'Default string'
+
+DotA v6.83d.w3x SHA-256 f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c; MPQ @ 0x200
+Units\CampaignUnitStrings.txt 113340 bytes SHA-256 b8e45b7d4be7080564d82216f4efce44af5cc288a674697d0cedde2b12633aff
+[Hmbr] Name="Lord of Olympus"
+war3map.w3u: MISSING
