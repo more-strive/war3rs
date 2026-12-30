@@ -13,6 +13,9 @@ fn assert_dota_identity(map: &Path) {
 
 include!("../menu_sale.rs");
 include!("../local_ready_tests.rs");
+
+#[path = "../minimal_local_map_tests.rs"]
+mod minimal_local_map_tests;
 use war3::game_session::{PlayRequest, PLAY_REQUEST_GATE_BIT};
 use war3::loader::installroot::sha256_file;
 use war3::menuflow::PlayHandoff;
