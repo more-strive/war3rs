@@ -78,6 +78,8 @@
 
 2026-12-30（O-2）：`bin/game_client/world_build.rs` 从 1794 行拆至 820 行。`world_build/terrain_faces.rs`（219 行）承载阶段 2–5 的地形及附属面，`world_build/scene.rs`（215 行）承载阶段 6–7 的场景定义域、帧驱动和场景物化，`world_build/tests.rs`（587 行）承载原内联测试。入口保留装配调度和既有启动站序。逐段核对与定向验证见[任务记录](../.zcode/plans/game-client-world-build-modules-20261230.md)。
 
+2026-12-30（O-2）：`world_state.rs` 从 1195 行拆至 467 行。`world_state/unit_views.rs`（223 行）承载脚本单位及其状态、属性和能力投影，`world_state/savegame.rs`（431 行）承载存档捕获、恢复及 Timer 域转换，`world_state/tests.rs`（93 行）承载原内联测试。入口保留快照聚合及原公开接口。逐段核对与定向回归见[任务记录](../.zcode/plans/world-state-modules-20261230.md)。
+
 ## 沿留判定（例外条款成立或阻塞在案）
 
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。

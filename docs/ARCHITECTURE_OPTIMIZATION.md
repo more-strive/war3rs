@@ -67,7 +67,7 @@
 | ID | 类别 | 候选 | 优先级 | 状态 |
 |---|---|---|---|---|
 | O-1 | 文档 | 架构文档漂移（`ARCHITECTURE.md` / `lib.rs` 头注 / `rust-toolchain.toml` 注释） | P1 | 部分处理（本文建档＋指针；正文全量刷新待文档账目窗） |
-| O-2 | 代码组织 | 12-28 盘点的 17 个 >1000 行源文件漏登项；3 个第四轮待评估项 | P1 | 部分处理（对局窗口、世界装配已拆分） |
+| O-2 | 代码组织 | 12-28 盘点的 17 个 >1000 行源文件漏登项；3 个第四轮待评估项 | P1 | 部分处理（对局窗口、世界装配、世界状态已拆分） |
 | O-3 | 测试构建 | 573 个集成测试二进制（每个全链 `war3`）链接扇出 | P2 | 待量测 |
 | O-4 | 编译复用 | `#[path]` 双编译核心模块（`compiler.rs`×30、`script_bootstrap.rs`×29、`session_hud.rs`×3） | P1 | 已消案（2026-12-28，`e54096f9af45`） |
 | O-5 | 模块分层 | 跨层小反向依赖 4 类（`fdf→glue`、`glue→render`、`camstate→render`、`render/seqreq→script_runtime`） | P2 | 待评估 |
@@ -98,7 +98,7 @@
 | `render/terrain_shadow_projection.rs` | 1,374 | 呈现链＋接缝审计，可拆 |
 | `render/drawpass/batch.rs` | 1,250 | 纯数据消费端形状，先判表/逻辑 |
 | `game_hud/cmdbar_emit_chain.rs` | 1,237 | 发射链逻辑，可拆 |
-| `world_state.rs` | 1,195 | 快照聚合，可拆 |
+| `world_state.rs` | 1,195 | 2026-12-30 已拆分，入口 467 行，见 [`CODE_AUDIT.md`](CODE_AUDIT.md) |
 | `render/drawpass/q2_farm.rs` | 1,166 | 纯数据消费端形状，先判表/逻辑 |
 | `menuflow/sp_profile.rs` | 1,127 | 屏逻辑，可拆 |
 | `game_hud/coccup.rs` | 1,119 | 屏/HUD 逻辑，可拆 |
