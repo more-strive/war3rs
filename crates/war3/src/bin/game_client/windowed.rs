@@ -1570,6 +1570,31 @@ impl ClientApp {
     }
 }
 
+/// Mirror the client pointer (E-0174 D7) even when the menu captures window input.
+fn collect_window_input(
+    menu: &mut MatchMenu,
+    hud: &HudRuntime,
+    input: &mut WinitInputHost,
+    mouse_pan: &mut MousePanState,
+    event: &WindowEvent,
+) -> bool {
+    let consumed = menu.on_event(hud, event);
+    if !consumed {
+        input.on_window_event(event);
+    }
+    match event {
+        WindowEvent::CursorMoved { position, .. } => {
+            if consumed {
+                input.set_cursor_position(position.x, position.y);
+            }
+            mouse_pan.on_cursor_moved(position.x as f32, position.y as f32);
+        }
+        WindowEvent::CursorLeft { .. } => mouse_pan.on_cursor_left(),
+        _ => {}
+    }
+    consumed
+}
+
 impl ApplicationHandler for ClientApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.gfx.is_some() {
@@ -1642,11 +1667,15 @@ impl ApplicationHandler for ClientApp {
         if !own {
             return;
         }
-        if self.match_menu.on_event(&self.hud, &event) {
+        if collect_window_input(
+            &mut self.match_menu,
+            &self.hud,
+            &mut self.input,
+            &mut self.mouse_pan,
+            &event,
+        ) {
             if self.match_menu.is_modal() {
                 self.minimap_cancel_capture("modal");
-            }
-            if self.match_menu.is_modal() {
                 // Releases while modal are consumed, so drop pre-modal holds.
                 self.scroll_keys = KeyScrollState::default();
                 self.mouse_pan.cancel_drag();
@@ -1661,10 +1690,6 @@ impl ApplicationHandler for ClientApp {
             }
             return;
         }
-        // 输入采集（P1 客户端窗口输入面，E-0174 归属窗收口）：键盘/鼠标/
-        // 滚轮/焦点/关闭先入帧间采集环，帧时一次排空喂 FrameDriver 步①；
-        // 未证族（鼠标命令面/ESC 键码域等）=结构化注记零伪造命令。
-        self.input.on_window_event(&event);
         // 对局窗口左键点选（E-0335 Q4 产品接线面，2026-12-18 消费落码）：
         // 按下→光标近选拾取→写选集（命中 select_only／空点 clear）→HUD
         // 选中态经既有 apply_world 链随帧重渲染。模态 F10 菜单/非在局相位
@@ -1687,11 +1712,9 @@ impl ApplicationHandler for ClientApp {
                 }
             }
         }
-        // 鼠标镜头平移输入镜像（MOUSE-PAN-W）：光标/离窗/失焦/中键。
+        // 地图捕获与镜头拖拽的输入分流（MOUSE-PAN-W / MINIMAP-RUNTIME-W）。
         match &event {
-            WindowEvent::CursorMoved { position, .. } => {
-                self.mouse_pan
-                    .on_cursor_moved(position.x as f32, position.y as f32);
+            WindowEvent::CursorMoved { .. } => {
                 if self.minimap_input.is_captured() {
                     let in_game = self.driver.chain().session().phase().is_in_game();
                     let modal = self.match_menu.view(&self.hud).is_some();
@@ -1709,7 +1732,6 @@ impl ApplicationHandler for ClientApp {
                 }
             }
             WindowEvent::CursorLeft { .. } => {
-                self.mouse_pan.on_cursor_left();
                 self.minimap_cancel_capture("cursor-left");
             }
             WindowEvent::Focused(false) => {
@@ -2075,6 +2097,94 @@ pub(super) fn finish_windowed(app: &mut ClientApp, started: Instant) -> i32 {
         started,
         app.local_slot,
     )
+}
+
+#[cfg(test)]
+pub(super) fn verify_modal_cursor_routing(hud: &HudRuntime) {
+    use war3::game_input::source::NormalizedInput;
+    use winit::dpi::PhysicalPosition;
+    use winit::event::{DeviceId, ElementState, MouseButton};
+
+    let mut menu = MatchMenu::default();
+    let mut input = WinitInputHost::new();
+    let mut mouse_pan = MousePanState::default();
+    let device_id = DeviceId::dummy();
+    let move_to = |[x, y]: [f32; 2]| WindowEvent::CursorMoved {
+        device_id,
+        position: PhysicalPosition::new(f64::from(x), f64::from(y)),
+    };
+    let click = |state| WindowEvent::MouseInput {
+        device_id,
+        state,
+        button: MouseButton::Left,
+    };
+    let press = click(ElementState::Pressed);
+    let release = click(ElementState::Released);
+    let center = |[left, top, right, bottom]: [f32; 4]| {
+        [(left + right) / 2.0, (top + bottom) / 2.0]
+    };
+    let mut route = |event: &WindowEvent| {
+        collect_window_input(&mut menu, hud, &mut input, &mut mouse_pan, event)
+    };
+    let menu_button = center(hud.upper_button_bounds()[1].expect("Menu upper button"));
+    assert!(!route(&move_to(menu_button)));
+    assert!(route(&press));
+    assert!(route(&release));
+
+    let close_button = center(
+        hud.esc_menu_buttons(1)
+            .into_iter()
+            .find(|button| button.code == 8)
+            .expect("return to game button")
+            .bounds,
+    );
+    assert!(route(&move_to(close_button)));
+    assert!(route(&press));
+    assert!(route(&release));
+    assert!(!route(&press));
+    assert!(!menu.is_modal());
+    let [x, y] = close_button.map(|px| px as i32);
+    let pending = input.pending();
+    assert_eq!(pending.len(), 2, "one normal move and one post-modal click");
+    assert_eq!(
+        pending[1].normalized,
+        NormalizedInput::MouseButton {
+            mask: 1,
+            pressed: true,
+            x,
+            y,
+        },
+        "the first click must use the position reached while the menu was open"
+    );
+    assert_eq!(input.last_cursor(), (x, y));
+    assert_eq!(mouse_pan.cursor(), Some(close_button));
+
+    let mut route = |event: &WindowEvent| {
+        collect_window_input(&mut menu, hud, &mut input, &mut mouse_pan, event)
+    };
+    assert!(!route(&move_to(menu_button)));
+    assert!(route(&press));
+    assert!(route(&release));
+    assert!(route(&WindowEvent::CursorLeft { device_id }));
+    assert!(menu.is_modal());
+    assert_eq!(input.pending_len(), 3, "modal leave must not enqueue input");
+    assert_eq!(
+        mouse_pan.cursor(),
+        None,
+        "modal leave must clear the camera mirror"
+    );
+
+    let reentry = [1.0, 200.0];
+    assert!(collect_window_input(
+        &mut menu,
+        hud,
+        &mut input,
+        &mut mouse_pan,
+        &move_to(reentry),
+    ));
+    assert_eq!(input.pending_len(), 3, "modal reentry must not enqueue input");
+    assert_eq!(input.last_cursor(), (1, 200));
+    assert_eq!(mouse_pan.cursor(), Some(reentry));
 }
 
 #[cfg(test)]

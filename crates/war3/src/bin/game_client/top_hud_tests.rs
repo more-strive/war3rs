@@ -331,6 +331,7 @@ fn top_hud_dota_play() {
         }
         assert!(hud.upper_enabled(0));
         super::match_menu::verify_upper_controls(hud);
+        super::windowed::verify_modal_cursor_routing(hud);
 
         let mut normalized: Option<Vec<[f32; 4]>> = None;
         for (w, h) in [(800, 600), (1280, 720), (1920, 1080), (2560, 1440)] {
