@@ -9,7 +9,7 @@
 //! ②证据锚：E-0287 增补二（`docs/evidence/e0287.md`）；摘要
 //! `evidence/summaries/e0287ev2-band-residues.txt` §3（race 19 组码→键）、§4
 //! （QB4-01..06 队色下标）、§6a/§6e（懒名/AI 支）、§7（lvl 捕获）；单源复用＝
-//! `glue::lansession::lmjoin_sel_e0331::fit_text_ellipsis`（FUN_6f2a2540，
+//! `font::ellipsis::fit_text_ellipsis`（FUN_6f2a2540，
 //! E-0331 Q11）、`world_runtime::misc_ui_flow::save_path::path_basename`
 //! （FUN_6f154050，E-0319 增补 Q8B-EV5/E-0317 对合）、
 //! `super::ready_route::convert_ready_identifier`（FUN_6f30e020）。
@@ -32,7 +32,7 @@
 use std::collections::BTreeMap;
 
 use super::ready_route::{convert_ready_identifier, PumpRecordHashRow};
-use crate::glue::lansession::lmjoin_sel_e0331::fit_text_ellipsis;
+use crate::font::ellipsis::fit_text_ellipsis;
 use crate::world_runtime::misc_ui_flow::save_path::path_basename;
 
 // ─────────────────────────

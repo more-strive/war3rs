@@ -70,13 +70,14 @@
 | O-2 | 代码组织 | 12-28 盘点的 17 个 >1000 行源文件漏登项；3 个第四轮待评估项 | P1 | 部分处理（对局窗口、世界装配、世界状态已拆分） |
 | O-3 | 测试构建 | 573 个集成测试二进制（每个全链 `war3`）链接扇出 | P2 | 待量测 |
 | O-4 | 编译复用 | `#[path]` 双编译核心模块（`compiler.rs`×30、`script_bootstrap.rs`×29、`session_hud.rs`×3） | P1 | 已消案（2026-12-28，`e54096f9af45`） |
-| O-5 | 模块分层 | 跨层小反向依赖 4 类（`fdf→glue`、`glue→render`、`camstate→render`、`render/seqreq→script_runtime`） | P2 | 待评估 |
+| O-5 | 模块分层 | 跨层小反向依赖 4 类（`fdf→glue`、`glue→render`、`camstate→render`、`render/seqreq→script_runtime`） | P2 | 部分处理（2026-12-30 UI 三处已迁移；矩阵/RNG 沿留） |
 | O-6 | 测试公共项 | 测试内 `sha256_lf`（46 文件）/本地 `sha256` 副本 → 收口 `tests/common` | P3 | 待归属窗顺手 |
 | O-7 | 重复欠账 | `CONVENTIONS.md` §5 九条（实测全部仍在） | P3 | 待归属窗顺手 |
 | O-8 | 测试文件 | 巨型单测试文件（最大 10,205 行）迁子模块目录 | P2 | 待归属窗 |
 | O-9 | 门禁 | `fontraster`/`win32`/`harness-render` 不在默认门禁（已知边界） | P3 | 维持现状（配方已记） |
 | O-10 | 台账防漂移 | 可选：为「超 1000 行登记」「文档引用」加轻量机械校验 | P3 | 待评估 |
 | O-11 | 战略项 | 单 crate 按 core/render 拆库（非当前瓶颈） | P3 | 暂不启动（先看 O-3/O-4 效果） |
+| O-12 | feature 边界 | `game_input/hotkey_load.rs` 四处无门引用 render 门后的 game_hud 常量 | P2 | 待输入/HUD 归属窗处理 |
 
 ### O-1 架构文档漂移
 
@@ -130,7 +131,8 @@
 
 ### O-5 跨层小反向依赖
 
-- **事实（代码级，去注释后实测）**：
+- **2026-12-30 处理**：`node_f32_prop` 归入 `fdf::tree`，`fit_text_ellipsis` 与私有辅助及原语义测试归入 `font::ellipsis`，`TEXTFRAME_CTOR_VT` 归入 `fdf::cframe::targets`。render/glue 原公开路径均显式再导出，FDF 两个消费方和 glue 控件改用领域单源。三处反向引用已移除，原函数体/常量/测试逐段恒等；定向验证见[任务记录](../.zcode/plans/ui-primitives-o5-20261230.md)。矩阵和 RNG 两类维持待归属状态。
+- **建档事实（代码级，2026-12-28 去注释后实测；前两行已按上条处理）**：
 
 | 反向边 | 边数 | 落点 | 处理建议 |
 |---|---:|---|---|
@@ -179,6 +181,11 @@
 
 - **事实**：`war3` 单 crate 467k 行、573 个测试二进制默认全部链接 `render` 依赖（wgpu/winit）；纯解析/数据测试也要为渲染依赖付编译与链接成本。
 - **建议动作**：先执行 O-3/O-4 并量测；只有当链接/编译成本仍显著、且跨窗增量体验明显受损时，才评估拆出无渲染 core crate + `war3` 门面 re-export。风险：全 crate `crate::` 路径与证据测试装配面大、多窗并发迁移不可控。当前结论：**不做**。
+
+### O-12 输入/HUD 的 feature 边界
+
+- **事实（2026-12-30，`436aa9449`）**：`cargo check --offline -p war3 --lib --no-default-features` 基线 5 处 E0433，其中 O-5 的 `glue/widgets.rs` 一处已处理；余下 `game_input/hotkey_load.rs` 四处引用 `game_hud::cmdbar_bind::FINDBUTTON_VA` 与 `game_hud::resources::command_bar::{PUSH_FACE_AC790,BAR_SLOT_OFF,BAR_TAIL_TAG_OFF}`。game_input 无 render 门，game_hud 受 render 门控。
+- **范围与下一步**：归输入/HUD 窗核对四常量的证据归属及消费者，按契约迁移常量并兼容原路径，或据有效构建约束处理门控。不得为过编译复制常量值或扩入默认 feature。本轮仅登记，不跨入热键行为和 HUD 范围；相关日志见 O-5 任务记录。
 
 ## 3. 保持不动（防止未来误统一）
 

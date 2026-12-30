@@ -52,6 +52,10 @@ pub const CLAYER_VT: u32 = 0x6f95_a5c0;
 /// CObserver 主表 0x6f95651c（6 槽）。
 pub const COBSERVER_VT: u32 = 0x6f95_651c;
 
+/// E-0334 MENU-EV3 Q6 §X1（docs/evidence/e0334.md）。
+/// CTextFrame ctor vtable 钉（§X1.vt：`mov [esi],0x6f95bcbc`@0x6f0ae2cf）。
+pub const TEXTFRAME_CTOR_VT: u32 = 0x6f95_bcbc;
+
 /// AU 内存标签（AddChild 分配 tag）`.?AULAYERNODE_CLayer@@`。
 pub const AU_LAYERNODE_TAG: usize = 0x6fb7_cc00;
 /// SetAlpha 走查节点 AU 标记（同 LAYERNODE 带）。

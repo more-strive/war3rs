@@ -273,6 +273,19 @@ pub struct Node {
     pub text: Option<TextValue>,
 }
 
+/// 读取节点上单浮点属性的值（如 `PopupButtonInset`、`SliderMinValue` 等）。
+pub fn node_f32_prop(node: &Node, prop_name: &str) -> Option<f32> {
+    node.properties
+        .iter()
+        .rev()
+        .find(|p| p.name == prop_name)
+        .and_then(|p| p.values.first())
+        .and_then(|v| match v {
+            Value::Num(s) => s.parse::<f32>().ok(),
+            _ => None,
+        })
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameTree {
     root: NodeId,

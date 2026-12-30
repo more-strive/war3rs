@@ -20,6 +20,8 @@ use crate::fdf::layout::TEXT_MIN_EXTENT;
 use crate::fdf::tree::{FrameTree, Node, NodeKind};
 use crate::fdf::Value;
 
+pub use crate::fdf::tree::node_f32_prop;
+
 /// 文本节点自适应宽高回调签名：`(node, text_override) -> [width_ui, height_ui]`。
 ///
 /// 返回 FDF UI 域单位（`0.8×0.6` 空间）；任一分量为 `None` 时由 `text_factor_or_measured`
@@ -365,19 +367,6 @@ pub fn node_str_prop<'a>(node: &'a Node, prop_name: &str) -> Option<&'a str> {
         .and_then(|v| match v {
             Value::Str(s) | Value::Ident(s) => Some(s.as_str()),
             Value::Num(_) => None,
-        })
-}
-
-/// 读取节点上单浮点属性的值（如 `PopupButtonInset`、`SliderMinValue` 等）。
-pub fn node_f32_prop(node: &Node, prop_name: &str) -> Option<f32> {
-    node.properties
-        .iter()
-        .rev()
-        .find(|p| p.name == prop_name)
-        .and_then(|p| p.values.first())
-        .and_then(|v| match v {
-            Value::Num(s) => s.parse::<f32>().ok(),
-            _ => None,
         })
 }
 

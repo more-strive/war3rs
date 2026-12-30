@@ -54,6 +54,7 @@ pub use markup::*;
 // - [`metrics`]：CGxFont 请求高→像素高→ascender 像素（半元取整）/ em 比 /
 //   OUTLINE 面。
 pub mod chain;
+pub mod ellipsis;
 pub mod metrics;
 pub mod textblock;
 

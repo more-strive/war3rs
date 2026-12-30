@@ -19,6 +19,9 @@
 | zlib 段解压 / crc32 | `mpq/inflate.rs`、`save::crc32`（表 0x6fa69168 同源） | 跨域复算复用（replay 先例） | `replay.rs` |
 | harness::json | `harness/json.rs`（parse/JsonValue） | workspace 唯一 JSON 实现，刻意零 serde；跨 crate（war3-recorder） | war3-recorder `envinfo/assemble/plan/input` |
 | UI 控件状态 | `glue/widgets.rs` 的 `CheckBoxState`、`SliderState`、`PopupMenuState`、`EditBoxState` | 同契约的控件状态与事件原语；调用方提供帧名、字号和页面交互规则 | `menuflow/options_widgets.rs`、`menuflow/lan/teamsetup_ui.rs` |
+| FDF 节点浮点属性 | `fdf::tree::node_f32_prop`（2026-12-30 O-5 自 render 迁入；`render::frameui` 保留再导出） | 末声明优先，只解析首个数值字面；缺值/错误类型/解析失败返回 None | `glue::widgets::PopupMenuState::apply_menu_template_style`、frameui、options_widgets |
+| UI 截断省略 | `font::ellipsis::fit_text_ellipsis`、`ELLIPSIS`（2026-12-30 O-5 自 glue 迁入；`glue::lansession::lmjoin_sel_e0331` 保留再导出） | E-0331 Q11/GAMENAME-EV；显式 advance 闭包、缓冲上限及三轮 UTF-8 退位；真实字形度量适配沿留 | `fdf::slot55::loading_row_content`、LAN 局名/房主/行文本 |
+| 帧构造虚表锚 | `fdf::cframe::targets::TEXTFRAME_CTOR_VT`（E-0334 MENU-EV3 Q6；`glue::builders` 保留再导出） | 装载带帧构造记录与既有构造表共用常量，保留既有名称和证据范围 | `fdf::slot55::loading_band_fill`、menu_misc_ev3_consume2 |
 | UI 布局与绘制 | `fdf/layout.rs::SlotQuadEval`、`render::walk_screen_with_widgets_xy` | FDF 锚点求解和通用帧走查；页面负责输入和动态内容 | `menuflow/runtime/refresh.rs`、`game_hud/first_frame.rs` |
 | 测试辅助 | `crates/war3/tests/common/` 的 `sha256`、`jass_corpus`、`native_ledger` | 内容身份钉与语料读取、台账取样 | 证据集成测试 |
 | FrameArena 帧容器 | `fdf/cframe.rs` | UI 栈帧生命周期 | fdf/instantiate、fdf/cframe/build、dialog/face、game_hud |

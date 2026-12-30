@@ -416,7 +416,7 @@ impl PopupMenuState {
     /// `MenuItem` 装填与 `PopupButtonInset`（宿主 `CPopupMenu` 节点）留调用方；缺属性
     /// 保持 [`Self::default`]。
     pub fn apply_menu_template_style(&mut self, menu_node: &crate::fdf::tree::Node) {
-        use crate::render::frameui::node_f32_prop;
+        use crate::fdf::tree::node_f32_prop;
         if let Some(ih) = node_f32_prop(menu_node, "MenuItemHeight") {
             self.item_height = ih;
         }

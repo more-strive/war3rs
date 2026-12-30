@@ -7,6 +7,8 @@
 //!
 //! 构建器被调语义（`this+0x100` 构建器槽装载路径）沿 E-0059 未决⑥留开，本面只做静态表。
 
+pub use crate::fdf::cframe::targets::TEXTFRAME_CTOR_VT;
+
 /// 一屏的构建器静态描述（E-0013 全表 24 行逐行转录）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BuilderInfo {
@@ -501,8 +503,6 @@ pub const TEXT_OFF_SUBFRAME_254: usize = 0x254;
 /// [esi]=vt 0x6f95bcbc——与既有 [`TEXTFRAME_CTOR`]=0x6f0a9000（池运行对象
 /// 构造体）异体同名族，命名按「帧型 ctor」区分）。
 pub const TEXTFRAME_FRAMED_CTOR: u32 = 0x6f0a_e290;
-/// CTextFrame ctor vtable 钉（§X1.vt：`mov [esi],0x6f95bcbc`@0x6f0ae2cf）。
-pub const TEXTFRAME_CTOR_VT: u32 = 0x6f95_bcbc;
 /// ctor 三子帧槽站：+0x250@0x6f0ae3f9。
 pub const TEXTFRAME_CTOR_SLOT250_STATION: u32 = 0x6f0a_e3f9;
 /// ctor 三子帧槽站：+0x254@0x6f0ae404（+0x254 唯一写站）。

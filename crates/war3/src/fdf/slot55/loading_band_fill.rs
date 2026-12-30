@@ -40,9 +40,9 @@
 //! 场景全 flag=1）——按趟分类独立于旗承载并登记；就绪向量 0x100 量子不建模
 //! （Rust Vec 承载）；标题行字高真机渲染值归 harness（语料 0.013 在档）。
 
+use crate::fdf::cframe::targets::TEXTFRAME_CTOR_VT;
 use crate::fdf::cframe::{targets as cftargets, DefNode, FrameArena};
 use crate::fdf::layout::{extent, text_extent_e0315};
-use crate::glue::builders::TEXTFRAME_CTOR_VT;
 
 use super::loading_band::{
     binding_station_def, BandEvent, BandPass, LoadingBand, PlayerRecord, ROW_SPACING,
