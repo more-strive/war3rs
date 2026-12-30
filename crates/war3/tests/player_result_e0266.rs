@@ -340,7 +340,8 @@ fn player_event_registration_binds_player() {
         EventBinds {
             region: None,
             filter: None,
-            player: None
+            player: None,
+            chat: None,
         }
     );
     let _ = KEY_PLAYER_VICTORY;

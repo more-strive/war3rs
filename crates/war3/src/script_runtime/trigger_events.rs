@@ -462,6 +462,13 @@ fn handle_token_index(sig: &str, token: &str) -> Option<usize> {
     None
 }
 
+/// 聊天注册原参数。句柄在当前脚本会话的字符串域内解析。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlayerChatMatch {
+    pub pattern_id: i32,
+    pub exact_match: bool,
+}
+
 /// 一条注册记录（注册链五步的产品面产物：键+触发器+序号；区域族=
 /// E-0267 §6 增 region/filter 落位——FUN_6f25cbd0 [reg+0x34]/[reg+0x38]）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -479,10 +486,10 @@ pub struct TriggerEventRegistration {
     pub region: Option<i32>,
     /// 区域族 filter 句柄（[reg+0x38]；None=未带 filter）。
     pub filter: Option<i32>,
-    /// PlayerEvent 族源玩家槽绑定（TriggerRegisterPlayerEvent/StateEvent/
-    /// AllianceChange 的 whichPlayer 实参——fire 桶按源玩家过滤，E-0266
-    /// RemovePlayer 火面消费）。
+    /// 源玩家槽，由注册的 `whichPlayer` 实参解析。
     pub player: Option<i32>,
+    /// `TriggerRegisterPlayerChatEvent` 的匹配参数（E-0263、E-0327 B10）。
+    pub chat: Option<PlayerChatMatch>,
 }
 
 /// 注册绑定参数组（区域/玩家族的源对象实参——native 桥侧统一装配）。
@@ -492,8 +499,10 @@ pub struct EventBinds {
     pub region: Option<i32>,
     /// 区域 filter 句柄（[reg+0x38]）。
     pub filter: Option<i32>,
-    /// PlayerEvent 族源玩家槽。
+    /// 源玩家槽。
     pub player: Option<i32>,
+    /// 聊天注册的匹配参数。
+    pub chat: Option<PlayerChatMatch>,
 }
 
 /// 注册拒绝（结构化；对应注册链①③步门）。
@@ -544,7 +553,7 @@ impl TriggerEventRegistry {
             EventBinds {
                 region,
                 filter,
-                player: None,
+                ..EventBinds::default()
             },
         )
     }
@@ -581,6 +590,7 @@ impl TriggerEventRegistry {
             region: binds.region,
             filter: binds.filter,
             player: binds.player,
+            chat: binds.chat,
         };
         self.registrations.push(rec);
         Ok(rec)

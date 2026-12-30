@@ -644,6 +644,51 @@ endfunction
     }
 }
 
+#[test]
+fn player_chat_registration_keeps_source_and_match_arguments() {
+    let compiled = compile(
+        r#"
+type trigger extends handle
+type player extends handle
+type event extends handle
+
+globals
+    string chat_prefix = "go"
+endglobals
+
+function arm takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    local string prompt = chat_prefix + " now"
+    call TriggerRegisterPlayerChatEvent(null, Player(0), "ignore", true)
+    call TriggerRegisterPlayerChatEvent(t, Player(2), "ready", true)
+    call TriggerRegisterPlayerChatEvent(t, Player(4), prompt, false)
+endfunction
+"#,
+    );
+    let assembled = assemble(&compiled);
+    let program = assembled.program();
+    let mut domain = boot_domain(&program);
+    run_fn(&mut domain, &program, "arm");
+
+    let registrations = domain.core.registry.registrations();
+    assert_eq!(registrations.len(), 2);
+    for (registration, (player, pattern, exact_match)) in registrations
+        .iter()
+        .zip([(2, "ready", true), (4, "go now", false)])
+    {
+        assert_eq!(registration.native.name, "TriggerRegisterPlayerChatEvent");
+        assert_eq!(registration.player, Some(player));
+        let chat = registration.chat.expect("chat registration arguments");
+        assert_eq!(chat.exact_match, exact_match);
+        assert_eq!(
+            domain
+                .string_text(program.symbol_names, chat.pattern_id)
+                .as_deref(),
+            Some(pattern)
+        );
+    }
+}
+
 // ===== 5) 源侧三态登记档钉死（world_events::trigger_sources） =====
 
 /// 21 行与 REGISTRATION_FAMILY 名集对合；三态分类钉死（**E-0263 §6 扩张

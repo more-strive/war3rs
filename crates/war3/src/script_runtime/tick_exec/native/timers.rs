@@ -3,7 +3,7 @@
 use crate::jass::slot_kind;
 use crate::script_runtime::stream_vm::{NativeUnsupported, Slot};
 use crate::script_runtime::trigger_events::{
-    self, enum_arg_index, registration_native, TriggerEventReject,
+    self, enum_arg_index, registration_native, PlayerChatMatch, TriggerEventReject,
 };
 use crate::tick_consumers::{
     create_timer_e0231, get_expired_timer_e0231, timer_start_e0231, GetExpiredTimerOutcome,
@@ -201,7 +201,7 @@ impl TickExecCore {
                     .map(|i| args.get(i).map(|s| s.value as u32).unwrap_or(u32::MAX));
                 // 区域族实参（TriggerRegisterEnter/LeaveRegion(trigger,region,
                 // filter)——[reg+0x34]/[reg+0x38] 落位面=E-0267 §6）；PlayerEvent
-                // 三族 whichPlayer(args[1])=源玩家槽绑定（E-0266 RemovePlayer
+                // 族 whichPlayer(args[1])=源玩家槽绑定（E-0266 RemovePlayer
                 // 火面按玩家过滤）。
                 let mut binds = trigger_events::EventBinds::default();
                 if name == "TriggerRegisterEnterRegion" || name == "TriggerRegisterLeaveRegion" {
@@ -213,8 +213,15 @@ impl TickExecCore {
                     "TriggerRegisterPlayerEvent"
                         | "TriggerRegisterPlayerStateEvent"
                         | "TriggerRegisterPlayerAllianceChange"
+                        | "TriggerRegisterPlayerChatEvent"
                 ) {
                     binds.player = player_slot_of(handle_arg(args, 1));
+                }
+                if name == "TriggerRegisterPlayerChatEvent" {
+                    binds.chat = Some(PlayerChatMatch {
+                        pattern_id: handle_arg(args, 2),
+                        exact_match: handle_arg(args, 3) != 0,
+                    });
                 }
                 let reg_result = self
                     .registry
