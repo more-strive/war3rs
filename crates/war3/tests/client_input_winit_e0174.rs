@@ -390,6 +390,39 @@ fn winit_host_mouse_wheel_focus_close_cores() {
     assert_eq!(h.pending_len(), 0);
 }
 
+#[test]
+fn first_click_uses_handoff_position_without_replaying_menu_input() {
+    let mut host = WinitInputHost::new();
+    assert_eq!(host.last_cursor(), (0, 0));
+    host.set_cursor_position(317.75, 82.5);
+    assert!(host.pending().is_empty());
+
+    host.on_mouse_input(ElementState::Pressed, MouseButton::Left);
+    assert_eq!(host.pending_len(), 1);
+    assert_eq!(
+        host.pending()[0].normalized,
+        NormalizedInput::MouseButton {
+            mask: 1,
+            pressed: true,
+            x: 317,
+            y: 82,
+        }
+    );
+
+    host.on_cursor_moved(550.0, 210.0);
+    assert_eq!(host.last_cursor(), (550, 210));
+    host.on_mouse_input(ElementState::Released, MouseButton::Left);
+    assert_eq!(
+        host.pending()[2].normalized,
+        NormalizedInput::MouseButton {
+            mask: 1,
+            pressed: false,
+            x: 550,
+            y: 210,
+        }
+    );
+}
+
 // ===== 面三：headless 输入序列全链（Booty Bay 真档） =====
 
 /// war3.mpq 档内 (2)BootyBay.w3m 提取到临时盘（input_ring_e0174 同法）。

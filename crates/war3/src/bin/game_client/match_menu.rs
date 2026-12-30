@@ -149,6 +149,10 @@ impl MatchMenu {
         }
     }
 
+    pub(super) fn set_cursor_position(&mut self, x: f32, y: f32) {
+        self.mouse = Some([x, y]);
+    }
+
     pub(super) fn on_event(&mut self, hud: &HudRuntime, event: &WindowEvent) -> bool {
         let modal = self.panel != 0;
         match event {
@@ -159,7 +163,7 @@ impl MatchMenu {
                 false
             }
             WindowEvent::CursorMoved { position, .. } => {
-                self.mouse = Some([position.x as f32, position.y as f32]);
+                self.set_cursor_position(position.x as f32, position.y as f32);
                 modal
             }
             WindowEvent::CursorLeft { .. } => {
@@ -441,7 +445,7 @@ pub(super) fn verify_upper_controls(hud:&mut HudRuntime){
     for (i,key) in [KeyCode::F9,KeyCode::F10,KeyCode::F11,KeyCode::F12].into_iter().enumerate(){
         let target=center(hud.upper_button_bounds()[i].unwrap());
         // A press only activates when released over the same button.
-        menu.mouse=Some(target);
+        menu.set_cursor_position(target[0], target[1]);
         assert!(menu.on_event(hud,&press));
         assert_eq!(menu.upper_view(hud).pressed,Some(i));
         // E-0209 C4: losing focus clears Pushed and the cursor.

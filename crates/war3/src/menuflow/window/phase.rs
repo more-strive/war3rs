@@ -124,10 +124,20 @@ impl MenuWindowPhase {
         }
     }
 
+    /// 当前窗口内最近一次宿主光标位置，供释放窗口前读取。
+    pub fn cursor_position(&self) -> Option<winit::dpi::PhysicalPosition<f64>> {
+        let position = self.app.cursor_position?;
+        let size = self.app.gfx.as_ref()?.window.inner_size();
+        ((0.0..f64::from(size.width)).contains(&position.x)
+            && (0.0..f64::from(size.height)).contains(&position.y))
+        .then_some(position)
+    }
+
     /// 相位切换：释放 GFX（与 [`MenuApp`] 的 `exiting` 清理同序），保留窗口
     /// 句柄交世界相位复用。`None`＝窗口未建（GFX 未就绪即交接——结构化缺席，
     /// 由宿主自建窗口）。
     pub fn take_window(&mut self) -> Option<Arc<Window>> {
+        self.app.cursor_position = None;
         self.app.release_gfx()
     }
 

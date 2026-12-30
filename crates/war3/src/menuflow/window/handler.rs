@@ -6,6 +6,7 @@ use winit::window::Window;
 
 impl MenuApp {
     pub(super) fn attach_window(&mut self, window: Arc<Window>, el: &ActiveEventLoop) {
+        self.cursor_position = None;
         match WindowGfx::new(window, "menuflow-device") {
             Ok(mut gfx) => {
                 let init = gfx.window.inner_size();
@@ -60,7 +61,9 @@ impl ApplicationHandler for MenuApp {
         self.attach_window(window, el);
     }
 
-    fn suspended(&mut self, _el: &ActiveEventLoop) {}
+    fn suspended(&mut self, _el: &ActiveEventLoop) {
+        self.cursor_position = None;
+    }
 
     fn window_event(
         &mut self,
@@ -165,6 +168,7 @@ impl ApplicationHandler for MenuApp {
                 route_ime_commit(&mut self.menu, now, &text);
             }
             WindowEvent::CursorMoved { position, .. } => {
+                self.cursor_position = Some(position);
                 // 物理像素=客户域（缺省 800×600、随拉伸=resized_host 更新后的
                 // 客户域；引擎坐标=客户域像素——E-0174 D7 读侧；case9 视口钳制
                 // 在鼠标面内）。
@@ -175,6 +179,9 @@ impl ApplicationHandler for MenuApp {
                     position.y as i32,
                     false,
                 );
+            }
+            WindowEvent::CursorLeft { .. } => {
+                self.cursor_position = None;
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let Some((x, y)) = self.menu.cursor else {
@@ -221,6 +228,7 @@ impl ApplicationHandler for MenuApp {
                 mouse::feed_wheel(&mut self.menu, x as i32, y as i32);
             }
             WindowEvent::Focused(false) => {
+                self.cursor_position = None;
                 // WM_ACTIVATE→按钮掩码清（E-0174 D7 已证效果；路由边沿链
                 // 同步复位=工程承载注记）。
                 mouse::feed_focus_lost(&mut self.menu);

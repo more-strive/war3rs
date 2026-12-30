@@ -124,7 +124,10 @@ pub(super) enum WindowSource {
     /// 复用在窗菜单相位的窗口（经菜单托管交接：同一 winit 事件循环、同一
     /// 窗口句柄——E-0012/E-0139 窗口/全屏启动时一次选定，菜单与对局同窗同
     /// 模式；GFX 由本相位在新 `Instance` 上重建）。
-    Reuse(Arc<Window>),
+    Reuse {
+        window: Arc<Window>,
+        cursor_position: Option<winit::dpi::PhysicalPosition<f64>>,
+    },
 }
 
 /// 帧重入闸（WINDOW-MOVE-FPS-W）：`RedrawRequested` 与窗口移动补帧两路
@@ -493,7 +496,7 @@ impl ClientApp {
     /// E-0210 未决④沿守）；空点＝`clear_selection`（引擎空快照应用宿主
     /// `0x6f372a90` 的产品等价）。相机矩阵单源＝`game_camera::from_state`
     /// （与呈现同帧读面——事件时相机为上一帧值，引擎同用光标缓存域）。
-    /// 光标＝最近 `CursorMoved` 客户域物理像素（首帧未动＝(0,0) 如实，
+    /// 光标＝最近 `CursorMoved` 客户域物理像素（可由同窗菜单相位交接，
     /// winit MouseInput 无坐标域）。逐次一行结构化记录（点击频度低，无
     /// 逐帧抑制需求）。
     fn world_left_click(&mut self) {
@@ -1585,7 +1588,16 @@ impl ApplicationHandler for ClientApp {
                     return;
                 }
             },
-            WindowSource::Reuse(reused) => {
+            WindowSource::Reuse {
+                window: reused,
+                cursor_position,
+            } => {
+                if let Some(position) = cursor_position {
+                    self.input.set_cursor_position(position.x, position.y);
+                    let (x, y) = (position.x as f32, position.y as f32);
+                    self.match_menu.set_cursor_position(x, y);
+                    self.mouse_pan.on_cursor_moved(x, y);
+                }
                 println!(
                     "WINDOW-REUSED w={} h={} (经在窗菜单相位交接：同一事件循环同一窗口，E-0012/E-0139 同窗同模式)",
                     reused.inner_size().width,

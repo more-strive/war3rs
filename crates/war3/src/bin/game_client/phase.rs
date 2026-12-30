@@ -207,6 +207,7 @@ impl PhaseApp {
             }
         }
         if menu.handoff_released() && self.world.is_some() {
+            let cursor_position = menu.cursor_position();
             let window = menu.take_window();
             // 菜单窗口开启了 IME（menuflow 在窗 handler）；世界窗口缺省不允许
             // IME——复用句柄时复位到世界相位原状。
@@ -220,7 +221,11 @@ impl PhaseApp {
             }
             let world = self.world.take().expect("handoff_released ⇒ 装配产物在案");
             print_windowed_mode(&self.args, world.mode_prefs.as_ref());
-            let mut app = client_app(world, &self.args, phase_window_source(window));
+            let mut app = client_app(
+                world,
+                &self.args,
+                phase_window_source(window, cursor_position),
+            );
             println!("PHASE-HANDOFF menu->world (同一事件循环同一窗口；E-0012/E-0139 同窗同模式)");
             // 世界窗口 GFX 就绪（surface/device/configure；全屏支同原入口）。
             ApplicationHandler::resumed(&mut app, el);
@@ -284,9 +289,15 @@ impl PhaseApp {
 
 /// 相位交接的窗口来源：菜单窗口句柄在案＝复用；缺席＝自建（世界窗口缺省
 /// 属性，与 `--map` 直进窗口模式同形）。
-fn phase_window_source(window: Option<Arc<Window>>) -> WindowSource {
+fn phase_window_source(
+    window: Option<Arc<Window>>,
+    cursor_position: Option<winit::dpi::PhysicalPosition<f64>>,
+) -> WindowSource {
     match window {
-        Some(reused) => WindowSource::Reuse(reused),
+        Some(window) => WindowSource::Reuse {
+            window,
+            cursor_position,
+        },
         None => WindowSource::Create(
             winit::window::Window::default_attributes().with_title(WINDOW_TITLE),
         ),
@@ -360,7 +371,7 @@ pub(super) fn run_windowed_world(
     started: Instant,
 ) -> i32 {
     print_windowed_mode(&args, launch.mode_prefs.as_ref());
-    let world = client_app(launch, &args, phase_window_source(None));
+    let world = client_app(launch, &args, phase_window_source(None, None));
     run_phase(PhaseApp::new(Phase::World(world), args, root, started))
 }
 
@@ -387,6 +398,9 @@ mod tests {
     /// 窗口来源折算：句柄在案＝复用；缺席＝自建（两支互斥）。
     #[test]
     fn window_source_reuses_handle_or_creates() {
-        assert!(matches!(phase_window_source(None), WindowSource::Create(_)));
+        assert!(matches!(
+            phase_window_source(None, Some(winit::dpi::PhysicalPosition::new(12.0, 34.0))),
+            WindowSource::Create(_)
+        ));
     }
 }

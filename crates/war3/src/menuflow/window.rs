@@ -85,6 +85,8 @@ struct MenuApp {
     exit_requested: bool,
     /// 修饰键按下态（E-0117 两段体入参侧读数；winit 按下态显式喂入）。
     mods: InputReadings,
+    /// 最近一次窗口光标位置，供同窗切入对局时交接。
+    cursor_position: Option<winit::dpi::PhysicalPosition<f64>>,
     /// 未路由键去重集（Debug 串退化哈希）。
     unrouted_seen: std::collections::HashSet<u32>,
     /// `--dump-frame` 落盘目标（工程诊断面；w45 呈现缺陷窗起=逐屏首帧
@@ -226,6 +228,7 @@ impl MenuApp {
             error: false,
             exit_requested: false,
             mods: InputReadings::default(),
+            cursor_position: None,
             unrouted_seen: std::collections::HashSet::new(),
             dump_frame: cfg.dump_frame.clone(),
             dumped_screens: std::collections::HashSet::new(),

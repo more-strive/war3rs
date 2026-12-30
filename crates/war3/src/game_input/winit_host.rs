@@ -255,10 +255,15 @@ impl WinitInputHost {
         self.last_cursor
     }
 
+    /// Store the current client position without emitting an input record.
+    pub fn set_cursor_position(&mut self, x: f64, y: f64) {
+        self.last_cursor = (x as i32, y as i32);
+    }
+
     /// 鼠标移动映射核（物理像素客户坐标；winit 位置=窗口客户域）。
     pub fn on_cursor_moved(&mut self, x: f64, y: f64) {
-        let (x, y) = (x as i32, y as i32);
-        self.last_cursor = (x, y);
+        self.set_cursor_position(x, y);
+        let (x, y) = self.last_cursor;
         self.ring.push(InputOrigin::Winit, host_mouse_move(x, y));
     }
 
