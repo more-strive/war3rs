@@ -28,4 +28,3 @@
 - `python -I -X utf8 evidence/parsers/e0344_local_player_chain.py --check`：退出0，`CHECK OK same-hash`；摘要仍为 `5cc4f94a88e558b2faf64701be4f6356c043430ca9acc28c44836c3bcf7c3d43`，谓词/站点失败均0；日志 `.local/local-ready-removal-20261230/evidence-check.log`。
 - 仅改动的4件 Rust 文件定向 rustfmt；证据索引行只更消费引用，状态仍为部分证据/部分。
 - 测试构建附带既有 `game_client` 的12条未使用项/导入警告，本刀未触碰这些文件。**全量未跑（多窗口令）**。
-
