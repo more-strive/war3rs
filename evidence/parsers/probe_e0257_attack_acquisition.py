@@ -13,10 +13,15 @@ SUMMARY = ROOT / "evidence/summaries/e0257-attack-acquisition.txt"
 
 QUERY_SELECTORS = {0x0a: 0x6f661173, 0x11: 0x6f661286, 0x1f: 0x6f6613de}
 EVENT_SELECTORS = (
+    (0xd0163, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47cf83),
+    (0xd016a, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47cfa0),
     (0xd0198, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d113),
     (0xd01a0, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d113),
     (0xd01a2, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d07e),
     (0xd01a4, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d053),
+    (0xd01af, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d035),
+    (0xd01b2, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d0d3),
+    (0xd016b, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e0499),
     (0xd016c, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e04ac),
     (0xd0196, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e0579),
     (0xd0198, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e0587),
@@ -79,11 +84,26 @@ WINDOWS = (
     ("Owner flag set and clear arms", 0x6f672f30, 0x6f672f52),
     ("Resolve snapshot coordinates and clear finish flag", 0x6f47fc2c, 0x6f47fcc1),
     ("Dispatch snapshot point task to movement", 0x6f5e04ac, 0x6f5e04bf),
+    ("Initialize zero for attack delay comparison", 0x6f001a30, 0x6f001a3c),
+    ("Push ordinary point order and choose initial mode", 0x6f47d613, 0x6f47d6e1),
+    ("Push automatic target tasks for mode 1 and other modes", 0x6f476eda, 0x6f476f72),
+    ("Dispatch attack delay task", 0x6f47cf83, 0x6f47cf91),
+    ("Dispatch attack cooldown wait task", 0x6f47cfa0, 0x6f47cfae),
+    ("Dispatch attack delay timer event", 0x6f47d035, 0x6f47d043),
+    ("Dispatch attack cooldown timer event", 0x6f47d0d3, 0x6f47d0e1),
+    ("Attack bind stops dispatch when entering startup", 0x6f480ee7, 0x6f480f15),
+    ("Attack cooldown wait", 0x6f480f80, 0x6f480ffb),
+    ("Arm the attack cooldown timer", 0x6f47f9da, 0x6f47f9f3),
+    ("Pop attack cooldown wait on timer event", 0x6f47cc86, 0x6f47ccbb),
+    ("Arm attack delay and stop dispatch", 0x6f481350, 0x6f4813c6),
+    ("Pop attack delay on timer event", 0x6f47dca0, 0x6f47dcc5),
+    ("Point range gate depends on dispatch argument", 0x6f5e24b3, 0x6f5e2510),
+    ("Point task holds the top and registers active movement", 0x6f5e2664, 0x6f5e26a2),
 )
 
 
 def render():
-    lines = ["E-0257 R9/R10 acquisition, task handoff and attack target notices. Static PE, no process execution."]
+    lines = ["E-0257 R9/R10/R11 acquisition, attack target notices and task redispatch. Static PE, no process execution."]
     checked = 0
 
     def check(label, actual, expected):
