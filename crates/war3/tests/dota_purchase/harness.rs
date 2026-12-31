@@ -25,7 +25,6 @@ use war3::script_runtime::tick_exec::{
 use war3::script_runtime::trigger_events::{DispatchOutcome, FireReport, KEY_ENTER_REGION};
 use war3::world_entry::WorldEntryChain;
 use war3::world_runtime::misc_ui_flow::SelectionState;
-use war3::world_runtime::region_detect::RegionEventKind;
 
 /// 酒馆类型 `n008`（E-0323 事实 B 表首行，Intelligence (Sentinel - 1)）。
 pub const TAVERN_N008: i32 = 0x6e_30_30_38;
@@ -475,28 +474,6 @@ pub fn region_of_dn(lane: &mut PurchaseLane) -> i32 {
     regs[0].region.expect("DN 的登记绑定 region")
 }
 
-/// 对单位显式发射区域进入事件（`DN` 的 region），返回窗口内 journal 边
-/// （英雄登记断点读数用——显式输入，非引擎语义断言）。
-pub fn emit_enter(lane: &mut PurchaseLane, unit: i32) -> Vec<TriggerJournalEntry> {
-    let region = region_of_dn(lane);
-    let program = lane.program.program();
-    let exec = lane.chain.script_exec_mut().expect("车道在场");
-    exec.core.clear_trigger_journal();
-    exec.emit_region_event(
-        &program,
-        RegionEventKind::Enter,
-        region,
-        unit,
-        &|_| true,
-        true,
-    );
-    let journal: Vec<_> = exec.core.trigger_journal().iter().cloned().collect();
-    for e in &journal {
-        eprintln!("ENTER seq={} {:?}", e.seq, e.op);
-    }
-    journal
-}
-
 /// 语料缺席时 skip（严格模式失败）。
 pub fn lane_or_skip() -> PurchaseLane {
     match purchase_lane() {
@@ -522,6 +499,9 @@ pub fn assert_rejected(
     assert!(report.charged.is_none(), "拒绝面零扣款");
     assert!(report.emission.is_none(), "拒绝面零发射");
     assert_eq!(sell_fire_core_count(journal), 0, "拒绝面零售卖事件激发核边");
+    assert!(journal
+        .iter()
+        .all(|entry| !matches!(entry.op, TriggerJournalOp::RegionEmitted { .. })));
     assert_eq!(alive_unit_count(lane), before_count, "拒绝面零新增单位");
     assert_eq!(
         player_state(lane, LOCAL_SLOT, PLAYER_STATE_GOLD),

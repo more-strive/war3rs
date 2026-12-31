@@ -3,8 +3,12 @@
 use crate::script_runtime::boot::CompiledProgram;
 use crate::script_runtime::stream_vm::VmError;
 use crate::script_runtime::trigger_events::{self, DispatchOutcome};
+use crate::world_runtime::boolexpr;
+use crate::world_runtime::region_detect::RegionEventKind;
+use crate::world_runtime::unit_attrs::CTX_FILTER_SLOT;
 
-use super::{CtxSlot3, TickExecDomain, TriggerJournalOp};
+use super::boolexpr_eval::CoreRealm;
+use super::{CtxSlot3, TickExecCore, TickExecDomain, TriggerJournalOp};
 
 /// 死亡链分发宿主桶（E-0263 §5 asm 钉三桶——**勘正 E-0247「全域带」读法：
 /// 玩家单位带实=owner 玩家对象桶分发**；单位线=单位自桶；widget 面=dedw
@@ -354,29 +358,87 @@ impl TickExecDomain {
     pub fn emit_region_event(
         &mut self,
         program: &CompiledProgram<'_>,
-        kind: crate::world_runtime::region_detect::RegionEventKind,
+        kind: RegionEventKind,
         region: i32,
         unit: i32,
         filter_eval: &dyn Fn(i32) -> bool,
         source_valid: bool,
     ) -> RegionEmissionReport {
+        self.emit_region_event_with_filter(
+            program,
+            kind,
+            region,
+            unit,
+            source_valid,
+            |_, _, filter| filter_eval(filter),
+        )
+    }
+
+    pub(super) fn emit_script_region_event(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        kind: RegionEventKind,
+        region: i32,
+        unit: i32,
+    ) -> RegionEmissionReport {
+        self.emit_region_event_with_filter(
+            program,
+            kind,
+            region,
+            unit,
+            true,
+            |domain, trigger, filter| {
+                // E-0263: GetFilterUnit reads slot 7 while the region filter runs.
+                domain.core.unit_attrs.ctx_push(CTX_FILTER_SLOT, unit);
+                let result = boolexpr::eval_expr(
+                    &mut CoreRealm {
+                        core: &mut domain.core,
+                        globals: &mut domain.globals,
+                        program,
+                        trigger,
+                    },
+                    filter,
+                );
+                domain.core.unit_attrs.ctx_pop(CTX_FILTER_SLOT, true);
+                result.is_ok_and(|value| value != 0)
+            },
+        )
+    }
+
+    fn emit_region_event_with_filter(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        kind: RegionEventKind,
+        region: i32,
+        unit: i32,
+        source_valid: bool,
+        mut filter_eval: impl FnMut(&mut Self, i32, i32) -> bool,
+    ) -> RegionEmissionReport {
         let key = kind.script_key();
         self.core
             .journal_push(TriggerJournalOp::RegionEmitted { key, region, unit });
-        let bound = self.core.registry.registered_for_region(key, region);
+        let bound: Vec<_> = self
+            .core
+            .registry
+            .registered_for_region(key, region)
+            .into_iter()
+            .map(|row| (row.trigger, row.filter))
+            .collect();
         let region_gate_rejected = self
             .core
             .registry
             .registered_for(key)
             .len()
             .saturating_sub(bound.len());
-        let after_filter: Vec<i32> = bound
+        let after_filter: Vec<_> = bound
             .iter()
-            .filter(|r| match r.filter {
-                None => true,
-                Some(fh) => fh == 0 || filter_eval(fh),
+            .filter_map(|&(trigger, filter)| {
+                let accepted = match filter {
+                    None | Some(0) => true,
+                    Some(filter) => filter_eval(self, trigger, filter),
+                };
+                accepted.then_some(trigger)
             })
-            .map(|r| r.trigger)
             .collect();
         let filter_gate_rejected = bound.len() - after_filter.len();
         if after_filter.is_empty() {
@@ -401,28 +463,13 @@ impl TickExecDomain {
             filter_pass: if filter_gate_rejected > 0 {
                 Some(false)
             } else {
-                bound.iter().any(|r| r.filter.is_some()).then_some(true)
+                bound
+                    .iter()
+                    .any(|(_, filter)| filter.is_some())
+                    .then_some(true)
             },
         });
-        // 区域通知尾压槽 3 形状在档（E-0263 FUN_6f2483c0→ctx 压槽3）而值面未钉
-        // →窗内槽 3=Undetermined（C12——读方结构化拒禁静默 0）。
-        let saved_slot3 = self.core.ctx_slot3;
-        self.core.ctx_slot3 = CtxSlot3::Undetermined;
-        self.core.ctx_event_source = Some(unit);
-        // 槽 6（事件码）窗口：`GetTriggerEventId` 与全部事件码门控读回源（与死亡/
-        // 物品/交互族同形；此前区域臂缺此压窗＝`GetTriggeringRegion` 等门控读 0）。
-        let saved_key = self.core.ctx_event_key;
-        self.core.ctx_event_key = Some(key);
-        // 槽 4（evtReg）窗口：region 事件注册节点 `[evtReg+0x34]=region`
-        // （E-0267 §6 注册面）＝`GetTriggeringRegion`（`0x6f1e5e50`，门
-        // `0x80205/0x80206` 读 `[evtReg+0x34]`；E-0327 B9.1）的读回源。
-        let (saved_region, saved_reg_present) = {
-            let ctx = &mut self.core.player_trig_geom.triggers.event_ctx;
-            let saved = (ctx.triggering_region, ctx.event_reg_present);
-            ctx.triggering_region = region;
-            ctx.event_reg_present = true;
-            saved
-        };
+        let saved = RegionEventContext::enter(&mut self.core, key, region, unit);
         let mut dispatched = Vec::new();
         let mut action_runs = Vec::new();
         for trigger in after_filter {
@@ -432,14 +479,7 @@ impl TickExecDomain {
             action_runs.extend(runs);
             dispatched.push((trigger, outcome));
         }
-        self.core.ctx_slot3 = saved_slot3;
-        self.core.ctx_event_source = None;
-        self.core.ctx_event_key = saved_key;
-        {
-            let ctx = &mut self.core.player_trig_geom.triggers.event_ctx;
-            ctx.triggering_region = saved_region;
-            ctx.event_reg_present = saved_reg_present;
-        }
+        saved.restore(&mut self.core);
         RegionEmissionReport {
             key,
             region,
@@ -453,6 +493,38 @@ impl TickExecDomain {
                 action_runs,
             },
         }
+    }
+}
+
+/// Slots set by the region dispatcher around conditions and actions (E-0263, E-0267).
+#[derive(Debug)]
+pub(super) struct RegionEventContext {
+    slot3: CtxSlot3,
+    source: Option<i32>,
+    key: Option<u32>,
+    region: i32,
+    reg_present: bool,
+}
+
+impl RegionEventContext {
+    pub(super) fn enter(core: &mut TickExecCore, key: u32, region: i32, unit: i32) -> Self {
+        let ctx = &mut core.player_trig_geom.triggers.event_ctx;
+        Self {
+            slot3: std::mem::replace(&mut core.ctx_slot3, CtxSlot3::Undetermined),
+            source: core.ctx_event_source.replace(unit),
+            key: core.ctx_event_key.replace(key),
+            region: std::mem::replace(&mut ctx.triggering_region, region),
+            reg_present: std::mem::replace(&mut ctx.event_reg_present, true),
+        }
+    }
+
+    pub(super) fn restore(self, core: &mut TickExecCore) {
+        core.ctx_slot3 = self.slot3;
+        core.ctx_event_source = self.source;
+        core.ctx_event_key = self.key;
+        let ctx = &mut core.player_trig_geom.triggers.event_ctx;
+        ctx.triggering_region = self.region;
+        ctx.event_reg_present = self.reg_present;
     }
 }
 

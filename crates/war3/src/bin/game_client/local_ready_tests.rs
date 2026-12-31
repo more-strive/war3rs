@@ -38,7 +38,7 @@ fn dota_local_ready_and_clock_inputs() {
                 local_slot,
                 ..Args::default()
             };
-            let launch = launch_world(&args, &root, map.to_str().unwrap(), handoff, false)
+            let launch = launch_without_local_session(&args, &root, map.to_str().unwrap(), handoff, false)
                 .expect("config and main complete through product world assembly");
             let mut driver = launch.driver;
             let origin = driver.chain().session().origin();
@@ -243,7 +243,7 @@ fn dota_local_ready_record_source_contract_and_mismatches() {
         local_slot: 1,
         ..Args::default()
     };
-    let launch = launch_world(&args, &root, map.to_str().unwrap(), None, false)
+    let launch = launch_without_local_session(&args, &root, map.to_str().unwrap(), None, false)
         .expect("config and main complete through product world assembly");
     let mut driver = launch.driver;
     let boot = driver.push_frame(FrameInput::tick(0));
@@ -362,7 +362,7 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
         local_slot: 1,
         ..Args::default()
     };
-    let launch = launch_world(&args, &root, map.to_str().unwrap(), None, false)
+    let launch = launch_without_local_session(&args, &root, map.to_str().unwrap(), None, false)
         .expect("config and main complete through product world assembly");
     let mut driver = launch.driver;
     let boot = driver.push_frame(FrameInput::tick(0));
@@ -370,7 +370,7 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
     assert_eq!(
         boot.game_state,
         state::NONE,
-        "正式入口无真实供给，停在 NONE"
+        "诊断入口在注入记录前停在 NONE"
     );
     assert_eq!(boot.game_ms, 0);
     assert!(driver.chain().chain_routes().is_empty());
@@ -575,10 +575,58 @@ fn dota_local_ready_edge_consumption_surface_and_mismatches() {
     );
 }
 
-/// E-0342 M. Build and dispatch both captured entry variants from the installed resources.
+fn complete_custom_loading(launch: &mut WorldLaunch) -> i32 {
+    let mut early = war3::glue::loadingpump::LoadingScreenRt::new(0.0);
+    early.bind_completion_slot(0);
+    assert!(!early.continue_local_loading());
+    assert!(early.take_completion_report().is_none());
+    let mut screen = launch.local_loading.as_ref().unwrap().headless_screen(&launch.driver);
+    assert!(screen.take_completion_report().is_none());
+    assert!(screen.continue_local_loading());
+    let slot = screen.take_completion_report().unwrap();
+    assert!(!screen.continue_local_loading());
+    assert!(screen.take_completion_report().is_none());
+    assert!(!launch.submit_loading_completion(slot + 1));
+    assert!(launch.submit_loading_completion(slot));
+    slot
+}
+
+/// E-0342 M/O. Build and dispatch both captured entry variants from the installed resources.
 mod local_ready_product_entries_three_maps {
     use super::super::super::local_match::{DeclaredUsers, SetupError};
     use super::*;
+
+    fn captured_dota_field(menu: bool, field: &str) -> Vec<u8> {
+        let log = include_str!("../../../../../evidence/experiments/e0342o-dota-local-start.jsonl");
+        let sample = if menu { "menu-space" } else { "loadfile-space" };
+        let start = format!("\"sample\":\"{sample}\"");
+        let (_, sample) = log.split_once(&start).unwrap();
+        let sample = sample.split("{\"sample\":").next().unwrap();
+        let key = format!("\"{field}\":\"");
+        let (_, value) = sample.split_once(&key).unwrap();
+        let (hex, _) = value.split_once('"').unwrap();
+        assert_eq!(hex.len() % 2, 0);
+        (0..hex.len()).step_by(2)
+            .map(|offset| u8::from_str_radix(&hex[offset..offset + 2], 16).unwrap())
+            .collect()
+    }
+
+    fn captured_dota_create(menu: bool) -> Vec<u8> { captured_dota_field(menu, "payload") }
+
+    fn captured_dota_band(menu: bool) -> Vec<u8> {
+        // The series includes band fields before the 97 byte setup is published.
+        let log = include_str!("../../../../../evidence/experiments/e0342o-dota-local-start.jsonl");
+        let sample = if menu { "menu-space" } else { "loadfile-space" };
+        let start = format!("\"sample\":\"{sample}\"");
+        let (_, sample) = log.split_once(&start).unwrap();
+        let sample = sample.split("{\"sample\":").next().unwrap();
+        let hex = sample.split("\"band\":\"").skip(1)
+            .filter_map(|tail| tail.split_once('"').map(|(value, _)| value))
+            .find(|value| value.len() == 194).unwrap();
+        (0..hex.len()).step_by(2)
+            .map(|offset| u8::from_str_radix(&hex[offset..offset + 2], 16).unwrap())
+            .collect()
+    }
     #[test]
     fn booty_bay() {
         check_entries(
@@ -606,7 +654,7 @@ mod local_ready_product_entries_three_maps {
             "DotA v6.83d.w3x",
             &DOTA_SHA256,
             &[1, 2, 3, 4, 5, 7, 8, 9, 10, 11],
-            Some(SetupError::CustomLoadingScreen),
+            None,
         );
     }
     #[test]
@@ -721,7 +769,9 @@ mod local_ready_product_entries_three_maps {
                     assert!(!require_corpus, "missing {name}");
                     return;
                 }
-                path
+                let target = maps.join(name);
+                std::fs::hard_link(path, &target).unwrap();
+                target
             }
         };
         let hash = sha256_file(&map).unwrap();
@@ -743,11 +793,9 @@ mod local_ready_product_entries_three_maps {
         )
         .unwrap();
         assert_eq!(declared.ids, expected_ids);
-        assert_eq!(
-            declared.custom_screen,
-            rejection == Some(SetupError::CustomLoadingScreen)
-        );
-        // E-0342 M/N. A missing resource must never pass as a known setup limitation.
+        let custom = archive.is_none();
+        assert_eq!(declared.custom_screen, custom);
+        // E-0342 M/O. A missing resource must never pass as a known setup limitation.
         let supported = rejection.is_none();
         for menu in [true, false] {
             let handoff = menu.then(|| PlayHandoff {
@@ -790,16 +838,20 @@ mod local_ready_product_entries_three_maps {
                 let (_, _, create) = setup.create().unwrap();
                 assert_eq!(create.frame, 0x10);
                 assert_eq!(create.data.len(), 142);
-                let mut hash = Sha256::new();
-                hash.update(&create.data);
-                assert_eq!(
-                    hex_lower(&hash.finalize()),
-                    if menu {
-                        "cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a"
-                    } else {
-                        "1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b"
-                    }
-                );
+                if custom {
+                    assert_eq!(create.data, captured_dota_create(menu));
+                } else {
+                    let mut hash = Sha256::new();
+                    hash.update(&create.data);
+                    assert_eq!(
+                        hex_lower(&hash.finalize()),
+                        if menu {
+                            "cc8807dc68553dbfdc3ce0343a10fa35d02f466e35e3cd5ea0c7344ab191f24a"
+                        } else {
+                            "1d52e2724c5418b56da99ab7bdaf1430fce2be5414cd188e9f27f41bb0237d4b"
+                        }
+                    );
+                }
             }
             for expected in [
                 "hud",
@@ -824,7 +876,7 @@ mod local_ready_product_entries_three_maps {
             };
             let driver = &mut launch.driver;
             assert_eq!(driver.chain().chain_phase(), ChainPhase::WorldInitialized);
-            if name == "DotA v6.83d.w3x" {
+            if custom {
                 let exec = driver.chain_mut().script_exec_mut().unwrap();
                 let (&tavern, _) = exec
                     .core
@@ -863,9 +915,10 @@ mod local_ready_product_entries_three_maps {
             assert_eq!(driver.chain().world_start_requests(), 0);
             let session = &driver.chain().world().session;
             assert_eq!(session.local_slot_0610, 0);
-            assert_eq!(driver.chain().script_local_player_slot(), 0);
+            assert_eq!(driver.chain().script_local_player_slot(), i32::from(expected_ids[0]));
             let record = session.record(0).unwrap();
-            assert_eq!(record.net_slot_02dc, 0x80);
+            let net_slot = if custom { 1 } else { 0x80 };
+            assert_eq!(record.net_slot_02dc, net_slot);
             let descriptor: Vec<u8> = record
                 .descriptor_013c
                 .iter()
@@ -881,10 +934,19 @@ mod local_ready_product_entries_three_maps {
             let stats = parse_stat_string_encoded(&stats[..cstr(stats)]).unwrap();
             assert_eq!(stats.speed, 2);
             assert_eq!(stats.adv_flags, if menu { 0x648 } else { 0x0200_8000 });
+            assert_eq!(stats.map_path, format!(r"Maps\Corpus\{name}"));
+            assert_eq!(stats.creator, "WorldEdit");
+            let setup = record.setup_band().unwrap();
+            let (records, _, _) = decode_slot_data(setup).unwrap();
+            if custom {
+                assert_eq!(&descriptor[0xb0..], &[12, 0, 0, 0, 1, 0, 0, 0]);
+                assert_eq!(setup.len(), 97);
+                let band = captured_dota_band(menu);
+                assert_eq!(&setup[..91], &band[..91]);
+                assert_eq!(&setup[95..], &band[95..]);
+            } else {
             assert_eq!([stats.map_width, stats.map_height], [160, 72]);
             assert_eq!(stats.map_crc, 0x5eed_be43);
-            assert_eq!(stats.map_path, r"Maps\Corpus\(2)BootyBay.w3m");
-            assert_eq!(stats.creator, "WorldEdit");
             assert_eq!(
                 stats.map_sha1.unwrap(),
                 [
@@ -893,22 +955,26 @@ mod local_ready_product_entries_three_maps {
                 ]
             );
             assert_eq!(&descriptor[0xb0..], &[12, 0, 0, 0, 9, 0, 0, 0]);
-            let setup = record.setup_band().unwrap();
             assert_eq!(setup.len(), 25);
             assert_eq!(&setup[23..], &[0, 2]);
-            let (records, _, _) = decode_slot_data(setup).unwrap();
             assert_eq!(records[0].encode(), [1, 100, 2, 0, 0, 0, 0x60, 1, 100]);
             assert_eq!(records[1].encode(), [0, 100, 2, 1, 1, 1, 0x60, 1, 100]);
+            }
             let band = driver.chain().slot_record_band().unwrap();
             assert_eq!(band.records, records);
-            assert_eq!(band.slots, [0, 1]);
-            assert_eq!(band.player_lookup.get(&1), Some(&0x80));
+            assert!(band.slots.iter().copied().eq(expected_ids.iter().map(|&id| i32::from(id))));
+            assert_eq!(band.player_lookup.get(&1), Some(&net_slot));
 
-            let slot = LocalMatchLoading::synchronous_report(driver).unwrap();
-            assert!(!launch.submit_loading_completion(1));
-            assert!(launch.local_loading.is_some());
-            assert_eq!(launch.driver.chain().command_chain().len(), 0);
-            assert!(launch.submit_loading_completion(slot));
+            let slot = if custom {
+                complete_custom_loading(&mut launch)
+            } else {
+                let slot = LocalMatchLoading::synchronous_report(driver).unwrap();
+                assert!(!launch.submit_loading_completion(1));
+                assert!(launch.local_loading.is_some());
+                assert_eq!(launch.driver.chain().command_chain().len(), 0);
+                assert!(launch.submit_loading_completion(slot));
+                slot
+            };
             assert!(launch.local_loading.is_none());
             assert!(!launch.submit_loading_completion(slot));
             let driver = &mut launch.driver;
@@ -938,7 +1004,11 @@ mod local_ready_product_entries_three_maps {
                 false,
             )
             .expect("synchronous local entry");
-            assert!(sync.local_loading.is_none());
+            if custom {
+                complete_custom_loading(&mut sync);
+            } else {
+                assert!(sync.local_loading.is_none());
+            }
             assert_eq!(sync.driver.chain().command_chain().len(), 1);
             let first = sync.driver.push_frame(FrameInput::tick(0));
             assert_eq!(first.game_state, state::PLAYING);
@@ -946,4 +1016,115 @@ mod local_ready_product_entries_three_maps {
             assert!(sync.driver.push_frame(FrameInput::tick(25)).game_ms > 0);
         }
     }
+}
+/// E-0328 真图普通模式：15s 的 R02 启动 OL，OL 到期后由 IU2 自然触发 ZG。
+#[test]
+fn dota_local_ready_natural_first_wave() {
+    use super::super::frame_run::{push_frame_audited, Tally};
+    use war3::frame_driver::FrameInput;
+    use war3::world_runtime::spell::issue_core::CtorKind;
+    use war3::world_runtime::unit_orders::ORDER_ATTACK;
+
+    let is_lane_creep = |owner, id: [u8; 4]| {
+        matches!(owner, 0 | 6)
+            && matches!(&id, b"ugho" | b"u001" | b"unec" | b"u002" | b"esen" | b"e00V" | b"edry" | b"e00W")
+    };
+
+    let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+    let root = corpus.join("WarcraftIIIFrozenThrone");
+    let map = corpus.join("DotA v6.83d.w3x");
+    if let Some(missing) = install_root_missing(&root)
+        .or_else(|| (!map.is_file()).then(|| map.display().to_string()))
+    {
+        assert_ne!(std::env::var("WAR3_REQUIRE_DOTA_CORPUS").as_deref(), Ok("1"), "{missing}");
+        eprintln!("skip-with-reason: missing {missing}");
+        return;
+    }
+    assert_dota_identity(&map);
+    let mut launch = launch_world(&Args::default(), &root, map.to_str().unwrap(), None, true)
+        .expect("formal DotA map assembly");
+    let chain = launch.driver.chain();
+    assert_eq!(chain.gameplay_constant("DefenseArmor", 0), Some(0.06));
+    assert_eq!(chain.gameplay_constant("DamageBonusNormal", 2), Some(1.25));
+    assert_eq!(chain.gameplay_constant("Missing", 0), Some(0.0));
+    launch.driver.push_frame(FrameInput::tick(0));
+    complete_custom_loading(&mut launch);
+    let mut tally = Tally::default();
+    let mut seen_timer = false;
+    let mut next_sample = 15_000;
+    let mut spawn_positions = std::collections::BTreeMap::new();
+    for ts in (25..=190_000).step_by(25) {
+        push_frame_audited(&mut launch.driver, FrameInput::tick(ts), &mut tally);
+        let game_ms = launch.driver.reports().last().unwrap().game_ms;
+        if game_ms < next_sample {
+            continue;
+        }
+        let chain = launch.driver.chain_mut();
+        let lane = chain.script_exec_mut().unwrap();
+        let ol = lane.global("OL").unwrap().value;
+        let started = lane.core.timers().get(&ol).is_some_and(|t| t.started);
+        if started && !seen_timer {
+            eprintln!("DOTA-COUNTDOWN started clock={game_ms} handle={ol}");
+            seen_timer = true;
+        }
+        let units = chain.world_state().script_units;
+        let lane_creeps = units.units.iter().filter(|unit| is_lane_creep(unit.owner, unit.obj_id)).count();
+        eprintln!("DOTA-WAVE clock={game_ms} candidates={lane_creeps}");
+        if game_ms < 107_000 && lane_creeps != 0 {
+            let core = &chain.script_exec_mut().unwrap().core;
+            for (&handle, unit) in core.units() {
+                if !unit.removed && is_lane_creep(unit.owner, unit.unit_id.to_be_bytes()) {
+                    spawn_positions.entry(handle).or_insert_with(|| core.unit_position(handle).unwrap());
+                }
+            }
+        }
+        if (!started && game_ms >= 16_000) || game_ms >= 107_000 {
+            use war3::script_runtime::tick_exec::TriggerJournalOp;
+            let lane = chain.script_exec_mut().unwrap();
+            let mut errors = std::collections::BTreeSet::new();
+            for entry in lane.core.trigger_journal() {
+                match &entry.op {
+                    TriggerJournalOp::ConditionRun { entry, outcome: Err(e), .. }
+                    | TriggerJournalOp::ActionRun { entry, outcome: Err(e) } => {
+                        errors.insert(format!("{entry:#x} {e:?}"));
+                    }
+                    _ => {}
+                }
+            }
+            assert!(started, "R02 did not start OL at 15s: OL={ol}, failures={errors:?}");
+            assert!(errors.is_empty(), "first wave callbacks: {errors:?}");
+            let destinations = ["BI", "CI", "DI"].map(|name| {
+                let handle = lane.global(name).unwrap().value;
+                let location = &lane.core.locations()[&handle];
+                (location.x, location.y)
+            });
+            assert_eq!(lane_creeps, 24, "first wave of lane units");
+            assert_eq!(spawn_positions.len(), 24, "positions sampled at first spawn");
+            let mut marching = Vec::new();
+            for (&handle, unit) in lane.core.units() {
+                if !unit.removed && is_lane_creep(unit.owner, unit.unit_id.to_be_bytes()) {
+                    let order = unit.point_orders.first()
+                        .unwrap_or_else(|| panic!("creep {handle:#x} did not receive a point order"));
+                    assert_eq!(order.order_id, ORDER_ATTACK);
+                    assert_eq!(order.kind, CtorKind::Target);
+                    assert_eq!(order.widget, None);
+                    assert!(destinations.contains(&order.point.unwrap()), "{handle:#x}: {order:?}");
+                    let pos = lane.core.unit_position(handle).unwrap();
+                    assert_ne!(pos, spawn_positions[&handle], "creep {handle:#x} never left spawn");
+                    marching.push(lane.core.world_entity_of(handle).unwrap());
+                }
+            }
+            for entity in marching {
+                let order = chain.unit_commands_ref().order_of(entity.get()).unwrap();
+                assert_eq!(order.current_id, ORDER_ATTACK, "creep {entity:?}");
+            }
+            return;
+        }
+        next_sample = match next_sample {
+            15_000 => 16_000,
+            16_000 => 105_000,
+            _ => next_sample + 1000,
+        };
+    }
+    panic!("formal session clock did not reach first wave");
 }

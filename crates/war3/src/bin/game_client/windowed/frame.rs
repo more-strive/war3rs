@@ -203,16 +203,16 @@ impl ClientApp {
             let (bound, plan) = command_card::bind(&mut self.hud, self.driver.chain(), &snapshot);
             self.command_plan = plan;
             if bound > 0 && !self.command_cells_logged {
-                let abilities = self
+                let sell = self
                     .command_plan
                     .iter()
                     .filter(|(_, c)| {
-                        matches!(c, war3::game_hud::cmdbar_cards::CardCell::Ability(_))
+                        matches!(c, war3::game_hud::cmdbar_cards::CardCell::Sell { .. })
                     })
                     .count();
                 println!(
-                    "CMDBAR-CELLS bound={bound} sell={} abilities={abilities} seller_entity={} (CMD-CARD-W)",
-                    bound - abilities,
+                    "CMDBAR-CELLS bound={bound} sell={sell} abilities={} seller_entity={} (CMD-CARD-W)",
+                    bound - sell,
                     snapshot.selection[0].get()
                 );
                 self.command_cells_logged = true;

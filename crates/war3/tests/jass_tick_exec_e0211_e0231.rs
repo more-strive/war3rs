@@ -1298,7 +1298,7 @@ fn audio_and_camera_bound_faces() {
 // ===== 10) 单位面（增补Y：CreateUnit 工厂+四 setter+注册族臂） =====
 
 /// 增补Y 六臂：CreateUnit 记录面（玩家解析失败**返 null**）+四 setter 域内
-/// 改写域外静默+SetUnitState **<4 门**+IssueImmediateOrder 记录恒真+
+/// 改写域外静默+SetUnitState **<4 门**+IssueImmediateOrder 名查与提交+
 /// TriggerRegisterUnitEvent 值域门（体级勘正域 0x34..=0x58∪0x119..=0x129）
 /// 与单位域门（双门任一不过返 0 非错）。
 #[test]
@@ -1354,7 +1354,11 @@ fn unit_faces_and_unit_event_registration() {
     core.try_call("SetUnitState", &[u, i(4), i(1.0f32.to_bits() as i32)])
         .unwrap(); // <4 门外=静默
     core.try_call("SetResourceAmount", &[u, i(12500)]).unwrap();
-    core.try_call("IssueImmediateOrder", &[u, i(0x77)]).unwrap();
+    core.install_order_table();
+    let stop = core.intern_string("stop");
+    let unknown = core.intern_string("unknown-order");
+    assert_eq!(core.try_call("IssueImmediateOrder", &[u, i(unknown)]).unwrap().value, 0);
+    assert_eq!(core.try_call("IssueImmediateOrder", &[u, i(stop)]).unwrap().value, 1);
     core.try_call("SetUnitAcquireRange", &[i(0x7fff_0000), i(1)])
         .unwrap(); // 单位域外静默
     let rec = core.units().get(&UNIT_HANDLE_BASE).unwrap();
@@ -1362,7 +1366,7 @@ fn unit_faces_and_unit_event_registration() {
     assert_eq!(rec.states.get(&0), Some(&999.0), "state 0 写入");
     assert!(!rec.states.contains_key(&4), "<4 门（unitstate 枚举域）");
     assert_eq!(rec.resource_amount, Some(12500));
-    assert_eq!(rec.immediate_orders, vec![(0x77, true)]);
+    assert_eq!(rec.immediate_orders, vec![(0xd0004, true)]);
     assert_eq!(core.units().len(), 1);
     // TriggerRegisterUnitEvent：触发器经 CreateTrigger（TRIGGER_DOMAIN 域）。
     let t = core.try_call("CreateTrigger", &[]).unwrap();

@@ -806,6 +806,11 @@ impl TriggerHost {
         std::mem::take(&mut self.pending)
     }
 
+    /// Take only the actions appended by the current dispatch.
+    pub(crate) fn take_nested_action_tail(&mut self, count: usize) -> Vec<PendingAction> {
+        self.pending.split_off(self.pending.len() - count)
+    }
+
     /// 弹出单条待执行动作进入字（分发站点火→泵逐条执行面=fire 环；
     /// 嵌套 TriggerExecute 在 VM 0x15 尾由重入协议即时排空=引擎嵌套动作
     /// 环形——两环分立，见 `ring` 字段注记）。

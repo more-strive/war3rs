@@ -25,7 +25,22 @@ globals
     unit rw_seen_unit = null
     region rw_seen_region = null
     real rw_seen_x = 0.0
+    unit rw_unit = null
 endglobals
+
+function rw_walk takes nothing returns nothing
+    local real target = -3888.0
+    if rw_trace == 0 then
+        set target = -4048.0
+    elseif rw_trace == 1 then
+        set target = -3984.0
+    elseif rw_trace == 121 then
+        set target = -3952.0
+    endif
+    if not IssuePointOrder(rw_unit, "move", target, 16.0) then
+        set rw_trace = -1
+    endif
+endfunction
 
 function rw_read takes nothing returns nothing
     set rw_seen_unit = GetTriggerUnit()
@@ -44,7 +59,7 @@ function rw_leave takes nothing returns nothing
 endfunction
 
 function rw_reject takes nothing returns boolean
-    return false
+    return GetFilterUnit() == null
 endfunction
 
 function main takes nothing returns nothing
@@ -52,7 +67,7 @@ function main takes nothing returns nothing
     local trigger left = CreateTrigger()
     call TriggerAddAction(entered, function rw_enter)
     call TriggerAddAction(left, function rw_leave)
-    call CreateUnit(Player(0), 'hpea', -4092.0, 16.0, 0.0)
+    set rw_unit = CreateUnit(Player(0), 'hpea', -4092.0, 16.0, 0.0)
     set rw_a = CreateRegion()
     set rw_b = CreateRegion()
     set rw_invalid = CreateRegion()
@@ -315,4 +330,42 @@ fn ordinary_walk_drives_region_events_and_script_actions() {
     assert!(rejected.report.dispatched.is_empty() && rejected.report.action_runs.is_empty());
     assert_eq!(filter_calls.get(), 1);
     assert_eq!(global(&mut chain, "rw_trace"), 1212);
+}
+
+#[test]
+fn ordinary_walk_uses_script_regions_without_host_tracking() {
+    let map = extract_map("war3.mpq", "(2)BootyBay.w3m", "script_region_position")
+        .expect("Booty Bay 底座");
+    let mut host = WireHost {
+        paused_04c: false,
+        now_sec: 0.0,
+    };
+    let mut chain = open_overlay(&mut host, &map, &open_db(), SCRIPT);
+    std::fs::remove_file(map).unwrap();
+    let run = chain.script_run_named("main", true);
+    assert!(matches!(run, Some(RunOutcome::Ran { result: Ok(ref exit), .. }) if exit.code == EXIT_COMPLETED), "{run:?}");
+    let (entity, unit) = entity_at(&mut chain, START[0], START[1]).unwrap();
+    let entity = entity.get();
+    chain.unit_walk_mut().set_radius(entity, 0.125);
+
+    let mut timestamp = 0;
+    for (index, (trace, region)) in [(1, "rw_a"), (121, "rw_b"), (1212, "rw_b"), (12121, "rw_invalid")]
+        .into_iter().enumerate()
+    {
+        let run = chain.script_run_named("rw_walk", false);
+        assert!(matches!(run, Some(RunOutcome::Ran { result: Ok(ref exit), .. }) if exit.code == EXIT_COMPLETED), "{run:?}");
+        for _ in 0..80 {
+            timestamp += FRAME_MS;
+            chain.frame(&mut host, timestamp).expect("世界帧");
+            let walk = chain.unit_walk_ref();
+            if walk.totals().orders == index as u32 + 1 && walk.arrived_frame(entity).is_some() {
+                break;
+            }
+        }
+        assert_eq!(chain.unit_walk_ref().totals().orders, index as u32 + 1);
+        assert!(chain.unit_walk_ref().arrived_frame(entity).is_some());
+        assert_eq!(global(&mut chain, "rw_trace"), trace);
+        assert_eq!(global(&mut chain, "rw_seen_unit"), unit);
+        assert_eq!(global(&mut chain, "rw_seen_region"), global(&mut chain, region));
+    }
 }

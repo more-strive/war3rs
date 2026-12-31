@@ -53,9 +53,7 @@
 //!   （U-S 域沿留）——本面按非隐藏（`flags_20` bit5 清）承载，等级域
 //!   显式输入原样透出。
 //! - 学习面板（技能菜单）/物品命令（背包 6 格）不入本面（域沿留）。
-//! - 内置命令（move/stop/hold/attack/patrol）按钮面＝引擎内置常量域
-//!   （Common/种族 txt 无 Art/Buttonpos 节＝真档缺席读数）——不伪造，
-//!   登记沿留；订单 id/旗标已有在库单源（E-0310 `KNOWN_FLAG_SITES`）。
+//! - 内置移动命令由 `cmdbar_movement` 消费 CommandFunc/CommandStrings。
 
 use super::selection::COMMAND_CELLS;
 use crate::objability::AbilityObjDb;
@@ -86,6 +84,13 @@ pub enum CardCell {
     },
     /// 通用能力按钮（点击/热键走订单下发链）。
     Ability(CardAbility),
+    /// 引擎注册的命令，以订单 id 作为 HUD 绑定记录。
+    Builtin {
+        name: &'static str,
+        order_id: u32,
+        art: Option<String>,
+        hotkey: Option<u8>,
+    },
 }
 
 /// 通用能力按钮域。
@@ -133,22 +138,32 @@ impl CardCell {
         match self {
             CardCell::Sell { unit_id, .. } => *unit_id,
             CardCell::Ability(a) => a.id,
+            CardCell::Builtin { order_id, .. } => *order_id,
         }
     }
     /// 图标路径（能力 `aart`／销售单位 `Art`；均缺席=None＝调用方兜底）。
     pub fn art(&self) -> Option<&str> {
         match self {
-            CardCell::Sell { art, .. } => art.as_deref(),
+            CardCell::Sell { art, .. } | CardCell::Builtin { art, .. } => art.as_deref(),
             CardCell::Ability(a) => a.art.as_deref(),
         }
     }
     /// 热键字符。
     pub fn hotkey(&self) -> Option<u8> {
         match self {
-            CardCell::Sell { hotkey, .. } => *hotkey,
+            CardCell::Sell { hotkey, .. } | CardCell::Builtin { hotkey, .. } => *hotkey,
             CardCell::Ability(a) => a.hotkey,
         }
     }
+}
+
+/// E-0310: registered order flags determine whether the button arms a point order.
+pub fn order_targets_point(order_id: u32) -> Option<bool> {
+    use crate::world_runtime::spell::command_bar::{KNOWN_FLAG_SITES, ORDER_FLAG_POINT};
+    KNOWN_FLAG_SITES
+        .iter()
+        .find(|(id, _)| *id == order_id)
+        .map(|(_, flags)| flags & ORDER_FLAG_POINT != 0)
 }
 
 /// 逗号分隔 fourCC 列表解析（`abilList` 真档值形——`Sellunits` 同形分隔；
@@ -242,12 +257,7 @@ fn try_place(
     taken.push(cell);
     // 订单形状（E-0310 KNOWN_FLAG_SITES 真字节旗标 bit1 单源；未注册订单
     // ＝None 不派发——模块头④/字段注）。
-    let point_order = order_id.and_then(|oid| {
-        crate::world_runtime::spell::command_bar::KNOWN_FLAG_SITES
-            .iter()
-            .find(|(id, _)| id == &oid)
-            .map(|(_, f)| f & crate::world_runtime::spell::command_bar::ORDER_FLAG_POINT != 0)
-    });
+    let point_order = order_id.and_then(order_targets_point);
     plan.push((
         cell,
         CardCell::Ability(CardAbility {

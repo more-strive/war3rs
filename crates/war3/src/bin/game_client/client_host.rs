@@ -37,7 +37,7 @@ pub(super) struct ClientHost {
     pub(super) hud_refreshes: usize,
     /// 脚本车道定时器域读数（`--timer-clock ts`）：门=开、[timer+0x48] 刷新
     /// 源=帧 ts 算术秒（供给策略声明见 USAGE/模块头；写方未证=E-0231 未决⑧
-    /// ——显式输入非引擎语义断言）。缺省=trait 默认（门关=车道零步进）。
+    /// ——显式输入非引擎语义断言）。正式本地对局缺省使用累计游戏时间。
     pub(super) timer_clock: bool,
     /// 族 +0x48 刷新读数当前值（帧前由入口逐帧供给）。
     pub(super) now_sec: f32,
@@ -148,9 +148,14 @@ impl WorldTickHost for ClientHost {
         self.hud_refreshes += 1;
     }
     fn timer_gate_38(&mut self) -> bool {
-        self.timer_clock
+        self.timer_clock || self.local_game_ready == LocalGameReady::Active
     }
-    fn timer_refresh_048(&mut self) -> f32 {
-        self.now_sec
+    fn timer_game_tick_now(&mut self, game_ms: i32) -> f32 {
+        if self.timer_clock {
+            self.now_sec
+        } else {
+            // E-0342 C2/C3: the playing session's primary heap follows game time.
+            game_ms as f32 / 1000.0
+        }
     }
 }

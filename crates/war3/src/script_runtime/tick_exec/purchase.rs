@@ -73,9 +73,10 @@
 //! 预检门（无库存/补货中拒绝）未证且未建模（购买核 0x6f407f90 无库存检查；
 //! 仅售后扣减已有槽，无槽无动作）；PostSale 的 `refresh 0x6f3e4860` 展示
 //! 刷新面/`RemoveUnitFromStock 0x6f40ec30` 体级/补货计时器事件循环未建模；
-//! 显式区域进入事件可触发地图 `QP1` 完成英雄登记、选择、镜头切换和公告。
-//! 公告使用 `GetUnitName` 的地图 Profile 显示名（E-0318）。购买触发区域进入及
-//! 原版自动选择时机仍待验证（E-0328）；发射体双键面/`GetBuyingUnit` 载荷未决⑦。
+//! 购买落地尾通知先于出售事件（E-0250、E-0267）。在 DotA 中，地图的区域
+//! 进入动作 `QP1` 负责英雄登记、选择、镜头切换和公告。公告使用
+//! `GetUnitName` 的地图 Profile 显示名（E-0318）。
+//! 发射体双键面/`GetBuyingUnit` 载荷未决⑦。
 
 use crate::script_runtime::boot::CompiledProgram;
 use crate::script_runtime::stream_vm::VmError;
@@ -588,6 +589,8 @@ impl TickExecDomain {
         ));
         // 落地（产出已带世界成型；句柄=售出单位）。
         stations.push(PurchaseStation::Landed(sold));
+        // CUnit 初始化尾段以当前位置重新写 provider，开启通知（6f66d950）。
+        self.notify_initial_region_position(program, sold);
         // 距离门站（登记形：单位臂选择子/实参角色未转录——不执行不猜）。
         stations.push(PurchaseStation::DistanceGateRecorded);
         // 落地非 0 支（产品漏斗不可失败；引擎 land==0 时跳过本支）。

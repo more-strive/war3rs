@@ -42,14 +42,13 @@
 //!   购买者、位置＝酒馆现行位、英雄状态成立；journal 恰一条
 //!   `PurchaseRequested`＋`SellUnitEmitted`＋`SellUnitFireCore`（键
 //!   0x8030d）；三个在册触发器各真求值一次（`U11` 过、`UO1` 恰一条动作
-//!   边、112 条科技上限登记全落购买者槽；`UD1`/`ENO` 为假零动作）；购买方
-//!   金/木可观察量差＝显式单价；`[player+0x258]` 计数 +1。
+//!   边、购买者 112 项科技上限归零；`UD1`/`ENO` 为假零动作）；购买方
+//!   木材扣显式单价，黄金扣单价后计入 `QP1` 奖励；`[player+0x258]` 计数 +1。
 //! - 拒绝面（售表 miss／无售表面／族门／买家空／vt+0x300 非 0／vt+0x310
 //!   返 0／产出失败）：零产出、零扣款、零发射、零售卖事件激发核边。
 //! - 非英雄售表项：产出非英雄单位、发射照发（引擎发射无条件——dump
 //!   `if (local_18 != 0)` 支内无英雄判据）、`U11` 为假零动作。
-//! - 购买完成后 `K1`、选表与镜头保持原值。对售出英雄显式发射区域进入事件后，
-//!   `QP1` 登记并选中英雄，移动镜头，并用地图显示名构造公告。
+//! - 购买落地尾的区域进入通知先于出售，`QP1` 登记并选中英雄，移动镜头。
 //!
 //! # 显式输入与已登记缺口
 //!
@@ -86,7 +85,7 @@ mod purchase;
 use purchase::harness::*;
 use war3::jass::EXIT_COMPLETED;
 use war3::script_runtime::tick_exec::{
-    PurchaseOutcome, PurchaseRejection, PurchaseRequest, PurchaseStation,
+    PurchaseOutcome, PurchaseRejection, PurchaseRequest, PurchaseStation, TriggerJournalOp,
 };
 use war3::world_runtime::hero::is_hero_unit_id;
 
@@ -95,6 +94,7 @@ use war3::world_runtime::hero::is_hero_unit_id;
 #[test]
 fn dota_purchase_completes_and_map_sell_handling_runs_once() {
     let mut lane = lane_or_skip();
+    dota_lane::bind_unit_profile(&mut lane.chain);
     let tavern = lane.tavern;
     let first = summary_sellunits()[0];
     assert!(
@@ -115,7 +115,6 @@ fn dota_purchase_completes_and_map_sell_handling_runs_once() {
     set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD, 5_000);
     set_player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_LUMBER, 500);
     let gold_before = player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD);
-    let selection_before = selection_of(&mut lane);
     let units_before = alive_unit_count(&mut lane);
 
     let mut request = PurchaseRequest::new(tavern, first, LOCAL_SLOT);
@@ -168,11 +167,11 @@ fn dota_purchase_completes_and_map_sell_handling_runs_once() {
         lane.at
     );
 
-    // 购买方资源可观察量差＝显式单价（×10 存储约定下 GetPlayerState 读面）。
+    // 此开局分支的 QP1 在 J2 为真、S0[玩家] 为假时奖励 175 金。
     assert_eq!(
         player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_GOLD),
-        gold_before - PRICE_GOLD,
-        "购买方金可观察量差＝金价（E-0245 §6 约定）"
+        gold_before - PRICE_GOLD + 175,
+        "购买方黄金按 E-0245 §6 读回，包含显式扣款和 QP1 奖励"
     );
     assert_eq!(
         player_state(&mut lane, LOCAL_SLOT, PLAYER_STATE_LUMBER),
@@ -180,26 +179,27 @@ fn dota_purchase_completes_and_map_sell_handling_runs_once() {
         "购买方木可观察量差＝木价"
     );
 
-    // 地图出售处理产物：购买者 112 英雄类型科技上限置 0，其他玩家不受影响。
+    // TFI 把购买者的全部上限置零，QP1 → TCI 对其他玩家只禁售出类型。
     let kinds = hero_types(&mut lane);
     assert_eq!(kinds.len(), 112, "英雄类型数");
     let caps = tech_caps(&mut lane, &kinds, &[LOCAL_SLOT, 2, 7]);
-    assert_eq!(caps.len(), kinds.len(), "恰 112 条科技上限登记");
-    assert!(
-        caps.iter().all(|(s, _, cap)| *s == LOCAL_SLOT && *cap == 0),
-        "全部是购买者槽、上限 0"
-    );
+    let expected: Vec<_> = kinds
+        .iter()
+        .map(|&kind| (LOCAL_SLOT, kind, 0))
+        .chain([(2, first, 0), (7, first, 0)])
+        .collect();
+    assert_eq!(caps, expected);
 
-    // 计数站与选表（完成面；选表不变＝出售处理不发选择请求）。
+    // 计数站与选表。
     let counter = {
         let exec = lane.chain.script_exec_mut().expect("车道在场");
         exec.core.player_counter_600(LOCAL_SLOT)
     };
     assert_eq!(counter, 1, "[player+0x258] 计数站 +1（机械增量）");
     assert_eq!(
-        selection_of(&mut lane),
-        selection_before,
-        "购买完成选表不变——出售处理不发选择请求"
+        selection_of(&mut lane).selected_units(LOCAL_SLOT),
+        vec![report.sold],
+        "落地通知触发地图选中售出英雄"
     );
     assert_eq!(
         alive_unit_count(&mut lane),
@@ -216,9 +216,14 @@ fn dota_purchase_completes_and_map_sell_handling_runs_once() {
             .map(|c| c.value)
             .expect("全局 EV0 应已初始化")
     };
-    let conds = condition_runs(&journal);
-    let dispatches = dispatched(&journal);
-    let actions = action_runs(&journal);
+    let sell_start = journal
+        .iter()
+        .position(|entry| matches!(entry.op, TriggerJournalOp::SellUnitFireCore { .. }))
+        .unwrap();
+    let sell = &journal[sell_start..];
+    let conds = condition_runs(sell);
+    let dispatches = dispatched(sell);
+    let actions = action_runs(sell);
     eprintln!("FIRE ev0={ev0} conds={conds:?} dispatches={dispatches:?} actions={actions:?}");
     assert!(!has_failure(&journal), "发射窗内零结构化失败");
     assert_eq!(conds.len(), 3, "三个在册触发器各求值一次");
@@ -405,6 +410,7 @@ fn dota_purchase_non_hero_entry_fires_event_script_skips_hero_action() {
     let mut request = PurchaseRequest::new(host, NON_HERO_KIND, LOCAL_SLOT);
     request.prices.gold = PRICE_GOLD;
     let (report, journal) = run_purchase(&mut lane, &request);
+    let dn = scalar(&mut lane, "DN");
 
     assert_eq!(
         report.outcome,
@@ -429,6 +435,14 @@ fn dota_purchase_non_hero_entry_fires_event_script_skips_hero_action() {
             .expect("全局 EV0 应已初始化")
     };
     let conds = condition_runs(&journal);
+    assert_eq!(
+        conds
+            .iter()
+            .copied()
+            .filter(|(t, _, _)| *t == dn)
+            .collect::<Vec<_>>(),
+        vec![(dn, program.entry("QX1"), Ok(0))]
+    );
     let u11: Vec<_> = conds.iter().filter(|(t, _, _)| *t == ev0).collect();
     assert_eq!(u11.len(), 1, "EV0 恰一次条件求值");
     assert_eq!(u11[0].1, program.entry("U11"), "EV0 条件进入字＝U11");
@@ -437,7 +451,7 @@ fn dota_purchase_non_hero_entry_fires_event_script_skips_hero_action() {
         dispatched(&journal)
             .iter()
             .all(|(_, passed, queued)| !passed && *queued == 0),
-        "三触发器评估均未过、零动作"
+        "区域与出售触发器均未过、零动作"
     );
     assert!(action_runs(&journal).is_empty(), "零动作边");
     let kinds = hero_types(&mut lane);
@@ -445,9 +459,9 @@ fn dota_purchase_non_hero_entry_fires_event_script_skips_hero_action() {
     assert!(caps.is_empty(), "零科技上限登记：{caps:?}");
 }
 
-/// 核验购买完成与显式发射区域进入事件后的脚本状态。
+/// 核验购买落地时自动发出的区域进入及脚本动作顺序。
 #[test]
-fn dota_purchase_registers_and_selects_hero_after_explicit_region_enter() {
+fn dota_purchase_registers_and_selects_hero_on_landing() {
     let mut lane = lane_or_skip();
     dota_lane::bind_unit_profile(&mut lane.chain);
     let tavern = lane.tavern;
@@ -455,40 +469,33 @@ fn dota_purchase_registers_and_selects_hero_after_explicit_region_enter() {
     register_sell_table(&mut lane, tavern, &summary_sellunits());
     let mut request = PurchaseRequest::new(tavern, first, LOCAL_SLOT);
     request.prices.gold = PRICE_GOLD;
-    let selection_before = selection_of(&mut lane);
     let camera_before = {
         let exec = lane.chain.script_exec_mut().expect("车道在场");
         exec.core.camera_fog().camera.target_pos
     };
-    let (report, _) = run_purchase(&mut lane, &request);
+    let (report, journal) = run_purchase(&mut lane, &request);
     assert_eq!(report.outcome, PurchaseOutcome::Completed, "购买完成前置");
 
-    // 登记面：K1 未登记（出售处理不登记 K1＝先例钉值；登记链在区域进入侧）。
-    assert_eq!(
-        hero_of(&mut lane, LOCAL_SLOT),
-        0,
-        "K1[购买者] 未登记（购买完成不等于登记完成）"
-    );
-    // 自动选中面：选表与镜头不变（产品不发选择/镜头请求；引擎自动选中未证）。
-    assert_eq!(
-        selection_of(&mut lane),
-        selection_before,
-        "自动选中未发生（引擎行为未证＝产品不发选择请求，登记待取证）"
-    );
-    let camera_after_purchase = {
-        let exec = lane.chain.script_exec_mut().expect("车道在场");
-        exec.core.camera_fog().camera.target_pos
-    };
-    assert_eq!(
-        camera_after_purchase, camera_before,
-        "镜头目标不变（QP1 移位/镜头支未执行）"
-    );
-
-    // 单独供给区域进入，核对地图的登记链。
-    let at_before = unit_view(&mut lane, report.sold)
-        .at
-        .expect("售出单位应有位置");
-    let journal = emit_enter(&mut lane, report.sold);
+    let region = region_of_dn(&mut lane);
+    let enter_key = war3::script_runtime::trigger_events::KEY_ENTER_REGION;
+    let sell_start = journal
+        .iter()
+        .position(|entry| matches!(entry.op, TriggerJournalOp::SellUnitEmitted { .. }))
+        .unwrap();
+    let entries: Vec<_> = journal
+        .iter()
+        .enumerate()
+        .filter_map(|(index, entry)| match entry.op {
+            TriggerJournalOp::RegionEmitted {
+                key,
+                region: target,
+                unit,
+            } if key == enter_key && target == region && unit == report.sold => Some(index),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(entries.len(), 1);
+    assert!(entries[0] < sell_start);
     let dn = scalar(&mut lane, "DN");
     let program = &lane.program;
     let conds = condition_runs(&journal);
@@ -502,7 +509,7 @@ fn dota_purchase_registers_and_selects_hero_after_explicit_region_enter() {
         "DN 条件 QX1 真求值为真"
     );
     assert!(conds.iter().all(|(_, _, result)| result.is_ok()));
-    let actions = action_runs(&journal);
+    let actions = action_runs(&journal[..sell_start]);
     eprintln!("ENTER actions={actions:?}");
     assert_eq!(actions.len(), 1, "QP1 恰一条动作边");
     let (entry, outcome) = actions[0];
@@ -520,16 +527,17 @@ fn dota_purchase_registers_and_selects_hero_after_explicit_region_enter() {
     );
     assert_eq!(
         unit_view(&mut lane, report.sold).at,
-        Some(at_before),
+        Some(lane.at),
         "当前脚本分支保留售出英雄位置"
     );
     let camera_after_enter = {
         let exec = lane.chain.script_exec_mut().expect("车道在场");
         exec.core.camera_fog().camera.target_pos
     };
+    assert_ne!(camera_after_enter, camera_before);
     assert_eq!(
         camera_after_enter[..2],
-        at_before,
+        lane.at,
         "QP1 将镜头目标移到英雄位置"
     );
 }

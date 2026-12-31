@@ -353,16 +353,6 @@ fn center(r: [i32; 4]) -> (i32, i32) {
     ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
 }
 
-/// ⑧a〔正例沿留注记〕bin 级「选图→Play→世界全链」headless 不可达：偏好种
-/// 子无 CLI/文件通道——`skirmish_V1` 缺省=空串（E-0009 表，crates/war3/src/
-/// prefs/table.rs）→ 屏 5 懒装载按 E-0316② 空串早退（MAPLIST-SKIP，列表空
-/// 无行可点）；`--prefs-store registry` 在缺省 feature（win32 关）下=结构化
-/// 跳过。正例全链回归=lib 接缝测
-/// `menuflow::tests::menu_play_handoff_reaches_load_session_and_world_entry_
-/// chain`（真实输入链→Play 请求→LoadSession(origin=MenuPlay)→
-/// WorldEntryChain::begin_world=WorldInitialized）；真偏好数据/在窗 e2e 归
-/// TR-HARNESS/他机。
-
 /// ⑧b 正常入口门拒分支（E-0229 面2⑤ 失败尾）：无选中 Play→错误框面，不切
 /// 屏 1、不交接、不进世界相位（停留 Skirmish，退出码 0）。
 #[test]
@@ -375,7 +365,7 @@ fn menu_play_normal_entry_gate_rejection_no_selection() {
     let sp = center(probe_rect(&probe, 2, "SinglePlayerButton").expect("SP 候选行"));
     let sk = center(probe_rect(&probe, 4, "SkirmishButton").expect("Skirmish 候选行"));
     let pl = center(probe_rect(&probe, 5, "PlayGameButton").expect("Play 候选行"));
-    // 偏好空→列表空无选中（语料 Maps 树=空重打包：生产扫描源零条目）。
+    // 空偏好触发首帧根目录枚举，未点击列表时没有选中地图。
     // 时序（2026-12-04 点击重布防刀后）：Skirmish 点击（帧 20）边沿重布防
     // 0x1a（deadline=点击+0.666s≈帧 47，E-0270③ 消费链承载）；Play 点击
     // （帧 52）落在切屏之后——旧「借入场颗到期（帧 28）」时序作废。
@@ -401,8 +391,8 @@ fn menu_play_normal_entry_gate_rejection_no_selection() {
     ]);
     assert_eq!(code, 0, "门拒=原版正确行为（非进程失败）：\n{out}");
     assert!(
-        out.contains("MAPLIST-SKIP reason=pref-empty"),
-        "偏好空跳过行：\n{out}"
+        out.contains("MAPLIST-ROOT path=Maps\\"),
+        "空偏好根枚举行：\n{out}"
     );
     assert!(
         out.contains("PLAY-GATE-REJECTED reason=no-map-selection"),

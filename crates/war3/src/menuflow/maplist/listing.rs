@@ -97,30 +97,32 @@ impl SkirmishMapListState {
     }
 
     /// 屏 5 入场懒装载（`FUN_6f2a16f0`＋`FUN_6f29b820`）：
-    /// 偏好串空时若列表尚空则结构化跳过；非空时走 `load_dir`，若回选未命中且目录内有文件则回落选首条非目录项。
+    /// 空偏好保留初始根目录并消费首帧重建旗（E-0320 Q2 / E-0169 slot11）。
+    /// 非空时走 `load_dir`，回选未命中时尝试选首条非目录项。
     pub fn load_from_pref(&mut self, prefs: &mut RuntimePreferences) -> bool {
         let path = prefs.read_text(self.browser.pref_id).unwrap_or_default();
-        if path.is_empty() {
+        let ok = if path.is_empty() {
+            let ok = self.browser.reload_current(&*self.scan);
             println!(
-                "MAPLIST-SKIP reason=pref-empty id={:#x} (FUN_6f2a16f0 空串早退返 1 形——列表留空待导航，不猜缺省)",
-                self.browser.pref_id
+                "MAPLIST-ROOT path={} ok={ok} dirs={} files={} (E-0320 Q2 / E-0169 slot11)",
+                self.browser.current_dir, self.browser.dir_entries.len(), self.browser.file_entries.len()
             );
-            return false;
-        }
-        let ok = self.browser.load_dir(&path, &*self.scan);
-        if ok && self.browser.selected.is_none() {
-            let _ = self.browser.autoload_or_fallback(prefs, &*self.scan);
-        }
+            ok
+        } else {
+            let ok = self.browser.load_dir(&path, &*self.scan);
+            if ok && self.browser.selected.is_none() {
+                let _ = self.browser.autoload_or_fallback(prefs, &*self.scan);
+            }
+            println!(
+                "MAPLIST-LOAD path={path} ok={ok} dirs={} files={} selected={:?} (E-0316/E-0317 装载+回落+MapInfoPane)",
+                self.browser.dir_entries.len(), self.browser.file_entries.len(), self.browser.selected
+            );
+            ok
+        };
         self.loaded = true;
         // 同步触发 case8 联动并推进一次装载使首帧 MapInfoPane 即有数据
         self.on_selection_changed(0);
         let _ = self.tick_map_info(MAPINFO_DEBOUNCE_MS + 1);
-        println!(
-            "MAPLIST-LOAD path={path} ok={ok} dirs={} files={} selected={:?} (E-0316/E-0317 装载+回落+MapInfoPane)",
-            self.browser.dir_entries.len(),
-            self.browser.file_entries.len(),
-            self.browser.selected
-        );
         ok
     }
 

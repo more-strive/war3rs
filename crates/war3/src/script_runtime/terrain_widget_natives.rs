@@ -230,10 +230,8 @@ pub fn try_call_terrain_widget(
             let life = if h == 0 {
                 0.0f32
             } else {
-                core.terrain_widget
-                    .widgets
-                    .get(&h)
-                    .map(|w| w.get_life())
+                core.unit_widget_life(h)
+                    .or_else(|| core.terrain_widget.widgets.get(&h).map(|w| w.get_life()))
                     .unwrap_or(0.0f32)
             };
             Some(Ok(real_slot(life)))
@@ -241,7 +239,7 @@ pub fn try_call_terrain_widget(
         "SetWidgetLife" => {
             let h = int_arg(args, 0);
             let v = real_arg(args, 1);
-            if h != 0 {
+            if h != 0 && !core.set_unit_widget_life(h, v) {
                 if let Some(w) = core.terrain_widget.widgets.get_mut(&h) {
                     let _ = w.set_life(v);
                 }

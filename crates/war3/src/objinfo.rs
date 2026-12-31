@@ -180,6 +180,24 @@ fn as_bits_i32(v: &FieldValue) -> Option<i32> {
     }
 }
 
+/// Enabled slots from UnitWeapons.weapsOn, independent of weapon stat visibility.
+pub fn enabled_weapon_slots(obj_id: &[u8], db: &UnitObjDb) -> u8 {
+    effective_weapon_slots(obj_id, db, None)
+}
+
+pub(crate) fn effective_weapon_slots(
+    obj_id: &[u8], db: &UnitObjDb, map: Option<&crate::objdata::W3uFile>,
+) -> u8 {
+    let field = match map {
+        Some(map) => db.effective_field(obj_id, cc("uaen"), map).map(|field| field.value),
+        None => db.standard_field(obj_id, cc("uaen")),
+    };
+    field
+        .ok()
+        .and_then(|value| as_bits_i32(&value))
+        .map_or(0, |bits| (bits & 3) as u8)
+}
+
 /// Read the unit type's display name from the effective Profile table.
 pub(crate) fn resolve_unit_obj_name(
     obj_id: &[u8],
@@ -230,7 +248,7 @@ pub fn resolve_unit_obj_fields(
     let lumber_cost = q(cc("ulum")).and_then(|v| as_i32(&v));
     let model_file = q(cc("umdl")).and_then(|v| as_str(&v));
     let armor_type_ui = q(cc("uarm")).and_then(|v| as_str(&v));
-    let weapons_on = q(cc("uaen")).and_then(|v| as_bits_i32(&v)).unwrap_or(0);
+    let weapons_on = enabled_weapon_slots(obj_id, db);
     let show_ui = q(cc("uwu1")).and_then(|v| as_i32(&v)).unwrap_or(0);
     let attack = (weapons_on & 1 != 0 && show_ui != 0).then(|| AttackWeapon {
         dice: q(cc("ua1d")).and_then(|v| as_i32(&v)).unwrap_or(0),

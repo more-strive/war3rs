@@ -5,6 +5,7 @@ use std::path::Path;
 
 use war3::fdf::{self, tree::StringDomain};
 use war3::frame_driver::{FrameDriver, OutboxFlushSpec};
+use war3::glue::mapinfo::parse_map_lobby_meta;
 use war3::glue::loadingpump::{Case1FlapWalk, LoadingScreenRt};
 use war3::glue::teamsetup::{validate_slot_records, GameSetupSlots, SlotPlayerState};
 use war3::glue::w3gs::{
@@ -13,8 +14,7 @@ use war3::glue::w3gs::{
 };
 use war3::mapload::w3i::{parse_w3i_info, W3I_SEGMENTS_FULL};
 use war3::netcmd::chain::ChainRecord;
-use war3::netcmd::{decode_slot_byte, SENDER_PLAYER_DOMAIN};
-use war3::netsession::state;
+use war3::netsession::{session_player_sender, state};
 use war3::replay::SUBCODE_TIME_SLOT;
 use war3::script_runtime::boot::{load_script_unit, resolve_script_name, ScriptNameResolution};
 use war3::script_runtime::script_bootstrap::{ChainScriptStore, ScriptStore};
@@ -38,13 +38,14 @@ pub(super) struct LocalMatchSetup {
     descriptor: [u8; 0xb8],
     player_name: [u8; 16],
     slots: GameSetupSlots,
+    custom_screen: bool,
 }
 
 /// Diagnostic categories for the existing setup checks, before StartError applies.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum SetupError {
-    CustomLoadingScreen,
     NonstandardSlots,
+    CustomLoadingScreen,
     UnsupportedLayout,
     Resource(String),
     InvalidData(String),
@@ -53,8 +54,8 @@ pub(super) enum SetupError {
 impl SetupError {
     pub(super) fn code(&self) -> &'static str {
         match self {
-            Self::CustomLoadingScreen => "unsupported-loading-screen",
             Self::NonstandardSlots => "unsupported-slot-type",
+            Self::CustomLoadingScreen => "unsupported-loading-screen",
             Self::UnsupportedLayout => "unsupported-slot-layout",
             Self::Resource(_) => "resource-error",
             Self::InvalidData(_) => "invalid-data",
@@ -63,9 +64,9 @@ impl SetupError {
 
     pub(super) fn detail(&self) -> &str {
         match self {
-            Self::CustomLoadingScreen => "local start requires the standard loading screen",
             Self::NonstandardSlots => "local setup requires standard user slots",
-            Self::UnsupportedLayout => "local slot band evidence covers standard two-slot melee",
+            Self::CustomLoadingScreen => "local setup has no evidence for this custom loading screen layout",
+            Self::UnsupportedLayout => "local slot band evidence covers two-slot melee and the DotA fixed layout",
             Self::Resource(detail) | Self::InvalidData(detail) => detail,
         }
     }
@@ -113,10 +114,10 @@ impl DeclaredUsers {
         &self,
         flags: u32,
     ) -> Result<[SlotPlayerState; PLAYER_CAPACITY as usize], SetupError> {
+        // E-0342 M establishes occupations only for this two-user layout.
         if self.custom_screen {
             return Err(SetupError::CustomLoadingScreen);
         }
-        // E-0342 M establishes occupations only for this two-user layout.
         if flags & 0x64 != 0x04 || !matches!(self.ids.as_slice(), [0, 1] | [1, 0]) {
             return Err(SetupError::UnsupportedLayout);
         }
@@ -134,6 +135,54 @@ impl DeclaredUsers {
     }
 }
 
+/// E-0342 O covers the fixed local layout with these ten map player numbers.
+/// The slot fields themselves come from the same resource conversion as LAN.
+fn build_local_slots(
+    declared: &DeclaredUsers,
+    flags: u32,
+    raw_info: &[u8],
+) -> Result<GameSetupSlots, SetupError> {
+    let mut slots = GameSetupSlots::new();
+    if declared.custom_screen
+        && flags & 0x64 == 0x60
+        && declared.ids == [1, 2, 3, 4, 5, 7, 8, 9, 10, 11]
+    {
+        let meta = parse_map_lobby_meta(raw_info, None).ok_or(SetupError::UnsupportedLayout)?;
+        if meta.team_count != 2 {
+            return Err(SetupError::UnsupportedLayout);
+        }
+        let mut players = [SlotPlayerState::default(); PLAYER_CAPACITY as usize];
+        for slot in &meta.initial_slots {
+            players[slot.color as usize] = SlotPlayerState {
+                state: 0,
+                color: slot.color,
+                team: slot.team,
+                race: slot.race,
+                handicap_f: 1.0,
+                ..SlotPlayerState::default()
+            };
+        }
+        slots.rebuild(
+            &players,
+            false,
+            declared.ids.len() as u8,
+            meta.is_custom_forces,
+            meta.fixed_player_settings,
+            false,
+            meta.team_count,
+            true,
+        );
+        for slot in &mut slots.band.records {
+            slot.slot_status = 0;
+        }
+    } else {
+        let players = declared.standard_players(flags)?;
+        slots.rebuild(&players, false, 2, false, false, false, 2, false);
+        slots.game_type = 2;
+    }
+    Ok(slots)
+}
+
 impl LocalMatchSetup {
     pub(super) fn load(
         root: &Path,
@@ -143,17 +192,17 @@ impl LocalMatchSetup {
         use SetupError::{InvalidData, Resource};
         let path = Path::new(map);
         let store = ChainScriptStore::open(root, path).map_err(|e| Resource(format!("{e:?}")))?;
-        let info = store
+        let raw_info = store
             .read_map_file(b"war3map.w3i")
             .ok_or_else(|| Resource("missing war3map.w3i".into()))?;
         let info =
-            parse_w3i_info(&info, W3I_SEGMENTS_FULL).map_err(|e| InvalidData(format!("{e:?}")))?;
+            parse_w3i_info(&raw_info, W3I_SEGMENTS_FULL).map_err(|e| InvalidData(format!("{e:?}")))?;
         let declared = DeclaredUsers::read(
             info.segments.players.count,
             &info.segments.players.items,
             info.has_custom_loading_screen(),
         )?;
-        let players = declared.standard_players(info.flags)?;
+        let slots = build_local_slots(&declared, info.flags, &raw_info)?;
         let Some([Some(width), Some(height)]) = info.pre_408 else {
             return Err(InvalidData("missing descriptor dimensions".into()));
         };
@@ -217,17 +266,20 @@ impl LocalMatchSetup {
         put_cstr(&mut descriptor[0x30..0xb0], &stats)
             .map_err(|e| InvalidData(format!("statString: {e}")))?;
         descriptor[0xb0..0xb4].copy_from_slice(&PLAYER_CAPACITY.to_le_bytes());
-        // Mode 1 at both request callers, with the map-presence bit from 6f283540.
-        descriptor[0xb4..].copy_from_slice(&9u32.to_le_bytes());
-        let mut slots = GameSetupSlots::new();
-        slots.rebuild(&players, false, 2, false, false, false, 2, false);
-        slots.game_type = 2;
+        // E-0342 M/O: standard melee sets bit 3; fixed DotA keeps mode 1.
+        let mode = if declared.custom_screen { 1u32 } else { 9u32 };
+        descriptor[0xb4..].copy_from_slice(&mode.to_le_bytes());
         Ok(Self {
             entry,
             descriptor,
             player_name,
             slots,
+            custom_screen: declared.custom_screen,
         })
+    }
+
+    pub(super) fn custom_screen(&self) -> bool {
+        self.custom_screen
     }
 
     pub(super) fn local_player_slot(&self) -> i32 {
@@ -298,14 +350,18 @@ impl LocalMatchSetup {
             return Err(result("0x10 join"));
         }
 
-        // 6f283ca0 assigns free colors in occupation order.
-        if !self
-            .slots
-            .occupy_default_local_slot(LOCAL_RECORD_INDEX, pid, false)
-        {
-            return Err(result("local slot occupation"));
+        if self.custom_screen {
+            // E-0342 O: occupy the first declared user and retain its fixed fields.
+            let slot = &mut self.slots.band.records[LOCAL_RECORD_INDEX];
+            slot.player_id = pid;
+            slot.download_percent = 100;
+            slot.slot_status = 2;
+        } else {
+            if !self.slots.occupy_default_local_slot(LOCAL_RECORD_INDEX, pid, false) {
+                return Err(result("local slot occupation"));
+            }
+            self.slots.computer_occupy_tail_arm();
         }
-        self.slots.computer_occupy_tail_arm();
         let setup = encode_slot_record_band(
             &self.slots.band.records,
             submit_tick,
@@ -338,12 +394,18 @@ impl LocalMatchSetup {
             return Err(result("0x1b state"));
         }
 
+        let player_slot = self.local_player_slot() as u8;
         let session_record = driver
-            .chain()
-            .world()
+            .chain_mut()
+            .world_mut()
             .session
-            .record(0)
+            .record_mut(0)
             .map_err(|_| result("setup slot"))?;
+        if self.custom_screen {
+            // E-0342 O: the joined fill index is replaced by the plain slot
+            // at the local setup transition into state 3.
+            session_record.net_slot_02dc = player_slot;
+        }
         let setup = session_record
             .setup_band()
             .ok_or_else(|| result("setup read"))?;
@@ -384,7 +446,7 @@ impl LocalMatchSetup {
             .into_loading()
             .ok_or_else(|| result("loading stage"))?;
         driver.host_mut().local_game_ready = LocalGameReady::Subscribed { clear_glue };
-        Ok(LocalMatchLoading { router, edge })
+        Ok(LocalMatchLoading { router, edge, custom_screen: self.custom_screen })
     }
 }
 
@@ -401,7 +463,7 @@ pub(super) fn command_flush(chain: &WorldEntryChain) -> Option<OutboxFlushSpec> 
     }
     let session = &chain.world().session;
     let net_slot = session.record(session.local_slot()?).ok()?.net_slot_02dc;
-    let sender = decode_slot_byte(net_slot).filter(|&slot| slot < SENDER_PLAYER_DOMAIN)?;
+    let sender = session_player_sender(net_slot)?;
     let band = chain.slot_record_band()?;
     let pid = band
         .records
@@ -452,9 +514,18 @@ pub(super) enum StartError {
 pub(super) struct LocalMatchLoading {
     router: LocalStartRouter,
     edge: LocalReadyEdge,
+    pub(super) custom_screen: bool,
 }
 
 impl LocalMatchLoading {
+    pub(super) fn headless_screen(&self, driver: &FrameDriver<ClientHost>) -> LoadingScreenRt {
+        let mut loading = LoadingScreenRt::new(0.0);
+        loading.loading_active = self.custom_screen;
+        loading.bind_completion_slot(driver.chain().world().session.local_slot_0610);
+        loading.pump_case1(0.0, 0, Case1FlapWalk::stable(self.custom_screen, false));
+        loading
+    }
+
     /// The synchronous entry has no visual assets. Its CLoading case 1 uses the
     /// non-custom block D, also used by the standard-map window.
     pub(super) fn synchronous_report(driver: &FrameDriver<ClientHost>) -> Option<i32> {

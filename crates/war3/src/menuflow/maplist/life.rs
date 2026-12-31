@@ -13,6 +13,7 @@ impl SkirmishMapListState {
         let mm_root = gamedir.clone();
         let rd_root = gamedir.clone();
         let mut browser = SkirmishMapBrowser::default();
+        browser.init_mode(FilterMode::Maps, None, false);
         browser.register_pref_id(1);
         Self {
             browser,

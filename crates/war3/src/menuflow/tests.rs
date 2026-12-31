@@ -1768,6 +1768,8 @@ fn inject_skirmish_scan(m: &mut MenuRuntime) {
                     ("(4)LostTemple.w3x".to_string(), false),
                     ("(8)ScorchedEarth.w3x".to_string(), false),
                 ])
+            } else if norm == "Maps" {
+                Ok(vec![("FrozenThrone".to_string(), true)])
             } else {
                 Ok(Vec::new())
             }
@@ -1883,12 +1885,16 @@ fn skirmish_play_map_gate_rejects_without_selection() {
         return;
     }
     let mut m = assemble_menu();
-    // 偏好串空→懒装载跳过（MAPLIST-SKIP）→列表空无选中（地图门输入=∅）。
+    // 空偏好保留根目录浏览，首帧枚举后无选中。
+    inject_skirmish_scan(&mut m);
     to_main_menu(&mut m);
     click_control(&mut m, 2, "SinglePlayerButton");
     click_control(&mut m, 4, "SkirmishButton");
     assert_eq!(m.pump_case_timers(1.0), 1);
     assert_eq!(m.rt.mgr.current, Some(5));
+    let list = m.map_list.as_ref().unwrap();
+    assert!(list.loaded);
+    assert!(list.browser.row_count() > 0);
     assert!(
         !m.map_list
             .as_ref()

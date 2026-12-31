@@ -305,6 +305,7 @@ struct UnitMotionState {
 #[derive(Debug, Clone, Default)]
 pub struct UnitCommandRuntime {
     units: BTreeMap<u32, UnitMotionState>,
+    attack_targets: BTreeMap<u32, AttackPursuit>,
     queue: MotionQueue,
     /// 世界帧时钟（每次 drive +=t；驱动侧单调；点火时刻按轮次折算）。
     world_t: f32,
@@ -312,6 +313,13 @@ pub struct UnitCommandRuntime {
     cells: MotionChainCells,
     /// 运动域面（None=格面缺席：零修正零编队——不伪造）。
     domain_face: Option<MotionDomainFace>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct AttackPursuit {
+    widget: i32,
+    range: f32,
+    aim: Option<[f32; 2]>,
 }
 
 impl UnitCommandRuntime {
@@ -425,6 +433,11 @@ impl UnitCommandRuntime {
         self.units.get(&unit).map(|s| s.provider.vel)
     }
 
+    /// The current movement intake can load a move for this attached unit.
+    pub fn can_move(&self, unit: u32) -> bool {
+        self.units.get(&unit).is_some_and(|s| s.speed > 0.0 && !s.removed)
+    }
+
     /// 订单记录只读（审计面）。
     pub fn order_of(&self, u: u32) -> Option<&CUnitOrderRecord> {
         self.units.get(&u).map(|s| &s.order)
@@ -467,6 +480,13 @@ pub struct BandPointCommand {
     pub sender: u8,
 }
 
+/// Commands consumed by the movement runtime, in dispatch order.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BandUnitCommand {
+    Point(BandPointCommand),
+    StopOrHold(u32),
+}
+
 /// 单位命令消费带收集器（泵观察者成员位产品面；观察者对结构已定谳
 /// 〔E-0284 增补二 G6 销案：FUN_6f30ada0 asm=+4/+0x10 内嵌 CObserver
 /// 子对象各调 vt+0x10，与 E-0231 增补af vftable 0x6f95651c 互证；handler
@@ -474,11 +494,9 @@ pub struct BandPointCommand {
 /// 键族注册站〕——产品=观察者对两成员之一订阅，收集后帧内排空广播）。
 #[derive(Debug, Default)]
 pub struct UnitOrderBandPending {
-    /// 待消费点单（0x11；按 fire 序）。
-    pub point_commands: Vec<BandPointCommand>,
-    /// 0x10 UnitOrderBasic 收集计数（wire 形 [word,dword×3] 在库
-    /// E-0210 刀18；发侧四域语义未逐句=e0210 未决⑥′域〔G12 销案归
-    /// netcmd 域〕——不消费，仅审计）。
+    /// 待消费点单和停止/保持原位命令（0x11/0x10；按 fire 序）。
+    pub commands: Vec<BandUnitCommand>,
+    /// 0x10 UnitOrderBasic 收集计数（含不消费的订单）。
     pub basic_seen: u32,
 }
 
@@ -486,23 +504,29 @@ impl crate::netcmd::NetCommandObserver for UnitOrderBandPending {
     /// handled 位恒 false（消费带不拦截泵面；FUN_6f30ada0 返回 `B||A` 的
     /// 本成员贡献=不占用）。
     fn on_net_command(&mut self, cmd: &crate::netcmd::CommandDispatch) -> bool {
+        let dword = |i: usize| -> u32 {
+            match cmd.values.get(i) {
+                Some(crate::netcmd::WireValue::Dword(v)) => *v,
+                _ => 0,
+            }
+        };
         match cmd.subcode {
             0x11 => {
                 // 消费带读法（E-0250 事实I）：订单 id=values[1]、目标点=
                 // values[2]/values[3] 按 f32 位读。
-                let dword = |i: usize| -> u32 {
-                    match cmd.values.get(i) {
-                        Some(crate::netcmd::WireValue::Dword(v)) => *v,
-                        _ => 0,
-                    }
-                };
-                self.point_commands.push(BandPointCommand {
+                self.commands.push(BandUnitCommand::Point(BandPointCommand {
                     order_id: dword(1),
                     point: [f32::from_bits(dword(2)), f32::from_bits(dword(3))],
                     sender: cmd.sender,
-                });
+                }));
             }
-            0x10 => self.basic_seen += 1,
+            0x10 => {
+                self.basic_seen += 1;
+                let order_id = dword(1);
+                if matches!(order_id, ORDER_STOP | super::unit_orders::ORDER_HOLD) {
+                    self.commands.push(BandUnitCommand::StopOrHold(order_id));
+                }
+            }
             _ => {}
         }
         false

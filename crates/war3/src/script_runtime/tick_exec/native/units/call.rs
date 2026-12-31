@@ -220,7 +220,7 @@ impl TickExecCore {
                     real_arg(args, 4),
                 );
                 self.mark_creation_station(h);
-                Ok(handle_slot(h))
+                self.finish_created_unit("CreateUnit", h)
             }
             // FUN_6f1def50（Hplayer;IHlocation;R→Hunit）：location 解析器
             // FUN_6f1d0010→null→返 null（EAX=0 残留、零请求）→读 `[loc+0x24]=x/
@@ -241,7 +241,7 @@ impl TickExecCore {
                     real_arg(args, 3),
                 );
                 self.mark_creation_station(h);
-                Ok(handle_slot(h))
+                self.finish_created_unit("CreateUnitAtLoc", h)
             }
             // FUN_6f1f7210：FUN_6f1d1550 单位解析→FUN_6f67a770(range)。
             "SetUnitAcquireRange" => {
@@ -254,7 +254,9 @@ impl TickExecCore {
             // FUN_6f67c2b0(state,value)。
             "SetUnitState" => {
                 let state = handle_arg(args, 1);
-                if (0..4).contains(&state) {
+                if state == 0 {
+                    self.set_unit_widget_life(handle_arg(args, 0), real_arg(args, 2));
+                } else if (1..4).contains(&state) {
                     if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
                         rec.states.insert(state, real_arg(args, 2));
                     }
@@ -269,20 +271,6 @@ impl TickExecCore {
                 }
                 Ok(null_slot())
             }
-            // FUN_6f1e9080（Hunit;S)B：FUN_6f1f1900 串→单查（miss 返 0）→
-            // FUN_6f1e90a0（=IssueImmediateOrderById 尾）——订单查表域=
-            // E-0210 边界未建模（Y-③）：产品记录 (串 id, 恒 true)。
-            "IssueImmediateOrder" => {
-                let order_id = handle_arg(args, 1);
-                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
-                    rec.immediate_orders.push((order_id, true));
-                }
-                Ok(Slot {
-                    kind: slot_kind::INTEGER,
-                    value: 1,
-                })
-            }
-
             // ——世界单位读侧族（事实面A/E-0250 位置提供者对偶）——
             // FUN_6f1e6670：[unit+0x30] dword=fourCC 单位类型 id；失败返 0。
             "GetUnitTypeId" => Ok(handle_slot(match self.units.get(&handle_arg(args, 0)) {
@@ -506,20 +494,6 @@ impl TickExecCore {
                 "CItem 域深体未逐（创建链在档——e0253 §3）",
                 0x6f1f_a700,
             )),
-            // FUN_6f1e96a0（e0253 §3+E-0278 面⑦）：FUN_6f1f1900 串查
-            // （miss→0）→FUN_6f1e96c0（unit+widget 双门→vt+0x64→
-            // FUN_6f1e9710 下发核）——产品记录 {串 id,目标,恒 true}（同
-            // IssueImmediateOrder Y-③ 注记：查表 miss 面未建模）。
-            "IssueTargetOrder" => {
-                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
-                    rec.target_orders
-                        .push((handle_arg(args, 1), handle_arg(args, 2), true));
-                }
-                Ok(Slot {
-                    kind: slot_kind::BOOLEAN,
-                    value: 1,
-                })
-            }
             // FUN_6f1dd900（e0253 §3 消费注记四 C-GM-1..8；E-0278 面⑦ raw 288B＋E-0336 EV6 面②
             // F2-2）：player 门（miss→0）→站① 建 'ngol'（槽 0xf）→隐藏 vt[0x84]→站② 建 'ugol'
             // （调用者槽）——两体均经 FUN_6f630f20 带尾站 (4,0,0)，返回 'ugol' 句柄；逐站转录与

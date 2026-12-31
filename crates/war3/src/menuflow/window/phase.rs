@@ -84,6 +84,15 @@ impl MenuWindowPhase {
         self.app.world_ready = true;
     }
 
+    /// Enter the shared loading phase for an explicit local map request.
+    pub fn begin_loadfile(&mut self, map: String) -> bool {
+        self.app.menu.loading_map_path_pending = Some(map);
+        self.app.menu.switch_with_audio(1, "loadfile");
+        self.app.handoff_hold = self.app.menu.loading_hold_on_screen();
+        self.app.defer_loading_game_start = self.app.handoff_hold;
+        self.app.handoff_hold
+    }
+
     /// Deliver the GameStart budget pump after the local start reached its loading station.
     pub fn begin_loading_game_start(&mut self, slot: Option<i32>) -> bool {
         self.app.defer_loading_game_start = false;
@@ -93,6 +102,7 @@ impl MenuWindowPhase {
             }
             let loading = self.app.menu.loading.as_mut().expect("loading screen on screen");
             loading.bind_completion_slot(slot);
+            self.app.loading_hold.bind_local_session();
         }
         true
     }

@@ -143,23 +143,26 @@ pub fn two_heroes(lane: &mut Lane) -> (i32, i32) {
 
 /// 同 [`two_heroes`] 附返回目标位（验收位用）。
 pub fn two_heroes_distinct(lane: &mut Lane) -> (i32, i32, [f32; 2]) {
-    let (a, t) = two_heroes(lane);
-    (a, t, TARGET_AT)
+    let target_at = [-5200.0, ATTACKER_AT[1]];
+    let attacker = create_unit(lane, ATTACKER_KIND, 1, ATTACKER_AT);
+    let target = create_unit(lane, TARGET_KIND, 7, target_at);
+    (attacker, target, target_at)
 }
 
-/// 订单面：`IssueTargetOrder(攻击者, 目标, true)`——返回（返值，target_orders 记录）。
+/// 订单面：`IssueTargetOrder(攻击者, "attack", 目标)`。
 pub fn issue_target_order(
     lane: &mut Lane,
     attacker: i32,
     target: i32,
 ) -> (Option<bool>, Vec<(i32, i32, bool)>) {
     let exec = lane.chain.script_exec_mut().expect("车道在场");
+    let attack = exec.core.intern_string("attack");
     let issued = exec.core.try_call(
         "IssueTargetOrder",
         &[
             slot(slot_kind::HANDLE, attacker),
+            slot(slot_kind::STRING, attack),
             slot(slot_kind::HANDLE, target),
-            slot(slot_kind::BOOLEAN, 1),
         ],
     );
     let ret = issued.as_ref().ok().map(|s| s.value != 0);

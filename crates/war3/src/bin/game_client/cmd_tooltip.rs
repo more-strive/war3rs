@@ -108,6 +108,7 @@ pub struct UnitTipText {
 #[derive(Debug, Clone)]
 pub struct CommandTipData {
     pub strings: TxtObjectTable,
+    command_strings: TxtObjectTable,
     pub funcs: TxtObjectTable,
     pub wts: WtsTable,
     pub costs: TxtObjectTable,
@@ -123,6 +124,11 @@ impl CommandTipData {
         let mut strings = TxtObjectTable::new();
         let mut funcs = TxtObjectTable::new();
         let mut chain_eff = war3::objdb::EffectChain::open(root).ok();
+        let command_strings = chain_eff
+            .as_mut()
+            .and_then(|chain| chain.read_effective(br"Units\CommandStrings.txt"))
+            .and_then(|hit| war3::objtxt::parse_txt_object_table(&hit.bytes).ok())
+            .unwrap_or_default();
         for name in STRINGS_INSTALL {
             if let Some(hit) = chain_eff
                 .as_mut()
@@ -177,6 +183,7 @@ impl CommandTipData {
         }
         Self {
             strings,
+            command_strings,
             funcs,
             wts,
             costs,
@@ -316,6 +323,27 @@ impl CommandTipData {
             None => false,
         }
     }
+
+    /// Installed command profile selected by the ID registered in the command card.
+    fn builtin_tip_text(&self, id: &str) -> Option<UnitTipText> {
+        let get = |key| {
+            field_ci(&self.command_strings, id, key)
+                .map(|raw| self.clean_profile_value(&raw))
+                .unwrap_or_default()
+        };
+        let tip = get("Tip");
+        let ubertip = get("Ubertip");
+        if tip.is_empty() && ubertip.is_empty() {
+            return None;
+        }
+        Some(UnitTipText {
+            name: tip.clone(),
+            tip,
+            ubertip,
+            hotkey: unit_hotkey(&self.command_strings, &self.wts, id),
+            conditions: String::new(),
+        })
+    }
 }
 
 /// tooltip 帧构建产物。
@@ -398,7 +426,18 @@ pub fn build_tip_frame(data: &CommandTipData, id: &str) -> Option<CommandTip> {
 /// 帧形同源——文本源=能力 Profile 并档；费用格=零（能力法力费成本行绑
 /// 定体未转录＝沿留，本面不冒充））。
 pub fn build_ability_tip_frame(data: &CommandTipData, id: &str) -> Option<CommandTip> {
-    let text = data.ability_tip_text(id);
+    build_uncosted_tip_frame(data, id, data.ability_tip_text(id))
+}
+
+pub fn build_builtin_tip_frame(data: &CommandTipData, id: &str) -> Option<CommandTip> {
+    build_uncosted_tip_frame(data, id, data.builtin_tip_text(id)?)
+}
+
+fn build_uncosted_tip_frame(
+    data: &CommandTipData,
+    id: &str,
+    text: UnitTipText,
+) -> Option<CommandTip> {
     let line1 = if !text.name.is_empty() {
         text.name.clone()
     } else {
@@ -576,6 +615,7 @@ mod tests {
     ) -> CommandTipData {
         CommandTipData {
             strings,
+            command_strings: TxtObjectTable::new(),
             funcs,
             wts: WtsTable::default(),
             costs,

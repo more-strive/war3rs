@@ -395,7 +395,7 @@ impl HudRuntime {
     /// 单路径纹理在场探测：覆盖序四档直查 → 未中经皮肤域回落（E-0183①：
     /// FDF 裸名→war3skins.txt 键→皮肤值路径→变体逐个在档检查；域门=
     /// ctx.skin）。仅由 `first_frame_with_controls` 在缓存未命中时调用。
-    fn probe_texture_presence(&mut self, path: &str) -> TexturePresence {
+    pub(super) fn probe_texture_presence(&mut self, path: &str) -> TexturePresence {
         for (_source, arc) in self.archives.iter_mut() {
             self.texture_verify_reads += 1;
             if arc.read_file(&self.crypt, path.as_bytes()).is_ok() {

@@ -3,9 +3,8 @@
 //! E-0328 写金站与 E-0245 §2/§6、E-0211 J3、E-0231 沿留项的共同入口：
 //! `main` → `Z91` 的 `4375 / TAI(...)` 写金受 `T3I` 两个槽 getter 门控，
 //! 而 `TAI` 的 `ForForce` 回调计数依赖 `bj_forceCountPlayers`。产品默认车道
-//! 的 `GetPlayerSlotState` 为 EMPTY（缺写方），故写金分支未进入；若只注入
-//! 槽状态还缺少同步 ForForce 回调（`forforce_pending` 需 `drive_forforce`
-//! 驱动），会暴露除数 0。两类缺口都留待取证，不写入产品行为。
+//! 的 `GetPlayerSlotState` 为 EMPTY，故写金分支未进入。基于历史真实占用
+//! 的发金与选人另见 game_client 的菜单购买回归。
 
 mod common;
 mod dota_lane;

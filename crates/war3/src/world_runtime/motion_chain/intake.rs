@@ -1,9 +1,61 @@
 //! 接单方法族：点单/立即单消费、环回退修正与单员接单收尾。
 
 use super::*;
+use crate::script_runtime::tick_exec::TickExecCore;
 use crate::world_runtime::motion_walk::UnitWalkRuntime;
+use crate::world_runtime::unit_attrs::predicates::is_unit_in_range_xy;
+use crate::world_runtime::unit_orders::ORDER_ATTACK;
 
 impl UnitCommandRuntime {
+    /// E-0257: an explicit attack retains its widget for subsequent range checks.
+    pub(crate) fn consume_attack_target(
+        &mut self, unit: u32, widget: i32, point: [f32; 2], range: f32,
+    ) {
+        let Some(state) = self.units.get_mut(&unit) else { return };
+        if push_point_order(&state.masks, &mut state.order, ORDER_ATTACK, point[0], point[1])
+            == OrderIntake::Accepted
+        {
+            self.attack_targets.insert(unit, AttackPursuit { widget, range, aim: None });
+        }
+    }
+
+    pub(crate) fn advance_attack_pursuit(
+        &mut self,
+        core: &TickExecCore,
+        wire: &crate::world_runtime::motion_wire::MotionWireState,
+        walk: &std::cell::RefCell<UnitWalkRuntime>,
+    ) {
+        // Collect positions before borrowing the walk provider mutably.
+        let position = |unit| {
+            let record = core.units().get(&unit)?;
+            (!record.removed && record.flags_5c & 0x100 == 0)
+                .then(|| core.unit_position(unit)).flatten()
+        };
+        self.attack_targets.retain(|&unit, pursuit| {
+            let live_positions = wire.script_handle(unit).and_then(position).zip(position(pursuit.widget));
+            let Some((from, to)) = live_positions else {
+                walk.borrow_mut().reset_station(unit);
+                return false;
+            };
+            if is_unit_in_range_xy(from, to[0], to[1], pursuit.range) {
+                pursuit.aim = None;
+                let mut walk = walk.borrow_mut();
+                if walk.cluster_present(unit) {
+                    walk.reset_station(unit);
+                }
+            } else if self.units.get(&unit).is_some_and(|state| state.speed > 0.0) {
+                let mut walk = walk.borrow_mut();
+                let aim_in_range = pursuit.aim.is_some_and(|aim| {
+                    is_unit_in_range_xy(aim, to[0], to[1], pursuit.range)
+                });
+                if (!aim_in_range || !walk.cluster_present(unit)) && walk.issue_move(unit, to) {
+                    pursuit.aim = Some(to);
+                }
+            }
+            true
+        });
+    }
+
     // ── 接单（消费带模型层：CGroup 广播语义） ────────────────────────
 
     /// 点单命令消费，受理的移动单交给弹道步进模型。
@@ -226,13 +278,18 @@ impl UnitCommandRuntime {
     ) -> (u32, OrderIntake) {
         let speed_ok = self.units.get(&unit).is_some_and(|s| s.speed > 0.0);
         let not_removed = self.units.get(&unit).is_some_and(|s| !s.removed);
-        if outcome == OrderIntake::Accepted && order_id == ORDER_MOVE && !speed_ok {
+        if outcome == OrderIntake::Accepted {
+            self.attack_targets.remove(&unit);
+        }
+        // E-0257 增补八：空 widget 的 attack 经 0xd016b 进入单位行走链。
+        let loads_motion = order_id == ORDER_MOVE || (order_id == ORDER_ATTACK && walk.is_some());
+        if outcome == OrderIntake::Accepted && loads_motion && !speed_ok {
             // R-UM-1 沿留承载：零/负速不装载（零臂+吸附合成面未闭，不瞬移）。
             self.journal
                 .push(MotionChainRow::ZeroSpeedHeld { unit, order_id });
         }
         let load = outcome == OrderIntake::Accepted
-            && order_id == ORDER_MOVE
+            && loads_motion
             && speed_ok
             && not_removed
             && !gave_up;
@@ -279,6 +336,16 @@ impl UnitCommandRuntime {
         order_id: u32,
         units: &[u32],
     ) -> Vec<(u32, OrderIntake)> {
+        self.consume_immediate_command_with_walk(order_id, units, None)
+    }
+
+    /// Consume an immediate order and reset the active walking provider on stop/hold.
+    pub fn consume_immediate_command_with_walk(
+        &mut self,
+        order_id: u32,
+        units: &[u32],
+        mut walk: Option<&mut UnitWalkRuntime>,
+    ) -> Vec<(u32, OrderIntake)> {
         let mut out = Vec::with_capacity(units.len());
         for &unit in units {
             let outcome = match self.units.get_mut(&unit) {
@@ -293,7 +360,11 @@ impl UnitCommandRuntime {
                 // R256〕）的停走触发同属行为带 6f651920（G3 未档）——机制体
                 // =复位站 6f11da90 同一承载（不位移）；hold 记录域保持（点
                 // 残留=引擎写方未证，不代清）。
+                self.attack_targets.remove(&unit);
                 self.reset_station(unit);
+                if let Some(walk) = walk.as_deref_mut() {
+                    walk.reset_station(unit);
+                }
             }
             self.journal.push(MotionChainRow::Intake {
                 unit,

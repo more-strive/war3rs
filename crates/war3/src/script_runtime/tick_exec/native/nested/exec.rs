@@ -87,11 +87,20 @@ pub(super) fn outcome_row(
             // 产品面结构化失败非引擎返回码——按「状态码≠1」计 0（与域层约定②同）。
             Some(LeafOutcome::Ran { status: 0, out: 0 }),
         ),
-        (CallKind::Action, NestedOutcome::Unreachable) => (None, None),
+        (CallKind::Action | CallKind::ForceMember { .. }, NestedOutcome::Unreachable) => (None, None),
         (CallKind::Action, NestedOutcome::Ran(r)) => (
             Some(TriggerJournalOp::ActionRun {
                 entry: pending.entry,
                 outcome: r,
+            }),
+            None,
+        ),
+        (CallKind::ForceMember { force, member }, NestedOutcome::Ran(outcome)) => (
+            Some(TriggerJournalOp::ForGroupMemberRun {
+                group: force,
+                entry: pending.entry,
+                member,
+                outcome,
             }),
             None,
         ),
@@ -105,6 +114,7 @@ impl ArmFrame {
             ArmFrame::Evaluate(f) => f.trigger,
             ArmFrame::Enum(_) => 0,
             ArmFrame::Fire(f) => f.cur.map_or(0, |c| c.0),
+            ArmFrame::Region(f) => f.trigger(),
         }
     }
 
@@ -114,6 +124,7 @@ impl ArmFrame {
             ArmFrame::Evaluate(_) => "TriggerEvaluate",
             ArmFrame::Enum(f) => f.station.as_deref().map_or("", |s| s.name()),
             ArmFrame::Fire(f) => f.station.as_deref().map_or("", |s| s.name()),
+            ArmFrame::Region(f) => f.name(),
         }
     }
 
@@ -123,6 +134,7 @@ impl ArmFrame {
             ArmFrame::Evaluate(_) => bx::va::FN_NATIVE_TRIGGER_EVALUATE,
             ArmFrame::Enum(f) => f.station.as_deref().map_or(0, |s| s.anchor()),
             ArmFrame::Fire(f) => f.station.as_deref().map_or(0, |s| s.anchor()),
+            ArmFrame::Region(f) => f.anchor(),
         };
         NativeUnsupported {
             name: self.name().to_string(),
@@ -146,6 +158,7 @@ impl ArmFrame {
             ArmFrame::Evaluate(f) => f.run(core, None),
             ArmFrame::Enum(f) => f.run(core, None),
             ArmFrame::Fire(f) => f.run(core, None),
+            ArmFrame::Region(f) => f.run(core, None),
         }
     }
 
@@ -159,6 +172,7 @@ impl ArmFrame {
             ArmFrame::Evaluate(f) => f.run(core, Some(leaf)),
             ArmFrame::Enum(f) => f.run(core, Some(leaf)),
             ArmFrame::Fire(f) => f.run(core, Some(leaf)),
+            ArmFrame::Region(f) => f.run(core, Some(leaf)),
         }
     }
 
@@ -167,6 +181,7 @@ impl ArmFrame {
         match self {
             ArmFrame::Evaluate(_) | ArmFrame::Fire(_) => Err(EvaluateFrame::protocol_error()),
             ArmFrame::Enum(f) => f.run(core, None),
+            ArmFrame::Region(f) => f.run(core, None),
         }
     }
 
@@ -176,6 +191,7 @@ impl ArmFrame {
             ArmFrame::Evaluate(f) => f.close(core),
             ArmFrame::Enum(f) => f.abandon(core),
             ArmFrame::Fire(f) => f.abandon(core),
+            ArmFrame::Region(f) => f.abandon(core),
         }
     }
 }

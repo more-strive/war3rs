@@ -537,7 +537,7 @@ fn enter_frame_loop(launch: WorldLaunch, args: Args, root: PathBuf, started: Ins
             // 命令卡价格/库存/提示语料（DOTA-CMDBAR-INTERACT-W）＝窗口化
             // 命令卡 hover/tooltip/热键消费域；无头支不消费。
             cmd_data: _,
-            local_loading: _,
+            local_loading,
         } = launch;
         run_headless(
             driver,
@@ -550,6 +550,7 @@ fn enter_frame_loop(launch: WorldLaunch, args: Args, root: PathBuf, started: Ins
             world_scene,
             &args,
             input_schedule,
+            local_loading,
             gate,
             started,
         )
@@ -590,6 +591,9 @@ fn real_main() -> i32 {
             } else {
                 map
             };
+            if !args.headless {
+                return phase::run_windowed_loadfile(args, root, map, started);
+            }
             match launch_world(&args, &root, &map, None, false) {
                 Ok(launch) => enter_frame_loop(launch, args, root, started),
                 Err(code) => code,

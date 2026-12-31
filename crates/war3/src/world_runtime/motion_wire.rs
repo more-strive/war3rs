@@ -113,9 +113,9 @@ pub struct UnitSpeedTable {
     map_overrides: usize,
 }
 
-fn id4(key: &[u8]) -> [u8; 4] {
+fn id4(obj_id: &[u8]) -> [u8; 4] {
     let mut out = [0u8; 4];
-    for (i, b) in key.iter().take(4).enumerate() {
+    for (i, b) in obj_id.iter().take(4).enumerate() {
         out[i] = *b;
     }
     out
@@ -214,11 +214,16 @@ pub struct MotionWireState {
     speeds: UnitSpeedTable,
     pathing_masks: BTreeMap<[u8; 4], u32>,
     collision_radii: BTreeMap<[u8; 4], f32>,
+    attack_ranges: BTreeMap<[u8; 4], f32>,
     wired: BTreeMap<u32, WiredUnit>,
     totals: WireTotals,
 }
 
 impl MotionWireState {
+    pub(crate) fn script_handle(&self, entity: u32) -> Option<i32> {
+        self.wired.get(&entity).map(|unit| unit.handle)
+    }
+
     /// 装入速度表（对象库供给站）。
     pub fn install_speeds(&mut self, speeds: UnitSpeedTable) {
         self.speeds = speeds;
@@ -228,6 +233,32 @@ impl MotionWireState {
     pub(crate) fn install_pathing_fields(&mut self, db: &UnitObjDb, map: Option<&W3uFile>) {
         self.pathing_masks = pathing_field(db, map, "UnitData", FIELD_UMVT, block_mask);
         self.collision_radii = pathing_field(db, map, "UnitBalance", FIELD_UCOL, collision_radius);
+    }
+
+    pub(crate) fn install_attack_ranges(&mut self, db: &UnitObjDb, map: Option<&W3uFile>) {
+        let standard = db.band("UnitWeapons").into_iter().flat_map(|band| band.row_keys()).map(id4);
+        let ids: BTreeSet<_> = standard.chain(map.into_iter().flat_map(map_unit_ids)).collect();
+        self.attack_ranges = ids.into_iter().filter_map(|id| {
+            let key = match crate::objinfo::effective_weapon_slots(&id, db, map) {
+                1 => u32::from_le_bytes(*b"ua1r"),
+                2 => u32::from_le_bytes(*b"ua2r"),
+                _ => return None,
+            };
+            let field = match map {
+                Some(map) => db.effective_field(&id, key, map).ok()?.value,
+                None => db.standard_field(&id, key).ok()?,
+            };
+            let range = match field {
+                FieldValue::Int(value) => value as f32,
+                FieldValue::Real(value) => value,
+                _ => return None,
+            };
+            range.is_finite().then_some((id, range.max(32.0)))
+        }).collect();
+    }
+
+    pub(crate) fn attack_range(&self, rawcode: i32) -> Option<f32> {
+        self.attack_ranges.get(&rawcode.to_be_bytes()).copied()
     }
 
     /// 读取当前单位类型对应的 `CLrPath+0x9c` 入参。

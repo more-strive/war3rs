@@ -114,12 +114,21 @@ fn set_slots(domain: &mut jass::Domain, slots: &[i32]) {
 const SRC_FORFORCE: &str = "
 globals
     force ff = null
+    force inner_force = null
     integer runs = 0
+    integer at_return = 0
+    integer inner_player = 0
+    integer restored_player = 0
 endglobals
+function inner_cb takes nothing returns nothing
+    set inner_player = GetHandleId(GetEnumPlayer())
+endfunction
 function fcb takes nothing returns nothing
     set runs = runs + 1
     if GetEnumPlayer() == Player(1) then
         call ForceRemovePlayer(ff, Player(5))
+        call ForForce(inner_force, function inner_cb)
+        set restored_player = GetHandleId(GetEnumPlayer())
     endif
 endfunction
 function forcerun takes nothing returns nothing
@@ -127,7 +136,10 @@ function forcerun takes nothing returns nothing
     call ForceAddPlayer(ff, Player(1))
     call ForceAddPlayer(ff, Player(3))
     call ForceAddPlayer(ff, Player(5))
+    set inner_force = CreateForce()
+    call ForceAddPlayer(inner_force, Player(7))
     call ForForce(ff, function fcb)
+    set at_return = runs
 endfunction
 function read_ff takes nothing returns integer
     return GetHandleId(ff)
@@ -147,16 +159,21 @@ fn forforce_live_mask_bit_walk_clear_skips() {
     let mut domain = jass::boot_domain(&program);
     jass::run_fn(&mut domain, &program, "forcerun");
     // 登记时点掩码 {1,3,5}＝journal 计数 3（活读一次，外壳面）。
-    assert_eq!(planned_members(&domain), vec![3], "登记时点计数=3");
-    // 排空：活走查——位 1 走（臂内清位 5）、位 3 仍走、位 5 跳过（F5.forforce
-    // 槽 0xb 压弹 2 次、掩码终值 0x0A）。
-    let runs = domain.drive_forforce(&program);
+    assert_eq!(planned_members(&domain), vec![3, 1]);
+    // 原调用返回前走查活掩码。位 1 的回调清掉位 5，位 3 仍执行。
+    assert_eq!(domain.global("at_return").unwrap().value, 2);
+    assert_eq!(domain.global("inner_player").unwrap().value, PLAYER_HANDLE_BASE + 7);
+    assert_eq!(domain.global("restored_player").unwrap().value, PLAYER_HANDLE_BASE + 1);
     assert_eq!(
         member_runs(&domain),
-        vec![PLAYER_HANDLE_BASE + 1, PLAYER_HANDLE_BASE + 3],
-        "走查序＝位 1、位 3（位 5 臂内清位后跳过）"
+        vec![
+            PLAYER_HANDLE_BASE + 7,
+            PLAYER_HANDLE_BASE + 1,
+            PLAYER_HANDLE_BASE + 3,
+        ],
+        "内层回调先完成，外层走查跳过已清掉的位 5"
     );
-    assert_eq!(runs.len(), 2, "槽 0xb 压弹 2 次");
+    assert!(domain.drive_forforce(&program).is_empty());
     assert_eq!(
         jass::read_int(&mut domain, &program, "read_runs"),
         2,
@@ -202,7 +219,6 @@ fn forforce_arm_added_bit_above_current_joined_contract_derived_not_vector() {
     let program = asm.program();
     let mut domain = jass::boot_domain(&program);
     jass::run_fn(&mut domain, &program, "forcerun2");
-    domain.drive_forforce(&program);
     assert_eq!(
         member_runs(&domain),
         vec![
@@ -249,7 +265,6 @@ fn forforce_arm_added_bit_below_current_not_revisited_contract_derived_not_vecto
     let program = asm.program();
     let mut domain = jass::boot_domain(&program);
     jass::run_fn(&mut domain, &program, "forcerun3");
-    domain.drive_forforce(&program);
     assert_eq!(
         member_runs(&domain),
         vec![PLAYER_HANDLE_BASE + 2],

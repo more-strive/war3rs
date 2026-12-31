@@ -286,6 +286,7 @@ impl HudRuntime {
             result_code_cache: None,
             world: None,
             selection,
+            builtin_commands: Vec::new(),
             archives,
             crypt,
             skins,
@@ -298,6 +299,7 @@ impl HudRuntime {
         // ctor 期初始隐藏成员（CGameUI ctor 直建后随即 vt+0xd0——
         // FIRST_FRAME_CTOR_HIDDEN；与结果屏同一隐藏位承载，独立于相位）。
         rt.apply_ctor_hidden_visibility();
+        rt.builtin_commands = rt.load_builtin_commands();
         Ok(rt)
     }
 }

@@ -47,17 +47,20 @@ pub struct ForgroupPlan {
     pub snapshot: Vec<i32>,
 }
 
-/// ForForce 待驱动计划（E-0269 补记九：ForForce 0x6f1e0c30=force 门→
-/// FUN_6f2121a0(code)——ForGroup 6f2122a0 同形计划面；驱动压 ctx 槽 11
-/// 〔GetEnumPlayer 字节直证读侧〕——**E-0245「压槽 8」张力注记维持**，压侧
-/// 跳板体未档）。**无成员快照**：引擎 0x6f2121a0＝掩码逐位**活走查**（臂内
-/// ForceRemovePlayer／ForceAddPlayer 即时生效、清空即止——E-0211 增补Z-2
-/// Z-2§4 F5.forforce，B-新①「力＝活读」定谳）；排空核逐迭代活读
-/// [`super::TickExecCore::forces`] 掩码。
+/// ForForce 调用输入（E-0211 Z-2 §4 F5、E-0269 补记九）。
+/// VM 在场时同步走查，无 VM 时供宿主显式驱动。成员位在各次回调前活读。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ForforcePlan {
     pub force: i32,
     pub entry: u32,
+}
+
+impl ForforcePlan {
+    pub(super) fn contains_slot(&self, core: &super::TickExecCore, slot: i32) -> bool {
+        core.forces
+            .get(&self.force)
+            .is_some_and(|force| force.mask & (1 << slot) != 0)
+    }
 }
 
 /// 一次 ForGroup 成员回调执行记录。
@@ -138,6 +141,8 @@ pub struct UnitRecord {
     /// FUN_6f1e90a0=ById 尾）——产品记录 {串 id, 返值}；订单表域=E-0210
     /// 边界（查表 miss 面未建模 Y-③，恒 true 注记）。
     pub immediate_orders: Vec<(i32, bool)>,
+    /// Constructed point orders accepted by Unit_SubmitOrder (E-0310 事实五).
+    pub point_orders: Vec<crate::world_runtime::spell::issue_core::CtorArgs>,
     /// IssueTargetOrder 0x6f1e96a0（E-0278 面⑦：串查同上→FUN_6f1e96c0=
     /// unit+widget 双门→vt+0x64 位上下文虚调→FUN_6f1e9710 下发核〔CGameUI
     /// 门+FUN_6f399290 旗分流+FUN_6f680830/6f680620 入队+FUN_6f67e640/

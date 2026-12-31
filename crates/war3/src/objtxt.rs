@@ -29,7 +29,7 @@
 //! 行式扫描：`//` 开头＝注释跳；`[` 开头且 `]` 结尾＝节头（id=括内原样，
 //! 大小写保留——DotA 自定义 id 大小写敏感：`n008`≠`N008`＝E-0323 事实 B
 //! 表原样）；首个 `=` 拆 Key/Value（Value 含后续所有 `=` 原样）；空行跳；
-//! 无 BOM 假设（真档 ASCII）。重复节头＝行并回当前节（真档 207 节无重复
+//! 跳过 UTF-8 BOM（`CommandStrings.txt` 真档首节带 BOM）。重复节头＝行并回当前节（真档 207 节无重复
 //! ＝防御承载）。`sell_table` 解析：`Sellunits` 值按 `,` 拆→每段 trim→
 //! 4 字节 ASCII→`i32::from(u32::from_be_bytes)`＝fourCC 大端位型（与
 //! `UnitRecord::unit_id` 位型同构——DotA id 常量先例 `TAVERN_N008=
@@ -188,6 +188,7 @@ pub fn parse_txt_object_table(bytes: &[u8]) -> Result<TxtObjectTable, TxtTableEr
         line: 0,
         what: format!("非 UTF-8 字节：{e}"),
     })?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut table = TxtObjectTable::default();
     let mut current: Option<String> = None;
     for (no, raw) in text.lines().enumerate() {

@@ -22,7 +22,9 @@ use war3::script_runtime::compiler;
 use war3::jass::stream::load_stream;
 use war3::script_runtime::boot::{self, CompiledProgram};
 use war3::script_runtime::compiler::{compile_unit, CompileOptions, SourceFile};
-use war3::script_runtime::tick_exec::{TickExecDomain, TriggerJournalOp};
+use war3::script_runtime::tick_exec::{
+    PurchaseOutcome, PurchaseRequest, SellUnitsAbility, TickExecDomain, TriggerJournalOp,
+};
 use war3::script_runtime::trigger_events::TriggerEventReject;
 use war3::script_runtime::trigger_events::{KEY_ENTER_REGION, KEY_LEAVE_REGION};
 use war3::world_events::{trigger_sources, ConsumerStatus};
@@ -367,6 +369,67 @@ fn region_filter_gate_and_leave_key() {
     assert_eq!(fire.report.dispatched.len(), 1);
 }
 
+#[test]
+fn purchase_enter_evaluates_jass_region_filters() {
+    let out = compile(
+        r#"
+type trigger extends handle
+type region extends handle
+type rect extends handle
+type unit extends handle
+globals
+    unit shop = null
+    unit filterUnit = null
+    unit enteredUnit = null
+    integer accepted = 0
+    integer rejected = 0
+endglobals
+function AcceptSoldUnit takes nothing returns boolean
+    set filterUnit = GetFilterUnit()
+    return GetUnitTypeId(filterUnit) == 'hfoo'
+endfunction
+function RejectSoldUnit takes nothing returns boolean
+    return GetFilterUnit() == shop
+endfunction
+function OnAccept takes nothing returns nothing
+    set enteredUnit = GetTriggerUnit()
+    set accepted = accepted + 1
+endfunction
+function OnReject takes nothing returns nothing
+    set rejected = rejected + 1
+endfunction
+function main takes nothing returns nothing
+    local region rg = CreateRegion()
+    local trigger yes = CreateTrigger()
+    local trigger no = CreateTrigger()
+    set shop = CreateUnit(Player(0), 'hpea', 16.0, 16.0, 270.0)
+    call RegionAddRect(rg, Rect(0.0, 0.0, 32.0, 32.0))
+    call TriggerRegisterEnterRegion(yes, rg, Filter(function AcceptSoldUnit))
+    call TriggerRegisterEnterRegion(no, rg, Filter(function RejectSoldUnit))
+    call TriggerAddAction(yes, function OnAccept)
+    call TriggerAddAction(no, function OnReject)
+endfunction
+"#,
+    );
+    let assembled = assemble(&out);
+    let program = assembled.program();
+    let mut domain = boot_domain(&program);
+    run_main(&mut domain, &program);
+    let shop = domain.global("shop").unwrap().value;
+    let unit_id = i32::from_be_bytes(*b"hfoo");
+    domain.core.register_sell_ability(SellUnitsAbility {
+        owner: shop,
+        sell_table: vec![unit_id],
+    });
+
+    let purchase = domain.execute_purchase(&program, &PurchaseRequest::new(shop, unit_id, 0));
+    assert_eq!(purchase.outcome, PurchaseOutcome::Completed);
+    assert_eq!(domain.global("filterUnit").unwrap().value, purchase.sold);
+    assert_eq!(domain.global("enteredUnit").unwrap().value, purchase.sold);
+    assert_eq!(domain.global("accepted").unwrap().value, 1);
+    assert_eq!(domain.global("rejected").unwrap().value, 0);
+}
+
 // ===== 4) 源侧三态行收口断言（区域两行 Pending→Closed） =====
 
 #[test]
@@ -401,4 +464,95 @@ fn detect_first_cell_change_enter_only() {
     assert_eq!(r.enter.len(), 1);
     assert_eq!(r.leave.len(), 0);
     assert_eq!(region_route(TAG_LEAVE), Some(RegionEventKind::Leave));
+}
+
+#[test]
+fn jass_creation_delivers_region_before_return_and_restores_nested_event() {
+    let out = compile(
+        r#"
+type trigger extends handle
+type region extends handle
+type rect extends handle
+type unit extends handle
+type location extends handle
+globals
+    region outerRegion = null
+    region innerRegion = null
+    trigger outerTrigger = null
+    unit outerUnit = null
+    unit conditionUnit = null
+    unit innerUnit = null
+    unit innerReturned = null
+    unit outerAfterNested = null
+    unit outside = null
+    integer actionCount = 0
+    integer countAtReturn = 0
+    integer rejectedCount = 0
+    boolean outerContext = false
+    boolean innerContext = false
+endglobals
+function OnlyFootmen takes nothing returns boolean
+    return GetUnitTypeId(GetFilterUnit()) == 'hfoo'
+endfunction
+function Reject takes nothing returns boolean
+    return false
+endfunction
+function OnOuterCondition takes nothing returns boolean
+    set conditionUnit = GetTriggerUnit()
+    return GetTriggeringRegion() == outerRegion and GetTriggeringTrigger() == outerTrigger
+endfunction
+function OnOuter takes nothing returns nothing
+    set actionCount = actionCount + 1
+    set outerUnit = GetTriggerUnit()
+    set outerContext = GetTriggeringRegion() == outerRegion and GetTriggeringTrigger() == outerTrigger
+    set innerReturned = CreateUnitAtLoc(Player(0), 'hfoo', Location(272.0, 272.0), 0.0)
+    set outerAfterNested = GetTriggerUnit()
+endfunction
+function OnInner takes nothing returns nothing
+    set actionCount = actionCount + 1
+    set innerUnit = GetTriggerUnit()
+    set innerContext = GetTriggeringRegion() == innerRegion
+endfunction
+function OnReject takes nothing returns nothing
+    set rejectedCount = rejectedCount + 1
+endfunction
+function main takes nothing returns nothing
+    local trigger inner = CreateTrigger()
+    local trigger rejected = CreateTrigger()
+    local unit returned = null
+    set outerTrigger = CreateTrigger()
+    set outerRegion = CreateRegion()
+    set innerRegion = CreateRegion()
+    call RegionAddRect(outerRegion, Rect(0.0, 0.0, 32.0, 32.0))
+    call RegionAddRect(innerRegion, Rect(256.0, 256.0, 288.0, 288.0))
+    call TriggerRegisterEnterRegion(outerTrigger, outerRegion, Filter(function OnlyFootmen))
+    call TriggerRegisterEnterRegion(inner, innerRegion, null)
+    call TriggerRegisterEnterRegion(rejected, outerRegion, Filter(function Reject))
+    call TriggerAddCondition(outerTrigger, Condition(function OnOuterCondition))
+    call TriggerAddAction(outerTrigger, function OnOuter)
+    call TriggerAddAction(inner, function OnInner)
+    call TriggerAddAction(rejected, function OnReject)
+    set outside = CreateUnit(Player(0), 'hfoo', 144.0, 144.0, 0.0)
+    set returned = CreateUnit(Player(0), 'hfoo', 16.0, 16.0, 0.0)
+    if GetTriggeringRegion() == null and returned == outerUnit then
+        set countAtReturn = actionCount
+    endif
+endfunction
+"#,
+    );
+    let assembled = assemble(&out);
+    let program = assembled.program();
+    let mut domain = boot_domain(&program);
+    run_main(&mut domain, &program);
+    let value = |name| domain.global(name).unwrap().value;
+    assert_ne!(value("outerUnit"), 0);
+    assert_ne!(value("innerUnit"), 0);
+    assert_ne!(value("outside"), value("outerUnit"));
+    assert_eq!(value("conditionUnit"), value("outerUnit"));
+    assert_eq!(value("outerAfterNested"), value("outerUnit"));
+    assert_eq!(value("innerReturned"), value("innerUnit"));
+    assert_eq!(value("outerContext"), 1);
+    assert_eq!(value("innerContext"), 1);
+    assert_eq!(value("countAtReturn"), 2);
+    assert_eq!(value("rejectedCount"), 0);
 }

@@ -202,6 +202,8 @@ pub struct LoadingScreenRt {
     pub ready_observer_armed: bool,
     /// 完成态（FUN_6f2cdba0 已执行）。
     pub completed: bool,
+    // CLoading+0x168 == 1 after the case 1 activation chain.
+    waiting_for_continue: bool,
     completion_slot: Option<i32>,
     completion_report: Option<i32>,
     /// 屏 22 玩家槽带宿主（E-0287D：CLoading 属主，`+0x1b8` 容器＝屏 1
@@ -420,6 +422,7 @@ impl LoadingScreenRt {
             budget_timer: None,
             ready_observer_armed: false,
             completed: false,
+            waiting_for_continue: false,
             completion_slot: None,
             completion_report: None,
             band: None,
@@ -432,6 +435,15 @@ impl LoadingScreenRt {
     /// CLoading+0x1f4, captured from the local session slot (E-0342 J4).
     pub fn bind_completion_slot(&mut self, slot: i32) {
         self.completion_slot = Some(slot);
+    }
+
+    /// E-0342 O: a Space down edge on the armed local loading screen.
+    pub fn continue_local_loading(&mut self) -> bool {
+        if !self.waiting_for_continue || self.completion_slot.is_none() {
+            return false;
+        }
+        self.pump_case2(false);
+        true
     }
 
     /// Take the report emitted by 6f2cdba0, independently of progress.
@@ -655,6 +667,7 @@ impl LoadingScreenRt {
         // 拆布防（FUN_6f7c0420；tcomplete 门序第一站）。
         self.log.push(LoadingEvent::TimerDisarmed);
         self.budget_timer = None;
+        self.waiting_for_continue = false;
         if self.loading_active && session_loading {
             self.log.push(LoadingEvent::FullScaleSubmitted);
         }

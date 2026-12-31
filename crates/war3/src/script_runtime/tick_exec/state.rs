@@ -60,6 +60,32 @@ impl TickExecCore {
         }
     }
 
+    /// E-0314 Q4: CUnit's widget life reads the same current value as unit state 0.
+    pub(crate) fn unit_widget_life(&self, handle: i32) -> Option<f32> {
+        let unit = self.units.get(&handle)?;
+        Some(if unit.removed {
+            0.0
+        } else {
+            unit.states.get(&0).copied().unwrap_or(0.0)
+        })
+    }
+
+    /// E-0240/E-0314: the two current-life setters share CUnit's vt+0x124.
+    pub(crate) fn set_unit_widget_life(&mut self, handle: i32, value: f32) -> bool {
+        use crate::world_runtime::receive_damage::{life_set, LifeStat};
+
+        let Some(unit) = self.units.get_mut(&handle) else {
+            return false;
+        };
+        if !unit.removed {
+            let old = unit.states.get(&0).copied().unwrap_or(0.0);
+            let max = unit.states.get(&1).copied().unwrap_or(f32::INFINITY);
+            let mut life = LifeStat::new(old, 0.0, max);
+            unit.states.insert(0, life_set(&mut life, value).written);
+        }
+        true
+    }
+
     /// Location 产生侧单一源（E-0253 §5：AGILE 借出→{+0x24,+0x28} 写→
     /// `FUN_6f2651d0(obj,1)` 注册——Location/GetUnitLoc/GetStartLocationLoc
     /// 三产生站同构）。

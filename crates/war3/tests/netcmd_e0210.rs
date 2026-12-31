@@ -213,12 +213,11 @@ fn wire_payloads() {
     assert!(payload(0x01).is_empty(), "Pause 无显式读");
     assert!(payload(0x66).is_empty(), "ShowSkill 无显式读");
     assert!(payload(0x69).is_empty(), "Dialog 收侧读域未逐体（表3 ?）");
-    // 字节下界：TargetPoint=22（勘正）、AllyPing=12、UnitOrderBasic=14、Fogged=21。
+    // 字节下界：TargetPoint=22（勘正）、AllyPing=12、UnitOrderBasic=14。
     assert_eq!(payload_min_size(0x11), 22);
     assert_eq!(payload_min_size(0x68), 12);
     assert_eq!(payload_min_size(0x10), 14);
-    assert_eq!(payload_min_size(0x14), 21); // 3×dword+byte+2×float
-                                            // SyncStore 单值：Int/Bool/Unit=4B、Real=4B。
+    // SyncStore 单值：Int/Bool/Unit=4B、Real=4B。
     assert_eq!(payload_min_size(0x6b), 4);
     assert_eq!(payload_min_size(0x6c), 4);
 }
@@ -250,21 +249,6 @@ fn wire_codec_roundtrip_all() {
                 WireValue::Dword((-3.25f32).to_bits()),
                 WireValue::Float(0.0),
                 WireValue::Float(0.0),
-            ],
-        ),
-        (
-            0x12,
-            vec![WireValue::Dword(0x1000_2000), WireValue::Dword(7)],
-        ),
-        (
-            0x14,
-            vec![
-                WireValue::Dword(1),
-                WireValue::Dword(2),
-                WireValue::Dword(3),
-                WireValue::Byte(9),
-                WireValue::Float(0.5),
-                WireValue::Float(1.0),
             ],
         ),
         (0x18, vec![WireValue::Byte(1), WireValue::Byte(2)]),
@@ -345,6 +329,63 @@ fn wire_codec_roundtrip_all() {
     assert_eq!(encode_payload(0x01, &[]).unwrap(), Vec::<u8>::new());
     // 值数不符：编码拒。
     assert!(encode_payload(0x75, &[WireValue::Byte(1), WireValue::Byte(2)]).is_err());
+}
+
+/// E-0210：对象命令收发体的继承前缀、尾字段与下一条命令边界。
+#[test]
+fn target_image_payloads_preserve_command_boundaries() {
+    use war3::netcmd::WireValue::{Byte, Dword, Float, Word};
+    use war3::netcmd::{decode_payload, encode_payload, parse_command_stream, StreamStop};
+
+    let point = [
+        Word(0x1234),
+        Dword(0xd000f),
+        Dword(12.5f32.to_bits()),
+        Dword((-3.25f32).to_bits()),
+        Float(1.0),
+        Float(0.5),
+    ];
+    let point_bytes = [
+        0x34, 0x12, 0x0f, 0x00, 0x0d, 0x00, 0x00, 0x00, 0x48, 0x41, 0x00, 0x00, 0x50, 0xc0, 0x00,
+        0x00, 0x80, 0x3f, 0x00, 0x00, 0x00, 0x3f,
+    ];
+    let image = [Dword(0x1234_5678), Dword(7)];
+    let image_bytes = [0x78, 0x56, 0x34, 0x12, 7, 0, 0, 0];
+    let fog = [Dword(0x4142_4344), Byte(9), Float(0.25), Float(-2.0)];
+    let fog_bytes = [0x44, 0x43, 0x42, 0x41, 9, 0, 0, 0x80, 0x3e, 0, 0, 0, 0xc0];
+    let second_image = [Dword(0xaabb_ccdd), Dword(11)];
+    let second_image_bytes = [0xdd, 0xcc, 0xbb, 0xaa, 11, 0, 0, 0];
+    let stop = [0x10, 0, 0, 4, 0, 0x0d, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    for (sub, size, fogged, has_second_image) in [
+        (0x12, 30, false, false),
+        (0x13, 38, false, true),
+        (0x14, 43, true, false),
+        (0x15, 51, true, true),
+    ] {
+        let mut values = [point.as_slice(), &image].concat();
+        let mut bytes = [point_bytes.as_slice(), &image_bytes].concat();
+        if fogged {
+            values.extend(fog);
+            bytes.extend(fog_bytes);
+        }
+        if has_second_image {
+            values.extend(second_image);
+            bytes.extend(second_image_bytes);
+        }
+        assert_eq!(payload_min_size(sub), size);
+        assert_eq!(encode_payload(sub, &values).unwrap(), bytes);
+        assert_eq!(decode_payload(sub, &bytes).unwrap(), values);
+
+        let stream = [&[sub], bytes.as_slice(), stop.as_slice()].concat();
+        let (commands, result) = parse_command_stream(stream.len() as u16, &stream).unwrap();
+        assert_eq!(result, StreamStop::Exhausted);
+        assert_eq!(commands.len(), 2);
+        assert_eq!(commands[0].subcode, sub);
+        assert_eq!(commands[0].payload, bytes);
+        assert_eq!(commands[1].subcode, 0x10);
+        assert_eq!(commands[1].payload, stop[1..]);
+    }
 }
 
 /// 刀9：泵侧命令流解析——多命令/default 退出/长度门/ArrayPrep 拒。

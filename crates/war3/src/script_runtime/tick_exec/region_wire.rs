@@ -38,13 +38,14 @@
 //!   region_detect_step`] 的 `new_cell` 仍为调用方显式输入（本刀不自行量化）。
 
 use crate::script_runtime::boot::CompiledProgram;
+use crate::world_runtime::player_trig_geom::geom_region::world_to_region_cell;
 use crate::world_runtime::region_detect::{
-    region_dispatch, region_route, tag_filter_relay, DetectRecord, DetectReport, PosCompDetect,
-    ProximityMap, RegionDispatchEvent, RegionEventKind, RelayOutcome,
+    detect_cell_change, obj_flags, region_dispatch, region_route, tag_filter_relay, DetectRecord,
+    DetectReport, PosCompDetect, ProximityMap, RegionDispatchEvent, RegionEventKind, RelayOutcome,
 };
 
 use super::events::RegionEmissionReport;
-use super::TickExecDomain;
+use super::{TickExecCore, TickExecDomain};
 
 /// 一条记录未走到火面的原因（引擎侧静默面的产品显式化——不伪造事件）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,7 +157,97 @@ pub struct RegionPositionReport {
     pub cell: RegionCellReport,
 }
 
+impl TickExecCore {
+    /// Creation tail position notification (E-0250: 6f66d950 writes with notify=1).
+    pub(super) fn initial_region_events(
+        &self,
+        unit: i32,
+    ) -> std::vec::IntoIter<(RegionEventKind, RegionDispatchEvent)> {
+        let Some([x, y]) = self.unit_position(unit) else {
+            return Vec::new().into_iter();
+        };
+        self.script_region_events(unit, None, [x, y])
+    }
+
+    fn script_region_events(
+        &self,
+        unit: i32,
+        previous: Option<[f32; 2]>,
+        position: [f32; 2],
+    ) -> std::vec::IntoIter<(RegionEventKind, RegionDispatchEvent)> {
+        let domain = self.terrain_widget.terrain.domain();
+        let to_cell = |[x, y]: [f32; 2]| world_to_region_cell(x, y, domain.min_x, domain.min_y);
+        let old_cell = previous.map(to_cell);
+        let cell = to_cell(position);
+        if old_cell == Some(cell) {
+            return Vec::new().into_iter();
+        }
+
+        let mut map = ProximityMap::new();
+        // Both cells use the same region handle so the detector can cancel overlaps.
+        for (&region, record) in &self.player_trig_geom.geom.regions {
+            if record.destroy_requested {
+                continue;
+            }
+            let host = region as u32;
+            for cell in old_cell.into_iter().chain([cell]) {
+                if record.cells.contains(&cell) {
+                    map.attach(cell, host, obj_flags::NOTIFIABLE | obj_flags::ENTER_BIT);
+                    map.bind_region(host, region);
+                }
+            }
+        }
+        let mut component = PosCompDetect {
+            gate_a8: 1,
+            cell: old_cell,
+            owner_unit: unit,
+        };
+        let report = detect_cell_change(&mut map, &mut component, unit as u32, cell);
+        region_deliveries(&map, &component, &report, true)
+            .filter_map(|delivery| Some((delivery.route?, delivery.dispatch?)))
+            .collect::<Vec<_>>()
+            .into_iter()
+    }
+}
+
 impl TickExecDomain {
+    pub(crate) fn advance_script_region_positions(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        units: impl Iterator<Item = i32>,
+        advance: impl FnOnce(),
+    ) {
+        let previous: Vec<_> = units
+            .filter_map(|unit| Some((unit, self.core.unit_position(unit)?)))
+            .collect();
+        advance();
+        let updates: Vec<_> = previous
+            .into_iter()
+            .filter_map(|(unit, previous)| {
+                let position = self.core.unit_position(unit)?;
+                (previous != position).then_some((unit, previous, position))
+            })
+            .collect();
+        for (unit, previous, position) in updates {
+            if self.core.units().get(&unit).is_none_or(|record| record.removed) {
+                continue;
+            }
+            for (kind, event) in self.core.script_region_events(unit, Some(previous), position) {
+                self.emit_script_region_event(program, kind, event.region as i32, event.source_unit);
+            }
+        }
+    }
+
+    pub(super) fn notify_initial_region_position(
+        &mut self,
+        program: &CompiledProgram<'_>,
+        unit: i32,
+    ) {
+        for (kind, event) in self.core.initial_region_events(unit) {
+            self.emit_script_region_event(program, kind, event.region as i32, event.source_unit);
+        }
+    }
+
     /// 围绕一次行走推进读取位置，运动借用结束后同步执行区域动作。
     pub(crate) fn advance_region_positions(
         &mut self,
@@ -222,56 +313,40 @@ impl TickExecDomain {
         report: &DetectReport,
         gates: RegionWireGates<'_>,
     ) -> RegionWireReport {
-        let mut deliveries = Vec::with_capacity(report.leave.len() + report.enter.len());
-        // 道序＝引擎序：leave 道（旧格剩项）先、enter 道（新格剩项）后。
-        for record in report.leave.iter().chain(report.enter.iter()) {
-            let region = mgr.host_region(record.host);
-            let mut delivery = RegionWireDelivery {
-                record: *record,
-                region,
-                route: None,
-                dispatch: None,
-                fire: None,
-                skip: None,
-            };
-            // ① 槽8 白名单（FUN_6f03a3b0）：未命中＝记录丢弃。
-            if let RelayOutcome::NotWhitelisted(_) = tag_filter_relay(record, region.is_some()) {
-                delivery.skip = Some(RegionWireSkip::NotWhitelisted);
-                deliveries.push(delivery);
-                continue;
-            }
-            // 目标面 `[host+0x54]` 空→零转发（未决⑥ 显式绑定）。
-            let Some(region) = region else {
-                delivery.skip = Some(RegionWireSkip::TargetUnbound);
-                deliveries.push(delivery);
-                continue;
-            };
-            // ② 槽6 路由（FUN_6f042c20 两臂）。
-            let Some(kind) = region_route(record.tag) else {
-                delivery.skip = Some(RegionWireSkip::Routeless);
-                deliveries.push(delivery);
-                continue;
-            };
-            delivery.route = Some(kind);
-            // ③ 派发体（FUN_6f0425e0/2630）：provider 链门→source→静态单例。
-            let Some(ev) = region_dispatch(kind, region as u32, comp, gates.provider_chain_bound)
-            else {
-                delivery.skip = Some(RegionWireSkip::ProviderChainDown);
-                deliveries.push(delivery);
-                continue;
-            };
-            delivery.dispatch = Some(ev);
-            // ④ 火面：region 绑定门/filter 门→分发站→动作环（journal 逐边）。
-            delivery.fire = Some(self.emit_region_event(
-                program,
-                kind,
-                region,
-                ev.source_unit,
-                gates.filter_eval,
-                gates.source_valid,
-            ));
-            deliveries.push(delivery);
-        }
+        self.deliver_region_records(
+            mgr,
+            comp,
+            report,
+            gates.provider_chain_bound,
+            |domain, kind, event| {
+                domain.emit_region_event(
+                    program,
+                    kind,
+                    event.region as i32,
+                    event.source_unit,
+                    gates.filter_eval,
+                    gates.source_valid,
+                )
+            },
+        )
+    }
+
+    fn deliver_region_records(
+        &mut self,
+        mgr: &ProximityMap,
+        comp: &PosCompDetect,
+        report: &DetectReport,
+        provider_chain_bound: bool,
+        mut emit: impl FnMut(&mut Self, RegionEventKind, RegionDispatchEvent) -> RegionEmissionReport,
+    ) -> RegionWireReport {
+        let deliveries = region_deliveries(mgr, comp, report, provider_chain_bound)
+            .map(|mut delivery| {
+                if let (Some(kind), Some(event)) = (delivery.route, delivery.dispatch) {
+                    delivery.fire = Some(emit(self, kind, event));
+                }
+                delivery
+            })
+            .collect();
         RegionWireReport { deliveries }
     }
 
@@ -293,9 +368,50 @@ impl TickExecDomain {
         new_cell: (i32, i32),
         gates: RegionWireGates<'_>,
     ) -> RegionCellReport {
-        let detect =
-            crate::world_runtime::region_detect::detect_cell_change(mgr, comp, comp_id, new_cell);
+        let detect = detect_cell_change(mgr, comp, comp_id, new_cell);
         let wire = self.wire_region_detect(program, mgr, comp, &detect, gates);
         RegionCellReport { detect, wire }
     }
+}
+
+fn region_deliveries<'a>(
+    mgr: &'a ProximityMap,
+    comp: &'a PosCompDetect,
+    report: &'a DetectReport,
+    provider_chain_bound: bool,
+) -> impl Iterator<Item = RegionWireDelivery> + 'a {
+    report.leave.iter().chain(&report.enter).map(move |record| {
+            let region = mgr.host_region(record.host);
+            let mut delivery = RegionWireDelivery {
+                record: *record,
+                region,
+                route: None,
+                dispatch: None,
+                fire: None,
+                skip: None,
+            };
+            // ① 槽8 白名单（FUN_6f03a3b0）：未命中＝记录丢弃。
+            if let RelayOutcome::NotWhitelisted(_) = tag_filter_relay(record, region.is_some()) {
+                delivery.skip = Some(RegionWireSkip::NotWhitelisted);
+                return delivery;
+            }
+            // 目标面 `[host+0x54]` 空→零转发（未决⑥ 显式绑定）。
+            let Some(region) = region else {
+                delivery.skip = Some(RegionWireSkip::TargetUnbound);
+                return delivery;
+            };
+            // ② 槽6 路由（FUN_6f042c20 两臂）。
+            let Some(kind) = region_route(record.tag) else {
+                delivery.skip = Some(RegionWireSkip::Routeless);
+                return delivery;
+            };
+            delivery.route = Some(kind);
+            // ③ 派发体（FUN_6f0425e0/2630）：provider 链门→source→静态单例。
+            let Some(ev) = region_dispatch(kind, region as u32, comp, provider_chain_bound) else {
+                delivery.skip = Some(RegionWireSkip::ProviderChainDown);
+                return delivery;
+            };
+            delivery.dispatch = Some(ev);
+        delivery
+    })
 }

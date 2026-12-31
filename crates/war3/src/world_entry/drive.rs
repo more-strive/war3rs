@@ -584,20 +584,25 @@ impl ChainHostBridge<'_> {
         selection: &crate::world_state::SelectionModel,
         walk: Option<&std::cell::RefCell<crate::world_runtime::motion_walk::UnitWalkRuntime>>,
     ) {
-        let cmds = std::mem::take(&mut band.borrow_mut().point_commands);
+        use crate::world_runtime::motion_chain::BandUnitCommand;
+
+        let cmds = std::mem::take(&mut band.borrow_mut().commands);
         if cmds.is_empty() {
             return;
         }
         let members: Vec<u32> = selection.ids().iter().map(|id| id.get()).collect();
         let mut walk = walk.map(std::cell::RefCell::borrow_mut);
-        for c in cmds {
-            unit_commands.consume_point_command_with_walk(
-                c.order_id,
-                c.point[0],
-                c.point[1],
-                &members,
-                walk.as_deref_mut(),
-            );
+        for command in cmds {
+            match command {
+                BandUnitCommand::Point(c) => {
+                    unit_commands.consume_point_command_with_walk(
+                        c.order_id, c.point[0], c.point[1], &members, walk.as_deref_mut(),
+                    );
+                }
+                BandUnitCommand::StopOrHold(order_id) => {
+                    unit_commands.consume_immediate_command_with_walk(order_id, &members, walk.as_deref_mut());
+                }
+            }
         }
     }
 
@@ -654,7 +659,7 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
                 .zip(&band.slots)
                 .find_map(|(record, &slot)| {
                     let net_slot = *band.player_lookup.get(&record.player_id)?;
-                    (crate::netcmd::decode_slot_byte(net_slot) == Some(sender)).then_some(slot)
+                    (crate::netsession::session_player_sender(net_slot) == Some(sender)).then_some(slot)
                 })
             else {
                 return false;
@@ -739,6 +744,36 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
         self.host.command_pump(event)
     }
     fn motion_due_batch(&mut self, seconds: f32) {
+        if let Some(lane) = self.lane.as_deref_mut() {
+            let core = &mut lane.domain.core;
+            for (handle, order) in std::mem::take(&mut core.pending_movement_orders) {
+                let Some(unit) = core.units().get(&handle) else { continue };
+                if unit.removed || unit.flags_5c & 0x100 != 0 {
+                    continue;
+                }
+                let Some(entity) = core.world_entity_of(handle) else {
+                    continue;
+                };
+                if order.kind == crate::world_runtime::spell::issue_core::CtorKind::Imm {
+                    self.unit_commands.consume_immediate_command_with_walk(
+                        order.order_id, &[entity.get()], Some(&mut self.unit_walk.borrow_mut()),
+                    );
+                    continue;
+                }
+                let Some((x, y)) = order.point else { continue };
+                if let Some(widget) = order.widget {
+                    if order.order_id == crate::world_runtime::unit_orders::ORDER_ATTACK {
+                        if let Some(range) = self.motion_wire.attack_range(unit.unit_id) {
+                            self.unit_commands.consume_attack_target(entity.get(), widget, [x, y], range);
+                        }
+                    }
+                    continue;
+                }
+                self.unit_commands.consume_point_command_with_walk(
+                    order.order_id, x, y, &[entity.get()], Some(&mut self.unit_walk.borrow_mut()),
+                );
+            }
+        }
         // FUN_6f02eef0 到期批处理（E-0250 事实H/L）：先排空本帧早段 fire 的
         // 消费带，再以帧增量驱动运动队列。
         Self::drain_band_into(
@@ -749,6 +784,9 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
                 .use_unit_walk_for_point_orders()
                 .then_some(self.unit_walk),
         );
+        if let Some(lane) = self.lane.as_deref_mut() {
+            self.unit_commands.advance_attack_pursuit(&lane.domain.core, self.motion_wire, self.unit_walk);
+        }
         self.unit_commands.drive(0, seconds);
         // 单位行走链（增补六 C18）：同一帧增量推进行走链时钟（FUN_6f036fb0
         // ＝时钟头 lane mgr+0x14/+0x68 族2 walker〔事实W#2 表/事实AG ABI〕；
@@ -756,10 +794,7 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
         // 未裁，详 e0250.md 消费注记九）与簇步进（FUN_6f1188a0）——同一驱动
         // 站、不新增阶段。
         let advance = || self.unit_walk.borrow_mut().advance(seconds);
-        if let (Some(lane), Some(tracking)) = (
-            self.lane.as_deref_mut(),
-            self.host.region_position_tracking(),
-        ) {
+        if let Some(lane) = self.lane.as_deref_mut() {
             let ScriptLane {
                 words,
                 loaded,
@@ -772,7 +807,18 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
                 loaded,
                 symbol_names,
             };
-            domain.advance_region_positions(&program, tracking, advance);
+            if let Some(tracking) = self.host.region_position_tracking() {
+                domain.advance_region_positions(&program, tracking, advance);
+            } else {
+                let walking: Vec<_> = {
+                    let walk = self.unit_walk.borrow();
+                    walk.units()
+                        .filter(|&entity| walk.cluster_present(entity))
+                        .filter_map(|entity| self.motion_wire.script_handle(entity))
+                        .collect()
+                };
+                domain.advance_script_region_positions(&program, walking.into_iter(), advance);
+            }
         } else {
             advance();
         }
@@ -801,8 +847,8 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
     fn timer_pause_bit_04c(&mut self) -> bool {
         self.host.timer_pause_bit_04c()
     }
-    fn timer_refresh_048(&mut self) -> f32 {
-        self.host.timer_refresh_048()
+    fn timer_game_tick_now(&mut self, game_ms: i32) -> f32 {
+        self.host.timer_game_tick_now(game_ms)
     }
     fn script_game_tick(&mut self, paused: bool, now: f32) -> Option<ScriptTickSummary> {
         // 执行域车道（E-0231 事实G/J/K）：门已由 tick_runtime tap 单一读过

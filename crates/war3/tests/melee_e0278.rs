@@ -299,16 +299,17 @@ fn goldmine_factory_and_target_order() {
         base
     ));
     assert_eq!(core.units().len(), 2);
-    // IssueTargetOrder：记录 {串 id, 目标 widget, true}。
-    core.try_call(
-        "IssueTargetOrder",
-        &[i(h), i(0x1234_0000), i(0x8000_0005u32 as i32)],
-    )
-    .unwrap();
+    // E-0310: invalid strings and widgets do not submit.
+    core.install_order_table();
+    core.set_literal_strings(&["attack".to_owned(), "unknown attack order".to_owned()]);
+    for (order, widget) in [(1, base), (0, 0)] {
+        assert_eq!(ret(core.try_call("IssueTargetOrder", &[i(h), i(order), i(widget)]).unwrap()), 0);
+    }
+    assert_eq!(ret(core.try_call("IssueTargetOrder", &[i(h), i(0), i(base)]).unwrap()), 1);
     let rec = core.units().get(&h).unwrap();
     assert_eq!(
         rec.target_orders,
-        vec![(0x1234_0000, 0x8000_0005u32 as i32, true)]
+        vec![(0xd000f, base, true)]
     );
 }
 

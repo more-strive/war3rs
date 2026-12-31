@@ -209,6 +209,10 @@ impl WorldAssemblyStepper {
         self
     }
 
+    pub(super) fn custom_local_loading(&self) -> bool {
+        self.local_match.as_ref().is_some_and(LocalMatchSetup::custom_screen)
+    }
+
     /// 执行下一阶段；出错返回结构化退出码。
     pub(super) fn step(&mut self) -> Result<WorldAssemblyStep, i32> {
         match self.stage {
@@ -634,6 +638,11 @@ impl WorldAssemblyStepper {
             }
         }
 
+            if let Some(base) = hero_misc.base.as_deref() {
+                driver
+                    .chain_mut()
+                    .install_gameplay_misc(base, hero_misc.map_override.as_deref());
+            }
             driver.chain_mut().initialize_camera_from_player_start();
 
             // 4.5 main@世界启动期（E-0211 J3：FUN_6f1ef710 唯一 caller=FUN_6f1c7fe0
@@ -822,18 +831,22 @@ pub(super) fn launch_world(
     play_handoff: Option<war3::menuflow::PlayHandoff>,
     hosted_window: bool,
 ) -> Result<WorldLaunch, i32> {
-    let mut stepper = WorldAssemblyStepper::new(
+    let stepper = WorldAssemblyStepper::new(
         args.clone(),
         root.to_path_buf(),
         map.to_string(),
         play_handoff,
         hosted_window,
     );
+    finish_synchronous(stepper)
+}
+
+pub(super) fn finish_synchronous(mut stepper: WorldAssemblyStepper) -> Result<WorldLaunch, i32> {
     loop {
         match stepper.step()? {
             WorldAssemblyStep::InProgress { .. } => {}
             WorldAssemblyStep::Ready(mut launch) => {
-                if launch.local_loading.is_some() {
+                if launch.local_loading.as_ref().is_some_and(|loading| !loading.custom_screen) {
                     let reported = LocalMatchLoading::synchronous_report(&launch.driver)
                         .is_some_and(|slot| launch.submit_loading_completion(slot));
                     if !reported {

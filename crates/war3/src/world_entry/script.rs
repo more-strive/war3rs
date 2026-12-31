@@ -338,6 +338,20 @@ impl WorldEntryChain {
             .map(|lane| lane.domain.core.install_hero_misc(constants))
     }
 
+    /// E-0240 班 J：在世界启动挂载站供给对局常量。
+    pub fn install_gameplay_misc(&mut self, base: &str, map: Option<&str>) {
+        if let Some(lane) = self.script.as_mut() {
+            lane.domain.core.gameplay_misc =
+                Some(crate::world_runtime::receive_damage::GameplayMisc::parse(base, map));
+        }
+    }
+
+    /// 读取已挂载的对局常量。车道或配置缺席时返回 None。
+    pub fn gameplay_constant(&self, key: &str, index: u32) -> Option<f32> {
+        let misc = self.script.as_ref()?.domain.core.gameplay_misc.as_ref()?;
+        Some(crate::world_runtime::receive_damage::gameplay_constant(misc, key, index))
+    }
+
     /// **config 引导**（引擎形：run_init=true——〈init〉链先行各
     /// [`BOOT_OP_LIMIT`]，E-0211 J3 FUN_6f1e99f0 建 Instance+跑 config 于装载
     /// 核期）。车道未安装=None。引擎在装载核/世界启动编排内自跑——本面=

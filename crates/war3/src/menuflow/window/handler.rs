@@ -102,6 +102,17 @@ impl ApplicationHandler for MenuApp {
                 let PhysicalKey::Code(code) = event.physical_key else {
                     return;
                 };
+                if code == KeyCode::Space && self.menu.loading_hold_on_screen() {
+                    if event.state == ElementState::Pressed
+                        && !event.repeat
+                        && self.menu.loading.as_mut().is_some_and(
+                            crate::glue::loadingpump::LoadingScreenRt::continue_local_loading,
+                        )
+                    {
+                        println!("LOADING-CONTINUE key=space");
+                    }
+                    return;
+                }
                 match (code, event.state) {
                     (KeyCode::ShiftLeft | KeyCode::ShiftRight, ElementState::Pressed) => {
                         self.mods.shift = true;

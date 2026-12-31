@@ -160,6 +160,10 @@ pub trait WorldTickHost {
     fn timer_refresh_048(&mut self) -> f32 {
         0.0
     }
+    /// Cumulative time supplied to the GameTick timer consumer.
+    fn timer_game_tick_now(&mut self, _game_ms: i32) -> f32 {
+        self.timer_refresh_048()
+    }
     /// **运动到期批处理**（E-0250 事实H/L：FUN_6f02eef0=AsyncIdle 下游，
     /// 批处理门 `[CGameUI+0x258]==0 ∧ [DAT_6fbb82bc+0x3c]==0` 开时以帧
     /// 增量秒驱动单位运动队列）。默认空=无运动运行时（消费方=

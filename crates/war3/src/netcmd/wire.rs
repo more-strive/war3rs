@@ -42,6 +42,15 @@ pub mod write_prims {
 /// 四字段序列化对称（E-0178 域），收侧读域未逐体=表3 记 "?"。
 pub fn payload(sub: u8) -> &'static [WireField] {
     use WireField::{ArrayPrep, Byte, Dword, Float, Word};
+    // E-0210: 0x11..0x13 share the point prefix and append reference pairs.
+    const TARGET_IMAGE_2: [WireField; 10] = [
+        Word, Dword, Dword, Dword, Float, Float, Dword, Dword, Dword, Dword,
+    ];
+    // 0x14 starts with the point prefix; 0x15 adds a pair to the fogged record.
+    const TARGET_IMAGE_FOGGED_2: [WireField; 14] = [
+        Word, Dword, Dword, Dword, Float, Float, Dword, Dword, Dword, Byte, Float, Float, Dword,
+        Dword,
+    ];
     match sub {
         0x03 => &[Byte],                      // GameSpeed
         0x10 => &[Word, Dword, Dword, Dword], // UnitOrderBasic
@@ -49,9 +58,11 @@ pub fn payload(sub: u8) -> &'static [WireField] {
         // 0x11=[u16][u32×3][f32×2]=22B——旧表3「[float,float]」丢失 Basic 前缀
         // 四域；+0x20/+0x24 两 dword=目标点 x/y 位型 f32（E-0250 增补事实I 消费
         // 带读法），末两 f32=次级域（消费带零读）。
-        0x11 => &[Word, Dword, Dword, Dword, Float, Float], // UnitOrderTargetPoint
-        0x12 | 0x13 | 0x15 => &[Dword, Dword],              // TargetImage{,2,Fogged2}
-        0x14 => &[Dword, Dword, Dword, Byte, Float, Float], // TargetImageFogged
+        0x11 => &TARGET_IMAGE_2[..6],         // UnitOrderTargetPoint
+        0x12 => &TARGET_IMAGE_2[..8],         // UnitOrderTargetImage
+        0x13 => &TARGET_IMAGE_2,              // UnitOrderTargetImage2
+        0x14 => &TARGET_IMAGE_FOGGED_2[..12], // UnitOrderTargetImageFogged
+        0x15 => &TARGET_IMAGE_FOGGED_2,       // UnitOrderTargetImageFogged2
         0x16 | 0x17 => &[Byte, Word, ArrayPrep, Dword, Dword], // Selection{Modify,DefineControlGroup}
         0x18 => &[Byte, Byte],                                 // SelectControlGroup
         0x19 => &[Dword, Dword, Dword],                        // SelectSubGroup

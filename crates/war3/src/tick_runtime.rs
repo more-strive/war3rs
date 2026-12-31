@@ -300,6 +300,7 @@ impl TickRuntime {
         journal: &mut Vec<JournalEntry>,
         consumers: &mut TickConsumers,
         event: ClockEvent,
+        game_ms: i32,
     ) {
         push(journal, JournalOp::EventDispatched { event });
         let key = event.key();
@@ -319,7 +320,7 @@ impl TickRuntime {
                     if tap.gate_open {
                         // 读数供给（暂停位/值源）——两车道同源。
                         let paused = host.timer_pause_bit_04c();
-                        let now = host.timer_refresh_048();
+                        let now = host.timer_game_tick_now(game_ms);
                         if let Some(summary) = host.script_game_tick(paused, now) {
                             // 执行域车道（E-0231 事实G/J/K 执行链）：定时器
                             // 管理器域由执行域单一推进（DAT_6fbb82bc 单例纪律
@@ -809,13 +810,19 @@ impl ClockHost for ClockBridge<'_> {
     fn now_wall(&mut self, _clock: &mut WorldClock) -> u32 {
         self.host.now_wall()
     }
-    fn dispatch(&mut self, _clock: &WorldClock, event: ClockEvent) {
+    fn dispatch(&mut self, clock: &WorldClock, event: ClockEvent) {
         match event {
             ClockEvent::GameTick { .. } => self.cause.game_ticks += 1,
             ClockEvent::IdleTick { .. } => self.cause.idle_tick = true,
             ClockEvent::AsyncIdleTick { .. } => self.cause.async_idle = true,
         }
-        TickRuntime::dispatch_event(self.host, self.journal, self.consumers, event);
+        TickRuntime::dispatch_event(
+            self.host,
+            self.journal,
+            self.consumers,
+            event,
+            clock.game_ms_1c70,
+        );
     }
 }
 

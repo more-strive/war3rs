@@ -51,8 +51,10 @@ use super::super::{TickExecCore, TriggerJournalOp};
 // 协议类型/站 trait/`FireFrame`/`EnumFrame` 状态机/`NestedState`/`ArmRealm` 留根；
 // 根段经 `use exec::*` 消费窗口 helper ──
 mod exec;
+mod region;
 
 use exec::*;
+use region::RegionFrame;
 
 /// 嵌套请求种类（回填时的 journal 行形与结局映射）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +63,7 @@ pub(crate) enum CallKind {
     Leaf,
     /// 枚举动作（逐件）：`ActionRun`；结局照实落档、无条件续跑。
     Action,
+    ForceMember { force: i32, member: i32 },
 }
 
 /// 嵌套调用请求（进入字＋种类）。
@@ -122,6 +125,9 @@ pub(crate) trait EnumStation: fmt::Debug {
     }
     /// 动作跑完（弹枚举槽）。
     fn act_done(&mut self, _core: &mut TickExecCore) {}
+    fn action_kind(&self, _candidate: i32) -> CallKind {
+        CallKind::Action
+    }
     /// 收尾（全部候选过完）：留集交站。
     fn finish(
         self: Box<Self>,
@@ -136,6 +142,10 @@ pub(crate) trait FireStation: fmt::Debug {
     /// 本站 native 名与原生体锚（拒因载体）。
     fn name(&self) -> &str;
     fn anchor(&self) -> u32;
+    /// Run each target's actions before closing its dispatch context.
+    fn run_actions_inline(&self) -> bool {
+        false
+    }
     /// 收尾。
     fn finish(self: Box<Self>, core: &mut TickExecCore) -> Result<Slot, NativeUnsupported>;
 }
@@ -149,6 +159,7 @@ pub(crate) enum ArmFrame {
     Enum(Box<EnumFrame>),
     /// 臂内 fire（分发站的目标环）。
     Fire(Box<FireFrame>),
+    Region(Box<RegionFrame>),
 }
 
 /// 臂内 fire 续体帧（[`FireStation`] 的驱动半体）。目标＝(触发器, 事件键) 序。
@@ -160,6 +171,7 @@ pub(crate) struct FireFrame {
     cur: Option<(i32, u32, usize, Option<u32>)>,
     /// 当前目标的点火体（挂起时在位）。
     machine: Option<bx::TriggerEvalMachine>,
+    actions: Option<std::vec::IntoIter<PendingAction>>,
 }
 
 /// 点火体一步的推进态：`Suspended`＝叶处挂起；`Next`＝当前目标已收口。
@@ -175,6 +187,7 @@ impl FireFrame {
             targets: targets.into_iter(),
             cur: None,
             machine: None,
+            actions: None,
         }
     }
 
@@ -241,8 +254,18 @@ impl FireFrame {
                     eval_count,
                     exec_count,
                 );
-                self.close(core);
                 Self::journal(core, t, key, outcome);
+                if let DispatchOutcome::Fired(report) = outcome {
+                    if report.actions_queued != 0
+                        && self.station.as_ref().is_some_and(|s| s.run_actions_inline())
+                    {
+                        self.actions = Some(
+                            core.host.take_nested_action_tail(report.actions_queued).into_iter(),
+                        );
+                        return Ok(self.advance_actions(core));
+                    }
+                }
+                self.close(core);
                 Ok(Tick::Next)
             }
             Ok(Step::Done(EvalOutcome::Eax(_))) => unreachable!("Fire 机结局恒为 Fired"),
@@ -264,12 +287,25 @@ impl FireFrame {
         }
     }
 
+    fn advance_actions(&mut self, core: &mut TickExecCore) -> Tick {
+        if let Some(action) = self.actions.as_mut().and_then(Iterator::next) {
+            core.nested_request(action.entry, CallKind::Action);
+            return Tick::Suspended;
+        }
+        self.actions = None;
+        self.close(core);
+        Tick::Next
+    }
+
     /// 帧推进（`leaf=None`＝首步／`Some`＝叶回填后）。
     fn run(
         &mut self,
         core: &mut TickExecCore,
         mut leaf: Option<&LeafOutcome>,
     ) -> Result<Flow, EvalBlocked> {
+        if self.actions.is_some() && matches!(self.advance_actions(core), Tick::Suspended) {
+            return Ok(Flow::Suspended);
+        }
         loop {
             if self.cur.is_none() {
                 let Some((t, key)) = self.targets.next() else {
@@ -396,7 +432,7 @@ impl EnumFrame {
             return Ok(false);
         };
         self.acting = true;
-        core.nested_request(entry, CallKind::Action);
+        core.nested_request(entry, self.station().action_kind(candidate));
         Ok(true)
     }
 

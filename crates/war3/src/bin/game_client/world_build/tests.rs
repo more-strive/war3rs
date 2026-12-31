@@ -22,6 +22,22 @@ use war3::menuflow::PlayHandoff;
 
 use super::*;
 
+/// Assemble the world before injecting synthetic session records or player slots.
+fn launch_without_local_session(
+    args: &Args,
+    root: &Path,
+    map: &str,
+    handoff: Option<PlayHandoff>,
+    hosted_window: bool,
+) -> Result<WorldLaunch, i32> {
+    let mut stepper = WorldAssemblyStepper::new(
+        args.clone(), root.to_path_buf(), map.to_owned(), handoff, hosted_window,
+    );
+    stepper.step()?;
+    stepper.local_match = None;
+    finish_synchronous(stepper)
+}
+
 fn assert_cliff_textures(ground: &GeosetFaceCpu) {
     // E-0231a 6f76ee40、E-0130：检查实际发给 GPU 的两种地形集贴图。
     for (name, expected) in [
@@ -79,7 +95,8 @@ fn dota_scene_entry_parity() {
             ..Args::default()
         };
         let mut launch =
-            launch_world(&args, &root, map.to_str().unwrap(), handoff, true).expect("DotA launch");
+            launch_without_local_session(&args, &root, map.to_str().unwrap(), handoff, true)
+                .expect("DotA launch");
         let ground = launch.geoset_face.as_ref().expect("terrain");
         assert_cliff_textures(ground);
         let chain = launch.driver.chain_mut();
@@ -422,7 +439,7 @@ fn dota_world_display_sequence_gates_geoa_hidden_parts() {
         adv_flags: 0,
         multiplayer: false,
     };
-    let mut launch = launch_world(
+    let mut launch = launch_without_local_session(
         &Args {
             local_slot: 7,
             ..Args::default()

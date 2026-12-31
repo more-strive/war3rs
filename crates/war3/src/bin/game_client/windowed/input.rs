@@ -1,6 +1,7 @@
 //! 对局窗口事件分流、HUD/世界点选与命令输入。
 
 use war3::camstate::{KeyScrollState, MousePanState};
+use war3::game_hud::cmdbar_cards::{order_targets_point, CardCell};
 use war3::game_hud::minimap::interaction::{
     MinimapDrag, MinimapPanTarget, MinimapPress, BUTTON_LEFT,
 };
@@ -150,49 +151,29 @@ impl ClientApp {
                         let modal = self.match_menu.view(&self.hud).is_some();
                         if in_game && !modal {
                             let hit = {
-                                let Some(data) = self.cmd_data.as_ref() else {
-                                    return;
-                                };
                                 let plan = &self.command_plan;
                                 self.hud.selection_view().and_then(|view| {
                                     let entity = view.entity?;
                                     view.command_bindings.iter().enumerate().find_map(
                                         |(cell, &record)| {
                                             let record = record?;
-                                            let ability_hotkey = plan
+                                            let command = plan
                                                 .iter()
                                                 .find(|(c, _)| *c == cell)
-                                                .and_then(|(_, e)| e.hotkey());
-                                            match ability_hotkey {
-                                                Some(h) => ((h as char).to_ascii_lowercase()
-                                                    == ch.to_ascii_lowercase())
-                                                .then_some((cell, record, entity)),
-                                                None => data
-                                                    .hotkey_matches(&fourcc_id(record), ch)
-                                                    .then_some((cell, record, entity)),
-                                            }
+                                                .map(|(_, entry)| entry);
+                                            let matches = match command.and_then(CardCell::hotkey) {
+                                                Some(h) => (h as char).eq_ignore_ascii_case(&ch),
+                                                None => self.cmd_data.as_ref().is_some_and(|data|
+                                                    data.hotkey_matches(&fourcc_id(record), ch)
+                                                ),
+                                            };
+                                            matches.then_some((cell, record, entity))
                                         },
                                     )
                                 })
                             };
                             if let Some((cell, record, entity)) = hit {
-                                match self.command_plan.iter().find(|(c, _)| *c == cell) {
-                                    Some((
-                                        _,
-                                        war3::game_hud::cmdbar_cards::CardCell::Ability(a),
-                                    )) => {
-                                        let (id, order_id, point_order) =
-                                            (a.id, a.order_id, a.point_order);
-                                        self.run_command_ability(
-                                            cell,
-                                            id,
-                                            order_id,
-                                            point_order,
-                                            "hotkey",
-                                        );
-                                    }
-                                    _ => self.run_command_purchase(cell, record, entity, "hotkey"),
-                                }
+                                self.run_command_cell(cell, record, entity, "hotkey");
                                 return;
                             }
                         }
@@ -330,20 +311,36 @@ impl ClientApp {
         let Some(entity) = view.entity else {
             return false;
         };
-        // 计划分发（CMD-CARD-W 2026-12-22）：销售格→既有购买链；能力格→
-        // 订单链（点单型武装待目标态、立即型直发 Basic 订单）。
+        self.run_command_cell(cell, record, entity, "click");
+        true
+    }
+
+    fn run_command_cell(
+        &mut self,
+        cell: usize,
+        record: u32,
+        entity: war3::world_entities::EntityId,
+        source: &str,
+    ) {
         match self.command_plan.iter().find(|(c, _)| *c == cell) {
-            Some((_, war3::game_hud::cmdbar_cards::CardCell::Sell { .. })) => {
-                self.run_command_purchase(cell, record, entity, "click");
+            Some((_, CardCell::Sell { .. })) => {
+                self.run_command_purchase(cell, record, entity, source);
             }
-            Some((_, war3::game_hud::cmdbar_cards::CardCell::Ability(ability))) => {
+            Some((_, CardCell::Ability(ability))) => {
                 let (id, order_id, point_order) =
                     (ability.id, ability.order_id, ability.point_order);
-                self.run_command_ability(cell, id, order_id, point_order, "click");
+                self.run_command_order(cell, &fourcc_id(id), order_id, point_order, source);
+            }
+            Some((_, CardCell::Builtin { name, order_id, .. })) => {
+                let (name, order_id) = (*name, *order_id);
+                let point_order = order_targets_point(order_id);
+                if point_order == Some(false) {
+                    self.pending_order = None;
+                }
+                self.run_command_order(cell, name, Some(order_id), point_order, source);
             }
             None => println!("CMD-CARD cell={cell} record={record} plan-miss (CMD-CARD-W)"),
         }
-        true
     }
 
     /// 能力按钮共用执行（CMD-CARD-W 2026-12-22；点击/热键共用）：
@@ -351,25 +348,23 @@ impl ClientApp {
     /// 如实；点单型＝武装待目标态（下一次世界左键取点下发），立即型＝
     /// `UnitOrder::Basic`（0x10；订单 id 域 [+0x1c]＝E-0335 命令对象布局
     /// 在档）直发。逐次一行结构化记录。
-    fn run_command_ability(
+    fn run_command_order(
         &mut self,
         cell: usize,
-        id: u32,
+        id: &str,
         order_id: Option<u32>,
         point_order: Option<bool>,
         source: &str,
     ) {
         let Some(order_id) = order_id else {
             println!(
-                "CMD-CARD cell={cell} id={} source={source} outcome=no-order (CMD-CARD-W)",
-                String::from_utf8_lossy(&id.to_be_bytes())
+                "CMD-CARD cell={cell} id={id} source={source} outcome=no-order (CMD-CARD-W)"
             );
             return;
         };
         let Some(point_order) = point_order else {
             println!(
-                "CMD-CARD cell={cell} id={} order={order_id:#x} source={source} outcome=shape-unknown (CMD-CARD-W U-S7 沿留)",
-                String::from_utf8_lossy(&id.to_be_bytes())
+                "CMD-CARD cell={cell} id={id} order={order_id:#x} source={source} outcome=shape-unknown (CMD-CARD-W U-S7 沿留)"
             );
             return;
         };
@@ -378,8 +373,7 @@ impl ClientApp {
             let entity = self.hud.selection_view().and_then(|v| v.entity);
             self.pending_order = entity.map(|e| (order_id, e));
             println!(
-                "CMD-CARD cell={cell} id={} order={order_id:#x} source={source} outcome=arm-target (CMD-CARD-W)",
-                String::from_utf8_lossy(&id.to_be_bytes())
+                "CMD-CARD cell={cell} id={id} order={order_id:#x} source={source} outcome=arm-target (CMD-CARD-W)"
             );
             return;
         }
@@ -395,13 +389,11 @@ impl ClientApp {
             .submit_unit_order(order, &SendGateReadings::OPEN);
         match outcome {
             Ok(r) => println!(
-                "CMD-CARD cell={cell} id={} order={order_id:#x} source={source} outcome=issued seq={} (CMD-CARD-W)",
-                String::from_utf8_lossy(&id.to_be_bytes()),
+                "CMD-CARD cell={cell} id={id} order={order_id:#x} source={source} outcome=issued seq={} (CMD-CARD-W)",
                 r.seq
             ),
             Err(e) => println!(
-                "CMD-CARD cell={cell} id={} order={order_id:#x} source={source} outcome=reject reason={:?} (CMD-CARD-W)",
-                String::from_utf8_lossy(&id.to_be_bytes()),
+                "CMD-CARD cell={cell} id={id} order={order_id:#x} source={source} outcome=reject reason={:?} (CMD-CARD-W)",
                 e
             ),
         }
@@ -436,6 +428,17 @@ impl ClientApp {
         let Some(cursor) = frame.local_cursor([cx as f32, cy as f32]) else {
             return true;
         };
+        if order_id == war3::world_runtime::unit_orders::ORDER_ATTACK {
+            let target = self.driver.chain().pick_script_unit_at(
+                cursor, &frame.view_proj, frame.size(), war3::world_entry::PICK_RADIUS_PX,
+            );
+            if let Some(target) = target.filter(|target| *target != armed_entity) {
+                let issued = self.driver.chain_mut().issue_local_attack_target(target);
+                self.pending_order = None;
+                println!("CMD-CARD order={order_id:#x} target_entity={} accepted={issued}", target.get());
+                return true;
+            }
+        }
         let z_plane = self
             .driver
             .chain()
@@ -513,9 +516,8 @@ impl ClientApp {
 
     /// 命令购买共用执行（点击/热键）：资源门版购买订单（价格来自并入的
     /// `UnitBalance.slk` 列；金/木不足→vt+0x300 码 8/9 拒绝，零产出零扣款）。
-    /// 成功扣款/产出/发射由 `execute_purchase` 完成；选择与命令卡在下一帧
-    /// `apply_world`/`bind` 随世界快照刷新（引擎是否自动选中新英雄未证＝
-    /// 不擅自改选集，未决项登记）。逐次一行结构化记录。
+    /// `execute_purchase` 完成扣款、产出与事件发射。落地动作引起的选择
+    /// 即时同步，命令卡下一帧用 `apply_world`/`bind` 刷新。逐次一行结构化记录。
     fn run_command_purchase(
         &mut self,
         cell: usize,
@@ -576,8 +578,7 @@ fn minimap_target_desc(target: MinimapPanTarget) -> String {
 
 /// 命令按钮 tooltip 悬停状态机（DOTA-CMDBAR-INTERACT-W + CMD-CARD-W）：
 /// `point`＝ctx 空间光标（None/非在局/模态→清除）→`command_button_at`
-/// 命中格→绑定记录（对象 id）→计划分发（能力格=`build_ability_tip_frame`
-/// 能力 Profile 面；销售/缺计划格=`build_tip_frame` 单位面）→持有帧供本
+/// 命中格→绑定记录→能力、内置命令或单位 Profile→持有帧供本
 /// 帧发射。悬停目标变化才重建并打印一行 `CMD-TIP state=show|absent|clear`
 /// （离开/无命中/切选清除 `command_tip=None` 即离场不发射）。
 pub(super) fn update_command_tooltip_state(
@@ -608,15 +609,13 @@ pub(super) fn update_command_tooltip_state(
     match target {
         Some((cell, record)) => {
             let id = fourcc_id(record);
-            let ability_cell = plan.iter().find(|(c, _)| *c == cell).is_some_and(|(_, e)| {
-                matches!(e, war3::game_hud::cmdbar_cards::CardCell::Ability(_))
-            });
-            let built = cmd_data.and_then(|d| {
-                if ability_cell {
-                    cmd_tooltip::build_ability_tip_frame(d, &id)
-                } else {
-                    cmd_tooltip::build_tip_frame(d, &id)
+            let planned = plan.iter().find(|(slot, _)| *slot == cell);
+            let built = cmd_data.and_then(|data| match planned.map(|(_, entry)| entry) {
+                Some(CardCell::Ability(_)) => cmd_tooltip::build_ability_tip_frame(data, &id),
+                Some(CardCell::Builtin { name, .. }) => {
+                    cmd_tooltip::build_builtin_tip_frame(data, name)
                 }
+                _ => cmd_tooltip::build_tip_frame(data, &id),
             });
             match built {
                 Some(tip) => {

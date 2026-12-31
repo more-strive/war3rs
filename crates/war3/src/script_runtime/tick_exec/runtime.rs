@@ -138,8 +138,10 @@ impl Default for TickExecDomain {
 
 impl TickExecDomain {
     pub fn new() -> Self {
+        let mut core = TickExecCore::new();
+        core.install_order_table();
         TickExecDomain {
-            core: TickExecCore::new(),
+            core,
             globals: BTreeMap::new(),
             ai_drive: crate::world_runtime::ai::drive::AiThreadDrive::new(),
         }
@@ -681,22 +683,14 @@ impl TickExecDomain {
         let mut runs = Vec::new();
         while !self.core.forforce_pending.is_empty() {
             let plan = self.core.forforce_pending.remove(0);
-            let mut current: i32 = -1;
-            loop {
-                let mask = self
-                    .core
-                    .forces
-                    .get(&plan.force)
-                    .map(|r| r.mask)
-                    .unwrap_or(0);
-                let Some(slot) = ((current + 1)..16).find(|&s| mask & (1u32 << s) != 0) else {
-                    break;
-                };
-                current = slot;
+            for slot in 0..16 {
+                if !plan.contains_slot(&self.core, slot) {
+                    continue;
+                }
                 let member = PLAYER_HANDLE_BASE.wrapping_add(slot);
-                self.core.ctx_slot11 = Some(member);
+                let saved = self.core.ctx_slot11.replace(member);
                 let outcome = self.run_entry(program, plan.entry);
-                self.core.ctx_slot11 = None;
+                self.core.ctx_slot11 = saved;
                 self.core.journal_push(TriggerJournalOp::ForGroupMemberRun {
                     group: plan.force,
                     entry: plan.entry,

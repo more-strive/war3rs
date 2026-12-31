@@ -179,7 +179,8 @@ impl PhaseApp {
                 return;
             }
             if world.local_loading.is_some() {
-                let report = if menu.loading_frames_presented() == 0 {
+                let custom = world.local_loading.as_ref().is_some_and(|loading| loading.custom_screen);
+                let report = if menu.loading_frames_presented() == 0 && !custom {
                     super::local_match::LocalMatchLoading::synchronous_report(&world.driver)
                 } else {
                     menu.take_loading_completion()
@@ -366,6 +367,45 @@ pub(super) fn run_windowed_menu(args: Args, root: PathBuf, started: Instant) -> 
         Err(code) => return code,
     };
     run_phase(PhaseApp::new(Phase::Menu(menu), args, root, started))
+}
+
+pub(super) fn run_windowed_loadfile(
+    args: Args,
+    root: PathBuf,
+    map: String,
+    started: Instant,
+) -> i32 {
+    let mut stepper = WorldAssemblyStepper::new(
+        args.clone(),
+        root.clone(),
+        map.clone(),
+        None,
+        false,
+    );
+    match stepper.step() {
+        Ok(_) => {}
+        Err(code) => return code,
+    }
+    if !stepper.custom_local_loading() {
+        return match super::world_build::finish_synchronous(stepper) {
+            Ok(launch) => run_windowed_world(launch, args, root, started),
+            Err(code) => code,
+        };
+    }
+    let cfg = menu_config(&args);
+    let mut menu = match war3::menuflow::assemble_window_phase(&cfg) {
+        Ok(menu) => menu,
+        Err(code) => return code,
+    };
+    if !menu.begin_loadfile(map) {
+        println!("WORLD-ENTRY-FAILED kind=local-loading-screen");
+        return EXIT_WORLD;
+    }
+    let mut app = PhaseApp::new(Phase::Menu(menu), args, root, started);
+    app.handoff_taken = true;
+    app.assembly_started = Some(Instant::now());
+    app.stepper = Some(stepper.with_menu_loading_screen());
+    run_phase(app)
 }
 
 pub(super) fn run_windowed_world(

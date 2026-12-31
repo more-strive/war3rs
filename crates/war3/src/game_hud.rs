@@ -209,6 +209,7 @@ pub mod cmdbar_emit_core;
 /// 通用命令卡计划面（CMD-CARD-W 2026-12-22：能力源→十二格计划纯函数，
 /// 能量圈/非销售单位通用绑定数据面）。
 pub mod cmdbar_cards;
+mod cmdbar_movement;
 
 /// 载货占用界面 COccupUI/COccupGrid 纯核（E-0264 增补八/九/十；COCCUP-W 消费，2026-12-16——slot28 六门与钳制锚定＋COccupGrid 点亮/增容几何＋载货实例两算法＋'Adro' 落点规则）。
 pub mod coccup;
@@ -357,6 +358,7 @@ pub struct HudRuntime {
     /// 选中态呈现运行期（CInfoBar Detail 七槽＋命令栏十二格；由
     /// [`Self::apply_world`] 同步，E-0333 2026-12-17 消费窗）。
     selection: selection::SelectionRuntime,
+    builtin_commands: Vec<(usize, cmdbar_cards::CardCell)>,
     /// 覆盖序在场档案（供纹理在场核验；序=查找序）。
     archives: Vec<(String, Archive)>,
     crypt: CryptTable,
@@ -398,6 +400,11 @@ pub use upper_dialog::UpperDialog;
 pub use upper_button_draw::UpperButtonInput;
 
 impl HudRuntime {
+    /// Installed command profiles for movement orders supported by the local runtime.
+    pub fn builtin_commands(&self) -> &[(usize, cmdbar_cards::CardCell)] {
+        &self.builtin_commands
+    }
+
     /// 资产上下文及当前 HUD 视口。
     pub fn asset_context(&self) -> &HudAssetContext {
         &self.ctx

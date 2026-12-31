@@ -43,6 +43,7 @@ impl WorldEntryChain {
         let speeds = crate::world_runtime::motion_wire::UnitSpeedTable::from_objdb(db, map);
         self.motion_wire.install_speeds(speeds);
         self.motion_wire.install_pathing_fields(db, map);
+        self.motion_wire.install_attack_ranges(db, map);
         self.wire_motion_units();
     }
 

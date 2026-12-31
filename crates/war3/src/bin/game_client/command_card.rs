@@ -8,7 +8,9 @@
 /// ／销售单位 `Art`），缺图标仍走 DefaultButton 兜底链。
 use super::frame_run::HudTextureCache;
 use std::path::Path;
-use war3::game_hud::cmdbar_cards::{plan_generic_cells, CardCell, CardPlanInput, CardSource};
+use war3::game_hud::cmdbar_cards::{plan_generic_cells, CardCell, CardPlanInput};
+#[cfg(test)]
+use war3::game_hud::cmdbar_cards::CardSource;
 use war3::game_hud::selection::COMMAND_CELLS;
 use war3::game_hud::HudRuntime;
 use war3::render::frameui::DrawList;
@@ -126,6 +128,23 @@ pub(super) fn bind(
         }
     }
     if let Some(face) = selected_face(snapshot) {
+        if face.owner == chain.script_local_player_slot() {
+            let can_move = chain.unit_commands_ref().can_move(face.entity.get());
+            let can_attack = chain.unit_obj_db().is_some_and(|db| {
+                war3::objinfo::enabled_weapon_slots(&face.obj_id, db) != 0
+            });
+            for (cell, command) in hud.builtin_commands() {
+                let available = if command.record() == war3::world_runtime::unit_orders::ORDER_ATTACK {
+                    can_attack
+                } else {
+                    can_move
+                };
+                if available && !occupied.contains(cell) {
+                    occupied.push(*cell);
+                    cells.push((*cell, command.clone()));
+                }
+            }
+        }
         let empty = Vec::new();
         let runtime = snapshot
             .selected_unit_abilities
@@ -443,7 +462,7 @@ pub(super) fn check_tavern_cards(
                 CardCell::Sell { unit_id, .. } => {
                     assert_eq!(unit_id.to_be_bytes(), hero.as_bytes(), "{id} slot {i} kind");
                 }
-                CardCell::Ability(_) => panic!("{id} slot {i} 非销售条目"),
+                _ => panic!("{id} slot {i} 非销售条目"),
             }
             let quad = &list.quads[start + i];
             let [x0, y0, x1, y1] = quad.dst;

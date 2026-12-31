@@ -15,9 +15,7 @@
 //! - **攻击事件回调**：E-0328 增补二 Q1 消费——`emit_unit_interaction` 攻击族两键
 //!   0x80212（玩家级）→0x8023e（单位级），玩家级窗把交互方（攻击者）写载荷对
 //!   `[evt+0x38/+0x3c]`。
-//! - **订单面**：E-0210 边界（Y-③）——`IssueTargetOrder 0x6f1e96a0` 串查→下发核
-//!   深体=E-0210/E-0250 域沿留；产品记录面 `{串 id, 目标 widget 句柄, 返值}`
-//!   不下发到运动/攻击链。
+//! - **订单面**：E-0310 R4 名称查表 → 目标构造；E-0257 增补八追踪 widget。
 //! - **脚本原文（原版文件解析数据）**：攻击事件经 `UMI(t,EVENT_PLAYER_UNIT_ATTACKED)`
 //!   的 16 玩家登记（60 处调用，代表性块＝`LCO` L21615–21625）；逐单位死亡经
 //!   `TriggerRegisterUnitEvent(t,SWI,EVENT_UNIT_DEATH)`（205 处，代表性块＝`U5I`
@@ -34,8 +32,7 @@
 //!   上界（60 处里模式函数/未执行分支不跑 main——在册 33＜60、202＜205）。
 //! - 登记面：main 后键 0x80212 在册 33 行（3 触发器）、0x8023e 零行、0x80214 在册
 //!   202 行（16 触发器）、0x80235 在册 45 行（45 触发器各 1 行）。
-//! - 订单面现状：`IssueTargetOrder` 返真、`target_orders` 落记录 `(目标,1,true)`，
-//!   走时窗 8 帧内攻击者位置不变——**订单不下发**（Y-③ 缺口，验收位在档）。
+//! - 目标订单下发保留 widget，英雄追到对象数据射程内并停走。
 //! - 攻击执行（显式替身）：caseD_1 全序九站 ops；非致死支生命 30→27（掷算种子固定
 //!   ＝每骰 1）；致死支生命 30→0、死亡站七步（HaltOrders→StripBuffs→BountyAwarded
 //!   100→107→LifeZeroed→CorpseCreated→DecayReadyBitSet→DeathFlagsSet→EmitUnitDeath
@@ -46,11 +43,7 @@
 //!
 //! # 显式输入与已登记缺口
 //!
-//! - **订单下发面未建模（Y-③ 沿 E-0210）**：移动命令→路径→攻击目标的玩家输入链
-//!   在产品里止于记录面；验收位 `dota_attack_order_drives_attacker_to_target`
-//!   （`#[ignore]`）。本套件里的「攻击」由测试显式驱动执行链，非玩家输入路径。
-//! - **DotA 单位数据未装载**（DOTA_STATUS §2）：武器槽与目标生命域由测试显式供给；
-//!   原版数据下的真实武器数值未取证。
+//! - 追击子测由真图对象数据供给射程。命中与死亡子测独立显式供给武器和目标生命域。
 //! - **死亡处理器拒点已解除（2026-12-17 DOTA-KILLSETTLE-W 翻面）**：0x80214 的
 //!   DotA 死亡处理器动作真执行；原两处**在档**结构化拒点——`GetKillingUnit
 //!   0x6f1e2dc0` 匹配臂（E-0318 增补 R444/R447 落码＝发射侧 killer 句柄直读）与
@@ -63,8 +56,7 @@
 //!
 //! # 边界
 //!
-//! 只验世界态与执行链：不验玩家输入、不验弹道飞行积分（attack_chain 沿留④）、不验
-//! 距离门/追击（站未证）。`--nocapture` 输出 `SCRIPT`、`REG`、`ORDER`、`EXEC`、
+//! `--nocapture` 输出 `SCRIPT`、`REG`、`ORDER`、`EXEC`、
 //! `CALLBACK` 行。
 
 #![allow(dead_code)]
@@ -72,6 +64,7 @@
 mod common;
 
 use war3::script_runtime::script_bootstrap;
+use war3::script_runtime::stream_vm::NativeBridge;
 
 #[path = "dota_lane/mod.rs"]
 mod dota_lane;
@@ -134,41 +127,22 @@ fn dota_attack_and_death_event_registrations_at_main() {
     );
 }
 
-/// 订单面现状：`IssueTargetOrder` 只落记录、不下发（Y-③）——攻击者位置走时窗内不变。
 #[test]
-fn dota_attack_order_is_record_only() {
+fn dota_attack_order_keeps_the_real_target() {
     let mut lane = match lane_boot() {
         Some(l) => l,
         None => return,
     };
     open_gate(&mut lane);
     let (attacker, target) = two_heroes(&mut lane);
-    let at0 = attacker_state(&mut lane, attacker).0;
     let issued = issue_target_order(&mut lane, attacker, target);
     eprintln!("ORDER issue={issued:?} attacker={attacker} target={target}");
     let (ret, rows) = issued;
-    assert_eq!(ret, Some(true), "IssueTargetOrder 返真（记录面）");
-    assert_eq!(
-        rows,
-        vec![(target, 1, true)],
-        "target_orders 落记录 (目标,1,true)"
-    );
-    for i in 1..=8 {
-        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
-    }
-    let (at1, _) = attacker_state(&mut lane, attacker);
-    eprintln!("ORDER at0={at0:?} at1={at1:?}");
-    // 对账站把创建位写回记录（缺口 A 面会把负坐标钳 0）——基点取首帧后读数，
-    // 后续帧不变才是「订单不下发」的断言面。
-    for i in 1..=8 {
-        push_frame(&mut lane.chain, &mut lane.host, (8 + i) * FRAME_MS);
-    }
-    let (at2, rows_after) = attacker_state(&mut lane, attacker);
-    assert!(
-        same_pos(at1, at2),
-        "走时窗 8 帧内攻击者位置不变——订单不下发到运动链（Y-③）"
-    );
-    assert_eq!(rows_after, rows, "订单记录不变");
+    assert_eq!(ret, Some(true));
+    assert_eq!(rows, vec![(0xd000f, target, true)]);
+    let core = &mut lane.chain.script_exec_mut().unwrap().core;
+    let attacker = slot(war3::jass::slot_kind::HANDLE, attacker);
+    assert_eq!(core.try_call("GetUnitCurrentOrder", &[attacker]).unwrap().value, 0xd000f);
 }
 
 /// 攻击执行链（显式替身）：caseD_1 全序九站；非致死支生命 30→27；致死支生命 30→0
@@ -335,28 +309,117 @@ fn dota_first_attack_callbacks_fire_script_triggers() {
     assert_eq!(death_emit.keys[2].key, 0x80259, "widget 面");
 }
 
-/// 订单下发面验收位（Y-③ 沿 E-0210，2026-12-17）：`IssueTargetOrder(攻击者,目标)`
-/// 之后攻击者被驱动接近目标（位置收敛）。当前红——产品订单面止于记录，运动链无
-/// 订单驱动。修复后去掉 `ignore`。
 #[test]
-#[ignore = "订单下发面未建模（Y-③）：IssueTargetOrder 只落记录，运动链无驱动（见模块头）"]
 fn dota_attack_order_drives_attacker_to_target() {
-    let mut lane = match lane_boot() {
-        Some(l) => l,
-        None => return,
+    let map = dota_lane::dota_path();
+    let booted = match dota_lane::boot_dota_lane_with(war3::game_session::LoadPolicy {
+        base_files: dota_lane::TERRAIN_BASE_FILES,
+    }) {
+        Ok(booted) => booted,
+        Err(missing) => {
+            skip_or_fail(missing);
+            return;
+        }
     };
+    let mut lane = Lane {
+        chain: booted.chain,
+        host: booted.host,
+        program: LaneProgram::compile(&map),
+    };
+    let mut archives = war3::objdb::EffectChain::open(std::path::Path::new(dota_lane::CORPUS)).unwrap();
+    let db = war3::objdb::UnitObjDb::load_effective(&mut archives, Some(&map)).unwrap();
+    assert_eq!(war3::objinfo::enabled_weapon_slots(b"Hmbr", &db), 1);
+    lane.chain.install_unit_object_db(&db);
     open_gate(&mut lane);
+    lane.host.motion_enabled = true;
     let (attacker, target, at_target) = two_heroes_distinct(&mut lane);
-    let _ = issue_target_order(&mut lane, attacker, target);
-    for i in 1..=24 {
+    assert_eq!(issue_target_order(&mut lane, attacker, target).0, Some(true));
+    for i in 1..=120 {
         push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
     }
     let (at_attacker, _) = attacker_state(&mut lane, attacker);
     eprintln!("ORDER drive at_target={at_target:?} at_attacker={at_attacker:?}");
     let dx = at_attacker[0] - at_target[0];
     let dy = at_attacker[1] - at_target[1];
-    assert!(
-        dx * dx + dy * dy < 100.0,
-        "攻击者应被驱动到目标附近：{at_attacker:?} vs {at_target:?}"
-    );
+    let distance = dx.hypot(dy);
+    assert!((300.0..=350.0).contains(&distance), "Hmbr range 350: {distance}");
+    for i in 121..=144 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    assert_eq!(attacker_state(&mut lane, attacker).0, at_attacker);
+
+    let issue_move = |lane: &mut Lane, unit, destination: [f32; 2]| {
+        let core = &mut lane.chain.script_exec_mut().unwrap().core;
+        let accepted = core.try_call("IssuePointOrderById", &[
+            slot(war3::jass::slot_kind::HANDLE, unit),
+            slot(war3::jass::slot_kind::INTEGER, 0xd0012),
+            real(destination[0]),
+            real(destination[1]),
+        ]).unwrap();
+        assert_eq!(accepted.value, 1);
+    };
+    let moved_target = [at_target[0] + 400.0, at_target[1]];
+    issue_move(&mut lane, target, moved_target);
+    for i in 145..=265 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    let (target_after_move, _) = attacker_state(&mut lane, target);
+    let (pursued_again, _) = attacker_state(&mut lane, attacker);
+    assert!(target_after_move[0] > at_target[0] + 300.0, "target did not move: {target_after_move:?}");
+    assert!(pursued_again[0] > at_attacker[0] + 250.0, "attacker did not resume: {pursued_again:?}");
+    assert!((pursued_again[0] - target_after_move[0]).hypot(pursued_again[1] - target_after_move[1]) <= 350.0);
+
+    issue_move(&mut lane, attacker, at_attacker);
+    for i in 266..=385 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    let (replaced, _) = attacker_state(&mut lane, attacker);
+    assert!((replaced[0] - target_after_move[0]).hypot(replaced[1] - target_after_move[1]) > 500.0,
+        "replacement move left pursuit active: {replaced:?}");
+
+    assert_eq!(issue_target_order(&mut lane, attacker, target).0, Some(true));
+    for i in 386..=393 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    let unit = slot(war3::jass::slot_kind::HANDLE, attacker);
+    let core = &mut lane.chain.script_exec_mut().unwrap().core;
+    let stop = core.intern_string("stop");
+    assert_eq!(core.try_call("IssueImmediateOrder", &[
+        unit, slot(war3::jass::slot_kind::STRING, stop),
+    ]).unwrap().value, 1);
+    let stopped_at = attacker_state(&mut lane, attacker).0;
+    assert!(stopped_at[0] > replaced[0], "pursuit did not restart");
+    for i in 394..=425 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    assert_eq!(attacker_state(&mut lane, attacker).0, stopped_at);
+
+    assert_eq!(issue_target_order(&mut lane, attacker, target).0, Some(true));
+    for i in 426..=433 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    let held_at = attacker_state(&mut lane, attacker).0;
+    assert!(held_at[0] > stopped_at[0]);
+    let core = &mut lane.chain.script_exec_mut().unwrap().core;
+    assert_eq!(core.try_call("IssueImmediateOrderById", &[
+        unit, slot(war3::jass::slot_kind::INTEGER, 0xd0019),
+    ]).unwrap().value, 1);
+    for i in 434..=465 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    assert_eq!(attacker_state(&mut lane, attacker).0, held_at);
+
+    assert_eq!(issue_target_order(&mut lane, attacker, target).0, Some(true));
+    for i in 466..=473 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    let (before_removal, _) = attacker_state(&mut lane, attacker);
+    assert!(before_removal[0] > held_at[0], "pursuit did not restart");
+    lane.chain.script_exec_mut().unwrap().core.try_call(
+        "RemoveUnit", &[slot(war3::jass::slot_kind::HANDLE, target)],
+    ).unwrap();
+    for i in 474..=505 {
+        push_frame(&mut lane.chain, &mut lane.host, i * FRAME_MS);
+    }
+    assert_eq!(attacker_state(&mut lane, attacker).0, before_removal);
 }

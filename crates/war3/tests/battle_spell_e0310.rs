@@ -1152,7 +1152,7 @@ fn bridge_order_table_and_issue() {
     );
     core.set_unit_flags_5c(u, 0);
 
-    // 点订单/目标订单路由（未证 flags 表 → 显式 0 门，仍走构造+提交）。
+    // E-0310 R4: flags == 0 submits the point order and returns false.
     assert_eq!(
         core.try_call(
             "IssuePointOrderById",
@@ -1160,7 +1160,7 @@ fn bridge_order_table_and_issue() {
         )
         .unwrap()
         .value,
-        1
+        0
     );
     assert_eq!(
         core.try_call("IssueTargetOrderById", &[h_s(u), int_s(0xD007C), h_s(u)])
@@ -1171,12 +1171,29 @@ fn bridge_order_table_and_issue() {
     assert_eq!(
         core.try_call(
             "IssuePointOrder",
-            &[h_s(u), int_s(1), real_s(0.0), real_s(0.0)]
+            &[h_s(u), int_s(0), real_s(-2.5), real_s(3.0)]
         )
         .unwrap()
         .value,
         1
     );
+    let loc = core.try_call("Location", &[real_s(77.5), real_s(-8.25)]).unwrap();
+    for (name, order) in [("IssuePointOrderLoc", 0), ("IssuePointOrderByIdLoc", 0xD000F)] {
+        for (target, expected) in [(h_s(0), 0), (loc, 1)] {
+            assert_eq!(core.try_call(name, &[h_s(u), int_s(order), target]).unwrap().value, expected);
+        }
+    }
+    assert_eq!(
+        core.try_call("IssuePointOrderLoc", &[h_s(u), int_s(99), loc]).unwrap().value,
+        0
+    );
+    let points = &core.units()[&u].point_orders;
+    assert_eq!(points.iter().map(|order| (order.order_id, order.widget, order.point)).collect::<Vec<_>>(), [
+        (0xD0079, None, Some((1.0, 2.0))),
+        (0xD000F, None, Some((-2.5, 3.0))),
+        (0xD000F, None, Some((77.5, -8.25))),
+        (0xD000F, None, Some((77.5, -8.25))),
+    ]);
 
     // GetIssuedOrderId：fire 窗缺席 → 具名拒；置 38 → 0xd0079；置 41 → 0。
     assert!(core.try_call("GetIssuedOrderId", &[]).is_err());

@@ -365,6 +365,24 @@ struct ScriptLane {
 }
 
 impl ScriptLane {
+    fn execute_purchase(
+        &mut self,
+        request: &crate::script_runtime::tick_exec::PurchaseRequest,
+        selection: &mut crate::world_state::SelectionModel,
+    ) -> crate::script_runtime::tick_exec::PurchaseReport {
+        let program = CompiledProgram {
+            words: &self.words,
+            loaded: &self.loaded,
+            symbol_names: &self.symbol_names,
+        };
+        let report = self.domain.execute_purchase(&program, request);
+        if report.outcome == crate::script_runtime::tick_exec::PurchaseOutcome::Completed {
+            // The landing trigger may replace the selection before the next input.
+            self.sync_selection(selection);
+        }
+        report
+    }
+
     /// 同步本地脚本选集，并在单位被移除后过滤失效句柄。
     fn sync_selection(&mut self, selection: &mut crate::world_state::SelectionModel) {
         let core = &self.domain.core;
@@ -1358,12 +1376,7 @@ impl WorldEntryChain {
         let mut request = PurchaseRequest::new(handle, unit_id, 0);
         request.buyer_slot = core.map_host().local_slot;
         request.prices = PurchasePrices { gold, lumber };
-        let program = crate::script_runtime::boot::CompiledProgram {
-            words: &lane.words,
-            loaded: &lane.loaded,
-            symbol_names: &lane.symbol_names,
-        };
-        Some(lane.domain.execute_purchase(&program, &request))
+        Some(lane.execute_purchase(&request, &mut self.selection))
     }
 
     // ── 前置快照接缝（世界初始化前的静态审计面） ─────────────────────

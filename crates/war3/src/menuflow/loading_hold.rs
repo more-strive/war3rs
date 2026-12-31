@@ -21,9 +21,8 @@
 //!   在装载屏在屏期间执行，装配完成即交接。
 //!
 //! 显式输入（未证处不猜）：
-//! - `world_ready`＝世界装配完成读数。case1 的 `session_loading`
-//!   （`FUN_6f30e910()` 会话装载查询）与 case2 到期完成体的 mode 门同读数
-//!   （R522·SEQ-EV2 门序），以「装配未完成＝装载中」承载。
+//! - 本机开局使用 E-0213 的 POOL 查询结果（false）。其他入口沿用既有
+//!   停留泵输入。装配完成与会话类型是独立读数。
 //! - `[+0x1e4]`（地图自带装载屏资产在场旗，E-0287 增补二 事实⑫）沿
 //!   [`crate::glue::loadingpump::LoadingScreenRt::loading_active`] 的读数来自 W3I 的
 //!   装载屏编号或模型路径（E-0165 增补事实③）。
@@ -55,9 +54,14 @@ pub(crate) struct LoadingHold {
     entered: bool,
     /// case1 预算消费已执行（GameStart 到达后只一次）。
     budget_consumed: bool,
+    local_session: bool,
 }
 
 impl LoadingHold {
+    pub(crate) fn bind_local_session(&mut self) {
+        self.local_session = true;
+    }
+
     pub(crate) fn enter(&mut self, menu: &mut MenuRuntime, now: f32) {
         if self.entered {
             return;
@@ -84,11 +88,11 @@ impl LoadingHold {
             return LoadingHoldStep::Idle;
         }
         self.enter(menu, now);
+        let session_loading = !self.local_session && !world_ready;
         if !self.budget_consumed {
             self.budget_consumed = true;
             // case1（GameStart 0x4009007e 到达；启动体尾自送 0x6f28490e）：
-            // session_loading=FUN_6f30e910() 读数——世界装配未完成＝装载中。
-            menu.pump_loading_tick(now, !world_ready, 0);
+            menu.pump_loading_tick(now, session_loading, 0);
             let completed = menu.loading.as_ref().is_some_and(|rt| rt.completed);
             return LoadingHoldStep::BudgetConsumed { completed };
         }
@@ -105,7 +109,7 @@ impl LoadingHold {
         if !due {
             return LoadingHoldStep::Waiting;
         }
-        menu.loading_budget_timer_expired(!world_ready);
+        menu.loading_budget_timer_expired(session_loading);
         LoadingHoldStep::Expired
     }
 }

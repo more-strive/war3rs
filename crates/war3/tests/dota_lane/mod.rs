@@ -136,6 +136,7 @@ pub struct DotATickHost {
     pub credit: u32,
     /// 族 +0x48 刷新读数当前值。
     pub now_sec: f32,
+    pub motion_enabled: bool,
     pub game_ticks_pumped: usize,
     pub hud_refreshes: usize,
 }
@@ -180,6 +181,18 @@ impl WorldStartHost for DotATickHost {
 }
 
 impl WorldTickHost for DotATickHost {
+    fn use_unit_walk_for_point_orders(&self) -> bool {
+        self.motion_enabled
+    }
+    fn cgameui_present(&mut self) -> bool {
+        self.motion_enabled
+    }
+    fn cgameui_258_zero(&mut self) -> bool {
+        self.motion_enabled
+    }
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        self.motion_enabled
+    }
     fn command_chain_step(&mut self) -> Option<i32> {
         if self.credit == 0 {
             return None;
@@ -287,6 +300,7 @@ fn boot_with_corpus(policy: LoadPolicy, accepted: &[&str]) -> Result<Booted, Pat
         jass: chain.script_lane_installed(),
         credit: PRODUCT_CREDIT,
         now_sec: 0.0,
+        motion_enabled: false,
         game_ticks_pumped: 0,
         hud_refreshes: 0,
     };

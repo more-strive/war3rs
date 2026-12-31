@@ -150,6 +150,12 @@ impl Default for SessionRecord {
     }
 }
 
+/// Session slot bytes can address the fill table or the plain player table.
+pub fn session_player_sender(net_slot: u8) -> Option<u8> {
+    let sender = crate::netcmd::decode_slot_byte(net_slot).unwrap_or(net_slot);
+    (sender < crate::netcmd::SENDER_PLAYER_DOMAIN).then_some(sender)
+}
+
 impl SessionRecord {
     /// Local setup submit (6f30f280), after a successful GameCreate.
     pub fn submit_local_setup_band(&mut self, band: Vec<u8>) -> bool {

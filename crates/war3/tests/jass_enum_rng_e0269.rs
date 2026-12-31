@@ -884,8 +884,7 @@ endfunction
         })
         .collect();
     assert_eq!(planned, vec![1], "ForceClear 清零后唯槽 1");
-    let runs = domain.drive_forforce(&program);
-    assert_eq!(runs.len(), 1);
+    assert!(domain.drive_forforce(&program).is_empty());
     assert_eq!(domain.global("g_count").unwrap().value, 1);
     // GetEnumPlayer=成员玩家句柄（槽 11）。
     assert_eq!(

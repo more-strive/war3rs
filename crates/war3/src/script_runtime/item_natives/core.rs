@@ -394,12 +394,14 @@ impl TickExecCore {
         })
     }
 
-    /// widget 位置（单位/物品；未命中 `None`）。
-    pub(super) fn widget_position(&self, widget: i32) -> Option<(f32, f32)> {
+    /// widget 现行位置（单位/物品/可破坏物；未命中 `None`）。
+    pub(crate) fn widget_position(&self, widget: i32) -> Option<(f32, f32)> {
         if let Some(u) = self.units.get(&widget) {
-            return Some((u.x, u.y));
+            return self.unit_position(widget).filter(|_| !u.removed).map(|[x, y]| (x, y));
         }
-        self.items.get(&widget).map(|i| (i.x, i.y))
+        self.items.get(&widget).map(|i| (i.x, i.y)).or_else(|| {
+            self.doodad_audio.destructables.get(widget).filter(|d| !d.removed).map(|d| (d.x, d.y))
+        })
     }
 
     /// `Unit_RemoveItem@0x6f6775b0`（native 体未取证——Rust 面）：脱槽→`CItem_Detach`

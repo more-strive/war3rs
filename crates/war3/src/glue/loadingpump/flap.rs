@@ -254,7 +254,7 @@ impl LoadingScreenRt {
         // FUN_6f2ed9d0(0)：fullscale(1)+激活链·无 timer·无直投(2)·无完成体；
         // R522 三分 a 承载）。
         self.log.push(LoadingEvent::BudgetWait { remaining_ms: 0 });
-        let _ = arm_wait(self.loading_active, slot168, 0.0, now);
+        self.waiting_for_continue = arm_wait(self.loading_active, slot168, 0.0, now).is_some();
     }
 
     /// 块 D（push 2 [`FLAP_BLOCK_D_PUSH2`]→直投(2) [`FLAP_BLOCK_D_SUBMIT`]→

@@ -757,6 +757,31 @@ fn t6_jass_bridge_16_natives_all_armed() {
     );
 }
 
+#[test]
+fn cunit_widget_and_unit_state_share_current_life() {
+    let mut core = TickExecCore::new();
+    let h = |value| Slot { kind: slot_kind::HANDLE, value };
+    let i = |value| Slot { kind: slot_kind::INTEGER, value };
+    let r = |value: f32| Slot { kind: slot_kind::REAL, value: value.to_bits() as i32 };
+    let player = core.try_call("Player", &[i(0)]).unwrap();
+    let unit = core.try_call(
+        "CreateUnit", &[player, i(fourcc_jass(b"hfoo") as i32), r(0.0), r(0.0), r(0.0)],
+    ).unwrap();
+    assert_ne!(unit.value, 0);
+    core.try_call("SetUnitState", &[unit, h(1), r(100.0)]).unwrap();
+    core.try_call("SetUnitState", &[unit, h(0), r(55.0)]).unwrap();
+    assert_eq!(core.try_call("GetWidgetLife", &[unit]).unwrap().value, r(55.0).value);
+
+    for (requested, expected) in [(125.0, 100.0), (-4.0, 0.0), (32.0, 32.0), (f32::NAN, 0.0)] {
+        core.try_call("SetWidgetLife", &[unit, r(requested)]).unwrap();
+        assert_eq!(core.try_call("GetUnitState", &[unit, h(0)]).unwrap().value, r(expected).value);
+        assert_eq!(core.try_call("GetWidgetLife", &[unit]).unwrap().value, r(expected).value);
+    }
+    core.try_call("SetUnitState", &[unit, h(0), r(25.0)]).unwrap();
+    core.try_call("RemoveUnit", &[unit]).unwrap();
+    assert_eq!(core.try_call("GetWidgetLife", &[unit]).unwrap().value, 0);
+}
+
 // ===== T6 水面两名（E-0314 增补一；2026-12-04 REMAIN7-W 消费窗） =====
 
 /// T6 水面状态与形变门（E-0314 增补一契约，真字节 `Q3-COL/DEF/GATE` 逐项）：

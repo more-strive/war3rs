@@ -149,6 +149,7 @@ pub(super) fn run_headless(
     mut world_scene: Option<WorldScene>,
     args: &Args,
     input_schedule: Option<BTreeMap<u64, Vec<NormalizedInput>>>,
+    mut local_loading: Option<super::local_match::LocalMatchLoading>,
     gate: ActivateGate,
     started: Instant,
 ) -> i32 {
@@ -177,6 +178,7 @@ pub(super) fn run_headless(
     tally.exit_reason = "budget-frames";
 
     let mut input_host = WinitInputHost::new();
+    let mut loading_screen = local_loading.as_ref().map(|loading| loading.headless_screen(&driver));
     // splat 条带宿主（E-0300 增补十六两站·SPLAT-W5b）：块域=SCENE-SPLATGRID
     // 桥面域（无地图=0×0 零态）。逐驱动帧两站体（离线声明=无相机→视域重装站
     // 不调〔增补十六 §4〕、门关→站 1 跳、通道无 IdleTick 供给→dt_idle=0）。
@@ -201,8 +203,24 @@ pub(super) fn run_headless(
         // winit 事件帧间入环，drain_frame 单一源装配）。
         if let Some(events) = input_schedule.as_ref().and_then(|s| s.get(&frame_i)) {
             for e in events {
+                if let (Some(screen), NormalizedInput::Key { vk: 0x20, kind, .. }) =
+                    (loading_screen.as_mut(), e)
+                {
+                    if *kind == war3::game_input::KeyKind::Press {
+                        screen.continue_local_loading();
+                    }
+                    continue;
+                }
                 input_host.push_host(*e);
             }
+        }
+        if let Some(slot) = loading_screen.as_mut().and_then(|screen| screen.take_completion_report()) {
+            if !local_loading.as_mut().is_some_and(|loading| loading.report(&mut driver, slot)) {
+                println!("WORLD-ENTRY-FAILED kind=local-loading-report");
+                return super::EXIT_WORLD;
+            }
+            loading_screen = None;
+            local_loading = None;
         }
         let input = input_host.frame(ts_of(frame_i, 25), gate, SendGateReadings::OPEN, None);
         frame_i += 1;

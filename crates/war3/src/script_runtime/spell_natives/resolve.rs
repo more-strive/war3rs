@@ -66,6 +66,108 @@ pub(super) fn loc_xy(core: &TickExecCore, loc: i32) -> Option<(f32, f32)> {
     core.locations().get(&loc).map(|l| (l.x, l.y))
 }
 
+/// E-0310 L1–L4 and R4: resolve the two native wrappers and feed the shared point-order core.
+pub(super) fn issue_unit_point_order(core: &mut TickExecCore, name: &str, args: &[Slot]) -> bool {
+    let unit = int_arg(args, 0);
+    let Some(record) = core.units.get(&unit).filter(|record| !record.removed) else {
+        return false;
+    };
+    let owner = record.owner as u32;
+    let dead = record.flags_5c & 0x100 != 0;
+    let Some(order_id) = unit_order_id(core, name, args) else {
+        return false;
+    };
+    let (x, y) = if name.ends_with("Loc") {
+        let Some(point) = loc_xy(core, int_arg(args, 2)) else {
+            return false;
+        };
+        point
+    } else {
+        (real_arg(args, 2), real_arg(args, 3))
+    };
+    let flags = order_flags(core, order_id);
+    let ui = ui_present(core);
+    let mut log = Vec::new();
+    let ret = crate::world_runtime::spell::issue_core::issue_pt_core(
+        &mut RuntimeGates::single(core, unit),
+        &mut log,
+        ui,
+        true,
+        flags,
+        order_id,
+        owner,
+        owner,
+        x,
+        y,
+    );
+    if let [.., IssueAction::Ctor(order), IssueAction::Submit { .. }] = log.as_slice() {
+        let accepted = core.spell_order_queues.entry(unit).or_default().submit(order_id, dead);
+        if accepted {
+            if let Some(record) = core.units.get_mut(&unit) {
+                record.point_orders.push(*order);
+            }
+            use crate::world_runtime::unit_orders::{ORDER_ATTACK, ORDER_MOVE};
+            if matches!(order_id, ORDER_MOVE | ORDER_ATTACK) {
+                core.pending_movement_orders.push((unit, *order));
+            }
+        }
+    }
+    ret != 0
+}
+
+pub(super) fn unit_order_id(core: &TickExecCore, name: &str, args: &[Slot]) -> Option<u32> {
+    let id = int_arg(args, 1);
+    if name.contains("ById") {
+        return Some(id as u32);
+    }
+    let text = core.literal_text(id).or_else(|| core.strings.get(id))?;
+    let order_id = core.spell_orders.str_to_order_id(text);
+    (order_id != 0).then_some(order_id)
+}
+
+/// E-0310 R4: `IssueTargetOrder` and `IssueTargetOrderById` share the target core.
+pub(super) fn issue_unit_target_order(core: &mut TickExecCore, name: &str, args: &[Slot]) -> bool {
+    let Some(order_id) = unit_order_id(core, name, args) else {
+        return false;
+    };
+    submit_unit_target_order(core, int_arg(args, 0), order_id, int_arg(args, 2))
+}
+
+pub(crate) fn submit_unit_target_order(
+    core: &mut TickExecCore, unit: i32, order_id: u32, widget: i32,
+) -> bool {
+    let Some(record) = core.units.get(&unit).filter(|record| !record.removed) else {
+        return false;
+    };
+    let owner = record.owner as u32;
+    let dead = record.flags_5c & 0x100 != 0;
+    let Some((x, y)) = core.widget_position(widget) else {
+        return false;
+    };
+    let flags = order_flags(core, order_id);
+    let ui = ui_present(core);
+    let mut log = Vec::new();
+    let result = crate::world_runtime::spell::issue_core::issue_tgt_core(
+        &mut RuntimeGates::single(core, unit), &mut log, ui, true, flags,
+        order_id, owner, widget, x, y,
+    );
+    if let [.., IssueAction::Ctor(order), IssueAction::Submit { .. }] = log.as_slice() {
+        if core.spell_order_queues.entry(unit).or_default().submit(order_id, dead) {
+            if let Some(record) = core.units.get_mut(&unit) {
+                record.target_orders.push((order_id as i32, widget, true));
+                if order.widget.is_none() {
+                    record.point_orders.push(*order);
+                }
+            }
+            use crate::world_runtime::unit_orders::{ORDER_ATTACK, ORDER_MOVE};
+            if matches!(order_id, ORDER_MOVE | ORDER_ATTACK) {
+                core.pending_movement_orders.push((unit, *order));
+            }
+        }
+    }
+    result != 0
+}
+
 /// 玩家句柄→0 基槽号（`FUN_6f1d03d0` 解析器的产品面）。
 ///
 /// 句柄域＝`PLAYER_HANDLE_BASE + slot`（`tick_exec::player_slot_of` 同算术；该函数私有，

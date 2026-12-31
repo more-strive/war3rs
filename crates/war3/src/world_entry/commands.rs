@@ -200,6 +200,31 @@ impl WorldEntryChain {
         })
     }
 
+    /// E-0335 local target selection dispatch. Returns the number of selected units
+    /// whose target order was accepted by the world order core.
+    pub fn issue_local_attack_target(&mut self, target: crate::world_entities::EntityId) -> usize {
+        use crate::world_runtime::unit_orders::ORDER_ATTACK;
+
+        if !self.session.phase().is_in_game() {
+            return 0;
+        }
+        let Some(widget) = self.motion_wire.script_handle(target.get()) else { return 0 };
+        let slot = self.script_local_player_slot();
+        let Some(lane) = self.script.as_mut() else { return 0 };
+        let core = &mut lane.domain.core;
+        let mut count = 0;
+        for entity in self.selection.ids() {
+            let Some(unit) = self.motion_wire.script_handle(entity.get()) else { continue };
+            let Some(record) = core.units().get(&unit) else { continue };
+            if unit != widget && record.owner == slot && self.motion_wire.attack_range(record.unit_id).is_some()
+                && crate::script_runtime::spell_natives::submit_unit_target_order(core, unit, ORDER_ATTACK, widget)
+            {
+                count += 1;
+            }
+        }
+        count
+    }
+
     /// 直装供给面（刀10；E-0231 事实H 供给三路的产品面通用化——出站缓冲
     /// 路 `flush_outbox` 之外的宿主显式装配：回放/文件流或活网消息带的
     /// 记录由调用方构造直入链）。空效果=调用方自理（本面零校验零改写）。
@@ -269,11 +294,6 @@ impl WorldEntryChain {
             request.sell_gate_code =
                 affordability_sell_gate(gold_have, lumber_have, &request.prices);
         }
-        let program = crate::script_runtime::boot::CompiledProgram {
-            words: &lane.words,
-            loaded: &lane.loaded,
-            symbol_names: &lane.symbol_names,
-        };
-        Some(lane.domain.execute_purchase(&program, &request))
+        Some(lane.execute_purchase(&request, &mut self.selection))
     }
 }

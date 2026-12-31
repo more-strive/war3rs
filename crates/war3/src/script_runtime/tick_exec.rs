@@ -626,6 +626,7 @@ pub struct TickExecCore {
     /// 英雄初始状态对象数据表（E-0308 Q1/Q5 消费；宿主供给面，键=fourCC
     /// 大端 u32）。`None`＝未供给，创建站回退 [`HeroState::default`] 占位。
     pub(crate) hero_setup_table: Option<crate::world_runtime::hero::setup::HeroSetupTable>,
+    pub(crate) gameplay_misc: Option<crate::world_runtime::receive_damage::GameplayMisc>,
     // ===== E-0311 任务/排行榜/多面板域（Q1–Q6） =====
     /// 域聚合根（三容器＋HUD 仲裁状态机）——桥 `quest_board_natives` 唯一读写面。
     pub(crate) quest_board: crate::world_runtime::quest_board::QuestBoardState,
@@ -645,6 +646,8 @@ pub struct TickExecCore {
     /// 每单位订单队列（`Unit_SubmitOrder@0x6f662bf0`）。
     pub(crate) spell_order_queues:
         std::collections::BTreeMap<i32, crate::world_runtime::spell::orders::OrderQueue>,
+    pub(crate) pending_movement_orders:
+        Vec<(i32, crate::world_runtime::spell::issue_core::CtorArgs)>,
     /// 当前订单事件码（`GetIssuedOrderId` fire 窗口）。
     pub(crate) ctx_order_event: Option<i32>,
     /// 当前施法事件现场（`GetSpell*` fire 窗口）。
@@ -874,6 +877,7 @@ impl TickExecCore {
             reserved_local_hero_buttons: 0,
             hero_event_log: Vec::new(),
             hero_setup_table: None,
+            gameplay_misc: None,
             quest_board: crate::world_runtime::quest_board::QuestBoardState::new(),
             spell_defs: std::collections::BTreeMap::new(),
             spell_abilities: std::collections::BTreeMap::new(),
@@ -881,6 +885,7 @@ impl TickExecCore {
                 crate::world_runtime::spell::ability::PlayerAbilityAvailability::default(),
             spell_orders: crate::world_runtime::spell::orders::OrderTable::default(),
             spell_order_queues: std::collections::BTreeMap::new(),
+            pending_movement_orders: Vec::new(),
             ctx_order_event: None,
             spell_event_ctx: None,
             spell_event_log: Vec::new(),

@@ -5,7 +5,7 @@
 //! - S3：`UnitResetCooldown`；
 //! - S5：`GetSpellAbility`／`Id`／`Unit`／`TargetUnit`／`TargetItem`／
 //!   `TargetDestructable`／`TargetLoc`／`TargetX`／`TargetY`；
-//! - S6：`OrderId`／`OrderId2String`／`IssueImmediateOrderById`／
+//! - S6：`OrderId`／`OrderId2String`／`IssueImmediateOrder*`／
 //!   `IssuePointOrder*`／`IssueTargetOrderById`／`GetIssuedOrderId`／`GetUnitCurrentOrder`。
 //!   `StrToOrderId@0x6f1f1900` 为引擎内部解析器（不在 native 表），产品面留在
 //!   [`crate::world_runtime::spell::orders::OrderTable::str_to_order_id`]；
@@ -16,7 +16,7 @@
 //!   `UnitModifySkillPoints`。
 //!
 //! **保留 tick_exec 既有臂**（返回 `None` 交外层；E-0253/E-0278 记录面，单一源不重复）：
-//! `UnitAddAbility`／`UnitMakeAbilityPermanent`／`IssueImmediateOrder`／`IssueTargetOrder`。
+//! `UnitAddAbility`／`UnitMakeAbilityPermanent`。
 //! 这些臂经 [`TickExecCore::spell_ensure_ability`] 在 S2 读侧惰性同步 spell 域容器。
 //!
 //! **运行期现场**：订单类型旗标表（`CCommandBar`）、订单/技能事件现场与 JASS 串驻留表
@@ -44,6 +44,7 @@ use crate::world_runtime::spell::skill;
 // ── 子模块注记：实参解析助手与真链门值供给各自成文件 ──
 mod gates;
 mod resolve;
+pub(crate) use resolve::submit_unit_target_order;
 
 use gates::RuntimeGates;
 use resolve::*;
@@ -263,10 +264,7 @@ pub fn try_call_spell(
 ) -> Option<Result<Slot, NativeUnsupported>> {
     match name {
         // ===== 保留 tick_exec 既有臂（单一源，不重复） =====
-        "UnitAddAbility"
-        | "UnitMakeAbilityPermanent"
-        | "IssueImmediateOrder"
-        | "IssueTargetOrder" => None,
+        "UnitAddAbility" | "UnitMakeAbilityPermanent" => None,
 
         // ===== S2 增删/等级/永久/玩家禁用 =====
         "UnitRemoveAbility" => {
@@ -457,10 +455,18 @@ pub fn try_call_spell(
         // 注：`StrToOrderId@0x6f1f1900` 是引擎内部解析器（名→ID，未命中回退对象名表
         // `+0x4`），**不在** JASS native 表内（`native_table.rs` 无实名）——故不入桥分派；
         // 产品面经 [`OrderTable::str_to_order_id`] 供 `IssuePointOrder` 名形与测试消费。
-        "IssueImmediateOrderById" => {
+        "IssueImmediateOrder" | "IssueImmediateOrderById" => {
+            use crate::world_runtime::spell::issue_core::CtorArgs;
+            use crate::world_runtime::unit_orders::{ORDER_HOLD, ORDER_STOP};
+
+            let Some(order_id) = resolve::unit_order_id(core, name, args) else {
+                return Some(Ok(bool_slot(false)));
+            };
             let unit = int_arg(args, 0);
-            let order_id = int_arg(args, 1) as u32;
-            let unit_flags = core.units.get(&unit).map(|u| u.flags_5c).unwrap_or(0);
+            let Some(record) = core.units.get(&unit).filter(|record| !record.removed) else {
+                return Some(Ok(bool_slot(false)));
+            };
+            let (unit_flags, owner) = (record.flags_5c, record.owner as u32);
             // 全链三重禁用门归并（`0x6f680540` 遍历 `[unit+0x1dc]`；最小非零码）。
             let abil_err = core
                 .spell_abilities
@@ -478,61 +484,21 @@ pub fn try_call_spell(
                     .push((order_id as i32, outcome.submitted));
             }
             if outcome.submitted {
-                core.spell_order_queues
+                let queued = core.spell_order_queues
                     .entry(unit)
                     .or_default()
-                    .submit(order_id, false);
+                    .submit(order_id, unit_flags & 0x100 != 0);
+                if queued && matches!(order_id, ORDER_STOP | ORDER_HOLD) {
+                    core.pending_movement_orders.push((unit, CtorArgs::imm(order_id, owner)));
+                }
             }
             Some(Ok(bool_slot(outcome.submitted)))
         }
-        "IssuePointOrderById" | "IssuePointOrderByIdLoc" => {
-            let order_id = int_arg(args, 1) as u32;
-            let outcome = orders::issue_gate(0);
-            if let Some(rec) = core.units.get_mut(&int_arg(args, 0)) {
-                rec.immediate_orders
-                    .push((order_id as i32, outcome.submitted));
-            }
-            if outcome.submitted {
-                core.spell_order_queues
-                    .entry(int_arg(args, 0))
-                    .or_default()
-                    .submit(order_id, false);
-            }
-            Some(Ok(bool_slot(outcome.submitted)))
+        "IssuePointOrder" | "IssuePointOrderLoc" | "IssuePointOrderById" | "IssuePointOrderByIdLoc" => {
+            Some(Ok(bool_slot(issue_unit_point_order(core, name, args))))
         }
-        "IssuePointOrder" | "IssuePointOrderLoc" => {
-            let name = core
-                .literal_text(int_arg(args, 1))
-                .unwrap_or("")
-                .to_string();
-            let order_id = core.spell_orders.str_to_order_id(&name);
-            let outcome = orders::issue_gate(0);
-            if let Some(rec) = core.units.get_mut(&int_arg(args, 0)) {
-                rec.immediate_orders
-                    .push((order_id as i32, outcome.submitted));
-            }
-            if outcome.submitted {
-                core.spell_order_queues
-                    .entry(int_arg(args, 0))
-                    .or_default()
-                    .submit(order_id, false);
-            }
-            Some(Ok(bool_slot(outcome.submitted)))
-        }
-        "IssueTargetOrderById" => {
-            let order_id = int_arg(args, 1) as u32;
-            let outcome = orders::issue_gate(0);
-            if let Some(rec) = core.units.get_mut(&int_arg(args, 0)) {
-                rec.target_orders
-                    .push((order_id as i32, int_arg(args, 2), outcome.submitted));
-            }
-            if outcome.submitted {
-                core.spell_order_queues
-                    .entry(int_arg(args, 0))
-                    .or_default()
-                    .submit(order_id, false);
-            }
-            Some(Ok(bool_slot(outcome.submitted)))
+        "IssueTargetOrder" | "IssueTargetOrderById" => {
+            Some(Ok(bool_slot(issue_unit_target_order(core, name, args))))
         }
         "GetIssuedOrderId" => match core.ctx_order_event {
             None => Some(Err(unsupported(

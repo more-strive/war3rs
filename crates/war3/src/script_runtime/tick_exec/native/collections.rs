@@ -10,10 +10,66 @@ use super::super::{
     FilterFuncRecord, ForceRecord, ForforcePlan, ForgroupPlan, GroupRecord, RectRecord,
     TriggerJournalOp, PLAYER_HANDLE_BASE,
 };
-use super::nested::{EnumStation, Gate};
+use super::nested::{CallKind, EnumStation, Gate};
 use super::{
     handle_arg, handle_slot, null_slot, player_slot_of, real_arg, unsupported, TickExecCore,
 };
+
+/// E-0211 Z-2 §4 F5: scan live membership and restore slot 11 across nested calls.
+#[derive(Debug)]
+struct ForForceStation {
+    plan: ForforcePlan,
+    saved: Option<i32>,
+}
+
+impl EnumStation for ForForceStation {
+    fn name(&self) -> &str {
+        "ForForce"
+    }
+
+    fn anchor(&self) -> u32 {
+        0x6f1e0c30
+    }
+
+    fn before(&mut self, core: &mut TickExecCore, slot: i32) -> Gate {
+        if self.plan.contains_slot(core, slot) {
+            Gate::Next
+        } else {
+            Gate::Skip
+        }
+    }
+
+    fn enter(&mut self, core: &mut TickExecCore, slot: i32) {
+        self.saved = core.ctx_slot11.replace(PLAYER_HANDLE_BASE + slot);
+    }
+
+    fn leave(&mut self, core: &mut TickExecCore) {
+        core.ctx_slot11 = self.saved.take();
+    }
+
+    fn act(
+        &mut self,
+        _core: &mut TickExecCore,
+        _slot: i32,
+    ) -> Result<Option<u32>, NativeUnsupported> {
+        Ok(Some(self.plan.entry))
+    }
+
+    fn action_kind(&self, slot: i32) -> CallKind {
+        CallKind::ForceMember {
+            force: self.plan.force,
+            member: PLAYER_HANDLE_BASE + slot,
+        }
+    }
+
+    fn finish(
+        self: Box<Self>,
+        _core: &mut TickExecCore,
+        _kept: Vec<i32>,
+    ) -> Result<Slot, NativeUnsupported> {
+        Ok(null_slot())
+    }
+}
 
 /// native 臂内过滤式求值（VM 在场；E-0211 增补Z C7／Z6）。
 impl ExprRealm for TickExecCore {
@@ -662,24 +718,29 @@ impl TickExecCore {
                 );
                 Ok(null_slot())
             }
-            // ForForce 0x6f1e0c30（E-0269 补记九 体级）：force 门→
-            // FUN_6f2121a0(code)（ForGroup 6f2122a0 同形——code 存代理+
-            // 计划登记）；驱动=宿主 drive_forforce。**成员非登记时快照**：
-            // 引擎 0x6f2121a0＝掩码逐位活走查（Z-2§4 F5.forforce——B-新①
-            // 定谳「力＝活读」），登记时点活读只作 journal 计数。
+            // 0x6f1e0c30 → 0x6f2121a0: each callback completes before scanning
+            // the next member, and the walk completes before the caller resumes.
             "ForForce" => {
                 let f = handle_arg(args, 0);
                 let entry = args.get(1).map(|s| s.value as u32).unwrap_or(0);
                 let Some(rec) = self.forces.get(&f) else {
                     return Some(Ok(null_slot()));
                 };
-                let members = (0..16).filter(|slot| rec.mask & (1 << slot) != 0).count() as i32;
+                let members = (rec.mask as u16).count_ones() as i32;
                 self.journal_push(TriggerJournalOp::ForGroupPlanned {
                     group: f,
                     entry,
                     members,
                 });
-                self.forforce_pending.push(ForforcePlan { force: f, entry });
+                let plan = ForforcePlan { force: f, entry };
+                if self.vm_attended() {
+                    if entry == 0 {
+                        return Some(Ok(null_slot()));
+                    }
+                    let station = ForForceStation { plan, saved: None };
+                    return Some(self.enum_start_in_arm(Box::new(station), 0, (0..16).collect()));
+                }
+                self.forforce_pending.push(plan);
                 Ok(null_slot())
             }
             // RemoveLocation 0x6f1f2d80（E-0269 §8+E-0292 勘误对齐 w36

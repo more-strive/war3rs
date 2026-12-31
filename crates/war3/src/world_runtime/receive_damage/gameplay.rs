@@ -1,6 +1,7 @@
 // ── GamePlay 常量两级 getter（FUN_6f02a4b0 结构转录） ────────────────────
 
 use super::*;
+use crate::profile::{self, Document, Section};
 
 /// GamePlay 常量源（FUN_6f02a4b0 两级结构；表内容=运行期数据=实现方供给）。
 pub trait GamePlaySource {
@@ -10,6 +11,50 @@ pub trait GamePlaySource {
     fn custom_read(&self, key: &str, index: u32) -> Option<f32>;
     /// FUN_6f18b070 默认表读；None=缺省（引擎缺省值 0.0=DAT_6fbb81d4）。
     fn default_read(&self, key: &str, index: u32) -> Option<f32>;
+}
+
+/// E-0240 班 J：生效安装档与地图 `war3mapMisc.txt` 的两级数值表。
+#[derive(Debug)]
+pub struct GameplayMisc {
+    base: Document,
+    map: Option<Document>,
+}
+
+impl GameplayMisc {
+    pub fn parse(base: &str, map: Option<&str>) -> Self {
+        Self {
+            base: profile::parse(base.as_bytes()),
+            map: map.map(|text| profile::parse(text.as_bytes())),
+        }
+    }
+}
+
+impl GamePlaySource for GameplayMisc {
+    fn custom_table_present(&self) -> bool {
+        self.map.is_some()
+    }
+
+    fn custom_read(&self, key: &str, index: u32) -> Option<f32> {
+        read_misc(self.map.as_ref()?.section("Misc")?, key, index)
+    }
+
+    fn default_read(&self, key: &str, index: u32) -> Option<f32> {
+        read_misc(self.base.section("Misc")?, key, index)
+    }
+}
+
+fn read_misc(section: &Section, key: &str, index: u32) -> Option<f32> {
+    let values = section.values(key);
+    if values.is_empty() {
+        return None;
+    }
+    // 0x6f18b070 预置零。命中键后的索引越界仍以零结束本次查询。
+    Some(
+        values
+            .get(index as usize)
+            .and_then(|value| value.trim().parse().ok())
+            .unwrap_or(0.0),
+    )
 }
 
 /// FUN_6f02a4b0 转录：自定义表在场∧命中→自定义值；否则默认表；缺省 0.0。
@@ -107,5 +152,22 @@ impl BonusCache {
             0..=6 => self.ethereal[attack_class as usize],
             _ => self.flat[0],
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{gameplay_constant, GameplayMisc};
+
+    #[test]
+    fn custom_key_hides_all_default_indices() {
+        let misc = GameplayMisc::parse(
+            "[Misc]\nDefenseArmor=0.06\nDamageBonusNormal=1,1.5",
+            Some("[Misc]\ndamagebonusnormal=1.25"),
+        );
+        assert_eq!(gameplay_constant(&misc, "DefenseArmor", 0), 0.06);
+        assert_eq!(gameplay_constant(&misc, "DamageBonusNormal", 0), 1.25);
+        assert_eq!(gameplay_constant(&misc, "DamageBonusNormal", 1), 0.0);
+        assert_eq!(gameplay_constant(&misc, "Missing", 0), 0.0);
     }
 }
