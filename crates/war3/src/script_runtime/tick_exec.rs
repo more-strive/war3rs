@@ -221,6 +221,9 @@ pub use runtime::{
     TickExecReport,
 };
 
+/// common.j `PLAYER_STATE_OBSERVER`，对应玩家容器 `+0xf0`（E-0333）。
+pub const PLAYER_STATE_OBSERVER: i32 = 11;
+
 /// 执行链锚（Game.dll 1.27，sha256 e04d1716…；单一源=tick_consumers::va
 /// 复用+本域独有体）。
 pub mod va {

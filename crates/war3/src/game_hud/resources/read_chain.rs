@@ -36,8 +36,7 @@ pub const PS_FOOD_USED: i32 = 5;
 pub const PS_FOOD_CAP_CEILING: i32 = 6;
 /// common.j `PLAYER_STATE_ALLIED_VICTORY`。
 pub const PS_ALLIED_VICTORY: i32 = 8;
-/// common.j `PLAYER_STATE_OBSERVER`（读数站门＝本机容器此格）。
-pub const PS_OBSERVER: i32 = 11;
+pub use crate::script_runtime::tick_exec::PLAYER_STATE_OBSERVER as PS_OBSERVER;
 /// common.j `PLAYER_STATE_GOLD_UPKEEP_RATE`。
 pub const PS_GOLD_UPKEEP_RATE: i32 = 13;
 /// common.j `PLAYER_STATE_LUMBER_UPKEEP_RATE`。

@@ -213,12 +213,15 @@ pub(super) struct Tally {
     pub(super) exit_reason: &'static str,
 }
 
-/// 单帧驱动+Live 纪律机械审计（FrameReport::session_phase 恒 WaitWorld）。
+/// 本地命令回流、单帧驱动及 `WaitWorld` 相位审计。
 pub(super) fn push_frame_audited(
     driver: &mut FrameDriver<ClientHost>,
-    input: FrameInput,
+    mut input: FrameInput,
     tally: &mut Tally,
 ) {
+    if input.outbox_flush.is_none() {
+        input.outbox_flush = super::local_match::command_flush(driver.chain());
+    }
     let report = driver.push_frame(input);
     if report.session_phase != war3::glue::ingame::Phase::WaitWorld {
         println!(

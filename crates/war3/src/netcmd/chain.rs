@@ -751,6 +751,18 @@ impl CommandRecordChain {
         env: &ChainDispatchEnv<'_>,
         sender_of: &dyn Fn(u8) -> u8,
     ) -> Result<Option<ChainStepReport>, PumpError> {
+        self.step_with_player_state(pump, local_slot, env, sender_of, &|_| false)
+    }
+
+    /// 槽 0 泵对每批发送者读取玩家状态（E-0210/E-0213，0x6f30882b）。
+    pub(crate) fn step_with_player_state(
+        &mut self,
+        pump: &mut CommandPump,
+        local_slot: u8,
+        env: &ChainDispatchEnv<'_>,
+        sender_of: &dyn Fn(u8) -> u8,
+        active_player: &dyn Fn(u8) -> bool,
+    ) -> Result<Option<ChainStepReport>, PumpError> {
         if self.records.is_empty() {
             return Ok(None);
         }
@@ -783,8 +795,13 @@ impl CommandRecordChain {
         let mut stop = None;
         let mut pos = 0usize;
         while let Some((batch, next)) = crate::replay::next_batch(&record.data, pos) {
-            let outcome =
-                pump.pump_record(sender_of(batch.sender_key), batch.len, batch.commands)?;
+            let sender = sender_of(batch.sender_key);
+            let outcome = pump.pump_record_with_player_state(
+                sender,
+                batch.len,
+                batch.commands,
+                pump_slot == 0 && active_player(sender),
+            )?;
             events.extend(outcome.events.iter().cloned());
             stop = Some(outcome.stop);
             pos = next;

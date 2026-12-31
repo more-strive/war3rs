@@ -18,8 +18,8 @@ use super::*;
 // - {0x62,0x68,0x69,0x6a} 恒放；
 // - {0x01,0x02,0x06} 仅当 `FUN_6f249330()==0`（[env+0x2a8] 惰门）放；
 // - 其余恒弃；
-// - 前置支：`[env+0x270]==1 ∧ FUN_6f039860()==0` → 恒放（**全放行**；
-//   两成分各自语义未证，落 [`GateEnv::admit_all`]）。
+// - 前置支：发送者玩家 `[+0x270]==1 ∧ PLAYER_STATE_OBSERVER==0` → 恒放。
+//   `FUN_6f3086a0` 在 0x6f30881e 解析玩家，并于 0x6f30882b 调用实时门。
 // 泵内两条强弃带（raw 泵体在档：e0210-a-consume/e0178-d raw；e0210.md
 // 事实② 蒸馏未含，差量登记未决）：`env+0x2dd≠-1` → 单位族集
 // {0x01,0x10..0x15,0x1d,0x1e} 强弃；`env+0x1c74≠0` → Cheat 带 0x20..=0x32
@@ -299,8 +299,7 @@ pub struct GateEnv {
     /// 写站未定位沿留（直接 [env+0x2a8] 写不经 getter 带），业务名不猜。
     /// 字段名 idle=刀D 历史名保留（true ⟺ [env+0x2a8]==0）。
     pub idle: bool,
-    /// e460 前置全放行旗（raw：`[env+0x270]==1 ∧ FUN_6f039860()==0`——
-    /// 两成分各自语义未证）。
+    /// e460 前置全放行的显式读数。正式对局按当前发送者另供玩家状态。
     pub admit_all: bool,
     /// `env+0x2dd != -1` → 单位族强弃带（业务名未证）。
     pub unit_order_block: bool,
@@ -408,6 +407,15 @@ impl CommandPump {
     /// 无实时门）仅发送者==-1 门（fire 尾）。槽 1 的 0x81/0x82 录像捕获带
     /// 为正向捕获支（非抑制），不入本判定（[`replay_capture_band`]）。
     pub fn admit(&self, sub: u8, sender: u8) -> Result<(), SuppressReason> {
+        self.admit_with_player_state(sub, sender, false)
+    }
+
+    fn admit_with_player_state(
+        &self,
+        sub: u8,
+        sender: u8,
+        active_player: bool,
+    ) -> Result<(), SuppressReason> {
         if sender == SENDER_UNSET {
             return Err(SuppressReason::SenderUnset);
         }
@@ -418,6 +426,7 @@ impl CommandPump {
             return Err(SuppressReason::SenderDomain);
         }
         let e460_admit = self.env.admit_all
+            || active_player
             || match realtime_admit(sub) {
                 Some(RealtimeAdmit::Always) => true,
                 Some(RealtimeAdmit::WhenIdle) => self.env.idle,
@@ -445,6 +454,16 @@ impl CommandPump {
         len: u16,
         data: &[u8],
     ) -> Result<PumpOutcome, PumpError> {
+        self.pump_record_with_player_state(sender, len, data, false)
+    }
+
+    pub(super) fn pump_record_with_player_state(
+        &mut self,
+        sender: u8,
+        len: u16,
+        data: &[u8],
+        active_player: bool,
+    ) -> Result<PumpOutcome, PumpError> {
         if len == 0 {
             return Ok(PumpOutcome {
                 events: Vec::new(),
@@ -456,7 +475,7 @@ impl CommandPump {
         for cmd in cmds {
             let values = decode_payload(cmd.subcode, &cmd.payload).map_err(PumpError::Decode)?;
             let name = command_name(cmd.subcode).expect("非缺席子码必有命令名（case 表互补性）");
-            match self.admit(cmd.subcode, sender) {
+            match self.admit_with_player_state(cmd.subcode, sender, active_player) {
                 Ok(()) => {
                     let dispatch = CommandDispatch {
                         subcode: cmd.subcode,

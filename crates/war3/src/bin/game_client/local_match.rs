@@ -4,7 +4,7 @@ use std::num::NonZeroU32;
 use std::path::Path;
 
 use war3::fdf::{self, tree::StringDomain};
-use war3::frame_driver::FrameDriver;
+use war3::frame_driver::{FrameDriver, OutboxFlushSpec};
 use war3::glue::loadingpump::{Case1FlapWalk, LoadingScreenRt};
 use war3::glue::teamsetup::{validate_slot_records, GameSetupSlots, SlotPlayerState};
 use war3::glue::w3gs::{
@@ -13,7 +13,9 @@ use war3::glue::w3gs::{
 };
 use war3::mapload::w3i::{parse_w3i_info, W3I_SEGMENTS_FULL};
 use war3::netcmd::chain::ChainRecord;
+use war3::netcmd::{decode_slot_byte, SENDER_PLAYER_DOMAIN};
 use war3::netsession::state;
+use war3::replay::SUBCODE_TIME_SLOT;
 use war3::script_runtime::boot::{load_script_unit, resolve_script_name, ScriptNameResolution};
 use war3::script_runtime::script_bootstrap::{ChainScriptStore, ScriptStore};
 use war3::script_runtime::tick_exec::SlotRecordBand;
@@ -22,7 +24,7 @@ use war3::world_entry::local_start::{
     LocalCreateInputs, LocalCreateRoom, LocalCreateTemplate, LocalStartClient, LocalStartEntry,
     LocalStartRouter,
 };
-use war3::world_entry::ChainStartError;
+use war3::world_entry::{ChainStartError, WorldEntryChain};
 
 use super::client_host::ClientHost;
 
@@ -382,6 +384,42 @@ impl LocalMatchSetup {
             .ok_or_else(|| result("loading stage"))?;
         Ok(LocalMatchLoading { router, edge })
     }
+}
+
+/// Feed the active local participant's outbox back into the frame driver.
+/// The in-process transport uses the participant ID as its batch key.
+pub(super) fn command_flush(chain: &WorldEntryChain) -> Option<OutboxFlushSpec> {
+    if !chain.session().phase().is_in_game()
+        || !matches!(
+            chain.world().session_gate_state(),
+            state::PLAYING | state::PAUSING | state::PAUSED
+        )
+    {
+        return None;
+    }
+    let session = &chain.world().session;
+    let net_slot = session.record(session.local_slot()?).ok()?.net_slot_02dc;
+    let sender = decode_slot_byte(net_slot).filter(|&slot| slot < SENDER_PLAYER_DOMAIN)?;
+    let band = chain.slot_record_band()?;
+    let pid = band
+        .records
+        .iter()
+        .zip(&band.slots)
+        .find_map(|(record, &slot)| {
+            (slot == chain.script_local_player_slot()
+                && record.slot_status == 2
+                && record.is_computer == 0
+                && !record.is_observer_slot()
+                && record.player_id != 0
+                && band.player_lookup.get(&record.player_id) == Some(&net_slot))
+            .then_some(record.player_id)
+        })?;
+    Some(OutboxFlushSpec {
+        frame: SUBCODE_TIME_SLOT,
+        sender_key: pid,
+        sender,
+        pump_flag: true,
+    })
 }
 
 fn put_cstr(target: &mut [u8], value: &[u8]) -> Result<(), String> {

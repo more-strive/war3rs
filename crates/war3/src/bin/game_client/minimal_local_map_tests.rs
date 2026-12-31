@@ -9,7 +9,17 @@ use war3::mpq::{crypt::CryptTable, TableKey};
 use super::super::super::local_match::LocalMatchLoading;
 use super::*;
 
-const SCRIPT: &str = "globals\ninteger fixtureStage = 0\nendglobals\nfunction config takes nothing returns nothing\nset fixtureStage = 1\nendfunction\nfunction main takes nothing returns nothing\nset fixtureStage = fixtureStage + 1\nendfunction\n";
+const SCRIPT: &str = "globals
+integer fixtureStage = 0
+endglobals
+function config takes nothing returns nothing
+set fixtureStage = 1
+endfunction
+function main takes nothing returns nothing
+call CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+set fixtureStage = fixtureStage + 1
+endfunction
+";
 
 fn word(out: &mut Vec<u8>, value: u32) {
     out.extend_from_slice(&value.to_le_bytes());
@@ -272,6 +282,7 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
         };
         let chain = launch.driver.chain();
         assert_eq!(chain.chain_phase(), ChainPhase::WorldInitialized);
+        assert!(super::super::super::local_match::command_flush(chain).is_none());
         assert_eq!(chain.world().session_gate_state(), state::STATE_3);
         assert_eq!(chain.script_local_player_slot(), 0);
         assert_eq!(chain.world().session.record(0).unwrap().net_slot_02dc, 0x80);
@@ -353,6 +364,7 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
         assert_eq!(frame.game_ms, 0);
         let first_clock = launch.driver.push_frame(FrameInput::tick(25));
         assert!(first_clock.game_ms > 0);
+        assert_local_order_delivery(&mut launch.driver);
         eprintln!(
             "MINIMAL-LOCAL menu={menu} local=0 pid=1 ready=once first_frame_ms=25 game_ms={}",
             first_clock.game_ms
@@ -371,6 +383,102 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
             state::PLAYING
         );
         assert!(sync.driver.push_frame(FrameInput::tick(25)).game_ms > 0);
+        assert_local_order_delivery(&mut sync.driver);
+    }
+}
+
+fn assert_local_order_delivery(driver: &mut war3::frame_driver::FrameDriver<super::ClientHost>) {
+    use super::super::super::frame_run::{push_frame_audited, Tally};
+    use war3::frame_driver::FrameInput;
+    use war3::jass::slot_kind;
+    use war3::netcmd::{DispatchEvent, SendGateReadings, SuppressReason};
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::script_runtime::tick_exec::{
+        PLAYER_SLOT_STATE_LEFT, PLAYER_SLOT_STATE_PLAYING, PLAYER_STATE_OBSERVER,
+    };
+    use war3::world_order::UnitOrder;
+    use war3::world_runtime::unit_orders::ORDER_MOVE;
+
+    let chain = driver.chain_mut();
+    let unit = *chain
+        .world_state()
+        .script_units
+        .units
+        .iter()
+        .find(|unit| unit.obj_id == *b"hfoo")
+        .expect("footman placed by the test map");
+    assert_eq!(unit.owner, chain.script_local_player_slot());
+    assert!(chain.select_entity(unit.entity));
+    let unit_id = unit.entity.get();
+    let mut tally = Tally::default();
+    let mut ts = 25;
+    let mut expected_point = None;
+
+    for (attempt, slot_state, observer, observer_cell, admitted) in [
+        (0, PLAYER_SLOT_STATE_PLAYING, false, None, true),
+        (1, PLAYER_SLOT_STATE_PLAYING, true, None, false),
+        (2, PLAYER_SLOT_STATE_PLAYING, false, Some(-1), false),
+        (3, PLAYER_SLOT_STATE_LEFT, false, Some(0), false),
+        (4, PLAYER_SLOT_STATE_PLAYING, false, Some(0), true),
+    ] {
+        let chain = driver.chain_mut();
+        if attempt != 0 {
+            let core = &mut chain.script_exec_mut().unwrap().core;
+            core.map_host_mut()
+                .slot_states
+                .insert(unit.owner, slot_state);
+            core.set_player_observer(unit.owner, observer);
+            if let Some(value) = observer_cell {
+                let local = core.try_call("GetLocalPlayer", &[]).unwrap();
+                let state = Slot {
+                    kind: slot_kind::INTEGER,
+                    value: PLAYER_STATE_OBSERVER,
+                };
+                let value = Slot {
+                    kind: slot_kind::INTEGER,
+                    value,
+                };
+                core.try_call("SetPlayerState", &[local, state, value])
+                    .unwrap();
+            }
+        }
+        let target = [unit.x + 256.0, unit.y + 32.0 * attempt as f32];
+        chain
+            .submit_unit_order(
+                UnitOrder::point_order(ORDER_MOVE, target[0], target[1]),
+                &SendGateReadings::OPEN,
+            )
+            .unwrap();
+        let previous_steps = chain.command_chain().journal().len();
+        for _ in 0..12 {
+            ts += 25;
+            push_frame_audited(driver, FrameInput::tick(ts), &mut tally);
+        }
+        let chain = driver.chain();
+        let steps = &chain.command_chain().journal()[previous_steps..];
+        assert_eq!(steps.len(), 1, "one submitted batch, no resend");
+        assert_eq!(steps[0].frame, war3::replay::SUBCODE_TIME_SLOT);
+        assert_eq!(steps[0].record_slot, 0);
+        if admitted {
+            assert!(matches!(
+                steps[0].events.as_slice(),
+                [DispatchEvent::Fired(event)] if event.sender == 0 && event.subcode == 0x11
+            ));
+            expected_point = Some(target);
+        } else {
+            assert!(matches!(
+                steps[0].events.as_slice(),
+                [DispatchEvent::Suppressed {
+                    subcode: 0x11,
+                    reason: SuppressReason::RealtimeGate,
+                    ..
+                }]
+            ));
+        }
+        assert_eq!(
+            chain.unit_commands_ref().order_of(unit_id).unwrap().point,
+            expected_point
+        );
     }
 }
 

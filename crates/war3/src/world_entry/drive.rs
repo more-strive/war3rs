@@ -1,6 +1,9 @@
 //! GameTick 推进：一次世界帧与四路排空（`impl WorldEntryChain` 分文件承载），以及帧内信用供给桥与站桥。
 
 use super::*;
+use crate::script_runtime::tick_exec::{
+    SlotRecordBand, PLAYER_SLOT_STATE_PLAYING, PLAYER_STATE_OBSERVER,
+};
 
 impl WorldEntryChain {
     // ── 接缝③：GameTick 推进 ────────────────────────────────────────
@@ -38,6 +41,7 @@ impl WorldEntryChain {
             chain_pump_errors,
             observer_pending,
             script,
+            slot_record_band_supply,
             script_ticks,
             chain_routes,
             in_game_0610,
@@ -100,6 +104,7 @@ impl WorldEntryChain {
             local_slot,
             pump_errors: chain_pump_errors,
             lane: script.as_mut(),
+            slot_record_band: slot_record_band_supply.as_ref(),
             script_ticks: Vec::new(),
             slot_states,
             state_tag: *state_tag_reading,
@@ -555,6 +560,7 @@ struct ChainHostBridge<'a> {
     pump_errors: &'a mut u32,
     /// 脚本执行车道（None=未安装——钩答 None，回落形状面）。
     lane: Option<&'a mut ScriptLane>,
+    slot_record_band: Option<&'a SlotRecordBand>,
     /// 本帧逐子步执行报告（车道侧收集，frame 收口整体回写链）。
     script_ticks: Vec<TickExecReport>,
     /// 分发段 B 门读数快照（帧头；index=slot）。
@@ -630,11 +636,39 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
             slot_states: &self.slot_states,
             state_tag: self.state_tag,
         };
-        let r = self
-            .chain
-            .step_gated(&mut self.pump, self.local_slot, &env, &|k| {
-                map.get(&k).copied().unwrap_or(crate::netcmd::SENDER_UNSET)
-            });
+        let player_is_active = |sender| {
+            let Some((lane, band)) = self.lane.as_deref().zip(self.slot_record_band) else {
+                return false;
+            };
+            let Some(slot) = band
+                .records
+                .iter()
+                .zip(&band.slots)
+                .find_map(|(record, &slot)| {
+                    let net_slot = *band.player_lookup.get(&record.player_id)?;
+                    (crate::netcmd::decode_slot_byte(net_slot) == Some(sender)).then_some(slot)
+                })
+            else {
+                return false;
+            };
+            // E-0213/E-0333: FUN_6f30e460 读发送者玩家 +0x270、+0xf0。
+            let core = &lane.domain.core;
+            core.map_host().slot_states.get(&slot) == Some(&PLAYER_SLOT_STATE_PLAYING)
+                && core
+                    .player_state(slot, PLAYER_STATE_OBSERVER)
+                    .map_or_else(|| !core.player_observer(slot), |value| value == 0)
+        };
+        let r = self.chain.step_with_player_state(
+            self.pump,
+            self.local_slot,
+            &env,
+            &|key| {
+                map.get(&key)
+                    .copied()
+                    .unwrap_or(crate::netcmd::SENDER_UNSET)
+            },
+            &player_is_active,
+        );
         r.map_or_else(
             |_| {
                 // 装配面畸形（流/解码错）——审计计数+枯竭语义（不中止帧，

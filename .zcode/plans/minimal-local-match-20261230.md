@@ -43,3 +43,21 @@
 | `--map` 同步装配 | config/main 完成，main 创建 tavern `n008` | WorldInitialized，session NONE，0/25ms 输入游戏钟均 0，无 0x1c | `unsupported-loading-screen`，W3I 声明 `LoadingScreen.mdx` |
 
 此阻塞在自定义装载屏检查先返回，不代表槽布局已证；十槽入口活动带、玩家投影及有效完成发端仍按上节待补。
+
+## 本地帧命令队列接线
+
+- 目标为自建两槽地图上的通用本地帧传输。窗口命令格已调用 `submit_unit_order`。窗口和无头入口共用的 `push_frame_audited` 目前只有调用者显式供给时才装配出站队列。
+- 范围为 `game_client/local_match.rs`、`game_client/frame_run.rs` 和本页配套的 bin 内测试。复用 `SlotRecordBand`、`decode_slot_byte`、`OutboxFlushSpec`、`FrameDriver::push_frame` 和已有合成地图，不新开测试二进制。已核 E-0001 基准哈希、公共项目录及 O-2/O-3。
+- E-0342 M/E-0344 P5 提供已登记本地会话与 PID 到槽的关联。E-0219 刀16 提供记录帧和批次结构，E-0231 事实 H 提供帧内消费接缝，E-0210 提供接收门。原始引用为 `evidence/raw/out-20261113021335-e0219d16-a-ade0bac0-5gi5.json` 和档内 M/P5 所列样本。进程内批次以已登记的本地 PID 为键，这是宿主内部约定。原版发送者键解析和单位订单许可来源仍待核，沿用现有命令泵门。
+- 验收要求为开跑前及无本地已匹配玩家时保留队列，开跑后一个批次提交一次，重复帧无重发。通过测试显式供给许可，再核合成移动订单的目标写入当前选中单位。分别断言命令入队、接收门结果及目标记录。
+- 两种产品入口的合成图验证了各发一次。缺省许可下 `RealtimeGate` 拒绝且位置未变。显式许可下发送者为槽 0，命令泵发射并写入目标。诊断运行观测 `Intake=Accepted`、`LoaderApplied`、速度 `(270,0)`，但 300 ms 帧推进后运动时钟仍为 0，位置仍为 `(128,128)`。`ClientHost` 未供给 `WorldTickHost::cgameui_present`、`cgameui_258_zero` 和 `timer_batch_gate_3c`，这些门默认关闭。运动推进依赖 E-0231 事实 G 与 E-0342 C2/D3/E1 所列读数来源。诊断日志 `.local/local-order-loop/movement-diagnostic.log`。
+- `cargo test --offline -p war3 --bin game_client minimal_local_map_tests` 2/2，`cargo test --offline -p war3 --bin game_client local_ready` 8/8，`cargo test --offline -p war3 --test motion_chain_e0250` 3/3，`cargo check --offline -p war3 --bin game_client` 通过，现存 bin 警告 12 条。共享目标目录 `LNK1104` 后改用仓库 `target/local-order-loop` 完成验证。日志在 `.local/local-order-loop/`，全量未跑（多窗口令），未运行原版或进行人工窗口操作。
+
+## 正式对局订单许可
+
+- 目标为正式菜单 Play 和 `--map` 的本地玩家订单经过默认命令泵并到达目标记录。范围为 `netcmd` 的每批发送者读数、`world_entry` 的消费接线及本页配套测试。单位行走时钟仍按本页上一节的 E-0231/E-0342 依赖跟进。
+- 基准文件 SHA-256 实算与本页 E-0001 两值相同。E-0210 刀 G、E-0219 刀 16 下的 `evidence/raw/out-20261113023847-e0219d16-b-b940pump-owgn.json`：槽 0 泵在 `0x6f30881d..0x6f30882b` 将解析出的发送者交给 `FUN_6f1c3330`，以返回的玩家对象调用 `FUN_6f30e460`。E-0213 `evidence/raw/out-20261112083723-e0213k-winflag-tick-3oak.json` 与 Game.dll `0x6f30e46d..0x6f30e483` 对拍：读取该玩家 `+0x270==1` 及 `+0xf0` 状态格 `==0`，双真返回放行码 0。`+0x270` 复用 E-0342 K2/N、E-0245 的槽带投影，`+0xf0` 复用 E-0255/E-0333 的 `PLAYER_STATE_OBSERVER` 和现有观察者标志。命令泵上原 `env+0x270` 注释中的对象应为发送者玩家。
+- 验收输入为两入口已完成装载的两槽合成图、槽 0 发送点目标订单。读数 `PLAYING + OBSERVER=0` 时命令只发一次并写入目标。观察者或槽离场时返回 `RealtimeGate` 且保留目标。缺少发送者玩家映射沿用既有门输入；仍经单位族和作弊族的独立强弃门。通过公共项目录查 `SlotRecordBand`、`decode_slot_byte`、`TickExecCore` 的槽/观察者读面与 `CommandPump` 判序，复用既有测试入口。零新 REA job，原版实时门余下分支及 `+0x2a8` 等其他门的写站不纳入本次改动。
+- 实现：`world_entry/drive.rs` 在帧内回流消费点将批次发送者映射到脚本玩家，读取当前 `slot_states` 和 `PLAYER_STATE_OBSERVER`；状态格缺席时读 `TickExecCore::player_observer`。`netcmd/chain.rs` 按批次供值，`netcmd/pump.rs` 保留实时门后的独立强弃带及调用方显式 `GateEnv`。HUD 的 `PS_OBSERVER` 复用脚本域常量。
+- 两条产品入口均以默认接收门消费合成图标准步兵 `hfoo` 的 `0x11` 移动订单。首次放行与恢复在局后放行均只消费一次、写入请求目标；观察者标志、显式非零观察者格及离场各返回 `RealtimeGate`，保留前一目标。测试使用地图脚本放置及正式装配的单位，无手动挂接运动链。实际位移依赖上一节所列运动时钟，本轮验收到目标写入。
+- 定向验证：`minimal_local_map_tests` 2/2，`local_ready` 8/8，`entry_cmdqueue_e0231` 9/9，`input_cmdqueue_e0174_e0210_e0219` 18/18，`netcmd_pump_e0210_e0178` 5/5。`cargo check --offline -p war3 --bin game_client` 和 `cargo check --offline -p war3 --lib --no-default-features` 通过。`git diff --check` 通过；`tick_exec.rs` 仍有基线中 `slot_record_band` 再导出的排序差异。日志见 `.local/local-order-loop/player-order-permission-*.log`。全量未跑（多窗口令），使用无头测试验证。
