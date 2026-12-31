@@ -19,6 +19,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::mapload::WpmGrid;
+use crate::world_runtime::motion_mapdomain::TerrainRectInput;
 use crate::world_runtime::motion_pathfind::PathGrid;
 
 pub mod deform;
@@ -210,6 +212,7 @@ pub fn clamp3(v: f32, lo: f32, hi: f32) -> f32 {
 pub struct TerrainWidgetState {
     pub terrain: TerrainGrid,
     pub pathing: PathGrid,
+    map_pathing_domain: Option<TerrainDomain>,
     pub pf_blocked_d0: bool,
     pub pf_query_flag_d4: u32,
     pub deform: DeformManager,
@@ -237,6 +240,7 @@ impl TerrainWidgetState {
         Self {
             terrain,
             pathing: PathGrid::new(pw, ph),
+            map_pathing_domain: None,
             pf_blocked_d0: false,
             pf_query_flag_d4: 0,
             deform: DeformManager::new(),
@@ -245,6 +249,39 @@ impl TerrainWidgetState {
             brush_rand_value: 0,
             brush_ctrl_down: false,
         }
+    }
+
+    /// 装配世界启动期的 MP3W 格网（E-0298 事实⑥、E-0250 C11）。
+    pub(crate) fn install_map_pathing(&mut self, terrain: TerrainRectInput, wpm: &WpmGrid) -> bool {
+        let Some((x, y)) = terrain.origin else {
+            return false;
+        };
+        let pathing_size = |corners: u32| corners.checked_sub(1)?.checked_mul(4);
+        if !x.is_finite()
+            || !y.is_finite()
+            || pathing_size(terrain.width) != Some(wpm.width)
+            || pathing_size(terrain.height) != Some(wpm.height)
+        {
+            return false;
+        }
+        let Some((rect, grid)) = terrain.rect().zip(PathGrid::from_wpm(wpm)) else {
+            return false;
+        };
+        self.pathing = grid;
+        self.map_pathing_domain = Some(TerrainDomain {
+            min_x: rect.x_min,
+            min_y: rect.y_min,
+            max_x: rect.x_max,
+            max_y: rect.y_max,
+            margin: DEFAULT_CLAMP_MARGIN,
+        });
+        true
+    }
+
+    /// 运行时通行格网的世界坐标域。
+    pub(crate) fn pathing_domain(&self) -> TerrainDomain {
+        self.map_pathing_domain
+            .unwrap_or_else(|| self.terrain.domain())
     }
 
     /// 登记一个 Widget（CUnit/CDestructable/CItem/CWidget）。

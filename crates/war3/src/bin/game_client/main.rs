@@ -256,6 +256,7 @@ fn script_bootstrap_stage(
     driver: &mut FrameDriver<ClientHost>,
     root: &Path,
     map_path: &str,
+    formal_local_match: bool,
 ) -> Result<script_bootstrap::BootstrapOutputs, i32> {
     let store = match script_bootstrap::ChainScriptStore::open(root, Path::new(map_path)) {
         Ok(s) => s,
@@ -329,6 +330,11 @@ fn script_bootstrap_stage(
         ),
         None => println!("HERO-MISC-OVERRIDE absent (map has no war3mapMisc.txt; install table only)"),
     }
+    let map_pathing_bytes = if formal_local_match {
+        store.read_map_file(b"war3map.wpm")
+    } else {
+        None
+    };
     let ai_source = script_bootstrap::ChainAiScriptUnitSource::new(store);
     let ai_audits = ai_source.audit_log();
     let report = match driver.act(|chain, _| {
@@ -367,6 +373,7 @@ fn script_bootstrap_stage(
     Ok(script_bootstrap::BootstrapOutputs {
         ai_audits,
         hero_misc,
+        map_pathing_bytes,
     })
 }
 

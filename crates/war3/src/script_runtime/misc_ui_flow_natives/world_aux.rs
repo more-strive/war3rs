@@ -273,7 +273,7 @@ pub(super) fn dispatch(
                     real_arg(args, 3),
                     bool_arg(args, 4),
                 );
-                let dom = core.terrain_widget.terrain.domain();
+                let dom = core.terrain_widget.pathing_domain();
                 let (cx, cy) = dom.clamp_xy(x, y);
                 let bounds = blight_bounds(&dom);
                 use crate::world_runtime::player_trig_geom::blight_core as bc;
@@ -560,7 +560,7 @@ fn start_loc_prio(core: &TickExecCore, args: &[Slot]) -> Option<(i32, i32)> {
 
 /// `IsPointBlighted`：寻路格查询荒地位（高字节 bit 0x20）。
 fn blight_at(core: &TickExecCore, x: f32, y: f32) -> bool {
-    let dom = core.terrain_widget.terrain.domain();
+    let dom = core.terrain_widget.pathing_domain();
     let (c, r) = crate::world_runtime::terrain_widget::pathing_cell_of(x, y, dom.min_x, dom.min_y);
     if c < 0 || r < 0 {
         return false;

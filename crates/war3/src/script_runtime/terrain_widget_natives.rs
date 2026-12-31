@@ -124,7 +124,7 @@ pub fn try_call_terrain_widget(
             let x = real_arg(args, 0);
             let y = real_arg(args, 1);
             let ptype = int_arg(args, 2);
-            let dom = core.terrain_widget.terrain.domain();
+            let dom = core.terrain_widget.pathing_domain();
             let (blocked, _) = is_terrain_pathable(
                 &core.terrain_widget.pathing,
                 dom.min_x,
@@ -142,7 +142,7 @@ pub fn try_call_terrain_widget(
             let y = real_arg(args, 1);
             let ptype = int_arg(args, 2);
             let flag = bool_arg(args, 3);
-            let dom = core.terrain_widget.terrain.domain();
+            let dom = core.terrain_widget.pathing_domain();
             let _ = set_terrain_pathable(
                 &mut core.terrain_widget.pathing,
                 dom.min_x,

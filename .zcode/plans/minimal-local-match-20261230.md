@@ -83,3 +83,16 @@
 - 菜单 Play 与 `--map` 的分阶段及同步路径均以默认许可消费 0x11；首单后 300 ms 采样窗口结束时，行走钟约 0.325 s，步兵由 `(128,128)` 移至 `(202.24794,128.001)`。Y 轴沿用 E-0250 C19 直线回归的 0.0503 容差。行走 provider、入口、JASS `GetUnitX/Y` 与客户端快照坐标逐位相等。每个放行批次只启动一个行走订单，受观察者或离场门拒绝的三个批次未启动新订单，弹道装载计数为零。
 - 定向测试共 81 例通过：`minimal_local_map_tests` 2/2，`local_ready` 8/8，`tick_runtime_e0231` 35/35，`frame_driver_e0231` 10/10，`motion_chain_e0250` 3/3，`motion_walk_e0250` 8/8，`motion_wire_e0250` 7/7，`melee_parity_e2e_b8` 4/4，`loading_hold::tests` 3/3，`e0338_entry_skirmish_play_loadchain_acceptance` 1/1。时钟集成测试的双编译根补用库的 `script_runtime`，修复既有区域跟踪钩类型引入后缺失的路径。
 - `cargo check --offline -p war3 --bin game_client` 与 `cargo check --offline -p war3 --lib --no-default-features` 通过。Cargo 使用 `target/local-order-loop` 和 `WAR3_REQUIRE_DOTA_CORPUS=1`。日志在 `.local/local-order-loop/{motion-minimal,walk-*}.log`。全量未跑（多窗口令），原版未运行，正式菜单接缝以无头测试验证。DotA 自定义装载屏仍返回 `unsupported-loading-screen`。
+
+## 正式本地开局的地图通行数据
+
+- 认领正式本地新局的 WPM → JASS 通行格网装配和既有格网读写点。目标为菜单 Play 和 `--map` 在 `main` 看见地图 `war3map.wpm` 的静态阻挡、可清位并再次查询。复核本页 E-0001 两个基准哈希，查 E-0212、E-0250、E-0298、E-0314 和 O-3/O-5。零新 REA job，零原版运行或 attach。
+- E-0212 A2、E-0211 J3 定位 config 在装载核，地图初始化在世界启动，先于 main。E-0298 事实①⑥及 `out-20261119110615-e0249w-final-d49q.json` 的 `FUN_6f02f680` 原始规范化反编译证明 MP3W 的魔数、版本读序、行主序以及六个高字节 OR 分支。`out-20261119110529-e0249v-wpmread-6x4b.json` 确认 `0x6f02f859` 属该体。E-0250 增补十八与 `out-20261212164340-ev21-a-worldrun-7abl.json` 定位 `[mgr+0x24c]+0x1c == mgr+0x238` 的网格对象关联。E-0314 T2 使用该查询格网，高位阻挡返 true、Set true 清位、越界返 true。
+- 两入口复用地图档 `ChainScriptStore::read_map_file`、`parse_wpm_grid`、会话 W3E 摘要、`terrain_rect_input` 和 E-0250 C11 的量化四界。WPM 维度取 `(W3E 宽高−1)×4`，格距 32。位映射和渲染共用单源，运行时低 24 位用原有空覆盖链哨兵。只装配正尺寸、有限原点和相符尺寸的 MP3W。缺席、损坏、图像候选或不匹配时保留原有产品状态，输出未安装原因。`Path.tga`、异尺寸 MP3W 的引擎实际编排、读档、足迹覆盖、查询 B 和行走的同格消费留待后续。E-0328 `SetBlight` 与 E-0278 荒地写链消耗通行域，格网读写和半径写入钳制统一用该域。区域事件与地表角点域不在认领范围。
+- 合成 33×33 W3E 使用非零且不对称的原点，配 128×128 WPM。`main` 对一格初始 WALKABILITY 阻挡、相邻可通行、地图界外及清位后状态取样，并核对同格其他阻挡位保留、地图荒地位读取和新荒地写入。两入口的分阶段及同步装配均需通过，保留既有订单许可与位移回归。
+
+### 实现与验证
+
+- 装载核期复用地图档句柄读 WPM，世界启动成功后、`main` 前解析并安装 `PathGrid` 和量化地图域。`mapload::wpm_byte_pathing_flags` 由原覆盖层符号下沉，渲染再导出保持既有调用点。MP3W 解码拒绝零尺寸，保持版本字不校验及截断拒绝。地图通行域供现有地形通行 native 和荒地桥使用。
+- 菜单 Play 与 `--map` 的分阶段和同步装配共四次通过合成图验收。`main` 读出阻挡、邻格与界外极性，清步行位后格字 `0x15ffffff`、飞行仍阻挡，荒地位可读取和写入。步兵均由 `(128,128)` 移至约 `(202.24786,128.00081)`。Booty Bay 实际加载 `768×384` WPM，走时回归通过。Lost Temple 与 DotA 分别报告槽布局和自定义装载屏阻塞。
+- 定向回归 109 例通过：`minimal_local_map_tests` 2/2，`local_ready` 8/8，`battle_terrain_widget_e0314` 8/8，`battle_blight_core_e0278` 45/45，`battle_player_trig_geom_e0327` 7/7，`battle_misc_ui_flow_e0328_bridge` 14/14，`motion_walk_e0250` 8/8，`motion_mapdomain_e0250` 11/11，`render_terrain_overlay_wpm_e0298` CPU 6/6。`local_ready` 中三图 5 例另复跑取得安装日志。`cargo check --offline -p war3 --bin game_client` 与 `--lib --no-default-features` 通过。日志 `.local/local-order-loop/wpm-*.log`。`git diff --check` 通过，`rustfmt --check` 仅报 `main.rs` 模块排序和 `mapload.rs` 中 `map_checksums` 两处 HEAD 已有差异。全量未跑（多窗口令），覆盖层 GPU 两例未跑，原版未运行。

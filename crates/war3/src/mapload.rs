@@ -682,14 +682,41 @@ pub fn parse_wpm_grid(buf: &[u8]) -> Option<WpmGrid> {
     }
     let width = u32at(buf, 8)?;
     let height = u32at(buf, 12)?;
+    if width == 0 || height == 0 {
+        return None;
+    }
     let count = width.checked_mul(height)? as usize;
-    let cells = buf.get(16..16 + count)?.to_vec();
+    let cells = buf.get(16..)?.get(..count)?.to_vec();
     Some(WpmGrid {
         version: u32at(buf, 4)?,
         width,
         height,
         cells,
     })
+}
+
+/// WPM 字节到路径格高字节的装载映射（E-0298 事实⑥，`FUN_6f02f680`）。
+pub fn wpm_byte_pathing_flags(byte: u8) -> u32 {
+    let mut flags = 0;
+    if byte & 0x02 != 0 {
+        flags |= 0x1300_0000;
+    }
+    if byte & 0x04 != 0 {
+        flags |= 0x0500_0000;
+    }
+    if byte & 0x08 != 0 {
+        flags |= 0x0900_0000;
+    }
+    if byte & 0x20 != 0 {
+        flags |= 0x2000_0000;
+    }
+    if byte & 0x40 != 0 {
+        flags |= 0x4100_0000;
+    }
+    if byte & 0x80 != 0 || byte & 0x42 == 0x42 {
+        flags |= 0x8100_0000;
+    }
+    flags
 }
 
 /// 对象数据修改文件头（w3u 单位/w3b 可破坏物/w3d 能力/w3a 技能/w3q 升级

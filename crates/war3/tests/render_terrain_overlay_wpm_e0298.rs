@@ -62,6 +62,8 @@ fn wpm_grid_parse_roundtrip_and_errors() {
     assert!(parse_wpm_grid(&bad).is_none());
     // 头不足=None。
     assert!(parse_wpm_grid(&buf[..12]).is_none());
+    assert!(parse_wpm_grid(&synth_wpm(0, 0, 2, &[])).is_none());
+    assert!(parse_wpm_grid(&synth_wpm(0, 4, 0, &[])).is_none());
 }
 
 #[test]

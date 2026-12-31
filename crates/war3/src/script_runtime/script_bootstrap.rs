@@ -403,12 +403,13 @@ pub struct HeroMiscTexts {
     pub map_override_lossy: bool,
 }
 
-/// 装载核期 stage 产物（AI 供给审计＋英雄常量供给文本——供给读取必须在
+/// 装载核期 stage 产物（AI 供给审计、英雄常量和正式本地地图通行数据——供给读取在
 /// store 被 [`ChainAiScriptUnitSource`] 接管之前完成）。
 #[derive(Debug)]
 pub struct BootstrapOutputs {
     pub ai_audits: AiUnitAuditLog,
     pub hero_misc: HeroMiscTexts,
+    pub map_pathing_bytes: Option<Vec<u8>>,
 }
 
 /// 读英雄常量供给文本（装载核期；store 在 AI 供给器接管前调用）。

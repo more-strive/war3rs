@@ -443,10 +443,11 @@ impl WorldAssemblyStepper {
         //     车道安装→AI 供给器安装→config（E-0211 J3：FUN_6f1e99f0 config 站=
         //     装载核调用点 0x6f1c61fb——先于世界启动编排）。失败/非完成=结构化失败
         //     （EXIT_SCRIPT），不进世界启动。
-        let bootstrap_outputs = match script_bootstrap_stage(driver, root, map) {
-            Ok(outputs) => outputs,
-            Err(code) => return Err(code),
-        };
+        let bootstrap_outputs =
+            match script_bootstrap_stage(driver, root, map, self.local_match.is_some()) {
+                Ok(outputs) => outputs,
+                Err(code) => return Err(code),
+            };
         self.bootstrap_outputs = Some(bootstrap_outputs);
 
         // 3.6 JASS 会话门生效值（E-0211 J3 站序：装载核三文件单元＋config 先于世界
@@ -571,6 +572,23 @@ impl WorldAssemblyStepper {
             Err(StartFailure::Record(detail)) => {
                 println!("WORLD-ENTRY-FAILED kind={detail}");
                 return Err(EXIT_WORLD);
+            }
+        }
+
+        // E-0298 事实⑥：世界初始化装配通行数据，随后 main 可读写（E-0314 T2）。
+        if local_loading.is_some() {
+            match bootstrap_outputs.map_pathing_bytes {
+                None => println!("MAP-PATHING-UNAVAILABLE reason=missing-or-unreadable-wpm"),
+                Some(bytes) => match war3::mapload::parse_wpm_grid(&bytes) {
+                    Some(wpm) if driver.chain_mut().install_map_pathing(&wpm) => {
+                        println!(
+                            "MAP-PATHING-INSTALLED width={} height={}",
+                            wpm.width, wpm.height
+                        );
+                    }
+                    Some(_) => println!("MAP-PATHING-UNAVAILABLE reason=unsupported-map-domain"),
+                    None => println!("MAP-PATHING-UNAVAILABLE reason=unsupported-wpm"),
+                },
             }
         }
 

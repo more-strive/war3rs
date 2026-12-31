@@ -2,6 +2,8 @@
 
 use super::*;
 
+pub use crate::mapload::wpm_byte_pathing_flags;
+
 // ── 覆盖字节源（E-0298 事实⑥⑦：wpm 装载位映射+读方折叠） ──
 
 /// wpm 装载体（war3map.wpm→路径网格；E-0298 事实⑥）。
@@ -10,31 +12,6 @@ pub const FN_WPM_LOADER: u32 = 0x6f02_f680;
 pub const FN_COVERAGE_READER: u32 = 0x6f72_6960;
 /// 覆盖字节写方（首个 gate 命中平面整字节替换；E-0298 事实⑦）。
 pub const FN_COVERAGE_WRITER: u32 = 0x6f73_7a70;
-
-/// wpm 字节位 → 路径网格 dword（byte3 平面）旗标 |= 表
-/// （FUN_6f02f680 逐子格位映射直译；bit7∨(bit1∧bit6) 复合支=追加）。
-pub fn wpm_byte_pathing_flags(byte: u8) -> u32 {
-    let mut d = 0u32;
-    if byte & 0x02 != 0 {
-        d |= 0x1300_0000;
-    }
-    if byte & 0x04 != 0 {
-        d |= 0x0500_0000;
-    }
-    if byte & 0x08 != 0 {
-        d |= 0x0900_0000;
-    }
-    if byte & 0x20 != 0 {
-        d |= 0x2000_0000;
-    }
-    if byte & 0x40 != 0 {
-        d |= 0x4100_0000;
-    }
-    if byte & 0x80 != 0 || byte & 0x42 == 0x42 {
-        d |= 0x8100_0000;
-    }
-    d
-}
 
 /// 装载态路径网格（4B/子格 dword；E-0298 事实⑥——FUN_6f02f680 装载
 /// 形：逐子格 `dword |= wpm_byte_pathing_flags(byte)`，余平面零）。

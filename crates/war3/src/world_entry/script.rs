@@ -305,6 +305,18 @@ impl WorldEntryChain {
         self.script.as_mut().map(|lane| &mut lane.domain)
     }
 
+    /// 世界启动阶段把地图通行数据供给脚本车道（E-0298 事实⑥、E-0314 T2）。
+    pub fn install_map_pathing(&mut self, wpm: &crate::mapload::WpmGrid) -> bool {
+        let Some(terrain) = terrain_rect_input(self.session.terrain()) else {
+            return false;
+        };
+        self.script_exec_mut().is_some_and(|lane| {
+            lane.core
+                .terrain_widget_mut()
+                .install_map_pathing(terrain, wpm)
+        })
+    }
+
     /// 编译产物 symref 侧表（串 id→文本解析用，车道未安装=None）。
     pub fn script_symbols(&self) -> Option<&[String]> {
         self.script

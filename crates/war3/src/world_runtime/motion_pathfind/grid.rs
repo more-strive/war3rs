@@ -1,6 +1,7 @@
 // ===== C25: 格对象与单格通行（FUN_6f0f5100） =====
 
 use super::*;
+use crate::mapload::{wpm_byte_pathing_flags, WpmGrid};
 
 /// 覆盖链 8 字节节点（`[grid+0x78] + idx*8`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,6 +85,19 @@ impl PathGrid {
             objects: Vec::new(),
             visit_stamp_b4: 0,
         }
+    }
+
+    /// 地图静态阻挡位与空覆盖链（E-0298 事实⑥、E-0250 C25）。
+    pub(crate) fn from_wpm(wpm: &WpmGrid) -> Option<Self> {
+        let count = wpm.width.checked_mul(wpm.height)? as usize;
+        if count == 0 || count != wpm.cells.len() {
+            return None;
+        }
+        let mut grid = Self::new(wpm.width, wpm.height);
+        for (cell, &byte) in grid.cells.iter_mut().zip(&wpm.cells) {
+            *cell |= wpm_byte_pathing_flags(byte);
+        }
+        Some(grid)
     }
 
     /// 创建引擎默认尺寸 768×384 网格（`e0250i-pathev-emu.txt` 实测 `+0x3c=768, +0x40=384`）。

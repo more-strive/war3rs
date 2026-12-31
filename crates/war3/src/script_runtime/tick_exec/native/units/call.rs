@@ -442,7 +442,7 @@ impl TickExecCore {
                 let radius = real_arg(args, 2);
                 let add = args.get(3).map(|s| s.value != 0).unwrap_or(false);
                 let (cx, cy, bounds) = {
-                    let dom = self.terrain_widget.terrain.domain();
+                    let dom = self.terrain_widget.pathing_domain();
                     let (cx, cy) = dom.clamp_xy(loc.x, loc.y);
                     let bounds = crate::script_runtime::misc_ui_flow_natives::blight_bounds(&dom);
                     (cx, cy, bounds)

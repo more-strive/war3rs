@@ -12,11 +12,29 @@ use super::*;
 const SCRIPT: &str = "globals
 integer fixtureStage = 0
 unit fixtureFootman = null
+boolean fixtureBlocked = false
+boolean fixtureNeighborBlocked = true
+boolean fixtureOutsideBlocked = false
+boolean fixtureLastCellBlocked = true
+boolean fixtureBlockedAfterSet = true
+boolean fixtureFlyBlockedAfterSet = false
+boolean fixtureBlighted = false
+boolean fixtureBlightWritten = false
 endglobals
 function config takes nothing returns nothing
 set fixtureStage = 1
 endfunction
 function main takes nothing returns nothing
+set fixtureBlocked = IsTerrainPathable(1520.0, 944.0, PATHING_TYPE_WALKABILITY)
+set fixtureNeighborBlocked = IsTerrainPathable(1552.0, 944.0, PATHING_TYPE_WALKABILITY)
+set fixtureOutsideBlocked = IsTerrainPathable(-257.0, 944.0, PATHING_TYPE_WALKABILITY)
+set fixtureLastCellBlocked = IsTerrainPathable(3839.0, 4223.0, PATHING_TYPE_WALKABILITY)
+call SetTerrainPathable(1520.0, 944.0, PATHING_TYPE_WALKABILITY, true)
+set fixtureBlockedAfterSet = IsTerrainPathable(1520.0, 944.0, PATHING_TYPE_WALKABILITY)
+set fixtureFlyBlockedAfterSet = IsTerrainPathable(1520.0, 944.0, PATHING_TYPE_FLYABILITY)
+set fixtureBlighted = IsPointBlighted(1552.0, 944.0)
+call SetBlight(Player(0), 2048.0, 1408.0, 0.0, true)
+set fixtureBlightWritten = IsPointBlighted(2064.0, 1424.0)
 set fixtureFootman = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
 set fixtureStage = fixtureStage + 1
 endfunction
@@ -89,12 +107,24 @@ fn terrain() -> Vec<u8> {
     }
     word(&mut out, 2);
     out.extend_from_slice(b"CLdiCLgr");
-    for value in [33, 33, 0, 0] {
+    for value in [33, 33, (-256.0f32).to_bits(), 128.0f32.to_bits()] {
         word(&mut out, value);
     }
     for _ in 0..33 * 33 {
         out.extend_from_slice(&[0, 0x20, 0, 0x20, 2, 0, 0]);
     }
+    out
+}
+
+fn pathing() -> Vec<u8> {
+    let mut out = b"MP3W".to_vec();
+    for value in [0, 128, 128] {
+        word(&mut out, value);
+    }
+    let mut cells = vec![0; 128 * 128];
+    cells[25 * 128 + 55] = 0x06; // walk and fly obstruction
+    cells[25 * 128 + 56] = 0x20; // blight without walk obstruction
+    out.extend(cells);
     out
 }
 
@@ -240,6 +270,7 @@ fn write_map(root: &Path, name: &str, ids: &[u32], loading_model: &str) -> PathB
     map.extend_from_slice(&mpq(&[
         (b"war3map.w3i", &info),
         (b"war3map.w3e", &terrain),
+        (b"war3map.wpm", &pathing()),
         (b"war3map.j", SCRIPT.as_bytes()),
     ]));
     let path = root.join(format!("Maps/Corpus/{name}.w3m"));
@@ -314,12 +345,8 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
             chain.slot_record_band().unwrap().player_lookup.get(&1),
             Some(&0x80)
         );
+        assert_map_pathing(launch.driver.chain_mut());
         let exec = launch.driver.chain_mut().script_exec_mut().unwrap();
-        assert_eq!(
-            exec.global("fixtureStage").unwrap().value,
-            2,
-            "config then main completed"
-        );
         let local = exec.core.try_call("GetLocalPlayer", &[]).unwrap();
         assert_eq!(
             local.value,
@@ -409,6 +436,7 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
             false,
         )
         .unwrap();
+        assert_map_pathing(sync.driver.chain_mut());
         assert!(sync.local_loading.is_none());
         assert_eq!(tick_handler_registrations(sync.driver.chain()), 0);
         assert_eq!(
@@ -419,6 +447,27 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
         assert!(sync.driver.push_frame(FrameInput::tick(25)).game_ms > 0);
         assert_local_order_delivery(&mut sync.driver);
     }
+}
+
+fn assert_map_pathing(chain: &mut war3::world_entry::WorldEntryChain) {
+    let exec = chain.script_exec_mut().unwrap();
+    for (name, expected) in [
+        ("fixtureStage", 2),
+        ("fixtureBlocked", 1),
+        ("fixtureNeighborBlocked", 0),
+        ("fixtureOutsideBlocked", 1),
+        ("fixtureLastCellBlocked", 0),
+        ("fixtureBlockedAfterSet", 0),
+        ("fixtureFlyBlockedAfterSet", 1),
+        ("fixtureBlighted", 1),
+        ("fixtureBlightWritten", 1),
+    ] {
+        assert_eq!(exec.global(name).unwrap().value, expected, "{name}");
+    }
+    let grid = &exec.core.terrain_widget().pathing;
+    assert_eq!((grid.width(), grid.height()), (128, 128));
+    assert_eq!(grid.get_cell(55, 25), Some(0x15ff_ffff));
+    assert_eq!(grid.get_cell(56, 25), Some(0x20ff_ffff));
 }
 
 fn tick_handler_registrations(chain: &war3::world_entry::WorldEntryChain) -> usize {
