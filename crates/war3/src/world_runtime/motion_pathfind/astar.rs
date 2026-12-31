@@ -293,7 +293,7 @@ impl Pathfinder {
     }
 
     /// 按 `FUN_6f0f74b0` → `FUN_6f0f7170` → `FUN_6f0f6c20` → `FUN_6f0f7ec0` /
-    /// `FUN_6f0f7ff0` → `FUN_6f0f6cc0` → `FUN_6f0f4390` 在 `grid` 上执行完整整数 A\*。
+    /// `FUN_6f0f7ff0` → `FUN_6f0f6cc0` → `FUN_6f0f4390` 执行零档整数 A\*。
     pub fn search_cells(
         &mut self,
         grid: &mut PathGrid,
@@ -301,6 +301,20 @@ impl Pathfinder {
         goal: (i32, i32),
         mask_a4: u32,
         budget: u32,
+    ) -> AStarSearchResult {
+        self.search_cells_with_radius(grid, start, goal, mask_a4, budget, 0.0)
+    }
+
+    /// 整数 A\* 的四档邻位扩展。`radius_prov` 为 provider 域碰撞半径。
+    /// `FUN_6f0f74b0` 将半径分档，`FUN_6f0f7ec0` 选择相应采样环和清位掩码。
+    pub fn search_cells_with_radius(
+        &mut self,
+        grid: &mut PathGrid,
+        start: (i32, i32),
+        goal: (i32, i32),
+        mask_a4: u32,
+        budget: u32,
+        radius_prov: f32,
     ) -> AStarSearchResult {
         let mut stats = AStarCallStats::default();
         let w = grid.width();
@@ -380,17 +394,37 @@ impl Pathfinder {
         let mut found_node: Option<u32> = None;
         let mut budget_exhausted = false;
 
-        // `FUN_6f0f7ff0` + `FUN_6f0f7ec0` 8 邻顺序与禁切角位掩码、边权
-        const NEIGHBOR_SPECS: [(i32, i32, u8, u32); 8] = [
-            (-1, -1, 0x83, COST_DIAG),
-            (0, -1, 0x02, COST_ORTHO),
-            (1, -1, 0x0e, COST_DIAG),
-            (-1, 0, 0x80, COST_ORTHO),
-            (1, 0, 0x08, COST_ORTHO),
-            (-1, 1, 0xe0, COST_DIAG),
-            (0, 1, 0x20, COST_ORTHO),
-            (1, 1, 0x38, COST_DIAG),
+        // 6f0f7ec0 的节点分配和松弛顺序。
+        const NEIGHBORS: [(i32, i32, u32); 8] = [
+            (-1, -1, COST_DIAG),
+            (0, -1, COST_ORTHO),
+            (1, -1, COST_DIAG),
+            (-1, 0, COST_ORTHO),
+            (1, 0, COST_ORTHO),
+            (-1, 1, COST_DIAG),
+            (0, 1, COST_ORTHO),
+            (1, 1, COST_DIAG),
         ];
+        // 采样环的原点偏移、边长及各邻位的清位掩码，依次为
+        // 6f0f7ff0/8110/8240/8370（E-0261 out-20261117085621-e0261-b-3le7.json）。
+        const RINGS: [(i32, i32, [u32; 8]); 4] = [
+            (1, 3, [0x83, 0x02, 0x0e, 0x80, 0x08, 0xe0, 0x20, 0x38]),
+            (2, 4, [0xc07, 0x06, 0x3e, 0xc00, 0x30, 0xf80, 0x180, 0x1f0]),
+            (
+                2,
+                5,
+                [0xe00f, 0x0e, 0xfe, 0xe000, 0xe0, 0xfe00, 0xe00, 0xfe0],
+            ),
+            (
+                3,
+                6,
+                [
+                    0xf001f, 0x1e, 0x3fe, 0xf0000, 0x3c0, 0xff800, 0x7800, 0x7fc0,
+                ],
+            ),
+        ];
+        let (ring_offset, ring_span, clear_masks) =
+            RINGS[usize::from(classify_radius_tier(radius_prov))];
 
         while heap.len() > 1 {
             let cur_iter = iterations;
@@ -413,15 +447,22 @@ impl Pathfinder {
                 break;
             }
 
-            // FUN_6f0f7ec0 → FUN_6f0f7ff0（slot_cat == 0）
             stats.expand_calls = stats.expand_calls.wrapping_add(1);
             let (cx, cy) = (nodes[cur_idx as usize].x, nodes[cur_idx as usize].y);
-            let blocked_bits =
-                grid.ring8_blocked_mask(cx, cy, &mut pass_ctx, &mut stats.cell_passable_calls);
+            let blocked_bits = grid.ring_blocked_mask(
+                cx,
+                cy,
+                ring_offset,
+                ring_span,
+                &mut pass_ctx,
+                &mut stats.cell_passable_calls,
+            );
 
             let mut nbr_ids = [NODE_NONE; 8];
-            for (slot, &(ox, oy, req_clear_mask, _cost)) in NEIGHBOR_SPECS.iter().enumerate() {
-                if (blocked_bits & req_clear_mask) == 0 {
+            for (slot, ((ox, oy, _), clear_mask)) in
+                NEIGHBORS.into_iter().zip(clear_masks).enumerate()
+            {
+                if (blocked_bits & clear_mask) == 0 {
                     nbr_ids[slot] = self.get_or_alloc_node(
                         grid,
                         &mut nodes,
@@ -432,8 +473,7 @@ impl Pathfinder {
             }
 
             if !pass_ctx.hit_target_cc {
-                for (slot, &(_, _, _, cost)) in NEIGHBOR_SPECS.iter().enumerate() {
-                    let nbr = nbr_ids[slot];
+                for (nbr, (_, _, cost)) in nbr_ids.into_iter().zip(NEIGHBORS) {
                     if nbr != NODE_NONE {
                         Self::relax_neighbor(
                             &mut nodes,

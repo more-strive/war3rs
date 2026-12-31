@@ -264,21 +264,30 @@ impl PathGrid {
         ctx: &mut PassableContext,
         passable_calls: &mut u32,
     ) -> u8 {
-        const RING_OFFSETS: [(i32, i32); 8] = [
-            (-1, -1),
-            (0, -1),
-            (1, -1),
-            (1, 0),
-            (1, 1),
-            (0, 1),
-            (-1, 1),
-            (-1, 0),
-        ];
-        let mut mask = 0u8;
-        for (bit, &(ox, oy)) in RING_OFFSETS.iter().enumerate() {
+        self.ring_blocked_mask(x, y, 1, 3, ctx, passable_calls) as u8
+    }
+
+    /// `FUN_6f0f5460` 顺上、右、下、左四边采样，四角各检查一次。
+    pub(super) fn ring_blocked_mask(
+        &mut self,
+        x: i32,
+        y: i32,
+        offset: i32,
+        span: i32,
+        ctx: &mut PassableContext,
+        passable_calls: &mut u32,
+    ) -> u32 {
+        let first = -offset;
+        let last = first + span - 1;
+        let top = (first..=last).map(|dx| (dx, first));
+        let right = (first + 1..=last).map(|dy| (last, dy));
+        let bottom = (first..last).rev().map(|dx| (dx, last));
+        let left = (first + 1..last).rev().map(|dy| (first, dy));
+        let mut mask = 0u32;
+        for (bit, (ox, oy)) in top.chain(right).chain(bottom).chain(left).enumerate() {
             *passable_calls = passable_calls.wrapping_add(1);
             if !self.cell_passable(x.wrapping_add(ox), y.wrapping_add(oy), ctx) {
-                mask |= 1u8 << bit;
+                mask |= 1u32 << bit;
             }
         }
         mask

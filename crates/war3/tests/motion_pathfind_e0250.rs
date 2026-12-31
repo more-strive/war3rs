@@ -1,7 +1,7 @@
 //! E-0250 增补七「落码契约」C24..C27 验收（B8-W 写码窗，2026-12-01；纯消费零新
 //! REA job、零 War3.exe 启动）。
 //!
-//! 期望值一律机械解析自在库产物 `evidence/summaries/e0250i-pathev-emu.txt`
+//! V-PF-01..04 的逐位向量机械解析自在库产物 `evidence/summaries/e0250i-pathev-emu.txt`
 //! （unicorn 跑 Game.dll 真实字节的三场景父链与 octile 钉值；输出 sha256
 //! `53032ff9…0312`），不手算不手抄：
 //!
@@ -29,6 +29,8 @@
 //! - **V-PF-09 C24 与 `motion_walk` 绕障瞄点切换联调**：无网格时零回归直行，装有
 //!   场景 B 竖墙网格时按 A/B 航点逐段切换瞄点绕行墙顶 `y=239`、全程零穿墙格并最终
 //!   入半径到达目标。
+//! - **V-PF-10 四档扩展**：E-0261 `6f0f7ff0/8110/8240/8370` 与 E-0250
+//!   `6f0f5460` 的静态契约，覆盖半径阈值、采样角边、分配顺序及域外阻挡。
 
 use std::collections::BTreeSet;
 
@@ -52,6 +54,62 @@ const PRODUCT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../evidence/summaries/e0250i-pathev-emu.txt"
 );
+
+#[test]
+fn v_pf_10_radius_tiers_expand_from_their_own_perimeters() {
+    let radii_and_perimeters = [
+        (0.0, -1, 1, 8),
+        (f32::from_bits(0.5_f32.to_bits() - 1), -1, 1, 8),
+        (0.5, -2, 1, 12),
+        (f32::from_bits(1.0_f32.to_bits() - 1), -2, 1, 12),
+        (1.0, -2, 2, 16),
+        (f32::from_bits(1.5_f32.to_bits() - 1), -2, 2, 16),
+        (1.5, -3, 2, 20),
+    ];
+    let mut pathfinder = Pathfinder::new();
+    let start = (6, 6);
+    let goal = (11, 11);
+    let all = [
+        (5, 5),
+        (6, 5),
+        (7, 5),
+        (5, 6),
+        (7, 6),
+        (5, 7),
+        (6, 7),
+        (7, 7),
+    ];
+    for (radius, first, last, calls) in radii_and_perimeters {
+        let cases: [(_, &[_]); 5] = [
+            ((0, 0), &all),                                                 // 环内格不参与扩展。
+            ((first, first), &all[1..]),     // 左上角只影响左上邻位。
+            ((first + 1, first), &all[3..]), // 上边内部影响三个向上邻位。
+            ((last, last), &all[..7]),       // 右下角只影响右下邻位。
+            ((first, last - 1), &[all[1], all[2], all[4], all[6], all[7]]), // 左边内部。
+        ];
+        for ((dx, dy), expected) in cases {
+            let mut grid = PathGrid::new(12, 12);
+            assert!(grid.set_high_tag_blocked((start.0 + dx) as u32, (start.1 + dy) as u32));
+            let result =
+                pathfinder.search_cells_with_radius(&mut grid, start, goal, 0x0100_0000, 1, radius);
+            assert_eq!(result.stats.expand_calls, 1);
+            assert_eq!(result.stats.cell_passable_calls, calls, "radius={radius}");
+            let allocated: Vec<_> = result.nodes[2..]
+                .iter()
+                .map(|node| (node.x, node.y))
+                .collect();
+            assert_eq!(allocated, expected, "radius={radius}, blocker=({dx},{dy})");
+        }
+    }
+
+    let mut grid = PathGrid::new(12, 12);
+    let result = pathfinder.search_cells_with_radius(&mut grid, (1, 1), goal, 0x0100_0000, 1, 0.5);
+    let allocated: Vec<_> = result.nodes[2..]
+        .iter()
+        .map(|node| (node.x, node.y))
+        .collect();
+    assert_eq!(allocated, [(2, 1), (1, 2), (2, 2)]);
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct ChainRow {

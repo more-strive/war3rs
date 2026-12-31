@@ -125,3 +125,13 @@
 - 菜单 Play 与 `--map` 的分阶段和同步入口共四次通过。标准步兵、自定义飞行单位和原型农民的半径分别为 `31/32`、`1.5`、`1/32`，首次移动后步兵的碰撞半径与 `0.8` 到达半径仍符合预期。Booty Bay 在供给对象库前以 `None` 表示未解析，供给后读出有效半径，同一单位在 108 帧抵达目标。
 - 定向测试 95 例通过。`minimal_local_map_tests` 2/2、`local_ready` 8/8、`motion_pathclose_e0250` 19/19、`motion_pathfind_e0250` 9/9、`motion_walk_e0250` 8/8、`motion_wire_e0250` 7/7、`objdata_e0229` 15/15、`objdb_e0229` 4/4、`objdb_record_replace_e0229` 5/5、`object_merge_e0229` 7/7、`world_entities_e0229` 6/6、`game_session_objdata_e0229` 5/5。晚装配回归另复跑并确认实际到达日志。
 - 客户端及 `--lib --no-default-features` 的 `cargo check --offline` 通过，触及 Rust 文件的 `rustfmt --check` 与 `git diff --check` 通过。日志见 `.local/local-order-loop/collision-*.log`。全量未跑（多窗口令），无头验证，零原版运行、attach 或新 REA job。
+
+## A* 邻位扩展的四档碰撞半径
+
+- 认领 `motion_pathfind::{grid,astar}` 的整数搜索邻位扩展与已有 `motion_pathfind_e0250` 回归。复核 E-0001 基准双哈希，查公共项目录和 O-3/O-5，复用 `classify_radius_tier`、`PathGrid::cell_passable` 及现有节点缓存、堆和松弛逻辑。正式对局接线依赖后续航点和重算契约。
+- E-0250 C25/C26 的 `e0250h-walk-asm.txt`：`6f0f74b0` 在 `0x6f0f759c..0x6f0f75e0` 按 `0.5/1.0/1.5` 分档，`6f0f7ec0` 依分档调用八邻扩展。E-0261 `out-20261117085621-e0261-b-3le7.json` 的 `batch_decompile` 十体全部有效，包含 `6f0f7ff0/8110/8240/8370`，提供四组原点偏移与边长 `(1,3)/(2,4)/(2,5)/(3,6)` 及每个邻位的清位掩码。E-0250 `out-20261117044933-e0250-c11-sites-walk7-ig3z.json` 的 `6f0f5460` 伪码与档内汇编相符，从 `(x-offset,y-offset)` 顺序走上、右、下、左四边，角只查一次。四档单次扩展分别查询 8/12/16/20 格。
+- 验收输入为单次扩展预算和中央起点，在每档分别放入角格、边格或环内格阻挡，核对分配邻位、槽位顺序、边界拒绝、半径临界前后和查询次数。继续运行既有零档三条真字节父链，保留原 `search_cells` 与 `build_waypoints` 的零档入口。新增入口仅执行带半径的整数搜索。
+- 航点未决：E-0250 的 `6f1123b0/6f1137c0/6f112890` 与 E-0261 的 `6f1125b0` 带有截断、B 索引推进及四档方环扫。正式对局替换试验瞄点接口前，需核对 `6f0f5cc0/f5f20/f6260/f65c0` 各臂与查询 B 的输出、重算/节流和失败返回对走路帧的作用。`6f1135e0 → 6f0f4860` 第 5/6/7 参按 E-0250 勘正 39 分别为 `[C+0x9c]` 掩码、`word[C+0x84]` 预算和 `[C+0xb4]` 半径。既有 `min(radius,0.5)` 试验阈值无原版验收向量。
+
+- 实现：四档共用 `PathGrid::ring_blocked_mask` 与单格通行读取，`Pathfinder::search_cells_with_radius` 按 provider 半径选环和掩码，保持八邻节点分配次序。正式对局的移动瞄点仍取订单目标。
+- 验证：`motion_pathfind_e0250` 10/10（含既有三场景真字节父链）、`motion_pathclose_e0250` 19/19、`motion_walk_e0250` 8/8、`motion_wire_e0250` 7/7、`local_ready` 8/8、`minimal_local_map_tests` 2/2，共 54 例。客户端与 `--lib --no-default-features` 的 `cargo check --offline`、触及 Rust 文件的 `rustfmt --check` 和 `git diff --check` 通过。日志在 `.local/local-order-loop/radius-expansion-*.log`。全量未跑（多窗口令）。未运行原版、attach 或提交新 REA job。
