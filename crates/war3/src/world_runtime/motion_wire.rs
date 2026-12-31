@@ -54,7 +54,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::objdata::W3uFile;
-use crate::objdb::{FieldValue, UnitObjDb};
+use crate::objdb::{id4, map_unit_ids, project_unit_field, FieldValue, UnitObjDb};
 use crate::script_runtime::tick_exec::TickExecCore;
 use crate::world_entities::EntityId;
 
@@ -111,22 +111,6 @@ pub struct UnitSpeedTable {
     speeds: BTreeMap<[u8; 4], f32>,
     /// 会话对象档里对 `umvs` 实际施加覆盖的记录数。
     map_overrides: usize,
-}
-
-fn id4(obj_id: &[u8]) -> [u8; 4] {
-    let mut out = [0u8; 4];
-    for (i, b) in obj_id.iter().take(4).enumerate() {
-        out[i] = *b;
-    }
-    out
-}
-
-fn map_unit_ids(map: &W3uFile) -> impl Iterator<Item = [u8; 4]> + '_ {
-    // 原版表以 +0 为键，自定义表以 +4 为键（E-0229 X-1）。
-    map.original
-        .iter()
-        .map(|r| r.obj_id.to_le_bytes())
-        .chain(map.custom.iter().map(|r| r.level.to_le_bytes()))
 }
 
 impl UnitSpeedTable {
@@ -231,8 +215,8 @@ impl MotionWireState {
 
     /// 装配有效移动类型与碰撞半径（E-0250 C32）。
     pub(crate) fn install_pathing_fields(&mut self, db: &UnitObjDb, map: Option<&W3uFile>) {
-        self.pathing_masks = pathing_field(db, map, "UnitData", FIELD_UMVT, block_mask);
-        self.collision_radii = pathing_field(db, map, "UnitBalance", FIELD_UCOL, collision_radius);
+        self.pathing_masks = project_unit_field(db, map, "UnitData", FIELD_UMVT, block_mask);
+        self.collision_radii = project_unit_field(db, map, "UnitBalance", FIELD_UCOL, collision_radius);
     }
 
     pub(crate) fn install_attack_ranges(&mut self, db: &UnitObjDb, map: Option<&W3uFile>) {
@@ -269,41 +253,6 @@ impl MotionWireState {
         }
         self.pathing_masks.get(&rec.unit_id.to_be_bytes()).copied()
     }
-}
-
-fn pathing_field<T>(
-    db: &UnitObjDb,
-    map: Option<&W3uFile>,
-    band_name: &str,
-    field_id: u32,
-    decode: fn(&FieldValue) -> Option<T>,
-) -> BTreeMap<[u8; 4], T> {
-    let mut values = BTreeMap::new();
-    if let Some(band) = db.band(band_name) {
-        for key in band.row_keys() {
-            if let Some(value) = db
-                .standard_field(key, field_id)
-                .ok()
-                .as_ref()
-                .and_then(decode)
-            {
-                values.insert(id4(key), value);
-            }
-        }
-    }
-    if let Some(map) = map {
-        for id in map_unit_ids(map) {
-            match db
-                .effective_field(&id, field_id, map)
-                .ok()
-                .and_then(|field| decode(&field.value))
-            {
-                Some(value) => values.insert(id, value),
-                None => values.remove(&id),
-            };
-        }
-    }
-    values
 }
 
 fn block_mask(field: &FieldValue) -> Option<u32> {

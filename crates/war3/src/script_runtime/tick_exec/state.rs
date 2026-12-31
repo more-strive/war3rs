@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::math::softfloat::{int_to_f32, soft_add, soft_mul};
 use crate::world_runtime::world_sim_sub::prmaps_patrol::PatrolError;
 
 use super::{
@@ -139,18 +140,31 @@ impl TickExecCore {
         } else {
             None
         };
-        self.units.insert(
-            h,
-            UnitRecord {
-                owner,
-                unit_id,
-                x,
-                y,
-                face,
-                hero,
-                ..UnitRecord::default()
-            },
-        );
+        let mut unit = UnitRecord {
+            owner,
+            unit_id,
+            x,
+            y,
+            face,
+            hero,
+            ..UnitRecord::default()
+        };
+        // E-0229/E-0250: 0x6f64d530 scales HP by the owner's handicap and
+        // 0x6f6350d0/de install max life before writing the same value as current life.
+        // Hero attribute installation (E-0308) has a separate pending initialization path.
+        let spawn_life = self.unit_spawn_hp.get(&unit_id.to_be_bytes()).and_then(|&hp| {
+            unit.hero.is_none().then(|| {
+                let handicap = self.player_trig_geom.players.get_handicap(owner);
+                soft_add(soft_mul(int_to_f32(hp), handicap), 0.5).floor()
+            })
+        });
+        if let Some(life) = spawn_life {
+            unit.states.insert(1, life);
+        }
+        self.units.insert(h, unit);
+        if let Some(life) = spawn_life {
+            self.set_unit_widget_life(h, life);
+        }
         // 可选旗创建期供给（2026-12-18 R525 落码＝e0328 缺口 C；2026-12-18
         // E-0278 R529 定谳④勘正后重述）：引擎创建漏斗
         // `FUN_6f65a140→FUN_6f88e130` 尾段 `push 1; call FUN_6f6608c0(unit,1)`

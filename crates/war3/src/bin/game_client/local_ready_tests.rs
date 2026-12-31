@@ -1022,12 +1022,21 @@ mod local_ready_product_entries_three_maps {
 fn dota_local_ready_natural_first_wave() {
     use super::super::frame_run::{push_frame_audited, Tally};
     use war3::frame_driver::FrameInput;
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
     use war3::world_runtime::spell::issue_core::CtorKind;
     use war3::world_runtime::unit_orders::ORDER_ATTACK;
 
+    // Effective UnitBalance.HP rows from the pinned DotA archive.
+    let lane_life = |id: [u8; 4]| match &id {
+        b"ugho" | b"esen" => Some(550.0),
+        b"u001" | b"e00V" => Some(700.0),
+        b"unec" | b"edry" => Some(300.0),
+        b"u002" | b"e00W" => Some(475.0),
+        _ => None,
+    };
     let is_lane_creep = |owner, id: [u8; 4]| {
-        matches!(owner, 0 | 6)
-            && matches!(&id, b"ugho" | b"u001" | b"unec" | b"u002" | b"esen" | b"e00V" | b"edry" | b"e00W")
+        matches!(owner, 0 | 6) && lane_life(id).is_some()
     };
 
     let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
@@ -1102,7 +1111,11 @@ fn dota_local_ready_natural_first_wave() {
             assert_eq!(spawn_positions.len(), 24, "positions sampled at first spawn");
             let mut marching = Vec::new();
             for (&handle, unit) in lane.core.units() {
-                if !unit.removed && is_lane_creep(unit.owner, unit.unit_id.to_be_bytes()) {
+                let id = unit.unit_id.to_be_bytes();
+                if !unit.removed && is_lane_creep(unit.owner, id) {
+                    let expected_life = lane_life(id).unwrap();
+                    assert_eq!(unit.states.get(&0), Some(&expected_life), "creep {handle:#x} life");
+                    assert_eq!(unit.states.get(&1), Some(&expected_life), "creep {handle:#x} max life");
                     let order = unit.point_orders.first()
                         .unwrap_or_else(|| panic!("creep {handle:#x} did not receive a point order"));
                     assert_eq!(order.order_id, ORDER_ATTACK);
@@ -1118,6 +1131,23 @@ fn dota_local_ready_natural_first_wave() {
                 let order = chain.unit_commands_ref().order_of(entity.get()).unwrap();
                 assert_eq!(order.current_id, ORDER_ATTACK, "creep {entity:?}");
             }
+            let real = |value: f32| Slot { kind: slot_kind::REAL, value: value.to_bits() as i32 };
+            let integer = |value| Slot { kind: slot_kind::INTEGER, value };
+            let spawn_with_handicap = |chain: &mut war3::world_entry::WorldEntryChain| {
+                let core = &mut chain.script_exec_mut().unwrap().core;
+                let player = core.try_call("Player", &[integer(1)]).unwrap();
+                core.try_call("SetPlayerHandicap", &[player, real(1.5)]).unwrap();
+                let handle = core.try_call("CreateUnit", &[
+                    player, integer(i32::from_be_bytes(*b"u002")), real(0.0), real(0.0), real(0.0),
+                ]).unwrap().value;
+                let unit = &core.units()[&handle];
+                assert_eq!(unit.states.get(&0), Some(&713.0));
+                assert_eq!(unit.states.get(&1), Some(&713.0));
+            };
+            spawn_with_handicap(chain);
+            chain.install_script_lane(Vec::new(), Vec::new()).unwrap();
+            spawn_with_handicap(chain);
+            eprintln!("DOTA-WAVE-LIFE clock={game_ms} units=24 handicap=1.5 expected=713");
             return;
         }
         next_sample = match next_sample {

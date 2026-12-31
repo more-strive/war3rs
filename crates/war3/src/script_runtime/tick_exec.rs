@@ -515,6 +515,8 @@ pub struct TickExecCore {
     next_sound_handle: i32,
     /// 单位域记录面（增补Y——键=句柄）。
     pub(crate) units: BTreeMap<i32, UnitRecord>,
+    /// E-0229 `uhpm` from the effective UnitBalance and the map object modifications.
+    pub(crate) unit_spawn_hp: std::sync::Arc<BTreeMap<[u8; 4], i32>>,
     /// Shared unit data for GetUnitName (E-0318 Q4).
     pub(crate) unit_name_profile: Option<(
         std::sync::Arc<crate::objdb::UnitObjDb>,
@@ -842,6 +844,7 @@ impl TickExecCore {
             unit_entity: BTreeMap::new(),
             unit_position_source: None,
             unit_name_profile: None,
+            unit_spawn_hp: Default::default(),
             float_game_states: BTreeMap::new(),
             camera_bound_folds: None,
             items: BTreeMap::new(),

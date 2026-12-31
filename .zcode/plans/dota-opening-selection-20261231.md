@@ -131,3 +131,11 @@ E-0240 班 J，原始 `out-20261116141957-parallel-ev-damage-20261116_j-field-f9
 下一步落血依赖 E-0229 的 `uhpm → UnitBalance.HP` 以及 CUnit 初始化对位。已核 `0x6f66cd0c/0x6f66cd1b` 的属性参数是 `unit+0xb8`，E-0308 最大生命 getter `0x6f667b40` 使用 `unit+0x98`，分别核对其初始化站。英雄上限还须消费 `0x6f50b930` 安装序。受伤事件与实际扣血需在同一调用内衔接，并在通知回调后读当前生命。
 
 承伤配置的正式真图首波验收 1/1 通过，日志 `.local/dota-gameplay-misc-20261231.log`。
+
+## 非英雄出生生命契约
+
+E-0229 `uhpm → UnitBalance.HP` 与 E-0250 G/H 创建段对位。静态复读 `evidence/parsers/probe_e0229_unit_spawn_life.py` 固定 Game.dll e04d1716…0c3a。`0x6f6699a6` 比对 `HP` 后读类型节点 `+0x80`，与加载 `0x6f64f4d0` 及创建 getter `0x6f64d4fb` 相合。`0x6f64d530` 从玩家 `+0x29c` 取 E-0327 handicap，软乘后经 `0x6f054060` 加 `0.5f` 并向下取整。`0x6f65aee4/e7` 将同一值填描述块 `+0x3c/+0x38`，`0x6f6350d0/de` 先调上限虚槽 `+0x144`，再调现行值 `+0x124`。现行值入口负数钳零，两个 setter 指向 CUnit `+0x98`。
+
+复用 `UnitObjDb::standard_field/effective_field`、运动域已有标准带与地图对象投影、`PlayerExtStore::get_handicap`、`soft_mul/soft_add` 和 `set_unit_widget_life`。在 `create_unit_world` 公共站初始化非英雄生命，因而脚本区域通知及售卖回调读取到出生值。对象库在脚本车道安装前到位、安装后到位及重装时都供给后续创建。验收真图 24 只首波兵的 HP 对照有效 UnitBalance 样本，并覆盖普通兵父类继承与创建时的非 1.0 handicap。英雄衍生生命仍待 E-0308 安装器对位，出生后改变玩家 handicap 的单位回调为独立面。
+
+定向 dota_local_ready_natural_first_wave 1/1 通过：106005 毫秒自然生成 24 只兵，107010 毫秒均在行军，当前生命与上限分别符合 700/550/300/475 的类型对照。u002 在 1.5 handicap 下出生值为 713，脚本车道重装后同样成立。对象库晚装分支暂无专门的出生生命验收。motion_wire_e0250 8/8 通过，覆盖共用对象投影的运动与碰撞调用。静态脚本通过 24 个指令钉位及常量核对。cargo check -p war3 --features 'render fontraster win32' 通过，保留两个既有警告。全量未跑（多窗口令）。日志为 .local/dota-spawn-life-20261231.log、.local/dota-spawn-life-check-20261231.log、.local/dota-spawn-life-motion-20261231.log。

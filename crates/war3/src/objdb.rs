@@ -590,7 +590,7 @@ pub struct UnitObjDb {
     meta: MetaTable,
 }
 
-fn id4(obj_id: &[u8]) -> [u8; 4] {
+pub(crate) fn id4(obj_id: &[u8]) -> [u8; 4] {
     let mut out = [0u8; 4];
     for (i, b) in obj_id.iter().take(4).enumerate() {
         out[i] = *b;
@@ -600,6 +600,50 @@ fn id4(obj_id: &[u8]) -> [u8; 4] {
 
 fn le4(v: u32) -> [u8; 4] {
     v.to_le_bytes()
+}
+
+pub(crate) fn map_unit_ids(map: &W3uFile) -> impl Iterator<Item = [u8; 4]> + '_ {
+    // 原版表以 +0 为键，自定义表以 +4 为键（E-0229 X-1）。
+    map.original
+        .iter()
+        .map(|r| r.obj_id.to_le_bytes())
+        .chain(map.custom.iter().map(|r| r.level.to_le_bytes()))
+}
+
+/// Project a typed unit field from the effective standard band and map modifications.
+pub(crate) fn project_unit_field<T>(
+    db: &UnitObjDb,
+    map: Option<&W3uFile>,
+    band_name: &str,
+    field_id: u32,
+    decode: fn(&FieldValue) -> Option<T>,
+) -> std::collections::BTreeMap<[u8; 4], T> {
+    let mut values = std::collections::BTreeMap::new();
+    if let Some(band) = db.band(band_name) {
+        for key in band.row_keys() {
+            if let Some(value) = db
+                .standard_field(key, field_id)
+                .ok()
+                .as_ref()
+                .and_then(decode)
+            {
+                values.insert(id4(key), value);
+            }
+        }
+    }
+    if let Some(map) = map {
+        for id in map_unit_ids(map) {
+            match db
+                .effective_field(&id, field_id, map)
+                .ok()
+                .and_then(|field| decode(&field.value))
+            {
+                Some(value) => values.insert(id, value),
+                None => values.remove(&id),
+            };
+        }
+    }
+    values
 }
 
 impl UnitObjDb {
