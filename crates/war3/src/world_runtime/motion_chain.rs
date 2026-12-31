@@ -20,7 +20,7 @@
 //! 再施加只存在于弹道行为（CMissileBounce vt+0xbc 节拍），单位行走每帧由簇
 //! 更新直接装速、全程不经发射分派（两通道负结论）——与本链的逐帧再施加
 //! **不相容**。单位行走的实现见 [`super::motion_walk`]（不挂再施加）；入口的
-//! 0x11 点单流暂仍由本链承载（[`super::motion_wire`] 模块头边界 5）。
+//! 0x11 点单流在正式本地开跑后交给行走链（[`super::motion_wire`] 模块头边界 5）。
 //!
 //! # 链路
 //!
@@ -37,8 +37,7 @@
 //! +0xBC `FUN_6f6b2480` 族：读订单点→地图域钳制→再施加）→尾发射
 //! FUN_6f039010(this,0xd019c,id)。
 //!
-//! 位置单一源=provider 对解：JASS 查询/实体快照/呈现接口一律经
-//! [`UnitCommandRuntime::position_at`]（世界帧参数化；禁旁路改坐标）。
+//! 弹道／驱动体的参数化位置由 [`UnitCommandRuntime::position_at`] 读取。
 //!
 //! # cell 与地图域
 //!

@@ -1,12 +1,12 @@
 //! 接单方法族：点单/立即单消费、环回退修正与单员接单收尾。
 
 use super::*;
+use crate::world_runtime::motion_walk::UnitWalkRuntime;
 
 impl UnitCommandRuntime {
     // ── 接单（消费带模型层：CGroup 广播语义） ────────────────────────
 
-    /// 点单命令消费（FUN_6f2110e0 选组广播→FUN_6f216530→FUN_6f680620；
-    /// 受理且为移动族→装载即时首施加 FUN_6f6b2c70→FUN_6f6b6700）。
+    /// 点单命令消费，受理的移动单交给弹道步进模型。
     pub fn consume_point_command(
         &mut self,
         order_id: u32,
@@ -14,9 +14,22 @@ impl UnitCommandRuntime {
         y: f32,
         units: &[u32],
     ) -> Vec<(u32, OrderIntake)> {
+        self.consume_point_command_with_walk(order_id, x, y, units, None)
+    }
+
+    /// 选组广播 FUN_6f2110e0→FUN_6f216530→FUN_6f680620。正式本地开局
+    /// 供给行走链，将受理并校正的移动单交给 FUN_6f03d3e0 的实现。
+    pub(crate) fn consume_point_command_with_walk(
+        &mut self,
+        order_id: u32,
+        x: f32,
+        y: f32,
+        units: &[u32],
+        mut walk: Option<&mut UnitWalkRuntime>,
+    ) -> Vec<(u32, OrderIntake)> {
         if self.domain_face.is_some() && order_id == ORDER_MOVE && units.len() > 1 {
             // 域面多员：编队布点改写（FUN_6f8ad6e0 逐员）+环回退修正。
-            return self.consume_point_command_domain(order_id, x, y, units);
+            return self.consume_point_command_domain(order_id, x, y, units, walk);
         }
         // 单员：域面在场=环回退修正（FUN_6f11b410→FUN_6f0f6940）；缺席=恒等。
         let mut out = Vec::with_capacity(units.len());
@@ -25,8 +38,15 @@ impl UnitCommandRuntime {
                 Some(st) => push_point_order(&st.masks, &mut st.order, order_id, x, y),
                 None => continue,
             };
-            let (corrected, gave_up) = self.ring_correct([x, y]);
-            out.push(self.intake_one(unit, order_id, [x, y], outcome, corrected, gave_up));
+            let correction = self.ring_correct([x, y]);
+            out.push(self.intake_one(
+                unit,
+                order_id,
+                [x, y],
+                outcome,
+                correction,
+                walk.as_deref_mut(),
+            ));
         }
         out
     }
@@ -39,10 +59,13 @@ impl UnitCommandRuntime {
         x: f32,
         y: f32,
         units: &[u32],
+        mut walk: Option<&mut UnitWalkRuntime>,
     ) -> Vec<(u32, OrderIntake)> {
         let face = self.domain_face.clone().expect("域面在场");
         let leader = units[0];
-        let leader_pos = self.position(leader).unwrap_or([x, y]);
+        let leader_pos = self
+            .order_position(leader, walk.as_deref())
+            .unwrap_or([x, y]);
         let ctx = GroupOrderContext {
             leader_rect_default: face.leader_rect_default,
             leader_owner: face.leader_owner,
@@ -65,7 +88,13 @@ impl UnitCommandRuntime {
         for &unit in units {
             // 布点改写链（leader_arg==this 键=调用方约定：首员=组长）。
             let member = MemberOrderFields {
-                unit: UnitRef::new(unit, self.position(unit).unwrap_or([0.0, 0.0]), 0, 0),
+                unit: UnitRef::new(
+                    unit,
+                    self.order_position(unit, walk.as_deref())
+                        .unwrap_or([0.0, 0.0]),
+                    0,
+                    0,
+                ),
                 flags_20: 0,
                 current_order: self
                     .units
@@ -98,11 +127,24 @@ impl UnitCommandRuntime {
                 Some(st) => push_point_order(&st.masks, &mut st.order, order_id, x, y),
                 None => continue,
             };
-            let (corrected, gave_up) = self.ring_correct(target);
-            let one = self.intake_one(unit, order_id, target, outcome, corrected, gave_up);
+            let correction = self.ring_correct(target);
+            let one = self.intake_one(
+                unit,
+                order_id,
+                target,
+                outcome,
+                correction,
+                walk.as_deref_mut(),
+            );
             out.push(one);
         }
         out
+    }
+
+    fn order_position(&self, unit: u32, walk: Option<&UnitWalkRuntime>) -> Option<[f32; 2]> {
+        walk.filter(|w| w.is_engaged(unit))
+            .and_then(|w| w.position_world(unit))
+            .or_else(|| self.position(unit))
     }
 
     /// 环回退目标修正（FUN_6f11b410→FUN_6f0f6940 产品面；格面缺席=恒等）。
@@ -165,8 +207,8 @@ impl UnitCommandRuntime {
                 Some(st) => push_point_order(&st.masks, &mut st.order, order_id, x, y),
                 None => continue,
             };
-            let (corrected, gave_up) = correct(unit, [x, y]);
-            out.push(self.intake_one(unit, order_id, [x, y], outcome, corrected, gave_up));
+            let correction = correct(unit, [x, y]);
+            out.push(self.intake_one(unit, order_id, [x, y], outcome, correction, None));
         }
         out
     }
@@ -179,8 +221,8 @@ impl UnitCommandRuntime {
         order_id: u32,
         original: [f32; 2],
         outcome: OrderIntake,
-        corrected: [f32; 2],
-        gave_up: bool,
+        (corrected, gave_up): ([f32; 2], bool),
+        walk: Option<&mut UnitWalkRuntime>,
     ) -> (u32, OrderIntake) {
         let speed_ok = self.units.get(&unit).is_some_and(|s| s.speed > 0.0);
         let not_removed = self.units.get(&unit).is_some_and(|s| !s.removed);
@@ -209,12 +251,16 @@ impl UnitCommandRuntime {
             });
         }
         if load {
-            let snapped = self.loader_apply(unit, order_id, corrected);
-            self.journal.push(MotionChainRow::LoaderApplied {
-                unit,
-                order_id,
-                snapped,
-            });
+            if let Some(walk) = walk {
+                walk.issue_move(unit, corrected);
+            } else {
+                let snapped = self.loader_apply(unit, order_id, corrected);
+                self.journal.push(MotionChainRow::LoaderApplied {
+                    unit,
+                    order_id,
+                    snapped,
+                });
+            }
         }
         self.journal.push(MotionChainRow::Intake {
             unit,

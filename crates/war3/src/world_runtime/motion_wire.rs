@@ -43,10 +43,9 @@
 //! 5. **单位行走链并行挂接**（增补六 C18..C22，[`super::motion_walk`]）：同一
 //!    对账站把活性单位挂进 [`UnitWalkRuntime`]（挂接位＝同一钳制后放置位；
 //!    速度＝同一 `umvs`；移除同摘），审计行报「世界里可移动／运动链里可移动
-//!    ／行走链里可移动」三数与读穿两数。**入口的 0x11 点单流仍由弹道步进链
-//!    承载**（既有 e2e 锁定「到达点＝目标 exact」；引擎单位行走＝入半径即停、
-//!    不吸附——切换订单流＝整合窗决策，连同既有期望值一并改）；行走链订单面
-//!    ＝[`super::motion_walk::UnitWalkRuntime::issue_move`]（宿主／测试显式）。
+//!    ／行走链里可移动」三数与读穿两数。正式本地 GameReady 激活后的 0x11
+//!    点单经受理与目标修正后走 [`super::motion_walk::UnitWalkRuntime::issue_move`]。
+//!    其他宿主的点单缺省走弹道步进模型（既有 e2e 的精确目标吸附契约）。
 //!    位置读穿（C20）：**接过行走订单的单位**由入口 `unit_position` 与脚本读侧
 //!    （GetUnitX/Y/Loc、范围枚举、`world_state::script_units_face`，经
 //!    `TickExecCore::unit_position`）读行走链 provider 现位；未接单单位一律回退

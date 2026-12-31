@@ -103,13 +103,16 @@ impl PhaseApp {
             };
             let map = resolve_handoff(&self.root, &mut handoff);
             self.assembly_started = Some(Instant::now());
-            self.stepper = Some(WorldAssemblyStepper::new(
-                self.args.clone(),
-                self.root.clone(),
-                map,
-                Some(handoff),
-                true,
-            ));
+            self.stepper = Some(
+                WorldAssemblyStepper::new(
+                    self.args.clone(),
+                    self.root.clone(),
+                    map,
+                    Some(handoff),
+                    true,
+                )
+                .with_menu_loading_screen(),
+            );
             menu.pump_loading_progress(SLICE_START);
             self.last_step_frame = menu.loading_frames_presented();
             menu.request_redraw();
@@ -155,9 +158,7 @@ impl PhaseApp {
                     self.world = Some(world);
                     menu.snap_loading_progress_full();
                     self.full_ready_frame = Some(presented);
-                    if presented == 0 {
-                        menu.set_world_ready();
-                    } else {
+                    if presented != 0 {
                         menu.request_redraw();
                         return;
                     }
@@ -171,6 +172,12 @@ impl PhaseApp {
             }
         }
         if let Some(world) = self.world.as_mut() {
+            if self.full_ready_frame.is_some_and(|frame| {
+                frame != 0 && menu.loading_frames_presented() <= frame
+            }) {
+                menu.request_redraw();
+                return;
+            }
             if world.local_loading.is_some() {
                 let report = if menu.loading_frames_presented() == 0 {
                     super::local_match::LocalMatchLoading::synchronous_report(&world.driver)
@@ -187,24 +194,21 @@ impl PhaseApp {
                     el.exit();
                     return;
                 }
-                let ready = world.driver.push_frame(war3::frame_driver::FrameInput::tick(0));
-                if ready.game_state != war3::netsession::state::PLAYING {
+                let ready = world
+                    .driver
+                    .push_frame(war3::frame_driver::FrameInput::tick(0));
+                let registered = ready.game_state == war3::netsession::state::PLAYING
+                    && world.driver.act(|chain, host| {
+                        host.finish_menu_game_ready(chain, || menu.clear_game_ready_screen())
+                    });
+                if !registered {
                     println!("WORLD-ENTRY-FAILED kind=0x1c-ready-frame");
                     self.launch_failed = Some(EXIT_WORLD);
                     el.exit();
                     return;
                 }
             }
-        }
-        if self.world.is_some() && !menu.handoff_released() {
-            if let Some(full_frame) = self.full_ready_frame {
-                if full_frame == 0 || menu.loading_frames_presented() > full_frame {
-                    menu.set_world_ready();
-                } else {
-                    menu.request_redraw();
-                    return;
-                }
-            }
+            menu.set_world_ready();
         }
         if menu.handoff_released() && self.world.is_some() {
             let cursor_position = menu.cursor_position();

@@ -99,10 +99,15 @@ fn dota_local_ready_and_clock_inputs() {
             assert_eq!(ready.game_ms, 0);
             assert_eq!(driver.chain().chain_routes().len(), 1);
             assert_eq!(driver.chain().chain_routes()[0].frame, 0x1c);
+            assert!(!driver
+                .chain()
+                .ticks()
+                .journal()
+                .iter()
+                .any(|entry| matches!(entry.op, JournalOp::HandlersRegistered { .. })));
 
-            // Diagnostic inputs only: the product path leaves per-caller
-            // tick-handler registration polarity unproven (E-0231). Register
-            // explicitly so the GameTick downstream gate reads are observable.
+            // The injected record has no local GameReady subscriber. Register
+            // explicitly to observe diagnostic GameTick downstream reads.
             driver.chain_mut().register_tick_handlers();
             let journal_start = driver.chain().ticks().journal().len();
             let clock_only = driver.push_frame(FrameInput::tick(25));

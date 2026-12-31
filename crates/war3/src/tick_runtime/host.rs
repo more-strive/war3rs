@@ -73,6 +73,16 @@ pub trait WorldTickHost {
     /// HUD 快照刷新通知（宿主契约：每 drive 一发；原版=渲染分链独立，
     /// 接线归集成窗）。
     fn hud_refresh(&mut self, cause: HudRefreshCause) {}
+    /// Notify the GameReady (0x4009007f) subscriber after the session station.
+    /// A successful callback returns true once its Glue exit is complete and
+    /// the three tick handlers may be installed (E-0342 B1).
+    fn on_game_ready(&mut self, pump_slot: u8) -> bool {
+        false
+    }
+    /// Route accepted 0x11 movement orders to the unit walk provider.
+    fn use_unit_walk_for_point_orders(&self) -> bool {
+        false
+    }
     // ── 下游消费者门读数（E-0231 事实G；引擎外域读数显式供给，默认关） ──
     /// CGameUI getter 门（FUN_6f34f3a0；两 idle handler 头段）。默认 false
     /// =无 CGameUI → idle 下游不消费。

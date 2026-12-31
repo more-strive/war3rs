@@ -55,6 +55,7 @@ mod world_runtime {
 
 use netsession::state;
 use tick_runtime::{HudRefreshCause, JournalOp, TickRuntime, WorldTickHost, JASS_SESSION_HOOK};
+use war3::script_runtime;
 use world_events::{consumers_for, host_contracts, ConsumerStatus};
 use worldclock::{ClockEvent, PAYLOAD_SCALE, RATE_TABLE, SUB_COUNTER_MOD, SUB_MS, TURN_MS};
 

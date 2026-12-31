@@ -1,8 +1,20 @@
 //! 对局启动和 tick 所需的宿主读数、通知和计数。
 
 use war3::tick_runtime::{HudRefreshCause, WorldTickHost};
+use war3::world_entry::WorldEntryChain;
 use war3::worldclock::ClockEvent;
 use war3::worldstart::WorldStartHost;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum LocalGameReady {
+    #[default]
+    Inactive,
+    Subscribed {
+        clear_glue: bool,
+    },
+    AwaitingGlueExit,
+    Active,
+}
 
 // ---------------------------------------------------------------------------
 // 宿主钩实现（WorldStartHost + WorldTickHost；war3_game `BinHost` 同纪律）
@@ -29,6 +41,23 @@ pub(super) struct ClientHost {
     pub(super) timer_clock: bool,
     /// 族 +0x48 刷新读数当前值（帧前由入口逐帧供给）。
     pub(super) now_sec: f32,
+    pub(super) local_game_ready: LocalGameReady,
+}
+
+impl ClientHost {
+    pub(super) fn finish_menu_game_ready(
+        &mut self,
+        chain: &mut WorldEntryChain,
+        clear_glue: impl FnOnce(),
+    ) -> bool {
+        if self.local_game_ready != LocalGameReady::AwaitingGlueExit {
+            return false;
+        }
+        clear_glue();
+        self.local_game_ready = LocalGameReady::Active;
+        chain.register_tick_handlers();
+        true
+    }
 }
 
 impl WorldStartHost for ClientHost {
@@ -73,6 +102,37 @@ impl WorldStartHost for ClientHost {
 }
 
 impl WorldTickHost for ClientHost {
+    fn on_game_ready(&mut self, pump_slot: u8) -> bool {
+        let LocalGameReady::Subscribed { clear_glue } = self.local_game_ready else {
+            return false;
+        };
+        // E-0342 B1: 6f284c60 unsubscribes before testing event +0x10.
+        self.local_game_ready = LocalGameReady::Inactive;
+        if pump_slot != 0 {
+            return false;
+        }
+        if clear_glue {
+            self.local_game_ready = LocalGameReady::AwaitingGlueExit;
+            return false;
+        }
+        self.local_game_ready = LocalGameReady::Active;
+        true
+    }
+    fn use_unit_walk_for_point_orders(&self) -> bool {
+        self.local_game_ready == LocalGameReady::Active
+    }
+    fn cgameui_present(&mut self) -> bool {
+        self.local_game_ready == LocalGameReady::Active
+    }
+    fn cgameui_258_zero(&mut self) -> bool {
+        // E-0193: CGameUI +0x258 starts at zero. The local pause/resume
+        // writers still need their participant and UI state inputs.
+        self.local_game_ready == LocalGameReady::Active
+    }
+    fn timer_batch_gate_3c(&mut self) -> bool {
+        // E-0342 C2/D3: the manager initializes +0x3c to zero.
+        self.local_game_ready == LocalGameReady::Active
+    }
     fn command_chain_step(&mut self) -> Option<i32> {
         // 有限信用：每步 25ms，余额尽=枯竭（缓冲断环冻结通路）。
         if self.credit_grants == 0 {

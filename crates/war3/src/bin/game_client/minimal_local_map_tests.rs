@@ -11,12 +11,13 @@ use super::*;
 
 const SCRIPT: &str = "globals
 integer fixtureStage = 0
+unit fixtureFootman = null
 endglobals
 function config takes nothing returns nothing
 set fixtureStage = 1
 endfunction
 function main takes nothing returns nothing
-call CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+set fixtureFootman = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
 set fixtureStage = fixtureStage + 1
 endfunction
 ";
@@ -253,6 +254,7 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
     use war3::glue::w3gs::{decode_slot_record_band, parse_stat_string_encoded};
     use war3::netsession::state;
     use war3::script_runtime::stream_vm::NativeBridge;
+    use war3::tick_runtime::WorldTickHost;
     use war3::world_entry::ChainPhase;
     let Some((_fixture, map)) = fixture() else {
         return;
@@ -275,6 +277,9 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
             handoff.clone(),
             true,
         );
+        if menu {
+            stepper = stepper.with_menu_loading_screen();
+        }
         let mut launch = loop {
             if let WorldAssemblyStep::Ready(launch) = stepper.step().unwrap() {
                 break launch;
@@ -328,6 +333,15 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
             1
         );
         assert_eq!(launch.driver.push_frame(FrameInput::tick(0)).game_ms, 0);
+        assert_eq!(tick_handler_registrations(launch.driver.chain()), 0);
+        assert_eq!(launch.driver.chain().unit_walk_ref().now(), 0.0);
+        let mut nonlocal = launch.driver.host_mut().clone();
+        assert!(!nonlocal.on_game_ready(1));
+        assert!(
+            !nonlocal.on_game_ready(0),
+            "nonlocal event consumed the subscription"
+        );
+        assert!(!nonlocal.timer_batch_gate_3c());
         assert!(!launch.submit_loading_completion(1));
         assert!(launch.local_loading.is_some());
         assert_eq!(launch.driver.chain().command_chain().len(), 0);
@@ -348,6 +362,7 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
         assert_eq!(slot, 0);
         assert!(launch.submit_loading_completion(slot));
         assert!(!launch.submit_loading_completion(slot));
+        assert_eq!(tick_handler_registrations(launch.driver.chain()), 0);
         assert_eq!(
             launch
                 .driver
@@ -362,8 +377,25 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
         let frame = launch.driver.push_frame(FrameInput::tick(0));
         assert_eq!(frame.chain_phase_after, ChainPhase::Playing);
         assert_eq!(frame.game_ms, 0);
+        if menu {
+            assert_eq!(tick_handler_registrations(launch.driver.chain()), 0);
+            let mut glue_exits = 0;
+            assert!(launch
+                .driver
+                .act(|chain, host| { host.finish_menu_game_ready(chain, || glue_exits += 1) }));
+            assert!(!launch
+                .driver
+                .act(|chain, host| { host.finish_menu_game_ready(chain, || glue_exits += 1) }));
+            assert_eq!(glue_exits, 1);
+        }
+        assert_eq!(tick_handler_registrations(launch.driver.chain()), 1);
+        launch
+            .driver
+            .chain_mut()
+            .push_command_record(war3::world_entry::local_ready::game_ready_record());
         let first_clock = launch.driver.push_frame(FrameInput::tick(25));
         assert!(first_clock.game_ms > 0);
+        assert_eq!(tick_handler_registrations(launch.driver.chain()), 1);
         assert_local_order_delivery(&mut launch.driver);
         eprintln!(
             "MINIMAL-LOCAL menu={menu} local=0 pid=1 ready=once first_frame_ms=25 game_ms={}",
@@ -378,13 +410,29 @@ fn synthetic_map_both_entries_complete_once_and_tick() {
         )
         .unwrap();
         assert!(sync.local_loading.is_none());
+        assert_eq!(tick_handler_registrations(sync.driver.chain()), 0);
         assert_eq!(
             sync.driver.push_frame(FrameInput::tick(0)).game_state,
             state::PLAYING
         );
+        assert_eq!(tick_handler_registrations(sync.driver.chain()), 1);
         assert!(sync.driver.push_frame(FrameInput::tick(25)).game_ms > 0);
         assert_local_order_delivery(&mut sync.driver);
     }
+}
+
+fn tick_handler_registrations(chain: &war3::world_entry::WorldEntryChain) -> usize {
+    chain
+        .ticks()
+        .journal()
+        .iter()
+        .filter(|entry| {
+            matches!(
+                entry.op,
+                war3::tick_runtime::JournalOp::HandlersRegistered { .. }
+            )
+        })
+        .count()
 }
 
 fn assert_local_order_delivery(driver: &mut war3::frame_driver::FrameDriver<super::ClientHost>) {
@@ -397,6 +445,7 @@ fn assert_local_order_delivery(driver: &mut war3::frame_driver::FrameDriver<supe
         PLAYER_SLOT_STATE_LEFT, PLAYER_SLOT_STATE_PLAYING, PLAYER_STATE_OBSERVER,
     };
     use war3::world_order::UnitOrder;
+    use war3::world_runtime::motion_chain::MotionChainRow;
     use war3::world_runtime::unit_orders::ORDER_MOVE;
 
     let chain = driver.chain_mut();
@@ -410,9 +459,14 @@ fn assert_local_order_delivery(driver: &mut war3::frame_driver::FrameDriver<supe
     assert_eq!(unit.owner, chain.script_local_player_slot());
     assert!(chain.select_entity(unit.entity));
     let unit_id = unit.entity.get();
+    let initial = chain
+        .unit_position(unit_id)
+        .expect("placed footman position");
+    assert_eq!(initial, [128.0, 128.0]);
     let mut tally = Tally::default();
     let mut ts = 25;
     let mut expected_point = None;
+    let mut walk_orders = 0;
 
     for (attempt, slot_state, observer, observer_cell, admitted) in [
         (0, PLAYER_SLOT_STATE_PLAYING, false, None, true),
@@ -465,6 +519,7 @@ fn assert_local_order_delivery(driver: &mut war3::frame_driver::FrameDriver<supe
                 [DispatchEvent::Fired(event)] if event.sender == 0 && event.subcode == 0x11
             ));
             expected_point = Some(target);
+            walk_orders += 1;
         } else {
             assert!(matches!(
                 steps[0].events.as_slice(),
@@ -479,6 +534,45 @@ fn assert_local_order_delivery(driver: &mut war3::frame_driver::FrameDriver<supe
             chain.unit_commands_ref().order_of(unit_id).unwrap().point,
             expected_point
         );
+        assert!(!chain.unit_commands_ref().journal().iter().any(
+            |row| matches!(row, MotionChainRow::LoaderApplied { unit, .. } if *unit == unit_id)
+        ));
+        assert_eq!(chain.unit_walk_ref().totals().orders, walk_orders);
+        if attempt == 0 {
+            let walk = chain.unit_walk_ref();
+            assert!(walk.is_engaged(unit_id));
+            let position = walk.position_world(unit_id).expect("footman walk position");
+            assert!(walk.now() > 0.0);
+            assert!(
+                position[0] > initial[0] && position[0] < target[0],
+                "{position:?}"
+            );
+            assert!((position[1] - initial[1]).abs() <= 0.0503, "{position:?}");
+            assert_eq!(chain.unit_position(unit_id), Some(position));
+            let snapshot = chain.world_state();
+            let visible = snapshot
+                .script_units
+                .units
+                .iter()
+                .find(|u| u.entity == unit.entity)
+                .unwrap();
+            assert_eq!([visible.x, visible.y], position);
+            eprintln!(
+                "MINIMAL-LOCAL-MOTION seconds={} from={initial:?} to={position:?}",
+                walk.now()
+            );
+            drop(walk);
+            let exec = driver.chain_mut().script_exec_mut().unwrap();
+            let footman = exec.global("fixtureFootman").unwrap();
+            let handle = Slot {
+                kind: footman.kind,
+                value: footman.value,
+            };
+            for (native, coordinate) in ["GetUnitX", "GetUnitY"].into_iter().zip(position) {
+                let read = exec.core.try_call(native, &[handle]).unwrap();
+                assert_eq!(read.value as u32, coordinate.to_bits(), "{native}");
+            }
+        }
     }
 }
 

@@ -254,13 +254,19 @@ impl WorldEntryChain {
         // 单位命令消费带排空（FUN_6f216530 消费带→CGroup 广播→接单+装载；
         // AsyncIdle 钩内已排空过本帧早段 fire——此处兜底无 AsyncIdle 帧，
         // 引擎=fire 同步消费，产品帧内偏移注记同观察者面先例）。
-        Self::drain_unit_order_band(unit_commands, unit_order_band, selection);
+        ChainHostBridge::drain_band_into(
+            unit_commands,
+            unit_order_band,
+            selection,
+            host.use_unit_walk_for_point_orders().then_some(unit_walk),
+        );
         // 记录流站路由（e0231n）：latch 排空→[env+0x610] 写会话槽位域；
         // 0x10/0x15/0x1b/0x1c 事件→站体（引擎=泵步内同步，产品面帧尾
         // 一帧内偏移注记同观察者面）。
         Self::drain_chain_events(
             chain,
             world,
+            ticks,
             host,
             chain_routes,
             in_game_0610,
@@ -279,18 +285,6 @@ impl WorldEntryChain {
         Ok(report)
     }
 
-    /// 单位命令消费带帧尾排空（无 AsyncIdle 帧的兜底；桥内
-    /// `motion_due_batch` 先行排空——两处共用 [`ChainHostBridge::drain_band_into`]）。
-    fn drain_unit_order_band(
-        unit_commands: &mut crate::world_runtime::motion_chain::UnitCommandRuntime,
-        band: &std::rc::Rc<
-            std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>,
-        >,
-        selection: &crate::world_state::SelectionModel,
-    ) {
-        ChainHostBridge::drain_band_into(unit_commands, band, selection);
-    }
-
     /// 记录流站路由排空（FUN_6f3098d0 跳表产品面）：latch→`[env+0x610]` 写
     /// 会话槽位域；0x10/0x15 join（完整 0x10 自带入参）、0x1b 状态 3+
     /// 世界启动请求入队（类键 0x4009007e）、0x1c 开跑站、余帧 Unsupported、
@@ -299,6 +293,7 @@ impl WorldEntryChain {
     fn drain_chain_events(
         chain: &mut CommandRecordChain,
         world: &mut WorldRuntime,
+        ticks: &mut TickRuntime,
         host: &mut dyn WorldTickHost,
         routes: &mut Vec<ChainRoute>,
         in_game_0610: &mut i32,
@@ -313,9 +308,8 @@ impl WorldEntryChain {
         }
         for (ev, create) in chain.take_routed_events() {
             let state_before = world.session_gate_state();
-            // 站体槽=0：走查体回调实参 `cb(event, 0)` 第二参为字面 0（e0231n
-            // raw）；事件 +0x10 泵槽（[`ChainEvent::pump_slot`]）仅记录流槽
-            // 选择/计量审计，不作站体槽。
+            // 站体槽=0（e0231n raw `cb(event, 0)`）。事件 +0x10 泵槽独立，
+            // 供下游通道订阅者读取。
             let slot = 0usize;
             let kind = ev.kind.unwrap_or(0) as i32;
             let outcome = match ev.outcome {
@@ -375,6 +369,12 @@ impl WorldEntryChain {
                         .session
                         .on_event_playing(&mut bridge, slot, kind)
                         .unwrap_or(false);
+                    // 6f2f7850 invokes the station before publishing the class key.
+                    if ev.event_key == Some(crate::netcmd::chain::EVENT_KEY_READY)
+                        && host.on_game_ready(ev.pump_slot)
+                    {
+                        ticks.register_tick_handlers();
+                    }
                     ChainRouteOutcome::Playing { accepted }
                 }
                 ChainEventOutcome::Unsupported => ChainRouteOutcome::Unsupported,
@@ -582,14 +582,22 @@ impl ChainHostBridge<'_> {
             std::cell::RefCell<crate::world_runtime::motion_chain::UnitOrderBandPending>,
         >,
         selection: &crate::world_state::SelectionModel,
+        walk: Option<&std::cell::RefCell<crate::world_runtime::motion_walk::UnitWalkRuntime>>,
     ) {
         let cmds = std::mem::take(&mut band.borrow_mut().point_commands);
         if cmds.is_empty() {
             return;
         }
         let members: Vec<u32> = selection.ids().iter().map(|id| id.get()).collect();
+        let mut walk = walk.map(std::cell::RefCell::borrow_mut);
         for c in cmds {
-            unit_commands.consume_point_command(c.order_id, c.point[0], c.point[1], &members);
+            unit_commands.consume_point_command_with_walk(
+                c.order_id,
+                c.point[0],
+                c.point[1],
+                &members,
+                walk.as_deref_mut(),
+            );
         }
     }
 
@@ -732,8 +740,15 @@ impl crate::tick_runtime::WorldTickHost for ChainHostBridge<'_> {
     }
     fn motion_due_batch(&mut self, seconds: f32) {
         // FUN_6f02eef0 到期批处理（E-0250 事实H/L）：先排空本帧早段 fire 的
-        // 消费带（接单+装载即时首施加），再以帧增量驱动运动队列。
-        Self::drain_band_into(self.unit_commands, self.unit_order_band, self.selection);
+        // 消费带，再以帧增量驱动运动队列。
+        Self::drain_band_into(
+            self.unit_commands,
+            self.unit_order_band,
+            self.selection,
+            self.host
+                .use_unit_walk_for_point_orders()
+                .then_some(self.unit_walk),
+        );
         self.unit_commands.drive(0, seconds);
         // 单位行走链（增补六 C18）：同一帧增量推进行走链时钟（FUN_6f036fb0
         // ＝时钟头 lane mgr+0x14/+0x68 族2 walker〔事实W#2 表/事实AG ABI〕；

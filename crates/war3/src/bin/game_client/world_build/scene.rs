@@ -101,6 +101,7 @@ impl WorldAssemblyStepper {
                 hud_refreshes: 0,
                 timer_clock: args.timer_clock,
                 now_sec: 0.0,
+                local_game_ready: Default::default(),
             },
         );
 

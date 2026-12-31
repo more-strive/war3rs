@@ -99,6 +99,7 @@ pub(super) struct WorldAssemblyStepper {
     map: String,
     play_handoff: Option<war3::menuflow::PlayHandoff>,
     hosted_window: bool,
+    menu_loading_screen: bool,
     multiplayer: bool,
     skirmish_options: Option<u32>,
     local_match: Option<LocalMatchSetup>,
@@ -174,6 +175,7 @@ impl WorldAssemblyStepper {
             map,
             play_handoff,
             hosted_window,
+            menu_loading_screen: false,
             multiplayer,
             skirmish_options,
             local_match: None,
@@ -200,6 +202,11 @@ impl WorldAssemblyStepper {
             session_gate: (false, "unset"),
             bootstrap_outputs: None,
         }
+    }
+
+    pub(super) fn with_menu_loading_screen(mut self) -> Self {
+        self.menu_loading_screen = true;
+        self
     }
 
     /// 执行下一阶段；出错返回结构化退出码。
@@ -497,7 +504,7 @@ impl WorldAssemblyStepper {
         let mut local_loading = None;
         let started: Result<(), StartFailure> = if let Some(local_match) = self.local_match.take() {
             let setup_tick = self.started_at.elapsed().as_millis() as u32;
-            match local_match.start(&mut driver, setup_tick) {
+            match local_match.start(&mut driver, setup_tick, self.menu_loading_screen) {
                 Ok(loading) => {
                     local_loading = Some(loading);
                     Ok(())

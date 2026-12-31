@@ -61,3 +61,25 @@
 - 实现：`world_entry/drive.rs` 在帧内回流消费点将批次发送者映射到脚本玩家，读取当前 `slot_states` 和 `PLAYER_STATE_OBSERVER`；状态格缺席时读 `TickExecCore::player_observer`。`netcmd/chain.rs` 按批次供值，`netcmd/pump.rs` 保留实时门后的独立强弃带及调用方显式 `GateEnv`。HUD 的 `PS_OBSERVER` 复用脚本域常量。
 - 两条产品入口均以默认接收门消费合成图标准步兵 `hfoo` 的 `0x11` 移动订单。首次放行与恢复在局后放行均只消费一次、写入请求目标；观察者标志、显式非零观察者格及离场各返回 `RealtimeGate`，保留前一目标。测试使用地图脚本放置及正式装配的单位，无手动挂接运动链。实际位移依赖上一节所列运动时钟，本轮验收到目标写入。
 - 定向验证：`minimal_local_map_tests` 2/2，`local_ready` 8/8，`entry_cmdqueue_e0231` 9/9，`input_cmdqueue_e0174_e0210_e0219` 18/18，`netcmd_pump_e0210_e0178` 5/5。`cargo check --offline -p war3 --bin game_client` 和 `cargo check --offline -p war3 --lib --no-default-features` 通过。`git diff --check` 通过；`tick_exec.rs` 仍有基线中 `slot_record_band` 再导出的排序差异。日志见 `.local/local-order-loop/player-order-permission-*.log`。全量未跑（多窗口令），使用无头测试验证。
+
+## 正式本地开局回调与单位位移
+
+### 点单消费接入行走
+
+- E-0250 事实 I/K：`6f216530` 读取点单的订单 ID 和坐标，经 `6f680620` 接单，移动 ID 为 `0xd0012`。增补六 C18/C20/C21 与 E-0261 B/D 给出 `6f03d3e0` 下单、`6f118440` 建簇和 `6f03d790` 位置读穿，单位行走无需弹道施加。核对 raw `out-20261117044022-e0250-c4-observers-queue-pi9h.json` 与 `out-20261117090049-e0261-b5-bf8c.json` 的规范化结果（含 `6f03d3e0` 调用方 `6f5def20`）。
+- 正式本地 GameReady 激活后，在两个现有点单排空点共用 `push_point_order`、逐员目标修正、零速/移除/放弃门，并将通过门的校正坐标交给 `UnitWalkRuntime::issue_move`。该订单只启动行走链，入口、JASS 和客户端快照复用现有位置读穿。其余宿主沿用既有消费，`0x10` 仍仅审计。正式窗口菜单在装配时声明持有 Glue，成功开局只布防一次。
+- 验收：标准两槽合成图在两个入口均以步兵 `(128,128)` 向 `(384,128)` 发单，检查接单记录、行走激活及递增的 X，核对入口、脚本及快照位置，确认无弹道装载。受观察者与离场门拒绝的命令不得启动新行走订单。半径完整实参、真正的多成员簇、`Agile+0x80`、暂停/恢复及未接入 `0x10` 的立即单仍属未决面。
+
+### 开局回调与时钟
+- 目标：合成标准两槽地图从菜单 Play 或 `--map` 正式开局后，以默认许可消费移动订单，由帧内运动批推进单位位置。范围为 `game_client` 本地开局宿主、`world_entry` 记录流派发接缝、菜单装载屏清退及本页配套验收。基准 SHA-256 实算与本页 E-0001 两值一致。
+- E-0342 B1/E-0231 游戏生命周期交接，raw `out-20261225044840-job_e0342j_localpath-6n5j.json`：`6f2848d0` 成功尾 `6f284a72..a93` 订阅 `0x4009007f → 6f284c60`。`6f2f7850` 解析 0x1c 后先调 `6f310900` 后发布类键。回调 `6f284c9a` 自注销，`6f284c9f` 校验事件 `+0x10==0`，`6f2ee6b0(1)` 清退 Glue，`6f34f3a0(1,0)` 取 CGameUI，`6f284cc4` 调 `6f3551a0(1)` 安装三键。`6f3098d0` 调用时 `EDX=EDI`，用 `ChainEvent::pump_slot` 承载；成功启动订阅、通知、清退、安装是独立步骤。菜单宿主在当前产品满条帧门后消费报告和 ready 帧，发出通知后同一帧交接动作完成清退及安装。直进入口无活动 Glue 屏，回调内直接装三键。
+- E-0193 raw `out-20261113162841-e0193a-cgameui-frames-oc3e.json` 的 `6f34a139` 写 `CGameUI+0x258=0`。E-0231 事实 G、raw `out-20261114141032-e0231p-handlers-body-tib1.json` 的 `6f34d3d0` 读该字段，E-0342 C2/D3/E2 固定本构建 `mgr+0x3c==0` 极性及 AsyncIdle 增量来源。正式本地开局供给受支持的未暂停读数；`+0x258` 的暂停写处理仍需与 `6f30c230` 参与者查询、恢复发起者读数和 UI `+0x260` 写链配套实施，以免当前拒绝暂停的宿主卡住运动。`--timer-clock` 的诊断域独立。
+- 查公共项与 O-2/O-3/O-5/O-8，复用 `ChainEvent` 键/槽、`TickRuntime::register_tick_handlers`、`Screens::clear_glue_screen`、`AudioDirector::stop_screen_music`、`motion_due_batch` 和 `unit_position`。`SessionChannel` 只按键通知且不承载注销和泵槽，当前由本地启动宿主独占的订阅状态承载该回调。CGameUI 回调虚调、偏好槽 `0xc` 以及 ready 尾暂停/离场支仍待独立消费；生命周期退出后既有 driver 拒绝继续推进。
+- 输入/预期：世界初始化、报告入队与诊断 ready 不直接安装三键；正式队列分发触发一次安装，非零泵槽先消费订阅但不安装，菜单清退先于安装。首次移动从 `(128,128)` 指向 `(384,128)`，帧推进后步行钟为正且单位沿 +X 位移，行走 provider 和客户端使用的 `unit_position` 一致。观察者、离场及重复批次继续按已有断言回归。
+
+### 实现与验证
+
+- 两入口的合成图在初始化、报告入队时均未安装三键。首次 GameReady 分发后只安装一次，菜单分支先执行清退回调。非零泵槽消费订阅，诊断 0x1c 不注册。首个 25 ms 输入帧游戏钟为 15 ms。
+- 菜单 Play 与 `--map` 的分阶段及同步路径均以默认许可消费 0x11；首单后 300 ms 采样窗口结束时，行走钟约 0.325 s，步兵由 `(128,128)` 移至 `(202.24794,128.001)`。Y 轴沿用 E-0250 C19 直线回归的 0.0503 容差。行走 provider、入口、JASS `GetUnitX/Y` 与客户端快照坐标逐位相等。每个放行批次只启动一个行走订单，受观察者或离场门拒绝的三个批次未启动新订单，弹道装载计数为零。
+- 定向测试共 81 例通过：`minimal_local_map_tests` 2/2，`local_ready` 8/8，`tick_runtime_e0231` 35/35，`frame_driver_e0231` 10/10，`motion_chain_e0250` 3/3，`motion_walk_e0250` 8/8，`motion_wire_e0250` 7/7，`melee_parity_e2e_b8` 4/4，`loading_hold::tests` 3/3，`e0338_entry_skirmish_play_loadchain_acceptance` 1/1。时钟集成测试的双编译根补用库的 `script_runtime`，修复既有区域跟踪钩类型引入后缺失的路径。
+- `cargo check --offline -p war3 --bin game_client` 与 `cargo check --offline -p war3 --lib --no-default-features` 通过。Cargo 使用 `target/local-order-loop` 和 `WAR3_REQUIRE_DOTA_CORPUS=1`。日志在 `.local/local-order-loop/{motion-minimal,walk-*}.log`。全量未跑（多窗口令），原版未运行，正式菜单接缝以无头测试验证。DotA 自定义装载屏仍返回 `unsupported-loading-screen`。

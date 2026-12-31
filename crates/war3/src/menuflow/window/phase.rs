@@ -101,6 +101,13 @@ impl MenuWindowPhase {
         self.app.menu.loading.as_mut()?.take_completion_report()
     }
 
+    /// Glue screen and screen audio exit from the local GameReady callback.
+    pub fn clear_game_ready_screen(&mut self) {
+        let menu = &mut self.app.menu;
+        menu.rt.mgr.clear_glue_screen();
+        menu.director.stop_screen_music();
+    }
+
     /// 托管形下屏 1 装载屏已呈现帧数（LOADING-SCREEN-W R242：宿主据以确认装载屏已上屏
     /// 再分阶段推进世界装配，并在装配完满进度再呈现一帧后切入世界相位）。
     pub fn loading_frames_presented(&self) -> u64 {

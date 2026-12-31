@@ -26,7 +26,7 @@ use war3::world_entry::local_start::{
 };
 use war3::world_entry::{ChainStartError, WorldEntryChain};
 
-use super::client_host::ClientHost;
+use super::client_host::{ClientHost, LocalGameReady};
 
 pub(super) const SESSION_SLOT: i32 = 0;
 const LOCAL_RECORD_INDEX: usize = 0;
@@ -278,6 +278,7 @@ impl LocalMatchSetup {
         mut self,
         driver: &mut FrameDriver<ClientHost>,
         submit_tick: u32,
+        clear_glue: bool,
     ) -> Result<LocalMatchLoading, StartError> {
         let result = StartError::Record;
         let (mut client, mut router, record) = self.create()?;
@@ -382,6 +383,7 @@ impl LocalMatchSetup {
         let edge = client
             .into_loading()
             .ok_or_else(|| result("loading stage"))?;
+        driver.host_mut().local_game_ready = LocalGameReady::Subscribed { clear_glue };
         Ok(LocalMatchLoading { router, edge })
     }
 }
