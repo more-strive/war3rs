@@ -130,24 +130,20 @@ impl WorldAssemblyStepper {
         let map_path = driver.chain().session().saved_game().map_or(self.map.as_str(), |save| {
             save.install.map_path_installed.as_str()
         });
-        let unitui = match db.unitui_for_map(Path::new(map_path)) {
-            Ok(band) => band,
-            Err(e) => {
-                println!("SCENE-ENTITIES-FAILED stage=map-unitui reason={e} fallback=HUD-only");
-                return None;
+        // 第 6 步已按 self.map 装载生效表。仅存档指向另一张地图时重新查表。
+        let db = std::sync::Arc::new(db);
+        let unitui = if map_path == self.map {
+            db.unitui_band().map(std::borrow::Cow::Borrowed)
+        } else {
+            match db.unitui_for_map(Path::new(map_path)) {
+                Ok(band) => band,
+                Err(e) => {
+                    println!("SCENE-ENTITIES-FAILED stage=map-unitui reason={e} fallback=HUD-only");
+                    return None;
+                }
             }
         };
-        let unitui_owned = match db.unitui_for_map(Path::new(map_path)) {
-            Ok(band) => band.map(std::borrow::Cow::into_owned),
-            Err(e) => {
-                println!("SCENE-ENTITIES-FAILED stage=map-unitui reason={e} fallback=HUD-only");
-                return None;
-            }
-        };
-        let unit_table = unitui_owned.as_ref().map(UnitModelTable::from_band);
-        // 对象库供给链（SELINFO-PORTRAIT-W：world_state 选中对象字段面解析
-        // 域——`assemble_prelude` 同一 db 输入 Arc 转装，零新增装载阶段；
-        // unitui Cow 先转 owned 再 Arc 移动——借用先结清）。
+        let unit_table = unitui.as_deref().map(UnitModelTable::from_band);
         let map_assets = match war3::mapload::MapArchive::open(Path::new(map_path)) {
             Ok(archive) => Some(archive),
             Err(error) => {
@@ -155,7 +151,6 @@ impl WorldAssemblyStepper {
                 None
             }
         };
-        let db = std::sync::Arc::new(db);
         driver.chain_mut().set_unit_obj_db(db.clone());
         let prelude = driver
             .chain_mut()
