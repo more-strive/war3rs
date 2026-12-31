@@ -1,4 +1,4 @@
-"""Read the classic acquisition circle, candidate comparison and task handoff."""
+"""Read the classic acquisition circle, task handoff and attack target notices."""
 
 import argparse
 import hashlib
@@ -14,8 +14,19 @@ SUMMARY = ROOT / "evidence/summaries/e0257-attack-acquisition.txt"
 QUERY_SELECTORS = {0x0a: 0x6f661173, 0x11: 0x6f661286, 0x1f: 0x6f6613de}
 EVENT_SELECTORS = (
     (0xd0198, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d113),
+    (0xd01a0, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d113),
+    (0xd01a2, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d07e),
+    (0xd01a4, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d053),
+    (0xd016c, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e04ac),
     (0xd0196, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e0579),
     (0xd0198, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e0587),
+    (0xd0148, 0xd0146, 0x6f67304c, 0x6f672fe8, 0x6f672f30),
+    (0xd014c, 0xd0146, 0x6f67304c, 0x6f672fe8, 0x6f672f41),
+)
+DATA_WORDS = (
+    ("Widget target notice code", 0x6fa4a600, 0xd01a4),
+    ("CUnit event send virtual slot", 0x6fa4a714, 0x6f0562e0),
+    ("CUnit death predicate virtual slot", 0x6fa4a840, 0x6f671fc0),
 )
 
 # Half-open instruction spans in the hash-pinned Game.dll.
@@ -53,11 +64,26 @@ WINDOWS = (
     ("Completed movement target enumeration and order submission", 0x6f5e5b1d, 0x6f5e5b65),
     ("Completed movement pops task and dispatches mode", 0x6f5ddcb5, 0x6f5ddce3),
     ("Movement task allowlist and redispatch", 0x6f5dd185, 0x6f5dd211),
+    ("Target notice dispatch arms", 0x6f47d053, 0x6f47d08d),
+    ("Target notice listener registration", 0x6f6356a0, 0x6f6356c8),
+    ("Owner notice listener registration", 0x6f672a90, 0x6f672ab8),
+    ("Register target and owner notices when binding attack", 0x6f480f15, 0x6f480f5d),
+    ("Unregister target and owner notices when clearing attack", 0x6f47a7f1, 0x6f47a81d),
+    ("Death flag and target notice call in ordinary unit death", 0x6f65c4b2, 0x6f65c506),
+    ("Widget target notice payload and virtual dispatch", 0x6f633909, 0x6f63395f),
+    ("CUnit death predicate", 0x6f671fc0, 0x6f671fca),
+    ("Attack target rejection and error return", 0x6f4791ef, 0x6f479214),
+    ("Attack target rejection code", 0x6f4793ac, 0x6f4793c5),
+    ("Target notice resolution, revalidation and finish", 0x6f47dd1d, 0x6f47deaf),
+    ("Owner change finish with passive alliance", 0x6f47da5d, 0x6f47db15),
+    ("Owner flag set and clear arms", 0x6f672f30, 0x6f672f52),
+    ("Resolve snapshot coordinates and clear finish flag", 0x6f47fc2c, 0x6f47fcc1),
+    ("Dispatch snapshot point task to movement", 0x6f5e04ac, 0x6f5e04bf),
 )
 
 
 def render():
-    lines = ["E-0257 R9 attack acquisition and task handoff. Static PE, no process execution."]
+    lines = ["E-0257 R9/R10 acquisition, task handoff and attack target notices. Static PE, no process execution."]
     checked = 0
 
     def check(label, actual, expected):
@@ -85,6 +111,12 @@ def render():
         target = image.dword(jumps + selector * 4)
         check(f"table {selectors:#x} event {key:#x}", target, expected)
         lines.append(f"table {selectors:#010x} event {key:#07x} -> {target:#010x}")
+
+    lines.append("\nData words")
+    for label, address, expected in DATA_WORDS:
+        value = image.dword(address)
+        check(label, value, expected)
+        lines.append(f"{address:#010x} {label} = {value:#010x}")
 
     decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     for label, start, end in WINDOWS:
