@@ -36,7 +36,12 @@ set fixtureBlighted = IsPointBlighted(1552.0, 944.0)
 call SetBlight(Player(0), 2048.0, 1408.0, 0.0, true)
 set fixtureBlightWritten = IsPointBlighted(2064.0, 1424.0)
 set fixtureFootman = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+call CreateUnit(Player(0), 'u001', 320.0, 256.0, 0.0)
 set fixtureStage = fixtureStage + 1
+endfunction
+function fixtureSwapPathing takes nothing returns nothing
+call SetTerrainPathable(1520.0, 944.0, PATHING_TYPE_WALKABILITY, false)
+call SetTerrainPathable(1520.0, 944.0, PATHING_TYPE_FLYABILITY, true)
 endfunction
 ";
 
@@ -125,6 +130,21 @@ fn pathing() -> Vec<u8> {
     cells[25 * 128 + 55] = 0x06; // walk and fly obstruction
     cells[25 * 128 + 56] = 0x20; // blight without walk obstruction
     out.extend(cells);
+    out
+}
+
+fn unit_overrides() -> Vec<u8> {
+    // E-0229: w3u 版本 1，原版表空，自定义 u001 继承 hfoo 并覆盖 umvt。
+    let mut out = Vec::new();
+    for value in [1, 0, 1] {
+        word(&mut out, value);
+    }
+    out.extend_from_slice(b"hfoou001");
+    word(&mut out, 1);
+    out.extend_from_slice(b"umvt");
+    word(&mut out, 3);
+    cstr(&mut out, "fly");
+    out.extend_from_slice(b"u001");
     out
 }
 
@@ -271,6 +291,7 @@ fn write_map(root: &Path, name: &str, ids: &[u32], loading_model: &str) -> PathB
         (b"war3map.w3i", &info),
         (b"war3map.w3e", &terrain),
         (b"war3map.wpm", &pathing()),
+        (b"war3map.w3u", &unit_overrides()),
         (b"war3map.j", SCRIPT.as_bytes()),
     ]));
     let path = root.join(format!("Maps/Corpus/{name}.w3m"));
@@ -468,6 +489,41 @@ fn assert_map_pathing(chain: &mut war3::world_entry::WorldEntryChain) {
     assert_eq!((grid.width(), grid.height()), (128, 128));
     assert_eq!(grid.get_cell(55, 25), Some(0x15ff_ffff));
     assert_eq!(grid.get_cell(56, 25), Some(0x20ff_ffff));
+
+    let entity = |id| {
+        chain
+            .world_state()
+            .script_units
+            .units
+            .iter()
+            .find(|unit| unit.obj_id == id)
+            .unwrap()
+            .entity
+            .get()
+    };
+    let foot = entity(*b"hfoo");
+    let fly = entity(*b"u001");
+    let cell = [1520.0, 944.0];
+    assert_eq!(chain.unit_pathing_cell_passable(foot, cell), Some(true));
+    assert_eq!(chain.unit_pathing_cell_passable(fly, cell), Some(false));
+    assert_eq!(
+        chain.unit_pathing_cell_passable(foot, [-257.0, 944.0]),
+        Some(false)
+    );
+    assert_eq!(
+        chain.unit_pathing_cell_passable(foot, [f32::MAX, 944.0]),
+        Some(false)
+    );
+    assert_eq!(
+        chain.unit_pathing_cell_passable(foot, [f32::NAN, 944.0]),
+        None
+    );
+    assert_eq!(chain.unit_pathing_cell_passable(u32::MAX, cell), None);
+    assert!(chain
+        .script_run_named("fixtureSwapPathing", false)
+        .is_some());
+    assert_eq!(chain.unit_pathing_cell_passable(foot, cell), Some(false));
+    assert_eq!(chain.unit_pathing_cell_passable(fly, cell), Some(true));
 }
 
 fn tick_handler_registrations(chain: &war3::world_entry::WorldEntryChain) -> usize {

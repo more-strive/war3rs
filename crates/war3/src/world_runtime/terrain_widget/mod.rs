@@ -284,6 +284,22 @@ impl TerrainWidgetState {
             .unwrap_or_else(|| self.terrain.domain())
     }
 
+    /// 以寻路掩码查询已装配地图格网的一格（E-0250 C25）。
+    pub(crate) fn map_pathing_cell_passable(&mut self, point: [f32; 2], mask: u32) -> Option<bool> {
+        let dom = self.map_pathing_domain?;
+        let [x, y] = point;
+        if !x.is_finite() || !y.is_finite() {
+            return None;
+        }
+        // 先检查格域，避免超大有限坐标在引擎整数转换时绕回域内。
+        if !(dom.min_x..dom.max_x).contains(&x) || !(dom.min_y..dom.max_y).contains(&y) {
+            return Some(false);
+        }
+        let (col, row) = pathing_cell_of(x, y, dom.min_x, dom.min_y);
+        let mut ctx = crate::world_runtime::motion_pathfind::PassableContext::new(mask);
+        Some(self.pathing.cell_passable(col, row, &mut ctx))
+    }
+
     /// 登记一个 Widget（CUnit/CDestructable/CItem/CWidget）。
     pub fn register_widget(&mut self, handle: i32, record: WidgetRecord) {
         self.widgets.insert(handle, record);

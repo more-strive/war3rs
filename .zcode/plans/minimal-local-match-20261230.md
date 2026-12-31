@@ -96,3 +96,17 @@
 - 装载核期复用地图档句柄读 WPM，世界启动成功后、`main` 前解析并安装 `PathGrid` 和量化地图域。`mapload::wpm_byte_pathing_flags` 由原覆盖层符号下沉，渲染再导出保持既有调用点。MP3W 解码拒绝零尺寸，保持版本字不校验及截断拒绝。地图通行域供现有地形通行 native 和荒地桥使用。
 - 菜单 Play 与 `--map` 的分阶段和同步装配共四次通过合成图验收。`main` 读出阻挡、邻格与界外极性，清步行位后格字 `0x15ffffff`、飞行仍阻挡，荒地位可读取和写入。步兵均由 `(128,128)` 移至约 `(202.24786,128.00081)`。Booty Bay 实际加载 `768×384` WPM，走时回归通过。Lost Temple 与 DotA 分别报告槽布局和自定义装载屏阻塞。
 - 定向回归 109 例通过：`minimal_local_map_tests` 2/2，`local_ready` 8/8，`battle_terrain_widget_e0314` 8/8，`battle_blight_core_e0278` 45/45，`battle_player_trig_geom_e0327` 7/7，`battle_misc_ui_flow_e0328_bridge` 14/14，`motion_walk_e0250` 8/8，`motion_mapdomain_e0250` 11/11，`render_terrain_overlay_wpm_e0298` CPU 6/6。`local_ready` 中三图 5 例另复跑取得安装日志。`cargo check --offline -p war3 --bin game_client` 与 `--lib --no-default-features` 通过。日志 `.local/local-order-loop/wpm-*.log`。`git diff --check` 通过，`rustfmt --check` 仅报 `main.rs` 模块排序和 `mapload.rs` 中 `map_checksums` 两处 HEAD 已有差异。全量未跑（多窗口令），覆盖层 GPU 两例未跑，原版未运行。
+
+## 正式本地对局的逐单位单格通行
+
+- 认领 `motion_wire` 的有效单位数据供给、世界入口的单格通行读面和既有最小本地地图回归。基准 E-0001 两个哈希复核与本页相同。已查公共项目录与 O-3/O-5，复用 `UnitObjDb::{standard_field,effective_field}`、`movetp_mapping`、`path_block_mask_field`、`pathing_cell_of`、`PathGrid::cell_passable` 和运动链单位挂接账。地图格网仍由 TickExecCore 持有。
+- E-0250 C25/C32、`e0250j-pathclose-asm.txt` 的 `6f667c10/6f668700/6f03f590/6f115390` 与同源 emu Sec 5d：生效 `UnitData.movetp` 决定当前查询的掩码，foot 为 `0x02000002`，fly 为 `0x04000004`。E-0229 X-1/U-1 的标准带及 `.w3u` 覆盖链用于解析原型与自定义单位。`out-20261212164340-ev21-a-worldrun-7abl.json` 的 `6f1072b0` 确认查询 A 借用 E-0298 的 WPM 格对象，E-0314 T2 的 JASS 写入更新同一数组。
+- 必验输入：标准步兵和从步兵派生、在 `.w3u` 改为 fly 的单位查询同一格；装载后 JASS 首先清 WALKABILITY，两者分别可通行及阻挡。第二次脚本写入置 WALKABILITY 并清 FLYABILITY，结果应互换。边界格域外返回不可通行；缺地图格网、无效坐标或未解析单位无查询结果。菜单 Play 和 `--map` 均需走正式装配。保留默认订单许可和既有实际位移回归。
+- `6f1135e0` 的节流、非零半径档的邻位扩展和查询 B 尚未形成可接到正式帧推进的契约。C24 的 legacy 航点切换是工程承载，保持正式订单沿既有目标行走。本刀验收止于读取搜索器的一格，动态足迹、半径扫格和重寻路继续待接。
+
+### 实现与验证
+
+- 正式对象库装配时解析 `UnitMetaData` 的 `umvt`，复用 `UnitObjDb` 应用 `.w3u`。世界入口按运动链实体键取当前单位类型并在 JASS 共用的 `PathGrid` 上执行 `cell_passable`。地图格网缺席或单位类型不可解时返回 `None`。坐标转格前检查有限性及 W3E 量化四界，避免极大坐标回卷命中地图格。
+- 菜单 Play 与 `--map` 的分阶段、同步装配四次均通过。同格先为步兵通、飞行单位阻，脚本置步行阻挡并清飞行阻挡后变为步兵阻、飞行单位通。Booty Bay 的低层装配测试确认缺 WPM 时不会读缺省格网。既有许可及位移回归通过，步兵仍由 `(128,128)` 移至约 `(202.24786,128.00081)`。
+- 定向测试 72 例通过，`minimal_local_map_tests` 2/2、`local_ready` 8/8、`battle_terrain_widget_e0314` 8/8、`motion_mapdomain_e0250` 11/11、`motion_pathclose_e0250` 19/19、`motion_pathfind_e0250` 9/9、`motion_walk_e0250` 8/8、`motion_wire_e0250` 7/7。`cargo check --offline -p war3 --bin game_client` 与 `cargo check --offline -p war3 --lib --no-default-features` 通过，触及 Rust 文件 `rustfmt --check` 通过，`git diff --check` 通过。全量未跑（多窗口令），零原版运行、attach 或新 REA job。
+- 日志见 `.local/local-order-loop/unit-pathing-{minimal,ready,runtime,client,no_default}.log`。

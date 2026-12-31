@@ -1307,6 +1307,8 @@ fn object_db_supplied_after_units_backfills_speed() {
 
     // 对象库到位：同一供给站回填。
     chain.install_unit_object_db(&db);
+    // 此入口只装配了地形域，未安装地图 WPM。缺省空网格不能作为单位通行结果。
+    assert_eq!(chain.unit_pathing_cell_passable(unit, [sx, sy]), None);
     let a1 = chain.motion_wire_audit();
     assert_counts_agree("booty_late 供给对象库后", &a1);
     assert!(a1.speed_source);

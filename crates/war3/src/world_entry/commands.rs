@@ -114,6 +114,16 @@ impl WorldEntryChain {
         self.unit_commands.position(unit)
     }
 
+    /// 以单位的有效移动类型查询地图通行格网的一格（E-0250 C25/C32）。
+    /// `unit` 为世界实体键。域外格不可通行；地图格网、单位或类型未解析时返回
+    /// `None`。坐标须有限。查询只覆盖单格，不执行半径扫格或航点重算。
+    pub fn unit_pathing_cell_passable(&mut self, unit: u32, point: [f32; 2]) -> Option<bool> {
+        let core = &mut self.script.as_mut()?.domain.core;
+        let mask = self.motion_wire.unit_pathing_mask(core, unit)?;
+        core.terrain_widget_mut()
+            .map_pathing_cell_passable(point, mask)
+    }
+
     /// 单位行走运行时可变访问（E-0250 增补六 C18；订单面 `issue_move`／速度
     /// 与半径供给／暂停位）。`RefMut` 借用期间不要再读本链的位置读面（同一
     /// `Rc<RefCell<>>`）。

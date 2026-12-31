@@ -60,6 +60,7 @@ use crate::world_entities::EntityId;
 
 use super::motion_chain::{MotionChainCells, UnitCommandRuntime};
 use super::motion_mapdomain::TerrainRectInput;
+use super::motion_pathfind::{movetp_mapping, path_block_mask_field};
 use super::motion_walk::UnitWalkRuntime;
 use super::unit_orders::{CUnitOrderRecord, UnitOrderMasks};
 
@@ -69,6 +70,7 @@ pub const FIELD_UMVS: u32 = u32::from_le_bytes(*b"umvs");
 
 /// `umvs` 所在标准带（E-0229 事实W-1：`umvs→spd/UnitBalance/int`）。
 const BAND_UMVS: &str = "UnitBalance";
+const FIELD_UMVT: u32 = u32::from_le_bytes(*b"umvt");
 
 /// 工程承载的订单接收门开门位形（**非引擎值**；模块头「工程承载」）。
 pub const ENGINEERING_OPEN_MASKS: UnitOrderMasks = UnitOrderMasks {
@@ -118,6 +120,14 @@ fn id4(key: &[u8]) -> [u8; 4] {
     out
 }
 
+fn map_unit_ids(map: &W3uFile) -> impl Iterator<Item = [u8; 4]> + '_ {
+    // 原版表以 +0 为键，自定义表以 +4 为键（E-0229 X-1）。
+    map.original
+        .iter()
+        .map(|r| r.obj_id.to_le_bytes())
+        .chain(map.custom.iter().map(|r| r.level.to_le_bytes()))
+}
+
 impl UnitSpeedTable {
     /// 从对象库装配：标准带全量行（`standard_field`）＋会话对象档 `.w3u` 的
     /// 原版表／修改表记录（`effective_field`＝标准值→地图修改 last-wins，
@@ -135,14 +145,7 @@ impl UnitSpeedTable {
         }
         let mut map_overrides = 0;
         if let Some(map) = map {
-            // 记录键字节＝fourCC 字面字节（原版表=obj_id、修改表=level；
-            // `effective_field` 的同形寻址）。
-            let ids = map
-                .original
-                .iter()
-                .map(|r| r.obj_id.to_le_bytes())
-                .chain(map.custom.iter().map(|r| r.level.to_le_bytes()));
-            for id in ids {
+            for id in map_unit_ids(map) {
                 let Ok(eff) = db.effective_field(&id, FIELD_UMVS, map) else {
                     continue;
                 };
@@ -208,6 +211,7 @@ struct WiredUnit {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MotionWireState {
     speeds: UnitSpeedTable,
+    pathing_masks: BTreeMap<[u8; 4], u32>,
     wired: BTreeMap<u32, WiredUnit>,
     totals: WireTotals,
 }
@@ -217,6 +221,47 @@ impl MotionWireState {
     pub fn install_speeds(&mut self, speeds: UnitSpeedTable) {
         self.speeds = speeds;
     }
+
+    /// 装配有效 `UnitData.movetp` 对应的阻挡掩码（E-0250 C32）。
+    pub(crate) fn install_pathing_masks(&mut self, db: &UnitObjDb, map: Option<&W3uFile>) {
+        self.pathing_masks.clear();
+        if let Some(band) = db.band("UnitData") {
+            for key in band.row_keys() {
+                if let Some(mask) = db.standard_field(key, FIELD_UMVT).ok().and_then(block_mask) {
+                    self.pathing_masks.insert(id4(key), mask);
+                }
+            }
+        }
+        if let Some(map) = map {
+            for id in map_unit_ids(map) {
+                let mask = db
+                    .effective_field(&id, FIELD_UMVT, map)
+                    .ok()
+                    .and_then(|field| block_mask(field.value));
+                match mask {
+                    Some(mask) => self.pathing_masks.insert(id, mask),
+                    None => self.pathing_masks.remove(&id),
+                };
+            }
+        }
+    }
+
+    /// 读取当前单位类型对应的 `CLrPath+0x9c` 入参。
+    pub(crate) fn unit_pathing_mask(&self, core: &TickExecCore, unit: u32) -> Option<u32> {
+        let rec = core.units().get(&self.wired.get(&unit)?.handle)?;
+        if rec.removed {
+            return None;
+        }
+        self.pathing_masks.get(&rec.unit_id.to_be_bytes()).copied()
+    }
+}
+
+fn block_mask(field: FieldValue) -> Option<u32> {
+    let FieldValue::Str(value) = field else {
+        return None;
+    };
+    let name = std::str::from_utf8(&value).ok()?;
+    Some(path_block_mask_field(movetp_mapping(name.trim()).1))
 }
 
 /// 订单接收门位形（工程承载，模块头）：可移动＝开门，其余＝关断。
