@@ -13,6 +13,10 @@ SUMMARY = ROOT / "evidence/summaries/e0257-attack-acquisition.txt"
 
 QUERY_SELECTORS = {0x0a: 0x6f661173, 0x11: 0x6f661286, 0x1f: 0x6f6613de}
 EVENT_SELECTORS = (
+    (0xd0148, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47cfce),
+    (0xd0149, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47cfae),
+    (0xd014c, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47cfde),
+    (0xd014d, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47cfbe),
     (0xd0163, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47cf83),
     (0xd016a, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47cfa0),
     (0xd0198, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d113),
@@ -21,6 +25,7 @@ EVENT_SELECTORS = (
     (0xd01a4, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d053),
     (0xd01af, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d035),
     (0xd01b2, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d0d3),
+    (0xd01c1, 0xd0148, 0x6f47d1c8, 0x6f47d150, 0x6f47d08d),
     (0xd016b, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e0499),
     (0xd016c, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e04ac),
     (0xd0196, 0xd0161, 0x6f5e0704, 0x6f5e068c, 0x6f5e0579),
@@ -32,6 +37,7 @@ DATA_WORDS = (
     ("Widget target notice code", 0x6fa4a600, 0xd01a4),
     ("CUnit event send virtual slot", 0x6fa4a714, 0x6f0562e0),
     ("CUnit death predicate virtual slot", 0x6fa4a840, 0x6f671fc0),
+    ("Attack acquisition activation timeout 0.01 seconds", 0x6fb5939c, 0x3c23d70a),
 )
 
 # Half-open instruction spans in the hash-pinned Game.dll.
@@ -99,11 +105,23 @@ WINDOWS = (
     ("Pop attack delay on timer event", 0x6f47dca0, 0x6f47dcc5),
     ("Point range gate depends on dispatch argument", 0x6f5e24b3, 0x6f5e2510),
     ("Point task holds the top and registers active movement", 0x6f5e2664, 0x6f5e26a2),
+    ("Attack initialization sets its pending flag", 0x6f47bc9f, 0x6f47bcb4),
+    ("Attack initialization schedules its random one-shot", 0x6f47bd28, 0x6f47bd8c),
+    ("Engine stream real factor", 0x6f675f70, 0x6f675fd7),
+    ("Real factor uses 23 random bits", 0x6f8806a0, 0x6f8806e1),
+    ("Acquisition dispatch toggle inputs", 0x6f47cfae, 0x6f47cfee),
+    ("Acquisition owner suppression flag getter", 0x6f67a030, 0x6f67a03a),
+    ("Acquisition activation owner gate", 0x6f4815f0, 0x6f48161c),
+    ("Acquisition activation releases prior attack state", 0x6f47ec70, 0x6f47ec91),
+    ("Acquisition activation schedules a short one-shot", 0x6f47f8d0, 0x6f47f920),
+    ("Acquisition deactivation owner gate", 0x6f47cc20, 0x6f47cc54),
+    ("Acquisition deactivation keeps the initial pending timer", 0x6f47fb30, 0x6f47fb4c),
+    ("First acquisition clears the pending flag before checking activation", 0x6f4768e8, 0x6f476963),
 )
 
 
 def render():
-    lines = ["E-0257 R9/R10/R11 acquisition, attack target notices and task redispatch. Static PE, no process execution."]
+    lines = ["E-0257 supplements 9-12: acquisition, attack target notices, task redispatch and initial polling. Static PE, no process execution."]
     checked = 0
 
     def check(label, actual, expected):
