@@ -1,0 +1,371 @@
+E-0257 R8 attack order dispatch. Static PE bytes, no process execution.
+War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+Capstone 5.0.7
+
+Virtual slots
+0x6f9addbc+0x00c -> 0x6f47cec0  attack event
+0x6f9addbc+0x21c -> 0x6f47b920  attack order family
+0x6f9addbc+0x25c -> 0x6f481720  attack point acceptance
+0x6f9addbc+0x268 -> 0x6f3fc090  attack queue predicate
+0x6f9addbc+0x300 -> 0x6f478ce0  attack acceptance body
+0x6fa34fd8+0x00c -> 0x6f5e02f0  move event
+0x6fa4b1e8+0x01c -> 0x6f66acd0  order target type
+0x6fa4b1d8+0x000 -> 0x6f663240  order target factory
+
+Order and event selectors
+0xd000f selector 0x00 -> 0x6f47ceee
+0xd0010 selector 0x01 -> 0x6f47cefd
+0xd0011 selector 0x02 -> 0x6f47cf0c
+0xd014a selector 0x02 -> 0x6f47cffc
+0xd0166 selector 0x0b -> 0x6f47d026
+0xd0168 selector 0x0c -> 0x6f47cf65
+0xd0196 selector 0x0f -> 0x6f47d043
+0xd01a5 selector 0x12 -> 0x6f47d061
+0xd01c1 selector 0x1b -> 0x6f47d08d
+0xd016b selector 0x02 -> 0x6f5e0499
+0xd016e selector 0x05 -> 0x6f5e04d2
+0xd016f selector 0x06 -> 0x6f5e040c
+0xd0170 selector 0x07 -> 0x6f5e0436
+
+Instruction anchors
+native point gate:
+  6f1e9501  e81a714900              call    0x6f680620
+native target-order constructor and submit:
+  6f1e9546  6a00                    push    0
+  6f1e9548  57                      push    edi
+  6f1e9549  50                      push    eax
+  6f1e954a  8b4510                  mov     eax, dword ptr [ebp + 0x10]
+  6f1e954d  6a00                    push    0
+  6f1e954f  50                      push    eax
+  6f1e9550  e8eb504900              call    0x6f67e640
+  6f1e9555  8b4d08                  mov     ecx, dword ptr [ebp + 8]
+  6f1e9558  50                      push    eax
+  6f1e9559  e892964700              call    0x6f662bf0
+target order allocator constructor call:
+  6f663291  e83afefdff              call    0x6f6430d0
+target order vtable:
+  6f643103  c706e8b1a46f            mov     dword ptr [esi], 0x6fa4b1e8
+target order extension clear:
+  6f64312c  c7466800000000          mov     dword ptr [esi + 0x68], 0
+target order type tag:
+  6f667390  b87464726f              mov     eax, 0x6f726474
+  6f667395  c3                      ret
+target order initialization:
+  6f67e701  e82adcfeff              call    0x6f66c330
+target order point initialization:
+  6f66c349  e8a2fdffff              call    0x6f66c0f0
+  6f66c34e  8b4d14                  mov     ecx, dword ptr [ebp + 0x14]
+  6f66c351  85c9                    test    ecx, ecx
+  6f66c353  742d                    je      0x6f66c382
+target order null widget pair:
+  6f66c382  c7465cffffffff          mov     dword ptr [esi + 0x5c], 0xffffffff
+  6f66c389  c74658ffffffff          mov     dword ptr [esi + 0x58], 0xffffffff
+resolve null widget pair:
+  6f669616  8b415c                  mov     eax, dword ptr [ecx + 0x5c]
+  6f669619  83c158                  add     ecx, 0x58
+  6f66961c  2301                    and     eax, dword ptr [ecx]
+  6f66961e  83f8ff                  cmp     eax, -1
+  6f669621  7504                    jne     0x6f669627
+  6f669623  33db                    xor     ebx, ebx
+extension gate:
+  6f667293  8b5168                  mov     edx, dword ptr [ecx + 0x68]
+  6f667296  83ec20                  sub     esp, 0x20
+  6f667299  85d2                    test    edx, edx
+  6f66729b  7508                    jne     0x6f6672a5
+  6f66729d  33c0                    xor     eax, eax
+  6f66729f  8be5                    mov     esp, ebp
+  6f6672a1  5d                      pop     ebp
+  6f6672a2  c20400                  ret     4
+attack main branch:
+  6f47ceef  e85c030000              call    0x6f47d250
+read widget:
+  6f47d2cd  e81ec31e00              call    0x6f6695f0
+point branch when widget is null:
+  6f47d462  8b45f0                  mov     eax, dword ptr [ebp - 0x10]
+  6f47d465  85c0                    test    eax, eax
+  6f47d467  0f84a6010000            je      0x6f47d613
+widget attack validation:
+  6f47d474  e837bdffff              call    0x6f4791b0
+  6f47d479  85c0                    test    eax, eax
+  6f47d47b  0f858a020000            jne     0x6f47d70b
+widget move range floor:
+  6f47d4cf  e81cd9ffff              call    0x6f47adf0
+  6f47d4d4  f30f1005fc79be6f        movss   xmm0, dword ptr [0x6fbe79fc]
+  6f47d4dc  8d4d08                  lea     ecx, [ebp + 8]
+  6f47d4df  0f2f4508                comiss  xmm0, dword ptr [ebp + 8]
+  6f47d4e3  b8fc79be6f              mov     eax, 0x6fbe79fc
+  6f47d4e8  0f46c1                  cmovbe  eax, ecx
+  6f47d4eb  8bcf                    mov     ecx, edi
+  6f47d4ed  8b00                    mov     eax, dword ptr [eax]
+  6f47d4ef  894508                  mov     dword ptr [ebp + 8], eax
+widget mode override:
+  6f47d514  85c0                    test    eax, eax
+  6f47d516  7516                    jne     0x6f47d52e
+  6f47d518  ff75f0                  push    dword ptr [ebp - 0x10]
+  6f47d51b  8b4dec                  mov     ecx, dword ptr [ebp - 0x14]
+  6f47d51e  e8fddbffff              call    0x6f47b120
+  6f47d523  8bc8                    mov     ecx, eax
+  6f47d525  e8f6151f00              call    0x6f66eb20
+  6f47d52a  85c0                    test    eax, eax
+  6f47d52c  7408                    je      0x6f47d536
+  6f47d52e  a17894b56f              mov     eax, dword ptr [0x6fb59478]
+  6f47d533  894508                  mov     dword ptr [ebp + 8], eax
+widget move range floor initializer:
+  6f00b580  ba20000000              mov     edx, 0x20
+  6f00b585  b9fc79be6f              mov     ecx, 0x6fbe79fc
+  6f00b58a  e901860400              jmp     0x6f053b90
+widget move dispatch:
+  6f47d58c  e8ef791f00              call    0x6f674f80
+widget conditional notification:
+  6f47d591  85ff                    test    edi, edi
+  6f47d593  750c                    jne     0x6f47d5a1
+  6f47d595  6863010d00              push    0xd0163
+  6f47d59a  8bcb                    mov     ecx, ebx
+  6f47d59c  e84f721f00              call    0x6f6747f0
+widget attack dispatch:
+  6f47d5b2  e8c9791f00              call    0x6f674f80
+point order mode and initial event:
+  6f47d613  6a00                    push    0
+  6f47d615  8bcb                    mov     ecx, ebx
+  6f47d617  e8547a1f00              call    0x6f675070
+  6f47d61c  680f000d00              push    0xd000f
+  6f47d621  6866010d00              push    0xd0166
+  6f47d626  8bcb                    mov     ecx, ebx
+  6f47d628  e823761f00              call    0x6f674c50
+point XY:
+  6f47d645  8b4650                  mov     eax, dword ptr [esi + 0x50]
+  6f47d648  8bce                    mov     ecx, esi
+  6f47d64a  894508                  mov     dword ptr [ebp + 8], eax
+  6f47d64d  8b4648                  mov     eax, dword ptr [esi + 0x48]
+  6f47d650  8945e4                  mov     dword ptr [ebp - 0x1c], eax
+point dispatch:
+  6f47d668  686b010d00              push    0xd016b
+  6f47d66d  e87e731f00              call    0x6f6749f0
+point conditional mode:
+  6f47d6ab  f6435c04                test    byte ptr [ebx + 0x5c], 4
+  6f47d6af  b807000000              mov     eax, 7
+  6f47d6b4  b901000000              mov     ecx, 1
+  6f47d6b9  0f45c1                  cmovne  eax, ecx
+  6f47d6bc  50                      push    eax
+point move handler args:
+  6f5e0499  6a01                    push    1
+  6f5e049b  6a00                    push    0
+  6f5e049d  52                      push    edx
+  6f5e049e  e89d1f0000              call    0x6f5e2440
+extended move handler args:
+  6f5e04d2  6a00                    push    0
+  6f5e04d4  6a01                    push    1
+  6f5e04d6  52                      push    edx
+  6f5e04d7  e8641f0000              call    0x6f5e2440
+move widget handler args:
+  6f5e040c  6a00                    push    0
+  6f5e040e  6a00                    push    0
+  6f5e0410  6a00                    push    0
+  6f5e0412  52                      push    edx
+  6f5e0413  e8781d0000              call    0x6f5e2190
+ordinary point movement and notifications:
+  6f5e2677  6898010d00              push    0xd0198
+  6f5e267c  6896010d00              push    0xd0196
+  6f5e2681  8d45ec                  lea     eax, [ebp - 0x14]
+  6f5e2684  50                      push    eax
+  6f5e2685  8d45f0                  lea     eax, [ebp - 0x10]
+  6f5e2688  50                      push    eax
+  6f5e2689  8d8f64010000            lea     ecx, [edi + 0x164]
+  6f5e268f  e8fcc0a5ff              call    0x6f03e790
+widget attack handler:
+  6f47cf66  e8753e0000              call    0x6f480de0
+widget attack retained target:
+  6f480e49  89466c                  mov     dword ptr [esi + 0x6c], eax
+  6f480e4c  8b4218                  mov     eax, dword ptr [edx + 0x18]
+  6f480e4f  894670                  mov     dword ptr [esi + 0x70], eax
+widget attack selected weapon:
+  6f480ed4  8986b8020000            mov     dword ptr [esi + 0x2b8], eax
+widget movement notification:
+  6f480ef5  6896010d00              push    0xd0196
+widget alternate continuation:
+  6f480f10  e8ebeaffff              call    0x6f47fa00
+widget movement notification handler:
+  6f47d043  6a01                    push    1
+  6f47d045  e896ebffff              call    0x6f47bbe0
+widget continuation validation:
+  6f47bc1b  e890d5ffff              call    0x6f4791b0
+widget attack start:
+  6f47bc70  e8dbbdffff              call    0x6f477a50
+acquisition idle interval initializer:
+  6f00b456  8d4dfc                  lea     ecx, [ebp - 4]
+  6f00b459  ba02000000              mov     edx, 2
+  6f00b45e  e82d870400              call    0x6f053b90
+  6f00b463  50                      push    eax
+  6f00b464  ba01000000              mov     edx, 1
+  6f00b469  8d4df8                  lea     ecx, [ebp - 8]
+  6f00b46c  e81f870400              call    0x6f053b90
+  6f00b471  8bd0                    mov     edx, eax
+  6f00b473  b9d879be6f              mov     ecx, 0x6fbe79d8
+  6f00b478  e873760400              call    0x6f052af0
+acquisition retained interval initializer:
+  6f00b490  ba01000000              mov     edx, 1
+  6f00b495  b9dc79be6f              mov     ecx, 0x6fbe79dc
+  6f00b49a  e9f1860400              jmp     0x6f053b90
+acquisition startup interval scale:
+  6f47bd3c  8b4770                  mov     eax, dword ptr [edi + 0x70]
+  6f47bd3f  83c40c                  add     esp, 0xc
+  6f47bd42  23476c                  and     eax, dword ptr [edi + 0x6c]
+  6f47bd45  bad879be6f              mov     edx, 0x6fbe79d8
+  6f47bd4a  83f8ff                  cmp     eax, -1
+  6f47bd4d  b9dc79be6f              mov     ecx, 0x6fbe79dc
+  6f47bd52  0f44ca                  cmove   ecx, edx
+  6f47bd55  ba02000000              mov     edx, 2
+  6f47bd5a  8b01                    mov     eax, dword ptr [ecx]
+  6f47bd5c  8d4d08                  lea     ecx, [ebp + 8]
+  6f47bd5f  89450c                  mov     dword ptr [ebp + 0xc], eax
+  6f47bd62  e809a21f00              call    0x6f675f70
+  6f47bd67  50                      push    eax
+  6f47bd68  8d550c                  lea     edx, [ebp + 0xc]
+  6f47bd6b  8d4dfc                  lea     ecx, [ebp - 4]
+  6f47bd6e  e86d6abdff              call    0x6f0527e0
+acquisition timer initial key:
+  6f47bd78  68c1010d00              push    0xd01c1
+acquisition timer initial scheduling:
+  6f47bd87  e87479bcff              call    0x6f043700
+acquisition timer handler:
+  6f47d08d  e82e98ffff              call    0x6f4768c0
+acquisition target state interval:
+  6f476907  8b4670                  mov     eax, dword ptr [esi + 0x70]
+  6f47690a  bad879be6f              mov     edx, 0x6fbe79d8
+  6f47690f  23466c                  and     eax, dword ptr [esi + 0x6c]
+  6f476912  b9dc79be6f              mov     ecx, 0x6fbe79dc
+  6f476917  83f8ff                  cmp     eax, -1
+  6f47691a  6a00                    push    0
+  6f47691c  0f44ca                  cmove   ecx, edx
+acquisition timer re-arm:
+  6f476922  68c1010d00              push    0xd01c1
+  6f476927  8b01                    mov     eax, dword ptr [ecx]
+  6f476929  8d8e94020000            lea     ecx, [esi + 0x294]
+acquisition timer owner gate:
+  6f476949  f7402000020000          test    dword ptr [eax + 0x20], 0x200
+  6f476950  0f8445010000            je      0x6f476a9b
+acquisition timer suspended gate:
+  6f476956  83be2002000000          cmp     dword ptr [esi + 0x220], 0
+  6f47695d  0f8f38010000            jg      0x6f476a9b
+acquisition primary search:
+  6f47697c  e86ffcffff              call    0x6f4765f0
+  6f476981  8bd8                    mov     ebx, eax
+  6f476983  85db                    test    ebx, ebx
+  6f476985  7525                    jne     0x6f4769ac
+acquisition miss without retained handle:
+  6f476987  3945ec                  cmp     dword ptr [ebp - 0x14], eax
+  6f47698a  7507                    jne     0x6f476993
+  6f47698c  8bce                    mov     ecx, esi
+  6f47698e  e81d7b0000              call    0x6f47e4b0
+acquisition fallback search:
+  6f476995  e856390000              call    0x6f47a2f0
+acquisition candidate preparation:
+  6f4769ac  8bce                    mov     ecx, esi
+  6f4769ae  e85d7b0000              call    0x6f47e510
+acquisition candidate progression:
+  6f4769ce  e8ed020000              call    0x6f476cc0
+acquisition range native field:
+  6f666a3c  8b8944020000            mov     ecx, dword ptr [ecx + 0x244]
+  6f666a42  8908                    mov     dword ptr [eax], ecx
+  6f666a44  5d                      pop     ebp
+  6f666a45  c20400                  ret     4
+acquisition range selection:
+  6f47b772  8d45fc                  lea     eax, [ebp - 4]
+  6f47b775  8bcf                    mov     ecx, edi
+  6f47b777  50                      push    eax
+  6f47b778  e813f7ffff              call    0x6f47ae90
+  6f47b77d  f30f1045f8              movss   xmm0, dword ptr [ebp - 8]
+  6f47b782  0f2f45fc                comiss  xmm0, dword ptr [ebp - 4]
+  6f47b786  7611                    jbe     0x6f47b799
+  6f47b788  6a00                    push    0
+  6f47b78a  6a01                    push    1
+  6f47b78c  8bcb                    mov     ecx, ebx
+  6f47b78e  e86d611d00              call    0x6f651900
+  6f47b793  85c0                    test    eax, eax
+  6f47b795  0f4475fc                cmove   esi, dword ptr [ebp - 4]
+  6f47b799  8b4508                  mov     eax, dword ptr [ebp + 8]
+  6f47b79c  8930                    mov     dword ptr [eax], esi
+acquisition score record inputs:
+  6f476738  f7472000800000          test    dword ptr [edi + 0x20], 0x8000
+  6f47673f  8945c4                  mov     dword ptr [ebp - 0x3c], eax
+  6f476742  8b45fc                  mov     eax, dword ptr [ebp - 4]
+  6f476745  8945cc                  mov     dword ptr [ebp - 0x34], eax
+  6f476748  8b45f8                  mov     eax, dword ptr [ebp - 8]
+  6f47674b  8945d0                  mov     dword ptr [ebp - 0x30], eax
+  6f47674e  8b4508                  mov     eax, dword ptr [ebp + 8]
+  6f476751  8975c8                  mov     dword ptr [ebp - 0x38], esi
+  6f476754  8945d4                  mov     dword ptr [ebp - 0x2c], eax
+acquisition callback selection:
+  6f476809  8b75f8                  mov     esi, dword ptr [ebp - 8]
+  6f47680c  b98065476f              mov     ecx, 0x6f476580
+  6f476811  50                      push    eax
+  6f476812  6a11                    push    0x11
+  6f476814  8d459c                  lea     eax, [ebp - 0x64]
+  6f476817  85f6                    test    esi, esi
+  6f476819  50                      push    eax
+  6f47681a  b85065476f              mov     eax, 0x6f476550
+  6f47681f  0f45c1                  cmovne  eax, ecx
+  6f476822  50                      push    eax
+  6f476823  e838a81e00              call    0x6f661060
+acquisition primary result guard:
+  6f47688f  837d0800                cmp     dword ptr [ebp + 8], 0
+  6f476893  5e                      pop     esi
+  6f476894  751b                    jne     0x6f4768b1
+  6f476896  8b45cc                  mov     eax, dword ptr [ebp - 0x34]
+  6f476899  0b45d0                  or      eax, dword ptr [ebp - 0x30]
+  6f47689c  0f8488fdffff            je      0x6f47662a
+  6f4768a2  8b45f0                  mov     eax, dword ptr [ebp - 0x10]
+  6f4768a5  85c0                    test    eax, eax
+  6f4768a7  7408                    je      0x6f4768b1
+  6f4768a9  3bd0                    cmp     edx, eax
+  6f4768ab  0f8479fdffff            je      0x6f47662a
+  6f4768b1  5f                      pop     edi
+  6f4768b2  8bc2                    mov     eax, edx
+  6f4768b4  5b                      pop     ebx
+acquisition candidate eligibility check:
+  6f476419  33c0                    xor     eax, eax
+  6f47641b  394738                  cmp     dword ptr [edi + 0x38], eax
+  6f47641e  0f94c0                  sete    al
+  6f476421  50                      push    eax
+  6f476422  53                      push    ebx
+  6f476423  e8981e0000              call    0x6f4782c0
+  6f476428  85c0                    test    eax, eax
+  6f47642a  0f840f010000            je      0x6f47653f
+acquisition default score caller:
+  6f4764b5  ff7734                  push    dword ptr [edi + 0x34]
+  6f4764b8  8bce                    mov     ecx, esi
+  6f4764ba  ff7730                  push    dword ptr [edi + 0x30]
+  6f4764bd  53                      push    ebx
+  6f4764be  e88d9a0000              call    0x6f47ff50
+  6f4764c3  8bca                    mov     ecx, edx
+  6f4764c5  895508                  mov     dword ptr [ebp + 8], edx
+acquisition high and low score comparison:
+  6f4764c8  837f2c00                cmp     dword ptr [edi + 0x2c], 0
+  6f4764cc  89450c                  mov     dword ptr [ebp + 0xc], eax
+  6f4764cf  745f                    je      0x6f476530
+  6f4764d1  8b7734                  mov     esi, dword ptr [edi + 0x34]
+  6f4764d4  8b5730                  mov     edx, dword ptr [edi + 0x30]
+  6f4764d7  3bf1                    cmp     esi, ecx
+  6f4764d9  7764                    ja      0x6f47653f
+  6f4764db  7204                    jb      0x6f4764e1
+  6f4764dd  3bd0                    cmp     edx, eax
+  6f4764df  775e                    ja      0x6f47653f
+  6f4764e1  3bd0                    cmp     edx, eax
+  6f4764e3  754b                    jne     0x6f476530
+  6f4764e5  3bf1                    cmp     esi, ecx
+  6f4764e7  7547                    jne     0x6f476530
+acquisition equidistance comparison and winner:
+  6f476525  f30f1045fc              movss   xmm0, dword ptr [ebp - 4]
+  6f47652a  0f2f45f8                comiss  xmm0, dword ptr [ebp - 8]
+  6f47652e  730f                    jae     0x6f47653f
+  6f476530  8b450c                  mov     eax, dword ptr [ebp + 0xc]
+  6f476533  894730                  mov     dword ptr [edi + 0x30], eax
+  6f476536  8b4508                  mov     eax, dword ptr [ebp + 8]
+  6f476539  894734                  mov     dword ptr [edi + 0x34], eax
+  6f47653c  895f2c                  mov     dword ptr [edi + 0x2c], ebx
+fallback spatial enumeration:
+  6f47a3b3  e8a86c1e00              call    0x6f661060
+
+PASS=85 FAIL=0
