@@ -333,25 +333,24 @@ fn effective_missing_and_failure_paths() {
         .expect_err("基不在库应失败");
     assert!(matches!(err, QueryError::UnknownObject { .. }));
 
-    // —— 沿留面分流：type 2 读体未开 / 辅对施加未证。——
+    // —— type 2 浮点覆盖与辅对门。——
     let m4 = synth(
         vec![],
         vec![rec(
             "hfoo",
             "zC07",
             vec![W3uMod {
-                id: cc("uhpm"),
+                id: cc("ucol"),
                 vtype: 2,
                 aux: None,
-                value: W3uValue::Code2(0x1234),
+                value: W3uValue::Unreal(48.5),
                 tail: None,
             }],
         )],
     );
-    let err = db
-        .effective_field(b"zC07", cc("uhpm"), &m4)
-        .expect_err("type 2 应显式沿留");
-    assert!(matches!(err, QueryError::Code2Value));
+    let eff = db.effective_field(b"zC07", cc("ucol"), &m4).unwrap();
+    assert_eq!(eff.standard, FieldValue::Real(31.0));
+    assert_eq!(eff.value, FieldValue::Real(48.5));
     let m5 = synth(
         vec![],
         vec![rec(

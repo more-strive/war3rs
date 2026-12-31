@@ -29,7 +29,6 @@
 //! - "Profile"=虚带（单位串面非 SLK 承载，事实W-1）：显式 [`QueryError::ProfileBand`]；
 //!   TRIGSTR→wts 串表施加（工厂尾 FUN_6f6d7e70→FUN_6f6c94b0/FUN_6c31f0）
 //!   沿留——串值查询透出原始值。
-//! - 条目 type 2 读体未开（e0229 增补五沿留）：[`QueryError::Code2Value`]。
 //!
 //! E-0340EV 增补七消费（WSIM-W15/R269，2026-12-12；纯登记面注记零行为改动）：
 //! **① FUN_6f6cbb20 ＝ Storm 列名→列描述符查找原语全形**（1121B/51 块，asm
@@ -558,8 +557,6 @@ pub enum QueryError {
     ProfileBand,
     /// 目标带未装载（库面只装 Unit 族六带）。
     BandNotLoaded(Box<[u8]>),
-    /// 条目 type 2 读体未开（e0229 增补五沿留）。
-    Code2Value,
     /// 条目携辅对（等级/变体施加语义未证；单位/物品族门=关不应出现）。
     UnprovenAux,
 }
@@ -783,9 +780,8 @@ impl UnitObjDb {
             }
             value = match &m.value {
                 W3uValue::Int(v) => FieldValue::Int(*v as i32),
-                W3uValue::Real(v) => FieldValue::Real(*v),
+                W3uValue::Real(v) | W3uValue::Unreal(v) => FieldValue::Real(*v),
                 W3uValue::Str(s) => FieldValue::Str(Box::from(s.as_bytes())),
-                W3uValue::Code2(_) => return Err(QueryError::Code2Value),
             };
             applied = Some(AppliedMod {
                 table,

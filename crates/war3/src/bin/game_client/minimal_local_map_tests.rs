@@ -37,6 +37,7 @@ call SetBlight(Player(0), 2048.0, 1408.0, 0.0, true)
 set fixtureBlightWritten = IsPointBlighted(2064.0, 1424.0)
 set fixtureFootman = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
 call CreateUnit(Player(0), 'u001', 320.0, 256.0, 0.0)
+call CreateUnit(Player(0), 'hpea', 640.0, 256.0, 0.0)
 set fixtureStage = fixtureStage + 1
 endfunction
 function fixtureSwapPathing takes nothing returns nothing
@@ -134,16 +135,28 @@ fn pathing() -> Vec<u8> {
 }
 
 fn unit_overrides() -> Vec<u8> {
-    // E-0229: w3u 版本 1，原版表空，自定义 u001 继承 hfoo 并覆盖 umvt。
+    // E-0229: w3u 版本 1，原型 hpea 覆盖 ucol；自定义 u001 继承 hfoo。
     let mut out = Vec::new();
-    for value in [1, 0, 1] {
+    for value in [1, 1] {
         word(&mut out, value);
     }
-    out.extend_from_slice(b"hfoou001");
+    out.extend_from_slice(b"hpea\0\0\0\0");
     word(&mut out, 1);
+    out.extend_from_slice(b"ucol");
+    word(&mut out, 2);
+    word(&mut out, 0);
+    out.extend_from_slice(b"hpea");
+
+    word(&mut out, 1);
+    out.extend_from_slice(b"hfoou001");
+    word(&mut out, 2);
     out.extend_from_slice(b"umvt");
     word(&mut out, 3);
     cstr(&mut out, "fly");
+    out.extend_from_slice(b"u001");
+    out.extend_from_slice(b"ucol");
+    word(&mut out, 2);
+    word(&mut out, 48.0f32.to_bits());
     out.extend_from_slice(b"u001");
     out
 }
@@ -503,6 +516,22 @@ fn assert_map_pathing(chain: &mut war3::world_entry::WorldEntryChain) {
     };
     let foot = entity(*b"hfoo");
     let fly = entity(*b"u001");
+    {
+        let walk = chain.unit_walk_ref();
+        for (unit, expected) in [
+            (foot, 31.0 / 32.0),
+            (fly, 1.5),
+            (entity(*b"hpea"), 1.0 / 32.0),
+        ] {
+            let p = walk.provider_of(unit).unwrap();
+            assert_eq!(
+                p.collision_radius,
+                Some(expected),
+                "unit {unit} collision radius"
+            );
+            assert_eq!(p.radius, 0.8, "unit {unit} arrival radius");
+        }
+    }
     let cell = [1520.0, 944.0];
     assert_eq!(chain.unit_pathing_cell_passable(foot, cell), Some(true));
     assert_eq!(chain.unit_pathing_cell_passable(fly, cell), Some(false));
@@ -646,6 +675,9 @@ fn assert_local_order_delivery(driver: &mut war3::frame_driver::FrameDriver<supe
         if attempt == 0 {
             let walk = chain.unit_walk_ref();
             assert!(walk.is_engaged(unit_id));
+            let provider = walk.provider_of(unit_id).unwrap();
+            assert_eq!(provider.collision_radius, Some(31.0 / 32.0));
+            assert_eq!(provider.radius, 0.8);
             let position = walk.position_world(unit_id).expect("footman walk position");
             assert!(walk.now() > 0.0);
             assert!(

@@ -355,7 +355,7 @@ fn error_paths_and_unresolved_fields() {
         .expect_err("基不在库应拒");
     assert!(matches!(err, InstantiateError::UnknownObject { .. }));
 
-    // —— 字段级未决（不阻断实例化）：虚带/未知 fourCC/type2/辅对 ——
+    // —— 字段级未决（不阻断实例化）：虚带/未知 fourCC/辅对 ——
     // Human01：unam→Profile 虚带（e0229 沿留面）。
     let id = store
         .instantiate(&db, &map, b"hC01", &[cc("unam"), cc("zzzz")])
@@ -374,28 +374,29 @@ fn error_paths_and_unresolved_fields() {
         "实例级未决清单（请求序）"
     );
 
-    // 合成沿留面：type2 读体未开 / 辅对施加未证。
+    // type 2 覆盖生效，辅对施加仍未决。
     let m5 = synth(
         vec![],
         vec![rec(
             "hfoo",
             "zC07",
             vec![W3uMod {
-                id: cc("uhpm"),
+                id: cc("ucol"),
                 vtype: 2,
                 aux: None,
-                value: W3uValue::Code2(0x1234),
+                value: W3uValue::Unreal(48.5),
                 tail: None,
             }],
         )],
     );
     let id = store
-        .instantiate(&db, &m5, b"zC07", &[cc("uhpm")])
-        .expect("type2 不阻断实例化");
-    assert!(matches!(
-        store.field(id, cc("uhpm")),
-        Some(TemplateField::Unresolved(QueryError::Code2Value))
-    ));
+        .instantiate(&db, &m5, b"zC07", &[cc("ucol")])
+        .expect("type 2 覆盖进入实体模板");
+    let Some(TemplateField::Effective(field)) = store.field(id, cc("ucol")) else {
+        panic!("ucol 应取 type 2 的生效值");
+    };
+    assert_eq!(field.value, FieldValue::Real(48.5));
+    assert!(store.entity(id).unwrap().unresolved.is_empty());
     let m6 = synth(
         vec![],
         vec![rec(

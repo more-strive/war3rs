@@ -33,16 +33,16 @@ impl WorldEntryChain {
         }
     }
 
-    /// 对象库供给站：从对象库装配单位速度表及 E-0250 C32 的通行掩码
+    /// 对象库供给站：从对象库装配单位速度表及 E-0250 C32 的通行掩码、碰撞半径
     /// （`umvs` 标准值＋会话对象档 `.w3u` 覆盖，E-0229／E-0250 事实C）并对
-    /// 账一次（已挂接而速度未解的单位回填）。[`Self::assemble_prelude`] 在
+    /// 账一次（回填已挂接单位）。[`Self::assemble_prelude`] 在
     /// 同一站供给。对象库未供给时挂接照常，只是速度＝0、订单接收门关（审计
     /// `speed_unresolved` 可见）。幂等重装。
     pub fn install_unit_object_db(&mut self, db: &UnitObjDb) {
         let map = self.session.object_data().loaded(".w3u");
         let speeds = crate::world_runtime::motion_wire::UnitSpeedTable::from_objdb(db, map);
         self.motion_wire.install_speeds(speeds);
-        self.motion_wire.install_pathing_masks(db, map);
+        self.motion_wire.install_pathing_fields(db, map);
         self.wire_motion_units();
     }
 

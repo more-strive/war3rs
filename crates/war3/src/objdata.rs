@@ -763,14 +763,13 @@ pub const STR_HDBENTRY_BRIDGE: u32 = 0x6f96_4538;
 // w3u 文件解析（e0229 增补四/五 消费：相位→24B 头→条目字段级）
 // ─────────────────────────
 
-/// w3u 修改条目值联合体（文件形态按 type 读：0=int／1=real／3=NUL 串
-/// 〔引擎 buf 0x400〕；**type 2 读体 FUN_6f0527b0 未开**=原样 dword 承载）。
+/// w3u 修改条目值联合体（E-0229 I-1：0=int／1=real／2=unreal／3=NUL 串）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum W3uValue {
     Int(u32),
     Real(f32),
-    /// type=2 原样 dword（读体未证不猜语义）。
-    Code2(u32),
+    /// type=2，`FUN_6f0527b0` 直读 4 字节浮点位型（E-0319、E-0340）。
+    Unreal(f32),
     Str(String),
 }
 
@@ -863,7 +862,7 @@ pub fn parse_w3u(bytes: &[u8], extended: bool) -> Result<W3uFile, W3uParseError>
             let value = match vtype {
                 0 => W3uValue::Int(c.u32()?),
                 1 => W3uValue::Real(f32::from_bits(c.u32()?)),
-                2 => W3uValue::Code2(c.u32()?),
+                2 => W3uValue::Unreal(f32::from_bits(c.u32()?)),
                 3 => W3uValue::Str(c.cstr()?),
                 other => {
                     return Err(W3uParseError {

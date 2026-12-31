@@ -1254,13 +1254,13 @@ fn unit_handle(core: &TickExecCore, entity: war3::world_entities::EntityId) -> i
         .expect("实体在活性集")
 }
 
-// ===== 对象库供给晚于挂接：速度回填 =====
+// ===== 对象库供给晚于挂接：速度和碰撞半径回填 =====
 
 /// `b8_open` 原式（不供给对象库）开到开跑站：单位照样入链，速度未解＝0、
 /// 订单接收门关（移动订单拒 `0xdd`）；对象库到位后同一站回填速度，未动过的
 /// 可移动单位换开门位形，随后同一订单入口可走。
 #[test]
-fn object_db_supplied_after_units_backfills_speed() {
+fn object_db_supplied_after_units_backfills_speed_and_collision_radius() {
     let Some(map) = extract_map("war3.mpq", "(2)BootyBay.w3m", "booty_late") else {
         return;
     };
@@ -1285,9 +1285,26 @@ fn object_db_supplied_after_units_backfills_speed() {
     assert_eq!((a0.world_movable, a0.chain_movable), (0, 0));
 
     let db = open_db();
-    let (entity, _handle, sx, sy, speed) =
+    let (entity, handle, sx, sy, speed) =
         pick_player_unit(&mut chain, &db, 0).expect("Booty Bay 玩家 0 的可移动起始单位");
     let unit = entity.get();
+    let object_id = chain.script_exec_mut().unwrap().core.units()[&handle]
+        .unit_id
+        .to_be_bytes();
+    let FieldValue::Real(collision) = db
+        .standard_field(&object_id, u32::from_le_bytes(*b"ucol"))
+        .expect("起始单位 collision 字段")
+    else {
+        panic!("collision 应为浮点值");
+    };
+    assert_eq!(
+        chain
+            .unit_walk_ref()
+            .provider_of(unit)
+            .unwrap()
+            .collision_radius,
+        None
+    );
     assert!(chain.select_entity(entity));
     // 门关：移动订单被拒（工程承载的保守位形），单位不动。
     submit_move(&mut chain, [sx + 512.0, sy]);
@@ -1307,6 +1324,12 @@ fn object_db_supplied_after_units_backfills_speed() {
 
     // 对象库到位：同一供给站回填。
     chain.install_unit_object_db(&db);
+    {
+        let walk = chain.unit_walk_ref();
+        let provider = walk.provider_of(unit).unwrap();
+        assert_eq!(provider.collision_radius, Some(collision.max(1.0) / 32.0));
+        assert_eq!(provider.radius, 0.8);
+    }
     // 此入口只装配了地形域，未安装地图 WPM。缺省空网格不能作为单位通行结果。
     assert_eq!(chain.unit_pathing_cell_passable(unit, [sx, sy]), None);
     let a1 = chain.motion_wire_audit();

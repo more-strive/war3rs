@@ -368,6 +368,13 @@ impl UnitWalkRuntime {
         }
     }
 
+    /// 供给行走 provider 的碰撞半径（E-0250 C32，已换算为 provider 域）。
+    pub(crate) fn set_collision_radius(&mut self, unit: u32, radius: Option<f32>) {
+        if let Some(u) = self.units.get_mut(&unit) {
+            u.provider.collision_radius = radius;
+        }
+    }
+
     /// 写每帧速度增量 `[P+0xb4]`（`FUN_6f11d6b0`；执行台渐升场景的合成输入）。
     pub fn set_accel(&mut self, unit: u32, accel: f32) {
         if let Some(u) = self.units.get_mut(&unit) {

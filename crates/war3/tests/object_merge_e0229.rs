@@ -66,13 +66,13 @@ fn str_mod(id: &[u8; 4], v: &str) -> W3uMod {
     }
 }
 
-/// type 2 条目（读体 FUN_6f0527b0 未开——e0229 增补五沿留）。
-fn code2_mod(id: &[u8; 4], v: u32) -> W3uMod {
+/// type 2 条目（unreal）。
+fn unreal_mod(id: &[u8; 4], v: f32) -> W3uMod {
     W3uMod {
         id: fcc(id),
         vtype: 2,
         aux: None,
-        value: W3uValue::Code2(v),
+        value: W3uValue::Unreal(v),
         tail: None,
     }
 }
@@ -256,18 +256,18 @@ fn multi_field_override_and_record_level_last_wins() {
 }
 
 // ─────────────────────────
-// ④ 未知字段（值/施加语义未证：Code2+辅对——原始值原样保留）
+// ④ unreal 生效值与辅对未决字段
 // ─────────────────────────
 
 #[test]
-fn unknown_fields_code2_and_aux() {
+fn unreal_value_and_unknown_aux() {
     let f = file(
         vec![],
         vec![rec(
             b"hfoo",
             b"hC01",
             vec![
-                code2_mod(b"ucd2", 0x1234),
+                unreal_mod(b"ucol", 48.5),
                 aux_int_mod(b"ua1b", 7, (5, 2)),
                 int_mod(b"uhpm", 42),
             ],
@@ -276,21 +276,19 @@ fn unknown_fields_code2_and_aux() {
     let m = MergeModel::new(&f);
 
     let t = m
-        .resolve(b"hC01", &[fcc(b"ucd2"), fcc(b"ua1b"), fcc(b"uhpm")])
+        .resolve(b"hC01", &[fcc(b"ucol"), fcc(b"ua1b"), fcc(b"uhpm")])
         .unwrap();
-    // type 2：读体未开——值语义未知，原始 dword 保留。
+    // type 2：浮点原值与来源进入生效绑定。
     assert_eq!(
-        t.binding(fcc(b"ucd2")),
-        Some(&FieldBinding::Unknown {
+        t.binding(fcc(b"ucol")),
+        Some(&FieldBinding::Effective {
             source: FieldSource {
                 table: RecordTable::Custom,
                 record_index: 0,
                 entry_index: 0,
                 relation: RecordRelation::Own,
             },
-            reason: object_merge::UnknownReason::Code2,
-            value: W3uValue::Code2(0x1234),
-            aux: None,
+            value: EffectiveValue::Real(48.5),
         })
     );
     // 辅对（w3a 语料形 (5,level)）：施加语义未证——值+辅对保留。
@@ -310,7 +308,6 @@ fn unknown_fields_code2_and_aux() {
     );
     // 同记录可解条目不受未证条目影响。
     assert!(t.binding(fcc(b"uhpm")).unwrap().is_effective());
-    assert!(!t.binding(fcc(b"ucd2")).unwrap().is_effective());
     assert!(!t.binding(fcc(b"ua1b")).unwrap().is_effective());
 }
 
@@ -538,7 +535,7 @@ fn deterministic_double_run() {
                     int_mod(b"uhpm", 1),
                     int_mod(b"uhpm", 2),
                     aux_int_mod(b"ua1b", 7, (5, 2)),
-                    code2_mod(b"ucd2", 9),
+                    unreal_mod(b"ucol", 9.0),
                 ],
             ),
             rec(b"hC01", b"zC09", vec![str_mod(b"uabi", "A000")]),
@@ -549,7 +546,7 @@ fn deterministic_double_run() {
         fcc(b"umvs"),
         fcc(b"usca"),
         fcc(b"ua1b"),
-        fcc(b"ucd2"),
+        fcc(b"ucol"),
     ];
 
     let m1 = MergeModel::new(&f);

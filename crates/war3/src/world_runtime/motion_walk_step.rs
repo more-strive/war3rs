@@ -198,6 +198,8 @@ pub struct WalkProvider {
     pub core: MotionProvider,
     /// `+0x8c` 朝向。
     pub facing: f32,
+    /// `+0x90` 碰撞半径（provider 域，E-0250 C32）。对象数据未解析时为 `None`。
+    pub collision_radius: Option<f32>,
     /// `+0xb0` 到达半径（复位缺省 0.8）。
     pub radius: f32,
     /// `+0xb4` 每帧速度增量（复位缺省 0.75；设速度体写 cap 同值）。
@@ -226,6 +228,7 @@ impl WalkProvider {
         Self {
             core: MotionProvider::new(now, 0, base, [0.0, 0.0]),
             facing: 0.0,
+            collision_radius: None,
             radius: RESET_RADIUS,
             accel: RESET_ACCEL,
             maxturn: RESET_MAXTURN,

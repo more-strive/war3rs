@@ -110,3 +110,18 @@
 - 菜单 Play 与 `--map` 的分阶段、同步装配四次均通过。同格先为步兵通、飞行单位阻，脚本置步行阻挡并清飞行阻挡后变为步兵阻、飞行单位通。Booty Bay 的低层装配测试确认缺 WPM 时不会读缺省格网。既有许可及位移回归通过，步兵仍由 `(128,128)` 移至约 `(202.24786,128.00081)`。
 - 定向测试 72 例通过，`minimal_local_map_tests` 2/2、`local_ready` 8/8、`battle_terrain_widget_e0314` 8/8、`motion_mapdomain_e0250` 11/11、`motion_pathclose_e0250` 19/19、`motion_pathfind_e0250` 9/9、`motion_walk_e0250` 8/8、`motion_wire_e0250` 7/7。`cargo check --offline -p war3 --bin game_client` 与 `cargo check --offline -p war3 --lib --no-default-features` 通过，触及 Rust 文件 `rustfmt --check` 通过，`git diff --check` 通过。全量未跑（多窗口令），零原版运行、attach 或新 REA job。
 - 日志见 `.local/local-order-loop/unit-pathing-{minimal,ready,runtime,client,no_default}.log`。
+
+## 正式本地对局的单位碰撞半径
+
+- 认领正式对象库到行走 provider 的碰撞半径供给，以及现有两入口和晚装配回归。复核 E-0001 两个基准哈希。已查公共项目录及 O-3/O-5，复用 `UnitObjDb` 的生效行、`map_unit_ids` 和 `collision_to_radius90`，在已有多入口测试中扩展断言。
+- E-0250 事实 AW/C32。原始指令见 `e0250i-pathev-asm.txt` 的 `6f676e80..6f676eac`，通过虚表 `+0x168` 取 collision，以 `1.0` 为下界，交给 `6f03f100` 换算。`e0250j-pathclose-asm.txt` 的 `6f656bab` 读记录 `+0x19c`，`e0250j-pathclose-emu.txt` Sec 5e 钉住除以 32 的位型。`6f10c64b` 写 `[P+0x90]`，`6f115330` 的路径上下文输入与到达半径 `[P+0xb0]` 各自独立。
+- 按 E-0003/E-0130 生效序，用库内 `probe_e0250j_pathclose.py` v1 的 MPQ/SLK 解析复读 `War3Patch.mpq` 首命中成员。`Units\UnitMetaData.slk` SHA-256 `4794cd724d1769cacab9a80c925d4df17a6514477d92815d5549d8e56b9a66a5`，行 `ucol → collision / UnitBalance / unreal`。`Units\UnitBalance.slk` SHA-256 `ab1a8cfbebcb2abe68535b170117730726249c5fafef15c13695400d4b0a3327`，`hfoo=31`。地图对象覆写依 E-0229 X-1/U-1。
+- 验收：标准步兵半径为 `31/32`，自定义飞行单位覆盖 `ucol=48` 后为 `1.5`，原型农民覆盖 `ucol=0` 后按原版下界得到 `1/32`。首次接单、帧推进保留碰撞半径和默认到达半径，延迟安装对象库时回填原已挂单位。未供给值保留未解析状态。实际邻位扩展、查询 B、重算调度和航点推进沿留。
+- 对象数据依赖：E-0229 I-1/I-2 的 raw `out-20261114000303-e0229i-mod-entry-s4xa.json` 确认类型 2 的读写调用为 `6f0527b0/6f0527d0`。E-0319 的 `e0319q8e-ev5-static.txt` 与 E-0250 的 `e0250g-agile-asm.txt` 确认读体复制 4 字节浮点位型，E-0340 增补二十五①钉 `unreal` 基类旗为 2。现有 `objdata` 解析器区分 `real` 与 `unreal`，两路需要在 `UnitObjDb` 和 `game_session::object_merge` 的有效值层共用浮点承载。以小数 `ucol=48.5` 检查有效值及实体模板，保留辅对未决及来源、覆盖顺序规则。
+
+### 实现与验证
+
+- `objdata` 将类型 2 读为 `Unreal(f32)`，对象库与合入模型复用浮点有效值。正式装配在标准 `UnitBalance` 行与 `.w3u` 覆写之后钳制并换算 `collision`，运动链对账向已挂单位和新挂单位供给半径。
+- 菜单 Play 与 `--map` 的分阶段和同步入口共四次通过。标准步兵、自定义飞行单位和原型农民的半径分别为 `31/32`、`1.5`、`1/32`，首次移动后步兵的碰撞半径与 `0.8` 到达半径仍符合预期。Booty Bay 在供给对象库前以 `None` 表示未解析，供给后读出有效半径，同一单位在 108 帧抵达目标。
+- 定向测试 95 例通过。`minimal_local_map_tests` 2/2、`local_ready` 8/8、`motion_pathclose_e0250` 19/19、`motion_pathfind_e0250` 9/9、`motion_walk_e0250` 8/8、`motion_wire_e0250` 7/7、`objdata_e0229` 15/15、`objdb_e0229` 4/4、`objdb_record_replace_e0229` 5/5、`object_merge_e0229` 7/7、`world_entities_e0229` 6/6、`game_session_objdata_e0229` 5/5。晚装配回归另复跑并确认实际到达日志。
+- 客户端及 `--lib --no-default-features` 的 `cargo check --offline` 通过，触及 Rust 文件的 `rustfmt --check` 与 `git diff --check` 通过。日志见 `.local/local-order-loop/collision-*.log`。全量未跑（多窗口令），无头验证，零原版运行、attach 或新 REA job。

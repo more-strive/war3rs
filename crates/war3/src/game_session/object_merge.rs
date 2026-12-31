@@ -11,8 +11,8 @@
 //! - **归一化序（事实T-1）**：FUN_6f6e5ca0 相位 1（原版表数组）→相位 3（修改
 //!   表数组）；在库门 FUN_6f6d5740 未命中记录静默丢弃；施加产物仍是
 //!   CCustom*Data 自身**双数组**（非写库）——两表归一化后彼此独立。
-//! - **条目类型（增补五 事实I-1）**：type 0=int/1=real/2=Code2（读体
-//!   FUN_6f0527b0 未开）/3=string；辅对门 vt+0x14（w3a/w3d 开——等级/变体
+//! - **条目类型（增补五 事实I-1、E-0319、E-0340）**：type 0=int/1=real/2=unreal/3=string；
+//!   辅对门 vt+0x14（w3a/w3d 开——等级/变体
 //!   施加语义未证）。
 //!
 //! 覆盖序证据边界（任务纪律：E-0229 未闭合的覆盖序不自行决定，四类来源
@@ -95,22 +95,20 @@ pub struct FieldSource {
 // ② 字段绑定（结构化状态：Effective/Missing/Unknown/Conflict/Pending）
 // ---------------------------------------------------------------------------
 
-/// 有效值（原始字段承载——raw 转录，零游戏数值换算；Code2 不可入此型）。
+/// 有效值（原始字段承载——raw 转录，零游戏数值换算）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum EffectiveValue {
     /// type 0 条目 u32 原值（objdb 读侧另有 as i32 截断换算，本模型保留原值）。
     Int(u32),
-    /// type 1 条目 f32 位原值。
+    /// type 1 或 2 条目 f32 位原值。
     Real(f32),
     /// type 3 条目原串。
     Str(String),
 }
 
-/// 未知字段原因（值语义/施加语义未证两源）。
+/// 未知字段原因。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnknownReason {
-    /// type 2 读体未开（e0229 增补五沿留）——值语义未知。
-    Code2,
     /// 条目携辅对（vt+0x14 门=w3a/w3d 开——等级/变体施加语义未证）。
     UnprovenAux,
 }
@@ -399,14 +397,8 @@ impl<'a> MergeModel<'a> {
                     match non_own_pending(sources[*si].relation) {
                         // 非 Own 单来源：适用性/组合面未证 → Pending（不自行决定）。
                         Some(reason) => FieldBinding::Pending { reason, source },
-                        // Own 单来源：值语义门（Code2/辅对）后 Effective。
+                        // Own 单来源：辅对门后 Effective。
                         None => match &m.value {
-                            W3uValue::Code2(_) => FieldBinding::Unknown {
-                                source,
-                                reason: UnknownReason::Code2,
-                                value: m.value.clone(),
-                                aux: m.aux,
-                            },
                             _ if m.aux.is_some() => FieldBinding::Unknown {
                                 source,
                                 reason: UnknownReason::UnprovenAux,
@@ -417,7 +409,7 @@ impl<'a> MergeModel<'a> {
                                 value: EffectiveValue::Int(*v),
                                 source,
                             },
-                            W3uValue::Real(v) => FieldBinding::Effective {
+                            W3uValue::Real(v) | W3uValue::Unreal(v) => FieldBinding::Effective {
                                 value: EffectiveValue::Real(*v),
                                 source,
                             },

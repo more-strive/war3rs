@@ -60,7 +60,7 @@ use crate::world_entities::EntityId;
 
 use super::motion_chain::{MotionChainCells, UnitCommandRuntime};
 use super::motion_mapdomain::TerrainRectInput;
-use super::motion_pathfind::{movetp_mapping, path_block_mask_field};
+use super::motion_pathfind::{collision_to_radius90, movetp_mapping, path_block_mask_field};
 use super::motion_walk::UnitWalkRuntime;
 use super::unit_orders::{CUnitOrderRecord, UnitOrderMasks};
 
@@ -71,6 +71,7 @@ pub const FIELD_UMVS: u32 = u32::from_le_bytes(*b"umvs");
 /// `umvs` 所在标准带（E-0229 事实W-1：`umvs→spd/UnitBalance/int`）。
 const BAND_UMVS: &str = "UnitBalance";
 const FIELD_UMVT: u32 = u32::from_le_bytes(*b"umvt");
+const FIELD_UCOL: u32 = u32::from_le_bytes(*b"ucol");
 
 /// 工程承载的订单接收门开门位形（**非引擎值**；模块头「工程承载」）。
 pub const ENGINEERING_OPEN_MASKS: UnitOrderMasks = UnitOrderMasks {
@@ -212,6 +213,7 @@ struct WiredUnit {
 pub struct MotionWireState {
     speeds: UnitSpeedTable,
     pathing_masks: BTreeMap<[u8; 4], u32>,
+    collision_radii: BTreeMap<[u8; 4], f32>,
     wired: BTreeMap<u32, WiredUnit>,
     totals: WireTotals,
 }
@@ -222,28 +224,10 @@ impl MotionWireState {
         self.speeds = speeds;
     }
 
-    /// 装配有效 `UnitData.movetp` 对应的阻挡掩码（E-0250 C32）。
-    pub(crate) fn install_pathing_masks(&mut self, db: &UnitObjDb, map: Option<&W3uFile>) {
-        self.pathing_masks.clear();
-        if let Some(band) = db.band("UnitData") {
-            for key in band.row_keys() {
-                if let Some(mask) = db.standard_field(key, FIELD_UMVT).ok().and_then(block_mask) {
-                    self.pathing_masks.insert(id4(key), mask);
-                }
-            }
-        }
-        if let Some(map) = map {
-            for id in map_unit_ids(map) {
-                let mask = db
-                    .effective_field(&id, FIELD_UMVT, map)
-                    .ok()
-                    .and_then(|field| block_mask(field.value));
-                match mask {
-                    Some(mask) => self.pathing_masks.insert(id, mask),
-                    None => self.pathing_masks.remove(&id),
-                };
-            }
-        }
+    /// 装配有效移动类型与碰撞半径（E-0250 C32）。
+    pub(crate) fn install_pathing_fields(&mut self, db: &UnitObjDb, map: Option<&W3uFile>) {
+        self.pathing_masks = pathing_field(db, map, "UnitData", FIELD_UMVT, block_mask);
+        self.collision_radii = pathing_field(db, map, "UnitBalance", FIELD_UCOL, collision_radius);
     }
 
     /// 读取当前单位类型对应的 `CLrPath+0x9c` 入参。
@@ -256,12 +240,55 @@ impl MotionWireState {
     }
 }
 
-fn block_mask(field: FieldValue) -> Option<u32> {
+fn pathing_field<T>(
+    db: &UnitObjDb,
+    map: Option<&W3uFile>,
+    band_name: &str,
+    field_id: u32,
+    decode: fn(&FieldValue) -> Option<T>,
+) -> BTreeMap<[u8; 4], T> {
+    let mut values = BTreeMap::new();
+    if let Some(band) = db.band(band_name) {
+        for key in band.row_keys() {
+            if let Some(value) = db
+                .standard_field(key, field_id)
+                .ok()
+                .as_ref()
+                .and_then(decode)
+            {
+                values.insert(id4(key), value);
+            }
+        }
+    }
+    if let Some(map) = map {
+        for id in map_unit_ids(map) {
+            match db
+                .effective_field(&id, field_id, map)
+                .ok()
+                .and_then(|field| decode(&field.value))
+            {
+                Some(value) => values.insert(id, value),
+                None => values.remove(&id),
+            };
+        }
+    }
+    values
+}
+
+fn block_mask(field: &FieldValue) -> Option<u32> {
     let FieldValue::Str(value) = field else {
         return None;
     };
-    let name = std::str::from_utf8(&value).ok()?;
+    let name = std::str::from_utf8(value).ok()?;
     Some(path_block_mask_field(movetp_mapping(name.trim()).1))
+}
+
+fn collision_radius(field: &FieldValue) -> Option<f32> {
+    let FieldValue::Real(collision) = field else {
+        return None;
+    };
+    // CUnit::vt+0x16c (FUN_6f676e70) applies the lower bound before FUN_6f03f100.
+    Some(collision_to_radius90(collision.max(1.0)))
 }
 
 /// 订单接收门位形（工程承载，模块头）：可移动＝开门，其余＝关断。
@@ -368,6 +395,7 @@ pub fn reconcile(
     for a in &active {
         let key = a.key;
         let speed = state.speeds.speed(a.unit_id);
+        let collision_radius = state.collision_radii.get(&a.unit_id.to_be_bytes()).copied();
         // 放置体第①步：地图域钳制（增补五事实 AB；②邻位搜索／③碰撞调整未取证）。
         let pos = rt.placement_clamp(a.xy);
         // 放置体第⑤步：终值写回描述块（增补六事实 AL／C22）。
@@ -388,6 +416,7 @@ pub fn reconcile(
                 // 行走链并行挂接（挂接位＝同一钳制后放置位；provider 域）。
                 walk.attach(key, pos);
                 walk.set_unit_speed(key, speed.unwrap_or(0.0));
+                walk.set_collision_radius(key, collision_radius);
                 state.wired.insert(
                     key,
                     WiredUnit {
@@ -401,6 +430,7 @@ pub fn reconcile(
                 let Some(wired) = state.wired.get_mut(&key) else {
                     continue;
                 };
+                walk.set_collision_radius(key, collision_radius);
                 if wired.speed_resolved {
                     continue;
                 }
