@@ -135,3 +135,10 @@
 
 - 实现：四档共用 `PathGrid::ring_blocked_mask` 与单格通行读取，`Pathfinder::search_cells_with_radius` 按 provider 半径选环和掩码，保持八邻节点分配次序。正式对局的移动瞄点仍取订单目标。
 - 验证：`motion_pathfind_e0250` 10/10（含既有三场景真字节父链）、`motion_pathclose_e0250` 19/19、`motion_walk_e0250` 8/8、`motion_wire_e0250` 7/7、`local_ready` 8/8、`minimal_local_map_tests` 2/2，共 54 例。客户端与 `--lib --no-default-features` 的 `cargo check --offline`、触及 Rust 文件的 `rustfmt --check` 和 `git diff --check` 通过。日志在 `.local/local-order-loop/radius-expansion-*.log`。全量未跑（多窗口令）。未运行原版、attach 或提交新 REA job。
+
+## 正式对局航点扫描与重算证据
+
+- 认领 E-0250 扫描、航点截断和返回状态的静态取证，范围与输入见 E-0250 增补二十九。核对基准双哈希，复用 E-0250h/E-0261 的调用与线扫证据，以及 `probe_e0250e_cells.py::Img` 的 PE 映射。
+- 拟行扫描使用 A 查询器，四档同格范围为 1/4/9/16 格。地形阻挡写空项，单位冲突调度保留候选计数。航点截断在距离平方小于或等于原版软算的 `0.49²` 时进入。重算节流状态 2 经逐帧门停速；获准但无法完成的搜索仍可交付已写的部分路径。
+- 后续：用原版真图核对 B 的初始化、比例/距离及格行状态，同时逐帧对照 A/B 索引、瞄点和速度。当前正式对局瞄点仍沿用移动订单目标，A* 父链向量继续只覆盖搜索层。
+- 验证：静态脚本 `--write` 与 `--check` 一致，各检查 25 个函数体、5 张跳表、10 个分支指令。`cargo test --offline -p war3 --test evidence_index_format` 6/6 通过，`git -c core.whitespace=cr-at-eol diff --check` 通过。未运行原版、attach 或提交新 REA job。全量未跑（多窗口令）。
