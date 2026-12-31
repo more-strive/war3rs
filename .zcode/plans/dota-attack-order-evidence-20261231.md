@@ -21,3 +21,10 @@
 - `python evidence/parsers/probe_e0257_attack_order_dispatch.py --write` 与 `--check` 均输出 `PASS=85 FAIL=0`。摘要 SHA-256 为 `7047234f22955b12fd2a8ac9d37b0e7972caa370910e7a6f027fb2f805e72bfa`。
 - `cargo test -p war3 --test evidence_index_format` 构建 `document-features` 遇到 MSVC `LNK1104`。用 `rustc --edition 2021 --test` 独立构建同一套索引测试并运行，实际 `6 passed; 0 failed`。
 - 全量未跑（多窗口令）。
+
+## 续刀：索敌圆查与任务栈
+
+- E-0257 增补九登记 provider 圆门和枚举顺序、无符号评分比较，以及临时目标结束后的重派。静态探针 `probe_e0257_attack_acquisition.py` 复用增补八的 PE `Image` 与二进制身份。行为契约复用 E-0250 的碰撞半径换算、E-0254 的软浮点算子、E-0318 的联盟掩码、E-0258-f 的任务构造，以及 E-0278/E-0340 R553 的任务处理转录。
+- 圆查验收覆盖含源/候选半径的等边界。评分验收覆盖无符号高低字优先、同分选近、等距保留首项。临时攻击结束验收覆盖只在实际弹出 `0xd016f` 后续派、无快照重派前驱栈顶、有快照先派旧目标 XY。
+- 未决：原版死亡通知到攻击收尾的实参分支，首波模式与旗值，最终续走原 XY 的整链，provider 桶重挂顺序，评分尾部字段和初始随机时序。行为消费及实图验证交由写码窗。
+- 静态探针 `--write` 和 `--check` 均输出 `PASS=41 FAIL=0`，摘要 SHA-256 `3e72d55e4a7d5bdce7e61697510cdbdd8cd164026edeca84bac4e0965343bc92`。`cargo test -p war3 --test evidence_index_format` 本机仍因 `document-features` 链接 `LNK1104` 退出 1。对应测试独立编译执行 `6 passed; 0 failed`。全量未跑（多窗口令）。
