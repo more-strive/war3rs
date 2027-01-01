@@ -133,3 +133,11 @@
 - 验收在正式 DotA Play 断言地图上的 `n008/e00R/u00M` 实例均置位，重装脚本域后用 `CreateUnit` 和 `IsUnitType` 检查建筑、普通单位及未知类型。无对象库时创建不置位。已创建实例的换型和结构影撤贴由原版生命周期路径处理。
 
 - 对象类型目录迁到 `objdb`，脚本创建与结构影查询共享同一份目录。正式 DotA Play 真档 1/1，`jass_enum_rng_e0269` 19/19、`unit_ack_e0213` 14/14、结构影单测 6/6。`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。全量未跑（多窗口令）。
+
+## 单位创建扎根旗契约
+
+- E-0336 扎根增补、E-0259 原始转录 `6f4192eb`。创建能力列表中的别名经 AbilityData 的 `code=Aroo` 分派到 `6f419230`，置 `unit+0x5c` 位 27。复用已随正式 Play 装入且随脚本域重装的 `UnitInitTable::is_rooted`，与位 16 分开写入。将 `unit_ack::CUNIT_FLAGS_BIT27` 指向同一位常量，保留旧读面。
+- 验收真 DotA 地图实例的 `e00R` 置位、`n008/u00M` 清位。脚本域重装后以 `CreateUnit` 检查同一组，并覆盖普通、未知类型。无初始表的合成域沿用清位。动态添加和移除 Aroo、扎根注文及覆盖资源影响沿留，不能以初始表替代活动能力。
+- 活动视野重建需补核 `6fbec4cc` 上限写方、旗门的特殊上限、昼夜切换重算、地图高度带供给及载运 Acar。正式投影帧继续等候这些输入。
+
+- 真 DotA Play 1/1，`battle_unit_anim_e0336e` 8/8、`jass_enum_rng_e0269` 19/19、`unit_ack_e0213` 14/14。`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。全量未跑（多窗口令）。

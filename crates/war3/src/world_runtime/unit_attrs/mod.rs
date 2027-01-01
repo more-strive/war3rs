@@ -1078,6 +1078,7 @@ pub mod unit_flags_5c {
     pub const EXPLODED: u32 = 0x0000_2000;
     pub const STRUCTURE: u32 = 0x0001_0000;
     pub const PAUSED: u32 = 1 << 21;
+    pub const ROOTED: u32 = 0x0800_0000;
     pub const ILLUSION: u32 = 0x4000_0000;
 }
 

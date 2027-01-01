@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::math::softfloat::{int_to_f32, soft_add, soft_mul};
+use crate::world_runtime::unit_attrs::unit_flags_5c;
 use crate::world_runtime::world_sim_sub::prmaps_patrol::PatrolError;
 
 use super::{
@@ -154,7 +155,15 @@ impl TickExecCore {
             .structure_shadow_types
             .is_building(&unit_id.to_be_bytes())
         {
-            unit.flags_5c |= crate::world_runtime::unit_attrs::unit_flags_5c::STRUCTURE;
+            unit.flags_5c |= unit_flags_5c::STRUCTURE;
+        }
+        // E-0336: initialization of CAbilityRoot sets bit 27 at 0x6f4192eb.
+        if self
+            .unit_init_table
+            .as_ref()
+            .is_some_and(|table| table.is_rooted(unit_id as u32))
+        {
+            unit.flags_5c |= unit_flags_5c::ROOTED;
         }
         // E-0229/E-0250: 0x6f64d530 scales HP by the owner's handicap and
         // 0x6f6350d0/de install max life before writing the same value as current life.

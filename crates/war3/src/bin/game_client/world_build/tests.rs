@@ -295,7 +295,14 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             units.peek().is_some(),
             "expected a placed unit of type {id:?}"
         );
-        assert!(units.all(|unit| unit.flags_5c & unit_flags_5c::STRUCTURE != 0));
+        for unit in units {
+            assert_ne!(unit.flags_5c & unit_flags_5c::STRUCTURE, 0, "{id:?}");
+            assert_eq!(
+                unit.flags_5c & unit_flags_5c::ROOTED != 0,
+                id == b"e00R",
+                "{id:?}"
+            );
+        }
     }
     assert_eq!(
         launch.driver.chain().structure_shadow_type_fields(b"hfoo"),
@@ -551,14 +558,24 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
         value: 0,
     };
     let player = core.try_call("Player", &[integer(0)]).unwrap();
-    for (id, structure) in [(b"n008", 1), (b"hfoo", 0), (b"zZZZ", 0)] {
+    for (id, structure, rooted) in [
+        (b"n008", 1, false),
+        (b"e00R", 1, true),
+        (b"u00M", 1, false),
+        (b"hfoo", 0, false),
+        (b"zZZZ", 0, false),
+    ] {
         let unit = core
             .try_call(
                 "CreateUnit",
                 &[player, integer(i32::from_be_bytes(*id)), zero, zero, zero],
             )
             .unwrap();
-        assert!(core.units().contains_key(&unit.value), "{id:?}");
+        assert_eq!(
+            core.units()[&unit.value].flags_5c & unit_flags_5c::ROOTED != 0,
+            rooted,
+            "{id:?}"
+        );
         let actual = core.try_call("IsUnitType", &[unit, integer(2)]).unwrap();
         assert_eq!(actual.value, structure, "{id:?}");
     }

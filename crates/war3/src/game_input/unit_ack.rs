@@ -220,7 +220,7 @@ pub const CUNIT_FLAGS_BIT25: u32 = 0x200_0000;
 /// [CUnit+0x5c] bit26（0x4000000；建造中反馈旗 B〔R417〕＝谓词 FUN_6f66ecd0）。
 pub const CUNIT_FLAGS_BIT26: u32 = 0x400_0000;
 /// [CUnit+0x5c] bit27（0x8000000；slot60 位基门末判〔R417〕）。
-pub const CUNIT_FLAGS_BIT27: u32 = 0x800_0000;
+pub const CUNIT_FLAGS_BIT27: u32 = crate::world_runtime::unit_attrs::unit_flags_5c::ROOTED;
 
 /// [CUnit+0x5c] 五位业务名终表（R417 e0318 增补节位表补条·位谱
 /// bit16:3/bit19:10/bit25:34/bit26:4/bit27:12 站）。
