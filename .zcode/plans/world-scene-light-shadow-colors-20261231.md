@@ -157,3 +157,11 @@
 - 范围为显式触发站的网格消费。正式脚本的活 Aroo、旧位置及同帧事件顺序仍需接入，活动视野掩码的写方沿用前节未决项。
 
 - 定向验证：`cargo check -p war3 --lib --bin game_client` 退出 0。结构影 lib 7/7、`team_shadow_e0264` 8/8、`render_terrain_shadow_projection_e0300` 5/5。全量未跑（多窗口令）。
+
+## 正式 Play 创建时的结构影
+
+- E-0336 的共享创建漏斗在 `6f65a3be` 进入 `6f66c930`。校读 `evidence/raw/out-20261116165637-ev-p2-deathsource-i-verdict-bhd2.json` 的成功反编译与 E-0259 原始转录 `6f66d714/d71f`，确认初始化（含重建）在 `0xd014a` 发射后调用 `6f64c1e0(0,0)`、`6f64c1e0(1,0)`。新单位的清除臂因主影初值 -1 无效果。E-0250 的 `6f66ca86→6f635de0` 已在该站前写位置提供者，`6f64c20f/217` 再读现位。复用 `TickExecCore::unit_position`、`MapDomainRect::clamp` 与现有 32 单位钳制余量。产品放置链仍缺原版邻位搜索与碰撞调整，影印使用现有放置终值。
+- E-0264/E-0249/E-0298 资源和样点复用 `StructureShadowTypes`、`read_world_asset`、`StructureShadow::load`、`ShadowLifecycle::show_structure` 及 `MapShadowPixels` 的贴印与相交块编号。按已生效建筑影名去重，资源链为地图优先、安装补位。正式 Play 在脚本运行前供应地图静态影和解析后的掩码，重装脚本域以静态影重建活网格。创建时以初始能力表给 Aroo 门，普通单位或空影名不贴印。
+- 验收真 DotA 地图实例改变结构影计数且静态位不变，重装后回到原始静态影。以 `CreateUnit` 和 `CreateUnitAtLoc` 创建两个同点酒馆，断言 24 个样点计数从 0 递增到 2，再验树形建筑、普通及未知类型。后续显隐、承伤死亡、移动旧位置、动态 Aroo 及活动掩码在各自触发站接入。
+
+- `cargo check -p war3 --lib --bin game_client` 与 `cargo check -p war3 --no-default-features --lib` 退出 0（既有告警）。真 DotA 正式 Play 1/1，结构影 lib 7/7，`team_shadow_e0264` 8/8，`render_terrain_shadow_projection_e0300` 5/5。全量未跑（多窗口令）。

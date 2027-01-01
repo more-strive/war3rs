@@ -158,11 +158,11 @@ impl TickExecCore {
             unit.flags_5c |= unit_flags_5c::STRUCTURE;
         }
         // E-0336: initialization of CAbilityRoot sets bit 27 at 0x6f4192eb.
-        if self
+        let initial_aroo = self
             .unit_init_table
             .as_ref()
-            .is_some_and(|table| table.is_rooted(unit_id as u32))
-        {
+            .is_some_and(|table| table.is_rooted(unit_id as u32));
+        if initial_aroo {
             unit.flags_5c |= unit_flags_5c::ROOTED;
         }
         // E-0229/E-0250: 0x6f64d530 scales HP by the owner's handicap and
@@ -207,7 +207,25 @@ impl TickExecCore {
             },
         );
         self.unit_entity.insert(h, entity);
+        #[cfg(feature = "render")]
+        self.initialize_structure_shadow(h, initial_aroo);
         h
+    }
+
+    #[cfg(feature = "render")]
+    fn initialize_structure_shadow(&mut self, handle: i32, initial_aroo: bool) {
+        let unit = &self.units[&handle];
+        let (building, name) = self.structure_shadow_types.fields(&unit.unit_id.to_be_bytes());
+        let Some(name) = name.and_then(|bytes| std::str::from_utf8(bytes).ok()) else {
+            return;
+        };
+        if !building {
+            return;
+        }
+        let position = self.unit_position(handle).expect("newly registered unit");
+        if let Some(shadows) = &mut self.structure_shadows {
+            shadows.initialize_unit(handle, name, unit.flags_5c, initial_aroo, position);
+        }
     }
 
     /// 折叠域读（+0x4cc MinY/+0x4d0 MinX/+0x4d4 MaxY/+0x4d8 MaxX——布局钉定

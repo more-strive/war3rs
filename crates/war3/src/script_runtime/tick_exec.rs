@@ -519,6 +519,8 @@ pub struct TickExecCore {
     pub(crate) unit_spawn_hp: std::sync::Arc<BTreeMap<[u8; 4], i32>>,
     /// Effective E-0340 building flag and E-0264 structure shadow name by unit type.
     pub(crate) structure_shadow_types: std::sync::Arc<crate::objdb::StructureShadowTypes>,
+    #[cfg(feature = "render")]
+    pub(crate) structure_shadows: Option<crate::render::terrain_fog_mask::WorldStructureShadows>,
     /// Shared unit data for GetUnitName (E-0318 Q4).
     pub(crate) unit_name_profile: Option<(
         std::sync::Arc<crate::objdb::UnitObjDb>,
@@ -848,6 +850,8 @@ impl TickExecCore {
             unit_name_profile: None,
             unit_spawn_hp: Default::default(),
             structure_shadow_types: Default::default(),
+            #[cfg(feature = "render")]
+            structure_shadows: None,
             float_game_states: BTreeMap::new(),
             camera_bound_folds: None,
             items: BTreeMap::new(),

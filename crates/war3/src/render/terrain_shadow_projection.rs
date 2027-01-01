@@ -20,7 +20,7 @@
 //! # 未闭合与显式拒绝
 //!
 //! - E-0298 的 `war3map.shd` 静态影与 W3E 边界位已装入全局 `ctx+0x240` 网格。
-//!   结构影的实例写入和活动窗的帧合成尚未接线（E-0264／E-0300）。生产路径仍无完整掩码输入，
+//!   正式 Play 的建筑创建已写入活网格（E-0264）。可见性与活动窗仍待正式帧供给（E-0300），
 //!   构造 GPU 链遇 `ShadowMaskSource::Pending` 返回 [`ShadowProjectionError::MaskPending`]。
 //! - **地形/悬崖法线光照施加站未闭**（E-0252 R-G2）；本模块不把法线接入光照，
 //!   `lighting_consumed` 恒 `false`。

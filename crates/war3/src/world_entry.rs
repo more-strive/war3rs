@@ -818,6 +818,8 @@ pub struct WorldEntryChain {
     /// E-0229/E-0250: effective `uhpm` rows, shared with each script lane at installation.
     unit_spawn_hp: std::sync::Arc<BTreeMap<[u8; 4], i32>>,
     structure_shadow_types: std::sync::Arc<crate::objdb::StructureShadowTypes>,
+    #[cfg(feature = "render")]
+    structure_shadow_supply: Option<crate::render::terrain_fog_mask::WorldStructureShadows>,
     /// 能力对象库供给面（CMD-CARD-W 2026-12-22：通用命令卡按钮域解析域
     /// ——宿主经 [`Self::set_ability_db`] 装入。None=未供给＝通用段空）。
     ability_db: Option<std::sync::Arc<crate::objability::AbilityObjDb>>,

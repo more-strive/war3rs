@@ -69,6 +69,40 @@ impl WorldEntryChain {
         self.structure_shadow_types.fields(id)
     }
 
+    /// E-0264: supply the map's shadow grid and effective buildingShadow masks
+    /// before the script lane runs the initial unit creation.
+    #[cfg(feature = "render")]
+    pub fn install_structure_shadows(
+        &mut self,
+        pixels: &crate::render::terrain_fog_mask::MapShadowPixels,
+        mut map: Option<&mut crate::mapload::MapArchive>,
+        mut read: impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+    ) {
+        use crate::render::terrain_fog_mask::WorldStructureShadows;
+        use crate::render::world_scene::read_world_asset;
+
+        self.structure_shadow_supply = terrain_rect_input(self.session.terrain())
+            .and_then(|terrain| terrain.rect())
+            .filter(|b| b.x_min < b.x_max && b.y_min < b.y_max)
+            .map(|bounds| {
+                WorldStructureShadows::load(
+                    pixels,
+                    bounds,
+                    self.structure_shadow_types.building_shadow_names(),
+                    &mut |path: &str| read_world_asset(map.as_deref_mut(), &mut read, path),
+                )
+            });
+    }
+
+    /// Map SHD samples with the script lane's E-0264 structure counts applied.
+    #[cfg(feature = "render")]
+    pub fn structure_shadow_pixels(
+        &self,
+    ) -> Option<&crate::render::terrain_fog_mask::MapShadowPixels> {
+        let shadows = self.script.as_ref()?.domain.core.structure_shadows.as_ref()?;
+        Some(&shadows.pixels)
+    }
+
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面——fires/dispatch/
     /// 动作帧栈执行明细；每帧整体替换。journal 侧=[`crate::tick_runtime::
     /// JournalOp::ScriptTick`] 摘要）。

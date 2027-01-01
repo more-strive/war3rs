@@ -684,6 +684,15 @@ impl StructureShadowTypes {
     pub(crate) fn fields(&self, id: &[u8; 4]) -> (bool, Option<&[u8]>) {
         (self.is_building(id), self.names.get(id).map(Box::as_ref))
     }
+
+    #[cfg(feature = "render")]
+    pub(crate) fn building_shadow_names(&self) -> impl Iterator<Item = &str> {
+        self.buildings
+            .iter()
+            .filter_map(|id| self.names.get(id))
+            .filter_map(|name| std::str::from_utf8(name).ok())
+            .filter(|name| !name.is_empty())
+    }
 }
 
 impl UnitObjDb {

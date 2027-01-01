@@ -36,6 +36,7 @@ use crate::render::terrain_fog_lut::{FogDepth, CORNER_BOUNDARY_MASK};
 mod structure_shadow;
 mod visibility;
 pub use structure_shadow::StructureShadow;
+pub(crate) use structure_shadow::WorldStructureShadows;
 
 pub(super) const SHADOW_PIXELS_PER_CELL: usize = 4;
 const BOUNDARY_BIT: u8 = 0x10;
@@ -51,7 +52,7 @@ fn encode_shadow_pixel(low_bits: u8) -> u8 {
 }
 
 /// 地图装载后的 ShadowPixel 网格（E-0298，`ctx+0x240`）。
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct MapShadowPixels {
     width: usize,
     height: usize,

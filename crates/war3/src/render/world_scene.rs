@@ -268,7 +268,7 @@ pub struct WorldScene {
     team_input: Option<crate::render::model3d::TeamColorMeshInput>,
 }
 
-fn read_world_asset(
+pub(crate) fn read_world_asset(
     map: Option<&mut crate::mapload::MapArchive>,
     read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     path: &str,

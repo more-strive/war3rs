@@ -1,10 +1,78 @@
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
 use crate::blp::{decode_bgra_mip, Pixels};
 use crate::math::cvtt::cvttss2si_i32;
 use crate::render::splat_pass::SHADOW_TEX_PREFIX;
 use crate::render::terrain_model_load::{strip_extension, ModelSource};
+use crate::render::unit_shadow::{ShadowLifecycle, StructureShadowOp};
 use crate::tga::decode_engine;
+use crate::world_runtime::motion_mapdomain::MapDomainRect;
+use crate::world_runtime::motion_values::CELL_MAP_MARGIN_BITS;
 
 use super::{encode_shadow_pixel, MapShadowPixels};
+
+/// Map-scoped E-0264 shadow state. Each script lane starts from the loaded SHD
+/// samples and shares the decoded buildingShadow masks.
+#[derive(Debug, Clone)]
+pub(crate) struct WorldStructureShadows {
+    pub(crate) pixels: MapShadowPixels,
+    bounds: MapDomainRect,
+    masks: Arc<BTreeMap<String, StructureShadow>>,
+    units: BTreeMap<i32, ShadowLifecycle>,
+    dirty_blocks: BTreeSet<usize>,
+}
+
+impl WorldStructureShadows {
+    pub(crate) fn load<'a>(
+        pixels: &MapShadowPixels,
+        bounds: MapDomainRect,
+        names: impl Iterator<Item = &'a str>,
+        source: &mut dyn ModelSource,
+    ) -> Self {
+        let masks = names
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .filter_map(|name| Some((name.to_owned(), StructureShadow::load(source, name)?)))
+            .collect();
+        Self {
+            pixels: pixels.clone(),
+            bounds,
+            masks: Arc::new(masks),
+            units: BTreeMap::new(),
+            dirty_blocks: BTreeSet::new(),
+        }
+    }
+
+    /// The show arm at 6f66d71f reads the position after initial placement.
+    pub(crate) fn initialize_unit(
+        &mut self,
+        unit: i32,
+        name: &str,
+        flags_5c: u32,
+        initial_aroo: bool,
+        position: [f32; 2],
+    ) {
+        let mut state = ShadowLifecycle::reset();
+        if let Some(op) = state.show_structure(flags_5c, initial_aroo, Some(name)) {
+            self.units.insert(unit, state);
+            let position = self.bounds.clamp(position, f32::from_bits(CELL_MAP_MARGIN_BITS));
+            self.stamp(op, position);
+        }
+    }
+
+    fn stamp(&mut self, op: StructureShadowOp<'_>, position: [f32; 2]) {
+        let Some(mask) = self.masks.get(op.name) else {
+            return;
+        };
+        let b = self.bounds;
+        let bounds = [b.x_min, b.y_min, b.x_max, b.y_max];
+        if let Some(rect) = self.pixels.stamp_structure_shadow(mask, position, bounds, op.show) {
+            self.dirty_blocks
+                .extend(self.pixels.structure_shadow_dirty_blocks(rect));
+        }
+    }
+}
 
 /// 原版结构影图（E-0264，`FUN_6f72f200`），掩码保留源纹理的行序。
 #[derive(Debug, PartialEq, Eq)]

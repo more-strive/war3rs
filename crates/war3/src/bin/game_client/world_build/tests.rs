@@ -323,6 +323,14 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             .count(),
         21792,
     );
+    let active_shadow = launch.driver.chain().structure_shadow_pixels().unwrap();
+    assert_eq!(active_shadow.dimensions(), shadow.dimensions());
+    assert!(active_shadow
+        .bytes()
+        .iter()
+        .zip(shadow.bytes())
+        .all(|(active, base)| (active ^ base) & 0x11 == 0));
+    assert!(active_shadow.bytes().iter().any(|pixel| pixel & 0x0e != 0));
     check_console(&mut launch, "nightelf");
     let snapshot = launch.driver.chain().world_state();
     let ground = launch.geoset_face.as_ref().expect("terrain draw list");
@@ -544,11 +552,14 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
         .fog_map;
     fog.reset_planes(0, 1);
     chain.install_script_lane(Vec::new(), Vec::new()).unwrap();
+    assert_eq!(
+        chain.structure_shadow_pixels().unwrap().bytes(),
+        shadow.bytes()
+    );
     let fog = chain.minimap_fog_grid().unwrap();
     assert_eq!((fog.width, fog.height, fog.stride), (128, 128, 128));
     assert!(fog.masked_plane.iter().all(|&value| value == 0xffff));
     assert!(fog.visible_plane.iter().all(|&value| value == 0));
-    let core = &mut chain.script_exec_mut().unwrap().core;
     let integer = |value| Slot {
         kind: slot_kind::INTEGER,
         value,
@@ -557,14 +568,21 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
         kind: slot_kind::REAL,
         value: 0,
     };
-    let player = core.try_call("Player", &[integer(0)]).unwrap();
-    for (id, structure, rooted) in [
-        (b"n008", 1, false),
-        (b"e00R", 1, true),
-        (b"u00M", 1, false),
-        (b"hfoo", 0, false),
-        (b"zZZZ", 0, false),
+    let player = chain
+        .script_exec_mut()
+        .unwrap()
+        .core
+        .try_call("Player", &[integer(0)])
+        .unwrap();
+    for (id, structure, rooted, expected_samples) in [
+        (b"n008", 1, false, 24),
+        (b"e00R", 1, true, 46),
+        (b"u00M", 1, false, 57),
+        (b"hfoo", 0, false, 0),
+        (b"zZZZ", 0, false, 0),
     ] {
+        let before = chain.structure_shadow_pixels().unwrap().bytes().to_vec();
+        let core = &mut chain.script_exec_mut().unwrap().core;
         let unit = core
             .try_call(
                 "CreateUnit",
@@ -578,6 +596,26 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
         );
         let actual = core.try_call("IsUnitType", &[unit, integer(2)]).unwrap();
         assert_eq!(actual.value, structure, "{id:?}");
+        let mut copies = 1;
+        if id == b"n008" {
+            let loc = core.try_call("Location", &[zero, zero]).unwrap();
+            core.try_call(
+                "CreateUnitAtLoc",
+                &[player, integer(i32::from_be_bytes(*id)), loc, zero],
+            )
+            .unwrap();
+            copies += 1;
+        }
+        let after = chain.structure_shadow_pixels().unwrap().bytes();
+        let mut changed = 0;
+        for (&old, &new) in before.iter().zip(after) {
+            if old != new {
+                assert_eq!(old & 0x11, new & 0x11);
+                assert_eq!((new >> 1) & 7, ((old >> 1) & 7) + copies);
+                changed += 1;
+            }
+        }
+        assert_eq!(changed, expected_samples, "{id:?}");
     }
 }
 

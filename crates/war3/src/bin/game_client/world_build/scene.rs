@@ -167,7 +167,7 @@ impl WorldAssemblyStepper {
             }
         };
         let unit_table = unitui.as_deref().map(UnitModelTable::from_band);
-        let map_assets = match war3::mapload::MapArchive::open(Path::new(map_path)) {
+        let mut map_assets = match war3::mapload::MapArchive::open(Path::new(map_path)) {
             Ok(archive) => Some(archive),
             Err(error) => {
                 println!("SCENE-MAP-ASSETS-FAILED map={map_path:?} error={error}");
@@ -175,9 +175,14 @@ impl WorldAssemblyStepper {
             }
         };
         driver.chain_mut().set_unit_obj_db(db.clone());
-        let prelude = driver
-            .chain_mut()
-            .assemble_prelude(db.as_ref(), &families);
+        let chain = driver.chain_mut();
+        chain.assemble_prelude(db.as_ref(), &families);
+        if let Some(terrain) = terrain_face {
+            chain.install_structure_shadows(&terrain.shadow_pixels, map_assets.as_mut(), |p| {
+                hud.read_texture_bytes(p)
+            });
+        }
+        let prelude = chain.prelude().expect("prelude assembled");
         let terrain_z = terrain_face
             .as_ref()
             .and_then(|t| war3::render::world_scene::TerrainZModel::from_terrain_data(&t.data));
