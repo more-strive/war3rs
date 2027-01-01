@@ -1,0 +1,10 @@
+map\Units\UnitBalance.slk: 603499 bytes SHA256 a7802ca9d607d1a68eeeaa4f2a23e9b87267778a42c63f06c5cfd9af01eb05cf
+n008: sight=Some("500") nsight=Some("500")
+e00R: sight=Some("1900") nsight=Some("800")
+u00M: sight=Some("1900") nsight=Some("800")
+hfoo: sight=Some("1400") nsight=Some("800")
+map\Units\UnitMetaData.slk: present=false
+map\war3map.w3u: present=false
+War3Patch.mpq\Units\UnitMetaData.slk: 66482 bytes SHA256 4794cd724d1769cacab9a80c925d4df17a6514477d92815d5549d8e56b9a66a5
+usin: ["nsight", "UnitBalance", "-1", "int"]
+usid: ["sight", "UnitBalance", "-1", "int"]

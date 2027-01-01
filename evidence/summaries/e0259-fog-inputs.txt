@@ -1,0 +1,66 @@
+Targets: Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+         War3.exe 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Reproduce instructions: python -I evidence/parsers/e0259-fog-inputs.py
+Raw: evidence/raw/e0259-fog-inputs.txt
+SHA256: dbffb9186d396faadfbdd264c09b0b466dbace9193bcdcffd00f93042a265c02
+The running game and shared REA sessions were not used. Both reads matched.
+
+Terrain height band:
+  6f1c8259 -> 6f2323c0, the only direct caller, in 6f1c7fe0.
+  6f2323e0..46c: y-major grid, stride 1 << fog+68. For each (x,y),
+  start at i16 -1. Sample (4*x+dx,4*y+dy) for dx,dy in 0..3 inclusive,
+  dx outermost. Keep signed max of i16(sample << 7). Store in fog+38.
+  6f76e560(x,y,null) reads the base through 6f726900 (E-0314) and the
+  additional value through 6f7654c0. The base converts each subcell axis
+  with signed division (axis+2)/4, indexes the row-major corner table,
+  and returns corner+0xa & 15. The base returns -1 for out-of-range
+  subcell indices. 6f7654c0 visits 0x2c-byte records of the 6f7710e0
+  singleton, count at +4 and pointer at +8. Each record has the inclusive
+  bounds (y0,x0,y1,x1) at +0xc and row-major i32 samples at +0x24. It
+  returns a separate hit flag and a value maximized from -1. 6f76e560
+  compares that value with the base on hit. This path is deterministic.
+  6f6a20e3..f8 hands the same singleton to 6f762750 in the destructable
+  domain. The complete record construction and height-update order are open.
+  Test vector for a 2x1 fog grid: corner levels [[0,2,4],[1,3,5]] give
+  base bands [384,640]. An additional level 6 at subcell (1,1) gives 768
+  in the first cell. That update cannot be represented by corner data alone.
+
+Sight fields and radius:
+  Type row +18c stores sight, +190 stores nsight (6f64f371/388 in
+  e0259-world-fog-shadow.txt). Day getter 6f64d6f0 -> 6f64d710;
+  night getter 6f64d660 -> 6f64d680. Failed type lookup reads the zero
+  slot 6fbb81d4 (E-0134). 6f66b720 initializes +fc from day and adds
+  the software-float (night-day) if the day/night +80 predicate is clear.
+  6f016290 loads integer 1800 into EDX, 6fbec4cc into ECX and tail-jumps
+  to the E-0211 integer-to-float store 6f053b90. The three other .text
+  references to that address are reads/address load in 6f67c7b0.
+  6f67c7c9..846 uses the raw value when it is below 1800 and
+  abs(soft_sub(raw,1800)) >= f32(0x3a83126f); otherwise it uses 1800.
+  6f67c84d..8c2 applies a second cap when the dependency's +20 bit 1 and
+  unit+20 bit 10 are both set. 6f67c8c4..917 further caps to Misc's
+  DyingRevealRadius when unit+5c bit 5 is set. The second cap's data
+  inputs are not yet closed.
+  6f64e7e0 -> 6f231bb0: soft multiply by fog+70 (X scale), emit 0 for
+  scaled <= 0, otherwise 6f054060 soft-adds 0.5 and passes through
+  6f053a90 before 6f052f30 produces the integer. Store low 16 bits at
+  unit+10c. Hosts are unit creation, a visibility application and the
+  frame sweep. 6f234197 refreshes on a non-null unit+110.
+  6f672d60 dispatches 0x80264 -> 6f672c70 and 0x80265 -> 6f673110.
+  Respectively soft-subtract day minus night and night minus day, then
+  pass the delta to 6f653170, which uses +fc and stores the resulting
+  reference in +110. Event source is E-0313 6f266020. The product clock
+  event connection and additional visibility flags remain open.
+
+Resource inputs:
+  Raw evidence/raw/e0259-unit-sight-assets.txt
+  SHA256 50e97fa0ce2ed82f5226ae58e6fcea796309b4fbaee47bea57142d26d773bf4b
+  Use the repository war3 rlib (render enabled) and dependency search
+  paths to compile evidence/parsers/e0300-e0313-light-shadow-assets.rs.
+  Run with testdata/DotA v6.83d.w3x, testdata/WarcraftIIIFrozenThrone,
+  then --unit-sight. Keep the UnitBalance/UnitMetaData/.w3u identity lines,
+  sight=/nsight= rows and usin/usid metadata lines. Both runs matched.
+  Map UnitBalance overrides the installation band. UnitMetaData resolves
+  from War3Patch.mpq. Logs retain byte counts and file hashes. Integers
+  are read as SYLK cells by objdb::StdBand::load; no .w3u is present.
+  Day/night value pairs: n008 (500,500), e00R (1900,800), u00M (1900,800),
+  hfoo (1400,800). These pairs are the unbounded type values.

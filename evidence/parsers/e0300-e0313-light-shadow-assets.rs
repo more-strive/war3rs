@@ -28,6 +28,11 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let map_path = args.next().expect("map path");
     let install_path = args.next().expect("install root");
+    let mut args = args.peekable();
+    let unit_sight = args.peek().is_some_and(|arg| arg == "--unit-sight");
+    if unit_sight {
+        args.next();
+    }
     let mut map = MapArchive::open(Path::new(&map_path)).unwrap();
     let mut install = EffectChain::open(Path::new(&install_path)).unwrap();
     for name in [
@@ -101,10 +106,19 @@ fn main() {
         );
         let balance = war3::objdb::StdBand::load("UnitBalance", 0, &bytes).unwrap();
         for id in [b"n008", b"e00R", b"u00M", b"hfoo"] {
-            let flag = balance
-                .cell(id, b"isbldg")
-                .map(|cell| String::from_utf8_lossy(&cell.value));
-            println!("{}: isbldg={flag:?}", String::from_utf8_lossy(id));
+            let read_cell = |column: &[u8]| {
+                balance
+                    .cell(id, column)
+                    .map(|cell| String::from_utf8_lossy(&cell.value))
+            };
+            let flag = read_cell(b"isbldg");
+            let id = String::from_utf8_lossy(id);
+            println!("{id}: isbldg={flag:?}");
+            if unit_sight {
+                let day = read_cell(b"sight");
+                let night = read_cell(b"nsight");
+                println!("{id}: sight={day:?} nsight={night:?}");
+            }
         }
     }
     let meta = r"Units\UnitMetaData.slk";
