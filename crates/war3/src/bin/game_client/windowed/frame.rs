@@ -777,6 +777,7 @@ impl ClientApp {
             (Some((_, g)), overlay) => TerrainLayer::Geoset {
                 ground: g,
                 overlay: overlay.map(|(_, o)| o),
+                projection: None,
                 water: self.water_gpu.as_ref().map(|(_, w)| w),
             },
             (None, Some((_, o))) => TerrainLayer::Overlay(o),

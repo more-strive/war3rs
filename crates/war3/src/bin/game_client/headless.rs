@@ -414,12 +414,14 @@ pub(super) fn run_headless(
                 (Some(g), Some(o)) => TerrainLayer::Geoset {
                     ground: g,
                     overlay: Some(o),
+                    projection: None,
                     water: water_gpu.as_ref(),
                 },
                 (None, Some(o)) => TerrainLayer::Overlay(o),
                 (Some(g), None) => TerrainLayer::Geoset {
                     ground: g,
                     overlay: None,
+                    projection: None,
                     water: water_gpu.as_ref(),
                 },
                 (None, None) => TerrainLayer::None,

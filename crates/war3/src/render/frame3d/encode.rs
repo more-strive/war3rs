@@ -3,6 +3,20 @@
 use super::*;
 use crate::render::clip_volume::ClipVolume;
 
+fn splat_frame_error(error: SplatPassError) -> Frame3dError {
+    match error {
+        SplatPassError::TextureMissing {
+            layer,
+            slot,
+            texture,
+        } => Frame3dError::SplatTextureMissing {
+            layer,
+            slot,
+            texture,
+        },
+    }
+}
+
 impl Frame3d {
     /// 前置校验（纯 CPU，零 GPU 副作用——失败帧不建 encoder 不提交）。
     fn validate(
@@ -79,6 +93,7 @@ impl Frame3d {
             TerrainLayer::Geoset {
                 ground,
                 overlay,
+                projection,
                 water,
             } => {
                 if ground.format() != self.format {
@@ -102,6 +117,15 @@ impl Frame3d {
                         return Err(Frame3dError::LayerFormatMismatch {
                             layer: FrameLayer::Terrain,
                             pipeline: w.format(),
+                            frame: self.format,
+                        });
+                    }
+                }
+                if let Some(p) = projection {
+                    if p.format() != self.format {
+                        return Err(Frame3dError::LayerFormatMismatch {
+                            layer: FrameLayer::Terrain,
+                            pipeline: p.format(),
                             frame: self.format,
                         });
                     }
@@ -245,6 +269,14 @@ impl Frame3d {
             .unwrap_or_default();
         let has_splat_gpu = splats_opt.as_ref().is_some_and(|s| s.gpu.is_some())
             && splat_sub.as_ref().is_some_and(|sub| !sub.draws.is_empty());
+        let projected_surface = match frame.terrain {
+            TerrainLayer::Geoset {
+                projection: Some(projection),
+                water,
+                ..
+            } => Some((projection, water)),
+            _ => None,
+        };
         let mut outcome = FrameOutcome {
             terrain_drawn: match frame.terrain {
                 TerrainLayer::None => false,
@@ -345,6 +377,7 @@ impl Frame3d {
                     ground,
                     overlay,
                     water,
+                    ..
                 } => {
                     match terrain_clip {
                         Some(clip) => ground.draw_visible(&mut pass, clip),
@@ -354,9 +387,10 @@ impl Frame3d {
                     if let Some(o) = overlay {
                         o.draw_all(&mut pass);
                     }
-                    // 水体段（E-0300 增补十二 D：地面/覆盖层之后逐块发射）。
-                    if let Some(w) = water {
-                        w.draw_slots(&mut pass, terrain_clip);
+                    if projected_surface.is_none() {
+                        if let Some(w) = water {
+                            w.draw_slots(&mut pass, terrain_clip);
+                        }
                     }
                 }
             }
@@ -455,7 +489,7 @@ impl Frame3d {
                             // 继承 pass1 地形深度（pass1 恒 Clear(1.0)+Store，
                             // 无地形时深度仍为 1.0）；清 1.0 会使模型丢失地形遮挡。
                             load: wgpu::LoadOp::Load,
-                            store: if has_splat_gpu {
+                            store: if has_splat_gpu || projected_surface.is_some() {
                                 wgpu::StoreOp::Store
                             } else {
                                 wgpu::StoreOp::Discard
@@ -504,6 +538,78 @@ impl Frame3d {
                 }
             }
         }
+        if let Some((projection, water)) = projected_surface {
+            // E-0268 增补 A/B：19 → 2 → 3/8/17 → 14 → 4/7/21。
+            let splats = if let (Some(gpu), Some(sub)) = (
+                splats_opt.as_ref().and_then(|s| s.gpu.as_ref()),
+                splat_sub.as_ref().filter(|sub| !sub.draws.is_empty()),
+            ) {
+                let splat_pass = self
+                    .splat_pass
+                    .get_or_insert_with(|| SplatGpuPass::new(device, self.format));
+                let draws = splat_pass
+                    .prepare(device, queue, &sub.draws, gpu)
+                    .map_err(splat_frame_error)?;
+                outcome.splat_gpu_draws = draws.len();
+                let uber_end = sub
+                    .draws
+                    .partition_point(|d| d.layer == SplatStation::UberSplatClass4.layer());
+                let ground_end = sub.draws.partition_point(|d| {
+                    matches!(
+                        SplatStation::from_layer(d.layer),
+                        Some(
+                            SplatStation::UberSplatClass4
+                                | SplatStation::ShadowFallbackSub1
+                                | SplatStation::MarkerClass2
+                                | SplatStation::MarkerClass3
+                        )
+                    )
+                });
+                Some((splat_pass, draws, uber_end, ground_end))
+            } else {
+                None
+            };
+            let (_, _, depth) = self.depth.as_ref().expect("地形通道已建立深度缓存");
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("war3-frame3d-projected-surface-pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: depth,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Discard,
+                    }),
+                    stencil_ops: None,
+                }),
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            if let Some(vp) = world_viewport {
+                vp.apply(&mut pass, size.height as f32);
+            }
+            if let Some((splat_pass, draws, uber_end, _)) = &splats {
+                splat_pass.draw_prepared(&mut pass, &draws[..*uber_end]);
+            }
+            projection.draw_all(&mut pass);
+            if let Some((splat_pass, draws, uber_end, ground_end)) = &splats {
+                splat_pass.draw_prepared(&mut pass, &draws[*uber_end..*ground_end]);
+            }
+            if let Some(water) = water {
+                water.draw_slots(&mut pass, terrain_clip);
+            }
+            if let Some((splat_pass, draws, _, ground_end)) = &splats {
+                splat_pass.draw_prepared(&mut pass, &draws[*ground_end..]);
+            }
+        }
         // 动画面：绘制前重写顶点缓冲（时间值调用方供给；borrow 先 mut 后
         // shared，两相分立）。
         if let (ModelSlot::Attached(r), Some(t)) = (&mut frame.model, frame.model_anim_ms) {
@@ -519,7 +625,7 @@ impl Frame3d {
         }
         // pass2.5 叠层 GPU 栅格化 pass（SPLAT-W5·E-0300 增补十五 §C/§E 契约 S-EV2-3）：
         // 仅当 `splats.gpu` 在场且存在合法提交时编码，`splats: None` / `gpu: None` 零退化。
-        if has_splat_gpu {
+        if has_splat_gpu && projected_surface.is_none() {
             if let (Some(s), Some(sub)) = (splats_opt.as_ref(), splat_sub.as_ref()) {
                 if let Some(gpu) = s.gpu.as_ref() {
                     let size = view.texture().size();
@@ -544,17 +650,7 @@ impl Frame3d {
                             &sub.draws,
                             gpu,
                         )
-                        .map_err(|e| match e {
-                            SplatPassError::TextureMissing {
-                                layer,
-                                slot,
-                                texture,
-                            } => Frame3dError::SplatTextureMissing {
-                                layer,
-                                slot,
-                                texture,
-                            },
-                        })?;
+                        .map_err(splat_frame_error)?;
                 }
             }
         }

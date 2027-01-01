@@ -36,10 +36,9 @@
 //!    （19 UberSplat→3 影回退 sub1→8 类 2→17 类 3→4 影回退 sub2 水上→7 选圈类 1→
 //!    21 单槽站）出站发射清单入 `FrameOutcome::splat_stations`，并同源逐站逐槽出
 //!    提交记录入 `FrameOutcome::splat_draws`（顶点/索引计数、色带、纹理身份、已核证
-//!    设备态）＋不合法/越界槽的 `splat_skips`。**仍无 GPU 栅格化 pass**——采样
-//!    （wrap/clamp）／纹理单元模式／逐顶点色分量序／雾参数四缺口未闭（原版地址见
-//!    `splat_draw` 模块头），不以缺省补。走查器=帧前更新调用方侧，本层只读；
-//!    产品入口无叠层池=`None` 显式缺席。
+//!    设备态）＋不合法/越界槽的 `splat_skips`。挂接 GPU 输入时同源绘制。带地形
+//!    投影的帧按 E-0268 增补 A/B 插入层 2（在 19 和 3 之间）与水面 14（在
+//!    17 和 4 之间），消耗地形和世界模型共用的深度。
 //! 4. **pass3 HUD**：`Load`（[`GpuUiRenderer::render_list_to_view`] 直绘
 //!    面）；空 DrawList 合法（gpu_ui 空列表短路，pass 结构保持）。
 //!
@@ -77,6 +76,7 @@ use crate::render::terrain_cliff_model::TextureKey;
 use crate::render::terrain_geoset_gpu::{TerrainGeosetGpu, TerrainGeosetGpuError};
 use crate::render::terrain_gpu::{TerrainCameraFrame, TerrainGpu, TerrainGpuError};
 use crate::render::terrain_overlay::{OverlayBlockGpuSet, TerrainOverlayGpu};
+use crate::render::terrain_shadow_projection::ShadowProjectionGpu;
 use crate::render::terrain_textured::TerrainTexturedGpu;
 use crate::render::terrain_water_gpu::TerrainWaterGpu;
 
@@ -245,8 +245,9 @@ pub enum TerrainLayer<'a> {
         ground: &'a TerrainGeosetGpu,
         /// 叠加的纯色覆盖层（None=仅地面游程带）。
         overlay: Option<&'a TerrainOverlayGpu>,
-        /// 水体通道（R318 WATERWIRE：E-0300 增补十二消费——覆盖层之后
-        /// 同 pass 发射；pass1 无深度面=穿地形遮挡沿留）。
+        /// E-0300 的投影掩码，按 E-0268 层 2 提交。
+        projection: Option<&'a ShadowProjectionGpu>,
+        /// E-0300 水体通道。挂接投影时按 E-0268 层 14 提交。
         water: Option<&'a TerrainWaterGpu>,
     },
 }

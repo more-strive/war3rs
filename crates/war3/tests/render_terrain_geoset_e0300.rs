@@ -835,7 +835,7 @@ fn compose_and_read(
     camera: Option<&TerrainCameraFrame>,
 ) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
     compose_and_read_full(
-        f3d, device, queue, width, height, terrain, camera, None, None,
+        f3d, device, queue, width, height, terrain, camera, None, None, None,
     )
 }
 
@@ -851,7 +851,7 @@ fn compose_and_read_with_clip(
     clip: Option<&[f32; 16]>,
 ) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
     compose_and_read_full(
-        f3d, device, queue, width, height, terrain, camera, clip, None,
+        f3d, device, queue, width, height, terrain, camera, clip, None, None,
     )
 }
 
@@ -875,6 +875,7 @@ fn compose_and_read_world(
         None,
         None,
         Some(world_models),
+        None,
     )
 }
 
@@ -889,6 +890,7 @@ fn compose_and_read_full(
     camera: Option<&TerrainCameraFrame>,
     clip: Option<&[f32; 16]>,
     world_models: Option<WorldModels<'_>>,
+    splats: Option<war3::render::frame_splat::SplatFrame<'_>>,
 ) -> Result<(Vec<u8>, war3::render::frame3d::FrameOutcome), Frame3dError> {
     let empty = DrawList {
         quads: vec![],
@@ -905,7 +907,7 @@ fn compose_and_read_full(
         hud: &empty,
         hud_textures: &no_tex,
         camera,
-        splats: None,
+        splats,
     };
     let target = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("geoset-frame3d-target"),
@@ -981,6 +983,22 @@ fn compose_and_read_full(
 /// verify that clipping the non-overlapping ground and water is lossless.
 #[test]
 fn windowed_visibility_keeps_ground_and_water_pixels() {
+    use war3::mapload::w3e::W3eTileV11;
+    use war3::render::frame_splat::SplatFrame;
+    use war3::render::splat_draw::SplatColorInputs;
+    use war3::render::splat_pass::SplatGpuInputs;
+    use war3::render::terrain_cliff_band::CliffBand;
+    use war3::render::terrain_cliff_fallback::{
+        FallbackRegistry, CLASS_MARKER_2, CLASS_SELECTION_CIRCLE, CLASS_UBERSPLAT, SLOT_GATE_40,
+        SLOT_VISIBLE,
+    };
+    use war3::render::terrain_cliff_model::TextureKey;
+    use war3::render::terrain_cliff_shadow::CTX_FLAGS_CTOR;
+    use war3::render::terrain_normal::CornerRecordLoad;
+    use war3::render::terrain_shadow_projection::{
+        build_terrain_shadow_projection_plan, ShadowMaskBlock, ShadowMaskSource,
+        ShadowProjectionGpu,
+    };
     use war3::render::terrain_water_geom::WaterBlockSlot;
     use war3::render::terrain_water_gpu::TerrainWaterGpu;
 
@@ -1040,6 +1058,7 @@ fn windowed_visibility_keeps_ground_and_water_pixels() {
             TerrainLayer::Geoset {
                 ground: &ground,
                 overlay: None,
+                projection: None,
                 water: with_water.then_some(&water),
             },
             None,
@@ -1058,6 +1077,124 @@ fn windowed_visibility_keeps_ground_and_water_pixels() {
         assert_eq!(full, run(Some(matrix), true));
         assert_ne!(full, run(None, false), "测试窗口内确有水面像素");
     }
+
+    let band = CliffBand {
+        blocks: Vec::new(),
+        stats: Default::default(),
+        issues: Vec::new(),
+        type_textures: Default::default(),
+    };
+    let tile = W3eTileV11 { short_a: 8192, short_b: 0, flag_byte: 0, byte9: 0, byte10: 0 };
+    let records: Vec<_> = (0..64)
+        .map(|i| CornerRecordLoad::from_w3e(i, 8, &tile, (0.0, 0.0)))
+        .collect();
+    let plan = build_terrain_shadow_projection_plan(
+        &band, &records, &[0.0; 64], &[[0.0, 0.0, 1.0]; 64], 8, 16, CTX_FLAGS_CTOR, 0,
+    )
+    .unwrap();
+    let mask = [240, 32, 128, 255];
+    let masks = ShadowMaskSource::Provided(plan.blocks.iter().map(|block| ShadowMaskBlock {
+        block: block.mask_index as u32,
+        pixels: mask.repeat(16 * 16),
+    }).collect());
+    let mut matrix = left;
+    matrix[5] = -matrix[5];
+    matrix[13] = -matrix[13];
+    matrix[14] = 0.25;
+    ground.write_view_proj(&queue, &matrix);
+    water.write_view_proj(&queue, &matrix);
+    let projection = ShadowProjectionGpu::new(
+        &device, &queue, &band, &plan, &masks, format, &matrix, 0,
+    )
+    .unwrap();
+    let mut render = |project: bool, with_water: bool, splats| {
+        compose_and_read_full(
+            &mut f3d, &device, &queue, 56, 56,
+            TerrainLayer::Geoset {
+                ground: &ground,
+                overlay: None,
+                projection: project.then_some(&projection),
+                water: with_water.then_some(&water),
+            },
+            None, Some(&matrix), None, splats,
+        )
+        .unwrap()
+    };
+    let (base, _) = render(false, false, None);
+    let (projected, _) = render(true, false, None);
+    let (water_only, _) = render(false, true, None);
+    let (combined, _) = render(true, true, None);
+    let offset = (52 * 56 + 12) * 4;
+    assert_ne!(base[offset..offset + 4], mask);
+    assert_eq!(projected[offset..offset + 4], mask, "同深度投影通过");
+    assert_ne!(water_only[offset..offset + 4], base[offset..offset + 4]);
+    assert_eq!(combined[offset..offset + 4], water_only[offset..offset + 4]);
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("projected-surface-white"),
+        size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    war3::render::quad::write_rgba8_mips(&device, &queue, &tex, 1, 1, &[(0, &[255; 4])]);
+    let textures = [(TextureKey::Path("white.blp".into()), &tex)];
+    let mut registry = FallbackRegistry::new();
+    for (class, x0, x1, color) in [
+        (CLASS_UBERSPLAT, 0.0, 224.0, 0xffff_ffff),
+        (CLASS_MARKER_2, 128.0, 192.0, 0xff00_ff00),
+        (CLASS_SELECTION_CIRCLE, 64.0, 128.0, 0xff00_0080),
+    ] {
+        let slot = registry.create_slot(
+            class, "white.blp", [x1 - x0, 128.0], [0.0; 2], [x0, 0.0, 0.0],
+            &mut |file, _| Some(TextureKey::Path(file.into())),
+        ).unwrap();
+        let slot = registry.slot_mut(slot).unwrap();
+        slot.flags |= SLOT_VISIBLE | SLOT_GATE_40;
+        slot.color = color;
+        slot.positions = vec![[x0, 0.0, 0.0], [x1, 0.0, 0.0], [x0, 128.0, 0.0], [x1, 128.0, 0.0]];
+        slot.normals = vec![[0.0, 0.0, 1.0]; 4];
+        slot.uvs = vec![[0.0; 2]; 4];
+        slot.vertex_colors = vec![color; 4];
+        slot.indices = vec![0, 1, 2, 2, 1, 3];
+        slot.vertex_count = 4;
+        slot.index_count = 6;
+    }
+    let splats = || Some(SplatFrame {
+        registry: &registry,
+        load_flag: false,
+        ubersplat_gate: true,
+        shadow_fallback_gate: false,
+        class3_enabled: false,
+        single_slot: None,
+        single_slot_enabled: false,
+        colors: SplatColorInputs::LOCAL_MISCDATA,
+        gpu: Some(SplatGpuInputs {
+            view_proj: matrix,
+            textures: &textures,
+            fog: None,
+            lights: &[],
+            light_origin: [0.0; 3],
+        }),
+    });
+    let (plain, outcome) = render(false, false, splats());
+    assert_eq!(outcome.splat_gpu_draws, 3);
+    assert_eq!(plain[offset..offset + 4], [0, 0, 0, 255], "无灯 UberSplat");
+    let (ordered, outcome) = render(true, false, splats());
+    assert_eq!(outcome.splat_gpu_draws, 3);
+    assert_eq!(ordered[offset..offset + 4], mask, "投影覆盖 UberSplat");
+    let marker = (52 * 56 + 36) * 4;
+    assert_eq!(ordered[marker..marker + 4], [0, 255, 0, 255], "地面标记覆盖投影");
+    let (ordered_with_water, _) = render(true, true, splats());
+    let selection = (52 * 56 + 24) * 4;
+    assert_eq!(ordered_with_water[selection..selection + 4], [0, 0, 128, 255], "选圈覆盖水面");
+
+    let mut behind = matrix;
+    behind[14] = 0.5;
+    projection.write_view_proj(&queue, &behind);
+    assert_eq!(render(true, false, None).0, base, "地形深度遮挡后方投影");
 }
 
 /// frame3d `TerrainLayer::Geoset`：合帧==独立离屏==oracle；覆盖层叠于其上
@@ -1110,6 +1247,7 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
         56,
         56,
         TerrainLayer::Geoset {
+            projection: None,
             water: None,
             ground: &gpu,
             overlay: None,
@@ -1158,6 +1296,7 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
         56,
         56,
         TerrainLayer::Geoset {
+            projection: None,
             water: None,
             ground: &gpu,
             overlay: Some(&overlay),
@@ -1198,6 +1337,7 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
             56,
             56,
             TerrainLayer::Geoset {
+                projection: None,
                 water: None,
                 ground: &gpu,
                 overlay: None,
@@ -1227,6 +1367,7 @@ fn frame3d_geoset_layer_composite_and_overlay_order() {
             56,
             56,
             TerrainLayer::Geoset {
+                projection: None,
                 water: None,
                 ground: &bgra,
                 overlay: None
@@ -1585,6 +1726,7 @@ fn frame3d_geoset_under_real_overlay() {
         w,
         h,
         TerrainLayer::Geoset {
+            projection: None,
             water: None,
             ground: &gpu,
             overlay: None,
@@ -1600,6 +1742,7 @@ fn frame3d_geoset_under_real_overlay() {
         w,
         h,
         TerrainLayer::Geoset {
+            projection: None,
             water: None,
             ground: &gpu,
             overlay: Some(&overlay),
@@ -1697,6 +1840,7 @@ fn world_models_share_terrain_depth_e0268() {
     let terrain = || TerrainLayer::Geoset {
         ground: &ground,
         overlay: None,
+        projection: None,
         water: None,
     };
     let (terrain_only, _) =

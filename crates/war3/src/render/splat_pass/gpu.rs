@@ -127,6 +127,15 @@ pub struct SplatGpuPass {
     index_cap: u64,
 }
 
+pub(crate) struct PreparedSplatDraw {
+    pipeline: usize,
+    vertices: std::ops::Range<u64>,
+    indices: std::ops::Range<u64>,
+    index_count: u32,
+    uniform_offset: u32,
+    texture: wgpu::BindGroup,
+}
+
 impl SplatGpuPass {
     /// 按目标颜色格式构造叠层 GPU 栅格化器。
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
@@ -337,6 +346,49 @@ impl SplatGpuPass {
         if draws.is_empty() {
             return Ok(0);
         }
+        let prepared = self.prepare(device, queue, draws, gpu)?;
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("war3-frame3d-splat-pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: color_view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: depth_view,
+                depth_ops: Some(wgpu::Operations {
+                    load: if load_depth {
+                        wgpu::LoadOp::Load
+                    } else {
+                        wgpu::LoadOp::Clear(1.0)
+                    },
+                    store: wgpu::StoreOp::Discard,
+                }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if let Some(vp) = self.world_viewport {
+            vp.apply(&mut pass, color_view.texture().height() as f32);
+        }
+        self.draw_prepared(&mut pass, &prepared);
+        Ok(prepared.len())
+    }
+
+    /// Upload once so the same submission can be drawn around other terrain stations.
+    pub(crate) fn prepare(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        draws: &[SplatDraw<'_>],
+        gpu: &SplatGpuInputs<'_>,
+    ) -> Result<Vec<PreparedSplatDraw>, SplatPassError> {
         // 前置解析全部纹理（编码前拒、零部分编码）
         let mut resolved_tex: Vec<&wgpu::Texture> = Vec::with_capacity(draws.len());
         for d in draws {
@@ -356,10 +408,7 @@ impl SplatGpuPass {
         let mut v_bytes = Vec::<u8>::new();
         let mut i_bytes = Vec::<u8>::new();
         let mut u_bytes = vec![0u8; draws.len() * DRAW_UNIFORM_STRIDE as usize];
-        let mut draw_plans =
-            Vec::<(usize, u64, u64, u64, u64, u32, u32, wgpu::BindGroup)>::with_capacity(
-                draws.len(),
-            );
+        let mut draw_plans = Vec::with_capacity(draws.len());
 
         for (k, (d, tex)) in draws.iter().zip(resolved_tex.iter()).enumerate() {
             let pipe_idx = self.ensure_pipeline(
@@ -417,16 +466,14 @@ impl SplatGpuPass {
                     },
                 ],
             });
-            draw_plans.push((
-                pipe_idx,
-                v_off,
-                v_len,
-                i_off,
-                i_len,
-                d.indices.len() as u32,
-                u_off as u32,
-                tex_bind,
-            ));
+            draw_plans.push(PreparedSplatDraw {
+                pipeline: pipe_idx,
+                vertices: v_off..v_off + v_len,
+                indices: i_off..i_off + i_len,
+                index_count: d.indices.len() as u32,
+                uniform_offset: u_off as u32,
+                texture: tex_bind,
+            });
         }
 
         // 扩容并上传三块缓冲
@@ -464,49 +511,25 @@ impl SplatGpuPass {
         }
         queue.write_buffer(&self.index_buf, 0, &i_bytes);
 
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("war3-frame3d-splat-pass"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: color_view,
-                depth_slice: None,
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Load,
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                view: depth_view,
-                depth_ops: Some(wgpu::Operations {
-                    load: if load_depth {
-                        wgpu::LoadOp::Load
-                    } else {
-                        wgpu::LoadOp::Clear(1.0)
-                    },
-                    store: wgpu::StoreOp::Discard,
-                }),
-                stencil_ops: None,
-            }),
-            timestamp_writes: None,
-            occlusion_query_set: None,
-            multiview_mask: None,
-        });
+        Ok(draw_plans)
+    }
 
-        if let Some(vp) = self.world_viewport {
-            vp.apply(&mut pass, color_view.texture().height() as f32);
-        }
-        for &(pipe_idx, v_off, v_len, i_off, i_len, idx_count, u_off, ref tex_bind) in &draw_plans {
-            pass.set_pipeline(&self.pipelines[pipe_idx].1);
-            pass.set_bind_group(0, &self.uniform_bind, &[u_off]);
-            pass.set_bind_group(1, tex_bind, &[]);
-            pass.set_vertex_buffer(0, self.vertex_buf.slice(v_off..v_off + v_len));
+    pub(crate) fn draw_prepared(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        draws: &[PreparedSplatDraw],
+    ) {
+        for draw in draws {
+            pass.set_pipeline(&self.pipelines[draw.pipeline].1);
+            pass.set_bind_group(0, &self.uniform_bind, &[draw.uniform_offset]);
+            pass.set_bind_group(1, &draw.texture, &[]);
+            pass.set_vertex_buffer(0, self.vertex_buf.slice(draw.vertices.clone()));
             pass.set_index_buffer(
-                self.index_buf.slice(i_off..i_off + i_len),
+                self.index_buf.slice(draw.indices.clone()),
                 wgpu::IndexFormat::Uint16,
             );
-            pass.draw_indexed(0..idx_count, 0, 0..1);
+            pass.draw_indexed(0..draw.index_count, 0, 0..1);
         }
-        Ok(draw_plans.len())
     }
 }
 
