@@ -37,7 +37,7 @@ mod structure_shadow;
 mod visibility;
 pub use structure_shadow::StructureShadow;
 
-const SHADOW_PIXELS_PER_CELL: usize = 4;
+pub(super) const SHADOW_PIXELS_PER_CELL: usize = 4;
 const BOUNDARY_BIT: u8 = 0x10;
 
 fn encode_shadow_pixel(low_bits: u8) -> u8 {

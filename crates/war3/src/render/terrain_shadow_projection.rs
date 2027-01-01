@@ -40,17 +40,17 @@ use crate::render::terrain_cliff_shadow::{
     block_origin_from_records, block_quad_positions, block_rect, block_slot_uv, node_uv,
     shadow_pass_plan, special_cell, ShadowPassPlan,
 };
-use crate::render::terrain_fog_lut::{FogDepth, FogLutSet};
-use crate::render::terrain_fog_mask::{
-    fill_mask, tex_upload_params, MaskRecord, MaskSet, MASK_SIZE,
-};
+use crate::render::terrain_fog_lut::FogDepth;
+use crate::render::terrain_fog_mask::{tex_upload_params, MaskRecord, MaskSet, MASK_SIZE};
 use crate::render::terrain_geoset::block_grid;
 use crate::render::terrain_normal::CornerRecordLoad;
 use crate::render::wgpu;
 
 mod gpu;
+mod mask;
 mod seam;
 pub use gpu::{ShadowProjectionError, ShadowProjectionGpu};
+pub use mask::{fill_mask_block, fill_visibility_mask_window};
 pub use seam::{seam_audit, SeamAudit, SeamPoint};
 
 // ── 地址与证据锚 ──
@@ -386,7 +386,7 @@ pub struct ShadowMaskBlock {
 /// 掩码像素来源：生产 `Pending`（`ShadowPixel` 网格写方未闭）；测试/验证显式供给。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShadowMaskSource {
-    /// 显式逐块掩码像素（验证面；非引擎推导）。
+    /// 已按块编号生成的 RGBA8 掩码。
     Provided(Vec<ShadowMaskBlock>),
     /// 运行期真实来源未闭（不猜、不造默认网格）。
     Pending(ShadowPending),
@@ -471,47 +471,6 @@ pub fn shadow_mask_upload_params(depth_setting: u32) -> Option<(u32, u32, u32)> 
     let flags = FogDepth::from_setting(depth_setting).texture_flags();
     let p = tex_upload_params(flags, MASK_SIZE, MASK_SIZE, 0, true, false, 0).ok()?;
     Some((p.mag, p.min, p.levels.len() as u32))
-}
-
-/// 掩码填充面便利函数：用已登记的 `fill_mask` 由显式 A/B 网格生成块掩码像素
-/// （测试/验证面；运行期 A/B 网格来源仍未闭）。
-#[allow(clippy::too_many_arguments)]
-pub fn fill_mask_block(
-    luts: &FogLutSet,
-    grid: &[u8],
-    dirty_window: &[u8],
-    width_cells: u32,
-    window: (i32, i32, i32, i32),
-    block: (u32, u32),
-    boundary: bool,
-    depth_setting: u32,
-) -> Option<Vec<u8>> {
-    let depth = FogDepth::from_setting(depth_setting);
-    let rgba = luts.inline_rgba();
-    let argb4 = luts.inline_argb4();
-    let res = fill_mask(
-        depth,
-        &rgba,
-        &argb4,
-        grid,
-        dirty_window,
-        width_cells,
-        window,
-        block,
-        boundary,
-        false,
-    )
-    .ok()?;
-    let pixels = res.pixels?;
-    if depth_setting == 0 {
-        Some(pixels)
-    } else {
-        Some(crate::render::terrain_fog_mask::row_convert_argb4(
-            &pixels,
-            MASK_SIZE as usize,
-            MASK_SIZE as usize,
-        ))
-    }
 }
 
 #[cfg(test)]

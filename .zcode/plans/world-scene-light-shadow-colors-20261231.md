@@ -103,3 +103,11 @@
 
 - 拆分 `render/terrain_shadow_projection.rs`，公开的 GPU 类型及接缝审计符号沿原路径再导出。与 HEAD 逐区段核对，忽略 rustfmt 尾逗号及着色器常量的父模块测试可见性后，搬迁体相同。投影数据与游戏行为不变，证据依赖沿用上节。
 - `cargo check -p war3 --lib --bin game_client` 退出 0，既有告警。`rustfmt --check` 退出 0。`render_frame3d` 15/15、`render_terrain_shadow_projection_e0300` 5/5。全量未跑（多窗口令）。
+
+## 活动窗到投影掩码契约
+
+- E-0300 `6f740500→6f71e670→6f715ae0→6f742500`。用 `MapShadowPixels::compose_visibility_window` 在整个输入窗口插值、饱和合成、羽化，再以 `6f727210` 的边界位选择既有 `FogLutSet` 的表 0/1。两份内联表每窗只取一次。复用 `6f0eb9b0` 的 `row_convert_rgba8`/`row_convert_argb4`，把 BGRA 或 ARGB4444 暂存区转换为 GPU RGBA 字节。
+- 输入是明确的当前强度格和半开、16 样点对齐矩形。块编号采用投影现有记录序 `col * block_rows + row`。只接受网格可完整分块的地图，保留 `6f7400f0` 的整块扫描与投影几何向上取整之间的末端块未决项。正式帧的活动强度写方沿留。
+- 用 3×2 块非方图，从非零列开始取 2×2 块窗，验证编号、跨块样点混合、边界表、32/16 位非灰度值以及坏窗口、坏强度长度和未整块地图拒绝。复用集成套件的软件 GPU 像素读回，检查生成像素中的红蓝顺序。
+
+- `cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。活动窗单测 1/1、`render_terrain_shadow_projection_e0300` 5/5、`render_frame3d` 15/15，触及文件的 `rustfmt --check` 退出 0。单测首次运行的手写期望使用了错误的 alpha 端点，按原版 LUT 的 255 端点重算后通过。全量未跑（多窗口令）。

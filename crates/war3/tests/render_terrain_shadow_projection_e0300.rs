@@ -151,9 +151,24 @@ fn shadow_projection_draws_vertices_after_the_u16_limit() {
     assert_eq!(&pixels[center..center + 4], &[21, 70, 120, 255]);
     assert_eq!(&pixels[..4], &[0; 4]);
 
+    let colors = FogOfWarColors {
+        fogged_terrain: 0xff_78_46_15,
+        ..FogOfWarColors::MISCDATA_LOCAL
+    };
+    let luts = FogLutSet::build(&colors, TABLE0_START_COLOR);
     let mut update = ShadowMaskBlock {
         block: 1,
-        pixels: [120, 70, 21, 255].repeat(MASK_RGBA8_BYTES / 4),
+        pixels: fill_mask_block(
+            &luts,
+            &[0; 256],
+            &[128; 256],
+            4,
+            (0, 0, 16, 16),
+            (0, 0),
+            false,
+            0,
+        )
+        .unwrap(),
     };
     assert_eq!(
         gpu.write_mask_block(&device, &queue, &update),
