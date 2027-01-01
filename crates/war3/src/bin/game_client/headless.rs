@@ -341,7 +341,7 @@ pub(super) fn run_headless(
                     }
                 }
             }
-            let water_gpu = match (water_face.as_ref(), geoset_face.as_ref()) {
+            let mut water_gpu = match (water_face.as_ref(), geoset_face.as_ref()) {
                 (Some(wf), Some(gf)) => Some(
                     build_water_gpu(
                         &gfx.device,
@@ -354,6 +354,10 @@ pub(super) fn run_headless(
                 ),
                 _ => None,
             };
+            if let Some(water) = water_gpu.as_mut() {
+                let lights = world_scene.as_ref().and_then(|scene| scene.unit_lights());
+                water.write_scene_lights(&gfx.queue, lights);
+            }
             if let (Some(w), Some(wf)) = (water_gpu.as_ref(), water_face.as_ref()) {
                 if let Some(st) = w.anim_state() {
                     let (p, _) = wf.anim.as_ref().unwrap();

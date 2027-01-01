@@ -979,6 +979,97 @@ fn compose_and_read_full(
     Ok((out, outcome))
 }
 
+#[test]
+fn water_vertex_lighting_preserves_alpha_and_respects_lighting_flag() {
+    use war3::render::model_shading::{EngineLight, LightKind};
+    use war3::render::terrain_water_geom::WaterBlockSlot;
+    use war3::render::terrain_water_gpu::TerrainWaterGpu;
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let geoset = synthetic_geoset(6);
+    let vp = GeosetRasterView {
+        origin: [0.0; 2],
+        pixels_per_cell: 8,
+    }
+    .view_proj(&geoset);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let ground = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        format,
+        &[synthetic_payload(4, false), synthetic_payload(5, false)],
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &vp,
+    )
+    .unwrap();
+    let mut water = TerrainWaterGpu::new(
+        &device,
+        &queue,
+        &vp,
+        format,
+        &[WaterBlockSlot {
+            layer_idx: 0,
+            positions: vec![
+                [0.0, 0.0, 0.0],
+                [512.0, 0.0, 0.0],
+                [0.0, 512.0, 0.0],
+                [512.0, 512.0, 0.0],
+            ],
+            uvs: vec![[0.0; 2]; 4],
+            colors: vec![0x804080c0; 4],
+            indices: vec![0, 1, 2, 2, 1, 3],
+        }],
+        BlendModeE0234::Opaque,
+        &[(&[255, 255, 128, 255], 1, 1)],
+        None,
+    )
+    .unwrap();
+    let mut f3d = Frame3d::new(&device, &queue, format);
+    let mut sample = |water: &TerrainWaterGpu| {
+        let (frame, _) = compose_and_read_with_clip(
+            &mut f3d,
+            &device,
+            &queue,
+            56,
+            56,
+            TerrainLayer::Geoset {
+                ground: &ground,
+                overlay: None,
+                projection: None,
+                water: Some(water),
+            },
+            None,
+            None,
+        )
+        .unwrap();
+        pixel(&frame, 56, 16, 16)
+    };
+    let mut light = EngineLight {
+        enabled: true,
+        kind: LightKind::Directional,
+        pos: [0.0, 0.0, -1.0],
+        diffuse: [0.5, 0.0, 0.5],
+        diffuse_scale: 1.0,
+        ambient: [0.0, 0.25, 0.0],
+        ambient_scale: 1.0,
+    };
+    water.write_scene_lights(&queue, Some(&[light]));
+    // The water texture decodes sRGB. Blue 128 samples as ~0.216 in linear space.
+    assert_eq!(sample(&water), [64, 128, 41, 128]);
+    water.enable_lighting(&[[256.0, 256.0, 0.0]]);
+    water.write_scene_lights(&queue, Some(&[light]));
+    assert_eq!(sample(&water), [32, 32, 21, 128]);
+    light.pos[2] = 1.0;
+    water.write_scene_lights(&queue, Some(&[light]));
+    assert_eq!(sample(&water), [0, 32, 0, 128]);
+    water.write_scene_lights(&queue, None);
+    assert_eq!(sample(&water), [64, 128, 41, 128]);
+}
+
 /// E-0268 / E-0300: move the camera between two sides of the terrain and
 /// verify that clipping the non-overlapping ground and water is lossless.
 #[test]

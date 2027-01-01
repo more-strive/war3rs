@@ -746,9 +746,10 @@ impl ClientApp {
             _ => 0.0,
         };
         self.last_ts_ms = Some(ts_ms);
-        let water_step = self.water_gpu.as_mut().map(|(_, w)| w);
-        if let Some(w) = water_step {
-            w.step_anim(&gfx.queue, dt);
+        if let Some((_, water)) = self.water_gpu.as_mut() {
+            water.step_anim(&gfx.queue, dt);
+            let lights = self.world_scene.as_ref().and_then(|scene| scene.unit_lights());
+            water.write_scene_lights(&gfx.queue, lights);
         }
         // 顶视验证矩阵在创建时写入。对局相机在场时同时启用悬崖背面剔除。
         if let Some((_, ground)) = self.geoset_gpu.as_mut() {

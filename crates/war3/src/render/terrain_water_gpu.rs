@@ -21,6 +21,8 @@
 //! - 附加形变层 `ctx+0x73c` 与逐顶点迷雾色＝显式空态边界（E-0300 既有）。
 
 use crate::render::device::BlendModeE0234;
+use crate::render::model_shading::{gpu::LIGHT_WGSL, EngineLight};
+use crate::render::terrain_block_lighting::{BlockLighting, BLOCK_LIGHTS_WGSL};
 use crate::render::terrain_textured::blend_state_e0234;
 use crate::render::terrain_water_geom::{
     step_water_anim, WaterAnimParams, WaterAnimState, WaterBlockSlot,
@@ -45,10 +47,17 @@ struct VsOut {
 @vertex
 fn vs(@location(0) pos: vec3f, @location(1) uv: vec2f, @location(2) color: vec4f) -> VsOut {
     var out: VsOut;
-    out.pos = view_proj * vec4f(pos.x, pos.y, pos.z + anim.z, 1.0);
+    let world_pos = vec3f(pos.xy, pos.z + anim.z);
+    out.pos = view_proj * vec4f(world_pos, 1.0);
     out.uv = uv + vec2f(anim.x, anim.y);
     // 引擎顶点色=ARGB dword（0xAARRGGBB）——unorm8x4 小端读入 (B,G,R,A)。
-    out.color = vec4f(color.z, color.y, color.x, color.w);
+    let rgba = color.zyxw;
+    out.color = rgba;
+    // E-0300: format (0,3), constant normal +Z, COLOR_MATERIAL ambient/diffuse.
+    if (block.flags.x != 0u) {
+        let rgb = vertex_light(world_pos, vec3f(0.0, 0.0, 1.0), block.lights, block.flags.y);
+        out.color = vec4f(clamp(rgb * rgba.rgb, vec3f(0.0), vec3f(1.0)), rgba.a);
+    }
     return out;
 }
 
@@ -140,6 +149,8 @@ pub struct TerrainWaterGpu {
     /// 逐槽索引 (offset,len) 字节域。
     slot_index_ranges: Vec<(u64, u64)>,
     slot_bounds: Vec<super::clip_volume::Bounds>,
+    lighting: BlockLighting,
+    lighting_enabled: bool,
 }
 
 impl TerrainWaterGpu {
@@ -340,13 +351,16 @@ impl TerrainWaterGpu {
                 },
             ],
         });
+        let (lighting, light_bgl) = BlockLighting::new(device, vec![[0.0; 3]; slots.len()]);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-water-shader"),
-            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(SHADER_SRC)),
+            source: wgpu::ShaderSource::Wgsl(
+                [SHADER_SRC, LIGHT_WGSL, BLOCK_LIGHTS_WGSL].concat().into(),
+            ),
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("war3-water-pl"),
-            bind_group_layouts: &[Some(&view_bgl), Some(&tex_bgl)],
+            bind_group_layouts: &[Some(&view_bgl), Some(&tex_bgl), Some(&light_bgl)],
             immediate_size: 0,
         });
         let blend =
@@ -499,7 +513,22 @@ impl TerrainWaterGpu {
                 .iter()
                 .map(|slot| super::clip_volume::Bounds::from_points(slot.positions.iter().copied()))
                 .collect(),
+            lighting,
+            lighting_enabled: false,
         })
+    }
+
+    /// Enable Water.slk lighting using terrain block centers in water slot order.
+    pub fn enable_lighting(&mut self, centers: &[[f32; 3]]) {
+        self.lighting.set_centers(centers);
+        self.lighting_enabled = true;
+    }
+
+    /// Submit the normal group 2 lights for the current frame (E-0313).
+    pub fn write_scene_lights(&mut self, queue: &wgpu::Queue, lights: Option<&[EngineLight]>) {
+        if self.lighting_enabled {
+            self.lighting.write(queue, lights);
+        }
     }
 
     /// 帧动画步进（`FUN_6f715270` 数学单源＋anim uniform 重写；`dt`=显式
@@ -566,6 +595,7 @@ impl TerrainWaterGpu {
             if ilen == 0 || clip.is_some_and(|clip| !clip.intersects(self.slot_bounds[slot])) {
                 continue;
             }
+            pass.set_bind_group(2, &self.lighting.bind, &[self.lighting.offset(slot as u32)]);
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(voff..voff + vlen));
             pass.set_index_buffer(
                 self.index_buffer.slice(ioff..ioff + ilen),

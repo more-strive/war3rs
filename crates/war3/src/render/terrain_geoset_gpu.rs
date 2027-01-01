@@ -45,20 +45,19 @@
 //! - 越界 tile 的纯色纹理（`FUN_6f703b80`：桶/类实参未证）=构造期结构化拒
 //!   （[`TerrainGeosetGpuError::PureColorTextureUnresolved`]），不白垫。
 
-mod lighting;
-
 use crate::render::device::BlendModeE0234;
 use crate::render::model_shading::{gpu::LIGHT_WGSL, EngineLight};
 use crate::render::quad::write_rgba8_mips;
 use crate::render::terrain_art::TerrainTexturePayload;
 use crate::render::terrain_blend::terrain_sampler_descriptor;
+use crate::render::terrain_block_bounds::block_sphere;
+use crate::render::terrain_block_lighting::{BlockLighting, BLOCK_LIGHTS_WGSL};
 use crate::render::terrain_geoset::{
     CellTexture, GeosetBlendPlan, GeosetEmission, GeosetRasterView, TerrainGeoset,
     GEOSET_VERTEX_STRIDE,
 };
 use crate::render::terrain_textured::{blend_state_e0234, TerrainTexturedGpuError};
 use crate::render::texture::validate_mip_chain_refs;
-use lighting::BlockLighting;
 
 /// FUN_6f705090/FUN_6f0e3550 的图元 mode（ECX=3→GL_TRIANGLES）。
 pub const DRAW_MODE_TRIANGLES: u32 = 3;
@@ -205,12 +204,6 @@ struct FrameUniforms {
     fog_color_enabled: vec4f,
 };
 
-struct BlockLights {
-    flags: vec4u,
-    lights: array<GpuLight, 8>,
-};
-
-@group(2) @binding(0) var<uniform> block: BlockLights;
 @group(0) @binding(0) var<uniform> frame: FrameUniforms;
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var samp: sampler;
@@ -422,11 +415,29 @@ impl TerrainGeosetGpu {
                 },
             ],
         });
-        let (lighting, light_bgl) = BlockLighting::new(device, geoset);
+        let centers = geoset
+            .blocks
+            .iter()
+            .map(|block| {
+                let points = &geoset.slots[block.slot as usize].positions;
+                let origin = points.first().copied().unwrap_or([0.0; 3]);
+                let (z_min, z_max) = points.iter().fold((origin[2], origin[2]), |(lo, hi), p| {
+                    (lo.min(p[2]), hi.max(p[2]))
+                });
+                block_sphere([origin[0], origin[1]], z_min, z_max, 0.0).center
+            })
+            .collect();
+        let (lighting, light_bgl) = BlockLighting::new(device, centers);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-geoset-shader"),
             source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Owned(
-                [SHADER_SRC, LIGHT_WGSL, super::model_shading::SCENE_FOG_WGSL].concat(),
+                [
+                    SHADER_SRC,
+                    LIGHT_WGSL,
+                    BLOCK_LIGHTS_WGSL,
+                    super::model_shading::SCENE_FOG_WGSL,
+                ]
+                .concat(),
             )),
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {

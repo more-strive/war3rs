@@ -243,6 +243,7 @@ pub mod terrain_fog_mask;
 pub mod terrain_shadow_projection;
 // 地形块 z 界、AABB 与包围球（FUN_6f71f370/6f726430/6f726500；E-0300 增补十一 F.1 消费·W13）。
 pub mod terrain_block_bounds;
+mod terrain_block_lighting;
 mod clip_volume;
 // 水层表装载映射（Water.slk → WaterLevelInfo；FUN_6f6c6130/6f743ec0/6f743420；E-0300 增补十一 F.4 消费·W13）。
 pub mod terrain_water_table;

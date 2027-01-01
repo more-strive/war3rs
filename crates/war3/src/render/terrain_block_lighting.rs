@@ -1,15 +1,22 @@
 //! E-0300 block light selection and dynamic vertex uniform.
 
-use super::TerrainGeoset;
 use crate::render::{
     model_shading::{
         gpu::{write_lights, LIGHTS_BYTES},
         select_lights_e0304, EngineLight, LightKind, LIGHT_CAP_E0304,
     },
-    terrain_block_bounds::block_sphere,
 };
 
 const RECORD_BYTES: usize = 16 + LIGHTS_BYTES;
+
+pub(super) const BLOCK_LIGHTS_WGSL: &str = r#"
+struct BlockLights {
+    flags: vec4u,
+    lights: array<GpuLight, 8>,
+};
+
+@group(2) @binding(0) var<uniform> block: BlockLights;
+"#;
 
 pub(super) struct BlockLighting {
     pub(super) bind: wgpu::BindGroup,
@@ -23,12 +30,12 @@ pub(super) struct BlockLighting {
 impl BlockLighting {
     pub(super) fn new(
         device: &wgpu::Device,
-        geoset: &TerrainGeoset,
+        centers: Vec<[f32; 3]>,
     ) -> (Self, wgpu::BindGroupLayout) {
         let alignment = device.limits().min_uniform_buffer_offset_alignment;
         let stride = (RECORD_BYTES as u32).div_ceil(alignment) * alignment;
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("war3-geoset-lights-layout"),
+            label: Some("war3-terrain-lights-layout"),
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::VERTEX,
@@ -41,13 +48,13 @@ impl BlockLighting {
             }],
         });
         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("war3-geoset-lights"),
-            size: u64::from(stride) * (1 + geoset.blocks.len() as u64),
+            label: Some("war3-terrain-lights"),
+            size: u64::from(stride) * (1 + centers.len() as u64),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("war3-geoset-lights-bind"),
+            label: Some("war3-terrain-lights-bind"),
             layout: &layout,
             entries: &[wgpu::BindGroupEntry {
                 binding: 0,
@@ -58,18 +65,6 @@ impl BlockLighting {
                 }),
             }],
         });
-        let centers = geoset
-            .blocks
-            .iter()
-            .map(|block| {
-                let points = &geoset.slots[block.slot as usize].positions;
-                let origin = points.first().copied().unwrap_or([0.0; 3]);
-                let (z_min, z_max) = points.iter().fold((origin[2], origin[2]), |(lo, hi), p| {
-                    (lo.min(p[2]), hi.max(p[2]))
-                });
-                block_sphere([origin[0], origin[1]], z_min, z_max, 0.0).center
-            })
-            .collect();
         (
             Self {
                 bind,

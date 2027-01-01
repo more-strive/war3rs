@@ -33,7 +33,8 @@ use war3::render::terrain_water_geom::{
 };
 use war3::render::terrain_water_gpu::TerrainWaterGpu;
 use war3::render::terrain_water_table::{
-    has_water_corners, water_alpha_to_blend, WaterSlkTable, WATER_HEIGHT_SCALE, WATER_SLK_PATH,
+    has_water_corners, water_alpha_to_blend, water_lighting_to_state, WaterSlkTable,
+    WATER_HEIGHT_SCALE, WATER_SLK_PATH,
 };
 use war3::render::wgpu;
 
@@ -769,6 +770,8 @@ pub(super) struct WaterFaceCpu {
     pub(super) layer_height: Option<f32>,
     /// 逐块槽几何（`FUN_6f718a70` 产物；空=无水角/无行）。
     pub(super) slots: Vec<WaterBlockSlot>,
+    /// Indices into the terrain block grid, in lit water slot order.
+    lit_blocks: Vec<usize>,
     /// 逐帧纹理 RGBA8 字节+尺寸（`"%s%02d"` 全帧；空=引擎回退纯色
     /// `0x400000c0`）。
     pub(super) textures: Vec<(Vec<u8>, u32, u32)>,
@@ -795,6 +798,7 @@ pub(super) fn build_water_face(
         None => {
             return WaterFaceCpu {
                 slots: Vec::new(),
+                lit_blocks: Vec::new(),
                 textures: Vec::new(),
                 anim: None,
                 layer_height: None,
@@ -812,6 +816,7 @@ pub(super) fn build_water_face(
     if !has_water_corners(&records) {
         return WaterFaceCpu {
             slots: Vec::new(),
+            lit_blocks: Vec::new(),
             textures: Vec::new(),
             anim: None,
             layer_height: None,
@@ -830,6 +835,7 @@ pub(super) fn build_water_face(
         None => {
             return WaterFaceCpu {
                 slots: Vec::new(),
+                lit_blocks: Vec::new(),
                 textures: Vec::new(),
                 anim: None,
                 layer_height: None,
@@ -848,6 +854,7 @@ pub(super) fn build_water_face(
         Err(e) => {
             return WaterFaceCpu {
                 slots: Vec::new(),
+                lit_blocks: Vec::new(),
                 textures: Vec::new(),
                 anim: None,
                 layer_height: Some(layer_height),
@@ -871,6 +878,8 @@ pub(super) fn build_water_face(
     let block_cols = width_cells.div_ceil(4);
     let block_rows = height_cells.div_ceil(4);
     let mut slots = Vec::new();
+    let mut lit_blocks = Vec::new();
+    let lighting_enabled = water_lighting_to_state(row.lighting) == 8;
     let mut quads = 0usize;
     for brow in 0..block_rows {
         for bcol in 0..block_cols {
@@ -889,6 +898,9 @@ pub(super) fn build_water_face(
             ) {
                 quads += s.indices.len() / 6;
                 slots.push(s);
+                if lighting_enabled {
+                    lit_blocks.push((brow * block_cols + bcol) as usize);
+                }
             }
         }
     }
@@ -947,6 +959,7 @@ pub(super) fn build_water_face(
     WaterFaceCpu {
         layer_height: Some(layer_height),
         slots,
+        lit_blocks,
         textures,
         anim,
         blend: match water_alpha_to_blend(row.alpha_mode) {
@@ -957,9 +970,10 @@ pub(super) fn build_water_face(
             _ => BlendModeE0234::Opaque,
         },
         anchor: format!(
-            "SCENE-WATER blocks={blocks} quads={quads} cells={cells} {tex_note}{anim_note}",
+            "SCENE-WATER blocks={blocks} quads={quads} cells={cells} lighting={lighting} {tex_note}{anim_note}",
             blocks = slots_len,
             cells = row.cells,
+            lighting = u8::from(lighting_enabled),
         ),
     }
 }
@@ -979,7 +993,7 @@ pub(super) fn build_water_gpu(
         .iter()
         .map(|(b, w, h)| (b.as_slice(), *w, *h))
         .collect();
-    TerrainWaterGpu::new(
+    let mut gpu = TerrainWaterGpu::new(
         device,
         queue,
         &vp,
@@ -989,5 +1003,14 @@ pub(super) fn build_water_gpu(
         &tex_refs,
         water.anim.clone(),
     )
-    .map_err(|e| format!("water gpu: {e}"))
+    .map_err(|e| format!("water gpu: {e}"))?;
+    if !water.lit_blocks.is_empty() {
+        let centers: Vec<_> = water
+            .lit_blocks
+            .iter()
+            .map(|&block| geoset.block_light_centers[block])
+            .collect();
+        gpu.enable_lighting(&centers);
+    }
+    Ok(gpu)
 }

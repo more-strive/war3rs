@@ -141,3 +141,11 @@
 - 活动视野重建需补核 `6fbec4cc` 上限写方、旗门的特殊上限、昼夜切换重算、地图高度带供给及载运 Acar。正式投影帧继续等候这些输入。
 
 - 真 DotA Play 1/1，`battle_unit_anim_e0336e` 8/8、`jass_enum_rng_e0269` 19/19、`unit_ack_e0213` 14/14。`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。全量未跑（多窗口令）。
+
+## 正式 Play 的水面光照契约
+
+- E-0313 的 `6f3682cf` 给水层 14 选择正常 DNC 组 2。E-0300 增补十二的 `6f737960→6f73a830→6f0cc650(8, center)` 按地形块球心选灯，格式 (0,3) 配常量法线 (0,0,1)。E-0304 的带色格式使用顶点 RGB 作环境光和漫反射材质，保持顶点 alpha，之后与纹理调制。沿用 `water_lighting_to_state` 的 8/9 分支，两档都禁深写。
+- 复用 `GeosetFaceCpu::block_light_centers`、地形的 `BlockLighting` 与共用 `vertex_light`。水槽跳过无水块，按槽保留地形块索引以供应准确球心。窗口和离屏用与 CUnit 模型同一帧的 `WorldScene::unit_lights`。沿留强制组 3、全局水色调与活态视野色。
+- 定向验收软件 GPU 的非白顶色水槽，分别供应法线正反方向灯，核对 RGB 调制和 alpha。验证同一灯下的无光照档保持原色，既有合帧用例继续覆盖水层顺序与深度。
+
+- `cargo check -p war3 --lib --bin game_client` 退出 0，既有告警。`render_frame3d` 15/15、`render_terrain_geoset_e0300` 14/14、`render_terrain_water_e0300` 11/11。新像素用例先纠正取样点到水槽内，再按现行 sRGB 纹理解码核算蓝道。DotA 水行 `CSha` 为 `lighting=0`，自产 `game_client` 离屏一帧实呈现 5320 个世界实例及 19560 个水像素，退出 0，`live_violations=0`。启灯档由 WARP 像素验证。全量未跑（多窗口令）。
