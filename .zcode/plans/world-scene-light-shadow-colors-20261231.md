@@ -98,3 +98,8 @@
 
 - `Frame3d` 的地表输入可挂接投影。地表及世界模型输出的深度供层 19、2、3/8/17、14、4/7/21 连续消费。独立模型槽仍使用它原有的清深度通道，在投影合帧后绘制。窗口与离屏产品入口预留投影槽，活动掩码尚未供给，投影未启用。模型带分层、投影灯、建筑结构影活态与视野写方沿留。
 - `cargo check -p war3 --lib --bin game_client` 退出 0，既有告警。`render_frame3d` 15/15、`render_splat_gpu_e0300` 5/5、`render_terrain_geoset_e0300` 13/13、`render_terrain_shadow_projection_e0300` 5/5。随后扩展的合帧用例 1/1，软件 GPU 实测同深度通过、地表遮挡后方投影、UberSplat→投影→地面标记、水后选圈以及三个 draw 的共用缓冲。全量未跑（多窗口令）。
+
+### 代码审计 O-2
+
+- 拆分 `render/terrain_shadow_projection.rs`，公开的 GPU 类型及接缝审计符号沿原路径再导出。与 HEAD 逐区段核对，忽略 rustfmt 尾逗号及着色器常量的父模块测试可见性后，搬迁体相同。投影数据与游戏行为不变，证据依赖沿用上节。
+- `cargo check -p war3 --lib --bin game_client` 退出 0，既有告警。`rustfmt --check` 退出 0。`render_frame3d` 15/15、`render_terrain_shadow_projection_e0300` 5/5。全量未跑（多窗口令）。

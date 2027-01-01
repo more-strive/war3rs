@@ -80,6 +80,8 @@
 
 2026-12-30（O-2）：`world_state.rs` 从 1195 行拆至 467 行。`world_state/unit_views.rs`（223 行）承载脚本单位及其状态、属性和能力投影，`world_state/savegame.rs`（431 行）承载存档捕获、恢复及 Timer 域转换，`world_state/tests.rs`（93 行）承载原内联测试。入口保留快照聚合及原公开接口。逐段核对与定向回归见[任务记录](../.zcode/plans/world-state-modules-20261230.md)。
 
+地形投影（O-2）按呈现、接缝审计拆分。`render/terrain_shadow_projection.rs` 从 1473 行拆至入口 568 行，`terrain_shadow_projection/gpu.rs`（725 行）承载 GPU 装配、绘制与回读，`terrain_shadow_projection/seam.rs`（203 行）承载接缝审计。入口保留投影计划、掩码规格及原公开路径。核对见[任务记录](../.zcode/plans/world-scene-light-shadow-colors-20261231.md)。
+
 ## 沿留判定（例外条款成立或阻塞在案）
 
 - **objdata.rs 1092（沿留）**：`tests/objdata_e0229.rs` 以 `#[path="../src/objdata.rs"]` 双编译同源，钉死「objdata 零 crate 依赖」契约；目录子模块破坏 `#[path]` 解析（子 mod 会找 src/w3u.rs）。拆分前置=重构该双编译 harness（另立工程刀）；主体本就属单一证据域注册表+一个解析器。
