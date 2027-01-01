@@ -1,0 +1,49 @@
+E-0259 / E-0264 / E-0318 — 地图视野格与建筑结构影，2026-12-31
+
+Game.dll SHA-256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe SHA-256 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+python -I evidence/parsers/e0259-world-fog-shadow.py 双跑转录同哈希
+evidence/raw/e0259-world-fog-shadow.txt SHA-256 000adc9857247cf9d00eef3b2d70d4397a0b398c31ba774b2d90a7e390eba527
+零 REA job、原版启动、attach。只读静态证据，不含运行期验收。
+
+1. 地形矩形到视野格
+6f232ecf/ed4 以 EDX=0 调 6f76d960，走 6f724e60，读首末记录的 9 位角坐标。
+结果 {minY,minX,maxY,maxX} 拷至雾对象 +0x44..+0x50；E-0298/E-0250 已证同源四界。
+6f232eee/efa 做 X/Y 差，6f232f0a/f24 除以 6fbede70（6f017b90 初始化为 128），
+6f232f11/f2b 向零截断，宽高写 +0x60/+0x6c。+0x64 为向上补齐宽的二次幂，最小 2。
+6f232fd1/ffb 分别求宽/X 跨度、高/Y 跨度，写 +0x70/+0x74。
++0x2c 全 0xffff，+0x30/+0x34 全 0，涵盖行末填充。坐标转换仍按 E-0259 B1。
+
+2. 单位视野半径
+sight +0x314/nsight +0x320 经 6f697ff0/6f696080，在 6f64f371/f388 写类型记录
++0x18c/+0x190。6f64d6f0/6f64d660 查该两槽。类型装配 6f66caa2→6f66b720
+先写日值到 unit+0xfc，E-0313 isDay=0 时软减求夜减日并加回。
+6f64e7e0 经 6f67c7b0 取有效值，6f231bb0 以雾对象 +0x70 缩放。
+非正返回 0，正值经 6f054060（软加 0.5 后取 floor）、6f052f30 转整数，
+6f64e7fa 写 word 到 unit+0x10c。重算调用点 6f234197/6f2346e7/6f66b7a4。
+6f67c7b0 将活值上限钳到 6fbec4cc，差值绝对值小于 0.001 时亦取该槽。
+两旗同时成立时还有独立上限计算。死亡位 +0x5c bit5 时再限于 Misc/DyingRevealRadius。
+沿留第一上限的写方、特殊上限输入、昼夜切换的属性更新站。
+
+3. 共享视野
+UnitShareVision 路 6f67be10 先以 unit+0x13c/+0x140 定位共享对象，
+6f67bf43→6f67bdd0 按引用计数改共享对象 +0x24。E-0259 原文归于 unit 本体须勘正。
+6f668f40→6f044150 读同一对象的 +0x24；unit+0x20 bit22 时查活 Acar，
+有实例则 OR 6f57cf00 的结果。6f67bf53→6f64e750 将基本位低 16 位写
+unit+0x148/+0x14c，再把基本位命中槽 0..11 的联盟 type5/type9 OR 到 +0x14c。
+6f2341a9..1ba 将所有者许可表 6fbe47bc 的位与 +0x14c OR 后交后段。
+联盟聚合复用 E-0250 增补二十六/二十七。沿留 Acar 结果来源与逐帧重建可写契约。
+
+4. 结构影
+isbldg +0x3ec（E-0340）经 6f695330→6f68f5e0；6f64eaf6 取，
+非零时 6f64eb04→6f335650→6f327020 后写类型节点 +0xb4=1。
+6f66c9ae→6f32df80 读该槽，6f66c9ba 按返回值置 unit+0x5c bit16。
+6f65b3c0==2 则属于相邻的 bit29 写站 6f66c9a5。
+6f64c1e0 显示结构影的旗门：bit16 && (!bit7 || bit27) && (!live_Aroo || bit27)。
+当前 Aroo 由 6f3f82b0→6f46f440 查得。E-0336 已证 CAbilityRoot 初始虚槽 +0x80
+经 6f3fe5d0→6f419230 置 bit27。6f3db260 撤印、置 bit27、重贴；
+6f3db390 撤印、清 bit27、重走显示。调用站 6f41b4eb 和 6f41bb57。
+6f67c79c 跳表按状态 -4/-3/-2/-1 选择 6f67c794/740/724/794。
+-2 收到隐藏时撤印再写 -3，-3 收到显示时调用显示再写 -2。
+6f66d714/d71f 换型撤后贴；6f673e3e/e49 是类型装配路径。
+沿留普通移动旧影位置的消费顺序及动态能力切换入口身份。

@@ -74,3 +74,11 @@
 - 两个 Play 入口复用 `UnitPoseLayer::step_world` 和单位 DNC 的 post-script 槽。采用原有 `{pos3,uv2,light4}` 顶点流，复用 `VertexNodeMap::palette_entry`、`unit_pose_palette`、`animation_pose`、`frame_uv_matrices`、`vertex_uv` 及 E-0304 灯核。无独立姿态的实例按相同帧毫秒重用共享动画和 UV 的采样，每模型每步缓存一次，仍以各自放置选灯。只上传灯项的实例沿现有带顶点缓冲的绘制段呈现，动画实例审计计数保留原义。放置逆转置遇零缩放轴按该轴无贡献处理。
 - 定向回归：`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）；放置光算式 1/1；`battle_unit_anim_integrate_e0332` 12/12（真 Footman、WARP 像素、地形槽独立、单位槽、生效与缺席、独立与共享动画覆盖）；`menu_shading_e0304` 10/10（共用材质灯门及 Unshaded）；`evidence_index_format` 6/6；要求真语料的 DotA 菜单 Play 酒馆用例 1/1。
 - 自产 `game_client --headless` DotA 一帧 WARP 实呈现，提交 5320 个世界实例，其中 122 个单位姿态、101 个装饰姿态，退出 0。运行摘要另报首帧 `live_violations=1`，此处只采渲染提交读数。全量未跑（多窗口令）。
+
+## 建筑影与视野格重新核对
+
+- 已按 E-0259、E-0264、E-0318、E-0340、E-0336 核对类型旗写方、结构影活门与显隐撤贴。证据依赖本任务首节固定哈希与 `evidence/summaries/e0259-world-fog-shadow.txt`，原始转录双跑同哈希。范围限静态指令核对，零新 job。
+- 证据索引定向回归 6/6。全量未跑（多窗口令）。
+- 地图视野格契约取 E-0259 的初始化体 `6f232eb0`。复用 `world_entry::terrain_rect_input`、`TerrainRectInput::rect`（`6f724e60` 首末角）、`math::softfloat` 和 `FogOfWarGrid::new`。正式 `install_script_lane` 构建域时初始化，重装使用新域初值。无地形或无法构成正轴跨度时沿用该入口的既有默认域，以保留合成车道调用。
+- 验收用 6×4 地形角、原点 (-256,384) 得 5×3 视野格、步长 8、两轴比例 1/128，初始位图含行末填充。再用真 DotA Play 的 129×129 地形角得 128×128、步长 128、原点 (-8192,-8192)、两轴比例 1/128。检查远端格和新执行域重装。单位圆域不可直接复用 JASS 圆域的半开写核。
+- 未决：单位活半径的昼夜切换与特殊上限输入、活动视野重建的高度带及载运附项、普通移动的旧影位置、投影帧层接线。先交付已闭合的地图格域。
