@@ -126,3 +126,10 @@
 - 验收用宽 5、高 3、步长 8 的雾格和非零原点的 8×4 地图块窗，覆盖三态、共享位、两轴末端、禁用门及窗外不写。渐变涵盖两个色深、正负差、最长一步、刚好相等及无效输入；将当前强度传给已有掩码窗验收。
 
 - `cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。视野窗口单测 5/5（含原版两块插值对拍、目标到掩码端到端）；`fog_core_e0259` 17/17、`render_terrain_shadow_projection_e0300` 5/5。`rustfmt --check` 通过。全量未跑（多窗口令）。
+
+## 单位创建建筑旗契约
+
+- E-0264/E-0340 的 `6f64eaf6→6f335650` 写类型建筑旗。E-0318/E-0259 原始转录 `6f66c9ae..c9ba` 读取类型节点 `+0xb4`，非零时 OR `unit+0x5c` 的位 16，零时跳过。基准文件哈希与首节一致。复用对象库 `project_unit_field`、`StructureShadowTypes`，按现有 HP 表的装配顺序向创建漏斗供给同一目录。位掩码归 `unit_attrs::unit_flags_5c`，供创建、`IsUnitType` 的 STRUCTURE 分支和原位掩码使用。
+- 验收在正式 DotA Play 断言地图上的 `n008/e00R/u00M` 实例均置位，重装脚本域后用 `CreateUnit` 和 `IsUnitType` 检查建筑、普通单位及未知类型。无对象库时创建不置位。已创建实例的换型和结构影撤贴由原版生命周期路径处理。
+
+- 对象类型目录迁到 `objdb`，脚本创建与结构影查询共享同一份目录。正式 DotA Play 真档 1/1，`jass_enum_rng_e0269` 19/19、`unit_ack_e0213` 14/14、结构影单测 6/6。`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。全量未跑（多窗口令）。

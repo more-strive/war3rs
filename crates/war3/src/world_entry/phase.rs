@@ -46,7 +46,7 @@ impl WorldEntryChain {
         self.motion_wire.install_pathing_fields(db, map);
         self.motion_wire.install_attack_ranges(db, map);
         self.structure_shadow_types =
-            crate::render::terrain_fog_mask::StructureShadowTypes::from_objdb(db, map);
+            std::sync::Arc::new(crate::objdb::StructureShadowTypes::from_objdb(db, map));
         self.unit_spawn_hp = std::sync::Arc::new(crate::objdb::project_unit_field(
             db,
             map,
@@ -59,6 +59,7 @@ impl WorldEntryChain {
         ));
         if let Some(lane) = self.script.as_mut() {
             lane.domain.core.unit_spawn_hp = self.unit_spawn_hp.clone();
+            lane.domain.core.structure_shadow_types = self.structure_shadow_types.clone();
         }
         self.wire_motion_units();
     }

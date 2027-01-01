@@ -211,7 +211,7 @@ pub const CUNIT_FLAGS_5C_OFF: u32 = 0x5c;
 /// [CUnit+0x5c] bit7（0x80；FUN_6f66ea60 第二级精化位）。
 pub const CUNIT_FLAGS_BIT7: u32 = 0x80;
 /// [CUnit+0x5c] bit16（0x10000；morph 形态写入旗〔R417〕＝FUN_6f66ea60 基旗）。
-pub const CUNIT_FLAGS_BIT16: u32 = 0x1_0000;
+pub const CUNIT_FLAGS_BIT16: u32 = crate::world_runtime::unit_attrs::unit_flags_5c::STRUCTURE;
 /// [CUnit+0x5c] bit19（0x80000；42 击彩蛋资格旗〔R417〕＝本域连击门读方）。
 pub const CUNIT_FLAGS_BIT19: u32 = 0x8_0000;
 /// [CUnit+0x5c] bit25（0x2000000；建造中反馈旗 A〔R417〕＝ConstructingBuilding

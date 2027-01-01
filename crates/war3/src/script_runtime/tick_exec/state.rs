@@ -149,6 +149,13 @@ impl TickExecCore {
             hero,
             ..UnitRecord::default()
         };
+        // E-0264: 0x6f66c9ae reads the type flag, then 0x6f66c9ba ORs bit 16.
+        if self
+            .structure_shadow_types
+            .is_building(&unit_id.to_be_bytes())
+        {
+            unit.flags_5c |= crate::world_runtime::unit_attrs::unit_flags_5c::STRUCTURE;
+        }
         // E-0229/E-0250: 0x6f64d530 scales HP by the owner's handicap and
         // 0x6f6350d0/de install max life before writing the same value as current life.
         // Hero attribute installation (E-0308) has a separate pending initialization path.
@@ -174,7 +181,7 @@ impl TickExecCore {
         // 主张退役）。真供给机制（类型表装载期／运行期 slot40 触发语境）＝
         // R529 沿留⑤未取证——本置位＝产品显式缺省承载（非引擎等价声明；
         // 单位可点选＝引擎可观察事实，供给源换装归沿留⑤取证窗）。
-        // 门 flags_5c&4/0x100＝R525 形沿守（创建期恒 0＝惰性）。
+        // 门 flags_5c&4/0x100＝R525 形沿守（这两位创建期为 0）。
         if let Some(rec) = self.units.get_mut(&h) {
             if rec.flags_5c & 0x4 == 0 && rec.flags_5c & 0x100 == 0 {
                 rec.flags_20 |= 2;

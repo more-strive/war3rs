@@ -224,6 +224,7 @@ impl WorldEntryChain {
         }
         domain.core.unit_name_profile = self.unit_obj_db.clone().zip(self.txt_tables.clone());
         domain.core.unit_spawn_hp = self.unit_spawn_hp.clone();
+        domain.core.structure_shadow_types = self.structure_shadow_types.clone();
         domain.core.map_host_mut().local_slot = Some(self.script_local_player_slot);
         // 位置读穿源装配（增补六 C20）：执行域的位置读侧经行走链 provider 现位
         // 作答——与 `unit_walk` 共享同一实例，不存副本。

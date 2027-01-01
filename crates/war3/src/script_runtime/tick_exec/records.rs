@@ -161,8 +161,8 @@ pub struct UnitRecord {
     pub field_158: i32,
     pub field_15c: i32,
     /// [unit+0x5c] 旗标域（E-0269f：IsUnitType case2 STRUCTURE=bit16、
-    /// case0 HERO 排除位=bit30——job e0269f 体级；缺省 0，写方=objdb
-    /// 集成沿留 U-D1+运行期族）。
+    /// case0 HERO 排除位=bit30——job e0269f 体级）。E-0264：单位创建从
+    /// 有效对象类型的 `isbldg` 置 bit16。
     pub flags_5c: u32,
     /// `byte[unit+0x20]` 首字段旗标域（E-0328 §2.1 读方＋E-0278 R529 定谳③
     /// 写方）：bit1=可选旗——`SelectUnit` 加选门读位〔e0328 §2.1；R529 定谳③

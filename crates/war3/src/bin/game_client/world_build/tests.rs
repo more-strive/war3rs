@@ -229,6 +229,10 @@ fn check_console(launch: &mut WorldLaunch, skin: &str) {
 
 #[test]
 fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
+    use war3::jass::slot_kind;
+    use war3::script_runtime::stream_vm::{NativeBridge, Slot};
+    use war3::world_runtime::unit_attrs::unit_flags_5c;
+
     let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
     let root = corpus.join("WarcraftIIIFrozenThrone");
     let map = corpus.join("DotA v6.83d.w3x");
@@ -281,6 +285,17 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             launch.driver.chain().structure_shadow_type_fields(id),
             (true, Some(name))
         );
+        let core = &launch.driver.chain_mut().script_exec_mut().unwrap().core;
+        let mut units = core
+            .units()
+            .values()
+            .filter(|unit| unit.unit_id.to_be_bytes() == *id)
+            .peekable();
+        assert!(
+            units.peek().is_some(),
+            "expected a placed unit of type {id:?}"
+        );
+        assert!(units.all(|unit| unit.flags_5c & unit_flags_5c::STRUCTURE != 0));
     }
     assert_eq!(
         launch.driver.chain().structure_shadow_type_fields(b"hfoo"),
@@ -526,6 +541,27 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
     assert_eq!((fog.width, fog.height, fog.stride), (128, 128, 128));
     assert!(fog.masked_plane.iter().all(|&value| value == 0xffff));
     assert!(fog.visible_plane.iter().all(|&value| value == 0));
+    let core = &mut chain.script_exec_mut().unwrap().core;
+    let integer = |value| Slot {
+        kind: slot_kind::INTEGER,
+        value,
+    };
+    let zero = Slot {
+        kind: slot_kind::REAL,
+        value: 0,
+    };
+    let player = core.try_call("Player", &[integer(0)]).unwrap();
+    for (id, structure) in [(b"n008", 1), (b"hfoo", 0), (b"zZZZ", 0)] {
+        let unit = core
+            .try_call(
+                "CreateUnit",
+                &[player, integer(i32::from_be_bytes(*id)), zero, zero, zero],
+            )
+            .unwrap();
+        assert!(core.units().contains_key(&unit.value), "{id:?}");
+        let actual = core.try_call("IsUnitType", &[unit, integer(2)]).unwrap();
+        assert_eq!(actual.value, structure, "{id:?}");
+    }
 }
 
 // 世界展示序列选序＋GEOA 实例路可见度门验收（E-0274 ③④ 门接线 +

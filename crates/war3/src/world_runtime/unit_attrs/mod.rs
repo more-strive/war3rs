@@ -1076,6 +1076,7 @@ pub mod unit_flags_5c {
     pub const DECAY_GUARD_100: u32 = 0x0000_0100;
     pub const DECAY_MASK_C00: u32 = 0x0000_0c00;
     pub const EXPLODED: u32 = 0x0000_2000;
+    pub const STRUCTURE: u32 = 0x0001_0000;
     pub const PAUSED: u32 = 1 << 21;
     pub const ILLUSION: u32 = 0x4000_0000;
 }

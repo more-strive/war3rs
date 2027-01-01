@@ -1,56 +1,10 @@
-use std::collections::{BTreeMap, BTreeSet};
-
 use crate::blp::{decode_bgra_mip, Pixels};
 use crate::math::cvtt::cvttss2si_i32;
-use crate::objdata::W3uFile;
-use crate::objdb::{project_unit_field, FieldValue, UnitObjDb};
 use crate::render::splat_pass::SHADOW_TEX_PREFIX;
 use crate::render::terrain_model_load::{strip_extension, ModelSource};
 use crate::tga::decode_engine;
 
 use super::{encode_shadow_pixel, MapShadowPixels};
-
-/// E-0264/E-0340 type fields used by the structure shadow branch.
-#[derive(Debug, Default)]
-pub(crate) struct StructureShadowTypes {
-    names: BTreeMap<[u8; 4], Box<[u8]>>,
-    buildings: BTreeSet<[u8; 4]>,
-}
-
-impl StructureShadowTypes {
-    pub(crate) fn from_objdb(db: &UnitObjDb, map: Option<&W3uFile>) -> Self {
-        let names =
-            project_unit_field(
-                db,
-                map,
-                "UnitUI",
-                u32::from_le_bytes(*b"ushb"),
-                |value| match value {
-                    FieldValue::Str(name) if !matches!(name.as_ref(), b"_" | b"-") => {
-                        Some(name.clone())
-                    }
-                    _ => None,
-                },
-            );
-        let buildings = project_unit_field(
-            db,
-            map,
-            "UnitBalance",
-            u32::from_le_bytes(*b"ubdg"),
-            |value| matches!(value, FieldValue::Int(flag) if *flag != 0).then_some(()),
-        )
-        .into_keys()
-        .collect();
-        Self { names, buildings }
-    }
-
-    pub(crate) fn fields(&self, id: &[u8; 4]) -> (bool, Option<&[u8]>) {
-        (
-            self.buildings.contains(id),
-            self.names.get(id).map(Box::as_ref),
-        )
-    }
-}
 
 /// 原版结构影图（E-0264，`FUN_6f72f200`），掩码保留源纹理的行序。
 #[derive(Debug, PartialEq, Eq)]
@@ -170,8 +124,8 @@ mod tests {
     #[test]
     fn shadow_type_fields_apply_map_inheritance_and_overrides() {
         use crate::assetflow::corpus_path;
-        use crate::objdata::{W3uMod, W3uRecord, W3uValue};
-        use crate::objdb::EffectChain;
+        use crate::objdata::{W3uFile, W3uMod, W3uRecord, W3uValue};
+        use crate::objdb::{EffectChain, StructureShadowTypes, UnitObjDb};
 
         let archive = corpus_path("War3Patch.mpq");
         if !archive.is_file() {

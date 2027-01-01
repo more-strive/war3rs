@@ -2,6 +2,7 @@
 //! 2026-12-11 自 `units.rs` 外移，单 match 整段随迁、函数体零改动）。
 
 use super::*;
+use crate::world_runtime::unit_attrs::unit_flags_5c;
 
 impl TickExecCore {
     /// 创建站登记单点（E-0336 增补（一）＋EV5 面④＋EV6 面①②⑤ C-EV6-1/2/5）：
@@ -142,7 +143,7 @@ impl TickExecCore {
                     }),
                     2 => Ok(Slot {
                         kind: slot_kind::BOOLEAN,
-                        value: i32::from(rec.flags_5c & 0x1_0000 != 0),
+                        value: i32::from(rec.flags_5c & unit_flags_5c::STRUCTURE != 0),
                     }),
                     3 => Ok(Slot {
                         kind: slot_kind::BOOLEAN,

@@ -617,7 +617,23 @@ fn is_unit_type_hero_structure_classification() {
         ret(core.try_call("IsUnitType", &[i(peon), i(0)]).unwrap()),
         0
     );
-    // STRUCTURE（case2）：+0x5c bit16。
+    // STRUCTURE（case2）：无对象库时，创建原版建筑类型也没有 bit16 来源。
+    let ziggurat = ret(core
+        .try_call(
+            "CreateUnit",
+            &[
+                i(0x3000_0000),
+                i(i32::from_be_bytes(*b"uzig")),
+                r(0.0),
+                r(0.0),
+                r(0.0),
+            ],
+        )
+        .unwrap());
+    assert_eq!(
+        ret(core.try_call("IsUnitType", &[i(ziggurat), i(2)]).unwrap()),
+        0
+    );
     assert_eq!(
         ret(core.try_call("IsUnitType", &[i(hero), i(2)]).unwrap()),
         0

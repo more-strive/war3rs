@@ -646,6 +646,46 @@ pub(crate) fn project_unit_field<T>(
     values
 }
 
+/// Effective type fields for CUnit creation and the E-0264 structure shadow branch.
+#[derive(Debug, Default)]
+pub(crate) struct StructureShadowTypes {
+    names: std::collections::BTreeMap<[u8; 4], Box<[u8]>>,
+    buildings: std::collections::BTreeSet<[u8; 4]>,
+}
+
+impl StructureShadowTypes {
+    pub(crate) fn from_objdb(db: &UnitObjDb, map: Option<&W3uFile>) -> Self {
+        let names = project_unit_field(
+            db,
+            map,
+            "UnitUI",
+            u32::from_le_bytes(*b"ushb"),
+            |value| match value {
+                FieldValue::Str(name) if !matches!(name.as_ref(), b"_" | b"-") => Some(name.clone()),
+                _ => None,
+            },
+        );
+        let buildings = project_unit_field(
+            db,
+            map,
+            "UnitBalance",
+            u32::from_le_bytes(*b"ubdg"),
+            |value| matches!(value, FieldValue::Int(flag) if *flag != 0).then_some(()),
+        )
+        .into_keys()
+        .collect();
+        Self { names, buildings }
+    }
+
+    pub(crate) fn is_building(&self, id: &[u8; 4]) -> bool {
+        self.buildings.contains(id)
+    }
+
+    pub(crate) fn fields(&self, id: &[u8; 4]) -> (bool, Option<&[u8]>) {
+        (self.is_building(id), self.names.get(id).map(Box::as_ref))
+    }
+}
+
 impl UnitObjDb {
     /// 从生效链装载单位/物品族（七档：六标准带+UnitMetaData）。
     pub fn load(chain: &mut EffectChain) -> std::io::Result<Self> {
