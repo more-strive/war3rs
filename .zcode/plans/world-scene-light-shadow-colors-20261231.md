@@ -165,3 +165,11 @@
 - 验收真 DotA 地图实例改变结构影计数且静态位不变，重装后回到原始静态影。以 `CreateUnit` 和 `CreateUnitAtLoc` 创建两个同点酒馆，断言 24 个样点计数从 0 递增到 2，再验树形建筑、普通及未知类型。后续显隐、承伤死亡、移动旧位置、动态 Aroo 及活动掩码在各自触发站接入。
 
 - `cargo check -p war3 --lib --bin game_client` 与 `cargo check -p war3 --no-default-features --lib` 退出 0（既有告警）。真 DotA 正式 Play 1/1，结构影 lib 7/7，`team_shadow_e0264` 8/8，`render_terrain_shadow_projection_e0300` 5/5。全量未跑（多窗口令）。
+
+## RemoveUnit 撤除已贴结构影
+
+- E-0253 `6f1f2f80` 的单位门经 `vt+0x84` 后进 `6f676f60(1,1)`，E-0336 `0xd0164→6f67edd0→6f656da0` 到 E-0264 `6f64c1e0(0,0)`。逐站复核了已登记的 `deathsource-j-callers`、`deathsource-i-verdict`、`deathsource-f-ecxflow`、`deathsource-e-processor` 四份 raw 成功反编译，目标哈希同前。仅把此结构影清除站接到现有 `RemoveUnit` 分支。
+- 复用 `ShadowLifecycle::clear_structure`、同一贴印函数及块标脏。记录创建实际贴印的名字和钳制后的 XY，撤销产品网格中的同一次写入。原版清除站读单位当前位置，产品因移动影印同步未接线，撤贴采用已贴点位。承伤、显隐、移位、动态 Aroo 和完整移除时序沿留。
+- 验收沿用 DotA 真档创建接线用例，两个同点酒馆逐次移除，检查首次只减本单位的 24 个样点、重复移除无变化、第二个移除后逐字节恢复基准影。另验普通和未知类型空印，边界位及静态位随恢复检查。
+
+- `cargo check -p war3 --lib --bin game_client` 与 `cargo check -p war3 --no-default-features --lib` 退出 0（既有告警）。真 DotA 正式 Play 1/1，通过逐次撤印、重复移除与基准影恢复。全量未跑（多窗口令）。

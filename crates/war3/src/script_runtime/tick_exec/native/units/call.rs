@@ -329,8 +329,14 @@ impl TickExecCore {
             // 账本（U-B6）不移除实例——账本=落世界时点事实，移除面只在
             // 本记录旗（写方未证不猜账本删除语义）。
             "RemoveUnit" => {
-                if let Some(rec) = self.units.get_mut(&handle_arg(args, 0)) {
+                let unit = handle_arg(args, 0);
+                if let Some(rec) = self.units.get_mut(&unit) {
                     rec.removed = true;
+                    // 0xd0164 → 6f67edd0 → 6f656da0 → 6f64c1e0(0,0).
+                    #[cfg(feature = "render")]
+                    if let Some(shadows) = &mut self.structure_shadows {
+                        shadows.remove_unit(unit);
+                    }
                 }
                 Ok(null_slot())
             }

@@ -19,8 +19,15 @@ pub(crate) struct WorldStructureShadows {
     pub(crate) pixels: MapShadowPixels,
     bounds: MapDomainRect,
     masks: Arc<BTreeMap<String, StructureShadow>>,
-    units: BTreeMap<i32, ShadowLifecycle>,
+    units: BTreeMap<i32, UnitStructureShadow>,
     dirty_blocks: BTreeSet<usize>,
+}
+
+#[derive(Debug, Clone)]
+struct UnitStructureShadow {
+    lifecycle: ShadowLifecycle,
+    name: String,
+    position: [f32; 2],
 }
 
 impl WorldStructureShadows {
@@ -55,9 +62,27 @@ impl WorldStructureShadows {
     ) {
         let mut state = ShadowLifecycle::reset();
         if let Some(op) = state.show_structure(flags_5c, initial_aroo, Some(name)) {
-            self.units.insert(unit, state);
-            let position = self.bounds.clamp(position, f32::from_bits(CELL_MAP_MARGIN_BITS));
+            let position = self
+                .bounds
+                .clamp(position, f32::from_bits(CELL_MAP_MARGIN_BITS));
             self.stamp(op, position);
+            self.units.insert(
+                unit,
+                UnitStructureShadow {
+                    lifecycle: state,
+                    name: name.to_owned(),
+                    position,
+                },
+            );
+        }
+    }
+
+    /// Remove the footprint written into this grid by the unit's show arm.
+    pub(crate) fn remove_unit(&mut self, unit: i32) {
+        if let Some(mut shadow) = self.units.remove(&unit) {
+            if let Some(op) = shadow.lifecycle.clear_structure(Some(&shadow.name)) {
+                self.stamp(op, shadow.position);
+            }
         }
     }
 
@@ -67,7 +92,10 @@ impl WorldStructureShadows {
         };
         let b = self.bounds;
         let bounds = [b.x_min, b.y_min, b.x_max, b.y_max];
-        if let Some(rect) = self.pixels.stamp_structure_shadow(mask, position, bounds, op.show) {
+        if let Some(rect) = self
+            .pixels
+            .stamp_structure_shadow(mask, position, bounds, op.show)
+        {
             self.dirty_blocks
                 .extend(self.pixels.structure_shadow_dirty_blocks(rect));
         }

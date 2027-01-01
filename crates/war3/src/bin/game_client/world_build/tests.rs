@@ -596,16 +596,19 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
         );
         let actual = core.try_call("IsUnitType", &[unit, integer(2)]).unwrap();
         assert_eq!(actual.value, structure, "{id:?}");
-        let mut copies = 1;
-        if id == b"n008" {
+        let overlapping_unit = if id == b"n008" {
             let loc = core.try_call("Location", &[zero, zero]).unwrap();
-            core.try_call(
-                "CreateUnitAtLoc",
-                &[player, integer(i32::from_be_bytes(*id)), loc, zero],
+            Some(
+                core.try_call(
+                    "CreateUnitAtLoc",
+                    &[player, integer(i32::from_be_bytes(*id)), loc, zero],
+                )
+                .unwrap(),
             )
-            .unwrap();
-            copies += 1;
-        }
+        } else {
+            None
+        };
+        let copies = 1 + u8::from(overlapping_unit.is_some());
         let after = chain.structure_shadow_pixels().unwrap().bytes();
         let mut changed = 0;
         for (&old, &new) in before.iter().zip(after) {
@@ -616,6 +619,39 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             }
         }
         assert_eq!(changed, expected_samples, "{id:?}");
+
+        chain
+            .script_exec_mut()
+            .unwrap()
+            .core
+            .try_call("RemoveUnit", &[unit])
+            .unwrap();
+        if let Some(overlapping_unit) = overlapping_unit {
+            let remaining = chain.structure_shadow_pixels().unwrap().bytes().to_vec();
+            let mut changed = 0;
+            for (&old, &new) in before.iter().zip(&remaining) {
+                if old != new {
+                    assert_eq!(old & 0x11, new & 0x11);
+                    assert_eq!((new >> 1) & 7, ((old >> 1) & 7) + 1);
+                    changed += 1;
+                }
+            }
+            assert_eq!(changed, expected_samples);
+            chain
+                .script_exec_mut()
+                .unwrap()
+                .core
+                .try_call("RemoveUnit", &[unit])
+                .unwrap();
+            assert_eq!(chain.structure_shadow_pixels().unwrap().bytes(), remaining);
+            chain
+                .script_exec_mut()
+                .unwrap()
+                .core
+                .try_call("RemoveUnit", &[overlapping_unit])
+                .unwrap();
+        }
+        assert_eq!(chain.structure_shadow_pixels().unwrap().bytes(), before);
     }
 }
 
