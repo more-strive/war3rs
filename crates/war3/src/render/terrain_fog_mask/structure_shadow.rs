@@ -115,6 +115,21 @@ impl MapShadowPixels {
         }
         Some([x0, y0, x1, y1])
     }
+
+    /// `6f72fa40`: row-major terrain blocks whose +0x4e bit 2 is set after a stamp.
+    /// The input uses the sample rectangle returned by `stamp_structure_shadow`.
+    pub fn structure_shadow_dirty_blocks(&self, [x0, y0, x1, y1]: [i32; 4]) -> Vec<usize> {
+        if x0 >= x1 || y0 >= y1 {
+            return Vec::new();
+        }
+        let cols = self.width / 16;
+        let rows = self.height / 16;
+        let x_blocks = (x0.max(0) as usize / 16)..(x1.max(0) as usize).div_ceil(16).min(cols);
+        let y_blocks = (y0.max(0) as usize / 16)..(y1.max(0) as usize).div_ceil(16).min(rows);
+        y_blocks
+            .flat_map(|y| x_blocks.clone().map(move |x| y * cols + x))
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -270,6 +285,107 @@ mod tests {
             grid.stamp_structure_shadow(&shadow, [3., 3.], bounds, false);
         }
         assert_eq!(grid.bytes(), &[0x71; 16]);
+    }
+
+    #[test]
+    fn structure_shadow_lifecycle_keeps_overlapping_stamps_and_marks_terrain_blocks() {
+        use crate::game_input::unit_ack::CUNIT_FLAGS_BIT7;
+        use crate::render::unit_shadow::{ShadowLifecycle, ShadowState, StructureShadowOp};
+        use crate::world_runtime::unit_attrs::unit_flags_5c::{ROOTED, STRUCTURE};
+
+        // 13×9 terrain cells -> 52×36 samples, with 3×2 full blocks.
+        let mut grid = MapShadowPixels::from_shd(14, 10, None, |_| 0);
+        let old_shadow = StructureShadow::from_bgra(2, 2, &[255; 16]).unwrap();
+        let new_shadow = StructureShadow::from_bgra(1, 1, &[0, 0, 0, 255]).unwrap();
+        let bounds = [0., 0., 52., 36.];
+        let pos = [32., 16.];
+        let old = Some("BuildingShadowSmall");
+        let new = Some("ShadowZiggurat");
+        let mut building = ShadowLifecycle::default();
+        let mut neighbor = ShadowLifecycle::default();
+
+        let stamp = |grid: &mut MapShadowPixels, op: StructureShadowOp<'_>| {
+            let shadow = match op.name {
+                "BuildingShadowSmall" => &old_shadow,
+                "ShadowZiggurat" => &new_shadow,
+                name => panic!("unexpected shadow {name}"),
+            };
+            grid.stamp_structure_shadow(shadow, pos, bounds, op.show)
+                .unwrap()
+        };
+        assert!(building.show_structure(0, false, old).is_none());
+        assert!(building.show_structure(STRUCTURE, true, old).is_none());
+        assert!(building
+            .show_structure(STRUCTURE | CUNIT_FLAGS_BIT7, false, old)
+            .is_none());
+        assert!(building
+            .show_structure(STRUCTURE, false, Some(""))
+            .is_none());
+        assert_eq!(building.primary.to_raw(), -1);
+
+        let op = building
+            .show_structure(STRUCTURE | ROOTED, true, old)
+            .unwrap();
+        let rect = stamp(&mut grid, op);
+        assert_eq!(rect, [31, 15, 33, 17]);
+        assert_eq!(grid.structure_shadow_dirty_blocks(rect), [1, 2, 4, 5]);
+        assert_eq!(grid.structure_shadow_dirty_blocks([47, 31, 52, 36]), [5]);
+        assert!(grid
+            .structure_shadow_dirty_blocks([48, 32, 52, 36])
+            .is_empty());
+
+        stamp(
+            &mut grid,
+            neighbor.show_structure(STRUCTURE, false, old).unwrap(),
+        );
+        let pixel = |grid: &MapShadowPixels| grid.bytes()[15 * 52 + 31];
+        assert_eq!(pixel(&grid), 0x84);
+        let op = building
+            .set_structure_visible(false, STRUCTURE | ROOTED, true, old)
+            .unwrap();
+        stamp(&mut grid, op);
+        assert_eq!(pixel(&grid), 0x62);
+        assert_eq!(building.primary.to_raw(), -3);
+        assert!(!building.visible);
+        assert!(building
+            .set_structure_visible(false, STRUCTURE | ROOTED, true, old)
+            .is_none());
+
+        let op = building
+            .set_structure_visible(true, STRUCTURE | ROOTED, true, old)
+            .unwrap();
+        stamp(&mut grid, op);
+        assert_eq!(pixel(&grid), 0x84);
+        assert_eq!(building.primary.to_raw(), -2);
+        assert!(building.visible);
+        assert!(building
+            .set_structure_visible(true, STRUCTURE | ROOTED, true, old)
+            .is_none());
+
+        // Swap the old mask for the new one, preserving the neighbor's four samples.
+        stamp(&mut grid, building.clear_structure(old).unwrap());
+        stamp(
+            &mut grid,
+            building.show_structure(STRUCTURE, false, new).unwrap(),
+        );
+        assert_eq!(pixel(&grid), 0x62);
+        assert_eq!(grid.bytes()[16 * 52 + 32], 0x84);
+        stamp(
+            &mut grid,
+            building
+                .set_structure_visible(false, STRUCTURE, false, new)
+                .unwrap(),
+        );
+        assert!(building.clear_structure(new).is_none());
+        assert_eq!(building.primary.to_raw(), -1);
+        stamp(&mut grid, neighbor.clear_structure(old).unwrap());
+        assert!(grid.bytes().iter().all(|&byte| byte == 0));
+
+        building.primary = ShadowState::StructureHidden;
+        assert!(building
+            .set_structure_visible(true, STRUCTURE, true, old)
+            .is_none());
+        assert_eq!(building.primary.to_raw(), -2);
     }
 
     #[test]

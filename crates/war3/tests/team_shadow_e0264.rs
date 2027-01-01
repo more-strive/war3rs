@@ -127,15 +127,13 @@ fn unitshadows_pref_bit() {
     assert_eq!(apply_unitshadows_pref(0x100, false), 0x0);
 }
 
-/// 影态哨兵族：-4/-1/-3·-2/>=0 解析与回写（-3/-2 合并 HiddenKeep）。
+/// 影态哨兵族：-4/-1/-3/-2/>=0 解析与回写。
 #[test]
 fn shadow_state_sentinels() {
-    for raw in [-4, -1, -2, 0, 5] {
+    for raw in [-4, -3, -2, -1, 0, 5] {
         assert_eq!(ShadowState::from_raw(raw).to_raw(), raw, "round-trip {raw}");
     }
-    // -3 并入 HiddenKeep（回写位=-2——FUN_6f64c1e0 特例支写位）。
-    assert_eq!(ShadowState::from_raw(-3).to_raw(), -2);
-    assert_eq!(ShadowState::from_raw(-3), ShadowState::HiddenKeep);
+    assert_eq!(ShadowState::from_raw(-3), ShadowState::StructureHidden);
     assert_eq!(ShadowState::from_raw(-2), ShadowState::HiddenKeep);
     assert_eq!(ShadowState::from_raw(7), ShadowState::Handle(7));
 }
@@ -146,6 +144,7 @@ fn shadow_lifecycle_transitions() {
     let mut lc = ShadowLifecycle::default();
     assert_eq!(lc.primary, ShadowState::OffNeg1);
     assert_eq!(lc.secondary_handle, -1);
+    assert!(lc.visible);
     lc.primary = ShadowState::Handle(3);
     lc.secondary_handle = 9;
     lc.clear();

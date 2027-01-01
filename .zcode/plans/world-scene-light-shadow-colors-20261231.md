@@ -149,3 +149,11 @@
 - 定向验收软件 GPU 的非白顶色水槽，分别供应法线正反方向灯，核对 RGB 调制和 alpha。验证同一灯下的无光照档保持原色，既有合帧用例继续覆盖水层顺序与深度。
 
 - `cargo check -p war3 --lib --bin game_client` 退出 0，既有告警。`render_frame3d` 15/15、`render_terrain_geoset_e0300` 14/14、`render_terrain_water_e0300` 11/11。新像素用例先纠正取样点到水槽内，再按现行 sRGB 纹理解码核算蓝道。DotA 水行 `CSha` 为 `lighting=0`，自产 `game_client` 离屏一帧实呈现 5320 个世界实例及 19560 个水像素，退出 0，`live_violations=0`。启灯档由 WARP 像素验证。全量未跑（多窗口令）。
+
+## 结构影撤贴与块标脏契约
+
+- E-0264/E-0259 原始转录 `6f64c1e0`、`6f67c700`。复用 `render::unit_shadow::ShadowLifecycle` 和 `game_input::unit_ack::flags5c_gate`，由调用方给当前 flags、活 Aroo 是否存在和结构影名。初始显示命中门且名字非空时发贴印、记 -2。-2 收到隐藏时撤印、记 -3，-3 收到显示时重走门、最终写 -2。清除仅对 -2 发撤印，复位到 -1。`+0x264` 的初值 1 及显隐写方同档。验收覆盖重发、重叠影印、隐藏时清除、重新显示门、换型的撤后贴及空名。普通影柄及其释放由已有分支负责。
+- E-0264 的 `6f713920→6f72fa40` 从半开样点矩形得到地形块 `+0x4e` 位 2 的范围。复用 `MapShadowPixels::stamp_structure_shadow` 的 `[x0,y0,x1,y1]` 返回；原版参数顺序为 `[y0,x0,y1,x1]`，行主序按 `y * (width_cells >> 2) + x`，上界加 15 再除 16。验收用非方图和跨块影印断言行列，以及部分尾块的裁剪。后续 `6f742500` 的掩码记录仍用现成的 `dirty_blocks_for_rect`。
+- 范围为显式触发站的网格消费。正式脚本的活 Aroo、旧位置及同帧事件顺序仍需接入，活动视野掩码的写方沿用前节未决项。
+
+- 定向验证：`cargo check -p war3 --lib --bin game_client` 退出 0。结构影 lib 7/7、`team_shadow_e0264` 8/8、`render_terrain_shadow_projection_e0300` 5/5。全量未跑（多窗口令）。

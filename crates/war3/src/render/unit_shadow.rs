@@ -9,7 +9,7 @@
 //!   （装载+驱动）callers 恰 3（decor `FUN_6f74e420`/clear 薄包装
 //!   `FUN_6f75abb0`/世界渲染带 `FUN_6f76d720`）；
 //! - **单位侧影源 `FUN_6f64c1e0`**：影态 `unit+0x25c`（-4/-1 关、
-//!   **-3/-2=隐藏期间影保持哨兵**、>=0 影柄）+`unit+0x260` 第二影柄；
+//!   **-3=结构影已撤印、-2=结构影已贴印**、>=0 影柄）+`unit+0x260` 第二影柄；
 //!   清除支/显示支（影名＝外观定义表 `FUN_6f327020` 键 **`'shadow'`@0x6f98a958**→节点
 //!   **`+0x4c`**，查表未命中返 0——E-0264 增补节 ⑩；变体选择域＝该节点字段本身，查表
 //!   本体 E-0333 H21）；影态
@@ -28,6 +28,9 @@
 //!   `FUN_6f327020`＝E-0333 H21，不在本线实现）。
 
 pub mod ubersplat;
+
+use crate::game_input::unit_ack::flags5c_gate;
+use crate::world_runtime::unit_attrs::unit_flags_5c::ROOTED;
 
 // ===== 常量锚（E-0264 面④ 摘要 t19..t24） =====
 
@@ -62,31 +65,35 @@ pub enum ShadowState {
     OffNeg4,
     /// -1（域复位体缺省=无影）。
     OffNeg1,
-    /// -3/-2（隐藏期间影保持哨兵——显示支特例路径写）。
+    /// -2（结构影贴印后的哨兵）。
     HiddenKeep,
+    /// -3（结构影已因隐藏撤印）。
+    StructureHidden,
     /// >=0（影叠层柄）。
     Handle(i32),
 }
 
 impl ShadowState {
-    /// 从 unit+0x25c 原值解析（-3/-2 合并为 HiddenKeep——两哨兵行为同面）。
+    /// 从 unit+0x25c 原值解析。
     pub fn from_raw(raw: i32) -> Self {
         match raw {
             -4 => ShadowState::OffNeg4,
             -1 => ShadowState::OffNeg1,
-            -3 | -2 => ShadowState::HiddenKeep,
+            -3 => ShadowState::StructureHidden,
+            -2 => ShadowState::HiddenKeep,
             h if h >= 0 => ShadowState::Handle(h),
             // 其余负值=域外（引擎无此写方面——结构化保守归 OffNeg1）。
             _ => ShadowState::OffNeg1,
         }
     }
 
-    /// 回写原值（HiddenKeep 取 -2——FUN_6f64c1e0 特例支写位）。
+    /// 回写原值。
     pub fn to_raw(self) -> i32 {
         match self {
             ShadowState::OffNeg4 => -4,
             ShadowState::OffNeg1 => -1,
             ShadowState::HiddenKeep => -2,
+            ShadowState::StructureHidden => -3,
             ShadowState::Handle(h) => h,
         }
     }
@@ -99,6 +106,15 @@ pub struct ShadowLifecycle {
     pub primary: ShadowState,
     /// unit+0x260 第二影柄（-1=无；显示支交换角点写位）。
     pub secondary_handle: i32,
+    /// unit+0x264 可见参数（FUN_6f67c700）。
+    pub visible: bool,
+}
+
+/// A call to the structure stamp driver `6f76d720`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StructureShadowOp<'a> {
+    pub name: &'a str,
+    pub show: bool,
 }
 
 impl Default for ShadowLifecycle {
@@ -113,6 +129,7 @@ impl ShadowLifecycle {
         ShadowLifecycle {
             primary: ShadowState::OffNeg1,
             secondary_handle: -1,
+            visible: true,
         }
     }
 
@@ -125,9 +142,57 @@ impl ShadowLifecycle {
         }
     }
 
-    /// 隐藏期间影保持（FUN_6f64c1e0 特例支：影态=-2 哨兵写）。
+    /// 结构影已贴印（FUN_6f64c1e0 特例支：影态=-2 哨兵写）。
     pub fn hide_keep(&mut self) {
         self.primary = ShadowState::HiddenKeep;
+    }
+
+    /// Structure branch of `6f64c1e0(1, type)`. The live Aroo lookup is a caller input.
+    pub fn show_structure<'a>(
+        &mut self,
+        flags_5c: u32,
+        live_aroo: bool,
+        name: Option<&'a str>,
+    ) -> Option<StructureShadowOp<'a>> {
+        if !flags5c_gate(flags_5c, 1) || (live_aroo && flags_5c & ROOTED == 0) {
+            return None;
+        }
+        let name = name.filter(|name| !name.is_empty())?;
+        self.hide_keep();
+        Some(StructureShadowOp { name, show: true })
+    }
+
+    /// Structure branch of `6f64c1e0(0, type)`. Only -2 issues a removal stamp.
+    pub fn clear_structure<'a>(&mut self, name: Option<&'a str>) -> Option<StructureShadowOp<'a>> {
+        let stamped = self.primary == ShadowState::HiddenKeep;
+        self.clear();
+        name.filter(|name| stamped && !name.is_empty())
+            .map(|name| StructureShadowOp { name, show: false })
+    }
+
+    /// Structure sentinel arms of `6f67c700`. The -3 show arm writes -2 after
+    /// invoking the display branch, even if that branch issues no structure stamp.
+    pub fn set_structure_visible<'a>(
+        &mut self,
+        show: bool,
+        flags_5c: u32,
+        live_aroo: bool,
+        name: Option<&'a str>,
+    ) -> Option<StructureShadowOp<'a>> {
+        self.visible = show;
+        match (self.primary, show) {
+            (ShadowState::HiddenKeep, false) => {
+                let op = self.clear_structure(name);
+                self.primary = ShadowState::StructureHidden;
+                op
+            }
+            (ShadowState::StructureHidden, true) => {
+                let op = self.show_structure(flags_5c, live_aroo, name);
+                self.hide_keep();
+                op
+            }
+            _ => None,
+        }
     }
 }
 
