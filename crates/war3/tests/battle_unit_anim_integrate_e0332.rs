@@ -2407,6 +2407,90 @@ fn c9_pose_layer_follows_scene_units() {
     assert_eq!(reentered_frame.outcome.world_model_instances, 1);
     assert_ne!(lit(&control_frame), 0);
     assert_eq!(reentered_frame.pixels, control_frame.pixels);
+
+    // E-0313: switching the terrain slot alone leaves CUnit pixels unchanged.
+    // Switching the unit slot must affect the model in the same render path.
+    let mut dnc = war3::world_runtime::fx_env::daynight::DayNightState::default();
+    let terrain_dnc = r"Environment\DNC\DNCFelwood\DNCFelwoodTerrain\DNCFelwoodTerrain.mdx";
+    let unit_dnc = r"Environment\DNC\DNCFelwood\DNCFelwoodUnit\DNCFelwoodUnit.mdx";
+    dnc.set_day_night_models(Some(terrain_dnc), None);
+    scene.sync_daynight_lights(&dnc, chain_reader(&mut chain));
+    assert!(scene.terrain_lights().is_some());
+    assert!(scene.unit_lights().is_none());
+    let now = frames[2].now;
+    control.step(&gpu, &scene, &face, &mut control_attrs, now);
+    let terrain_only_refs = control.pose_refs(&gpu, &scene);
+    let terrain_only = scene_shot(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        &mut gpu,
+        &draws,
+        probe_vp,
+        t,
+        Some(&terrain_only_refs),
+        None,
+    );
+    assert_eq!(terrain_only.pixels, control_frame.pixels);
+
+    dnc.set_day_night_models(None, Some(unit_dnc));
+    scene.sync_daynight_lights(&dnc, chain_reader(&mut chain));
+    assert!(scene.unit_lights().is_some());
+    assert_eq!(
+        control
+            .step(&gpu, &scene, &face, &mut control_attrs, now)
+            .posed,
+        1
+    );
+    let unit_lit_refs = control.windowed_poses(&gpu, &scene);
+    let unit_lit = scene_shot(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        &mut gpu,
+        &draws,
+        probe_vp,
+        t,
+        None,
+        Some(&unit_lit_refs),
+    );
+    assert_ne!(unit_lit.pixels, terrain_only.pixels);
+    assert_eq!(
+        lit(&unit_lit),
+        lit(&terrain_only),
+        "same model coverage and alpha"
+    );
+
+    let shared = scene_shot(
+        &mut f3d, &device, &queue, &view, &mut gpu, &draws, probe_vp, t, None, None,
+    );
+    let mut shared_layer = UnitPoseLayer::new(&device, &queue);
+    let step = shared_layer.step_world(&gpu, &scene, &face, None, now, false);
+    assert_eq!(
+        (step.posed, step.unposed, shared_layer.pose_len()),
+        (0, 1, 0)
+    );
+    let shared_refs = shared_layer.pose_refs(&gpu, &scene);
+    assert!(
+        shared_refs[0].is_some(),
+        "lighting still has a vertex stream"
+    );
+    let shared_lit = scene_shot(
+        &mut f3d,
+        &device,
+        &queue,
+        &view,
+        &mut gpu,
+        &draws,
+        probe_vp,
+        t,
+        Some(&shared_refs),
+        None,
+    );
+    assert_ne!(shared.pixels, shared_lit.pixels);
+    assert_eq!(lit(&shared_lit), lit(&shared), "shared animated coverage");
     drop(tex);
 
     // 离场：面移除 ⇒ 场景隐藏 ⇒ 姿态撤、实例销毁。

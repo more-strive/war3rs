@@ -62,3 +62,15 @@
 - 窗口与离屏入口读取脚本推进后的两槽。地表与悬崖顶点消费地形灯组；块球心复用 `terrain_block_bounds::{block_z_bounds, block_sphere}`，水高来自水体桥面同一 `Water.slk` 第 0 层。点灯逐块限 8，纯方向灯并用单记录。GPU 刷新取 E-0304 的 `select_lights_e0304`、UberSplat 与地表共用 `model_shading::gpu` 灯记录和 WGSL，沿用 `SCENE_FOG_WGSL`。没有已装载 DNC 灯组时沿用无灯路径。产品强制组 3 仍未接线。
 - 实际回归记录：`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）；`render_terrain_geoset_e0300` 13/13（WARP 像素含定向灯、两块点灯择一及清除）；`render_splat_gpu_e0300` 5/5、`menu_shading_e0304` 10/10。要求真语料的 DotA Play 用例 1/1，保留原颜色、影网格与酒馆锚并验证 Felwood 两槽的 0/6.25/12/24 点变化、环境强度 0.25/0.4、同路径单槽重发。全量未跑（多窗口令）。
 - 证据索引定向格式回归 6/6。
+
+## 正式 Play 的 CUnit 模型照明契约
+
+- E-0313 已核对 Game.dll、War3.exe 基准哈希。`6f370920` 的精灵提交两臂分别进 `wf+0x170/+0x16c`，两层均消费单位 DNC 组 2。原始指令见 `evidence/raw/e0313-unit-model-queues.txt`。范围含建筑和普通单位主体。Destructable 的额外模型层 13、Doodad、其他精灵、组 3 与模型自带灯注册沿留。
+- 复用 `skin_pose` 的骨世界与调色板、`palette_transform_vertex/normal`、`select_lights_e0304` 与 `vertex_light_e0304`，按放置原点限 8 盏。位置用现行放置矩阵，法线按固定管线的逆转置转换单位统一缩放和朝向。骨骼位置及法线仍共用同一调色板条目。顶点灯乘现有材质，Unshaded 和记录 bit0 旁路，alpha、队色与纹理动画沿现行路径。单位灯槽未装载时沿用原实例呈现。
+- 验收覆盖正交法线、单位朝向与 Z 平移、单位组区别于地形组、Unshaded、逐实例提交、灯槽缺席，以及正式 DotA 入口酒馆试样。建筑影与地形投影接线单列。
+
+### CUnit 模型实现与验证
+
+- 两个 Play 入口复用 `UnitPoseLayer::step_world` 和单位 DNC 的 post-script 槽。采用原有 `{pos3,uv2,light4}` 顶点流，复用 `VertexNodeMap::palette_entry`、`unit_pose_palette`、`animation_pose`、`frame_uv_matrices`、`vertex_uv` 及 E-0304 灯核。无独立姿态的实例按相同帧毫秒重用共享动画和 UV 的采样，每模型每步缓存一次，仍以各自放置选灯。只上传灯项的实例沿现有带顶点缓冲的绘制段呈现，动画实例审计计数保留原义。放置逆转置遇零缩放轴按该轴无贡献处理。
+- 定向回归：`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）；放置光算式 1/1；`battle_unit_anim_integrate_e0332` 12/12（真 Footman、WARP 像素、地形槽独立、单位槽、生效与缺席、独立与共享动画覆盖）；`menu_shading_e0304` 10/10（共用材质灯门及 Unshaded）；`evidence_index_format` 6/6；要求真语料的 DotA 菜单 Play 酒馆用例 1/1。
+- 自产 `game_client --headless` DotA 一帧 WARP 实呈现，提交 5320 个世界实例，其中 122 个单位姿态、101 个装饰姿态，退出 0。运行摘要另报首帧 `live_violations=1`，此处只采渲染提交读数。全量未跑（多窗口令）。

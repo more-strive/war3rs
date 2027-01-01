@@ -81,6 +81,7 @@ mod animation;
 mod camera;
 mod draw;
 mod instance_pose;
+pub(super) mod instance_light;
 mod mesh;
 mod particles;
 mod pipeline;

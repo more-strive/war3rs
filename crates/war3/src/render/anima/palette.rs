@@ -85,6 +85,18 @@ pub struct VertexNodeMap {
     pub palette_members: Vec<Vec<Vec<usize>>>,
 }
 
+impl VertexNodeMap {
+    pub(in crate::render) fn palette_entry<'a>(
+        &self,
+        palette: &'a [Vec<PaletteEntry>],
+        vertex: usize,
+    ) -> Option<&'a PaletteEntry> {
+        let band = *self.geoset_of_vertex.get(vertex)?;
+        let group = usize::from(*self.group_of_vertex.get(vertex)?);
+        palette.get(band)?.get(group)
+    }
+}
+
 /// 组链解析失败面（结构化拒绝——语料零命中，档损承载）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VertexNodeMapError {

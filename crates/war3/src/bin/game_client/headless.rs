@@ -650,7 +650,7 @@ pub(super) fn run_headless(
                 },
                 outcome.world_model_instances,
                 unit_poses,
-                poses.iter().flatten().count().saturating_sub(unit_poses),
+                pose_layer.as_ref().map_or(0, |layer| layer.pose_len().saturating_sub(unit_poses)),
             );
             println!(
                 "SCENE-SUBMIT pass_draws={} distance_draws={} particle_batches={} splat_draws={}",

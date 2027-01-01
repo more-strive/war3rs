@@ -766,13 +766,21 @@ pub fn skin_pose(
     ctx: &crate::render::anima::SeqTime,
 ) -> (Vec<Xform>, Vec<[f32; 3]>) {
     let world = skeleton.evaluate_in_sequence(ctx);
-    let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = vertex_nodes
-        .palette_members
-        .iter()
-        .map(|band| crate::render::anima::build_bone_palette_band(band, &world, skeleton.pivots()))
-        .collect();
+    let palette = unit_pose_palette(skeleton, vertex_nodes, &world);
     let skinned = skin_palette(vertex_nodes, vertices, &palette);
     (world, skinned)
+}
+
+pub(super) fn unit_pose_palette(
+    skeleton: &Skeleton,
+    vertex_nodes: &VertexNodeMap,
+    world: &[Xform],
+) -> Vec<Vec<crate::render::anima::PaletteEntry>> {
+    vertex_nodes
+        .palette_members
+        .iter()
+        .map(|band| crate::render::anima::build_bone_palette_band(band, world, skeleton.pivots()))
+        .collect()
 }
 
 /// E-0276 ④，逐实例看板与普通姿态共享组索引和越界语义。
@@ -786,15 +794,7 @@ pub(super) fn skin_palette(
         .enumerate()
         .map(|(i, v)| {
             vertex_nodes
-                .geoset_of_vertex
-                .get(i)
-                .and_then(|&s| palette.get(s))
-                .and_then(|band| {
-                    vertex_nodes
-                        .group_of_vertex
-                        .get(i)
-                        .and_then(|&g| band.get(g as usize))
-                })
+                .palette_entry(palette, i)
                 .map_or([v[0], v[1], v[2]], |e| {
                     palette_transform_vertex(e, [v[0], v[1], v[2]])
                 })

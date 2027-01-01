@@ -8,7 +8,8 @@
 //! 一帧姿态顶点字节、写入其实例自持的顶点缓冲（缓冲按实体复用、内容逐帧重写）。
 //!
 //! 姿态引用 [`PoseRef`] 与绘制清单平行同序（[`UnitPoseLayer::pose_refs`]＝`WorldScene::draw_instances`
-//! 序＝`WorldModelsGpu::refresh_draws` 产物序——调用方不得截短清单）；无姿态实例回退共享顶点缓冲。
+//! 序＝`WorldModelsGpu::refresh_draws` 产物序——调用方不得截短清单）。
+//! E-0313 单位 DNC 槽在场时，用同一提交链写入 CUnit 灯项。无独立姿态时采样原共享动画和 UV。
 //!
 //! 工程承载声明（未证处不外推）：`now`＝调用方显式交入的呈现帧时间戳；不可见单位不产姿态但照常
 //! 推进（隐藏精灵是否推进未取证）。采样输入取动画对象序列域
@@ -21,6 +22,7 @@ use std::rc::Rc;
 use crate::render::anima::SeqTime;
 use crate::render::clip_volume::{Bounds, ClipVolume};
 use crate::render::frame3d::{PoseRef, WindowedPose};
+use crate::render::model3d::instance_light::{pack_lit_vertices, LightVertex};
 use crate::render::model3d::mat_mul;
 use crate::render::wgpu;
 use crate::world_entities::EntityId;
@@ -41,12 +43,13 @@ pub struct PoseStep {
     pub dropped: u32,
     /// 本帧已上传姿态的可绘制实例数。
     pub posed: usize,
-    /// 本帧无姿态（走共享顶点缓冲）的可绘制实例数。
+    /// 本帧无独立姿态的可绘制实例数，含仅上传灯项的实例。
     pub unposed: usize,
 }
 
 struct PoseBuffer {
     reference: PoseRef,
+    animated: bool,
     /// 缓冲容量（字节）。
     capacity: usize,
     /// 最近一次重写时的层帧号（姿态撤销判据）。
@@ -58,7 +61,7 @@ pub struct UnitPoseLayer {
     anim: UnitAnimHost,
     device: wgpu::Device,
     queue: wgpu::Queue,
-    /// 带姿态实例的顶点缓冲（按实体）。
+    /// 带独立姿态或灯项的顶点缓冲（按实体）。
     poses: BTreeMap<EntityId, PoseBuffer>,
     /// 本帧确认在视锥外的姿态。缓存中的旧顶点只用于复用缓冲对象。
     clipped: HashSet<EntityId>,
@@ -92,15 +95,21 @@ impl UnitPoseLayer {
 
     /// 实体的当前姿态引用（本帧无姿态＝`None`）。
     pub fn pose_of(&self, entity: EntityId) -> Option<&PoseRef> {
+        self.vertex_buffer_of(entity)
+            .filter(|buffer| buffer.animated)
+            .map(|buffer| &buffer.reference)
+    }
+
+    fn vertex_buffer_of(&self, entity: EntityId) -> Option<&PoseBuffer> {
         if self.clipped.contains(&entity) {
             return None;
         }
-        self.poses.get(&entity).map(|pb| &pb.reference)
+        self.poses.get(&entity)
     }
 
     /// 姿态缓冲数（审计面）。
     pub fn pose_len(&self) -> usize {
-        self.poses.len()
+        self.poses.values().filter(|buffer| buffer.animated).count()
     }
 
     /// 脚本单位实体的媒体（场景模型装载面 → [`UnitMedia`]；按场景模型下标缓存）。
@@ -181,10 +190,12 @@ impl UnitPoseLayer {
         let frame = self.frame;
         let drawable = scene.draws().count();
         let mut posed = 0usize;
+        let unit_lights = scene.unit_lights();
+        let mut shared_vertices: HashMap<usize, Vec<LightVertex>> = HashMap::new();
         // 只按活跃脚本单位定位其场景实例（实体→实例下标 O(1)），不再扫描全部
         // 可绘制实例；同实体/同实例只计一次（与按绘制清单逐实例计数等价）。
-        let mut seen = HashSet::with_capacity(handle_of.len());
-        for u in active {
+        let mut seen = HashSet::with_capacity(face.units.len());
+        for u in &face.units {
             let Some(inst) = scene.instance_of(u.entity) else {
                 continue;
             };
@@ -194,35 +205,46 @@ impl UnitPoseLayer {
             if !seen.insert(inst) {
                 continue;
             }
-            let Some(&handle) = handle_of.get(&u.entity) else {
-                continue;
-            };
-            let Some(input) = self
-                .anim
-                .get(handle)
-                .and_then(|u| u.anim.render_sample_input())
-            else {
-                continue;
-            };
             let Some(renderer) = gpu.renderer_of_model(model) else {
                 continue;
             };
-            let ctx = SeqTime {
-                seq: input.seq,
-                t_abs: input.t_abs_ms,
-                global_durs: input.global_durs,
-                global_times: input.global_times,
-            };
-            let Some(skinned) = gpu.renderers[renderer].sample_pose_vertices(&ctx) else {
-                continue;
-            };
-            posed += usize::from(self.upload_pose(
-                gpu,
-                u.entity,
-                renderer,
-                &skinned,
-                scene.instances()[inst].transform.filter(|_| cull_offscreen),
-            ));
+            let mesh = &gpu.renderers[renderer];
+            let ctx = handle_of
+                .get(&u.entity)
+                .and_then(|&handle| self.anim.get(handle))
+                .and_then(|u| u.anim.render_sample_input())
+                .map(|input| SeqTime {
+                    seq: input.seq,
+                    t_abs: input.t_abs_ms,
+                    global_durs: input.global_durs,
+                    global_times: input.global_times,
+                });
+            let placement = scene.instances()[inst]
+                .transform
+                .expect("drawable placement");
+            let clip = cull_offscreen.then_some(placement);
+            if let Some(lights) = unit_lights {
+                let instance = ctx
+                    .as_ref()
+                    .and_then(|ctx| mesh.sample_unit_light_vertices(ctx));
+                let animated = instance.is_some();
+                let vertices = instance.as_deref().unwrap_or_else(|| {
+                    shared_vertices
+                        .entry(renderer)
+                        .or_insert_with(|| mesh.shared_light_vertices(now_ms as f32))
+                });
+                if self.pose_visible(gpu, u.entity, renderer, clip, || {
+                    Bounds::from_points(vertices.iter().map(|v| v.position))
+                }) {
+                    let bytes = pack_lit_vertices(vertices, placement, lights);
+                    self.upload_vertices(u.entity, renderer, &bytes, animated);
+                    posed += usize::from(animated);
+                }
+            } else if let Some(skinned) =
+                ctx.as_ref().and_then(|ctx| mesh.sample_pose_vertices(ctx))
+            {
+                posed += usize::from(self.upload_pose(gpu, u.entity, renderer, &skinned, clip));
+            }
         }
         // 没有脚本单位时，地图装饰仍然独立推进。
         if let Some(forward) = gpu.view_forward() {
@@ -269,27 +291,47 @@ impl UnitPoseLayer {
         skinned: &[[f32; 3]],
         clip_placement: Option<super::ModelTransform>,
     ) -> bool {
-        let frame = self.frame;
-        let mesh = &gpu.renderers[renderer];
+        if !self.pose_visible(gpu, entity, renderer, clip_placement, || {
+            Bounds::from_points(skinned.iter().copied())
+        }) {
+            return false;
+        }
+        let bytes = gpu.renderers[renderer].pack_pose_vertices(skinned);
+        self.upload_vertices(entity, renderer, &bytes, true);
+        true
+    }
+
+    fn pose_visible(
+        &mut self,
+        gpu: &WorldModelsGpu,
+        entity: EntityId,
+        renderer: usize,
+        clip_placement: Option<super::ModelTransform>,
+        bounds: impl FnOnce() -> Bounds,
+    ) -> bool {
         if let Some(placement) = clip_placement {
-            let bounds = Bounds::from_points(skinned.iter().copied());
             let mvp = mat_mul(&gpu.view_proj, &placement.matrix());
-            if !ClipVolume::new(&mvp).intersects(bounds) {
+            if !ClipVolume::new(&mvp).intersects(bounds()) {
                 self.clipped.insert(entity);
                 if let Some(pb) = self
                     .poses
                     .get_mut(&entity)
                     .filter(|pb| pb.reference.renderer == renderer)
                 {
-                    pb.frame = frame;
+                    pb.frame = self.frame;
                 }
                 return false;
             }
         }
-        let bytes = mesh.pack_pose_vertices(skinned);
+        true
+    }
+
+    fn upload_vertices(&mut self, entity: EntityId, renderer: usize, bytes: &[u8], animated: bool) {
+        let frame = self.frame;
         match self.poses.get_mut(&entity) {
             Some(pb) if pb.reference.renderer == renderer && pb.capacity >= bytes.len() => {
-                self.queue.write_buffer(&pb.reference.buffer, 0, &bytes);
+                self.queue.write_buffer(&pb.reference.buffer, 0, bytes);
+                pb.animated = animated;
                 pb.frame = frame;
             }
             _ => {
@@ -299,18 +341,18 @@ impl UnitPoseLayer {
                     usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                     mapped_at_creation: false,
                 });
-                self.queue.write_buffer(&buffer, 0, &bytes);
+                self.queue.write_buffer(&buffer, 0, bytes);
                 self.poses.insert(
                     entity,
                     PoseBuffer {
                         reference: PoseRef { renderer, buffer },
+                        animated,
                         capacity: bytes.len().max(256),
                         frame,
                     },
                 );
             }
         }
-        true
     }
 
     /// 与 `WorldModelsGpu::refresh_draws` 平行同序的无头姿态引用表。
@@ -320,9 +362,9 @@ impl UnitPoseLayer {
         }
         gpu.draw_entities(scene)
             .map(|(entity, renderer)| {
-                self.pose_of(entity)
-                    .filter(|pose| pose.renderer == renderer)
-                    .cloned()
+                self.vertex_buffer_of(entity)
+                    .filter(|buffer| buffer.reference.renderer == renderer)
+                    .map(|buffer| buffer.reference.clone())
             })
             .collect()
     }

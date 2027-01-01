@@ -1,5 +1,6 @@
 //! 模型灯光、雾与带光照的顶点流写回。
 
+use crate::render::anima::{apply_texanim, TexAnimMat};
 use crate::render::model_shading::{
     select_lights_e0304, vertex_light_e0304, EngineLight, SceneFog, LIGHT_CAP_E0304,
 };
@@ -60,14 +61,7 @@ impl Model3dRenderer {
     pub fn set_scene_shading(&mut self, fog: Option<SceneFog>) {
         self.fog = fog;
         self.shading_on = true;
-        for (i, mat) in self.part_mats.iter().enumerate() {
-            let flags = part_shading_flags(mat, true, fog.is_some());
-            let mut bytes = Vec::with_capacity(16);
-            for v in flags {
-                bytes.extend_from_slice(&v.to_le_bytes());
-            }
-            self.queue.write_buffer(&self.part_colors[i], 16, &bytes);
-        }
+        self.write_part_shading_flags(fog.is_some());
         for (i, (state, _)) in self.pipelines.iter().enumerate() {
             let udata = uniform_bytes(
                 &self.mvp,
@@ -93,6 +87,22 @@ impl Model3dRenderer {
         self.last_frame_lights = lights;
         if let Some(p2) = &mut self.particles2 {
             p2.sync_uniforms(self.camera_proj, self.fog, self.shading_on);
+        }
+    }
+
+    /// World buffers carry their own lamp terms. A shared or unlit stream carries white.
+    pub(in crate::render) fn enable_world_vertex_lights(&self) {
+        self.write_part_shading_flags(false);
+    }
+
+    fn write_part_shading_flags(&self, fog_present: bool) {
+        for (i, mat) in self.part_mats.iter().enumerate() {
+            let flags = part_shading_flags(mat, true, fog_present);
+            let mut bytes = Vec::with_capacity(16);
+            for v in flags {
+                bytes.extend_from_slice(&v.to_le_bytes());
+            }
+            self.queue.write_buffer(&self.part_colors[i], 16, &bytes);
         }
     }
 
@@ -159,32 +169,36 @@ impl Model3dRenderer {
         };
         let mut bytes = Vec::with_capacity(self.bind_pose.len() * VERTEX_STRIDE as usize);
         let mut light_vals = Vec::with_capacity(self.bind_pose.len());
-        for (i, v) in self.bind_pose.iter().enumerate() {
+        for i in 0..self.bind_pose.len() {
             let p = pos(i);
             if let Some(bounds) = bounds.as_deref_mut() {
                 bounds.include(p);
             }
-            let uv = self
-                .part_of_vertex
-                .get(i)
-                .and_then(|&part| uv_mats.get(usize::from(part)))
-                .and_then(|m| m.as_ref())
-                .map_or([v[3], v[4]], |m| {
-                    crate::render::anima::apply_texanim(m, [v[3], v[4]])
-                });
+            let uv = self.vertex_uv(i, uv_mats);
             let light = if self.shading_on {
                 vertex_light_e0304(p, nrm(i), &selected)
             } else {
                 [1.0; 4]
             };
             light_vals.push(light);
-            for f in [
-                p[0], p[1], p[2], uv[0], uv[1], light[0], light[1], light[2], light[3],
-            ] {
-                bytes.extend_from_slice(&f.to_le_bytes());
-            }
+            pack_vertex(&mut bytes, p, uv, light);
         }
         self.queue.write_buffer(&self.vertex_buffer, 0, &bytes);
         light_vals
+    }
+
+    pub(super) fn vertex_uv(&self, i: usize, matrices: &[Option<TexAnimMat>]) -> [f32; 2] {
+        let [_, _, _, u, v] = self.bind_pose[i];
+        self.part_of_vertex
+            .get(i)
+            .and_then(|&part| matrices.get(usize::from(part)))
+            .and_then(Option::as_ref)
+            .map_or([u, v], |m| apply_texanim(m, [u, v]))
+    }
+}
+
+pub(super) fn pack_vertex(bytes: &mut Vec<u8>, pos: [f32; 3], uv: [f32; 2], light: [f32; 4]) {
+    for value in pos.into_iter().chain(uv).chain(light) {
+        bytes.extend_from_slice(&value.to_le_bytes());
     }
 }

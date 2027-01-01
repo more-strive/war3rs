@@ -95,6 +95,7 @@ impl WorldModelsGpu {
                 face.skeleton.clone(),
                 face.vertex_nodes.clone(),
             );
+            renderer.enable_world_vertex_lights();
             if let Some(tint) = m.tint {
                 renderer.set_material_tint(tint);
             }

@@ -1,6 +1,7 @@
 //! 模型序列推进、部件材质动画与骨骼蒙皮。
 
 use super::Model3dRenderer;
+use crate::render::anima::{PaletteEntry, Xform};
 use crate::render::clip_volume::Bounds;
 
 impl Model3dRenderer {
@@ -100,11 +101,15 @@ impl Model3dRenderer {
     }
 
     fn advance_animation(&mut self, t_ms: f32, capture_bounds: bool) -> Bounds {
+        let frame_t = t_ms as i64;
+        let globals = self.shared_animation_globals(frame_t);
+        self.animate(frame_t, None, &globals, capture_bounds)
+    }
+
+    pub(super) fn shared_animation_globals(&self, frame_t: i64) -> Vec<u32> {
         // 旧承载的 GEOA 全局轨：按「帧内时间 mod GLBS 时长」取 time_g（与旧整轨骨架
         // 采样同一口径；菜单路径走累加钟，见 render_animated_in_sequence）。
-        let frame_t = t_ms as i64;
-        let globals: Vec<u32> = self
-            .geoset_alpha
+        self.geoset_alpha
             .global_sequences()
             .iter()
             .map(|&dur| {
@@ -114,8 +119,7 @@ impl Model3dRenderer {
                     frame_t.rem_euclid(i64::from(dur)) as u32
                 }
             })
-            .collect();
-        self.animate(frame_t, None, &globals, capture_bounds)
+            .collect()
     }
 
     /// 菜单背景／角层路径的动画推进（E-0302 时钟契约＋第 57 轮落码契约 1／2／5／8）：
@@ -250,7 +254,47 @@ impl Model3dRenderer {
             }
             return self.bind_bounds;
         }
-        let sk = self.skeleton.as_ref().expect("has_skeleton ⇒ skeleton 在");
+        let (world, palette) = self.animation_pose(frame_t, eval_t, globals);
+        let lights = self.frame_lights(Some(&world), eval_t.unwrap_or(frame_t) as f32);
+        let mut bounds = Bounds::empty();
+        let lv = self.write_vertex_buffer(
+            &uv_mats,
+            |i| {
+                let [x, y, z, _, _] = self.bind_pose[i];
+                self.vertex_nodes
+                    .palette_entry(&palette, i)
+                    .map_or([x, y, z], |e| {
+                        crate::render::anima::palette_transform_vertex(e, [x, y, z])
+                    })
+            },
+            // 法线沿同一调色板条目，免平移（FUN_6f0f1370）。
+            |i| {
+                let normal = self.bind_normals[i];
+                self.vertex_nodes
+                    .palette_entry(&palette, i)
+                    .map_or(normal, |e| {
+                        crate::render::anima::palette_transform_normal(e, normal)
+                    })
+            },
+            &lights,
+            capture_bounds.then_some(&mut bounds),
+        );
+        self.last_light = lv;
+        self.last_world = world;
+        self.last_frame_lights = lights;
+        bounds
+    }
+
+    pub(super) fn animation_pose(
+        &self,
+        frame_t: i64,
+        eval_t: Option<i64>,
+        globals: &[u32],
+    ) -> (Vec<Xform>, Vec<Vec<PaletteEntry>>) {
+        let sk = self
+            .skeleton
+            .as_ref()
+            .expect("animation pose requires a skeleton");
         let world = match eval_t {
             Some(t) => sk.evaluate_facing(
                 &crate::render::anima::SeqTime {
@@ -276,7 +320,7 @@ impl Model3dRenderer {
         // （e0302.md 第 57 轮勘正候选；e0301.md 消费注记二「证伪锚」实为四元数 wxyz
         // 读法的指纹，不是对枢轴的否证）。
         let bone = eval_t.is_some();
-        let palette: Vec<Vec<crate::render::anima::PaletteEntry>> = self
+        let palette = self
             .vertex_nodes
             .palette_members
             .iter()
@@ -288,49 +332,11 @@ impl Model3dRenderer {
                 }
             })
             .collect();
-        // E-0304：本帧灯对象（位置＝节点世界平移；使能＝可见度>0）。
-        let lights = self.frame_lights(Some(&world), eval_t.unwrap_or(frame_t) as f32);
-        let entry = |i: usize| -> Option<crate::render::anima::PaletteEntry> {
-            self.vertex_nodes
-                .geoset_of_vertex
-                .get(i)
-                .and_then(|&s| palette.get(s))
-                .and_then(|band| {
-                    self.vertex_nodes
-                        .group_of_vertex
-                        .get(i)
-                        .and_then(|&g| band.get(g as usize))
-                })
-                .copied()
-        };
-        let mut bounds = Bounds::empty();
-        let lv = self.write_vertex_buffer(
-            &uv_mats,
-            |i| {
-                let v = self.bind_pose[i];
-                match entry(i) {
-                    Some(e) => {
-                        crate::render::anima::palette_transform_vertex(&e, [v[0], v[1], v[2]])
-                    }
-                    None => [v[0], v[1], v[2]],
-                }
-            },
-            // 法线臂（FUN_6f0f1370 同矩阵免平移——E-0304 契约 3 输入；GL 缺省不归一化）。
-            |i| match entry(i) {
-                Some(e) => crate::render::anima::palette_transform_normal(&e, self.bind_normals[i]),
-                None => self.bind_normals[i],
-            },
-            &lights,
-            capture_bounds.then_some(&mut bounds),
-        );
-        self.last_light = lv;
-        self.last_world = world;
-        self.last_frame_lights = lights;
-        bounds
+        (world, palette)
     }
 
     /// E-0303 契约 11（菜单路径）：逐部件本帧 UV 纹理矩阵（`None`＝恒等）；模型无纹理动画层＝空表。
-    fn frame_uv_matrices(
+    pub(super) fn frame_uv_matrices(
         &self,
         frame_t: i64,
         eval_t: Option<i64>,

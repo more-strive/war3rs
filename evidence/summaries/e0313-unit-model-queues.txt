@@ -1,0 +1,21 @@
+Target: Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe identity: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Reproduce: python -I evidence/parsers/e0313-unit-model-queues.py
+Raw: evidence/raw/e0313-unit-model-queues.txt
+Raw SHA256: cc040bd5617e5820b09448736d6946f496c5b7dab601a09ed4acca8e21497801
+
+6f368e90 uses the type query 6f667470 to recognize +w3u. The unit arm calls
+6f36f2c0 at 6f3691db, which forwards the CUnit into 6f370920.
+
+6f370c27  mov ecx, [edi+0x170]
+6f370c36  call 6f0caae0
+6f370cc9  mov ecx, [edi+0x16c]
+6f370cd8  call 6f0caae0
+
+Both submissions pass the CUnit and its sprite. 6f368e30(1) reads the
+container at +0x170, and 6f368e30(0) reads +0x16c. Those calls occur on layers
+12 and 11 respectively, both with group 2 in the normal world frame
+(6f36830b/319, e0313-dnc-terrain-frame.txt). The group sprite is [wf+0x33c].
+The type split does not distinguish a building from other CUnit models.
+The model batch selects lamps at the instance origin (E-0304).
+This path does not classify Destructable, Doodad or other sprite submissions.
