@@ -267,6 +267,11 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             break world;
         }
     };
+    let fog = launch.driver.chain().minimap_fog_grid().expect("map fog");
+    assert_eq!((fog.width, fog.height, fog.stride), (128, 128, 128));
+    assert_eq!((fog.origin_x, fog.origin_y), (-8192.0, -8192.0));
+    assert_eq!((fog.inv_cell_x, fog.inv_cell_y), (1.0 / 128.0, 1.0 / 128.0));
+    assert_eq!(fog.world_to_cell(8191.0, 8191.0), (127, 127));
     let shadow = &stepper
         .terrain_face
         .as_ref()
@@ -493,6 +498,20 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
     assert_eq!(diff.moved, 0);
     assert_eq!(recolored.team, Some(9));
     assert_ne!(recolored.model, Some(model_before));
+
+    let chain = launch.driver.chain_mut();
+    let fog = &mut chain
+        .script_exec_mut()
+        .unwrap()
+        .core
+        .camera_fog_mut()
+        .fog_map;
+    fog.reset_planes(0, 1);
+    chain.install_script_lane(Vec::new(), Vec::new()).unwrap();
+    let fog = chain.minimap_fog_grid().unwrap();
+    assert_eq!((fog.width, fog.height, fog.stride), (128, 128, 128));
+    assert!(fog.masked_plane.iter().all(|&value| value == 0xffff));
+    assert!(fog.visible_plane.iter().all(|&value| value == 0));
 }
 
 // 世界展示序列选序＋GEOA 实例路可见度门验收（E-0274 ③④ 门接线 +

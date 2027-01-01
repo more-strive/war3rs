@@ -1,6 +1,9 @@
 //! E-0323 C4：`CFogOfWarMap` 格网与写核（`FUN_6f1ce680`、`FUN_6f1f5180`、`FUN_6f1f4dd0`、
 //! `FUN_6f1c3010` 4×3 矩阵、`FUN_6f2321d0` 共享视野、`TerrainFogState` 场景雾 5 槽）。
 
+use crate::math::softfloat::{int_to_f32, soft_div, soft_f32_to_i32, soft_sub};
+use crate::world_runtime::motion_mapdomain::TerrainRectInput;
+
 /// JASS `fogstate` 枚举原值（E-0259 / E-0323）。
 pub const FOG_STATE_MASKED: u32 = 1;
 pub const FOG_STATE_FOGGED: u32 = 2;
@@ -109,6 +112,27 @@ impl FogOfWarGrid {
     /// 默认 64×64、origin `(-4096, -4096)`、格距 `128`（与 E-0323 真字节基准一致）。
     pub fn new_default() -> Self {
         Self::new(64, 64, -4096.0, -4096.0, 1.0 / 128.0, 1.0 / 128.0)
+    }
+
+    /// E-0259 `6f232eb0`：整张地图首末角定宽高和分轴逆格距。
+    pub fn from_terrain(terrain: TerrainRectInput) -> Option<Self> {
+        let rect = terrain.rect()?;
+        let span_x = soft_sub(rect.x_max, rect.x_min);
+        let span_y = soft_sub(rect.y_max, rect.y_min);
+        // 6f017b90 初始化 6fbede70 为 128 世界单位。
+        let width = soft_f32_to_i32(soft_div(span_x, 128.0));
+        let height = soft_f32_to_i32(soft_div(span_y, 128.0));
+        if width <= 0 || height <= 0 {
+            return None;
+        }
+        Some(Self::new(
+            width as usize,
+            height as usize,
+            rect.x_min,
+            rect.y_min,
+            soft_div(int_to_f32(width), span_x),
+            soft_div(int_to_f32(height), span_y),
+        ))
     }
 
     pub fn new(
@@ -336,6 +360,42 @@ impl FogOfWarGrid {
 
     pub fn is_masked_to_player(&self, x: f32, y: f32, slot: i32) -> bool {
         self.query_world_state(x, y, slot) == FOG_STATE_MASKED
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn terrain_grid_uses_corner_rectangle_and_padded_stride() {
+        let terrain = TerrainRectInput {
+            width: 6,
+            height: 4,
+            origin: Some((-256.0, 384.0)),
+        };
+        let grid = FogOfWarGrid::from_terrain(terrain).unwrap();
+        assert_eq!((grid.width, grid.height, grid.stride), (5, 3, 8));
+        assert_eq!((grid.origin_x, grid.origin_y), (-256.0, 384.0));
+        assert_eq!(
+            (grid.inv_cell_x, grid.inv_cell_y),
+            (1.0 / 128.0, 1.0 / 128.0)
+        );
+        assert_eq!(grid.world_to_cell(256.0, 640.0), (4, 2));
+        assert_eq!(grid.masked_plane, vec![0xffff; 24]);
+        assert_eq!(grid.visible_plane, vec![0; 24]);
+        for incomplete in [
+            TerrainRectInput {
+                width: 1,
+                ..terrain
+            },
+            TerrainRectInput {
+                origin: None,
+                ..terrain
+            },
+        ] {
+            assert!(FogOfWarGrid::from_terrain(incomplete).is_none());
+        }
     }
 }
 

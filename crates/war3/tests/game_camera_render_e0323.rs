@@ -142,6 +142,11 @@ fn chain_camera_state_read_face() {
     chain
         .install_script_lane(Vec::new(), Vec::new())
         .expect("空车道装载（最小程序件）");
+    let fog = chain
+        .minimap_fog_grid()
+        .expect("fog in a mapless script lane");
+    assert_eq!((fog.width, fog.height, fog.stride), (64, 64, 64));
+    assert_eq!((fog.origin_x, fog.origin_y), (-4096.0, -4096.0));
     let cam = chain.camera_state().expect("车道在场=相机读面在场");
     let cf = from_state(cam, 800.0, 600.0);
     assert_eq!(cf.scene.eye, cam.eye_position(), "链级=同一状态实例");

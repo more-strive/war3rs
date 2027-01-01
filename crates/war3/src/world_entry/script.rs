@@ -216,6 +216,11 @@ impl WorldEntryChain {
     ) -> Result<(), StreamLoadError> {
         let loaded = load_stream(&words, &|k| symbol_names.get(k as usize).cloned())?;
         let mut domain = TickExecDomain::new();
+        if let Some(fog_map) = terrain_rect_input(self.session.terrain())
+            .and_then(crate::world_runtime::camera_fog::FogOfWarGrid::from_terrain)
+        {
+            domain.core.camera_fog_mut().fog_map = fog_map;
+        }
         domain.core.unit_name_profile = self.unit_obj_db.clone().zip(self.txt_tables.clone());
         domain.core.unit_spawn_hp = self.unit_spawn_hp.clone();
         domain.core.map_host_mut().local_slot = Some(self.script_local_player_slot);
