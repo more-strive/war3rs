@@ -118,3 +118,11 @@
 - 验收在原 DotA 正式 Play 查询 `n008/e00R/u00M` 的建筑旗与三条真实影名，复用 `StructureShadow::load` 和 `MapShadowPixels::stamp_structure_shadow` 在隔离网格上核对 24/46/57 个样点。补地图修改向量验证继承、禁用影名和建筑旗覆盖。正式实例的 Aroo、撤印和移动顺序沿留。
 
 - 资源探针连续两次输出同哈希，原始摘录见 `evidence/raw/e0264-unit-shadow-type-assets.txt`。`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。要求真语料的 DotA 正式 Play 1/1，三个类型均有建筑旗，影名逐字匹配。结构影单测 6/6，覆盖三幅原版掩码贴印和合成 `.w3u` 继承/覆盖。全量未跑（多窗口令）。
+
+## 覆盖块的视野目标与渐变契约
+
+- E-0300 `6f7402d9`、`6f740336..47b`，目标格在明确的半开块窗内更新。复用 E-0259 `FogOfWarGrid::eval_state_words` 和该格的行步长，局部玩家掩码由调用方提供，状态 1/2/4 输出 255/128/0。两轴分别钳位到视野格末端。地形 bit9 关闭或无视野对象时将窗内目标清零。
+- E-0300 `6f73fc80..cb8`、`6f73fd30..4f`，复用 `FogDepth` 和 `FOG_SCALE_16BPP/FOG_SCALE_32BPP`。输入为本块非负、可转换的时间差。按 `cvttss2si_i32` 截断 `dt*(255/scale)`，零替为 1，上限 255，然后逐格按当前到目标的有符号差限幅。在同一坐标域接通 `fill_visibility_mask_window`。块表遍历、置脏与上次时间存档由调用方提供，非法尺寸、坏窗或超出原版时间转换有效域的输入拒绝更新。
+- 验收用宽 5、高 3、步长 8 的雾格和非零原点的 8×4 地图块窗，覆盖三态、共享位、两轴末端、禁用门及窗外不写。渐变涵盖两个色深、正负差、最长一步、刚好相等及无效输入；将当前强度传给已有掩码窗验收。
+
+- `cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。视野窗口单测 5/5（含原版两块插值对拍、目标到掩码端到端）；`fog_core_e0259` 17/17、`render_terrain_shadow_projection_e0300` 5/5。`rustfmt --check` 通过。全量未跑（多窗口令）。
