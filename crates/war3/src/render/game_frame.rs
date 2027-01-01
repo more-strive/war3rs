@@ -35,8 +35,9 @@ use crate::mapload::{parse_w3e_terrain, MapArchive, MapFmtError};
 use crate::model::{parse as parse_mdlx, MdlxError, MdlxModel};
 use crate::render::anima::Skeleton;
 use crate::render::model3d::{Model3dRenderer, ModelMesh, SceneCamera, TexturePayload};
-use crate::render::terrain::{TerrainDataError, TerrainRenderData};
+use crate::render::terrain::{engine_rec3_flags, TerrainDataError, TerrainRenderData};
 use crate::render::terrain_art::TerrainTextureAssembly;
+use crate::render::terrain_fog_mask::MapShadowPixels;
 use crate::render::terrain_gpu::TerrainGpu;
 use crate::render::terrain_mesh::{build_terrain_mesh, TerrainMesh, TerrainMeshError, TileLayout};
 use crate::render::wgpu;
@@ -117,6 +118,8 @@ pub struct TerrainFace {
     pub data: TerrainRenderData,
     /// 确定性网格（`layout` 原样携带——消费方声明域）。
     pub mesh: TerrainMesh,
+    /// 地图装载阶段的全局阴影网格（E-0298）。
+    pub shadow_pixels: MapShadowPixels,
 }
 
 impl TerrainFace {
@@ -131,7 +134,11 @@ impl TerrainFace {
         let data =
             TerrainRenderData::from_w3e(&parsed, raw.len()).map_err(TerrainFaceError::Data)?;
         let mesh = build_terrain_mesh(&data, layout).map_err(TerrainFaceError::Mesh)?;
-        Ok(TerrainFace { data, mesh })
+        let shd = archive.read(b"war3map.shd").ok();
+        let shadow_pixels = MapShadowPixels::from_shd(data.width, data.height, shd.as_deref(), |i| {
+            engine_rec3_flags(&data.tiles[i])
+        });
+        Ok(TerrainFace { data, mesh, shadow_pixels })
     }
 }
 

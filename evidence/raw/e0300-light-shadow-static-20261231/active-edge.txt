@@ -1,0 +1,22 @@
+6fb6a6a8: ff ff 80 ff 00
+6f966160: 02 00 00 00 04 00 00 00 02 00 00 00 01 00 00 00
+6f966170: 04 00 00 00 01 00 00 00 04 00 00 00 02 00 00 00
+6f966180: 04 00 00 00 04 00 00 00 04 00 00 00 04 00 00 00
+edge: cells=8x4 block=(1,0) window=(0,0)
+6c 73 7b 83 8b 92 9a a2 aa b1 b9 c1 c9 cd d1 d5
+62 6a 73 7b 84 8d 95 9e a7 af b8 c0 c9 cd d2 d6
+58 61 6b 74 7e 87 91 9a a4 ad b6 c0 c9 ce d3 d8
+4e 58 63 6d 77 81 8c 96 a1 ab b5 bf c9 cf d4 d9
+45 50 5b 66 71 7c 87 92 9e a9 b4 bf ca cf d5 db
+51 5a 62 6b 74 7d 86 8e 97 a4 b1 be ca d1 d7 de
+5d 64 6a 71 77 7e 84 8b 91 a0 ae bd cb d2 da e1
+69 6e 72 76 7a 7e 83 87 8b 9b ab bc cc d4 dc e4
+76 78 7a 7c 7e 7f 81 83 85 97 a9 bb cd d6 df e8
+82 82 81 81 81 80 80 7f 7f 8e 9e ad bd c3 c9 cf
+8f 8c 89 86 84 81 7e 7b 79 86 93 a0 ae b0 b3 b6
+9b 96 91 8c 87 82 7d 78 73 7d 88 93 9e 9e 9d 9d
+a8 a0 99 91 8a 82 7b 74 6d 75 7e 86 8f 8b 88 84
+9e 97 91 8a 83 7d 76 70 6a 6f 74 7a 7f 78 71 6a
+94 8e 89 83 7d 77 72 6c 67 69 6b 6d 70 65 5a 4f
+8a 85 81 7c 77 72 6d 68 64 63 62 61 60 52 43 35
+PASS: all output bytes match, including untouched bytes outside the block

@@ -1,0 +1,5 @@
+0x6f32df80: mov edx, 0x6f98a754
+0x6f32df85: call 0x6f327020
+0x6f32df8a: mov eax, dword ptr [eax + 0xb4]
+0x6f32df90: ret 
+-- 线性反汇编 4 条，入口 0x6f32df80

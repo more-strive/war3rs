@@ -15,16 +15,15 @@
 //!   位型读 `bits(f) >> 14` → 截 `i8` 写节点域（实测 0→0/0.25→63/
 //!   0.5→127/1→255 线性 floor 级）。
 //!
-//! **边界声明（未证不实现；w40 R1 bb..bk 勘正）**：设备侧施加通道已定谳
-//! ——区域灯走 `FUN_6f0e3410(idx, CGxuLight*)`→槽33（九 dword=灯对象
-//! `[0..8]` 本体直传），`scene_lights` 模块承载；**模型 LITE 带与
-//! CGxuLight 队列无直接对接**（静态引用穷尽负结论），模型灯（六 f32+
-//! KLAI/KLAC/KLAS/KLAE 轨）→设备八灯环的值映射仍未证。本模块产出
-//! 模型侧求值带（世界矩阵+可见度+值轨采样）供后续施加站消费；KLA 值
-//! 的静态缺省（六 f32 域与各轨的配对）未证=仅轨采样值承载，不禁锢。
+//! E-0304 事实⑧与 E-0313 的昼夜灯复核确定了 LITE 轨到 `EngineLight`
+//! 的逐帧写入。灯的创建值由 `EngineLight::from_lite` 提供。两个 DNC
+//! 槽的选灯范围与序列相位沿留。
 
 use crate::model::{LightNode, MdlxModel, NodeKind};
-use crate::render::anima::{sample_track, PaletteEntry, Skeleton, Xform, IDENTITY};
+use crate::render::anima::{
+    palette_transform_normal, sample_track, PaletteEntry, Skeleton, Xform, IDENTITY,
+};
+use crate::render::model_shading::{EngineLight, LightKind};
 
 /// LITE 求值带条目（daa0 臂输出+值轨采样的结构化承载）。
 #[derive(Debug, Clone, PartialEq)]
@@ -41,7 +40,7 @@ pub struct LightBandEntry {
     pub visible_gate: bool,
     /// c440 位型量化字节（节点域写方；0..255）。
     pub visibility_byte: u8,
-    /// KLAI 采样（无轨=None——静态缺省未证不禁锢）。
+    /// KLAI 采样（无轨=None，由灯对象保留强度）。
     pub intensity: Option<Vec<f32>>,
     /// KLBI 采样。
     pub intensity_b: Option<Vec<f32>>,
@@ -64,8 +63,44 @@ pub fn visibility_quantize(v: f32) -> u8 {
     (f.to_bits() >> 14) as u8
 }
 
+impl LightBandEntry {
+    /// Apply the E-0313 DNC light update to the light created from this LITE node.
+    pub fn update_engine_light(&self, light: &mut EngineLight) {
+        light.enabled = self.visible_gate;
+        if !light.enabled {
+            return;
+        }
+
+        if let Some([b, g, r]) = self.color.as_deref() {
+            light.diffuse = [*r, *g, *b].map(quantize_track_color);
+        }
+        if let Some([b, g, r]) = self.color_b.as_deref() {
+            light.ambient = [*r, *g, *b].map(quantize_track_color);
+        }
+        update_intensity(&mut light.diffuse_scale, self.intensity.as_deref());
+        update_intensity(&mut light.ambient_scale, self.intensity_b.as_deref());
+        light.pos = match light.kind {
+            LightKind::Directional => palette_transform_normal(&self.palette, [0.0, 0.0, -1.0]),
+            LightKind::Point => [self.palette[9], self.palette[10], self.palette[11]],
+        };
+    }
+}
+
+fn quantize_track_color(channel: f32) -> f32 {
+    f32::from(visibility_quantize(channel.clamp(0.0, 1.0))) / 255.0
+}
+
+fn update_intensity(value: &mut f32, sample: Option<&[f32]>) {
+    if let Some(&sample) = sample.and_then(|values| values.first()) {
+        *value = sample;
+    }
+    if *value < 0.0 {
+        *value = 0.0;
+    }
+}
+
 /// 采样（缺省值承载 FUN_6f77a940 族语义：无轨=缺省；LITE 可见度缺省
-/// 1.0，值轨缺省未证=None）。
+/// 1.0，值轨无采样交给消费方处理）。
 fn sample_or_none(track: &Option<crate::model::KeyTrackF32>, t: f32) -> Option<Vec<f32>> {
     track.as_ref().map(|tr| sample_track(tr, t))
 }
@@ -128,4 +163,63 @@ pub fn light_band_index(skeleton: &Skeleton, light: &LightNode) -> Option<usize>
 /// NodeKind 门（LITE 求值带仅收 Light 节点——防御面，正常输入恒过）。
 pub fn is_light_kind(kind: NodeKind) -> bool {
     matches!(kind, NodeKind::Light)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dnc_light_updates_bgra_channels_intensities_and_direction() {
+        let sample = LightBandEntry {
+            node_id: 0,
+            name: "FDirectSun".to_owned(),
+            world: IDENTITY,
+            palette: [0., 1., 0., 0., 0., 1., 2., 0., 0., 10., 20., 30.],
+            visibility: 1.0,
+            visible_gate: true,
+            visibility_byte: 255,
+            intensity: None,
+            intensity_b: Some(vec![]),
+            color: Some(vec![-0.25, 0.5, 1.25]),
+            color_b: Some(vec![1.0, 0.25, 0.0]),
+            atten_start: None,
+            atten_end: None,
+        };
+        let mut light = EngineLight {
+            enabled: false,
+            kind: LightKind::Directional,
+            pos: [0.; 3],
+            diffuse: [0.5; 3],
+            diffuse_scale: 0.75,
+            ambient: [0.5; 3],
+            ambient_scale: -0.25,
+        };
+        sample.update_engine_light(&mut light);
+        assert!(light.enabled);
+        assert_eq!(light.pos, [-2., 0., 0.]);
+        assert_eq!(light.diffuse, [1., 127. / 255., 0.]);
+        assert_eq!(light.ambient, [0., 63. / 255., 1.]);
+        assert_eq!(light.diffuse_scale, 0.75);
+        assert_eq!(light.ambient_scale, 0.);
+
+        let mut sample = sample;
+        sample.color = Some(vec![]);
+        sample.color_b = None;
+        sample.intensity = Some(vec![2.]);
+        sample.intensity_b = Some(vec![-0.5]);
+        let previous = light;
+        sample.update_engine_light(&mut light);
+        assert_eq!(light.diffuse, previous.diffuse);
+        assert_eq!(light.ambient, previous.ambient);
+        assert_eq!(light.diffuse_scale, 2.);
+        assert_eq!(light.ambient_scale, 0.);
+
+        sample.visible_gate = false;
+        sample.intensity = Some(vec![1.]);
+        let mut expected = light;
+        expected.enabled = false;
+        sample.update_engine_light(&mut light);
+        assert_eq!(light, expected);
+    }
 }

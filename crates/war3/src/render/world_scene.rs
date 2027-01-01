@@ -26,7 +26,7 @@
 //!   残差注记，见 [`TerrainZModel::sample`]）。
 //!
 //! 未证面（审计行显式承载，不绘制不冒充）：
-//! - w3d 无模型字段修改的已核对类型继承基础行；自定义 file 覆写仍未决；
+//! - w3d 自定义对象使用已核对的 file/numVar 覆写；原版表模型覆写仍未决；
 //! - 变体随机域（CRT rand 序列不可无头复现——结构化拒绝，见三表）。
 //!
 //! 零行为：场景物化+差分簿记；无移动/战斗/生产逻辑（消费其结果面）。
@@ -105,7 +105,7 @@ pub struct ScriptPose {
     pub face: f32,
 }
 
-/// 模型键（路径×队色变体×初始形态×树纹理键——[`WorldScene::ensure_model`] 去重域；
+/// 模型键（路径×队色变体×初始形态×树纹理键×地图颜色——[`WorldScene::ensure_model`] 去重域；
 /// 同路径不同 owner 队色=各自独立网格——[`crate::render::entity_render::
 /// EntityRenderRegistry::bind_with_owner`] 逐实例形同口径；R316 OWNERTEAM-W）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -117,11 +117,14 @@ struct ModelKey {
     team: Option<u32>,
     /// 树纹理键（CAM-TILEWH2 R288）。
     tree: Option<(u32, String)>,
+    tint: Option<[u8; 3]>,
 }
 
 /// 唯一模型装载结局。
 pub struct SceneModel {
     rooted: bool,
+    /// Map RGB modulation shared by the instances that use this model.
+    pub tint: Option<[u8; 3]>,
     /// 已解析档内路径（模型键）。
     pub path: String,
     /// 装载产物（读档/解析失败=None——失败短述在 `load_error`）。
@@ -384,24 +387,33 @@ impl WorldScene {
                 // 树纹理键穿线（CAM-TILEWH2 修复契约·R288）：texID/texFile 档案行
                 // →键/路径对（键 32/34 部件装载期补全）。
                 let tree_tex = destructable.tree_replaceable(&inst.obj_id);
-                self.classify_destructable(path, tree_tex, read)
+                self.classify_destructable(
+                    path,
+                    tree_tex,
+                    destructable.map_color(&inst.obj_id),
+                    read,
+                )
             }
             DooDefinitionRef::FamilyBand(crate::world_entities::DooFamily::Doodad)
             | DooDefinitionRef::MapObject { ext: ".w3d", .. } => {
                 // E-0281 事实C：装饰=FUN_6f6cf930 数字形（无生命域分支）。
-                let (domain, key) = if let DooDefinitionRef::MapObject { record, .. } = definition {
+                let (domain, path) = if let DooDefinitionRef::MapObject { record, .. } = definition {
                     self.audit.map_object_domain += 1;
-                    let base = doodad.inherited_base(&inst.obj_id)
-                        .filter(|id| *id == record.base_id);
-                    (InstanceDomain::DooMapObject, base)
+                    let path = doodad.resolve_custom(&inst.obj_id, &record.base_id, variant);
+                    (InstanceDomain::DooMapObject, path)
                 } else {
                     self.audit.doodad_domain += 1;
-                    (InstanceDomain::DooDoodad, Some(inst.obj_id))
+                    (InstanceDomain::DooDoodad, Some(doodad.resolve(&inst.obj_id, variant)))
                 };
-                let model = key.and_then(|id| match doodad.resolve(&id, variant) {
+                let model = path.and_then(|path| match path {
                     DoodadModelPath::Resolved { mpq_path, .. } => {
                         let team = self.team_input.clone();
-                        let idx = self.ensure_model(mpq_path, None, team, false, read);
+                        let tint = doodad.variant_color(
+                            &inst.obj_id,
+                            variant,
+                            domain == InstanceDomain::DooMapObject,
+                        );
+                        let idx = self.ensure_model(mpq_path, None, team, false, tint, read);
                         Some(idx)
                     }
                     DoodadModelPath::RandomVariant { .. } => {
@@ -443,12 +455,13 @@ impl WorldScene {
         &mut self,
         path: DestructableModelPath,
         tree_tex: Option<(u32, String)>,
+        tint: Option<[u8; 3]>,
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> (InstanceDomain, Option<usize>) {
         match path {
             DestructableModelPath::Alive { mpq_path, .. } => {
                 let team = self.team_input.clone();
-                let idx = self.ensure_model(mpq_path, tree_tex, team, false, read);
+                let idx = self.ensure_model(mpq_path, tree_tex, team, false, tint, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::Dead { mpq_path, .. } => {
@@ -456,7 +469,7 @@ impl WorldScene {
                 // ——与活态同一装载面（可绑定）。
                 self.audit.dead_state += 1;
                 let team = self.team_input.clone();
-                let idx = self.ensure_model(mpq_path, tree_tex, team, false, read);
+                let idx = self.ensure_model(mpq_path, tree_tex, team, false, tint, read);
                 (InstanceDomain::DooDestructable, Some(idx))
             }
             DestructableModelPath::RandomVariant { .. } => {
@@ -485,13 +498,16 @@ impl WorldScene {
         tree_tex: Option<(u32, String)>,
         team: Option<crate::render::model3d::TeamColorMeshInput>,
         rooted: bool,
+        tint: Option<[u8; 3]>,
         read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
     ) -> usize {
+        let tint = tint.filter(|&rgb| rgb != [255; 3]);
         let key = ModelKey {
             rooted,
             path: mpq_path.clone(),
             team: team.as_ref().map(|t| t.index),
             tree: tree_tex.clone(),
+            tint,
         };
         if let Some(&idx) = self.model_index.get(&key) {
             return idx;
@@ -529,6 +545,7 @@ impl WorldScene {
             .and_then(|f| Pre2Template::from_model(&f.model, |p| read(p)));
         self.models.push(SceneModel {
             rooted,
+            tint,
             path: mpq_path.clone(),
             face,
             load_error,
@@ -686,7 +703,7 @@ impl WorldScene {
                     Some(t) => Some(t),
                     None => self.team_input.clone(),
                 };
-                Some(self.ensure_model(mpq_path.clone(), None, team, *rooted, read))
+                Some(self.ensure_model(mpq_path.clone(), None, team, *rooted, None, read))
             }
             _ => {
                 self.audit.no_row_or_file += 1;

@@ -1,0 +1,51 @@
+# 装饰变体颜色与场景光影
+
+## 目标与范围
+
+承接地图场景的对象材质工作。核实原版装饰颜色选取并接入现有场景材质。核实地形和建筑光照、投影的原版输入及呈现入口。沿用本轮已有对象颜色和模型绑定改动。
+
+## 证据和验收
+
+- E-0281「装饰放置变体取色」与 E-0229 W-1/X-1。取证阶段只读基准 Game.dll、安装档和地图分件。Game.dll SHA-256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`，War3.exe SHA-256 `487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2`。共用 REA 桥冷，未更改队列。
+- DotA v6.83d 的 D009 放置变体 0/1/2 对应 RGB (255,255,255) ×7，(0,255,0) ×6，(0,0,255) ×4。其变体 3 的颜色是 (255,0,0)，以表级输入验收。D00B 227 条仍为 (60,60,60)。合成记录验证原版表按变体覆写、派生继承、同通道后覆盖、标准列缺值返回零。有效颜色的白色值走现有未调制材质键。
+- E-0212 地图加载调用链、E-0298 静态影与边界位、E-0300 掩码生产与投影设备态、E-0264 建筑/单位影印、E-0313 光照模型生命周期。光影待补的消费条件见后文。
+
+## 地形影网格装载契约
+
+- E-0298 静态装载复核见 `evidence/summaries/e0300-e0313-light-shadow.txt`。成功时将等长 `war3map.shd` 的非零字节编码为 0x61，再根据 W3E 角旗安装边界位。影档缺失、读取失败或错长时，网格保持全零。验收含非 255 的非零值、边界在地图顶角的裁剪、带边界影值及错长/缺档。静态影按格宽、格高各乘 4 建行主序网格。
+- 公共代码查到 `render::terrain::engine_rec3_flags`、`render::terrain_fog_lut::CORNER_BOUNDARY_MASK` 与 `render::terrain_fog_mask::fill_mask`。前两者分别提供角旗及边界位判定。静态装载所得字节是填充链的全局输入。活动窗、合成与色表仍需另接帧驱动。
+- 真档入口验收在 DotA 正式 Play 装配。128×128 格、512×512 样点、静态位总数 21792，源档哈希见证据摘要。
+
+## 光影未决
+
+- 地形投影尚需确认活动窗的输入并接入合帧。地图装载 `6f76eb21` 置地形位 9，Play 需提供活动视野、共享玩家掩码和高度门。E-0259 R-F1 的 `sight/nsight → unit+0x10c` 仍缺写边。E-0268 case1 在 UberSplat（层 19）之后、普通影回退（层 3）和水面（层 14）之前。当前 `frame3d/encode.rs` 的地形水面和 splat 分在模型绘制的前后，消费需一同处理提交顺序与深度态。
+- 投影 GPU 中原始块及节点索引为 u16，全局顶点索引扩大为 u32，保留原局部索引值语义并为条带配置相同的索引格式。验收用不可见的前批顶点将实际三角形推到顶点 65,536，再检查其离屏像素。
+- 两个窗轴按填充体 `6f7272c2..330b` 与合成体 `6f71e6db..72c` 对齐。`+0x258/+0x260` 对应地形行，`+0x25c/+0x264` 对应列。原证据羽化段所称的「列主序」沿第一矩形轴命名。转为 `MapShadowPixels` 坐标后，A、V、B 均沿 x 连续，羽化先混合相邻两行，再混合相邻两列。输入显式提供已插值的 V。验收对非方窗、非零原点验证饱和加、边界顺序及 `fill_mask` 取样。
+- 建筑影已验证 DotA 的 UnitUI 行、BLP 与 `buildingShadow` 到外观节点 `+0x50` 的连接。正式贴印依赖活旗 `bit16 && (!bit7 || bit27) && (!live_Aroo || bit27)`。E-0340 的 `isbldg +0x3ec` 到单位类型节点 `+0xb4` 的写方、活能力 Aroo 以及移动时旧影撤除顺序仍需闭合。普通单位影复核了 `render/unit_shadow.rs` 与 `world_runtime/fx_env/image_splat.rs`，其 splat 走独立记录。
+- 地形、建筑昼夜光已定位两个真实 DNC 资源及原版选灯站。时间到序列相位端点及两槽灯的作用范围仍待核实。
+
+## 建筑结构影写网格契约
+
+- E-0046 与 E-0213 R407 确认 `6f6f0640` 返回 BGRA。E-0264 的 `6f72f200` 按逆行顺序查红道非零的最后一项作为锚，按 alpha `>0x80` 生成掩码。验收用红蓝不同、多个非零红道和 alpha 恰好为 128/129 的非方形图。
+- `6f713920` 对两轴做世界位置换算和向零截断，减锚后裁剪、翻行贴印。显示或清除更改 bits 1–3 的计数，超出 0–7 保留旧值，高位与地图静态影共用编码。复用 `math::cvtt::cvttss2si_i32`、`render::terrain_fog_mask::MapShadowPixels`，交付图内半开像素矩形，空交集交付 `None`。实例生命周期和 `6f72fa40` 脏矩形调度留给正式帧接线。
+- 验收在带静态影和边界位的样点上交叠贴印，断言计数上限、撤除后恢复原网格、负小数截断、越图裁剪及空交集。
+- E-0046 `6f6f0260` 调 `6f7bf920(2,0,…)` 显式要求 BGRA8888。E-0057 case 2 用调色板 BGR 和独立 8 位 alpha 平面，alpha 深度为 0 时输出 255。复用 `blp::decode_palette_mip` 的头、mip 门、调色板和索引分段。按文件 tag 的通用上传路径维持原输出。验收用 alpha 128/129 对比并复核原版三张影图的样点数 24/46/57。
+- E-0264 `6f713b20` 拼结构影前缀，E-0046 `6f6f0640` 去末段扩展名并依次尝试 `.tga` 和 `.blp`，读取或解码失败继续。复用 `splat_pass::SHADOW_TEX_PREFIX`、`terrain_model_load::{strip_extension, ModelSource}`、`tga::decode_engine` 和本刀的 `StructureShadow::from_blp`。验收用带点目录和现有扩展名、有效 TGA、无效 TGA 与有效 BLP、两档都失败，另从该入口重跑三张真档影图。
+
+## 昼夜灯动画值写入契约
+
+- E-0313 `6f77efe0` 成功采样后按 BGR 轨道顺序写色字节，按 E-0304 的设备通道换回 RGB。每分量先钳到 [0,1]，再调用 `model_lights::visibility_quantize`。`6f77f250` 未采样时保留灯原强度，最后将负值置零。`6f77f1d0` 以清除平移的节点矩阵变换 `(0,0,-1)`。复用 `LightBandEntry` 的轨样及 `anima::palette_transform_normal`，写入 E-0304 `EngineLight`，菜单 `ShadeLight` 路径维持既有行为。
+- 验收使用不同的 BGR 分量与 0.5 量化边界，配合非零矩阵平移、方向基列及缺失/空强度轨。另验证禁用门保留原灯值，保留有效前帧值且负强度归零。字段写入契约见 E-0313，构建帧驱动仍需相位端点和两槽的生效范围。
+
+## 活动视野样点与投影块验收契约
+
+- E-0300 `6f740500` 从当前视野强度格得到样点。每角四邻格均值向下截断，样点按 1/4 间距从角起步，插值结果只在最后再截断一次。复用 `MapShadowPixels::compose_window` 的饱和与边界羽化和 `fill_mask` 的 LUT。验收使用 `active-edge.txt` 和 `active-interior.txt` 中各 256 个原版输出字节。另断言宽高、窗口越界、样点步长与跨块边缘取数。Play 默认 64×64 的 `FogOfWarGrid` 与地图格域未通，且单位视野写入仍缺，不能用当前格面声明正式帧视野。
+- E-0300 增补九 B.9 的投影几何覆盖所有有槽可见块。复用 `block_grid`、`block_quad_positions`、`block_slot_uv` 与 `MaskSet`。验收用 8×4 格的两块网格，夹一块 cliff 记录，断言普通块 96 个索引，cliff 块保留附着节点。现有 `build_shadow_projection_plan` 的带内审计继续固定 387 块及 1024 条掩码记录。
+- E-0300 的脏掩码上传覆盖整张 16×16 纹理。GPU 更新按 `ShadowMaskBlock::block` 查已分配的掩码记录，复用 `render::quad::write_rgba8_mips` 与初装尺寸门。多个绘制块引用同一记录时共享纹理。验收用不同于绘制块序号的记录号重传，检查可见像素换色，并检查不存在的记录或短缓冲会被拒绝。
+
+## 实现与验证
+
+- 正式 Play 已按每个装饰放置变体提交有效颜色，并随地图装载全局静态影网格。建筑影图装载和计数、地形活动样点合成和掩码重传、昼夜灯轨更新分别有定向入口。帧接线待上节证据闭合。
+- `cargo test -p war3 --lib render:: -- --nocapture` 202 通过，含昼夜灯写入、真 BLP 回退及结构影网格计数。全量未跑（多窗口令）。
+- 集成回归 `render_terrain_shadow_projection_e0300` 5/5、`render_frame3d` 15/15、`world_scene_e0249` 6/6、`menu_shading_e0304` 10/10、`evidence_index_format` 6/6。投影含软件 GPU 像素回读，分别验证 u32 索引和重传。
+- `WAR3_REQUIRE_DOTA_CORPUS=1` 下 `world_build::tests::dota_menu_play_submits_twelve_taverns_to_the_scene` 1/1，确认正式入口的地形影网格、D009 与 D00B 提交。`cargo check -p war3 --lib --bin game_client` 退出 0，有既有警告。

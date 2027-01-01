@@ -66,7 +66,7 @@ fn dota_map_doodad_models() {
         None,
         chain_reader(&mut chain),
     );
-    let mut counts = [0; 3];
+    let mut counts = [0; 4];
     for (i, inst) in scene.instances().iter().enumerate() {
         if inst.domain != InstanceDomain::DooMapObject {
             continue;
@@ -84,14 +84,22 @@ fn dota_map_doodad_models() {
                     .contains("NorthrendFenceStraight"));
                 counts[1] += 1;
             }
-            b"D009" | b"D001" => {
-                assert!(inst.model.is_none(), "自定义 file 不得回退到基础模型");
+            b"D001" => {
+                assert!(scene.models()[model.unwrap()]
+                    .path
+                    .eq_ignore_ascii_case(r"buildings\other\BookOfSummoning\BookOfSummoning.mdx"));
                 counts[2] += 1;
+            }
+            b"D009" => {
+                assert!(scene.models()[model.unwrap()].path.eq_ignore_ascii_case(
+                    r"Abilities\Spells\NightElf\FaerieFire\FaerieFireTarget.mdx"
+                ));
+                counts[3] += 1;
             }
             id => panic!("unexpected custom doodad {id:?}"),
         }
     }
-    assert_eq!(counts, [227, 18, 21]);
+    assert_eq!(counts, [227, 18, 4, 17]);
     let lamps: Vec<_> = scene
         .instances()
         .iter()
@@ -162,7 +170,7 @@ fn dota_map_doodad_models() {
             custom.push(draw.clone());
         }
     }
-    assert_eq!(custom.len(), 245);
+    assert_eq!(custom.len(), 266);
     let mut frame = Frame3d::new(&device, &queue, format);
     let (_target, view) = gpu_target(&device);
     let hud = DrawList {
@@ -195,7 +203,7 @@ fn dota_map_doodad_models() {
         },
         None,
     );
-    assert_eq!(outcome.world_model_instances, 245);
+    assert_eq!(outcome.world_model_instances, 266);
     eprintln!(
         "DotA WARP custom instances={}",
         outcome.world_model_instances

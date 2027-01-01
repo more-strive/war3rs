@@ -36,7 +36,7 @@
 //!
 //! 调色板路（type=1，FUN_6f7bf140 转录，E-0057）：调色板 256×4B（B,G,R,A 序）@0x9C..0x49C；
 //! mip 段 = `mip_w×mip_h` 个调色板索引，tag∈{3,4} 且 α 深度 8 时其后接同长度 α 数组
-//! （tag=2 同布局走 FUN_6f7bf850，但双档零样本不实现）。输出 2 B/px：tag 3 = RGB555
+//! （显式请求 BGRA8888 的装载路径见 [`decode_bgra_mip`]）。默认按文件 tag 输出 2 B/px：tag 3 = RGB555
 //! （R5<<10|G5<<5|B5，α=8 时 bit15=α.bit7）、tag 4 = ARGB4444（A4<<12|R4<<8|G4<<4|B4，
 //! α=8 时 A4=α>>4）、tag 5 = RGB565（R5<<11|G6<<5|B5，无 α 消费——(5,8) 17 例 α 平面
 //! 在场不读，张力登记于 E-0057）。α 深度 1/4 的查表展开（DAT_6fb6a93c/94c/6fb6a950）
@@ -413,8 +413,7 @@ pub fn decode_jpeg_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
     })
 }
 
-/// 调色板路解码单个 mip（FUN_6f7bf140 转录；tag=2+α8 的 FUN_6f7bf850 委派分支
-/// 双档零样本不实现）。
+/// 调色板路解码单个 mip，输出格式由文件 tag 指定（E-0057）。
 ///
 /// 布局：调色板 256×4B（B,G,R,A 序）@0x9C..0x49C；mip 段 = `mip_w×mip_h` 个索引字节，
 /// tag∈{3,4} 且 α 深度 8 时其后接同长度 α 数组。@0x14 tag 作 param_1 输入（调用方
@@ -424,17 +423,40 @@ pub fn decode_palette_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
     if header.kind != 1 {
         return Err(BlpError::NotPalette { kind: header.kind });
     }
-    dispatch_gate(&header, mip, data.len())?;
-    if data.len() < PALETTE_OFF + PALETTE_BYTES {
-        return Err(BlpError::TooShort { len: data.len() });
-    }
     if header.tag == 2 {
+        dispatch_gate(&header, mip, data.len())?;
+        if data.len() < HEADER_LEN {
+            return Err(BlpError::TooShort { len: data.len() });
+        }
         return Err(BlpError::PaletteTag2ZeroSample);
     }
-    if !(2..=5).contains(&header.tag) {
-        return Err(BlpError::PaletteTag { tag: header.tag });
+    decode_palette_mip_as(data, &header, mip, header.tag)
+}
+
+/// E-0046 `FUN_6f6f0260` 请求格式 2 的解码入口。调色板贴图保留原始 BGR 与 alpha。
+pub fn decode_bgra_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
+    let header = Header::parse(data)?;
+    if header.kind != 1 {
+        return decode_jpeg_mip(data, mip);
     }
-    if matches!(header.alpha_depth, 1 | 4) {
+    decode_palette_mip_as(data, &header, mip, 2)
+}
+
+fn decode_palette_mip_as(
+    data: &[u8],
+    header: &Header,
+    mip: u32,
+    format: u32,
+) -> Result<Mip, BlpError> {
+    dispatch_gate(header, mip, data.len())?;
+    if data.len() < HEADER_LEN {
+        return Err(BlpError::TooShort { len: data.len() });
+    }
+    if !(2..=5).contains(&format) {
+        return Err(BlpError::PaletteTag { tag: format });
+    }
+    if matches!(header.alpha_depth, 1 | 4) || (format == 2 && !matches!(header.alpha_depth, 0 | 8))
+    {
         return Err(BlpError::PaletteAlphaZeroSample {
             alpha_depth: header.alpha_depth,
         });
@@ -458,21 +480,42 @@ pub fn decode_palette_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
         need: px,
         len: header.mip_lengths[i],
     })?;
-    // α 数组：tag 3/4 且 α=8 时紧随索引区（case 3/4 内联位段；FUN_6f7bf850 同布局）。
+    // α 数组：格式 2/3/4 且 α=8 时紧随索引区（FUN_6f7bf140 / FUN_6f7bf850）。
     // tag=5 即使 α=8 也不消费（(5,8) 17 例 α 平面在场不读，E-0057 张力登记）。
-    let alpha: Option<&[u8]> = match (header.tag, header.alpha_depth) {
-        (3, 8) | (4, 8) => Some(seg.get(px..px * 2).ok_or(BlpError::SegmentTooShort {
+    let alpha: Option<&[u8]> = match (format, header.alpha_depth) {
+        (2..=4, 8) => Some(seg.get(px..px * 2).ok_or(BlpError::SegmentTooShort {
             mip,
             need: px * 2,
             len: header.mip_lengths[i],
         })?),
         _ => None,
     };
+    if format == 2 {
+        let pixels = indices
+            .iter()
+            .enumerate()
+            .flat_map(|(k, &index)| {
+                let entry = usize::from(index) * 4;
+                [
+                    palette[entry],
+                    palette[entry + 1],
+                    palette[entry + 2],
+                    alpha.map_or(255, |a| a[k]),
+                ]
+            })
+            .collect();
+        return Ok(Mip {
+            level: mip,
+            width: w,
+            height: h,
+            pixels: Pixels::Bgra(pixels),
+        });
+    }
     // 原版先构建 256 项查表（asStack_208）再逐像素取用——此处同构。
     let mut table = [0u16; 256];
     for (t, pe) in table.iter_mut().zip(palette.chunks_exact(4)) {
         let (b, g, r) = (pe[0] as u16, pe[1] as u16, pe[2] as u16);
-        *t = match header.tag {
+        *t = match format {
             3 => (r & 0xf8) << 7 | (g & 0xf8) << 2 | b >> 3,
             4 => (r & 0xf0) << 4 | (g & 0xf0) | b >> 4,
             _ => (r & 0xf8) << 8 | (g & 0xfc) << 3 | b >> 3,
@@ -482,7 +525,7 @@ pub fn decode_palette_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
     for (k, &ix) in indices.iter().enumerate() {
         let mut v = table[ix as usize];
         if let Some(a) = alpha {
-            match header.tag {
+            match format {
                 3 => {
                     if a[k] & 0x80 != 0 {
                         v |= 0x8000;
@@ -494,7 +537,7 @@ pub fn decode_palette_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
         }
         out[k * 2..k * 2 + 2].copy_from_slice(&v.to_le_bytes());
     }
-    let format = match header.tag {
+    let format = match format {
         3 => U16Format::Rgb555,
         4 => U16Format::Argb4444,
         _ => U16Format::Rgb565,
@@ -624,6 +667,27 @@ mod tests {
         }
         buf[HEADER_LEN..].copy_from_slice(seg);
         buf
+    }
+
+    #[test]
+    fn bgra_request_preserves_palette_color_and_alpha_plane() {
+        let palette = [[1, 2, 7, 0], [4, 5, 6, 255]];
+        let data = synthetic_palette(3, 8, 0, 2, 1, &palette, &[0, 1, 128, 129]);
+        let expected = vec![1, 2, 7, 128, 4, 5, 6, 129];
+        assert_eq!(
+            decode_bgra_mip(&data, 0).unwrap().pixels,
+            Pixels::Bgra(expected)
+        );
+        let data = synthetic_palette(5, 0, 0, 1, 1, &palette, &[0]);
+        assert_eq!(
+            decode_bgra_mip(&data, 0).unwrap().pixels,
+            Pixels::Bgra(vec![1, 2, 7, 255])
+        );
+        let truncated = synthetic_palette(3, 8, 0, 2, 1, &palette, &[0, 1, 128]);
+        assert!(matches!(
+            decode_bgra_mip(&truncated, 0),
+            Err(BlpError::SegmentTooShort { .. })
+        ));
     }
 
     #[test]

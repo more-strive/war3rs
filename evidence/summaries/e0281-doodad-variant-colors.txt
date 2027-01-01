@@ -1,0 +1,44 @@
+Game.dll SHA-256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Reproduce code reads with evidence/parsers/zero_disasm_func.py, Capstone 5.0.7.
+
+CDoodads vtable 0x6fa59c7c slot +0x44 at 0x6fa59cc0 = 0x6f753b40.
+The regular doodad arm calls 0x6f6d1fd0 at 0x6f753b9e with
+CDoodadDB at manager+0xf4, object ID at record+4, and variation at record+8.
+The other arm tests record+0x87 bit 0 and calls the destructable DB reader.
+
+0x6f6d1feb inc edi                  ; placement variation + 1
+0x6f6d1ff0 push 0x6fa52a44           ; vertR%02d
+0x6f6d2014 call dword ptr [eax + 8]  ; int(object, formatted field, 0)
+0x6f6d2018 push 0x6fa52a50           ; vertG%02d
+0x6f6d2039 call dword ptr [eax + 8]
+0x6f6d203d push 0x6fa52a5c           ; vertB%02d
+0x6f6d205e call dword ptr [eax + 8]
+0x6f6d2061..0x6f6d2086             ; take each low byte, store 0xffRRGGBB
+
+CDoodadDB vtable 0x6fa527cc slot +8 at 0x6fa527d4 = 0x6f6cf3a0.
+0x6f6cf3f3 checks the exact formatted key through 0x6f6c9ec0.
+On hit 0x6f6cf44e -> 0x6f6cdc60 -> 0x6f6d0260 returns the mapped value.
+On miss 0x6f6cf401 can find the base ID with 0x6f6cd480. The standard
+lookup at 0x6f6cf425 calls 0x6f6cf340 -> 0x6f6cf0b0 -> 0x6f17bff0.
+0x6f17c00d reads I values, 0x6f17c016 truncates F values, 0x6f17c01c
+returns zero for an absent or nonnumeric cell.
+
+Resource observations (E-0130 winner order, MPQ reader
+probe_e0229_doo_corpus.py and SLK reader e0281-probe-unidoo-filedomain.py):
+War3Patch.mpq Doodads\Doodads.slk, 403856 bytes,
+SHA-256 f5ad06d72286223ac010659ed760ae249ce85181d32caffff9c14acde3430574.
+AObd numVar=1, ZPsh numVar=3, LPrs numVar=4. All three have
+integer 255 in every vertR/G/B column 01..10, including inactive slots.
+War3Patch.mpq Doodads\DoodadMetaData.slk, 7994 bytes,
+SHA-256 30715525db91e74233bde0e482618fa682527335d4584317229398854bb0ba5a.
+dvr1 / dvg1 / dvb1 -> vertR / vertG / vertB, DoodadData, index=0,
+repeat=10, type=int. E-0229 W-1/X-1 and E-0340 canonical name formatting.
+
+DotA v6.83d war3map.w3d SHA-256 06418c63899abf34f71485e0b304ecc291b627fa29aaa2b6b84c5135b3c625ff.
+D009 (base AObd, dvar=4) zeroes R at 2,3, G at 3,4, B at 2,4.
+D00B (base ZPsh) sets R,G,B at 1,2,3 to 60.
+war3map.doo SHA-256 d197d00644add4cb7256d372fd9d1ab691c3eacd21a99f2648f235d45e568712.
+Placement variant counts D009: 0=7, 1=6, 2=4. D00B: 0=76, 1=53, 2=98.
+
+Scope: ordinary placeable doodad color and numbered integer overrides.
+Random-variation selection and destructable RGB use their separate paths.

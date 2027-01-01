@@ -34,6 +34,11 @@ impl WorldAssemblyStepper {
                     t.mesh.vertices.len(),
                     t.mesh.indices.len(),
                 );
+                let (width, height) = t.shadow_pixels.dimensions();
+                println!(
+                    "SCENE-TERRAIN-SHADOW width={width} height={height} loaded={}",
+                    t.shadow_pixels.loaded(),
+                );
                 // 原点诊断（CAM-STAY 2026-12-12：tail10 语义 UNPROVEN〔w3e.rs 注册〕
                 // ——f32 位形与地图世界矩形数值化在案，供相机 target 对域）。
                 if let Some((a, b)) = t.data.tail10 {

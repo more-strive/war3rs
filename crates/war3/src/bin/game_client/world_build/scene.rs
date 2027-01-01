@@ -34,6 +34,23 @@ impl WorldAssemblyStepper {
                     if self
                         .session
                         .as_ref()
+                        .and_then(|s| s.object_data().loaded(".w3b"))
+                        .is_some()
+                    {
+                        self.destructable_meta = chain
+                            .read_effective(br"Units\DestructableMetaData.slk")
+                            .and_then(|hit| {
+                                war3::objdb::MetaTable::load(
+                                    r"Units\DestructableMetaData",
+                                    hit.winner,
+                                    &hit.bytes,
+                                )
+                                .ok()
+                            });
+                    }
+                    if self
+                        .session
+                        .as_ref()
                         .and_then(|s| s.object_data().loaded(".w3d"))
                         .is_some()
                     {
@@ -117,7 +134,13 @@ impl WorldAssemblyStepper {
         //     同一生效链）。模型装载失败=审计软记录（不白垫不冒充）；脚本单位
         //     面=帧循环内差分更新（run_* 路径）。
         let world_scene = scene_domains.and_then(|(db, families)| {
-        let table = DestructableModelTable::from_band(families.destructable_band());
+        let mut table = DestructableModelTable::from_band(families.destructable_band());
+        if let (Some(map), Some(meta)) = (
+            driver.chain().session().object_data().loaded(".w3b"),
+            self.destructable_meta.take(),
+        ) {
+            table.bind_map_colors(map, &meta);
+        }
         let mut doodad_table = DoodadModelTable::from_band(families.doodad_band());
         if let (Some(map), Some(meta)) = (
             driver.chain().session().object_data().loaded(".w3d"),

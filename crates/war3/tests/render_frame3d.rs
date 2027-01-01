@@ -222,6 +222,52 @@ fn model_textures() -> Vec<TexturePayload> {
     }]
 }
 
+#[test]
+fn world_material_tint_modulates_rgb_and_preserves_alpha() {
+    use war3::render::frame3d::{WorldModelDraw, WorldModels};
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let (_target, view) = make_target(&device, W, H, format);
+    let camera = cover_camera();
+    let mesh = full_cover_model_mesh();
+    let textures = [TexturePayload {
+        width: 1,
+        height: 1,
+        rgba: vec![200, 150, 100, 230],
+    }];
+    let mut renderers = [Model3dRenderer::new(
+        &device, &queue, format, &mesh, &camera, &textures,
+    )];
+    let draws = [WorldModelDraw {
+        renderer: 0,
+        world: war3::render::entity_binding::ModelTransform::identity().matrix(),
+    }];
+    let mut frame = Frame3d::new(&device, &queue, format);
+    let hud = empty_hud();
+    for (tint, expected) in [
+        ([255; 3], [200, 150, 100, 230]),
+        ([128, 85, 0], [100, 50, 0, 230]),
+        ([255; 3], [200, 150, 100, 230]),
+    ] {
+        renderers[0].set_material_tint(tint);
+        let mut input = RenderFrame::hud_only(&hud, &[]);
+        input.world_models = Some(WorldModels {
+            renderers: &mut renderers,
+            draws: &draws,
+            view_proj: Model3dRenderer::view_proj_of(&camera),
+            anim_ms: Some(0.0),
+            particles: None,
+        });
+        let (pixels, outcome) = read_frame(&mut frame, &device, &queue, &view, input).unwrap();
+        assert_eq!(outcome.world_model_instances, 1);
+        let center = ((H / 2 * W + W / 2) * 4) as usize;
+        assert_eq!(pixels[center..center + 4], expected, "tint={tint:?}");
+    }
+}
+
 /// 组合+read back（同 encoder 追加拷贝→提交→映射；render_terrain_gpu
 /// 离屏面同款去行填充）。
 fn read_frame(

@@ -31,7 +31,192 @@
 
 use std::fmt;
 
-use crate::render::terrain_fog_lut::FogDepth;
+use crate::render::terrain_fog_lut::{FogDepth, CORNER_BOUNDARY_MASK};
+
+mod structure_shadow;
+mod visibility;
+pub use structure_shadow::StructureShadow;
+
+const SHADOW_PIXELS_PER_CELL: usize = 4;
+const BOUNDARY_BIT: u8 = 0x10;
+
+fn encode_shadow_pixel(low_bits: u8) -> u8 {
+    let count = (low_bits & 1) + ((low_bits >> 1) & 7);
+    let intensity = if count == 0 {
+        0
+    } else {
+        ((u16::from(count) + 2) << 5).min(0xf0) as u8 & 0xe0
+    };
+    low_bits & 0x1f | intensity
+}
+
+/// 地图装载后的 ShadowPixel 网格（E-0298，`ctx+0x240`）。
+#[derive(Debug)]
+pub struct MapShadowPixels {
+    width: usize,
+    height: usize,
+    bytes: Vec<u8>,
+    loaded: bool,
+}
+
+impl MapShadowPixels {
+    /// `FUN_6f72f340` 的装载效果。角点行距使用 W3E 宽度，网格行距使用格宽的四倍。
+    pub(crate) fn from_shd(
+        corner_width: u32,
+        corner_height: u32,
+        shd: Option<&[u8]>,
+        mut corner_flags: impl FnMut(usize) -> u16,
+    ) -> Self {
+        let cell_width = corner_width.saturating_sub(1) as usize;
+        let cell_height = corner_height.saturating_sub(1) as usize;
+        let width = cell_width * SHADOW_PIXELS_PER_CELL;
+        let height = cell_height * SHADOW_PIXELS_PER_CELL;
+        let mut bytes = vec![0; width * height];
+        let Some(shd) = shd.filter(|shd| shd.len() == bytes.len()) else {
+            return Self {
+                width,
+                height,
+                bytes,
+                loaded: false,
+            };
+        };
+        for (pixel, &raw) in bytes.iter_mut().zip(shd) {
+            *pixel = encode_shadow_pixel(u8::from(raw != 0));
+        }
+
+        // FUN_6f742280 的全图分支。该格外的一像素裙边只延伸到图内邻格。
+        for row in 0..cell_height {
+            for col in 0..cell_width {
+                let index = row * corner_width as usize + col;
+                if u32::from(corner_flags(index)) & CORNER_BOUNDARY_MASK == 0 {
+                    continue;
+                }
+                let x = col * SHADOW_PIXELS_PER_CELL;
+                let y = row * SHADOW_PIXELS_PER_CELL;
+                let x0 = x.saturating_sub(1);
+                let y0 = y.saturating_sub(1);
+                let x1 = (x + SHADOW_PIXELS_PER_CELL + 1).min(width);
+                let y1 = (y + SHADOW_PIXELS_PER_CELL + 1).min(height);
+                for y in y0..y1 {
+                    for pixel in &mut bytes[y * width + x0..y * width + x1] {
+                        *pixel |= BOUNDARY_BIT;
+                    }
+                }
+            }
+        }
+        Self {
+            width,
+            height,
+            bytes,
+            loaded: true,
+        }
+    }
+
+    /// 样点尺寸（宽、高）。
+    pub fn dimensions(&self) -> (usize, usize) {
+        (self.width, self.height)
+    }
+
+    /// 全局影字节，按行排列。
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    /// 地图的影档存在且尺寸匹配。
+    pub fn loaded(&self) -> bool {
+        self.loaded
+    }
+
+    /// E-0300 `FUN_6f71e670` 与 `FUN_6f715ae0`，合成完整活动窗并羽化其块边界。
+    /// 矩形为 `[x0, y0, x1, y1]`（半开），输入与输出均按行排列。
+    pub fn compose_window(&self, rect: [usize; 4], active: &[u8]) -> Option<Vec<u8>> {
+        let [x0, y0, _, _] = rect;
+        let (width, height) = self.window_size(rect)?;
+        if active.len() != width * height {
+            return None;
+        }
+        let mut combined = active.to_vec();
+        for (y, row) in combined.chunks_exact_mut(width).enumerate() {
+            let start = (y0 + y) * self.width + x0;
+            for (dst, &global) in row.iter_mut().zip(&self.bytes[start..start + width]) {
+                *dst = dst.saturating_add(global);
+            }
+        }
+
+        let average = |a: u8, b: u8| ((u16::from(a) + u16::from(b)) >> 1) as u8;
+        for y in (16..height).step_by(16) {
+            let (lower, upper) = combined.split_at_mut(y * width);
+            let row_below = &mut lower[(y - 1) * width..];
+            let row_above = &mut upper[..width];
+            for (a, b) in row_below.iter_mut().zip(row_above) {
+                let m = average(*a, *b);
+                *a = m;
+                *b = m;
+            }
+        }
+        for row in combined.chunks_exact_mut(width) {
+            for x in (16..width).step_by(16) {
+                let m = average(row[x - 1], row[x]);
+                row[x - 1] = m;
+                row[x] = m;
+            }
+        }
+        Some(combined)
+    }
+
+    fn window_size(&self, [x0, y0, x1, y1]: [usize; 4]) -> Option<(usize, usize)> {
+        (x0 < x1 && y0 < y1 && x1 <= self.width && y1 <= self.height).then(|| (x1 - x0, y1 - y0))
+    }
+}
+
+#[cfg(test)]
+mod compose_tests {
+    use super::*;
+
+    #[test]
+    fn composes_and_feathers_a_non_square_window_in_fill_mask_order() {
+        const MAP_WIDTH: usize = 40;
+        const WINDOW_WIDTH: usize = 32;
+        let mut shd = vec![0; MAP_WIDTH * 40];
+        shd[18 * MAP_WIDTH + 18] = 1;
+        let grid = MapShadowPixels::from_shd(11, 11, Some(&shd), |_| 0);
+        let mut active = vec![0; WINDOW_WIDTH * 20];
+        active[6 * WINDOW_WIDTH + 14] = 200;
+        active[15 * WINDOW_WIDTH + 16] = 1;
+        active[16 * WINDOW_WIDTH + 15] = 2;
+        active[16 * WINDOW_WIDTH + 16] = 5;
+
+        let rect = [4, 12, 36, 32];
+        assert!(grid.compose_window([16, 12, 48, 32], &active).is_none());
+        assert!(grid.compose_window(rect, &active[..16]).is_none());
+        let window = grid.compose_window(rect, &active).unwrap();
+        assert_eq!(window[6 * WINDOW_WIDTH + 14], 255);
+        for y in [15, 16] {
+            assert_eq!(
+                &window[y * WINDOW_WIDTH + 15..y * WINDOW_WIDTH + 17],
+                &[2, 2]
+            );
+        }
+        let lut: Vec<u32> = (0..512).collect();
+        let result = fill_mask(
+            FogDepth::Rgba8,
+            &lut,
+            &[0; 512],
+            grid.bytes(),
+            &window,
+            10,
+            (4, 12, 36, 32),
+            (1, 1),
+            false,
+            false,
+        )
+        .unwrap();
+        let pixels = result.pixels.unwrap();
+        let at = |x: usize, y: usize| pixels[(y * 16 + x) * 4];
+        assert_eq!(at(2, 2), 255);
+        assert_eq!(at(3, 11), 2);
+    }
+}
 
 // ── 地址与静态表锚 ──
 
@@ -668,6 +853,44 @@ pub fn row_convert_argb4(src: &[u8], w: usize, h: usize) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn map_shadow_load_encodes_shd_and_expands_w3e_boundary() {
+        let mut shd = [0; 96];
+        shd[0] = 1;
+        shd[5] = 255;
+        shd[95] = 127;
+        let mut flags = [0; 12];
+        flags[0] = 0x40;
+        flags[6] = 0x80;
+        // The final column and row provide corners beyond the last cell.
+        flags[3] = 0x80;
+        flags[10] = 0x40;
+        let shadow = MapShadowPixels::from_shd(4, 3, Some(&shd), |i| flags[i]);
+        assert!(shadow.loaded());
+        assert_eq!(shadow.dimensions(), (12, 8));
+        for (y, row) in shadow.bytes().chunks_exact(12).enumerate() {
+            for (x, &pixel) in row.iter().enumerate() {
+                let static_bit = if shd[y * 12 + x] == 0 { 0 } else { 0x61 };
+                let boundary = if (x <= 4 && y <= 4) || (x >= 7 && y >= 3) {
+                    0x10
+                } else {
+                    0
+                };
+                assert_eq!(pixel, static_bit | boundary, "({x}, {y})");
+            }
+        }
+    }
+
+    #[test]
+    fn map_shadow_load_leaves_grid_clear_for_missing_or_wrong_length() {
+        for shd in [None, Some(&[255; 15][..]), Some(&[255; 17][..])] {
+            let shadow = MapShadowPixels::from_shd(2, 2, shd, |_| panic!("no boundary pass"));
+            assert!(!shadow.loaded());
+            assert_eq!(shadow.dimensions(), (4, 4));
+            assert_eq!(shadow.bytes(), &[0; 16]);
+        }
+    }
 
     /// 地址锚与静态表（摘要 D／E 节）。
     #[test]

@@ -95,6 +95,9 @@ impl WorldModelsGpu {
                 face.skeleton.clone(),
                 face.vertex_nodes.clone(),
             );
+            if let Some(tint) = m.tint {
+                renderer.set_material_tint(tint);
+            }
             // 模型级 GEOA 和材质按初始站姿采样，扎根时保留 alternate（E-0336）。
             // 多候选取登记序首个，无候选沿用装载序列（E-0302）。
             if let Some(seq) = m.display_sequence() {

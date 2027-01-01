@@ -23,18 +23,18 @@ use war3::render::pollster;
 use war3::render::terrain_cliff_band::{build_cliff_band, CliffBand, CliffBandCtx};
 use war3::render::terrain_cliff_draw::{cliff_face_plan, plan_counts};
 use war3::render::terrain_cliff_shadow::{
-    block_rect, special_cell, CTX_FLAGS_CTOR, FLAG_PROJECTION_PASS,
+    block_rect, shadow_pass_plan, special_cell, CTX_FLAGS_CTOR, FLAG_PROJECTION_PASS,
 };
 use war3::render::terrain_cliff_types::CliffTypesTable;
 use war3::render::terrain_fog_lut::{FogLutSet, FogOfWarColors, TABLE0_START_COLOR};
 use war3::render::terrain_model_load::load_terrain_models;
 use war3::render::terrain_normal::{full_z_pass, loadtail_normal_pass, CornerRecordLoad};
 use war3::render::terrain_shadow_projection::{
-    build_shadow_projection_plan, fill_mask_block, seam_audit, shadow_mask_sampler_descriptor,
-    shadow_mask_upload_params, ProjectionGlStateSpec, ShadowMaskBlock, ShadowMaskSource,
-    ShadowPending, ShadowProjectionError, ShadowProjectionGpu, ShadowProjectionPlan,
-    ShadowProjectionStatus, MASK_FLAGS_16BPP, MASK_FLAGS_32BPP, MASK_RGBA8_BYTES,
-    PROJECTION_ALPHA_THRESHOLD_BITS,
+    build_shadow_projection_plan, build_terrain_shadow_projection_plan, fill_mask_block,
+    seam_audit, shadow_mask_sampler_descriptor, shadow_mask_upload_params, ProjectionGlStateSpec,
+    ShadowMaskBlock, ShadowMaskSource, ShadowPending, ShadowProjectionBlock, ShadowProjectionError,
+    ShadowProjectionGpu, ShadowProjectionPlan, ShadowProjectionStatus, MASK_FLAGS_16BPP,
+    MASK_FLAGS_32BPP, MASK_RGBA8_BYTES, PROJECTION_ALPHA_THRESHOLD_BITS,
 };
 use war3::render::wgpu;
 
@@ -86,6 +86,95 @@ fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
             None
         }
     }
+}
+
+#[test]
+fn shadow_projection_draws_vertices_after_the_u16_limit() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let make_block = |index, positions: Vec<[f32; 3]>| ShadowProjectionBlock {
+        block: index,
+        col: index as u32,
+        row: 0,
+        mask_index: 7 + index,
+        rect: (0, 4, 0, 4),
+        quad_uvs: vec![[0.5, 0.5]; positions.len()],
+        quad_normals: vec![[0.0, 0.0, 1.0]; positions.len()],
+        quad_positions: positions,
+        quad_indices: vec![0, 1, 2],
+        node_positions: vec![],
+        node_normals: vec![],
+        node_uvs: vec![],
+        mask_record: None,
+    };
+    let plan = ShadowProjectionPlan {
+        blocks: vec![
+            make_block(0, vec![[2.0, 2.0, 0.5]; 65_536]),
+            make_block(
+                1,
+                vec![[-0.8, -0.8, 0.5], [0.8, -0.8, 0.5], [0.0, 0.8, 0.5]],
+            ),
+        ],
+        pass: shadow_pass_plan(CTX_FLAGS_CTOR, true, false, 0, &[Some(7), Some(8)], &[3, 3]),
+        mask_count: 9,
+    };
+    let masks = ShadowMaskSource::Provided(
+        (7..9)
+            .map(|block| ShadowMaskBlock {
+                block,
+                pixels: [21, 70, 120, 255].repeat(MASK_RGBA8_BYTES / 4),
+            })
+            .collect(),
+    );
+    let view = [
+        1.0, 0.0, 0.0, 0.0, //
+        0.0, 1.0, 0.0, 0.0, //
+        0.0, 0.0, 1.0, 0.0, //
+        0.0, 0.0, 0.0, 1.0,
+    ];
+    let gpu = ShadowProjectionGpu::new(
+        &device,
+        &queue,
+        &CliffBand::default(),
+        &plan,
+        &masks,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &view,
+        0,
+    )
+    .unwrap();
+    let pixels = gpu
+        .render_offscreen_rgba8(&device, &queue, 16, 16, wgpu::Color::TRANSPARENT)
+        .unwrap();
+    let center = (8 * 16 + 8) * 4;
+    assert_eq!(&pixels[center..center + 4], &[21, 70, 120, 255]);
+    assert_eq!(&pixels[..4], &[0; 4]);
+
+    let mut update = ShadowMaskBlock {
+        block: 1,
+        pixels: [120, 70, 21, 255].repeat(MASK_RGBA8_BYTES / 4),
+    };
+    assert_eq!(
+        gpu.write_mask_block(&device, &queue, &update),
+        Err(ShadowProjectionError::UnknownMaskRecord(1))
+    );
+    update.block = 8;
+    gpu.write_mask_block(&device, &queue, &update).unwrap();
+    update.pixels.pop();
+    assert_eq!(
+        gpu.write_mask_block(&device, &queue, &update),
+        Err(ShadowProjectionError::MaskSizeInvalid {
+            block: 1,
+            mask_index: 8,
+            bytes: MASK_RGBA8_BYTES - 1,
+        })
+    );
+    let pixels = gpu
+        .render_offscreen_rgba8(&device, &queue, 16, 16, wgpu::Color::TRANSPARENT)
+        .unwrap();
+    assert_eq!(&pixels[center..center + 4], &[120, 70, 21, 255]);
+    assert_eq!(&pixels[..4], &[0; 4]);
 }
 
 struct DotaScene {
@@ -263,6 +352,53 @@ fn shadow_projection_data_plane_and_status_are_separate() {
         }
     }
     assert!(quad_draw_blocks > 0, "DotA 应有块级 quad 段");
+    let terrain_plan = build_terrain_shadow_projection_plan(
+        &scene.band,
+        &scene.records,
+        &scene.z_full,
+        &scene.normals,
+        scene.width as u32,
+        LAYER_CAP,
+        CTX_FLAGS_CTOR,
+        0,
+    )
+    .expect("DotA 全图投影计划");
+    assert_eq!(terrain_plan.blocks.len(), 1024);
+    assert_eq!(terrain_plan.mask_count, 1024);
+    assert!(terrain_plan.pass.runs);
+    assert_eq!(terrain_plan.pass.fallback, None);
+    assert_eq!(terrain_plan.pass.blocks.len(), 1024);
+    let mut full_ground_blocks = 0;
+    for (mask_index, block) in terrain_plan.blocks.iter().enumerate() {
+        assert_eq!(block.mask_index, mask_index);
+        if block.block == scene.band.blocks.len() {
+            let (col0, col1, row0, row1) = block.rect;
+            let ground_cells = (row0..row1)
+                .flat_map(|row| (col0..col1).map(move |col| (col, row)))
+                .filter(|&(col, row)| {
+                    !special_cell(&scene.records, scene.width, col, row, LAYER_CAP)
+                })
+                .count();
+            assert_eq!(block.quad_indices.len(), ground_cells * 6);
+            full_ground_blocks += usize::from(ground_cells == 16);
+            assert!(block.node_positions.is_empty());
+        } else {
+            let mut actual = block.clone();
+            let mut expected = plan.blocks[block.block].clone();
+            // Real cliff normals can contain NaNs. Compare their stored bits.
+            let actual_normals = std::mem::take(&mut actual.node_normals);
+            let expected_normals = std::mem::take(&mut expected.node_normals);
+            assert_eq!(actual_normals.len(), expected_normals.len());
+            for (actual, expected) in actual_normals.iter().zip(&expected_normals) {
+                assert_eq!(actual.len(), expected.len());
+                for (&actual, &expected) in actual.iter().zip(expected) {
+                    assert_eq!(actual.map(f32::to_bits), expected.map(f32::to_bits));
+                }
+            }
+            assert_eq!(actual, expected);
+        }
+    }
+    assert!(full_ground_blocks > 0);
     // 掩码脏区更新：块级标脏恒整幅 (0,0,16,16)。
     let mut masks = war3::render::terrain_fog_mask::MaskSet::new();
     let all: Vec<(u32, u32)> = (0..32).flat_map(|c| (0..32).map(move |r| (c, r))).collect();

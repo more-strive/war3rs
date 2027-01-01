@@ -19,11 +19,9 @@
 //!
 //! # 未闭合与显式拒绝
 //!
-//! - **`ShadowPixel` 网格写方未闭**（E-0249 事实 F 只给贴印坐标式 `FUN_6f713920`；
-//!   E-0298 只到 `FUN_6f72f200` 阴影图装载＋1 位 alpha 掩码；E-0300 增补九 I6 与
-//!   增补二十三～四十把脏窗数组生产链闭合，但全局 `ctx+0x240` A 网格的写方仍未逐）。
-//!   因此生产路径没有真实掩码像素来源：`ShadowMaskSource::Pending` 是缺省状态，
-//!   构造 GPU 链结构化返回 [`ShadowProjectionError::MaskPending`]，不造默认网格。
+//! - E-0298 的 `war3map.shd` 静态影与 W3E 边界位已装入全局 `ctx+0x240` 网格。
+//!   结构影的实例写入和活动窗的帧合成尚未接线（E-0264／E-0300）。生产路径仍无完整掩码输入，
+//!   构造 GPU 链遇 `ShadowMaskSource::Pending` 返回 [`ShadowProjectionError::MaskPending`]。
 //! - **地形/悬崖法线光照施加站未闭**（E-0252 R-G2）；本模块不把法线接入光照，
 //!   `lighting_consumed` 恒 `false`。
 //! - 投影设备态的 `GL_LIGHTING`/`GL_FOG` 位由引擎固定管线施加；本验证 GPU 链只实现
@@ -79,7 +77,7 @@ pub const MASK_RGBA8_BYTES: usize = (MASK_SIZE * MASK_SIZE * 4) as usize;
 /// 未闭合的投影输入面（结构化；不是错误回退）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShadowPending {
-    /// 全局 `ShadowPixel` 网格（`ctx+0x240` A 网格）写方未逐（E-0298 沿留）。
+    /// 缺少完整的全局影字节与活动窗合成输入。
     ShadowPixelGridWriter,
     /// 投影 pass 运行期设备状态/像素实值（J6 他机，E-0300 增补九 I2）。
     RuntimeDeviceState,
@@ -135,7 +133,7 @@ impl ShadowProjectionStatus {
 /// 单块投影计划（位置／法线／UV／索引／掩码记录）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShadowProjectionBlock {
-    /// 带内块序（`CliffBand::blocks` 下标）。
+    /// `CliffBand::blocks` 下标，普通块使用 `CliffBand::blocks.len()`。
     pub block: usize,
     /// 块列／行。
     pub col: u32,
@@ -162,7 +160,7 @@ pub struct ShadowProjectionBlock {
 /// 投影数据面计划（`FUN_6f737620`／`FUN_6f737500` 输入）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShadowProjectionPlan {
-    /// 逐块（带内块序）。
+    /// 逐块投影几何（按所选块序）。
     pub blocks: Vec<ShadowProjectionBlock>,
     /// `FUN_6f737620` 编排（门／逐块早退／quad 段／回退门）。
     pub pass: ShadowPassPlan,
@@ -211,6 +209,57 @@ pub fn build_shadow_projection_plan(
     flags: u16,
     depth_setting: u32,
 ) -> Result<ShadowProjectionPlan, ShadowPlanError> {
+    build_projection_blocks(
+        band,
+        records,
+        z_full,
+        normals,
+        record_width,
+        layer_cap,
+        flags,
+        depth_setting,
+        false,
+    )
+}
+
+/// 地形投影计划，同时生成普通地形块和含悬崖节点的块（E-0300 增补九 B.9）。
+/// 全块表使用 `col * block_rows + row` 次序，帧端可按可见块筛选。
+#[allow(clippy::too_many_arguments)]
+pub fn build_terrain_shadow_projection_plan(
+    band: &CliffBand,
+    records: &[CornerRecordLoad],
+    z_full: &[f32],
+    normals: &[[f32; 3]],
+    record_width: u32,
+    layer_cap: u8,
+    flags: u16,
+    depth_setting: u32,
+) -> Result<ShadowProjectionPlan, ShadowPlanError> {
+    build_projection_blocks(
+        band,
+        records,
+        z_full,
+        normals,
+        record_width,
+        layer_cap,
+        flags,
+        depth_setting,
+        true,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_projection_blocks(
+    band: &CliffBand,
+    records: &[CornerRecordLoad],
+    z_full: &[f32],
+    normals: &[[f32; 3]],
+    record_width: u32,
+    layer_cap: u8,
+    flags: u16,
+    depth_setting: u32,
+    include_ground: bool,
+) -> Result<ShadowProjectionPlan, ShadowPlanError> {
     if record_width < 2 {
         return Err(ShadowPlanError::EmptyGrid);
     }
@@ -228,15 +277,38 @@ pub fn build_shadow_projection_plan(
         .collect();
     mask_set.rebuild(&all_blocks, depth_setting);
 
-    let mut blocks = Vec::with_capacity(band.blocks.len());
-    let mut slots = Vec::with_capacity(band.blocks.len());
-    let mut quad_counts = Vec::with_capacity(band.blocks.len());
+    let mut band_blocks = BTreeMap::new();
+    let mut selected = Vec::with_capacity(if include_ground {
+        total_blocks
+    } else {
+        band.blocks.len()
+    });
     for (bi, block) in band.blocks.iter().enumerate() {
-        let rect = block_rect(w_cells, h_cells, block.col, block.row);
-        if rect.1 <= rect.0 || rect.3 <= rect.2 {
+        if block.col >= block_cols || block.row >= block_rows {
             return Err(ShadowPlanError::BlockOutOfRange { block: bi });
         }
-        let origin = block_origin_from_records(records, record_width, block.col, block.row)
+        if include_ground {
+            band_blocks.insert((block.col, block.row), bi);
+        } else {
+            selected.push((block.col, block.row, bi));
+        }
+    }
+    if include_ground {
+        selected.extend(all_blocks.into_iter().map(|(col, row)| {
+            let bi = band_blocks
+                .get(&(col, row))
+                .copied()
+                .unwrap_or(band.blocks.len());
+            (col, row, bi)
+        }));
+    }
+
+    let mut blocks = Vec::with_capacity(selected.len());
+    let mut slots = Vec::with_capacity(selected.len());
+    let mut quad_counts = Vec::with_capacity(selected.len());
+    for (col, row, bi) in selected {
+        let rect = block_rect(w_cells, h_cells, col, row);
+        let origin = block_origin_from_records(records, record_width, col, row)
             .ok_or(ShadowPlanError::BlockOriginMissing { block: bi })?;
         let (quad_positions, quad_normals) =
             block_quad_positions(records, z_full, normals, record_width as usize, rect);
@@ -247,7 +319,12 @@ pub fn build_shadow_projection_plan(
         let mut node_normals = Vec::new();
         let mut node_uvs = Vec::new();
         // 未放置条目（placement=None）节点不参与呈现队列，也不入投影计划。
-        for entry in &block.entries {
+        for entry in band
+            .blocks
+            .get(bi)
+            .into_iter()
+            .flat_map(|block| &block.entries)
+        {
             if entry.placement.is_none() {
                 continue;
             }
@@ -262,12 +339,12 @@ pub fn build_shadow_projection_plan(
                 );
             }
         }
-        let mask_index = (block.col as usize) * (block_rows as usize) + block.row as usize;
+        let mask_index = col as usize * block_rows as usize + row as usize;
         let mask_record = mask_set.records.get(mask_index).copied();
         blocks.push(ShadowProjectionBlock {
             block: bi,
-            col: block.col,
-            row: block.row,
+            col,
+            row,
             mask_index,
             rect,
             quad_positions,
@@ -279,11 +356,13 @@ pub fn build_shadow_projection_plan(
             node_uvs,
             mask_record,
         });
-        // 引擎块 [0] 槽号在带模型未承载：带内每块视为有效槽，quad 段由索引计数非 0 门控。
-        slots.push(Some(bi as u32));
+        // 引擎槽编号由帧宿主分配。计划中的块已有几何槽，quad 段由索引计数门控。
+        slots.push(Some(mask_index as u32));
         quad_counts.push(blocks.last().map_or(0, |b| b.quad_indices.len() as u32));
     }
-    let pass = shadow_pass_plan(flags, true, true, 0, &slots, &quad_counts);
+    // E-0268 case 1 requests only the per-block pass. The cliff audit
+    // models the load-path call with both passes enabled.
+    let pass = shadow_pass_plan(flags, true, !include_ground, 0, &slots, &quad_counts);
     Ok(ShadowProjectionPlan {
         blocks,
         pass,
@@ -397,12 +476,14 @@ pub fn shadow_mask_upload_params(depth_setting: u32) -> Option<(u32, u32, u32)> 
 /// 投影 GPU 错误面（全部结构化）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum ShadowProjectionError {
-    /// 掩码像素源未闭（`ShadowPixel` 网格写方）：不构造 GPU、不造默认网格。
+    /// 缺少完整的投影掩码像素源。
     MaskPending(ShadowPending),
     /// 计划为空。
     EmptyPlan,
     /// 显式掩码源缺少某块（或尺寸错）。
     MaskMissing { block: usize, mask_index: usize },
+    /// 更新指向当前投影计划没有分配的掩码记录。
+    UnknownMaskRecord(u32),
     /// 显式掩码字节数不符（须 16×16×4）。
     MaskSizeInvalid {
         block: usize,
@@ -434,6 +515,7 @@ impl std::fmt::Display for ShadowProjectionError {
             Self::MaskMissing { block, mask_index } => {
                 write!(f, "投影块 {block}（掩码记录 {mask_index}）缺显式掩码")
             }
+            Self::UnknownMaskRecord(index) => write!(f, "投影计划没有掩码记录 {index}"),
             Self::MaskSizeInvalid {
                 block,
                 mask_index,
@@ -523,7 +605,7 @@ pub struct ShadowProjectionGpu {
     index_buffer: wgpu::Buffer,
     draws: Vec<ShadowDrawItem>,
     format: wgpu::TextureFormat,
-    _mask_textures: Vec<wgpu::Texture>,
+    mask_textures: BTreeMap<u32, (usize, wgpu::Texture)>,
     _sampler: wgpu::Sampler,
 }
 
@@ -617,15 +699,15 @@ impl ShadowProjectionGpu {
                         bytes: block.quad_uvs.len(),
                     });
                 }
-                let base_v = (vbytes.len() / 32) as u16;
+                let base_v = (vbytes.len() / 32) as u32;
                 vbytes.extend_from_slice(&shadow_interleave(
                     &block.quad_positions,
                     &block.quad_normals,
                     &block.quad_uvs,
                 ));
-                let base_i = (ibytes.len() / 2) as u32;
+                let base_i = (ibytes.len() / 4) as u32;
                 for &i in &block.quad_indices {
-                    ibytes.extend_from_slice(&(i.wrapping_add(base_v)).to_le_bytes());
+                    ibytes.extend_from_slice(&(base_v + u32::from(i)).to_le_bytes());
                 }
                 draws.push(ShadowDrawItem {
                     bind_index,
@@ -675,11 +757,11 @@ impl ShadowProjectionGpu {
                             if group.indices.is_empty() {
                                 continue;
                             }
-                            let base_v = (vbytes.len() / 32) as u16;
+                            let base_v = (vbytes.len() / 32) as u32;
                             vbytes.extend_from_slice(&shadow_interleave(pos, nrm, uv));
-                            let base_i = (ibytes.len() / 2) as u32;
+                            let base_i = (ibytes.len() / 4) as u32;
                             for &i in &group.indices {
-                                ibytes.extend_from_slice(&(i.wrapping_add(base_v)).to_le_bytes());
+                                ibytes.extend_from_slice(&(base_v + u32::from(i)).to_le_bytes());
                             }
                             draws.push(ShadowDrawItem {
                                 bind_index,
@@ -695,35 +777,28 @@ impl ShadowProjectionGpu {
         if draws.is_empty() {
             return Err(ShadowProjectionError::EmptyPlan);
         }
-        let mut padded_index = ibytes.clone();
-        padded_index.resize(
-            padded_index
-                .len()
-                .next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT as usize),
-            0,
-        );
-
-        let mut mask_textures = Vec::with_capacity(block_masks.len());
+        let mut mask_textures = BTreeMap::new();
         let mut mask_views = Vec::with_capacity(block_masks.len());
-        for pixels in &block_masks {
-            let tex = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("war3-shadow-mask"),
-                size: wgpu::Extent3d {
-                    width: MASK_SIZE,
-                    height: MASK_SIZE,
-                    depth_or_array_layers: 1,
-                },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba8Unorm,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-                view_formats: &[],
+        for (bi, (block, pixels)) in plan.blocks.iter().zip(block_masks).enumerate() {
+            let (_, texture) = mask_textures.entry(block.mask_index as u32).or_insert_with(|| {
+                let texture = device.create_texture(&wgpu::TextureDescriptor {
+                    label: Some("war3-shadow-mask"),
+                    size: wgpu::Extent3d {
+                        width: MASK_SIZE,
+                        height: MASK_SIZE,
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: wgpu::TextureFormat::Rgba8Unorm,
+                    usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                    view_formats: &[],
+                });
+                write_rgba8_mips(device, queue, &texture, MASK_SIZE, MASK_SIZE, &[(0, pixels)]);
+                (bi, texture)
             });
-            write_rgba8_mips(device, queue, &tex, MASK_SIZE, MASK_SIZE, &[(0, *pixels)]);
-            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
-            mask_textures.push(tex);
-            mask_views.push(view);
+            mask_views.push(texture.create_view(&wgpu::TextureViewDescriptor::default()));
         }
         let sampler = device.create_sampler(&shadow_mask_sampler_descriptor(depth_setting));
 
@@ -865,6 +940,8 @@ impl ShadowProjectionGpu {
                 }),
                 primitive: wgpu::PrimitiveState {
                     topology,
+                    strip_index_format: (topology == wgpu::PrimitiveTopology::TriangleStrip)
+                        .then_some(wgpu::IndexFormat::Uint32),
                     front_face: wgpu::FrontFace::Ccw,
                     cull_mode: spec.cull_mode,
                     ..Default::default()
@@ -892,11 +969,11 @@ impl ShadowProjectionGpu {
         queue.write_buffer(&vertex_buffer, 0, &vbytes);
         let index_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("war3-shadow-ib"),
-            size: padded_index.len().max(4) as u64,
+            size: ibytes.len() as u64,
             usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        queue.write_buffer(&index_buffer, 0, &padded_index);
+        queue.write_buffer(&index_buffer, 0, &ibytes);
         Ok(Self {
             pipeline_list,
             pipeline_strip,
@@ -907,7 +984,7 @@ impl ShadowProjectionGpu {
             index_buffer,
             draws,
             format,
-            _mask_textures: mask_textures,
+            mask_textures,
             _sampler: sampler,
         })
     }
@@ -920,6 +997,28 @@ impl ShadowProjectionGpu {
     /// 绘制项数（块级 quad＋节点组）。
     pub fn draw_count(&self) -> usize {
         self.draws.len()
+    }
+
+    /// 重传一个脏掩码记录的整张纹理（E-0300 `FUN_6f7424c0`）。
+    pub fn write_mask_block(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        mask: &ShadowMaskBlock,
+    ) -> Result<(), ShadowProjectionError> {
+        let (block, texture) = self
+            .mask_textures
+            .get(&mask.block)
+            .ok_or(ShadowProjectionError::UnknownMaskRecord(mask.block))?;
+        if mask.pixels.len() != MASK_RGBA8_BYTES {
+            return Err(ShadowProjectionError::MaskSizeInvalid {
+                block: *block,
+                mask_index: mask.block as usize,
+                bytes: mask.pixels.len(),
+            });
+        }
+        write_rgba8_mips(device, queue, texture, MASK_SIZE, MASK_SIZE, &[(0, &mask.pixels)]);
+        Ok(())
     }
 
     /// 更新投影矩阵（逐帧相机输入由调用方供给；世界→掩码空间的映射全在 UV 里）。
@@ -947,7 +1046,7 @@ impl ShadowProjectionGpu {
     pub fn draw_all(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_bind_group(0, &self.view_bind, &[]);
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
-        pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+        pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
         let mut last_bind = usize::MAX;
         let mut last_strip: Option<bool> = None;
         for d in &self.draws {

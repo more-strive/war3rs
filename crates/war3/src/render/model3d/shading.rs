@@ -36,6 +36,19 @@ pub(super) fn part_shading_flags(
 const MODEL_ORIGIN: [f32; 3] = [0.0; 3];
 
 impl Model3dRenderer {
+    /// Modulate the mesh's base material RGB while preserving its alpha and render flags.
+    pub fn set_material_tint(&self, tint: [u8; 3]) {
+        let tint = tint.map(|value| f32::from(value) / 255.0);
+        for (i, buffer) in self.part_colors.iter().enumerate() {
+            let base = self.geoset_alpha.base_color_at(i);
+            let mut bytes = [0; 12];
+            for ((dst, base), factor) in bytes.chunks_exact_mut(4).zip(base).zip(tint) {
+                dst.copy_from_slice(&(f32::from(base) / 255.0 * factor).to_le_bytes());
+            }
+            self.queue.write_buffer(buffer, 0, &bytes);
+        }
+    }
+
     /// E-0304 增补四契约 v4：开启菜单模型批光照＋雾——**只给主菜单背景渲染器**（角层带正交路与对局
     /// 实体路径的光照／雾面未证，维持现行承载）。`fog`＝`UI\MiscData.txt` `[MenuZFog]` 第
     /// `[0x6fb592f0]` 组（`SceneFog::from_miscdata`；`None`＝有灯无雾）。

@@ -148,7 +148,7 @@ fn dota_scene_entry_parity() {
             normal.scene.at
         );
         assert!(counts[0] > 0 && counts[1] > 0 && counts[3] > 0);
-        assert_eq!(counts[2], 245, "继承基础模型的地图装饰");
+        assert_eq!(counts[2], 266, "继承与指定模型的地图装饰");
         (normal.scene.at, normal.view_proj, wide.view_proj, counts)
     };
     let targets = [1, 7].map(|slot| {
@@ -267,6 +267,13 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             break world;
         }
     };
+    let shadow = &stepper.terrain_face.as_ref().expect("terrain face").shadow_pixels;
+    assert!(shadow.loaded());
+    assert_eq!(shadow.dimensions(), (512, 512));
+    assert_eq!(
+        shadow.bytes().iter().filter(|&&pixel| pixel & 1 != 0).count(),
+        21792,
+    );
     check_console(&mut launch, "nightelf");
     let snapshot = launch.driver.chain().world_state();
     let ground = launch.geoset_face.as_ref().expect("terrain draw list");
@@ -303,6 +310,27 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
     let m = super::super::game_camera::from_state(camera, 800.0, 600.0).view_proj;
     super::super::command_card::check_tavern_cards(&mut launch, &m, &snapshot);
     let mut scene = launch.world_scene.expect("world scene");
+    let count_tinted = |obj: [u8; 4], rgb: Option<[u8; 3]>| {
+        scene
+            .draw_instances()
+            .filter(|&(instance, model, _)| {
+                scene.instances()[instance].obj_id == obj && scene.models()[model].tint == rgb
+            })
+            .count()
+    };
+    assert_eq!(count_tinted(*b"ATtr", Some([190; 3])), 2061);
+    assert_eq!(count_tinted(*b"D00B", Some([60; 3])), 227);
+    // All three D009 variations share the overridden Faerie Fire model path.
+    assert_eq!(count_tinted(*b"D009", None), 7);
+    assert_eq!(count_tinted(*b"D009", Some([0, 255, 0])), 6);
+    assert_eq!(count_tinted(*b"D009", Some([0, 0, 255])), 4);
+    assert!(scene.models().iter().any(|tinted| {
+        tinted.tint == Some([60; 3])
+            && scene
+                .models()
+                .iter()
+                .any(|plain| plain.path == tinted.path && plain.tint.is_none())
+    }));
     scene.update_script_units(&snapshot.script_units, |path| {
         launch.hud.read_texture_bytes(path)
     });

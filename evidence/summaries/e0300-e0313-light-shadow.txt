@@ -1,0 +1,95 @@
+2026-12-31  地形与建筑光影静态复核
+基准 Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+基准 War3.exe 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+零桥 Capstone 5.0.7：python -I evidence/parsers/zero_disasm_func.py <Game.dll> <VA> <十进制长度>
+原始指令见 evidence/raw/e0300-light-shadow-static-20261231/。
+同目录 SHA256SUMS 登记本次原始文件。清单 SHA-256 c06ec66dee0bcb683774b5cb56e717a4f5a32b81d1966bd3a1bc564bb55a00b3。
+
+E-0298/E-0300 地图静态影装载与投影输入
+6f72f180@6f72f1b7 -> 6f72f340；6f72ab60 清空 ctx+0x240。
+6f72ab61..75 宽×高×16，宽高各为 w3e 角数减 1，行距 4×格宽。
+6f72f40d..419：成员长度必须等于 ctx+0x23c；缺档/读取失败/长度不符从 6f72f434 返回 0。
+6f72f450..4a6：按原序读取；非零设 bit0，零清 bit0。
+n=(A&1)+((A>>1)&7)；高三位为 min(0xf0,(n+2)<<5)&0xe0，n=0 时为零；保留低五位。
+6f72f4b6 -> 6f72fb00 标块 bit2；6f72f4bd -> 6f742470 -> 6f742280 更新边界位。
+全图半开格矩形：(y0,x0,y1,x1)=(0,0,H,W)。6f742380 测左下角记录 flags12 & 0xc0，
+命中单格覆盖其 4×4 样点，在格矩形边缘内向邻格各延 1 样点（6f742387..3eb）。
+全新清零网格的位 4 皆清；缺档或错长提前返回，不走该边界安装站。
+6f71e770..791 按字节 min(255,A+V) 写 +0x280；6f743bc3 使用 paddusb。
+A=全局影字节 +0x240，V=活动窗口 +0x270。6f740500 在合成前写 V；
+合成后 6f715ae0 羽化，6f742500 标掩码脏，6f727210 使用合成字节与 A 的边界位查 LUT。
+6f72a140 初始化 +0x9b4/+0x9c4 格缓冲，不能从该值直接推出活动帧 V。
+6f7400f0@6f7402d9：玩家位掩码取自视野对象 +0x3c。6f740385..44a 使用
+6f966160/170/180 连续的 4×3 状态表与 6fb6a6a8 的 ff ff 80 ff 00，状态 1/2/4
+分别写 255/128/0。视野对象为空或地形 bit9 关闭时，从 6fb6a6ac 取 0 填目标格。
+6f73fc30@6f73fc80..cb8：逐块更新上次时间，将 Δt×ctx[0x9a8] 截断，
+大于 255 取 255，等于 0 取 1。6f73fd30..4f 将目标与当前之差限幅后加回当前值。
+6f740500@6f740589..805：5×5 角值各取四邻格的整数平均，邻格坐标独立钳位。
+6f740815..a37：样点原点即块原点，两轴四相位为 0、1/4、1/2、3/4。
+先在 8 位小数定点中沿行插值两侧，再沿列插值并右移 8；等价于对四角加权和除以 16
+截断一次。6f740a4f 清除本块 +0x4e 的 bit3。独立逐块执行原指令验证见 active-edge.txt
+（8×4 格，边缘块 (1,0)）与 active-interior.txt（12×12 格，非零窗口原点的块 (1,1)）。
+复现：python -I evidence/parsers/e0300-active-shadow-probe.py <Game.dll> edge
+同命令将 edge 换为 interior 运行另一个独立进程。
+投影在 E-0268 增补 A 的 case1，case0 是地形，case2/3 是普通影回退。
+
+E-0264 建筑影资源及贴印
+6f64c1e0 显示臂经 6f66ea60(1)，按 unit+0x5c、Aroo 门分支。
+结构影 6f64c32b -> 6f3265c0 按 typeId 查外观节点 +0x50；
+6f76d720 -> 6f713b20 -> 6f713920 写网格，影状态 +0x25c=-2。
+普通影 6f326210 查 shadow（外观节点 +0x4c），进入 splat。
+6f69396d 绑定 unitShadow [+0x50c]；6f693981 绑定 buildingShadow [+0x518]。
+6f697ef0 经 6f68f870 读取 buildingShadow；6f66bad6 调取并保存在栈上，
+6f66bf57 取回，6f66bf5f 调 6f335a00(typeId,name)。后者过滤空指针、`_`、`-`，
+6f335a65 存 +0x50。6f327020 不读 EDX，structureShadow 字符串实参不参与查找。
+显示门为 flags&0x10000 && (!(flags&0x80) || flags&0x08000000)，且无 Aroo 实例
+或 flags&0x08000000；未过该门转普通影。清除臂遇影状态 -2 即调用同源撤除。
+取渲染位置的虚调用为 unit vt+0xb8，移动时的旧影撤除调用顺序待核。
+6f72f2e0..307：按源缓冲行 h-1-y 扫描，字节 +2 非零则覆盖锚坐标；
+末个非零扫描位置获胜，缺省锚 (0,0)。同一物理索引写 alpha>0x80 的位掩码。
+6f713958..9c5：每轴 trunc((world-min)*pixel_extent/(max-min)) 后减锚；
+6f7139ce..a17 裁剪，读取源掩码行 h-1-(y-y0)；6f713a90..adf 按显示/清除将 bits1–3 加/减，
+超出 0..7 时保留旧值；高三位按静态影公式重写，保留 bit0/4。6f713a0d..a12 备份裁剪后的
+半开矩形 (y0,x0,y1,x1)，6f713b11 将其直接传给 6f72fa40。该体将左下端除 16，右上端先加
+15 再除 16，写相交块的 +0x4e 位 2。
+6f66c9ae 调类型字段读方 6f32df80，非零于 6f66c9ba 置 unit+0x5c 位 16（E-0250）。
+6f32df80 直接读 6f327020 返回的类型节点 +0xb4（E-0330 IsBuilding）。E-0340 的
+UnitBalance isbldg 绑定槽是 +0x3ec，落到类型节点 +0xb4 的写方待核。
+
+真实资源检查
+探针 evidence/parsers/e0300-e0313-light-shadow-assets.rs，使用仓库 MPQ、w3e、SLK、MDLX 与 BLP 解析器。
+先用 cargo build -p war3 --lib 产出 war3 rlib，再用下列参数编译独立探针（本次复用既有 rlib）：
+rustc --edition 2021 --extern war3=<libwar3-hash.rlib> -L dependency=target/debug/deps -L native=<windows_x86_64_msvc-0.52.6/lib> -o <probe.exe> evidence/parsers/e0300-e0313-light-shadow-assets.rs
+调用：<probe.exe> "testdata/DotA v6.83d.w3x" <install> <archive paths...>。
+覆盖序：地图成员先；安装档 War3Patch.mpq > War3xLocal.mpq > War3x.mpq > war3.mpq。
+DotA war3map.w3e 129×129 角，SHA256 bdbe648a3df4873e4ffb5677ebf651f4f97420fe83f8a79dd6868defe00ae3e7
+DotA war3map.shd 262144 字节，0×240352，255×21792，SHA256 f64e61abe427a717e9fc09b0b871da026ef2b926d03746530a6d490170083dd4
+地图 Units\UnitUI.slk SHA256 93aaaf2c92223b392a8e2131e566cd39eb19c98ad21975128b23aa0d298fdc3d
+行 ID | buildingShadow | unitShadow
+n008 | BuildingShadowSmall | _
+e00R | ShadowAncientProtector | Shadow
+u00M / uzig | ShadowZiggurat | _
+war3.mpq，ReplaceableTextures\Shadows\ 下各 BLP（mip 0，统计 alpha>128 的原始像素）：
+BuildingShadowSmall.blp 9×9 24; 43fe15d3375d1f38ba04dee2e2300dd1b6ce7c097081d0da30344f82bd31f6f8
+ShadowAncientProtector.blp 13×13 46; 7e30313bc12683b2d42c31c9e972e906d970d62ae64ca3f936c732cf275596bf
+ShadowZiggurat.blp 13×13 57; becd5aeb688b5cad533eb32624814e520915ff21b1b3f0495202b00b80a5951b
+
+E-0313 日夜模型
+DotA Scripts\war3map.j（顶层 war3map.j 缺席），SHA256 0cae7bde83b19b40f810b936a923112188cb1ff9b69632bde1cb6cbded127347
+第 90175 行（CR 分隔）依次指定 DNCFelwoodTerrain.mdl、DNCFelwoodUnit.mdl。
+war3.mpq 档内实际资源，均 1468 B、单 Stand 区间 333–60333、单类型 1 的 FDirectSun：
+Environment\DNC\DNCFelwood\DNCFelwoodTerrain\DNCFelwoodTerrain.mdx
+f98d03f83154c3297041ac71b95dda13cd744c129dd30c3bc75860ef0308a2de
+Environment\DNC\DNCFelwood\DNCFelwoodUnit\DNCFelwoodUnit.mdx
+ca6a901163268d229ec4602d1a22598716c5d6fbb0683f0019f0750f080041ef
+资源与槽号见 E-0313；时间回调复用 E-0313 EV3 C 的 ScaledAnimTime×T/DayHours。
+6f184c00 把时钟回调值写到 sprite+0xa0；Draw 向 6f12f500 传截断后的毫秒值，
+E-0332 的 6f77a370 加上序列起点。6f77f1d0 在方向灯臂拷贝当前节点矩阵，
+经 6f780200(1) 清平移（E-0302），通过 6f1aaaf0 变换基向量 (0,0,-1)，
+E-0304 的设备方向取负归一。
+6f77efe0 两次经 6f77a9e0 采样，成功才将分量钳到 [0,1] 并按 E-0235 的
+bits(v×255+512)>>14 取低字节。漫反射分量 0/1/2 分别写灯对象 +0x18/19/1a，
+环境色写 +0x14/15/16。6f77f250 由 6f77a940 直接写漫反射 +0x20 与环境 +0x1c
+强度，然后把负值钳到 0。标量采样体在轨总键数为 0 时直接返回，不写出参。
+两个真实 Felwood 模型的强度轨都缺席，保留创建体（E-0304）的强度值。
+两槽的逐 pass 生效范围及相位端点仍待闭合。

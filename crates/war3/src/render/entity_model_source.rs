@@ -31,7 +31,11 @@
 //!
 //! 零行为：纯路径解析（字符串装配+域门），不读档不建 GPU 对象。
 
-use crate::objdb::StdBand;
+use std::collections::HashMap;
+
+use crate::objdata::{W3uFile, W3uMod, W3uValue};
+use crate::objdb::{MetaTable, StdBand};
+use crate::render::terrain_model_load::strip_extension;
 
 /// file 列列名（三族共享串 0x6f98091c="file"——单位 e0/造物 e2/装饰 e2）。
 pub const FILE_COLUMN: &[u8] = b"file";
@@ -180,12 +184,51 @@ impl DestructableModelPath {
 /// 装载源；本模块零重复读档）。
 pub struct DestructableModelTable<'a> {
     band: &'a StdBand,
+    map_colors: HashMap<[u8; 4], [u8; 3]>,
 }
 
 impl<'a> DestructableModelTable<'a> {
     /// 由族带标准带构造。
     pub fn from_band(band: &'a StdBand) -> Self {
-        DestructableModelTable { band }
+        DestructableModelTable {
+            band,
+            map_colors: HashMap::new(),
+        }
+    }
+
+    /// E-0229 W-1/X-1: existing object ids are keyed by the original-table id.
+    /// Only scalar color overrides participate in material tinting.
+    pub fn bind_map_colors(&mut self, map: &W3uFile, meta: &MetaTable) {
+        const CHANNELS: [&[u8]; 3] = [b"colorR", b"colorG", b"colorB"];
+        self.map_colors.clear();
+        for row in &map.original {
+            let id = row.obj_id.to_le_bytes();
+            let mut rgb = CHANNELS.map(|col| {
+                cell_str(self.band, &id, col).and_then(|value| value.parse::<u8>().ok())
+            });
+            let mut applied = false;
+            for change in &row.mods {
+                let Some(field) = meta.field(change.id) else {
+                    continue;
+                };
+                if field.slk.as_ref() != b"DestructableData" {
+                    continue;
+                }
+                if let Some(channel) = CHANNELS.iter().position(|&col| col == field.field.as_ref())
+                {
+                    rgb[channel] = change.aux.is_none().then(|| color_byte(change)).flatten();
+                    applied = true;
+                }
+            }
+            self.map_colors.remove(&id);
+            if let (true, [Some(r), Some(g), Some(b)]) = (applied, rgb) {
+                self.map_colors.insert(id, [r, g, b]);
+            }
+        }
+    }
+
+    pub(super) fn map_color(&self, id: &[u8; 4]) -> Option<[u8; 3]> {
+        self.map_colors.get(id).copied()
     }
 
     /// file 列基名（行在档且非空）。
@@ -320,7 +363,55 @@ impl DoodadModelPath {
 /// doodad 模型源（`Doodads\Doodads` 标准带视图——装饰族无生命域/无后缀）。
 pub struct DoodadModelTable<'a> {
     band: &'a StdBand,
-    inherited: std::collections::HashMap<[u8; 4], [u8; 4]>,
+    custom_models: HashMap<[u8; 4], CustomDoodadModel>,
+    original_colors: HashMap<[u8; 4], DoodadColorOverrides>,
+}
+
+type DoodadColorOverrides = HashMap<u32, [Option<u8>; 3]>;
+
+struct CustomDoodadModel {
+    base: [u8; 4],
+    file: Option<String>,
+    variants: Option<u32>,
+    colors: DoodadColorOverrides,
+}
+
+impl CustomDoodadModel {
+    fn from_changes(base: [u8; 4], meta: &StdBand, changes: &[W3uMod]) -> Option<Self> {
+        let mut model = Self {
+            base,
+            file: None,
+            variants: None,
+            colors: doodad_color_overrides(meta, changes),
+        };
+        for change in changes.iter().rev() {
+            match doodad_field(meta, change).as_deref() {
+                Some("file") if model.file.is_none() => match (&change.value, change.aux) {
+                    (W3uValue::Str(path), Some((0, 0))) => {
+                        let path = path.trim();
+                        if path.is_empty() || path == "_" || path.starts_with("TRIGSTR_") {
+                            return None;
+                        }
+                        model.file = Some(path.to_owned());
+                    }
+                    _ => return None,
+                },
+                Some("numVar") if model.variants.is_none() => match (&change.value, change.aux) {
+                    (W3uValue::Int(count), Some((0, 0))) if (1..=10).contains(count) => {
+                        model.variants = Some(*count);
+                    }
+                    _ => return None,
+                },
+                // Placement already carries the instance scale.
+                Some(
+                    "file" | "numVar" | "vertR" | "vertG" | "vertB" | "pathTex" | "minScale"
+                    | "maxScale",
+                ) => {}
+                _ => return None,
+            }
+        }
+        Some(model)
+    }
 }
 
 impl<'a> DoodadModelTable<'a> {
@@ -328,22 +419,21 @@ impl<'a> DoodadModelTable<'a> {
     pub fn from_band(band: &'a StdBand) -> Self {
         DoodadModelTable {
             band,
-            inherited: Default::default(),
+            custom_models: Default::default(),
+            original_colors: Default::default(),
         }
     }
 
-    /// E-0229 W-1/X-1：仅接入已核对不改变模型路径的修改。
-    /// 不解释变体颜色辅对，也不把自定义 file 覆写回退到基础行。
-    pub fn bind_map_models(&mut self, map: &crate::objdata::W3uFile, meta: &StdBand) {
-        self.inherited.clear();
+    /// E-0229 W-1/X-1: resolve the base row and read custom model fields.
+    pub fn bind_map_models(&mut self, map: &W3uFile, meta: &StdBand) {
+        self.custom_models.clear();
+        self.original_colors.clear();
         let preserves_model = |row: &crate::objdata::W3uRecord| {
             row.mods.iter().all(|m| {
-                let id = m.id.to_le_bytes();
-                cell_str(meta, &id, b"slk").as_deref() == Some("DoodadData")
-                    && matches!(
-                        cell_str(meta, &id, b"field").as_deref(),
-                        Some("vertR" | "vertG" | "vertB" | "pathTex")
-                    )
+                matches!(
+                    doodad_field(meta, m).as_deref(),
+                    Some("vertR" | "vertG" | "vertB" | "pathTex")
+                )
             })
         };
         let blocked: std::collections::HashSet<_> = map
@@ -352,19 +442,67 @@ impl<'a> DoodadModelTable<'a> {
             .filter(|r| !preserves_model(r))
             .map(|r| r.obj_id)
             .collect();
+        for row in &map.original {
+            if blocked.contains(&row.obj_id) {
+                continue;
+            }
+            let colors = doodad_color_overrides(meta, &row.mods);
+            self.original_colors.insert(row.obj_id.to_le_bytes(), colors);
+        }
         for row in &map.custom {
             let id = row.level.to_le_bytes();
             let base = row.obj_id.to_le_bytes();
             // 与 UnitObjDb::map_record 的末记录优先一致。
-            self.inherited.remove(&id);
-            if self.band.has_row(&base) && !blocked.contains(&row.obj_id) && preserves_model(row) {
-                self.inherited.insert(id, base);
+            self.custom_models.remove(&id);
+            if !self.band.has_row(&base) || blocked.contains(&row.obj_id) {
+                continue;
             }
+            let Some(model) = CustomDoodadModel::from_changes(base, meta, &row.mods) else {
+                continue;
+            };
+            self.custom_models.insert(id, model);
         }
     }
 
-    pub(super) fn inherited_base(&self, id: &[u8; 4]) -> Option<[u8; 4]> {
-        self.inherited.get(id).copied()
+    pub(super) fn resolve_custom(
+        &self,
+        id: &[u8; 4],
+        base: &[u8; 4],
+        variant: u32,
+    ) -> Option<DoodadModelPath> {
+        let model = self
+            .custom_models
+            .get(id)
+            .filter(|model| &model.base == base)?;
+        let numvar = model.variants.or_else(|| self.num_var(base));
+        Some(self.resolve_model(base, variant, numvar, model.file.as_deref()))
+    }
+
+    /// E-0281: query vertR/G/B for the same placement variation as the resolved model.
+    pub(super) fn variant_color(
+        &self,
+        id: &[u8; 4],
+        variant: u32,
+        custom: bool,
+    ) -> Option<[u8; 3]> {
+        let model = custom.then(|| self.custom_models.get(id)).flatten();
+        let base = model.map_or(id, |model| &model.base);
+        let slot = variant + 1;
+        let custom_colors = model.and_then(|model| model.colors.get(&slot));
+        let original_colors = self.original_colors.get(base).and_then(|colors| colors.get(&slot));
+        let rgb = std::array::from_fn(|channel| {
+            custom_colors
+                .and_then(|colors| colors[channel])
+                .or_else(|| original_colors.and_then(|colors| colors[channel]))
+                .unwrap_or_else(|| {
+                    let component = ['R', 'G', 'B'][channel];
+                    let column = format!("vert{component}{slot:02}");
+                    self.band
+                        .cell(base, column.as_bytes())
+                        .map_or(0, |cell| cell.as_cell().as_int() as u8)
+                })
+        });
+        (rgb != [255; 3]).then_some(rgb)
     }
 
     /// file 列基名。
@@ -382,7 +520,16 @@ impl<'a> DoodadModelTable<'a> {
         if !self.band.has_row(obj_id) {
             return DoodadModelPath::NoRow;
         }
-        let numvar = self.num_var(obj_id);
+        self.resolve_model(obj_id, variant, self.num_var(obj_id), None)
+    }
+
+    fn resolve_model(
+        &self,
+        obj_id: &[u8; 4],
+        variant: u32,
+        numvar: Option<u32>,
+        file: Option<&str>,
+    ) -> DoodadModelPath {
         if let Err(rej) = variant_gate(numvar, variant) {
             return match rej {
                 VariantReject::Random => DoodadModelPath::RandomVariant {
@@ -393,23 +540,56 @@ impl<'a> DoodadModelTable<'a> {
                 }
             };
         }
-        let Some(base) = self.file_base(obj_id) else {
+        let Some(mut path) = file.map(str::to_owned).or_else(|| self.file_base(obj_id)) else {
             return if self.band.cell(obj_id, FILE_COLUMN).is_some() {
                 DoodadModelPath::EmptyFile
             } else {
                 DoodadModelPath::NoFileColumn
             };
         };
-        let mut path = base;
         if numvar.unwrap_or(0) > 1 {
             path.push_str(&variant.to_string());
         }
+        // The path builder strips the extension after appending the variant.
+        // The scene opens the binary counterpart of the resulting model name.
+        path.truncate(strip_extension(&path).len());
         path.push_str(".mdx");
         DoodadModelPath::Resolved {
             mpq_path: path,
             evidence: DOODAD_EVIDENCE,
         }
     }
+}
+
+fn color_byte(change: &W3uMod) -> Option<u8> {
+    match change.value {
+        W3uValue::Int(value) => u8::try_from(value).ok(),
+        _ => None,
+    }
+}
+
+fn doodad_field(meta: &StdBand, change: &W3uMod) -> Option<String> {
+    let id = change.id.to_le_bytes();
+    (cell_str(meta, &id, b"slk").as_deref() == Some("DoodadData"))
+        .then(|| cell_str(meta, &id, b"field"))
+        .flatten()
+}
+
+fn doodad_color_overrides(meta: &StdBand, changes: &[W3uMod]) -> DoodadColorOverrides {
+    let mut colors = DoodadColorOverrides::new();
+    for change in changes {
+        let channel = match doodad_field(meta, change).as_deref() {
+            Some("vertR") => 0,
+            Some("vertG") => 1,
+            Some("vertB") => 2,
+            _ => continue,
+        };
+        let (Some((slot @ 1..=10, 0)), W3uValue::Int(value)) = (change.aux, &change.value) else {
+            continue;
+        };
+        colors.entry(slot).or_default()[channel] = Some(*value as u8);
+    }
+    colors
 }
 
 // ===== 单位（UnitUI）族 =====
@@ -535,13 +715,19 @@ mod tests {
     /// 合成 doodad SLK。
     fn doodad_band() -> StdBand {
         let src = b"ID;PWXL;N;E\r\n\
-                    B;X3;Y3;D0\r\n\
+                    B;X6;Y3;D0\r\n\
                     C;X1;Y1;K\"doodID\"\r\n\
                     C;X2;Y1;K\"file\"\r\n\
                     C;X3;Y1;K\"numVar\"\r\n\
+                    C;X4;Y1;K\"vertR01\"\r\n\
+                    C;X5;Y1;K\"vertG01\"\r\n\
+                    C;X6;Y1;K\"vertB01\"\r\n\
                     C;X1;Y2;K\"LPrs\"\r\n\
                     C;X2;Y2;K\"Doodads\\P\\RiverRushes\"\r\n\
                     C;X3;Y2;K4\r\n\
+                    C;X4;Y2;K23\r\n\
+                    C;X5;Y2;K31\r\n\
+                    C;X6;Y2;K225\r\n\
                     C;X1;Y3;K\"LPlp\"\r\n\
                     C;X2;Y3;K\"Doodads\\P\\LillyPad\"\r\n\
                     C;X3;Y3;K1\r\n\
@@ -658,16 +844,191 @@ mod tests {
             custom: vec![row.clone()],
         };
         table.bind_map_models(&map, &meta);
-        assert_eq!(table.inherited_base(b"Dxyz"), Some(*b"LPrs"));
+        assert!(table
+            .resolve_custom(b"Dxyz", b"LPrs", 0)
+            .unwrap()
+            .is_bindable());
         row.mods[0].id = u32::from_le_bytes(*b"dfil");
         map.custom.push(row.clone());
         table.bind_map_models(&map, &meta);
-        assert_eq!(table.inherited_base(b"Dxyz"), None);
+        assert!(table.resolve_custom(b"Dxyz", b"LPrs", 0).is_none());
         map.custom.pop();
         row.level = 0;
         map.original.push(row);
         table.bind_map_models(&map, &meta);
-        assert_eq!(table.inherited_base(b"Dxyz"), None);
+        assert!(table.resolve_custom(b"Dxyz", b"LPrs", 0).is_none());
+    }
+
+    #[test]
+    fn custom_doodad_model_replaces_the_extension_after_appending_the_variant() {
+        use crate::objdata::W3uRecord;
+
+        let band = doodad_band();
+        let mut table = DoodadModelTable::from_band(&band);
+        let meta = StdBand::load(
+            "meta",
+            0,
+            b"ID;PWXL;N;E\r\nB;X3;Y3;D0\r\n\
+              C;X1;Y1;K\"ID\"\r\nC;X2;Y1;K\"field\"\r\nC;X3;Y1;K\"slk\"\r\n\
+              C;X1;Y2;K\"file\"\r\nC;X2;Y2;K\"file\"\r\nC;X3;Y2;K\"DoodadData\"\r\n\
+              C;X1;Y3;K\"vars\"\r\nC;X2;Y3;K\"numVar\"\r\nC;X3;Y3;K\"DoodadData\"\r\nE\r\n",
+        )
+        .unwrap();
+        let mut row = W3uRecord {
+            obj_id: u32::from_le_bytes(*b"LPlp"),
+            level: u32::from_le_bytes(*b"P001"),
+            mods: vec![
+                W3uMod {
+                    id: u32::from_le_bytes(*b"file"),
+                    vtype: 3,
+                    aux: Some((0, 0)),
+                    value: W3uValue::Str(r"Custom.v2\Lantern.mdl".into()),
+                    tail: None,
+                },
+                W3uMod {
+                    id: u32::from_le_bytes(*b"vars"),
+                    vtype: 0,
+                    aux: Some((0, 0)),
+                    value: W3uValue::Int(3),
+                    tail: None,
+                },
+            ],
+        };
+        let mut map = W3uFile {
+            version: 2,
+            original: vec![],
+            custom: vec![row.clone()],
+        };
+        table.bind_map_models(&map, &meta);
+        for variant in 0..3 {
+            assert!(matches!(
+                table.resolve_custom(b"P001", b"LPlp", variant),
+                Some(DoodadModelPath::Resolved { mpq_path, .. }) if mpq_path == r"Custom.v2\Lantern.mdx"
+            ));
+        }
+        assert!(matches!(
+            table.resolve_custom(b"P001", b"LPlp", 3),
+            Some(DoodadModelPath::VariantOutOfRange { variant: 3 })
+        ));
+        assert!(table.resolve_custom(b"P001", b"LPrs", 0).is_none());
+
+        row.mods[0].value = W3uValue::Str(r"Custom.v2\NewLantern".into());
+        map.custom.push(row.clone());
+        table.bind_map_models(&map, &meta);
+        assert!(matches!(
+            table.resolve_custom(b"P001", b"LPlp", 2),
+            Some(DoodadModelPath::Resolved { mpq_path, .. }) if mpq_path == r"Custom.v2\NewLantern2.mdx"
+        ));
+        row.mods[0].aux = Some((1, 0));
+        map.custom.push(row);
+        table.bind_map_models(&map, &meta);
+        assert!(table.resolve_custom(b"P001", b"LPlp", 2).is_none());
+    }
+
+    #[test]
+    fn destructable_color_preserves_other_channels_and_uses_last_record() {
+        use crate::objdata::W3uRecord;
+
+        let band = StdBand::load(
+            "objects",
+            0,
+            b"ID;PWXL;N;E\r\nB;X4;Y2;D0\r\n\
+              C;X1;Y1;K\"DestructableID\"\r\nC;X2;Y1;K\"colorR\"\r\n\
+              C;X3;Y1;K\"colorG\"\r\nC;X4;Y1;K\"colorB\"\r\n\
+              C;X1;Y2;K\"T001\"\r\nC;X2;Y2;K255\r\n\
+              C;X3;Y2;K170\r\nC;X4;Y2;K80\r\nE\r\n",
+        )
+        .unwrap();
+        let meta = MetaTable::load(
+            "meta",
+            0,
+            b"ID;PWXL;N;E\r\nB;X5;Y3;D0\r\n\
+              C;X1;Y1;K\"ID\"\r\nC;X2;Y1;K\"field\"\r\nC;X3;Y1;K\"slk\"\r\n\
+              C;X4;Y1;K\"index\"\r\nC;X5;Y1;K\"type\"\r\n\
+              C;X1;Y2;K\"tred\"\r\nC;X2;Y2;K\"colorR\"\r\nC;X3;Y2;K\"DestructableData\"\r\n\
+              C;X1;Y3;K\"tgrn\"\r\nC;X2;Y3;K\"colorG\"\r\nC;X3;Y3;K\"DestructableData\"\r\nE\r\n",
+        )
+        .unwrap();
+        let make_row = |field, value| W3uRecord {
+            obj_id: u32::from_le_bytes(*b"T001"),
+            level: 0,
+            mods: vec![W3uMod {
+                id: u32::from_le_bytes(field),
+                vtype: 0,
+                aux: None,
+                value: W3uValue::Int(value),
+                tail: None,
+            }],
+        };
+        let mut map = W3uFile {
+            version: 2,
+            original: vec![make_row(*b"tred", 90), make_row(*b"tgrn", 45)],
+            custom: vec![],
+        };
+        let mut table = DestructableModelTable::from_band(&band);
+        table.bind_map_colors(&map, &meta);
+        assert_eq!(table.map_color(b"T001"), Some([255, 45, 80]));
+
+        map.original.push(make_row(*b"tgrn", 256));
+        table.bind_map_colors(&map, &meta);
+        assert_eq!(table.map_color(b"T001"), None);
+    }
+
+    #[test]
+    fn doodad_color_uses_placement_variant_and_per_channel_inheritance() {
+        use crate::objdata::W3uRecord;
+
+        let band = doodad_band();
+        let meta = StdBand::load(
+            "meta",
+            0,
+            b"ID;PWXL;N;E\r\nB;X3;Y4;D0\r\n\
+              C;X1;Y1;K\"ID\"\r\nC;X2;Y1;K\"field\"\r\nC;X3;Y1;K\"slk\"\r\n\
+              C;X1;Y2;K\"dred\"\r\nC;X2;Y2;K\"vertR\"\r\nC;X3;Y2;K\"DoodadData\"\r\n\
+              C;X1;Y3;K\"dgrn\"\r\nC;X2;Y3;K\"vertG\"\r\nC;X3;Y3;K\"DoodadData\"\r\n\
+              C;X1;Y4;K\"dblu\"\r\nC;X2;Y4;K\"vertB\"\r\nC;X3;Y4;K\"DoodadData\"\r\nE\r\n",
+        )
+        .unwrap();
+        let change = |id, slot, value| W3uMod {
+            id: u32::from_le_bytes(id),
+            vtype: 0,
+            aux: Some((slot, 0)),
+            value: W3uValue::Int(value),
+            tail: None,
+        };
+        let mut map = W3uFile {
+            version: 2,
+            original: vec![W3uRecord {
+                obj_id: u32::from_le_bytes(*b"LPrs"),
+                level: 0,
+                mods: vec![change(*b"dgrn", 1, 52), change(*b"dblu", 2, 18)],
+            }],
+            custom: vec![W3uRecord {
+                obj_id: u32::from_le_bytes(*b"LPrs"),
+                level: u32::from_le_bytes(*b"P001"),
+                mods: vec![
+                    change(*b"dgrn", 1, 64),
+                    change(*b"dred", 2, 17),
+                    change(*b"dred", 2, 275),
+                    change(*b"dblu", 4, 113),
+                    change(*b"dgrn", 0, 91),
+                ],
+            }],
+        };
+        let mut table = DoodadModelTable::from_band(&band);
+        table.bind_map_models(&map, &meta);
+        assert_eq!(table.variant_color(b"LPrs", 0, false), Some([23, 52, 225]));
+        assert_eq!(table.variant_color(b"P001", 0, true), Some([23, 64, 225]));
+        assert_eq!(table.variant_color(b"P001", 1, true), Some([19, 0, 18]));
+        assert_eq!(table.variant_color(b"P001", 2, true), Some([0, 0, 0]));
+        assert_eq!(table.variant_color(b"P001", 3, true), Some([0, 0, 113]));
+        map.custom[0].mods.remove(0);
+        table.bind_map_models(&map, &meta);
+        assert_eq!(table.variant_color(b"P001", 0, true), Some([23, 52, 225]));
+        assert!(table
+            .resolve_custom(b"P001", b"LPrs", 0)
+            .unwrap()
+            .is_bindable());
     }
 
     /// 装饰拼名（无 S/D；numVar=1 裸名/numVar>1 数字）。

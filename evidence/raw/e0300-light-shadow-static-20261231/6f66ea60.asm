@@ -1,0 +1,18 @@
+0x6f66ea60: push ebp
+0x6f66ea61: mov ebp, esp
+0x6f66ea63: mov eax, dword ptr [ecx + 0x5c]
+0x6f66ea66: test eax, 0x10000
+0x6f66ea6b: je 0x6f66ea87
+0x6f66ea6d: cmp dword ptr [ebp + 8], 0
+0x6f66ea71: je 0x6f66ea7e
+0x6f66ea73: test al, al
+0x6f66ea75: jns 0x6f66ea7e
+0x6f66ea77: test eax, 0x8000000
+0x6f66ea7c: je 0x6f66ea87
+0x6f66ea7e: mov eax, 1
+0x6f66ea83: pop ebp
+0x6f66ea84: ret 4
+0x6f66ea87: xor eax, eax
+0x6f66ea89: pop ebp
+0x6f66ea8a: ret 4
+-- 线性反汇编 17 条，入口 0x6f66ea60
