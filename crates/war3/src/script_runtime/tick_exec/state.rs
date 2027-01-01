@@ -228,6 +228,50 @@ impl TickExecCore {
         }
     }
 
+    pub(crate) fn show_unit_world(&mut self, handle: i32, show: bool) {
+        use crate::world_runtime::unit_attrs::appearance;
+
+        #[cfg(feature = "render")]
+        let was_hidden = self.unit_is_hidden_for_shadow(handle);
+        appearance::show_unit(&mut self.unit_attrs, handle, show);
+        #[cfg(feature = "render")]
+        if was_hidden != self.unit_is_hidden_for_shadow(handle) {
+            self.set_structure_shadow_visible(handle, show);
+        }
+    }
+
+    #[cfg(feature = "render")]
+    fn unit_is_hidden_for_shadow(&self, handle: i32) -> bool {
+        use crate::world_runtime::unit_attrs::unit_field_bits::FLAGS_20_HIDDEN;
+
+        self.unit_attrs
+            .record(handle)
+            .is_some_and(|record| record.flags_20 & FLAGS_20_HIDDEN != 0)
+    }
+
+    #[cfg(feature = "render")]
+    fn set_structure_shadow_visible(&mut self, handle: i32, show: bool) {
+        use crate::world_runtime::unit_attrs::unit_flags_5c::DECAY_GUARD_100;
+
+        // E-0264/E-0259: both visibility slots skip 6f67c700 when bit 8 is set.
+        let Some(unit) = self.units.get(&handle) else {
+            return;
+        };
+        if unit.flags_5c & DECAY_GUARD_100 != 0 {
+            return;
+        }
+        let Some(position) = self.unit_position(handle) else {
+            return;
+        };
+        let initial_aroo = self
+            .unit_init_table
+            .as_ref()
+            .is_some_and(|table| table.is_rooted(unit.unit_id as u32));
+        if let Some(shadows) = &mut self.structure_shadows {
+            shadows.set_unit_visible(handle, show, unit.flags_5c, initial_aroo, position);
+        }
+    }
+
     /// 折叠域读（+0x4cc MinY/+0x4d0 MinX/+0x4d4 MaxY/+0x4d8 MaxX——布局钉定
     /// E-0211x）：显式输入 `camera_bound_folds` 优先；`SetCameraBounds` 运行期
     /// 折叠在档（E-0213 `FUN_6f345420`＋E-0211v `FUN_6f347ae0`/`FUN_6f347b80`

@@ -5,7 +5,7 @@ use crate::blp::{decode_bgra_mip, Pixels};
 use crate::math::cvtt::cvttss2si_i32;
 use crate::render::splat_pass::SHADOW_TEX_PREFIX;
 use crate::render::terrain_model_load::{strip_extension, ModelSource};
-use crate::render::unit_shadow::{ShadowLifecycle, StructureShadowOp};
+use crate::render::unit_shadow::ShadowLifecycle;
 use crate::tga::decode_engine;
 use crate::world_runtime::motion_mapdomain::MapDomainRect;
 use crate::world_runtime::motion_values::CELL_MAP_MARGIN_BITS;
@@ -27,7 +27,7 @@ pub(crate) struct WorldStructureShadows {
 struct UnitStructureShadow {
     lifecycle: ShadowLifecycle,
     name: String,
-    position: [f32; 2],
+    stamped_position: Option<[f32; 2]>,
 }
 
 impl WorldStructureShadows {
@@ -61,40 +61,85 @@ impl WorldStructureShadows {
         position: [f32; 2],
     ) {
         let mut state = ShadowLifecycle::reset();
-        if let Some(op) = state.show_structure(flags_5c, initial_aroo, Some(name)) {
-            let position = self
-                .bounds
-                .clamp(position, f32::from_bits(CELL_MAP_MARGIN_BITS));
-            self.stamp(op, position);
+        if state
+            .show_structure(flags_5c, initial_aroo, Some(name))
+            .is_some()
+        {
+            let position = self.clamp_position(position);
             self.units.insert(
                 unit,
                 UnitStructureShadow {
                     lifecycle: state,
                     name: name.to_owned(),
-                    position,
+                    stamped_position: Some(position),
                 },
             );
+            self.stamp(unit, position, true);
+        }
+    }
+
+    /// `6f67c700` hides the footprint at its stamped position and redraws it
+    /// at the current unit position when the structure gate allows it.
+    pub(crate) fn set_unit_visible(
+        &mut self,
+        unit: i32,
+        show: bool,
+        flags_5c: u32,
+        live_aroo: bool,
+        position: [f32; 2],
+    ) {
+        let position = self.clamp_position(position);
+        let Some(shadow) = self.units.get_mut(&unit) else {
+            return;
+        };
+        let op =
+            shadow
+                .lifecycle
+                .set_structure_visible(show, flags_5c, live_aroo, Some(&shadow.name));
+        if let Some(op) = op {
+            let stamp_position = if op.show {
+                shadow.stamped_position = Some(position);
+                Some(position)
+            } else {
+                shadow.stamped_position.take()
+            };
+            if let Some(position) = stamp_position {
+                self.stamp(unit, position, show);
+            }
         }
     }
 
     /// Remove the footprint written into this grid by the unit's show arm.
     pub(crate) fn remove_unit(&mut self, unit: i32) {
-        if let Some(mut shadow) = self.units.remove(&unit) {
-            if let Some(op) = shadow.lifecycle.clear_structure(Some(&shadow.name)) {
-                self.stamp(op, shadow.position);
+        if let Some(shadow) = self.units.get_mut(&unit) {
+            if let (true, Some(position)) = (
+                shadow
+                    .lifecycle
+                    .clear_structure(Some(&shadow.name))
+                    .is_some(),
+                shadow.stamped_position,
+            ) {
+                self.stamp(unit, position, false);
             }
+            self.units.remove(&unit);
         }
     }
 
-    fn stamp(&mut self, op: StructureShadowOp<'_>, position: [f32; 2]) {
-        let Some(mask) = self.masks.get(op.name) else {
+    fn clamp_position(&self, position: [f32; 2]) -> [f32; 2] {
+        self.bounds
+            .clamp(position, f32::from_bits(CELL_MAP_MARGIN_BITS))
+    }
+
+    fn stamp(&mut self, unit: i32, position: [f32; 2], show: bool) {
+        let name = &self.units[&unit].name;
+        let Some(mask) = self.masks.get(name) else {
             return;
         };
         let b = self.bounds;
         let bounds = [b.x_min, b.y_min, b.x_max, b.y_max];
         if let Some(rect) = self
             .pixels
-            .stamp_structure_shadow(mask, position, bounds, op.show)
+            .stamp_structure_shadow(mask, position, bounds, show)
         {
             self.dirty_blocks
                 .extend(self.pixels.structure_shadow_dirty_blocks(rect));

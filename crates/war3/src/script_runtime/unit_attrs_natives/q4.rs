@@ -180,7 +180,7 @@ pub(super) fn dispatch_q4(
         "ShowUnit" => {
             let u = int_arg(args, 0);
             if unit_exists(core, u) {
-                appearance::show_unit(&mut core.unit_attrs, u, bool_arg(args, 1));
+                core.show_unit_world(u, bool_arg(args, 1));
             }
             Some(Ok(null_slot()))
         }

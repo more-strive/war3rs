@@ -32,8 +32,6 @@ use crate::world_runtime::unit_anim::creation_chain::{
     FN_HANDLE_REGISTER, FN_HANDLE_TABLE_GETTER, FN_SOFT_MUL,
 };
 use crate::world_runtime::unit_anim::engine::creation::FN_CREATE_WRAPPER;
-use crate::world_runtime::unit_attrs::appearance::show_unit;
-
 use super::TickExecCore;
 
 /// 基座金矿类型 `'ngol'`（站 `0x6f1dd92c` `mov edx,'ngol'`，字节 `ba 6c 6f 67 6e`）——单源取
@@ -140,7 +138,7 @@ impl TickExecCore {
         self.mark_creation_station(base);
         // 0x6f1dd94c `call [eax+0x84]`：基座隐藏——`ShowUnit` 隐藏支同槽（E-0318 V5），
         // 走同一产品原语（`[+0x20]` bit0 置位＋`vt_84` 站迹）。
-        show_unit(&mut self.unit_attrs, base, false);
+        self.show_unit_world(base, false);
         // 站② 0x6f1dd965：`FUN_6f630f20(ecx=byte [player+0x30], edx='ugol', &x, &y, &rad)`。
         let haunted = self.create_unit_world(Some(owner), HAUNTED_MINE_ID, x, y, face);
         // 0x6f1dd96a `mov edi,eax; test edi,edi; jne 0x6f1dd978`：返 0 ⇒ 落 0x6f1dd970 返 0

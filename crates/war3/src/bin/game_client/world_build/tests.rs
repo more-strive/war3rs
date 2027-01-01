@@ -619,6 +619,51 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             }
         }
         assert_eq!(changed, expected_samples, "{id:?}");
+        let shown = after.to_vec();
+        let visibility = |show| Slot {
+            kind: slot_kind::BOOLEAN,
+            value: i32::from(show),
+        };
+        let mut hidden_shadow = None;
+        match id {
+            b"n008" => {
+                for show in [false, false, true, true, false] {
+                    chain
+                        .script_exec_mut()
+                        .unwrap()
+                        .core
+                        .try_call("ShowUnit", &[unit, visibility(show)])
+                        .unwrap();
+                    let pixels = chain.structure_shadow_pixels().unwrap().bytes();
+                    if show {
+                        assert_eq!(pixels, shown);
+                    } else if let Some(hidden) = &hidden_shadow {
+                        assert_eq!(pixels, hidden);
+                    } else {
+                        let mut count = 0;
+                        for (&old, &new) in before.iter().zip(pixels) {
+                            if old != new {
+                                assert_eq!(old & 0x11, new & 0x11);
+                                assert_eq!((new >> 1) & 7, ((old >> 1) & 7) + 1);
+                                count += 1;
+                            }
+                        }
+                        assert_eq!(count, 24);
+                        hidden_shadow = Some(pixels.to_vec());
+                    }
+                }
+            }
+            b"u00M" | b"hfoo" => {
+                let core = &mut chain.script_exec_mut().unwrap().core;
+                if id == b"u00M" {
+                    let flags = core.units()[&unit.value].flags_5c;
+                    core.set_unit_flags_5c(unit.value, flags | unit_flags_5c::DECAY_GUARD_100);
+                }
+                core.try_call("ShowUnit", &[unit, visibility(false)]).unwrap();
+                assert_eq!(chain.structure_shadow_pixels().unwrap().bytes(), shown);
+            }
+            _ => {}
+        }
 
         chain
             .script_exec_mut()
@@ -628,15 +673,7 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             .unwrap();
         if let Some(overlapping_unit) = overlapping_unit {
             let remaining = chain.structure_shadow_pixels().unwrap().bytes().to_vec();
-            let mut changed = 0;
-            for (&old, &new) in before.iter().zip(&remaining) {
-                if old != new {
-                    assert_eq!(old & 0x11, new & 0x11);
-                    assert_eq!((new >> 1) & 7, ((old >> 1) & 7) + 1);
-                    changed += 1;
-                }
-            }
-            assert_eq!(changed, expected_samples);
+            assert_eq!(remaining, hidden_shadow.unwrap());
             chain
                 .script_exec_mut()
                 .unwrap()

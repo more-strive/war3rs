@@ -181,3 +181,11 @@
 - 真档 `UI\\MiscData.txt` 由 `War3Patch.mpq` 胜出，9954 B，SHA-256 `d097d3cbb4a03719a97591900b45ab42fdb847385819c3d5e7dd7b47d7d9b516`。复用 E-0300 I1 的 20 行 LUT 向量和投影套件。正式帧活动强度继续取决于单位视野重建，合成验收显式供给强度。
 
 - `render_terrain_cliff_shadow` 18/18（含真生效档及 20 行原版 LUT 向量），`render_terrain_shadow_projection_e0300` 5/5（含 WARP），`battle_campaign_cam_e0323` 12/12。首跑纠正真档 FoggedTerrain 的手写期望为 RGBA `[16,16,32,170]` 后通过。默认 `cargo check -p war3 --lib --bin game_client` 与 `cargo check -p war3 --no-default-features --lib` 退出 0，既有告警。全量未跑（多窗口令）。
+
+## ShowUnit 的结构影显隐
+
+- 已复核固定目标哈希。E-0318 §⑧ 的 JASS 包装经 `vt+0x84` 隐藏或 `vt+0x80` 显示。E-0264/E-0259 的 `e0264-d-hosts-shadows`、`e0259-l-sightvision`、`e0264-g-corpse-render`、`e0264-h-bloodbar-team` 成功反编译闭合 `6f66abb0→6f66abd0(1,0)→6f67c700(0)` 和 `6f67c4d0→6f67c700(1)`。两路均要求隐位实际变化、单位死亡旗 bit8 清。E-0253 的闹鬼金矿基座也经相同隐藏槽。
+- 两个产品入口复用 `appearance::show_unit`，影状态复用 `ShadowLifecycle::set_structure_visible` 与现有结构影的钳位、网格叠加和标脏。用已写入的点撤影，重显时以当前点贴印。产品以创建能力表给 Aroo 输入，动态增删、换型及移动站的旧影同步仍待接入。只撤产品实际贴入的影，避免哨兵变化后把重叠单位的计数误减。
+- 真 DotA Play 验收从两个同点酒馆开始，隐藏一个后仍有一份 24 样点印，重复隐藏保持不变，显示恢复两份，重复显示保持不变。隐藏状态移除只移除本实例记录，另一份保持，再移除余下单位并按字节对拍基准网格。加死亡旗与普通单位门。
+
+- 要求真语料的 DotA Play 1/1，含死亡旗及普通单位门、同点显隐和两份影逐次清理。闹鬼金矿 3/3、结构影集成 8/8、地形投影 5/5。默认 `cargo check -p war3 --lib --bin game_client` 和无默认 feature 的 lib 检查退出 0，既有告警。全量未跑（多窗口令）。
