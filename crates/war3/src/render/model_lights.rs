@@ -17,11 +17,12 @@
 //!
 //! E-0304 事实⑧与 E-0313 的昼夜灯复核确定了 LITE 轨到 `EngineLight`
 //! 的逐帧写入。灯的创建值由 `EngineLight::from_lite` 提供。两个 DNC
-//! 槽的选灯范围与序列相位沿留。
+//! 槽的序列相位由 `world_scene::daynight` 驱动。
 
 use crate::model::{LightNode, MdlxModel, NodeKind};
 use crate::render::anima::{
-    palette_transform_normal, sample_track, PaletteEntry, Skeleton, Xform, IDENTITY,
+    eval_vec3, frame_ranges, locate, palette_transform_normal, sample_track, PaletteEntry, SeqTime,
+    Skeleton, Xform, IDENTITY,
 };
 use crate::render::model_shading::{EngineLight, LightKind};
 
@@ -105,20 +106,6 @@ fn sample_or_none(track: &Option<crate::model::KeyTrackF32>, t: f32) -> Option<V
     track.as_ref().map(|tr| sample_track(tr, t))
 }
 
-fn sample_visibility(light: &LightNode, t: f32) -> f32 {
-    match &light.visibility {
-        Some(tr) => {
-            let v = sample_track(tr, t);
-            if v.is_empty() {
-                1.0
-            } else {
-                v[0]
-            }
-        }
-        None => 1.0,
-    }
-}
-
 /// LITE 求值带（daa0 臂逐灯转录）。
 ///
 /// `world_at(i)`=骨架求值结果取灯节点带位的世界变换（调用方持
@@ -129,13 +116,40 @@ pub fn evaluate_light_band(
     world: &[Xform],
     t: f32,
 ) -> Vec<LightBandEntry> {
+    evaluate_band(model, skeleton, world, |track| sample_or_none(track, t))
+}
+
+/// Sample DNC tracks within the selected sequence and its independent global clock.
+pub(super) fn evaluate_light_band_in_sequence(
+    model: &MdlxModel,
+    skeleton: &Skeleton,
+    world: &[Xform],
+    time: &SeqTime<'_>,
+) -> Vec<LightBandEntry> {
+    let sequences = skeleton.sequences();
+    evaluate_band(model, skeleton, world, |track| {
+        let track = track.as_ref()?;
+        let ranges = frame_ranges(&track.frames, sequences);
+        let site = locate(track, &ranges, sequences, time)?;
+        eval_vec3(track, &site)
+    })
+}
+
+fn evaluate_band(
+    model: &MdlxModel,
+    skeleton: &Skeleton,
+    world: &[Xform],
+    sample: impl Fn(&Option<crate::model::KeyTrackF32>) -> Option<Vec<f32>>,
+) -> Vec<LightBandEntry> {
     let mut out = Vec::with_capacity(model.lights.len());
     for light in &model.lights {
         // 带位=骨架节点下标（Skeleton::build 十节 gen 全 id 带；名字零
         // 冲突前提与 anima 既有承载一致——同名时取首见）。
         let idx = skeleton.index_of(&light.node.name);
         let w = idx.and_then(|i| world.get(i).copied()).unwrap_or(IDENTITY);
-        let vis = sample_visibility(light, t);
+        let vis = sample(&light.visibility)
+            .and_then(|values| values.first().copied())
+            .unwrap_or(1.0);
         out.push(LightBandEntry {
             node_id: light.node.object_id,
             name: light.node.name.clone(),
@@ -144,12 +158,12 @@ pub fn evaluate_light_band(
             visibility: vis,
             visible_gate: 0.0 < vis,
             visibility_byte: visibility_quantize(vis),
-            intensity: sample_or_none(&light.intensity, t),
-            intensity_b: sample_or_none(&light.intensity_b, t),
-            color: sample_or_none(&light.color, t),
-            color_b: sample_or_none(&light.color_b, t),
-            atten_start: sample_or_none(&light.atten_start, t),
-            atten_end: sample_or_none(&light.atten_end, t),
+            intensity: sample(&light.intensity),
+            intensity_b: sample(&light.intensity_b),
+            color: sample(&light.color),
+            color_b: sample(&light.color_b),
+            atten_start: sample(&light.atten_start),
+            atten_end: sample(&light.atten_end),
         });
     }
     out

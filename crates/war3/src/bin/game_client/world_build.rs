@@ -490,6 +490,11 @@ impl WorldAssemblyStepper {
         let mut hud = self.hud.take().expect("stage 1 已建 hud");
         if let Some(lane) = driver.chain_mut().script_exec_mut() {
             hud.install_board_strings(lane.core.quest_board_mut());
+            let misc = hud.read_bytes("Units\\MiscData.txt").unwrap_or_default();
+            let config = war3::world_runtime::fx_env::daynight::LightDomainConfig::from_miscdata(
+                &String::from_utf8_lossy(&misc),
+            );
+            lane.core.fx_env_mut().daynight.apply_light_domain_config(config);
         }
         let geoset_face = self.geoset_face.take();
         let overlay_face = self.overlay_face.take();

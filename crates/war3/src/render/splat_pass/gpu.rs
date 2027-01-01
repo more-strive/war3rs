@@ -1,7 +1,8 @@
 //! 叠层 splat·GPU 栅格化输入与渲染 pass（`SplatGpuInputs`/`SplatGpuPass`/uniform 写入；
-//! WGSL 着色器原始字符串整段随迁零改动；2026-12-11 自 `splat_pass.rs` 外移）。
+//! 顶点灯项与地表共用 `model_shading::gpu`）。
 
 use super::*;
+use crate::render::model_shading::gpu::{write_lights, LIGHT_WGSL};
 
 // ── GPU 栅格化输入与渲染 pass ──
 
@@ -46,12 +47,6 @@ struct SplatPipelineKey {
 }
 
 const SHADER_SRC: &str = r#"
-struct GpuLight {
-    pos_kind: vec4f,
-    diffuse: vec4f,
-    ambient_atten: vec4f,
-};
-
 struct DrawUniforms {
     view_proj: mat4x4f,
     fog: vec4f,
@@ -86,36 +81,7 @@ fn vs(
     // class 4 (Lighting ON) 经 GL_COLOR_MATERIAL(FRONT_AND_BACK, AMBIENT_AND_DIFFUSE) 受场景灯，
     // alpha 恒保持顶点色 alpha；其余 5 类直传顶点色。
     if (u.flags.x > 0.5) {
-        var lrgb = vec3f(0.0, 0.0, 0.0);
-        let count = u32(u.flags.z + 0.5);
-        for (var i: u32 = 0u; i < 8u; i = i + 1u) {
-            if (i >= count) {
-                break;
-            }
-            let lt = u.lights[i];
-            if (lt.diffuse.w < 0.5) {
-                continue;
-            }
-            var to_light = vec3f(0.0, 0.0, 0.0);
-            var att: f32 = 1.0;
-            if (lt.pos_kind.w < 0.5) {
-                let len = length(lt.pos_kind.xyz);
-                if (len <= 0.0) {
-                    continue;
-                }
-                to_light = -lt.pos_kind.xyz / len;
-            } else {
-                let d = lt.pos_kind.xyz - position;
-                let len = length(d);
-                if (len <= 0.0) {
-                    continue;
-                }
-                to_light = d / len;
-                att = 1.0 / (1.0 + len * len * lt.ambient_atten.w);
-            }
-            let ndl = max(dot(normal, to_light), 0.0);
-            lrgb = lrgb + att * (lt.ambient_atten.xyz + ndl * lt.diffuse.xyz);
-        }
+        let lrgb = vertex_light(position, normal, u.lights, u32(u.flags.z + 0.5));
         out.color = clamp(vec4f(lrgb * color.rgb, color.a), vec4f(0.0), vec4f(1.0));
     } else {
         out.color = color;
@@ -167,7 +133,7 @@ impl SplatGpuPass {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-splat-pass-shader"),
             source: wgpu::ShaderSource::Wgsl(Cow::Owned(
-                [SHADER_SRC, crate::render::model_shading::SCENE_FOG_WGSL].concat(),
+                [SHADER_SRC, LIGHT_WGSL, crate::render::model_shading::SCENE_FOG_WGSL].concat(),
             )),
         });
         let uniform_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -602,32 +568,5 @@ fn write_draw_uniform(
             0.0,
         ],
     );
-    for (i, lt) in lights.iter().take(n_lights).enumerate() {
-        let base = 112 + i * 48;
-        let kind_f = match lt.kind {
-            LightKind::Directional => 0.0,
-            LightKind::Point => 1.0,
-        };
-        write_f32s(dst, base, &[lt.pos[0], lt.pos[1], lt.pos[2], kind_f]);
-        write_f32s(
-            dst,
-            base + 16,
-            &[
-                lt.diffuse[0] * lt.diffuse_scale,
-                lt.diffuse[1] * lt.diffuse_scale,
-                lt.diffuse[2] * lt.diffuse_scale,
-                if lt.enabled { 1.0 } else { 0.0 },
-            ],
-        );
-        write_f32s(
-            dst,
-            base + 32,
-            &[
-                lt.ambient[0] * lt.ambient_scale,
-                lt.ambient[1] * lt.ambient_scale,
-                lt.ambient[2] * lt.ambient_scale,
-                ATTEN_QUADRATIC_E0304,
-            ],
-        );
-    }
+    write_lights(&mut dst[112..], lights);
 }

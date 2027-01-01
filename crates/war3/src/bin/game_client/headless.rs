@@ -249,6 +249,12 @@ pub(super) fn run_headless(
     let snapshot = driver.chain().world_state();
     if let Some(scene) = world_scene.as_mut() {
         scene.update_script_units(&snapshot.script_units, |p| hud.read_texture_bytes(p));
+        if let Some(lane) = driver.chain_mut().script_exec_mut() {
+            scene.sync_daynight_lights(&lane.core.fx_env().daynight, |path| hud.read_bytes(path));
+            for error in scene.daynight_light_errors() {
+                eprintln!("SCENE-DNC {error}");
+            }
+        }
     }
 
     // RenderFrame（无头面）：末帧一次离屏 WARP 呈现——`encode_frame` 组合
@@ -376,6 +382,8 @@ pub(super) fn run_headless(
                         .terrain_fog_state()
                         .and_then(war3::render::model_shading::SceneFog::from_terrain_state);
                     ground.write_scene_fog(&gfx.queue, fog);
+                    let lights = world_scene.as_ref().and_then(|scene| scene.terrain_lights());
+                    ground.write_scene_lights(&gfx.queue, lights);
                     println!("SCENE-DISTANCE-FOG {fog:?}");
                 }
                 if let Some(water) = water_gpu.as_ref() {

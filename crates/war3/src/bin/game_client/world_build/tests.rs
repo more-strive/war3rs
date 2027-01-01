@@ -267,11 +267,19 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
             break world;
         }
     };
-    let shadow = &stepper.terrain_face.as_ref().expect("terrain face").shadow_pixels;
+    let shadow = &stepper
+        .terrain_face
+        .as_ref()
+        .expect("terrain face")
+        .shadow_pixels;
     assert!(shadow.loaded());
     assert_eq!(shadow.dimensions(), (512, 512));
     assert_eq!(
-        shadow.bytes().iter().filter(|&&pixel| pixel & 1 != 0).count(),
+        shadow
+            .bytes()
+            .iter()
+            .filter(|&&pixel| pixel & 1 != 0)
+            .count(),
         21792,
     );
     check_console(&mut launch, "nightelf");
@@ -310,6 +318,57 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
     let m = super::super::game_camera::from_state(camera, 800.0, 600.0).view_proj;
     super::super::command_card::check_tavern_cards(&mut launch, &m, &snapshot);
     let mut scene = launch.world_scene.expect("world scene");
+    let lane = launch.driver.chain_mut().script_exec_mut().unwrap();
+    let mut daynight = lane.core.fx_env().daynight.clone();
+    assert_eq!(
+        (daynight.light.blend_mul_398, daynight.light.blend_div_39c),
+        (60.0, 24.0)
+    );
+    let terrain_path = daynight.light.day_slot.as_ref().unwrap().path.clone();
+    let unit_path = &daynight.light.night_slot.as_ref().unwrap().path;
+    assert!(terrain_path.ends_with("DNCFelwoodTerrain.mdl"));
+    assert!(unit_path.ends_with("DNCFelwoodUnit.mdl"));
+    // Felwood Stand [333,60333). The midnight color key is BGR in the MDX.
+    daynight.time_of_day = 0.0;
+    scene.sync_daynight_lights(&daynight, |p| launch.hud.read_bytes(p));
+    assert_eq!(
+        scene.daynight_light_errors().collect::<Vec<_>>(),
+        Vec::<&str>::new()
+    );
+    let [midnight] = scene.terrain_lights().unwrap() else {
+        panic!("terrain light count")
+    };
+    let midnight = *midnight;
+    let [unit_midnight] = scene.unit_lights().unwrap() else {
+        panic!("unit light count")
+    };
+    assert_eq!(midnight.diffuse, [60. / 255., 168. / 255., 151. / 255.]);
+    assert_eq!(midnight.ambient_scale, 0.25);
+    assert_eq!(unit_midnight.ambient_scale, 0.4);
+
+    for hour in [6.25, 12.0] {
+        daynight.time_of_day = hour;
+        scene.sync_daynight_lights(&daynight, |p| panic!("unexpected reload {p}"));
+        let terrain_light = scene.terrain_lights().unwrap()[0];
+        let unit_light = scene.unit_lights().unwrap()[0];
+        assert_eq!(terrain_light.diffuse, [253. / 255.; 3]);
+        assert_eq!(terrain_light.ambient, unit_light.ambient);
+        assert_ne!(terrain_light.ambient, midnight.ambient);
+        assert_eq!(
+            (terrain_light.ambient_scale, unit_light.ambient_scale),
+            (0.25, 0.4)
+        );
+    }
+    daynight.time_of_day = 24.0;
+    daynight.set_day_night_models(Some(&terrain_path), None);
+    let mut reloaded = Vec::new();
+    scene.sync_daynight_lights(&daynight, |p| {
+        reloaded.push(p.to_owned());
+        launch.hud.read_bytes(p)
+    });
+    assert_eq!(reloaded, [terrain_path.replace(".mdl", ".mdx")]);
+    assert_eq!(scene.terrain_lights().unwrap(), [midnight]);
+
     let count_tinted = |obj: [u8; 4], rgb: Option<[u8; 3]>| {
         scene
             .draw_instances()

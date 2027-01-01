@@ -48,6 +48,7 @@ mod pose;
 mod billboard;
 
 pub use pose::{PoseStep, UnitPoseLayer};
+mod daynight;
 mod effects;
 mod gpu;
 mod terrain_z;
@@ -247,6 +248,7 @@ struct UnitModelSpec {
 /// 世界场景实体集合（呈现侧物化；单一源=世界快照）。
 pub struct WorldScene {
     models: Vec<SceneModel>,
+    daynight_lights: daynight::DayNightLights,
     ground_effects: effects::GroundEffects,
     map_assets: Option<crate::mapload::MapArchive>,
     model_index: HashMap<ModelKey, usize>,
@@ -266,6 +268,22 @@ pub struct WorldScene {
     team_input: Option<crate::render::model3d::TeamColorMeshInput>,
 }
 
+fn read_world_asset(
+    map: Option<&mut crate::mapload::MapArchive>,
+    read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
+    path: &str,
+) -> std::io::Result<Vec<u8>> {
+    let Some(map) = map else {
+        return read(path);
+    };
+    match map.read(path.as_bytes()) {
+        Ok(bytes) => Ok(bytes),
+        Err(map_error) => read(path).map_err(|install_error| {
+            std::io::Error::other(format!("map: {map_error}, install: {install_error}"))
+        }),
+    }
+}
+
 impl WorldScene {
     /// 脚本单位物化前，按创建载荷的同一类型表绑定初始形态。
     pub fn bind_unit_forms(
@@ -281,6 +299,7 @@ impl WorldScene {
     pub fn empty() -> Self {
         WorldScene {
             models: Vec::new(),
+            daynight_lights: daynight::DayNightLights::default(),
             ground_effects: effects::GroundEffects::default(),
             map_assets: None,
             model_index: HashMap::new(),
@@ -513,17 +532,7 @@ impl WorldScene {
             return idx;
         }
         let idx = self.models.len();
-        let mut read = |path: &str| {
-            let Some(map) = self.map_assets.as_mut() else {
-                return read(path);
-            };
-            match map.read(path.as_bytes()) {
-                Ok(bytes) => Ok(bytes),
-                Err(map_error) => read(path).map_err(|install_error| {
-                    std::io::Error::other(format!("map: {map_error}, install: {install_error}"))
-                }),
-            }
-        };
+        let mut read = |path: &str| read_world_asset(self.map_assets.as_mut(), read, path);
         let face = ModelFace::from_world_reader(
             &mut read,
             &mpq_path,

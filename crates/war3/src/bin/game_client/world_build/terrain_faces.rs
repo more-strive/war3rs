@@ -127,9 +127,10 @@ impl WorldAssemblyStepper {
     }
 
     pub(super) fn step_4_geoset_face(&mut self) {
+        let water_height = self.water_face.as_ref().and_then(|face| face.layer_height);
         let terrain_face = &self.terrain_face;
         self.geoset_face = match (terrain_face.as_ref(), self.terrain_assets.as_mut()) {
-            (Some(t), Some(flow)) => match build_geoset_cpu(t, &mut |p| flow.read_asset(p)) {
+            (Some(t), Some(flow)) => match build_geoset_cpu(t, water_height, &mut |p| flow.read_asset(p)) {
                 Ok(f) => {
                     println!(
                         "SCENE-GEOSET blocks={} slots={} emissions={} ground_textures={} cells={}x{} p={} rebuild=refs{},nonE{} declared=special{},flagsW>H,p64,letter-path,cap15",

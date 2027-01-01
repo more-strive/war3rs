@@ -1,0 +1,27 @@
+Target: Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+War3.exe identity checked: 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+Reproduce: python -I evidence/parsers/e0313-dnc-terrain-frame.py
+Output: evidence/raw/e0313-dnc-terrain-frame.txt
+Raw SHA256: a9afc917d74a729301fd57a085b5e1927450e61e82ea4677afa9b76bf066e0ea
+Two independent transcriptions matched. No REA job or runtime observation.
+
+6f366f10 registers 6f36ea90 as slot 0 on sprites +338/+33c and asks for Stand.
+6f18ecd0/6f18ee20 links the callback; Draw 6f182326 calls 6f18f030.
+6f1875b0 calls the callback and uses vt+0xc (6f184c00) to commit CTime.
+6f182408..20 converts sprite+a0 seconds to milliseconds, truncates, passes the
+selected sequence and relative time to 6f12f500/6f77a370/6f77ba30.
+Explicit set-time does not tick the GLBS clock. E-0302 distinguishes 6f77a1e0.
+Asset input: e0300-light-shadow-static-20261231/dota-assets.txt; both Felwood
+slots Stand [333,60333), 0h/6.25h/12h/24h -> 333/15958/30333/333.
+
+6f35f269 initially clears wf+31c. 6f35442f sets it, 6f354570 clears it,
+6f357ea6 stores an explicit caller value. 6f368209 loads it as-is, and
+6f363037 forces alternate group 3 if that value is nonzero.
+6f363350 group 0/1/2 = sprite +354/+338/+33c; group 3 uses mask 0x10.
+Normal group 1 covers terrain layer 1 (6f368251) and model layer 13 (6f36825f).
+Group 2 covers water (6f3682cf) and model layers 12/11 (6f36830b/319).
+
+6f7376e0/6f737860 -> 6f73a830 -> 6f726500 selects eight slots using the
+block center, then 6f7377b0 supplies position, normal and UV. 6f704970 writes
+white (0xffffffff) to material slot 1. Use E-0304 vertex lighting and texture
+modulation before RGB fog. Model band classification remains open.

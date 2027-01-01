@@ -45,7 +45,10 @@
 //! - 越界 tile 的纯色纹理（`FUN_6f703b80`：桶/类实参未证）=构造期结构化拒
 //!   （[`TerrainGeosetGpuError::PureColorTextureUnresolved`]），不白垫。
 
+mod lighting;
+
 use crate::render::device::BlendModeE0234;
+use crate::render::model_shading::{gpu::LIGHT_WGSL, EngineLight};
 use crate::render::quad::write_rgba8_mips;
 use crate::render::terrain_art::TerrainTexturePayload;
 use crate::render::terrain_blend::terrain_sampler_descriptor;
@@ -55,6 +58,7 @@ use crate::render::terrain_geoset::{
 };
 use crate::render::terrain_textured::{blend_state_e0234, TerrainTexturedGpuError};
 use crate::render::texture::validate_mip_chain_refs;
+use lighting::BlockLighting;
 
 /// FUN_6f705090/FUN_6f0e3550 的图元 mode（ECX=3→GL_TRIANGLES）。
 pub const DRAW_MODE_TRIANGLES: u32 = 3;
@@ -162,6 +166,7 @@ pub struct TerrainGeosetGpu {
     world_camera: bool,
     view_buffer: wgpu::Buffer,
     view_bind: wgpu::BindGroup,
+    lighting: BlockLighting,
     /// 按 tile 表下标索引的纹理绑定组（组 1：texture_2d+sampler）。
     texture_binds: Vec<Option<wgpu::BindGroup>>,
     vertex_buffer: wgpu::Buffer,
@@ -191,6 +196,7 @@ struct VsOut {
     @builtin(position) pos: vec4f,
     @location(0) uv: vec2f,
     @location(1) depth: f32,
+    @location(2) light_rgb: vec3f,
 };
 
 struct FrameUniforms {
@@ -199,33 +205,44 @@ struct FrameUniforms {
     fog_color_enabled: vec4f,
 };
 
+struct BlockLights {
+    flags: vec4u,
+    lights: array<GpuLight, 8>,
+};
+
+@group(2) @binding(0) var<uniform> block: BlockLights;
 @group(0) @binding(0) var<uniform> frame: FrameUniforms;
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var samp: sampler;
 
-// 顶点 wire=FUN_6f741610 交织 32B：pos3f@0/normal3f@0xc/uv2f@0x18（法线流
-// 承载不消费——光照施加=沿留）。
+// FUN_6f741610 vertex wire: pos3f@0, normal3f@0xc, uv2f@0x18.
 @vertex
-fn vs(@location(0) pos: vec3f, @location(2) uv: vec2f) -> VsOut {
+fn vs(@location(0) pos: vec3f, @location(1) normal: vec3f, @location(2) uv: vec2f) -> VsOut {
     var out: VsOut;
     out.pos = frame.view_proj * vec4f(pos, 1.0);
     out.depth = out.pos.w;
     out.uv = uv;
+    out.light_rgb = vec3f(1.0);
+    if (block.flags.x != 0u) {
+        out.light_rgb = clamp(vertex_light(pos, normal, block.lights, block.flags.y),
+                             vec3f(0.0), vec3f(1.0));
+    }
     return out;
 }
 
-fn shade(texel: vec4f, depth: f32) -> vec4f {
-    if (frame.fog_color_enabled.w == 0.0) {
-        return texel;
+fn shade(texel: vec4f, in: VsOut) -> vec4f {
+    var rgb = texel.rgb * in.light_rgb;
+    if (frame.fog_color_enabled.w != 0.0) {
+        rgb = fog_rgb(rgb, frame.fog_color_enabled.rgb, frame.fog, in.depth);
     }
-    return vec4f(fog_rgb(texel.rgb, frame.fog_color_enabled.rgb, frame.fog, depth), texel.a);
+    return vec4f(rgb, texel.a);
 }
 
 // 隐式导数采样（E-0252 ③ 默认 mip 链 + LINEAR_MIPMAP_NEAREST）：由 GPU 按
 // 屏幕纹理尺寸选级，不固定 mip 0。
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4f {
-    return shade(textureSample(tex, samp, in.uv), in.depth);
+    return shade(textureSample(tex, samp, in.uv), in);
 }
 
 // 非不透明档（geoset/cliff fmt=2）：FUN_6f0eb230 开 GL_ALPHA_TEST +
@@ -237,7 +254,7 @@ fn fs_alpha_test(in: VsOut) -> @location(0) vec4f {
     if (c.a < bitcast<f32>(0x3c808081u)) {
         discard;
     }
-    return shade(c, in.depth);
+    return shade(c, in);
 }
 "#;
 
@@ -405,15 +422,16 @@ impl TerrainGeosetGpu {
                 },
             ],
         });
+        let (lighting, light_bgl) = BlockLighting::new(device, geoset);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("war3-geoset-shader"),
             source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Owned(
-                [SHADER_SRC, super::model_shading::SCENE_FOG_WGSL].concat(),
+                [SHADER_SRC, LIGHT_WGSL, super::model_shading::SCENE_FOG_WGSL].concat(),
             )),
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("war3-geoset-pl"),
-            bind_group_layouts: &[Some(&view_bgl), Some(&tex_bgl)],
+            bind_group_layouts: &[Some(&view_bgl), Some(&tex_bgl), Some(&light_bgl)],
             immediate_size: 0,
         });
         let vertex_attrs: Vec<wgpu::VertexAttribute> = vec![
@@ -651,6 +669,7 @@ impl TerrainGeosetGpu {
             world_camera: false,
             view_buffer,
             view_bind,
+            lighting,
             texture_binds,
             vertex_buffer,
             index_buffer,
@@ -710,6 +729,16 @@ impl TerrainGeosetGpu {
         queue.write_buffer(&self.view_buffer, GEOSET_VIEW_UNIFORM_BYTES, &bytes);
     }
 
+    /// Set the E-0300 selection origins in draw block order, including water in the z bounds.
+    pub fn set_block_light_centers(&mut self, centers: &[[f32; 3]]) {
+        self.lighting.set_centers(centers);
+    }
+
+    /// Apply the current light group. An absent group preserves the unlit verification path.
+    pub fn write_scene_lights(&mut self, queue: &wgpu::Queue, lights: Option<&[EngineLight]>) {
+        self.lighting.write(queue, lights);
+    }
+
     fn pipeline_for_fmt(&self, fmt: u8, cull_back: bool) -> &wgpu::RenderPipeline {
         // FUN_6f737860：首条目 fmt=0/后续 2 → 计划档。
         let mode = if fmt == 0 {
@@ -764,9 +793,15 @@ impl TerrainGeosetGpu {
         // （等价于逐发射重复设置同一状态，不改变绘制顺序与语义）。
         pass.set_bind_group(0, &self.view_bind, &[]);
         let mut last_pipeline = None;
+        let mut last_light_offset = None;
         let mut last_tile: Option<usize> = None;
         for emission in emissions {
             let e = &self.emissions[emission];
+            let light_offset = self.lighting.offset(e.block);
+            if last_light_offset != Some(light_offset) {
+                pass.set_bind_group(2, &self.lighting.bind, &[light_offset]);
+                last_light_offset = Some(light_offset);
+            }
             let cull_back = self.world_camera && e.cull_back_faces_in_world;
             let pipeline = (e.fmt, cull_back);
             if last_pipeline != Some(pipeline) {

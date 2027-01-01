@@ -62,6 +62,7 @@ pub(super) struct GeosetFaceCpu {
     /// 产品承接=角网格双线性插值显式声明域；世界链相机经 `set_camera_ground_z`
     /// 供给——tick target z=Σw·h/Σw，e0323 增补节 ⑤）。
     pub(super) ground_z: std::sync::Arc<war3::world_runtime::camera_fog::GroundZFn>,
+    block_light_centers: Vec<[f32; 3]>,
 }
 
 /// Geoset CPU 面装配（w3e→角网格→构建体→纹理）。
@@ -78,6 +79,7 @@ pub(super) struct GeosetFaceCpu {
 /// 销案——注册表移除）。组合纹理路径的注册表覆盖支=声明不实现。
 pub(super) fn build_geoset_cpu(
     terrain: &TerrainFace,
+    water_layer_height: Option<f32>,
     read: &mut impl FnMut(&str) -> std::io::Result<Vec<u8>>,
 ) -> Result<GeosetFaceCpu, String> {
     let data = &terrain.data;
@@ -163,6 +165,23 @@ pub(super) fn build_geoset_cpu(
         uv_shift: 0,
     })
     .map_err(|e| format!("geoset build: {e}"))?;
+    use war3::render::terrain_block_bounds::{block_sphere, block_z_bounds};
+    let block_light_centers = geoset.blocks.iter().map(|block| {
+        let bounds = block_z_bounds(
+            &records,
+            geoset.cell_cols,
+            geoset.cell_rows,
+            block.col,
+            block.row,
+            LAYER_CAP_DECLARED,
+            u32::from(water_layer_height.is_some()),
+            water_layer_height.unwrap_or(0.0),
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+        );
+        let [x, y, _] = geoset.slots[block.slot as usize].positions[0];
+        block_sphere([x, y], bounds.z_min, bounds.z_max, bounds.sphere_radius).center
+    }).collect();
     let rebuild_corners = grid.tile_byte.iter().filter(|b| **b >> 4 != 14).count();
     let ground_z = ground_z_sampler(&grid);
     Ok(GeosetFaceCpu {
@@ -175,6 +194,7 @@ pub(super) fn build_geoset_cpu(
         geoset,
         payloads,
         ground_z,
+        block_light_centers,
     })
 }
 
@@ -233,7 +253,7 @@ pub(super) fn build_geoset_gpu(
     face: &GeosetFaceCpu,
 ) -> Result<TerrainGeosetGpu, String> {
     let vp = face.view.view_proj(&face.geoset);
-    TerrainGeosetGpu::new(
+    let mut gpu = TerrainGeosetGpu::new(
         device,
         queue,
         &face.geoset,
@@ -245,7 +265,9 @@ pub(super) fn build_geoset_gpu(
         },
         &vp,
     )
-    .map_err(|e| format!("geoset gpu: {e}"))
+    .map_err(|e| format!("geoset gpu: {e}"))?;
+    gpu.set_block_light_centers(&face.block_light_centers);
+    Ok(gpu)
 }
 
 // ---------------------------------------------------------------------------
@@ -743,6 +765,8 @@ fn append_cliff_faces(
 
 /// 水体 CPU 桥面（槽几何+帧纹理+混合档——GPU 上传输入）。
 pub(super) struct WaterFaceCpu {
+    /// 第 0 水层基高，地形块球心与水网格共用。
+    pub(super) layer_height: Option<f32>,
     /// 逐块槽几何（`FUN_6f718a70` 产物；空=无水角/无行）。
     pub(super) slots: Vec<WaterBlockSlot>,
     /// 逐帧纹理 RGBA8 字节+尺寸（`"%s%02d"` 全帧；空=引擎回退纯色
@@ -773,6 +797,7 @@ pub(super) fn build_water_face(
                 slots: Vec::new(),
                 textures: Vec::new(),
                 anim: None,
+                layer_height: None,
                 blend: BlendModeE0234::Alpha,
                 anchor: "SCENE-WATER unresolved reason=no-origin".into(),
             }
@@ -789,26 +814,11 @@ pub(super) fn build_water_face(
             slots: Vec::new(),
             textures: Vec::new(),
             anim: None,
+            layer_height: None,
             blend: BlendModeE0234::Alpha,
             anchor: "SCENE-WATER none=0 quads=0 reason=no-water-corners".into(),
         };
     }
-    // MiscData [Water] 深度三标（FUN_6f72b270 读形——缺键显式拒绝不猜）。
-    let cfg = match read("UI\\MiscData.txt")
-        .map_err(|e| e.to_string())
-        .and_then(|t| WaterDepthConfig::from_miscdata(&t))
-    {
-        Ok(c) => c,
-        Err(e) => {
-            return WaterFaceCpu {
-                slots: Vec::new(),
-                textures: Vec::new(),
-                anim: None,
-                blend: BlendModeE0234::Alpha,
-                anchor: format!("SCENE-WATER unresolved reason=miscdata {e}"),
-            }
-        }
-    };
     // Water.slk 行（tileset 回退面=w44⑫ 声明形）。
     let row = match read(WATER_SLK_PATH)
         .map_err(|e| e.to_string())
@@ -822,8 +832,27 @@ pub(super) fn build_water_face(
                 slots: Vec::new(),
                 textures: Vec::new(),
                 anim: None,
+                layer_height: None,
                 blend: BlendModeE0234::Alpha,
                 anchor: "SCENE-WATER unresolved reason=no-water-row".into(),
+            }
+        }
+    };
+    let layer_height = row.height * WATER_HEIGHT_SCALE;
+    // MiscData [Water] 深度三标（FUN_6f72b270 读形——缺键显式拒绝不猜）。
+    let cfg = match read("UI\\MiscData.txt")
+        .map_err(|e| e.to_string())
+        .and_then(|t| WaterDepthConfig::from_miscdata(&t))
+    {
+        Ok(c) => c,
+        Err(e) => {
+            return WaterFaceCpu {
+                slots: Vec::new(),
+                textures: Vec::new(),
+                anim: None,
+                layer_height: Some(layer_height),
+                blend: BlendModeE0234::Alpha,
+                anchor: format!("SCENE-WATER unresolved reason=miscdata {e}"),
             }
         }
     };
@@ -835,7 +864,6 @@ pub(super) fn build_water_face(
         row.d_min_argb,
         row.d_max_argb,
     );
-    let layer_height = row.height * WATER_HEIGHT_SCALE;
     // 格域换算：TerrainRenderData.width=角点列数（SCENE-TERRAIN w=129）——
     // 水格谓词域=cell 数=角点−1（FUN_6f71a0f0 col∈[0,cell)）。
     let width_cells = data.width.saturating_sub(1);
@@ -917,6 +945,7 @@ pub(super) fn build_water_face(
         row.rev_y as u8,
     );
     WaterFaceCpu {
+        layer_height: Some(layer_height),
         slots,
         textures,
         anim,

@@ -181,8 +181,11 @@ impl ClientApp {
         // （page_base=cache.entries.len() 稳定基——FDF 纹理表运行期不变）；
         // 门关/字体栈缺席/帧面缺席＝absent() 如实（结构化行保留）。
         if let Some(lane) = self.driver.chain_mut().script_exec_mut() {
-            self.hud
-                .sync_clock(&snapshot.clock, &lane.core.fx_env().daynight);
+            let daynight = &lane.core.fx_env().daynight;
+            self.hud.sync_clock(&snapshot.clock, daynight);
+            if let Some(scene) = self.world_scene.as_mut() {
+                scene.sync_daynight_lights(daynight, |path| self.hud.read_bytes(path));
+            }
             let boards = lane.core.quest_board_mut();
             boards.hud.quest_dialog_open = self.match_menu.quests_open();
             self.hud.sync_quests(boards);
@@ -757,8 +760,15 @@ impl ClientApp {
                 .and(self.driver.chain().terrain_fog_state())
                 .and_then(war3::render::model_shading::SceneFog::from_terrain_state);
             ground.write_scene_fog(&gfx.queue, fog);
+            let lights = self.world_scene.as_ref().and_then(|scene| scene.terrain_lights());
+            ground.write_scene_lights(&gfx.queue, lights);
             if self.tally.presented == 0 {
                 println!("SCENE-DISTANCE-FOG {fog:?}");
+                if let Some(scene) = self.world_scene.as_ref() {
+                    for error in scene.daynight_light_errors() {
+                        eprintln!("SCENE-DNC {error}");
+                    }
+                }
             }
         }
         let terrain_layer = match (self.geoset_gpu.as_ref(), self.overlay_gpu.as_ref()) {

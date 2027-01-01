@@ -49,3 +49,16 @@
 - `cargo test -p war3 --lib render:: -- --nocapture` 202 通过，含昼夜灯写入、真 BLP 回退及结构影网格计数。全量未跑（多窗口令）。
 - 集成回归 `render_terrain_shadow_projection_e0300` 5/5、`render_frame3d` 15/15、`world_scene_e0249` 6/6、`menu_shading_e0304` 10/10、`evidence_index_format` 6/6。投影含软件 GPU 像素回读，分别验证 u32 索引和重传。
 - `WAR3_REQUIRE_DOTA_CORPUS=1` 下 `world_build::tests::dota_menu_play_submits_twelve_taverns_to_the_scene` 1/1，确认正式入口的地形影网格、D009 与 D00B 提交。`cargo check -p war3 --lib --bin game_client` 退出 0，有既有警告。
+
+## 正式 Play 昼夜相位与地表灯契约
+
+- 目标为已完成脚本槽装载的普通对局地表层。E-0313、E-0302、E-0332 的显式时间链、E-0300 和 E-0304 的地表材质链已复核 Game.dll 与 War3.exe 基准哈希。重跑转录两次输出一致，证据见 `evidence/summaries/e0313-dnc-terrain-frame.txt`。零 REA job、启动或 attach。
+- 同一帧读取脚本的 T 及两个槽。按安装档 `Units\MiscData.txt` 的 `ScaledAnimTime/DayHours` 计算秒值，用 `cvttss2si_i32`、`SequenceSpan::from_sequence` 与 `wrap_core` 复用原版截断和回绕。按模型槽装载计数处理重发，地图资源优先。复用 `world_display_sequence` 的 Stand 标签匹配、`model::parse`、`anima::sampler` 与 `LightBandEntry::update_engine_light`。两档共用相位输入，模型和灯值独立。GLBS 保持初始钟。
+- 正式地表取组 1，顶点用块中心选择的 8 灯与白材质，后做纹理调制和 RGB 雾。复用 E-0304 灯算式、`terrain_block_bounds::block_sphere` 和 UberSplat 的 GPU 灯记录。验收断言 Felwood 两槽的 0h/6.25h/12h/24h 相位，真实键经量化后的颜色区别，重发后只重载对应槽。GPU 用白色贴图、向上法线、已知环境/漫反射灯和非白样点检验逐通道灯值。
+- 未决仍包括组 3 状态的产品映射、模型三队列写方、建筑投影活门与当前活动视野。W3 几何片元与正式帧属于本刀，水、模型和投影消费以各自契约闭合为前置。
+
+### 地表帧实现与回归
+
+- 窗口与离屏入口读取脚本推进后的两槽。地表与悬崖顶点消费地形灯组；块球心复用 `terrain_block_bounds::{block_z_bounds, block_sphere}`，水高来自水体桥面同一 `Water.slk` 第 0 层。点灯逐块限 8，纯方向灯并用单记录。GPU 刷新取 E-0304 的 `select_lights_e0304`、UberSplat 与地表共用 `model_shading::gpu` 灯记录和 WGSL，沿用 `SCENE_FOG_WGSL`。没有已装载 DNC 灯组时沿用无灯路径。产品强制组 3 仍未接线。
+- 实际回归记录：`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）；`render_terrain_geoset_e0300` 13/13（WARP 像素含定向灯、两块点灯择一及清除）；`render_splat_gpu_e0300` 5/5、`menu_shading_e0304` 10/10。要求真语料的 DotA Play 用例 1/1，保留原颜色、影网格与酒馆锚并验证 Felwood 两槽的 0/6.25/12/24 点变化、环境强度 0.25/0.4、同路径单槽重发。全量未跑（多窗口令）。
+- 证据索引定向格式回归 6/6。

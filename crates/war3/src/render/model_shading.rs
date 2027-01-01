@@ -37,6 +37,8 @@ pub const ATTEN_QUADRATIC_E0304: f32 = 0.0005;
 /// 设备灯槽环上限静态初值（事实③：`[0x6fb6653c]`=8，设置分派体可改 1/4/8）。
 pub const LIGHT_CAP_E0304: usize = 8;
 
+pub(crate) mod gpu;
+
 /// 灯类型（引擎灯对象 `+4`：0＝方向光，非 0＝点光；LITE `light_type==0`（Omni）⇒ 点光）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LightKind {

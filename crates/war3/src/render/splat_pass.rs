@@ -24,8 +24,7 @@ use std::borrow::Cow;
 
 use crate::render::model3d::Mat4;
 use crate::render::model_shading::{
-    select_lights_e0304, vertex_light_e0304, EngineLight, LightKind, SceneFog,
-    ATTEN_QUADRATIC_E0304, LIGHT_CAP_E0304,
+    select_lights_e0304, vertex_light_e0304, EngineLight, SceneFog, LIGHT_CAP_E0304,
 };
 use crate::render::splat_draw::{SplatColorBand, SplatDraw};
 use crate::render::terrain_cliff_fallback::{CLASS_SHADOW, CLASS_UBERSPLAT};
@@ -91,7 +90,7 @@ pub const SPLAT_ALPHA_REF: f32 = f32::from_bits(SPLAT_ALPHA_REF_BITS);
 /// 叠层顶点步长（字节）：`pos3f(12) + norm3f(12) + color_rgba8(4) + uv2f(8) = 36`。
 pub const SPLAT_VERTEX_STRIDE: u64 = 36;
 /// 每 draw uniform 有效负载（字节：mat4 64 + 3×vec4 48 + 8×GpuLight 384 = 496）。
-const DRAW_UNIFORM_BYTES: usize = 496;
+const DRAW_UNIFORM_BYTES: usize = 112 + super::model_shading::gpu::LIGHTS_BYTES;
 /// 每 draw dynamic uniform 步长（256B 对齐倍数 → 512B）。
 const DRAW_UNIFORM_STRIDE: u64 = 512;
 

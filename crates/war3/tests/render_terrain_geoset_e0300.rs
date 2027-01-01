@@ -381,6 +381,88 @@ fn pixel(frame: &[u8], width: u32, x: usize, y: usize) -> [u8; 4] {
     [frame[i], frame[i + 1], frame[i + 2], frame[i + 3]]
 }
 
+#[test]
+fn terrain_vertex_lighting_modulates_texture_and_selects_lights_per_block() {
+    use war3::render::model_shading::{EngineLight, LightKind};
+
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let geoset = synthetic_geoset(6);
+    let textures = [4, 5].map(|slot| {
+        TerrainTexturePayload::single_mip(slot, String::new(), String::new(), 1, 1, vec![255; 4])
+    });
+    let view = GeosetRasterView {
+        origin: [0.0; 2],
+        pixels_per_cell: 8,
+    };
+    let mut gpu = TerrainGeosetGpu::new(
+        &device,
+        &queue,
+        &geoset,
+        wgpu::TextureFormat::Rgba8Unorm,
+        &textures,
+        &opaque_plan(),
+        GeosetSampler::VerificationNearest,
+        &view.view_proj(&geoset),
+    )
+    .unwrap();
+    let render = |gpu: &TerrainGeosetGpu| {
+        gpu.render_offscreen_rgba8(&device, &queue, &view, clear_color(), full_range(&geoset))
+            .unwrap()
+    };
+    let directional = EngineLight {
+        kind: LightKind::Directional,
+        enabled: true,
+        pos: [0., 0., -1.],
+        diffuse: [128. / 255., 0., 64. / 255.],
+        diffuse_scale: 1.,
+        ambient: [0., 32. / 255., 0.],
+        ambient_scale: 1.,
+    };
+    gpu.write_scene_lights(&queue, Some(&[directional]));
+    assert_eq!(pixel(&render(&gpu), 56, 24, 24), [128, 32, 64, 255]);
+
+    let mut lights = vec![
+        EngineLight {
+            diffuse_scale: 0.,
+            ambient_scale: 0.,
+            ..directional
+        };
+        7
+    ];
+    lights.extend([
+        EngineLight {
+            kind: LightKind::Point,
+            pos: [256., 256., 64.],
+            diffuse: [1., 0., 0.],
+            ambient: [1., 0., 0.],
+            ..directional
+        },
+        EngineLight {
+            kind: LightKind::Point,
+            pos: [768., 256., 64.],
+            diffuse: [0., 0., 1.],
+            ambient: [0., 0., 1.],
+            ..directional
+        },
+    ]);
+    gpu.write_scene_lights(&queue, Some(&lights));
+    let lit = render(&gpu);
+    let left = pixel(&lit, 56, 14, 39);
+    let right = pixel(&lit, 56, 45, 39);
+    assert!(left[0] > 0 && left[1..] == [0, 0, 255], "{left:?}");
+    assert!(
+        right[2] > 0 && right[..2] == [0, 0] && right[3] == 255,
+        "{right:?}"
+    );
+
+    gpu.write_scene_lights(&queue, Some(&[]));
+    assert_eq!(pixel(&render(&gpu), 56, 24, 24), [0, 0, 0, 255]);
+    gpu.write_scene_lights(&queue, None);
+    assert_eq!(pixel(&render(&gpu), 56, 24, 24), [255; 4]);
+}
+
 /// 合成 geoset：GPU 全帧==CPU oracle+逐发射隔离+双跑；手算纹素锚。
 #[test]
 fn synthetic_geoset_gpu_matches_cpu_oracle() {
