@@ -15,8 +15,10 @@
 //! - 表 0 起点色 `[0x6fbeda0c]`＝BSS、全镜像无直接写方（取址仅 `FUN_6f729fc0@0x6f72a099` 一处）
 //!   ⇒ 盘面口径 0（透明黑）；经指针或变址的写入未排除（增补九 I3）——作显式入参。
 //! - `ctx+0x9a4`＝`0.15`（16bpp）／`1.25`（32bpp）、`ctx+0x9a8`＝`255.0/该值` 同站写入，本层只锚常量、不消费。
-//! - 键链表读取 `FUN_6f18aff0→6f1897b0→6f18ac30`（E-0026／E-0055／E-0095 INI 读键族）沿在库面；本层自
-//!   装载态取 dword，不重做 INI 解析。`ShadowImageColor` 不为该体所读。
+//! - 键链表读取 `FUN_6f18aff0→6f1897b0→6f18ac30`（E-0026／E-0055／E-0095 INI 读键族）
+//!   复用 Profile 解析器。`ShadowImageColor` 不为该体所读。
+
+use crate::profile;
 
 // ── 地址与常量锚 ──
 
@@ -119,6 +121,32 @@ pub struct FogOfWarColors {
 }
 
 impl FogOfWarColors {
+    /// 由生效的 `UI\MiscData.txt` 读取两种掩码模式的颜色。缺键或缺序号的通道为 0
+    /// （E-0300 `FUN_6f701fb0` 出参初值）。
+    pub fn from_miscdata(bytes: &[u8]) -> Self {
+        let doc = profile::parse(bytes);
+        let section = doc.section("FogOfWar");
+        let color = |key| {
+            Self::pack(std::array::from_fn(|index| {
+                section
+                    .and_then(|section| section.value(key, index))
+                    .map_or(0, |value| profile::int_value(value) as u32)
+            }))
+        };
+        Self {
+            fogged_terrain: color("FoggedTerrain"),
+            boundary_terrain: color("BoundaryTerrain"),
+            fogged_boundary_terrain: color("FoggedBoundaryTerrain"),
+            fogged_object: color("FoggedObject"),
+            boundary_object: color("BoundaryObject"),
+            fogged_boundary_object: color("FoggedBoundaryObject"),
+            dark_masked_terrain: color("DarkMaskedTerrain"),
+            dark_masked_object: color("DarkMaskedObject"),
+            black_masked_terrain: color("BlackMaskedTerrain"),
+            black_masked_object: color("BlackMaskedObject"),
+        }
+    }
+
     /// 本机 `UI\MiscData.txt`〔War3Patch.mpq，9954B，sha256 `d097d3cb…7d9b516`〕`[FogOfWar]`
     /// 生效档值（摘要 I1／D）。
     pub const MISCDATA_LOCAL: Self = Self {

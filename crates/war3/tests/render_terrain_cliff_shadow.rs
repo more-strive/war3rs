@@ -70,6 +70,7 @@ use war3::render::terrain_fog_mask::{
 use war3::render::terrain_geoset::{block_grid, GeosetUnsupported, GEOSET_UNSUPPORTED};
 use war3::render::terrain_model_load::load_terrain_models;
 use war3::render::terrain_normal::{full_z_pass, loadtail_normal_pass, CornerRecordLoad};
+use war3::render::terrain_water_geom::MISCDATA_PATH;
 
 const CORPUS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -193,6 +194,43 @@ fn fog_lut_20_rows_match_probe_i1() {
         (0x21, 0x01)
     );
     assert_eq!(MASK_SIZE, 16);
+}
+
+#[test]
+fn fog_lut_reads_effective_miscdata() {
+    if !CASCADE.iter().all(|n| Path::new(CORPUS).join(n).is_file()) {
+        skip_env("缺安装档");
+        return;
+    }
+    let mut assets = asset_flow().expect("安装档生效链");
+    let bytes = assets.read_asset(MISCDATA_PATH).expect("生效 UI MiscData");
+    assert_eq!(bytes.len(), 9954);
+    assert_eq!(
+        hex(&sha256(&bytes)),
+        "d097d3cbb4a03719a97591900b45ab42fdb847385819c3d5e7dd7b47d7d9b516"
+    );
+    assert_eq!(
+        FogOfWarColors::from_miscdata(&bytes),
+        FogOfWarColors::MISCDATA_LOCAL
+    );
+}
+
+#[test]
+fn fog_lut_reads_indexed_channels_and_preserves_zero_defaults() {
+    let colors = FogOfWarColors::from_miscdata(
+        b"[fOgOfWaR]\r\nFoggedTerrain=-1,0x110,0179,'ABCDE',99\r\n\
+          BoundaryObject=256,+17,\r\nFoggedObject=2147483648,-2147483649,0,'AB'\r\n\
+          FoggedBoundaryObject=0,0,'AB,9\r\n",
+    );
+    assert_eq!(colors.fogged_terrain, 0xff10_0f44);
+    assert_eq!(colors.boundary_object, 0x0011_0000);
+    assert_eq!(colors.fogged_object, 0xff00_0042);
+    assert_eq!(colors.fogged_boundary_object, 0x0000_4209);
+    assert_eq!(colors.dark_masked_terrain, 0);
+    assert_eq!(
+        FogOfWarColors::from_miscdata(b"[Water]\nFoggedTerrain=1,2,3,4"),
+        FogOfWarColors::from_miscdata(b"")
+    );
 }
 
 // ── 2. 标脏／填充／GL 上传参数 ──

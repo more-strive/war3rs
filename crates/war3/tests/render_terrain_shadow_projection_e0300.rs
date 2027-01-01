@@ -36,6 +36,7 @@ use war3::render::terrain_shadow_projection::{
     ShadowProjectionGpu, ShadowProjectionPlan, ShadowProjectionStatus, MASK_FLAGS_16BPP,
     MASK_FLAGS_32BPP, MASK_RGBA8_BYTES, PROJECTION_ALPHA_THRESHOLD_BITS,
 };
+use war3::render::terrain_water_geom::MISCDATA_PATH;
 use war3::render::wgpu;
 
 const CORPUS: &str = concat!(
@@ -151,10 +152,7 @@ fn shadow_projection_draws_vertices_after_the_u16_limit() {
     assert_eq!(&pixels[center..center + 4], &[21, 70, 120, 255]);
     assert_eq!(&pixels[..4], &[0; 4]);
 
-    let colors = FogOfWarColors {
-        fogged_terrain: 0xff_78_46_15,
-        ..FogOfWarColors::MISCDATA_LOCAL
-    };
+    let colors = FogOfWarColors::from_miscdata(b"[FogOfWar]\nFoggedTerrain=255,120,70,21");
     let luts = FogLutSet::build(&colors, TABLE0_START_COLOR);
     let mut update = ShadowMaskBlock {
         block: 1,
@@ -583,13 +581,18 @@ fn shadow_projection_gpu_explicit_mask_chain_is_deterministic() {
     assert_eq!(shadow_mask_upload_params(0), Some((0x2601, 0x2601, 1)));
     assert_eq!(shadow_mask_upload_params(1), Some((0x2601, 0x2601, 1)));
     // 验证面：32bpp 掩码填充由显式 A/B 网格推导 16×16 RGBA8 字节。
-    let luts = FogLutSet::build(&FogOfWarColors::MISCDATA_LOCAL, TABLE0_START_COLOR);
+    let miscdata = asset_flow()
+        .expect("安装档生效链")
+        .read_asset(MISCDATA_PATH)
+        .expect("生效 UI MiscData");
+    let colors = FogOfWarColors::from_miscdata(&miscdata);
+    let luts = FogLutSet::build(&colors, TABLE0_START_COLOR);
     let grid = vec![0x00u8; 16 * 16 * 4]; // 4 格宽 × 4 格高 ShadowPixel 网格
-    let dirty = vec![0u8; 16 * 16]; // 4×4 窗
+    let dirty = vec![128u8; 16 * 16]; // 查表中点 FoggedTerrain
     let filled = fill_mask_block(&luts, &grid, &dirty, 4, (0, 0, 16, 16), (0, 0), false, 0)
         .expect("掩码填充");
     assert_eq!(filled.len(), MASK_RGBA8_BYTES);
-    assert_eq!(FogOfWarColors::MISCDATA_LOCAL.fogged_terrain, 0xaa10_1020);
+    assert_eq!(&filled[..4], &[16, 16, 32, 170]);
     assert_eq!(MASK_FLAGS_16BPP, 0x21);
     // 16bpp 掩码也展开为 16×16 RGBA8。
     let filled16 = fill_mask_block(&luts, &grid, &dirty, 4, (0, 0, 16, 16), (0, 0), false, 1)

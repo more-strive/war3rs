@@ -255,6 +255,39 @@ pub fn atoi(s: &str) -> i64 {
     }
 }
 
+/// `FUN_6f18ac30`（E-0300 增补九 B8）：首字节为单引号时，按序移入至多四字节；
+/// 其他输入走 MSVCR120 的 32 位 `strtol`，base 0。
+pub fn int_value(raw: &str) -> i32 {
+    if let Some(quoted) = raw.strip_prefix('\'') {
+        return quoted
+            .bytes()
+            .take(4)
+            .take_while(|&b| b != 0 && b != b'\'')
+            .fold(0i32, |value, b| (value << 8) | i32::from(b));
+    }
+
+    let raw = raw.trim_start_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0b' | '\x0c'));
+    let (negative, digits) = match raw.strip_prefix('-') {
+        Some(digits) => (true, digits),
+        None => (false, raw.strip_prefix('+').unwrap_or(raw)),
+    };
+    let (radix, digits) = match digits.as_bytes() {
+        [b'0', b'x' | b'X', ..] => (16, &digits[2..]),
+        [b'0', ..] => (8, digits),
+        _ => (10, digits),
+    };
+    let limit = i64::from(i32::MAX) + i64::from(negative);
+    let mut value = 0i64;
+    for digit in digits.chars().map_while(|c| c.to_digit(radix)) {
+        value = (value * i64::from(radix) + i64::from(digit)).min(limit);
+    }
+    if negative {
+        (-value) as i32
+    } else {
+        value as i32
+    }
+}
+
 /// AUGATEWAY 网关实体（E-0021 消费面字段；516B 内部布局未证——ENU 串落位
 /// 未证，本结构只承载键值语义不冒充内存布局）。
 #[derive(Debug, Clone, PartialEq, Eq)]

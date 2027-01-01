@@ -315,54 +315,10 @@ pub enum ProfileWriteError {
 // ===== 自定义战役档案节对象与按钮可见性落盘键空间 =====
 // （E-0323 增补 CAM-EV2 ⑴–⑸，2026-12-11 battle R229；证据锚见各条目。）
 
-/// `FUN_6f18ac30` 值解析（ProfileInternal 键值链 `FUN_6f18aff0`→`FUN_6f1897b0`
-/// →`FUN_6f18ac30`）——Button 键空间可达支＝`strtol` base 0：跳过前导 ASCII
-/// 空白、可选 `+/-`，`0x`/`0X` 前缀十六进制、`0` 前缀八进制、其余十进制，
-/// 无有效数字返 0。另一支（首字节 `0x27` 单引号 → 四字符打包）打包字节序
-/// 未钉（CAM-EV2 ⑷ 站级形状）→ `None` 结构化拒绝，不猜。
-///
-/// 溢出承载：按钮值域 0/1 不触及溢出；`wrapping` 累积（C `strtol` 饱和语义
-/// 差异沿留注记——`Button%02d` 键空间写侧恒 `"%d"` 十进制单值）。
+/// 战役按钮键的整数读取（E-0323 CAM-EV2 ⑷）。保留按钮接口对单引号输入的拒绝，
+/// 数值转换复用 Profile 的 `FUN_6f18ac30`。
 pub fn parse_profile_value(raw: &str) -> Option<i32> {
-    let s = raw.trim_start();
-    if s.starts_with('\'') {
-        // 四字符打包支：打包字节序未钉（CAM-EV2 ⑷），结构化拒绝。
-        return None;
-    }
-    let (neg, rest) = if let Some(r) = s.strip_prefix('-') {
-        (true, r)
-    } else if let Some(r) = s.strip_prefix('+') {
-        (false, r)
-    } else {
-        (false, s)
-    };
-    let (radix, digits) = if rest.len() >= 2 && (rest.starts_with("0x") || rest.starts_with("0X")) {
-        (16u32, &rest[2..])
-    } else if rest.len() >= 2 && rest.starts_with('0') {
-        (8u32, &rest[1..])
-    } else {
-        (10u32, rest)
-    };
-    // strtol 扫描谓词按 radix：十六进制接受 0-9a-fA-F（`strtol` base 16
-    // 语义），十/八进制仅 ASCII 数字；radix 外数字＝前缀终止。
-    let is_dig = |c: char| match radix {
-        16 => c.is_ascii_hexdigit(),
-        _ => c.is_ascii_digit(),
-    };
-    let end = digits.find(|c| !is_dig(c)).unwrap_or(digits.len());
-    if end == 0 {
-        return Some(0);
-    }
-    let mut acc: i64 = 0;
-    for c in digits[..end].chars() {
-        let d = c.to_digit(radix).unwrap_or(0) as i64;
-        acc = acc.wrapping_mul(radix as i64).wrapping_add(d);
-    }
-    Some(if neg {
-        (-(acc as i64)) as i32
-    } else {
-        acc as i32
-    })
+    (!raw.trim_start().starts_with('\'')).then(|| crate::profile::int_value(raw))
 }
 
 /// `FUN_6f200170` 节对象内存模型（`Ordinal_401(0xd0)` 分配域，CAM-EV2 ⑵）。

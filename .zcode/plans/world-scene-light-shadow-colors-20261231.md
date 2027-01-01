@@ -173,3 +173,11 @@
 - 验收沿用 DotA 真档创建接线用例，两个同点酒馆逐次移除，检查首次只减本单位的 24 个样点、重复移除无变化、第二个移除后逐字节恢复基准影。另验普通和未知类型空印，边界位及静态位随恢复检查。
 
 - `cargo check -p war3 --lib --bin game_client` 与 `cargo check -p war3 --no-default-features --lib` 退出 0（既有告警）。真 DotA 正式 Play 1/1，通过逐次撤印、重复移除与基准影恢复。全量未跑（多窗口令）。
+
+## 投影掩码的生效档配色
+
+- 复核了 Game.dll 与 War3.exe 基准哈希。E-0300 增补九 B8/D/I1 原始转录 `6f729fc0→6f701d50→6f701fb0→6f18aff0` 确认 `[FogOfWar]` 颜色以 A/R/G/B 顺序取整数低字节，缺节、缺键与缺项保留预置 0。原版按当前掩码模式取 Black 或 Dark 本对键，现有 LUT 对象一次装配两种模式。复用 `profile::parse`、`Section::value`、`FogOfWarColors::pack` 及安装档生效链。
+- 同份转录 `6f18ac30..6f18ac69` 明确了单引号后至第二个引号、NUL 或四字节上限的大端移位，另一臂走 MSVCR120 `strtol(...,0,0)`。整数站下沉到 `profile`，战役按钮保留现有的单引号拒绝接口。验收覆盖数值低字节、八进制停在首个无效位、32 位有符号饱和、FourCC、缺项、缺节和忽略第五项。
+- 真档 `UI\\MiscData.txt` 由 `War3Patch.mpq` 胜出，9954 B，SHA-256 `d097d3cbb4a03719a97591900b45ab42fdb847385819c3d5e7dd7b47d7d9b516`。复用 E-0300 I1 的 20 行 LUT 向量和投影套件。正式帧活动强度继续取决于单位视野重建，合成验收显式供给强度。
+
+- `render_terrain_cliff_shadow` 18/18（含真生效档及 20 行原版 LUT 向量），`render_terrain_shadow_projection_e0300` 5/5（含 WARP），`battle_campaign_cam_e0323` 12/12。首跑纠正真档 FoggedTerrain 的手写期望为 RGBA `[16,16,32,170]` 后通过。默认 `cargo check -p war3 --lib --bin game_client` 与 `cargo check -p war3 --no-default-features --lib` 退出 0，既有告警。全量未跑（多窗口令）。
