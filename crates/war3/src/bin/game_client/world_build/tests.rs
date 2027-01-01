@@ -272,6 +272,20 @@ fn dota_menu_play_submits_twelve_taverns_to_the_scene() {
     assert_eq!((fog.origin_x, fog.origin_y), (-8192.0, -8192.0));
     assert_eq!((fog.inv_cell_x, fog.inv_cell_y), (1.0 / 128.0, 1.0 / 128.0));
     assert_eq!(fog.world_to_cell(8191.0, 8191.0), (127, 127));
+    for (id, name) in [
+        (b"n008", b"BuildingShadowSmall".as_slice()),
+        (b"e00R", b"ShadowAncientProtector"),
+        (b"u00M", b"ShadowZiggurat"),
+    ] {
+        assert_eq!(
+            launch.driver.chain().structure_shadow_type_fields(id),
+            (true, Some(name))
+        );
+    }
+    assert_eq!(
+        launch.driver.chain().structure_shadow_type_fields(b"hfoo"),
+        (false, None)
+    );
     let shadow = &stepper
         .terrain_face
         .as_ref()

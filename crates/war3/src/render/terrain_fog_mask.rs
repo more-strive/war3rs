@@ -36,6 +36,7 @@ use crate::render::terrain_fog_lut::{FogDepth, CORNER_BOUNDARY_MASK};
 mod structure_shadow;
 mod visibility;
 pub use structure_shadow::StructureShadow;
+pub(crate) use structure_shadow::StructureShadowTypes;
 
 pub(super) const SHADOW_PIXELS_PER_CELL: usize = 4;
 const BOUNDARY_BIT: u8 = 0x10;

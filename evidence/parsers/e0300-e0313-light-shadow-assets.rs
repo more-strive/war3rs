@@ -92,6 +92,38 @@ fn main() {
             println!("{}: {values:?}", String::from_utf8_lossy(id));
         }
     }
+    let unit_balance = r"Units\UnitBalance.slk";
+    if let Some((source, bytes)) = read_asset(&mut map, &mut install, unit_balance) {
+        println!(
+            "{source}\\{unit_balance}: {} bytes SHA256 {}",
+            bytes.len(),
+            digest(&bytes)
+        );
+        let balance = war3::objdb::StdBand::load("UnitBalance", 0, &bytes).unwrap();
+        for id in [b"n008", b"e00R", b"u00M", b"hfoo"] {
+            let flag = balance
+                .cell(id, b"isbldg")
+                .map(|cell| String::from_utf8_lossy(&cell.value));
+            println!("{}: isbldg={flag:?}", String::from_utf8_lossy(id));
+        }
+    }
+    let meta = r"Units\UnitMetaData.slk";
+    for name in [meta, "war3map.w3u"] {
+        println!("map\\{name}: present={}", map.contains(name.as_bytes()));
+    }
+    let hit = install.read_effective(meta.as_bytes()).unwrap();
+    println!(
+        "{}\\{meta}: {} bytes SHA256 {}",
+        EFFECTIVE_CHAIN[hit.winner],
+        hit.bytes.len(),
+        digest(&hit.bytes)
+    );
+    let meta = war3::objdb::StdBand::load("UnitMetaData", hit.winner, &hit.bytes).unwrap();
+    for id in [b"ubdg", b"usin", b"ushb", b"usid"] {
+        let values = [b"field".as_slice(), b"slk", b"index", b"type"]
+            .map(|column| String::from_utf8_lossy(&meta.cell(id, column).unwrap().value));
+        println!("{}: {values:?}", String::from_utf8_lossy(id));
+    }
     for path in args {
         let found = read_asset(&mut map, &mut install, &path);
         let Some((source, bytes)) = found else {

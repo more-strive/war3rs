@@ -74,6 +74,20 @@ BuildingShadowSmall.blp 9×9 24; 43fe15d3375d1f38ba04dee2e2300dd1b6ce7c097081d0d
 ShadowAncientProtector.blp 13×13 46; 7e30313bc12683b2d42c31c9e972e906d970d62ae64ca3f936c732cf275596bf
 ShadowZiggurat.blp 13×13 57; becd5aeb688b5cad533eb32624814e520915ff21b1b3f0495202b00b80a5951b
 
+类型字段复核用同一探针的 StdBand 解析。DotA Units\UnitBalance.slk 603499 字节，
+SHA256 a7802ca9d607d1a68eeeaa4f2a23e9b87267778a42c63f06c5cfd9af01eb05cf。
+原始摘录 evidence/raw/e0264-unit-shadow-type-assets.txt，
+SHA256 a04b01a45657a33444a3c8c64a302b05c21edd84955c9c959b2b6e5a6261fecb。
+n008、e00R、u00M 的 isbldg 原始字段均为 "1"，hfoo 该格未写。
+DotA 包内无 Units\UnitMetaData.slk 或 war3map.w3u。安装生效元数据取自
+War3Patch.mpq\Units\UnitMetaData.slk，66482 字节，
+SHA256 4794cd724d1769cacab9a80c925d4df17a6514477d92815d5549d8e56b9a66a5。
+ID | field | slk | index | type
+ubdg | isbldg | UnitBalance | -1 | bool
+usin | nsight | UnitBalance | -1 | int
+ushb | buildingShadow | UnitUI | -1 | shadowTexture
+usid | sight | UnitBalance | -1 | int
+
 E-0313 日夜模型
 DotA Scripts\war3map.j（顶层 war3map.j 缺席），SHA256 0cae7bde83b19b40f810b936a923112188cb1ff9b69632bde1cb6cbded127347
 第 90175 行（CR 分隔）依次指定 DNCFelwoodTerrain.mdl、DNCFelwoodUnit.mdl。

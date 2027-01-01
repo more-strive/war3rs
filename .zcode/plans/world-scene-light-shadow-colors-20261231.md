@@ -111,3 +111,10 @@
 - 用 3×2 块非方图，从非零列开始取 2×2 块窗，验证编号、跨块样点混合、边界表、32/16 位非灰度值以及坏窗口、坏强度长度和未整块地图拒绝。复用集成套件的软件 GPU 像素读回，检查生成像素中的红蓝顺序。
 
 - `cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。活动窗单测 1/1、`render_terrain_shadow_projection_e0300` 5/5、`render_frame3d` 15/15，触及文件的 `rustfmt --check` 退出 0。单测首次运行的手写期望使用了错误的 alpha 端点，按原版 LUT 的 255 端点重算后通过。全量未跑（多窗口令）。
+
+## 正式 Play 的结构影类型输入契约
+
+- E-0264 `6f693981→6f66bf5f→6f335a00` 的类型影名与 E-0340 `6f64eaf6→6f335650` 的类型建筑旗分别投影。依赖 `War3Patch.mpq` 的 `Units\UnitMetaData.slk` 声明和地图优先的 `UnitUI`、`UnitBalance` 带。复用 `UnitObjDb::load_effective`、`objdb::project_unit_field` 的标准行、地图 `.w3u` 原版覆盖及自定义继承，接到 `WorldEntryChain::install_unit_object_db`。名字保持原字节，缺字段、`_` 或 `-` 不登记。建筑旗只由 `ubdg` 的非零整型置位，与名字的有无独立。
+- 验收在原 DotA 正式 Play 查询 `n008/e00R/u00M` 的建筑旗与三条真实影名，复用 `StructureShadow::load` 和 `MapShadowPixels::stamp_structure_shadow` 在隔离网格上核对 24/46/57 个样点。补地图修改向量验证继承、禁用影名和建筑旗覆盖。正式实例的 Aroo、撤印和移动顺序沿留。
+
+- 资源探针连续两次输出同哈希，原始摘录见 `evidence/raw/e0264-unit-shadow-type-assets.txt`。`cargo check -p war3 --lib --bin game_client` 退出 0（既有告警）。要求真语料的 DotA 正式 Play 1/1，三个类型均有建筑旗，影名逐字匹配。结构影单测 6/6，覆盖三幅原版掩码贴印和合成 `.w3u` 继承/覆盖。全量未跑（多窗口令）。

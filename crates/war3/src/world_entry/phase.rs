@@ -35,7 +35,7 @@ impl WorldEntryChain {
 
     /// 对象库供给站：从对象库装配单位速度表及 E-0250 C32 的通行掩码、碰撞半径
     /// （`umvs` 标准值＋会话对象档 `.w3u` 覆盖，E-0229／E-0250 事实C）并对
-    /// 账一次（回填已挂接单位）。同时更新非英雄后续创建使用的 `UnitBalance.HP`。
+    /// 账一次（回填已挂接单位）。同时更新非英雄创建的 HP 和结构影类型字段。
     /// [`Self::assemble_prelude`] 在
     /// 同一站供给。对象库未供给时挂接照常，只是速度＝0、订单接收门关（审计
     /// `speed_unresolved` 可见）。幂等重装。
@@ -45,6 +45,8 @@ impl WorldEntryChain {
         self.motion_wire.install_speeds(speeds);
         self.motion_wire.install_pathing_fields(db, map);
         self.motion_wire.install_attack_ranges(db, map);
+        self.structure_shadow_types =
+            crate::render::terrain_fog_mask::StructureShadowTypes::from_objdb(db, map);
         self.unit_spawn_hp = std::sync::Arc::new(crate::objdb::project_unit_field(
             db,
             map,
@@ -59,6 +61,11 @@ impl WorldEntryChain {
             lane.domain.core.unit_spawn_hp = self.unit_spawn_hp.clone();
         }
         self.wire_motion_units();
+    }
+
+    /// E-0264/E-0340 effective `isbldg` flag and `buildingShadow` name for a type.
+    pub fn structure_shadow_type_fields(&self, id: &[u8; 4]) -> (bool, Option<&[u8]>) {
+        self.structure_shadow_types.fields(id)
     }
 
     /// 最近一次 `frame` 的逐子步执行报告（车道侧审计面——fires/dispatch/

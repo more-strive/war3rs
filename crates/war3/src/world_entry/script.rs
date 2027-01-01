@@ -117,6 +117,7 @@ impl WorldEntryChain {
             txt_tables: None,
             unit_obj_db: None,
             unit_spawn_hp: Default::default(),
+            structure_shadow_types: Default::default(),
             ability_db: None,
             ability_profile: None,
             ai_script_source: None,
